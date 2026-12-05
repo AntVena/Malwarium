@@ -282,9 +282,9 @@ window.PEDIA_DATA = {
       "context": "Token theft / one-time passcode phishing",
       "sprite": "assets/sprites/SPR_PET_CROAKEN.png",
       "cellW": 56,
-      "cellH": 48,
+      "cellH": 56,
       "sheetW": 448,
-      "sheetH": 144
+      "sheetH": 224
     },
     {
       "id": "goliauth",
@@ -299,7 +299,7 @@ window.PEDIA_DATA = {
       "cellW": 96,
       "cellH": 64,
       "sheetW": 768,
-      "sheetH": 192
+      "sheetH": 256
     },
     {
       "id": "phishlet",

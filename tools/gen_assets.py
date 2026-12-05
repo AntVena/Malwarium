@@ -248,6 +248,9 @@ ROW_H_OVERRIDES = {
     "SPR_PET_BREECHEETAH": 64,
     "SPR_PET_SPAMWHALE": 64,
     "SPR_PET_GOLIAUTH": 64,
+    # 448x224 = four rows of 56x56 cells: idle, hop, hurt, the croak. The croak rears
+    # the frog up past the 48 rows a Script cell has.
+    "SPR_PET_CROAKEN": 56,
     "SPR_PET_LEATHERBACKDOOR": 64,
     "SPR_PET_WIRE_HEIR": 64,
     "SPR_PET_BAITRACUDA": 64,

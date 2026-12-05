@@ -76,7 +76,8 @@ inline constexpr CreatureDef kPhishingCreatures[] = {
      // second rise on top of it.
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/8, /*holdBeats=*/1},
                 {"walk", /*row=*/1, /*frames=*/8, /*holdBeats=*/1},
-                {"hurt", /*row=*/2, /*frames=*/3, /*holdBeats=*/1}}},
+                {"hurt", /*row=*/2, /*frames=*/3, /*holdBeats=*/1},
+                {"attack", /*row=*/3, /*frames=*/4, /*holdBeats=*/1}}},
     // Its cell is the 96x64 Daemon box rather than the 56x48 Script one, declared in
     // gen_assets.py's FRAME_W_OVERRIDES and ROW_H_OVERRIDES. The extra room is the stage
     // read: a Daemon held to the Script cell cannot pay off CREATURE_VISUAL_RULES §0's arrival.
@@ -90,7 +91,8 @@ inline constexpr CreatureDef kPhishingCreatures[] = {
      // second rise on top of it.
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/8, /*holdBeats=*/1},
                 {"walk", /*row=*/1, /*frames=*/8, /*holdBeats=*/1},
-                {"hurt", /*row=*/2, /*frames=*/3, /*holdBeats=*/1}}},
+                {"hurt", /*row=*/2, /*frames=*/3, /*holdBeats=*/1},
+                {"attack", /*row=*/3, /*frames=*/4, /*holdBeats=*/1}}},
 
     // --- Anglerfish chain ---
     {"phishlet", "Phishlet", Stage::Process, "SPR_PET_PHISHLET", "clickbait",

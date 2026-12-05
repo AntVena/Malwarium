@@ -153,15 +153,9 @@ Inventory: `assets/ASSET_MANIFEST.md`.
 These read fine by name + pips today; final art is polish, dropped in where it lands. Roughly
 high→low value:
 
-- **`SPR_PET_CROAKEN` and `SPR_PET_GOLIAUTH` `attack` rows**, for a generator pass. A mouth or
-  tongue strike is a redraw, not a hand edit: neither frog has a mouth drawn at the front of its
-  face to open or to throw a tongue from. Their idle, hop and hurt rows ship, so a swing holds
-  the idle until then.
 - **`SPR_PET_CIPHADPOLE` (a Process alternate) and `SPR_PET_RINGWYRM` (a Boot-Sector L2)** have no
   content row, so the row in their line's `line.h` comes first; art with no consumer parks in
   `_attic/`.
-- **Optional polish:** a boss-tell marker on the charge bar (no such bar or tell exists yet, so
-  it comes with that mechanic), a `SPR_PET_*` attack-pose frame.
 - **Six archetype icons** (`ICON_ARCHETYPE_*`): cosmetic accompaniment to §1i; parked in `_attic/`.
 
 ### 2b. New art implied by unbuilt features
@@ -201,10 +195,8 @@ you look at one.
   its own.
 - **Napstorrent Moors area art** (shipped mechanically, art pending): the `MOOR-TO-MOOR`
   storefront motif.
-- **Castle Rapidscare art** (shipped mechanically, art pending): castle-themed malbeasts + a
-  `COUNT CONFICKER` apex, and the `SPAM & SCRAM` / `THE GHOST IN THE MACHINE` storefront motifs.
-  The keep also fights with the tier-3 wild roster today: it has no malbeasts of its own, since a
-  new `SPR_MALBEAST_*` grows `kWildMalbeastCount` and with it the 'Pedia's seen/defeated masks.
+- **Castle Rapidscare area art** (shipped mechanically, art pending): the `SPAM & SCRAM` /
+  `THE GHOST IN THE MACHINE` storefront motifs.
 - **Rarity-tiered, area-themed foods**: per-area food sets across Citrus Circuit / Pirate Bayou /
   Napstorrent with a rarity ramp, where the **best** food carries an effect that fits the area theme
   (Citrus Circuit might trade levels to revert a care mistake; Pirate Bayou the inverse). A
