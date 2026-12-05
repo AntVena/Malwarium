@@ -153,9 +153,6 @@ Inventory: `assets/ASSET_MANIFEST.md`.
 These read fine by name + pips today; final art is polish, dropped in where it lands. Roughly
 high→low value:
 
-- **`SPR_PET_CIPHADPOLE` (a Process alternate) and `SPR_PET_RINGWYRM` (a Boot-Sector L2)** have no
-  content row, so the row in their line's `line.h` comes first; art with no consumer parks in
-  `_attic/`.
 - **Six archetype icons** (`ICON_ARCHETYPE_*`): cosmetic accompaniment to §1i; parked in `_attic/`.
 
 ### 2b. New art implied by unbuilt features

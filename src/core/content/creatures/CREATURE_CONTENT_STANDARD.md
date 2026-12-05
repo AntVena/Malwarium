@@ -87,6 +87,27 @@ you are adding to: the Worm line's good Daemon was very nearly *Longpoll*, which
 Phishing line's Tadpoll on a suffix that already means something. `dump_content` will not catch it
 and neither will the gates: the ids differ, so only a reader notices, and by then it has shipped.
 
+## The hint
+
+`hint` is the 'Pedia's description of a SPECIES, written the way a field guide describes an
+animal: what it looks like, and what it does. The malware is in the behaviour, never in a label on
+it. `CONTENT_STANDARD.md`'s description rules 6 to 8 apply as they do to items (no sweeping words,
+every reference anchored, no comma the sentence doesn't need), and these are the creature's own:
+
+1. **Body first, then behaviour.** Open on the animal a player is looking at, then say what it
+   does. The tech reading sits under the behaviour: a turtle that lies open-mouthed on a riverbed
+   and snips what drifts past is a clipboard hijacker without the word.
+2. **Never say the tech term, and get it right.** The name already carries the pun. The line plays
+   the term's meaning through what the animal does, and that meaning has to survive a reader who
+   knows the term.
+3. **It stands alone.** A hint is read by a player who may have met nothing else in the line, so it
+   never defines a creature against a sibling ("leaner than Goliauth") or by what it is not.
+4. **No sentence opens with "It".** Name the animal, the body part or the subject instead.
+5. **"You" is welcome; invented people are not.** The player and their own pet, account or device
+   are concrete for every reader. A sister, a gran or a boss is concrete only for some.
+6. **The body matches the line.** Colour words follow the line's signature in
+   `assets/CREATURE_VISUAL_RULES.md` (Phishing is blue), because the sprite will.
+
 ## Clips
 
 `CreatureDef::clips` declares up to `kMaxAnimClips` named loops over the creature's own sheet. A
