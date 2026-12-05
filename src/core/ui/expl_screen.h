@@ -344,7 +344,7 @@ struct WifiEventView {
     // above the banner: a second, unrelated flavor line on the same screen. May be empty.
     const char* discoveryLine = "";
     const SpriteData* pet = nullptr;
-    // How far the ICON_SYS_WIFI glyph dissolves (FX_ABSORB, core/render/absorb.h) over
+    // How far the ICON_EVENT_WIFI glyph dissolves (FX_ABSORB, core/render/absorb.h) over
     // kAbsorbBeats. The sweep is a second channel for what `discoveryLine` already says
     // in words, so a grayscale screen still reads, and an untouched glyph is as much a
     // statement as an eaten one.

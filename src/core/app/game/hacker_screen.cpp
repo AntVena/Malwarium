@@ -20,6 +20,11 @@
 
 namespace mal {
 
+namespace {
+// The title line's indent past its ribbon (UI_TITLE_TAG, 7 wide) and a gap.
+constexpr int kTitleTagW = 10;
+} // namespace
+
 void HackerScreen::onProfile(HackerHost& host, const ButtonEvent& ev) {
     // A flat read-only viewer (the STAT analog): nothing to select, C backs out to the
     // hacker carousel. A/B are no-ops.
@@ -53,12 +58,12 @@ void HackerScreen::drawHome(Framebuffer& fb, const HackerHost& host, int cursor)
     y += kFontH + 4;
 
     // Equipped Title: its real home is the Hacker face. NONE → greyed.
-    if (op.world.equippedTitle >= 0) {
-        char t[28];
-        std::snprintf(t, sizeof(t), "* %s", host.equippedTitleName());
-        drawText(fb, kMargin, y, t, palColor(Pal::ACCENT));
-    } else {
-        drawText(fb, kMargin, y, "* NO TITLE", palColor(Pal::INK_DIM));
+    {
+        const bool titled = op.world.equippedTitle >= 0;
+        const Rgb565 ink = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);
+        drawSpriteTinted(fb, ASSET_UI_TITLE_TAG, 0, kMargin, y, ink);
+        drawText(fb, kMargin + kTitleTagW, y, titled ? host.equippedTitleName() : "NO TITLE",
+                 ink);
     }
     y += kFontH + 6;
 
@@ -69,8 +74,11 @@ void HackerScreen::drawHome(Framebuffer& fb, const HackerHost& host, int cursor)
     char rank[28];
     std::snprintf(rank, sizeof(rank), "RANK %d %s", op.hackerRank,
                   hackerRankTitle(op.hackerRank));
-    drawText(fb, kMargin, y, rank, palColor(Pal::INK));
-    y += kFontH + 4;
+    const SpriteData& badge = ASSET_UI_RANK_BADGE;
+    drawSpriteTinted(fb, badge, 0, kMargin, y, palColor(Pal::ACCENT));
+    drawText(fb, kMargin + badge.frameW + 4, y + (badge.h - kFontH) / 2, rank,
+             palColor(Pal::INK));
+    y += badge.h + 4;
     char nets[20];
     std::snprintf(nets, sizeof(nets), "NETS %d", op.networksSeen);
     drawText(fb, kMargin, y, nets, palColor(Pal::INK_DIM));
@@ -143,11 +151,11 @@ void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
     drawTextMarquee(fb, kMargin, 44, kActiveW - 2 * kMargin,
                     c ? c->displayName : "NO CREW",
                     c ? palColor(Pal::INK) : palColor(Pal::INK_DIM), beat, Overflow::Scroll);
-    char titleTag[24];
-    std::snprintf(titleTag, sizeof(titleTag), "* %s",
-                  op.world.equippedTitle >= 0 ? host.equippedTitleName() : "NO TITLE");
-    drawTextMarquee(fb, kMargin, 58, kActiveW - 2 * kMargin, titleTag,
-                    palColor(op.world.equippedTitle >= 0 ? Pal::ACCENT : Pal::INK_DIM), beat,
+    const bool titled = op.world.equippedTitle >= 0;
+    const Rgb565 titleInk = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);
+    drawSpriteTinted(fb, ASSET_UI_TITLE_TAG, 0, kMargin, 58, titleInk);
+    drawTextMarquee(fb, kMargin + kTitleTagW, 58, kActiveW - 2 * kMargin - kTitleTagW,
+                    titled ? host.equippedTitleName() : "NO TITLE", titleInk, beat,
                     Overflow::Scroll);
     fb.fillRect(0, 68, kActiveW, 1, palColor(Pal::TRACK));
 

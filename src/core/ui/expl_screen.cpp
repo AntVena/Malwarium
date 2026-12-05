@@ -25,18 +25,21 @@ namespace {
 // header band, hence its own name rather than layout.h's kRowTop.
 constexpr int kTrackRowTop = 40;
 
-// Difficulty pips: `filled` of `total` (UI_DIFFICULTY_PIPS stub. Small filled/empty
-// squares so the tier reads in grayscale by count + fill). `total` is the scale the
-// count is read against: 3 for an encounter's difficulty, kAreaCount for a ladder
-// depth, so the same widget answers "how deep" and "how hard" without either
-// pretending to be the other's scale.
+// Difficulty pips: `filled` of `total`, accent diamonds for the tier and hollow track
+// diamonds for the rest (UI_DIFFICULTY_PIPS), so it reads in grayscale by count and
+// fill. `total` is the scale the count is read against: 3 for an encounter's
+// difficulty, kAreaCount for a ladder depth, so the same widget answers "how deep" and
+// "how hard" without either pretending to be the other's scale.
 void drawDifficulty(Framebuffer& fb, int x, int y, int filled, int total = 3) {
     for (int i = 0; i < total; ++i) {
-        const int px = x + i * 8;
-        if (i < filled) fb.fillRect(px, y, 5, 5, palColor(Pal::ACCENT));
-        else {
-            fb.fillRect(px, y, 5, 5, palColor(Pal::TRACK));
-            fb.fillRect(px + 1, y + 1, 3, 3, palColor(Pal::PAPER));
+        const int cx = x + i * 8 + 2;
+        const bool lit = i < filled;
+        const Rgb565 ink = palColor(lit ? Pal::ACCENT : Pal::TRACK);
+        for (int r = 0; r < 5; ++r) {
+            const int half = r < 3 ? r : 4 - r;
+            fb.fillRect(cx - half, y + r, 2 * half + 1, 1, ink);
+            if (!lit && half > 0)
+                fb.fillRect(cx - half + 1, y + r, 2 * half - 1, 1, palColor(Pal::PAPER));
         }
     }
 }
@@ -981,7 +984,7 @@ void drawWifiEvent(Framebuffer& fb, const WifiEventView& v) {
     const AbsorbPhase phase = absorbPhase(v.fxBeat, kAbsorbLeadBeats, kAbsorbBeats,
                                           wifiAbsorbBite(v.absorb));
     drawPetAbsorbing(fb, v.pet, kActiveW / 2, kWifiStageCy,
-                     v.absorb == WifiAbsorb::None ? nullptr : &ASSET_ICON_SYS_WIFI,
+                     v.absorb == WifiAbsorb::None ? nullptr : &ASSET_ICON_EVENT_WIFI,
                      palColor(Pal::ACCENT), phase, v.beat);
 
     const char* hint = "B CONTINUE";

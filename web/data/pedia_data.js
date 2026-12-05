@@ -166,7 +166,7 @@ window.PEDIA_DATA = {
       "sprite": "assets/sprites/SPR_PET_PINGCUB.png",
       "cellW": 56,
       "cellH": 48,
-      "sheetW": 56,
+      "sheetW": 112,
       "sheetH": 48
     },
     {
