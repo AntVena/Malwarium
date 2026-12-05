@@ -402,13 +402,17 @@ which is why gameplay ships first and the drawing follows.
   of the creature is not wearing. They are a speckle with no per-dot identity, so each connected run
   is recoloured whole, deterministically off its own anchor, at the ratio the drawing carries. Whole
   blobs keep the scatter organic where a per-pixel rule leaves a checkerboard.
-- **A creature whose underside is SHADED must not be snapped with `--outline`.** The flag forces
-  every silhouette-boundary pixel to one ink, which is right for a sprite that is drawn with an
-  outline and destructive for one that is not: Morphopus seats its body on a shadowed underside
-  that reaches the silhouette edge, and forcing that edge to ink flattens the shadow into a black
-  border and takes the depth with it. The roster does not agree on outlines at all (2a-ii), so the
-  flag is a per-sheet judgement, never a default pass, and the way to tell is to look at what
-  touches the boundary before reaching for it.
+- **Every creature sheet wears one silhouette ink, and `tools/check_outline.py` holds it there.**
+  The gate fails a sheet whose silhouette carries more than one tone, or whose frame's left, right
+  or top edge shows anything but that ink (a cut; the bottom edge is the floor and exempt).
+  `--fix` sweeps a sheet to its ink and is what to run after animating one. Two of its rules are
+  what keep the sweep from damaging a drawing. A strand one or two pixels wide (a lure's filament,
+  a tentacle tip) is all silhouette and no body, so only a silhouette pixel that borders the
+  creature's interior is inked, and the strand keeps its own colour. And the ink is the sheet's
+  dominant dark edge tone, not its darkest pixel, which on several sheets was a stray. A creature
+  seated on a SHADED underside (Morphopus) passes without losing depth, because that underside
+  already sits in the ink tone; `quantize.py --outline` on a fresh source is the blunter tool and
+  stays a per-sheet judgement.
 - **The animation round trip charges a fixed toll in DARK, so a shadow-seated creature may not be
   able to afford it.** Measured against its own source on the same drawing, the trip returned 19%
   less of the deepest tone, all of it at the silhouette edge where the background-removal pass

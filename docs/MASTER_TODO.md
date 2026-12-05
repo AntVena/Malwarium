@@ -148,27 +148,7 @@ Engine slots for most of these exist (they render via placeholder or text today)
 **drop-in the moment they're drawn**. Sizes are logical px; bind colour to `PAL_CORE` tokens.
 Inventory: `assets/ASSET_MANIFEST.md`.
 
-### 2a. One silhouette ink across the roster, then a frame-edge gate
-
-**The roster does not agree with itself about outlines.** Measured on the silhouette edge
-(every opaque pixel touching transparency) the shipped sprites split several ways:
-`SPR_PET_PAYPUP` is **one tone at 100%**, `SPR_PET_CROAKEN` is one tone at 96%,
-`SPR_PET_SYNCAELIA` 83% over four tones, and `SPR_PET_MALBEAR` and `SPR_PET_BRUINFORCE` ~67%
-over five or six. The convention is a single dark ink on every boundary pixel, as Paypup does.
-
-**Sweep the roster to it**: for each sheet, recolour boundary pixels to the line's darkest
-tone. `tools/quantize.py --outline '#hex'` already does this for one sheet. The sweep must
-count the frame's own left, right and top edges as NOT transparent. Otherwise it paints ink
-over a cut and hides it from the gate below.
-
-**Then gate it**: on a frame's left, right or top edge, any opaque pixel that is not the
-silhouette ink means a cut. The bottom edge is the floor and is exempt. A creature must fit
-whole inside its frame; touching the edge on its outline is fine. The check is ~20 lines over
-`gen_assets.frame_width` / `frame_rows`, and it replaces judging cuts by eye. |
-`assets/`; `tools/quantize.py`. | M | Re-run it after animating any sheet: the still a sheet
-was approved from proves nothing about its rows. |
-
-### 2b. Placeholder → final art
+### 2a. Placeholder → final art
 
 These read fine by name + pips today; final art is polish, dropped in where it lands. Roughly
 high→low value:
@@ -186,7 +166,7 @@ high→low value:
   on the charge bar, a `UI_TITLE_TAG` badge, a `SPR_PET_*` attack-pose frame.
 - **Six archetype icons** (`ICON_ARCHETYPE_*`): cosmetic accompaniment to §1i; parked in `_attic/`.
 
-### 2c. New art implied by unbuilt features
+### 2b. New art implied by unbuilt features
 
 These come with the features above rather than ahead of them. The `ICON_SECTOR_*` glyph family is
 drawn and live on the EXPL zone picker.

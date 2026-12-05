@@ -45,10 +45,9 @@ WHY EACH PASS EXISTS. Every one of these is a bug that shipped or nearly did:
   soft. Generated art arrives with a partial-alpha fringe: a couple of hundred pixels on
   a creature-sized sprite.
 
-  ONE OUTLINE INK (--outline). The roster does not agree with itself here: measured on the
-  silhouette edge, SPR_PET_PAYPUP is one tone at 100% and SPR_PET_MALBEAR is six tones at
-  ~68%. The gold standard states a rule the rest only half-follows. This forces the
-  version Paypup keeps. See MASTER_TODO 2a-ii for the sweep that settles it roster-wide.
+  ONE OUTLINE INK (--outline). Every shipped creature wears a single ink on its silhouette,
+  and tools/check_outline.py fails a sheet that does not. Generated source arrives with
+  five or six edge tones, so this forces the one before the sheet reaches that gate.
 
 Usage:
     quantize.py in.png out.png '#170A0C' '#3D0F16' ... [flags]

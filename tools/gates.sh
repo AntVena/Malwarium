@@ -77,6 +77,11 @@ run "item icons" python3 tools/gen_item_icons.py --check || exit 1
 # slash with its point quietly cut off.
 run "fight art" python3 tools/gen_fight_art.py --check || exit 1
 
+# Every creature sheet wears one silhouette ink and fits whole inside its frames
+# (tools/check_outline.py). Re-run its --fix after animating a sheet: the still a sheet
+# was approved from proves nothing about its rows.
+run "outline" python3 tools/check_outline.py || exit 1
+
 # src/generated is derived from assets/ and not committed, so a clean checkout has
 # no engine to compile. Cheap enough to always run.
 run "codegen" python3 tools/gen_assets.py || exit 1
