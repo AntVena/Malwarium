@@ -30,7 +30,7 @@ namespace mal {
 inline constexpr CreatureDef kRansomwareCreatures[] = {
     {"cryptoshell", "CryptoShell", Stage::BootSector, "SPR_PET_CRYPTOSHELL", "paypup",
      nullptr, nullptr, 100, 100, "ransomware",
-     "A digital shell so tough, even its mother has to brute-force the password to hatch it.",
+     "A digital egg so tough, even its mother has to brute-force the password to hatch it.",
      "Cryptographic shells / brute-force",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Attack, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Static},
@@ -57,7 +57,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
     // and row height in gen_assets.py's FRAME_W_OVERRIDES and ROW_H_OVERRIDES.
     {"wire_heir", "Wire Heir", Stage::Daemon, "SPR_PET_WIRE_HEIR",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "ransomware",
-     "Roaming the Napstorrent Moors and decrypting hard drives in need, it bears a suspicious resemblance to Prince Sauspionage, the exiled heir to the throne of the Lockshund kingdom...",
+     "Roaming the Napstorrent Moors and decrypting hard drives in need, it bears a suspicious resemblance to Prince Sauspionage, the exiled heir to the throne of the Lockshund kingdom.",
      "Wire transfers - a ransom paid down, a debt taken up",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Defend, MoveKind::Defend},
      // Ground rather than Walk: its sheet already breathes on its own frames, and the
@@ -70,7 +70,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
                 {"hurt", /*row=*/3, /*frames=*/3, /*holdBeats=*/1}}},
     {"extorgi", "Extorgi", Stage::Daemon, "SPR_PET_EXTORGI",
      nullptr, nullptr, nullptr, kBranchBadPowerPct, kBranchBadFragPct, "ransomware",
-     "Aspiring undemocratically self-elected regent of Castle Rapidscare. Other candidates have been warned to back down once if they want to keep their files, It expects to keep the racket going many terms running.",
+     "Aspiring undemocratically self-elected regent of Castle Rapidscare. Other candidates have been warned to back down once if they want to keep their files. This corgi expects to keep the racket going many terms running.",
      "Extortion / double-extortion ransomware",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Defend, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
@@ -90,13 +90,13 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
     // multipliers below say too.
     {"bruinforce", "Bruinforce", Stage::Daemon, "SPR_PET_BRUINFORCE",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "ransomware",
-     "A colossal, corrupted grizzly of a process that leans on your save files until they let it in, then sits in the doorway so nothing else can.",
+     "A colossal, corrupted grizzly of a process that leans on your save files until they let it in, then sits in the doorway so no other process can.",
      "Brute force cracking",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Defend},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
     {"berserkernel", "Berserkernel", Stage::Daemon, "SPR_PET_BERSERKERNEL",
      nullptr, nullptr, nullptr, kBranchBadPowerPct, kBranchBadFragPct, "ransomware",
-     "The same bear, reared up and screaming, having chewed its way down past every layer that was supposed to stop it. It does not intend to come back out.",
+     "A grizzly that chewed down through every layer to bare metal, and it's in no mood to come back up.",
      "Memory-corruption",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
@@ -131,7 +131,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
     // else changes, which is what every single-row sheet in this file relies on.
     {"kalico", "Kalico", Stage::Script, "SPR_PET_KALICO", nullptr,
      /*good=*/"pwnther", /*bad=*/"breecheetah", 100, 100, "ransomware",
-     "A patchy calico that longs for dank hacks. It's got all of the tools but not yet the knack.",
+     "A patchy calico that longs for dank hacks. The cat has got all of the tools but not yet the knack.",
      "Ransomware payload staging",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
      // Ground, not Walk: all four of its rows are drawn motion, so the shelf bob
@@ -147,7 +147,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
     // whole number of 56px cells.
     {"pwnther", "Pwnther", Stage::Daemon, "SPR_PET_PWNTHER",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "ransomware",
-     "Small signature. Big cat. Massive data loss",
+     "Small signature. Big cat. Massive data loss.",
      "System pwnage / privilege takeover",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Defend},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},

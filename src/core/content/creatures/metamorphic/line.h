@@ -44,7 +44,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
     //
     {"polystaria", "Polystaria", Stage::BootSector, "SPR_PET_EGG_META_HATCH", "cuttlefork",
      nullptr, nullptr, 100, 100, "metamorphic",
-     "A translucent veil folded around something that has not settled on a shape. Maybe what it holds... is potential.",
+     "A translucent veil folded around a creature that has not settled on a shape. Maybe what it holds is potential.",
      "Metamorphic malware / mutation engines",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Attack, MoveKind::Defend},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Swim},
@@ -76,7 +76,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
     
     {"morphopus", "Morphopus", Stage::Script, "SPR_PET_MORPHOPUS", nullptr,
      /*good=*/"syncaelia", /*bad=*/"tentaclone", 100, 100, "metamorphic",
-     "Eight arms, countless forms. Whatever you were about to do, it has already been something that beats it.",
+     "Eight arms, countless forms. Hand it one instruction and it hands back another.",
      "Mimicry / instruction substitution",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Attack, MoveKind::Defend},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Swim,
@@ -87,7 +87,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
     
     {"syncaelia", "Syncaelia", Stage::Daemon, "SPR_PET_SYNCAELIA",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "metamorphic",
-     "It can hold a very convincing surface-level conversation for a creature that's never bothered to learn what words actually mean. Don't let yourself get pulled in too deep. It can hold a conversationalist too.",
+     "Holds a very convincing surface-level conversation for a creature that's never bothered to learn what words actually mean. Don't let yourself get pulled in too deep. Those arms can hold a conversationalist too.",
      "Behavioural mimicry / signature synchronisation",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Attack, MoveKind::Defend},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk,
@@ -155,7 +155,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
     
     {"tentaclone", "Tentaclone", Stage::Daemon, "SPR_PET_TENTACLONE",
      nullptr, nullptr, nullptr, kBranchBadPowerPct, kBranchBadFragPct, "metamorphic",
-     "Eight arms folded into the shape of a person. It holds the pose well at a distance, and not at all once it decides it no longer needs to.",
+     "Eight arms folded into a convincing copy of a person, right down to the login. Only the handshake gives it away.",
      "Malware cloning / entry-point obscuring",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Attack, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk,

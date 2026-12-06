@@ -812,6 +812,7 @@ int g_failures = 0;
     RUN(test_anglerfish_deepdive_hatch_gate)      \
     RUN(test_anglerfish_line_evolution_branch)    \
     RUN(test_trojan_content)                      \
+    RUN(test_creature_hints_keep_the_voice)       \
     RUN(test_trojan_cross_line_divert)            \
     RUN(test_worm_script_divert_branch)           \
     RUN(test_trojan_combat)                       \

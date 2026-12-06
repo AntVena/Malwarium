@@ -788,3 +788,41 @@ void test_fight_pose_precedence() {
     oneRow.rows = 1;
     CHECK(fightPose(bare, false, true, &oneRow) == nullptr);
 }
+
+// The mechanical half of CREATURE_CONTENT_STANDARD.md's hint rules. What a reader has to
+// judge (body first, the term unsaid, standing alone) stays with the reader.
+void test_creature_hints_keep_the_voice() {
+    static const char* const kSweeping[] = {
+        "nobody", "someone", "somebody", "anyone", "anybody", "everyone", "everybody",
+        "everything", "anything", "whatever", "whoever", "somehow", "something"};
+    ContentRegistry r = ContentRegistry::embedded();
+    for (const CreatureDef* c : r.allCreatures()) {
+        const char* h = c->hint;
+        if (!h || !h[0]) continue;
+        const std::string s(h);
+        bool sentenceStart = true;
+        for (size_t i = 0; i < s.size(); ++i) {
+            if (sentenceStart && s[i] != ' ') {
+                const bool it = s.compare(i, 2, "It") == 0 &&
+                                (i + 2 == s.size() || !std::isalpha(static_cast<unsigned char>(s[i + 2])));
+                if (it) std::printf("  hint of %s opens a sentence with It\n", c->id);
+                CHECK(!it);
+                sentenceStart = false;
+            }
+            if (s[i] == '.' || s[i] == '?' || (s[i] == '!' && i + 1 < s.size() && s[i + 1] != '\''))
+                sentenceStart = true;
+        }
+        CHECK(s.find("...") == std::string::npos);
+        std::string lower;
+        for (char ch : s) lower += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        for (const char* w : kSweeping) {
+            const size_t n = std::strlen(w);
+            for (size_t at = lower.find(w); at != std::string::npos; at = lower.find(w, at + 1)) {
+                const bool whole = (at == 0 || !std::isalpha(static_cast<unsigned char>(lower[at - 1]))) &&
+                                   (at + n == lower.size() || !std::isalpha(static_cast<unsigned char>(lower[at + n])));
+                if (whole) std::printf("  hint of %s says '%s'\n", c->id, w);
+                CHECK(!whole);
+            }
+        }
+    }
+}

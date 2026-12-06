@@ -129,7 +129,7 @@ inline constexpr CreatureDef kWormCreatures[] = {
     // throat, and that single choice is most of what separates the two branches.
     {"shenloop", "Shenloop", Stage::Daemon, "SPR_PET_SHENLOOP",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "worm",
-     "The same appetite grown upward instead of outward - a long clawless serpent that holds one connection open across the whole network and waits at the far end of it for as long as that takes.",
+     "An appetite grown upward - a long clawless serpent that holds one connection open across the whole network and waits at the far end of it for as long as that takes.",
      "Beacon loops / an implant that holds its channel open and calls home",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Defend, MoveKind::Defend},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Swim,
@@ -151,7 +151,7 @@ inline constexpr CreatureDef kWormCreatures[] = {
     // rather than anything this creature owns.
     {"threadbore", "Threadbore", Stage::Daemon, "SPR_PET_THREADBORE",
      nullptr, nullptr, nullptr, kBranchBadPowerPct, kBranchBadFragPct, "worm",
-     "Wider than it is long, and almost all of that is jaw. It grew a pair of wings with no business lifting anything this heavy, and lifts anyway, and arrives.",
+     "Wings too small, jaw too big, appetite bigger. Wherever it lands, the host stops answering before it stops eating.",
      "Thread-pool exhaustion / a payload that consumes the host it lands on",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Attack, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Fly,

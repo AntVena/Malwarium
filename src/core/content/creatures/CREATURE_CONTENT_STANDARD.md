@@ -89,24 +89,63 @@ and neither will the gates: the ids differ, so only a reader notices, and by the
 
 ## The hint
 
-`hint` is the 'Pedia's description of a SPECIES, written the way a field guide describes an
-animal: what it looks like, and what it does. The malware is in the behaviour, never in a label on
-it. `CONTENT_STANDARD.md`'s description rules 6 to 8 apply as they do to items (no sweeping words,
-every reference anchored, no comma the sentence doesn't need), and these are the creature's own:
+`hint` is the 'Pedia's description of a SPECIES, and its job is flavour: these are viruses with
+personalities, and the hint is where the personality lives. `CONTENT_STANDARD.md`'s description
+rules 6 to 8 apply as they do to items (no sweeping words, every reference anchored, no comma the
+sentence doesn't need), and these are the creature's own:
 
-1. **Body first, then behaviour.** Open on the animal a player is looking at, then say what it
-   does. The tech reading sits under the behaviour: a turtle that lies open-mouthed on a riverbed
-   and snips what drifts past is a clipboard hijacker without the word.
-2. **Never say the tech term, and get it right.** The name already carries the pun. The line plays
-   the term's meaning through what the animal does, and that meaning has to survive a reader who
-   knows the term.
-3. **It stands alone.** A hint is read by a player who may have met nothing else in the line, so it
-   never defines a creature against a sibling ("leaner than Goliauth") or by what it is not.
-4. **No sentence opens with "It".** Name the animal, the body part or the subject instead.
-5. **"You" is welcome; invented people are not.** The player and their own pet, account or device
-   are concrete for every reader. A sister, a gran or a boss is concrete only for some.
-6. **The body matches the line.** Colour words follow the line's signature in
+1. **Flavour first.** A joke, a rhyme, a fragment, a sales pitch: any shape that sounds like this
+   creature. When fixing a hint, change what breaks a rule and keep the rest of the line.
+2. **The attack may be named, never explained.** "Brute-force the password" is flavour; a sentence
+   on what brute-forcing is belongs nowhere. Do not repeat the creature's own name or its halves
+   ("a digital shell" on CryptoShell).
+3. **Never contradict the animal.** The hint need not say the animal word, but it cannot describe
+   something the animal is not: a bear that flies, a fish on legs. "Big cat" is enough for a panther.
+4. **It stands alone.** A hint is read by a player who may have met nothing else in the line, so it
+   never leans on a sibling ("the same bear", "the pup grown up").
+5. **No sentence opens with "It", and the creature is never "the eel".** Open on a fragment, a body
+   part or the subject. Once the hint has introduced the creature ("a patchy calico"), refer back
+   with "it" mid-sentence: that is anchored, not vague. Calling a Coaxeel "the eel" or a Tentaclone
+   "the octopus" turns a virus-animal mashup back into the plain animal, and "the natterjack" is a
+   real frog, not the Natterjacker.
+6. **Name the real target, not a stand-in.** The player is "you" only when the line is truly about
+   the player's own pet, device or fight. A poll runs on a whole pond and bait catches a sucker:
+   a generic "you" is the same vagueness as "someone", and an invented person (a sister, a gran)
+   is concrete only for some readers.
+7. **The body matches the line.** Colour words follow the line's signature in
    `assets/CREATURE_VISUAL_RULES.md` (Phishing is blue), because the sprite will.
+8. **Short, and the turn lands last.** One or two sentences, and the last words carry the joke.
+   A paragraph of scene-setting is an exception that has to earn it.
+9. **One word does both jobs.** The best hints find a word that is true of the animal AND the
+   attack (a turtle's *shell* you will want to *monitor*, a whale that *filter*-feeds on spam, a
+   *poll* in a pond) and let the pun do the explaining.
+10. **Make it specific enough to see.** A scene the player recognises (the three security
+    questions) beats a description of the category it belongs to ("credential polls"). A sweeping
+    claim is the same vagueness in disguise: "a hand in every instruction that passes by" and "the
+    only cable that's listening" gesture at scale instead of showing one thing happening.
+
+Rhythm is welcome: a rhyme (*hacks / knack*, *wire / fire*) or a triplet. One notable member of
+the species can stand in for all of it (Wire Heir's exiled prince, Extorgi's regent) when the
+character is strong enough to pay for it.
+
+### Hints to aim at
+
+- **CryptoShell:** "A digital egg so tough, even its mother has to brute-force the password to
+  hatch it."
+- **Kalico:** "A patchy calico that longs for dank hacks. The cat has got all of the tools but not
+  yet the knack."
+- **Pwnther:** "Small signature. Big cat. Massive data loss."
+- **Breecheetah:** "The fastest cat on the wire - breaches the perimeter then bails before alerts
+  even fire."
+- **Tadpoll:** "A wide-eyed tadpole with a clipboard, wriggling from fish to fish with three quick
+  questions: first pet, first street, mother's maiden name. Every entry wins a gift card that never
+  arrives."
+- **Spamwhale:** "A vast filter-feeder that swallows whole floods of spam to sustain itself and
+  protect its network."
+- **Leatherbackdoor:** "Doesn't look like it's going anywhere fast, but this is one shell you're
+  going to want to monitor."
+
+`test_creature_hints_keep_the_voice` holds rule 5 and the sweeping words; the rest needs a reader.
 
 ## Clips
 
