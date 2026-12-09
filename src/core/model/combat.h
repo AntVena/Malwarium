@@ -133,10 +133,8 @@ struct Combatant {
     const char* spriteName = "";  // SPR_PET_* idle frame reused for the combatant
     bool isSwarm = false;         // no sheet: drawn as a flock (CombatEnemy::isSwarm)
     int diffPips = 0;            // UI_DIFFICULTY_PIPS (enemy); 0 = player row
-    int level = 0;                // depth level, carried from CombatEnemy
-                                   // (0 unless hasLevel: wild encounters only)
-    bool hasLevel = false;        // false = unranked (Sim dummy / boss): combat
-                                   // screen shows "???" instead of a number
+    int level = 0;                // carried from CombatEnemy (0 unless hasLevel)
+    bool hasLevel = false;        // false = unranked: combat screen shows "???"
     int maxHealth = 0;
     int health = 0;
     // The pet's own base Health (the stage body, leaned by the care branch), before mods
@@ -524,14 +522,9 @@ struct CombatEnemy {
     // the fields below. The defaults are the neutral values.
     int powerMultPct = 100;             // attack lean, same units as Combatant's
     int defense = 0;                    // DEF rating, same units as Combatant's
-    int level = 0;                      // depth level (global sub-area rung);
-                                        // set by applyWildSubAreaRamp, drives the
-                                        // level-difference XP scaling (wildWinXp). 0 =
-                                        // unranked (Sim dummies, bosses use their own).
-    bool hasLevel = false;              // true once applyWildSubAreaRamp / applyDeepWebScale
-                                        // has stamped `level`; Sim dummies + bosses never set
-                                        // this, so the combat screen renders "???" for them
-                                        // instead of a misleading "Lv 0".
+    int level = 0;                      // a ladder enemy's band centre until
+                                        // applyLevelBand moves it; drives wildWinXp
+    bool hasLevel = false;              // false = unranked: the combat screen shows "???"
     // This fighter has NO SHEET and is drawn as a flock instead (FX_SWARM,
     // core/render/swarm.h). An area GUARDIAN is the only thing that sets it: it is not
     // shaped like the creatures the pet has met, and borrowing a pet's frame for it made
@@ -1147,8 +1140,8 @@ int wildMalbeastIndex(const char* enemyName);
 // Within-sub-area / between-area wild difficulty ramp. wildMalbeast() gives a sector's
 // sub-0 baseline; this thickens it as the player pushes deeper, so early sub-areas stay
 // winnable for a fresh pet while later ones gate on a stronger pet. `areaIdx` and `sub`
-// fold into one depth rung. Stamps an explicit `level` (+1 per sub-area and across areas)
-// and applies the stat half of a level-up, so deeper wilds are meaner AND worth ranking.
+// fold into one depth rung. Stamps the rung's band centre as `level` (applyLevelBand moves
+// it to the pet) and applies the stat half of a level-up, so deeper wilds are meaner.
 //
 // It is also the only per-AREA statement in an otherwise tier-keyed path: it reads the
 // area's own wild pair off its row (AreaDef::wildAttackMoveId / wildDefendMoveId). The
@@ -1176,6 +1169,19 @@ int wildBodyClimbPct(int sub);
 // their bodies are already a random spend on the pet's level. `roll` is caller-owned (the
 // shared Game LCG).
 void rollWildBody(CombatEnemy& e, int sub, uint32_t roll);
+
+// A ladder band's centre at `rung` of area `areaIdx` (kBandLevelsPerArea). A wild sits on
+// its sub-area's rung and a boss on the one past it, so `rung` may reach
+// kSubAreasPerArea, or go negative for an escort drawn below the area's first sub-area.
+int ladderBandCentre(int areaIdx, int rung);
+
+// The effective level inside the band around `centre` for a pet at `petLevel`.
+int bandedLevel(int centre, int petLevel);
+
+// Moves `e` from its band centre (`e.level`) to its banded level for `petLevel`, and adds or
+// removes one stat point per level moved: drawn from `roll`, or evenly across the four
+// stats when `roll` is null so an authored boss is the same wall every time.
+void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll);
 
 // Level-difference XP scaling: a wild win's flat base scaled by how the ENEMY's level
 // compares to the PET's; kWildXpOverLevelPct% per level above it and the gentler

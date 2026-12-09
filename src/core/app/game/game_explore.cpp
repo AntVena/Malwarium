@@ -238,8 +238,8 @@ int Game::exploreXpEfficiencyPct() const {
     // back to 100% against itself.
     const int base = kWildWinXpReward;
     const int zoneBase = wildWinXpBase(walk_.sector);
-    // The rung's enemy level. A ladder sub-area's is its GLOBAL depth rung
-    // (applyWildSubAreaRamp); an endless zone's is the pet's own plus the logarithmic
+    // The rung's enemy level. A ladder sub-area's is its band's level for this pet
+    // (applyLevelBand); an endless zone's is the pet's own plus the logarithmic
     // depth bonus the streak has earned (applyDeepWebScale / applyDarkWebScale), which is
     // why a deep run reads well over 100% and a shallow re-farm well under it.
     int enemyLevel;
@@ -264,7 +264,7 @@ int Game::exploreXpEfficiencyPct() const {
                     : walk_.sector >= kExplSectors ? kExplSectors - 1 : walk_.sector;
         const int sub = walk_.sub < 0 ? 0
                       : walk_.sub >= kExplSubAreas ? kExplSubAreas - 1 : walk_.sub;
-        enemyLevel = a * kExplSubAreas + sub;
+        enemyLevel = bandedLevel(ladderBandCentre(a, sub), pet_.level);
     }
     const int xp = scaleXp(applyCombatXpBonus(wildWinXp(zoneBase, enemyLevel, pet_.level)));
     return (xp * 100 + base / 2) / base;      // rounded, so a small trim still shows

@@ -385,13 +385,54 @@ int wildMalbeastIndex(const char* enemyName) {
 // order and at the same per-point rates. Shared by both endless zones: they differ in how
 // big the budget is and in nothing else, and two copies of this arithmetic would be two
 // places for an enemy to stop answering to the player's own curves.
+//
+// A negative count takes points away (a band below its centre), never past the floor a
+// stat needs to still be the same kind of fighter.
 static void spendStatBudget(CombatEnemy& e, const int (&points)[kLevelStatCount]) {
     e.powerMultPct += points[0] * kLevelPowerPctPerPoint;
     // Same rating per point as the pet's Defence, so an enemy never gets a wall the
     // player could not build.
-    e.defense += levelDefenseRating(points[1]);
+    e.defense += points[1] >= 0 ? levelDefenseRating(points[1])
+                                : -levelDefenseRating(-points[1]);
     e.speed += points[2] * kLevelSpeedPerPoint;
     e.maxHealth += points[3] * kDeepWebHealthPerLevel;
+    if (e.powerMultPct < 1) e.powerMultPct = 1;
+    if (e.defense < 0) e.defense = 0;
+    if (e.speed < 1) e.speed = 1;
+    if (e.maxHealth < 1) e.maxHealth = 1;
+}
+
+int ladderBandCentre(int areaIdx, int rung) {
+    const int c = areaIdx * kBandLevelsPerArea + rung * kBandLevelsPerArea / kSubAreasPerArea;
+    return c > 0 ? c : 0;
+}
+
+int bandedLevel(int centre, int petLevel) {
+    int shift = (petLevel - centre) * kBandTrackPct / 100;
+    if (shift > kBandHalfWidth) shift = kBandHalfWidth;
+    if (shift < -kBandHalfWidth) shift = -kBandHalfWidth;
+    const int level = centre + shift;
+    return level > 0 ? level : 0;
+}
+
+void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll) {
+    const int level = bandedLevel(e.level, petLevel);
+    const int delta = level - e.level;
+    e.level = level;
+    e.hasLevel = true;
+    const int sign = delta < 0 ? -1 : 1;
+    const int n = delta * sign;
+    int points[kLevelStatCount] = {0, 0, 0, 0};
+    uint32_t r = roll ? *roll : 0;
+    for (int i = 0; i < n; ++i) {
+        int stat = i % kLevelStatCount;
+        if (roll) {
+            lcgAdvance(r);
+            stat = static_cast<int>((r >> 16) % kLevelStatCount);
+        }
+        points[stat] += sign;
+    }
+    spendStatBudget(e, points);
 }
 
 void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]) {
@@ -458,13 +499,11 @@ void applyWildSubAreaRamp(CombatEnemy& e, int areaIdx, int sub) {
     if (sub < 0) sub = 0;
     if (sub >= kSubAreasPerArea) sub = kSubAreasPerArea - 1;
 
-    // the explicit LEVEL + its stat half. Level is a GLOBAL depth rung: +1 per
-    // sub-area AND +kSubAreasPerArea across areas, so it climbs monotonically as the
-    // player pushes deeper. It's what wildWinXp() compares against the pet's level to
-    // reward punching up / tax farming shallow. The STAT half: between areas it rides
-    // the roster (tier-2 wilds carry far more Health); within one, every stat the body
-    // has grows by wildBodyClimbPct, so the body keeps its shape and gets bigger.
-    e.level = areaIdx * kSubAreasPerArea + sub;
+    // the LEVEL + its stat half. Level is the rung's band centre (ladderBandCentre),
+    // which applyLevelBand later moves toward the pet's. The STAT half: between areas it
+    // rides the roster (tier-2 wilds carry far more Health); within one, every stat the
+    // body has grows by wildBodyClimbPct, so the body keeps its shape and gets bigger.
+    e.level = ladderBandCentre(areaIdx, sub);
     e.hasLevel = true;
     BodyStats body(e);
     const int climb = 100 + wildBodyClimbPct(sub);
@@ -716,6 +755,8 @@ CombatEnemy subBossEnemy(const AreaDef& a, int tier, int sub, const char* name,
     CombatEnemy e{name, sprite ? sprite : kUndrawnBossSprite, tier + 1, health, speed,
                   std::move(moves)};
     e.lockResist = kBossLockResist;
+    e.level = ladderBandCentre(tier - 1, sub + 1);
+    e.hasLevel = true;
     return e;
 }
 }  // namespace
@@ -827,6 +868,8 @@ CombatEnemy guardianEnemy(int areaIdx, int sub) {
     e.powerMultPct = kGuardianPowerMultPct;
     e.defense = kGuardianDefense;
     e.isSwarm = true;
+    e.level = ladderBandCentre(areaIdx, sub + 1);
+    e.hasLevel = true;
     return e;
 }
 

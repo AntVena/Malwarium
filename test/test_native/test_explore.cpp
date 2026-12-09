@@ -2166,9 +2166,9 @@ void test_fight_result_outlives_the_walk_and_the_next_start_replaces_it() {
 }
 
 // A gauntlet is a run that is gone when it ends. Round one's win carries into round two
-// (the round count and the banked Bits), and the loss there drops the whole run along
-// with the walk. A fresh Phishlet against area 4's gauntlet is the deterministic
-// win-then-loss.
+// (the round count and the banked Bits), and the first loss drops the whole run along
+// with the walk. A fresh Phishlet against area 4's gauntlet at this seed wins its first
+// rounds and then loses one.
 void test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends() {
     GauntletRun r =
         GauntletRun::started(2, -1, BossGauntlet{"G", 3, {CombatEnemy{}, CombatEnemy{}}});
@@ -2204,6 +2204,10 @@ void test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends() {
     CHECK(g.nav() == Game::Nav::Combat);
     CHECK(g.gauntlet() && g.gauntlet()->round == 1 && g.gauntlet()->bitsAccrued > 0);
     ride();
+    for (int r = 0; r < kSubAreasPerArea && g.combat().outcome() == Combat::Outcome::Win; ++r) {
+        g.onButton(press(Button::B));
+        ride();
+    }
     CHECK(g.combat().lostOrDrawn());
     g.onButton(press(Button::B));
     CHECK(g.gauntlet() == nullptr);

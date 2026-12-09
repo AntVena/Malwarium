@@ -931,19 +931,45 @@ void test_ransom_note_shows_up_in_pve() {
 }
 
 // the per-sub-area enemy LEVEL + the level-difference XP scaling.
-//   (1) applyWildSubAreaRamp stamps a global depth level (+1 per sub, +5 per area)
-//       and thickens Health at the deeper subs (the "rolled level-up stats");
+//   (1) applyWildSubAreaRamp stamps the rung's band centre and thickens Health at the
+//       deeper subs (the "rolled level-up stats");
 //   (2) wildWinXp scales the flat base by (enemy − pet): parity = base, punching up
 //       pays more per level than farming under costs, the under side floors early,
 //       both ends clamped, never <1.
+// A band matches the pet only on its centre, follows it at half the gap either side,
+// stops kBandHalfWidth out and never drops below 0. Each level moved is one stat point.
+void test_level_band_follows_the_pet_inside_its_width() {
+    const int c = ladderBandCentre(2, 0);
+    CHECK(c == 2 * kBandLevelsPerArea);
+    CHECK(ladderBandCentre(0, -3) == 0);
+    CHECK(bandedLevel(c, c) == c);
+    CHECK(bandedLevel(c, c + 4) == c + 2);
+    CHECK(bandedLevel(c, c - 4) == c - 2);
+    CHECK(bandedLevel(c, c + 40) == c + kBandHalfWidth);
+    CHECK(bandedLevel(c, c - 40) == c - kBandHalfWidth);
+    CHECK(bandedLevel(2, 0) == 1);
+
+    CombatEnemy e{"E", "", 1, 100, 10, {}};
+    e.level = c;
+    CombatEnemy up = e;
+    applyLevelBand(up, c + 40, nullptr);
+    CHECK(up.hasLevel && up.level == c + kBandHalfWidth);
+    CHECK(up.maxHealth > e.maxHealth && up.powerMultPct > e.powerMultPct);
+    CombatEnemy down = e;
+    applyLevelBand(down, 0, nullptr);
+    CHECK(down.level == c - kBandHalfWidth);
+    CHECK(down.maxHealth < e.maxHealth && down.powerMultPct < e.powerMultPct);
+    CHECK(down.defense == 0 && down.speed >= 1);
+}
+
 void test_wild_subarea_level_and_xp_scaling() {
-    // (1) Level is the global rung; deeper subs carry more Health than sub 0.
+    // (1) Level is the band centre; deeper subs carry more Health than sub 0.
     CombatEnemy a0s0 = wildMalbeast(1, 0); applyWildSubAreaRamp(a0s0, 0, 0);
     CombatEnemy a0s4 = wildMalbeast(1, 0); applyWildSubAreaRamp(a0s4, 0, 4);
     CombatEnemy a1s0 = wildMalbeast(2, 0); applyWildSubAreaRamp(a1s0, 1, 0);
     CHECK(a0s0.level == 0);
-    CHECK(a0s4.level == 4);                             // +1 per sub within a sector
-    CHECK(a1s0.level == kSubAreasPerArea);             // +kSubAreasPerArea across areas
+    CHECK(a0s4.level > a0s0.level && a0s4.level < kBandLevelsPerArea);
+    CHECK(a1s0.level == kBandLevelsPerArea);
     CHECK(a0s4.maxHealth > a0s0.maxHealth);            // deeper sub soaks longer
     // (2) XP scaling. Parity → the flat base; the diff moves it either way, at its own
     //     rate per direction.

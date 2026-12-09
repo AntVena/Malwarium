@@ -359,6 +359,7 @@ int g_failures = 0;
     RUN(test_ransomware_stacking)           \
     RUN(test_ransom_note)                   \
     RUN(test_ransom_note_shows_up_in_pve)   \
+    RUN(test_level_band_follows_the_pet_inside_its_width) \
     RUN(test_wild_subarea_level_and_xp_scaling) \
     RUN(test_care_branch_trades_power_for_body) \
     RUN(test_move_evolution_gating)         \

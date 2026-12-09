@@ -116,7 +116,9 @@ void Game::startBossRound(int carryHealth) {
         return;
     }
     Combatant p = buildPlayerCombatant();
-    Combatant e = makeEnemyCombatant(registry_, *foe);
+    CombatEnemy banded = *foe;
+    applyLevelBand(banded, pet_.level, nullptr);
+    Combatant e = makeEnemyCombatant(registry_, banded);
     lcgAdvance(rng_);
     // Live stakes; carryHealth < 0 on round 0 (full), else the wounded Health the
     // pet limped out of the previous round with (no heal between).

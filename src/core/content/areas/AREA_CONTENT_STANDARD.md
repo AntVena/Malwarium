@@ -252,7 +252,8 @@ Per `src/core/content/CONTENT_STANDARD.md` rule 2: a magnitude used by every are
 tunable, not a per-row duplicate. Boss Health/speed scaling
 (`kSubBossHealthBase/Step`/`kSubBossSpeedBase`), the mod rarity-drop-weight ladder
 (`kModRarityWeight`), and the wild sub-area ramp (`kWildClimbLastPct` and the spread beside it, `combat_factory.cpp`'s
-`applyWildSubAreaRamp`) all read the SAME formula for every area, keyed only by that area's
+`applyWildSubAreaRamp`), and the level band every ladder enemy sits in (`kBand*`,
+`applyLevelBand`) all read the SAME formula for every area, keyed only by that area's
 own `tier`/index: they live in `tunables.h`/`combat_factory.cpp` and are not duplicated per area.
 The wild-malbeast tier roster (`combat_factory.cpp`'s `wildMalbeast`) is similarly TIER-keyed, not
 per-area, and stays central, including each creature's own signature move, which rides every

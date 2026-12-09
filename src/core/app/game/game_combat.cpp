@@ -403,6 +403,8 @@ CombatEnemy Game::rollWild() {
         applyWildSubAreaRamp(wild, walk_.sector, walk_.sub);  // depth ramp
         lcgAdvance(rng_);                // this meeting's body
         rollWildBody(wild, walk_.sub, rng_);
+        lcgAdvance(rng_);                // where in its band
+        applyLevelBand(wild, pet_.level, &rng_);
     }
     // 'Pedia malbeast "seen": the wild roll itself is the
     // glimpse, regardless of what happens next (fight/flee/sinkhole/auto-resolve).

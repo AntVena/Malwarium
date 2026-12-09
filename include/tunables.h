@@ -785,7 +785,7 @@ constexpr int kLootItemChancePct = 30; // chance a loot cache also drops an item
 // stage-rank R (game.cpp), not a flat number here.
 constexpr int kWildWinXpReward = 15;   // BASE wild-win XP (scaled by level diff)
 // The wild-win XP base is scaled by the ENEMY-vs-PET level
-// difference (applyWildSubAreaRamp stamps the enemy level; combatLevel_ is the pet's).
+// difference (applyLevelBand stamps a ladder enemy's level; combatLevel_ is the pet's).
 // The two directions are priced apart, because they answer different questions: a level
 // OVER the pet is the reward for taking a fight it is not comfortable in, a level UNDER
 // is only the tax for grinding a rung it has outgrown. So punching up pays more per level
@@ -797,6 +797,16 @@ constexpr int kWildXpOverLevelPct  = 20;  // X% XP GAINED per level of (enemy âˆ
 constexpr int kWildXpUnderLevelPct = 10;  // X% XP LOST per level below it: the gentler half
 constexpr int kWildXpDiffMinPct    = 40;  // floor: farming under-level still pays a share
 constexpr int kWildXpDiffMaxPct    = 1024; // ceiling: cap the punching-up bonus
+// LEVEL BANDS. A ladder enemy (wild, sub-area boss, guardian) is authored at a band
+// CENTRE, the pet level the mod equip ladder expects at that depth: kBandLevelsPerArea an
+// area, spread evenly over its sub-areas, a boss on the rung past its own. Its effective
+// level then follows the pet's at kBandTrackPct of the gap, clamped to kBandHalfWidth
+// either side and never below 0, so levelling past a wall still eases it and an
+// under-levelled pet still meets a fight above its own level. Each level off the centre
+// is one stat point, spent through the same spendStatBudget the endless zones use.
+constexpr int kBandLevelsPerArea = 12;
+constexpr int kBandTrackPct = 50;
+constexpr int kBandHalfWidth = 5;
 // The stat half of the per-sub-area LEVEL bump. Across an area's sub-areas every stat a
 // wild has grows evenly to kWildClimbLastPct more by the last one (wildBodyClimbPct), and
 // each meeting reweights how the body is shared between its stats by up to the spread,
@@ -867,10 +877,8 @@ constexpr int kRefarmCountCap      = 999; // saturate the persisted per-sub win 
 
 // Sim-Battle dummy: the same "scale to the pet's level" trick as DeepWeb (reuses
 // its linear bump, just gentler), so the still-hand-tuned Basic/Hardened tiers stay
-// a fair practice target as the pet grows instead of trailing further behind every
-// level. Deliberately NOT the general enemy-level rework (that's a bigger, still-open
-// balance pass): this only threads the existing DeepWeb-style scaling onto the one
-// encounter where "match the pet's current power" is unambiguously the right call.
+// a fair practice target as the pet grows. It matches the pet outright rather than
+// riding a level band: a practice target has no depth for a band to be centred on.
 constexpr int kSimDummyHealthPerLevel = 8;   // +Health per pet level
 constexpr int kSimDummySpeedPerNLevels = 8;  // +1 speed every N pet levels (gentler)
 
