@@ -262,8 +262,23 @@ private:
         // Self-contained IDF init (tolerant of an already-inited stack left by the
         // Arduino WiFi scan path: the arbiter powers that fully down first, but we
         // don't assume it deinited). ⚠ coexistence unverified on bench.
+        // The default config is sized for a station that associates and transmits. A
+        // sniffer only receives and never joins a BSS, so it keeps a small RX pool, no
+        // static TX buffers and no block-ack state, which is most of the driver's heap.
         wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-        esp_wifi_init(&cfg);                       // ESP_ERR_WIFI_INIT_STATE = already up
+        cfg.static_rx_buf_num = 4;
+        cfg.dynamic_rx_buf_num = 16;
+        cfg.tx_buf_type = 1;                       // dynamic: allocated only on a send
+        cfg.static_tx_buf_num = 0;
+        cfg.dynamic_tx_buf_num = 4;
+        cfg.cache_tx_buf_num = 0;
+        cfg.ampdu_rx_enable = 0;
+        cfg.ampdu_tx_enable = 0;
+        cfg.amsdu_tx_enable = 0;
+        cfg.mgmt_sbuf_num = 6;
+        const esp_err_t initErr = esp_wifi_init(&cfg);
+        if (initErr != ESP_OK)                     // ESP_ERR_WIFI_INIT_STATE = already up
+            Serial.printf("[cap] wifi init err=0x%x\n", (unsigned)initErr);
         esp_wifi_set_storage(WIFI_STORAGE_RAM);
         esp_wifi_set_mode(WIFI_MODE_NULL);
         esp_wifi_start();
