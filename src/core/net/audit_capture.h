@@ -63,6 +63,16 @@ public:
     // capture while disarmed, cooling, or already hot).
     void noteHandshake(uint32_t nowMs);
 
+    // A flag won from another operator (game_flag.cpp): go Hot on a fresh window from
+    // whatever phase this is in. A capture is not what put it there, so the arm
+    // window and the cooldown do not apply.
+    void takeHot(uint32_t nowMs);
+
+    // Whether the last seal was the hot window running out, rather than a toggle, a
+    // battery guard or a game rule ending it early. A flag pays its hold bonus only on
+    // the first.
+    bool lastSealWasExpiry() const { return windowRanOut_; }
+
     // Periodic (call from Game::tick). Expires the hot window (-> seal -> cooldown),
     // self-seals an Armed session that has listened past kAuditArmWindowMs with no
     // capture (bounded arming: the radio can't be left hot forever), and, once the
@@ -87,7 +97,7 @@ public:
     uint32_t cooldownRemainingMs(uint32_t nowMs) const;
 
 private:
-    void seal(uint32_t nowMs);   // -> Cooldown, latch the cooldown clock
+    void seal(uint32_t nowMs, bool expired = false);   // -> Cooldown, latch the cooldown clock
 
     AuditPhase phase_ = AuditPhase::Disarmed;
     bool enabled_ = false;       // toggle intent (Game persists this, save v6)
@@ -95,6 +105,7 @@ private:
     uint32_t hotUntilMs_ = 0;    // Hot expires at this game-ms
     uint32_t sealMs_ = 0;        // when the last seal happened (cooldown origin)
     uint32_t armedAtMs_ = 0;     // when the current Armed window began (arm-window)
+    bool windowRanOut_ = false;
 };
 
 } // namespace mal

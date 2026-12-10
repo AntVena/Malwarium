@@ -97,6 +97,7 @@
 #include "core/model/maint_run.h"
 #include "core/model/fight.h"
 #include "core/model/gauntlet_run.h"
+#include "core/model/flag_run.h"
 #include "core/model/pvp_session.h"
 #include "core/model/tourney_run.h"
 #include "core/model/disk_decryption.h"
@@ -1056,9 +1057,26 @@ public:
     // fighters and step the same seeded Combat locally, so the fight plays out on both
     // screens at once without a single turn crossing the air (core/model/pvp_battle.h).
     //
-    // No stakes, by design and not just by omission: nothing here is persisted, no XP,
-    // Bits, Fragmentation or care signal moves, and the wire format is unauthenticated
-    // on the strength of exactly that. Adding a reward means adding signing first.
+    // A friendly duel moves no XP, Bits, Fragmentation or care signal. A FLAG duel moves
+    // the handshake flag (game_flag.cpp), and pvp_link.h states what the unsigned wire
+    // does and does not protect for that.
+
+    // --- The handshake CTF (game_flag.cpp) ----------------------------------
+    // The flag in hand, or null. Opened by a new capture or a won flag duel; ends when
+    // it banks or is lost.
+    const FlagRun* flagRun() const { return flag_ ? &*flag_ : nullptr; }
+    // Seconds left on the held flag's window, 0 with none held.
+    uint32_t heldFlagSecs() const override;
+    // Whether this device can challenge the live peer `key` for its flag: the peer
+    // advertises one, this device has capture on and holds none, its own live scan
+    // hashes a network to the peer's digest, and it is not locked out of that network.
+    // Writes the matched BSSID when non-null.
+    bool peerFlagOpen(uint64_t key, uint64_t* bssid) const override;
+    // The device tier's scan seam: a sweep wanted ahead of schedule (NetworkSightings),
+    // and the end of each sweep. `harvested` is false for a sweep that failed, which
+    // proves nothing about what is in range.
+    bool scanSweepAsked() const { return networkSightings_.sweepAsked(); }
+    void noteScanSweepDone(bool harvested);
 
     // The open duel session (core/model/pvp_session.h), or Idle when there is none.
     PvpPhase pvpPhase() const { return pvp_ ? pvp_->phase : PvpPhase::Idle; }
@@ -1136,7 +1154,7 @@ public:
     // Audit-mode handshake CAPTURE. A sibling authorized-use opt-in
     // (persisted, save v6, default OFF) driving the passive WPA-handshake -> .pcap
     // path. The policy/timing lives in the AuditCapture SM; the device tier reads
-    // auditCapture().capturing()/broadcasting() to drive the radio and calls
+    // auditCapture().armed()/broadcasting() to drive the radio and calls
     // auditCapture().noteHandshake() when its sniffer sees a real 4-way handshake.
     bool captureEnabled() const override { return auditCapture_.enabled(); }
     void setAuditCaptureEnabled(bool on);
@@ -2536,7 +2554,9 @@ private:
     // the whole screen, and unlike its sibling Hacker sub-screens it draws its OWN
     // header band, because the title changes with the view (CREW / RED / the crew's
     // own name) and only the screen knows which one is up.
-    bool captureHoldsRadio() const override { return auditCapture_.capturing(); }
+    // Armed only, as platform/esp32/net_capture.h decides: a Hot device hands the radio
+    // back to the scan.
+    bool captureHoldsRadio() const override { return auditCapture_.armed(); }
     // The crew Exploit row the A+C picker should offer, or a default-constructed
     // (label == nullptr) one when the player belongs to no crew.
     CrewExploit crewExploitOption() const;
@@ -2960,6 +2980,21 @@ private:
     std::optional<PvpSession> pvp_;
     char pvpStatus_[32] = "";
 
+    // The handshake flag in hand (core/model/flag_run.h), empty when none is held.
+    std::optional<FlagRun> flag_;
+    // Open a flag on `bssid`: a new capture (already in the ledger), or one taken in a
+    // duel.
+    void openFlag(uint64_t bssid, bool inLedger);
+    // Credit the SHAKE, and the hold bonus when `bonus`, and end the run.
+    void bankFlag(bool bonus);
+    // Bank a flag whose window has closed, unless a flag duel is deciding it. Driven
+    // from tick().
+    void flagTick();
+    // A finished flag duel: move the flag, lock the loser out.
+    void settleFlagDuel();
+    // A staked INVITE names the flag this device holds and proves the same network.
+    bool flagInviteValid(const PvpFrame& f) const;
+
     // --- ROCK THE DOCK (game_tourney.cpp) -------------------------------------
     // The bracket in play, verdict included (core/model/tourney_run.h); empty between
     // runs. Saved at v53.
@@ -3017,9 +3052,9 @@ private:
     void finishTourneyMatch();                     // advance the bracket, or end the run
     void abandonTourney();                         // forget the run (seed back to 0)
     void awardTourneyPurse();                      // the title's one lump
-    // The duel finished: record the verdict, log it, and park on the LINK screen.
-    // Deliberately does NOT go through applyCombatResult: no stakes means no XP, no
-    // Bits, no Fragmentation, no care signal.
+    // The duel finished: record the verdict, settle a flag duel, log it, and park on the
+    // LINK screen. Deliberately does NOT go through applyCombatResult: a duel moves no
+    // XP, Bits, Fragmentation or care signal.
     void finishPvpBattle();
 
 

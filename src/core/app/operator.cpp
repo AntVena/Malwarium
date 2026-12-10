@@ -101,6 +101,30 @@ bool RigAccount::toggleService(int row) {
     return true;
 }
 
+bool OperatorCant::flagLocked(uint64_t bssid, uint32_t nowMs) const {
+    for (const FlagLock& l : flagLocks)
+        if (l.bssid == bssid && static_cast<int32_t>(l.untilMs - nowMs) > 0) return true;
+    return false;
+}
+
+void OperatorCant::lockFlag(uint64_t bssid, uint32_t untilMs, uint32_t nowMs) {
+    for (size_t i = 0; i < flagLocks.size();) {
+        const FlagLock& l = flagLocks[i];
+        if (l.bssid == bssid || static_cast<int32_t>(l.untilMs - nowMs) <= 0)
+            flagLocks.erase(flagLocks.begin() + static_cast<long>(i));
+        else
+            ++i;
+    }
+    if (flagLocks.size() >= static_cast<size_t>(kFlagLockCap)) {
+        size_t soonest = 0;
+        for (size_t i = 1; i < flagLocks.size(); ++i)
+            if (static_cast<int32_t>(flagLocks[i].untilMs - flagLocks[soonest].untilMs) < 0)
+                soonest = i;
+        flagLocks.erase(flagLocks.begin() + static_cast<long>(soonest));
+    }
+    flagLocks.push_back({bssid, untilMs});
+}
+
 bool OperatorShelves::itemCollected(const char* id) const {
     if (!id) return false;
     for (const ItemDef* d : collectedItems)
@@ -231,6 +255,7 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
     s.cantSigils = cant.sigils;
     s.handshakesSeen = cant.handshakesSeen;
     s.shakesSpent = cant.shakesSpent;
+    for (const FlagLock& l : cant.flagLocks) s.flagLocks.push_back({l.bssid, l.untilMs});
     s.rack = arch.rack;
     s.records = arch.records;
     return s;
@@ -416,6 +441,10 @@ OperatorCant loadedCant(const SaveOperator& s) {
     c.handshakesSeen = s.handshakesSeen;
     c.shakesSpent = s.shakesSpent < 0 ? 0
                   : (s.shakesSpent > s.handshakesSeen ? s.handshakesSeen : s.shakesSpent);
+    for (const SaveFlagLock& l : s.flagLocks) {
+        if (c.flagLocks.size() >= static_cast<size_t>(kFlagLockCap)) break;
+        if (l.bssid) c.flagLocks.push_back({l.bssid, l.untilMs});
+    }
     return c;
 }
 

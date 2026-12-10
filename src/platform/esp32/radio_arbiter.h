@@ -201,8 +201,11 @@ private:
         if (ap_->wants()) return Owner::Ap;
         // LINK asks only while the PEERS screen is open: a live, user-present act
         // measured in seconds. It preempts a capture the same way the AP does, and
-        // the sealed capture re-arms on its own the moment the screen closes.
-        if (link_->wants()) return Owner::Link;
+        // the sealed capture re-arms on its own the moment the screen closes. One
+        // asked-for sweep goes first (Game::scanSweepAsked): a flag challenge is matched
+        // against the scan, and LINK holding the radio would keep it stale.
+        if (link_->wants())
+            return game_->scanSweepAsked() && sniff_->wants(nowMs) ? Owner::Scan : Owner::Link;
         if (capture_->wants() && batteryOkForCapture()) return Owner::Capture;
         if (sniff_->wants(nowMs)) return Owner::Scan;
         return Owner::None;

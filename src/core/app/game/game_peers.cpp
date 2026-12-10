@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "core/content/content_crews.h"
+#include "core/net/flag_wire.h"
 
 // game_peers.cpp (the Hacker-face PEERS slot): the operators this device has met.
 //
@@ -55,6 +56,12 @@ void Game::buildPeerHello(PeerHello* out) const {
     // Rank is unbounded in the model but one byte on the wire; clamping beats
     // wrapping a rank-260 operator back to 4.
     h.rank = static_cast<uint8_t>(std::min(op_.hackerRank, 255));
+
+    if (flag_ && auditCapture_.broadcasting()) {
+        h.flagNonce = flag_->nonce;
+        h.flagDigest = flagDigest(flag_->bssid, flag_->nonce);
+        h.flagSecs = static_cast<uint8_t>(std::min<uint32_t>(heldFlagSecs(), 255));
+    }
     *out = h;
 }
 
@@ -113,8 +120,9 @@ int Game::peerRows(PeerRow* rows, int max) const {
         const PeerSightings::Sighting& p = *live[i];
         PeerLedger::Entry known;
         const uint32_t met = peerLedger_.lookup(p.key, &known) ? known.timesMet : 1;
-        rows[n++] = {p.key,        p.hello.tag,  p.hello.petName, p.hello.crewName,
-                     p.hello.stage, p.hello.rank, p.hello.crewRed, true, met};
+        rows[n++] = {p.key,         p.hello.tag,     p.hello.petName,
+                     p.hello.crewName, p.hello.stage, p.hello.rank,
+                     p.hello.crewRed,  true,          p.hello.hasFlag(), met};
     }
 
     // Then everyone else ever met, from the roster's last-meeting copy. Skipping the
@@ -126,8 +134,8 @@ int Game::peerRows(PeerRow* rows, int max) const {
         for (int i = 0; i < n; ++i)
             if (rows[i].key == e.key) { alreadyLive = true; break; }
         if (alreadyLive) continue;
-        rows[n++] = {e.key,  e.tag,  e.petName, e.crewName,
-                     e.stage, e.rank, e.crewRed, false, e.timesMet};
+        rows[n++] = {e.key,   e.tag,  e.petName, e.crewName, e.stage,
+                     e.rank,  e.crewRed, false, false,      e.timesMet};
     }
     return n;
 }

@@ -7,6 +7,7 @@
 #include "tunables.h"
 #include "core/model/pvp_battle.h"
 #include "core/model/lcg.h"
+#include "core/net/flag_wire.h"
 
 // game_pvp.cpp (the Hacker-face LINK slot): 1v1 duels with an operator standing in
 // front of you.
@@ -14,27 +15,27 @@
 // PEERS answers "who is around"; LINK is where you do something about it. The whole
 // feature is a three-frame handshake and then silence:
 //
-//   1. B on a LIVE peer sends an INVITE carrying this device's fighter spec.
-//   2. Their human presses B, which sends an ACCEPT carrying theirs. Consent is
-//      explicit: an incoming challenge is considered only while the LINK screen is
-//      open, and anywhere else the device replies BUSY.
-//   3. Whichever device has the lower radio MAC is the HOST (pvpHostIsLocal). It picks
-//      the seed and sends START. Both devices then build the same two fighters and step
-//      the same seeded Combat locally (core/model/pvp_battle.h), so the fight plays out
-//      on both screens at once with the same result and not one turn crosses the air.
+//   1. B on a LIVE peer sends an INVITE carrying this device's fighter spec and a
+//      commitment to its coin.
+//   2. Their human presses B, which sends an ACCEPT carrying theirs and their coin.
+//      Consent is explicit: an incoming challenge is considered only while the LINK
+//      screen is open, and anywhere else the device replies BUSY.
+//   3. The challenger now has both coins, so it starts the fight and sends START,
+//      revealing its coin. The target checks it against the commitment, derives the
+//      same seed, and starts too. Both devices build the same two fighters and step the
+//      same seeded Combat locally (core/model/pvp_battle.h), so the fight plays out on
+//      both screens at once with the same result and not one turn crosses the air.
 //
-// The host occupies Combat's player_ slot on BOTH devices, so the guest's own pet is
-// the enemy_ row: the combat screen relabels the sides (CombatSides) and the fight
-// resolves the same. START also carries pvpCommitHash over the seed and both specs; a
-// guest that computes a different one refuses rather than playing a fight its opponent
-// isn't playing.
+// Whichever device has the lower radio MAC is the HOST (pvpHostIsLocal) and occupies
+// Combat's player_ slot on BOTH devices, so the guest's own pet is the enemy_ row: the
+// combat screen relabels the sides (CombatSides) and the fight resolves the same. START
+// also carries pvpCommitHash over the seed and both specs; a target that computes a
+// different one refuses rather than playing a fight its opponent isn't playing.
 //
-// NO STAKES, AND THE WIRE FORMAT DEPENDS ON THAT. Nothing here is saved, no XP, Bits,
-// Fragmentation or care signal moves, and no Exploit is available mid-fight (the A+C
-// picker pauses the fight for a human, and there is no way to pause the other device's
-// copy). Duel frames are unauthenticated (core/net/pvp_link.h): the session id makes a
-// stale frame inert but proves nothing, which is only acceptable while a win is worth
-// nothing. Anything that pays out needs signing first.
+// A friendly duel saves only the win tally. A FLAG duel (game_flag.cpp) moves the
+// holder's handshake flag to a winning challenger. No Exploit is available mid-fight in
+// either: the A+C picker pauses the fight for a human, and there is no way to pause the
+// other device's copy.
 
 namespace mal {
 
@@ -89,24 +90,25 @@ void Game::sendPvpPending() {
     size_t n = 0;
     switch (p.phase) {
         case PvpPhase::Inviting:
-            n = encodePvpInvite(p.id, p.local, buf, sizeof(buf));
+            n = encodePvpInvite(p.id, p.local, pvpCoinCommit(p.coin, p.id), p.flagNonce,
+                                p.flagProof, buf, sizeof(buf));
             if (n) queuePvpFrame(p.peerMac, buf, n);
             break;
         case PvpPhase::Arming:
-        case PvpPhase::Fighting:
-            // The device that answered the challenge sends its fighter spec next:
-            // the challenger already sent theirs inside the INVITE. Repeating it
-            // alongside START is what lets a host that was also the target get both
-            // frames across without a second handshake stage.
+            // The target repeats its ACCEPT until START arrives.
             if (!p.challenger) {
-                n = encodePvpAccept(p.id, p.local, buf, sizeof(buf));
+                n = encodePvpAccept(p.id, p.local, p.coin, buf, sizeof(buf));
                 if (n) queuePvpFrame(p.peerMac, buf, n);
             }
-            // Only the host announces the fight, and it is the same START every time:
-            // the guest dedupes on already being in the fight.
-            if (p.host) {
-                n = encodePvpStart(p.id, p.seed, pvpCommitHash(p.seed, p.local, p.remote),
-                                   buf, sizeof(buf));
+            break;
+        case PvpPhase::Fighting:
+            // The challenger repeats the same START: the target dedupes on already being
+            // in the fight.
+            if (p.challenger) {
+                const PvpFighter& host = p.host ? p.local : p.remote;
+                const PvpFighter& guest = p.host ? p.remote : p.local;
+                n = encodePvpStart(p.id, p.coin, pvpCommitHash(p.seed, host, guest), buf,
+                                   sizeof(buf));
                 if (n) queuePvpFrame(p.peerMac, buf, n);
             }
             break;
@@ -177,6 +179,16 @@ bool Game::pvpChallenge(uint64_t key) {
     pvp_ = PvpSession::opened(PvpPhase::Inviting, rng_ ? rng_ : 1u, key, mac, live->tag,
                               pvpHostIsLocal(localRadioKey(), key), nowMs_);
     pvp_->local = local;
+    lcgAdvance(rng_);
+    pvp_->coin = rng_;
+    // A peer advertising a flag this device can contest is challenged FOR it: the proof
+    // binds the network this device matched to this session (flag_wire.h).
+    uint64_t bssid = 0;
+    if (peerFlagOpen(key, &bssid)) {
+        pvp_->flagBssid = bssid;
+        pvp_->flagNonce = live->flagNonce;
+        pvp_->flagProof = flagProof(bssid, live->flagNonce, pvp_->id);
+    }
     pvpStatus_[0] = '\0';
     sendPvpPending();
     dirty_ = true;
@@ -193,21 +205,27 @@ void Game::pvpAcceptChallenge() {
         endPvpSession("NO PET TO FIGHT", PvpNotice::Silent);
         return;
     }
-    p.enter(PvpPhase::Arming, nowMs_);
-    if (p.host) {
-        // We host: pick the seed and start immediately. sendPvpPending then carries our
-        // fighter and the START together, repeated until the retry budget runs out: the
-        // guest only needs one of them to land.
-        lcgAdvance(rng_);
-        startPvpBattle(rng_ ? rng_ : 1u);
-    } else {
-        sendPvpPending();            // our fighter; then we wait for their START
+    // A flag that banked or was lost while the prompt was up is no longer this device's
+    // to stake.
+    if (p.staked() && !(flag_ && flag_->nonce == p.flagNonce)) {
+        sendPvpDecline(p.peerMac, p.id, PvpDeclineReason::FlagGone);
+        endPvpSession("FLAG ALREADY BANKED", PvpNotice::Silent);
+        return;
     }
+    lcgAdvance(rng_);
+    p.coin = rng_;
+    p.enter(PvpPhase::Arming, nowMs_);
+    sendPvpPending();                // our fighter and coin; then we wait for their START
     dirty_ = true;
 }
 
 void Game::pvpDeclineChallenge() {
     if (pvpPhase() != PvpPhase::Invited) return;
+    // Refusing to defend a flag is allowed, and costs the hold bonus.
+    if (pvp_->staked() && flag_ && flag_->nonce == pvp_->flagNonce) {
+        flag_->contested = true;
+        markSaveDirty();
+    }
     uint8_t buf[kPvpFrameCap];
     const size_t n = encodePvpDecline(pvp_->id, PvpDeclineReason::Refused, buf, sizeof(buf));
     if (n) queuePvpFrame(pvp_->peerMac, buf, n);
@@ -286,9 +304,19 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
         sendPvpDecline(mac, f.session, PvpDeclineReason::Mismatch);
         return false;
     }
+    if (f.staked() && !flagInviteValid(f)) {
+        sendPvpDecline(mac, f.session, PvpDeclineReason::FlagGone);
+        return false;
+    }
     pvp_ = PvpSession::opened(PvpPhase::Invited, f.session, key, mac, f.fighter.tag,
                               pvpHostIsLocal(localRadioKey(), key), nowMs_);
     pvp_->remote = f.fighter;
+    pvp_->remoteCoin = f.coin;
+    if (f.staked()) {
+        pvp_->flagBssid = flag_->bssid;
+        pvp_->flagNonce = f.flagNonce;
+        pvp_->flagProof = f.flagProof;
+    }
     pvpStatus_[0] = '\0';
     dirty_ = true;
     return true;
@@ -303,27 +331,31 @@ bool Game::onPvpAccept(const PvpFrame& f) {
         return true;
     }
     pvp_->remote = f.fighter;
+    pvp_->remoteCoin = f.coin;
     if (f.fighter.tag[0]) pvp_->setTag(f.fighter.tag);
-    pvp_->enter(PvpPhase::Arming, nowMs_);
-    if (pvp_->host) {
-        lcgAdvance(rng_);
-        startPvpBattle(rng_ ? rng_ : 1u);
-    }
-    dirty_ = true;
+    startPvpBattle(pvpSeedFromCoins(pvp_->coin, f.coin));
     return true;
 }
 
 bool Game::onPvpStart(const PvpFrame& f) {
-    if (pvp_->host) return false;                       // we pick the seed, not them
+    if (pvp_->challenger) return false;                 // we send START, not them
     if (pvp_->phase != PvpPhase::Arming) return false;  // already fighting, or too early
-    // The divergence guard. Recomputed over OUR copies of the two specs, in the
-    // host-then-guest order both devices seat them in; a mismatch means we would have
-    // played a different fight, so refuse instead.
-    if (pvpCommitHash(f.seed, pvp_->remote, pvp_->local) != f.commit) {
+    // The coin they reveal must be the one they committed to before seeing ours.
+    if (pvpCoinCommit(f.coin, pvp_->id) != pvp_->remoteCoin) {
         endPvpSession("FIGHT DESYNC", PvpNotice::TellPeer);
         return true;
     }
-    startPvpBattle(f.seed);
+    const uint32_t seed = pvpSeedFromCoins(f.coin, pvp_->coin);
+    // The divergence guard. Recomputed over OUR copies of the two specs, in the
+    // host-then-guest order both devices seat them in; a mismatch means we would have
+    // played a different fight, so refuse instead.
+    const PvpFighter& host = pvp_->host ? pvp_->local : pvp_->remote;
+    const PvpFighter& guest = pvp_->host ? pvp_->remote : pvp_->local;
+    if (pvpCommitHash(seed, host, guest) != f.commit) {
+        endPvpSession("FIGHT DESYNC", PvpNotice::TellPeer);
+        return true;
+    }
+    startPvpBattle(seed);
     return true;
 }
 
@@ -334,6 +366,7 @@ bool Game::onPvpDecline(const PvpFrame& f) {
         case PvpDeclineReason::Busy:     why = "OPERATOR BUSY"; break;
         case PvpDeclineReason::NoPet:    why = "THEY HAVE NO PET"; break;
         case PvpDeclineReason::Mismatch: why = "BUILD MISMATCH"; break;
+        case PvpDeclineReason::FlagGone: why = "FLAG ALREADY BANKED"; break;
         case PvpDeclineReason::Refused:  break;
     }
     endPvpSession(why, PvpNotice::Silent);
@@ -363,10 +396,9 @@ void Game::startPvpBattle(uint32_t seed) {
     // malbeast/boss/dummy spec, so it is the one that can reveal a creature the
     // operator has never raised. Recorded at the START, not the verdict: facing a
     // species is the glimpse, and a duel that desyncs or is walked out of was still
-    // fought. This is reveal state, not a stake: a duel still pays nothing.
+    // fought. This is reveal state, which pays nothing.
     markCreatureSeen(p.remote.creatureId);
-    // ...and on the same rule, the achievement for facing another operator at all. A duel
-    // pays nothing, so recording that it HAPPENED is the whole reward.
+    // ...and on the same rule, the achievement for facing another operator at all.
     unlockAchievement(ach::kFirstDuel);
     // ...and, on the same rule, the mirror: recorded at the START, as the reveal and the
     // duel above are.
@@ -375,7 +407,7 @@ void Game::startPvpBattle(uint32_t seed) {
     fightScreen_.shutPanel();
     p.enter(PvpPhase::Fighting, nowMs_);
     nav_ = Nav::Combat;
-    sendPvpPending();      // host: the START; guest-that-answered: its fighter, again
+    sendPvpPending();      // challenger: the START
     dirty_ = true;
     playSound(Sound::CombatStart);
 }
@@ -389,8 +421,10 @@ void Game::finishPvpBattle() {
     const bool drawn = fight_.combat.outcome() == Combat::Outcome::Draw;
     const bool hostWon = fight_.combat.outcome() == Combat::Outcome::Win;
     p.won = !drawn && p.host == hostWon;
+    p.drawn = drawn;
     p.phase = PvpPhase::Result;
     p.retries = 0;
+    if (p.staked()) settleFlagDuel();
 
     char line[28];
     std::snprintf(line, sizeof(line), "%s %s", p.won ? "BEAT" : "LOST TO", p.peerTag);
@@ -405,8 +439,7 @@ void Game::finishPvpBattle() {
         ++op_.tallies.pvpWins;
         markSaveDirty();
     }
-    // No applyCombatResult: a duel pays nothing and costs nothing, so no XP, Bits,
-    // Fragmentation or care signal comes of it here. The banner is the reward.
+    // No applyCombatResult: no XP, Bits, Fragmentation or care signal comes of a duel.
     nav_ = Nav::Submenu;
     dirty_ = true;
 }

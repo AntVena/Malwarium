@@ -1113,6 +1113,16 @@ constexpr int kHackerRankUpBitsReward = 128;   // flat Bits per rank gained
 constexpr uint32_t kAuditHotBroadcastMs   = 2u * 60u * 1000u;   // "hot" broadcast window
 constexpr uint32_t kAuditRearmCooldownMs  = 15u * 1000u;        // seal -> re-arm cooldown 
 
+// The handshake CTF (game_flag.cpp). A hot capture is a flag other operators can duel
+//     for. A loser is locked out of that flag for kFlagLockoutMs of awake time, longer
+//     than any window it could still be held in, so each loss takes one operator out of
+//     the contest. The holder banks early (no hold bonus) once kFlagLostSightSweeps
+//     sweeps in a row miss the network. Locks beyond kFlagLockCap drop the soonest to
+//     expire.
+constexpr uint32_t kFlagLockoutMs = 10u * 60u * 1000u;
+constexpr int kFlagLostSightSweeps = 2;
+constexpr int kFlagLockCap = 8;
+
 // Audit capture RF power budget. The radio is the dominant draw. Promiscuous RX plus
 //     channel hopping keeps it hot continuously, unlike the passive scan's periodic bursts,
 //     so every bound here exists to stop it draining the pack. Retune them from measured

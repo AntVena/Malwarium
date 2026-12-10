@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "tunables.h"
+#include "core/app/game_internal.h"
 #include "core/ui/expl_screen.h"
 #include "core/model/lcg.h"
 
@@ -17,12 +18,6 @@ namespace {
 const char* rollNetworkDiscoveryCacheId(int roll) {
     return roll < kNetDiscoveryCacheCommonPct ? "sealed_cache_common"
                                                : "sealed_cache_uncommon";
-}
-const char* rollHandshakeCaptureCacheId(int roll) {
-    if (roll < kHandshakeCaptureCacheUncommonPct) return "sealed_cache_uncommon";
-    if (roll < kHandshakeCaptureCacheUncommonPct + kHandshakeCaptureCacheRarePct)
-        return "sealed_cache_rare";
-    return "sealed_cache_epic";
 }
 // Packs a 6-byte BSSID into the same 48-bit key every dedup ledger in this unit
 // uses (networkLedger_, handshakeLedger_).
@@ -46,6 +41,13 @@ void formatDisplayName(const uint8_t* bssid, const char* ssid, char* out, size_t
     }
 }
 }  // namespace
+
+const char* rollHandshakeCaptureCacheId(int roll) {
+    if (roll < kHandshakeCaptureCacheUncommonPct) return "sealed_cache_uncommon";
+    if (roll < kHandshakeCaptureCacheUncommonPct + kHandshakeCaptureCacheRarePct)
+        return "sealed_cache_rare";
+    return "sealed_cache_epic";
+}
 
 // Wi-Fi network event ------------------------------------------
 
@@ -183,6 +185,7 @@ bool Game::registerNetwork(const uint8_t* bssid, const char* ssid) {
     // Every sighting lands here, dups included: a network the radio keeps hearing
     // must keep reading as in-range no matter what the reward queue is doing.
     const bool arrived = networkSightings_.noteInRange(key, name, nowMs_);
+    if (flag_ && flag_->bssid == key) flag_->seenThisSweep = true;
     if (arrived) {
         // An egg can't explore (no EXPL event ever runs), so a network COMING INTO
         // RANGE is the only hatch-accelerating signal it gets. Keyed off the
@@ -279,9 +282,14 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     // known network (walking home past the same AP) never re-credits. At the ledger
     // cap the oldest BSSID rotates out (handshake_ledger.h), so a long walk keeps
     // crediting fresh captures instead of going dead.
+    const bool opensFlag = auditCapture_.armed() && !flag_;
     auditCapture_.noteHandshake(nowMs_);
-    if (!handshakeLedger_.insert(packBssid(bssid))) return false;  // already credited this AP
-    ++op_.cant.handshakesSeen;
+    const uint64_t key = packBssid(bssid);
+    if (!handshakeLedger_.insert(key)) return false;  // already credited this AP
+    // The SHAKE waits for the flag to bank (game_flag.cpp). The ledger entry does not,
+    // so a flag lost in a duel can never be captured again for credit.
+    if (opensFlag) openFlag(key, true);
+    else ++op_.cant.handshakesSeen;
     // A new captured handshake is rarer and harder to earn, so it pays a richer
     // Sealed Cache than the plain-discovery reward above (no Common tier).
     {

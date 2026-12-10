@@ -107,13 +107,22 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
     const char* sub = "";
     const char* secondary = "";
     const char* hint = "";
+    const bool flag = s.staked();
     switch (s.phase) {
         case PvpPhase::Inviting:
-            head = "CHALLENGE SENT"; sub = "WAITING FOR ANSWER"; hint = "C CANCEL";
+            head = flag ? "FLAG CHALLENGE SENT" : "CHALLENGE SENT";
+            sub = "WAITING FOR ANSWER"; hint = "C CANCEL";
             break;
         case PvpPhase::Invited:
-            head = "CHALLENGES YOU"; sub = "NO STAKES  NO EXPLOITS";
-            secondary = "C REFUSE"; hint = "B FIGHT";
+            // Refusing a flag challenge is allowed, and costs the hold bonus: say so where
+            // the choice is made.
+            if (flag) {
+                head = "WANTS YOUR FLAG"; sub = "REFUSING LOSES THE BONUS";
+                secondary = "C REFUSE"; hint = "B DEFEND";
+            } else {
+                head = "CHALLENGES YOU"; sub = "NO STAKES  NO EXPLOITS";
+                secondary = "C REFUSE"; hint = "B FIGHT";
+            }
             break;
         case PvpPhase::Arming:
             head = "SYNCING FIGHT"; sub = "AGREEING ON THE SEED"; hint = "C CANCEL";
@@ -122,8 +131,13 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
             head = "DUEL IN PROGRESS";
             break;
         case PvpPhase::Result:
-            // The verdict is a WORD, never a colour: it has to survive grayscale.
-            head = s.won ? "YOU WON" : "YOU LOST"; hint = "ANY BUTTON";
+            // The verdict is a WORD, never a colour: it has to survive grayscale. A draw
+            // keeps a flag where it was, so it is the holder's defence.
+            if (!flag) head = s.won ? "YOU WON" : "YOU LOST";
+            else if (s.challenger) head = s.won ? "FLAG TAKEN" : "YOU LOST";
+            else head = s.won || s.drawn ? "FLAG DEFENDED" : "FLAG LOST";
+            if (flag && !s.won && (s.challenger || !s.drawn)) sub = "LOCKED OUT OF IT";
+            hint = "ANY BUTTON";
             break;
         case PvpPhase::Idle:
             break;
@@ -135,10 +149,21 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
 }
 
 void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
-    // Whatever went wrong last time, then the challengeable list.
+    // Whatever went wrong last time, the flag in hand, then the challengeable list.
+    int listTop = 50;
     const char* status = host.pvpStatusText();
-    if (status[0]) drawText(fb, kMargin, 50, status, palColor(Pal::WARN));
-    const int listTop = status[0] ? 50 + kLineH : 52;
+    if (status[0]) {
+        drawText(fb, kMargin, listTop, status, palColor(Pal::WARN));
+        listTop += kLineH;
+    }
+    if (const uint32_t secs = host.heldFlagSecs()) {
+        char held[28];
+        std::snprintf(held, sizeof(held), "HOLDING FLAG %u:%02u", static_cast<unsigned>(secs / 60),
+                      static_cast<unsigned>(secs % 60));
+        drawText(fb, kMargin, listTop, held, palColor(Pal::ACCENT));
+        listTop += kLineH;
+    }
+    if (listTop == 50) listTop = 52;
 
     PeerRow rows[kMaxRows];
     const int n = challengeable(host, rows);
@@ -168,6 +193,14 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
 
             drawText(fb, kMargin, rowY, r.tag[0] ? r.tag : "UNKNOWN OP",
                      s ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
+            // A flag this device can contest reads FLAG in the accent; one it can't (no
+            // capture, no scan match, locked out) reads dim, so the row still says why B
+            // only offers a friendly duel.
+            if (r.flag) {
+                const bool open = host.peerFlagOpen(r.key, nullptr);
+                drawText(fb, kActiveW - kMargin - textWidth("FLAG"), rowY, "FLAG",
+                         open ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+            }
 
             char pet[40];
             if (r.petName[0])
@@ -200,7 +233,9 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
 
     // FIGHT is what this screen is for, so it takes the accent verb (VISUAL_LANGUAGE
     // §4.2) whenever there is someone to fight; with nobody listed, BACK is all there is.
-    drawHackerHint(fb, n > 0 ? "A NEXT  C BACK" : "A NEXT", n > 0 ? "B FIGHT" : "C BACK");
+    const bool contest = n > 0 && host.peerFlagOpen(rows[row_ < n ? row_ : 0].key, nullptr);
+    drawHackerHint(fb, n > 0 ? "A NEXT  C BACK" : "A NEXT",
+                   n == 0 ? "C BACK" : contest ? "B CONTEST" : "B FIGHT");
 }
 
 }  // namespace mal

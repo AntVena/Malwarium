@@ -83,9 +83,11 @@ public:
     void begin(Game* game) { game_ = game; }
 
     // Does the policy want capture running right now? (The arbiter also applies
-    // the low-battery guard before granting the radio.)
+    // the low-battery guard before granting the radio.) Armed only: a Hot device has
+    // its handshake and holds a flag, which needs the scan (to see whether the network
+    // is still in sight) and the ambient LINK beacon that rides it (game_flag.cpp).
     bool wants() const {
-        return game_ && game_->auditCapture().capturing();
+        return game_ && game_->auditCapture().armed();
     }
 
     // Run one capture step, ASSUMING the arbiter granted this owner the radio.

@@ -24,8 +24,21 @@ constexpr size_t kOffReserved = 8;   // pad to keep the string block byte-aligne
 constexpr size_t kOffTag = 9;
 constexpr size_t kOffPet = kOffTag + kPeerTagCap;
 constexpr size_t kOffCrew = kOffPet + kPeerPetCap;
+constexpr size_t kOffFlagNonce = kOffCrew + kPeerCrewCap;
+constexpr size_t kOffFlagDigest = kOffFlagNonce + 4;
+constexpr size_t kOffFlagSecs = kOffFlagDigest + 4;
 
-static_assert(kOffCrew + kPeerCrewCap == kPeerHelloSize, "field map must fill the frame");
+static_assert(kOffFlagSecs + 1 == kPeerHelloSize, "field map must fill the frame");
+
+void writeU32(uint8_t* out, uint32_t v) {
+    for (int i = 0; i < 4; ++i) out[i] = static_cast<uint8_t>((v >> (8 * i)) & 0xFF);
+}
+
+uint32_t readU32(const uint8_t* in) {
+    uint32_t v = 0;
+    for (int i = 0; i < 4; ++i) v |= static_cast<uint32_t>(in[i]) << (8 * i);
+    return v;
+}
 
 constexpr uint8_t kFlagCrewRed = 0x01;
 
@@ -45,6 +58,9 @@ size_t encodePeerHello(const PeerHello& in, uint8_t* out, size_t cap) {
     writeWireField(out + kOffTag, in.tag, kPeerTagCap);
     writeWireField(out + kOffPet, in.petName, kPeerPetCap);
     writeWireField(out + kOffCrew, in.crewName, kPeerCrewCap);
+    writeU32(out + kOffFlagNonce, in.flagNonce);
+    writeU32(out + kOffFlagDigest, in.flagNonce ? in.flagDigest : 0);
+    out[kOffFlagSecs] = in.flagNonce ? in.flagSecs : 0;
     return kPeerHelloSize;
 }
 
@@ -65,6 +81,11 @@ bool decodePeerHello(const uint8_t* in, size_t len, PeerHello* out) {
     readWireField(in + kOffTag, h.tag, kPeerTagCap);
     readWireField(in + kOffPet, h.petName, kPeerPetCap);
     readWireField(in + kOffCrew, h.crewName, kPeerCrewCap);
+    h.flagNonce = readU32(in + kOffFlagNonce);
+    if (h.flagNonce) {
+        h.flagDigest = readU32(in + kOffFlagDigest);
+        h.flagSecs = in[kOffFlagSecs];
+    }
     *out = h;
     return true;
 }

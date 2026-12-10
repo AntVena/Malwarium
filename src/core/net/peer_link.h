@@ -9,7 +9,9 @@
 // A HELLO answers exactly one question ("who is standing next to me?") with the
 // operator's identity (HackerTag), what they are currently raising (species +
 // stage), and who they run with (crew + team). It is a BROADCAST announcement: it
-// asks for nothing and changes no state on the receiver beyond their met-list.
+// asks for nothing and changes no state on the receiver beyond their met-list. While
+// the sender holds a hot handshake flag it also carries that flag's digest
+// (flag_wire.h), which is how a nearby device learns there is a flag to contest.
 //
 // UNTRUSTED INPUT. Every field of a decoded HELLO is attacker-controlled: it
 // arrives unauthenticated from any device in range. decodePeerHello sanitizes
@@ -29,7 +31,7 @@
 
 namespace mal {
 
-constexpr uint8_t kPeerProtoVersion = 1;
+constexpr uint8_t kPeerProtoVersion = 2;
 
 // Field capacities INCLUDE the terminator, and are what the wire reserves: a
 // longer source string is truncated at encode, never overruns.
@@ -40,7 +42,7 @@ constexpr int kPeerCrewCap = 28;
 // Total encoded length. Fixed: every field is a fixed-width slot, so there is no
 // length-prefix parsing and a short/long frame is rejected outright.
 constexpr size_t kPeerHelloSize = 4 + 1 + 1 + 1 + 1 + 1 + kPeerTagCap + kPeerPetCap +
-                                  kPeerCrewCap;
+                                  kPeerCrewCap + 4 + 4 + 1;
 
 // What one device says about itself. Built from the live Game state by
 // Game::buildPeerHello and consumed by PeerLedger::record.
@@ -51,6 +53,13 @@ struct PeerHello {
     uint8_t stage = 0;               // Stage as its underlying value
     uint8_t rank = 0;                // Hacker Rank, clamped into a byte at encode
     bool crewRed = false;            // the crew's team; meaningless when crewName is empty
+    // A held flag (flag_wire.h). flagNonce 0 = no flag; the encoder never sends a zero
+    // nonce for a real one.
+    uint32_t flagNonce = 0;
+    uint32_t flagDigest = 0;
+    uint8_t flagSecs = 0;            // seconds left on the holder's window, clamped to 255
+
+    bool hasFlag() const { return flagNonce != 0; }
 };
 
 // Serialize `in` into `out`. Returns kPeerHelloSize on success, or 0 when `out` is

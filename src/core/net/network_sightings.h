@@ -105,6 +105,13 @@ public:
     int emptyStreak() const { return emptyStreak_; }
     void resetEmptyStreak() { emptyStreak_ = 0; }
 
+    // One sweep wanted ahead of the radio's schedule. The LINK screen asks on entry, so a
+    // flag challenge matches against what is in range now (Game::peerFlagOpen); the
+    // device tier runs it before LINK takes the radio and clears it on harvest.
+    void askSweep() { sweepAsked_ = true; }
+    bool sweepAsked() const { return sweepAsked_; }
+    void clearSweepAsk() { sweepAsked_ = false; }
+
 private:
     // Unsigned subtraction, so a clock wrap behaves like every other elapsed-time check.
     static bool fresh(const Sighting& v, uint32_t nowMs) {
@@ -124,6 +131,7 @@ private:
     Sighting pending_[kPendingNetworkQueueCap];
     int pendingCount_ = 0;
     int emptyStreak_ = 0;
+    bool sweepAsked_ = false;
 };
 
 }  // namespace mal

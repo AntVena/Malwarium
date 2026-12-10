@@ -591,6 +591,14 @@ int g_failures = 0;
     RUN(test_pvp_same_seed_plays_the_same_fight) \
     RUN(test_pvp_seating_order_is_load_bearing) \
     RUN(test_pvp_two_devices_duel_end_to_end) \
+    RUN(test_flag_wire_round_trip)          \
+    RUN(test_flag_held_window_pays_the_bonus) \
+    RUN(test_flag_banks_early_without_the_bonus) \
+    RUN(test_flag_challenge_needs_capture_scan_and_no_lock) \
+    RUN(test_flag_duel_moves_the_flag_and_locks_the_loser) \
+    RUN(test_flag_refusal_forfeits_the_bonus) \
+    RUN(test_flag_challenge_with_a_bad_proof_is_declined) \
+    RUN(test_save_v80_flag_and_lockouts)    \
     RUN(test_pvp_duel_marks_the_opponent_species_seen) \
     RUN(test_pvp_invite_retries_do_not_decline_the_pending_challenge) \
     RUN(test_pvp_challenge_needs_a_human_on_the_link_screen) \

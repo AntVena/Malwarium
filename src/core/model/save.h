@@ -356,7 +356,10 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 //     (u8), then the bell slot and the device slot, each a DivePickKind (u8) and an item
 //     id. Pre-v78 -> nothing armed and AUTO-REDIVE off.
 // v79 APPEND, one tail after v78's: the walk's SINKHOLES switch (u8). Pre-v79 -> on.
-constexpr uint16_t kSaveVersion = 79;
+// v80 APPEND, one tail after v79's: the handshake CTF. The held flag's BSSID (u48, 0 = none),
+//     which a boot banks without its hold bonus, then the flag lockouts as a list of
+//     (u48 BSSID, u32 lifetimeUptimeMs deadline). Pre-v80 -> no flag and no lockouts.
+constexpr uint16_t kSaveVersion = 80;
 
 // The oldest blob deserialize will read, and the ONLY thing that retires a rename row
 // (see `renamedIds`). Raising it is how a device stops carrying migration weight for saves
@@ -523,6 +526,12 @@ struct SaveArmedPet {
 // player-level field. Grouped here in memory only. Each field sits at the stream position
 // its version gave it (serializeSaveInto), so an older build reading this blob after an
 // OTA rollback finds every field where it always was.
+// v80: one flag lockout (Operator::cant.flagLocks).
+struct SaveFlagLock {
+    uint64_t bssid = 0;
+    uint32_t untilMs = 0;
+};
+
 struct SaveOperator {
     // Economy / identity / lifetime counters.
     int32_t bits = 0;
@@ -703,6 +712,8 @@ struct SaveOperator {
     // v79: the walk's SINKHOLES switch (Operator::useEncounterBypass), 1 = on. Pre-v79
     // -> on, which is how every earlier build spent a held trap.
     uint8_t useEncounterBypass = 1;
+    // v80: the flags this operator is locked out of (OperatorCant::flagLocks).
+    std::vector<SaveFlagLock> flagLocks;
 
     // --- v48: the DECRYPTOGRAM board's per-quote state -----------------------
     // Two bits per QuoteDef::wire, low pair first within each byte. Player-level, like
@@ -913,6 +924,9 @@ struct SaveData {
 
     // v53: ROCK THE DOCK's run in play (TourneyRun::saved / TourneyRun::loaded).
     SaveTourney tourney;
+
+    // v80: the held handshake flag's BSSID (Game's FlagRun), 0 = none.
+    uint64_t heldFlag = 0;
 };
 
 // Read/write one mod's spare count in the v45 packed pool (SaveOperator::ownedModCounts) by

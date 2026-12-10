@@ -2,7 +2,8 @@
 
 namespace mal {
 
-void AuditCapture::seal(uint32_t nowMs) {
+void AuditCapture::seal(uint32_t nowMs, bool expired) {
+    windowRanOut_ = expired;
     phase_ = AuditPhase::Cooldown;
     sealed_ = true;
     sealMs_ = nowMs;
@@ -38,9 +39,15 @@ void AuditCapture::noteHandshake(uint32_t nowMs) {
     hotUntilMs_ = nowMs + kAuditHotBroadcastMs;
 }
 
+void AuditCapture::takeHot(uint32_t nowMs) {
+    phase_ = AuditPhase::Hot;
+    hotUntilMs_ = nowMs + kAuditHotBroadcastMs;
+    windowRanOut_ = false;
+}
+
 void AuditCapture::tick(uint32_t nowMs) {
     if (phase_ == AuditPhase::Hot) {
-        if (static_cast<int32_t>(nowMs - hotUntilMs_) >= 0) seal(nowMs);
+        if (static_cast<int32_t>(nowMs - hotUntilMs_) >= 0) seal(nowMs, true);
         return;
     }
     if (phase_ == AuditPhase::Armed) {

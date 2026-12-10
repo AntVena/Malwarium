@@ -68,6 +68,7 @@ void Game::captureRadio(SaveData& d) const {
                             ? shakeKeys.size()
                             : static_cast<size_t>(kHandshakeDedupSaveCap);
     d.seenHandshakeBssids.assign(shakeKeys.end() - keep, shakeKeys.end());
+    d.heldFlag = flag_ ? flag_->bssid : 0;   // v80
 }
 
 void Game::captureOperator(SaveData& d) const { d.op = op_.saved(registry_, nowMs_); }
@@ -116,6 +117,11 @@ void Game::restoreRadio(const SaveData& d) {
     // counted. A pre-v7 blob carries an empty ledger (dedup rebuilds from scratch
     // that session). (v33 dropped the NETS/seenBssids set; see save.h.)
     handshakeLedger_.seed(d.seenHandshakeBssids);
+
+    // A held flag (v80) cannot resume its window, so the first tick banks it as a seal
+    // would (flagTick).
+    flag_.reset();
+    if (d.heldFlag) flag_ = FlagRun::opened(d.heldFlag, 1u, false);
 }
 
 // The player across every pet, through the record's own mapping. A Store-vacated save (no

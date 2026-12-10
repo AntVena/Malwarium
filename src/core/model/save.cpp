@@ -587,6 +587,10 @@ void codec(IO& io, D& d) {
         io.id(op.diveDeviceItem.id);
     }
     if (io.since(79)) io.u8(op.useEncounterBypass);
+    if (io.since(80)) {   // the handshake CTF
+        io.u48(d.heldFlag);
+        io.list(op.flagLocks, [&](auto& l) { io.u48(l.bssid); io.u32(l.untilMs); });
+    }
 }
 
 }  // namespace

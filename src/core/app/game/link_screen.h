@@ -30,6 +30,11 @@ public:
     // it did not end early).
     virtual const PvpSession* pvpSession() const = 0;
     virtual const char* pvpStatusText() const = 0;
+    // The handshake CTF (game_flag.cpp): seconds left on a flag this device holds (0 =
+    // none), and whether B on a live peer challenges for its flag rather than a friendly
+    // duel. `bssid` may be null.
+    virtual uint32_t heldFlagSecs() const = 0;
+    virtual bool peerFlagOpen(uint64_t key, uint64_t* bssid) const = 0;
 
     virtual bool pvpChallenge(uint64_t key) = 0;
     virtual void pvpAcceptChallenge() = 0;

@@ -24,7 +24,7 @@ void test_pvp_frame_round_trip() {
     uint8_t buf[kPvpFrameCap];
     PvpFrame out;
 
-    CHECK(encodePvpInvite(0xDEADBEEF, f, buf, sizeof(buf)) == kPvpInviteSize);
+    CHECK(encodePvpInvite(0xDEADBEEF, f, 0, 0, 0, buf, sizeof(buf)) == kPvpInviteSize);
     CHECK(decodePvpFrame(buf, kPvpInviteSize, &out));
     CHECK(out.type == PvpFrameType::Invite);
     CHECK(out.session == 0xDEADBEEF);
@@ -37,7 +37,7 @@ void test_pvp_frame_round_trip() {
     CHECK(out.fighter.level == 300);
     CHECK(out.fighter.statPoints[0] == 4 && out.fighter.statPoints[3] == 9);
 
-    CHECK(encodePvpAccept(7, f, buf, sizeof(buf)) == kPvpAcceptSize);
+    CHECK(encodePvpAccept(7, f, 0, buf, sizeof(buf)) == kPvpAcceptSize);
     CHECK(decodePvpFrame(buf, kPvpAcceptSize, &out) && out.type == PvpFrameType::Accept);
 
     CHECK(encodePvpDecline(7, PvpDeclineReason::Busy, buf, sizeof(buf)) == kPvpDeclineSize);
@@ -46,7 +46,7 @@ void test_pvp_frame_round_trip() {
 
     CHECK(encodePvpStart(7, 12345, 999, buf, sizeof(buf)) == kPvpStartSize);
     CHECK(decodePvpFrame(buf, kPvpStartSize, &out));
-    CHECK(out.type == PvpFrameType::Start && out.seed == 12345 && out.commit == 999);
+    CHECK(out.type == PvpFrameType::Start && out.coin == 12345 && out.commit == 999);
 
     CHECK(encodePvpBye(7, buf, sizeof(buf)) == kPvpByeSize);
     CHECK(decodePvpFrame(buf, kPvpByeSize, &out) && out.type == PvpFrameType::Bye);
@@ -76,7 +76,7 @@ void test_pvp_frame_round_trip() {
     CHECK(encodePeerHello(hello, beacon, sizeof(beacon)) == kPeerHelloSize);
     CHECK(!decodePvpFrame(beacon, kPeerHelloSize, &out));
     PeerHello back;
-    CHECK(encodePvpInvite(1, f, buf, sizeof(buf)) == kPvpInviteSize);
+    CHECK(encodePvpInvite(1, f, 0, 0, 0, buf, sizeof(buf)) == kPvpInviteSize);
     CHECK(!decodePeerHello(buf, kPvpInviteSize, &back));
 }
 

@@ -24,6 +24,7 @@ struct PeerRow {
     uint8_t rank = 0;
     bool crewRed = false;
     bool live = false;      // in range right now (vs. remembered from before)
+    bool flag = false;      // live and advertising a held handshake flag
     uint32_t timesMet = 0;
 };
 

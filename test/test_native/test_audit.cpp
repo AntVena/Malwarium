@@ -957,8 +957,9 @@ void test_audit_ledgers_persist_no_recredit() {
         Game g(StartMode::Hatched, "paypup", &store);
         g.setAuditCaptureEnabled(true);
         CHECK(g.registerHandshake(shake));
+        g.tick(kAuditHotBroadcastMs + 1);         // the flag banks (game_flag.cpp)
         CHECK(g.handshakesSeen() == 1);
-        g.tick(kSaveAutosaveMs + kHeartbeatMs);   // flush the debounced write
+        g.tick(kAuditHotBroadcastMs + kSaveAutosaveMs + kHeartbeatMs);   // flush the write
     }
     {
         Game g(StartMode::Hatched, "paypup", &store);

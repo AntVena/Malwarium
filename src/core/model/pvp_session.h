@@ -1,8 +1,8 @@
 // pvp_session.h: one 1v1 duel session, a run (CONTRIBUTING, "Where state lives"). From a
 // challenge sent or received until it is cancelled, refused, times out, or its verdict is
 // dismissed. The fight itself is a Fight; this holds the handshake around it and the
-// verdict after it. Runtime-only and never saved: a duel is worth nothing and survives
-// nothing.
+// verdict after it. Runtime-only and never saved: a reboot mid-duel ends it, and a flag
+// duel's flag stays wherever it was.
 //
 // Game holds it only while a session is open, verdict included, so PvpPhase::Idle is
 // "no session". What outlives a session stays on Game: the outbound frame queue (it
@@ -23,7 +23,7 @@ enum class PvpPhase : uint8_t {
     Idle,        // nothing in flight
     Inviting,    // we challenged; waiting for their accept/decline
     Invited,     // they challenged us; waiting on THIS human to accept or refuse
-    Arming,      // both fighters known; host is sending / guest awaiting START
+    Arming,      // both fighters known; the target is awaiting START
     Fighting,    // the shared fight is running (nav_ == Nav::Combat)
     Result,      // it finished; the LINK screen is showing who won
 };
@@ -40,9 +40,18 @@ struct PvpSession {
     PvpFighter remote;                  // theirs, as decoded off the wire
     bool challenger = false;            // we opened the session, so we already sent our
                                         // fighter inside the INVITE and owe no ACCEPT
-    bool host = false;                  // we hold the player_ slot and pick the seed
+    bool host = false;                  // we hold the player_ slot
     bool won = false;                   // the finished duel's verdict, locally framed
+    bool drawn = false;                 // ...and whether it ran out level
+    uint32_t coin = 0;                  // our half of the seed (pvp_link.h)
+    // Theirs: the challenger's commitment until START reveals it, or the target's coin.
+    uint32_t remoteCoin = 0;
     uint32_t seed = 0;
+    // A flag duel (game_flag.cpp). The challenger knows the BSSID from its own scan
+    // match; the holder knows it as its own flag. 0 = a friendly duel.
+    uint64_t flagBssid = 0;
+    uint32_t flagNonce = 0;
+    uint32_t flagProof = 0;
     uint32_t phaseStartMs = 0;          // for the phase timeout
     uint32_t lastSendMs = 0;            // retry pacing for the frame holding the phase
     int retries = 0;
@@ -62,6 +71,7 @@ struct PvpSession {
         s.phaseStartMs = nowMs;
         return s;
     }
+    bool staked() const { return flagNonce != 0; }
     // A new phase restarts its timeout and its retry budget.
     void enter(PvpPhase p, uint32_t nowMs) {
         phase = p;

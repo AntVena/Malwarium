@@ -351,10 +351,25 @@ radio mark, filled for the one on the air and hollow for the ones behind it, wit
 job drawn in above them for as long as it holds the radio.
 
 **Capture is passive only**: listen and scan, never deauth or inject, at any level. Captures land
-as `.pcap` on SD for off-device cracking. A handshake is only stealable by another audit-mode pet
-when its BSSID is **co-visible to both devices live**, which is what proves a shared authorization
-context; a fresh capture is hot and broadcasting briefly, then goes quiet, and toggling audit off
-seals it and starts a re-arm cooldown.
+as `.pcap` on SD for off-device cracking. A fresh capture is hot and broadcasting briefly, then
+goes quiet, and toggling audit off seals it and starts a re-arm cooldown.
+
+**A hot capture is a FLAG, and the contest for it is a hot potato** (`game_flag.cpp`). A new
+capture opens a flag on its BSSID and goes Hot. Hot hands the radio back to the scan, and the
+ambient HELLO that rides it carries `H(bssid ‖ nonce)` and the nonce, never the BSSID itself. A
+nearby pet with capture on and no flag of its own hashes its own live scan with that nonce
+(opening LINK runs one sweep first, since a capture-mode device is rarely scanning). A match proves
+the network is **co-visible to both devices live**, which is the shared authorization context a
+challenge needs, and B on that peer challenges FOR the flag. The holder defends or refuses;
+refusing costs the hold bonus. The winner takes the flag and goes Hot on a fresh window. The loser
+is locked out of that network for `kFlagLockoutMs` of awake time, and a losing holder also seals,
+so each loss removes one pet from the contest and the flag ends with whoever holds a full window.
+The SHAKE is credited when the flag **banks**; the capture only enters the BSSID in the ledger (and
+drops its Sealed Cache), so a lost flag can never be re-captured for credit. A window that runs out
+uncontested pays the SHAKE and a second Sealed Cache; sealing early, refusing a challenge, or
+missing the network for `kFlagLostSightSweeps` sweeps pays the SHAKE alone. A flag duel in progress
+holds the bank, so a window that runs out mid-fight goes to whoever wins it. A reboot banks a held
+flag without the bonus, since game-ms cannot resume the window.
 
 **What the radio finds turns into the walk, and what it FAILS to find does too.** A sighting is
 queued, not credited, and an EXPL Wi-Fi event drains one: that resolution is what ROUTES the whole
@@ -399,13 +414,15 @@ of the walk's rewards behind itself.
 in a met-list. Heard peers never enter the ESP-NOW peer table, so the roster is bounded by storage
 rather than by the 20-peer limit.
 
-**Duels keep that bargain by keeping the stakes at zero.** A unicast handshake agrees on two fighter
-specs and one seed, and then nothing else crosses the air: combat resolves deterministically from
-the seed, so both devices rebuild the same fight and step it locally with the same winner. Nothing
-is persisted, no reward or penalty is paid, and no Exploit is available mid-fight: the picker would
-pause one device and the other cannot be paused. That bargain ends the moment a duel is worth
-something: rewards, ladders, trades and consensual mischief are where signing and nonces become
-mandatory, along with target cooldowns and the Honeypot/IDS defensive mods.
+**A duel agrees on two fighter specs and one seed, and then nothing else crosses the air.**
+Combat resolves deterministically from the seed, so both devices rebuild the same fight and step
+it locally with the same winner. The seed is both devices' coins: the challenger commits to its
+coin before it sees the target's, so neither side can pick a winning fight. No Exploit is
+available mid-fight: the picker would pause one device and the other cannot be paused. A friendly
+duel saves only the win tally; a flag duel moves one SHAKE. The frames are still unsigned, so a
+device running modified firmware can send a fighter its pet does not have (`pvp_link.h` states
+the bound). Anything worth more than a SHAKE (rewards, ladders, trades, consensual mischief) needs
+per-frame signing first, along with the Honeypot/IDS defensive mods.
 
 **Crews** are a player-level allegiance on the Red/Blue axis that outlives any one pet. Enlisting
 requires a **home network** (one chosen explicitly from everything the device can see, live scan
@@ -420,9 +437,8 @@ outright, snap the pet's stats back to what it walked in with, or hold a death s
 overkill back as Power. Each is one `CrewExploitKind` and one case in the single applier: three
 metering shapes (charges, turns, or sticky-for-the-fight) cover the vocabulary, so a new crew never
 widens the Combatant. The **Red/Blue archetype layer** (Operators:
-Botmaster/Insider Threat/Ghost vs. Guardians: Orchestrator/Watchdog/Dispatcher) and the contest
-around a capture are the open piece. Power there must live in the *contest*, never in the capture
-itself.
+Botmaster/Insider Threat/Ghost vs. Guardians: Orchestrator/Watchdog/Dispatcher) are the open
+piece. Their power must live in the flag *contest*, never in the capture itself.
 
 ---
 

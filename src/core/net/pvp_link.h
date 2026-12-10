@@ -14,25 +14,30 @@
 // SPECS and one seed", after which each screen plays the fight out locally. Three
 // frames, then radio silence.
 //
-//   INVITE   challenger -> target   session id + the challenger's fighter
-//   ACCEPT   target -> challenger   the target's fighter (the human said yes)
-//   DECLINE  target -> challenger   the human said no, or this device is busy
-//   START    host -> guest          the seed, plus a hash of everything it commits to
+//   INVITE   challenger -> target   session id, the challenger's fighter, a commitment
+//                                   to its coin, and (for a flag) the flag it contests
+//   ACCEPT   target -> challenger   the target's fighter and its coin in the clear
+//   DECLINE  target -> challenger   the human said no, or this device can't duel
+//   START    challenger -> target   the challenger's coin, plus a hash of the fight
 //   BYE      either -> either       abandon the session
 //
-// WHO IS HOST is not negotiated: pvpHostIsLocal() derives it from the two radio MACs,
-// which both devices already know the moment they hear each other. The host picks the
-// seed and sends START; the guest starts on receipt. That single frame is also what
+// THE SEED IS BOTH COINS (pvpSeedFromCoins, flag_wire.h). The challenger commits to its
+// coin before it has seen the target's, and the target sends its own before it has seen
+// the challenger's, so neither side can pick a winning seed. The challenger sends START
+// because it is the side that can compute the seed first; that one frame is also what
 // makes the two screens start together.
 //
+// WHO IS HOST is a separate question: it is the Combat seat, not the seed. pvpHostIsLocal()
+// derives it from the two radio MACs, which both devices already know.
+//
 // UNAUTHENTICATED, AND BOUNDED BY THAT. Every field is attacker-controlled and only
-// sanitized (see wire_field.h), never verified. This is acceptable for exactly as long
-// as a duel is worth nothing: the first cut has no stakes, persists no result, and
-// pays no reward, so the worst a forged frame achieves is an unwanted challenge prompt
-// that a human still has to accept. The `session` id binds the frames of one duel
-// together and makes a replayed frame from an old one inert, but it is NOT a
-// signature. Anything that later moves persistent state across this link needs real
-// per-frame signing first.
+// sanitized (see wire_field.h), never verified. A friendly duel persists nothing but a
+// win tally. A FLAG duel moves one SHAKE: the commit-reveal stops either side choosing
+// the outcome, and the flag proof stops a challenge for a network the challenger cannot
+// see, but a device running modified firmware can still send a fighter its pet does not
+// have. That is the accepted bound for a one-SHAKE prize; anything worth more needs real
+// per-frame signing first. The `session` id binds the frames of one duel together and
+// makes a replayed frame from an old one inert, but it is NOT a signature.
 #pragma once
 
 #include <cstddef>
@@ -44,7 +49,7 @@ namespace mal {
 
 // Wire layout version. Append fields and bump it; decode rejects a version it does not
 // understand rather than misreading the layout.
-constexpr uint8_t kPvpProtoVersion = 1;
+constexpr uint8_t kPvpProtoVersion = 2;
 
 // Resolution version: bumped whenever a change to combat maths or to the content a
 // fighter references would make two builds resolve the SAME spec+seed differently.
@@ -91,6 +96,7 @@ enum class PvpDeclineReason : uint8_t {
     Busy = 1,        // mid-duel, or not on the LINK screen to consent from
     NoPet = 2,       // no hatched pet to fight with
     Mismatch = 3,    // kPvpRulesVersion disagreement: the two builds would diverge
+    FlagGone = 4,    // a flag challenge for a flag this device no longer holds
 };
 
 // A decoded frame. Only the members its `type` defines are meaningful; the rest keep
@@ -100,9 +106,15 @@ struct PvpFrame {
     uint32_t session = 0;        // binds every frame of one duel
     uint8_t rules = 0;           // sender's kPvpRulesVersion (Invite/Accept)
     PvpFighter fighter;          // Invite/Accept
+    // Invite: pvpCoinCommit over the challenger's coin. Accept: the target's coin.
+    // Start: the challenger's coin, revealed.
+    uint32_t coin = 0;
+    uint32_t flagNonce = 0;      // Invite: the contested flag's nonce; 0 = a friendly duel
+    uint32_t flagProof = 0;      // Invite: flagProof over the BSSID, nonce and session
     PvpDeclineReason reason = PvpDeclineReason::Refused;  // Decline
-    uint32_t seed = 0;           // Start: the fight's RNG seed
-    uint32_t commit = 0;         // Start: pvpCommitHash over seed + both fighters
+    uint32_t commit = 0;         // Start: pvpCommitHash over the seed + both fighters
+
+    bool staked() const { return flagNonce != 0; }
 };
 
 // Encoded sizes. Fixed per type: every field is a fixed-width slot, so there is no
@@ -110,7 +122,7 @@ struct PvpFrame {
 constexpr size_t kPvpHeaderSize = 4 + 1 + 1 + 4;   // magic + proto version + type + session
 constexpr size_t kPvpFighterSize = kPvpTagCap + kPvpIdCap + kMaxMoveSlots * kPvpIdCap +
                                     kModSlots * kPvpIdCap + 2 + 4;
-constexpr size_t kPvpInviteSize = kPvpHeaderSize + 1 + kPvpFighterSize;  // +rules
+constexpr size_t kPvpInviteSize = kPvpHeaderSize + 1 + 4 + 4 + 4 + kPvpFighterSize;
 constexpr size_t kPvpAcceptSize = kPvpInviteSize;
 constexpr size_t kPvpDeclineSize = kPvpHeaderSize + 1;
 constexpr size_t kPvpStartSize = kPvpHeaderSize + 4 + 4;
@@ -152,10 +164,14 @@ private:
 // Each returns the number of bytes written, or 0 when `out` is null or `cap` is too
 // small. Strings are truncated to their field capacity.
 
-size_t encodePvpInvite(uint32_t session, const PvpFighter& f, uint8_t* out, size_t cap);
-size_t encodePvpAccept(uint32_t session, const PvpFighter& f, uint8_t* out, size_t cap);
+// `coinCommit` is pvpCoinCommit over the challenger's coin. A flag challenge passes the
+// flag's nonce and proof; a friendly duel passes zeros.
+size_t encodePvpInvite(uint32_t session, const PvpFighter& f, uint32_t coinCommit,
+                       uint32_t flagNonce, uint32_t flagProof, uint8_t* out, size_t cap);
+size_t encodePvpAccept(uint32_t session, const PvpFighter& f, uint32_t coin, uint8_t* out,
+                       size_t cap);
 size_t encodePvpDecline(uint32_t session, PvpDeclineReason reason, uint8_t* out, size_t cap);
-size_t encodePvpStart(uint32_t session, uint32_t seed, uint32_t commit, uint8_t* out,
+size_t encodePvpStart(uint32_t session, uint32_t coin, uint32_t commit, uint8_t* out,
                       size_t cap);
 size_t encodePvpBye(uint32_t session, uint8_t* out, size_t cap);
 
@@ -179,13 +195,13 @@ bool isPvpFrame(const uint8_t* in, size_t len);
 
 // Which device hosts, decided from the two packed radio MACs (packPeerKey) that both
 // sides already have: the LOWER key hosts. No negotiation round, no tie: two distinct
-// devices cannot share a MAC. The host picks the seed, sends START, and occupies
-// Combat's player_ slot on BOTH screens (see core/model/pvp_battle.h).
+// devices cannot share a MAC. The host occupies Combat's player_ slot on BOTH screens
+// (see core/model/pvp_battle.h).
 bool pvpHostIsLocal(uint64_t localKey, uint64_t remoteKey);
 
-// A hash over everything the host commits to when it sends START: the seed and both
-// fighter specs, in host-then-guest order. The guest recomputes it from its own copies
-// and refuses the duel if it differs.
+// A hash over the fight START describes: the seed and both fighter specs, in
+// host-then-guest order. The target recomputes it from its own copies and refuses the
+// duel if it differs.
 //
 // This is the divergence guard, not a security measure: it catches the cases that
 // would otherwise produce two screens showing different fights (a spec that decoded

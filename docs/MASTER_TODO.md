@@ -39,10 +39,10 @@ archive block. | L | Save bump. |
 
 ### 1i. Hacker-face CREW: enlistment shipped, Red/Blue archetype layer open
 
-- **The Red/Blue archetype + PvP contest layer.** Archetypes (Operators: Botmaster/Insider
-  Threat/Ghost vs. Guardians: Orchestrator/Watchdog/Dispatcher), the capture broadcast-window
-  lifecycle, and target-cooldown + Honeypot/IDS defensive mods have no code. Diff **XL**:
-  needs a first design pass reconciling the ability list against everything that's shipped since.
+- **The Red/Blue archetype layer + defensive mods.** Archetypes (Operators: Botmaster/Insider
+  Threat/Ghost vs. Guardians: Orchestrator/Watchdog/Dispatcher) and the Honeypot (decoy flag) /
+  IDS (warns when a nearby scan matches your flag) mods have no code. They build on the
+  handshake CTF (`game_flag.cpp`). Diff **XL**: needs a first design pass reconciling the ability list against what's shipped.
 - **What "defender of that network" buys you.** The home network is recorded and shown but has no
   mechanical consequence beyond gating enlistment. Diff **M**.
 

@@ -24,6 +24,7 @@
 #include "core/content/recipe_wire.h"            // kMergeRecipeWireBytes
 #include "core/content/story.h"                  // kStoryWireCap
 #include "core/model/cant.h"                     // SigilSet
+#include "core/model/flag_run.h"                 // FlagLock
 #include "core/model/loadout.h"
 #include "core/model/save.h"
 #include "core/render/scene_id.h"
@@ -228,8 +229,14 @@ struct OperatorShelves {
 // of it are the whole of what the guardian ladder remembers. Unspent is derived.
 struct OperatorCant {
     SigilSet sigils = 0;
-    int handshakesSeen = 0;   // distinct WPA handshakes captured, deduped by BSSID
+    int handshakesSeen = 0;   // handshake flags banked: captured (deduped by BSSID) or won
     int shakesSpent = 0;      // never above handshakesSeen
+    std::vector<FlagLock> flagLocks;   // flags lost in a duel, at most kFlagLockCap
+
+    bool flagLocked(uint64_t bssid, uint32_t nowMs) const;
+    // Lock `bssid` until `untilMs`, dropping expired locks first and then, at the cap,
+    // the one that expires soonest.
+    void lockFlag(uint64_t bssid, uint32_t untilMs, uint32_t nowMs);
 
     int shakesUnspent() const {
         const int n = handshakesSeen - shakesSpent;

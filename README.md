@@ -495,8 +495,15 @@ because listening and announcing yourself are different things to agree to**:
 - **LINK** is whether the device *transmits*: announcing your tag, your pet and your crew
   to other Malwaria nearby, which is what makes **PEERS** and 1v1 **duels** possible.
 
-Duels cost nothing and pay nothing: two devices agree on a seed and each replays the same
-fight locally. Nothing is saved and nobody loses a pet.
+A friendly duel costs nothing and pays nothing: two devices agree on a seed and each
+replays the same fight locally. Nobody loses a pet.
+
+**A fresh capture is a flag.** For two minutes it's *hot*, and with LINK on, any Malwarium
+nearby in capture mode that can see the same network can challenge you for it: its row on
+**LINK** reads **FLAG**, and B contests. Win and the flag stays yours; lose and it's theirs,
+hot again for them, and you're locked out of it. Whoever holds it to the end of a full window
+banks the SHAKE plus a bonus Sealed Cache. Turning capture off, walking out of range, or
+refusing a challenge banks it early: you still get the SHAKE, but not the bonus.
 
 **CREW** enlists you on the Red/Blue axis once you've named a home network to defend, and
 grants a signature Exploit that shows up as an extra row in the A+C combat picker.

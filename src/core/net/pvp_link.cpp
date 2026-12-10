@@ -104,26 +104,33 @@ size_t frameSize(PvpFrameType type) {
     return 0;
 }
 
-// Encode INVITE and ACCEPT: identical bodies (a rules byte then a fighter), differing
-// only in which side of the handshake they are.
-size_t encodeOffer(PvpFrameType type, uint32_t session, const PvpFighter& f,
-                   uint8_t* out, size_t cap) {
+// Encode INVITE and ACCEPT: identical bodies (rules, coin, the flag pair, then a
+// fighter), differing only in which side of the handshake they are. An ACCEPT's flag
+// pair is always zero.
+size_t encodeOffer(PvpFrameType type, uint32_t session, const PvpFighter& f, uint32_t coin,
+                   uint32_t flagNonce, uint32_t flagProof, uint8_t* out, size_t cap) {
     if (!out || cap < kPvpInviteSize) return 0;
     std::memset(out, 0, kPvpInviteSize);
     size_t o = writeHeader(out, type, session);
     out[o++] = kPvpRulesVersion;
-    writeFighter(out + o, f);
+    writeU32(out + o, coin);
+    writeU32(out + o + 4, flagNonce);
+    writeU32(out + o + 8, flagNonce ? flagProof : 0);
+    writeFighter(out + o + 12, f);
     return kPvpInviteSize;
 }
 
 }  // namespace
 
-size_t encodePvpInvite(uint32_t session, const PvpFighter& f, uint8_t* out, size_t cap) {
-    return encodeOffer(PvpFrameType::Invite, session, f, out, cap);
+size_t encodePvpInvite(uint32_t session, const PvpFighter& f, uint32_t coinCommit,
+                       uint32_t flagNonce, uint32_t flagProof, uint8_t* out, size_t cap) {
+    return encodeOffer(PvpFrameType::Invite, session, f, coinCommit, flagNonce, flagProof,
+                       out, cap);
 }
 
-size_t encodePvpAccept(uint32_t session, const PvpFighter& f, uint8_t* out, size_t cap) {
-    return encodeOffer(PvpFrameType::Accept, session, f, out, cap);
+size_t encodePvpAccept(uint32_t session, const PvpFighter& f, uint32_t coin, uint8_t* out,
+                       size_t cap) {
+    return encodeOffer(PvpFrameType::Accept, session, f, coin, 0, 0, out, cap);
 }
 
 size_t encodePvpDecline(uint32_t session, PvpDeclineReason reason, uint8_t* out,
@@ -135,12 +142,12 @@ size_t encodePvpDecline(uint32_t session, PvpDeclineReason reason, uint8_t* out,
     return kPvpDeclineSize;
 }
 
-size_t encodePvpStart(uint32_t session, uint32_t seed, uint32_t commit, uint8_t* out,
+size_t encodePvpStart(uint32_t session, uint32_t coin, uint32_t commit, uint8_t* out,
                       size_t cap) {
     if (!out || cap < kPvpStartSize) return 0;
     std::memset(out, 0, kPvpStartSize);
     const size_t o = writeHeader(out, PvpFrameType::Start, session);
-    writeU32(out + o, seed);
+    writeU32(out + o, coin);
     writeU32(out + o + 4, commit);
     return kPvpStartSize;
 }
@@ -178,19 +185,22 @@ bool decodePvpFrame(const uint8_t* in, size_t len, PvpFrame* out) {
         case PvpFrameType::Invite:
         case PvpFrameType::Accept:
             f.rules = in[kOffBody];
-            readFighter(in + kOffBody + 1, &f.fighter);
+            f.coin = readU32(in + kOffBody + 1);
+            f.flagNonce = type == PvpFrameType::Invite ? readU32(in + kOffBody + 5) : 0;
+            f.flagProof = f.flagNonce ? readU32(in + kOffBody + 9) : 0;
+            readFighter(in + kOffBody + 13, &f.fighter);
             break;
         case PvpFrameType::Decline: {
             const uint8_t r = in[kOffBody];
             // An unrecognised reason still means "no": degrade to the plain refusal
             // rather than dropping a frame whose only job is to end the wait.
-            f.reason = r <= static_cast<uint8_t>(PvpDeclineReason::Mismatch)
+            f.reason = r <= static_cast<uint8_t>(PvpDeclineReason::FlagGone)
                            ? static_cast<PvpDeclineReason>(r)
                            : PvpDeclineReason::Refused;
             break;
         }
         case PvpFrameType::Start:
-            f.seed = readU32(in + kOffBody);
+            f.coin = readU32(in + kOffBody);
             f.commit = readU32(in + kOffBody + 4);
             break;
         case PvpFrameType::Bye:

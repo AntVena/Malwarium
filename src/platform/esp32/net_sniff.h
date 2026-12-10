@@ -115,6 +115,7 @@ public:
                 WiFi.scanDelete();
                 scanning_ = false;
                 lastScanMs_ = nowMs - NET_SNIFF_SCAN_INTERVAL_MS + NET_SNIFF_RETRY_MS;
+                game_->noteScanSweepDone(false);
                 return;
             }
 
@@ -134,6 +135,7 @@ public:
             WiFi.scanDelete();                       // free results for the next sweep
             scanning_ = false;
             lastScanMs_ = nowMs;
+            game_->noteScanSweepDone(true);
             return;
         }
 
@@ -187,7 +189,8 @@ private:
     // single definition wants() and service() both read, so the "when to sweep" line
     // can't drift between the arbiter's claim and the actual sweep.
     bool dueForSweep(uint32_t nowMs) const {
-        return nowMs - lastScanMs_ >= NET_SNIFF_SCAN_INTERVAL_MS;
+        return nowMs - lastScanMs_ >= NET_SNIFF_SCAN_INTERVAL_MS ||
+               (game_ && game_->scanSweepAsked());
     }
 #endif
 
