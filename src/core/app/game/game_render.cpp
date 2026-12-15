@@ -1,5 +1,6 @@
 #include "core/app/game.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -85,8 +86,16 @@ constexpr int kExploreStatusW = kActiveW - 2 * kExploreStatusX;
 // which starts at kLivingTop + 42 (drawAchievementBanner), and every line the
 // resolvers compose fits two, which test_explore_flavor_lines_fit holds them to.
 constexpr int kExploreFlavorLines = 2;
+// The row under the habitat's caption (a summoned menu's name, the first-run nudge).
+constexpr int kCaptionBottom = kLivingTop + 4 + kFontH + 2;
 
 }  // namespace
+
+int Game::habitatStatusTop() const {
+    int y = kLivingTop + 4;
+    if (walk_.active) y += exploreStatusLines() * (kFontH + 2) + 2;
+    return y;
+}
 
 int Game::exploreStatusLines() const {
     if (!walk_.active) return 0;
@@ -105,7 +114,14 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
         fb.clear(palColor(Pal::PAPER));
 
     const SpriteData* pet = pet_.creature ? registry_.creatureSprite(*pet_.creature) : nullptr;
-    home_.draw(fb, habitatBeat(), pet, beat_);
+    HabitatView view;
+    view.pet = habitatBeat();
+    view.sprite = pet;
+    view.beat = beat_;
+    // Clear of the caption row and the explore readout, which span the width: a gesture
+    // with no room under them goes beside the pet's head.
+    view.markCeiling = std::max(habitatStatusTop(), kCaptionBottom);
+    home_.draw(fb, view);
     // The caption row is free: no menu summoned, no nudge, and no explore readout
     // hanging off the corner beside it.
     if (cursor < 0 && tipSeen(Tip::MenuOpened) && !walk_.active)
@@ -219,8 +235,7 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
     // status stack drawn further down, so the origin is computed once here and
     // all of them hang off it. Explore wins the corner outright because its lines
     // are the live readout; the rest slide below the block it occupies.
-    int statusY = kLivingTop + 4;
-    if (walk_.active) statusY += exploreStatusLines() * (kFontH + 2) + 2;
+    const int statusY = habitatStatusTop();
 
     // SD-present flash: clear of the hunger alert (top-right) and the carousel
     // tracks (top/bottom bands). A distinct icon shape + slot so it reads in

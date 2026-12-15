@@ -15,16 +15,17 @@
 
 namespace mal {
 
-void HomeHabitat::draw(Framebuffer& fb, const HabitatBeat& pet, const SpriteData* sprite,
-                       int beat) const {
+void HomeHabitat::draw(Framebuffer& fb, const HabitatView& v) const {
     // Drawn before the pet so a fork crawls out from behind its body.
-    drawReplicas(fb, pet, kActiveW / 2 + logicalToActive(wander_.offsetX()), beat);
-    if (sprite && pet.creature) drawPet(fb, *pet.creature, *sprite, beat);
-    drawFeedingMail(fb, beat);
+    drawReplicas(fb, v.pet, kActiveW / 2 + logicalToActive(wander_.offsetX()), v.beat);
+    if (v.sprite && v.pet.creature) drawPet(fb, v);
+    drawFeedingMail(fb, v.beat);
 }
 
-void HomeHabitat::drawPet(Framebuffer& fb, const CreatureDef& creature, const SpriteData& pet,
-                          int beat) const {
+void HomeHabitat::drawPet(Framebuffer& fb, const HabitatView& v) const {
+    const CreatureDef& creature = *v.pet.creature;
+    const SpriteData& pet = *v.sprite;
+    const int beat = v.beat;
     // An authored clip plays its full row in order; otherwise fall back to the
     // breathe/blink heuristic on row 0. A creature that authored a "walk" takes it
     // for exactly the beats the wander below is actually moving the anchor, so the
@@ -89,7 +90,7 @@ void HomeHabitat::drawPet(Framebuffer& fb, const CreatureDef& creature, const Sp
     drawHarvestStreams(fb, petX + petW / 2, petY + petH / 2, beat);
     drawLure(fb, petX + petW / 2, petY + petH / 4, beat);
     PetBox box = petBox(pet, frame, row, petX, petY, mirror);
-    box.ceiling = kLivingTop;
+    box.ceiling = v.markCeiling;
     drawEmote(fb, emote_, emoteBeat_, box);
 }
 

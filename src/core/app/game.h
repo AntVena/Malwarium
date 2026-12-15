@@ -796,6 +796,9 @@ public:
     // those needs a second line. Defined in game_render.cpp, beside the column width
     // it measures against and the call that draws the line to the same width.
     int exploreStatusLines() const;
+    // The row the habitat's top-left status column starts on: under the explore readout
+    // while a walk runs.
+    int habitatStatusTop() const;
 
     // The device tier reads deviceStatus().sdRecheckRequested(), re-mounts, then clears it.
     void requestSdRecheck() override { device_.requestSdRecheck(); }

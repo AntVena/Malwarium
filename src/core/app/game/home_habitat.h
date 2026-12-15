@@ -48,6 +48,16 @@ struct HabitatBeat {
     bool wearsBorrowedColours = false;       // a hatched pet whose line drifts colour
 };
 
+// What one habitat frame draws: this beat's pet, its sheet (null draws only the copies
+// and the mail) and the highest row a gesture may use, under whatever text the screen
+// has up.
+struct HabitatView {
+    HabitatBeat pet;
+    const SpriteData* sprite = nullptr;
+    int beat = 0;
+    int markCeiling = 0;
+};
+
 class HomeHabitat {
 public:
     HomeHabitat();
@@ -57,9 +67,9 @@ public:
     void emote(Emote e, int beat = 0) { emote_ = e; emoteBeat_ = beat; }
     Emote playingEmote() const { return emote_; }
     int emoteBeat() const { return emoteBeat_; }
-    // The copies, the pet in whatever trick it is in, and the mail it chases, at `beat`.
-    // `sprite` is the pet's sheet; null draws only the copies and the mail.
-    void draw(Framebuffer& fb, const HabitatBeat& pet, const SpriteData* sprite, int beat) const;
+    // The copies, the pet in whatever trick it is in and any gesture it is making, and the
+    // mail it chases.
+    void draw(Framebuffer& fb, const HabitatView& v) const;
     // A skimming line's typosquat of its own name, and the login it types it into. It
     // writes on the caption row, so the screen calls it only while that row is free.
     void drawSquatLogin(Framebuffer& fb, const CreatureDef* creature, int beat) const;
@@ -97,8 +107,7 @@ private:
         int frame = 0, row = 0, x = 0, y = 0;
         bool mirror = false;
     };
-    void drawPet(Framebuffer& fb, const CreatureDef& creature, const SpriteData& pet,
-                 int beat) const;
+    void drawPet(Framebuffer& fb, const HabitatView& v) const;
     void drawReplicas(Framebuffer& fb, const HabitatBeat& pet, int petCx, int beat) const;
     void drawDisguiseProp(Framebuffer& fb, int petCx, int beat) const;
     void drawHarvestStreams(Framebuffer& fb, int petCx, int petCy, int beat) const;

@@ -40,7 +40,7 @@ constexpr Seat A = Seat::Above, R = Seat::Right, L = Seat::Left;
 
 constexpr Key kExclaim[] = {
     {1, 1, {{0, A, 0, 0}}},
-    {1, 1, {{1, A, 0, -3}}},
+    {1, 1, {{1, A, 0, -2}}},
     {5, 1, {{1, A, 0, 0}}},
     {1, 0, {}},
     {1, 1, {{1, A, 0, 0}}},
@@ -116,8 +116,10 @@ const EmoteDef kEmotes[] = {
 static_assert(sizeof(kEmotes) / sizeof(kEmotes[0]) == kEmoteCount,
               "every Emote but None has one row");
 
-// The clear air between a mark and the pet, in logical px.
+// The clear air between a mark and the pet, in logical px. Tighter over the head, where
+// a mark reads as the pet's own the closer it sits.
 constexpr int kGap = 2;
+constexpr int kAboveGap = 1;
 
 const EmoteDef* find(Emote e) {
     for (const EmoteDef& d : kEmotes)
@@ -146,7 +148,7 @@ void drawMark(Framebuffer& fb, const SpriteData& glyph, const Mark& m, const Pet
     switch (m.seat) {
         case Seat::Above:
             x = (box.x0 + box.x1 - w) / 2 + logicalToActive(m.dx);
-            y = box.y0 - gap - h + dy;
+            y = box.y0 - logicalToActive(kAboveGap) - h + dy;
             break;
         case Seat::Right:
             x = box.x1 + gap + logicalToActive(m.dx);
@@ -157,9 +159,13 @@ void drawMark(Framebuffer& fb, const SpriteData& glyph, const Mark& m, const Pet
             y = temple;
             break;
     }
+    // An above-head mark short of room gives up its gap and sits on the head; one that
+    // still will not fit goes beside it.
     if (y < box.ceiling) {
+        const bool onHead = m.seat == Seat::Above &&
+                            box.ceiling - y <= logicalToActive(kAboveGap + 1);
+        if (m.seat == Seat::Above && !onHead) x = box.x1 + gap + logicalToActive(m.dx);
         y = box.ceiling;
-        if (m.seat == Seat::Above) x = box.x1 + gap + logicalToActive(m.dx);
     }
     // Kept on the canvas: a pet wide or near an edge still makes its gesture whole.
     if (x < 0) x = 0;
