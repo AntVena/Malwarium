@@ -219,6 +219,13 @@ public:
     void render(Framebuffer& fb) const;
 
     // --- Inspection (tests / debug / host) ---------------------------------
+    // A gesture over the resting pet (core/ui/emote.h), `beat` heartbeats in.
+    void playEmote(Emote e, int beat = 0) { home_.emote(e, beat); }
+    // Seat any creature as the pet, so a look can be judged across the whole roster.
+    // Unknown ids are ignored.
+    void wearCreature(const char* id) {
+        if (const CreatureDef* c = registry_.creature(id)) installPet(c);
+    }
     PetModel& model() { return pet_.model; }
     const PetModel& model() const override { return pet_.model; }
     Inventory& inventory() { return inventory_; }

@@ -25,6 +25,7 @@
 #include "core/render/color.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/ui/emote.h"
 #include "platform/web/save_store_web.h"
 
 using namespace mal;
@@ -46,6 +47,25 @@ struct App {
     bool dirty = true;
     uint32_t lastSaveMs = 0;
 };
+
+// The time the engine is told. It runs with the page's clock, except that the
+// inspection build can stop it, slow it and step it a heartbeat at a time; every timer
+// the engine keeps reads from it, so a stopped clock holds the whole screen still.
+struct EngineClock {
+    double nowMs = 0;
+    double lastRealMs = 0;
+    int speedPct = 100;
+    bool paused = false;
+
+    uint32_t advance() {
+        const double real = emscripten_get_now();
+        if (!paused) nowMs += (real - lastRealMs) * speedPct / 100.0;
+        lastRealMs = real;
+        return static_cast<uint32_t>(nowMs);
+    }
+};
+
+EngineClock clock;
 
 App g;
 
@@ -94,8 +114,6 @@ struct WebSound : ISoundOut {
 
 WebSound sound;
 
-uint32_t nowMs() { return static_cast<uint32_t>(emscripten_get_now()); }
-
 // Hand the finished panel to the page. ImageData is built over the wasm heap in
 // place: the pixels are not copied into JS, only viewed, so a repaint costs one
 // putImageData and no allocation.
@@ -141,7 +159,7 @@ void pressEdge(Button b, bool pressed) {
 // Repaint stays event-driven: the loop wakes with the display but paints only when
 // something moved, which is the contract the device's ~4fps repaint keeps.
 void frame() {
-    const uint32_t t = nowMs();
+    const uint32_t t = clock.advance();
     if (g.game->tick(t)) g.dirty = true;
 
     // Travel sleep has no browser equivalent: there is no SoC to park, so the
@@ -210,6 +228,60 @@ EMSCRIPTEN_KEEPALIVE void mal_flush_save() {
     if (g.game) g.game->saveNow();
 }
 
+#ifdef MALWARIUM_WEB_DEBUG
+// --- The inspection page's hooks (tools/web_debug/) --------------------------
+
+EMSCRIPTEN_KEEPALIVE void mal_dbg_pause(int on) { clock.paused = on != 0; }
+EMSCRIPTEN_KEEPALIVE void mal_dbg_speed(int pct) { clock.speedPct = pct < 1 ? 1 : pct; }
+
+// One tick per heartbeat stepped, because the engine takes at most one beat per tick.
+EMSCRIPTEN_KEEPALIVE void mal_dbg_step(int beats) {
+    if (!g.game) return;
+    for (int i = 0; i < beats; ++i) {
+        clock.nowMs += kHeartbeatMs;
+        g.game->tick(static_cast<uint32_t>(clock.nowMs));
+    }
+    g.dirty = true;
+}
+
+EMSCRIPTEN_KEEPALIVE int mal_dbg_beat() {
+    return static_cast<int>(clock.nowMs) / kHeartbeatMs;
+}
+
+// `index` counts from 0 over emoteAt; anything else stops the gesture playing.
+EMSCRIPTEN_KEEPALIVE void mal_dbg_emote(int index, int beat) {
+    if (!g.game) return;
+    const bool known = index >= 0 && index < kEmoteCount;
+    g.game->playEmote(known ? emoteAt(index) : Emote::None, beat);
+    g.dirty = true;
+}
+EMSCRIPTEN_KEEPALIVE int mal_dbg_emote_count() { return kEmoteCount; }
+EMSCRIPTEN_KEEPALIVE const char* mal_dbg_emote_name(int index) {
+    return emoteName(emoteAt(index));
+}
+EMSCRIPTEN_KEEPALIVE int mal_dbg_emote_length(int index) { return emoteBeats(emoteAt(index)); }
+// The index playing, or -1.
+EMSCRIPTEN_KEEPALIVE int mal_dbg_emote_playing() {
+    return g.game ? static_cast<int>(g.game->home().playingEmote()) - 1 : -1;
+}
+EMSCRIPTEN_KEEPALIVE int mal_dbg_emote_beat() {
+    return g.game ? g.game->home().emoteBeat() : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int mal_dbg_creature_count() {
+    return g.game ? static_cast<int>(g.game->content().allCreatures().size()) : 0;
+}
+EMSCRIPTEN_KEEPALIVE const char* mal_dbg_creature_id(int index) {
+    const auto all = g.game->content().allCreatures();
+    return index >= 0 && index < static_cast<int>(all.size()) ? all[index]->id : "";
+}
+EMSCRIPTEN_KEEPALIVE void mal_dbg_wear(int index) {
+    if (!g.game) return;
+    g.game->wearCreature(mal_dbg_creature_id(index));
+    g.dirty = true;
+}
+#endif
+
 } // extern "C"
 
 int main(int, char**) {
@@ -221,7 +293,8 @@ int main(int, char**) {
     g.game->setSoundOut(&sound);
     g.fb = new Framebuffer(kActiveW, kActiveH);
     g.rgba.assign(static_cast<size_t>(kPanelW) * kPanelH * 4, 0xff);
-    g.lastSaveMs = nowMs();
+    clock.lastRealMs = emscripten_get_now();
+    g.lastSaveMs = clock.advance();
 
     emscripten_set_main_loop(frame, 0, 1);   // 0 = match the display's refresh
     return 0;

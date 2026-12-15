@@ -5,6 +5,7 @@
 
 #include "core/content/defs.h"
 #include "core/model/pet_model.h"
+#include "core/ui/emote.h"
 #include "core/ui/ui_state.h"  // FeedVitals
 
 namespace mal {
@@ -63,6 +64,10 @@ struct FeedingView {
     int fxBeat = 0;
 };
 void drawFeedingModal(Framebuffer& fb, const PetModel& m, const FeedingView& v);
+// The pet reacts to its meal once the swallow lands, and the modal holds until the
+// reaction is over.
+constexpr Emote kFeedReaction = Emote::Exclaim;
+int feedingHoldBeats();
 
 // Lockout Timer: flashing countdown, a two-path resolve choice (Feed <-> Pay Bits),
 // C disabled.

@@ -63,6 +63,8 @@ malwarium/
 ├── src/platform/esp32/  ← drivers, radio arbiter, AP server + HARDWARE.md
 ├── tools/               ← gen_assets.py, gen_font.py (by hand, not a gate), gen_pedia_data.py,
 │                          make_web_tar.py, screens.sh, host helpers
+│   └── web_debug/          the engine's inspector page: a clock to stop and step, any
+│                           gesture on any creature (build_web.sh --debug fills it)
 ├── .github/workflows/   ← gates (every push) · release-merge (a session's release → main) · publish (→ GitHub Pages)
 ├── pages/               ← the publish host's own pages: a landing page + the USB flasher
 └── web/                 ← the SD-served 'Pedia bundle

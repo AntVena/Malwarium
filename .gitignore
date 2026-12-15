@@ -59,3 +59,8 @@ __pycache__/
 
 # Art with no consumer, parked out of the compiled atlas (see assets/_attic/README.md).
 /assets/_attic/
+
+# The web inspector's engine (tools/build_web.sh --debug writes it beside the page).
+/tools/web_debug/malwarium.js
+/tools/web_debug/malwarium.wasm
+/build-web-debug/

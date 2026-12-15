@@ -88,6 +88,9 @@ void HomeHabitat::drawPet(Framebuffer& fb, const CreatureDef& creature, const Sp
         drawSpriteUpscaled(fb, pet, frame, petX, petY, kScaleNum, kScaleDen, row, mirror);
     drawHarvestStreams(fb, petX + petW / 2, petY + petH / 2, beat);
     drawLure(fb, petX + petW / 2, petY + petH / 4, beat);
+    PetBox box = petBox(pet, frame, row, petX, petY, mirror);
+    box.ceiling = kLivingTop;
+    drawEmote(fb, emote_, emoteBeat_, box);
 }
 
 }  // namespace mal

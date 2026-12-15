@@ -17,6 +17,9 @@ namespace mal {
 
 namespace {
 
+// The heartbeat the bite's dissolve, paced on the faster FX clock, has landed by.
+constexpr int kSwallowBeat = kAbsorbTotalBeats * kFxAnimMs / kHeartbeatMs;
+
 
 void drawPetCentered(Framebuffer& fb, const SpriteData* pet, int beat, int cy) {
     if (!pet) return;
@@ -132,13 +135,15 @@ void drawCSFModal(Framebuffer& fb, const SpriteData* pet, CsfPhase phase, int be
                      palColor(Pal::INK_DIM));
 }
 
+int feedingHoldBeats() { return kSwallowBeat + emoteBeats(kFeedReaction); }
+
 void drawFeedingModal(Framebuffer& fb, const PetModel& m, const FeedingView& v) {
     const ItemDef* food = v.food;
     fb.clear(palColor(Pal::PAPER));
 
     // The bite itself: the food comes apart into the pet over the first kAbsorbBeats,
     // and the beats after are its afterglow, so the whole thing lands inside the
-    // modal's existing kFeedBeats hold. What the food DID is still the gauge rows
+    // modal's hold before the pet's reaction. What the food DID is still the gauge rows
     // below: the picture is the second channel, never the only one.
     //
     // The blocks take the food's RARITY colour (theme.h), so a rare meal goes in
@@ -154,6 +159,13 @@ void drawFeedingModal(Framebuffer& fb, const PetModel& m, const FeedingView& v) 
                          phase, v.beat);
     else
         drawPetCentered(fb, v.pet, v.beat, 80);
+    if (v.pet) {
+        const int petW = logicalToActive(v.pet->frameW);
+        const int petH = logicalToActive(v.pet->h);
+        const PetBox box = petBox(*v.pet, idleFrame(*v.pet, v.beat), 0, (kActiveW - petW) / 2,
+                                  80 - petH / 2, false);
+        drawEmote(fb, kFeedReaction, v.beat - kSwallowBeat, box);
+    }
     drawCenteredText(fb, 132, food ? food->displayName : "", palColor(Pal::INK));
 
     FeedGaugeRow rows[3];

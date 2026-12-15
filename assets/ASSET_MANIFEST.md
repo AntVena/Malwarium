@@ -561,6 +561,28 @@ alternated as it sinks.
 | `SPR_LURE_TAG` | Prize tag | 28×10 | Blank; the habitat writes the prize on it | ☑ | `/assets/sprites/SPR_LURE_TAG.png` |
 | `SPR_LURE_CURSOR` | Cursor | 12×16 ×2 | **0** arrow, **1** clicking | ☑ | `/assets/sprites/SPR_LURE_CURSOR.png` |
 
+### C.4d Pet gestures (`SPR_EMOTE_*`)
+
+The small marks any pet makes over or beside itself (`core/ui/emote.h`): an `!` after a meal,
+squiggles of excitement. Pet-agnostic by construction, because each is seated against the box the
+pet's drawing covers, so they stay 1-bit on `ink` and never borrow a creature's colours. Authored on
+a 2×2 logical block grid so every stroke stays chunky at the 1.75 upscale. The timing, the seat and
+the offsets are the gesture's table row, not the art: judge both in the web inspector
+(`tools/build_web.sh --debug`).
+
+| Asset ID | Element | Logical size | Notes | Status | File |
+|---|---|---|---|---|---|
+| `SPR_EMOTE_EXCLAIM` | `!` | 8×16 ×2 | **0** popping in, **1** standing | ▨ | `/assets/sprites/emotes/SPR_EMOTE_EXCLAIM.png` |
+| `SPR_EMOTE_QUESTION` | `?` | 10×14 ×2 | **0** upright, **1** tilted | ▨ | `/assets/sprites/emotes/SPR_EMOTE_QUESTION.png` |
+| `SPR_EMOTE_SQUIGGLE` | Excitement squiggle | 6×12 ×2 | Two phases of one wiggle; mirrored for the left temple | ▨ | `/assets/sprites/emotes/SPR_EMOTE_SQUIGGLE.png` |
+| `SPR_EMOTE_HEART` | Heart | 10×10 ×2 | **0** budding, **1** full | ▨ | `/assets/sprites/emotes/SPR_EMOTE_HEART.png` |
+| `SPR_EMOTE_SWEAT` | Sweat drop | 6×10 | Mirrored for the left temple | ▨ | `/assets/sprites/emotes/SPR_EMOTE_SWEAT.png` |
+| `SPR_EMOTE_ZZZ` | `Z` | 8×8 | One Z; the gesture stacks three | ▨ | `/assets/sprites/emotes/SPR_EMOTE_ZZZ.png` |
+| `SPR_EMOTE_VEIN` | Vein mark | 14×14 ×2 | **0** small, **1** throbbing | ▨ | `/assets/sprites/emotes/SPR_EMOTE_VEIN.png` |
+| `SPR_EMOTE_SPARKLE` | Twinkle | 10×10 ×3 | Point, cross, star | ▨ | `/assets/sprites/emotes/SPR_EMOTE_SPARKLE.png` |
+| `SPR_EMOTE_NOTE` | Music note | 8×10 |  | ▨ | `/assets/sprites/emotes/SPR_EMOTE_NOTE.png` |
+| `SPR_EMOTE_DOTS` | Dot | 4×4 | The gesture types three | ▨ | `/assets/sprites/emotes/SPR_EMOTE_DOTS.png` |
+
 ### C.5 Isolation Protocol: the Worm egg's hatch minigame
 
 **No art at all, and that is the design.** The Worm egg turns its worm loose in a quarantine buffer

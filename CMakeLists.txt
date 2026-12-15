@@ -51,6 +51,15 @@ if(EMSCRIPTEN)
         # awaits, rather than a global that races the DOM being ready.
         -sMODULARIZE=1
         -sEXPORT_NAME=Malwarium)
+    # The inspection build (tools/build_web.sh --debug): the same engine with a clock
+    # the page can stop and step, and hooks to play any gesture on any creature. Never
+    # the public demo's, which has no use for them.
+    option(MALWARIUM_WEB_DEBUG "Build the web inspection hooks" OFF)
+    if(MALWARIUM_WEB_DEBUG)
+        target_compile_definitions(malwarium_web PRIVATE MALWARIUM_WEB_DEBUG)
+        target_link_options(malwarium_web PRIVATE
+            -sEXPORTED_FUNCTIONS=['_main','_mal_button','_mal_cycle_ui_mode','_mal_cycle_sound_mode','_mal_sound_mode','_mal_reset_demo','_mal_flush_save','_mal_dbg_pause','_mal_dbg_speed','_mal_dbg_step','_mal_dbg_beat','_mal_dbg_emote','_mal_dbg_emote_count','_mal_dbg_emote_name','_mal_dbg_emote_length','_mal_dbg_emote_playing','_mal_dbg_emote_beat','_mal_dbg_creature_count','_mal_dbg_creature_id','_mal_dbg_wear'])
+    endif()
     return()
 endif()
 

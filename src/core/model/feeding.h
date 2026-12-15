@@ -24,7 +24,7 @@ struct FeedVitals {
 struct Feeding {
     const ItemDef* item = nullptr;   // the food, in the static registry: a stable pointer
     FeedVitals before;
-    int beat = 0;                    // heartbeats the modal has held (kFeedBeats ends it)
+    int beat = 0;                    // heartbeats the modal has held (feedingHoldBeats ends it)
     // Fed from the Lockout crisis: the end resolves the Lockout instead of returning to
     // the ITEMS screen it would otherwise go back to.
     bool fromLockout = false;

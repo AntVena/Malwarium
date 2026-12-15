@@ -184,6 +184,13 @@ FRAME_W_OVERRIDES = {
     "SPR_MAIL_ADDRESS": 14,
     "SPR_MAIL_PASSWORD": 14,
     "SPR_LURE_CURSOR": 12,
+    # The pet's gestures (core/ui/emote.h): one glyph a sheet, each frame a pose of it.
+    "SPR_EMOTE_EXCLAIM": 8,
+    "SPR_EMOTE_QUESTION": 10,
+    "SPR_EMOTE_SQUIGGLE": 6,
+    "SPR_EMOTE_HEART": 10,
+    "SPR_EMOTE_VEIN": 14,
+    "SPR_EMOTE_SPARKLE": 10,
     # The combat screen's strike marks: 56x44 = two 28x44 frames, the pair a source
     # alternates between (tools/gen_fight_art.py). Wider than tall, so without the
     # override each would read as one very wide single frame.

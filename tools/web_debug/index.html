@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Malwarium inspector</title>
+<link rel="stylesheet" href="debug.css">
+</head>
+<body>
+<!-- The engine's inspection build (tools/build_web.sh --debug writes malwarium.js and
+     malwarium.wasm here). debug.js drives it through main_web.cpp's mal_dbg_* hooks. -->
+<main>
+  <section class="panel">
+    <canvas id="screen" width="240" height="240"></canvas>
+    <div class="row keys">
+      <button class="key" data-btn="0">A <small>NEXT</small></button>
+      <button class="key" data-btn="1">B <small>ACCEPT</small></button>
+      <button class="key" data-btn="2">C <small>CANCEL</small></button>
+    </div>
+    <div class="row">
+      <label>zoom <select id="zoom"><option>2</option><option selected>3</option><option>4</option></select></label>
+      <label><input type="checkbox" id="grid"> logical grid</label>
+    </div>
+  </section>
+
+  <section class="controls">
+    <h2>CLOCK</h2>
+    <div class="row">
+      <button id="pause">PAUSE</button>
+      <button id="step1">+1 BEAT</button>
+      <button id="step4">+4 BEATS</button>
+      <span id="beat" class="read">beat 0</span>
+    </div>
+    <div class="row">
+      <label>speed <input type="range" id="speed" min="10" max="200" step="10" value="100"></label>
+      <span id="speedRead" class="read">100%</span>
+    </div>
+
+    <h2>GESTURE</h2>
+    <div id="emotes" class="grid"></div>
+    <div class="row">
+      <label><input type="checkbox" id="loop" checked> loop</label>
+      <button id="stopEmote">STOP</button>
+      <span id="emoteRead" class="read">-</span>
+    </div>
+    <div class="row">
+      <label>scrub <input type="range" id="scrub" min="0" max="0" value="0"></label>
+      <span id="scrubRead" class="read">0</span>
+    </div>
+
+    <h2>CREATURE</h2>
+    <div class="row">
+      <button id="prevPet">&larr;</button>
+      <select id="pets"></select>
+      <button id="nextPet">&rarr;</button>
+    </div>
+    <p class="hint">Keys: Z/X/C buttons · Space pause · . step · [ ] creature · 1-0 gesture</p>
+  </section>
+</main>
+<script src="malwarium.js"></script>
+<script src="debug.js"></script>
+</body>
+</html>

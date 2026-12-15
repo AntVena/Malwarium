@@ -1,0 +1,16 @@
+body { background: #0b0d10; color: #e8edf2; font: 13px/1.4 ui-monospace, Menlo, monospace; margin: 0; }
+main { display: flex; gap: 24px; padding: 16px; align-items: flex-start; flex-wrap: wrap; }
+.panel { position: relative; }
+#screen { image-rendering: pixelated; width: 720px; height: 720px; display: block; border: 1px solid #2a2f38; }
+#gridOverlay { position: absolute; left: 1px; top: 1px; pointer-events: none; }
+.controls { min-width: 320px; max-width: 420px; }
+h2 { font-size: 12px; color: #1fc3e6; margin: 16px 0 6px; letter-spacing: .1em; }
+.row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+button, select { background: #1a1e25; color: #e8edf2; border: 1px solid #2a2f38; padding: 5px 8px; font: inherit; cursor: pointer; }
+button:hover { border-color: #1fc3e6; }
+button.on, .key.down { background: #1fc3e6; color: #0b0d10; }
+.read { color: #717a86; }
+.hint { color: #717a86; }
+small { color: #717a86; }
+input[type=range] { width: 200px; vertical-align: middle; }

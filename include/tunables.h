@@ -1217,13 +1217,12 @@ constexpr uint32_t kSaveGrowHeapFloorBytes = 32768;   // 32KB
 constexpr int kHackerTagMax = 12;   // editable cells (also the buffer length)
 
 // --- Modal / process pacing (event-driven, in ~4fps beats) -----------------
-constexpr int kFeedBeats = 10;    // feeding beat before auto-dismiss
 // FX_ABSORB / FX_SHRED dissolve length, in the FX clock's own beats (kFxAnimMs, ~16fps)
 // rather than heartbeats: every screen that plays a dissolve drives it off Game::fxBeat_,
 // so one number is the sweep length everywhere. ~2s: long enough to watch a glyph come
 // apart rather than register that it went.
 //
-// The sweep fits inside each host's own hold (kFeedBeats, kExploreRevealHoldBeats), so
+// The sweep fits inside each host's own hold (feedingHoldBeats, kExploreRevealHoldBeats), so
 // it costs a player no extra waiting anywhere; the beats after it are the afterglow.
 constexpr int kAbsorbBeats = 32;
 // The pause before a dissolve starts, in the same beats: the thing being eaten stands

@@ -8,6 +8,7 @@
 #include "core/render/canvas.h"   // kHeartbeatMs/kCombatAnimMs: the tick cadences
 #include "core/ui/combat_screen.h"
 #include "core/ui/items_screen.h"
+#include "core/ui/modals.h"
 #include "core/ui/stat_pages.h"    // StatSources: what the STAT index opens over
 
 namespace mal {
@@ -204,7 +205,7 @@ void Game::stepEventHold(int beats, void (Game::*then)()) {
 }
 
 void Game::stepFeedingBeat() {
-    if (feeding_ && ++feeding_->beat >= kFeedBeats) endFeeding();
+    if (feeding_ && ++feeding_->beat >= feedingHoldBeats()) endFeeding();
 }
 
 // The MAINT process bar: it fills over kProcessBeats, then the process resolves once.

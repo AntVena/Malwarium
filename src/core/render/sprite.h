@@ -198,6 +198,19 @@ inline Rgb565 spriteColorAt(const SpriteData& s, int px, int py) {
     return s.bits ? s.ink : s.rgb[py * s.sheetW + px];
 }
 
+// The first row of a cell that holds a drawn pixel, counted from the cell's top; `h`
+// for an empty cell. Measured rather than stored because a creature's head height
+// changes frame to frame (a hop, a stretch) and only the gestures ask (ui/emote.h).
+inline int spriteContentTop(const SpriteData& s, int frame, int row) {
+    if (!spriteHasCell(s, frame, row)) return s.h;
+    const int x0 = frame * s.frameW + spriteContentX0(s);
+    const int x1 = frame * s.frameW + spriteContentX1(s);
+    for (int y = 0; y < s.h; ++y)
+        for (int x = x0; x < x1; ++x)
+            if (spriteAlphaAt(s, x, row * s.h + y)) return y;
+    return s.h;
+}
+
 // Alpha-composite frame `frame` of row `row` of `s` into `fb` with top-left
 // at (x, y), 1:1 (native resolution: used for UI chrome / icons).
 void drawSprite(Framebuffer& fb, const SpriteData& s, int frame, int x, int y,

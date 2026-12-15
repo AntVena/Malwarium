@@ -22,6 +22,7 @@
 #include "core/model/idle_relay.h"
 #include "core/model/idle_vanish.h"
 #include "core/model/idle_wander.h"
+#include "core/ui/emote.h"
 
 namespace mal {
 
@@ -52,6 +53,10 @@ public:
     HomeHabitat();
 
     void step(const HabitatBeat& beat, const HomeHost& host);
+    // Start a gesture over the pet, `beat` heartbeats in; None stops the one playing.
+    void emote(Emote e, int beat = 0) { emote_ = e; emoteBeat_ = beat; }
+    Emote playingEmote() const { return emote_; }
+    int emoteBeat() const { return emoteBeat_; }
     // The copies, the pet in whatever trick it is in, and the mail it chases, at `beat`.
     // `sprite` is the pet's sheet; null draws only the copies and the mail.
     void draw(Framebuffer& fb, const HabitatBeat& pet, const SpriteData* sprite, int beat) const;
@@ -114,6 +119,8 @@ private:
     IdleVanish vanish_;
     IdleMimic mimic_;
     const SpriteData* mimicWorn_ = nullptr;
+    Emote emote_ = Emote::None;
+    int emoteBeat_ = 0;
 };
 
 }  // namespace mal

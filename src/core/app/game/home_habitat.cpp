@@ -11,6 +11,7 @@ HomeHabitat::HomeHabitat() {
 void HomeHabitat::step(const HabitatBeat& beat, const HomeHost& host) {
     stepMotion(beat);
     stepTricks(beat, host);
+    if (emote_ != Emote::None && ++emoteBeat_ >= emoteBeats(emote_)) emote_ = Emote::None;
 }
 
 // Resting motion: the pet drifts a little way around the shelf anchor, the way its
