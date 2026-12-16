@@ -65,7 +65,7 @@ struct EngineClock {
     }
 };
 
-EngineClock clock;
+EngineClock engineClock;
 
 App g;
 
@@ -159,7 +159,7 @@ void pressEdge(Button b, bool pressed) {
 // Repaint stays event-driven: the loop wakes with the display but paints only when
 // something moved, which is the contract the device's ~4fps repaint keeps.
 void frame() {
-    const uint32_t t = clock.advance();
+    const uint32_t t = engineClock.advance();
     if (g.game->tick(t)) g.dirty = true;
 
     // Travel sleep has no browser equivalent: there is no SoC to park, so the
@@ -231,21 +231,21 @@ EMSCRIPTEN_KEEPALIVE void mal_flush_save() {
 #ifdef MALWARIUM_WEB_DEBUG
 // --- The inspection page's hooks (tools/web_debug/) --------------------------
 
-EMSCRIPTEN_KEEPALIVE void mal_dbg_pause(int on) { clock.paused = on != 0; }
-EMSCRIPTEN_KEEPALIVE void mal_dbg_speed(int pct) { clock.speedPct = pct < 1 ? 1 : pct; }
+EMSCRIPTEN_KEEPALIVE void mal_dbg_pause(int on) { engineClock.paused = on != 0; }
+EMSCRIPTEN_KEEPALIVE void mal_dbg_speed(int pct) { engineClock.speedPct = pct < 1 ? 1 : pct; }
 
 // One tick per heartbeat stepped, because the engine takes at most one beat per tick.
 EMSCRIPTEN_KEEPALIVE void mal_dbg_step(int beats) {
     if (!g.game) return;
     for (int i = 0; i < beats; ++i) {
-        clock.nowMs += kHeartbeatMs;
-        g.game->tick(static_cast<uint32_t>(clock.nowMs));
+        engineClock.nowMs += kHeartbeatMs;
+        g.game->tick(static_cast<uint32_t>(engineClock.nowMs));
     }
     g.dirty = true;
 }
 
 EMSCRIPTEN_KEEPALIVE int mal_dbg_beat() {
-    return static_cast<int>(clock.nowMs) / kHeartbeatMs;
+    return static_cast<int>(engineClock.nowMs) / kHeartbeatMs;
 }
 
 // `index` counts from 0 over emoteAt; anything else stops the gesture playing.
@@ -293,8 +293,8 @@ int main(int, char**) {
     g.game->setSoundOut(&sound);
     g.fb = new Framebuffer(kActiveW, kActiveH);
     g.rgba.assign(static_cast<size_t>(kPanelW) * kPanelH * 4, 0xff);
-    clock.lastRealMs = emscripten_get_now();
-    g.lastSaveMs = clock.advance();
+    engineClock.lastRealMs = emscripten_get_now();
+    g.lastSaveMs = engineClock.advance();
 
     emscripten_set_main_loop(frame, 0, 1);   // 0 = match the display's refresh
     return 0;
