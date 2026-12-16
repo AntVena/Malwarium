@@ -581,7 +581,6 @@ the offsets are the gesture's table row, not the art: judge both in the web insp
 | `SPR_EMOTE_VEIN` | Vein mark | 14×14 ×2 | **0** small, **1** throbbing | ▨ | `/assets/sprites/emotes/SPR_EMOTE_VEIN.png` |
 | `SPR_EMOTE_SPARKLE` | Twinkle | 10×10 ×3 | Point, cross, star | ▨ | `/assets/sprites/emotes/SPR_EMOTE_SPARKLE.png` |
 | `SPR_EMOTE_NOTE` | Music note | 8×10 |  | ▨ | `/assets/sprites/emotes/SPR_EMOTE_NOTE.png` |
-| `SPR_EMOTE_DOTS` | Dot | 4×4 | The gesture types three | ▨ | `/assets/sprites/emotes/SPR_EMOTE_DOTS.png` |
 
 ### C.5 Isolation Protocol: the Worm egg's hatch minigame
 

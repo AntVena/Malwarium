@@ -65,8 +65,14 @@ void Game::addFightXp(int xp) {
     if (xp <= 0) return;
     // Bond counts the award as the fight paid it, before the pet's own rates, so Bond
     // never feeds on itself.
-    addBond(pet_.upgrades, BondSource::Adventure, xp * kBondAdventureBpPerXp);
+    gainBond(BondSource::Adventure, xp * kBondAdventureBpPerXp);
     addCombatXp(xp);
+}
+
+void Game::gainBond(BondSource s, int bp) {
+    const int before = bondTotalBp(pet_.upgrades);
+    addBond(pet_.upgrades, s, bp);
+    if (bondTotalBp(pet_.upgrades) > before) cueEmote(Emote::Love);
 }
 
 void Game::addCombatXp(int xp) {
@@ -84,7 +90,10 @@ void Game::addCombatXp(int xp) {
         ++pet_.statPoints[stat];
         pet_.lastLevelUpStat = stat;
     }
-    if (pet_.level > levelBefore) playSound(Sound::LevelUp);
+    if (pet_.level > levelBefore) {
+        playSound(Sound::LevelUp);
+        cueEmote(Emote::Excited);
+    }
     markSaveDirty();
 }
 
@@ -125,6 +134,7 @@ void Game::applyBattleFatigue() {
     if (cut > 0) add = add * (100 - cut) / 100;
     if (add <= 0) return;
     pet_.model.setFragmentation(pet_.model.fragmentation() + add);
+    cueEmote(Emote::Sweat);
 }
 
 void Game::applyCombatResult() {
@@ -146,10 +156,12 @@ void Game::applyCombatResult() {
     // "defrag or come home" signal. Bosses resolve in finishBossRound and never get here.
     const bool shielded = !safe && fought && bandwidth_.spendOne();
     fight_.result.shielded = shielded;
+    if (shielded && bandwidth_.level() == 0) cueEmote(Emote::Sleepy);
     if (!safe && fought && !shielded) applyBattleFatigue();
 
     switch (fight_.combat.outcome()) {
         case Combat::Outcome::Win:
+            cueEmote(Emote::Tune);
             if (safe) paySimWin();
             else payWildWin(shielded);
             break;

@@ -221,6 +221,7 @@ public:
     // --- Inspection (tests / debug / host) ---------------------------------
     // A gesture over the resting pet (core/ui/emote.h), `beat` heartbeats in.
     void playEmote(Emote e, int beat = 0) { home_.emote(e, beat); }
+    void cueEmote(Emote e) { home_.cue(e); }
     // Seat any creature as the pet, so a look can be judged across the whole roster.
     // Unknown ids are ignored.
     void wearCreature(const char* id) {
@@ -1898,6 +1899,7 @@ public:
     // A FIGHT's XP: the same award, and it also builds the pet's adventure Bond. Passive
     // farming, Sinkholes and Wi-Fi finds go straight to addCombatXp and build none.
     void addFightXp(int xp);
+    void gainBond(BondSource s, int bp);             // and a heart over the pet if it rose
     void startExplore(int sector, int sub) override;         // arm a sub-area → idle background mode
     void startDeepWebDive();                         // arm the mid-game endless zone
     void startDarkWebCrawl() override;                        // ...and the terminal one

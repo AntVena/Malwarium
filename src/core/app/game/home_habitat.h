@@ -46,6 +46,7 @@ struct HabitatBeat {
     int companions = 0;                      // ambient copies live beside the pet
     bool replicates = false;                 // whether it forks at all
     bool wearsBorrowedColours = false;       // a hatched pet whose line drifts colour
+    bool inView = false;                     // the habitat is what the screen shows
 };
 
 // What one habitat frame draws: this beat's pet, its sheet (null draws only the copies
@@ -67,6 +68,9 @@ public:
     void emote(Emote e, int beat = 0) { emote_ = e; emoteBeat_ = beat; }
     Emote playingEmote() const { return emote_; }
     int emoteBeat() const { return emoteBeat_; }
+    // Queue a gesture for when the habitat is next on screen, after any ahead of it. One
+    // already waiting is not queued twice, and a full queue drops the newcomer.
+    void cue(Emote e);
     // The copies, the pet in whatever trick it is in and any gesture it is making, and the
     // mail it chases.
     void draw(Framebuffer& fb, const HabitatView& v) const;
@@ -130,6 +134,9 @@ private:
     const SpriteData* mimicWorn_ = nullptr;
     Emote emote_ = Emote::None;
     int emoteBeat_ = 0;
+    static constexpr int kCueSlots = 6;
+    Emote cued_[kCueSlots] = {};
+    int cuedCount_ = 0;
 };
 
 }  // namespace mal

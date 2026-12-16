@@ -85,14 +85,10 @@ constexpr Key kSparkle[] = {
     {1, 2, {{0, R, 0, 6}, {1, L, 0, -2}}},
     {1, 1, {{0, L, 0, -2}}},
 };
+
 constexpr Key kTune[] = {
     {2, 1, {{0, R, 0, 0}}}, {2, 1, {{0, R, 2, -3}}}, {2, 1, {{0, R, 0, -6}}},
     {2, 1, {{0, R, 2, -9}}},
-};
-constexpr Key kPonder[] = {
-    {2, 1, {{0, A, -6, 0}}},
-    {2, 2, {{0, A, -6, 0}, {0, A, 0, 0}}},
-    {4, 3, {{0, A, -6, 0}, {0, A, 0, 0}, {0, A, 6, 0}}},
 };
 
 template <int N>
@@ -111,7 +107,6 @@ const EmoteDef kEmotes[] = {
     row(Emote::Cross, "CROSS", ASSET_SPR_EMOTE_VEIN, kCross),
     row(Emote::Sparkle, "SPARKLE", ASSET_SPR_EMOTE_SPARKLE, kSparkle),
     row(Emote::Tune, "TUNE", ASSET_SPR_EMOTE_NOTE, kTune),
-    row(Emote::Ponder, "PONDER", ASSET_SPR_EMOTE_DOTS, kPonder),
 };
 static_assert(sizeof(kEmotes) / sizeof(kEmotes[0]) == kEmoteCount,
               "every Emote but None has one row");

@@ -188,6 +188,8 @@ HabitatBeat Game::habitatBeat() const {
     // (game_chroma.cpp) is a minigame about this effect and the player should first see
     // it there.
     habitat.wearsBorrowedColours = petLine && petLine->wearsBorrowedColours && !inEggPhase();
+    habitat.inView = face_ != Face::Hacker &&
+                     (nav_ == Nav::Idle || nav_ == Nav::Cursor || nav_ == Nav::ExploreControl);
     return habitat;
 }
 

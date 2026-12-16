@@ -47,6 +47,7 @@ void Game::markCreatureSeen(const char* id) {
         if (std::strcmp(c->id, id) == 0) return;    // already glimpsed: idempotent
     if (const CreatureDef* def = registry_.creature(id)) {
         op_.reveals.seenCreatures.push_back(def);
+        cueEmote(Emote::Question);
         markSaveDirty();
     }
 }
@@ -139,6 +140,7 @@ void Game::unlockAchievement(const char* id) {
     // native gate catches the typo, so a device in the field never crashes on it.
     if (!d || achBit(op_.reveals.achEarned, d->wire)) return;   // unknown / already earned
     setAchBit(op_.reveals.achEarned, d->wire);
+    cueEmote(Emote::Sparkle);
     applyAchievementRewards(*d);
     char line[kSaveTextCap];
     std::snprintf(line, sizeof(line), "* %s", d->displayName);

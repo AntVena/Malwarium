@@ -21,7 +21,10 @@ void Game::addCareMistakeShielded(int n) {
         markSaveDirty();
         return;
     }
-    if (n > 0) away_.errors += n;
+    if (n > 0) {
+        away_.errors += n;
+        cueEmote(Emote::Cross);
+    }
     pet_.model.addCareMistake(n);
 }
 

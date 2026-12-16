@@ -1,5 +1,7 @@
 #include "core/app/game/home_habitat.h"
 
+#include <algorithm>
+
 namespace mal {
 
 HomeHabitat::HomeHabitat() {
@@ -11,7 +13,19 @@ HomeHabitat::HomeHabitat() {
 void HomeHabitat::step(const HabitatBeat& beat, const HomeHost& host) {
     stepMotion(beat);
     stepTricks(beat, host);
-    if (emote_ != Emote::None && ++emoteBeat_ >= emoteBeats(emote_)) emote_ = Emote::None;
+    const bool rested = emote_ == Emote::None;
+    if (!rested && ++emoteBeat_ >= emoteBeats(emote_)) emote_ = Emote::None;
+    if (rested && beat.inView && cuedCount_ > 0) {
+        emote(cued_[0]);
+        std::copy(cued_ + 1, cued_ + cuedCount_, cued_);
+        --cuedCount_;
+    }
+}
+
+void HomeHabitat::cue(Emote e) {
+    if (e == Emote::None || cuedCount_ == kCueSlots) return;
+    if (std::find(cued_, cued_ + cuedCount_, e) != cued_ + cuedCount_) return;
+    cued_[cuedCount_++] = e;
 }
 
 // Resting motion: the pet drifts a little way around the shelf anchor, the way its

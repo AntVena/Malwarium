@@ -526,6 +526,7 @@ int g_failures = 0;
     RUN(test_strike_sheets_are_pairs_facing_right) \
     RUN(test_strike_count_advances_over_a_real_fight) \
     RUN(test_fight_status_glyphs_animate_by_sheet) \
+    RUN(test_cued_gestures_wait_for_the_habitat) \
     RUN(test_camo_ramp_is_a_value_scale)          \
     RUN(test_camo_rich_palette_is_mostly_the_real_thing) \
     RUN(test_camo_level_holds_and_releases)       \

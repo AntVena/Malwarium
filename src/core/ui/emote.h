@@ -13,22 +13,23 @@ namespace mal {
 class Framebuffer;
 struct SpriteData;
 
+// Each names what plays it. Only the meal's plays where it happens, in the feeding modal;
+// the rest wait on the habitat (HomeHabitat::cue) and play once it is on screen.
 enum class Emote : uint8_t {
     None,
-    Exclaim,    // "!" popping up over its head
-    Question,   // "?" tilting over its head
-    Excited,    // squiggles wiggling at both sides of its head
-    Love,       // a heart floating up
-    Sweat,      // a drop sliding down its brow
-    Sleepy,     // Zs climbing away
-    Cross,      // a throbbing vein mark at its temple
-    Sparkle,    // twinkles flaring around it
-    Tune,       // a note bobbing off to the side
-    Ponder,     // "..." typing out over its head
+    Exclaim,    // "!" popping up over its head: a meal
+    Question,   // "?" tilting over its head: a network or a creature it never met
+    Excited,    // squiggles wiggling at both sides of its head: a level gained
+    Love,       // a heart floating up: Bond gained
+    Sweat,      // a drop sliding down its brow: a fight fragmented it
+    Sleepy,     // Zs climbing away: the fight that spent its last Bandwidth
+    Cross,      // a throbbing vein mark at its temple: a care mistake
+    Sparkle,    // twinkles flaring around it: an achievement
+    Tune,       // a note bobbing off to the side: a fight or an arcade game won
 };
 
 // Every gesture but None, in Emote order: what a picker steps through.
-constexpr int kEmoteCount = 10;
+constexpr int kEmoteCount = 9;
 inline Emote emoteAt(int i) { return static_cast<Emote>(i + 1); }
 
 // Where a pet's drawing sits on screen, in active px: the span its pixels cover, the top

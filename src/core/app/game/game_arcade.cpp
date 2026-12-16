@@ -220,7 +220,8 @@ void Game::finishArcadeRun(bool won, int score, int scoreMax) {
         if (won) ++op_.tallies.arcadeWins[run.cabinet];
         if (result.newBest) op_.tallies.arcadeBest[run.cabinet] = score;
     }
-    addBond(pet_.upgrades, BondSource::Games, kBondGameBp);
+    if (won) cueEmote(Emote::Tune);
+    gainBond(BondSource::Games, kBondGameBp);
     markSaveDirty();
 
     cursor_ = carouselSlotOf(SubmenuId::Games);

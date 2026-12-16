@@ -245,6 +245,7 @@ void Game::resolveNetworkDiscovery(WifiEvent& ev) {
             std::snprintf(ev.discoveryLine, sizeof(ev.discoveryLine),
                          "ENVIES %s'S BANDWIDTH", picked.name);
         ev.discovery = NetDiscovery::New;
+        cueEmote(Emote::Question);
         markSaveDirty();
         return;
     }
