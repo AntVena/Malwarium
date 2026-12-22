@@ -5,11 +5,8 @@
 // works). Pairs the portable, host-tested PcapWriter (core/net/pcap.h) with real
 // hardware: the writer builds the bytes, this sink flushes them to a file.
 //
-// This is the write half of the capture path; the RF/promiscuous half (sniffing
-// 802.11, detecting EAPOL, timestamping frames, and calling PcapWriter::writeFrame
-// + Game::auditCapture().noteHandshake()) is DEVICE-ONLY and still to be wired +
-// on-air verified against a live AP/phone/router on an RF bench (deferred with a
-// note in docs). Requires SD mounted (sd_esp32.h) first.
+// This is the write half of the capture path; net_capture.h is the radio half that
+// feeds it. Requires SD mounted (sd_esp32.h) first.
 //
 // AUTHORIZED USE / PASSIVE ONLY: this only records frames already heard.
 #pragma once

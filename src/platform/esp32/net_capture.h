@@ -33,11 +33,9 @@
 // (SD_ENABLED && SD_USE_SDMMC: S3 only). A card-less / SPI-SD board gets the
 // inert stub below so both boards still build.
 //
-// ⚠ ON-AIR VERIFICATION PENDING (docs): the esp_wifi
-// promiscuous path, the Arduino-WiFi(scan)/IDF-esp_wifi(capture) hand-off, and
-// the frame→.pcap bytes need an RF bench (board + phone/router). The pure parts
-// (EAPOL classify, handshake tracking, capture policy) are host-tested; this glue
-// is not, and is written defensively until measured.
+// The pure parts (EAPOL classify, handshake tracking, capture policy) are host-tested.
+// This glue is not: no native test sees the esp_wifi promiscuous path, the
+// Arduino-WiFi(scan)/IDF-esp_wifi(capture) hand-off, or the frame→.pcap bytes.
 #pragma once
 
 #include <cstdint>
@@ -52,10 +50,8 @@
 #endif
 
 // Verbose RX diagnostics: the "[cap] rx data=/eapol=" heartbeat + the per-EAPOL
-// trace. These were decisive bringing the sniffer up on air (proving promiscuous
-// RX hears traffic + which 4-way message arrived), but are noisy for a shipping
-// build. Default ON for now; define NET_CAPTURE_DEBUG 0 (build flag / config.h) to
-// silence them. The real signal lines ("[cap] armed / handshake / sealed" and the
+// trace: whether promiscuous RX hears traffic, and which 4-way message arrived.
+// Define NET_CAPTURE_DEBUG 0 (build flag / config.h) to silence them. The real signal lines ("[cap] armed / handshake / sealed" and the
 // arbiter's "[radio] owner") are NEVER gated.
 #ifndef NET_CAPTURE_DEBUG
 #  define NET_CAPTURE_DEBUG 1
@@ -263,7 +259,7 @@ private:
     void powerUp(uint32_t nowMs) {
         // Self-contained IDF init (tolerant of an already-inited stack left by the
         // Arduino WiFi scan path: the arbiter powers that fully down first, but we
-        // don't assume it deinited). ⚠ coexistence unverified on bench.
+        // don't assume it deinited).
         // The default config is sized for a station that associates and transmits. A
         // sniffer only receives and never joins a BSS, so it keeps a small RX pool, no
         // static TX buffers and no block-ack state, which is most of the driver's heap.

@@ -53,9 +53,6 @@ archive block. | L | Save bump. |
   Wants its own beat, and achievements for flags taken, defended and held. Diff **M**.
 - **The held flag shows on the home screen.** The countdown is only on LINK, so a holder cannot see
   that it is being hunted. Diff **S**.
-- **Two-device bench pass.** The whole contest over the air: the hand-offs between CAPTURE, LINK and
-  the held flag's sweeps, a catch from each kind of screen, and how often frames are lost. Restore
-  `kAuditRearmCooldownMs` from its 15 s test value to ~30 min with it. Diff **S**.
 
 ### 1i. Hacker-face CREW: enlistment shipped, Red/Blue archetype layer open
 

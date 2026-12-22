@@ -29,8 +29,7 @@ namespace {
 // The ladder is a skill progression. Grey/white/black hats describe a hacker's
 // stance, so they do not appear here as tiers. SCRIPT KIDDIE also left the ladder
 // (it becomes an achievement). PACKET RAT anchors rank 0; DEEPWEB DEITY caps the
-// climb (ties to the endless DeepWeb Dive endgame). Kept to a few-dozen escalating
-// puns for now; a dedicated session grows the pool to ~100. Titles are ≤16 chars to
+// climb (ties to the endless DeepWeb Dive endgame). Titles are ≤16 chars to
 // match the on-screen ceiling ("R{n} {title}").
 struct RankTier { int unlockRank; const char* title; };
 constexpr RankTier kRankTiers[] = {

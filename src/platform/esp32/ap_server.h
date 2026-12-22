@@ -9,7 +9,7 @@
 // back to the inline terminal landing page so it still shows
 // SOMETHING ("SD absent → minimal fallback").
 //
-// Deliberately first-cut: files are read fresh off SD on every request (no
+// Files are read fresh off SD on every request (no
 // RAM cache), so updating the SD's /web folder shows up on the very next
 // request: no reboot needed to see a new bundle (only toggling the AP off/on
 // re-triggers the heavier SoftAP bring-up, which is unrelated to file content).

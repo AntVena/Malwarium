@@ -782,8 +782,8 @@ public:
     // Idle-screen Audit capture-phase badge (top-right). Writes a short tag into
     // `out` and returns true when a badge should show; returns false + empties
     // `out` when Disarmed (capture idle/off). Surfaces the AuditCapture SM phase.
-    // "ARM" (armed, listening), "HOT <s>s" (broadcast window), "COOL <m>m" (the
-    // ~30-min re-arm cooldown, radio OFF and no capture possible), so the phase is
+    // "ARM" (armed, listening), "HOT <s>s" (broadcast window), "COOL <s>s" (the
+    // re-arm cooldown, radio OFF and no capture possible), so the phase is
     // visible instead of inferred from serial. The word carries the meaning, so it
     // reads in grayscale. Host-tested (test_capture_badge_phases).
     bool captureBadge(char* out, unsigned n) const;

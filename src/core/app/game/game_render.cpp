@@ -288,8 +288,8 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
 
 void Game::drawAuditBadge(Framebuffer& fb) const {
     // Audit capture-phase badge: top-RIGHT, just below the hunger alert. Surfaces
-    // the AuditCapture SM phase (ARM / HOT <s>s / COOL <m>m), so the ~2-min hot
-    // window AND the ~30-min re-arm cooldown (radio off; a handshake can't be
+    // the AuditCapture SM phase (ARM / HOT <s>s / COOL <s>s), so the hot
+    // window AND the re-arm cooldown (radio off; a handshake can't be
     // captured then) are visible on screen. The Hot phase is the one worth
     // catching from across the room, so it takes a glyph as well; the word stays
     // either way, which is what keeps the badge grayscale-safe.
@@ -529,10 +529,10 @@ bool Game::captureBadge(char* out, unsigned n) const {
                           static_cast<unsigned>(auditCapture_.hotRemainingMs(nowMs_) / 1000u));
             return true;
         case AuditPhase::Cooldown:
-            // Minutes remaining until re-arm, which explains why nothing is
+            // Time until re-arm, which explains why nothing is
             // capturing (the radio is off for the whole window).
-            std::snprintf(out, n, "COOL %um",
-                          static_cast<unsigned>(auditCapture_.cooldownRemainingMs(nowMs_) / 60000u));
+            std::snprintf(out, n, "COOL %us",
+                          static_cast<unsigned>(auditCapture_.cooldownRemainingMs(nowMs_) / 1000u));
             return true;
         case AuditPhase::Disarmed:
         default:

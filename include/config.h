@@ -9,12 +9,11 @@
 //  HOW TO USE
 //    1. Pick your board by setting BOARD_TARGET (or pass -D BOARD_* via
 //       platformio.ini build_flags: see the bottom of this file).
-//    2. Fill in any pin marked  // TODO: confirm  for your board.
+//    2. Fill in every pin from your board's schematic, or find it with the sketch in
+//       tools/pin_finder.ino .
 //    3. Build.
 //
 //  Pins marked CONFIRMED were verified against Waveshare's official demo code.
-//  Pins marked TODO must be read from your board's schematic, or discovered
-//  with the little pin-finder sketch in  tools/pin_finder.ino .
 // =============================================================================
 
 #pragma once
@@ -192,8 +191,6 @@
 //  two equal to disable the throttle.
 //
 //  The panel is asleep whenever this applies, so nothing on screen can stutter for it.
-//  Sized as a first cut alongside the audit RF bounds in tunables.h, and wants the
-//  same bench pass: measure armed-idle draw at both clocks before moving either.
 #define CPU_ACTIVE_FREQ_MHZ     240
 #define CPU_IDLE_FREQ_MHZ       80
 //  A third clock, for the panel AWAKE but on a screen that only repaints at the ~4fps
@@ -201,9 +198,8 @@
 //  The full clock exists for the heavy screens (combat, the dissolve/swarm sweeps, the
 //  arcade boards); an idle screen composes its 4fps frame with cycles to spare, so it can
 //  run slower and still never miss a frame. Only the high-frame-rate screens take
-//  CPU_ACTIVE_FREQ_MHZ now. Held at 160 as a conservative first cut (a third off the draw
-//  while leaving ample render + input-feel headroom); the same bench pass that sizes the
-//  two above can push it toward 80. Set equal to CPU_ACTIVE_FREQ_MHZ to disable.
+//  CPU_ACTIVE_FREQ_MHZ now. 160 takes a third off the draw and
+//  leaves ample render and input headroom. Set equal to CPU_ACTIVE_FREQ_MHZ to disable.
 #define CPU_SCREEN_IDLE_FREQ_MHZ 160
 //  Travel mode (CFG -> DEVICE -> TRAVEL MODE): a deliberate indefinite pause, and
 //  a DEEP sleep rather than the idle light sleep above. The digital core goes down

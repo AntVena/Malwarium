@@ -253,7 +253,7 @@ void test_capture_badge_phases() {
     g.tick(kAuditHotBroadcastMs + kHeartbeatMs);     // Hot expires -> Cooldown
     CHECK(!g.auditCapture().broadcasting());
     CHECK(g.captureBadge(buf, sizeof buf));
-    CHECK(std::strncmp(buf, "COOL", 4) == 0);        // the ~30-min radio-off window
+    CHECK(std::strncmp(buf, "COOL", 4) == 0);        // the radio-off window
 
     // Cooldown elapses with the toggle still on -> auto re-arm -> ARM again.
     g.tick(kAuditHotBroadcastMs + kHeartbeatMs + kAuditRearmCooldownMs);

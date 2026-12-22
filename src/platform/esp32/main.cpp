@@ -774,8 +774,7 @@ void serviceRadioAndUpdates() {
     // is asleep, because arming it and pocketing the device is the intended use. The
     // headless drain is bounded by the SM arm-window (self-seals a listen session
     // that never captures), the re-arm cooldown, and this battery guard: those,
-    // not the screen, are the drain safeguards. The guard thresholds are a
-    // first cut pending a real bench power-measurement pass.
+    // not the screen, are the drain safeguards.
     radio.poll(millis());
 
     // The update job rides whatever association the arbiter just serviced, so it

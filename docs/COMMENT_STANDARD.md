@@ -46,6 +46,10 @@ mechanism, a `file:line`, a sibling symbol), never *when* (a date, a session, a 
   lives on", "replaces the old", "superseded by", "[retired]". Describe the **current** state
   instead; if the *why* still matters, state it as a present fact ("opened lazily to avoid a
   file-count blowup"), not as a change story ("we used to open eagerly, which…").
+- **State tracking**: "TBD", "TEMPORARILY", "for early testing", "first-cut", "retune when X
+  lands", "restore before ship", "still unverified". The value in the code is the value that
+  ships, and nothing reads a comment to find out what is unfinished. If a value is wrong, change
+  it; if work is open, it is a board entry. `check_comment_standard.py` fails on these.
 - **Opinion and unenforced rules**: taste, persuasion, or a "rule" the code does not
   enforce ("held to the same ceiling every other fighter is"). A reader takes a stated rule as
   binding, then designs around a limit that does not exist. If it is a rule, enforce it in code or

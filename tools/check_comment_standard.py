@@ -15,6 +15,7 @@ Only the unambiguous half of that doc's strip-on-sight list is mechanised here:
   * #12, "Move-slot rework #11":              bare card numbers (hex colours survive).
   * (PO), "PO asked/noted/said", "cowork decided": attribution.
   * ISO dates:                                time provenance; git log is the changelog.
+  * TBD, TEMPORARILY, "first cut", "before ship": unfinished state.
   * "it used to be", "now lives in", "superseded": CHANGE NARRATION (see below).
 
 Bare § refs stay a human read: they are ordinary English besides, and a checker that
@@ -71,6 +72,12 @@ PATTERNS = [
     (re.compile(r"#(?![0-9a-fA-F]{6})\d{1,3}\b"), "cites a planning card number"),
     (re.compile(r"\(PO\)|\bPO (?:asked|noted|said)|cowork decided"), "attributes a decision"),
     (re.compile(r"\b20\d\d-\d\d-\d\d\b"), "dates the code (git log is the changelog)"),
+    # What the code holds is what ships, so a note that a value is provisional is either
+    # wrong or a board entry in the wrong place.
+    (re.compile(r"\b(?:TBD|FIXME|TODO|TEMPORARILY)\b|\bfirst-cut\b|\bbefore\s+(?:we\s+)?ship\b"
+                r"|\b(?:for|during)\s+early\s+testing\b|\bverification\s+pending\b"
+                r"|\bstill\s+to\s+be\s+wired\b|\bunverified\s+on\b", re.I),
+     "tracks unfinished state (change the code, or put it on the board)"),
 ]
 
 # Change narration, past-tense-about-the-code only: the half that cannot double as a

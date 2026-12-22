@@ -26,7 +26,7 @@ still-open items and the rare bare "Last updated: <date>" freshness marker.
 **Code comments (`src/`, `test/`, `tools/`, `include/`):** enforce `docs/COMMENT_STANDARD.md`. A
 comment says what the thing is FOR / how to use it / what consumes it, and never points back at the
 planning board. Sweep for the strip-list there (`§`-refs, spec-doc names, `FB-*`/`D#`/`S#`/`M#`/`Phase
-N` IDs, `(PO)`, `backlog`/`Feedback`/`MASTER_TODO`, dates/session tags, change-narration) and honour
+N` IDs, `(PO)`, `backlog`/`Feedback`/`MASTER_TODO`, dates/session tags, change-narration, state tracking such as "TBD" or "restore before ship") and honour
 its keep-anyway exceptions (other-code refs, living how-to standards, `vNN` save notes + migration
 tests, and the domain terms that only look like refs: EAPOL `M1`–`M4`, `S3`/`C5`, `D0`–`D3`, world
 `Area 0`–`3`). Cross-check any claim against the actual code before trusting it.

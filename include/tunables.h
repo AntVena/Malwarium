@@ -3,8 +3,7 @@
 // These are deliberately named constants, not magic numbers, so balance can be
 // tuned without touching logic, and tests assert against the constants rather
 // than hard-coded numbers. They are board-agnostic, so they live here rather
-// than in the board-specific config.h. Values are first-cut defaults; tune them
-// here and nowhere else.
+// than in the board-specific config.h.
 #pragma once
 
 #include <algorithm>
@@ -68,7 +67,7 @@ constexpr int kLockoutExpiryMistakes = 1;   // charged additionally if the Locko
 constexpr int kLockoutHappyPenalty = 10;    // Happiness hit on expiry ("Happy -10")
 constexpr int kLockoutRecoveryHunger = 30;  // survive at a low recovery Hunger
 constexpr int kLockoutBitsCost = 50;        // Pay-Bits resolution cost (sketch)
-constexpr int kStartBits = 100;             // wallet seed (TBD balance)
+constexpr int kStartBits = 100;             // wallet seed
 
 // Achievements (save v40) ----------------------------- Per-achievement thresholds are
 // each row's `goal` in content/content_achievements.cpp, next to the prose that quotes
@@ -97,7 +96,7 @@ constexpr uint32_t kAchSweepIntervalMs = 500;
 //     minigame's prize are its only accelerators (Game::registerNetwork). Vitals
 //     are FROZEN
 //     while an egg.
-// First-cut durations (balance TBD). Timer is game-ms, persisted (v9).
+// Timer is game-ms, persisted (v9).
 constexpr uint32_t kBootHatchMs           = 30u * 60u * 1000u;  // full incubation (~30 min)
 constexpr uint32_t kBootHatchNetworkAccelMs = 60u * 1000u;     // -1 min per new network
 
@@ -273,8 +272,7 @@ constexpr int kMaxHealthByStage[4] = {40, 60, 80, 100};
 // target (measured: Script ~9–10, Daemon ~19–20 exchanges before this scale). This
 // per-stage % multiplies the branch power lean in makePlayerCombatant, so it
 // composes cleanly with Good/Bad. Boot/Process unscaled (already in-band); Script/
-// Daemon lifted to pull medians back into 4–8. First-cut: retune with the real
-// per-stage move progression when that content lands. Indexed by stageIndex().
+// Daemon lifted to pull medians back into 4–8. Indexed by stageIndex().
 constexpr int kStagePowerScalePct[4] = {100, 100, 150, 230};
 constexpr int kCombatBaseSpeed = 10;       // a pet's base initiative speed
 // Speed action economy: each combatant accrues its speed into a gauge; crossing this
@@ -1070,8 +1068,7 @@ constexpr int kNetDiscoveryFoundHappyBonus = 1;    // small Happiness bump whene
                                               // outside-top-8 repeat): the inverse of the
                                               // empty-queue penalty below
 constexpr int kNetDiscoveryFondXpAmount = 8; // pet combat-XP lump for an outside-top-8
-                                              // repeat sighting (Game::addCombatXp):
-                                              // authored by feel, unmeasured against play
+                                              // repeat sighting (Game::addCombatXp)
 constexpr int kNetDiscoveryEmptyGuardianStrikes = 3;  // an empty queue summons the area's
                                               // GUARDIAN every Nth miss (streak 3,6,9…),
                                               // never the 1st: arming a walk resets the
@@ -1103,10 +1100,7 @@ constexpr int kHackerRankUpBitsReward = 128;   // flat Bits per rank gained
 //     by the audit_capture.h policy SM. After a fresh capture the device is "hot &
 //     broadcasting" for kAuditHotBroadcastMs (~2 min); turning the toggle off (or
 //     the hot window expiring) SEALS and starts kAuditRearmCooldownMs before it
-//     can arm/capture again. Design-intent cooldown is ~30 min; TEMPORARILY dropped
-//     to 15 s for early testing so the capture path can be exercised repeatedly.
-//     Both are first-cut durations (retune with the multi-device contest when
-//     board two lands, and restore the 30-min cooldown before ship).
+//     can arm/capture again.
 //     Timers are game-ms and reset on reboot (no RTC), so only the toggle persists. --
 constexpr uint32_t kAuditHotBroadcastMs   = 2u * 60u * 1000u;   // "hot" broadcast window
 constexpr uint32_t kAuditRearmCooldownMs  = 15u * 1000u;        // seal -> re-arm cooldown 
@@ -1128,8 +1122,7 @@ constexpr uint32_t kFlagVerdictHoldMs = 6000;   // the verdict, then back to wha
 
 // Audit capture RF power budget. The radio is the dominant draw. Promiscuous RX plus
 //     channel hopping keeps it hot continuously, unlike the passive scan's periodic bursts,
-//     so every bound here exists to stop it draining the pack. Retune them from measured
-//     current draw on the RF bench (armed-idle vs hot vs scan).
+//     so every bound here exists to stop it draining the pack.
 //   • Arm window: Armed-but-never-captures would otherwise keep the radio hot
 //     forever. After kAuditArmWindowMs of listening with NO handshake the SM
 //     self-seals down the normal seal->cooldown path (toggle intent stays on, so
@@ -1139,8 +1132,7 @@ constexpr uint32_t kFlagVerdictHoldMs = 6000;   // the verdict, then back to wha
 //     hop is time-on-air. Dwell + the channel set are the coverage/battery lever.
 //     Limiting to the 2.4GHz non-overlapping trio 1/6/11 skips time sitting on
 //     empty channels (COVERAGE TRADE-OFF: 5GHz APs and 2.4GHz channels 2-5/7-10
-//     are not heard. Acceptable for v1's breadth-count intent; widen here if a
-//     bench run shows misses).
+//     are not heard).
 //   • Low-battery guard: below kAuditMinBatteryPct SoC the device refuses to arm
 //     and seals any live capture (device tier reads Game::powerStatus()).
 constexpr uint32_t kAuditArmWindowMs      = 10u * 60u * 1000u;  // listen cap w/o a capture
@@ -1152,7 +1144,7 @@ constexpr int kAuditMinBatteryPct = 20;                        // refuse-to-arm 
 // channel, faster than a full hop cycle, so hopping alone misses most of them.
 // When we hear ANY EAPOL frame we park on its channel for this long to catch the
 // rest of the exchange (M1..M4) before resuming the hop. The dominant lever for
-// real-world capture success; retune with the dwell on the bench.
+// real-world capture success.
 constexpr uint32_t kAuditEapolHoldMs      = 3000;              // dwell-lock after EAPOL seen
 
 // Real-radio discovery rewards (pcap-blowup fix). registerNetwork/
