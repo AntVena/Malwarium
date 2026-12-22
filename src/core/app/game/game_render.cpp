@@ -276,13 +276,21 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
         // on a pet that plainly has a successor, so the habitat has to say it is there.
         if (pet_.usb.hold) marker("halt_usb", "[HELD]");
         if (backupShieldArmed()) marker("backup_drive", "[BKUP]");
-        // Granted by an update rather than an item, so it has no item icon: the tag draws.
-        if (patchBuffArmed()) marker("fresh_patch", "[PTCH]");
         // The two DeepWeb Dive depth buffs record only that they are armed, not
         // which of the several items did it, so both show the shared Buff-item
         // stand-in itemIcon() falls back to rather than guessing an id.
         if (diveArming().depthMultiplier > 1) marker("deep_learning_module", "[DEEP]");
         if (pet_.armed.deepWebStartDepth != -1) marker("backdoor_bell", "[BELL]");
+        // FRESH PATCH comes from an update, so there is no item to show. What it GIVES
+        // reads instead: the fight screen's power glyph and the gain.
+        if (patchBuffArmed()) {
+            const SpriteData& power = ASSET_ICON_FIGHT_PWR;
+            char gain[8];
+            std::snprintf(gain, sizeof gain, "+%d%%", kPatchBuffPowerPct);
+            const int mid = by - 2 + ASSET_ICON_ITEM_BACKUP_DRIVE.h / 2;   // the item icons' centre
+            drawSpriteTinted(fb, power, 0, bx, mid - power.h / 2, palColor(Pal::CALM));
+            drawText(fb, bx + power.frameW + 2, mid - kFontH / 2, gain, palColor(Pal::CALM));
+        }
     }
 }
 
