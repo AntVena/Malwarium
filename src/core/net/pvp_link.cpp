@@ -100,6 +100,7 @@ size_t frameSize(PvpFrameType type) {
         case PvpFrameType::Decline: return kPvpDeclineSize;
         case PvpFrameType::Start: return kPvpStartSize;
         case PvpFrameType::Bye: return kPvpByeSize;
+        case PvpFrameType::Started: return kPvpStartedSize;
     }
     return 0;
 }
@@ -152,11 +153,14 @@ size_t encodePvpStart(uint32_t session, uint32_t coin, uint32_t commit, uint8_t*
     return kPvpStartSize;
 }
 
+size_t encodePvpStarted(uint32_t session, uint8_t* out, size_t cap) {
+    if (!out || cap < kPvpStartedSize) return 0;
+    return writeHeader(out, PvpFrameType::Started, session);
+}
+
 size_t encodePvpBye(uint32_t session, uint8_t* out, size_t cap) {
     if (!out || cap < kPvpByeSize) return 0;
-    std::memset(out, 0, kPvpByeSize);
-    writeHeader(out, PvpFrameType::Bye, session);
-    return kPvpByeSize;
+    return writeHeader(out, PvpFrameType::Bye, session);
 }
 
 bool isPvpFrame(const uint8_t* in, size_t len) {
@@ -204,6 +208,7 @@ bool decodePvpFrame(const uint8_t* in, size_t len, PvpFrame* out) {
             f.commit = readU32(in + kOffBody + 4);
             break;
         case PvpFrameType::Bye:
+        case PvpFrameType::Started:
             break;
     }
     *out = f;

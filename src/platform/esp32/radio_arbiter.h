@@ -28,10 +28,9 @@
 // AP owner and never associates: storing credentials and using them are two separate
 // flows, and only the second one comes through here as the Update owner.
 //
-// Below the AP: LINK only ever asks while the PEERS screen is open, which is a live,
-// seconds-long, user-present act: the same reasoning that already lets the AP
-// preempt capture, and a sealed capture re-arms by itself the moment the screen
-// closes. Below that, CAPTURE outranks SCAN (a live/armed handshake session is the
+// Below the AP: LINK only asks while PEERS or LINK is open, a duel is live, or a flag is
+// held (Game::linkForegroundWanted). The screens are live, seconds-long, user-present acts,
+// and a held flag lasts one hot window, during which no capture is armed. Below that, CAPTURE outranks SCAN (a live/armed handshake session is the
 // higher-intent, time-sensitive activity; discovery resumes when it seals).
 //
 // AMBIENT LINK IS NOT AN OWNER. Leaving the LINK toggle on never claims the radio:
@@ -199,11 +198,10 @@ private:
         // goes false and the radio falls through to whichever audit toggle is still
         // on, so audit resumes automatically (no extra bookkeeping needed).
         if (ap_->wants()) return Owner::Ap;
-        // LINK asks only while the PEERS screen is open: a live, user-present act
-        // measured in seconds. It preempts a capture the same way the AP does, and
-        // the sealed capture re-arms on its own the moment the screen closes. One
-        // asked-for sweep goes first (Game::scanSweepAsked): a flag challenge is matched
-        // against the scan, and LINK holding the radio would keep it stale.
+        // LINK's claims are all bounded (see the file banner), so it preempts a capture
+        // the same way the AP does. One asked-for sweep goes first (Game::scanSweepAsked): a flag challenge is matched
+        // against the scan, and a held flag is checked against it, and LINK holding the
+        // radio would keep it stale.
         if (link_->wants())
             return game_->scanSweepAsked() && sniff_->wants(nowMs) ? Owner::Scan : Owner::Link;
         if (capture_->wants() && batteryOkForCapture()) return Owner::Capture;

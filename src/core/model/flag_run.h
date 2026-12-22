@@ -19,9 +19,10 @@ struct FlagRun {
     // The BSSID is already in this device's handshake ledger: a capture put it there. A
     // won flag and a flag restored from the save enter it when they bank.
     bool inLedger = false;
-    bool contested = false;      // the holder refused a flag challenge: no hold bonus
+    bool contested = false;      // the holder dodged a chaser: no hold bonus
     bool seenThisSweep = false;
     uint8_t missedSweeps = 0;
+    uint32_t lastSweepAskMs = 0;
 
     static FlagRun opened(uint64_t bssid, uint32_t nonce, bool inLedger) {
         FlagRun f;

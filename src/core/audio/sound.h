@@ -54,6 +54,7 @@ enum class Sound : uint8_t {
     Clear,
     NewBest,
     Coin,
+    Caught,
     Count,
 };
 

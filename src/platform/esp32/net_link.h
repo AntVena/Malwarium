@@ -24,9 +24,9 @@
 // there is no cheap always-on mode:
 //   * service(): this tier OWNS the radio, beaconing, listening, and sending queued
 //     duel frames continuously. The arbiter grants that only for the stretch a PEERS
-//     or LINK screen is open or a duel is in flight (Game::linkForegroundWanted),
-//     where the exchange has to be immediate and the backlight already dominates the
-//     draw.
+//     or LINK screen is open, a duel is in flight or a flag is held
+//     (Game::linkForegroundWanted), where the exchange has to be immediate. All are
+//     short: a flag lasts one hot window.
 //   * piggyback(): the audit SCAN owns a radio that is already hot and is idle
 //     between sweeps. Announcing into that window costs the window, not a whole
 //     power cycle. This is the ambient path, and it exists only while the scan runs
@@ -73,8 +73,8 @@ public:
 
     // Whether this tier should OWN the radio right now. Only the foreground cases
     // (Game::linkForegroundWanted): the PEERS or LINK screen is open and wants
-    // discovery inside a second, or a duel session is mid-handshake and cannot wait on
-    // a duty cycle. Ambient LINK deliberately does not claim ownership: it rides the
+    // discovery inside a second, a duel session is mid-handshake, or this device holds a
+    // flag a chaser must be able to reach. None can wait on a duty cycle. Ambient LINK deliberately does not claim ownership: it rides the
     // scan's window instead, so leaving the toggle on never powers the radio up on its
     // own schedule.
     bool wants() const {

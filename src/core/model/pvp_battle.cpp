@@ -1,5 +1,7 @@
 #include "core/model/pvp_battle.h"
 
+#include <memory>
+
 #include "core/content/registry.h"
 #include "core/model/loadout.h"
 #include "core/model/move_loadout.h"
@@ -60,6 +62,15 @@ void beginPvpBattle(Combat& combat, const ContentRegistry& reg, const PvpFighter
     combat.begin(makePvpCombatant(reg, host), makePvpCombatant(reg, guest),
                  Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
                  /*carryPlayerHealth=*/-1, /*exploitUses=*/0);
+}
+
+Combat::Outcome pvpOutcome(const ContentRegistry& reg, const PvpFighter& host,
+                           const PvpFighter& guest, uint32_t seed) {
+    // On the heap: a Combat is too big for the device's loop stack.
+    const auto fight = std::make_unique<Combat>();
+    beginPvpBattle(*fight, reg, host, guest, seed);
+    while (fight->outcome() == Combat::Outcome::Ongoing) fight->step();   // kCombatTurnCap ends it
+    return fight->outcome();
 }
 
 }  // namespace mal

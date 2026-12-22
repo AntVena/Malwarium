@@ -23,7 +23,8 @@ enum class PvpPhase : uint8_t {
     Idle,        // nothing in flight
     Inviting,    // we challenged; waiting for their accept/decline
     Invited,     // they challenged us; waiting on THIS human to accept or refuse
-    Arming,      // both fighters known; the target is awaiting START
+    Caught,      // they caught us holding a flag: this fight is not a choice
+    Arming,      // the target awaits START, or the challenger awaits STARTED
     Fighting,    // the shared fight is running (nav_ == Nav::Combat)
     Result,      // it finished; the LINK screen is showing who won
 };
@@ -41,7 +42,8 @@ struct PvpSession {
     bool challenger = false;            // we opened the session, so we already sent our
                                         // fighter inside the INVITE and owe no ACCEPT
     bool host = false;                  // we hold the player_ slot
-    bool won = false;                   // the finished duel's verdict, locally framed
+    // The verdict, locally framed. Known once the seed is (pvpOutcome), shown at the end.
+    bool won = false;
     bool drawn = false;                 // ...and whether it ran out level
     uint32_t coin = 0;                  // our half of the seed (pvp_link.h)
     // Theirs: the challenger's commitment until START reveals it, or the target's coin.
@@ -52,11 +54,13 @@ struct PvpSession {
     uint64_t flagBssid = 0;
     uint32_t flagNonce = 0;
     uint32_t flagProof = 0;
+    // A lost flag or lockout is on flash. The target owes no STARTED until it is.
+    bool lossSaved = false;
     uint32_t phaseStartMs = 0;          // for the phase timeout
     uint32_t lastSendMs = 0;            // retry pacing for the frame holding the phase
-    int retries = 0;
 
-    // A session in its first phase: Inviting for the challenger, Invited for the target.
+    // A session in its first phase: Inviting for the challenger, Invited or Caught for the
+    // target.
     static PvpSession opened(PvpPhase phase, uint32_t id, uint64_t peerKey,
                              const uint8_t* peerMac, const char* peerTag, bool host,
                              uint32_t nowMs) {
@@ -72,11 +76,10 @@ struct PvpSession {
         return s;
     }
     bool staked() const { return flagNonce != 0; }
-    // A new phase restarts its timeout and its retry budget.
+    // A new phase restarts its timeout.
     void enter(PvpPhase p, uint32_t nowMs) {
         phase = p;
         phaseStartMs = nowMs;
-        retries = 0;
     }
     // A blank tag reads as UNKNOWN OP on every line that names the opponent.
     void setTag(const char* tag) {

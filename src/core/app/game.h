@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -918,10 +919,15 @@ public:
         return settings_.link || peersScreenOpen() || linkScreenOpen() || pvpSessionLive();
     }
     // Whether LINK should hold the radio in the FOREGROUND (the arbiter's Link owner)
-    // rather than riding the scan's ambient window. True exactly when a screen or a
-    // session is waiting on frames right now. Read by platform/esp32/net_link.h.
+    // rather than riding the scan's ambient window. True exactly when a screen, a
+    // session or a held flag is waiting on frames right now. Read by platform/esp32/net_link.h.
     bool linkForegroundWanted() const {
-        return peersScreenOpen() || linkScreenOpen() || pvpSessionLive();
+        return peersScreenOpen() || linkScreenOpen() || pvpSessionLive() || flagCatchable();
+    }
+    // A held flag whose operator opted into LINK: a chaser must be able to reach it at
+    // any moment of the window, whatever screen is up.
+    bool flagCatchable() const {
+        return settings_.link && flag_ && auditCapture_.broadcasting();
     }
 
     // A screen whose being-open is what arms a radio, and which the operator reads
@@ -1064,7 +1070,7 @@ public:
     // --- 1v1 duels over LINK (game_pvp.cpp, core/net/pvp_link.h) -----------
     //
     // The LINK slot is where a peer PEERS merely reports becomes an opponent. A duel is
-    // three frames of handshake and then nothing: both devices rebuild the same two
+    // four frames of handshake and then nothing: both devices rebuild the same two
     // fighters and step the same seeded Combat locally, so the fight plays out on both
     // screens at once without a single turn crossing the air (core/model/pvp_battle.h).
     //
@@ -1091,8 +1097,8 @@ public:
 
     // The open duel session (core/model/pvp_session.h), or Idle when there is none.
     PvpPhase pvpPhase() const { return pvp_ ? pvp_->phase : PvpPhase::Idle; }
-    // A session that still NEEDS the air: mid-handshake, or a fight whose host is still
-    // repeating its START. Result is deliberately excluded: a verdict left on screen
+    // A session that still NEEDS the air: mid-handshake, or a fight whose target may
+    // still have to repeat its STARTED. Result is deliberately excluded: a verdict left on screen
     // must not pin the radio (and, through radioScreenOpen, the panel) awake for as
     // long as nobody presses a button.
     bool pvpSessionLive() const { return pvp_ && pvp_->phase != PvpPhase::Result; }
@@ -2525,6 +2531,10 @@ private:
     enum class Incubation : uint8_t { Runs, Holds };
     // Whether a Lockout crisis may fire over the screen, or waits until it is left.
     enum class LockoutCrisis : uint8_t { Fires, Waits };
+    // Whether a chaser may pull a flag holder off the screen and into the fight
+    // (game_flag.cpp), which hands it back afterwards. Waits where the pet cannot fight or
+    // the egg's clock is held for the screen.
+    enum class Caught : uint8_t { Interrupts, Waits };
     struct ScreenRow {
         Nav nav;
         void (*press)(Game& g, const ButtonEvent& ev);
@@ -2539,6 +2549,7 @@ private:
         // null where it has none. The menu tree's two levels answer by the entered slot.
         ListTarget (*list)(const Game& g) = nullptr;
         HoldTarget (*hold)(const Game& g) = nullptr;
+        Caught caught = Caught::Interrupts;
     };
     static const ScreenRow& screenRow(Nav n);
     MenuIdle screenIdle() const;   // the idle budget of the screen that is up
@@ -3002,8 +3013,22 @@ private:
     // Bank a flag whose window has closed, unless a flag duel is deciding it. Driven
     // from tick().
     void flagTick();
-    // A finished flag duel: move the flag, lock the loser out.
+    // The two halves of a decided flag duel (game_flag.cpp). The loser pays as soon as
+    // the seed names it, saved before the opponent hears; the winner collects at the end.
+    void payFlagLoss();
     void settleFlagDuel();
+    // A chaser reached this device: hold the screen that was up, show CAUGHT!, and hand it
+    // back once the duel's verdict has been read.
+    struct CaughtFrom {
+        Face face;
+        Nav nav;
+        int cursor;
+        Fight fight;   // the walk's or the gauntlet's, when the chaser cut into one
+    };
+    std::unique_ptr<CaughtFrom> caughtFrom_;
+    void catchHolder();
+    void caughtTick();
+    void resumeCaught();
     // A staked INVITE names the flag this device holds and proves the same network.
     bool flagInviteValid(const PvpFrame& f) const;
 
@@ -3036,6 +3061,8 @@ private:
     bool onPvpAccept(const PvpFrame& f);
     bool onPvpStart(const PvpFrame& f);
     bool onPvpDecline(const PvpFrame& f);
+    bool onPvpStarted();
+    void answerPvpStart();   // STARTED, once a lost flag is safely off this device
     bool onPvpBye();
     bool pvpSpecPlayable(const PvpFrame& f) const;
     void sendPvpDecline(const uint8_t* mac, uint32_t session, PvpDeclineReason why);
@@ -3049,8 +3076,12 @@ private:
     // shows; empty means a clean, unremarkable end.
     enum class PvpNotice : uint8_t { TellPeer, Silent };
     void endPvpSession(const char* why, PvpNotice notice);
-    // Both fighters are known and agreed: build the shared fight and enter Nav::Combat.
-    void startPvpBattle(uint32_t seed);
+    // Our fighter and coin go out; the fight opens on their START.
+    void sendPvpAcceptance();
+    // Both fighters and the seed are known, so the winner is: record it on the session.
+    void decidePvp(uint32_t seed);
+    // Build the shared fight and enter Nav::Combat.
+    void startPvpBattle();
 
     // --- ROCK THE DOCK (game_tourney.cpp) -----------------------------------
     // Open the bracket screen off the EXPL row: draws a fresh bracket when no run is

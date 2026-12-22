@@ -246,6 +246,10 @@ void Game::stepCombatBeat() {
         fight_.resultBeat >= kExploreRevealHoldBeats) {
         finishCombat();
     }
+    // A flag duel too: the holder never asked for it and may not be looking, and the flag
+    // cannot bank until it closes.
+    else if (pvpFighting() && pvp_->staked() && fight_.resultBeat >= kExploreRevealHoldBeats)
+        finishCombat();
 }
 
 // Explore-mode: while resting on the BARE idle habitat, the game auto-steps a guaranteed

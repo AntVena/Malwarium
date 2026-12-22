@@ -34,7 +34,7 @@ void test_sound_table_is_indexed() {
     int alerts = 0;
     for (int i = 1; i < static_cast<int>(Sound::Count); ++i)
         alerts += soundTier(static_cast<Sound>(i)) == SoundTier::Alert;
-    CHECK(alerts == 3);
+    CHECK(alerts == 4);
     CHECK(soundTier(Sound::Lockout) == SoundTier::Alert);
     CHECK(soundTier(Sound::Failing) == SoundTier::Alert);
     CHECK(soundTier(Sound::PetLost) == SoundTier::Alert);

@@ -38,6 +38,7 @@ constexpr SoundNote kPreview[] = {{C6, 90}, {G6, 120}};
 constexpr SoundNote kCombatStart[] = {{E5, 40}, {REST, 20}, {E5, 40}, {A5, 110}};
 constexpr SoundNote kBossStart[]   = {{A3, 90}, {REST, 30}, {A3, 90}, {REST, 30},
                                       {E4, 90}, {A4, 200}};
+constexpr SoundNote kCaught[]      = {{A5, 60}, {E5, 60}, {A5, 60}, {E5, 60}, {A5, 160}};
 constexpr SoundNote kHitDealt[]    = {{G6, 25}, {C6, 40}};
 constexpr SoundNote kHitTaken[]    = {{D4, 30}, {A3, 60}};
 constexpr SoundNote kBlocked[]     = {{E7, 15}, {REST, 15}, {E7, 15}};
@@ -97,6 +98,7 @@ constexpr SoundDef kSounds[] = {
     MAL_SOUND_ROW(Clear, Event, kClear),
     MAL_SOUND_ROW(NewBest, Event, kNewBest),
     MAL_SOUND_ROW(Coin, Event, kCoin),
+    MAL_SOUND_ROW(Caught, Alert, kCaught),
 };
 
 #undef MAL_SOUND_ROW

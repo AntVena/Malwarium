@@ -261,12 +261,13 @@ void test_pvp_two_devices_duel_end_to_end() {
     b.pvpAcceptChallenge();
     CHECK(b.pvpPhase() == PvpPhase::Arming);
     CHECK(relayPvp(b, macB, a, macA) >= 1);                   // the ACCEPT lands
-    CHECK(a.pvpFighting());                             // the host starts at once
-    CHECK(a.nav() == Game::Nav::Combat);
+    CHECK(a.pvpPhase() == PvpPhase::Arming);            // it knows the fight, and waits
 
     CHECK(relayPvp(a, macA, b, macB) >= 1);                   // the START lands
     CHECK(b.pvpFighting());
     CHECK(b.nav() == Game::Nav::Combat);
+    CHECK(relayPvp(b, macB, a, macA) == 1);                   // STARTED opens the other half
+    CHECK(a.pvpFighting() && a.nav() == Game::Nav::Combat);
 
     // Same two fighters, seated the same way round on both screens.
     CHECK(std::strcmp(a.combat().player().name, b.combat().player().name) == 0);
@@ -344,10 +345,11 @@ void test_pvp_duel_marks_the_opponent_species_seen() {
     CHECK(a.pvpChallenge(keys[0]));
     CHECK(relayPvp(a, macA, b, macB) == 1);        // INVITE
     b.pvpAcceptChallenge();
-    CHECK(relayPvp(b, macB, a, macA) >= 1);        // ACCEPT -> the host starts
-    CHECK(a.pvpFighting());
+    CHECK(relayPvp(b, macB, a, macA) >= 1);        // ACCEPT
     CHECK(relayPvp(a, macA, b, macB) >= 1);        // START -> the guest starts
     CHECK(b.pvpFighting());
+    CHECK(relayPvp(b, macB, a, macA) == 1);        // STARTED -> the host starts
+    CHECK(a.pvpFighting());
 
     // Recorded at the START, before either fight resolves: facing the species is
     // the glimpse, not beating it.
@@ -395,7 +397,7 @@ void test_pvp_invite_retries_do_not_decline_the_pending_challenge() {
 
     // B's human dithers for several seconds while A keeps retrying. Every retry must
     // land on a still-Invited B and produce NOTHING back.
-    for (int i = 0; i < kPvpMaxRetries + 2; ++i) {
+    for (int i = 0; i < 8; ++i) {
         a.tick(t += kPvpRetryMs);
         b.tick(t);
         relayPvp(a, macA, b, macB);
@@ -408,6 +410,7 @@ void test_pvp_invite_retries_do_not_decline_the_pending_challenge() {
     b.pvpAcceptChallenge();
     relayPvp(b, macB, a, macA);
     relayPvp(a, macA, b, macB);
+    relayPvp(b, macB, a, macA);
     CHECK(a.pvpFighting() && b.pvpFighting());
     CHECK(std::strcmp(a.combat().player().name, b.combat().player().name) == 0);
 
@@ -492,17 +495,16 @@ void test_pvp_unanswered_challenge_times_out() {
     CHECK(std::strcmp(a.pvpStatusText(), "NO ANSWER") == 0);
 }
 
-// A session is a run: it opens with its first phase, a new phase restarts its clock and
-// retry budget, and once it ends nothing of it is left to read but the LINK screen's
+// A session is a run: it opens with its first phase, a new phase restarts its clock, and
+// once it ends nothing of it is left to read but the LINK screen's
 // line saying why.
 void test_pvp_session_opens_whole_and_is_gone_when_it_ends() {
     const uint8_t mac[6] = {0x02, 0, 0, 0, 0, 0x07};
     PvpSession s = PvpSession::opened(PvpPhase::Inviting, 9, 7, mac, "", true, 100);
     CHECK(s.phase == PvpPhase::Inviting && s.challenger && s.host && s.id == 9);
     CHECK(std::strcmp(s.peerTag, "UNKNOWN OP") == 0 && s.phaseStartMs == 100);
-    s.retries = 3;
     s.enter(PvpPhase::Arming, 250);
-    CHECK(s.phase == PvpPhase::Arming && s.retries == 0 && s.phaseStartMs == 250);
+    CHECK(s.phase == PvpPhase::Arming && s.phaseStartMs == 250);
     CHECK(!PvpSession::opened(PvpPhase::Invited, 9, 7, mac, "OP", false, 0).challenger);
 
     const uint8_t macA[6] = {0x02, 0, 0, 0, 0, 0x01};
@@ -961,6 +963,7 @@ void test_pvp_link_screen_verdict_grayscale() {
         b.pvpAcceptChallenge();
         relayPvp(b, macB, a, macA);
         relayPvp(a, macA, b, macB);
+        relayPvp(b, macB, a, macA);
         int steps = 0;
         while (a.combat().outcome() == Combat::Outcome::Ongoing && steps++ < 500) {
             a.onButton(press(Button::A));

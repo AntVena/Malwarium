@@ -357,18 +357,21 @@ as `.pcap` on SD for off-device cracking. A fresh capture is hot and broadcastin
 goes quiet, and toggling audit off seals it and starts a re-arm cooldown.
 
 **A hot capture is a FLAG, and the contest for it is a hot potato** (`game_flag.cpp`). A new
-capture opens a flag on its BSSID and goes Hot. Hot hands the radio back to the scan, and the
-ambient HELLO that rides it carries `H(bssid ‖ nonce)` and the nonce, never the BSSID itself. A
+capture opens a flag on its BSSID and goes Hot. With LINK on, Hot parks the radio on LINK (stepping
+off every `kFlagSweepMs` for a sweep), and the HELLO carries `H(bssid ‖ nonce)` and the nonce, never the BSSID itself. A
 nearby pet with capture on and no flag of its own hashes its own live scan with that nonce
 (opening LINK runs one sweep first, since a capture-mode device is rarely scanning). A match proves
 the network is **co-visible to both devices live**, which is the shared authorization context a
-challenge needs, and B on that peer challenges FOR the flag. The holder defends or refuses;
-refusing costs the hold bonus. The winner takes the flag and goes Hot on a fresh window. The loser
+challenge needs, and B on that peer challenges FOR the flag. The holder has
+no say: carrying a flag is running with it, so it is CAUGHT on whatever screen it is on, the fight
+opens, and the screen comes back afterwards. Only a screen whose `ScreenRow` says `Caught::Waits`
+(a cinematic, a Lockout, a hatch) makes the chaser wait, and hiding there for `kFlagDodgeMs` costs
+the hold bonus. The winner takes the flag and goes Hot on a fresh window. The loser
 is locked out of that network for `kFlagLockoutMs` of awake time, and a losing holder also seals,
 so each loss removes one pet from the contest and the flag ends with whoever holds a full window.
 The SHAKE is credited when the flag **banks**; the capture only enters the BSSID in the ledger (and
 drops its Sealed Cache), so a lost flag can never be re-captured for credit. A window that runs out
-uncontested pays the SHAKE and a second Sealed Cache; sealing early, refusing a challenge, or
+uncontested pays the SHAKE and a second Sealed Cache; sealing early, dodging a chaser, or
 missing the network for `kFlagLostSightSweeps` sweeps pays the SHAKE alone. A flag duel in progress
 holds the bank, so a window that runs out mid-fight goes to whoever wins it. A reboot banks a held
 flag without the bonus, since game-ms cannot resume the window.
@@ -418,7 +421,10 @@ rather than by the 20-peer limit.
 
 **A duel agrees on two fighter specs and one seed, and then nothing else crosses the air.**
 Combat resolves deterministically from the seed, so both devices rebuild the same fight and step
-it locally with the same winner. The seed is both devices' coins: the challenger commits to its
+it locally with the same winner. Both also know that winner before the first blow (`pvpOutcome`), so
+a flag duel settles then: a losing holder gives the flag up and saves before it tells the challenger
+its fight has STARTED, and the challenger takes nothing without hearing that. A dropped link or a
+power-off can lose a flag but never copy one, and nobody can leave a fight that is open. The seed is both devices' coins: the challenger commits to its
 coin before it sees the target's, so neither side can pick a winning fight. No Exploit is
 available mid-fight: the picker would pause one device and the other cannot be paused. A friendly
 duel saves only the win tally; a flag duel moves one SHAKE. The frames are still unsigned, so a

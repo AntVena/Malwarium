@@ -52,8 +52,9 @@ void LinkScreen::onButton(LinkHost& host, const ButtonEvent& ev) {
         case PvpPhase::Result:
             host.clearPvpVerdict();                         // any button
             return;
-        case PvpPhase::Fighting:
-            return;                                         // the combat screen owns input
+        case PvpPhase::Caught:                              // not a choice
+        case PvpPhase::Fighting:                            // the combat screen owns input
+            return;
         case PvpPhase::Idle:
             onList(host, ev);
             return;
@@ -110,22 +111,19 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
     const bool flag = s.staked();
     switch (s.phase) {
         case PvpPhase::Inviting:
-            head = flag ? "FLAG CHALLENGE SENT" : "CHALLENGE SENT";
-            sub = "WAITING FOR ANSWER"; hint = "C CANCEL";
+            head = flag ? "CHASING THE FLAG" : "CHALLENGE SENT";
+            sub = flag ? "" : "WAITING FOR ANSWER"; hint = "C CANCEL";
             break;
         case PvpPhase::Invited:
-            // Refusing a flag challenge is allowed, and costs the hold bonus: say so where
-            // the choice is made.
-            if (flag) {
-                head = "WANTS YOUR FLAG"; sub = "REFUSING LOSES THE BONUS";
-                secondary = "C REFUSE"; hint = "B DEFEND";
-            } else {
-                head = "CHALLENGES YOU"; sub = "NO STAKES  NO EXPLOITS";
-                secondary = "C REFUSE"; hint = "B FIGHT";
-            }
+            head = "CHALLENGES YOU"; sub = "NO STAKES  NO EXPLOITS";
+            secondary = "C REFUSE"; hint = "B FIGHT";
+            break;
+        case PvpPhase::Caught:
+            head = "CAUGHT!"; sub = "DEFEND THE FLAG";
             break;
         case PvpPhase::Arming:
-            head = "SYNCING FIGHT"; sub = "AGREEING ON THE SEED"; hint = "C CANCEL";
+            head = "SYNCING FIGHT"; sub = "AGREEING ON THE SEED";
+            if (!flag) hint = "C CANCEL";
             break;
         case PvpPhase::Fighting:
             head = "DUEL IN PROGRESS";

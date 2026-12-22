@@ -11,7 +11,7 @@
 // (core/model/combat.h), so a duel does not need its turns broadcast: if both devices
 // build byte-identical Combatants and step the same seeded sim, they independently
 // reach the same fight, hit for hit. So the whole protocol is "agree on two fighter
-// SPECS and one seed", after which each screen plays the fight out locally. Three
+// SPECS and one seed", after which each screen plays the fight out locally. Four
 // frames, then radio silence.
 //
 //   INVITE   challenger -> target   session id, the challenger's fighter, a commitment
@@ -19,13 +19,18 @@
 //   ACCEPT   target -> challenger   the target's fighter and its coin in the clear
 //   DECLINE  target -> challenger   the human said no, or this device can't duel
 //   START    challenger -> target   the challenger's coin, plus a hash of the fight
-//   BYE      either -> either       abandon the session
+//   STARTED  target -> challenger   the target has the same fight and is playing it
+//   BYE      either -> either       abandon the session before the fight
+//
+// STARTED IS WHAT KEEPS A FLAG SINGLE. Both devices can compute the winner the moment
+// they hold the seed, so a target that is about to lose its flag gives it up and saves
+// BEFORE it sends STARTED, and the challenger neither fights nor takes a flag without
+// one. Losing every STARTED can cost the world a flag; nothing can make it two.
 //
 // THE SEED IS BOTH COINS (pvpSeedFromCoins, flag_wire.h). The challenger commits to its
 // coin before it has seen the target's, and the target sends its own before it has seen
 // the challenger's, so neither side can pick a winning seed. The challenger sends START
-// because it is the side that can compute the seed first; that one frame is also what
-// makes the two screens start together.
+// because it is the side that can compute the seed first.
 //
 // WHO IS HOST is a separate question: it is the Combat seat, not the seed. pvpHostIsLocal()
 // derives it from the two radio MACs, which both devices already know.
@@ -49,7 +54,7 @@ namespace mal {
 
 // Wire layout version. Append fields and bump it; decode rejects a version it does not
 // understand rather than misreading the layout.
-constexpr uint8_t kPvpProtoVersion = 2;
+constexpr uint8_t kPvpProtoVersion = 3;
 
 // Resolution version: bumped whenever a change to combat maths or to the content a
 // fighter references would make two builds resolve the SAME spec+seed differently.
@@ -87,6 +92,7 @@ enum class PvpFrameType : uint8_t {
     Decline = 3,
     Start = 4,
     Bye = 5,
+    Started = 6,
 };
 
 // Why a challenge was refused. Carried on DECLINE so the challenger's screen can say
@@ -127,6 +133,7 @@ constexpr size_t kPvpAcceptSize = kPvpInviteSize;
 constexpr size_t kPvpDeclineSize = kPvpHeaderSize + 1;
 constexpr size_t kPvpStartSize = kPvpHeaderSize + 4 + 4;
 constexpr size_t kPvpByeSize = kPvpHeaderSize;
+constexpr size_t kPvpStartedSize = kPvpHeaderSize;
 
 // ESP-NOW v1 carries 250 bytes per frame and this protocol never fragments, so the
 // largest frame has to fit one. If a new field breaks this, shorten a cap or move the
@@ -173,6 +180,7 @@ size_t encodePvpAccept(uint32_t session, const PvpFighter& f, uint32_t coin, uin
 size_t encodePvpDecline(uint32_t session, PvpDeclineReason reason, uint8_t* out, size_t cap);
 size_t encodePvpStart(uint32_t session, uint32_t coin, uint32_t commit, uint8_t* out,
                       size_t cap);
+size_t encodePvpStarted(uint32_t session, uint8_t* out, size_t cap);
 size_t encodePvpBye(uint32_t session, uint8_t* out, size_t cap);
 
 // --- Decode ------------------------------------------------------------------

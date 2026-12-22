@@ -151,60 +151,164 @@ void test_flag_challenge_needs_capture_scan_and_no_lock() {
     CHECK(!b.peerFlagOpen(keyA, nullptr));           // locked out
 }
 
-// The whole hot potato, once: B challenges A for A's flag, both devices fight the same
-// fight from both coins, and the flag ends with the winner while the loser is locked
-// out. Nobody has banked a SHAKE yet: the winner's window has only just started.
-void test_flag_duel_moves_the_flag_and_locks_the_loser() {
-    Game a{StartMode::Hatched, "paypup"};
-    Game b{StartMode::Hatched, "pingcub"};
-    stageContest(a, b, 1000);
-
+// B has challenged A for its flag; A's CAUGHT! has been read and B knows the fight. A has
+// not heard START yet, so nothing is decided on its side.
+void chaseToStart(Game& a, Game& b, uint32_t& t) {
     CHECK(b.pvpChallenge(packPeerKey(kMacA)));
     CHECK(b.pvpSession()->staked());
     relay(b, kMacB, a, kMacA);
-    CHECK(a.pvpPhase() == PvpPhase::Invited && a.pvpSession()->staked());
-    a.pvpAcceptChallenge();
+    CHECK(a.pvpPhase() == PvpPhase::Caught && a.linkScreenOpen());
+    a.onButton(press(Button::C));                    // not a choice
+    CHECK(a.pvpPhase() == PvpPhase::Caught);
+    a.tick(t += kFlagCaughtHoldMs);
+    CHECK(a.pvpPhase() == PvpPhase::Arming);
     relay(a, kMacA, b, kMacB);
-    CHECK(b.pvpFighting());
-    relay(b, kMacB, a, kMacA);
-    CHECK(a.pvpFighting());
-
-    int steps = 0;
-    while (a.combat().outcome() == Combat::Outcome::Ongoing && steps++ < 500) {
-        a.onButton(press(Button::A));
-        b.onButton(press(Button::A));
-    }
-    CHECK(a.combat().outcome() == b.combat().outcome());
-    a.onButton(press(Button::B));
-    b.onButton(press(Button::B));
-    CHECK(a.pvpPhase() == PvpPhase::Result && b.pvpPhase() == PvpPhase::Result);
-
-    const uint32_t nowA = a.lifetimeUptimeMs();
-    const uint32_t nowB = b.lifetimeUptimeMs();
-    if (b.pvpSession()->won) {
-        CHECK(b.flagRun() && b.flagRun()->bssid == apKey());
-        CHECK(b.auditCapture().broadcasting());
-        CHECK(!a.flagRun() && !a.auditCapture().broadcasting());
-        CHECK(a.operatorRecord().cant.flagLocked(apKey(), nowA));
-    } else {
-        CHECK(a.flagRun() && !b.flagRun());
-        CHECK(b.operatorRecord().cant.flagLocked(apKey(), nowB));
-    }
-    CHECK(a.handshakesSeen() == 0 && b.handshakesSeen() == 0);
+    CHECK(b.pvpPhase() == PvpPhase::Arming);
+    b.onButton(press(Button::C));                    // it knows who wins: no way out now
+    CHECK(b.pvpPhase() == PvpPhase::Arming);
 }
 
-// Refusing to defend is allowed, and the flag then banks without its bonus.
-void test_flag_refusal_forfeits_the_bonus() {
-    Game a{StartMode::Hatched, "paypup"};
+void playOut(Game& g) {
+    for (int i = 0; i < 500 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
+        g.onButton(press(Button::A));
+    g.onButton(press(Button::B));
+}
+
+// Two devices on one network, A holding it, with the weaker side a bare pet and the
+// stronger one a pet with stat points, so each test picks who wins.
+struct Chase {
+    MemSaveStore storeA;
+    Game a{StartMode::Hatched, "paypup", &storeA};
     Game b{StartMode::Hatched, "pingcub"};
-    stageContest(a, b, 1000);
-    CHECK(b.pvpChallenge(packPeerKey(kMacA)));
-    relay(b, kMacB, a, kMacA);
-    a.pvpDeclineChallenge();
-    CHECK(a.flagRun() && a.flagRun()->contested);
-    const int caches = sealedCaches(a);
-    a.tick(1000 + kAuditHotBroadcastMs + 1);
-    CHECK(a.handshakesSeen() == 1 && sealedCaches(a) == caches);
+    uint32_t t = 1000;
+
+    explicit Chase(bool challengerWins) {
+        Game& strong = challengerWins ? b : a;
+        for (int& p : strong.livePet().statPoints) p = 40;
+        stageContest(a, b, t);
+    }
+};
+
+// The whole hot potato, both ways: both devices fight the same fight from both coins, and
+// the flag ends with the winner while the loser is locked out. Nobody has banked a SHAKE
+// yet: the winner's window has only just started.
+void test_flag_duel_moves_the_flag_and_locks_the_loser() {
+    for (const bool challengerWins : {true, false}) {
+        Chase c(challengerWins);
+        chaseToStart(c.a, c.b, c.t);
+        relay(c.b, kMacB, c.a, kMacA);
+        CHECK(c.a.pvpFighting() && !c.b.pvpFighting());
+        relay(c.a, kMacA, c.b, kMacB);
+        CHECK(c.b.pvpFighting());
+        playOut(c.a);
+        playOut(c.b);
+        CHECK(c.a.pvpPhase() == PvpPhase::Result && c.b.pvpPhase() == PvpPhase::Result);
+        CHECK(c.b.pvpSession()->won == challengerWins);
+        CHECK(c.a.pvpSession()->won != challengerWins);
+
+        Game& winner = challengerWins ? c.b : c.a;
+        Game& loser = challengerWins ? c.a : c.b;
+        CHECK(winner.flagRun() && winner.flagRun()->bssid == apKey());
+        CHECK(winner.auditCapture().broadcasting());
+        CHECK(!loser.flagRun() && !loser.auditCapture().broadcasting());
+        CHECK(loser.operatorRecord().cant.flagLocked(apKey(), loser.lifetimeUptimeMs()));
+        CHECK(c.a.handshakesSeen() == 0 && c.b.handshakesSeen() == 0);
+    }
+}
+
+// A holder is caught wherever it is, and gets its screen back: here a fight of its own,
+// mid-swing, on the pet face. Nobody presses a thing on the holder's side.
+void test_flag_holder_is_caught_mid_fight_and_resumes() {
+    Chase c(false);
+    Game& a = c.a;
+    a.onButton(press(Button::C));                    // LINK -> carousel
+    a.startDummyFight(Combat::Stakes::Safe);
+    a.onButton(press(Button::A));
+    const Game::Nav nav = a.nav();
+    const auto face = a.face();
+    const int health = a.combat().enemy().health;
+    const std::string enemy = a.combat().enemy().name;
+    CHECK(nav == Game::Nav::Combat && !a.pvpSession());
+
+    chaseToStart(a, c.b, c.t);
+    relay(c.b, kMacB, a, kMacA);
+    CHECK(a.pvpFighting() && enemy != a.combat().enemy().name);
+    while (a.pvpFighting()) a.tick(c.t += kHeartbeatMs);
+    CHECK(a.pvpPhase() == PvpPhase::Result && a.linkScreenOpen());
+    a.tick(c.t += kFlagVerdictHoldMs);
+    CHECK(!a.pvpSession());
+    CHECK(a.nav() == nav && a.face() == face);
+    CHECK(enemy == a.combat().enemy().name && a.combat().enemy().health == health);
+}
+
+// Whatever drops out of the exchange, one flag never becomes two: with every STARTED lost
+// the challenger takes nothing, and a holder that switches off mid-fight to dodge the
+// verdict comes back without the flag.
+void test_flag_is_never_duplicated() {
+    {
+        Chase c(true);
+        chaseToStart(c.a, c.b, c.t);
+        c.b.tick(c.t += kPvpInviteTimeoutMs + 1);    // START never arrives at all
+        CHECK(!c.b.pvpSession() && !c.b.flagRun() && c.a.flagRun());
+    }
+    {
+        Chase c(true);
+        chaseToStart(c.a, c.b, c.t);
+        relay(c.b, kMacB, c.a, kMacA);
+        CHECK(!c.a.flagRun());
+        CHECK(!c.b.flagRun() && !c.b.pvpFighting()); // STARTED still in the air
+        Game rebooted(StartMode::Hatched, "paypup", &c.storeA);
+        CHECK(!rebooted.flagRun());
+        CHECK(rebooted.operatorRecord().cant.flagLocked(apKey(), rebooted.lifetimeUptimeMs()));
+        // A lost STARTED is asked for again.
+        uint8_t mac[6], buf[kPvpFrameCap];
+        size_t len = 0;
+        while (c.a.takePvpOut(mac, buf, sizeof(buf), &len)) {}
+        c.b.tick(c.t += kPvpRetryMs);
+        relay(c.b, kMacB, c.a, kMacA);
+        relay(c.a, kMacA, c.b, kMacB);
+        CHECK(c.b.pvpFighting());
+    }
+}
+
+// An opponent that goes quiet or walks away does not end an open fight.
+void test_pvp_bye_mid_fight_plays_out() {
+    Chase c(true);
+    chaseToStart(c.a, c.b, c.t);
+    relay(c.b, kMacB, c.a, kMacA);
+    relay(c.a, kMacA, c.b, kMacB);
+    uint8_t buf[kPvpFrameCap];
+    const size_t n = encodePvpBye(c.b.pvpSession()->id, buf, sizeof(buf));
+    c.b.onPvpFrame(kMacA, buf, n);
+    CHECK(c.b.pvpFighting());
+    playOut(c.b);
+    CHECK(c.b.pvpPhase() == PvpPhase::Result && c.b.flagRun());
+}
+
+// A screen the fight cannot cut into holds the chaser off, and hiding there until the
+// chaser gives up costs the hold bonus.
+void test_flag_dodging_forfeits_the_bonus() {
+    Chase c(true);
+    c.a.model().setHunger(0);
+    c.a.tick(c.t += kHeartbeatMs);
+    CHECK(c.a.nav() == Game::Nav::ModalLockout);
+    CHECK(c.b.pvpChallenge(packPeerKey(kMacA)));
+    relay(c.b, kMacB, c.a, kMacA);
+    CHECK(c.a.nav() == Game::Nav::ModalLockout && c.a.pvpPhase() == PvpPhase::Caught);
+    c.a.tick(c.t += kFlagDodgeMs);
+    CHECK(!c.a.pvpSession() && c.a.flagRun()->contested);
+}
+
+// While a flag is held with LINK on, the radio stays where a chaser can reach it and steps
+// off for a sweep on its own cadence.
+void test_flag_holder_stays_reachable() {
+    Game g{StartMode::Hatched, "paypup"};
+    captureFlag(g, 1000);
+    CHECK(!g.linkForegroundWanted());                // LINK off: no consent, no chase
+    g.setLinkEnabled(true);
+    CHECK(g.linkForegroundWanted() && !g.scanSweepAsked());
+    g.tick(1000 + kFlagSweepMs);
+    CHECK(g.scanSweepAsked());
 }
 
 // A flag challenge for a flag the holder no longer has, or with a proof for another

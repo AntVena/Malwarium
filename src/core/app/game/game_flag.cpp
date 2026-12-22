@@ -1,6 +1,8 @@
 #include "core/app/game.h"
 
 #include <cstdio>
+#include <memory>
+#include <utility>
 
 #include "tunables.h"
 #include "core/app/game_internal.h"
@@ -11,11 +13,12 @@
 //
 // A new capture opens a FLAG on its BSSID and goes Hot. While Hot the flag rides the
 // HELLO beacon as a digest (flag_wire.h), and any operator in capture mode whose own scan
-// matches the digest can challenge for it in a LINK duel (game_pvp.cpp). A winning
-// challenger takes the flag and goes Hot on a fresh window; the loser is locked out of
+// matches the digest can challenge for it in a LINK duel (game_pvp.cpp). The holder is
+// running with it, so it does not get to refuse: a chaser pulls it off whatever screen it is
+// on, and the screen comes back after the fight. A winning challenger takes the flag and goes Hot on a fresh window; the loser is locked out of
 // that network for kFlagLockoutMs. The SHAKE is paid when the flag BANKS:
 //   - the window runs out uncontested: the SHAKE and a Sealed Cache (the hold bonus);
-//   - the holder seals early, refuses a challenge, or loses sight of the network for
+//   - the holder seals early, dodges a chaser, or loses sight of the network for
 //     kFlagLostSightSweeps sweeps: the SHAKE alone.
 // A flag duel in progress holds the bank until it settles, so a window that runs out
 // mid-fight still goes to whoever wins it.
@@ -26,6 +29,7 @@ void Game::openFlag(uint64_t bssid, bool inLedger) {
     if (flag_) bankFlag(false);
     lcgAdvance(rng_);
     flag_ = FlagRun::opened(bssid, rng_, inLedger);
+    flag_->lastSweepAskMs = nowMs_;
     markSaveDirty();
     dirty_ = true;
 }
@@ -49,8 +53,16 @@ void Game::bankFlag(bool bonus) {
 }
 
 void Game::flagTick() {
-    if (!flag_ || auditCapture_.broadcasting()) return;
+    if (!flag_) return;
     if (pvp_ && pvp_->staked() && !pvp_->challenger && pvpSessionLive()) return;
+    if (auditCapture_.broadcasting()) {
+        // LINK holds the radio for the chasers, so the scan only runs when asked.
+        if (flagCatchable() && nowMs_ - flag_->lastSweepAskMs >= kFlagSweepMs) {
+            flag_->lastSweepAskMs = nowMs_;
+            networkSightings_.askSweep();
+        }
+        return;
+    }
     bankFlag(auditCapture_.lastSealWasExpiry() && !flag_->contested);
 }
 
@@ -87,21 +99,75 @@ bool Game::flagInviteValid(const PvpFrame& f) const {
            flagProof(flag_->bssid, f.flagNonce, f.session) == f.flagProof;
 }
 
-void Game::settleFlagDuel() {
-    const PvpSession& p = *pvp_;
-    const uint32_t now = lifetimeUptimeMs();
-    if (p.challenger) {
-        if (p.won) {
-            auditCapture_.takeHot(nowMs_);
-            openFlag(p.flagBssid, false);
-            log_.push(LogEventType::ItemGained, "TOOK THE FLAG");
-        } else {
-            op_.cant.lockFlag(p.flagBssid, now + kFlagLockoutMs, now);
+// A chaser's INVITE is waiting (PvpPhase::Caught). First for a screen the fight can cut
+// into, then for CAUGHT! to be read.
+void Game::caughtTick() {
+    const uint32_t waited = nowMs_ - pvp_->phaseStartMs;
+    if (caughtFrom_) {
+        if (!linkScreenOpen()) {   // a modal took it back
+            flag_->contested = true;
+            endPvpSession("DUEL INTERRUPTED", PvpNotice::TellPeer);
+        } else if (waited >= kFlagCaughtHoldMs) {
+            sendPvpAcceptance();
         }
-    } else if (!p.won && !p.drawn && flag_) {   // a draw keeps the flag where it was
+    } else if (screenRow(nav_).caught == Caught::Interrupts) {
+        catchHolder();
+    } else if (waited >= kFlagDodgeMs) {
+        flag_->contested = true;
+        endPvpSession("", PvpNotice::TellPeer);
+    }
+}
+
+void Game::catchHolder() {
+    caughtFrom_.reset(new CaughtFrom{face_, nav_, cursor_, fight_});
+    face_ = Face::Hacker;
+    cursor_ = 0;
+    while (enteredHackerId() != HackerSlotId::Link) ++cursor_;
+    nav_ = Nav::Submenu;
+    link_.enter();
+    pvp_->enter(PvpPhase::Caught, nowMs_);
+    lastInputMs_ = nowMs_;
+    char line[28];
+    std::snprintf(line, sizeof(line), "CAUGHT BY %s", pvp_->peerTag);
+    log_.push(LogEventType::ItemUsed, line);
+    playSound(Sound::Caught);
+    dirty_ = true;
+}
+
+void Game::resumeCaught() {
+    if (!caughtFrom_) return;
+    const std::unique_ptr<CaughtFrom> from = std::move(caughtFrom_);
+    // Off the LINK screen, something else owns the device now, as it would have done had it
+    // cut into the held screen directly.
+    if (!linkScreenOpen()) return;
+    face_ = from->face;
+    nav_ = from->nav;
+    cursor_ = from->cursor;
+    fight_ = std::move(from->fight);
+    lastInputMs_ = nowMs_;
+    dirty_ = true;
+}
+
+// Paid when the seed is agreed, before a blow is shown: switching off to dodge the verdict
+// finds it already saved.
+void Game::payFlagLoss() {
+    PvpSession& p = *pvp_;
+    const uint32_t now = lifetimeUptimeMs();
+    op_.cant.lockFlag(p.flagBssid, now + kFlagLockoutMs, now);
+    if (!p.challenger && flag_) {
         flag_.reset();
         auditCapture_.sealActive(nowMs_);
-        op_.cant.lockFlag(p.flagBssid, now + kFlagLockoutMs, now);
+    }
+    p.lossSaved = saveNow();
+}
+
+void Game::settleFlagDuel() {
+    const PvpSession& p = *pvp_;
+    if (p.challenger && p.won) {
+        auditCapture_.takeHot(nowMs_);
+        openFlag(p.flagBssid, false);
+        log_.push(LogEventType::ItemGained, "TOOK THE FLAG");
+    } else if (!p.challenger && !p.won && !p.drawn) {   // a draw keeps the flag where it was
         log_.push(LogEventType::ItemUsed, "LOST THE FLAG");
     }
     markSaveDirty();

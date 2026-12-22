@@ -1,8 +1,8 @@
 // game_screens.cpp: the per-screen table. For each Nav, in Nav's order, what a press does
 // on that screen, what render draws, what the heartbeat steps, what the A+C chord means
 // there, what the tick runs, holds or waits for while it is up (the dissolve clock, the
-// egg's incubation, the idle timer and a Lockout crisis), and where the list gestures
-// and the B hold go (Game::ScreenRow).
+// egg's incubation, the idle timer, a Lockout crisis and a flag chaser), and where the
+// list gestures and the B hold go (Game::ScreenRow).
 //
 // onButton, render and stepScreenBeat each look their row up here, so a screen joins the
 // game by gaining one row, and they can never disagree about which screen is up.
@@ -75,28 +75,31 @@ const Game::ScreenRow& Game::screenRow(Nav n) {
         {Nav::ModalFeeding, pressScreen<&G::feedingScreen_>, drawScreen<&G::feedingScreen_>,
          [](G& g) { g.stepFeedingBeat(); }, nullptr, FxSweep::Dissolve},
         {Nav::ModalLockout, pressScreen<&G::lockoutScreen_>, drawScreen<&G::lockoutScreen_>,
-         nullptr, nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Collapses},
+         nullptr, nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Collapses,
+         LockoutCrisis::Fires, nullptr, nullptr, Caught::Waits},
         {Nav::ModalLineSelect, pressScreen<&G::lineSelect_>, drawScreen<&G::lineSelect_>,
          nullptr, nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Holds, LockoutCrisis::Fires,
-         [](const G&) { return screenList<&G::lineSelect_>(); }},
+         [](const G&) { return screenList<&G::lineSelect_>(); }, nullptr, Caught::Waits},
         {Nav::ModalEggPick, pressScreen<&G::eggPickScreen_>, drawScreen<&G::eggPickScreen_>,
-         nullptr, rulesChord},
+         nullptr, rulesChord, FxSweep::None, Incubation::Runs, MenuIdle::Holds,
+         LockoutCrisis::Fires, nullptr, nullptr, Caught::Waits},
         // Non-interactive: the shell's one-shot walks a frame per heartbeat, holds on the
         // last one, then hatches itself. It can be opened with seconds left on the egg, so
         // the egg's clock holds, or running out underneath would hatch mid-animation.
         {Nav::ModalHatchReveal, pressScreen<&G::hatchReveal_>, drawScreen<&G::hatchReveal_>,
-         [](G& g) { g.hatchReveal_.tick(g); }, nullptr, FxSweep::None, Incubation::Holds},
+         [](G& g) { g.hatchReveal_.tick(g); }, nullptr, FxSweep::None, Incubation::Holds,
+         MenuIdle::Holds, LockoutCrisis::Fires, nullptr, nullptr, Caught::Waits},
         // Hold, flash, reveal on the heartbeat, then it parks at the reveal and waits for B
         // (completeEvolution). C does nothing: the evolution already happened. A Lockout
         // waits for it, as for the crash FX below, which outranks it.
         {Nav::ModalEvolve, pressScreen<&G::evolve_>, drawScreen<&G::evolve_>,
          [](G& g) { g.evolve_.tick(); }, nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Holds,
-         LockoutCrisis::Waits},
+         LockoutCrisis::Waits, nullptr, nullptr, Caught::Waits},
         // The crash FX holds a few beats, then parks and waits for B. Death is not
         // cancellable, so C does nothing.
         {Nav::ModalCSF, pressScreen<&G::csf_>, drawScreen<&G::csf_>,
          [](G& g) { g.csf_.tick(); }, nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Holds,
-         LockoutCrisis::Waits},
+         LockoutCrisis::Waits, nullptr, nullptr, Caught::Waits},
         // The chord opens the fight's Exploit override picker.
         {Nav::Combat, pressScreen<&G::fightScreen_>, drawScreen<&G::fightScreen_>,
          [](G& g) { g.stepCombatBeat(); }, pressScreen<&G::fightScreen_>, FxSweep::FightOutro},
@@ -159,15 +162,18 @@ const Game::ScreenRow& Game::screenRow(Nav n) {
         // The Isolation Protocol priced its goal off the egg's clock as it stood when the
         // run began, so draining it underneath would quietly discount the run.
         {Nav::Isolation, pressScreen<&G::isolationScreen_>, drawScreen<&G::isolationScreen_>,
-         nullptr, rulesChord, FxSweep::None, Incubation::Holds},
+         nullptr, rulesChord, FxSweep::None, Incubation::Holds, MenuIdle::Holds,
+         LockoutCrisis::Fires, nullptr, nullptr, Caught::Waits},
         // The CHROMATOPHORE spends its passes against the egg's clock, so it holds too.
         {Nav::Chroma, pressScreen<&G::chromaScreen_>, drawScreen<&G::chromaScreen_>, nullptr,
-         rulesChord, FxSweep::None, Incubation::Holds},
+         rulesChord, FxSweep::None, Incubation::Holds, MenuIdle::Holds,
+         LockoutCrisis::Fires, nullptr, nullptr, Caught::Waits},
         // The decrypt runs its own countdown in place of the egg's. A Lockout waits for it,
         // as for the cinematics and the DECRYPTOGRAM below: the hatch has no pet to starve.
         {Nav::Decryption, pressScreen<&G::decryptionScreen_>,
          drawScreen<&G::decryptionScreen_>, nullptr, rulesChord,
-         FxSweep::None, Incubation::Holds, MenuIdle::Holds, LockoutCrisis::Waits},
+         FxSweep::None, Incubation::Holds, MenuIdle::Holds, LockoutCrisis::Waits,
+         nullptr, nullptr, Caught::Waits},
         // A Lockout waits for the DECRYPTOGRAM to be left: the board cannot be left and its
         // ticket is already spent, so firing across it would destroy a found item.
         // THE DECRYPTOGRAM: A and C are the cursor's two directions, so the chord hands a

@@ -37,6 +37,16 @@ nickname and "N care mistakes · N days uptime · ...". The record needs to capt
 at CSF and retire time. | `save.h`'s `SaveRecord`, `game_lifecycle`, `pedia_state.cpp`'s
 archive block. | L | Save bump. |
 
+### 1h. Handshake CTF
+
+- **Nobody is told a flag is near.** A capture-mode operator only learns of one by opening LINK,
+  since an armed capture holds the radio and hears no HELLOs. Diff **M**.
+- **An unreachable holder keeps the bonus.** With LINK off, or the 'Pedia AP holding the radio, no
+  chaser can reach a flag and the window still pays in full. Diff **S**, once decided.
+- **`kAuditRearmCooldownMs` is a test value** (15 s; the design is ~30 min). Diff **S**.
+- **Two-device bench pass.** The whole contest over the air: the hand-offs between CAPTURE, LINK and
+  the held flag's sweeps, a catch from each kind of screen, and how often frames are lost. Diff **S**.
+
 ### 1i. Hacker-face CREW: enlistment shipped, Red/Blue archetype layer open
 
 - **The Red/Blue archetype layer + defensive mods.** Archetypes (Operators: Botmaster/Insider

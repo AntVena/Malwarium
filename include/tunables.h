@@ -1049,17 +1049,15 @@ constexpr uint32_t kPeerVisibleFreshMs = 20u * 1000u;
 // The 1v1 duel handshake (game_pvp.cpp, core/net/pvp_link.h). ESP-NOW unicast is
 // fire-and-forget at this layer, so the sender simply repeats the frame that is holding
 // the session open until the reply that supersedes it arrives: cheap ARQ for a
-// three-frame exchange between two devices in the same room. Every frame is idempotent
+// short exchange between two devices in the same room. Every frame is idempotent
 // (the receiver dedupes on session id), so a repeat that wasn't needed costs nothing.
 constexpr uint32_t kPvpRetryMs = 400;              // gap between repeats of the pending frame
-constexpr int kPvpMaxRetries = 6;                  // ~2.4s of trying before giving up
-// How long an unanswered stage of the handshake waits before it fails out. Generous
-// against kPvpRetryMs * kPvpMaxRetries because the middle stage is waiting on a HUMAN
-// pressing accept, not on the radio.
+// How long an unanswered stage of the handshake keeps trying before it fails out. Long,
+// because it can be waiting on a HUMAN pressing accept, or on a flag holder whose radio is
+// mid-sweep, and not only on a lost frame.
 constexpr uint32_t kPvpInviteTimeoutMs = 20u * 1000u;
-// Outbound frame slots the device tier drains each loop. A host mid-duel already
-// queues two frames per retry (its fighter and the START), so the depth has to clear
-// that plus the odd unrelated frame (a BUSY decline to a third operator who challenges
+// Outbound frame slots the device tier drains each loop: the frame holding the session
+// open, plus the odd unrelated one (a BUSY decline to a third operator who challenges
 // mid-fight, or a BYE closing an old session), or those get dropped on a full outbox.
 constexpr int kPvpOutboxCap = 4;
 
@@ -1122,6 +1120,14 @@ constexpr uint32_t kAuditRearmCooldownMs  = 15u * 1000u;        // seal -> re-ar
 constexpr uint32_t kFlagLockoutMs = 10u * 60u * 1000u;
 constexpr int kFlagLostSightSweeps = 2;
 constexpr int kFlagLockCap = 8;
+// A held flag parks the radio on LINK so a chaser can reach it, and steps off this often
+// for the sweep that proves the holder is still in range of the network.
+constexpr uint32_t kFlagSweepMs = 30u * 1000u;
+// A chaser waits this long for the holder to leave a screen that cannot be interrupted,
+// then the holder has dodged. Inside kPvpInviteTimeoutMs, so the holder calls it first.
+constexpr uint32_t kFlagDodgeMs = 15u * 1000u;
+constexpr uint32_t kFlagCaughtHoldMs = 1500;    // CAUGHT! reads before the fight opens
+constexpr uint32_t kFlagVerdictHoldMs = 6000;   // the verdict, then back to what was up
 
 // Audit capture RF power budget. The radio is the dominant draw. Promiscuous RX plus
 //     channel hopping keeps it hot continuously, unlike the passive scan's periodic bursts,

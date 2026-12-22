@@ -13,16 +13,17 @@
 // front of you.
 //
 // PEERS answers "who is around"; LINK is where you do something about it. The whole
-// feature is a three-frame handshake and then silence:
+// feature is a four-frame handshake and then silence:
 //
 //   1. B on a LIVE peer sends an INVITE carrying this device's fighter spec and a
 //      commitment to its coin.
 //   2. Their human presses B, which sends an ACCEPT carrying theirs and their coin.
 //      Consent is explicit: an incoming challenge is considered only while the LINK
 //      screen is open, and anywhere else the device replies BUSY.
-//   3. The challenger now has both coins, so it starts the fight and sends START,
+//   3. The challenger now has both coins, so it knows the fight and sends START,
 //      revealing its coin. The target checks it against the commitment, derives the
-//      same seed, and starts too. Both devices build the same two fighters and step the
+//      same seed, starts its fight and answers STARTED.
+//   4. STARTED opens the challenger's fight. Both devices build the same two fighters and step the
 //      same seeded Combat locally (core/model/pvp_battle.h), so the fight plays out on
 //      both screens at once with the same result and not one turn crosses the air.
 //
@@ -33,7 +34,9 @@
 // different one refuses rather than playing a fight its opponent isn't playing.
 //
 // A friendly duel saves only the win tally. A FLAG duel (game_flag.cpp) moves the
-// holder's handshake flag to a winning challenger. No Exploit is available mid-fight in
+// holder's handshake flag to a winning challenger, and step 2 is not a choice there: a
+// holder is CAUGHT on whatever screen it is on. Once a fight is open nobody can leave it:
+// each device plays its own copy out, so an opponent going quiet changes nothing. No Exploit is available mid-fight in
 // either: the A+C picker pauses the fight for a human, and there is no way to pause the
 // other device's copy.
 
@@ -95,30 +98,26 @@ void Game::sendPvpPending() {
             if (n) queuePvpFrame(p.peerMac, buf, n);
             break;
         case PvpPhase::Arming:
-            // The target repeats its ACCEPT until START arrives.
+            // The target repeats its ACCEPT until START arrives; the challenger repeats
+            // START until STARTED does.
             if (!p.challenger) {
                 n = encodePvpAccept(p.id, p.local, p.coin, buf, sizeof(buf));
-                if (n) queuePvpFrame(p.peerMac, buf, n);
-            }
-            break;
-        case PvpPhase::Fighting:
-            // The challenger repeats the same START: the target dedupes on already being
-            // in the fight.
-            if (p.challenger) {
+            } else {
                 const PvpFighter& host = p.host ? p.local : p.remote;
                 const PvpFighter& guest = p.host ? p.remote : p.local;
                 n = encodePvpStart(p.id, p.coin, pvpCommitHash(p.seed, host, guest), buf,
                                    sizeof(buf));
-                if (n) queuePvpFrame(p.peerMac, buf, n);
             }
+            if (n) queuePvpFrame(p.peerMac, buf, n);
             break;
         case PvpPhase::Idle:
         case PvpPhase::Invited:     // waiting on OUR human: nothing to say yet
+        case PvpPhase::Caught:
+        case PvpPhase::Fighting:    // the target answers each repeated START (onPvpStart)
         case PvpPhase::Result:
             break;
     }
     p.lastSendMs = nowMs_;
-    ++p.retries;
 }
 
 void Game::endPvpSession(const char* why, PvpNotice notice) {
@@ -129,18 +128,26 @@ void Game::endPvpSession(const char* why, PvpNotice notice) {
     }
     pvp_.reset();
     std::snprintf(pvpStatus_, sizeof(pvpStatus_), "%s", why ? why : "");
+    resumeCaught();
     dirty_ = true;
 }
 
 void Game::pvpTick() {
-    if (!pvp_ || pvp_->phase == PvpPhase::Result) return;
+    if (!pvp_) return;
     const PvpPhase phase = pvp_->phase;
+    if (phase == PvpPhase::Result) {
+        // A caught holder may not be looking: its verdict hands the device back by itself.
+        if (caughtFrom_ && nowMs_ - pvp_->phaseStartMs >= kFlagVerdictHoldMs) clearPvpVerdict();
+        return;
+    }
+    if (phase == PvpPhase::Caught) { caughtTick(); return; }
 
-    // A duel that lost its screen lost its fight: a modal (Lockout, Critical System
-    // Failure) preempting Nav::Combat means this device stopped playing the fight the
-    // other one is still stepping. End it honestly rather than leaving a zombie session.
+    // A modal (Lockout, Critical System Failure) took the screen from the fight. The
+    // opponent plays its copy out, and a flag was decided with the seed, so what is lost is
+    // only the watching.
     if (phase == PvpPhase::Fighting && nav_ != Nav::Combat) {
-        endPvpSession("DUEL INTERRUPTED", PvpNotice::TellPeer);
+        if (pvp_->staked()) settleFlagDuel();
+        endPvpSession("DUEL INTERRUPTED", PvpNotice::Silent);
         return;
     }
 
@@ -152,7 +159,6 @@ void Game::pvpTick() {
         return;
     }
 
-    if (pvp_->retries >= kPvpMaxRetries) return;
     if (nowMs_ - pvp_->lastSendMs >= kPvpRetryMs) sendPvpPending();
 }
 
@@ -196,20 +202,14 @@ bool Game::pvpChallenge(uint64_t key) {
 }
 
 void Game::pvpAcceptChallenge() {
-    if (pvpPhase() != PvpPhase::Invited) return;
+    if (pvpPhase() == PvpPhase::Invited) sendPvpAcceptance();
+}
+
+void Game::sendPvpAcceptance() {
     PvpSession& p = *pvp_;
     if (!buildPvpFighter(&p.local)) {
-        uint8_t buf[kPvpFrameCap];
-        const size_t n = encodePvpDecline(p.id, PvpDeclineReason::NoPet, buf, sizeof(buf));
-        if (n) queuePvpFrame(p.peerMac, buf, n);
+        sendPvpDecline(p.peerMac, p.id, PvpDeclineReason::NoPet);
         endPvpSession("NO PET TO FIGHT", PvpNotice::Silent);
-        return;
-    }
-    // A flag that banked or was lost while the prompt was up is no longer this device's
-    // to stake.
-    if (p.staked() && !(flag_ && flag_->nonce == p.flagNonce)) {
-        sendPvpDecline(p.peerMac, p.id, PvpDeclineReason::FlagGone);
-        endPvpSession("FLAG ALREADY BANKED", PvpNotice::Silent);
         return;
     }
     lcgAdvance(rng_);
@@ -221,19 +221,14 @@ void Game::pvpAcceptChallenge() {
 
 void Game::pvpDeclineChallenge() {
     if (pvpPhase() != PvpPhase::Invited) return;
-    // Refusing to defend a flag is allowed, and costs the hold bonus.
-    if (pvp_->staked() && flag_ && flag_->nonce == pvp_->flagNonce) {
-        flag_->contested = true;
-        markSaveDirty();
-    }
-    uint8_t buf[kPvpFrameCap];
-    const size_t n = encodePvpDecline(pvp_->id, PvpDeclineReason::Refused, buf, sizeof(buf));
-    if (n) queuePvpFrame(pvp_->peerMac, buf, n);
+    sendPvpDecline(pvp_->peerMac, pvp_->id, PvpDeclineReason::Refused);
     endPvpSession("", PvpNotice::Silent);   // the DECLINE above IS the notification
 }
 
 void Game::pvpCancel() {
-    if (!pvp_) return;
+    // Past the first frame a flag duel is on: both sides are about to learn who wins it, and
+    // a way out here would be a way out of losing.
+    if (!pvp_ || (pvp_->staked() && pvp_->phase != PvpPhase::Inviting)) return;
     endPvpSession("", PvpNotice::TellPeer);
 }
 
@@ -261,6 +256,7 @@ bool Game::onPvpFrame(const uint8_t* mac, const uint8_t* payload, size_t len) {
         case PvpFrameType::Accept:  return onPvpAccept(f);
         case PvpFrameType::Start:   return onPvpStart(f);
         case PvpFrameType::Decline: return onPvpDecline(f);
+        case PvpFrameType::Started: return onPvpStarted();
         case PvpFrameType::Bye:     return onPvpBye();
     }
     return false;
@@ -283,6 +279,8 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     // someone presses a button, so these arrive the whole time the prompt is up, and
     // replying BUSY would decline the very challenge this device is displaying.
     if (pvp_ && pvp_->id == f.session && pvp_->peerKey == key) return false;
+    // A verdict still on screen is not a duel, so it is no place to hide a flag.
+    if (f.staked() && pvpPhase() == PvpPhase::Result) clearPvpVerdict();
     // A DIFFERENT session reaching a device already in a duel: that one is busy, and
     // saying so beats letting them wait for a timeout.
     if (pvp_) {
@@ -291,8 +289,9 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     }
     // Consent is a human on the LINK screen. Anywhere else the answer is BUSY: a
     // challenge must not interrupt someone who is not looking for one, and outside that
-    // screen the radio may be off.
-    if (!linkScreenOpen() || localRadioKey() == 0) {
+    // screen the radio may be off. A flag holder gave that consent by carrying a flag with
+    // LINK on, and is caught wherever it is.
+    if ((!f.staked() && !linkScreenOpen()) || localRadioKey() == 0) {
         sendPvpDecline(mac, f.session, PvpDeclineReason::Busy);
         return false;
     }
@@ -308,7 +307,7 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
         sendPvpDecline(mac, f.session, PvpDeclineReason::FlagGone);
         return false;
     }
-    pvp_ = PvpSession::opened(PvpPhase::Invited, f.session, key, mac, f.fighter.tag,
+    pvp_ = PvpSession::opened(f.staked() ? PvpPhase::Caught : PvpPhase::Invited, f.session, key, mac, f.fighter.tag,
                               pvpHostIsLocal(localRadioKey(), key), nowMs_);
     pvp_->remote = f.fighter;
     pvp_->remoteCoin = f.coin;
@@ -319,6 +318,7 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     }
     pvpStatus_[0] = '\0';
     dirty_ = true;
+    if (f.staked()) caughtTick();
     return true;
 }
 
@@ -333,13 +333,27 @@ bool Game::onPvpAccept(const PvpFrame& f) {
     pvp_->remote = f.fighter;
     pvp_->remoteCoin = f.coin;
     if (f.fighter.tag[0]) pvp_->setTag(f.fighter.tag);
-    startPvpBattle(pvpSeedFromCoins(pvp_->coin, f.coin));
+    decidePvp(pvpSeedFromCoins(pvp_->coin, f.coin));
+    pvp_->enter(PvpPhase::Arming, nowMs_);
+    sendPvpPending();      // the START; the fight opens on their STARTED
+    dirty_ = true;
     return true;
 }
 
 bool Game::onPvpStart(const PvpFrame& f) {
     if (pvp_->challenger) return false;                 // we send START, not them
-    if (pvp_->phase != PvpPhase::Arming) return false;  // already fighting, or too early
+    // A repeat, because our STARTED was lost or is still owed on the save.
+    if (pvp_->phase == PvpPhase::Fighting || pvp_->phase == PvpPhase::Result) {
+        answerPvpStart();
+        return false;
+    }
+    if (pvp_->phase != PvpPhase::Arming) return false;  // too early
+    // A modal took the LINK screen since we answered: there is nowhere to put the fight.
+    if (!linkScreenOpen()) {
+        if (pvp_->staked() && flag_) flag_->contested = true;
+        endPvpSession("DUEL INTERRUPTED", PvpNotice::TellPeer);
+        return true;
+    }
     // The coin they reveal must be the one they committed to before seeing ours.
     if (pvpCoinCommit(f.coin, pvp_->id) != pvp_->remoteCoin) {
         endPvpSession("FIGHT DESYNC", PvpNotice::TellPeer);
@@ -355,7 +369,34 @@ bool Game::onPvpStart(const PvpFrame& f) {
         endPvpSession("FIGHT DESYNC", PvpNotice::TellPeer);
         return true;
     }
-    startPvpBattle(seed);
+    decidePvp(seed);
+    startPvpBattle();
+    answerPvpStart();
+    return true;
+}
+
+// STARTED tells the challenger the flag is already gone from here, so a loss that has not
+// reached flash holds it back: a reboot would still find the flag. Their next START asks again.
+void Game::answerPvpStart() {
+    PvpSession& p = *pvp_;
+    if (p.staked() && !p.won && !p.drawn && !p.lossSaved) payFlagLoss();
+    if (p.staked() && !p.won && !p.drawn && !p.lossSaved) return;
+    uint8_t buf[kPvpFrameCap];
+    const size_t n = encodePvpStarted(p.id, buf, sizeof(buf));
+    if (n) queuePvpFrame(p.peerMac, buf, n);
+}
+
+bool Game::onPvpStarted() {
+    PvpSession& p = *pvp_;
+    if (!p.challenger || p.phase != PvpPhase::Arming) return false;
+    if (p.staked() && !p.won) payFlagLoss();
+    // A modal took the LINK screen: the duel still counts, unwatched.
+    if (!linkScreenOpen()) {
+        if (p.staked()) settleFlagDuel();
+        endPvpSession("DUEL INTERRUPTED", PvpNotice::Silent);
+        return true;
+    }
+    startPvpBattle();
     return true;
 }
 
@@ -373,25 +414,38 @@ bool Game::onPvpDecline(const PvpFrame& f) {
     return true;
 }
 
-// They walked away. Nothing to send: a fight already resolved locally keeps its result,
-// because the verdict is computed on each device.
+// They walked away. Once the fight is open that changes nothing: this device plays its own
+// copy to the same verdict.
 bool Game::onPvpBye() {
-    if (pvp_->phase == PvpPhase::Result) return false;
+    if (pvp_->phase == PvpPhase::Fighting || pvp_->phase == PvpPhase::Result) return false;
     endPvpSession("OPPONENT LEFT", PvpNotice::Silent);
     return true;
 }
 
 // --- The fight ---------------------------------------------------------------
 
-void Game::startPvpBattle(uint32_t seed) {
+void Game::decidePvp(uint32_t seed) {
     PvpSession& p = *pvp_;
     p.seed = seed;
+    const PvpFighter& host = p.host ? p.local : p.remote;
+    const PvpFighter& guest = p.host ? p.remote : p.local;
+    // Combat's verdict is framed around player_, which is the HOST. A guest reads it
+    // inverted: same fight, same winner, opposite pronoun.
+    // A Draw (the turn limit, level on Health) is a loss for BOTH devices: neither side
+    // won, so neither inverts it into a win.
+    const Combat::Outcome o = pvpOutcome(registry_, host, guest, seed);
+    p.drawn = o == Combat::Outcome::Draw;
+    p.won = !p.drawn && p.host == (o == Combat::Outcome::Win);
+}
+
+void Game::startPvpBattle() {
+    PvpSession& p = *pvp_;
     // Host first on both devices. That fixed seating makes two runs of the same
     // seeded Combat reach the same result.
     const PvpFighter& host = p.host ? p.local : p.remote;
     const PvpFighter& guest = p.host ? p.remote : p.local;
     fight_ = Fight::started(FightCaller::Duel);
-    beginPvpBattle(fight_.combat, registry_, host, guest, seed);
+    beginPvpBattle(fight_.combat, registry_, host, guest, p.seed);
     // The one fight in the game whose opponent is a real species rather than a
     // malbeast/boss/dummy spec, so it is the one that can reveal a creature the
     // operator has never raised. Recorded at the START, not the verdict: facing a
@@ -407,23 +461,14 @@ void Game::startPvpBattle(uint32_t seed) {
     fightScreen_.shutPanel();
     p.enter(PvpPhase::Fighting, nowMs_);
     nav_ = Nav::Combat;
-    sendPvpPending();      // challenger: the START
     dirty_ = true;
     playSound(Sound::CombatStart);
 }
 
 void Game::finishPvpBattle() {
-    // Combat's verdict is framed around player_, which is the HOST. A guest reads it
-    // inverted: same fight, same winner, opposite pronoun.
-    // A Draw (the turn limit, level on Health) is a loss for BOTH devices: neither side
-    // won, so neither inverts it into a win.
     PvpSession& p = *pvp_;
-    const bool drawn = fight_.combat.outcome() == Combat::Outcome::Draw;
-    const bool hostWon = fight_.combat.outcome() == Combat::Outcome::Win;
-    p.won = !drawn && p.host == hostWon;
-    p.drawn = drawn;
-    p.phase = PvpPhase::Result;
-    p.retries = 0;
+    p.enter(PvpPhase::Result, nowMs_);
+    lastInputMs_ = nowMs_;   // the verdict gets its whole read, however long the fight ran
     if (p.staked()) settleFlagDuel();
 
     char line[28];
@@ -449,6 +494,7 @@ void Game::finishPvpBattle() {
 void Game::clearPvpVerdict() {
     pvp_.reset();
     pvpStatus_[0] = '\0';
+    resumeCaught();
     dirty_ = true;
 }
 
