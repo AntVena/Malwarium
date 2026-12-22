@@ -503,8 +503,8 @@ nearby in capture mode that can see the same network can challenge you for it: i
 **LINK** reads **FLAG**, and B contests. Win and the flag stays yours; lose and it's theirs,
 hot again for them, and you're locked out of it. Whoever holds it to the end of a full window
 banks the SHAKE plus a bonus Sealed Cache. You can't refuse: get caught and the
-fight starts, whatever you were doing (your screen comes back after). Turning capture off, walking
-out of range, or hiding from a chaser banks it early: you still get the SHAKE, but not the bonus.
+fight starts, whatever you were doing (your screen comes back after). Turning capture off or walking
+out of range banks it early: you still get the SHAKE, but not the bonus.
 
 **CREW** enlists you on the Red/Blue axis once you've named a home network to defend, and
 grants a signature Exploit that shows up as an extra row in the A+C combat picker.

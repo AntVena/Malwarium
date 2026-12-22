@@ -1123,9 +1123,6 @@ constexpr int kFlagLockCap = 8;
 // A held flag parks the radio on LINK so a chaser can reach it, and steps off this often
 // for the sweep that proves the holder is still in range of the network.
 constexpr uint32_t kFlagSweepMs = 30u * 1000u;
-// A chaser waits this long for the holder to leave a screen that cannot be interrupted,
-// then the holder has dodged. Inside kPvpInviteTimeoutMs, so the holder calls it first.
-constexpr uint32_t kFlagDodgeMs = 15u * 1000u;
 constexpr uint32_t kFlagCaughtHoldMs = 1500;    // CAUGHT! reads before the fight opens
 constexpr uint32_t kFlagVerdictHoldMs = 6000;   // the verdict, then back to what was up
 

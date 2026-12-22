@@ -9,6 +9,9 @@
 > history just dilutes searches. Same for entries in flight: don't annotate what changed, describe
 > what's left.
 >
+> **Only work someone should pick up.** A limit we have looked at and accepted is not an entry: it
+> goes in the doc or comment beside the thing it limits, or nowhere.
+>
 > Don't reference this file from a code comment. It's transient by design; the comment isn't.
 
 ---
@@ -37,15 +40,22 @@ nickname and "N care mistakes · N days uptime · ...". The record needs to capt
 at CSF and retire time. | `save.h`'s `SaveRecord`, `game_lifecycle`, `pedia_state.cpp`'s
 archive block. | L | Save bump. |
 
-### 1h. Handshake CTF
+### 1h. PvP and the handshake CTF
 
-- **Nobody is told a flag is near.** A capture-mode operator only learns of one by opening LINK,
+- **A duel intro.** Both kinds of duel cut straight to the combat stage. Wants a versus beat: the two
+  pets, tags and crews facing off, and for a flag what is at stake. `CAUGHT!` is a text line on the
+  LINK page today and is the holder's half of it. Diff **M**.
+- **Duel sounds.** Only being caught has a cue of its own (`Sound::Caught`). Wants a challenge
+  arriving, the pre-fight sting, and a flag taken, defended or lost. Diff **S**.
+- **A flag nearby announces itself.** A capture-mode operator only learns of one by opening LINK,
   since an armed capture holds the radio and hears no HELLOs. Diff **M**.
-- **An unreachable holder keeps the bonus.** With LINK off, or the 'Pedia AP holding the radio, no
-  chaser can reach a flag and the window still pays in full. Diff **S**, once decided.
-- **`kAuditRearmCooldownMs` is a test value** (15 s; the design is ~30 min). Diff **S**.
+- **A flag verdict with some weight.** FLAG TAKEN / DEFENDED / LOST is a word on the LINK page.
+  Wants its own beat, and achievements for flags taken, defended and held. Diff **M**.
+- **The held flag shows on the home screen.** The countdown is only on LINK, so a holder cannot see
+  that it is being hunted. Diff **S**.
 - **Two-device bench pass.** The whole contest over the air: the hand-offs between CAPTURE, LINK and
-  the held flag's sweeps, a catch from each kind of screen, and how often frames are lost. Diff **S**.
+  the held flag's sweeps, a catch from each kind of screen, and how often frames are lost. Restore
+  `kAuditRearmCooldownMs` from its 15 s test value to ~30 min with it. Diff **S**.
 
 ### 1i. Hacker-face CREW: enlistment shipped, Red/Blue archetype layer open
 

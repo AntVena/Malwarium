@@ -15,10 +15,11 @@
 // HELLO beacon as a digest (flag_wire.h), and any operator in capture mode whose own scan
 // matches the digest can challenge for it in a LINK duel (game_pvp.cpp). The holder is
 // running with it, so it does not get to refuse: a chaser pulls it off whatever screen it is
-// on, and the screen comes back after the fight. A winning challenger takes the flag and goes Hot on a fresh window; the loser is locked out of
+// on (or takes the turn after it, where the screen cannot be cut into), and the screen
+// comes back after the fight. A winning challenger takes the flag and goes Hot on a fresh window; the loser is locked out of
 // that network for kFlagLockoutMs. The SHAKE is paid when the flag BANKS:
 //   - the window runs out uncontested: the SHAKE and a Sealed Cache (the hold bonus);
-//   - the holder seals early, dodges a chaser, or loses sight of the network for
+//   - the holder seals early, or loses sight of the network for
 //     kFlagLostSightSweeps sweeps: the SHAKE alone.
 // A flag duel in progress holds the bank until it settles, so a window that runs out
 // mid-fight still goes to whoever wins it.
@@ -63,7 +64,7 @@ void Game::flagTick() {
         }
         return;
     }
-    bankFlag(auditCapture_.lastSealWasExpiry() && !flag_->contested);
+    bankFlag(auditCapture_.lastSealWasExpiry());
 }
 
 uint32_t Game::heldFlagSecs() const {
@@ -99,23 +100,21 @@ bool Game::flagInviteValid(const PvpFrame& f) const {
            flagProof(flag_->bssid, f.flagNonce, f.session) == f.flagProof;
 }
 
-// A chaser's INVITE is waiting (PvpPhase::Caught). First for a screen the fight can cut
-// into, then for CAUGHT! to be read.
+// A decided flag fight waiting to be shown (PvpPhase::Caught): first for a screen it can cut
+// into, however long that takes, then for CAUGHT! to be read. The chaser is not waiting on
+// any of it.
 void Game::caughtTick() {
-    const uint32_t waited = nowMs_ - pvp_->phaseStartMs;
-    if (caughtFrom_) {
-        if (!linkScreenOpen()) {   // a modal took it back
-            flag_->contested = true;
-            endPvpSession("DUEL INTERRUPTED", PvpNotice::TellPeer);
-        } else if (waited >= kFlagCaughtHoldMs) {
-            sendPvpAcceptance();
-        }
-    } else if (screenRow(nav_).caught == Caught::Interrupts) {
-        catchHolder();
-    } else if (waited >= kFlagDodgeMs) {
-        flag_->contested = true;
-        endPvpSession("", PvpNotice::TellPeer);
+    if (nav_ == Nav::ModalCSF) {   // the pet that would have fought is gone
+        settleFlagDuel();
+        endPvpSession("DUEL INTERRUPTED", PvpNotice::Silent);
+        return;
     }
+    if (caughtFrom_ && linkScreenOpen()) {
+        if (nowMs_ - pvp_->phaseStartMs >= kFlagCaughtHoldMs) startPvpBattle();
+        return;
+    }
+    caughtFrom_.reset();           // a modal cut across CAUGHT!: queue behind it again
+    if (screenRow(nav_).caught == Caught::Interrupts) catchHolder();
 }
 
 void Game::catchHolder() {

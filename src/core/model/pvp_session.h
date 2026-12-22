@@ -23,8 +23,8 @@ enum class PvpPhase : uint8_t {
     Idle,        // nothing in flight
     Inviting,    // we challenged; waiting for their accept/decline
     Invited,     // they challenged us; waiting on THIS human to accept or refuse
-    Caught,      // they caught us holding a flag: this fight is not a choice
     Arming,      // the target awaits START, or the challenger awaits STARTED
+    Caught,      // our flag fight is decided, and waiting for our screen to show it
     Fighting,    // the shared fight is running (nav_ == Nav::Combat)
     Result,      // it finished; the LINK screen is showing who won
 };
@@ -59,7 +59,7 @@ struct PvpSession {
     uint32_t phaseStartMs = 0;          // for the phase timeout
     uint32_t lastSendMs = 0;            // retry pacing for the frame holding the phase
 
-    // A session in its first phase: Inviting for the challenger, Invited or Caught for the
+    // A session in its first phase: Inviting for the challenger, Invited for the
     // target.
     static PvpSession opened(PvpPhase phase, uint32_t id, uint64_t peerKey,
                              const uint8_t* peerMac, const char* peerTag, bool host,

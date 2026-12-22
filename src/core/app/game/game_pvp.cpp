@@ -35,7 +35,8 @@
 //
 // A friendly duel saves only the win tally. A FLAG duel (game_flag.cpp) moves the
 // holder's handshake flag to a winning challenger, and step 2 is not a choice there: a
-// holder is CAUGHT on whatever screen it is on. Once a fight is open nobody can leave it:
+// holder is CAUGHT on whatever screen it is on, answering at once and seeing the fight as
+// soon as that screen allows. Once a fight is open nobody can leave it:
 // each device plays its own copy out, so an opponent going quiet changes nothing. No Exploit is available mid-fight in
 // either: the A+C picker pauses the fight for a human, and there is no way to pause the
 // other device's copy.
@@ -307,7 +308,7 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
         sendPvpDecline(mac, f.session, PvpDeclineReason::FlagGone);
         return false;
     }
-    pvp_ = PvpSession::opened(f.staked() ? PvpPhase::Caught : PvpPhase::Invited, f.session, key, mac, f.fighter.tag,
+    pvp_ = PvpSession::opened(PvpPhase::Invited, f.session, key, mac, f.fighter.tag,
                               pvpHostIsLocal(localRadioKey(), key), nowMs_);
     pvp_->remote = f.fighter;
     pvp_->remoteCoin = f.coin;
@@ -318,7 +319,7 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     }
     pvpStatus_[0] = '\0';
     dirty_ = true;
-    if (f.staked()) caughtTick();
+    if (f.staked()) sendPvpAcceptance();   // not a choice
     return true;
 }
 
@@ -343,14 +344,15 @@ bool Game::onPvpAccept(const PvpFrame& f) {
 bool Game::onPvpStart(const PvpFrame& f) {
     if (pvp_->challenger) return false;                 // we send START, not them
     // A repeat, because our STARTED was lost or is still owed on the save.
-    if (pvp_->phase == PvpPhase::Fighting || pvp_->phase == PvpPhase::Result) {
+    if (pvp_->phase == PvpPhase::Caught || pvp_->phase == PvpPhase::Fighting ||
+        pvp_->phase == PvpPhase::Result) {
         answerPvpStart();
         return false;
     }
     if (pvp_->phase != PvpPhase::Arming) return false;  // too early
-    // A modal took the LINK screen since we answered: there is nowhere to put the fight.
-    if (!linkScreenOpen()) {
-        if (pvp_->staked() && flag_) flag_->contested = true;
+    // A modal took the LINK screen since we answered: there is nowhere to put a friendly
+    // fight. A flag fight waits its turn instead (caughtTick).
+    if (!pvp_->staked() && !linkScreenOpen()) {
         endPvpSession("DUEL INTERRUPTED", PvpNotice::TellPeer);
         return true;
     }
@@ -370,8 +372,10 @@ bool Game::onPvpStart(const PvpFrame& f) {
         return true;
     }
     decidePvp(seed);
-    startPvpBattle();
+    if (pvp_->staked()) pvp_->enter(PvpPhase::Caught, nowMs_);
+    else startPvpBattle();
     answerPvpStart();
+    if (pvp_->phase == PvpPhase::Caught) caughtTick();
     return true;
 }
 
@@ -414,10 +418,12 @@ bool Game::onPvpDecline(const PvpFrame& f) {
     return true;
 }
 
-// They walked away. Once the fight is open that changes nothing: this device plays its own
+// They walked away. Once the fight is decided that changes nothing: this device plays its own
 // copy to the same verdict.
 bool Game::onPvpBye() {
-    if (pvp_->phase == PvpPhase::Fighting || pvp_->phase == PvpPhase::Result) return false;
+    if (pvp_->phase == PvpPhase::Caught || pvp_->phase == PvpPhase::Fighting ||
+        pvp_->phase == PvpPhase::Result)
+        return false;
     endPvpSession("OPPONENT LEFT", PvpNotice::Silent);
     return true;
 }

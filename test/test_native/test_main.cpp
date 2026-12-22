@@ -597,7 +597,7 @@ int g_failures = 0;
     RUN(test_flag_banks_early_without_the_bonus) \
     RUN(test_flag_challenge_needs_capture_scan_and_no_lock) \
     RUN(test_flag_duel_moves_the_flag_and_locks_the_loser) \
-    RUN(test_flag_dodging_forfeits_the_bonus) \
+    RUN(test_flag_fight_queues_behind_a_modal) \
     RUN(test_flag_holder_is_caught_mid_fight_and_resumes) \
     RUN(test_flag_is_never_duplicated) \
     RUN(test_pvp_bye_mid_fight_plays_out) \

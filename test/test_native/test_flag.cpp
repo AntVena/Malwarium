@@ -151,21 +151,29 @@ void test_flag_challenge_needs_capture_scan_and_no_lock() {
     CHECK(!b.peerFlagOpen(keyA, nullptr));           // locked out
 }
 
-// B has challenged A for its flag; A's CAUGHT! has been read and B knows the fight. A has
-// not heard START yet, so nothing is decided on its side.
-void chaseToStart(Game& a, Game& b, uint32_t& t) {
+// B has challenged A for its flag and A has answered: B knows the fight, A has not heard
+// START yet, so nothing is decided on its side.
+void chaseToStart(Game& a, Game& b) {
     CHECK(b.pvpChallenge(packPeerKey(kMacA)));
     CHECK(b.pvpSession()->staked());
     relay(b, kMacB, a, kMacA);
-    CHECK(a.pvpPhase() == PvpPhase::Caught && a.linkScreenOpen());
-    a.onButton(press(Button::C));                    // not a choice
-    CHECK(a.pvpPhase() == PvpPhase::Caught);
-    a.tick(t += kFlagCaughtHoldMs);
+    CHECK(a.pvpPhase() == PvpPhase::Arming);         // no prompt: it answered by itself
+    a.onButton(press(Button::C));
     CHECK(a.pvpPhase() == PvpPhase::Arming);
     relay(a, kMacA, b, kMacB);
     CHECK(b.pvpPhase() == PvpPhase::Arming);
     b.onButton(press(Button::C));                    // it knows who wins: no way out now
     CHECK(b.pvpPhase() == PvpPhase::Arming);
+}
+
+// START lands on A, CAUGHT! is read, and its fight opens.
+void catchA(Game& a, Game& b, uint32_t& t) {
+    relay(b, kMacB, a, kMacA);
+    CHECK(a.pvpPhase() == PvpPhase::Caught && a.linkScreenOpen());
+    a.onButton(press(Button::C));                    // not a choice
+    CHECK(a.pvpPhase() == PvpPhase::Caught);
+    a.tick(t += kFlagCaughtHoldMs);
+    CHECK(a.pvpFighting());
 }
 
 void playOut(Game& g) {
@@ -195,9 +203,9 @@ struct Chase {
 void test_flag_duel_moves_the_flag_and_locks_the_loser() {
     for (const bool challengerWins : {true, false}) {
         Chase c(challengerWins);
-        chaseToStart(c.a, c.b, c.t);
-        relay(c.b, kMacB, c.a, kMacA);
-        CHECK(c.a.pvpFighting() && !c.b.pvpFighting());
+        chaseToStart(c.a, c.b);
+        catchA(c.a, c.b, c.t);
+        CHECK(!c.b.pvpFighting());
         relay(c.a, kMacA, c.b, kMacB);
         CHECK(c.b.pvpFighting());
         playOut(c.a);
@@ -230,9 +238,9 @@ void test_flag_holder_is_caught_mid_fight_and_resumes() {
     const std::string enemy = a.combat().enemy().name;
     CHECK(nav == Game::Nav::Combat && !a.pvpSession());
 
-    chaseToStart(a, c.b, c.t);
-    relay(c.b, kMacB, a, kMacA);
-    CHECK(a.pvpFighting() && enemy != a.combat().enemy().name);
+    chaseToStart(a, c.b);
+    catchA(a, c.b, c.t);
+    CHECK(enemy != a.combat().enemy().name);
     while (a.pvpFighting()) a.tick(c.t += kHeartbeatMs);
     CHECK(a.pvpPhase() == PvpPhase::Result && a.linkScreenOpen());
     a.tick(c.t += kFlagVerdictHoldMs);
@@ -247,13 +255,13 @@ void test_flag_holder_is_caught_mid_fight_and_resumes() {
 void test_flag_is_never_duplicated() {
     {
         Chase c(true);
-        chaseToStart(c.a, c.b, c.t);
+        chaseToStart(c.a, c.b);
         c.b.tick(c.t += kPvpInviteTimeoutMs + 1);    // START never arrives at all
         CHECK(!c.b.pvpSession() && !c.b.flagRun() && c.a.flagRun());
     }
     {
         Chase c(true);
-        chaseToStart(c.a, c.b, c.t);
+        chaseToStart(c.a, c.b);
         relay(c.b, kMacB, c.a, kMacA);
         CHECK(!c.a.flagRun());
         CHECK(!c.b.flagRun() && !c.b.pvpFighting()); // STARTED still in the air
@@ -274,7 +282,7 @@ void test_flag_is_never_duplicated() {
 // An opponent that goes quiet or walks away does not end an open fight.
 void test_pvp_bye_mid_fight_plays_out() {
     Chase c(true);
-    chaseToStart(c.a, c.b, c.t);
+    chaseToStart(c.a, c.b);
     relay(c.b, kMacB, c.a, kMacA);
     relay(c.a, kMacA, c.b, kMacB);
     uint8_t buf[kPvpFrameCap];
@@ -285,18 +293,28 @@ void test_pvp_bye_mid_fight_plays_out() {
     CHECK(c.b.pvpPhase() == PvpPhase::Result && c.b.flagRun());
 }
 
-// A screen the fight cannot cut into holds the chaser off, and hiding there until the
-// chaser gives up costs the hold bonus.
-void test_flag_dodging_forfeits_the_bonus() {
+// A screen the fight cannot cut into delays only the holder's view of it: the chaser fights
+// and takes the flag meanwhile, and the holder's fight follows the screen.
+void test_flag_fight_queues_behind_a_modal() {
     Chase c(true);
     c.a.model().setHunger(0);
     c.a.tick(c.t += kHeartbeatMs);
     CHECK(c.a.nav() == Game::Nav::ModalLockout);
-    CHECK(c.b.pvpChallenge(packPeerKey(kMacA)));
+    chaseToStart(c.a, c.b);
     relay(c.b, kMacB, c.a, kMacA);
     CHECK(c.a.nav() == Game::Nav::ModalLockout && c.a.pvpPhase() == PvpPhase::Caught);
-    c.a.tick(c.t += kFlagDodgeMs);
-    CHECK(!c.a.pvpSession() && c.a.flagRun()->contested);
+    CHECK(!c.a.flagRun());                           // settled already
+    relay(c.a, kMacA, c.b, kMacB);
+    playOut(c.b);
+    CHECK(c.b.flagRun());
+
+    c.a.tick(c.t += kLockoutDurationMs + 2 * kHeartbeatMs);
+    for (int i = 0; i < 4 && !c.a.linkScreenOpen(); ++i) c.a.tick(c.t += kHeartbeatMs);
+    CHECK(c.a.pvpPhase() == PvpPhase::Caught && c.a.linkScreenOpen());
+    c.a.tick(c.t += kFlagCaughtHoldMs);
+    CHECK(c.a.pvpFighting());
+    playOut(c.a);
+    CHECK(c.a.pvpPhase() == PvpPhase::Result && !c.a.pvpSession()->won);
 }
 
 // While a flag is held with LINK on, the radio stays where a chaser can reach it and steps

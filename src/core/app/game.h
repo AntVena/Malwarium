@@ -2533,7 +2533,7 @@ private:
     enum class LockoutCrisis : uint8_t { Fires, Waits };
     // Whether a chaser may pull a flag holder off the screen and into the fight
     // (game_flag.cpp), which hands it back afterwards. Waits where the pet cannot fight or
-    // the egg's clock is held for the screen.
+    // the egg's clock is held for the screen: the fight then follows it.
     enum class Caught : uint8_t { Interrupts, Waits };
     struct ScreenRow {
         Nav nav;
