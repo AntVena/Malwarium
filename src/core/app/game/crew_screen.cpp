@@ -49,10 +49,6 @@
 namespace mal {
 
 namespace {
-// The picker window. Each row is a name line plus room for the HOME/LIVE sub-tags
-// beneath it; six of them clear the body between the header rule and the hint band.
-constexpr int kNetRowPitch = kFontH + 14;
-constexpr int kNetVisibleRows = 6;
 constexpr int kGlyph = 16;   // ICON_TEAM_RED / ICON_TEAM_BLUE are 16x16
 
 // --- The Hub --------------------------------------------------------------- The
@@ -114,11 +110,7 @@ void CrewScreen::stepList(const CrewHost& host, int dir) {
     switch (view_) {
         case CrewView::Hub: hubRow_ = stepRow(hubRow_, kHubRows, dir); break;
         case CrewView::Team: teamRow_ = stepRow(teamRow_, crewTeamCount(team_), dir); break;
-        case CrewView::Picker: {
-            CrewNetRow rows[kNetMaxRows];
-            netRow_ = stepRow(netRow_, host.crewNetworkRows(rows, kNetMaxRows), dir);
-            break;
-        }
+        case CrewView::Picker: picker_.step(host, dir); break;
         case CrewView::Detail: break;
     }
 }
@@ -138,26 +130,17 @@ void CrewScreen::onButton(CrewHost& host, const ButtonEvent& ev) {
     }
 
     switch (view_) {
-        case CrewView::Picker: {
-            CrewNetRow rows[kNetMaxRows];
-            const int n = host.crewNetworkRows(rows, kNetMaxRows);
-            if (n == 0) return;                        // empty state: A/B inert
-            if (netRow_ >= n) netRow_ = 0;
-            if (ev.button == Button::A) {
-                stepList(host, +1);
-            } else if (ev.button == Button::B) {
-                host.setHomeNetwork(rows[netRow_].key, rows[netRow_].name);
-                view_ = CrewView::Hub;
-            }
+        case CrewView::Picker:
+            if (ev.button == Button::A) picker_.step(host, +1);
+            else if (ev.button == Button::B && picker_.choose(host)) view_ = CrewView::Hub;
             return;
-        }
         case CrewView::Hub:
             if (ev.button == Button::A) {
                 stepList(host, +1);
             } else if (ev.button == Button::B) {
                 if (hubRow_ == 0) {                // HOME NET row -> the modal
                     view_ = CrewView::Picker;
-                    netRow_ = 0;
+                    picker_.open();
                 } else {                           // a side -> its roster
                     team_ = hubRow_ == 1 ? CrewTeam::Red : CrewTeam::Blue;
                     teamRow_ = 0;
@@ -212,8 +195,7 @@ void CrewScreen::draw(Framebuffer& fb, const CrewHost& host) const {
             drawHub(fb, host);
             return;
         case CrewView::Picker:
-            drawHeaderBand(fb, "HOME NET");
-            drawNetPicker(fb, host);
+            picker_.draw(fb, host);
             return;
         case CrewView::Team:
             drawHeaderBand(fb, crewTeamName(team_), crewTeamDoctrine(team_),
@@ -317,77 +299,6 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     }
 
     drawHackerHint(fb, "A NEXT", "B OPEN");
-}
-
-// --- Home-network picker (the modal over the Hub) ------------------------------
-
-void CrewScreen::drawNetPicker(Framebuffer& fb, const CrewHost& host) const {
-    CrewNetRow rows[kNetMaxRows];
-    const int n = host.crewNetworkRows(rows, kNetMaxRows);
-    // The radio has exactly ONE owner (platform RadioArbiter, priority AP >
-    // CAPTURE > SCAN), so name whoever actually holds it rather than claiming
-    // SCANNING unconditionally: an empty list means something completely
-    // different when the 'Pedia AP has the radio than when nothing is in range.
-    // Doubles as the notice that entering this screen arms the scan by itself, so
-    // a player who deliberately keeps AUDIT off isn't surprised by a live radio.
-    const bool starved = host.apEnabled() || host.captureHoldsRadio();
-    const char* radioState = host.apEnabled()                 ? "AP HAS RADIO"
-                             : host.captureHoldsRadio() ? "CAPTURE HAS RADIO"
-                                                         : "SCANNING";
-    // Alone on the context line: "CAPTURE HAS RADIO" is already 17 characters, and the
-    // header band above has named the screen, so anything sharing this row overprints
-    // it in exactly the case the message matters most.
-    drawText(fb, kActiveW - kMargin - textWidth(radioState), kContextY, radioState,
-             starved ? palColor(Pal::WARN) : palColor(Pal::INK_DIM));
-    fb.fillRect(0, kContextRule, kActiveW, 1, palColor(Pal::TRACK));
-
-    if (n == 0) {
-        // Empty for two different reasons, and the screen says which, so a radio
-        // that has not scanned never reads as nothing in range. Words, never
-        // colour alone.
-        drawText(fb, kMargin, 56, starved ? "SCAN CANT RUN" : "NO NETWORKS IN RANGE",
-                 palColor(Pal::INK_DIM));
-        drawText(fb, kMargin, 56 + kLineH,
-                 host.apEnabled()                  ? "TURN OFF AP IN CFG"
-                 : host.captureHoldsRadio() ? "CAPTURE IN PROGRESS"
-                                             : "LISTENING...",
-                 palColor(Pal::INK_DIM));
-    } else {
-        int sel = netRow_;
-        if (sel >= n) sel = 0;
-        int scrollTop = 0;
-        if (n > kNetVisibleRows) {
-            if (sel >= kNetVisibleRows) scrollTop = sel - kNetVisibleRows + 1;
-            scrollTop = std::min(scrollTop, n - kNetVisibleRows);
-        }
-        for (int v = 0; v < kNetVisibleRows && scrollTop + v < n; ++v) {
-            const CrewNetRow& row = rows[scrollTop + v];
-            const int rowY = 52 + v * kNetRowPitch;
-            const bool s = scrollTop + v == sel;
-            if (s) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
-            // Sighting count doubles as the "is this really home?" evidence, and is
-            // the grayscale-safe ordering cue for the sort. A network in range that
-            // no walk has resolved yet has no tally, so it shows NEW.
-            char seen[16];
-            if (row.count == 0) std::snprintf(seen, sizeof(seen), "NEW");
-            else std::snprintf(seen, sizeof(seen), "x%u",
-                               static_cast<unsigned>(row.count));
-            drawLabelValue(fb, kMargin + 10, rowY, row.name,
-                           s ? palColor(Pal::INK) : palColor(Pal::INK_DIM), seen,
-                           palColor(Pal::INK_DIM), host.screenBeat(), scrollWhen(s));
-            // No LIVE tag: every row on this screen is in range by construction, so
-            // the tag would mark nothing. HOME still needs saying: it's the one
-            // row whose meaning differs. Word, never colour alone.
-            if (row.key == host.operatorRecord().homeNetworkKey)
-                drawText(fb, kMargin + 10, rowY + kFontH + 2, "HOME",
-                         palColor(Pal::ACCENT));
-        }
-        drawScrollbar(fb, 52, kNetVisibleRows * kNetRowPitch, n, scrollTop,
-                      kNetVisibleRows);
-    }
-
-    drawHackerHint(fb, "A NEXT  C BACK", "B SET",
-                   n > 0 ? VerbState::Ready : VerbState::Unavailable);
 }
 
 // --- Team roster ---------------------------------------------------------------

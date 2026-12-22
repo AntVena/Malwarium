@@ -82,6 +82,7 @@ SCENES=(
   "arch_new_egg|arch group:0"       "arch_new_egg_confirm|arch group:0 confirm"
   "cfg_sysinfo|cfg sysinfo"         "cfg_tag|cfg tag"
   "cfg_titles|cfg titles"           "cfg_radio|cfg radio all"
+  "duel_versus|versus"              "duel_caught|versus caught"
   "cfg_link|cfg link"               "home_flag|homeflag"
   "cfg_audit|cfg audit"             "cfg_updates|cfg updates ready found"
   "cfg_confirm|cfg updates ready confirm"

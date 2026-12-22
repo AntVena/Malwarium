@@ -166,14 +166,15 @@ void chaseToStart(Game& a, Game& b) {
     CHECK(b.pvpPhase() == PvpPhase::Arming);
 }
 
-// START lands on A, CAUGHT! is read, and its fight opens.
+// START lands on A and its fight opens on CAUGHT!, which the press it interrupted cannot skip.
 void catchA(Game& a, Game& b, uint32_t& t) {
     relay(b, kMacB, a, kMacA);
-    CHECK(a.pvpPhase() == PvpPhase::Caught && a.linkScreenOpen());
+    CHECK(a.pvpFighting() && a.fight().introLeft == kDuelIntroSteps);
     a.onButton(press(Button::C));                    // not a choice
-    CHECK(a.pvpPhase() == PvpPhase::Caught);
-    a.tick(t += kFlagCaughtHoldMs);
-    CHECK(a.pvpFighting());
+    CHECK(a.fight().introLeft == kDuelIntroSteps);
+    for (int i = 0; i <= kDuelIntroCaughtSteps; ++i) a.tick(t += kCombatAnimMs);
+    a.onButton(press(Button::A));
+    CHECK(a.pvpFighting() && a.fight().introLeft == 0);
 }
 
 void playOut(Game& g) {
@@ -309,10 +310,9 @@ void test_flag_fight_queues_behind_a_modal() {
     CHECK(c.b.flagRun());
 
     c.a.tick(c.t += kLockoutDurationMs + 2 * kHeartbeatMs);
-    for (int i = 0; i < 4 && !c.a.linkScreenOpen(); ++i) c.a.tick(c.t += kHeartbeatMs);
-    CHECK(c.a.pvpPhase() == PvpPhase::Caught && c.a.linkScreenOpen());
-    c.a.tick(c.t += kFlagCaughtHoldMs);
+    for (int i = 0; i < 4 && !c.a.pvpFighting(); ++i) c.a.tick(c.t += kHeartbeatMs);
     CHECK(c.a.pvpFighting());
+    for (int i = 0; i < kDuelIntroSteps; ++i) c.a.tick(c.t += kCombatAnimMs);
     playOut(c.a);
     CHECK(c.a.pvpPhase() == PvpPhase::Result && !c.a.pvpSession()->won);
 }

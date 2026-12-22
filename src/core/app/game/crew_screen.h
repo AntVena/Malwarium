@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "core/content/content_crews.h"   // CrewTeam
+#include "core/app/game/home_net_picker.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -23,27 +24,9 @@ struct Operator;
 // the rest of the screen needs a home network first.
 enum class CrewView : uint8_t { Hub, Picker, Team, Detail };
 
-// One offer in the home-network picker: a network the radio can hear right now. The
-// SD-backed ledger contributes no rows; it only supplies `count`, the evidence that says
-// which of the networks in front of you is the familiar one.
-struct CrewNetRow {
-    uint64_t key = 0;
-    const char* name = "";
-    uint32_t count = 0;   // ledger sighting tally; 0 = never resolved by a walk yet
-};
-
 // What CREW needs from the game. Game implements it; a test can too.
-class CrewHost {
+class CrewHost : public HomeNetHost {
 public:
-    virtual const Operator& operatorRecord() const = 0;
-    virtual int screenBeat() const = 0;
-    // The in-range offers, most-sighted first, capped at `max`. Returns the count.
-    virtual int crewNetworkRows(CrewNetRow* rows, int max) const = 0;
-    // Who holds the radio when the picker's scan cannot run (RadioArbiter's priority).
-    virtual bool apEnabled() const = 0;
-    virtual bool captureHoldsRadio() const = 0;
-
-    virtual void setHomeNetwork(uint64_t key, const char* name) = 0;
     virtual bool joinCrew(int index) = 0;     // refused without a home network
     virtual void leaveCrew() = 0;
     virtual void leaveToCarousel() = 0;       // C on the Hub
@@ -65,7 +48,6 @@ public:
 
 private:
     void drawHub(Framebuffer& fb, const CrewHost& host) const;
-    void drawNetPicker(Framebuffer& fb, const CrewHost& host) const;
     void drawTeam(Framebuffer& fb, const CrewHost& host) const;
     void drawDetail(Framebuffer& fb, const CrewHost& host) const;
 
@@ -80,7 +62,7 @@ private:
     int teamRow_ = 0;                 // cursor within that side's roster
     int detail_ = -1;                 // the kCrews row Detail is showing
     int proseScroll_ = 0;             // Detail: first prose line drawn (A pages it)
-    int netRow_ = 0;
+    HomeNetPicker picker_;
 };
 
 }  // namespace mal

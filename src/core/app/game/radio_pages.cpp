@@ -48,9 +48,26 @@ CfgMove RadioPages::onAp(RadioHost& host, const ButtonEvent& ev) {
     });
 }
 
+// RESPONSIVE with nothing to guard asks for the network first, and is switched on by the
+// choice. HOME NET changes it at any time.
 CfgMove RadioPages::onLink(RadioHost& host, const ButtonEvent& ev) {
-    return pickerPress(ev, [&] { pick_ = stepRow(pick_, kLinkModeCount, +1); }, [&] {
+    return pickerPress(ev, [&] { pick_ = stepRow(pick_, kLinkHomeRow + 1, +1); }, [&] {
+        const bool responsive =
+            pick_ != kLinkHomeRow && kLinkLadder[pick_] == LinkMode::Responsive;
+        if (pick_ == kLinkHomeRow || (responsive && !host.hasHomeNetwork())) {
+            pickForResponsive_ = responsive;
+            picker_.open();
+            return CfgMove::show(CfgScreen::HomeNet);
+        }
         host.setLinkMode(kLinkLadder[pick_]);
+        return CfgMove::leave();
+    });
+}
+
+CfgMove RadioPages::onHomeNet(RadioHost& host, const ButtonEvent& ev) {
+    return pickerPress(ev, [&] { picker_.step(host, +1); }, [&] {
+        if (!picker_.choose(host)) return CfgMove::stay();
+        if (pickForResponsive_) host.setLinkMode(LinkMode::Responsive);
         return CfgMove::leave();
     });
 }
@@ -87,7 +104,8 @@ void RadioPages::drawAp(Framebuffer& fb, const RadioHost& host) const {
 
 void RadioPages::drawLink(Framebuffer& fb, const RadioHost& host) const {
     LinkNotes notes;
-    notes.homeNet = host.hasHomeNetwork();
+    if (host.hasHomeNetwork()) notes.homeNet = host.homeNetworkName();
+    notes.beat = host.screenBeat();
     notes.peersOnly = host.linkAmbientStarved();
     drawLinkMode(fb, pick_, linkRow(host.linkMode()), notes);
 }

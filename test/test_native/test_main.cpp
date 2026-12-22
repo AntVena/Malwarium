@@ -886,6 +886,7 @@ int g_failures = 0;
     RUN(test_crew_picker_drops_networks_out_of_range)   \
     RUN(test_crew_screen_raises_scan_without_touching_config) \
     RUN(test_crew_screen_outlives_the_menu_idle_timer)   \
+    RUN(test_link_mode_picks_its_own_home_network)   \
     RUN(test_crew_exploit_in_combat_picker)             \
     RUN(test_save_v36_crew_roundtrip)                   \
     RUN(test_pedia_state_json_reveal_states)           \

@@ -118,9 +118,6 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
             head = "CHALLENGES YOU"; sub = "NO STAKES  NO EXPLOITS";
             secondary = "C REFUSE"; hint = "B FIGHT";
             break;
-        case PvpPhase::Caught:
-            head = "CAUGHT!"; sub = "DEFEND THE FLAG";
-            break;
         case PvpPhase::Arming:
             head = "SYNCING FIGHT"; sub = "AGREEING ON THE SEED";
             if (!flag) hint = "C CANCEL";
@@ -137,6 +134,7 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
             if (flag && !s.won && (s.challenger || !s.drawn)) sub = "LOCKED OUT OF IT";
             hint = "ANY BUTTON";
             break;
+        case PvpPhase::Caught:      // never here: this screen is one the fight cuts into
         case PvpPhase::Idle:
             break;
     }

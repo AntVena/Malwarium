@@ -496,7 +496,7 @@ because listening and announcing yourself are different things to agree to**:
   to other Malwaria nearby, which is what makes **PEERS** and 1v1 **duels** possible.
   Set it to **RESPONSIVE** and forget it: it stays silent, listens for a second or so every
   half minute, and wakes up to tell you when someone's holding a flag on your home network,
-  so you can take it back. Ten quiet minutes and it goes silent again.
+  so you can take it back. Pick that network right there on the LINK MODE page. Ten quiet minutes and it goes silent again.
 
 A friendly duel costs nothing and pays nothing: two devices agree on a seed and each
 replays the same fight locally. Nobody loses a pet. If one pet is lower level, it's raised

@@ -127,6 +127,7 @@ void CfgMenu::onDetail(CfgHost& host, const ButtonEvent& ev) {
         case CfgScreen::Audit:      follow(host, radio_.onAudit(host, ev)); break;
         case CfgScreen::PediaAp:    follow(host, radio_.onAp(host, ev)); break;
         case CfgScreen::Link:       follow(host, radio_.onLink(host, ev)); break;
+        case CfgScreen::HomeNet:    follow(host, radio_.onHomeNet(host, ev)); break;
         case CfgScreen::PediaQr:    follow(host, radio_.onPediaQr(host, ev)); break;
         case CfgScreen::Update:     follow(host, updates_.onButton(host, ev)); break;
         case CfgScreen::UpdateQr:   follow(host, updates_.onFlashQr(ev)); break;
@@ -182,6 +183,7 @@ void CfgMenu::drawDetail(Framebuffer& fb, const CfgHost& host) const {
         case CfgScreen::Audit: radio_.drawAudit(fb, host); break;
         case CfgScreen::PediaAp: radio_.drawAp(fb, host); break;
         case CfgScreen::Link: radio_.drawLink(fb, host); break;
+        case CfgScreen::HomeNet: radio_.drawHomeNet(fb, host); break;
         case CfgScreen::Update: updates_.draw(fb, host); break;
         case CfgScreen::UpdateQr: updates_.drawFlashQr(fb, host); break;
         case CfgScreen::PediaQr: radio_.drawPediaQr(fb, host); break;

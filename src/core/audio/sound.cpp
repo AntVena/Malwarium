@@ -40,6 +40,10 @@ constexpr SoundNote kBossStart[]   = {{A3, 90}, {REST, 30}, {A3, 90}, {REST, 30}
                                       {E4, 90}, {A4, 200}};
 constexpr SoundNote kCaught[]      = {{A5, 60}, {E5, 60}, {A5, 60}, {E5, 60}, {A5, 160}};
 constexpr SoundNote kHomeFlag[]    = {{E5, 80}, {A5, 80}, {REST, 60}, {E5, 80}, {A5, 80}};
+constexpr SoundNote kChallenge[]   = {{A5, 50}, {E6, 70}, {REST, 80}, {A5, 50}, {E6, 70}};
+// Three drum steps climbing into a held note, under the card sliding in and landing.
+constexpr SoundNote kVersus[]      = {{A3, 110}, {REST, 50}, {A3, 110}, {REST, 50}, {D4, 110},
+                                      {REST, 50}, {E4, 80}, {A4, 80}, {E5, 80}, {A5, 340}};
 constexpr SoundNote kHitDealt[]    = {{G6, 25}, {C6, 40}};
 constexpr SoundNote kHitTaken[]    = {{D4, 30}, {A3, 60}};
 constexpr SoundNote kBlocked[]     = {{E7, 15}, {REST, 15}, {E7, 15}};
@@ -101,6 +105,8 @@ constexpr SoundDef kSounds[] = {
     MAL_SOUND_ROW(Coin, Event, kCoin),
     MAL_SOUND_ROW(Caught, Alert, kCaught),
     MAL_SOUND_ROW(HomeFlag, Alert, kHomeFlag),
+    MAL_SOUND_ROW(Challenge, Alert, kChallenge),
+    MAL_SOUND_ROW(Versus, Event, kVersus),
 };
 
 #undef MAL_SOUND_ROW

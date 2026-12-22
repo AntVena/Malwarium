@@ -40,13 +40,20 @@ nickname and "N care mistakes · N days uptime · ...". The record needs to capt
 at CSF and retire time. | `save.h`'s `SaveRecord`, `game_lifecycle`, `pedia_state.cpp`'s
 archive block. | L | Save bump. |
 
+**Antivirus: give it viruses to thwart, or remove it.** A scan clears debuffs and the Replication
+Ghost, but nothing in the game ever raises a debuff, and the ghost only comes from a failed quick
+defrag, at critical Fragmentation, on a line that replicates. For any other pet it is a smaller defrag.
+Either infections get real sources (wild fights, bad downloads, the CTF) with effects worth curing,
+or MAINT loses the row and the ghost gets another cure. | `game_care.cpp`'s `resolveMaint`,
+`pet_model.cpp`'s `applyAntivirus`, `maint_screen.cpp`. | L | Needs the keep-or-cut decision first. |
+
 ### 1h. PvP and the handshake CTF
 
-- **A duel intro.** Both kinds of duel cut straight to the combat stage. Wants a versus beat: the two
-  pets, tags and crews facing off, and for a flag what is at stake. `CAUGHT!` is a text line on the
-  LINK page today and is the holder's half of it. Diff **M**.
-- **Duel sounds.** Only being caught has a cue of its own (`Sound::Caught`). Wants a challenge
-  arriving, the pre-fight sting, and a flag taken, defended or lost. Diff **S**.
+- **One home for LINK.** Its mode is in CFG > RADIO, challenges are on the Hacker face's LINK, and the
+  home network is reachable from both CREW and LINK MODE. Decide whether the settings live in CFG or
+  on LINK, and make setting up, finding someone and fighting them one continuous path. Diff **M**,
+  needs a design pass first.
+- **Verdict sounds.** A flag taken, defended or lost, and a duel won or lost. Diff **S**.
 - **A flag nearby announces itself to a hunter.** The alert covers the home network. A capture-mode
   operator still only learns of other flags by opening LINK, since an armed capture holds the radio
   and hears no HELLOs. Diff **M**.

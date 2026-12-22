@@ -54,6 +54,9 @@ struct Fight {
     // Anim ticks (kCombatAnimMs) since the last Combat::step: drawCombat's impact punch,
     // flash and damage pop decay off it.
     int hitBeat = 0;
+    // Anim ticks the versus card still has to run before a duel's first blow (kDuelIntroSteps);
+    // 0 = the fight is on. Each device runs its own.
+    int introLeft = 0;
     FightResult result;
 
     // The caller then opens `combat` (Combat::begin, or beginPvpBattle for a duel).

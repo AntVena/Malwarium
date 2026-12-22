@@ -22,6 +22,8 @@ namespace mal {
 
 class ContentRegistry;
 class Framebuffer;
+struct CrewDef;
+struct PvpSession;
 struct ShiboleetMeeting;
 struct SpriteData;
 
@@ -37,6 +39,8 @@ public:
     // A linked duel is resolving, and the guest's pet sits in Combat's enemy_ seat.
     virtual bool pvpFighting() const = 0;
     virtual bool combatLocalIsEnemySide() const = 0;
+    virtual const PvpSession* pvpSession() const = 0;
+    virtual const CrewDef* activeCrew() const = 0;
     // Whether the beaten rival dissolves, and which of its moves it could teach.
     virtual bool combatOutroEligible() const = 0;
     virtual uint32_t rivalTeachableMoveMask() const = 0;
@@ -78,6 +82,8 @@ public:
     int statsPage() const { return statsPage_; }
 
 private:
+    void endIntro(FightScreenHost& host);
+    void drawIntro(Framebuffer& fb, const FightScreenHost& host) const;
     void stepCamo(const FightScreenHost& host);
 
     // Which page of the mid-combat panel is showing: 0 closed, else 1..kCombatStatPages

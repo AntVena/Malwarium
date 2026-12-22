@@ -56,6 +56,8 @@ enum class Sound : uint8_t {
     Coin,
     Caught,
     HomeFlag,
+    Challenge,
+    Versus,
     Count,
 };
 

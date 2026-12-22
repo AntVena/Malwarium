@@ -34,6 +34,7 @@
 //             times, which is how to see a later window clear the countdown rule)
 //        dying (5/5 errors: the habitat's FAILING countdown and its rescue line)
 //        homeflag (the habitat's HOME NET FLAG alert)
+//        versus [chase|caught] [apex] (a duel's opening card)
 //        tipcard (the one-time CARE card the first menu summon opens; pairs with crit)
 //        nofood (empty the bag of anything edible; pairs with items, lockout, hungry)
 //        maint [detail] [stacker [seed:<n>|slide|drop|stop ...]] [run [step:<n>]]
@@ -277,6 +278,53 @@ static int writePanel(const Framebuffer& fb, const char* out, int beats) {
     return 0;
 }
 
+namespace {
+void stageVersus(Game& game, int argc, char** argv) {
+    const uint8_t macs[2][6] = {{2, 0, 0, 0, 0, 1}, {2, 0, 0, 0, 0, 2}};
+    const uint8_t ap[6] = {2, 1, 1, 1, 1, 1};
+    static Game rival{StartMode::Hatched,
+                      hasFlag(argc, argv, "apex") ? "goliauth" : "pingcub"};
+    const bool caught = hasFlag(argc, argv, "caught");
+    Game* const both[2] = {&game, &rival};
+    for (int i = 0; i < 2; ++i) {
+        Game& g = *both[i];
+        g.setLocalRadioMac(macs[i]);
+        g.setLinkMode(LinkMode::On);
+        g.setHomeNetwork(packPeerKey(ap), "HOMENET");
+        g.joinCrew(i);
+        g.tick(1000);
+        for (int n = 0; n < 40 && !g.linkScreenOpen(); ++n) {
+            if (n == 0) g.onButton({Button::A, true, true});
+            g.onButton({hackerCarouselSlots()[g.cursor()].id == HackerSlotId::Link &&
+                                g.nav() == Game::Nav::Cursor
+                            ? Button::B
+                            : Button::A,
+                        true, false});
+        }
+    }
+    rival.setHackerTag("NETRUNNER_99");
+    if (caught || hasFlag(argc, argv, "chase")) {
+        Game& holder = caught ? game : rival;
+        holder.setAuditCaptureEnabled(true);
+        holder.registerHandshake(ap);
+    }
+    for (int i = 0; i < 2; ++i) {
+        PeerHello h;
+        both[1 - i]->buildPeerHello(&h);
+        both[i]->meetPeer(packPeerKey(macs[1 - i]), h);
+    }
+    (caught ? rival : game).pvpChallenge(packPeerKey(macs[caught ? 0 : 1]));
+    for (int round = 0; round < 6 && !game.pvpFighting(); ++round)
+        for (int i = 0; i < 2; ++i) {
+            uint8_t to[6], buf[kPvpFrameCap];
+            size_t len = 0;
+            while (both[i]->takePvpOut(to, buf, sizeof(buf), &len))
+                both[1 - i]->onPvpFrame(macs[i], buf, len);
+            both[1 - i]->pvpAcceptChallenge();
+        }
+}
+}  // namespace
+
 int main(int argc, char** argv) {
     int beats = (argc > 1) ? std::atoi(argv[1]) : 0;
     const char* out = (argc > 2) ? argv[2] : "frame.ppm";
@@ -372,6 +420,10 @@ int main(int argc, char** argv) {
         h.flagSecs = 92;
         game.meetPeer(0x02AABBCC0001ull, h);
     }
+    // "versus" is a duel's opening card, played for real against a second game: "caught" has
+    // it come for a flag this device holds, "chase" for one it wants, "apex" brings the
+    // widest rival. The frame count runs the slide.
+    if (hasFlag(argc, argv, "versus")) stageVersus(game, argc, argv);
     if (hasFlag(argc, argv, "sinkhole")) game.inventory().add("sinkhole_trap", 1);
     // Creature levels: grind XP to ~level 8 so STAT's LVL n + the stat points
     // (and the Rollback picker) render populated.

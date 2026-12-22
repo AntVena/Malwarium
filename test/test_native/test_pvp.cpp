@@ -301,6 +301,18 @@ void test_pvp_two_devices_duel_end_to_end() {
     CHECK(std::strcmp(a.combat().enemy().name, b.combat().enemy().name) == 0);
     CHECK(std::strcmp(a.combat().player().name, a.combat().enemy().name) != 0);
 
+    // Both open on the versus card, and no blow lands under it. It ends by itself or on a
+    // press, which does nothing else.
+    const int opening = b.combat().enemy().health + b.combat().player().health;
+    for (int i = 0; i < kDuelIntroSteps - 1; ++i) b.tick(t += kCombatAnimMs);
+    CHECK(b.fight().introLeft > 0);
+    CHECK(b.combat().enemy().health + b.combat().player().health == opening);
+    b.tick(t += kCombatAnimMs);
+    CHECK(b.fight().introLeft == 0);
+    a.onButton(press(Button::A));
+    CHECK(a.fight().introLeft == 0);
+    CHECK(a.combat().enemy().health == b.combat().enemy().health);
+
     // Neither screen can pause or bail: A+C is inert and C does not flee.
     a.onButton({Button::A, true, true});
     CHECK(!a.combat().overrideOpen());

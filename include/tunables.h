@@ -1105,6 +1105,12 @@ constexpr int kHackerRankUpBitsReward = 128;   // flat Bits per rank gained
 constexpr uint32_t kAuditHotBroadcastMs   = 2u * 60u * 1000u;   // "hot" broadcast window
 constexpr uint32_t kAuditRearmCooldownMs  = 15u * 1000u;        // seal -> re-arm cooldown 
 
+// The versus card a duel opens on (core/ui/duel_intro.h), in kCombatAnimMs ticks. A press
+//     skips it, but a caught holder's only after kDuelIntroCaughtSteps: theirs was meant
+//     for the screen the fight cut into.
+constexpr int kDuelIntroSteps = 24;
+constexpr int kDuelIntroCaughtSteps = 12;
+
 // The handshake CTF (game_flag.cpp). A hot capture is a flag other operators can duel
 //     for. A loser is locked out of that flag for kFlagLockoutMs of awake time, longer
 //     than any window it could still be held in, so each loss takes one operator out of
@@ -1117,7 +1123,6 @@ constexpr int kFlagLockCap = 8;
 // A held flag parks the radio on LINK so a chaser can reach it, and steps off this often
 // for the sweep that proves the holder is still in range of the network.
 constexpr uint32_t kFlagSweepMs = 30u * 1000u;
-constexpr uint32_t kFlagCaughtHoldMs = 1500;    // CAUGHT! reads before the fight opens
 constexpr uint32_t kFlagVerdictHoldMs = 6000;   // the verdict, then back to what was up
 
 // LINK's RESPONSIVE mode (core/net/link_watch.h). The listen has to outlast one beacon

@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 
+#include "core/net/peer_link.h"
 #include "core/net/pvp_link.h"
 
 namespace mal {
@@ -37,6 +38,9 @@ struct PvpSession {
     uint64_t peerKey = 0;               // opponent's packed radio MAC
     uint8_t peerMac[6] = {0};           // ...and the raw form, for addressing replies
     char peerTag[kPvpTagCap] = {0};     // their HackerTag, for every line the UI draws
+    // Their crew, off the last beacon heard from them. Empty: none, or never heard.
+    char peerCrew[kPeerCrewCap] = {0};
+    bool peerCrewRed = false;
     PvpFighter local;                   // our own spec: encoded, then built FROM
     PvpFighter remote;                  // theirs, as decoded off the wire
     bool challenger = false;            // we opened the session, so we already sent our
@@ -76,6 +80,8 @@ struct PvpSession {
         return s;
     }
     bool staked() const { return flagNonce != 0; }
+    // The flag is ours to defend, and the fight was not our choice.
+    bool caught() const { return staked() && !challenger; }
     // A new phase restarts its timeout.
     void enter(PvpPhase p, uint32_t nowMs) {
         phase = p;

@@ -160,19 +160,13 @@ bool Game::flagInviteValid(const PvpFrame& f) const {
 }
 
 // A decided flag fight waiting to be shown (PvpPhase::Caught): first for a screen it can cut
-// into, however long that takes, then for CAUGHT! to be read. The chaser is not waiting on
-// any of it.
+// into, however long that takes. The chaser is not waiting on it.
 void Game::caughtTick() {
     if (nav_ == Nav::ModalCSF) {   // the pet that would have fought is gone
         settleFlagDuel();
         endPvpSession("DUEL INTERRUPTED", PvpNotice::Silent);
         return;
     }
-    if (caughtFrom_ && linkScreenOpen()) {
-        if (nowMs_ - pvp_->phaseStartMs >= kFlagCaughtHoldMs) startPvpBattle();
-        return;
-    }
-    caughtFrom_.reset();           // a modal cut across CAUGHT!: queue behind it again
     if (screenRow(nav_).caught == Caught::Interrupts) catchHolder();
 }
 
@@ -191,14 +185,12 @@ void Game::openLinkScreen(uint64_t focus) {
 void Game::catchHolder() {
     caughtFrom_.reset(new CaughtFrom{face_, nav_, cursor_, fight_});
     openLinkScreen();
-    pvp_->enter(PvpPhase::Caught, nowMs_);
     screenWake_ = true;
     lastInputMs_ = nowMs_;
     char line[28];
     std::snprintf(line, sizeof(line), "CAUGHT BY %s", pvp_->peerTag);
     log_.push(LogEventType::ItemUsed, line);
-    playSound(Sound::Caught);
-    dirty_ = true;
+    startPvpBattle();
 }
 
 void Game::resumeCaught() {

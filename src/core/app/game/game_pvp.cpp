@@ -319,7 +319,12 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     }
     pvpStatus_[0] = '\0';
     dirty_ = true;
-    if (f.staked()) sendPvpAcceptance();   // not a choice
+    if (f.staked()) {
+        sendPvpAcceptance();   // not a choice
+    } else {
+        playSound(Sound::Challenge);
+        screenWake_ = true;
+    }
     return true;
 }
 
@@ -451,6 +456,11 @@ void Game::startPvpBattle() {
     const PvpFighter& host = p.host ? p.local : p.remote;
     const PvpFighter& guest = p.host ? p.remote : p.local;
     fight_ = Fight::started(FightCaller::Duel);
+    fight_.introLeft = kDuelIntroSteps;
+    if (const PeerHello* h = peerSightings_.find(p.peerKey, nowMs_)) {
+        std::snprintf(p.peerCrew, sizeof(p.peerCrew), "%s", h->crewName);
+        p.peerCrewRed = h->crewRed;
+    }
     beginPvpBattle(fight_.combat, registry_, host, guest, p.seed);
     // The one fight in the game whose opponent is a real species rather than a
     // malbeast/boss/dummy spec, so it is the one that can reveal a creature the
@@ -468,7 +478,7 @@ void Game::startPvpBattle() {
     p.enter(PvpPhase::Fighting, nowMs_);
     nav_ = Nav::Combat;
     dirty_ = true;
-    playSound(Sound::CombatStart);
+    playSound(p.caught() ? Sound::Caught : Sound::Versus);
 }
 
 void Game::finishPvpBattle() {

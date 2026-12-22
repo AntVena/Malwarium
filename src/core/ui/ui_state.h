@@ -86,7 +86,7 @@ enum class MenuIdle : uint8_t { Collapses, Lingers, Holds, BySlot };
 
 enum class CfgScreen { SysInfo, HackerTag, Titles,
                        Device, UiMode, CareAlerts, Brightness, Sound, Volume, Theme, Background, Tips, Travel, FormatSd,
-                       Radio, Audit, Link, PediaAp, PediaQr,
+                       Radio, Audit, Link, HomeNet, PediaAp, PediaQr,
                        Update, UpdateQr, ResetHatch, FactoryReset };
 
 // The ITEMS list's active tab. Two axes share the field: the base cycle walks the

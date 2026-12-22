@@ -724,6 +724,41 @@ void test_crew_screen_outlives_the_menu_idle_timer() {
     CHECK(!g.radioScanWanted());                          // radio handed back on collapse
 }
 
+// CFG's LINK MODE chooses the home network itself: RESPONSIVE with none asks for one, and is
+// switched on by the choice and not by backing out. HOME NET changes it later.
+void test_link_mode_picks_its_own_home_network() {
+    const uint8_t ap[6] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x55};
+    Game g{StartMode::Hatched};
+    g.tick(1000);
+    enterCfgTarget(g, CfgScreen::Link);
+    g.onButton(press(Button::A));                         // RESPONSIVE
+    CHECK(!g.radioScanWanted());
+    g.onButton(press(Button::B));
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet && g.linkMode() == LinkMode::Off);
+    CHECK(g.radioScanWanted() && g.radioScreenOpen());
+    uint32_t t = 1000;
+    for (int i = 0; i < 8; ++i) g.tick(t += kAutoDefocusMs);
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet && g.radioScanWanted());   // outlives a sweep
+
+    g.onButton(press(Button::B));                         // nothing in range yet
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet);
+    tapC(g);
+    CHECK(g.cfgScreen() == CfgScreen::Link && g.linkMode() == LinkMode::Off);
+
+    g.onButton(press(Button::B));
+    g.registerNetwork(ap, "HOME_AP");
+    g.onButton(press(Button::B));
+    CHECK(g.cfgScreen() == CfgScreen::Link && g.linkMode() == LinkMode::Responsive);
+    CHECK(std::strcmp(g.homeNetworkName(), "HOME_AP") == 0);
+
+    g.onButton(press(Button::A));                         // ON
+    g.onButton(press(Button::A));                         // HOME NET
+    g.onButton(press(Button::B));
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet);
+    g.onButton(press(Button::B));
+    CHECK(g.linkMode() == LinkMode::Responsive);          // the mode is left alone
+}
+
 // PEERS needs the same reprieve as CREW, and for a sharper reason: two devices only
 // discover each other while BOTH have their radios up, so a screen that collapses on
 // the standard 5s budget can leave an operator reading a list on a device that has

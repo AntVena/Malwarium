@@ -249,15 +249,17 @@ enum class OnOff : uint8_t { Off, On };
 // names the SSID + landing URL so the player knows what to connect to.
 void drawApToggle(Framebuffer& fb, int pick, OnOff current);
 
-// L3 pet-to-pet LINK mode, OFF / RESPONSIVE / ON (rows, in that order). Its copy leads with
+// L3 pet-to-pet LINK mode, OFF / RESPONSIVE / ON (rows, in that order), then HOME NET. Its copy leads with
 // what it transmits: announcing identity is a different consent from the AUDIT ladder's
 // listening, so the screen has to say so rather than let the player infer it from the row name.
 struct LinkNotes {
-    bool homeNet = false;     // RESPONSIVE guards the CREW home network, so it needs one
+    const char* homeNet = "";   // the network RESPONSIVE guards; empty = none chosen
+    int beat = 0;               // scrolls a long name
     // Ambient discovery borrows the audit scan's radio window, so with the scan off LINK only
     // meets anyone while PEERS is open.
     bool peersOnly = false;
 };
+constexpr int kLinkHomeRow = kLinkModeCount;
 void drawLinkMode(Framebuffer& fb, int pick, int current, const LinkNotes& notes);
 
 // L3 update check, and the ONLY screen that ever puts this device on a network.

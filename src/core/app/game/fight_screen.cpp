@@ -1,11 +1,16 @@
 #include "core/app/game/fight_screen.h"
 
+#include <algorithm>
+
+#include "core/content/content_crews.h"
 #include "core/content/registry.h"
 #include "core/render/camo.h"
 #include "core/render/canvas.h"   // kCombatAnimMs: the stage clock
 #include "core/render/sprite.h"
+#include "core/model/pvp_session.h"
 #include "core/model/shiboleet_meeting.h"
 #include "core/ui/combat_screen.h"
+#include "core/ui/duel_intro.h"
 #include "core/ui/swarm_view.h"
 
 namespace mal {
@@ -13,7 +18,14 @@ namespace mal {
 // --- Input -------------------------------------------------------------------
 
 void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
-    Combat& combat = host.liveFight().combat;
+    Fight& fight = host.liveFight();
+    if (fight.introLeft > 0) {
+        const PvpSession* s = host.pvpSession();
+        if (!s || !s->caught() || kDuelIntroSteps - fight.introLeft >= kDuelIntroCaughtSteps)
+            endIntro(host);
+        return;
+    }
+    Combat& combat = fight.combat;
     // Once resolved, the result beat waits for B/C to return to the caller.
     if (combat.outcome() != Combat::Outcome::Ongoing) {
         if (ev.button == Button::B || ev.button == Button::C) host.finishCombat();
@@ -75,6 +87,11 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
     }
 }
 
+void FightScreen::endIntro(FightScreenHost& host) {
+    host.liveFight().introLeft = 0;
+    host.playSound(Sound::CombatStart);
+}
+
 // --- The stage clock -----------------------------------------------------------
 
 void FightScreen::closed(uint32_t nowMs) {
@@ -89,6 +106,10 @@ bool FightScreen::tick(FightScreenHost& host, uint32_t nowMs) {
     if (nowMs - lastAnimMs_ < static_cast<uint32_t>(kCombatAnimMs)) return false;
     lastAnimMs_ = nowMs;
     animBeat_++;
+    if (host.fight().introLeft > 0) {
+        if (--host.liveFight().introLeft == 0) endIntro(host);
+        return true;
+    }
     host.liveFight().hitBeat++;
     // A guardian's SWARM is a fighter, so it moves on the clock the fighters move on
     // rather than on the dissolve's: the stage is an ~8fps screen, and a body stepping
@@ -138,7 +159,37 @@ void FightScreen::stepCamo(const FightScreenHost& host) {
 
 // --- Draw ----------------------------------------------------------------------
 
+void FightScreen::drawIntro(Framebuffer& fb, const FightScreenHost& host) const {
+    const PvpSession* s = host.pvpSession();
+    if (!s) return;
+    const Combat& combat = host.fight().combat;
+    const bool flip = host.combatLocalIsEnemySide();
+    const auto seat = [&](const Combatant& c, const char* tag) {
+        DuelIntroSide side;
+        side.sprite = host.content().sprite(c.spriteName);
+        side.petName = c.name;
+        side.tag = tag;
+        return side;
+    };
+    DuelIntroView v;
+    v.local = seat(flip ? combat.enemy() : combat.player(), s->local.tag);
+    v.rival = seat(flip ? combat.player() : combat.enemy(), s->peerTag);
+    if (const CrewDef* c = host.activeCrew()) {
+        v.local.crewName = c->displayName;
+        v.local.crewRed = c->team == CrewTeam::Red;
+    }
+    v.rival.crewName = s->peerCrew;
+    v.rival.crewRed = s->peerCrewRed;
+    v.level = std::max(s->local.level, s->remote.level);
+    v.flag = s->staked();
+    v.caught = s->caught();
+    v.step = kDuelIntroSteps - host.fight().introLeft;
+    v.beat = host.screenBeat();
+    drawDuelIntro(fb, v);
+}
+
 void FightScreen::draw(Framebuffer& fb, const FightScreenHost& host) const {
+    if (host.fight().introLeft > 0) { drawIntro(fb, host); return; }
     const Combat& combat = host.fight().combat;
     const ContentRegistry& registry = host.content();
     // In a duel BOTH combatants are remote-describable pets, so the player-side sprite

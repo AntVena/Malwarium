@@ -228,6 +228,7 @@ void Game::stepHomeBeat() {
 // frenzy instead of ticking at one flat cadence. The A "SKIP" fast-forward steps
 // immediately, bypassing this pace. Once resolved it parks on the result beat.
 void Game::stepCombatBeat() {
+    if (fight_.introLeft > 0) return;
     if (fight_.combat.outcome() == Combat::Outcome::Ongoing) {
         if (!fight_.combat.overrideOpen() && ++fight_.turnBeat >= combatBeatsForTurn())
             advanceCombatTurn();

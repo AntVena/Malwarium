@@ -215,6 +215,8 @@ CfgScreen cfgParentGroup(CfgScreen s) {
         case CfgScreen::PediaAp:
         case CfgScreen::PediaQr:
             return CfgScreen::Radio;
+        case CfgScreen::HomeNet:
+            return CfgScreen::Link;
         // Not a group child (UPDATES is a plain L3 screen), but backing out to it
         // is what leaves the cursor on the row that opened the code.
         case CfgScreen::UpdateQr:
@@ -888,11 +890,21 @@ void drawLinkMode(Framebuffer& fb, int pick, int current, const LinkNotes& notes
     drawText(fb, kMargin, 42, "YOUR TAG, PET AND CREW.", palColor(Pal::WARN));
     const Rung rungs[3] = {{"OFF", "RADIO IDLE"},
                            {"RESPONSIVE",
-                            notes.homeNet ? "WAKES FOR HOME NET FLAGS" : "SET A HOME NET IN CREW"},
+                            "WAKES FOR HOME NET FLAGS"},
                            {"ON", "ALWAYS. COSTS BATTERY"}};
     drawLadder(fb, rungs, pick, current);
+    // What RESPONSIVE guards, and the way to choose it: B here, or on RESPONSIVE with none.
+    const int y = 162;
+    if (pick == kLinkHomeRow) {
+        fb.fillRect(4, y - 4, kActiveW - 8, 18, palColor(Pal::TRACK));
+        drawRowCursor(fb, 8, y, palColor(Pal::ACCENT));
+    }
+    const bool set = notes.homeNet[0] != '\0';
+    drawLabelValue(fb, 24, y, "HOME NET", palColor(Pal::INK), set ? notes.homeNet : "PICK ONE",
+                   palColor(set ? Pal::INK_DIM : Pal::WARN), notes.beat,
+                   scrollWhen(pick == kLinkHomeRow));
     if (notes.peersOnly)
-        drawText(fb, kMargin, 166, "SCAN OFF: MEETS ON PEERS", palColor(Pal::WARN));
+        drawText(fb, kMargin, 184, "SCAN OFF: MEETS ON PEERS", palColor(Pal::WARN));
 }
 
 // What each scope loses, then what else it does, in that order: the loss is the decision

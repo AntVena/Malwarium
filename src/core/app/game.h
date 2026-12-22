@@ -878,14 +878,15 @@ public:
         return face_ == Face::Hacker && nav_ == Nav::Submenu &&
                enteredHackerId() == HackerSlotId::Crew;
     }
+    // Either home for the home-network picker: CREW, or CFG's LINK MODE.
+    bool netPickerOpen() const { return crewScreenOpen() || cfgPageUp(CfgScreen::HomeNet); }
     // What the RADIO should do right now, as opposed to netScanEnabled()'s persisted
     // player opt-in: the passive discovery scan also runs, unconditionally, while the
-    // CREW screen is open, so picking a home network never needs a detour into CFG to
-    // arm the scan. Closing the screen returns the radio to the mode CFG sets. This
+    // home-network picker can be up, so choosing one never needs a detour to arm the scan. Closing the screen returns the radio to the mode CFG sets. This
     // raises the SCAN only; the handshake CAPTURE opt-in is untouched and stays
     // strictly explicit. The RadioArbiter still decides who actually owns the radio,
     // so a live AP or capture owner continues to stand this down.
-    bool radioScanWanted() const { return settings_.netScan || crewScreenOpen(); }
+    bool radioScanWanted() const { return settings_.netScan || netPickerOpen(); }
     // The persisted CFG opt-in itself: what the AUDIT row shows and the save stores,
     // and the baseline radioScanWanted() reads. registerNetwork() is how a heard AP
     // feeds back in from the device tier's WiFi.scanNetworks().
@@ -943,7 +944,8 @@ public:
     uint32_t msUntilLinkListen(uint32_t nowMs) const { return linkWatch_.msUntilListen(nowMs); }
     // Somebody else's flag on this operator's home network, null when there is none.
     const HomeFlag* homeFlag() const { return homeFlag_ ? &*homeFlag_ : nullptr; }
-    // True once per event the operator has seconds to answer, a home flag or being caught:
+    // True once per event the operator has seconds to answer (a home flag, a challenge, being
+    // caught):
     // the panel wakes for these whatever the sound mode.
     bool takeScreenWake() { return std::exchange(screenWake_, false); }
 
@@ -957,7 +959,7 @@ public:
     // one entry here NOT derived from a screen: it holds the association itself, so the
     // panel must stay up to report a download the operator is watching.
     bool radioScreenOpen() const {
-        return crewScreenOpen() || peersScreenOpen() || linkScreenOpen() ||
+        return netPickerOpen() || peersScreenOpen() || linkScreenOpen() ||
                pvpSessionLive() || netConnectWanted();
     }
     LinkMode linkMode() const override { return settings_.link; }
