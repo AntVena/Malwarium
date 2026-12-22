@@ -120,11 +120,11 @@ void test_save_mod_count_for_a_retired_wire_is_dropped() {
 // the met operators themselves ride the SD-backed PeerLedger.
 void test_save_v37_link_roundtrip() {
     SaveData a; std::strcpy(a.active.id, "paypup"); a.active.generation = 1;
-    a.settings.linkEnabled = true;
+    a.settings.linkMode = 1;
     auto blob = serializeSave(a);
     SaveData out;
     CHECK(deserializeSave(blob, out));
-    CHECK(out.settings.linkEnabled);
+    CHECK(out.settings.linkMode == 1);
 }
 
 // The v38 byte is RESERVED: it held a standing internet opt-in and no longer means
@@ -134,12 +134,12 @@ void test_save_v37_link_roundtrip() {
 void test_save_v38_net_slot_is_reserved() {
     SaveData a; std::strcpy(a.active.id, "paypup"); a.active.generation = 1;
     a.netReserved = true;                       // whatever a caller puts here...
-    a.settings.linkEnabled = true;
+    a.settings.linkMode = 1;
     auto blob = serializeSave(a);
     SaveData out;
     CHECK(deserializeSave(blob, out));
     CHECK(!out.netReserved);                    // ...never survives the round trip
-    CHECK(out.settings.linkEnabled);                     // the v37 field ahead of it still does
+    CHECK(out.settings.linkMode == 1);                     // the v37 field ahead of it still does
 
     // The slot still occupies its byte, so everything appended behind it lands where
     // the reader expects. A v39 field is the nearest one to prove that with.
@@ -210,12 +210,12 @@ void test_save_defers_when_the_heap_is_too_low() {
     CHECK(low.saveHeapFloor() == kSaveHeapFloorBytes);
     low.setHeapProbe([]() -> uint32_t { return kSaveHeapFloorBytes; });
     CHECK(low.saveHasHeadroom());
-    low.setLinkEnabled(true);
+    low.setLinkMode(LinkMode::On);
     for (int i = 51; i <= 90; ++i) low.tick(i * 1000);
     CHECK(low.saveSchedule().deferred() == 0);
     SaveData after;
     CHECK(deserializeSave(store.bytes(), after));
-    CHECK(after.settings.linkEnabled);
+    CHECK(after.settings.linkMode == 1);
 }
 
 // A write the STORE refused is not a write. Counting it as one is what makes the
@@ -236,12 +236,12 @@ void test_a_refused_write_is_not_a_save() {
 
     // Now the medium starts refusing, and the state moves on without it.
     store.refuse = true;
-    g.setLinkEnabled(true);
+    g.setLinkMode(LinkMode::On);
     CHECK(!g.saveNow());                                 // reported, not swallowed
     CHECK(g.saveSchedule().writesFailed() > 0);
     SaveData stale;
     CHECK(deserializeSave(store.bytes(), stale));
-    CHECK(!stale.settings.linkEnabled);                           // flash is behind RAM: the revert
+    CHECK(stale.settings.linkMode == 0);                           // flash is behind RAM: the revert
 
     // It keeps trying rather than giving up, and NOT once per beat. A store that just
     // said no is not one to hammer, so the retries are paced by the same debounce every
@@ -260,7 +260,7 @@ void test_a_refused_write_is_not_a_save() {
     CHECK(g.saveNow());
     SaveData caught;
     CHECK(deserializeSave(store.bytes(), caught));
-    CHECK(caught.settings.linkEnabled);
+    CHECK(caught.settings.linkMode == 1);
 }
 
 // The reported shape of it, end to end. A hatch persists IMMEDIATELY, and that one call
@@ -308,15 +308,15 @@ void test_a_hatch_the_store_refused_still_reaches_flash() {
 // among them: it has no standing consent to be independent of.
 void test_radio_consents_are_independent() {
     Game g{StartMode::Hatched};
-    CHECK(!g.linkEnabled() && !g.apEnabled() && !g.netScanEnabled());  // default OFF
+    CHECK(g.linkMode() == LinkMode::Off && !g.apEnabled() && !g.netScanEnabled());  // default OFF
 
-    g.setLinkEnabled(true);
-    CHECK(g.linkEnabled());
+    g.setLinkMode(LinkMode::On);
+    CHECK(g.linkMode() == LinkMode::On);
     CHECK(!g.apEnabled());        // announcing never implies hosting
     CHECK(!g.netScanEnabled());   // nor listening
 
     g.setApEnabled(true);
-    CHECK(g.linkEnabled());       // and hosting never revokes announcing
+    CHECK(g.linkMode() == LinkMode::On);       // and hosting never revokes announcing
 }
 
 // Nothing persisted may leave this device able to reach the 'net. The association

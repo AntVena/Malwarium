@@ -33,6 +33,7 @@
 //             order; 0 arrival, 1 gauntlet, 2 cleared, 3 departure; "scroll" takes B n
 //             times, which is how to see a later window clear the countdown rule)
 //        dying (5/5 errors: the habitat's FAILING countdown and its rescue line)
+//        homeflag (the habitat's HOME NET FLAG alert)
 //        tipcard (the one-time CARE card the first menu summon opens; pairs with crit)
 //        nofood (empty the bag of anything edible; pairs with items, lockout, hungry)
 //        maint [detail] [stacker [seed:<n>|slide|drop|stop ...]] [run [step:<n>]]
@@ -177,6 +178,7 @@
 #include <vector>
 
 #include "tunables.h"
+#include "core/net/flag_wire.h"
 #include "core/app/game.h"
 #include "core/content/content_arcade.h"
 #include "core/content/content_crews.h"   // kCrews: the widest name the PROFILE holds
@@ -358,6 +360,18 @@ int main(int argc, char** argv) {
     }
     // "dying" puts the pet at 5/5 errors, so the habitat shows its FAILING countdown.
     if (hasFlag(argc, argv, "dying")) game.model().setCareMistakes(kCareDying);
+    // "homeflag" has a nearby operator holding a flag on this device's home network.
+    if (hasFlag(argc, argv, "homeflag")) {
+        const uint64_t home = 0x02AABBCCDDEEull;
+        game.setHomeNetwork(home, "HOMENET");
+        game.setLinkMode(LinkMode::Responsive);
+        PeerHello h;
+        std::snprintf(h.tag, sizeof(h.tag), "NETRUNNER_99");
+        h.flagNonce = 7;
+        h.flagDigest = flagDigest(home, h.flagNonce);
+        h.flagSecs = 92;
+        game.meetPeer(0x02AABBCC0001ull, h);
+    }
     if (hasFlag(argc, argv, "sinkhole")) game.inventory().add("sinkhole_trap", 1);
     // Creature levels: grind XP to ~level 8 so STAT's LVL n + the stat points
     // (and the Rollback picker) render populated.
@@ -769,7 +783,7 @@ int main(int argc, char** argv) {
             // non-selectable UPDATE row appears.
             if (hasFlag(argc, argv, "all")) {
                 game.setAuditMode(Game::AuditMode::ScanCapture);
-                game.setLinkEnabled(true);
+                game.setLinkMode(LinkMode::On);
                 game.setApEnabled(true);
                 game.setNetProvisioned(true);
                 game.setUpdateManifestUrl("http://malwarium.local:8000/dist/manifest.json");

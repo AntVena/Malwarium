@@ -13,7 +13,7 @@
 //
 // A new capture opens a FLAG on its BSSID and goes Hot. While Hot the flag rides the
 // HELLO beacon as a digest (flag_wire.h), and any operator in capture mode whose own scan
-// matches the digest can challenge for it in a LINK duel (game_pvp.cpp). The holder is
+// matches the digest, or whose home network it is, can challenge for it in a LINK duel (game_pvp.cpp). The holder is
 // running with it, so it does not get to refuse: a chaser pulls it off whatever screen it is
 // on (or takes the turn after it, where the screen cannot be cut into), and the screen
 // comes back after the fight. A winning challenger takes the flag and goes Hot on a fresh window; the loser is locked out of
@@ -74,9 +74,16 @@ uint32_t Game::heldFlagSecs() const {
 }
 
 bool Game::peerFlagOpen(uint64_t key, uint64_t* bssid) const {
-    if (flag_ || !auditCapture_.enabled()) return false;
+    if (flag_) return false;
     const PeerHello* h = peerSightings_.find(key, nowMs_);
     if (!h || !h->hasFlag()) return false;
+    // Home needs neither capture mode nor a scan: anyone may defend their own network.
+    if (homeFlagHeld(*h)) {
+        if (op_.cant.flagLocked(op_.homeNetworkKey, lifetimeUptimeMs())) return false;
+        if (bssid) *bssid = op_.homeNetworkKey;
+        return true;
+    }
+    if (!auditCapture_.enabled()) return false;
     const NetworkSightings::Sighting* nets[kNetVisibleCap];
     const int n = networkSightings_.inRange(nets, kNetVisibleCap, nowMs_);
     for (int i = 0; i < n; ++i) {
@@ -86,6 +93,57 @@ bool Game::peerFlagOpen(uint64_t key, uint64_t* bssid) const {
         return true;
     }
     return false;
+}
+
+bool Game::homeFlagHeld(const PeerHello& h) const {
+    return hasHomeNetwork() && h.hasFlag() &&
+           flagDigest(op_.homeNetworkKey, h.flagNonce) == h.flagDigest;
+}
+
+void Game::homeWatchTick() {
+    if (settings_.link == LinkMode::Off || !hasHomeNetwork()) {
+        linkWatch_ = LinkWatch{};
+        homeFlag_.reset();
+        return;
+    }
+    // Each listen would tear an armed capture's radio down mid-handshake.
+    if (settings_.link != LinkMode::Responsive || auditCapture_.armed()) linkWatch_.pause();
+    else linkWatch_.tick(nowMs_);
+    if (pvpSessionLive() || flagCatchable()) linkWatch_.notePlay(nowMs_);
+
+    const uint32_t shown = homeFlag_ ? homeFlag_->nonce : 0;
+    if (homeFlag_) {
+        const PeerHello* h = peerSightings_.find(homeFlag_->holder, nowMs_);
+        if ((h && h->flagNonce != shown) || static_cast<int32_t>(nowMs_ - homeFlag_->endsMs) >= 0)
+            homeFlag_.reset();
+    }
+    const PeerSightings::Sighting* near[kPeerVisibleCap];
+    const int n = peerSightings_.inRange(near, kPeerVisibleCap, nowMs_);
+    for (int i = 0; i < n; ++i) {
+        const PeerHello& h = near[i]->hello;
+        const uint32_t endsMs = near[i]->lastSeenMs + h.flagSecs * 1000u;
+        if (!homeFlagHeld(h) || static_cast<int32_t>(nowMs_ - endsMs) >= 0) continue;
+        linkWatch_.notePlay(nowMs_);
+        if (!peerFlagOpen(near[i]->key, nullptr) || !pet_.creature || inEggPhase()) continue;
+        HomeFlag f;
+        f.holder = near[i]->key;
+        f.nonce = h.flagNonce;
+        f.endsMs = endsMs;
+        std::snprintf(f.tag, sizeof(f.tag), "%s", h.tag[0] ? h.tag : "UNKNOWN OP");
+        homeFlag_ = f;
+        if (f.nonce != shown) {
+            char line[28];
+            std::snprintf(line, sizeof(line), "%s HAS YOUR NET", f.tag);
+            log_.push(LogEventType::ItemUsed, line);
+            playSound(Sound::HomeFlag);
+            screenWake_ = true;
+        }
+        break;
+    }
+    // Taken back, or lost trying: either way there is nothing left to call the operator to.
+    if (homeFlag_ && (flag_ || op_.cant.flagLocked(op_.homeNetworkKey, lifetimeUptimeMs())))
+        homeFlag_.reset();
+    if ((homeFlag_ ? homeFlag_->nonce : 0) != shown) dirty_ = true;
 }
 
 void Game::noteScanSweepDone(bool harvested) {
@@ -118,14 +176,23 @@ void Game::caughtTick() {
     if (screenRow(nav_).caught == Caught::Interrupts) catchHolder();
 }
 
-void Game::catchHolder() {
-    caughtFrom_.reset(new CaughtFrom{face_, nav_, cursor_, fight_});
+void Game::openLinkScreen(uint64_t focus) {
     face_ = Face::Hacker;
     cursor_ = 0;
     while (enteredHackerId() != HackerSlotId::Link) ++cursor_;
     nav_ = Nav::Submenu;
-    link_.enter();
+    const PeerSightings::Sighting* near[kPeerVisibleCap];
+    int row = peerSightings_.inRange(near, kPeerVisibleCap, nowMs_);   // the list's own order
+    while (row > 0 && near[row - 1]->key != focus) --row;
+    link_.enter(row > 0 ? row - 1 : 0);
+    dirty_ = true;
+}
+
+void Game::catchHolder() {
+    caughtFrom_.reset(new CaughtFrom{face_, nav_, cursor_, fight_});
+    openLinkScreen();
     pvp_->enter(PvpPhase::Caught, nowMs_);
+    screenWake_ = true;
     lastInputMs_ = nowMs_;
     char line[28];
     std::snprintf(line, sizeof(line), "CAUGHT BY %s", pvp_->peerTag);

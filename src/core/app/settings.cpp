@@ -43,7 +43,7 @@ bool Settings::setNetScan(bool on) { return change(netScan, on); }
 
 bool Settings::setAp(bool on) { return change(ap, on); }
 
-bool Settings::setLink(bool on) { return change(link, on); }
+bool Settings::setLink(LinkMode m) { return change(link, m); }
 
 SaveSettings Settings::saved() const {
     SaveSettings s;
@@ -55,7 +55,7 @@ SaveSettings Settings::saved() const {
     s.exploreSound = exploreSound ? 1 : 0;
     s.netScanEnabled = netScan ? 1 : 0;
     s.apEnabled = ap ? 1 : 0;
-    s.linkEnabled = link;
+    s.linkMode = static_cast<uint8_t>(link);
     std::snprintf(s.theme, sizeof(s.theme), "%s", kPalThemeNames[theme]);
     return s;
 }
@@ -72,7 +72,7 @@ Settings Settings::loaded(const SaveSettings& s) {
     v.exploreSound = s.exploreSound != 0;
     v.netScan = s.netScanEnabled != 0;
     v.ap = s.apEnabled != 0;
-    v.link = s.linkEnabled;
+    v.link = s.linkMode < kLinkModeCount ? static_cast<LinkMode>(s.linkMode) : LinkMode::Off;
     // An empty name (every pre-v64 blob) and a name this build ships no set for both
     // resolve to base.
     v.theme = palThemeByName(s.theme);

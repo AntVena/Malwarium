@@ -13,6 +13,7 @@
 #include "tunables.h"   // kBrightnessDefault, kVolumeDefault
 #include "core/audio/sound.h"
 #include "core/model/save.h"
+#include "core/net/link_watch.h"   // LinkMode
 #include "core/ui/ui_state.h"
 
 namespace mal {
@@ -32,7 +33,7 @@ struct Settings {
     // (capture implies the scan) and the arbiter reads them through Game.
     bool netScan = false;   // the passive audit scan
     bool ap = false;        // the 'Pedia access point
-    bool link = false;      // the pet-to-pet LINK beacon
+    LinkMode link = LinkMode::Off;   // the pet-to-pet LINK
 
     // Each setter clamps out-of-range input and answers whether the value changed, so
     // the caller repaints and saves only on a real change.
@@ -44,7 +45,7 @@ struct Settings {
     bool setExploreSound(bool on);
     bool setNetScan(bool on);
     bool setAp(bool on);
-    bool setLink(bool on);
+    bool setLink(LinkMode m);
 
     SaveSettings saved() const;
     // A value this build has no meaning for (a corrupt level, a mode or a theme name

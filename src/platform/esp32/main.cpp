@@ -51,7 +51,7 @@ Framebuffer* fb = nullptr;
 NetSniff netSniff;      // Audit passive scan  (runtime-gated via CFG "AUDIT SCAN")
 NetCapture netCapture;  // Audit promiscuous EAPOL .pcap capture ("AUDIT CAPTURE")
 ApServer apServer;      // 'Pedia local SoftAP + HTTP landing page ("PEDIA AP")
-NetLink netLink;        // pet-to-pet ESP-NOW discovery (CFG's "PASSIVE LINK")
+NetLink netLink;        // pet-to-pet ESP-NOW discovery (CFG's "LINK MODE")
 NetSta netSta;          // home-network association, raised by an update job only
 NetUpdate netUpdate;    // update CHECK: rides netSta's association, owns no radio
 RadioArbiter radio;     // single radio owner: STA XOR AP XOR link XOR capture XOR scan XOR off
@@ -917,14 +917,15 @@ void idleUntilNextPass() {
     const bool usbSettling = USB_KEEPS_AWAKE && lastSleepWakeMs != 0 &&
                              millis() - lastSleepWakeMs < USB_SETTLE_MS;
     const bool idleAndQuiet = screenAsleep && radio.owner() == RadioArbiter::Owner::None &&
-                              !usbHostAttached() && !usbSettling && !sound.busy();
+                              !usbHostAttached() && !usbSettling && !sound.busy() &&
+                              radio.msUntilRadioWake(millis()) > 0;
 #ifdef BRINGUP_PINSCAN
     delay(5);
 #else
     if (idleAndQuiet) {
         // Wake for whichever comes first: the next scan sweep (so a radio powered down
-        // between sweeps still rescans on cadence) or the USB-detect fallback. owner is
-        // None here, so the scan is dormant and the hint is a real gap, never 0.
+        // between sweeps still rescans on cadence), the next RESPONSIVE listen, or the
+        // USB-detect fallback.
         uint32_t maxSleepMs = static_cast<uint32_t>(IDLE_SLEEP_FALLBACK_MS);
         const uint32_t wakeHint = radio.msUntilRadioWake(millis());
         if (wakeHint < maxSleepMs) maxSleepMs = wakeHint;
@@ -962,8 +963,9 @@ void loop() {
 #endif
     const bool beat = game->tick(millis());  // always tick (model runs while asleep)
     if (beat) dirty = true;
-    if (sound.takeAlertWake()) {
-        if (noteActivity()) Serial.println("[screen] wake: care alert");
+    const bool alertSounded = sound.takeAlertWake();
+    if (game->takeScreenWake() || alertSounded) {
+        if (noteActivity()) Serial.println("[screen] wake: alert");
         dirty = true;
     }
     if (dirty && !screenAsleep) repaint();

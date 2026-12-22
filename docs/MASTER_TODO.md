@@ -47,8 +47,9 @@ archive block. | L | Save bump. |
   LINK page today and is the holder's half of it. Diff **M**.
 - **Duel sounds.** Only being caught has a cue of its own (`Sound::Caught`). Wants a challenge
   arriving, the pre-fight sting, and a flag taken, defended or lost. Diff **S**.
-- **A flag nearby announces itself.** A capture-mode operator only learns of one by opening LINK,
-  since an armed capture holds the radio and hears no HELLOs. Diff **M**.
+- **A flag nearby announces itself to a hunter.** The alert covers the home network. A capture-mode
+  operator still only learns of other flags by opening LINK, since an armed capture holds the radio
+  and hears no HELLOs. Diff **M**.
 - **A flag verdict with some weight.** FLAG TAKEN / DEFENDED / LOST is a word on the LINK page.
   Wants its own beat. Diff **S**.
 - **The held flag shows on the home screen.** The countdown is only on LINK, so a holder cannot see

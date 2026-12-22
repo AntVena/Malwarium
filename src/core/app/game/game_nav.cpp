@@ -45,6 +45,13 @@ void Game::onButton(const ButtonEvent& ev) {
               : ev.button == Button::A ? Sound::KeyNext
               : ev.button == Button::B ? Sound::KeyAccept
                                        : Sound::KeyBack);
+    // The home flag alert names this chord, and its window is too short to spend a press on
+    // anything below. A device left on guard has usually been quiet long enough to owe a digest.
+    if (ev.chordAC && homeFlagBannerUp() && face_ != Face::Hacker &&
+        (nav_ == Nav::Idle || nav_ == Nav::Cursor)) {
+        openLinkScreen(homeFlag_->holder);
+        return;
+    }
     // The first press after a long quiet reports what happened meanwhile, and is spent
     // on it, because the pet may have changed since the player last looked and their
     // press was aimed at the old state.

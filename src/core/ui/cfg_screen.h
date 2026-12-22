@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "core/net/link_watch.h"   // LinkMode
 #include "core/device/net_status.h"
 #include "core/device/power_status.h"
 #include "core/device/radio_status.h"
@@ -175,7 +176,7 @@ struct CfgRadioView {
     // 0 OFF / 1 SCAN / 2 SCAN+CAP. Its row reads as on-air under EITHER arbiter owner
     // the ladder resolves to (Scan or Capture).
     int auditLevel = 0;
-    bool linkOn = false;
+    LinkMode link = LinkMode::Off;
     bool apOn = false;
     bool updateLive = false;         // an update job claims the radio
 };
@@ -248,15 +249,16 @@ enum class OnOff : uint8_t { Off, On };
 // names the SSID + landing URL so the player knows what to connect to.
 void drawApToggle(Framebuffer& fb, int pick, OnOff current);
 
-// L3 pet-to-pet LINK toggle. OFF/ON like the AP toggle above, but its copy leads
-// with what turning it ON transmits: announcing identity is a different consent
-// from the AUDIT ladder's listening, so the screen has to say so rather than let
-// the player infer it from the row name.
-//
-// Ambient discovery borrows the audit scan's radio window, so with the scan off LINK only
-// meets anyone while PEERS is open, and the screen says so (PeersOnly).
-enum class LinkReach : uint8_t { Ambient, PeersOnly };
-void drawLinkToggle(Framebuffer& fb, int pick, OnOff current, LinkReach reach);
+// L3 pet-to-pet LINK mode, OFF / RESPONSIVE / ON (rows, in that order). Its copy leads with
+// what it transmits: announcing identity is a different consent from the AUDIT ladder's
+// listening, so the screen has to say so rather than let the player infer it from the row name.
+struct LinkNotes {
+    bool homeNet = false;     // RESPONSIVE guards the CREW home network, so it needs one
+    // Ambient discovery borrows the audit scan's radio window, so with the scan off LINK only
+    // meets anyone while PEERS is open.
+    bool peersOnly = false;
+};
+void drawLinkMode(Framebuffer& fb, int pick, int current, const LinkNotes& notes);
 
 // L3 update check, and the ONLY screen that ever puts this device on a network.
 // CHECK NOW, plus an install row per artifact the last check found to be newer.

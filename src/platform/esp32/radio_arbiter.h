@@ -28,9 +28,11 @@
 // AP owner and never associates: storing credentials and using them are two separate
 // flows, and only the second one comes through here as the Update owner.
 //
-// Below the AP: LINK only asks while PEERS or LINK is open, a duel is live, or a flag is
-// held (Game::linkForegroundWanted). The screens are live, seconds-long, user-present acts,
-// and a held flag lasts one hot window, during which no capture is armed. Below that, CAPTURE outranks SCAN (a live/armed handshake session is the
+// Below the AP: LINK only asks while PEERS or LINK is open, a duel is live, a flag is
+// held, or RESPONSIVE takes one of its listens (Game::linkForegroundWanted). The screens are
+// live, seconds-long, user-present acts, a held flag lasts one hot window, during which no
+// capture is armed, and a listen is never taken while one is. Below that, CAPTURE outranks
+// SCAN (a live/armed handshake session is the
 // higher-intent, time-sensitive activity; discovery resumes when it seals).
 //
 // AMBIENT LINK IS NOT AN OWNER. Leaving the LINK toggle on never claims the radio:
@@ -51,6 +53,7 @@
 // into the esp32 build, so no native stub is needed.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 
 #include "config.h"
@@ -145,13 +148,14 @@ public:
     Owner owner() const { return owner_; }
 
     // ms until a dormant consumer next needs the radio, for sizing the main loop's idle
-    // light-sleep (platform/esp32/main.cpp). Only the passive scan keeps a schedule: it
-    // powers the radio down between sweeps (net_sniff.h), so this forwards its gap. Every
-    // other consumer either wants the radio continuously (and is then the owner, so the
-    // loop never light-sleeps) or not at all. UINT32_MAX means "nothing scheduled, use the
-    // default fallback".
+    // light-sleep (platform/esp32/main.cpp). Two keep a schedule and power the radio down
+    // between turns: the passive scan's sweeps (net_sniff.h) and LINK's RESPONSIVE listens
+    // (core/net/link_watch.h). Every other consumer either wants the radio continuously (and
+    // is then the owner, so the loop never light-sleeps) or not at all. UINT32_MAX means
+    // "nothing scheduled, use the default fallback".
     uint32_t msUntilRadioWake(uint32_t nowMs) const {
-        return sniff_ ? sniff_->msUntilNextSweep(nowMs) : UINT32_MAX;
+        if (!sniff_ || !game_) return UINT32_MAX;
+        return std::min(sniff_->msUntilNextSweep(nowMs), game_->msUntilLinkListen(nowMs));
     }
 
     // Take the radio off the air regardless of what any consumer wants, sealing a

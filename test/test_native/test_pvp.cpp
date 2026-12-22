@@ -266,7 +266,7 @@ void test_pvp_two_devices_duel_end_to_end() {
     enterHackerSlot(a, HackerSlotId::Link);
     enterHackerSlot(b, HackerSlotId::Link);
     CHECK(a.linkScreenOpen() && b.linkScreenOpen());
-    CHECK(a.linkWanted() && !a.linkEnabled());          // the screen arms the radio,
+    CHECK(a.linkWanted() && a.linkMode() == LinkMode::Off);          // the screen arms the radio,
     CHECK(a.radioScreenOpen());                          // holds the panel awake,
     CHECK(!a.netScanEnabled());                          // and never arms the audit scan
 

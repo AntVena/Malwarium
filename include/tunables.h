@@ -1120,6 +1120,14 @@ constexpr uint32_t kFlagSweepMs = 30u * 1000u;
 constexpr uint32_t kFlagCaughtHoldMs = 1500;    // CAUGHT! reads before the fight opens
 constexpr uint32_t kFlagVerdictHoldMs = 6000;   // the verdict, then back to what was up
 
+// LINK's RESPONSIVE mode (core/net/link_watch.h). The listen has to outlast one beacon
+//     (PEER_BEACON_INTERVAL_MS) plus the radio coming up, and the period has to fit several
+//     times into kAuditHotBroadcastMs or a flag could come and go unheard.
+constexpr uint32_t kLinkWatchListenMs = 1500;
+constexpr uint32_t kLinkWatchPeriodMs = 30u * 1000u;        // guarding: 5% radio time
+constexpr uint32_t kLinkWatchAwakePeriodMs = 10u * 1000u;   // somebody is playing
+constexpr uint32_t kLinkWatchAwakeMs = 10u * 60u * 1000u;   // quiet this long, back to guarding
+
 // Audit capture RF power budget. The radio is the dominant draw. Promiscuous RX plus
 //     channel hopping keeps it hot continuously, unlike the passive scan's periodic bursts,
 //     so every bound here exists to stop it draining the pack.

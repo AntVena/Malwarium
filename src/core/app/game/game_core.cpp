@@ -161,6 +161,7 @@ bool Game::tickModelClocks(uint32_t nowMs) {
     // Audit-capture policy: expire the hot-broadcast window and
     // clear the re-arm cooldown on schedule (runtime-only timing; no radio here).
     auditCapture_.tick(nowMs_);
+    homeWatchTick();
     flagTick();   // game_flag.cpp: bank a flag whose window just closed
     return changed;
 }

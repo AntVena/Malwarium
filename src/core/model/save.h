@@ -133,7 +133,7 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 //     the membership hangs off. `homeNetworkKey` (packed 48-bit BSSID, 0 = none) and
 //     `homeNetworkName` (its cached label, so the UI reads right with no SD ledger).
 //     Player-level. Stored by crew ID, so content_crews.h can be reordered. Pre-v36 → none.
-// v37 APPEND `linkEnabled`, the pet-to-pet LINK opt-in. Kept SEPARATE from the audit-scan
+// v37 APPEND `linkMode`, the pet-to-pet LINK opt-in. Kept SEPARATE from the audit-scan
 //     bit on purpose: that consents to listening, this to broadcasting the operator's
 //     identity to anyone in range. Pre-v37 → off, the only safe reading of a save that
 //     predates the choice.
@@ -865,7 +865,8 @@ struct SaveSettings {
     // its own bit rather than riding netScanEnabled's consent to listen. The met
     // operators themselves are not here: they live in the SD-backed PeerLedger
     // (core/net/peer_ledger.h), like the network history.
-    bool linkEnabled = false;
+    // A LinkMode wire number (core/net/link_watch.h): 0 off, 1 on, 2 responsive.
+    uint8_t linkMode = 0;
 };
 
 // What a save keeps of the arena run (TourneyRun::saved / TourneyRun::loaded): the whole

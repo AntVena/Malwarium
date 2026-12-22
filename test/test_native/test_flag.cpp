@@ -317,13 +317,67 @@ void test_flag_fight_queues_behind_a_modal() {
     CHECK(c.a.pvpPhase() == PvpPhase::Result && !c.a.pvpSession()->won);
 }
 
+// RESPONSIVE costs a short silent listen every period, wakes for a flag on the home network
+// alone, lets the operator contest it with no capture mode and no scan, and goes back to
+// silence once nobody has played for a while.
+void test_responsive_link_guards_the_home_network() {
+    Game a{StartMode::Hatched, "paypup"};
+    Game b{StartMode::Hatched, "pingcub"};
+    a.setLocalRadioMac(kMacA);
+    b.setLocalRadioMac(kMacB);
+    b.setLinkMode(LinkMode::Responsive);
+    b.tick(1000);
+    CHECK(!b.linkForegroundWanted());                // no home network, nothing to guard
+    CHECK(b.msUntilLinkListen(1000) == UINT32_MAX);
+
+    b.setHomeNetwork(apKey() + 1, "OTHER");
+    uint32_t t = 2000, listened = 0;
+    b.tick(t += kAwayDigestMs);                      // left alone on guard
+    b.tick(t += kLinkWatchPeriodMs);                 // a period starts here
+    for (const uint32_t end = t + 2 * kLinkWatchPeriodMs; t < end; t += 100) {
+        b.tick(t);
+        CHECK(!b.linkWanted());                      // never a word
+        if (b.linkForegroundWanted()) listened += 100;
+    }
+    CHECK(listened == 2 * kLinkWatchListenMs);
+
+    captureFlag(a, t);
+    b.tick(t);
+    hearHello(b, a, kMacA);
+    b.tick(t += 100);
+    CHECK(!b.homeFlag() && !b.linkWanted());         // somebody else's network
+
+    b.setHomeNetwork(apKey(), "HOMENET");
+    b.tick(t += 100);
+    CHECK(b.homeFlag() && b.homeFlag()->holder == packPeerKey(kMacA));
+    CHECK(b.linkWanted());                           // awake: it can be seen now
+    CHECK(!b.auditCapture().enabled() && !b.netScanEnabled());
+    CHECK(b.takeScreenWake() && !b.takeScreenWake());   // sound is off, and it still wakes
+    b.onButton(chordAC());                           // the alert's own way in
+    CHECK(b.linkScreenOpen());
+    b.onButton(press(Button::B));
+    CHECK(b.pvpSession() && b.pvpSession()->staked());
+    b.pvpCancel();
+
+    b.tick(t += kAuditHotBroadcastMs);
+    CHECK(!b.homeFlag());                            // the window closed on it
+    b.tick(t += kLinkWatchAwakeMs / 2);
+    CHECK(b.linkWanted());
+    b.tick(t += kLinkWatchAwakeMs);
+    CHECK(!b.linkWanted());
+
+    b.setAuditCaptureEnabled(true);                  // an armed capture is not interrupted
+    b.tick(t += kLinkWatchPeriodMs);
+    CHECK(!b.linkForegroundWanted());
+}
+
 // While a flag is held with LINK on, the radio stays where a chaser can reach it and steps
 // off for a sweep on its own cadence.
 void test_flag_holder_stays_reachable() {
     Game g{StartMode::Hatched, "paypup"};
     captureFlag(g, 1000);
     CHECK(!g.linkForegroundWanted());                // LINK off: no consent, no chase
-    g.setLinkEnabled(true);
+    g.setLinkMode(LinkMode::On);
     CHECK(g.linkForegroundWanted() && !g.scanSweepAsked());
     g.tick(1000 + kFlagSweepMs);
     CHECK(g.scanSweepAsked());

@@ -171,8 +171,8 @@ int cfgGroupRows(CfgScreen group, const CfgRow*& out) {
     // The three radio TOGGLES, listed in the arbiter's own priority order, highest
     // first, so "the one nearest the top wins" is a rule the reader can check
     // against the screen instead of being told. PEDIA AP hosts, LINK transmits,
-    // AUDIT listens. PASSIVE LINK is named for the half it is: consent to be heard,
-    // against the Hacker face's LINK slot, which is the duel that consent enables.
+    // AUDIT listens. LINK MODE is the consent to be heard; the Hacker face's LINK slot is
+    // the duel that consent enables.
     // Each is still its own affirmative choice on its own screen:
     // grouping them says they contend for one radio, not that switching one on
     // switches another.
@@ -182,7 +182,7 @@ int cfgGroupRows(CfgScreen group, const CfgRow*& out) {
     // them for exactly as long as it holds the radio.
     static const CfgRow kRadio[] = {
         {"PEDIA AP", &ASSET_ICON_SYS_WIFI, CfgScreen::PediaAp},
-        {"PASSIVE LINK", &ASSET_ICON_CREW, CfgScreen::Link},
+        {"LINK MODE", &ASSET_ICON_CREW, CfgScreen::Link},
         {"AUDIT", &ASSET_ICON_CFG_SYSINFO, CfgScreen::Audit},
     };
     if (group == CfgScreen::Device) {
@@ -530,8 +530,10 @@ void drawCfgRadio(Framebuffer& fb, const CfgRadioView& v) {
                 live = owner == RadioOwner::Ap;
                 break;
             case CfgScreen::Link:
-                val = v.linkOn ? "ON" : "OFF";
-                on = v.linkOn;
+                val = v.link == LinkMode::On           ? "ON"
+                      : v.link == LinkMode::Responsive ? "RESPONSIVE"
+                                                       : "OFF";
+                on = v.link != LinkMode::Off;
                 live = owner == RadioOwner::Link;
                 break;
             // One row, two arbiter owners: the ladder's top rung runs as Capture and
@@ -802,6 +804,33 @@ void drawTitles(Framebuffer& fb, int focusSector, uint32_t unlockedMask,
     drawHintBand(fb, "A NEXT  B EQUIP  C BACK");
 }
 
+namespace {
+
+// A ladder of modes: each rung a name and what it costs or does, the live one ACTIVE.
+struct Rung {
+    const char* name;
+    const char* hint;
+};
+void drawLadder(Framebuffer& fb, const Rung (&rungs)[3], int pick, int current) {
+    for (int i = 0; i < 3; ++i) {
+        const int y = 74 + i * 28;
+        if (i == pick) {
+            fb.fillRect(4, y - 2, kActiveW - 8, 26, palColor(Pal::TRACK));
+            drawRowCursor(fb, 8, y + 4, palColor(Pal::ACCENT));
+        }
+        const bool isCurrent = (i == current);
+        drawText(fb, 24, y, rungs[i].name,
+                 isCurrent ? palColor(Pal::ACCENT) : palColor(Pal::INK));
+        drawText(fb, 24, y + 12, rungs[i].hint, palColor(Pal::INK_DIM));
+        if (isCurrent)
+            drawText(fb, kActiveW - kMargin - textWidth("ACTIVE"), y,
+                     "ACTIVE", palColor(Pal::ACCENT));
+    }
+    drawHintBand(fb, "A CYCLE  B SET  C BACK");
+}
+
+}  // namespace
+
 void drawAuditMode(Framebuffer& fb, int pick, int current) {
     drawHeaderBand(fb, "AUDIT");
 
@@ -811,26 +840,10 @@ void drawAuditMode(Framebuffer& fb, int pick, int current) {
     drawText(fb, kMargin, 30, "MORE = MORE BATTERY.", palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 42, "PASSIVE / AUTHORIZED USE.", palColor(Pal::WARN));
 
-    // label + one-line effect/cost hint, ordered by escalation.
-    static const char* kOpts[3] = {"OFF", "SCAN", "SCAN + CAPTURE"};
-    static const char* kHints[3] = {"RADIO IDLE",
-                                    "HEAR NETS, +RANK",
-                                    "+ HANDSHAKE -> PCAP"};
-    for (int i = 0; i < 3; ++i) {
-        const int y = 74 + i * 28;
-        if (i == pick) {
-            fb.fillRect(4, y - 2, kActiveW - 8, 26, palColor(Pal::TRACK));
-            drawRowCursor(fb, 8, y + 4, palColor(Pal::ACCENT));
-        }
-        const bool isCurrent = (i == current);
-        drawText(fb, 24, y, kOpts[i],
-                 isCurrent ? palColor(Pal::ACCENT) : palColor(Pal::INK));
-        drawText(fb, 24, y + 12, kHints[i], palColor(Pal::INK_DIM));
-        if (isCurrent)
-            drawText(fb, kActiveW - kMargin - textWidth("ACTIVE"), y,
-                     "ACTIVE", palColor(Pal::ACCENT));
-    }
-    drawHintBand(fb, "A CYCLE  B SET  C BACK");
+    static const Rung kRungs[3] = {{"OFF", "RADIO IDLE"},
+                                   {"SCAN", "HEAR NETS, +RANK"},
+                                   {"SCAN + CAPTURE", "+ HANDSHAKE -> PCAP"}};
+    drawLadder(fb, kRungs, pick, current);
 }
 
 namespace {
@@ -869,30 +882,17 @@ void drawApToggle(Framebuffer& fb, int pick, OnOff current) {
     drawHintBand(fb, "A TOGGLE  B SET  C BACK");
 }
 
-void drawLinkToggle(Framebuffer& fb, int pick, OnOff current, LinkReach reach) {
-    drawHeaderBand(fb, "PASSIVE LINK");
-
-    // The consent this row asks for is the whole affordance, so it is spelled out
-    // rather than implied: it TRANSMITS. It is deliberately not folded into the
-    // AUDIT ladder, whose escalation is about how hard the radio LISTENS: this one
-    // is about what the device says out loud, which is a different question.
-    drawText(fb, kMargin, 30, "MEET NEARBY MALWARIUMS.", palColor(Pal::INK_DIM));
-    drawText(fb, kMargin, 42, "BROADCASTS YOUR TAG,", palColor(Pal::WARN));
-    drawText(fb, kMargin, 54, "PET AND CREW TO ANYONE.", palColor(Pal::WARN));
-
-    drawOnOffRows(fb, pick, current);
-    // Naming the cost keeps the choice honest: an unassociated listener can't use
-    // Wi-Fi modem sleep, so this is a real draw whenever the radio window is open.
-    drawText(fb, kMargin, 134, "ON COSTS BATTERY.", palColor(Pal::INK_DIM));
-    // Ambient discovery borrows the audit scan's radio window, so with the scan off
-    // this toggle only does anything while PEERS is open. Say so rather than let the
-    // setting look dead, and rather than arming the scan on the player's behalf,
-    // which would take a listening consent they didn't give.
-    if (reach == LinkReach::PeersOnly) {
-        drawText(fb, kMargin, 146, "AUDIT SCAN IS OFF:", palColor(Pal::WARN));
-        drawText(fb, kMargin, 158, "ONLY MEETS ON PEERS SCREEN", palColor(Pal::WARN));
-    }
-    drawHintBand(fb, "A TOGGLE  B SET  C BACK");
+void drawLinkMode(Framebuffer& fb, int pick, int current, const LinkNotes& notes) {
+    drawHeaderBand(fb, "LINK MODE");
+    drawText(fb, kMargin, 30, "ON AIR, IT BROADCASTS", palColor(Pal::WARN));
+    drawText(fb, kMargin, 42, "YOUR TAG, PET AND CREW.", palColor(Pal::WARN));
+    const Rung rungs[3] = {{"OFF", "RADIO IDLE"},
+                           {"RESPONSIVE",
+                            notes.homeNet ? "WAKES FOR HOME NET FLAGS" : "SET A HOME NET IN CREW"},
+                           {"ON", "ALWAYS. COSTS BATTERY"}};
+    drawLadder(fb, rungs, pick, current);
+    if (notes.peersOnly)
+        drawText(fb, kMargin, 166, "SCAN OFF: MEETS ON PEERS", palColor(Pal::WARN));
 }
 
 // What each scope loses, then what else it does, in that order: the loss is the decision

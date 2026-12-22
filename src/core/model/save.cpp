@@ -455,8 +455,8 @@ void codec(IO& io, D& d) {
     io.raw(op.crewId, kSaveIdCap);
     io.u64(op.homeNetworkKey);
     io.raw(op.homeNetworkName, kSaveNetNameCap);
-    // v37: the LINK opt-in.
-    io.u8(d.settings.linkEnabled);
+    // v37: LINK's mode.
+    io.u8(d.settings.linkMode);
     // v38: reserved. Read and never acted on: a save that still carries the old internet
     // opt-in must not put this device back on the 'net.
     io.reserved8();

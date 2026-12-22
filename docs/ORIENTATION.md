@@ -376,6 +376,13 @@ network for `kFlagLostSightSweeps` sweeps pays the SHAKE alone. A flag duel in p
 bank, so a window that runs out mid-fight goes to whoever wins it. A reboot banks a held flag
 without the bonus, since game-ms cannot resume the window.
 
+**LINK's RESPONSIVE mode guards the home network** (`core/net/link_watch.h`, `homeWatchTick`). A
+holder beacons every second for its whole window, so a guard hears it with a
+`kLinkWatchListenMs` listen every `kLinkWatchPeriodMs` and the radio off in between. It transmits
+nothing until it hears a flag on the CREW home network; then it alerts, announces like LINK ON, and
+listens more often until nobody has played for `kLinkWatchAwakeMs`. A home flag can be contested
+without capture mode or a scan. An armed capture is never interrupted for a listen.
+
 **What the radio finds turns into the walk, and what it FAILS to find does too.** A sighting is
 queued, not credited, and an EXPL Wi-Fi event drains one: that resolution is what ROUTES the whole
 event, so the headline, the sweep and the flavor lines all state the same fact. An empty queue is

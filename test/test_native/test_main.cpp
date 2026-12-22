@@ -278,6 +278,7 @@ int g_failures = 0;
     RUN(test_save_active_pet_loads_from_a_v75_blob) \
     RUN(test_save_active_pet_round_trips_through_a_reboot) \
     RUN(test_fresh_patch_after_an_update) \
+    RUN(test_settings_survive_power_loss_and_updates) \
     RUN(test_new_egg_is_a_fresh_pet_record) \
     RUN(test_save_operator_reads_from_a_v75_blob) \
     RUN(test_save_operator_loads_from_a_v75_blob) \
@@ -606,6 +607,7 @@ int g_failures = 0;
     RUN(test_flag_challenge_with_a_bad_proof_is_declined) \
     RUN(test_save_v80_flag_and_lockouts)    \
     RUN(test_flag_tallies_count_and_persist) \
+    RUN(test_responsive_link_guards_the_home_network) \
     RUN(test_pvp_duel_marks_the_opponent_species_seen) \
     RUN(test_pvp_invite_retries_do_not_decline_the_pending_challenge) \
     RUN(test_pvp_challenge_needs_a_human_on_the_link_screen) \

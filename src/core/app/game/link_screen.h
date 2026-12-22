@@ -49,7 +49,7 @@ protected:
 
 class LinkScreen {
 public:
-    void enter() { row_ = 0; }
+    void enter(int row = 0) { row_ = row; }
     void onButton(LinkHost& host, const ButtonEvent& ev);
     // The operator list is up only while no duel is in play; every session phase is a
     // prompt or a wait with no rows.

@@ -9,13 +9,22 @@ namespace {
 HomeNetwork homeNetwork(const RadioHost& host) {
     return host.netProvisioned() ? HomeNetwork::Saved : HomeNetwork::Unsaved;
 }
+
+// The LINK picker's order: how much of the radio each takes, like AUDIT's.
+constexpr LinkMode kLinkLadder[kLinkModeCount] = {LinkMode::Off, LinkMode::Responsive,
+                                                  LinkMode::On};
+int linkRow(LinkMode m) {
+    for (int i = 0; i < kLinkModeCount; ++i)
+        if (kLinkLadder[i] == m) return i;
+    return 0;
+}
 }  // namespace
 
 void RadioPages::open(const RadioHost& host, CfgScreen page) {
     switch (page) {
         case CfgScreen::Audit: pick_ = static_cast<int>(host.auditMode()); break;
         case CfgScreen::PediaAp: pick_ = host.apEnabled() ? 1 : 0; break;
-        case CfgScreen::Link: pick_ = host.linkEnabled() ? 1 : 0; break;
+        case CfgScreen::Link: pick_ = linkRow(host.linkMode()); break;
         default: break;
     }
 }
@@ -40,8 +49,8 @@ CfgMove RadioPages::onAp(RadioHost& host, const ButtonEvent& ev) {
 }
 
 CfgMove RadioPages::onLink(RadioHost& host, const ButtonEvent& ev) {
-    return pickerPress(ev, [&] { pick_ ^= 1; }, [&] {
-        host.setLinkEnabled(pick_ != 0);
+    return pickerPress(ev, [&] { pick_ = stepRow(pick_, kLinkModeCount, +1); }, [&] {
+        host.setLinkMode(kLinkLadder[pick_]);
         return CfgMove::leave();
     });
 }
@@ -62,7 +71,7 @@ void RadioPages::drawGroup(Framebuffer& fb, const RadioHost& host, int cursor) c
     v.cursor = cursor;
     v.owner = host.deviceStatus().radioOwner();
     v.auditLevel = static_cast<int>(host.auditMode());
-    v.linkOn = host.linkEnabled();
+    v.link = host.linkMode();
     v.apOn = host.apEnabled();
     v.updateLive = host.netConnectWanted();
     drawCfgRadio(fb, v);
@@ -77,8 +86,10 @@ void RadioPages::drawAp(Framebuffer& fb, const RadioHost& host) const {
 }
 
 void RadioPages::drawLink(Framebuffer& fb, const RadioHost& host) const {
-    drawLinkToggle(fb, pick_, host.linkEnabled() ? OnOff::On : OnOff::Off,
-                   host.linkAmbientStarved() ? LinkReach::PeersOnly : LinkReach::Ambient);
+    LinkNotes notes;
+    notes.homeNet = host.hasHomeNetwork();
+    notes.peersOnly = host.linkAmbientStarved();
+    drawLinkMode(fb, pick_, linkRow(host.linkMode()), notes);
 }
 
 void RadioPages::drawPediaQr(Framebuffer& fb, const RadioHost& host) const {

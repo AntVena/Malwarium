@@ -420,7 +420,7 @@ void test_cfg_factory_reset_scopes_differ() {
       CHECK(g.equippedTitle() == -1);
       CHECK(!g.creatureSeen("berserkernel"));
       CHECK(!g.netScanEnabled());                  // consents back to out-of-box OFF
-      CHECK(!g.apEnabled() && !g.linkEnabled());
+      CHECK(!g.apEnabled() && g.linkMode() == LinkMode::Off);
       const Operator fresh;
       CHECK(std::strcmp(g.hackerTag(), fresh.hackerTag) == 0);
       CHECK(g.bits() == fresh.bits);

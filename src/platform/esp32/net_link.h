@@ -73,13 +73,13 @@ public:
 
     // Whether this tier should OWN the radio right now. Only the foreground cases
     // (Game::linkForegroundWanted): the PEERS or LINK screen is open and wants
-    // discovery inside a second, a duel session is mid-handshake, or this device holds a
-    // flag a chaser must be able to reach. None can wait on a duty cycle. Ambient LINK deliberately does not claim ownership: it rides the
-    // scan's window instead, so leaving the toggle on never powers the radio up on its
-    // own schedule.
+    // discovery inside a second, a duel session is mid-handshake, this device holds a flag a
+    // chaser must be able to reach, or RESPONSIVE is taking a listen. None can wait on the
+    // scan. Ambient LINK deliberately does not claim ownership: it rides the scan's window
+    // instead, so LINK ON never powers the radio up on a schedule of its own.
     bool wants() const {
 #if LINK_ENABLED
-        return game_ && game_->linkForegroundWanted() && game_->linkWanted();
+        return game_ && game_->linkForegroundWanted();
 #else
         return false;
 #endif
@@ -101,7 +101,8 @@ public:
             lastBeaconMs_ = nowMs - PEER_BEACON_INTERVAL_MS;   // announce immediately
             Serial.println("[link] radio up (STA, esp-now broadcast)");
         }
-        if (nowMs - lastBeaconMs_ >= PEER_BEACON_INTERVAL_MS) {
+        // A RESPONSIVE listen holds the radio without the consent to speak.
+        if (game_->linkWanted() && nowMs - lastBeaconMs_ >= PEER_BEACON_INTERVAL_MS) {
             announce();
             lastBeaconMs_ = nowMs;
         }
@@ -260,7 +261,10 @@ private:
         const uint8_t phase = static_cast<uint8_t>(game_->pvpPhase());
         if (phase != lastPhase_) {
             static const char* kNames[] = {"idle", "inviting", "invited",
-                                           "arming", "fighting", "result"};
+                                           "arming", "caught", "fighting", "result"};
+            static_assert(sizeof(kNames) / sizeof(kNames[0]) ==
+                              static_cast<size_t>(PvpPhase::Result) + 1,
+                          "one name per PvpPhase");
             Serial.printf("[pvp] phase %s -> %s (host=%d)\n", kNames[lastPhase_],
                           kNames[phase], game_->pvpLocalIsHost() ? 1 : 0);
             lastPhase_ = phase;

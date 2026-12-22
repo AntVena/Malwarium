@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "tunables.h"
@@ -135,6 +136,7 @@
 #include "core/net/audit_capture.h"
 #include "core/net/handshake_ledger.h"
 #include "core/net/network_ledger.h"
+#include "core/net/link_watch.h"
 #include "core/net/network_sightings.h"
 #include "core/net/peer_sightings.h"
 #include "core/net/peer_ledger.h"
@@ -910,25 +912,40 @@ public:
         return face_ == Face::Hacker && nav_ == Nav::Submenu &&
                enteredHackerId() == HackerSlotId::Link;
     }
-    // What the LINK RADIO should do right now, as opposed to linkEnabled()'s persisted
+    // What the LINK RADIO should do right now, as opposed to linkMode()'s persisted
     // opt-in: announcing also runs while PEERS or LINK is open, then stops on exit, and
     // for as long as a duel session is in flight. The handshake and the finished
     // fight's BYE both need the air. The RadioArbiter still decides who actually owns
     // the radio.
     bool linkWanted() const {
-        return settings_.link || peersScreenOpen() || linkScreenOpen() || pvpSessionLive();
+        return linkOn() || peersScreenOpen() || linkScreenOpen() || pvpSessionLive() ||
+               flagCatchable();
+    }
+    // LINK announcing in the background: switched on, or a RESPONSIVE watch that has woken.
+    bool linkOn() const {
+        return settings_.link == LinkMode::On ||
+               (settings_.link == LinkMode::Responsive && linkWatch_.awake());
     }
     // Whether LINK should hold the radio in the FOREGROUND (the arbiter's Link owner)
     // rather than riding the scan's ambient window. True exactly when a screen, a
-    // session or a held flag is waiting on frames right now. Read by platform/esp32/net_link.h.
+    // session or a held flag is waiting on frames right now, or RESPONSIVE is taking one of
+    // its listens (silent: linkWanted stays false). Read by platform/esp32/net_link.h.
     bool linkForegroundWanted() const {
-        return peersScreenOpen() || linkScreenOpen() || pvpSessionLive() || flagCatchable();
+        return peersScreenOpen() || linkScreenOpen() || pvpSessionLive() || flagCatchable() ||
+               linkWatch_.listening();
     }
     // A held flag whose operator opted into LINK: a chaser must be able to reach it at
     // any moment of the window, whatever screen is up.
     bool flagCatchable() const {
-        return settings_.link && flag_ && auditCapture_.broadcasting();
+        return settings_.link != LinkMode::Off && flag_ && auditCapture_.broadcasting();
     }
+    // For sizing the main loop's light sleep (platform/esp32/radio_arbiter.h).
+    uint32_t msUntilLinkListen(uint32_t nowMs) const { return linkWatch_.msUntilListen(nowMs); }
+    // Somebody else's flag on this operator's home network, null when there is none.
+    const HomeFlag* homeFlag() const { return homeFlag_ ? &*homeFlag_ : nullptr; }
+    // True once per event the operator has seconds to answer, a home flag or being caught:
+    // the panel wakes for these whatever the sound mode.
+    bool takeScreenWake() { return std::exchange(screenWake_, false); }
 
     // A screen whose being-open is what arms a radio, and which the operator reads
     // hands-off while it fills in. Both the menu's idle collapse (kRadioScreenDefocusMs)
@@ -943,8 +960,8 @@ public:
         return crewScreenOpen() || peersScreenOpen() || linkScreenOpen() ||
                pvpSessionLive() || netConnectWanted();
     }
-    bool linkEnabled() const override { return settings_.link; }
-    void setLinkEnabled(bool on) override;
+    LinkMode linkMode() const override { return settings_.link; }
+    void setLinkMode(LinkMode m) override;
 
     // Whether a home network is STORED, pushed from the platform tier at boot and
     // again whenever the setup page writes one (platform/esp32/net_credentials.h).
@@ -1040,7 +1057,7 @@ public:
     // while the PEERS screen is open. The dependency is REPORTED, never silently
     // fixed: arming the scan from here would grant a listening consent the operator
     // didn't give. The LINK and PEERS screens say so instead.
-    bool linkAmbientStarved() const override { return settings_.link && !settings_.netScan; }
+    bool linkAmbientStarved() const override { return linkOn() && !settings_.netScan; }
 
     // What this device broadcasts about itself: filled from the live pet/crew/tag.
     // The device tier encodes it (encodePeerHello) and beacons it; nothing here
@@ -2017,6 +2034,8 @@ private:
     // drawHabitat's steps, in the order it draws them (back to front).
     void drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const;
     void drawFailingBanner(Framebuffer& fb) const;
+    void drawHomeFlagBanner(Framebuffer& fb) const;
+    bool homeFlagBannerUp() const;
     void drawHabitatStatusColumn(Framebuffer& fb) const;
     void drawAuditBadge(Framebuffer& fb) const;
     void drawExploreStatus(Framebuffer& fb) const;
@@ -2985,6 +3004,9 @@ private:
 
     // Pet-to-pet discovery (game_peers.cpp): what the radio hears this second, and the
     // SD-backed roster of everyone met, which takes only the snapshot's arrival edge.
+    LinkWatch linkWatch_;                 // core/net/link_watch.h
+    std::optional<HomeFlag> homeFlag_;
+    bool screenWake_ = false;
     PeerSightings peerSightings_;   // core/net/peer_sightings.h
     PeerLedger peerLedger_;
     // Live largest-allocatable-block probe, wired by the platform tier
@@ -3013,6 +3035,9 @@ private:
     // Bank a flag whose window has closed, unless a flag duel is deciding it. Driven
     // from tick().
     void flagTick();
+    // RESPONSIVE's listens, and the alert when the home network's flag is in play.
+    void homeWatchTick();
+    bool homeFlagHeld(const PeerHello& h) const;   // `h` holds a flag on the home network
     // The two halves of a decided flag duel (game_flag.cpp). The loser pays as soon as
     // the seed names it, saved before the opponent hears; the winner collects at the end.
     void payFlagLoss();
@@ -3027,6 +3052,7 @@ private:
     };
     std::unique_ptr<CaughtFrom> caughtFrom_;
     void catchHolder();
+    void openLinkScreen(uint64_t focus = 0);   // straight there, on that operator's row
     void caughtTick();
     void resumeCaught();
     // A staked INVITE names the flag this device holds and proves the same network.

@@ -129,6 +129,7 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
 
     drawHabitatPrompt(fb, pet);
     drawFailingBanner(fb);
+    drawHomeFlagBanner(fb);
     // The one-time menu nudge (game_onboard.cpp): until the carousel has been summoned
     // once on this device, the habitat says which button does it. It sits on the row a
     // summoned menu's name would take, which is free at idle by definition, and goes
@@ -227,6 +228,25 @@ void Game::drawFailingBanner(Framebuffer& fb) const {
         drawText(fb, (kActiveW - textWidth(rescue)) / 2, by + kFontH + 3, rescue,
                  palColor(Pal::INK));
     }
+}
+
+// On FAILING's plate and in its place, so a dying pet comes first.
+bool Game::homeFlagBannerUp() const {
+    return homeFlag_ && pet_.model.careBranch() != CareBranch::Dying;
+}
+
+void Game::drawHomeFlagBanner(Framebuffer& fb) const {
+    if (!homeFlagBannerUp()) return;
+    const uint32_t left = (homeFlag_->endsMs - nowMs_ + 999) / 1000u;
+    char head[28];
+    std::snprintf(head, sizeof head, "HOME NET FLAG %u:%02u", static_cast<unsigned>(left / 60u),
+                  static_cast<unsigned>(left % 60u));
+    char who[28];
+    std::snprintf(who, sizeof who, "%s  A+C: LINK", homeFlag_->tag);
+    const int by = std::max(kLivingTop + 26, habitatStatusTop() + 3);
+    fb.fillRect(0, by - 3, kActiveW, 2 * (kFontH + 3) + 3, palColor(Pal::PAPER));
+    drawText(fb, (kActiveW - textWidth(head)) / 2, by, head, palColor(Pal::HOT));
+    drawText(fb, (kActiveW - textWidth(who)) / 2, by + kFontH + 3, who, palColor(Pal::INK));
 }
 
 void Game::drawHabitatStatusColumn(Framebuffer& fb) const {

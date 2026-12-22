@@ -400,6 +400,42 @@ void test_save_active_pet_round_trips_through_a_reboot() {
     CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);
 }
 
+// Settings are set once and forgotten: a change is on flash inside the save debounce, so it
+// outlives the battery being pulled, and an update leaves every one where it was.
+void test_settings_survive_power_loss_and_updates() {
+    MemSaveStore store;
+    {
+        Game g{StartMode::Hatched, "malbear", &store};
+        g.tick(1000);
+        g.setLinkMode(LinkMode::Responsive);
+        g.setUiMode(UiMode::IconsOnly);
+        g.setCareAlerts(false);
+        g.setBrightness(1);
+        g.setSoundMode(SoundMode::AlertsOnly);
+        g.setVolume(1);
+        g.setNetScanEnabled(true);
+        g.setApEnabled(true);
+        g.tick(1000 + kHeartbeatMs);
+        g.tick(1000 + kHeartbeatMs + kSaveDebounceMs);
+    }                                                // no saveNow: the power just went
+    const auto kept = [&store] {
+        const Game g(StartMode::FreshHatch, "malbear", &store);
+        const Settings& s = g.settingsRecord();
+        return s.link == LinkMode::Responsive && s.uiMode == UiMode::IconsOnly &&
+               !s.careAlerts && s.brightness == 1 && s.soundMode == SoundMode::AlertsOnly &&
+               s.volume == 1 && s.netScan && s.ap;
+    };
+    CHECK(kept());
+    SaveData d;
+    CHECK(deserializeSave(store.load(), d));
+    d.firmwareCode = kFirmwareVersionCode - 1;       // as the build before this one left it
+    CHECK(store.save(serializeSave(d)));
+    CHECK(kept());
+
+    d.settings.linkMode = 200;                       // a mode from some later build
+    CHECK(Settings::loaded(d.settings).link == LinkMode::Off);
+}
+
 // FRESH PATCH (save v76): a boot that reads a save an older build wrote has just been
 // updated, and the pet carries a timed power bonus; a save this build wrote grants
 // nothing. The deadline survives a reboot inside the window, and lapses on awake time.

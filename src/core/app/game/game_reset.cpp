@@ -20,7 +20,7 @@ void Game::wipeDeviceProgress() {
     achBanner_.clear();
     setAuditMode(AuditMode::Off);      // seals capture with the scan, per the ladder
     setApEnabled(false);
-    setLinkEnabled(false);
+    setLinkMode(LinkMode::Off);
 }
 
 void Game::resetToHatch() {

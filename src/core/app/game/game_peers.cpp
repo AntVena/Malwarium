@@ -28,8 +28,8 @@ namespace mal {
 
 // --- The LINK opt-in ---------------------------------------------------------
 
-void Game::setLinkEnabled(bool on) {
-    if (!settings_.setLink(on)) return;
+void Game::setLinkMode(LinkMode m) {
+    if (!settings_.setLink(m)) return;
     markSaveDirty();   // a persisted CFG opt-in: survives a reboot (save v37)
     dirty_ = true;
 }

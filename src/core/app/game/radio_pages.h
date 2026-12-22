@@ -1,4 +1,4 @@
-// radio_pages.h: CFG's RADIO pages: AUDIT, PEDIA AP, PASSIVE LINK, the PEDIA QR behind
+// radio_pages.h: CFG's RADIO pages: AUDIT, PEDIA AP, LINK MODE, the PEDIA QR behind
 // the AP, and what the RADIO group page shows above its rows.
 //
 // The pages hold the focused choice (seeded from what is live as each opens) and which
@@ -12,6 +12,7 @@
 #include "core/app/game/cfg_page.h"
 #include "core/app/game/device_status.h"
 #include "core/net/audit_capture.h"     // AuditMode
+#include "core/net/link_watch.h"        // LinkMode
 
 namespace mal {
 
@@ -25,8 +26,9 @@ public:
     virtual void setAuditMode(AuditMode m) = 0;
     virtual bool apEnabled() const = 0;
     virtual void setApEnabled(bool on) = 0;
-    virtual bool linkEnabled() const = 0;
-    virtual void setLinkEnabled(bool on) = 0;
+    virtual LinkMode linkMode() const = 0;
+    virtual void setLinkMode(LinkMode m) = 0;
+    virtual bool hasHomeNetwork() const = 0;     // the CREW one, which RESPONSIVE guards
     virtual bool linkAmbientStarved() const = 0;
     virtual const DeviceStatus& deviceStatus() const = 0;
     virtual bool netConnectWanted() const = 0;   // the Update claim the arbiter resolves

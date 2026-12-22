@@ -642,7 +642,7 @@ void test_peers_screen_grayscale_live_vs_remembered() {
 // separate consent from listening, so neither toggle may imply the other.
 void test_peers_screen_raises_link_without_touching_config() {
     Game g{StartMode::Hatched};
-    CHECK(!g.linkEnabled() && !g.linkWanted());           // CFG default: LINK off
+    CHECK(g.linkMode() == LinkMode::Off && !g.linkWanted());           // CFG default: LINK off
 
     while (g.nav() != Game::Nav::Idle) tapC(g);
     g.onButton({Button::A, true, true});                  // A+C -> hacker face
@@ -654,7 +654,7 @@ void test_peers_screen_raises_link_without_touching_config() {
 
     CHECK(g.peersScreenOpen());
     CHECK(g.linkWanted());                                // the screen wants the radio
-    CHECK(!g.linkEnabled());                              // ...but the opt-in is untouched
+    CHECK(g.linkMode() == LinkMode::Off);                              // ...but the opt-in is untouched
     CHECK(!g.radioScanWanted());                          // ...and the audit scan is NOT
     CHECK(g.auditMode() == Game::AuditMode::Off);         //     dragged along with it
 
