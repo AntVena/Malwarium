@@ -496,7 +496,8 @@ because listening and announcing yourself are different things to agree to**:
   to other Malwaria nearby, which is what makes **PEERS** and 1v1 **duels** possible.
 
 A friendly duel costs nothing and pays nothing: two devices agree on a seed and each
-replays the same fight locally. Nobody loses a pet.
+replays the same fight locally. Nobody loses a pet. If one pet is lower level, it's raised
+to match for the fight, with the extra stat points dealt at random.
 
 **A fresh capture is a flag.** For two minutes it's *hot*, and with LINK on, any Malwarium
 nearby in capture mode that can see the same network can challenge you for it: its row on

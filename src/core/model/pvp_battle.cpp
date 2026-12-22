@@ -1,8 +1,10 @@
 #include "core/model/pvp_battle.h"
 
+#include <algorithm>
 #include <memory>
 
 #include "core/content/registry.h"
+#include "core/model/lcg.h"
 #include "core/model/loadout.h"
 #include "core/model/move_loadout.h"
 
@@ -50,16 +52,27 @@ Combatant makePvpCombatant(const ContentRegistry& reg, const PvpFighter& f) {
     const int statPoints[4] = {f.statPoints[0], f.statPoints[1], f.statPoints[2],
                                f.statPoints[3]};
     applyLevelStatPoints(c, statPoints);
-    // The level is carried for display only (the combat screen's "Lv" readout): a duel
-    // pays no XP, so nothing scales off it.
+    // For the combat screen's "Lv" readout: a duel pays no XP, so nothing here scales off it.
     c.level = f.level;
     c.hasLevel = true;
     return c;
 }
 
+void levelPvpFighters(PvpFighter& a, PvpFighter& b, uint32_t seed) {
+    PvpFighter& low = a.level < b.level ? a : b;
+    const uint16_t top = std::max(a.level, b.level);
+    for (; low.level < top; ++low.level) {
+        lcgAdvance(seed);
+        uint8_t& points = low.statPoints[(seed >> 16) % kLevelStatCount];
+        if (points < 255) ++points;
+    }
+}
+
 void beginPvpBattle(Combat& combat, const ContentRegistry& reg, const PvpFighter& host,
                     const PvpFighter& guest, uint32_t seed) {
-    combat.begin(makePvpCombatant(reg, host), makePvpCombatant(reg, guest),
+    PvpFighter h = host, g = guest;
+    levelPvpFighters(h, g, seed);
+    combat.begin(makePvpCombatant(reg, h), makePvpCombatant(reg, g),
                  Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
                  /*carryPlayerHealth=*/-1, /*exploitUses=*/0);
 }

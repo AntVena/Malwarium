@@ -67,8 +67,8 @@ bool Game::buildPvpFighter(PvpFighter* out) const {
         if (const char* id = pet_.mods.equipped(i))
             std::strncpy(f.modIds[i], id, kPvpIdCap - 1);
 
-    // Level is display-only in a duel (nothing pays XP), but the stat points it bought
-    // are the pet's real strength and must cross, including the off-level ones an Epic
+    // The level is what the two sides are evened up by (levelPvpFighters). The stat points
+    // it bought are the pet's real strength and must cross, including the off-level ones an Epic
     // dish granted, which the pet fights with at home and would otherwise leave behind.
     f.level = static_cast<uint16_t>(std::min(pet_.level, 0xFFFF));
     for (int i = 0; i < 4; ++i)

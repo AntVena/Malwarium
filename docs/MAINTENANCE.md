@@ -99,6 +99,31 @@ that showed it. Run `python3 tools/smells.py` for the finders; the judgement is 
 
 Fix what is small in the run, and put the rest on the board with its size.
 
+### The Robert C. Martin review. Last run: never
+Let chance pick the section, so nobody steers it to code that is already tidy:
+
+```
+git ls-files 'src/core/**/*.cpp' 'src/core/**/*.h' 'src/platform/**/*.h' | shuf -n 1
+```
+
+Take that file and the collaborators it leans on, and review it as the author of *Clean Code* and
+*Clean Architecture* would on opening it cold. The architecture review above looks for smells
+already named; this run is for the objections nobody here has written down. Ask at least:
+
+- Does each function do one thing, at one level of abstraction, under a name that says it?
+- Who are the actors that could ask for this unit to change? More than one is a finding.
+- Do the dependencies point at policy? Does a rule know about a screen, a radio or a save?
+- Would a new case be a new row or a new class, or an edit to code that works?
+- Which comments apologise for code that a better name would fix?
+- Do the tests read as a specification, or do they pin the implementation?
+
+**Have the argument every time, and keep no record of who won it.** Bring each objection to the
+owner in the session with what he would say, what answers it, and a recommendation: fix it, or
+leave it for now. Leaving it is often right, and the discussion is worth having either way. A
+"left on purpose" list, a comment defending the choice or a note in the commit would tell the next
+run to skip it, and the code around it will have changed by then. A smell that holds up will keep
+holding up. One that comes up run after run is telling you something.
+
 ### Design consistency pass. Last run: 2026-11-21
 Spot-check shipped screens against the system they're authored to (`assets/VISUAL_LANGUAGE.md`,
 `assets/CREATURE_VISUAL_RULES.md`) and against each other. Look for a screen that solves a

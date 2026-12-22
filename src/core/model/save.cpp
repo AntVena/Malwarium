@@ -591,6 +591,11 @@ void codec(IO& io, D& d) {
         io.u48(d.heldFlag);
         io.list(op.flagLocks, [&](auto& l) { io.u48(l.bssid); io.u32(l.untilMs); });
     }
+    if (io.since(81)) {
+        io.i32(op.flagsTaken);
+        io.i32(op.flagsDefended);
+        io.i32(op.flagsHeld);
+    }
 }
 
 }  // namespace

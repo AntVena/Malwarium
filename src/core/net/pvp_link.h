@@ -62,7 +62,7 @@ constexpr uint8_t kPvpProtoVersion = 3;
 // separately from kPvpProtoVersion and a mismatch declines the duel outright. That is
 // the honest outcome: better a refused challenge than two screens disagreeing about
 // who won.
-constexpr uint8_t kPvpRulesVersion = 7;
+constexpr uint8_t kPvpRulesVersion = 8;
 
 // Field capacities INCLUDE the terminator. Content ids are the long pole (the longest
 // shipped move/mod/creature id is 20 chars), so one cap covers all three.
@@ -81,7 +81,7 @@ struct PvpFighter {
     char creatureId[kPvpIdCap] = {0};              // species: the whole base stat line
     char moveIds[kMaxMoveSlots][kPvpIdCap] = {};   // equipped moves, by slot; empty = none
     char modIds[kModSlots][kPvpIdCap] = {};        // equipped mods, by slot; empty = none
-    uint16_t level = 0;                            // combat level (display + level-diff)
+    uint16_t level = 0;                            // combat level; the lower one is raised to match
     uint8_t statPoints[4] = {0, 0, 0, 0};          // power / defense / speed / maxHealth
 };
 

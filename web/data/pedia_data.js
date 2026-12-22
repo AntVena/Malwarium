@@ -8335,6 +8335,69 @@ window.PEDIA_DATA = {
       "goal": 250
     },
     {
+      "key": "FLAG_TAKE_1",
+      "name": "Yoink",
+      "trigger": "Take 1 handshake flag off another operator.",
+      "icon": "assets/icons/ICON_ACH_FLAG_TAKE_1.png",
+      "goal": 1
+    },
+    {
+      "key": "FLAG_TAKE_10",
+      "name": "Man in the Middle",
+      "trigger": "Take 10 handshake flags off another operator.",
+      "icon": "assets/icons/ICON_ACH_FLAG_TAKE_10.png",
+      "goal": 10
+    },
+    {
+      "key": "FLAG_TAKE_50",
+      "name": "Session Hijacker",
+      "trigger": "Take 50 handshake flags off another operator.",
+      "icon": "assets/icons/ICON_ACH_FLAG_TAKE_50.png",
+      "goal": 50
+    },
+    {
+      "key": "FLAG_DEFEND_1",
+      "name": "Access Denied",
+      "trigger": "Keep 1 handshake flag from a challenger.",
+      "icon": "assets/icons/ICON_ACH_FLAG_DEFEND_1.png",
+      "goal": 1
+    },
+    {
+      "key": "FLAG_DEFEND_10",
+      "name": "Hardened Target",
+      "trigger": "Keep 10 handshake flags from a challenger.",
+      "icon": "assets/icons/ICON_ACH_FLAG_DEFEND_10.png",
+      "goal": 10
+    },
+    {
+      "key": "FLAG_DEFEND_50",
+      "name": "Zero Trust",
+      "trigger": "Keep 50 handshake flags from a challenger.",
+      "icon": "assets/icons/ICON_ACH_FLAG_DEFEND_50.png",
+      "goal": 50
+    },
+    {
+      "key": "FLAG_HOLD_1",
+      "name": "Keep-Alive",
+      "trigger": "Hold 1 handshake flag until the window runs out.",
+      "icon": "assets/icons/ICON_ACH_FLAG_HOLD_1.png",
+      "goal": 1
+    },
+    {
+      "key": "FLAG_HOLD_10",
+      "name": "Sticky Session",
+      "trigger": "Hold 10 handshake flags until the window runs out.",
+      "icon": "assets/icons/ICON_ACH_FLAG_HOLD_10.png",
+      "goal": 10
+    },
+    {
+      "key": "FLAG_HOLD_50",
+      "name": "Five Nines",
+      "trigger": "Hold 50 handshake flags until the window runs out.",
+      "icon": "assets/icons/ICON_ACH_FLAG_HOLD_50.png",
+      "goal": 50
+    },
+    {
       "key": "SERVICE_1",
       "name": "Mise en Place",
       "trigger": "Cook 1 dish at the MERGE HUB.",

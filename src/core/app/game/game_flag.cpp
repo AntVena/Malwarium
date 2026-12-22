@@ -41,6 +41,7 @@ void Game::bankFlag(bool bonus) {
     if (!flag_->inLedger) handshakeLedger_.insert(flag_->bssid);
     log_.push(LogEventType::ItemGained, bonus ? "FLAG HELD" : "FLAG BANKED");
     if (bonus) {
+        ++op_.tallies.flagsHeld;
         const char* id = rollHandshakeCaptureCacheId(rollD100());
         inventory_.add(id, 1);
         const ItemDef* got = registry_.item(id);
@@ -165,8 +166,11 @@ void Game::settleFlagDuel() {
     if (p.challenger && p.won) {
         auditCapture_.takeHot(nowMs_);
         openFlag(p.flagBssid, false);
+        ++op_.tallies.flagsTaken;
         log_.push(LogEventType::ItemGained, "TOOK THE FLAG");
-    } else if (!p.challenger && !p.won && !p.drawn) {   // a draw keeps the flag where it was
+    } else if (!p.challenger && (p.won || p.drawn)) {
+        ++op_.tallies.flagsDefended;
+    } else if (!p.challenger) {   // a draw left it where it was
         log_.push(LogEventType::ItemUsed, "LOST THE FLAG");
     }
     markSaveDirty();

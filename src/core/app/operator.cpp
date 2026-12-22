@@ -224,6 +224,9 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
     s.tourneyWins = tallies.tourneyWins;
     s.pvpWins = tallies.pvpWins;
     s.mergesCooked = tallies.mergesCooked;
+    s.flagsTaken = tallies.flagsTaken;
+    s.flagsDefended = tallies.flagsDefended;
+    s.flagsHeld = tallies.flagsHeld;
     // One row per cabinet that has been played, id-keyed: the save carries history, not
     // the roster.
     for (int i = 0; i < arcadeGameCount() && i < kArcadeMaxCabinets; ++i) {
@@ -361,6 +364,9 @@ OperatorTallies loadedTallies(const SaveOperator& s) {
     t.tourneyWins = s.tourneyWins;
     t.pvpWins = s.pvpWins;
     t.mergesCooked = s.mergesCooked;
+    t.flagsTaken = s.flagsTaken;
+    t.flagsDefended = s.flagsDefended;
+    t.flagsHeld = s.flagsHeld;
     // A row naming a cabinet this build no longer has lands nowhere. A short list (an
     // older save, or one from a build with fewer cabinets) reads 0.
     for (size_t i = 0; i < s.arcadeIds.size(); ++i) {

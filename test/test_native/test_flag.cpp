@@ -345,6 +345,37 @@ void test_flag_challenge_with_a_bad_proof_is_declined() {
     CHECK(a.pvpPhase() == PvpPhase::Idle);
 }
 
+// Each way to do well at the CTF moves its own tally and no other, and v81 keeps them.
+void test_flag_tallies_count_and_persist() {
+    for (const bool chaserWins : {true, false}) {
+        Chase c(chaserWins);
+        chaseToStart(c.a, c.b);
+        catchA(c.a, c.b, c.t);
+        relay(c.a, kMacA, c.b, kMacB);
+        playOut(c.a);
+        playOut(c.b);
+        CHECK(c.a.operatorRecord().tallies.flagsDefended == (chaserWins ? 0 : 1));
+        CHECK(c.b.operatorRecord().tallies.flagsTaken == (chaserWins ? 1 : 0));
+        CHECK(c.a.operatorRecord().tallies.flagsTaken == 0);
+        CHECK(c.b.operatorRecord().tallies.flagsDefended == 0);
+    }
+    MemSaveStore store;
+    {
+        Game g(StartMode::Hatched, "paypup", &store);
+        captureFlag(g, 1000);
+        g.tick(1000 + kAuditHotBroadcastMs + kHeartbeatMs);
+        CHECK(!g.flagRun() && g.operatorRecord().tallies.flagsHeld == 1);
+        g.tick(1000 + kAuditHotBroadcastMs + kHeartbeatMs + kAchSweepIntervalMs);
+        CHECK(g.hasAchievement("FLAG_HOLD_1") && !g.hasAchievement("FLAG_HOLD_10"));
+        g.liveOperator().tallies.flagsTaken = 3;
+        g.liveOperator().tallies.flagsDefended = 5;
+        g.saveNow();
+    }
+    const Game g(StartMode::Hatched, "paypup", &store);
+    const auto& t = g.operatorRecord().tallies;
+    CHECK(t.flagsHeld == 1 && t.flagsTaken == 3 && t.flagsDefended == 5);
+}
+
 // v80: a held flag and the lockouts survive a reboot. The flag cannot resume its window,
 // so the first tick banks it without the bonus; the lockout is still in force.
 void test_save_v80_flag_and_lockouts() {

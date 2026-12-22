@@ -589,6 +589,7 @@ int g_failures = 0;
     RUN(test_pvp_frame_round_trip)          \
     RUN(test_pvp_host_election_agrees_on_both_sides) \
     RUN(test_pvp_commit_hash_catches_divergence) \
+    RUN(test_pvp_levels_the_lower_fighter)  \
     RUN(test_pvp_same_seed_plays_the_same_fight) \
     RUN(test_pvp_seating_order_is_load_bearing) \
     RUN(test_pvp_two_devices_duel_end_to_end) \
@@ -604,6 +605,7 @@ int g_failures = 0;
     RUN(test_flag_holder_stays_reachable) \
     RUN(test_flag_challenge_with_a_bad_proof_is_declined) \
     RUN(test_save_v80_flag_and_lockouts)    \
+    RUN(test_flag_tallies_count_and_persist) \
     RUN(test_pvp_duel_marks_the_opponent_species_seen) \
     RUN(test_pvp_invite_retries_do_not_decline_the_pending_challenge) \
     RUN(test_pvp_challenge_needs_a_human_on_the_link_screen) \

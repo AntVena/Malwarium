@@ -53,6 +53,9 @@ inline int achievementSeriesTotal(AchSeries series, const char* key, int param) 
         case AchSeries::ArcadeCabinetBest:
         case AchSeries::TourneyWins:
         case AchSeries::PvpWins:
+        case AchSeries::FlagsTaken:
+        case AchSeries::FlagsDefended:
+        case AchSeries::FlagsHeld:
         case AchSeries::MergesCooked:
         case AchSeries::PeersMet:
         case AchSeries::RackHeld:

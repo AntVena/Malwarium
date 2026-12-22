@@ -50,7 +50,7 @@ archive block. | L | Save bump. |
 - **A flag nearby announces itself.** A capture-mode operator only learns of one by opening LINK,
   since an armed capture holds the radio and hears no HELLOs. Diff **M**.
 - **A flag verdict with some weight.** FLAG TAKEN / DEFENDED / LOST is a word on the LINK page.
-  Wants its own beat, and achievements for flags taken, defended and held. Diff **M**.
+  Wants its own beat. Diff **S**.
 - **The held flag shows on the home screen.** The countdown is only on LINK, so a holder cannot see
   that it is being hunted. Diff **S**.
 

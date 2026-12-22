@@ -116,6 +116,33 @@ void test_pvp_commit_hash_catches_divergence() {
     CHECK(pvpCommitHash(42, a2, b) != base);         // ...or one stat point of difference
 }
 
+// The lower level is made up in stat points, the same ones on both devices whichever way
+// round they hold the pair, and what either pet brought is left alone.
+void test_pvp_levels_the_lower_fighter() {
+    PvpFighter lo, hi;
+    lo.level = 4;
+    lo.statPoints[0] = 4;
+    hi.level = 30;
+    hi.statPoints[3] = 33;                           // 30 earned and 3 an Epic dish gave
+    PvpFighter lo2 = lo, hi2 = hi;
+    const PvpFighter before = hi;
+    levelPvpFighters(lo, hi, 99);
+    levelPvpFighters(hi2, lo2, 99);
+    CHECK(lo.level == 30 && lo2.level == 30);
+    int points = 0;
+    for (int i = 0; i < 4; ++i) {
+        points += lo.statPoints[i];
+        CHECK(lo.statPoints[i] == lo2.statPoints[i]);
+        CHECK(hi.statPoints[i] == before.statPoints[i] && hi2.statPoints[i] == before.statPoints[i]);
+    }
+    CHECK(points == 30 && lo.statPoints[0] >= 4);
+
+    PvpFighter forged;                               // the largest level the wire can carry
+    forged.level = 0xFFFF;
+    levelPvpFighters(lo, forged, 1);
+    CHECK(lo.level == 0xFFFF && lo.statPoints[1] == 255);
+}
+
 // The heart of the feature: two devices, no turn-by-turn traffic, one fight. Feeding
 // the same two specs and the same seed to two independent Combats must produce the
 // same fight hit for hit: that is the entire reason a duel can play out on both

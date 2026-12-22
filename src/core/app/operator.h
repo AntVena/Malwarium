@@ -149,6 +149,9 @@ struct OperatorTallies {
     int tourneyWins = 0;    // ROCK THE DOCK brackets taken
     int pvpWins = 0;        // LINK duels won, counted at the verdict
     int mergesCooked = 0;   // dishes cooked at the MERGE HUB
+    int flagsTaken = 0;     // handshake flags won off their holder
+    int flagsDefended = 0;  // flags kept through a duel
+    int flagsHeld = 0;      // flags held for their whole window
     // Per GAMES roster row (content_arcade.h's index order).
     int arcadePlays[kArcadeMaxCabinets] = {0};
     int arcadeWins[kArcadeMaxCabinets] = {0};

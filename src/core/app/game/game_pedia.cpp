@@ -301,6 +301,12 @@ int Game::achValue(const AchievementDef& d) const {
             return op_.tallies.tourneyWins;
         case AchSeries::PvpWins:
             return op_.tallies.pvpWins;
+        case AchSeries::FlagsTaken:
+            return op_.tallies.flagsTaken;
+        case AchSeries::FlagsDefended:
+            return op_.tallies.flagsDefended;
+        case AchSeries::FlagsHeld:
+            return op_.tallies.flagsHeld;
         case AchSeries::MergesCooked:
             return op_.tallies.mergesCooked;
         case AchSeries::QuotesSolved:

@@ -420,6 +420,8 @@ in a met-list. Heard peers never enter the ESP-NOW peer table, so the roster is 
 rather than by the 20-peer limit.
 
 **A duel agrees on two fighter specs and one seed, and then nothing else crosses the air.**
+Both devices first raise the lower-level pet to the other's level, dealing the missing points at
+random from the seed (`levelPvpFighters`), so the pet's build, stage and luck decide a duel.
 Combat resolves deterministically from the seed, so both devices rebuild the same fight and step
 it locally with the same winner. Both also know that winner before the first blow (`pvpOutcome`), so
 a flag duel settles then: a losing holder gives the flag up and saves before it tells the challenger

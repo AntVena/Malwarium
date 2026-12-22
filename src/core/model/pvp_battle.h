@@ -60,7 +60,13 @@ void buildPvpLoadouts(const ContentRegistry& reg, const PvpFighter& f,
 // mismatched builds; this catches the rest.)
 bool canBuildPvpCombatant(const ContentRegistry& reg, const PvpFighter& f);
 
-// Seat both fighters and start the fight. Host is always player_ (see the header note).
+// Raise the lower-level fighter to the other's level, each missing level one stat point in
+// a random stat: the grant a level-up makes (Game::addCombatXp). How the points fall is the
+// luck of the duel; the seed picks it, so both devices deal the same ones. Species, stage,
+// moves and mods stay as they are.
+void levelPvpFighters(PvpFighter& a, PvpFighter& b, uint32_t seed);
+
+// Level the two fighters, seat them and start the fight. Host is always player_ (see the header note).
 // Stakes are Safe (a duel costs nothing, so a loss must not touch
 // Fragmentation), and the Exploit allowance is zero, because the A+C picker pauses the
 // fight for a human and there is no way to pause the OTHER device's copy of it.

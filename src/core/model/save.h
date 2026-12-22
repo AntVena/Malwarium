@@ -359,7 +359,9 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 // v80 APPEND, one tail after v79's: the handshake CTF. The held flag's BSSID (u48, 0 = none),
 //     which a boot banks without its hold bonus, then the flag lockouts as a list of
 //     (u48 BSSID, u32 lifetimeUptimeMs deadline). Pre-v80 -> no flag and no lockouts.
-constexpr uint16_t kSaveVersion = 80;
+// v81 APPEND, one tail after v80's: the CTF's three lifetime tallies, flags taken, defended
+//     and held to the end (i32 each). Pre-v81 -> 0, because nothing recorded them.
+constexpr uint16_t kSaveVersion = 81;
 
 // The oldest blob deserialize will read, and the ONLY thing that retires a rename row
 // (see `renamedIds`). Raising it is how a device stops carrying migration weight for saves
@@ -696,6 +698,9 @@ struct SaveOperator {
     int32_t tourneyWins = 0;    // ROCK THE DOCK brackets taken
     int32_t pvpWins = 0;        // LINK duels won
     int32_t mergesCooked = 0;   // dishes cooked at the MERGE HUB
+    int32_t flagsTaken = 0;     // handshake flags won off their holder
+    int32_t flagsDefended = 0;  // flags kept through a duel
+    int32_t flagsHeld = 0;      // flags held for their whole window
     // The chosen background's BackgroundDef::wire, or 0 for AUTO (the pet decides).
     // A wire this build has no row for reads back as AUTO: see backgroundByWire.
     uint8_t backgroundPick = 0;
