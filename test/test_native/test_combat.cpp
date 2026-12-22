@@ -774,7 +774,7 @@ struct FightScreenProbe : FightScreenHost {
     bool pvpFighting() const override { return false; }
     bool combatLocalIsEnemySide() const override { return false; }
     const PvpSession* pvpSession() const override { return nullptr; }
-    const CrewDef* activeCrew() const override { return nullptr; }
+    void duelSides(DuelCardSide*, DuelCardSide*) const override {}
     bool combatOutroEligible() const override { return false; }
     uint32_t rivalTeachableMoveMask() const override { return 0; }
     int fxBeat() const override { return 0; }

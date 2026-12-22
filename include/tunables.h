@@ -1105,11 +1105,14 @@ constexpr int kHackerRankUpBitsReward = 128;   // flat Bits per rank gained
 constexpr uint32_t kAuditHotBroadcastMs   = 2u * 60u * 1000u;   // "hot" broadcast window
 constexpr uint32_t kAuditRearmCooldownMs  = 15u * 1000u;        // seal -> re-arm cooldown 
 
-// The versus card a duel opens on (core/ui/duel_intro.h), in kCombatAnimMs ticks. A press
+// The versus card a duel opens on (core/ui/duel_card.h), in kCombatAnimMs ticks. A press
 //     skips it, but a caught holder's only after kDuelIntroCaughtSteps: theirs was meant
 //     for the screen the fight cut into.
 constexpr int kDuelIntroSteps = 24;
 constexpr int kDuelIntroCaughtSteps = 12;
+// The verdict card it closes on. It animates this long, then holds until a press; an earlier
+//     press finishes the animation.
+constexpr int kDuelVerdictSteps = 8;
 
 // The handshake CTF (game_flag.cpp). A hot capture is a flag other operators can duel
 //     for. A loser is locked out of that flag for kFlagLockoutMs of awake time, longer

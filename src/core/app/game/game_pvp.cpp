@@ -8,6 +8,8 @@
 #include "core/model/pvp_battle.h"
 #include "core/model/lcg.h"
 #include "core/net/flag_wire.h"
+#include "core/render/canvas.h"   // kCombatAnimMs
+#include "core/ui/duel_card.h"
 
 // game_pvp.cpp (the Hacker-face LINK slot): 1v1 duels with an operator standing in
 // front of you.
@@ -137,6 +139,12 @@ void Game::pvpTick() {
     if (!pvp_) return;
     const PvpPhase phase = pvp_->phase;
     if (phase == PvpPhase::Result) {
+        const int step = std::min<int>((nowMs_ - pvp_->phaseStartMs) / kCombatAnimMs,
+                                       kDuelVerdictSteps);
+        if (step > pvp_->verdictStep) {
+            pvp_->verdictStep = step;
+            dirty_ = true;
+        }
         // A caught holder may not be looking: its verdict hands the device back by itself.
         if (caughtFrom_ && nowMs_ - pvp_->phaseStartMs >= kFlagVerdictHoldMs) clearPvpVerdict();
         return;
@@ -481,11 +489,49 @@ void Game::startPvpBattle() {
     playSound(p.caught() ? Sound::Caught : Sound::Versus);
 }
 
+namespace {
+// By DuelVerdict.
+constexpr Sound kDuelVerdictSounds[] = {
+    Sound::BattleWin, Sound::BattleLose, Sound::BattleLose, Sound::FlagTaken,
+    Sound::BattleLose, Sound::FlagDefended, Sound::FlagLost,
+};
+}  // namespace
+
+// Framed for this device: Combat's own outcome is the host's.
+DuelVerdict Game::duelVerdict() const {
+    const PvpSession& p = *pvp_;
+    if (!p.staked())
+        return p.won ? DuelVerdict::Won : p.drawn ? DuelVerdict::Draw : DuelVerdict::Lost;
+    if (p.challenger) return p.won ? DuelVerdict::FlagTaken : DuelVerdict::FlagMissed;
+    // A draw leaves the flag where it was, so it is the holder's defence.
+    return p.won || p.drawn ? DuelVerdict::FlagDefended : DuelVerdict::FlagLost;
+}
+
+void Game::duelSides(DuelCardSide* local, DuelCardSide* rival) const {
+    const auto seat = [this](DuelCardSide* side, const PvpFighter& f, const char* tag) {
+        if (const CreatureDef* c = registry_.creature(f.creatureId)) {
+            side->sprite = registry_.creatureSprite(*c);
+            side->petName = c->displayName;
+        }
+        side->tag = tag;
+    };
+    const PvpSession& p = *pvp_;
+    seat(local, p.local, p.local.tag);
+    seat(rival, p.remote, p.peerTag);
+    if (const CrewDef* c = activeCrew()) {
+        local->crewName = c->displayName;
+        local->crewRed = c->team == CrewTeam::Red;
+    }
+    rival->crewName = p.peerCrew;
+    rival->crewRed = p.peerCrewRed;
+}
+
 void Game::finishPvpBattle() {
     PvpSession& p = *pvp_;
     p.enter(PvpPhase::Result, nowMs_);
     lastInputMs_ = nowMs_;   // the verdict gets its whole read, however long the fight ran
     if (p.staked()) settleFlagDuel();
+    playSound(kDuelVerdictSounds[static_cast<int>(duelVerdict())]);
 
     char line[28];
     std::snprintf(line, sizeof(line), "%s %s", p.won ? "BEAT" : "LOST TO", p.peerTag);
@@ -506,6 +552,12 @@ void Game::finishPvpBattle() {
 }
 
 // --- Input -------------------------------------------------------------------
+
+void Game::dismissPvpVerdict() {
+    if (pvp_->verdictStep >= kDuelVerdictSteps) { clearPvpVerdict(); return; }
+    pvp_->verdictStep = kDuelVerdictSteps;
+    dirty_ = true;
+}
 
 void Game::clearPvpVerdict() {
     pvp_.reset();

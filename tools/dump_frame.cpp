@@ -34,7 +34,8 @@
 //             times, which is how to see a later window clear the countdown rule)
 //        dying (5/5 errors: the habitat's FAILING countdown and its rescue line)
 //        homeflag (the habitat's HOME NET FLAG alert)
-//        versus [chase|caught] [apex] (a duel's opening card)
+//        versus [chase|caught] [apex] [verdict [win]] (a duel's opening card, or the
+//             verdict it closes on)
 //        tipcard (the one-time CARE card the first menu summon opens; pairs with crit)
 //        nofood (empty the bag of anything edible; pairs with items, lockout, hungry)
 //        maint [detail] [stacker [seed:<n>|slide|drop|stop ...]] [run [step:<n>]]
@@ -279,12 +280,15 @@ static int writePanel(const Framebuffer& fb, const char* out, int beats) {
 }
 
 namespace {
-void stageVersus(Game& game, int argc, char** argv) {
+void stageVersus(Game& game, int argc, char** argv, int beats) {
+    uint32_t t = static_cast<uint32_t>(beats + 1) * kHeartbeatMs;   // on from main's ticks
     const uint8_t macs[2][6] = {{2, 0, 0, 0, 0, 1}, {2, 0, 0, 0, 0, 2}};
     const uint8_t ap[6] = {2, 1, 1, 1, 1, 1};
     static Game rival{StartMode::Hatched,
                       hasFlag(argc, argv, "apex") ? "goliauth" : "pingcub"};
     const bool caught = hasFlag(argc, argv, "caught");
+    if (hasFlag(argc, argv, "win"))
+        for (int& p : game.livePet().statPoints) p = 60;
     Game* const both[2] = {&game, &rival};
     for (int i = 0; i < 2; ++i) {
         Game& g = *both[i];
@@ -292,7 +296,7 @@ void stageVersus(Game& game, int argc, char** argv) {
         g.setLinkMode(LinkMode::On);
         g.setHomeNetwork(packPeerKey(ap), "HOMENET");
         g.joinCrew(i);
-        g.tick(1000);
+        g.tick(t);
         for (int n = 0; n < 40 && !g.linkScreenOpen(); ++n) {
             if (n == 0) g.onButton({Button::A, true, true});
             g.onButton({hackerCarouselSlots()[g.cursor()].id == HackerSlotId::Link &&
@@ -322,6 +326,13 @@ void stageVersus(Game& game, int argc, char** argv) {
                 both[1 - i]->onPvpFrame(macs[i], buf, len);
             both[1 - i]->pvpAcceptChallenge();
         }
+    if (hasFlag(argc, argv, "verdict")) {
+        while (game.fight().introLeft > 0) game.tick(t += kCombatAnimMs);
+        while (game.combat().outcome() == Combat::Outcome::Ongoing)
+            game.onButton({Button::A, true, false});
+        game.onButton({Button::B, true, false});
+    }
+    for (int i = 0; i < beats; ++i) game.tick(t += kCombatAnimMs);
 }
 }  // namespace
 
@@ -420,10 +431,6 @@ int main(int argc, char** argv) {
         h.flagSecs = 92;
         game.meetPeer(0x02AABBCC0001ull, h);
     }
-    // "versus" is a duel's opening card, played for real against a second game: "caught" has
-    // it come for a flag this device holds, "chase" for one it wants, "apex" brings the
-    // widest rival. The frame count runs the slide.
-    if (hasFlag(argc, argv, "versus")) stageVersus(game, argc, argv);
     if (hasFlag(argc, argv, "sinkhole")) game.inventory().add("sinkhole_trap", 1);
     // Creature levels: grind XP to ~level 8 so STAT's LVL n + the stat points
     // (and the Rollback picker) render populated.
@@ -2065,6 +2072,12 @@ int main(int argc, char** argv) {
         for (int i = 1; i <= n; ++i)
             game.tick(static_cast<uint32_t>(beats + i) * kHeartbeatMs);
     }
+
+    // "versus" is a duel's opening card, played for real against a second game: "caught" has
+    // it come for a flag this device holds, "chase" for one it wants, "apex" brings the
+    // widest rival. "verdict" plays the fight out to the card it closes on ("win" loads the
+    // dice). `beats` steps whichever card it is, on the combat clock.
+    if (hasFlag(argc, argv, "versus")) stageVersus(game, argc, argv, beats);
 
     Framebuffer fb(kActiveW, kActiveH);   // active canvas is the compositor
     game.render(fb);

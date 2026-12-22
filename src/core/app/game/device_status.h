@@ -12,6 +12,7 @@
 #include <cstring>
 
 #include "tunables.h"
+#include "version.h"
 #include "core/device/power_status.h"
 #include "core/device/radio_status.h"
 #include "core/device/sd_status.h"
@@ -97,6 +98,11 @@ public:
     }
     RadioOwner radioOwner() const { return radioOwner_; }
 
+    // The running firmware, as the screens name it. A literal: this build's own, unless a
+    // test holds it still so a recorded frame does not follow the version.
+    void setFirmwareVersion(const char* v) { firmware_ = v; }
+    const char* firmwareVersion() const { return firmware_; }
+
     // The web 'Pedia bundle on the card, read off its marker by the platform tier
     // (platform/esp32/web_bundle.h) and refreshed after an install. Display only: every
     // "is it newer" comparison is made device-side. Empty or null reads as UNKNOWN (no
@@ -134,6 +140,7 @@ private:
     SdFormatState sdFormat_ = SdFormatState::Idle;
     bool travelSleep_ = false;
     RadioOwner radioOwner_ = RadioOwner::None;
+    const char* firmware_ = kFirmwareVersion;
     char webBundle_[16] = "UNKNOWN";
     bool netProvisioned_ = false;
     uint64_t radioKey_ = 0;

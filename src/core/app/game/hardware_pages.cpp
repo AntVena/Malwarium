@@ -3,7 +3,6 @@
 #include <cstdio>
 
 #include "tunables.h"
-#include "version.h"
 #include "core/app/operator.h"
 #include "core/app/settings.h"
 #include "core/model/hacker_rank.h"
@@ -80,7 +79,7 @@ void HardwarePages::drawSysInfo(Framebuffer& fb, const HardwareHost& host) const
     v.sd = host.deviceStatus().sdStatus();
     v.power = host.deviceStatus().powerStatus();
     v.uptimeMs = host.uptimeMs();
-    v.fwVersion = kFirmwareVersion;
+    v.fwVersion = host.deviceStatus().firmwareVersion();
     v.uiMode = host.settingsRecord().uiMode;
     v.rankTitle = rankLine;
     v.networksSeen = op.networksSeen;

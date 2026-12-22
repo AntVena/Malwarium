@@ -53,12 +53,9 @@ or MAINT loses the row and the ghost gets another cure. | `game_care.cpp`'s `res
   home network is reachable from both CREW and LINK MODE. Decide whether the settings live in CFG or
   on LINK, and make setting up, finding someone and fighting them one continuous path. Diff **M**,
   needs a design pass first.
-- **Verdict sounds.** A flag taken, defended or lost, and a duel won or lost. Diff **S**.
 - **A flag nearby announces itself to a hunter.** The alert covers the home network. A capture-mode
   operator still only learns of other flags by opening LINK, since an armed capture holds the radio
   and hears no HELLOs. Diff **M**.
-- **A flag verdict with some weight.** FLAG TAKEN / DEFENDED / LOST is a word on the LINK page.
-  Wants its own beat. Diff **S**.
 - **The held flag shows on the home screen.** The countdown is only on LINK, so a holder cannot see
   that it is being hunted. Diff **S**.
 

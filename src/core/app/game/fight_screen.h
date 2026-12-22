@@ -22,7 +22,7 @@ namespace mal {
 
 class ContentRegistry;
 class Framebuffer;
-struct CrewDef;
+struct DuelCardSide;
 struct PvpSession;
 struct ShiboleetMeeting;
 struct SpriteData;
@@ -40,7 +40,7 @@ public:
     virtual bool pvpFighting() const = 0;
     virtual bool combatLocalIsEnemySide() const = 0;
     virtual const PvpSession* pvpSession() const = 0;
-    virtual const CrewDef* activeCrew() const = 0;
+    virtual void duelSides(DuelCardSide* local, DuelCardSide* rival) const = 0;
     // Whether the beaten rival dissolves, and which of its moves it could teach.
     virtual bool combatOutroEligible() const = 0;
     virtual uint32_t rivalTeachableMoveMask() const = 0;

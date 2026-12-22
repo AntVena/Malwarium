@@ -191,12 +191,12 @@ void Game::consumeCombatItem(const char* id) {
 
 void Game::finishCombat() {
     fightScreen_.shutPanel();   // the next fight opens with the panel shut
-    if (fight_.combat.outcome() == Combat::Outcome::Win) playSound(Sound::BattleWin);
-    else if (fight_.combat.lostOrDrawn()) playSound(Sound::BattleLose);
-    // A duel has its own result path (a banner on the LINK screen, a log line, and for a
+    // A duel has its own result path (the verdict card and its sound, a log line, and for a
     // flag duel the flag changing hands), so it hands off before applyCombatResult() the
     // same way a boss round does.
     if (pvpFighting()) { finishPvpBattle(); return; }
+    if (fight_.combat.outcome() == Combat::Outcome::Win) playSound(Sound::BattleWin);
+    else if (fight_.combat.lostOrDrawn()) playSound(Sound::BattleLose);
     // A boss/gauntlet round has its own result path (advance/clear/fail + the
     // lump) with no wild loot rolls: hand off before applyCombatResult().
     if (fight_.caller == FightCaller::Boss) { finishBossRound(); return; }

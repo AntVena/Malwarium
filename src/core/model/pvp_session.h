@@ -62,6 +62,7 @@ struct PvpSession {
     bool lossSaved = false;
     uint32_t phaseStartMs = 0;          // for the phase timeout
     uint32_t lastSendMs = 0;            // retry pacing for the frame holding the phase
+    int verdictStep = 0;                // Result: anim ticks the verdict card has run
 
     // A session in its first phase: Inviting for the challenger, Invited for the
     // target.

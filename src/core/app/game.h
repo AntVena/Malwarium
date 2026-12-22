@@ -1006,6 +1006,7 @@ public:
         if (update_.setManifestUrl(url)) dirty_ = true;
     }
 
+    void setFirmwareVersion(const char* v) { device_.setFirmwareVersion(v); }
     // The web bundle the platform tier read off the card (DeviceStatus::setWebBundleVersion).
     void setWebBundleVersion(const char* v) {
         if (device_.setWebBundleVersion(v)) dirty_ = true;
@@ -1138,7 +1139,10 @@ public:
     // LINK screen so a refusal never reads as a hang.
     const char* pvpStatusText() const override { return pvpStatus_; }
     const PvpSession* pvpSession() const override { return pvp_ ? &*pvp_ : nullptr; }
-    void clearPvpVerdict() override;
+    void duelSides(DuelCardSide* local, DuelCardSide* rival) const override;
+    DuelVerdict duelVerdict() const override;
+    void dismissPvpVerdict() override;
+    void clearPvpVerdict();
 
     // What this device offers as its fighter: species, equipped moves/mods, level and
     // stat points. Also what it feeds its OWN side of the fight through, so the two

@@ -4,6 +4,7 @@
 // test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
+#include "core/ui/duel_card.h"
 #include "core/net/flag_wire.h"
 
 namespace {
@@ -214,6 +215,11 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         CHECK(c.a.pvpPhase() == PvpPhase::Result && c.b.pvpPhase() == PvpPhase::Result);
         CHECK(c.b.pvpSession()->won == challengerWins);
         CHECK(c.a.pvpSession()->won != challengerWins);
+        // Each side is told its own half, whichever of them hosts the fight.
+        CHECK(c.b.duelVerdict() ==
+              (challengerWins ? DuelVerdict::FlagTaken : DuelVerdict::FlagMissed));
+        CHECK(c.a.duelVerdict() ==
+              (challengerWins ? DuelVerdict::FlagLost : DuelVerdict::FlagDefended));
 
         Game& winner = challengerWins ? c.b : c.a;
         Game& loser = challengerWins ? c.a : c.b;

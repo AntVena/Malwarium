@@ -2,7 +2,6 @@
 
 #include <algorithm>
 
-#include "core/content/content_crews.h"
 #include "core/content/registry.h"
 #include "core/render/camo.h"
 #include "core/render/canvas.h"   // kCombatAnimMs: the stage clock
@@ -10,7 +9,7 @@
 #include "core/model/pvp_session.h"
 #include "core/model/shiboleet_meeting.h"
 #include "core/ui/combat_screen.h"
-#include "core/ui/duel_intro.h"
+#include "core/ui/duel_card.h"
 #include "core/ui/swarm_view.h"
 
 namespace mal {
@@ -162,24 +161,8 @@ void FightScreen::stepCamo(const FightScreenHost& host) {
 void FightScreen::drawIntro(Framebuffer& fb, const FightScreenHost& host) const {
     const PvpSession* s = host.pvpSession();
     if (!s) return;
-    const Combat& combat = host.fight().combat;
-    const bool flip = host.combatLocalIsEnemySide();
-    const auto seat = [&](const Combatant& c, const char* tag) {
-        DuelIntroSide side;
-        side.sprite = host.content().sprite(c.spriteName);
-        side.petName = c.name;
-        side.tag = tag;
-        return side;
-    };
     DuelIntroView v;
-    v.local = seat(flip ? combat.enemy() : combat.player(), s->local.tag);
-    v.rival = seat(flip ? combat.player() : combat.enemy(), s->peerTag);
-    if (const CrewDef* c = host.activeCrew()) {
-        v.local.crewName = c->displayName;
-        v.local.crewRed = c->team == CrewTeam::Red;
-    }
-    v.rival.crewName = s->peerCrew;
-    v.rival.crewRed = s->peerCrewRed;
+    host.duelSides(&v.local, &v.rival);
     v.level = std::max(s->local.level, s->remote.level);
     v.flag = s->staked();
     v.caught = s->caught();

@@ -44,6 +44,13 @@ constexpr SoundNote kChallenge[]   = {{A5, 50}, {E6, 70}, {REST, 80}, {A5, 50}, 
 // Three drum steps climbing into a held note, under the card sliding in and landing.
 constexpr SoundNote kVersus[]      = {{A3, 110}, {REST, 50}, {A3, 110}, {REST, 50}, {D4, 110},
                                       {REST, 50}, {E4, 80}, {A4, 80}, {E5, 80}, {A5, 340}};
+// The flag's three endings: a run up and away with it, a door held shut, and it going.
+constexpr SoundNote kFlagTaken[]    = {{G4, 70}, {C5, 70}, {E5, 70}, {G5, 70}, {REST, 40},
+                                       {G5, 70}, {C6, 70}, {E6, 70}, {G6, 320}};
+constexpr SoundNote kFlagDefended[] = {{C5, 110}, {REST, 40}, {C5, 110}, {REST, 40},
+                                       {G5, 110}, {C6, 320}};
+constexpr SoundNote kFlagLost[]     = {{E5, 110}, {C5, 110}, {A4, 110}, {F4, 110},
+                                       {REST, 60}, {E4, 180}, {A3, 380}};
 constexpr SoundNote kHitDealt[]    = {{G6, 25}, {C6, 40}};
 constexpr SoundNote kHitTaken[]    = {{D4, 30}, {A3, 60}};
 constexpr SoundNote kBlocked[]     = {{E7, 15}, {REST, 15}, {E7, 15}};
@@ -107,6 +114,9 @@ constexpr SoundDef kSounds[] = {
     MAL_SOUND_ROW(HomeFlag, Alert, kHomeFlag),
     MAL_SOUND_ROW(Challenge, Alert, kChallenge),
     MAL_SOUND_ROW(Versus, Event, kVersus),
+    MAL_SOUND_ROW(FlagTaken, Event, kFlagTaken),
+    MAL_SOUND_ROW(FlagDefended, Event, kFlagDefended),
+    MAL_SOUND_ROW(FlagLost, Event, kFlagLost),
 };
 
 #undef MAL_SOUND_ROW

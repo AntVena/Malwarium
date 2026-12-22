@@ -489,8 +489,7 @@ commit to its own `claude/**` or `ccr-*` branch instead, and `release-merge.yml`
 once the gates pass there: it fast-forwards `main` and dispatches publish. **Bump both versions first**:
 `include/version.h` and `web/VERSION`. A device installs only what beats what it already runs, so
 an unbumped publish is one nobody receives, and bumping both means never having to work out which
-one moved. SYSTEM INFO and UPDATES draw the firmware version, so the bump also records the golden
-walks again (`./tools/golden_walks.sh`) in the same commit. `make manifest` validates its own output with the device's parser before anything is
+one moved. `make manifest` validates its own output with the device's parser before anything is
 served, so CI cannot publish a manifest the device would reject, which from the operator's side
 is indistinguishable from a dead network.
 

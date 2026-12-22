@@ -351,8 +351,13 @@ void test_pvp_two_devices_duel_end_to_end() {
     // still needs the air does that.
     CHECK(a.pvpSession() && !a.pvpSessionLive());
 
-    // Any key clears the verdict back to the challengeable list.
+    // The first key finishes the verdict card, the next clears it back to the challengeable
+    // list; left alone the card finishes by itself.
     a.onButton(press(Button::A));
+    CHECK(a.pvpPhase() == PvpPhase::Result);
+    a.onButton(press(Button::A));
+    b.tick(t += kDuelVerdictSteps * kCombatAnimMs);
+    CHECK(b.pvpSession()->verdictStep == kDuelVerdictSteps);
     CHECK(a.pvpPhase() == PvpPhase::Idle);
     CHECK(a.linkScreenOpen());
 }

@@ -11,6 +11,7 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
+#include "core/ui/duel_card.h"
 #include "core/ui/layout.h"
 #include "core/ui/theme.h"
 #include "core/ui/widgets.h"
@@ -50,7 +51,7 @@ void LinkScreen::onButton(LinkHost& host, const ButtonEvent& ev) {
             if (ev.button == Button::C) host.pvpCancel();   // give up waiting
             return;
         case PvpPhase::Result:
-            host.clearPvpVerdict();                         // any button
+            host.dismissPvpVerdict();                       // any button
             return;
         case PvpPhase::Caught:                              // not a choice
         case PvpPhase::Fighting:                            // the combat screen owns input
@@ -83,6 +84,15 @@ void LinkScreen::stepList(const LinkHost& host, int dir) {
 }
 
 void LinkScreen::draw(Framebuffer& fb, const LinkHost& host) const {
+    if (const PvpSession* s = host.pvpSession(); s && s->phase == PvpPhase::Result) {
+        DuelVerdictView v;
+        host.duelSides(&v.local, &v.rival);
+        v.verdict = host.duelVerdict();
+        v.step = s->verdictStep;
+        v.beat = host.screenBeat();
+        drawDuelVerdict(fb, v);
+        return;
+    }
     drawHeaderBand(fb, "LINK");
     drawText(fb, kMargin, kContextY, "LINK", palColor(Pal::INK));
 
@@ -125,15 +135,7 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
         case PvpPhase::Fighting:
             head = "DUEL IN PROGRESS";
             break;
-        case PvpPhase::Result:
-            // The verdict is a WORD, never a colour: it has to survive grayscale. A draw
-            // keeps a flag where it was, so it is the holder's defence.
-            if (!flag) head = s.won ? "YOU WON" : "YOU LOST";
-            else if (s.challenger) head = s.won ? "FLAG TAKEN" : "YOU LOST";
-            else head = s.won || s.drawn ? "FLAG DEFENDED" : "FLAG LOST";
-            if (flag && !s.won && (s.challenger || !s.drawn)) sub = "LOCKED OUT OF IT";
-            hint = "ANY BUTTON";
-            break;
+        case PvpPhase::Result:      // the verdict card (draw)
         case PvpPhase::Caught:      // never here: this screen is one the fight cuts into
         case PvpPhase::Idle:
             break;

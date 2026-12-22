@@ -58,6 +58,9 @@ enum class Sound : uint8_t {
     HomeFlag,
     Challenge,
     Versus,
+    FlagTaken,
+    FlagDefended,
+    FlagLost,
     Count,
 };
 

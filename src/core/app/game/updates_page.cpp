@@ -2,7 +2,6 @@
 
 #include "core/app/game/device_status.h"
 
-#include "version.h"
 #include "core/ui/cfg_screen.h"
 #include "core/ui/layout.h"
 
@@ -84,7 +83,7 @@ void UpdatesPage::draw(Framebuffer& fb, const UpdatesHost& host) const {
     checkView.ready = host.updateCheckReady();
     checkView.provisioned = host.netProvisioned();
     checkView.sourceKnown = job.sourceKnown();
-    checkView.firmwareVersion = kFirmwareVersion;
+    checkView.firmwareVersion = host.deviceStatus().firmwareVersion();
     checkView.manifestUrl = job.manifestUrl();
     checkView.row = row_;
     // The input handler's three faces, in its order: a live or just-finished job outranks
@@ -96,7 +95,8 @@ void UpdatesPage::draw(Framebuffer& fb, const UpdatesHost& host) const {
             drawUpdateProgress(fb, install, host.updateJob().net());
     } else if (confirm_ != UpdateTarget::None) {
         const bool fw = confirm_ == UpdateTarget::Firmware;
-        drawUpdateConfirm(fb, confirm_, fw ? kFirmwareVersion : host.deviceStatus().webBundleVersion(),
+        const DeviceStatus& device = host.deviceStatus();
+        drawUpdateConfirm(fb, confirm_, fw ? device.firmwareVersion() : device.webBundleVersion(),
                           fw ? status.firmwareVersion : status.webVersion, confirmPick_);
     } else {
         drawUpdateCheck(fb, status, host.updateJob().net(), checkView);

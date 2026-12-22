@@ -57,6 +57,7 @@ public:
     uint32_t& clock() { return t_; }
 
     void snap(Game& g, const char* tag) {
+        g.setFirmwareVersion("v0.0.0");   // a version bump moves no recorded frame
         Framebuffer fb(kActiveW, kActiveH);
         g.render(fb);
         const auto* bytes = reinterpret_cast<const uint8_t*>(fb.data());
