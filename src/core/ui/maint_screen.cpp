@@ -246,8 +246,7 @@ void drawDefragAction(Framebuffer& fb, const PetModel& m, const MaintActionView&
                           kPlayFragPerUnit * mult);
         drawText(fb, kMargin, 34, line, palColor(Pal::INK));
     } else {
-        std::snprintf(line, sizeof(line), "REDUCES FRAGMENTATION BY %d.",
-                      kDefragReduction);
+        std::snprintf(line, sizeof(line), "-%d FRAGMENTATION.", kDefragReduction);
         drawText(fb, kMargin, 34, line, palColor(Pal::INK));
     }
     // Everything under the headline is a READOUT, and dim is what says so: the
