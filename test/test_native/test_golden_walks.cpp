@@ -10,9 +10,10 @@
 // than on a device.
 //
 // A change that MEANS to alter what a walk shows is recorded again with
-// tools/golden_walks.sh, which rewrites the headers of the walks that drifted; the diff
-// then shows which steps moved. Each game starts its own clock at zero, since a clock carried across games
-// jumps on the first tick and hides how long a screen really held.
+// tools/golden_walks.sh --record, which rewrites the headers of the walks that drifted;
+// the diff then shows which steps moved. Each game starts its own clock at zero, since a
+// clock carried across games jumps on the first tick and hides how long a screen really
+// held.
 #include "test_gates.h"
 
 #include <cstdint>
@@ -136,7 +137,7 @@ public:
             write(std::string(dir) + "/" + header);
             return;
         }
-        std::printf("    a change meant to alter this walk is recorded with "
+        std::printf("    a bug, unless the change meant to alter this walk: see "
                     "tools/golden_walks.sh\n");
         CHECK(differing == 0 && n == steps_.size());
     }

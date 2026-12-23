@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
-# Records again the golden walks that drifted (test/test_native/test_golden_walks.cpp).
+# The golden walks that drifted (test/test_native/test_golden_walks.cpp).
 #
-# Run it when the gates fail a walk and the change MEANT to alter what that walk shows: a
-# new screen, new wording, a behaviour change. It names each walk that drifted and the
-# first step that moved, and rewrites only those walks' test/test_native/golden_<walk>.h.
-# With no drift it writes nothing. The gates, run next, hold the new recording.
+#   ./tools/golden_walks.sh            # name each one and the first step that moved
+#   ./tools/golden_walks.sh --record   # accept them: rewrite those walks' recordings
 #
-# A refactor that means to change nothing never needs this: a walk that drifts is the
-# gate doing its job.
+# A walk that drifts is the gate doing its job, so the first question is whether the change
+# MEANT to alter that step. If not, it is a bug to fix. Only if it did (a new screen, new
+# wording, a behaviour change) is it recorded, and the commit says why. A walk that holds
+# is never rewritten, and the gates, run next, hold the new recording.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+case "${1:-}" in
+    "") record= ;;
+    --record) record="$PWD/test/test_native" ;;
+    *) echo "usage: $0 [--record]" >&2; exit 2 ;;
+esac
 
 cmake -S . -B build >/dev/null
 cmake --build build --target mal_tests -j"$(nproc)" >/dev/null
 # Another gate failing is the gates' business, not this script's.
-out="$(MAL_GOLDEN_WRITE="$PWD/test/test_native" ./build/mal_tests || true)"
-if drift="$(grep -A1 "golden walk '" <<<"$out")"; then
-    echo "$drift"
-    echo "recorded again; run the gates to hold them"
+out="$(env ${record:+MAL_GOLDEN_WRITE="$record"} ./build/mal_tests || true)"
+if ! grep -A1 "golden walk '" <<<"$out"; then
+    echo "no walk drifted"
+elif [ -n "$record" ]; then
+    echo "recorded; run the gates to hold them"
 else
-    echo "no walk drifted; nothing recorded"
+    echo "nothing recorded. Meant to change these steps? Then: $0 --record"
 fi
