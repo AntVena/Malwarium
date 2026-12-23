@@ -5,6 +5,10 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include <string>
+
+#include "platform/esp32/web_bundle.h"
+
 // save v18: the per-spare equip gate round-trips.
 void test_save_v18_mod_reqlevel() {
     SaveData a;
@@ -992,6 +996,19 @@ void test_version_marker_tolerates_real_files() {
     // only field that decides anything) survives.
     CHECK(markerOf(v, "code=3\nversion=0.1.0-rc1-build-20260101\n"));
     CHECK(v.code == 3 && v.version[0] == '\0');
+}
+
+// The file `make pedia-sd` copies onto a card is the repo's own web/VERSION, comment header
+// and all, so that is what the device's reader is held to.
+void test_web_bundle_reads_the_staged_marker() {
+    std::string path = __FILE__;
+    path = path.substr(0, path.rfind("test/test_native/")) + "web/VERSION";
+    VersionMarker v;
+    CHECK(readWebBundleVersion(&v, path.c_str()));
+    CHECK(v.code > 0 && v.version[0] != '\0');
+
+    CHECK(!readWebBundleVersion(&v, "/nonexistent/VERSION"));
+    CHECK(v.code == 0);
 }
 
 // Unlike the manifest, a marker that won't parse is not a failure to report: it

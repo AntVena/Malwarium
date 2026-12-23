@@ -16,6 +16,7 @@
 #pragma once
 
 #include <cstdio>
+#include <string>
 
 #include "core/net/version_marker.h"
 
@@ -25,6 +26,11 @@ namespace mal {
 // folder carries its own version with it rather than leaving a stale one behind.
 constexpr const char* kWebBundleMarkerPath = "/sdcard/web/VERSION";
 
+// The most of a marker file worth reading. A staged card's carries web/VERSION's whole
+// comment header above its two keys, so this is far larger than kVersionMarkerCap; a file
+// past it is not a marker.
+constexpr size_t kWebBundleMarkerMaxBytes = 4096;
+
 // Read the installed bundle's stamp. False (and a zeroed `out`) when the card,
 // the bundle or the marker is absent: the caller compares `out->code` either way.
 inline bool readWebBundleVersion(VersionMarker* out,
@@ -33,10 +39,14 @@ inline bool readWebBundleVersion(VersionMarker* out,
     *out = VersionMarker{};
     FILE* f = std::fopen(path, "rb");
     if (!f) return false;
-    char buf[kVersionMarkerCap * 4];   // room for the comment lines a staged card carries
-    const size_t n = std::fread(buf, 1, sizeof(buf), f);
+    std::string text;   // on the heap: the caller's task stack is small
+    char chunk[128];
+    size_t n = 0;
+    while (text.size() < kWebBundleMarkerMaxBytes &&
+           (n = std::fread(chunk, 1, sizeof(chunk), f)) > 0)
+        text.append(chunk, n);
     std::fclose(f);
-    return parseVersionMarker(buf, n, out);
+    return parseVersionMarker(text.data(), text.size(), out);
 }
 
 // Stamp the bundle currently on the card. Call this only AFTER the bundle's files

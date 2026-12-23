@@ -684,6 +684,7 @@ int g_failures = 0;
     RUN(test_manifest_tolerates_a_newer_publish)  \
     RUN(test_version_marker_round_trips)          \
     RUN(test_version_marker_tolerates_real_files) \
+    RUN(test_web_bundle_reads_the_staged_marker) \
     RUN(test_version_marker_absent_reads_as_unknown) \
     RUN(test_peer_hello_rejects_malformed)        \
     RUN(test_peer_hello_sanitizes_hostile_fields) \
