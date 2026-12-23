@@ -38,13 +38,12 @@
 // A friendly duel saves only the win tally. A FLAG duel (game_flag.cpp) moves the
 // holder's handshake flag to a winning challenger, and step 2 is not a choice there: a
 // holder is CAUGHT on whatever screen it is on, answering at once and seeing the fight as
-// soon as that screen allows. Once a fight is open nobody can leave it:
-// each device plays its own copy out, so an opponent going quiet changes nothing. No Exploit is available mid-fight in
-// either: the A+C picker pauses the fight for a human, and there is no way to pause the
-// other device's copy.
+// soon as that screen allows. Once a fight is open nobody can leave it: each device plays
+// its own copy out, so an opponent going quiet changes nothing. No Exploit is available
+// mid-fight in either: the A+C picker pauses the fight for a human, and there is no way to
+// pause the other device's copy.
 
 namespace mal {
-
 
 // --- Identity ----------------------------------------------------------------
 
@@ -476,10 +475,7 @@ void Game::startPvpBattle() {
     // species is the glimpse, and a duel that desyncs or is walked out of was still
     // fought. This is reveal state, which pays nothing.
     markCreatureSeen(p.remote.creatureId);
-    // ...and on the same rule, the achievement for facing another operator at all.
     unlockAchievement(ach::kFirstDuel);
-    // ...and, on the same rule, the mirror: recorded at the START, as the reveal and the
-    // duel above are.
     noteMirrorMatch(p.remote.creatureId);
     fx_.restart();
     fightScreen_.shutPanel();
@@ -536,12 +532,8 @@ void Game::finishPvpBattle() {
     char line[28];
     std::snprintf(line, sizeof(line), "%s %s", p.won ? "BEAT" : "LOST TO", p.peerTag);
     log_.push(p.won ? LogEventType::CombatWon : LogEventType::CombatLost, line);
-    // The lifetime duel-win tally (save v56), and the one thing this function persists.
-    // It is not a payout and does not make the duel one: RECORDING a result costs the
-    // loser nothing and hands the winner nothing they can spend, which is the same
-    // footing FIRST_DUEL already stands on above (it fires at the start of every duel
-    // and marks the save then). A duel still pays no XP, Bits, Fragmentation or care
-    // signal.
+    // The lifetime duel-win tally (save v56) is a record and pays nothing, so it is the only
+    // thing a friendly win saves.
     if (p.won) {
         ++op_.tallies.pvpWins;
         markSaveDirty();

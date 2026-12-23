@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "core/app/game_internal.h"   // kNetMaxRows, drawScrollbar
 #include "core/app/operator.h"
 #include "core/content/content_crews.h"
 #include "core/content/effect_text.h"  // effectText: the Exploit's description prose
 #include "core/render/canvas.h"
 #include "core/render/font.h"
+#include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
@@ -313,12 +313,8 @@ void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
         drawHackerHint(fb, "C BACK", "B OPEN", VerbState::Unavailable);
         return;
     }
-    int sel = teamRow_;
-    if (sel >= n) sel = 0;
-    int scrollTop = 0;
-    if (n > kTeamVisibleRows)
-        scrollTop = std::min(std::max(0, sel - kTeamVisibleRows + 1),
-                             n - kTeamVisibleRows);
+    const int sel = teamRow_ < n ? teamRow_ : 0;
+    const int scrollTop = listScrollTop(sel, n, kTeamVisibleRows);
 
     for (int v = 0; v < kTeamVisibleRows && scrollTop + v < n; ++v) {
         const int i = crewByTeam(team_, scrollTop + v);

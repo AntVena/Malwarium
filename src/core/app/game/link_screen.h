@@ -25,7 +25,6 @@ public:
     // Every known operator, live first (PeersHost's list): LINK offers the live ones.
     virtual int peerRows(PeerRow* rows, int max) const = 0;
     virtual bool apEnabled() const = 0;
-    virtual bool captureHoldsRadio() const = 0;
     virtual bool linkAmbientStarved() const = 0;
     virtual const Pet& petRecord() const = 0;
     // The open session, or null between sessions; and why the last one ended (empty when

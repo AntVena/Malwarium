@@ -210,8 +210,7 @@ FRAME_W_OVERRIDES = {
     "SPR_PET_WIRE_HEIR": 96,
     # 576x192 = eight 72x64 frames. The cell is 72 rather than 64 because the strike row
     # reaches: an arm thrown clear of the body is 65 px across where the standing pose is
-    # 57, and MASTER_TODO 2a-iii sizes the FRAME to the creature rather than trimming the
-    # creature to the frame. 72 does not divide 56 either, so the row is still what makes
+    # 57, and the frame is sized to the creature, never the creature trimmed to the frame. 72 does not divide 56 either, so the row is still what makes
     # the sheet animate at all.
     "SPR_PET_TENTACLONE": 72,
     # 300x256 = four rows of three 100x64 frames.

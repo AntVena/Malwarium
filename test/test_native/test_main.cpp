@@ -587,6 +587,7 @@ int g_failures = 0;
     RUN(test_peer_rows_live_first_and_deduped)    \
     RUN(test_peers_screen_grayscale_live_vs_remembered) \
     RUN(test_peers_screen_raises_link_without_touching_config) \
+    RUN(test_link_lists_are_blocked_by_the_ap_alone) \
     RUN(test_peers_screen_outlives_the_menu_idle_timer) \
     RUN(test_pvp_frame_round_trip)          \
     RUN(test_pvp_host_election_agrees_on_both_sides) \

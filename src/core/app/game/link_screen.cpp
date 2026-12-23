@@ -1,9 +1,9 @@
 #include "core/app/game/link_screen.h"
 
-#include <algorithm>
 #include <cstdio>
 
-#include "core/app/game/peers_screen.h"   // PeerRow
+#include "core/app/game/peers_screen.h"   // PeerRow, drawPeerBlock
+#include "core/app/game/radio_band.h"
 #include "core/model/pet.h"
 #include "core/model/pvp_session.h"
 #include "core/render/canvas.h"
@@ -13,17 +13,16 @@
 #include "core/render/sprite.h"
 #include "core/ui/duel_card.h"
 #include "core/ui/layout.h"
-#include "core/ui/theme.h"
 #include "core/ui/widgets.h"
-#include "generated/assets.h"
 
 namespace mal {
 
 namespace {
-// A challengeable row is tag, pet and crew: three lines, so the list clears the header
-// rule with room for the status band and the hint band underneath.
-constexpr int kBlockH = kLineH * 3 + 6;
-constexpr int kVisibleBlocks = 3;
+// How many operators fit between `top` and the hint rule. The status lines above the list
+// push it down, so it is counted each draw.
+int visibleBlocks(int top) {
+    return 1 + (kHackerHintRuleY - top - kLineH * 3) / kPeerBlockH;
+}
 constexpr int kMaxRows = 32;
 
 // The live operators, who are the ones a duel can be offered to: a remembered operator
@@ -94,18 +93,7 @@ void LinkScreen::draw(Framebuffer& fb, const LinkHost& host) const {
         return;
     }
     drawHeaderBand(fb, "LINK");
-    drawText(fb, kMargin, kContextY, "LINK", palColor(Pal::INK));
-
-    // Name whoever actually holds the radio rather than implying LINK has it. An empty
-    // list means something entirely different when the 'Pedia AP owns the radio than
-    // when nobody is around.
-    const bool starved = host.apEnabled() || host.captureHoldsRadio();
-    const char* radioState = host.apEnabled()         ? "AP HAS RADIO"
-                             : host.captureHoldsRadio() ? "CAPTURE HAS RADIO"
-                                                        : "LINKING";
-    drawText(fb, kActiveW - kMargin - textWidth(radioState), kContextY, radioState,
-             starved ? palColor(Pal::WARN) : palColor(Pal::INK_DIM));
-    fb.fillRect(0, kContextRule, kActiveW, 1, palColor(Pal::TRACK));
+    drawRadioBand(fb, host.apEnabled() ? RadioBlock::Ap : RadioBlock::None, "LINKING");
 
     // Every open session takes over the body: what the operator needs to know is the
     // state of the one session, not a list they cannot act on.
@@ -161,36 +149,23 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
         drawText(fb, kMargin, listTop, held, palColor(Pal::ACCENT));
         listTop += kLineH;
     }
-    if (listTop == 50) listTop = 52;
+    listTop += listTop == 50 ? 2 : 3;   // clear of the rule, or of the lines above
+    const int visible = visibleBlocks(listTop);
 
     PeerRow rows[kMaxRows];
     const int n = challengeable(host, rows);
     if (n == 0) {
-        // Three very different reasons to be empty: say which. Words, never colour.
-        const bool starved = host.apEnabled() || host.captureHoldsRadio();
-        drawText(fb, kMargin, listTop, starved ? "LINK CANT RUN" : "NOBODY IN RANGE",
-                 palColor(Pal::INK_DIM));
-        drawText(fb, kMargin, listTop + kLineH,
-                 host.apEnabled()            ? "TURN OFF AP IN CFG"
-                 : host.captureHoldsRadio()  ? "CAPTURE IN PROGRESS"
-                 : !host.petRecord().creature ? "AND NO PET TO FIGHT"
-                                              : "LISTENING...",
-                 palColor(Pal::INK_DIM));
+        drawRadioEmpty(fb, listTop, host.apEnabled() ? RadioBlock::Ap : RadioBlock::None,
+                       {"LINK CANT RUN", "NOBODY IN RANGE",
+                        host.petRecord().creature ? "LISTENING..." : "AND NO PET TO FIGHT"});
     } else {
         const int sel = row_ < n ? row_ : 0;
-        int scrollTop = 0;
-        if (n > kVisibleBlocks) {
-            if (sel >= kVisibleBlocks) scrollTop = sel - kVisibleBlocks + 1;
-            scrollTop = std::min(scrollTop, n - kVisibleBlocks);
-        }
-        for (int v = 0; v < kVisibleBlocks && scrollTop + v < n; ++v) {
+        const int scrollTop = listScrollTop(sel, n, visible);
+        for (int v = 0; v < visible && scrollTop + v < n; ++v) {
             const PeerRow& r = rows[scrollTop + v];
-            const int rowY = listTop + v * kBlockH;
-            const bool s = scrollTop + v == sel;
-            if (s) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
-
-            drawText(fb, kMargin, rowY, r.tag[0] ? r.tag : "UNKNOWN OP",
-                     s ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
+            const int rowY = listTop + v * kPeerBlockH;
+            drawPeerBlock(fb, r, rowY,
+                          scrollTop + v == sel ? RowFocus::Focused : RowFocus::Resting);
             // A flag this device can contest reads FLAG in the accent; one it can't (no
             // capture, no scan match, locked out) reads dim, so the row still says why B
             // only offers a friendly duel.
@@ -199,28 +174,8 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
                 drawText(fb, kActiveW - kMargin - textWidth("FLAG"), rowY, "FLAG",
                          open ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
             }
-
-            char pet[40];
-            if (r.petName[0])
-                std::snprintf(pet, sizeof(pet), "%s  %s", r.petName,
-                              stageName(static_cast<Stage>(r.stage)));
-            else
-                std::snprintf(pet, sizeof(pet), "NO PET");
-            drawText(fb, kMargin + 6, rowY + kLineH, pet, palColor(Pal::INK_DIM));
-
-            // Who you would be fighting for, the thing that makes a duel a rivalry rather
-            // than a stat check. The CREW screen's three channels (the name, the side's
-            // glyph and its colour), so an unenlisted peer reads as NO CREW.
-            const int crewY = rowY + kLineH * 2;
-            if (r.crewName[0]) {
-                const Rgb565 side = teamColor(r.crewRed);
-                drawSpriteTinted(fb, r.crewRed ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE,
-                                 0, kMargin + 6, crewY - 5, side);
-                drawText(fb, kMargin + 28, crewY, r.crewName, side);
-            } else {
-                drawText(fb, kMargin + 6, crewY, "NO CREW", palColor(Pal::INK_DIM));
-            }
         }
+        drawScrollbar(fb, listTop, visible * kPeerBlockH, n, scrollTop, visible);
     }
 
     // Ambient discovery borrows the audit scan's radio window, so finding nobody with the
@@ -232,7 +187,7 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
     // FIGHT is what this screen is for, so it takes the accent verb (VISUAL_LANGUAGE
     // §4.2) whenever there is someone to fight; with nobody listed, BACK is all there is.
     const bool contest = n > 0 && host.peerFlagOpen(rows[row_ < n ? row_ : 0].key, nullptr);
-    drawHackerHint(fb, n > 0 ? "A NEXT  C BACK" : "A NEXT",
+    drawHackerHint(fb, n > 0 ? "A NEXT  C BACK" : "",
                    n == 0 ? "C BACK" : contest ? "B CONTEST" : "B FIGHT");
 }
 

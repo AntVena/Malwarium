@@ -121,7 +121,7 @@ void Game::restoreRadio(const SaveData& d) {
     // A held flag (v80) cannot resume its window, so the first tick banks it as a seal
     // would (flagTick).
     flag_.reset();
-    if (d.heldFlag) flag_ = FlagRun::opened(d.heldFlag, 1u, false);
+    if (d.heldFlag) flag_ = FlagRun::opened(d.heldFlag, 1u, FlagSource::Elsewhere);
 }
 
 // The player across every pet, through the record's own mapping. A Store-vacated save (no

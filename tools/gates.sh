@@ -87,8 +87,8 @@ run "outline" python3 tools/check_outline.py || exit 1
 run "codegen" python3 tools/gen_assets.py || exit 1
 
 run "cmake configure" cmake -S . -B build || exit 1
-run "native build"    cmake --build build || exit 1
-run "native tests"    ctest --test-dir build --output-on-failure || exit 1
+run "native build"    cmake --build build -j "$(nproc 2>/dev/null || sysctl -n hw.ncpu)" || exit 1
+run "native tests"    ctest --test-dir build -j 4 --output-on-failure || exit 1
 echo "native  ok"
 
 if [ "$NATIVE_ONLY" = 1 ]; then

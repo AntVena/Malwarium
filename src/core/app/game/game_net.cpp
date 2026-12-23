@@ -289,7 +289,7 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     if (!handshakeLedger_.insert(key)) return false;  // already credited this AP
     // The SHAKE waits for the flag to bank (game_flag.cpp). The ledger entry does not,
     // so a flag lost in a duel can never be captured again for credit.
-    if (opensFlag) openFlag(key, true);
+    if (opensFlag) openFlag(key, FlagSource::Capture);
     else ++op_.cant.handshakesSeen;
     // A new captured handshake is rarer and harder to earn, so it pays a richer
     // Sealed Cache than the plain-discovery reward above (no Common tier).

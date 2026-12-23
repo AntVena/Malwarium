@@ -622,7 +622,7 @@ constexpr int kWalkAutoStepBeats = 12;  // heartbeats between auto-steps (~3s @ 
 // ceiling goes through Game::bandwidthMax(), which adds the upgrades, so this is the floor
 // that ramp is measured from (game_rig_shop.h anchors its curve to it).
 constexpr int kBandwidthMax = 10;       // shielded fights before fragmentation resumes
-constexpr uint32_t kBandwidthRegenMinutesPerPoint = 2;  // regen +1 / 3 min real time
+constexpr uint32_t kBandwidthRegenMinutesPerPoint = 2;  // regen +1 / 2 min real time
 // The floor that interval can be shaved to. A pet that has eaten a Tiramisudo carries a
 // permanent -1 minute (ItemEffect::BandwidthRegenBonusMin, a magnitude on that item's
 // own row); this shared limit lives here because it protects the regen LOOP

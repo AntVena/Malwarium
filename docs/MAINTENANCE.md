@@ -15,7 +15,7 @@ Maintenance runs keep the docs that way through small, regular passes.
 
 ## The pile
 
-### Docs cleanup / decision-history sweep. Last run: 2026-11-21
+### Docs cleanup / decision-history sweep. Last run: 2026-12-23
 Two surfaces, two rules, and one prose style across both.
 
 **Docs (`docs/`, and the standards beside the code):** cull dated historical narration (session logs, "shipped on <date>",
@@ -37,7 +37,7 @@ contrast framing ("X, not Y", "rather than", "not just") into a plain statement 
 contrast carries no decision, and delete sentences that add emphasis without a fact. Docs
 first: they are read more often than any one comment.
 
-### Self-architecture review. Last run: 2026-11-21
+### Self-architecture review. Last run: 2026-12-23
 Check the `game_*.cpp` module split for size creep past ~600 lines. Look for cross-file duplication,
 dead code, and orphaned helpers that should have moved to `game_internal.h` or been deleted. Verify
 actual file sizes, don't trust what a doc says they are. Sources are globbed (`CMakeLists.txt`,
@@ -99,7 +99,7 @@ that showed it. Run `python3 tools/smells.py` for the finders; the judgement is 
 
 Fix what is small in the run, and put the rest on the board with its size.
 
-### The Robert C. Martin review. Last run: never
+### The Robert C. Martin review. Last run: 2026-12-23
 Let chance pick the section, so nobody steers it to code that is already tidy:
 
 ```
@@ -124,7 +124,7 @@ leave it for now. Leaving it is often right, and the discussion is worth having 
 run to skip it, and the code around it will have changed by then. A smell that holds up will keep
 holding up. One that comes up run after run is telling you something.
 
-### Design consistency pass. Last run: 2026-11-21
+### Design consistency pass. Last run: 2026-12-23
 Spot-check shipped screens against the system they're authored to (`assets/VISUAL_LANGUAGE.md`,
 `assets/CREATURE_VISUAL_RULES.md`) and against each other. Look for a screen that solves a
 problem differently from its siblings. Fix the standard to match reality, or if the drift looks
@@ -135,7 +135,7 @@ written rule the same way and read clearer for it (A SWITCH on the action picker
 the text editor), the rule was too narrow: write the case into the standard. Change the screens
 only where the departure is the less clear of the two.
 
-### Screen separation pass. Last run: 2026-11-21
+### Screen separation pass. Last run: 2026-12-23
 Take the contact sheet (`./tools/screens.sh`) and go screen by screen through every one that
 stacks **multiple distinct row groups**, asking one question: can a reader tell where one group
 ends and the next begins, without reading the words?
@@ -166,7 +166,7 @@ a still and scroll on the device. And a band that ends short of the screen is on
 the group BELOW it has nothing separating it; empty canvas under the last group is just empty
 canvas.
 
-### Stale cross-reference sweep. Last run: 2026-11-21
+### Stale cross-reference sweep. Last run: 2026-12-23
 Grep for links/citations across the docs (file paths, line numbers, `D#`/`S#`/`C#`/`FB-*` row
 IDs), and verify they still resolve to something real. Fix or remove dangling references.
 
@@ -199,7 +199,7 @@ Also check that a doc which ROUTES to another for a process actually finds it th
 line and the section it points at are two places one process is described, and only one of them
 gets updated.
 
-### Test/gate health check. Last run: 2026-11-21
+### Test/gate health check. Last run: 2026-12-23
 Run the gates. Confirm native gates and the S3 build are actually green, not assumed green from
 a doc. Look for test debt: tests asserting behaviour that no longer occurs in
 real play.
@@ -218,14 +218,14 @@ non-debug `Game` method with no caller under `src/`. Most are read-only accessor
 produces, and those are fine. The ones that matter carry LOGIC nothing in play runs,
 which the tests then hold in place.
 
-### Content/tunables standard drift. Last run: 2026-11-21
+### Content/tunables standard drift. Last run: 2026-12-23
 Check new content against `src/core/content/CONTENT_STANDARD.md`: structured effect vocabulary (no new
 scalar-field sprawl or `if (id == "...")` branches), one-file-per-type under
 `src/core/content/content_*.cpp`, and (the easy grep) no single-entity magnitude in
 `tunables.h`. Sweep: `grep -nE 'constexpr .* k\w+ *=' include/tunables.h` and flag any whose
 comment names ONE item/mod/move/creature. Inline it onto that row. Verify claims against code.
 
-### Unused-include sweep. Last run: 2026-11-21
+### Unused-include sweep. Last run: 2026-12-23
 The clangd "included header X is not used directly" warnings are noise to read past. The
 `game_*.cpp` units collect the most, because a new unit copies its sibling's include block.
 
@@ -262,7 +262,7 @@ worth the same trust as the host's; a file lighting up whole means the database 
 wrong: an include a unit uses DIRECTLY stays even when some other header happens to supply it, and
 the trap in a mechanical scan is a symbol that only appears in a comment.
 
-### Asset manifest accuracy audit. Last run: 2026-11-21
+### Asset manifest accuracy audit. Last run: 2026-12-23
 Cross-check `assets/ASSET_MANIFEST.md` status markers (☑/▨/☐) against what's actually in
 `assets/` and wired into `embedded_content.cpp`. Flag mismatches in either direction
 (claimed-delivered-but-missing, or shipped-but-still-marked-TODO). Audit the **File** column

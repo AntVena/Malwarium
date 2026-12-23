@@ -612,7 +612,7 @@ creature standing in it are provably the same colour, and a retune moves all thr
 | Element | How it is drawn | Why not art |
 |---|---|---|
 | The water | Ramp mid-tone fill + a per-skin texture (weed / grains / bands) in the ramp's own dark and lit tones | The texture IS the grayscale channel: three skins have to stay three with the hue taken away |
-| The creature | `drawSpriteCamo` over the sprite the row already has, at the model's settle | The whole point is that it is the same creature in other colours; a second sheet per skin would be three more sheets per row |
+| The creature | `drawSpriteCamo` over the sprite the row already has, at the model's settle | It is the same creature in other colours; a second sheet per skin would be three more sheets per row |
 | The sweep | 2px `ink` bar with a blend-to-ink lead, clipped to the water | It is a position, not a picture |
 | The three chips | Ramp fill, `ink` frame on the worn one, name in the ramp's opposite end | Shape and word carry the state; the fill is the fast channel only |
 

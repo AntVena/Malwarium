@@ -667,6 +667,30 @@ void test_peers_screen_raises_link_without_touching_config() {
     CHECK(!g.linkWanted());
 }
 
+// LINK preempts an armed capture (RadioArbiter), so LINK and PEERS read the same with one
+// armed as without. The AP is what keeps them off the air, and they say so.
+void test_link_lists_are_blocked_by_the_ap_alone() {
+    const auto frame = [](HackerSlotId slot, bool capture, bool ap) {
+        Game g{StartMode::Hatched};
+        g.setAuditCaptureEnabled(capture);
+        g.setApEnabled(ap);
+        while (g.nav() != Game::Nav::Idle) tapC(g);
+        g.onButton({Button::A, true, true});              // A+C -> hacker face
+        g.onButton(press(Button::A));
+        while (hackerCarouselSlots()[g.cursor()].id != slot) g.onButton(press(Button::A));
+        g.onButton(press(Button::B));
+        CHECK(g.linkWanted() && g.auditCapture().armed() == capture);
+        Framebuffer fb(kActiveW, kActiveH);
+        g.render(fb);
+        return std::vector<Rgb565>(fb.data(), fb.data() + kActiveW * kActiveH);
+    };
+    for (HackerSlotId slot : {HackerSlotId::Link, HackerSlotId::Peers}) {
+        const auto clear = frame(slot, false, false);
+        CHECK(frame(slot, true, false) == clear);
+        CHECK(frame(slot, false, true) != clear);
+    }
+}
+
 // Opening the CREW screen arms the passive scan on its own so the picker has live
 // results, and closing it hands the radio straight back to the config-dictated mode:
 // without ever touching the persisted CFG opt-in, and without arming capture.

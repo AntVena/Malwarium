@@ -173,7 +173,9 @@
 //        is an uncommon) ·
 // hacker crew [joined] [unset] [netpick] [red|blue [row:<n>] [detail]] (the CREW
 //        screen's four views: the Hub, the home-network picker, one side's roster,
-//        and a crew's own page)
+//        and a crew's own page) ·
+// hacker duel | hacker peers (LINK's list of challengeable operators, and PEERS', over the
+//        same three seeded peers)
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1360,14 +1362,11 @@ int main(int argc, char** argv) {
             game.onButton({Button::B, true, false});
         };
         if (hasFlag(argc, argv, "profile")) enterHackerSlot(HackerSlotId::Profile);
-        else if (hasFlag(argc, argv, "duel")) {
-            // LINK's peer list. There is no radio on the host, so the three peers
+        else if (hasFlag(argc, argv, "duel") || hasFlag(argc, argv, "peers")) {
+            // LINK's list, or PEERS' ("peers"). There is no radio on the host, so the three peers
             // come in through debugSeedPeer: one per side plus an unenlisted
             // operator, which is the set that shows all three crew presentations
-            // at once. Audit capture (armed above for the other hacker slots) owns
-            // the radio when it runs, and LINK refuses to draw a list it could not
-            // have gathered, so it goes back off here.
-            game.setAuditCaptureEnabled(false);
+            // at once.
             const PeerHello peers[] = {
                 {"GHOSTKEY", "Paypup", "DENIERS OF SERVICE", 2, 4, false},
                 {"NULLRIDER", "Malbear", "EIGHT PWNS", 3, 7, true},
@@ -1375,7 +1374,8 @@ int main(int argc, char** argv) {
             };
             for (size_t i = 0; i < sizeof(peers) / sizeof(peers[0]); ++i)
                 game.meetPeer(0xBEEF0000ull + i, peers[i]);
-            enterHackerSlot(HackerSlotId::Link);
+            enterHackerSlot(hasFlag(argc, argv, "duel") ? HackerSlotId::Link
+                                                        : HackerSlotId::Peers);
         }
         else if (hasFlag(argc, argv, "shop")) {
             // "hub" buys the MERGE HUB first: the way to see the list with and

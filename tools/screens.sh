@@ -11,7 +11,7 @@
 # a shared widget, and look at the sheet.
 #
 # It is a LOOKING tool, not a gate: there are no baselines to diff and it never fails.
-# The screenshot-regression tier is a separate, deferred decision (docs/MASTER_TODO.md).
+# The golden walks (test_golden_walks.cpp) are the regression check on frames.
 #
 # Each line below is one scene; the flags are dump_frame's own (see its header for the
 # full vocabulary). A scene that renders the idle habitat means its flags didn't match
@@ -84,7 +84,7 @@ SCENES=(
   "cfg_titles|cfg titles"           "cfg_radio|cfg radio all"
   "duel_versus|versus beats:8"              "duel_caught|versus caught beats:8"
   "duel_taken|versus chase verdict win beats:9"   "duel_lost|versus caught apex verdict beats:9"
-  "cfg_link|cfg link"               "home_flag|homeflag"
+  "cfg_link|cfg link"               "home_flag|homeflag beats:16"
   "cfg_audit|cfg audit"             "cfg_updates|cfg updates ready found"
   "cfg_confirm|cfg updates ready confirm"
   "cfg_device|cfg device"           "cfg_theme|cfg theme"
@@ -119,6 +119,7 @@ SCENES=(
   "hacker_profile_wide|hacker profile decorated"
   "hacker_vault|hacker vault"       "hacker_crew|hacker crew joined"
   "hacker_vault_bulk|hacker vault bulk"   "cache_yield|cache epic"
+  "hacker_link|hacker duel"          "hacker_peers|hacker peers"
   "hacker_crew_unset|hacker crew unset"
   "hacker_crew_side|hacker crew joined blue"
   "hacker_crew_scroll|hacker crew joined blue row:3"

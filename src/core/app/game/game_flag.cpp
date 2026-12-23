@@ -13,11 +13,12 @@
 //
 // A new capture opens a FLAG on its BSSID and goes Hot. While Hot the flag rides the
 // HELLO beacon as a digest (flag_wire.h), and any operator in capture mode whose own scan
-// matches the digest, or whose home network it is, can challenge for it in a LINK duel (game_pvp.cpp). The holder is
-// running with it, so it does not get to refuse: a chaser pulls it off whatever screen it is
-// on (or takes the turn after it, where the screen cannot be cut into), and the screen
-// comes back after the fight. A winning challenger takes the flag and goes Hot on a fresh window; the loser is locked out of
-// that network for kFlagLockoutMs. The SHAKE is paid when the flag BANKS:
+// matches the digest, or whose home network it is, can challenge for it in a LINK duel
+// (game_pvp.cpp). The holder is running with it, so it does not get to refuse: a chaser
+// pulls it off whatever screen it is on (or takes the turn after it, where the screen cannot
+// be cut into), and the screen comes back after the fight. A winning challenger takes the
+// flag and goes Hot on a fresh window; the loser is locked out of that network for
+// kFlagLockoutMs. The SHAKE is paid when the flag BANKS:
 //   - the window runs out uncontested: the SHAKE and a Sealed Cache (the hold bonus);
 //   - the holder seals early, or loses sight of the network for
 //     kFlagLostSightSweeps sweeps: the SHAKE alone.
@@ -26,19 +27,20 @@
 
 namespace mal {
 
-void Game::openFlag(uint64_t bssid, bool inLedger) {
-    if (flag_) bankFlag(false);
+void Game::openFlag(uint64_t bssid, FlagSource source) {
+    if (flag_) bankFlag(FlagHeld::CutShort);
     lcgAdvance(rng_);
-    flag_ = FlagRun::opened(bssid, rng_, inLedger);
+    flag_ = FlagRun::opened(bssid, rng_, source);
     flag_->lastSweepAskMs = nowMs_;
     markSaveDirty();
     dirty_ = true;
 }
 
-void Game::bankFlag(bool bonus) {
+void Game::bankFlag(FlagHeld held) {
     if (!flag_) return;
+    const bool bonus = held == FlagHeld::WholeWindow;
     ++op_.cant.handshakesSeen;
-    if (!flag_->inLedger) handshakeLedger_.insert(flag_->bssid);
+    if (flag_->source == FlagSource::Elsewhere) handshakeLedger_.insert(flag_->bssid);
     log_.push(LogEventType::ItemGained, bonus ? "FLAG HELD" : "FLAG BANKED");
     if (bonus) {
         ++op_.tallies.flagsHeld;
@@ -65,7 +67,7 @@ void Game::flagTick() {
         }
         return;
     }
-    bankFlag(auditCapture_.lastSealWasExpiry());
+    bankFlag(auditCapture_.lastSealWasExpiry() ? FlagHeld::WholeWindow : FlagHeld::CutShort);
 }
 
 uint32_t Game::heldFlagSecs() const {
@@ -112,11 +114,25 @@ void Game::homeWatchTick() {
     if (pvpSessionLive() || flagCatchable()) linkWatch_.notePlay(nowMs_);
 
     const uint32_t shown = homeFlag_ ? homeFlag_->nonce : 0;
-    if (homeFlag_) {
-        const PeerHello* h = peerSightings_.find(homeFlag_->holder, nowMs_);
-        if ((h && h->flagNonce != shown) || static_cast<int32_t>(nowMs_ - homeFlag_->endsMs) >= 0)
-            homeFlag_.reset();
-    }
+    dropStaleHomeFlag();
+    hearHomeFlag();
+    if (homeFlag_ && homeFlag_->nonce != shown) announceHomeFlag();
+    // Taken back, or lost trying: either way there is nothing left to call the operator to.
+    if (homeFlag_ && (flag_ || op_.cant.flagLocked(op_.homeNetworkKey, lifetimeUptimeMs())))
+        homeFlag_.reset();
+    if ((homeFlag_ ? homeFlag_->nonce : 0) != shown) dirty_ = true;
+}
+
+// Its holder has moved on to another flag, or its window has run out.
+void Game::dropStaleHomeFlag() {
+    if (!homeFlag_) return;
+    const PeerHello* h = peerSightings_.find(homeFlag_->holder, nowMs_);
+    if ((h && h->flagNonce != homeFlag_->nonce) ||
+        static_cast<int32_t>(nowMs_ - homeFlag_->endsMs) >= 0)
+        homeFlag_.reset();
+}
+
+void Game::hearHomeFlag() {
     const PeerSightings::Sighting* near[kPeerVisibleCap];
     const int n = peerSightings_.inRange(near, kPeerVisibleCap, nowMs_);
     for (int i = 0; i < n; ++i) {
@@ -131,19 +147,16 @@ void Game::homeWatchTick() {
         f.endsMs = endsMs;
         std::snprintf(f.tag, sizeof(f.tag), "%s", h.tag[0] ? h.tag : "UNKNOWN OP");
         homeFlag_ = f;
-        if (f.nonce != shown) {
-            char line[28];
-            std::snprintf(line, sizeof(line), "%s HAS YOUR NET", f.tag);
-            log_.push(LogEventType::ItemUsed, line);
-            playSound(Sound::HomeFlag);
-            screenWake_ = true;
-        }
-        break;
+        return;
     }
-    // Taken back, or lost trying: either way there is nothing left to call the operator to.
-    if (homeFlag_ && (flag_ || op_.cant.flagLocked(op_.homeNetworkKey, lifetimeUptimeMs())))
-        homeFlag_.reset();
-    if ((homeFlag_ ? homeFlag_->nonce : 0) != shown) dirty_ = true;
+}
+
+void Game::announceHomeFlag() {
+    char line[28];
+    std::snprintf(line, sizeof(line), "%s HAS YOUR NET", homeFlag_->tag);
+    log_.push(LogEventType::ItemUsed, line);
+    playSound(Sound::HomeFlag);
+    screenWake_ = true;
 }
 
 void Game::noteScanSweepDone(bool harvested) {
@@ -224,7 +237,7 @@ void Game::settleFlagDuel() {
     const PvpSession& p = *pvp_;
     if (p.challenger && p.won) {
         auditCapture_.takeHot(nowMs_);
-        openFlag(p.flagBssid, false);
+        openFlag(p.flagBssid, FlagSource::Elsewhere);
         ++op_.tallies.flagsTaken;
         log_.push(LogEventType::ItemGained, "TOOK THE FLAG");
     } else if (!p.challenger && (p.won || p.drawn)) {

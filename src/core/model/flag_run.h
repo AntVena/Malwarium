@@ -13,21 +13,23 @@
 
 namespace mal {
 
+// Whether the capture that opened a flag already put its BSSID in this device's handshake
+// ledger. One won in a duel or restored from the save enters it when it banks.
+enum class FlagSource : uint8_t { Capture, Elsewhere };
+
 struct FlagRun {
     uint64_t bssid = 0;          // packBssid form
     uint32_t nonce = 0;          // never 0: a zero nonce on the HELLO means "no flag"
-    // The BSSID is already in this device's handshake ledger: a capture put it there. A
-    // won flag and a flag restored from the save enter it when they bank.
-    bool inLedger = false;
+    FlagSource source = FlagSource::Elsewhere;
     bool seenThisSweep = false;
     uint8_t missedSweeps = 0;
     uint32_t lastSweepAskMs = 0;
 
-    static FlagRun opened(uint64_t bssid, uint32_t nonce, bool inLedger) {
+    static FlagRun opened(uint64_t bssid, uint32_t nonce, FlagSource source) {
         FlagRun f;
         f.bssid = bssid;
         f.nonce = nonce ? nonce : 1u;
-        f.inLedger = inLedger;
+        f.source = source;
         return f;
     }
 

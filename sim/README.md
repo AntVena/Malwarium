@@ -58,6 +58,6 @@ is low, and the two blockers above make it un-runnable here regardless.
 
 `TEST_STRATEGY.md` calls for a debug-build **serial test-hook** (inject INPUT_NEXT/ACCEPT/
 CANCEL tokens; dump current screen/state, optionally a per-region framebuffer CRC). It is
-**not built yet.** It would let Wokwi scenarios *assert state* (not just diff pixels) and is
+**not built yet.** It would let Wokwi scenarios *assert state* as well as diff pixels and is
 the same mechanism the on-device automated re-smoke would use. Scope it together with whichever
 of {Wokwi, device automation} gets stood up first: it underpins both.

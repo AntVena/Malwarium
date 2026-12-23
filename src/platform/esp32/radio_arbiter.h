@@ -58,6 +58,7 @@
 
 #include "config.h"
 #include "core/app/game.h"
+#include "core/device/radio_status.h"
 #include "platform/esp32/ap_server.h"
 #include "platform/esp32/net_capture.h"
 #include "platform/esp32/net_link.h"
@@ -73,7 +74,7 @@ namespace mal {
 
 class RadioArbiter {
 public:
-    enum class Owner : uint8_t { None, Scan, Capture, Link, Ap, Update };
+    using Owner = RadioOwner;   // reported to the engine as it stands
 
     void begin(Game* game, NetSniff* sniff, NetCapture* capture, ApServer* ap,
                NetLink* link, NetSta* sta) {
@@ -116,7 +117,7 @@ public:
             // Report the hand-off up to the engine, so the CFG RADIO group and
             // System Info can say which of the contenders is actually live
             // rather than each screen claiming its own toggle is running.
-            game_->setRadioOwner(reported(want));
+            game_->setRadioOwner(want);
         }
 
         // Force non-owners fully down FIRST, so the radio is never double-owned
@@ -173,25 +174,10 @@ public:
         capture_->ensureDown();
         sniff_->ensureDown();
         owner_ = Owner::None;
-        game_->setRadioOwner(RadioOwner::None);
+        game_->setRadioOwner(Owner::None);
     }
 
 private:
-    // The engine-facing name for an owner (core/device/radio_status.h): a straight
-    // relabelling, since both enums name the association after the update job that
-    // is the only thing which ever raises it.
-    static RadioOwner reported(Owner o) {
-        switch (o) {
-            case Owner::Scan: return RadioOwner::Scan;
-            case Owner::Capture: return RadioOwner::Capture;
-            case Owner::Link: return RadioOwner::Link;
-            case Owner::Ap: return RadioOwner::Ap;
-            case Owner::Update: return RadioOwner::Update;
-            case Owner::None: break;
-        }
-        return RadioOwner::None;
-    }
-
     Owner desired(uint32_t nowMs) const {
         // The association is the TOP owner: see the file banner. It can only want
         // the radio while an update job is actually running, so this never becomes a

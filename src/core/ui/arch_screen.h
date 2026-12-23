@@ -43,8 +43,8 @@ struct ArchPickRow {
 
 // One row of the ARCH list (L2b), under whichever group the picker opened. `index` is
 // into the rack (Stored) or the record list (Record): the ROW knows which list it came
-// from and where, so nothing downstream has to re-derive a section from a bare cursor
-// the way the old flat list did.
+// from and where, so nothing downstream has to re-derive a section from a bare
+// cursor.
 struct ArchRow {
     enum class Kind : uint8_t { Active, Stored, Record };
     Kind kind = Kind::Active;

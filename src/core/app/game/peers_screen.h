@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "core/device/platform.h"
+#include "core/ui/layout.h"   // kLineH
 
 namespace mal {
 
@@ -28,14 +29,19 @@ struct PeerRow {
     uint32_t timesMet = 0;
 };
 
+// One operator as every list of them draws it: tag, pet and crew, with the cursor when
+// focused. The right end of the tag line is the list's own.
+constexpr int kPeerBlockH = kLineH * 3 + 6;
+enum class RowFocus : uint8_t { Resting, Focused };
+void drawPeerBlock(Framebuffer& fb, const PeerRow& row, int y, RowFocus focus);
+
 // What PEERS needs from the game. Game implements it; a test can too.
 class PeersHost {
 public:
     // Every known operator, live first, capped at `max`. Returns the count.
     virtual int peerRows(PeerRow* rows, int max) const = 0;
-    // Who holds the radio when the link cannot run (RadioArbiter's priority).
+    // The AP is the one toggle that keeps the link off the air (RadioArbiter's priority).
     virtual bool apEnabled() const = 0;
-    virtual bool captureHoldsRadio() const = 0;
     // LINK is on but has no ambient airtime, because the audit scan it borrows is off.
     virtual bool linkAmbientStarved() const = 0;
     virtual void leaveToCarousel() = 0;

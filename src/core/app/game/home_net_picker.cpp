@@ -1,11 +1,10 @@
 #include "core/app/game/home_net_picker.h"
 
-#include <algorithm>
 #include <cstdio>
 
-#include "core/app/game_internal.h"   // kNetMaxRows, drawScrollbar
+#include "core/app/game/radio_band.h"
+#include "core/app/game_internal.h"   // kNetMaxRows
 #include "core/app/operator.h"
-#include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
@@ -39,42 +38,18 @@ void HomeNetPicker::draw(Framebuffer& fb, const HomeNetHost& host) const {
     drawHeaderBand(fb, "HOME NET");
     CrewNetRow rows[kNetMaxRows];
     const int n = host.crewNetworkRows(rows, kNetMaxRows);
-    // The radio has exactly ONE owner (platform RadioArbiter, priority AP >
-    // CAPTURE > SCAN), so name whoever actually holds it rather than claiming
-    // SCANNING unconditionally: an empty list means something completely
-    // different when the 'Pedia AP has the radio than when nothing is in range.
-    // Doubles as the notice that entering this screen arms the scan by itself, so
-    // a player who deliberately keeps AUDIT off isn't surprised by a live radio.
-    const bool starved = host.apEnabled() || host.captureHoldsRadio();
-    const char* radioState = host.apEnabled()                 ? "AP HAS RADIO"
-                             : host.captureHoldsRadio() ? "CAPTURE HAS RADIO"
-                                                         : "SCANNING";
-    // Alone on the context line: "CAPTURE HAS RADIO" is already 17 characters, and the
-    // header band above has named the screen, so anything sharing this row overprints
-    // it in exactly the case the message matters most.
-    drawText(fb, kActiveW - kMargin - textWidth(radioState), kContextY, radioState,
-             starved ? palColor(Pal::WARN) : palColor(Pal::INK_DIM));
-    fb.fillRect(0, kContextRule, kActiveW, 1, palColor(Pal::TRACK));
+    // Entering this screen arms the scan by itself, so the band is also the notice that
+    // the radio is live for a player who keeps AUDIT off.
+    const RadioBlock block = host.apEnabled()           ? RadioBlock::Ap
+                             : host.captureHoldsRadio() ? RadioBlock::Capture
+                                                        : RadioBlock::None;
+    drawRadioBand(fb, block, "SCANNING");
 
     if (n == 0) {
-        // Empty for two different reasons, and the screen says which, so a radio
-        // that has not scanned never reads as nothing in range. Words, never
-        // colour alone.
-        drawText(fb, kMargin, 56, starved ? "SCAN CANT RUN" : "NO NETWORKS IN RANGE",
-                 palColor(Pal::INK_DIM));
-        drawText(fb, kMargin, 56 + kLineH,
-                 host.apEnabled()                  ? "TURN OFF AP IN CFG"
-                 : host.captureHoldsRadio() ? "CAPTURE IN PROGRESS"
-                                             : "LISTENING...",
-                 palColor(Pal::INK_DIM));
+        drawRadioEmpty(fb, 56, block, {"SCAN CANT RUN", "NO NETWORKS IN RANGE"});
     } else {
-        int sel = row_;
-        if (sel >= n) sel = 0;
-        int scrollTop = 0;
-        if (n > kNetVisibleRows) {
-            if (sel >= kNetVisibleRows) scrollTop = sel - kNetVisibleRows + 1;
-            scrollTop = std::min(scrollTop, n - kNetVisibleRows);
-        }
+        const int sel = row_ < n ? row_ : 0;
+        const int scrollTop = listScrollTop(sel, n, kNetVisibleRows);
         for (int v = 0; v < kNetVisibleRows && scrollTop + v < n; ++v) {
             const CrewNetRow& row = rows[scrollTop + v];
             const int rowY = 52 + v * kNetRowPitch;

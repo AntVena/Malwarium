@@ -114,9 +114,9 @@ ExplRowState explRowState(int row, const bool* areaCleared, const bool* subClear
     }
     if (explRowIsDeepWeb(row)) {                          // the endless zone
         // Opened by REACHING one named area (kDeepWebUnlockAreaId) rather than by clearing
-        // the whole ladder, for the reason given there: the old gate walked every rung, so
-        // each area added moved the zone further away and took it back from saves that had
-        // it. Same linear gate the arena above answers to, asked of a different rung.
+        // the whole ladder, for the reason given there: a gate that walked every rung would
+        // move the zone further away with each area added, and take it back from saves that
+        // have it. Same linear gate the arena above answers to, asked of a different rung.
         const int gate = areaIndexById(kDeepWebUnlockAreaId);
         if (gate < 0 || !explSectorOpen(gate, areaCleared))
             return ExplRowState::DeepWebLocked;
@@ -999,7 +999,7 @@ constexpr int kShopRowPitch = 40;
 constexpr int kShopMaxRows = 3;
 
 // The row's full price as one line. Bits plus every extra item cost it carries
-// (an arbitrary-length list, not just Bits alone; docs/CONTENT_STANDARD.md). It opens on
+// (an arbitrary-length list, CONTENT_STANDARD.md). It opens on
 // PAY and counts items as "20x", because a "+20" read as something the shop gives.
 void formatShopPrice(char* buf, size_t n, const ShopRowView& row) {
     // A Bits price of 0 on a row that costs items is left out: "PAY 0B" is not a cost.

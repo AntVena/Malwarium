@@ -366,9 +366,6 @@ public:
     // (startExplore/startDeepWebDive), Continuous Auto-Backup at every resolved
     // explore event (returnToExplore).
     bool autoBackupUnlocked() const { return op_.rig.level[kRigRowAutoBackup] > 0; }
-    bool continuousBackupUnlocked() const {
-        return op_.rig.level[kRigRowContinuousBackup] > 0;
-    }
     // i (Rig Shop): Disk Maintenance tier (0 = not bought). Level N's threshold/cost
     // multiplier live on kDiskMaintenanceThreshold/kDiskMaintenanceCostMult
     // (game_rig_shop.h), read by Game::maybeAutoDefrag.
@@ -413,12 +410,10 @@ public:
     int combatBitsBonusPct() const {
         return op_.rig.level[kRigRowScraping] * kScrapingClusterPctPerLevel;
     }
-    int scrapingClusterCost() const { return op_.rig.costFor(kRigRowScraping); }
     int dataMiningLevel() const { return op_.rig.level[kRigRowDataMining]; }
     int cacheBitsBonusPct() const {
         return op_.rig.level[kRigRowDataMining] * kDataMiningPctPerLevel;
     }
-    int dataMiningCost() const { return op_.rig.costFor(kRigRowDataMining); }
     // Applied at every combat/cache Bits payout site so the % bonus is one call, not
     // duplicated arithmetic per site. Integer `bits * pct / 100` truncates to 0 on
     // small grants at low levels (e.g. a 10-Bit Common cache at 2-8% DataMining never
@@ -1034,12 +1029,6 @@ public:
         dirty_ = true;
     }
 
-    // End a running job without an answer (consent withdrawn, or the operator
-    // cancelled).
-    void cancelUpdateJob() {
-        if (update_.cancel()) dirty_ = true;
-    }
-
     // The update job and what it last reported (game/update_job.h).
     const UpdateJob& updateJob() const override { return update_; }
 
@@ -1338,7 +1327,6 @@ public:
     // Decryptogram in at the Hacker VAULT and, once kQuoteArcadeUnlockWins quotes are
     // solved, from its own arcade cabinet. Rules: core/model/cryptogram.h; the pool:
     // core/content/content_quotes.h.
-    bool inCryptogram() const { return nav_ == Nav::Cryptogram; }
     // The board in play and its stake (core/model/cryptogram_run.h), or null with none.
     const CryptogramRun* cryptogramRun() const override {
         return cryptogramRun_ ? &*cryptogramRun_ : nullptr;
@@ -1452,7 +1440,6 @@ public:
     // incubation clock. Crashing banks what it earned; eating the WHOLE clock finishes
     // the protocol clean, which hatches on the spot and fires WORM_WHISPERER. The rules
     // are core/model/isolation.h; the screen and the payout are game_isolation.cpp.
-    bool inIsolation() const { return nav_ == Nav::Isolation; }
     const Isolation& isolation() const override { return isolation_; }
 
     // --- CHROMATOPHORE (the Metamorphic line's hatch minigame) -------------
@@ -1462,7 +1449,6 @@ public:
     // repaint takes kChromaSettleMs) is kChromaPassMs off the incubation clock; being
     // caught in the wrong one ends the run with what it already earned. The rules are
     // core/model/chromatophore.h; the screen and the payout are game_chroma.cpp.
-    bool inChroma() const { return nav_ == Nav::Chroma; }
     const Chromatophore& chroma() const override { return chroma_; }
     // Who the board is actually painting. The pet if its family wears borrowed colours
     // (CreatureLine::wearsBorrowedColours) (which is every route in from a hatch,
@@ -1520,14 +1506,12 @@ public:
     // Has this DEVICE ever held `id`? The ever-held shelf (OperatorShelves), which the
     // 'Pedia already draws from and a palette chip's unlock is read out of.
     bool hasCollectedItem(const char* id) const;
-    bool inEvolve() const { return nav_ == Nav::ModalEvolve; }
     // STAT readout (all stages): time remaining until the next evolution boundary.
     // For an unhatched egg the "next evolution" IS the hatch, so this returns the
     // incubation clock; at a terminus (Daemon, no successor) hasNextEvolution() is
     // false and evolveRemainMs() is 0 (STAT shows MAX). Counts real elapsed time.
     bool hasNextEvolution() const;
     uint32_t evolveRemainMs() const;
-    bool inCSF() const { return nav_ == Nav::ModalCSF; }
     const std::vector<SaveRecord>& records() const { return op_.arch.records; }
     int recordCount() const { return static_cast<int>(op_.arch.records.size()); }
 
@@ -1839,10 +1823,6 @@ public:
     // can place them somewhere they have not been.
     SceneId backgroundPick() const { return op_.backgroundPick; }
     bool setBackgroundPick(SceneId s) override;
-    // How many of the arena's backgrounds the brackets taken so far have paid out. The
-    // picker's own rung check and the announcement both read this, so "which win pays
-    // what" is stated once.
-    int backgroundBracketsTaken() const { return op_.tallies.tourneyWins; }
 
     // --- Test seams: what play cannot reach in test time -------------------------
     // A gate takes every other step the way play does (the block above) and stages a
@@ -2793,7 +2773,7 @@ private:
     void finishDecryption() override;   // bank the crack against the clock (or the till) and leave
     DiskDecryption& liveDecryption() override { return decryption_; }
 
-    // DECRYPTOGRAM lifecycle (game_cryptogram.cpp): see inCryptogram() above.
+    // DECRYPTOGRAM lifecycle (game_cryptogram.cpp): see cryptogramRun() above.
     // Runs the instant the board stops, not when the player leaves it: the tier ratchet
     // and the prize both have to have LANDED before the verdict screen can name them.
     // A no-op on an arcade run, which never touches a quote's standing.
@@ -2829,14 +2809,14 @@ private:
     // hatchRevealReady(). Non-interactive: it runs on the heartbeat and hatches itself.
     void openHatchReveal();
 
-    // Isolation Protocol lifecycle (game_isolation.cpp): see inIsolation() above.
+    // Isolation Protocol lifecycle (game_isolation.cpp): see isolation() above.
     // `goalDots` is how many bytes make a CLEAN run: the hatch prices it off whatever
     // is left of the incubation clock, the arcade off a flat target.
     void startIsolation(int goalDots);   // turn the worm loose in the buffer, open the screen
     void finishIsolation() override;     // spend the bytes on the clock and leave
     Isolation& liveIsolation() override { return isolation_; }
 
-    // CHROMATOPHORE lifecycle (game_chroma.cpp): see inChroma() above. `windowMs` is
+    // CHROMATOPHORE lifecycle (game_chroma.cpp): see chroma() above. `windowMs` is
     // the opening window before the sweep arrives (the pace dial, scaled by the arcade)
     // and `switching` lets a round change the water mid-window, which only the hardest
     // cabinet setting turns on.
@@ -3033,16 +3013,18 @@ private:
 
     // The handshake flag in hand (core/model/flag_run.h), empty when none is held.
     std::optional<FlagRun> flag_;
-    // Open a flag on `bssid`: a new capture (already in the ledger), or one taken in a
-    // duel.
-    void openFlag(uint64_t bssid, bool inLedger);
-    // Credit the SHAKE, and the hold bonus when `bonus`, and end the run.
-    void bankFlag(bool bonus);
+    void openFlag(uint64_t bssid, FlagSource source);
+    // Credit the SHAKE, and the hold bonus for a window held to its end, and end the run.
+    enum class FlagHeld : uint8_t { CutShort, WholeWindow };
+    void bankFlag(FlagHeld held);
     // Bank a flag whose window has closed, unless a flag duel is deciding it. Driven
     // from tick().
     void flagTick();
     // RESPONSIVE's listens, and the alert when the home network's flag is in play.
     void homeWatchTick();
+    void dropStaleHomeFlag();
+    void hearHomeFlag();
+    void announceHomeFlag();
     bool homeFlagHeld(const PeerHello& h) const;   // `h` holds a flag on the home network
     // The two halves of a decided flag duel (game_flag.cpp). The loser pays as soon as
     // the seed names it, saved before the opponent hears; the winner collects at the end.

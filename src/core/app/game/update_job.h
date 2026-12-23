@@ -3,7 +3,7 @@
 // Runtime only: where to look is device-tier (platform/esp32/update_source.h) and a
 // check's answer is stale the moment the device is off, so none of it is saved.
 //
-// Game owns one and starts, cancels and feeds it (setUpdateStatus, setInstallStatus,
+// Game owns one and starts and feeds it (setUpdateStatus, setInstallStatus,
 // setNetStatus), because a job also raises the connection it needs. Each job raises its
 // own, so how that association went is the job's too. Everything else reads
 // it through Game::updateJob().
@@ -79,16 +79,6 @@ public:
         install_ = InstallStatus{};
         install_.state = InstallState::Downloading;
         install_.target = t;
-        return true;
-    }
-
-    // End a running job without an answer (consent withdrawn, or the operator
-    // cancelled). A completed job's result is left alone: the screen is showing it.
-    bool cancel() {
-        if (!live_) return false;
-        if (target_ == UpdateTarget::None) status_ = UpdateStatus{};
-        else install_ = InstallStatus{};
-        end();
         return true;
     }
 
