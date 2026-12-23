@@ -122,6 +122,7 @@ void test_tourney_entrants_are_legal_petware() {
                 const ModDef* d = reg().mod(f.spec.modIds[i]);
                 CHECK(d != nullptr);
                 CHECK(modEquipLevel(*d) <= level);
+                CHECK(!d->requiresLine || std::strcmp(d->requiresLine, pet->line) == 0);
                 for (int j = 0; j < i; ++j)
                     CHECK(std::strcmp(f.spec.modIds[i], f.spec.modIds[j]) != 0);
             }

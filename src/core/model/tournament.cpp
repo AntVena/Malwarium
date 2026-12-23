@@ -5,6 +5,8 @@
 #include "core/content/content_crews.h"
 #include "core/content/defs.h"
 #include "core/content/registry.h"
+#include "core/model/loadout.h"
+#include "core/model/mod_fit.h"
 #include "core/model/move_loadout.h"
 #include "core/model/pvp_battle.h"
 #include "tunables.h"
@@ -161,13 +163,16 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
         if (m) std::strncpy(f.spec.moveIds[i], m->id, kPvpIdCap - 1);
     }
 
-    // Mods: any three distinct rows this level could actually field. The equip gate is
-    // the pet's own (modEquipLevel), so a low-level entrant is held to the same shelf
-    // the player is rather than being handed endgame passives to make it interesting.
+    // Mods: any three distinct rows this pet could actually field. The gate is the
+    // player's own (modFit), so an entrant is held to the shelf a raised pet of its level
+    // and line is: no endgame passives to make it interesting, and none that only another
+    // line can use.
     const auto mods = reg.allMods();
+    const ModSlots bare;
     for (int i = 0; i < kModSlots; ++i) {
         const ModDef* m = reservoirPick(mods, s, [&](const ModDef& d) {
-            return modEquipLevel(d) <= level && !alreadyPicked(f.spec.modIds, i, d.id);
+            return !modFit(d, level, pet->line, bare, i).locked() &&
+                   !alreadyPicked(f.spec.modIds, i, d.id);
         });
         if (m) std::strncpy(f.spec.modIds[i], m->id, kPvpIdCap - 1);
     }
