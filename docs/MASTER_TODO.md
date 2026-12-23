@@ -110,7 +110,7 @@ How a screen is cut, as the forty-odd types in `src/core/app/game/` now show:
   through its hold column (`screenHold`); the menu tree's two levels answer by the entered
   slot. Lists step with `stepRow`, confirm with `InlineConfirm`.
 - A thing on its own clock with a continuation (`StoryRun`) or a lifetime of its own
-  (`StorefrontVisit`) is a run, not a screen. Layout stays out of a run: the reader tells
+  (`Shop`) is a run, not a screen. Layout stays out of a run: the reader tells
   `StoryRun::turn` how many rows the window showed.
 - What outlives a screen is no screen's, even when only one screen draws it: why the last
   duel ended stays beside the session that writes it. A queue that faces the world (the

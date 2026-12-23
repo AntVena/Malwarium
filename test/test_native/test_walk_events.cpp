@@ -302,7 +302,7 @@ static void walkToModShop(Game& g) { walkToShopNav(g, Game::Nav::ModShop); }
 // What the storefront's row asks for beyond Bits, and that much of each put in the bag.
 static std::vector<ShopItemCost> itemCosts(const Game& g, int row) {
     std::vector<ShopItemCost> out;
-    for (const ShopItemCost& c : g.storefrontVisit()->listing(row)->costs)
+    for (const ShopItemCost& c : g.shop()->listing(row)->costs)
         if (c.itemId) out.push_back(c);
     return out;
 }
@@ -319,18 +319,18 @@ void test_shop_event_buy_decrements() {
     walkToShop(g);
     CHECK(g.nav() == Game::Nav::Shop);
     const int row = g.shopScreen().row();
-    const char* id = g.storefrontVisit()->listing(row)->id;
+    const char* id = g.shop()->listing(row)->id;
     CHECK(id != nullptr && id[0] != '\0');
-    const int price = g.storefrontVisit()->listing(row)->bitsPrice;
+    const int price = g.shop()->listing(row)->bitsPrice;
     CHECK(price > 0);
-    const int stock0 = g.storefrontVisit()->stock(row);       // refilled for this visit
+    const int stock0 = g.shop()->stock(row);       // refilled for this visit
     CHECK(stock0 > 0);
     const int bits0 = g.bits();
     const int inv0 = g.inventory().count(id);
     g.onButton(press(Button::B));                     // buy one
     CHECK(g.bits() == bits0 - price);
     CHECK(g.inventory().count(id) == inv0 + 1);
-    CHECK(g.storefrontVisit()->stock(row) == stock0 - 1);
+    CHECK(g.shop()->stock(row) == stock0 - 1);
     CHECK(g.nav() == Game::Nav::Shop);               // still open
     CHECK(g.log().size() >= 1 &&
           g.log().at(0).type == LogEventType::ItemGained);
@@ -345,16 +345,16 @@ void test_shop_buy_gated_when_broke() {
     walkToShop(g);
     CHECK(g.nav() == Game::Nav::Shop);
     const int row = g.shopScreen().row();
-    const char* id = g.storefrontVisit()->listing(row)->id;
-    const int price = g.storefrontVisit()->listing(row)->bitsPrice;
+    const char* id = g.shop()->listing(row)->id;
+    const int price = g.shop()->listing(row)->bitsPrice;
     CHECK(id != nullptr && price > 0);
     g.liveOperator().bits = price - 1;                       // one Bit short
     const int inv0 = g.inventory().count(id);
-    const int stock0 = g.storefrontVisit()->stock(row);
+    const int stock0 = g.shop()->stock(row);
     g.onButton(press(Button::B));                    // try to buy -> inert
     CHECK(g.bits() == price - 1);                    // unchanged
     CHECK(g.inventory().count(id) == inv0);
-    CHECK(g.storefrontVisit()->stock(row) == stock0);
+    CHECK(g.shop()->stock(row) == stock0);
     CHECK(g.nav() == Game::Nav::Shop);
 }
 
@@ -365,18 +365,18 @@ void test_shop_sold_out_after_stock() {
     walkToShop(g);
     CHECK(g.nav() == Game::Nav::Shop);
     const int row = g.shopScreen().row();
-    const char* id = g.storefrontVisit()->listing(row)->id;
+    const char* id = g.shop()->listing(row)->id;
     CHECK(id != nullptr);
-    const int stock0 = g.storefrontVisit()->stock(row);
-    g.liveOperator().bits = g.storefrontVisit()->listing(row)->bitsPrice * (stock0 + 5);  // plenty to clear the shelf
+    const int stock0 = g.shop()->stock(row);
+    g.liveOperator().bits = g.shop()->listing(row)->bitsPrice * (stock0 + 5);  // plenty to clear the shelf
     for (int i = 0; i < stock0; ++i) g.onButton(press(Button::B));
-    CHECK(g.storefrontVisit()->stock(row) == 0);
+    CHECK(g.shop()->stock(row) == 0);
     const int bits0 = g.bits();
     const int inv0 = g.inventory().count(id);
     g.onButton(press(Button::B));                       // sold out -> inert
     CHECK(g.bits() == bits0);
     CHECK(g.inventory().count(id) == inv0);
-    CHECK(g.storefrontVisit()->stock(row) == 0);
+    CHECK(g.shop()->stock(row) == 0);
 }
 
 // Arbitrary-length listing cycling: A steps the cursor through EVERY listing (not
@@ -387,7 +387,7 @@ void test_shop_cursor_cycles_all_listings() {
     Game g{StartMode::Hatched};
     walkToShop(g);
     CHECK(g.nav() == Game::Nav::Shop);
-    const int n = g.storefrontVisit()->listingCount();
+    const int n = g.shop()->listingCount();
     CHECK(n >= 1);
     for (int i = 0; i < n; ++i) {
         CHECK(g.shopScreen().row() == i);
@@ -403,11 +403,10 @@ void test_mod_shop_buy_grants_mod() {
     Game g{StartMode::Hatched};
     walkToModShop(g);
     CHECK(g.nav() == Game::Nav::ModShop);
-    CHECK(g.storefrontVisit()->sellsMods());
     const int row = g.shopScreen().row();
-    const char* id = g.storefrontVisit()->listing(row)->id;
+    const char* id = g.shop()->listing(row)->id;
     CHECK(id != nullptr && id[0] != '\0');
-    const int price = g.storefrontVisit()->listing(row)->bitsPrice;
+    const int price = g.shop()->listing(row)->bitsPrice;
     CHECK(itemCosts(g, row).size() >= 1);   // a mod shop row costs an item beyond Bits
     bagItemCosts(g, row);
     g.liveOperator().bits = price;
@@ -426,9 +425,9 @@ void test_mod_shop_buy_gated_by_item_cost() {
     walkToModShop(g);
     CHECK(g.nav() == Game::Nav::ModShop);
     const int row = g.shopScreen().row();
-    const char* id = g.storefrontVisit()->listing(row)->id;
+    const char* id = g.shop()->listing(row)->id;
     CHECK(itemCosts(g, row).size() >= 1);
-    g.liveOperator().bits = g.storefrontVisit()->listing(row)->bitsPrice * 10;   // plenty of Bits
+    g.liveOperator().bits = g.shop()->listing(row)->bitsPrice * 10;   // plenty of Bits
     const int bits0 = g.bits();
     const bool ownedBefore = g.modPool().owns(id);
     g.onButton(press(Button::B));                       // no cost items held -> inert
@@ -446,25 +445,25 @@ void test_mod_shop_buy_gated_when_storage_full() {
     walkToModShop(g);
     CHECK(g.nav() == Game::Nav::ModShop);
     const int row = g.shopScreen().row();
-    const char* id = g.storefrontVisit()->listing(row)->id;
+    const char* id = g.shop()->listing(row)->id;
     const int cap = g.modStorageCap();
-    CHECK(g.shopTill().heldCap(row) == cap);          // a mod row carries the ceiling
-    CHECK(g.shopTill().held(row) == g.modPool().countOf(id));
+    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == cap);          // a mod row carries the ceiling
+    CHECK(g.shop()->held(row, g.shopperHoldings()) == g.modPool().countOf(id));
 
     // Fill the pool for THIS listing's mod, then stand at the till with everything else
     // the row asks for: only storage is short.
     for (int i = 0; i < cap; ++i) g.grantMod(id);
-    CHECK(g.shopTill().held(row) == cap);
+    CHECK(g.shop()->held(row, g.shopperHoldings()) == cap);
     bagItemCosts(g, row);
-    g.liveOperator().bits = g.storefrontVisit()->listing(row)->bitsPrice * 4;
+    g.liveOperator().bits = g.shop()->listing(row)->bitsPrice * 4;
 
     const int bits0 = g.bits();
-    const int stock0 = g.storefrontVisit()->stock(row);
-    CHECK(g.shopTill().answer(row) == TillAnswer::StorageFull);
+    const int stock0 = g.shop()->stock(row);
+    CHECK(g.shop()->answer(row, g.shopperHoldings()) == ShopAnswer::StorageFull);
     CHECK(std::strcmp(g.shopStatusLine(), "STORAGE FULL") == 0);
     g.onButton(press(Button::B));                     // inert: nothing changes hands
     CHECK(g.bits() == bits0);
-    CHECK(g.storefrontVisit()->stock(row) == stock0);
+    CHECK(g.shop()->stock(row) == stock0);
     CHECK(g.modPool().countOf(id) == cap);
     for (const ShopItemCost& c : itemCosts(g, row))
         CHECK(g.inventory().count(c.itemId) == c.qty);
@@ -473,12 +472,12 @@ void test_mod_shop_buy_gated_when_storage_full() {
     g.liveOperator().bits = bits0 + kModStorageStart;
     g.buyRigUpgrade(kRigRowModStorage);
     CHECK(g.modStorageCap() > cap);
-    CHECK(g.shopTill().heldCap(row) == g.modStorageCap());
-    CHECK(g.shopTill().answer(row) == TillAnswer::CanBuy);
+    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == g.modStorageCap());
+    CHECK(g.shop()->answer(row, g.shopperHoldings()) == ShopAnswer::CanBuy);
     CHECK(std::strcmp(g.shopStatusLine(), "CAN BUY") == 0);
     g.onButton(press(Button::B));
     CHECK(g.modPool().countOf(id) == cap + 1);
-    CHECK(g.storefrontVisit()->stock(row) == stock0 - 1);
+    CHECK(g.shop()->stock(row) == stock0 - 1);
 }
 
 // The storefront reports what the shopper already HOLDS of a row, so "do I need this"
@@ -490,52 +489,56 @@ void test_shop_rows_report_what_is_already_held() {
     walkToShop(g);
     CHECK(g.nav() == Game::Nav::Shop);
     const int row = g.shopScreen().row();
-    const char* id = g.storefrontVisit()->listing(row)->id;
-    CHECK(g.shopTill().heldCap(row) == 0);            // an item stack has no ceiling
-    const int held0 = g.shopTill().held(row);
+    const char* id = g.shop()->listing(row)->id;
+    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == 0);            // an item stack has no ceiling
+    const int held0 = g.shop()->held(row, g.shopperHoldings());
     CHECK(held0 == g.inventory().count(id));
     g.inventory().add(id, 3);
-    CHECK(g.shopTill().held(row) == held0 + 3);
+    CHECK(g.shop()->held(row, g.shopperHoldings()) == held0 + 3);
     // ...and a buy moves the same number, so the row and the bag never disagree.
-    g.liveOperator().bits = g.storefrontVisit()->listing(row)->bitsPrice;
+    g.liveOperator().bits = g.shop()->listing(row)->bitsPrice;
     bagItemCosts(g, row);
     g.onButton(press(Button::B));
-    CHECK(g.shopTill().held(row) == held0 + 4);
+    CHECK(g.shop()->held(row, g.shopperHoldings()) == held0 + 4);
 }
 
-// The till on its own, over a made-up mod counter: each refusal in the order it is asked,
-// with everything after it also short, and a refused buy moves nothing. The cost sits
-// behind an empty slot, which must not hide it.
-void test_shop_till_refusals_in_order() {
-    const ShopListingDef rows[] = {{"test_mod", 1, 10, {{}, {"test_item", 2}}}};
+// A shop on its own, over a made-up front: each refusal in the order it is asked, with
+// everything after it also short, and a refused buy moves nothing. The cost sits behind an
+// empty slot, which must not hide it. The same front as an ItemShop fills the bag, and has
+// no storage to be full.
+void test_shop_kinds_refuse_and_hand_over() {
+    const ShopListingDef rows[] = {{"test_goods", 1, 10, {{}, {"test_cost", 2}}}};
     const AreaStorefrontDef front{"TEST", rows, 1};
-    StorefrontVisit visit(front, StorefrontVisit::Goods::Mods);
     int bits = 0;
     Inventory bag;
     ModPool mods;
-    mods.grant("test_mod", 1);
-    int cap = 1;
-    const auto answer = [&](int i) { return ShopTill(&visit, bits, bag, mods, cap).answer(i); };
-    const auto buy = [&] { return buyListing(visit, 0, {bits, bag, mods, cap}); };
+    mods.grant("test_goods", 1);
+    Shopper who{bits, bag, mods, /*modCap=*/1};
 
-    CHECK(answer(1) == TillAnswer::NoRow);
-    CHECK(ShopTill(nullptr, bits, bag, mods, cap).answer(0) == TillAnswer::NoRow);
-    CHECK(answer(0) == TillAnswer::StorageFull);
-    cap = 2;
-    CHECK(answer(0) == TillAnswer::NotEnoughBits);
-    bits = 15;
-    bag.add("test_item", 1);
-    CHECK(answer(0) == TillAnswer::NotEnoughItems);
-    CHECK(!buy());
-    CHECK(bits == 15 && bag.count("test_item") == 1 && visit.stock(0) == 1);
+    ModShop modShop(front);
+    CHECK(modShop.answer(1, who.holdings()) == ShopAnswer::NoRow);
+    CHECK(modShop.answer(0, who.holdings()) == ShopAnswer::StorageFull);
+    who.modCap = 2;
+    CHECK(modShop.answer(0, who.holdings()) == ShopAnswer::NotEnoughBits);
+    bits = 25;
+    bag.add("test_cost", 1);
+    CHECK(modShop.answer(0, who.holdings()) == ShopAnswer::NotEnoughItems);
+    CHECK(!modShop.buy(0, who));
+    CHECK(bits == 25 && bag.count("test_cost") == 1 && modShop.stock(0) == 1);
 
-    bag.add("test_item", 2);
-    CHECK(answer(0) == TillAnswer::CanBuy);
-    CHECK(buy());
-    CHECK(bits == 5 && bag.count("test_item") == 1 && mods.countOf("test_mod") == 2);
+    bag.add("test_cost", 3);
+    CHECK(modShop.buy(0, who));
+    CHECK(bits == 15 && bag.count("test_cost") == 2);
+    CHECK(mods.countOf("test_goods") == 2 && bag.count("test_goods") == 0);
     // Sold out outranks the full pool the buy also left behind.
-    CHECK(answer(0) == TillAnswer::SoldOut);
-    CHECK(!buy());
+    CHECK(modShop.answer(0, who.holdings()) == ShopAnswer::SoldOut);
+    CHECK(!modShop.buy(0, who));
+
+    ItemShop itemShop(front);
+    CHECK(itemShop.heldCap(0, who.holdings()) == 0);
+    CHECK(itemShop.buy(0, who));
+    CHECK(bits == 5 && bag.count("test_cost") == 0);
+    CHECK(bag.count("test_goods") == 1 && mods.countOf("test_goods") == 2);
 }
 
 // Dual-coding gate: the shop screen reads in grayscale (the release rule).

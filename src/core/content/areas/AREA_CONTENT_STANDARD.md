@@ -281,7 +281,7 @@ its `id`, its per-visit `stock`, its `bitsPrice` and up to `kMaxShopCostItems` e
 restocks the same count; an area that needs a different count writes its own literal.
 
 `ShopListingDef::bitsPrice` and `costs` are what a player actually PAYS at that shop: read by
-`ShopTill` and `buyListing` (`core/model/shop_till.h`) and drawn by `drawShop` (`expl_screen.cpp`). This is a
+`Shop` (`core/model/shop.h`) and drawn by `drawShop` (`expl_screen.cpp`). This is a
 separate number from `ItemDef::bitsPrice` (`defs.h`), the item's own reference price: the
 'Pedia's listed price, and the generic "is this item shop-sellable at all" signal. The two
 can diverge on purpose, and no rule keeps them equal.

@@ -125,12 +125,11 @@
 #include "core/model/pet_model.h"
 #include "core/model/pet_upgrades.h"
 #include "core/model/save.h"
-#include "core/model/shop_till.h"
+#include "core/model/shop.h"
 #include "core/model/chromatophore.h"
 #include "core/model/isolation.h"
 #include "core/model/fragger.h"
 #include "core/model/stacker.h"
-#include "core/model/storefront_visit.h"
 #include "core/model/story_run.h"
 #include "core/model/tournament.h"
 #include "core/model/wifi_event.h"
@@ -688,14 +687,13 @@ public:
     int networksSeen() const { return op_.networksSeen; }         // lifetime, dedup'd
     // What the scan has heard this boot and what still owes a reward.
     const NetworkSightings& networkSightings() const override { return networkSightings_; }
-    // The storefront visit in play (core/model/storefront_visit.h), or null with none.
-    // An item shop and a mod shop differ only in which registry resolves a row's id.
-    const StorefrontVisit* storefrontVisit() const override {
-        return shopVisit_ ? &*shopVisit_ : nullptr;
+    // The shop the player is in (core/model/shop.h), or null with none.
+    const Shop* shop() const override { return openShop_.get(); }
+    // What a shop reads to answer for a row.
+    ShopperHoldings shopperHoldings() const override {
+        return {op_.bits, inventory_, op_.modPool, modStorageCap()};
     }
-    // The till over that visit: what the player holds of a row and whether it can be bought.
-    ShopTill shopTill() const override;
-    // The till's answer for the SELECTED row, in the words the shop screen prints.
+    // The shop's answer for the SELECTED row, in the words the shop screen prints.
     const char* shopStatusLine() const { return shop_.statusLine(*this); }
     // EXPL sector-clear flags: has sector `idx`'s boss/gauntlet
     // been cleared? Drives the linear unlock (sector N+1 opens when N clears).
@@ -2398,14 +2396,14 @@ private:
 
     // Shop event: a storefront explore event, either the current sector's item shop
     // (startShopEvent, Nav::Shop) or its mod shop (startModShopEvent, Nav::ModShop),
-    // each opening a StorefrontVisit over the area's AreaStorefrontDef, the one place a
+    // each opening an ItemShop or a ModShop over the area's AreaStorefrontDef, the one place a
     // row's stock, Bits price and item costs live (the area's own price, distinct from
     // an item's own Pedia-facing bitsPrice). B buys the selected row while its stock,
     // the wallet and its item costs allow; C leaves back to the walk. shopStatusLine()
     // derives the grayscale-safe reason a buy is or is not available.
     void startShopEvent();
     void startModShopEvent();
-    void openStorefront(const AreaStorefrontDef& front, StorefrontVisit::Goods goods, Nav nav);
+    void openShop(std::unique_ptr<Shop> shop, Nav nav);
     // ShopHost.
     void buyShopItem(int i) override;
     void leaveShop() override;
@@ -3086,8 +3084,8 @@ private:
     void finishPvpBattle();
 
 
-    // The storefront being visited (core/model/storefront_visit.h), while one is.
-    std::optional<StorefrontVisit> shopVisit_;
+    // The shop the player is in (core/model/shop.h), while they are in one.
+    std::unique_ptr<Shop> openShop_;
     ShopScreen shop_;   // the storefront's cursor (game/shop_screen.h)
 
     // Hacker face (07). face_ is the top-level PET/HACKER mode (transient: a

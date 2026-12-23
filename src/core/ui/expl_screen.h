@@ -375,7 +375,7 @@ struct ShopRowView {
     int costQty[kMaxShopCostItems] = {};
     // What the SHOPPER already has of this row's goods, and the ceiling on it
     // (0 = uncapped). A mod row is the un-equipped spare pool against MOD STORAGE
-    // (ShopTill::held / heldCap), drawn as the "HAVE n/cap" the mod
+    // (Shop::held / heldCap), drawn as the "HAVE n/cap" the mod
     // detail panel uses (mods_screen.h), and a full pool is what the STORAGE FULL buy
     // reason names, so the row carries the number that reason is derived from. An
     // uncapped row (an item stack) draws no HAVE column at all: with no ceiling to

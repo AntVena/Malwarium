@@ -558,7 +558,7 @@ int g_failures = 0;
     RUN(test_mod_shop_buy_gated_by_item_cost)     \
     RUN(test_mod_shop_buy_gated_when_storage_full) \
     RUN(test_shop_rows_report_what_is_already_held) \
-    RUN(test_shop_till_refusals_in_order)         \
+    RUN(test_shop_kinds_refuse_and_hand_over)     \
     RUN(test_shop_grayscale)                      \
     RUN(test_shop_auto_leaves_after_hold)         \
     RUN(test_sealed_cache_walk_find)              \
