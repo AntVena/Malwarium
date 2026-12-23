@@ -431,7 +431,7 @@ void test_maint_played_variant_walks_the_dial() {
     d.model().setFragmentation(40);
     enterSubmenuId(d, SubmenuId::Maint);
     d.onButton(press(Button::B));                       // open DEFRAG
-    for (int i = 0; i < kDefragVariants - 1; ++i) d.onButton(press(Button::A));
+    for (int i = 0; i < maintMethodCount(MaintKind::Defrag) - 1; ++i) d.onButton(press(Button::A));
     CHECK(d.maintScreen().difficulty() == ArcadeDifficulty::Easy);
     d.onButton(press(Button::A));
     CHECK(d.maintScreen().difficulty() == ArcadeDifficulty::Medium);
@@ -449,9 +449,39 @@ void test_maint_played_variant_walks_the_dial() {
     enterSubmenuId(q, SubmenuId::Maint);
     q.onButton(press(Button::A));                       // AV row
     q.onButton(press(Button::B));                       // open AV
-    for (int i = 0; i < kAvVariants - 1 + 2 + 1; ++i) q.onButton(press(Button::A));
+    for (int i = 0; i < maintMethodCount(MaintKind::Av) - 1 + 2 + 1; ++i) q.onButton(press(Button::A));
     q.onButton(press(Button::B));
     CHECK(q.nav() == Game::Nav::Process);
+}
+
+// Whether a process can run, in the order its refusals are asked: work to do, Bits, then a
+// Tool. The page prints this answer and startMaint acts on it, so a refused B spends
+// nothing. AV is free and offers no TOOL.
+void test_maint_answers_refusals_in_order() {
+    PetModel m;
+    m.setFragmentation(0);
+    m.setGhost(false);
+    MaintMeans means;
+    means.cost = 10;
+    CHECK(maintAnswer(MaintKind::Defrag, MaintMethod::Tool, m, means) == MaintAnswer::NothingToDo);
+    m.setFragmentation(40);
+    CHECK(maintAnswer(MaintKind::Defrag, MaintMethod::Tool, m, means) == MaintAnswer::NotEnoughBits);
+    means.bits = 10;
+    CHECK(maintAnswer(MaintKind::Defrag, MaintMethod::Tool, m, means) == MaintAnswer::NoTool);
+    CHECK(maintAnswer(MaintKind::Defrag, MaintMethod::Quick, m, means) == MaintAnswer::CanRun);
+    means.tools = 1;
+    CHECK(maintAnswer(MaintKind::Defrag, MaintMethod::Tool, m, means) == MaintAnswer::CanRun);
+    for (int i = 0; i < maintMethodCount(MaintKind::Av); ++i)
+        CHECK(maintMethodAt(MaintKind::Av, i) != MaintMethod::Tool);
+
+    Game g{StartMode::Hatched};
+    g.liveOperator().bits = 1000;
+    g.model().setFragmentation(0);
+    enterSubmenuId(g, SubmenuId::Maint);
+    g.onButton(press(Button::B));                       // open DEFRAG
+    CHECK(g.maintAnswer(MaintKind::Defrag, MaintMethod::Quick) == MaintAnswer::NothingToDo);
+    g.onButton(press(Button::B));
+    CHECK(g.bits() == 1000 && g.maintRun() == nullptr);
 }
 
 // A MAINT process is a run from B on the action page until its outcome is dismissed:
@@ -472,7 +502,7 @@ void test_maint_run_lives_from_the_run_to_the_dismissed_outcome() {
     enterSubmenuId(d, SubmenuId::Maint);
     d.onButton(press(Button::A));                       // the AV row
     d.onButton(press(Button::B));
-    for (int i = 0; i < kAvVariants - 1 + 1; ++i) d.onButton(press(Button::A));
+    for (int i = 0; i < maintMethodCount(MaintKind::Av) - 1 + 1; ++i) d.onButton(press(Button::A));
     CHECK(d.maintScreen().difficulty() == ArcadeDifficulty::Medium && d.maintRun() == nullptr);
     d.onButton(press(Button::B));                       // run the played variant
     CHECK(d.maintRun() && d.maintRun()->played && d.maintRun()->boardLive());
@@ -644,7 +674,7 @@ void test_ghost_also_clears_through_a_successful_av_scan() {
     g.model().setFragmentation(kFragCriticalMin);
     g.forceDefragFailure();
     CHECK(g.model().hasGhost());
-    CHECK(!avGated(g.model()));                     // a ghost is work for the AV screen
+    CHECK(!maintNothingToDo(MaintKind::Av, g.model()));                     // a ghost is work for the AV screen
     CHECK(!g.model().applyAntivirus(true));          // succeeded
     CHECK(!g.model().hasGhost());
     // Curing it this way is NOT the Air-Gapped achievement: that row names Unlinkguine.

@@ -616,6 +616,8 @@ public:
     // The chance, 0..100, that a QUICK defrag or an AV scan fails at the current
     // Fragmentation: what rollMaintSuccess rolls against and MAINT prints.
     int maintFailPct() const override;
+    // Whether `method` would run `kind` now, or what stops it (core/model/maint_rules.h).
+    MaintAnswer maintAnswer(MaintKind kind, MaintMethod method) const override;
     // The two readers' row models (core/ui/prose_page.h), built on demand: both walk
     // the content tables, so they are called on a press or a repaint, never held.
     // Public so a gate can assert what a sheet SAYS instead of reading it out of pixels.
@@ -2652,7 +2654,7 @@ private:
     void rollBackStat(const ItemDef& item, int stat) override;
     void moveStatPoint(const ItemDef& item, int from, int to) override;
     StatPickerScreen statPicker_;
-    void startMaint(MaintKind kind, int variant, ArcadeDifficulty dial) override;
+    void startMaint(MaintKind kind, MaintMethod method, ArcadeDifficulty dial) override;
     void dismissMaint() override;
     using PlayOutcome = mal::PlayOutcome;   // game/board_host.h
     // Open `g`'s board for whichever context is armed (an ArcadeRun or maintKind_). False

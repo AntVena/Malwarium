@@ -279,6 +279,13 @@ void drawRowCursor(Framebuffer& fb, int x, int y, Rgb565 c) {
     }
 }
 
+void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c) {
+    fb.fillRect(x, y, w, t, c);
+    fb.fillRect(x, y + h - t, w, t, c);
+    fb.fillRect(x, y, t, h, c);
+    fb.fillRect(x + w - t, y, t, h, c);
+}
+
 void drawHeadingRule(Framebuffer& fb, int labelY) {
     fb.fillRect(kMargin, labelY + kFontH + 2, kActiveW - 2 * kMargin - 4, 1,
                 palColor(Pal::TRACK));

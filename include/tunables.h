@@ -50,12 +50,11 @@ constexpr int kMaintFailPenalty = 15;  // +15 Fragmentation on a failed run
 // count toward the same tally. A Boot-Sector egg pays nothing: there is nothing in it
 // to defragment yet.
 constexpr int kDefragCostStart = 8;
-// Three defrag variants share the stage-scaled Bits cost above, differing only in what
-// ELSE they ask for: QUICK is Bits-only with the normal success roll (luck), TOOL
-// additionally spends one Defrag Tool item (kDefragToolId) for a
-// guaranteed clean (an item), and STACKER plays the minigame in core/model/stacker.h for
-// one (skill). The per-pet `defragCount_` tallies successful defrags and persists through
-// ARCH freeze/thaw (save v16); it's surfaced on the defrag screen and has no other effect.
+// The defrag methods (core/model/maint_rules.h) share the stage-scaled Bits cost above,
+// differing only in what ELSE they ask for: QUICK nothing (it rolls), TOOL one Defrag
+// Tool item (kDefragToolId), PLAYED a minigame. The per-pet
+// `defragCount_` tallies successful defrags and persists through ARCH freeze/thaw (save
+// v16); it's surfaced on the defrag screen and has no other effect.
 
 // Lockout Timer. Durations are defaults still
 //     open for balance (frequency is the primary lifecycle-difficulty lever). --
@@ -1235,14 +1234,10 @@ constexpr int kAbsorbLeadBeats = 4;
 // dissolve waits on one number, not on a sum re-derived at each site.
 constexpr int kAbsorbTotalBeats = kAbsorbLeadBeats + kAbsorbBeats;
 constexpr int kProcessBeats = 8;  // MAINT process run length before the outcome
-// The ways to pay for the same clean. DEFRAG: 0 Quick (Bits, may fail) · 1 Tool (an
-// item, guaranteed) · 2 Played. AV: 0 Quick (the roll) · 1 Played. AV is free, so it has
-// no Tool row. Luck, an item, or skill: a player with no Defrag Tool and no appetite for
-// the roll still has a way through, and it is the one that costs only attention. The
-// PLAYED row is always the last, and which minigame it plays is content
-// (content_arcade.h's kDefragPlayedGame / kAvPlayedGame), not a rule of either process.
-constexpr int kDefragVariants = 3;
-constexpr int kAvVariants = 2;
+// The chance a rolled defrag or scan fails: this base, plus a point for every
+// kMaintFailFragPerPct of Fragmentation, so 15% on a clean disk and 40% on a full one.
+constexpr int kMaintFailBasePct = 15;
+constexpr int kMaintFailFragPerPct = 4;
 // A played run is priced per UNIT its game reports, of two kinds, the same for either
 // process and either game, times the difficulty's reward multiplier (arcadeRewardMult:
 // doubling per step of the dial). A CLEANING unit (a STACKER block landed, a FRAGGER

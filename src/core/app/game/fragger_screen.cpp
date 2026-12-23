@@ -1,7 +1,7 @@
 #include "core/app/game/fragger_screen.h"
 
 #include "core/model/fragger.h"
-#include "core/ui/maint_screen.h"
+#include "core/ui/fragger_board.h"
 
 namespace mal {
 

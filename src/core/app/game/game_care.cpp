@@ -6,7 +6,6 @@
 #include "tunables.h"
 #include "core/app/game_rig_shop.h"
 #include "core/content/content_tables.h"
-#include "core/ui/maint_screen.h"   // defragGated, avGated
 #include "core/ui/mods_screen.h"
 #include "core/model/lcg.h"
 
@@ -14,44 +13,30 @@ namespace mal {
 
 // --- MAINT -----------------------------------------------------------------
 
-void Game::startMaint(MaintKind kind, int variant, ArcadeDifficulty dial) {
-    const bool defrag = kind == MaintKind::Defrag;
-    const bool played = variant == (defrag ? kDefragVariants : kAvVariants) - 1;
-    bool success = false;
-    if (defrag) {
-        if (defragGated(pet_.model)) return;                 // nothing to defragment
-        // a Defrag costs stage-scaled Bits: inert if the wallet can't
-        // cover it. Charged here on RUN (before the roll), so it's the spend, not
-        // the outcome, that gates spamming; a failed run still burns the Bits.
-        const int cost = defragCost();
-        if (op_.bits < cost) return;                        // can't afford: inert
-        // the TOOL variant additionally spends one Defrag Tool for a
-        // GUARANTEED clean (no fail roll). Inert if none held; the QUICK variant is
-        // Bits-only with the normal success roll.
-        const bool tool = variant == 1;
-        if (tool && inventory_.count(kDefragToolId) <= 0) return;   // no tool: inert
-        op_.bits -= cost;
-        if (!played) {
-            if (tool) {
-                inventory_.remove(kDefragToolId, 1);
-                success = true;                          // a Tool defrag never fails
-            } else {
-                success = rollMaintSuccess();
-            }
-        }
-    } else {
-        if (avGated(pet_.model)) return;                     // inert
-        if (!played) success = rollMaintSuccess();
-    }
+MaintAnswer Game::maintAnswer(MaintKind kind, MaintMethod method) const {
+    MaintMeans means;
+    means.bits = op_.bits;
+    means.cost = kind == MaintKind::Defrag ? defragCost() : 0;   // AV is free
+    means.tools = inventory_.count(kDefragToolId);
+    return mal::maintAnswer(kind, method, pet_.model, means);
+}
+
+void Game::startMaint(MaintKind kind, MaintMethod method, ArcadeDifficulty dial) {
+    if (maintAnswer(kind, method) != MaintAnswer::CanRun) return;   // the page says why
+    // Charged here on RUN, before any roll, so it is the spend that gates spamming: a
+    // failed run still burns the Bits.
+    if (kind == MaintKind::Defrag) op_.bits -= defragCost();
+    if (method == MaintMethod::Tool) inventory_.remove(kDefragToolId, 1);
+
+    const bool played = method == MaintMethod::Played;
     maint_ = MaintRun::started(kind, played, dial);
-    maint_->success = success;
-    // The PLAYED variant buys nothing but the attempt (a Defrag's Bits are already
-    // spent; AV is free). It hands off to the process's game instead of the process bar,
-    // and rejoins at settlePlayedRun.
+    // PLAYED buys nothing but the attempt: it hands off to the process's game instead of
+    // the process bar, and rejoins at settlePlayedRun.
     if (played) {
         if (!beginPlayedGame(maintPlayedGame(kind))) maint_.reset();
         return;
     }
+    maint_->success = method == MaintMethod::Tool || rollMaintSuccess();
     nav_ = Nav::Process;
 }
 
@@ -121,7 +106,7 @@ void Game::resolveMaint() {
             // pet's process behind. This is the only thing that raises one, and it is
             // deliberately not a dice roll on top of a dice roll. The player's state
             // decides it: to avoid a ghost, defragment before Fragmentation reaches
-            // Critical (or to stop rolling for it: the Tool and Played variants never
+            // Critical (or to stop rolling for it: the Tool and Played methods never
             // reach this path. One is bought and the other is played, and neither has a
             // roll to lose). Only a line that replicates raises one: a phantom copy is
             // that line's failure mode, as Lockout is Ransomware's. Any other pet's disk
@@ -169,8 +154,7 @@ void Game::forceDefragOutcome(bool success) {
 }
 
 int Game::maintFailPct() const {
-    const int failPct = 15 + pet_.model.fragmentation() / 4;   // rises with Fragmentation
-    return failPct > 60 ? 60 : failPct;
+    return kMaintFailBasePct + pet_.model.fragmentation() / kMaintFailFragPerPct;
 }
 
 bool Game::rollMaintSuccess() {

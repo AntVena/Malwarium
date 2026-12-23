@@ -16,17 +16,6 @@ namespace mal {
 
 namespace {
 
-
-// A 1px outline. Local because the Stacker's in-hand run is the only thing that wants
-// one: a filled block is a placed block everywhere else, so "outlined" reading as "not
-// committed yet" is this screen's own vocabulary, not a general widget.
-void strokeRect(Framebuffer& fb, int x, int y, int w, int h, Rgb565 c) {
-    fb.fillRect(x, y, w, 1, c);
-    fb.fillRect(x, y + h - 1, w, 1, c);
-    fb.fillRect(x, y, 1, h, c);
-    fb.fillRect(x + w - 1, y, 1, h, c);
-}
-
 // AV's status preview: ghost / debuff count / clean.
 void avStatus(const PetModel& m, char* out, int n) {
     if (m.hasGhost()) std::snprintf(out, n, "GHOST");
@@ -65,7 +54,7 @@ void drawFreeCell(Framebuffer& fb, int i) {
 }
 void drawHollowCell(Framebuffer& fb, int i, Rgb565 c) {
     drawFreeCell(fb, i);
-    strokeRect(fb, cellX(i), cellY(i), kCellW, kCellH, c);
+    strokeRect(fb, cellX(i), cellY(i), kCellW, kCellH, 1, c);
 }
 void drawSolidCell(Framebuffer& fb, int i, Rgb565 c) {
     fb.fillRect(cellX(i), cellY(i), kCellW, kCellH, c);
@@ -155,7 +144,7 @@ void formatPlayTag(char* out, size_t cap, ArcadeDifficulty d) {
 }
 
 // The payment picker's fences (VISUAL_LANGUAGE §4.1), shared by DEFRAG and AV so the two
-// pages agree however many readout lines and variants each has: the first row sits
+// pages agree however many readout lines and methods each has: the first row sits
 // kPickGapAbove under the last readout, rows keep kPickPitch, and the verdict sits
 // kPickGapBelow under the last row. Both gaps are wider than the pitch, which is what
 // fences the pick off. The fail-cost footnote hangs kFootnoteDy under the verdict.
@@ -175,19 +164,79 @@ void formatFailCost(char* out, size_t cap) {
     std::snprintf(out, cap, "FAIL: +%d FRAG, +1 ERROR", kMaintFailPenalty);
 }
 
+// One row of the pick: what the method is called and the terms it runs on, in words
+// (n% FAIL / GUARANTEED / NO TOOL / the dial) so the row reads in grayscale.
+void drawMethodRow(Framebuffer& fb, int y, MaintMethod method, const MaintActionView& v) {
+    const bool focus = v.method == method;
+    if (focus) drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
+    const char* label = "";
+    char tag[16];
+    Pal tagCol = Pal::INK_DIM;
+    switch (method) {
+        case MaintMethod::Quick:
+            label = "QUICK";
+            std::snprintf(tag, sizeof(tag), "%d%% FAIL", v.failPct);
+            break;
+        case MaintMethod::Tool:
+            label = "USE 1 TOOL";
+            std::snprintf(tag, sizeof(tag), "%s", v.toolCount > 0 ? "GUARANTEED" : "NO TOOL");
+            tagCol = v.toolCount > 0 ? Pal::CALM : Pal::WARN;
+            break;
+        case MaintMethod::Played:   // never fails; the run sets the size of the clean
+            label = v.played.name;
+            formatPlayTag(tag, sizeof(tag), v.played.difficulty);
+            break;
+    }
+    drawLabelValue(fb, kMargin + 12, y, label, palColor(focus ? Pal::ACCENT : Pal::INK), tag,
+                   palColor(tagCol), 0, Overflow::Clip);
+}
+
+// Under the readouts, the same on both pages: the methods as a pick (A switches, B runs the
+// focused one), then the armed action or what stops it. The action line names the ACTION;
+// the band below names the buttons, and offers B only when it runs something.
+void drawPickAndVerdict(Framebuffer& fb, const MaintActionView& v, int lastReadoutY) {
+    const bool defrag = v.kind == MaintKind::Defrag;
+    const int rows = maintMethodCount(v.kind);
+    for (int i = 0; i < rows; ++i)
+        drawMethodRow(fb, pickRowY(lastReadoutY, i), maintMethodAt(v.kind, i), v);
+
+    const int y = pickRowY(lastReadoutY, rows - 1) + kPickGapBelow;
+    switch (v.answer) {
+        case MaintAnswer::NothingToDo:
+            drawText(fb, kMargin, y, defrag ? "- NOTHING TO DEFRAGMENT -" : "- SYSTEM CLEAN -",
+                     palColor(Pal::INK_DIM));
+            break;
+        case MaintAnswer::NotEnoughBits:
+            drawText(fb, kMargin, y, "- NOT ENOUGH BITS -", palColor(Pal::WARN));
+            break;
+        case MaintAnswer::NoTool:
+            drawText(fb, kMargin, y, "- NO DEFRAG TOOL -", palColor(Pal::WARN));
+            break;
+        case MaintAnswer::CanRun:
+            drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
+            drawText(fb, kMargin + 12, y, defrag ? "RUN" : "SCAN", palColor(Pal::ACCENT));
+            // The price of the gamble, as a footnote to the action that takes it, only
+            // while QUICK is armed: the one method that can fail.
+            if (v.method == MaintMethod::Quick) {
+                char failCost[40];
+                formatFailCost(failCost, sizeof(failCost));
+                drawText(fb, kMargin + 12, y + kFootnoteDy, failCost, palColor(Pal::INK_DIM));
+            }
+            break;
+    }
+    if (v.answer != MaintAnswer::CanRun) drawHintBand(fb, "A SWITCH  C BACK");
+    else drawHintBand(fb, defrag ? "A SWITCH  B RUN  C BACK" : "A SWITCH  B SCAN  C BACK");
+}
+
 void drawDefragAction(Framebuffer& fb, const PetModel& m, const MaintActionView& v) {
     char line[40];
     const int mult = arcadeRewardMult(v.played.difficulty);
-    char playTag[16];
-    formatPlayTag(playTag, sizeof(playTag), v.played.difficulty);
-    char failCost[40];
-    formatFailCost(failCost, sizeof(failCost));
     drawHeaderBand(fb, "DEFRAGMENTATION");
-    // The headline effect is the FOCUSED variant's, because the three don't pay the
+    // The headline effect is the FOCUSED method's, because the three don't pay the
     // same: two take a fixed bite, and the played one is paid per unit its game
     // reports. Naming the fixed number on a screen where it can be wrong would be
     // worse than naming nothing.
-    if (v.variant == kDefragVariants - 1) {
+    if (v.method == MaintMethod::Played) {
         if (v.played.bitsUnit)
             std::snprintf(line, sizeof(line), "%s -%d FRAG, %s +%d B", v.played.unit,
                           kPlayFragPerUnit * mult, v.played.bitsUnit,
@@ -219,9 +268,8 @@ void drawDefragAction(Framebuffer& fb, const PetModel& m, const MaintActionView&
     // short, which is how a FAILING gate reads on MODS too: dim while it passes,
     // lit the moment it is the thing stopping you.
     std::snprintf(line, sizeof(line), "COST %d B   HAVE %d B", v.cost, v.walletBits);
-    const bool afford = v.walletBits >= v.cost;
     drawText(fb, kMargin, 78, line,
-             afford ? palColor(Pal::INK_DIM) : palColor(Pal::WARN));
+             palColor(v.walletBits >= v.cost ? Pal::INK_DIM : Pal::WARN));
     // The tool count is a WALLET line, not a pick: it belongs beside HAVE %d B at
     // the readout pitch, above the list, rather than trailing the list at the list's
     // own pitch, where a dim unindented row still reads as a fourth thing to land
@@ -229,71 +277,16 @@ void drawDefragAction(Framebuffer& fb, const PetModel& m, const MaintActionView&
     constexpr int kLastReadoutY = 90;
     std::snprintf(line, sizeof(line), "HELD DEFRAG TOOLS: %d", v.toolCount);
     drawText(fb, kMargin, kLastReadoutY, line, palColor(Pal::INK_DIM));
-
-    // the three payment VARIANTS as a 3-row pick (A switches, B runs the
-    // focused one). QUICK = Bits-only, may fail; USE 1 TOOL = spend a Defrag Tool for a
-    // guaranteed clean; the played game = the same Bits, then play for it. Every row
-    // costs the COST line's Bits, so no row repeats it, as on the ANTIVIRUS page.
-    // Grayscale-safe: the cursor marks the focus, and each row spells its terms in
-    // words (n% FAIL / GUARANTEED / NO TOOL / the dial).
-    for (int i = 0; i < kDefragVariants; ++i) {
-        const int rowY = pickRowY(kLastReadoutY, i);
-        const bool focus = v.variant == i;
-        if (focus) drawRowCursor(fb, kMargin, rowY, palColor(Pal::ACCENT));
-        const Rgb565 col = focus ? palColor(Pal::ACCENT) : palColor(Pal::INK);
-        const char* tag;
-        Rgb565 tagCol = palColor(Pal::INK_DIM);
-        char quickTag[16];
-        if (i == 0) {
-            std::snprintf(line, sizeof(line), "QUICK");
-            std::snprintf(quickTag, sizeof(quickTag), "%d%% FAIL", v.failPct);
-            tag = quickTag;
-        } else if (i == 1) {
-            std::snprintf(line, sizeof(line), "USE 1 TOOL");
-            tag = v.toolCount > 0 ? "GUARANTEED" : "NO TOOL";
-            tagCol = v.toolCount > 0 ? palColor(Pal::CALM) : palColor(Pal::WARN);
-        } else {
-            std::snprintf(line, sizeof(line), "%s", v.played.name);
-            tag = playTag;          // never fails; the run sets the size of the clean
-        }
-        drawLabelValue(fb, kMargin + 12, rowY, line, col, tag, tagCol, 0, Overflow::Clip);
-    }
-    const int actionY = pickRowY(kLastReadoutY, kDefragVariants - 1) + kPickGapBelow;
-
-    // Bottom action line: the gated reason, or the armed action. It names the
-    // ACTION, not the buttons: the band below does those, and the AV branch's
-    // "SCAN" cursor is the same shape.
-    const bool toolReady = v.toolCount > 0;
-    const bool runnable = afford && (v.variant != 1 || toolReady);
-    if (defragGated(m)) {
-        drawText(fb, kMargin, actionY, "- NOTHING TO DEFRAGMENT -",
-                 palColor(Pal::INK_DIM));
-    } else if (!afford) {
-        drawText(fb, kMargin, actionY, "- NOT ENOUGH BITS -", palColor(Pal::WARN));
-    } else if (v.variant == 1 && !toolReady) {
-        drawText(fb, kMargin, actionY, "- NO DEFRAG TOOL -", palColor(Pal::WARN));
-    } else if (runnable) {
-        drawRowCursor(fb, kMargin, actionY, palColor(Pal::ACCENT));
-        drawText(fb, kMargin + 12, actionY, "RUN", palColor(Pal::ACCENT));
-        // The price of the gamble, as a footnote to the action that takes it, only
-        // while QUICK is the armed variant, the one of the three that can fail.
-        if (v.variant == 0)
-            drawText(fb, kMargin + 12, actionY + kFootnoteDy, failCost, palColor(Pal::INK_DIM));
-    }
-    drawHintBand(fb, runnable ? "A SWITCH  B RUN  C BACK" : "A SWITCH  C BACK");
+    drawPickAndVerdict(fb, v, kLastReadoutY);
 }
 
 void drawAvAction(Framebuffer& fb, const PetModel& m, const MaintActionView& v) {
     char line[40];
     const int mult = arcadeRewardMult(v.played.difficulty);
-    char playTag[16];
-    formatPlayTag(playTag, sizeof(playTag), v.played.difficulty);
-    char failCost[40];
-    formatFailCost(failCost, sizeof(failCost));
     drawHeaderBand(fb, "ANTIVIRUS");
-    // The prose follows the focused variant, as DEFRAG's headline does: a Quick scan
+    // The prose follows the focused method, as DEFRAG's headline does: a Quick scan
     // is all-or-nothing, and a played one pays per unit until it is won.
-    if (v.variant == kAvVariants - 1) {
+    if (v.method == MaintMethod::Played) {
         std::snprintf(line, sizeof(line), "PER %s: -%d FRAG UP TO %d", v.played.unit,
                       kPlayFragPerUnit * mult, kAvReduction);
         drawText(fb, kMargin, 34, line, palColor(Pal::INK));
@@ -310,35 +303,7 @@ void drawAvAction(Framebuffer& fb, const PetModel& m, const MaintActionView& v) 
     constexpr int kLastReadoutY = 78;
     std::snprintf(line, sizeof(line), "STATUS: %s", status);
     drawText(fb, kMargin, kLastReadoutY, line, palColor(Pal::INK_DIM));
-
-    // The two ways to run the same scan, picked the way DEFRAG's three are. Both
-    // free: QUICK rolls for it, the played game cannot fail. A run that stops
-    // short still pays its units off the disk.
-    for (int i = 0; i < kAvVariants; ++i) {
-        const int rowY = pickRowY(kLastReadoutY, i);
-        const bool focus = v.variant == i;
-        if (focus) drawRowCursor(fb, kMargin, rowY, palColor(Pal::ACCENT));
-        const Rgb565 col = focus ? palColor(Pal::ACCENT) : palColor(Pal::INK);
-        char quickTag[16];
-        const char* tag = playTag;
-        if (i == 0) {
-            std::snprintf(quickTag, sizeof(quickTag), "%d%% FAIL", v.failPct);
-            tag = quickTag;
-        }
-        drawLabelValue(fb, kMargin + 12, rowY, i == 0 ? "QUICK" : v.played.name, col,
-                       tag, palColor(Pal::INK_DIM), 0, Overflow::Clip);
-    }
-    const int actionY = pickRowY(kLastReadoutY, kAvVariants - 1) + kPickGapBelow;
-
-    if (avGated(m)) {
-        drawText(fb, kMargin, actionY, "- SYSTEM CLEAN -", palColor(Pal::INK_DIM));
-    } else {
-        drawRowCursor(fb, kMargin, actionY, palColor(Pal::ACCENT));
-        drawText(fb, kMargin + 12, actionY, "SCAN", palColor(Pal::ACCENT));
-        if (v.variant == 0)
-            drawText(fb, kMargin + 12, actionY + kFootnoteDy, failCost, palColor(Pal::INK_DIM));
-    }
-    drawHintBand(fb, avGated(m) ? "A SWITCH  C BACK" : "A SWITCH  B SCAN  C BACK");
+    drawPickAndVerdict(fb, v, kLastReadoutY);
 }
 
 }  // namespace
@@ -346,253 +311,6 @@ void drawAvAction(Framebuffer& fb, const PetModel& m, const MaintActionView& v) 
 void drawMaintAction(Framebuffer& fb, const PetModel& m, const MaintActionView& v) {
     if (v.kind == MaintKind::Defrag) drawDefragAction(fb, m, v);
     else drawAvAction(fb, m, v);
-}
-
-// The right column of a played board's footer: what the run is FOR, the one thing its
-// contexts don't share. A cabinet banks a score against its line; a MAINT run counts
-// the disk down live, and either the Bits it is earning or the Fragmentation it is worth
-// below that. It climbs as the run goes rather than arriving afterwards: that is the
-// whole reason to keep playing.
-void drawPlayHudWorth(Framebuffer& fb, const PlayHud& hud) {
-    char line[24];
-    auto right = [&](int y, Rgb565 c) {
-        drawText(fb, kActiveW - kMargin - textWidth(line), y, line, c);
-    };
-    if (hud.arcade) {
-        std::snprintf(line, sizeof(line), "GOAL %d", hud.scoreMax);
-        right(182, palColor(Pal::INK_DIM));
-        std::snprintf(line, sizeof(line), "SCORE %d", hud.score);
-        right(196, hud.score > 0 ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
-        return;
-    }
-    std::snprintf(line, sizeof(line), "FRAG %d", hud.fragNow);
-    right(182, hud.fragOff > 0 ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
-    const bool bitsLine = hud.bits > 0 || hud.paysBits;
-    if (bitsLine) std::snprintf(line, sizeof(line), "+%d B", hud.bits);
-    else std::snprintf(line, sizeof(line), "-%d FRAG", hud.fragOff);
-    right(196, (bitsLine ? hud.bits : hud.fragOff) > 0 ? palColor(Pal::CALM)
-                                                       : palColor(Pal::INK_DIM));
-}
-
-void drawStackerBoard(Framebuffer& fb, const Stacker& s, const PlayHud& hud) {
-    drawHeaderBand(fb, hud.title);
-
-    // Drawn bottom-up: row 0 is the base, so it sits at the FOOT of the well and the run
-    // climbs toward the header. Cells are WIDE and short (a disk block, not a tile), and
-    // their size is derived from the grid rather than typed twice, so changing
-    // kStackerCols/kStackerRows can't desync the drawing from the rules. One row more
-    // than the grid is laid out: the open row above the well the intruder starts in.
-    constexpr int kWellTop = 30;
-    constexpr int kWellBottom = 176;
-    constexpr int kCellH = (kWellBottom - kWellTop) / (kStackerRows + 1);
-    constexpr int kCellW = 28;
-    constexpr int kGap = 2;
-    constexpr int kX0 = (kActiveW - kStackerCols * kCellW) / 2;
-    // Bottom-align the grid in the well, so any rounding in kCellH is slack at the TOP
-    // (against the header) rather than a floating stack with a gap under its base row.
-    const int y0 = kWellBottom - (kStackerRows + 1) * kCellH;
-
-    auto cellAt = [&](int r, int c, int& x, int& y) {
-        x = kX0 + c * kCellW;
-        y = y0 + (kStackerRows - r) * kCellH;   // row 0 at the bottom
-    };
-
-    for (int r = 0; r < kStackerRows; ++r)
-        for (int c = 0; c < kStackerCols; ++c) {
-            int x, y;
-            cellAt(r, c, x, y);
-            // The well floor: empty space still reads as somewhere blocks GO.
-            fb.fillRect(x + kGap, y + kGap, kCellW - 2 * kGap, kCellH - 2 * kGap,
-                        palColor(Pal::TRACK));
-            if (!s.locked(r, c)) continue;
-            fb.fillRect(x + kGap, y + kGap, kCellW - 2 * kGap, kCellH - 2 * kGap,
-                        palColor(Pal::ACCENT));
-        }
-
-    // Each intruder's drop line: a dotted guide down its column to the top of the wall
-    // there, so where it will hit is read off the board rather than worked out. Dotted
-    // rather than solid so it never reads as a block in grayscale. An intruder still
-    // queued above the open row is a small down-pointing wedge over its column, in the
-    // gap under the header: where the next one comes from, not yet when.
-    for (int i = 0; i < s.threatCount(); ++i) {
-        const int col = s.threatCol(i), row = s.threatRow(i);
-        if (row > kStackerRows) {
-            const int mx = kX0 + col * kCellW + kCellW / 2;
-            for (int k = 0; k < 3; ++k)
-                fb.fillRect(mx - 3 + k, y0 - 6 + k, 6 - 2 * k, 1, palColor(Pal::HOT));
-            continue;
-        }
-        int ix, iy;
-        cellAt(row, col, ix, iy);
-        if (row > s.height(col)) {
-            int fx, fy;
-            cellAt(s.height(col), col, fx, fy);
-            for (int y = iy + kCellH; y < fy + kCellH; y += 3)
-                fb.fillRect(ix + kCellW / 2 - 1, y, 2, 1, palColor(Pal::INK_DIM));
-        }
-
-        // The intruder itself: a hollow frame crossed out, FRAGGER's fragment mark and
-        // the AV map's quarantine mark. The one shape on this board that is a threat.
-        const Rgb565 hot = palColor(Pal::HOT);
-        const int bw = kCellW - 2 * kGap, bh = kCellH - 2 * kGap;
-        const int bx = ix + kGap, by = iy + kGap;
-        fb.fillRect(bx, by, bw, bh, palColor(Pal::PAPER));
-        strokeRect(fb, bx, by, bw, bh, hot);
-        const int cross = bh - 2;
-        const int cx = bx + (bw - cross) / 2, cy = by + 1;
-        for (int d = 0; d < cross; ++d) {
-            fb.fillRect(cx + d, cy + d, 2, 1, hot);
-            fb.fillRect(cx + cross - 1 - d, cy + d, 2, 1, hot);
-        }
-    }
-
-    // The two budgets, as pip bars in the gutters either side of the well, filled from
-    // the floor up: locks left on the LEFT, one solid pip each (a spent one is an empty
-    // slot, so the bar reads as a supply running down), and intruders still to stop on
-    // the RIGHT, one hollow pip each. The shape, not the side's colour, is what says
-    // which bar is the threat. Drops share the cells' row pitch; intruders run at half
-    // of it, since a ground lock can call several.
-    {
-        constexpr int kPipW = 6;
-        const int lx = (kX0 - kPipW) / 2;
-        const int rx = kX0 + kStackerCols * kCellW + (kX0 - kPipW) / 2;
-        for (int i = 0; i < kStackerDrops; ++i) {
-            const int py = kWellBottom - (i + 1) * kCellH + kGap;
-            fb.fillRect(lx, py, kPipW, kCellH - 2 * kGap,
-                        palColor(i < s.dropsLeft() ? Pal::ACCENT : Pal::TRACK));
-        }
-        constexpr int kThreatPitch = kCellH / 2;
-        for (int i = 0; i < s.threatCount(); ++i) {
-            const int py = kWellBottom - (i + 1) * kThreatPitch + 1;
-            strokeRect(fb, rx, py, kPipW, kThreatPitch - 2, palColor(Pal::HOT));
-        }
-    }
-
-    // The run in hand: an OUTLINE, not a fill. Filled means committed everywhere else on
-    // this board, so the distinction survives grayscale without needing a second colour,
-    // and its own motion is what says the run is live: no blink, which at this cadence
-    // would only read as flicker.
-    if (s.running() && s.dropsLeft() > 0)
-        for (int c = s.left(); c < s.left() + s.width(); ++c) {
-            int x, y;
-            cellAt(s.row(), c, x, y);
-            strokeRect(fb, x + kGap, y + kGap, kCellW - 2 * kGap, kCellH - 2 * kGap,
-                       palColor(Pal::INK));
-        }
-
-    // The status/control pair below the well is a live HUD, not a static hint: its
-    // right column changes every drop (SCORE or FRAG) rather than naming a fixed
-    // button set, which is why it isn't drawHintBand. But every OTHER screen's
-    // footer sits on the same TRACK-filled band, and this one was bare background:
-    // the one place in the app that band vanishes the moment play starts.
-    fb.fillRect(0, 178, kActiveW, kActiveH - 178, palColor(Pal::TRACK));
-
-    char line[40];
-    if (s.running()) {
-        // The two gutter bars in numbers: locks left, and the intruders still to stop
-        // (queued ones included). FOES rather than INTRUDERS so both fit beside the
-        // right column; the hand needs no number, the run's outline is it.
-        std::snprintf(line, sizeof(line), "DROPS %d  FOES %d", s.dropsLeft(),
-                      s.threatCount());
-        drawText(fb, kMargin, 182, line, palColor(Pal::INK_DIM));
-        drawText(fb, kMargin, 196, s.dropsLeft() > 0 ? "B DROP    C STOP" : "HOLD ON   C STOP",
-                 palColor(Pal::ACCENT));
-    } else if (s.won()) {
-        drawText(fb, kMargin, 182, "LINE HELD.", palColor(Pal::CALM));
-        drawText(fb, kMargin, 196, "ANY BUTTON", palColor(Pal::ACCENT));
-    } else {
-        drawText(fb, kMargin, 182, "BREACH!", palColor(Pal::HOT));
-        drawText(fb, kMargin, 196, "ANY BUTTON", palColor(Pal::ACCENT));
-    }
-    drawPlayHudWorth(fb, hud);
-}
-
-void drawFraggerBoard(Framebuffer& fb, const Fragger& f, const PlayHud& hud, int shotLane,
-                      int shotRow) {
-    drawHeaderBand(fb, hud.title);
-
-    // The lanes of wide, short disk blocks over a scan head, the Stacker well's cell
-    // shape turned into a fall. Lanes are as wide as the run's count allows, so fewer
-    // of them means bigger targets rather than a narrow strip in the middle. Every state differs by SHAPE so the board reads in
-    // grayscale: an empty slot is plain track, a file a solid block, a fragment a hollow
-    // frame crossed out. The AV map's quarantine mark, here as the thing to shoot.
-    constexpr int kMaxLaneW = 48;
-    constexpr int kRowH = 13;
-    constexpr int kInset = 2;
-    constexpr int kTop = 28;
-    constexpr int kHeadY = kTop + kFraggerRows * kRowH + 2;
-    constexpr int kHeadH = 8;
-    constexpr int kBlockH = kRowH - 2 * kInset;
-    constexpr int kCross = kBlockH - 2;
-    const int lanes = f.lanes();
-    const int laneW = (kActiveW - 2 * kMargin) / lanes < kMaxLaneW
-                           ? (kActiveW - 2 * kMargin) / lanes : kMaxLaneW;
-    const int x0 = (kActiveW - lanes * laneW) / 2;
-    const int blockW = laneW - 2 * kInset;
-
-    auto blockX = [&](int lane) { return x0 + lane * laneW + kInset; };
-    auto blockY = [&](int row) { return kTop + row * kRowH + kInset; };
-
-    for (int r = 0; r < kFraggerRows; ++r)
-        for (int l = 0; l < lanes; ++l) {
-            const int x = blockX(l), y = blockY(r);
-            switch (f.cell(r, l)) {
-                case Fragger::Cell::Empty:
-                    fb.fillRect(x, y, blockW, kBlockH, palColor(Pal::TRACK));
-                    break;
-                case Fragger::Cell::File:
-                    fb.fillRect(x, y, blockW, kBlockH, palColor(Pal::CALM));
-                    break;
-                case Fragger::Cell::Fragment: {
-                    const Rgb565 hot = palColor(Pal::HOT);
-                    fb.fillRect(x, y, blockW, kBlockH, palColor(Pal::PAPER));
-                    strokeRect(fb, x, y, blockW, kBlockH, hot);
-                    // A square cross in the middle of the frame, two pixels wide so it
-                    // holds its shape at x1.75: a cross stretched corner to corner of
-                    // a block this flat reads as an envelope.
-                    const int cx = x + (blockW - kCross) / 2, cy = y + (kBlockH - kCross) / 2;
-                    for (int d = 0; d < kCross; ++d) {
-                        fb.fillRect(cx + d, cy + d, 2, 1, hot);
-                        fb.fillRect(cx + kCross - 1 - d, cy + d, 2, 1, hot);
-                    }
-                    break;
-                }
-            }
-        }
-
-    // The beam, from the head up to whatever stopped it: the top of the disk for a shot
-    // that met nothing. It stays until the next row falls, which at this cadence is the
-    // difference between seeing the shot and having to take it on trust.
-    if (shotLane >= 0) {
-        const int bx = x0 + shotLane * laneW + laneW / 2 - 1;
-        const int top = shotRow >= 0 ? blockY(shotRow) + kBlockH : kTop;
-        fb.fillRect(bx, top, 2, kHeadY - top, palColor(Pal::ACCENT));
-    }
-
-    // The scan head: a wide base with a muzzle, solid ACCENT. The one thing on the
-    // board that moves on a press. A run that crashed marks the lane it crashed in.
-    if (f.running()) {
-        const int hx = x0 + f.lane() * laneW + kInset;
-        fb.fillRect(hx, kHeadY + 3, blockW, kHeadH - 3, palColor(Pal::ACCENT));
-        fb.fillRect(hx + blockW / 2 - 3, kHeadY, 6, 3, palColor(Pal::ACCENT));
-    } else if (f.crashLane() >= 0) {
-        fb.fillRect(x0 + f.crashLane() * laneW + kInset, kHeadY, blockW, kHeadH,
-                    palColor(Pal::HOT));
-    }
-
-    // The live HUD on the footer band, the Stacker's layout: the run on the left, what
-    // it is worth on the right.
-    fb.fillRect(0, 178, kActiveW, kActiveH - 178, palColor(Pal::TRACK));
-    char line[40];
-    if (f.running()) {
-        std::snprintf(line, sizeof(line), "HITS %d  CATCH %d", f.hits(), f.caught());
-        drawText(fb, kMargin, 182, line, palColor(Pal::INK_DIM));
-        drawText(fb, kMargin, 196, "A<  B FIRE  >C", palColor(Pal::ACCENT));
-    } else {
-        drawText(fb, kMargin, 182, "FRAGMENT LANDED.", palColor(Pal::HOT));
-        drawText(fb, kMargin, 196, "ANY BUTTON", palColor(Pal::ACCENT));
-    }
-    drawPlayHudWorth(fb, hud);
 }
 
 void drawMaintProcess(Framebuffer& fb, MaintKind kind, float t) {

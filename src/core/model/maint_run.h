@@ -5,7 +5,7 @@
 // never saved: a run interrupted by a power cycle forfeits its entry, board and all.
 //
 // Game holds it only while the board or the process screen is up. The action page's
-// selection (which process, which variant, the dial) is the page's, and a run copies what
+// selection (which process, which method, the dial) is the page's, and a run copies what
 // it needs when it starts.
 #pragma once
 
@@ -18,7 +18,7 @@ enum class MaintKind { Defrag, Av };
 
 struct MaintRun {
     MaintKind kind = MaintKind::Defrag;
-    bool played = false;      // the PLAYED variant: a board, not a roll or a purchase
+    bool played = false;      // the PLAYED method: a board, not a roll or a purchase
     // The dial a played run's board paces and pays by (Game::runDifficulty).
     ArcadeDifficulty difficulty = ArcadeDifficulty::Easy;
     int beat = 0;             // heartbeats the process bar has run (kProcessBeats fills it)

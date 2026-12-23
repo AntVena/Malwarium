@@ -51,13 +51,6 @@ constexpr int kTilePitchY = 20;
 int cellX(int col) { return kGridX + col * kCellW; }
 int cellY(int row) { return kGridY + row * kRowPitch; }
 
-void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c) {
-    fb.fillRect(x, y, w, t, c);
-    fb.fillRect(x, y + h - t, w, t, c);
-    fb.fillRect(x, y, t, h, c);
-    fb.fillRect(x + w - t, y, t, h, c);
-}
-
 // One character, since drawText takes a string and every glyph on this board is placed
 // individually rather than run together.
 void drawChar(Framebuffer& fb, int x, int y, char ch, Rgb565 c) {

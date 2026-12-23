@@ -217,6 +217,9 @@ void drawCancelConfirm(Framebuffer& fb, int y, int choice);
 constexpr int kHintBandH = 16;
 void drawHintBand(Framebuffer& fb, const char* hint);
 
+// A rectangle's outline, `t` px thick, drawn inside its bounds.
+void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c);
+
 // The Hacker face's hint line (VISUAL_LANGUAGE §4.2): a rule with the secondary verbs
 // left in ink-dim and the one verb the screen exists for right-aligned in the accent.
 // `secondary` may be null or empty. Unavailable dims the primary verb when it cannot

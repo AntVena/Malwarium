@@ -35,14 +35,6 @@ int slotTrackTop(int cursor) { return slotIsTop(cursor) ? 0 : kLivingBottom; }
 int slotIconX(int cursor) { return slotCol(cursor) * kSlotW + kIconInset; }
 int slotIconY(int cursor) { return slotTrackTop(cursor) + kIconTop; }
 
-// Stroke a rectangle outline (kBoxThick px): the focus box / shape channel.
-void strokeRect(Framebuffer& fb, int x, int y, int w, int h, Rgb565 c) {
-    fb.fillRect(x, y, w, kBoxThick, c);
-    fb.fillRect(x, y + h - kBoxThick, w, kBoxThick, c);
-    fb.fillRect(x, y, kBoxThick, h, c);
-    fb.fillRect(x + w - kBoxThick, y, kBoxThick, h, c);
-}
-
 // Centre text in [x0, x0+w) at y.
 void drawTextCentered(Framebuffer& fb, int x0, int w, int y, const char* s,
                       Rgb565 c, int scale = 1) {
@@ -70,11 +62,11 @@ void drawSlotFocusBox(Framebuffer& fb, int cursor, bool asText, const char* labe
         const int bw = textWidth(label) + 2 * kLabelBoxPad + 2 * kBoxThick;
         const int bh = kFontH + 2 * kLabelBoxPad + 2 * kBoxThick;
         strokeRect(fb, slotCol(cursor) * kSlotW + (kSlotW - bw) / 2,
-                   slotTrackTop(cursor) + (kTrackH - bh) / 2, bw, bh, c);
+                   slotTrackTop(cursor) + (kTrackH - bh) / 2, bw, bh, kBoxThick, c);
         return;
     }
     strokeRect(fb, slotIconX(cursor) - kBoxPad, slotIconY(cursor) - kBoxPad,
-               kIcon + 2 * kBoxPad, kIcon + 2 * kBoxPad, c);
+               kIcon + 2 * kBoxPad, kIcon + 2 * kBoxPad, kBoxThick, c);
 }
 
 } // namespace

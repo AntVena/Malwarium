@@ -28,21 +28,20 @@ void MaintScreen::draw(Framebuffer& fb, const MaintHost& host) const {
 }
 
 void MaintScreen::onDetail(MaintHost& host, const ButtonEvent& ev) {
-    // A cycles the payment VARIANT, and on the PLAYED row it walks the difficulty dial
+    // A cycles the payment METHOD, and on the PLAYED row it walks the difficulty dial
     // first, EASY up to HARD, before wrapping back to Quick (and the dial back to EASY).
     // One button for both, the way the arcade cabinet page cycles its dial, so the
     // screen never needs a second gesture to set the stakes. B runs the focused one.
     if (ev.button == Button::A) {
-        const int n = kind_ == MaintKind::Defrag ? kDefragVariants : kAvVariants;
-        const bool played = variant_ == n - 1;
+        const bool played = method() == MaintMethod::Played;
         if (played && difficulty_ != ArcadeDifficulty::Hard) {
             difficulty_ = static_cast<ArcadeDifficulty>(static_cast<int>(difficulty_) + 1);
         } else {
             if (played) difficulty_ = ArcadeDifficulty::Easy;
-            variant_ = stepRow(variant_, n, +1);
+            methodRow_ = stepRow(methodRow_, maintMethodCount(kind_), +1);
         }
     } else if (ev.button == Button::B) {
-        host.startMaint(kind_, variant_, difficulty_);
+        host.startMaint(kind_, method(), difficulty_);
     } else if (ev.button == Button::C) {
         host.closeDetail();
     }
@@ -57,7 +56,8 @@ void MaintScreen::drawDetail(Framebuffer& fb, const MaintHost& host) const {
     }
     v.played.difficulty = difficulty_;
     v.kind = kind_;
-    v.variant = variant_;
+    v.method = method();
+    v.answer = host.maintAnswer(kind_, v.method);
     v.cost = kind_ == MaintKind::Defrag ? host.defragCost() : 0;
     v.walletBits = host.operatorRecord().bits;
     v.toolCount = host.inventory().count(kDefragToolId);

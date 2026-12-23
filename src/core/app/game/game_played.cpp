@@ -1,7 +1,7 @@
 #include "core/app/game.h"
 
 #include "tunables.h"
-#include "core/ui/maint_screen.h"
+#include "core/ui/play_hud.h"
 
 // game_played.cpp: the seam between a played minigame and whoever is paying for it.
 //

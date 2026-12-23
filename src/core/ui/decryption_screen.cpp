@@ -53,13 +53,6 @@ Rgb565 colourOf(int c) {
     }
 }
 
-void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c) {
-    fb.fillRect(x, y, w, t, c);
-    fb.fillRect(x, y + h - t, w, t, c);
-    fb.fillRect(x, y, t, h, c);
-    fb.fillRect(x + w - t, y, t, h, c);
-}
-
 // Corrupt a cell the way the STAT page corrupts the Fragmentation gauge. The same
 // dither, through the same call (widgets.h): the cell is a 3x3 sub-grid, and damage is
 // sub-blocks that AREN'T THERE, punched back to paper rather than tinted. Rolls are

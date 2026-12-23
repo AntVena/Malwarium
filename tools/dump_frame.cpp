@@ -724,7 +724,7 @@ int main(int argc, char** argv) {
             const bool av = game.maintPlayedGame(MaintKind::Av) == g;
             if (av) tapA(game);  // the ANTIVIRUS row
             game.onButton({Button::B, true, false});          // open it
-            const int n = av ? kAvVariants : kDefragVariants;
+            const int n = maintMethodCount(av ? MaintKind::Av : MaintKind::Defrag);
             int presses = n - 1;
             if (hasFlag(argc, argv, "medium")) presses += 1;
             if (hasFlag(argc, argv, "hard")) presses += 2;
