@@ -692,12 +692,11 @@ public:
     const StorefrontVisit* storefrontVisit() const override {
         return shopVisit_ ? &*shopVisit_ : nullptr;
     }
-    int shopRows(ShopRowView* out, int max) const override;
+    std::vector<ShopRowView> shopRows() const override;
     // Resolved concrete-effect text: the listing's own description with its
     // magnitudes substituted in (core/content/effect_text.h). Returned by value
     // because the text is rendered from the row.
     EffectText shopListingDescription(int i) const override;
-    int shopListingCostHave(int i, int k) const;                // held count, for the buy gate
     // How many of the row's own goods the player already holds, and the ceiling that
     // count is measured against (0 = no ceiling). A MOD row reads the un-equipped spare
     // pool against modStorageCap(); an ITEM row reads the inventory stack, which has no
@@ -2423,6 +2422,8 @@ private:
     // derives the grayscale-safe reason a buy is or is not available.
     void startShopEvent();
     void startModShopEvent();
+    void openStorefront(const AreaStorefrontDef& front, StorefrontVisit::Goods goods, Nav nav);
+    ShopRowView shopRow(int i) const;   // a listing of the visit in play
     // ShopHost.
     void buyShopItem(int i) override;
     void leaveShop() override;

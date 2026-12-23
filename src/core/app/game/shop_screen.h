@@ -7,6 +7,8 @@
 // and is handed its rows whole, resolved through whichever registry the visit uses.
 #pragma once
 
+#include <vector>
+
 #include "core/content/effect_text.h"   // EffectText: a listing's resolved description
 #include "core/device/platform.h"
 
@@ -26,8 +28,8 @@ public:
     // The visit on screen (core/model/storefront_visit.h), or null with none.
     virtual const StorefrontVisit* storefrontVisit() const = 0;
     // Every row of the visit, resolved for drawing (names through the visit's registry,
-    // and what the shopper already holds of each), up to `max`. Returns the count.
-    virtual int shopRows(ShopRowView* out, int max) const = 0;
+    // and what the shopper already holds of each).
+    virtual std::vector<ShopRowView> shopRows() const = 0;
     virtual EffectText shopListingDescription(int i) const = 0;
     // Why row `i` cannot be bought, in the words the sign shows, or null when it can.
     // The till asks the same question, so the two cannot disagree.

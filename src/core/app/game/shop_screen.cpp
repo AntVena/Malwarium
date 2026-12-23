@@ -35,15 +35,14 @@ const char* ShopScreen::statusLine(const ShopHost& host) const {
 
 void ShopScreen::draw(Framebuffer& fb, const ShopHost& host) const {
     // Plain rows, so expl_screen.cpp's drawShop stays registry-agnostic.
-    ShopRowView rows[kMaxShopListings];
-    const int n = host.shopRows(rows, kMaxShopListings);
+    const std::vector<ShopRowView> rows = host.shopRows();
     const StorefrontVisit* visit = host.storefrontVisit();
     const EffectText description = host.shopListingDescription(row_);   // outlives the draw
     StorefrontView v;
     v.storeName = visit ? visit->storeName() : "";
     v.walletBits = host.operatorRecord().bits;
-    v.rows = rows;
-    v.rowCount = n;
+    v.rows = rows.data();
+    v.rowCount = static_cast<int>(rows.size());
     v.cursor = row_;
     v.selectedDescription = description.c_str();
     v.statusLine = statusLine(host);

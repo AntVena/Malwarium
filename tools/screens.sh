@@ -73,7 +73,6 @@ SCENES=(
   "maint_fragger|maint fragger fall:7 right fire"
   "maint_fragger_crash|maint fragger fall:4 fire crash"
   "arcade_fragger|arcade fragger cabinet"
-  "arch_detail|arch detail"
   "arch_scroll|arch rackfull row:8" "cfg|cfg"
   "arch_sell|arch daemons group:7"
   "arch_sale|arch daemons group:7 detail"
@@ -168,8 +167,8 @@ for scene in "${SCENES[@]}"; do
   name="${scene%%|*}"; args="${scene#*|}"
   n=$((n + 1))
   # shellcheck disable=SC2086  # the flags are meant to word-split
-  "$DUMP" 3 "$OUT/$(printf %02d $n)_$name.ppm" $args >/dev/null
-  if cmp -s "$OUT/$(printf %02d $n)_$name.ppm" "$OUT/_idle.ppm"; then
+  "$DUMP" 3 "$OUT/$(printf %03d $n)_$name.ppm" $args >/dev/null
+  if cmp -s "$OUT/$(printf %03d $n)_$name.ppm" "$OUT/_idle.ppm"; then
     echo "  no-op: '$name' [$args] rendered the idle habitat: its flags matched nothing"
   fi
 done
@@ -182,7 +181,13 @@ except ImportError:
     sys.exit("contact sheet needs Pillow; the .ppm frames are in " + sys.argv[1])
 out = sys.argv[1]
 fs = sorted(glob.glob(os.path.join(out, "[0-9]*.ppm")))
-ims = [(os.path.basename(f)[3:-4], Image.open(f)) for f in fs]
+ims = [(os.path.basename(f)[4:-4], Image.open(f)) for f in fs]
+# Two scenes on one frame: one of them is not showing what its name says.
+seen = {}
+for n, im in ims:
+    twin = seen.setdefault(im.tobytes(), n)
+    if twin != n:
+        print(f"  same frame: '{twin}' and '{n}'")
 w, h = ims[0][1].size
 cols = 5
 rows = (len(ims) + cols - 1) // cols

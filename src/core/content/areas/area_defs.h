@@ -44,12 +44,6 @@ constexpr int arrLen(const char* const (&)[N]) { return N; }
 template <typename T, int N>
 constexpr int arrLen(const T (&)[N]) { return N; }
 
-// Runtime cap for a storefront's listing count (StorefrontVisit's stock sizing,
-// core/model/storefront_visit.h): headroom above any shipped area's listing count. A plain fixed-size
-// row list, not a second ladder, so unlike kAreaCount there is no derived count to
-// keep in sync: just don't let one area's listings[] grow past this.
-constexpr int kMaxShopListings = 6;
-
 // Max additional item costs a single storefront listing can carry, beyond its Bits
 // price: headroom so a listing (e.g. RAID Mirror: 50 Backup Drives + 128 Bits)
 // doesn't need a variable-length type.
@@ -63,17 +57,15 @@ struct ShopItemCost {
     int qty = 0;
 };
 
-// One row of a storefront (game_shop.cpp's buyShopItem/shopStatusLine,
-// game_render.cpp's drawShopScreen): sells `id`. An ItemDef id in an item shop, a
-// ModDef id in a mod shop; the storefront kind (AreaStorefrontDef, below) picks which
-// registry resolves it. Stocked to `stock` per visit, priced in Bits (`bitsPrice`)
-// plus 0..kMaxShopCostItems additional item costs (`costs`) consumed from the bag on
-// purchase. No separate description string: the row's blurb is `id`'s OWN
-// ItemDef::effect/ModDef::effect (the same concrete-effect text shown elsewhere),
-// resolved through the registry rather than duplicated here. `ItemDef::bitsPrice`
-// (defs.h) is a SEPARATE, item-owned reference price (what the 'Pedia lists, and the
-// generic "is this item shop-sellable at all" signal): the two can diverge on
-// purpose; nothing keeps them in lockstep.
+// One row of a storefront (StorefrontVisit, game_shop.cpp's till): sells `id`. An ItemDef id
+// in an item shop, a ModDef id in a mod shop; the storefront kind (AreaStorefrontDef, below)
+// picks which registry resolves it. Stocked to `stock` per visit, priced in Bits (`bitsPrice`)
+// plus 0..kMaxShopCostItems additional item costs (`costs`) consumed from the bag on purchase.
+// No separate description string: the row's blurb is `id`'s OWN ItemDef::effect/ModDef::effect
+// (the same concrete-effect text shown elsewhere), resolved through the registry rather than
+// duplicated here. `ItemDef::bitsPrice` (defs.h) is a SEPARATE, item-owned reference price
+// (what the 'Pedia lists, and the generic "is this item shop-sellable at all" signal): the two
+// can diverge on purpose; nothing keeps them in lockstep.
 struct ShopListingDef {
     const char* id;
     int stock;

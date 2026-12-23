@@ -1069,7 +1069,7 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
     drawHeaderBand(fb, "", wallet, palColor(Pal::ACCENT));
     drawTextMarquee(fb, kMargin, kTitleY,
                     kActiveW - 2 * kMargin - textWidth(wallet) - kMargin, v.storeName,
-                    palColor(Pal::INK), v.beat, Overflow::Scroll);
+                    palColor(Pal::INK), v.beat, Overflow::Scroll, FontFace::Bold);
 
     // Windowed list: an arbitrary listing count scrolls past kShopMaxRows instead of
     // growing the screen.

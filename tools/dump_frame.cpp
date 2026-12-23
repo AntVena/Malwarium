@@ -1410,7 +1410,8 @@ int main(int argc, char** argv) {
                     // contract), and the tick that fires the hold below would walk the
                     // cursor off the row this is trying to reach.
                     tapA(game);
-                    uint32_t t = 0;
+                    // On from main's ticks: a clock that ran backward would wrap.
+                    uint32_t t = static_cast<uint32_t>(beats) * kHeartbeatMs;
                     game.tick(t);
                     game.onButton({Button::B, true, false});
                     game.tick(t += kServiceInfoHoldMs + kHeartbeatMs);
@@ -1813,7 +1814,7 @@ int main(int argc, char** argv) {
             if (wantMods && hasFlag(argc, argv, "full"))
                 for (int i = 0; i < game.storefrontVisit()->listingCount(); ++i)
                     for (int k = 0; k < game.modStorageCap(); ++k)
-                        game.grantMod(game.storefrontVisit()->id(i));
+                        game.grantMod(game.storefrontVisit()->listing(i)->id);
         } else if (hasFlag(argc, argv, "outro")) {
             // Ride a wild fight to a WIN and hold ON the combat screen for `beats`, so
             // the frame lands inside the beaten rival's dissolve rather than past it.
@@ -1969,7 +1970,7 @@ int main(int argc, char** argv) {
         game.resetToHatch();
         tapA(game);   // cycle line-select to Worm
         game.onButton({Button::B, true, false});   // lay it -> Nav::Isolation
-        uint32_t it = 0;
+        uint32_t it = static_cast<uint32_t>(beats) * kHeartbeatMs;
         if (hasFlag(argc, argv, "crash")) {
             tapA(game);    // turn into the near wall
             for (int i = 0; i < 4 * kIsolationRows && game.isolation().running(); ++i)
@@ -2021,7 +2022,7 @@ int main(int argc, char** argv) {
             tapA(game);
         }
         game.onButton({Button::B, true, false});   // lay it -> Nav::Chroma
-        uint32_t ct = 0;
+        uint32_t ct = static_cast<uint32_t>(beats) * kHeartbeatMs;
         // "wear" wears the water and settles into it, which is the frame the board is
         // FOR: the creature standing in the same colours as what is under it.
         // "half" stops the repaint partway, holding the scatter FX_CAMO draws.

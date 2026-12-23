@@ -360,15 +360,12 @@ void drawWifiEvent(Framebuffer& fb, const WifiEventView& v);
 // `shopName` is the item storefront's banner ("BYTE TO EAT" / "PIER-TO-PEER" /
 // "MOOR-TO-MOOR"); `modShopName` is the mod storefront's ("CHIP SHOP" / "PLUNDER
 // PORT" / "MOOR TO MODS"). Both fall back to sector 0's storefront for an
-// out-of-range sector. A storefront's actual LISTINGS (arbitrary-length, priced in
-// Bits + item costs) are resolved through Game's shopListing* accessors, which
-// have the ContentRegistry to turn an id into a display name.
+// out-of-range sector. Its LISTINGS come resolved, from Game::shopRows.
 const char* shopName(int sector);
 const char* modShopName(int sector);
 
 // One rendered shop row for drawShop: resolved display strings/counts so the
-// render layer stays registry-agnostic (Game resolves ids -> names via
-// shopListingName/shopListingDescription/etc, ShopScreen::draw).
+// render layer stays registry-agnostic (Game::shopRows resolves the ids).
 struct ShopRowView {
     const char* name = "";
     int bitsPrice = 0;

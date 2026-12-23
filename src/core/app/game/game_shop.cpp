@@ -13,58 +13,57 @@
 // of it: nothing here reads the streak, the boss state or the step counter.
 #include "core/app/game.h"
 
-#include <algorithm>
 #include <cstdio>
-#include <cstring>
+#include <vector>
 
 #include "core/content/areas/area_defs.h"
 #include "core/ui/expl_screen.h"   // ShopRowView
 
 namespace mal {
 
-void Game::startShopEvent() {
-    // The current sector's ITEM storefront (BYTE TO EAT / PIER-TO-PEER / MOOR-TO-MOOR).
-    shopVisit_ = StorefrontVisit::opened(area(walk_.sector).shop, StorefrontVisit::Goods::Items);
+void Game::openStorefront(const AreaStorefrontDef& front, StorefrontVisit::Goods goods,
+                          Nav nav) {
+    shopVisit_.emplace(front, goods);
     shop_.enter();
     walk_.eventBeat = 0;   // start the hands-off decision hold
-    nav_ = Nav::Shop;
+    nav_ = nav;
+}
+
+void Game::startShopEvent() {
+    openStorefront(area(walk_.sector).shop, StorefrontVisit::Goods::Items, Nav::Shop);
 }
 
 void Game::startModShopEvent() {
-    // The current sector's MOD storefront (CHIP SHOP / PLUNDER PORT / MOOR TO MODS).
-    shopVisit_ = StorefrontVisit::opened(area(walk_.sector).modShop, StorefrontVisit::Goods::Mods);
-    shop_.enter();
-    walk_.eventBeat = 0;
-    nav_ = Nav::ModShop;
+    openStorefront(area(walk_.sector).modShop, StorefrontVisit::Goods::Mods, Nav::ModShop);
 }
 
-int Game::shopRows(ShopRowView* out, int max) const {
-    if (!shopVisit_) return 0;
-    const StorefrontVisit& v = *shopVisit_;
-    const int n = std::min(v.listingCount(), max);
-    for (int i = 0; i < n; ++i) {
-        ShopRowView& r = out[i];
-        r.name = v.name(i, registry_);
-        r.bitsPrice = v.bitsPrice(i);
-        r.stock = v.stock(i);
-        r.costCount = std::min(v.costCount(i), kMaxShopCostItems);
-        for (int k = 0; k < r.costCount; ++k) {
-            r.costName[k] = v.costName(i, k, registry_);
-            r.costQty[k] = v.costQty(i, k);
-        }
-        r.held = shopListingHeld(i);
-        r.heldCap = shopListingHeldCap(i);
+ShopRowView Game::shopRow(int i) const {
+    const ShopListingDef& def = *shopListing(i);
+    ShopRowView r;
+    r.name = shopVisit_->name(i, registry_);
+    r.bitsPrice = def.bitsPrice;
+    r.stock = shopVisit_->stock(i);
+    for (const ShopItemCost& c : def.costs) {
+        if (!c.itemId) continue;
+        const ItemDef* it = registry_.item(c.itemId);
+        r.costName[r.costCount] = it ? it->displayName : c.itemId;
+        r.costQty[r.costCount++] = c.qty;
     }
-    return n;
+    r.held = shopListingHeld(i);
+    r.heldCap = shopListingHeldCap(i);
+    return r;
+}
+
+std::vector<ShopRowView> Game::shopRows() const {
+    std::vector<ShopRowView> rows;
+    const int n = shopVisit_ ? shopVisit_->listingCount() : 0;
+    rows.reserve(static_cast<size_t>(n));
+    for (int i = 0; i < n; ++i) rows.push_back(shopRow(i));
+    return rows;
 }
 
 EffectText Game::shopListingDescription(int i) const {
     return shopVisit_ ? shopVisit_->description(i, registry_) : EffectText{};
-}
-
-int Game::shopListingCostHave(int i, int k) const {
-    const char* id = shopVisit_ ? shopVisit_->costId(i, k) : "";
-    return id[0] ? inventory_.count(id) : 0;
 }
 
 // --- The till: what the player holds and pays --------------------------------
@@ -121,19 +120,11 @@ void Game::buyShopItem(int i) {
     for (const auto& c : def.costs) if (c.itemId) inventory_.remove(c.itemId, c.qty);
     shopVisit_->sell(i);
 
+    // Reaching here means there was room for a mod: shopRowRefusal answers STORAGE FULL.
+    if (shopVisit_->sellsMods()) op_.modPool.grant(def.id, modStorageCap());
+    else inventory_.add(def.id, 1);
     char buf[28];
-    if (shopVisit_->sellsMods()) {
-        // A shop buy runs through the same storage cap a drop does: the row is
-        // storage-gated at the till (shopRowRefusal's STORAGE FULL), so reaching here
-        // means there was room for it.
-        const ModDef* m = registry_.mod(def.id);
-        op_.modPool.grant(def.id, modStorageCap());
-        std::snprintf(buf, sizeof(buf), "BOUGHT %s", m ? m->displayName : def.id);
-    } else {
-        inventory_.add(def.id, 1);
-        const ItemDef* it = registry_.item(def.id);
-        std::snprintf(buf, sizeof(buf), "BOUGHT %s", it ? it->displayName : def.id);
-    }
+    std::snprintf(buf, sizeof(buf), "BOUGHT %s", shopVisit_->name(i, registry_));
     log_.push(LogEventType::ItemGained, buf);
     markSaveDirty();
 }

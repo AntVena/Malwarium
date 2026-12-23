@@ -94,8 +94,8 @@ How a screen is cut, as the forty-odd types in `src/core/app/game/` now show:
 - The screen holds only what dies with it (cursor, view, scroll, a frozen result, the subject
   of a page), owns its input and its draw, and reaches the game through a narrow `*Host`.
   The rules stay `Game`'s (or a record's, or a run's): the host carries verbs, never fields.
-- A flow that acts on a thing is handed the thing. `useItem(item, ItemUseFrom)` replaced a
-  shared `detailItem_` that half the Use path read implicitly; look for the same shape.
+- A flow that acts on a thing is handed the thing, as `useItem(item, ItemUseFrom)` is. A field
+  several steps read implicitly to learn their subject is the shape to look for.
 - A slot's L2 list and L3 page are one screen type (`ArcadeScreen`, `ItemsMenu`, `VaultScreen`
   with its reveals). The host's `openDetail` / `closeDetail` / `leaveToCarousel` are the
   shared moves between them.
