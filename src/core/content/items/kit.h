@@ -108,7 +108,7 @@ inline constexpr ItemDef kKitItems[] = {
     // The ghost cure, and the counterpart to Linkguine ("every strand joined to the
     // last one"): unlink() severs the reference to a copy, which is exactly a
     // Replication Ghost's problem. The phantom process a failed defrag leaves behind
-    // on a Critical disk (Worm-line only, game_care.cpp's resolveMaint). Cooked rather
+    // on a Critical disk (Worm-line only, game_maint.cpp's resolveMaint). Cooked rather
     // than found: the Merge Hub row folds a Jailapeño into Linkguine, so curing a ghost
     // is something you learn to make instead of something you happen to hold.
     // A no-op on a pet with no ghost (any non-Worm pet, always).

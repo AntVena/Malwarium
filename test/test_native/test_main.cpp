@@ -778,6 +778,7 @@ int g_failures = 0;
     RUN(test_min_damage_penetration)              \
     RUN(test_negative_defense_from_armor_rot)     \
     RUN(test_mod_hard_line_gate)                  \
+    RUN(test_mod_fit_names_every_reason)          \
     RUN(test_mod_equip_level_gate)                \
     RUN(test_mod_picker_windows_large_pool)       \
     RUN(test_save_v18_mod_reqlevel)               \

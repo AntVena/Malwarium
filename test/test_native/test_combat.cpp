@@ -1033,8 +1033,8 @@ void test_mods_overwrite_confirm() {
 }
 
 // The ONE-SHOT caveat is drawn for a consumed-on-trigger mod and absent otherwise. It is
-// prose, so it draws no HOT: on a page where no gate is failing (level 0 against a
-// level-0 pet) HOT appears nowhere.
+// prose, so it draws no HOT: on a page where no gate is failing HOT appears
+// nowhere.
 void test_mod_detail_oneshot() {
     ContentRegistry r = ContentRegistry::embedded();
     const ModDef* oneShot = r.mod("raid_mirror");
@@ -1048,6 +1048,7 @@ void test_mod_detail_oneshot() {
     const ModHoldings load{slots, pool};
     ModDetailView dv;
     dv.slot = 2;
+    dv.petLevel = modEquipLevel(*oneShot);
     dv.storageCap = kModCopyCapBase;
     drawModDetail(os, r, load, *oneShot, dv);
     drawModDetail(ru, r, load, reuse, dv);
@@ -2090,7 +2091,7 @@ void test_mod_niche_flavour_data_driven() {
     CHECK(cs.speed == base.speed - 2);
     CHECK(build("scratch_disk_buffer").defense == base.defense + 9);
     CHECK(build("phishing_rod").mods.mag(ModEffect::StealAmplifyPct) == 75);
-    // Extortion Ledger's requiresLine gate is an EQUIP-time UI check (game_care.cpp),
+    // Extortion Ledger's requiresLine gate is an EQUIP-time check (core/model/mod_fit.h),
     // not a combat-engine one: makePlayerCombatant applies whatever is already
     // installed, so it correctly still wires up here even off-line (see
     // test_mod_hard_line_gate for the actual gate enforcement).
@@ -2818,6 +2819,34 @@ void test_mod_equip_level_gate() {
     g.onButton(press(Button::B));                          // EQUIP → now allowed
     CHECK(g.modSlots().slotOf("overclock_chip") == 2);
     CHECK(!g.modPool().owns("overclock_chip"));            // consumed on equip
+}
+
+// Each reason a mod is refused, alone and together, and the one exemption: a mod already in
+// the slot fits it however low the pet has fallen, so the picker marks it ON as the detail
+// page says EQUIPPED HERE.
+void test_mod_fit_names_every_reason() {
+    ContentRegistry r = ContentRegistry::embedded();
+    const ModDef& rod = *r.mod("phishing_rod");
+    const int gate = modEquipLevel(rod);
+    CHECK(gate > 0);
+    ModSlots slots;
+    CHECK(!modFit(rod, gate, "phishing", slots, 0).locked());
+
+    ModFit f = modFit(rod, gate - 1, "worm", slots, 0);
+    CHECK(f.underLevel && f.wrongLine && f.otherSlot < 0 && f.locked());
+    CHECK(modFit(rod, gate, nullptr, slots, 0).wrongLine);
+
+    slots.setEquipped(1, rod.id);
+    f = modFit(rod, gate, "phishing", slots, 0);
+    CHECK(f.otherSlot == 1 && !f.underLevel && !f.wrongLine && f.locked());
+    CHECK(!modFit(rod, gate - 1, "phishing", slots, 1).locked());
+
+    // The picker's order follows: worn here sorts among the mods that fit.
+    ModPool pool;
+    pool.grant(rod.id, 1);
+    pool.grant("extortion_ledger", 1);
+    const ModHoldings load{slots, pool};
+    CHECK(ownedModList(r, load, gate - 1, "phishing", 1).front() == &rod);
 }
 
 // drawModPicker windowing (twin of train_screen's drawMovePicker fix): with more

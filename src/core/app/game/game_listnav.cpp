@@ -2,7 +2,7 @@
 //
 // Every list on the device walks its rows the same way, and this unit is why: A steps
 // forward, C steps backward, and holding either one keeps going. The per-screen
-// handlers (game_items, game_care, game_config, game_hacker, ...) still own what their
+// handlers (game_items, game_maint, game_config, game_hacker, ...) still own what their
 // B does and what their rows MEAN, but not how a cursor moves: a private idea of that
 // per screen is how one list wraps while a mis-stepped row on its sibling costs a full
 // lap of the table.

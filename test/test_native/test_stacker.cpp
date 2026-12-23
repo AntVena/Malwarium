@@ -602,7 +602,7 @@ void test_rolled_defrag_takes_its_fixed_bite() {
 // The Replication Ghost's whole lifecycle, which until now had no way to begin: the
 // model carried a flag, a setter and a save field that nothing ever set true, so the AV
 // screen's GHOST state and the AIR_GAPPED row were both unreachable by play.
-// Worm-line only (game_care.cpp's resolveMaint): a phantom self-copy is that line's
+// Worm-line only (game_maint.cpp's resolveMaint): a phantom self-copy is that line's
 // own failure mode, the way Lockout is Ransomware's, so every raising case here hatches
 // "vermicell" (content_evolution.cpp's Worm BootSector egg) rather than the default.
 void test_replication_ghost_is_raised_by_a_failed_defrag_on_a_critical_disk() {

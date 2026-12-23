@@ -44,7 +44,7 @@ archive block. | L | Save bump. |
 Ghost, but nothing in the game ever raises a debuff, and the ghost only comes from a failed quick
 defrag, at critical Fragmentation, on a line that replicates. For any other pet it is a smaller defrag.
 Either infections get real sources (wild fights, bad downloads, the CTF) with effects worth curing,
-or MAINT loses the row and the ghost gets another cure. | `game_care.cpp`'s `resolveMaint`,
+or MAINT loses the row and the ghost gets another cure. | `game_maint.cpp`'s `resolveMaint`,
 `pet_model.cpp`'s `applyAntivirus`, `maint_screen.cpp`. | L | Needs the keep-or-cut decision first. |
 
 ### 1h. PvP and the handshake CTF

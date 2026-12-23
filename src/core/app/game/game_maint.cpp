@@ -1,3 +1,6 @@
+// game_maint.cpp (MAINT): starting a process, resolving it and what a failure costs, the
+// Stacker board it can be played on, and the Rig Shop's auto-defrag (part of the Game unit
+// split, core/app/game.h).
 #include "core/app/game.h"
 
 #include <cstdio>
@@ -6,12 +9,9 @@
 #include "tunables.h"
 #include "core/app/game_rig_shop.h"
 #include "core/content/content_tables.h"
-#include "core/ui/mods_screen.h"
 #include "core/model/lcg.h"
 
 namespace mal {
-
-// --- MAINT -----------------------------------------------------------------
 
 MaintAnswer Game::maintAnswer(MaintKind kind, MaintMethod method) const {
     MaintMeans means;
@@ -160,49 +160,6 @@ int Game::maintFailPct() const {
 bool Game::rollMaintSuccess() {
     int roll = rollD100();
     return roll >= maintFailPct();
-}
-
-// LOADOUT: the rules its screen asks, and the way back to its hub ------------
-
-void Game::leaveLoadoutTab() {
-    // Re-parks the cursor too: the caller (finishCombat, off PRACTISE) gets here from a
-    // full-screen activity rather than from inside the hub.
-    loadout_.showHub();
-    cursor_ = carouselSlotOf(SubmenuId::Mods);
-    nav_ = Nav::Submenu;
-}
-
-bool Game::modEquippable(int slot, const char* id) const {
-    if (!id) return false;
-    const ModDef* md = registry_.mod(id);
-    // A mod is held forever but equippable only once the pet is high enough. The gate is
-    // the mod's (modEquipLevel, off its power tier), the same for every copy.
-    if (md && modEquipLevel(*md) > pet_.level) return false;
-    // The hard line gate (ModDef::requiresLine), distinct from the soft affinity bonus:
-    // such a mod can drop and wait in the pool for a pet of its line.
-    if (md && md->requiresLine &&
-        (!pet_.creature || !pet_.creature->line ||
-         std::strcmp(md->requiresLine, pet_.creature->line) != 0))
-        return false;
-    // One slot per id per pet.
-    const int elsewhere = pet_.mods.slotOf(id);
-    return elsewhere < 0 || elsewhere == slot;
-}
-
-void Game::installMod(int slot, const char* id) {
-    if (!registry_.mod(id) || !modEquippable(slot, id)) return;
-    pet_.mods.install(slot, id, op_.modPool);
-    markSaveDirty();
-}
-
-void Game::equipMove(int slot, const char* id) {
-    pet_.moves.equip(slot, id);
-    markSaveDirty();
-}
-
-void Game::unequipMove(int slot) {
-    pet_.moves.unequip(slot);
-    markSaveDirty();
 }
 
 }  // namespace mal

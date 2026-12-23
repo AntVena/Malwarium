@@ -8,6 +8,7 @@
 #include "core/content/effect_text.h"
 #include "core/content/registry.h"
 #include "core/model/loadout.h"
+#include "core/model/mod_fit.h"
 #include "core/model/move_loadout.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
@@ -34,14 +35,6 @@ const SpriteData* modIcon(const ContentRegistry& reg, const char* id) {
     return reg.derivedSprite("ICON_MOD_", id);
 }
 
-// The hard line gate (niche-flavour pass, ModDef::requiresLine): true iff `m` requires
-// a line the active pet doesn't carry. nullptr `petLine` (no pet / lineless) fails any
-// requirement.
-bool lineLocked(const ModDef* m, const char* petLine) {
-    return m->requiresLine &&
-           (!petLine || std::strcmp(m->requiresLine, petLine) != 0);
-}
-
 // Detail-page prose reserve: the prose starts under the name/readout block and has to
 // leave room for the slot readout + gate rows below it. modDetailProseLines() is what
 // the prose ACTUALLY gets: this reserve minus the gap the readout leaves behind it.
@@ -63,13 +56,6 @@ constexpr int kDetailSlotY = 160;
 
 } // namespace
 
-bool modLockedFor(const ModDef& m, int petLevel, const char* petLine,
-                  const ModHoldings& load, int slot) {
-    const int elsewhere = load.slots.slotOf(m.id);
-    return modEquipLevel(m) > petLevel || lineLocked(&m, petLine) ||
-           (elsewhere >= 0 && elsewhere != slot);
-}
-
 std::vector<const ModDef*> ownedModList(const ContentRegistry& reg, const ModHoldings& load,
                                         int petLevel, const char* petLine, int slot) {
     std::vector<const ModDef*> out;
@@ -78,11 +64,12 @@ std::vector<const ModDef*> ownedModList(const ContentRegistry& reg, const ModHol
     // Fittable first. std::stable_sort, not sort: registry order is the mod table's own
     // order and is what keeps a pool that grows by one from reshuffling everything the
     // player had learned the position of, so the two halves each keep it.
-    std::stable_sort(out.begin(), out.end(),
-                     [&](const ModDef* a, const ModDef* b) {
-                         return modLockedFor(*a, petLevel, petLine, load, slot) <
-                                modLockedFor(*b, petLevel, petLine, load, slot);
-                     });
+    const auto locked = [&](const ModDef* m) {
+        return modFit(*m, petLevel, petLine, load.slots, slot).locked();
+    };
+    std::stable_sort(out.begin(), out.end(), [&](const ModDef* a, const ModDef* b) {
+        return locked(a) < locked(b);
+    });
     return out;
 }
 
@@ -167,9 +154,7 @@ namespace {
 // that reads without colour.
 void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
                       const ModPickerView& v, int y, bool focused) {
-    const int elsewhere = load.slots.slotOf(m.id);
-    const bool inOtherSlot = elsewhere >= 0 && elsewhere != v.slot;
-    const bool locked = modLockedFor(m, v.petLevel, v.petLine, load, v.slot);
+    const ModFit fit = modFit(m, v.petLevel, v.petLine, load.slots, v.slot);
     char name[40];
     const int qty = load.pool.countOf(m.id);
     if (qty > 1) std::snprintf(name, sizeof(name), "%s x%d", m.displayName, qty);
@@ -177,16 +162,16 @@ void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
     char rl[20];
     Rgb565 tagCol = palColor(Pal::ACCENT);
     const char* tag = m.effectTag;
-    if (inOtherSlot) {
-        std::snprintf(rl, sizeof(rl), "SLOT %d", elsewhere + 1);
+    if (fit.otherSlot >= 0) {
+        std::snprintf(rl, sizeof(rl), "SLOT %d", fit.otherSlot + 1);
         tag = rl;
         tagCol = palColor(Pal::HOT);
-    } else if (locked) {
-        if (lineLocked(&m, v.petLine)) std::snprintf(rl, sizeof(rl), "LINE");
+    } else if (fit.locked()) {
+        if (fit.wrongLine) std::snprintf(rl, sizeof(rl), "LINE");
         else std::snprintf(rl, sizeof(rl), "L%d", modEquipLevel(m));
         tag = rl;
         tagCol = palColor(Pal::HOT);
-    } else if (elsewhere == v.slot) {
+    } else if (load.slots.slotOf(m.id) == v.slot) {
         // The mod already in this slot, marked the way the MOVES picker marks its own:
         // ON in front of the tag, one right-hand column.
         std::snprintf(rl, sizeof(rl), "ON %s", m.effectTag ? m.effectTag : "");
@@ -194,7 +179,7 @@ void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
         tagCol = palColor(Pal::CALM);
     }
     drawLabelValue(fb, 22, y + 4, name,
-                   locked ? palColor(Pal::INK_DIM) : palColor(Pal::INK),
+                   palColor(fit.locked() ? Pal::INK_DIM : Pal::INK),
                    tag, tagCol, v.beat, scrollWhen(focused));
 }
 
@@ -207,8 +192,8 @@ void drawModPickerPanel(Framebuffer& fb, const ContentRegistry& reg, const ModDe
     // shape the MOVES picker draws.
     const char* inSlot = load.slots.equipped(v.slot);
     const ModDef* current = inSlot ? reg.mod(inSlot) : nullptr;
-    const bool swap = current && current != &fm &&
-                      !modLockedFor(fm, v.petLevel, v.petLine, load, v.slot);
+    const ModFit fit = modFit(fm, v.petLevel, v.petLine, load.slots, v.slot);
+    const bool swap = current && current != &fm && !fit.locked();
     if (swap) {
         char out[40];
         std::snprintf(out, sizeof(out), "DISCARDS %s", current->displayName);
@@ -225,24 +210,20 @@ void drawModPickerPanel(Framebuffer& fb, const ContentRegistry& reg, const ModDe
         drawSpecSheet(fb, kMargin, y, kActiveW - 2 * kMargin,
                       kActiveH - kHintBandH - 2, sheet).endY;
     const int req = modEquipLevel(fm);
-    const bool wrongLine = lineLocked(&fm, v.petLine);
-    const int elsewhere = load.slots.slotOf(fm.id);
-    const bool inOtherSlot = elsewhere >= 0 && elsewhere != v.slot;
     char rl[40];
-    if (inOtherSlot) {
-        std::snprintf(rl, sizeof(rl), "LOCKED - IN SLOT %d", elsewhere + 1);
-    } else if (wrongLine) {
+    if (fit.otherSlot >= 0) {
+        std::snprintf(rl, sizeof(rl), "LOCKED - IN SLOT %d", fit.otherSlot + 1);
+    } else if (fit.wrongLine) {
         char up[16];
         asciiUpperCopy(up, sizeof(up), fm.requiresLine);
         std::snprintf(rl, sizeof(rl), "LOCKED - REQUIRES %s LINE", up);
-    } else if (req > v.petLevel) {
+    } else if (fit.underLevel) {
         std::snprintf(rl, sizeof(rl), "LOCKED - NEEDS LVL %d", req);
     } else {
         std::snprintf(rl, sizeof(rl), "EQUIP LVL %d - OK", req);
     }
     drawText(fb, kMargin, std::min(afterProse + 2, kActiveH - kHintBandH - 8), rl,
-             (req > v.petLevel || wrongLine || inOtherSlot) ? palColor(Pal::HOT)
-                                                             : palColor(Pal::INK_DIM));
+             palColor(fit.locked() ? Pal::HOT : Pal::INK_DIM));
 }
 
 // Inline overwrite confirm: shown only when the slot already holds a DIFFERENT mod. The
@@ -363,17 +344,11 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     }
     const int slotY = std::min(kDetailSlotY, contentEnd + kDetailFooterGap);
 
-    // Target slot readout + the rolled equip-LEVEL gate + the hard line gate
-    // (niche-flavour pass, ModDef::requiresLine) + the one-slot-per-pet gate
-    // (already installed in a DIFFERENT slot on this pet). REQUIRES LVL n is the
-    // per-instance rolled requirement (a number channel); a mod with requiresLine
-    // adds a second REQUIRES <LINE> LINE row. Any gate failing turns the action
-    // line LOCKED instead of EQUIP (word channel, grayscale-safe).
-    const int elsewhere = load.slots.slotOf(mod.id);
-    const bool inOtherSlot = !v.equippedHere && elsewhere >= 0;
-    const bool levelLocked = !v.equippedHere && v.reqLevel > v.petLevel;
-    const bool wrongLine = !v.equippedHere && lineLocked(&mod, v.petLine);
-    const bool locked = levelLocked || wrongLine || inOtherSlot;
+    // Target slot readout, then the gates (mod_fit.h). REQUIRES LVL n is a number channel;
+    // a mod with requiresLine adds a second REQUIRES <LINE> LINE row. Any gate failing
+    // turns the action line LOCKED instead of EQUIP (word channel, grayscale-safe).
+    const ModFit fit = modFit(mod, v.petLevel, v.petLine, load.slots, v.slot);
+    const bool equippedHere = load.slots.slotOf(mod.id) == v.slot;
     // Held spares against the cap that bounds them. ITEMS says "HAVE xN" because an
     // inventory stack has no ceiling; a mod pool does, and a player at it needs to see
     // that the number stopped climbing on purpose: that is the MOD STORAGE row's whole
@@ -383,13 +358,13 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     std::snprintf(have, sizeof(have), "HAVE %d/%d", held, v.storageCap);
     // The slot line names what is in the slot now, since that is what EQUIP discards.
     // HAVE owns the right end and the slot line yields and scrolls.
-    const char* inSlot = v.equippedHere ? nullptr : load.slots.equipped(v.slot);
+    const char* inSlot = equippedHere ? nullptr : load.slots.equipped(v.slot);
     const ModDef* current = inSlot ? reg.mod(inSlot) : nullptr;
     char slotLbl[48];
     if (current)
         std::snprintf(slotLbl, sizeof(slotLbl), "SLOT %d: %s %s", v.slot + 1,
                       current->displayName, current->effectTag ? current->effectTag : "");
-    else if (v.equippedHere)
+    else if (equippedHere)
         std::snprintf(slotLbl, sizeof(slotLbl), "SLOT %d", v.slot + 1);
     else
         std::snprintf(slotLbl, sizeof(slotLbl), "SLOT %d: EMPTY", v.slot + 1);
@@ -397,16 +372,17 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
                    held >= v.storageCap ? palColor(Pal::WARN) : palColor(Pal::INK_DIM),
                    v.beat, Overflow::Scroll);
     char req[24];
-    std::snprintf(req, sizeof(req), "REQUIRES LVL %d", v.reqLevel);
+    std::snprintf(req, sizeof(req), "REQUIRES LVL %d", modEquipLevel(mod));
     int y = slotY + kDetailFooterPitch;
-    drawText(fb, kMargin, y, req, levelLocked ? palColor(Pal::HOT) : palColor(Pal::INK_DIM));
+    drawText(fb, kMargin, y, req, palColor(fit.underLevel ? Pal::HOT : Pal::INK_DIM));
     y += kDetailFooterPitch;
     if (mod.requiresLine) {
         char up[16];
         asciiUpperCopy(up, sizeof(up), mod.requiresLine);
         char lineReq[32];
         std::snprintf(lineReq, sizeof(lineReq), "REQUIRES %s LINE", up);
-        drawText(fb, kMargin, y, lineReq, wrongLine ? palColor(Pal::HOT) : palColor(Pal::INK_DIM));
+        drawText(fb, kMargin, y, lineReq,
+                 palColor(fit.wrongLine ? Pal::HOT : Pal::INK_DIM));
         y += kDetailFooterPitch;
     }
 
@@ -415,18 +391,19 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     // only LOCKED: the gate row directly above has already turned HOT and named the
     // number, and restating it stacked the same fact twice in red. Only the
     // other-slot lock has no row of its own, so only it carries its reason here.
-    if (v.equippedHere) {
+    if (equippedHere) {
         drawText(fb, kMargin, y, "EQUIPPED HERE", palColor(Pal::INK_DIM));
-    } else if (locked) {
+    } else if (fit.locked()) {
         char lk[40];
-        if (inOtherSlot) std::snprintf(lk, sizeof(lk), "LOCKED - IN SLOT %d", elsewhere + 1);
+        if (fit.otherSlot >= 0)
+            std::snprintf(lk, sizeof(lk), "LOCKED - IN SLOT %d", fit.otherSlot + 1);
         else std::snprintf(lk, sizeof(lk), "LOCKED");
         drawText(fb, kMargin, y, lk, palColor(Pal::HOT));
     } else {
         drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
         drawText(fb, kMargin + 10, y, "EQUIP", palColor(Pal::ACCENT));
     }
-    drawHintBand(fb, v.equippedHere || locked ? "C BACK" : "B EQUIP  C BACK");
+    drawHintBand(fb, equippedHere || fit.locked() ? "C BACK" : "B EQUIP  C BACK");
 }
 
 } // namespace mal

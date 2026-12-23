@@ -2191,7 +2191,7 @@ private:
 
     // The fight's lifecycle. Its screen, the one pet-side screen where A+C is live, is
     // fightScreen_ (game/fight_screen.h).
-    // LoadoutHost: the LOADOUT screen's way back into the game (game_care.cpp).
+    // LoadoutHost: the LOADOUT screen's way back into the game (game_loadout.cpp).
     bool modEquippable(int slot, const char* id) const override;
     void installMod(int slot, const char* id) override;
     void equipMove(int slot, const char* id) override;

@@ -142,7 +142,7 @@ void test_mod_picker_orders_fittable_first() {
     bool seenLocked = false;
     int fittable = 0, locked = 0;
     for (const ModDef* m : rows) {
-        const bool isLocked = modLockedFor(*m, 1, nullptr, load, 0);
+        const bool isLocked = modFit(*m, 1, nullptr, load.slots, 0).locked();
         if (isLocked) { seenLocked = true; ++locked; }
         else { CHECK(!seenLocked); ++fittable; }    // no fittable row after a locked one
     }
@@ -161,7 +161,7 @@ void test_mod_picker_orders_fittable_first() {
     for (const ModDef* m : rows) {
         const int at = tableIndex(m);
         CHECK(at >= 0);
-        int& last = modLockedFor(*m, 1, nullptr, load, 0) ? lastLocked : lastFittable;
+        int& last = modFit(*m, 1, nullptr, load.slots, 0).locked() ? lastLocked : lastFittable;
         CHECK(at > last);
         last = at;
     }
@@ -178,8 +178,8 @@ void test_mod_picker_cursor_matches_drawn_order() {
     const auto rows = ownedModList(r, g.modHoldings(), g.combatLevel(),
                                    g.pet() ? g.pet()->line : nullptr, /*slot=*/0);
     CHECK(!rows.empty());
-    CHECK(!modLockedFor(*rows[0], g.combatLevel(),
-                        g.pet() ? g.pet()->line : nullptr, g.modHoldings(), 0));
+    CHECK(!modFit(*rows[0], g.combatLevel(), g.pet() ? g.pet()->line : nullptr,
+                  g.modSlots(), 0).locked());
 
     enterLoadoutTab(g, 0);                          // MODS slot list
     g.onButton(press(Button::B));                   // open slot 0's picker

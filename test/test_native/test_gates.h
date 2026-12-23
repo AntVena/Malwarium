@@ -27,6 +27,7 @@
 #include "core/model/inventory.h"
 #include "core/model/combat.h"
 #include "core/model/loadout.h"
+#include "core/model/mod_fit.h"
 #include "core/model/move_loadout.h"
 #include "core/model/pet_model.h"
 #include "core/model/save.h"

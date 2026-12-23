@@ -36,8 +36,8 @@ public:
     virtual MoveDef::Kind slotRequiredKind(int slot) const = 0;
     virtual int screenBeat() const = 0;
 
-    // Whether `id` can go in mod `slot` now: the equip level, the hard line gate, and
-    // one slot per id per pet. installMod checks the same and does nothing on a refusal.
+    // Whether `id` can go in mod `slot` now (core/model/mod_fit.h). installMod checks the
+    // same and does nothing on a refusal.
     virtual bool modEquippable(int slot, const char* id) const = 0;
     virtual void installMod(int slot, const char* id) = 0;
     virtual void equipMove(int slot, const char* id) = 0;

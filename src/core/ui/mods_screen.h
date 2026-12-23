@@ -39,22 +39,14 @@ void drawLoadoutHub(Framebuffer& fb, const ModHoldings& load, const MoveLoadout&
 // not levelled into is the reason to keep levelling, and dropping it from the list
 // would drop the only place that reason is ever stated, but it stops sitting between
 // the player and the mods they can actually fit, which on a grown pool is most of them.
-// `petLevel` / `petLine` / `slot` are the same three gates the rows draw with
-// (drawModPicker), so the order can never disagree with the LOCKED tag beside it.
+// `petLevel` / `petLine` / `slot` are what modFit (core/model/mod_fit.h) asks, as
+// the rows drawn beside them do.
 //
 // The Game's picker cursor indexes THIS list (Game::onModPicker), so both callers must
 // pass the same three arguments: an order the cursor and the rows disagree about is a
 // mod equipped by pointing at a different one.
 std::vector<const ModDef*> ownedModList(const ContentRegistry& reg, const ModHoldings& load,
                                         int petLevel, const char* petLine, int slot);
-
-// True if `m` is blocked from `slot` on this pet right now: its rolled equip level is
-// above `petLevel`, it wants a line the pet doesn't carry, or the pet already has it in
-// a different slot. The one answer the ordering above, the row's dim + reason tag, and
-// the picker's verdict line all read, so a mod can never sort as available and then
-// draw as LOCKED.
-bool modLockedFor(const ModDef& m, int petLevel, const char* petLine,
-                  const ModHoldings& load, int slot);
 
 // L2 equip-slot list: one row per slot, showing the equipped mod + effect tag
 // (or ". Empty. "). `cursor` is the focused slot; `beat` scrolls the focused row's name
@@ -104,8 +96,6 @@ int modDetailProseLines();
 // elsewhere-equipped check.
 struct ModDetailView {
     int slot = 0;
-    bool equippedHere = false;       // drives the action label
-    int reqLevel = 0;                // the mod's own gate (modEquipLevel; every copy shares it)
     int petLevel = 0;
     const char* petLine = nullptr;   // gates ModDef::requiresLine the same way
     // What the held count is measured against (Game::modStorageCap), so a full pool

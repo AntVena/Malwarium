@@ -368,11 +368,8 @@ void LoadoutScreen::drawDetail(Framebuffer& fb, const LoadoutHost& host) const {
 void LoadoutScreen::drawModPage(Framebuffer& fb, const LoadoutHost& host) const {
     const Pet& pet = host.petRecord();
     if (const ModDef* md = modDetailId_ ? host.content().mod(modDetailId_) : nullptr) {
-        const char* cur = pet.mods.equipped(modSlot_);
         ModDetailView dv;
         dv.slot = modSlot_;
-        dv.equippedHere = cur && std::strcmp(cur, modDetailId_) == 0;
-        dv.reqLevel = modEquipLevel(*md);
         dv.petLevel = pet.level;
         dv.petLine = petLine(pet);
         dv.storageCap = host.modStorageCap();
