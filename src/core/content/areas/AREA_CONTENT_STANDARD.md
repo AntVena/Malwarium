@@ -225,7 +225,7 @@ Appending is free. **Splicing into the middle is not**, because two things are k
 ladder POSITION rather than by area id, and both go wrong silently:
 
 - **Every persisted EXPL flag.** `sectorCleared`, `bossUnlocked`, `subCleared`,
-  `subBossUnlocked`, `subRefarm`, `titlesUnlocked` and `equippedTitle` are all indexed by
+  `subBossUnlocked`, `titlesUnlocked` and `equippedTitle` are all indexed by
   rung, so an existing save's progress would shift onto the wrong areas: handing the
   player the new area pre-cleared and taking back the deepest one they beat. Bump
   `kSaveVersion` and add one row to `ladderInserts` (`core/model/save.h`) **in the same

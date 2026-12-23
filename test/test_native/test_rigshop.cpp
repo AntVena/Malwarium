@@ -92,12 +92,6 @@ void test_walk_event_roll_reaches_encounter() {
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 }
 
-// re-farming an already-CLEARED sub-area gives diminishing non-Bits
-// rewards. Three contracts:
-//   (1) the pure decay refarmDropScalePct (100 → floor, monotonic, guarded);
-//   (2) a wild win in a CLEARED sub-area advances that sub's re-farm count while Bits
-//       still flow;
-//   (3) a win in an UNCLEARED sub-area leaves the count at 0 (full drops).
 static void winAutoExploreFight(Game& g) {   // resolve + auto-dismiss the wild fight
     uint32_t t = 0;
     for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
@@ -109,63 +103,18 @@ static void winAutoExploreFight(Game& g) {   // resolve + auto-dismiss the wild 
     for (int i = 0; i < 200 && g.nav() == Game::Nav::Combat; ++i)
         g.tick(t += kHeartbeatMs);
 }
-void test_refarm_diminishing_rewards() {
-    // (1) The pure decay.
-    CHECK(Game::refarmDropScalePct(0) == 100);
-    CHECK(Game::refarmDropScalePct(1) == 100 - kRefarmDropDecayStep);
-    CHECK(Game::refarmDropScalePct(2) < Game::refarmDropScalePct(1));   // monotonic down
-    CHECK(Game::refarmDropScalePct(10000) == kRefarmDropFloorPct);      // floored
-    CHECK(Game::refarmDropScalePct(-3) == 100);                         // guarded
-    // (2) A cleared sub-area accrues a re-farm win ONLY once Bandwidth is spent:
-    //     with Bandwidth drained to 0 the decay curve advances the count; Bits still flow.
-    {
-        Game g{StartMode::Hatched};
-        walkToEncounter(g);
-        const int S = g.exploreSector(), U = g.exploreSub();
-        g.liveOperator().world.subCleared[S][U] = true;          // this sub is a re-farm ground now
-        g.setBandwidth(0);                    // ...and Bandwidth is spent (decay path)
-        CHECK(g.petRecord().armed.subRefarmCount[S][U] == 0);
-        const int bits0 = g.bits();
-        winAutoExploreFight(g);
-        CHECK(g.petRecord().armed.subRefarmCount[S][U] == 1);   // the re-farm win advanced the count
-        CHECK(g.bits() > bits0);                    // Bits never decay
-    }
-    // (3) An uncleared sub-area never accrues (it's a first clear, not a re-farm).
-    {
-        Game g{StartMode::Hatched};
-        walkToEncounter(g);
-        const int S = g.exploreSector(), U = g.exploreSub();
-        winAutoExploreFight(g);
-        CHECK(g.petRecord().armed.subRefarmCount[S][U] == 0);
-    }
-    // (4). The curve is PER-PET, not per-device: a farmed-out count resets
-    //     when a new egg is laid, so a fresh pet finds the area undepleted again.
-    {
-        Game g{StartMode::Hatched};
-        walkToEncounter(g);
-        const int S = g.exploreSector(), U = g.exploreSub();
-        g.liveOperator().world.subCleared[S][U] = true;
-        g.setBandwidth(0);                        // decay path
-        winAutoExploreFight(g);
-        CHECK(g.petRecord().armed.subRefarmCount[S][U] == 1);       // this pet depleted it a notch
-        g.resetToHatch();                              // a new egg = a new pet
-        pickFirstEggLine(g);                           // reset re-enters line-select
-        CHECK(g.petRecord().armed.subRefarmCount[S][U] == 0);       // ...starts the area fresh
-    }
-}
 
 // Bandwidth is a per-fight FRAGMENTATION SHIELD:
 // ANY resolved exploration fight (first-clear, re-farm, or DeepWeb) spends 1 charge to
 // skip the corruption tax; when the pool is dry the tax bites. Contracts:
-//   (1) a cleared-sub farm win SPENDS 1 charge, keeps loot full, and FREEZES the
-// decay count (while a charge covered the fight);
-// (2) with Bandwidth at 0, the decay curve applies + the count advances;
+//   (1) a cleared-sub farm win SPENDS 1 charge;
+//   (2) with Bandwidth at 0 the pool stays empty and the win costs fragmentation;
 //   (3) Bandwidth REGENERATES over real elapsed time on the heartbeat;
 //   (4) a FIRST-CLEAR (uncleared-sub) win now ALSO spends a charge (the shield covers
 //       every fight, not just farming);
 //   (5) a DeepWeb Dive win ALSO spends a charge (it's prime farming: protect the pet).
 void test_bandwidth_farming_resource() {
-    // (1) A charge is spent, loot stays full, the decay count is frozen.
+    // (1) A charge is spent, on a cleared sub as anywhere.
     {
         Game g{StartMode::Hatched};
         walkToEncounter(g);
@@ -175,18 +124,18 @@ void test_bandwidth_farming_resource() {
         CHECK(bw0 == kBandwidthMax);                   // fresh pool
         winAutoExploreFight(g);
         CHECK(g.bandwidth() == bw0 - 1);               // one farm win = one charge spent
-        CHECK(g.petRecord().armed.subRefarmCount[S][U] == 0);       // ...and the decay count is frozen
     }
-    // (2) Once depleted, the decay resumes (count advances, Bandwidth stays 0).
+    // (2) Once depleted, Bandwidth stays 0 and the fight costs fragmentation.
     {
         Game g{StartMode::Hatched};
         walkToEncounter(g);
         const int S = g.exploreSector(), U = g.exploreSub();
         g.liveOperator().world.subCleared[S][U] = true;
         g.setBandwidth(0);
+        const int frag0 = g.petRecord().model.fragmentation();
         winAutoExploreFight(g);
         CHECK(g.bandwidth() == 0);                     // stays empty
-        CHECK(g.petRecord().armed.subRefarmCount[S][U] == 1);       // decay path advances the count
+        CHECK(g.petRecord().model.fragmentation() > frag0);
     }
     // (3) Regeneration over real time: a depleted pool trickles back on the heartbeat.
     {
@@ -199,15 +148,13 @@ void test_bandwidth_farming_resource() {
         CHECK(g.bandwidth() <= kBandwidthMax);         // never over the cap
     }
     // (4) A first-clear (UNCLEARED sub) win now ALSO spends a charge (the shield covers
-    //     every fight), while leaving the re-farm count untouched (it's not a re-farm).
+    //     every fight).
     {
         Game g{StartMode::Hatched};
         walkToEncounter(g);
-        const int S = g.exploreSector(), U = g.exploreSub();
         const int bw0 = g.bandwidth();
         winAutoExploreFight(g);                        // sub is NOT cleared → shield spend
         CHECK(g.bandwidth() == bw0 - 1);
-        CHECK(g.petRecord().armed.subRefarmCount[S][U] == 0);       // ...not a re-farm, count stays 0
     }
     // (5) A DeepWeb Dive win ALSO spends a charge (prime farming: protect the pet).
     {

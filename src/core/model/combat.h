@@ -1003,7 +1003,7 @@ Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet
 // (game_combat.cpp) and makePvpCombatant rebuilding a REMOTE pet from its wire spec
 // (core/model/pvp_battle.h). A duel's two devices resolve the same seeded fight only
 // while both sides' stats agree exactly, so this arithmetic lives in exactly one place.
-void applyLevelStatPoints(Combatant& c, const int statPoints[4]);
+void applyLevelStatPoints(Combatant& c, const int statPoints[kLevelStatCount]);
 
 // The level-Power % bonus for `points` earned Power points, and the max-Health % bonus (of
 // the pet's body) for `points` earned max-Health points. Both ACCELERATE past their

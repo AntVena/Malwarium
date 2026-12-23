@@ -18,15 +18,11 @@
 // edit: it renders whatever this table holds.
 #pragma once
 
+#include "core/content/defs.h"          // LevelStat
 #include "core/content/effect_text.h"   // EffectText: the rendered row prose
 #include "tunables.h"
 
 namespace mal {
-
-// The stat axis, named. Same order as Game::statPoints_, PetUpgrades::statBonus and
-// game_internal.h's levelStatName (0 power · 1 defense · 2 speed · 3 max-Health), and
-// an enum rather than a loose int so a table indexed on it cannot be silently reordered.
-enum class LevelStat : uint8_t { Power = 0, Defense = 1, Speed = 2, Health = 3 };
 
 // One rung. `effect` is a TEMPLATE over this row's own two magnitudes, the same
 // convention every content description follows (effect_text.h): `{mag}` and `{mag2}`

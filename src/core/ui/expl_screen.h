@@ -90,8 +90,8 @@ enum class ExplRowState {
     SubBossReady,   // 10-win streak unlocked its boss → "> FIGHT BOSS" (selectable;
                     // takes priority over EXPLORING so the action stays reachable)
     SubCleared,     // its boss beaten → BEAT (DONE once learned out, as above), but
-                    // still RE-FARMABLE: selectable to re-arm explore for full XP+Bits +
-                    // diminishing loot, so a beaten rung stays a training ground for a
+                    // still RE-FARMABLE: selectable to re-arm explore for full
+                    // rewards, so a beaten rung stays a training ground for a
                     // fresh pet that has learned none of its moves.
     DeepWebLocked,  // DeepWeb Dive, not all areas cleared → "??????" + LOCKED
     DeepWebOpen,    // every area cleared → "> DIVE" (selectable → arm the endless dive)

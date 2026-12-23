@@ -3,7 +3,6 @@
 #include <array>
 #include <cstring>
 
-#include "core/content/areas/area_defs.h"   // kSubAreasPerArea: subRefarm's row width
 
 namespace mal {
 
@@ -224,10 +223,6 @@ void openLadderRung(SaveData& d, int at) {
     openByte(d.op.bossUnlocked);
     openByte(d.op.subCleared);        // one bitmask byte per area, so still one cell
     openByte(d.op.subBossUnlocked);
-    // subRefarm is row-major with kSubAreasPerArea counts per area: a whole ROW opens.
-    const size_t row = static_cast<size_t>(at) * kSubAreasPerArea;
-    std::vector<uint16_t>& refarm = d.activeArmed.subRefarm;
-    if (row <= refarm.size()) refarm.insert(refarm.begin() + row, kSubAreasPerArea, 0);
     // titlesUnlocked is a bitmask indexed by rung: everything at or above `at` moves up
     // one bit, leaving the new rung's Title correctly unearned.
     if (at < 32) {
@@ -390,8 +385,9 @@ void codec(IO& io, D& d) {
     io.list(op.subBossUnlocked, u8);
     // v14: screen brightness.
     io.i32(d.settings.brightness);
-    // v15: the per-sub-area re-farm win counts, flat row-major.
-    io.list(armed.subRefarm, u16);
+    // v15: reserved. A list of counts nothing reads, written empty.
+    std::vector<uint16_t> unusedCounts;
+    io.list(unusedCounts, u16);
     // v16: the defrag tally, the active pet's then the rack's.
     io.i32(a.defragCount);
     io.rack(op.rack, [&](auto& p) { io.i32(p.defragCount); });

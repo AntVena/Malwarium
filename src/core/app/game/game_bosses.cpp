@@ -155,11 +155,7 @@ void Game::finishBossRound() {
         // once at the end would make the marquee move the rarest thing in the game by
         // accident. It also means a 5-round area gauntlet pays five chances against a
         // sub-boss's one, which is the right proportion to what each costs to reach.
-        //
-        // No refarm decay, deliberately: refarmDropScalePct exists to tax grinding one
-        // wild rung, and a cleared gauntlet is a deliberate re-run, not a farm. The
-        // not-yet-owned filter already makes a boss stop paying once it has taught
-        // everything it knows, which is a cap that needs no curve.
+        // The not-yet-owned filter stops a boss paying once it has taught everything it knows.
         rollEnemyMoveDrop(fight_.combat.enemy(), kBossMoveDropPct);
         const int surviving = fight_.combat.player().health;
         ++run.round;

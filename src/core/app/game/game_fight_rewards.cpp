@@ -97,12 +97,6 @@ void Game::addCombatXp(int xp) {
     markSaveDirty();
 }
 
-int Game::refarmDropScalePct(int refarmCount) {
-    if (refarmCount < 0) refarmCount = 0;
-    int scale = 100 - refarmCount * kRefarmDropDecayStep;
-    if (scale < kRefarmDropFloorPct) scale = kRefarmDropFloorPct;
-    return scale;
-}
 
 void Game::applyBattleFatigue() {
     // the per-fight fragmentation tax. A kBattleFatigueChancePct roll; on a hit, add
@@ -163,7 +157,7 @@ void Game::applyCombatResult() {
         case Combat::Outcome::Win:
             cueEmote(Emote::Tune);
             if (safe) paySimWin();
-            else payWildWin(shielded);
+            else payWildWin();
             break;
         case Combat::Outcome::Lose:
         case Combat::Outcome::Draw:
@@ -192,7 +186,7 @@ void Game::paySimWin() {
     addFightXp(applyCombatXpBonus(kSimXpReward));  // Well-Fed XP Boost
 }
 
-void Game::payWildWin(bool shielded) {
+void Game::payWildWin() {
     // randInt(R, R²) keyed to the opponent's stage-rank R. The malbeast's difficulty
     // pips (1/2/3) stand in for its stage, so R = diffPips+1. diffPips does not move
     // with depth, so the dive and the crawl scale the roll by their own depth curves.
@@ -215,34 +209,20 @@ void Game::payWildWin(bool shielded) {
                       (100 + diveRewardBonusPct()) / 100;
     addFightXp(applyCombatXpBonus(winXp));  // Well-Fed XP Boost
 
-    rollWildWinDrops(shielded);
+    rollWildWinDrops();
     log_.push(LogEventType::CombatWon, "WON BATTLE");
 }
 
-// Re-farming a CLEARED sub-area pays full non-Bits loot while Bandwidth shielded the
-// fight. Unshielded, drop chances decay per re-farm win toward a floor and the per-sub
-// count advances (saved since v15) until Bandwidth regenerates. Bits and XP stay full,
-// so a done area is always a viable training ground.
-int Game::wildDropScalePct(bool shielded) {
-    const bool refarm = walk_.sector >= 0 && walk_.sector < kAreaCount &&
-                        walk_.sub >= 0 && walk_.sub < kSubAreasPerArea &&
-                        op_.world.subCleared[walk_.sector][walk_.sub];
-    if (!refarm || shielded) return 100;
-    uint16_t& c = pet_.armed.subRefarmCount[walk_.sector][walk_.sub];
-    const int pct = refarmDropScalePct(c);
-    if (c < kRefarmCountCap) ++c;
-    return pct;
-}
-
-void Game::rollWildWinDrops(bool shielded) {
-    const int dropScalePct = wildDropScalePct(shielded);
+// The odds are the same on a cleared sub-area as on a fresh one, so a done area stays a
+// training ground.
+void Game::rollWildWinDrops() {
     // What a wild win drops is the AREA's business: each area row carries its own wild
     // drop table, including whichever Merge Hub ingredient it makes farmable there.
-    if (rollD100() < kWildItemDropPct * dropScalePct / 100) {
+    if (rollD100() < kWildItemDropPct) {
         const AreaLootTable t = areaWildLootTable(walk_.sector);
         drawCacheItem(t.rows, t.count);
     }
-    rollEnemyMoveDrop(fight_.combat.enemy(), kWildMoveDropPct * dropScalePct / 100);
+    rollEnemyMoveDrop(fight_.combat.enemy(), kWildMoveDropPct);
     // The endless zones are the tier-4 mod source. The equip-LEVEL gate still applies,
     // so a lucky drop is held until the pet is deep enough to field it.
     if (walk_.sector == kDeepWebSector || walk_.sector == kDarkWebSector) {

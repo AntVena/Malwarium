@@ -125,7 +125,7 @@ void Game::stockRack(const char* creatureId, int combatLevel) {
     p.hunger = 60; p.frag = 10; p.happy = 70; p.mistakes = 1;
     p.debuffs = 0; p.ghost = 0; p.generation = 1;
     p.combatLevel = combatLevel;
-    p.statPoints[0] = combatLevel;
+    p.statPoints[statIndex(LevelStat::Power)] = combatLevel;
     op_.arch.rack.push_back(p);
 }
 

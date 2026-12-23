@@ -399,7 +399,6 @@ int g_failures = 0;
     RUN(test_lifetime_steps_accumulate)           \
     RUN(test_steps_achievement_tracks_the_walk)   \
     RUN(test_encounter_fight_live_combat_win)     \
-    RUN(test_refarm_diminishing_rewards)          \
     RUN(test_bandwidth_farming_resource)          \
     RUN(test_hacker_face_toggle)                  \
     RUN(test_hacker_shop_bandwidth_upgrade)       \

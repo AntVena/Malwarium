@@ -34,7 +34,7 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 //                     to gate a migration pass (a rename, a ladder splice) for older blobs.
 //
 // A mid-stream field is NEVER removed. One that stopped meaning anything keeps being read
-// and discarded (v33, v38, v40), because every later field is positioned behind it.
+// and discarded (v15, v33, v38, v40), because every later field is positioned behind it.
 //
 // The entries name the active pet's fields as they first went on the wire. In SaveData
 // they are the fields of `active` (a SaveStoredPet) and `activeArmed`.
@@ -63,9 +63,8 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 //     area to all five subs cleared and all five sub-bosses unlocked.
 // v14 APPEND the CFG screen-brightness level. Pre-v14 defaults to kBrightnessDefault, so
 //     a migrated save is never surprise-dimmed.
-// v15 APPEND per-sub-area RE-FARM win counts, row-major (area*kExplSubAreas+sub): wins
-//     farmed AFTER a sub was cleared, which decay its non-Bits drop chances. Pre-v15 → 0,
-//     so a migrated save's cleared areas start un-depleted.
+// v15 APPEND per-sub-area RE-FARM win counts, row-major (area*kExplSubAreas+sub): a
+//     retired input to the drop odds. Read and discarded, and written empty.
 // v16 PARALLEL TAIL, the pattern every later per-stored-pet field follows: the active
 //     pet's successful-defrag tally, then the rack pets' in rack order, so the count stays
 //     consistent through ARCH freeze/thaw. Pre-v16 → 0.
@@ -403,7 +402,7 @@ const RenamedId* renamedIds(int& count);
 // like one written after the splice. Appending to the END of the ladder needs no row.
 //
 // The ladder-indexed fields are `sectorCleared`, `bossUnlocked`, `subCleared`,
-// `subBossUnlocked`, `activeArmed.subRefarm` (row-major), the `titlesUnlocked` bitmask and the
+// `subBossUnlocked`, the `titlesUnlocked` bitmask and the
 // `equippedTitle` index.
 //
 // `atIndex` is the rung the area landed on in the ladder AS IT WAS then. Rows apply
@@ -475,7 +474,7 @@ struct SaveStoredPet {
     // the shelf and deployed again keeps what it was fed.
     int32_t bandwidthRegenBonusMin = 0;
     // v57: the rest of what an Epic dish grants for life. The OFF-LEVEL combat-stat
-    // points (0 power · 1 defense · 2 speed · 3 max-Health) and the XP rate. Frozen with
+    // points (indexed by LevelStat) and the XP rate. Frozen with
     // the pet for the same reason the line above is, and carried in the same parallel
     // tail. These are deliberately NOT folded into `statPoints`: that array's sum is the
     // pet's level, and a granted point is not a level.
@@ -518,10 +517,6 @@ struct SaveArmedPet {
     uint8_t trojanDivert = 0;           // v28: Ambig-USB
     uint32_t backupShieldUntilMs = 0;   // v30: the Backup Drive's lifetimeUptimeMs() deadline
     uint32_t patchBuffUntilMs = 0;      // v76: FRESH PATCH's lifetimeUptimeMs() deadline
-    // v15: post-clear wild wins per sub-area, flat row-major (area*kSubAreasPerArea + sub).
-    // Ladder-indexed (see `ladderInserts`). Length-prefixed on the wire, so a short or
-    // empty list reads as 0.
-    std::vector<uint16_t> subRefarm;
 };
 
 // What a save keeps of the Operator record (Operator::saved / Operator::loaded): every

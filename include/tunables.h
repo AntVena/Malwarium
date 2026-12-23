@@ -614,9 +614,8 @@ constexpr int kWalkAutoStepBeats = 12;  // heartbeats between auto-steps (~3s @ 
 // to SKIP the battle-fatigue frag tax entirely, so a stocked pool lets the pet explore
 // longer with less risk and the Hacker SHOP's "Increase Bandwidth" upgrade buys real
 // safety. At 0 the tax bites again: the "defrag or come home" signal. It never hard-stops
-// stepping, and Bits and XP always stay full. Loot decay still gates on RE-FARMING a
-// cleared sub, keyed on whether the fight was shielded. Regenerates over real elapsed time,
-// and is not persisted across a reboot.
+// stepping, and loot, Bits and XP always stay full. Regenerates over real elapsed time, and
+// is not persisted across a reboot.
 //
 // The BASE pool, not the cap: what an unupgraded rig starts with. Every read of the live
 // ceiling goes through Game::bandwidthMax(), which adds the upgrades, so this is the floor
@@ -858,16 +857,8 @@ constexpr int kWildMoveDropPct = 20;   // chance a wild win teaches a move off t
 // reached deliberately rather than wandered into, and it is the only thing carrying its
 // area's apexThreatMoveId, so the rate has to be generous enough that the marquee move
 // is actually gettable. Rolled PER ROUND, so a 5-round area gauntlet is five chances and
-// a sub-area boss is one. No refarm decay rides this: see finishBossRound.
+// a sub-area boss is one.
 constexpr int kBossMoveDropPct = 35;
-// Re-farming an already-CLEARED sub-area gives DIMINISHING
-// non-Bits rewards: Bits + XP stay full (so a done area is still a training ground for
-// future pets), but the item/move DROP chances decay per re-farm win down to a floor
-// (never a fully dead area, never an infinite loot fountain). refarmDropScalePct(count)
-// = 100 − count*step, clamped to the floor; each re-farm win advances the per-sub count.
-constexpr int kRefarmDropDecayStep = 2; // −X% of the base drop chance per re-farm win
-constexpr int kRefarmDropFloorPct  = 15; // ...never below 15% of the base (a trickle)
-constexpr int kRefarmCountCap      = 999; // saturate the persisted per-sub win count
 
 // The DEEPWEB DIVE's endless-scaling constants + mod pool live in their own area
 // folder (src/core/content/areas/deepweb_dive/) rather than here, since nothing

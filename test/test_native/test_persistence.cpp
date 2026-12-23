@@ -98,8 +98,6 @@ void test_save_roundtrip() {
     a.op.subCleared = {0x07, 0x00};               // v13: area 0 subs 1-3 cleared, area 1 none
     a.op.subBossUnlocked = {0x0F, 0x01};          // v13: area 0 subs 1-4 unlocked, area 1 sub 1
     a.settings.brightness = 2;                          // v14: a non-default backlight level
-    a.activeArmed.subRefarm.assign(kExplSectors * kExplSubAreas, 0);  // v15: per-sub re-farm counts
-    a.activeArmed.subRefarm[2] = 7; a.activeArmed.subRefarm[9] = 3;
     a.active.defragCount = 12;                        // v16: the active pet's defrag tally
     a.op.bwUpgradeCount = 5;                       // v19: Hacker SHOP bandwidth upgrades bought
     a.settings.apEnabled = 1;                            // v20: 'Pedia local-AP toggle
@@ -134,8 +132,6 @@ void test_save_roundtrip() {
     CHECK(b.op.subBossUnlocked.size() == 2 && b.op.subBossUnlocked[0] == 0x0F &&
           b.op.subBossUnlocked[1] == 0x01);
     CHECK(b.settings.brightness == 2);                  // v14: the backlight level round-trips
-    CHECK(b.activeArmed.subRefarm.size() == static_cast<size_t>(kExplSectors * kExplSubAreas) &&
-          b.activeArmed.subRefarm[2] == 7 && b.activeArmed.subRefarm[9] == 3);   // v15: re-farm counts round-trip
     CHECK(b.active.defragCount == 12);                          // v16: active defrag tally
     CHECK(b.op.rack.size() == 1 && b.op.rack[0].defragCount == 9);  // v16: rack pet tally
     CHECK(b.op.bwUpgradeCount == 5);                         // v19: SHOP bandwidth upgrades
@@ -292,7 +288,8 @@ static std::vector<uint8_t> activePetV75Blob() {
 }
 
 // The v75 blob reads into SaveData::active and activeArmed field by field, and writes
-// back with the same bytes up to its end: the record moved in SaveData, not on the wire.
+// back with the same bytes up to its end, except the retired v15 list, which goes out
+// empty: the record moved in SaveData, not on the wire.
 void test_save_active_pet_reads_from_a_v75_blob() {
     const std::vector<uint8_t> blob = activePetV75Blob();
     CHECK(blob.size() > 6 && blob[4] == 75 && blob[5] == 0);
@@ -324,12 +321,21 @@ void test_save_active_pet_reads_from_a_v75_blob() {
     CHECK(a.bondBp[0] == 100 && a.bondBp[1] == 50 && a.bondBp[2] == 10000);
     CHECK(d.activeArmed.trojanDivert == 1);
     CHECK(d.activeArmed.backupShieldUntilMs == 777000u);
-    CHECK(d.activeArmed.subRefarm.size() == 10 && d.activeArmed.subRefarm[2] == 7);
+
+    // The v15 list as the blob holds it: ten u16 counts behind their length, after the
+    // brightness word. Everything past it still reading right is the checks above.
+    const uint8_t counts[] = {3, 0, 0, 0, 10, 0, 0, 0, 0, 0, 7, 0};
+    std::vector<uint8_t> want = blob;
+    const auto run = std::search(want.begin(), want.end(), std::begin(counts), std::end(counts));
+    CHECK(run != want.end());
+    if (run == want.end()) return;
+    *(run + 4) = 0;
+    want.erase(run + 6, run + 6 + 10 * 2);
 
     // Past the version word, a newer writer only ever appends.
     const std::vector<uint8_t> again = serializeSave(d);
-    CHECK(again.size() >= blob.size());
-    CHECK(std::equal(blob.begin() + 6, blob.end(), again.begin() + 6));
+    CHECK(again.size() >= want.size());
+    CHECK(std::equal(want.begin() + 6, want.end(), again.begin() + 6));
 }
 
 // ...and boots into the Pet record through Pet::thawed, with the armed part the save
@@ -361,7 +367,6 @@ void test_save_active_pet_loads_from_a_v75_blob() {
     CHECK(p.upgrades.bondBp[0] == 100 && p.upgrades.bondBp[2] == 10000);
     CHECK(p.foodsEaten.size() == 2);
     CHECK(p.armed.trojanDivert && p.armed.backupShieldUntilMs == 777000u);
-    CHECK(p.armed.subRefarmCount[0][2] == 7);
 }
 
 // A pet with something in every part survives a save and a reboot whole: its record

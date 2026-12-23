@@ -682,16 +682,21 @@ constexpr bool itemEjectsUsbPort(const ItemDef& d) {
     return false;
 }
 
-// The combat-stat index an off-level stat-point effect grants into (0 power · 1 defense ·
-// 2 speed · 3 max-Health: game_internal.h's levelStatName names them), or -1 for any
-// other kind. The one place the four Kinds map back onto the one array they all write, so
-// no applier or readout hand-writes the correspondence.
+// The combat-stat axis: the order of every array of kLevelStatCount points or labels. The
+// numbers are on the wire (a save's stat runs, a PvP fighter), so a row never moves.
+enum class LevelStat : uint8_t { Power = 0, Defense = 1, Speed = 2, Health = 3 };
+constexpr int statIndex(LevelStat s) { return static_cast<int>(s); }
+static_assert(statIndex(LevelStat::Health) + 1 == kLevelStatCount, "LevelStat names every stat");
+
+// The combat-stat index an off-level stat-point effect grants into, or -1 for any other
+// kind. The one place the four Kinds map back onto the one array they all write, so no
+// applier or readout hand-writes the correspondence.
 constexpr int statPointEffectIndex(ItemEffect::Kind k) {
     switch (k) {
-        case ItemEffect::Kind::StatPointPower:   return 0;
-        case ItemEffect::Kind::StatPointDefense: return 1;
-        case ItemEffect::Kind::StatPointSpeed:   return 2;
-        case ItemEffect::Kind::StatPointHealth:  return 3;
+        case ItemEffect::Kind::StatPointPower:   return statIndex(LevelStat::Power);
+        case ItemEffect::Kind::StatPointDefense: return statIndex(LevelStat::Defense);
+        case ItemEffect::Kind::StatPointSpeed:   return statIndex(LevelStat::Speed);
+        case ItemEffect::Kind::StatPointHealth:  return statIndex(LevelStat::Health);
         default: return -1;
     }
 }
@@ -703,10 +708,10 @@ constexpr int statPointEffectIndex(ItemEffect::Kind k) {
 // an item's spec grid can never call the same stat two different things.
 constexpr const char* levelStatWord(int i) {
     switch (i) {
-        case 0: return "POWER";
-        case 1: return "DEFENSE";
-        case 2: return "SPEED";
-        case 3: return "MAX-HP";
+        case statIndex(LevelStat::Power): return "POWER";
+        case statIndex(LevelStat::Defense): return "DEFENSE";
+        case statIndex(LevelStat::Speed): return "SPEED";
+        case statIndex(LevelStat::Health): return "MAX-HP";
         default: return "?";
     }
 }

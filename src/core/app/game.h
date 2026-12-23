@@ -274,7 +274,7 @@ public:
     // Rollback needs it: shedding a level moves the pet onto a SHORTER rung, and the
     // banked XP has to be re-expressed against that rung rather than thrown away.
     int xpForLevel(int level) const;
-    // Earned points in combat stat `i` (0 power · 1 defense · 2 speed · 3 max-Health);
+    // Earned points in combat stat `i` (a LevelStat);
     // sum == pet_.level (the level == total earned points invariant). Out-of-range → 0.
     int levelStatPoint(int i) const override {
         return (i >= 0 && i < kLevelStatCount) ? pet_.statPoints[i] : 0;
@@ -1797,11 +1797,6 @@ public:
     // counts down is always the clock the boundary is actually checking.
     uint32_t evolveDwellMs() const;
 
-    // the non-Bits drop-chance scale (%) for a sub-area with `refarmCount`
-    // post-clear wild wins: 100 decaying to a floor. Pure/static so it's unit-tested
-    // directly and reused wherever a re-farm reward is rolled.
-    static int refarmDropScalePct(int refarmCount);
-
     // WHERE THE PET IS. Two functions, because the habitat asks where its occupant lives
     // and the stage asks where this fight is happening. Both answer with a SceneId
     // (core/render/scenes.h), and SceneId::None is a real answer: a plain `paper` field,
@@ -2238,9 +2233,8 @@ private:
     int combatBeatsForTurn() const;                 // heartbeats to wait before the next step()
     void applyCombatResult();                       // rewards (win) / +Frag (live loss)
     void paySimWin();
-    void payWildWin(bool shielded);
-    int wildDropScalePct(bool shielded);   // advances the re-farm count it reads
-    void rollWildWinDrops(bool shielded);
+    void payWildWin();
+    void rollWildWinDrops();
     void chargeWildLoss();
     void applyLossFrag();
     // Advance the shared LCG and roll 0..99: every percentage chance the game takes.

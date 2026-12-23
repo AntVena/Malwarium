@@ -436,10 +436,11 @@ void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll) {
 }
 
 void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]) {
-    out[0] = (e.powerMultPct - 100) / kLevelPowerPctPerPoint;
-    out[1] = e.defense / kLevelDefensePerPoint;
-    out[2] = (e.speed - kWildBodyFrameSpeed) / kLevelSpeedPerPoint;
-    out[3] = (e.maxHealth - kWildBodyFrameHealth) / kWildBodyHealthPerPoint;
+    out[statIndex(LevelStat::Power)] = (e.powerMultPct - 100) / kLevelPowerPctPerPoint;
+    out[statIndex(LevelStat::Defense)] = e.defense / kLevelDefensePerPoint;
+    out[statIndex(LevelStat::Speed)] = (e.speed - kWildBodyFrameSpeed) / kLevelSpeedPerPoint;
+    out[statIndex(LevelStat::Health)] =
+        (e.maxHealth - kWildBodyFrameHealth) / kWildBodyHealthPerPoint;
 }
 
 int wildBodySpreadPct(int sub) {
@@ -1169,8 +1170,12 @@ int capOverflowHealth(int overflowPct, int perPointPct, int body) {
     return overflowPct * body * kLevelHealthPctPerPoint / (100 * perPointPct);
 }
 
-void applyLevelStatPoints(Combatant& c, const int statPoints[4]) {
+void applyLevelStatPoints(Combatant& c, const int statPoints[kLevelStatCount]) {
     if (!statPoints) return;
+    const int power = statPoints[statIndex(LevelStat::Power)];
+    const int defense = statPoints[statIndex(LevelStat::Defense)];
+    const int speed = statPoints[statIndex(LevelStat::Speed)];
+    const int health = statPoints[statIndex(LevelStat::Health)];
     // power → +% attack lean, ACCELERATING past its specialisation point (levelPowerPct); defense →
     // +DEF rating (linear and uncapped: the curve itself keeps a hit from ever being nulled) AND +%
     // defend-move brace magnitude AND, past their thresholds, the three investment TIERS (pierce
@@ -1185,40 +1190,40 @@ void applyLevelStatPoints(Combatant& c, const int statPoints[4]) {
     // player spends earning it. As a percentage OF the pet's own output it is worth the same
     // everywhere, which is what the row always said it was. It scales the whole output, mods
     // included, as those rows describe.
-    c.powerMultPct = c.powerMultPct * (100 + levelPowerPct(statPoints[0])) / 100;
-    c.defense += levelDefenseRating(statPoints[1]);
-    c.pierceResistPct = levelDefensePierceResistPct(statPoints[1]);
-    c.braceRetainPct = kBraceRetainBasePct + levelDefenseBraceRetainPct(statPoints[1]);
-    c.backscatterPct = levelDefenseBackscatterPct(statPoints[1]);
+    c.powerMultPct = c.powerMultPct * (100 + levelPowerPct(power)) / 100;
+    c.defense += levelDefenseRating(defense);
+    c.pierceResistPct = levelDefensePierceResistPct(defense);
+    c.braceRetainPct = kBraceRetainBasePct + levelDefenseBraceRetainPct(defense);
+    c.backscatterPct = levelDefenseBackscatterPct(defense);
     // The rest of the ladder. Every rung this fighter has NOT reached resolves to its
     // inert value, so this block is unconditional and a pet with nothing invested carries
     // the same fields as one that built for a stat: the fight never asks "does this
     // fighter have tiers", only "what is this field".
-    c.piercePct = levelPowerPiercePct(statPoints[0]);
-    c.guardSmashPct = levelPowerGuardSmashPct(statPoints[0]);
-    c.firstStrikeMult = levelSpeedFirstStrikeMult(statPoints[2]);
-    c.adrenalinePerStep = levelSpeedAdrenalinePerStep(statPoints[2]);
+    c.piercePct = levelPowerPiercePct(power);
+    c.guardSmashPct = levelPowerGuardSmashPct(power);
+    c.firstStrikeMult = levelSpeedFirstStrikeMult(speed);
+    c.adrenalinePerStep = levelSpeedAdrenalinePerStep(speed);
     // Speed T2 is banked as its INPUTS, not its answer: the rate depends on the opponent,
     // and there isn't one yet (applySpeedRivalry, called once both fighters exist).
-    c.speedPoints = statPoints[2];
-    c.scrubPct = levelHealthScrubPct(statPoints[3]);
+    c.speedPoints = speed;
+    c.scrubPct = levelHealthScrubPct(health);
     c.stunResistRating =
-        statPoints[3] > 0 ? statPoints[3] * kLevelHealthStunResistPerPoint : 0;
-    c.ownHealthDamagePct = levelHealthOwnDamagePct(statPoints[3]);
+        health > 0 ? health * kLevelHealthStunResistPerPoint : 0;
+    c.ownHealthDamagePct = levelHealthOwnDamagePct(health);
     // What the brace cap refuses, paid into max-Health (capOverflowHealth). The rating
     // has no ceiling, so it is the only Defence discard left.
     int braceOverflow = 0;
-    int brace = statPoints[1] * kLevelDefenseBracePctPerPoint;
+    int brace = defense * kLevelDefenseBracePctPerPoint;
     if (brace > kLevelDefenseBraceCapPct) {
         braceOverflow = brace - kLevelDefenseBraceCapPct;
         brace = kLevelDefenseBraceCapPct;
     }
     c.defenseMultPct += brace;
-    c.speed += statPoints[2] * kLevelSpeedPerPoint;
+    c.speed += speed * kLevelSpeedPerPoint;
     // Both measured against the body BEFORE either is added, so the order they land in
     // cannot change what they are worth.
     const int body = healthBody(c);
-    c.maxHealth += body * levelHealthPct(statPoints[3]) / 100;
+    c.maxHealth += body * levelHealthPct(health) / 100;
     c.maxHealth += capOverflowHealth(braceOverflow, kLevelDefenseBracePctPerPoint, body);
     c.health = c.maxHealth;
 }

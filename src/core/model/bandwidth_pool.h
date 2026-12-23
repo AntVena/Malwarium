@@ -1,5 +1,5 @@
-// bandwidth_pool.h: Bandwidth, the farming resource. A fight that would take a re-farm
-// penalty spends a point to shield it; the pool refills over real active time, and an
+// bandwidth_pool.h: Bandwidth, the farming resource. A wild fight spends a
+// point to skip its fragmentation tax; the pool refills over real active time, and an
 // item or a Rig Shop level tops it up. Session-level: neither a pet's nor saved, so a boot
 // starts it full.
 //

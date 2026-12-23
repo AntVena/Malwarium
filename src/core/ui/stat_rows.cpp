@@ -63,8 +63,8 @@ std::vector<ProseRow> buildTierRows(const int statPoints[kLevelStatCount]) {
     std::vector<ProseRow> out;
     if (!statPoints) return out;
     // Stat order, then rung order: the same order the shared table is written in, and
-    // the same order every other stat-indexed readout on the device uses (0 power ·
-    // 1 defense · 2 speed · 3 max-Health).
+    // the same order every other stat-indexed readout on the device uses
+    // (LevelStat).
     static const char* kStatNames[kLevelStatCount] = {"POWER", "DEFENSE", "SPEED",
                                                       "MAX HEALTH"};
     for (int i = 0; i < kLevelStatCount; ++i) {

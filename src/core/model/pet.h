@@ -13,7 +13,6 @@
 #include <vector>
 
 #include "tunables.h"   // kLevelStatCount, kMaxMoveSlots
-#include "core/content/areas/area_defs.h"   // kAreaCount, kSubAreasPerArea: the re-farm grid
 #include "core/content/defs.h"
 #include "core/model/dying_window.h"
 #include "core/model/explore_walk.h"   // DiveArming
@@ -84,13 +83,9 @@ struct PetArmed {
     bool lockoutActive = false;
     uint32_t lockoutDeadlineMs = 0;
     bool lockoutReminded = false;
-    // Post-clear wild wins per sub-area: the decay input for its diminishing drop chances
-    // (refarmDropScalePct). Per pet, so each pet finds a cleared area an undepleted
-    // training ground.
-    uint16_t subRefarmCount[kAreaCount][kSubAreasPerArea] = {};
 
     // What the active pet's save keeps of this part: the Backup Drive and FRESH PATCH
-    // deadlines, the Ambig-USB divert and the re-farm counts. Everything else comes back as a reboot
+    // deadlines and the Ambig-USB divert. Everything else comes back as a reboot
     // leaves it, with no dive armed and no Lockout running.
     SaveArmedPet saved() const;
     static PetArmed loaded(const SaveArmedPet& s);
@@ -117,12 +112,12 @@ struct Pet {
     int defragCount = 0;   // successful defrags (save v16)
 
     // --- Progress through this life ---------------------------------------------
-    int level = 0;   // always the sum of statPoints
+    int level = 0;   // always the sum of statPoints: food's points are upgrades.statBonus
     int xp = 0;      // banked toward the next level
-    // Earned combat-stat points: 0 power · 1 defense · 2 speed · 3 max-Health. A level-up
+    // Earned combat-stat points, indexed by LevelStat. A level-up
     // adds one at random; Rollback sheds one and Repartition moves one (save v11).
     int statPoints[kLevelStatCount] = {0};
-    // The stat (0..3) the most recent level-up raised, -1 before the first. Not saved.
+    // The LevelStat index the most recent level-up raised, -1 before the first. Not saved.
     int lastLevelUpStat = -1;
     SlotKind slotKinds[kMaxMoveSlots] = {SlotKind::Unset, SlotKind::Unset, SlotKind::Unset,
                                          SlotKind::Unset};
@@ -136,9 +131,8 @@ struct Pet {
     // --- Armed for now -----------------------------------------------------------
     PetArmed armed;
 
-    // OFF-LEVEL points in combat stat `i` (0 power · 1 defense · 2 speed · 3 max-Health),
-    // granted by an Epic dish or a found favourite dish rather than earned: neither
-    // sheddable nor counted toward the level. Out-of-range → 0.
+    // OFF-LEVEL points in combat stat `i` (a LevelStat), granted by an Epic dish or a
+    // found favourite dish rather than earned: neither sheddable nor counted toward the level. Out-of-range → 0.
     int statBonusPoint(int i) const {
         if (i < 0 || i >= kLevelStatCount) return 0;
         return upgrades.statBonus[i] + (upgrades.favouriteFound ? kFavouriteFoodStatBonus : 0);
