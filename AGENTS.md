@@ -7,7 +7,9 @@ this file only points at them.
 ## Finishing work
 
 Finished work ships without asking the owner first. Follow *Releasing* in CONTRIBUTING.md:
-when the gates pass, bump the versions and commit the release as `release vX.Y.Z: <what>`.
+when the gates pass, bump both versions in the same commit as the change and give that commit
+the subject `release vX.Y.Z: <what>`. The change is the release: no separate release commit,
+and no asking first whether to cut one. If the number is taken, the pipeline catches it.
 A Claude session pushes that commit to its own `claude/**` or `ccr-*` branch;
 `.github/workflows/release-merge.yml` fast-forwards `main` to it once CI's gates pass
 there, and dispatches `publish.yml`. If that run reports `main` has moved, merge `main`
