@@ -125,6 +125,7 @@
 #include "core/model/pet_model.h"
 #include "core/model/pet_upgrades.h"
 #include "core/model/save.h"
+#include "core/model/shop_till.h"
 #include "core/model/chromatophore.h"
 #include "core/model/isolation.h"
 #include "core/model/fragger.h"
@@ -692,27 +693,9 @@ public:
     const StorefrontVisit* storefrontVisit() const override {
         return shopVisit_ ? &*shopVisit_ : nullptr;
     }
-    std::vector<ShopRowView> shopRows() const override;
-    // Resolved concrete-effect text: the listing's own description with its
-    // magnitudes substituted in (core/content/effect_text.h). Returned by value
-    // because the text is rendered from the row.
-    EffectText shopListingDescription(int i) const override;
-    // How many of the row's own goods the player already holds, and the ceiling that
-    // count is measured against (0 = no ceiling). A MOD row reads the un-equipped spare
-    // pool against modStorageCap(); an ITEM row reads the inventory stack, which has no
-    // cap at all. A capped row shows the pair as "HAVE n/cap", so a storefront answers
-    // "have I got this already, and can I take another" before the Bits are spent.
-    // STORAGE FULL is the same pair given as the reason a buy is refused.
-    int shopListingHeld(int i) const;
-    int shopListingHeldCap(int i) const;
-    // Is this row's buy available right now? The single answer the till (buyShopItem)
-    // and the sign (shopStatusLine) both defer to, so a shop can never refuse a
-    // purchase it drew as available, or take Bits for one it drew as refused.
-    bool shopRowBuyable(int i) const;
-    // ...and the same answer in WORDS for the SELECTED row: "SOLD OUT" /
-    // "STORAGE FULL" / "NOT ENOUGH BITS" / "NOT ENOUGH ITEMS" / "CAN BUY". Spelled
-    // out rather than coloured so the buy reason survives grayscale (the dual-coding
-    // rule); the shop screen prints it verbatim.
+    // The till over that visit: what the player holds of a row and whether it can be bought.
+    ShopTill shopTill() const override;
+    // The till's answer for the SELECTED row, in the words the shop screen prints.
     const char* shopStatusLine() const { return shop_.statusLine(*this); }
     // EXPL sector-clear flags: has sector `idx`'s boss/gauntlet
     // been cleared? Drives the linear unlock (sector N+1 opens when N clears).
@@ -2423,17 +2406,10 @@ private:
     void startShopEvent();
     void startModShopEvent();
     void openStorefront(const AreaStorefrontDef& front, StorefrontVisit::Goods goods, Nav nav);
-    ShopRowView shopRow(int i) const;   // a listing of the visit in play
     // ShopHost.
     void buyShopItem(int i) override;
     void leaveShop() override;
-    const ShopListingDef* shopListing(int i) const;   // the visit's row, or null
     void holdShopOpen() override { walk_.eventBeat = 0; }
-    // Why row `i` cannot be bought, as the spelled-out WORDS the sign shows, or nullptr
-    // when it can. One function so the till and the sign are the same answer rather than
-    // two lists of conditions that have to be kept in step: shopRowBuyable() is this
-    // asked as a yes/no, and shopStatusLine() is it asked about the selected row.
-    const char* shopRowRefusal(int i) const override;
 
     // Key warp items. A "Key-item find" walk event drops a
     // random warp key into the inventory (non-interrupting, like the Sealed Cache);

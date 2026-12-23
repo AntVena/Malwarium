@@ -448,19 +448,19 @@ void test_mod_shop_buy_gated_when_storage_full() {
     const int row = g.shopScreen().row();
     const char* id = g.storefrontVisit()->listing(row)->id;
     const int cap = g.modStorageCap();
-    CHECK(g.shopListingHeldCap(row) == cap);          // a mod row carries the ceiling
-    CHECK(g.shopListingHeld(row) == g.modPool().countOf(id));
+    CHECK(g.shopTill().heldCap(row) == cap);          // a mod row carries the ceiling
+    CHECK(g.shopTill().held(row) == g.modPool().countOf(id));
 
     // Fill the pool for THIS listing's mod, then stand at the till with everything else
     // the row asks for: only storage is short.
     for (int i = 0; i < cap; ++i) g.grantMod(id);
-    CHECK(g.shopListingHeld(row) == cap);
+    CHECK(g.shopTill().held(row) == cap);
     bagItemCosts(g, row);
     g.liveOperator().bits = g.storefrontVisit()->listing(row)->bitsPrice * 4;
 
     const int bits0 = g.bits();
     const int stock0 = g.storefrontVisit()->stock(row);
-    CHECK(!g.shopRowBuyable(row));
+    CHECK(g.shopTill().answer(row) == TillAnswer::StorageFull);
     CHECK(std::strcmp(g.shopStatusLine(), "STORAGE FULL") == 0);
     g.onButton(press(Button::B));                     // inert: nothing changes hands
     CHECK(g.bits() == bits0);
@@ -473,8 +473,8 @@ void test_mod_shop_buy_gated_when_storage_full() {
     g.liveOperator().bits = bits0 + kModStorageStart;
     g.buyRigUpgrade(kRigRowModStorage);
     CHECK(g.modStorageCap() > cap);
-    CHECK(g.shopListingHeldCap(row) == g.modStorageCap());
-    CHECK(g.shopRowBuyable(row));
+    CHECK(g.shopTill().heldCap(row) == g.modStorageCap());
+    CHECK(g.shopTill().answer(row) == TillAnswer::CanBuy);
     CHECK(std::strcmp(g.shopStatusLine(), "CAN BUY") == 0);
     g.onButton(press(Button::B));
     CHECK(g.modPool().countOf(id) == cap + 1);
@@ -491,16 +491,51 @@ void test_shop_rows_report_what_is_already_held() {
     CHECK(g.nav() == Game::Nav::Shop);
     const int row = g.shopScreen().row();
     const char* id = g.storefrontVisit()->listing(row)->id;
-    CHECK(g.shopListingHeldCap(row) == 0);            // an item stack has no ceiling
-    const int held0 = g.shopListingHeld(row);
+    CHECK(g.shopTill().heldCap(row) == 0);            // an item stack has no ceiling
+    const int held0 = g.shopTill().held(row);
     CHECK(held0 == g.inventory().count(id));
     g.inventory().add(id, 3);
-    CHECK(g.shopListingHeld(row) == held0 + 3);
+    CHECK(g.shopTill().held(row) == held0 + 3);
     // ...and a buy moves the same number, so the row and the bag never disagree.
     g.liveOperator().bits = g.storefrontVisit()->listing(row)->bitsPrice;
     bagItemCosts(g, row);
     g.onButton(press(Button::B));
-    CHECK(g.shopListingHeld(row) == held0 + 4);
+    CHECK(g.shopTill().held(row) == held0 + 4);
+}
+
+// The till on its own, over a made-up mod counter: each refusal in the order it is asked,
+// with everything after it also short, and a refused buy moves nothing. The cost sits
+// behind an empty slot, which must not hide it.
+void test_shop_till_refusals_in_order() {
+    const ShopListingDef rows[] = {{"test_mod", 1, 10, {{}, {"test_item", 2}}}};
+    const AreaStorefrontDef front{"TEST", rows, 1};
+    StorefrontVisit visit(front, StorefrontVisit::Goods::Mods);
+    int bits = 0;
+    Inventory bag;
+    ModPool mods;
+    mods.grant("test_mod", 1);
+    int cap = 1;
+    const auto answer = [&](int i) { return ShopTill(&visit, bits, bag, mods, cap).answer(i); };
+    const auto buy = [&] { return buyListing(visit, 0, {bits, bag, mods, cap}); };
+
+    CHECK(answer(1) == TillAnswer::NoRow);
+    CHECK(ShopTill(nullptr, bits, bag, mods, cap).answer(0) == TillAnswer::NoRow);
+    CHECK(answer(0) == TillAnswer::StorageFull);
+    cap = 2;
+    CHECK(answer(0) == TillAnswer::NotEnoughBits);
+    bits = 15;
+    bag.add("test_item", 1);
+    CHECK(answer(0) == TillAnswer::NotEnoughItems);
+    CHECK(!buy());
+    CHECK(bits == 15 && bag.count("test_item") == 1 && visit.stock(0) == 1);
+
+    bag.add("test_item", 2);
+    CHECK(answer(0) == TillAnswer::CanBuy);
+    CHECK(buy());
+    CHECK(bits == 5 && bag.count("test_item") == 1 && mods.countOf("test_mod") == 2);
+    // Sold out outranks the full pool the buy also left behind.
+    CHECK(answer(0) == TillAnswer::SoldOut);
+    CHECK(!buy());
 }
 
 // Dual-coding gate: the shop screen reads in grayscale (the release rule).

@@ -2,40 +2,31 @@
 // its own state.
 //
 // The storefront list with the focused row's description and the till's answer. The
-// screen holds its cursor. The visit (which storefront, its per-visit stock, item or
-// mod) and the till are the game's (game_shop.cpp): the screen reads the visit itself
-// and is handed its rows whole, resolved through whichever registry the visit uses.
+// screen holds its cursor, resolves the visit's rows for drawing and puts the till's
+// answer into words. The visit (core/model/storefront_visit.h) and the till over it
+// (core/model/shop_till.h) are handed to it.
 #pragma once
 
-#include <vector>
-
-#include "core/content/effect_text.h"   // EffectText: a listing's resolved description
 #include "core/device/platform.h"
+#include "core/model/shop_till.h"
 
 namespace mal {
 
+class ContentRegistry;
 class Framebuffer;
-class StorefrontVisit;
 struct Operator;
-struct ShopRowView;
 
-// What a storefront needs from the game. Game implements it; a test can too. Every `i`
-// is bounds-clamped to "" / 0 for an out-of-range row.
+// What a storefront needs from the game. Game implements it; a test can too.
 class ShopHost {
 public:
     virtual const Operator& operatorRecord() const = 0;   // the wallet
+    virtual const ContentRegistry& content() const = 0;
     virtual int screenBeat() const = 0;
     // The visit on screen (core/model/storefront_visit.h), or null with none.
     virtual const StorefrontVisit* storefrontVisit() const = 0;
-    // Every row of the visit, resolved for drawing (names through the visit's registry,
-    // and what the shopper already holds of each).
-    virtual std::vector<ShopRowView> shopRows() const = 0;
-    virtual EffectText shopListingDescription(int i) const = 0;
-    // Why row `i` cannot be bought, in the words the sign shows, or null when it can.
-    // The till asks the same question, so the two cannot disagree.
-    virtual const char* shopRowRefusal(int i) const = 0;
+    virtual ShopTill shopTill() const = 0;
 
-    virtual void buyShopItem(int i) = 0;   // inert when shopRowRefusal answers
+    virtual void buyShopItem(int i) = 0;   // inert unless the till answers CanBuy
     virtual void leaveShop() = 0;          // C: back to the walk
     // Any press restarts the hands-off hold, so an engaged shopper is not auto-left.
     virtual void holdShopOpen() = 0;

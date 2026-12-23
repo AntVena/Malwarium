@@ -3,8 +3,7 @@
 // An area owns two counters (its item shop and its mod shop, AreaStorefrontDef), and a
 // visit is one of them stocked afresh: every row's ShopListingDef::stock, spent down
 // by what is bought and gone when the visit ends. The visit answers what is on the shelf;
-// whether the player can pay, and the paying, are the till's (game_shop.cpp), which reads
-// the wallet and the bag.
+// whether the player can pay, and the paying, are the till's (shop_till.h).
 #pragma once
 
 #include <cstdint>

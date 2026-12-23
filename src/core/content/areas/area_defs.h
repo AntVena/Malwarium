@@ -50,14 +50,14 @@ constexpr int arrLen(const T (&)[N]) { return N; }
 constexpr int kMaxShopCostItems = 3;
 
 // One extra item-cost component on a storefront listing (beyond its bitsPrice):
-// consumed from the player's inventory at purchase (game_shop.cpp's
-// buyShopItem). `itemId` nullptr = unused slot.
+// consumed from the player's inventory at purchase (buyListing,
+// core/model/shop_till.h). `itemId` nullptr = unused slot.
 struct ShopItemCost {
     const char* itemId = nullptr;
     int qty = 0;
 };
 
-// One row of a storefront (StorefrontVisit, game_shop.cpp's till): sells `id`. An ItemDef id
+// One row of a storefront (StorefrontVisit, ShopTill): sells `id`. An ItemDef id
 // in an item shop, a ModDef id in a mod shop; the storefront kind (AreaStorefrontDef, below)
 // picks which registry resolves it. Stocked to `stock` per visit, priced in Bits (`bitsPrice`)
 // plus 0..kMaxShopCostItems additional item costs (`costs`) consumed from the bag on purchase.

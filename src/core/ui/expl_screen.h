@@ -360,12 +360,12 @@ void drawWifiEvent(Framebuffer& fb, const WifiEventView& v);
 // `shopName` is the item storefront's banner ("BYTE TO EAT" / "PIER-TO-PEER" /
 // "MOOR-TO-MOOR"); `modShopName` is the mod storefront's ("CHIP SHOP" / "PLUNDER
 // PORT" / "MOOR TO MODS"). Both fall back to sector 0's storefront for an
-// out-of-range sector. Its LISTINGS come resolved, from Game::shopRows.
+// out-of-range sector. Its LISTINGS come resolved, from ShopScreen::draw.
 const char* shopName(int sector);
 const char* modShopName(int sector);
 
 // One rendered shop row for drawShop: resolved display strings/counts so the
-// render layer stays registry-agnostic (Game::shopRows resolves the ids).
+// render layer stays registry-agnostic (ShopScreen::draw resolves the ids).
 struct ShopRowView {
     const char* name = "";
     int bitsPrice = 0;
@@ -375,7 +375,7 @@ struct ShopRowView {
     int costQty[kMaxShopCostItems] = {};
     // What the SHOPPER already has of this row's goods, and the ceiling on it
     // (0 = uncapped). A mod row is the un-equipped spare pool against MOD STORAGE
-    // (Game::shopListingHeld / shopListingHeldCap), drawn as the "HAVE n/cap" the mod
+    // (ShopTill::held / heldCap), drawn as the "HAVE n/cap" the mod
     // detail panel uses (mods_screen.h), and a full pool is what the STORAGE FULL buy
     // reason names, so the row carries the number that reason is derived from. An
     // uncapped row (an item stack) draws no HAVE column at all: with no ceiling to
