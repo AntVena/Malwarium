@@ -239,10 +239,10 @@ the A+C chord across its screens, every CFG page, and how long each screen holds
 untouched, and hold every step's screen, face and frame hash to a recording
 (`test/test_native/golden_<walk>.h`). They are the check a refactor leans on: one that means
 to change nothing passes them unchanged, and a walk that drifts names the first step that
-moved. A change that MEANS to alter what a walk shows runs `./tools/golden_walks.sh`, which
-records the walks again, and commits the headers with it, so the diff shows which steps
-moved and the message says why. A version bump is not one:
-the walks draw a fixed version. Never record again to get a refactor green.
+moved. When a walk fails and the change MEANT to alter it, run
+`./tools/golden_walks.sh`: it records again only the walks that drifted and names what moved.
+Commit those headers with the change, so the diff shows which steps moved and the message
+says why. A version bump moves none: the walks draw a fixed version. Never record again to get a refactor green.
 
 Commit verified work as logical units. A message should carry the motivation and the *why*, not
 a restatement of the diff.

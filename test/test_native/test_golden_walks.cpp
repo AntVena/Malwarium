@@ -10,8 +10,8 @@
 // than on a device.
 //
 // A change that MEANS to alter what a walk shows is recorded again with
-// tools/golden_walks.sh, which rewrites the headers; the diff then shows which steps
-// moved. Each game starts its own clock at zero, since a clock carried across games
+// tools/golden_walks.sh, which rewrites the headers of the walks that drifted; the diff
+// then shows which steps moved. Each game starts its own clock at zero, since a clock carried across games
 // jumps on the first tick and hides how long a screen really held.
 #include "test_gates.h"
 
@@ -106,13 +106,10 @@ public:
         }
     }
 
-    // Writes the recording when MAL_GOLDEN_WRITE names a directory, else compares with
-    // `golden` and reports the first step that differs.
+    // Compares with `golden` and reports the first step that differs. A walk that drifted
+    // fails, or is recorded again when MAL_GOLDEN_WRITE names a directory; one that holds
+    // is left alone either way.
     void settle(const GoldenStep* golden, const char* header) const {
-        if (const char* dir = std::getenv("MAL_GOLDEN_WRITE")) {
-            write(std::string(dir) + "/" + header);
-            return;
-        }
         size_t n = 0;
         while (golden[n].tag) ++n;
         size_t differing = 0, first = steps_.size();
@@ -135,6 +132,10 @@ public:
                         static_cast<unsigned long long>(steps_[first].frame), golden[first].tag,
                         golden[first].nav, golden[first].face,
                         static_cast<unsigned long long>(golden[first].frame));
+        if (const char* dir = std::getenv("MAL_GOLDEN_WRITE")) {
+            write(std::string(dir) + "/" + header);
+            return;
+        }
         std::printf("    a change meant to alter this walk is recorded with "
                     "tools/golden_walks.sh\n");
         CHECK(differing == 0 && n == steps_.size());
@@ -685,4 +686,24 @@ void test_golden_idle_walk() {
         starve(g, "crisis-fight");
     }
     w.settle(kGolden_idle, "golden_idle.h");
+}
+
+// The walks draw a fixed version, so this holds what they cannot: SYSTEM INFO and UPDATES
+// name the build that is running.
+void test_screens_name_the_running_firmware() {
+    for (CfgScreen page : {CfgScreen::SysInfo, CfgScreen::Update}) {
+        Game g{StartMode::Hatched};
+        enterCfgTarget(g, page);
+        const auto frame = [&g] {
+            Framebuffer fb(kActiveW, kActiveH);
+            g.render(fb);
+            return fnv1a64(reinterpret_cast<const uint8_t*>(fb.data()),
+                           sizeof(Rgb565) * kActiveW * kActiveH);
+        };
+        const uint64_t asBooted = frame();
+        g.setFirmwareVersion("v0.0.0");
+        CHECK(frame() != asBooted);
+        g.setFirmwareVersion(kFirmwareVersion);
+        CHECK(frame() == asBooted);
+    }
 }

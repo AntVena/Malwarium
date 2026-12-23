@@ -205,6 +205,7 @@ int g_failures = 0;
     RUN(test_golden_chord_walk) \
     RUN(test_golden_cfg_walk) \
     RUN(test_golden_idle_walk) \
+    RUN(test_screens_name_the_running_firmware) \
     RUN(test_travel_sleep_credits_nothing_to_the_gap) \
     RUN(test_cfg_group_back_resumes_row)    \
     RUN(test_cfg_radio_reports_owner)       \

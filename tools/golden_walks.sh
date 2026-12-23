@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Records the golden walks again (test/test_native/test_golden_walks.cpp).
+# Records again the golden walks that drifted (test/test_native/test_golden_walks.cpp).
 #
-# Run it when a change MEANS to alter what a walk shows: a new screen, new wording, a
-# behaviour change. It rebuilds the native suite, plays every walk, and rewrites
-# test/test_native/golden_<walk>.h, so the commit's diff shows which steps moved. Then
-# it rebuilds and runs the suite once more, so the new recording is shown to hold.
+# Run it when the gates fail a walk and the change MEANT to alter what that walk shows: a
+# new screen, new wording, a behaviour change. It names each walk that drifted and the
+# first step that moved, and rewrites only those walks' test/test_native/golden_<walk>.h.
+# With no drift it writes nothing. The gates, run next, hold the new recording.
 #
 # A refactor that means to change nothing never needs this: a walk that drifts is the
 # gate doing its job.
@@ -13,8 +13,11 @@ cd "$(dirname "$0")/.."
 
 cmake -S . -B build >/dev/null
 cmake --build build --target mal_tests -j"$(nproc)" >/dev/null
-MAL_GOLDEN_WRITE="$PWD/test/test_native" ./build/mal_tests >/dev/null
-cmake --build build --target mal_tests -j"$(nproc)" >/dev/null
-./build/mal_tests >/dev/null
-git --no-pager diff --stat -- test/test_native/golden_*.h || true
-echo "golden walks recorded"
+# Another gate failing is the gates' business, not this script's.
+out="$(MAL_GOLDEN_WRITE="$PWD/test/test_native" ./build/mal_tests || true)"
+if drift="$(grep -A1 "golden walk '" <<<"$out")"; then
+    echo "$drift"
+    echo "recorded again; run the gates to hold them"
+else
+    echo "no walk drifted; nothing recorded"
+fi
