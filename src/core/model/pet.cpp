@@ -29,8 +29,8 @@ SaveStoredPet Pet::stored(uint32_t nowMs) const {
 
     p.generation = generation;
     p.defragCount = defragCount;
-    p.bestDeepWebDepth = bestDeepWebDepth;
-    p.bestDarkWebDepth = bestDarkWebDepth;
+    p.bestDeepWebDepth = bestDepth[kDeepWebZone];
+    p.bestDarkWebDepth = bestDepth[kDarkWebZone];
     p.bandwidthRegenBonusMin = upgrades.bandwidthRegenMin;
     for (int i = 0; i < kLevelStatCount; ++i) p.statBonus[i] = upgrades.statBonus[i];
     p.xpRateBonusPct = upgrades.xpRatePct;
@@ -88,8 +88,8 @@ Pet Pet::thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t now
 
     p.generation = s.generation;
     p.defragCount = s.defragCount;
-    p.bestDeepWebDepth = s.bestDeepWebDepth;
-    p.bestDarkWebDepth = s.bestDarkWebDepth;
+    p.bestDepth[kDeepWebZone] = s.bestDeepWebDepth;
+    p.bestDepth[kDarkWebZone] = s.bestDarkWebDepth;
     p.upgrades.bandwidthRegenMin = s.bandwidthRegenBonusMin;
     for (int i = 0; i < kLevelStatCount; ++i) p.upgrades.statBonus[i] = s.statBonus[i];
     p.upgrades.xpRatePct = s.xpRateBonusPct;

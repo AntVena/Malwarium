@@ -544,7 +544,7 @@ void test_diving_bells_refuse_a_shallower_start() {
 
     // A record deeper than any fixed bell reaches, so "best" is unambiguously the
     // deepest start available.
-    g.livePet().bestDeepWebDepth = 80;
+    g.livePet().bestDepth[kDeepWebZone] = 80;
     g.inventory().add("zeroday_bell", 2);
     useItem(g, "zeroday_bell");
     CHECK(g.armedDeepWebStartDepth() == 80);            // the sentinel resolves to the record
@@ -563,7 +563,7 @@ void test_diving_bells_refuse_a_shallower_start() {
 
     // A genuinely deeper arming still lands: the rule is "deeper wins", not "first wins".
     Game h{StartMode::Hatched};
-    h.livePet().bestDeepWebDepth = 8;
+    h.livePet().bestDepth[kDeepWebZone] = 8;
     h.inventory().add("zeroday_bell", 1);
     useItem(h, "zeroday_bell");
     CHECK(h.armedDeepWebStartDepth() == 8);
@@ -877,7 +877,7 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
     useItem(g, "backup_drive");
     g.inventory().add("ambig_usb", 2);
     useItem(g, "ambig_usb");
-    g.livePet().bestDarkWebDepth = 7;
+    g.livePet().bestDepth[kDarkWebZone] = 7;
     CHECK(g.petRecord().grants.shieldActive && g.petRecord().grants.shieldSpent);
     CHECK(g.backupShieldArmed());
     CHECK(g.petRecord().armed.trojanDivert);
@@ -887,7 +887,7 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
     CHECK(g.inEggPhase());
     CHECK(!g.petRecord().grants.shieldActive && !g.petRecord().grants.shieldSpent);
     CHECK(!g.backupShieldArmed());
-    CHECK(g.bestDarkWebDepth() == 0);
+    CHECK(g.livePet().bestDepth[kDarkWebZone] == 0);
 
     enterArchStoredPet(g, "paypup");
     archConfirmAction(g);
@@ -895,7 +895,7 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
     CHECK(g.petRecord().grants.shieldActive && g.petRecord().grants.shieldSpent);
     CHECK(!g.backupShieldArmed());
     CHECK(!g.petRecord().armed.trojanDivert);
-    CHECK(g.bestDarkWebDepth() == 7);
+    CHECK(g.livePet().bestDepth[kDarkWebZone] == 7);
 
     // Arm the Backup Drive again, then swap the egg back in: it must not inherit it.
     useItem(g, "backup_drive");

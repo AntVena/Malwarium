@@ -774,7 +774,7 @@ const MoveDef kMoves[] = {
     // something carries it. What carries these is not a boss but the ORDINARY wild: each
     // zone names its pair (AreaDef::wildAttackMoveId/wildDefendMoveId, and the dive's own
     // kDeepWebWildAttackMoveId/kDeepWebWildDefendMoveId), and combat_factory's
-    // applyWildSubAreaRamp/applyDeepWebScale hand it to every malbeast met there.
+    // applyWildSubAreaRamp/applyEndlessScale hand it to every malbeast met there.
     //
     // So this pool answers a different question from the one above it. A boss move is a
     // prize for beating the wall at the end of a stretch; a wild move is what the stretch

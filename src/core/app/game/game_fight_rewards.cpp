@@ -189,19 +189,17 @@ void Game::paySimWin() {
 void Game::payWildWin() {
     // randInt(R, R²) keyed to the opponent's stage-rank R. The malbeast's difficulty
     // pips (1/2/3) stand in for its stage, so R = diffPips+1. diffPips does not move
-    // with depth, so the dive and the crawl scale the roll by their own depth curves.
+    // with depth, so an endless zone scales the roll by its own depth curve.
     int bits = normalBitsReward(fight_.combat.enemy().diffPips + 1, rng_);
-    if (inDeepWebDive())
-        bits = bits * deepWebDepthBitsPct(walk_.streak) / 100
-                    * (100 + diveRewardBonusPct()) / 100;   // DIVE PAY
-    else if (inDarkWebCrawl())
-        bits = bits * darkWebDepthBitsPct(walk_.streak) / 100;
+    if (const EndlessZoneDef* z = walkZone())
+        bits = bits * endlessBitsPct(*z, walk_.streak) / 100
+                    * (100 + diveRewardBonusPct()) / 100;   // DIVE PAY, zero off a dive
     bits += sumEquippedModMagnitude(registry_, pet_.mods, ModEffect::PostBattleBits,
                                     pet_.creature ? pet_.creature->line : nullptr);
     op_.bits += applyCombatBitsBonus(bits);   // Scraping Cluster Expansion
 
     // The zone's base XP scaled by the enemy's level against the pet's: punching up pays
-    // more, farming shallow a trickle. The CRAWL's base is a multiple of the flat one
+    // more, farming shallow a trickle. An endless zone sets its own base
     // (wildWinXpBase), and DIVE PAY adds on top inside a dive, where each win has to be
     // worth the shallow ones the shorter, harder run skipped.
     const int winXp = wildWinXp(wildWinXpBase(walk_.sector),
@@ -225,7 +223,7 @@ void Game::rollWildWinDrops() {
     rollEnemyMoveDrop(fight_.combat.enemy(), kWildMoveDropPct);
     // The endless zones are the tier-4 mod source. The equip-LEVEL gate still applies,
     // so a lucky drop is held until the pet is deep enough to field it.
-    if (walk_.sector == kDeepWebSector || walk_.sector == kDarkWebSector) {
+    if (endlessZone(walk_.sector)) {
         if (rollD100() < kModDeepWebDropPct)
             if (const char* id = rollAreaModId(walk_.sector))
                 grantMod(id);

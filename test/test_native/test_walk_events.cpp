@@ -137,20 +137,44 @@ void test_wifi_awakened_guardian_enters_combat() {
     CHECK(g.combat().stakes() == Combat::Stakes::Live);
 }
 
+// Every endless zone is walked by its own row: the badge counts its DEPTH, since there is
+// no boss to count wins toward, and an event met there is bannered with the zone's name.
+void test_endless_walks_read_as_their_zone() {
+    for (int zone = 0; zone < kEndlessZoneCount; ++zone) {
+        Game g{StartMode::Hatched};
+        for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
+        g.startEndlessZone(zone);
+        CHECK(g.walkZone() == kEndlessZones[zone] && g.inEndlessZone());
+        CHECK(g.exploreBadgeMode() == ExploreBadgeMode::Depth);
+        CHECK(std::strcmp(g.walkSectorName(), kEndlessZones[zone]->name) == 0);
+        char badge[20];
+        g.exploreBadgeLabel(badge, sizeof(badge));
+        CHECK(std::strcmp(badge, kEndlessZones[zone]->badge) == 0);
+        // The row that opens a zone names a real area, and no zone is open on a fresh save.
+        CHECK(areaIndexById(kEndlessZones[zone]->unlockAreaId) > 0);
+        Game fresh{StartMode::Hatched};
+        fresh.startEndlessZone(zone);
+        CHECK(!fresh.exploreActive());
+    }
+    Game ladder{StartMode::Hatched};
+    ladder.startExplore(0, 0);
+    CHECK(!ladder.walkZone() && ladder.exploreBadgeMode() == ExploreBadgeMode::Wins);
+}
+
 // In an endless zone the guardian is one of the ZONE's wilds, scaled the way the zone
 // scales a walk's own fights. explSectorTier reads any sector past the ladder as tier 1,
 // so a guardian keyed on it would be the ladder's first pair.
 void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
     Game g{StartMode::Hatched};
     for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
-    g.startDarkWebCrawl();
-    CHECK(g.inDarkWebCrawl());
+    g.startEndlessZone(kDarkWebZone);
+    CHECK(g.walkZone() == &kDarkWebCrawl);
     setAutoProgress(g, false);
     g.inventory().add("sinkhole_trap", 200);
     makeHot(g);
     bool met = false;
     uint32_t t = 0;
-    for (int i = 0; i < 4000 && !met && g.inDarkWebCrawl(); ++i) {
+    for (int i = 0; i < 4000 && !met && g.walkZone() == &kDarkWebCrawl; ++i) {
         if (g.nav() == Game::Nav::Wifi &&
             g.wifiEvent()->outcome == Game::WifiOutcome::AwakenedGuardian) {
             g.onButton(press(Button::B));
@@ -788,9 +812,8 @@ void test_item_earn_coverage() {
     // areaWildLootTable so the ladder's rows and the dive's standalone pool answer the
     // same question, which is the job that helper exists to do.
     auto inWildLootPool = [](const char* id) {
-        // ...every real area, and BOTH endless zones: kDarkWebSector is the last index
-        // there is, so walking to it is what keeps this honest as zones are added.
-        for (int idx = 0; idx <= kDarkWebSector; ++idx) {
+        // ...every real area, then every endless zone's sector past them.
+        for (int idx = 0; idx < kAreaCount + kEndlessZoneCount; ++idx) {
             const AreaLootTable t = areaWildLootTable(idx);
             for (int i = 0; i < t.count; ++i)
                 if (std::strcmp(t.rows[i].id, id) == 0) return true;

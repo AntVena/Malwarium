@@ -60,11 +60,10 @@ SceneId Game::stageScene() const {
         const SceneId s = area(walk_.sector).scene;
         if (s != SceneId::None) return s;
     }
-    // The dive is not an area and has no AreaDef to name its place on, but it is still
-    // somewhere (the shaft), and the walk is as much a fact there as anywhere.
-    if (inDeepWebDive()) return SceneId::DeepWebDive;
-    // Everything else (a duel, an arcade bout, the crawl, an area whose place is not
-    // authored yet) is fought where the pet lives, chosen background and all. A fight
+    // An endless zone names its place on its own row.
+    if (const EndlessZoneDef* z = walkZone(); z && z->scene != SceneId::None) return z->scene;
+    // Everything else (a duel, an arcade bout, an area or zone whose place is
+    // not authored yet) is fought where the pet lives, chosen background and all. A fight
     // always has a floor and it may as well have a horizon.
     //
     // The area WINS over the operator's pick on purpose. A background is an opinion
@@ -335,21 +334,23 @@ void Game::drawAuditBadge(Framebuffer& fb) const {
     }
 }
 
+ExploreBadgeMode Game::exploreBadgeMode() const {
+    // An endless zone shows DEPTH; a re-armed CLEARED sub counts down to the next rung while
+    // auto-progress is armed (NEXT IN n) and otherwise shows FARMING (its boss is done); an
+    // unlocked sub-boss shows BOSS READY; otherwise WINS n/10 progress.
+    if (inEndlessZone()) return ExploreBadgeMode::Depth;
+    if (subCleared(walk_.sector, walk_.sub))
+        return op_.autoProgress ? ExploreBadgeMode::AutoNext : ExploreBadgeMode::Farming;
+    if (subBossUnlocked(walk_.sector, walk_.sub)) return ExploreBadgeMode::BossReady;
+    return ExploreBadgeMode::Wins;
+}
+
 void Game::drawExploreStatus(Framebuffer& fb) const {
     // Explore-mode badge: a status line under the top track while the mode
     // runs. The armed sub-area + WINS n/10 (or BOSS READY). Dual-coded, grayscale-safe.
     // A brief event-flavor tick sits just below it. The badge label is the area's short
     // name + the 1-based sub number (e.g. "CITRUS 3"): compact + collision-free.
-    // Pick the badge's right-field mode: the endless DeepWeb Dive shows DEPTH; a
-    // re-armed CLEARED sub counts down to the next rung while auto-progress is armed
-    // (NEXT IN n) and otherwise shows FARMING (its boss is done); an unlocked
-    // sub-boss shows BOSS READY; otherwise WINS n/10 progress.
-    ExploreBadgeMode mode;
-    if (inDeepWebDive()) mode = ExploreBadgeMode::DeepDive;
-    else if (subCleared(walk_.sector, walk_.sub))
-        mode = op_.autoProgress ? ExploreBadgeMode::AutoNext : ExploreBadgeMode::Farming;
-    else if (subBossUnlocked(walk_.sector, walk_.sub)) mode = ExploreBadgeMode::BossReady;
-    else mode = ExploreBadgeMode::Wins;
+    const ExploreBadgeMode mode = exploreBadgeMode();
     char label[20];
     exploreBadgeLabel(label, sizeof(label));
     // the FARMING badge shows Bandwidth (the farming pool) in place of the streak:

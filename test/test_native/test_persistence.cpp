@@ -356,7 +356,7 @@ void test_save_active_pet_loads_from_a_v75_blob() {
     CHECK(p.mods.equipped(0) && std::strcmp(p.mods.equipped(0), "firewall_patch") == 0);
     CHECK(p.mods.equipped(1) == nullptr);
     CHECK(p.mods.equipped(2) && std::strcmp(p.mods.equipped(2), "clock_speed_boost") == 0);
-    CHECK(p.defragCount == 12 && p.bestDeepWebDepth == 9 && p.bestDarkWebDepth == 4);
+    CHECK(p.defragCount == 12 && p.bestDepth[kDeepWebZone] == 9 && p.bestDepth[kDarkWebZone] == 4);
     CHECK(p.dying.elapsedMs == 5000u && !p.dying.armed());
     CHECK(p.grants.shieldActive && p.grants.shieldSpent && p.grants.yubiSpent);
     CHECK(p.usb.branch == BranchOverride::Bad && p.usb.soakFactor == 4 && p.usb.hold);
@@ -384,7 +384,7 @@ void test_save_active_pet_round_trips_through_a_reboot() {
         }
         g.tasteFoods(3);
         g.livePet().upgrades.favouriteFood = g.content().item("spam");
-        g.livePet().bestDarkWebDepth = 5;
+        g.livePet().bestDepth[kDarkWebZone] = 5;
         g.livePet().moves.grant("buffer_overflow");
         CHECK(g.petRecord().grants.shieldActive && g.petRecord().grants.yubiSpent);
         CHECK(g.backupShieldArmed() && g.petRecord().armed.trojanDivert);
@@ -500,7 +500,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     }
     g.tasteFoods(3);
     g.livePet().upgrades.favouriteFood = g.content().item("spam");
-    g.livePet().bestDarkWebDepth = 5;
+    g.livePet().bestDepth[kDarkWebZone] = 5;
     g.livePet().moves.grant("buffer_overflow");
     CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);
 
@@ -521,7 +521,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     CHECK(p.usb.branch == BranchOverride::None && p.usb.soakFactor == 1 && !p.usb.hold);
     CHECK(!p.armed.trojanDivert && p.armed.backupShieldUntilMs == 0);
     CHECK(p.armed.nextDive.depthMultiplier == 1 && !p.armed.lockoutActive);
-    CHECK(p.bestDeepWebDepth == 0 && p.bestDarkWebDepth == 0);
+    CHECK(p.bestDepth[kDeepWebZone] == 0 && p.bestDepth[kDarkWebZone] == 0);
     CHECK(p.defragCount == 0 && p.dying.elapsedMs == 0);
 }
 

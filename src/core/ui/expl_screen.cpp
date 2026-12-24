@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstddef>
+#include <iterator>
 
 #include "tunables.h"
 #include "core/content/content_tournament.h"
@@ -62,6 +63,12 @@ bool explSectorOpen(int idx, const bool* sectorCleared) {
     if (idx == 0) return true;
     return sectorCleared && sectorCleared[idx - 1];
 }
+bool explZoneOpen(const EndlessZoneDef& z, const bool* sectorCleared) {
+    const int gate = areaIndexById(z.unlockAreaId);
+    if (gate < 0) return false;
+    return z.opensOnClear ? sectorCleared && sectorCleared[gate]
+                          : explSectorOpen(gate, sectorCleared);
+}
 // explSectorTier/explSectorName/sectorTitle/explSubAreaName all return an EMPTY
 // default ("" / tier 1) for an out-of-range index: distinct from the shop
 // accessors above, which intentionally fall back to area 0's storefront. So these
@@ -112,26 +119,10 @@ ExplRowState explRowState(int row, const bool* areaCleared, const bool* subClear
             return ExplRowState::TourneyLocked;
         return tourneyRunning ? ExplRowState::TourneyRunning : ExplRowState::TourneyOpen;
     }
-    if (explRowIsDeepWeb(row)) {                          // the endless zone
-        // Opened by REACHING one named area (kDeepWebUnlockAreaId) rather than by clearing
-        // the whole ladder, for the reason given there: a gate that walked every rung would
-        // move the zone further away with each area added, and take it back from saves that
-        // have it. Same linear gate the arena above answers to, asked of a different rung.
-        const int gate = areaIndexById(kDeepWebUnlockAreaId);
-        if (gate < 0 || !explSectorOpen(gate, areaCleared))
-            return ExplRowState::DeepWebLocked;
-        if (exploringSector == kDeepWebSector) return ExplRowState::DeepWebDiving;
-        return ExplRowState::DeepWebOpen;
-    }
-    if (explRowIsDarkWeb(row)) {                          // the terminal zone
-        // Opened by CLEARING the area whose shrine holds the portal, not by reaching it:
-        // the door is behind that area's own boss. Keyed by id for the same reason the
-        // dive's gate is: see kDarkWebUnlockAreaId.
-        const int gate = areaIndexById(kDarkWebUnlockAreaId);
-        if (gate < 0 || !(areaCleared && areaCleared[gate]))
-            return ExplRowState::DarkWebLocked;
-        if (exploringSector == kDarkWebSector) return ExplRowState::DarkWebCrawling;
-        return ExplRowState::DarkWebOpen;
+    if (const int zone = explRowZone(row); zone >= 0) {
+        if (!explZoneOpen(*kEndlessZones[zone], areaCleared)) return ExplRowState::EndlessLocked;
+        return exploringSector == kAreaCount + zone ? ExplRowState::EndlessRunning
+                                                    : ExplRowState::EndlessOpen;
     }
     const int area = explRowArea(row);
     const int sub = explRowSub(row);
@@ -172,10 +163,8 @@ bool explRowSelectable(ExplRowState s) {
         case ExplRowState::SubExploring:                  // re-arm the running sub
         case ExplRowState::SubBossReady:                  // fight the sub-area boss
         case ExplRowState::SubCleared:                    // re-arm to FARM
-        case ExplRowState::DeepWebOpen:                   // arm the endless dive
-        case ExplRowState::DeepWebDiving:                 // re-arm the running dive
-        case ExplRowState::DarkWebOpen:                   // arm the terminal crawl
-        case ExplRowState::DarkWebCrawling:               // re-arm the running crawl
+        case ExplRowState::EndlessOpen:                   // arm the zone
+        case ExplRowState::EndlessRunning:                // re-arm the running one
         case ExplRowState::TourneyOpen:                   // draw a fresh bracket
         case ExplRowState::TourneyRunning:                // resume the one in play
             return true;
@@ -211,12 +200,9 @@ RowTag rowTag(ExplRowState s, int learn) {
         case ExplRowState::SubCleared:   return learn ? RowTag{"BEAT", palColor(Pal::INK_DIM)}
                                                      : RowTag{"DONE", palColor(Pal::CALM)};
         case ExplRowState::SubOpen:      return {"OPEN",    palColor(Pal::CALM)};
-        case ExplRowState::DeepWebLocked:return {"LOCKED",  palColor(Pal::INK_DIM)};
-        case ExplRowState::DeepWebOpen:  return {"> DIVE",  palColor(Pal::ACCENT)};
-        case ExplRowState::DeepWebDiving:return {"DIVING",  palColor(Pal::ACCENT)};
-        case ExplRowState::DarkWebLocked:return {"LOCKED",  palColor(Pal::INK_DIM)};
-        case ExplRowState::DarkWebOpen:  return {"> CRAWL", palColor(Pal::ACCENT)};
-        case ExplRowState::DarkWebCrawling:return {"CRAWLING", palColor(Pal::ACCENT)};
+        case ExplRowState::EndlessLocked:return {"LOCKED",  palColor(Pal::INK_DIM)};
+        case ExplRowState::EndlessOpen:                    // the zone words its own
+        case ExplRowState::EndlessRunning:return {"",       palColor(Pal::ACCENT)};
         case ExplRowState::TourneyLocked:return {"LOCKED",  palColor(Pal::INK_DIM)};
         case ExplRowState::TourneyOpen:  return {"> ENTER", palColor(Pal::ACCENT)};
         case ExplRowState::TourneyRunning:return {"IN PLAY", palColor(Pal::ACCENT)};
@@ -265,8 +251,7 @@ int rowMovesToLearn(int row, ExplRowState st, const ExplListView& v) {
     switch (st) {
         case ExplRowState::AreaLocked:
         case ExplRowState::SubLocked:
-        case ExplRowState::DeepWebLocked:
-        case ExplRowState::DarkWebLocked:
+        case ExplRowState::EndlessLocked:
         case ExplRowState::TourneyLocked:
         case ExplRowState::TourneyOpen:
         case ExplRowState::TourneyRunning:
@@ -274,8 +259,7 @@ int rowMovesToLearn(int row, ExplRowState st, const ExplListView& v) {
         default:
             break;
     }
-    if (explRowIsDeepWeb(row)) return v.deepWebMovesToLearn;
-    if (explRowIsDarkWeb(row)) return v.darkWebMovesToLearn;
+    if (const int zone = explRowZone(row); zone >= 0) return v.endlessMovesToLearn[zone];
     const int areaIdx = explRowArea(row);
     if (areaIdx < 0 || areaIdx >= kExplSectors) return 0;
     const int sub = explRowSub(row);
@@ -346,12 +330,12 @@ bool explCatOpen(ExplCat c, const ExplListView& v) {
         // Area 0 is always open, so the ladder always is. The one category that can
         // never be a "??????": a device with nothing unlocked still has somewhere to go.
         case ExplCat::Story: return true;
-        // Open the moment EITHER endless zone is: the Dive opens mid-game and the Crawl
-        // at the end of the map, and a category locked until both were would hide the
-        // Dive behind the Crawl's gate.
+        // Open the moment ANY endless zone is: a category locked until all were would hide
+        // the first behind the last one's gate.
         case ExplCat::Endless:
-            return catZoneState(0, v) != ExplRowState::DeepWebLocked ||
-                   catZoneState(1, v) != ExplRowState::DarkWebLocked;
+            for (const EndlessZoneDef* z : kEndlessZones)
+                if (explZoneOpen(*z, v.areaCleared)) return true;
+            return false;
         case ExplCat::Arena:
             return catZoneState(explRowCount() - 1, v) != ExplRowState::TourneyLocked;
         // An archive with nothing in it is not a place to go. It opens itself the first
@@ -366,13 +350,14 @@ namespace {
 
 // The glyph a category row carries. STORY and CHAPTERS have glyphs of their own, so
 // the category reads the same wherever the operator is on the ladder; the story list
-// one level down is where each area shows its own. ENDLESS borrows the Dive's, ARENA its
+// one level down is where each area shows its own. ENDLESS borrows its
+// first zone's, ARENA its
 // water's.
 const SpriteData* catIcon(const ContentRegistry& reg, ExplCat c) {
     switch (c) {
         case ExplCat::Story:    return reg.sprite("ICON_EXPL_STORY");
         case ExplCat::Chapters: return reg.sprite("ICON_EXPL_CHAPTERS");
-        case ExplCat::Endless:  return reg.sprite(kDeepWebIcon);
+        case ExplCat::Endless:  return reg.sprite(kEndlessZones[0]->icon);
         case ExplCat::Arena:    return sectorIcon(reg, kTourneyAreaIndex);
         default:                return nullptr;
     }
@@ -392,7 +377,7 @@ void catDetail(char* out, size_t n, ExplCat c, const ExplListView& v) {
             break;
         }
         case ExplCat::Endless: {
-            const int best = std::max(v.bestDeepWebDepth, v.bestDarkWebDepth);
+            const int best = *std::max_element(std::begin(v.bestDepth), std::end(v.bestDepth));
             if (best > 0) std::snprintf(out, n, "BEST DEPTH %d", best);
             else std::snprintf(out, n, "NO RUN YET");
             break;
@@ -542,28 +527,20 @@ struct ZoneRow {
     RowTag tag;
 };
 
-// The two ENDLESS zones: the mid-game Dive, and the terminal Crawl under it. No divider
-// between them: they close the category together, so they read as one pair rather than
-// as two things fenced off from each other. The detail line is the pet's own record, the
-// only progress an endless zone has.
-struct EndlessZone {
-    ExplRowState locked;
-    const char* icon;
-    const char* name;
-    const char* bestFmt;
-    const char* noRun;
-};
-
-void fillEndlessRow(Framebuffer& fb, ZoneRow& r, const EndlessZone& z, int best) {
-    const bool locked = (r.st == z.locked);
+// An ENDLESS zone, in its own words (EndlessWords). No divider between two of them: they
+// close the category together, so they read as one list. The detail line is the pet's own
+// record, the only progress an endless zone has.
+void fillEndlessRow(Framebuffer& fb, ZoneRow& r, const EndlessZoneDef& z, int best) {
+    const bool locked = (r.st == ExplRowState::EndlessLocked);
     if (!locked)
         drawIconSlot(fb, r.reg.sprite(z.icon), kIconX, r.y + (r.pitch - kRowIcon) / 2,
                      palColor(Pal::INK));
     r.title = locked ? "??????" : z.name;
     r.titleInk = locked ? palColor(Pal::INK_DIM) : r.zoneInk;
     if (locked) return;
-    if (best > 0) std::snprintf(r.detail, sizeof(r.detail), z.bestFmt, best);
-    else std::snprintf(r.detail, sizeof(r.detail), "%s", z.noRun);
+    r.tag.text = r.st == ExplRowState::EndlessRunning ? z.words.running : z.words.enter;
+    if (best > 0) std::snprintf(r.detail, sizeof(r.detail), z.words.best, best);
+    else std::snprintf(r.detail, sizeof(r.detail), "%s", z.words.noRun);
 }
 
 // TOP level: the area itself, as a zone to pick. Its tier is the ladder depth (areaTier)
@@ -697,14 +674,8 @@ void drawZoneRow(Framebuffer& fb, const ContentRegistry& reg, const ExplListView
               y + 18, focused, zoneInk, learn};
     r.titleInk = palColor(Pal::INK);
     r.tag = rowTag(st, learn);
-    if (explRowIsDeepWeb(row)) {
-        fillEndlessRow(fb, r, {ExplRowState::DeepWebLocked, kDeepWebIcon, kDeepWebName,
-                               "ENDLESS - BEST DEPTH %d", "ENDLESS - NO DIVE YET"},
-                       v.bestDeepWebDepth);
-    } else if (explRowIsDarkWeb(row)) {
-        fillEndlessRow(fb, r, {ExplRowState::DarkWebLocked, kDarkWebIcon, kDarkWebName,
-                               "NOTHING IS NAMED - BEST %d", "NOTHING DOWN HERE IS NAMED"},
-                       v.bestDarkWebDepth);
+    if (const int zone = explRowZone(row); zone >= 0) {
+        fillEndlessRow(fb, r, *kEndlessZones[zone], v.bestDepth[zone]);
     } else if (r.sub < 0 && v.navArea < 0) {
         fillAreaRow(fb, r);
     } else if (r.sub < 0) {
@@ -726,10 +697,8 @@ const char* explListHint(const ExplListView& v) {
                            v.exploringSector, v.exploringSub)
             : ExplRowState::AreaProgress;
     if (v.navArea < 0) {
-        if (focus == ExplRowState::DeepWebOpen || focus == ExplRowState::DeepWebDiving)
-            return "A ZONE  B DIVE  C BACK";
-        if (focus == ExplRowState::DarkWebOpen || focus == ExplRowState::DarkWebCrawling)
-            return "A ZONE  B CRAWL  C BACK";
+        if (focus == ExplRowState::EndlessOpen || focus == ExplRowState::EndlessRunning)
+            return kEndlessZones[explRowZone(v.cursor)]->words.hint;
         return "A ZONE  B OPEN  C BACK";
     }
     switch (focus) {
@@ -801,7 +770,7 @@ void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMa
             rc = palColor(Pal::ACCENT);
             break;
         }
-        case ExploreBadgeMode::DeepDive:
+        case ExploreBadgeMode::Depth:
             std::snprintf(right, sizeof(right), "DEPTH %d", count);
             rc = palColor(Pal::ACCENT); break;
         case ExploreBadgeMode::Wins:

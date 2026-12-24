@@ -452,7 +452,7 @@ void test_expl_level_scoped_rows() {
     for (int r = 0; r < explRowCount(); ++r) {
         if (!explRowInLevel(r, ExplCat::Endless, -1)) continue;
         ++endless;
-        CHECK(explRowIsDeepWeb(r) || explRowIsDarkWeb(r));
+        CHECK(explRowZone(r) == kDeepWebZone || explRowZone(r) == kDarkWebZone);
     }
     CHECK(endless == kExplLeadRows);
     // The arena's row is drawn by nothing, at either level of either category.
@@ -787,9 +787,9 @@ void test_explore_xp_efficiency_reads_the_rung() {
           crawl.liveOperator().world.sectorCleared[a2] = true;
           dive.liveOperator().world.sectorCleared[a2] = true;
       }
-      crawl.startDarkWebCrawl();
+      crawl.startEndlessZone(kDarkWebZone);
       dive.startDeepWebDive();
-      CHECK(crawl.inDarkWebCrawl());
+      CHECK(crawl.walkZone() == &kDarkWebCrawl);
       for (const int depth : {0, 16, 64}) {
           crawl.setWalkStreak(depth);
           dive.setWalkStreak(depth);
@@ -881,8 +881,8 @@ void test_expl_nested_row_helpers() {
     constexpr int kCrawlRow = 1;                                 // the DarkWeb Crawl row
     const int kFirstArea = kExplLeadRows;                        // area 0's header
     const int kArenaRow = explRowCount() - 1;                    // ROCK THE DOCK's row
-    CHECK(explRowIsDeepWeb(kDwRow) && !explRowIsDeepWeb(kCrawlRow));
-    CHECK(explRowIsDarkWeb(kCrawlRow) && !explRowIsDarkWeb(kDwRow));
+    CHECK(explRowZone(kDwRow) == kDeepWebZone && explRowZone(kCrawlRow) != kDeepWebZone);
+    CHECK(explRowZone(kCrawlRow) == kDarkWebZone && explRowZone(kDwRow) != kDarkWebZone);
     CHECK(explRowIsTourney(kArenaRow) && !explRowIsTourney(kDwRow));
     CHECK(explRowIsSpecial(kDwRow) && explRowIsSpecial(kCrawlRow) &&
           explRowIsSpecial(kArenaRow));
@@ -940,14 +940,14 @@ void test_expl_nested_row_helpers() {
 
     // DeepWeb Dive (row 0): LOCKED until EVERY area is cleared, then OPEN
     // (> DIVE, selectable); DIVING when armed (exploringSector == kDeepWebSector).
-    CHECK(explRowState(kDwRow, area, cleared, boss, -1, -1) == ExplRowState::DeepWebLocked);
-    CHECK(!explRowSelectable(ExplRowState::DeepWebLocked));
+    CHECK(explRowState(kDwRow, area, cleared, boss, -1, -1) == ExplRowState::EndlessLocked);
+    CHECK(!explRowSelectable(ExplRowState::EndlessLocked));
     for (int a = 0; a < kExplSectors; ++a) area[a] = true;       // beat the whole game
-    CHECK(explRowState(kDwRow, area, cleared, boss, -1, -1) == ExplRowState::DeepWebOpen);
-    CHECK(explRowSelectable(ExplRowState::DeepWebOpen));
+    CHECK(explRowState(kDwRow, area, cleared, boss, -1, -1) == ExplRowState::EndlessOpen);
+    CHECK(explRowSelectable(ExplRowState::EndlessOpen));
     CHECK(explRowState(kDwRow, area, cleared, boss, kDeepWebSector, 0) ==
-          ExplRowState::DeepWebDiving);
-    CHECK(explRowSelectable(ExplRowState::DeepWebDiving));
+          ExplRowState::EndlessRunning);
+    CHECK(explRowSelectable(ExplRowState::EndlessRunning));
 }
 
 // The AREA boss is a 5-stage gauntlet: the area's first four sub-area bosses in order,
@@ -1067,19 +1067,19 @@ void test_every_generic_move_is_carried() {
                 sweepWild(w);
             }
     // ...and the DEEPWEB DIVE, whose kit comes from a different path entirely
-    // (applyDeepWebScale, not the sub-area ramp). Its own pair rides ALONGSIDE the drawn
+    // (applyEndlessScale, not the sub-area ramp). Its own pair rides ALONGSIDE the drawn
     // rung and the Defend is depth-gated, so a spread of depths either side of
     // kDeepWebWildDefendDepth is what proves both halves reachable.
     for (uint32_t v = 0; v < 2; ++v)
         for (int depth : {0, kDeepWebWildDefendDepth, kDeepWebBossMoveDepth}) {
             CombatEnemy d = wildMalbeast(3, v);
-            applyDeepWebScale(d, /*petLevel=*/10, depth, /*roll=*/v * 7919u + 1u);
+            applyEndlessScale(d, kDeepWebDive, /*petLevel=*/10, depth, /*roll=*/v * 7919u + 1u);
             sweepWild(d);
         }
     // ...and the DARKWEB CRAWL, which fields its own pair (kDarkWebWilds) on its own kit.
     for (uint32_t v = 0; v < kWildMalbeastVariants; ++v) {
         CombatEnemy c = wildMalbeastOf(kDarkWebWilds, 3, v);
-        applyDarkWebScale(c, /*petLevel=*/10, /*depth=*/0, /*roll=*/v * 7919u + 1u);
+        applyEndlessScale(c, kDarkWebCrawl, /*petLevel=*/10, /*depth=*/0, /*roll=*/v * 7919u + 1u);
         sweepWild(c);
     }
     auto carried = [&](const char* id) {
@@ -1225,8 +1225,8 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
         for (int sub = 0; sub < kExplSubAreas; ++sub)
             CHECK(within(subAreaMovePool(a, sub), areaMovePool(a)));
     }
-    CHECK(static_cast<int>(deepWebMovePool().size()) <= 99);
-    CHECK(within(darkWebMovePool(), deepWebMovePool()));   // the crawl fights the deep pool
+    CHECK(static_cast<int>(endlessMovePool(kDeepWebZone).size()) <= 99);
+    CHECK(within(endlessMovePool(kDarkWebZone), endlessMovePool(kDeepWebZone)));   // the crawl fights the deep pool
 
     Game g{StartMode::Hatched};
     // A fresh pet owns its own line's kit and none of the generic pool, so the first area
@@ -1261,15 +1261,15 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
     // the pet already has.
     for (int a = 0; a < kExplSectors; ++a)
         for (const char* id : areaMovePool(a)) g.livePet().moves.grant(id);
-    for (const char* id : deepWebMovePool()) g.livePet().moves.grant(id);
+    for (const char* id : endlessMovePool(kDeepWebZone)) g.livePet().moves.grant(id);
     for (int a = 0; a < kExplSectors; ++a) {
         CHECK(g.areaMovesToLearn(a) == 0);
         CHECK(g.areaGauntletMovesToLearn(a) == 0);
         for (int sub = 0; sub < kExplSubAreas; ++sub)
             CHECK(g.subAreaMovesToLearn(a, sub) == 0);
     }
-    CHECK(g.deepWebMovesToLearn() == 0);
-    CHECK(g.darkWebMovesToLearn() == 0);
+    CHECK(g.endlessMovesToLearn(kDeepWebZone) == 0);
+    CHECK(g.endlessMovesToLearn(kDarkWebZone) == 0);
 }
 
 // A beaten zone is DONE only when it has nothing left to teach the pet standing in front
@@ -1458,8 +1458,8 @@ void test_darkweb_crawl() {
     //     stand on is what a farm gives you.
     {
         CombatEnemy d = wildMalbeast(3, 0), c = wildMalbeast(3, 0);
-        applyDeepWebScale(d, 20, kDeepWebRampFreeDepth);
-        applyDarkWebScale(c, 20, kDeepWebRampFreeDepth);
+        applyEndlessScale(d, kDeepWebDive, 20, kDeepWebRampFreeDepth);
+        applyEndlessScale(c, kDarkWebCrawl, 20, kDeepWebRampFreeDepth);
         CHECK(d.level == 20);                       // still inside the dive's foothold...
         CHECK(c.level > 20);                        // ...and the crawl never had one
         CHECK(wildWinXp(kWildWinXpReward, c.level, 20) > kWildWinXpReward);
@@ -1473,19 +1473,19 @@ void test_darkweb_crawl() {
     // (2) Unlock: CLEARING the area whose shrine holds the portal, and not one rung less.
     //     Keyed by id, so a spliced area cannot slide the gate onto its neighbour.
     {
-        const int gate = areaIndexById(kDarkWebUnlockAreaId);
+        const int gate = areaIndexById(kDarkWebCrawl.unlockAreaId);
         CHECK(gate > 0);
         Game g{StartMode::Hatched, "bruinforce"};
-        g.startDarkWebCrawl();
-        CHECK(!g.inDarkWebCrawl());                 // inert on a fresh save
+        g.startEndlessZone(kDarkWebZone);
+        CHECK(g.walkZone() != &kDarkWebCrawl);                 // inert on a fresh save
         // REACHING it is not enough: the portal is behind that area's own boss.
         g.liveOperator().world.sectorCleared[gate - 1] = true;
-        g.startDarkWebCrawl();
-        CHECK(!g.inDarkWebCrawl());
+        g.startEndlessZone(kDarkWebZone);
+        CHECK(g.walkZone() != &kDarkWebCrawl);
         g.liveOperator().world.sectorCleared[gate] = true;
-        CHECK(g.darkWebUnlocked());
-        g.startDarkWebCrawl();
-        CHECK(g.inDarkWebCrawl());
+        CHECK(g.zoneOpen(kDarkWebZone));
+        g.startEndlessZone(kDarkWebZone);
+        CHECK(g.walkZone() == &kDarkWebCrawl);
         CHECK(g.exploreActive() && g.exploreSector() == kDarkWebSector);
         CHECK(!g.inDeepWebDive() && g.inEndlessZone());   // its own zone, not the dive's
     }
@@ -1512,9 +1512,9 @@ void test_darkweb_crawl() {
     //     harder one.
     {
         Game g{StartMode::Hatched, "bruinforce"};
-        CHECK(g.bestDarkWebDepth() == 0);
-        g.livePet().bestDeepWebDepth = 40;
-        CHECK(g.bestDarkWebDepth() == 0);          // the dive's record is not the crawl's
+        CHECK(g.livePet().bestDepth[kDarkWebZone] == 0);
+        g.livePet().bestDepth[kDeepWebZone] = 40;
+        CHECK(g.livePet().bestDepth[kDarkWebZone] == 0);          // the dive's record is not the crawl's
     }
     // (5) What it PAYS, which is the other half of being the end of the map. The crawl
     //     opens four areas past the dive to a pet whose next level costs the most it ever
@@ -1535,19 +1535,19 @@ void test_darkweb_crawl() {
         // end where both curves have long since flattened.
         for (const int depth : {0, 8, 64}) {
             CombatEnemy d = wildMalbeast(3, 0), c = wildMalbeast(3, 0);
-            applyDeepWebScale(d, 45, depth);
-            applyDarkWebScale(c, 45, depth);
+            applyEndlessScale(d, kDeepWebDive, 45, depth);
+            applyEndlessScale(c, kDarkWebCrawl, 45, depth);
             CHECK(wildWinXp(Game::wildWinXpBase(kDarkWebSector), c.level, 45) >
                   wildWinXp(Game::wildWinXpBase(kDeepWebSector), d.level, 45));
         }
         // Bits: the same curve shape the dive's depth ramp has, on the crawl's own
         // steeper rate and higher ceiling, and actually applied, which is what a zone
         // whose constants exist but reach no payout would look identical to.
-        CHECK(darkWebDepthBitsPct(0) == 100);               // a fresh crawl: unchanged
-        CHECK(darkWebDepthBitsPct(-9) == 100);              // clamps at 0
-        CHECK(darkWebDepthBitsPct(7) == 100 + 3 * kDarkWebDepthBitsPctPerLog2);  // log2(8)=3
-        CHECK(darkWebDepthBitsPct(1 << 30) == kDarkWebDepthBitsMaxPct);   // ceiling holds
-        CHECK(darkWebDepthBitsPct(7) > deepWebDepthBitsPct(7));
+        CHECK(endlessBitsPct(kDarkWebCrawl, 0) == 100);               // a fresh crawl: unchanged
+        CHECK(endlessBitsPct(kDarkWebCrawl, -9) == 100);              // clamps at 0
+        CHECK(endlessBitsPct(kDarkWebCrawl, 7) == 100 + 3 * kDarkWebDepthBitsPctPerLog2);  // log2(8)=3
+        CHECK(endlessBitsPct(kDarkWebCrawl, 1 << 30) == kDarkWebDepthBitsMaxPct);   // ceiling holds
+        CHECK(endlessBitsPct(kDarkWebCrawl, 7) > endlessBitsPct(kDeepWebDive, 7));
     }
 }
 
@@ -1558,11 +1558,11 @@ void test_deepweb_dive() {
     //     is pinned here; where any one roll puts it is the feature.
     {
         CombatEnemy e = wildMalbeast(3, 0);
-        applyDeepWebScale(e, 10);
+        applyEndlessScale(e, kDeepWebDive, 10);
         CHECK(e.level == 10 + kDeepWebEnemyLevelOffset);
         CHECK(wildWinXp(kWildWinXpReward, e.level, 10) == kWildWinXpReward);   // parity
         CombatEnemy e2 = wildMalbeast(3, 0);
-        applyDeepWebScale(e2, -5);                    // petLevel clamps at 0
+        applyEndlessScale(e2, kDeepWebDive, -5);                    // petLevel clamps at 0
         CHECK(e2.level == 0 + kDeepWebEnemyLevelOffset);
     }
     // (1a) The spread spends the whole budget and no more, and POWER is in the hat:
@@ -1573,7 +1573,7 @@ void test_deepweb_dive() {
         for (uint32_t seed = 1; seed <= 40; ++seed) {
             CombatEnemy e = wildMalbeast(3, 0);
             // budget = 12: the pet's SURPLUS over kEndlessParLevel, at depth 0.
-            applyDeepWebScale(e, kEndlessParLevel + 12, 0, seed);
+            applyEndlessScale(e, kDeepWebDive, kEndlessParLevel + 12, 0, seed);
             const int pPts = (e.powerMultPct - base.powerMultPct) / kLevelPowerPctPerPoint;
             const int sPts = (e.speed - base.speed) / kLevelSpeedPerPoint;
             const int hPts = (e.maxHealth - base.maxHealth) / kDeepWebHealthPerLevel;
@@ -1598,20 +1598,20 @@ void test_deepweb_dive() {
         const CombatEnemy base = wildMalbeast(3, 0);
         for (int lv : {0, kEndlessParLevel / 2, kEndlessParLevel}) {
             CombatEnemy e = wildMalbeast(3, 0);
-            applyDeepWebScale(e, lv, 0, 99u);
+            applyEndlessScale(e, kDeepWebDive, lv, 0, 99u);
             CHECK(e.maxHealth == base.maxHealth && e.powerMultPct == base.powerMultPct);
             CHECK(e.speed == base.speed && e.defense == base.defense);
         }
         CombatEnemy over = wildMalbeast(3, 0);
-        applyDeepWebScale(over, kEndlessParLevel + 20, 0, 99u);
+        applyEndlessScale(over, kDeepWebDive, kEndlessParLevel + 20, 0, 99u);
         CHECK(over.maxHealth + over.powerMultPct + over.speed + over.defense >
               base.maxHealth + base.powerMultPct + base.speed + base.defense);
     }
     // (1b) Same seed, same enemy: the dive rolls like every other roll in the engine.
     {
         CombatEnemy a = wildMalbeast(3, 0), b = wildMalbeast(3, 0);
-        applyDeepWebScale(a, 9, 40, 12345u);
-        applyDeepWebScale(b, 9, 40, 12345u);
+        applyEndlessScale(a, kDeepWebDive, 9, 40, 12345u);
+        applyEndlessScale(b, kDeepWebDive, 9, 40, 12345u);
         CHECK(a.powerMultPct == b.powerMultPct && a.maxHealth == b.maxHealth);
         CHECK(a.speed == b.speed && a.defense == b.defense);
         CHECK(a.moveIds.size() == b.moveIds.size());
@@ -1624,7 +1624,7 @@ void test_deepweb_dive() {
             long long total = 0;
             for (uint32_t seed = 1; seed <= 16; ++seed) {
                 CombatEnemy e = wildMalbeast(3, 0);
-                applyDeepWebScale(e, 10, depth, seed);
+                applyEndlessScale(e, kDeepWebDive, 10, depth, seed);
                 total += (e.powerMultPct - base.powerMultPct) / kLevelPowerPctPerPoint;
                 total += (e.speed - base.speed) / kLevelSpeedPerPoint;
                 total += (e.maxHealth - base.maxHealth) / kDeepWebHealthPerLevel;
@@ -1642,30 +1642,30 @@ void test_deepweb_dive() {
     //      which is what makes a shallow dive somewhere an arriving pet can stand.
     {
         CombatEnemy e = wildMalbeast(3, 0);
-        applyDeepWebScale(e, 10, 0);
+        applyEndlessScale(e, kDeepWebDive, 10, 0);
         CHECK(e.level == 10);                          // depth=0 -> unchanged parity
         // Anywhere inside the foothold is the SAME fight as depth 0: the property the
         // whole window exists for, so it is asserted at its far edge rather than near it.
         CombatEnemy eF = wildMalbeast(3, 0);
-        applyDeepWebScale(eF, 10, kDeepWebRampFreeDepth);
+        applyEndlessScale(eF, kDeepWebDive, 10, kDeepWebRampFreeDepth);
         CHECK(eF.level == 10);
         CHECK(wildWinXp(kWildWinXpReward, eF.level, 10) == kWildWinXpReward);
         // ...and the same fight in its STATS too, not only in its level: the linear
         // points term rides rampDepth like everything else, so the foothold covers the
         // whole ramp rather than quietly spending points inside it.
         CombatEnemy e0 = wildMalbeast(3, 0), eEdge = wildMalbeast(3, 0);
-        applyDeepWebScale(e0, kEndlessParLevel + 20, 0, 4242u);
-        applyDeepWebScale(eEdge, kEndlessParLevel + 20, kDeepWebRampFreeDepth, 4242u);
+        applyEndlessScale(e0, kDeepWebDive, kEndlessParLevel + 20, 0, 4242u);
+        applyEndlessScale(eEdge, kDeepWebDive, kEndlessParLevel + 20, kDeepWebRampFreeDepth, 4242u);
         CHECK(e0.maxHealth == eEdge.maxHealth && e0.powerMultPct == eEdge.powerMultPct);
         CHECK(e0.speed == eEdge.speed && e0.defense == eEdge.defense);
         // ...and one win past it the ramp is running again, on rampDepth rather than on
         // raw depth: depth = free + 7 means floorLog2(7 - 0 + 1) = 3.
         CombatEnemy e3 = wildMalbeast(3, 0);
-        applyDeepWebScale(e3, 10, kDeepWebRampFreeDepth + 7);
+        applyEndlessScale(e3, kDeepWebDive, 10, kDeepWebRampFreeDepth + 7);
         CHECK(e3.level == 10 + 3 * kDeepWebDepthLevelPerLog2);
         CHECK(wildWinXp(kWildWinXpReward, e3.level, 10) > kWildWinXpReward);  // punches up
         CombatEnemy e4 = wildMalbeast(3, 0);
-        applyDeepWebScale(e4, 10, -3);                  // depth clamps at 0
+        applyEndlessScale(e4, kDeepWebDive, 10, -3);                  // depth clamps at 0
         CHECK(e4.level == 10);
     }
     // (1d) The KIT by depth, and the gate that keeps a boss the first place its move is
@@ -1707,17 +1707,17 @@ void test_deepweb_dive() {
     // (1c) Depth ramp, Bits half: mirrors the same logarithmic curve onto the Bits
     //      payout pct, since diffPips-keyed Bits don't move with the level bonus above.
     {
-        CHECK(deepWebDepthBitsPct(0) == 100);              // fresh dive: unchanged
-        CHECK(deepWebDepthBitsPct(-9) == 100);              // clamps at 0
-        CHECK(deepWebDepthBitsPct(7) == 100 + 3 * kDeepWebDepthBitsPctPerLog2);  // log2(8)=3
-        CHECK(deepWebDepthBitsPct(1 << 30) == kDeepWebDepthBitsMaxPct);  // ceiling holds
+        CHECK(endlessBitsPct(kDeepWebDive, 0) == 100);              // fresh dive: unchanged
+        CHECK(endlessBitsPct(kDeepWebDive, -9) == 100);              // clamps at 0
+        CHECK(endlessBitsPct(kDeepWebDive, 7) == 100 + 3 * kDeepWebDepthBitsPctPerLog2);  // log2(8)=3
+        CHECK(endlessBitsPct(kDeepWebDive, 1 << 30) == kDeepWebDepthBitsMaxPct);  // ceiling holds
     }
-    // (2) Unlock gating: the dive opens when the ladder REACHES kDeepWebUnlockAreaId, and
+    // (2) Unlock gating: the dive opens when the ladder REACHES kDeepWebDive.unlockAreaId, and
     //     startDeepWebDive is inert before that. The point of the named rung is that the
     //     answer does not move when the ladder grows, so the interesting assertions are
     //     the two boundaries either side of it rather than the "all cleared" end state.
     {
-        const int gate = areaIndexById(kDeepWebUnlockAreaId);
+        const int gate = areaIndexById(kDeepWebDive.unlockAreaId);
         CHECK(gate > 0);            // a gate at rung 0 would mean "always open"
         Game g{StartMode::Hatched, "bruinforce"};
         g.startDeepWebDive();
@@ -1729,7 +1729,7 @@ void test_deepweb_dive() {
         CHECK(!g.inDeepWebDive());
         // Clearing the rung BEFORE the gate opens the gate's area, and with it the dive.
         g.liveOperator().world.sectorCleared[gate - 1] = true;
-        CHECK(g.deepWebUnlocked());
+        CHECK(g.zoneOpen(kDeepWebZone));
         // ...and emphatically without beating the game: the rung past the gate is still
         // unbeaten, which under the old gate was the whole of what kept the zone shut.
         CHECK(!g.sectorCleared(kExplSectors - 1));
@@ -1743,12 +1743,12 @@ void test_deepweb_dive() {
     //      answer to whether the dive is open".
     {
         Game g{StartMode::Hatched, "bruinforce"};
-        const int gate = areaIndexById(kDeepWebUnlockAreaId);
+        const int gate = areaIndexById(kDeepWebDive.unlockAreaId);
         g.liveOperator().world.sectorCleared[gate - 1] = true;
-        CHECK(g.deepWebUnlocked());
+        CHECK(g.zoneOpen(kDeepWebZone));
         for (int a = gate; a < kExplSectors; ++a) {
             g.liveOperator().world.sectorCleared[a] = false;
-            CHECK(g.deepWebUnlocked());
+            CHECK(g.zoneOpen(kDeepWebZone));
         }
     }
     // (3) In-game scaling: a dive encounter stamps the enemy at the pet's level (parity),
@@ -2220,13 +2220,13 @@ void test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends() {
 void test_endless_enemy_level_is_the_one_fought() {
     for (int depth : {0, 1, kDeepWebRampFreeDepth, kDeepWebRampFreeDepth + 7, 200}) {
         CombatEnemy dive = wildMalbeast(3, 0), crawl = wildMalbeast(3, 0);
-        applyDeepWebScale(dive, 30, depth);
-        applyDarkWebScale(crawl, 30, depth);
-        CHECK(dive.level == deepWebEnemyLevel(30, depth));
-        CHECK(crawl.level == darkWebEnemyLevel(30, depth));
+        applyEndlessScale(dive, kDeepWebDive, 30, depth);
+        applyEndlessScale(crawl, kDarkWebCrawl, 30, depth);
+        CHECK(dive.level == endlessEnemyLevel(kDeepWebDive, 30, depth));
+        CHECK(crawl.level == endlessEnemyLevel(kDarkWebCrawl, 30, depth));
     }
-    CHECK(deepWebEnemyLevel(30, kDeepWebRampFreeDepth) == deepWebEnemyLevel(30, 0));
-    CHECK(darkWebEnemyLevel(30, 1) > darkWebEnemyLevel(30, 0));
+    CHECK(endlessEnemyLevel(kDeepWebDive, 30, kDeepWebRampFreeDepth) == endlessEnemyLevel(kDeepWebDive, 30, 0));
+    CHECK(endlessEnemyLevel(kDarkWebCrawl, 30, 1) > endlessEnemyLevel(kDarkWebCrawl, 30, 0));
 }
 
 // The one weighted draw: a weightless row never comes up, every weighted one does in its

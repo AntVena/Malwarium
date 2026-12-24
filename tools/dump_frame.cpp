@@ -1168,6 +1168,8 @@ int main(int argc, char** argv) {
             // The dive is ENDLESS's first row, so opening that category parks the cursor
             // directly on it (no cycling needed).
             enterExplCat(ExplCat::Endless);
+        } else if (hasFlag(argc, argv, "crawl")) {
+            game.startEndlessZone(kDarkWebZone);         // the other zone's badge
         } else {
             game.startDeepWebDive();
         }

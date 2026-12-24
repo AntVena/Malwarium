@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/content/areas/endless_zone.h"
 #include "core/content/content_crews.h"     // CrewExploitKind: the crew Exploit vocabulary
 #include "core/content/content_passives.h"  // kTrojanTrapCap sizes trojanTraps below;
                                              // kPolymorphAbsorbCap sizes absorbed;
@@ -1126,8 +1127,8 @@ CombatEnemy wildMalbeast(int sectorTier, uint32_t variantRoll = 0);
 // names none. This is what a walk in ladder area `areaIdx` meets.
 CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll = 0);
 
-// A named PAIR's wild: `pair` holds roster ids (AreaDef::wilds, or kDarkWebWilds for the
-// crawl, which has no AreaDef), with `fallbackTier`'s pair standing in when it names none.
+// A named PAIR's wild: `pair` holds roster ids (AreaDef::wilds or
+// EndlessZoneDef::wilds), with `fallbackTier`'s pair standing in when it names none.
 CombatEnemy wildMalbeastOf(const char* const (&pair)[kWildMalbeastVariants], int fallbackTier,
                            uint32_t variantRoll = 0);
 
@@ -1190,47 +1191,33 @@ void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll);
 // and never pays zero. Result is at least 1.
 int wildWinXp(int baseXp, int enemyLevel, int petLevel);
 
-// The level a wild in each endless zone fights at against a pet of `petLevel`, `depth` wins
-// in: the pet's own, plus a logarithmic bonus. The scalers below stamp it on the enemy, and
-// the walk's XP readout prices a win by it. The dive's bonus waits out kDeepWebRampFreeDepth.
-int deepWebEnemyLevel(int petLevel, int depth);
-int darkWebEnemyLevel(int petLevel, int depth);
-
-// The DEEPWEB DIVE endless-zone scaler: takes an endgame (tier-3) wild `e` and scales it to
-// the PET's level, stamping `e.level = petLevel + kDeepWebEnemyLevelOffset` (parity at
-// depth 0, so wildWinXp pays full base XP). The stat points it then spends answer only the
-// pet's SURPLUS over kEndlessParLevel, so the same body is a fair fight at the level the
-// zone opens at and a peer past it. `depth` is the dive's win-streak, adding
-// `floorLog2(depth+1) * kDeepWebDepthLevelPerLog2` effective levels (a fast early ramp
-// that flattens, so a deep streak never runs away), plus a linear point term that does not.
-// Both depth halves wait out kDeepWebRampFreeDepth. Mutates `e`; `petLevel`/`depth` clamp
-// at 0. `roll` is caller-owned (the shared Game LCG).
-void applyDeepWebScale(CombatEnemy& e, int petLevel, int depth = 0, uint32_t roll = 0);
-
-// The DARKWEB CRAWL's scaler. The terminal zone's half of what applyDeepWebScale does
-// for the dive, on its own constants (darkweb_crawl/area.h): no foothold, twice the linear
-// depth term, and the deep pool for a kit. Kept as its own function rather than a flag on
-// the dive's because the two zones are tuned against different players, and one function
-// reading two constant sets by a bool is how they drift into each other.
-void applyDarkWebScale(CombatEnemy& e, int petLevel, int depth = 0, uint32_t roll = 0);
+// The ENDLESS ZONES' fights (content/areas/endless_zone.h). `depth` is the run's win
+// streak, and the zone's row says how fast it bites.
+//
+// The level a zone's wild fights at against a pet of `petLevel`, `depth` wins in: the pet's
+// own plus a logarithmic bonus. applyEndlessScale stamps it on the enemy, and the walk's XP
+// readout prices a win by it.
+int endlessEnemyLevel(const EndlessZoneDef& z, int petLevel, int depth);
+// One of the zone's wild pair, unscaled: the row's own, or the top tier's.
+CombatEnemy endlessWild(const EndlessZoneDef& z, uint32_t variantRoll = 0);
+// Scale a top-tier wild to the PET's level and this depth: its level, a random spread of
+// stat points (the pet's SURPLUS over kEndlessParLevel, so the same body is a fair fight at
+// the level the zones are framed at and a peer past it, plus a linear depth term that never
+// flattens), and its kit. Mutates `e`; `petLevel`/`depth` clamp at 0. `roll` is
+// caller-owned (the shared Game LCG).
+void applyEndlessScale(CombatEnemy& e, const EndlessZoneDef& z, int petLevel, int depth = 0,
+                       uint32_t roll = 0);
 
 // What a DIVE enemy knows at `depth`: two distinct ids drawn from that depth's rung
 // (deepweb_dive/area.h documents the rungs and the boss-move gate). Split out from
-// applyDeepWebScale so the depth→kit rule can be tested without building an enemy.
+// applyEndlessScale so the depth→kit rule can be tested without building an enemy.
 std::vector<const char*> deepWebMoveIds(int depth, uint32_t roll);
 
 // The depth ramp's Bits half. normalBitsReward is keyed to diffPips/stage-rank and cannot
-// see the level bonus applyDeepWebScale grants XP through, so a deep dive would otherwise
-// pay flat Bits forever. Mirrors the same logarithmic curve onto Bits: returns a percentage
-// (100 = unchanged) the caller multiplies the rolled Bits by, clamped to
-// kDeepWebDepthBitsMaxPct. `depth` clamps at 0.
-int deepWebDepthBitsPct(int depth);
-
-// The CRAWL's half of the same job, on its own constants (darkweb_crawl/area.h): the same
-// curve shape, steeper per rung and with a higher ceiling. Its own entry point, like
-// applyDarkWebScale, because the two zones are tuned for different players. `depth` clamps
-// at 0.
-int darkWebDepthBitsPct(int depth);
+// see the level bonus applyEndlessScale grants XP through, so a deep run would otherwise
+// pay flat Bits forever. The same logarithmic curve as a percentage (100 = unchanged) the
+// caller multiplies the rolled Bits by, clamped to the row's ceiling. `depth` clamps at 0.
+int endlessBitsPct(const EndlessZoneDef& z, int depth);
 
 // A boss run. `rounds` is the ordered gauntlet: a single boss is a gauntlet of length 1;
 // a multi-boss run fights them back-to-back with Health carried across. `stageRank` is the
@@ -1285,11 +1272,10 @@ const std::vector<const char*>& subAreaMovePool(int area, int sub);
 const std::vector<const char*>& areaGauntletMovePool(int area);
 // The whole area: every sub-area's pool and the gauntlet's, as one list.
 const std::vector<const char*>& areaMovePool(int area);
-// The two endless zones. The dive's pool spans every depth rung plus the deep pool past
-// kDeepWebBossMoveDepth; the crawl fights at that deep pool from its first step, so it
-// carries the smaller list and not a copy of the dive's.
-const std::vector<const char*>& deepWebMovePool();
-const std::vector<const char*>& darkWebMovePool();
+// An endless zone (an index into kEndlessZones): every depth rung its kits climb through
+// and the deep pool past kDeepWebBossMoveDepth. A zone that starts at the deep pool carries
+// that smaller list.
+const std::vector<const char*>& endlessMovePool(int zone);
 
 // Combat Bits payout, keyed to the opponent's stage-rank R. A NORMAL opponent pays a random
 // integer in [R, R²]; a BOSS rolls that range R times and sums, a gauntlet accruing one

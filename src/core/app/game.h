@@ -152,6 +152,8 @@
 
 namespace mal {
 
+enum class ExploreBadgeMode;   // core/ui/expl_screen.h
+
 struct SpriteData;
 // A flowed reader's row (core/ui/prose_page.h). Named here only as the return type of
 // the row builders below, per the include note above.
@@ -484,43 +486,25 @@ public:
     // the walk's A+C control overlay (drawExploreControl).
     int exploreXpEfficiencyPct() const override;
     // What ONE wild win in `sector` pays before the level-difference curve scales it: the
-    // flat base on every rung of the ladder and in the dive, and a multiple of it in the
-    // CRAWL, whose runs are too short to ever reach the paying end of a depth curve
-    // (kDarkWebXpPct, darkweb_crawl/area.h). Keyed by the sector rather than by
-    // inDarkWebCrawl() so a walk that has since been stopped still prices as the zone it
-    // was aimed at, the same reason exploreXpEfficiencyPct reads the sector directly.
+    // flat base on every rung of the ladder, and an endless zone's own share of it
+    // (EndlessPay::xpPct). Keyed by the sector rather than by the live walk, so a walk that
+    // has been stopped still prices as the zone it was aimed at.
     static int wildWinXpBase(int sector);
-    // the endless DeepWeb Dive (terminal zone) is armed. It's an explore mode
-    // on the virtual kDeepWebSector: no sub-area/boss, enemies scale to the pet.
-    bool inDeepWebDive() const override {
-        return walk_.active && walk_.sector == kDeepWebSector;
+    // The endless zone this walk is in (content/areas/endless_zone.h), or null on the
+    // ladder and with no walk running.
+    const EndlessZoneDef* walkZone() const {
+        return walk_.active ? endlessZone(walk_.sector) : nullptr;
     }
-    // ...and the DARKWEB CRAWL, the terminal one. Same idle-background walk on its own
-    // virtual sector, but every fight in it runs with the A+C picker scrambled,
-    // because the Silk Lode's apex rider stays on (darkweb_crawl/area.h).
-    bool inDarkWebCrawl() const {
-        return walk_.active && walk_.sector == kDarkWebSector;
-    }
-    // Either endless zone: the two share the walk, the depth streak and the "a loss ends
-    // the run" rule, and differ in what they field and what they take from you. Callers
-    // that mean "no sub-area ladder here" want this rather than one of the two above.
-    bool inEndlessZone() const override { return inDeepWebDive() || inDarkWebCrawl(); }
-    // The crawl's unlock: the area whose shrine holds the portal has been CLEARED.
-    bool darkWebUnlocked() const {
-        return op_.world.areaCleared(areaIndexById(kDarkWebUnlockAreaId));
-    }
-    int bestDarkWebDepth() const { return pet_.bestDarkWebDepth; }
-    // The DeepWeb Dive's unlock: has the ladder reached kDeepWebUnlockAreaId? The SAME
-    // linear gate every area answers to (explSectorOpen over the cleared areas), asked of
-    // one named rung, so the dive needs no unlock flag of its own. The arena works the
-    // same way. An id that resolves to nothing leaves the zone locked rather than opening
-    // it by accident, which is the safe direction for a typo to fail in.
-    bool deepWebUnlocked() const {
-        const int a = areaIndexById(kDeepWebUnlockAreaId);
-        if (a < 0) return false;
-        if (a == 0) return true;
-        return op_.world.areaCleared(a - 1);
-    }
+    bool inEndlessZone() const override { return walkZone() != nullptr; }
+    // The name of the area or zone last walked: a Wi-Fi event's banner.
+    const char* walkSectorName() const override;
+    // ...and the Dive by name, for its gear: the bells, the Deep-Learning modules and
+    // AUTO-REDIVE reach no other zone.
+    bool inDeepWebDive() const override { return walkZone() == &kDeepWebDive; }
+    // Has the ladder opened this zone (an index into kEndlessZones)?
+    bool zoneOpen(int zone) const;
+    // What the walk badge's right field is reporting.
+    ExploreBadgeMode exploreBadgeMode() const;
     // is hands-off auto-explore paused because the pet is too fragmented
     // (battle fatigue climbed frag into the danger band)? The mode stays armed; a
     // defrag drops frag back below the gate and stepping resumes.
@@ -682,8 +666,7 @@ public:
     // asking what THAT fight pays, not what the whole zone holds.
     int areaGauntletMovesToLearn(int area) const override;
     int subAreaMovesToLearn(int area, int sub) const override;
-    int deepWebMovesToLearn() const override;
-    int darkWebMovesToLearn() const override;
+    int endlessMovesToLearn(int zone) const override;
     // The open Wi-Fi event (core/model/wifi_event.h), or null with none.
     const WifiEvent* wifiEvent() const override { return wifi_ ? &*wifi_ : nullptr; }
     int networksSeen() const { return op_.networksSeen; }         // lifetime, dedup'd
@@ -1676,7 +1659,7 @@ public:
     bool recipeKnown(const char* outputId) const;
     // The deepest DeepWeb Dive this SPECIES has ever reached on this device (save v40),
     // 0 if it never dived. Per-species rather than per-pet, so the record outlives the
-    // individual: the pet's own in-progress best is bestDeepWebDepth() above.
+    // individual: the pet's own in-progress best is Pet::bestDepth.
     int speciesDeepestDive(const char* creatureId) const {
         return op_.shelves.deepestDive(creatureId);
     }
@@ -1887,10 +1870,12 @@ public:
     void addFightXp(int xp);
     void gainBond(BondSource s, int bp);             // and a heart over the pet if it rose
     void startExplore(int sector, int sub) override;         // arm a sub-area → idle background mode
-    void startDeepWebDive();                         // arm the mid-game endless zone
-    void startDarkWebCrawl() override;                        // ...and the terminal one
+    void startEndlessZone(int zone);   // arm one of kEndlessZones at depth 0, if it is open
+    void startDeepWebDive();           // ...or the dive, which takes over the gear armed for it
+    // EXPL's ENDLESS list picked `zone`: the dive offers its gear first.
+    void enterEndlessZone(int zone) override;
     void returnToExplore() override;                // event/fight → back to idle, mode continues
-    void offerThenDive() override;           // the EXPL list's dive row: offer, else dive now
+    void offerThenDive();                    // the EXPL list's dive row: offer, else dive now
     // DIVE PREP's standing loadout and AUTO-REDIVE (Operator::dive).
     const DiveLoadout& diveLoadout() const override { return op_.dive; }
     void toggleAutoRedive() override;
@@ -1910,13 +1895,13 @@ public:
     }
     DiveArming& diveArming() { return inDeepWebDive() ? walk_.dive : pet_.armed.nextDive; }
     // The depth a dive would actually START at right now (-1 = nothing armed), with the
-    // Checkpoint sentinel resolved through pet_.bestDeepWebDepth exactly as startDeepWebDive()
+    // Checkpoint sentinel resolved through pet_.bestDepth exactly as startDeepWebDive()
     // resolves it. Anything COMPARING bells reads this rather than the raw field: the
     // sentinel is a negative number, so a raw compare sorts a live Checkpoint arming below
     // "nothing armed" and lets a shallower bell overwrite it. The downgrade paid for
     // with an item that the inert check (itemUseIsInert) exists to refuse.
     int armedDeepWebStartDepth() const {
-        if (pet_.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest) return pet_.bestDeepWebDepth;
+        if (pet_.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest) return pet_.bestDepth[kDeepWebZone];
         return pet_.armed.deepWebStartDepth;
     }
     void startShiboleet();
@@ -1924,7 +1909,7 @@ public:
     // path.
     void unlockTitle(int sector);
     // MODS earn path. rollAreaModId draws a rarity-weighted id from an area's
-    // loot table (area 0..kAreaCount-1 or kDeepWebSector); rollAnyModId draws globally
+    // loot table (a ladder area or an endless zone's sector); rollAnyModId draws globally
     // (Epic cache jackpot); grantMod adds the spare if there is room for it under
     // modStorageCap() and logs either way. Drop sites: boss clears, DeepWeb wins,
     // Epic sealed caches.
@@ -2260,6 +2245,7 @@ private:
     void autoProgressStep();
     void autoProgressAdvance(int area, int sub);
     int nextOpenArea(int area) const;
+    void armWalk(ExploreWalk walk);                 // start `walk` on the idle habitat
     void doExploreStep();                           // one guaranteed-event step
     // Auto Backup / Continuous Auto-Backup (Rig Shop g/h): re-arm the Backup
     // Drive death-save for free if `gateRow`'s upgrade is owned and it isn't already
@@ -2387,7 +2373,6 @@ private:
     void startWifiEvent();
     void resolveWifiOutcome();
     // WifiHost.
-    const char* walkSectorName() const override;
     void restartEventHold() override { walk_.eventBeat = 0; }
     void playOutWifiEvent() override { resolveWifiOutcome(); }
     // Real-network discovery resolution: the sole place a real network is

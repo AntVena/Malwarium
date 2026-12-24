@@ -27,7 +27,7 @@ struct SubFlags {
     }
 };
 
-// Past the lead rows (the two endless zones), then one block per area.
+// Past the lead rows (the endless zones), then one block per area.
 int areaHeaderRow(int area) { return kExplLeadRows + area * kExplRowsPerArea; }
 
 int walkSector(const ExplHost& host) {
@@ -49,8 +49,7 @@ ExplListView worldView(const ExplHost& host) {
     v.areaCleared = host.operatorRecord().world.sectorCleared;
     v.exploringSector = walkSector(host);
     v.exploringSub = walkSub(host);
-    v.bestDeepWebDepth = host.petRecord().bestDeepWebDepth;
-    v.bestDarkWebDepth = host.petRecord().bestDarkWebDepth;
+    for (int z = 0; z < kEndlessZoneCount; ++z) v.bestDepth[z] = host.petRecord().bestDepth[z];
     v.tourneyRunning = host.tourneyRunning();
     v.tourneyAlive = tourneyAliveCount(host.tourneyAlive());
     v.tourneyRound = host.tourneyRound();
@@ -84,7 +83,7 @@ void ExplScreen::open(const ExplHost& host) {
         } else if (host.inEndlessZone()) {
             cat_ = ExplCat::Endless;
             navArea_ = -1;
-            row_ = walk.sector == kDeepWebSector ? 0 : 1;
+            row_ = walk.sector - kAreaCount;
             if (rowLandable(host, row_)) return;
         }
     }
@@ -146,7 +145,7 @@ void ExplScreen::onRows(ExplHost& host, const ButtonEvent& ev) {
     } else if (ev.button == Button::B) {
         if (row_ < 0 || row_ >= n || !rowLandable(host, row_)) return;
         // STORY's own level, on an area header: drill in to the area's first landable
-        // row. ENDLESS's two rows have nothing to drill into and act directly.
+        // row. ENDLESS's rows have nothing to drill into and act directly.
         if (cat_ == ExplCat::Story && navArea_ < 0) {
             navArea_ = explRowArea(row_);
             for (int r = 0; r < n; ++r)
@@ -159,10 +158,8 @@ void ExplScreen::onRows(ExplHost& host, const ButtonEvent& ev) {
             case ExplRowState::AreaBossReady:
             case ExplRowState::AreaCleared:     host.startAreaBoss(area); break;
             case ExplRowState::SubBossReady:    host.startSubAreaBoss(area, sub); break;
-            case ExplRowState::DeepWebOpen:
-            case ExplRowState::DeepWebDiving:   host.offerThenDive(); break;   // bells first
-            case ExplRowState::DarkWebOpen:
-            case ExplRowState::DarkWebCrawling: host.startDarkWebCrawl(); break;
+            case ExplRowState::EndlessOpen:
+            case ExplRowState::EndlessRunning:  host.enterEndlessZone(explRowZone(row_)); break;
             default:
                 host.startExplore(area, sub);                  // arm or re-arm
                 host.explainFirstWalk();
@@ -193,7 +190,7 @@ void ExplScreen::draw(Framebuffer& fb, const ExplHost& host) const {
     v.streakWins = host.exploreWalk().streak;
     v.winsToBoss = kExploreStreakToBoss;
     // Only the rows this level draws are counted: STORY's zone list pays for the area
-    // pools, an open area for its own five rungs, ENDLESS for its two, and the picker,
+    // pools, an open area for its own five rungs, ENDLESS for its zones, and the picker,
     // which draws no zone rows, for none. Everything else stays 0, which is what a row
     // nobody is looking at is worth.
     int areaLearn[kExplSectors] = {};
@@ -206,8 +203,8 @@ void ExplScreen::draw(Framebuffer& fb, const ExplHost& host) const {
     } else if (cat_ == ExplCat::Story) {
         for (int a = 0; a < kExplSectors; ++a) areaLearn[a] = host.areaMovesToLearn(a);
     } else if (cat_ == ExplCat::Endless) {
-        v.deepWebMovesToLearn = host.deepWebMovesToLearn();
-        v.darkWebMovesToLearn = host.darkWebMovesToLearn();
+        for (int z = 0; z < kEndlessZoneCount; ++z)
+            v.endlessMovesToLearn[z] = host.endlessMovesToLearn(z);
     }
     v.areaMovesToLearn = areaLearn;
     v.gauntletMovesToLearn = gauntletLearn;

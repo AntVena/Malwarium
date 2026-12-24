@@ -89,13 +89,6 @@ const char* const kDeepWebWildAttackMoveId = "exit_node";
 const char* const kDeepWebWildDefendMoveId = "onion_layer";
 const int kDeepWebWildDefendDepth = 12;
 
-// The dive's EXPL row glyph. The terminal zone is no AreaDef, so it names its own
-// art here rather than inheriting the ICON_SECTOR_<AREA_ID> convention off a row it
-// doesn't have: same reason its pool and scaling constants live here.
-const char* const kDeepWebIcon = "ICON_SECTOR_DEEPWEB_DIVE";
-const char* const kDeepWebName = "DEEPWEB DIVE";
-const char* const kDeepWebBadge = "DEEPWEB";
-
 // The Dive's CHAPTERS (core/content/story.h), wire 25. Only the arrival can fire: an
 // endless zone has no gauntlet to open or close. The Dive opens as the ladder reaches the
 // Net-Sea, so it picks up the cable that chapter follows along the sea floor.
@@ -112,15 +105,10 @@ const StoryPanelDef kDiveIntroPanels[] = {
      "The malbeasts grow older and stronger the further down you go, and the cable never "
      "reaches a floor. However deep your pet gets, there is always more of it below."},
 };
-}  // namespace
-
-const AreaStoryDef kStoryDeepWeb = {{
-    {/*wire=*/25, "THE DIVE: THE DROP", kDiveIntroPanels, arrLen(kDiveIntroPanels)},
-}};
 
 // The dive's mod pool: earned from milestone wins in the endless zone, the
 // defensive/build-around endgame Epics.
-const char* const kAreaModsDeepWeb[] = {
+const char* const kModPool[] = {
     "deadman_switch", "raid_mirror",  "ecc_memory",       "load_balancer",
     // One hard-gated line build-around per line: the dive is where they all live, so
     // reaching it is what opens the deep end of every line at once.
@@ -128,7 +116,6 @@ const char* const kAreaModsDeepWeb[] = {
     "mutation_engine",
     "backup_uplink",
 };
-const int kAreaModsDeepWebCount = arrLen(kAreaModsDeepWeb);
 
 // The dive's WILD-win drop table. Same staple set every area's row carries, plus the
 // dive's own Merge Hub ingredient.
@@ -140,10 +127,35 @@ const int kAreaModsDeepWebCount = arrLen(kAreaModsDeepWeb);
 // farm handing out the one item class that rewrites a pet's raising would be selling
 // exactly what that reasoning says nothing may sell. They are the DARKWEB CRAWL's now
 // (darkweb_crawl/area.cpp), which is the end of the map.
-const LootEntry kWildLootDeepWeb[] = {
+const LootEntry kWildLoot[] = {
     {"dyno_nuggets"}, {"tortilla_chip"}, {"backup_drive"}, {"disk_scrubber"},
     {"pwnzu_sauce"},
 };
-const int kWildLootDeepWebCount = arrLen(kWildLootDeepWeb);
+}  // namespace
+
+const EndlessZoneDef kDeepWebDive = {
+    "DEEPWEB DIVE",
+    /*badge=*/"DEEPWEB",
+    "ICON_SECTOR_DEEPWEB_DIVE",
+    SceneId::DeepWebDive,
+    {"> DIVE", "DIVING", "A ZONE  B DIVE  C BACK", "ENDLESS - BEST DEPTH %d",
+     "ENDLESS - NO DIVE YET"},
+    // Net-Sea Crossing rather than somewhere deeper because the dive is where a pet goes
+    // to grow, and a zone that scales to the pet needs no rung of its own to sit behind.
+    // Reaching the third area is the point a player has a pet worth diving with. A gate on
+    // the whole ladder would move further away with every area added.
+    "net_sea_crossing",
+    /*opensOnClear=*/false,
+    /*wilds=*/{nullptr, nullptr},
+    {kDeepWebEnemyLevelOffset, kDeepWebDepthLevelPerLog2, kDeepWebRampFreeDepth,
+     kDeepWebBudgetPct, kDeepWebDepthPointsPerN, /*kitDepth=*/0},
+    {/*xpPct=*/100, kDeepWebDepthBitsPctPerLog2, kDeepWebDepthBitsMaxPct, /*sigilEvery=*/0},
+    /*scrambled=*/false,
+    kModPool,
+    arrLen(kModPool),
+    kWildLoot,
+    arrLen(kWildLoot),
+    {{{/*wire=*/25, "THE DIVE: THE DROP", kDiveIntroPanels, arrLen(kDiveIntroPanels)}}},
+};
 
 }  // namespace mal

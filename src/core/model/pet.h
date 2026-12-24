@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "tunables.h"   // kLevelStatCount, kMaxMoveSlots
+#include "core/content/areas/endless_zone.h"
 #include "core/content/defs.h"
 #include "core/model/dying_window.h"
 #include "core/model/explore_walk.h"   // DiveArming
@@ -104,10 +105,9 @@ struct Pet {
     std::vector<const ItemDef*> foodsEaten;
     PetGrants grants;
     UsbPatch usb;
-    // Its deepest DeepWeb Dive (save v35), which the Checkpoint Bell targets, and its
-    // deepest DarkWeb Crawl, kept apart because a crawl depth is worth more.
-    int bestDeepWebDepth = 0;
-    int bestDarkWebDepth = 0;
+    // Its deepest run in each endless zone, in kEndlessZones order, kept apart because a
+    // depth in one is not worth a depth in another. The Checkpoint Bell targets the dive's.
+    int bestDepth[kEndlessZoneCount] = {};
     int generation = 0;    // its ordinal among every egg laid
     int defragCount = 0;   // successful defrags (save v16)
 

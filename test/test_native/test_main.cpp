@@ -473,6 +473,7 @@ int g_failures = 0;
     RUN(test_wifi_networks_seen_counter)          \
     RUN(test_wifi_sleeping_guardian_grants_loot)  \
     RUN(test_wifi_open_cache_grants_loot)         \
+    RUN(test_endless_walks_read_as_their_zone)    \
     RUN(test_endless_enemy_level_is_the_one_fought) \
     RUN(test_weighted_pick_draws_by_weight)       \
     RUN(test_wifi_awakened_guardian_enters_combat) \

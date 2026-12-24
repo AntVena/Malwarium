@@ -319,7 +319,7 @@ inline constexpr ItemDef kRareKitItems[] = {
 
     // Checkpoint Bell: the Backdoor Bell's ultimate cousin, instead of a fixed depth,
     // it warps the next DeepWeb Dive straight to THIS PET's own best-ever depth
-    // (SetDeepWebStartDepthToBest reads bestDeepWebDepth_ at dive-start), never any
+    // (SetDeepWebStartDepthToBest reads Pet::bestDepth at dive-start), never any
     // other pet's or the device's frontier.
     {"zeroday_bell", "Checkpoint Bell", ItemDef::Type::Tool,
      ItemDef::Rarity::Epic,

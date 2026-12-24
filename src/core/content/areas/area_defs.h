@@ -28,6 +28,7 @@
 
 #include <cstdint>
 
+#include "core/content/areas/endless_zone.h"
 #include "core/content/defs.h"  // LootEntry: an area's wild-win drop table
 #include "core/content/story.h"  // AreaStoryDef: an area also owns what it MEANS
 #include "core/render/scene_id.h"  // SceneId: an area names its backdrop the way it names its glyph
@@ -354,37 +355,8 @@ inline int areaTier(int idx) {
     return idx + 1;
 }
 
-// DeepWeb Dive: the always-last endless zone, unlocked once every real area is
-// cleared. It has no sub-ladder/boss/shop, just its own two loot pools: defined in
-// areas/deepweb_dive/area.cpp alongside the endless-scaling constants below (kept
-// beside the pool + boss-scaling code they exist for, rather than cross-cutting
-// tunables.h, since nothing outside DeepWeb reads them).
-extern const char* const kAreaModsDeepWeb[];
-extern const int kAreaModsDeepWebCount;
-extern const LootEntry kWildLootDeepWeb[];   // AreaDef::wildLootPool's stand-in
-extern const int kWildLootDeepWebCount;
-extern const char* const kDeepWebIcon;   // its EXPL row glyph (AreaDef::icon's stand-in)
-// ...and the two names an area reads off its own row: the EXPL row's title and the SHORT
-// one the walk badge and the story archive carry (AreaDef::name / ::badge's stand-ins).
-// Named here rather than spelled out at each of those three call sites for the reason
-// every other stand-in on this list exists: a zone with no row still has ONE place its
-// identity is stated.
-extern const char* const kDeepWebName;
-extern const char* const kDeepWebBadge;
-extern const AreaStoryDef kStoryDeepWeb;   // AreaDef::story's stand-in
-
-// The DARKWEB CRAWL's own stand-ins, defined in areas/darkweb_crawl/area.cpp.
-extern const char* const kAreaModsDarkWeb[];
-extern const int kAreaModsDarkWebCount;
-extern const LootEntry kWildLootDarkWeb[];
-extern const int kWildLootDarkWebCount;
-extern const char* const kDarkWebIcon;
-extern const char* const kDarkWebName;
-extern const char* const kDarkWebBadge;
-extern const AreaStoryDef kStoryDarkWeb;
-
-// The wild-win drop pool for `areaIdx` (0..kAreaCount-1 or kDeepWebSector), or an
-// empty pool if the index names neither. The one place the dive's standalone pool is
+// The wild-win drop pool for `areaIdx` (a ladder area or an endless zone's sector), or an
+// empty pool if the index names neither. The one place an endless zone's own pool is
 // reconciled with the ladder's rows, so a caller draws from a pool without knowing
 // which of the two shapes it came from: same job areaModTable does for mods.
 struct AreaLootTable { const LootEntry* rows; int count; };
@@ -405,36 +377,18 @@ inline int areaIndexById(const char* id) {
     return -1;
 }
 
-// Which area OPENING unlocks the DeepWeb Dive. Named by id and resolved through
-// areaIndexById, because the alternative ("every area is cleared") made the best
-// farming zone in the game a MOVING TARGET: each area ever added pushed it further away
-// and took it back from every save that already had it. Stated once, here, beside the
-// ladder it indexes into.
-//
-// Net-Sea Crossing rather than somewhere deeper because the dive is where a pet goes to
-// grow, and the ladder's own difficulty is what should gate the ladder: a zone that
-// scales to the pet needs no rung of its own to sit behind. Reaching the third area is
-// the point a player has a pet worth diving with.
-inline constexpr const char* kDeepWebUnlockAreaId = "net_sea_crossing";
+// The endless zones' sectors: one each past the last real area, so any
+// `0 <= idx < kAreaCount` test excludes them by construction and nothing has to know a
+// zone by name to skip it. The run state that carries a sector outlives any screen, so the
+// numbering sits here with the ladder it continues.
+constexpr int kDeepWebSector = kAreaCount + kDeepWebZone;
+constexpr int kDarkWebSector = kAreaCount + kDarkWebZone;
 
-// The sector index that MEANS DeepWeb: one past the last real area, so any
-// `0 <= idx < kAreaCount` test excludes it by construction and nothing has to know
-// the zone by name to skip it. It sits here with the ladder it indexes past rather
-// than in expl_screen.h, because the run state that carries it (Game's active
-// sector) outlives any screen: the picker just happens to draw a row for it.
-constexpr int kDeepWebSector = kAreaCount;
-
-// ...and the DARKWEB CRAWL, one past THAT: the terminal zone, reached through the portal
-// at THE SILK LODE's ZERO DAY SHRINE. Two virtual sectors rather than one, because they
-// are different zones and not two depths of the same one: the dive is the mid-game farm
-// and the crawl is the end of the map (darkweb_crawl/area.h). Both sit above kAreaCount
-// so every `0 <= idx < kAreaCount` test still excludes them by construction.
-constexpr int kDarkWebSector = kAreaCount + 1;
-
-// Which area CLEARING opens the crawl, named by id for the reason kDeepWebUnlockAreaId
-// is: a rung is not an identity. Clearing rather than reaching, because the portal is
-// behind the shrine's own boss.
-inline constexpr const char* kDarkWebUnlockAreaId = "silk_lode";
+// The endless zone at `sector`, or nullptr for a ladder area and anything out of range.
+inline const EndlessZoneDef* endlessZone(int sector) {
+    const int i = sector - kAreaCount;
+    return i >= 0 && i < kEndlessZoneCount ? kEndlessZones[i] : nullptr;
+}
 
 // The pet level both endless zones are FRAMED at: the level at which the tier-3 body
 // they roll is a fair fight with no stat points spent on it. Their budgets answer only
@@ -449,8 +403,8 @@ inline constexpr const char* kDarkWebUnlockAreaId = "silk_lode";
 constexpr int kEndlessParLevel = 18;
 
 inline AreaLootTable areaWildLootTable(int areaIdx) {
-    if (areaIdx == kDeepWebSector) return {kWildLootDeepWeb, kWildLootDeepWebCount};
-    if (areaIdx == kDarkWebSector) return {kWildLootDarkWeb, kWildLootDarkWebCount};
+    if (const EndlessZoneDef* z = endlessZone(areaIdx))
+        return {z->wildLootPool, z->wildLootPoolCount};
     // Bounds-checked rather than leaning on area()'s clamp-to-0: handing back area 0's
     // drop table for an out-of-range sector would be a silent wrong answer, where an
     // empty pool is a visible one (rollLootEntry returns nullptr and nothing drops).

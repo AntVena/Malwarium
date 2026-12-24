@@ -1,19 +1,13 @@
 #include "core/content/story.h"
 
 #include "core/content/areas/area_defs.h"
-#include "core/content/areas/darkweb_crawl/area.h"
-#include "core/content/areas/deepweb_dive/area.h"
 
 namespace mal {
 
-int storyZoneCount() { return kAreaCount + 2; }   // the ladder, the Dive, the Crawl
+int storyZoneCount() { return kAreaCount + kEndlessZoneCount; }
 
 const AreaStoryDef* storyZone(int sector) {
-    // The two endless zones first: their sector numbers sit one and two past the
-    // ladder, so testing them before the range check is what keeps the range check a
-    // plain "is this a rung".
-    if (sector == kDeepWebSector) return &kStoryDeepWeb;
-    if (sector == kDarkWebSector) return &kStoryDarkWeb;
+    if (const EndlessZoneDef* z = endlessZone(sector)) return &z->story;
     if (sector < 0 || sector >= kAreaCount) return nullptr;
     return &area(sector).story;
 }
@@ -49,8 +43,7 @@ const char* storyBeatWord(StoryBeat beat) {
 }
 
 const char* storyZoneBadge(int sector) {
-    if (sector == kDeepWebSector) return kDeepWebBadge;
-    if (sector == kDarkWebSector) return kDarkWebBadge;
+    if (const EndlessZoneDef* z = endlessZone(sector)) return z->badge;
     if (sector < 0 || sector >= kAreaCount) return "";
     // The same fallback AreaDef::badge documents: a row that authored no short name
     // reads as its display name whole, which fits only by luck and is measured by the

@@ -84,7 +84,10 @@ void Game::startWifiEvent() {
     nav_ = Nav::Wifi;
 }
 
-const char* Game::walkSectorName() const { return explSectorName(walk_.sector); }
+const char* Game::walkSectorName() const {
+    const EndlessZoneDef* z = endlessZone(walk_.sector);
+    return z ? z->name : explSectorName(walk_.sector);
+}
 
 void Game::resolveWifiOutcome() {
     // Playing the outcome out is the event's end, whatever comes after it.

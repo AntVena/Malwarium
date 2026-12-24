@@ -43,8 +43,7 @@ int Game::areaGauntletMovesToLearn(int area) const {
 int Game::subAreaMovesToLearn(int area, int sub) const {
     return movesToLearnIn(subAreaMovePool(area, sub));
 }
-int Game::deepWebMovesToLearn() const { return movesToLearnIn(deepWebMovePool()); }
-int Game::darkWebMovesToLearn() const { return movesToLearnIn(darkWebMovePool()); }
+int Game::endlessMovesToLearn(int zone) const { return movesToLearnIn(endlessMovePool(zone)); }
 
 bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
     // You learn a move by BEATING something that knows it. The pool is the defeated

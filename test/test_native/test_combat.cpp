@@ -1807,8 +1807,8 @@ void test_mod_content_rarity_tier() {
             for (int k = 0; k < area(a).modPoolCount; ++k)
                 if (std::strcmp(area(a).modPoolIds[k], m.id) == 0) { home = areaTier(a); break; }
         if (home < 0)                                  // DeepWeb-only: no ladder rung of
-            for (int k = 0; k < kAreaModsDeepWebCount; ++k)   // its own, so it states one
-                if (std::strcmp(kAreaModsDeepWeb[k], m.id) == 0) { home = kDeepWebModTier; break; }
+            for (int k = 0; k < kDeepWebDive.modPoolCount; ++k)   // its own, so it states one
+                if (std::strcmp(kDeepWebDive.modPoolIds[k], m.id) == 0) { home = kDeepWebModTier; break; }
         CHECK(home > 0);                               // every mod drops SOMEWHERE
         CHECK(m.powerTier == home);
     }
@@ -2029,8 +2029,8 @@ void test_mod_earn_tables_and_reqlevel() {
     for (int a = 0; a < kExplSectors; ++a)
         for (int k = 0; k < area(a).modPoolCount; ++k)
             CHECK(sampled.count(area(a).modPoolIds[k]) == 1);
-    for (int k = 0; k < kAreaModsDeepWebCount; ++k)
-        CHECK(sampled.count(kAreaModsDeepWeb[k]) == 1);
+    for (int k = 0; k < kDeepWebDive.modPoolCount; ++k)
+        CHECK(sampled.count(kDeepWebDive.modPoolIds[k]) == 1);
     // A mod's equip gate is its OWN, authored on the row, and the same for every copy:
     // there is no roll to land inside a band. Sampled off two real mods at opposite ends
     // of the ladder rather than named tiers, and asserted to be deterministic, which is

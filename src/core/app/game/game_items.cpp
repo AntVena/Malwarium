@@ -210,7 +210,7 @@ bool Game::itemUseIsInert(const ItemDef& d, const char*& why) const {
                 break;
             case ItemEffect::Kind::SetDeepWebStartDepthToBest:
                 ++armingEffects;
-                if (pet_.bestDeepWebDepth > armedDeepWebStartDepth()) return false;
+                if (pet_.bestDepth[kDeepWebZone] > armedDeepWebStartDepth()) return false;
                 if (!reason) reason = "DEEPER START ARMED";
                 break;
             // The pay bonus rides on the arming beside it, which already decides
@@ -477,7 +477,7 @@ void Game::applyItemEffects(const ItemDef& d) {
                 break;
             case ItemEffect::Kind::SetDeepWebStartDepthToBest:
                 // Checkpoint Bell: arm the next dive to start at THIS PET's own
-                // pet_.bestDeepWebDepth, resolved at dive-start (not here) so improving
+                // pet_.bestDepth[kDeepWebZone], resolved at dive-start (not here) so improving
                 // the record between now and then is never stale.
                 pet_.armed.deepWebStartDepth = PetArmed::kStartDepthUseBest;
                 pet_.armed.pendingDiveStartBonusPct = 0;

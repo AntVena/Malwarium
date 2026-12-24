@@ -1,6 +1,7 @@
 #include "core/content/areas/darkweb_crawl/area.h"
 
 #include "core/content/areas/area_defs.h"
+#include "core/content/areas/deepweb_dive/area.h"  // kDeepWebBossMoveDepth: its kits' floor
 
 namespace mal {
 
@@ -24,9 +25,7 @@ const int kDarkWebDepthBitsMaxPct = 768;
 // is never made to farm here instead.
 const int kDarkWebSigilEveryN = 16;
 
-const char* const kDarkWebIcon = "ICON_SECTOR_DARKWEB_CRAWL";
-const char* const kDarkWebName = "DARKWEB CRAWL";
-const char* const kDarkWebBadge = "DARKWEB";
+const char* const kDarkWebWilds[2] = {"anonymouse", "vulnture"};
 
 // The Crawl's CHAPTERS (core/content/story.h), wire 26, the arrival only, as the Dive's.
 // The Crawl opens once the Silk Lode is cleared, which ends with the operator plugged
@@ -43,32 +42,47 @@ const StoryPanelDef kCrawlIntroPanels[] = {
      "Everything along the threads is written in the language the malbeasts spoke. Your "
      "pet's Exploits come out in it too, and unless you can read it, you choose them blind."},
 };
-}  // namespace
-
-const AreaStoryDef kStoryDarkWeb = {{
-    {/*wire=*/26, "THE CRAWL: THE THREADS", kCrawlIntroPanels, arrLen(kCrawlIntroPanels)},
-}};
-
-const char* const kDarkWebWilds[2] = {"anonymouse", "vulnture"};
 
 // The terminal zone's shelf: the Lode's own rank-6 set, plus the Dive's hard-gated line
 // build-arounds. Reaching it opens the deep end of every line at once, which is what the
 // last zone on the map owes a player who got here without being able to read the menu.
-const char* const kAreaModsDarkWeb[] = {
+const char* const kModPool[] = {
     "crib_sheet",     "vault_door",       "spoof_relay",    "fork_farm",
     "false_flag",     "recompiler",       "phishing_rod",   "extortion_ledger",
     "ring_zero_shim", "replication_bus",  "mutation_engine",
 };
-const int kAreaModsDarkWebCount = arrLen(kAreaModsDarkWeb);
 
 // The staple set, plus the five unbuyable USBs, which drop here and nowhere else. They
 // ride with the TERMINAL slot on the map rather than with a particular zone: the price of
 // overruling how a pet was raised is a trip to the end of the map, and this is that end.
-const LootEntry kWildLootDarkWeb[] = {
+const LootEntry kWildLoot[] = {
     {"dyno_nuggets"}, {"tortilla_chip"}, {"backup_drive"}, {"disk_scrubber"},
     {"pwnzu_sauce"},
     {"sandbox_usb"}, {"bad_usb"}, {"signed_usb"}, {"halt_usb"}, {"eject_usb"},
 };
-const int kWildLootDarkWebCount = arrLen(kWildLootDarkWeb);
+}  // namespace
+
+const EndlessZoneDef kDarkWebCrawl = {
+    "DARKWEB CRAWL",
+    /*badge=*/"DARKWEB",
+    "ICON_SECTOR_DARKWEB_CRAWL",
+    SceneId::None,
+    {"> CRAWL", "CRAWLING", "A ZONE  B CRAWL  C BACK", "NOTHING IS NAMED - BEST %d",
+     "NOTHING DOWN HERE IS NAMED"},
+    // The portal is behind the shrine's own boss, so clearing the area is what opens it.
+    "silk_lode",
+    /*opensOnClear=*/true,
+    {kDarkWebWilds[0], kDarkWebWilds[1]},
+    {kDarkWebEnemyLevelOffset, kDarkWebDepthLevelPerLog2, /*foothold=*/0, kDarkWebBudgetPct,
+     kDarkWebDepthPointsPerN, /*kitDepth=*/kDeepWebBossMoveDepth},
+    {kDarkWebXpPct, kDarkWebDepthBitsPctPerLog2, kDarkWebDepthBitsMaxPct, kDarkWebSigilEveryN},
+    /*scrambled=*/true,
+    kModPool,
+    arrLen(kModPool),
+    kWildLoot,
+    arrLen(kWildLoot),
+    {{{/*wire=*/26, "THE CRAWL: THE THREADS", kCrawlIntroPanels,
+       arrLen(kCrawlIntroPanels)}}},
+};
 
 }  // namespace mal

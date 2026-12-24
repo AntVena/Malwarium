@@ -29,7 +29,7 @@ bool Game::offerRelevant(const ItemDef& d, OfferFor f) const {
                 // A Checkpoint Bell on a pet that has never been down would start the
                 // dive at 0: the item spent for nothing, so it isn't put forward.
                 if (e.kind == ItemEffect::Kind::SetDeepWebStartDepthToBest)
-                    return pet_.bestDeepWebDepth > 0;
+                    return pet_.bestDepth[kDeepWebZone] > 0;
             }
             return false;
     }
@@ -51,7 +51,7 @@ std::vector<const ItemDef*> Game::offerItems(OfferFor f) const {
 void Game::offerThenDive() {
     // AUTO DIVE GEAR at YES or NO answers DIVE PREP without a screen. ASK, and a rig
     // without the row, get DIVE PREP, which is how a player meets the loadout at all.
-    if (!deepWebUnlocked()) return;
+    if (!zoneOpen(kDeepWebZone)) return;
     if (op_.rig.serviceOwned(kRigRowAutoDiveGear) &&
         op_.rig.serviceMode(kRigRowAutoDiveGear) != ServiceMode::Ask) {
         startGearedDive();
@@ -104,7 +104,7 @@ int Game::diveSlotValue(const ItemEffect& e, DiveSlot s) const {
     switch (s) {
         case DiveSlot::Bell:
             if (e.kind == ItemEffect::Kind::SetDeepWebStartDepth) return e.magnitude;
-            if (e.kind == ItemEffect::Kind::SetDeepWebStartDepthToBest) return pet_.bestDeepWebDepth;
+            if (e.kind == ItemEffect::Kind::SetDeepWebStartDepthToBest) return pet_.bestDepth[kDeepWebZone];
             return 0;
         case DiveSlot::Device:
             return e.kind == ItemEffect::Kind::ArmDeepWebDepthMultiplier ? e.magnitude : 0;

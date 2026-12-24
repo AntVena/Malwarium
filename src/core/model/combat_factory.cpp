@@ -591,103 +591,69 @@ std::vector<const char*> deepWebMoveIds(int depth, uint32_t roll) {
 }
 
 namespace {
-// The dive's FOOTHOLD: the first kDeepWebRampFreeDepth wins do not push the enemy up at
-// all, so a dive opens as a flat parity fight and stays one long enough to be worth arming.
-// Subtracted from depth before the curve, so past the foothold the curve starts at its
-// beginning.
-int deepWebRampDepth(int depth) {
-    return depth > kDeepWebRampFreeDepth ? depth - kDeepWebRampFreeDepth : 0;
+// How far past the foothold a run is. Inside it a zone is a flat parity fight, long enough
+// to be worth entering. Subtracted before the curve, so past the foothold the curve starts
+// at its beginning.
+int rampDepth(const EndlessZoneDef& z, int depth) {
+    return depth > z.curve.foothold ? depth - z.curve.foothold : 0;
 }
 }  // namespace
 
-int deepWebEnemyLevel(int petLevel, int depth) {
-    return petLevel + kDeepWebEnemyLevelOffset +
-           kDeepWebDepthLevelPerLog2 * floorLog2(deepWebRampDepth(depth) + 1);
+int endlessEnemyLevel(const EndlessZoneDef& z, int petLevel, int depth) {
+    return petLevel + z.curve.levelOffset +
+           z.curve.levelPerLog2 * floorLog2(rampDepth(z, depth) + 1);
 }
 
-int darkWebEnemyLevel(int petLevel, int depth) {
-    // No foothold term: the pet that gets here cleared the whole ladder, and a flat stretch
-    // to stand on is what a farm gives you.
-    return petLevel + kDarkWebEnemyLevelOffset +
-           kDarkWebDepthLevelPerLog2 * floorLog2((depth > 0 ? depth : 0) + 1);
+CombatEnemy endlessWild(const EndlessZoneDef& z, uint32_t variantRoll) {
+    return wildMalbeastOf(z.wilds, kWildTopTier, variantRoll);
 }
 
-void applyDarkWebScale(CombatEnemy& e, int petLevel, int depth, uint32_t roll) {
+void applyEndlessScale(CombatEnemy& e, const EndlessZoneDef& z, int petLevel, int depth,
+                       uint32_t roll) {
     if (petLevel < 0) petLevel = 0;
     if (depth < 0) depth = 0;
-    // Same shape as the dive's below, on the crawl's own constants.
-    e.level = darkWebEnemyLevel(petLevel, depth);
-    e.hasLevel = true;
-    const int effLevel = e.level - kDarkWebEnemyLevelOffset;
-    const int surplus = effLevel > kEndlessParLevel ? effLevel - kEndlessParLevel : 0;
-    const int budget = surplus * kDarkWebBudgetPct / 100 + depth / kDarkWebDepthPointsPerN;
-    int points[kLevelStatCount] = {0, 0, 0, 0};
-    for (int i = 0; i < budget; ++i) {
-        lcgAdvance(roll);
-        ++points[(roll >> 16) % kLevelStatCount];
-    }
-    spendStatBudget(e, points);
-    // Kit: the dive's deep pool at its deepest rung (no depth ladder here), the dive's
-    // own wild pair, and the creature's signature. The move a win against it can teach,
-    // which no other kit in the crawl carries.
-    e.moveIds = deepWebMoveIds(kDeepWebBossMoveDepth, roll);
-    e.moveIds.push_back(kDeepWebWildAttackMoveId);
-    e.moveIds.push_back(kDeepWebWildDefendMoveId);
-    if (e.signatureMoveId) e.moveIds.push_back(e.signatureMoveId);
-}
-
-void applyDeepWebScale(CombatEnemy& e, int petLevel, int depth, uint32_t roll) {
-    if (petLevel < 0) petLevel = 0;
-    if (depth < 0) depth = 0;
-    // depth (the dive's current win-streak) folds in as a logarithmic bonus "effective
-    // level" on top of the pet's own, so a fresh dive is still today's parity fight,
-    // but pushing deeper gradually punches the pet up (wildWinXp's diff bonus, since
-    // enemyLevel now exceeds petLevel) and thickens Health/speed to match, without an
-    // endless zone runaway-scaling (floorLog2 flattens the curve at deep streaks).
+    // Depth is a logarithmic bonus "effective level" on top of the pet's own, so a fresh
+    // run is a parity fight and pushing deeper gradually punches the pet up (wildWinXp pays
+    // the difference) without the zone running away.
+    //
     // The isWild challenge buff still applies in makeEnemyCombatant. The Bits payout is
-    // keyed on diffPips and ignores this scale; see deepWebDepthBitsPct.
-    e.level = deepWebEnemyLevel(petLevel, depth);
+    // keyed on diffPips and ignores this scale; see endlessBitsPct.
+    e.level = endlessEnemyLevel(z, petLevel, depth);
     e.hasLevel = true;
-    const int rampDepth = deepWebRampDepth(depth);
-    const int effLevel = e.level - kDeepWebEnemyLevelOffset;
+    const int effLevel = e.level - z.curve.levelOffset;
 
     // A budget of points, spent at random: the same shape a pet's own growth takes (one
-    // point per level into one of four stats, game_combat.cpp's addCombatXp), so a dive
+    // point per level into one of four stats, game_combat.cpp's addCombatXp), so a zone's
     // enemy is built the way the player was, instead of a second curve to reason about.
-    // Rolled per point, so a shallow dive throws real variety (a glass cannon, a wall,
-    // a blur), and a deep one evens out as the count grows.
+    // Rolled per point, so a shallow run throws real variety (a glass cannon, a wall, a
+    // blur), and a deep one evens out as the count grows.
     //
-    // The LEVEL half answers only the pet's surplus over the level the zone is framed at.
-    // Spending against the whole level made the arriving pet fight an endgame body with a
-    // full level of points on top of it AND left the maxed pet fighting that same body
-    // with a budget its own stage growth had long outrun: one number producing both
-    // failures at opposite ends. A peer is whatever the pet has that the frame does not.
+    // The LEVEL half answers only the pet's surplus over the level the zones are framed at:
+    // a peer is whatever the pet has that the frame does not. Spent against the whole
+    // level, it is an endgame body with a full level of points on top for an arriving pet,
+    // and a budget a maxed pet's stage growth has long outrun.
     const int surplus = effLevel > kEndlessParLevel ? effLevel - kEndlessParLevel : 0;
     // The DEPTH half is what makes the zone endless in the honest sense: effLevel's own
-    // depth term is logarithmic and flattens into a fair fight a good build wins forever,
-    // and this one does not. It uses rampDepth so the foothold covers the whole ramp,
-    // where a dive is the same fight at every depth.
-    const int budget = surplus * kDeepWebBudgetPct / 100 +
-                       rampDepth / kDeepWebDepthPointsPerN;
+    // depth term flattens into a fair fight a good build wins forever, and this one does
+    // not. It waits out the foothold too, inside which every fight is the same.
+    const int budget = surplus * z.curve.budgetPct / 100 +
+                       rampDepth(z, depth) / z.curve.depthsPerPoint;
     int points[kLevelStatCount] = {0, 0, 0, 0};
     for (int i = 0; i < budget; ++i) {
         lcgAdvance(roll);
         ++points[(roll >> 16) % kLevelStatCount];
     }
-    // ...and what it fights WITH, drawn from the rung this depth has reached. Done here
-    // rather than at the call site so "a dive enemy" is one statement: the roster picked
-    // the body, the depth picked everything else about it.
-    e.moveIds = deepWebMoveIds(depth, roll);
-    // ...plus the dive's OWN pair, weighted by depth exactly as an area weights its own
-    // (deepweb_dive/area.h): the Attack from the first dive, the Defend once the zone has
-    // had a rung's worth of depth to establish itself. Appended rather than folded into
-    // the rungs so the dive's two moves survive kDeepWebBossMoveDepth, past which the boss
-    // pool replaces the rung and would otherwise take them with it.
+    // ...and what it fights WITH: the rung its kits are drawn at, plus the dive's own pair,
+    // weighted by depth as an area weights its own (deepweb_dive/area.h): the Attack from
+    // the first fight, the Defend once there is a rung's worth of depth. Appended rather
+    // than folded into the rungs so the two survive kDeepWebBossMoveDepth, past which the
+    // boss pool replaces the rung.
+    const int kitDepth = std::max(depth, z.curve.kitDepth);
+    e.moveIds = deepWebMoveIds(kitDepth, roll);
     e.moveIds.push_back(kDeepWebWildAttackMoveId);
-    if (depth >= kDeepWebWildDefendDepth) e.moveIds.push_back(kDeepWebWildDefendMoveId);
+    if (kitDepth >= kDeepWebWildDefendDepth) e.moveIds.push_back(kDeepWebWildDefendMoveId);
     // ...and the creature's signature, as on the ladder (applyWildSubAreaRamp): a wild met
-    // only down here is the only enemy that carries it, so without it the move could
-    // never be taught.
+    // only here is the only enemy that carries it, so this is where it can be learned.
     if (e.signatureMoveId) e.moveIds.push_back(e.signatureMoveId);
 
     spendStatBudget(e, points);
@@ -697,18 +663,10 @@ void applyDeepWebScale(CombatEnemy& e, int petLevel, int depth, uint32_t roll) {
 // only in the per-rung rate and the ceiling, so the arithmetic is written once: a second
 // copy is a second place for one zone's ramp to quietly stop being the other's shape.
 // Which constants go in is still each zone's own statement, below.
-static int endlessDepthBitsPct(int depth, int pctPerLog2, int maxPct) {
+int endlessBitsPct(const EndlessZoneDef& z, int depth) {
     if (depth < 0) depth = 0;
-    const int pct = 100 + floorLog2(depth + 1) * pctPerLog2;
-    return pct > maxPct ? maxPct : pct;
-}
-
-int deepWebDepthBitsPct(int depth) {
-    return endlessDepthBitsPct(depth, kDeepWebDepthBitsPctPerLog2, kDeepWebDepthBitsMaxPct);
-}
-
-int darkWebDepthBitsPct(int depth) {
-    return endlessDepthBitsPct(depth, kDarkWebDepthBitsPctPerLog2, kDarkWebDepthBitsMaxPct);
+    const int pct = 100 + floorLog2(depth + 1) * z.pay.bitsPctPerLog2;
+    return pct > z.pay.bitsMaxPct ? z.pay.bitsMaxPct : pct;
 }
 
 void applySimDummyLevelScale(CombatEnemy& e, int petLevel) {
@@ -943,20 +901,13 @@ std::vector<const char*> buildAreaMovePool(int areaIdx) {
     return out;
 }
 
-std::vector<const char*> buildDeepWebMovePool() {
+std::vector<const char*> buildEndlessMovePool(const EndlessZoneDef& z) {
+    // Every rung a run can still climb through from where the zone's kits start, the deep
+    // pool, and the dive's own pair, which every endless zone's enemies carry.
     std::vector<const char*> out;
-    for (int rung = 0; rung < kDeepWebMoveRungTotal; ++rung)
-        poolAdd(out, kDeepWebMoveRungs[rung], kDeepWebMoveRungCounts[rung]);
-    poolAdd(out, kDeepWebMovesBoss, kDeepWebMovesBossCount);
-    poolAdd(out, kDeepWebWildAttackMoveId);
-    poolAdd(out, kDeepWebWildDefendMoveId);
-    return out;
-}
-
-std::vector<const char*> buildDarkWebMovePool() {
-    // applyDarkWebScale draws the DEEP pool at every depth (there is no shallow end to
-    // the crawl), plus the dive's own pair, which it borrows.
-    std::vector<const char*> out;
+    if (z.curve.kitDepth < kDeepWebBossMoveDepth)
+        for (int rung = 0; rung < kDeepWebMoveRungTotal; ++rung)
+            poolAdd(out, kDeepWebMoveRungs[rung], kDeepWebMoveRungCounts[rung]);
     poolAdd(out, kDeepWebMovesBoss, kDeepWebMovesBossCount);
     poolAdd(out, kDeepWebWildAttackMoveId);
     poolAdd(out, kDeepWebWildDefendMoveId);
@@ -973,8 +924,7 @@ struct MovePoolCache {
 MovePoolCache kSubPools[kAreaCount][kSubAreasPerArea];
 MovePoolCache kGauntletPools[kAreaCount];
 MovePoolCache kAreaPools[kAreaCount];
-MovePoolCache kDeepWebPool;
-MovePoolCache kDarkWebPool;
+MovePoolCache kEndlessPools[kEndlessZoneCount];
 
 template <typename Build>
 const std::vector<const char*>& poolOf(MovePoolCache& c, Build build) {
@@ -1008,12 +958,10 @@ const std::vector<const char*>& areaMovePool(int areaIdx) {
     return poolOf(kAreaPools[areaIdx], [&] { return buildAreaMovePool(areaIdx); });
 }
 
-const std::vector<const char*>& deepWebMovePool() {
-    return poolOf(kDeepWebPool, [] { return buildDeepWebMovePool(); });
-}
-
-const std::vector<const char*>& darkWebMovePool() {
-    return poolOf(kDarkWebPool, [] { return buildDarkWebMovePool(); });
+const std::vector<const char*>& endlessMovePool(int zone) {
+    if (zone < 0 || zone >= kEndlessZoneCount) zone = 0;
+    return poolOf(kEndlessPools[zone],
+                  [&] { return buildEndlessMovePool(*kEndlessZones[zone]); });
 }
 
 // Bits payout. randInt(R, R²): one uniform draw in the inclusive range.
@@ -1258,7 +1206,7 @@ Combatant makeEnemyCombatant(const ContentRegistry& reg, const CombatEnemy& spec
     c.lockResist = c.lockResistFloor = spec.lockResist;
     c.powerMultPct = spec.powerMultPct;
     // Taken from the spec as it is: the Defence curve never reaches immunity, so a rolled
-    // dive enemy (applyDeepWebScale) spending a pile of points here is still hurtable.
+    // dive enemy (applyEndlessScale) spending a pile of points here is still hurtable.
     c.defense = spec.defense;
     if (spec.isWild) {                              // wild-encounter challenge buff
         c.maxHealth = c.maxHealth * kWildEnemyHealthPct / 100;

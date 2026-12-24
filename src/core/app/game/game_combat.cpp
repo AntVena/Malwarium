@@ -62,7 +62,8 @@ Combatant Game::buildPlayerCombatant() {
     // finishBossRound (Combatant::itemShieldFired) to clear pet_.armed.backupShieldUntilMs early.
     if (pet_.armed.backupShieldUntilMs != 0 && lifetimeUptimeMs() < pet_.armed.backupShieldUntilMs)
         p.itemShield = true;
-    if (inDarkWebCrawl() && p.mods.mag(ModEffect::ScrambleWard) <= 0)
+    if (const EndlessZoneDef* z = walkZone();
+        z && z->scrambled && p.mods.mag(ModEffect::ScrambleWard) <= 0)
         p.scrambleTurns = kScrambleWholeFight;
     // Per-pet stat points: additive into the combat maths, stacking with the branch
     // multipliers and mods. Shared with the duel path's remote-fighter rebuild
@@ -235,28 +236,24 @@ void Game::finishCombat() {
                     walk_.sub >= 0 && walk_.sub < kExplSubAreas &&
                     !op_.world.subCleared[walk_.sector][walk_.sub])
                     op_.world.subBossUnlocked[walk_.sector][walk_.sub] = true;
-                // In the endless DeepWeb Dive the streak IS the DEPTH. Two records get
-                // it: the pet's own (read back by the Checkpoint Bell) and its species'
-                // record, which outlives the pet and feeds the depth achievements
-                // (device best, best per line, and how many species have been taken
-                // deep).
-                if (inDeepWebDive()) {
-                    if (walk_.streak > pet_.bestDeepWebDepth) pet_.bestDeepWebDepth = walk_.streak;
-                    recordSpeciesDive(pet_.creature, walk_.streak);
-                }
-                // The crawl keeps its own record and pays the thing it exists to pay: a
-                // SIGIL every kDarkWebSigilEveryN wins. It is credited as a spent shake
-                // rather than as a free letter, so the two doors onto the Cant meet in one
-                // ledger and the aerial's captures are never devalued by the zone.
-                if (inDarkWebCrawl()) {
-                    if (walk_.streak > pet_.bestDarkWebDepth) pet_.bestDarkWebDepth = walk_.streak;
-                    if (kDarkWebSigilEveryN > 0 && walk_.streak > 0 &&
-                        walk_.streak % kDarkWebSigilEveryN == 0 &&
-                        sigilsKnown() < kCantSigils) {
+                // In an endless zone the streak IS the DEPTH, and the pet keeps its best
+                // in each.
+                if (const EndlessZoneDef* z = walkZone()) {
+                    int& best = pet_.bestDepth[walk_.sector - kAreaCount];
+                    if (walk_.streak > best) best = walk_.streak;
+                    // A sigil the zone teaches is credited as a spent shake rather than as
+                    // a free letter, so the two doors onto the Cant meet in one ledger and
+                    // the aerial's captures are never devalued by the zone.
+                    if (z->pay.sigilEvery > 0 && walk_.streak > 0 &&
+                        walk_.streak % z->pay.sigilEvery == 0 && sigilsKnown() < kCantSigils) {
                         op_.cant.learnNextSigil();
                         log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
                     }
                 }
+                // The dive's depth is its species' record too, which outlives the pet and
+                // feeds the depth achievements (device best, best per line, and how many
+                // species have been taken deep).
+                if (inDeepWebDive()) recordSpeciesDive(pet_.creature, walk_.streak);
             }
         } else if (fight_.combat.lostOrDrawn()) {
             // A loss ends the run: a draw is one. What rode along with it ends with it.
@@ -385,19 +382,10 @@ void Game::fillLoadout() {
 CombatEnemy Game::rollWild() {
     CombatEnemy wild;
     lcgAdvance(rng_);                    // roster variant roll
-    if (inEndlessZone()) {
-        // Both endless zones field a tier-3 pair (the crawl its own, kDarkWebWilds) and
-        // scale it to the PET's level, ramped by the run's current win-streak
-        // (walk_.streak) so pushing deeper gradually punches the pet up instead of
-        // sitting at flat parity forever. The dive's curve has a foothold and spends a
-        // fraction of a level's stat points; the crawl's has neither.
-        wild = inDarkWebCrawl() ? wildMalbeastOf(kDarkWebWilds, 3, rng_ >> 16)
-                                : wildMalbeast(3, rng_ >> 16);
+    if (const EndlessZoneDef* z = walkZone()) {
+        wild = endlessWild(*z, rng_ >> 16);
         lcgAdvance(rng_);                // the zone's stat/kit roll
-        if (inDarkWebCrawl())
-            applyDarkWebScale(wild, pet_.level, walk_.streak, rng_);
-        else
-            applyDeepWebScale(wild, pet_.level, walk_.streak, rng_);
+        applyEndlessScale(wild, *z, pet_.level, walk_.streak, rng_);
     } else {
         wild = wildMalbeastIn(walk_.sector, rng_ >> 16);     // the area's pair
         applyWildSubAreaRamp(wild, walk_.sector, walk_.sub);  // depth ramp

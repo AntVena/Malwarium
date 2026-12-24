@@ -286,18 +286,24 @@ separate number from `ItemDef::bitsPrice` (`defs.h`), the item's own reference p
 'Pedia's listed price, and the generic "is this item shop-sellable at all" signal. The two
 can diverge on purpose, and no rule keeps them equal.
 
-## DeepWeb Dive is not an AreaDef
+## An endless zone is an EndlessZoneDef
 
-The DeepWeb Dive is the always-last endless zone (`kDeepWebSector`, one past the real
-ladder): it has no sub-area ladder, no boss, no shop, so an `AreaDef` doesn't fit it. Its
-mod pool (`kAreaModsDeepWeb`), its endless-scaling constants (`kDeepWebEnemyLevelOffset`
-and friends) and its move rungs live in `areas/deepweb_dive/{area.cpp,area.h}`
-instead of the cross-cutting `tunables.h`, because nothing outside the dive reads them,
-following the same "single-entity magnitude lives on that entity" rule as an AreaDef.
+The DeepWeb Dive and the DarkWeb Crawl have no sub-area ladder, no boss and no shop, so an
+`AreaDef` doesn't fit them. Each is a row of its own type, `EndlessZoneDef`
+(`areas/endless_zone.h`): its names, scene, unlock, wild pair, depth curve, payouts, pools
+and chapter. The walk, the fight builder, the payouts, the story archive and the EXPL list
+read the row and never ask which zone it is, so a difference between two zones is a field.
+The numbers that were measured keep their reasoning in the zone's own `area.h`, not in the
+cross-cutting `tunables.h`, following the same "single-entity magnitude lives on that
+entity" rule as an AreaDef.
 
-It is also the only zone whose enemies are **rolled rather than authored**. A dive enemy
+To add one: a folder with its row, an entry on the **end** of `kEndlessZones` (its place is
+its sector past the ladder), and a save field for its best depth in `Pet::stored`/`thawed`,
+since `Pet::bestDepth` holds one per zone.
+
+Its enemies are **rolled rather than authored**. An endless enemy
 takes a body from the tier-3 roster and gets everything else from depth: a BUDGET of stat
-points spent at random across the same four stats a pet levels (`applyDeepWebScale`), and a
+points spent at random across the same four stats a pet levels (`applyEndlessScale`), and a
 KIT drawn from the depth's move rung (`deepWebMoveIds`). Two rules constrain that, and both
 exist to protect something outside the dive:
 

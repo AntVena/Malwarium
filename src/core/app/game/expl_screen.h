@@ -38,16 +38,14 @@ public:
     virtual int areaMovesToLearn(int area) const = 0;
     virtual int areaGauntletMovesToLearn(int area) const = 0;
     virtual int subAreaMovesToLearn(int area, int sub) const = 0;
-    virtual int deepWebMovesToLearn() const = 0;
-    virtual int darkWebMovesToLearn() const = 0;
+    virtual int endlessMovesToLearn(int zone) const = 0;
     virtual int screenBeat() const = 0;
 
     virtual void startExplore(int sector, int sub) = 0;
     virtual void explainFirstWalk() = 0;   // the walk's tip card, the first time one is armed
     virtual void startAreaBoss(int area) = 0;
     virtual void startSubAreaBoss(int area, int sub) = 0;
-    virtual void offerThenDive() = 0;
-    virtual void startDarkWebCrawl() = 0;
+    virtual void enterEndlessZone(int zone) = 0;
     virtual void openTourney() = 0;
     virtual void openStoryArchive() = 0;
     virtual void leaveToCarousel() = 0;

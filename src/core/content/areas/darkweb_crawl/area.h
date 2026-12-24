@@ -1,4 +1,5 @@
-// darkweb_crawl/area.h: the DARKWEB CRAWL's endless-scaling constants.
+// darkweb_crawl/area.h: the DARKWEB CRAWL's endless-scaling constants. The zone itself is a
+// row, kDarkWebCrawl (../endless_zone.h); these are the numbers on it that were measured.
 //
 // The second endless zone, and the terminal one. It is reached through the portal at THE
 // SILK LODE's ZERO DAY SHRINE. The Dive opens at Net-Sea Crossing and is tuned as the
@@ -12,9 +13,6 @@
 // never lifted. Down here nothing has a name you can read unless you learned to read it,
 // so the Cant stops being a guardian's minigame and becomes the entry ticket.
 #pragma once
-
-#include "core/content/defs.h"  // LootEntry: the crawl's wild-win drop table
-#include "core/content/story.h"  // AreaStoryDef: the Crawl owns its chapters too
 
 namespace mal {
 
@@ -96,25 +94,7 @@ extern const int kDarkWebDepthBitsMaxPct;
 // is the zone that teaches it.
 extern const int kDarkWebSigilEveryN;
 
-// Its EXPL row glyph, and the two lengths of its name: the EXPL row's title and the
-// short field the walk badge and the story archive carry. No AreaDef, so it names its
-// own art and its own identity (the Dive's stand-ins do the same, and for the same
-// reason).
-extern const char* const kDarkWebIcon;
-extern const char* const kDarkWebName;
-extern const char* const kDarkWebBadge;
-
-// The Crawl's own chapters, AreaDef::story's stand-in (core/content/story.h). Like the
-// Dive it reaches only the AreaIntro beat: the end of the map has no gauntlet to close.
-extern const AreaStoryDef kStoryDarkWeb;
-
-// Its wild pair, AreaDef::wilds' stand-in: roster ids (kWildMalbeastIds, combat.h).
+// Its wild pair: roster ids (kWildMalbeastIds, combat.h).
 extern const char* const kDarkWebWilds[2];
-
-// Its two pools, the stand-ins for AreaDef::modPoolIds and ::wildLootPool.
-extern const char* const kAreaModsDarkWeb[];
-extern const int kAreaModsDarkWebCount;
-extern const LootEntry kWildLootDarkWeb[];
-extern const int kWildLootDarkWebCount;
 
 }  // namespace mal

@@ -377,7 +377,7 @@ struct ItemEffect {
                               // that dive starts.
         SetDeepWebStartDepthToBest, // Checkpoint Bell: arms the next DeepWeb Dive to
                               // start at THIS PET's own best-ever depth
-                              // (Game::bestDeepWebDepth_) rather than a fixed number.
+                              // (Pet::bestDepth) rather than a fixed number.
         BandwidthRegenBonusMin,// Tiramisudo: shave magnitude MINUTES off THIS PET's
                               // Bandwidth regen interval, permanently and once per pet
                               // (Game::bandwidthRegenBonusMin_, save v50). The first

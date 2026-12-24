@@ -4,7 +4,6 @@
 
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"
-#include "core/content/areas/darkweb_crawl/area.h"
 #include "core/content/content_tables.h"
 #include "core/ui/expl_screen.h"
 #include "core/model/lcg.h"
@@ -31,12 +30,10 @@ void Game::explainFirstWalk() {
     if (!tipSeen(Tip::FirstWalk)) openTipCard(Tip::FirstWalk, Nav::Idle);
 }
 
-void Game::startExplore(int sector, int sub) {
-    // Arm a sub-area: explore-mode starts and we return to the IDLE
-    // habitat. There is no walk screen. The badge appears; the tick auto-steps from
-    // Idle. The streak resets on a fresh arm (per-sub-area); durable sub-area
-    // clear/boss-unlock persist.
-    walk_ = ExploreWalk::started(sector, sub, 0);
+void Game::armWalk(ExploreWalk walk) {
+    // Explore-mode starts and we return to the IDLE habitat. There is no walk screen: the
+    // badge appears and the tick auto-steps from Idle.
+    walk_ = walk;
     // A drought from an earlier walk must not summon on this walk's first miss.
     networkSightings_.resetEmptyStreak();
     nav_ = Nav::Idle;
@@ -44,12 +41,29 @@ void Game::startExplore(int sector, int sub) {
     markSaveDirty();
 }
 
+void Game::startExplore(int sector, int sub) {
+    // The streak resets on a fresh arm (per-sub-area); durable sub-area clear/boss-unlock
+    // persist.
+    armWalk(ExploreWalk::started(sector, sub, 0));
+}
+
+bool Game::zoneOpen(int zone) const {
+    return zone >= 0 && zone < kEndlessZoneCount &&
+           explZoneOpen(*kEndlessZones[zone], op_.world.sectorCleared);
+}
+
+void Game::startEndlessZone(int zone) {
+    if (!zoneOpen(zone)) return;
+    armWalk(ExploreWalk::started(kAreaCount + zone, 0, 0));
+}
+
+void Game::enterEndlessZone(int zone) {
+    if (zone == kDeepWebZone) offerThenDive();
+    else startEndlessZone(zone);
+}
+
 void Game::startDeepWebDive() {
-    // arm the endless terminal zone (unlocked once every area is cleared).
-    // Same idle-background model as startExplore, but on the virtual kDeepWebSector:
-    // doExploreStep()/startEncounter() special-case it to scale enemies to the pet and
-    // never reach the (nonexistent) boss ladder. A loss ends the dive like any wild.
-    if (!deepWebUnlocked()) return;
+    if (!zoneOpen(kDeepWebZone)) return;
     // The dive takes over what the pet armed for it: a Module/Core's depth and dive pay
     // (bought Context::Anytime, so ahead of the dive), and a Backdoor/Rootkit/Kernel/
     // Checkpoint Bell's start depth with its DIVE PAY half. The Checkpoint's sentinel
@@ -59,42 +73,25 @@ void Game::startDeepWebDive() {
     int startBonusPct = 0;
     if (pet_.armed.deepWebStartDepth != -1) {
         depth = pet_.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest
-                    ? pet_.bestDeepWebDepth
+                    ? pet_.bestDepth[kDeepWebZone]
                     : pet_.armed.deepWebStartDepth;
         startBonusPct = pet_.armed.pendingDiveStartBonusPct;
         pet_.armed.deepWebStartDepth = -1;
         pet_.armed.pendingDiveStartBonusPct = 0;
     }
-    walk_ = ExploreWalk::started(kDeepWebSector, 0, depth);
-    walk_.dive = pet_.armed.nextDive;
-    walk_.diveStartBonusPct = startBonusPct;
+    ExploreWalk dive = ExploreWalk::started(kDeepWebSector, 0, depth);
+    dive.dive = pet_.armed.nextDive;
+    dive.diveStartBonusPct = startBonusPct;
     pet_.armed.nextDive = DiveArming{};
-    networkSightings_.resetEmptyStreak();
-    nav_ = Nav::Idle;
-    autoArmBackupShield(kRigRowAutoBackup);
-    markSaveDirty();
-}
-
-void Game::startDarkWebCrawl() {
-    // The terminal endless zone, reached through the portal at THE SILK LODE's ZERO DAY
-    // SHRINE. Everything about the walk is startDeepWebDive's (the same idle background,
-    // the same depth-as-streak, the same "a loss ends it") on its own virtual sector, so
-    // doExploreStep/startEncounter route to the crawl's roll instead of the dive's.
-    //
-    // What it does NOT share is the dive's start-depth items: a Bell buys a head start in
-    // the farm, and the end of the map is not a thing you skip the front of.
-    if (!darkWebUnlocked()) return;
-    walk_ = ExploreWalk::started(kDarkWebSector, 0, 0);
-    networkSightings_.resetEmptyStreak();
-    nav_ = Nav::Idle;
-    autoArmBackupShield(kRigRowAutoBackup);
-    markSaveDirty();
+    armWalk(dive);
 }
 
 void Game::exploreBadgeLabel(char* out, size_t n) const {
     if (!out || n == 0) return;
-    if (inDeepWebDive()) { std::snprintf(out, n, "%s", kDeepWebBadge); return; }
-    if (inDarkWebCrawl()) { std::snprintf(out, n, "%s", kDarkWebBadge); return; }
+    if (const EndlessZoneDef* z = walkZone()) {
+        std::snprintf(out, n, "%s", z->badge);
+        return;
+    }
     // The area's own short name (AreaDef::badge) + the 1-based sub number, e.g.
     // "CITRUS 3": sized to clear the right-anchored status field, and measured against it
     // by a native gate. A row that names none falls back to the first word of its display
@@ -186,10 +183,8 @@ void Game::autoProgressAdvance(int area, int sub) {
 }
 
 int Game::wildWinXpBase(int sector) {
-    // The zone's own base, before wildWinXp's level-difference curve: see the contract
-    // in game.h. Everything but the crawl pays the flat one.
-    return sector == kDarkWebSector ? kWildWinXpReward * kDarkWebXpPct / 100
-                                    : kWildWinXpReward;
+    const EndlessZoneDef* z = endlessZone(sector);
+    return z ? kWildWinXpReward * z->pay.xpPct / 100 : kWildWinXpReward;
 }
 
 int Game::exploreXpEfficiencyPct() const {
@@ -205,14 +200,11 @@ int Game::exploreXpEfficiencyPct() const {
     // back to 100% against itself.
     const int base = kWildWinXpReward;
     const int zoneBase = wildWinXpBase(walk_.sector);
-    // Keyed off the armed sector's IDENTITY rather than inDeepWebDive(), so a walk that
-    // has since been stopped still reads as the zone it was aimed at instead of decoding
-    // the dive's one-past-the-ladder index as a ladder rung.
+    // Keyed off the armed sector rather than walkZone(), so a walk that has since been
+    // stopped still reads as the zone it was aimed at.
     int enemyLevel;
-    if (walk_.sector == kDeepWebSector) {
-        enemyLevel = deepWebEnemyLevel(pet_.level, walk_.streak);
-    } else if (walk_.sector == kDarkWebSector) {
-        enemyLevel = darkWebEnemyLevel(pet_.level, walk_.streak);
+    if (const EndlessZoneDef* z = endlessZone(walk_.sector)) {
+        enemyLevel = endlessEnemyLevel(*z, pet_.level, walk_.streak);
     } else {
         const int a = walk_.sector < 0 ? 0
                     : walk_.sector >= kExplSectors ? kExplSectors - 1 : walk_.sector;

@@ -354,7 +354,7 @@ void test_expl_categories_are_the_top_level() {
     enterSubmenuId(h, SubmenuId::Expl);
     explPickCategory(h, ExplCat::Endless);
     h.onButton(press(Button::B));
-    CHECK(explRowIsDeepWeb(h.explScreen().row()));
+    CHECK(explRowZone(h.explScreen().row()) == kDeepWebZone);
     h.onButton(press(Button::B));
     tapB(h);                                      // DIVE PREP's DIVE NOW
     CHECK(h.exploreActive() && h.exploreSector() == kDeepWebSector);

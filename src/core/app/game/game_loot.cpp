@@ -25,8 +25,7 @@ struct AreaModTable { const char* const* ids; int count; };
 // Bounds-checked rather than leaning on area()'s clamp-to-0, which would hand back area
 // 0's pool for a sector that names nothing.
 AreaModTable areaModTable(int areaIdx) {
-    if (areaIdx == kDeepWebSector) return {kAreaModsDeepWeb, kAreaModsDeepWebCount};
-    if (areaIdx == kDarkWebSector) return {kAreaModsDarkWeb, kAreaModsDarkWebCount};
+    if (const EndlessZoneDef* z = endlessZone(areaIdx)) return {z->modPoolIds, z->modPoolCount};
     if (areaIdx < 0 || areaIdx >= kAreaCount) return {nullptr, 0};
     const AreaDef& a = area(areaIdx);
     return {a.modPoolIds, a.modPoolCount};

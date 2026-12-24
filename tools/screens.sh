@@ -107,6 +107,8 @@ SCENES=(
   "explore_cachefind|explore cachefind"
   "explore_refarm|explore refarm"
   "explorectl|explorectl"         "explorectl_dive|explorectl sector:dive"
+  "endless_list|deepweb list"       "endless_dive|deepweb"
+  "endless_crawl|deepweb crawl"
   "diveprep|diveprep"               "diveprep_standing|diveprep standing"
   "wifi|wifi"                       "wifi_new|wifi new"
   "hacker_profile|hacker profile"   "hacker_shop|hacker shop hub"

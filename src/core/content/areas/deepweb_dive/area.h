@@ -1,12 +1,12 @@
 // deepweb_dive/area.h: the DEEPWEB DIVE's endless-scaling constants.
 //
 // The dive is an endless zone built off the tier-3 roster, opened by REACHING Net-Sea
-// Crossing (kDeepWebUnlockAreaId) and tuned as the mid-game farm: the DARKWEB CRAWL is
-// the terminal one. These constants are isolated here rather than in tunables.h since
-// nothing outside the dive reads them.
+// Crossing (EndlessZoneDef::unlockAreaId) and tuned as the mid-game farm: the DARKWEB CRAWL is
+// the terminal one. The zone itself is a row, kDeepWebDive (../endless_zone.h); these are
+// the numbers on it that were measured, with what they were measured against, and the move
+// rungs its enemies are kitted from.
 #pragma once
 
-#include "core/content/story.h"  // AreaStoryDef: the Dive owns its chapters too
 
 namespace mal {
 
@@ -66,12 +66,12 @@ extern const int kDeepWebBudgetPct;
 // (normalBitsReward, keyed to diffPips/stage-rank, not level) doesn't see that
 // bonus without this. Mirrors the same logarithmic curve onto Bits directly: pct =
 // 100 + floorLog2(depth+1) * kDeepWebDepthBitsPctPerLog2, clamped to
-// kDeepWebDepthBitsMaxPct (see deepWebDepthBitsPct, combat.h).
+// kDeepWebDepthBitsMaxPct (see endlessBitsPct, combat.h).
 extern const int kDeepWebDepthBitsPctPerLog2;
 extern const int kDeepWebDepthBitsMaxPct;  // cap the bonus (endless-zone guard)
 
 // Depth ramp, STAT half: one extra stat point in the dive's random spread
-// (applyDeepWebScale) per this many depth PAST the foothold. LINEAR, unlike everything
+// (applyEndlessScale) per this many depth PAST the foothold. LINEAR, unlike everything
 // above it, and that is the whole job: the logarithmic ramp flattens into a fair fight a
 // good build wins forever, so this is the term that ends a run, and the only one that
 // does now that the level half answers the surplus rather than the level. Bigger = a
@@ -119,18 +119,6 @@ extern const char* const kDeepWebWildDefendMoveId;
 // derived: it happens to match rung 1's threshold today, and should be free to stop
 // matching it without dragging the rung pacing along.
 extern const int kDeepWebWildDefendDepth;
-
-// What the Dive is CALLED, in the two lengths every zone needs: the EXPL row's title
-// and the short field the walk badge and the story archive carry. Stated here because
-// the Dive has no AreaDef to carry AreaDef::name / ::badge for it, and three call sites
-// each spelling its own copy is three places for it to be renamed in.
-extern const char* const kDeepWebName;
-extern const char* const kDeepWebBadge;
-
-// ...and what it MEANS: the Dive's own chapters, AreaDef::story's stand-in
-// (core/content/story.h). The endless zones reach only the AreaIntro beat (there is no
-// gauntlet down here to open or close), so the other three slots stay unauthored.
-extern const AreaStoryDef kStoryDeepWeb;
 
 extern const char* const* const kDeepWebMoveRungs[];  // rung -> that rung's id list
 extern const int kDeepWebMoveRungCounts[];            // ...and its length

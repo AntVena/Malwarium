@@ -39,10 +39,8 @@ constexpr int kExplSubAreas = kSubAreasPerArea;
 //   subBossUnlocked:  [kExplSectors * kExplSubAreas]    (10-win streak unlocked its boss)
 // Any block may be null (treated as all-false). Row-major index = area*kExplSubAreas+sub.
 constexpr int kExplRowsPerArea = 1 + kExplSubAreas;      // header + 5 sub rows
-// The ladder is BRACKETED by three SPECIAL rows, none of them an AreaDef: the DEEPWEB
-// DIVE and the DARKWEB CRAWL above it (which draw as kDeepWebSector / kDarkWebSector,
-// area_defs.h: one and two past the real ladder, so they stay terminal even as the
-// ladder grows) and ROCK THE DOCK below it, the operator bracket held in The Pirate
+// The ladder is BRACKETED by SPECIAL rows, none of them an AreaDef: the endless zones
+// above it (kEndlessZones, in order) and ROCK THE DOCK below it, the operator bracket held in The Pirate
 // Bayou (content_tournament.h). Each is a single row with no sub-areas, and while
 // locked each shows as an inert "??????" teaser, so the player knows it is coming.
 //
@@ -52,7 +50,7 @@ constexpr int kExplRowsPerArea = 1 + kExplSubAreas;      // header + 5 sub rows
 // through ENDLESS, the ladder through STORY, and the arena row is never drawn; the
 // ARENA category is drawn from its state. What stays fixed here is the addressing,
 // which is why adding a category costs no row and moving one costs no migration.
-constexpr int kExplLeadRows = 2;   // the DeepWeb Dive, then the DarkWeb Crawl
+constexpr int kExplLeadRows = kEndlessZoneCount;
 // ROCK THE DOCK's row. It has no place in any drawn level (the arena is one press off
 // the category picker), but it keeps its address so explRowState decides every zone's
 // unlock, the arena's included.
@@ -60,11 +58,11 @@ constexpr int kExplTailRows = 1;
 inline int explRowCount() {
     return kExplLeadRows + kExplSectors * kExplRowsPerArea + kExplTailRows;
 }
-inline bool explRowIsDeepWeb(int row) { return row == 0; }
-inline bool explRowIsDarkWeb(int row) { return row == 1; }
+// The endless zone a row stands for, as an index into kEndlessZones, or -1.
+inline int explRowZone(int row) { return row >= 0 && row < kExplLeadRows ? row : -1; }
 inline bool explRowIsTourney(int row) { return row == explRowCount() - 1; }
 inline bool explRowIsSpecial(int row) {
-    return explRowIsDeepWeb(row) || explRowIsDarkWeb(row) || explRowIsTourney(row);
+    return explRowZone(row) >= 0 || explRowIsTourney(row);
 }
 // Area/sub decode is offset by the leading row. Only meaningful for a LADDER row
 // (callers gate on explRowIsSpecial first); a special row returns a harmless sentinel.
@@ -93,12 +91,9 @@ enum class ExplRowState {
                     // still RE-FARMABLE: selectable to re-arm explore for full
                     // rewards, so a beaten rung stays a training ground for a
                     // fresh pet that has learned none of its moves.
-    DeepWebLocked,  // DeepWeb Dive, not all areas cleared → "??????" + LOCKED
-    DeepWebOpen,    // every area cleared → "> DIVE" (selectable → arm the endless dive)
-    DeepWebDiving,  // the endless dive is armed → DIVING (selectable → re-arm)
-    DarkWebLocked,  // DarkWeb Crawl, the Silk Lode not cleared → "??????" + LOCKED
-    DarkWebOpen,    // the Lode's gauntlet beaten → "> CRAWL" (selectable → arm it)
-    DarkWebCrawling,// the crawl is armed → CRAWLING (selectable → re-arm)
+    EndlessLocked,  // an endless zone the ladder has not opened → "??????" + LOCKED
+    EndlessOpen,    // open → the zone's own `enter` word (selectable → arm it)
+    EndlessRunning, // the walk is in it → its `running` word (selectable → re-arm)
     TourneyLocked,  // the arena, its area not reached yet → "??????" + LOCKED
     TourneyOpen,    // no run in progress → "> ENTER" (selectable → draw a fresh bracket)
     TourneyRunning, // a bracket is part-fought → IN PLAY (selectable → resume it)
@@ -142,8 +137,7 @@ const char* explCatBlurb(ExplCat c);
 // this: every landable row is in-level, but not the reverse (a locked area is shown as
 // "??????" and skipped by the cursor).
 inline bool explRowInLevel(int row, ExplCat cat, int navArea) {
-    if (cat == ExplCat::Endless)
-        return explRowIsDeepWeb(row) || explRowIsDarkWeb(row);
+    if (cat == ExplCat::Endless) return explRowZone(row) >= 0;
     if (cat != ExplCat::Story || explRowIsSpecial(row)) return false;
     if (navArea < 0) return explRowSub(row) < 0;      // area headers only
     return explRowArea(row) == navArea;               // that area's header + subs
@@ -177,11 +171,10 @@ struct ExplListView {
     // on the habitat badge (drawExploreBadge).
     int streakWins = 0;
     int winsToBoss = 0;
-    int bestDeepWebDepth = 0;        // the DeepWeb row's own progress readout (0 = none)
-    int bestDarkWebDepth = 0;        // ...and the Crawl's, the same job for the same reason
+    int bestDepth[kEndlessZoneCount] = {};   // each endless row's own progress (0 = none)
     // The arena row's own progress readout: how many entrants are still standing in the
-    // run in progress (0 = no run), and which round it is on. Like bestDeepWebDepth for
-    // the dive, it lets the frontier row show progress on the picker itself.
+    // run in progress (0 = no run), and which round it is on. Like bestDepth for
+    // an endless zone, it lets the frontier row show progress on the picker itself.
     bool tourneyRunning = false;
     int tourneyAlive = 0;
     int tourneyRound = 0;
@@ -207,8 +200,7 @@ struct ExplListView {
     const int* areaMovesToLearn = nullptr;      // [kExplSectors]:   the top-level zone row
     const int* gauntletMovesToLearn = nullptr;  // [kExplSectors]:   the AREA GAUNTLET row
     const int* subMovesToLearn = nullptr;       // [kExplSectors * kExplSubAreas]
-    int deepWebMovesToLearn = 0;                // ...and the two endless rows' own
-    int darkWebMovesToLearn = 0;
+    int endlessMovesToLearn[kEndlessZoneCount] = {};   // ...and each endless row's own
     // `beat` drives one thing: a focused ZONE title (an area, the area-boss row, the
     // DeepWeb row) pulses, so a heading-shaped row still reads as the armed selection.
     int beat = 0;
@@ -235,7 +227,7 @@ bool explCatOpen(ExplCat c, const ExplListView& v);
 // The badge's right-field state, dual-coded (a distinct WORD per mode so it reads in
 // grayscale): WINS n/N (progress to the sub-boss) · BOSS READY · NEXT IN n (wins left
 // before auto-progress steps off this rung) · FARM n/N | FARM LOW (a re-armed cleared
-// sub. Bandwidth remaining) · DEPTH n (the DeepWeb Dive win count).
+// sub. Bandwidth remaining) · DEPTH n (an endless zone's win count).
 //
 // AutoNext is what a CLEARED sub-area reads while auto-progress is armed, and it is the
 // one mode that answers a question about the FUTURE: a re-farm has no boss left to
@@ -243,9 +235,9 @@ bool explCatOpen(ExplCat c, const ExplListView& v);
 // operator wants is how many wins are between them and the next rung. The Bandwidth pool
 // FARM would show in that slot is already spelled out on the status line under the badge
 // (Game::drawHabitat), so this costs nothing and stops the same number being drawn twice.
-enum class ExploreBadgeMode { Wins, BossReady, AutoNext, Farming, DeepDive };
+enum class ExploreBadgeMode { Wins, BossReady, AutoNext, Farming, Depth };
 // `count`/`countMax` feed the numeric modes: Wins → "WINS count/countMax"; AutoNext →
-// countMax-count wins remain ("NEXT IN n", or "NEXT NOW" at zero); DeepDive → "DEPTH
+// countMax-count wins remain ("NEXT IN n", or "NEXT NOW" at zero); Depth → "DEPTH
 // count"; Farming → count is Bandwidth left / countMax the pool. BossReady ignores them.
 void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMax,
                       ExploreBadgeMode mode);
@@ -291,6 +283,9 @@ void drawExploreControl(Framebuffer& fb, const ExploreControlView& v);
 // sector N>0 opens once `sectorCleared[N-1]` is set (a null array = only sector 0).
 // `explSubAreaName` returns sector `sector`'s sub-area `idx` (0..kExplSubAreas-1).
 bool explSectorOpen(int idx, const bool* sectorCleared);
+// Has the ladder opened this endless zone: by reaching the area its row names, or by
+// clearing it. An id that names no area leaves the zone locked.
+bool explZoneOpen(const EndlessZoneDef& z, const bool* sectorCleared);
 int explSectorTier(int idx);
 const char* explSectorName(int idx);
 // The area's SHORT name for the walk badge (AreaDef::badge): the display name whole when
