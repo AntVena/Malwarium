@@ -13,7 +13,7 @@ namespace mal {
 
 namespace {
 // Sum the magnitude of every EQUIPPED mod with a given effect kind, folding
-// in a line-affinity bonus when the pet's line matches. Used for the non-Combatant-field
+// in the pet's line affinity (modMagnitudeFor). Used for the non-Combatant-field
 // mod effects that makePlayerCombatant's loop can't apply itself: the post-battle Bits
 // bonus (Packet Sniffer, PostBattleBits) and the battle-fatigue Frag cut (Heat Sink,
 // FatigueFragCut).
@@ -23,12 +23,7 @@ int sumEquippedModMagnitude(const ContentRegistry& reg, const ModSlots& load,
     for (int i = 0; i < kModSlots; ++i)
         if (const char* id = load.equipped(i))
             if (const ModDef* m = reg.mod(id))
-                if (m->effectKind == kind) {
-                    int mag = m->magnitude;
-                    if (m->line && petLine && std::strcmp(m->line, petLine) == 0)
-                        mag += m->affinityBonus;
-                    total += mag;
-                }
+                if (m->effectKind == kind) total += modMagnitudeFor(*m, petLine);
     return total;
 }
 }  // namespace

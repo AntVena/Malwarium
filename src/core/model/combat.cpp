@@ -458,15 +458,23 @@ void Combat::workUp(Combatant& actor) {
         actor.ransomPool * kRansomBracePowerPctByStage[stageIndex(actor.stage)] / 100;
 }
 
-// A power siphon, as a TRANSFER: `pct` of the target's Power leaves it (floored at
-// kStealPowerFloorPct) and the thief gains kStealPowerGainPct of what left. True when
-// anything moved.
+// What a siphon can take from a stat standing at `have`: the share it asks for, or as much
+// as there is above the floor. A steal is a transfer, so what the floor keeps back is not
+// paid to the thief either.
+template <typename T>
+static T siphonable(T have, T asked, T floor) {
+    const T spare = have > floor ? have - floor : T(0);
+    return asked < spare ? asked : spare;
+}
+
+// A power siphon: `pct` of the target's Power leaves it, down to kStealPowerFloorPct, and
+// the thief gains kStealPowerGainPct of what left. True when anything moved.
 bool Combat::siphonPower(Combatant& actor, Combatant& target, int pct) {
-    const int stolen = target.powerMultPct * pct / 100;
+    const int stolen = siphonable(target.powerMultPct, target.powerMultPct * pct / 100,
+                                  kStealPowerFloorPct);
     if (stolen <= 0) return false;
     actor.powerMultPct += stolen * kStealPowerGainPct / 100;
     target.powerMultPct -= stolen;
-    if (target.powerMultPct < kStealPowerFloorPct) target.powerMultPct = kStealPowerFloorPct;
     return true;
 }
 
@@ -1048,11 +1056,11 @@ void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef&
         // FLOAT: a percentage of the target's already-siphoned speed truncates to 0
         // in int arithmetic once speed nears the floor, killing repeat steals.
         pct += mv.stealSpeedPct * poolBonus / 100;
-        const float stolen = target.speed * pct / 100.0f;
+        const float stolen = siphonable(target.speed, target.speed * pct / 100.0f,
+                                        static_cast<float>(kStealSpeedFloor));
         if (stolen > 0.0f) {
             actor.speed += stolen;
             target.speed -= stolen;
-            if (target.speed < kStealSpeedFloor) target.speed = kStealSpeedFloor;
         }
     }
     // The drain is the only steal that takes the target's Health, so like a status rider
@@ -1083,7 +1091,7 @@ void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef&
         }
     }
     // Feed-frenzy: a landed POWER siphon from inside an Obfuscation bubble
-    // devours a sliver of the shield as healing (0.75% of its HP, at least 1),
+    // devours a sliver of the shield as healing (kFrenzyHealPermille, at least 1),
     // so a stacked shield both tanks and sustains. No shield up -> no heal.
     if (powerSiphoned && actor.shieldHp > 0) {
         int heal = actor.shieldHp * kFrenzyHealPermille / 1000;
@@ -1098,8 +1106,7 @@ bool Combat::ransomArmRolls(const Combatant& c) {
     // Scaled by the ransomer's stage. The passive check short-circuits before any rng()
     // draw, so a side without it never perturbs the deterministic stream.
     if (!hasLinePassive(c.linePassives, LinePassive::RansomNote)) return false;
-    const int si = stageIndex(c.stage);
-    const int pct = (si >= 0 && si < 4) ? kRansomArmPctByStage[si] : 0;
+    const int pct = kRansomArmPctByStage[stageIndex(c.stage)];
     if (pct <= 0) return false;
     return static_cast<int>(rng() % 100) < pct;
 }
@@ -1107,8 +1114,7 @@ bool Combat::ransomArmRolls(const Combatant& c) {
 bool Combat::bubbleBiteRolls(Stage stage) {
     // applyEffect has already checked the bubble and the gated field, so this is purely the
     // stage-scaled chance. Short-circuits before the draw at 0% (Boot).
-    const int si = stageIndex(stage);
-    const int pct = (si >= 0 && si < 4) ? kPhishingBiteChancePctByStage[si] : 0;
+    const int pct = kPhishingBiteChancePctByStage[stageIndex(stage)];
     if (pct <= 0) return false;
     return static_cast<int>(rng() % 100) < pct;
 }

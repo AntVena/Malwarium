@@ -1135,10 +1135,10 @@ void test_cache_not_openable_from_items() {
 // worse than a list that runs off the bottom, because it moves invisibly.
 void test_merge_hub_windows_its_roster() {
     // Mirrors MergeScreen::draw's own layout: rows start at 28, each folded row costs a
-    // line plus the gap, and the focused one also unfolds up to kMaxRecipeInputs
+    // title line, its stock line and the gap, and the focused one unfolds up to kMaxRecipeInputs
     // ingredient lines. The footer rule is the budget.
     constexpr int kRowTop = 28, kRowGap = 6;
-    const int tallest = kRowTop + (kMergeVisibleRows - 1) * (kLineH + kRowGap) +
+    const int tallest = kRowTop + (kMergeVisibleRows - 1) * (kLineH + kFontH + 3 + kRowGap) +
                         (kLineH + kMaxRecipeInputs * kLineH + kRowGap);
     CHECK(tallest <= kActiveH - 26);
 

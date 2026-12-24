@@ -73,7 +73,9 @@ constexpr int kRansomSeizedWallPct = 100;   // 100 = the stack's full cut, as bo
 // Floors for the generic per-field siphon in Combat::applyEffect (MoveDef's steal*
 // fields): a power siphon can't drag powerMultPct below kStealPowerFloorPct; a speed
 // siphon can't drag speed below kStealSpeedFloor (the target keeps some action tempo).
+// What a floor holds back is not stolen, so it pays the thief nothing.
 constexpr int kStealPowerFloorPct = 20;
+constexpr int kStealSpeedFloor = 1;
 // What a power siphon pays the thief, as a % of what it took. Over 100 so two siphoning
 // kits ramp each other rather than trading the same Power back and forth forever: the
 // fight's total damage climbs until one of them breaks through the other's bubble.
@@ -85,12 +87,11 @@ constexpr int kStealPowerGainPct = 110;
 // multiplier: a steal row stacks its own siphon on top, and the bubble scales the bite.
 // Indexed by Stage like every other line passive.
 constexpr int kPhishLureSiphonPctByStage[4] = {0, 1, 3, 5};
-constexpr int kStealSpeedFloor = 1;
 
 // Feed-frenzy: a landed steal-attack while the caster's Obfuscation shield (shieldHp)
-// is up heals it this permille of the shield's current HP (min 1). FLOAT, not int, so
-// a small shield still contributes a meaningful heal instead of truncating to 0.
-constexpr float kFrenzyHealPermille = 15.0f;   // 0.X% of live shieldHp, min 1
+// is up heals it this permille of the shield's current HP, and at least 1, so a small
+// shield still pays.
+constexpr int kFrenzyHealPermille = 15;
 
 // Pool siphon: the Obfuscation bubble SCALES the two bubble-gated steals rather than
 // merely permitting them. A pool the size of the pet's own max Health adds this much to

@@ -1,7 +1,6 @@
 #include "core/app/game.h"
 
-#include <cstdio>
-
+#include "core/model/recipe_stock.h"
 
 // game_merge.cpp. The Hacker-face MERGE HUB (MRG) slot: combines owned ingredient
 // items into a rarer one. The HUB is a one-time Rig Shop purchase (kRigRowMergeHub,
@@ -9,8 +8,8 @@
 // (Game::hackerSlotAccessible, which drawHackerCarousel's accessible mask is built from).
 //
 // Its recipes cannot be bought. Each is won by a first solve on the DECRYPTOGRAM
-// (game_cryptogram.cpp's prize ladder), and crafting also needs the ingredients. The
-// raw ingredients still have to be in the bag. Ownership is a bit per recipe wire in
+// (game_cryptogram.cpp's prize ladder), and crafting also needs the ingredients in the bag.
+// Ownership is a bit per recipe wire in
 // RigAccount::recipesOwned (save v31's recipesUnlocked bitset, save v51), which this file
 // is the only writer of.
 //
@@ -23,8 +22,7 @@ namespace mal {
 // --- Which recipes the operator has ----------------------------------------
 //
 // One bit per MergeRecipe::wire in RigAccount::recipesOwned. Every read and write of that
-// packing
-// is in this pair, so nothing else has to know the layout (the same discipline the
+// packing is in this pair, so nothing else has to know the layout (the same discipline the
 // quote tiers keep, game_cryptogram.cpp).
 
 bool Game::recipeOwned(int recipeIndex) const {
@@ -69,11 +67,8 @@ bool Game::recipeGrantable(int recipeIndex) const {
 
 bool Game::recipeCraftable(int recipeIndex) const {
     if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
-    const MergeRecipe& r = kMergeRecipes[recipeIndex];
-    if (!recipeOwned(recipeIndex)) return false;   // recipe not won yet
-    for (const RecipeInput& in : r.inputs)
-        if (in.id && inventory_.count(in.id) < in.qty) return false;
-    return true;
+    return recipeOwned(recipeIndex) &&
+           recipeStock(inventory_, kMergeRecipes[recipeIndex]).complete();
 }
 
 void Game::craftRecipe(int recipeIndex) {

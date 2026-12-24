@@ -19,9 +19,7 @@ bool Game::moveIsTeachable(const MoveDef* m) const {
     // would refuse it anyway (MoveDef::line), so granting it would be a reward the pet
     // can never field. Generic moves (line == nullptr) drop to everyone, which is what
     // makes an area's apex rider worth hunting whatever you hatched.
-    if (m->line && (!pet_.creature || !pet_.creature->line || std::strcmp(m->line, pet_.creature->line) != 0))
-        return false;
-    return true;
+    return moveAllowedForLine(*m, pet_.creature ? pet_.creature->line : nullptr);
 }
 
 int Game::movesToLearnIn(const std::vector<const char*>& pool) const {
@@ -166,17 +164,13 @@ void Game::finishBossRound() {
         // Gauntlet beaten: pay the lump, then record the clear.
         op_.bits += applyCombatBitsBonus(run.bitsAccrued);   // Scraping Cluster Expansion
         addFightXp(applyCombatXpBonus(kWildWinXpReward));  // Well-Fed XP Boost
-        if (!run.clearsArea() && run.sub < kExplSubAreas) {
-            clearSubArea(sector, run.sub);
-        } else {
-            clearedArea = true;
-            clearArea(sector);
-        }
+        clearedArea = run.clearsArea();
+        if (clearedArea) clearArea(sector);
+        else clearSubArea(sector, run.sub);
     } else {
-        // Any non-win loses the whole gauntlet. A loss takes the standard live-stakes Frag hit once
-        // (×Bad-branch multiplier); a flee just bails (no penalty, same as a wild flee). A draw is
-        // a loss. No sector clear either way. A boss loss ALSO cancels explore-mode + resets the
-        // streak, but the boss-unlock PERSISTS, so the player can retry it without grinding again.
+        // Any non-win ends the whole gauntlet, and the walk with it. The boss-unlock
+        // persists, so the player can retry without grinding a streak again. A loss (a draw
+        // is one) also takes the standard live-stakes Frag hit once; a flee does not.
         if (fight_.combat.lostOrDrawn()) {
             applyLossFrag();
             log_.push(LogEventType::CombatLost, "GAUNTLET FAILED");

@@ -1406,6 +1406,31 @@ void test_siphon_pays_through_a_bubble_and_nets_positive() {
     CHECK(c.enemy().powerMultPct - before > stolen);
 }
 
+// A siphon is a transfer all the way down: at the floor the victim has nothing left to lose,
+// so the thief gains nothing either, and a stat already under the floor is not raised to it.
+void test_siphon_pays_only_what_the_floor_lets_go() {
+    ContentRegistry r = ContentRegistry::embedded();
+    const auto gained = [&](int victimPower, float victimSpeed) {
+        Combatant p = mkCombatant(r, "P", 5000, 5, {"quick_jab"});
+        p.powerMultPct = victimPower;
+        p.speed = victimSpeed;
+        Combatant e = mkCombatant(r, "E", 5000, 5, {"spear_strike"});   // Power and speed
+        e.shieldHp = 500;                                             // the speed half's bubble
+        Combat c; c.begin(p, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+        const Combatant before = c.enemy(), was = c.player();
+        c.step();
+        CHECK(c.player().powerMultPct <= was.powerMultPct && c.player().speed <= was.speed);
+        const int lost = was.powerMultPct - c.player().powerMultPct;
+        CHECK(c.enemy().powerMultPct - before.powerMultPct == lost * kStealPowerGainPct / 100);
+        CHECK(c.enemy().speed - before.speed == was.speed - c.player().speed);
+        return lost;
+    };
+    CHECK(gained(100, 64) > 0);
+    CHECK(gained(kStealPowerFloorPct + 1, 64) == 1);         // one point above it: one point
+    CHECK(gained(kStealPowerFloorPct, kStealSpeedFloor) == 0);
+    CHECK(gained(kStealPowerFloorPct / 2, 64) == 0);
+}
+
 // THE LURE: any attack a Phishing pet lands siphons a little Power, whatever row swung it,
 // and a pet off the line siphons nothing with the very same row.
 void test_phishing_lure_siphons_on_any_hit() {

@@ -4,7 +4,7 @@
 
 #include "core/app/game_internal.h"   // kMergeRecipes, kMergeVisibleRows
 #include "core/content/registry.h"
-#include "core/model/inventory.h"
+#include "core/model/recipe_stock.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
@@ -49,22 +49,13 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
     // have to be sized for the longest recipe and waste the space on every other one.
     //
     // Folded rows are cheap but not free, so the roster is also WINDOWED to
-    // kMergeVisibleRows (the same scroll the SHOP list runs, drawHackerSubmenu): a
-    // fully-stocked kitchen is more titles than the panel has lines, and a list that
-    // ran off the bottom would hide the recipe the cursor is on. The window follows the
-    // cursor and clamps, so the first and last screens are full ones.
-    int scrollTop = 0;
-    if (kMergeRecipeCount > kMergeVisibleRows) {
-        scrollTop = row_ - kMergeVisibleRows / 2;
-        if (scrollTop < 0) scrollTop = 0;
-        if (scrollTop > kMergeRecipeCount - kMergeVisibleRows)
-            scrollTop = kMergeRecipeCount - kMergeVisibleRows;
-    }
-    const int rowsShown = kMergeRecipeCount < kMergeVisibleRows ? kMergeRecipeCount
-                                                                : kMergeVisibleRows;
+    // kMergeVisibleRows, scrolling as every list does (listScrollTop): a fully-stocked
+    // kitchen is more titles than the panel has lines, and a list that ran off the bottom
+    // would hide the recipe the cursor is on.
+    const int scrollTop = listScrollTop(row_, kMergeRecipeCount, kMergeVisibleRows);
 
     int rowY = 28;
-    for (int v = 0; v < rowsShown; ++v) {
+    for (int v = 0; v < kMergeVisibleRows && scrollTop + v < kMergeRecipeCount; ++v) {
         const int i = scrollTop + v;
         const MergeRecipe& r = kMergeRecipes[i];
         const bool sel = row_ == i;
@@ -93,7 +84,7 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
                 std::snprintf(qty, sizeof(qty), "NEED %d HAVE %d", in.qty, have);
                 drawLabelValue(fb, kIndent, rowY, def ? def->displayName : in.id,
                                palColor(Pal::INK_DIM), qty,
-                               have >= in.qty ? palColor(Pal::INK) : palColor(Pal::WARN),
+                               bagCovers(host.inventory(), in) ? palColor(Pal::INK) : palColor(Pal::WARN),
                                host.screenBeat(), Overflow::Scroll);
                 rowY += kLineH;
             }
@@ -101,16 +92,12 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
             // Folded rows still carry a second, dimmer line: a stocked count rather
             // than the full ingredient breakdown, so the row keeps the shop's
             // bold-title/dim-detail shape without overflowing.
-            int total = 0, satisfied = 0;
-            for (const RecipeInput& in : r.inputs) {
-                if (!in.id) continue;
-                ++total;
-                if (host.inventory().count(in.id) >= in.qty) ++satisfied;
-            }
+            const RecipeStock have = recipeStock(host.inventory(), r);
             char stock[32];
-            std::snprintf(stock, sizeof(stock), "HAVE %d OF %d INGREDIENTS", satisfied, total);
+            std::snprintf(stock, sizeof(stock), "HAVE %d OF %d INGREDIENTS", have.covered,
+                          have.needed);
             drawText(fb, kIndent, rowY, stock,
-                     satisfied == total ? palColor(Pal::INK_DIM) : palColor(Pal::WARN));
+                     have.complete() ? palColor(Pal::INK_DIM) : palColor(Pal::WARN));
             rowY += kFontH + 3;   // tighter pitch than kLineH: a summary line, not a title
         }
         rowY += kRowGap;
@@ -119,8 +106,7 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
     // B MERGE dims when the selected recipe can't be crafted right now (locked,
     // or an ingredient line above is reading WARN).
     drawHackerHint(fb, "A NEXT", "B MERGE",
-                   host.recipeCraftable(row_) ? VerbState::Ready
-                                                    : VerbState::Unavailable);
+                   host.recipeCraftable(row_) ? VerbState::Ready : VerbState::Unavailable);
 }
 
 }  // namespace mal

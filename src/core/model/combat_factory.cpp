@@ -127,8 +127,7 @@ Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet
         if (!id) continue;
         const ModDef* m = reg.mod(id);
         if (!m) continue;
-        int mag = m->magnitude;
-        if (m->line && c.line && std::strcmp(m->line, c.line) == 0) mag += m->affinityBonus;
+        const int mag = modMagnitudeFor(*m, c.line);
         switch (m->effectKind) {
             // MULTIPLICATIVE, for the reason applyLevelStatPoints (below) spells out at
             // length about the level bonus: a flat add lands on a base kStagePowerScalePct

@@ -48,7 +48,7 @@ void ItemOfferScreen::draw(Framebuffer& fb, const ItemOfferHost& host) const {
     constexpr int kTop = 44;
     constexpr int kPitch = kFontH + 6;
     constexpr int kMaxRows = 5;
-    int scrollTop = cursor >= kMaxRows ? cursor - kMaxRows + 1 : 0;
+    const int scrollTop = listScrollTop(cursor, rows, kMaxRows);
     for (int v = 0; v < kMaxRows && scrollTop + v < rows; ++v) {
         const int r = scrollTop + v;
         const int y = kTop + v * kPitch;

@@ -1312,6 +1312,13 @@ inline bool moveAllowedForLine(const MoveDef& m, const char* petLine) {
     return petLine != nullptr && std::strcmp(m.line, petLine) == 0;
 }
 
+// What `m` is worth on a pet of `petLine`: its magnitude, and its affinity bonus when the
+// lines match. An affinity adds and never locks.
+inline int modMagnitudeFor(const ModDef& m, const char* petLine) {
+    const bool affine = m.line && petLine && std::strcmp(m.line, petLine) == 0;
+    return m.magnitude + (affine ? m.affinityBonus : 0);
+}
+
 // has the pet at `petStage` reached the stage a move unlocks at? Owning a
 // move isn't enough: a locked move can't be equipped (picker) nor fielded (combat).
 inline bool moveUnlockedAtStage(const MoveDef& m, Stage petStage) {
