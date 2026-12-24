@@ -1036,7 +1036,7 @@ recognise the blow.
 | `ICON_FIGHT_TRAP` | TRAP | snare jaws | `ink-dim` | ☑ | `/assets/icons/ICON_FIGHT_TRAP.png` |
 | `ICON_FIGHT_COPY` | COPY | two overlapping bodies | `ink-dim` | ☑ | `/assets/icons/ICON_FIGHT_COPY.png` |
 | `UI_MOVE_CHANNEL` | Multi-turn move wind-up | ~120×12 | `UI_GAUGE` variant; override decision cue | ☑ | engine-drawn |
-| `ICON_MOVE_SLOT` | Loadout equip-slot row glyph | 20×20 | filled / empty / locked variants. LOCKED is the slot's frame drawn dashed around an up arrow: a slot not there yet, opened by evolving. No padlock, because `ICON_LINE_RANSOMWARE` is one and draws on the move rows right beside it | ☑ | `/assets/icons/ICON_MOVE_SLOT{,_EMPTY,_LOCKED}.png` |
+| `ICON_MOVE_SLOT_EMPTY`, `ICON_MOVE_SLOT_LOCKED` | Loadout equip-slot row glyph | 20×20 | a filled slot draws its move's own glyph. LOCKED is the slot's frame drawn dashed around an up arrow: a slot not there yet, opened by evolving. No padlock, because `ICON_LINE_RANSOMWARE` is one and draws on the move rows right beside it | ☑ | `/assets/icons/ICON_MOVE_SLOT{_EMPTY,_LOCKED}.png` |
 | `ICON_MOVE_FAMILY_*` | A GENERIC move's glyph where it has no `ICON_MOVE_<ID>` (`moveIcon`, `train_screen.cpp`) | 20×20 | five, one per mechanic the generic pool carries (`moveFamily`, `defs.h`): STRIKE a sword and GUARD a solid shield (the combat PWR / GRD glyphs grown), STUN two sparkles and DOT a skull (the combat STUN / DOT glyphs grown), DRAIN fangs over a drop. A LINE move draws its `ICON_LINE_*` instead, so a pet's own line reads at a glance in the loadout | ☑ | `/assets/icons/ICON_MOVE_FAMILY_{STRIKE,GUARD,STUN,DOT,DRAIN}.png` |
 | `ICON_MOVE_<ID>` | Per-move glyph | 20×20 | derived at draw time from the move id (`train_screen.cpp`), so a new move's icon needs no wiring: drop the PNG in `assets/icons/` and it lights up. MOVES falls back to text for a move with none, which is why most of the roster has no glyph yet: `ls assets/icons/ICON_MOVE_*` against `content_moves.cpp` is the real count | ☑/▨ | `/assets/icons/` |
 | `UI_DAMAGE_POPUP` | Floating damage number |. | `FONT_UI` tabular digits; **procedural, no art** | ⊘ |. |
@@ -1095,8 +1095,7 @@ chrome is reused from §F, only the rows below are new, and per-archetype icons 
 ## S. Web 'Pedia (SD-served site)
 
 The AP-hosted 'Pedia is a real static bundle + a live data feed: the site bundle plus the `tools/gen_pedia_data.py` sync generator, which reads the
-content tables through the firmware's own code (`tools/dump_content.cpp`) plus
-`src/core/model/wild_roster.cpp`'s `kWildRoster` for the wild roster, via `make pedia` / `make pedia-check`
+content tables and the wild roster through the firmware's own code (`tools/dump_content.cpp`), via `make pedia` / `make pedia-check`
 (repo-root `Makefile`).
 
 | Asset | Element | Notes | Status | File |

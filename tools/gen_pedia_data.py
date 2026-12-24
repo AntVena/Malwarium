@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """gen_pedia_data.py: regenerate web/data/pedia_data.js from the firmware content tables.
 
-Sources:
-  tools/dump_content.cpp (compiled)       -> creatures, egg lines, items, mods, moves
-  src/core/model/wild_roster.cpp          -> kWildRoster (plain regex)
+Source:
+  tools/dump_content.cpp (compiled)       -> every table on the site
 
-The content tables arrive as JSON from the firmware's OWN code rather than being
-re-parsed here, because a regex over an initializer list has to index each row's fields
-by position, so reordering a struct field silently changes what the site publishes,
-and because descriptions are templates the firmware expands from each row's magnitudes
+The tables arrive as JSON from the firmware's OWN code rather than being re-parsed here,
+because a regex over an initializer list has to index each row's fields by position, so
+reordering a struct field silently changes what the site publishes, and because descriptions are templates the firmware expands from each row's magnitudes
 (core/content/effect_text.h). Running the device's expander is the only way the site's
 numbers cannot disagree with the device's. `make pedia` compiles the tool first; point
 --dump-content elsewhere to use a build you already have.
@@ -28,7 +26,7 @@ Add a creature/item/move to its content_*.cpp table, run `make pedia` (which reb
 the dump tool first), done: the 'Pedia stays in sync. If a creature row has no hint the
 script emits a TODO hint and warns.
 """
-import argparse, filecmp, json, re, shutil, subprocess, sys
+import argparse, filecmp, json, shutil, subprocess, sys
 from pathlib import Path
 
 # The frame grid a sprite sheet is cut on is gen_assets.py's fact (it is what the
@@ -98,7 +96,7 @@ def sync_assets(repo, data, dest, warnings):
     for group in ("items", "mods", "moves", "achievements"):
         refs |= {e["icon"] for e in data[group]}
     # A row whose glyph resolved to nothing carries None here, and the caller has ALREADY
-    # warned about it by name (see the achievements block below). Drop it rather than
+    # warned about it by name (build_achievements). Drop it rather than
     # sorting it against the real paths: a missing icon is a gap in assets/, which is a
     # warning, and it must not take the whole bundle down with it.
     refs.discard(None)
@@ -123,32 +121,19 @@ def sync_assets(repo, data, dest, warnings):
         pruned += 1
     return len(refs), copied, pruned
 
-# The firmware's itemIcon() (src/core/ui/items_screen.cpp) resolves an item's glyph by
-# CONVENTION (ICON_ITEM_<UPPER ID>), and only names an item explicitly where it borrows
-# another item's art. So the site derives the same way (item_icon below) and mirrors only
-# those borrowings: a new item needs a row here ONLY if it reuses someone else's glyph.
-ITEM_ICON_REUSE = {  # id -> the asset it borrows, named not pathed (see asset_path)
-    "disk_scrubber": "ICON_MAINT_DEFRAG",
-    "restore_point": "ICON_ITEM_YUBI_COOKIE",
-    "ambig_usb": "ICON_ITEM_ACCESS_TOKEN",
-    "deep_learning_module": "ICON_ITEM_BACKUP_DRIVE",
-    "deep_learning_core": "ICON_ITEM_BACKUP_DRIVE",
-    "backdoor_bell": "ICON_ITEM_BACKUP_DRIVE",
-    "rootkit_bell": "ICON_ITEM_BACKUP_DRIVE",
-    "kernel_bell": "ICON_ITEM_BACKUP_DRIVE",
-    "zeroday_bell": "ICON_ITEM_BACKUP_DRIVE",
-}
+
 ITEM_ICON_GENERIC = "ICON_ITEMS"
 
 
 def item_icon(repo, item_id):
-    """The glyph the device would draw for `item_id`, or None if it has no art.
+    """The glyph the device draws for `item_id`, or None if it has no art.
 
-    Mirrors itemIcon(): the naming convention first, then the explicit reuses, then
-    nothing: a None here is a real gap in assets/, not a missing table row.
+    Mirrors itemIcon() (src/core/ui/items_screen.cpp): the naming convention and nothing
+    else, so a None is a real gap in assets/, not a missing table row.
     """
-    return (asset_path(repo, f"ICON_ITEM_{item_id.upper()}")
-            or asset_path(repo, ITEM_ICON_REUSE.get(item_id, "")))
+    return asset_path(repo, f"ICON_ITEM_{item_id.upper()}")
+
+
 def mod_icon(repo, mod_id):
     """The glyph the device would draw for `mod_id`, or None if it has no art.
 
@@ -159,22 +144,25 @@ def mod_icon(repo, mod_id):
     is a real gap in assets/, the same as item_icon()'s.
     """
     return asset_path(repo, f"ICON_MOD_{mod_id.upper()}")
-MOVE_ICONS = {
-    "packet_storm": "ICON_MOVE_PACKET_STORM",
-    "fork_bomb": "ICON_MOVE_FORK_BOMB",
-    "checksum_guard": "ICON_MOVE_CHECKSUM_GUARD",
-}
+
+
+def move_icon(repo, move):
+    """The glyph the device draws for a move row.
+
+    Mirrors moveIcon() (src/core/ui/train_screen.cpp): the move's own art where it is
+    drawn, else its line's glyph, else the glyph of its family.
+    """
+    line = move["line"] and asset_path(repo, f"ICON_LINE_{move['line'].upper()}")
+    return (asset_path(repo, f"ICON_MOVE_{move['id'].upper()}") or line
+            or asset_path(repo, f"ICON_MOVE_FAMILY_{move['family'].upper()}"))
+
+
 # No MOD_TIERS / sector map here on purpose: a mod's tier IS a ladder position, and the
 # ladder is the firmware's to state (areas/area_defs.h, published through the dump's
 # "areas"). A copy kept here would read correctly right up until an area was inserted or
 # reordered, then quietly label every mod with the wrong area: with nothing on either
-# side to notice. Both are built from the dump instead, in build_ladder_names().
+# side to notice.
 CONTEXT_USE = {"LockoutOnly": "LOCKOUT ONLY", "PreEncounter": "PRE-ENCOUNTER"}
-MOVE_GROUPS = {
-    "core": "CORE MOVES", "ransomware": "RANSOMWARE LINE",
-    "phishing": "PHISHING LINE: dormant", "threat": "THREAT SIGNATURES: used against you",
-}
-THREAT_MOVES = {"system_hang", "data_rot", "nag_screen"}
 
 def build_ladder_names(content):
     """Tier -> the area(s) that hand out that rank, straight off the published ladder.
@@ -190,11 +178,6 @@ def build_ladder_names(content):
         names[deepest] = names[deepest] + " / DeepWeb Dive"
     return names
 
-def strip_comments(src):
-    src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
-    return re.sub(r"//[^\n]*", "", src)
-
-
 def load_content(tool):
     """Run the compiled dump tool and return its JSON (the firmware's own view)."""
     if not Path(tool).exists():
@@ -204,24 +187,8 @@ def load_content(tool):
     return json.loads(out)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--repo", default=".", type=Path)
-    ap.add_argument("--out", default="web/data/pedia_data.js", type=Path)
-    ap.add_argument("--bundle", default="web", type=Path,
-                    help="served bundle root that referenced assets are copied into")
-    ap.add_argument("--no-sync-assets", dest="sync_assets", action="store_false",
-                    help="write the data file only, leaving the bundle's assets alone")
-    ap.add_argument("--dump-content", default="build/dump_content", type=Path,
-                    help="the compiled tools/dump_content.cpp that publishes the tables")
-    args = ap.parse_args()
-    repo = args.repo
-
-    content = load_content(args.dump_content)
-    ladder_names = build_ladder_names(content)
-    warnings = []
-
-    # ---- creatures ----
+def build_creatures(repo, content, warnings):
+    """One entry per creature row: its place in the line, its successors, its sheet."""
     creatures = []
     for c in content["creatures"]:
         stnum, stname = STAGE.get(c["stage"], (0, c["stage"]))
@@ -245,13 +212,18 @@ def main():
         if c["id"].endswith("_bad"):
             entry["branch"] = "bad"
         creatures.append(entry)
+    return creatures
 
-    # ---- creature lines ----
-    # kEggLines names the lines you can HATCH into, which is not every line the
-    # roster has: the Trojan family is reached by cross-line divert and has no egg,
-    # so a line-keyed site section built from eggs alone would drop its creatures
-    # entirely. Seed from the egg table (it owns the display names), then add any
-    # line a creature row claims. An icon is emitted only where the art exists.
+
+def build_lines(repo, content, creatures, warnings):
+    """-> (line id -> display name, line id -> icon path).
+
+    kEggLines names the lines you can HATCH into, which is not every line the
+    roster has: the Trojan family is reached by cross-line divert and has no egg,
+    so a line-keyed site section built from eggs alone would drop its creatures
+    entirely. Seed from the egg table (it owns the display names), then add any
+    line a creature row claims. An icon is emitted only where the art exists.
+    """
     lines = {e["id"]: e["name"] for e in content["eggLines"]}
     for c in creatures:
         if c["line"] and c["line"] not in lines:
@@ -264,10 +236,15 @@ def main():
             line_icons[lid] = icon
         else:
             warnings.append(f"line '{lid}' has no {name}, so its section renders text-only")
+    return lines, line_icons
 
-    # ---- items ----
-    # `effect` and `stats` arrive already rendered by the firmware's own expander, so
-    # the site shows the exact two strings the device's ITEMS detail screen draws.
+
+def build_items(repo, content, warnings):
+    """One entry per item.
+
+    `effect` and `stats` arrive already rendered by the firmware's own expander, so
+    the site shows the exact two strings the device's ITEMS detail screen draws.
+    """
     items = []
     for d in content["items"]:
         icon = item_icon(repo, d["id"])
@@ -283,8 +260,11 @@ def main():
         if d["bits"]:
             it["bits"] = d["bits"]
         items.append(it)
+    return items
 
-    # ---- mods ----
+
+def build_mods(repo, content):
+    """One entry per mod, `iconFallback` marking one whose own glyph is not drawn."""
     mods = []
     for d in content["mods"]:
         m = {"id": d["id"], "name": d["name"], "tag": d["tag"], "rarity": d["rarity"],
@@ -300,27 +280,40 @@ def main():
         if d["requiresLine"]:
             m["requiresLine"] = d["requiresLine"]
         mods.append(m)
+    return mods
 
-    # ---- moves ----
+
+def build_move_groups(lines):
+    """Group key -> heading, in the order the site lists them: every line gets its own."""
+    return {"core": "CORE MOVES",
+            **{lid: f"{name.upper()} LINE" for lid, name in lines.items()},
+            "threat": "THREAT SIGNATURES"}
+
+
+def build_moves(repo, content):
+    """One entry per move, filed under the group the site lists it in."""
     moves = []
     for d in content["moves"]:
-        group = "threat" if d["id"] in THREAT_MOVES else (d["line"] or "core")
-        icon = asset_path(repo, MOVE_ICONS.get(
-            d["id"], "ICON_MOVE_SLOT_LOCKED" if group in ("phishing", "threat")
-            else "ICON_MOVE_SLOT"))
+        group = "threat" if d["threat"] else (d["line"] or "core")
         mv = {"id": d["id"], "name": d["name"], "kind": d["kind"], "power": d["power"],
               "turns": d["turns"], "minStage": STAGE.get(d["minStage"], (0, d["minStage"]))[1],
-              "desc": d["effect"], "stats": d["stats"], "group": group, "icon": icon}
+              "desc": d["effect"], "stats": d["stats"], "group": group,
+              "icon": move_icon(repo, d)}
         if d["id"] == "quick_jab":
             mv["innate"] = True
         moves.append(mv)
+    return moves
 
-    # ---- recipes (the MERGE HUB table) ----
-    # Ids only, exactly as the dump publishes them: an ingredient id IS an item id, so
-    # the site joins each one onto the item row it already has rather than carrying a
-    # second copy of every dish name. A row whose output isn't in the item table is a
-    # real break (the dish would render nameless), so it warns rather than passing
-    # through quietly.
+
+def build_recipes(content, items, warnings):
+    """The MERGE HUB table.
+
+    Ids only, exactly as the dump publishes them: an ingredient id IS an item id, so
+    the site joins each one onto the item row it already has rather than carrying a
+    second copy of every dish name. A row whose output isn't in the item table is a
+    real break (the dish would render nameless), so it warns rather than passing
+    through quietly.
+    """
     item_ids = {d["id"] for d in items}
     recipes = []
     for r in content["recipes"]:
@@ -334,83 +327,32 @@ def main():
         recipes.append({"name": r["name"], "output": r["output"],
                         "outputQty": r["outputQty"], "inputs": r["inputs"],
                         "requires": r["requires"]})
+    return recipes
 
-    # ---- wild malbeasts (wild_roster.cpp) ----
-    # The roster lives with the encounter FACTORIES, not the turn engine, as one table in
-    # save-bit order (kWildRoster). Fail loudly naming it if it moves: the
-    # alternative is a KeyError deep in the parse, or worse an empty roster that generates
-    # a 'Pedia quietly missing its malbeasts.
-    src_path = repo / "src/core/model/wild_roster.cpp"
-    combat = strip_comments(src_path.read_text(encoding="utf-8", errors="replace"))
-    marker = "kWildRoster[kWildMalbeastCount] = {"
-    if marker not in combat:
-        sys.exit(f"error: '{marker}' not found in {src_path}. The wild roster moved; "
-                 f"point this at its new home.")
-    fn = combat[combat.index(marker):]
-    fn = fn[: fn.index("\n};") + 3]
-    # The trailing pair is the isWild flag and the creature's SIGNATURE
-    # (CombatEnemy::signatureMoveId): the one move it carries at every depth, where the
-    # baseline kit before it survives only the shallowest rung. Optional in the pattern so
-    # a row without one still parses, and folded into the kit below because it is the kit:
-    # what a wild is worth farming is what it can teach, and this is the part of that
-    # answer belonging to the creature rather than to the depth it was met at.
-    rows = list(re.finditer(
-        r'\{"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+),\s*(\d+),\s*\{([^}]*)\}'
-        r'(?:\s*,\s*(?:true|false)\s*,\s*"([^"]+)")?', fn))
-    slug = lambda name: re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-    ids = [slug(m.group(1)) for m in rows]
 
-    # WHERE each wild is met, read off the same rules the firmware walks (wildMalbeastIn,
-    # wildMalbeast): an area that names a pair (AreaDef::wilds, in the content dump) fields
-    # exactly that pair; one that names none fields its TIER's pair, which is two adjacent
-    # roster rows; the dive fields the tier-3 pair and the crawl its own (kDarkWebWilds,
-    # which has no AreaDef to dump, so it is read from its source). A wild met in more than
-    # one zone is labelled with the first of them "and deeper".
-    VARIANTS = 2
-    def tier_pair(tier):
-        t = min(max(tier, 1), 3)
-        return ids[(t - 1) * VARIANTS:(t - 1) * VARIANTS + VARIANTS]
-    met_in = {bid: [] for bid in ids}
-    for a in content["areas"]:
-        named = [w for w in (a.get("wild0"), a.get("wild1")) if w]
-        for bid in (named or tier_pair(a["tier"])):
-            if bid not in met_in:
-                sys.exit(f"error: area '{a['id']}' names wild '{bid}', which the roster in "
-                         f"{src_path} does not have.")
-            met_in[bid].append(a["name"])
-    for bid in tier_pair(3):
-        met_in[bid].append("DEEPWEB DIVE")
-    crawl_path = repo / "src/core/content/areas/darkweb_crawl/area.cpp"
-    crawl = re.search(r'kDarkWebWilds\[2\]\s*=\s*\{([^}]*)\}',
-                      strip_comments(crawl_path.read_text(encoding="utf-8")))
-    if not crawl:
-        sys.exit(f"error: kDarkWebWilds not found in {crawl_path}. Point this at its home.")
-    for bid in re.findall(r'"([^"]+)"', crawl.group(1)):
-        if bid not in met_in:
-            sys.exit(f"error: kDarkWebWilds names wild '{bid}', which the roster in "
-                     f"{src_path} does not have.")
-        met_in[bid].append("DARKWEB CRAWL")
+def build_malbeasts(repo, content, warnings):
+    """One entry per wild, labelled with the first zone that fields it "and deeper"."""
     beasts = []
-    for m, bid in zip(rows, ids):
-        name, _sprite, tier, hp, pow_ = m.group(1), m.group(2), int(m.group(3)), int(m.group(4)), int(m.group(5))
-        mv = [x.strip().strip('"') for x in m.group(6).split(",") if x.strip()]
-        if m.group(7) and m.group(7) not in mv:
-            mv.append(m.group(7))
-        zones = met_in[bid]
+    for b in content["malbeasts"]:
+        zones = b["zones"]
         if not zones:
-            warnings.append(f"wild '{bid}' is on the roster but no zone fields it")
-        sector = zones[0] if zones else "?"
-        if len(zones) > 1:
-            sector += " and deeper"
-        beast = {"id": bid, "name": name, "tier": tier, "sector": sector,
-                 "hp": hp, "pow": pow_, "moves": mv}
-        beast.update(sprite_geometry(repo, "SPR_MALBEAST_" + bid.upper(), warnings))
+            warnings.append(f"wild '{b['id']}' is on the roster but no zone fields it")
+        beast = {"id": b["id"], "name": b["name"], "tier": b["tier"],
+                 "sector": (zones[0] if zones else "?")
+                           + (" and deeper" if len(zones) > 1 else ""),
+                 "hp": b["hp"], "speed": b["speed"], "moves": b["moves"]}
+        beast.update(sprite_geometry(repo, b["sprite"], warnings))
         beasts.append(beast)
+    return beasts
 
-    # ---- achievements ----
-    # Straight through from the firmware's own table (content_achievements.cpp), trigger
-    # prose already expanded by the device's own expander, so adding an achievement is a
-    # C++ row and nothing here. `hidden` rows keep their masked trigger text.
+
+def build_achievements(repo, content, warnings):
+    """One entry per achievement.
+
+    Straight through from the firmware's own table (content_achievements.cpp), trigger
+    prose already expanded by the device's own expander, so adding an achievement is a
+    C++ row and nothing here. `hidden` rows keep their masked trigger text.
+    """
     achievements = []
     for a in content["achievements"]:
         icon = asset_path(repo, a["icon"])
@@ -424,8 +366,15 @@ def main():
         if a.get("hidden"):
             row["hidden"] = True
         achievements.append(row)
+    return achievements
 
-    data = {
+
+def build_data(repo, content, warnings):
+    """The whole published object, section by section, in the order the file carries them."""
+    creatures = build_creatures(repo, content, warnings)
+    lines, line_icons = build_lines(repo, content, creatures, warnings)
+    items = build_items(repo, content, warnings)
+    return {
         "meta": {"generated_from": "tools/dump_content.cpp", "site_version": "v1",
                  "lines": lines, "lineIcons": line_icons,
                  # The padlock every not-yet-unlocked row draws instead of its own
@@ -435,28 +384,45 @@ def main():
                  # of some achievement row happening to use the same glyph.
                  "lockIcon": asset_path(repo, "ICON_LOCK")},
         "creatures": creatures,
-        "malbeasts": beasts,
+        "malbeasts": build_malbeasts(repo, content, warnings),
         "items": items,
-        "recipes": recipes,
-        "mods": mods,
-        "modTiers": {str(k): v for k, v in ladder_names.items()},
-        "moves": moves,
-        "moveGroups": MOVE_GROUPS,
-        "achievements": achievements,
+        "recipes": build_recipes(content, items, warnings),
+        "mods": build_mods(repo, content),
+        "modTiers": {str(k): v for k, v in build_ladder_names(content).items()},
+        "moves": build_moves(repo, content),
+        "moveGroups": build_move_groups(lines),
+        "achievements": build_achievements(repo, content, warnings),
     }
 
-    out = args.out
-    out.parent.mkdir(parents=True, exist_ok=True)
-    js = ("// pedia_data.js (GENERATED by tools/gen_pedia_data.py): DO NOT hand-edit.\n"
-          "window.PEDIA_DATA = " + json.dumps(data, indent=2, ensure_ascii=False) + ";\n")
-    out.write_text(js, encoding="utf-8")
 
-    print(f"wrote {out}  ({len(creatures)} creatures, {len(beasts)} malbeasts, "
-          f"{len(items)} items, {len(recipes)} recipes, {len(mods)} mods, "
-          f"{len(moves)} moves)")
+def write_data(data, out):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        "// pedia_data.js (GENERATED by tools/gen_pedia_data.py): DO NOT hand-edit.\n"
+        "window.PEDIA_DATA = " + json.dumps(data, indent=2, ensure_ascii=False) + ";\n",
+        encoding="utf-8")
+    counted = ("creatures", "malbeasts", "items", "recipes", "mods", "moves")
+    print(f"wrote {out}  (" + ", ".join(f"{len(data[k])} {k}" for k in counted) + ")")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", default=".", type=Path)
+    ap.add_argument("--out", default="web/data/pedia_data.js", type=Path)
+    ap.add_argument("--bundle", default="web", type=Path,
+                    help="served bundle root that referenced assets are copied into")
+    ap.add_argument("--no-sync-assets", dest="sync_assets", action="store_false",
+                    help="write the data file only, leaving the bundle's assets alone")
+    ap.add_argument("--dump-content", default="build/dump_content", type=Path,
+                    help="the compiled tools/dump_content.cpp that publishes the tables")
+    args = ap.parse_args()
+
+    warnings = []
+    data = build_data(args.repo, load_content(args.dump_content), warnings)
+    write_data(data, args.out)
 
     if args.sync_assets:
-        total, copied, pruned = sync_assets(repo, data, args.bundle, warnings)
+        total, copied, pruned = sync_assets(args.repo, data, args.bundle, warnings)
         print(f"synced {args.bundle}/assets  ({total} referenced, {copied} updated, "
               f"{pruned} pruned)")
 

@@ -6,7 +6,7 @@
 .PHONY: pedia pedia-check pedia-sd pedia-tar dump-content
 
 # Regenerate web/data/pedia_data.js from the live firmware content tables
-# (dumped by tools/dump_content.cpp, plus src/core/model/wild_roster.cpp's kWildRoster),
+# (dumped by tools/dump_content.cpp),
 # and copy every asset that data references into web/assets/ so the served bundle
 # can never point at art the card doesn't carry. Run this + commit whenever a
 # creature/item/move/mod table changes, or whenever an asset it references is redrawn.
@@ -17,10 +17,12 @@ pedia: dump-content
 # banner in tools/dump_content.cpp): descriptions are templates the device expands
 # from each row's magnitudes, so running the device's expander is what keeps the
 # site's numbers from disagreeing with the panel's. The tool needs only the content
-# tables + the expander (no framebuffer, no assets, no engine), so it compiles
-# directly here instead of linking malcore, and works without cmake.
+# tables, the expander and the wild roster (no framebuffer, no assets, no engine), so it
+# compiles directly here instead of linking malcore, and works without cmake.
 dump-content: build/dump_content
 build/dump_content: tools/dump_content.cpp src/core/content/effect_text.cpp \
+                    src/core/model/wild_roster.cpp src/core/model/wild_roster.h \
+                    src/core/model/combat_enemy.h \
                     $(wildcard src/core/content/content_*.cpp) \
                     $(wildcard src/core/content/areas/*/area.cpp) \
                     $(wildcard src/core/content/creatures/*/line.h) \
@@ -31,7 +33,7 @@ build/dump_content: tools/dump_content.cpp src/core/content/effect_text.cpp \
 	$(CXX) -std=c++17 -O1 -I src -I include -o $@ \
 	    tools/dump_content.cpp src/core/content/content_*.cpp \
 	    src/core/content/areas/*/area.cpp \
-	    src/core/content/effect_text.cpp
+	    src/core/content/effect_text.cpp src/core/model/wild_roster.cpp
 
 # Staleness guard: regenerate to a temp file and diff against the committed copy.
 # Fails (non-zero) if they differ, so a content change without a re-gen gets caught.

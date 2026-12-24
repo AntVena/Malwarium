@@ -435,7 +435,7 @@
     if (full) {
       h += '<div class="card"><div class="body">' +
         '<div class="hint">Threat profile decrypted after first takedown.</div>' +
-        '<div class="ctx">HP ' + b.hp + ' \u00b7 POW ' + b.pow + ' \u00b7 KNOWN MOVES: ' +
+        '<div class="ctx">HP ' + b.hp + ' \u00b7 SPEED ' + b.speed + ' \u00b7 KNOWN MOVES: ' +
         b.moves.map(function (m) {
           var mv = D.moves.find(function (x) { return x.id === m; });
           return esc((mv ? mv.name : m).toUpperCase());
@@ -443,7 +443,7 @@
     } else {
       h += '<div class="card"><div class="body">' +
         '<div class="hint">Encountered in the wild. Log a win to decrypt its full threat profile.</div>' +
-        '<div class="ctx">HP \u2593\u2593 \u00b7 POW \u2593\u2593 \u00b7 MOVES \u2593\u2593\u2593\u2593</div></div></div>';
+        '<div class="ctx">HP \u2593\u2593 \u00b7 SPEED \u2593\u2593 \u00b7 MOVES \u2593\u2593\u2593\u2593</div></div></div>';
     }
     return h;
   }

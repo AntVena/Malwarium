@@ -12,8 +12,8 @@ namespace mal {
 // bits to the wrong creatures. Each wild carries its OWN SPR_MALBEAST_* sheet
 // (tools/gen_malbeast_art.py), so a player can tell one encounter from another at a
 // glance rather than meeting recolours of the same dog. The names here are the source of
-// truth for kWildMalbeastIds below and for the 'Pedia (tools/gen_pedia_data.py reads this
-// table). Base stats are the design values; the wild challenge buff (kWildEnemy*Pct) is
+// truth for kWildMalbeastIds below and for the 'Pedia (tools/dump_content.cpp prints
+// this table). Base stats are the design values; the wild challenge buff (kWildEnemy*Pct) is
 // applied uniformly in makeEnemyCombatant off the isWild flag, so the rows stay readable
 // and bosses/Sim (which reuse the shape) are unaffected.
 //

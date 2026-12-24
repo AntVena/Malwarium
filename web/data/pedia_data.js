@@ -603,7 +603,7 @@ window.PEDIA_DATA = {
       "tier": 1,
       "sector": "CITRUS CIRCUIT",
       "hp": 35,
-      "pow": 9,
+      "speed": 9,
       "moves": [
         "quick_jab",
         "screen_tear"
@@ -620,7 +620,7 @@ window.PEDIA_DATA = {
       "tier": 1,
       "sector": "CITRUS CIRCUIT",
       "hp": 30,
-      "pow": 10,
+      "speed": 10,
       "moves": [
         "quick_jab",
         "wild_pointer"
@@ -637,7 +637,7 @@ window.PEDIA_DATA = {
       "tier": 2,
       "sector": "THE PIRATE BAYOU",
       "hp": 55,
-      "pow": 12,
+      "speed": 12,
       "moves": [
         "quick_jab",
         "packet_storm",
@@ -655,7 +655,7 @@ window.PEDIA_DATA = {
       "tier": 2,
       "sector": "THE PIRATE BAYOU",
       "hp": 50,
-      "pow": 13,
+      "speed": 13,
       "moves": [
         "quick_jab",
         "packet_storm",
@@ -673,7 +673,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "DEEPWEB DIVE",
       "hp": 80,
-      "pow": 14,
+      "speed": 14,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -691,7 +691,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "DEEPWEB DIVE",
       "hp": 85,
-      "pow": 13,
+      "speed": 13,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -709,7 +709,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "NET-SEA CROSSING",
       "hp": 100,
-      "pow": 11,
+      "speed": 11,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -727,7 +727,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "NET-SEA CROSSING",
       "hp": 70,
-      "pow": 14,
+      "speed": 14,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -745,7 +745,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "NAPSTORRENT MOORS",
       "hp": 88,
-      "pow": 11,
+      "speed": 11,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -763,7 +763,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "NAPSTORRENT MOORS",
       "hp": 70,
-      "pow": 16,
+      "speed": 16,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -781,7 +781,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "CASTLE RAPIDSCARE",
       "hp": 88,
-      "pow": 12,
+      "speed": 12,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -799,7 +799,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "CASTLE RAPIDSCARE",
       "hp": 76,
-      "pow": 14,
+      "speed": 14,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -817,7 +817,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "THE SILK LODE",
       "hp": 94,
-      "pow": 12,
+      "speed": 12,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -835,7 +835,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "THE SILK LODE",
       "hp": 70,
-      "pow": 14,
+      "speed": 14,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -853,7 +853,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "DARKWEB CRAWL",
       "hp": 70,
-      "pow": 15,
+      "speed": 15,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -871,7 +871,7 @@ window.PEDIA_DATA = {
       "tier": 3,
       "sector": "DARKWEB CRAWL",
       "hp": 70,
-      "pow": 13,
+      "speed": 13,
       "moves": [
         "packet_storm",
         "fork_bomb",
@@ -6076,7 +6076,7 @@ window.PEDIA_DATA = {
       "desc": "Innate jab. Always available.",
       "stats": "ATK 6",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png",
       "innate": true
     },
     {
@@ -6125,7 +6125,7 @@ window.PEDIA_DATA = {
       "desc": "Overwrites the stack for a solid hit.",
       "stats": "ATK 20",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_BUFFER_OVERFLOW.png"
     },
     {
       "id": "rootkit_strike",
@@ -6137,7 +6137,7 @@ window.PEDIA_DATA = {
       "desc": "A stealthy hit that lands hard.",
       "stats": "ATK 24",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_ROOTKIT_STRIKE.png"
     },
     {
       "id": "null_route",
@@ -6149,7 +6149,7 @@ window.PEDIA_DATA = {
       "desc": "Reroutes the next hit to nowhere - braces 18; your next move waits 55% less.",
       "stats": "DEF 18 / TEMPO 55%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_NULL_ROUTE.png"
     },
     {
       "id": "screen_tear",
@@ -6161,7 +6161,7 @@ window.PEDIA_DATA = {
       "desc": "Rips the frame open - the seam leaks 2 a turn for 2.",
       "stats": "ATK 5 / DOT 2x2",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "wild_pointer",
@@ -6173,7 +6173,7 @@ window.PEDIA_DATA = {
       "desc": "Blunders into memory nobody was guarding - ignores 40% armor.",
       "stats": "ATK 6 / PIERCE 40%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "dropped_packet",
@@ -6185,7 +6185,7 @@ window.PEDIA_DATA = {
       "desc": "Some of what you send never arrives - takes 12% of the target's Power.",
       "stats": "ATK 8 / SIPHON PWR 12%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "stale_read",
@@ -6197,7 +6197,7 @@ window.PEDIA_DATA = {
       "desc": "Eats what you left cached - takes 12% of the target's armor.",
       "stats": "ATK 7 / SIPHON DEF 12%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "coil_overrun",
@@ -6209,7 +6209,7 @@ window.PEDIA_DATA = {
       "desc": "Coils for 2 turns, then spills past the end of the buffer.",
       "stats": "ATK 22 / CHANNEL 2",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "ring_zero",
@@ -6221,7 +6221,7 @@ window.PEDIA_DATA = {
       "desc": "Surfaces in ring zero and settles in - +8% Power a hit, up to 24%.",
       "stats": "ATK 10 / POWER +8% / UP TO +24%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "bundled_extras",
@@ -6233,7 +6233,7 @@ window.PEDIA_DATA = {
       "desc": "Installs a few extras you didn't ask for - takes 8% of the target's max Health for the fight.",
       "stats": "ATK 8 / MAX HP 8%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "free_trial",
@@ -6245,7 +6245,7 @@ window.PEDIA_DATA = {
       "desc": "Free for now - and next turn the trial expires.",
       "stats": "ATK 6",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "urban_legend",
@@ -6257,7 +6257,7 @@ window.PEDIA_DATA = {
       "desc": "Grows every time it's told - +6% Power a hit up to 18%, and ignores 25% armor.",
       "stats": "ATK 8 / PIERCE 25% / POWER +6% / UP TO +18%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "fuzz_test",
@@ -6269,7 +6269,7 @@ window.PEDIA_DATA = {
       "desc": "Throws junk for 2 turns until something breaks - takes 10% of the target's armor.",
       "stats": "ATK 20 / CHANNEL 2 / SIPHON DEF 10%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "deallocate",
@@ -6281,7 +6281,7 @@ window.PEDIA_DATA = {
       "desc": "Reclaims whatever you weren't using - takes 8% of the target's Power and 8% of its armor.",
       "stats": "ATK 8 / SIPHON PWR 8% / SIPHON DEF 8%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "ambush",
@@ -6293,7 +6293,7 @@ window.PEDIA_DATA = {
       "desc": "Comes up from the moat - ignores 30% armor, and next turn drags you under.",
       "stats": "ATK 6 / PIERCE 30%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "unclosable",
@@ -6305,7 +6305,7 @@ window.PEDIA_DATA = {
       "desc": "The X does nothing - venom bleeds 2 a turn for 3 turns and saps 8% of the target's Power.",
       "stats": "ATK 6 / DOT 2x3 / SIPHON PWR 8%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "hollow_out",
@@ -6317,7 +6317,7 @@ window.PEDIA_DATA = {
       "desc": "Chews for 2 turns, then the floor gives - takes 8% of the target's max Health for the fight.",
       "stats": "ATK 20 / CHANNEL 2 / MAX HP 8%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "untraceable",
@@ -6329,7 +6329,7 @@ window.PEDIA_DATA = {
       "desc": "Nobody saw who did it - ignores 25% armor and bleeds 2 a turn for 3 turns.",
       "stats": "ATK 6 / PIERCE 25% / DOT 2x3",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "weaponized",
@@ -6341,7 +6341,7 @@ window.PEDIA_DATA = {
       "desc": "Circles for 2 turns while the bug goes public, then strikes - ignores 30% armor.",
       "stats": "ATK 20 / CHANNEL 2 / PIERCE 30%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "instruction_swap",
@@ -6353,7 +6353,7 @@ window.PEDIA_DATA = {
       "desc": "Swaps in an instruction it saw somewhere else - a random Ransomware or Trojan attack, or one from the common pool.",
       "stats": "ATK 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "register_rename",
@@ -6365,7 +6365,7 @@ window.PEDIA_DATA = {
       "desc": "Same operation, different register - a random Phishing or Worm attack, or one from the common pool.",
       "stats": "ATK 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "junk_insertion",
@@ -6377,7 +6377,7 @@ window.PEDIA_DATA = {
       "desc": "Pads itself with something borrowed until nothing matches - a random Ransomware or Worm attack, or one from the common pool.",
       "stats": "ATK 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "subroutine_shuffle",
@@ -6389,7 +6389,7 @@ window.PEDIA_DATA = {
       "desc": "Reorders itself mid-run - a random Phishing or Trojan attack, or one from the common pool.",
       "stats": "ATK 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "permutation_pass",
@@ -6401,7 +6401,7 @@ window.PEDIA_DATA = {
       "desc": "Rewrites every line and means the same thing - a random Ransomware or Phishing attack, or one from the common pool.",
       "stats": "ATK 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "entry_point_swap",
@@ -6413,7 +6413,7 @@ window.PEDIA_DATA = {
       "desc": "Starts somewhere nobody was watching - a random Trojan or Worm attack, or one from the common pool.",
       "stats": "ATK 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "signature_drift",
@@ -6425,7 +6425,7 @@ window.PEDIA_DATA = {
       "desc": "Drifts out from under its own signature - a random Ransomware or Trojan defence, or one from the common pool.",
       "stats": "DEF 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "decoy_rewrite",
@@ -6437,7 +6437,7 @@ window.PEDIA_DATA = {
       "desc": "Rewrites the part they are looking at - a random Ransomware or Worm defence, or one from the common pool.",
       "stats": "DEF 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "shell_recompile",
@@ -6449,7 +6449,7 @@ window.PEDIA_DATA = {
       "desc": "Builds a new shell out of whatever compiled - a random Trojan or Worm defence, or one from the common pool.",
       "stats": "DEF 0",
       "group": "metamorphic",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_METAMORPHIC.png"
     },
     {
       "id": "payload_drop",
@@ -6461,7 +6461,7 @@ window.PEDIA_DATA = {
       "desc": "Drops a payload, and the ransom with it - +150% of the held pool; +8% Power on landing (to +72%).",
       "stats": "ATK 14 / POWER +8% / UP TO +72% / +POOL 150%",
       "group": "ransomware",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
       "id": "double_extortion",
@@ -6473,7 +6473,7 @@ window.PEDIA_DATA = {
       "desc": "Encrypt AND leak - +75% of the held pool; +12% Power on landing (to +48%).",
       "stats": "ATK 24 / POWER +12% / UP TO +48% / +POOL 75%",
       "group": "ransomware",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
       "id": "mbr_wipe",
@@ -6485,7 +6485,7 @@ window.PEDIA_DATA = {
       "desc": "Overwrites the boot sector. Ignores 50% armor; +18% Power (to +36%).",
       "stats": "ATK 30 / PIERCE 50% / POWER +18% / UP TO +36%",
       "group": "ransomware",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
       "id": "aes_lockbox",
@@ -6497,7 +6497,7 @@ window.PEDIA_DATA = {
       "desc": "Encrypts a brace, arms the ransom and demands 75% of the held pool. +12 DEF on cast (to +96).",
       "stats": "DEF 18 / DEF +12 / UP TO +96 / ARMS RANSOM / DEMAND 75%",
       "group": "ransomware",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
       "id": "rsa_vault",
@@ -6509,7 +6509,7 @@ window.PEDIA_DATA = {
       "desc": "Seals the AES key, arms the ransom and demands 50% of the held pool. +18 DEF on cast (to +54).",
       "stats": "DEF 28 / DEF +18 / UP TO +54 / ARMS RANSOM / DEMAND 50%",
       "group": "ransomware",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
       "id": "full_disk_encryption",
@@ -6521,7 +6521,7 @@ window.PEDIA_DATA = {
       "desc": "Locks the whole drive, arms the ransom and demands 30% of the held pool. +25 DEF on cast (to +25).",
       "stats": "DEF 40 / DEF +25 / UP TO +25 / ARMS RANSOM / DEMAND 30%",
       "group": "ransomware",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
       "id": "spoof_bubble",
@@ -6533,7 +6533,7 @@ window.PEDIA_DATA = {
       "desc": "A decoy identity that soaks 12 damage before it pops.",
       "stats": "SHIELD POOL 12",
       "group": "phishing",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
       "id": "proxy_shell",
@@ -6545,7 +6545,7 @@ window.PEDIA_DATA = {
       "desc": "A thinner false front, salted - 17-damage pool, and reading it costs 5/turn for 2.",
       "stats": "SHIELD POOL 17 / SALT 5x2",
       "group": "phishing",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
       "id": "bathyspoof",
@@ -6557,7 +6557,7 @@ window.PEDIA_DATA = {
       "desc": "The deepest buried identity - a 32-damage shield, salted at 8/turn for 3.",
       "stats": "SHIELD POOL 32 / SALT 8x3",
       "group": "phishing",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
       "id": "smish_hook",
@@ -6569,7 +6569,7 @@ window.PEDIA_DATA = {
       "desc": "Sprays a lure - takes 6% of the target's max Health, siphons power, and mid-bite drains 6% Health and 6% speed.",
       "stats": "ATK 6 / MAX HP 6% / SIPHON PWR 8% / BITE SPD 6% / BITE DRAIN 6%",
       "group": "phishing",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
       "id": "spear_strike",
@@ -6581,7 +6581,7 @@ window.PEDIA_DATA = {
       "desc": "Picks one mark - takes 10% of its max Health, siphons 16% and mid-bite drains 4% Health and 8% speed.",
       "stats": "ATK 8 / MAX HP 10% / SIPHON PWR 16% / BITE SPD 8% / BITE DRAIN 4%",
       "group": "phishing",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
       "id": "whaling_harpoon",
@@ -6593,7 +6593,7 @@ window.PEDIA_DATA = {
       "desc": "Sets into the biggest catch - takes 14% of its max Health, siphons 26% power, and mid-bite drains 8% Health and 16% speed.",
       "stats": "ATK 10 / MAX HP 14% / SIPHON PWR 26% / BITE SPD 16% / BITE DRAIN 8%",
       "group": "phishing",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
       "id": "backdoor_breach",
@@ -6605,7 +6605,7 @@ window.PEDIA_DATA = {
       "desc": "Strikes from inside - ignores 100% of armor.",
       "stats": "ATK 16 / PIERCE 100%",
       "group": "trojan",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_TROJAN.png"
     },
     {
       "id": "payload_puncture",
@@ -6617,7 +6617,7 @@ window.PEDIA_DATA = {
       "desc": "Detonates past every defence - ignores 100% of armor.",
       "stats": "ATK 26 / PIERCE 100%",
       "group": "trojan",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_TROJAN.png"
     },
     {
       "id": "rootkit_rupture",
@@ -6629,7 +6629,7 @@ window.PEDIA_DATA = {
       "desc": "Ruptures from ring 0 - ignores 100% of armor.",
       "stats": "ATK 34 / PIERCE 100%",
       "group": "trojan",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_TROJAN.png"
     },
     {
       "id": "logic_bomb",
@@ -6641,7 +6641,7 @@ window.PEDIA_DATA = {
       "desc": "Arms a trap: evades 20%, reflects 40%, rots 12 DEF, +10% override chance.",
       "stats": "EVADE 20% / REBOUND 40% / ARMOR ROT -12 / OVERRIDE +10%",
       "group": "trojan",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_TROJAN.png"
     },
     {
       "id": "sandbox_snare",
@@ -6653,7 +6653,7 @@ window.PEDIA_DATA = {
       "desc": "A deeper trap: evades 30%, reflects 50%, rots 20 DEF, +15% override chance.",
       "stats": "EVADE 30% / REBOUND 50% / ARMOR ROT -20 / OVERRIDE +15%",
       "group": "trojan",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_TROJAN.png"
     },
     {
       "id": "killswitch",
@@ -6665,7 +6665,7 @@ window.PEDIA_DATA = {
       "desc": "The deadliest trap: evades 45%, reflects 60%, rots 30 DEF, +20% override chance.",
       "stats": "EVADE 45% / REBOUND 60% / ARMOR ROT -30 / OVERRIDE +20%",
       "group": "trojan",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_TROJAN.png"
     },
     {
       "id": "mass_mailer",
@@ -6677,7 +6677,7 @@ window.PEDIA_DATA = {
       "desc": "Mails itself everywhere - 50% chance to spawn a copy worth 150%, per defender standing.",
       "stats": "ATK 8 / SPAWN ATK 50% / COPY PWR 150%",
       "group": "worm",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_WORM.png"
     },
     {
       "id": "subnet_sweep",
@@ -6689,7 +6689,7 @@ window.PEDIA_DATA = {
       "desc": "Sweeps the whole subnet - 60% chance to spawn a copy worth 110%, per defender standing.",
       "stats": "ATK 11 / SPAWN ATK 60% / COPY PWR 110%",
       "group": "worm",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_WORM.png"
     },
     {
       "id": "slammer_burst",
@@ -6701,7 +6701,7 @@ window.PEDIA_DATA = {
       "desc": "Saturates every link at once - 70% chance to spawn a copy worth 80%, per defender standing.",
       "stats": "ATK 15 / SPAWN ATK 70% / COPY PWR 80%",
       "group": "worm",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_WORM.png"
     },
     {
       "id": "host_squat",
@@ -6713,7 +6713,7 @@ window.PEDIA_DATA = {
       "desc": "Parks a copy in the way - a body worth 20% Health per copy out. Braces 13 when the slots are full.",
       "stats": "DEF 13 / SPAWN DEF 100% / COPY HP 20%",
       "group": "worm",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_WORM.png"
     },
     {
       "id": "swarm_wall",
@@ -6725,7 +6725,7 @@ window.PEDIA_DATA = {
       "desc": "Stacks the copies into a wall - 25% Health per copy out; braces 19 when slots are full.",
       "stats": "DEF 19 / SPAWN DEF 100% / COPY HP 25%",
       "group": "worm",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_WORM.png"
     },
     {
       "id": "botnet_bulwark",
@@ -6737,7 +6737,7 @@ window.PEDIA_DATA = {
       "desc": "The whole swarm takes the hit - 30% Health per copy out; braces 25 when slots are full.",
       "stats": "DEF 25 / SPAWN DEF 100% / COPY HP 30%",
       "group": "worm",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_WORM.png"
     },
     {
       "id": "screen_locker",
@@ -6749,7 +6749,7 @@ window.PEDIA_DATA = {
       "desc": "Encrypts nothing and takes nothing - locks the screen for 4 turns, and arms the ransom.",
       "stats": "ATK 0 / PASSES SHIELDS / ARMS RANSOM / FREEZE 4",
       "group": "ransomware",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
       "id": "vish_hold",
@@ -6761,7 +6761,7 @@ window.PEDIA_DATA = {
       "desc": "Calls the mark and keeps them on hold - frozen for 3 turns.",
       "stats": "ATK 0 / PASSES SHIELDS / FREEZE 3",
       "group": "phishing",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
       "id": "sleeper_dropper",
@@ -6773,7 +6773,7 @@ window.PEDIA_DATA = {
       "desc": "Leaves another payload behind and walks away - +4 a turn, for 6.",
       "stats": "ATK 0 / PASSES SHIELDS / DOT 4x6",
       "group": "trojan",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_TROJAN.png"
     },
     {
       "id": "cycle_leech",
@@ -6785,7 +6785,7 @@ window.PEDIA_DATA = {
       "desc": "Eats more of the host's idle cycles - +3 a turn, for 6.",
       "stats": "ATK 0 / PASSES SHIELDS / DOT 3x6",
       "group": "worm",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_LINE_WORM.png"
     },
     {
       "id": "system_hang",
@@ -6797,7 +6797,7 @@ window.PEDIA_DATA = {
       "desc": "A hit that freezes the target for 2 turns.",
       "stats": "ATK 10 / FREEZE 2",
       "group": "threat",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "data_rot",
@@ -6809,7 +6809,7 @@ window.PEDIA_DATA = {
       "desc": "A hit that corrupts - 5 damage/turn for 3 turns.",
       "stats": "ATK 6 / DOT 5x3",
       "group": "threat",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "decoy_download",
@@ -6820,8 +6820,8 @@ window.PEDIA_DATA = {
       "minStage": "Boot Sector",
       "desc": "The button that wasn't the button - frozen for 3 turns.",
       "stats": "ATK 8 / FREEZE 3",
-      "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "group": "threat",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "nag_screen",
@@ -6833,7 +6833,7 @@ window.PEDIA_DATA = {
       "desc": "A modal you can't dismiss - frozen 1 turn, then 6 damage/turn for 3 turns.",
       "stats": "ATK 8 / FREEZE 1 / DOT 6x3",
       "group": "threat",
-      "icon": "assets/icons/ICON_MOVE_SLOT_LOCKED.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "fake_seed",
@@ -6845,7 +6845,7 @@ window.PEDIA_DATA = {
       "desc": "It isn't what the filename said - strips 25% of the target's armor.",
       "stats": "ATK 3 / SIPHON DEF 25%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "stall_loop",
@@ -6857,7 +6857,7 @@ window.PEDIA_DATA = {
       "desc": "Hangs the target for 1 turn. Hits for almost nothing - the turn is the point.",
       "stats": "ATK 3 / FREEZE 1",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "infinite_loop",
@@ -6869,7 +6869,7 @@ window.PEDIA_DATA = {
       "desc": "Never terminates - 5 damage/turn for 6 turns, the longest rot there is.",
       "stats": "ATK 3 / DOT 5x6",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "shared_folder",
@@ -6881,7 +6881,7 @@ window.PEDIA_DATA = {
       "desc": "Everything in the folder at once - 3 damage/turn for 3 turns, and strips 15% armor.",
       "stats": "ATK 4 / DOT 3x3 / SIPHON DEF 15%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "toll_charge",
@@ -6893,7 +6893,7 @@ window.PEDIA_DATA = {
       "desc": "Bills by the minute - takes 8% of the target's max Health for the fight.",
       "stats": "ATK 6 / MAX HP 8%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "helper_monkey",
@@ -6905,7 +6905,7 @@ window.PEDIA_DATA = {
       "desc": "Won't be dismissed - freezes 1 turn AND rots 4/turn for 3 turns.",
       "stats": "ATK 5 / FREEZE 1 / DOT 4x3",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "remote_handle",
@@ -6917,7 +6917,7 @@ window.PEDIA_DATA = {
       "desc": "Drives it from somewhere else - ignores 25% of armor.",
       "stats": "ATK 10 / PIERCE 25%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "seed_leech",
@@ -6929,7 +6929,7 @@ window.PEDIA_DATA = {
       "desc": "Takes and never gives - 15% of the target's max Health, for the fight.",
       "stats": "ATK 5 / MAX HP 15%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "keygen_cut",
@@ -6941,7 +6941,7 @@ window.PEDIA_DATA = {
       "desc": "Generates the key rather than asking - ignores 50% of armor.",
       "stats": "ATK 14 / PIERCE 50%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "nuked_release",
@@ -6953,7 +6953,7 @@ window.PEDIA_DATA = {
       "desc": "Dumps a bad rip - 6 damage/turn for 3, and the nuke follows.",
       "stats": "ATK 8 / DOT 6x3",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "backdoor_knock",
@@ -6965,7 +6965,7 @@ window.PEDIA_DATA = {
       "desc": "Already had a key - ignores ALL 100% armor and freezes 1 turn.",
       "stats": "ATK 9 / PIERCE 100% / FREEZE 1",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "crack_the_keys",
@@ -6977,7 +6977,7 @@ window.PEDIA_DATA = {
       "desc": "No wall was ever the problem - ignores ALL 100% of armor.",
       "stats": "ATK 20 / PIERCE 100%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "bundle_wrap",
@@ -6989,7 +6989,7 @@ window.PEDIA_DATA = {
       "desc": "Three things you didn't ask for - 3/turn for 3 turns and 10% of max Health.",
       "stats": "ATK 7 / DOT 3x3 / MAX HP 10%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "popup_storm",
@@ -7001,7 +7001,7 @@ window.PEDIA_DATA = {
       "desc": "They keep opening - 9 damage/turn for 5 turns.",
       "stats": "ATK 3 / DOT 9x5",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "cert_spoof",
@@ -7013,7 +7013,7 @@ window.PEDIA_DATA = {
       "desc": "Wears a certificate that isn't its own - braces 26; your next move waits 45% less.",
       "stats": "DEF 26 / TEMPO 45%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "fake_codec",
@@ -7025,7 +7025,7 @@ window.PEDIA_DATA = {
       "desc": "The video was never a video - frozen for 2 turns.",
       "stats": "ATK 8 / FREEZE 2",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "mirror_click",
@@ -7037,7 +7037,7 @@ window.PEDIA_DATA = {
       "desc": "The other download button - strips 60% of the target's armor.",
       "stats": "ATK 3 / SIPHON DEF 60%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "toolbar_convoy",
@@ -7049,7 +7049,7 @@ window.PEDIA_DATA = {
       "desc": "Arrives in a stack - 5/turn for 3, strips 30% armor, takes 6% max Health.",
       "stats": "ATK 6 / DOT 5x3 / MAX HP 6% / SIPHON DEF 30%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "admin_reversal",
@@ -7061,7 +7061,7 @@ window.PEDIA_DATA = {
       "desc": "Reads the privilege backwards - strips ALL 100% of the target's armor.",
       "stats": "ATK 4 / SIPHON DEF 100%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "mail_storm",
@@ -7073,7 +7073,7 @@ window.PEDIA_DATA = {
       "desc": "Mails itself to everyone at once. No rider, no wind-up - just the biggest swing.",
       "stats": "ATK 38",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "self_reference",
@@ -7085,7 +7085,7 @@ window.PEDIA_DATA = {
       "desc": "A copy that describes how to copy it - 8 damage/turn for 4 turns.",
       "stats": "ATK 12 / DOT 8x4",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "evade_trace",
@@ -7097,7 +7097,7 @@ window.PEDIA_DATA = {
       "desc": "Catch it if you can - braces 32; your next move waits 40% less.",
       "stats": "DEF 32 / TEMPO 40%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "attachment_bait",
@@ -7109,7 +7109,7 @@ window.PEDIA_DATA = {
       "desc": "You opened it - frozen 2 turns, then 4/turn for 3.",
       "stats": "ATK 16 / FREEZE 2 / DOT 4x3",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "runaway_fork",
@@ -7121,7 +7121,7 @@ window.PEDIA_DATA = {
       "desc": "Winds up 3 turns, reinfecting what it already took - then 8/turn for 4.",
       "stats": "ATK 52 / CHANNEL 3 / DOT 8x4",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "rank_advance",
@@ -7133,7 +7133,7 @@ window.PEDIA_DATA = {
       "desc": "One square, every square, at once - ignores 30% armor, 4/turn for 2.",
       "stats": "ATK 12 / PIERCE 30% / DOT 4x2",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "mail_merge",
@@ -7145,7 +7145,7 @@ window.PEDIA_DATA = {
       "desc": "Fifty at a time, from your own address book - 14 damage/turn for 4 turns.",
       "stats": "ATK 3 / DOT 14x4",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "false_positive",
@@ -7157,7 +7157,7 @@ window.PEDIA_DATA = {
       "desc": "Sells the cure for the disease it invented - takes 20% of max Health.",
       "stats": "ATK 5 / MAX HP 20%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "wild_card",
@@ -7169,7 +7169,7 @@ window.PEDIA_DATA = {
       "desc": "Whatever it needs to be - ignores 60% armor, freezes 1 turn, 5/turn for 3.",
       "stats": "ATK 22 / PIERCE 60% / FREEZE 1 / DOT 5x3",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "premium_wait",
@@ -7181,7 +7181,7 @@ window.PEDIA_DATA = {
       "desc": "Your download will begin shortly - braces 44; your next move waits 30% less.",
       "stats": "DEF 44 / TEMPO 30%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "domain_flux",
@@ -7193,7 +7193,7 @@ window.PEDIA_DATA = {
       "desc": "A new address every day - 10/turn for 5 turns, and strips 40% armor.",
       "stats": "ATK 18 / DOT 10x5 / SIPHON DEF 40%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "dead_link",
@@ -7205,7 +7205,7 @@ window.PEDIA_DATA = {
       "desc": "What was here is not here - takes 18% of the target's max Health.",
       "stats": "ATK 6 / MAX HP 18%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "funnel_web",
@@ -7217,7 +7217,7 @@ window.PEDIA_DATA = {
       "desc": "It only goes one way - strips 35% armor and 6/turn for 3.",
       "stats": "ATK 11 / DOT 6x3 / SIPHON DEF 35%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "unwrite",
@@ -7229,7 +7229,7 @@ window.PEDIA_DATA = {
       "desc": "It does not damage the file, it removes the fact of it - ignores 40% armor, 7/turn for 4.",
       "stats": "ATK 15 / PIERCE 40% / DOT 7x4",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "raise_host",
@@ -7241,7 +7241,7 @@ window.PEDIA_DATA = {
       "desc": "Something else wakes up every turn you are still here - 12 damage/turn for 5 turns.",
       "stats": "ATK 5 / DOT 12x5",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "polymorph",
@@ -7253,7 +7253,7 @@ window.PEDIA_DATA = {
       "desc": "It is not the same thing twice - ignores 50% armor and strips 45%.",
       "stats": "ATK 17 / PIERCE 50% / SIPHON DEF 45%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "c2_hijack",
@@ -7264,8 +7264,8 @@ window.PEDIA_DATA = {
       "minStage": "Daemon",
       "desc": "Takes the channel you give orders on - your override reads in a hand you did not write for 3 turns.",
       "stats": "ATK 8 / SCRAMBLE 3",
-      "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "group": "threat",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "legion",
@@ -7277,7 +7277,7 @@ window.PEDIA_DATA = {
       "desc": "We are many, and that was always a count - ignores ALL 100% armor, freezes 1 turn, and scrambles for 2.",
       "stats": "ATK 30 / PIERCE 100% / FREEZE 1 / SCRAMBLE 2",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "ratio_debt",
@@ -7289,7 +7289,7 @@ window.PEDIA_DATA = {
       "desc": "It has been keeping count the whole time - 4 damage/turn for 4 turns.",
       "stats": "ATK 4 / DOT 4x4",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "port_knock",
@@ -7301,7 +7301,7 @@ window.PEDIA_DATA = {
       "desc": "The right sequence, or none - ignores 20% armor and freezes 1 turn.",
       "stats": "ATK 5 / PIERCE 20% / FREEZE 1",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "deep_listen",
@@ -7313,7 +7313,7 @@ window.PEDIA_DATA = {
       "desc": "It has heard where you leave off - strips 30% of the target's armor.",
       "stats": "ATK 6 / SIPHON DEF 30%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "delisted",
@@ -7325,7 +7325,7 @@ window.PEDIA_DATA = {
       "desc": "Delisted, not deleted - freezes 1 turn and takes 6% of max Health.",
       "stats": "ATK 7 / FREEZE 1 / MAX HP 6%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "no_such_name",
@@ -7337,7 +7337,7 @@ window.PEDIA_DATA = {
       "desc": "The wall is not there because you are not - ignores 45% of armor.",
       "stats": "ATK 9 / PIERCE 45%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "held_thread",
@@ -7349,7 +7349,7 @@ window.PEDIA_DATA = {
       "desc": "You have been standing on it the whole time - freezes 2 turns.",
       "stats": "ATK 6 / FREEZE 2",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "partial_download",
@@ -7361,7 +7361,7 @@ window.PEDIA_DATA = {
       "desc": "Stops at ninety-nine and stays there - 2 damage/turn for 3 turns.",
       "stats": "ATK 5 / DOT 2x3",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
     },
     {
       "id": "cache_miss",
@@ -7373,7 +7373,7 @@ window.PEDIA_DATA = {
       "desc": "The file was never really there - braces 10; your next move waits 60% less.",
       "stats": "DEF 10 / TEMPO 60%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "keygen_hum",
@@ -7385,7 +7385,7 @@ window.PEDIA_DATA = {
       "desc": "The chiptune plays while the lock opens - ignores 15% of armor.",
       "stats": "ATK 8 / PIERCE 15%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "rar_password",
@@ -7397,7 +7397,7 @@ window.PEDIA_DATA = {
       "desc": "The archive wants a password nobody posted - braces 16; your next move waits 55% less.",
       "stats": "DEF 16 / TEMPO 55%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "install_wizard",
@@ -7409,7 +7409,7 @@ window.PEDIA_DATA = {
       "desc": "Next, next, next, finish - frozen for 1 turn.",
       "stats": "ATK 7 / FREEZE 1",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STUN.png"
     },
     {
       "id": "eula_wall",
@@ -7421,7 +7421,7 @@ window.PEDIA_DATA = {
       "desc": "Forty pages nobody has ever read - braces 22; your next move waits 50% less.",
       "stats": "DEF 22 / TEMPO 50%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "chain_letter",
@@ -7433,7 +7433,7 @@ window.PEDIA_DATA = {
       "desc": "Forward it to everyone. No rider, no wind-up - just the swing.",
       "stats": "ATK 18",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "private_tracker",
@@ -7445,7 +7445,7 @@ window.PEDIA_DATA = {
       "desc": "Invite only, and you weren't invited - braces 30; your next move waits 45% less.",
       "stats": "DEF 30 / TEMPO 45%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "bandwidth_cap",
@@ -7457,7 +7457,7 @@ window.PEDIA_DATA = {
       "desc": "You have used your quota - takes 10% of the target's max Health for the fight.",
       "stats": "ATK 9 / MAX HP 10%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "snag_line",
@@ -7469,7 +7469,7 @@ window.PEDIA_DATA = {
       "desc": "You brushed something that was already there - strips 35% of the target's armor.",
       "stats": "ATK 12 / SIPHON DEF 35%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "sheet_web",
@@ -7481,7 +7481,7 @@ window.PEDIA_DATA = {
       "desc": "It does not chase - braces 42; your next move waits 28% less.",
       "stats": "DEF 42 / TEMPO 28%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "captcha_gate",
@@ -7493,7 +7493,7 @@ window.PEDIA_DATA = {
       "desc": "Prove you are not a robot - braces 38; your next move waits 35% less.",
       "stats": "DEF 38 / TEMPO 35%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     },
     {
       "id": "exit_node",
@@ -7505,7 +7505,7 @@ window.PEDIA_DATA = {
       "desc": "Everything you sent, read on the way out - strips 35% of the target's armor.",
       "stats": "ATK 10 / SIPHON DEF 35%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
       "id": "onion_layer",
@@ -7517,14 +7517,17 @@ window.PEDIA_DATA = {
       "desc": "One more hop, one more layer - braces 48; your next move waits 30% less.",
       "stats": "DEF 48 / TEMPO 30%",
       "group": "core",
-      "icon": "assets/icons/ICON_MOVE_SLOT.png"
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     }
   ],
   "moveGroups": {
     "core": "CORE MOVES",
     "ransomware": "RANSOMWARE LINE",
-    "phishing": "PHISHING LINE: dormant",
-    "threat": "THREAT SIGNATURES: used against you"
+    "phishing": "PHISHING LINE",
+    "worm": "WORM LINE",
+    "metamorphic": "METAMORPHIC LINE",
+    "trojan": "TROJAN LINE",
+    "threat": "THREAT SIGNATURES"
   },
   "achievements": [
     {
