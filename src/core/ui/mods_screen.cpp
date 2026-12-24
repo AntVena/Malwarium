@@ -122,8 +122,8 @@ void drawModsList(Framebuffer& fb, const ContentRegistry& reg,
             if (const SpriteData* icon = modIcon(reg, id)) drawSprite(fb, *icon, 0, kIconX, iconY);
             // The effect tag owns the right end; the name yields to it and scrolls when
             // focused, so a long mod name can't print through its own tag.
-            drawLabelValue(fb, kNameX, textY, m ? m->displayName : id, palColor(Pal::INK),
-                           m ? m->effectTag : nullptr, palColor(Pal::ACCENT), beat,
+            drawLabelValue(fb, kNameX, textY, {m ? m->displayName : id, palColor(Pal::INK)},
+                           {m ? m->effectTag : nullptr, palColor(Pal::ACCENT)}, beat,
                            scrollWhen(i == cursor));
         } else {
             drawSprite(fb, ASSET_ICON_MODS_SLOT_EMPTY, 0, kIconX, iconY);
@@ -167,9 +167,8 @@ void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
         tag = rl;
         tagCol = palColor(Pal::CALM);
     }
-    drawLabelValue(fb, 22, y + 4, name,
-                   palColor(fit.locked() ? Pal::INK_DIM : Pal::INK),
-                   tag, tagCol, v.beat, scrollWhen(focused));
+    drawLabelValue(fb, 22, y + 4, {name, palColor(fit.locked() ? Pal::INK_DIM : Pal::INK)},
+                   {tag, tagCol}, v.beat, scrollWhen(focused));
 }
 
 // The focused mod's spec panel from `y`, plus its equip gate on its own row at the
@@ -304,8 +303,8 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     const SpriteData* icon = modIcon(reg, mod.id);
     if (icon) drawSprite(fb, *icon, 0, kMargin, 30);
     const int nameX = icon ? kMargin + kRowIcon + 6 : kMargin;
-    drawLabelValue(fb, nameX, 36, mod.displayName, palColor(Pal::INK), mod.effectTag,
-                   palColor(Pal::ACCENT), v.beat, Overflow::Scroll);
+    drawLabelValue(fb, nameX, 36, {mod.displayName, palColor(Pal::INK)},
+                   {mod.effectTag, palColor(Pal::ACCENT)}, v.beat, Overflow::Scroll);
 
     // The readout as an aligned grid, then the prose under it (spec_sheet.h): every
     // magnitude the row hands combat is reserved room and drawn, and the prose takes
@@ -357,8 +356,9 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
         std::snprintf(slotLbl, sizeof(slotLbl), "SLOT %d", v.slot + 1);
     else
         std::snprintf(slotLbl, sizeof(slotLbl), "SLOT %d: EMPTY", v.slot + 1);
-    drawLabelValue(fb, kMargin, slotY, slotLbl, palColor(Pal::INK_DIM), have,
-                   held >= v.storageCap ? palColor(Pal::WARN) : palColor(Pal::INK_DIM),
+    drawLabelValue(fb, kMargin, slotY, {slotLbl, palColor(Pal::INK_DIM)},
+                   {have,
+                    held >= v.storageCap ? palColor(Pal::WARN) : palColor(Pal::INK_DIM)},
                    v.beat, Overflow::Scroll);
     char req[24];
     std::snprintf(req, sizeof(req), "REQUIRES LVL %d", modEquipLevel(mod));

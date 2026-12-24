@@ -225,10 +225,10 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     const bool homeSel = hubRow_ == 0;
     if (homeSel) drawRowCursor(fb, 2, kContextY + 1, palColor(Pal::ACCENT));
     const char* homeVal = hasNet ? op.homeNetworkName : "NOT SET";
-    drawLabelValue(fb, kMargin + 10, kContextY, "HOME NET",
-                   homeSel ? palColor(Pal::INK) : palColor(Pal::INK_DIM), homeVal,
-                   hasNet ? palColor(Pal::INK) : palColor(Pal::WARN), host.screenBeat(),
-                   scrollWhen(homeSel));
+    drawLabelValue(fb, kMargin + 10, kContextY,
+                   {"HOME NET", homeSel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                   {homeVal, hasNet ? palColor(Pal::INK) : palColor(Pal::WARN)},
+                   host.screenBeat(), scrollWhen(homeSel));
     fb.fillRect(0, kContextRule, kActiveW, 1, palColor(Pal::TRACK));
 
     // The allegiance card, shown before any navigation. Not selectable: there is
@@ -255,8 +255,9 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
         // the Exploit meters.
         char tag[16];
         crewExploitLabel(tag, sizeof(tag), mine->exploit.kind, mine->exploit.magnitude);
-        drawLabelValueIn(fb, tx, kCardTextTop + kLineH, cRight, crewTeamName(mine->team),
-                         side, tag, palColor(Pal::ACCENT), host.screenBeat(), Overflow::Clip);
+        drawLabelValueIn(fb, tx, kCardTextTop + kLineH, cRight,
+                         {crewTeamName(mine->team), side}, {tag, palColor(Pal::ACCENT)},
+                         host.screenBeat(), Overflow::Clip);
         // ...and the Exploit you actually carry into a fight, which is what makes the
         // card worth its space rather than a restatement of the header.
         drawTextMarquee(fb, cx, kCardTextTop + kLineH * 2, cRight - cx,
@@ -388,8 +389,8 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     // elastic half and pages on A.
     char tag[16];
     crewExploitLabel(tag, sizeof(tag), c->exploit.kind, c->exploit.magnitude);
-    drawLabelValue(fb, kMargin, kDetailExploitY, "EXPLOIT", palColor(Pal::INK_DIM), tag,
-                   palColor(Pal::INK), host.screenBeat(), Overflow::Clip);
+    drawLabelValue(fb, kMargin, kDetailExploitY, {"EXPLOIT", palColor(Pal::INK_DIM)},
+                   {tag, palColor(Pal::INK)}, host.screenBeat(), Overflow::Clip);
     // Bold earned (VISUAL_LANGUAGE §2.3): the name heads the prose under it, and in
     // grayscale its accent lands between that prose and the dim readout above.
     drawTextMarquee(fb, kMargin, kDetailExploitY + kLineH, kActiveW - 2 * kMargin,

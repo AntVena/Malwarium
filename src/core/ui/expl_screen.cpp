@@ -996,8 +996,9 @@ void drawShopRow(Framebuffer& fb, int rowY, const ShopRowView& row, bool selecte
     const bool full = row.heldCap > 0 && row.held >= row.heldCap;
     if (row.heldCap > 0)
         std::snprintf(haveStr, sizeof(haveStr), "HAVE %d/%d", row.held, row.heldCap);
-    drawLabelValue(fb, 24, rowY + 2, row.name, palColor(Pal::INK), haveStr,
-                   full ? palColor(Pal::WARN) : palColor(Pal::INK_DIM), beat, scrollWhen(selected));
+    drawLabelValue(fb, 24, rowY + 2, {row.name, palColor(Pal::INK)},
+                   {haveStr, full ? palColor(Pal::WARN) : palColor(Pal::INK_DIM)}, beat,
+                   scrollWhen(selected));
 
     // The price line carries the item costs too, so it is the half that grows; STOCK
     // is the fact a shopper cannot lose, so the price yields to it.
@@ -1005,8 +1006,8 @@ void drawShopRow(Framebuffer& fb, int rowY, const ShopRowView& row, bool selecte
     formatShopPrice(priceStr, sizeof(priceStr), row);
     char stockStr[16];
     std::snprintf(stockStr, sizeof(stockStr), "STOCK %d", row.stock);
-    drawLabelValue(fb, 24, rowY + 16, priceStr, palColor(Pal::INK_DIM), stockStr,
-                   row.stock > 0 ? palColor(Pal::CALM) : palColor(Pal::WARN),
+    drawLabelValue(fb, 24, rowY + 16, {priceStr, palColor(Pal::INK_DIM)},
+                   {stockStr, row.stock > 0 ? palColor(Pal::CALM) : palColor(Pal::WARN)},
                    beat, scrollWhen(selected));
 }
 } // namespace
@@ -1064,9 +1065,10 @@ void drawWarpPicker(Framebuffer& fb, const WarpPickerRow* rows, int rowCount, in
         const WarpPickerRow& r = rows[i];
         const int y = kRowTop + i * kRowH;
         if (i == cursor) drawRowSelection(fb, y, kRowH);
-        drawLabelValue(fb, 24, y + kNameDy, r.name,
-                       palColor(r.held ? Pal::INK : Pal::INK_DIM), r.kind,
-                       palColor(r.held ? Pal::ACCENT : Pal::INK_DIM), 0, Overflow::Clip);
+        drawLabelValue(fb, 24, y + kNameDy,
+                       {r.name, palColor(r.held ? Pal::INK : Pal::INK_DIM)},
+                       {r.kind, palColor(r.held ? Pal::ACCENT : Pal::INK_DIM)}, 0,
+                       Overflow::Clip);
         char key[40];
         std::snprintf(key, sizeof(key), "%s %s", r.held ? "SPENDS" : "NO", r.keyName);
         drawTextMarquee(fb, 24, y + kKeyDy, kActiveW - kMargin - 24, key,

@@ -315,20 +315,20 @@ void drawArchRecord(Framebuffer& fb, ArchAction action, const ArchConfirmView& v
 
     if (action == primary) drawRowCursor(fb, kMargin, primY, palColor(Pal::ACCENT));
     if (isActive) {
-        drawLabelValue(fb, kMargin + 12, primY, "STORE", palColor(Pal::INK),
-                       v.rackFull ? "RACK FULL" : "SET ASIDE", palColor(Pal::INK_DIM),
-                       0, Overflow::Clip);
+        drawLabelValue(fb, kMargin + 12, primY, {"STORE", palColor(Pal::INK)},
+                       {v.rackFull ? "RACK FULL" : "SET ASIDE", palColor(Pal::INK_DIM)}, 0,
+                       Overflow::Clip);
     } else {
-        drawLabelValue(fb, kMargin + 12, primY, "DEPLOY", palColor(Pal::INK),
-                       "MAKE ACTIVE", palColor(Pal::INK_DIM), 0, Overflow::Clip);
+        drawLabelValue(fb, kMargin + 12, primY, {"DEPLOY", palColor(Pal::INK)},
+                       {"MAKE ACTIVE", palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
     }
 
     // Release: stored pets only. A no-reward drop that frees a rack slot.
     if (!isActive) {
         if (action == ArchAction::Release)
             drawRowCursor(fb, kMargin, releaseY, palColor(Pal::ACCENT));
-        drawLabelValue(fb, kMargin + 12, releaseY, "RELEASE", palColor(Pal::INK),
-                       "NO REWARD", palColor(Pal::INK_DIM), 0, Overflow::Clip);
+        drawLabelValue(fb, kMargin + 12, releaseY, {"RELEASE", palColor(Pal::INK)},
+                       {"NO REWARD", palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
     }
 
     // Inline confirm: a light prompt with Cancel/Confirm (default Cancel).
@@ -369,9 +369,9 @@ void drawArchSale(Framebuffer& fb, const ArchSaleSheet& sheet) {
         const int y = kOfferTop + i * kOfferStep;
         const ArchSaleSheet::Offer& o = sheet.offers[i];
         if (i == f) drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
-        drawLabelValue(fb, kMargin + 12, y, kLabel[i],
-                       palColor(o.available ? Pal::INK : Pal::INK_DIM), o.value,
-                       palColor(Pal::INK_DIM), 0, Overflow::Clip);
+        drawLabelValue(fb, kMargin + 12, y,
+                       {kLabel[i], palColor(o.available ? Pal::INK : Pal::INK_DIM)},
+                       {o.value, palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
     }
 
     // The focused offer's whole trade, spelled out under the rows. The two patches land

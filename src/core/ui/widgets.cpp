@@ -77,22 +77,21 @@ int marqueeCycleBeats(const char* s, int w) {
     return 2 * kMarqueeHoldBeats + travel;
 }
 
-void drawLabelValueIn(Framebuffer& fb, int x, int y, int right, const char* label,
-                      Rgb565 labelCol, const char* value, Rgb565 valueCol, int beat,
-                      Overflow overflow, FontFace face) {
+void drawLabelValueIn(Framebuffer& fb, int x, int y, int right, InkedText label,
+                      InkedText value, int beat, Overflow overflow, FontFace face) {
     int room = right - x;
-    if (value && value[0]) {
-        const int vx = right - textWidth(value);
-        drawText(fb, vx, y, value, valueCol);
+    if (value.text && value.text[0]) {
+        const int vx = right - textWidth(value.text);
+        drawText(fb, vx, y, value.text, value.color);
         room = vx - kMargin - x;          // a margin's gap between the two
     }
-    if (room > 0) drawTextMarquee(fb, x, y, room, label, labelCol, beat, overflow, face);
+    if (room > 0)
+        drawTextMarquee(fb, x, y, room, label.text, label.color, beat, overflow, face);
 }
 
-void drawLabelValue(Framebuffer& fb, int x, int y, const char* label, Rgb565 labelCol,
-                    const char* value, Rgb565 valueCol, int beat, Overflow overflow) {
-    drawLabelValueIn(fb, x, y, kActiveW - kMargin, label, labelCol, value, valueCol, beat,
-                     overflow);
+void drawLabelValue(Framebuffer& fb, int x, int y, InkedText label, InkedText value, int beat,
+                    Overflow overflow) {
+    drawLabelValueIn(fb, x, y, kActiveW - kMargin, label, value, beat, overflow);
 }
 
 namespace {
@@ -142,8 +141,9 @@ void drawSubGrid(Framebuffer& fb, int x, int y, int w, int h, const bool lit[9],
     }
 }
 
-void drawGauge(Framebuffer& fb, int x, int y, int w, int h, int value, Zone zone,
-               GaugeInk ink, PulsePhase pulse, int beat) {
+void drawGauge(Framebuffer& fb, const GaugeBox& box, const GaugeReading& reading, int beat) {
+    const auto [x, y, w, h] = box;
+    const auto [value, zone, ink, pulse] = reading;
     const int cells = 10;
     const int full = value / 10;           // floor: 10 solid cells = 10% each
     const int cellW = w / cells;

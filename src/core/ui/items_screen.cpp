@@ -481,8 +481,9 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
     const int nameX = icon ? kMargin + kRowIcon + 6 : kMargin;
     // Rarity tag (the font has no brackets: colour + word carry it). It owns the
     // right end; the name yields and scrolls, since the tier is the shorter fact.
-    drawLabelValue(fb, nameX, 36, def.displayName, palColor(Pal::INK),
-                   rarityName(def.rarity), rarityColor(def.rarity), v.beat, Overflow::Scroll);
+    drawLabelValue(fb, nameX, 36, {def.displayName, palColor(Pal::INK)},
+                   {rarityName(def.rarity), rarityColor(def.rarity)}, v.beat,
+                   Overflow::Scroll);
 
     // The readout as an aligned grid, then the prose under it (spec_sheet.h): the grid
     // reports every magnitude the row hands the engine whether or not the prose
@@ -579,9 +580,9 @@ void drawCacheYield(Framebuffer& fb, const ItemDef& cache, int bits, const Yield
             // this page is focused (it is a reveal, not a list), so no row scrolls;
             // a name too long for the room is clipped rather than drawn through the
             // word that says what came out.
-            drawLabelValue(fb, nx, y, def ? def->displayName : "?", palColor(Pal::INK),
-                           def ? rarityName(def->rarity) : nullptr,
-                           def ? rarityColor(def->rarity) : palColor(Pal::INK_DIM),
+            drawLabelValue(fb, nx, y, {def ? def->displayName : "?", palColor(Pal::INK)},
+                           {def ? rarityName(def->rarity) : nullptr,
+                            def ? rarityColor(def->rarity) : palColor(Pal::INK_DIM)},
                            /*beat=*/0, Overflow::Clip);
             y += 24;
         }
@@ -624,9 +625,9 @@ void drawBulkYield(Framebuffer& fb, const ItemDef& cache, const BulkYieldView& v
             // under it: the same rule the ITEMS list rows follow.
             char cnt[8];
             std::snprintf(cnt, sizeof(cnt), "x%d", r.count);
-            drawLabelValue(fb, 46, y, r.def ? r.def->displayName : "?",
-                           palColor(Pal::INK), cnt, palColor(Pal::INK), v.beat,
-                           scrollWhen(i == cur));
+            drawLabelValue(fb, 46, y,
+                           {r.def ? r.def->displayName : "?", palColor(Pal::INK)},
+                           {cnt, palColor(Pal::INK)}, v.beat, scrollWhen(i == cur));
         }
         drawScrollbar(fb, rowTop, kBulkVisibleRows * rowH, v.count, scrollTop, kBulkVisibleRows);
     }

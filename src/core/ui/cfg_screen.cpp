@@ -408,8 +408,9 @@ void drawBackgrounds(Framebuffer& fb, int pick, uint32_t ownedMask, int equipped
         const bool isOn = r == equipped;
         if (isPick) focusPlate(fb, y - 2, 20, y + 4);
         const char* name = r == 0 ? "AUTO" : kBackgrounds[r - 1].name;
-        drawLabelValue(fb, 24, y + 4, name, standingColor(locked, isOn), standingTag(locked, isOn),
-                       locked ? palColor(Pal::INK_DIM) : palColor(Pal::ACCENT), beat,
+        drawLabelValue(fb, 24, y + 4, {name, standingColor(locked, isOn)},
+                       {standingTag(locked, isOn),
+                        locked ? palColor(Pal::INK_DIM) : palColor(Pal::ACCENT)}, beat,
                        scrollWhen(isPick));
     }
 
@@ -773,10 +774,10 @@ void drawTitles(Framebuffer& fb, int focusSector, uint32_t unlockedMask,
         const bool equipped = sector == equippedSector;
         if (focus) focusPlate(fb, y - 2, 20, y + 4);
         const char* name = sector < 0 ? "NONE" : sectorTitle(sector);
-        drawLabelValue(fb, 24, y + 4, name, standingColor(locked, equipped),
-                       standingTag(locked, equipped),
-                       locked ? palColor(Pal::INK_DIM) : palColor(Pal::ACCENT),
-                       beat, scrollWhen(focus));
+        drawLabelValue(fb, 24, y + 4, {name, standingColor(locked, equipped)},
+                       {standingTag(locked, equipped),
+                        locked ? palColor(Pal::INK_DIM) : palColor(Pal::ACCENT)}, beat,
+                       scrollWhen(focus));
     }
     drawHintBand(fb, "A NEXT  B EQUIP  C BACK");
 }
@@ -843,8 +844,9 @@ void drawLinkMode(Framebuffer& fb, int pick, int current, const LinkNotes& notes
     const int y = 162;
     if (pick == kLinkHomeRow) focusPlate(fb, y - 4, 18, y);
     const bool set = notes.homeNet[0] != '\0';
-    drawLabelValue(fb, 24, y, "HOME NET", palColor(Pal::INK), set ? notes.homeNet : "PICK ONE",
-                   palColor(set ? Pal::INK_DIM : Pal::WARN), notes.beat,
+    drawLabelValue(fb, 24, y, {"HOME NET", palColor(Pal::INK)},
+                   {set ? notes.homeNet : "PICK ONE",
+                    palColor(set ? Pal::INK_DIM : Pal::WARN)}, notes.beat,
                    scrollWhen(pick == kLinkHomeRow));
     if (notes.peersOnly)
         drawText(fb, kMargin, 184, "SCAN OFF: MEETS ON PEERS", palColor(Pal::WARN));

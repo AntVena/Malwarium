@@ -44,7 +44,7 @@ void statHeader(Framebuffer& fb, const char* title, StatPager pager) {
 void vitalsRow(Framebuffer& fb, int y, const char* label, int value, Zone zone,
                GaugeInk ink, PulsePhase pulse, int beat) {
     drawText(fb, kLabelX, y + 2, label, palColor(Pal::INK));
-    drawGauge(fb, kGaugeX, y, kGaugeW, kGaugeH, value, zone, ink, pulse, beat);
+    drawGauge(fb, {kGaugeX, y, kGaugeW, kGaugeH}, {value, zone, ink, pulse}, beat);
     char num[8];
     std::snprintf(num, sizeof(num), "%3d", value);
     // Critical numerics tint hot too (dual-coded with the gauge).
@@ -172,8 +172,8 @@ void drawSpeciesScreen(Framebuffer& fb, const CreatureDef& c, StatPager pager, i
         // "METAMORPHIC LINE" overran the row, and the name is what the page is about.
         asciiUpperCopy(tag, sizeof(tag), line);
     }
-    drawLabelValue(fb, kMargin, 30, name ? name : "", palColor(Pal::INK), tag,
-                   palColor(Pal::INK_DIM), beat, Overflow::Scroll);
+    drawLabelValue(fb, kMargin, 30, {name ? name : "", palColor(Pal::INK)},
+                   {tag, palColor(Pal::INK_DIM)}, beat, Overflow::Scroll);
 
     // Tighter than the grid's kLineH: SPECIES stacks two wrapped prose blocks in one
     // screen, and the leading is what has to give.

@@ -256,11 +256,12 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
         // A stopped service is stated twice, by the word OFF and by the dim ink, so the
         // list reads right in grayscale.
         const bool on = account(host).featureActive(row);
-        drawLabelValue(fb, kMargin, rowY, kRigUpgrades[row].displayName,
-                       cur ? palColor(Pal::INK) : palColor(Pal::INK_DIM),
-                       account(host).serviceWord(row),
-                       on ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM),
-                       beat, Overflow::Scroll);
+        drawLabelValue(fb, kMargin, rowY,
+                       {kRigUpgrades[row].displayName,
+                        cur ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                       {account(host).serviceWord(row),
+                        on ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM)}, beat,
+                       Overflow::Scroll);
     }
     drawScrollbar(fb, kHackerListTop, kHackerListRows * kHackerListRowH, n, scrollTop,
                   kHackerListRows);
@@ -314,9 +315,9 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
             const int svcN = account(host).serviceRows(svcRows, kRigUpgradeCount);
             char svc[16];
             std::snprintf(svc, sizeof(svc), "%d/%d ON", account(host).servicesRunning(), svcN);
-            drawLabelValue(fb, kMargin, rowY, "SERVICES",
-                           sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM), svc,
-                           palColor(Pal::INK), beat, Overflow::Scroll);
+            drawLabelValue(fb, kMargin, rowY,
+                           {"SERVICES", sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                           {svc, palColor(Pal::INK)}, beat, Overflow::Scroll);
             SpecBuilder head;
             head.flag("SWITCH AUTOMATION");
             drawSpecGrid(fb, kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin,
@@ -337,10 +338,10 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
         std::snprintf(rhs, sizeof(rhs), "%d BITS", cost);
         // Every row scrolls: several names ("REDUCE EXPLORE FRAG") overflow the column
         // and would otherwise sit cut off until the cursor landed on them.
-        drawLabelValue(fb, kMargin, rowY, def.displayName,
-                       sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM), rhs,
-                       afford ? palColor(Pal::INK) : palColor(Pal::INK_DIM),
-                       beat, Overflow::Scroll);
+        drawLabelValue(fb, kMargin, rowY,
+                       {def.displayName, sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                       {rhs, afford ? palColor(Pal::INK) : palColor(Pal::INK_DIM)}, beat,
+                       Overflow::Scroll);
 
         const SpecRows spec = rigSpec(def, account(host).level[row]);
         drawSpecGrid(fb, kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin,

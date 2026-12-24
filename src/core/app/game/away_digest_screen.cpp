@@ -46,8 +46,9 @@ void AwayDigestScreen::draw(Framebuffer& fb, const AwayDigestHost& host) const {
     drawText(fb, kMargin, 32, quiet, palColor(Pal::INK_DIM));
     int y = 52;
     for (const AwayRow& r : rows(host.awayTally(), host.careMistakes())) {
-        drawLabelValue(fb, kMargin, y, r.label, palColor(Pal::INK), r.value,
-                       r.tone == AwayRowTone::Cost ? palColor(Pal::WARN) : palColor(Pal::INK_DIM),
+        drawLabelValue(fb, kMargin, y, {r.label, palColor(Pal::INK)},
+                       {r.value,
+                        palColor(r.tone == AwayRowTone::Cost ? Pal::WARN : Pal::INK_DIM)},
                        0, Overflow::Clip);
         y += 18;
     }

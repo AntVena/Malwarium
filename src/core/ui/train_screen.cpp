@@ -210,9 +210,10 @@ void drawMovePickerRow(Framebuffer& fb, const ContentRegistry& reg, const MoveDe
     // The glyph leads the row, as on the slot list, so a pet's own line's moves stand
     // out while choosing (moveIcon).
     if (const SpriteData* ic = moveIcon(reg, m.id)) drawSprite(fb, *ic, 0, 22, y - 2);
-    drawLabelValue(fb, 46, y + 5, m.displayName,
-                   lock.any() ? palColor(Pal::INK_DIM) : palColor(Pal::INK),
-                   tag, tagCol, v.beat, scrollWhen(focused));
+    drawLabelValue(fb, 46, y + 5,
+                   {m.displayName,
+                    lock.any() ? palColor(Pal::INK_DIM) : palColor(Pal::INK)},
+                   {tag, tagCol}, v.beat, scrollWhen(focused));
 }
 
 // The focused move's readout + prose, from `y` down to `bottom`.
@@ -405,9 +406,8 @@ void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& 
     // page: the longest shipped move name is wider than what is left beside it.
     const SpriteData* ic = moveIcon(reg, m.id);
     if (ic) drawSprite(fb, *ic, 0, kMargin, 30);
-    drawLabelValue(fb, ic ? kMargin + 26 : kMargin, 36, m.displayName,
-                   palColor(Pal::INK), moveKindTag(m.kind), palColor(Pal::ACCENT),
-                   v.beat, Overflow::Scroll);
+    drawLabelValue(fb, ic ? kMargin + 26 : kMargin, 36, {m.displayName, palColor(Pal::INK)},
+                   {moveKindTag(m.kind), palColor(Pal::ACCENT)}, v.beat, Overflow::Scroll);
     const bool locked = !moveUnlockedAtStage(m, v.petStage);
 
     const SpecRows spec = specRows(m);

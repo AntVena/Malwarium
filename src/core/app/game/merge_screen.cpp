@@ -66,9 +66,10 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
         // Title. LOCKED (the recipe hasn't been won off a Decryptogram yet) is a
         // separate state from missing ingredients and always shows: the dish name
         // yields to it and scrolls when focused.
-        drawLabelValue(fb, kMargin, rowY, r.displayName,
-                       sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM),
-                       owned ? "" : "LOCKED", palColor(Pal::INK_DIM), host.screenBeat(), scrollWhen(sel));
+        drawLabelValue(fb, kMargin, rowY,
+                       {r.displayName, sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                       {owned ? "" : "LOCKED", palColor(Pal::INK_DIM)}, host.screenBeat(),
+                       scrollWhen(sel));
         rowY += kLineH;
 
         if (sel) {
@@ -82,9 +83,10 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
                 const int have = host.inventory().count(in.id);
                 char qty[24];
                 std::snprintf(qty, sizeof(qty), "NEED %d HAVE %d", in.qty, have);
-                drawLabelValue(fb, kIndent, rowY, def ? def->displayName : in.id,
-                               palColor(Pal::INK_DIM), qty,
-                               bagCovers(host.inventory(), in) ? palColor(Pal::INK) : palColor(Pal::WARN),
+                drawLabelValue(fb, kIndent, rowY,
+                               {def ? def->displayName : in.id, palColor(Pal::INK_DIM)},
+                               {qty,
+                                palColor(bagCovers(host.inventory(), in) ? Pal::INK : Pal::WARN)},
                                host.screenBeat(), Overflow::Scroll);
                 rowY += kLineH;
             }

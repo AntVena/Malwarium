@@ -409,16 +409,22 @@ constexpr int strikeY(int num, int den) {
     return kSpriteShelf - kStrikeLogicalY * num / den;
 }
 
-void drawStrikeMark(Framebuffer& fb, int laneX, int laneW, int dir, int beat, int period,
-                    const SpriteData& mark, int variant, int num, int den) {
-    if (beat < 0 || beat >= period) return;
-    const int travel = std::max(0, laneW - mark.frameW);
-    const int from = dir > 0 ? laneX : laneX + travel;
-    const int x = from + dir * travel * beat / std::max(1, period - 1);
-    const uint8_t a = static_cast<uint8_t>(255 * (period - beat) / period);
-    drawSpriteTinted(fb, mark, variant % std::max(1, mark.frames), x,
-                     strikeY(num, den) - mark.h / 2, palColor(Pal::INK), /*row=*/0,
-                     spriteMirrorToFace(mark, /*faceRight=*/dir > 0), a);
+// How many anim-ticks a swing lasts, for the mark and for the bodies' lunge under it
+// (attackHopPx below).
+constexpr int kAttackHopPeriod = 4;
+
+void drawStrikeMark(Framebuffer& fb, const CombatStage& stage, int dir, int beat,
+                    const StrikeMark& mark) {
+    if (beat < 0 || beat >= kAttackHopPeriod) return;
+    const SpriteData& s = *mark.sheet;
+    const int travel = std::max(0, stage.laneW - s.frameW);
+    const int from = dir > 0 ? stage.laneX : stage.laneX + travel;
+    const int x = from + dir * travel * beat / (kAttackHopPeriod - 1);
+    const uint8_t a =
+        static_cast<uint8_t>(255 * (kAttackHopPeriod - beat) / kAttackHopPeriod);
+    drawSpriteTinted(fb, s, mark.variant % std::max(1, s.frames), x,
+                     strikeY(stage.num, stage.den) - s.h / 2, palColor(Pal::INK), /*row=*/0,
+                     spriteMirrorToFace(s, /*faceRight=*/dir > 0), a);
 }
 
 // Impact "punch" cue (no new art/frames): the side that just took a hit flashes white,
@@ -467,8 +473,7 @@ int damagePopRise(int hitBeat) {
 // ransom bill moves nobody. The local seat sits left of the rival seat, so "attacker
 // forward" and "target away" point the same screen direction on a given turn and one
 // dir/beat pair drives both sprites.
-constexpr int kAttackHopPeriod = 4;
-
+//
 // How far the swinging fighter steps in. Big enough to read as a lunge rather than a
 // shuffle, and it is the lane that makes that affordable: the stage is framed at 1/1
 // and the gap between two fighters is most of the canvas, so the step has somewhere to
@@ -497,36 +502,6 @@ int attackHopPx(int hopBeat, int dir) {
 // How long a destroyed copy's dissolve plays, in anim-ticks: matched to the impact
 // punch (kImpactPeriod) so the pop and the recoil that caused it read as one beat.
 constexpr int kReplicaDeathPeriod = 4;
-
-// One side's replicas, plus the dissolve of a copy this turn destroyed (kill.happened).
-//
-// The board stands BETWEEN its parent and the enemy, which is what a copy is for. `frontX`
-// is the parent's seat edge facing the opponent and `stride` steps AWAY from it, so slot 0
-// is the front rank and later copies fall in behind. Anchoring at the front keeps the line
-// stable: gaining or losing a copy changes the BACK rather than sliding every copy
-// sideways. `attacking` plays the chomp pair for the side that just acted, so the whole
-// board swings with its parent.
-void drawReplicaRow(Framebuffer& fb, const Combatant& c, bool attacking,
-                    const WormKill& kill, int killBeat, int frontX, int stride,
-                    int shelfY, int animBeat, int num, int den) {
-    const bool dying = kill.happened && killBeat >= 0 && killBeat < kReplicaDeathPeriod;
-    const int n = c.wormReplicaCount + (dying ? 1 : 0);
-    if (n <= 0) return;
-    const int base = attacking ? kReplicaAttackFrame : kReplicaIdleFrame;
-    // Back to front, so the nearer rank overlaps the one behind it if the two ever meet.
-    for (int i = n - 1; i >= 0; --i) {
-        const int cx = frontX + stride * i + stride / 2;
-        // The dissolve takes the slot BEHIND the live board rather than the slot its
-        // copy actually held, which is unknowable, since the array packs the moment one
-        // dies. It reads as the board having lost its last rank, which is the true part.
-        const bool ghost = dying && i == n - 1;
-        const bool defender = ghost ? kill.defender : c.wormReplicas[i].defender;
-        const SpriteData& s = defender ? ASSET_SPR_WORM_REPLICA_DEFEND
-                                       : ASSET_SPR_WORM_REPLICA_ATTACK;
-        const int frame = (ghost ? kReplicaDeathFrame : base) + (animBeat & 1);
-        drawReplica(fb, s, frame, cx, shelfY, num, den);
-    }
-}
 
 // How many rows each panel page will actually draw. Asked BEFORE the box is filled, so
 // the floor can be cut to the content instead of to the worst case: see the panel block
@@ -933,8 +908,8 @@ void drawRivalGauge(Framebuffer& fb, const CombatFrame& f) {
     drawText(fb, kMargin, kCombatRivalGaugeY + 1, f.v.sides.rivalLabel,
              palColor(Pal::INK_DIM));
     const int ehPct = en.maxHealth > 0 ? en.health * 100 / en.maxHealth : 0;
-    drawGauge(fb, kGaugeX, kCombatRivalGaugeY, kGaugeW, kCombatGaugeH, ehPct, Zone::Ok,
-              GaugeInk::Neutral, PulsePhase::Bright, f.v.beat);
+    drawGauge(fb, {kGaugeX, kCombatRivalGaugeY, kGaugeW, kCombatGaugeH},
+              {ehPct, Zone::Ok, GaugeInk::Neutral, PulsePhase::Bright}, f.v.beat);
     if (f.ongoing && !f.localTurnNext)
         drawTurnTick(fb, kCombatRivalGaugeY, kCombatGaugeH);
     // Its numeric, on the same right edge as the pet's: a bar alone cannot tell 3 left from
@@ -1129,27 +1104,46 @@ int replicaSpan(int bandW, const CombatStage& stage) {
     return fitted > floorPx ? fitted : floorPx;
 }
 
-// Worm replicas, on the same shelf, standing BETWEEN their parent and its opponent: each
-// row starts at the parent's own drawn edge facing the other fighter and falls back from
-// there, so a copy is always in the way of the thing it is there to catch. Drawn AFTER
-// both fighters so they read in front of the worm that made them. Nothing is drawn for
-// any other line: wormReplicaCount is 0 and the row returns.
+// One side's worm replicas, on its parent's shelf, plus the dissolve of a copy this turn
+// destroyed. Drawn over both fighters so they read in front of the worm that made them.
+// Nothing is drawn for any other line: wormReplicaCount is 0 and the row returns.
 //
-// WormKill names its side in Combat's player_/enemy_ terms, so it is rebound to the
-// local/rival roles the same way everything else on this screen is.
-void drawReplicas(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
-    const CombatStage& stage = f.stage;
+// The board stands BETWEEN its parent and the enemy, which is what a copy is for: slot 0 is
+// the front rank, at the parent's own drawn edge facing the other fighter, and later copies
+// fall in behind it. Anchoring at the front keeps the line stable: gaining or losing a copy
+// changes the BACK rather than sliding every copy sideways. The side that just acted plays
+// the chomp pair, so the whole board swings with its parent.
+void drawReplicaRow(Framebuffer& fb, const CombatFrame& f, const StageCues& cues,
+                    StageSeat seat) {
+    const bool local = seat == StageSeat::Local;
+    const Combatant& c = local ? f.pl : f.en;
+    // WormKill names its side in Combat's player_/enemy_ terms, so it is rebound to the
+    // local/rival roles the same way everything else on this screen is.
     const WormKill& kill = f.combat.lastWormKill();
     const bool killOnLocal = kill.onPlayer != f.flip;
-    drawReplicaRow(fb, f.en, c.swinging && !f.lastByLocal, kill,
-                   killOnLocal ? -1 : f.v.hitBeat,
-                   /*frontX=*/stage.rivalX, /*stride=*/replicaSpan(stage.rivalW, stage),
-                   kSpriteShelf, f.v.animBeat, stage.num, stage.den);
-    drawReplicaRow(fb, f.pl, c.swinging && f.lastByLocal, kill,
-                   killOnLocal ? f.v.hitBeat : -1,
-                   /*frontX=*/stage.localX + stage.localW,
-                   /*stride=*/-replicaSpan(stage.localW, stage), kSpriteShelf,
-                   f.v.animBeat, stage.num, stage.den);
+    const bool dying = kill.happened && killOnLocal == local && f.v.hitBeat >= 0 &&
+                       f.v.hitBeat < kReplicaDeathPeriod;
+    const int n = c.wormReplicaCount + (dying ? 1 : 0);
+    if (n <= 0) return;
+    const bool attacking = cues.swinging && f.lastByLocal == local;
+    const int base = attacking ? kReplicaAttackFrame : kReplicaIdleFrame;
+    const SeatBand band = bandOf(f.stage, seat);
+    const int span = replicaSpan(band.w, f.stage);
+    const int frontX = local ? band.x + band.w : band.x;
+    const int stride = local ? -span : span;
+    // Back to front, so the nearer rank overlaps the one behind it if the two ever meet.
+    for (int i = n - 1; i >= 0; --i) {
+        const int cx = frontX + stride * i + stride / 2;
+        // The dissolve takes the slot BEHIND the live board rather than the slot its
+        // copy actually held, which is unknowable, since the array packs the moment one
+        // dies. It reads as the board having lost its last rank, which is the true part.
+        const bool ghost = dying && i == n - 1;
+        const bool defender = ghost ? kill.defender : c.wormReplicas[i].defender;
+        const SpriteData& s = defender ? ASSET_SPR_WORM_REPLICA_DEFEND
+                                       : ASSET_SPR_WORM_REPLICA_ATTACK;
+        const int frame = (ghost ? kReplicaDeathFrame : base) + (f.v.animBeat & 1);
+        drawReplica(fb, s, frame, cx, kSpriteShelf, f.stage.num, f.stage.den);
+    }
 }
 
 // A fighter's STATUS STRIP, on the shelf under its feet: every condition it is under, as
@@ -1197,8 +1191,7 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
         // which half of its pair, so this blow never repeats the one before it.
         const StrikeMark mark = strikeMark(*f.v.content, f.lastByLocal ? f.pl : f.en,
                                            f.combat.strikeCount());
-        drawStrikeMark(fb, stage.laneX, stage.laneW, c.hopDir, f.v.hitBeat,
-                       kAttackHopPeriod, *mark.sheet, mark.variant, stage.num, stage.den);
+        drawStrikeMark(fb, stage, c.hopDir, f.v.hitBeat, mark);
     }
     // The wind-up countdown, over whichever fighter is charging: the same marker on both
     // sides, so "a hit is being wound up, by that one, N turns out" reads without colour.
@@ -1250,7 +1243,8 @@ void drawStage(Framebuffer& fb, const CombatFrame& f) {
     // eating it, which is the same ordering.
     drawRivalSeat(fb, f, cues);
     drawLocalSeat(fb, f, cues);
-    drawReplicas(fb, f, cues);
+    drawReplicaRow(fb, f, cues, StageSeat::Rival);
+    drawReplicaRow(fb, f, cues, StageSeat::Local);
     drawStatusStrip(fb, combatStatusStrip(f.pl, StripBrace::Shown),
                     bandOf(f.stage, StageSeat::Local), f.v.animBeat);
     drawStatusStrip(fb, combatStatusStrip(f.en, StripBrace::Hidden),
@@ -1268,7 +1262,8 @@ void drawLocalGauge(Framebuffer& fb, const CombatFrame& f) {
     const int phPct = pl.maxHealth > 0 ? pl.health * 100 / pl.maxHealth : 0;
     const Zone hz = healthZone(pl.health, pl.maxHealth);
     const PulsePhase pulse = (f.v.beat & 1) == 0 ? PulsePhase::Bright : PulsePhase::Dim;
-    drawGauge(fb, kGaugeX, phY, kGaugeW, kCombatGaugeH, phPct, hz, GaugeInk::Zone, pulse);
+    drawGauge(fb, {kGaugeX, phY, kGaugeW, kCombatGaugeH},
+              {phPct, hz, GaugeInk::Zone, pulse});
     if (f.ongoing && f.localTurnNext) drawTurnTick(fb, phY, kCombatGaugeH);
     char hp[16];
     std::snprintf(hp, sizeof(hp), "%d", pl.health);

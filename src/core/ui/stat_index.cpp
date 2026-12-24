@@ -82,7 +82,7 @@ void drawStatIndex(Framebuffer& fb, const std::vector<StatIndexRow>& rows, int c
         // would not survive the gate.
         const Rgb565 ink = r.sub ? palColor(Pal::INK_DIM) : palColor(Pal::INK);
         const int x = r.sub ? kIndexSubX : kIndexLabelX;
-        drawLabelValue(fb, x, y, r.label, ink, r.value, palColor(Pal::INK_DIM), beat,
+        drawLabelValue(fb, x, y, {r.label, ink}, {r.value, palColor(Pal::INK_DIM)}, beat,
                        scrollWhen(i == cursor));
     }
 

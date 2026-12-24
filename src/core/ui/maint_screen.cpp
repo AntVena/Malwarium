@@ -176,8 +176,8 @@ void drawMethodRow(Framebuffer& fb, int y, MaintMethod method, const MaintAction
             formatPlayTag(tag, sizeof(tag), v.played.difficulty);
             break;
     }
-    drawLabelValue(fb, kMargin + 12, y, label, palColor(focus ? Pal::ACCENT : Pal::INK), tag,
-                   palColor(tagCol), 0, Overflow::Clip);
+    drawLabelValue(fb, kMargin + 12, y, {label, palColor(focus ? Pal::ACCENT : Pal::INK)},
+                   {tag, palColor(tagCol)}, 0, Overflow::Clip);
 }
 
 // Under the readouts, the same on both pages: the methods as a pick (A switches, B runs the

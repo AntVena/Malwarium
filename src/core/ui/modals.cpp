@@ -172,7 +172,7 @@ void drawFeedingModal(Framebuffer& fb, const PetModel& m, const FeedingView& v) 
         const FeedGaugeRow& r = rows[i];
         const int y = top + i * kVitalsRowH;
         drawText(fb, kMargin, y, r.label, palColor(Pal::INK));
-        drawGauge(fb, 70, y - 2, 110, 10, r.value, r.zone, r.ink, PulsePhase::Bright);
+        drawGauge(fb, {70, y - 2, 110, 10}, {r.value, r.zone, r.ink, PulsePhase::Bright});
         char num[8];
         std::snprintf(num, sizeof(num), "%3d", r.value);
         drawText(fb, 188, y, num, palColor(Pal::INK));

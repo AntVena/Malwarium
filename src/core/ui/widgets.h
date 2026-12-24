@@ -93,13 +93,17 @@ int marqueeCycleBeats(const char* s, int w);
 // independent drawText calls it fails the same way every time: the label grows, the
 // two overlap, and the row still "renders". Going through here makes the gap a
 // property of the pair instead of an assumption about the copy.
-void drawLabelValue(Framebuffer& fb, int x, int y, const char* label, Rgb565 labelCol,
-                    const char* value, Rgb565 valueCol, int beat, Overflow overflow);
+struct InkedText {
+    const char* text;
+    Rgb565 color;
+};
+void drawLabelValue(Framebuffer& fb, int x, int y, InkedText label, InkedText value, int beat,
+                    Overflow overflow);
 // The same pair against a right edge the caller passes, for a row inside a panel whose
 // content stops short of the canvas margin (the CREW allegiance card).
-void drawLabelValueIn(Framebuffer& fb, int x, int y, int right, const char* label,
-                      Rgb565 labelCol, const char* value, Rgb565 valueCol, int beat,
-                      Overflow overflow, FontFace face = FontFace::Regular);
+void drawLabelValueIn(Framebuffer& fb, int x, int y, int right, InkedText label,
+                      InkedText value, int beat, Overflow overflow,
+                      FontFace face = FontFace::Regular);
 
 // --- The fragmentation dither -----------------------------------------------
 //
@@ -150,8 +154,17 @@ enum class PulsePhase : uint8_t { Bright, Dim };
 
 // Segmented 10-cell gauge in the box (x,y,w,h). `value` 0..100 sets lit cells
 // (floor(value/10)). Vitality/Hazard polarity is already baked into `zone`.
-void drawGauge(Framebuffer& fb, int x, int y, int w, int h, int value, Zone zone,
-               GaugeInk ink, PulsePhase pulse, int beat = 0);
+struct GaugeBox {
+    int x, y, w, h;
+};
+struct GaugeReading {
+    int value;
+    Zone zone;
+    GaugeInk ink = GaugeInk::Zone;
+    PulsePhase pulse = PulsePhase::Bright;
+};
+void drawGauge(Framebuffer& fb, const GaugeBox& box, const GaugeReading& reading,
+               int beat = 0);
 
 // Care-mistake budget: 2 Good pips, a gate divider, 3 Bad pips. `mistakes` 0..5. At
 // the dying count the lit pips pulse with `pulse`.

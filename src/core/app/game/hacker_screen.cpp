@@ -168,8 +168,8 @@ void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
     // foot holds at that pitch: HOME NET's text ends at 218 against a 224 canvas, so a
     // tenth row needs the pitch or the identity block above to give something up first.
     auto statRow = [&](int ry, const char* label, const char* value, Rgb565 vc) {
-        drawLabelValue(fb, kMargin, ry, label, palColor(Pal::INK_DIM), value, vc,
-                       beat, Overflow::Scroll);
+        drawLabelValue(fb, kMargin, ry, {label, palColor(Pal::INK_DIM)}, {value, vc}, beat,
+                       Overflow::Scroll);
     };
     // "RANK", not "HACKER RANK": the label shares its line with a title of up to 16
     // characters, and the short form is what leaves room for the longest of them. It

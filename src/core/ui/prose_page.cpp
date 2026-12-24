@@ -26,8 +26,8 @@ int headerLead(int index, int top) { return index == top ? 0 : kProseGroupLead; 
 // Both dim, because a heading is a fence and must not out-shout the rows it fences.
 void drawProseHeading(Framebuffer& fb, int y, const ProseRow& r, int beat) {
     if (r.tag[0])
-        drawLabelValue(fb, kMargin, y, r.label, palColor(Pal::INK_DIM), r.tag,
-                       palColor(Pal::INK_DIM), beat, Overflow::Clip);
+        drawLabelValue(fb, kMargin, y, {r.label, palColor(Pal::INK_DIM)},
+                       {r.tag, palColor(Pal::INK_DIM)}, beat, Overflow::Clip);
     else
         drawText(fb, kMargin, y, r.label, palColor(Pal::INK_DIM));
     drawHeadingRule(fb, y);
@@ -38,8 +38,8 @@ void drawProseHeading(Framebuffer& fb, int y, const ProseRow& r, int beat) {
 // of the name's the same way, so it always lands one space after what was drawn.
 void drawProseName(Framebuffer& fb, int y, const ProseRow& r, int beat) {
     if (!r.suffix[0]) {
-        drawLabelValue(fb, kMargin, y, r.label, palColor(Pal::INK), r.tag,
-                       palColor(Pal::INK_DIM), beat, Overflow::Clip);
+        drawLabelValue(fb, kMargin, y, {r.label, palColor(Pal::INK)},
+                       {r.tag, palColor(Pal::INK_DIM)}, beat, Overflow::Clip);
         return;
     }
     int nameRight = kActiveW - kMargin;

@@ -62,9 +62,10 @@ void HomeNetPicker::draw(Framebuffer& fb, const HomeNetHost& host) const {
             if (row.count == 0) std::snprintf(seen, sizeof(seen), "NEW");
             else std::snprintf(seen, sizeof(seen), "x%u",
                                static_cast<unsigned>(row.count));
-            drawLabelValue(fb, kMargin + 10, rowY, row.name,
-                           s ? palColor(Pal::INK) : palColor(Pal::INK_DIM), seen,
-                           palColor(Pal::INK_DIM), host.screenBeat(), scrollWhen(s));
+            drawLabelValue(fb, kMargin + 10, rowY,
+                           {row.name, s ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                           {seen, palColor(Pal::INK_DIM)}, host.screenBeat(),
+                           scrollWhen(s));
             // No LIVE tag: every row on this screen is in range by construction, so
             // the tag would mark nothing. HOME still needs saying: it's the one
             // row whose meaning differs. Word, never colour alone.
