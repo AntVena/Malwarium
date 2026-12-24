@@ -95,7 +95,7 @@
         '<div class="body"><div class="name">' + esc(c.name.toUpperCase()) + '</div>' +
         '<div class="meta"><span class="lit">' + c.stageName.toUpperCase() + '</span>' +
         (c.line ? ' \u00b7 ' + esc(D.meta.lines[c.line].toUpperCase()) + ' LINE' : '') + '</div>' +
-        '<div class="ctx">uptime ' + esc(pet.uptime || '\u2014') + ' \u00b7 frag ' + (pet.frag_pct || 0) + '% \u00b7 mistakes ' + (pet.mistakes || 0) + '</div>' +
+        '<div class="ctx">frag ' + (pet.frag_pct || 0) + '% \u00b7 mistakes ' + (pet.mistakes || 0) + '</div>' +
         '</div></a>';
     } else {
       h += '<div class="card locked"><div class="body"><div class="name masked">NO PROCESS RUNNING</div>' +

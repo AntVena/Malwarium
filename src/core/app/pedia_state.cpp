@@ -98,16 +98,6 @@ const char* stageTag(Stage s) {
     return "?";
 }
 
-std::string formatHms(uint32_t ms) {
-    const uint32_t totalSec = ms / 1000;
-    const uint32_t h = totalSec / 3600;
-    const uint32_t m = (totalSec % 3600) / 60;
-    const uint32_t s = totalSec % 60;
-    char buf[16];
-    std::snprintf(buf, sizeof(buf), "%02u:%02u:%02u", h, m, s);
-    return std::string(buf);
-}
-
 // --- the landing fields ------------------------------------------------------
 void writeLanding(JsonWriter& w, const Game& g) {
     w.field("hacker_tag", g.hackerTag());
@@ -130,7 +120,6 @@ void writeActivePet(JsonWriter& w, const Game& g, const CreatureDef& pet) {
     w.field("id", pet.id);
     w.field("stage", stageTag(pet.stage));
     w.field("line", pet.line ? pet.line : "");
-    w.field("uptime", formatHms(g.lifetimeUptimeMs()).c_str());
     w.fieldNum("frag_pct", g.model().fragmentation());
     w.fieldNum("mistakes", g.model().careMistakes());
 

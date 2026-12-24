@@ -15,7 +15,7 @@ window.PEDIA_STATE_FIXTURE = {
   // device) and moves{} below is the STATE. The pet page joins the two. `lifetime_items`
   // is the one thing neither map can answer: whether THIS life has spent its one-shots.
   "active_pet": {
-    "species": "paypup", "uptime": "02:14:36", "frag_pct": 12, "mistakes": 1,
+    "species": "paypup", "frag_pct": 12, "mistakes": 1,
     "learnable": ["quick_jab", "packet_storm", "fork_bomb", "checksum_guard",
                   "buffer_overflow", "payload_drop", "double_extortion", "aes_lockbox"],
     "lifetime_items": {
