@@ -44,17 +44,14 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store)
         // Creature is a parameter so the start pet is flexible (dev_config.h).
         installPet(registry_.creature(hatchedCreature));
         seams_.awayDigestOn = false;   // see enableAwayDigest
-        // A raised pet's operator has found the menu; set directly rather than through
-        // markTipSeen, so starting on the seam does not itself dirty the save.
-        // The same for every other first-run tip: a raised pet's operator has met all
-        // of them, and a seam pet that stopped to explain itself would be a different
-        // pet from the one every gate written against it expects.
+        // A raised pet's operator has met every first-run tip, and a seam pet that stopped
+        // to explain itself would be a different pet from the one every gate written
+        // against it expects. Set on the record rather than through markTipSeen, so
+        // starting on the seam does not itself dirty the save.
         for (Tip t : {Tip::MenuOpened, Tip::CareFed, Tip::CareFrag,
                       Tip::CareHappy, Tip::FirstWalk, Tip::FirstError,
-                      Tip::NearTheLine, Tip::FirstCache}) {
-            const int w = static_cast<int>(t);
-            op_.reveals.tipsSeen[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
-        }
+                      Tip::NearTheLine, Tip::FirstCache})
+            op_.reveals.setTipSeen(t);
         pet_.generation = 1;       // the seam pet is the first generation
         op_.petsRaised = 1;
         pet_.moves = MoveLoadout::startingForLine(registry_, pet_.creature ? pet_.creature->line : nullptr);
@@ -348,57 +345,50 @@ Game::Cadence Game::tickCryptogramRepeat(uint32_t nowMs) {
     return Cadence::Fired;
 }
 
-// The Stacker's run slides on its own faster cadence for the same reason combat's sprites
-// do: the shared 4fps heartbeat is legible for a progress bar and far too slow for a
-// timing test.
+// A played board's own clock, faster than the shared 4fps heartbeat, which is legible for a
+// progress bar and far too slow for a timing test. It is live only while there is a run to
+// move: under the RULES page the board waits, and a finished one holds still under its
+// verdict, where the heartbeat is all it needs. Fired once `stepMs` has passed, for the
+// board's own tick to step it.
+Game::Cadence Game::boardCadence(Nav board, bool running, RunClock& clock, int stepMs,
+                                 uint32_t nowMs) {
+    if (nav_ != board || !running || gameBrief_.isOpen()) {
+        clock.restart(nowMs);
+        return Cadence::Closed;
+    }
+    if (clock.since(nowMs) < static_cast<uint32_t>(stepMs)) return Cadence::Open;
+    clock.restart(nowMs);
+    return Cadence::Fired;
+}
+
 Game::Cadence Game::tickStackerSlide(uint32_t nowMs) {
-    if (nav_ != Nav::Stacker || gameBrief_.isOpen()) {
-        stacker_.clock().restart(nowMs);
-        return Cadence::Closed;
-    }
-    if (stacker_.clock().since(nowMs) < static_cast<uint32_t>(playStepMs(kStackerStepMs)))
-        return Cadence::Open;
-    stacker_.clock().restart(nowMs);
-    stepStacker();
-    return Cadence::Fired;
+    const Cadence c = boardCadence(Nav::Stacker, stacker_.running(), stacker_.clock(),
+                                   playStepMs(kStackerStepMs), nowMs);
+    if (c == Cadence::Fired) stepStacker();
+    return c;
 }
 
-// FRAGGER's fall, likewise. The model sets its cadence from the run's score, so the game
-// speeds up as it is played. The dial is not read here: FRAGGER's difficulty is its lane
-// count (beginFraggerRun). A finished board holds still.
+// FRAGGER sets its cadence from the run's score, so the game speeds up as it is played. The
+// dial is not read here: FRAGGER's difficulty is its lane count (beginFraggerRun).
 Game::Cadence Game::tickFraggerFall(uint32_t nowMs) {
-    if (nav_ != Nav::Fragger || gameBrief_.isOpen()) {
-        fragger_.clock().restart(nowMs);
-        return Cadence::Closed;
-    }
-    if (fragger_.clock().since(nowMs) < static_cast<uint32_t>(fragger_.stepMs()))
-        return Cadence::Open;
-    fragger_.clock().restart(nowMs);
-    if (!fragger_.running()) return Cadence::Open;
-    stepFragger();
-    return Cadence::Fired;
+    const Cadence c = boardCadence(Nav::Fragger, fragger_.running(), fragger_.clock(),
+                                   fragger_.stepMs(), nowMs);
+    if (c == Cadence::Fired) stepFragger();
+    return c;
 }
 
-// The Isolation Protocol's worm moves on its own cadence for the same reason, and more
-// so: it is the one screen where standing still is never an option, so the beat it walks
-// to IS the difficulty. Only while the run is live: a crashed or finished board holds
-// still under the verdict.
+// The Isolation Protocol's worm is never allowed to stand still, so the beat it walks to IS
+// the difficulty.
 Game::Cadence Game::tickIsolationCrawl(uint32_t nowMs) {
-    if (nav_ != Nav::Isolation || gameBrief_.isOpen()) {
-        isolation_.clock().restart(nowMs);
-        return Cadence::Closed;
-    }
-    if (isolation_.clock().since(nowMs) < static_cast<uint32_t>(playStepMs(kIsolationStepMs)))
-        return Cadence::Open;
-    isolation_.clock().restart(nowMs);
-    if (isolation_.running()) {   // a parked board must not replay its verdict
-        const int ate = isolation_.dots();
-        isolation_.step();
-        if (isolation_.clean()) playSound(Sound::Clear);
-        else if (!isolation_.running()) playSound(Sound::Crash);
-        else if (isolation_.dots() > ate) playSound(Sound::Point);
-    }
-    return Cadence::Fired;
+    const Cadence c = boardCadence(Nav::Isolation, isolation_.running(), isolation_.clock(),
+                                   playStepMs(kIsolationStepMs), nowMs);
+    if (c != Cadence::Fired) return c;
+    const int ate = isolation_.dots();
+    isolation_.step();
+    if (isolation_.clean()) playSound(Sound::Clear);
+    else if (!isolation_.running()) playSound(Sound::Crash);
+    else if (isolation_.dots() > ate) playSound(Sound::Point);
+    return c;
 }
 
 // The CHROMATOPHORE's sweep runs on real time because it measures time: how much of the
@@ -407,18 +397,15 @@ Game::Cadence Game::tickIsolationCrawl(uint32_t nowMs) {
 // at the 4fps heartbeat a kChromaSettleMs change would land on four frames total. Deltas,
 // not a fixed step, so the model always sees the time that actually passed.
 Game::Cadence Game::tickChromaSweep(uint32_t nowMs) {
-    if (nav_ != Nav::Chroma || gameBrief_.isOpen() || !chroma_.running()) {
-        chroma_.clock().restart(nowMs);
-        return Cadence::Closed;
-    }
-    if (chroma_.clock().since(nowMs) < static_cast<uint32_t>(kFxAnimMs)) return Cadence::Open;
+    const uint32_t elapsed = chroma_.clock().since(nowMs);
+    const Cadence c = boardCadence(Nav::Chroma, chroma_.running(), chroma_.clock(), kFxAnimMs, nowMs);
+    if (c != Cadence::Fired) return c;
     const int passed = chroma_.passes();
-    chroma_.tick(chroma_.clock().since(nowMs));
+    chroma_.tick(elapsed);
     if (chroma_.clean()) playSound(Sound::Clear);
     else if (!chroma_.running()) playSound(Sound::Crash);
     else if (chroma_.passes() > passed) playSound(Sound::Point);
-    chroma_.clock().restart(nowMs);
-    return Cadence::Fired;
+    return c;
 }
 
 // The deadlines that end things: the post-encounter readout timing out, the Critical
@@ -524,8 +511,7 @@ bool Game::tickHeldGestures(uint32_t /*nowMs*/) {
     return changed;
 }
 
-// The global idle timer collapsing the menu tree back to the habitat. Last, because what
-// counts as activity is re-stamped by several of the blocks above.
+// How long the screen that is up is left alone (its row's MenuIdle).
 MenuIdle Game::screenIdle() const {
     const MenuIdle idle = screenRow(nav_).idle;
     return idle == MenuIdle::BySlot ? slotIdle() : idle;
@@ -542,6 +528,9 @@ MenuIdle Game::slotIdle() const {
                                                                          : MenuIdle::Collapses;
     return enteredId() == SubmenuId::Cfg ? cfg_.idle() : MenuIdle::Collapses;
 }
+
+// The global idle timer collapsing the menu tree back to the habitat. The last of tick()'s
+// steps, because what counts as activity is re-stamped by several of those before it.
 bool Game::tickIdleDefocus(uint32_t nowMs) {
     bool changed = false;
     // The global idle timer collapses the menu tree after a quiet spell whose length the
@@ -571,7 +560,6 @@ bool Game::tickIdleDefocus(uint32_t nowMs) {
     }
     return changed;
 }
-
 
 void Game::tickHungerAndAwardXp(uint32_t elapsedMs) {
     // Passive XP Farming (j/k, Rig Shop): count hunger points lost to decay

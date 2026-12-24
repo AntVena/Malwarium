@@ -92,6 +92,9 @@ void drawSwarm(Framebuffer& fb, const SwarmView& v, int x, int y, int w, int h,
     // every mark as fringe, which is the opposite of what it is doing.
     const int bodyR = (v.spread > 1 ? v.spread : 1) * 2;
     const int n = v.n < kSwarmMarksMax ? v.n : kSwarmMarksMax;
+    // How far out of the body a mark is, 0 at the centre and bodyR at the edge.
+    const auto outOf = [&v](const SwarmMark& m) { return chebyshev(m.x - v.cx, m.y - v.cy); };
+    const auto inside = [&](const SwarmMark& m) { return outOf(m) * 2 < bodyR; };
 
     // The mesh first, so the marks sit ON it rather than under it: a node with a thread
     // drawn over it stops reading as a node.
@@ -109,8 +112,7 @@ void drawSwarm(Framebuffer& fb, const SwarmView& v, int x, int y, int w, int h,
             const uint8_t la = static_cast<uint8_t>(kLinkAlpha * (kLinkR - d) / kLinkR);
             // Core colour only where BOTH ends are inside the body: a thread out to the
             // fringe belongs to the fringe, or the creature grows a bright halo of spokes.
-            const bool bothIn = chebyshev(v.marks[i].x - v.cx, v.marks[i].y - v.cy) * 2 < bodyR &&
-                                chebyshev(v.marks[j].x - v.cx, v.marks[j].y - v.cy) * 2 < bodyR;
+            const bool bothIn = inside(v.marks[i]) && inside(v.marks[j]);
             blendLine(fb, x + v.marks[i].x, y + v.marks[i].y,
                       x + v.marks[j].x, y + v.marks[j].y, bothIn ? core : fringe, la);
         }
@@ -121,12 +123,10 @@ void drawSwarm(Framebuffer& fb, const SwarmView& v, int x, int y, int w, int h,
         const int px = x + m.x;
         const int py = y + m.y;
 
-        // How far out of the body this mark is, 0 at the centre and bodyR at the edge.
-        // Everything about how it draws comes off this one number, which is what keeps
+        // Everything about how it draws comes off how far out it is, which is what keeps
         // the core and the fringe reading as one creature and not as two effects.
-        const int out = chebyshev(m.x - v.cx, m.y - v.cy);
-        const bool inBody = out * 2 < bodyR;
-        const uint8_t a = lerpAlpha(kCoreAlpha, kFringeAlpha, out, bodyR);
+        const bool inBody = inside(m);
+        const uint8_t a = lerpAlpha(kCoreAlpha, kFringeAlpha, outOf(m), bodyR);
         const Rgb565 c = inBody ? core : fringe;
 
         // The mark. A 2x2 block in the body and a single pixel outside it: the size IS

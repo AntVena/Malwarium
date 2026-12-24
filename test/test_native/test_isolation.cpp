@@ -276,6 +276,10 @@ void test_isolation_clean_run_hatches_and_unlocks() {
     }
     CHECK(g.isolation().clean());
     CHECK(g.nav() == Game::Nav::Isolation);        // parked on the verdict, waiting on B
+    // A still board asks for no more than the heartbeat, so the device can clock down
+    // under a verdict nobody has answered.
+    g.tick(t += kHeartbeatMs);
+    CHECK(!g.highFrameRate());
     g.onButton(press(Button::B));
     CHECK(g.hasAchievement(ach::kWormWhisperer));
     CHECK(g.bootHatchRemainMs() == 0);

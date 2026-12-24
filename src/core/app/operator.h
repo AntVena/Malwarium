@@ -177,6 +177,15 @@ struct OperatorReveals {
     // many pets walk past its beat.
     uint8_t storyRead[kStoryWireCap / 8] = {};
     uint8_t tipsSeen[kTipWireCap / 8] = {};      // one bit per Tip
+
+    bool tipSeen(Tip t) const {
+        const int w = static_cast<int>(t);
+        return w < kTipWireCap && (tipsSeen[w / 8] & (1u << (w % 8))) != 0;
+    }
+    void setTipSeen(Tip t) {
+        const int w = static_cast<int>(t);
+        if (w < kTipWireCap) tipsSeen[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
+    }
 };
 
 // How far up the EXPL ladder the operator has fought, and the Titles that awards.

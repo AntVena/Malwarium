@@ -350,10 +350,8 @@ OperatorReveals loadedReveals(const SaveOperator& s, const ContentRegistry& reg)
     if (s.tipsSeen.empty())
         for (Tip t : {Tip::MenuOpened, Tip::HatchDecrypt, Tip::CareFed, Tip::CareFrag,
                       Tip::CareHappy, Tip::FirstWalk, Tip::FirstError, Tip::NearTheLine,
-                      Tip::FirstCache}) {
-            const int w = static_cast<int>(t);
-            v.tipsSeen[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
-        }
+                      Tip::FirstCache})
+            v.setTipSeen(t);
     return v;
 }
 

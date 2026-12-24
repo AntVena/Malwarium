@@ -46,6 +46,7 @@ void TipsPage::draw(Framebuffer& fb, const TipsHost& host) const {
         drawText(fb, 22, y + (kRowH - kFontH) / 2, TipCardScreen::title(tips[i]),
                  i == cursor ? palColor(Pal::ACCENT) : palColor(Pal::INK));
     }
+    drawScrollbar(fb, kRowTop, kVisibleRows * kRowH, n, scrollTop, kVisibleRows);
     drawHintBand(fb, "A NEXT  B READ  C BACK");
 }
 

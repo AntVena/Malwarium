@@ -2716,6 +2716,7 @@ private:
     Cadence tickCombatAnim(uint32_t nowMs);
     Cadence tickFxSweep(uint32_t nowMs);
     Cadence tickCryptogramRepeat(uint32_t nowMs);
+    Cadence boardCadence(Nav board, bool running, RunClock& clock, int stepMs, uint32_t nowMs);
     Cadence tickStackerSlide(uint32_t nowMs);
     Cadence tickFraggerFall(uint32_t nowMs);
     Cadence tickIsolationCrawl(uint32_t nowMs);

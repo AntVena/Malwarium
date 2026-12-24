@@ -572,3 +572,34 @@ void test_cfg_sysinfo_sd_recheck() {
     tapC(g);
     CHECK(g.nav() == Game::Nav::Submenu);
 }
+
+// SYSTEM INFO's hidden reveal covers the lines it lands on, so what they say cannot show
+// through it.
+void test_sysinfo_reveal_covers_the_page_under_it() {
+    const auto under = [](const char* title, float hold) {
+        Framebuffer fb(kActiveW, kActiveH);
+        SysInfoView v;
+        v.fwVersion = "";
+        v.equippedTitle = title;
+        v.captureEnabled = true;
+        v.handshakesSeen = static_cast<int>(std::strlen(title));
+        v.holdFrac = hold;
+        drawSysInfo(fb, v);
+        std::vector<Rgb565> px;
+        for (int y = 160; y < kActiveH; ++y)
+            for (int x = 0; x < kActiveW; ++x) px.push_back(fb.get(x, y));
+        return px;
+    };
+    CHECK(under("NONE", 0.0f) != under("SIREN SLAYER", 0.0f));
+    CHECK(under("NONE", 0.5f) == under("SIREN SLAYER", 0.5f));
+}
+
+// A list that scrolls shows that it does: DEVICE holds more rows than fit.
+void test_cfg_device_shows_its_scrollbar() {
+    const CfgRow* rows = nullptr;
+    CHECK(cfgGroupRows(CfgScreen::Device, rows) > kVisibleRows);
+    Framebuffer fb(kActiveW, kActiveH);
+    drawCfgDevice(fb, CfgDeviceView{});
+    CHECK(fb.get(kActiveW - 3, kRowTop) == palColor(Pal::INK_DIM));    // the thumb, at the top
+    CHECK(fb.get(kActiveW - 3, kRowTop + kVisibleRows * kRowH - 1) == palColor(Pal::TRACK));
+}

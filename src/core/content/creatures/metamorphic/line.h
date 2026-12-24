@@ -36,12 +36,11 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
     // out, which is the line's thesis before it has a body to state it with; POLY- is the
     // tech half, off polymorphic code rather than off any one shape.
     //
-    // The 8-frame sheet is both the resting loop and the hatch one-shot, the shape both
-    // other eggs use. Frames 0-2 all read as sealed because idleFrame() breathes between
+    // The 8-frame sheet is both the resting loop and the hatch one-shot, the shape the
+    // other egg sheets use. Frames 0-2 all read as sealed because idleFrame() breathes between
     // 0 and 1 and blinks to 2 while the egg is only sitting there; the collapse runs 3-7,
     // where Game::hatchRevealFrame's one-shot is the only thing that reaches it. It sags
     // and splays rather than cracking, because a bell has no shell to break.
-    //
     {"polystaria", "Polystaria", Stage::BootSector, "SPR_PET_EGG_META_HATCH", "cuttlefork",
      nullptr, nullptr, 100, 100, "metamorphic",
      "A translucent veil folded around a creature that has not settled on a shape. Maybe what it holds is potential.",
@@ -73,7 +72,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
                 {"walk", /*row=*/1, /*frames=*/1},
                 {"attack", /*row=*/2, /*frames=*/2, /*holdBeats=*/2},
                 {"hurt", /*row=*/3, /*frames=*/1}}},
-    
+
     {"morphopus", "Morphopus", Stage::Script, "SPR_PET_MORPHOPUS", nullptr,
      /*good=*/"syncaelia", /*bad=*/"tentaclone", 100, 100, "metamorphic",
      "Eight arms, countless forms. Hand it one instruction and it hands back another.",
@@ -84,7 +83,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
                 {"attack", /*row=*/1, /*frames=*/3, /*holdBeats=*/2},
                 {"walk", /*row=*/2, /*frames=*/2, /*holdBeats=*/2},
                 {"hurt", /*row=*/3, /*frames=*/1}}},
-    
+
     {"syncaelia", "Syncaelia", Stage::Daemon, "SPR_PET_SYNCAELIA",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "metamorphic",
      "Holds a very convincing surface-level conversation for a creature that's never bothered to learn what words actually mean. Don't let yourself get pulled in too deep. Those arms can hold a conversationalist too.",
@@ -152,7 +151,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/8, /*holdBeats=*/2},
                 {"attack", /*row=*/1, /*frames=*/4, /*holdBeats=*/1},
                 {"walk", /*row=*/2, /*frames=*/4, /*holdBeats=*/1}}},
-    
+
     {"tentaclone", "Tentaclone", Stage::Daemon, "SPR_PET_TENTACLONE",
      nullptr, nullptr, nullptr, kBranchBadPowerPct, kBranchBadFragPct, "metamorphic",
      "Eight arms folded into a convincing copy of a person, right down to the login. Only the handshake gives it away.",

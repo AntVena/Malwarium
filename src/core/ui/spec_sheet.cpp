@@ -9,9 +9,6 @@
 
 namespace mal {
 
-namespace {
-}  // namespace
-
 int proseLineCount(int w, const char* prose) {
     return (prose && prose[0]) ? textWrapLines(prose, w) : 0;
 }

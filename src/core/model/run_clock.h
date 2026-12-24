@@ -1,7 +1,7 @@
 // run_clock.h: when a played board last stepped, in game-ms. Each board's run holds one,
 // so its cadence starts with the run and dies with it. Game's per-board cadence ticks
-// (Game::tickStackerSlide and its siblings) restart it while the board is closed or
-// paused and step the board each time a period has passed.
+// (Game::boardCadence) restart it while the board is closed,
+// paused or finished, and step the board each time a period has passed.
 #pragma once
 
 #include <cstdint>

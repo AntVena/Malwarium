@@ -20,16 +20,11 @@ namespace mal {
 
 // --- The tips set ------------------------------------------------------------
 
-bool Game::tipSeen(Tip t) const {
-    const int w = static_cast<int>(t);
-    if (w >= kTipWireCap) return false;
-    return (op_.reveals.tipsSeen[w / 8] & (1u << (w % 8))) != 0;
-}
+bool Game::tipSeen(Tip t) const { return op_.reveals.tipSeen(t); }
 
 void Game::markTipSeen(Tip t) {
-    const int w = static_cast<int>(t);
-    if (w >= kTipWireCap || tipSeen(t)) return;
-    op_.reveals.tipsSeen[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
+    if (tipSeen(t)) return;
+    op_.reveals.setTipSeen(t);
     markSaveDirty();
 }
 

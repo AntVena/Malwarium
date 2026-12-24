@@ -54,8 +54,9 @@ struct CfgRow {
 int cfgRows(const CfgRow*& out);
 
 // The rows of a group screen: Device (UI MODE, BRIGHTNESS, SOUND, VOLUME, THEME,
-// BACKGROUND, TRAVEL MODE…) or Radio (PEDIA AP, LINK, AUDIT). Any other screen has none, so a caller can ask
-// "is this a group?" by testing the count. Returns the count, points `out` at the array.
+// BACKGROUND, TRAVEL MODE…) or Radio (PEDIA AP, LINK, AUDIT). Any other screen has none, so
+// a caller can ask "is this a group?" by testing the count. Returns the count, points `out`
+// at the array.
 int cfgGroupRows(CfgScreen group, const CfgRow*& out);
 
 // The group screen a child returns to on C (or after applying), or the child's
