@@ -212,6 +212,10 @@ EMSCRIPTEN_KEEPALIVE int mal_sound_mode() {
 // START OVER: drop this visitor's save so the next boot falls back to the baked
 // seed. The page reloads afterwards, which is what re-runs the constructor.
 EMSCRIPTEN_KEEPALIVE void mal_reset_demo() {
+    // The page reloads straight after this, and hiding the old page flushes its save. The
+    // engine stops here so nothing can write the cleared pet back.
+    emscripten_cancel_main_loop();
+    g.game = nullptr;
     if (g.store) g.store->clear();
 }
 
@@ -265,6 +269,7 @@ EMSCRIPTEN_KEEPALIVE int mal_dbg_creature_count() {
     return g.game ? static_cast<int>(g.game->content().allCreatures().size()) : 0;
 }
 EMSCRIPTEN_KEEPALIVE const char* mal_dbg_creature_id(int index) {
+    if (!g.game) return "";
     const auto all = g.game->content().allCreatures();
     return index >= 0 && index < static_cast<int>(all.size()) ? all[index]->id : "";
 }

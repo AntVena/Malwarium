@@ -212,11 +212,15 @@
 
   function kitMoveDetail(id) {
     var m = D.moves.find(function (x) { return x.id === id; });
-    if (!m) return '';
+    return m ? moveRow(m) : '';
+  }
+
+  /* One technique, on the landing page's detail and in the MOVES section alike. Masked
+     when it isn't learned: the 'Pedia reveals what the device has actually met, and a
+     grid that spoiled every technique the pet could one day hold would make that rule a
+     fiction. */
+  function moveRow(m) {
     var owned = st('moves', m.id) === 'owned';
-    /* Masked when it isn't learned, the same rule the MOVES section follows: the
-       'Pedia reveals what the device has actually met, and a grid that spoiled every
-       technique the pet could one day hold would make that rule a fiction. */
     return '<div class="row' + (owned ? '' : ' locked') + '">' +
       '<img class="icon20' + (owned ? '' : ' dim') + '" src="' + m.icon + '" alt="">' +
       '<div class="body"><div class="nm">' + (owned ? esc(m.name.toUpperCase()) : mask(m.name)) +
@@ -246,6 +250,12 @@
         : 'one use, this life only.') + '</div></div></div>';
   }
 
+  /* The padlock an unmet cell shows in its sprite's place, at one creature cell's size. */
+  function lockBox() {
+    return '<div style="width:56px;height:48px;display:flex;align-items:center;justify-content:center">' +
+      '<img src="' + D.meta.lockIcon + '" alt="" style="width:24px;height:24px;image-rendering:pixelated;opacity:.4"></div>';
+  }
+
   function creatureCell(c) {
     var state = petSt(c.id);
     var inner, nm, stc;
@@ -258,8 +268,7 @@
       nm = '<span class="nm masked">' + mask(c.name) + '</span>';
       stc = '<span class="st" style="color:var(--frag-hi)">\u2593 ' + c.stageName.toUpperCase() + '</span>';
     } else {
-      inner = '<div style="width:56px;height:48px;display:flex;align-items:center;justify-content:center">' +
-        '<img src="' + D.meta.lockIcon + '" alt="" style="width:24px;height:24px;image-rendering:pixelated;opacity:.4"></div>';
+      inner = lockBox();
       nm = '<span class="nm masked">\u2014\u2014\u2014\u2014</span>';
       stc = '<span class="st" style="color:var(--ink-dim)">\u26bf ENCRYPTED</span>';
     }
@@ -280,8 +289,7 @@
       nm = '<span class="nm">' + esc(b.name.toUpperCase()) + '</span>';
       stc = '<span class="st" style="color:var(--warn)">\u25cd ENCOUNTERED</span>';
     } else {
-      inner = '<div style="width:56px;height:48px;display:flex;align-items:center;justify-content:center">' +
-        '<img src="' + D.meta.lockIcon + '" alt="" style="width:24px;height:24px;image-rendering:pixelated;opacity:.4"></div>';
+      inner = lockBox();
       nm = '<span class="nm masked">\u2014\u2014\u2014\u2014</span>';
       stc = '<span class="st" style="color:var(--ink-dim)">\u26bf UNMET</span>';
     }
@@ -323,8 +331,7 @@
     if (lineId !== 'ransomware') return '';
     return '<!-- entry 0x7F: nothing to see here. definitely not a hidden file. -->' +
       '<div class="cell locked" id="honeytoken" data-entry="0x7f" style="display:none">' +
-      '<div style="width:56px;height:48px;display:flex;align-items:center;justify-content:center">' +
-      '<img src="' + D.meta.lockIcon + '" alt="" style="width:24px;height:24px;image-rendering:pixelated;opacity:.4"></div>' +
+      lockBox() +
       '<span class="nm masked">0X7F</span>' +
       '<span class="st" style="color:var(--ink-dim)">\u26bf SEALED</span></div>';
   }
@@ -632,18 +639,7 @@
       if (!list.length) return;
       var got = list.filter(function (m) { return st('moves', m.id) === 'owned'; }).length;
       h += '<h2 class="sect">// ' + esc(D.moveGroups[g]) + '<span class="count">' + got + '/' + list.length + '</span></h2>';
-      h += list.map(function (m) {
-        var owned = st('moves', m.id) === 'owned';
-        return '<div class="row ' + (owned ? '' : 'locked') + '">' +
-          '<img class="icon20 ' + (owned ? '' : 'dim') + '" src="' + m.icon + '" alt="">' +
-          '<div class="body"><div class="nm">' + (owned ? esc(m.name.toUpperCase()) : mask(m.name)) +
-          '<span class="chip ' + (m.kind === 'ATK' ? 'crashed' : 'owned') + '">' + m.kind + '</span>' +
-          (m.innate ? '<span class="chip enc">INNATE</span>' : '') + '</div>' +
-          '<div class="fx">' + (owned ? esc(m.desc) : 'technique encrypted \u2014 learn it in MOVES') + '</div>' +
-          (owned ? stats(m.stats) : '') + '</div>' +
-          '<div class="stat"><b>' + m.power + '</b> PWR<br><b>' + m.turns + '</b>T \u00b7 ' + esc(m.minStage.toUpperCase()) + '+</div>' +
-          '</div>';
-      }).join('');
+      h += list.map(moveRow).join('');
     });
     return h;
   }
@@ -776,14 +772,14 @@
         body: JSON.stringify({ tag: v })
       }).then(function (r) {
         if (!r.ok) throw new Error();
-        return apply(v);
-      }).catch(function () { apply(v + ' (fixture mode \u2014 no device attached)'); });
-      function apply(label) {
         S.hacker_tag = v;
         renderIdentity();
         msg.className = 'formmsg ok';
-        msg.textContent = '>> OK: tag written \u2014 ' + label;
-      }
+        msg.textContent = '>> OK: tag written \u2014 ' + v;
+      }).catch(function () {
+        msg.className = 'formmsg deny';
+        msg.textContent = '>> DENIED: the habitat refused it (or fixture mode, no device attached).';
+      });
     });
   }
 
