@@ -42,7 +42,7 @@ void drawLoadoutHub(Framebuffer& fb, const ModHoldings& load, const MoveLoadout&
 // `petLevel` / `petLine` / `slot` are what modFit (core/model/mod_fit.h) asks, as
 // the rows drawn beside them do.
 //
-// The Game's picker cursor indexes THIS list (Game::onModPicker), so both callers must
+// The Game's picker cursor indexes THIS list (LoadoutScreen::onModPicker), so both callers must
 // pass the same three arguments: an order the cursor and the rows disagree about is a
 // mod equipped by pointing at a different one.
 std::vector<const ModDef*> ownedModList(const ContentRegistry& reg, const ModHoldings& load,

@@ -21,17 +21,20 @@
 // (game_net.cpp routes there on a dry sighting queue). It does not attack on sight. It
 // SPEAKS, and it speaks the CANT, which the pet does not.
 //
-// What it does next is graded on how much of that tongue the pet can read
-// (cantFluencyPct, core/model/cant.h), in three bands:
+// What it does next is one of three welcomes, ROLLED on how much of that tongue the pet
+// can read (cantFluencyPct, core/model/cant.h). Every fluency can draw the riddle; what
+// climbing the Cant moves is how likely the two either side of it are:
 //
-//   AFFRONT: under kShiboleetAffrontBelowPct. It will not hear an illiterate pet out,
-//             and its fight follows from the refusal.
-//   RIDDLE:  the middle, and where nearly all of the game lives. A riddle drawn in the
-//             Cant with three replies drawn the same way. Answer it and the guardian is
-//             satisfied; answer wrong, or say nothing for kShiboleetReplyHoldBeats, and
-//             it takes the silence for an answer and the fight starts.
-//   BOON:    over kShiboleetBoonAbovePct. Fluent enough that the two simply talk. No
-//             riddle, no fight; the pet comes away rested, or with an escort.
+//   AFFRONT: likeliest at no fluency (kShiboleetAffrontBasePct) and gone at a complete
+//             Cant. It will not hear the pet out, and its fight follows from the refusal.
+//   RIDDLE:  whatever the other two leave, which is where nearly all of the game lives.
+//             A riddle drawn in the Cant with three replies drawn the same way. Answer it
+//             and the guardian is satisfied; answer wrong, or say nothing for
+//             kShiboleetReplyHoldBeats, and it takes the silence for an answer and the
+//             fight starts.
+//   BOON:    impossible at no fluency, kShiboleetBoonMaxPct at a complete Cant. The two
+//             simply talk. No riddle, no fight; the pet comes away rested, or with an
+//             escort.
 //
 // THREE SCREENS, AND THE RIDDLE IS THE MIDDLE ONE. A meeting is a HAIL
 // (Nav::ShiboleetHail) (the thing arrives, does something the pet can see, and speaks),

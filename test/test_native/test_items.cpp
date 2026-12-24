@@ -879,7 +879,7 @@ void test_late_soak_reaches_script_at_double_the_clock() {
       CHECK(g.petRecord().xp - xp0 == 10 * soak); }  // the BENEFIT is the row's, only the wait grew
 
     // The deepest arm still fits the fields that carry it: the soak is persisted in a u8
-    // (SaveData::evolveSoakFactor) and the stretched dwell in a u32 of milliseconds, and
+    // (SaveStoredPet::usbSoak) and the stretched dwell in a u32 of milliseconds, and
     // the longest stage doubled by the deepest soak has to clear both with room.
     CHECK(soak <= 255);
     CHECK(static_cast<uint64_t>(kEvolveScriptToDaemonMs) * static_cast<uint64_t>(2 * soak) <=

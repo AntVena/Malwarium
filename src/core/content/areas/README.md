@@ -1,6 +1,6 @@
 # `src/core/content/areas/`: one folder per EXPL area
 
-An area is one `AreaDef` (`area_defs.h`) defined by one `<area_id>/area.cpp`: its name, tier and
+An area is one `AreaDef` (`area_defs.h`) defined by one `<area_id>/area.cpp`: its name and
 Title, its 5 sub-areas and their bosses, its apex threat move, its guardian, its shop, its
 mod pool, and its four STORY chapters. The EXPL
 list, boss composition and explore-loot rolls all read areas through `mal::area(idx)`: none of them

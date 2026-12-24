@@ -575,7 +575,7 @@ Operator Operator::loaded(const SaveOperator& s, const SaveId (&activeMods)[kMod
     o.shelves = loadedShelves(s, reg);
     o.cant = loadedCant(s);
     o.arch = loadedArch(s, reg);
-    // Ownership is the game's to check (Game::restoreBackgroundPick); a wire from a newer
+    // Ownership is the game's to check (Game::settleBackgroundPick); a wire from a newer
     // build has no row here and reads as AUTO.
     const BackgroundDef* b = backgroundByWire(s.backgroundPick);
     o.backgroundPick = b ? b->scene : SceneId::None;

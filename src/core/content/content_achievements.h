@@ -16,7 +16,7 @@
 //   * `goal = kGoalAll` compares against the series' own TOTAL, so "every area cleared",
 //     "every Rare item held", "the rig fully maxed" and "a whole line raised" are ordinary
 //     rows rather than one bespoke boolean series each.
-//   * a new progress SOURCE is one AchSeries entry + one case in Game::achProgress.
+//   * a new progress SOURCE is one AchSeries entry + one case in achievementProgress.
 //   * a new kind of REWARD is one AchievementReward::Kind + one case in
 //     Game::applyAchievementRewards, never a fresh scalar field on this struct
 //     (src/core/content/CONTENT_STANDARD.md rule 1).
@@ -42,7 +42,7 @@
 
 namespace mal {
 
-// Where a row's progress comes from. Each entry is one case in Game::achProgress, which
+// Where a row's progress comes from. Each entry is one case in achievementProgress, which
 // answers with {value, total}: the total being what kGoalAll compares against.
 //
 // A series that needs a SUBJECT takes it from the row: `key` for an id (a creature line,

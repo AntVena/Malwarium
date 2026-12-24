@@ -321,7 +321,7 @@ constexpr int kWildEnemyDamagePct = 175;   // +75% damage dealt by wild enemies
 // spaces autonomous turns out so each exchange is legible. The A "SKIP" fast-forward
 // bypasses the wait (steps immediately), so this only governs the hands-off pace.
 constexpr int kCombatBeatsPerTurn = 3;     // ~0.75s per autonomous turn
-// Floor for the feeding-frenzy streak ramp (Game::combatBeatsForTurn): each
+// Floor for the feeding-frenzy streak ramp (beatsForTurn(), core/model/fight.h): each
 // consecutive same-actor turn subtracts a beat from kCombatBeatsPerTurn, clamped
 // here so the fastest pace stays legible at kHeartbeatMs (~0.25s/turn).
 constexpr int kCombatMinBeatsPerTurn = 1;
@@ -657,7 +657,7 @@ constexpr uint32_t kStatIndexHoldMs = 800;
 // The list step's repeat. A is "next" on every list on the device, and a list long
 // enough to scroll is a list you should not have to tap thirty times to cross, so
 // holding A past the delay keeps stepping until it is released, on every list whose A
-// is a plain step (Game::listRepeatEligible). Slower than the DECRYPTOGRAM's cadence
+// is a plain step (Game::listTarget). Slower than the DECRYPTOGRAM's cadence
 // below on purpose: a board cell is one glyph and a list row is a whole line of text
 // that has to be read as it goes past, so this is set to about nine rows a second.
 // Fast enough to cross a full bag in a couple of seconds, slow enough to stop on the
@@ -1139,7 +1139,7 @@ constexpr uint32_t kLinkWatchAwakeMs = 10u * 60u * 1000u;   // quiet this long, 
 //     empty channels (COVERAGE TRADE-OFF: 5GHz APs and 2.4GHz channels 2-5/7-10
 //     are not heard).
 //   • Low-battery guard: below kAuditMinBatteryPct SoC the device refuses to arm
-//     and seals any live capture (device tier reads Game::powerStatus()).
+//     and seals any live capture (device tier reads DeviceStatus::powerStatus()).
 constexpr uint32_t kAuditArmWindowMs      = 10u * 60u * 1000u;  // listen cap w/o a capture
 constexpr uint32_t kAuditChannelDwellMs   = 300;               // per-channel time-on-air
 constexpr int kAuditChannels[] = {1, 6, 11};                   // 2.4GHz non-overlapping trio
@@ -1218,7 +1218,7 @@ constexpr int kHackerTagMax = 12;   // editable cells (also the buffer length)
 
 // --- Modal / process pacing (event-driven, in ~4fps beats) -----------------
 // FX_ABSORB / FX_SHRED dissolve length, in the FX clock's own beats (kFxAnimMs, ~16fps)
-// rather than heartbeats: every screen that plays a dissolve drives it off Game::fxBeat_,
+// rather than heartbeats: every screen that plays a dissolve drives it off Game::fxBeat(),
 // so one number is the sweep length everywhere. ~2s: long enough to watch a glyph come
 // apart rather than register that it went.
 //
@@ -1292,10 +1292,9 @@ constexpr int kArcadeChromaWinPasses = kChromaRounds;
 
 // Menu navigation ------------------------------------------------
 // One global idle timer governs the whole menu tree: silence collapses every
-// layer back to idle. Suspended inside modal events / minigames. Tripled from
-// the original 5s: plain rows read in under that, but the more text-heavy
-// screens (detail panels, the 'Pedia, event log) didn't leave enough time to
-// actually read before the tree collapsed out from under the operator.
+// layer back to idle. Suspended inside modal events / minigames. Sized for the
+// text-heavy screens (detail panels, the event log): a plain row reads in a third
+// of this, but a shorter timer collapses the tree under an operator still reading.
 constexpr uint32_t kAutoDefocusMs = 15000;
 // A RADIO SCREEN (Game::radioScreenOpen: CREW's home-network picker, PEERS)
 // gets its own, far longer budget. Both are HANDS-OFF screens the way the Pedia QR

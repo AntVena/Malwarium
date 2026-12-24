@@ -35,8 +35,10 @@ Open `index.html` from disk and it runs on the sample fixture.
    there: the page joins `learnable` against the top-level `moves` map, so there is one
    answer to "does the pet know this" and one place it can be wrong. Both fields are
    additive: a site running against an older device draws no grids.
-3. Handle the two POSTs (both fail gracefully offline):
-   - `POST /api/tag` `{"tag":"A-Z0-9_ ≤12"}`: HackerTag rename (the site's one write).
+3. Handle the writes (all fail gracefully offline):
+   - `POST /api/tag` `{"tag":"A-Z0-9_ ≤12"}`: HackerTag rename.
+   - `GET /api/networks`, `POST /api/wifi`: pick and store the home network.
+   - `POST /api/update-source`: where the device looks for updates.
    - `POST /api/achievement/DEVTOOLS_INTRUDER`: the honeytoken callback. Why the DevTools
      "exploit" it rewards is deliberate: `docs/ORIENTATION.md`, *The 'Pedia and the AP*.
 
@@ -54,11 +56,11 @@ make pedia      # builds tools/dump_content, regenerates the data, syncs assets
 ```
 
 That one command also **copies every asset the data references into `assets/`**: an art
-path present in the data is, by construction, present in the bundle. Pass
-`--no-sync-assets` to write the data file alone.
+path present in the data is, by construction, present in the bundle. `make pedia-check` rebuilds both
+and fails if either differs from what is committed.
 
 Roster lore (hints/context) is read straight off each `CreatureDef` row: a creature whose
-row has no hint emits a TODO + warning instead of blocking.
+row has no hint gets a TODO in the data, and `make pedia-check` fails on it.
 
 Sprite sheets are grids of frames, and each entry carries `cellW`/`cellH` (one frame: what
 the site shows) plus `sheetW`/`sheetH` (the whole image). The frame grid comes from

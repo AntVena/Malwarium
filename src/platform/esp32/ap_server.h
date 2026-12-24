@@ -369,8 +369,8 @@ private:
     // POST /api/wifi (form-encoded: ssid, pass): store the operator's home network.
     //
     // Form-encoded, NOT JSON, and deliberately: a WPA2 passphrase may contain quotes
-    // and backslashes, and extractJsonStringValue() below has no escape handling. The
-    // WebServer's own arg() parsing decodes percent-escaped form fields properly, so
+    // and backslashes, and jsonStringField() (core/app/pedia_requests.h) has no escape
+    // handling. The WebServer's own arg() parsing decodes percent-escaped form fields properly, so
     // there is no hand-rolled parser anywhere near a credential.
     //
     // Storing does not connect (see the file banner). The reply says so, so nobody is

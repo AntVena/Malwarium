@@ -168,7 +168,7 @@ constexpr int kGuardianLines = 3;
 // One thing a guardian does when it meets a pet, said twice.
 //
 // `cant` is what it SAYS, in its own language: enciphered with the same mapping as the
-// riddle (Game::shiboleetGreeting), so it is gibberish to a pet with no sigils and
+// riddle (ShiboleetMeeting::greeting), so it is gibberish to a pet with no sigils and
 // plain speech to a fluent one. `seen` is what the pet OBSERVES, always in plain words,
 // because you can read a body without sharing a language.
 //

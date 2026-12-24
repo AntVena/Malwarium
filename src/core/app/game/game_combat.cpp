@@ -63,8 +63,8 @@ Combatant Game::buildPlayerCombatant() {
     // debugStartCombat is the dev/test hook and stays raw/deterministic.
     Combatant p = makePlayerCombatant(registry_, *player_.pet.creature, player_.pet.moves,
                                       player_.pet.mods);
-    // Backup Drive's timed death-save (save v30). Consumption is read back in applyCombatResult /
-    // finishBossRound (Combatant::itemShieldFired) to clear player_.pet.armed.backupShield early.
+    // Backup Drive's timed death-save (save v30). settleBackupDrive() reads
+    // Combatant::backupUse back after the fight and clears the arm early when it was spent.
     if (backupShieldArmed()) p.itemShield = true;
     if (const EndlessZoneDef* z = walk_.zone();
         z && z->scrambled && p.mods.mag(ModEffect::ScrambleWard) <= 0)

@@ -2993,7 +2993,7 @@ void test_mod_fit_names_every_reason() {
 }
 
 // drawModPicker windowing (twin of train_screen's drawMovePicker fix): with more
-// than kModPickerVisibleRows owned mods, the row list must CAP at the window and
+// than kModPickerMaxRows owned mods, the row list must CAP at the window and
 // SCROLL to follow the cursor, never overrun into the description zone at y=150.
 // Grants every embedded mod (16, well past the 6-row window) as an owned spare.
 void test_mod_picker_windows_large_pool() {

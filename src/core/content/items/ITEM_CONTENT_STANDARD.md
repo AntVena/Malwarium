@@ -36,7 +36,7 @@ address items by id.
 - By id, or as a list a screen walks: `ContentRegistry::item()` / `allItems()`.
 - Without a registry (a count over content, a dump tool): `forEachItem()`.
 
-There is no flat `kItems[]`. Every consumer was already a scan or a lookup.
+There is no flat array of every item. Every consumer was already a scan or a lookup.
 
 ## Adding a row or a family
 

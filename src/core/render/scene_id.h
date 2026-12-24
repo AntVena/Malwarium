@@ -1,7 +1,7 @@
 // scene_id.h: the name of a place, on its own, so a row can hold one without holding
 // the code that draws it.
 //
-// A backdrop is NAMED the way an area's glyph is named (AreaDef::icon) and for the same
+// A backdrop is NAMED the way an area's glyph is found (off AreaDef::id) and for the same
 // reasons: keyed off identity rather than off a ladder position, so splicing an area
 // into the middle of kAreaList cannot silently re-point a place at its neighbour's
 // picture. What it is not is an asset id, because a scene is CODE (a table and a

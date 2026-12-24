@@ -39,6 +39,8 @@ units: combat, save, explore, audit, and so on. Three files carry the machinery:
 - **`tools/check_pedia_page.py`**: opens the web 'Pedia in a headless browser on the state
   the engine sends, with the first request left unanswered, and walks every page. The only
   gate that runs `web/app.js`: the native suite stops at the JSON.
+- **`tools/check_names.py`**: a ctest entry (`cited_names`). Every name a guide or a C++ comment
+  cites (a constant, a member, a call, a path) has to exist in the code.
 
 **Adding a gate:** write it in the unit whose subject it belongs to, add one `RUN(...)` to
 the roster. A new subject is a new file and no build edit: the sources are globbed. A

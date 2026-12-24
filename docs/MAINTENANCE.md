@@ -86,7 +86,7 @@ that showed it. Run `python3 tools/smells.py` for the finders; the judgement is 
 - **A function that is its own steps.** A function past a screen whose body is a sequence of
   commented blocks wants each block named (`applyCombatResult` became five calls).
 - **A dispatcher doing its cases' work.** A `switch` whose cases run fifty lines each
-  (`onPvpFrame`) is a dispatcher only once each case is one call.
+  is a dispatcher only once each case is one call.
 - **A flag argument.** A `bool` that picks a behaviour reads as a bare `true` at the call
   site; an enum the call site names says what it picks (`Opener::Enemy`). `smells.py flags`
   lists every `bool` parameter; one that carries a value (`won`, `ok`, a setter's `on`) is fine.

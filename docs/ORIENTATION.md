@@ -29,7 +29,7 @@ Use these consistently across UI, assets and the 'Pedia.
 
 ## Status
 
-The render pipeline, every carousel slot, all three evolution stages, combat, persistence and
+The render pipeline, every carousel slot, all four life stages, combat, persistence and
 the radio (Wi-Fi sensing, audit capture, crews, ESP-NOW discovery and duels) are built. The
 Red/Blue archetype layer (*Radio, sensing and pet-to-pet*) is the open piece of the design. Open work: `docs/MASTER_TODO.md`.
 
@@ -62,7 +62,8 @@ malwarium/
 ├── src/core/ui/         ← the shipped screens, on layout.h's grid
 ├── src/platform/esp32/  ← drivers, radio arbiter, AP server + HARDWARE.md
 ├── tools/               ← gen_assets.py, gen_font.py (by hand, not a gate), gen_pedia_data.py,
-│                          make_web_tar.py, screens.sh, host helpers
+│                          check_*.py (the gates that are not C++), make_web_tar.py, screens.sh,
+│                          host helpers
 │   └── web_debug/          the engine's inspector page: a clock to stop and step, any
 │                           gesture on any creature (build_web.sh --debug fills it)
 ├── .github/workflows/   ← gates (every push) · release-merge (a session's release → main) · publish (→ GitHub Pages)
@@ -94,8 +95,8 @@ Don't re-litigate these without a concrete reason.
 
 ## The carousel
 
-The menu is hidden during idle play; A or C summons it at slot 1, and 5s of inactivity hides it
-again. A advances the cursor, C reverses it (or exits a submenu). Slots are assigned by
+The menu is hidden during idle play; A or C summons it at slot 1, and `kAutoDefocusMs` of
+inactivity hides it again. A advances the cursor, C reverses it (or exits a submenu). Slots are assigned by
 click-distance, so the most-used categories are the cheapest to reach.
 
 The resting shelf is also the pet's voice: a slot that fixes a vital out of its OK zone.
@@ -237,14 +238,13 @@ it. Bond never resets: evolution keeps it and the ARCH rack freezes it with the 
 per source.
 
 **Stage durations escalate**. The pet demands a longer, more attentive raise as it matures:
-egg → Process under an hour, Process → Script 8h, Script → Daemon 32h. So a clean raise reaches the
-final form in roughly 40 hours. Each stage also **unlocks combat move slots**, which is the
+egg → Process under an hour, Process → Script 16h, Script → Daemon 32h (`kEvolve*Ms`). So a
+clean raise reaches the final form in about 48 hours. Each stage also **unlocks combat move slots**, which is the
 mechanical reward for raising well.
 
-**Soft-death, not a death timer.** As total lifetime approaches ~128 hours, Hunger decay and
-Fragmentation penalties scale up: neglect bites harder the older the pet is. Recovery stays possible
-throughout, it just costs more attention. The mistake budget governs *which branch and when dying
-triggers*; the lifetime ramp raises the stakes with age.
+**There is no death timer.** Age alone never harms a pet: a Daemon asks for the same care on its
+hundredth day as on its first. The mistake budget governs which branch it takes and when dying
+triggers.
 
 **Hatching** is per-line: each family's `EggLineDef::hatchGame` picks the minigame, and every one of
 them is played once, the instant the egg is laid. Ransomware plays **Disk Decryption**, a five-colour
@@ -376,7 +376,7 @@ network for `kFlagLostSightSweeps` sweeps pays the SHAKE alone. A flag duel in p
 bank, so a window that runs out mid-fight goes to whoever wins it. A reboot banks a held flag
 without the bonus, since game-ms cannot resume the window.
 
-**LINK's RESPONSIVE mode guards the home network** (`core/net/link_watch.h`, `homeWatchTick`). A
+**LINK's RESPONSIVE mode guards the home network** (`core/net/link_watch.h`). A
 holder beacons every second for its whole window, so a guard hears it with a
 `kLinkWatchListenMs` listen every `kLinkWatchPeriodMs` and the radio off in between. It transmits
 nothing until it hears a flag on the CREW home network; then it alerts, announces like LINK ON, and

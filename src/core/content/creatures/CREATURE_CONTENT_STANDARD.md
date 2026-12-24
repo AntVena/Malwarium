@@ -13,9 +13,8 @@ a `line.h` that defines its rows:
 ```
 src/core/content/creatures/
   creature_lines.h       CreatureLine list + kCreatureLineCount/kCreatureCount + creatureLine()
-  ransomware/line.h
-  phishing/line.h
-  trojan/line.h
+  ransomware/line.h        one folder per kCreatureLines entry
+  ...
 ```
 
 `<line_id>` is the string every row in the file carries as `CreatureDef::line`: the same id
@@ -166,7 +165,8 @@ each frame holds:
 - **`holdBeats` is the speed dial.** Raise it to slow a loop down (`holdBeats=2` halves the speed)
   without redrawing frames or re-counting columns.
 - **The sheet decides what's legal.** `tools/gen_assets.py` slices a `SPR_PET_*` sheet into rows of
-  `PET_ROW_H`, up to 8 columns of `PET_FRAME_W` each; a clip naming a row or frame the sheet does
+  `PET_ROW_H`, as many columns of `PET_FRAME_W` as its longest
+  clip needs; a clip naming a row or frame the sheet does
   not have draws nothing, and the blitter skips it rather than flickering the pet.
 - **EVERY FRAME OF AN `attack` ROW MUST READ AS A COMPLETE STRIKE ON ITS OWN.** `frameAt()` indexes
   off the GLOBAL anim beat and nothing restarts a clip when a swing starts, so the swing's window

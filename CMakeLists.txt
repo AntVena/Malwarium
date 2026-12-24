@@ -171,6 +171,11 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME test_roster
              COMMAND ${Python3_EXECUTABLE}
                      ${CMAKE_SOURCE_DIR}/tools/check_test_roster.py)
+    # A guide or a comment sends a reader to a name, and prose compiles whatever it says.
+    # This fails when a constant, member, call or file they cite is not in the code.
+    add_test(NAME cited_names
+             COMMAND ${Python3_EXECUTABLE}
+                     ${CMAKE_SOURCE_DIR}/tools/check_names.py)
     # Which releases may land and which builds may deploy. The workflows that ask only run
     # after a release is pushed, which is too late to learn that the answer is wrong.
     add_test(NAME release_tools

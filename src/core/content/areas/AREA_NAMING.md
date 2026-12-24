@@ -151,7 +151,7 @@ epithet, a role or a species (`MORRIS THE WYRM`, not `MORRIS`). This is the same
 rule the creature standard uses (`../CREATURE_NAMING.md §2`): the character has to survive the
 reference.
 
-A **philosophy or bare concept is not a hook**. `COUNT COPYLEFT` (retired) named an *idea*; a
+A **philosophy or bare concept is not a hook**. `COUNT COPYLEFT` would name an *idea*; a
 boss has to nod at something that ran, infected, or was typed by somebody.
 
 ### 3.2 The Epithet Names a Role or a Quality, Never a Thing
@@ -182,9 +182,10 @@ download is a real hook in the wrong century.
 | Net-Sea Crossing | bundlers and adware: installers, toolbars, pop-up servers, ad injectors |
 | Napstorrent Moors | the worm canon: the named worms and the people who theorised them |
 | Castle Rapidscare | file-lockers and their court: scareware, premium nags, botnets that never fell |
+| The Silk Lode | the underground itself: the virus-writing scene, and the botnets built on what it knew |
 
-Phishing and credential-theft hooks are deliberately **unspent**: they belong to an Area that
-doesn't exist yet, and spending them early would leave that Area with nothing of its own.
+Phishing and credential-theft hooks are deliberately **unspent**: they are kept for an Area of
+their own, and spending them early would leave that Area with nothing of its own.
 
 ### 3.4 Vocabulary Coherence
 

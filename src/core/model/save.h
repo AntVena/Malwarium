@@ -1,7 +1,7 @@
 // save.h: the versioned, platform-agnostic save blob.
 //
 // SaveData is the engine-native snapshot of everything that must survive a
-// reboot; serialize()/deserialize() turn it into the opaque byte blob an
+// reboot; serializeSave()/deserializeSave() turn it into the opaque byte blob an
 // ISaveStore persists. The format is a hand-rolled little-endian stream behind a
 // magic + version header so it is forward-compatible: a missing save or a
 // version/magic mismatch deserializes as "empty" and the boot falls back to the

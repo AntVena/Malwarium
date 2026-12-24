@@ -2140,7 +2140,7 @@ void test_explore_flavor_lines_fit() {
     // game_render.cpp's own column, and the buffer the resolvers compose into.
     constexpr int kCol = kActiveW - 16;
     constexpr int kMaxLines = 2;
-    constexpr size_t kBuf = 48;      // Game::exploreFlavor_
+    constexpr size_t kBuf = 48;      // ExploreWalk::flavor
     const ContentRegistry reg = ContentRegistry::embedded();
 
     char line[kBuf];

@@ -1,4 +1,4 @@
-// test_holds.cpp: the hold-B routing every tap/hold screen shares (Game::holdFocus,
+// test_holds.cpp: the hold-B routing every tap/hold screen shares (Game::holdTarget,
 // game_holds.cpp). A B press arms one gesture; the hold and the release both go to the
 // screen that is up, and to no other.
 #include "test_gates.h"

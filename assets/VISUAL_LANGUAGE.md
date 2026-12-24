@@ -52,7 +52,7 @@ per-creature colours within the same discipline; they are **not** part of `PAL_C
 | | `hot` | gauge Critical, care pips dying, Lockout band, Critical System Failure | always = danger, regardless of fill polarity |
 | **Rarity** | `rarity-common` … `rarity-epic` | `UI_RARITY_TAG` (4 tiers); the ITEMS row ladder + its tinted glyph; VAULT cache rows | a dull→bright ramp; tier readable by ramp position, not hue memory |
 
-Target size: **~12–16 UI tokens total** (structural + semantic + rarity), plus the creature
+Target size: **as few UI tokens as the job allows** (structural + semantic + rarity), plus the creature
 palette outside `PAL_CORE`. Small enough for a coherent retro read; large enough to cover
 every chrome need across the shipped screens.
 
@@ -222,7 +222,7 @@ The per-screen grids, consolidated into one table: the zones to draw art against
 [`src/core/ui/layout.h`](../src/core/ui/layout.h) is the same grid as numbers, and it is what
 every screen reads: `kMargin` · `kTitleY` · `kHeaderRule` · `kRowTop` · `kRowH` · `kRowIcon` ·
 `kVisibleRows` · `kLineH`. A screen that wants a value off this grid names it for itself
-(`kTrackRowTop`, `kPickRowH`) rather than redefining one of those, so a deviation is visible
+(`kPickRowH`) rather than redefining one of those, so a deviation is visible
 where it happens.
 
 | Screen type | Vertical zones (logical, within 224×224 active) | Columns |
@@ -362,7 +362,7 @@ render all three:
 
 This system **locks existing manifest rows** rather than adding art. No art ID originates here:
 
-- **§E `FONT_UI` / `PAL_CORE`:** `PAL_CORE` is the §1.2 token set (14 roles), delivered as
+- **§E `FONT_UI` / `PAL_CORE`:** `PAL_CORE` is the §1.2 token set, delivered as
   `assets/PAL_CORE.json`; `FONT_UI` is the §2 pixel family, delivered as Pixel Operator
   Mono's own 8px cut plus the bold §2.3 derives from it. UI chrome binds to a token, never a
   literal hex: that is what keeps a hue change a one-file reskin.

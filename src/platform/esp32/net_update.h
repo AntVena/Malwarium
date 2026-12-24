@@ -8,7 +8,7 @@
 // the radio back.
 //
 // WHY A JOB AND NOT A SCREEN. Anything nav-derived dies when the operator walks
-// away, which is fatal for a transfer. So a check is latched (Game::updateJobLive)
+// away, which is fatal for a transfer. So a check is latched (UpdateJob::live)
 // and runs to a terminal state whether or not anyone is looking: leaving the
 // UPDATES screen mid-check finds the verdict waiting on the way back. It is also
 // what makes the association's lifetime honest: the job is the permission, so the

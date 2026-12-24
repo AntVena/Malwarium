@@ -10,7 +10,7 @@
 // evicted and the new one still credited, so a long-lived device keeps rewarding
 // fresh captures. The SD file holds the full rotating history (kHandshakeDedupCap);
 // the save blob carries only a smaller fallback mirror (kHandshakeDedupSaveCap, via
-// Game::toSave) so a card-less reboot still remembers recent captures.
+// Game::captureRadio) so a card-less reboot still remembers recent captures.
 #pragma once
 
 #include <cstdint>

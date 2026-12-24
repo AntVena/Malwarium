@@ -1,8 +1,8 @@
 # Line Move & Passive Identities: design bank
 
 > **What this file is.** How to give a **creature line** (not each species) a distinct combat
-> identity: a signature passive + a named attack/defense move track. The Ransomware, Phishing,
-> Trojan and Worm lines are built this way: their moves, passives, and stacking rules live in
+> identity: a signature passive + a named attack/defense move track. Every shipped
+> line is built this way: their moves, passives, and stacking rules live in
 > `src/core/content/content_moves.cpp` / `combat.cpp`, not here. This file is the **design bank**
 > for lines not built yet: the grounding a new line's identity must slot into, plus the open items
 > for whoever picks the next one up.
@@ -30,13 +30,13 @@ facts so a new line's identity stays buildable:
   (stage-scaled chances/percentages, floors, caps) live in `src/core/content/content_passives.h`,
   grouped by line, not in `tunables.h`: they only ever move together with that line's move
   magnitudes in the matching `content_moves.cpp` rows.
-- **The persistent per-pet stat block** a line's mechanics can key off: `Game::statPoints_[4]`
-  (`src/core/app/game.h`); 0 Power · 1 Defense · 2 Speed · 3 Max-Health, applied in
+- **The persistent per-pet stat block** a line's mechanics can key off: `Pet::statPoints`
+  (`src/core/model/pet.h`); 0 Power · 1 Defense · 2 Speed · 3 Max-Health, applied in
   `Game::buildPlayerCombatant()`. This is the real 4-stat vocabulary; there is no other RPG stat
   block.
 - **Combat state is per-fight and never persists** (wiped every `Combat::begin()`): Health, guard,
   shield pools, stat siphons, stacking buffs. Anything transient a new line invents must follow
-  this rule, never touch `statPoints_`.
+  this rule, never touch `Pet::statPoints`.
 - **Mods/branch passives are read once, at fight start.** A new line passive that reacts to the
   opponent should evaluate once when `Combat::begin()` builds both `Combatant`s, not re-roll every
   turn.
@@ -73,7 +73,7 @@ four absorbed casts in an eight-action fight. That is a player-facing choice, wh
 bound of this kind belongs.
 
 **Repeats cannot be the brake, and it is worth knowing why before reaching for them.** Against
-a Daemon Attack pool near fifty rows, better than seven casts in eight are new; the effective
+a Daemon Attack pool of dozens of rows, better than seven casts in eight are new; the effective
 pool has to fall under about six before the curve bends at all. The dial that moves
 this is `kWildSource*Pct`: weighting the source shrinks the band a roll lands in, where
 filtering the pool only shortens a list that was never the constraint.
@@ -86,8 +86,8 @@ numbers on first.
 
 ### Still open
 
-- **Its own Defend rows, or more generic braces.** Eleven generic Defend rows against
-  forty-two Attack is thin enough that the weighted source roll is carrying it, and it is why
+- **Its own Defend rows, or more generic braces.** The generic pool holds several Attack rows for
+  every Defend one, thin enough that the weighted source roll is carrying it, and it is why
   a Defend wildcard pairs only lines that have a defend track.
 - **The source weights are the unmeasured number.** `kWildSource*Pct` has never been swept
   against an alternative, and it is the dial with the most reach: it sets how often a roll

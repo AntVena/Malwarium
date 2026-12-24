@@ -83,7 +83,7 @@ a board row for what is not. The smallest patch that makes the symptom go away i
   another sensor (a shake or tilt off the IMU, a touch) is shaped into a gesture by the
   platform layer, the way buttons are debounced, and reaches the screen through that same
   dispatch. A world event (a radio frame, a network sighting, a status snapshot) goes to the
-  run or record that owns it through its own `Game` entry point (`onPvpFrame`,
+  run or record that owns it through its own `Game` entry point (`LinkPlay::onFrame`,
   `registerNetwork`), whatever screen is up, and the screen reads the result.
 - **Share what is the same, and explain what differs.** When two sites draw or compute the
   same thing, they call one function. When one site must differ, its comment says why. A
@@ -205,7 +205,7 @@ native run says nothing about whether the firmware still links.
 ```
 
 Quiet on success, and on failure it prints only the lines that explain it. Between the two tiers
-the full run also checks that `web/data/pedia_data.js` is fresh (`make pedia-check`), because a
+the full run also checks that the 'Pedia's data and art are fresh (`make pedia-check`), because a
 content or sprite edit moves it without touching anything under `web/`; run `make pedia` and
 commit the result when it fails. `--native` skips both that check and the firmware build for a
 tight edit loop; `--verbose` streams everything. The same checks run in CI on every push

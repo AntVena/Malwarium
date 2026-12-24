@@ -4,7 +4,7 @@
 // is broadcast and announces this device, and the 1v1 duel handshake
 // (core/net/pvp_link.h), which is unicast to one operator. Every received frame
 // waits for the main loop, which hands it to the engine: Game::registerPeer for a beacon,
-// Game::onPvpFrame for a duel frame, which owns the decoding, the snapshot, the roster and the
+// LinkPlay::onFrame for a duel frame, which owns the decoding, the snapshot, the roster and the
 // session state. Nothing here parses a payload or decides what a meeting or a duel is; this file is
 // the radio and nothing else. The two formats are told apart by their magic, so the
 // engine seam that rejects one simply gets offered the other.
@@ -202,7 +202,7 @@ private:
         esp_now_send(kBroadcast, frame, kPeerHelloSize);
     }
 
-    // Send every duel frame the engine has queued (Game::takePvpOut). UNICAST, which is
+    // Send every duel frame the engine has queued (LinkPlay::takeOut). UNICAST, which is
     // where the ESP-NOW peer table finally binds: broadcast needs no addressee but a
     // directed frame does.
     //

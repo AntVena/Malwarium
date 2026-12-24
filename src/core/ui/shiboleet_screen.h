@@ -11,10 +11,10 @@
 //   drawShiboleetVerdict: what it made of the answer, and what that paid or cost.
 //
 // All three share a header band, the Cant strip along the foot, and the rule that
-// everything SPOKEN arrives already enciphered (Game::shiboleetGreeting /
-// shiboleetRiddleText / shiboleetReplyText / shiboleetOutcomeSpeech) while everything
-// SEEN is plain. Nothing here knows about the cipher, which is what keeps the model
-// testable without a framebuffer.
+// everything SPOKEN arrives already enciphered (ShiboleetMeeting's greeting /
+// riddleText / replyText / outcomeSpeech) while everything SEEN is plain.
+// Nothing here knows about the cipher, which is what keeps the model testable without a
+// framebuffer.
 //
 // The strip is the point of these screens as much as the riddle is. A player looking at a
 // wall of nonsense needs to see that the nonsense is FINITE and that they are eating
@@ -99,7 +99,7 @@ void drawShiboleetHail(Framebuffer& fb, const GuardianView& g, const char* greet
                        int shakes);
 
 // How a meeting came out, as the verdict screen announces it. The engine folds the
-// fluency band and the reply onto this (Game::shiboleetOutcome); the screen needs only
+// fluency band and the reply onto this (ShiboleetMeeting::outcome); the screen needs only
 // the WORD to put at the top and whether it is good news, so it keeps its own four rather
 // than reaching into the content layer's area rows for them.
 enum class ShiboleetVerdictKind { Pleased, Displeased, Refused, Boon };

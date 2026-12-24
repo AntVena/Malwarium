@@ -48,7 +48,7 @@ is low, and the two blockers above make it un-runnable here regardless.
      | C / CANCEL | 4 | rightmost |
 
    - **Display SPI pins** (also `include/config.h`): SCK 38, MOSI 39, DC 45, RST 40, CS 21,
-     backlight 46 (plain GPIO HIGH, no PWM). MISO unused (-1).
+     backlight 46 (HIGH = on; LEDC-dimmed on the board). MISO unused (-1).
 4. **Scenario:** drive the carousel + a couple of submenus via scripted button presses and
    capture screenshots; diff against committed baselines. See `sim/scenario.example.yaml`
    for the press-sequence shape (mirrors `dump_frame`'s screen list).

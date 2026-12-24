@@ -36,7 +36,7 @@ struct StatSources {
     const Pet& pet;
     const ContentRegistry& reg;
     const EventLog& log;
-    int xpToNext = 0;              // Game::xpToNextLevel
+    int xpToNext = 0;              // Pet::xpToNextLevel
     // False at a terminus. Otherwise the time to the next boundary (the hatch clock for
     // an egg).
     bool hasNextEvo = false;

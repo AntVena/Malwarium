@@ -217,7 +217,7 @@ void test_handshake_ledger_dedup_and_rotation() {
 }
 
 // seed() primes the set from the save-blob fallback and clamps to the cap, keeping
-// the most-recent keys (newest at the back). Backs Game::fromSave.
+// the most-recent keys (newest at the back). Backs Game::restoreRadio.
 void test_handshake_ledger_seed_clamps_to_cap() {
     HandshakeLedger led;
     std::vector<uint64_t> over;

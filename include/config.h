@@ -53,7 +53,7 @@
 #define PIN_LCD_DC              45   // VERIFIED (demo)
 #define PIN_LCD_RST            40    // VERIFIED (demo)
 #define PIN_LCD_CS             21    // VERIFIED (demo)
-#define PIN_LCD_BL             46    // VERIFIED (demo): plain GPIO, drive HIGH = on (no PWM)
+#define PIN_LCD_BL             46    // VERIFIED (demo): HIGH = on; dimmed by HAS_BACKLIGHT_PWM below
 
 // Backlight brightness PWM ------------------------------------
 //  The CFG "BRIGHTNESS" level is persisted engine-side (save v14) and mapped to a 0..255
@@ -251,7 +251,7 @@
 #define OTA_PROVE_MS            20000   // 20s
 
 // Audit mode / passive network-discovery scan -----------
-//  AUTHORIZED USE ONLY. Feeds the "NETS" breadth count (Game::networksSeen_)
+//  AUTHORIZED USE ONLY. Feeds the "NETS" breadth count (Operator::networksSeen)
 //  from the REAL radio via a periodic PASSIVE Wi-Fi scan (net_sniff.h ->
 //  WiFi.scanNetworks(async), dedup by BSSID in Game::registerNetwork). PASSIVE
 // ONLY: listen/scan, never deauth or inject (the.pcap handshake slice is
@@ -259,7 +259,7 @@
 //  NET_SNIFF_ENABLED is only a BOARD-CAPABILITY gate: "is a Wi-Fi radio
 //  present / compile the audit scan path in." The actual on/off is a RUNTIME
 //  toggle the player flips in CFG ("AUDIT SCAN"), persisted in the save blob
-//  (Game::netScanEnabled(), save v5, default OFF). With the toggle OFF the radio
+//  (Settings::netScan, save v5, default OFF). With the toggle OFF the radio
 //  is powered down (no activity); ON, it rescans every NET_SNIFF_SCAN_INTERVAL_MS
 //  and each newly-heard BSSID bumps NETS. (Set NET_SNIFF_ENABLED 0 on a radio-
 //  less board to compile the whole path out.)
@@ -316,7 +316,7 @@
 //  page (no internet needed). AP_ENABLED is only a BOARD-CAPABILITY gate: "is a
 //  Wi-Fi radio present / compile the AP path in." The actual on/off is a RUNTIME
 //  toggle the player flips in CFG ("PEDIA AP"), persisted in the save blob
-//  (Game::apEnabled(), save v20, default OFF). While ON the AP is the radio's TOP
+//  (Settings::ap, save v20, default OFF). While ON the AP is the radio's TOP
 //  owner (the RadioArbiter stands the audit scan/capture down) and hands the radio
 //  back to whichever of those is still toggled ON the moment the AP is switched
 //  off. Open network (no password) so the QR-scan-then-connect flow is one step;

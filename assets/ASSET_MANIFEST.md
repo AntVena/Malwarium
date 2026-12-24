@@ -227,7 +227,7 @@ which is why gameplay ships first and the drawing follows.
   cheapest exactly where a row is worth adding: identical tiles are stored once, so a row that
   re-poses a mostly-static body costs a fraction of its pixels. Measured in the linked image,
   Malbear's one 448×48 row is 6.2 KB, Kalico's four are 34 KB, and `SPR_PET_KEYLOGGERHEAD`'s two
-  are 2.4 KB. Taking all 28 creatures to Kalico's four-row shape (the worst-compressing sheet in
+  are 2.4 KB. Taking every creature to Kalico's four-row shape (the worst-compressing sheet in
   the tree) would put the whole firmware at 33% of the `0x790000` app slot, so the budget is no
   longer what decides the animation standard. All four of Kalico's rows play:
   `idle`/`walk` split the habitat on whether the wander is moving the anchor, and `attack`/`hurt`

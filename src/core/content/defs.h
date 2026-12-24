@@ -455,10 +455,10 @@ inline constexpr int kItemRarityDropWeight[4] = {50, 30, 15, 5};  // Common..Epi
 // THIS POOL. `weight` 0 (the default every plain row carries) defers to the item's own
 // ItemDef::dropWeight, which in turn defers to its rarity, so a pool is written as a
 // bare list of ids until some entry actually needs to differ, and only the exception
-// carries a number. Resolved in one place, lootEntryWeight() below.
+// carries a number. Resolved in one place, the walk named below.
 //
-// Consumers: Game::drawCacheItem (a container's payout) and Game::grantLootReward (the
-// walk's loot-cache event), which share the same weighted walk over these rows.
+// The walk is Game::rollLootEntry, behind both Game::drawCacheItem (a container's payout)
+// and Game::grantLootReward (the walk's loot-cache event).
 struct LootEntry {
     const char* id;
     int weight = 0;   // 0 = use the item's own dropWeight
@@ -891,7 +891,7 @@ struct ModDef {
     int affinityBonus = 0;             // +magnitude added when the pet's line == `line`
     // A HARD equip gate (niche-flavour pass), distinct from `line`/`affinityBonus` above:
     // when set, the mod can only be EQUIPPED by a pet whose CreatureDef::line matches this
-    // exactly. Checked at equip time (Game::commitModEquip / onModPicker), not a drop-time
+    // exactly. Checked at equip time (modFit(), core/model/mod_fit.h), not a drop-time
     // filter, so it can still drop for anyone and sit in inventory until they raise the
     // matching line. nullptr = no hard gate (every existing/line-agnostic mod).
     const char* requiresLine = nullptr;
@@ -1077,7 +1077,7 @@ struct MoveDef {
     // --- Severance (The Silk Lode) -----------------------------------------------
     // On a landed hit, SCRAMBLE the target's A+C Exploit picker for this many of its
     // turns: the row order is permuted and every label is drawn in the Cant, so a row
-    // the pet cannot read is a row it cannot pick (Game::overrideScramble).
+    // the pet cannot read is a row it cannot pick (Combat::overrideScrambled).
     //
     // What it takes is the player's HAND, not the pet's turn: the auto-battle carries
     // on regardless, so this is the one rider that costs interventions instead of

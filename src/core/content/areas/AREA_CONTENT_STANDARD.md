@@ -13,10 +13,10 @@ One area = one `AreaDef` (`src/core/content/areas/area_defs.h`) = one folder und
 ```
 src/core/content/areas/
   area_defs.h              AreaDef struct + kAreaList/kAreaCount + the area() accessor
-  citrus_circuit/area.cpp
-  pirate_bayou/area.cpp
-  napstorrent_moors/area.cpp
-  deepweb_dive/area.{h,cpp}   the terminal endless zone (not an AreaDef; see below)
+  citrus_circuit/area.cpp  one folder per kAreaList entry
+  ...
+  endless_zone.h           what an endless zone is (not an AreaDef; see below)
+  deepweb_dive/, darkweb_crawl/   area.{h,cpp}, one zone each
 ```
 
 An `AreaDef` row owns, in one place: the area's name/Title, its **`badge`**. The same area in
@@ -125,14 +125,14 @@ in all four.
 Budget, held by `test_every_guardian_speaks_and_fits_the_panel`: `seen` is **one** panel line and
 `cant` is at most **two**. A stage direction that runs long stops being a glance and starts
 competing with the riddle, which is the thing the player is meant to be reading. No line may be
-shared between two guardians, or between a guardian's `lines` and its `outcomes`: five
-guardians have to sound like five different things. Both arrays are held to
+shared between two guardians, or between a guardian's `lines` and its `outcomes`: each
+guardian has to sound like its own thing. Both arrays are held to
 the same budget, since the hail and the verdict draw the pair in the same places.
 
 **A guardian has no sprite row, and never will.** It is drawn as a flock (`FX_SWARM`,
 `core/render/swarm.h`) on the meeting screens and in its own fight alike, so authoring one costs
-the lines above and no art at all: what tells five guardians apart is their voice, not five
-sheets. `GuardianDef` therefore names no asset, and adding an area does not add a drawing.
+the lines above and no art at all: what tells guardians apart is their voice, not a
+sheet each. `GuardianDef` therefore names no asset, and adding an area does not add a drawing.
 
 How far it out-classes the area is the SAME step for every area (`kGuardianHealthBonusPct` and
 friends, `tunables.h`) and stays cross-cutting for the reason the section below gives. It is
@@ -325,6 +325,6 @@ SD-card override (`docs/ORIENTATION.md`). Areas stay a parallel, simpler compile
 pattern instead of joining that registry, because every area call site is INDEX-based (area
 0..N-1, matching the save-flag arrays), not an id-string lookup: converting the calling
 convention everywhere for no behavioral gain isn't warranted while nothing consumes areas by
-id. Promoting `AreaDef`/`kAreaList` into a `ContentSource::areas()` virtual later (for the
+id. Promoting `AreaDef`/`kAreaList` into a `ContentSource` virtual later (for the
 SD-served-zone story) is a small additive step from this shape: one new virtual method, one
 `EmbeddedContent` override returning the existing list, not a rewrite of this doc's pattern.

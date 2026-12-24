@@ -74,7 +74,7 @@ std::vector<ProseRow> eggLoadoutRows();
 // have to stay readable in grayscale, and because "how far to the next one" is a NUMBER,
 // which no amount of tinting can say.
 //
-// `statPoints` is TOTAL points per stat (Game::totalStatPoint: earned plus an Epic
+// `statPoints` is TOTAL points per stat (Pet::totalStatPoint: earned plus an Epic
 // dish's off-level grant), the same count the fight resolves tiers from, so the page can
 // never promise a rung the engine will not honour.
 std::vector<ProseRow> buildTierRows(const int statPoints[kLevelStatCount]);

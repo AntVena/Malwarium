@@ -22,9 +22,9 @@
 // this file is the lifecycle, the eligibility roll and the payout. The board's input is
 // CryptogramScreen (game/cryptogram_screen.h) and its draw core/ui/cryptogram_screen.cpp.
 //
-// Entered from Game::cashCryptogramTicket (the VAULT), and from the GAMES arcade's own
-// cabinet once kQuoteArcadeUnlockWins quotes are solved. Leaves to the VAULT, or to the
-// arcade's till.
+// Entered by cashing a Decryptogram in the VAULT (game_hacker.cpp), and from the GAMES
+// arcade's own cabinet once kQuoteArcadeUnlockWins quotes are solved. Leaves to
+// the VAULT, or to the arcade's till.
 
 namespace mal {
 

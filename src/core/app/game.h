@@ -161,9 +161,8 @@ struct SpriteData;
 // the row builders below, per the include note above.
 struct ProseRow;
 
-// EXPL's list view (core/ui/expl_screen.h). Named here only as explView()'s return
-// type, per the include note above: the screen header stays in the game_*.cpp units
-// that draw and navigate with it.
+// A minigame's running tally. Named here only as playHud()'s return type, per the
+// include note above.
 struct PlayHud;
 
 // How a Game starts. FreshHatch = empty save -> Decryption Hatch (the real
@@ -944,8 +943,8 @@ public:
     // Audit-mode handshake CAPTURE. A sibling authorized-use opt-in
     // (persisted, save v6, default OFF) driving the passive WPA-handshake -> .pcap
     // path. The policy/timing lives in the AuditCapture SM; the device tier reads
-    // auditCapture().armed()/broadcasting() to drive the radio and calls
-    // auditCapture().noteHandshake() when its sniffer sees a real 4-way handshake.
+    // airwaves().capture()'s armed()/broadcasting() to drive the radio and calls
+    // its noteHandshake() when its sniffer sees a real 4-way handshake.
     bool captureEnabled() const override { return air_.capture().enabled(); }
     void setAuditCaptureEnabled(bool on);
 
@@ -1540,7 +1539,7 @@ public:
     // Generic Rig Shop buy: looks up `row`'s RigUpgradeDef (game_rig_shop.h), checks
     // offered/afford, deducts Bits, bumps player_.op.rig.level[row], applies the row's
     // RigEffectKind (only Bandwidth has one. The live-pool grant), logs, persists. One
-    // function for every row: adding a row is a table entry, not a new buyX().
+    // function for every row: adding a row is a table entry, not a new function.
     void buyRigUpgrade(int row) override;
     // Cooking, indexed by kMergeRecipes row.
     bool recipeOwned(int recipeIndex) const;   // won off a Decryptogram, never bought

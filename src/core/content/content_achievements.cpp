@@ -1,6 +1,6 @@
 // content_achievements.cpp: the achievement table (see content_achievements.h).
 //
-// One content table. Edit rows here; the engine sweeps them through Game::achProgress
+// One content table. Edit rows here; the engine sweeps them through achievementProgress
 // and the web 'Pedia publishes them through tools/dump_content.cpp: neither needs an
 // edit to carry a new row.
 //

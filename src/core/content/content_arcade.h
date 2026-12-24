@@ -70,7 +70,7 @@ enum class ArcadeUnlock : uint8_t {
 enum class ArcadeScoring : uint8_t { Incremental, WinLose };
 
 // The difficulty dial. Every cabinet has one, and so does a played MAINT run (its own
-// setting, Game::maintDifficulty). Medium is the game exactly as its own context plays it,
+// setting, MaintScreen::difficulty). Medium is the game exactly as its own context plays it,
 // so the arcade never quietly rebalances the original: Easy and Hard are the only settings
 // that change anything.
 enum class ArcadeDifficulty : uint8_t { Easy, Medium, Hard };

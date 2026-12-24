@@ -535,7 +535,7 @@ void codec(IO& io, D& d) {
     if (io.since(61)) io.u32(op.rigServicesOff);
     if (io.since(62)) io.list(a.foodsEaten, idCell);
     if (io.since(63)) io.i32(a.bestDarkWebDepth);
-    if (io.since(64)) io.id(d.settings.theme);   // by NAME; Game::load resolves it
+    if (io.since(64)) io.id(d.settings.theme);   // by NAME; Game::applySave resolves it
     if (io.since(65)) io.list(op.storyRead, u8);
     if (io.since(66)) io.list(op.tipsSeen, u8);
     if (io.since(67)) {

@@ -49,7 +49,7 @@ faster (~6–8fps) *only while active*. This keeps the CPU mostly idle, makes SP
 non-issue, and is battery-friendly.
 
 Effects are CPU framebuffer passes at the 128×128 logical canvas: the ESP32-S3 has no GPU and no
-shader hardware. Passes stack over an offscreen `LGFX_Sprite`, which is then integer-upscaled and
+shader hardware. Passes stack over an offscreen RGB565 `Framebuffer`, which is then upscaled and
 DMA-blitted to the panel.
 
 ## Canonical pass order

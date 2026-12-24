@@ -28,8 +28,8 @@ constexpr int kIdleFeedTopPx = 82;
 constexpr int kIdleFeedSinkPx = 3;
 constexpr int kIdleFeedBiteBeats = 2;
 constexpr int kIdleFeedMaxBeats = 60;
-// Where a pet's mouth is relative to its own anchor: kMouthForwardPx toward the way it
-// faces, up to kMouthRisePx above it. A bite lands within kMouthReachPx sideways.
+// Where a pet's mouth is relative to its own anchor: ForwardPx toward the way it
+// faces, up to RisePx above it. A bite lands within ReachPx sideways.
 constexpr int kIdleFeedMouthForwardPx = 18;
 constexpr int kIdleFeedMouthRisePx = 18;
 constexpr int kIdleFeedMouthReachPx = 6;
