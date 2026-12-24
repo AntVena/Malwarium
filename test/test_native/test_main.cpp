@@ -722,6 +722,8 @@ int g_failures = 0;
     /* Audit handshake capture (pcap + policy SM, save v6) */ \
     RUN(test_pcap_global_header)                  \
     RUN(test_pcap_writer_stream)                  \
+    RUN(test_radio_goes_to_the_highest_claim)     \
+    RUN(test_sweep_clock_paces_and_gives_up)      \
     RUN(test_capture_follows_one_new_network)     \
     RUN(test_capture_hops_until_something_is_heard) \
     RUN(test_capture_keeps_the_larger_file)       \

@@ -45,6 +45,8 @@
 #include "core/net/frame_inbox.h"
 #include "core/net/peer_ledger.h"
 #include "core/net/peer_link.h"
+#include "core/net/radio_choice.h"
+#include "core/net/sweep_clock.h"
 #include "core/net/pvp_link.h"
 #include "core/net/tar_reader.h"
 #include "core/net/update_manifest.h"

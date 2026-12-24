@@ -669,6 +669,67 @@ void test_pcap_writer_stream() {
     CHECK(w.bytesWritten() == sink.bytes().size());
 }
 
+// One consumer gets the radio, in a fixed order, whatever else is switched on.
+void test_radio_goes_to_the_highest_claim() {
+    PowerStatus full;
+    full.present = true;
+    full.percent = 90;
+    PowerStatus low = full;
+    low.percent = kAuditMinBatteryPct - 1;
+
+    RadioClaims c;
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::None);
+    c.linkWindow = true;                       // rides the scan's radio, never its own
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::Scan);
+    c.scan = true;
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::Scan);
+    c.capture = true;
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::Capture);
+    CHECK(chooseRadioOwner(c, low) == RadioOwner::Scan);
+    low.charging = true;
+    CHECK(chooseRadioOwner(c, low) == RadioOwner::Capture);
+    CHECK(chooseRadioOwner(c, PowerStatus{}) == RadioOwner::Capture);   // no battery at all
+    c.link = true;
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::Link);
+    c.sweepAsked = true;                       // one asked-for sweep goes ahead of LINK
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::Scan);
+    c.scan = false;                            // ...if the scan is wanted at all
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::Link);
+    c.ap = true;
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::Ap);
+    c.update = true;
+    CHECK(chooseRadioOwner(c, full) == RadioOwner::Update);
+}
+
+// Sweeps come round on a jittered gap, leave the radio alone between, and one that never
+// reports is given up on and tried again soon.
+void test_sweep_clock_paces_and_gives_up() {
+    const SweepTimes times{30000, 6000, 15000, 2000};
+    SweepClock c(times);
+    uint32_t t = 100000;
+    CHECK(c.wantsRadio(t, false));
+    c.begin(t);
+    CHECK(c.sweeping() && c.msUntilNext(t, false) == 0);
+    CHECK(c.settle(-2, t + 3000, 0) == SweepResult::Waiting);   // not posted yet
+    CHECK(c.settle(4, t += 4000, 0) == SweepResult::Landed);
+    CHECK(!c.wantsRadio(t, false) && c.wantsRadio(t, true));
+    CHECK(c.msUntilNext(t, false) == 24000);                    // the shortest gap
+    CHECK(c.wantsRadio(t + 24000, false));
+
+    c.begin(t += 24000);
+    CHECK(c.settle(-2, t += 15000, 0) == SweepResult::GaveUp);
+    CHECK(!c.sweeping() && c.msUntilNext(t, false) == 2000);
+
+    c.begin(t += 2000);
+    c.cancel();                                                 // the radio was taken
+    CHECK(!c.sweeping() && c.wantsRadio(t, false));
+    c.begin(t);
+    CHECK(c.settle(0, t, 12000) == SweepResult::Landed);        // nobody there is an answer
+    CHECK(c.msUntilNext(t, false) == 36000);                    // the longest gap
+    c.bringForward(t);
+    CHECK(c.wantsRadio(t, false));
+}
+
 // A session follows the first network worth following and nothing else until it is sealed.
 void test_capture_follows_one_new_network() {
     const uint8_t known[6] = {1, 1, 1, 1, 1, 1}, a[6] = {2, 2, 2, 2, 2, 2},

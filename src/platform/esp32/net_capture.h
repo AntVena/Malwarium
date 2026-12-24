@@ -133,8 +133,6 @@ public:
         powerDown();
     }
 
-    bool radioOn() const { return radioOn_; }
-
 private:
     // An AP's address as a trace line spells it, "aa:bb:cc:dd:ee:ff".
     struct BssidText {
@@ -386,7 +384,6 @@ public:
     bool wants() const { return false; }
     void service(uint32_t) {}
     void ensureDown() {}
-    bool radioOn() const { return false; }
 };
 } // namespace mal
 

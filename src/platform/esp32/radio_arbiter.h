@@ -58,12 +58,12 @@
 #include "config.h"
 #include "core/app/game.h"
 #include "core/device/radio_status.h"
+#include "core/net/radio_choice.h"
 #include "platform/esp32/ap_server.h"
 #include "platform/esp32/net_capture.h"
 #include "platform/esp32/net_link.h"
 #include "platform/esp32/net_sniff.h"
 #include "platform/esp32/net_sta.h"
-#include "tunables.h"
 
 #if MAL_NET_CAPTURE
 #  include <Arduino.h>  // Serial (one-line owner-change trace)
@@ -189,32 +189,19 @@ private:
     }
 
     Owner desired(uint32_t nowMs) const {
-        // The association is the TOP owner: see the file banner. It can only want
-        // the radio while an update job is actually running, so this never becomes a
-        // standing claim that starves everything below.
-        if (sta_->wants()) return Owner::Update;
-        // AP is the next owner: a user-facing service the player explicitly turned
-        // on preempts the audit radio. When the player switches it off, ap_->wants()
-        // goes false and the radio falls through to whichever audit toggle is still
-        // on, so audit resumes automatically (no extra bookkeeping needed).
-        if (ap_->wants()) return Owner::Ap;
-        // LINK's claims are all bounded (see the file banner), so it preempts a capture
-        // the same way the AP does. One asked-for sweep goes first (Game::scanSweepAsked): a flag
-        // challenge is matched against the scan, and a held flag is checked against it, and LINK
-        // holding the radio would keep it stale.
-        if (link_->wants())
-            return game_->scanSweepAsked() && sniff_->wants(nowMs) ? Owner::Scan : Owner::Link;
-        if (capture_->wants() && batteryOkForCapture()) return Owner::Capture;
-        if (sniff_->wants(nowMs) || link_->windowOpen(nowMs)) return Owner::Scan;
-        return Owner::None;
+        RadioClaims claims;
+        claims.update = sta_->wants();
+        claims.ap = ap_->wants();
+        claims.link = link_->wants();
+        claims.capture = capture_->wants();
+        claims.scan = sniff_->wants(nowMs);
+        claims.sweepAsked = game_->scanSweepAsked();
+        claims.linkWindow = link_->windowOpen(nowMs);
+        return chooseRadioOwner(claims, game_->deviceStatus().powerStatus());
     }
 
-    // Capture is only power-gated on battery; unknown/absent readings and external
-    // power never block it (host/no-monitor builds, or plugged in to charge).
     bool batteryOkForCapture() const {
-        const PowerStatus& p = game_->deviceStatus().powerStatus();
-        if (!p.present || p.charging || p.percent < 0) return true;
-        return p.percent >= kAuditMinBatteryPct;
+        return batteryAllowsCapture(game_->deviceStatus().powerStatus());
     }
 
 #if MAL_NET_CAPTURE

@@ -49,6 +49,7 @@
 
 #include "config.h"
 #include "core/app/game.h"
+#include "core/net/sweep_clock.h"
 #include "core/app/pedia_state.h"
 #include "core/content/defs.h"
 #include "platform/esp32/net_credentials.h"
@@ -189,7 +190,7 @@ public:
             dns_.stop();
             // A scan left in flight would otherwise hold results (and a mode) across
             // the hand-off to whichever owner takes the radio next.
-            if (scanning_) { WiFi.scanDelete(); scanning_ = false; }
+            if (sweep_.running()) { WiFi.scanDelete(); sweep_.cancel(); }
 #endif
             server_.stop();
             WiFi.softAPdisconnect(true);
@@ -372,22 +373,16 @@ private:
     // net_sta.h behind its own request instead of happening here.
     void handleNetworkList() {
         if (WiFi.getMode() != WIFI_AP_STA) WiFi.mode(WIFI_AP_STA);
-        if (!scanning_) {
+        const int n = sweep_.running() ? WiFi.scanComplete() : -1;
+        if (!sweep_.running() || sweep_.settle(n, millis()) == SweepResult::GaveUp) {
             WiFi.scanDelete();               // drop the previous sweep's results
             WiFi.scanNetworks(/*async=*/true, /*show_hidden=*/false);
-            scanning_ = true;
+            sweep_.begin(millis());
+        }
+        if (sweep_.running()) {
             server_.send(200, "application/json", "{\"scanning\":true,\"networks\":[]}");
             return;
         }
-        const int n = WiFi.scanComplete();
-        if (n == WIFI_SCAN_RUNNING || n < 0) {
-            // Negative also covers the window where the sweep has stopped but the
-            // scan-done event hasn't dispatched yet (see net_sniff.h): keep polling
-            // rather than deleting results that are about to arrive.
-            server_.send(200, "application/json", "{\"scanning\":true,\"networks\":[]}");
-            return;
-        }
-        scanning_ = false;
         String out = F("{\"scanning\":false,\"networks\":[");
         for (int i = 0; i < n; ++i) {
             if (i) out += ',';
@@ -658,7 +653,7 @@ private:
     // Resolves + rewrites the manifest address the 'Pedia's user section edits.
     UpdateSource source_;
 #endif
-    bool scanning_ = false;     // an async sweep for /api/networks is in flight
+    SweepWait sweep_{NET_SNIFF_SCAN_TIMEOUT_MS};   // the one /api/networks is waiting on
 #endif
 #endif
 

@@ -156,14 +156,6 @@ public:
 #endif
     }
 
-    bool radioOn() const {
-#if LINK_ENABLED
-        return radioOn_;
-#else
-        return false;
-#endif
-    }
-
 private:
 #if LINK_ENABLED
     // One step of beaconing, hearing and answering on a radio already up and parked.

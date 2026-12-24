@@ -34,6 +34,7 @@
 
 #include "config.h"
 #include "core/app/game.h"
+#include "core/net/sweep_clock.h"
 #include "platform/esp32/ssid_cache.h"
 
 #if NET_SNIFF_ENABLED
@@ -60,7 +61,8 @@ public:
     // read in one place rather than duplicated at the call site.
     bool wants(uint32_t nowMs) const {
 #if NET_SNIFF_ENABLED
-        return game_ && game_->radioScanWanted() && (scanning_ || dueForSweep(nowMs));
+        return game_ && game_->radioScanWanted() &&
+               sweeps_.wantsRadio(nowMs, game_->scanSweepAsked());
 #else
         (void)nowMs;
         return false;
@@ -74,8 +76,7 @@ public:
     uint32_t msUntilNextSweep(uint32_t nowMs) const {
 #if NET_SNIFF_ENABLED
         if (!game_ || !game_->radioScanWanted()) return UINT32_MAX;
-        if (scanning_ || dueForSweep(nowMs)) return 0;
-        return gapMs_ - (nowMs - lastScanMs_);
+        return sweeps_.msUntilNext(nowMs, game_->scanSweepAsked());
 #else
         (void)nowMs;
         return UINT32_MAX;
@@ -94,28 +95,16 @@ public:
             WiFi.mode(WIFI_STA);
             WiFi.disconnect(false, false);
             radioOn_ = true;
-            lastScanMs_ = nowMs - gapMs_;  // sweep on this same call
+            sweeps_.bringForward(nowMs);
             Serial.println("[sniff] radio up (STA, scan-only)");
         }
 
-        if (scanning_) {
+        if (sweeps_.sweeping()) {
             const int n = WiFi.scanComplete();
-            if (n == WIFI_SCAN_RUNNING) return;      // still scanning
-
-            // A NEGATIVE result here is normally NOT a failure: it's "the results
-            // haven't landed yet". The wrapper clears its scanning bit as soon as the
-            // driver stops sweeping, but only fills in the count when the scan-done
-            // event is dispatched later from the WiFi task, and WIFI_SCAN_FAILED is
-            // what it reports in between. Calling scanDelete() on that transient wipes
-            // the very results that were about to arrive, and since a wiped scan reads
-            // as failed on the next poll too, the sweep could never yield anything.
-            // So wait it out, and only treat a negative as real once a sweep has had
-            // far longer than one could legitimately take.
-            if (n < 0) {
-                if (nowMs - scanStartMs_ < NET_SNIFF_SCAN_TIMEOUT_MS) return;
+            const SweepResult got = sweeps_.settle(n, nowMs, esp_random());
+            if (got == SweepResult::Waiting) return;
+            if (got == SweepResult::GaveUp) {
                 WiFi.scanDelete();
-                scanning_ = false;
-                lastScanMs_ = nowMs - gapMs_ + NET_SNIFF_RETRY_MS;
                 game_->noteScanSweepFailed();
                 return;
             }
@@ -134,19 +123,14 @@ public:
             }
             Serial.printf("[sniff] sweep heard=%d\n", n);
             WiFi.scanDelete();                       // free results for the next sweep
-            scanning_ = false;
-            lastScanMs_ = nowMs;
-            gapMs_ = NET_SNIFF_SCAN_INTERVAL_MS - NET_SNIFF_SCAN_JITTER_MS +
-                     esp_random() % (2 * NET_SNIFF_SCAN_JITTER_MS + 1);
             game_->noteScanSweepDone();
             return;
         }
 
-        if (dueForSweep(nowMs)) {
+        if (sweeps_.due(nowMs, game_->scanSweepAsked())) {
             // async = true (non-blocking), show_hidden = false (passive discovery).
             WiFi.scanNetworks(true, false);
-            scanStartMs_ = nowMs;
-            scanning_ = true;
+            sweeps_.begin(nowMs);
         }
 #else
         (void)nowMs;
@@ -158,18 +142,10 @@ public:
     void ensureDown() {
 #if NET_SNIFF_ENABLED
         if (radioOn_) {
-            if (scanning_) { WiFi.scanDelete(); scanning_ = false; }
+            if (sweeps_.sweeping()) { WiFi.scanDelete(); sweeps_.cancel(); }
             WiFi.mode(WIFI_OFF);
             radioOn_ = false;
         }
-#endif
-    }
-
-    bool radioOn() const {
-#if NET_SNIFF_ENABLED
-        return radioOn_;
-#else
-        return false;
 #endif
     }
 
@@ -180,30 +156,18 @@ public:
     // sweep is running: parking the channel mid-sweep would corrupt its results.
     bool idleBetweenSweeps() const {
 #if NET_SNIFF_ENABLED
-        return radioOn_ && !scanning_;
+        return radioOn_ && !sweeps_.sweeping();
 #else
         return false;
 #endif
     }
 
 private:
-#if NET_SNIFF_ENABLED
-    // A fresh sweep is due: the interval has elapsed since the last one harvested. The
-    // single definition wants() and service() both read, so the "when to sweep" line
-    // can't drift between the arbiter's claim and the actual sweep.
-    bool dueForSweep(uint32_t nowMs) const {
-        return nowMs - lastScanMs_ >= gapMs_ ||
-               (game_ && game_->scanSweepAsked());
-    }
-#endif
-
     Game* game_ = nullptr;
 #if NET_SNIFF_ENABLED
     bool radioOn_ = false;
-    bool scanning_ = false;
-    uint32_t lastScanMs_ = 0;
-    uint32_t gapMs_ = NET_SNIFF_SCAN_INTERVAL_MS;   // from the last harvest to the next sweep
-    uint32_t scanStartMs_ = 0;   // deadline base for the "results haven't landed" wait
+    SweepClock sweeps_{SweepTimes{NET_SNIFF_SCAN_INTERVAL_MS, NET_SNIFF_SCAN_JITTER_MS,
+                                  NET_SNIFF_SCAN_TIMEOUT_MS, NET_SNIFF_RETRY_MS}};
 #endif
 };
 
