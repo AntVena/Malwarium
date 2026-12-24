@@ -633,3 +633,67 @@ void test_cfg_device_shows_its_scrollbar() {
     CHECK(fb.get(kActiveW - 3, kRowTop) == palColor(Pal::INK_DIM));    // the thumb, at the top
     CHECK(fb.get(kActiveW - 3, kRowTop + kVisibleRows * kRowH - 1) == palColor(Pal::TRACK));
 }
+
+// The panel dims, then goes dark, and one press brings it all the way back from either.
+void test_panel_dims_then_goes_dark() {
+    PanelPower p(PanelTimes{20000, 30000});
+    uint32_t t = 0xFFFFF000u;   // the clock may wrap while it waits
+    p.noteActivity(t);
+    CHECK(!p.tick(t + 19999, false) && p.state() == PanelState::Lit);
+    CHECK(p.tick(t + 20000, false) && p.state() == PanelState::Dimmed);
+    CHECK(!p.tick(t + 20001, false));                        // told once
+    CHECK(p.noteActivity(t += 25000) == PanelState::Dimmed);
+    CHECK(p.state() == PanelState::Lit);
+
+    CHECK(!p.tick(t += 60000, true) && p.state() == PanelState::Lit);   // held awake
+    p.tick(t + 20000, false);
+    CHECK(p.tick(t += 30000, false) && p.dark());            // counted from the hold ending
+    CHECK(!p.tick(t += 5000, true) && p.dark());             // a hold does not wake it
+    CHECK(p.noteActivity(t) == PanelState::Dark);
+    CHECK(p.state() == PanelState::Lit && !p.tick(t + 1, false));
+
+    PanelPower always(PanelTimes{0, 0});
+    CHECK(!always.tick(0x7FFFFFFFu, false) && always.state() == PanelState::Lit);
+}
+
+// The processor only sleeps when nothing needs it, and never past the next thing booked.
+void test_idle_sleep_wakes_for_what_is_booked() {
+    constexpr uint32_t kLongest = 120000;
+    IdleReadings r;
+    CHECK(idleSleepMs(r, kLongest) == 0);                    // a lit panel
+    r.panelDark = true;
+    CHECK(idleSleepMs(r, kLongest) == kLongest);
+    for (bool IdleReadings::*busy : {&IdleReadings::radioInUse, &IdleReadings::usbHost,
+                                     &IdleReadings::soundPlaying}) {
+        IdleReadings b = r;
+        b.*busy = true;
+        CHECK(idleSleepMs(b, kLongest) == 0);
+    }
+    r.msToRadio = 9000;
+    CHECK(idleSleepMs(r, kLongest) == 9000);
+    r.msToDeadline = 2000;                                   // an update's restart
+    CHECK(idleSleepMs(r, kLongest) == 2000);
+    r.msToDeadline = 0;
+    CHECK(idleSleepMs(r, kLongest) == 0);
+}
+
+// Only the exact line, early in the boot and once, may erase the card.
+void test_serial_format_ask_is_exact_and_brief() {
+    const auto send = [](SerialFormatAsk& a, const char* text) {
+        bool asked = false;
+        for (const char* p = text; *p; ++p) asked = a.feed(*p) || asked;
+        return asked;
+    };
+    SerialFormatAsk a;
+    CHECK(!send(a, "MALSD FORMAT"));                         // the line has not ended
+    CHECK(send(a, "\r"));
+    CHECK(!send(a, "\nMALSD FORMA\nMALSD FORMAT X\nmalsd format\n"));
+    CHECK(!send(a, "a line far too long to be it MALSD FORMAT\n"));
+    CHECK(send(a, "MALSD FORMAT\n"));                        // ...and the next is read afresh
+    CHECK(a.allowed(SerialFormatAsk::kWindowMs));
+    a.spend();
+    CHECK(!a.allowed(1000));
+    SerialFormatAsk late;
+    CHECK(!late.allowed(SerialFormatAsk::kWindowMs + 1));
+    CHECK(!late.allowed(5));                                 // the boot clock wrapped
+}

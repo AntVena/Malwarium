@@ -35,6 +35,8 @@
 #include "core/model/save.h"
 #include "core/model/stacker.h"
 #include "core/model/stat_tiers.h"
+#include "core/device/panel_power.h"
+#include "core/device/serial_format.h"
 #include "core/net/audit_capture.h"
 #include "core/net/capture_session.h"
 #include "core/net/eapol.h"

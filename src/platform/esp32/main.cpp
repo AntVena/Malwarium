@@ -14,6 +14,7 @@
 // print any press to serial. Lets the first flash discover PLUS/PWR while the
 // panel is already rendering, then it's compiled out for the real build.
 #include <Arduino.h>
+#include <algorithm>
 #include <cstring>
 #include <driver/gpio.h>
 #include <driver/rtc_io.h>
@@ -23,6 +24,8 @@
 
 #include "core/app/game.h"
 #include "core/deadline.h"
+#include "core/device/panel_power.h"
+#include "core/device/serial_format.h"
 #include "core/render/canvas.h"
 #include "core/render/framebuffer.h"
 #include "dev_config.h"
@@ -76,27 +79,18 @@ constexpr int kBtnCount = sizeof(buttons) / sizeof(buttons[0]);
 bool aDown = false, cDown = false;
 
 // --- Idle screen sleep (device tier; engine unaware) -----------------------
-bool screenAsleep = false;
-bool screenDimmed = false;   // backlight stepped down ahead of the full blank (dim ramp)
-uint32_t lastActivityMs = 0;
+PanelPower panel(PanelTimes{SCREEN_DIM_MS, SCREEN_SLEEP_MS});
 
-void applyBrightness();  // defined below; noteActivity re-applies it when un-dimming
+void applyBrightness();   // defined below
 
-// Any input wakes the panel. The waking press is *swallowed* (returns true) so
-// it doesn't also trigger a game action: a press to wake shouldn't navigate.
+// Any input lights the panel, from dimmed or from dark. Returns true when it was dark: that
+// press is *swallowed*, so waking the device doesn't also navigate.
 bool noteActivity() {
-    lastActivityMs = millis();
-    // Any input ends the dim ramp instantly, restoring the stored CFG level. This runs
-    // for a press on an awake-but-dimmed panel too (which is NOT swallowed below), so the
-    // same press both un-dims and does its game action.
-    if (screenDimmed) {
-        screenDimmed = false;
-        applyBrightness();
-    }
-    if (!screenAsleep) return false;
-    display.wake();
-    screenAsleep = false;
-    return true;  // this press only woke the screen
+    const PanelState was = panel.noteActivity(millis());
+    if (was == PanelState::Lit) return false;
+    if (was == PanelState::Dark) display.wake();
+    applyBrightness();   // it dimmed on its way to dark, so either way the level is the dim one
+    return was == PanelState::Dark;
 }
 
 void initButtons() {
@@ -168,32 +162,17 @@ void repaint() {
 //   MALSD REFUSED <why>   device -> host: outside the window, or an update is
 //                         writing to the card
 //
-// The window is the consent gesture the cable can carry: the command is honoured
-// only in the first kSerialFormatWindowMs after boot, and only once per boot, so
-// nothing left talking to the port later in a session can wipe the card. The
+// The window is the consent gesture the cable can carry (SerialFormatAsk). The
 // flasher reaches it by flashing (which reboots the board) or by asking for a
 // replug; either way the operator has just plugged the device in on purpose.
-constexpr uint32_t kSerialFormatWindowMs = 120000;
-constexpr const char* kSerialFormatCmd = "MALSD FORMAT";
+SerialFormatAsk serialFormat;
 
-// Reads whatever is waiting on the serial port; true once a whole MALSD FORMAT
-// line has arrived. Any other line is dropped: this port carries no other input.
 bool pollSerialFormatAsk() {
-    static char line[24];
-    static size_t len = 0;
     bool asked = false;
     while (Serial.available() > 0) {
         const int c = Serial.read();
         if (c < 0) break;
-        if (c == '\r' || c == '\n') {
-            line[len] = '\0';
-            if (std::strcmp(line, kSerialFormatCmd) == 0) asked = true;
-            len = 0;
-        } else if (len < sizeof(line) - 1) {
-            line[len++] = static_cast<char>(c);
-        } else {
-            len = 0;   // overlong: not a command, start over at the next line
-        }
+        if (serialFormat.feed(static_cast<char>(c))) asked = true;
     }
     return asked;
 }
@@ -205,7 +184,7 @@ void applyBrightness() {
     int pct = mal::brightnessPercent(game->settingsRecord().brightness);
     // While the dim ramp is active, cap to the dim level rather than the stored CFG one.
     // A cap (not a fixed set) so a user level already below it isn't brightened.
-    if (screenDimmed && pct > SCREEN_DIM_PERCENT) pct = SCREEN_DIM_PERCENT;
+    if (panel.state() == PanelState::Dimmed && pct > SCREEN_DIM_PERCENT) pct = SCREEN_DIM_PERCENT;
     const int duty = pct * 255 / 100;
     display.setBacklight(static_cast<uint8_t>(duty < 0 ? 0 : duty > 255 ? 255 : duty));
 }
@@ -368,6 +347,7 @@ bool usbHostAttached() {
 // never commits, and the next power cycle silently restores the old firmware. The window is
 // survivable rather than long: power yanked inside it costs a rollback nobody needed,
 // which is the safe direction.
+Deadline restart;     // a committed update's reboot, once booked
 Deadline otaCommit;   // clear once committed or when nothing is pending
 
 void armOtaCommitIfPending() {
@@ -608,7 +588,7 @@ void setup() {
     gpio_hold_dis(static_cast<gpio_num_t>(PIN_AUDIO_PA_CTRL));
     game->setSoundOut(&sound);
 
-    lastActivityMs = millis();
+    panel.noteActivity(millis());
     applyBrightness();   // drive the backlight to the loaded CFG level before first paint
     repaint();  // first paint
     BOOT_TRACE("[boot] phase=6 first frame presented\n");
@@ -646,26 +626,15 @@ void tickScreenPower() {
     //                    ARMS their radio, so a dark screen there is a dead radio.
     //   a USB host:     the sleeps exist to save battery and a tethered device isn't on
     //                    battery. Unplugging lets the normal timeout resume.
-    if (game->exploreWalk().active || game->qrScreenActive() || game->radioScreenOpen() ||
-        usbHostAttached())
-        lastActivityMs = millis();
-    const uint32_t idleMs = millis() - lastActivityMs;
-    // Dim ramp: step the backlight down SCREEN_DIM_MS before the full blank (config.h).
-    // Reads the same lastActivityMs the sleep uses, so the keep-awake states above hold it
-    // off too (the QR must stay bright to scan). Un-dims instantly on input (noteActivity).
-    if (SCREEN_DIM_MS > 0 && !screenAsleep) {
-        const bool wantDim = idleMs >= static_cast<uint32_t>(SCREEN_DIM_MS);
-        if (wantDim != screenDimmed) {
-            screenDimmed = wantDim;
+    const bool held = game->exploreWalk().active || game->qrScreenActive() ||
+                      game->radioScreenOpen() || usbHostAttached();
+    if (panel.tick(millis(), held)) {
+        if (panel.dark()) {
+            display.sleep();
+            Serial.println("[screen] sleep");
+        } else {
             applyBrightness();
         }
-    }
-    if (SCREEN_SLEEP_MS > 0 && !screenAsleep &&
-        idleMs >= static_cast<uint32_t>(SCREEN_SLEEP_MS)) {
-        display.sleep();
-        screenAsleep = true;
-        screenDimmed = false;   // the blank supersedes the dim; wake() restores full
-        Serial.println("[screen] sleep");
     }
     // The clock follows the panel and, while lit, the screen's render load. A dark screen
     // draws no frames, so the only thing still asking for cycles is whatever radio consumer
@@ -674,7 +643,7 @@ void tickScreenPower() {
     // idle pet or a menu repaints at the 4fps heartbeat and composes that with cycles to
     // spare, so it runs at CPU_SCREEN_IDLE_FREQ_MHZ (config.h). Asked here rather than at
     // the transitions so a wake that never went through display.sleep() still restores it.
-    const int targetMhz = screenAsleep           ? CPU_IDLE_FREQ_MHZ
+    const int targetMhz = panel.dark()           ? CPU_IDLE_FREQ_MHZ
                           : game->highFrameRate() ? CPU_ACTIVE_FREQ_MHZ
                                                   : CPU_SCREEN_IDLE_FREQ_MHZ;
     applyCpuFreq(targetMhz);
@@ -732,9 +701,8 @@ bool serviceSdFormat() {
     // 'Pedia onto this card), so a format waits for it (CFG) or is refused (serial).
     // The 'Pedia's version marker went with the card, so the engine is told the
     // bundle is gone, which is what lets UPDATES offer it straight back.
-    static bool serialFormatSpent = false;
     bool serialAsk = pollSerialFormatAsk();
-    if (serialAsk && (serialFormatSpent || millis() > kSerialFormatWindowMs)) {
+    if (serialAsk && !serialFormat.allowed(millis())) {
         Serial.println("MALSD REFUSED window - replug the device and try again");
         serialAsk = false;
     }
@@ -743,10 +711,10 @@ bool serviceSdFormat() {
         serialAsk = false;
     }
     if ((serialAsk || game->deviceStatus().sdFormatRequested()) && !game->updateJob().live()) {
-        if (serialAsk) serialFormatSpent = true;
+        if (serialAsk) serialFormat.spend();
         Serial.println("MALSD BUSY");
         Serial.flush();
-        if (!screenAsleep) repaint();       // the FORMATTING face, before the block
+        if (!panel.dark()) repaint();       // the FORMATTING face, before the block
         radio.standDown(millis());           // seals a capture; closes the .pcap
         const bool ok = sdCard.format();
         const bool rt = ok && sdCard.selfTest();
@@ -759,7 +727,7 @@ bool serviceSdFormat() {
         // The flasher repeats its command until it hears BUSY, so copies sent
         // before this one was answered are still queued: drop them unanswered.
         while (Serial.available() > 0) Serial.read();
-        lastActivityMs = millis();
+        if (!panel.dark()) noteActivity();   // the wait it blocked for was not idleness
         return true;
     }
     return false;
@@ -788,7 +756,6 @@ void serviceRadioAndUpdates() {
     // A committed firmware image only takes effect on the next boot. Give the
     // "RESTARTING..." frame time to reach the panel first: the operator should
     // see why the device went dark, not just watch it vanish mid-install.
-    static Deadline restart;
     if (netUpdate.restartPending() && !restart.isSet()) {
         // The restart is a reset, so land anything still inside the save debounce first:
         // a setting changed just before the install is the operator's, and the save
@@ -823,10 +790,10 @@ void samplePowerStatus(bool wasAsleep) {
     static uint32_t lastBatteryMs = 0;
     const bool arrived = (onSysInfo && !wasOnSysInfo) ||
                          (onHackerFace && !wasOnHackerFace) ||
-                         (wasAsleep && !screenAsleep);
+                         (wasAsleep && !panel.dark());
     const bool showing = onSysInfo || onHackerFace;
     if (arrived ||
-        (showing && !screenAsleep && millis() - lastBatteryMs >= BATTERY_SAMPLE_MS)) {
+        (showing && !panel.dark() && millis() - lastBatteryMs >= BATTERY_SAMPLE_MS)) {
         game->setPowerStatus(readPowerStatus());
         lastBatteryMs = millis();
     }
@@ -925,20 +892,24 @@ void idleUntilNextPass() {
     // 2-minute fallback.
     const bool usbSettling = USB_KEEPS_AWAKE && lastSleepWakeMs != 0 &&
                              millis() - lastSleepWakeMs < USB_SETTLE_MS;
-    const bool idleAndQuiet = screenAsleep && radio.owner() == RadioArbiter::Owner::None &&
-                              !usbHostAttached() && !usbSettling && !sound.busy() &&
-                              radio.msUntilRadioWake(millis()) > 0;
+    IdleReadings idle;
+    idle.panelDark = panel.dark();
+    idle.radioInUse = radio.owner() != RadioArbiter::Owner::None;
+    idle.usbHost = usbHostAttached() || usbSettling;
+    idle.soundPlaying = sound.busy();
+    idle.msToRadio = radio.msUntilRadioWake(millis());
+    for (const Deadline& booked : {restart, otaCommit})
+        if (booked.isSet())
+            idle.msToDeadline = std::min(idle.msToDeadline, booked.leftMs(millis()));
 #ifdef BRINGUP_PINSCAN
     delay(5);
 #else
-    if (idleAndQuiet) {
-        // Wake for whichever comes first: the next scan sweep (so a radio powered down
-        // between sweeps still rescans on cadence), the next RESPONSIVE listen, or the
-        // USB-detect fallback.
-        uint32_t maxSleepMs = static_cast<uint32_t>(IDLE_SLEEP_FALLBACK_MS);
-        const uint32_t wakeHint = radio.msUntilRadioWake(millis());
-        if (wakeHint < maxSleepMs) maxSleepMs = wakeHint;
-        enterIdleLightSleep(maxSleepMs);
+    // Wake for whichever comes first: the next scan sweep (so a radio powered down between
+    // sweeps still rescans on cadence), the next RESPONSIVE listen, a booked restart or
+    // commit, or the USB-detect fallback.
+    const uint32_t sleepMs = idleSleepMs(idle, IDLE_SLEEP_FALLBACK_MS);
+    if (sleepMs > 0) {
+        enterIdleLightSleep(sleepMs);
     } else {
         delay(5);
     }
@@ -948,12 +919,12 @@ void idleUntilNextPass() {
 } // namespace
 
 void loop() {
-    const bool wasAsleep = screenAsleep;
+    const bool wasAsleep = panel.dark();
     bool dirty = pollButtons();
 #ifdef BRINGUP_PINSCAN
     pollPinScan();
 #endif
-    if (wasAsleep && !screenAsleep) dirty = true;  // just woke -> repaint fresh state
+    if (wasAsleep && !panel.dark()) dirty = true;  // just woke -> repaint fresh state
 
     // There is no dev A+B "reset to Decryption Hatch" chord here: it is too easy to
     // mis-press. The dev reset is CFG's "RESET TO HATCH" row (DEV_CFG_RESET_ROW,
@@ -977,7 +948,7 @@ void loop() {
         if (noteActivity()) Serial.println("[screen] wake: alert");
         dirty = true;
     }
-    if (dirty && !screenAsleep) repaint();
+    if (dirty && !panel.dark()) repaint();
 
     serviceTravelSleep();
 #ifdef BRINGUP_PINSCAN
