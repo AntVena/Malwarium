@@ -237,6 +237,14 @@ void drawCancelConfirm(Framebuffer& fb, int y, int choice);
 // laying anything out. The band is drawn last, so a page that ignores it
 // overprints its strip.
 constexpr int kHintBandH = 16;
+
+// One line of button hints from `x`: the buttons (A, A+C, HOLD) in the accent and what they do
+// in `verbs`. The colour is what sets each pair apart where a full band has one space between
+// words. Every line that names buttons beside their verbs draws through this.
+void drawButtonHint(Framebuffer& fb, int x, int y, const char* hint, Rgb565 verbs);
+// The same, centred on the canvas: what a modal draws where a screen has its band.
+void drawButtonHintCentered(Framebuffer& fb, int y, const char* hint, Rgb565 verbs);
+
 void drawHintBand(Framebuffer& fb, const char* hint);
 
 // A crew side's glyph: two shapes, so the side reads without its colour (theme.h's
@@ -260,7 +268,7 @@ void drawIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
                  const char* label, InkedText status, int beat);
 
 // The Hacker face's hint line (VISUAL_LANGUAGE §4.2): a rule with the secondary verbs
-// left in ink-dim and the one verb the screen exists for right-aligned in the accent.
+// left, words in ink-dim, and the one verb the screen exists for right-aligned in the accent.
 // `secondary` may be null or empty. Unavailable dims the primary verb when it cannot
 // fire right now. Its rule sits at kHackerHintRuleY, which is where a Hacker-face list
 // has to stop.

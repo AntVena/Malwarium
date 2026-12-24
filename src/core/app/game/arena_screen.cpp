@@ -149,8 +149,8 @@ void ArenaScreen::drawBracket(Framebuffer& fb, const ArenaHost& host) const {
     drawFoot(fb, host);
 
     if (runOf(host).phase == TourneyPhase::Ready) {
-        drawText(fb, kMargin, kDockGestureY, "HOLD B SCOUT  A+C BRIEF",
-                 palColor(Pal::INK_DIM));
+        drawButtonHint(fb, kMargin, kDockGestureY, "HOLD B SCOUT  A+C BRIEF",
+                       palColor(Pal::INK_DIM));
         drawHintBand(fb, "A NEXT   B BOUT   C BACK");
     } else {
         drawHintBand(fb, "ANY BUTTON");

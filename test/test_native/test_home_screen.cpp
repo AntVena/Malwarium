@@ -194,14 +194,14 @@ void test_home_egg_says_when_and_how_it_hatches() {
     char left[24];
     const unsigned secs = g.petRecord().bootHatchRemainMs / 1000u;
     std::snprintf(left, sizeof(left), "HATCHES IN %u:%02u", secs / 60u, secs % 60u);
-    CHECK(finds(rendered(g), left, ink()) && !finds(rendered(g), "B HATCH", ink()));
+    CHECK(finds(rendered(g), left, ink()) && !hints(rendered(g), "B HATCH", Pal::INK));
     g.livePet().bootHatchRemainMs = 1000;
     CHECK(g.eggCrackable());
-    CHECK(finds(rendered(g), "B HATCH", ink()));
+    CHECK(hints(rendered(g), "B HATCH", Pal::INK));
     g.tick(kHeartbeatMs);
     g.livePet().bootHatchRemainMs = 1000;
     g.tick(2 * kHeartbeatMs);                        // the prompt blinks
-    CHECK(g.eggCrackable() && !finds(rendered(g), "B HATCH", ink()));
+    CHECK(g.eggCrackable() && !hints(rendered(g), "B HATCH", Pal::INK));
 
     // Nothing to feed or fight with yet: those slots take the cursor and stay dim under it.
     int shut = 0, open = 0;

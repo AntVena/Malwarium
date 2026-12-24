@@ -292,7 +292,9 @@ line still holds the verdict.
 
 ### 4.2 Hint lines
 
-The line naming what the buttons do is drawn one of two ways, one per face:
+The line naming what the buttons do is drawn one of two ways, one per face. On both, the
+buttons are in `accent` and the words beside them are not (`drawButtonHint`): four pairs fill a
+fight's band with one space between words, and the colour is what says where each begins.
 
 - **Pet face: `drawHintBand`.** A filled `track` strip across the bottom 16px
   (`kHintBandH`), the copy centred in `ink`, words run together without dashes
@@ -300,7 +302,8 @@ The line naming what the buttons do is drawn one of two ways, one per face:
   against the canvas.
 - **Hacker face: `drawHackerHint`.** A rule at `kActiveH - 26` and the verbs at
   `kActiveH - 20`. No fill; the secondary verbs `ink-dim` at the left, the one verb the
-  screen exists for right-aligned in `accent` (dimmed when it can't fire right now). A hold
+  screen exists for right-aligned, button and word both in `accent` (both dimmed when it can't
+  fire right now). A hold
   hint (`HOLD - OPEN ALL`) is a secondary verb.
 
 **A's verb is NEXT wherever A walks a list**, a picker or a menu, because every one of
@@ -341,9 +344,9 @@ means something more, the band says what (CONTRIBUTING, *Hard constraints*):
 | erases the cell behind a text caret | `DELETE` |
 
 **The exception rule.** A gesture that an upgrade grants is advertised only once the upgrade
-is owned, so an unowned player's screen is pixel-identical to one where the upgrade never
-existed. The ITEMS list (filter/type hints) and VAULT (bulk open) apply it; a screen whose
-only gestures are an upgrade's therefore has no hint line at all until then.
+is owned, so an unowned player's screen is the one where the upgrade never existed. The ITEMS
+list (filter/type hints) and VAULT (bulk open) apply it. The rule is about the upgrade's word
+alone: what the buttons do without it is always on the band.
 
 ---
 

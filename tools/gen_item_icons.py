@@ -3,7 +3,7 @@
 gen_item_icons.py: the pantry's 1-bit icon vocabulary, and the glyphs built from it.
 
 It owns one non-food family too: the USB devices (§ "the USB port" below). They earn a
-place here for exactly the reason the pantry did: five drawings that have to read as one
+place here for exactly the reason the pantry did: seven drawings that have to read as one
 set and differ only in the mark cut into a shared body, which is what a recipe table is
 for and what hand work drifts away from. Nothing else outside the pantry belongs here
 unless it has the same shape of problem.
@@ -541,61 +541,64 @@ def spiral(g, turns=3):
 
 # --- The USB port -----------------------------------------------------------
 #
-# One body, five marks. Every USB item steers the same boundary (the pet's next
+# One body, seven marks. Every USB item steers the same boundary (the pet's next
 # evolution), and the shelf has to say so at a glance: same silhouette, and the ONE
 # difference between two of them is what has been cut into the body. So the mark is the
 # whole recipe, and the two that carry a factor say it by how many holes they have,
 # which stays countable in grayscale.
-#
-# The body reproduces the hand-drawn Ambig-USB exactly (that glyph shipped before this
-# form existed); bringing it under the recipe is what makes the other four its siblings
-# rather than four drawings that resemble it.
 
 def _cut(g, pts, w=2):
     """Cut a stroke out of the USB BODY only, never the connector or the outline.
 
     Drawn on a scratch grid and applied through the body window, so a mark can be
     authored at its natural length without eating the 2px wall that holds the shape
-    together. The window is the body's interior: rows 10..15, columns 5..14.
+    together. The window is the body's interior: rows 8..15, columns 5..14.
     """
     m = G()
     m.stroke(pts, w, 1)
-    for y in range(10, 16):
+    for y in range(8, 16):
         for x in range(5, 15):
             if m.g[y][x]:
                 g.px(x, y, 0)
 
 
 def usb(g, mark="slot", pips=0):
-    """A USB stick seen face-on: hollow connector, shouldered body, one mark cut in."""
-    g.rect(6, 1, 13, 6)          # connector...
-    g.rect(8, 3, 11, 5, 0)       # ...hollowed, so it reads as contacts rather than a tab
-    g.rect(4, 7, 15, 8)          # the shoulder where it widens into the body
-    g.rect(3, 9, 16, 15)
-    g.rect(4, 16, 15, 16)        # ...tucked at the bottom, matching the shoulder
+    """A USB stick seen face-on: a wide open shell with its two contacts, over the body.
+
+    The shell is nearly as wide as the body and open where the body begins. A narrower,
+    closed one reads as a shackle, and the stick as a padlock.
+    """
+    g.rect(5, 1, 14, 6)
+    g.rect(6, 2, 13, 6, 0)
+    g.rect(7, 3, 8, 4)
+    g.rect(11, 3, 12, 4)
+    g.rect(3, 7, 16, 16)
+    g.rect(4, 17, 15, 17)
     if mark == "slot":
         g.rect(5, 12, 14, 12, 0)         # the plain seam: an ordinary stick
-    elif mark == "cross":
-        _cut(g, [(6, 11), (13, 15)])     # struck through: the branch is forced BAD
-        _cut(g, [(13, 11), (6, 15)])
+    elif mark == "cross":                # struck through: the branch is forced BAD
+        for i in range(7):
+            g.rect(6 + i, 9 + i, 7 + i, 9 + i, 0)
+            g.rect(12 - i, 9 + i, 13 - i, 9 + i, 0)
     elif mark == "tick":
-        _cut(g, [(7, 12), (9, 14), (13, 10)])   # signed off: the branch is forced GOOD
+        _cut(g, [(6, 12), (9, 15), (14, 9)])    # signed off: the branch is forced GOOD
     elif mark == "pips":
         # The soak pair, and the pip COUNT is the factor: two holes for x2, four for x4.
-        spots = [(6, 11), (11, 11), (6, 14), (11, 14)] if pips == 4 else [(6, 12), (11, 12)]
-        for (x, y) in spots[:pips]:
-            g.rect(x, y, x + 2, y + 1, 0)
+        rows = (9, 13) if pips == 4 else (11,)
+        for y in rows:
+            for x in (6, 11):
+                g.rect(x, y, x + 2, y + 1, 0)
     # The last two borrow the transport-control alphabet, which is the one iconography a
     # player already reads without being taught: a STOP square for the device that stops
     # the pet evolving, and the EJECT triangle-over-bar for the device that pulls whatever
     # is in the port. Both are one big void rather than a fine mark, so neither can be
     # mistaken for the pip counts above at a glance.
     elif mark == "stop":
-        g.rect(7, 11, 12, 15, 0)
+        g.rect(7, 9, 12, 14, 0)
     elif mark == "eject":
-        for i, y in enumerate(range(10, 14)):     # the triangle, apex up
+        for i, y in enumerate(range(9, 13)):      # the triangle, apex up
             g.rect(9 - i, y, 10 + i, y, 0)
-        g.rect(6, 15, 13, 15, 0)                  # ...over its bar
+        g.rect(6, 14, 13, 15, 0)                  # ...over its bar
 
 
 # --- The palette chips ------------------------------------------------------

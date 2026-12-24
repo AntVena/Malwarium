@@ -81,9 +81,9 @@ void test_shelf_storefront_offers_live_keys() {
             v.canBuy = can;
             Framebuffer fb = canvas();
             drawShop(fb, v);
-            CHECK(finds(fb, "B BUY", ink()) == can);
-            CHECK(finds(fb, "A NEXT", ink()) == (n > 1));
-            CHECK(finds(fb, "C LEAVE", ink()));
+            CHECK(hints(fb, "B BUY", Pal::INK) == can);
+            CHECK(hints(fb, "A NEXT", Pal::INK) == (n > 1));
+            CHECK(hints(fb, "C LEAVE", Pal::INK));
         }
     Framebuffer fb = canvas();
     drawShop(fb, v);
@@ -110,10 +110,10 @@ void test_shelf_storefront_follows_the_wallet() {
     CHECK(g.nav() == Game::Nav::Shop);
     g.liveOperator().bits = 0;
     Framebuffer broke = rendered(g);
-    CHECK(finds(broke, "NOT ENOUGH BITS", dim()) && !finds(broke, "B BUY", ink()));
+    CHECK(finds(broke, "NOT ENOUGH BITS", dim()) && !hints(broke, "B BUY", Pal::INK));
     g.liveOperator().bits = 1 << 20;
     Framebuffer flush = rendered(g);
-    CHECK(finds(flush, "CAN BUY", dim()) == finds(flush, "B BUY", ink()));
+    CHECK(finds(flush, "CAN BUY", dim()) == hints(flush, "B BUY", Pal::INK));
 }
 
 // --- Gate: the SHOP scrolls the name under the cursor and holds the rest still ---
@@ -247,6 +247,28 @@ void test_shelf_item_row_says_what_it_holds() {
     CHECK(count(had, dim()) > count(unmarked, dim()));
 }
 
+// --- Gate: a hint's buttons are in the accent, its words are not, and a word that merely
+// begins with a button's letter is a word ---
+void test_hint_colours_the_buttons_alone() {
+    const auto split = [](const char* hint, const char* buttons, const char* words) {
+        Framebuffer fb = canvas();
+        fb.clear(palColor(Pal::PAPER));
+        drawButtonHint(fb, 0, 0, hint, ink());
+        Framebuffer want = canvas();
+        want.clear(palColor(Pal::PAPER));
+        drawText(want, 0, 0, buttons, accent());
+        drawText(want, 0, 0, words, ink());
+        return std::equal(fb.data(), fb.data() + kActiveW * kActiveH, want.data());
+    };
+    CHECK(split("A+C CMD B STAT C RUN A SKIP",
+                "A+C     B      C     A     ",
+                "    CMD   STAT   RUN   SKIP"));
+    CHECK(split("A/C BACK  HOLD B ABC",
+                "A/C       HOLD B    ",
+                "    BACK         ABC"));
+    CHECK(split("ANY BUTTON", "", "ANY BUTTON"));
+}
+
 // --- Gate: the list's header and band name the filter and only the gestures owned ---
 void test_shelf_items_chrome_names_the_filter() {
     Inventory inv;
@@ -260,13 +282,19 @@ void test_shelf_items_chrome_names_the_filter() {
     };
     ItemsListView v;
     v.filter = ItemFilter::Food;
-    CHECK(!finds(draw(rows, v), "HOLD B FILTER", ink()) && !finds(draw(rows, v), "C TYPES", ink()));
-    v.tabsOwned = true;
-    CHECK(finds(draw(rows, v), "HOLD B FILTER", ink()) && !finds(draw(rows, v), "C TYPES", ink()));
+    const auto band = [&](const std::vector<InvRow>& r, const char* hint) {
+        return hints(draw(r, v), hint, Pal::INK);
+    };
+    CHECK(band(rows, "A NEXT  B OPEN  C BACK"));
     v.pickerOwned = true;
-    CHECK(finds(draw(rows, v), "HOLD B FILTER  C TYPES", ink()));
+    CHECK(band(rows, "A NEXT  B OPEN  C TYPES") && band({}, "C TYPES") && !band({}, "B OPEN"));
+    v.tabsOwned = true;
+    CHECK(band(rows, "B OPEN  HOLD FILTER  C TYPES") && band({}, "HOLD B FILTER  C TYPES"));
     v.lockout = true;   // C goes back to the crisis from there, not to the tiles
-    CHECK(finds(draw(rows, v), "HOLD B FILTER", ink()) && !finds(draw(rows, v), "C TYPES", ink()));
+    CHECK(band(rows, "B OPEN  HOLD FILTER  C BACK") && band({}, "HOLD B FILTER  C BACK"));
+    v.tabsOwned = false;
+    CHECK(band(rows, "A NEXT  B OPEN  C BACK") && band({}, "C BACK") && !band({}, "B OPEN"));
+    v.tabsOwned = true;
 
     v.filter = ItemFilter::Tools;
     CHECK(finds(draw({}, v), "- NO MATCHING ITEMS -", dim()));
@@ -294,14 +322,14 @@ void test_shelf_item_page_names_its_verb() {
         char hint[32];
         std::snprintf(hint, sizeof(hint), "B %s  C BACK", verb);
         const Framebuffer open = draw(*d, v);
-        CHECK(finds(open, verb, accent()) && finds(open, hint, ink()));
+        CHECK(finds(open, verb, accent()) && hints(open, hint, Pal::INK));
         CHECK(finds(open, "HAVE x12", dim()));
         CHECK(finds(open, "THIS PET: ALREADY SPENT", dim()));
         v.gate = "NOT NOW";
         v.lifetime = LifetimeMark::Unspent;
         const Framebuffer shut = draw(*d, v);
         CHECK(finds(shut, "NOT NOW", dim()) && !finds(shut, hint, ink()));
-        CHECK(finds(shut, "C BACK", ink()) && finds(shut, "THIS PET: NOT YET SPENT", accent()));
+        CHECK(hints(shut, "C BACK", Pal::INK) && finds(shut, "THIS PET: NOT YET SPENT", accent()));
         ++verbs;
     }
     CHECK(verbs > 0);
@@ -340,7 +368,7 @@ void test_shelf_bulk_open_lists_every_item() {
         CHECK(y >= 0);
         // The focused row is the item the tally holds there: its count is on that line.
         CHECK(finds(lineAt(fb, y), qty, ink()));
-        CHECK(finds(fb, "A NEXT  C BACK", dim()));
+        CHECK(hints(fb, "A NEXT  C BACK", Pal::INK_DIM));
         tapA(g);
     }
     CHECK(cursorY(rendered(g), 8) == first);   // and a lap ends back at the top
@@ -374,7 +402,7 @@ void test_shelf_stat_pickers_show_the_trade() {
 
     drawRepartitionPicker(fb, points, 2, -1);
     CHECK(beside(fb, levelStatWord(1), dim(), "NONE TO MOVE", dim()));
-    CHECK(finds(fb, "A NEXT  B FROM  C CANCEL", ink()));
+    CHECK(hints(fb, "A NEXT  B FROM  C CANCEL", Pal::INK));
     CHECK(cursorY(fb, kMargin) == 66 + 2 * 22);
 
     // Second step: the giver and the taker each read now>after, and an empty stat may take.
@@ -384,7 +412,7 @@ void test_shelf_stat_pickers_show_the_trade() {
     CHECK(beside(fb, levelStatWord(2), ink(), "+2", ink()));
     char from[24];
     std::snprintf(from, sizeof(from), "FROM %s -1", levelStatWord(0));
-    CHECK(finds(fb, from, dim()) && finds(fb, "A NEXT  B MOVE  C BACK", ink()));
+    CHECK(finds(fb, from, dim()) && hints(fb, "A NEXT  B MOVE  C BACK", Pal::INK));
 }
 
 // --- Gate: a shortcut says the key it spends, or that there is none ---
@@ -497,7 +525,7 @@ void test_shelf_services_board_says_what_b_does() {
         CHECK(g.rigShopScreen().view() == ShopView::ServiceInfo);
         if (row == kRigRowDiskMaintenance) CHECK(finds(rendered(g), "PER RUN", dim()));
         // Every service's description fits its page whole, so A is not offered.
-        CHECK(finds(rendered(g), "C BACK", ink()) && !finds(rendered(g), "A PAGE", ink()));
+        CHECK(hints(rendered(g), "C BACK", Pal::INK) && !hints(rendered(g), "A PAGE", Pal::INK));
         tapC(g);
         tapA(g);
     }
@@ -534,11 +562,11 @@ void test_shelf_vault_row_says_what_b_does() {
     std::snprintf(held, sizeof(held), "%s x2", ticket->displayName);
     Framebuffer fb = rendered(g);
     CHECK(finds(fb, held, ink()) && finds(fb, "B PLAY", accent()));
-    CHECK(!finds(fb, "HOLD - OPEN ALL", dim()));
+    CHECK(!hints(fb, "HOLD - OPEN ALL", Pal::INK_DIM));
     tapA(g);
     fb = rendered(g);
     CHECK(finds(fb, "Common Cache x3", ink()) && finds(fb, "B DECRYPT", accent()));
-    CHECK(finds(fb, "HOLD - OPEN ALL", dim()));
+    CHECK(hints(fb, "HOLD - OPEN ALL", Pal::INK_DIM));
     // A board starts on the press: a hold means nothing there, so there is none to wait out.
     tapA(g);
     g.onButton(press(Button::B));
@@ -580,9 +608,9 @@ void test_shelf_egg_offer_says_what_is_held() {
     CHECK(g.nav() == Game::Nav::ItemOffer);
     char held[40];
     std::snprintf(held, sizeof(held), "%s x2", content().item("boot_accelerator")->displayName);
-    CHECK(finds(rendered(g), held, ink()) && finds(rendered(g), "B USE", ink()));
+    CHECK(finds(rendered(g), held, ink()) && hints(rendered(g), "B USE", Pal::INK));
     tapA(g);
-    CHECK(finds(rendered(g), "NOT NOW", ink()) && finds(rendered(g), "B GO", ink()));
+    CHECK(finds(rendered(g), "NOT NOW", ink()) && hints(rendered(g), "B GO", Pal::INK));
 }
 
 // --- Gate: a stat picker opens on a stat that can pay, and C goes back to the one that did ---

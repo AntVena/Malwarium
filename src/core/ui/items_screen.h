@@ -139,9 +139,8 @@ struct ItemsListView {
     ItemFilter filter = ItemFilter::All;
     // The two Rig Shop filter rows. EITHER puts the active-tab chip in the header (you
     // always know which category you're looking at), and each contributes its own word
-    // to the bottom hint band: "HOLD B FILTER" for the gesture, "C TYPES" for the walk
-    // back to the tiles. With neither owned the list is pixel-identical to a rig that
-    // has bought no filter upgrade at all.
+    // to the bottom hint band: HOLD FILTER for the gesture, C TYPES for the walk back to
+    // the tiles.
     bool tabsOwned = false;
     bool pickerOwned = false;
     // Game::petLifetimeGates: marks the rows carrying a once-per-pet grant with a solid

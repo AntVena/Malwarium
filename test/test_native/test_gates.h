@@ -274,6 +274,32 @@ inline bool finds(const Framebuffer& fb, const char* s, Rgb565 c, int* atX = nul
     return false;
 }
 
+// Whether a line of button hints is drawn: `s` whole, its words in `verbs` and its buttons in
+// the accent.
+inline bool hints(const Framebuffer& fb, const char* s, Pal verbs) {
+    Framebuffer line(kActiveW, kFontH);
+    line.clear(0);
+    drawButtonHint(line, 0, 0, s, palColor(verbs));
+    const Rgb565 word = palColor(verbs), button = palColor(Pal::ACCENT);
+    const int w = textWidth(s);
+    for (int y = 0; y + kFontH <= kActiveH; ++y)
+        for (int x = 0; x + w <= kActiveW; ++x) {
+            bool here = true;
+            for (int i = 0; i < w && here; ++i)
+                for (int j = 0; j < kFontH && here; ++j) {
+                    const Rgb565 want = line.get(i, j), got = fb.get(x + i, y + j);
+                    here = want ? got == want : got != word && got != button;
+                }
+            if (here) return true;
+        }
+    return false;
+}
+inline bool hints(const Game& g, const char* s, Pal verbs) {
+    Framebuffer fb(kActiveW, kActiveH);
+    g.render(fb);
+    return hints(fb, s, verbs);
+}
+
 // Whether the screen `g` is on says `s`, in the palette colour `c`.
 inline bool says(const Game& g, const char* s, Pal c) {
     Framebuffer fb(kActiveW, kActiveH);

@@ -159,7 +159,7 @@ void drawAttemptHud(Framebuffer& fb, int played) {
     // A and C step and B commits, which is close enough to the standard contract
     // that only the nouns need naming.
     const char* hint = "A COLOUR   B LOCK   C BACK";
-    drawTextCentered(fb, kEffectY + 12, hint, palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, kEffectY + 12, hint, palColor(Pal::INK_DIM));
 }
 
 // The verdict, and (on a failed run) the key itself. Showing it is the point: a
@@ -189,7 +189,7 @@ void drawVerdict(Framebuffer& fb, const DiskDecryption& d, DecryptStakes stakes)
                      cracked ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
     const char* hint = "B CONTINUE";
-    drawTextCentered(fb, kEffectY + 14, hint, palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, kEffectY + 14, hint, palColor(Pal::INK_DIM));
 }
 
 }  // namespace

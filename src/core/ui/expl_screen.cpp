@@ -848,8 +848,8 @@ void drawExploreControl(Framebuffer& fb, const ExploreControlView& v) {
 
     drawControlRows(fb, v);
     drawControlYield(fb, v.xpEfficiencyPct);
-    drawTextCentered(fb, kControlY + kControlH - 14, "A NEXT  B DO  C BACK",
-                     palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, kControlY + kControlH - 14, "A NEXT  B DO  C BACK",
+                           palColor(Pal::INK_DIM));
 }
 
 void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v) {

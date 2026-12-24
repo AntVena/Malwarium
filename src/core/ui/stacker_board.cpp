@@ -120,8 +120,8 @@ void drawFooter(Framebuffer& fb, const Stacker& s, const PlayHud& hud) {
         std::snprintf(line, sizeof(line), "DROPS %d  FOES %d", s.dropsLeft(),
                       s.threatCount());
         drawText(fb, kMargin, 182, line, palColor(Pal::INK_DIM));
-        drawText(fb, kMargin, 196, s.dropsLeft() > 0 ? "B DROP    C STOP" : "HOLD ON   C STOP",
-                 palColor(Pal::ACCENT));
+        const char* hint = s.dropsLeft() > 0 ? "B DROP    C STOP" : "WAIT      C STOP";
+        drawButtonHint(fb, kMargin, 196, hint, palColor(Pal::INK));
     } else if (s.won()) {
         drawText(fb, kMargin, 182, "LINE HELD.", palColor(Pal::CALM));
         drawText(fb, kMargin, 196, "ANY BUTTON", palColor(Pal::ACCENT));

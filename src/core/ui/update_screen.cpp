@@ -508,7 +508,7 @@ void drawUpdateQr(Framebuffer& fb, const char* manifestUrl) {
         drawTextCentered(fb, oy + 60, "QR ENCODE FAILED", palColor(Pal::WARN));
     }
 
-    drawTextCentered(fb, oy + dim + 32, "C EXIT", palColor(Pal::ACCENT));
+    drawButtonHintCentered(fb, oy + dim + 32, "C EXIT", palColor(Pal::INK));
 }
 
 }  // namespace mal

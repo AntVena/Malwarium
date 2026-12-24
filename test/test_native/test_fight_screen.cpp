@@ -61,17 +61,17 @@ void test_fight_last_move_is_whole_beside_a_long_name() {
 void test_fight_hints_name_only_live_keys() {
     const Rgb565 ink = palColor(Pal::INK);
     Bout b;
-    CHECK(finds(b.draw(), "A+C CMD B STAT C RUN A SKIP", ink));
+    CHECK(hints(b.draw(), "A+C CMD B STAT C RUN A SKIP", Pal::INK));
     b.v.sides.canRun = false;
-    CHECK(finds(b.draw(), "A+C CMD  B STAT  A SKIP", ink));
+    CHECK(hints(b.draw(), "A+C CMD  B STAT  A SKIP", Pal::INK));
     CHECK(finds(b.draw(), "A+C", palColor(Pal::INK_DIM)));        // the header's chord
 
     // A fight that granted none (a linked duel) names the chord nowhere.
     b.exploits = 0;
-    CHECK(finds(b.draw(), "B STAT  A SKIP", ink));
+    CHECK(hints(b.draw(), "B STAT  A SKIP", Pal::INK));
     CHECK(!finds(b.draw(), "A+C", ink) && !finds(b.draw(), "A+C", palColor(Pal::INK_DIM)));
     b.v.sides.canRun = true;
-    CHECK(finds(b.draw(), "B STAT  C RUN  A SKIP", ink));
+    CHECK(hints(b.draw(), "B STAT  C RUN  A SKIP", Pal::INK));
 
     // Spent, the header still shows the allowance that is gone, and the band stops asking.
     b.exploits = 1;
@@ -80,7 +80,7 @@ void test_fight_hints_name_only_live_keys() {
     c.commitOverride();
     c.step();
     CHECK(!c.overrideReady() && c.outcome() == Combat::Outcome::Ongoing);
-    CHECK(finds(b.draw(c), "B STAT  C RUN  A SKIP", ink));
+    CHECK(hints(b.draw(c), "B STAT  C RUN  A SKIP", Pal::INK));
     CHECK(finds(b.draw(c), "A+C", palColor(Pal::INK_DIM)));
 }
 
@@ -159,7 +159,7 @@ void test_fight_verdict_is_told_from_this_side() {
     for (int i = 0; i < 20 && c.outcome() == Combat::Outcome::Ongoing; ++i) c.step();
     CHECK(c.outcome() == Combat::Outcome::Win);
     const Rgb565 ink = palColor(Pal::INK);
-    CHECK(finds(b.draw(c), "TARGET CLEARED", ink) && finds(b.draw(c), "B CONTINUE", ink));
+    CHECK(finds(b.draw(c), "TARGET CLEARED", ink) && hints(b.draw(c), "B CONTINUE", Pal::INK));
     b.v.sides.localIsEnemySide = true;
     CHECK(finds(b.draw(c), "PET OVERWHELMED", ink));
     // While the beaten rival comes apart the words wait for it.
@@ -447,10 +447,10 @@ void test_fight_picker_tags_the_row_they_are_beside() {
     c.openOverride(bag, {}, {});
     CHECK(c.overrideAtBands());
     CHECK(finds(b.draw(c), "x2", dim) && finds(b.draw(c), "x14", dim));
-    CHECK(finds(b.draw(c), "A NEXT B OPEN C CANCEL", palColor(Pal::INK)));
+    CHECK(hints(b.draw(c), "A NEXT B OPEN C CANCEL", Pal::INK));
     c.cycleOverride();
     c.enterOverrideBand();
-    CHECK(finds(b.draw(c), "A NEXT B USE C BACK", palColor(Pal::INK)));
+    CHECK(hints(b.draw(c), "A NEXT B USE C BACK", Pal::INK));
     for (int i = 0; i < 14; ++i) {
         char tag[16], place[16];
         std::snprintf(tag, sizeof(tag), "+%d HP", 10 + i);

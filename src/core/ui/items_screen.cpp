@@ -342,8 +342,8 @@ void drawItemTypePicker(Framebuffer& fb, int cursor) {
 
 namespace {
 
-// The header with its position and filter chip, and the hint band each owned filter
-// upgrade adds a word to.
+// The header with its position and filter chip, and the hint band with whatever gestures the
+// owned filter upgrades add to it.
 void drawItemsChrome(Framebuffer& fb, const std::vector<InvRow>& rows, const ItemsListView& v) {
     const bool filterHintVisible = v.tabsOwned || v.pickerOwned;
     // Position indicator counts selectable rows.
@@ -364,15 +364,20 @@ void drawItemsChrome(Framebuffer& fb, const std::vector<InvRow>& rows, const Ite
         listHeader(fb, base, sel, total);
     }
 
-    // The bottom hint band (exception rule, VISUAL_LANGUAGE §4.2): each owned upgrade contributes
-    // its own word, so an unowned player's ITEMS list carries no band at all. The Lockout
-    // context never routes through the picker, so it never offers "C TYPES".
-    char hint[32] = "";
-    if (v.tabsOwned) std::snprintf(hint, sizeof(hint), "HOLD B FILTER");
-    if (v.pickerOwned && !v.lockout)
-        std::snprintf(hint + std::strlen(hint), sizeof(hint) - std::strlen(hint),
-                      "%sC TYPES", v.tabsOwned ? "  " : "");
-    if (hint[0]) drawHintBand(fb, hint);
+    // An owned upgrade's gesture joins the list's own (exception rule, VISUAL_LANGUAGE §4.2).
+    // HOLD FILTER beside B OPEN takes the room of A NEXT, the word its owner knows best. The
+    // Lockout context never routes through the picker, so C is always BACK there.
+    const bool toTypes = v.pickerOwned && !v.lockout;
+    if (rows.empty()) {
+        if (v.tabsOwned)
+            drawHintBand(fb, toTypes ? "HOLD B FILTER  C TYPES" : "HOLD B FILTER  C BACK");
+        else
+            drawHintBand(fb, toTypes ? "C TYPES" : "C BACK");
+    } else if (v.tabsOwned) {
+        drawHintBand(fb, toTypes ? "B OPEN  HOLD FILTER  C TYPES" : "B OPEN  HOLD FILTER  C BACK");
+    } else {
+        drawHintBand(fb, toTypes ? "A NEXT  B OPEN  C TYPES" : "A NEXT  B OPEN  C BACK");
+    }
 }
 
 const char* rowTasteTag(TasteMark m) {

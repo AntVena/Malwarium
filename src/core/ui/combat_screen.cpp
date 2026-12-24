@@ -1616,8 +1616,8 @@ void drawStatPanel(Framebuffer& fb, const CombatFrame& f) {
     std::snprintf(head, sizeof(head), "%s %d/%d", vs ? "VS" : "KIT", v.statPage,
                   kCombatStatPages);
     drawText(fb, textX, kCombatPanelTop + 4, head, palColor(Pal::INK));
-    drawText(fb, textR - textWidth("B NEXT"), kCombatPanelTop + 4, "B NEXT",
-             palColor(Pal::INK_DIM));
+    drawButtonHint(fb, textR - textWidth("B NEXT"), kCombatPanelTop + 4, "B NEXT",
+                   palColor(Pal::INK_DIM));
     fb.fillRect(textX, kCombatPanelTop + 14, textR - textX, 1, palColor(Pal::PAPER));
 
     // Nothing may vanish without saying so: a row that could not be drawn is a fact the

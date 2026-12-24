@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <string>
+#include <string_view>
 
 #include "tunables.h"
 #include "core/render/ascii.h"
@@ -311,14 +313,43 @@ void drawCancelConfirm(Framebuffer& fb, int y, int choice) {
              choice == 1 ? palColor(Pal::ACCENT) : palColor(Pal::INK));
 }
 
-void drawHintBand(Framebuffer& fb, const char* hint) {
-    fb.fillRect(0, kActiveH - kHintBandH, kActiveW, kHintBandH, palColor(Pal::TRACK));
+namespace {
+// A word of a hint that names what to press: HOLD, or buttons alone or joined (A+C, A/C).
+bool namesButtons(std::string_view word) {
+    if (word == "HOLD") return true;
+    for (size_t i = 0; i < word.size(); ++i) {
+        const char c = word[i];
+        const bool fits = i % 2 == 0 ? c >= 'A' && c <= 'C' : c == '+' || c == '/';
+        if (!fits) return false;
+    }
+    return word.size() % 2 == 1;
+}
+}  // namespace
+
+void drawButtonHint(Framebuffer& fb, int x, int y, const char* hint, Rgb565 verbs) {
+    std::string_view rest(hint);
+    while (!rest.empty()) {
+        const size_t len = std::min(rest.find(' '), rest.size());
+        const std::string word(rest.substr(0, len));
+        x = drawText(fb, x, y, word.c_str(),
+                     namesButtons(word) ? palColor(Pal::ACCENT) : verbs);
+        const size_t next = std::min(rest.find_first_not_of(' ', len), rest.size());
+        x += static_cast<int>(next - len) * textWidth(" ");
+        rest.remove_prefix(next);
+    }
+}
+
+void drawButtonHintCentered(Framebuffer& fb, int y, const char* hint, Rgb565 verbs) {
     // Centred, but never started left of the canvas: a hint wider than 224px would
     // otherwise be cut at BOTH ends, and the leading character is a button letter.
     // The one part of the line a player cannot infer. Clamping trades that for a lost
     // tail. tools/check_hint_bands.py is what keeps it from coming up.
-    const int x = (kActiveW - textWidth(hint)) / 2;
-    drawText(fb, x < 0 ? 0 : x, kActiveH - kHintBandH + 4, hint, palColor(Pal::INK));
+    drawButtonHint(fb, std::max(0, (kActiveW - textWidth(hint)) / 2), y, hint, verbs);
+}
+
+void drawHintBand(Framebuffer& fb, const char* hint) {
+    fb.fillRect(0, kActiveH - kHintBandH, kActiveW, kHintBandH, palColor(Pal::TRACK));
+    drawButtonHintCentered(fb, kActiveH - kHintBandH + 4, hint, palColor(Pal::INK));
 }
 
 void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
@@ -326,7 +357,7 @@ void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
     const int textY = kHackerHintRuleY + 6;
     fb.fillRect(0, kHackerHintRuleY, kActiveW, 1, palColor(Pal::TRACK));
     if (secondary && secondary[0])
-        drawText(fb, kMargin, textY, secondary, palColor(Pal::INK_DIM));
+        drawButtonHint(fb, kMargin, textY, secondary, palColor(Pal::INK_DIM));
     drawTextRight(fb, textY, primary,
                   palColor(state == VerbState::Ready ? Pal::ACCENT : Pal::INK_DIM));
 }

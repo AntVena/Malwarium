@@ -171,7 +171,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
                 if (gy < minY) gy = minY;
                 drawSprite(fb, glyph, 0, (kActiveW - glyph.frameW) / 2, gy);
                 const char* hint = "B HATCH";
-                drawTextCentered(fb, gy + glyph.h + 2, hint, palColor(Pal::INK));
+                drawButtonHintCentered(fb, gy + glyph.h + 2, hint, palColor(Pal::INK));
             }
         } else {
             // M:SS, counting down. Seconds are the point: a minutes-only readout
