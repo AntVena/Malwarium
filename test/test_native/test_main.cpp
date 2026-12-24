@@ -129,6 +129,9 @@ int g_failures = 0;
     RUN(test_recipes_wait_on_the_merge_hub) \
     RUN(test_browns_recipes_wait_on_meeting_both_dishes) \
     RUN(test_recipes_persist) \
+    RUN(test_every_spend_is_saved_at_once) \
+    RUN(test_a_spent_item_cannot_be_used_again) \
+    RUN(test_a_key_ends_a_lockout) \
     RUN(test_recipes_past_the_legacy_mask_persist) \
     RUN(test_tiramisudo_upgrades_once_then_feeds) \
     RUN(test_tiramisudo_regen_actually_runs_faster) \

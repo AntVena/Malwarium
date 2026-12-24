@@ -1096,6 +1096,71 @@ void test_recipes_persist() {
     CHECK(!g2.recipeOwned(2));
 }
 
+// Whatever the player spends or wins asks for its own save, so pulling the power soon after
+// does not undo it. A bag that waits for the periodic autosave can be spent twice.
+void test_every_spend_is_saved_at_once() {
+    const auto recipe = [] {
+        int i = 0;
+        while (std::strcmp(kMergeRecipes[i].outputId, "hashed_browns") != 0) ++i;
+        return i;
+    };
+    struct Spend { const char* what; void (*ready)(Game&, int); void (*act)(Game&, int); };
+    const Spend spends[] = {
+        {"eat", [](Game& g, int) { useItem(g, "dyno_nuggets"); },
+         [](Game& g, int) { useItem(g, "dyno_nuggets"); }},
+        {"buff", [](Game&, int) {}, [](Game& g, int) { useItem(g, "restore_point"); }},
+        {"cache", [](Game& g, int) { g.inventory().add("sealed_cache_common", 1); },
+         [](Game& g, int) { openCache(g, "sealed_cache_common"); }},
+        {"stack", [](Game& g, int) { g.inventory().add("sealed_cache_common", 3); },
+         [](Game& g, int) { bulkOpenCaches(g, "sealed_cache_common"); }},
+        {"craft", [](Game& g, int r) {
+             g.grantRecipe(r);
+             for (const RecipeInput& in : kMergeRecipes[r].inputs)
+                 g.inventory().add(in.id, 2 * in.qty);
+             g.craftRecipe(r);   // a dish met for the first time is saved for that alone
+         }, [](Game& g, int r) { g.craftRecipe(r); }},
+        {"recipe", [](Game&, int) {}, [](Game& g, int r) { g.grantRecipe(r); }},
+        {"upgrade", [](Game& g, int) { g.liveOperator().bits = 99999; },
+         [](Game& g, int) { g.buyRigUpgrade(kRigRowBulkOpen); }},
+    };
+    for (const Spend& s : spends) {
+        MemSaveStore store;
+        Game g{StartMode::Hatched, "paypup", &store};
+        s.ready(g, recipe());
+        // Long enough for getting ready to have paid whatever achievements it earned.
+        for (uint32_t i = 1; i <= 3; ++i) g.tick(i * (kAchSweepIntervalMs + kHeartbeatMs));
+        g.saveNow();
+        CHECK(!g.saveSchedule().dirty());
+        // Asked at once: the next tick's sweeps can dirty the save for reasons of their own.
+        s.act(g, recipe());
+        if (!g.saveSchedule().dirty()) std::printf("  %s does not ask for a save\n", s.what);
+        CHECK(g.saveSchedule().dirty());
+    }
+}
+
+// USE on a page whose last item is gone does nothing: the page stays up, the effect does not.
+void test_a_spent_item_cannot_be_used_again() {
+    Game g{StartMode::Hatched};
+    const int held = g.inventory().count("dyno_nuggets");
+    g.inventory().remove("dyno_nuggets", held);
+    g.model().setHunger(10);
+    useItem(g, "dyno_nuggets");
+    CHECK(g.model().hunger() == 10 && g.nav() != Game::Nav::ModalFeeding);
+}
+
+// A Decryption Key ends a Lockout on the spot: spent, and the pet no longer locked out.
+void test_a_key_ends_a_lockout() {
+    Game g{StartMode::Hatched};
+    g.model().setHunger(0);
+    g.tick(kHeartbeatMs);
+    CHECK(g.nav() == Game::Nav::ModalLockout);
+    const int keys = g.inventory().count("decrypt_key");
+    g.useItem(*g.content().item("decrypt_key"), ItemUseFrom::Lockout);
+    CHECK(g.inventory().count("decrypt_key") == keys - 1);
+    CHECK(!g.petRecord().armed.lockoutActive && g.nav() == Game::Nav::Idle);
+    CHECK(g.model().hunger() > 0);
+}
+
 // v51: the owned-recipe set outgrew the u32 it used to be. A recipe whose wire is at
 // or past 32 is exactly the case the old field could not express, so it is the one worth
 // round-tripping; and the u32 still has to carry the low wires, because a device that
@@ -1513,7 +1578,9 @@ void test_tiramisudo_upgrades_once_then_feeds() {
     CHECK(g.bandwidthRegenMinutes() == kBandwidthRegenMinutesPerPoint);
 
     g.inventory().add("tiramisudo", 2);
+    g.setBandwidth(0);
     useItem(g, "tiramisudo");
+    CHECK(g.bandwidth() == 1);                       // its other half, paid on the plate
     CHECK(g.bandwidthRegenUpgraded());
     // The shave is the magnitude on the item's own row, not a number this test knows.
     const ItemDef* d = ContentRegistry::embedded().item("tiramisudo");
