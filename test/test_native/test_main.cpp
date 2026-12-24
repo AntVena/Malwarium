@@ -677,6 +677,13 @@ int g_failures = 0;
     RUN(test_hint_colours_the_buttons_alone) \
     RUN(test_shelf_lists_name_all_three_buttons) \
     RUN(test_row_strip_holds_its_caption) \
+    RUN(test_story_page_says_where_the_reader_is) \
+    RUN(test_story_skip_takes_the_queued_half_too) \
+    RUN(test_story_hands_back_its_own_gauntlet) \
+    RUN(test_story_read_alone_is_saved) \
+    RUN(test_story_archive_opens_the_row_it_points_at) \
+    RUN(test_operator_screens_print_the_record) \
+    RUN(test_hacker_face_battery_words) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

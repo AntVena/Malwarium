@@ -84,7 +84,7 @@ void test_story_chapters_fit_their_page() {
     const StoryChapterDef* first = storyChapter(0, StoryBeat::AreaIntro);
     CHECK(first != nullptr);
     g.openStoryChapter(first, nullptr, StoryThen::Walk, -1);
-    const auto rows = g.storyRows();
+    const auto rows = StoryReader::rows(*g.storyRun());
     CHECK(static_cast<int>(rows.size()) == first->panelCount);
     for (int i = 0; i < first->panelCount; ++i) {
         CHECK(std::strcmp(rows[i].label, first->panels[i].heading) == 0);
@@ -358,4 +358,131 @@ void test_expl_categories_are_the_top_level() {
     h.onButton(press(Button::B));
     tapB(h);                                      // DIVE PREP's DIVE NOW
     CHECK(h.exploreWalk().active && h.exploreWalk().sector == kDeepWebSector);
+}
+
+// The reader's page says which chapter it is, how far in, and what each button does; the
+// rule along its foot runs down with the page's clock, and A does nothing.
+void test_story_page_says_where_the_reader_is() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    const StoryChapterDef* ch = storyChapter(0, StoryBeat::AreaIntro);
+    g.openStoryChapter(ch, nullptr, StoryThen::Walk, -1);
+    const int windows = StoryReader::windows(*g.storyRun());
+    CHECK(windows >= 2 && textWidth(ch->title) <= kActiveW - 2 * kMargin);
+    const auto place = [&](int window) { return fmt("%d/%d", window, windows); };
+    CHECK(says(g, ch->title, Pal::ACCENT) && says(g, place(1).c_str(), Pal::INK_DIM));
+    CHECK(hints(g, "B NEXT   C SKIP", Pal::INK));
+
+    const auto clockRunsTo = [&] {
+        Framebuffer fb(kActiveW, kActiveH);
+        g.render(fb);
+        int x = kMargin;
+        while (x < kActiveW && fb.get(x, kStoryClockY) == palColor(Pal::INK_DIM)) ++x;
+        return x;
+    };
+    CHECK(clockRunsTo() == kActiveW - kMargin);
+    g.tick(kStoryPanelMs / 2);
+    CHECK(std::abs(clockRunsTo() - kActiveW / 2) <= 2);
+
+    tapA(g);
+    CHECK(StoryReader::window(*g.storyRun()) == 0);
+    for (int i = 1; i < windows; ++i) g.onButton(press(Button::B));
+    CHECK(says(g, place(windows).c_str(), Pal::INK_DIM));
+    CHECK(hints(g, "B CONTINUE   C SKIP", Pal::INK));
+}
+
+// C ends the sitting: the queued half of a pair goes with the half on screen.
+void test_story_skip_takes_the_queued_half_too() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    g.openStoryChapter(storyChapter(0, StoryBeat::BossOutro), storyChapter(0, StoryBeat::AreaOutro),
+                       StoryThen::Walk, -1);
+    tapC(g);
+    CHECK(g.nav() == Game::Nav::Idle);
+}
+
+// A threshold chapter hands back the gauntlet of the area it was opened for.
+void test_story_hands_back_its_own_gauntlet() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    g.openStoryChapter(storyChapter(1, StoryBeat::BossIntro), nullptr, StoryThen::AreaBoss, 1);
+    tapC(g);
+    CHECK(g.nav() == Game::Nav::Combat && g.gauntlet() && g.gauntlet()->sector == 1);
+}
+
+// Reading a chapter is worth a save by itself.
+void test_story_read_alone_is_saved() {
+    MemSaveStore store;
+    const StoryChapterDef* ch = storyChapter(2, StoryBeat::AreaIntro);
+    {
+        Game g{StartMode::Hatched, "bruinforce", &store};
+        g.tick(kSaveAutosaveMs + kHeartbeatMs);
+        g.markStoryRead(ch);
+        g.tick(kSaveAutosaveMs + kHeartbeatMs + kSaveDebounceMs);
+    }
+    Game back{StartMode::Hatched, "bruinforce", &store};
+    CHECK(back.storyRead(ch));
+}
+
+// CHAPTERS lists what was fired in journey order, scrolls to keep the cursor on screen, and
+// opens the row the cursor is on. C goes back to the row of EXPL it came from.
+void test_story_archive_opens_the_row_it_points_at() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    const int all = kStoryArchiveRows + 2;
+    CHECK(storyEntryCount() > all);
+    // Every other chapter, so a list of everything written would show itself.
+    std::vector<StoryEntry> read;
+    for (int i = 0; static_cast<int>(read.size()) < all; i += 2) read.push_back(storyEntryAt(i));
+    for (const StoryEntry& e : read) g.markStoryRead(e.chapter);
+    enterSubmenuId(g, SubmenuId::Expl);
+    explPickCategory(g, ExplCat::Chapters);
+    tapB(g);
+    CHECK(says(g, fmt("%d", all).c_str(), Pal::INK_DIM));
+    CHECK(hints(g, "A NEXT   B READ   C BACK", Pal::INK));
+
+    // The focused row's strip, by the caption standing whole inside it.
+    const auto pointsAt = [&](int row) {
+        const StoryEntry& e = read[row];
+        const std::string where =
+            fmt("%s - %s", storyZoneBadge(e.sector), storyBeatWord(e.beat));
+        Framebuffer fb(kActiveW, kActiveH);
+        g.render(fb);
+        int x = 0, y = 0;
+        if (!finds(fb, where.c_str(), palColor(Pal::INK_DIM), &x, &y)) return false;
+        const auto strip = [&](int at) { return fb.get(3, at) == palColor(Pal::TRACK); };
+        return strip(y - 1) && strip(y + kFontH);
+    };
+    CHECK(pointsAt(0));
+    Framebuffer top(kActiveW, kActiveH), end(kActiveW, kActiveH);
+    g.render(top);
+    for (int i = 1; i < all; ++i) {
+        tapA(g);
+        CHECK(pointsAt(i));
+    }
+    g.render(end);
+    // The bar's thumb stands at the head of its track, then at the foot.
+    const auto thumbAt = [](const Framebuffer& fb, int y) {
+        return fb.get(kActiveW - 2, y) == palColor(Pal::INK_DIM);
+    };
+    constexpr int kTrackFoot = kActiveH - kHintBandH - 1;
+    CHECK(thumbAt(top, kRowTop) && !thumbAt(top, kTrackFoot));
+    CHECK(!thumbAt(end, kRowTop) && thumbAt(end, kTrackFoot - 1));
+
+    tapB(g);
+    CHECK(g.currentStoryChapter() == read[all - 1].chapter);
+    tapC(g);
+    CHECK(g.nav() == Game::Nav::StoryArchive && pointsAt(all - 1));
+    tapA(g);
+    CHECK(pointsAt(0));
+    // A held C steps back up the list, here off the top and round to the last row.
+    g.onButton(press(Button::C));
+    g.tick(kListRepeatDelayMs + kHeartbeatMs);
+    g.onButton(lift(Button::C));
+    CHECK(pointsAt(all - 1));
+    tapC(g);
+    CHECK(g.nav() == Game::Nav::Submenu && g.explScreen().row() == explCatRow(ExplCat::Chapters));
+
+    // A factory reset shortens the list under the cursor it left behind.
+    std::memset(g.liveOperator().reveals.storyRead, 0,
+                sizeof(g.liveOperator().reveals.storyRead));
+    g.markStoryRead(read[0].chapter);
+    tapB(g);
+    CHECK(pointsAt(0));
 }

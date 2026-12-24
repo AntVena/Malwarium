@@ -300,6 +300,14 @@ inline bool hints(const Game& g, const char* s, Pal verbs) {
     return hints(fb, s, verbs);
 }
 
+// snprintf into a string, for the words a screen builds out of numbers.
+template <typename... Args>
+std::string fmt(const char* format, Args... args) {
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), format, args...);
+    return buf;
+}
+
 // Whether the screen `g` is on says `s`, in the palette colour `c`.
 inline bool says(const Game& g, const char* s, Pal c) {
     Framebuffer fb(kActiveW, kActiveH);

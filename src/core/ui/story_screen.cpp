@@ -11,13 +11,6 @@ namespace mal {
 
 namespace {
 
-// The window counter in the header band's right slot: "2/4". Its own buffer rather than
-// a caller's, because the only thing that knows how many windows a chapter has is the
-// flow, and the flow is what this screen is built on.
-void formatWindows(char* out, size_t n, int window, int windows) {
-    std::snprintf(out, n, "%d/%d", window + 1, windows < 1 ? 1 : windows);
-}
-
 // The auto-advance countdown: a rule that shortens from the right as the window's
 // budget runs out. Drawn in TRACK under INK_DIM so it reads as chrome rather than as a
 // gauge of anything the player owns: what it measures is the screen's own patience.
@@ -33,8 +26,8 @@ void drawStoryClock(Framebuffer& fb, int remainingPct) {
 
 void drawStoryPage(Framebuffer& fb, const std::vector<ProseRow>& rows,
                    const StoryPageView& v) {
-    char counter[12];
-    formatWindows(counter, sizeof(counter), v.window, v.windows);
+    char counter[24];
+    std::snprintf(counter, sizeof(counter), "%d/%d", v.window + 1, v.windows);
     drawHeaderBand(fb, "STORY", counter);
     // The chapter title, under the band and above the flow. ACCENT rather than INK
     // because it is the one line on the page that is not the chapter's prose, and a
@@ -62,29 +55,17 @@ void drawStoryArchive(Framebuffer& fb, const StoryArchiveRow* rows, int rowCount
                       int cursor, int beat) {
     char counter[12];
     std::snprintf(counter, sizeof(counter), "%d", rowCount);
-    drawHeaderBand(fb, "CHAPTERS", rowCount > 0 ? counter : nullptr);
-
-    if (rowCount <= 0) {
-        // Nothing read yet. Said in words rather than left blank: an empty list and a
-        // broken screen look identical, and this one fills itself by being played.
-        drawTextWrapped(fb, {kMargin, kRowTop, kActiveW - 2 * kMargin, kLineH, 4},
-                        {"Nothing yet. Chapters are written as you walk - go and find "
-                         "the first one.",
-                         palColor(Pal::INK_DIM)});
-        drawHintBand(fb, "C BACK");
-        return;
-    }
+    drawHeaderBand(fb, "CHAPTERS", counter);
 
     const int top = listScrollTop(cursor, rowCount, kStoryArchiveRows);
     const int visible = std::min(rowCount, kStoryArchiveRows);
     for (int i = 0; i < visible; ++i) {
         const int idx = top + i;
-        if (idx >= rowCount) break;
         const StoryArchiveRow& r = rows[idx];
         const int y = kRowTop + i * kStoryArchiveRowH;
         const bool focused = (idx == cursor);
         if (focused) {
-            fb.fillRect(2, y - 2, kActiveW - 4, kStoryArchiveRowH - 2,
+            fb.fillRect(2, y - 2, kActiveW - 4, kStoryArchiveRowH,
                         palColor(Pal::TRACK));
             drawRowCursor(fb, 3, y, palColor(Pal::ACCENT));
         }

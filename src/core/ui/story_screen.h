@@ -43,7 +43,7 @@ constexpr int kStoryArchiveRowH = 22;
 constexpr int kStoryArchiveRows =
     (kActiveH - kHintBandH - kRowTop) / kStoryArchiveRowH;
 
-// An EMPTY archive says so in words: blank and broken look identical.
+// Never empty: EXPL holds CHAPTERS shut until the walk has fired one.
 void drawStoryArchive(Framebuffer& fb, const StoryArchiveRow* rows, int rowCount,
                       int cursor, int beat);
 

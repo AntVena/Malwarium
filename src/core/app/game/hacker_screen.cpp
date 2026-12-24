@@ -23,6 +23,25 @@ namespace mal {
 namespace {
 // The title line's indent past its ribbon (UI_TITLE_TAG, 7 wide) and a gap.
 constexpr int kTitleTagW = 10;
+
+// The lines the console and PROFILE share.
+
+// The operator's handle, framed like a prompt banner.
+void drawHandle(Framebuffer& fb, const HackerHost& host, int y) {
+    char tag[kHackerTagMax + 8];
+    std::snprintf(tag, sizeof(tag), "// %s //", host.operatorRecord().hackerTag);
+    drawText(fb, kMargin, y, tag, palColor(Pal::INK));
+}
+
+// The worn Title behind its ribbon.
+void drawTitleLine(Framebuffer& fb, const HackerHost& host, int y) {
+    const bool titled = host.operatorRecord().world.equippedTitle >= 0;
+    const Rgb565 ink = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);
+    drawSpriteTinted(fb, ASSET_UI_TITLE_TAG, 0, kMargin, y, ink);
+    drawTextMarquee(fb, {kMargin + kTitleTagW, y, kActiveW - 2 * kMargin - kTitleTagW},
+                    {titled ? host.equippedTitleName() : "NO TITLE", ink}, host.screenBeat(),
+                    Overflow::Scroll);
+}
 } // namespace
 
 void HackerScreen::onProfile(HackerHost& host, const ButtonEvent& ev) {
@@ -44,13 +63,10 @@ void drawScanlines(Framebuffer& fb) {
 
 // Each block of the console draws from `y` and returns the y the next one starts at.
 
-// The operator's handle, framed like a prompt banner, over their crew and their Title. The
-// Hacker face is the Title's real home.
+// The operator's handle over their crew and their Title. The Hacker face is the Title's real
+// home.
 int drawIdentity(Framebuffer& fb, const HackerHost& host, int y) {
-    const Operator& op = host.operatorRecord();
-    char tag[kHackerTagMax + 8];
-    std::snprintf(tag, sizeof(tag), "// %s //", op.hackerTag);
-    drawText(fb, kMargin, y, tag, palColor(Pal::INK));
+    drawHandle(fb, host, y);
     y += kFontH + 6;
 
     // The operator's allegiance, or the prompt toward the CREW slot.
@@ -60,10 +76,7 @@ int drawIdentity(Framebuffer& fb, const HackerHost& host, int y) {
         drawText(fb, kMargin, y, "NO CREW - SEE CREW SLOT", palColor(Pal::INK_DIM));
     y += kFontH + 4;
 
-    const bool titled = op.world.equippedTitle >= 0;
-    const Rgb565 ink = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);
-    drawSpriteTinted(fb, ASSET_UI_TITLE_TAG, 0, kMargin, y, ink);
-    drawText(fb, kMargin + kTitleTagW, y, titled ? host.equippedTitleName() : "NO TITLE", ink);
+    drawTitleLine(fb, host, y);
     return y + kFontH + 6;
 }
 
@@ -146,11 +159,7 @@ void HackerScreen::drawHome(Framebuffer& fb, const HackerHost& host, int cursor)
 namespace {
 
 void drawProfileIdentity(Framebuffer& fb, const HackerHost& host) {
-    const Operator& op = host.operatorRecord();
-    const int beat = host.screenBeat();
-    char tag[kHackerTagMax + 8];
-    std::snprintf(tag, sizeof(tag), "// %s //", op.hackerTag);
-    drawText(fb, kMargin, 28, tag, palColor(Pal::INK));
+    drawHandle(fb, host, 28);
 
     // Crew, then Title, a line each (unaffiliated → greyed). Both are content that
     // grows to 20 characters against a 26-character line, so side by side the widest
@@ -160,13 +169,8 @@ void drawProfileIdentity(Framebuffer& fb, const HackerHost& host) {
     drawTextMarquee(fb, {kMargin, 44, kActiveW - 2 * kMargin},
                     {c ? c->displayName : "NO CREW",
                      c ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
-                    beat, Overflow::Scroll);
-    const bool titled = op.world.equippedTitle >= 0;
-    const Rgb565 titleInk = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);
-    drawSpriteTinted(fb, ASSET_UI_TITLE_TAG, 0, kMargin, 58, titleInk);
-    drawTextMarquee(fb, {kMargin + kTitleTagW, 58, kActiveW - 2 * kMargin - kTitleTagW},
-                    {titled ? host.equippedTitleName() : "NO TITLE", titleInk}, beat,
-                    Overflow::Scroll);
+                    host.screenBeat(), Overflow::Scroll);
+    drawTitleLine(fb, host, 58);
     fb.fillRect(0, 68, kActiveW, 1, palColor(Pal::TRACK));
 }
 

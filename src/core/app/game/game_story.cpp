@@ -69,10 +69,6 @@ void Game::openStoryChapter(const StoryChapterDef* chapter, const StoryChapterDe
 
 // --- The sitting ---------------------------------------------------------------
 
-std::vector<ProseRow> Game::storyRows() const {
-    return story_ ? StoryReader::rows(*story_) : std::vector<ProseRow>{};
-}
-
 void Game::turnStoryPage() {
     // One window on, by exactly the rows that were shown, so the next window starts
     // right after what the reader saw. Past the last window the chapter is over.
@@ -134,9 +130,8 @@ void Game::rereadChapter(const StoryChapterDef* chapter) {
 }
 
 void Game::leaveChapters() {
-    // Back to EXPL, parked on the CHAPTERS row the archive was opened from.
+    // Back to EXPL, whose cursor still stands on the CHAPTERS row.
     show(Nav::Submenu);
-    expl_.parkOnCategory(ExplCat::Chapters);
 }
 
 }  // namespace mal

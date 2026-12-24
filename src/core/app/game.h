@@ -534,7 +534,6 @@ public:
     // The chapter flowed as prose rows, built on demand like every other reader's
     // model. Public so a gate can assert what a page SAYS rather than read it out of
     // pixels.
-    std::vector<ProseRow> storyRows() const;
     // WHICH of the rival's moves beating it could teach this pet: one bit per index
     // into its kit. Every part of the screen that asks uses this. The combat STAT
     // panel's KIT page marks each set bit in its gutter (RivalPrizes,

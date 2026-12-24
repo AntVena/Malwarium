@@ -1226,3 +1226,70 @@ void test_airwaves_remembers_what_it_hears() {
     CHECK(air.hearPeer(ap, reinterpret_cast<const uint8_t*>("junk"), 4, 0, &junk) ==
           PeerHeard::NotAPeer);
 }
+
+// --- Gate: the hacker face and PROFILE print the operator's own record ---
+void test_operator_screens_print_the_record() {
+    Game g{StartMode::Hatched, "paypup"};
+    Operator& op = g.liveOperator();
+    enterHackerSlot(g, HackerSlotId::Profile);
+    CHECK(says(g, "NO CREW", Pal::INK_DIM) && says(g, "NO TITLE", Pal::INK_DIM));
+    CHECK(says(g, "NOT SET", Pal::INK_DIM));
+
+    // A different number in every tally, so a row printing its neighbour's shows.
+    op.hackerRank = 7;
+    op.networksSeen = 431;
+    op.cant.handshakesSeen = 29;
+    op.cant.shakesSpent = 12;
+    op.lifetimeSteps = 8642;
+    op.world.titlesUnlocked = 1;
+    op.world.equippedTitle = 0;
+    g.setHomeNetwork(0x001122334455ull, "HOME_AP");
+    CHECK(g.joinCrew(0));
+    const uint8_t seen[3][6] = {{2, 1}, {2, 2}, {2, 3}};
+    for (const auto& mac : seen) CHECK(g.registerNetwork(mac, "N"));
+    const std::string rank = fmt("%d %s", 7, hackerRankTitle(7));
+    CHECK(says(g, ("R" + rank).c_str(), Pal::ACCENT) && says(g, "431", Pal::INK));
+    CHECK(says(g, "17/29", Pal::INK) && says(g, "8642", Pal::INK) && says(g, "HOME_AP", Pal::INK));
+    CHECK(says(g, fmt("3/%d", kPendingNetworkQueueCap).c_str(), Pal::INK));
+    CHECK(says(g, kCrews[0].displayName, Pal::INK) && says(g, g.equippedTitleName(), Pal::ACCENT));
+    CHECK(says(g, fmt("%d/%d", g.bandwidth(), g.bandwidthMax()).c_str(), Pal::INK));
+
+    // The whole Cant lights up.
+    const std::string whole = fmt("%d/%d", kCantSigils, kCantSigils);
+    op.cant.sigils = static_cast<decltype(op.cant.sigils)>((1u << kCantSigils) - 1);
+    CHECK(says(g, whole.c_str(), Pal::ACCENT));
+
+    tapC(g);
+    CHECK(says(g, ("RANK " + rank).c_str(), Pal::INK) && says(g, "NETS 431", Pal::INK_DIM));
+    CHECK(says(g, "SHAKES 29", Pal::INK_DIM));
+    CHECK(says(g, kCrews[0].displayName, Pal::INK) && says(g, g.equippedTitleName(), Pal::ACCENT));
+    CHECK(says(g, fmt("QUEUED 3/%d", kPendingNetworkQueueCap).c_str(), Pal::INK_DIM));
+
+    // A full queue pushes sightings out unrewarded, so both screens warn.
+    for (int i = 3; i < kPendingNetworkQueueCap; ++i) {
+        const uint8_t mac[6] = {4, 0, 0, 0, static_cast<uint8_t>(i >> 8), static_cast<uint8_t>(i)};
+        g.registerNetwork(mac, "N");
+    }
+    const std::string full = fmt("%d/%d", kPendingNetworkQueueCap, kPendingNetworkQueueCap);
+    CHECK(says(g, ("QUEUED " + full).c_str(), Pal::WARN));
+    tapB(g);
+    CHECK(says(g, full.c_str(), Pal::WARN));
+}
+
+// --- Gate: the hacker face warns of a low pack until it is on charge ---
+void test_hacker_face_battery_words() {
+    const auto face = [](int percent, bool charging, const char* words, Pal ink) {
+        Game g{StartMode::Hatched, "paypup"};
+        PowerStatus p;
+        p.present = true;
+        p.percent = percent;
+        p.charging = charging;
+        g.setPowerStatus(p);
+        enterHackerSlot(g, HackerSlotId::Profile);
+        tapC(g);
+        return says(g, words, ink);
+    };
+    CHECK(face(80, false, "80%", Pal::INK));
+    CHECK(face(kBatteryLowPct, false, fmt("%d%%", kBatteryLowPct).c_str(), Pal::HOT));
+    CHECK(face(kBatteryLowPct, true, fmt("CHG %d%%", kBatteryLowPct).c_str(), Pal::INK));
+}

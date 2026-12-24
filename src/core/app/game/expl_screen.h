@@ -50,8 +50,6 @@ public:
     // A running walk resumes where the pet is, at the level it stands on, so the picker
     // adds no press to returning to it. Otherwise the picker opens on its first open row.
     void open(const ExplHost& host);
-    // Back on the picker, on `cat`'s row: where leaving the arena or the archive lands.
-    void parkOnCategory(ExplCat cat);
 
     void onButton(ExplHost& host, const ButtonEvent& ev);
     void stepList(const ExplHost& host, int dir);
@@ -61,6 +59,9 @@ public:
     int row() const { return row_; }
 
 private:
+    // Back on the picker, on `cat`'s row: where leaving a category lands.
+    void parkOnCategory(ExplCat cat);
+
     void onCategories(ExplHost& host, const ButtonEvent& ev);
     void onRows(ExplHost& host, const ButtonEvent& ev);
     // The cursor onto the first row it can stop on at the current level.
