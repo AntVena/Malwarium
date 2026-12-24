@@ -58,9 +58,9 @@ A screen is not done until both pass.
    ~1Hz pulse), so colour is never the only carrier. Automate it: desaturate the rendered PNG and
    assert the key elements are still distinguishable (`assets/VISUAL_LANGUAGE.md`,
    `PAL_CORE.json` rules).
-2. **Legible before upscale.** The screen must read at **128-logical** size *before* the ×1.75
-   upscale. If it isn't legible pre-scale, no scaling saves it. Render the logical framebuffer
-   and eyeball/diff it as well as the 224×224 output.
+2. **Legible before upscale.** A drawing must read at its authored size, before the ×1.75
+   blit. If it isn't legible pre-scale, no scaling saves it. Look at the PNG itself as well as
+   the 224×224 output.
 
 For creature sprites, add the sprite gates from `assets/CREATURE_VISUAL_RULES.md §5`:
 **grayscale** (distinct value steps, not one flat blob), **cover-the-eyes** (body still reads as

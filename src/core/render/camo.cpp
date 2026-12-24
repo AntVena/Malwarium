@@ -128,7 +128,7 @@ void sortByLuminance(CamoRamp& ramp) {
 }  // namespace
 
 CamoRamp camoRampFrom(const SpriteData& s, int frame, int row) {
-    if (frame < 0 || frame >= s.frames || row < 0 || row >= s.rows) return {};
+    if (!spriteHasCell(s, frame, row)) return {};
     // A 1-bit mask has exactly one colour by construction, so there is nothing to rank:
     // its ink is both the main colour and the whole palette, and the ladder derived from
     // it is what turns a pet camouflaged as a Worm GREYSCALE rather than flat white.

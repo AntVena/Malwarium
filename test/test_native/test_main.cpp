@@ -43,7 +43,6 @@ int g_failures = 0;
     RUN(test_strips_hold_every_frame_drawn) \
     RUN(test_indexed_sprite_decodes_across_byte_boundaries) \
     RUN(test_tiled_sprite_shares_one_tile_between_positions) \
-    RUN(test_upscale_boundaries)            \
     RUN(test_palette_luminance_ordered)     \
     RUN(test_idle_habitat)                  \
     RUN(test_hunger_alert_gated)            \
@@ -591,6 +590,12 @@ int g_failures = 0;
     RUN(test_idle_camo_drifts_rarely_and_whole) \
     RUN(test_idle_camo_reaches_for_another_family) \
     RUN(test_absorb_sweep_endpoints)              \
+    RUN(test_absorb_starts_from_the_plain_draw) \
+    RUN(test_shred_sweep_endpoints)         \
+    RUN(test_cloak_ends_on_the_scene)       \
+    RUN(test_rain_fills_the_shape_and_falls)\
+    RUN(test_glitch_fringes_open_space_only)\
+    RUN(test_wrapped_text_fills_its_column) \
     RUN(test_glitch_bursts_once_per_window)       \
     RUN(test_glitch_keeps_a_two_tone_sheet_s_colours) \
     RUN(test_absorb_phase_clock)                  \
@@ -678,6 +683,7 @@ int g_failures = 0;
     RUN(test_scene_composes_at_both_floors) \
     RUN(test_scene_keeps_ink_legible) \
     RUN(test_scene_tint_refuses_interface_colours) \
+    RUN(test_scene_perspective_is_a_straight_line) \
     RUN(test_every_area_names_a_real_scene) \
     RUN(test_every_creature_has_a_home) \
     RUN(test_screens_choose_a_place) \

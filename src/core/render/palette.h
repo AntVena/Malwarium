@@ -1,6 +1,8 @@
 // palette.h: engine-facing access to the PAL_CORE role tokens.
 #pragma once
 
+#include <cstring>
+
 #include "core/render/color.h"
 #include "generated/pal_core.h"
 
@@ -36,13 +38,9 @@ inline const char* palThemeName() { return kPalThemeNames[palThemeIndex()]; }
 // Falling back to base is the honest read of it: the device knows the pick is not
 // available, and base is the set every build has.
 inline int palThemeByName(const char* name) {
-    if (!name || !*name) return 0;
-    for (int i = 0; i < kPalThemeCount; ++i) {
-        const char* a = kPalThemeNames[i];
-        const char* b = name;
-        while (*a && *a == *b) { ++a; ++b; }
-        if (!*a && !*b) return i;
-    }
+    if (!name) return 0;
+    for (int i = 0; i < kPalThemeCount; ++i)
+        if (std::strcmp(kPalThemeNames[i], name) == 0) return i;
     return 0;
 }
 

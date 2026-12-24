@@ -65,7 +65,6 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
-#include "core/render/upscaler.h"
 #include "core/ui/arch_screen.h"
 #include "core/ui/carousel.h"
 #include "core/ui/cfg_screen.h"

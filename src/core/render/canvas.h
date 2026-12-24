@@ -1,8 +1,8 @@
-// canvas.h: fixed logical-canvas geometry for the render pipeline.
+// canvas.h: the canvas every screen draws into, and how authored art maps onto it.
 //
-// The engine always draws at the logical resolution and upscales the whole
-// canvas by kScaleNum/kScaleDen. Board-specific physical values live in
-// include/config.h; these engine constants are board-agnostic.
+// Creature and pixel art is authored on a 128-logical grid and drawn x1.75 into the
+// active canvas; text and chrome are drawn at the active canvas's own resolution.
+// Board-specific physical values live in include/config.h; these are board-agnostic.
 #pragma once
 
 namespace mal {
@@ -43,8 +43,7 @@ constexpr int kLivingBottom = kActiveH - kTrackH; // 184: the "shelf" pet feet r
 constexpr int kSlotCols = 4;
 constexpr int kSlotW = kActiveW / kSlotCols;      // 56
 
-// Hybrid render model: creature/pixel-art authored in 128-logical space and
-// upscaled x1.75 into the active canvas; UI chrome drawn at native active res.
+// A length on the authored grid, in active px.
 constexpr int logicalToActive(int v) { return v * kScaleNum / kScaleDen; }
 
 // The whole-pixel point num/den of the way from a to b.

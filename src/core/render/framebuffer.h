@@ -1,4 +1,4 @@
-// framebuffer.h: the logical RGB565 canvas the engine draws into (128x128).
+// framebuffer.h: an RGB565 canvas. The engine draws into one kActiveW x kActiveH.
 #pragma once
 
 #include <cstdint>

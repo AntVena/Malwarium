@@ -66,10 +66,6 @@
 #define BACKLIGHT_LEDC_FREQ_HZ  5000
 #define BACKLIGHT_LEDC_BITS     8    // 0..255 duty
 
-// Logical canvas / scaling ----------------------
-#define CANVAS_SCALE_NUM        7    // 1.75x expressed as 7/4 (whole-number safe)
-#define CANVAS_SCALE_DEN        4
-
 // --- SD card  (NOTE: SD_MMC / 4-bit SDIO on this board, NOT SPI) ------------
 #define SD_ENABLED              1
 #define SD_USE_SDMMC            1    // 1 = SD_MMC (SDIO), 0 = SPI SD.h

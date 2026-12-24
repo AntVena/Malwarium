@@ -49,7 +49,7 @@ int wrapWalk(const char* s, int maxW, OnWord onWord) {
         while (p[n] && p[n] != ' ' && n < 31) { word[n] = p[n]; ++n; }
         word[n] = '\0';
         const int ww = textWidth(word);
-        if (lineW > 0 && lineW + kFontAdvance + ww > maxW) {
+        if (lineW > 0 && lineW + ww > maxW) {   // lineW already holds the space between
             ++line;
             lineW = 0;
             cx = 0;

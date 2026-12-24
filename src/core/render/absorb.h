@@ -1,7 +1,7 @@
 // absorb.h (FX_ABSORB): a glyph breaking into blocks that stream into the pet.
 //
 // The device has no GPU, so the dissolve every engine does as a shader is here a
-// framebuffer pass at the 128-logical canvas (RENDER_PIPELINE.md, SPRITE_MODS stage).
+// framebuffer pass (RENDER_PIPELINE.md, SPRITE_MODS stage).
 // It is derived entirely from the source pixel's own coordinates and the sweep
 // position: a block's departure order, flight arc and fade are a hash of where it
 // started, so the effect stores nothing, allocates nothing, and draws the same frame

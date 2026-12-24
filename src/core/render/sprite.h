@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "core/render/canvas.h"
 #include "core/render/color.h"
 
 namespace mal {
@@ -195,12 +196,20 @@ struct PlacedSprite {
 
     int w() const { return s.frameW * num / den; }
     int h() const { return s.h * num / den; }
-    // The scaled size of one source pixel, rounded up so neighbours never gap.
-    int block() const { return (num + den - 1) / den; }
+    // The destination pixels that read the cell's pixel (px, py) in the plain draw: srcX and
+    // srcY turned round, so an effect that starts from these starts from the sprite. They
+    // tile, and at a fractional scale are not all one size.
+    Rect block(int px, int py) const {
+        const int x0 = scaledUp(px), y0 = scaledUp(py);
+        return {x + x0, y + y0, scaledUp(px + 1) - x0, scaledUp(py + 1) - y0};
+    }
     bool drawable() const { return num > 0 && den > 0 && spriteHasCell(s, frame, row); }
     // The sheet pixel behind the destination pixel (ox, oy) in from the top-left.
     int srcX(int ox) const { return spriteSrcX(s, frame, ox * den / num, mirror); }
     int srcY(int oy) const { return row * s.h + oy * den / num; }
+
+private:
+    int scaledUp(int v) const { return (v * num + den - 1) / den; }
 };
 
 // One source pixel's coverage and colour, at sheet coordinates. Every form answers the

@@ -56,7 +56,7 @@ void test_absorb_sweep_endpoints() {
     eaten.clear(palColor(Pal::PAPER));
     drawAbsorb(eaten, {g.s, 0, srcX, srcY, 1, 1},
                {dstX, dstY, ink, /*progress=*/255, /*bite=*/255});
-    CHECK(inkCount(eaten, ink) == 0);
+    CHECK(inkCount(eaten, palColor(Pal::PAPER)) == kActiveW * kActiveH);
 
     // A half bite, run to the end of its sweep: some of the glyph is gone, some is
     // still standing, and the count is stable. Nothing is still travelling.

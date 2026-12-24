@@ -151,6 +151,26 @@ void test_scene_tint_refuses_interface_colours() {
     // through, otherwise the rail would be indistinguishable from a broken function.
     CHECK(sceneTint(150, Pal::FRAG_HI) != sceneTone(150));
     CHECK(sceneTint(0, Pal::FRAG_HI) == palColor(Pal::PAPER));
+
+    // On every set, a ramp ends on its own token's hue: whichever channel leads the token
+    // leads the tint, so a blue place is never a green one on a light page.
+    for (int t = 0; t < kPalThemeCount; ++t) {
+        setPalTheme(t);
+        const Rgb565 token = palColor(Pal::NEON_LO), far = sceneTint(255, Pal::NEON_LO);
+        CHECK(b8(token) > g8(token) && b8(token) > r8(token));
+        CHECK(b8(far) > g8(far) && b8(far) > r8(far));
+    }
+    setPalTheme(0);
+}
+
+// A line on the floor runs straight to the vanishing point: there on the horizon, half way
+// out half way down, and at its own column at the foot of the canvas.
+void test_scene_perspective_is_a_straight_line() {
+    const SceneGround g = sceneGround(kLivingBottom);
+    const int midX = kActiveW / 2, midY = (g.horizonY + kActiveH) / 2;
+    CHECK(sceneConverge(g, 0, g.horizonY) == midX);
+    CHECK(sceneConverge(g, 0, midY) == midX / 2);
+    CHECK(sceneConverge(g, 0, kActiveH) == 0);
 }
 
 // Every area either names a place that exists or says it has none. This is what makes

@@ -36,7 +36,6 @@ void drawShred(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t pro
     if (progress >= 255) return;                      // nothing left of it
 
     const SpriteData& s = at.s;
-    const int block = at.block();
     const int cellW = s.frameW, cellH = s.h;
 
     for (int py = 0; py < cellH; ++py) {
@@ -72,17 +71,16 @@ void drawShred(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t pro
             if (fraying && (dissolveHash(px, py) & 1u)) continue;
 
             const Rgb565 col = spriteTintedColorAt(s, sx, at.row * cellH + py, tint);
-            const int restX = at.x + px * at.num / at.den;
-            const int y = at.y + py * at.num / at.den;
+            const Rect rest = at.block(px, py);
 
             // The head, then the streak behind it: drawn back toward the rest position
             // so the trail always points at where the row came from, whichever way it
             // went. Each sample dims, so the line has a direction you can read.
             for (int t = 0; t < trail; ++t) {
-                const int x = restX + slide - dir * t * block;
+                const int x = rest.x + slide - dir * t * rest.w;
                 const uint8_t a =
                     static_cast<uint8_t>((255 - t * 200 / kTrailMax) * rowA / 255);
-                fb.blendRect(x, y, block, block, col, a);
+                fb.blendRect(x, rest.y, rest.w, rest.h, col, a);
             }
         }
     }

@@ -17,13 +17,14 @@ upscaled to fit; there is **no real-time downscaling**.
 | 320×240 | rect | ×1.75 | 224×112 | 48px / 64px |
 
 Assets are authored at **128×128** (square) or **128×64** (rect) logical px; a pet sprite's max
-bounding box is **128×64**. Upscaling is whole-number or clean fractional only: `CANVAS_SCALE_NUM`
-/ `CANVAS_SCALE_DEN` in `include/config.h` express ×1.75 as 7/4 so it stays whole-number safe. The
+bounding box is **128×64**. Upscaling is whole-number or clean fractional only: `kScaleNum` / `kScaleDen`
+(`core/render/canvas.h`) express ×1.75 as 7/4 so it stays whole-number safe. The
 8px buffer on the 240×240 target guards against bezel clipping on cheap display modules.
 
 ### Sprite scale is per-blit, and the combat stage uses that
 
-The table above is the **canvas** scale, and it does not move. What a given *sprite* is drawn at is
+The engine draws straight into the 224×224 active canvas: text and chrome at its own resolution,
+art scaled as it is blitted. The table above is the **canvas** scale, and it does not move. What a given *sprite* is drawn at is
 a separate number: `drawSpriteUpscaled` and its siblings (`core/render/sprite.h`) take their own
 `num`/`den`, and every screen but one hands them the canvas's.
 
@@ -48,9 +49,8 @@ advances or game state changes: there is no high-framerate render loop. Glitch e
 faster (~6–8fps) *only while active*. This keeps the CPU mostly idle, makes SPI bandwidth a
 non-issue, and is battery-friendly.
 
-Effects are CPU framebuffer passes at the 128×128 logical canvas: the ESP32-S3 has no GPU and no
-shader hardware. Passes stack over an offscreen RGB565 `Framebuffer`, which is then upscaled and
-DMA-blitted to the panel.
+Effects are CPU passes: the ESP32-S3 has no GPU and no shader hardware. They stack over the
+offscreen RGB565 `Framebuffer` that is the active canvas, which is then DMA-blitted to the panel.
 
 ## Canonical pass order
 
@@ -69,7 +69,7 @@ DMA-blitted to the panel.
                 strands a Ransomware pet pulls in)
 5. CORRUPTION   frag-driven: channel-shift -> scanline-tear -> dropped-px -> glitch-blocks
 6. SCREEN_FX    full-screen overlays: evolution flash, Lockout band, critical-failure crash, fades
-   (then UPSCALE + DMA blit to panel)
+   (then DMA blit to panel)
 ```
 
 A BACKGROUND is drawn rather than blitted, and `scene.h` is both the primitives and the

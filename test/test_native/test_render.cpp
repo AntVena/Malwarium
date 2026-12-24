@@ -143,25 +143,11 @@ void test_tiled_sprite_shares_one_tile_between_positions() {
     CHECK(spriteAlphaAt(s, 0, 0) == 0);                      // entry 0 is transparent
 }
 
-// --- Gate: x1.75 upscale has clean logical-pixel boundaries ----------------
-void test_upscale_boundaries() {
-    Framebuffer fb(kLogicalW, kLogicalH);
-    // Distinct value per source column so we can verify the mapping exactly.
-    for (int y = 0; y < kLogicalH; ++y)
-        for (int x = 0; x < kLogicalW; ++x) fb.set(x, y, static_cast<Rgb565>(x));
-
-    std::vector<Rgb565> out;
-    upscale(fb, out, kScaleNum, kScaleDen);
-    CHECK(static_cast<int>(out.size()) == kActiveW * kActiveH);
-
-    // Every output pixel equals its nearest source column (no blending).
-    for (int ox = 0; ox < kActiveW; ++ox) {
-        int expected = ox * kScaleDen / kScaleNum;
-        CHECK(out[ox] == static_cast<Rgb565>(expected));
-    }
-    // 7/4 expands each run of 4 source columns into 7 output columns.
-    CHECK(kActiveW == 224 && kActiveH == 224);
-    CHECK((out[6] == 3) && (out[7] == 4));  // the 2,2,2,1 boundary
+// --- Gate: wrapped text breaks at the last word that fits, and never past the edge ---
+void test_wrapped_text_fills_its_column() {
+    CHECK(textWrapLines("HELLO WORLD", 11 * kFontAdvance) == 1);        // fits exactly
+    CHECK(textWrapLines("HELLO WORLD", 11 * kFontAdvance - 1) == 2);
+    CHECK(textWrapLines("AB CD EF GH", 5 * kFontAdvance) == 2);
 }
 
 // --- Gate: PAL_CORE zones are luminance-ordered (grayscale survives) -------

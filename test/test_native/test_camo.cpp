@@ -167,6 +167,29 @@ void test_camo_zero_is_the_plain_draw() {
         const Rgb565 c = worn.get(x, 0);
         CHECK(c == other.tone[0] || c == other.tone[1]);
     }
+
+    // With a palette to leave behind, nought is that palette fully worn, and part way is
+    // some of each and none of the creature's own.
+    const CamoRamp left = camoRampFromTone(rgb565(250, 0, 0));
+    const CamoRamp taken = camoRampFromTone(rgb565(0, 0, 250));
+    Framebuffer both(kActiveW, kActiveH);
+    both.clear(0);
+    drawSpriteCamo(both, {ASSET_SPR_PET_TADPOLL, 0, 0, 0, 1, 1}, {taken, 128, &left});
+    int reds = 0, blues = 0, others = 0;
+    for (int y = 0; y < kActiveH; ++y)
+        for (int x = 0; x < kActiveW; ++x) {
+            const Rgb565 c = both.get(x, y);
+            if (c == 0) continue;
+            const auto in = [c](const CamoRamp& r) {
+                for (int i = 0; i < r.count; ++i)
+                    if (r.tone[i] == c) return true;
+                return false;
+            };
+            if (in(left)) ++reds;
+            else if (in(taken)) ++blues;
+            else ++others;
+        }
+    CHECK(reds > 0 && blues > 0 && others == 0);
 }
 
 // --- Gate: a hit taken in borrowed colours flashes the CAMOUFLAGED pet ---

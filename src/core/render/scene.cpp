@@ -57,8 +57,9 @@ Rgb565 sceneCeiling() {
 // does here, and on a set with a LIGHT paper every anchor sits on the same side as the
 // page, so the ramp barely moves and a backdrop comes out as a bright wash.
 //
-// So the anchor is pulled to at most kSceneAnchorReach of the way from `paper` to `ink`,
-// keeping its hue by scaling its channels. Both faults fall out of the one rule, in both
+// So the anchor is pulled to at most kSceneAnchorReach of the way from `paper` to `ink`:
+// scaled down on a dark page, lifted toward white on a light one, where scaling up would
+// run a saturated channel past its top. Both faults fall out of the one rule, in both
 // polarities: the far end of every ramp is a known distance from the text, whichever end
 // of the range the page is.
 constexpr int kSceneAnchorReach = 70;   // percent of the paper-to-ink span
@@ -75,12 +76,13 @@ Rgb565 sceneTint(uint8_t t, Pal anchor) {
     // inside the reach is left exactly as it was authored, which is what keeps a set
     // whose anchors are all comfortably dim looking the way it always did.
     const bool tooFar = paperL < reach ? rawL > reach : rawL < reach;
-    if (!tooFar || rawL <= 0.0f) return blend(paper, raw, t);
-    const float k = reach / rawL;
-    const Rgb565 pulled = rgb565(static_cast<uint8_t>(r8(raw) * k),
-                                 static_cast<uint8_t>(g8(raw) * k),
-                                 static_cast<uint8_t>(b8(raw) * k));
-    return blend(paper, pulled, t);
+    if (!tooFar) return blend(paper, raw, t);
+    const auto pull = [rawL, reach](uint8_t v) {
+        return static_cast<uint8_t>(
+            reach < rawL ? v * reach / rawL
+                         : v + (255 - v) * (reach - rawL) / (1.0f - rawL));
+    };
+    return blend(paper, rgb565(pull(r8(raw)), pull(g8(raw)), pull(b8(raw))), t);
 }
 
 int sceneSkyY(const SceneGround& g, uint8_t up) {
@@ -121,7 +123,7 @@ void sceneSunset(Framebuffer& fb, const SceneGround& g, const SceneSun& sun, uin
     sceneDisc(fb, cx, cy, r, tone, anchor);
     int y = cy - r + gap;
     for (int depth = 1; depth <= kBites && y < cy + r; ++depth) {
-        fb.fillRect(cx - r, y, r * 2, depth, cut);
+        fb.fillRect(cx - r, y, r * 2 + 1, depth, cut);
         y += depth + gap;
     }
     fb.fillRect(0, g.horizonY, kActiveW, kActiveH - g.horizonY, cut);

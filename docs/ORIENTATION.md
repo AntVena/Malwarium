@@ -58,7 +58,7 @@ malwarium/
 ├── src/core/device/     ← platform.h (the interface each target implements) + the status it reports
 ├── src/core/model/      ← save codec, combat model
 ├── src/core/net/        ← audit capture, peer ledger, update manifest, tar reader
-├── src/core/render/     ← framebuffer, sprites, upscaler, FONT_UI + RENDER_PIPELINE.md
+├── src/core/render/     ← framebuffer, sprites, effects, FONT_UI + RENDER_PIPELINE.md
 ├── src/core/ui/         ← the shipped screens, on layout.h's grid
 ├── src/platform/esp32/  ← drivers, radio arbiter, AP server + HARDWARE.md
 ├── tools/               ← gen_assets.py, gen_font.py (by hand), gen_pedia_data.py,

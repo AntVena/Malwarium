@@ -14,7 +14,7 @@ pass-order) live in `src/core/render/RENDER_PIPELINE.md`: **referenced, not dupl
 
 ## 0. Principles
 
-1. **Low-res first.** Everything must read at 128×128 logical *before* the ×1.75 upscale, if a
+1. **Low-res first.** Art must read at 128×128 logical *before* the ×1.75 upscale, if a
    glyph or icon isn't legible small, no scaling saves it.
 2. **At-a-glance.** This is a ~4fps glance-and-go device, not a screen you study. One signal per
    channel; silhouettes and contrast over detail.
@@ -233,9 +233,8 @@ where it happens.
 | **STAT vitals** | name+stage **~28** · gauge rows **~24** ea · care **~22** | full width |
 | **Modal event** | full **224×224**, no header/track chrome |: |
 
-Global: **8px bezel** (no UI) every edge; whole-canvas **×1.75** integer upscale; **no
-downscaling**. Author all UI to land on clean logical-pixel boundaries so the
-upscale stays crisp.
+Global: **8px bezel** (no UI) every edge; art drawn at **×1.75**, text and chrome at 1:1; **no
+downscaling**.
 
 ### 4.0 Separation levers
 

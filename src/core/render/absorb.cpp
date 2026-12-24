@@ -52,7 +52,6 @@ int easeOut(int q) { return 255 - (255 - q) * (255 - q) / 255; }
 void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& stream) {
     if (!at.drawable()) return;
     const SpriteData& s = at.s;
-    const int block = at.block();
     const int cellW = s.frameW, cellH = s.h;
     const uint8_t progress = stream.progress, bite = stream.bite;
 
@@ -93,8 +92,7 @@ void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& str
             const int depart = rank * kDepartSpan / 255;
 
             // Where the block sits if it had never moved.
-            const int restX = at.x + px * at.num / at.den;
-            const int restY = at.y + py * at.num / at.den;
+            const auto [restX, restY, blockW, blockH] = at.block(px, py);
 
             if (rank >= bite || progress < depart) {
                 // Still part of the glyph. A block that IS going shivers a pixel in the
@@ -106,7 +104,7 @@ void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& str
                     jx = static_cast<int>((h >> 8) & 1u) - static_cast<int>((h >> 9) & 1u);
                     jy = static_cast<int>((h >> 10) & 1u) - static_cast<int>((h >> 11) & 1u);
                 }
-                fb.fillRect(restX + jx, restY + jy, block, block, col);
+                fb.fillRect(restX + jx, restY + jy, blockW, blockH, col);
                 continue;
             }
 
@@ -125,13 +123,13 @@ void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& str
             const int x = restX + (stream.toX - restX) * e / 255 + fanX;
             const int y = restY + (stream.toY - restY) * e / 255 + fanY;
 
-            const int bs = q > kTailFrom ? 1 : block;
+            const bool tail = q > kTailFrom;
             const uint8_t a =
-                q > kTailFrom
+                tail
                     ? static_cast<uint8_t>(255 - (q - kTailFrom) * (255 - kTailAlpha) /
                                                      (255 - kTailFrom))
                     : 255;
-            fb.blendRect(x, y, bs, bs, col, a);
+            fb.blendRect(x, y, tail ? 1 : blockW, tail ? 1 : blockH, col, a);
         }
     }
 }
