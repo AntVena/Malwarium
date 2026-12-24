@@ -284,14 +284,29 @@ int drawTextRight(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale) {
     return x;
 }
 
+namespace {
+constexpr int kIconRowIconX = 16, kIconRowLabelX = 40;
+
+void drawIconRowAt(Framebuffer& fb, int y, int textY, RowFocus focus, const SpriteData* icon,
+                   const char* label, InkedText status, int beat) {
+    if (focus == RowFocus::Focused) drawRowSelection(fb, y, kRowH);
+    if (icon) drawSprite(fb, *icon, 0, kIconRowIconX, y + (kRowH - kRowIcon) / 2);
+    drawLabelValue(fb, kIconRowLabelX, textY, {label, palColor(Pal::INK)}, status, beat,
+                   scrollWhen(focus));
+}
+}  // namespace
+
 void drawIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
                  const char* label, InkedText status, int beat) {
-    constexpr int kIconX = 16, kLabelX = 40;
-    if (focus == RowFocus::Focused) drawRowSelection(fb, y, kRowH);
-    if (icon) drawSprite(fb, *icon, 0, kIconX, y + (kRowH - kRowIcon) / 2);
-    const int textY = y + (kRowH - kFontH) / 2;
-    drawLabelValue(fb, kLabelX, textY, {label, palColor(Pal::INK)}, status, beat,
-                   scrollWhen(focus));
+    drawIconRowAt(fb, y, y + (kRowH - kFontH) / 2, focus, icon, label, status, beat);
+}
+
+void drawCaptionedIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
+                          const char* label, const char* caption, InkedText status, int beat) {
+    constexpr int kCaptionPitch = kFontH + 2;
+    const int textY = y + (kRowH - kCaptionPitch - kFontH) / 2;
+    drawIconRowAt(fb, y, textY, focus, icon, label, status, beat);
+    drawText(fb, kIconRowLabelX, textY + kCaptionPitch, caption, palColor(Pal::INK_DIM));
 }
 
 void drawHeadingRule(Framebuffer& fb, int labelY) {

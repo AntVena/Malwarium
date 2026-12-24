@@ -25,9 +25,8 @@ namespace {
 // meaning survives in grayscale even where the status word is clipped.
 void rackRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData& slotIcon,
              const ArchRow& r, InkedText status, int beat) {
-    drawIconRow(fb, y, focus, &slotIcon, r.def ? r.def->displayName : "?", status, beat);
-    drawText(fb, 40, y + kRowH - kFontH, r.def ? stageName(r.def->stage) : "-",
-             palColor(Pal::INK_DIM));
+    drawCaptionedIconRow(fb, y, focus, &slotIcon, r.def ? r.def->displayName : "?",
+                         r.def ? stageName(r.def->stage) : "-", status, beat);
 }
 
 } // namespace

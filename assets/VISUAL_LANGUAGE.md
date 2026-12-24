@@ -343,6 +343,10 @@ means something more, the band says what (CONTRIBUTING, *Hard constraints*):
 | answers the screen's question (an encounter, a riddle) | the answer (`FLEE`, `REFUSE`) |
 | erases the cell behind a text caret | `DELETE` |
 
+**Every list names all three buttons.** A screen whose neighbours say `A NEXT  B OPEN  C BACK`
+and which says less looks broken, or as if the unnamed button does nothing. When B is refused,
+the reason stands beside the dimmed verb (SHOP's `NOT ENOUGH BITS`).
+
 **The exception rule.** A gesture that an upgrade grants is advertised only once the upgrade
 is owned, so an unowned player's screen is the one where the upgrade never existed. The ITEMS
 list (filter/type hints) and VAULT (bulk open) apply it. The rule is about the upgrade's word

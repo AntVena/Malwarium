@@ -80,7 +80,7 @@ void drawFraggerBoard(Framebuffer& fb, const Fragger& f, const PlayHud& hud, int
     if (f.running()) {
         std::snprintf(line, sizeof(line), "HITS %d  CATCH %d", f.hits(), f.caught());
         drawText(fb, kMargin, 182, line, palColor(Pal::INK_DIM));
-        drawText(fb, kMargin, 196, "A<  B FIRE  >C", palColor(Pal::ACCENT));
+        drawButtonHint(fb, kMargin, 196, "A/C MOVE  B FIRE", palColor(Pal::INK));
     } else {
         drawText(fb, kMargin, 182, "FRAGMENT LANDED.", palColor(Pal::HOT));
         drawText(fb, kMargin, 196, "ANY BUTTON", palColor(Pal::ACCENT));

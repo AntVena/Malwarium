@@ -295,14 +295,13 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
     const int visN = shopSlots(host, visRows, kRigUpgradeCount + 1);
     if (visN == 0) {
         drawText(fb, kMargin, kRigRowTop, "ALL UPGRADES OWNED", palColor(Pal::INK_DIM));
+        drawHackerHint(fb, "", "C BACK");
         return;
     }
 
     int selPos = 0;   // slot_'s position within visRows, for the scroll math
     for (int i = 0; i < visN; ++i) if (visRows[i] == slot_) { selPos = i; break; }
     const int scrollTop = listScrollTop(selPos, visN, kRigVisibleRows);
-    // Only the rows that exist are drawn, so a player who has bought most upgrades gets
-    // the slack back for the status line.
     const int visibleRows = std::max(1, std::min(visN, kRigVisibleRows));
 
     for (int v = 0; v < visibleRows && scrollTop + v < visN; ++v) {
@@ -313,15 +312,13 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
         else drawUpgradeRow(fb, host, row, rowY, beat);
     }
 
-    // The focused slot's status line states what B does, or why it does nothing, in words
-    // (grayscale-safe).
+    // What B does on the focused slot, and why when it does nothing: the reason stands where
+    // the other verbs were, beside the dimmed one it explains.
     const bool opens = slot_ == kRigSlotServices;
     const bool works =
         opens || host.operatorRecord().canAfford(account(host).costFor(slot_));
-    const int sy = kRigRowTop + visibleRows * kRigRowPitch;
-    fb.fillRect(0, sy - 6, kActiveW, 1, palColor(Pal::TRACK));
-    drawText(fb, kMargin, sy, opens ? "B TO OPEN" : works ? "B TO BUY" : "NOT ENOUGH BITS",
-             works ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+    drawHackerHint(fb, works ? "A NEXT  C BACK" : "NOT ENOUGH BITS", opens ? "B OPEN" : "B BUY",
+                   works ? VerbState::Ready : VerbState::Unavailable);
 
     drawScrollbar(fb, kRigRowTop, kRigVisibleRows * kRigRowPitch, visN, scrollTop,
                   kRigVisibleRows);

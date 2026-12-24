@@ -251,9 +251,8 @@ void drawUpdateVerdict(Framebuffer& fb, const UpdateStatus& status, const NetSta
                 drawText(fb, kMargin, verdictY, "UP TO DATE.", palColor(Pal::ACCENT));
                 break;
             case UpdateState::Available:
-                // The rows above already say what and which version; this says the
-                // one thing they can't: that pressing B does not commit anything.
-                drawText(fb, kMargin, verdictY, "B ON A ROW TO INSTALL.", palColor(Pal::INK_DIM));
+                // The rows above say what and which version.
+                drawText(fb, kMargin, verdictY, "UPDATE READY.", palColor(Pal::ACCENT));
                 break;
             case UpdateState::Failed: {
                 drawText(fb, kMargin, verdictY, "CHECK FAILED:", palColor(Pal::WARN));
@@ -288,6 +287,7 @@ void drawUpdateCheck(Framebuffer& fb, const UpdateStatus& status, const NetStatu
     // installing, and the operator gets asked again before anything is written.
     drawText(fb, kMargin, 164, "NOTHING INSTALLS WITHOUT", palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 176, "ASKING YOU FIRST.", palColor(Pal::INK_DIM));
+    drawHintBand(fb, "A NEXT  B DO  C BACK");
 }
 
 void drawUpdateConfirm(Framebuffer& fb, UpdateTarget target, const char* fromVersion,

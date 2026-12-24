@@ -135,6 +135,33 @@ void test_shelf_rig_shop_scrolls_only_the_focused_name() {
     CHECK(moved);
 }
 
+// --- Gate: a list says what all three buttons do ---
+void test_shelf_lists_name_all_three_buttons() {
+    Game games{StartMode::Hatched, "paypup"};
+    enterSubmenuId(games, SubmenuId::Games);
+    CHECK(hints(games, "A NEXT  B OPEN  C BACK", Pal::INK));
+
+    for (const HackerSlotId slot : {HackerSlotId::Crew, HackerSlotId::Shop, HackerSlotId::Vault}) {
+        Game g{StartMode::Hatched, "paypup"};
+        g.liveOperator().bits = 1 << 20;
+        g.inventory().add("sealed_cache_rare", 1);
+        enterHackerSlot(g, slot);
+        CHECK(hints(g, "A NEXT  C BACK", Pal::INK_DIM));
+    }
+}
+
+// --- Gate: a focused row's strip holds its caption whole ---
+void test_row_strip_holds_its_caption() {
+    Framebuffer fb = canvas();
+    fb.clear(palColor(Pal::PAPER));
+    drawCaptionedIconRow(fb, kRowTop, RowFocus::Focused, nullptr, "NAME", "CAPTION", {}, 0);
+    int y = 0;
+    CHECK(finds(fb, "CAPTION", dim(), nullptr, &y));
+    const auto strip = [&](int row) { return fb.get(kActiveW / 2, row) == palColor(Pal::TRACK); };
+    CHECK(strip(y - 1) && strip(y + kFontH));
+    CHECK(finds(fb, "NAME", ink(), nullptr, &y) && strip(y - 1));
+}
+
 // --- Gate: the SHOP opens on a row it drew, and says what B does there ---
 void test_shelf_rig_shop_opens_on_a_listed_row() {
     Game g{StartMode::Hatched, "paypup"};
@@ -142,9 +169,9 @@ void test_shelf_rig_shop_opens_on_a_listed_row() {
     enterHackerSlot(g, HackerSlotId::Shop);
     CHECK(g.rigShopScreen().slot() == 0);
     CHECK(cursorY(rendered(g), 2) == kRigRowTop + 1);
-    CHECK(finds(rendered(g), "NOT ENOUGH BITS", dim()));
+    CHECK(finds(rendered(g), "NOT ENOUGH BITS", dim()) && finds(rendered(g), "B BUY", dim()));
     g.liveOperator().bits = 1 << 20;
-    CHECK(finds(rendered(g), "B TO BUY", accent()));
+    CHECK(finds(rendered(g), "B BUY", accent()));
 
     // With its first row bought out it opens on the next one down, not on nothing.
     g.liveOperator().rig.level[0] = kRigUpgrades[0].maxLevel;
@@ -154,7 +181,7 @@ void test_shelf_rig_shop_opens_on_a_listed_row() {
     tapC(g);
     tapB(g);
     CHECK(g.rigShopScreen().slot() == 1);
-    CHECK(finds(rendered(g), "B TO BUY", accent()) && cursorY(rendered(g), 2) >= 0);
+    CHECK(finds(rendered(g), "B BUY", accent()) && cursorY(rendered(g), 2) >= 0);
 
     // Every step round the list stays on a row the screen drew, and the SERVICES head slot
     // counts what is running of what is owned.
@@ -167,7 +194,7 @@ void test_shelf_rig_shop_opens_on_a_listed_row() {
         if (g.rigShopScreen().slot() != kRigSlotServices) continue;
         sawHead = true;
         CHECK(y == kRigRowTop + 1 && beside(fb, "SERVICES", ink(), "1/2 ON", ink()));
-        CHECK(finds(fb, "B TO OPEN", accent()));
+        CHECK(finds(fb, "B OPEN", accent()));
     }
     CHECK(sawHead);
 }

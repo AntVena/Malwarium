@@ -289,7 +289,7 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
             drawTextRight(fb, y + 2, "YOURS", side);
     }
 
-    drawHackerHint(fb, "A NEXT", "B OPEN");
+    drawHackerHint(fb, "A NEXT  C BACK", "B OPEN");
 }
 
 // --- Team roster ---------------------------------------------------------------

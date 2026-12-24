@@ -49,6 +49,7 @@ void drawArcadeList(Framebuffer& fb, const ContentRegistry& reg, const ArcadeLis
                     reg.sprite(d.iconName), d.displayName, {tally, palColor(Pal::INK_DIM)},
                     v.beat);
     }
+    drawHintBand(fb, "A NEXT  B OPEN  C BACK");
 }
 
 void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,

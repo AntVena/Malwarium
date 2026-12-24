@@ -130,7 +130,7 @@ const ModDef kMods[] = {
      "On your KO, blasts the enemy for {mag}.", false,
      ItemDef::Rarity::Epic, 5, 49, ModEffect::DeathBlast, 12, 0, nullptr, 0},
     {/*wire=*/12, "raid_mirror", "RAID Mirror", "1-SHOT",
-     "Survives one fatal hit, then is consumed.", true,
+     "The hit that would end the fight leaves your pet standing.", true,
      ItemDef::Rarity::Epic, 5, 52, ModEffect::RaidMirror, 0, 0, nullptr, 0},
 
     // --- Deferred-mod pass · ECC Memory ------------------------------------

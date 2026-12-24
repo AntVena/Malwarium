@@ -109,7 +109,7 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
 
     // B MERGE dims when the selected recipe can't be crafted right now (locked,
     // or an ingredient line above is reading WARN).
-    drawHackerHint(fb, "A NEXT", "B MERGE",
+    drawHackerHint(fb, "A NEXT  C BACK", "B MERGE",
                    host.recipeCraftable(row_) ? VerbState::Ready : VerbState::Unavailable);
 }
 

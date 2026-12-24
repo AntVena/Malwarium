@@ -181,7 +181,7 @@ void drawVerdict(Framebuffer& fb, const EggPickHost& host, const EggPick& p) {
     drawTextCentered(fb, 186, effect,
                      p.won ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
     const char* hint = "B CONTINUE";
-    drawTextCentered(fb, 204, hint, palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, 204, hint, palColor(Pal::INK_DIM));
 }
 
 // A solid bar down the outer edge of the aimed half, against the crop, because
@@ -214,7 +214,7 @@ void drawAimBand(Framebuffer& fb, const EggPick& p) {
     drawText(fb, kPad + kFontW + 3, kHintY, "A", aCol);
 
     const char* mid = "B PICK";
-    drawTextCentered(fb, kHintY, mid, palColor(Pal::INK));
+    drawButtonHintCentered(fb, kHintY, mid, palColor(Pal::INK));
 
     const int cx = kActiveW - kPad - kFontW;
     drawText(fb, cx - kFontW - 3, kHintY, "C", cCol);

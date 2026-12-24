@@ -214,7 +214,7 @@ void drawVerdict(Framebuffer& fb, const ChromaHost& host) {
                      run.passes() > 0 ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
     const char* hint = "B CONTINUE";
-    drawTextCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
 }
 
 void drawRound(Framebuffer& fb, const Chromatophore& run) {
@@ -234,7 +234,7 @@ void drawRound(Framebuffer& fb, const Chromatophore& run) {
     char hint[36];
     std::snprintf(hint, sizeof(hint), "A %s  B %s  C %s", kSkins[0].name, kSkins[1].name,
                   kSkins[2].name);
-    drawTextCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
 }
 
 }  // namespace

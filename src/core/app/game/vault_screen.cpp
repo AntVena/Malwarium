@@ -123,7 +123,8 @@ void VaultScreen::draw(Framebuffer& fb, const VaultHost& host) const {
     // The bulk-open hint (exception rule, VISUAL_LANGUAGE §4.2), only once owned, so
     // an unowned player is never shown a gesture they don't have. Never on a ticket
     // row, which has no bulk gesture to advertise.
-    drawHackerHint(fb, host.bulkOpenUnlocked() && !ticket ? "HOLD - OPEN ALL" : nullptr,
+    const bool bulk = host.bulkOpenUnlocked() && !ticket;
+    drawHackerHint(fb, bulk ? "HOLD - OPEN ALL" : "A NEXT  C BACK",
                    ticket ? "B PLAY" : "B DECRYPT");
 }
 

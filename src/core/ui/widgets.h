@@ -266,6 +266,10 @@ int drawTextRight(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale = 1
 // so may the status's text.
 void drawIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
                  const char* label, InkedText status, int beat);
+// The same row with a dim caption under the label, the pair centred in the row so its strip
+// holds both.
+void drawCaptionedIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
+                          const char* label, const char* caption, InkedText status, int beat);
 
 // The Hacker face's hint line (VISUAL_LANGUAGE §4.2): a rule with the secondary verbs
 // left, words in ink-dim, and the one verb the screen exists for right-aligned in the accent.

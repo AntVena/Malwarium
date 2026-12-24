@@ -119,7 +119,7 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
                          run.dots() > 0 ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
         const char* hint = "B CONTINUE";
-        drawTextCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
+        drawButtonHintCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
         return;
     }
 
@@ -134,7 +134,7 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
     // names the turn each one makes and sits them the way the buttons do: A on the
     // left of the device turns left, C on the right turns right.
     const char* hint = "A LEFT   C RIGHT";
-    drawTextCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal

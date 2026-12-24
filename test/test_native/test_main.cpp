@@ -675,6 +675,8 @@ int g_failures = 0;
     RUN(test_link_names_the_flag_it_can_chase) \
     RUN(test_link_screen_is_answered_on_purpose) \
     RUN(test_hint_colours_the_buttons_alone) \
+    RUN(test_shelf_lists_name_all_three_buttons) \
+    RUN(test_row_strip_holds_its_caption) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

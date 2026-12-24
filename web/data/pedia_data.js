@@ -5247,7 +5247,7 @@ window.PEDIA_DATA = {
       "rarity": "EPIC",
       "tier": 5,
       "equipLevel": 52,
-      "effect": "Survives one fatal hit, then is consumed.",
+      "effect": "The hit that would end the fight leaves your pet standing.",
       "stats": "SURVIVES 1 FATAL HIT",
       "zones": [
         "CASTLE RAPIDSCARE",

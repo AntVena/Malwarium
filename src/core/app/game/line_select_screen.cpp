@@ -57,7 +57,7 @@ void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
     }
 
     const char* hint = "A NEXT   B HATCH";
-    drawTextCentered(fb, kActiveH - 26, hint, palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, kActiveH - 26, hint, palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal
