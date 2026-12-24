@@ -13,10 +13,15 @@
 // describes a file that has since been rebuilt. (The SHA-256 is not re-derived
 // here: the generator computes it from the same file in the same run, and adding
 // a second implementation of it to disagree with is how that check rots.)
+//
+// The web bundle is also walked with the reader the device unpacks it with
+// (core/net/tar_reader.h): every entry has to be one it would write, and VERSION has to
+// come last, since a card whose unpack died part-way must not claim the new bundle.
 #include <cstdio>
 #include <cstring>
 #include <string>
 
+#include "core/net/tar_reader.h"
 #include "core/net/update_manifest.h"
 
 using namespace mal;
@@ -29,6 +34,22 @@ static const char* parseName(ManifestParse r) {
         case ManifestParse::TooMany: return "ok (more rows than the device can hold)";
     }
     return "?";
+}
+
+// Why the device could not take the bundle at `tar`, or null.
+static const char* bundleFault(FILE* tar) {
+    uint8_t block[kTarBlock];
+    TarEntry e;
+    bool stamped = false;
+    while (std::fread(block, 1, sizeof(block), tar) == sizeof(block) &&
+           parseTarHeader(block, sizeof(block), &e)) {
+        if (e.kind == TarEntryKind::End) return stamped ? nullptr : "VERSION is not the last entry";
+        if (e.kind == TarEntryKind::Invalid) return "an entry the device refuses";
+        if (e.kind == TarEntryKind::Skip) return "an entry the device skips";
+        stamped = std::strcmp(e.name, "VERSION") == 0;
+        std::fseek(tar, static_cast<long>(tarDataSpan(e.size)), SEEK_CUR);
+    }
+    return "cut short";
 }
 
 int main(int argc, char** argv) {
@@ -71,7 +92,13 @@ int main(int argc, char** argv) {
         }
         std::fseek(af, 0, SEEK_END);
         const long size = std::ftell(af);
+        std::rewind(af);
+        const char* fault = std::strcmp(a->id, "web") == 0 ? bundleFault(af) : nullptr;
         std::fclose(af);
+        if (fault) {
+            std::printf("      BAD BUNDLE: %s\n", fault);
+            ok = false;
+        }
         if (static_cast<long>(a->size) != size) {
             std::printf("      SIZE MISMATCH: manifest says %u, file is %ld\n", a->size,
                         size);

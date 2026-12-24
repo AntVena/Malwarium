@@ -87,8 +87,11 @@ public:
         }
 
         if (WiFi.status() == WL_CONNECTED) {
-            if (!online_) {
-                online_ = true;
+            online_ = true;
+            // Asked of the job rather than remembered here: a job can start on the
+            // association the last one raised, before the arbiter stands it down, and it
+            // waits until it hears it is online.
+            if (game_->updateJob().net().state != NetState::Online) {
                 const String ip = WiFi.localIP().toString();
                 push(NetState::Online, ip.c_str());
                 Serial.printf("[sta] online %s\n", ip.c_str());
@@ -102,14 +105,11 @@ public:
         if (online_) {
             // Dropped after being up. Report it as a failure so the screen stops
             // claiming an address the device no longer holds.
-            online_ = false;
-            push(NetState::Failed, nullptr);
-            Serial.println("[sta] link lost");
+            fail("link lost");
             return;
         }
         if (nowMs - startedMs_ >= static_cast<uint32_t>(STA_CONNECT_TIMEOUT_MS)) {
-            push(NetState::Failed, nullptr);
-            Serial.println("[sta] join timed out");
+            fail("join timed out");
         }
 #else
         (void)nowMs;
@@ -141,6 +141,13 @@ private:
             st.ip[sizeof(st.ip) - 1] = '\0';
         }
         game_->setNetStatus(st);
+    }
+    // The attempt is over, and the radio with it: the next job joins afresh, on its own
+    // clock.
+    void fail(const char* why) {
+        push(NetState::Failed, nullptr);
+        Serial.printf("[sta] %s\n", why);
+        ensureDown();
     }
 
     NetCredentials creds_;

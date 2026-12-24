@@ -434,9 +434,9 @@ public:
     // (kWildWinXpReward): 100 = a level-matched fight, under it the pet has outgrown the
     // rung, over it the walk is punching up or a bonus is live. Everything that scales a
     // wild win's XP folds in. The level-difference curve (wildWinXp) against the rung's
-    // own depth level, the Well-Fed window (applyCombatXpBonus), an armed evolution soak,
-    // and Profilerole's permanent rate, so it is the whole payout in one number. Read by
-    // the walk's A+C control overlay (drawExploreControl).
+    // own depth level, a dive's DIVE PAY, the Well-Fed window (applyCombatXpBonus), an
+    // armed evolution soak and the pet's own rates, so it is the whole payout in one number.
+    // Read by the walk's A+C control overlay (drawExploreControl).
     int exploreXpEfficiencyPct() const override;
     // What ONE wild win in `sector` pays before the level-difference curve scales it: the
     // flat base on every rung of the ladder, and an endless zone's own share of it
@@ -1886,6 +1886,9 @@ private:
     void applyCombatResult();                       // rewards (win) / +Frag (live loss)
     void paySimWin();
     void payWildWin();
+    // What a wild win over an enemy of `enemyLevel` pays on the armed walk, before the pet's
+    // own rates: the zone's base on the level-difference curve, and DIVE PAY on top.
+    int wildWinXpOver(int enemyLevel) const;
     void rollWildWinDrops();
     void chargeWildLoss();
     void applyLossFrag();

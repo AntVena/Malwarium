@@ -195,14 +195,16 @@ manifest-check: build/check_manifest
 	@./build/check_manifest "$(DIST)/manifest.json" "$(DIST)"
 
 # The validator is the DEVICE's own manifest parser wrapped in a main(), and that
-# parser is self-contained, so it compiles from its two files here rather than
+# parser is self-contained, so it compiles from its own few files here rather than
 # linking malcore, and a publish works anywhere a C++17 compiler does (same
 # reasoning as build/dump_content above).
 build/check_manifest: tools/check_manifest.cpp src/core/net/update_manifest.cpp \
+                      src/core/net/tar_reader.cpp src/core/net/tar_reader.h \
                       src/core/net/update_manifest.h
 	@mkdir -p build
 	$(CXX) -std=c++17 -O1 -I src -I include -o $@ \
-	    tools/check_manifest.cpp src/core/net/update_manifest.cpp
+	    tools/check_manifest.cpp src/core/net/update_manifest.cpp \
+	    src/core/net/tar_reader.cpp
 
 # The three boot images the USB flasher writes in front of the app, staged under
 # fixed names because (unlike the app and the bundle) they do not carry a

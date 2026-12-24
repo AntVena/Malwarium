@@ -101,6 +101,14 @@ void Game::paySimWin() {
     addFightXp(kSimXpReward);
 }
 
+int Game::wildWinXpOver(int enemyLevel) const {
+    // Punching up pays more, farming shallow a trickle. An endless zone sets its own base,
+    // and DIVE PAY adds on top inside a dive, where each win has to be worth the shallow
+    // ones the shorter, harder run skipped.
+    return wildWinXp(wildWinXpBase(walk_.sector), enemyLevel, player_.pet.level) *
+           (100 + diveRewardBonusPct()) / 100;
+}
+
 void Game::payWildWin() {
     // randInt(R, R²) keyed to the opponent's stage-rank R. The malbeast's difficulty
     // pips (1/2/3) stand in for its stage, so R = diffPips+1. diffPips does not move
@@ -111,14 +119,7 @@ void Game::payWildWin() {
                     * (100 + diveRewardBonusPct()) / 100;   // DIVE PAY, zero off a dive
     earnFightBits(bits + player_.pet.modTotal(registry_, ModEffect::PostBattleBits));
 
-    // The zone's base XP scaled by the enemy's level against the pet's: punching up pays
-    // more, farming shallow a trickle. An endless zone sets its own base
-    // (wildWinXpBase), and DIVE PAY adds on top inside a dive, where each win has to be
-    // worth the shallow ones the shorter, harder run skipped.
-    const int xp = wildWinXp(wildWinXpBase(walk_.sector),
-                                fight_.combat.enemy().level, player_.pet.level) *
-                      (100 + diveRewardBonusPct()) / 100;
-    addFightXp(xp);
+    addFightXp(wildWinXpOver(fight_.combat.enemy().level));
 
     rollWildWinDrops();
     log_.push(LogEventType::CombatWon, "WON BATTLE");

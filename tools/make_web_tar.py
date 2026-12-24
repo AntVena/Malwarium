@@ -21,8 +21,12 @@ The shape the device requires (src/core/net/tar_reader.h):
     payload that exists solely to describe metadata nothing here reads.
   * Files at the archive's TOP LEVEL, no leading `web/` or `./` component: the
     device supplies the extraction root, so the archive must not name one.
-  * Names within 100 bytes, the USTAR field the reader parses into TarEntry::name.
-    Python raises rather than truncating, which is the failure we want.
+  * VERSION is the LAST entry. It is what says which bundle a card holds, so an
+    unpack that dies part-way has to leave the old one standing, or the card
+    claims a bundle it only has some of and is never offered the rest.
+  * Names shorter than the 100-byte USTAR field the reader parses into
+    TarEntry::name. Python would split a longer one across a second field nothing
+    here reads, so it is refused below.
 
 Usage: make_web_tar.py <source-dir> <out.tar>
 """
@@ -86,7 +90,10 @@ def build(src, out):
     # Sorting is what makes the ORDER reproducible; os.walk's is filesystem order,
     # which differs between machines even when the contents match.
     dirs.sort()
-    files.sort()
+    files.sort(key=lambda f: (f[0] == "VERSION", f[0]))
+    for name in dirs + [f[0] for f in files]:
+        if len(name.encode()) >= 100:
+            sys.exit(f"error: {name} is too long a path for the device to read")
 
     with tarfile.open(out, "w", format=tarfile.USTAR_FORMAT) as tar:
         for d in dirs:

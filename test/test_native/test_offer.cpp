@@ -31,6 +31,20 @@ void test_dive_gear_pays_a_bonus() {
     CHECK(g.diveRewardBonusPct() == 0);
 }
 
+// The walk's XP rate counts DIVE PAY. Both dives start at the same depth, so the pay is all
+// that parts them, to within the rounding of one win's XP.
+void test_dive_pay_shows_in_the_xp_rate() {
+    Game g = divingReadyGame();
+    g.startDeepWebDive();
+    const int bare = g.exploreXpEfficiencyPct();
+    stopExplore(g);
+    g.inventory().add("deep_learning_module", 1);  // +50
+    useItem(g, "deep_learning_module");
+    g.startDeepWebDive();
+    CHECK(g.diveRewardBonusPct() == 50);
+    CHECK(std::abs(g.exploreXpEfficiencyPct() * 2 - bare * 3) <= 30);
+}
+
 // Without AUTO DIVE GEAR, starting a dive opens DIVE PREP on DIVE NOW, whatever the bag
 // holds: four rows, so stocking more dive items adds nothing to press past. The default
 // loadout arms nothing, so one B dives with nothing spent. C backs out with no dive.

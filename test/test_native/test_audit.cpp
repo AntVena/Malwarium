@@ -232,8 +232,8 @@ void test_handshake_ledger_seed_clamps_to_cap() {
 // own directory.
 namespace {
 struct ScratchLedger {
-    const char* path = "ledger_test.bin";
-    ScratchLedger() { wipe(); }
+    const char* path;
+    explicit ScratchLedger(const char* at = "ledger_test.bin") : path(at) { wipe(); }
     ~ScratchLedger() { wipe(); }
     std::string tmp() const { return ledgerTmpPath(path); }
     void wipe() const { std::remove(path); std::remove(tmp().c_str()); }
@@ -283,6 +283,70 @@ void test_ledgers_join_the_card_to_the_session() {
     CHECK(peers.record(7, hello));
     CHECK(!peers.load(file.path));                              // a blank card
     CHECK(peers.size() == 1 && !peers.record(7, hello));
+}
+
+// Everything the roster knows of an operator is on the card after each meeting, so a reboot
+// lists them as they last were.
+void test_an_operator_met_is_on_the_card() {
+    ScratchLedger file;
+    PeerHello hello;
+    std::strcpy(hello.tag, "GHOSTBYTE");
+    std::strcpy(hello.petName, "Malbear");
+    std::strcpy(hello.crewName, "Deniers");
+    hello.stage = 3;
+    hello.rank = 5;
+    hello.team = CrewTeam::Red;
+    {
+        PeerLedger met;
+        met.load(file.path);
+        met.record(7, hello);
+        met.record(9, PeerHello{});
+        met.record(7, hello);
+    }
+    PeerLedger later;
+    PeerLedger::Entry e;
+    CHECK(later.load(file.path) && later.size() == 2);
+    CHECK(later.lookup(7, &e) && e.timesMet == 2 && e.stage == 3 && e.rank == 5);
+    CHECK(e.team == CrewTeam::Red && std::strcmp(e.tag, "GHOSTBYTE") == 0);
+    CHECK(std::strcmp(e.petName, "Malbear") == 0 && std::strcmp(e.crewName, "Deniers") == 0);
+    CHECK(later.lookup(9, &e) && e.timesMet == 1 && e.team == CrewTeam::Blue);
+
+    // Met more often without the card than with it: that is the later look at them.
+    PeerLedger away;
+    hello.rank = 6;
+    for (int i = 0; i < 3; ++i) away.record(7, hello);
+    CHECK(away.load(file.path) && away.lookup(7, &e) && e.rank == 6 && e.timesMet == 3);
+}
+
+// A card that mounts brings back every list, and each sighting after that is kept on it.
+void test_a_card_brings_back_every_list() {
+    ScratchLedger nets{"ledger_test_nets.bin"};
+    ScratchLedger shakes{"ledger_test_shakes.bin"};
+    ScratchLedger peers{"ledger_test_peers.bin"};
+    const uint8_t mac[6] = {0, 0, 0, 0, 0, 1};
+    {
+        NetworkLedger n;
+        n.load(nets.path);
+        n.recordNew(packBssid(mac), "");
+        n.recordSeenAgain(packBssid(mac), "HOME");   // a hidden name learned later is kept too
+        HandshakeLedger h;
+        h.load(shakes.path);
+        h.insert(2);
+        PeerLedger p;
+        p.load(peers.path);
+        p.record(3, PeerHello{});
+    }
+    Airwaves air;
+    air.loadLedgers({nets.path, shakes.path, peers.path});
+    air.hearNetwork(mac, "HOME", 1000);
+    CrewNetRow row[1];
+    CHECK(air.networkRows(row, 1, 1000) == 1 && row[0].count == 2);
+    CHECK(air.handshakes().contains(2));
+    CHECK(air.roster().size() == 1);
+    NetworkLedger again;
+    NetworkLedger::Entry e;
+    CHECK(again.load(nets.path) && again.lookup(packBssid(mac), &e));
+    CHECK(e.count == 2 && std::strcmp(e.name, "HOME") == 0);
 }
 
 // A list left in the .tmp counts: a power cut between the two steps of a write leaves it
@@ -637,6 +701,9 @@ void test_pcap_writer_stream() {
     CHECK(w.begin(sink));
     CHECK(w.begun());
     CHECK(w.begin(sink));                    // idempotent: no second header
+    uint8_t head[kPcapGlobalHeaderLen];      // what makes the file readable at all
+    writePcapGlobalHeader(head, kPcapSnaplen, kPcapLinkTypeIEEE80211);
+    CHECK(std::equal(head, head + sizeof(head), sink.bytes().begin()));
     CHECK(sink.bytes().size() == static_cast<size_t>(kPcapGlobalHeaderLen));
 
     // A small EAPOL-sized frame writes whole (incl == orig).
@@ -883,6 +950,13 @@ void test_audit_capture_seal_paths() {
     CHECK(ac2.enabled());
     ac2.tick(20 + kAuditRearmCooldownMs);
     CHECK(ac2.phase() == AuditPhase::Armed);
+
+    // A flag won in a duel gets the whole window too, without a capture behind it.
+    AuditCapture won;
+    won.takeHot(500);
+    CHECK(won.broadcasting() && won.hotRemainingMs(500) == kAuditHotBroadcastMs);
+    won.tick(500 + kAuditHotBroadcastMs - 1);
+    CHECK(won.broadcasting());
 }
 
 // The Audit-CAPTURE toggle (save v6) persists across a reboot, default OFF.
@@ -1018,8 +1092,17 @@ void test_eapol_parse_rejects_non_eapol() {
     buf[0] = 0x00;                        // type/subtype -> mgmt beacon-ish
     CHECK(!parseEapolKey(buf, n).isEapolKey);
 
-    // Truncated to the MAC header only: no LLC/EAPOL to read.
-    CHECK(!parseEapolKey(buf, 24).isEapolKey);
+    // Not LLC/SNAP: an encrypted payload that happens to have the ethertype's bytes.
+    n = buildEapolKey(buf, true, ap, kKiM1);
+    buf[24] = 0x00;
+    CHECK(!parseEapolKey(buf, n).isEapolKey);
+
+    // Cut anywhere before the Key Information ends: anyone in range can send one, and
+    // nothing past its length may be read.
+    n = buildEapolKey(buf, true, ap, kKiM1);
+    const uint32_t whole = 24 + 8 + 4 + 3;
+    for (uint32_t cut = 0; cut < whole; ++cut) CHECK(!parseEapolKey(buf, cut).isEapolKey);
+    CHECK(parseEapolKey(buf, whole).isEapolKey);
     // Empty / null are safe.
     CHECK(!parseEapolKey(buf, 0).isEapolKey);
     CHECK(!parseEapolKey(nullptr, 64).isEapolKey);

@@ -436,6 +436,24 @@ void test_crew_picker_offers_networks_in_range() {
                                                              "IN_RANGE") == 0);
 }
 
+// The picker claims the row under the cursor, not the top one.
+void test_home_net_picker_claims_the_row_it_is_on() {
+    Game g{StartMode::Hatched};
+    const uint8_t a[6] = {0x02, 0, 0, 0, 0, 0x0A};
+    const uint8_t b[6] = {0x02, 0, 0, 0, 0, 0x0B};
+    g.registerNetwork(a, "ONE");
+    g.registerNetwork(b, "TWO");
+    enterCfgTarget(g, CfgScreen::Link);
+    for (int i = 0; i < 3; ++i) tapA(g);   // past the three modes
+    tapB(g);
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet);
+    Game::CrewNetRow rows[kNetVisibleCap];
+    CHECK(g.crewNetworkRows(rows, kNetVisibleCap) == 2);
+    tapA(g);
+    tapB(g);
+    CHECK(g.operatorRecord().homeNetworkKey == rows[1].key);
+}
+
 // The regression the reward-queue/snapshot split exists to prevent: a pending queue
 // saturated by a backlog the player never walked off must not hide a network they are
 // standing in front of.

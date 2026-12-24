@@ -574,6 +574,14 @@ void test_update_install_takes_two_yeses() {
     CHECK(!g.updateJob().live());
     CHECK(g.nav() == Game::Nav::Detail);          // C left the confirm, not the screen
 
+    // Backing out on YES forgets it: the next ask is on NO again.
+    g.onButton(press(Button::B));
+    g.onButton(press(Button::A));
+    tapC(g);
+    g.onButton(press(Button::B));
+    g.onButton(press(Button::B));
+    CHECK(!g.updateJob().live());
+
     // A to YES, then B: only now does anything start.
     g.onButton(press(Button::B));
     g.onButton(press(Button::A));
@@ -835,6 +843,7 @@ void test_tar_extracts_a_bundle() {
     CHECK(!extracts(good.substr(0, kTarBlock + 100)));        // cut inside a file
     CHECK(!extracts(tarOf({{"../test_escaped", "x"}}) + kTarEnd));
     CHECK(fileText("test_escaped") == "(none)");
+    std::remove("test_escaped");   // one that did escape must not fail the next run as well
     CHECK(!extractTar("test_no_such.tar", "test_bundle"));
 
     for (const char* p : {"test_bundle/data/deep/a.js", "test_bundle/index.html",
@@ -946,6 +955,20 @@ void test_manifest_rejects_junk_and_unusable_rows() {
             CHECK(false);   // a prefix of the manifest parsed as complete
             break;
         }
+    }
+
+    // Broken before the list is reached, or a list that is not one.
+    for (const char* bad : {"[\"artifacts\"]", "{\"a\":tru\\", "{artifacts:[]}",
+                            "{\"artifacts\":{}}", "{\"artifacts\":[1]}"})
+        CHECK(parseOf(m, bad) == ManifestParse::Malformed);
+    // A field of the wrong kind is a broken row, whatever follows it.
+    for (const char* bad : {"\"code\":\"4\"", "\"code\":4294967296", "\"id\":7",
+                            "\"id\":\"fir\\nmware\""}) {
+        const std::string row = std::string("{\"artifacts\":[{\"id\":\"firmware\","
+            "\"version\":\"1\",\"code\":1,\"url\":\"https://x/y\",\"size\":10,"
+            "\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",")
+            + bad + "}]}";
+        CHECK(parseOf(m, row.c_str()) == ManifestParse::Malformed);
     }
 
     // An empty publish is its own answer, distinct from a broken one.

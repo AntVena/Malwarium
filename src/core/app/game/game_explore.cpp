@@ -154,18 +154,14 @@ int Game::wildWinXpBase(int sector) {
 }
 
 int Game::exploreXpEfficiencyPct() const {
-    // Run the flat base through the SAME chain a wild win pays through
-    // (game_combat.cpp's wild-win branch → addCombatXp), rather than restating the
-    // arithmetic: a rate that stops matching what the walk actually banks is worse than
-    // no readout at all. The one term left out is the depth-keyed Bits bonus, which is
-    // not XP.
+    // The same steps a wild win pays through (payWildWin, then Pet::gainXp): a rate that
+    // stops matching what the walk actually banks is worse than no readout at all.
     //
     // The rate is stated as a percentage of the FLAT base every zone is measured against
     // (kWildWinXpReward) while the payout runs on the armed zone's own base, so a zone
     // that pays a multiple of the flat one reads as that multiple instead of flattening
     // back to 100% against itself.
     const int base = kWildWinXpReward;
-    const int zoneBase = wildWinXpBase(walk_.sector);
     // Keyed off the armed sector rather than walk_.zone(), so a walk that has since been
     // stopped still reads as the zone it was aimed at.
     int enemyLevel;
@@ -178,8 +174,7 @@ int Game::exploreXpEfficiencyPct() const {
                       : walk_.sub >= kExplSubAreas ? kExplSubAreas - 1 : walk_.sub;
         enemyLevel = bandedLevel(ladderBandCentre(a, sub), player_.pet.level);
     }
-    const int xp = player_.pet.xpWorth(
-        applyCombatXpBonus(wildWinXp(zoneBase, enemyLevel, player_.pet.level)));
+    const int xp = player_.pet.xpWorth(applyCombatXpBonus(wildWinXpOver(enemyLevel)));
     return (xp * 100 + base / 2) / base;      // rounded, so a small trim still shows
 }
 

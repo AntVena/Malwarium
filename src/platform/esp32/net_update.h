@@ -82,7 +82,6 @@ public:
 #if UPDATE_ENABLED
         if (!game_) return;
         if (!game_->updateJob().live()) {   // no job, or the last one already finished
-            ran_ = false;
             waitStartMs_ = 0;
             phase_ = Phase::Start;
             meter_ = DownloadMeter{};
@@ -94,7 +93,6 @@ public:
             return;
         }
         const bool installing = game_->updateJob().target() != UpdateTarget::None;
-        if (ran_ && !installing) return;   // a check gets exactly one fetch
 
         if (!online()) {
             const NetStatus& ns = game_->updateJob().net();
@@ -107,9 +105,10 @@ public:
             return;
         }
 
+        waitStartMs_ = 0;
+
         if (!installing) {
-            ran_ = true;
-            runCheck();
+            runCheck();   // one fetch, and it always ends the job
             return;
         }
         // An install runs a chunk at a time so the panel keeps repainting; each
@@ -472,7 +471,6 @@ private:
     }
 
     void finishFail(UpdateFail why) {
-        ran_ = true;
         UpdateStatus st;
         st.state = UpdateState::Failed;
         st.fail = why;
@@ -480,7 +478,6 @@ private:
     }
 
     UpdateSource source_;
-    bool ran_ = false;
     uint32_t waitStartMs_ = 0;
 
     // Install-in-flight state. Reset by service() the moment no job is live, so a

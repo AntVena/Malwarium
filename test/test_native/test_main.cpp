@@ -433,6 +433,7 @@ int g_failures = 0;
     RUN(test_rig_services_switchboard)            \
     RUN(test_rig_service_info_on_hold_b)          \
     RUN(test_dive_gear_pays_a_bonus)              \
+    RUN(test_dive_pay_shows_in_the_xp_rate)              \
     RUN(test_dive_prep_offer)                     \
     RUN(test_dive_loadout_stands)                 \
     RUN(test_a_lockout_ends_a_cabinets_run) \
@@ -745,6 +746,8 @@ int g_failures = 0;
     RUN(test_handshake_ledger_dedup_and_rotation) \
     RUN(test_handshake_ledger_seed_clamps_to_cap) \
     RUN(test_ledgers_join_the_card_to_the_session) \
+    RUN(test_a_card_brings_back_every_list) \
+    RUN(test_an_operator_met_is_on_the_card) \
     RUN(test_ledger_load_recovers_a_stranded_write) \
     RUN(test_network_ledger_in_top_n)             \
     RUN(test_network_discovery_repeat_familiar_vs_home_turf) \
@@ -957,6 +960,7 @@ int g_failures = 0;
     RUN(test_crew_detail_gates_enlist_on_the_home_net)  \
     RUN(test_crew_exploit_descriptions_resolve_and_fit) \
     RUN(test_crew_picker_offers_networks_in_range)   \
+    RUN(test_home_net_picker_claims_the_row_it_is_on) \
     RUN(test_crew_picker_unaffected_by_saturated_reward_queue)   \
     RUN(test_crew_picker_drops_networks_out_of_range)   \
     RUN(test_crew_screen_raises_scan_without_touching_config) \
