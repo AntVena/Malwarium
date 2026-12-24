@@ -61,7 +61,7 @@ ProseRow Game::hatchBriefLeadRow() const {
 void Game::careAttention(unsigned& attention, unsigned& urgent) const {
     attention = 0;
     urgent = 0;
-    if (!pet_.creature || pet_.inEggPhase()) return;
+    if (!pet_.hatched()) return;
     // Each vital names the ONE slot that fixes it, so the shelf points at the remedy
     // rather than at a readout: food is in ITEMS, a defrag or AV scan in MAINT, and the
     // arcade is the one place Happiness can be bought back on demand. With no meal in
@@ -133,7 +133,7 @@ bool Game::holdsVaultItem() const {
 }
 
 bool Game::openCareTipIfDue() {
-    if (!pet_.creature || pet_.inEggPhase()) return false;
+    if (!pet_.hatched()) return false;
     const std::optional<Tip> tip = careTipDue();
     if (!tip) return false;
     // This card covers what an error is as well, so the first-error card is spent with it.
@@ -162,8 +162,7 @@ std::vector<Game::Tip> Game::replayableTips() const {
 }
 
 int32_t Game::failingLeftMs() const {
-    if (!pet_.creature || pet_.inEggPhase() ||
-        pet_.model.careBranch() != CareBranch::Dying) return -1;
+    if (!pet_.hatched() || pet_.model.careBranch() != CareBranch::Dying) return -1;
     return static_cast<int32_t>(pet_.dying.leftMs());
 }
 

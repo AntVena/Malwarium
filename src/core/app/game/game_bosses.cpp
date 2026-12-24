@@ -189,8 +189,6 @@ void Game::finishBossRound() {
     if (!(clearedArea && fireStoryPair(sector, StoryBeat::BossOutro,
                                        StoryBeat::AreaOutro, StoryThen::Walk)))
         returnToExplore();                           // back to the idle habitat
-    dirty_ = true;
-    markSaveDirty();
     persistSave();
 }
 

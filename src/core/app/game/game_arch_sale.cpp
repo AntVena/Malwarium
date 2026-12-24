@@ -64,12 +64,11 @@ const char* Game::archSaleBlocker(SaleOffer offer, const SaveStoredPet& sold) co
         case SaleOffer::Bits:
             return nullptr;
         case SaleOffer::Reimage:
-            if (!pet_.creature || pet_.inEggPhase() || !sameId(pet_.creature->id,
-                                                               sold.id)) return "NEED TWIN ACTIVE";
+            if (!pet_.hatched() || !sameId(pet_.creature->id, sold.id)) return "NEED TWIN ACTIVE";
             if (!reimageScript(pet_.creature)) return "NO SCRIPT FORM";
             return nullptr;
         case SaleOffer::Hotfix:
-            if (!pet_.creature || pet_.inEggPhase()) return "NO ACTIVE PET";
+            if (!pet_.hatched()) return "NO ACTIVE PET";
             if (pet_.model.careMistakes() <= 0) return "ACTIVE HAS NONE";
             return nullptr;
     }

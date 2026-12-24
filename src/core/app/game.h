@@ -1029,9 +1029,7 @@ public:
     // must not pin the radio (and, through radioScreenOpen, the panel) awake for as
     // long as nobody presses a button.
     bool pvpSessionLive() const { return pvp_ && pvp_->phase != PvpPhase::Result; }
-    // True while a duel is actually resolving, which is what makes the Combat screen
-    // suppress the A+C Exploit picker and the C flee: both would pause or end THIS
-    // device's copy of a fight the other device is still playing out.
+    // True while a duel is actually resolving.
     bool pvpFighting() const { return pvpPhase() == PvpPhase::Fighting; }
     // Which side of Combat the local pet occupies. The HOST is always player_ on both
     // devices (core/model/pvp_battle.h), so the guest's own pet is the enemy_ row and
@@ -1816,7 +1814,7 @@ private:
     // ItemsHost: the ITEMS screen's way back into the game (game_items.cpp).
     void returnToLockout() override;
     // FightScreenHost: the Combat screen's way back into the game (game_combat.cpp).
-    // The rest of it is public above (fight, pvpFighting, stageScene, playSound, ...)
+    // The rest of it is public above (fight, stageScene, playSound, ...)
     // or the fight's own lifecycle below (advanceCombatTurn, finishCombat, ...).
     Fight& liveFight() override { return fight_; }
     const SpriteData* petSprite() const override;   // also WifiHost's

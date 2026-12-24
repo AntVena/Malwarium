@@ -151,8 +151,7 @@ void Game::advanceCombatTurn() {
 }
 
 bool Game::exploreFightLive() const {
-    return walk_.active && nav_ == Nav::Combat &&
-           (fight_.caller == FightCaller::Wild || fight_.caller == FightCaller::Boss);
+    return walk_.active && nav_ == Nav::Combat && fight_.againstTheWorld();
 }
 
 void Game::playCombatTurnSound() {
@@ -200,30 +199,25 @@ void Game::consumeCombatItem(const char* id) {
 
 void Game::finishCombat() {
     fightScreen_.shutPanel();   // the next fight opens with the panel shut
-    // A duel has its own result path (the verdict card and its sound, a log line, and for a
-    // flag duel the flag changing hands), so it hands off before applyCombatResult() the
-    // same way a boss round does.
-    if (pvpFighting()) { finishPvpBattle(); return; }
-    if (fight_.combat.outcome() == Combat::Outcome::Win) playSound(Sound::BattleWin);
-    else if (fight_.combat.lostOrDrawn()) playSound(Sound::BattleLose);
-    // A boss/gauntlet round has its own result path (advance/clear/fail + the
-    // lump) with no wild loot rolls: hand off before applyCombatResult().
-    if (fight_.caller == FightCaller::Boss) { finishBossRound(); return; }
-    // An arena bout advances a bracket instead of paying a fight (game_tourney.cpp):
-    // Safe stakes, no loot rolls, and nothing but the title pays. Same hand-off shape.
-    if (fight_.caller == FightCaller::Tourney) { finishTourneyMatch(); return; }
-    applyCombatResult();
-    // Return to the caller, never a fixed layer. Sim-Battle returns to the
-    // LOADOUT hub; a wild encounter returns to the idle habitat (explore-mode),
-    // not the EXPL list or the carousel.
-    if (fight_.caller == FightCaller::Wild) {
-        settleWildFight();
-    } else {
-        // Sim-Battle came from PRACTISE, so it returns to the LOADOUT hub with that
-        // row still focused.
-        leaveLoadoutTab();
+    if (!fight_.isDuel()) {   // a duel's verdict card has its own sounds
+        if (fight_.combat.outcome() == Combat::Outcome::Win) playSound(Sound::BattleWin);
+        else if (fight_.combat.lostOrDrawn()) playSound(Sound::BattleLose);
     }
-    dirty_ = true;
+    // Each caller settles its own fight and returns to where it was opened. Only a wild
+    // and a Sim fight go through applyCombatResult.
+    switch (fight_.caller) {
+        case FightCaller::Duel: finishPvpBattle(); return;
+        case FightCaller::Boss: finishBossRound(); return;
+        case FightCaller::Tourney: finishTourneyMatch(); return;
+        case FightCaller::Wild:
+            applyCombatResult();
+            settleWildFight();
+            break;
+        case FightCaller::Sim:
+            applyCombatResult();
+            leaveLoadoutTab();   // the hub, on the PRACTISE row it came from
+            break;
+    }
     persistSave();
 }
 
@@ -289,11 +283,8 @@ void Game::advanceWalkStreak() {
 }
 
 bool Game::combatCanTeach() const {
-    // Only a fight against something the world owns. A duel or arena bout fights another
-    // operator's pet and a Sim fights a dummy. Neither rolls a drop, so neither shows
-    // anything to win.
-    return !pvpFighting() &&
-           (fight_.caller == FightCaller::Wild || fight_.caller == FightCaller::Boss);
+    // A duel, an arena bout and a Sim roll no drop, so none shows anything to win.
+    return fight_.againstTheWorld();
 }
 
 bool Game::combatOutroEligible() const {

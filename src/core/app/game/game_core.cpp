@@ -68,7 +68,7 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
 
 bool Game::petReplicates() const {
     // an egg has no copies; nor has an empty save
-    if (!pet_.creature || pet_.inEggPhase()) return false;
+    if (!pet_.hatched()) return false;
     const CreatureLine* line = registry_.creatureLine(pet_.creature->line);
     return line && hasLinePassive(line->passives, LinePassive::Replication);
 }
@@ -131,7 +131,7 @@ bool Game::tickModelClocks(uint32_t nowMs) {
     // walked to accelerate its hatch).
     if (nowMs_ > lastModelMs_) {
         const uint32_t elapsed = nowMs_ - lastModelMs_;
-        if (pet_.creature && !pet_.inEggPhase())
+        if (pet_.hatched())
             tickHungerAndAwardXp(elapsed);      // no pet (empty save / line-select): nothing decays
         // Bandwidth regenerates slowly over real active time, whether or not
         // EXPL is open, so a walk cannot be farmed in one sitting but recovers
@@ -243,15 +243,11 @@ void Game::stepCombatBeat() {
     // press B, so hold it ~3s then auto-dismiss back to the habitat (finishCombat
     // advances the streak / cancels on a loss) or straight into the gauntlet's next round
     // (finishBossRound). Sim fights stay player-driven, with nothing automatic.
-    if (walk_.active &&
-        (fight_.caller == FightCaller::Wild || fight_.caller == FightCaller::Boss) &&
-        fight_.resultBeat >= kExploreRevealHoldBeats) {
-        finishCombat();
-    }
     // A flag duel too: the holder never asked for it and may not be looking, and the flag
     // cannot bank until it closes.
-    else if (pvpFighting() && pvp_->staked() && fight_.resultBeat >= kExploreRevealHoldBeats)
-        finishCombat();
+    const bool handsOff = (walk_.active && fight_.againstTheWorld()) ||
+                          (fight_.isDuel() && pvp_->staked());
+    if (handsOff && fight_.resultBeat >= kExploreRevealHoldBeats) finishCombat();
 }
 
 // Explore-mode: while resting on the BARE idle habitat, the game auto-steps a guaranteed

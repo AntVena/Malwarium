@@ -134,7 +134,7 @@ void Game::hearHomeFlag() {
         const Deadline ends = Deadline::in(near[i]->lastSeenMs, h.flagSecs * 1000u);
         if (!homeFlagHeld(h) || !ends.pending(nowMs_)) continue;
         linkWatch_.notePlay(nowMs_);
-        if (!peerFlagOpen(near[i]->key, nullptr) || !pet_.creature || pet_.inEggPhase()) continue;
+        if (!peerFlagOpen(near[i]->key, nullptr) || !pet_.hatched()) continue;
         HomeFlag f;
         f.holder = near[i]->key;
         f.nonce = h.flagNonce;

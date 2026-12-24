@@ -67,7 +67,7 @@ const char* Game::usbPortGate(const ItemDef& d) const {
     // stretch and a Daemon has no boundary left, so neither is ever a soak's stage.
     if (itemEvolveSoakFactor(d) <= 0) return nullptr;
     const bool late = itemSoakReachesScript(d);
-    if (pet_.creature && !pet_.inEggPhase()) {
+    if (pet_.hatched()) {
         const Stage stage = pet_.creature->stage;
         if (stage == Stage::Process || (late && stage == Stage::Script)) return nullptr;
     }

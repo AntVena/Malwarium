@@ -60,6 +60,17 @@ struct Fight {
     int introLeft = 0;
     FightResult result;
 
+    // Against something the world owns, rather than another operator's pet or a dummy: it
+    // rolls drops, it may show one to be won, and a walk dismisses its verdict by itself.
+    bool againstTheWorld() const {
+        return caller == FightCaller::Wild || caller == FightCaller::Boss;
+    }
+    bool isDuel() const { return caller == FightCaller::Duel; }
+    // Another pet in the rival's seat, and no fleeing it: a duel is also being played on
+    // the other device, and forfeiting a bracket mid-match would let a losing draw be
+    // replayed.
+    bool petVersusPet() const { return isDuel() || caller == FightCaller::Tourney; }
+
     // The caller then opens `combat` (Combat::begin, or beginPvpBattle for a duel).
     static Fight started(FightCaller caller) {
         Fight f;

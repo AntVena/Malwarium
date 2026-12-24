@@ -820,7 +820,6 @@ struct FightScreenProbe : FightScreenHost, ScreenHostProbe {
     int turns = 0, finishes = 0, turnSounds = 0;
     const Fight& fight() const override { return run; }
     Fight& liveFight() override { return run; }
-    bool pvpFighting() const override { return false; }
     bool combatLocalIsEnemySide() const override { return false; }
     const PvpSession* pvpSession() const override { return nullptr; }
     void duelSides(DuelCardSide*, DuelCardSide*) const override {}

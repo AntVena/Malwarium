@@ -163,6 +163,8 @@ struct Pet {
     bool inEggPhase() const {
         return creature && creature->stage == Stage::BootSector && bootHatchRemainMs > 0;
     }
+    // A creature out of its egg: there is a pet to care for, fight and evolve.
+    bool hatched() const { return creature && !inEggPhase(); }
 
     // Take an item's `ms` off the incubation clock, down to the reveal window and no
     // further: the last stretch is where the player cracks the shell by hand, so a cut

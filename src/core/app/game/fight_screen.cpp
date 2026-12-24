@@ -59,7 +59,7 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
     // desync the pair: the Exploit picker stops the clock for a human, and fleeing ends
     // a fight the opponent is still playing. Both are inert for the duration.
     // beginPvpBattle grants zero Exploit uses, and this blocks the input side.
-    const bool duel = host.pvpFighting();
+    const bool duel = host.fight().isDuel();
 
     // A+C opens the Exploit picker: the chord arrives here because
     // onButton bypasses its early-out in the combat state. The picker lists the
@@ -82,14 +82,11 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
     }
     // Auto-play: A fast-forwards the current beat, C flees / quits. A fast-forward is
     // safe in a duel (it only advances THIS screen's playback of an already-decided
-    // fight), but fleeing is not (see `duel` above). ...and an arena bout is the
-    // second fight with no exit: forfeiting a bracket mid-match would let a losing
-    // draw be replayed, which is the whole stake gone. The way out of the arena is
-    // the bracket screen, before a match starts.
-    const bool noExit = duel || host.fight().caller == FightCaller::Tourney;
+    // fight), but fleeing is not, nor is it from an arena bout, whose way out is the
+    // bracket screen before a match starts (Fight::petVersusPet).
     if (ev.button == Button::A) {
         host.advanceCombatTurn();
-    } else if (ev.button == Button::C && !noExit) {
+    } else if (ev.button == Button::C && !host.fight().petVersusPet()) {
         combat.flee();
         host.playCombatTurnSound();   // a failed flee hands the rival a free swing
     }
@@ -187,7 +184,7 @@ void FightScreen::draw(Framebuffer& fb, const FightScreenHost& host) const {
     // In a duel BOTH combatants are remote-describable pets, so the player-side sprite
     // comes from the fight: on a guest's screen the player_ slot holds the HOST's
     // creature (core/model/pvp_battle.h).
-    const bool duel = host.pvpFighting();
+    const bool duel = host.fight().isDuel();
     const SpriteData* ps = duel ? registry.sprite(combat.player().spriteName)
                                 : host.petSprite();
     const SpriteData* es = registry.sprite(combat.enemy().spriteName);
@@ -198,15 +195,11 @@ void FightScreen::draw(Framebuffer& fb, const FightScreenHost& host) const {
     // would desync the two devices.
     CombatSides sides;
     if (duel) {
-        sides.rivalLabel = "RIVAL";
         sides.localLabel = "YOU";
         sides.localIsEnemySide = host.combatLocalIsEnemySide();
     }
-    // An arena bout is the other pet-vs-pet fight, and the other one with no way out,
-    // so it borrows the duel's caption for the opposite seat and drops the RUN hint.
-    const bool arena = host.fight().caller == FightCaller::Tourney;
-    if (arena) sides.rivalLabel = "RIVAL";
-    sides.canRun = !duel && !arena;
+    if (host.fight().petVersusPet()) sides.rivalLabel = "RIVAL";
+    sides.canRun = !host.fight().petVersusPet();
 
     // The beaten rival's outro, over the beats finishCombat() holds the result for.
     // WHICH fights get one is combatOutroEligible(): shared with the tick, which has
