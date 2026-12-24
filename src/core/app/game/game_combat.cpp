@@ -83,10 +83,10 @@ Combatant Game::buildPlayerCombatant() {
 }
 
 void Game::openFight(FightCaller caller, const Combatant& p, const Combatant& e,
-                     const FightTerms& terms) {
+                     Combat::Terms terms) {
     fight_ = Fight::started(caller);
-    fight_.combat.begin(p, e, terms.stakes, terms.seed, terms.opener, terms.carryHealth,
-                        exploitUsesPerBattle());
+    terms.exploitUses = exploitUsesPerBattle();
+    fight_.combat.begin(p, e, terms);
     showFight();
 }
 

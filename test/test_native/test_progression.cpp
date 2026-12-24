@@ -467,7 +467,7 @@ static int medianExchanges(const Combatant& player, const CombatEnemy& enemySpec
     for (uint32_t s = 1; s <= 200; ++s) {
         Combatant e = makeEnemyCombatant(reg, enemySpec);
         Combat cb;
-        cb.begin(player, e, Combat::Stakes::Live, s * 2654435761u + 1);
+        cb.begin(player, e, {Combat::Stakes::Live, s * 2654435761u + 1});
         int turns = 0, guard = 0;
         while (cb.outcome() == Combat::Outcome::Ongoing && guard++ < 5000)
             if (cb.step()) ++turns;
@@ -529,7 +529,7 @@ void test_wild_encounter_challenge_buff() {
     for (uint32_t s = 1; s <= 200; ++s) {
         Combatant pc = p;
         Combatant e = makeEnemyCombatant(r, wildMalbeast(1, s % 2));
-        Combat cb; cb.begin(pc, e, Combat::Stakes::Live, s * 2654435761u + 1);
+        Combat cb; cb.begin(pc, e, {Combat::Stakes::Live, s * 2654435761u + 1});
         int g = 0;
         while (cb.outcome() == Combat::Outcome::Ongoing && g++ < 5000) cb.step();
         if (cb.outcome() == Combat::Outcome::Win) {
@@ -555,7 +555,7 @@ static int wildWinPct(const Combatant& player, const CombatEnemy& spec,
     for (uint32_t s = 1; s <= (uint32_t)N; ++s) {
         Combatant p = player;
         Combatant e = makeEnemyCombatant(reg, spec);
-        Combat cb; cb.begin(p, e, Combat::Stakes::Live, s * 2654435761u + 1);
+        Combat cb; cb.begin(p, e, {Combat::Stakes::Live, s * 2654435761u + 1});
         int g = 0;
         while (cb.outcome() == Combat::Outcome::Ongoing && g++ < 5000) cb.step();
         if (cb.outcome() == Combat::Outcome::Win) ++wins;
@@ -750,7 +750,7 @@ void test_ransomware_stacking() {
     atk.setLine(r, "ransomware"); atk.stage = Stage::Process;
     atk.moves.push_back(r.move("payload_drop"));
     Combatant dummy = mkCombatant(r, "D", 500, 3, {"quick_jab"});
-    Combat cb; cb.begin(atk, dummy, Combat::Stakes::Safe, 4242);
+    Combat cb; cb.begin(atk, dummy, {Combat::Stakes::Safe, 4242});
     int firstHit = -1, lastHit = 0;
     for (int i = 0; i < 80 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
         const bool pturn = cb.playerTurnNext();
@@ -772,7 +772,7 @@ void test_ransomware_stacking() {
         def.setLine(r, "ransomware"); def.stage = Stage::Process; def.defenseMultPct = 200;
         def.moves.push_back(r.move(moveId));
         Combatant poke = mkCombatant(r, "P", 300, 1, {"quick_jab"});
-        Combat cd; cd.begin(def, poke, Combat::Stakes::Safe, 99);
+        Combat cd; cd.begin(def, poke, {Combat::Stakes::Safe, 99});
         cd.step();                                      // faster defender braces first
         const int afterOne = cd.player().stackDefenseBonus;
         const int guard = cd.player().guard;
@@ -812,7 +812,7 @@ void test_ransom_note() {
     Combatant p = makeRansomer("ransomware", Stage::BootSector, 1);
     p.ransomArmed = true;
     Combatant e = mkCombatant(r, "E", 5000, 20, {"quick_jab"});
-    Combat cb; cb.begin(p, e, Combat::Stakes::Safe, 4242);
+    Combat cb; cb.begin(p, e, {Combat::Stakes::Safe, 4242});
     CHECK(cb.player().ransomArmed);                     // begin() kept the handed-in window
     cb.step();
     const int held = cb.lastDamage();
@@ -852,7 +852,7 @@ void test_ransom_note() {
     Combatant s = makeRansomer("ransomware", Stage::BootSector, 1);
     s.ransomArmed = true;
     Combatant st = mkCombatant(r, "E", 5000, 20, {"system_hang"});   // lockTurns rider
-    Combat cs; cs.begin(s, st, Combat::Stakes::Safe, 11);
+    Combat cs; cs.begin(s, st, {Combat::Stakes::Safe, 11});
     cs.step();
     CHECK(cs.player().ransomPool > 0);                  // damage held...
     CHECK(cs.player().lockedTurnsLeft > 0);             // ...stun applied anyway
@@ -864,7 +864,7 @@ void test_ransom_note() {
     for (uint32_t seed = 1; seed <= 60; ++seed) {
         Combatant d = makeRansomer("ransomware", Stage::Daemon, 10);
         Combatant o = mkCombatant(r, "E", 5000, 10, {"quick_jab"});
-        Combat cd; cd.begin(d, o, Combat::Stakes::Safe, seed * 2654435761u + 1);
+        Combat cd; cd.begin(d, o, {Combat::Stakes::Safe, seed * 2654435761u + 1});
         int dealt = 0; bool sawHold = false, sawBill = false;
         for (int i = 0; i < 80 && cd.outcome() == Combat::Outcome::Ongoing; ++i) {
             cd.step();
@@ -886,7 +886,7 @@ void test_ransom_note() {
     for (uint32_t seed = 1; seed <= 20 && !enemySideHeld; ++seed) {
         Combatant plain = mkCombatant(r, "P", 5000, 10, {"quick_jab"});
         Combatant far = makeRansomer("ransomware", Stage::Daemon, 10);
-        Combat cx; cx.begin(plain, far, Combat::Stakes::Safe, seed * 40503u + 7);
+        Combat cx; cx.begin(plain, far, {Combat::Stakes::Safe, seed * 40503u + 7});
         int dealt = 0;
         for (int i = 0; i < 60 && cx.outcome() == Combat::Outcome::Ongoing; ++i) {
             cx.step();
@@ -901,14 +901,14 @@ void test_ransom_note() {
     //     before any rng draw, so a fight without the line replays identically.
     Combatant q = makeRansomer(nullptr, Stage::Daemon, 10);
     Combatant e1 = mkCombatant(r, "E", 200, 8, {"buffer_overflow"});
-    Combat a; a.begin(q, e1, Combat::Stakes::Safe, 777);
+    Combat a; a.begin(q, e1, {Combat::Stakes::Safe, 777});
     while (a.outcome() == Combat::Outcome::Ongoing) {
         a.step();
         CHECK(!a.lastRansomed());
         CHECK(a.player().ransomPool == 0);
     }
     Combat c2; c2.begin(makeRansomer(nullptr, Stage::Daemon, 10), e1,
-                        Combat::Stakes::Safe, 777);
+                        {Combat::Stakes::Safe, 777});
     while (c2.outcome() == Combat::Outcome::Ongoing) c2.step();
     CHECK(a.player().health == c2.player().health);    // identical replay
 }
@@ -930,7 +930,7 @@ void test_ransom_note_shows_up_in_pve() {
         Combat c;
         c.begin(makePlayerCombatant(r, *pet, ml, mods),
                 makeEnemyCombatant(r, simDummy(0)),        // the softest fight in the game
-                Combat::Stakes::Safe, s * 2654435761u + 17);
+                {Combat::Stakes::Safe, s * 2654435761u + 17});
         for (int i = 0; i < 300 && c.outcome() == Combat::Outcome::Ongoing; ++i) {
             c.step();
             if (c.player().ransomPool > 0) { ++fightsWithPool; break; }
@@ -1511,8 +1511,8 @@ void test_evolution_branch_mechanics() {
     // Same enemy + seed: the Bad-branch deals strictly more damage over the run.
     CombatEnemy tank{"Tank", "SPR_PET_CACHEMUTT", 3, 500, 1, {"quick_jab"}};
     Combat combGood, combBad;
-    combGood.begin(cg, makeEnemyCombatant(r, tank), Combat::Stakes::Safe, 4242);
-    combBad.begin(cb, makeEnemyCombatant(r, tank), Combat::Stakes::Safe, 4242);
+    combGood.begin(cg, makeEnemyCombatant(r, tank), {Combat::Stakes::Safe, 4242});
+    combBad.begin(cb, makeEnemyCombatant(r, tank), {Combat::Stakes::Safe, 4242});
     for (int i = 0; i < 8; ++i) { combGood.step(); combBad.step(); }
     CHECK(combBad.enemy().health < combGood.enemy().health);  // glass cannon hits harder
 

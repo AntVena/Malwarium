@@ -273,8 +273,8 @@ void test_trojan_combat() {
         e.defense = 100;                           // half, on the Defence curve
         Combatant pPierce = mkCombatant(r, "P", 100, 20, {"backdoor_breach"});
         Combatant pPlain  = mkCombatant(r, "P", 100, 20, {"packet_storm"});
-        Combat a; a.begin(pPierce, e, Combat::Stakes::Safe, 42); a.step();
-        Combat b; b.begin(pPlain,  e, Combat::Stakes::Safe, 42); b.step();
+        Combat a; a.begin(pPierce, e, {Combat::Stakes::Safe, 42}); a.step();
+        Combat b; b.begin(pPlain,  e, {Combat::Stakes::Safe, 42}); b.step();
         CHECK(a.enemy().health == 100 - 16);      // pierce ignored the whole rating
         CHECK(b.enemy().health == 100 - 6);        // plain hit was halved
     }
@@ -286,7 +286,7 @@ void test_trojan_combat() {
     {
         Combatant p = mkCombatant(r, "P", 100, 10, {"logic_bomb"});
         Combatant e = mkCombatant(r, "E", 100, 10, {"packet_storm"});  // power 12
-        Combat cb; cb.begin(p, e, Combat::Stakes::Safe, 42);
+        Combat cb; cb.begin(p, e, {Combat::Stakes::Safe, 42});
         cb.step();                                 // player arms the trap
         CHECK(cb.player().trojanTrapCount == 1);
         cb.step();                                 // enemy hits -> trap springs
@@ -301,7 +301,7 @@ void test_trojan_combat() {
         Combatant nonTrojan = mkCombatant(r, "P", 100, 10, {"quick_jab"});
         Combatant trojan = mkCombatant(r, "P", 100, 10, {"quick_jab"});
         trojan.setLine(r, "trojan");
-        Combat cb; cb.begin(nonTrojan, nonTrojan, Combat::Stakes::Safe, 1);
+        Combat cb; cb.begin(nonTrojan, nonTrojan, {Combat::Stakes::Safe, 1});
         CHECK(cb.execOverrideChance(nonTrojan) == 0);
         CHECK(cb.execOverrideChance(trojan) == kExecOverrideBasePct);
         trojan.trojanTraps[trojan.trojanTrapCount++] = r.move("logic_bomb");   // +10

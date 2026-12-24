@@ -225,7 +225,7 @@ void test_camo_holds_through_a_counter_strike() {
     {
         Combatant p = mkCombatant(reg, "P", 400, 1, {"quick_jab"});
         Combatant e = mkCombatant(reg, "E", 400, 20, {"quick_jab"});
-        c.begin(p, e, Combat::Stakes::Safe, 7);
+        c.begin(p, e, {Combat::Stakes::Safe, 7});
         for (int i = 0; i < 40; ++i) {
             c.step();
             if (c.lastWasStrike() && !c.lastByPlayer()) break;
@@ -275,7 +275,7 @@ void test_borrowed_colours_outlive_the_rivals_turn() {
         CHECK(p.polymorphic);                        // the row really is a wildcard
         Combatant e = mkCombatant(reg, "E", 4000, 25, {"quick_jab"});
         Combat c;
-        c.begin(p, e, Combat::Stakes::Safe, seed);
+        c.begin(p, e, {Combat::Stakes::Safe, seed});
 
         // Walk the fight. After each of the PET's own casts, whose colours it is in is
         // that cast's answer; after everything else (every blow the rival lands in

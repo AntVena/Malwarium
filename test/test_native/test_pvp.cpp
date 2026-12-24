@@ -829,7 +829,7 @@ void test_combat_strike_mark_travels_toward_its_target() {
         Combatant p = mkCombatant(reg, "P", 400, 20, {"quick_jab"});
         Combatant e = mkCombatant(reg, "E", 400, 1, {"quick_jab"});
         Combat c;
-        c.begin(p, e, Combat::Stakes::Safe, 7);
+        c.begin(p, e, {Combat::Stakes::Safe, 7});
         for (int i = 0; i < 40; ++i) {
             c.step();
             if (c.lastWasStrike() && c.lastByPlayer() == byPlayer) break;
@@ -889,7 +889,7 @@ void test_combat_windup_reads_apart_from_impact() {
                               : mkCombatant(reg, "P", 400, 20, {"quick_jab"});
         Combatant e = mkCombatant(reg, "E", 400, 1, {"quick_jab"});
         Combat c;
-        c.begin(p, e, Combat::Stakes::Safe, 7);
+        c.begin(p, e, {Combat::Stakes::Safe, 7});
         if (channel) {
             for (int i = 0; i < 40 && c.player().channelMoveIdx < 0; ++i) c.step();
             CHECK(c.player().channelMoveIdx >= 0);        // the pet really is charging
@@ -964,7 +964,7 @@ void test_combat_ransom_pool_grayscale() {
         p.ransomPool = pool;                             // begin() carries both through
         p.ransomTurnsLeft = turnsLeft;
         Combatant e = mkCombatant(r, "E", 100, 10, {"quick_jab"});
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 1);   // Ongoing: no result banner
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 1});   // Ongoing: no result banner
         drawCombat(fb, c, fightView(nullptr, nullptr));
     };
 

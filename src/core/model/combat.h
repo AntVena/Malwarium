@@ -46,6 +46,9 @@ struct CrewExploitState {
     bool armed(CrewExploitKind k) const { return kind == k && charges > 0; }
     bool ticking(CrewExploitKind k) const { return kind == k && turns > 0; }
     bool holds(CrewExploitKind k) const { return kind == k; }
+    void spendTurn(CrewExploitKind k) {
+        if (ticking(k)) --turns;
+    }
     // Whether the armed Exploit still has anything left to do: the combat screen's
     // readout asks this, so a spent Exploit stops showing without clearing `kind`.
     bool live() const {
@@ -297,6 +300,10 @@ void applySpeedRivalry(Combatant& a, Combatant& b);
     // in Combat::chooseMove (content_passives.h sizes it). Ratchets up as the bubble is
     // stacked and is cleared ONLY when the pool is overrun, never when it merely shrinks.
     int phishShieldPeak = 0;
+    void raiseShield(int by) {
+        shieldHp += by;
+        if (shieldHp > phishShieldPeak) phishShieldPeak = shieldHp;
+    }
 
     // STUN (a landed hit's lockTurns rider): set ON THE VICTIM. While
     // lockedTurnsLeft > 0 the victim burns its turn doing nothing, then it lifts.
@@ -577,14 +584,19 @@ public:
     // nobody earns a win by surviving to the clock.
     enum class Outcome { Ongoing, Win, Lose, Fled, Draw };
 
-    // Build a battle. The enemy always resets to full Health, and so does the player
-    // unless `carryPlayerHealth >= 0`: the boss-gauntlet carry, where consecutive rounds
-    // run with no heal between. `seed` makes resolution deterministic. `opener` decides
-    // who acts first: by speed, or the enemy outright (the failed-flee penalty).
+    // Who acts first: by speed, or the enemy outright (the failed-flee penalty).
     enum class Opener : uint8_t { BySpeed, Enemy };
-    void begin(const Combatant& player, const Combatant& enemy, Stakes stakes,
-               uint32_t seed, Opener opener = Opener::BySpeed,
-               int carryPlayerHealth = -1, int exploitUses = 1);
+    // What a battle is begun with, beyond the two fighters.
+    struct Terms {
+        Stakes stakes;
+        uint32_t seed;   // resolution is deterministic from it
+        Opener opener = Opener::BySpeed;
+        int carryHealth = -1;   // Health the player limps in with, as a gauntlet's
+                                // rounds run with no heal between; < 0 is full
+        int exploitUses = 1;    // crew Exploits the player may commit
+    };
+    // Build a battle. The enemy always resets to full Health.
+    void begin(const Combatant& player, const Combatant& enemy, const Terms& terms);
 
     // Advance one action beat (one actor's turn). No-op once resolved or while the
     // override picker is open (the fight pauses for the human). Returns true if a
@@ -774,11 +786,10 @@ private:
     // Health trigger has come, arm it and report true, which SPENDS the turn. False
     // (the common case) leaves the turn to a move.
     bool fireAutoExploit(Combatant& actor, Side side);
-    // Offer `c` the turn that just resolved, so a turn-metered crew Exploit can burn one
-    // off its clock; `actedThisTurn` says which side of the turn `c` was on, the two kinds
-    // counting opposite clocks. Called for both fighters and always AFTER checkOutcome, so
-    // the turn that needed a death-save pays out at the count it was armed with.
-    void tickCrewExploitClock(Combatant& c, bool actedThisTurn);
+    // Burn the turn `acted` just took off the turn-metered crew Exploits, whose two kinds
+    // count opposite clocks. Always AFTER checkOutcome, so the turn that needed a
+    // death-save pays out at the count it was armed with.
+    void tickCrewExploitClocks(Side acted);
     // `moveIdx` is the actor's slot index for `mv` (into actor.moves): needed by
     // Prowlware to rank that move's Attack power (attackPowerRank).
     void applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
@@ -832,15 +843,17 @@ private:
     // What a landed hit pays its own caster: the two crew Exploits that read one.
     void applyCrewOnHit(Combatant& actor, int dmg);
     // The Lockout track's per-fight Power stack, capped per move and copied to a MITM holder.
-    void stackLockoutPower(Combatant& actor, Combatant& mirror, const MoveDef& mv,
-                           bool mitmCopy);
+    void stackLockoutPower(Combatant& actor, Combatant& target, const MoveDef& mv);
     // Stun, scramble and DoT: the riders a landed hit plants on the target. None reads the
     // damage, which is what lets them sit at the end rather than inside the chain.
     void applyOnHitRiders(Combatant& target, const MoveDef& mv);
     // The Defend branch, whole: brace or pool or worm body, the Cipher track, the seizure
     // it arms and the Trojan trap it stacks.
-    void applyDefend(Combatant& actor, Combatant& mirror, const MoveDef& mv, bool mitmCopy,
-                     int moveIdx, Side side);
+    void applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv, int moveIdx,
+                     Side side);
+    void brace(Combatant& actor, Combatant& target, const MoveDef& mv);
+    void raiseCipherWall(Combatant& actor, Combatant& target, const MoveDef& mv, int moveIdx);
+    void layTrojanTrap(Combatant& actor, const MoveDef& mv);
 
     // The steal track's whole family, called by payCaster once a swing dealt damage to
     // anything. Each helper handles one effect family. The mitigation chain above the call
@@ -849,10 +862,24 @@ private:
     // is paid on damage dealt to anything (payCaster).
     void applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv,
                          bool reachedHealth);
+    // The share of each stat the bubble-gated pair takes on one hit; 0 = the move has none.
+    struct BubbleSteals {
+        int speedPct = 0;
+        int healthPct = 0;
+    };
+    BubbleSteals rollBubbleSteals(const Combatant& actor, const MoveDef& mv);
+    void siphonDefense(Combatant& actor, Combatant& target, int pct);
+    void siphonSpeed(Combatant& actor, Combatant& target, int pct);
+    void drainHealth(Combatant& actor, Combatant& target, int pct);
+    void siphonMaxHealth(Combatant& actor, Combatant& target, int pct);
     // What a damaging swing pays its caster (steals, crew on-hit, the Lockout stack) on
     // damage dealt in any form, where a status rider needs Health.
-    void payCaster(Combatant& actor, Combatant& target, Combatant& mirror, const MoveDef& mv,
-                   bool mitmCopy, int dealt, bool reachedHealth);
+    struct SwingResult {
+        int dealt;            // to anything; 0 for a pure rider or a hit a mirror deleted
+        bool reachedHealth;   // some of it landed on Health
+    };
+    void payCaster(Combatant& actor, Combatant& target, const MoveDef& mv,
+                   const SwingResult& swing);
     // A turn spent bracing turns the held ransom pool into Power (kRansomBracePowerPctByStage).
     void workUp(Combatant& actor);
     // A power siphon as a transfer (kStealPowerGainPct to the thief). True when any moved.
@@ -901,6 +928,8 @@ private:
     // swing in it: a defend, an item, a crew Exploit, a bill or a rot that came due.
     enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike };
     void setLast(const char* name, int dmg, Side side, TurnKind kind);
+    void resetTurnState();
+    void settleOpening();
     void checkOutcome();
 
     Combatant player_, enemy_;

@@ -478,13 +478,13 @@ void test_combat_carry_health() {
     Combatant p = mkCombatant(r, "P", 60, 10, {"quick_jab"});
     Combatant e = mkCombatant(r, "E", 40, 8, {"quick_jab"});
     Combat c;
-    c.begin(p, e, Combat::Stakes::Live, 111, Combat::Opener::BySpeed, /*carry=*/-1);
+    c.begin(p, e, {Combat::Stakes::Live, 111, Combat::Opener::BySpeed, /*carry=*/-1});
     CHECK(c.player().health == 60);               // fresh round: full
-    c.begin(p, e, Combat::Stakes::Live, 111, Combat::Opener::BySpeed, /*carry=*/25);
+    c.begin(p, e, {Combat::Stakes::Live, 111, Combat::Opener::BySpeed, /*carry=*/25});
     CHECK(c.player().health == 25);               // carried wounded Health
-    c.begin(p, e, Combat::Stakes::Live, 111, Combat::Opener::BySpeed, /*carry=*/999);
+    c.begin(p, e, {Combat::Stakes::Live, 111, Combat::Opener::BySpeed, /*carry=*/999});
     CHECK(c.player().health == 60);               // clamped to max
-    c.begin(p, e, Combat::Stakes::Live, 111, Combat::Opener::BySpeed, /*carry=*/0);
+    c.begin(p, e, {Combat::Stakes::Live, 111, Combat::Opener::BySpeed, /*carry=*/0});
     CHECK(c.player().health == 1);                // never a dead start
 }
 
@@ -1847,7 +1847,7 @@ void test_combat_force_enemy_first() {
     p.speed = 999;                                        // would normally act first
     Combatant e = makeEnemyCombatant(r, wildMalbeast(1));
     Combat c;
-    c.begin(p, e, Combat::Stakes::Live, 4242, Combat::Opener::Enemy);
+    c.begin(p, e, {Combat::Stakes::Live, 4242, Combat::Opener::Enemy});
     CHECK(!c.playerActsFirst());
     CHECK(!c.playerTurnNext());
 }

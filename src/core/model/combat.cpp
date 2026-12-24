@@ -1,6 +1,7 @@
 #include "core/model/combat.h"
 #include "core/model/level_curves.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <utility>
@@ -15,71 +16,33 @@ uint32_t Combat::rng() {
     return lcgAdvance(rng_) >> 16;
 }
 
-void Combat::begin(const Combatant& player, const Combatant& enemy, Stakes stakes,
-                   uint32_t seed, Opener opener, int carryPlayerHealth,
-                   int exploitUses) {
+void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms& terms) {
     player_ = player;
     enemy_ = enemy;
-    // Full Health unless a gauntlet carries a wounded fighter in, since rounds do not heal.
-    if (carryPlayerHealth >= 0) {
-        player_.health = carryPlayerHealth < player_.maxHealth ? carryPlayerHealth
-                                                               : player_.maxHealth;
-        if (player_.health < 1) player_.health = 1;
-    } else {
-        player_.health = player_.maxHealth;
-    }
+    player_.health = player_.maxHealth;
+    if (terms.carryHealth >= 0)
+        player_.health = std::max(1, std::min(terms.carryHealth, player_.maxHealth));
     enemy_.health = enemy_.maxHealth;
-    // The frenzy ratchet is "the most bubble this pet has held", so a carried-in shield
-    // arms the lean on the same terms a cast would.
-    if (player_.phishShieldPeak < player_.shieldHp)
-        player_.phishShieldPeak = player_.shieldHp;
-    if (enemy_.phishShieldPeak < enemy_.shieldHp)
-        enemy_.phishShieldPeak = enemy_.shieldHp;
-    stakes_ = stakes;
+    stakes_ = terms.stakes;
     outcome_ = Outcome::Ongoing;
-    rng_ = seed ? seed : 1u;
-    // Race Condition (mod): rolled here rather than in makePlayerCombatant because it
-    // needs the fight's seeded RNG. Both sides, player first: in PVE the enemy's
-    // magnitude is 0 and its branch draws nothing, but a linked duel
-    // (core/model/pvp_battle.h) has a real pet in the enemy_ slot.
-    auto rollGamble = [this](Combatant& c) {
-        const int pct = c.mods.mag(ModEffect::GambleBattlePowerPct);
-        if (pct > 0 && static_cast<int>(rng() % 100) < pct)
-            c.powerMultPct += c.mods.mag2(ModEffect::GambleBattlePowerPct);
-    };
-    rollGamble(player_);
-    rollGamble(enemy_);
-    // Ransom Note (Ransomware): the window is armed from the opening bell, not from the
-    // ransomer's first turn. `||` so a caller-supplied armed window is never rolled away.
-    player_.ransomArmed = player_.ransomArmed || ransomArmRolls(player_);
-    enemy_.ransomArmed = enemy_.ransomArmed || ransomArmRolls(enemy_);
-    // The three stat baselines the combat screen shows deltas against, and that Net
-    // Neutrality resets to. Captured after the one-time gamble and after syncWormSpeed()
-    // so only genuine mid-fight movement reads as a delta.
-    player_.basePowerMultPct = player_.powerMultPct;
-    enemy_.basePowerMultPct = enemy_.powerMultPct;
-    // Speed T2 (the underdog rate), the one tier that needs BOTH fighters to resolve.
-    // Ahead of syncWormSpeed so a Worm copying its opponent's speed copies the settled
-    // number, and ahead of the baseSpeed capture below so the rate reads as this
-    // fighter's stat rather than as mid-fight movement the screen should flag.
-    applySpeedRivalry(player_, enemy_);
-    syncWormSpeed();
-    player_.baseSpeed = player_.speed;
-    enemy_.baseSpeed = enemy_.speed;
-    player_.baseDefense = player_.defense;
-    enemy_.baseDefense = enemy_.defense;
-    // Empty gauges, then pick the opening actor by speed. Opener::Enemy (a failed
-    // pre-fight flee) overrides that once; speed scheduling resumes after.
+    rng_ = terms.seed ? terms.seed : 1u;
+    resetTurnState();
+    overrideUsesLeft_ = std::max(0, terms.exploitUses);
+    overrideUsesTotal_ = overrideUsesLeft_;
+    settleOpening();
+    // Speed picks the opening actor. Opener::Enemy (a failed pre-fight flee) overrides that
+    // once; speed scheduling resumes after.
+    playerTurn_ = terms.opener == Opener::Enemy ? false : pickNextActor();
+    playerFirst_ = playerTurn_;
+}
+
+void Combat::resetTurnState() {
     plGauge_ = 0;
     enGauge_ = 0;
     firstHitLanded_ = false;    // Speed T1 is waiting for the fight's opening blow
     turnsTaken_ = 0;
     streakCount_ = 0;
     streakIsPlayer_ = true;
-    playerTurn_ = opener == Opener::Enemy ? false : pickNextActor();
-    playerFirst_ = playerTurn_;
-    overrideUsesLeft_ = exploitUses < 0 ? 0 : exploitUses;
-    overrideUsesTotal_ = overrideUsesLeft_;
     overrideOpen_ = false;
     overridePick_ = 0;
     forcedMoveIdx_ = -1;
@@ -92,6 +55,39 @@ void Combat::begin(const Combatant& player, const Combatant& enemy, Stakes stake
     strikeCount_ = 0;
     lastWormKill_ = {};
     lastSeizure_ = {};
+}
+
+// What both fighters settle at the opening bell, once the seed is in and before anyone acts.
+// Each step runs for the player first, since the ones that roll share one rng() stream.
+void Combat::settleOpening() {
+    Combatant* const both[] = {&player_, &enemy_};
+    // The frenzy ratchet is "the most bubble this pet has held", so a carried-in shield
+    // arms the lean on the same terms a cast would.
+    for (Combatant* c : both) c->raiseShield(0);
+    // Race Condition (mod): rolled here rather than in makePlayerCombatant because it needs
+    // the fight's seeded RNG. In PVE the enemy's magnitude is 0 and draws nothing, but a
+    // linked duel (core/model/pvp_battle.h) has a real pet in the enemy_ slot.
+    for (Combatant* c : both) {
+        const int pct = c->mods.mag(ModEffect::GambleBattlePowerPct);
+        if (pct > 0 && static_cast<int>(rng() % 100) < pct)
+            c->powerMultPct += c->mods.mag2(ModEffect::GambleBattlePowerPct);
+    }
+    // Ransom Note (Ransomware): the window is armed from the opening bell, not from the
+    // ransomer's first turn. `||` so a caller-supplied armed window is never rolled away.
+    for (Combatant* c : both) c->ransomArmed = c->ransomArmed || ransomArmRolls(*c);
+    // Speed T2 (the underdog rate), the one tier that needs BOTH fighters to resolve.
+    // Ahead of syncWormSpeed so a Worm copying its opponent's speed copies the settled
+    // number, and ahead of the baselines so the rate reads as this fighter's stat rather
+    // than as mid-fight movement the screen should flag.
+    applySpeedRivalry(player_, enemy_);
+    syncWormSpeed();
+    // The three stat baselines the combat screen shows deltas against, and that Net
+    // Neutrality resets to: only genuine mid-fight movement reads as a delta.
+    for (Combatant* c : both) {
+        c->basePowerMultPct = c->powerMultPct;
+        c->baseSpeed = c->speed;
+        c->baseDefense = c->defense;
+    }
 }
 
 void Combat::setLast(const char* name, int dmg, Side side, TurnKind kind) {
@@ -380,22 +376,13 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
                          Side side, int moveIdx) {
     target.mirrorFired = false;
     target.poolAbsorbedHit = false;
-    // Malbeast In The Middle (crew Exploit): while it holds, every SELF-BUFF the OPPOSITE
-    // side casts is copied onto the holder as it lands. `side` names who is CASTING
-    // (the Trojan hijack passes the opposite side), so `mirror` is always the watching side.
-    // Read off whichever side holds it: a tournament opponent arms its own Exploits
-    // (Combatant::autoExploit). Self-buffs only: copying a siphon's gain half would refund
-    // the holder its own stat rather than copy someone else's advantage.
-    Combatant& mirror = seat(opposite(side));
-    const bool mitmCopy = mirror.crewExploit.holds(CrewExploitKind::MirrorEnemyBuffs);
-
     if (mv->armsRansom && hasLinePassive(actor.linePassives, LinePassive::RansomNote)) {
         actor.ransomArmed = true;
         // A pure rider spends the turn the way a brace does, and works the pet up the same.
         if (moveIsPureRider(*mv)) workUp(actor);
     }
     if (mv->kind != MoveDef::Kind::Attack) {
-        applyDefend(actor, mirror, *mv, mitmCopy, moveIdx, side);
+        applyDefend(actor, target, *mv, moveIdx, side);
         return;
     }
 
@@ -410,7 +397,7 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     // A replica takes the whole hit and the turn ends there: no mitigation, no riders on
     // the worm. The caster's own payout still stands: it dealt damage, just not to Health.
     if (replicaAte(actor, target, *mv, dmg, side)) {
-        payCaster(actor, target, mirror, *mv, mitmCopy, dmg, /*reachedHealth=*/false);
+        payCaster(actor, target, *mv, {/*dealt=*/dmg, /*reachedHealth=*/false});
         return;
     }
 
@@ -438,7 +425,7 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     target.health -= dmg - ransomed;
 
     applyRetaliation(actor, target, dmg, wallAbsorbed);
-    payCaster(actor, target, mirror, *mv, mitmCopy, dealt, /*reachedHealth=*/dmg > 0);
+    payCaster(actor, target, *mv, {dealt, /*reachedHealth=*/dmg > 0});
     applyDeathBlast(actor, target);
     setLast(mv->displayName, dmg, side,
             ransomed > 0 ? TurnKind::RansomedStrike : TurnKind::Strike);
@@ -451,6 +438,22 @@ void Combat::workUp(Combatant& actor) {
     if (actor.ransomPool <= 0) return;
     actor.powerMultPct +=
         actor.ransomPool * kRansomBracePowerPctByStage[stageIndex(actor.stage)] / 100;
+}
+
+// Malbeast In The Middle (crew Exploit): while `watcher` holds it, every SELF-BUFF the
+// other side casts is copied onto it as it lands, on top of whatever it already had. Read
+// off whichever side holds it: a tournament opponent arms its own Exploits
+// (Combatant::autoExploit). Self-buffs only: copying a siphon's gain half would refund the
+// holder its own stat rather than copy someone else's advantage.
+static bool copiesBuffs(const Combatant& watcher) {
+    return watcher.crewExploit.holds(CrewExploitKind::MirrorEnemyBuffs);
+}
+
+// What a cast adds to a stack standing at `held`: its gain, or what is left under the
+// move's own cap. The cap is measured against the caster's pile, so it bounds what there is
+// to copy rather than what a buff copier may hold.
+static int stackRoom(int held, int gain, int cap) {
+    return std::max(0, std::min(gain, cap - held));
 }
 
 // What a siphon can take from a stat standing at `have`: the share it asks for, or as much
@@ -476,19 +479,18 @@ bool Combat::siphonPower(Combatant& actor, Combatant& target, int pct) {
 // SELF-BUFFS PAY ON DAMAGE IN ANY FORM. A status rider has to reach Health to land
 // (applyOnHitRiders), but the swing's payout to its caster only needs damage dealt to
 // something: Health, a bubble, a worm copy, a trap that bounced it back. So a ramping kit
-// keeps ramping into a defence that is eating its hits, and eventually out-hits it. `dealt`
-// is 0 only for a pure rider or a hit a mirror deleted outright.
-void Combat::payCaster(Combatant& actor, Combatant& target, Combatant& mirror,
-                       const MoveDef& mv, bool mitmCopy, int dealt, bool reachedHealth) {
-    if (dealt <= 0) return;
+// keeps ramping into a defence that is eating its hits, and eventually out-hits it.
+void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv,
+                       const SwingResult& swing) {
+    if (swing.dealt <= 0) return;
     if (hasLinePassive(actor.linePassives, LinePassive::Lure) && !statsFloored(target))
         siphonPower(actor, target, kPhishLureSiphonPctByStage[stageIndex(actor.stage)]);
     if (actor.ransomPool > 0)
         actor.defense +=
             actor.ransomPool * kRansomStrikeDefensePctByStage[stageIndex(actor.stage)] / 100;
-    applyStealTrack(actor, target, mv, reachedHealth);
-    applyCrewOnHit(actor, dealt);
-    stackLockoutPower(actor, mirror, mv, mitmCopy);
+    applyStealTrack(actor, target, mv, swing.reachedHealth);
+    applyCrewOnHit(actor, swing.dealt);
+    stackLockoutPower(actor, target, mv);
 }
 
 // The feeding-frenzy combo: this actor's run of steal-attack casts made with the bubble up.
@@ -757,7 +759,7 @@ void Combat::applyCrewOnHit(Combatant& actor, int dmg) {
         --actor.crewExploit.charges;
     }
     // Protection Racket: turn-metered rather than charge-metered. The clock is the
-    // holder's own turns (tickCrewExploitClock), so a turn that lands nothing still costs
+    // holder's own turns (tickCrewExploitClocks), so a turn that lands nothing still costs
     // one, which is what makes arming it early a decision.
     if (actor.crewExploit.ticking(CrewExploitKind::LeechOnHit)) {
         const int rake = dmg * kCrewRakePct / 100;
@@ -767,16 +769,10 @@ void Combat::applyCrewOnHit(Combatant& actor, int dmg) {
 
 // Lockout track: landing the hit stacks the caster's Power for the rest of the fight.
 // Additive, never reset, capped per move.
-void Combat::stackLockoutPower(Combatant& actor, Combatant& mirror, const MoveDef& mv,
-                               bool mitmCopy) {
-    if (mv.stackPowerPct <= 0 || actor.stackPowerBonus >= mv.stackPowerCap) return;
-    int gain = mv.stackPowerPct;
-    if (actor.stackPowerBonus + gain > mv.stackPowerCap)
-        gain = mv.stackPowerCap - actor.stackPowerBonus;
+void Combat::stackLockoutPower(Combatant& actor, Combatant& target, const MoveDef& mv) {
+    const int gain = stackRoom(actor.stackPowerBonus, mv.stackPowerPct, mv.stackPowerCap);
     actor.stackPowerBonus += gain;
-    // The cap is measured against the caster's own pile, so it bounds what there is to
-    // copy rather than what the MITM holder may hold.
-    if (mitmCopy) mirror.stackPowerBonus += gain;
+    if (copiesBuffs(target)) target.stackPowerBonus += gain;
 }
 
 // The three riders a landed hit plants on its TARGET. None reads the damage (only what
@@ -817,80 +813,71 @@ void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
 }
 
 // The DEFEND branch, whole. It shares nothing with the attack pipeline above except the
-// MITM mirror and the slot a seizure would claim, which is why it is one call up there
-// rather than an `else` wrapped round three hundred lines.
-void Combat::applyDefend(Combatant& actor, Combatant& mirror, const MoveDef& mv,
-                         bool mitmCopy, int moveIdx, Side side) {
-    // Defend: brace against the next hit, scaled by the caster's Defense stat
-    // (defenseMultPct), symmetric to Power→attack. An Obfuscation row
-    // (MoveDef::shieldPool) pools additively into shieldHp instead: a second health
-    // bar that recasting stacks. Each gain is also handed to Malbeast In The Middle
-    // (mitmCopy), additively on whatever the holder already had.
+// buff copy and the slot a seizure would claim.
+void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
+                         int moveIdx, Side side) {
+    brace(actor, target, mv);
+    workUp(actor);
+    if (mv.ransomCashPct > 0) target.health -= actor.ransomPool * mv.ransomCashPct / 100;
+    if (mv.stackDefensePct > 0) raiseCipherWall(actor, target, mv, moveIdx);
+    if (mv.trapArm > 0) layTrojanTrap(actor, mv);
+    setLast(mv.displayName, 0, side, TurnKind::Plain);
+}
+
+// Brace against the next hit, scaled by the caster's Defense stat (defenseMultPct),
+// symmetric to Power on an attack. An Obfuscation row (MoveDef::shieldPool) pools
+// additively into shieldHp instead: a second health bar that recasting stacks.
+void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
     const int braced = mv.power * actor.defenseMultPct / 100;
-    // Asked before the brace even though the spawn happens after this resolves. A
-    // Defend's replicaSpawnPct is 100 on every row that has one, so a free slot is the
-    // whole of the question.
-    const bool spawnsDefender = mv.replicaSpawnPct > 0 && replicates(actor) &&
-                                actor.wormReplicaCount < kWormReplicaSlots;
     if (mv.shieldPool > 0) {
-        actor.shieldHp += braced;
+        actor.raiseShield(braced);
         // Poisoned data: a pool row may arm a retaliation against whoever strikes the
-        // bubble (the attack path above). Rides the pool rather than the brace, so a
-        // defend-heavy pet can hold it without spending its one attack slot.
+        // bubble (soakShieldPool). Rides the pool rather than the brace, so a defend-heavy
+        // pet can hold it without spending its one attack slot.
         if (mv.poolRetaliateDot > 0 && mv.poolRetaliateTurns > 0) {
             actor.poolDotDamage = mv.poolRetaliateDot;
             actor.poolDotTurns = mv.poolRetaliateTurns;
         }
-        // Ratchet the frenzy high-water mark (chooseMove reads it), so re-casting onto
-        // a live pool is how a pet holds a frenzy open past the hits that would pop it.
-        if (actor.shieldHp > actor.phishShieldPeak)
-            actor.phishShieldPeak = actor.shieldHp;
-        if (mitmCopy) {
-            mirror.shieldHp += braced;
-            if (mirror.shieldHp > mirror.phishShieldPeak)
-                mirror.phishShieldPeak = mirror.shieldHp;
-        }
-    } else if (spawnsDefender) {
-        // A Worm's defend does not brace: the body it puts on the board (rollWormSpawn,
-        // after this resolves) IS the move. The row's `power` exists only so the turn
-        // still does something when every replication slot is full.
-    } else {
-        actor.guard += braced;
-        if (mitmCopy) mirror.guard += braced;
+        if (copiesBuffs(target)) target.raiseShield(braced);
+        return;
     }
-    workUp(actor);
-    if (mv.ransomCashPct > 0) mirror.health -= actor.ransomPool * mv.ransomCashPct / 100;
-    // Cipher track: the cast stacks the caster's DEF rating for the fight, capped per
-    // move; the Defence curve keeps the total from ever reaching immunity.
-    if (mv.stackDefensePct > 0 && actor.stackDefenseBonus < mv.stackDefenseCap) {
-        int gain = mv.stackDefensePct;
-        if (actor.stackDefenseBonus + gain > mv.stackDefenseCap)
-            gain = mv.stackDefenseCap - actor.stackDefenseBonus;
-        actor.stackDefenseBonus += gain;
-        if (mitmCopy) mirror.stackDefenseBonus += gain;
+    // A Worm's defend does not brace: the body it puts on the board (rollWormSpawn, after
+    // this resolves) IS the move, and a Defend row that spawns does so at 100%, so a free
+    // slot is the whole of the question. The row's `power` exists only so the turn still
+    // does something when every replication slot is full.
+    if (mv.replicaSpawnPct > 0 && replicates(actor) && actor.wormReplicaCount < kWormReplicaSlots)
+        return;
+    actor.guard += braced;
+    if (copiesBuffs(target)) target.guard += braced;
+}
+
+// Cipher track: the cast stacks the caster's DEF rating for the fight, capped per move; the
+// Defence curve keeps the total from ever reaching immunity.
+//
+// Once that wall is FULL, the next thing to hit it is seized rather than absorbed
+// (RansomSeizure). The full wall is the only condition: the seizure starts the ransom clock
+// itself, so no second event has to coincide. Asked after the stack, so the cast that fills
+// the cap is the one that arms. `moveIdx < 0` is a hijacked cast (Execution-Override), which
+// owns no slot to seize into.
+void Combat::raiseCipherWall(Combatant& actor, Combatant& target, const MoveDef& mv, int moveIdx) {
+    const int gain = stackRoom(actor.stackDefenseBonus, mv.stackDefensePct, mv.stackDefenseCap);
+    actor.stackDefenseBonus += gain;
+    if (copiesBuffs(target)) target.stackDefenseBonus += gain;
+    if (moveIdx < 0 || actor.stackDefenseBonus < mv.stackDefenseCap ||
+        actor.ransomSeizure.holding())
+        return;
+    actor.ransomSeizure.armed = true;
+    actor.ransomSeizure.slot = moveIdx;
+}
+
+// Trojan trap: stacks up to kTrojanTrapCap, the oldest dropping when the pile is full, and
+// springs on the enemy's next hit (springTrojanTrap).
+void Combat::layTrojanTrap(Combatant& actor, const MoveDef& mv) {
+    if (actor.trojanTrapCount >= kTrojanTrapCap) {
+        for (int i = 1; i < kTrojanTrapCap; ++i) actor.trojanTraps[i - 1] = actor.trojanTraps[i];
+        actor.trojanTrapCount = kTrojanTrapCap - 1;
     }
-    // Once that wall is FULL, the next thing to hit it is seized rather than absorbed
-    // (RansomSeizure). The full wall is the only condition. The seizure starts the
-    // ransom clock itself, so no second event has to coincide. Asked after the stack
-    // above so the cast that fills the cap is the one that arms. `moveIdx < 0` is a
-    // hijacked cast (Execution-Override), which owns no slot to seize into.
-    if (mv.stackDefensePct > 0 && moveIdx >= 0 &&
-        actor.stackDefenseBonus >= mv.stackDefenseCap && !actor.ransomSeizure.holding()) {
-        actor.ransomSeizure.armed = true;
-        actor.ransomSeizure.slot = moveIdx;
-    }
-    // Trojan trap (Trojan line): a trap move ARMS a trap (its power is 0, so the guard
-    // line above is a no-op) that stacks up to kTrojanTrapCap and springs on the enemy's
-    // next hit (attack path above). When the pile is full the oldest trap drops.
-    if (mv.trapArm > 0) {
-        if (actor.trojanTrapCount >= kTrojanTrapCap) {
-            for (int i = 1; i < kTrojanTrapCap; ++i)
-                actor.trojanTraps[i - 1] = actor.trojanTraps[i];
-            actor.trojanTrapCount = kTrojanTrapCap - 1;
-        }
-        actor.trojanTraps[actor.trojanTrapCount++] = &mv;
-    }
-    setLast(mv.displayName, 0, side, TurnKind::Plain);
+    actor.trojanTraps[actor.trojanTrapCount++] = &mv;
 }
 
 // Everything the TARGET deals back for having been hit, in the order a fighter holding all of
@@ -994,99 +981,93 @@ int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
     return ransomed;
 }
 
-// The steal track, and the frenzy heal that hangs off it. Lifted whole out of
-// applyEffect so the mitigation chain there reads as one thing: every branch below is
-// a landed hit paying out, and the caller has already decided that a hit landed.
-// Draws rng() only through Perfect Bite, at the point applyEffect always drew it.
+// The steal track, and the frenzy heal that hangs off it: every line below is a swing that
+// dealt damage paying out. Every non-zero steal* field fires, independently, so a move
+// setting more than one steals more than one. The Power and Defence steals are
+// unconditional; the Speed and current-Health ones also need the caster's Obfuscation
+// bubble up, so going aggressive with the volatile pair costs bubble uptime. Per-field
+// detail is on MoveDef (defs.h).
+//
+// Every steal is a TRANSFER, so a floored target (Net Neutrality) pays the thief nothing.
+// Health is not one of the floored leans, so the drain never asks.
 void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv,
                              bool reachedHealth) {
-    // Every non-zero steal* field fires, independently: a move setting more than one
-    // steals more than one. stealPowerPct/stealDefensePct are unconditional;
-    // stealSpeedPct/stealCurrentHpPct also need the caster's Obfuscation bubble up, so
-    // going aggressive with the volatile pair costs bubble uptime. Per-field detail is on
-    // MoveDef (defs.h).
-    //
-    // Every branch is a TRANSFER, so a floored target (Net Neutrality) pays the thief
-    // nothing. Checked per-branch, not around the block, because stealCurrentHpPct is in
-    // here and Health is not one of the floored leans.
     const bool floored = statsFloored(target);
-    bool powerSiphoned = false;
-    if (mv.stealPowerPct > 0 && !floored)
-        powerSiphoned = siphonPower(actor, target, mv.stealPowerPct);
-    if (mv.stealDefensePct > 0 && !floored) {
-        // A share of what is THERE: a rating already shredded below zero has nothing to
-        // give, and the siphon never pushes one past it.
-        const int stolen = target.defense * mv.stealDefensePct / 100;
-        if (stolen > 0) {
-            actor.defense += stolen;
-            target.defense -= stolen;
-        }
+    const bool powerSiphoned =
+        mv.stealPowerPct > 0 && !floored && siphonPower(actor, target, mv.stealPowerPct);
+    if (mv.stealDefensePct > 0 && !floored) siphonDefense(actor, target, mv.stealDefensePct);
+    if (actor.shieldHp > 0) {
+        const BubbleSteals steals = rollBubbleSteals(actor, mv);
+        if (steals.speedPct > 0 && !floored) siphonSpeed(actor, target, steals.speedPct);
+        // The drain is the only steal that takes the target's Health, so like a status
+        // rider it needs the hit to reach Health. Otherwise it would drain through a
+        // bubble.
+        if (steals.healthPct > 0 && reachedHealth) drainHealth(actor, target, steals.healthPct);
     }
-    // Perfect Bite: rolled once per hit, only when the move carries a bubble-gated
-    // field and the bubble is up, so a fight without the track draws no rng(). A
-    // move setting both gated fields takes a second roll for which one doubles.
-    const bool bubbleUp = actor.shieldHp > 0;
-    const bool bubbleGatedMove = mv.stealSpeedPct > 0 || mv.stealCurrentHpPct > 0;
-    bool bite = false, biteHitsSpeed = mv.stealSpeedPct > 0;
-    if (bubbleUp && bubbleGatedMove) {
-        bite = bubbleBiteRolls(actor.stage);
-        if (bite && mv.stealSpeedPct > 0 && mv.stealCurrentHpPct > 0)
-            biteHitsSpeed = (rng() % 2 == 0);
-    }
-    // The pool bonus applies to whichever gated steal fires, on top of the base and
-    // any Perfect-Bite doubling: the bubble enables these two and sets their size.
+    if (mv.stealMaxHpPct > 0 && !floored) siphonMaxHealth(actor, target, mv.stealMaxHpPct);
+    // Feed-frenzy: a landed POWER siphon from inside the bubble devours a sliver of the
+    // shield as healing (kFrenzyHealPermille, at least 1), so a stacked shield both tanks
+    // and sustains.
+    if (powerSiphoned && actor.shieldHp > 0)
+        actor.heal(std::max(1, actor.shieldHp * kFrenzyHealPermille / 1000));
+}
+
+// What the two bubble-gated steals take this hit. Each is the move's base, plus the pool
+// bonus (the bubble enables these two and sets their size), plus a Perfect Bite's doubling
+// when it lands on that one. The bite is rolled once per hit, only for a move carrying a
+// gated field, so a fight without the track draws no rng(). A move setting both takes a
+// second roll for which one doubles.
+Combat::BubbleSteals Combat::rollBubbleSteals(const Combatant& actor, const MoveDef& mv) {
+    if (mv.stealSpeedPct <= 0 && mv.stealCurrentHpPct <= 0) return {};
+    const bool bite = bubbleBiteRolls(actor.stage);
+    bool biteHitsSpeed = mv.stealSpeedPct > 0;
+    if (bite && mv.stealSpeedPct > 0 && mv.stealCurrentHpPct > 0) biteHitsSpeed = rng() % 2 == 0;
+    // The Phishing Rod scales only the bite half.
+    const int bitePct = 100 + actor.mods.mag(ModEffect::StealAmplifyPct);
     const int poolBonus = phishPoolSiphonBonusPct(actor);
-    if (bubbleUp && mv.stealSpeedPct > 0 && !floored) {
-        int pct = mv.stealSpeedPct;
-        // The Phishing Rod scales only the bite half, the bonus on top of the
-        // move's base siphon.
-        if (bite && biteHitsSpeed)
-            pct += mv.stealSpeedPct *
-                   (100 + actor.mods.mag(ModEffect::StealAmplifyPct)) / 100;
-        // FLOAT: a percentage of the target's already-siphoned speed truncates to 0
-        // in int arithmetic once speed nears the floor, killing repeat steals.
-        pct += mv.stealSpeedPct * poolBonus / 100;
-        const float stolen = siphonable(target.speed, target.speed * pct / 100.0f,
-                                        static_cast<float>(kStealSpeedFloor));
-        if (stolen > 0.0f) {
-            actor.speed += stolen;
-            target.speed -= stolen;
-        }
-    }
-    // The drain is the only steal that takes the target's Health, so like a status rider
-    // it needs the hit to reach Health. Otherwise it would drain through a bubble.
-    if (bubbleUp && mv.stealCurrentHpPct > 0 && reachedHealth) {
-        int pct = mv.stealCurrentHpPct;
-        if (bite && !biteHitsSpeed)
-            pct += mv.stealCurrentHpPct *
-                   (100 + actor.mods.mag(ModEffect::StealAmplifyPct)) / 100;
-        pct += mv.stealCurrentHpPct * poolBonus / 100;
-        const int stolen = target.health * pct / 100;   // lifesteal: target's
-        if (stolen > 0) {                               // CURRENT health drains
-            target.health -= stolen;                    // straight to the caster
-            actor.heal(stolen);
-        }
-    }
-    if (mv.stealMaxHpPct > 0 && !floored) {
-        const int stolen = target.maxHealth * mv.stealMaxHpPct / 100;
-        if (stolen > 0 && target.maxHealth - stolen >= 1) {
-            target.maxHealth -= stolen;                 // permanent for the fight
-            if (target.health > target.maxHealth) target.health = target.maxHealth;
-            // The pool MOVES: ceiling and the Health inside it both cross. Combat
-            // has no heal to climb into a raised ceiling, so a bare maxHealth gain
-            // would read as a pure debuff on the victim and nothing for the caster.
-            actor.maxHealth += stolen;
-            actor.health += stolen;
-        }
-    }
-    // Feed-frenzy: a landed POWER siphon from inside an Obfuscation bubble
-    // devours a sliver of the shield as healing (kFrenzyHealPermille, at least 1),
-    // so a stacked shield both tanks and sustains. No shield up -> no heal.
-    if (powerSiphoned && actor.shieldHp > 0) {
-        int heal = actor.shieldHp * kFrenzyHealPermille / 1000;
-        if (heal < 1) heal = 1;
-        actor.heal(heal);
-    }
+    const auto size = [&](int base, bool bitten) {
+        return base + (bitten ? base * bitePct / 100 : 0) + base * poolBonus / 100;
+    };
+    return {size(mv.stealSpeedPct, bite && biteHitsSpeed),
+            size(mv.stealCurrentHpPct, bite && !biteHitsSpeed)};
+}
+
+// A share of what is THERE: a rating already shredded below zero has nothing to give, and
+// the siphon never pushes one past it.
+void Combat::siphonDefense(Combatant& actor, Combatant& target, int pct) {
+    const int stolen = std::max(0, target.defense * pct / 100);
+    actor.defense += stolen;
+    target.defense -= stolen;
+}
+
+// FLOAT: a percentage of the target's already-siphoned speed truncates to 0 in int
+// arithmetic once speed nears the floor, killing repeat steals.
+void Combat::siphonSpeed(Combatant& actor, Combatant& target, int pct) {
+    const float stolen = siphonable(target.speed, target.speed * pct / 100.0f,
+                                    static_cast<float>(kStealSpeedFloor));
+    if (stolen <= 0.0f) return;
+    actor.speed += stolen;
+    target.speed -= stolen;
+}
+
+// Lifesteal: a share of the target's CURRENT Health, straight to the caster.
+void Combat::drainHealth(Combatant& actor, Combatant& target, int pct) {
+    const int stolen = target.health * pct / 100;
+    if (stolen <= 0) return;
+    target.health -= stolen;
+    actor.heal(stolen);
+}
+
+// Permanent for the fight. The pool MOVES: ceiling and the Health inside it both cross.
+// Combat has no heal to climb into a raised ceiling, so a bare maxHealth gain would read as
+// a pure debuff on the victim and nothing for the caster.
+void Combat::siphonMaxHealth(Combatant& actor, Combatant& target, int pct) {
+    const int stolen = target.maxHealth * pct / 100;
+    if (stolen <= 0 || target.maxHealth - stolen < 1) return;
+    target.maxHealth -= stolen;
+    target.health = std::min(target.health, target.maxHealth);
+    actor.maxHealth += stolen;
+    actor.health += stolen;
 }
 
 
@@ -1522,9 +1503,7 @@ void Combat::takeTurn(Side side) {
     if (!fireAutoExploit(actor, side)) resolveTurn(actor, seat(opposite(side)), side);
     ++turnsTaken_;
     checkOutcome();
-    // Both sides are offered the turn; each kind takes only the clock it answers to.
-    tickCrewExploitClock(seat(side), /*actedThisTurn=*/true);
-    tickCrewExploitClock(seat(opposite(side)), /*actedThisTurn=*/false);
+    tickCrewExploitClocks(side);
 }
 
 bool Combat::fireAutoExploit(Combatant& actor, Side side) {
@@ -1544,7 +1523,7 @@ bool Combat::fireAutoExploit(Combatant& actor, Side side) {
     return true;
 }
 
-void Combat::tickCrewExploitClock(Combatant& c, bool actedThisTurn) {
+void Combat::tickCrewExploitClocks(Side acted) {
     // Two turn-metered kinds on opposite clocks. Backup Plan B is a death-save, so its
     // clock is the INCOMING turns it covers: three turns means the opponent's next three.
     // Protection Racket rides the holder's own swings, so it burns a turn when the holder
@@ -1552,10 +1531,8 @@ void Combat::tickCrewExploitClock(Combatant& c, bool actedThisTurn) {
     //
     // A turn spent stunned, rotting or paying still counts on either clock: the caller
     // ticks after the whole turn resolved, so resolveTurn's early returns count as swings.
-    if (!actedThisTurn && c.crewExploit.ticking(CrewExploitKind::DeathSaveRally))
-        --c.crewExploit.turns;
-    if (actedThisTurn && c.crewExploit.ticking(CrewExploitKind::LeechOnHit))
-        --c.crewExploit.turns;
+    seat(acted).crewExploit.spendTurn(CrewExploitKind::LeechOnHit);
+    seat(opposite(acted)).crewExploit.spendTurn(CrewExploitKind::DeathSaveRally);
 }
 
 int Combat::overrideMoveCount() const {
@@ -1824,7 +1801,7 @@ void Combat::armCrewExploit(Combatant& self, const CrewExploit& x, Side side) {
             self.defense = self.baseDefense;
             break;
         case CrewExploitKind::MirrorEnemyBuffs:
-            break;      // sticky: being armed IS the effect (applyEffect's mitmCopy)
+            break;      // sticky: being armed IS the effect (copiesBuffs)
         case CrewExploitKind::None:
             return;
     }

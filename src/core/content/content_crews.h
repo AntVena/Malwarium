@@ -84,7 +84,7 @@ enum class CrewExploitKind : uint8_t {
     DeathSaveRally,
     // TURN-metered: while it has turns left, every attack this fighter LANDS takes
     // kCrewRakePct of its own final damage back as Health. Metered on the holder's own
-    // turns rather than its opponent's (Combat::tickCrewExploitClock), because what is
+    // turns rather than its opponent's (Combat::tickCrewExploitClocks), because what is
     // sold is a stretch of the holder's OWN swings: a turn that lands nothing simply
     // pays nothing and the clock runs anyway.
     LeechOnHit,

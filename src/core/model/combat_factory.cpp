@@ -1,5 +1,6 @@
 #include "core/model/combat_factory.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "tunables.h"
@@ -73,6 +74,112 @@ void resolveChains(const ContentRegistry& reg, Combatant& c) {
             c.chainFollow[i] = reg.chainStep(c.moves[i]->chainNextId);
 }
 
+namespace {
+
+// One pool entry per UNLOCKED slot: that slot's equipped move when it is present and
+// unlocked at this stage, else the default (Quick Jab) filling the gap. So a fully-kitted
+// pet never rolls Quick Jab, and an unequipped one rolls nothing else.
+void seatMoves(const ContentRegistry& reg, Combatant& c, const MoveLoadout& moves) {
+    const int slots = MoveLoadout::slotsForStage(c.stage);
+    for (int i = 0; i < slots; ++i) {
+        const char* id = moves.equipped(i);
+        const MoveDef* m = id ? reg.move(id) : nullptr;
+        if (!m || !moveUnlockedAtStage(*m, c.stage)) m = reg.move(moves.defaultMove());
+        if (m) c.moves.push_back(m);
+    }
+}
+
+int movesOfKind(const Combatant& c, MoveDef::Kind kind) {
+    int n = 0;
+    for (const MoveDef* m : c.moves) n += m->kind == kind ? 1 : 0;
+    return n;
+}
+
+// MULTIPLICATIVE, for the reason applyLevelStatPoints (below) spells out at length about the
+// level bonus: a flat add lands on a base kStagePowerScalePct has already inflated, so the
+// same row would be worth less on each later stage. The prose says "raises attack power by
+// {mag}%" and this is what makes that true at every one.
+//
+// The CONDITIONAL power rows (Meltdown Core, Race Condition, the Ledger's owed half) still
+// add into `mult` at the damage calc and are left that way on purpose: they measure healthy,
+// their magnitudes were picked against that base, and they are read at a different point in
+// the pipeline. Change them only with a balance sweep, because the units differ.
+void raisePower(Combatant& c, int pct) { c.powerMultPct = c.powerMultPct * (100 + pct) / 100; }
+
+// One equipped mod, read at fight start. What it changes outright lands on the base stats
+// here; what stays live for the fight goes into c.mods for the turn engine to read, folded
+// in by its own ModRule (mod_state.cpp), which is where a second copy of the same kind is
+// reconciled. A `line` affinity ADDS its bonus when the pet's line matches (never locks).
+void installMod(Combatant& c, const ModDef& m) {
+    const int mag = modMagnitudeFor(m, c.line);
+    switch (m.effectKind) {
+        case ModEffect::PowerPct: raisePower(c, mag); break;
+        case ModEffect::Defense:  c.defense += mag; break;
+        case ModEffect::MaxHealth:
+            c.maxHealth += mag;
+            c.health += mag;
+            c.speed -= m.magnitude2;   // Cold Storage: a bulk buffer costs a little boot speed
+            break;
+        case ModEffect::Speed:
+            c.speed += mag;
+            raisePower(c, -m.magnitude2);   // Overclock: a small attack-power COST
+            break;
+        case ModEffect::AttackCountPowerPct:   // Botnet Swarm: +mag% power PER Attack move
+            raisePower(c, mag * movesOfKind(c, MoveDef::Kind::Attack));
+            break;
+        case ModEffect::DefendCountDefense:    // Air-Gap Ward: +mag DEF PER Defend move
+            c.defense += mag * movesOfKind(c, MoveDef::Kind::Defend);
+            break;
+        case ModEffect::ExtortionLedger:
+            // The STANDING half is DEF rating and lands on the base like any other. Only
+            // the seizure WINDOW stays live, since it opens and closes mid-fight.
+            c.defense += mag;
+            c.mods.apply(m.effectKind, mag, m.magnitude2);
+            break;
+        case ModEffect::RaidMirror:
+        case ModEffect::Thorns:
+        case ModEffect::DeathBlast:
+        case ModEffect::MaxHitCapPct:
+        case ModEffect::LoadBalance:
+        case ModEffect::WatchdogClamp:
+        case ModEffect::FaradayCut:
+        case ModEffect::ArmorPiercePct:
+        case ModEffect::RegenPerTurn:
+        case ModEffect::FirstStrikeRankMult:
+        case ModEffect::FirstHitCutPct:
+        case ModEffect::LowHealthPowerPct:
+        case ModEffect::GambleBattlePowerPct:
+        case ModEffect::ConditionalThorns:
+        case ModEffect::StealAmplifyPct:
+        case ModEffect::ExecOverridePct:
+        case ModEffect::ReplicaSpawnPct:
+        case ModEffect::ReplicaWorthPct:
+        case ModEffect::PolymorphEffectPct:
+        case ModEffect::ScrambleWard:
+            c.mods.apply(m.effectKind, mag, m.magnitude2);
+            break;
+        case ModEffect::PostBattleBits:  // read post-battle by the Game (Packet Sniffer)
+        case ModEffect::FatigueFragCut:  // read at the frag tax (Heat Sink)
+        case ModEffect::None:
+            break;
+    }
+}
+
+// ECC Memory and Load Balancer both declare their magnitude as a % of max Health; resolve
+// each to the flat number the damage pipeline compares a hit against. Runs once every mod is
+// in, so a MaxHealth one in another slot already counts. Always a real cap, never a 0 that
+// reads as uncapped.
+void resolveHealthShares(Combatant& c) {
+    const auto shareOfHealth = [&](int pct) { return std::max(1, c.maxHealth * pct / 100); };
+    if (ModState* ecc = c.mods.find(ModEffect::MaxHitCapPct); ecc && ecc->mag > 0)
+        ecc->mag = shareOfHealth(ecc->mag);
+    // A Load Balancer that declares no deferred share has nothing to split.
+    if (ModState* lb = c.mods.find(ModEffect::LoadBalance); lb && lb->mag > 0)
+        lb->mag = lb->mag2 > 0 ? shareOfHealth(lb->mag) : 0;
+}
+
+}  // namespace
+
 Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet,
                               const MoveLoadout& moves, const ModSlots& mods) {
     Combatant c;
@@ -90,137 +197,15 @@ Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet
     c.bodyHealth = c.maxHealth;                     // the pet's own base, before any mod
     c.defense += creatureBranchDefense(pet);        // the Good branch's armour half
     c.speed = kCombatBaseSpeed;
-    // branch lean, scaled by the per-stage offensive multiplier so an
-    // evolved pet's output keeps pace with tier-scaled enemy Health (4–8-exchange
-    // target). The two compose: branch% × stage% / 100.
+    // The branch lean, scaled by the per-stage offensive multiplier so an evolved pet's
+    // output keeps pace with tier-scaled enemy Health (4 to 8 exchanges).
     c.powerMultPct = pet.powerMultPct * kStagePowerScalePct[stageIndex(pet.stage)] / 100;
     c.fragMultPct = pet.fragMultPct;                // branch loss-Frag multiplier
-    // The default (Quick Jab) is a PER-SLOT fallback, not
-    // an always-additive extra. One pool entry per UNLOCKED slot. That slot's
-    // equipped move if it's present and unlocked at this stage, else the default
-    // filling the gap ('s evolution gate reuses this same fallback: an
-    // equipped-but-not-yet-unlocked move is inert, exactly as before, it just now
-    // yields the default for that slot instead of nothing). A fully-kitted pet
-    // therefore never rolls Quick Jab; an unequipped pet rolls nothing else.
-    const int slots = MoveLoadout::slotsForStage(pet.stage);
-    for (int i = 0; i < slots; ++i) {
-        const char* id = moves.equipped(i);
-        const MoveDef* m = id ? reg.move(id) : nullptr;
-        if (m && moveUnlockedAtStage(*m, pet.stage)) {
-            c.moves.push_back(m);
-        } else if (const MoveDef* d = reg.move(moves.defaultMove())) {
-            c.moves.push_back(d);
-        }
-    }
-    // Mod passives read at fight start, driven by ModDef data: one loop over the
-    // equipped slots. A `line` affinity ADDS its bonus when the pet's line matches
-    // (never locks). Fight- start effects land on the base stats here; ones that stay
-    // live for the fight go into c.mods for applyEffect/resolveTurn to read;
-    // post-battle ones (Bits/Frag) are read by the Game (game_combat) off the same
-    // ModDef.
-    for (int i = 0; i < kModSlots; ++i) {
-        const char* id = mods.equipped(i);
-        if (!id) continue;
-        const ModDef* m = reg.mod(id);
-        if (!m) continue;
-        const int mag = modMagnitudeFor(*m, c.line);
-        switch (m->effectKind) {
-            // MULTIPLICATIVE, for the reason applyLevelStatPoints (below) spells out at
-            // length about the level bonus: a flat add lands on a base kStagePowerScalePct
-            // has already inflated 100 -> 230, so the same row was worth 18% of output on a
-            // Process pet and 7.8% on a Daemon. It decayed across exactly the stretch a
-            // player spends earning the mod. The prose says "raises attack power by {mag}%"
-            // and this is what makes that true at every stage. Identical arithmetic at
-            // scale 100, so nothing early moves; only the late decay goes away.
-            //
-            // The CONDITIONAL power rows (Meltdown Core, Race Condition, the Ledger's owed half)
-            // still add into `mult` at the damage calc and are left that way on purpose: they
-            // measure healthy, their magnitudes were picked against that base, and they are read
-            // at a different point in the pipeline. Change them only with a balance sweep,
-            // because the units differ.
-            case ModEffect::PowerPct:
-                c.powerMultPct = c.powerMultPct * (100 + mag) / 100;
-                break;
-            case ModEffect::Defense: c.defense += mag; break;
-            case ModEffect::MaxHealth:
-                c.maxHealth += mag; c.health += mag;
-                // Cold Storage: a bulk buffer costs a little boot speed. Safe to fold
-                // into the shared MaxHealth case (unlike Thorns/ConditionalThorns) since
-                // both effects are pure linear accumulation: no combine ambiguity if a
-                // second MaxHealth mod (magnitude2 == 0) rides alongside it.
-                if (m->magnitude2 > 0) c.speed -= m->magnitude2;
-                break;
-            case ModEffect::Speed:
-                c.speed += mag;
-                if (m->magnitude2 > 0)    // small attack-power COST (Overclock tradeoff)
-                    c.powerMultPct = c.powerMultPct * (100 - m->magnitude2) / 100;
-                break;
-            // Passives that stay live for the fight: folded into c.mods by their own
-            // ModRule (mod_state.cpp), which is where a second copy of the same kind is
-            // reconciled. The hooks that read them are in applyEffect/resolveTurn.
-            case ModEffect::RaidMirror:
-            case ModEffect::Thorns:
-            case ModEffect::DeathBlast:
-            case ModEffect::MaxHitCapPct:
-            case ModEffect::LoadBalance:
-            case ModEffect::WatchdogClamp:
-            case ModEffect::FaradayCut:
-            case ModEffect::ArmorPiercePct:    // DRM Stripper: read at applyEffect
-            case ModEffect::RegenPerTurn:      // Trickle Charger: read at resolveTurn
-            case ModEffect::FirstStrikeRankMult:
-            case ModEffect::FirstHitCutPct:
-            case ModEffect::LowHealthPowerPct:
-            case ModEffect::GambleBattlePowerPct:
-            case ModEffect::ConditionalThorns:
-            case ModEffect::StealAmplifyPct:
-            case ModEffect::ExecOverridePct:   // Ring-0 Shim: read at execOverrideChance
-            case ModEffect::ReplicaSpawnPct:   // Replication Bus: read at rollWormSpawn
-            case ModEffect::ExtortionLedger:
-                // The STANDING half is DEF rating and lands on the base like any other.
-                // Only the seizure WINDOW stays live, since it opens and closes mid-fight.
-                c.defense += mag;
-                c.mods.apply(m->effectKind, mag, m->magnitude2);
-                break;
-            case ModEffect::ReplicaWorthPct:     // Replication Bus: read at a copy's spawn
-            case ModEffect::PolymorphEffectPct:  // Mutation Engine: read at the turn engine
-            case ModEffect::ScrambleWard:        // Crib Sheet: read when the picker opens
-                c.mods.apply(m->effectKind, mag, m->magnitude2);
-                break;
-            case ModEffect::AttackCountPowerPct: {  // Botnet Swarm: +mag% power PER Attack move
-                int atk = 0;
-                for (const MoveDef* cm : c.moves)
-                    if (cm->kind == MoveDef::Kind::Attack) ++atk;
-                c.powerMultPct = c.powerMultPct * (100 + mag * atk) / 100;  // as PowerPct
-                break;
-            }
-            case ModEffect::DefendCountDefense: {  // Air-Gap Ward: +mag DEF PER Defend move
-                int def = 0;
-                for (const MoveDef* cm : c.moves)
-                    if (cm->kind == MoveDef::Kind::Defend) ++def;
-                c.defense += mag * def;
-                break;
-            }
-            case ModEffect::PostBattleBits:  // read post-battle by the Game (Packet Sniffer)
-            case ModEffect::FatigueFragCut:  // read at the frag tax (Heat Sink)
-            case ModEffect::None:
-                break;
-        }
-    }
-    // ECC Memory and Load Balancer both declare their magnitude as a % of max Health;
-    // resolve each to the flat number the damage pipeline compares a hit against. Runs
-    // after the equip loop so a MaxHealth mod in another slot is already folded in.
-    if (ModState* ecc = c.mods.find(ModEffect::MaxHitCapPct); ecc && ecc->mag > 0) {
-        ecc->mag = c.maxHealth * ecc->mag / 100;
-        if (ecc->mag < 1) ecc->mag = 1;   // always a real cap, never a 0 that reads as uncapped
-    }
-    if (ModState* lb = c.mods.find(ModEffect::LoadBalance); lb && lb->mag > 0) {
-        if (lb->mag2 > 0) {
-            lb->mag = c.maxHealth * lb->mag / 100;
-            if (lb->mag < 1) lb->mag = 1;
-        } else {
-            lb->mag = 0;                  // no deferred share declared → nothing to split
-        }
-    }
+    seatMoves(reg, c, moves);
+    for (int i = 0; i < kModSlots; ++i)
+        if (const ModDef* m = mods.equipped(i) ? reg.mod(mods.equipped(i)) : nullptr)
+            installMod(c, *m);
+    resolveHealthShares(c);
     resolveChains(reg, c);
     buildWildPools(reg, c, c.stage);
     return c;

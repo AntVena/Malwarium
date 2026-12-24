@@ -349,7 +349,7 @@ void test_strike_count_advances_over_a_real_fight() {
     Combatant p = mkCombatant(r, "P", 400, 10, {"quick_jab", "packet_storm"});
     Combatant e = mkCombatant(r, "E", 400, 9, {"quick_jab"});
     Combat cb;
-    cb.begin(p, e, Combat::Stakes::Safe, 777);
+    cb.begin(p, e, {Combat::Stakes::Safe, 777});
 
     int blows = 0, prev = -1;
     for (int i = 0; i < 40 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {

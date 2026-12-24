@@ -74,8 +74,8 @@ void beginPvpBattle(Combat& combat, const ContentRegistry& reg, const PvpFighter
     PvpFighter h = host, g = guest;
     levelPvpFighters(h, g, seed);
     combat.begin(makePvpCombatant(reg, h), makePvpCombatant(reg, g),
-                 Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
-                 /*carryPlayerHealth=*/-1, /*exploitUses=*/0);
+                 {Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
+                 /*carryPlayerHealth=*/-1, /*exploitUses=*/0});
 }
 
 Combat::Outcome pvpOutcome(const ContentRegistry& reg, const PvpFighter& host,

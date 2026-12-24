@@ -2190,17 +2190,10 @@ private:
     // SOUND row governs, and the ones whose per-swing cues never play.
     bool exploreFightLive() const;
     int combatBeatsForTurn() const;                 // heartbeats to wait before the next step()
-    // What one fight is begun with, beyond the two fighters.
-    struct FightTerms {
-        Combat::Stakes stakes;
-        uint32_t seed;
-        Combat::Opener opener = Combat::Opener::BySpeed;
-        int carryHealth = -1;   // Health limped in with; < 0 is full
-    };
     // Every fight but a duel opens here, with the normal Exploit allowance. The cue is the
     // caller's. A duel seats its own (beginPvpBattle), then hands the screen over the same.
     void openFight(FightCaller caller, const Combatant& p, const Combatant& e,
-                   const FightTerms& terms);
+                   Combat::Terms terms);
     void showFight();
     // finishCombat's wild half: the walk's streak or its end, then the readout.
     void settleWildFight();

@@ -355,9 +355,9 @@ void test_combat_deterministic() {
     Combatant p = mkCombatant(r, "P", 60, 10, {"quick_jab", "packet_storm"});
     Combatant e = mkCombatant(r, "E", 20, 8, {"quick_jab"});
 
-    Combat a; a.begin(p, e, Combat::Stakes::Safe, 12345);
+    Combat a; a.begin(p, e, {Combat::Stakes::Safe, 12345});
     CHECK(runToEnd(a) == Combat::Outcome::Win);
-    Combat b; b.begin(p, e, Combat::Stakes::Safe, 12345);
+    Combat b; b.begin(p, e, {Combat::Stakes::Safe, 12345});
     CHECK(runToEnd(b) == Combat::Outcome::Win);
     CHECK(a.player().health == b.player().health);   // identical replay
 }
@@ -367,7 +367,7 @@ void test_combat_no_consecutive() {
     ContentRegistry r = ContentRegistry::embedded();
     Combatant p = mkCombatant(r, "P", 100, 10, {"quick_jab", "packet_storm"});
     Combatant e = mkCombatant(r, "E", 100, 5, {"quick_jab"});
-    Combat cb; cb.begin(p, e, Combat::Stakes::Safe, 777);
+    Combat cb; cb.begin(p, e, {Combat::Stakes::Safe, 777});
     const char* prev = nullptr; int checks = 0;
     for (int i = 0; i < 80 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
         const bool pturn = cb.playerTurnNext();
@@ -400,7 +400,7 @@ void test_brace_only_defend_is_not_recast() {
                               {"quick_jab", "checksum_guard", "null_route"});
     Combatant e = mkCombatant(r, "E", 200, 4, {"quick_jab"});
     Combat cb;
-    cb.begin(p, e, Combat::Stakes::Safe, 4242);
+    cb.begin(p, e, {Combat::Stakes::Safe, 4242});
     int braces = 0;
     for (int i = 0; i < 200 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
         const bool pturn = cb.playerTurnNext();
@@ -427,7 +427,7 @@ void test_steal_max_health_moves_the_pool() {
     Combatant p = mkCombatant(r, "P", 100, 30, {"toll_charge"});
     Combatant e = mkCombatant(r, "E", 200, 1, {"quick_jab"});
     Combat cb;
-    cb.begin(p, e, Combat::Stakes::Safe, 31337);
+    cb.begin(p, e, {Combat::Stakes::Safe, 31337});
     const int pMaxBefore = cb.player().maxHealth;
     const int eMaxBefore = cb.enemy().maxHealth;
     for (int i = 0; i < 8 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
@@ -460,7 +460,7 @@ void test_chained_move_plays_both_halves() {
     Combatant p = mkCombatant(r, "P", 400, 50, {"smish_hook"});
     Combatant e = mkCombatant(r, "E", 400, 50, {"quick_jab"});
     Combat cb;
-    cb.begin(p, e, Combat::Stakes::Safe, 1);
+    cb.begin(p, e, {Combat::Stakes::Safe, 1});
     int lures = 0, strikes = 0;
     const char* prev = nullptr;
     for (int i = 0; i < 12 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
@@ -533,7 +533,7 @@ void test_defence_tier_retains_an_unspent_brace() {
         const int pts[4] = {0, defPoints, 0, 0};
         applyLevelStatPoints(p, pts);
         Combatant e = mkCombatant(r, "E", 200, 50, {"quick_jab"});
-        out.begin(p, e, Combat::Stakes::Safe, 3, Combat::Opener::BySpeed);
+        out.begin(p, e, {Combat::Stakes::Safe, 3, Combat::Opener::BySpeed});
     };
     // Uncommitted: the brace is spent whole on one hit whatever it had left over.
     Combat plain; run(0, plain);
@@ -562,7 +562,7 @@ void test_ransom_seizes_the_attack_that_hits_a_full_wall() {
     p.stage = Stage::Daemon;                             // ...and its arm chance by stage
     Combatant e = mkCombatant(r, "E", 400, 10, {"packet_storm"});
     Combat cb;
-    cb.begin(p, e, Combat::Stakes::Safe, 5);
+    cb.begin(p, e, {Combat::Stakes::Safe, 5});
 
     // Run until the wall is full, a ransom is running, and a hit has landed into it.
     int slot = -1;
@@ -592,7 +592,7 @@ void test_cipher_cast_arms_the_ransom() {
         p.setLine(r, line);
         p.stage = Stage::BootSector;
         Combatant e = mkCombatant(r, "E", 400, 5, {"quick_jab"});
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 5);
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 5});
         c.step();
         return c.player().ransomArmed;
     };
@@ -613,7 +613,7 @@ void test_ransom_pool_works_the_pet_up() {
         p.ransomPool = 40;
         p.ransomTurnsLeft = 3;
         Combatant e = mkCombatant(r, "E", 400, 5, {"quick_jab"});
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 5);
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 5});
         const Combatant before = c.player();
         c.step();
         CHECK(c.player().ransomPool == 40);
@@ -641,7 +641,7 @@ void test_cipher_brace_demands_the_pool() {
     p.ransomPool = 40;
     p.ransomTurnsLeft = 3;
     Combatant e = mkCombatant(r, "E", 400, 5, {"quick_jab"});
-    Combat c; c.begin(p, e, Combat::Stakes::Safe, 5);
+    Combat c; c.begin(p, e, {Combat::Stakes::Safe, 5});
     c.step();
     CHECK(c.enemy().health == 400 - 40 * r.move("aes_lockbox")->ransomCashPct / 100);
     CHECK(c.player().ransomPool == 40);
@@ -666,7 +666,7 @@ void test_obfuscation_pool_salts_whoever_reads_it() {
     p.stage = Stage::Daemon;
     Combatant e = mkCombatant(r, "E", 300, 30, {"packet_storm"});
     Combat cb;
-    cb.begin(p, e, Combat::Stakes::Safe, 11);
+    cb.begin(p, e, {Combat::Stakes::Safe, 11});
     cb.step();                                           // P lays the pool
     CHECK(cb.player().shieldHp > 0);
     CHECK(cb.player().poolDotDamage == r.move("bathyspoof")->poolRetaliateDot);
@@ -688,7 +688,7 @@ void test_combat_override_breaks_rule() {
     ContentRegistry r = ContentRegistry::embedded();
     Combatant p = mkCombatant(r, "P", 100, 10, {"quick_jab", "packet_storm"});
     Combatant e = mkCombatant(r, "E", 300, 10, {"quick_jab"});   // equal speed → strict alternation
-    Combat cb; cb.begin(p, e, Combat::Stakes::Safe, 42);
+    Combat cb; cb.begin(p, e, {Combat::Stakes::Safe, 42});
     // Resolve the first player turn, note the move it played.
     cb.step();                                   // player acts (player-first on tie)
     const char* m1 = cb.lastMoveName();
@@ -717,8 +717,8 @@ void test_combat_override_item_use() {
     Combatant p = mkCombatant(r, "P", 100, 10, {"quick_jab", "packet_storm"});
     Combatant e = mkCombatant(r, "E", 300, 5, {"quick_jab"});
     Combat cb;
-    cb.begin(p, e, Combat::Stakes::Safe, 42, Combat::Opener::BySpeed,
-             /*carryPlayerHealth=*/50, /*exploitUses=*/1);
+    cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed,
+             /*carryPlayerHealth=*/50, /*exploitUses=*/1});
     CHECK(cb.player().health == 50);
     cb.openOverride({{"dyno_nuggets", "Dyno Nuggets", 30}});
     CHECK(cb.overrideOpen() && cb.overrideMoveCount() == 2);
@@ -733,7 +733,7 @@ void test_combat_override_item_use() {
     CHECK(cb.takeCommittedItem() == nullptr);    // reported exactly once
 
     // The patch clamps to max Health (no overheal).
-    cb.begin(p, e, Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, /*carryPlayerHealth=*/90, 1);
+    cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, /*carryPlayerHealth=*/90, 1});
     cb.openOverride({{"dyno_nuggets", "Dyno Nuggets", 30}});
     while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Item)
         cb.cycleOverride();
@@ -749,7 +749,7 @@ void test_exploit_uses_per_battle() {
     Combatant p = mkCombatant(r, "P", 100, 10, {"quick_jab", "packet_storm"});
     Combatant e = mkCombatant(r, "E", 300, 5, {"quick_jab"});
     Combat cb;
-    cb.begin(p, e, Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, -1, /*exploitUses=*/2);
+    cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, -1, /*exploitUses=*/2});
     CHECK(cb.overrideUsesTotal() == 2 && cb.overrideUsesLeft() == 2);
     cb.openOverride(); cb.commitOverride();       // force a move
     CHECK(cb.overrideUsesLeft() == 1 && cb.overrideReady());
@@ -757,7 +757,7 @@ void test_exploit_uses_per_battle() {
     CHECK(cb.overrideUsesLeft() == 0 && !cb.overrideReady());
     cb.openOverride();
     CHECK(!cb.overrideOpen());                    // exhausted → won't reopen
-    cb.begin(p, e, Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 2);
+    cb.begin(p, e, {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 2});
     CHECK(cb.overrideUsesLeft() == 2);            // a fresh fight restores it
 }
 
@@ -827,7 +827,7 @@ void test_fight_screen_owns_its_panel_clock_and_input() {
     host.run = Fight::started(FightCaller::Sim);
     host.run.combat.begin(mkCombatant(host.reg, "A", 40, 10, {"packet_storm"}),
                           mkCombatant(host.reg, "B", 40, 10, {"packet_storm"}),
-                          Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 1);
+                          {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 1});
     FightScreen screen;
     for (int i = 1; i <= kCombatStatPages; ++i) {
         screen.onButton(host, press(Button::B));
@@ -913,7 +913,7 @@ void test_combat_channel() {
     // (MoveDef::chainNextId), which spends both of its turns on something.
     Combatant p = mkCombatant(r, "P", 100, 10, {"runaway_fork"});  // channel 3, power 52
     Combatant e = mkCombatant(r, "E", 100, 10, {"quick_jab"});     // equal speed → P,E,P…
-    Combat cb; cb.begin(p, e, Combat::Stakes::Safe, 1);
+    Combat cb; cb.begin(p, e, {Combat::Stakes::Safe, 1});
     cb.step();                                   // player: wind-up begins
     CHECK(cb.lastByPlayer() && cb.lastWasCharge() && cb.lastDamage() == 0);
     CHECK(cb.enemy().health == 100);             // no payoff yet
@@ -935,17 +935,17 @@ void test_combat_mod_passives() {
     // Firewall Patch defends by its own magnitude (read off the mod row).
     const int fwCut = r.mod("firewall_patch")->magnitude;
     Combatant plain = mkCombatant(r, "P", 100, 5, {"quick_jab"});      // slower → enemy first
-    Combat a; a.begin(plain, enemy, Combat::Stakes::Safe, 5);
+    Combat a; a.begin(plain, enemy, {Combat::Stakes::Safe, 5});
     a.step();
     CHECK(a.player().health == 88);                                    // 12 full
     Combatant fire = plain; fire.defense = fwCut;
-    Combat b; b.begin(fire, enemy, Combat::Stakes::Safe, 5);
+    Combat b; b.begin(fire, enemy, {Combat::Stakes::Safe, 5});
     b.step();
     CHECK(b.player().health == 100 - defendedDamage(12, fwCut));        // reduced
 
     // RAID Mirror negates exactly the first incoming hit, then is consumed.
     Combatant mir = plain; mir.mods.arm(ModEffect::RaidMirror);
-    Combat c; c.begin(mir, enemy, Combat::Stakes::Safe, 5);
+    Combat c; c.begin(mir, enemy, {Combat::Stakes::Safe, 5});
     c.step();
     CHECK(c.player().health == 100);                                   // first hit negated
     c.step(); c.step();                                               // player, then enemy again
@@ -954,10 +954,10 @@ void test_combat_mod_passives() {
     // Clock-Speed Boost flips initiative: enemy(12) outspeeds base(10), the boost wins.
     Combatant base = mkCombatant(r, "P", 100, kCombatBaseSpeed, {"quick_jab"});
     Combatant fast = mkCombatant(r, "E", 100, 12, {"quick_jab"});
-    Combat d; d.begin(base, fast, Combat::Stakes::Safe, 9);
+    Combat d; d.begin(base, fast, {Combat::Stakes::Safe, 9});
     CHECK(!d.playerActsFirst());
     Combatant boosted = base; boosted.speed += r.mod("clock_speed_boost")->magnitude;
-    Combat eC; eC.begin(boosted, fast, Combat::Stakes::Safe, 9);
+    Combat eC; eC.begin(boosted, fast, {Combat::Stakes::Safe, 9});
     CHECK(eC.playerActsFirst());
 }
 
@@ -982,7 +982,7 @@ void test_combat_builders_and_flee() {
     Combatant ec = makeEnemyCombatant(r, spec);
     CHECK(ec.maxHealth == 30 && ec.diffPips == 1 && ec.moves.size() == 1);
 
-    Combat cb; cb.begin(pc, ec, Combat::Stakes::Safe, 3);
+    Combat cb; cb.begin(pc, ec, {Combat::Stakes::Safe, 3});
     cb.flee();
     CHECK(cb.outcome() == Combat::Outcome::Fled);          // safe stakes → instant quit
 }
@@ -1149,7 +1149,7 @@ void test_backup_drive_death_save_ignores_survivable_hits() {
     Combatant pc = mkCombatant(r, "P", 100, 5, {"quick_jab"});
     pc.itemShield = true;
     Combatant e = mkCombatant(r, "E", 100, 12, {"packet_storm"});  // fast → hits first
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5);             // full Health: survivable
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5});             // full Health: survivable
     c.step();
     CHECK(c.player().health < 100);              // the hit landed in full...
     CHECK(c.player().health > 0);
@@ -1168,8 +1168,8 @@ void test_backup_drive_death_save_restores_half_max_health() {
     Combatant e = mkCombatant(r, "E", 100, 12, {"quick_jab"});
     // begin() always resets Health to maxHealth unless told to carry a wounded value in
     // (the gauntlet no-heal-between-rounds path): use that to start on death's door.
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
-                       /*carryPlayerHealth=*/1);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
+                       /*carryPlayerHealth=*/1});
     const int jab = r.move("quick_jab")->power;
     c.step();
     // 1 Health, minus the jab that took it under, plus the drive's half of max (50).
@@ -1189,8 +1189,8 @@ void test_backup_drive_death_save_covers_a_fatal_dot() {
     pc.dotPerTurn = 8;
     pc.dotTurnsLeft = 3;
     Combatant e = mkCombatant(r, "E", 100, 5, {"quick_jab"});
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
-                       /*carryPlayerHealth=*/5);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
+                       /*carryPlayerHealth=*/5});
     c.step();                                    // the pet's turn opens with the rot tick
     CHECK(c.player().health == 5 - 8 + 50);      // rotted under, then restored
     CHECK(c.player().backupUse == Combatant::BackupUse::Restored);
@@ -1207,8 +1207,8 @@ void test_backup_drive_death_save_loses_to_overkill() {
     pc.dotPerTurn = 90;                          // 5 - 90 = -85, past the drive's 50
     pc.dotTurnsLeft = 3;
     Combatant e = mkCombatant(r, "E", 100, 5, {"quick_jab"});
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
-                       /*carryPlayerHealth=*/5);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
+                       /*carryPlayerHealth=*/5});
     c.step();
     CHECK(c.player().health == 0);               // clamped at the floor, and gone
     CHECK(c.player().backupUse == Combatant::BackupUse::Overwhelmed);  // spent trying
@@ -1223,7 +1223,7 @@ void test_mod_thorns_and_deathblast() {
     Combatant pc = mkCombatant(r, "P", 100, 5, {"quick_jab"});
     pc.mods.arm(ModEffect::Thorns, 4);
     Combatant enemy = mkCombatant(r, "E", 100, 12, {"quick_jab"});     // fast → acts first
-    Combat c; c.begin(pc, enemy, Combat::Stakes::Safe, 5);
+    Combat c; c.begin(pc, enemy, {Combat::Stakes::Safe, 5});
     c.step();                                                          // enemy hits player
     CHECK(c.player().health < 100);                                    // player took the hit
     CHECK(c.enemy().health == 96);                                     // ...reflected 4 back
@@ -1232,7 +1232,7 @@ void test_mod_thorns_and_deathblast() {
     Combatant weak = mkCombatant(r, "P", 5, 5, {"quick_jab"});
     weak.mods.arm(ModEffect::DeathBlast, 12);
     Combatant strong = mkCombatant(r, "E", 12, 12, {"packet_storm"});  // 12 dmg → KOs the 5hp pet
-    Combat d; d.begin(weak, strong, Combat::Stakes::Safe, 5);
+    Combat d; d.begin(weak, strong, {Combat::Stakes::Safe, 5});
     d.step();                                                          // enemy KO → deathblast
     CHECK(d.player().health == 0);
     CHECK(d.enemy().health == 0);                                      // 12 - 12 parting blast
@@ -1241,7 +1241,7 @@ void test_mod_thorns_and_deathblast() {
     Combatant weak2 = mkCombatant(r, "P", 5, 5, {"quick_jab"});
     weak2.mods.arm(ModEffect::DeathBlast, 12);
     Combatant tank = mkCombatant(r, "E", 40, 12, {"packet_storm"});    // survives the 12 blast
-    Combat d2; d2.begin(weak2, tank, Combat::Stakes::Safe, 5);
+    Combat d2; d2.begin(weak2, tank, {Combat::Stakes::Safe, 5});
     d2.step();
     CHECK(d2.enemy().health == 28);                                    // 40 - 12
     CHECK(d2.outcome() == Combat::Outcome::Lose);
@@ -1265,7 +1265,7 @@ void test_pipeline_first_strike_lands_before_the_ceilings() {
     pc.mods.arm(ModEffect::MaxHitCapPct, 25);            // ECC, in capAndSplit
     Combatant e = mkCombatant(r, "E", 100, 5, {"buffer_overflow"});   // 20 power
     e.firstStrikeMult = 2;                               // Speed T1, in swingDamage
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
     c.step();
     // Doubled to 40, then the cap refuses all but 25. Were the cap first it would be inert
     // against a 20 hit and the double would land 40: twice as much through a mod bought
@@ -1282,7 +1282,7 @@ void test_pipeline_ecc_caps_before_the_balancer_splits() {
     pc.mods.arm(ModEffect::MaxHitCapPct, 10);
     pc.mods.arm(ModEffect::LoadBalance, 5, 50);          // threshold 5, half deferred
     Combatant e = mkCombatant(r, "E", 100, 5, {"buffer_overflow"});   // 20 power
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
     c.step();
     CHECK(c.player().health == 95);        // 20 -> cap 10 -> split 5 now
     c.step();                              // the deferred half comes due at turn-start
@@ -1297,7 +1297,7 @@ void test_pipeline_floor_does_not_resurrect_a_negated_hit() {
     Combatant pc = mkCombatant(r, "P", 100, 5, {"quick_jab"});
     pc.mods.arm(ModEffect::RaidMirror);
     Combatant e = mkCombatant(r, "E", 100, 5, {"buffer_overflow"});
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
     c.step();
     CHECK(c.player().health == 100);                     // zero, not one
     CHECK(c.player().mirrorFired);
@@ -1311,7 +1311,7 @@ void test_pipeline_a_mirrored_hit_plants_no_riders() {
     Combatant pc = mkCombatant(r, "P", 100, 5, {"quick_jab"});
     pc.mods.arm(ModEffect::RaidMirror);
     Combatant e = mkCombatant(r, "E", 100, 5, {"system_hang"});       // lockTurns 2
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
     c.step();
     CHECK(c.player().lockedTurnsLeft == 0);
 }
@@ -1324,7 +1324,7 @@ void test_pipeline_a_soaked_hit_lands_no_rider() {
         Combatant pc = mkCombatant(r, "P", 100, 5, {"quick_jab"});
         pc.shieldHp = pool;
         Combatant e = mkCombatant(r, "E", 100, 5, {moveId});
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
         c.step();
         return c.player();
     };
@@ -1356,7 +1356,7 @@ void test_pure_rider_reaches_the_pet_through_every_defence() {
         Combatant e = mkCombatant(r, "E", 200, 5, {"quick_jab"});
         e.moves.clear();
         e.moves.push_back(&kPureStun);
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
         c.step();
         return c.player();
     };
@@ -1389,7 +1389,7 @@ void test_pure_rider_goes_past_the_swarm_to_the_worm() {
         Combatant e = mkCombatant(r, "E", 400, 5, {"quick_jab"});
         e.moves.clear();
         e.moves.push_back(&kPureStun);
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, seed, Combat::Opener::Enemy);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, seed, Combat::Opener::Enemy});
         c.step();
         CHECK(c.player().lockedTurnsLeft == 2);        // the pet, every time
         CHECK(c.player().wormReplicaCount == 3);       // and no body spent stopping it
@@ -1406,7 +1406,7 @@ void test_the_swarm_still_eats_a_damaging_hit() {
         pc.wormReplicaCount = 3;
         for (int i = 0; i < 3; ++i) pc.wormReplicas[i] = WormReplica{true, 30, 30};
         Combatant e = mkCombatant(r, "E", 400, 5, {"system_hang"});   // 10 power + stun
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, seed, Combat::Opener::Enemy);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, seed, Combat::Opener::Enemy});
         c.step();
         if (c.player().lockedTurnsLeft == 0) ++intercepted;           // a body took it
     }
@@ -1421,7 +1421,7 @@ void test_siphon_pays_through_a_bubble_and_nets_positive() {
     Combatant pc = mkCombatant(r, "P", 200, 5, {"quick_jab"});
     pc.shieldHp = 500;
     Combatant e = mkCombatant(r, "E", 200, 5, {"dropped_packet"});   // 8 power, siphon 12%
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
     const int before = c.player().powerMultPct;
     c.step();
     const int stolen = before * 12 / 100;
@@ -1441,7 +1441,7 @@ void test_siphon_pays_only_what_the_floor_lets_go() {
         p.speed = victimSpeed;
         Combatant e = mkCombatant(r, "E", 5000, 5, {"spear_strike"});   // Power and speed
         e.shieldHp = 500;                                             // the speed half's bubble
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
         const Combatant before = c.enemy(), was = c.player();
         c.step();
         CHECK(c.player().powerMultPct <= was.powerMultPct && c.player().speed <= was.speed);
@@ -1465,7 +1465,7 @@ void test_phishing_lure_siphons_on_any_hit() {
         p.setLine(r, line);
         p.stage = Stage::Daemon;
         Combatant e = mkCombatant(r, "E", 400, 5, {"quick_jab"});
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 5);
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 5});
         const int before = c.enemy().powerMultPct;
         c.step();
         return std::make_pair(before, c.enemy().powerMultPct);
@@ -1487,7 +1487,7 @@ void test_lockout_stack_pays_when_a_replica_eats_the_hit() {
         pc.wormReplicaCount = 3;
         for (int i = 0; i < 3; ++i) pc.wormReplicas[i] = WormReplica{true, 300, 300};
         Combatant e = mkCombatant(r, "E", 400, 5, {"payload_drop"});
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, seed, Combat::Opener::Enemy);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, seed, Combat::Opener::Enemy});
         c.step();
         if (c.player().health == 400) ++eaten;
         CHECK(c.enemy().stackPowerBonus == r.move("payload_drop")->stackPowerPct);
@@ -1504,7 +1504,7 @@ void test_dot_rider_stacks_and_keeps_the_longer_clock() {
         pc.dotPerTurn = per;
         pc.dotTurnsLeft = turns;
         Combatant e = mkCombatant(r, "E", 400, 5, {"data_rot"});
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
         c.step();
         return c.player();
     };
@@ -1527,7 +1527,7 @@ void test_worm_defender_bites_back() {
         pc.wormReplicaCount = 3;
         for (int i = 0; i < 3; ++i) pc.wormReplicas[i] = WormReplica{true, 300, 300};
         Combatant e = mkCombatant(r, "E", 400, 5, {"packet_storm"});   // 12 power
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, seed, Combat::Opener::Enemy);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, seed, Combat::Opener::Enemy});
         c.step();
         if (c.player().health < 400) CHECK(c.enemy().health == 400);   // the pet took it
         else { CHECK(c.enemy().health == 400 - bite); ++bitten; }
@@ -1544,7 +1544,7 @@ void test_boss_holds_its_lock_resistance() {
     CHECK(makeEnemyCombatant(r, wildMalbeast(1, 0)).lockResistFloor == 0);
     boss.lockResist = kBossLockResist + 3;                 // as if just chain-stunned
     Combatant pc = mkCombatant(r, "P", 400, 5, {"checksum_guard"});
-    Combat c; c.begin(pc, boss, Combat::Stakes::Safe, 5);
+    Combat c; c.begin(pc, boss, {Combat::Stakes::Safe, 5});
     for (int i = 0; i < 20; ++i) c.step();                 // plenty of boss turns to shed
     CHECK(c.enemy().lockResist == kBossLockResist);
 }
@@ -1556,7 +1556,7 @@ void test_pipeline_every_rider_fires() {
     auto hitBy = [&](const char* moveId) {
         Combatant pc = mkCombatant(r, "P", 400, 5, {"quick_jab"});
         Combatant e = mkCombatant(r, "E", 400, 5, {moveId});
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
         c.step();
         return c.player();
     };
@@ -1576,7 +1576,7 @@ void test_mod_ecc_memory_hitcap() {
         Combatant pc = mkCombatant(r, "P", 100, 5, {"quick_jab"});
         pc.mods.arm(ModEffect::MaxHitCapPct, cap);
         Combatant e = mkCombatant(r, "E", 100, 12, {"buffer_overflow"});  // 20 dmg, acts first
-        Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5);
+        Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5});
         c.step();                                                          // enemy hits player
         return c.player().health;
     };
@@ -1604,7 +1604,7 @@ void test_mod_load_balancer_split() {
     pc.mods.arm(ModEffect::LoadBalance, 10, 50);
     Combatant e = mkCombatant(r, "E", 100, 5, {"buffer_overflow"});        // 20 dmg
     // Equal speed + Opener::Enemy → strict E,P,E,P (enemy leads, no double-actions).
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
     c.step();                                                              // enemy hits player
     CHECK(c.player().health == 90);                                        // only the immediate half
     c.step();                                                              // player's turn-start tick
@@ -1613,13 +1613,13 @@ void test_mod_load_balancer_split() {
     // Below the threshold: the hit is NOT split. It lands full immediately, no debt.
     Combatant pc2 = mkCombatant(r, "P", 100, 5, {"quick_jab"});
     pc2.mods.arm(ModEffect::LoadBalance, 25, 50);                          // 20 < 25 → untouched
-    Combat c2; c2.begin(pc2, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+    Combat c2; c2.begin(pc2, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
     c2.step();  CHECK(c2.player().health == 80);                           // full 20 now
     c2.step();  CHECK(c2.player().health == 80);                           // no deferred tick
     // The deferred debt can KO ON ITS OWN at turn-start, and the actor then doesn't act.
     Combatant weak = mkCombatant(r, "P", 12, 5, {"quick_jab"});
     weak.mods.arm(ModEffect::LoadBalance, 10, 50);
-    Combat d; d.begin(weak, e, Combat::Stakes::Safe, 5, Combat::Opener::Enemy);
+    Combat d; d.begin(weak, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
     d.step();                                                              // 20 → 10 now (12→2), 10 deferred
     CHECK(d.player().health == 2 && d.outcome() == Combat::Outcome::Ongoing);
     d.step();                                                              // turn-start debt: 2 - 10 → KO
@@ -1651,7 +1651,7 @@ void test_mod_watchdog_timer() {
     Combatant pc = mkCombatant(r, "P", 100, 12, {"quick_jab"});            // acts first
     pc.lockedTurnsLeft = 2;
     Combatant e = mkCombatant(r, "E", 100, 12, {"quick_jab"});            // equal → P,E,P,E,P
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5});
     c.step();  CHECK(c.enemy().health == 100);                            // turn 1 skipped
     CHECK(std::strcmp(c.lastMoveName(), "STUN LOCK") == 0);
     c.step();                                                             // enemy hits pet
@@ -1665,7 +1665,7 @@ void test_mod_watchdog_timer() {
         Combatant p = mkCombatant(r, "P", 100, 5, {"quick_jab"});         // slow → stunned
         p.mods.arm(ModEffect::WatchdogClamp, watchdog);
         Combatant s = mkCombatant(r, "E", 100, 12, {"system_hang"});      // lockTurns 2, first
-        Combat cb; cb.begin(p, s, Combat::Stakes::Safe, 5);
+        Combat cb; cb.begin(p, s, {Combat::Stakes::Safe, 5});
         cb.step();                                                        // enemy stuns the pet
         return cb.player().lockedTurnsLeft;
     };
@@ -1717,7 +1717,7 @@ void test_stun_chain_resistance() {
     // Ratchet: a landed 2-turn stun banks 2 points on the VICTIM...
     Combatant p = mkCombatant(r, "P", 100, 5, {"quick_jab"});             // slow → stunned
     Combatant e = mkCombatant(r, "E", 100, 12, {"system_hang"});          // lockTurns 2, first
-    Combat cb; cb.begin(p, e, Combat::Stakes::Safe, 5);
+    Combat cb; cb.begin(p, e, {Combat::Stakes::Safe, 5});
     cb.step();                                                            // enemy stuns the pet
     CHECK(cb.player().lockedTurnsLeft == 2);
     CHECK(cb.player().lockResist == 2);
@@ -1731,7 +1731,7 @@ void test_stun_chain_resistance() {
         Combatant sp = mkCombatant(r, "P", 100, 12, {"quick_jab"});       // faster → acts first
         sp.lockResist = 2;
         Combatant se = mkCombatant(r, "E", 100, 5, {"quick_jab"});
-        Combat sc; sc.begin(sp, se, Combat::Stakes::Safe, 5);
+        Combat sc; sc.begin(sp, se, {Combat::Stakes::Safe, 5});
         sc.step();
         CHECK(sc.player().lockResist == 1);
     }
@@ -1742,7 +1742,7 @@ void test_stun_chain_resistance() {
         Combatant rp = mkCombatant(r, "P", 100, 5, {"quick_jab"});
         rp.lockResist = 1;
         Combatant re = mkCombatant(r, "E", 100, 12, {"system_hang"});
-        Combat rc; rc.begin(rp, re, Combat::Stakes::Safe, seed);
+        Combat rc; rc.begin(rp, re, {Combat::Stakes::Safe, seed});
         rc.step();
         CHECK(rc.player().health < 100);                                  // damage lands either way
         if (rc.player().lockedTurnsLeft > 0) ++landed; else ++missed;
@@ -1760,7 +1760,7 @@ void test_mod_faraday_cage() {
     Combatant pc = mkCombatant(r, "P", 100, 12, {"quick_jab"});           // acts first
     pc.dotPerTurn = 5; pc.dotTurnsLeft = 3;
     Combatant e = mkCombatant(r, "E", 200, 5, {"checksum_guard"});        // never hits back
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5});
     c.step();  CHECK(c.player().health == 95);                            // tick 1 (-5)
     c.step();                                                             // enemy defends
     c.step();  CHECK(c.player().health == 90);                            // tick 2
@@ -1773,7 +1773,7 @@ void test_mod_faraday_cage() {
         Combatant p = mkCombatant(r, "P", 100, 5, {"quick_jab"});
         p.mods.arm(ModEffect::FaradayCut, cut);
         Combatant s = mkCombatant(r, "E", 100, 12, {"data_rot"});         // 5/turn, acts first
-        Combat cb; cb.begin(p, s, Combat::Stakes::Safe, 5);
+        Combat cb; cb.begin(p, s, {Combat::Stakes::Safe, 5});
         cb.step();                                                        // enemy plants the DoT
         return cb.player().dotPerTurn;
     };
@@ -1784,7 +1784,7 @@ void test_mod_faraday_cage() {
     Combatant weak = mkCombatant(r, "P", 8, 12, {"quick_jab"});
     weak.dotPerTurn = 5; weak.dotTurnsLeft = 3;
     Combatant tank = mkCombatant(r, "E", 200, 5, {"checksum_guard"});
-    Combat d; d.begin(weak, tank, Combat::Stakes::Safe, 5);
+    Combat d; d.begin(weak, tank, {Combat::Stakes::Safe, 5});
     d.step();  CHECK(d.player().health == 3 && d.outcome() == Combat::Outcome::Ongoing);
     d.step();                                                             // enemy defends
     d.step();  CHECK(d.player().health == 0);                             // 3 - 5 → KO
@@ -1950,7 +1950,7 @@ void test_override_scramble_holds_the_picker() {
         Combat cb;
         Combatant p = makePlayerCombatant(r, *pet, ml, mods);
         Combatant e = makeEnemyCombatant(r, simDummy(0));
-        cb.begin(p, e, Combat::Stakes::Safe, 1);
+        cb.begin(p, e, {Combat::Stakes::Safe, 1});
         openWith(cb, 0);
         CHECK(!cb.overrideScrambled());
         CHECK(cb.overrideRowsHeld() == 0);
@@ -1969,7 +1969,7 @@ void test_override_scramble_holds_the_picker() {
         Combatant p = makePlayerCombatant(r, *pet, ml, mods);
         p.scrambleTurns = 3;
         Combatant e = makeEnemyCombatant(r, simDummy(0));
-        cb.begin(p, e, Combat::Stakes::Safe, 7);
+        cb.begin(p, e, {Combat::Stakes::Safe, 7});
         openWith(cb, 0);
         CHECK(cb.overrideScrambled());
         const int n = cb.overrideRowCount();
@@ -1986,7 +1986,7 @@ void test_override_scramble_holds_the_picker() {
         Combatant p = makePlayerCombatant(r, *pet, ml, mods);
         p.scrambleTurns = 3;
         Combatant e = makeEnemyCombatant(r, simDummy(0));
-        cb.begin(p, e, Combat::Stakes::Safe, 7);
+        cb.begin(p, e, {Combat::Stakes::Safe, 7});
         SigilSet all = 0;
         for (int i = 0; i < kCantSigils; ++i) all = learnSigil(all);
         openWith(cb, all);
@@ -2318,8 +2318,8 @@ void test_mod_prowlware_combat_effect() {
                                {"buffer_overflow", "quick_jab", "packet_storm"});
     pc.mods.arm(ModEffect::FirstStrikeRankMult);
     Combatant e = mkCombatant(r, "E", 100, 5, {"quick_jab"});
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
-                      /*carryPlayerHealth=*/-1, /*exploitUses=*/2);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
+                      /*carryPlayerHealth=*/-1, /*exploitUses=*/2});
     c.openOverride(); c.commitOverride(); c.step();                // forced buffer_overflow
     CHECK(c.enemy().health == 100 - 20 * 3);                       // rank-3 multiplied
     CHECK(!c.player().mods.armed(ModEffect::FirstStrikeRankMult)); // consumed
@@ -2332,7 +2332,7 @@ void test_mod_prowlware_combat_effect() {
     pc2.mods.arm(ModEffect::FirstStrikeRankMult);
     Combatant e2 = mkCombatant(r, "E", 100, 5, {"quick_jab"});
     e2.mods.arm(ModEffect::RaidMirror);                           // negates the first hit
-    Combat c2; c2.begin(pc2, e2, Combat::Stakes::Safe, 5);
+    Combat c2; c2.begin(pc2, e2, {Combat::Stakes::Safe, 5});
     c2.step();
     CHECK(c2.enemy().health == 100);                              // fully mirrored
     CHECK(c2.player().mods.armed(ModEffect::FirstStrikeRankMult));  // not consumed
@@ -2344,7 +2344,7 @@ void test_mod_canary_trap() {
     Combatant pc = mkCombatant(r, "P", 100, 5, {"quick_jab"});    // slow, acts second
     pc.mods.arm(ModEffect::FirstHitCutPct, 50);
     Combatant e = mkCombatant(r, "E", 100, 12, {"packet_storm"}); // fast, power 12
-    Combat c; c.begin(pc, e, Combat::Stakes::Safe, 5);
+    Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5});
     c.step();                                                     // enemy's first hit
     CHECK(c.player().health == 100 - 6);                          // 12 cut 50% -> 6
     CHECK(!c.player().mods.armed(ModEffect::FirstHitCutPct));   // absorbed
@@ -2363,7 +2363,7 @@ void test_mod_meltdown_core() {
     Combatant e1 = mkCombatant(r, "E", 100, 5, {"quick_jab"});
     // begin() otherwise starts the player at full Health: carryPlayerHealth is what
     // actually seats the pre-set low.health (25) for the fight.
-    Combat c1; c1.begin(low, e1, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 25);
+    Combat c1; c1.begin(low, e1, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 25});
     c1.step();
     CHECK(c1.enemy().health == 100 - 6 * 140 / 100);              // 6 * 1.4 -> 8
 
@@ -2371,7 +2371,7 @@ void test_mod_meltdown_core() {
     healthy.health = 50;                                          // above the threshold
     healthy.mods.arm(ModEffect::LowHealthPowerPct, 30, 40);
     Combatant e2 = mkCombatant(r, "E", 100, 5, {"quick_jab"});
-    Combat c2; c2.begin(healthy, e2, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 50);
+    Combat c2; c2.begin(healthy, e2, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 50});
     c2.step();
     CHECK(c2.enemy().health == 100 - 6);                          // no bonus
 }
@@ -2383,13 +2383,13 @@ void test_mod_race_condition() {
     Combatant always = mkCombatant(r, "P", 100, 12, {"quick_jab"});
     always.mods.arm(ModEffect::GambleBattlePowerPct, 100, 60);
     Combatant e1 = mkCombatant(r, "E", 100, 5, {"quick_jab"});
-    Combat c1; c1.begin(always, e1, Combat::Stakes::Safe, 5);
+    Combat c1; c1.begin(always, e1, {Combat::Stakes::Safe, 5});
     CHECK(c1.player().powerMultPct == 160);
 
     Combatant never = mkCombatant(r, "P", 100, 12, {"quick_jab"});
     never.mods.arm(ModEffect::GambleBattlePowerPct, 0, 60);
     Combatant e2 = mkCombatant(r, "E", 100, 5, {"quick_jab"});
-    Combat c2; c2.begin(never, e2, Combat::Stakes::Safe, 5);
+    Combat c2; c2.begin(never, e2, {Combat::Stakes::Safe, 5});
     CHECK(c2.player().powerMultPct == 100);
 }
 
@@ -2403,7 +2403,7 @@ void test_mod_tripwire() {
     Combatant e1 = mkCombatant(r, "E", 100, 12, {"quick_jab"});    // fast, hits first
     // carryPlayerHealth seats the pre-set low.health (30): begin() otherwise resets
     // the player to full.
-    Combat c1; c1.begin(low, e1, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 30);
+    Combat c1; c1.begin(low, e1, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 30});
     c1.step();
     CHECK(c1.enemy().health == 100 - 10);                         // reflected
 
@@ -2411,7 +2411,7 @@ void test_mod_tripwire() {
     healthy.health = 100;                                         // above the threshold
     healthy.mods.arm(ModEffect::ConditionalThorns, 10, 40);
     Combatant e2 = mkCombatant(r, "E", 100, 12, {"quick_jab"});
-    Combat c2; c2.begin(healthy, e2, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 100);
+    Combat c2; c2.begin(healthy, e2, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 100});
     c2.step();
     CHECK(c2.enemy().health == 100);                              // dormant
 
@@ -2420,7 +2420,7 @@ void test_mod_tripwire() {
     both.mods.arm(ModEffect::Thorns, 4);                           // Honeytoken: always-on
     both.mods.arm(ModEffect::ConditionalThorns, 10, 40);           // Tripwire: dormant here
     Combatant e3 = mkCombatant(r, "E", 100, 12, {"quick_jab"});
-    Combat c3; c3.begin(both, e3, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 100);
+    Combat c3; c3.begin(both, e3, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, 100});
     c3.step();
     CHECK(c3.enemy().health == 100 - 4);                          // only Honeytoken fires
 }
@@ -2444,7 +2444,7 @@ void test_phishing_bubble_steal() {
         Combatant pc = mkCombatant(r, "P", 100, 50, {"smish_hook"});
         pc.shieldHp = shield;
         Combatant e = mkCombatant(r, "E", 100, 50, {"quick_jab"});
-        out.begin(pc, e, Combat::Stakes::Safe, 1);
+        out.begin(pc, e, {Combat::Stakes::Safe, 1});
         out.step(); out.step(); out.step();
     };
     // No bubble: the unconditional siphons fire (power, and the max-Health take), the
@@ -2517,8 +2517,8 @@ void test_phishing_perfect_bite() {
         pc.shieldHp = 50;
         pc.mods.arm(ModEffect::StealAmplifyPct, amplify);
         Combatant e = mkCombatant(r, "E", 100, 50, {"quick_jab"});
-        out.begin(pc, e, Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
-                  /*carryPlayerHealth=*/50);
+        out.begin(pc, e, {Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
+                  /*carryPlayerHealth=*/50});
         out.step(); out.step(); out.step();
     };
     // Baselines (no bite). Both gated steals are sized by the pool as well as gated by it
@@ -2572,7 +2572,7 @@ void test_phishing_frenzy_survives_the_bubble() {
     pc.shieldHp = 200;                       // up from the first bite onward
     Combatant e = mkCombatant(r, "E", 4000, 50, {"quick_jab"});
     Combat cb;
-    cb.begin(pc, e, Combat::Stakes::Safe, 1);
+    cb.begin(pc, e, {Combat::Stakes::Safe, 1});
     for (int i = 0; i < 40; ++i) cb.step();
 
     // Interleaving the brace does not restart the run: several bites have banked, so the
@@ -2590,7 +2590,7 @@ void test_phishing_frenzy_breaks_when_exposed() {
     Combatant pc = mkCombatant(r, "P", 4000, 50, {"smish_hook"});
     Combatant e = mkCombatant(r, "E", 4000, 50, {"quick_jab"});
     Combat cb;
-    cb.begin(pc, e, Combat::Stakes::Safe, 1);
+    cb.begin(pc, e, {Combat::Stakes::Safe, 1});
     for (int i = 0; i < 40; ++i) cb.step();
     CHECK(cb.player().phishStreak == 0);        // never got off the ground
     CHECK(cb.player().phishComboBonus == 0);    // and banked nothing
@@ -2604,7 +2604,7 @@ void test_phishing_frenzy_breaks_when_exposed() {
         p2.phishStreak = streakIn;
         p2.phishComboBonus = 10;                // already banked; never decays either way
         Combatant e2 = mkCombatant(r, "E", 4000, 1, {"quick_jab"});
-        out.begin(p2, e2, Combat::Stakes::Safe, 1);
+        out.begin(p2, e2, {Combat::Stakes::Safe, 1});
         for (int i = 0; i < 6; ++i) out.step();
     };
     Combat exposed; swing("packet_storm", 0, 5, exposed);
@@ -2647,7 +2647,7 @@ void test_phishing_frenzy_lean_ratchets_until_the_bubble_pops() {
         Combatant e = mkCombatant(r, "E", 4000, 50, {enemyPower ? "rootkit_strike"
                                                                 : "quick_jab"});
         e.powerMultPct = enemyPower ? enemyPower : 100;
-        out.begin(pc, e, Combat::Stakes::Safe, 1);
+        out.begin(pc, e, {Combat::Stakes::Safe, 1});
     };
     // maxHealth 20 against a 200 pool: peak is 10x max Health, so the lean saturates.
     // begin() seeds the ratchet off a pool the pet walked in with.
@@ -2685,7 +2685,7 @@ void test_phishing_shield_pool() {
     // shield soaks 12 and pops, the remaining 8 carries through to Health.
     Combatant p = mkCombatant(r, "P", 100, 10, {"spoof_bubble"});
     Combatant e = mkCombatant(r, "E", 100, 10, {"buffer_overflow"});  // 20 power, no rider
-    Combat c; c.begin(p, e, Combat::Stakes::Safe, 1);
+    Combat c; c.begin(p, e, {Combat::Stakes::Safe, 1});
     c.step();                                            // P casts Spoof-Bubble
     CHECK(c.player().shieldHp == 12);
     CHECK(c.player().health == 100);                     // nothing spent yet
@@ -2696,7 +2696,7 @@ void test_phishing_shield_pool() {
     // A non-shield Defend move still sets the one-shot guard, NOT the pool.
     Combatant p2 = mkCombatant(r, "P", 100, 10, {"checksum_guard"});
     Combatant e2 = mkCombatant(r, "E", 100, 10, {"checksum_guard"});
-    Combat c2; c2.begin(p2, e2, Combat::Stakes::Safe, 1);
+    Combat c2; c2.begin(p2, e2, {Combat::Stakes::Safe, 1});
     c2.step();
     CHECK(c2.player().shieldHp == 0);
     CHECK(c2.player().guard == 14);                      // ordinary brace, not pooled
@@ -2705,7 +2705,7 @@ void test_phishing_shield_pool() {
     // pool to 24 rather than refreshing to 12.
     Combatant p3 = mkCombatant(r, "P", 100, 10, {"spoof_bubble"});
     Combatant e3 = mkCombatant(r, "E", 100, 10, {"checksum_guard"});
-    Combat c3; c3.begin(p3, e3, Combat::Stakes::Safe, 1);
+    Combat c3; c3.begin(p3, e3, {Combat::Stakes::Safe, 1});
     // Stepped until the second cast lands rather than assuming a strict P,E,P order: a
     // brace can hand tempo back (MoveDef::speedRefundPct), so which side acts next is not
     // this test's business. What is, is that two casts POOL to 24 instead of refreshing
@@ -2724,7 +2724,7 @@ void test_speed_action_economy() {
     {
         Combatant p = mkCombatant(r, "P", 100, 10, {"checksum_guard"});
         Combatant e = mkCombatant(r, "E", 100, 10, {"checksum_guard"});
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 1);
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 1});
         bool want = c.playerActsFirst();
         for (int i = 0; i < 8; ++i) {
             CHECK(c.playerTurnNext() == want);
@@ -2736,7 +2736,7 @@ void test_speed_action_economy() {
     {
         Combatant p = mkCombatant(r, "P", 100, 30, {"checksum_guard"});
         Combatant e = mkCombatant(r, "E", 100, 10, {"checksum_guard"});
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 1);
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 1});
         int pl = 0, en = 0;
         for (int i = 0; i < 40; ++i) {
             if (c.playerTurnNext()) ++pl; else ++en;
@@ -2757,12 +2757,12 @@ void test_negative_defense_from_armor_rot() {
         Combatant p = mkCombatant(r, "P", 100, 20, {"packet_storm"});   // 12, no pierce
         Combatant e = mkCombatant(r, "E", 100, 1, {"quick_jab"});
         e.defense = -100;
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 42); c.step();
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 42}); c.step();
         CHECK(c.enemy().health == 100 - 18);
         // Full pierce leaves a shredded rating exactly where it is: there is nothing
         // positive left for it to ignore.
         Combatant pp = mkCombatant(r, "P", 100, 20, {"backdoor_breach"}); // 16, pierce 100
-        Combat d; d.begin(pp, e, Combat::Stakes::Safe, 42); d.step();
+        Combat d; d.begin(pp, e, {Combat::Stakes::Safe, 42}); d.step();
         CHECK(d.enemy().health == 100 - 24);
     }
     // (2) Rot is flat and unfloored: a sprung trap takes the attacker below zero, and the
@@ -2773,7 +2773,7 @@ void test_negative_defense_from_armor_rot() {
         Combatant p = mkCombatant(r, "P", 5000, 1, {"packet_storm"});
         p.trojanTraps[p.trojanTrapCount++] = trap;
         Combatant e = mkCombatant(r, "E", 5000, 20, {"packet_storm"});    // swings first
-        Combat c; c.begin(p, e, Combat::Stakes::Safe, 42);
+        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 42});
         c.step();                                        // E hits, the trap springs
         CHECK(c.enemy().defense == -trap->trapArmorRot);
         CHECK(defendedDamage(12, c.enemy().defense) > 12);
@@ -2789,7 +2789,7 @@ void test_min_damage_penetration() {
     Combatant p = mkCombatant(r, "P", 100, 20, {"quick_jab"});
     Combatant e = mkCombatant(r, "E", 100, 5, {"checksum_guard"});
     e.defense = 10000;                              // 6 * 100 / 10100 rounds to 0
-    Combat c; c.begin(p, e, Combat::Stakes::Safe, 1);
+    Combat c; c.begin(p, e, {Combat::Stakes::Safe, 1});
     c.step();                                            // P jabs the wall
     CHECK(c.enemy().health == 99);                       // 1 penetrated, not 0
 
@@ -2797,7 +2797,7 @@ void test_min_damage_penetration() {
     Combatant p2 = mkCombatant(r, "P", 100, 20, {"quick_jab"});
     Combatant e2 = mkCombatant(r, "E", 100, 5, {"checksum_guard"});
     e2.mods.arm(ModEffect::RaidMirror);
-    Combat c2; c2.begin(p2, e2, Combat::Stakes::Safe, 1);
+    Combat c2; c2.begin(p2, e2, {Combat::Stakes::Safe, 1});
     c2.step();
     CHECK(c2.enemy().health == 100);                     // fully mirrored, 0 damage
 }
@@ -2967,7 +2967,7 @@ void test_worm_shared_resources_speed() {
     Combatant slow = mkCombatant(r, "W", 100, 10, {"quick_jab"});
     slow.setLine(r, "worm");
     Combatant fast = mkCombatant(r, "E", 100, 40, {"quick_jab"});
-    Combat c; c.begin(slow, fast, Combat::Stakes::Safe, 1);
+    Combat c; c.begin(slow, fast, {Combat::Stakes::Safe, 1});
     CHECK(c.player().speed == 40.0f);
     CHECK(c.player().baseSpeed == 40.0f);          // baselined AFTER the match
     // ...and lockstep speed means lockstep turns: nobody ever gets a second action
@@ -2980,7 +2980,7 @@ void test_worm_shared_resources_speed() {
     worm.setLine(r, "worm");
     Combatant thief = mkCombatant(r, "E", 100, 50, {"smish_hook"});
     thief.shieldHp = 50;                            // the bubble the siphon is gated on
-    Combat c2; c2.begin(worm, thief, Combat::Stakes::Safe, 1);
+    Combat c2; c2.begin(worm, thief, {Combat::Stakes::Safe, 1});
     for (int i = 0; i < 4; ++i) c2.step();
     CHECK(c2.enemy().speed > 50.0f);                // the siphon moved it
     CHECK(c2.player().speed == c2.enemy().speed);   // and the worm moved with it
@@ -2988,7 +2988,7 @@ void test_worm_shared_resources_speed() {
     // No worm in the fight, nothing matched: an ordinary speed gap stays a speed gap.
     Combatant a = mkCombatant(r, "A", 100, 10, {"quick_jab"});
     Combatant b = mkCombatant(r, "B", 100, 40, {"quick_jab"});
-    Combat c3; c3.begin(a, b, Combat::Stakes::Safe, 1);
+    Combat c3; c3.begin(a, b, {Combat::Stakes::Safe, 1});
     CHECK(c3.player().speed == 10.0f && c3.enemy().speed == 40.0f);
 }
 
@@ -3071,7 +3071,7 @@ void test_worm_replication_in_combat() {
     Combatant p = mkCombatant(r, "W", 100, 10, {"host_squat"});
     p.setLine(r, "worm");
     Combatant e = mkCombatant(r, "E", 100, 10, {"checksum_guard"});
-    Combat c; c.begin(p, e, Combat::Stakes::Safe, 1);
+    Combat c; c.begin(p, e, {Combat::Stakes::Safe, 1});
     c.step();                                        // equal speed, the tie goes to P
     CHECK(c.player().wormReplicaCount == 1);
     CHECK(c.player().wormReplicas[0].defender);
@@ -3093,7 +3093,7 @@ void test_worm_replication_in_combat() {
         for (int i = 0; i < defenders; ++i)
             w.wormReplicas[w.wormReplicaCount++] = {true, 20, 20, 0};
         Combatant t = mkCombatant(r, "T", 100, 10, {"checksum_guard"});
-        Combat f; f.begin(w, t, Combat::Stakes::Safe, 1);
+        Combat f; f.begin(w, t, {Combat::Stakes::Safe, 1});
         f.step();                                    // the worm swings first
         return 100 - f.enemy().health;
     };
@@ -3118,8 +3118,8 @@ void test_worm_replication_in_combat() {
         w.setLine(r, "worm");
         w.wormReplicas[w.wormReplicaCount++] = {false, 1, 1, 4};
         Combatant hitter = mkCombatant(r, "H", 100, 10, {"buffer_overflow"});  // 20 power
-        Combat f; f.begin(w, hitter, Combat::Stakes::Safe, seed,
-                          Combat::Opener::Enemy);
+        Combat f; f.begin(w, hitter, {Combat::Stakes::Safe, seed,
+                          Combat::Opener::Enemy});
         f.step();                                    // the enemy's opening swing
         if (f.player().wormReplicaCount == 0) {      // the copy ate it and popped
             CHECK(f.player().health == 100);         // ...and the worm is untouched
@@ -3397,7 +3397,7 @@ void test_wildcard_slot_casts_the_pool_not_itself() {
     foe.moves = {&p1};
 
     Combat c;
-    c.begin(pet, foe, Combat::Stakes::Safe, /*seed=*/12345u);
+    c.begin(pet, foe, {Combat::Stakes::Safe, /*seed=*/12345u});
     bool sawWildItself = false;
     for (int i = 0; i < 60 && c.outcome() == Combat::Outcome::Ongoing; ++i) {
         c.step();
@@ -3416,7 +3416,7 @@ void test_wildcard_slot_casts_the_pool_not_itself() {
     // Determinism survives it: the same seed replays the same fight, which is what a
     // linked duel rebuilds independently on two devices.
     Combat again;
-    again.begin(pet, foe, Combat::Stakes::Safe, /*seed=*/12345u);
+    again.begin(pet, foe, {Combat::Stakes::Safe, /*seed=*/12345u});
     for (int i = 0; i < 60 && again.outcome() == Combat::Outcome::Ongoing; ++i) again.step();
     CHECK(again.player().absorbedCount == c.player().absorbedCount);
     CHECK(again.player().health == c.player().health);
@@ -3532,7 +3532,7 @@ void test_override_bands_are_the_top_level() {
 
     // Moves only: one band, so there is no band level to stand on and nothing to back
     // out to. The cursor is on a row from the first frame.
-    cb.begin(p, e, Combat::Stakes::Safe, 42);
+    cb.begin(p, e, {Combat::Stakes::Safe, 42});
     cb.openOverride();
     CHECK(cb.overrideBandCount() == 1 && !cb.overrideAtBands());
     CHECK(!cb.enterOverrideBand() && !cb.leaveOverrideBand());
@@ -3541,7 +3541,7 @@ void test_override_bands_are_the_top_level() {
 
     // Add an item and a crew Exploit and there are three bands to choose between, so the
     // picker opens on THEM and a commit is inert until one is entered.
-    cb.begin(p, e, Combat::Stakes::Safe, 42);
+    cb.begin(p, e, {Combat::Stakes::Safe, 42});
     cb.openOverride({{"dyno_nuggets", "Dyno Nuggets", 30}},
                     CrewExploit{"DENIAL OF SERVICE", CrewExploitKind::NegateNextHits, 3});
     CHECK(cb.overrideBandCount() == 3 && cb.overrideAtBands());
@@ -3603,8 +3603,8 @@ void test_wildcard_lock_freezes_a_slot() {
     foe.moves = {&q1};
 
     Combat c;
-    c.begin(pet, foe, Combat::Stakes::Safe, /*seed=*/999u, Combat::Opener::BySpeed,
-            /*carryPlayerHealth=*/-1, /*exploitUses=*/1);
+    c.begin(pet, foe, {Combat::Stakes::Safe, /*seed=*/999u, Combat::Opener::BySpeed,
+            /*carryPlayerHealth=*/-1, /*exploitUses=*/1});
     CHECK(c.overrideLockCount() == 0);          // nothing has rolled yet: no row to offer
     while (c.outcome() == Combat::Outcome::Ongoing && c.overrideLockCount() == 0) c.step();
     CHECK(c.overrideLockCount() == 1);          // the slot fired, so it can be committed
@@ -3743,7 +3743,7 @@ void test_first_strike_doubles_only_the_opening_hit() {
         Combatant e = mkCombatant(r, "E", 4000, 1, {"quick_jab"});
         p.firstStrikeMult = mult;
         Combat cb;
-        cb.begin(p, e, Combat::Stakes::Safe, 90210);
+        cb.begin(p, e, {Combat::Stakes::Safe, 90210});
         for (int i = 0; i < 12 && cb.outcome() == Combat::Outcome::Ongoing &&
                         static_cast<int>(hits->size()) < 3; ++i) {
             const bool pturn = cb.playerTurnNext();
@@ -3780,7 +3780,7 @@ void test_backscatter_pays_out_of_what_the_wall_absorbed() {
         p.defense = cutPct;              // the wall the enemy's hits land on
         p.backscatterPct = backscatterPct;
         Combat cb;
-        cb.begin(p, e, Combat::Stakes::Safe, 5150);
+        cb.begin(p, e, {Combat::Stakes::Safe, 5150});
         for (int i = 0; i < 6 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
             const bool pturn = cb.playerTurnNext();
             cb.step();
@@ -3809,7 +3809,7 @@ void test_health_tiers_scrub_and_mass() {
         Combatant e = mkCombatant(r, "E", 4000, 20, {"quick_jab"});
         p.scrubPct = scrubPct;
         Combat cb;
-        cb.begin(p, e, Combat::Stakes::Safe, 1234);
+        cb.begin(p, e, {Combat::Stakes::Safe, 1234});
         for (int i = 0; i < 20 && cb.outcome() == Combat::Outcome::Ongoing; ++i) cb.step();
         return cb.player().health;
     };
@@ -3824,8 +3824,8 @@ void test_health_tiers_scrub_and_mass() {
             p.scrubPct = kLevelHealthScrubPct;
             Combatant e = mkCombatant(r, "E", 4000, 1, {"checksum_guard"});
             Combat cb;
-            cb.begin(p, e, Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
-                     /*carryPlayerHealth=*/10);
+            cb.begin(p, e, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
+                     /*carryPlayerHealth=*/10});
             cb.step();                                   // the player's turn: heal, then act
             return cb.player().health - 10;
         };
@@ -3840,7 +3840,7 @@ void test_health_tiers_scrub_and_mass() {
         p.ownHealthDamagePct = pct;
         Combatant e = mkCombatant(r, "E", 40000, 1, {"quick_jab"});
         Combat cb;
-        cb.begin(p, e, Combat::Stakes::Safe, 9);
+        cb.begin(p, e, {Combat::Stakes::Safe, 9});
         cb.step();
         return 40000 - cb.enemy().health;
     };
@@ -3865,7 +3865,7 @@ void test_combat_turn_limit_calls_the_fight() {
         e.dotPerTurn = enemyDot;
         e.dotTurnsLeft = enemyDot > 0 ? 1 : 0;
         Combat cb;
-        cb.begin(p, e, Combat::Stakes::Safe, 3, Combat::Opener::BySpeed, playerHealth);
+        cb.begin(p, e, {Combat::Stakes::Safe, 3, Combat::Opener::BySpeed, playerHealth});
         int steps = 0;
         while (cb.outcome() == Combat::Outcome::Ongoing && steps < kCombatTurnCap * 2)
             if (cb.step()) ++steps;
@@ -3893,7 +3893,7 @@ void test_power_tiers_get_past_a_defence() {
         p.piercePct = piercePct;
         e.defense = 50;
         Combat cb;
-        cb.begin(p, e, Combat::Stakes::Safe, 24680);
+        cb.begin(p, e, {Combat::Stakes::Safe, 24680});
         for (int i = 0; i < 8 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
             const bool pturn = cb.playerTurnNext();
             cb.step();
@@ -3914,7 +3914,7 @@ void test_power_tiers_get_past_a_defence() {
         e.defense = 50;
         e.pierceResistPct = resistPct;
         Combat cb;
-        cb.begin(p, e, Combat::Stakes::Safe, 24680);
+        cb.begin(p, e, {Combat::Stakes::Safe, 24680});
         for (int i = 0; i < 8 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
             const bool pturn = cb.playerTurnNext();
             cb.step();
@@ -3934,7 +3934,7 @@ void test_power_tiers_get_past_a_defence() {
         p.powerMultPct = 2000;                // ...and heavy enough to outweigh the brace
         p.guardSmashPct = smashPct;
         Combat cb;
-        cb.begin(p, e, Combat::Stakes::Safe, 13579);
+        cb.begin(p, e, {Combat::Stakes::Safe, 13579});
         for (int i = 0; i < 40 && cb.outcome() == Combat::Outcome::Ongoing; ++i) {
             const bool pturn = cb.playerTurnNext();
             const bool braced = cb.enemy().guard > 0;
@@ -3965,7 +3965,7 @@ void test_scrambled_picker_opens_on_a_readable_row() {
     for (uint32_t seed = 1; seed <= 12; ++seed)
         for (const bool banded : {false, true}) {
             Combat cb;
-            cb.begin(pet, foe, Combat::Stakes::Safe, seed);
+            cb.begin(pet, foe, {Combat::Stakes::Safe, seed});
             std::vector<OverrideItem> bag;
             if (banded) bag.push_back({"disk_scrubber", "Disk Scrubber", 20});
             cb.openOverride(bag, {}, sigils);
@@ -3987,7 +3987,7 @@ void test_failed_escape_is_the_enemys_own_turn() {
     int failed = 0;
     for (uint32_t seed = 1; seed <= 20; ++seed) {
         Combat cb;
-        cb.begin(pet, foe, Combat::Stakes::Live, seed, Combat::Opener::BySpeed);
+        cb.begin(pet, foe, {Combat::Stakes::Live, seed, Combat::Opener::BySpeed});
         while (cb.streakCount() < 3) cb.step();
         CHECK(cb.lastByPlayer());
         cb.flee();
@@ -4007,7 +4007,7 @@ void test_unreadable_exploit_row_stays_silent() {
     Combatant pet = mkCombatant(host.reg, "A", 40, 10, {"packet_storm"});
     pet.scrambleTurns = 3;
     host.run.combat.begin(pet, mkCombatant(host.reg, "B", 40, 10, {"packet_storm"}),
-                          Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 1);
+                          {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 1});
     FightScreen screen;
     host.run.combat.openOverride({}, {}, /*sigils=*/0);
     screen.onButton(host, press(Button::B));
