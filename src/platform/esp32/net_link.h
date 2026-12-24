@@ -3,9 +3,9 @@
 // Carries two formats over one radio: the HELLO beacon (core/net/peer_link.h), which
 // is broadcast and announces this device, and the 1v1 duel handshake
 // (core/net/pvp_link.h), which is unicast to one operator. Every received frame
-// waits for the main loop, which hands it to the engine: Game::registerPeer for a beacon, Game::onPvpFrame for a duel
-// frame, which owns the decoding, the snapshot, the roster and the session state.
-// Nothing here parses a payload or decides what a meeting or a duel is; this file is
+// waits for the main loop, which hands it to the engine: Game::registerPeer for a beacon,
+// Game::onPvpFrame for a duel frame, which owns the decoding, the snapshot, the roster and the
+// session state. Nothing here parses a payload or decides what a meeting or a duel is; this file is
 // the radio and nothing else. The two formats are told apart by their magic, so the
 // engine seam that rejects one simply gets offered the other.
 //
@@ -28,7 +28,8 @@
 //     (Game::linkForegroundWanted), where the exchange has to be immediate. All are
 //     short: a flag lasts one hot window.
 //   * piggyback(): the audit SCAN has just finished a sweep and its radio is already
-//     hot. Holding it for PEER_BURST_MS more costs that window, not a whole power cycle. This is the ambient path, and it exists only while the scan runs
+//     hot. Holding it for PEER_BURST_MS more costs that window, not a whole power cycle.
+//     This is the ambient path, and it exists only while the scan runs
 //     (Game::linkAmbientStarved is how the UI says so when it doesn't).
 //
 // Device-only; compiled only into the esp32 build behind LINK_ENABLED.

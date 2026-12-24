@@ -48,8 +48,8 @@ constexpr int kDetailProseLines = 5;
 //
 // And the same flow (VISUAL_LANGUAGE §4.1): the group follows what the panel drew by
 // kDetailFooterGap, clamped at kDetailSlotY, so a short description leaves no dead band
-// between the block and its own verdict. The clamp also keeps a line-gated mod's fourth footer row clear
-// of the C BACK band.
+// between the block and its own verdict. The clamp also keeps a line-gated mod's fourth footer row
+// clear of the C BACK band.
 constexpr int kDetailFooterPitch = kFontH + 4;
 constexpr int kDetailFooterGap = 14;
 constexpr int kDetailSlotY = 160;

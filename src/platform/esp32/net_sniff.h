@@ -19,9 +19,9 @@
 // ~4fps render loop; poll() just harvests a completed scan.
 //
 // DUTY-CYCLED RADIO. A sweep needs the radio for ~2 to 3s but recurs only every
-// NET_SNIFF_SCAN_INTERVAL_MS (30s, varied by NET_SNIFF_SCAN_JITTER_MS). So wants() is schedule-aware: it claims the
-// radio only while a sweep is in flight or the next one is due, and releases it the
-// instant a sweep harvests. Between sweeps the arbiter sees no owner and powers the
+// NET_SNIFF_SCAN_INTERVAL_MS (30s, varied by NET_SNIFF_SCAN_JITTER_MS). So wants() is
+// schedule-aware: it claims the radio only while a sweep is in flight or the next one is due, and
+// releases it the instant a sweep harvests. Between sweeps the arbiter sees no owner and powers the
 // radio fully down. That is the point: the main loop can then light-sleep the SoC
 // through the gap (platform/esp32/main.cpp) instead of holding a ~90mA radio hot for
 // a ~2.5s/30s duty. msUntilNextSweep() hands the loop the gap length so it wakes on

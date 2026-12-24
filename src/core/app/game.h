@@ -411,7 +411,8 @@ public:
     // like bwUpgradeCount(). All three price off RigAccount::costFor so balance is a
     // start-price/max-purchase edit on the row (game_rig_shop.h), not new code.
     int rackSlotUpgradeCount() const { return op_.rig.level[kRigRowRackSlot]; }
-    int rackSlots() const override { return kRackSlots + op_.rig.level[kRigRowRackSlot]; }  // ARCH capacity
+    // ARCH capacity
+    int rackSlots() const override { return kRackSlots + op_.rig.level[kRigRowRackSlot]; }
     int rackSlotUpgradeCost() const { return op_.rig.costFor(kRigRowRackSlot); }
     int scrapingClusterLevel() const { return op_.rig.level[kRigRowScraping]; }
     int combatBitsBonusPct() const {
@@ -847,10 +848,10 @@ public:
     bool netPickerOpen() const { return crewScreenOpen() || cfgPageUp(CfgScreen::HomeNet); }
     // What the RADIO should do right now, as opposed to netScanEnabled()'s persisted
     // player opt-in: the passive discovery scan also runs, unconditionally, while the
-    // home-network picker can be up, so choosing one never needs a detour to arm the scan. Closing the screen returns the radio to the mode CFG sets. This
-    // raises the SCAN only; the handshake CAPTURE opt-in is untouched and stays
-    // strictly explicit. The RadioArbiter still decides who actually owns the radio,
-    // so a live AP or capture owner continues to stand this down.
+    // home-network picker can be up, so choosing one never needs a detour to arm the scan. Closing
+    // the screen returns the radio to the mode CFG sets. This raises the SCAN only; the handshake
+    // CAPTURE opt-in is untouched and stays strictly explicit. The RadioArbiter still decides who
+    // actually owns the radio, so a live AP or capture owner continues to stand this down.
     bool radioScanWanted() const { return settings_.netScan || netPickerOpen(); }
     // The persisted CFG opt-in itself: what the AUDIT row shows and the save stores,
     // and the baseline radioScanWanted() reads. registerNetwork() is how a heard AP
@@ -1272,7 +1273,8 @@ public:
         if (!pet_.creature || pet_.creature->stage == Stage::BootSector) return 0;
         return rigUpgradeCost(kDefragCostStart, pet_.defragCount, RigCostCurve::kLogStep);
     }
-    const CreatureDef* pet() const override { return pet_.creature; }   // null while the save is empty (Hatch)
+    // null while the save is empty (Hatch)
+    const CreatureDef* pet() const override { return pet_.creature; }
     const Pet& petRecord() const override { return pet_; }
     // What the home habitat is animating around the resting pet (game/home_habitat.h).
     // Exposed so the resting motion can be inspected without a framebuffer.
@@ -1633,8 +1635,8 @@ public:
     int pvpWins() const { return op_.tallies.pvpWins; }           // LINK duels won
     int mergesCooked() const { return op_.tallies.mergesCooked; } // dishes cooked at the MERGE HUB
     // Has this item EVER been in the bag? (save v40): the collection tally behind the
-    // cuisine/rarity achievements and a palette chip's unlock. Anything asking what the player has seen reads
-    // this; the bag holds only what is left. Written by a sweep over the live
+    // cuisine/rarity achievements and a palette chip's unlock. Anything asking what the player has
+    // seen reads this; the bag holds only what is left. Written by a sweep over the live
     // inventory, so every path that grants an item is covered by construction.
     bool itemCollected(const char* id) const { return op_.shelves.itemCollected(id); }
     int itemsCollected() const { return static_cast<int>(op_.shelves.collectedItems.size()); }
@@ -1859,7 +1861,8 @@ public:
     // farming, Sinkholes and Wi-Fi finds go straight to addCombatXp and build none.
     void addFightXp(int xp);
     void gainBond(BondSource s, int bp);             // and a heart over the pet if it rose
-    void startExplore(int sector, int sub) override;         // arm a sub-area → idle background mode
+    // arm a sub-area → idle background mode
+    void startExplore(int sector, int sub) override;
     void startEndlessZone(int zone);   // arm one of kEndlessZones at depth 0, if it is open
     void startDeepWebDive();           // ...or the dive, which takes over the gear armed for it
     // EXPL's ENDLESS list picked `zone`: the dive offers its gear first.
@@ -2028,8 +2031,8 @@ private:
     // A steps forward (held, it repeats), C steps BACKWARD (held, it backs out of the
     // list), and the row set each one walks is whatever the focused screen draws.
     //
-    // ListTarget is a list the three gestures can drive: how its cursor steps by `dir` (wrapping, and
-    // skipping whatever it considers unselectable), and what a tap of C means on it.
+    // ListTarget is a list the three gestures can drive: how its cursor steps by `dir` (wrapping,
+    // and skipping whatever it considers unselectable), and what a tap of C means on it.
     // listTarget names the list under the cursor right now, and is the single gate all
     // three gestures ask. A screen absent from it keeps the plain A/B/C contract: an
     // inline confirm, a detail page, a modal and a minigame answer an empty target, so C
@@ -2103,7 +2106,8 @@ private:
     void archSellStored(int storedIdx, SaleOffer offer) override;
     void reimageActivePet();                       // Reimage's effect on the active twin
     bool daemonOnRack() const;                     // anything for the SELL counter to take
-    void noteRackDuplicates();                     // two of one species on the shelf → SECOND_INSTANCE
+    // two of one species on the shelf → SECOND_INSTANCE
+    void noteRackDuplicates();
     // Commit the NEW EGG row: set the active pet aside (if there is one) and hatch.
     void archHatchNewEgg() override;
     void reopenLineSelect() override { startHatch(); }
@@ -2142,6 +2146,8 @@ private:
     // error short of failing, then the first error, then each need's CARE card, then
     // the first cache. Returns whether it opened one.
     bool openCareTipIfDue();
+    std::optional<Tip> careTipDue() const;
+    bool holdsVaultItem() const;
     AwayTally away_;
     AwayDigestScreen awayDigest_;
     void resetAwayTally();
@@ -2412,8 +2418,8 @@ private:
     // (resolveSafeRestEvent). The keys
     // are inert from the ITEMS use path ("USE ON THE WALK") so they can only be spent
     // on a walk. warpDestinations() lists where the keys reach from the armed area (the
-    // picker's rows) and heldWarpKeys() the keys in the bag; resolveSafeRestEvent() applies the key's own effects (a negative Frag
-    // magnitude on its row) and returns to the walk.
+    // picker's rows) and heldWarpKeys() the keys in the bag; resolveSafeRestEvent() applies the
+    // key's own effects (a negative Frag magnitude on its row) and returns to the walk.
     void resolveKeyItemEvent();
     std::vector<const ItemDef*> heldWarpKeys() const;
     std::vector<WarpDestination> warpDestinations() const override;
@@ -2478,9 +2484,9 @@ private:
     void onDetail(const ButtonEvent& ev);           // L3 dispatch, likewise
     // THE PER-SCREEN TABLE (game_screens.cpp): one row per Nav, in Nav's order. What a
     // press does on the screen that is up, what render draws for it, what it steps on the
-    // heartbeat (null for nothing), and what the A+C chord means there. The cadences faster than the heartbeat keep
-    // their own entry point (tickAnimClocks): each must also run on every tick its
-    // screen is NOT up, to prime its clock, and two of them share the Combat screen. Two
+    // heartbeat (null for nothing), and what the A+C chord means there. The cadences faster than
+    // the heartbeat keep their own entry point (tickAnimClocks): each must also run on every tick
+    // its screen is NOT up, to prime its clock, and two of them share the Combat screen. Two
     // facts the tick reads off the screen that is up close the row, defaulted to what
     // most screens are.
     //
@@ -2750,7 +2756,8 @@ private:
     // Decryption Hatch lifecycle
     void startHatch();       // empty save -> line-select (>1 line) or lay the egg
     void layEgg(const EggLineDef* line) override;  // commit a chosen line: lay its Boot-Sector egg
-    const CreatureDef* rollHatchProcess(const EggLineDef* line);  // random Process draw (advances rng_)
+    // random Process draw (advances rng_)
+    const CreatureDef* rollHatchProcess(const EggLineDef* line);
     // DISK DECRYPTION lifecycle (game_decryption.cpp): see inDecryption() above.
     void startDecryption(ArcadeDifficulty dial);
     void finishDecryption() override;   // bank the crack against the clock (or the till) and leave
@@ -2861,7 +2868,8 @@ private:
     int cursor_ = 0;            // focused carousel slot (also the entered slot)
 
     ExplScreen expl_;   // the EXPL list's cursor and level (game/expl_screen.h)
-    ExploreControlScreen exploreControl_;   // the walk's A+C overlay (game/explore_control_screen.h)
+    // the walk's A+C overlay (game/explore_control_screen.h)
+    ExploreControlScreen exploreControl_;
     MaintScreen maintScreen_;   // the MAINT action page (game/maint_screen.h)
     // The MAINT process in play (core/model/maint_run.h): its board or its process
     // screen. Empty otherwise.
@@ -3111,14 +3119,15 @@ private:
     Face face_ = Face::Pet;
     VaultScreen vault_;       // the VAULT slot's cursor (game/vault_screen.h)
     RigShopScreen rigShop_;   // the SHOP slot's views and cursors (game/rig_shop_screen.h)
-    ItemsMenu items_;         // the ITEMS slot's views, cursors, filter and rows (game/items_menu.h)
+    // the ITEMS slot's views, cursors, filter and rows (game/items_menu.h)
+    ItemsMenu items_;
     StatReader stat_;         // the STAT slot's pages, scroll and INDEX (game/stat_reader.h)
     MergeScreen merge_;       // the MERGE HUB's cursor (game/merge_screen.h)
     CrewScreen crew_;         // the CREW slot's views and cursors (game/crew_screen.h)
     WarpPickerScreen warpPicker_;   // where a warp key can jump (game/warp_picker_screen.h)
 
-    // The ITEM OFFER. pet_.eggOfferMade is the once-per-egg latch: declining is an answer, so the egg is not
-    // asked again (cleared by layEgg; session-volatile, so a reboot asks once more).
+    // The ITEM OFFER. pet_.eggOfferMade is the once-per-egg latch: declining is an answer, so the
+    // egg is not asked again (cleared by layEgg; session-volatile, so a reboot asks once more).
     ItemOfferScreen itemOffer_;
     DivePrepScreen divePrep_;
 

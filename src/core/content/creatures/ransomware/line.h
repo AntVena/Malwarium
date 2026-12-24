@@ -153,8 +153,9 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
     // Breecheetah takes the same palette as its Good sibling above and spends it
     // differently: where Pwnther is bulk under grey plate, this is a bare green
-    // sprinter wearing its shell as glowing pips and flat decal tiles. Same line, same branch signature, opposite silhouettes: which one a
-    // player got reads across the room (CREATURE_VISUAL_RULES §4).
+    // sprinter wearing its shell as glowing pips and flat decal tiles. Same line, same branch
+    // signature, opposite silhouettes: which one a player got reads across the room
+    // (CREATURE_VISUAL_RULES §4).
     {"breecheetah", "Breecheetah", Stage::Daemon, "SPR_PET_BREECHEETAH",
      nullptr, nullptr, nullptr, kBranchBadPowerPct, kBranchBadFragPct, "ransomware",
      "The fastest cat on the wire - breaches the perimeter then bails before alerts even fire.",

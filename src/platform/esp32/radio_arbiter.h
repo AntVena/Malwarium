@@ -199,9 +199,9 @@ private:
         // on, so audit resumes automatically (no extra bookkeeping needed).
         if (ap_->wants()) return Owner::Ap;
         // LINK's claims are all bounded (see the file banner), so it preempts a capture
-        // the same way the AP does. One asked-for sweep goes first (Game::scanSweepAsked): a flag challenge is matched
-        // against the scan, and a held flag is checked against it, and LINK holding the
-        // radio would keep it stale.
+        // the same way the AP does. One asked-for sweep goes first (Game::scanSweepAsked): a flag
+        // challenge is matched against the scan, and a held flag is checked against it, and LINK
+        // holding the radio would keep it stale.
         if (link_->wants())
             return game_->scanSweepAsked() && sniff_->wants(nowMs) ? Owner::Scan : Owner::Link;
         if (capture_->wants() && batteryOkForCapture()) return Owner::Capture;

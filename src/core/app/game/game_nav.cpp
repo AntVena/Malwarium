@@ -2,8 +2,8 @@
 //
 // Two halves of one concern. onButton is the dispatcher: the release edge settles the
 // held gestures, and the press edge goes to the screen that is up through the per-screen
-// table (game_screens.cpp). What the buttons MEAN is fixed device-wide (CONTRIBUTING: A=Next, B=Accept,
-// C=Cancel, A+C the Exploit chord), so a screen joins by gaining a row in that table
+// table (game_screens.cpp). What the buttons MEAN is fixed device-wide (CONTRIBUTING: A=Next,
+// B=Accept, C=Cancel, A+C the Exploit chord), so a screen joins by gaining a row in that table
 // rather than by inventing its own reading of a press.
 //
 // The navigation half below is the carousel and the menu tree the dispatcher moves

@@ -364,8 +364,8 @@ void drawItemsChrome(Framebuffer& fb, const std::vector<InvRow>& rows, const Ite
         listHeader(fb, base, sel, total);
     }
 
-    // The bottom hint band (exception rule, VISUAL_LANGUAGE §4.2): each owned upgrade contributes its own
-    // word, so an unowned player's ITEMS list carries no band at all. The Lockout
+    // The bottom hint band (exception rule, VISUAL_LANGUAGE §4.2): each owned upgrade contributes
+    // its own word, so an unowned player's ITEMS list carries no band at all. The Lockout
     // context never routes through the picker, so it never offers "C TYPES".
     char hint[32] = "";
     if (v.tabsOwned) std::snprintf(hint, sizeof(hint), "HOLD B FILTER");

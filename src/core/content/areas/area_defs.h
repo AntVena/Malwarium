@@ -16,8 +16,8 @@
 // kAreaList is the ONE place the ladder's order/count is declared: kAreaCount is
 // sizeof(kAreaList)/sizeof(...), so adding an area is "write its area.cpp, add one
 // line here". There is no second count anywhere else to fall out of sync with.
-// UI (expl_screen.h's kExplSectors) and the model layer (boss_roster.h, wild_roster.h) both read the
-// constants here directly rather than hand-typing their own copies: area identity
+// UI (expl_screen.h's kExplSectors) and the model layer (boss_roster.h, wild_roster.h) both read
+// the constants here directly rather than hand-typing their own copies: area identity
 // lives in the content layer, which both UI and model depend on without depending
 // on each other.
 //

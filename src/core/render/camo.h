@@ -126,9 +126,10 @@ CamoRamp camoRampFromTone(Rgb565 base, int steps = 5);
 // At a settled 255 the front is past every pixel and the creature simply stands there in
 // the other line's colours, which is the state this exists to show.
 //
-// `flash` is the caller's own whole-body flash (drawSpriteFlash's), applied OVER the recolour. Composed rather than chosen between: the camouflage is what
-// colour the creature is, so a hit taken while wearing it must flash the camouflaged pet.
-// Draw them as alternatives and every hit reads as cancelling the disguise.
+// `flash` is the caller's own whole-body flash (drawSpriteFlash's), applied OVER the recolour.
+// Composed rather than chosen between: the camouflage is what colour the creature is, so a hit
+// taken while wearing it must flash the camouflaged pet. Draw them as alternatives and every hit
+// reads as cancelling the disguise.
 //
 // `from` is what the pixels the front has NOT reached are still wearing: the palette
 // being left behind. nullptr, the default, means the creature's own colours, which is

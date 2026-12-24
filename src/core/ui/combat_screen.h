@@ -71,9 +71,9 @@ bool hurtPoseEarned(const Combatant& target, int damage);
 //
 // Keyed on the MOVE's line, not the creature's, because what is being shown is what was
 // SWUNG. The sheet is the line's UI_STRIKE_<LINE> where one is drawn, else the common one,
-// so a new family gets its mark by drawing it. So a wild with no line still shows a line's mark when it casts a line's move; a
-// Metamorphic pet shows the mark of whatever its wildcard rolled; and a cast with no line
-// (the common pool) shows the common mark.
+// so a new family gets its mark by drawing it. So a wild with no line still shows a line's mark
+// when it casts a line's move; a Metamorphic pet shows the mark of whatever its wildcard rolled;
+// and a cast with no line (the common pool) shows the common mark.
 //
 // The variant walks the FIGHT's swing count (Combat::strikeCount), so no two blows in a
 // row draw the same frame. Counting per FIGHTER instead makes two same-line fighters

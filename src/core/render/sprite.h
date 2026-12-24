@@ -280,7 +280,8 @@ struct SpriteFlash {
 
 // Same as drawSpriteUpscaled, but each visible pixel takes `flash` before blending: the
 // sprite's own alpha mask still carries the silhouette, so this reads as a "hit shader"
-// flash of the creature's shape rather than a new animation frame. An amt of 0 is just drawSpriteUpscaled.
+// flash of the creature's shape rather than a new animation frame. An amt of 0 is just
+// drawSpriteUpscaled.
 void drawSpriteFlash(Framebuffer& fb, const PlacedSprite& at, SpriteFlash flash);
 
 // Idle-loop frame for a creature sprite, clamped to what the sheet actually has:

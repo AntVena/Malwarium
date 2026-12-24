@@ -67,7 +67,8 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
 }
 
 bool Game::petReplicates() const {
-    if (!pet_.creature || inEggPhase()) return false;   // an egg has no copies; nor has an empty save
+    // an egg has no copies; nor has an empty save
+    if (!pet_.creature || inEggPhase()) return false;
     const CreatureLine* line = registry_.creatureLine(pet_.creature->line);
     return line && hasLinePassive(line->passives, LinePassive::Replication);
 }

@@ -62,8 +62,9 @@ ArchPickRow pickRow(ArchGroup group, const char* label, int count) {
     return r;
 }
 
-// Every ARCH confirm opens on this box and closes on drawCancelConfirm. The box sits at kConfirmBoxY over a pet's page; the sale sheet opens it lower, over the trade's
-// description, so the offer rows stay in view (kSaleConfirmY).
+// Every ARCH confirm opens on this box and closes on drawCancelConfirm. The box sits at
+// kConfirmBoxY over a pet's page; the sale sheet opens it lower, over the trade's description, so
+// the offer rows stay in view (kSaleConfirmY).
 constexpr int kConfirmBoxY = 80, kConfirmBoxH = 56;
 void drawConfirmBox(Framebuffer& fb, int y) {
     fb.fillRect(4, y, kActiveW - 8, kConfirmBoxH, palColor(Pal::TRACK));

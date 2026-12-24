@@ -143,7 +143,8 @@ struct Pet {
     PetArmed armed;
 
     // OFF-LEVEL points in combat stat `i` (a LevelStat), granted by an Epic dish or a
-    // found favourite dish rather than earned: neither sheddable nor counted toward the level. Out-of-range → 0.
+    // found favourite dish rather than earned: neither sheddable nor counted toward the level.
+    // Out-of-range → 0.
     int statBonusPoint(int i) const {
         if (i < 0 || i >= kLevelStatCount) return 0;
         return upgrades.statBonus[i] + (upgrades.favouriteFound ? kFavouriteFoodStatBonus : 0);

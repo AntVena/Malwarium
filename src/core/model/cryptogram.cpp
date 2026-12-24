@@ -8,6 +8,7 @@
 #include "core/model/cryptogram.h"
 #include "core/render/ascii.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace mal {
@@ -76,45 +77,36 @@ int Cryptogram::firstClosedCell() const {
     return 0;
 }
 
+int Cryptogram::runLength(int from) const {
+    const bool space = text_[from] == ' ';
+    int n = 0;
+    while (from + n < len_ && (text_[from + n] == ' ') == space) ++n;
+    return n;
+}
+
 void Cryptogram::layout() {
     // Word-wrapped into kCryptogramCols cells. A space that lands on a break is marked
     // hidden rather than placed: it costs a column otherwise, and the one column at the
     // end of a line is the difference between a quote that fits in five rows and one
     // that doesn't.
-    int r = 0, c = 0, i = 0;
-    while (i < len_) {
-        if (text_[i] == ' ') {
-            int j = i;
-            while (j < len_ && text_[j] == ' ') ++j;
-            int wl = 0;
-            while (j + wl < len_ && text_[j + wl] != ' ') ++wl;
-            if (c == 0 || c + (j - i) + wl > kCryptogramCols) {
-                for (int k = i; k < j; ++k) {
-                    rows_[k] = static_cast<uint8_t>(r);
-                    cols_[k] = kCryptogramHiddenCol;
-                }
-                if (c > 0) { ++r; c = 0; }
-                i = j;
-                continue;
-            }
-            for (int k = i; k < j; ++k) {
-                rows_[k] = static_cast<uint8_t>(r);
-                cols_[k] = static_cast<uint8_t>(c++);
-            }
-            i = j;
-            continue;
-        }
-        int wl = 0;
-        while (i + wl < len_ && text_[i + wl] != ' ') ++wl;
+    int r = 0, c = 0;
+    for (int i = 0; i < len_;) {
+        const bool space = text_[i] == ' ';
+        const int gap = space ? runLength(i) : 0;
+        const int word = i + gap < len_ ? runLength(i + gap) : 0;
+        const bool breaks = c + gap + word > kCryptogramCols;
+        const bool hidden = space && (c == 0 || breaks);
+        if (!space && c > 0 && breaks) { ++r; c = 0; }
         // A single word longer than a row can only be broken mid-word. The content gate
         // never lets one through, so this is a floor and not a feature.
-        if (wl > kCryptogramCols) wl = kCryptogramCols;
-        if (c > 0 && c + wl > kCryptogramCols) { ++r; c = 0; }
-        for (int k = 0; k < wl; ++k) {
-            rows_[i + k] = static_cast<uint8_t>(r);
-            cols_[i + k] = static_cast<uint8_t>(c++);
+        const int run = space ? gap : std::min(word, kCryptogramCols);
+        for (int k = i; k < i + run; ++k) {
+            // A hidden gap belongs to the row it ended.
+            rows_[k] = static_cast<uint8_t>(r);
+            cols_[k] = hidden ? kCryptogramHiddenCol : static_cast<uint8_t>(c++);
         }
-        i += wl;
+        if (hidden && c > 0) { ++r; c = 0; }
+        i += run;
     }
     rowCount_ = len_ > 0 ? r + 1 : 0;
 }

@@ -66,8 +66,8 @@ bool canBuildPvpCombatant(const ContentRegistry& reg, const PvpFighter& f);
 // moves and mods stay as they are.
 void levelPvpFighters(PvpFighter& a, PvpFighter& b, uint32_t seed);
 
-// Level the two fighters, seat them and start the fight. Host is always player_ (see the header note).
-// Stakes are Safe (a duel costs nothing, so a loss must not touch
+// Level the two fighters, seat them and start the fight. Host is always player_ (see the header
+// note). Stakes are Safe (a duel costs nothing, so a loss must not touch
 // Fragmentation), and the Exploit allowance is zero, because the A+C picker pauses the
 // fight for a human and there is no way to pause the OTHER device's copy of it.
 void beginPvpBattle(Combat& combat, const ContentRegistry& reg, const PvpFighter& host,

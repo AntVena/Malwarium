@@ -34,8 +34,8 @@
 //
 // GROWTH SHAPE: rows are ~4 lines each, so they all live in one content_achievements.cpp.
 // When that stops being skimmable, split it BY GROUP into a content_achievements/ folder
-// (the way an EXPL area got one, src/core/content/areas/AREA_CONTENT_STANDARD.md) rather than inventing a
-// second layout, and don't pre-split ahead of the growth.
+// (the way an EXPL area got one, src/core/content/areas/AREA_CONTENT_STANDARD.md) rather than
+// inventing a second layout, and don't pre-split ahead of the growth.
 #pragma once
 
 #include <cstdint>

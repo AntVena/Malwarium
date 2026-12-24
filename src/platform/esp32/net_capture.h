@@ -53,8 +53,8 @@
 
 // Verbose RX diagnostics: the "[cap] rx data=/eapol=" heartbeat + the per-EAPOL
 // trace: whether promiscuous RX hears traffic, and which 4-way message arrived.
-// Define NET_CAPTURE_DEBUG 0 (build flag / config.h) to silence them. The real signal lines ("[cap] armed / handshake / sealed" and the
-// arbiter's "[radio] owner") are NEVER gated.
+// Define NET_CAPTURE_DEBUG 0 (build flag / config.h) to silence them. The real signal lines ("[cap]
+// armed / handshake / sealed" and the arbiter's "[radio] owner") are NEVER gated.
 #ifndef NET_CAPTURE_DEBUG
 #  define NET_CAPTURE_DEBUG 1
 #endif

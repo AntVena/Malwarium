@@ -984,10 +984,10 @@ struct MoveDef {
     // attack TRIGGERS one, which deletes trapEvasionPct% of that hit's final damage,
     // reflects trapReboundPct% of the damage the trap mitigated back through the
     // attacker's (now-rotting) defense, and strips trapArmorRot flat DEF off the
-    // attacker for the rest of the fight. Unfloored, so it drives a rating negative. Armed traps also feed the Execution-Override
-    // passive: each contributes trapPassiveBonusPct to its trigger chance, so holding
-    // all three traps makes the hijack likely (Combat::execOverrideChance). trapArm=1
-    // marks the row a trap (like shieldPool=1 marks a pool); 0 = every non-Trojan Defend.
+    // attacker for the rest of the fight. Unfloored, so it drives a rating negative. Armed traps
+    // also feed the Execution-Override passive: each contributes trapPassiveBonusPct to its trigger
+    // chance, so holding all three traps makes the hijack likely (Combat::execOverrideChance).
+    // trapArm=1 marks the row a trap (like shieldPool=1 marks a pool); 0 = every non-Trojan Defend.
     int trapArm = 0;
     int trapEvasionPct = 0;       // % of the triggering hit's final damage deleted
     int trapReboundPct = 0;       // % of the mitigated damage reflected at the attacker

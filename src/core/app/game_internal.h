@@ -61,8 +61,8 @@ const char* rollHandshakeCaptureCacheId(int roll);
 // Indexed by LevelStat, as Pet::statPoints and Pet::lastLevelUpStat are. Shared by
 // the Rollback picker + its log line, the post-encounter level-up readout
 // (PostEncounterScreen), and any other unit that needs to name a levelled stat. The words
-// themselves come from content/defs.h's levelStatWord, which the item readouts also draw on: an Epic dish grants a point on this same axis,
-// so the two must agree on what to call it.
+// themselves come from content/defs.h's levelStatWord, which the item readouts also draw on: an
+// Epic dish grants a point on this same axis, so the two must agree on what to call it.
 inline const char* levelStatName(int i) {
     return (i >= 0 && i < kLevelStatCount) ? levelStatWord(i) : "?";
 }

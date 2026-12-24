@@ -10,8 +10,8 @@
 //
 // ENDLESS. There is no board to clear: every fragment shot and every file caught is worth
 // the same, the fall quickens a little with each shot, and the run goes until a fragment
-// lands. So the score IS the game: a run can be won on the files. What it buys is the caller's business (Game::settlePlayedRun:
-// a MAINT process or the arcade till).
+// lands. So the score IS the game: a run can be won on the files. What it buys is the caller's
+// business (Game::settlePlayedRun: a MAINT process or the arcade till).
 //
 // Kept a plain model (core/model, like stacker/isolation) so the rules can be tested a
 // step at a time without a framebuffer or a Game. The screen reads it; it reads nothing.

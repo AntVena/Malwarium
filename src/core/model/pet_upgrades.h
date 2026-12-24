@@ -46,8 +46,8 @@ struct PetUpgrades {
     // floored at kBandwidthRegenMinutesFloor). Tiramisudo.
     int bandwidthRegenMin = 0;
     // OFF-LEVEL combat-stat points, indexed by LevelStat as Pet::statPoints is. Added to
-    // the earned points wherever the pet is built into a fighter, so it counts fully in combat but in
-    // neither the level (which stays == the sum of EARNED points) nor the Rollback picker,
+    // the earned points wherever the pet is built into a fighter, so it counts fully in combat but
+    // in neither the level (which stays == the sum of EARNED points) nor the Rollback picker,
     // which is what makes them unsheddable. A Rollback can therefore never take a pet below
     // what it was fed.
     int statBonus[kLevelStatCount] = {0};

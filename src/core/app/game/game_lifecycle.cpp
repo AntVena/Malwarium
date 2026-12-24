@@ -135,7 +135,8 @@ void Game::layEgg(const EggLineDef* line) {
     installPet(registry_.creature(line ? line->eggCreatureId : "cryptoshell"));
     walk_.end();   // an egg can't explore; clear any live mode
     lastModelMs_ = nowMs_;
-    ++op_.petsRaised;                       // lifetime egg count; this pet's generation = its ordinal
+    // lifetime egg count; this pet's generation = its ordinal
+    ++op_.petsRaised;
     pet_.generation = op_.petsRaised;
     // The generation ladder is swept off op_.petsRaised (AchSeries::PetsRaised), so
     // incrementing it here is the trigger, and it fires when the new egg is laid without

@@ -69,8 +69,8 @@ constexpr int kProseRowGap = 8;    // last prose line -> the next row's name
 // wide lead-in fences one group off from the last, and a tight tail keeps the label
 // attached to the entry it names. The tail holds the heading's rule (drawHeadingRule),
 // which is what tells the heading from the entry's own first line where the lead-in is
-// suppressed; without it the tail equals kProseNameGap and the two read alike. The two have to stay ordered
-// kProseHeaderTail < kProseRowGap < kProseGroupLead or the page loses its grouping:
+// suppressed; without it the tail equals kProseNameGap and the two read alike. The two have to stay
+// ordered kProseHeaderTail < kProseRowGap < kProseGroupLead or the page loses its grouping:
 // two pixels of difference cannot say "new section", and the dim heading would be left
 // carrying the grouping alone. The lead is suppressed on the FIRST row: the header
 // band above it is already the fence.

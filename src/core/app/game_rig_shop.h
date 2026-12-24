@@ -307,7 +307,8 @@ inline constexpr int kMaxRigReadouts = 2;
 struct RigUpgradeDef {
     const char* id;
     const char* displayName;      // SHOP row name
-    int maxLevel;                  // 1 = one-time unlock; N = tiered cap; kRigLevelUnlimited = uncapped
+    // 1 = one-time unlock; N = tiered cap; kRigLevelUnlimited = uncapped
+    int maxLevel;
     RigCostCurve curve;
     int costStart;
     int costStep;                  // only kLinear reads this

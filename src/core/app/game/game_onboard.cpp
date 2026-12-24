@@ -107,46 +107,40 @@ void Game::openTipCard(Tip t, Nav returnTo) {
     dirty_ = true;
 }
 
-bool Game::openCareTipIfDue() {
-    if (!pet_.creature || inEggPhase()) return false;
+std::optional<Tip> Game::careTipDue() const {
+    const auto due = [this](bool when, Tip t) { return when && !tipSeen(t); };
     // The errors first, nearest the line first: a pet one short of failing is the one
-    // thing on this list that cannot wait for the next summon. That card covers what an
-    // error is as well, so the first-error card is spent along with it.
+    // thing on this list that cannot wait for the next summon.
     const int errors = pet_.model.careMistakes();
-    if (errors >= kCareDying - 1 && errors < kCareDying && !tipSeen(Tip::NearTheLine)) {
-        markTipSeen(Tip::FirstError);
-        openTipCard(Tip::NearTheLine, Nav::Cursor);
-        return true;
-    }
-    if (errors >= 1 && !tipSeen(Tip::FirstError)) {
-        openTipCard(Tip::FirstError, Nav::Cursor);
-        return true;
-    }
+    if (due(errors == kCareDying - 1, Tip::NearTheLine)) return Tip::NearTheLine;
+    if (due(errors >= 1, Tip::FirstError)) return Tip::FirstError;
     // In the "!" marks' own order (ITEMS/EXPL, MAINT, GAMES), one card per summon: a
     // second need waits for the next time the menu is opened rather than stacking.
-    if (pet_.model.hungerZone() != Zone::Ok && !tipSeen(Tip::CareFed)) {
-        openTipCard(Tip::CareFed, Nav::Cursor);
-        return true;
-    }
-    if ((pet_.model.fragZone() != Zone::Ok || pet_.model.hasGhost()) && !tipSeen(Tip::CareFrag)) {
-        openTipCard(Tip::CareFrag, Nav::Cursor);
-        return true;
-    }
-    if (pet_.model.happyZone() != Zone::Ok && !tipSeen(Tip::CareHappy)) {
-        openTipCard(Tip::CareHappy, Nav::Cursor);
-        return true;
-    }
-    if (!tipSeen(Tip::FirstCache)) {
-        for (const ItemDef* d : registry_.allItems()) {
-            const bool vaultOnly = d->use == ItemDef::Use::OpenContainer ||
-                                   d->use == ItemDef::Use::PlayCryptogram;
-            if (vaultOnly && inventory_.count(d->id) > 0) {
-                openTipCard(Tip::FirstCache, Nav::Cursor);
-                return true;
-            }
-        }
+    if (due(pet_.model.hungerZone() != Zone::Ok, Tip::CareFed)) return Tip::CareFed;
+    if (due(pet_.model.fragZone() != Zone::Ok || pet_.model.hasGhost(), Tip::CareFrag))
+        return Tip::CareFrag;
+    if (due(pet_.model.happyZone() != Zone::Ok, Tip::CareHappy)) return Tip::CareHappy;
+    if (!tipSeen(Tip::FirstCache) && holdsVaultItem()) return Tip::FirstCache;
+    return std::nullopt;
+}
+
+bool Game::holdsVaultItem() const {
+    for (const ItemDef* d : registry_.allItems()) {
+        const bool vaultOnly = d->use == ItemDef::Use::OpenContainer ||
+                               d->use == ItemDef::Use::PlayCryptogram;
+        if (vaultOnly && inventory_.count(d->id) > 0) return true;
     }
     return false;
+}
+
+bool Game::openCareTipIfDue() {
+    if (!pet_.creature || inEggPhase()) return false;
+    const std::optional<Tip> tip = careTipDue();
+    if (!tip) return false;
+    // This card covers what an error is as well, so the first-error card is spent with it.
+    if (*tip == Tip::NearTheLine) markTipSeen(Tip::FirstError);
+    openTipCard(*tip, Nav::Cursor);
+    return true;
 }
 
 // --- CFG > TIPS: the cards again ------------------------------------------------

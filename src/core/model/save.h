@@ -667,7 +667,8 @@ struct SaveOperator {
 
     // --- v44: the played-maintenance tally -----------------------------------
     // Stacker boards cleared by hand in MAINT, lifetime.
-    // Player-level (survives a pet reset, like bossWins above). Pre-v44 → 0; nothing in an older blob can be honestly read as this.
+    // Player-level (survives a pet reset, like bossWins above). Pre-v44 → 0; nothing in an older
+    // blob can be honestly read as this.
     int32_t stackerWins = 0;
 
     // --- v47: the arcade's per-cabinet tallies -------------------------------

@@ -157,7 +157,8 @@ void Game::finishBossRound() {
         rollEnemyMoveDrop(fight_.combat.enemy(), kBossMoveDropPct);
         const int surviving = fight_.combat.player().health;
         ++run.round;
-        ++op_.tallies.bossWins;   // per ROUND, so a three-boss gauntlet counts as three bosses beaten
+        // per ROUND, so a three-boss gauntlet counts as three bosses beaten
+        ++op_.tallies.bossWins;
         if (!run.cleared()) {
             startBossRound(surviving);              // next round, no heal: stays in Combat
             return;

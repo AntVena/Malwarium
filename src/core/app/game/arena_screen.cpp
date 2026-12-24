@@ -1,5 +1,6 @@
 #include "core/app/game/arena_screen.h"
 
+#include <algorithm>
 #include <cstdio>
 
 #include "tunables.h"
@@ -76,74 +77,74 @@ void ArenaScreen::draw(Framebuffer& fb, const ArenaHost& host) const {
     drawBracket(fb, host);
 }
 
+namespace {
+
+// Where the run stands, for the band's right label. It is a number, so the header survives
+// grayscale, and the two verdicts take the same slot because CHAMPION is also a position in
+// the bracket.
+void bracketPlace(const TourneyRun& run, char* buf, int n) {
+    if (run.phase == TourneyPhase::Champion) std::snprintf(buf, n, "CHAMPION");
+    else if (run.phase == TourneyPhase::Eliminated) std::snprintf(buf, n, "ELIMINATED");
+    else std::snprintf(buf, n, "ROUND %d/%d", run.round + 1, kTourneyRounds);
+}
+
+// One entrant's row at `y`. The operator's own shows their tag like every other entrant, so
+// all eight rows compare the same way.
+void drawEntrant(Framebuffer& fb, const ArenaHost& host, int slot, int y, bool focused) {
+    const TourneyRun& run = runOf(host);
+    const bool live = (run.alive & (1u << slot)) != 0;
+    const bool mine = slot == run.playerSlot();
+    const TourneyCard card = tourneyCard(run.seed, slot);
+    const char* name = mine ? host.operatorRecord().hackerTag : card.handle;
+    // Out of the draw and not being read: the row collapses to the strike alone.
+    // The strikes are countable, and counting them gives the same answer as the
+    // "n LEFT" readout, so the collapse reads correctly in grayscale.
+    if (!live && !focused) {
+        fb.fillRect(kDockTextX, y + kDockOutRowH / 2, textWidth(name), 1,
+                    palColor(Pal::INK_DIM));
+        return;
+    }
+    if (focused) {
+        fb.fillRect(kDockTextX - 3, y - 2, kActiveW - kDockTextX - 1,
+                    kDockLiveRowH - 1, palColor(Pal::TRACK));
+        drawRowCursor(fb, 2, y, palColor(Pal::ACCENT));
+    }
+    const Rgb565 ink = live ? palColor(Pal::INK) : palColor(Pal::INK_DIM);
+    drawText(fb, kDockTextX, y, name, ink);
+    if (!live)   // the same strike the collapsed rows carry, through the name
+        fb.fillRect(kDockTextX, y + kFontH / 2, textWidth(name), 1,
+                    palColor(Pal::INK_DIM));
+    char lvl[12];
+    std::snprintf(lvl, sizeof(lvl), "L%d", mine ? host.petRecord().level : card.level);
+    // Status as a WORD, never a colour: OUT for a knocked-out entrant, NEXT on the
+    // one being faced right now, YOU on the operator. The focus colour is spent on
+    // focus and nothing else (PAL_CORE's `accent`), so a tag says what it is.
+    const char* tagText = !live                        ? "OUT"
+                          : slot == run.opponentSlot() ? "NEXT"
+                          : mine                       ? "YOU"
+                                                       : "";
+    const int tagX = kActiveW - kMargin - slotTagWidth();
+    if (tagText[0]) drawText(fb, tagX, y, tagText, ink);
+    drawText(fb, tagX - 6 - textWidth(lvl), y, lvl, palColor(Pal::INK_DIM));
+}
+
+}  // namespace
+
 void ArenaScreen::drawBracket(Framebuffer& fb, const ArenaHost& host) const {
+    const TourneyRun& run = runOf(host);
     // The harbour is this screen's BACKGROUND pass (core/render/RENDER_PIPELINE.md),
     // so it goes down first and the band composes onto it instead of clearing it away.
     drawScene(fb, SceneId::PirateBayou, host.screenBeat(), kDockGround);
-    // Which round it is rides the band's right label. It is a number, so the
-    // header survives grayscale, and the two verdicts take the same slot because
-    // CHAMPION is also a position in the bracket.
     char where[16];
-    if (runOf(host).phase == TourneyPhase::Champion)
-        std::snprintf(where, sizeof(where), "CHAMPION");
-    else if (runOf(host).phase == TourneyPhase::Eliminated)
-        std::snprintf(where, sizeof(where), "ELIMINATED");
-    else
-        std::snprintf(where, sizeof(where), "ROUND %d/%d", runOf(host).round + 1,
-                      kTourneyRounds);
+    bracketPlace(run, where, sizeof(where));
     drawHeaderBandOver(fb, kTourneyName, where);
-
-    const int me = runOf(host).playerSlot();
-    const int opp = runOf(host).opponentSlot();
-    const uint8_t alive = runOf(host).alive;
-    const int cur = cursor_;
 
     // The tree goes down before the rows, so a row's own highlight can never break a
     // bracket line the row is hanging off.
-    const int round = runOf(host).round < kTourneyRounds ? runOf(host).round : kTourneyRounds - 1;
-    drawDockTies(fb, alive, cur, round, me);
-
-    for (int slot = 0; slot < kTourneySlots; ++slot) {
-        const int y = dockRowY(alive, slot, cur);
-        const bool live = (alive & (1u << slot)) != 0;
-        const bool focused = slot == cur;
-        // Out of the draw and not being read: the row collapses to the strike alone.
-        // The strikes are countable, and counting them gives the same answer as the
-        // "n LEFT" readout, so the collapse reads correctly in grayscale.
-        if (!live && !focused) {
-            fb.fillRect(kDockTextX, y + kDockOutRowH / 2,
-                        textWidth(slot == me ? host.operatorRecord().hackerTag
-                                             : tourneyCard(runOf(host).seed, slot).handle),
-                        1, palColor(Pal::INK_DIM));
-            continue;
-        }
-        if (focused) {
-            fb.fillRect(kDockTextX - 3, y - 2, kActiveW - kDockTextX - 1,
-                        kDockLiveRowH - 1, palColor(Pal::TRACK));
-            drawRowCursor(fb, 2, y, palColor(Pal::ACCENT));
-        }
-        const TourneyCard card = tourneyCard(runOf(host).seed, slot);
-        // The operator's own row shows their tag like every other entrant, so all
-        // eight rows compare the same way.
-        const char* name = slot == me ? host.operatorRecord().hackerTag : card.handle;
-        const Rgb565 ink = live ? palColor(Pal::INK) : palColor(Pal::INK_DIM);
-        drawText(fb, kDockTextX, y, name, ink);
-        if (!live)   // the same strike the collapsed rows carry, through the name
-            fb.fillRect(kDockTextX, y + kFontH / 2, textWidth(name), 1,
-                        palColor(Pal::INK_DIM));
-        char lvl[12];
-        std::snprintf(lvl, sizeof(lvl), "L%d", slot == me ? host.petRecord().level : card.level);
-        // Status as a WORD, never a colour: OUT for a knocked-out entrant, NEXT on the
-        // one being faced right now, YOU on the operator. The focus colour is spent on
-        // focus and nothing else (PAL_CORE's `accent`), so a tag says what it is.
-        const char* tagText = !live       ? "OUT"
-                              : slot == opp ? "NEXT"
-                              : slot == me  ? "YOU"
-                                            : "";
-        const int tagX = kActiveW - kMargin - slotTagWidth();
-        if (tagText[0]) drawText(fb, tagX, y, tagText, ink);
-        drawText(fb, tagX - 6 - textWidth(lvl), y, lvl, palColor(Pal::INK_DIM));
-    }
+    drawDockTies(fb, run.alive, cursor_, std::min<int>(run.round, kTourneyRounds - 1),
+                 run.playerSlot());
+    for (int slot = 0; slot < kTourneySlots; ++slot)
+        drawEntrant(fb, host, slot, dockRowY(run.alive, slot, cursor_), slot == cursor_);
 
     drawFoot(fb, host);
 
@@ -156,70 +157,89 @@ void ArenaScreen::drawBracket(Framebuffer& fb, const ArenaHost& host) const {
     }
 }
 
+namespace {
+
+// The card's lines, in the order the question is asked: who is it, what is it, what is it
+// carrying, and when will it use that. The last one is the tell the briefing promises the
+// operator they can learn, stated up front because the arena is the one place where knowing
+// it early costs the run nothing.
+struct DockCard {
+    char line[kDockCardLines][32] = {};
+};
+DockCard dockCard(const TourneyRun& run, const CreatureDef* opponent) {
+    DockCard copy;
+    const int opp = run.opponentSlot();
+    if (run.phase == TourneyPhase::Champion) {
+        // A receipt, one item to a line. The purse lands in one lump and is the only
+        // thing the arena ever pays, so it is itemised. The band above already says
+        // CHAMPION.
+        std::snprintf(copy.line[0], sizeof(copy.line[0]), "TITLE TAKEN");
+        std::snprintf(copy.line[1], sizeof(copy.line[1]), "+%d BITS", kTourneyWinBits);
+        std::snprintf(copy.line[2], sizeof(copy.line[2]), "+%d XP", kTourneyWinXp);
+        std::snprintf(copy.line[3], sizeof(copy.line[3]), "+1 MOD");
+    } else if (run.phase == TourneyPhase::Eliminated) {
+        // Nobody is standing on the dock for this one, so the copy has the whole width
+        // and gets to say it in the words it was written in.
+        std::snprintf(copy.line[0], sizeof(copy.line[0]), "KNOCKED OUT OF THE DRAW");
+        std::snprintf(copy.line[1], sizeof(copy.line[1]), "THE BRACKET GOES ON");
+    } else if (opp >= 0) {
+        std::snprintf(copy.line[0], sizeof(copy.line[0]), "%s",
+                      tourneyCard(run.seed, opp).handle);
+        std::snprintf(copy.line[1], sizeof(copy.line[1]), "%s  L%d",
+                      opponent ? opponent->displayName : "UNKNOWN",
+                      static_cast<int>(run.opponent.spec.level));
+        // The Exploit's tag (crewExploitTag), the short word other screens use and
+        // the only form that fits.
+        std::snprintf(copy.line[2], sizeof(copy.line[2]), "%s",
+                      crewExploitTag(run.opponent.exploit.kind));
+        exploitTell(run.opponent.exploitAtHealthPct, run.opponent.exploitOnEitherHealth,
+                    copy.line[3], sizeof(copy.line[3]));
+    }
+    return copy;
+}
+
+// WHOSE drawing stands on the dock. Waiting on a bout it shows only the opponent, because the
+// operator's pet appears everywhere else. It is also the only way a 96-wide Daemon and a
+// column of copy fit on one 224px screen. Taking the bracket is the exception, and it is the
+// pet's: a title is a picture of your own pet alone on a dock everybody else has gone home
+// from. Being knocked out draws nobody, and an empty dock is the right picture for that. A
+// field too full to seat anyone takes the same exit: no drawing, and the copy moves to the
+// foot and takes the whole width.
+const SpriteData* dockSeated(const ArenaHost& host, const CreatureDef* opponent) {
+    const TourneyRun& run = runOf(host);
+    if (!dockFaceoffFits(run.alive)) return nullptr;
+    if (run.phase == TourneyPhase::Champion) {
+        const CreatureDef* own = host.petRecord().creature;
+        return own ? host.content().creatureSprite(*own) : nullptr;
+    }
+    return opponent ? host.content().sprite(opponent->spriteName) : nullptr;
+}
+
+}  // namespace
+
 void ArenaScreen::drawFoot(Framebuffer& fb, const ArenaHost& host) const {
-    const int opp = runOf(host).opponentSlot();
-    const bool ready = runOf(host).phase == TourneyPhase::Ready;
-    // WHOSE drawing stands on the dock. Waiting on a bout it shows only the opponent,
-    // because the operator's pet appears everywhere else. It is also the only way a
-    // 96-wide Daemon and a column of copy fit on one 224px screen. Taking the bracket
-    // is the exception, and it is the pet's: a title is a picture of your own pet
-    // alone on a dock everybody else has gone home from. Being knocked out draws
-    // nobody, and an empty dock is the right picture for that.
-    const bool mine = runOf(host).phase == TourneyPhase::Champion;
-    const CreatureDef* c =
-        ready && opp >= 0 ? host.content().creature(runOf(host).opponent.spec.creatureId) : nullptr;
-    // A field too full to seat anyone takes the same exit as a verdict: no drawing, and
-    // the copy moves to the foot and takes the whole width.
-    const SpriteData* s =
-        !dockFaceoffFits(runOf(host).alive) ? nullptr
-        : mine ? (host.petRecord().creature ? host.content().creatureSprite(*host.petRecord().creature) : nullptr)
-        : c    ? host.content().sprite(c->spriteName)
-               : nullptr;
+    const TourneyRun& run = runOf(host);
+    const CreatureDef* opponent =
+        run.phase == TourneyPhase::Ready && run.opponentSlot() >= 0
+            ? host.content().creature(run.opponent.spec.creatureId) : nullptr;
+    const SpriteData* s = dockSeated(host, opponent);
     // The opponent faces the copy that describes it; a champion faces out.
-    const Mirror mirror =
-        s ? spriteMirrorToFace(*s, mine ? Facing::Right : Facing::Left) : Mirror::None;
+    const Facing facing = run.phase == TourneyPhase::Champion ? Facing::Right : Facing::Left;
+    const Mirror mirror = s ? spriteMirrorToFace(*s, facing) : Mirror::None;
     if (s)
         drawSpriteUpscaled(fb, {*s, idleFrame(*s, host.screenBeat()), dockSeatX(*s, mirror),
                             dockSeatY(*s), 1, 1, /*row=*/0, mirror});
     const int w = dockCardW(s, mirror);
     const int top = s ? kDockCardTop : kDockTextCardTop;
 
-    // Four lines, in the order the question is asked: who is it, what is it, what is
-    // it carrying, and when will it use that. The last one is the tell the briefing
-    // promises the operator they can learn, stated up front because the arena is the
-    // one place where knowing it early costs the run nothing.
-    char line[kDockCardLines][32] = {};
-    if (runOf(host).phase == TourneyPhase::Champion) {
-        // A receipt, one item to a line. The purse lands in one lump and is the only
-        // thing the arena ever pays, so it is itemised. The band above already says
-        // CHAMPION.
-        std::snprintf(line[0], sizeof(line[0]), "TITLE TAKEN");
-        std::snprintf(line[1], sizeof(line[1]), "+%d BITS", kTourneyWinBits);
-        std::snprintf(line[2], sizeof(line[2]), "+%d XP", kTourneyWinXp);
-        std::snprintf(line[3], sizeof(line[3]), "+1 MOD");
-    } else if (runOf(host).phase == TourneyPhase::Eliminated) {
-        // Nobody is standing on the dock for this one, so the copy has the whole width
-        // and gets to say it in the words it was written in.
-        std::snprintf(line[0], sizeof(line[0]), "KNOCKED OUT OF THE DRAW");
-        std::snprintf(line[1], sizeof(line[1]), "THE BRACKET GOES ON");
-    } else if (opp >= 0) {
-        std::snprintf(line[0], sizeof(line[0]), "%s",
-                      tourneyCard(runOf(host).seed, opp).handle);
-        std::snprintf(line[1], sizeof(line[1]), "%s  L%d", c ? c->displayName : "UNKNOWN",
-                      static_cast<int>(runOf(host).opponent.spec.level));
-        // The Exploit's tag (crewExploitTag), the short word other screens use and
-        // the only form that fits.
-        std::snprintf(line[2], sizeof(line[2]), "%s",
-                      crewExploitTag(runOf(host).opponent.exploit.kind));
-        exploitTell(runOf(host).opponent.exploitAtHealthPct, runOf(host).opponent.exploitOnEitherHealth,
-                    line[3], sizeof(line[3]));
-    }
+    const DockCard copy = dockCard(run, opponent);
     // The first line is the NAME and the rest describe it, which is the same weight
     // split every row of every list on the device already uses.
     for (int i = 0; i < kDockCardLines; ++i) {
-        if (!line[i][0]) continue;
+        if (!copy.line[i][0]) continue;
         drawTextMarquee(fb, {kMargin, top + i * kDockCardLineH, w},
-                        {line[i], palColor(i == 0 ? Pal::INK : Pal::INK_DIM)}, host.screenBeat(),
+                        {copy.line[i], palColor(i == 0 ? Pal::INK : Pal::INK_DIM)},
+                        host.screenBeat(),
                         Overflow::Scroll);
     }
 }

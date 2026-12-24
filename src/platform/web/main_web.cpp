@@ -128,8 +128,9 @@ EM_JS(void, malWebPresent, (const uint8_t* rgba, int w, int h), {
     ctx.putImageData(new ImageData(view, w, h), 0, 0);
 });
 
-// Compose the frame into the full panel (panel.h), then widen RGB565 to the RGBA8888 a canvas wants. r8/g8/b8 (core/render/color.h) are the same expansion the
-// host preview's PPM dump uses, so the two tiers cannot disagree about a colour.
+// Compose the frame into the full panel (panel.h), then widen RGB565 to the RGBA8888 a canvas
+// wants. r8/g8/b8 (core/render/color.h) are the same expansion the host preview's PPM dump uses, so
+// the two tiers cannot disagree about a colour.
 void composeAndPresent() {
     g.game->render(*g.fb);          // the engine draws the whole active canvas
     composePanel(*g.fb, g.panel);

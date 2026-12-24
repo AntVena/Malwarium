@@ -19,8 +19,8 @@
 //   items/rare_kit.h). A one-off Event row pays like the rung it feels like.
 //
 // ICONS: one bespoke ICON_ACH_* per row, never a borrowed one (assets/ASSET_MANIFEST.md,
-// the Achievement icons row). The 'Pedia draws these as a GRID, and a grid only reads if a row's rung is
-// visible before its name is, so a ladder is one motif plus a countable tally, and two
+// the Achievement icons row). The 'Pedia draws these as a GRID, and a grid only reads if a row's
+// rung is visible before its name is, so a ladder is one motif plus a countable tally, and two
 // rows under one picture would cost exactly that. tools/gen_ach_icons.py owns the
 // grammar and emits the PNGs; `--check` is what catches art drifting from this table.
 #include "core/content/content_achievements.h"
@@ -77,7 +77,8 @@ const AchievementDef kAchievements[] = {
     //
     // The `wire` and the KEY stay AIR_GAPPED though the dish that earns it is named for
     // unlink(): the key is exchanged verbatim in the peer/PvP JSON, so renaming it would
-    // desync against every device on an older build. The display name below is the part players read.
+    // desync against every device on an older build. The display name below is the part players
+    // read.
     {/*wire=*/7, "AIR_GAPPED", "Unlinked",
      "Cure a Replication Ghost with Unlinkguine.", "ICON_ACH_AIR_GAPPED",
      AchSeries::Event, /*goal=*/0, nullptr, 0, {bits(60), item("sealed_cache_common")}},

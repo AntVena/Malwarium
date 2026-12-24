@@ -40,8 +40,8 @@ constexpr int kExplSubAreas = kSubAreasPerArea;
 // Any block may be null (treated as all-false). Row-major index = area*kExplSubAreas+sub.
 constexpr int kExplRowsPerArea = 1 + kExplSubAreas;      // header + 5 sub rows
 // The ladder is BRACKETED by SPECIAL rows, none of them an AreaDef: the endless zones
-// above it (kEndlessZones, in order) and ROCK THE DOCK below it, the operator bracket held in The Pirate
-// Bayou (content_tournament.h). Each is a single row with no sub-areas, and while
+// above it (kEndlessZones, in order) and ROCK THE DOCK below it, the operator bracket held in The
+// Pirate Bayou (content_tournament.h). Each is a single row with no sub-areas, and while
 // locked each shows as an inert "??????" teaser, so the player knows it is coming.
 //
 // THEIR POSITIONS IN THIS SPACE ARE NOT WHAT THE PLAYER SEES. The row space is the

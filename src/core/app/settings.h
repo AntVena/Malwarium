@@ -2,8 +2,8 @@
 // preferences: what the device looks and sounds like and which radios it may use, which
 // belongs to no pet and no operator. Kept through a pet's death and through both factory
 // resets, which reset progress rather than preferences, except the radio consents: WIPE
-// EVERYTHING turns those off (Game::wipeDeviceProgress), so a wiped device is silent. Game holds it as Game::settings_ and reads it
-// through Game::settingsRecord().
+// EVERYTHING turns those off (Game::wipeDeviceProgress), so a wiped device is silent. Game holds it
+// as Game::settings_ and reads it through Game::settingsRecord().
 //
 // Settings::saved and Settings::loaded are its only mapping to the save.
 //

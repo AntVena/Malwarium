@@ -186,6 +186,8 @@ class Cryptogram {
     int maxScore() const { return toOpen_; }
 
   private:
+    // How many characters from `from` on are spaces, or not, as that one is.
+    int runLength(int from) const;
     void layout();
     void openLetter(char c);
     void rebuildPool();
