@@ -1672,6 +1672,7 @@ private:
     void drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) const;
     bool homeFlagBannerUp() const;
     void drawHabitatStatusColumn(Framebuffer& fb) const;
+    void drawBuffRow(Framebuffer& fb, int top) const;
     void drawAuditBadge(Framebuffer& fb) const;
     void drawExploreStatus(Framebuffer& fb) const;
     void drawFailingBanner(Framebuffer& fb) const;

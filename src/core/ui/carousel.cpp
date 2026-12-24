@@ -239,10 +239,4 @@ void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
     }
 }
 
-void drawPlaceholderSubmenu(Framebuffer& fb, const char* title) {
-    drawHeaderBand(fb, title);
-    // Centered status tag: this category's submenu isn't built yet.
-    drawTextCentered(fb, kActiveH / 2 - 7, "SOON", palColor(Pal::INK_DIM), 2);
-}
-
 } // namespace mal

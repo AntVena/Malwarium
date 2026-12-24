@@ -84,8 +84,4 @@ void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
 // and none of the radio slots in the demo build (include/demo_config.h).
 void drawHackerCarousel(Framebuffer& fb, int cursor, UiMode mode, unsigned accessibleMask);
 
-// A header-band placeholder for any slot whose real submenu isn't built yet.
-// Title + centered tag.
-void drawPlaceholderSubmenu(Framebuffer& fb, const char* title);
-
 } // namespace mal

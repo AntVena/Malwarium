@@ -87,6 +87,11 @@ constexpr int kExploreStatusW = kActiveW - 2 * kExploreStatusX;
 constexpr int kExploreFlavorLines = 2;
 // The row under the habitat's caption (a summoned menu's name, the first-run nudge).
 constexpr int kCaptionBottom = kLivingTop + 4 + kFontH + 2;
+// The explore readout's second line, under its badge.
+constexpr int kBandwidthLineY = kCaptionBottom;
+// Where the right-hand status column starts: the widest capture badge ("COOL 120s", or
+// "HOT 120s" behind its glyph) stands clear of it.
+constexpr int kStatusRightX = kActiveW - 92;
 
 }  // namespace
 
@@ -170,8 +175,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
             // it. A distinct glyph + the label carry the meaning with no colour
             // channel. It only ever appears in the home stretch of the clock, so an
             // egg is never advertised a crack it can't take.
-            const bool on = ((beat_ / 2) & 1) == 0;   // flash to draw the eye
-            if (on) {
+            if (pulseAt(beat_) == PulsePhase::Bright) {   // flash to draw the eye
                 const SpriteData& glyph = ASSET_ICON_OVERRIDE_PIP;
                 const int blockH = glyph.h + 2 + kFontH;
                 int gy = petTop - 6 - blockH;
@@ -196,10 +200,9 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
             drawTextCentered(fb, py, prompt, palColor(Pal::INK));
         }
     } else if (player_.pet.model.isHungry()) {
-        const bool on = ((beat_ / 2) & 1) == 0;
-        if (on) {
+        if (pulseAt(beat_) == PulsePhase::Bright) {
             const SpriteData& icon = ASSET_UI_ALERT_HUNGER;
-            drawSprite(fb, icon, 0, kActiveW - icon.frameW - 4, kLivingTop + 4);
+            drawSprite(fb, icon, 0, kActiveW - icon.frameW - 4, habitatStatusTop());
         }
     }
 }
@@ -262,74 +265,80 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
         drawSprite(fb, icon, 0, 4, statusY);
     }
 
-    // Active item-buff row: stacked below the SD icon slot (or at its spot if SD
-    // is absent). The STAT BUFFS page (page 2) is the full description, this is
-    // just "something is currently armed." Each armed buff shows the icon of the
-    // ITEM that armed it, resolved through the same itemIcon() the inventory uses
-    // (items_screen.cpp), so a row that gains bespoke art needs no edit here; the
-    // bracketed text tag is the fallback for an id that resolves to nothing, which
-    // keeps the cue a shape-or-word rather than colour either way.
-    {
-        int bx = 4;
-        const int by = statusY + (sdIconVisible() ? ASSET_ICON_SYS_SD.h + 4 : 0);
-        // Draw one armed-buff marker and return the x the next one starts at.
-        const auto marker = [&](const char* itemId, const char* tag) {
-            if (const SpriteData* icon = itemIcon(registry_, itemId)) {
-                drawSprite(fb, *icon, 0, bx, by - 2);
-                bx += icon->frameW + 4;
-            } else {
-                bx = drawText(fb, bx, by, tag, palColor(Pal::INK)) + 4;
-            }
-        };
-        if (player_.pet.grants.shieldActive) marker("restore_point", "[SHLD]");
-        if (player_.pet.armed.trojanDivert) marker("ambig_usb", "[USB]");
-        // The rest of the USB port. The branch override is ONE slot, so it draws one
-        // marker either way; the soak names the weaker of its two devices, since which
-        // one armed it isn't tracked (the factor is) and both share the family glyph.
-        if (player_.pet.usb.branch == BranchOverride::Bad) marker("bad_usb", "[BAD]");
-        else if (player_.pet.usb.branch == BranchOverride::Good) marker("signed_usb", "[SGND]");
-        if (player_.pet.usb.soakFactor > 1) marker("sandbox_usb", "[SOAK]");
-        // The hold gets a badge over any of them: it is why STAT's EVOLVE row reads MAX
-        // on a pet that plainly has a successor, so the habitat has to say it is there.
-        if (player_.pet.usb.hold) marker("halt_usb", "[HELD]");
-        if (backupShieldArmed()) marker("backup_drive", "[BKUP]");
-        // The two DeepWeb Dive depth buffs record only that they are armed, not
-        // which of the several items did it, so both show the shared Buff-item
-        // stand-in itemIcon() falls back to rather than guessing an id.
-        if (diveArming().depthMultiplier > 1) marker("deep_learning_module", "[DEEP]");
-        if (player_.pet.armed.deepWebStartDepth != -1) marker("backdoor_bell", "[BELL]");
-        // FRESH PATCH comes from an update, so there is no item to show. What it GIVES
-        // reads instead: the fight screen's power glyph and the gain.
-        if (patchBuffArmed()) {
-            const SpriteData& power = ASSET_ICON_FIGHT_PWR;
-            char gain[8];
-            std::snprintf(gain, sizeof gain, "+%d%%", kPatchBuffPowerPct);
-            const int mid = by - 2 + ASSET_ICON_ITEM_BACKUP_DRIVE.h / 2;   // the item icons' centre
-            drawSpriteTinted(fb, power, 0, bx, mid - power.h / 2, palColor(Pal::CALM));
-            drawText(fb, bx + power.frameW + 2, mid - kFontH / 2, gain, palColor(Pal::CALM));
+    // Stacked below the SD icon slot, or at its spot if SD is absent.
+    drawBuffRow(fb, statusY + (sdIconVisible() ? ASSET_ICON_SYS_SD.h + 4 : 0));
+}
+
+// The armed item buffs. The STAT BUFFS page (page 2) is the full description, this is just
+// "something is currently armed." Each shows the icon of the ITEM that armed it, resolved
+// through the same itemIcon() the inventory uses, so a row that gains bespoke art needs no
+// edit here; the bracketed text tag is the fallback for an id that resolves to nothing, which
+// keeps the cue a shape-or-word rather than colour either way.
+void Game::drawBuffRow(Framebuffer& fb, int top) const {
+    int bx = 4, by = top;
+    // The row wraps short of the right column, which the capture badge stands in.
+    const auto place = [&](int w) {
+        if (bx + w > kStatusRightX) { bx = 4; by += kRowIcon + 4; }
+        const int x = bx;
+        bx += w + 4;
+        return x;
+    };
+    const auto marker = [&](const char* itemId, const char* tag) {
+        if (const SpriteData* icon = itemIcon(registry_, itemId)) {
+            const int x = place(icon->frameW);
+            drawSprite(fb, *icon, 0, x, by - 2);
+        } else {
+            const int x = place(textWidth(tag));
+            drawText(fb, x, by, tag, palColor(Pal::INK));
         }
+    };
+    const Pet& pet = player_.pet;
+    if (pet.grants.shieldActive) marker("restore_point", "[SHLD]");
+    if (pet.armed.trojanDivert) marker("ambig_usb", "[USB]");
+    // The rest of the USB port. The branch override is ONE slot, so it draws one
+    // marker either way; the soak names the weaker of its two devices, since which
+    // one armed it isn't tracked (the factor is) and both share the family glyph.
+    if (pet.usb.branch == BranchOverride::Bad) marker("bad_usb", "[BAD]");
+    else if (pet.usb.branch == BranchOverride::Good) marker("signed_usb", "[SGND]");
+    if (pet.usb.soakFactor > 1) marker("sandbox_usb", "[SOAK]");
+    // The hold gets a badge over any of them: it is why STAT's EVOLVE row reads MAX
+    // on a pet that plainly has a successor, so the habitat has to say it is there.
+    if (pet.usb.hold) marker("halt_usb", "[HELD]");
+    if (backupShieldArmed()) marker("backup_drive", "[BKUP]");
+    // The two DeepWeb Dive depth buffs record only that they are armed, not which of the
+    // several items did it, so each shows the first of its family.
+    if (diveArming().depthMultiplier > 1) marker("deep_learning_module", "[DEEP]");
+    if (pet.armed.deepWebStartDepth != -1) marker("backdoor_bell", "[BELL]");
+    // FRESH PATCH comes from an update, so there is no item to show. What it GIVES
+    // reads instead: the fight screen's power glyph and the gain.
+    if (patchBuffArmed()) {
+        const SpriteData& power = ASSET_ICON_FIGHT_PWR;
+        char gain[8];
+        std::snprintf(gain, sizeof gain, "+%d%%", kPatchBuffPowerPct);
+        const int x = place(power.frameW + 2 + textWidth(gain));
+        const int mid = by - 2 + kRowIcon / 2;   // the item icons' centre
+        drawSpriteTinted(fb, power, 0, x, mid - power.h / 2, palColor(Pal::CALM));
+        drawText(fb, x + power.frameW + 2, mid - kFontH / 2, gain, palColor(Pal::CALM));
     }
 }
 
 void Game::drawAuditBadge(Framebuffer& fb) const {
-    // Audit capture-phase badge: top-RIGHT, just below the hunger alert. Surfaces
-    // the AuditCapture SM phase (ARM / HOT <s>s / COOL <s>s), so the hot
-    // window AND the re-arm cooldown (radio off; a handshake can't be
-    // captured then) are visible on screen. The Hot phase is the one worth
-    // catching from across the room, so it takes a glyph as well; the word stays
-    // either way, which is what keeps the badge grayscale-safe.
+    // Audit capture-phase badge: top-RIGHT, below the hunger alert's 20px slot. Surfaces
+    // the AuditCapture SM phase (ARM / HOT <s>s / COOL <s>s), so the hot window AND the
+    // re-arm cooldown (radio off; a handshake can't be captured then) are visible on screen.
+    // On a walk the readout spans the width, and the one line of it with room beside it is
+    // the Bandwidth's.
     char badge[16];
-    if (captureBadge(badge, sizeof badge)) {
-        const int by = kLivingTop + 30;   // clear of the 20px hunger alert slot
-        int bx = kActiveW - textWidth(badge) - 4;
-        if (air_.capture().phase() == AuditPhase::Hot) {
-            const SpriteData& hot = ASSET_ICON_AUDIT_HOT;
-            bx -= hot.frameW + 2;
-            drawSprite(fb, hot, 0, bx, by - (hot.h - kFontH) / 2);
-            bx += hot.frameW + 2;
-        }
-        drawText(fb, bx, by, badge, palColor(Pal::INK));
-    }
+    if (!captureBadge(badge, sizeof badge)) return;
+    const int by = walk_.active ? kBandwidthLineY : kLivingTop + 30;
+    const int bx = kActiveW - textWidth(badge) - 4;
+    drawText(fb, bx, by, badge, palColor(Pal::INK));
+    // The Hot phase is the one worth catching from across the room, so where there is height
+    // for it, it takes a glyph as well; the word stays either way, which is what keeps the
+    // badge grayscale-safe.
+    if (walk_.active || air_.capture().phase() != AuditPhase::Hot) return;
+    const SpriteData& hot = ASSET_ICON_AUDIT_HOT;
+    drawSprite(fb, hot, 0, bx - hot.frameW - 2, by - (hot.h - kFontH) / 2);
 }
 
 ExploreBadgeMode Game::exploreBadgeMode() const {
@@ -369,8 +378,8 @@ void Game::drawExploreStatus(Framebuffer& fb) const {
     {
         char bw[20];
         // Line 2 of the block exploreStatusLines() counts; anything else that
-        // wants this corner starts below the whole block (statusY, above).
-        const int bwLineY = kLivingTop + 4 + kFontH + 2;
+        // wants this corner starts below the whole block (habitatStatusTop).
+        const int bwLineY = kBandwidthLineY;
         if (bandwidth_.level() > 0) {
             std::snprintf(bw, sizeof(bw), "BW %d/%d", bandwidth_.level(), bandwidthMax());
             drawText(fb, kExploreStatusX, bwLineY, bw, palColor(Pal::CALM));
@@ -587,9 +596,7 @@ void Game::drawSubmenu(Framebuffer& fb) const {
             arcadeScreen_.drawList(fb, *this);
             break;
         case SubmenuId::Expl: expl_.draw(fb, *this); break;
-        default:
-            drawPlaceholderSubmenu(fb, carouselSlots()[cursor_].label);
-            break;
+        default: break;
     }
 }
 

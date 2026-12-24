@@ -637,6 +637,14 @@ int g_failures = 0;
     RUN(test_shelf_egg_offer_says_what_is_held) \
     RUN(test_shelf_stat_picker_cursor_starts_where_it_can_act) \
     RUN(test_shelf_type_tile_opens_on_its_first_item) \
+    RUN(test_home_walk_readout_is_never_drawn_over) \
+    RUN(test_home_buff_row_keeps_out_of_the_right_column) \
+    RUN(test_home_egg_says_when_and_how_it_hatches) \
+    RUN(test_home_failing_plate_names_the_rescue) \
+    RUN(test_home_explore_badge_names_its_count) \
+    RUN(test_home_shelf_marks_each_slot_for_itself) \
+    RUN(test_home_hacker_shelf_marks_shut_slots) \
+    RUN(test_home_shelf_follows_the_walk_and_the_switch) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
