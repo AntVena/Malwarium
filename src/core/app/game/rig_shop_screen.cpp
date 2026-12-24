@@ -38,6 +38,12 @@ void appendSpecRow(SpecRows& s, const char* label, const char* fmt, int v) {
 constexpr int kSvcInfoTop = 30;
 constexpr int kSvcInfoProseBottom = kActiveH - kHintBandH;
 
+// A storefront row's readout: the shared aligned grid, under the row's name.
+void drawRowSpec(Framebuffer& fb, int rowY, const SpecRows& spec) {
+    drawSpecGrid(fb, {kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin}, spec.rows, spec.count,
+                 kFontH + 3);
+}
+
 // Every slot the SHOP list shows, in list order: the SERVICES head slot (once the
 // player owns a service to switch), then every row with something left to buy.
 int shopSlots(const RigShopHost& host, int* out, int max) {
@@ -49,9 +55,9 @@ int shopSlots(const RigShopHost& host, int* out, int max) {
 }
 }  // namespace
 
-void RigShopScreen::enter() {
+void RigShopScreen::enter(const RigShopHost& host) {
     view_ = ShopView::Rows;
-    slot_ = 0;
+    slot_ = account(host).offered(0) ? 0 : nextSlot(host, 0, +1);
     serviceRow_ = 0;
     serviceScroll_ = 0;
 }
@@ -299,65 +305,60 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
     // the slack back for the status line.
     const int visibleRows = std::max(1, std::min(visN, kRigVisibleRows));
 
-    // Each row: name and price on one line, then the row's readout as the shared aligned
-    // grid underneath. The price sits beside the NAME because a "NOW -> NEXT" pair is
-    // wider than what is left beside a right-aligned "16384 BITS".
     for (int v = 0; v < visibleRows && scrollTop + v < visN; ++v) {
         const int row = visRows[scrollTop + v];
         const int rowY = kRigRowTop + v * kRigRowPitch;
-        const bool sel = slot_ == row;
-        if (sel) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
-
-        if (row == kRigSlotServices) {
-            // The head slot opens the switchboard and costs nothing. Its value column
-            // counts what is RUNNING of what is owned.
-            int svcRows[kRigUpgradeCount];
-            const int svcN = account(host).serviceRows(svcRows, kRigUpgradeCount);
-            char svc[16];
-            std::snprintf(svc, sizeof(svc), "%d/%d ON", account(host).servicesRunning(), svcN);
-            drawLabelValue(fb, kMargin, rowY,
-                           {"SERVICES", sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
-                           {svc, palColor(Pal::INK)}, beat, Overflow::Scroll);
-            SpecBuilder head;
-            head.flag("SWITCH AUTOMATION");
-            drawSpecGrid(fb, {kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin}, head.out.rows,
-                         head.out.count, kFontH + 3);
-            if (sel) {
-                const int sy = kRigRowTop + visibleRows * kRigRowPitch;
-                fb.fillRect(0, sy - 6, kActiveW, 1, palColor(Pal::TRACK));
-                drawText(fb, kMargin, sy, "B TO OPEN", palColor(Pal::ACCENT));
-            }
-            continue;
-        }
-
-        const RigUpgradeDef& def = kRigUpgrades[row];
-        const int cost = account(host).costFor(row);
-        const bool afford = host.operatorRecord().canAfford(cost);
-        char rhs[16];
-        std::snprintf(rhs, sizeof(rhs), "%d BITS", cost);
-        // Every row scrolls: several names ("REDUCE EXPLORE FRAG") overflow the column
-        // and would otherwise sit cut off until the cursor landed on them.
-        drawLabelValue(fb, kMargin, rowY,
-                       {def.displayName, sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
-                       {rhs, afford ? palColor(Pal::INK) : palColor(Pal::INK_DIM)}, beat,
-                       Overflow::Scroll);
-
-        const SpecRows spec = rigSpec(def, account(host).level[row]);
-        drawSpecGrid(fb, {kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin}, spec.rows,
-                     spec.count, kFontH + 3);
-
-        // The focused row's status line states the buy reason in words (grayscale-safe).
-        if (sel) {
-            const char* status = afford ? "B TO BUY" : "NOT ENOUGH BITS";
-            const int sy = kRigRowTop + visibleRows * kRigRowPitch;
-            fb.fillRect(0, sy - 6, kActiveW, 1, palColor(Pal::TRACK));
-            drawText(fb, kMargin, sy, status,
-                     afford ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
-        }
+        if (slot_ == row) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
+        if (row == kRigSlotServices) drawServicesHead(fb, host, rowY, beat);
+        else drawUpgradeRow(fb, host, row, rowY, beat);
     }
+
+    // The focused slot's status line states what B does, or why it does nothing, in words
+    // (grayscale-safe).
+    const bool opens = slot_ == kRigSlotServices;
+    const bool works =
+        opens || host.operatorRecord().canAfford(account(host).costFor(slot_));
+    const int sy = kRigRowTop + visibleRows * kRigRowPitch;
+    fb.fillRect(0, sy - 6, kActiveW, 1, palColor(Pal::TRACK));
+    drawText(fb, kMargin, sy, opens ? "B TO OPEN" : works ? "B TO BUY" : "NOT ENOUGH BITS",
+             works ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
     drawScrollbar(fb, kRigRowTop, kRigVisibleRows * kRigRowPitch, visN, scrollTop,
                   kRigVisibleRows);
+}
+
+// The head slot opens the switchboard and costs nothing. Its value column counts what is
+// RUNNING of what is owned.
+void RigShopScreen::drawServicesHead(Framebuffer& fb, const RigShopHost& host, int rowY,
+                                     int beat) const {
+    int rows[kRigUpgradeCount];
+    char svc[16];
+    std::snprintf(svc, sizeof(svc), "%d/%d ON", account(host).servicesRunning(),
+                  account(host).serviceRows(rows, kRigUpgradeCount));
+    const Pal ink = slot_ == kRigSlotServices ? Pal::INK : Pal::INK_DIM;
+    drawLabelValue(fb, kMargin, rowY, {"SERVICES", palColor(ink)}, {svc, palColor(Pal::INK)},
+                   beat, Overflow::Scroll);
+    SpecBuilder head;
+    head.flag("SWITCH AUTOMATION");
+    drawRowSpec(fb, rowY, head.out);
+}
+
+// Name and price on one line, then the row's readout underneath. The price sits beside the
+// NAME because a "NOW -> NEXT" pair is wider than what is left beside a right-aligned
+// "16384 BITS".
+void RigShopScreen::drawUpgradeRow(Framebuffer& fb, const RigShopHost& host, int row, int rowY,
+                                   int beat) const {
+    const RigUpgradeDef& def = kRigUpgrades[row];
+    const int cost = account(host).costFor(row);
+    char price[16];
+    std::snprintf(price, sizeof(price), "%d BITS", cost);
+    const Pal ink = slot_ == row ? Pal::INK : Pal::INK_DIM;
+    const Pal priceInk = host.operatorRecord().canAfford(cost) ? Pal::INK : Pal::INK_DIM;
+    // Every row scrolls: several names ("REDUCE EXPLORE FRAG") overflow the column and would
+    // otherwise sit cut off until the cursor landed on them.
+    drawLabelValue(fb, kMargin, rowY, {def.displayName, palColor(ink)},
+                   {price, palColor(priceInk)}, beat, Overflow::Scroll);
+    drawRowSpec(fb, rowY, rigSpec(def, account(host).level[row]));
 }
 
 }  // namespace mal

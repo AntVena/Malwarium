@@ -971,7 +971,7 @@ void formatShopPrice(char* buf, size_t n, const ShopRowView& row) {
 // prose ran to and lets the description's unfilled reserve be the gap between the two:
 // the same footer grouping drawItemDetail uses for its HAVE/action pair. Set flowing at
 // a few px under the prose it read as the description's last line instead.
-constexpr int kShopStatusY = kActiveH - 16 - (kFontH + 6);
+constexpr int kShopStatusY = kActiveH - kHintBandH - (kFontH + 6);
 
 // Lines the description gets for a list of `visibleRows`: the band between the last
 // listing and kShopStatusY. At the row cap this is kShopDescLines (expl_screen.h: the
@@ -1056,8 +1056,9 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
     if (v.statusLine && v.statusLine[0])
         drawTextCentered(fb, kShopStatusY, v.statusLine, palColor(Pal::INK_DIM));
 
-    const char* hint = v.rowCount > 1 ? "A NEXT  B BUY  C LEAVE" : "B BUY   C LEAVE";
-    drawHintBand(fb, hint);
+    const bool steps = v.rowCount > 1;
+    drawHintBand(fb, v.canBuy ? (steps ? "A NEXT  B BUY  C LEAVE" : "B BUY  C LEAVE")
+                              : (steps ? "A NEXT  C LEAVE" : "C LEAVE"));
 }
 
 void drawWarpPicker(Framebuffer& fb, const WarpPickerRow* rows, int rowCount, int cursor) {

@@ -35,7 +35,7 @@ void Game::toggleFace() {
         for (int i = 0; i < kCarouselSlots; ++i)
             if (slots[i].accessible) { cursor_ = i; break; }
     }
-    rigShop_.enter();
+    rigShop_.enter(*this);
 }
 
 HackerSlotId Game::enteredHackerId() const {
@@ -63,7 +63,7 @@ void Game::enterHackerSubmenu() {
     // B on an inaccessible slot is inert (the slot exists but isn't usable yet).
     if (!hackerSlotAccessible(cursor_)) return;
     show(Nav::Submenu);
-    rigShop_.enter();
+    rigShop_.enter(*this);
     vault_.enter();
     merge_.enter();
     crew_.enter();

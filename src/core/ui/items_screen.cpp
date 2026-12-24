@@ -438,9 +438,8 @@ void drawItemsList(Framebuffer& fb, const std::vector<InvRow>& rows, const Items
     drawItemsChrome(fb, rows, v);
 
     if (rows.empty()) {
-        const char* msg = v.filter != ItemFilter::All ? "- NO MATCHING ITEMS -"
-                                                       : "- NO ITEMS -";
-        drawTextCentered(fb, kActiveH / 2, msg, palColor(Pal::INK_DIM));
+        // Only a narrowed list can be empty: ALL holds a meal or the notice about having none.
+        drawTextCentered(fb, kActiveH / 2, "- NO MATCHING ITEMS -", palColor(Pal::INK_DIM));
         return;
     }
 
@@ -610,13 +609,16 @@ void drawBulkYield(Framebuffer& fb, const ItemDef& cache, const BulkYieldView& v
         const int scrollTop = listScrollTop(cur, v.count, kBulkVisibleRows);
         for (int slot = 0; slot < kBulkVisibleRows && scrollTop + slot < v.count; ++slot) {
             const int i = scrollTop + slot;
-            const int y = rowTop + slot * rowH;
+            // The bar, with the icon and the line of text each centred down it.
+            const int barY = rowTop - 2 + slot * rowH;
+            const int barH = rowH - 2;
+            const int y = barY + (barH - kFontH) / 2;
             const BulkYieldRow& r = v.rows[i];
             if (i == cur) {
-                fb.fillRect(4, y - 2, kActiveW - 8, rowH - 2, palColor(Pal::TRACK));
-                drawRowCursor(fb, 8, y + 3, palColor(Pal::ACCENT));
+                fb.fillRect(4, barY, kActiveW - 8, barH, palColor(Pal::TRACK));
+                drawRowCursor(fb, 8, y, palColor(Pal::ACCENT));
             }
-            if (r.icon) drawSprite(fb, *r.icon, 0, 20, y - 4);
+            if (r.icon) drawSprite(fb, *r.icon, 0, 20, barY + (barH - kRowIcon) / 2);
             // The count is what this tally exists to report, so it owns the right end
             // and the name measures against it (drawLabelValue) rather than running
             // under it: the same rule the ITEMS list rows follow.
@@ -630,29 +632,43 @@ void drawBulkYield(Framebuffer& fb, const ItemDef& cache, const BulkYieldView& v
     }
 
     // Opened from the Hacker VAULT, so it speaks that face's hint line.
-    drawHackerHint(fb, v.count > kBulkVisibleRows ? "A NEXT  C BACK" : "C BACK", "B CONTINUE");
+    drawHackerHint(fb, v.count > 1 ? "A NEXT  C BACK" : "C BACK", "B CONTINUE");
 }
+
+namespace {
+// The two stat pickers' purpose lines: the whole action spelled out in text rather than
+// implied by the cursor.
+void drawPurpose(Framebuffer& fb, const char* first, const char* second) {
+    drawText(fb, kMargin, 30, first, palColor(Pal::INK_DIM));
+    drawText(fb, kMargin, 42, second, palColor(Pal::INK_DIM));
+}
+
+// One stat of either picker: its word, and what it has to say opposite. A row the step
+// cannot use is dim and never takes the cursor.
+struct StatRow {
+    int stat;
+    const char* readout;
+    bool eligible;
+};
+void drawStatRow(Framebuffer& fb, const StatRow& r, RowFocus focus) {
+    const int y = 66 + r.stat * 22;
+    const Rgb565 c = palColor(r.eligible ? Pal::INK : Pal::INK_DIM);
+    if (r.eligible && focus == RowFocus::Focused)
+        drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
+    drawText(fb, kMargin + 12, y, levelStatWord(r.stat), c);
+    drawTextRight(fb, y, r.readout, c);
+}
+}  // namespace
 
 void drawRollbackPicker(Framebuffer& fb, const int points[4], int cursor) {
     listHeader(fb, "ROLLBACK", 0, 0);
-    // Purpose line (dual-coded: the whole action is spelled out in text).
-    drawText(fb, kMargin, 30, "SHED 1 STAT (-1 LVL) TO", palColor(Pal::INK_DIM));
-    drawText(fb, kMargin, 42, "RE-ROLL IT", palColor(Pal::INK_DIM));
+    drawPurpose(fb, "SHED 1 STAT (-1 LVL) TO", "RE-ROLL IT");
 
     for (int i = 0; i < 4; ++i) {
-        const int y = 66 + i * 22;
         const bool eligible = points[i] > 0;
-        const bool sel = (i == cursor);
-        const Rgb565 c = eligible ? palColor(Pal::INK) : palColor(Pal::INK_DIM);
-        if (sel && eligible) drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
-        drawText(fb, kMargin + 12, y, levelStatWord(i), c);
-        if (eligible) {
-            char pts[8];
-            std::snprintf(pts, sizeof(pts), "+%d", points[i]);
-            drawTextRight(fb, y, pts, c);
-        } else {
-            drawTextRight(fb, y, "CAN'T REDUCE", palColor(Pal::INK_DIM));
-        }
+        char pts[12] = "";
+        if (eligible) std::snprintf(pts, sizeof(pts), "+%d", points[i]);
+        drawStatRow(fb, {i, eligible ? pts : "CAN'T REDUCE", eligible}, rowFocus(i, cursor));
     }
 
     drawHintBand(fb, "A NEXT  B SHED  C CANCEL");
@@ -661,29 +677,22 @@ void drawRollbackPicker(Framebuffer& fb, const int points[4], int cursor) {
 void drawRepartitionPicker(Framebuffer& fb, const int points[4], int cursor, int from) {
     const bool picking = from < 0;            // step one: which stat gives the point up
     listHeader(fb, "REPARTITION", 0, 0);
-    // Purpose lines, same job as the Rollback picker's: the whole action spelled out in
-    // text rather than implied by the cursor. They also carry the STEP, which is the one
-    // thing a two-step picker has to say and a four-row list cannot show on its own.
+    // The purpose lines also carry the STEP, which is the one thing a two-step picker has to
+    // say and a four-row list cannot show on its own.
     char head[32];
     const char* title = "MOVE 1 EARNED POINT";
     if (!picking) {
         std::snprintf(head, sizeof(head), "FROM %s -1", levelStatWord(from));
         title = head;
     }
-    drawText(fb, kMargin, 30, title, palColor(Pal::INK_DIM));
-    drawText(fb, kMargin, 42, picking ? "PICK WHAT PAYS FOR IT" : "PICK WHERE IT GOES",
-             palColor(Pal::INK_DIM));
+    drawPurpose(fb, title, picking ? "PICK WHAT PAYS FOR IT" : "PICK WHERE IT GOES");
 
     for (int i = 0; i < 4; ++i) {
-        const int y = 66 + i * 22;
         // What counts as a legal row changes with the step. Taking a point needs one to
         // take (the Rollback rule); RECEIVING one has no such bar: a stat sitting at
         // zero is exactly the one an operator reaches for this item to fill.
         const bool eligible = picking ? points[i] > 0 : i != from;
         const bool sel = (i == cursor);
-        const Rgb565 c = eligible ? palColor(Pal::INK) : palColor(Pal::INK_DIM);
-        if (sel && eligible) drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
-        drawText(fb, kMargin + 12, y, levelStatWord(i), c);
 
         // The right column is the readout, and at the TO step it shows the TRADE rather
         // than a state: the two rows the commit would change each read `now>after`, so
@@ -699,7 +708,7 @@ void drawRepartitionPicker(Framebuffer& fb, const int points[4], int cursor, int
         } else {
             readout = "NONE TO MOVE";   // FROM step only: nothing on this stat to pick up
         }
-        drawTextRight(fb, y, readout, c);
+        drawStatRow(fb, {i, readout, eligible}, rowFocus(i, cursor));
     }
 
     const char* hint = picking ? "A NEXT  B FROM  C CANCEL" : "A NEXT  B MOVE  C BACK";

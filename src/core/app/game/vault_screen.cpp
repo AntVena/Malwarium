@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <vector>
 
 #include "tunables.h"
 #include "core/app/game_internal.h"
@@ -161,18 +162,16 @@ void VaultScreen::drawReveal(Framebuffer& fb, const VaultHost& host) const {
 void VaultScreen::drawBulkReveal(Framebuffer& fb, const VaultHost& host) const {
     if (!bulk_ || !bulk_->cache) return;
     const BulkReveal& r = *bulk_;
-    BulkYieldRow rows[kMaxRows];
-    const int n = std::min(static_cast<int>(r.tally.size()), kMaxRows);
-    for (int i = 0; i < n; ++i) {
-        rows[i].def = r.tally[i].def;
-        rows[i].icon = r.tally[i].def ? itemIcon(host.content(), r.tally[i].def->id) : nullptr;
-        rows[i].count = r.tally[i].count;
-    }
+    // Every distinct item drawn: a deep stack of Common Caches turns up dozens.
+    std::vector<BulkYieldRow> rows;
+    rows.reserve(r.tally.size());
+    for (const BulkReveal::Tally& t : r.tally)
+        rows.push_back({t.def, itemIcon(host.content(), t.def->id), t.count});
     BulkYieldView v;
     v.cachesOpened = r.cachesOpened;
     v.bits = r.bits;
-    v.rows = rows;
-    v.count = n;
+    v.rows = rows.data();
+    v.count = static_cast<int>(rows.size());
     v.cursor = r.row;
     v.beat = host.screenBeat();
     drawBulkYield(fb, *r.cache, v);

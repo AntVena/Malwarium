@@ -39,8 +39,6 @@ public:
     virtual bool itemTabsUnlocked() const = 0;
     virtual bool itemPickerUnlocked() const = 0;
     virtual PetLifetimeGates petLifetimeGates() const = 0;
-    // The active pet's palate (Pet::foodsEaten) and its favourite dish once found
-    // (Pet::foundFavouriteFood): what the "?" / FAV tags read.
     // Why `d` cannot be used from `from` right now, in the words the page shows, or
     // nullptr when it can.
     virtual const char* itemGate(const ItemDef& d, ItemUseFrom from) const = 0;

@@ -619,6 +619,24 @@ int g_failures = 0;
     RUN(test_fight_picker_tags_the_row_they_are_beside) \
     RUN(test_fight_panel_and_header_tell_the_fighters_apart) \
     RUN(test_fight_windup_meter_counts_down) \
+    RUN(test_shelf_storefront_offers_live_keys) \
+    RUN(test_shelf_storefront_follows_the_wallet) \
+    RUN(test_shelf_rig_shop_opens_on_a_listed_row) \
+    RUN(test_shelf_item_row_says_what_it_holds) \
+    RUN(test_shelf_items_chrome_names_the_filter) \
+    RUN(test_shelf_item_page_names_its_verb) \
+    RUN(test_shelf_bulk_open_lists_every_item) \
+    RUN(test_shelf_cache_reveal_names_what_it_paid) \
+    RUN(test_shelf_stat_pickers_show_the_trade) \
+    RUN(test_shelf_shortcut_says_its_key) \
+    RUN(test_shelf_long_lists_follow_the_cursor) \
+    RUN(test_shelf_services_board_says_what_b_does) \
+    RUN(test_shelf_rig_shop_steps_off_a_bought_out_row) \
+    RUN(test_shelf_vault_row_says_what_b_does) \
+    RUN(test_shelf_shortcut_picker_on_the_walk) \
+    RUN(test_shelf_egg_offer_says_what_is_held) \
+    RUN(test_shelf_stat_picker_cursor_starts_where_it_can_act) \
+    RUN(test_shelf_type_tile_opens_on_its_first_item) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

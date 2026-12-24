@@ -37,7 +37,7 @@ protected:
 class RigShopScreen {
 public:
     // Every entry opens on the storefront, cursor on the first purchasable row.
-    void enter();
+    void enter(const RigShopHost& host);
     void onButton(RigShopHost& host, const ButtonEvent& ev);
     // B released on the SERVICES board before the hold landed: flip the focused service.
     void releaseB(RigShopHost& host);
@@ -71,6 +71,9 @@ private:
     static SpecRows serviceSpec(const RigShopHost& host, int row);
     static int serviceProseLines(const RigShopHost& host, int row);
     void drawRows(Framebuffer& fb, const RigShopHost& host, int beat) const;
+    void drawServicesHead(Framebuffer& fb, const RigShopHost& host, int rowY, int beat) const;
+    void drawUpgradeRow(Framebuffer& fb, const RigShopHost& host, int row, int rowY,
+                        int beat) const;
     void drawServices(Framebuffer& fb, const RigShopHost& host, int beat) const;
     void drawServiceInfo(Framebuffer& fb, const RigShopHost& host) const;
 

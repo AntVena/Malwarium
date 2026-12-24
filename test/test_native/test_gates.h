@@ -253,6 +253,27 @@ inline bool anyLitGray(const Framebuffer& fb, int x0, int y0, int x1, int y1) {
     return false;
 }
 
+// Where `s` is drawn in colour `c`, whole and in the regular face, or false.
+inline bool finds(const Framebuffer& fb, const char* s, Rgb565 c, int* atX = nullptr,
+                  int* atY = nullptr) {
+    const int w = textWidth(s);
+    Framebuffer word(kActiveW, kFontH);
+    word.clear(0);
+    drawText(word, 0, 0, s, 0xFFFF);
+    for (int y = 0; y + kFontH <= kActiveH; ++y)
+        for (int x = 0; x + w <= kActiveW; ++x) {
+            bool here = true;
+            for (int i = 0; i < w && here; ++i)
+                for (int j = 0; j < kFontH && here; ++j)
+                    here = (word.get(i, j) != 0) == (fb.get(x + i, y + j) == c);
+            if (!here) continue;
+            if (atX) *atX = x;
+            if (atY) *atY = y;
+            return true;
+        }
+    return false;
+}
+
 // True if any pixel in [x0,x1)×[y0,y1) differs between two framebuffers.
 //
 // This is what "the slot is clear" means when a screen stands in a PLACE

@@ -83,7 +83,9 @@ void ShopScreen::draw(Framebuffer& fb, const ShopHost& host) const {
     v.rowCount = static_cast<int>(rows.size());
     v.cursor = row_;
     v.selectedDescription = description.c_str();
-    v.statusLine = statusLine(host);
+    const ShopAnswer answer = shop->answer(row_, who);
+    v.statusLine = answerWords(answer);
+    v.canBuy = answer == ShopAnswer::CanBuy;
     v.beat = host.screenBeat();
     drawShop(fb, v);
 }
