@@ -763,87 +763,108 @@ void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMa
     drawText(fb, kActiveW - kMargin - textWidth(right), y, right, rc);
 }
 
+namespace {
+
+constexpr int kControlW = 184, kControlH = 178;
+constexpr int kControlX = (kActiveW - kControlW) / 2, kControlY = (kActiveH - kControlH) / 2;
+
+// A row's right field: a WORD, since nothing here is carried by colour alone.
+struct ControlState {
+    char text[16] = "";
+    Pal ink = Pal::INK_DIM;
+};
+ControlState controlWord(const char* text, bool on) {
+    ControlState s;
+    std::snprintf(s.text, sizeof(s.text), "%s", text);
+    if (on) s.ink = Pal::ACCENT;
+    return s;
+}
+
+// The mode's ON/OFF, or WARP's reason for being inert.
+ControlState controlState(ExploreControlRow row, const ExploreControlView& v) {
+    switch (row) {
+        case ExploreControlRow::Sinkhole: {
+            if (!v.sinkholeOn) return controlWord("OFF", false);
+            if (v.sinkholesHeld == 0) return controlWord("ON - NONE", false);
+            char held[16];
+            std::snprintf(held, sizeof(held), "ON X%d", v.sinkholesHeld);
+            return controlWord(held, true);
+        }
+        case ExploreControlRow::AutoProgress: return controlWord(v.autoOn ? "ON" : "OFF", v.autoOn);
+        case ExploreControlRow::Sound:
+            return controlWord(v.sound == ExploreSound::OffInCfg ? "OFF IN CFG"
+                               : v.sound == ExploreSound::On     ? "ON"
+                                                                 : "MUTED",
+                               v.sound == ExploreSound::On);
+        case ExploreControlRow::Warp: return controlWord(v.hasWarpKey ? "" : "NO KEY", false);
+        default: return {};
+    }
+}
+
+const char* controlLabel(ExploreControlRow row, const ExploreControlView& v) {
+    static const char* kLabels[kExploreControlRows] = {
+        "NETWORK PING", "SHORTCUT", "AUTO-PROGRESS", "SINKHOLES", "SOUND", "STOP EXPLORE"};
+    if (row == ExploreControlRow::AutoProgress && v.autoRow == ExploreAutoRow::Redive)
+        return "AUTO-REDIVE";
+    return kLabels[static_cast<int>(row)];
+}
+
+// One row per action, cursor-highlighted: the same filled-track + caret idiom every other
+// list uses, so it reads in grayscale. WARP with no key held stays on the list rather than
+// being skipped: the row is what says the action exists at all, and its reason is spelled
+// out beside it.
+void drawControlRows(Framebuffer& fb, const ExploreControlView& v) {
+    constexpr int kTop = kControlY + 28, kPitch = 18;
+    for (int i = 0; i < kExploreControlRows; ++i) {
+        const auto row = static_cast<ExploreControlRow>(i);
+        const int y = kTop + i * kPitch;
+        if (i == v.cursor) {
+            fb.fillRect(kControlX + 6, y - 3, kControlW - 12, kPitch - 2, palColor(Pal::TRACK));
+            drawRowCursor(fb, kControlX + 8, y, palColor(Pal::ACCENT));
+        }
+        const bool inert = row == ExploreControlRow::Warp && !v.hasWarpKey;
+        drawText(fb, kControlX + 20, y, controlLabel(row, v),
+                 palColor(inert ? Pal::INK_DIM : Pal::INK));
+        const ControlState state = controlState(row, v);
+        drawText(fb, kControlX + kControlW - 10 - textWidth(state.text), y, state.text,
+                 palColor(state.ink));
+    }
+}
+
+// The footer, under a rule: what this rung is actually paying. Below the rows and
+// outside the cursor's reach, because it is a reading and not a thing to press:
+// the same separation the panel's title keeps above them. 100% is the flat base a
+// level-matched wild pays; under it the pet has outgrown the rung (WARN), over it
+// the walk is punching up or a bonus is live (CALM). Dual-coded: the percentage is
+// the channel, colour only the emphasis.
+void drawControlYield(Framebuffer& fb, int xpEfficiencyPct) {
+    const int footY = kControlY + kControlH - 32;
+    fb.fillRect(kControlX + 8, footY - 8, kControlW - 16, 1, palColor(Pal::TRACK));
+    drawText(fb, kControlX + 10, footY, "XP / WIN", palColor(Pal::INK_DIM));
+    char eff[12];
+    std::snprintf(eff, sizeof(eff), "%d%%", xpEfficiencyPct);
+    const Rgb565 ec = xpEfficiencyPct < 100 ? palColor(Pal::WARN)
+                    : xpEfficiencyPct > 100 ? palColor(Pal::CALM)
+                                            : palColor(Pal::INK);
+    drawText(fb, kControlX + kControlW - 10 - textWidth(eff), footY, eff, ec);
+}
+
+}  // namespace
+
 // Explore-control overlay: the A+C chord opens this short list over the habitat.
 // Network Ping (force the next step) · Warp (if a key is held) · the AUTO-PROGRESS and
 // SOUND switches · Stop. Standard A/B/C returns, spelled out (grayscale-safe). A bordered
 // PAPER panel (TRACK outline via a 2px inset) centered over the living area.
 void drawExploreControl(Framebuffer& fb, const ExploreControlView& v) {
-    const int boxW = 184, boxH = 178;
-    const int bx = (kActiveW - boxW) / 2, by = (kActiveH - boxH) / 2;
-    fb.fillRect(bx - 2, by - 2, boxW + 4, boxH + 4, palColor(Pal::TRACK));
-    fb.fillRect(bx, by, boxW, boxH, palColor(Pal::PAPER));
-    drawText(fb, bx + 10, by + 8, "EXPLORE", palColor(Pal::INK));
-    fb.fillRect(bx + 8, by + 22, boxW - 16, 1, palColor(Pal::TRACK));
+    fb.fillRect(kControlX - 2, kControlY - 2, kControlW + 4, kControlH + 4, palColor(Pal::TRACK));
+    fb.fillRect(kControlX, kControlY, kControlW, kControlH, palColor(Pal::PAPER));
+    drawText(fb, kControlX + 10, kControlY + 8, "EXPLORE", palColor(Pal::INK));
+    fb.fillRect(kControlX + 8, kControlY + 22, kControlW - 16, 1, palColor(Pal::TRACK));
 
-    // One row per action, cursor-highlighted: the same filled-track + caret idiom every
-    // other list uses, so it reads in grayscale. WARP with no key held stays on the list
-    // rather than being skipped: the row is what says the action exists at all, and its
-    // reason is spelled out beside it.
-    static const char* kLabels[kExploreControlRows] = {
-        "NETWORK PING", "SHORTCUT", "AUTO-PROGRESS", "SINKHOLES", "SOUND", "STOP EXPLORE"};
-    const int rowTop = by + 28, rowH = 18;
-    for (int i = 0; i < kExploreControlRows; ++i) {
-        const int y = rowTop + i * rowH;
-        const bool focused = (i == v.cursor);
-        const bool inert = (i == static_cast<int>(ExploreControlRow::Warp)) && !v.hasWarpKey;
-        if (focused) {
-            fb.fillRect(bx + 6, y - 3, boxW - 12, rowH - 2, palColor(Pal::TRACK));
-            drawRowCursor(fb, bx + 8, y, palColor(Pal::ACCENT));
-        }
-        const char* label = i == static_cast<int>(ExploreControlRow::AutoProgress) &&
-                                    v.autoRow == ExploreAutoRow::Redive
-                                ? "AUTO-REDIVE" : kLabels[i];
-        drawText(fb, bx + 20, y, label,
-                 inert ? palColor(Pal::INK_DIM) : palColor(Pal::INK));
-        // Right field: the mode's ON/OFF, or WARP's reason for being inert. Both are
-        // WORDS: nothing here is carried by colour alone.
-        const char* right = nullptr;
-        Rgb565 rc = palColor(Pal::INK_DIM);
-        char sinkhole[16];
-        if (i == static_cast<int>(ExploreControlRow::Sinkhole)) {
-            if (!v.sinkholeOn) {
-                right = "OFF";
-            } else if (v.sinkholesHeld == 0) {
-                right = "ON - NONE";
-            } else {
-                std::snprintf(sinkhole, sizeof(sinkhole), "ON X%d", v.sinkholesHeld);
-                right = sinkhole;
-                rc = palColor(Pal::ACCENT);
-            }
-        } else if (i == static_cast<int>(ExploreControlRow::AutoProgress)) {
-            right = v.autoOn ? "ON" : "OFF";
-            if (v.autoOn) rc = palColor(Pal::ACCENT);
-        } else if (i == static_cast<int>(ExploreControlRow::Sound)) {
-            right = v.sound == ExploreSound::OffInCfg ? "OFF IN CFG"
-                    : v.sound == ExploreSound::On     ? "ON"
-                                                      : "MUTED";
-            if (v.sound == ExploreSound::On) rc = palColor(Pal::ACCENT);
-        } else if (inert) {
-            right = "NO KEY";
-        }
-        if (right)
-            drawText(fb, bx + boxW - 10 - textWidth(right), y, right, rc);
-    }
-
-    // FOOTER, under a rule: what this rung is actually paying. Below the rows and
-    // outside the cursor's reach, because it is a reading and not a thing to press:
-    // the same separation the panel's title keeps above them. 100% is the flat base a
-    // level-matched wild pays; under it the pet has outgrown the rung (WARN), over it
-    // the walk is punching up or a bonus is live (CALM). Dual-coded: the percentage is
-    // the channel, colour only the emphasis.
-    const int footY = by + boxH - 32;
-    fb.fillRect(bx + 8, footY - 8, boxW - 16, 1, palColor(Pal::TRACK));
-    drawText(fb, bx + 10, footY, "XP / WIN", palColor(Pal::INK_DIM));
-    char eff[12];
-    std::snprintf(eff, sizeof(eff), "%d%%", v.xpEfficiencyPct);
-    const Rgb565 ec = v.xpEfficiencyPct < 100 ? palColor(Pal::WARN)
-                    : v.xpEfficiencyPct > 100 ? palColor(Pal::CALM)
-                                            : palColor(Pal::INK);
-    drawText(fb, bx + boxW - 10 - textWidth(eff), footY, eff, ec);
-
-    const char* hint = "A NEXT  B DO  C BACK";
-    drawText(fb, bx + (boxW - textWidth(hint)) / 2, by + boxH - 14, hint,
-             palColor(Pal::INK_DIM));
+    drawControlRows(fb, v);
+    drawControlYield(fb, v.xpEfficiencyPct);
+    drawTextCentered(fb, kControlY + kControlH - 14, "A NEXT  B DO  C BACK",
+                     palColor(Pal::INK_DIM));
 }
 
 void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v) {

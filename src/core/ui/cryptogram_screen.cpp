@@ -131,41 +131,27 @@ void drawPool(Framebuffer& fb, const Cryptogram& c) {
     }
 }
 
-}  // namespace
+// The attribution, under the quote's own last row rather than the grid's: a short
+// quote should not float above a hole. Solved boards only: never guessed, and never
+// given away by a loss either.
+void drawAttribution(Framebuffer& fb, const Cryptogram& c, const CryptogramView& v) {
+    if (!c.solved() || !v.attribution || !v.attribution[0]) return;
+    char line[40];
+    std::snprintf(line, sizeof(line), "- %s", v.attribution);
+    const int w = textWidth(line);
+    const int x = kActiveW - kMargin - w;
+    drawText(fb, x < kMargin ? kMargin : x, cellY(c.rowCount()) + 2, line,
+             palColor(Pal::INK_DIM));
+}
 
-void drawCryptogramBoard(Framebuffer& fb, const Cryptogram& c, const CryptogramView& v) {
-    const bool running = c.running();
-    const bool solved = c.solved();
-    const bool failed = c.failed();
-
-    // The header states the difficulty because it is also the promise: a board lost at
-    // HARD comes back at MEDIUM. On a cabinet the dial set the opening instead, and the
-    // quote's own standing is not what is being played.
-    drawHeaderBand(fb, "DECRYPTOGRAM", v.arcade ? "ARCADE" : cryptogramTierName(v.tier),
-                   palColor(Pal::INK_DIM));
-
-    drawGrid(fb, c);
-    if (running && c.stage() == Cryptogram::Stage::PickCell) drawCellCursor(fb, c, v.beat);
-
-    // The attribution, under the quote's own last row rather than the grid's: a short
-    // quote should not float above a hole. Solved boards only: never guessed, and never
-    // given away by a loss either.
-    if (solved && v.attribution && v.attribution[0]) {
-        char line[40];
-        std::snprintf(line, sizeof(line), "- %s", v.attribution);
-        const int w = textWidth(line);
-        const int x = kActiveW - kMargin - w;
-        drawText(fb, x < kMargin ? kMargin : x, cellY(c.rowCount()) + 2, line,
-                 palColor(Pal::INK_DIM));
-    }
-
-    // --- The status line: what the buttons are asking for, or how it ended ---
+// The status line: what the buttons are asking for, or how it ended.
+void drawStatus(Framebuffer& fb, const Cryptogram& c) {
     char status[32];
     Rgb565 statusCol = palColor(Pal::INK);
-    if (solved) {
+    if (c.solved()) {
         std::snprintf(status, sizeof(status), "DECRYPTED");
         statusCol = palColor(Pal::CALM);
-    } else if (failed) {
+    } else if (c.failed()) {
         std::snprintf(status, sizeof(status), "MISPLACED - RUN OVER");
         statusCol = palColor(Pal::HOT);
     } else if (c.stage() == Cryptogram::Stage::PickCell) {
@@ -175,17 +161,20 @@ void drawCryptogramBoard(Framebuffer& fb, const Cryptogram& c, const CryptogramV
         std::snprintf(status, sizeof(status), "PICK A LETTER  %d LEFT", c.poolSize());
     }
     drawText(fb, kMargin, kStatusY, status, statusCol, 1, FontFace::Bold);
+}
 
-    // --- The stake, stated the whole way through ------------------------------
-    // A player deciding whether to risk a placement is deciding against a number, so
-    // the number is on screen before the risk and not only after it. A LOST board
-    // states the consolation in its place: the run bought nothing except the rung the
-    // quote just dropped to, which is the only reason losing is survivable.
+// The stake, stated the whole way through.
+//
+// A player deciding whether to risk a placement is deciding against a number, so
+// the number is on screen before the risk and not only after it. A LOST board
+// states the consolation in its place: the run bought nothing except the rung the
+// quote just dropped to, which is the only reason losing is survivable.
+void drawStake(Framebuffer& fb, const Cryptogram& c, const CryptogramView& v) {
     char line1[36];
     Rgb565 lineCol = palColor(Pal::INK_DIM);
     if (v.arcade) std::snprintf(line1, sizeof(line1), "CABINET PAYS ON EXIT");
-    else if (failed) std::snprintf(line1, sizeof(line1), "NOTHING BANKED");
-    else if (solved) {
+    else if (c.failed()) std::snprintf(line1, sizeof(line1), "NOTHING BANKED");
+    else if (c.solved()) {
         std::snprintf(line1, sizeof(line1), "WON %d BITS", v.prizeBits);
         lineCol = palColor(Pal::CALM);
     } else {
@@ -195,22 +184,38 @@ void drawCryptogramBoard(Framebuffer& fb, const Cryptogram& c, const CryptogramV
 
     char line2[36] = {0};
     Rgb565 line2Col = lineCol;
-    if (failed && !v.arcade && v.tier != CryptogramTier::Solved) {
+    if (c.failed() && !v.arcade && v.tier != CryptogramTier::Solved) {
         std::snprintf(line2, sizeof(line2), "COMES BACK %s", cryptogramTierName(v.tier));
         line2Col = palColor(Pal::ACCENT);
-    } else if (!failed && !v.arcade && v.prizeLabel && v.prizeLabel[0]) {
+    } else if (!c.failed() && !v.arcade && v.prizeLabel && v.prizeLabel[0]) {
         std::snprintf(line2, sizeof(line2), "+ %s", v.prizeLabel);
     }
     if (line2[0])
         drawTextMarquee(fb, {kMargin, kPrizeY2, kActiveW - 2 * kMargin}, {line2, line2Col}, v.beat,
                         Overflow::Scroll);
+}
 
+}  // namespace
+
+void drawCryptogramBoard(Framebuffer& fb, const Cryptogram& c, const CryptogramView& v) {
+    // The header states the difficulty because it is also the promise: a board lost at
+    // HARD comes back at MEDIUM. On a cabinet the dial set the opening instead, and the
+    // quote's own standing is not what is being played.
+    drawHeaderBand(fb, "DECRYPTOGRAM", v.arcade ? "ARCADE" : cryptogramTierName(v.tier),
+                   palColor(Pal::INK_DIM));
+
+    drawGrid(fb, c);
+    if (c.running() && c.stage() == Cryptogram::Stage::PickCell) drawCellCursor(fb, c, v.beat);
+
+    drawAttribution(fb, c, v);
+    drawStatus(fb, c);
+    drawStake(fb, c, v);
     drawPool(fb, c);
 
     // A/C are the cursor's two directions in both stages, so the chord is what a cancel
     // would normally be, and a board with no way off it has to say so where the
     // controls are, not in a manual.
-    if (!running) drawHintBand(fb, "B CONTINUE");
+    if (!c.running()) drawHintBand(fb, "B CONTINUE");
     else if (c.stage() == Cryptogram::Stage::PickCell)
         drawHintBand(fb, "A/C MOVE  B PLACE  A+C DROP");
     else

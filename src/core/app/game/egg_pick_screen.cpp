@@ -122,108 +122,93 @@ void drawClutchCrop(Framebuffer& fb, const Rect& src, int destX, int destY, int 
 
 }  // namespace
 
-void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
-    if (host.gameBriefOpen()) { host.drawGameBrief(fb); return; }
-    fb.clear(palColor(Pal::PAPER));
-    const EggPick* pick = host.eggPick();
-    if (!pick) return;
-    const EggPick& p = *pick;
+namespace {
 
-    const char* title = "SPOT THE PHISH";
-    drawTextCentered(fb, 14, title, palColor(Pal::INK));
+// Which part of the raft is on screen, and where: SHEET-space `src`, drawn at `zoom` with
+// its top left at (destX, destY).
+struct ClutchCrop {
+    Rect src;
+    int destX, destY, zoom;
+    int w() const { return src.w * zoom; }
+    int h() const { return src.h * zoom; }
+};
 
-    // Crop to the batch the player can still actually pick: eliminated cells aren't
-    // drawn at all, so the buttons' effect is never hidden under a wash over the
-    // whole raft. Running, that's the surviving span (both row parities' half-shift
-    // included, because that is the real shape of those cells: see kOddRowShift).
-    // Resolved, it narrows to the live egg's own cell alone, blown up as large as
-    // the panel allows, so a miss shows the actual tile that got away rather than
-    // asking the player to spot it in the full raft.
-    int srcX0, srcY0, srcW, srcH, zoom;
-    if (p.resolved) {
-        srcX0 = slotX(p.target);
-        srcY0 = slotY(p.target);
-        srcW = kCell;
-        srcH = kCell;
-        zoom = cropZoom(1, 1);
-    } else {
-        srcX0 = p.col * kCell;
-        srcY0 = p.row * kCell;
-        // The shift only ever widens the box; a span already covering every column
-        // wraps back onto itself rather than actually needing the extra width, so cap
-        // it at the sheet's own size instead of overhanging both panel edges.
-        srcW = std::min(p.colSpan * kCell + kOddRowShift, kClutchW);
-        srcH = p.rowSpan * kCell;
-        zoom = cropZoom(p.colSpan, p.rowSpan);
-    }
-    const int destX = kActiveW / 2 - (srcW * zoom) / 2;
-    const int destY = kActiveH / 2 - (srcH * zoom) / 2;
-    drawClutchCrop(fb, {srcX0, srcY0, srcW, srcH}, destX, destY, zoom);
+ClutchCrop centredCrop(const Rect& src, int zoom) {
+    return {src, kActiveW / 2 - (src.w * zoom) / 2, kActiveH / 2 - (src.h * zoom) / 2, zoom};
+}
 
-    // The live egg, in that same cropped/zoomed space. It's always inside the crop.
-    // Running, because EggPick::commit resolves the pick the instant it isn't; resolved,
-    // because the crop IS its cell, so its offset from the crop's own origin is what
-    // places it, wrapping the same way slotX() does.
-    {
-        const int tx = slotX(p.target), ty = slotY(p.target);
-        int dx = tx - srcX0;
-        if (dx < 0) dx += kClutchW;
-        const int dy = ty - srcY0;
-        drawSpriteUpscaled(fb, {ASSET_SPR_EGG_PHISH_MICRO, host.screenBeat() & 1,
-                            destX + dx * zoom, destY + dy * zoom, zoom, 1});
-    }
+// Crop to the batch the player can still actually pick: eliminated cells aren't
+// drawn at all, so the buttons' effect is never hidden under a wash over the
+// whole raft. Running, that's the surviving span (both row parities' half-shift
+// included, because that is the real shape of those cells: see kOddRowShift).
+// Resolved, it narrows to the live egg's own cell alone, blown up as large as
+// the panel allows, so a miss shows the actual tile that got away rather than
+// asking the player to spot it in the full raft.
+ClutchCrop clutchCrop(const EggPick& p) {
+    if (p.resolved)
+        return centredCrop({slotX(p.target), slotY(p.target), kCell, kCell}, cropZoom(1, 1));
+    // The shift only ever widens the box; a span already covering every column wraps back
+    // onto itself rather than actually needing the extra width, so cap it at the sheet's own
+    // size instead of overhanging both panel edges.
+    const int w = std::min(p.colSpan * kCell + kOddRowShift, kClutchW);
+    return centredCrop({p.col * kCell, p.row * kCell, w, p.rowSpan * kCell},
+                       cropZoom(p.colSpan, p.rowSpan));
+}
 
-    if (p.resolved) {
-        const char* verdict = p.won ? "LIVE EGG FOUND" : "DECOY - IT GOT AWAY";
-        // The effect line is the one thing an arcade raft can't inherit: there is no
-        // egg behind it, so it names the payout screen that comes next instead of a
-        // clock it didn't touch.
-        const char* effect = host.inArcadeRun() ? (p.won ? "CABINET CLEARED" : "NO PRIZE")
-                             : p.won ? "HATCHES TWICE AS FAST"
-                                           : "HATCHES ON ITS OWN CLOCK";
-        drawTextCentered(fb, 30, verdict, palColor(Pal::INK));
-        drawTextCentered(fb, 186, effect,
-                         p.won ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
-        const char* hint = "B CONTINUE";
-        drawTextCentered(fb, 204, hint, palColor(Pal::INK_DIM));
-        return;
-    }
+// The live egg, in that same cropped/zoomed space. It's always inside the crop.
+// Running, because EggPick::commit resolves the pick the instant it isn't; resolved,
+// because the crop IS its cell, so its offset from the crop's own origin is what
+// places it, wrapping the same way slotX() does.
+void drawLiveEgg(Framebuffer& fb, const EggPick& p, const ClutchCrop& crop, int beat) {
+    const int tx = slotX(p.target), ty = slotY(p.target);
+    int dx = tx - crop.src.x;
+    if (dx < 0) dx += kClutchW;
+    const int dy = ty - crop.src.y;
+    drawSpriteUpscaled(fb, {ASSET_SPR_EGG_PHISH_MICRO, beat & 1,
+                        crop.destX + dx * crop.zoom, crop.destY + dy * crop.zoom,
+                            crop.zoom, 1});
+}
 
-    char round[24];
-    std::snprintf(round, sizeof(round), "ROUND %d / %d", p.round + 1,
-                  p.rounds);
-    drawTextCentered(fb, 30, round, palColor(Pal::INK_DIM));
+void drawVerdict(Framebuffer& fb, const EggPickHost& host, const EggPick& p) {
+    const char* verdict = p.won ? "LIVE EGG FOUND" : "DECOY - IT GOT AWAY";
+    // The effect line is the one thing an arcade raft can't inherit: there is no
+    // egg behind it, so it names the payout screen that comes next instead of a
+    // clock it didn't touch.
+    const char* effect = host.inArcadeRun() ? (p.won ? "CABINET CLEARED" : "NO PRIZE")
+                         : p.won ? "HATCHES TWICE AS FAST"
+                                       : "HATCHES ON ITS OWN CLOCK";
+    drawTextCentered(fb, 30, verdict, palColor(Pal::INK));
+    drawTextCentered(fb, 186, effect,
+                     p.won ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+    const char* hint = "B CONTINUE";
+    drawTextCentered(fb, 204, hint, palColor(Pal::INK_DIM));
+}
 
-    const bool byColumn = p.splitsColumns();
-
-    // A solid bar down the outer edge of the aimed half, against the crop, because
-    // eliminated cells are not drawn. The aim reads by shape and position alone.
+// A solid bar down the outer edge of the aimed half, against the crop, because
+// eliminated cells are not drawn. The aim reads by shape and position alone.
+void drawAimBar(Framebuffer& fb, const EggPick& p, const ClutchCrop& crop) {
     constexpr int kEdge = 4;
     const Rgb565 aim = palColor(Pal::ACCENT);
-    const int dw = srcW * zoom, dh = srcH * zoom;
-    if (byColumn) {
-        fb.fillRect(p.secondHalf ? destX + dw - kEdge : destX, destY, kEdge, dh,
-                    aim);
-    } else {
-        fb.fillRect(destX, p.secondHalf ? destY + dh - kEdge : destY, dw, kEdge,
-                    aim);
-    }
+    if (p.splitsColumns())
+        fb.fillRect(p.secondHalf ? crop.destX + crop.w() - kEdge : crop.destX, crop.destY, kEdge,
+                    crop.h(), aim);
+    else
+        fb.fillRect(crop.destX, p.secondHalf ? crop.destY + crop.h() - kEdge : crop.destY,
+                    crop.w(), kEdge, aim);
+}
 
-    const char* aimed = byColumn ? (p.secondHalf ? "RIGHT HALF" : "LEFT HALF")
-                                 : (p.secondHalf ? "BOTTOM HALF" : "TOP HALF");
-    drawTextCentered(fb, 186, aimed, palColor(Pal::INK));
-
-    // UI_HINT_BAND. A and C aim here instead of stepping and cancelling, so the band
-    // spells that out, laid out like the buttons: A left, B middle, C right, each arrow
-    // pointing at the half that button claims. The aimed one is lit and the other dim,
-    // so the band shows the choice a second way.
+// UI_HINT_BAND. A and C aim here instead of stepping and cancelling, so the band
+// spells that out, laid out like the buttons: A left, B middle, C right, each arrow
+// pointing at the half that button claims. The aimed one is lit and the other dim,
+// so the band shows the choice a second way.
+void drawAimBand(Framebuffer& fb, const EggPick& p) {
     constexpr int kHintY = 204;
     constexpr int kPad = 10;
     const Rgb565 lit = palColor(Pal::ACCENT), dim = palColor(Pal::INK_DIM);
     const Rgb565 aCol = p.secondHalf ? dim : lit;
     const Rgb565 cCol = p.secondHalf ? lit : dim;
-    const Arrow aDir = byColumn ? Arrow::Left : Arrow::Up;
-    const Arrow cDir = byColumn ? Arrow::Right : Arrow::Down;
+    const Arrow aDir = p.splitsColumns() ? Arrow::Left : Arrow::Up;
+    const Arrow cDir = p.splitsColumns() ? Arrow::Right : Arrow::Down;
 
     drawArrow(fb, kPad, kHintY, aDir, aCol);
     drawText(fb, kPad + kFontW + 3, kHintY, "A", aCol);
@@ -234,6 +219,36 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
     const int cx = kActiveW - kPad - kFontW;
     drawText(fb, cx - kFontW - 3, kHintY, "C", cCol);
     drawArrow(fb, cx, kHintY, cDir, cCol);
+}
+
+}  // namespace
+
+void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
+    if (host.gameBriefOpen()) { host.drawGameBrief(fb); return; }
+    fb.clear(palColor(Pal::PAPER));
+    const EggPick* pick = host.eggPick();
+    if (!pick) return;
+    const EggPick& p = *pick;
+
+    drawTextCentered(fb, 14, "SPOT THE PHISH", palColor(Pal::INK));
+    const ClutchCrop crop = clutchCrop(p);
+    drawClutchCrop(fb, crop.src, crop.destX, crop.destY, crop.zoom);
+    drawLiveEgg(fb, p, crop, host.screenBeat());
+    if (p.resolved) {
+        drawVerdict(fb, host, p);
+        return;
+    }
+
+    char round[24];
+    std::snprintf(round, sizeof(round), "ROUND %d / %d", p.round + 1,
+                  p.rounds);
+    drawTextCentered(fb, 30, round, palColor(Pal::INK_DIM));
+
+    drawAimBar(fb, p, crop);
+    const char* aimed = p.splitsColumns() ? (p.secondHalf ? "RIGHT HALF" : "LEFT HALF")
+                                          : (p.secondHalf ? "BOTTOM HALF" : "TOP HALF");
+    drawTextCentered(fb, 186, aimed, palColor(Pal::INK));
+    drawAimBand(fb, p);
 }
 
 }  // namespace mal

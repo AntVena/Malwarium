@@ -701,97 +701,91 @@ bool CombatVsGrid::has(const char* tag) const {
     return false;
 }
 
+namespace {
+
+// What one fighter shows in one row. Blank when the row says nothing about it.
+struct VsText {
+    char s[12] = "";
+};
+template <typename... Args>
+VsText vsText(const char* fmt, Args... args) {
+    VsText t;
+    std::snprintf(t.s, sizeof(t.s), fmt, args...);
+    return t;
+}
+// A figure with what is pushing on it: which way it is going beside where it has got to.
+VsText vsWithDelta(int value, int delta) {
+    return delta ? vsText("%d%+d", value, delta) : vsText("%d", value);
+}
+
+VsText healthCell(const Combatant& c) {
+    const CombatVitals v = combatVitals(c);
+    return vsText("%d/%d", v.health, v.maxHealth);
+}
+// Power's delta is everything pushing on it at once: a Phishing siphon moving powerMultPct
+// and a Ransomware Lockout stack accumulating in stackPowerBonus, which combat multiplies by
+// the SUM.
+VsText powerCell(const Combatant& c) {
+    return vsWithDelta(combatVitals(c).power,
+                       (c.powerMultPct - c.basePowerMultPct) + c.stackPowerBonus);
+}
+VsText defenseCell(const Combatant& c) {
+    return vsWithDelta(combatVitals(c).defense, c.stackDefenseBonus);
+}
+VsText speedCell(const Combatant& c) {
+    return vsWithDelta(combatVitals(c).speed,
+                       static_cast<int>(std::lround(c.speed - c.baseSpeed)));
+}
+// Frozen: how many turns are left in the lock. Free but still carrying resistance from one:
+// the odds the NEXT stun sticks (stunLandPct). Which of the two a fighter needs is exactly
+// which one it is showing: the number flips the moment the lock lifts, and a fighter that
+// has shaken the whole pile off drops out of the row.
+VsText stunCell(const Combatant& c) {
+    if (c.lockedTurnsLeft > 0) return vsText("%d", c.lockedTurnsLeft);
+    if (stunLandPct(c) < 100) return vsText("%d%%", stunLandPct(c));
+    return {};
+}
+VsText dotCell(const Combatant& c) {
+    return c.dotTurnsLeft > 0 ? vsText("%dx%d", c.dotPerTurn, c.dotTurnsLeft) : VsText{};
+}
+VsText shieldCell(const Combatant& c) {
+    return c.shieldHp > 0 ? vsText("%d", c.shieldHp) : VsText{};
+}
+VsText guardCell(const Combatant& c) {
+    return c.guard > 0 ? vsText("%d", c.guard) : VsText{};
+}
+// The ransom pool and the turns before it lands: the one affliction whose VALUE is the
+// decision, since it is how much is about to arrive and when.
+VsText ransomCell(const Combatant& c) {
+    return c.ransomPool > 0 ? vsText("%d/%d", c.ransomPool, c.ransomTurnsLeft) : VsText{};
+}
+
+}  // namespace
+
 CombatVsGrid combatVsGrid(const Combatant& local, const Combatant& rival) {
     CombatVsGrid g;
-    char a[12], b[12];
-    // A pair of cells built the same way for both fighters: the whole grid is this
-    // shape, and writing it once is what stops one side from being formatted (or
-    // forgotten) differently from the other.
-    auto pair = [&](CombatVsKind kind, const char* tag, bool live) {
-        if (live) g.push(kind, tag, a, b);
+    // Both cells of a row come from one function, which is what stops one side from being
+    // formatted (or forgotten) differently from the other. A row neither fighter has
+    // anything to say in is not shown.
+    const auto add = [&](CombatVsKind kind, const char* tag, const VsText& a, const VsText& b) {
+        if (a.s[0] || b.s[0]) g.push(kind, tag, a.s, b.s);
     };
-    auto num = [](char* out, size_t cap, int v, bool live) {
-        if (live) std::snprintf(out, cap, "%d", v);
-        else out[0] = '\0';
+    const auto both = [&](CombatVsKind kind, const char* tag, VsText (*cell)(const Combatant&)) {
+        add(kind, tag, cell(local), cell(rival));
     };
 
-    const CombatVitals lv = combatVitals(local), rv = combatVitals(rival);
-
-    // --- The four vitals, always. These are the fight. ------------------------------
-    std::snprintf(a, sizeof(a), "%d/%d", lv.health, lv.maxHealth);
-    std::snprintf(b, sizeof(b), "%d/%d", rv.health, rv.maxHealth);
-    pair(CombatVsKind::Health, "HP", true);
-    // Power's delta is everything pushing on it at once: a Phishing siphon moving
-    // powerMultPct and a Ransomware Lockout stack accumulating in stackPowerBonus, which
-    // combat multiplies by the SUM. One signed figure says which way the pet is going;
-    // the effective number beside it says where it has got to.
-    auto pwrCell = [](char* out, size_t cap, const Combatant& c, const CombatVitals& v) {
-        const int d = (c.powerMultPct - c.basePowerMultPct) + c.stackPowerBonus;
-        if (d) std::snprintf(out, cap, "%d%+d", v.power, d);
-        else std::snprintf(out, cap, "%d", v.power);
-    };
-    pwrCell(a, sizeof(a), local, lv);
-    pwrCell(b, sizeof(b), rival, rv);
-    pair(CombatVsKind::Power, "PWR", true);
-    auto defCell = [](char* out, size_t cap, const Combatant& c, const CombatVitals& v) {
-        if (c.stackDefenseBonus) std::snprintf(out, cap, "%d%+d", v.defense,
-                                               c.stackDefenseBonus);
-        else std::snprintf(out, cap, "%d", v.defense);
-    };
-    defCell(a, sizeof(a), local, lv);
-    defCell(b, sizeof(b), rival, rv);
-    pair(CombatVsKind::Defense, "DEF", true);
-    auto spdCell = [](char* out, size_t cap, const Combatant& c, const CombatVitals& v) {
-        const int d = static_cast<int>(std::lround(c.speed - c.baseSpeed));
-        if (d) std::snprintf(out, cap, "%d%+d", v.speed, d);
-        else std::snprintf(out, cap, "%d", v.speed);
-    };
-    spdCell(a, sizeof(a), local, lv);
-    spdCell(b, sizeof(b), rival, rv);
-    pair(CombatVsKind::Speed, "SPD", true);
-
-    // --- What changes what you would do NEXT turn ------------------------------------
-    // Frozen: how many turns are left in the lock. Free but still carrying resistance from
-    // one: the odds the NEXT stun sticks (stunLandPct). Which of the two a fighter needs is
-    // exactly which one it is showing: the number flips the moment the lock lifts, and a
-    // fighter that has shaken the whole pile off drops out of the row.
-    auto stunCell = [](char* out, size_t cap, const Combatant& c) {
-        if (c.lockedTurnsLeft > 0) std::snprintf(out, cap, "%d", c.lockedTurnsLeft);
-        else if (stunLandPct(c) < 100) std::snprintf(out, cap, "%d%%", stunLandPct(c));
-        else out[0] = '\0';
-    };
-    stunCell(a, sizeof(a), local);
-    stunCell(b, sizeof(b), rival);
-    pair(CombatVsKind::Stun, "STUN", a[0] || b[0]);
-
-    auto dotCell = [](char* out, size_t cap, const Combatant& c) {
-        if (c.dotTurnsLeft > 0) std::snprintf(out, cap, "%dx%d", c.dotPerTurn,
-                                              c.dotTurnsLeft);
-        else out[0] = '\0';
-    };
-    dotCell(a, sizeof(a), local);
-    dotCell(b, sizeof(b), rival);
-    pair(CombatVsKind::Dot, "DOT", local.dotTurnsLeft > 0 || rival.dotTurnsLeft > 0);
-
-    num(a, sizeof(a), local.shieldHp, local.shieldHp > 0);
-    num(b, sizeof(b), rival.shieldHp, rival.shieldHp > 0);
-    pair(CombatVsKind::Shield, "SHLD", local.shieldHp > 0 || rival.shieldHp > 0);
-
+    // The four vitals, always. These are the fight.
+    both(CombatVsKind::Health, "HP", healthCell);
+    both(CombatVsKind::Power, "PWR", powerCell);
+    both(CombatVsKind::Defense, "DEF", defenseCell);
+    both(CombatVsKind::Speed, "SPD", speedCell);
+    // What changes what you would do NEXT turn.
+    both(CombatVsKind::Stun, "STUN", stunCell);
+    both(CombatVsKind::Dot, "DOT", dotCell);
+    both(CombatVsKind::Shield, "SHLD", shieldCell);
     // The brace is the local pet's alone: a rival's is spent before this could be read.
-    num(a, sizeof(a), local.guard, local.guard > 0);
-    b[0] = '\0';
-    pair(CombatVsKind::Guard, "GRD", local.guard > 0);
-
-    // The ransom pool and the turns before it lands: the one affliction whose VALUE is
-    // the decision, since it is how much is about to arrive and when.
-    auto rnsmCell = [](char* out, size_t cap, const Combatant& c) {
-        if (c.ransomPool > 0) std::snprintf(out, cap, "%d/%d", c.ransomPool,
-                                            c.ransomTurnsLeft);
-        else out[0] = '\0';
-    };
-    rnsmCell(a, sizeof(a), local);
-    rnsmCell(b, sizeof(b), rival);
-    pair(CombatVsKind::Ransom, "RNSM", local.ransomPool > 0 || rival.ransomPool > 0);
+    add(CombatVsKind::Guard, "GRD", guardCell(local), {});
+    both(CombatVsKind::Ransom, "RNSM", ransomCell);
 
     // A carried drive, a trap pile and the worm copies are NOT rows here. Each is a
     // presence or a small count, which the fighter's own status strip says by showing

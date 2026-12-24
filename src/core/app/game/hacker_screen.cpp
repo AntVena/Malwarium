@@ -31,46 +31,45 @@ void HackerScreen::onProfile(HackerHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::C) host.leaveToCarousel();
 }
 
-void HackerScreen::drawHome(Framebuffer& fb, const HackerHost& host, int cursor) const {
-    const Operator& op = host.operatorRecord();
-    fb.clear(palColor(Pal::PAPER));
+namespace {
 
-    // Terminal scanline pass over the living area: the procedural "console" tell
-    // (SCREEN_FX budget). Dim horizontal lines every few rows; grayscale-safe
-    // (it only darkens, never re-colours, so the readout stays legible).
+// Terminal scanline pass over the living area: the procedural "console" tell
+// (SCREEN_FX budget). Dim horizontal lines every few rows; grayscale-safe
+// (it only darkens, never re-colours, so the readout stays legible).
+void drawScanlines(Framebuffer& fb) {
     for (int y = kLivingTop; y < kLivingBottom; y += 4)
         for (int x = 0; x < kActiveW; ++x)
             fb.blendPixel(x, y, palColor(Pal::TRACK), 90);
+}
 
-    int y = kLivingTop + 8;
+// Each block of the console draws from `y` and returns the y the next one starts at.
 
-    // HackerTag: the operator's handle, framed like a prompt banner.
+// The operator's handle, framed like a prompt banner, over their crew and their Title. The
+// Hacker face is the Title's real home.
+int drawIdentity(Framebuffer& fb, const HackerHost& host, int y) {
+    const Operator& op = host.operatorRecord();
     char tag[kHackerTagMax + 8];
     std::snprintf(tag, sizeof(tag), "// %s //", op.hackerTag);
     drawText(fb, kMargin, y, tag, palColor(Pal::INK));
     y += kFontH + 6;
 
-    // Crew line: the operator's allegiance, or the prompt toward the CREW slot.
+    // The operator's allegiance, or the prompt toward the CREW slot.
     if (const CrewDef* c = host.activeCrew())
         drawText(fb, kMargin, y, c->displayName, palColor(Pal::INK));
     else
         drawText(fb, kMargin, y, "NO CREW - SEE CREW SLOT", palColor(Pal::INK_DIM));
     y += kFontH + 4;
 
-    // Equipped Title: its real home is the Hacker face. NONE → greyed.
-    {
-        const bool titled = op.world.equippedTitle >= 0;
-        const Rgb565 ink = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);
-        drawSpriteTinted(fb, ASSET_UI_TITLE_TAG, 0, kMargin, y, ink);
-        drawText(fb, kMargin + kTitleTagW, y, titled ? host.equippedTitleName() : "NO TITLE",
-                 ink);
-    }
-    y += kFontH + 6;
+    const bool titled = op.world.equippedTitle >= 0;
+    const Rgb565 ink = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);
+    drawSpriteTinted(fb, ASSET_UI_TITLE_TAG, 0, kMargin, y, ink);
+    drawText(fb, kMargin + kTitleTagW, y, titled ? host.equippedTitleName() : "NO TITLE", ink);
+    return y + kFontH + 6;
+}
 
-    fb.fillRect(kMargin, y, kActiveW - 2 * kMargin, 1, palColor(Pal::TRACK));
-    y += 6;
-
-    // Rank + NETS/SHAKES: the brag line the PROFILE viewer expands.
+// Rank + NETS/SHAKES: the brag line the PROFILE viewer expands.
+int drawStanding(Framebuffer& fb, const HackerHost& host, int y) {
+    const Operator& op = host.operatorRecord();
     char rank[28];
     std::snprintf(rank, sizeof(rank), "RANK %d %s", op.hackerRank,
                   hackerRankTitle(op.hackerRank));
@@ -93,33 +92,45 @@ void HackerScreen::drawHome(Framebuffer& fb, const HackerHost& host, int cursor)
                   kPendingNetworkQueueCap);
     drawText(fb, kMargin, y, queued,
              palColor(host.networkSightings().pendingFull() ? Pal::WARN : Pal::INK_DIM));
-    y += kFontH + 6;
+    return y + kFontH + 6;
+}
 
-    // Battery describes the device, so it gets its own line under the operator stats.
-    // It gets the line because the glyph is a 16px cell against an 8px face: sharing a
-    // row would either crop it or prise the stat rows apart.
-    //
-    // Dual-coded three times over (countable bars, the emptying shell, and the
-    // printed number), so the HOT a flat pack takes is the only channel a grayscale
-    // shot loses, which is what the tinting rule asks. Absent on the host and on a
-    // board with the monitor off: an empty shell there would report a flat battery
-    // rather than no battery, and silence is the honest reading.
-    const DeviceStatus& device = host.deviceStatus();
-    if (device.batteryLevel() >= 0) {
-        const PowerStatus& power = device.powerStatus();
-        char pct[12];
-        std::snprintf(pct, sizeof(pct), power.charging ? "CHG %d%%" : "%d%%", power.percent);
-        const Rgb565 battColor = !power.charging && power.percent <= kBatteryLowPct
-                                     ? palColor(Pal::HOT)
-                                     : palColor(Pal::INK);
-        const SpriteData& glyph = ASSET_ICON_SYS_BATTERY;
-        drawSpriteTinted(fb, glyph, device.batteryLevel(), kMargin, y, battColor);
-        // Centred against the glyph rather than sitting on its top edge, so the two
-        // read as one readout: an 8px face inside a 16px cell.
-        drawText(fb, kMargin + glyph.frameW + 4, y + (glyph.h - kFontH) / 2, pct,
-                 battColor);
-        y += glyph.h + 6;
-    }
+// Battery describes the device, so it gets its own line under the operator stats.
+// It gets the line because the glyph is a 16px cell against an 8px face: sharing a
+// row would either crop it or prise the stat rows apart.
+//
+// Dual-coded three times over (countable bars, the emptying shell, and the
+// printed number), so the HOT a flat pack takes is the only channel a grayscale
+// shot loses, which is what the tinting rule asks. Absent on the host and on a
+// board with the monitor off: an empty shell there would report a flat battery
+// rather than no battery, and silence is the honest reading.
+int drawBattery(Framebuffer& fb, const DeviceStatus& device, int y) {
+    if (device.batteryLevel() < 0) return y;
+    const PowerStatus& power = device.powerStatus();
+    char pct[12];
+    std::snprintf(pct, sizeof(pct), power.charging ? "CHG %d%%" : "%d%%", power.percent);
+    const Rgb565 battColor = !power.charging && power.percent <= kBatteryLowPct
+                                 ? palColor(Pal::HOT)
+                                 : palColor(Pal::INK);
+    const SpriteData& glyph = ASSET_ICON_SYS_BATTERY;
+    drawSpriteTinted(fb, glyph, device.batteryLevel(), kMargin, y, battColor);
+    // Centred against the glyph rather than sitting on its top edge, so the two
+    // read as one readout: an 8px face inside a 16px cell.
+    drawText(fb, kMargin + glyph.frameW + 4, y + (glyph.h - kFontH) / 2, pct,
+             battColor);
+    return y + glyph.h + 6;
+}
+
+}  // namespace
+
+void HackerScreen::drawHome(Framebuffer& fb, const HackerHost& host, int cursor) const {
+    fb.clear(palColor(Pal::PAPER));
+    drawScanlines(fb);
+
+    int y = drawIdentity(fb, host, kLivingTop + 8);
+    fb.fillRect(kMargin, y, kActiveW - 2 * kMargin, 1, palColor(Pal::TRACK));
+    y = drawStanding(fb, host, y + 6);
+    y = drawBattery(fb, host.deviceStatus(), y);
 
     // Blinking console cursor: the "idle terminal" motion.
     const bool on = ((host.screenBeat() / 2) & 1) == 0;
@@ -133,10 +144,11 @@ void HackerScreen::drawHome(Framebuffer& fb, const HackerHost& host, int cursor)
     drawHackerCarousel(fb, cursor, host.settingsRecord().uiMode, accessibleMask);
 }
 
-void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
+namespace {
+
+void drawProfileIdentity(Framebuffer& fb, const HackerHost& host) {
     const Operator& op = host.operatorRecord();
     const int beat = host.screenBeat();
-    drawHeaderBand(fb, "PROFILE");
     char tag[kHackerTagMax + 8];
     std::snprintf(tag, sizeof(tag), "// %s //", op.hackerTag);
     drawText(fb, kMargin, 28, tag, palColor(Pal::INK));
@@ -157,19 +169,23 @@ void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
                     {titled ? host.equippedTitleName() : "NO TITLE", titleInk}, beat,
                     Overflow::Scroll);
     fb.fillRect(0, 68, kActiveW, 1, palColor(Pal::TRACK));
+}
 
-    // The operator's own standing, on one 16px row pitch: rank · nets · shakes ·
-    // sigils · species · steps · queued · bandwidth, then the defended network last.
-    // Same shape as the identity row above: the value owns the right end and the label
-    // yields to it, so the widest rank title on the ladder cannot land on top of its
-    // own label.
-    //
-    // The pitch is 16 against an 8px face, so every row keeps a full cell of air under
-    // it and the block reads as one list. Nine rows plus the bandwidth bar is what the
-    // foot holds at that pitch: HOME NET's text ends at 218 against a 224 canvas, so a
-    // tenth row needs the pitch or the identity block above to give something up first.
+// The operator's own standing, on one 16px row pitch: rank · nets · shakes ·
+// sigils · species · steps · queued · bandwidth, then the defended network last.
+// Same shape as the identity row above: the value owns the right end and the label
+// yields to it, so the widest rank title on the ladder cannot land on top of its
+// own label.
+//
+// The pitch is 16 against an 8px face, so every row keeps a full cell of air under
+// it and the block reads as one list. Nine rows plus the bandwidth bar is what the
+// foot holds at that pitch: HOME NET's text ends at 218 against a 224 canvas, so a
+// tenth row needs the pitch or the identity block above to give something up first.
+void drawProfileStanding(Framebuffer& fb, const HackerHost& host) {
+    const Operator& op = host.operatorRecord();
     auto statRow = [&](int ry, const char* label, const char* value, Rgb565 vc) {
-        drawLabelValue(fb, kMargin, ry, {label, palColor(Pal::INK_DIM)}, {value, vc}, beat,
+        drawLabelValue(fb, kMargin, ry, {label, palColor(Pal::INK_DIM)}, {value, vc},
+                       host.screenBeat(),
                        Overflow::Scroll);
     };
     // "RANK", not "HACKER RANK": the label shares its line with a title of up to 16
@@ -236,6 +252,14 @@ void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
     // identity stats because it's a property of the player, not the pet.
     statRow(210, "HOME NET", host.hasHomeNetwork() ? op.homeNetworkName : "NOT SET",
             host.hasHomeNetwork() ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
+}
+
+}  // namespace
+
+void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
+    drawHeaderBand(fb, "PROFILE");
+    drawProfileIdentity(fb, host);
+    drawProfileStanding(fb, host);
 }
 
 }  // namespace mal

@@ -293,23 +293,25 @@ int modDetailProseLines() {
     return (kDetailProseLines * kLineH - kSpecBlockGap) / kLineH;
 }
 
-void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHoldings& load,
-                   const ModDef& mod, const ModDetailView& v) {
-    drawHeaderBand(fb, "MODS");
+namespace {
 
-    // Icon + name + the effect TAG (the stat-delta shorthand, e.g. "+DEF"). The tag owns
-    // the right end and the name yields, exactly as drawItemDetail's rarity tag does:
-    // this page's name has an icon's width less to work with than the picker row's.
+// Icon + name + the effect TAG (the stat-delta shorthand, e.g. "+DEF"). The tag owns
+// the right end and the name yields, exactly as drawItemDetail's rarity tag does:
+// this page's name has an icon's width less to work with than the picker row's.
+void drawModHeading(Framebuffer& fb, const ContentRegistry& reg, const ModDef& mod, int beat) {
     const SpriteData* icon = modIcon(reg, mod.id);
     if (icon) drawSprite(fb, *icon, 0, kMargin, 30);
     const int nameX = icon ? kMargin + kRowIcon + 6 : kMargin;
     drawLabelValue(fb, nameX, 36, {mod.displayName, palColor(Pal::INK)},
-                   {mod.effectTag, palColor(Pal::ACCENT)}, v.beat, Overflow::Scroll);
+                   {mod.effectTag, palColor(Pal::ACCENT)}, beat, Overflow::Scroll);
+}
 
-    // The readout as an aligned grid, then the prose under it (spec_sheet.h): every
-    // magnitude the row hands combat is reserved room and drawn, and the prose takes
-    // what's left, so a retune can never outrun the description, and a long
-    // description can never push a magnitude off the screen.
+// The readout as an aligned grid, then the prose under it (spec_sheet.h): every
+// magnitude the row hands combat is reserved room and drawn, and the prose takes
+// what's left, so a retune can never outrun the description, and a long
+// description can never push a magnitude off the screen.
+// Returns the y the content ends at.
+int drawModSheet(Framebuffer& fb, const ModDef& mod) {
     const SpecRows spec = specRows(mod);
     const EffectText prose = effectText(mod);   // must outlive the draw
     SpecSheet sheet;
@@ -322,29 +324,25 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
         drawSpecSheet(fb, kMargin, 56, kActiveW - 2 * kMargin, proseFloor, sheet).endY;
 
     // ONE-SHOT flag: a caveat ON the description, so it is drawn as prose (ink) and
-    // hangs directly under it, and the footer below measures from it. The word is the
+    // hangs directly under it, and the footer measures from it. The word is the
     // channel. HOT stays free for the gate below that is actually stopping you.
-    int contentEnd = afterStats;
-    if (mod.oneShot) {
-        drawText(fb, kMargin, afterStats + 4, "ONE-SHOT: CONSUMED ON USE",
-                 palColor(Pal::INK));
-        contentEnd = afterStats + 4 + kFontH;
-    }
-    const int slotY = std::min(kDetailSlotY, contentEnd + kDetailFooterGap);
+    if (!mod.oneShot) return afterStats;
+    drawText(fb, kMargin, afterStats + 4, "ONE-SHOT: CONSUMED ON USE", palColor(Pal::INK));
+    return afterStats + 4 + kFontH;
+}
 
-    // Target slot readout, then the gates (mod_fit.h). REQUIRES LVL n is a number channel;
-    // a mod with requiresLine adds a second REQUIRES <LINE> LINE row. Any gate failing
-    // turns the action line LOCKED instead of EQUIP (word channel, grayscale-safe).
-    const ModFit fit = modFit(mod, v.petLevel, v.petLine, load.slots, v.slot);
-    const bool equippedHere = load.slots.slotOf(mod.id) == v.slot;
+// What is in the target slot now, since that is what EQUIP discards, against the spares of
+// this mod held.
+void drawModSlotLine(Framebuffer& fb, const ContentRegistry& reg, const ModHoldings& load,
+                     const ModDef& mod, const ModDetailView& v, int y) {
     // Held spares against the cap that bounds them. ITEMS says "HAVE xN" because an
     // inventory stack has no ceiling; a mod pool does, and a player at it needs to see
     // that the number stopped climbing on purpose: that is the MOD STORAGE row's whole
     // pitch, and the only place it gets made.
+    const bool equippedHere = load.slots.slotOf(mod.id) == v.slot;
     char have[16];
     const int held = load.pool.countOf(mod.id);
     std::snprintf(have, sizeof(have), "HAVE %d/%d", held, v.storageCap);
-    // The slot line names what is in the slot now, since that is what EQUIP discards.
     // HAVE owns the right end and the slot line yields and scrolls.
     const char* inSlot = equippedHere ? nullptr : load.slots.equipped(v.slot);
     const ModDef* current = inSlot ? reg.mod(inSlot) : nullptr;
@@ -356,13 +354,17 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
         std::snprintf(slotLbl, sizeof(slotLbl), "SLOT %d", v.slot + 1);
     else
         std::snprintf(slotLbl, sizeof(slotLbl), "SLOT %d: EMPTY", v.slot + 1);
-    drawLabelValue(fb, kMargin, slotY, {slotLbl, palColor(Pal::INK_DIM)},
+    drawLabelValue(fb, kMargin, y, {slotLbl, palColor(Pal::INK_DIM)},
                    {have,
                     held >= v.storageCap ? palColor(Pal::WARN) : palColor(Pal::INK_DIM)},
                    v.beat, Overflow::Scroll);
+}
+
+// The gates (mod_fit.h). REQUIRES LVL n is a number channel; a mod with requiresLine adds a
+// second REQUIRES <LINE> LINE row. Returns the y under them.
+int drawModGates(Framebuffer& fb, const ModDef& mod, const ModFit& fit, int y) {
     char req[24];
     std::snprintf(req, sizeof(req), "REQUIRES LVL %d", modEquipLevel(mod));
-    int y = slotY + kDetailFooterPitch;
     drawText(fb, kMargin, y, req, palColor(fit.underLevel ? Pal::HOT : Pal::INK_DIM));
     y += kDetailFooterPitch;
     if (mod.requiresLine) {
@@ -374,12 +376,15 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
                  palColor(fit.wrongLine ? Pal::HOT : Pal::INK_DIM));
         y += kDetailFooterPitch;
     }
+    return y;
+}
 
-    // Action line: EQUIPPED (dim, already here) / LOCKED (level, line, or already
-    // installed elsewhere on this pet) / EQUIP + cursor. A level or line lock says
-    // only LOCKED: the gate row directly above has already turned HOT and named the
-    // number, and restating it stacked the same fact twice in red. Only the
-    // other-slot lock has no row of its own, so only it carries its reason here.
+// Action line: EQUIPPED (dim, already here) / LOCKED (level, line, or already
+// installed elsewhere on this pet) / EQUIP + cursor. A level or line lock says
+// only LOCKED: the gate row directly above has already turned HOT and named the
+// number, and restating it stacked the same fact twice in red. Only the
+// other-slot lock has no row of its own, so only it carries its reason here.
+void drawModAction(Framebuffer& fb, const ModFit& fit, bool equippedHere, int y) {
     if (equippedHere) {
         drawText(fb, kMargin, y, "EQUIPPED HERE", palColor(Pal::INK_DIM));
     } else if (fit.locked()) {
@@ -392,6 +397,22 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
         drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
         drawText(fb, kMargin + 10, y, "EQUIP", palColor(Pal::ACCENT));
     }
+}
+
+}  // namespace
+
+void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHoldings& load,
+                   const ModDef& mod, const ModDetailView& v) {
+    drawHeaderBand(fb, "MODS");
+    drawModHeading(fb, reg, mod, v.beat);
+    const int slotY = std::min(kDetailSlotY, drawModSheet(fb, mod) + kDetailFooterGap);
+    drawModSlotLine(fb, reg, load, mod, v, slotY);
+
+    // Any gate failing turns the action line LOCKED instead of EQUIP (word channel,
+    // grayscale-safe).
+    const ModFit fit = modFit(mod, v.petLevel, v.petLine, load.slots, v.slot);
+    const bool equippedHere = load.slots.slotOf(mod.id) == v.slot;
+    drawModAction(fb, fit, equippedHere, drawModGates(fb, mod, fit, slotY + kDetailFooterPitch));
     drawHintBand(fb, equippedHere || fit.locked() ? "C BACK" : "B EQUIP  C BACK");
 }
 

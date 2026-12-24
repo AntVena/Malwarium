@@ -92,94 +92,80 @@ int drawRevealedKey(Framebuffer& fb, const DiskDecryption& d) {
     return labelX;
 }
 
-}  // namespace
-
-void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints hints,
-                        DecryptStakes stakes, int beat) {
-    fb.clear(palColor(Pal::PAPER));
-
-    const char* title = "DISK DECRYPTION";
-    drawTextCentered(fb, kHeadingY, title, palColor(Pal::INK));
-
-    const int played = d.played();
-    const bool over = !d.running();
-
-    for (int r = 0; r < kDecryptionAttempts; ++r) {
-        const int y = rowY(r);
-
-        if (r < played) {                                   // a played row + its answer
-            const DiskDecryption::Row& row = d.row(r);
-            const int corruption = d.corruption(r);
-            // Seeded off the beat so the damage re-rolls every repaint, and off what the
-            // row IS so the rows aren't all shuffling the same pattern in lockstep.
-            const uint32_t rowSeed = 1u + static_cast<uint32_t>(beat) * 977u +
-                                     static_cast<uint32_t>(r) * 7919u +
-                                     static_cast<uint32_t>(corruption) * 131u +
-                                     static_cast<uint32_t>(row.slots[0]) * 17u;
-            for (int s = 0; s < kDecryptionSlots; ++s) {
-                const uint32_t seed = rowSeed + static_cast<uint32_t>(s) * 6151u;
-                fb.fillRect(cellX(s), y, kCellW, kCellH, colourOf(row.slots[s]));
-                // EASY spends the corruption PER CELL, which is what gives the setting
-                // away: a cell that was exactly right stays clean, so the overlay stops
-                // being ambient damage and starts being an answer. Every other setting
-                // spreads the same total across the whole row and tells you nothing
-                // about where it came from.
-                if (hints == DecryptHints::Exact)
-                    punchCorruption(fb, cellX(s), y, d.exactAt(r, s) ? 0 : 3, seed);
-                else
-                    punchCorruption(fb, cellX(s), y, corruption, seed);
-            }
-            char tag[20];
-            std::snprintf(tag, sizeof(tag), "%d POSITION%s", row.exact,
-                          row.exact == 1 ? "" : "S");
-            drawText(fb, kFeedbackX, y + 1, tag,
-                     row.exact > 0 ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
-            std::snprintf(tag, sizeof(tag), "%d COLOUR%s", row.colour,
-                          row.colour == 1 ? "" : "S");
-            drawText(fb, kFeedbackX, y + 1 + kFontH + 3, tag,
-                     row.colour > 0 ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
-            continue;
-        }
-
-        if (r == played && !over) {                          // the row being built
-            for (int s = 0; s < kDecryptionSlots; ++s) {
-                fb.fillRect(cellX(s), y, kCellW, kCellH, colourOf(d.guess(s)));
-                // Two states worth telling apart, both by SHAPE: the focused slot
-                // carries the cursor box, and a settled one carries a bar under it.
-                // The box does NOT blink: a cursor that is invisible half the time is
-                // the one piece of state this screen can least afford to hide, since
-                // A and C both act on wherever it happens to be.
-                if (d.locked(s))
-                    fb.fillRect(cellX(s), y + kCellH + 1, kCellW, 2, palColor(Pal::INK));
-                if (s == d.cursor())
-                    strokeRect(fb, {cellX(s) - 3, y - 3, kCellW + 6, kCellH + 6}, 2,
-                               palColor(Pal::ACCENT));
-            }
-            continue;
-        }
-
-        for (int s = 0; s < kDecryptionSlots; ++s)           // a row not yet reached
-            strokeRect(fb, {cellX(s), y, kCellW, kCellH}, 1, palColor(Pal::TRACK));
+// A played row and the board's answer to it.
+void drawPlayedRow(Framebuffer& fb, const DiskDecryption& d, int r, DecryptHints hints, int beat) {
+    const int y = rowY(r);
+    const DiskDecryption::Row& row = d.row(r);
+    const int corruption = d.corruption(r);
+    // Seeded off the beat so the damage re-rolls every repaint, and off what the
+    // row IS so the rows aren't all shuffling the same pattern in lockstep.
+    const uint32_t rowSeed = 1u + static_cast<uint32_t>(beat) * 977u +
+                             static_cast<uint32_t>(r) * 7919u +
+                             static_cast<uint32_t>(corruption) * 131u +
+                             static_cast<uint32_t>(row.slots[0]) * 17u;
+    for (int s = 0; s < kDecryptionSlots; ++s) {
+        const uint32_t seed = rowSeed + static_cast<uint32_t>(s) * 6151u;
+        fb.fillRect(cellX(s), y, kCellW, kCellH, colourOf(row.slots[s]));
+        // EASY spends the corruption PER CELL, which is what gives the setting
+        // away: a cell that was exactly right stays clean, so the overlay stops
+        // being ambient damage and starts being an answer. Every other setting
+        // spreads the same total across the whole row and tells you nothing
+        // about where it came from.
+        if (hints == DecryptHints::Exact)
+            punchCorruption(fb, cellX(s), y, d.exactAt(r, s) ? 0 : 3, seed);
+        else
+            punchCorruption(fb, cellX(s), y, corruption, seed);
     }
+    char tag[20];
+    std::snprintf(tag, sizeof(tag), "%d POSITION%s", row.exact,
+                  row.exact == 1 ? "" : "S");
+    drawText(fb, kFeedbackX, y + 1, tag,
+             row.exact > 0 ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
+    std::snprintf(tag, sizeof(tag), "%d COLOUR%s", row.colour,
+                  row.colour == 1 ? "" : "S");
+    drawText(fb, kFeedbackX, y + 1 + kFontH + 3, tag,
+             row.colour > 0 ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
+}
 
-    fb.fillRect(kBoardX, kProbeRuleY, kActiveW - kMargin - kBoardX, 1,
-                palColor(Pal::TRACK));
-
-    if (!over) {
-        char status[28];
-        std::snprintf(status, sizeof(status), "ATTEMPT %d / %d", played + 1,
-                      kDecryptionAttempts);
-        drawText(fb, kBoardX, kStatusY, status, palColor(Pal::INK_DIM));
-        // A and C step and B commits, which is close enough to the standard contract
-        // that only the nouns need naming.
-        const char* hint = "A COLOUR   B LOCK   C BACK";
-        drawTextCentered(fb, kEffectY + 12, hint, palColor(Pal::INK_DIM));
-        return;
+// The row being built.
+void drawGuessRow(Framebuffer& fb, const DiskDecryption& d, int r) {
+    const int y = rowY(r);
+    for (int s = 0; s < kDecryptionSlots; ++s) {
+        fb.fillRect(cellX(s), y, kCellW, kCellH, colourOf(d.guess(s)));
+        // Two states worth telling apart, both by SHAPE: the focused slot
+        // carries the cursor box, and a settled one carries a bar under it.
+        // The box does NOT blink: a cursor that is invisible half the time is
+        // the one piece of state this screen can least afford to hide, since
+        // A and C both act on wherever it happens to be.
+        if (d.locked(s))
+            fb.fillRect(cellX(s), y + kCellH + 1, kCellW, 2, palColor(Pal::INK));
+        if (s == d.cursor())
+            strokeRect(fb, {cellX(s) - 3, y - 3, kCellW + 6, kCellH + 6}, 2,
+                       palColor(Pal::ACCENT));
     }
+}
 
-    // The verdict, and (on a failed run) the key itself. Showing it is the point: a
-    // puzzle that never tells you the answer teaches nothing about the next one, and
-    // the last row's own feedback is unreadable without it.
+// A row not yet reached.
+void drawEmptyRow(Framebuffer& fb, int r) {
+    for (int s = 0; s < kDecryptionSlots; ++s)
+        strokeRect(fb, {cellX(s), rowY(r), kCellW, kCellH}, 1, palColor(Pal::TRACK));
+}
+
+void drawAttemptHud(Framebuffer& fb, int played) {
+    char status[28];
+    std::snprintf(status, sizeof(status), "ATTEMPT %d / %d", played + 1,
+                  kDecryptionAttempts);
+    drawText(fb, kBoardX, kStatusY, status, palColor(Pal::INK_DIM));
+    // A and C step and B commits, which is close enough to the standard contract
+    // that only the nouns need naming.
+    const char* hint = "A COLOUR   B LOCK   C BACK";
+    drawTextCentered(fb, kEffectY + 12, hint, palColor(Pal::INK_DIM));
+}
+
+// The verdict, and (on a failed run) the key itself. Showing it is the point: a
+// puzzle that never tells you the answer teaches nothing about the next one, and
+// the last row's own feedback is unreadable without it.
+void drawVerdict(Framebuffer& fb, const DiskDecryption& d, DecryptStakes stakes) {
     const bool cracked = d.cracked();
     const char* verdict = cracked ? "KEY RECOVERED" : "KEY NOT FOUND";
     if (cracked) {
@@ -204,6 +190,25 @@ void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints h
 
     const char* hint = "B CONTINUE";
     drawTextCentered(fb, kEffectY + 14, hint, palColor(Pal::INK_DIM));
+}
+
+}  // namespace
+
+void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints hints,
+                        DecryptStakes stakes, int beat) {
+    fb.clear(palColor(Pal::PAPER));
+    drawTextCentered(fb, kHeadingY, "DISK DECRYPTION", palColor(Pal::INK));
+
+    const int played = d.played();
+    for (int r = 0; r < kDecryptionAttempts; ++r) {
+        if (r < played) drawPlayedRow(fb, d, r, hints, beat);
+        else if (r == played && d.running()) drawGuessRow(fb, d, r);
+        else drawEmptyRow(fb, r);
+    }
+    fb.fillRect(kBoardX, kProbeRuleY, kActiveW - kMargin - kBoardX, 1, palColor(Pal::TRACK));
+
+    if (d.running()) drawAttemptHud(fb, played);
+    else drawVerdict(fb, d, stakes);
 }
 
 }  // namespace mal

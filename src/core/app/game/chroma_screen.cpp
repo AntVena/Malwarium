@@ -119,48 +119,40 @@ void ChromaScreen::onButton(ChromaHost& host, const ButtonEvent& ev) {
 
 // --- Render ----------------------------------------------------------------
 
-void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
-    if (host.gameBriefOpen()) { host.drawGameBrief(fb); return; }
+namespace {
+
+// The creature, in whatever it is currently wearing. Clipped to the water rather
+// than scaled to fit it: a Daemon-sized sprite is wider than the panel, and a
+// creature cropped by the edge of the frame still reads as that creature where a
+// resampled one would stop being pixel art.
+void drawCreature(Framebuffer& fb, const ChromaHost& host) {
     const Chromatophore& run = host.chroma();
-    fb.clear(palColor(Pal::PAPER));
-
-    const Rgb565 ink = palColor(Pal::INK);
-    const Rgb565 dim = palColor(Pal::INK_DIM);
-    const char* title = "CHROMATOPHORE";
-    drawTextCentered(fb, kTitleY, title, ink);
-
-    const CamoRamp plate = skinRamp(run.plate());
-    drawPlate(fb, run.plate(), plate);
-
-    // The creature, in whatever it is currently wearing. Clipped to the water rather
-    // than scaled to fit it: a Daemon-sized sprite is wider than the panel, and a
-    // creature cropped by the edge of the frame still reads as that creature where a
-    // resampled one would stop being pixel art.
     const CreatureDef* subject = host.chromaSubject();
     const SpriteData* sprite = subject ? host.creatureSprite(*subject) : nullptr;
-    if (sprite) {
-        const int w = sprite->frameW * kScaleNum / kScaleDen;
-        const int h = sprite->h * kScaleNum / kScaleDen;
-        // MID-CHANGE the pixels the front has not reached yet are still wearing the
-        // skin being LEFT, not the creature's own colours: on this board the pet is
-        // never bare, so a repaint has to read as one skin dissolving into another. Pass
-        // the old ramp and FX_CAMO does exactly that (camo.h's `from`).
-        const CamoRamp worn = skinRamp(run.worn());
-        const CamoRamp leaving = skinRamp(run.leaving());
-        const uint8_t level = static_cast<uint8_t>(run.wearPct() * 255 / 100);
-        fb.setClip(kWaterX, kWaterY, kWaterW, kWaterH);
-        const PlacedSprite at{*sprite, idleFrame(*sprite, host.screenBeat()),
-                              kWaterX + (kWaterW - w) / 2, kWaterY + (kWaterH - h) / 2,
-                              kScaleNum, kScaleDen};
-        drawSpriteCamo(fb, at, {worn, level, &leaving});
-        fb.clearClip();
-    }
+    if (!sprite) return;
+    const int w = sprite->frameW * kScaleNum / kScaleDen;
+    const int h = sprite->h * kScaleNum / kScaleDen;
+    // MID-CHANGE the pixels the front has not reached yet are still wearing the
+    // skin being LEFT, not the creature's own colours: on this board the pet is
+    // never bare, so a repaint has to read as one skin dissolving into another. Pass
+    // the old ramp and FX_CAMO does exactly that (camo.h's `from`).
+    const CamoRamp worn = skinRamp(run.worn());
+    const CamoRamp leaving = skinRamp(run.leaving());
+    const uint8_t level = static_cast<uint8_t>(run.wearPct() * 255 / 100);
+    fb.setClip(kWaterX, kWaterY, kWaterW, kWaterH);
+    const PlacedSprite at{*sprite, idleFrame(*sprite, host.screenBeat()),
+                          kWaterX + (kWaterW - w) / 2, kWaterY + (kWaterH - h) / 2,
+                          kScaleNum, kScaleDen};
+    drawSpriteCamo(fb, at, {worn, level, &leaving});
+    fb.clearClip();
+}
 
-    // The sweep is drawn over everything in the water, because it looks at the creature
-    // and cannot pass behind it. Held at the far edge once the run is over, where it
-    // stands as the reason the verdict says what it says. Clipped to the water, because
-    // a search light spilling onto the chrome either side would read as part of the
-    // frame rather than as something moving through the scene.
+// The sweep is drawn over everything in the water, because it looks at the creature
+// and cannot pass behind it. Held at the far edge once the run is over, where it
+// stands as the reason the verdict says what it says. Clipped to the water, because
+// a search light spilling onto the chrome either side would read as part of the
+// frame rather than as something moving through the scene.
+void drawSweep(Framebuffer& fb, const Chromatophore& run, const CamoRamp& plate) {
     const int sweepX = kWaterX + (kWaterW - kSweepW) * run.sweepPct() / 100;
     fb.setClip(kWaterX, kWaterY, kWaterW, kWaterH);
     // The soft edge runs AHEAD of the bar, brightening into it: the water lights up
@@ -168,24 +160,22 @@ void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
     // rather than as a line that has already been and gone.
     for (int i = 0; i < kSweepLeadW; ++i)
         fb.fillRect(sweepX + kSweepW + i, kWaterY, 1, kWaterH,
-                    blend(plate.tone[plate.count / 2], ink,
+                    blend(plate.tone[plate.count / 2], palColor(Pal::INK),
                           static_cast<uint8_t>(24 * (kSweepLeadW - 1 - i))));
-    fb.fillRect(sweepX, kWaterY, kSweepW, kWaterH, ink);
+    fb.fillRect(sweepX, kWaterY, kSweepW, kWaterH, palColor(Pal::INK));
     fb.clearClip();
+}
 
-    // The three chips: one per skin, in button order, each filled with the skin it
-    // offers and named in words. The worn skin gets a frame, a shape cue, so it
-    // reads in grayscale and on a chip whose colour is close to the ink's.
+// The three chips: one per skin, in button order, each filled with the skin it
+// offers and named in words. The worn skin gets a frame, a shape cue, so it
+// reads in grayscale and on a chip whose colour is close to the ink's.
+void drawChips(Framebuffer& fb, const Chromatophore& run) {
     for (int i = 0; i < kChromaSkins; ++i) {
         const int x = kWaterX + i * (kChipW + kChipGap);
         const CamoRamp r = skinRamp(i);
         fb.fillRect(x, kChipY, kChipW, kChipH, r.tone[r.count / 2]);
-        if (i == run.worn()) {
-            fb.fillRect(x, kChipY, kChipW, 2, ink);
-            fb.fillRect(x, kChipY + kChipH - 2, kChipW, 2, ink);
-            fb.fillRect(x, kChipY, 2, kChipH, ink);
-            fb.fillRect(x + kChipW - 2, kChipY, 2, kChipH, ink);
-        }
+        if (i == run.worn())
+            strokeRect(fb, {x, kChipY, kChipW, kChipH}, 2, palColor(Pal::INK));
         // The label takes the ramp's darkest or lightest tone, whichever the chip is
         // not: the only text on this screen that cannot use INK, because the chip
         // under it changes colour per row.
@@ -195,51 +185,71 @@ void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
         drawText(fb, x + (kChipW - textWidth(name)) / 2, kChipY + (kChipH - kFontH) / 2,
                  name, label);
     }
+}
 
-    if (!run.running()) {
-        const bool clean = run.clean();
-        const char* verdict = clean ? "NEVER SEEN" : "SPOTTED - RUN ENDED";
-        drawTextCentered(fb, kVerdictY, verdict, ink);
+void drawVerdict(Framebuffer& fb, const ChromaHost& host) {
+    const Chromatophore& run = host.chroma();
+    const bool clean = run.clean();
+    const char* verdict = clean ? "NEVER SEEN" : "SPOTTED - RUN ENDED";
+    drawTextCentered(fb, kVerdictY, verdict, palColor(Pal::INK));
 
-        // The effect line is priced in incubation, which an arcade run lacks, so there it
-        // reports passes and the payout screen shows the money.
-        char effect[32];
-        if (host.inArcadeRun())
-            std::snprintf(effect, sizeof(effect), "%d / %d PASSES", run.passes(),
-                          run.goal());
-        else if (host.bootHatchRemainMs() <=
-                 static_cast<uint32_t>(run.passes()) * kChromaPassMs)
-            std::snprintf(effect, sizeof(effect), "HATCHING NOW");
-        else if (run.passes() == 0)
-            std::snprintf(effect, sizeof(effect), "HATCHES ON ITS OWN CLOCK");
-        else
-            std::snprintf(effect, sizeof(effect), "HATCHES %u MIN SOONER",
-                          static_cast<unsigned>(static_cast<uint32_t>(run.passes()) *
-                                                kChromaPassMs / (60u * 1000u)));
-        drawTextCentered(fb, kEffectY, effect,
-                         run.passes() > 0 ? palColor(Pal::ACCENT) : dim);
+    // The effect line is priced in incubation, which an arcade run lacks, so there it
+    // reports passes and the payout screen shows the money.
+    char effect[32];
+    if (host.inArcadeRun())
+        std::snprintf(effect, sizeof(effect), "%d / %d PASSES", run.passes(),
+                      run.goal());
+    else if (host.bootHatchRemainMs() <=
+             static_cast<uint32_t>(run.passes()) * kChromaPassMs)
+        std::snprintf(effect, sizeof(effect), "HATCHING NOW");
+    else if (run.passes() == 0)
+        std::snprintf(effect, sizeof(effect), "HATCHES ON ITS OWN CLOCK");
+    else
+        std::snprintf(effect, sizeof(effect), "HATCHES %u MIN SOONER",
+                      static_cast<unsigned>(static_cast<uint32_t>(run.passes()) *
+                                            kChromaPassMs / (60u * 1000u)));
+    drawTextCentered(fb, kEffectY, effect,
+                     run.passes() > 0 ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
-        const char* hint = "B CONTINUE";
-        drawTextCentered(fb, kHintY, hint, dim);
-        return;
-    }
+    const char* hint = "B CONTINUE";
+    drawTextCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
+}
 
+void drawRound(Framebuffer& fb, const Chromatophore& run) {
     // Which round this is, and whether the creature is currently safe. HIDDEN is stated
     // in words as well as shown, because "it blends in" is the one thing on the screen a
     // player could reasonably disagree with the board about.
     char status[32];
     std::snprintf(status, sizeof(status), "PASS %d / %d", run.round() + 1,
                   run.goal());
-    drawTextCentered(fb, kVerdictY, status, ink);
+    drawTextCentered(fb, kVerdictY, status, palColor(Pal::INK));
     const char* state = run.hidden() ? "HIDDEN" : "SHOWING";
-    drawTextCentered(fb, kEffectY, state, run.hidden() ? palColor(Pal::ACCENT) : ink);
+    drawTextCentered(fb, kEffectY, state,
+                     run.hidden() ? palColor(Pal::ACCENT) : palColor(Pal::INK));
 
     // UI_HINT_BAND. All three buttons wear a skin here, so the band names them in the
     // order the chips sit: A on the left of the device is the left chip.
     char hint[36];
     std::snprintf(hint, sizeof(hint), "A %s  B %s  C %s", kSkins[0].name, kSkins[1].name,
                   kSkins[2].name);
-    drawTextCentered(fb, kHintY, hint, dim);
+    drawTextCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
+}
+
+}  // namespace
+
+void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
+    if (host.gameBriefOpen()) { host.drawGameBrief(fb); return; }
+    const Chromatophore& run = host.chroma();
+    fb.clear(palColor(Pal::PAPER));
+    drawTextCentered(fb, kTitleY, "CHROMATOPHORE", palColor(Pal::INK));
+
+    const CamoRamp plate = skinRamp(run.plate());
+    drawPlate(fb, run.plate(), plate);
+    drawCreature(fb, host);
+    drawSweep(fb, run, plate);
+    drawChips(fb, run);
+    if (run.running()) drawRound(fb, run);
+    else drawVerdict(fb, host);
 }
 
 }  // namespace mal
