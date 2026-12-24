@@ -6,7 +6,7 @@
 // screen that comes up empty.
 //
 // WHO NAMES ONE. An area names its own on AreaDef::scene, beside the sector glyph it
-// already names. A prize background names one from wherever prizes are held. Neither
+// already names, and an endless zone its own on EndlessZoneDef::scene. A prize background names one from wherever prizes are held. Neither
 // owner knows anything about drawing; both hold an id and hand it here with the ground
 // their screen composes on (core/render/scene.h).
 #pragma once

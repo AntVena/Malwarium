@@ -81,12 +81,7 @@ void Game::finishStacker() {
         if (kept >= kStackerStartWidth) unlockAchievement(ach::kPerfectDefrag);
         if (kept == 1) unlockAchievement(ach::kHangingByABit);
     }
-    PlayOutcome o;
-    o.units = stacker_.blocks();
-    o.won = stacker_.won();
-    o.score = stacker_.score();
-    o.scoreMax = kStackerMaxScore;
-    settlePlayedRun(o);
+    settlePlayedRun(stackerOutcome(stacker_));
 }
 
 void Game::resolveMaint() {

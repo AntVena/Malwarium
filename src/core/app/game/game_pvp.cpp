@@ -8,6 +8,7 @@
 #include "core/model/pvp_battle.h"
 #include "core/model/lcg.h"
 #include "core/net/flag_wire.h"
+#include "core/net/pvp_coin.h"
 #include "core/render/canvas.h"   // kCombatAnimMs
 #include "core/ui/duel_card.h"
 

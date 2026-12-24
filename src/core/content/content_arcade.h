@@ -33,7 +33,7 @@ namespace mal {
 // the RUN rather than of the row: the same models finish normally at a hatch, and what
 // the cabinet does is start them with no goal (Game::startArcadeRun). What a row still
 // owes such a run is a WIN LINE, which lives in tunables.h beside the other magnitudes
-// (kArcadeIsolationWinBytes, kArcadeChromaWinPasses, kFraggerWinHits): the score a run is paid in full
+// (kArcadeIsolationWinBytes, kArcadeChromaWinPasses, kFraggerWinScore): the score a run is paid in full
 // for and counted as a win at, never a wall the board stops at. The score itself is
 // kept per cabinet (Game::arcadeBest, save v55), because on a run with no finish line
 // the number IS the game.

@@ -107,6 +107,9 @@ struct SpecBuilder {
     void add(const char* label, const char* fmt, ...)
         __attribute__((format(printf, 3, 4)));
     void flag(const char* label);
+
+private:
+    SpecRow* next(const char* label);   // a fresh row carrying `label`; null once full
 };
 
 // `next`'s readout set against `now`'s, for a swap: a row whose value changed reads

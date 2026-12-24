@@ -44,6 +44,7 @@ int g_failures = 0;
     RUN(test_stat_paging_loadout_xp)        \
     RUN(test_loadout_rows_model)            \
     RUN(test_effect_text_templates_resolve) \
+    RUN(test_every_move_rider_is_in_its_readout) \
     RUN(test_effect_text_fits_its_screen_budget) \
     RUN(test_creature_name_headers_pack) \
     RUN(test_stat_loadout_b_scroll)         \
@@ -936,6 +937,7 @@ int g_failures = 0;
     RUN(test_fragger_spawns_keep_a_gap_and_replay) \
     RUN(test_fragger_defrag_pays_per_fragment) \
     RUN(test_fragger_cabinet_leaves_the_disk_alone) \
+    RUN(test_fragger_win_is_the_goal_the_footer_shows) \
     RUN(test_fragger_cadence_follows_the_score) \
     RUN(test_stacker_stopping_early_banks_the_board) \
     RUN(test_stacker_wins_ladder_sweeps_and_persists) \

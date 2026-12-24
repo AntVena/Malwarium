@@ -527,7 +527,7 @@ void test_played_maint_engines_are_interchangeable() {
     a.model().setGhost(true);
     startPlayedMaint(a, MaintKind::Av, ArcadeGameKind::Fragger);
     CHECK(a.nav() == Game::Nav::Fragger);
-    for (int i = 0; i < kFraggerWinHits; ++i) {
+    for (int i = 0; i < kFraggerWinScore; ++i) {
         a.fragger().place(kFraggerRows - 1, a.fragger().lane(), Fragger::Cell::Fragment);
         a.onButton(press(Button::B));
     }

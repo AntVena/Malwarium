@@ -1278,7 +1278,7 @@ constexpr int kArcadeSpeedPctHard = 65;
 constexpr int kArcadeClutchRoundsEasy = 2;
 constexpr int kArcadeClutchRoundsMedium = 3;
 constexpr int kArcadeClutchRoundsHard = 4;
-// The ENDLESS cabinets' win lines (FRAGGER's is its own model's, kFraggerWinHits). Neither
+// The ENDLESS cabinets' win lines (FRAGGER's is its own model's, kFraggerWinScore). Neither
 // run has a finish (the worm eats until it crashes and the bell wears skins until it is spotted), so these are not
 // goals the game stops at but the score a run is PAID in full for, and the line its win
 // tally is drawn at. A player can and should go past them; the payout simply stops

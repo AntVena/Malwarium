@@ -77,7 +77,7 @@ public:
     bool queue(uint64_t key, const char* name) {
         for (int i = 0; i < pendingCount_; ++i)
             if (pending_[i].key == key) return false;
-        if (pendingCount_ >= kPendingNetworkQueueCap) dropOldestPending();
+        if (pendingFull()) dropOldestPending();
         Sighting& slot = pending_[pendingCount_++];
         slot.key = key;
         setName(slot, name);
@@ -85,6 +85,8 @@ public:
     }
     // How close the queue is to kPendingNetworkQueueCap, which the Hacker face shows.
     int pendingCount() const { return pendingCount_; }
+    // Whether the next new sighting pushes the oldest owed one out.
+    bool pendingFull() const { return pendingCount_ >= kPendingNetworkQueueCap; }
 
     // Take the oldest owed sighting, in scan order. A dry queue counts toward
     // emptyStreak() and returns false; a find resets the streak.

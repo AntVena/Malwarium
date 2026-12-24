@@ -23,6 +23,10 @@ protected:
     ~FraggerHost() = default;
 };
 
+// What the run is worth as it stands: the footer reads it while the run is live, and the
+// settlement once it is over.
+PlayOutcome fraggerOutcome(const Fragger& f);
+
 class FraggerScreen {
 public:
     // No beam: a fresh run, and every row of fall after a shot.

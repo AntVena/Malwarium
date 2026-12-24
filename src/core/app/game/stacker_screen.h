@@ -22,6 +22,10 @@ protected:
     ~StackerHost() = default;
 };
 
+// What the board is worth as it stands: the footer reads it while the run is live, and the
+// settlement once it is over.
+PlayOutcome stackerOutcome(const Stacker& s);
+
 class StackerScreen {
 public:
     void onButton(StackerHost& host, const ButtonEvent& ev);

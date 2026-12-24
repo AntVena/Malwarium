@@ -5,6 +5,15 @@
 
 namespace mal {
 
+PlayOutcome stackerOutcome(const Stacker& s) {
+    PlayOutcome o;
+    o.units = s.blocks();
+    o.won = s.won();
+    o.score = s.score();
+    o.scoreMax = kStackerMaxScore;
+    return o;
+}
+
 void StackerScreen::onButton(StackerHost& host, const ButtonEvent& ev) {
     if (host.onGameBriefInput(ev)) return;
     Stacker& s = host.liveStacker();
@@ -31,11 +40,7 @@ void StackerScreen::onButton(StackerHost& host, const ButtonEvent& ev) {
 void StackerScreen::draw(Framebuffer& fb, const StackerHost& host) const {
     if (host.gameBriefOpen()) { host.drawGameBrief(fb); return; }
     const Stacker& s = host.stacker();
-    PlayOutcome sofar;
-    sofar.units = s.blocks();
-    sofar.score = s.score();
-    sofar.scoreMax = kStackerMaxScore;
-    drawStackerBoard(fb, s, host.playHud(sofar));
+    drawStackerBoard(fb, s, host.playHud(stackerOutcome(s)));
 }
 
 }  // namespace mal

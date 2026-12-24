@@ -90,9 +90,15 @@ void ExplScreen::open(const ExplHost& host) {
     // Otherwise the picker opens on STORY, which is never locked.
     cat_ = ExplCat::None;
     navArea_ = -1;
-    for (int r = 0; r < kExplCatRows; ++r)
-        if (catLandable(host, r)) { row_ = r; return; }
-    row_ = 0;                                        // nothing landable: park at 0
+    parkOnFirstRow(host);
+}
+
+void ExplScreen::parkOnFirstRow(const ExplHost& host) {
+    const bool picker = cat_ == ExplCat::None;
+    const int n = picker ? kExplCatRows : explRowCount();
+    row_ = 0;                                        // where it stays if nothing is landable
+    for (int r = 0; r < n; ++r)
+        if (picker ? catLandable(host, r) : rowLandable(host, r)) { row_ = r; return; }
 }
 
 void ExplScreen::parkOnCategory(ExplCat cat) {
@@ -130,26 +136,22 @@ void ExplScreen::onCategories(ExplHost& host, const ButtonEvent& ev) {
         }
         cat_ = c;
         navArea_ = -1;
-        for (int r = 0, n = explRowCount(); r < n; ++r)
-            if (rowLandable(host, r)) { row_ = r; return; }
-        row_ = 0;
+        parkOnFirstRow(host);
     } else if (ev.button == Button::C) {
         host.leaveToCarousel();
     }
 }
 
 void ExplScreen::onRows(ExplHost& host, const ButtonEvent& ev) {
-    const int n = explRowCount();
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
-        if (row_ < 0 || row_ >= n || !rowLandable(host, row_)) return;
+        if (row_ < 0 || row_ >= explRowCount() || !rowLandable(host, row_)) return;
         // STORY's own level, on an area header: drill in to the area's first landable
         // row. ENDLESS's rows have nothing to drill into and act directly.
         if (cat_ == ExplCat::Story && navArea_ < 0) {
             navArea_ = explRowArea(row_);
-            for (int r = 0; r < n; ++r)
-                if (rowLandable(host, r)) { row_ = r; break; }
+            parkOnFirstRow(host);
             return;
         }
         const int area = explRowArea(row_);

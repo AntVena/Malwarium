@@ -72,6 +72,8 @@ public:
 private:
     void onCategories(ExplHost& host, const ButtonEvent& ev);
     void onRows(ExplHost& host, const ButtonEvent& ev);
+    // The cursor onto the first row it can stop on at the current level.
+    void parkOnFirstRow(const ExplHost& host);
     // Does the cursor stop on `row` at the current level? On picker row `catRow`?
     bool rowLandable(const ExplHost& host, int row) const;
     bool catLandable(const ExplHost& host, int catRow) const;

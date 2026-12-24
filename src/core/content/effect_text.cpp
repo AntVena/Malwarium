@@ -83,22 +83,22 @@ void expand(EffectText& out, const char* tmpl, const Token* toks, int nToks) {
 }  // namespace
 
 void SpecBuilder::add(const char* label, const char* fmt, ...) {
-    const int cap = static_cast<int>(sizeof(out.rows) / sizeof(out.rows[0]));
-    if (out.count >= cap) return;
-    SpecRow& r = out.rows[out.count++];
-    std::snprintf(r.label, sizeof(r.label), "%s", label);
+    SpecRow* r = next(label);
+    if (!r) return;
     va_list ap;
     va_start(ap, fmt);
-    std::vsnprintf(r.value, sizeof(r.value), fmt, ap);
+    std::vsnprintf(r->value, sizeof(r->value), fmt, ap);
     va_end(ap);
 }
 
-void SpecBuilder::flag(const char* label) {
-    const int cap = static_cast<int>(sizeof(out.rows) / sizeof(out.rows[0]));
-    if (out.count >= cap) return;
+void SpecBuilder::flag(const char* label) { next(label); }
+
+SpecRow* SpecBuilder::next(const char* label) {
+    if (out.count >= static_cast<int>(sizeof(out.rows) / sizeof(out.rows[0]))) return nullptr;
     SpecRow& r = out.rows[out.count++];
+    r = SpecRow{};
     std::snprintf(r.label, sizeof(r.label), "%s", label);
-    r.value[0] = '\0';
+    return &r;
 }
 
 namespace {
@@ -498,6 +498,7 @@ SpecRows specRows(const MoveDef& d) {
     if (d.ransomCashPct)
         s.add(d.kind == MoveDef::Kind::Defend ? "DEMAND" : "+POOL", "%d%%", d.ransomCashPct);
     if (d.lockTurns) s.add("FREEZE", "%d", d.lockTurns);
+    if (d.scrambleTurns) s.add("SCRAMBLE", "%d", d.scrambleTurns);
     if (d.dotDamage) s.add("DOT", "%dx%d", d.dotDamage, d.dotTurns);
     // Leads the steal block: it is the one steal that outlives its own hit, since the
     // pool MOVES rather than the hit landing harder. Short label on purpose: the grid

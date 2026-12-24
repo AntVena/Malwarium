@@ -39,13 +39,7 @@ void Game::stepFragger() {
 void Game::finishFragger() {
     if (fragger_.hits() >= ach::kSafeHandsMinHits && fragger_.caught() > fragger_.hits())
         unlockAchievement(ach::kSafeHands);
-    PlayOutcome o;
-    o.units = fragger_.hits();
-    o.bitsUnits = fragger_.caught();
-    o.won = fragger_.hits() >= kFraggerWinHits;
-    o.score = fragger_.hits() + fragger_.caught();
-    o.scoreMax = kFraggerWinHits;
-    settlePlayedRun(o);
+    settlePlayedRun(fraggerOutcome(fragger_));
 }
 
 }  // namespace mal

@@ -157,7 +157,7 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
         case ArcadeGameKind::Stacker:
         case ArcadeGameKind::Fragger:
             // The two engines a MAINT process can also play, so they start the way MAINT
-            // starts them. FRAGGER is ENDLESS, like the buffer below: kFraggerWinHits is
+            // starts them. FRAGGER is ENDLESS, like the buffer below: kFraggerWinScore is
             // the line the till pays and scores against.
             beginPlayedGame(kind);
             break;

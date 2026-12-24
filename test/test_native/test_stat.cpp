@@ -219,6 +219,29 @@ void test_effect_text_templates_resolve() {
     CHECK(std::strcmp(effectText(probe).c_str(), "{nosuchfield}") == 0);
 }
 
+// A move's readout is what two moves are compared by, so every magnitude a row sets has to
+// change it. Taken off one field at a time, across the whole roster.
+void test_every_move_rider_is_in_its_readout() {
+    static constexpr int MoveDef::* const kRiders[] = {
+        &MoveDef::stackPowerPct,    &MoveDef::stackPowerCap,       &MoveDef::stackDefensePct,
+        &MoveDef::stackDefenseCap,  &MoveDef::armorPiercePct,      &MoveDef::lockTurns,
+        &MoveDef::dotDamage,        &MoveDef::dotTurns,            &MoveDef::stealPowerPct,
+        &MoveDef::stealDefensePct,  &MoveDef::stealSpeedPct,       &MoveDef::stealCurrentHpPct,
+        &MoveDef::stealMaxHpPct,    &MoveDef::shieldPool,          &MoveDef::trapArm,
+        &MoveDef::trapEvasionPct,   &MoveDef::trapReboundPct,      &MoveDef::trapArmorRot,
+        &MoveDef::trapPassiveBonusPct, &MoveDef::replicaSpawnPct,  &MoveDef::speedRefundPct,
+        &MoveDef::poolRetaliateDot, &MoveDef::poolRetaliateTurns,  &MoveDef::scrambleTurns,
+        &MoveDef::ransomCashPct,
+    };
+    for (int i = 0; i < kMovesCount; ++i)
+        for (int MoveDef::* rider : kRiders) {
+            if (kMoves[i].*rider == 0) continue;
+            MoveDef without = kMoves[i];
+            without.*rider = 0;
+            CHECK(std::strcmp(statLine(kMoves[i]).c_str(), statLine(without).c_str()) != 0);
+        }
+}
+
 // A content row's panel is the readout GRID plus the prose (ui/spec_sheet.h), and the
 // two share one band. The grid is reserved first and never cut, so the prose is what
 // overruns, and on the pages with no scroll it loses its tail with no ellipsis and no

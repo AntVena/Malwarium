@@ -87,14 +87,12 @@ void HackerScreen::drawHome(Framebuffer& fb, const HackerHost& host, int cursor)
     drawText(fb, kActiveW - kMargin - textWidth(shakes), y, shakes,
              palColor(Pal::INK_DIM));
     y += kFontH + 4;
-    // Queued sightings not yet flushed to SD, which tells the player to walk soon.
+    // Sightings owed a reward, which an EXPL walk pays out: a full queue says walk soon.
     char queued[24];
     std::snprintf(queued, sizeof(queued), "QUEUED %d/%d", host.networkSightings().pendingCount(),
                   kPendingNetworkQueueCap);
-    const Rgb565 queuedColor = host.networkSightings().pendingCount() >= kPendingNetworkQueueCap
-                                    ? palColor(Pal::WARN)
-                                    : palColor(Pal::INK_DIM);
-    drawText(fb, kMargin, y, queued, queuedColor);
+    drawText(fb, kMargin, y, queued,
+             palColor(host.networkSightings().pendingFull() ? Pal::WARN : Pal::INK_DIM));
     y += kFontH + 6;
 
     // Battery describes the device, so it gets its own line under the operator stats.
@@ -215,16 +213,14 @@ void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
                   static_cast<unsigned long>(op.lifetimeSteps));
     statRow(156, "STEPS", steps, palColor(Pal::INK));
 
-    // QUEUED: sightings waiting in RAM for a walk (EXPL Wi-Fi event) to flush
-    // them into the SD-backed ledger; near kPendingNetworkQueueCap new
-    // sightings start dropping, so this tells the player to walk soon.
+    // QUEUED: sightings waiting in RAM for a walk (EXPL Wi-Fi event) to flush them into
+    // the SD-backed ledger. At the cap each new one pushes the oldest out unrewarded, so
+    // the row warns.
     char queued[16];
     std::snprintf(queued, sizeof(queued), "%d/%d", host.networkSightings().pendingCount(),
                   kPendingNetworkQueueCap);
-    const Rgb565 queuedColor = host.networkSightings().pendingCount() >= kPendingNetworkQueueCap
-                                    ? palColor(Pal::WARN)
-                                    : palColor(Pal::INK);
-    statRow(172, "QUEUED", queued, queuedColor);
+    statRow(172, "QUEUED", queued,
+            palColor(host.networkSightings().pendingFull() ? Pal::WARN : Pal::INK));
 
     // BANDWIDTH: the farming pool, shown n/N with its fill bar so the player
     // reads their farm budget on the operator face. The bar level is the grayscale channel.

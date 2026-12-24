@@ -27,7 +27,7 @@
 // BEFORE it sends STARTED, and the challenger neither fights nor takes a flag without
 // one. Losing every STARTED can cost the world a flag; nothing can make it two.
 //
-// THE SEED IS BOTH COINS (pvpSeedFromCoins, flag_wire.h). The challenger commits to its
+// THE SEED IS BOTH COINS (pvpSeedFromCoins, pvp_coin.h). The challenger commits to its
 // coin before it has seen the target's, and the target sends its own before it has seen
 // the challenger's, so neither side can pick a winning seed. The challenger sends START
 // because it is the side that can compute the seed first.

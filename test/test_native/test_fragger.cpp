@@ -108,7 +108,7 @@ void test_fragger_pace_ramps_to_a_floor() {
     Fragger f = emptyRun();
     CHECK(f.stepMs() == kFraggerStartStepMs);
     int last = f.stepMs();
-    for (int i = 0; i < kFraggerWinHits; ++i) {
+    for (int i = 0; i < kFraggerWinScore; ++i) {
         f.place(0, f.lane(), Fragger::Cell::Fragment);
         CHECK(f.fire() == Fragger::Shot::Hit);
         CHECK(f.stepMs() <= last);
@@ -208,7 +208,7 @@ void test_fragger_cabinet_leaves_the_disk_alone() {
     const int bits = g.bits();
     g.onButton(press(Button::B));                       // START: costs nothing
     CHECK(g.nav() == Game::Nav::Fragger);
-    shootFragments(g, kFraggerWinHits + 5);
+    shootFragments(g, kFraggerWinScore + 5);
     crashRun(g);
     g.onButton(press(Button::B));
 
@@ -216,7 +216,25 @@ void test_fragger_cabinet_leaves_the_disk_alone() {
     CHECK(g.model().fragmentation() == 60);
     CHECK(g.bits() == bits + kArcadePlayBits + kArcadeScoreBits);   // past the line: full
     CHECK(g.arcadeWins(row) == 1);
-    CHECK(g.arcadeBest(row) == kFraggerWinHits + 5);   // the best is unclamped
+    CHECK(g.arcadeBest(row) == kFraggerWinScore + 5);   // the best is unclamped
+}
+
+// The footer counts shots and catches toward one GOAL, so reaching it is the win however the
+// score was made, and one short of it is not.
+void test_fragger_win_is_the_goal_the_footer_shows() {
+    const int row = arcadeGameIndexById("fragger");
+    for (int score : {kFraggerWinScore - 1, kFraggerWinScore}) {
+        Game g{StartMode::Hatched};
+        enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
+        g.onButton(press(Button::B));
+        shootFragments(g, 10);
+        catchFiles(g, score - 10);
+        crashRun(g);
+        CHECK(g.fragger().hits() + g.fragger().caught() == score);
+        g.onButton(press(Button::B));
+        CHECK(g.arcadeBest(row) == score);
+        CHECK(g.arcadeWins(row) == (score >= kFraggerWinScore ? 1 : 0));
+    }
 }
 
 // The fall runs on its own real-ms clock, and that clock reads the run's score: the same
@@ -237,7 +255,7 @@ void test_fragger_cadence_follows_the_score() {
         return -1;
     };
     const int slow = rowsInOneSecond(0);
-    const int fast = rowsInOneSecond(kFraggerWinHits);
+    const int fast = rowsInOneSecond(kFraggerWinScore);
     CHECK(slow >= 1);
     CHECK(fast > slow);
 }

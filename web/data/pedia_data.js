@@ -7263,7 +7263,7 @@ window.PEDIA_DATA = {
       "turns": 1,
       "minStage": "Daemon",
       "desc": "Takes the channel you give orders on - your override reads in a hand you did not write for 3 turns.",
-      "stats": "ATK 8",
+      "stats": "ATK 8 / SCRAMBLE 3",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_SLOT.png"
     },
@@ -7275,7 +7275,7 @@ window.PEDIA_DATA = {
       "turns": 1,
       "minStage": "Daemon",
       "desc": "We are many, and that was always a count - ignores ALL 100% armor, freezes 1 turn, and scrambles for 2.",
-      "stats": "ATK 30 / PIERCE 100% / FREEZE 1",
+      "stats": "ATK 30 / PIERCE 100% / FREEZE 1 / SCRAMBLE 2",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_SLOT.png"
     },

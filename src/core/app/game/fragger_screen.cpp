@@ -5,6 +5,16 @@
 
 namespace mal {
 
+PlayOutcome fraggerOutcome(const Fragger& f) {
+    PlayOutcome o;
+    o.units = f.hits();
+    o.bitsUnits = f.caught();
+    o.won = f.won();
+    o.score = f.score();
+    o.scoreMax = kFraggerWinScore;
+    return o;
+}
+
 void FraggerScreen::onButton(FraggerHost& host, const ButtonEvent& ev) {
     if (host.onGameBriefInput(ev)) return;
     Fragger& f = host.liveFragger();
@@ -33,12 +43,7 @@ void FraggerScreen::onButton(FraggerHost& host, const ButtonEvent& ev) {
 void FraggerScreen::draw(Framebuffer& fb, const FraggerHost& host) const {
     if (host.gameBriefOpen()) { host.drawGameBrief(fb); return; }
     const Fragger& f = host.fragger();
-    PlayOutcome sofar;
-    sofar.units = f.hits();
-    sofar.bitsUnits = f.caught();
-    sofar.score = f.hits() + f.caught();
-    sofar.scoreMax = kFraggerWinHits;
-    drawFraggerBoard(fb, f, host.playHud(sofar), shotLane_, shotRow_);
+    drawFraggerBoard(fb, f, host.playHud(fraggerOutcome(f)), shotLane_, shotRow_);
 }
 
 }  // namespace mal

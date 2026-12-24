@@ -10,7 +10,7 @@
 //
 // ENDLESS. There is no board to clear: every fragment shot and every file caught is worth
 // the same, the fall quickens a little with each shot, and the run goes until a fragment
-// lands. So the score IS the game, and what it buys is the caller's business (Game::settlePlayedRun:
+// lands. So the score IS the game: a run can be won on the files. What it buys is the caller's business (Game::settlePlayedRun:
 // a MAINT process or the arcade till).
 //
 // Kept a plain model (core/model, like stacker/isolation) so the rules can be tested a
@@ -40,15 +40,15 @@ constexpr int kFraggerSpawnPct = 50;
 constexpr int kFraggerFilePct = 35;
 
 // The fall's pace in ms per row, quickening by kFraggerRampMs for every fragment shot.
-// At the start a fragment takes five seconds to cross the disk; kFraggerWinHits in, it
-// reaches the floor, under two: still well above the 110ms the panel is known to
+// At the start a fragment takes five seconds to cross the disk; kFraggerWinScore shots in,
+// it reaches the floor, under two: still well above the 110ms the panel is known to
 // sustain (kStackerStepMs), so no row of the fall is ever skipped on screen.
 constexpr int kFraggerStartStepMs = 500;
 constexpr int kFraggerMinStepMs = 180;
 constexpr int kFraggerRampMs = 8;
-// The run counts as WON once it has shot this many: the fall has reached its floor by
-// then, so the game stops getting harder and starts being a test of how long you hold it.
-constexpr int kFraggerWinHits = (kFraggerStartStepMs - kFraggerMinStepMs) / kFraggerRampMs;
+// The score a run counts as WON at. Set where a run of nothing but shots brings the fall
+// to its floor: past that the game stops getting harder and is a test of how long you hold.
+constexpr int kFraggerWinScore = (kFraggerStartStepMs - kFraggerMinStepMs) / kFraggerRampMs;
 
 class Fragger {
   public:
@@ -74,8 +74,8 @@ class Fragger {
     }
 
     // One row of fall. The bottom row leaves first. A file is written (and CAUGHT if
-    // it lands in the head's lane), a fragment
-    // crashes the run, then everything moves down and a block may enter at the top.
+    // it lands in the head's lane), a fragment crashes the run, then everything moves down
+    // and a block may enter at the top.
     void step() {
         if (state_ != State::Running) return;
         for (int l = 0; l < lanes_; ++l) {
@@ -139,9 +139,11 @@ class Fragger {
     bool running() const { return state_ == State::Running; }
     int lanes() const { return lanes_; }
     int lane() const { return lane_; }
-    int hits() const { return hits_; }           // fragments shot: the score
+    int hits() const { return hits_; }           // fragments shot, which is what sets the pace
     int written() const { return written_; }     // files that landed anywhere
     int caught() const { return caught_; }       // ...of them, under the head
+    int score() const { return hits_ + caught_; }
+    bool won() const { return score() >= kFraggerWinScore; }
     int crashLane() const { return crashLane_; } // where the run ended, -1 while running
     Cell cell(int row, int lane) const {
         if (row < 0 || row >= kFraggerRows || lane < 0 || lane >= lanes_)
