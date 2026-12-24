@@ -166,7 +166,8 @@ void drawMark(Framebuffer& fb, const SpriteData& glyph, const Mark& m, const Pet
     if (x < 0) x = 0;
     if (x > kActiveW - w) x = kActiveW - w;
     drawSpriteFlash(fb,
-                    {glyph, m.frame, x, y, kScaleNum, kScaleDen, 0, m.seat == Seat::Left},
+                    {glyph, m.frame, x, y, kScaleNum, kScaleDen, 0,
+                     m.seat == Seat::Left ? Mirror::Flipped : Mirror::None},
                     {palColor(Pal::INK), 255});
 }
 

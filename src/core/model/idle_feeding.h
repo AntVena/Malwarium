@@ -128,7 +128,7 @@ public:
         const int y = b.y - kIdleFeedMouthRisePx / 2;
         return y < 0 ? 0 : (y > kWanderRiseMax ? kWanderRiseMax : y);
     }
-    static bool faceRight(const Mail& b) { return b.side < 0; }
+    static Facing facing(const Mail& b) { return b.side < 0 ? Facing::Right : Facing::Left; }
 
     // Mid-bite, for the attack pose.
     bool biting() const {

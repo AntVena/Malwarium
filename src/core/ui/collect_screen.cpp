@@ -168,8 +168,8 @@ void drawFoodsScreen(Framebuffer& fb, const ContentRegistry& reg,
                 if (r.eaten[c])
                     drawSpriteTinted(fb, *icon, 0, cx, y, palColor(Pal::INK));
                 else
-                    drawSpriteTinted(fb, *icon, 0, cx, y, palColor(Pal::INK_DIM), 0,
-                                     false, /*alpha=*/90);
+                    drawSpriteTinted(fb, {*icon, 0, cx, y, 1, 1}, palColor(Pal::INK_DIM),
+                                     /*alpha=*/90);
                 // The favourite is a SHAPE, four corner brackets in the cell's air, so it
                 // reads in grayscale and never competes with the eaten/uneaten value.
                 if (r.favourite[c]) {
@@ -211,13 +211,12 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
     const auto isKnown = [&](const MoveDef& m) {
         return moves.owns(m.id) || moves.isInnate(m.id);
     };
-    auto section = [&](const char* label, bool lineHalf) {
+    enum class Half : uint8_t { Line, Common };
+    auto section = [&](const char* label, Half half) {
         std::vector<const MoveDef*> group;
         for (const MoveDef* m : all) {
             if (!m || !moveAllowedForLine(*m, petLine)) continue;
-            const bool isLine = m->line != nullptr;
-            if (isLine != lineHalf) continue;
-            group.push_back(m);
+            if ((m->line ? Half::Line : Half::Common) == half) group.push_back(m);
         }
         if (group.empty()) return;
 
@@ -251,8 +250,8 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
     // index both name it), and what the heading has to say here is which HALF of the
     // roster follows: the moves a pet gets for being what it is, or the pool anyone can
     // win off a wild.
-    section("LINE MOVES", /*lineHalf=*/true);
-    section("COMMON POOL", /*lineHalf=*/false);
+    section("LINE MOVES", Half::Line);
+    section("COMMON POOL", Half::Common);
     return out;
 }
 

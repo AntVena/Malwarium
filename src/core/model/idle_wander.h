@@ -21,6 +21,7 @@
 #include <cstdint>
 
 #include "core/content/defs.h"   // Locomotion
+#include "core/render/sprite.h"   // Facing
 
 namespace mal {
 
@@ -45,10 +46,10 @@ public:
     // laid, with its incubation readout drawn directly above it.
     void park();
     // Head straight for (x, y) at a chase pace instead of taking a trip, turned
-    // `faceRight`, for a flourish that has somewhere the creature must be
+    // `toward`, for a flourish that has somewhere the creature must be
     // (core/model/idle_feeding.h). A floor mover's y stays 0. The next step() rests
     // wherever this left it and then picks a trip of its own.
-    void chase(Locomotion loco, int x, int y, bool faceRight);
+    void chase(Locomotion loco, int x, int y, Facing toward);
 
     int offsetX() const { return x_; }   // logical px, + right of the anchor
     int offsetY() const { return y_; }   // logical px above the shelf, never below it
@@ -67,10 +68,10 @@ public:
     // a creature spends most of its life parked between trips, and a heading that
     // collapsed to a default the instant it arrived would snap the sprite round at the
     // end of every walk. It holds the last direction it actually moved in, so a pet
-    // resting faces the way it came. True until something has moved it: nothing has a
+    // resting faces the way it came. Right until something has moved it: nothing has a
     // heading before its first trip, and rightward is the direction the roster's own
     // seat convention treats as forward (core/render/sprite.h).
-    bool headingRight() const { return headingRight_; }
+    Facing heading() const { return heading_; }
 
     // Whether this mover's pose carries the shelf bob on top of the drift. Two movers
     // skip it: a swimmer already moves continuously, so a bob would read as jitter,
@@ -96,7 +97,7 @@ private:
     int x_ = 0, y_ = 0;             // where the anchor is now
     int targetX_ = 0, targetY_ = 0; // ...and where this trip is taking it
     int rest_ = 0;                  // heartbeats left parked before the next trip
-    bool headingRight_ = true;      // last direction actually travelled; see headingRight()
+    Facing heading_ = Facing::Right;   // last direction actually travelled; see heading()
     Locomotion loco_ = Locomotion::Walk;
     uint32_t rng_ = 0x2545f491u;
 };

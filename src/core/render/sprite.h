@@ -26,6 +26,9 @@ class Framebuffer;
 // opponent asks spriteMirrorToFace() below which way to turn it.
 enum class Facing : uint8_t { None = 0, Right, Left };
 
+// Whether a draw turns the sheet round inside its own cell.
+enum class Mirror : uint8_t { None, Flipped };
+
 // A sprite sheet: a grid of `rows` rows stacked vertically, each row a
 // horizontal strip of `frames` cells sized `frameW` x `h`. `rgb`/`a` are
 // sheetW(=frameW*frames) x (h*rows), row-major top-to-bottom; `a` is 0..255.
@@ -156,29 +159,28 @@ inline uint8_t spriteTileIndexAt(const SpriteData& s, int px, int py) {
 // away from its seat the moment it turns round. The WIDTH is the same either way, so a
 // caller measuring only the span (seatWidth, ui/combat_screen.cpp) needs no flag.
 inline bool spriteHasContentSpan(const SpriteData& s) { return s.contentX1 > s.contentX0; }
-inline int spriteContentX0(const SpriteData& s, bool mirror = false) {
+inline int spriteContentX0(const SpriteData& s, Mirror mirror = Mirror::None) {
     if (!spriteHasContentSpan(s)) return 0;
-    return mirror ? s.frameW - s.contentX1 : s.contentX0;
+    return mirror == Mirror::Flipped ? s.frameW - s.contentX1 : s.contentX0;
 }
-inline int spriteContentX1(const SpriteData& s, bool mirror = false) {
+inline int spriteContentX1(const SpriteData& s, Mirror mirror = Mirror::None) {
     if (!spriteHasContentSpan(s)) return s.frameW;
-    return mirror ? s.frameW - s.contentX0 : s.contentX1;
+    return mirror == Mirror::Flipped ? s.frameW - s.contentX0 : s.contentX1;
 }
 
-// Does drawing `s` so that it looks toward `faceRight` need the horizontal mirror? An
-// undeclared sheet (Facing::None) answers false and is drawn exactly as stored, so a
-// front-on creature, an icon or a panel is never turned round by a caller that asks.
-inline bool spriteMirrorToFace(const SpriteData& s, bool faceRight) {
-    if (s.facing == Facing::None) return false;
-    return (s.facing == Facing::Right) != faceRight;
+// The mirror that draws `s` looking `toward`. An undeclared sheet (Facing::None) answers
+// None and is drawn exactly as stored, so a front-on creature, an icon or a panel is
+// never turned round by a caller that asks.
+inline Mirror spriteMirrorToFace(const SpriteData& s, Facing toward) {
+    return s.facing == Facing::None || s.facing == toward ? Mirror::None : Mirror::Flipped;
 }
 
 // The SHEET column a frame's own column `col` reads from. This is the whole of what a
 // mirror is: every blitter walks its DESTINATION unchanged and only sources from the
 // far side of the cell, so nothing that is keyed to a screen position (a dissolve's
 // scatter, a shred row's slide) has to know a sprite turned round.
-inline int spriteSrcX(const SpriteData& s, int frame, int col, bool mirror) {
-    return frame * s.frameW + (mirror ? s.frameW - 1 - col : col);
+inline int spriteSrcX(const SpriteData& s, int frame, int col, Mirror mirror) {
+    return frame * s.frameW + (mirror == Mirror::Flipped ? s.frameW - 1 - col : col);
 }
 
 // One cell of a sheet, placed: its top-left at (x, y) in active space, scaled num/den,
@@ -190,7 +192,7 @@ struct PlacedSprite {
     int x, y;
     int num, den;
     int row = 0;
-    bool mirror = false;
+    Mirror mirror = Mirror::None;
 
     int w() const { return s.frameW * num / den; }
     int h() const { return s.h * num / den; }
@@ -259,13 +261,11 @@ void drawSprite(Framebuffer& fb, const SpriteData& s, int frame, int x, int y,
 // Callers pass a colour from core/ui/theme.h, never a literal, and only where the
 // screen already states the same meaning some other way. See that file's rule.
 //
-// `mirror` turns the glyph (spriteSrcX below) and `alpha` scales the coverage it is
-// blended at, 255 being the sprite's own. Both exist for the combat screen's strike
-// marks (ui/combat_screen.cpp): a mark is drawn as though the blow travels right and is
-// turned for one going the other way, and it fades as it crosses the lane.
+// The placed form also turns and scales the shape, and `alpha` scales the coverage it is
+// blended at, 255 being the sprite's own.
 void drawSpriteTinted(Framebuffer& fb, const SpriteData& s, int frame, int x, int y,
-                      Rgb565 tint, int row = 0, bool mirror = false,
-                      uint8_t alpha = 255);
+                      Rgb565 tint);
+void drawSpriteTinted(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t alpha);
 
 // Same, but nearest-neighbour upscaled by num/den (the creature/pixel-art
 // path of the hybrid model).
@@ -278,9 +278,9 @@ struct SpriteFlash {
     uint8_t amt = 0;
 };
 
-// Same as drawSpriteUpscaled, but each visible pixel takes `flash` before blending: the sprite's own alpha mask still carries the silhouette, so
-// this reads as a "hit shader" flash of the creature's shape rather than a
-// new animation frame. An amt of 0 is just drawSpriteUpscaled.
+// Same as drawSpriteUpscaled, but each visible pixel takes `flash` before blending: the
+// sprite's own alpha mask still carries the silhouette, so this reads as a "hit shader"
+// flash of the creature's shape rather than a new animation frame. An amt of 0 is just drawSpriteUpscaled.
 void drawSpriteFlash(Framebuffer& fb, const PlacedSprite& at, SpriteFlash flash);
 
 // Idle-loop frame for a creature sprite, clamped to what the sheet actually has:

@@ -93,12 +93,12 @@ enum class StageSeat : uint8_t { Local, Rival };
 
 struct SeatBand {
     int x, w;
-    bool faceRight;
+    Facing looks;
     int midX() const { return x + w / 2; }
 };
 SeatBand bandOf(const CombatStage& stage, StageSeat seat) {
-    return seat == StageSeat::Local ? SeatBand{stage.localX, stage.localW, true}
-                                    : SeatBand{stage.rivalX, stage.rivalW, false};
+    return seat == StageSeat::Local ? SeatBand{stage.localX, stage.localW, Facing::Right}
+                                    : SeatBand{stage.rivalX, stage.rivalW, Facing::Left};
 }
 
 // A sheet seated so its drawing starts at the seat's band, bottom-anchored on the shelf.
@@ -112,7 +112,7 @@ SeatBand bandOf(const CombatStage& stage, StageSeat seat) {
 // it turns.
 PlacedSprite seated(const SpriteData& s, const CombatStage& stage, StageSeat seat) {
     const SeatBand band = bandOf(stage, seat);
-    const bool mirror = spriteMirrorToFace(s, band.faceRight);
+    const Mirror mirror = spriteMirrorToFace(s, band.looks);
     const int x = band.x - scaleUp(spriteContentX0(s, mirror), stage.num, stage.den);
     return {s, 0, x, kSpriteShelf - s.h * stage.num / stage.den, stage.num, stage.den, 0,
             mirror};
@@ -186,7 +186,7 @@ bool workedUp(int beat) { return beat >= 0 && beat < kWorkedUpPeriod; }
 void drawWorkedUp(Framebuffer& fb, const SpriteData& s, const CombatStage& stage,
                   StageSeat seat, int beat) {
     const SeatBand band = bandOf(stage, seat);
-    const bool mirror = spriteMirrorToFace(s, band.faceRight);
+    const Mirror mirror = spriteMirrorToFace(s, band.looks);
     const int grow = kWorkedUpPeriod - 1;
     const int n = stage.num * (grow + beat), d = stage.den * grow;
     const int w = seatWidth(&s, n, d);
@@ -325,22 +325,21 @@ bool hurtPoseEarned(const Combatant& target, int damage) {
     return target.lockedTurnsLeft > 0 || heavyHit(target, damage);
 }
 
-// Pose precedence and its reasoning are on the declaration (combat_screen.h).
-const AnimClip* fightPose(const Combatant& c, bool takingHit, bool swinging,
-                          const SpriteData* sprite) {
+// The fallbacks and their reasoning are on the declaration (combat_screen.h).
+const AnimClip* fightPose(const Combatant& c, FighterAct act, const SpriteData* sprite) {
     if (!c.creature) {
         // A wild's two poses, read off its sheet's rows. One frame each and held: a wild
         // stands still and lunges, it does not breathe through its attack frame.
         static constexpr AnimClip kWildIdle{"idle", 0, 1, 1};
         static constexpr AnimClip kWildAttack{"attack", 1, 1, 1};
         if (!sprite || sprite->rows < 2) return nullptr;
-        return swinging ? &kWildAttack : &kWildIdle;
+        return act == FighterAct::Swing ? &kWildAttack : &kWildIdle;
     }
-    if (takingHit)
-        if (const AnimClip* hurt = c.creature->clip("hurt")) return hurt;
-    if (swinging)
-        if (const AnimClip* attack = c.creature->clip("attack")) return attack;
-    return c.creature->clip("idle");
+    const char* authored = act == FighterAct::Flinch  ? "hurt"
+                           : act == FighterAct::Swing ? "attack"
+                                                      : "idle";
+    const AnimClip* pose = c.creature->clip(authored);
+    return pose ? pose : c.creature->clip("idle");
 }
 
 // The seating rule and why it is this one are on the declaration (combat_screen.h).
@@ -422,9 +421,10 @@ void drawStrikeMark(Framebuffer& fb, const CombatStage& stage, int dir, int beat
     const int x = from + dir * travel * beat / (kAttackHopPeriod - 1);
     const uint8_t a =
         static_cast<uint8_t>(255 * (kAttackHopPeriod - beat) / kAttackHopPeriod);
-    drawSpriteTinted(fb, s, mark.variant % std::max(1, s.frames), x,
-                     strikeY(stage.num, stage.den) - s.h / 2, palColor(Pal::INK), /*row=*/0,
-                     spriteMirrorToFace(s, /*faceRight=*/dir > 0), a);
+    drawSpriteTinted(fb, {s, mark.variant % std::max(1, s.frames), x,
+                          strikeY(stage.num, stage.den) - s.h / 2, 1, 1, /*row=*/0,
+                          spriteMirrorToFace(s, dir > 0 ? Facing::Right : Facing::Left)},
+                     palColor(Pal::INK), a);
 }
 
 // Impact "punch" cue (no new art/frames): the side that just took a hit flashes white,
@@ -830,6 +830,14 @@ struct CombatFrame {
     // kScaleNum/kScaleDen, so the wide shot pulls the whole picture back together
     // instead of shrinking the creatures inside chrome that stayed where it was.
     CombatStage stage;
+
+    const Combatant& at(StageSeat seat) const { return seat == StageSeat::Local ? pl : en; }
+    const SpriteData* spriteAt(StageSeat seat) const {
+        return seat == StageSeat::Local ? localSprite : rivalSprite;
+    }
+    // Whose exchange the last one was, and who took it.
+    StageSeat actor() const { return lastByLocal ? StageSeat::Local : StageSeat::Rival; }
+    StageSeat target() const { return lastByLocal ? StageSeat::Rival : StageSeat::Local; }
 };
 
 CombatFrame combatFrame(const Combat& combat, const CombatView& v) {
@@ -936,77 +944,80 @@ void drawRivalGauge(Framebuffer& fb, const CombatFrame& f) {
     }
 }
 
-// What the last exchange does to the two bodies on the stage this beat.
-struct StageCues {
-    bool hitLanded;
-    int rivalHitBeat, localHitBeat;
-    // Whether the hit that just landed is one the TARGET answers with its body: the
-    // authored pose (hurtPoseEarned), held for the impact's period.
-    bool rivalHurt, localHurt;
-    uint8_t rivalWindup, localWindup;
-    uint8_t rivalImpact, localImpact;
-    bool struck;
-    int hopDir;
-    int rivalMotion, localMotion;
-    bool swinging;
-    AbsorbPhase outroPhase;
-    bool absorbing;
-    int rivalWorkedUp, localWorkedUp;
+// What the last exchange does to one body on the stage this beat.
+struct SeatCues {
+    int hitBeat = -1;    // beats since the hit that just landed on it, -1 for none
+    FighterAct act = FighterAct::Idle;
+    uint8_t windup = 0, impact = 0;
+    int motion = 0;      // its whole offset from its seat
+    int workedUp = -1;   // beats since it seized a move, -1 for none
+
+    // Wind-up charges toward WARN and impact snaps toward INK: the two cues differ in
+    // ramp direction AND in hue, and the pair that is live wins on magnitude alone.
+    SpriteFlash flash() const {
+        return {palColor(impact >= windup ? Pal::INK : Pal::WARN), std::max(windup, impact)};
+    }
 };
 
-StageCues stageCues(const CombatFrame& f) {
+// Which way a blow by the fighter in `seat` travels: at the other one.
+int strikeDir(StageSeat seat) { return seat == StageSeat::Local ? +1 : -1; }
+
+SeatCues seatCues(const CombatFrame& f, StageSeat seat) {
     const Combat& combat = f.combat;
-    const CombatView& v = f.v;
-    StageCues c{};
+    const int beat = f.v.hitBeat;
+    const Combatant& c = f.at(seat);
+    SeatCues cues;
     // A landed, non-charge hit shoves its TARGET (not the actor) away from whoever just
     // hit it, so the recoil direction is fixed by the seat the target is in, not by who
     // attacked.
-    c.hitLanded = combat.lastDamage() > 0 && !combat.lastWasCharge();
-    c.rivalHitBeat = (c.hitLanded && f.lastByLocal) ? v.hitBeat : -1;
-    c.localHitBeat = (c.hitLanded && !f.lastByLocal) ? v.hitBeat : -1;
-    // The flash and the damage popup ask neither of these and fire for every landed hit;
-    // the pose and the knock-back that carries it (heavyHit) are earned.
-    c.rivalHurt = hurtPoseEarned(f.en, combat.lastDamage()) && c.rivalHitBeat >= 0 &&
-                  c.rivalHitBeat < kImpactPeriod;
-    c.localHurt = hurtPoseEarned(f.pl, combat.lastDamage()) && c.localHitBeat >= 0 &&
-                  c.localHitBeat < kImpactPeriod;
-    const int rivalShoveBeat = heavyHit(f.en, combat.lastDamage()) ? c.rivalHitBeat : -1;
-    const int localShoveBeat = heavyHit(f.pl, combat.lastDamage()) ? c.localHitBeat : -1;
-    // Wind-up charges toward WARN and impact snaps toward INK: the two cues differ in
-    // ramp direction AND in hue, and the pair that is live wins on magnitude alone.
-    c.rivalWindup = windupFlashAmt(f.en.channelMoveIdx >= 0, v.animBeat);
-    c.localWindup = windupFlashAmt(f.pl.channelMoveIdx >= 0, v.animBeat);
-    c.rivalImpact = impactFlashAmt(c.rivalHitBeat);
-    c.localImpact = impactFlashAmt(c.localHitBeat);
+    const bool hitLanded = combat.lastDamage() > 0 && !combat.lastWasCharge();
+    if (hitLanded && f.target() == seat) cues.hitBeat = beat;
+    cues.windup = windupFlashAmt(c.channelMoveIdx >= 0, f.v.animBeat);
+    cues.impact = impactFlashAmt(cues.hitBeat);
+
+    // The flash and the damage popup fire for every landed hit; the pose and the knock-back
+    // that carries it (heavyHit) are earned. The swing window is the hop's own, so an
+    // authored attack clip runs exactly as long as the lunge that carries it: one motion,
+    // not a pose that outlives its nudge.
+    if (f.actor() == seat && combat.lastWasStrike() && beat >= 0 && beat < kAttackHopPeriod)
+        cues.act = FighterAct::Swing;
+    else if (cues.hitBeat >= 0 && cues.hitBeat < kImpactPeriod &&
+             hurtPoseEarned(c, combat.lastDamage()))
+        cues.act = FighterAct::Flinch;
+
     // Attacker-forward / target-back hop: any resolved STRIKE, landed or fully absorbed
-    // (see attackHopPx above for why one dir/beat pair covers both sprites).
-    c.struck = combat.lastWasStrike();
-    c.hopDir = f.lastByLocal ? +1 : -1;
-    const int hop = attackHopPx(c.struck ? v.hitBeat : -1, c.hopDir);
-    // Each fighter's whole offset from its seat this beat, held on canvas: the lunge and
-    // the recoil push the same way, and outward is the direction the stage has the least
-    // of (heldOnStage, combat_screen.h).
-    c.rivalMotion = heldOnStage(impactNudgePx(rivalShoveBeat, +1) + hop,
-                                f.stage.rivalX, f.stage.rivalW, /*outward=*/+1);
-    c.localMotion = heldOnStage(impactNudgePx(localShoveBeat, -1) + hop,
-                                f.stage.localX, f.stage.localW, /*outward=*/-1);
-    // The swing window is the hop's own, so an authored attack clip runs exactly as long
-    // as the lunge that carries it: one motion, not a pose that outlives its nudge.
-    c.swinging = c.struck && v.hitBeat >= 0 && v.hitBeat < kAttackHopPeriod;
-    // The beaten rival's outro takes its seat when one is running. See CombatOutro
-    // (combat_screen.h) for why the two dissolves mean different things.
-    c.outroPhase = absorbPhase(v.outro.beat, kAbsorbLeadBeats, kAbsorbBeats);
-    c.absorbing = v.outro.kind == CombatOutro::Kind::Absorb;
+    // (see attackHopPx above for why one dir/beat pair covers both sprites). It and the
+    // recoil push the same way, and outward is the direction the stage has the least of
+    // (heldOnStage, combat_screen.h).
+    const int hop = attackHopPx(combat.lastWasStrike() ? beat : -1, strikeDir(f.actor()));
+    const int outward = -strikeDir(seat);
+    const int shoveBeat = heavyHit(c, combat.lastDamage()) ? cues.hitBeat : -1;
+    const SeatBand band = bandOf(f.stage, seat);
+    cues.motion = heldOnStage(impactNudgePx(shoveBeat, outward) + hop, band.x, band.w, outward);
+
     const Seizure& seizure = combat.lastSeizure();
-    const bool seizedByLocal = seizure.happened && seizure.onPlayer != f.flip;
-    c.rivalWorkedUp = seizure.happened && !seizedByLocal ? v.hitBeat : -1;
-    c.localWorkedUp = seizedByLocal ? v.hitBeat : -1;
-    return c;
+    const StageSeat seizer = seizure.onPlayer != f.flip ? StageSeat::Local : StageSeat::Rival;
+    if (seizure.happened && seizer == seat) cues.workedUp = beat;
+    return cues;
 }
 
-// The flash colour for whichever cue is live: impact snaps to INK, a wind-up charges WARN.
-Rgb565 cueColor(uint8_t impact, uint8_t windup) {
-    return palColor(impact >= windup ? Pal::INK : Pal::WARN);
+struct StageCues {
+    SeatCues local, rival;
+    // The beaten rival's outro takes its seat when one is running. See CombatOutro
+    // (combat_screen.h) for why the two dissolves mean different things.
+    AbsorbPhase outroPhase;
+    bool absorbing;
+
+    const SeatCues& at(StageSeat seat) const {
+        return seat == StageSeat::Local ? local : rival;
+    }
+};
+
+StageCues stageCues(const CombatFrame& f) {
+    const CombatOutro& outro = f.v.outro;
+    return {seatCues(f, StageSeat::Local), seatCues(f, StageSeat::Rival),
+            absorbPhase(outro.beat, kAbsorbLeadBeats, kAbsorbBeats),
+            outro.kind == CombatOutro::Kind::Absorb};
 }
 
 // The rival's seat: its live sprite, its flock, or its outro dissolve, which IS the
@@ -1025,22 +1036,21 @@ void drawRivalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
         // No sprite branch below can run for it, and none has to: the flock's own MOOD is
         // what a hit and a defeat look like here (Game::guardianFlockMood), which is why
         // there is nothing for the outro's dissolve to take apart.
-        const uint8_t flash = std::max(c.rivalWindup, c.rivalImpact);
-        drawSwarm(fb, *v.rivalSwarm, stage.rivalX + c.rivalMotion,
+        const SpriteFlash flash = c.rival.flash();
+        drawSwarm(fb, *v.rivalSwarm, stage.rivalX + c.rival.motion,
                   kSpriteShelf - kSwarmSeatH, kSwarmSeatW, kSwarmSeatH,
-                  flash > 0 ? cueColor(c.rivalImpact, c.rivalWindup) : palColor(Pal::ACCENT),
+                  flash.amt > 0 ? flash.color : palColor(Pal::ACCENT),
                   palColor(Pal::INK_DIM));
     } else if (v.outro.kind == CombatOutro::Kind::None && rivalSprite &&
-               workedUp(c.rivalWorkedUp)) {
-        drawWorkedUp(fb, *rivalSprite, stage, StageSeat::Rival, c.rivalWorkedUp);
+               workedUp(c.rival.workedUp)) {
+        drawWorkedUp(fb, *rivalSprite, stage, StageSeat::Rival, c.rival.workedUp);
     } else if (v.outro.kind == CombatOutro::Kind::None) {
         if (!rivalSprite) return;
         FighterLook look;
         look.animBeat = v.animBeat;
-        look.flash = {cueColor(c.rivalImpact, c.rivalWindup),
-                      std::max(c.rivalWindup, c.rivalImpact)};
-        look.xNudge = c.rivalMotion;
-        look.pose = fightPose(f.en, c.rivalHurt, c.swinging && !f.lastByLocal, rivalSprite);
+        look.flash = c.rival.flash();
+        look.xNudge = c.rival.motion;
+        look.pose = fightPose(f.en, c.rival.act, rivalSprite);
         look.glitch = wearsGlitch(f.en);
         drawFighter(fb, seated(*rivalSprite, stage, StageSeat::Rival), look);
     } else if (rivalSprite) {
@@ -1065,8 +1075,8 @@ void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     const CombatView& v = f.v;
     const CombatStage& stage = f.stage;
     if (!f.localSprite) return;
-    if (!c.absorbing && workedUp(c.localWorkedUp)) {
-        drawWorkedUp(fb, *f.localSprite, stage, StageSeat::Local, c.localWorkedUp);
+    if (!c.absorbing && workedUp(c.local.workedUp)) {
+        drawWorkedUp(fb, *f.localSprite, stage, StageSeat::Local, c.local.workedUp);
         return;
     }
     // FX_CAMO. A pet holding a move borrowed from another line wears the colours of
@@ -1078,14 +1088,13 @@ void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     // leaving goes with it, so one borrowed set dissolves into the next instead of
     // detouring through the pet's own.
     const CamoWear camo{v.camo.ramp, v.camo.level, &v.camo.leaving};
-    const uint8_t cue = std::max(c.localWindup, c.localImpact);
-    const bool eating = c.absorbing && c.outroPhase.flash >= cue;
+    const SpriteFlash cue = c.local.flash();
+    const bool eating = c.absorbing && c.outroPhase.flash >= cue.amt;
     FighterLook look;
     look.animBeat = v.animBeat;
-    look.flash = {eating ? palColor(Pal::ACCENT) : cueColor(c.localImpact, c.localWindup),
-                  c.absorbing ? std::max(c.outroPhase.flash, cue) : cue};
-    look.xNudge = c.localMotion;
-    look.pose = fightPose(f.pl, c.localHurt, c.swinging && f.lastByLocal, f.localSprite);
+    look.flash = eating ? SpriteFlash{palColor(Pal::ACCENT), c.outroPhase.flash} : cue;
+    look.xNudge = c.local.motion;
+    look.pose = fightPose(f.pl, c.local.act, f.localSprite);
     look.glitch = wearsGlitch(f.pl);
     drawFighter(fb, seated(*f.localSprite, stage, StageSeat::Local), look, &camo);
 }
@@ -1116,7 +1125,7 @@ int replicaSpan(int bandW, const CombatStage& stage) {
 void drawReplicaRow(Framebuffer& fb, const CombatFrame& f, const StageCues& cues,
                     StageSeat seat) {
     const bool local = seat == StageSeat::Local;
-    const Combatant& c = local ? f.pl : f.en;
+    const Combatant& c = f.at(seat);
     // WormKill names its side in Combat's player_/enemy_ terms, so it is rebound to the
     // local/rival roles the same way everything else on this screen is.
     const WormKill& kill = f.combat.lastWormKill();
@@ -1125,8 +1134,7 @@ void drawReplicaRow(Framebuffer& fb, const CombatFrame& f, const StageCues& cues
                        f.v.hitBeat < kReplicaDeathPeriod;
     const int n = c.wormReplicaCount + (dying ? 1 : 0);
     if (n <= 0) return;
-    const bool attacking = cues.swinging && f.lastByLocal == local;
-    const int base = attacking ? kReplicaAttackFrame : kReplicaIdleFrame;
+    const int base = cues.at(seat).act == FighterAct::Swing ? kReplicaAttackFrame : kReplicaIdleFrame;
     const SeatBand band = bandOf(f.stage, seat);
     const int span = replicaSpan(band.w, f.stage);
     const int frontX = local ? band.x + band.w : band.x;
@@ -1186,23 +1194,21 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     // The strike mark, in the lane the seating reserved for it: who is hitting whom, in
     // the direction the blow travels. Drawn over the replicas, since a copy taking the
     // hit is still that hit landing.
-    if (c.swinging) {
+    if (c.at(f.actor()).act == FighterAct::Swing) {
         // The ACTOR decides WHICH mark (what was swung); the fight's swing count decides
         // which half of its pair, so this blow never repeats the one before it.
-        const StrikeMark mark = strikeMark(*f.v.content, f.lastByLocal ? f.pl : f.en,
+        const StrikeMark mark = strikeMark(*f.v.content, f.at(f.actor()),
                                            f.combat.strikeCount());
-        drawStrikeMark(fb, stage, c.hopDir, f.v.hitBeat, mark);
+        drawStrikeMark(fb, stage, strikeDir(f.actor()), f.v.hitBeat, mark);
     }
     // The wind-up countdown, over whichever fighter is charging: the same marker on both
     // sides, so "a hit is being wound up, by that one, N turns out" reads without colour.
-    if (f.en.channelMoveIdx >= 0)
-        drawWindupMark(fb, bandOf(stage, StageSeat::Rival).midX(),
-                       fighterHeadY(f.rivalSprite, stage), f.en.channelLeft,
-                       channelTurns(f.en));
-    if (f.pl.channelMoveIdx >= 0)
-        drawWindupMark(fb, bandOf(stage, StageSeat::Local).midX(),
-                       fighterHeadY(f.localSprite, stage), f.pl.channelLeft,
-                       channelTurns(f.pl));
+    for (const StageSeat seat : {StageSeat::Rival, StageSeat::Local}) {
+        const Combatant& fighter = f.at(seat);
+        if (fighter.channelMoveIdx >= 0)
+            drawWindupMark(fb, bandOf(stage, seat).midX(), fighterHeadY(f.spriteAt(seat), stage),
+                           fighter.channelLeft, channelTurns(fighter));
+    }
 }
 
 // The damage popup, over whoever just took it. Floated off the TARGET's own head, on the
@@ -1214,11 +1220,9 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
 // the word HELD and the pool's green rather than damage red: the tag, not the colour,
 // is what makes the two readable apart in grayscale.
 void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
-    const int popRise = damagePopRise(c.hitLanded ? f.v.hitBeat : -1);
+    const int popRise = damagePopRise(c.at(f.target()).hitBeat);
     if (popRise < 0) return;
-    const bool onRival = f.lastByLocal;         // the target is whoever did NOT swing
-    const SpriteData* hitSprite = onRival ? f.rivalSprite : f.localSprite;
-    const SeatBand band = bandOf(f.stage, onRival ? StageSeat::Rival : StageSeat::Local);
+    const SeatBand band = bandOf(f.stage, f.target());
     const bool held = f.combat.lastRansomed();
     char dmg[16];
     std::snprintf(dmg, sizeof(dmg), held ? "HELD %d" : "-%d", f.combat.lastDamage());
@@ -1227,7 +1231,7 @@ void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) 
     // midpoint can sit past a screen edge, and a tall one's head reaches the header.
     const int x = std::max(kMargin,
                            std::min(kActiveW - kMargin - w, band.midX() - w / 2));
-    const int y = std::max(kCombatPanelTop + 2, fighterHeadY(hitSprite, f.stage) - 6 - popRise);
+    const int y = std::max(kCombatPanelTop + 2, fighterHeadY(f.spriteAt(f.target()), f.stage) - 6 - popRise);
     drawText(fb, x, y, dmg, palColor(held ? Pal::CALM : Pal::HOT));
 }
 

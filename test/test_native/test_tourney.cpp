@@ -415,7 +415,7 @@ void test_tourney_screen_copy_fits_its_panel() {
     for (const CreatureDef* c : reg().allCreatures()) {
         const SpriteData* s = reg().creatureSprite(*c);
         if (!s) continue;
-        for (bool mirror : {false, true}) {
+        for (const Mirror mirror : {Mirror::None, Mirror::Flipped}) {
             const int w = dockCardW(s, mirror);
             if (w < narrowest) narrowest = w;
         }

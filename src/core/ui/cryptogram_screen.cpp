@@ -66,7 +66,7 @@ void drawChar(Framebuffer& fb, int x, int y, char ch, Rgb565 c) {
 //   * everything else (punctuation, digits, the spaces between words) is dim ink and
 //     is neither. It is never hidden: the rhythm of the sentence is what a cryptogram is
 //     solved off, and hiding a comma would only make the board a word count.
-void drawGrid(Framebuffer& fb, const Cryptogram& c, bool failed) {
+void drawGrid(Framebuffer& fb, const Cryptogram& c) {
     for (int i = 0; i < c.length(); ++i) {
         const uint8_t col = c.col(i);
         if (col == kCryptogramHiddenCol) continue;   // a space the wrap swallowed
@@ -83,7 +83,7 @@ void drawGrid(Framebuffer& fb, const Cryptogram& c, bool failed) {
         // A lost board shows the misplacement and nothing else. Revealing the answer
         // would be a kindness that costs the retry everything: the same quote comes
         // back one rung easier, and it is not a puzzle if it has already been read.
-        if (failed && i == c.wrongCell()) {
+        if (c.failed() && i == c.wrongCell()) {
             fb.fillRect(x, y - 1, kCellW, kFontH + 2, palColor(Pal::HOT));
             drawChar(fb, x, y, c.wrongLetter(), palColor(Pal::PAPER));
             continue;
@@ -111,12 +111,12 @@ void drawCellCursor(Framebuffer& fb, const Cryptogram& c, int beat) {
 // pool shrinking IS the progress bar. The focused tile is FILLED while the player is
 // choosing and merely OUTLINED once they have taken it: fill versus outline is a shape
 // channel, so which of the two picks is live survives the grayscale gate.
-void drawPool(Framebuffer& fb, const Cryptogram& c, bool running) {
+void drawPool(Framebuffer& fb, const Cryptogram& c) {
     const bool inHand = c.stage() == Cryptogram::Stage::PickCell;
     for (int i = 0; i < c.poolSize() && i < kCryptogramPoolMax; ++i) {
         const int x = kPoolX + (i % kPoolCols) * kTilePitchX;
         const int y = kPoolY + (i / kPoolCols) * kTilePitchY;
-        const bool focused = running && i == c.poolCursor();
+        const bool focused = c.running() && i == c.poolCursor();
         Rgb565 ink = palColor(Pal::INK);
         if (focused && !inHand) {
             fb.fillRect(x, y, kTileW, kTileH, palColor(Pal::ACCENT));
@@ -125,7 +125,7 @@ void drawPool(Framebuffer& fb, const Cryptogram& c, bool running) {
             strokeRect(fb, x, y, kTileW, kTileH, 1, palColor(Pal::ACCENT));
         } else {
             strokeRect(fb, x, y, kTileW, kTileH, 1, palColor(Pal::TRACK));
-            if (!running) ink = palColor(Pal::INK_DIM);
+            if (!c.running()) ink = palColor(Pal::INK_DIM);
         }
         drawChar(fb, x + 3, y + 3, c.poolLetter(i), ink);
     }
@@ -136,7 +136,7 @@ void drawPool(Framebuffer& fb, const Cryptogram& c, bool running) {
 void drawCryptogramBoard(Framebuffer& fb, const Cryptogram& c, const CryptogramView& v) {
     const bool running = c.running();
     const bool solved = c.solved();
-    const bool failed = !running && !solved;
+    const bool failed = c.failed();
 
     // The header states the difficulty because it is also the promise: a board lost at
     // HARD comes back at MEDIUM. On a cabinet the dial set the opening instead, and the
@@ -144,7 +144,7 @@ void drawCryptogramBoard(Framebuffer& fb, const Cryptogram& c, const CryptogramV
     drawHeaderBand(fb, "DECRYPTOGRAM", v.arcade ? "ARCADE" : cryptogramTierName(v.tier),
                    palColor(Pal::INK_DIM));
 
-    drawGrid(fb, c, failed);
+    drawGrid(fb, c);
     if (running && c.stage() == Cryptogram::Stage::PickCell) drawCellCursor(fb, c, v.beat);
 
     // The attribution, under the quote's own last row rather than the grid's: a short
@@ -205,7 +205,7 @@ void drawCryptogramBoard(Framebuffer& fb, const Cryptogram& c, const CryptogramV
         drawTextMarquee(fb, kMargin, kPrizeY2, kActiveW - 2 * kMargin, line2, line2Col,
                         v.beat, Overflow::Scroll);
 
-    drawPool(fb, c, running);
+    drawPool(fb, c);
 
     // A/C are the cursor's two directions in both stages, so the chord is what a cancel
     // would normally be, and a board with no way off it has to say so where the

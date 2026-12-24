@@ -30,6 +30,7 @@
 
 #include <cstdint>
 
+#include "core/render/sprite.h"   // Mirror
 #include "core/content/content_tournament.h"
 #include "core/render/canvas.h"   // kActiveW / kActiveH: the foot is pinned to them
 #include "core/render/font.h"
@@ -171,12 +172,12 @@ bool dockFaceoffFits(uint8_t alive);
 // right margin, and bottom-anchored so its feet land on the plank. Seating by the
 // content band rather than by the cell is what stops a creature padded to one side
 // of its sheet standing that padding's width off its own mark.
-int dockSeatX(const SpriteData& s, bool mirror);
+int dockSeatX(const SpriteData& s, Mirror mirror);
 int dockSeatY(const SpriteData& s);
 
 // The width left for the copy beside a seated fighter: the gap from the left margin
 // to the near edge of its drawing. Answers the full width when there is no drawing.
-int dockCardW(const SpriteData* s, bool mirror);
+int dockCardW(const SpriteData* s, Mirror mirror);
 
 // --- The tree ------------------------------------------------------------------
 

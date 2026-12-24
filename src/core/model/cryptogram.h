@@ -120,6 +120,7 @@ class Cryptogram {
     State state() const { return state_; }
     bool running() const { return state_ == State::Running; }
     bool solved() const { return state_ == State::Solved; }
+    bool failed() const { return !running() && !solved(); }
     Stage stage() const { return stage_; }
 
     // --- The text ----------------------------------------------------------

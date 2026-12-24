@@ -45,7 +45,7 @@ void HomeHabitat::stepMotion(const HabitatBeat& beat) {
         wander_.park();
     } else if (const Mail* m = feeding_.target()) {
         wander_.chase(beat.creature->locomotion, IdleFeeding::standX(*m),
-                      IdleFeeding::standY(*m), IdleFeeding::faceRight(*m));
+                      IdleFeeding::standY(*m), IdleFeeding::facing(*m));
     } else if (disguise_.stage() == DisguiseStage::Rest && !lure_.active()) {
         wander_.step(beat.creature->locomotion);
     }

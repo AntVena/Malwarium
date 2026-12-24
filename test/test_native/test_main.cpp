@@ -852,7 +852,7 @@ int g_failures = 0;
     RUN(test_cat_line_clip_wiring)                \
     RUN(test_combatant_carries_its_creature)      \
     RUN(test_wander_travelling_tracks_the_trip)   \
-    RUN(test_fight_pose_precedence)               \
+    RUN(test_fight_pose_per_act)                  \
     RUN(test_frog_line_linear)                    \
     RUN(test_anglerfish_deepdive_hatch_gate)      \
     RUN(test_anglerfish_line_evolution_branch)    \

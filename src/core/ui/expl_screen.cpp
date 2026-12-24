@@ -864,7 +864,7 @@ void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v) {
         // is the one they are about to face, and it should not turn round between the two
         // screens. Centred rather than seated, so the mirror is the whole of the change.
         drawSpriteUpscaled(fb, {*enemySprite, frame, x, y, kScaleNum, kScaleDen, /*row=*/0,
-                            spriteMirrorToFace(*enemySprite, /*faceRight=*/false)});
+                            spriteMirrorToFace(*enemySprite, Facing::Left)});
     }
     drawText(fb, kMargin, 100, v.enemyName, palColor(Pal::INK));
     char lvBuf[8];

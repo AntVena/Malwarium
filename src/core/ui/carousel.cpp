@@ -62,15 +62,13 @@ void drawSlotLabel(Framebuffer& fb, int cursor, const char* label, Rgb565 c) {
 // sized to the icon is narrower than any label past four characters and its side
 // strokes land on top of the glyphs (kCarouselLabelMaxChars, carousel.h, is the budget
 // that keeps a label inside the column at all).
-void drawSlotFocusBox(Framebuffer& fb, int cursor, bool asText, const char* label,
-                      Rgb565 c) {
-    if (asText) {
-        const int bw = textWidth(label) + 2 * kLabelBoxPad + 2 * kBoxThick;
-        const int bh = kFontH + 2 * kLabelBoxPad + 2 * kBoxThick;
-        strokeRect(fb, slotCol(cursor) * kSlotW + (kSlotW - bw) / 2,
-                   slotTrackTop(cursor) + (kTrackH - bh) / 2, bw, bh, kBoxThick, c);
-        return;
-    }
+void drawWordFocusBox(Framebuffer& fb, int cursor, const char* label, Rgb565 c) {
+    const int bw = textWidth(label) + 2 * kLabelBoxPad + 2 * kBoxThick;
+    const int bh = kFontH + 2 * kLabelBoxPad + 2 * kBoxThick;
+    strokeRect(fb, slotCol(cursor) * kSlotW + (kSlotW - bw) / 2,
+               slotTrackTop(cursor) + (kTrackH - bh) / 2, bw, bh, kBoxThick, c);
+}
+void drawIconFocusBox(Framebuffer& fb, int cursor, Rgb565 c) {
     strokeRect(fb, slotIconX(cursor) - kBoxPad, slotIconY(cursor) - kBoxPad,
                kIcon + 2 * kBoxPad, kIcon + 2 * kBoxPad, kBoxThick, c);
 }
@@ -160,9 +158,11 @@ void drawHackerCarousel(Framebuffer& fb, int cursor, UiMode mode, unsigned acces
             }
         }
 
-        if (i == cursor)
-            drawSlotFocusBox(fb, i, asText, slots[i].label,
-                             accessible ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+        if (i == cursor) {
+            const Rgb565 box = palColor(accessible ? Pal::ACCENT : Pal::INK_DIM);
+            if (asText) drawWordFocusBox(fb, i, slots[i].label, box);
+            else drawIconFocusBox(fb, i, box);
+        }
     }
 }
 
@@ -235,9 +235,11 @@ void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
         // Focus box (shape channel: survives grayscale). A cursor parked on a
         // locked slot still draws a box so the cursor is visible, but muted
         // (INK_DIM, not ACCENT) so the slot reads unavailable.
-        if (i == cursor)
-            drawSlotFocusBox(fb, i, asText, slots[i].label,
-                             locked ? palColor(Pal::INK_DIM) : palColor(Pal::ACCENT));
+        if (i == cursor) {
+            const Rgb565 box = palColor(locked ? Pal::INK_DIM : Pal::ACCENT);
+            if (asText) drawWordFocusBox(fb, i, slots[i].label, box);
+            else drawIconFocusBox(fb, i, box);
+        }
     }
 }
 

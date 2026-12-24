@@ -25,20 +25,6 @@ void drawSprite(Framebuffer& fb, const SpriteData& s, int frame, int x, int y,
     }
 }
 
-void drawSpriteTinted(Framebuffer& fb, const SpriteData& s, int frame, int x, int y,
-                      Rgb565 tint, int row, bool mirror, uint8_t alpha) {
-    if (!spriteHasCell(s, frame, row)) return;
-    const int fy0 = row * s.h;
-    for (int r = 0; r < s.h; ++r) {
-        for (int col = 0; col < s.frameW; ++col) {
-            // shape from alpha, colour from the caller
-            const int cov = spriteAlphaAt(s, spriteSrcX(s, frame, col, mirror), fy0 + r);
-            fb.blendPixel(x + col, y + r, tint,
-                          static_cast<uint8_t>(cov * alpha / 255));
-        }
-    }
-}
-
 namespace {
 
 // Visit every pixel of one placed cell as (destination x, y, sheet x, y).
@@ -52,6 +38,20 @@ void forEachScaledPixel(const PlacedSprite& at, Fn fn) {
 }
 
 }  // namespace
+
+void drawSpriteTinted(Framebuffer& fb, const SpriteData& s, int frame, int x, int y,
+                      Rgb565 tint) {
+    drawSpriteTinted(fb, {s, frame, x, y, 1, 1}, tint, 255);
+}
+
+void drawSpriteTinted(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t alpha) {
+    if (!at.drawable()) return;
+    // shape from the sheet's alpha, colour from the caller
+    forEachScaledPixel(at, [&](int x, int y, int px, int py) {
+        fb.blendPixel(x, y, tint,
+                      static_cast<uint8_t>(spriteAlphaAt(at.s, px, py) * alpha / 255));
+    });
+}
 
 void drawSpriteUpscaled(Framebuffer& fb, const PlacedSprite& at) {
     if (!at.drawable()) return;

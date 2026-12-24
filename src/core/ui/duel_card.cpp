@@ -28,13 +28,19 @@ int slideOffset(int step) {
     return kActiveW * left * left / (kSlideSteps * kSlideSteps);   // easing out
 }
 
-// `right` seats the pet at that edge, looking across, with its captions on the other side.
+// Which edge of the card a pet stands at, looking across, with its captions on the other
+// side: the rival's half is over yours.
+enum class CardSeat : uint8_t { Local, Rival };
+
 // The pet stands `petSlide` out past its edge and the captions `slide`.
-void drawSide(Framebuffer& fb, const DuelCardSide& s, int floorY, bool right, int slide,
-              int petSlide, int beat) {
+void drawSide(Framebuffer& fb, const DuelCardSide& s, CardSeat seat, int slide, int petSlide,
+              int beat) {
+    const bool right = seat == CardSeat::Rival;
+    const int floorY = right ? kStripTop - 2 : kActiveH - 4;
     const int dx = right ? slide : -slide;
     if (s.sprite) {
-        const bool mirror = spriteMirrorToFace(*s.sprite, !right);
+        const Mirror mirror =
+            spriteMirrorToFace(*s.sprite, right ? Facing::Left : Facing::Right);
         const int x0 = spriteContentX0(*s.sprite, mirror) * kScaleNum / kScaleDen;
         const int x1 = spriteContentX1(*s.sprite, mirror) * kScaleNum / kScaleDen;
         const int x = right ? kActiveW - kMargin - x1 : kMargin - x0;
@@ -107,8 +113,8 @@ void drawDuelVerdict(Framebuffer& fb, const DuelVerdictView& v) {
     fb.clear(palColor(Pal::PAPER));
     const int crossed = std::clamp(v.step - kVerdictStand, 0, kVerdictCross);
     const int leave = kActiveW * crossed * crossed / (kVerdictCross * kVerdictCross);
-    drawSide(fb, v.rival, kStripTop - 2, /*right=*/true, 0, row.winner > 0 ? leave : 0, v.beat);
-    drawSide(fb, v.local, kActiveH - 4, /*right=*/false, 0, row.winner < 0 ? leave : 0, v.beat);
+    drawSide(fb, v.rival, CardSeat::Rival, 0, row.winner > 0 ? leave : 0, v.beat);
+    drawSide(fb, v.local, CardSeat::Local, 0, row.winner < 0 ? leave : 0, v.beat);
 
     const bool landed = v.step >= kVerdictStand + kVerdictCross;
     if (landed) drawStrip(fb, row.head, palColor(row.fill));
@@ -127,8 +133,8 @@ void drawDuelVerdict(Framebuffer& fb, const DuelVerdictView& v) {
 void drawDuelIntro(Framebuffer& fb, const DuelIntroView& v) {
     fb.clear(palColor(Pal::PAPER));
     const int slide = slideOffset(v.step);
-    drawSide(fb, v.rival, kStripTop - 2, /*right=*/true, slide, slide, v.beat);
-    drawSide(fb, v.local, kActiveH - 4, /*right=*/false, slide, slide, v.beat);
+    drawSide(fb, v.rival, CardSeat::Rival, slide, slide, v.beat);
+    drawSide(fb, v.local, CardSeat::Local, slide, slide, v.beat);
 
     if (slide > 0) return;
     const Rgb565 ink = palColor(Pal::PAPER);

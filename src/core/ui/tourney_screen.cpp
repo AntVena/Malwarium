@@ -42,13 +42,13 @@ bool dockFaceoffFits(uint8_t alive) {
     return dockFieldBottomMax(alive) + 4 <= kDockFighterY;
 }
 
-int dockSeatX(const SpriteData& s, bool mirror) {
+int dockSeatX(const SpriteData& s, Mirror mirror) {
     return kActiveW - kMargin - spriteContentX1(s, mirror);
 }
 
 int dockSeatY(const SpriteData& s) { return kDockFeetY - s.h; }
 
-int dockCardW(const SpriteData* s, bool mirror) {
+int dockCardW(const SpriteData* s, Mirror mirror) {
     const int left = s ? dockSeatX(*s, mirror) + spriteContentX0(*s, mirror) - 4
                        : kActiveW - kMargin;
     return left - kMargin;

@@ -57,21 +57,27 @@ void focusPlate(Framebuffer& fb, int plateY, int plateH, int cursorY) {
     drawRowCursor(fb, 8, cursorY, palColor(Pal::ACCENT));
 }
 
-// A picker row's standing, as the word on its right and the colour of its name. Something
-// not earned yet is LOCKED, whatever else it is.
-const char* standingTag(bool locked, bool active) {
-    return locked ? "LOCKED" : active ? "ACTIVE" : "";
+// A picker row's standing, drawn as the word on its right and the colour of the row.
+// Something not earned yet is LOCKED, whatever else it is.
+enum class Standing : uint8_t { Open, Active, Locked };
+Standing standingOf(bool locked, bool active) {
+    return locked ? Standing::Locked : active ? Standing::Active : Standing::Open;
 }
-Rgb565 standingColor(bool locked, bool active) {
-    return palColor(locked ? Pal::INK_DIM : active ? Pal::ACCENT : Pal::INK);
+InkedText standingInk(Standing s, const char* text) {
+    return {text, palColor(s == Standing::Locked   ? Pal::INK_DIM
+                           : s == Standing::Active ? Pal::ACCENT
+                                                   : Pal::INK)};
+}
+InkedText standingTag(Standing s) {
+    return standingInk(s, s == Standing::Locked   ? "LOCKED"
+                          : s == Standing::Active ? "ACTIVE"
+                                                  : "");
 }
 
 // One choice of a mode picker: its name, and ACTIVE on the one in force.
-void choiceText(Framebuffer& fb, int y, const char* name, bool active) {
-    const Rgb565 c = standingColor(false, active);
-    drawText(fb, 24, y, name, c);
-    const char* tag = standingTag(false, active);
-    drawText(fb, kActiveW - kMargin - textWidth(tag), y, tag, c);
+void choiceText(Framebuffer& fb, int y, const char* name, Standing standing) {
+    drawLabelValue(fb, 24, y, standingInk(standing, name), standingTag(standing), /*beat=*/0,
+                   Overflow::Clip);
 }
 
 constexpr int kChoicePitch = 24;
@@ -80,18 +86,18 @@ void choiceRows(Framebuffer& fb, int top, int n, int pick, int current, NameOf n
     for (int i = 0; i < n; ++i) {
         const int y = top + i * kChoicePitch;
         if (i == pick) focusPlate(fb, y - 2, 20, y + 4);
-        choiceText(fb, y + 4, nameOf(i), i == current);
+        choiceText(fb, y + 4, nameOf(i), standingOf(false, i == current));
     }
 }
 
 // The NO and YES under a question that cannot be taken back lightly. A refused YES is
 // struck through as well as dimmed, so the refusal reads without colour.
-void confirmRows(Framebuffer& fb, int pick, const char* yes, bool refused) {
+void confirmRows(Framebuffer& fb, int pick, const char* yes, VerbState yesState) {
     const char* const opts[2] = {"NO", yes};
     for (int i = 0; i < 2; ++i) {
         const int y = 126 + i * 20;
         if (i == pick) focusPlate(fb, y - 2, 18, y + 3);
-        const bool off = i == 1 && refused;
+        const bool off = i == 1 && yesState == VerbState::Unavailable;
         drawText(fb, 24, y + 3, opts[i],
                  palColor(off ? Pal::INK_DIM : i == 1 ? Pal::WARN : Pal::INK));
         if (off) fb.fillRect(24, y + 6, textWidth(opts[i]), 1, palColor(Pal::INK_DIM));
@@ -334,10 +340,9 @@ void drawThemePicker(Framebuffer& fb, int pick, int equipped, uint32_t unlockedM
         const int y = kThemeTop + v * kThemeRowH;
         const bool locked = (unlockedMask & (1u << r)) == 0;
         if (r == pick) focusPlate(fb, y, kThemeRowH - 4, y + 4);
-        const Rgb565 nameColor = standingColor(locked, r == equipped);
-        drawText(fb, 22, y + 3, kThemes[r].name, nameColor);
-        const char* tag = standingTag(locked, r == equipped);
-        drawText(fb, kActiveW - kMargin - textWidth(tag), y + 3, tag, nameColor);
+        const Standing standing = standingOf(locked, r == equipped);
+        drawLabelValue(fb, 22, y + 3, standingInk(standing, kThemes[r].name),
+                       standingTag(standing), /*beat=*/0, Overflow::Clip);
 
         // The set, painted in itself: its own paper as the plate, then the five values
         // that decide what a screen looks like on top of it. Ink, the focus accent,
@@ -386,12 +391,10 @@ void drawBackgrounds(Framebuffer& fb, int pick, uint32_t ownedMask, int equipped
         const int y = 46 + v * 22;
         const bool locked = r > 0 && (ownedMask & (1u << (r - 1))) == 0;
         const bool isPick = r == pick;
-        const bool isOn = r == equipped;
+        const Standing standing = standingOf(locked, r == equipped);
         if (isPick) focusPlate(fb, y - 2, 20, y + 4);
         const char* name = r == 0 ? "AUTO" : kBackgrounds[r - 1].name;
-        drawLabelValue(fb, 24, y + 4, {name, standingColor(locked, isOn)},
-                       {standingTag(locked, isOn),
-                        locked ? palColor(Pal::INK_DIM) : palColor(Pal::ACCENT)}, beat,
+        drawLabelValue(fb, 24, y + 4, standingInk(standing, name), standingTag(standing), beat,
                        scrollWhen(isPick));
     }
 
@@ -415,7 +418,7 @@ void drawTravelConfirm(Framebuffer& fb, int pick) {
     // repeated on the frame that follows (drawTravelSleeping).
     drawText(fb, kMargin, 104, "WAKE: HOLD B+C TOGETHER", palColor(Pal::ACCENT));
 
-    confirmRows(fb, pick, "YES, SLEEP", /*refused=*/false);
+    confirmRows(fb, pick, "YES, SLEEP", VerbState::Ready);
 }
 
 void drawTravelSleeping(Framebuffer& fb) {
@@ -445,7 +448,8 @@ void drawSdFormatConfirm(Framebuffer& fb, int pick, const SdStatus& sd, SdCardUs
     // refused under it.
     if (blocked) drawText(fb, kMargin, 106, "WAIT: AN UPDATE IS RUNNING", palColor(Pal::ACCENT));
 
-    confirmRows(fb, pick, "YES, ERASE IT", blocked);
+    confirmRows(fb, pick, "YES, ERASE IT",
+                blocked ? VerbState::Unavailable : VerbState::Ready);
 }
 
 void drawSdFormatStatus(Framebuffer& fb, SdFormatState state, const SdStatus& sd) {
@@ -756,12 +760,10 @@ void drawTitles(Framebuffer& fb, int focusSector, uint32_t unlockedMask,
         const int y = 52 + r * 22;
         const bool locked = sector >= 0 && (unlockedMask & (1u << sector)) == 0;
         const bool focus = sector == focusSector;
-        const bool equipped = sector == equippedSector;
+        const Standing standing = standingOf(locked, sector == equippedSector);
         if (focus) focusPlate(fb, y - 2, 20, y + 4);
         const char* name = sector < 0 ? "NONE" : sectorTitle(sector);
-        drawLabelValue(fb, 24, y + 4, {name, standingColor(locked, equipped)},
-                       {standingTag(locked, equipped),
-                        locked ? palColor(Pal::INK_DIM) : palColor(Pal::ACCENT)}, beat,
+        drawLabelValue(fb, 24, y + 4, standingInk(standing, name), standingTag(standing), beat,
                        scrollWhen(focus));
     }
     drawHintBand(fb, "A NEXT  B EQUIP  C BACK");
@@ -778,7 +780,7 @@ void drawLadder(Framebuffer& fb, const Rung (&rungs)[3], int pick, int current) 
     for (int i = 0; i < 3; ++i) {
         const int y = 74 + i * 28;
         if (i == pick) focusPlate(fb, y - 2, 26, y + 4);
-        choiceText(fb, y, rungs[i].name, i == current);
+        choiceText(fb, y, rungs[i].name, standingOf(false, i == current));
         drawText(fb, 24, y + 12, rungs[i].hint, palColor(Pal::INK_DIM));
     }
     drawHintBand(fb, "A CYCLE  B SET  C BACK");

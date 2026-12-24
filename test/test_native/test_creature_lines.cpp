@@ -746,33 +746,29 @@ void test_wander_travelling_tracks_the_trip() {
     CHECK(!w.travelling());                       // parked is never walking
 }
 
-// Pose precedence in a fight: a trade shows the recoil, not the swing. The two flags
-// arrive independently (a fighter can be hit on the same tick it lands one), so the
-// order they are tested in is the whole of the rule and nothing downstream re-decides
-// it. Kalico authors all four rows; Conkittenate authors only idle, which is what makes
-// the fallbacks load-bearing rather than theoretical.
-void test_fight_pose_precedence() {
+// Each act shows its own authored row. Kalico authors all four; Conkittenate authors only
+// idle, which is what makes the fallbacks load-bearing rather than theoretical.
+void test_fight_pose_per_act() {
     ContentRegistry r = ContentRegistry::embedded();
     MoveLoadout ml;
     ModSlots mods;
     Combatant kal = makePlayerCombatant(r, *r.creature("kalico"), ml, mods);
 
     auto row = [](const AnimClip* c) { return c ? c->row : -1; };
-    CHECK(row(fightPose(kal, false, false)) == 0);   // idle
-    CHECK(row(fightPose(kal, false, true)) == 2);    // swinging -> attack
-    CHECK(row(fightPose(kal, true, false)) == 3);    // hit -> hurt
-    CHECK(row(fightPose(kal, true, true)) == 3);     // both -> hurt wins the trade
+    CHECK(row(fightPose(kal, FighterAct::Idle)) == 0);   // idle
+    CHECK(row(fightPose(kal, FighterAct::Swing)) == 2);    // swinging -> attack
+    CHECK(row(fightPose(kal, FighterAct::Flinch)) == 3);    // hit -> hurt
 
     // A one-row sheet asks for poses it never authored and gets its idle every time,
     // so the fight draws row 0 rather than indexing off the end of the sheet.
     Combatant conk = makePlayerCombatant(r, *r.creature("conkittenate"), ml, mods);
-    CHECK(row(fightPose(conk, true, true)) == 0);
-    CHECK(row(fightPose(conk, false, true)) == 0);
+    CHECK(row(fightPose(conk, FighterAct::Flinch)) == 0);
+    CHECK(row(fightPose(conk, FighterAct::Swing)) == 0);
 
     // No creature behind the combatant at all (a sprite-named enemy spec): no pose, and
     // the draw falls through to its breathe heuristic.
     Combatant bare;
-    CHECK(fightPose(bare, true, true) == nullptr);
+    CHECK(fightPose(bare, FighterAct::Flinch) == nullptr);
 
     // ...unless its SHEET carries the two-row wild layout, where the rows are the poses:
     // idle on row 0, attack on row 1 only while it swings. A hit has no pose of its own
@@ -780,14 +776,14 @@ void test_fight_pose_precedence() {
     // one-row sheet still gets nullptr, so it draws exactly as it did.
     CHECK(ASSET_SPR_MALBEAST_GLITCHHOG.rows == 2);
     const SpriteData* hog = &ASSET_SPR_MALBEAST_GLITCHHOG;
-    CHECK(row(fightPose(bare, false, false, hog)) == 0);
-    CHECK(row(fightPose(bare, true, false, hog)) == 0);
-    CHECK(row(fightPose(bare, false, true, hog)) == 1);
+    CHECK(row(fightPose(bare, FighterAct::Idle, hog)) == 0);
+    CHECK(row(fightPose(bare, FighterAct::Flinch, hog)) == 0);
+    CHECK(row(fightPose(bare, FighterAct::Swing, hog)) == 1);
     CHECK(ASSET_SPR_DUMMY.rows == 2);
-    CHECK(row(fightPose(bare, false, true, &ASSET_SPR_DUMMY)) == 1);
+    CHECK(row(fightPose(bare, FighterAct::Swing, &ASSET_SPR_DUMMY)) == 1);
     SpriteData oneRow{};
     oneRow.rows = 1;
-    CHECK(fightPose(bare, false, true, &oneRow) == nullptr);
+    CHECK(fightPose(bare, FighterAct::Swing, &oneRow) == nullptr);
 }
 
 // The mechanical half of CREATURE_CONTENT_STANDARD.md's hint rules. What a reader has to

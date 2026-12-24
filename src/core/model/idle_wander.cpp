@@ -93,7 +93,7 @@ void IdleWander::retarget() {
     targetX_ = hop(x_, p.reach, -kWanderHalfSpanX, kWanderHalfSpanX);
     // A trip that goes nowhere sideways leaves the heading alone, so a flier climbing
     // straight up keeps looking the way it was already looking.
-    if (targetX_ != x_) headingRight_ = targetX_ > x_;
+    if (targetX_ != x_) heading_ = targetX_ > x_ ? Facing::Right : Facing::Left;
 
     switch (loco_) {
         case Locomotion::Walk:
@@ -115,7 +115,7 @@ void IdleWander::retarget() {
     }
 }
 
-void IdleWander::chase(Locomotion loco, int x, int y, bool faceRight) {
+void IdleWander::chase(Locomotion loco, int x, int y, Facing toward) {
     constexpr int kChaseStepX = 3;
     constexpr int kChaseStepY = 2;
     if (loco != loco_) {
@@ -126,7 +126,7 @@ void IdleWander::chase(Locomotion loco, int x, int y, bool faceRight) {
     targetX_ = std::clamp(x, -kWanderHalfSpanX, kWanderHalfSpanX);
     targetY_ = rises ? std::clamp(y, 0, kWanderRiseMax) : 0;
     rest_ = 0;
-    headingRight_ = faceRight;
+    heading_ = toward;
     x_ += approach(targetX_ - x_, kChaseStepX);
     y_ += approach(targetY_ - y_, kChaseStepY);
 }

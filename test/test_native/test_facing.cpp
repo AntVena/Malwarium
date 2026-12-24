@@ -56,7 +56,7 @@ void test_facing_mirror_reverses_the_draw() {
     Framebuffer plain(kActiveW, kActiveH), flipped(kActiveW, kActiveH);
     plain.clear(0); flipped.clear(0);
     drawSpriteUpscaled(plain, {g.s, 0, 0, 0, 1, 1});
-    drawSpriteUpscaled(flipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true});
+    drawSpriteUpscaled(flipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, Mirror::Flipped});
     CHECK(!fbEqual(plain, flipped));                       // the fixture IS asymmetric
     CHECK(mirrorsAcross(plain, flipped, 0, 0, g.s.frameW, g.s.h));
 
@@ -66,7 +66,7 @@ void test_facing_mirror_reverses_the_draw() {
     Framebuffer bigPlain(kActiveW, kActiveH), bigFlipped(kActiveW, kActiveH);
     bigPlain.clear(0); bigFlipped.clear(0);
     drawSpriteUpscaled(bigPlain, {g.s, 0, 0, 0, 7, 4});
-    drawSpriteUpscaled(bigFlipped, {g.s, 0, 0, 0, 7, 4, /*row=*/0, /*mirror=*/true});
+    drawSpriteUpscaled(bigFlipped, {g.s, 0, 0, 0, 7, 4, /*row=*/0, Mirror::Flipped});
     CHECK(!fbEqual(bigPlain, bigFlipped));
 }
 
@@ -83,7 +83,7 @@ void test_facing_mirror_reaches_every_creature_blit() {
     Framebuffer flashPlain(kActiveW, kActiveH), flashFlipped(kActiveW, kActiveH);
     flashPlain.clear(0); flashFlipped.clear(0);
     drawSpriteFlash(flashPlain, {g.s, 0, 0, 0, 1, 1}, {white, 120});
-    drawSpriteFlash(flashFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true},
+    drawSpriteFlash(flashFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, Mirror::Flipped},
                     {white, 120});
     CHECK(mirrorsAcross(flashPlain, flashFlipped, 0, 0, g.s.frameW, g.s.h));
 
@@ -91,7 +91,7 @@ void test_facing_mirror_reaches_every_creature_blit() {
     Framebuffer camoPlain(kActiveW, kActiveH), camoFlipped(kActiveW, kActiveH);
     camoPlain.clear(0); camoFlipped.clear(0);
     drawSpriteCamo(camoPlain, {g.s, 0, 0, 0, 1, 1}, {ramp, 255});
-    drawSpriteCamo(camoFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true},
+    drawSpriteCamo(camoFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, Mirror::Flipped},
                    {ramp, 255});
     // The camo grain is hashed on the SOURCE pixel, so it mirrors WITH the creature
     // rather than staying put underneath it, which is what makes this an exact
@@ -104,7 +104,7 @@ void test_facing_mirror_reaches_every_creature_blit() {
     Framebuffer shredPlain(kActiveW, kActiveH), shredFlipped(kActiveW, kActiveH);
     shredPlain.clear(0); shredFlipped.clear(0);
     drawShred(shredPlain, {g.s, 0, 0, 0, 1, 1}, white, /*progress=*/0);
-    drawShred(shredFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true}, white,
+    drawShred(shredFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, Mirror::Flipped}, white,
               /*progress=*/0);
     CHECK(!fbEqual(shredPlain, shredFlipped));
 
@@ -112,7 +112,7 @@ void test_facing_mirror_reaches_every_creature_blit() {
     absPlain.clear(0); absFlipped.clear(0);
     drawAbsorb(absPlain, {g.s, 0, 0, 0, 1, 1},
                {20, 1, white, /*progress=*/0, /*bite=*/255});
-    drawAbsorb(absFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true},
+    drawAbsorb(absFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, Mirror::Flipped},
                {20, 1, white, /*progress=*/0, /*bite=*/255});
     CHECK(!fbEqual(absPlain, absFlipped));
 }
@@ -127,18 +127,18 @@ void test_facing_content_span_follows_the_mirror() {
     Lopsided g;                                   // drawn band [0, 2) of a 4-wide cell
     CHECK(spriteContentX0(g.s) == 0);
     CHECK(spriteContentX1(g.s) == 2);
-    CHECK(spriteContentX0(g.s, /*mirror=*/true) == 2);
-    CHECK(spriteContentX1(g.s, /*mirror=*/true) == 4);
+    CHECK(spriteContentX0(g.s, Mirror::Flipped) == 2);
+    CHECK(spriteContentX1(g.s, Mirror::Flipped) == 4);
     // The WIDTH is mirror-invariant, which is why combatStage's seatWidth needs no flag.
-    CHECK(spriteContentX1(g.s, true) - spriteContentX0(g.s, true) ==
+    CHECK(spriteContentX1(g.s, Mirror::Flipped) - spriteContentX0(g.s, Mirror::Flipped) ==
           spriteContentX1(g.s) - spriteContentX0(g.s));
 
     // A sheet that never had its span measured answers with the whole frame either way,
     // so a zero-initialized placeholder cannot be seated somewhere nonsensical.
     SpriteData bare{};
     bare.frameW = 6; bare.frames = 1;
-    CHECK(spriteContentX0(bare, true) == 0);
-    CHECK(spriteContentX1(bare, true) == 6);
+    CHECK(spriteContentX0(bare, Mirror::Flipped) == 0);
+    CHECK(spriteContentX1(bare, Mirror::Flipped) == 6);
 }
 
 // --- Gate: only a sheet with a declared side is ever turned ---
@@ -150,16 +150,16 @@ void test_facing_content_span_follows_the_mirror() {
 void test_facing_undeclared_is_never_mirrored() {
     SpriteData s{};
     s.facing = Facing::None;
-    CHECK(!spriteMirrorToFace(s, /*faceRight=*/true));
-    CHECK(!spriteMirrorToFace(s, /*faceRight=*/false));
+    CHECK(spriteMirrorToFace(s, Facing::Right) == Mirror::None);
+    CHECK(spriteMirrorToFace(s, Facing::Left) == Mirror::None);
 
     s.facing = Facing::Right;
-    CHECK(!spriteMirrorToFace(s, true));    // already looking that way
-    CHECK(spriteMirrorToFace(s, false));
+    CHECK(spriteMirrorToFace(s, Facing::Right) == Mirror::None);    // already looking that way
+    CHECK(spriteMirrorToFace(s, Facing::Left) == Mirror::Flipped);
 
     s.facing = Facing::Left;
-    CHECK(spriteMirrorToFace(s, true));
-    CHECK(!spriteMirrorToFace(s, false));
+    CHECK(spriteMirrorToFace(s, Facing::Right) == Mirror::Flipped);
+    CHECK(spriteMirrorToFace(s, Facing::Left) == Mirror::None);
 }
 
 // --- Gate: the roster's declared facings survive a regeneration ---
@@ -172,20 +172,20 @@ void test_facing_roster_declarations_hold() {
     // The Metamorphic Process form is drawn head-left, and it holds the LEFT seat, so it
     // is the row that has to mirror for the local pet to look into the fight at all.
     CHECK(ASSET_SPR_PET_CUTTLEFORK.facing == Facing::Left);
-    CHECK(spriteMirrorToFace(ASSET_SPR_PET_CUTTLEFORK, /*faceRight=*/true));
+    CHECK(spriteMirrorToFace(ASSET_SPR_PET_CUTTLEFORK, Facing::Right) == Mirror::Flipped);
 
     // Drawn head-right, so the same seat costs it nothing.
     CHECK(ASSET_SPR_PET_BAITRACUDA.facing == Facing::Right);
-    CHECK(!spriteMirrorToFace(ASSET_SPR_PET_BAITRACUDA, /*faceRight=*/true));
+    CHECK(spriteMirrorToFace(ASSET_SPR_PET_BAITRACUDA, Facing::Right) == Mirror::None);
 
     // A wild always takes the RIGHT seat and the whole malbeast line is drawn head-left,
     // so the line already looks into the fight and mirrors nowhere.
     CHECK(ASSET_SPR_MALBEAST_GLITCHHOG.facing == Facing::Left);
-    CHECK(!spriteMirrorToFace(ASSET_SPR_MALBEAST_GLITCHHOG, /*faceRight=*/false));
+    CHECK(spriteMirrorToFace(ASSET_SPR_MALBEAST_GLITCHHOG, Facing::Left) == Mirror::None);
 
     // The gold standard stands square to the viewer and has no side to turn.
     CHECK(ASSET_SPR_PET_PAYPUP.facing == Facing::None);
-    CHECK(!spriteMirrorToFace(ASSET_SPR_PET_PAYPUP, true));
+    CHECK(spriteMirrorToFace(ASSET_SPR_PET_PAYPUP, Facing::Right) == Mirror::None);
 }
 
 // --- Gate: the body's answer to a hit is reserved for hits that earned it ---
@@ -334,7 +334,7 @@ void test_strike_sheets_are_pairs_facing_right() {
                                 &ASSET_UI_STRIKE_WORM}) {
         CHECK(s->frames == 2);
         CHECK(s->facing == Facing::Right);
-        CHECK(spriteMirrorToFace(*s, /*faceRight=*/false));
+        CHECK(spriteMirrorToFace(*s, Facing::Left) == Mirror::Flipped);
     }
 }
 

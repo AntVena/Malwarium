@@ -55,7 +55,7 @@ void HomeHabitat::drawPet(Framebuffer& fb, const HabitatView& v) const {
     // itself.
     const PlacedSprite at{pet, clip ? clip->frameAt(beat) : idleFrame(pet, beat), petX, petY,
                           kScaleNum, kScaleDen, clip ? clip->row : 0,
-                          spriteMirrorToFace(pet, wander_.headingRight())};
+                          spriteMirrorToFace(pet, wander_.heading())};
     // Resting colour: a line that wears borrowed colours spends a few seconds now
     // and then in another family's palette (core/model/idle_camo.h). The level and
     // the art are the step's; this ranks that art into the ladder the creature is

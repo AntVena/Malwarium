@@ -23,7 +23,7 @@ void HomeHabitat::drawMimic(Framebuffer& fb, const PlacedSprite& pet, int beat) 
     const PlacedSprite worn{sheet, idleFrame(sheet, beat),
                             pet.x + pet.w() / 2 - sheet.frameW * kScaleNum / kScaleDen / 2,
                             feet - sheet.h * kScaleNum / kScaleDen, kScaleNum, kScaleDen,
-                            /*row=*/0, spriteMirrorToFace(sheet, wander_.headingRight())};
+                            /*row=*/0, spriteMirrorToFace(sheet, wander_.heading())};
 
     const MimicStage stage = mimic_.stage();
     if (stage == MimicStage::Hold) { drawSpriteUpscaled(fb, worn); return; }

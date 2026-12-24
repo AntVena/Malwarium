@@ -176,7 +176,8 @@ void ArenaScreen::drawFoot(Framebuffer& fb, const ArenaHost& host) const {
         : c    ? host.content().sprite(c->spriteName)
                : nullptr;
     // The opponent faces the copy that describes it; a champion faces out.
-    const bool mirror = s && spriteMirrorToFace(*s, /*faceRight=*/mine);
+    const Mirror mirror =
+        s ? spriteMirrorToFace(*s, mine ? Facing::Right : Facing::Left) : Mirror::None;
     if (s)
         drawSpriteUpscaled(fb, {*s, idleFrame(*s, host.screenBeat()), dockSeatX(*s, mirror),
                             dockSeatY(*s), 1, 1, /*row=*/0, mirror});
@@ -239,10 +240,10 @@ void ArenaScreen::drawScout(Framebuffer& fb, const ArenaHost& host) const {
                    "SCOUT");
     const CreatureDef* c = host.content().creature(scouted_.spec.creatureId);
     const SpriteData* s = c ? host.content().sprite(c->spriteName) : nullptr;
-    bool mirror = false;
+    Mirror mirror = Mirror::None;
     if (s) {
         // Seated on the sheet's own foot line, facing the caption that describes it.
-        mirror = spriteMirrorToFace(*s, /*faceRight=*/false);
+        mirror = spriteMirrorToFace(*s, Facing::Left);
         drawSpriteUpscaled(fb, {*s, idleFrame(*s, host.screenBeat()), dockSeatX(*s, mirror),
                             kDockPortraitFootY - s->h, 1, 1, /*row=*/0, mirror});
     }
