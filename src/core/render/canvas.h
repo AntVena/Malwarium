@@ -7,6 +7,10 @@
 
 namespace mal {
 
+struct Rect {
+    int x, y, w, h;
+};
+
 constexpr int kLogicalW = 128;   // square authoring base
 constexpr int kLogicalH = 128;
 constexpr int kScaleNum = 7;     // x1.75 = 7/4 integer ratio

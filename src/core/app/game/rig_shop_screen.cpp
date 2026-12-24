@@ -320,9 +320,8 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
                            {svc, palColor(Pal::INK)}, beat, Overflow::Scroll);
             SpecBuilder head;
             head.flag("SWITCH AUTOMATION");
-            drawSpecGrid(fb, kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin,
-                         head.out.rows, head.out.count, kFontH + 3,
-                         palColor(Pal::INK_DIM), palColor(Pal::ACCENT));
+            drawSpecGrid(fb, {kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin}, head.out.rows,
+                         head.out.count, kFontH + 3);
             if (sel) {
                 const int sy = kRigRowTop + visibleRows * kRigRowPitch;
                 fb.fillRect(0, sy - 6, kActiveW, 1, palColor(Pal::TRACK));
@@ -344,9 +343,8 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
                        Overflow::Scroll);
 
         const SpecRows spec = rigSpec(def, account(host).level[row]);
-        drawSpecGrid(fb, kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin,
-                     spec.rows, spec.count, kFontH + 3, palColor(Pal::INK_DIM),
-                     palColor(Pal::ACCENT));
+        drawSpecGrid(fb, {kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin}, spec.rows,
+                     spec.count, kFontH + 3);
 
         // The focused row's status line states the buy reason in words (grayscale-safe).
         if (sel) {

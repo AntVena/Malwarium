@@ -92,8 +92,8 @@ void drawFocusNote(Framebuffer& fb, const DivePrepHost& host, DivePrepRow r, int
                            ? host.divePickItem(slotOf(r)) : nullptr;
     if (d) {
         const EffectText t = effectText(*d);
-        drawTextWrapped(fb, kMargin, top, kActiveW - 2 * kMargin, t.c_str(),
-                        palColor(Pal::INK_DIM), kLineH, maxLines);
+        drawTextWrapped(fb, {kMargin, top, kActiveW - 2 * kMargin, kLineH, maxLines},
+                        {t.c_str(), palColor(Pal::INK_DIM)});
         return;
     }
     const char* note = "";
@@ -109,8 +109,8 @@ void drawFocusNote(Framebuffer& fb, const DivePrepHost& host, DivePrepRow r, int
             note = "After a lost dive the next starts by itself, with this loadout.";
             break;
     }
-    drawTextWrapped(fb, kMargin, top, kActiveW - 2 * kMargin, note, palColor(Pal::INK_DIM),
-                    kLineH, maxLines);
+    drawTextWrapped(fb, {kMargin, top, kActiveW - 2 * kMargin, kLineH, maxLines},
+                    {note, palColor(Pal::INK_DIM)});
 }
 
 }  // namespace

@@ -41,8 +41,8 @@ void drawStoryPage(Framebuffer& fb, const std::vector<ProseRow>& rows,
     // reader coming back to this screen from the archive is looking for exactly it.
     // Marqueed on the same clock everything else on the device travels on, so a long
     // title costs legibility rather than costing the layout.
-    drawTextMarquee(fb, kMargin, kStoryTitleY, kActiveW - 2 * kMargin, v.title,
-                    palColor(Pal::ACCENT), v.beat, Overflow::Scroll);
+    drawTextMarquee(fb, {kMargin, kStoryTitleY, kActiveW - 2 * kMargin},
+                    {v.title, palColor(Pal::ACCENT)}, v.beat, Overflow::Scroll);
 
     // The flow itself. Its own hint is suppressed (prose_page only draws one when the
     // page overflows, and this screen names both keys on every window whether it does
@@ -67,10 +67,8 @@ void drawStoryArchive(Framebuffer& fb, const StoryArchiveRow* rows, int rowCount
     if (rowCount <= 0) {
         // Nothing read yet. Said in words rather than left blank: an empty list and a
         // broken screen look identical, and this one fills itself by being played.
-        drawTextWrapped(fb, kMargin, kRowTop, kActiveW - 2 * kMargin,
-                        "Nothing yet. Chapters are written as you walk - go and find "
-                        "the first one.",
-                        palColor(Pal::INK_DIM), kLineH, 4);
+        drawTextWrapped(fb, {kMargin, kRowTop, kActiveW - 2 * kMargin, kLineH, 4},
+                        {"Nothing yet. Chapters are written as you walk - go and find " "the first one.", palColor(Pal::INK_DIM)});
         drawHintBand(fb, "C BACK");
         return;
     }
@@ -90,8 +88,8 @@ void drawStoryArchive(Framebuffer& fb, const StoryArchiveRow* rows, int rowCount
         }
         // Title over a dim line naming where and when: the two-line row EXPL's own
         // list uses, so a chapter reads like the zone row it came from.
-        drawTextMarquee(fb, kMargin, y, kActiveW - 2 * kMargin, r.title,
-                        palColor(Pal::INK), beat, scrollWhen(focused));
+        drawTextMarquee(fb, {kMargin, y, kActiveW - 2 * kMargin}, {r.title, palColor(Pal::INK)},
+                        beat, scrollWhen(focused));
         char sub[40];
         std::snprintf(sub, sizeof(sub), "%s - %s", r.zone, r.beat);
         drawText(fb, kMargin, y + kFontH + 2, sub, palColor(Pal::INK_DIM));

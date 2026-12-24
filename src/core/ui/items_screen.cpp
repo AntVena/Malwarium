@@ -429,8 +429,8 @@ void drawItemRow(Framebuffer& fb, const InvRow& r, int y, RowFocus focus,
     // it scrolls within what is left rather than drawing through them (widgets.h).
     // Only the focused row travels: a list of names all sliding at once is
     // unreadable, and the cursor already says which one the player is asking about.
-    drawTextMarquee(fb, 40, textY, std::max(0, nameEnd - 40), r.label,
-                    palColor(Pal::INK), v.beat, scrollWhen(focus));
+    drawTextMarquee(fb, {40, textY, std::max(0, nameEnd - 40)}, {r.label, palColor(Pal::INK)},
+                    v.beat, scrollWhen(focus));
 }
 
 }  // namespace

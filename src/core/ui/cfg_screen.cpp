@@ -33,7 +33,7 @@ void infoLine(Framebuffer& fb, int y, const char* key, const char* val,
               Rgb565 valColor) {
     constexpr int kValX = kMargin + 48;
     drawText(fb, kMargin, y, key, palColor(Pal::INK_DIM));
-    drawTextMarquee(fb, kValX, y, kActiveW - kMargin - kValX, val, valColor, 0, Overflow::Clip);
+    drawTextMarquee(fb, {kValX, y, kActiveW - kMargin - kValX}, {val, valColor}, 0, Overflow::Clip);
 }
 
 // A settings list: the rows `cursor` is among, scrolled to follow it, with the bar that
@@ -636,7 +636,7 @@ void drawSysInfo(Framebuffer& fb, const SysInfoView& v) {
         constexpr int kPlateTop = 158;
         fb.fillRect(0, kPlateTop, kActiveW, kActiveH - kHintBandH - kPlateTop, palColor(Pal::PAPER));
         drawText(fb, kMargin, 168, "...", palColor(Pal::HOT));
-        drawProgressBar(fb, kMargin, 180, kActiveW - 2 * kMargin, 10, v.holdFrac,
+        drawProgressBar(fb, {kMargin, 180, kActiveW - 2 * kMargin, 10}, v.holdFrac,
                         palColor(Pal::HOT));
     }
 
@@ -864,8 +864,7 @@ void drawFactoryReset(Framebuffer& fb, int scope, float holdFrac) {
     // Hold-B to commit; the fill bar IS the affordance (a screen that repurposes
     // B surfaces its own hint). Releasing early aborts.
     drawText(fb, kMargin, 150, "HOLD B TO WIPE", palColor(Pal::HOT));
-    drawProgressBar(fb, kMargin, 164, kActiveW - 2 * kMargin, 12, holdFrac,
-                    palColor(Pal::HOT));
+    drawProgressBar(fb, {kMargin, 164, kActiveW - 2 * kMargin, 12}, holdFrac, palColor(Pal::HOT));
     // B is deliberately absent from the band: it is a HOLD, not a tap, and the
     // HOT line + fill bar above are its affordance. Naming it here in the same
     // voice as every tap in the app would invite one.

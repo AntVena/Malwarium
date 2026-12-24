@@ -531,90 +531,90 @@ int kitPageRows(const Combatant& rival, const RivalPrizes& prizes) {
     return n;
 }
 
-// One combatant's live line-passive state as a bar plus a pip row, drawn immediately
-// outside its Health gauge. Both fighters get one: a passive changes who wins, so hiding
-// the opponent's would leave the player watching a fight decided by something they cannot
-// see. The rival's is drawn smaller, which is why this takes its sizes as parameters.
-//
-// A pet has exactly ONE line, so these states are mutually exclusive and share the strip
-// rather than stacking rows.
-void drawPassiveStrip(Framebuffer& fb, const Combatant& c, int x, int y, int w, int barH,
-                      int pipW, int pipH, int beat) {
-    const int gap = 2;
-    auto pips = [&](int lit, int total, Pal on) {
-        for (int i = 0; i < total; ++i)
-            fb.fillRect(x + w + 6 + i * (pipW + gap), y, pipW, pipH,
-                        palColor(i < lit ? on : Pal::INK_DIM));
-    };
-    // Obfuscation shield (Phishing, combat.h shieldHp): shieldHp can outnumber maxHealth,
-    // so the fill isn't a literal ratio; 1-e^-x saturates toward a full bar as the pool
-    // grows past current max Health without ever overflowing it. Once it genuinely exceeds
-    // max Health the leading edge churns with ink-white flecks, so "there's more here than
-    // this bar can draw" reads too.
-    if (c.shieldHp > 0) {
-        const float ratio = c.maxHealth > 0
-            ? static_cast<float>(c.shieldHp) / c.maxHealth : 0.f;
-        drawProgressBar(fb, x, y, w, barH, 1.0f - std::exp(-ratio), palColor(Pal::TEAM_BLUE),
-                        c.shieldHp > c.maxHealth ? BarEdge::Churn : BarEdge::Plain, beat);
-        // Frenzy ribs. The churn above says "this pool is bigger than the bar can draw":
-        // a statement about SIZE, live every frame the pool is over max Health. The
-        // frenzy is a different claim (the pet has committed to spending the wall) and
-        // it OUTLASTS the churn, holding until the pool pops, so the two cannot share
-        // one tell. Ribs rather than a hue shift because this strip is read in grayscale
-        // like every other gauge: the count is the signal, and it climbs 1..4 with the
-        // lean, so "how committed" reads at a glance without a legend.
-        const int leanPct = phishFrenzyLeanPct(c);
-        if (leanPct > 0 && barH > 2) {
-            const int ribs = 1 + leanPct * 3 / kPhishFrenzyLeanMaxPct;
-            for (int i = 0; i < ribs; ++i) {
-                const int rx = x + 2 + (w - 4) * (i + 1) / (ribs + 1);
-                fb.fillRect(rx, y + 1, 1, barH - 2, palColor(Pal::PAPER));
-            }
-        }
-        return;
+// Where one fighter's passive strip goes, and how big its pips are.
+struct PassiveStrip {
+    Rect bar;
+    int pipW, pipH;
+};
+constexpr int kPipGap = 2;
+
+// How full a bar stands for a pool that can outgrow max Health: not a literal ratio, since
+// 1-e^-x saturates toward a full bar without ever overflowing it.
+float poolFill(int pool, const Combatant& c) {
+    return c.maxHealth > 0 ? 1.0f - std::exp(-static_cast<float>(pool) / c.maxHealth) : 0.f;
+}
+
+// Obfuscation shield (Phishing, combat.h shieldHp). Once the pool genuinely exceeds max
+// Health the leading edge churns with ink-white flecks, so "there's more here than this bar
+// can draw" reads too.
+void drawShieldPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at, int beat) {
+    const Rect& bar = at.bar;
+    const float fill = poolFill(c.shieldHp, c);
+    if (c.shieldHp > c.maxHealth) drawChurningBar(fb, bar, fill, palColor(Pal::TEAM_BLUE), beat);
+    else drawProgressBar(fb, bar, fill, palColor(Pal::TEAM_BLUE));
+    // Frenzy ribs. The churn says "this pool is bigger than the bar can draw": a statement
+    // about SIZE, live every frame the pool is over max Health. The frenzy is a different
+    // claim (the pet has committed to spending the wall) and it OUTLASTS the churn, holding
+    // until the pool pops, so the two cannot share one tell. Ribs rather than a hue shift
+    // because this strip is read in grayscale like every other gauge: the count is the
+    // signal, and it climbs 1..4 with the lean.
+    const int leanPct = phishFrenzyLeanPct(c);
+    if (leanPct <= 0 || bar.h <= 2) return;
+    const int ribs = 1 + leanPct * 3 / kPhishFrenzyLeanMaxPct;
+    for (int i = 0; i < ribs; ++i)
+        fb.fillRect(bar.x + 2 + (bar.w - 4) * (i + 1) / (ribs + 1), bar.y + 1, 1, bar.h - 2,
+                    palColor(Pal::PAPER));
+}
+
+// A count with no magnitude reads as pips, one per slot, not as a bar.
+Rect countPip(const PassiveStrip& at, int i) {
+    return {at.bar.x + i * (at.pipW + kPipGap * 2), at.bar.y, at.pipW + kPipGap, at.pipH};
+}
+
+// Worm replication slots (combat.h wormReplicaCount): "how much replication is left" is the
+// worm's whole resource. The two kinds are told apart by FILL, not by hue: a defender's pip
+// is solid and an attacker's is a hollow outline, because which sort is standing decides
+// what the other sort is worth (wormReplicaDamage) and that has to survive grayscale.
+void drawReplicaPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
+    for (int i = 0; i < kWormReplicaSlots; ++i) {
+        const Rect p = countPip(at, i);
+        const bool live = i < c.wormReplicaCount;
+        fb.fillRect(p.x, p.y, p.w, p.h, palColor(live ? Pal::ACCENT : Pal::INK_DIM));
+        if (live && !c.wormReplicas[i].defender && p.w > 2 && p.h > 2)
+            fb.fillRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2, palColor(Pal::PAPER));
     }
-    // Worm replication slots (combat.h wormReplicaCount): one pip per slot, up to
-    // kWormReplicaSlots. "how much replication is left" is the worm's whole resource,
-    // and it is a count with no magnitude, so it reads as pips like the trap stack does.
-    // The two kinds are told apart by FILL, not by hue: a defender's pip is solid and an
-    // attacker's is a hollow outline, because which sort is standing decides what the
-    // other sort is worth (wormReplicaDamage) and that has to survive grayscale.
-    if (c.wormReplicaCount > 0) {
-        for (int i = 0; i < kWormReplicaSlots; ++i) {
-            const int px = x + i * (pipW + gap * 2), pw = pipW + gap;
-            if (i >= c.wormReplicaCount) {
-                fb.fillRect(px, y, pw, pipH, palColor(Pal::INK_DIM));
-            } else if (c.wormReplicas[i].defender) {
-                fb.fillRect(px, y, pw, pipH, palColor(Pal::ACCENT));
-            } else {
-                fb.fillRect(px, y, pw, pipH, palColor(Pal::ACCENT));
-                if (pw > 2 && pipH > 2)
-                    fb.fillRect(px + 1, y + 1, pw - 2, pipH - 2, palColor(Pal::PAPER));
-            }
-        }
-        return;
+}
+
+// Trojan traps (combat.h trojanTrapCount): one pip per armed trap, up to the cap.
+void drawTrapPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
+    for (int i = 0; i < kTrojanTrapCap; ++i) {
+        const Rect p = countPip(at, i);
+        fb.fillRect(p.x, p.y, p.w, p.h,
+                    palColor(i < c.trojanTrapCount ? Pal::WARN : Pal::INK_DIM));
     }
-    // Trojan traps (combat.h trojanTrapCount): one pip per armed trap, up to the cap.
-    // "how many traps are laid", dual-coded by count so it survives grayscale. No bar:
-    // a trap stack has a count and no magnitude.
-    if (c.trojanTrapCount > 0) {
-        for (int i = 0; i < kTrojanTrapCap; ++i)
-            fb.fillRect(x + i * (pipW + gap * 2), y, pipW + gap, pipH,
-                        palColor(i < c.trojanTrapCount ? Pal::WARN : Pal::INK_DIM));
-        return;
-    }
-    // Ransom pool (Ransomware, combat.h ransomPool): damage the passive is HOLDING. Green
-    // because none of it has been taken yet: the Health gauge below is telling the truth
-    // while this is up. Same saturating curve as the shield (the pool can outgrow max
-    // Health), floored so the first small hit held still draws a visible sliver: "there is
-    // a bill" has to read before "how big". The pips count the turns still owed.
-    if (c.ransomPool > 0) {
-        const float ratio = c.maxHealth > 0
-            ? static_cast<float>(c.ransomPool) / c.maxHealth : 0.f;
-        drawProgressBar(fb, x, y, w, barH,
-                        std::max(0.06f, 1.0f - std::exp(-ratio)), palColor(Pal::CALM));
-        pips(c.ransomTurnsLeft, kRansomHoldTurns, Pal::CALM);
-    }
+}
+
+// Ransom pool (Ransomware, combat.h ransomPool): damage the passive is HOLDING. Green
+// because none of it has been taken yet: the Health gauge below is telling the truth while
+// this is up. Floored so the first small hit held still draws a visible sliver: "there is a
+// bill" has to read before "how big". The pips count the turns still owed.
+void drawRansomPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
+    const Rect& bar = at.bar;
+    drawProgressBar(fb, bar, std::max(0.06f, poolFill(c.ransomPool, c)), palColor(Pal::CALM));
+    for (int i = 0; i < kRansomHoldTurns; ++i)
+        fb.fillRect(bar.x + bar.w + 6 + i * (at.pipW + kPipGap), bar.y, at.pipW, at.pipH,
+                    palColor(i < c.ransomTurnsLeft ? Pal::CALM : Pal::INK_DIM));
+}
+
+// One combatant's live line-passive state, drawn immediately outside its Health gauge. Both
+// fighters get one: a passive changes who wins, so hiding the opponent's would leave the
+// player watching a fight decided by something they cannot see. A pet has exactly ONE line,
+// so these states are mutually exclusive and share the strip rather than stacking rows.
+void drawPassiveStrip(Framebuffer& fb, const Combatant& c, const PassiveStrip& at, int beat) {
+    if (c.shieldHp > 0) drawShieldPool(fb, c, at, beat);
+    else if (c.wormReplicaCount > 0) drawReplicaPips(fb, c, at);
+    else if (c.trojanTrapCount > 0) drawTrapPips(fb, c, at);
+    else if (c.ransomPool > 0) drawRansomPool(fb, c, at);
 }
 
 } // namespace
@@ -895,8 +895,8 @@ void drawCombatHeader(Framebuffer& fb, const CombatFrame& f) {
     drawText(fb, lvX, kTitleY, lvBuf, palColor(Pal::INK_DIM));
     // The name takes what the level leaves, and travels when it cannot fit: a boss's
     // name is the longest thing this row ever carries and the level behind it is fixed.
-    drawTextMarquee(fb, kMargin, kTitleY, lvX - 6 - kMargin, f.en.name,
-                    palColor(Pal::INK), f.v.beat, Overflow::Scroll);
+    drawTextMarquee(fb, {kMargin, kTitleY, lvX - 6 - kMargin}, {f.en.name, palColor(Pal::INK)},
+                    f.v.beat, Overflow::Scroll);
 }
 
 // Enemy Health (neutral: emptying is good) + channel wind-up. Reuses the y-band the
@@ -929,8 +929,9 @@ void drawRivalGauge(Framebuffer& fb, const CombatFrame& f) {
     // The rival's passive strip, shrunk, tucked under its Health bar: the same visual
     // language as the pet's own, at less weight. Its line passive decides the fight just
     // as much as yours does, and in a duel the rival's owner is on the other device.
-    drawPassiveStrip(fb, en, kGaugeX, kCombatRivalGaugeY + kCombatGaugeH + 2, kGaugeW, 3,
-                     /*pipW=*/4, /*pipH=*/3, f.v.beat);
+    // Drawn smaller than the player's own.
+    drawPassiveStrip(fb, en, {{kGaugeX, kCombatRivalGaugeY + kCombatGaugeH + 2, kGaugeW, 3},
+                              /*pipW=*/4, /*pipH=*/3}, f.v.beat);
     // UI_MOVE_CHANNEL cue, read off the RIVAL rather than Combat's enemy accessor, so the
     // wind-up warning still describes the pet you're looking at when the roles are swapped.
     const MoveDef* topChannel =
@@ -1262,7 +1263,7 @@ void drawLocalGauge(Framebuffer& fb, const CombatFrame& f) {
     const Combatant& pl = f.pl;
     const int phY = kCombatLocalGaugeY;
     drawText(fb, kMargin, phY, f.v.sides.localLabel, palColor(Pal::INK));
-    drawPassiveStrip(fb, pl, kGaugeX, phY - 7, kGaugeW, 5, /*pipW=*/5, /*pipH=*/5, f.v.beat);
+    drawPassiveStrip(fb, pl, {{kGaugeX, phY - 7, kGaugeW, 5}, /*pipW=*/5, /*pipH=*/5}, f.v.beat);
     const int phPct = pl.maxHealth > 0 ? pl.health * 100 / pl.maxHealth : 0;
     const Zone hz = healthZone(pl.health, pl.maxHealth);
     const PulsePhase pulse = (f.v.beat & 1) == 0 ? PulsePhase::Bright : PulsePhase::Dim;
@@ -1389,7 +1390,7 @@ void drawOverridePicker(Framebuffer& fb, const Combat& combat, int beat) {
         const int tagX = kActiveW - 24 - textWidth(tag);
         drawText(fb, tagX, y, tag, palColor(Pal::INK_DIM));
         const int room = tagX - kMargin - 24;
-        if (room > 0) drawTextMarquee(fb, 24, y, room, name, nameCol, beat, scrollWhen(sel));
+        if (room > 0) drawTextMarquee(fb, {24, y, room}, {name, nameCol}, beat, scrollWhen(sel));
     };
     for (int slot = 0; slot < visible && scrollTop + slot < n; ++slot) {
         const int row = scrollTop + slot;              // index within what is listed
@@ -1448,7 +1449,7 @@ struct PanelCursor {
         drawText(fb, vx, y, value, palColor(vc));
         const int room = vx - (textX + indent) - 4;
         if (room > 0)
-            drawTextMarquee(fb, textX + indent, y, room, label, palColor(lc), beat,
+            drawTextMarquee(fb, {textX + indent, y, room}, {label, palColor(lc)}, beat,
                             Overflow::Clip);
         y += pitch;
     }

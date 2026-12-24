@@ -70,7 +70,7 @@ void moveRowText(Framebuffer& fb, const ContentRegistry& reg, const char* id,
         drawText(fb, tagX, y, tag, palColor(Pal::ACCENT));
         nameW = tagX - kMargin - (x + 22);
     }
-    drawTextMarquee(fb, x + 22, y, nameW, m ? m->displayName : id, nameCol, beat,
+    drawTextMarquee(fb, {x + 22, y, nameW}, {m ? m->displayName : id, nameCol}, beat,
                     scrollWhen(focus));
 }
 
@@ -281,8 +281,8 @@ void drawRemoveRow(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadou
     char lbl[40];
     if (m) std::snprintf(lbl, sizeof(lbl), "REMOVE %s", m->displayName);
     else std::snprintf(lbl, sizeof(lbl), "- SLOT EMPTY -");
-    drawTextMarquee(fb, 22, y + 5, kActiveW - kMargin - 22, lbl, palColor(Pal::INK_DIM),
-                    v.beat, scrollWhen(focus));
+    drawTextMarquee(fb, {22, y + 5, kActiveW - kMargin - 22}, {lbl, palColor(Pal::INK_DIM)}, v.beat,
+                    scrollWhen(focus));
 }
 
 // What removing does: an empty slot fights with the innate default.
@@ -440,8 +440,8 @@ void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& 
         else
             std::snprintf(act, sizeof(act), "EQUIP");
         drawRowCursor(fb, kMargin, actionY, palColor(Pal::ACCENT));
-        drawTextMarquee(fb, kMargin + 10, actionY, kActiveW - 2 * kMargin - 10, act,
-                        palColor(Pal::ACCENT), v.beat, scrollWhen(true));
+        drawTextMarquee(fb, {kMargin + 10, actionY, kActiveW - 2 * kMargin - 10},
+                        {act, palColor(Pal::ACCENT)}, v.beat, scrollWhen(true));
     }
 
     // A already means "advance", so paging the prose with it needs no exception to the

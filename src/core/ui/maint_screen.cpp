@@ -309,8 +309,7 @@ void drawMaintProcess(Framebuffer& fb, MaintKind kind, float t) {
     drawText(fb, kMargin, 126,
              kind == MaintKind::Defrag ? "DEFRAGMENTING..." : "SCANNING...",
              palColor(Pal::INK));
-    drawProgressBar(fb, kMargin, 144, kActiveW - 2 * kMargin, 12, t,
-                    palColor(Pal::ACCENT));
+    drawProgressBar(fb, {kMargin, 144, kActiveW - 2 * kMargin, 12}, t, palColor(Pal::ACCENT));
 }
 
 void drawMaintOutcome(Framebuffer& fb, MaintKind kind, MaintOutcome outcome,

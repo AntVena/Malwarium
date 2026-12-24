@@ -69,21 +69,19 @@ int wrapWalk(const char* s, int maxW, OnWord onWord) {
 }
 }  // namespace
 
-int drawTextWrapped(Framebuffer& fb, int x, int y, int maxW, const char* s,
-                    Rgb565 color, int lineH, int maxLines, int firstLine,
-                    FontFace face) {
+int drawTextWrapped(Framebuffer& fb, const TextBlock& at, InkedText s) {
     int drawn = 0;
-    wrapWalk(s, maxW, [&](int line, int cx, const char* word, bool space) {
-        const int rel = line - firstLine;
+    wrapWalk(s.text, at.maxW, [&](int line, int cx, const char* word, bool space) {
+        const int rel = line - at.firstLine;
         if (rel < 0) return true;              // above the scroll window
-        if (rel >= maxLines) return false;     // past the room we were given
-        const int wy = y + rel * lineH;
-        int px = drawText(fb, x + cx, wy, word, color, 1, face);
-        if (space) drawText(fb, px, wy, " ", color, 1, face);
+        if (rel >= at.maxLines) return false;     // past the room we were given
+        const int wy = at.y + rel * at.lineH;
+        int px = drawText(fb, at.x + cx, wy, word, s.color, 1, s.face);
+        if (space) drawText(fb, px, wy, " ", s.color, 1, s.face);
         if (rel + 1 > drawn) drawn = rel + 1;
         return true;
     });
-    return y + (drawn > 0 ? drawn : 1) * lineH;
+    return at.y + (drawn > 0 ? drawn : 1) * at.lineH;
 }
 
 int textWrapLines(const char* s, int maxW) {

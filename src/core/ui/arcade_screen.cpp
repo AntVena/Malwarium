@@ -88,9 +88,9 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
     // plain drawText silently cut the longer ones mid-word at the right margin. Two
     // lines is what the gap to the payout block below can spare, and every cabinet's
     // copy fits inside it.
-    drawTextWrapped(fb, kMargin, kCabDialBlurbY, kActiveW - 2 * kMargin,
-                    def.difficultyBlurb, palColor(Pal::INK_DIM), kLineH,
-                    /*maxLines=*/kCabDialBlurbLines);
+    drawTextWrapped(fb,
+                    {kMargin, kCabDialBlurbY, kActiveW - 2 * kMargin, kLineH, /*maxLines=*/kCabDialBlurbLines},
+                    {def.difficultyBlurb, palColor(Pal::INK_DIM)});
 
     // What a run is worth, stated before it starts: the arcade's whole pitch is that
     // finishing pays whatever happens, so the flat half leads and the skill half

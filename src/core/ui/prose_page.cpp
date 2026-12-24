@@ -50,7 +50,7 @@ void drawProseName(Framebuffer& fb, int y, const ProseRow& r, int beat) {
     }
     const int room = nameRight - kFontAdvance - textWidth(r.suffix) - kMargin;
     if (room <= 0) return;
-    drawTextMarquee(fb, kMargin, y, room, r.label, palColor(Pal::INK), beat, Overflow::Clip);
+    drawTextMarquee(fb, {kMargin, y, room}, {r.label, palColor(Pal::INK)}, beat, Overflow::Clip);
     drawText(fb, kMargin + std::min(textWidth(r.label), room) + kFontAdvance, y, r.suffix,
              palColor(Pal::ACCENT));
 }
@@ -119,9 +119,9 @@ void drawProseRows(Framebuffer& fb, const ProseView& v) {
         } else {
             drawProseName(fb, y, r, v.beat);
             if (!r.body.empty())
-                drawTextWrapped(fb, kMargin, y + kFontH + kProseNameGap, kProseW,
-                                r.body.c_str(), palColor(Pal::INK_DIM), kProseLineH,
-                                textWrapLines(r.body.c_str(), kProseW));
+                drawTextWrapped(fb,
+                                {kMargin, y + kFontH + kProseNameGap, kProseW, kProseLineH, textWrapLines(r.body.c_str(), kProseW)},
+                                {r.body.c_str(), palColor(Pal::INK_DIM)});
         }
         y += heights[top + i];
     }

@@ -247,19 +247,20 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
         // The name in the side's colour, with the whole card width to scroll in.
         // Regular weight: colour and the card's top line already carry it, and Bold
         // here only outranked the header.
-        drawTextMarquee(fb, tx, kCardTextTop, cRight - tx, mine->displayName, side,
+        drawTextMarquee(fb, {tx, kCardTextTop, cRight - tx}, {mine->displayName, side},
                         host.screenBeat(), Overflow::Scroll);
         // The side spelled out beside its glyph (never the tint alone), against what
         // the Exploit meters.
         char tag[16];
         crewExploitLabel(tag, sizeof(tag), mine->exploit.kind, mine->exploit.magnitude);
-        drawLabelValueIn(fb, tx, kCardTextTop + kLineH, cRight,
+        drawLabelValueIn(fb, {tx, kCardTextTop + kLineH, cRight - tx},
                          {crewTeamName(mine->team), side}, {tag, palColor(Pal::ACCENT)},
                          host.screenBeat(), Overflow::Clip);
         // ...and the Exploit you actually carry into a fight, which is what makes the
         // card worth its space rather than a restatement of the header.
-        drawTextMarquee(fb, cx, kCardTextTop + kLineH * 2, cRight - cx,
-                        mine->exploit.name, palColor(Pal::INK), host.screenBeat(), Overflow::Clip);
+        drawTextMarquee(fb, {cx, kCardTextTop + kLineH * 2, cRight - cx},
+                        {mine->exploit.name, palColor(Pal::INK)}, host.screenBeat(),
+                        Overflow::Clip);
     } else {
         // The same three lines, so the two side rows never move under the cursor when
         // membership changes, and the empty state says what to do about it, in the
@@ -327,14 +328,15 @@ void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
         // 1: the name. Bold only while focused (VISUAL_LANGUAGE §2.3): the focused name
         // is side-coloured, and in grayscale that colour sits at the motto's dim level.
         // An unfocused name is ink over a dim motto, so colour already separates them.
-        drawTextMarquee(fb, tx, y, w, c.displayName, s ? side : palColor(Pal::INK),
-                        host.screenBeat(), scrollWhen(s), s ? FontFace::Bold : FontFace::Regular);
+        drawTextMarquee(fb, {tx, y, w},
+                        {c.displayName, s ? side : palColor(Pal::INK), s ? FontFace::Bold : FontFace::Regular},
+                        host.screenBeat(), scrollWhen(s));
         // 2: the motto. WRAPPED, not marqueed: a marquee only ever ran for the
         // focused row, so an unselected crew with a long motto (e.g. "fail to plan;
         // plan to fail") was silently cut mid-word with no indication there was
         // more. Wrapping shows the whole thing on every row, focused or not.
-        const int mottoEnd = drawTextWrapped(fb, tx, y + kLineH, w, c.tagline,
-                                             palColor(Pal::INK_DIM), kLineH, 2);
+        const int mottoEnd = drawTextWrapped(fb, {tx, y + kLineH, w, kLineH, 2},
+                                             {c.tagline, palColor(Pal::INK_DIM)});
         // 3: the Exploit's mechanic word, and where you already belong. The tag is the
         // comparable thing here: a column of NEGATE / STAT LOCK / RALLY is what makes a
         // side a choice you can read down rather than three pages to visit in turn.
@@ -372,8 +374,9 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     drawSpriteTinted(fb, teamGlyph(c->team), 0, kMargin,
                      kDetailMottoY - 3, side);
     const int mottoX = kMargin + kGlyph + 8;
-    drawTextWrapped(fb, mottoX, kDetailMottoY, kActiveW - kMargin - mottoX, c->tagline,
-                    palColor(Pal::INK_DIM), kLineH, kDetailMottoLines);
+    drawTextWrapped(fb,
+                    {mottoX, kDetailMottoY, kActiveW - kMargin - mottoX, kLineH, kDetailMottoLines},
+                    {c->tagline, palColor(Pal::INK_DIM)});
     fb.fillRect(kMargin, kDetailRule, kActiveW - 2 * kMargin, 1, palColor(Pal::TRACK));
 
     // The Exploit, given the page's middle: what it is called, what it meters, and
@@ -388,13 +391,14 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
                    {tag, palColor(Pal::INK)}, host.screenBeat(), Overflow::Clip);
     // Bold earned (VISUAL_LANGUAGE §2.3): the name heads the prose under it, and in
     // grayscale its accent lands between that prose and the dim readout above.
-    drawTextMarquee(fb, kMargin, kDetailExploitY + kLineH, kActiveW - 2 * kMargin,
-                    c->exploit.name, palColor(Pal::ACCENT), host.screenBeat(), Overflow::Scroll,
-                    FontFace::Bold);
+    drawTextMarquee(fb, {kMargin, kDetailExploitY + kLineH, kActiveW - 2 * kMargin},
+                    {c->exploit.name, palColor(Pal::ACCENT), FontFace::Bold}, host.screenBeat(),
+                    Overflow::Scroll);
     const EffectText prose = effectText(c->exploit);
     const int lines = textWrapLines(prose.c_str(), kActiveW - 2 * kMargin);
-    drawTextWrapped(fb, kMargin, kDetailProseTop, kActiveW - 2 * kMargin, prose.c_str(),
-                    palColor(Pal::INK), kLineH, kDetailProseLines, proseScroll_);
+    drawTextWrapped(fb,
+                    {kMargin, kDetailProseTop, kActiveW - 2 * kMargin, kLineH, kDetailProseLines, proseScroll_},
+                    {prose.c_str(), palColor(Pal::INK)});
 
     // The one verb, and the gate on it, in words. A crew member is always somebody's
     // defender, so a player without a home network is told the precondition rather

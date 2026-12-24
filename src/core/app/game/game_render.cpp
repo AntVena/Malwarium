@@ -381,9 +381,9 @@ void Game::drawExploreStatus(Framebuffer& fb) const {
         // longest of those is wider than the column. Plain text would cut the tail
         // with no ellipsis, and the tail says where the reward went.
         if (walk_.flavor[0])
-            drawTextWrapped(fb, kExploreStatusX, bwLineY + kFontH + 2,
-                            kExploreStatusW, walk_.flavor, palColor(Pal::INK_DIM),
-                            kFontH + 2, kExploreFlavorLines);
+            drawTextWrapped(fb,
+                            {kExploreStatusX, bwLineY + kFontH + 2, kExploreStatusW, kFontH + 2, kExploreFlavorLines},
+                            {walk_.flavor, palColor(Pal::INK_DIM)});
     }
 }
 
@@ -536,7 +536,7 @@ void Game::drawAchievementBanner(Framebuffer& fb) const {
     const int age0 = age - kOpenBeats;
     auto plateLine = [&](int ly, const char* s, Rgb565 col) {
         if (plateLineFits(s)) drawTextCentered(fb, ly, s, col);
-        else drawTextMarquee(fb, kMargin, ly, kPlateScrollW, s, col, age0, Overflow::Scroll);
+        else drawTextMarquee(fb, {kMargin, ly, kPlateScrollW}, {s, col}, age0, Overflow::Scroll);
     };
 
     // The kicker pulses between its two inks for its first beats to draw the eye. The

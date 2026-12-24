@@ -69,12 +69,11 @@ void ItemOfferScreen::draw(Framebuffer& fb, const ItemOfferHost& host) const {
     if (cursor < static_cast<int>(items.size())) {
         const EffectText t = effectText(*items[cursor]);
         const int maxLines = (kActiveH - kHintBandH - descTop) / kLineH;
-        drawTextWrapped(fb, kMargin, descTop, kActiveW - 2 * kMargin, t.c_str(),
-                        palColor(Pal::INK_DIM), kLineH, maxLines);
+        drawTextWrapped(fb, {kMargin, descTop, kActiveW - 2 * kMargin, kLineH, maxLines},
+                        {t.c_str(), palColor(Pal::INK_DIM)});
     } else {
-        drawTextWrapped(fb, kMargin, descTop, kActiveW - 2 * kMargin,
-                        "Leave the egg to hatch on its own clock.",
-                        palColor(Pal::INK_DIM), kLineH, 3);
+        drawTextWrapped(fb, {kMargin, descTop, kActiveW - 2 * kMargin, kLineH, 3},
+                        {"Leave the egg to hatch on its own clock.", palColor(Pal::INK_DIM)});
     }
     drawHintBand(fb, cursor == rows - 1 ? "A NEXT  B GO  C BACK"
                                         : "A NEXT  B USE  C BACK");

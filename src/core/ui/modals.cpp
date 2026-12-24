@@ -198,8 +198,7 @@ void drawLockoutModal(Framebuffer& fb, const LockoutView& v) {
     drawText(fb, kActiveW - kMargin - textWidth(cd), 8, cd, palColor(Pal::PAPER));
 
     // Draining countdown bar.
-    drawProgressBar(fb, kMargin, 28, kActiveW - 2 * kMargin, 8, v.remainFrac,
-                    palColor(Pal::HOT));
+    drawProgressBar(fb, {kMargin, 28, kActiveW - 2 * kMargin, 8}, v.remainFrac, palColor(Pal::HOT));
 
     drawPetCentered(fb, v.pet, v.beat, 90);
 

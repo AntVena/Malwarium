@@ -146,14 +146,14 @@ void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
     // pair leaves the crew a five-character window to scroll through, which is no
     // way to read the one word that says who you run with.
     const CrewDef* c = host.activeCrew();
-    drawTextMarquee(fb, kMargin, 44, kActiveW - 2 * kMargin,
-                    c ? c->displayName : "NO CREW",
-                    c ? palColor(Pal::INK) : palColor(Pal::INK_DIM), beat, Overflow::Scroll);
+    drawTextMarquee(fb, {kMargin, 44, kActiveW - 2 * kMargin},
+                    {c ? c->displayName : "NO CREW", c ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                    beat, Overflow::Scroll);
     const bool titled = op.world.equippedTitle >= 0;
     const Rgb565 titleInk = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);
     drawSpriteTinted(fb, ASSET_UI_TITLE_TAG, 0, kMargin, 58, titleInk);
-    drawTextMarquee(fb, kMargin + kTitleTagW, 58, kActiveW - 2 * kMargin - kTitleTagW,
-                    titled ? host.equippedTitleName() : "NO TITLE", titleInk, beat,
+    drawTextMarquee(fb, {kMargin + kTitleTagW, 58, kActiveW - 2 * kMargin - kTitleTagW},
+                    {titled ? host.equippedTitleName() : "NO TITLE", titleInk}, beat,
                     Overflow::Scroll);
     fb.fillRect(0, 68, kActiveW, 1, palColor(Pal::TRACK));
 
@@ -229,8 +229,7 @@ void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
     statRow(188, "BANDWIDTH", bw, palColor(Pal::INK));
     const float t = host.bandwidthMax() > 0
                         ? static_cast<float>(host.bandwidth()) / host.bandwidthMax() : 0.f;
-    drawProgressBar(fb, kMargin, 198, kActiveW - 2 * kMargin, 7, t,
-                    palColor(Pal::ACCENT));
+    drawProgressBar(fb, {kMargin, 198, kActiveW - 2 * kMargin, 7}, t, palColor(Pal::ACCENT));
 
     // HOME NET: the network this operator defends (set in CREW). Sits with the
     // identity stats because it's a property of the player, not the pet.

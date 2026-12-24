@@ -12,7 +12,7 @@
 #include "core/model/pet_model.h"
 #include "core/render/canvas.h"   // kActiveH: where the hint lines sit
 #include "core/render/color.h"
-#include "core/render/font_glyphs.h"   // FontFace: drawTextMarquee's cut
+#include "core/render/font.h"   // InkedText
 #include "core/render/palette.h"   // palColor: drawHeaderBand's default right colour
 
 namespace mal {
@@ -61,6 +61,11 @@ enum class Overflow : uint8_t { Scroll, Clip };
 constexpr Overflow scrollWhen(bool focused) { return focused ? Overflow::Scroll : Overflow::Clip; }
 constexpr Overflow scrollWhen(RowFocus focus) { return scrollWhen(focus == RowFocus::Focused); }
 
+// One line's place: its cell's top left, and the room it has.
+struct TextLine {
+    int x, y, w;
+};
+
 // Text in a column narrower than it needs. Draws `s` at (x,y) clipped to `w`; if
 // it fits, this is exactly drawText and costs nothing extra.
 //
@@ -76,11 +81,9 @@ constexpr Overflow scrollWhen(RowFocus focus) { return scrollWhen(focus == RowFo
 // drawn as pixels because the glyph table is ASCII (the content tests enforce it). A
 // clip that happened to land between letters read as the whole name ("DEFRAGMENTATIO").
 //
-// `face` is passed because a row's name is often its heading and also too long for it,
-// and an overflowing title-weight label has to scroll in its own weight.
-void drawTextMarquee(Framebuffer& fb, int x, int y, int w, const char* s,
-                     Rgb565 color, int beat, Overflow mode,
-                     FontFace face = FontFace::Regular);
+// It scrolls in its own face, because a row's name is often its heading and also too long
+// for it.
+void drawTextMarquee(Framebuffer& fb, TextLine at, InkedText s, int beat, Overflow mode);
 
 // The marquee's own clock, in heartbeats. Public so anything that must stay up long
 // enough to be read derives its dwell from the numbers the scroll runs on. A constant
@@ -101,17 +104,12 @@ int marqueeCycleBeats(const char* s, int w);
 // independent drawText calls it fails the same way every time: the label grows, the
 // two overlap, and the row still "renders". Going through here makes the gap a
 // property of the pair instead of an assumption about the copy.
-struct InkedText {
-    const char* text;
-    Rgb565 color;
-};
 void drawLabelValue(Framebuffer& fb, int x, int y, InkedText label, InkedText value, int beat,
                     Overflow overflow);
-// The same pair against a right edge the caller passes, for a row inside a panel whose
-// content stops short of the canvas margin (the CREW allegiance card).
-void drawLabelValueIn(Framebuffer& fb, int x, int y, int right, InkedText label,
-                      InkedText value, int beat, Overflow overflow,
-                      FontFace face = FontFace::Regular);
+// The same pair in the room the caller passes, for a row inside a panel whose content stops
+// short of the canvas margin (the CREW allegiance card).
+void drawLabelValueIn(Framebuffer& fb, TextLine at, InkedText label, InkedText value, int beat,
+                      Overflow overflow);
 
 // --- The fragmentation dither -----------------------------------------------
 //
@@ -186,13 +184,12 @@ void drawStageIndicator(Framebuffer& fb, int x, int y, int w, Stage current);
 // frame + remaining track read in grayscale (shape channel), so a partial bar
 // is legible without colour. Reused by feeding, MAINT processes, the Lockout
 // countdown, etc.
-// Churn dithers a few ink-white flecks into the fill's leading edge, reseeded per `beat`
-// so they shimmer in place: the same "can't show past its own cap" cue as the
+void drawProgressBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c);
+// The bar with a few ink-white flecks dithered into the fill's leading edge, reseeded per
+// `beat` so they shimmer in place: the same "can't show past its own cap" cue as the
 // Fragmentation frontier glitch (drawGauge above), for a bar whose backing value can
 // exceed 100% of what it can render (e.g. a shield pool bigger than max health).
-enum class BarEdge : uint8_t { Plain, Churn };
-void drawProgressBar(Framebuffer& fb, int x, int y, int w, int h, float t,
-                     Rgb565 c, BarEdge edge = BarEdge::Plain, int beat = 0);
+void drawChurningBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c, int beat);
 
 // UI_SCROLLBAR: the slim right-edge rail beside a scrolling list or page. Drawn only
 // when the list is longer than its window, so a list that fits shows no chrome and a
@@ -271,12 +268,11 @@ void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
 //
 // Packs two cells per line where both clear a column, and gives a wide pair or a
 // flag row (SpecRow::flag: a behaviour with no magnitude) the full width. Returns
-// the y just past the last line. It never truncates: the caller is responsible for
+// the y just past the last line. Labels dim, magnitudes in the accent. It never truncates: the caller is responsible for
 // handing it enough room, which is what gridLines() below is for.
 //
 // Consumers: the MODS/ITEMS/MOVES detail + picker panels (spec_sheet.h).
-int drawSpecGrid(Framebuffer& fb, int x, int y, int w, const SpecRow* rows, int n,
-                 int lineH, Rgb565 labelColor, Rgb565 valueColor);
+int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int lineH);
 
 // How many lines drawSpecGrid will take for the same arguments, so a screen can
 // reserve exactly that and lay out whatever follows, without drawing twice.

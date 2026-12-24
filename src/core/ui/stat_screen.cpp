@@ -100,7 +100,7 @@ void formatBondPct(char* out, size_t n, int bp) {
 void drawBondBar(Framebuffer& fb, int y, int bp) {
     const int x = kMargin;
     const int w = kActiveW - 2 * kMargin;
-    drawProgressBar(fb, x, y, w, kBondBarH, static_cast<float>(bp) / kBondSourceCapBp,
+    drawProgressBar(fb, {x, y, w, kBondBarH}, static_cast<float>(bp) / kBondSourceCapBp,
                     palColor(Pal::ACCENT));
     const int innerW = w - 2;
     for (int i = 1; i < kBondNotches; ++i) {
@@ -198,8 +198,8 @@ void drawSpeciesScreen(Framebuffer& fb, const CreatureDef& c, StatPager pager, i
 
     int y = kSpeciesTop;
     if (hint && hint[0]) {
-        y = drawTextWrapped(fb, kMargin, y, kProseW, hint, palColor(Pal::INK),
-                              kSpeciesLineH, hintMax);
+        y = drawTextWrapped(fb, {kMargin, y, kProseW, kSpeciesLineH, hintMax},
+                            {hint, palColor(Pal::INK)});
     } else {
         drawText(fb, kMargin, y, "- NO DATA -", palColor(Pal::INK_DIM));
         y += kSpeciesLineH;
@@ -207,8 +207,8 @@ void drawSpeciesScreen(Framebuffer& fb, const CreatureDef& c, StatPager pager, i
     y += kBlockGap;
 
     if (ctxLines > 0)
-        drawTextWrapped(fb, kMargin, y, kProseW, context, palColor(Pal::INK_DIM),
-                          kSpeciesLineH, ctxLines);
+        drawTextWrapped(fb, {kMargin, y, kProseW, kSpeciesLineH, ctxLines},
+                        {context, palColor(Pal::INK_DIM)});
 
     statHintBand(fb, 1, 1);
 }
@@ -263,8 +263,8 @@ void drawStatScreen(Framebuffer& fb, const PetModel& m, const StatScreenView& v)
     std::snprintf(gen, sizeof(gen), "GEN %d", v.generation);
     const int genX = kActiveW - kMargin - textWidth(gen);
     drawText(fb, genX, kRowTop, gen, palColor(Pal::INK_DIM));
-    drawTextMarquee(fb, kMargin, kRowTop, genX - kMargin - kMargin, v.name,
-                    palColor(Pal::INK), v.beat, Overflow::Scroll);
+    drawTextMarquee(fb, {kMargin, kRowTop, genX - kMargin - kMargin}, {v.name, palColor(Pal::INK)},
+                    v.beat, Overflow::Scroll);
 
     drawStageIndicator(fb, kMargin, 40, 130, v.stage);
     // Creature level: LVL n beside the stage bar, text-only, grayscale-safe.
@@ -277,7 +277,7 @@ void drawStatScreen(Framebuffer& fb, const PetModel& m, const StatScreenView& v)
     // readout spells out the exact threshold.
     const float xt = v.xpToNext > 0 ? static_cast<float>(v.combatXp) / v.xpToNext : 0.f;
     drawText(fb, kLabelX, 60, "XP", palColor(Pal::INK_DIM));
-    drawProgressBar(fb, 30, 59, 118, 7, xt, palColor(Pal::ACCENT));
+    drawProgressBar(fb, {30, 59, 118, 7}, xt, palColor(Pal::ACCENT));
     char xp[16];
     std::snprintf(xp, sizeof(xp), "%d/%d", v.combatXp, v.xpToNext);
     drawText(fb, kActiveW - kMargin - textWidth(xp), 60, xp, palColor(Pal::INK_DIM));

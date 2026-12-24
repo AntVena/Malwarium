@@ -414,8 +414,8 @@ void drawExplCategories(Framebuffer& fb, const ContentRegistry& reg,
                                                                 : palColor(Pal::INK);
         const char* tagText = open ? "" : "LOCKED";
         const int tagW = tagText[0] ? textWidth(tagText) + kMargin : 0;
-        drawTextMarquee(fb, kTextX, titleY, kActiveW - kMargin - tagW - kTextX,
-                        open ? explCatName(c) : "??????", ink, v.beat, scrollWhen(focused));
+        drawTextMarquee(fb, {kTextX, titleY, kActiveW - kMargin - tagW - kTextX},
+                        {open ? explCatName(c) : "??????", ink}, v.beat, scrollWhen(focused));
         if (tagText[0])
             drawText(fb, kActiveW - kMargin - textWidth(tagText), titleY, tagText,
                      palColor(Pal::INK_DIM));
@@ -428,8 +428,8 @@ void drawExplCategories(Framebuffer& fb, const ContentRegistry& reg,
         catDetail(detail, sizeof(detail), c, v);
         int dy = y + 18;
         if (focused && dy + 2 * (kFontH + 2) <= y + pitch) {
-            drawTextMarquee(fb, kTextX, dy, kActiveW - kMargin - kTextX, explCatBlurb(c),
-                            palColor(Pal::INK_DIM), v.beat, Overflow::Scroll);
+            drawTextMarquee(fb, {kTextX, dy, kActiveW - kMargin - kTextX},
+                            {explCatBlurb(c), palColor(Pal::INK_DIM)}, v.beat, Overflow::Scroll);
             dy += kFontH + 2;
         }
         if (detail[0] && dy + kFontH <= y + pitch)
@@ -623,16 +623,16 @@ void drawZoneRowText(Framebuffer& fb, const ZoneRow& r) {
     if (r.learn) std::snprintf(lead, sizeof(lead), "?%d", r.learn);
     const int tagW = r.tag.text[0] ? textWidth(r.tag.text) + kMargin : 0;
     const int leadW = lead[0] ? textWidth(lead) + kMargin : 0;
-    drawTextMarquee(fb, kTextX, titleY, kActiveW - kMargin - tagW - leadW - kTextX, r.title,
-                    r.titleInk, r.v.beat, scrollWhen(r.focused));
+    drawTextMarquee(fb, {kTextX, titleY, kActiveW - kMargin - tagW - leadW - kTextX},
+                    {r.title, r.titleInk}, r.v.beat, scrollWhen(r.focused));
     if (lead[0])
         drawText(fb, kActiveW - kMargin - tagW - textWidth(lead), titleY, lead,
                  palColor(Pal::CALM));
     if (r.tag.text[0])
         drawText(fb, kActiveW - kMargin - textWidth(r.tag.text), titleY, r.tag.text, r.tag.col);
     if (r.twoLine && r.detail[0])
-        drawTextMarquee(fb, kTextX, r.detailY, kActiveW - kMargin - kTextX, r.detail,
-                        palColor(Pal::INK_DIM), r.v.beat, scrollWhen(r.focused));
+        drawTextMarquee(fb, {kTextX, r.detailY, kActiveW - kMargin - kTextX},
+                        {r.detail, palColor(Pal::INK_DIM)}, r.v.beat, scrollWhen(r.focused));
 }
 
 void drawZoneRow(Framebuffer& fb, const ContentRegistry& reg, const ExplListView& v,
@@ -921,8 +921,8 @@ void drawWifiEvent(Framebuffer& fb, const WifiEventView& v) {
     // The discovery line carries a real SSID, so it is the one that can outrun the
     // canvas: it scrolls inside the margins rather than being centred off both edges.
     if (v.discoveryLine && v.discoveryLine[0])
-        drawTextMarquee(fb, kMargin, 32, kActiveW - 2 * kMargin, v.discoveryLine,
-                        palColor(Pal::INK_DIM), v.beat, Overflow::Scroll);
+        drawTextMarquee(fb, {kMargin, 32, kActiveW - 2 * kMargin},
+                        {v.discoveryLine, palColor(Pal::INK_DIM)}, v.beat, Overflow::Scroll);
 
     if (v.banner && v.banner[0])
         drawTextCentered(fb, 50, v.banner, palColor(Pal::ACCENT));
@@ -1019,9 +1019,8 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
     char wallet[16];
     std::snprintf(wallet, sizeof(wallet), "%dB", v.walletBits);
     drawHeaderBand(fb, "", wallet, palColor(Pal::ACCENT));
-    drawTextMarquee(fb, kMargin, kTitleY,
-                    kActiveW - 2 * kMargin - textWidth(wallet) - kMargin, v.storeName,
-                    palColor(Pal::INK), v.beat, Overflow::Scroll, FontFace::Bold);
+    drawTextMarquee(fb, {kMargin, kTitleY, kActiveW - 2 * kMargin - textWidth(wallet) - kMargin},
+                    {v.storeName, palColor(Pal::INK), FontFace::Bold}, v.beat, Overflow::Scroll);
 
     // Windowed list: an arbitrary listing count scrolls past kShopMaxRows instead of
     // growing the screen.
@@ -1045,9 +1044,9 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
     // reason takes that line whatever the prose ran to.
     const int descY = kShopRowTop + visibleRows * kShopRowPitch + 2;
     if (v.selectedDescription && v.selectedDescription[0])
-        drawTextWrapped(fb, kMargin, descY, kActiveW - 2 * kMargin,
-                        v.selectedDescription, palColor(Pal::INK_DIM),
-                        kFontH + 3, shopDescLines(visibleRows));
+        drawTextWrapped(fb,
+                        {kMargin, descY, kActiveW - 2 * kMargin, kFontH + 3, shopDescLines(visibleRows)},
+                        {v.selectedDescription, palColor(Pal::INK_DIM)});
     if (v.statusLine && v.statusLine[0])
         drawTextCentered(fb, kShopStatusY, v.statusLine, palColor(Pal::INK_DIM));
 
@@ -1071,8 +1070,8 @@ void drawWarpPicker(Framebuffer& fb, const WarpPickerRow* rows, int rowCount, in
                        Overflow::Clip);
         char key[40];
         std::snprintf(key, sizeof(key), "%s %s", r.held ? "SPENDS" : "NO", r.keyName);
-        drawTextMarquee(fb, 24, y + kKeyDy, kActiveW - kMargin - 24, key,
-                        palColor(Pal::INK_DIM), 0, Overflow::Clip);
+        drawTextMarquee(fb, {24, y + kKeyDy, kActiveW - kMargin - 24},
+                        {key, palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
     }
     drawHintBand(fb, "A NEXT  B GO  C BACK");
 }

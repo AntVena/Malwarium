@@ -202,8 +202,8 @@ void drawCryptogramBoard(Framebuffer& fb, const Cryptogram& c, const CryptogramV
         std::snprintf(line2, sizeof(line2), "+ %s", v.prizeLabel);
     }
     if (line2[0])
-        drawTextMarquee(fb, kMargin, kPrizeY2, kActiveW - 2 * kMargin, line2, line2Col,
-                        v.beat, Overflow::Scroll);
+        drawTextMarquee(fb, {kMargin, kPrizeY2, kActiveW - 2 * kMargin}, {line2, line2Col}, v.beat,
+                        Overflow::Scroll);
 
     drawPool(fb, c);
 

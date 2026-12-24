@@ -33,21 +33,21 @@ void drawHeaderBandOver(Framebuffer& fb, const char* title, const char* right,
     fb.fillRect(0, kHeaderRule, kActiveW, 1, palColor(Pal::TRACK));
 }
 
-void drawTextMarquee(Framebuffer& fb, int x, int y, int w, const char* s,
-                     Rgb565 color, int beat, Overflow mode, FontFace face) {
-    const int overflow = textWidth(s) - w;
-    if (overflow <= 0) { drawText(fb, x, y, s, color, 1, face); return; }
+void drawTextMarquee(Framebuffer& fb, TextLine at, InkedText s, int beat, Overflow mode) {
+    const auto [x, y, w] = at;
+    const int overflow = textWidth(s.text) - w;
+    if (overflow <= 0) { drawText(fb, x, y, s.text, s.color, 1, s.face); return; }
 
     if (mode == Overflow::Clip) {
         // Whole characters up to the last cell, then the ellipsis in that cell.
         const int shown = (w / kFontAdvance - 1) * kFontAdvance;
         if (shown > 0) {
             fb.setClip(x, y, shown, kFontH);
-            drawText(fb, x, y, s, color, 1, face);
+            drawText(fb, x, y, s.text, s.color, 1, s.face);
             fb.clearClip();
         }
         const int dotsX = x + (shown > 0 ? shown : 0) + 1;
-        for (int i = 0; i < 3; ++i) fb.fillRect(dotsX + i * 2, y + kFontH - 1, 1, 1, color);
+        for (int i = 0; i < 3; ++i) fb.fillRect(dotsX + i * 2, y + kFontH - 1, 1, 1, s.color);
         return;
     }
 
@@ -62,7 +62,7 @@ void drawTextMarquee(Framebuffer& fb, int x, int y, int w, const char* s,
     if (offset > overflow) offset = overflow;   // the hold at the tail
 
     fb.setClip(x, y, w, kFontH);
-    drawText(fb, x - offset, y, s, color, 1, face);
+    drawText(fb, x - offset, y, s.text, s.color, 1, s.face);
     fb.clearClip();
 }
 
@@ -77,21 +77,19 @@ int marqueeCycleBeats(const char* s, int w) {
     return 2 * kMarqueeHoldBeats + travel;
 }
 
-void drawLabelValueIn(Framebuffer& fb, int x, int y, int right, InkedText label,
-                      InkedText value, int beat, Overflow overflow, FontFace face) {
-    int room = right - x;
+void drawLabelValueIn(Framebuffer& fb, TextLine at, InkedText label, InkedText value, int beat,
+                      Overflow overflow) {
     if (value.text && value.text[0]) {
-        const int vx = right - textWidth(value.text);
-        drawText(fb, vx, y, value.text, value.color);
-        room = vx - kMargin - x;          // a margin's gap between the two
+        const int vx = at.x + at.w - textWidth(value.text);
+        drawText(fb, vx, at.y, value.text, value.color, 1, value.face);
+        at.w = vx - kMargin - at.x;          // a margin's gap between the two
     }
-    if (room > 0)
-        drawTextMarquee(fb, x, y, room, label.text, label.color, beat, overflow, face);
+    if (at.w > 0) drawTextMarquee(fb, at, label, beat, overflow);
 }
 
 void drawLabelValue(Framebuffer& fb, int x, int y, InkedText label, InkedText value, int beat,
                     Overflow overflow) {
-    drawLabelValueIn(fb, x, y, kActiveW - kMargin, label, value, beat, overflow);
+    drawLabelValueIn(fb, {x, y, kActiveW - kMargin - x}, label, value, beat, overflow);
 }
 
 namespace {
@@ -227,35 +225,28 @@ void drawCarePips(Framebuffer& fb, int x, int y, int mistakes, PulsePhase pulse)
     }
 }
 
-void drawProgressBar(Framebuffer& fb, int x, int y, int w, int h, float t,
-                     Rgb565 c, BarEdge edge, int beat) {
-    if (t < 0) t = 0;
-    if (t > 1) t = 1;
-    const Rgb565 frame = palColor(Pal::INK_DIM);
-    // Outline frame: the empty track stays readable in grayscale.
-    strokeRect(fb, x, y, w, h, 1, frame);
-    // Fill from the left, inset 1px inside the frame.
-    const int fillW = static_cast<int>((w - 2) * t);
-    if (fillW > 0) fb.fillRect(x + 1, y + 1, fillW, h - 2, c);
+static int barFillW(const Rect& bar, float t) {
+    return static_cast<int>((bar.w - 2) * std::min(1.0f, std::max(0.0f, t)));
+}
 
-    // Overflow churn: the same "value can't fit past its own cap" cue as the
-    // Fragmentation frontier glitch (drawGauge above). A seeded dither of ink
-    // flecks at the fill's leading edge, reseeded per `beat` so it shimmers in
-    // place rather than animating a fill level the bar has no room to show.
-    if (edge == BarEdge::Churn && fillW > 0) {
-        const int innerH = h - 2;
-        const int churnW = fillW < 6 ? fillW : 6;
-        const Rgb565 fleck = palColor(Pal::INK);
-        const int edgeX = x + 1 + fillW - churnW;
-        uint32_t s = static_cast<uint32_t>(beat) * 733u + 91u +
-                     static_cast<uint32_t>(x) * 17u + 1u;
-        for (int cy = 0; cy < innerH; ++cy) {
-            for (int cx = 0; cx < churnW; ++cx) {
-                if ((lcgAdvance(s) & 1u) != 0u)
-                    fb.set(edgeX + cx, y + 1 + cy, fleck);
-            }
-        }
-    }
+void drawProgressBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c) {
+    // Outline frame: the empty track stays readable in grayscale.
+    strokeRect(fb, bar.x, bar.y, bar.w, bar.h, 1, palColor(Pal::INK_DIM));
+    // Fill from the left, inset 1px inside the frame.
+    const int fillW = barFillW(bar, t);
+    if (fillW > 0) fb.fillRect(bar.x + 1, bar.y + 1, fillW, bar.h - 2, c);
+}
+
+void drawChurningBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c, int beat) {
+    drawProgressBar(fb, bar, t, c);
+    const int fillW = barFillW(bar, t);
+    const int churnW = std::min(fillW, 6);
+    const int edgeX = bar.x + 1 + fillW - churnW;
+    const Rgb565 fleck = palColor(Pal::INK);
+    uint32_t s = static_cast<uint32_t>(beat) * 733u + 91u + static_cast<uint32_t>(bar.x) * 17u + 1u;
+    for (int cy = 0; cy < bar.h - 2; ++cy)
+        for (int cx = 0; cx < churnW; ++cx)
+            if ((lcgAdvance(s) & 1u) != 0u) fb.set(edgeX + cx, bar.y + 1 + cy, fleck);
 }
 
 void drawScrollbar(Framebuffer& fb, int trackTop, int trackH, int total, int scrollTop,
@@ -299,8 +290,8 @@ void drawIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
         drawText(fb, statusX, textY, status.text, status.color);
         labelRight = statusX - kMargin;
     }
-    drawTextMarquee(fb, kLabelX, textY, labelRight - kLabelX, label, palColor(Pal::INK), beat,
-                    scrollWhen(focus));
+    drawTextMarquee(fb, {kLabelX, textY, labelRight - kLabelX}, {label, palColor(Pal::INK)},
+                    beat, scrollWhen(focus));
 }
 
 void drawHeadingRule(Framebuffer& fb, int labelY) {
@@ -401,15 +392,15 @@ int gridLines(int w, const SpecRow* rows, int n) {
     return lines;
 }
 
-int drawSpecGrid(Framebuffer& fb, int x, int y, int w, const SpecRow* rows, int n,
-                 int lineH, Rgb565 labelColor, Rgb565 valueColor) {
+int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int lineH) {
+    const auto [x, y, w] = at;
     const int colW = (w - kGridGutter) / 2;
     // Draw one cell: label at the left edge, value pushed to the right edge, so the
     // digits of successive rows line up under each other.
     auto cell = [&](int cx, int cy, int cw, const SpecRow& r) {
-        drawText(fb, cx, cy, r.label, labelColor);
+        drawText(fb, cx, cy, r.label, palColor(Pal::INK_DIM));
         if (!r.flag())
-            drawText(fb, cx + cw - textWidth(r.value), cy, r.value, valueColor);
+            drawText(fb, cx + cw - textWidth(r.value), cy, r.value, palColor(Pal::ACCENT));
     };
     int lineY = y;
     bool halfPending = false;

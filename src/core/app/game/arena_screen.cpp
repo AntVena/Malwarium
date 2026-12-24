@@ -218,8 +218,8 @@ void ArenaScreen::drawFoot(Framebuffer& fb, const ArenaHost& host) const {
     // split every row of every list on the device already uses.
     for (int i = 0; i < kDockCardLines; ++i) {
         if (!line[i][0]) continue;
-        drawTextMarquee(fb, kMargin, top + i * kDockCardLineH, w, line[i],
-                        palColor(i == 0 ? Pal::INK : Pal::INK_DIM), host.screenBeat(),
+        drawTextMarquee(fb, {kMargin, top + i * kDockCardLineH, w},
+                        {line[i], palColor(i == 0 ? Pal::INK : Pal::INK_DIM)}, host.screenBeat(),
                         Overflow::Scroll);
     }
 }
@@ -251,8 +251,9 @@ void ArenaScreen::drawScout(Framebuffer& fb, const ArenaHost& host) const {
     // the sheet's caption, and a caption reads down the side of a picture.
     const int w = dockCardW(s, mirror);
     const int top = s ? kDockCardTop : kDockTextCardTop;
-    drawTextMarquee(fb, kMargin, kDockSubY, w, c ? c->displayName : "UNKNOWN",
-                    palColor(Pal::INK), host.screenBeat(), Overflow::Scroll);
+    drawTextMarquee(fb, {kMargin, kDockSubY, w},
+                    {c ? c->displayName : "UNKNOWN", palColor(Pal::INK)}, host.screenBeat(),
+                    Overflow::Scroll);
     char lvl[16];
     std::snprintf(lvl, sizeof(lvl), "LEVEL %d",
                   static_cast<int>(scouted_.spec.level));
@@ -261,8 +262,8 @@ void ArenaScreen::drawScout(Framebuffer& fb, const ArenaHost& host) const {
                         : slot == runOf(host).opponentSlot() ? "YOU FACE THIS"
                         : self                          ? "THIS IS YOURS"
                                                         : "STILL IN";
-    drawTextMarquee(fb, kMargin, kDockSubY + 2 * kLineH, w, state,
-                    palColor(Pal::INK_DIM), host.screenBeat(), Overflow::Scroll);
+    drawTextMarquee(fb, {kMargin, kDockSubY + 2 * kLineH, w}, {state, palColor(Pal::INK_DIM)},
+                    host.screenBeat(), Overflow::Scroll);
     fb.fillRect(0, kDockScoutTop - 6, kActiveW, 1, palColor(Pal::TRACK));
     drawProseRows(fb, {scoutRows(host), scroll_, kDockScoutTop, host.screenBeat(),
                        "B MORE   C BACK"});

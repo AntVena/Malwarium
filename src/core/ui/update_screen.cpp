@@ -165,8 +165,8 @@ void drawInstalledLine(Framebuffer& fb, const UpdateCheckView& v) {
         if (textWidth(host) > hostRoom)
             if (char* colon = std::strchr(host, ':')) *colon = '\0';
         const int w = textWidth(host) < hostRoom ? textWidth(host) : hostRoom;
-        drawTextMarquee(fb, kActiveW - kMargin - w, 40, w, host,
-                        v.sourceKnown ? palColor(Pal::INK) : palColor(Pal::INK_DIM), 0,
+        drawTextMarquee(fb, {kActiveW - kMargin - w, 40, w},
+                        {host, v.sourceKnown ? palColor(Pal::INK) : palColor(Pal::INK_DIM)}, 0,
                         Overflow::Clip);
     }
 }

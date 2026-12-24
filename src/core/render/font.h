@@ -37,6 +37,13 @@ int drawText(Framebuffer& fb, int x, int y, const char* s, Rgb565 color,
 // ignores. A cut that ever advanced differently would have to appear here.
 int textWidth(const char* s, int scale = 1);
 
+// A run of copy in its colour and cut.
+struct InkedText {
+    const char* text;
+    Rgb565 color;
+    FontFace face = FontFace::Regular;
+};
+
 // Draw `s` word-wrapped into `maxW` pixels, `lineH` apart: skips the first
 // `firstLine` wrapped lines (a scroll offset) and then draws at most `maxLines`.
 // Returns the y just past the last line, so a caller can flow the next block
@@ -47,9 +54,11 @@ int textWidth(const char* s, int scale = 1);
 // 208px a submenu gives it, so drawing one with plain drawText runs it off the
 // right edge. Cap `maxLines` at whatever the surrounding layout can spare:
 // a fixed-height list row gets 2, a detail page gets the rest of the screen.
-int drawTextWrapped(Framebuffer& fb, int x, int y, int maxW, const char* s,
-                    Rgb565 color, int lineH, int maxLines, int firstLine = 0,
-                    FontFace face = FontFace::Regular);
+struct TextBlock {
+    int x, y, maxW, lineH, maxLines;
+    int firstLine = 0;
+};
+int drawTextWrapped(Framebuffer& fb, const TextBlock& at, InkedText s);
 
 // How many lines `s` wraps to at `maxW`: for a caller sizing a block or clamping
 // a scroll offset without drawing first. Same break rule as drawTextWrapped, and

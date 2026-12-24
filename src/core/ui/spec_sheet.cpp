@@ -28,8 +28,7 @@ SpecSheetLayout drawSpecSheet(Framebuffer& fb, int x, int y, int w, int maxY,
     // The readout takes exactly the height it needs: reserved, never clipped, so a
     // magnitude can't be the thing that falls off the bottom.
     if (s.rowCount > 0) {
-        cy = drawSpecGrid(fb, x, cy, w, s.rows, s.rowCount, kLineH,
-                          palColor(Pal::INK_DIM), palColor(Pal::ACCENT));
+        cy = drawSpecGrid(fb, {x, cy, w}, s.rows, s.rowCount, kLineH);
         cy += kSpecBlockGap;
     }
 
@@ -42,8 +41,8 @@ SpecSheetLayout drawSpecSheet(Framebuffer& fb, int x, int y, int w, int maxY,
             const int first = s.proseScroll < 0 ? 0
                             : s.proseScroll > total - 1 ? total - 1
                                                         : s.proseScroll;
-            cy = drawTextWrapped(fb, x, cy, w, s.prose, palColor(Pal::INK), kLineH,
-                                 room, first);
+            cy = drawTextWrapped(fb, {x, cy, w, kLineH, room, first},
+                                 {s.prose, palColor(Pal::INK)});
             out.proseScrollable = total > room;
         } else {
             out.proseScrollable = true;
