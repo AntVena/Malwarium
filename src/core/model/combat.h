@@ -386,6 +386,12 @@ struct Combatant {
     // of max does not guarantee survival: a deep enough hole still leaves it under 0. Only
     // Game::buildPlayerCombatant arms one, so this is a no-op on every enemy.
     void restoreFromBackup();
+
+    // Health won back in the fight, never past the ceiling.
+    void heal(int hp) {
+        health += hp;
+        if (health > maxHealth) health = maxHealth;
+    }
 };
 
 // Prowlware's multiplier for `moves[moveIdx]`: the rank of that move's Attack power among
@@ -772,6 +778,7 @@ private:
     // The two pools chooseMove draws from. -1 = nothing qualifies: keep what you had.
     enum class SlotPool { AnyButLast, AnyAttack };
     int pickSlot(const Combatant& self, SlotPool pool);
+    void takeTurn(Side side);   // one whole turn: every count, clock and popup it moves
     void resolveTurn(Combatant& actor, Combatant& target, Side side);
     // resolveTurn's phases. A `bool` return means the phase used up the turn.
     struct TurnCast {

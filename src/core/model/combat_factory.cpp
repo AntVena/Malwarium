@@ -1,5 +1,6 @@
 #include "core/model/combat.h"
 
+#include <algorithm>
 #include <cstring>
 #include <utility>
 
@@ -13,6 +14,12 @@
 #include "core/model/lcg.h"
 
 namespace mal {
+
+namespace {
+// An index off either end of the ladder reads its nearest rung.
+int clampArea(int areaIdx) { return std::clamp(areaIdx, 0, kAreaCount - 1); }
+int clampSub(int sub) { return std::clamp(sub, 0, kSubAreasPerArea - 1); }
+}  // namespace
 
 void Combatant::setLine(const ContentRegistry& reg, const char* lineId) {
     line = lineId;
@@ -342,8 +349,7 @@ CombatEnemy wildMalbeastOf(const char* const (&pair)[kWildMalbeastVariants], int
 }
 
 CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll) {
-    if (areaIdx < 0) areaIdx = 0;
-    if (areaIdx >= kAreaCount) areaIdx = kAreaCount - 1;
+    areaIdx = clampArea(areaIdx);
     return wildMalbeastOf(area(areaIdx).wilds, areaTier(areaIdx), variantRoll);
 }
 
@@ -443,14 +449,12 @@ void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]) {
 }
 
 int wildBodySpreadPct(int sub) {
-    if (sub < 0) sub = 0;
-    if (sub >= kSubAreasPerArea) sub = kSubAreasPerArea - 1;
+    sub = clampSub(sub);
     return kWildSpreadFirstPct - sub * kWildSpreadStepPct;
 }
 
 int wildBodyClimbPct(int sub) {
-    if (sub < 0) sub = 0;
-    if (sub >= kSubAreasPerArea) sub = kSubAreasPerArea - 1;
+    sub = clampSub(sub);
     return kWildClimbLastPct * sub / (kSubAreasPerArea - 1);
 }
 
@@ -496,8 +500,7 @@ void rollWildBody(CombatEnemy& e, int sub, uint32_t roll) {
 
 void applyWildSubAreaRamp(CombatEnemy& e, int areaIdx, int sub) {
     if (areaIdx < 0) areaIdx = 0;
-    if (sub < 0) sub = 0;
-    if (sub >= kSubAreasPerArea) sub = kSubAreasPerArea - 1;
+    sub = clampSub(sub);
 
     // the LEVEL + its stat half. Level is the rung's band centre (ladderBandCentre),
     // which applyLevelBand later moves toward the pet's. The STAT half: between areas it
@@ -741,10 +744,8 @@ BossGauntlet subAreaBoss(int areaIdx, int sub) {
     // on the same carried-Health plumbing (startBossRound/finishBossRound) the area boss
     // already uses. Boss names are a content pool disjoint from the roster + the wild
     // malbeasts (namespace guard, tested), owned by each area's own AreaDef.
-    if (areaIdx < 0) areaIdx = 0;
-    if (areaIdx >= kAreaCount) areaIdx = kAreaCount - 1;
-    if (sub < 0) sub = 0;
-    if (sub >= kSubAreasPerArea) sub = kSubAreasPerArea - 1;
+    areaIdx = clampArea(areaIdx);
+    sub = clampSub(sub);
     const AreaDef& a = area(areaIdx);
     const SubBossDef& b = a.subBosses[sub];
     const int tier = areaTier(areaIdx);
@@ -779,8 +780,7 @@ BossGauntlet areaBoss(int areaIdx) {
     // builds the enemy directly instead of picking a round out of subAreaBoss: a round is
     // named for the shape it takes IN ITS OWN fight (THE BACK RANK), and the finale is
     // announcing the boss (THE EIGHT PWNS).
-    if (areaIdx < 0) areaIdx = 0;
-    if (areaIdx >= kAreaCount) areaIdx = kAreaCount - 1;
+    areaIdx = clampArea(areaIdx);
     const AreaDef& a = area(areaIdx);
     const int tier = areaTier(areaIdx);
     BossGauntlet g{a.areaBossName, tier + 1, {}};
@@ -818,10 +818,8 @@ CombatEnemy guardianEnemy(int areaIdx, int sub) {
     // Its "stronger mods" are the stat leans, because an enemy fields leans rather than a
     // mod rack (CombatEnemy has no loadout): powerMultPct and defense are the same
     // two numbers a mod would have moved, applied directly.
-    if (areaIdx < 0) areaIdx = 0;
-    if (areaIdx >= kAreaCount) areaIdx = kAreaCount - 1;
-    if (sub < 0) sub = 0;
-    if (sub >= kSubAreasPerArea) sub = kSubAreasPerArea - 1;
+    areaIdx = clampArea(areaIdx);
+    sub = clampSub(sub);
     const AreaDef& a = area(areaIdx);
     const int tier = areaTier(areaIdx);
     const BossSpine spine = bossSpine(tier, sub);
@@ -936,24 +934,20 @@ const std::vector<const char*>& poolOf(MovePoolCache& c, Build build) {
 }  // namespace
 
 const std::vector<const char*>& subAreaMovePool(int areaIdx, int sub) {
-    if (areaIdx < 0) areaIdx = 0;
-    if (areaIdx >= kAreaCount) areaIdx = kAreaCount - 1;
-    if (sub < 0) sub = 0;
-    if (sub >= kSubAreasPerArea) sub = kSubAreasPerArea - 1;
+    areaIdx = clampArea(areaIdx);
+    sub = clampSub(sub);
     return poolOf(kSubPools[areaIdx][sub],
                   [&] { return buildSubAreaMovePool(areaIdx, sub); });
 }
 
 const std::vector<const char*>& areaGauntletMovePool(int areaIdx) {
-    if (areaIdx < 0) areaIdx = 0;
-    if (areaIdx >= kAreaCount) areaIdx = kAreaCount - 1;
+    areaIdx = clampArea(areaIdx);
     return poolOf(kGauntletPools[areaIdx],
                   [&] { return buildAreaGauntletMovePool(areaIdx); });
 }
 
 const std::vector<const char*>& areaMovePool(int areaIdx) {
-    if (areaIdx < 0) areaIdx = 0;
-    if (areaIdx >= kAreaCount) areaIdx = kAreaCount - 1;
+    areaIdx = clampArea(areaIdx);
     return poolOf(kAreaPools[areaIdx], [&] { return buildAreaMovePool(areaIdx); });
 }
 

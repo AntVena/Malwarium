@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "core/render/ascii.h"
+
 // ARCH: the rack list shows the active pet; the record opens, holds on A (Store is the
 // active pet's only action), and backs out.
 void test_arch_list_and_record() {
@@ -3926,4 +3928,54 @@ void test_power_tiers_get_past_a_defence() {
     const int intoBrace = throughBrace(0);
     CHECK(intoBrace > 0);                       // the fight really did reach a braced swing
     CHECK(throughBrace(kLevelPowerGuardSmashPct) > intoBrace);
+}
+
+// Under a scramble the picker opens on a row the pet can read whenever there is one, at
+// the row level of a one-band picker and on descending into a band of a deeper one. The
+// pet here reads exactly one of its three moves, so wherever the shuffle puts that row is
+// where the cursor has to be, and B there spends the Exploit on that move.
+void test_scrambled_picker_opens_on_a_readable_row() {
+    ContentRegistry r = ContentRegistry::embedded();
+    const char* readable = r.move("packet_storm")->displayName;
+    SigilSet sigils = 0;
+    for (const char* p = readable; *p; ++p)
+        if (asciiUpper(*p) >= 'A' && asciiUpper(*p) <= 'Z') sigils |= 1u << (asciiUpper(*p) - 'A');
+    Combatant pet = mkCombatant(r, "P", 100, 10, {"quick_jab", "packet_storm", "fork_bomb"});
+    pet.scrambleTurns = 3;
+    const Combatant foe = mkCombatant(r, "E", 300, 5, {"quick_jab"});
+    for (uint32_t seed = 1; seed <= 12; ++seed)
+        for (const bool banded : {false, true}) {
+            Combat cb;
+            cb.begin(pet, foe, Combat::Stakes::Safe, seed);
+            std::vector<OverrideItem> bag;
+            if (banded) bag.push_back({"disk_scrubber", "Disk Scrubber", 20});
+            cb.openOverride(bag, {}, sigils);
+            CHECK(cb.overrideScrambled() && cb.overrideAtBands() == banded);
+            if (banded) CHECK(cb.enterOverrideBand());
+            CHECK(cb.overridePick() == 1);
+            const int uses = cb.overrideUsesLeft();
+            cb.commitOverride();
+            CHECK(!cb.overrideOpen() && cb.overrideUsesLeft() == uses - 1);
+        }
+}
+
+// The swing a failed escape hands over is a whole turn of the enemy's: it starts the
+// enemy's own run of hits, so a run the pet had going is never lent to it.
+void test_failed_escape_is_the_enemys_own_turn() {
+    ContentRegistry r = ContentRegistry::embedded();
+    const Combatant pet = mkCombatant(r, "P", 5000, 40, {"quick_jab"});
+    const Combatant foe = mkCombatant(r, "E", 5000, 4, {"quick_jab"});
+    int failed = 0;
+    for (uint32_t seed = 1; seed <= 20; ++seed) {
+        Combat cb;
+        cb.begin(pet, foe, Combat::Stakes::Live, seed, Combat::Opener::BySpeed);
+        while (cb.streakCount() < 3) cb.step();
+        CHECK(cb.lastByPlayer());
+        cb.flee();
+        if (cb.outcome() != Combat::Outcome::Ongoing) continue;
+        ++failed;
+        CHECK(!cb.lastByPlayer());
+        CHECK(cb.streakCount() == 1);
+    }
+    CHECK(failed > 0);
 }

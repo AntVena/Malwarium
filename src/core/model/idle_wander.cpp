@@ -1,6 +1,8 @@
 #include "core/model/idle_wander.h"
 #include "core/model/lcg.h"
 
+#include <algorithm>
+
 namespace mal {
 namespace {
 
@@ -50,8 +52,6 @@ constexpr int kLowPassOdds = 8;    // one trip in this many dips below the cruis
 constexpr int kLowPassFloor = 2;   // ...and no lower than this off the shelf
 constexpr int kSwimDrift = 6;      // px of depth change one swim trip commits to
 
-int clampTo(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
-
 // One step toward `delta`, capped at `speed` and never overshooting.
 int approach(int delta, int speed) {
     if (delta > speed) return speed;
@@ -75,7 +75,7 @@ int IdleWander::hop(int from, int reach, int lo, int hi) {
     int dist = least + static_cast<int>(roll(static_cast<uint32_t>(reach - least + 1)));
     if (roll(2)) dist = -dist;
     if (from + dist > hi || from + dist < lo) dist = -dist;
-    return clampTo(from + dist, lo, hi);
+    return std::clamp(from + dist, lo, hi);
 }
 
 void IdleWander::park() {
@@ -123,8 +123,8 @@ void IdleWander::chase(Locomotion loco, int x, int y, bool faceRight) {
         park();
     }
     const bool rises = loco_ == Locomotion::Swim || loco_ == Locomotion::Fly;
-    targetX_ = clampTo(x, -kWanderHalfSpanX, kWanderHalfSpanX);
-    targetY_ = rises ? clampTo(y, 0, kWanderRiseMax) : 0;
+    targetX_ = std::clamp(x, -kWanderHalfSpanX, kWanderHalfSpanX);
+    targetY_ = rises ? std::clamp(y, 0, kWanderRiseMax) : 0;
     rest_ = 0;
     headingRight_ = faceRight;
     x_ += approach(targetX_ - x_, kChaseStepX);
@@ -146,8 +146,8 @@ void IdleWander::step(Locomotion loco) {
         retarget();
         return;
     }
-    x_ = clampTo(x_ + dx, -kWanderHalfSpanX, kWanderHalfSpanX);
-    y_ = clampTo(y_ + dy, 0, kWanderRiseMax);
+    x_ = std::clamp(x_ + dx, -kWanderHalfSpanX, kWanderHalfSpanX);
+    y_ = std::clamp(y_ + dy, 0, kWanderRiseMax);
 }
 
 }  // namespace mal

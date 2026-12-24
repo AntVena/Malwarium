@@ -1,6 +1,8 @@
 #include "core/model/flock.h"
 #include "core/model/lcg.h"
 
+#include <algorithm>
+
 namespace mal {
 namespace {
 
@@ -79,8 +81,6 @@ const MoodRow& moodRow(FlockMood m) {
 // enough of itself in view to hold together.
 constexpr int kNeiR = 34 * kFlockOne;
 
-int clampTo(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
-
 int absv(int v) { return v < 0 ? -v : v; }
 
 // Chebyshev distance: max(|dx|,|dy|). A true length wants a square root per pair, which
@@ -107,7 +107,7 @@ uint32_t Flock::roll(uint32_t span) {
 }
 
 void Flock::reset(int n, int w, int h) {
-    n_ = clampTo(n, 0, kFlockMax);
+    n_ = std::clamp(n, 0, kFlockMax);
     w_ = (w > 1 ? w : 1) << kFlockShift;
     h_ = (h > 1 ? h : 1) << kFlockShift;
     step_ = 0;

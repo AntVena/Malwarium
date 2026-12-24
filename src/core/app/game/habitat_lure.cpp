@@ -1,5 +1,7 @@
 #include "core/app/game/home_habitat.h"
 
+#include <algorithm>
+
 #include "core/render/framebuffer.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
@@ -36,8 +38,6 @@ constexpr int kLureTopClear = kLivingTop + 4 + kFontH + 4;   // under the captio
 
 int lerp(int a, int b, int num, int den) { return a + (b - a) * num / den; }
 
-int clampTo(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
-
 void dottedLine(Framebuffer& fb, int x0, int y0, int x1, int y1, Rgb565 c) {
     const int dx = x1 - x0, dy = y1 - y0;
     const int steps = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx)
@@ -65,9 +65,9 @@ void HomeHabitat::drawLure(Framebuffer& fb, int originX, int originY, int beat) 
     // Every tag's seat, kept on screen and under the caption row.
     int seatX[kIdleLureTags], seatY[kIdleLureTags];
     for (int i = 0; i < kIdleLureTags; ++i) {
-        seatX[i] = clampTo(originX + kTagSeats[i].dx - tagW / 2, 2, kActiveW - tagW - 2);
-        seatY[i] = clampTo(originY + kTagSeats[i].dy - tagH / 2, kLureTopClear,
-                           kLivingBottom - tagH);
+        seatX[i] = std::clamp(originX + kTagSeats[i].dx - tagW / 2, 2, kActiveW - tagW - 2);
+        seatY[i] = std::clamp(originY + kTagSeats[i].dy - tagH / 2, kLureTopClear,
+                               kLivingBottom - tagH);
     }
 
     // Where the tags are this beat: flying out on the cast, bobbing on their lines, then

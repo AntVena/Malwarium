@@ -561,7 +561,7 @@ int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
         firstHitLanded_ = true;
         dmg *= actor.firstStrikeMult;
     }
-return dmg;
+    return dmg;
 }
 
 // Worm replication (target side): the hit picks a victim among the parent and every live
@@ -682,8 +682,7 @@ int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int
         if (baseDmg > 0 && dmg < 1) dmg = 1;
         wallAbsorbed = baseDmg - dmg > 0 ? baseDmg - dmg : 0;
     }
-if (dmg < 0) dmg = 0;
-return dmg;
+    return dmg > 0 ? dmg : 0;
 }
 
 // The three ceilings that act on a hit AFTER mitigation has had its say, in the order they
@@ -712,9 +711,7 @@ int Combat::capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveId
             dmg -= deferred;
         }
     }
-    // Obfuscation shield pool (Phishing): a second health bar, last in the mitigation
-    // chain. Only the overflow reaches Health, and a hit fully soaked triggers no
-return dmg;
+    return dmg;
 }
 
 // The Obfuscation shield pool (Phishing): a second health bar, last in the mitigation
@@ -770,8 +767,7 @@ void Combat::applyCrewOnHit(Combatant& actor, int dmg) {
     // one, which is what makes arming it early a decision.
     if (actor.crewExploit.ticking(CrewExploitKind::LeechOnHit)) {
         const int rake = dmg * kCrewRakePct / 100;
-        actor.health += rake > 0 ? rake : 1;   // a hit that landed always pays something
-        if (actor.health > actor.maxHealth) actor.health = actor.maxHealth;
+        actor.heal(rake > 0 ? rake : 1);   // a hit that landed always pays something
     }
 }
 
@@ -1074,8 +1070,7 @@ void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef&
         const int stolen = target.health * pct / 100;   // lifesteal: target's
         if (stolen > 0) {                               // CURRENT health drains
             target.health -= stolen;                    // straight to the caster
-            actor.health += stolen;
-            if (actor.health > actor.maxHealth) actor.health = actor.maxHealth;
+            actor.heal(stolen);
         }
     }
     if (mv.stealMaxHpPct > 0 && !floored) {
@@ -1096,8 +1091,7 @@ void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef&
     if (powerSiphoned && actor.shieldHp > 0) {
         int heal = actor.shieldHp * kFrenzyHealPermille / 1000;
         if (heal < 1) heal = 1;
-        actor.health += heal;
-        if (actor.health > actor.maxHealth) actor.health = actor.maxHealth;
+        actor.heal(heal);
     }
 }
 
@@ -1237,8 +1231,7 @@ void Combat::healAtTurnStart(Combatant& actor) {
     // fighter. No popup of its own; the climbing Health bar is the feedback, and this
     // turn's move would overwrite the slot anyway.
     if (const int regen = actor.mods.mag(ModEffect::RegenPerTurn); regen > 0 && actor.health > 0) {
-        actor.health += regen;
-        if (actor.health > actor.maxHealth) actor.health = actor.maxHealth;
+        actor.heal(regen);
     }
 
     // Health T3 (scrubbing): the stat's own regen, on the same footing and in the same
@@ -1250,8 +1243,7 @@ void Combat::healAtTurnStart(Combatant& actor) {
     // broken on a small pet.
     if (actor.scrubPct > 0 && actor.health > 0) {
         const int heal = healthBody(actor) * actor.scrubPct / 100;
-        actor.health += heal > 0 ? heal : 1;
-        if (actor.health > actor.maxHealth) actor.health = actor.maxHealth;
+        actor.heal(heal > 0 ? heal : 1);
     }
 }
 
@@ -1517,17 +1509,25 @@ bool Combat::pickNextActor() {
 
 bool Combat::step() {
     if (outcome_ != Outcome::Ongoing || overrideOpen_) return false;
+    takeTurn(playerTurn_ ? Side::Player : Side::Enemy);
+    playerTurn_ = pickNextActor();   // schedule the next actor by relative speed
+    return true;
+}
+
+// One whole turn by `side`, scheduled or handed over by a failed escape: everything a turn
+// spends or resets happens here, so the two can never differ in what they count.
+void Combat::takeTurn(Side side) {
     // One-turn lifetime, like lastDamage_ and friends.
     lastWormKill_ = {};
     lastSeizure_ = {};
     // Feeding-frenzy streak, computed BEFORE resolveTurn so applyEffect's combo bonus sees
     // this hit's own place in the run.
-    if (streakCount_ > 0 && playerTurn_ == streakIsPlayer_) ++streakCount_;
-    else { streakCount_ = 1; streakIsPlayer_ = playerTurn_; }
-    const Side side = playerTurn_ ? Side::Player : Side::Enemy;
+    const bool byPlayer = side == Side::Player;
+    if (streakCount_ > 0 && byPlayer == streakIsPlayer_) ++streakCount_;
+    else { streakCount_ = 1; streakIsPlayer_ = byPlayer; }
     // An Exploit a side fires itself SPENDS the turn (Combatant::autoExploit), so it is
-    // asked before the move roll and short-circuits it. The clock and scheduler below
-    // still run: a turn spent arming is still a turn taken.
+    // asked before the move roll and short-circuits it. The clocks below still run,
+    // and so does step's scheduler: a turn spent arming is still a turn taken.
     Combatant& actor = seat(side);
     if (!fireAutoExploit(actor, side)) resolveTurn(actor, seat(opposite(side)), side);
     ++turnsTaken_;
@@ -1535,8 +1535,6 @@ bool Combat::step() {
     // Both sides are offered the turn; each kind takes only the clock it answers to.
     tickCrewExploitClock(seat(side), /*actedThisTurn=*/true);
     tickCrewExploitClock(seat(opposite(side)), /*actedThisTurn=*/false);
-    playerTurn_ = pickNextActor();   // schedule the next actor by relative speed
-    return true;
 }
 
 bool Combat::fireAutoExploit(Combatant& actor, Side side) {
@@ -1661,7 +1659,7 @@ void Combat::openOverride(std::vector<OverrideItem> items, CrewExploit crew,
     overridePick_ = overrideBandFirst(overrideBandAt(0));
     // The first row of a band can be one the pet cannot read, and landing the cursor on a
     // row B will refuse is the one state the picker must never open in.
-    if (!overrideAtBands_) overridePick_ = firstLegibleIn(overrideBandOf(overridePick_));
+    if (!overrideAtBands_) overridePick_ = firstLegibleIn(overrideBandAt(0));
 }
 
 // Build display -> real for the picker. Identity unless a scramble holds; otherwise a
@@ -1702,20 +1700,22 @@ int Combat::overrideDisplayRow(int realRow) const {
 
 // The raw (unenciphered) label of a REAL flat row, from whichever band owns it.
 const char* Combat::overrideRawLabel(int realRow) const {
-    const int moveN = overrideMoveCount();
-    const int itemN = static_cast<int>(overrideItems_.size());
-    const int lockN = overrideLockCount();
     if (realRow < 0) return "";
-    if (realRow < moveN) {
-        const MoveDef* m = player_.moves[realRow];
-        return m ? m->displayName : "";
+    const OverrideBand band = overrideBandOf(realRow);
+    const int row = realRow - overrideBandFirst(band);
+    switch (band) {
+        case OverrideBand::Move: {
+            const MoveDef* m = row < overrideMoveCount() ? player_.moves[row] : nullptr;
+            return m ? m->displayName : "";
+        }
+        case OverrideBand::Item: return overrideItems_[row].label;
+        case OverrideBand::Lock: {
+            const MoveDef* m = overrideLockMove(row);
+            return m ? m->displayName : "-";
+        }
+        case OverrideBand::Crew: return crewExploit_.label ? crewExploit_.label : "";
     }
-    if (realRow < moveN + itemN) return overrideItems_[realRow - moveN].label;
-    if (realRow < moveN + itemN + lockN) {
-        const MoveDef* lm = overrideLockMove(realRow - moveN - itemN);
-        return lm ? lm->displayName : "-";
-    }
-    return crewExploit_.label ? crewExploit_.label : "";
+    return "";
 }
 
 const char* Combat::overrideRowLabel(int displayRow, char* buf, size_t n) const {
@@ -1747,14 +1747,14 @@ int Combat::overrideRowsHeld() const {
     return held;
 }
 
-// The first READABLE display row of a band, or its first row when the pet can read none
-// of them: the cursor has to sit somewhere, and a picker that opened on nothing would
-// look like a bug. B still refuses it.
+// The REAL row behind the first display row of a band the pet can read, or behind its top
+// row when it can read none of them: the cursor has to sit somewhere, and a picker that
+// opened on nothing would look like a bug. B still refuses it.
 int Combat::firstLegibleIn(OverrideBand band) const {
     const int first = overrideBandFirst(band), rows = overrideBandRows(band);
     for (int i = 0; i < rows; ++i)
-        if (overrideRowLegible(first + i)) return first + i;
-    return first;
+        if (overrideRowLegible(first + i)) return overrideRealRow(first + i);
+    return overrideRealRow(first);
 }
 
 void Combat::cycleOverride() {
@@ -1791,7 +1791,7 @@ void Combat::cycleOverride() {
 bool Combat::enterOverrideBand() {
     if (!overrideOpen_ || !overrideAtBands_) return false;
     overrideAtBands_ = false;
-    overridePick_ = overrideBandFirst(overrideBandAt(overrideBandPick_));
+    overridePick_ = firstLegibleIn(overrideBandAt(overrideBandPick_));
     return true;
 }
 
@@ -1854,35 +1854,41 @@ void Combat::commitOverride() {
     // nowhere legible to land. B does nothing and the use is not spent, which is the
     // scramble's floor: at zero sigils the override is simply gone while it holds.
     if (!overrideRowLegible(overrideDisplayRow(overridePick_))) return;
-    const int moves = overrideMoveCount();
-    const int items = static_cast<int>(overrideItems_.size());
-    const int locks = overrideLockCount();
-    if (overridePick_ < moves) {
-        forcedMoveIdx_ = overridePick_;         // forces the player's next move
-    } else if (overridePick_ >= moves + items + locks) {
-        applyCrewExploit();                     // the crew row (last band)
-    } else if (overridePick_ >= moves + items) {
-        // LOCK: the slot stops drawing and keeps what it last rolled. Replacing the row in
-        // `moves` rather than flagging it makes the slot ordinary, so every reader sees the
-        // committed move with nothing new taught to it. The chain step is not committed:
-        // a substituted move hands nothing on, and resolving one would need the registry.
-        const int slot = overrideLockSlot(overridePick_ - moves - items);
-        if (slot >= 0 && slot < static_cast<int>(player_.moves.size())) {
-            player_.moves[slot] = player_.wildPools[slot].lastRolled;
-            player_.wildPools[slot] = WildPool{};   // drawing stops; nothing left to offer
-            player_.chainFollow[slot] = nullptr;
+    const OverrideBand band = overrideBandOf(overridePick_);
+    const int row = overridePick_ - overrideBandFirst(band);
+    switch (band) {
+        case OverrideBand::Move:
+            forcedMoveIdx_ = row;         // forces the player's next move
+            break;
+        case OverrideBand::Item: {
+            // Patch transient Health here (combat state); the Game consumes the stack +
+            // applies the item's own effect off takeCommittedItem().
+            const OverrideItem& it = overrideItems_[row];
+            player_.heal(it.heal);
+            committedItemId_ = it.id;
+            // "PATCH +N" popup. dmg=0 keeps the red damage number hidden. lastMoveName_
+            // borrows this member buffer, which is why it lives on the Combat object.
+            std::snprintf(itemPopup_, sizeof(itemPopup_), "PATCH +%d", it.heal);
+            setLast(itemPopup_, 0, Side::Player, /*charge=*/false);
+            break;
         }
-    } else {
-        // USE ITEM: patch transient Health here (combat state); the Game consumes
-        // the stack + applies the item's own effect off takeCommittedItem().
-        const OverrideItem& it = overrideItems_[overridePick_ - moves];
-        player_.health += it.heal;
-        if (player_.health > player_.maxHealth) player_.health = player_.maxHealth;
-        committedItemId_ = it.id;
-        // "PATCH +N" popup. dmg=0 keeps the red damage number hidden. lastMoveName_ borrows
-        // this member buffer, which is why it lives on the Combat object.
-        std::snprintf(itemPopup_, sizeof(itemPopup_), "PATCH +%d", it.heal);
-        setLast(itemPopup_, 0, Side::Player, /*charge=*/false);
+        case OverrideBand::Lock: {
+            // The slot stops drawing and keeps what it last rolled. Replacing the row in
+            // `moves` rather than flagging it makes the slot ordinary, so every reader sees
+            // the committed move with nothing new taught to it. The chain step is not
+            // committed: a substituted move hands nothing on, and resolving one would need
+            // the registry.
+            const int slot = overrideLockSlot(row);
+            if (slot >= 0 && slot < static_cast<int>(player_.moves.size())) {
+                player_.moves[slot] = player_.wildPools[slot].lastRolled;
+                player_.wildPools[slot] = WildPool{};   // drawing stops; nothing left to offer
+                player_.chainFollow[slot] = nullptr;
+            }
+            break;
+        }
+        case OverrideBand::Crew:
+            applyCrewExploit();
+            break;
     }
     if (overrideUsesLeft_ > 0) --overrideUsesLeft_;   // spent (a pip greys out)
     overrideOpen_ = false;
@@ -1906,11 +1912,7 @@ void Combat::flee() {
     if (static_cast<int>(rng() % 100) < kFleeChancePct) {
         outcome_ = Outcome::Fled;
     } else {
-        resolveTurn(enemy_, player_, Side::Enemy);
-        checkOutcome();
-        // The free turn is a turn; both clocks read it as step() would.
-        tickCrewExploitClock(enemy_, /*actedThisTurn=*/true);
-        tickCrewExploitClock(player_, /*actedThisTurn=*/false);
+        takeTurn(Side::Enemy);
     }
 }
 
