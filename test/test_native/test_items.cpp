@@ -1123,7 +1123,8 @@ void test_four_ingredient_recipe_consumes_all_inputs() {
         if (std::strcmp(kMergeRecipes[i].outputId, "hashed_browns") == 0) idx = i;
     CHECK(idx >= 0);
     const MergeRecipe& r = kMergeRecipes[idx];
-    CHECK(recipeInputCount(r) == 4);
+    for (const RecipeInput& in : r.inputs) CHECK(in.id != nullptr);
+    CHECK(std::size(r.inputs) == 4);
 
     g.liveOperator().bits = 99999;
     g.buyRigUpgrade(kRigRowMergeHub);

@@ -68,14 +68,6 @@ void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll) {
     spendStatBudget(e, points);
 }
 
-void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]) {
-    out[statIndex(LevelStat::Power)] = (e.powerMultPct - 100) / kLevelPowerPctPerPoint;
-    out[statIndex(LevelStat::Defense)] = e.defense / kLevelDefensePerPoint;
-    out[statIndex(LevelStat::Speed)] = (e.speed - kWildBodyFrameSpeed) / kLevelSpeedPerPoint;
-    out[statIndex(LevelStat::Health)] =
-        (e.maxHealth - kWildBodyFrameHealth) / kWildBodyHealthPerPoint;
-}
-
 int wildBodySpreadPct(int sub) {
     sub = clampSub(sub);
     return kWildSpreadFirstPct - sub * kWildSpreadStepPct;

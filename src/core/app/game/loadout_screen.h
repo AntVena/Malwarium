@@ -102,8 +102,6 @@ public:
         return moveShowAll_ ? MoveListScope::AllOwned : MoveListScope::Fitting;
     }
     int simTier() const { return simTier_; }
-    // Test seam (Game's debug hook): flip the move picker's full-roster view.
-    void setMoveShowAll(bool v) { moveShowAll_ = v; }
 
 private:
     // One picker's overwrite confirm and the id it would write.

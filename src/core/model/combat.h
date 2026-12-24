@@ -491,8 +491,8 @@ void polymorphPay(Combatant& c, MoveKind kind, int points);
 // spends a bit per STAT, a Speed siphon and a max-Health siphon being different things.
 uint32_t moveEffectMask(const MoveDef& m);
 
-// How many distinct effect kinds `c` has cast this fight: popcount over effectsSeen.
-int polymorphEffectCount(const Combatant& c);
+// How many effect kinds a moveEffectMask names.
+int effectKindCount(uint32_t mask);
 
 // Which row a wildcard slot casts this turn: `roll` is the caller's own rng draw, taken
 // once, and the bands are weighted by content_passives.h's kWildSource*Pct. Returns nullptr

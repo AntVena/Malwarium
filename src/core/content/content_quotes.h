@@ -127,8 +127,5 @@ inline constexpr int kQuoteArcadeUnlockWins = 8;
 
 const QuoteDef* quotes();
 int quoteCount();
-// Row index for `wire`, or -1: how a saved state finds its quote again after the rows
-// have been reordered.
-int quoteIndexByWire(int wire);
 
 }  // namespace mal

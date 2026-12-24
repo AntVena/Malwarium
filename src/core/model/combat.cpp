@@ -261,9 +261,9 @@ uint32_t moveEffectMask(const MoveDef& m) {
     return mask;
 }
 
-int polymorphEffectCount(const Combatant& c) {
+int effectKindCount(uint32_t mask) {
     int n = 0;
-    for (uint32_t m = c.effectsSeen; m; m &= m - 1) ++n;   // popcount, no <bit> needed
+    for (; mask; mask &= mask - 1) ++n;   // popcount, no <bit> needed
     return n;
 }
 
@@ -1379,11 +1379,8 @@ void Combat::absorbCast(Combatant& actor, const TurnCast& cast) {
     // Mutation Engine (mod): a rider KIND this fighter has not reached for before pays the
     // passive's own stat point, the same way an unlearned move does. An amplifier of
     // Polymorph rather than a flat bonus beside it.
-    if (const int per = actor.mods.mag(ModEffect::PolymorphEffectPct); per > 0) {
-        int fresh = 0;
-        for (uint32_t d = actor.effectsSeen & ~before; d; d &= d - 1) ++fresh;
-        polymorphPay(actor, cast.mv->kind, per * fresh);
-    }
+    if (const int per = actor.mods.mag(ModEffect::PolymorphEffectPct); per > 0)
+        polymorphPay(actor, cast.mv->kind, per * effectKindCount(actor.effectsSeen & ~before));
 }
 
 void Combat::landCast(Combatant& actor, Combatant& target, const TurnCast& cast,

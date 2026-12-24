@@ -486,8 +486,6 @@ void test_cryptogram_gated_quotes_wait_for_their_achievement() {
 // reboot. Player-level, so it outlives the pet that was alive when it was earned.
 void test_cryptogram_states_persist() {
     MemSaveStore store;
-    const int solvedWire = quotes()[0].wire;
-    const int lostWire = quotes()[1].wire;
     {
         Game g(StartMode::Hatched, "malbear", &store);
         g.setQuoteTier(0, CryptogramTier::Solved);
@@ -497,8 +495,8 @@ void test_cryptogram_states_persist() {
     CHECK(!store.bytes().empty());
     {
         Game g(StartMode::Hatched, "malbear", &store);
-        CHECK(g.quoteTier(quoteIndexByWire(solvedWire)) == CryptogramTier::Solved);
-        CHECK(g.quoteTier(quoteIndexByWire(lostWire)) == CryptogramTier::Easy);
+        CHECK(g.quoteTier(0) == CryptogramTier::Solved);
+        CHECK(g.quoteTier(1) == CryptogramTier::Easy);
         CHECK(g.quotesSolved() == 1);
         // Everything else reads back as never played, which is the honest default.
         for (int i = 2; i < quoteCount(); ++i)

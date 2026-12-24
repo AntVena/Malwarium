@@ -62,14 +62,6 @@ inline int recipeIndexByOutput(const char* outputId) {
     return -1;
 }
 
-// How many ingredient slots `r` actually uses.
-inline int recipeInputCount(const MergeRecipe& r) {
-    int n = 0;
-    for (const RecipeInput& in : r.inputs)
-        if (in.id) ++n;
-    return n;
-}
-
 // Does any recipe consume `itemId`? Read off the rows rather than a second,
 // hand-authored "is this an ingredient" flag on the item itself: a food row
 // already says everything a recipe needs to know about it by appearing in one

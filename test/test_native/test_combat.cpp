@@ -154,6 +154,17 @@ void test_every_area_fields_a_resolving_pair() {
     CHECK(std::strcmp(wildMalbeastIn(netSea, 1).name, "Trialobite") == 0);
 }
 
+// A wild body read back as stat points over the top tier's frame (kWildBodyFrame*), in
+// spendStatBudget's order: power, defense, speed, Health. Exact for the rows authored on
+// that frame (every area pair past tier 2, and the crawl's).
+static void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]) {
+    out[statIndex(LevelStat::Power)] = (e.powerMultPct - 100) / kLevelPowerPctPerPoint;
+    out[statIndex(LevelStat::Defense)] = e.defense / kLevelDefensePerPoint;
+    out[statIndex(LevelStat::Speed)] = (e.speed - kWildBodyFrameSpeed) / kLevelSpeedPerPoint;
+    out[statIndex(LevelStat::Health)] =
+        (e.maxHealth - kWildBodyFrameHealth) / kWildBodyHealthPerPoint;
+}
+
 // --- Gate: a wild past the top tier is the frame reshaped ---
 //
 // Every area pair from the top roster tier on (and the crawl's) is authored as the tier-3
@@ -3433,11 +3444,11 @@ void test_mutation_engine_counts_effects_not_moves() {
     c.polymorphic = true;
     c.effectsSeen |= moveEffectMask(plainA);
     c.effectsSeen |= moveEffectMask(plainB);
-    CHECK(polymorphEffectCount(c) == 0);                // two moves, no effects
+    CHECK(effectKindCount(c.effectsSeen) == 0);                // two moves, no effects
     c.effectsSeen |= mask;
-    CHECK(polymorphEffectCount(c) == 3);                // pierce + stun + DoT
+    CHECK(effectKindCount(c.effectsSeen) == 3);                // pierce + stun + DoT
     c.effectsSeen |= mask;                              // the same row again adds nothing
-    CHECK(polymorphEffectCount(c) == 3);
+    CHECK(effectKindCount(c.effectsSeen) == 3);
 
     // A steal that moves Speed and one that moves max-Health are two kinds, not one:
     // the track spends a bit per stat, which is the reading the mod is named for.
@@ -3447,7 +3458,7 @@ void test_mutation_engine_counts_effects_not_moves() {
     s2.stealMaxHpPct = 10;
     CHECK(moveEffectMask(s1) != moveEffectMask(s2));
     c.effectsSeen |= moveEffectMask(s1) | moveEffectMask(s2);
-    CHECK(polymorphEffectCount(c) == 5);
+    CHECK(effectKindCount(c.effectsSeen) == 5);
 }
 
 // The content actually wires up: a real metamorphic pet, built through the real factory,

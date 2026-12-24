@@ -557,15 +557,16 @@ void test_peer_rows_live_first_and_deduped() {
     PeerHello old;
     std::strncpy(old.tag, "ABSENT", sizeof(old.tag) - 1);
     std::strncpy(old.petName, "Pingcub", sizeof(old.petName) - 1);
-    g.rememberPeer(0xAAAAAAAAAAAAull, old);
+    g.meetPeer(0xAAAAAAAAAAAAull, old);
 
-    // Someone standing here, whose pet has evolved since we last met them.
+    // Someone met then too, whose pet has evolved by the time they are back in range.
     const uint8_t mac[6] = {0x02, 0, 0, 0, 0, 0x01};
     PeerHello then;
     std::strncpy(then.tag, "PRESENT", sizeof(then.tag) - 1);
     std::strncpy(then.petName, "Paypup", sizeof(then.petName) - 1);
     then.stage = static_cast<uint8_t>(Stage::Process);
-    g.rememberPeer(packPeerKey(mac), then);
+    g.meetPeer(packPeerKey(mac), then);
+    g.tick(t += kPeerVisibleFreshMs + 1000);            // both walk out of range
 
     PeerHello now;
     std::strncpy(now.tag, "PRESENT", sizeof(now.tag) - 1);

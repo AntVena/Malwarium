@@ -1844,7 +1844,6 @@ public:
     //
     // World events without a radio. The LEDGER is everyone ever met (an absent peer is
     // a ledger-only row) and the LIVE snapshot is who is in range now, which LINK duels.
-    void rememberPeer(uint64_t key, const PeerHello& hello);
     void meetPeer(uint64_t key, const PeerHello& hello);
     // A network sighted `count` times, for the CREW home-network picker that sorts on it.
     void rememberNetwork(uint64_t key, const char* name, int count);

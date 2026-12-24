@@ -18,16 +18,9 @@ namespace mal {
 // the numeric rank keeps climbing past the top title. rank 0 ("Script Kiddie") is
 // the start, held at zero networks seen.
 
-// Total lifetime XP for `networksSeen` networks (= networksSeen * XP-per-network).
-int hackerRankXp(int networksSeen);
-
 // The (unbounded) rank at `networksSeen`: monotonic, never decreases as
 // networksSeen grows. = totalXp / XP-per-rank.
 int hackerRankForNetworksSeen(int networksSeen);
-
-// XP accrued *into the current rank* (0..kHackerRankXpPerRank-1): the progress
-// toward the next rank, for a badge/progress readout.
-int hackerRankXpIntoRank(int networksSeen);
 
 // The number of named rank tiers currently defined: derived from the title table,
 // so appending a title needs no other edit. Callers must never hardcode the

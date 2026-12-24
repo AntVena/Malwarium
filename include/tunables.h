@@ -815,8 +815,7 @@ constexpr int kWildSpreadStepPct = 5;
 // A wild's BODY from the top roster tier on. Every row there is this frame reshaped
 // zero-sum: points moved between the four stats at the pet's own per-point rates, with
 // Health at kWildBodyHealthPerPoint. So a soaker and a glass cannon cost the same, and the
-// shape says what the creature is (wildBodyPoints reads it back; test_combat.cpp holds
-// each row to zero).
+// shape says what the creature is (test_combat.cpp holds each row to zero).
 constexpr int kWildBodyFrameHealth = 82;
 constexpr int kWildBodyFrameSpeed = 13;
 constexpr int kWildBodyHealthPerPoint = 6;

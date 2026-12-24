@@ -7,22 +7,14 @@
 
 // Hacker Rank XP model: every network = kHackerRankXpPerNetwork
 // XP; kHackerRankXpPerRank XP per rank. Rank is UNBOUNDED (no tier cap) and
-// monotonic; XP-into-rank wraps cleanly; titles clamp to the named tiers.
+// monotonic; titles clamp to the named tiers.
 void test_hacker_rank_xp_model() {
     const int perRank = kHackerRankXpPerRank / kHackerRankXpPerNetwork;  // networks/rank
 
     CHECK(hackerRankForNetworksSeen(0) == 0);
-    CHECK(hackerRankXp(0) == 0);
-    CHECK(hackerRankXpIntoRank(0) == 0);
 
-    // The XP math holds over many networks: walk a big range and check the
-    // rank/xp identities exactly (the "XP bounds test").
-    for (int n = 0; n <= 5000; ++n) {
-        CHECK(hackerRankXp(n) == n * kHackerRankXpPerNetwork);
-        CHECK(hackerRankForNetworksSeen(n) == n / perRank);
-        CHECK(hackerRankXpIntoRank(n) ==
-              (n * kHackerRankXpPerNetwork) % kHackerRankXpPerRank);
-    }
+    // The rank holds exactly over a big range of networks.
+    for (int n = 0; n <= 5000; ++n) CHECK(hackerRankForNetworksSeen(n) == n / perRank);
     // Just-below / just-at a rank boundary tips exactly one rank.
     CHECK(hackerRankForNetworksSeen(perRank - 1) == 0);
     CHECK(hackerRankForNetworksSeen(perRank) == 1);

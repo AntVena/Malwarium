@@ -23,11 +23,6 @@ namespace mal {
 // tier, and three tiers are shared across five areas, so this is where an area is itself.
 void applyWildSubAreaRamp(CombatEnemy& e, int areaIdx, int sub);
 
-// A wild body read back as stat points over the top tier's frame (kWildBodyFrame*), in
-// spendStatBudget's order: power, defense, speed, Health. Exact for the rows authored on
-// that frame (every area pair past tier 2, and the crawl's).
-void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]);
-
 // How far one meeting at sub-area `sub` may move each stat's share of the body, in percent
 // either way: kWildSpreadFirstPct at an area's first sub-area, kWildSpreadStepPct less
 // at each one after, so the body homes in on its authored shape as the player goes deeper.

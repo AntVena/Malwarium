@@ -345,12 +345,6 @@ const QuoteDef* quotes() { return kQuotes; }
 
 int quoteCount() { return static_cast<int>(sizeof(kQuotes) / sizeof(kQuotes[0])); }
 
-int quoteIndexByWire(int wire) {
-    for (int i = 0; i < quoteCount(); ++i)
-        if (kQuotes[i].wire == wire) return i;
-    return -1;
-}
-
 // The prize ladder: the dish each solve teaches, in payout order. See the banner in
 // the header for why these are all recipes and why the order is the one it is.
 namespace {

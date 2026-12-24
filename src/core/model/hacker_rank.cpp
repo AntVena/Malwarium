@@ -4,17 +4,9 @@
 
 namespace mal {
 
-int hackerRankXp(int networksSeen) {
-    if (networksSeen < 0) networksSeen = 0;
-    return networksSeen * kHackerRankXpPerNetwork;
-}
-
 int hackerRankForNetworksSeen(int networksSeen) {
-    return hackerRankXp(networksSeen) / kHackerRankXpPerRank;
-}
-
-int hackerRankXpIntoRank(int networksSeen) {
-    return hackerRankXp(networksSeen) % kHackerRankXpPerRank;
+    if (networksSeen < 0) networksSeen = 0;
+    return networksSeen * kHackerRankXpPerNetwork / kHackerRankXpPerRank;
 }
 
 namespace {

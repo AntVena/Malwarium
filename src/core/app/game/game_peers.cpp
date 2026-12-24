@@ -91,11 +91,6 @@ bool Game::registerPeer(const uint8_t* mac, const uint8_t* payload, size_t len) 
 
 void Game::loadPeerLedger(const char* path) { peerLedger_.load(path); }
 
-void Game::rememberPeer(uint64_t key, const PeerHello& hello) {
-    peerLedger_.record(key, hello);
-    dirty_ = true;
-}
-
 void Game::meetPeer(uint64_t key, const PeerHello& hello) {
     // Both halves, which is what a real beacon does (registerPeer above): a peer
     // standing in front of you is in range AND has now been met.
