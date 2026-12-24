@@ -3,8 +3,8 @@
 // carousel/submenu header): rival row (name + level + override pip), rival Health
 // (neutral) + numeric + channel wind-up, both combatant sprites (reused SPR_PET_* idle
 // frames) seated LOCAL LEFT / RIVAL RIGHT, local zoned Health + numeric, the last-move
-// line, and the MANDATORY hint band (A+C live, C reassigned). The damage number floats
-// off the head of whoever took it, and an initiative tick marks the side that acts next.
+// line, and the MANDATORY hint band (the keys that do something right now).
+// The damage number floats off the head of whoever took it, and an initiative tick marks the side that acts next.
 // The A+C override picker overlays when open. All grayscale-legible.
 //
 // The two Health rows share one gauge column (kCombatGaugeX/W below), so a reader can
@@ -291,26 +291,24 @@ constexpr int kCombatGaugeX = kMargin + 5 * kFontAdvance + 12;
 constexpr int kCombatGaugeW = 100;
 constexpr int kCombatGaugeH = 10;
 constexpr int kCombatRivalGaugeY = 18;
-constexpr int kCombatLocalGaugeY = kCombatSpriteShelf + 10;
+// Under the pet, top to bottom and none of them touching: its status glyphs at its feet, the
+// passive strip that belongs to its gauge, and the gauge.
+constexpr int kCombatStatusY = kCombatSpriteShelf + 1;
+constexpr int kCombatLocalPassiveY = kCombatStatusY + 8 + 2;
+constexpr int kCombatLocalPassiveH = 5;
+constexpr int kCombatLocalGaugeY = kCombatLocalPassiveY + kCombatLocalPassiveH + 2;
 constexpr int kCombatPanelTop = 28;
 // Stops just clear of the local pet's Health gauge, so both halves of reading a fight
 // survive an open panel: what your pet has left (the gauge and its numeric) and what just
-// happened to it (the last-move line). The pet's status and passive strips sit in the few
-// px above the gauge, so only a page running its full depth covers them. They are the
-// last thing to cover because the VS page states the same thing in words.
-constexpr int kCombatPanelBottom = kCombatLocalGaugeY - 4;
+// happened to it (the last-move line). The pet's status and passive strips sit just above
+// the gauge, so only a page running its full depth covers them, and it covers them whole.
+// They are the last thing to cover because the VS page states the same thing in words.
+constexpr int kCombatPanelBottom = kCombatLocalPassiveY + kCombatLocalPassiveH;
 constexpr int kCombatPanelFirstRow = kCombatPanelTop + 20;   // under the header + its rule
 constexpr int kCombatPanelPitch = 11;
 constexpr int kCombatPanelRows =
     (kCombatPanelBottom - kFontH - kCombatPanelFirstRow) / kCombatPanelPitch + 1;
 
-// statPage drives that panel: 0 hides it, 1 VS, 2 KIT. It is overlaid over the
-// sprites so the always-on chrome stays uncluttered.
-// beat paces the gauge's ~1Hz Critical pulse (the shared UI_GAUGE cadence, same as
-// every other screen); animBeat is combat's own faster (kCombatAnimMs) tick driving
-// sprite motion (idleFrame/windup-flash) so it stays lively at accelerated turn pacing
-// without speeding up the gauge pulse too; hitBeat is animBeat-ticks since the last
-// landed Combat::step(), driving the post-hit impact punch/flash.
 // What becomes of the beaten rival while the result beat is held. The two dissolves are a
 // VOCABULARY, not decoration:
 //
@@ -390,9 +388,12 @@ struct CombatView {
     const ContentRegistry* content = nullptr;   // resolves the derived sheets (strikeMark)
     const SpriteData* playerSprite = nullptr;
     const SpriteData* enemySprite = nullptr;
-    int beat = 0;
+    int beat = 0;       // the heartbeat: paces the gauge's Critical pulse, as on every screen
+    // Combat's own faster tick (kCombatAnimMs), driving the bodies and their flashes, so the
+    // stage stays lively at a hurried turn pace without hurrying the gauge pulse too.
     int animBeat = 0;
-    int hitBeat = 0;
+    int hitBeat = 0;    // animBeats since the last Combat::step() landed
+    // 0 closed, 1 VS, 2 KIT: laid over the sprites, so the chrome stays uncluttered.
     int statPage = 0;
     CombatSides sides{};
     CombatOutro outro{};

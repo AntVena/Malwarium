@@ -40,9 +40,7 @@ Zone healthZone(int health, int maxHealth) {
 }
 
 // The stage floor both fighters stand on, and the band above it they occupy. The shelf
-// sits low so a tall Daemon (up to 64 logical / 112 active px) has headroom before it
-// reaches the rival's Health row, at the cost of the player block below it: that block
-// is packed tight against the hint band instead of leaving it mid-screen.
+// sits low so the tallest cell has headroom before it reaches the rival's Health row.
 constexpr int kSpriteShelf = kCombatSpriteShelf;   // the panel's geometry names it too
 
 // The shared gauge column, published on combat_screen.h so the release gates sample the
@@ -200,46 +198,6 @@ void drawWorkedUp(Framebuffer& fb, const SpriteData& s, const CombatStage& stage
     drawSpriteFlash(fb, {s, 0, x, y, n, d, 0, mirror}, {palColor(tone), 255});
 }
 
-// Seat both fighters and the lane at one shot's scale. Split out from the shot PICKER
-// (combatStage) so the same seating runs whichever rung is chosen, and so the picker can
-// ask "does this one fit" by seating it rather than from a second copy of the arithmetic
-// that could drift from it.
-CombatStage seatStage(const SpriteData* localSprite, const SpriteData* rivalSprite,
-                      int num, int den) {
-    const int wL = seatWidth(localSprite, num, den);
-    const int wR = seatWidth(rivalSprite, num, den);
-    // The lane takes whatever the two fighters leave, held between its bounds.
-    const int laneMin = laneFloor();
-    int lane = kActiveW - 2 * kStageEdge - wL - wR;
-    lane = std::max(laneMin, std::min(kLaneMax, lane));
-
-    // How much of each fighter stays on canvas. A pair that fits keeps all of both. A
-    // pair that doesn't shares the room by HALVES, not evenly: a fighter narrower than
-    // its half is never cropped, and the slack it doesn't want goes to the one that
-    // does. Splitting the deficit evenly instead would shave pixels off a Process-stage
-    // creature for the crime of being matched against a Daemon: the loss belongs to
-    // whichever fighter is over its share, and only to it.
-    const int avail = kActiveW - 2 * kStageEdge - lane;
-    int aL = wL, aR = wR;
-    if (wL + wR > avail) {
-        const int half = avail / 2;
-        if (wL <= half)      { aR = avail - wL; }
-        else if (wR <= half) { aL = avail - wR; }
-        else                 { aL = half; aR = avail - half; }
-    }
-    // The VISIBLE group is what gets centred, so a lopsided pair still sits square on
-    // the stage. Each fighter then keeps its whole band and runs its surplus off its own
-    // outer edge, where the framebuffer drops it.
-    const int x0 = (kActiveW - (aL + lane + aR)) / 2;
-    CombatStage st;
-    st.localW = wL;             st.localX = x0 + aL - wL;
-    st.laneX = x0 + aL;         st.laneW = lane;
-    st.rivalX = st.laneX + lane; st.rivalW = wR;
-    st.num = num;               st.den = den;
-    return st;
-}
-
-
 // The move a combatant actually cast last, following a wildcard slot through to what it
 // ROLLED: a metamorphic row is a pool, so the slot's own MoveDef says nothing about
 // which line the cast came from and `lastRolled` is the only thing that does.
@@ -344,7 +302,37 @@ const AnimClip* fightPose(const Combatant& c, FighterAct act, const SpriteData* 
 
 // The seating rule and why it is this one are on the declaration (combat_screen.h).
 CombatStage combatStage(const SpriteData* localSprite, const SpriteData* rivalSprite) {
-    return seatStage(localSprite, rivalSprite, kStageNum, kStageDen);
+    const int wL = seatWidth(localSprite, kStageNum, kStageDen);
+    const int wR = seatWidth(rivalSprite, kStageNum, kStageDen);
+    // The lane takes whatever the two fighters leave, held between its bounds.
+    const int laneMin = laneFloor();
+    int lane = kActiveW - 2 * kStageEdge - wL - wR;
+    lane = std::max(laneMin, std::min(kLaneMax, lane));
+
+    // How much of each fighter stays on canvas. A pair that fits keeps all of both. A
+    // pair that doesn't shares the room by HALVES, not evenly: a fighter narrower than
+    // its half is never cropped, and the slack it doesn't want goes to the one that
+    // does. Splitting the deficit evenly instead would shave pixels off a Process-stage
+    // creature for the crime of being matched against a Daemon: the loss belongs to
+    // whichever fighter is over its share, and only to it.
+    const int avail = kActiveW - 2 * kStageEdge - lane;
+    int aL = wL, aR = wR;
+    if (wL + wR > avail) {
+        const int half = avail / 2;
+        if (wL <= half)      { aR = avail - wL; }
+        else if (wR <= half) { aL = avail - wR; }
+        else                 { aL = half; aR = avail - half; }
+    }
+    // The VISIBLE group is what gets centred, so a lopsided pair still sits square on
+    // the stage. Each fighter then keeps its whole band and runs its surplus off its own
+    // outer edge, where the framebuffer drops it.
+    const int x0 = (kActiveW - (aL + lane + aR)) / 2;
+    CombatStage st;
+    st.localW = wL;             st.localX = x0 + aL - wL;
+    st.laneX = x0 + aL;         st.laneW = lane;
+    st.rivalX = st.laneX + lane; st.rivalW = wR;
+    st.num = kStageNum;         st.den = kStageDen;
+    return st;
 }
 
 // What is held and what is not are on the declaration (combat_screen.h).
@@ -402,7 +390,7 @@ void drawWindupMark(Framebuffer& fb, int midX, int headY, int turnsLeft, int tur
 // source reads as wallpaper within a few turns. The art is tools/gen_fight_art.py.
 //
 // It cuts across torso height. Stated in LOGICAL rows off the shelf and scaled by the
-// shot, so it keeps crossing the same part of the body at any camera.
+// stage, so it keeps crossing the same part of the body at any scale.
 constexpr int kStrikeLogicalY = 26;
 constexpr int strikeY(int num, int den) {
     return kSpriteShelf - kStrikeLogicalY * num / den;
@@ -503,32 +491,28 @@ int attackHopPx(int hopBeat, int dir) {
 // punch (kImpactPeriod) so the pop and the recoil that caused it read as one beat.
 constexpr int kReplicaDeathPeriod = 4;
 
-// How many rows each panel page will actually draw. Asked BEFORE the box is filled, so
-// the floor can be cut to the content instead of to the worst case: see the panel block
-// in drawCombat for why the top is the anchored edge and the floor is the one that moves.
+// How tall each panel page's rows stand. Asked BEFORE the box is filled, so the floor can be
+// cut to the content instead of to the worst case: see drawStatPanel for why the top is the
+// anchored edge and the floor is the one that moves.
 //
-// These count what the draw below emits, and the two have to stay in step: a page that
-// drew a row this did not count would run past its own floor and be clipped by it. They
-// are kept immediately beside each other for that reason, and each names the rows it is
-// counting in the order the draw emits them.
-int vsPageRows(const Combatant& local, const Combatant& rival) {
-    const CombatVsGrid g = combatVsGrid(local, rival);
-    int n = 1 + g.n;                     // the YOU/RIVAL column header, then the grid
-    if (local.crewExploit.live() || rival.crewExploit.live()) {
-        ++n;                             // the separator costs about a row of height
-        if (local.crewExploit.live()) ++n;
-        if (rival.crewExploit.live()) ++n;
-    }
-    return n;
+// These count what the draw below emits, and the two have to stay in step: a page that drew
+// a row this did not count would run past its own floor and be cut by it. Each names the
+// rows it is counting in the order the draw emits them.
+constexpr int kPanelSepH = 6;      // the hairline between the VS grid and the Exploits
+constexpr int kPanelFooterGap = 3; // ahead of the KIT page's legend
+int vsPageH(const Combatant& local, const Combatant& rival) {
+    const int exploits = local.crewExploit.live() + rival.crewExploit.live();
+    const int rows = 1 + combatVsGrid(local, rival).n + exploits;   // 1: the column header
+    return rows * kCombatPanelPitch + (exploits > 0 ? kPanelSepH : 0);
 }
 
-int kitPageRows(const Combatant& rival, const RivalPrizes& prizes) {
-    int n = 1;                           // the rival's name-and-Health row
+int kitPageH(const Combatant& rival, const RivalPrizes& prizes) {
+    int rows = 1;                        // the rival's name-and-Health row
     for (const MoveDef* m : rival.moves)
-        if (m) ++n;
-    if (rival.autoExploit.label && !rival.autoExploitFired) ++n;
-    if (prizes.mask) ++n;                // the "+ WIN TO LEARN" legend under the list
-    return n;
+        if (m) ++rows;
+    if (rival.autoExploit.label && !rival.autoExploitFired) ++rows;
+    if (prizes.mask) ++rows;             // the "+ WIN TO LEARN" legend under the list
+    return rows * kCombatPanelPitch + (prizes.mask ? kPanelFooterGap : 0);
 }
 
 // Where one fighter's passive strip goes, and how big its pips are.
@@ -819,10 +803,8 @@ struct CombatFrame {
     // one more exchange coming.
     bool ongoing;
     bool localTurnNext;
-    // Bands and lane come from combatStage(); combat_screen.h has why the lane is
-    // reserved first. Everything seated on the stage reads its num/den rather than
-    // kScaleNum/kScaleDen, so the wide shot pulls the whole picture back together
-    // instead of shrinking the creatures inside chrome that stayed where it was.
+    // Bands and lane come from combatStage(); combat_screen.h has why the lane is reserved
+    // first. Everything seated on the stage reads its num/den rather than kScaleNum/kScaleDen.
     CombatStage stage;
 
     const Combatant& at(StageSeat seat) const { return seat == StageSeat::Local ? pl : en; }
@@ -851,28 +833,39 @@ CombatFrame combatFrame(const Combat& combat, const CombatView& v) {
                        combatStage(localSprite, rivalSprite)};
 }
 
-// Enemy header: name + level + override pip.
-//
-// Difficulty pips already showed once, on the pre-fight encounter intro
-// (drawEncounterIntro, expl_screen.cpp), so this HUD skips them.
-void drawCombatHeader(Framebuffer& fb, const CombatFrame& f) {
-    // Override pip (UI_OVERRIDE_PIP): bright ready / greyed spent. With more than one
-    // Exploit use a small "xN" count of the remaining uses rides alongside so the extra
-    // allowance reads without colour.
-    const SpriteData& pip = f.combat.overrideReady() ? ASSET_ICON_OVERRIDE_PIP
+// The Exploits left, and the chord that spends one: the override pip (UI_OVERRIDE_PIP) is
+// bright while one is ready and greyed once they are spent. With more than one use a small
+// "xN" count of what remains rides alongside, so the extra allowance reads without colour.
+// Returns where whatever stands to its left has to stop.
+int drawExploitCount(Framebuffer& fb, const Combat& combat) {
+    const SpriteData& pip = combat.overrideReady() ? ASSET_ICON_OVERRIDE_PIP
                                                       : ASSET_ICON_OVERRIDE_PIP_SPENT;
     const int pipX = kActiveW - kMargin - pip.frameW;
     drawSprite(fb, pip, 0, pipX, 6);
     int hintX = pipX;
-    if (f.combat.overrideUsesTotal() > 1) {
+    if (combat.overrideUsesTotal() > 1) {
         char cnt[8];
-        std::snprintf(cnt, sizeof(cnt), "x%d", f.combat.overrideUsesLeft());
+        std::snprintf(cnt, sizeof(cnt), "x%d", combat.overrideUsesLeft());
         hintX -= 3 + textWidth(cnt);
         drawText(fb, hintX, 6, cnt, palColor(Pal::INK));
     }
     const int chordX = hintX - 4 - textWidth("A+C");
     drawText(fb, chordX, 6, "A+C", palColor(Pal::INK_DIM));
+    // A full cell of air off the chord hint: what is beside it is dim too, so a tighter gap
+    // runs the two together into one unreadable "LV ??? A+C".
+    return chordX - kFontAdvance;
+}
 
+// Enemy header: name + level + override pip.
+//
+// Difficulty pips already showed once, on the pre-fight encounter intro
+// (drawEncounterIntro, expl_screen.cpp), so this HUD skips them.
+//
+// A fight that granted no Exploit at all (a linked duel) names neither the pip nor its
+// chord, and the level takes the room.
+void drawCombatHeader(Framebuffer& fb, const CombatFrame& f) {
+    int hintX = kActiveW - kMargin;
+    if (f.combat.overrideUsesTotal() > 0) hintX = drawExploitCount(fb, f.combat);
     // Level readout: "???" for Sim dummies/bosses (never level-tagged) so the gap reads
     // as "unranked", never as a misleading "Lv 0".
     //
@@ -883,9 +876,7 @@ void drawCombatHeader(Framebuffer& fb, const CombatFrame& f) {
     char lvBuf[8];
     if (f.en.hasLevel) std::snprintf(lvBuf, sizeof(lvBuf), "Lv %d", f.en.level);
     else std::snprintf(lvBuf, sizeof(lvBuf), "Lv ???");
-    // A full cell of air off the chord hint: both are dim, so a tighter gap runs the two
-    // together into one unreadable "LV ??? A+C".
-    const int lvX = chordX - kFontAdvance - textWidth(lvBuf);
+    const int lvX = hintX - textWidth(lvBuf);
     drawText(fb, lvX, kTitleY, lvBuf, palColor(Pal::INK_DIM));
     // The name takes what the level leaves, and travels when it cannot fit: a boss's
     // name is the longest thing this row ever carries and the level behind it is fixed.
@@ -917,7 +908,7 @@ void drawRivalGauge(Framebuffer& fb, const CombatFrame& f) {
     // Its numeric, on the same right edge as the pet's: a bar alone cannot tell 3 left from
     // 30, and the panel's VS and KIT pages print it anyway.
     char ehp[16];
-    std::snprintf(ehp, sizeof(ehp), "%d", en.health > 0 ? en.health : 0);
+    std::snprintf(ehp, sizeof(ehp), "%d", combatVitals(en).health);
     drawText(fb, kGaugeX + kGaugeW + 6, kCombatRivalGaugeY + 1, ehp,
              palColor(Pal::INK));
     // The rival's passive strip, shrunk, tucked under its Health bar: the same visual
@@ -1096,7 +1087,7 @@ void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
 
 // The slot pitch is cut from the PARENT'S OWN WIDTH, so a full board occupies the ground
 // its parent stands on instead of sprawling off the back of it. A fixed pitch cannot do
-// this at any camera: the ratio is invariant under the shot, so three copies at
+// this at any scale: the ratio does not move with it, so three copies at
 // kReplicaSlotW step 90px back from a worm whose drawing is 56.
 //
 // Derived from the seat rather than the sprite, the seat being what the fighter visibly
@@ -1164,7 +1155,7 @@ void drawStatusStrip(Framebuffer& fb, const CombatStatusStrip& st, const SeatBan
     const int right = band.x + band.w;
     for (int i = 0; i < st.n && x + cell <= right && x + cell <= kActiveW; ++i) {
         if (const SpriteData* g = combatVsGlyph(st.k[i]))
-            drawSpriteTinted(fb, *g, glyphFrame(*g, animBeat), x, kSpriteShelf + 1,
+            drawSpriteTinted(fb, *g, glyphFrame(*g, animBeat), x, kCombatStatusY,
                              combatVsColor(st.k[i]));
         x += cell;
     }
@@ -1257,28 +1248,31 @@ void drawLocalGauge(Framebuffer& fb, const CombatFrame& f) {
     const Combatant& pl = f.pl;
     const int phY = kCombatLocalGaugeY;
     drawText(fb, kMargin, phY, f.v.sides.localLabel, palColor(Pal::INK));
-    drawPassiveStrip(fb, pl, {{kGaugeX, phY - 7, kGaugeW, 5}, /*pipW=*/5, /*pipH=*/5}, f.v.beat);
+    drawPassiveStrip(fb, pl, {{kGaugeX, kCombatLocalPassiveY, kGaugeW, kCombatLocalPassiveH},
+                              /*pipW=*/5, /*pipH=*/kCombatLocalPassiveH}, f.v.beat);
     const int phPct = pl.maxHealth > 0 ? pl.health * 100 / pl.maxHealth : 0;
     const Zone hz = healthZone(pl.health, pl.maxHealth);
-    const PulsePhase pulse = (f.v.beat & 1) == 0 ? PulsePhase::Bright : PulsePhase::Dim;
     drawGauge(fb, {kGaugeX, phY, kGaugeW, kCombatGaugeH},
-              {phPct, hz, GaugeInk::Zone, pulse});
+              {phPct, hz, GaugeInk::Zone, pulseAt(f.v.beat)});
     if (f.ongoing && f.localTurnNext) drawTurnTick(fb, phY, kCombatGaugeH);
     char hp[16];
-    std::snprintf(hp, sizeof(hp), "%d", pl.health);
+    std::snprintf(hp, sizeof(hp), "%d", combatVitals(pl).health);
     drawText(fb, kGaugeX + kGaugeW + 6, phY, hp, palColor(Pal::INK));
 }
 
 void drawLastMove(Framebuffer& fb, const CombatFrame& f) {
     const Combat& combat = f.combat;
     if (!combat.lastMoveName()[0]) return;
-    char line[32];
-    const char* who = f.lastByLocal ? "YOU" : f.en.name;
-    if (combat.lastWasCharge())
-        std::snprintf(line, sizeof(line), "%s: %s...", who, combat.lastMoveName());
-    else
-        std::snprintf(line, sizeof(line), "%s: %s", who, combat.lastMoveName());
-    drawText(fb, kMargin, kCombatLocalGaugeY + 15, line, palColor(Pal::INK_DIM));
+    // The move is the news and the name only says whose it was, so a long rival's name gives
+    // way and the move beside it is always whole.
+    const char* who = f.lastByLocal ? f.v.sides.localLabel : f.en.name;
+    char move[40];
+    std::snprintf(move, sizeof(move), ": %s%s", combat.lastMoveName(),
+                  combat.lastWasCharge() ? "..." : "");
+    const int whoW = std::min(textWidth(who), kActiveW - 2 * kMargin - textWidth(move));
+    const int y = kCombatLocalGaugeY + 15;
+    drawTextMarquee(fb, {kMargin, y, whoW}, {who, palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
+    drawText(fb, kMargin + whoW, y, move, palColor(Pal::INK_DIM));
 }
 
 // Result beat (win/lose/flee). Win/Lose are stated from the LOCAL operator's side. In a
@@ -1425,36 +1419,36 @@ void drawOverridePicker(Framebuffer& fb, const Combat& combat, int beat) {
 // than overprint the fight underneath it.
 struct PanelCursor {
     Framebuffer& fb;
-    int textX, textR, boxBottom, pitch, beat;
-    int y;
+    int textX, textR, floor, beat;
+    int y = kCombatPanelFirstRow;
     int dropped = 0;
 
-    bool full() const { return y + kFontH > boxBottom; }
+    // Whether the next row has nowhere to go. One that hasn't is counted.
+    bool full() {
+        if (y + kFontH <= floor) return false;
+        ++dropped;
+        return true;
+    }
+    void next() { y += kCombatPanelPitch; }
     void row(int indent, const char* s, Pal col) {
         if (full()) return;
         drawText(fb, textX + indent, y, s, palColor(col));
-        y += pitch;
+        next();
     }
     // A name/value pair inside the PANEL's own margins: drawLabelValue anchors to the
     // screen's, which would hang the value outside this box.
     void pair(int indent, const char* label, Pal lc, const char* value, Pal vc) {
         if (full()) return;
-        const int vx = textR - textWidth(value);
-        drawText(fb, vx, y, value, palColor(vc));
-        const int room = vx - (textX + indent) - 4;
-        if (room > 0)
-            drawTextMarquee(fb, {textX + indent, y, room}, {label, palColor(lc)}, beat,
-                            Overflow::Clip);
-        y += pitch;
+        drawLabelValueIn(fb, {textX + indent, y, textR - textX - indent}, {label, palColor(lc)},
+                         {value, palColor(vc)}, beat, Overflow::Clip);
+        next();
     }
     // The hairline between the two fighters' blocks: the same inset rule the header
     // draws, so "these rows belong to that name" is stated by the same mark on both
     // pages rather than by a gap the eye has to measure.
     void sep() {
-        if (y + 4 > boxBottom) return;
-        y += 2;
-        fb.fillRect(textX, y, textR - textX, 1, palColor(Pal::PAPER));
-        y += 4;
+        if (y + 2 < floor) fb.fillRect(textX, y + 2, textR - textX, 1, palColor(Pal::PAPER));
+        y += kPanelSepH;
     }
 };
 
@@ -1469,7 +1463,7 @@ struct VsCell {
     Pal ink;
 };
 void drawVsRow(PanelCursor& p, const VsTag& tag, VsCell local, VsCell rival) {
-    if (p.full()) { ++p.dropped; return; }
+    if (p.full()) return;
     const int col2R = p.textR;                    // the rival's column, hard right
     const int col1R = p.textR - 9 * kFontAdvance; // ...and the local pet's
     // The glyph is the quick read and the WORD beside it is what makes the row readable
@@ -1490,7 +1484,7 @@ void drawVsRow(PanelCursor& p, const VsTag& tag, VsCell local, VsCell rival) {
     };
     cell(col1R, local);
     cell(col2R, rival);
-    p.y += p.pitch;
+    p.next();
 }
 
 // The armed crew Exploit is the one thing that cannot be a shared VS row: each side
@@ -1498,18 +1492,17 @@ void drawVsRow(PanelCursor& p, const VsTag& tag, VsCell local, VsCell rival) {
 // live in. It gets a line of its own, under the grid.
 void drawExploitRow(PanelCursor& p, const char* who, const Combatant& c) {
     if (!c.crewExploit.live()) return;
-    if (p.full()) { ++p.dropped; return; }
+    if (p.full()) return;
     char ce[16];
     crewExploitLabel(ce, sizeof(ce), c.crewExploit.kind, c.crewExploit.count());
     char line[40];
     std::snprintf(line, sizeof(line), "%s  %s", who, ce);
     drawText(p.fb, p.textX, p.y, line, palColor(Pal::ACCENT));
-    p.y += p.pitch;
+    p.next();
 }
 
 // VS, the head-to-head. One grid, built by combatVsGrid. The rows it emits are already in
-// decision order, so a box that runs out loses the least of it, and says so rather than
-// going quiet.
+// decision order, so a box that runs out loses the least of it.
 void drawVsPage(PanelCursor& p, const CombatFrame& f) {
     const Combatant& pl = f.pl;
     const Combatant& en = f.en;
@@ -1520,7 +1513,7 @@ void drawVsPage(PanelCursor& p, const CombatFrame& f) {
     for (int i = 0; i < g.n; ++i) {
         // Health is the only row carrying a zone: a fighter in the Critical band is the
         // one fact here that changes what you do next.
-        const bool hp = std::strcmp(g.r[i].tag, "HP") == 0;
+        const bool hp = g.r[i].kind == CombatVsKind::Health;
         const bool lCrit = hp && healthZone(pl.health, pl.maxHealth) == Zone::Critical;
         const bool rCrit = hp && healthZone(en.health, en.maxHealth) == Zone::Critical;
         drawVsRow(p, {combatVsGlyph(g.r[i].kind), combatVsColor(g.r[i].kind), g.r[i].tag},
@@ -1531,14 +1524,6 @@ void drawVsPage(PanelCursor& p, const CombatFrame& f) {
         p.sep();
         drawExploitRow(p, f.v.sides.localLabel, pl);
         drawExploitRow(p, f.v.sides.rivalLabel, en);
-    }
-    // Nothing may vanish without saying so. A row that could not be drawn is a fact the
-    // operator cannot see, and a panel that simply stopped would look exactly like a
-    // fighter with nothing left to report.
-    if (p.dropped > 0) {
-        char more[24];
-        std::snprintf(more, sizeof(more), "+%d MORE", p.dropped);
-        drawText(p.fb, p.textX, p.boxBottom - kFontH, more, palColor(Pal::WARN));
     }
 }
 
@@ -1551,7 +1536,7 @@ void drawKitPage(PanelCursor& p, const CombatFrame& f) {
     const Combatant& en = f.en;
     // Who the block belongs to, as the operator's own caption for the seat.
     char hp[20];
-    std::snprintf(hp, sizeof(hp), "HP %d/%d", en.health > 0 ? en.health : 0, en.maxHealth);
+    std::snprintf(hp, sizeof(hp), "HP %d/%d", combatVitals(en).health, en.maxHealth);
     const bool crit = healthZone(en.health, en.maxHealth) == Zone::Critical;
     p.pair(0, f.v.sides.rivalLabel, Pal::INK, hp, crit ? Pal::HOT : Pal::INK);
     for (size_t i = 0; i < en.moves.size(); ++i) {
@@ -1597,7 +1582,7 @@ void drawKitPage(PanelCursor& p, const CombatFrame& f) {
     // when something is marked, so the line answers a question the page has just raised
     // rather than standing as chrome.
     if (f.v.prizes.mask) {
-        p.y += 3;                          // a footer of the list, not a row in it
+        p.y += kPanelFooterGap;            // a footer of the list, not a row in it
         p.row(0, "+ WIN TO LEARN", Pal::CALM);
     }
 }
@@ -1619,24 +1604,38 @@ void drawKitPage(PanelCursor& p, const CombatFrame& f) {
 // a shorter page stops there rather than drawing air over the stage.
 void drawStatPanel(Framebuffer& fb, const CombatFrame& f) {
     const CombatView& v = f.v;
-    const int boxY = kCombatPanelTop, pitch = kCombatPanelPitch;
+    const bool vs = v.statPage == 1;
     const int textX = 16, textR = kActiveW - 16;
-    const int rows = v.statPage == 1 ? vsPageRows(f.pl, f.en) : kitPageRows(f.en, v.prizes);
-    const int wanted = kCombatPanelFirstRow + rows * pitch - (pitch - kFontH) + 3;
-    const int boxBottom = std::min(kCombatPanelBottom, wanted);
-    fb.fillRect(8, boxY, kActiveW - 16, boxBottom - boxY, palColor(Pal::TRACK));
+    // Where the last row's glyphs stop if every row is drawn, and the floor under them.
+    const int rowsH = vs ? vsPageH(f.pl, f.en) : kitPageH(f.en, v.prizes);
+    const int rowsEnd = kCombatPanelFirstRow + rowsH - (kCombatPanelPitch - kFontH);
+    const int boxBottom = std::min(kCombatPanelBottom, rowsEnd + 3);
+    fb.fillRect(8, kCombatPanelTop, kActiveW - 16, boxBottom - kCombatPanelTop,
+                palColor(Pal::TRACK));
     char head[16];
-    std::snprintf(head, sizeof(head), "%s %d/%d",
-                  v.statPage == 1 ? "VS" : "KIT", v.statPage, kCombatStatPages);
-    drawText(fb, textX, boxY + 4, head, palColor(Pal::INK));
-    drawText(fb, textR - textWidth("B NEXT"), boxY + 4, "B NEXT", palColor(Pal::INK_DIM));
-    fb.fillRect(textX, boxY + 14, textR - textX, 1, palColor(Pal::PAPER));
-    PanelCursor p{fb, textX, textR, boxBottom, pitch, v.beat, kCombatPanelFirstRow};
-    if (v.statPage == 1) drawVsPage(p, f);
+    std::snprintf(head, sizeof(head), "%s %d/%d", vs ? "VS" : "KIT", v.statPage,
+                  kCombatStatPages);
+    drawText(fb, textX, kCombatPanelTop + 4, head, palColor(Pal::INK));
+    drawText(fb, textR - textWidth("B NEXT"), kCombatPanelTop + 4, "B NEXT",
+             palColor(Pal::INK_DIM));
+    fb.fillRect(textX, kCombatPanelTop + 14, textR - textX, 1, palColor(Pal::PAPER));
+
+    // Nothing may vanish without saying so: a row that could not be drawn is a fact the
+    // operator cannot see, and a panel that simply stopped would look exactly like a fighter
+    // with nothing left to report. A page too deep for the box gives its last line to saying
+    // how much is missing, so the count never lands on top of a row.
+    const bool tooDeep = rowsEnd > boxBottom;
+    PanelCursor p{fb, textX, textR, boxBottom - (tooDeep ? kCombatPanelPitch : 0), v.beat};
+    if (vs) drawVsPage(p, f);
     else drawKitPage(p, f);
+    if (p.dropped > 0) {
+        char more[24];
+        std::snprintf(more, sizeof(more), "+%d MORE", p.dropped);
+        drawText(fb, textX, boxBottom - kFontH, more, palColor(Pal::WARN));
+    }
 }
 
-// Mandatory hint band: A+C live, C reassigned. The picker's three states are three
+// The hint band: what each key does right now. The picker's three states are three
 // different keyboards: at the band level B OPENS a section, inside one B spends the row.
 void drawCombatHints(Framebuffer& fb, const CombatFrame& f) {
     const Combat& combat = f.combat;
@@ -1644,10 +1643,15 @@ void drawCombatHints(Framebuffer& fb, const CombatFrame& f) {
                              : combat.overrideBandCount() > 1
                                  ? "A NEXT B USE C BACK"
                                  : "A NEXT B USE C CANCEL";
+    // A key that would do nothing is not offered: the chord goes with the last Exploit, and
+    // RUN is never on the band of a fight there is no leaving.
+    const char* playHint =
+        combat.overrideReady()
+            ? (f.v.sides.canRun ? "A+C CMD B STAT C RUN A SKIP" : "A+C CMD  B STAT  A SKIP")
+            : (f.v.sides.canRun ? "B STAT  C RUN  A SKIP" : "B STAT  A SKIP");
     const char* hint = !f.ongoing             ? "B CONTINUE"
                        : combat.overrideOpen() ? pickerHint
-                       : f.v.sides.canRun      ? "A+C CMD B STAT C RUN A SKIP"
-                                               : "A+C CMD  B STAT  A SKIP";
+                                               : playHint;
     drawHintBand(fb, hint);
 }
 

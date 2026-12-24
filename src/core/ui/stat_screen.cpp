@@ -247,8 +247,7 @@ void drawEvolveRow(Framebuffer& fb, int y, const StatScreenView& v) {
 }  // namespace
 
 void drawStatScreen(Framebuffer& fb, const PetModel& m, const StatScreenView& v) {
-    const PulsePhase pulse = ((v.beat / 2) & 1) == 0 ? PulsePhase::Bright   // ~1Hz
-                                                      : PulsePhase::Dim;
+    const PulsePhase pulse = pulseAt(v.beat);
     statHeader(fb, "STAT", v.pager);
 
     // Name · generation. The stage is NOT here: it is spelled out under its own node on

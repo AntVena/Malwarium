@@ -157,9 +157,12 @@ enum class GaugeInk : uint8_t {
     Neutral,
 };
 
-// Where the ~1Hz Critical pulse is in its cycle (the caller supplies the phase). Only
+// Where the ~1Hz Critical pulse is in its cycle: pulseAt reads it off the heartbeat. Only
 // a Critical reading dims on Dim.
 enum class PulsePhase : uint8_t { Bright, Dim };
+constexpr PulsePhase pulseAt(int beat) {
+    return ((beat / 2) & 1) == 0 ? PulsePhase::Bright : PulsePhase::Dim;
+}
 
 // Segmented 10-cell gauge in the box (x,y,w,h). `value` 0..100 sets lit cells
 // (floor(value/10)). Vitality/Hazard polarity is already baked into `zone`.

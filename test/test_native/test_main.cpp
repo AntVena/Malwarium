@@ -603,6 +603,22 @@ int g_failures = 0;
     RUN(test_prose_page_windows) \
     RUN(test_prose_suffix_follows_what_was_drawn_of_the_name) \
     RUN(test_spec_sheet_offers_a_scroll_only_when_there_is_more) \
+    RUN(test_fight_last_move_is_whole_beside_a_long_name) \
+    RUN(test_fight_hints_name_only_live_keys) \
+    RUN(test_fight_panel_counts_the_rows_it_cannot_fit) \
+    RUN(test_fight_critical_pulse_keeps_the_shared_pace) \
+    RUN(test_fight_verdict_is_told_from_this_side) \
+    RUN(test_fight_damage_floats_over_who_took_it) \
+    RUN(test_fight_marks_who_acts_next) \
+    RUN(test_fight_kit_page_marks_prizes_and_windups) \
+    RUN(test_fight_passive_strips_count_and_churn) \
+    RUN(test_fight_status_glyphs_stand_under_their_owner) \
+    RUN(test_fight_guest_sees_the_same_picture) \
+    RUN(test_fight_seizure_works_up_the_pet_that_seized) \
+    RUN(test_fight_draw_is_nobodys_win) \
+    RUN(test_fight_picker_tags_the_row_they_are_beside) \
+    RUN(test_fight_panel_and_header_tell_the_fighters_apart) \
+    RUN(test_fight_windup_meter_counts_down) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
