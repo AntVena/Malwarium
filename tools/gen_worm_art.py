@@ -92,12 +92,10 @@ import argparse
 import ast
 import math
 import os
-import struct
 import sys
-import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gen_assets import decode_png_rgba  # noqa: E402:  the atlas's own reader
+from png_io import decode_png_rgba, encode_png  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPRITES = os.path.join(REPO, "assets", "sprites")
@@ -766,20 +764,11 @@ class Sheet:
 
     def png(self):
         w, h = self.mask.w, self.mask.h
-        raw = bytearray()
+        rgba = bytearray()
         for y in range(h):
-            raw.append(0)  # filter: none
             for x in range(w):
-                raw += bytes(INK if self.mask.get(x, y) else (0, 0, 0, 0))
-
-        def chunk(tag, data):
-            return (struct.pack(">I", len(data)) + tag + data
-                    + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
-
-        return (b"\x89PNG\r\n\x1a\n"
-                + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
-                + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-                + chunk(b"IEND", b""))
+                rgba += bytes(INK if self.mask.get(x, y) else (0, 0, 0, 0))
+        return encode_png(w, h, rgba)
 
 
 # ===========================================================================

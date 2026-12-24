@@ -49,6 +49,9 @@ except ImportError:  # pragma: no cover - the tool is optional, the gate is not
     print("gen_item_icons: needs Pillow (pip install pillow)", file=sys.stderr)
     sys.exit(2)
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import recipe_sheets  # noqa: E402:  needs the Pillow checked for above
+
 W = H = 20
 ICON_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                         "assets", "icons")
@@ -861,31 +864,9 @@ def main():
         print(render(args.preview).ascii())
         return 0
 
-    bad = []
-    for item_id in sorted(RECIPES):
-        want = render(item_id).image()
-        path = asset_path(item_id)
-        if args.check:
-            if not os.path.exists(path):
-                bad.append("%s: missing" % os.path.basename(path))
-                continue
-            have = Image.open(path).convert("RGBA")
-            if have.size != want.size or have.tobytes() != want.tobytes():
-                bad.append("%s: differs from its recipe" % os.path.basename(path))
-        else:
-            want.save(path)
-
-    if args.check:
-        for line in bad:
-            print("gen_item_icons: %s" % line, file=sys.stderr)
-        if bad:
-            print("gen_item_icons: run tools/gen_item_icons.py to regenerate",
-                  file=sys.stderr)
-            return 1
-        print("gen_item_icons: %d glyphs match" % len(RECIPES))
-    else:
-        print("gen_item_icons: wrote %d glyphs to assets/icons/" % len(RECIPES))
-    return 0
+    sheets = {asset_path(i): render(i).image() for i in sorted(RECIPES)}
+    settle = recipe_sheets.check if args.check else recipe_sheets.write
+    return settle("gen_item_icons", sheets)
 
 
 if __name__ == "__main__":

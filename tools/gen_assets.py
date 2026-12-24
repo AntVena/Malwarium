@@ -29,8 +29,9 @@ import os
 import re
 import sys
 import json
-import zlib
-import struct
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from png_io import decode_png_rgba  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS_DIR = os.path.join(REPO, "assets")
@@ -283,92 +284,6 @@ ROW_H_OVERRIDES = {
     "SPR_MALBEAST_ANONYMOUSE": 48,
     "SPR_MALBEAST_VULNTURE": 48,
 }
-
-
-# ---------------------------------------------------------------------------
-#  Minimal PNG decoder (8-bit RGBA, non-interlaced, filter method 0)
-# ---------------------------------------------------------------------------
-def _paeth(a, b, c):
-    p = a + b - c
-    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-    if pa <= pb and pa <= pc:
-        return a
-    if pb <= pc:
-        return b
-    return c
-
-
-def png_size(path):
-    """Return (width, height) from a PNG's IHDR, without decoding pixels.
-
-    Consumed by tools/gen_pedia_data.py, which needs each sheet's pixel size to
-    describe the same frame grid to the web 'Pedia that frame_width()/frame_rows()
-    cut for the firmware, but has no use for the pixels themselves.
-    """
-    with open(path, "rb") as f:
-        head = f.read(24)
-    if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
-        raise ValueError(f"{path}: not a PNG")
-    return struct.unpack(">II", head[16:24])
-
-
-def decode_png_rgba(path):
-    """Return (width, height, bytearray of RGBA rows top-to-bottom)."""
-    with open(path, "rb") as f:
-        data = f.read()
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        raise ValueError(f"{path}: not a PNG")
-    pos = 8
-    width = height = bitdepth = colortype = interlace = None
-    idat = bytearray()
-    while pos < len(data):
-        (length,) = struct.unpack(">I", data[pos:pos + 4])
-        ctype = data[pos + 4:pos + 8]
-        chunk = data[pos + 8:pos + 8 + length]
-        pos += 12 + length  # length + type + data + crc
-        if ctype == b"IHDR":
-            width, height, bitdepth, colortype, _comp, _filt, interlace = \
-                struct.unpack(">IIBBBBB", chunk)
-        elif ctype == b"IDAT":
-            idat += chunk
-        elif ctype == b"IEND":
-            break
-    if bitdepth != 8 or colortype != 6 or interlace != 0:
-        raise ValueError(
-            f"{path}: unsupported PNG (bd={bitdepth} ct={colortype} "
-            f"interlace={interlace}); expected 8-bit RGBA non-interlaced")
-
-    raw = zlib.decompress(bytes(idat))
-    bpp = 4                       # RGBA
-    stride = width * bpp
-    out = bytearray(height * stride)
-    prev = bytearray(stride)
-    src = 0
-    for y in range(height):
-        ftype = raw[src]; src += 1
-        line = bytearray(raw[src:src + stride]); src += stride
-        if ftype == 0:
-            pass
-        elif ftype == 1:          # Sub
-            for i in range(bpp, stride):
-                line[i] = (line[i] + line[i - bpp]) & 0xFF
-        elif ftype == 2:          # Up
-            for i in range(stride):
-                line[i] = (line[i] + prev[i]) & 0xFF
-        elif ftype == 3:          # Average
-            for i in range(stride):
-                a = line[i - bpp] if i >= bpp else 0
-                line[i] = (line[i] + ((a + prev[i]) >> 1)) & 0xFF
-        elif ftype == 4:          # Paeth
-            for i in range(stride):
-                a = line[i - bpp] if i >= bpp else 0
-                c = prev[i - bpp] if i >= bpp else 0
-                line[i] = (line[i] + _paeth(a, prev[i], c)) & 0xFF
-        else:
-            raise ValueError(f"{path}: bad filter type {ftype}")
-        out[y * stride:(y + 1) * stride] = line
-        prev = line
-    return width, height, out
 
 
 # ---------------------------------------------------------------------------

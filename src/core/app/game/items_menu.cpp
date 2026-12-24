@@ -103,7 +103,8 @@ bool ItemsMenu::holdB(const ItemsHost& host, uint32_t heldMs) {
 }
 
 void ItemsMenu::cycleFilter(const ItemsHost& host) {
-    filter_ = nextItemFilter(filter_, host.itemPickerUnlocked());
+    filter_ = nextItemFilter(filter_, host.itemPickerUnlocked() ? ItemFilterAxis::Category
+                                                                : ItemFilterAxis::Tabs);
     parkOnFirstRow(host);
 }
 

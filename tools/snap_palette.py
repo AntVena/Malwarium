@@ -33,31 +33,11 @@ sheet currently holds, in the order this tool ranks it.
 
 import argparse
 import os
-import struct
 import sys
-import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_assets as gen
-
-
-def write_png_rgba(path, w, h, rgba):
-    """Write 8-bit RGBA, non-interlaced, filter 0: the one form gen_assets.py reads."""
-    raw = bytearray()
-    stride = w * 4
-    for y in range(h):
-        raw.append(0)                                  # filter: None
-        raw += rgba[y * stride:(y + 1) * stride]
-
-    def chunk(tag, body):
-        return (struct.pack(">I", len(body)) + tag + body
-                + struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF))
-
-    with open(path, "wb") as f:
-        f.write(b"\x89PNG\r\n\x1a\n")
-        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)))
-        f.write(chunk(b"IDAT", zlib.compress(bytes(raw), 9)))
-        f.write(chunk(b"IEND", b""))
+from png_io import decode_png_rgba, encode_png
 
 
 def rgb_dist(a, b):
@@ -131,7 +111,7 @@ def main():
 
     total = 0
     for path in args.png:
-        w, h, rgba = gen.decode_png_rgba(path)
+        w, h, rgba = decode_png_rgba(path)
         before = entries(rgba)
         out, changed = snap(rgba, args.alpha, args.floor)
         after = entries(out)
@@ -143,7 +123,8 @@ def main():
         print(f"{name}: {before} -> {after} entries, {changed} px repainted "
               f"({changed * 100.0 / (w * h):.3f}%)")
         if not args.dry_run:
-            write_png_rgba(path, w, h, out)
+            with open(path, "wb") as f:
+                f.write(encode_png(w, h, out))
     if len(args.png) > 1:
         print(f"total: {total} entries folded")
 

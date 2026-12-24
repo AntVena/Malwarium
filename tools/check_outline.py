@@ -36,7 +36,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_assets as ga
-from snap_palette import write_png_rgba
+from png_io import decode_png_rgba, encode_png
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPRITES = os.path.join(REPO, "assets", "sprites")
@@ -52,7 +52,7 @@ class Sheet:
     def __init__(self, name):
         self.name = name
         self.path = os.path.join(SPRITES, name + ".png")
-        self.w, self.h, self.px = ga.decode_png_rgba(self.path)
+        self.w, self.h, self.px = decode_png_rgba(self.path)
         self.fw = ga.frame_width(name, self.w)
         self.rh = self.h // ga.frame_rows(name, self.h)
 
@@ -157,7 +157,8 @@ def main():
             n = s.sweep()
             dest = os.path.join(a.out, name + ".png") if a.out else s.path
             if n or a.out:
-                write_png_rgba(dest, s.w, s.h, s.px)
+                with open(dest, "wb") as f:
+                    f.write(encode_png(s.w, s.h, s.px))
             print(f"{name}: {n} px to ink")
         return 0
 

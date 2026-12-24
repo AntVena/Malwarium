@@ -91,7 +91,7 @@ void Game::settleMaintPlay(const PlayOutcome& o) {
         run.fragRemoved = pet_.model.fragmentation() < kAvReduction ? pet_.model.fragmentation()
                                                                     : kAvReduction;
         run.bitsEarned = 0;
-        pet_.model.applyAntivirus(true);
+        pet_.model.applyAntivirus();
         run.success = true;
     } else {
         run.fragRemoved = playedFragWorth(o.units);

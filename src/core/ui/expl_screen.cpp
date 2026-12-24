@@ -22,10 +22,6 @@ namespace mal {
 
 namespace {
 
-// EXPL's list starts below the top carousel track (kTrackH), not under a plain
-// header band, hence its own name rather than layout.h's kRowTop.
-constexpr int kTrackRowTop = 40;
-
 // Difficulty pips: `filled` of `total`, accent diamonds for the tier and hollow track
 // diamonds for the rest (UI_DIFFICULTY_PIPS), so it reads in grayscale by count and
 // fill. `total` is the scale the count is read against: 3 for an encounter's
@@ -46,14 +42,6 @@ void drawDifficulty(Framebuffer& fb, int x, int y, int filled, int total = 3) {
 }
 
 } // namespace
-
-// Area/storefront identity itself is owned per-area (src/core/content/areas/):
-// these accessors just resolve a sector INDEX to that area's own AreaDef; out-of-
-// range clamps to area 0 (mal::area's own fallback), matching every caller's
-// existing expectation.
-
-const char* shopName(int sector) { return area(sector).shop.name; }
-const char* modShopName(int sector) { return area(sector).modShop.name; }
 
 bool explSectorOpen(int idx, const bool* sectorCleared) {
     // Linear complete-to-advance: sector 0 always open; sector N>0 opens once

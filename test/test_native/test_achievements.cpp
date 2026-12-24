@@ -692,8 +692,7 @@ void test_achievement_banner_lines_fit() {
 
     char line[40];
     for (int i = 0; i < kAchievementCount; ++i) {
-        const AchievementDef* d = achievementAt(i);
-        CHECK(d != nullptr);
+        const AchievementDef* d = &kAchievements[i];
 
         // The name, alone and in the collapsed-burst form that appends to it.
         CHECK(textWidth(d->displayName) <= kRoom);

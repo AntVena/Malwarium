@@ -514,7 +514,7 @@ void drawReplicaRow(Framebuffer& fb, const Combatant& c, bool attacking,
 // are kept immediately beside each other for that reason, and each names the rows it is
 // counting in the order the draw emits them.
 int vsPageRows(const Combatant& local, const Combatant& rival) {
-    const CombatVsGrid g = combatVsGrid(local, rival, /*localGuard=*/true);
+    const CombatVsGrid g = combatVsGrid(local, rival);
     int n = 1 + g.n;                     // the YOU/RIVAL column header, then the grid
     if (local.crewExploit.live() || rival.crewExploit.live()) {
         ++n;                             // the separator costs about a row of height
@@ -621,7 +621,7 @@ void drawPassiveStrip(Framebuffer& fb, const Combatant& c, int x, int y, int w, 
 
 } // namespace
 
-CombatStatusStrip combatStatusStrip(const Combatant& c, bool withGuard) {
+CombatStatusStrip combatStatusStrip(const Combatant& c, StripBrace brace) {
     CombatStatusStrip s;
     auto add = [&](CombatVsKind k, int count) {
         for (int i = 0; i < count && s.n < CombatStatusStrip::kCap; ++i) s.k[s.n++] = k;
@@ -631,7 +631,7 @@ CombatStatusStrip combatStatusStrip(const Combatant& c, bool withGuard) {
     if (c.lockedTurnsLeft > 0) add(CombatVsKind::Stun, 1);
     if (c.dotTurnsLeft > 0) add(CombatVsKind::Dot, 1);
     if (c.shieldHp > 0) add(CombatVsKind::Shield, 1);
-    if (withGuard && c.guard > 0) add(CombatVsKind::Guard, 1);
+    if (brace == StripBrace::Shown && c.guard > 0) add(CombatVsKind::Guard, 1);
     if (c.ransomPool > 0) add(CombatVsKind::Ransom, 1);
     // The two countable ones. A trap pile and a carried drive are small numbers with a
     // hard ceiling, so repeating the glyph says the count without spending a digit.
@@ -703,8 +703,7 @@ bool CombatVsGrid::has(const char* tag) const {
     return false;
 }
 
-CombatVsGrid combatVsGrid(const Combatant& local, const Combatant& rival,
-                          bool localGuard) {
+CombatVsGrid combatVsGrid(const Combatant& local, const Combatant& rival) {
     CombatVsGrid g;
     char a[12], b[12];
     // A pair of cells built the same way for both fighters: the whole grid is this
@@ -781,9 +780,9 @@ CombatVsGrid combatVsGrid(const Combatant& local, const Combatant& rival,
     pair(CombatVsKind::Shield, "SHLD", local.shieldHp > 0 || rival.shieldHp > 0);
 
     // The brace is the local pet's alone: a rival's is spent before this could be read.
-    num(a, sizeof(a), local.guard, localGuard && local.guard > 0);
+    num(a, sizeof(a), local.guard, local.guard > 0);
     b[0] = '\0';
-    pair(CombatVsKind::Guard, "GRD", localGuard && local.guard > 0);
+    pair(CombatVsKind::Guard, "GRD", local.guard > 0);
 
     // The ransom pool and the turns before it lands: the one affliction whose VALUE is
     // the decision, since it is how much is about to arrive and when.
@@ -1230,9 +1229,9 @@ void drawStage(Framebuffer& fb, const CombatFrame& f) {
     drawRivalSeat(fb, f, cues);
     drawLocalSeat(fb, f, cues);
     drawReplicas(fb, f, cues);
-    drawStatusStrip(fb, combatStatusStrip(f.pl, /*withGuard=*/true), f.stage.localX,
+    drawStatusStrip(fb, combatStatusStrip(f.pl, StripBrace::Shown), f.stage.localX,
                     f.stage.localW, f.v.animBeat);
-    drawStatusStrip(fb, combatStatusStrip(f.en, /*withGuard=*/false), f.stage.rivalX,
+    drawStatusStrip(fb, combatStatusStrip(f.en, StripBrace::Hidden), f.stage.rivalX,
                     f.stage.rivalW, f.v.animBeat);
     drawStageMarks(fb, f, cues);
     drawDamagePopup(fb, f, cues);
@@ -1490,7 +1489,7 @@ void drawVsPage(PanelCursor& p, const CombatFrame& f) {
     // Whose column is whose, in the operator's own captions for the two seats.
     drawVsRow(p, nullptr, 0, "", f.v.sides.localLabel, Pal::INK, f.v.sides.rivalLabel,
               Pal::INK);
-    const CombatVsGrid g = combatVsGrid(pl, en, /*localGuard=*/true);
+    const CombatVsGrid g = combatVsGrid(pl, en);
     for (int i = 0; i < g.n; ++i) {
         // Health is the only row carrying a zone: a fighter in the Critical band is the
         // one fact here that changes what you do next.

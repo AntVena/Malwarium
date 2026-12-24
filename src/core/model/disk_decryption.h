@@ -171,7 +171,6 @@ class DiskDecryption {
         const int wrongColour = wrongPlace - rows_[i].colour;
         return wrongPlace + (wrongColour > 0 ? wrongColour : 0);
     }
-    static constexpr int maxCorruption() { return 2 * kDecryptionSlots; }
 
   private:
     static bool inSlot(int s) { return s >= 0 && s < kDecryptionSlots; }

@@ -56,20 +56,17 @@ public:
     // --- Raising-loop actions -----------------------------------------
     // Feed: restore Hunger, add Happiness (food: happy=0 in v1; buffs: hunger=0).
     void feed(int hungerPts, int happyPts);
-    // Defrag: success -kDefragReduction frag; failure +kMaintFailPenalty. Returns TRUE
-    // on a FAILURE so the Game-level caller can apply the +1 care mistake through the
-    // SHIELDED path (v21 Restore Point covers maint fails too): PetModel never touches
-    // the mistake counter itself.
-    bool applyDefrag(bool success);
+    // A defrag that ran clean: -kDefragReduction frag.
+    void applyDefrag();
     // Defrag by an EXPLICIT amount, with no outcome to report: the Stacker variant's
     // clean is PLAYED, so the board decides how much comes off (Game-side, from
     // Stacker::score) and a run that came up short removes less rather than failing.
-    // Nothing here can raise a care mistake, which is why it returns void where
-    // applyDefrag returns a failure flag.
     void applyPlayedDefrag(int fragRemoved);
-    // AV: success -kAvReduction frag + clears ghost/debuffs; failure as Defrag.
-    // Returns TRUE on a FAILURE (same shielded-mistake contract as applyDefrag).
-    bool applyAntivirus(bool success);
+    // A scan that ran clean: -kAvReduction frag, and the ghost and debuffs go.
+    void applyAntivirus();
+    // Either one, botched: +kMaintFailPenalty frag. The +1 care mistake is the Game's to
+    // apply, through the SHIELDED path (v21 Restore Point covers maint fails too).
+    void applyFailedMaint();
 
     // --- Mutators the raising loop / tests use ------------------------------
     void setHunger(int v);

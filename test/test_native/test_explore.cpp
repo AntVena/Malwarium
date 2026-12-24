@@ -332,8 +332,8 @@ void test_expl_sector_linear_gating() {
     CHECK(std::strcmp(sectorTitle(sea), "BUNDLE BREAKER") == 0);
     CHECK(std::strcmp(explSubAreaName(sea, 0), "UNINSTALL UNDERTOW") == 0);
     CHECK(std::strcmp(explSubAreaName(sea, kExplSubAreas - 1), "SANDBOX BEACH") == 0);
-    CHECK(std::strcmp(shopName(sea), "FLOATING POINT") == 0);
-    CHECK(std::strcmp(modShopName(sea), "THE HARDENED SHELL") == 0);
+    CHECK(std::strcmp(area(sea).shop.name, "FLOATING POINT") == 0);
+    CHECK(std::strcmp(area(sea).modShop.name, "THE HARDENED SHELL") == 0);
     const int moors = rung("napstorrent_moors");  // Napster/P2P, marshy journey → the castle
     CHECK(moors >= 0);
     CHECK(std::strcmp(explSectorName(moors), "NAPSTORRENT MOORS") == 0);
@@ -341,7 +341,7 @@ void test_expl_sector_linear_gating() {
     CHECK(std::strcmp(sectorTitle(moors), "MOOR MARAUDER") == 0);
     CHECK(std::strcmp(explSubAreaName(moors, 0), "SEEDER SHALLOWS") == 0);
     CHECK(std::strcmp(explSubAreaName(moors, kExplSubAreas - 1), "CASTLE CAUSEWAY") == 0);
-    CHECK(std::strcmp(shopName(moors), "MOOR-TO-MOOR") == 0);
+    CHECK(std::strcmp(area(moors).shop.name, "MOOR-TO-MOOR") == 0);
     const int keep = rung("castle_rapidscare");   // where the Moors' Castle Causeway arrives
     CHECK(keep >= 0);
     CHECK(std::strcmp(explSectorName(keep), "CASTLE RAPIDSCARE") == 0);
@@ -349,8 +349,8 @@ void test_expl_sector_linear_gating() {
     CHECK(std::strcmp(sectorTitle(keep), "KING OF THE KEEP") == 0);
     CHECK(std::strcmp(explSubAreaName(keep, 0), "404 DRAWBRIDGE") == 0);
     CHECK(std::strcmp(explSubAreaName(keep, kExplSubAreas - 1), "COMMENT CATACOMBS") == 0);
-    CHECK(std::strcmp(shopName(keep), "SPAM & SCRAM") == 0);
-    CHECK(std::strcmp(modShopName(keep), "THE GHOST IN THE MACHINE") == 0);
+    CHECK(std::strcmp(area(keep).shop.name, "SPAM & SCRAM") == 0);
+    CHECK(std::strcmp(area(keep).modShop.name, "THE GHOST IN THE MACHINE") == 0);
     // The causeway walks up to the keep, so the fiction needs those two ADJACENT: the
     // one ordering constraint on the ladder, and the thing a future insert must not break.
     CHECK(keep == moors + 1);
@@ -418,8 +418,8 @@ void test_expl_names_stay_scrollable() {
         // Storefront headers: drawn at the left margin, with the Bits wallet right-
         // aligned opposite. Budget the wallet at a 6-figure purse plus its unit.
         const int storeNameW = kActiveW - 2 * margin - textWidth("999999 B");
-        CHECK(textWidth(shopName(s)) <= 2 * storeNameW);
-        CHECK(textWidth(modShopName(s)) <= 2 * storeNameW);
+        CHECK(textWidth(area(s).shop.name) <= 2 * storeNameW);
+        CHECK(textWidth(area(s).modShop.name) <= 2 * storeNameW);
     }
 }
 

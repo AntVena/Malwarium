@@ -1722,10 +1722,11 @@ public:
     int evolveSoakFactor() const { return pet_.usb.soakFactor; }
     bool evolveHoldArmed() const { return pet_.usb.hold; }
 
-    // Is a LOCKING device in the port (defs.h's isLockingUsbEffect)? A soak owns the
-    // boundary by stretching it and a hold owns it by refusing to reach it, so while
-    // either is armed the port takes nothing but an Eject-USB. The swappable half of the
-    // family (the divert and the branch overrides), never locks anything.
+    // Is a LOCKING device in the port? A soak owns the boundary by stretching it and a hold
+    // owns it by refusing to reach it, so while either is armed the port takes nothing but
+    // an Eject-USB. The swappable half of the family (the divert and the branch overrides)
+    // never locks anything, which is what makes "the most recently plugged in wins" a rule
+    // the player can use rather than a trap.
     bool usbPortLocked() const { return pet_.usb.soakFactor > 1 || pet_.usb.hold; }
 
     // Is ANYTHING in the port? What the Eject-USB asks before spending itself, so it is

@@ -122,7 +122,7 @@ inline constexpr int kShopBulkOpenCost = 2048;
 // items_screen.h's kItemPickerTiles) in FRONT of the ITEMS list: entering ITEMS lands on
 // the picker, B drills into that category, C walks back to it. Independent of Items
 // Type-Tabs (either row is useful alone), but owning both upgrades the hold-B
-// gesture to the picker's finer CATEGORY axis (Game::nextItemFilter's categoryAxis),
+// gesture to the picker's finer CATEGORY axis (ItemFilterAxis::Category),
 // so the two never disagree about what a tab means. The Lockout Open-Items path
 // never routes through the picker: a crisis doesn't get an extra screen.
 inline constexpr int kShopItemPickerCost = 2048;

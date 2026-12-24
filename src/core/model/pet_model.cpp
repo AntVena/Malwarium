@@ -60,13 +60,8 @@ void PetModel::feed(int hungerPts, int happyPts) {
     happiness_ = clamp100(happiness_ + happyPts);
 }
 
-bool PetModel::applyDefrag(bool success) {
-    if (success) {
-        fragmentation_ = clamp100(fragmentation_ - kDefragReduction);
-        return false;
-    }
-    fragmentation_ = clamp100(fragmentation_ + kMaintFailPenalty);
-    return true;   // the +1 care mistake is applied Game-side (shielded)
+void PetModel::applyDefrag() {
+    fragmentation_ = clamp100(fragmentation_ - kDefragReduction);
 }
 
 void PetModel::applyPlayedDefrag(int fragRemoved) {
@@ -74,15 +69,14 @@ void PetModel::applyPlayedDefrag(int fragRemoved) {
     fragmentation_ = clamp100(fragmentation_ - fragRemoved);
 }
 
-bool PetModel::applyAntivirus(bool success) {
-    if (success) {
-        fragmentation_ = clamp100(fragmentation_ - kAvReduction);
-        ghost_ = false;
-        debuffs_ = 0;
-        return false;
-    }
+void PetModel::applyAntivirus() {
+    fragmentation_ = clamp100(fragmentation_ - kAvReduction);
+    ghost_ = false;
+    debuffs_ = 0;
+}
+
+void PetModel::applyFailedMaint() {
     fragmentation_ = clamp100(fragmentation_ + kMaintFailPenalty);
-    return true;   // the +1 care mistake is applied Game-side (shielded)
 }
 
 void PetModel::setHunger(int v) { hunger_ = clamp100(v); }

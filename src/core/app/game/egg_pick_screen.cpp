@@ -24,38 +24,19 @@ namespace {
 // The clutch panel's own geometry, baked into BG_EGG_CLUTCH: a 112x56 field of 14px
 // cells, 8 across and 4 down, with odd rows shifted half a cell so the raft doesn't
 // read as a grid. That shift pushes the last odd-row cell off the right edge, where it
-// wraps around to the left: see kSlotWraps below.
+// wraps around to the left: see slotWraps below.
 constexpr int kClutchW = 112;
 constexpr int kClutchH = 56;
 constexpr int kCell = 14;
 constexpr int kOddRowShift = kCell / 2;
 constexpr int kSlots = kEggPickCols * kEggPickRows;
 
-// The panel draws at x2, not the engine's usual x1.75: 112 doubles to exactly the
-// 224-wide active canvas, and every cell/shift stays whole-pixel, so the live tile lands
-// dead-on the decoy it replaces. At x1.75 a 14px cell is 24.5px and the tile would sit
-// half a pixel off its own cell.
-constexpr int kZoom = 2;
-constexpr int kPanelX = (kActiveW - kClutchW * kZoom) / 2;
-constexpr int kPanelY = (kActiveH - kClutchH * kZoom) / 2;
-
-// Scrim strengths over an eliminated / not-currently-aimed-at cell, giving three
-// luminance steps (aimed > in play > eliminated) that survive grayscale. Pitched for a
-// dim panel, where a subtle wash disappears, so the aimed half separates at a glance
-// in bad light. kScrimIdle is still the restrained one, because an unaimed cell is
-// exactly where the player has to keep hunting for the animated tell before
-// committing; it reads as "not selected" while leaving the motion legible (the tell is
-// a frame SWAP, which survives the wash far better than a brightness difference does).
-// An eliminated cell has nothing left to tell, so kScrimDead can bury it.
-constexpr uint8_t kScrimDead = 216;   // halved away in an earlier round
-constexpr uint8_t kScrimIdle = 124;   // still in play, but not the aimed half
-
 int slotCol(int slot) { return slot % kEggPickCols; }
 int slotRow(int slot) { return slot / kEggPickCols; }
 
 // Top-left of a slot's cell in panel space. Odd rows are shifted, which can push a cell
 // past the right edge; it wraps modulo the panel width and is ALSO drawn one panel to
-// the left so the two halves line up (see drawCellRect).
+// the left so the two halves line up (BG_EGG_CLUTCH bakes both halves in).
 int slotX(int slot) {
     return (slotCol(slot) * kCell + (slotRow(slot) % 2) * kOddRowShift) % kClutchW;
 }

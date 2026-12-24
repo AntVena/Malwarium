@@ -66,6 +66,16 @@ void copyField(char* dst, const char* src, size_t cap) {
     dst[cap - 1] = '\0';
 }
 
+// Everything the peer broadcasts, over whatever the entry held.
+void takeBroadcast(PeerLedger::Entry& e, const PeerHello& hello) {
+    copyField(e.tag, hello.tag, kPeerTagCap);
+    copyField(e.petName, hello.petName, kPeerPetCap);
+    copyField(e.crewName, hello.crewName, kPeerCrewCap);
+    e.stage = hello.stage;
+    e.rank = hello.rank;
+    e.crewRed = hello.crewRed;
+}
+
 }  // namespace
 
 bool PeerLedger::load(const char* path) {
@@ -90,12 +100,7 @@ bool PeerLedger::record(uint64_t key, const PeerHello& hello) {
         ++e.timesMet;
         // Refresh everything they broadcast: the point of meeting someone again is
         // seeing what changed since last time.
-        copyField(e.tag, hello.tag, kPeerTagCap);
-        copyField(e.petName, hello.petName, kPeerPetCap);
-        copyField(e.crewName, hello.crewName, kPeerCrewCap);
-        e.stage = hello.stage;
-        e.rank = hello.rank;
-        e.crewRed = hello.crewRed;
+        takeBroadcast(e, hello);
         writeThrough();
         return false;
     }
@@ -103,12 +108,7 @@ bool PeerLedger::record(uint64_t key, const PeerHello& hello) {
     Entry e;
     e.key = key;
     e.timesMet = 1;
-    copyField(e.tag, hello.tag, kPeerTagCap);
-    copyField(e.petName, hello.petName, kPeerPetCap);
-    copyField(e.crewName, hello.crewName, kPeerCrewCap);
-    e.stage = hello.stage;
-    e.rank = hello.rank;
-    e.crewRed = hello.crewRed;
+    takeBroadcast(e, hello);
     entries_.push_back(e);
     writeThrough();
     return true;

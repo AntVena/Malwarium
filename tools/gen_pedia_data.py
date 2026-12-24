@@ -35,6 +35,7 @@ from pathlib import Path
 # firmware renders), so read it from there rather than restating it here.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_assets
+import png_io
 
 STAGE = {"BootSector": (1, "Boot Sector"), "Process": (2, "Process"),
          "Script": (3, "Script"), "Daemon": (4, "Daemon")}
@@ -66,7 +67,7 @@ def sprite_geometry(repo, name, warnings):
     """
     rel = asset_path(repo, name)
     if rel:
-        w, h = gen_assets.png_size(repo / rel)
+        w, h = png_io.png_size(repo / rel)
         fw = gen_assets.frame_width(name, w)
         rows = gen_assets.frame_rows(name, h)
         return {"sprite": rel,

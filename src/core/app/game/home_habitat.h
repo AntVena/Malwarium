@@ -80,9 +80,6 @@ public:
 
     // Where the pet is standing, in logical px off the shelf anchor.
     const IdleWander& wander() const { return wander_; }
-    // Where ambient copy `i` is standing, same units. Each keeps its own stream so the
-    // group never marches in step.
-    const IdleWander& companion(int i) const { return companions_[i]; }
     // The burst of copies past the cap that crawls out and dies now and then, and the
     // byte the copies pass along between forks.
     const IdleFork& fork() const { return fork_; }
@@ -94,12 +91,10 @@ public:
     const IdleFeeding& feeding() const { return feeding_; }
     const IdleLure& lure() const { return lure_; }
     // A shapeshifting line's colour drift, its fade into the habitat and its wipe into
-    // another family's creature. The worn sprites are null whenever nothing is worn.
+    // another family's creature.
     const IdleCamo& camo() const { return camo_; }
-    const SpriteData* camoWorn() const { return camoWorn_; }
     const IdleVanish& vanish() const { return vanish_; }
     const IdleMimic& mimic() const { return mimic_; }
-    const SpriteData* mimicWorn() const { return mimicWorn_; }
 
 private:
     void stepMotion(const HabitatBeat& beat);

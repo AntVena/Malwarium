@@ -175,24 +175,24 @@ void test_feed_and_maint_model() {
     CHECK(m.hunger() == 100 && m.happiness() == kStartHappiness + 5);  // clamps
 
     // NOTE: the +1 care mistake on a maint FAILURE now lands Game-side (via the shielded
-    // path. See test_restore_shield_covers_maint_fail); PetModel only reports the failure
-    // (returns true) and applies the frag penalty. So these model-level checks assert frag
-    // + the returned failure flag, NOT the mistake counter.
+    // path. See test_restore_shield_covers_maint_fail); PetModel only applies
+    // the frag penalty. So these model-level checks assert frag and an untouched mistake
+    // counter.
     PetModel d;
     d.setFragmentation(50);
-    CHECK(!d.applyDefrag(true));
+    d.applyDefrag();
     CHECK(d.fragmentation() == 50 - kDefragReduction && d.careMistakes() == 0);
-    CHECK(d.applyDefrag(false));
+    d.applyFailedMaint();
     CHECK(d.fragmentation() == 30 + kMaintFailPenalty && d.careMistakes() == 0);
 
     PetModel a;
     a.setFragmentation(50);
     a.setGhost(true);
     a.setDebuffs(1);
-    CHECK(!a.applyAntivirus(true));
+    a.applyAntivirus();
     CHECK(a.fragmentation() == 40 && !a.hasGhost() && a.debuffs() == 0);
     a.setFragmentation(50);
-    CHECK(a.applyAntivirus(false));
+    a.applyFailedMaint();
     CHECK(a.fragmentation() == 65 && a.careMistakes() == 0);
 }
 

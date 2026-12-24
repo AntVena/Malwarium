@@ -5,8 +5,8 @@
 // drawing art against it; this header is what the code reads. They are one
 // decision written twice, and these numbers are the ones that ship.
 //
-// A screen that needs a different value gives it its own name (expl_screen's
-// kTrackRowTop, items_screen's kPickRowH), so the grid stays one set of values
+// A screen that needs a different value gives it its own name (items_screen's
+// kPickRowH), so the grid stays one set of values
 // and every deviation is visible. Redeclaring one at namespace scope inside
 // `mal` is an ambiguity the compiler catches. Beware the one hole it does not: a
 // `constexpr int kMargin` declared inside a FUNCTION shadows silently.

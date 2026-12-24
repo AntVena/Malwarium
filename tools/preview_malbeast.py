@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Wrap preview_malbeast's P6 PPM into a PNG (stdlib only). Usage: preview_malbeast.py in.ppm out.png"""
-import struct
+import os
 import sys
-import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from png_io import encode_png  # noqa: E402
 
 
 def main():
@@ -22,21 +24,8 @@ def main():
     w, h, _maxval = fields
     pix = data[idx:]
 
-    raw = bytearray()
-    stride = w * 3
-    for y in range(h):
-        raw.append(0)  # filter: none
-        raw += pix[y * stride:(y + 1) * stride]
-
-    def chunk(tag, payload):
-        return (struct.pack(">I", len(payload)) + tag + payload
-                + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF))
-
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))  # 8-bit RGB
-           + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-           + chunk(b"IEND", b""))
-    open(dst, "wb").write(png)
+    with open(dst, "wb") as f:
+        f.write(encode_png(w, h, pix, channels=3))
     print(f"wrote {dst} ({w}x{h})")
 
 

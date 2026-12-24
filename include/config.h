@@ -140,9 +140,6 @@
 //  moves (Game::setPowerStatus), so a sample that changes nothing costs no frame.
 #define BATTERY_SAMPLE_MS       60000
 
-// --- Real-time clock -------------------------------------------------------
-#define HAS_HARDWARE_RTC        0    // none on board; clock pauses while powered off
-
 // --- Power management (device tier) ----------------------------------------
 //  Idle screen sleep: after this many ms with no button press, blank the panel
 //  (backlight off + ST7789 sleep). Any button press wakes it and is swallowed

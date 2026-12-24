@@ -726,7 +726,7 @@ void test_audit_capture_state_machine() {
 
 // Turning the toggle OFF seals a live broadcast immediately and starts cooldown;
 // after cooldown, with the toggle off, it lands Disarmed (not re-armed). And
-// leaving the event (softSeal) stops a hot broadcast without touching the toggle.
+// the low-battery seal (sealActive) stops a hot broadcast without touching the toggle.
 void test_audit_capture_seal_paths() {
     AuditCapture ac;
     ac.setEnabled(true, 0);
@@ -741,12 +741,12 @@ void test_audit_capture_seal_paths() {
     ac.tick(200 + kAuditRearmCooldownMs);
     CHECK(ac.phase() == AuditPhase::Disarmed);
 
-    // softSeal path: leaving the audit event stops a hot broadcast (-> cooldown)
+    // sealActive path: the low-battery guard stops a hot broadcast (-> cooldown)
     // but the toggle intent stays on, so it re-arms after the cooldown.
     AuditCapture ac2;
     ac2.setEnabled(true, 0);
     ac2.noteHandshake(10);
-    ac2.softSeal(20);
+    ac2.sealActive(20);
     CHECK(ac2.phase() == AuditPhase::Cooldown);
     CHECK(ac2.enabled());
     ac2.tick(20 + kAuditRearmCooldownMs);

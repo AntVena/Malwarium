@@ -3160,7 +3160,7 @@ void test_combat_panel_reports_every_live_state() {
     // "the operator cannot see it mid-fight" is the defect, and the grid is the only
     // surface that can carry it.
     const Combatant clean = makeEnemyCombatant(r, simDummy(0));
-    const CombatVsGrid g = combatVsGrid(c, clean, /*localGuard=*/true);
+    const CombatVsGrid g = combatVsGrid(c, clean);
     for (const char* tag : {"HP", "PWR", "DEF", "SPD", "STUN", "DOT", "SHLD", "GRD",
                             "RNSM"})
         CHECK(g.has(tag));
@@ -3170,7 +3170,7 @@ void test_combat_panel_reports_every_live_state() {
     // why they are not grid rows. Both surfaces are swept because "the operator cannot
     // see it mid-fight" is the defect either of them can carry, and moving a fact from
     // one to the other must not be a way to lose it.
-    const CombatStatusStrip st = combatStatusStrip(c, /*withGuard=*/true);
+    const CombatStatusStrip st = combatStatusStrip(c, StripBrace::Shown);
     auto onStrip = [&](CombatVsKind k) {
         for (int i = 0; i < st.n; ++i) if (st.k[i] == k) return true;
         return false;
@@ -3207,7 +3207,7 @@ void test_combat_panel_reports_every_live_state() {
     Combatant plain = makeEnemyCombatant(r, simDummy(0));
     plain.basePowerMultPct = plain.powerMultPct;
     plain.baseSpeed = plain.speed;
-    const CombatVsGrid pg = combatVsGrid(plain, clean, /*localGuard=*/true);
+    const CombatVsGrid pg = combatVsGrid(plain, clean);
     CHECK(pg.n == 4);
     CHECK(pg.has("HP") && pg.has("PWR") && pg.has("DEF") && pg.has("SPD"));
     // ...and its vitals still report, which is the half that must never go quiet.

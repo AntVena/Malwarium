@@ -60,11 +60,6 @@ inline Rgb565 palColorIn(int theme, Pal p) {
     return kPalRgb565[theme][static_cast<int>(p)];
 }
 
-inline float palLumIn(int theme, Pal p) {
-    if (theme < 0 || theme >= kPalThemeCount) theme = 0;
-    return kPalLum[theme][static_cast<int>(p)];
-}
-
 // Fragmentation ramp: purple (frag-lo) -> pink (frag-hi) by t in [0,1].
 // Fragmentation has its own cross-menu identity, not the calm/warn/hot zones.
 inline Rgb565 fragRamp(float t) {

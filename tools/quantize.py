@@ -124,36 +124,33 @@ def snap(im, palette, alpha_cut):
     return out
 
 
+def silhouette_edge(im):
+    """Every visible pixel that touches an empty one, or the edge of the sheet."""
+    px = im.load()
+
+    def empty(x, y):
+        return not (0 <= x < im.width and 0 <= y < im.height) or px[x, y][3] <= 8
+
+    for y in range(im.height):
+        for x in range(im.width):
+            if not empty(x, y) and any(empty(x + dx, y + dy) for dx, dy in
+                                       ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                yield x, y
+
+
 def outline(im, ink):
     """Force every silhouette-boundary pixel to one ink."""
     out = im.copy()
-    src, dst = im.load(), out.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            if src[x, y][3] <= 8:
-                continue
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, ny = x + dx, y + dy
-                if not (0 <= nx < im.width and 0 <= ny < im.height) or src[nx, ny][3] <= 8:
-                    dst[x, y] = (*ink, 255)
-                    break
+    dst = out.load()
+    for x, y in silhouette_edge(im):
+        dst[x, y] = (*ink, 255)
     return out
 
 
 def edge_tones(im):
     """Distinct colours on the silhouette edge: 1 is consistent, more is not."""
-    src = im.load()
-    tones = set()
-    for y in range(im.height):
-        for x in range(im.width):
-            if src[x, y][3] <= 8:
-                continue
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, ny = x + dx, y + dy
-                if not (0 <= nx < im.width and 0 <= ny < im.height) or src[nx, ny][3] <= 8:
-                    tones.add(src[x, y][:3])
-                    break
-    return tones
+    px = im.load()
+    return {px[x, y][:3] for x, y in silhouette_edge(im)}
 
 
 def main():

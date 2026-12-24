@@ -15,7 +15,7 @@
 //
 // Timers use the engine's monotonic game-ms (nowMs), which resets on reboot: like
 // Lockout / Bandwidth. So only the toggle *intent* is persisted; a reboot clears any
-// hot/cooldown window (there is no RTC, / config.h HAS_HARDWARE_RTC=0),
+// hot/cooldown window (the board has no real-time clock),
 // which is the established v1 "reboot resets the clock" rule. It holds for the
 // PENALTY windows, which is all of them but one: refunding a penalty costs a little
 // cheese, so the simple thing wins. The exception is the 5/5 CSF recovery window
@@ -72,17 +72,13 @@ public:
     // Whether the last seal was the hot window running out, rather than a toggle, a
     // battery guard or a game rule ending it early. A flag pays its hold bonus only on
     // the first.
-    bool lastSealWasExpiry() const { return windowRanOut_; }
+    bool lastSealWasExpiry() const { return lastSeal_ == SealCause::WindowRanOut; }
 
     // Periodic (call from Game::tick). Expires the hot window (-> seal -> cooldown),
     // self-seals an Armed session that has listened past kAuditArmWindowMs with no
     // capture (bounded arming: the radio can't be left hot forever), and, once the
     // cooldown elapses, re-arms if the toggle is still on.
     void tick(uint32_t nowMs);
-
-    // Leaving the audit event soft-seals a live broadcast: stop broadcasting and
-    // start the cooldown, without changing the toggle intent (so it re-arms later).
-    void softSeal(uint32_t nowMs);
 
     // Seal a live session from EITHER Armed or Hot, keeping the toggle intent (so
     // it re-arms after the cooldown). The device tier calls this for the low-battery
@@ -98,7 +94,8 @@ public:
     uint32_t cooldownRemainingMs(uint32_t nowMs) const;
 
 private:
-    void seal(uint32_t nowMs, bool expired = false);   // -> Cooldown, latch the cooldown clock
+    enum class SealCause : uint8_t { Stopped, WindowRanOut };
+    void seal(uint32_t nowMs, SealCause cause);   // -> Cooldown, latch the cooldown clock
 
     AuditPhase phase_ = AuditPhase::Disarmed;
     bool enabled_ = false;       // toggle intent (Game persists this, save v6)
@@ -106,7 +103,7 @@ private:
     Deadline hot_;               // when Hot expires
     uint32_t sealMs_ = 0;        // when the last seal happened (cooldown origin)
     uint32_t armedAtMs_ = 0;     // when the current Armed window began (arm-window)
-    bool windowRanOut_ = false;
+    SealCause lastSeal_ = SealCause::Stopped;
 };
 
 } // namespace mal

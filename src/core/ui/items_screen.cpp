@@ -191,8 +191,8 @@ const char* itemFilterLabel(ItemFilter f) {
     return "ALL";
 }
 
-ItemFilter nextItemFilter(ItemFilter f, bool categoryAxis) {
-    if (categoryAxis) {
+ItemFilter nextItemFilter(ItemFilter f, ItemFilterAxis axis) {
+    if (axis == ItemFilterAxis::Category) {
         switch (f) {
             case ItemFilter::All: return ItemFilter::Food;
             case ItemFilter::Food: return ItemFilter::Ingredients;

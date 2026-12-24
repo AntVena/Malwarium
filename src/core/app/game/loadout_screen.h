@@ -96,7 +96,6 @@ public:
     void movePickerReleaseB(LoadoutHost& host);
 
     LoadoutTab tab() const { return tab_; }
-    int modPick() const { return modPick_; }
     const char* modDetailId() const { return modDetailId_; }
     bool moveShowAll() const { return moveShowAll_; }
     MoveListScope moveScope() const {

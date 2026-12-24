@@ -2,8 +2,8 @@
 
 namespace mal {
 
-void AuditCapture::seal(uint32_t nowMs, bool expired) {
-    windowRanOut_ = expired;
+void AuditCapture::seal(uint32_t nowMs, SealCause cause) {
+    lastSeal_ = cause;
     phase_ = AuditPhase::Cooldown;
     sealed_ = true;
     sealMs_ = nowMs;
@@ -27,7 +27,7 @@ void AuditCapture::setEnabled(bool on, uint32_t nowMs) {
     } else {
         // Turning the toggle off seals a live/armed session (and starts cooldown).
         if (phase_ == AuditPhase::Armed || phase_ == AuditPhase::Hot)
-            seal(nowMs);
+            seal(nowMs, SealCause::Stopped);
     }
 }
 
@@ -40,19 +40,19 @@ void AuditCapture::noteHandshake(uint32_t nowMs) {
 void AuditCapture::takeHot(uint32_t nowMs) {
     phase_ = AuditPhase::Hot;
     hot_ = Deadline::in(nowMs, kAuditHotBroadcastMs);
-    windowRanOut_ = false;
+    lastSeal_ = SealCause::Stopped;
 }
 
 void AuditCapture::tick(uint32_t nowMs) {
     if (phase_ == AuditPhase::Hot) {
-        if (!hot_.pending(nowMs)) seal(nowMs, true);
+        if (!hot_.pending(nowMs)) seal(nowMs, SealCause::WindowRanOut);
         return;
     }
     if (phase_ == AuditPhase::Armed) {
         // Bounded arming: a listen session that never captures self-seals rather
         // than keeping the radio hot forever (the seal->cooldown path re-arms it
         // later, since the toggle intent is untouched).
-        if ((nowMs - armedAtMs_) >= kAuditArmWindowMs) seal(nowMs);
+        if ((nowMs - armedAtMs_) >= kAuditArmWindowMs) seal(nowMs, SealCause::Stopped);
         return;
     }
     if (phase_ == AuditPhase::Cooldown && canArm(nowMs)) {
@@ -65,12 +65,8 @@ void AuditCapture::tick(uint32_t nowMs) {
     }
 }
 
-void AuditCapture::softSeal(uint32_t nowMs) {
-    if (phase_ == AuditPhase::Hot) seal(nowMs);
-}
-
 void AuditCapture::sealActive(uint32_t nowMs) {
-    if (phase_ == AuditPhase::Armed || phase_ == AuditPhase::Hot) seal(nowMs);
+    if (phase_ == AuditPhase::Armed || phase_ == AuditPhase::Hot) seal(nowMs, SealCause::Stopped);
 }
 
 uint32_t AuditCapture::hotRemainingMs(uint32_t nowMs) const {

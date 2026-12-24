@@ -1125,8 +1125,4 @@ const AchievementDef* achievementById(const char* id) {
     return nullptr;
 }
 
-const AchievementDef* achievementAt(int index) {
-    return (index >= 0 && index < kAchievementCount) ? &kAchievements[index] : nullptr;
-}
-
 }  // namespace mal

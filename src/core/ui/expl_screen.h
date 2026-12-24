@@ -351,14 +351,6 @@ struct WifiEventView {
 };
 void drawWifiEvent(Framebuffer& fb, const WifiEventView& v);
 
-// Storefront name accessors: each sector has an item shop AND a mod shop.
-// `shopName` is the item storefront's banner ("BYTE TO EAT" / "PIER-TO-PEER" /
-// "MOOR-TO-MOOR"); `modShopName` is the mod storefront's ("CHIP SHOP" / "PLUNDER
-// PORT" / "MOOR TO MODS"). Both fall back to sector 0's storefront for an
-// out-of-range sector. Its LISTINGS come resolved, from ShopScreen::draw.
-const char* shopName(int sector);
-const char* modShopName(int sector);
-
 // One rendered shop row for drawShop: resolved display strings/counts so the
 // render layer stays registry-agnostic (ShopScreen::draw resolves the ids).
 struct ShopRowView {

@@ -86,15 +86,17 @@ void Game::finishStacker() {
 
 void Game::resolveMaint() {
     // A failed Defrag/AV costs +1 care mistake: routed through the SHIELDED path (v21
-    // Restore Point covers maint fails too), so PetModel reports the failure and the
-    // Game applies the mistake here (the frag +penalty already landed model-side).
+    // Restore Point covers maint fails too), which PetModel has no part in: it lands
+    // only the frag.
     // Only a rolled or bought run reaches here, and startMaint opened it.
     MaintRun& run = *maint_;
     const int fragBefore = pet_.model.fragmentation();
     if (run.kind == MaintKind::Defrag) {
-        const bool failed = pet_.model.applyDefrag(run.success);
-        if (!failed) ++pet_.defragCount;          // this pet's defrag tally
-        else {
+        if (run.success) {
+            pet_.model.applyDefrag();
+            ++pet_.defragCount;          // this pet's defrag tally
+        } else {
+            pet_.model.applyFailedMaint();
             addCareMistakeShielded(1);
             log_.push(LogEventType::CareMistake, "FAILED DEFRAG");
             // A botched defrag on an ALREADY-CRITICAL disk forks a Replication Ghost:
@@ -114,8 +116,13 @@ void Game::resolveMaint() {
             }
         }
     } else {
-        const bool failed = pet_.model.applyAntivirus(run.success);
-        if (failed) { addCareMistakeShielded(1); log_.push(LogEventType::CareMistake, "FAILED AV SCAN"); }
+        if (run.success) {
+            pet_.model.applyAntivirus();
+        } else {
+            pet_.model.applyFailedMaint();
+            addCareMistakeShielded(1);
+            log_.push(LogEventType::CareMistake, "FAILED AV SCAN");
+        }
     }
     if (run.success) run.fragRemoved = fragBefore - pet_.model.fragmentation();
     markSaveDirty();
@@ -137,7 +144,7 @@ void Game::maybeAutoDefrag() {
     const int cost = defragCost() * kDiskMaintenanceCostMult[lvl - 1];
     if (op_.bits < cost) return;                    // can't afford this run: skip silently
     op_.bits -= cost;
-    pet_.model.applyDefrag(true);                    // a paid auto-run never fails
+    pet_.model.applyDefrag();                    // a paid auto-run never fails
     ++pet_.defragCount;
     log_.push(LogEventType::ItemUsed, "AUTO-DEFRAG RAN");
     markSaveDirty();

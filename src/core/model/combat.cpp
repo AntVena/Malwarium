@@ -87,27 +87,20 @@ void Combat::begin(const Combatant& player, const Combatant& enemy, Stakes stake
     lastMoveName_ = "";
     lastDamage_ = 0;
     lastByPlayer_ = false;
-    lastWasCharge_ = false;
-    lastRansomed_ = false;
-    lastWasStrike_ = false;
-    lastWasStunned_ = false;
+    lastKind_ = TurnKind::Plain;
     strikeCount_ = 0;
     lastWormKill_ = {};
     lastSeizure_ = {};
 }
 
-void Combat::setLast(const char* name, int dmg, Side side, bool charge,
-                     bool ransomed, bool strike) {
+void Combat::setLast(const char* name, int dmg, Side side, TurnKind kind) {
     lastMoveName_ = name;
     lastDamage_ = dmg;
     lastByPlayer_ = side == Side::Player;
-    lastWasCharge_ = charge;
-    lastRansomed_ = ransomed;
-    lastWasStrike_ = strike;
-    lastWasStunned_ = false;
+    lastKind_ = kind;
     // Every resolved turn funnels through here, so the strike count lives here rather
     // than at each call site that can swing.
-    if (strike) strikeCount_++;
+    if (lastWasStrike()) strikeCount_++;
 }
 
 // Uniform pick over `self`'s slots. AnyButLast skips lastMoveIdx (no consecutive
@@ -446,7 +439,8 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     applyRetaliation(actor, target, dmg, wallAbsorbed);
     payCaster(actor, target, mirror, *mv, mitmCopy, dealt, /*reachedHealth=*/dmg > 0);
     applyDeathBlast(actor, target);
-    setLast(mv->displayName, dmg, side, false, ransomed > 0, /*strike=*/true);
+    setLast(mv->displayName, dmg, side,
+            ransomed > 0 ? TurnKind::RansomedStrike : TurnKind::Strike);
     applyOnHitRiders(target, *mv);
 }
 
@@ -596,8 +590,7 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
         target.wormReplicas[victim] = target.wormReplicas[target.wormReplicaCount - 1];
         target.wormReplicas[--target.wormReplicaCount] = WormReplica{};
     }
-    setLast(mv.displayName, dealt, side, /*charge=*/false,
-            /*ransomed=*/false, /*strike=*/true);
+    setLast(mv.displayName, dealt, side, TurnKind::Strike);
     return true;
 }
 
@@ -896,7 +889,7 @@ void Combat::applyDefend(Combatant& actor, Combatant& mirror, const MoveDef& mv,
         }
         actor.trojanTraps[actor.trojanTrapCount++] = &mv;
     }
-    setLast(mv.displayName, 0, side, false);
+    setLast(mv.displayName, 0, side, TurnKind::Plain);
 }
 
 // Everything the TARGET deals back for having been hit, in the order a fighter holding all of
@@ -1204,7 +1197,7 @@ bool Combat::payTurnStartDebts(Combatant& actor, Side side) {
         lb->pending = 0;
         actor.health -= due;
         if (actor.health <= 0) {                          // the debt came due, fatally
-            setLast("OVERLOAD", due, side, /*charge=*/false);
+            setLast("OVERLOAD", due, side, TurnKind::Plain);
             return true;
         }
     }
@@ -1217,7 +1210,7 @@ bool Combat::payTurnStartDebts(Combatant& actor, Side side) {
         actor.dotTurnsLeft--;
         actor.health -= actor.dotPerTurn;
         if (actor.health <= 0) {
-            setLast("CORRUPTED", actor.dotPerTurn, side, /*charge=*/false);
+            setLast("CORRUPTED", actor.dotPerTurn, side, TurnKind::Plain);
             return true;
         }
     }
@@ -1268,7 +1261,7 @@ bool Combat::settleRansom(Combatant& actor, Side side) {
             const int due = actor.ransomPool;
             actor.ransomPool = 0;
             actor.health -= due;
-            setLast("RANSOM DUE", due, side, /*charge=*/false);
+            setLast("RANSOM DUE", due, side, TurnKind::Plain);
             return true;
         }
     }
@@ -1280,8 +1273,7 @@ bool Combat::spendStun(Combatant& actor, Side side) {
     // A pure skip, no delayed fire.
     if (actor.lockedTurnsLeft > 0) {
         actor.lockedTurnsLeft--;
-        setLast("STUN LOCK", 0, side, /*charge=*/true);
-        lastWasStunned_ = true;
+        setLast("STUN LOCK", 0, side, TurnKind::Stunned);
         return true;
     }
     // The scramble is measured in the victim's OWN turns, like the stun above, but it
@@ -1358,13 +1350,13 @@ bool Combat::windUpChannel(Combatant& actor, const TurnCast& cast, Side side) {
         actor.channelMoveIdx = cast.moveIdx;
         actor.channelLeft = cast.mv->channelTurns - 1;
         actor.lastMoveIdx = cast.moveIdx;
-        setLast(cast.mv->displayName, 0, side, /*charge=*/true);
+        setLast(cast.mv->displayName, 0, side, TurnKind::WindUp);
         return true;
     }
     if (actor.channelLeft > 0) {                  // still charging
         actor.channelLeft--;
         if (actor.channelLeft > 0) {
-            setLast(cast.mv->displayName, 0, side, /*charge=*/true);
+            setLast(cast.mv->displayName, 0, side, TurnKind::WindUp);
             return true;
         }
     }
@@ -1842,7 +1834,7 @@ void Combat::armCrewExploit(Combatant& self, const CrewExploit& x, Side side) {
     // hidden; the readout rides in the move-name slot. `side` puts it over the right
     // fighter, so an opponent's Exploit announces itself on its own row.
     crewExploitLabel(itemPopup_, sizeof(itemPopup_), x.kind, x.magnitude);
-    setLast(itemPopup_, 0, side, /*charge=*/false);
+    setLast(itemPopup_, 0, side, TurnKind::Plain);
 }
 
 bool Combat::commitOverride() {
@@ -1869,7 +1861,7 @@ bool Combat::commitOverride() {
             // "PATCH +N" popup. dmg=0 keeps the red damage number hidden. lastMoveName_
             // borrows this member buffer, which is why it lives on the Combat object.
             std::snprintf(itemPopup_, sizeof(itemPopup_), "PATCH +%d", it.heal);
-            setLast(itemPopup_, 0, Side::Player, /*charge=*/false);
+            setLast(itemPopup_, 0, Side::Player, TurnKind::Plain);
             break;
         }
         case OverrideBand::Lock: {

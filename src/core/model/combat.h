@@ -740,20 +740,24 @@ public:
     const char* lastMoveName() const { return lastMoveName_; }
     int lastDamage() const { return lastDamage_; }
     bool lastByPlayer() const { return lastByPlayer_; }
-    bool lastWasCharge() const { return lastWasCharge_; }
+    bool lastWasCharge() const {
+        return lastKind_ == TurnKind::WindUp || lastKind_ == TurnKind::Stunned;
+    }
     // True when lastDamage() was HELD by the target's ransom pool instead of taken:
     // the hit landed in full, its riders applied, but no Health moved. The combat
     // screen captions the popup differently for it, so a still Health bar under a
     // damage number reads as the passive working rather than as a stuck gauge.
-    bool lastRansomed() const { return lastRansomed_; }
+    bool lastRansomed() const { return lastKind_ == TurnKind::RansomedStrike; }
     // Whether the last resolved turn was one fighter SWINGING AT THE OTHER: an attack that
     // reached its target, whether it landed or was absorbed. False for a defend, an item, a
     // crew Exploit, a wind-up, and the passive ticks. The combat screen's directional cues
     // read this rather than lastDamage(): a shielded swing deals 0 and is still an attack,
     // and a ransom bill deals plenty and is not one.
-    bool lastWasStrike() const { return lastWasStrike_; }
+    bool lastWasStrike() const {
+        return lastKind_ == TurnKind::Strike || lastKind_ == TurnKind::RansomedStrike;
+    }
     // The last resolved turn was a stunned fighter's skipped one (lockTurns).
-    bool lastWasStunned() const { return lastWasStunned_; }
+    bool lastWasStunned() const { return lastKind_ == TurnKind::Stunned; }
 
     // How many strikes this fight has resolved, either side. The combat screen walks its
     // strike mark's pair off this (ui/combat_screen.cpp) so no two swings in a row draw the
@@ -769,7 +773,6 @@ public:
     // looks faster also hits harder.
     int streakCount() const { return streakCount_; }
     bool streakIsPlayer() const { return streakIsPlayer_; }
-    int enemyChannelLeft() const { return enemy_.channelLeft; }
 
 private:
     Combatant& seat(Side s) { return s == Side::Player ? player_ : enemy_; }
@@ -933,8 +936,10 @@ private:
     // Reads live speed, so a mid-fight speed change (siphon, buff) shifts the tempo at
     // once. Deterministic (no rng), so replays stay reproducible.
     bool pickNextActor();
-    void setLast(const char* name, int dmg, Side side, bool charge,
-                 bool ransomed = false, bool strike = false);
+    // What the last resolved turn was, for the screen's cues. Plain is everything with no
+    // swing in it: a defend, an item, a crew Exploit, a bill or a rot that came due.
+    enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike };
+    void setLast(const char* name, int dmg, Side side, TurnKind kind);
     void checkOutcome();
 
     Combatant player_, enemy_;
@@ -978,10 +983,7 @@ private:
     const char* lastMoveName_ = "";
     int lastDamage_ = 0;
     bool lastByPlayer_ = false;
-    bool lastWasCharge_ = false;
-    bool lastRansomed_ = false;
-    bool lastWasStrike_ = false;
-    bool lastWasStunned_ = false;
+    TurnKind lastKind_ = TurnKind::Plain;
     int strikeCount_ = 0;
     WormKill lastWormKill_;
     Seizure lastSeizure_;

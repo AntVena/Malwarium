@@ -84,9 +84,10 @@ so what is compared is exactly what the atlas build will see.
 
 import argparse
 import os
-import struct
 import sys
-import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from png_io import decode_png_rgba, encode_png  # noqa: E402
 
 # The line ink: every outline and every interior mark. LIGHT, the inverse of the pencil on
 # the graph paper these are drawn on: the combat backdrops are all dark, and a dark outline
@@ -172,25 +173,16 @@ class Nib:
 
 
 # --------------------------------------------------------------------------------------
-#  PNG out: line and body on transparent, 8-bit RGBA (gen_assets.py decodes exactly this,
-#  and stores the sheet in whichever of its indexed forms is smallest).
+#  Pixels out: line and body on transparent, 8-bit RGBA (gen_assets.py stores the sheet
+#  in whichever of its indexed forms is smallest).
 # --------------------------------------------------------------------------------------
-def to_png(px, w, h):
-    raw = bytearray()
+def to_rgba(px, w, h):
+    out = bytearray()
     for y in range(h):
-        raw.append(0)  # filter: none
         for x in range(w):
             v = px[y][x]
-            raw += bytes(INK if v == LINE else FILL if v == BODY else (0, 0, 0, 0))
-
-    def chunk(tag, data):
-        return (struct.pack(">I", len(data)) + tag + data
-                + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
-
-    return (b"\x89PNG\r\n\x1a\n"
-            + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-            + chunk(b"IEND", b""))
+            out += bytes(INK if v == LINE else FILL if v == BODY else (0, 0, 0, 0))
+    return out
 
 
 # ======================================================================================
@@ -2352,17 +2344,18 @@ def main():
     bad = []
     for sym in names:
         px, w, h = RECIPES[sym]()
-        data = to_png(px, w, h)
+        rgba = to_rgba(px, w, h)
         p = path_for(sym)
         if args.check:
             if not os.path.exists(p):
                 bad.append(f"{sym}: no committed PNG at {p}; run without --check")
-            elif open(p, "rb").read() != data:
+            elif decode_png_rgba(p) != (w, h, rgba):
+                # Pixels, not bytes: two zlib builds can pack one drawing differently.
                 bad.append(f"{sym}: committed PNG differs from recipe; "
                            f"rerun `python3 tools/gen_malbeast_art.py` to regenerate")
         else:
             with open(p, "wb") as f:
-                f.write(data)
+                f.write(encode_png(w, h, rgba))
             print(f"wrote {sym}  ({w}×{h})")
 
     if bad:

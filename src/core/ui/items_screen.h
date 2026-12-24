@@ -45,11 +45,12 @@ struct InvRow {
 // INGREDIENTS): shown in the ITEMS header once a filter upgrade is owned, and on
 // the picker's tiles.
 const char* itemFilterLabel(ItemFilter f);
-// The hold-B cycle order. `categoryAxis` (the type-picker is owned) walks
-// ALL -> FOOD -> INGREDIENTS -> BUFFS -> KEYS -> TOOLS -> ALL; otherwise
-// ALL -> FOOD -> BUFFS -> TOOLS -> QUEST -> ALL. Either way an off-axis filter lands back
-// on ALL.
-ItemFilter nextItemFilter(ItemFilter f, bool categoryAxis = false);
+// The hold-B cycle order. The Tabs axis walks ALL -> FOOD -> BUFFS -> TOOLS -> QUEST -> ALL;
+// the Category axis, for a rig that owns the type-picker, walks
+// ALL -> FOOD -> INGREDIENTS -> BUFFS -> KEYS -> TOOLS -> ALL. Either way an off-axis filter
+// lands back on ALL.
+enum class ItemFilterAxis : uint8_t { Tabs, Category };
+ItemFilter nextItemFilter(ItemFilter f, ItemFilterAxis axis);
 
 // Resolve an item's inventory icon (ICON_ITEM_<UPPER ID>) via the registry.
 const SpriteData* itemIcon(const ContentRegistry& reg, const char* id);

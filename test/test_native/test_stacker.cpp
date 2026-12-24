@@ -695,7 +695,7 @@ void test_ghost_also_clears_through_a_successful_av_scan() {
     g.forceDefragFailure();
     CHECK(g.model().hasGhost());
     CHECK(!maintNothingToDo(MaintKind::Av, g.model()));                     // a ghost is work for the AV screen
-    CHECK(!g.model().applyAntivirus(true));          // succeeded
+    g.model().applyAntivirus();
     CHECK(!g.model().hasGhost());
     // Curing it this way is NOT the Air-Gapped achievement: that row names Unlinkguine.
     CHECK(!g.hasAchievement(ach::kAirGapped));

@@ -215,12 +215,11 @@ struct CombatVsGrid {
     bool has(const char* tag) const;
 };
 
-// `localGuard` reports the one-shot defend brace, which is only meaningful on the side
-// whose braces the operator is choosing; a rival's brace is spent before the panel could
+// Only `local` shows the one-shot defend brace: a rival's is spent before the panel could
 // be opened on it. Rows come out in DECISION order (the four vitals, then what changes
 // what you would do next turn, then what merely happened), so when the box runs out of
 // room, the least important rows are cut.
-CombatVsGrid combatVsGrid(const Combatant& local, const Combatant& rival, bool localGuard);
+CombatVsGrid combatVsGrid(const Combatant& local, const Combatant& rival);
 
 // What a fighter is UNDER, as a strip of glyphs drawn beneath it, so a condition is
 // visible in the fight itself and not only to someone who opened the panel. Countable
@@ -236,7 +235,10 @@ struct CombatStatusStrip {
     CombatVsKind k[kCap] = {};
     int n = 0;
 };
-CombatStatusStrip combatStatusStrip(const Combatant& c, bool withGuard);
+// Whether the strip names the one-shot defend brace: only the side whose braces the
+// operator is choosing does.
+enum class StripBrace : uint8_t { Hidden, Shown };
+CombatStatusStrip combatStatusStrip(const Combatant& c, StripBrace brace);
 
 // The 8x8 glyph that names a VS row: one FONT CELL, so it sits in a text row without
 // changing the row height. The icon tiers in VISUAL_LANGUAGE.md 3.1 all stand taller than

@@ -37,7 +37,7 @@ inline uint32_t glitchClock(uint8_t phase) { return phase >> 5; }   // 8 states 
 int bandTear(int bandRow, uint32_t clock, int block) {
     const uint32_t h = dissolveHash(bandRow, static_cast<int>(clock) ^ 0x6CA9);
     if ((h & 0xFFu) >= kTearChance) return 0;
-    const int mag = 1 + static_cast<int>((h >> 8) & 1u);     // 1..kMaxTearBlocks blocks
+    const int mag = 1 + static_cast<int>((h >> 8) % kMaxTearBlocks);
     const int dir = (h >> 10) & 1u ? 1 : -1;
     return dir * mag * block * kBlock;                       // blocks -> source px -> dest px
 }

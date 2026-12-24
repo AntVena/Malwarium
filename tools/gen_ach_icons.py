@@ -46,12 +46,10 @@ tells the rungs apart.
 
 import argparse
 import os
-import struct
 import sys
-import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gen_assets import decode_png_rgba  # noqa: E402:  the atlas's own reader
+from png_io import decode_png_rgba, encode_png  # noqa: E402
 
 SIZE = 20
 MOTIF_ROWS = 14          # rows 0..13; 14..19 are the footer's
@@ -1178,28 +1176,6 @@ def to_rgba(grid):
     return px
 
 
-def to_png(px):
-    """A 20x20 RGBA buffer as PNG bytes, with the standard library and nothing else.
-
-    Hand-rolled for the same reason gen_worm_art.py's writer is: --check runs in the
-    gates, so a fresh clone with a stock Python 3 has to be able to run this tool, and
-    a third-party imaging library is exactly the dependency that rules out.
-    """
-    raw = bytearray()
-    for y in range(SIZE):
-        raw.append(0)                       # filter: none
-        raw += px[y * SIZE * 4:(y + 1) * SIZE * 4]
-
-    def chunk(tag, data):
-        return (struct.pack(">I", len(data)) + tag + data
-                + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
-
-    return (b"\x89PNG\r\n\x1a\n"
-            + chunk(b"IHDR", struct.pack(">IIBBBBB", SIZE, SIZE, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-            + chunk(b"IEND", b""))
-
-
 def ascii_art(grid):
     return "\n".join("".join("#" if c else "." for c in row) for row in grid)
 
@@ -1237,7 +1213,7 @@ def main():
                 stale.append(name + " (differs)")
             continue
         with open(path, "wb") as f:
-            f.write(to_png(px))
+            f.write(encode_png(SIZE, SIZE, px))
         print("wrote assets/icons/%s.png" % name)
 
     if args.check:

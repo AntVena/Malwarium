@@ -17,7 +17,6 @@ namespace {
 constexpr Pal kSky = Pal::FRAG_LO;
 constexpr Pal kHot = Pal::FRAG_HI;      // the sun, and everything it lights
 constexpr Pal kSea = Pal::NEON_LO;
-constexpr Pal kFoam = Pal::NEON_HI;
 
 constexpr uint8_t kToneHaze = 32;
 constexpr uint8_t kToneStar = 48;

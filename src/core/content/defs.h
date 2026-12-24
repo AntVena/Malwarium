@@ -358,8 +358,9 @@ struct ItemEffect {
         ClearUsbPort,         // Eject-USB: pull whatever is in the port and drop its
                               // effect: the armed divert, the forced branch, the soak,
                               // the hold. Magnitude-free, and the ONE device that goes in
-                              // while a locking one is already there (isLockingUsbEffect
-                              // below), since undoing a commitment is its whole job.
+                              // while a locking one is already there
+                              // (Game::usbPortLocked), since undoing a commitment is its
+                              // whole job.
         ArmCombatShieldBuff,  // arm a timed combat shield for magnitude MINUTES
                               // (Backup Drive, save v30): while armed, the next incoming
                               // hit in combat is negated (like the RAID Mirror mod) and
@@ -633,17 +634,6 @@ constexpr bool isUsbEffect(ItemEffect::Kind k) {
            k == ItemEffect::Kind::ArmEvolveSoakLate ||
            k == ItemEffect::Kind::ArmEvolveHold ||
            k == ItemEffect::Kind::ClearUsbPort;
-}
-
-// ...and is it one of the LOCKING ones? A soak and a hold each own the boundary outright
-// (one stretches it, the other refuses to arrive at it), so while either is armed the
-// port takes nothing else. The swappable half of the family (the divert, the branch
-// overrides) is deliberately not here: those go in and out freely, which is what makes
-// "the most recently plugged in wins" a rule the player can use rather than a trap.
-constexpr bool isLockingUsbEffect(ItemEffect::Kind k) {
-    return k == ItemEffect::Kind::ArmEvolveSoak ||
-           k == ItemEffect::Kind::ArmEvolveSoakLate ||
-           k == ItemEffect::Kind::ArmEvolveHold;
 }
 
 // Does this ROW carry any USB effect (see isUsbEffect)? The item-level question every

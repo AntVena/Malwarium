@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <optional>
 
 #include "core/content/effect_text.h"
 #include "core/content/registry.h"
@@ -155,11 +156,12 @@ std::vector<ProseRow> buildBuffRows(const ContentRegistry& reg, const Pet& pet,
     // item carries it.
     // `heading` is which section the found row lands under: every arming lands under
     // ARMED, and an Epic dish's standing grant under PERMANENT.
-    auto addByEffect = [&](ItemEffect::Kind kind, int magnitude, bool matchAnyMagnitude,
+    // `magnitude` narrows the match to the row carrying exactly that; unset takes any.
+    auto addByEffect = [&](ItemEffect::Kind kind, std::optional<int> magnitude,
                            const char* heading = "ARMED") -> bool {
         for (const ItemDef* d : reg.allItems())
             for (const ItemEffect& e : d->effects)
-                if (e.kind == kind && (matchAnyMagnitude || e.magnitude == magnitude)) {
+                if (e.kind == kind && (!magnitude || e.magnitude == *magnitude)) {
                     section(heading);
                     entry(*d);
                     return true;
@@ -167,43 +169,42 @@ std::vector<ProseRow> buildBuffRows(const ContentRegistry& reg, const Pet& pet,
         return false;
     };
     if (now.dive.depthMultiplier > 1)
-        addByEffect(ItemEffect::Kind::ArmDeepWebDepthMultiplier, now.dive.depthMultiplier,
-                    false);
+        addByEffect(ItemEffect::Kind::ArmDeepWebDepthMultiplier, now.dive.depthMultiplier);
     if (armed.deepWebStartDepth == PetArmed::kStartDepthUseBest)
-        addByEffect(ItemEffect::Kind::SetDeepWebStartDepthToBest, 0, true);
+        addByEffect(ItemEffect::Kind::SetDeepWebStartDepthToBest, std::nullopt);
     else if (armed.deepWebStartDepth != -1)
-        addByEffect(ItemEffect::Kind::SetDeepWebStartDepth, armed.deepWebStartDepth, false);
+        addByEffect(ItemEffect::Kind::SetDeepWebStartDepth, armed.deepWebStartDepth);
     // The rest of the USB port, found the same way and for the same reason: the pet keeps
     // the forced DIRECTION and the raw soak FACTOR, not which device wrote them, so the
     // row names whichever item carries that effect. The soak matches on its magnitude
     // (which is what tells a Sandbox-USB from a Hypervisor-USB); a forced branch has no
     // magnitude at all, so it matches on the Kind alone.
     if (pet.usb.branch == BranchOverride::Good)
-        addByEffect(ItemEffect::Kind::ForceEvolveBranchGood, 0, true);
+        addByEffect(ItemEffect::Kind::ForceEvolveBranchGood, std::nullopt);
     else if (pet.usb.branch == BranchOverride::Bad)
-        addByEffect(ItemEffect::Kind::ForceEvolveBranchBad, 0, true);
+        addByEffect(ItemEffect::Kind::ForceEvolveBranchBad, std::nullopt);
     if (pet.usb.soakFactor > 1) {
         // Either soak Kind can be the one armed and the pet keeps only the factor, so ask
         // for the plain one first and fall back to the late one: the magnitude is what
         // tells a Sandbox-USB from a Hypervisor-USB, and only one row carries each.
-        if (!addByEffect(ItemEffect::Kind::ArmEvolveSoak, pet.usb.soakFactor, false))
-            addByEffect(ItemEffect::Kind::ArmEvolveSoakLate, pet.usb.soakFactor, false);
+        if (!addByEffect(ItemEffect::Kind::ArmEvolveSoak, pet.usb.soakFactor))
+            addByEffect(ItemEffect::Kind::ArmEvolveSoakLate, pet.usb.soakFactor);
     }
-    if (pet.usb.hold) addByEffect(ItemEffect::Kind::ArmEvolveHold, 0, true);
+    if (pet.usb.hold) addByEffect(ItemEffect::Kind::ArmEvolveHold, std::nullopt);
     // Last, because these are the rows that never lapse: everything an Epic dish has
     // permanently given this pet. Found by effect like the dive buffs above rather than
     // by id, so a dish that grants one can be renamed without touching this file, and
     // in stat order, so a pet carrying several reads as one block rather than in
     // whichever order it happened to be fed.
     if (upgrades.bandwidthRegenMin > 0)
-        addByEffect(ItemEffect::Kind::BandwidthRegenBonusMin, 0, true, "PERMANENT");
+        addByEffect(ItemEffect::Kind::BandwidthRegenBonusMin, std::nullopt, "PERMANENT");
     static const ItemEffect::Kind kStatGrants[kLevelStatCount] = {
         ItemEffect::Kind::StatPointPower, ItemEffect::Kind::StatPointDefense,
         ItemEffect::Kind::StatPointSpeed, ItemEffect::Kind::StatPointHealth};
     for (int i = 0; i < kLevelStatCount; ++i)
-        if (upgrades.statBonus[i] > 0) addByEffect(kStatGrants[i], 0, true, "PERMANENT");
+        if (upgrades.statBonus[i] > 0) addByEffect(kStatGrants[i], std::nullopt, "PERMANENT");
     if (upgrades.xpRatePct > 0)
-        addByEffect(ItemEffect::Kind::XpRateBonusPct, 0, true, "PERMANENT");
+        addByEffect(ItemEffect::Kind::XpRateBonusPct, std::nullopt, "PERMANENT");
     if (upgrades.favouriteFound) {
         section("PERMANENT");
         ProseRow row{};

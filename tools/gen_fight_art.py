@@ -54,6 +54,9 @@ except ImportError:  # pragma: no cover - the tool is optional, the gate is not
     print("gen_fight_art: needs Pillow (pip install pillow)", file=sys.stderr)
     sys.exit(2)
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import recipe_sheets  # noqa: E402:  needs the Pillow checked for above
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI_DIR = os.path.join(REPO, "assets", "ui")
 ICON_DIR = os.path.join(REPO, "assets", "icons")
@@ -391,6 +394,27 @@ def asset_path(asset_id):
     return os.path.join(RECIPES[asset_id][0], asset_id + ".png")
 
 
+def cut_ink(asset_id, frames):
+    """Lines naming each frame that breaks the margin rule (MARGIN above).
+
+    Only the strike cells, which are travel room around a smaller drawing; a 8x8 status
+    glyph is allowed to be its whole cell.
+    """
+    if frames[0].w != STRIKE_W:
+        return
+    for i, f in enumerate(frames):
+        ink = [(x, y) for y in range(f.h) for x in range(f.w) if f.g[y][x]]
+        if not ink:
+            yield "%s frame %d: empty" % (asset_id, i)
+            continue
+        xs, ys = [p[0] for p in ink], [p[1] for p in ink]
+        if (min(xs) < MARGIN or min(ys) < MARGIN
+                or max(xs) > f.w - 1 - MARGIN or max(ys) > f.h - 1 - MARGIN):
+            yield ("%s frame %d: ink on the cell edge (x %d-%d, y %d-%d of %dx%d): "
+                   "the drawing is being cut"
+                   % (asset_id, i, min(xs), max(xs), min(ys), max(ys), f.w, f.h))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true",
@@ -411,52 +435,15 @@ def main():
             print()
         return 0
 
-    bad = []
-    for asset_id in sorted(RECIPES):
-        frames = render(asset_id)
-        # The margin rule (MARGIN above). Only the strike cells, which are travel room
-        # around a smaller drawing; a 8x8 status glyph is allowed to be its whole cell.
-        if frames[0].w == STRIKE_W:
-            for i, f in enumerate(frames):
-                ink = [(x, y) for y in range(f.h) for x in range(f.w) if f.g[y][x]]
-                if not ink:
-                    bad.append("%s frame %d: empty" % (asset_id, i))
-                    continue
-                xs, ys = [p[0] for p in ink], [p[1] for p in ink]
-                if (min(xs) < MARGIN or min(ys) < MARGIN
-                        or max(xs) > f.w - 1 - MARGIN or max(ys) > f.h - 1 - MARGIN):
-                    bad.append("%s frame %d: ink on the cell edge (x %d-%d, y %d-%d of "
-                               "%dx%d): the drawing is being cut"
-                               % (asset_id, i, min(xs), max(xs), min(ys), max(ys),
-                                  f.w, f.h))
-        want = sheet(frames)
-        path = asset_path(asset_id)
-        if args.check:
-            if not os.path.exists(path):
-                bad.append("%s: missing" % os.path.basename(path))
-                continue
-            have = Image.open(path).convert("RGBA")
-            if have.size != want.size or have.tobytes() != want.tobytes():
-                bad.append("%s: differs from its recipe" % os.path.basename(path))
-        elif not bad:
-            want.save(path)
-
-    if bad and not args.check:
-        for line in bad:
-            print("gen_fight_art: %s" % line, file=sys.stderr)
+    drawn = {a: render(a) for a in sorted(RECIPES)}
+    cut = [line for a, frames in drawn.items() for line in cut_ink(a, frames)]
+    for line in cut:
+        print("gen_fight_art: %s" % line, file=sys.stderr)
+    if cut:
         return 1
-
-    if args.check:
-        for line in bad:
-            print("gen_fight_art: %s" % line, file=sys.stderr)
-        if bad:
-            print("gen_fight_art: run tools/gen_fight_art.py to regenerate",
-                  file=sys.stderr)
-            return 1
-        print("gen_fight_art: %d sheets match" % len(RECIPES))
-    else:
-        print("gen_fight_art: wrote %d sheets" % len(RECIPES))
-    return 0
+    sheets = {asset_path(a): sheet(frames) for a, frames in drawn.items()}
+    settle = recipe_sheets.check if args.check else recipe_sheets.write
+    return settle("gen_fight_art", sheets)
 
 
 if __name__ == "__main__":

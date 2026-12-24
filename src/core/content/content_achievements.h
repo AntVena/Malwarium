@@ -203,10 +203,6 @@ inline constexpr int kAchievementWireCap = 256;
 // a renamed row fails loudly at its trigger instead of silently unlocking nothing.
 const AchievementDef* achievementById(const char* id);
 
-// The row at table position `index` (0..kAchievementCount-1), or nullptr out of range.
-// Position, NOT wire number: for sweeping the table, never for storage.
-const AchievementDef* achievementAt(int index);
-
 // The ids the ENGINE fires by hand (AchSeries::Event rows, plus the two depth milestones
 // that gate content). Named here so the spelling lives with the table: a typo is a
 // compile error at the call site rather than an unlock that never happens.
