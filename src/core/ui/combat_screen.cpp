@@ -1038,10 +1038,10 @@ void drawRivalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
         // what a hit and a defeat look like here (Game::guardianFlockMood), which is why
         // there is nothing for the outro's dissolve to take apart.
         const SpriteFlash flash = c.rival.flash();
-        drawSwarm(fb, *v.rivalSwarm, stage.rivalX + c.rival.motion,
-                  kSpriteShelf - kSwarmSeatH, kSwarmSeatW, kSwarmSeatH,
-                  flash.amt > 0 ? flash.color : palColor(Pal::ACCENT),
-                  palColor(Pal::INK_DIM));
+        drawSwarm(fb, *v.rivalSwarm,
+                  {stage.rivalX + c.rival.motion, kSpriteShelf - kSwarmSeatH, kSwarmSeatW,
+                   kSwarmSeatH},
+                  {flash.amt > 0 ? flash.color : palColor(Pal::ACCENT), palColor(Pal::INK_DIM)});
     } else if (v.outro.kind == CombatOutro::Kind::None && rivalSprite &&
                workedUp(c.rival.workedUp)) {
         drawWorkedUp(fb, *rivalSprite, stage, StageSeat::Rival, c.rival.workedUp);
@@ -1151,7 +1151,7 @@ void drawReplicaRow(Framebuffer& fb, const CombatFrame& f, const StageCues& cues
         const SpriteData& s = defender ? ASSET_SPR_WORM_REPLICA_DEFEND
                                        : ASSET_SPR_WORM_REPLICA_ATTACK;
         const int frame = (ghost ? kReplicaDeathFrame : base) + (f.v.animBeat & 1);
-        drawReplica(fb, s, frame, cx, kSpriteShelf, f.stage.num, f.stage.den);
+        drawReplica(fb, {s, frame, cx, kSpriteShelf, f.stage.num, f.stage.den});
     }
 }
 
@@ -1465,8 +1465,16 @@ struct PanelCursor {
 };
 
 // One VS row: a tag, then each fighter's value for it.
-void drawVsRow(PanelCursor& p, const SpriteData* glyph, Rgb565 glyphCol, const char* label,
-               const char* a, Pal ac, const char* b, Pal bc) {
+struct VsTag {
+    const SpriteData* glyph;
+    Rgb565 glyphCol;
+    const char* label;
+};
+struct VsCell {
+    const char* text;
+    Pal ink;
+};
+void drawVsRow(PanelCursor& p, const VsTag& tag, VsCell local, VsCell rival) {
     if (p.full()) { ++p.dropped; return; }
     const int col2R = p.textR;                    // the rival's column, hard right
     const int col1R = p.textR - 9 * kFontAdvance; // ...and the local pet's
@@ -1474,17 +1482,20 @@ void drawVsRow(PanelCursor& p, const SpriteData* glyph, Rgb565 glyphCol, const c
     // to someone who has not learned the glyphs. Without art the word takes the glyph's
     // place, so a missing master still leaves a labelled row.
     int labelX = p.textX;
-    if (glyph) {
-        drawSpriteTinted(p.fb, *glyph, 0, p.textX, p.y, glyphCol);
-        labelX += glyph->frameW + 3;
+    if (tag.glyph) {
+        drawSpriteTinted(p.fb, *tag.glyph, 0, p.textX, p.y, tag.glyphCol);
+        labelX += tag.glyph->frameW + 3;
     }
-    drawText(p.fb, labelX, p.y, label, palColor(Pal::INK_DIM));
+    drawText(p.fb, labelX, p.y, tag.label, palColor(Pal::INK_DIM));
     // A dash, never a blank: a fighter that is not stunned and a stun the panel failed
     // to report must not look the same.
-    const char* av = a[0] ? a : "-";
-    const char* bv = b[0] ? b : "-";
-    drawText(p.fb, col1R - textWidth(av), p.y, av, palColor(a[0] ? ac : Pal::INK_DIM));
-    drawText(p.fb, col2R - textWidth(bv), p.y, bv, palColor(b[0] ? bc : Pal::INK_DIM));
+    const auto cell = [&p](int right, VsCell v) {
+        const char* text = v.text[0] ? v.text : "-";
+        drawText(p.fb, right - textWidth(text), p.y, text,
+                 palColor(v.text[0] ? v.ink : Pal::INK_DIM));
+    };
+    cell(col1R, local);
+    cell(col2R, rival);
     p.y += p.pitch;
 }
 
@@ -1509,8 +1520,8 @@ void drawVsPage(PanelCursor& p, const CombatFrame& f) {
     const Combatant& pl = f.pl;
     const Combatant& en = f.en;
     // Whose column is whose, in the operator's own captions for the two seats.
-    drawVsRow(p, nullptr, 0, "", f.v.sides.localLabel, Pal::INK, f.v.sides.rivalLabel,
-              Pal::INK);
+    drawVsRow(p, {nullptr, 0, ""}, {f.v.sides.localLabel, Pal::INK},
+              {f.v.sides.rivalLabel, Pal::INK});
     const CombatVsGrid g = combatVsGrid(pl, en);
     for (int i = 0; i < g.n; ++i) {
         // Health is the only row carrying a zone: a fighter in the Critical band is the
@@ -1518,9 +1529,9 @@ void drawVsPage(PanelCursor& p, const CombatFrame& f) {
         const bool hp = std::strcmp(g.r[i].tag, "HP") == 0;
         const bool lCrit = hp && healthZone(pl.health, pl.maxHealth) == Zone::Critical;
         const bool rCrit = hp && healthZone(en.health, en.maxHealth) == Zone::Critical;
-        drawVsRow(p, combatVsGlyph(g.r[i].kind), combatVsColor(g.r[i].kind), g.r[i].tag,
-                  g.r[i].local, lCrit ? Pal::HOT : Pal::INK,
-                  g.r[i].rival, rCrit ? Pal::HOT : Pal::INK);
+        drawVsRow(p, {combatVsGlyph(g.r[i].kind), combatVsColor(g.r[i].kind), g.r[i].tag},
+                  {g.r[i].local, lCrit ? Pal::HOT : Pal::INK},
+                  {g.r[i].rival, rCrit ? Pal::HOT : Pal::INK});
     }
     if (pl.crewExploit.live() || en.crewExploit.live()) {
         p.sep();

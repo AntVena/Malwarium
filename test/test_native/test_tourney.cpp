@@ -232,16 +232,16 @@ void test_tourney_run_from_the_expl_row() {
     bool cleared[kExplSectors * kExplSubAreas] = {};
     bool boss[kExplSectors * kExplSubAreas] = {};
     bool areas[kExplSectors] = {};
-    CHECK(explRowState(arenaRow, areas, cleared, boss, -1, -1, false) ==
+    CHECK(explRowState(arenaRow, {areas, cleared, boss, -1, -1, false}) ==
           ExplRowState::TourneyLocked);
     CHECK(!explRowSelectable(ExplRowState::TourneyLocked));
 
     // Reaching The Pirate Bayou (clearing the area before it) is the invitation.
     g.liveOperator().world.sectorCleared[0] = true;
     areas[0] = true;
-    CHECK(explRowState(arenaRow, areas, cleared, boss, -1, -1, false) ==
+    CHECK(explRowState(arenaRow, {areas, cleared, boss, -1, -1, false}) ==
           ExplRowState::TourneyOpen);
-    CHECK(explRowState(arenaRow, areas, cleared, boss, -1, -1, true) ==
+    CHECK(explRowState(arenaRow, {areas, cleared, boss, -1, -1, true}) ==
           ExplRowState::TourneyRunning);
 
     // Walk to it and enter. The arena is a CATEGORY on EXPL's activity picker, not a

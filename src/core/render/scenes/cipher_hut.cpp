@@ -122,7 +122,8 @@ void drawCipherHutScene(Framebuffer& fb, int beat, const SceneGround& g) {
     }
 
     // The floor: planks, their far edge lit.
-    sceneFloor(fb, g, /*seamPitch=*/30, kToneFloor, kToneFloorSeam, kToneFloorEdge);
+    sceneFloor(fb, g, kToneFloor, kToneFloorEdge);
+    sceneFloorSeams(fb, g, /*seamPitch=*/30, kToneFloorSeam);
 }
 
 }  // namespace mal

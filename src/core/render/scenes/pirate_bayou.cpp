@@ -92,9 +92,7 @@ void drawPirateBayouScene(Framebuffer& fb, int beat, const SceneGround& g) {
     sceneGlow(fb, g, kGlowUp, kToneGlow);
 
     // The far shore, and the water it stands in.
-    sceneSilhouette(fb, kTreeline,
-                    static_cast<int>(sizeof(kTreeline) / sizeof(kTreeline[0])),
-                    g.horizonY, kToneShore);
+    sceneSilhouette(fb, kTreeline, g.horizonY, kToneShore);
     sceneMiddle(fb, g, kToneWater);
     const Rgb565 shimmer = sceneTone(kToneShimmer);
     for (int i = 0; i < static_cast<int>(sizeof(kGlints) / sizeof(kGlints[0])); ++i)
@@ -108,7 +106,8 @@ void drawPirateBayouScene(Framebuffer& fb, int beat, const SceneGround& g) {
 
     // The deck: planks running left to right, seamed across, with its far edge lit
     // where it meets the water.
-    sceneFloor(fb, g, /*seamPitch=*/26, kToneDeck, kToneSeam, kToneEdge);
+    sceneFloor(fb, g, kToneDeck, kToneEdge);
+    sceneFloorSeams(fb, g, /*seamPitch=*/26, kToneSeam);
     for (const Post& p : kPosts) scenePost(fb, p.x, p.h, g, p.tone);
 }
 

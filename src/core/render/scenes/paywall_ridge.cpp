@@ -71,7 +71,7 @@ void drawPaywallRidgeScene(Framebuffer& fb, int beat, const SceneGround& g) {
     sceneSpecks(fb, kStars, static_cast<int>(sizeof(kStars) / sizeof(kStars[0])), g,
                 kToneStar, kDeep);
 
-    sceneSunset(fb, g, kSunX, sceneSkyY(g, kSunUp), kSunR, kSunGap, kToneSun, kSun);
+    sceneSunset(fb, g, {kSunX, sceneSkyY(g, kSunUp), kSunR, kSunGap}, kToneSun, kSun);
 
     sceneGlow(fb, g, /*up=*/26, kToneHaze, kDeep);
 

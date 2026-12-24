@@ -162,8 +162,8 @@ void Game::noteScanSweepDone(bool harvested) {
 }
 
 bool Game::flagInviteValid(const PvpFrame& f) const {
-    return flag_ && auditCapture_.broadcasting() && flag_->nonce == f.flagNonce &&
-           flagProof(flag_->bssid, f.flagNonce, f.session) == f.flagProof;
+    return flag_ && auditCapture_.broadcasting() && flag_->nonce == f.stake.nonce &&
+           flagProof(flag_->bssid, f.stake.nonce, f.session) == f.stake.proof;
 }
 
 // A decided flag fight waiting to be shown (PvpPhase::Caught): first for a screen it can cut

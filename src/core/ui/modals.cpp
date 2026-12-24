@@ -150,8 +150,8 @@ void drawFeedingModal(Framebuffer& fb, const PetModel& m, const FeedingView& v) 
     // stops being a thing; the swallow then lands near the modal's last beat.
     const AbsorbPhase phase = absorbPhase(v.fxBeat, kAbsorbLeadBeats, kAbsorbBeats);
     if (v.foodIcon)
-        drawPetAbsorbing(fb, v.pet, kActiveW / 2, 80, v.foodIcon,
-                         rarityColor(food ? food->rarity : ItemDef::Rarity::Common),
+        drawPetAbsorbing(fb, {v.pet, kActiveW / 2, 80},
+                         {v.foodIcon, rarityColor(food ? food->rarity : ItemDef::Rarity::Common)},
                          phase, v.beat);
     else
         drawPetCentered(fb, v.pet, v.beat, 80);

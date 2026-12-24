@@ -156,7 +156,7 @@ void drawStrataBurrowScene(Framebuffer& fb, int beat, const SceneGround& g) {
     fb.fillRect(kTunnelX + 6, tunnelY - kTunnelR + 4 + (beat * 5) % (kTunnelR * 2 - 8),
                 2, 2, sceneTone(kToneGrit));
 
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneBedFill, kToneBedFill, kToneBedLip);
+    sceneFloor(fb, g, kToneBedFill, kToneBedLip);
 }
 
 }  // namespace mal

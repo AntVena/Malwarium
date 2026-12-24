@@ -26,7 +26,6 @@ constexpr uint8_t kToneKelpNear = 78;
 constexpr uint8_t kToneBlade = 66;
 constexpr uint8_t kToneBubble = 118;
 constexpr uint8_t kToneBed = 56;
-constexpr uint8_t kToneSilt = 44;
 constexpr uint8_t kToneBedLip = 108;
 
 // How many bands the column of water is drawn in. Four, the same count the glow uses,
@@ -109,9 +108,8 @@ void drawKelpDriftScene(Framebuffer& fb, int beat, const SceneGround& g) {
         fb.fillRect(kBubbles[i][0], sceneSkyY(g, kBubbles[i][1]) - rise, 2, 2, bubble);
     }
 
-    // The bed. Seamless (silt has no seams), so the pitch is off and the texture is
-    // the lit lip alone.
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneBed, kToneSilt, kToneBedLip);
+    // The bed: silt has no seams, so its texture is the lit lip alone.
+    sceneFloor(fb, g, kToneBed, kToneBedLip);
 }
 
 }  // namespace mal

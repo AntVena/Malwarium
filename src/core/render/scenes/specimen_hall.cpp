@@ -122,7 +122,7 @@ void drawSpecimenHallScene(Framebuffer& fb, int beat, const SceneGround& g) {
     }
 
     // The floor: chequered tiles, its far edge lit.
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneTileA, kToneTileA, kToneTileEdge);
+    sceneFloor(fb, g, kToneTileA, kToneTileEdge);
     const Rgb565 tileB = sceneTone(kToneTileB);
     for (int y = g.floorY + 1, row = 0; y < kActiveH; y += kTile, ++row)
         for (int x = (row & 1) ? kTile : 0; x < kActiveW; x += 2 * kTile)

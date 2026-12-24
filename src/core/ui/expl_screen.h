@@ -101,9 +101,15 @@ enum class ExplRowState {
 // `tourneyRunning` is the one piece of state not derivable from the flag blocks: The
 // arena's UNLOCK is just "is its area open" (explSectorOpen over `areaCleared`), but
 // whether a bracket is half-fought lives in the run, not the ladder.
-ExplRowState explRowState(int row, const bool* areaCleared, const bool* subCleared,
-                          const bool* subBossUnlocked, int exploringSector,
-                          int exploringSub, bool tourneyRunning = false);
+struct ExplProgress {
+    const bool* areaCleared = nullptr;
+    const bool* subCleared = nullptr;
+    const bool* subBossUnlocked = nullptr;
+    int exploringSector = -1;        // the armed/running sub-area (or -1) → EXPLORING
+    int exploringSub = -1;
+    bool tourneyRunning = false;
+};
+ExplRowState explRowState(int row, const ExplProgress& at);
 // A-cycle lands / B acts only on selectable rows (skips headers-that-aren't-boss and
 // locked rows). Pure function of the state.
 bool explRowSelectable(ExplRowState s);
@@ -156,11 +162,7 @@ constexpr const char* kExplLearnLeadMax = "?99";
 struct ExplListView {
     int cursor = 0;                  // focused row, 0..explRowCount()-1
     // The durable flag blocks: see the contract above. Any may be null (all-false).
-    const bool* areaCleared = nullptr;
-    const bool* subCleared = nullptr;
-    const bool* subBossUnlocked = nullptr;
-    int exploringSector = -1;        // the armed/running sub-area (or -1) → EXPLORING
-    int exploringSub = -1;
+    ExplProgress progress;
     ExplCat cat = ExplCat::None;     // which activity is open: None draws the picker
     int navArea = -1;                // the nav level: see explRowInLevel above
     // How many STORY chapters the walk has written so far. The CHAPTERS row's own
@@ -175,7 +177,6 @@ struct ExplListView {
     // The arena row's own progress readout: how many entrants are still standing in the
     // run in progress (0 = no run), and which round it is on. Like bestDepth for
     // an endless zone, it lets the frontier row show progress on the picker itself.
-    bool tourneyRunning = false;
     int tourneyAlive = 0;
     int tourneyRound = 0;
     // HOW MANY MOVES ARE LEFT HERE, per row: the count of moves the current pet could

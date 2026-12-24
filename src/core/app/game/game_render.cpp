@@ -382,7 +382,8 @@ void Game::drawExploreStatus(Framebuffer& fb) const {
         // with no ellipsis, and the tail says where the reward went.
         if (walk_.flavor[0])
             drawTextWrapped(fb,
-                            {kExploreStatusX, bwLineY + kFontH + 2, kExploreStatusW, kFontH + 2, kExploreFlavorLines},
+                            {kExploreStatusX, bwLineY + kFontH + 2, kExploreStatusW, kFontH + 2,
+                             kExploreFlavorLines},
                             {walk_.flavor, palColor(Pal::INK_DIM)});
     }
 }

@@ -75,8 +75,7 @@ void drawGroundStationScene(Framebuffer& fb, int beat, const SceneGround& g) {
                 kToneStar);
     sceneGlow(fb, g, /*up=*/44, kToneSky);
 
-    sceneSilhouette(fb, kRidge, static_cast<int>(sizeof(kRidge) / sizeof(kRidge[0])),
-                    g.horizonY, kToneRidge, {kRidgeX, kRidgeW});
+    sceneSilhouette(fb, kRidge, g.horizonY, kToneRidge, {kRidgeX, kRidgeW});
 
     // The guy wires first, so the mast stands in front of its own rigging: two lines
     // run down from near the top of the mast to the ground either side of it.
@@ -118,7 +117,8 @@ void drawGroundStationScene(Framebuffer& fb, int beat, const SceneGround& g) {
     fb.fillRect(kHutX, g.horizonY - kHutH, kHutW, kHutH, sceneTone(kToneHut));
     fb.fillRect(kHutX + 4, g.horizonY - kHutH + 4, 3, 3, sceneTone(kToneHutLamp));
 
-    sceneFloor(fb, g, /*seamPitch=*/34, kToneGravel, kToneSeam, kToneKerb);
+    sceneFloor(fb, g, kToneGravel, kToneKerb);
+    sceneFloorSeams(fb, g, /*seamPitch=*/34, kToneSeam);
 }
 
 }  // namespace mal

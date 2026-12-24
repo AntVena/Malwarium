@@ -20,8 +20,8 @@ const char* petLine(const Pet& p) { return p.creature ? p.creature->line : nullp
 // The rows the move picker draws: what fits the slot now, or the full roster.
 std::vector<const MoveDef*> moveRows(const LoadoutHost& host, int slot, MoveListScope scope) {
     const Pet& pet = host.petRecord();
-    return ownedMoveList(host.content(), pet.moves, host.slotRequiredKind(slot), petStage(pet),
-                         petLine(pet), slot, scope);
+    return ownedMoveList(host.content(), pet.moves,
+                         {host.slotRequiredKind(slot), petStage(pet), petLine(pet), slot, scope});
 }
 
 // The rows the mod picker draws, fittable mods first and locked ones after, so its

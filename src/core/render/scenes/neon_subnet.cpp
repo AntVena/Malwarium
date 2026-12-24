@@ -40,7 +40,6 @@ constexpr uint8_t kBackRank[] = {18, 18, 18, 24, 24, 24, 14, 14, 20, 20, 20, 28,
 constexpr uint8_t kFrontRank[] = {44, 44, 44, 0, 0, 0, 0, 58, 58, 58, 58, 0, 0, 0,
                                   0, 0, 0, 36, 36, 36, 0, 0, 0, 0, 52, 52, 52, 52,
                                   0, 0, 40, 40};
-constexpr int kBackN = static_cast<int>(sizeof(kBackRank) / sizeof(kBackRank[0]));
 constexpr int kFrontN = static_cast<int>(sizeof(kFrontRank) / sizeof(kFrontRank[0]));
 
 struct Tower { uint8_t x, w, h, cols, rows; };
@@ -89,8 +88,8 @@ void drawNeonSubnetScene(Framebuffer& fb, int beat, const SceneGround& g) {
     sceneDisc(fb, kMoonX, sceneSkyY(g, kMoonUp), kMoonR, kToneMoon, kNear);
     sceneGlow(fb, g, /*up=*/30, kToneHaze, kFar);
 
-    sceneSilhouette(fb, kBackRank, kBackN, g.horizonY, kToneBack, {}, kFar);
-    sceneSilhouette(fb, kFrontRank, kFrontN, g.horizonY, kToneFront, {}, kFar);
+    sceneSilhouette(fb, kBackRank, g.horizonY, kToneBack, {}, kFar);
+    sceneSilhouette(fb, kFrontRank, g.horizonY, kToneFront, {}, kFar);
 
     const Rgb565 win = sceneTint(kToneWindow, kNear);
     const Rgb565 sign = sceneTint(kToneSign, kNear);
@@ -109,7 +108,8 @@ void drawNeonSubnetScene(Framebuffer& fb, int beat, const SceneGround& g) {
     }
 
     sceneMiddle(fb, g, kToneStreet, kFar);
-    sceneFloor(fb, g, /*seamPitch=*/72, kToneAsphalt, kToneSeam, kToneKerb, kFar);
+    sceneFloor(fb, g, kToneAsphalt, kToneKerb, kFar);
+    sceneFloorSeams(fb, g, /*seamPitch=*/72, kToneSeam, kFar);
 
     const Rgb565 mirror = sceneTint(kToneMirror, kFar);
     for (int x = 0; x < kActiveW; ++x) {

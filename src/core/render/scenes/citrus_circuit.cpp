@@ -84,9 +84,7 @@ void drawCitrusCircuitScene(Framebuffer& fb, int beat, const SceneGround& g) {
 
     // No stars and no glow: a suburb at 3am has a sodium haze rather than a sky, and
     // an empty field above the roofline is what leaves the wire something to read on.
-    sceneSilhouette(fb, kRoofline,
-                    static_cast<int>(sizeof(kRoofline) / sizeof(kRoofline[0])),
-                    g.horizonY, kToneRoof);
+    sceneSilhouette(fb, kRoofline, g.horizonY, kToneRoof);
     sceneMiddle(fb, g, kToneStreet);
     fb.fillRect(kWindowX, g.horizonY + kWindowDrop, kWindowW, kWindowW,
                 sceneTone(kToneWindow));
@@ -112,7 +110,8 @@ void drawCitrusCircuitScene(Framebuffer& fb, int beat, const SceneGround& g) {
 
     // Cracked driveway concrete: the seams are wide and few, which is what tells a
     // driveway from the Bayou's planking at a glance.
-    sceneFloor(fb, g, /*seamPitch=*/74, kToneDrive, kToneSeam, kToneKerb);
+    sceneFloor(fb, g, kToneDrive, kToneKerb);
+    sceneFloorSeams(fb, g, /*seamPitch=*/74, kToneSeam);
 }
 
 }  // namespace mal

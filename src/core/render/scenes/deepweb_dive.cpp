@@ -136,11 +136,11 @@ void drawDeepWebDiveScene(Framebuffer& fb, int beat, const SceneGround& g) {
         }
 
     // The far seabed, and the silt haze between it and the bed.
-    sceneSilhouette(fb, kRidge, static_cast<int>(sizeof(kRidge)), g.horizonY, kToneRidge);
+    sceneSilhouette(fb, kRidge, g.horizonY, kToneRidge);
     sceneMiddle(fb, g, kToneSilt);
 
     // The bed itself: no seams, a lit lip where the silt settles, pebbles.
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneBed, kToneBed, kToneBedLip);
+    sceneFloor(fb, g, kToneBed, kToneBedLip);
     const Rgb565 pebble = sceneTone(kTonePebble);
     for (const auto& p : kPebbles) {
         const int y = g.floorY + 2 + p[1];
@@ -148,8 +148,7 @@ void drawDeepWebDiveScene(Framebuffer& fb, int beat, const SceneGround& g) {
     }
 
     // The spire in the left margin, standing on the bed and rising well into the water.
-    sceneSilhouette(fb, kSpire, static_cast<int>(sizeof(kSpire)), g.floorY + 2, kToneSpire,
-                    kSpireAt);
+    sceneSilhouette(fb, kSpire, g.floorY + 2, kToneSpire, kSpireAt);
     const Rgb565 ledge = sceneTone(kToneSpireLit);
     for (int i = 0, n = static_cast<int>(sizeof(kSpire)); i < n; ++i) {
         const int x0 = kSpireAt.x + i * kSpireAt.w / n, x1 = kSpireAt.x + (i + 1) * kSpireAt.w / n;

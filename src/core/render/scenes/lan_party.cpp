@@ -113,7 +113,7 @@ void drawLanPartyScene(Framebuffer& fb, int beat, const SceneGround& g) {
     }
 
     // The carpet, and the cables running along it from under the table.
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneCarpet, kToneCarpet, kToneCarpetEdge);
+    sceneFloor(fb, g, kToneCarpet, kToneCarpetEdge);
     const Rgb565 cable = sceneTone(kToneCable);
     for (int i = 0; i < seats; ++i) {
         const int x = i * kSeatPitch + kSeatPitch / 2;

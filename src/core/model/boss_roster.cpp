@@ -33,9 +33,13 @@ BossSpine bossSpine(int tier, int sub) {
 // AreaDef::areaBossSprite left nullptr).
 constexpr const char* kUndrawnBossSprite = "SPR_PET_CACHEMUTT";
 
-CombatEnemy subBossEnemy(const AreaDef& a, int tier, int sub, const char* name,
-                         const char* sprite, const SubBossDef* teacher,
-                         const char* extraMoveId = nullptr) {
+struct BossFace {
+    const char* name;
+    const char* sprite;
+};
+
+CombatEnemy subBossEnemy(const AreaDef& a, int tier, int sub, BossFace face,
+                         const SubBossDef& teacher) {
     const BossSpine spine = bossSpine(tier, sub);
     const int health = spine.health;
     const int speed = spine.speed;
@@ -54,11 +58,10 @@ CombatEnemy subBossEnemy(const AreaDef& a, int tier, int sub, const char* name,
     // enemy's kit, so a move reaches a player exactly when some boss row names it. An
     // escort carries its boss's list too: it is that boss a rung shallower, and the
     // not-yet-owned drop filter stops the extra rounds from paying twice.
-    if (teacher)
-        for (const char* id : teacher->teaches)
-            if (id) moves.push_back(id);
-    if (extraMoveId) moves.push_back(extraMoveId);
-    CombatEnemy e{name, sprite ? sprite : kUndrawnBossSprite, tier + 1, health, speed,
+    for (const char* id : teacher.teaches)
+        if (id) moves.push_back(id);
+    CombatEnemy e{face.name, face.sprite ? face.sprite : kUndrawnBossSprite, tier + 1, health,
+                  speed,
                   std::move(moves)};
     e.lockResist = kBossLockResist;
     e.level = ladderBandCentre(tier - 1, sub + 1);
@@ -91,7 +94,7 @@ BossGauntlet subAreaBoss(int areaIdx, int sub) {
         if (depth < -(kSubAreasPerArea - 1)) depth = -(kSubAreasPerArea - 1);
         if (depth >= kSubAreasPerArea) depth = kSubAreasPerArea - 1;
         g.rounds.push_back(
-            subBossEnemy(a, tier, depth, rd.name, rd.sprite ? rd.sprite : b.sprite, &b));
+            subBossEnemy(a, tier, depth, {rd.name, rd.sprite ? rd.sprite : b.sprite}, b));
     }
     return g;
 }
@@ -114,16 +117,17 @@ BossGauntlet areaBoss(int areaIdx) {
     const int tier = areaTier(areaIdx);
     BossGauntlet g{a.areaBossName, tier + 1, {}};
     for (int s = 0; s < kSubAreasPerArea; ++s) {
-        // The area boss's own move rides only on the last round, so it rewards clearing
-        // all five stages: that sub-boss's own fight never carries it (a drop is rolled
-        // per round, off the round's own kit, so where the move sits IS what it costs to
-        // learn).
         const bool finale = (s == kSubAreasPerArea - 1);
         const SubBossDef& b = a.subBosses[s];
-        g.rounds.push_back(subBossEnemy(a, tier, s, finale ? a.areaBossName : b.name,
-                                        finale ? a.areaBossSprite : b.sprite, &b,
-                                        finale ? a.areaBossMoveId : nullptr));
+        g.rounds.push_back(subBossEnemy(a, tier, s,
+                                        finale ? BossFace{a.areaBossName, a.areaBossSprite}
+                                               : BossFace{b.name, b.sprite},
+                                        b));
     }
+    // The area boss's own move rides only on the last round, so it rewards clearing all five
+    // stages: that sub-boss's own fight never carries it (a drop is rolled per round, off the
+    // round's own kit, so where the move sits IS what it costs to learn).
+    if (a.areaBossMoveId) g.rounds.back().moveIds.push_back(a.areaBossMoveId);
     return g;
 }
 

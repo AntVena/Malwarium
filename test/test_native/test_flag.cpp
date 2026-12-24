@@ -77,9 +77,9 @@ void test_flag_wire_round_trip() {
     PvpFighter f;
     uint8_t buf[kPvpFrameCap];
     PvpFrame got;
-    CHECK(encodePvpInvite(7, f, 0xC0FFEE, 0x1234, 0xBEEF, buf, sizeof(buf)) == kPvpInviteSize);
+    CHECK(encodePvpInvite(7, f, 0xC0FFEE, {0x1234, 0xBEEF}, buf, sizeof(buf)) == kPvpInviteSize);
     CHECK(decodePvpFrame(buf, kPvpInviteSize, &got));
-    CHECK(got.staked() && got.coin == 0xC0FFEE && got.flagProof == 0xBEEF);
+    CHECK(got.staked() && got.coin == 0xC0FFEE && got.stake.proof == 0xBEEF);
     CHECK(encodePvpAccept(7, f, 55, buf, sizeof(buf)) == kPvpAcceptSize);
     CHECK(decodePvpFrame(buf, kPvpAcceptSize, &got));
     CHECK(!got.staked() && got.coin == 55);
@@ -399,7 +399,7 @@ void test_flag_challenge_with_a_bad_proof_is_declined() {
     b.buildPvpFighter(&f);
     uint8_t buf[kPvpFrameCap];
     const uint32_t nonce = a.flagRun()->nonce;
-    const size_t n = encodePvpInvite(77, f, 1, nonce, flagProof(apKey() + 1, nonce, 77), buf,
+    const size_t n = encodePvpInvite(77, f, 1, {nonce, flagProof(apKey() + 1, nonce, 77)}, buf,
                                      sizeof(buf));
     a.onPvpFrame(kMacB, buf, n);
     CHECK(a.pvpPhase() == PvpPhase::Idle);

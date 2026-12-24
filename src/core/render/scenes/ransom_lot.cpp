@@ -94,7 +94,7 @@ void drawRansomLotScene(Framebuffer& fb, int beat, const SceneGround& g) {
     fb.fillRect(lockX + swing - 1, lockY + 1, 3, 2, sceneTone(kToneChain));
     fb.fillRect(lockX + swing - 2, lockY + 3, 5, 4, sceneTone(kToneLock));
 
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneTarmac, kToneBay, kToneLine);
+    sceneFloor(fb, g, kToneTarmac, kToneLine);
     // One bay line running back to each door, which ties the tarmac to the facade.
     const Rgb565 bay = sceneTone(kToneBay);
     for (int d = 0; d <= kDoors; ++d)

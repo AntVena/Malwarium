@@ -90,7 +90,7 @@ void drawStackerBoard(Framebuffer& fb, const Stacker& s, const PlayHud& hud) {
         constexpr int kThreatPitch = kCellH / 2;
         for (int i = 0; i < s.threatCount(); ++i) {
             const int py = kWellBottom - (i + 1) * kThreatPitch + 1;
-            strokeRect(fb, rx, py, kPipW, kThreatPitch - 2, 1, palColor(Pal::HOT));
+            strokeRect(fb, {rx, py, kPipW, kThreatPitch - 2}, 1, palColor(Pal::HOT));
         }
     }
 
@@ -102,8 +102,8 @@ void drawStackerBoard(Framebuffer& fb, const Stacker& s, const PlayHud& hud) {
         for (int c = s.left(); c < s.left() + s.width(); ++c) {
             int x, y;
             cellAt(s.row(), c, x, y);
-            strokeRect(fb, x + kGap, y + kGap, kCellW - 2 * kGap, kCellH - 2 * kGap,
-                       1, palColor(Pal::INK));
+            strokeRect(fb, {x + kGap, y + kGap, kCellW - 2 * kGap, kCellH - 2 * kGap}, 1,
+                       palColor(Pal::INK));
         }
 
     // The status/control pair below the well is a live HUD, not a static hint: its

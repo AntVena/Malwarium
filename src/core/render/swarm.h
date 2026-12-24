@@ -34,6 +34,7 @@
 
 #include <cstdint>
 
+#include "core/render/canvas.h"
 #include "core/render/color.h"
 
 namespace mal {
@@ -62,14 +63,17 @@ struct SwarmView {
     int spread = 0;
 };
 
-// Draw `v` into the cell at (x, y, w, h) in active px, clipped to it: a swarm sitting
+struct SwarmInk {
+    Rgb565 core, fringe;
+};
+
+// Draw `v` into `cell` in active px, clipped to it: a swarm sitting
 // beside text must not be able to put a pixel on the text, whatever the model does.
 //
-// `core` is what the dense middle is drawn in and `fringe` the outer marks; a caller
+// `ink.core` is what the dense middle is drawn in and `ink.fringe` the outer marks; a caller
 // picks both from core/ui/theme.h the way drawSpriteTinted's do. They are separate rather
 // than a ramp because there is nothing between them to shade: a mark is in the body or it
 // is out on the edge, and that IS the picture.
-void drawSwarm(Framebuffer& fb, const SwarmView& v, int x, int y, int w, int h,
-               Rgb565 core, Rgb565 fringe);
+void drawSwarm(Framebuffer& fb, const SwarmView& v, const Rect& cell, SwarmInk ink);
 
 }  // namespace mal

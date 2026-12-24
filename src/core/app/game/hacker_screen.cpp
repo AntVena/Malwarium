@@ -147,7 +147,8 @@ void HackerScreen::drawProfile(Framebuffer& fb, const HackerHost& host) const {
     // way to read the one word that says who you run with.
     const CrewDef* c = host.activeCrew();
     drawTextMarquee(fb, {kMargin, 44, kActiveW - 2 * kMargin},
-                    {c ? c->displayName : "NO CREW", c ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                    {c ? c->displayName : "NO CREW",
+                     c ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
                     beat, Overflow::Scroll);
     const bool titled = op.world.equippedTitle >= 0;
     const Rgb565 titleInk = palColor(titled ? Pal::ACCENT : Pal::INK_DIM);

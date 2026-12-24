@@ -120,7 +120,8 @@ void drawProseRows(Framebuffer& fb, const ProseView& v) {
             drawProseName(fb, y, r, v.beat);
             if (!r.body.empty())
                 drawTextWrapped(fb,
-                                {kMargin, y + kFontH + kProseNameGap, kProseW, kProseLineH, textWrapLines(r.body.c_str(), kProseW)},
+                                {kMargin, y + kFontH + kProseNameGap, kProseW, kProseLineH,
+                                 textWrapLines(r.body.c_str(), kProseW)},
                                 {r.body.c_str(), palColor(Pal::INK_DIM)});
         }
         y += heights[top + i];

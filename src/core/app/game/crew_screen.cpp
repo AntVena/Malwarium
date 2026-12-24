@@ -329,7 +329,8 @@ void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
         // is side-coloured, and in grayscale that colour sits at the motto's dim level.
         // An unfocused name is ink over a dim motto, so colour already separates them.
         drawTextMarquee(fb, {tx, y, w},
-                        {c.displayName, s ? side : palColor(Pal::INK), s ? FontFace::Bold : FontFace::Regular},
+                        {c.displayName, s ? side : palColor(Pal::INK),
+                         s ? FontFace::Bold : FontFace::Regular},
                         host.screenBeat(), scrollWhen(s));
         // 2: the motto. WRAPPED, not marqueed: a marquee only ever ran for the
         // focused row, so an unselected crew with a long motto (e.g. "fail to plan;
@@ -397,7 +398,8 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     const EffectText prose = effectText(c->exploit);
     const int lines = textWrapLines(prose.c_str(), kActiveW - 2 * kMargin);
     drawTextWrapped(fb,
-                    {kMargin, kDetailProseTop, kActiveW - 2 * kMargin, kLineH, kDetailProseLines, proseScroll_},
+                    {kMargin, kDetailProseTop, kActiveW - 2 * kMargin, kLineH, kDetailProseLines,
+                     proseScroll_},
                     {prose.c_str(), palColor(Pal::INK)});
 
     // The one verb, and the gate on it, in words. A crew member is always somebody's

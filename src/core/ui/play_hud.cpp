@@ -40,7 +40,7 @@ void drawPlayHudWorth(Framebuffer& fb, const PlayHud& hud) {
 void drawThreatBlock(Framebuffer& fb, int x, int y, int w, int h) {
     const Rgb565 hot = palColor(Pal::HOT);
     fb.fillRect(x, y, w, h, palColor(Pal::PAPER));
-    strokeRect(fb, x, y, w, h, 1, hot);
+    strokeRect(fb, {x, y, w, h}, 1, hot);
     // A square cross in the middle of the frame, two pixels wide so it holds its shape at
     // x1.75: a cross stretched corner to corner of a block this flat reads as an envelope.
     const int cross = h - 2;

@@ -47,19 +47,21 @@ void drawFork(Framebuffer& fb, const IdleFork& fork, int copies, int petCx, int 
             case ForkStage::Spawn: {
                 const int age = fork.crawlBeat(k);
                 const int cx = petCx + (seatCx - petCx) * age / kIdleForkSpawnBeats;
-                drawReplica(fb, glyph, kReplicaIdleFrame + (beat & 1), cx, kLivingBottom);
+                drawReplica(fb, {glyph, kReplicaIdleFrame + (beat & 1), cx, kLivingBottom});
                 break;
             }
             case ForkStage::Look: {
                 // Each extra turns on its own beat, so the crowd glances about.
                 const bool flipped = ((fork.beatInStage() + k) / 2) & 1;
-                drawReplica(fb, glyph, kReplicaIdleFrame, seatCx, kLivingBottom, kScaleNum,
-                            kScaleDen, flipped ? Mirror::Flipped : Mirror::None);
+                drawReplica(fb,
+                            {glyph, kReplicaIdleFrame, seatCx, kLivingBottom, kScaleNum, kScaleDen,
+                             flipped ? Mirror::Flipped : Mirror::None});
                 break;
             }
             case ForkStage::Die:
-                drawReplica(fb, glyph, kReplicaDeathFrame + fork.beatInStage(), seatCx,
-                            kLivingBottom);
+                drawReplica(fb,
+                            {glyph, kReplicaDeathFrame + fork.beatInStage(), seatCx,
+                             kLivingBottom});
                 break;
         }
     }
@@ -96,7 +98,7 @@ void HomeHabitat::drawReplicas(Framebuffer& fb, const HabitatBeat& pet, int petC
         const int cx = replicaSeatX(i) + logicalToActive(companions_[i].offsetX());
         seatedCx[i] = clampOnCanvas(glyph, cx);
         const int pose = relay_.chomping() == i ? kReplicaAttackFrame : kReplicaIdleFrame;
-        drawReplica(fb, glyph, pose + (beat & 1), seatedCx[i], kLivingBottom);
+        drawReplica(fb, {glyph, pose + (beat & 1), seatedCx[i], kLivingBottom});
     }
     if (const int h = relay_.hop(); h >= 0 && h < copies) {
         const int topY = kLivingBottom - replicaGlyph(h).h * kScaleNum / kScaleDen;

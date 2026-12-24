@@ -56,31 +56,31 @@ const SpriteData* moveIcon(const ContentRegistry& reg, const char* id) {
 
 namespace {
 
+constexpr int kSlotGlyphX = 36;
+
 // One equipped-move row: glyph, name, and the move's own kind tag at the right edge.
 // The tag is enforced to match the slot, so it is the fact the row cannot lose:
 // the name yields to it and scrolls when `focused` (widgets.h).
-void moveRowText(Framebuffer& fb, const ContentRegistry& reg, const char* id,
-                 int x, int y, Rgb565 nameCol, int beat, RowFocus focus) {
+void moveRowText(Framebuffer& fb, const ContentRegistry& reg, const char* id, int y,
+                 int beat, RowFocus focus) {
     const MoveDef* m = reg.move(id);
-    if (const SpriteData* ic = moveIcon(reg, id)) drawSprite(fb, *ic, 0, x, y - 6);
-    int nameW = kActiveW - kMargin - (x + 22);
+    if (const SpriteData* ic = moveIcon(reg, id)) drawSprite(fb, *ic, 0, kSlotGlyphX, y - 6);
+    int nameW = kActiveW - kMargin - (kSlotGlyphX + 22);
     if (m) {
         const char* tag = moveKindTag(m->kind);
         const int tagX = kActiveW - kMargin - textWidth(tag);
         drawText(fb, tagX, y, tag, palColor(Pal::ACCENT));
-        nameW = tagX - kMargin - (x + 22);
+        nameW = tagX - kMargin - (kSlotGlyphX + 22);
     }
-    drawTextMarquee(fb, {x + 22, y, nameW}, {m ? m->displayName : id, nameCol}, beat,
-                    scrollWhen(focus));
+    drawTextMarquee(fb, {kSlotGlyphX + 22, y, nameW},
+                    {m ? m->displayName : id, palColor(Pal::INK)}, beat, scrollWhen(focus));
 }
 
 } // namespace
 
 std::vector<const MoveDef*> ownedMoveList(const ContentRegistry& reg,
-                                          const MoveLoadout& load,
-                                          MoveDef::Kind requiredKind,
-                                          Stage petStage, const char* petLine,
-                                          int slot, MoveListScope scope) {
+                                          const MoveLoadout& load, const MoveListQuery& q) {
+    const auto [requiredKind, petStage, petLine, slot, scope] = q;
     std::vector<const MoveDef*> out;
     for (const MoveDef* m : reg.allMoves()) {
         // The innate is owned but not slottable (MoveLoadout::isInnate): offering it
@@ -116,7 +116,6 @@ void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout&
     // one cell wide and the move name gets the room "SLOT n" used to take.
     const int rowH = 20, top = kRowTop + 8;
     constexpr int kSlotLabelX = 20;   // clear of the row cursor at the margin
-    constexpr int kSlotGlyphX = 36;
     constexpr int kSlotTextX = 60;
     for (int i = 0; i < kMaxMoveSlots; ++i) {
         const int y = top + i * rowH;
@@ -140,8 +139,7 @@ void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout&
         } else if (const char* id = load.equipped(i)) {
             // The equipped move's own kind tag (moveRowText, right edge) already
             // reads as this slot's type: it's enforced to match.
-            moveRowText(fb, reg, id, kSlotGlyphX, y, palColor(Pal::INK), v.beat,
-                        rowFocus(i, v.cursor));
+            moveRowText(fb, reg, id, y, v.beat, rowFocus(i, v.cursor));
         } else {
             // An EMPTY unlocked slot falls back to the innate default (Quick Jab) in
             // combat (per-slot fallback), so show it here IN the slot. Two non-colour
@@ -319,9 +317,9 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
                   moveKindTag(v.requiredKind), v.showAll ? " ALL" : "");
     drawHeaderBand(fb, title);
 
+    const MoveListScope scope = v.showAll ? MoveListScope::AllOwned : MoveListScope::Fitting;
     const std::vector<const MoveDef*> owned = ownedMoveList(
-        reg, load, v.requiredKind, v.petStage, v.petLine, v.slot,
-        v.showAll ? MoveListScope::AllOwned : MoveListScope::Fitting);
+        reg, load, {v.requiredKind, v.petStage, v.petLine, v.slot, scope});
     const int rows = 1 + static_cast<int>(owned.size());   // [0] = unequip
 
     // Position indicator (mirrors items_screen's header) once the list scrolls: lets

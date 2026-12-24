@@ -61,8 +61,7 @@ void drawServerYardScene(Framebuffer& fb, int beat, const SceneGround& g) {
     fb.clear(palColor(Pal::PAPER));
     sceneGlow(fb, g, /*up=*/56, kToneSky);
 
-    sceneSilhouette(fb, kPlant, static_cast<int>(sizeof(kPlant) / sizeof(kPlant[0])),
-                    g.horizonY, kToneBuilding);
+    sceneSilhouette(fb, kPlant, g.horizonY, kToneBuilding);
     const Rgb565 lit = sceneTone(kToneWindow);
     for (const Window& w : kWindows)
         fb.fillRect(w.x, g.horizonY - w.drop - kWindowH, kWindowW, kWindowH, lit);
@@ -93,7 +92,8 @@ void drawServerYardScene(Framebuffer& fb, int beat, const SceneGround& g) {
                         sceneTone(beat % kLampPeriod ? kToneLamp : kToneFence));
     }
 
-    sceneFloor(fb, g, /*seamPitch=*/46, kToneSlab, kToneJoint, kToneKerb);
+    sceneFloor(fb, g, kToneSlab, kToneKerb);
+    sceneFloorSeams(fb, g, /*seamPitch=*/46, kToneJoint);
 }
 
 }  // namespace mal

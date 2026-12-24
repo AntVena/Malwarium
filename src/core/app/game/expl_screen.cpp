@@ -38,19 +38,19 @@ int walkSub(const ExplHost& host) {
 }
 
 ExplRowState rowState(const ExplHost& host, const SubFlags& f, int row) {
-    return explRowState(row, host.operatorRecord().world.sectorCleared, f.cleared, f.boss,
-                        walkSector(host), walkSub(host), host.tourneyRunning());
+    return explRowState(row, {host.operatorRecord().world.sectorCleared, f.cleared, f.boss,
+                              walkSector(host), walkSub(host), host.tourneyRunning()});
 }
 
 // The view the picker's lock rules are answered from. The nav and the draw both build it
 // here, so the categories the cursor skips are the set drawn as "??????".
 ExplListView worldView(const ExplHost& host) {
     ExplListView v;
-    v.areaCleared = host.operatorRecord().world.sectorCleared;
-    v.exploringSector = walkSector(host);
-    v.exploringSub = walkSub(host);
+    v.progress.areaCleared = host.operatorRecord().world.sectorCleared;
+    v.progress.exploringSector = walkSector(host);
+    v.progress.exploringSub = walkSub(host);
     for (int z = 0; z < kEndlessZoneCount; ++z) v.bestDepth[z] = host.petRecord().bestDepth[z];
-    v.tourneyRunning = host.tourneyRunning();
+    v.progress.tourneyRunning = host.tourneyRunning();
     v.tourneyAlive = tourneyAliveCount(host.tourneyAlive());
     v.tourneyRound = host.tourneyRound();
     v.storyChapters = host.storyChapterCount();
@@ -185,8 +185,8 @@ void ExplScreen::draw(Framebuffer& fb, const ExplHost& host) const {
     const SubFlags f(host.operatorRecord());
     ExplListView v = worldView(host);
     v.cursor = row_;
-    v.subCleared = f.cleared;
-    v.subBossUnlocked = f.boss;
+    v.progress.subCleared = f.cleared;
+    v.progress.subBossUnlocked = f.boss;
     v.cat = cat_;
     v.navArea = navArea_;
     v.streakWins = host.exploreWalk().streak;

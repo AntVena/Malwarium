@@ -160,16 +160,13 @@ enum class PulsePhase : uint8_t { Bright, Dim };
 
 // Segmented 10-cell gauge in the box (x,y,w,h). `value` 0..100 sets lit cells
 // (floor(value/10)). Vitality/Hazard polarity is already baked into `zone`.
-struct GaugeBox {
-    int x, y, w, h;
-};
 struct GaugeReading {
     int value;
     Zone zone;
     GaugeInk ink = GaugeInk::Zone;
     PulsePhase pulse = PulsePhase::Bright;
 };
-void drawGauge(Framebuffer& fb, const GaugeBox& box, const GaugeReading& reading,
+void drawGauge(Framebuffer& fb, const Rect& box, const GaugeReading& reading,
                int beat = 0);
 
 // Care-mistake budget: 2 Good pips, a gate divider, 3 Bad pips. `mistakes` 0..5. At
@@ -241,7 +238,7 @@ void drawHintBand(Framebuffer& fb, const char* hint);
 const SpriteData& teamGlyph(CrewTeam team);
 
 // A rectangle's outline, `t` px thick, drawn inside its bounds.
-void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c);
+void strokeRect(Framebuffer& fb, const Rect& r, int t, Rgb565 c);
 
 // One line of text centred across the canvas at `y`. A null or empty string draws nothing.
 void drawTextCentered(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale = 1);
@@ -268,8 +265,9 @@ void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
 //
 // Packs two cells per line where both clear a column, and gives a wide pair or a
 // flag row (SpecRow::flag: a behaviour with no magnitude) the full width. Returns
-// the y just past the last line. Labels dim, magnitudes in the accent. It never truncates: the caller is responsible for
-// handing it enough room, which is what gridLines() below is for.
+// the y just past the last line. Labels dim, magnitudes in the accent. It never truncates:
+// the caller is responsible for handing it enough room, which is what gridLines() below is
+// for.
 //
 // Consumers: the MODS/ITEMS/MOVES detail + picker panels (spec_sheet.h).
 int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int lineH);

@@ -152,14 +152,14 @@ void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints h
                 if (d.locked(s))
                     fb.fillRect(cellX(s), y + kCellH + 1, kCellW, 2, palColor(Pal::INK));
                 if (s == d.cursor())
-                    strokeRect(fb, cellX(s) - 3, y - 3, kCellW + 6, kCellH + 6, 2,
+                    strokeRect(fb, {cellX(s) - 3, y - 3, kCellW + 6, kCellH + 6}, 2,
                                palColor(Pal::ACCENT));
             }
             continue;
         }
 
         for (int s = 0; s < kDecryptionSlots; ++s)           // a row not yet reached
-            strokeRect(fb, cellX(s), y, kCellW, kCellH, 1, palColor(Pal::TRACK));
+            strokeRect(fb, {cellX(s), y, kCellW, kCellH}, 1, palColor(Pal::TRACK));
     }
 
     fb.fillRect(kBoardX, kProbeRuleY, kActiveW - kMargin - kBoardX, 1,

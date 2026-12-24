@@ -59,7 +59,8 @@ void drawMainframeRowScene(Framebuffer& fb, int beat, const SceneGround& g) {
     // enough to see them. Both go down before the ranks, so a cabinet stands on the
     // floor rather than the floor being painted across its feet.
     fb.fillRect(0, g.horizonY, kActiveW, kActiveH - g.horizonY, sceneTone(kToneFar));
-    sceneFloor(fb, g, /*seamPitch=*/28, kToneTile, kToneSeam, kToneLip);
+    sceneFloor(fb, g, kToneTile, kToneLip);
+    sceneFloorSeams(fb, g, /*seamPitch=*/28, kToneSeam);
     const Rgb565 seam = sceneTone(kToneSeam);
     for (int y = g.floorY + 14; y < kActiveH; y += 14)
         fb.fillRect(0, y, kActiveW, 1, seam);

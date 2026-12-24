@@ -100,19 +100,20 @@ int archTop(const Bay& b, int x, int springY, int apexY) {
     return springY - (springY - apexY) * (b.halfW - dx) / b.halfW;
 }
 
-void webCorner(Framebuffer& fb, int ax, int ay, int sx, int r0, int r1, uint8_t tone) {
+void webCorner(Framebuffer& fb, int ax, int ay, int sx, uint8_t tone) {
+    constexpr int kInnerR = 15, kOuterR = 30;
     const Rgb565 c = sceneTone(tone);
     const int n = static_cast<int>(sizeof(kWebDirs) / sizeof(kWebDirs[0]));
     int prev0x = 0, prev0y = 0, prev1x = 0, prev1y = 0;
     for (int i = 0; i < n; ++i) {
-        const int x0 = ax + sx * kWebDirs[i][0] * r0 / kWebDirScale;
-        const int y0 = ay + kWebDirs[i][1] * r0 / kWebDirScale;
-        const int x1 = ax + sx * kWebDirs[i][0] * r1 / kWebDirScale;
-        const int y1 = ay + kWebDirs[i][1] * r1 / kWebDirScale;
-        for (int k = 0; k <= r1; ++k)
-            fb.fillRect(ax + (x1 - ax) * k / r1, ay + (y1 - ay) * k / r1, 1, 1, c);
+        const int x0 = ax + sx * kWebDirs[i][0] * kInnerR / kWebDirScale;
+        const int y0 = ay + kWebDirs[i][1] * kInnerR / kWebDirScale;
+        const int x1 = ax + sx * kWebDirs[i][0] * kOuterR / kWebDirScale;
+        const int y1 = ay + kWebDirs[i][1] * kOuterR / kWebDirScale;
+        for (int k = 0; k <= kOuterR; ++k)
+            fb.fillRect(ax + (x1 - ax) * k / kOuterR, ay + (y1 - ay) * k / kOuterR, 1, 1, c);
         if (i) {
-            const int steps = r1;
+            const int steps = kOuterR;
             for (int k = 0; k <= steps; ++k) {
                 fb.fillRect(prev0x + (x0 - prev0x) * k / steps,
                             prev0y + (y0 - prev0y) * k / steps, 1, 1, c);
@@ -171,8 +172,8 @@ void drawSilkLodeScene(Framebuffer& fb, int beat, const SceneGround& g) {
 
     // The frame's own top corners, draped: the same construction at a size that says the
     // web has had longer than the bays have.
-    webCorner(fb, 0, 0, 1, 15, 30, kToneDrape);
-    webCorner(fb, kActiveW - 1, 0, -1, 15, 30, kToneDrape);
+    webCorner(fb, 0, 0, 1, kToneDrape);
+    webCorner(fb, kActiveW - 1, 0, -1, kToneDrape);
 
     const Rgb565 thread = sceneTone(kToneWeb);
     const Rgb565 cocoon = sceneTone(kToneCocoon);
@@ -210,7 +211,8 @@ void drawSilkLodeScene(Framebuffer& fb, int beat, const SceneGround& g) {
     fb.fillRect(slabX, slabY, slabW, kSlabH, sceneTone(kToneSlab));
     fb.fillRect(slabX, slabY, slabW, 1, lip);
 
-    sceneFloor(fb, g, /*seamPitch=*/32, kToneFlag, kToneSeam, kToneLip);
+    sceneFloor(fb, g, kToneFlag, kToneLip);
+    sceneFloorSeams(fb, g, /*seamPitch=*/32, kToneSeam);
 }
 
 }  // namespace mal

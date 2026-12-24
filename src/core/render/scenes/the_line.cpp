@@ -160,7 +160,8 @@ void drawTheLineScene(Framebuffer& fb, int beat, const SceneGround& g) {
     }
 
     // The pass itself: steel, with the seams of the gastronorm wells across it.
-    sceneFloor(fb, g, /*seamPitch=*/38, kToneSteel, kToneSeam, kToneEdge);
+    sceneFloor(fb, g, kToneSteel, kToneEdge);
+    sceneFloorSeams(fb, g, /*seamPitch=*/38, kToneSeam);
 }
 
 }  // namespace mal

@@ -28,11 +28,15 @@ const SpriteData* moveIcon(const ContentRegistry& reg, const char* id);
 // `petStage`, wrong-line (defensive; owned() is already line-scoped), or already
 // occupying a DIFFERENT slot on this pet. `AllOwned` (the picker's hold-B toggle) keeps
 // them, so a move can still be moved between slots or previewed ahead of its unlock.
+struct MoveListQuery {
+    MoveDef::Kind requiredKind;
+    Stage petStage;
+    const char* petLine;
+    int slot;
+    MoveListScope scope;
+};
 std::vector<const MoveDef*> ownedMoveList(const ContentRegistry& reg,
-                                          const MoveLoadout& load,
-                                          MoveDef::Kind requiredKind,
-                                          Stage petStage, const char* petLine,
-                                          int slot, MoveListScope scope);
+                                          const MoveLoadout& load, const MoveListQuery& q);
 
 // Selectable move rows in cursor order: one per UNLOCKED slot. (The EQUIPPED
 // divider and locked slots are shown but skipped.) Returns how many selectable rows

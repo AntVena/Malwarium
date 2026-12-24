@@ -113,8 +113,9 @@ void sceneDisc(Framebuffer& fb, int cx, int cy, int r, uint8_t tone, Pal anchor)
     }
 }
 
-void sceneSunset(Framebuffer& fb, const SceneGround& g, int cx, int cy, int r, int gap,
-                 uint8_t tone, Pal anchor) {
+void sceneSunset(Framebuffer& fb, const SceneGround& g, const SceneSun& sun, uint8_t tone,
+                 Pal anchor) {
+    const auto [cx, cy, r, gap] = sun;
     constexpr int kBites = 4;
     const Rgb565 cut = palColor(Pal::PAPER);
     sceneDisc(fb, cx, cy, r, tone, anchor);
@@ -135,25 +136,29 @@ void sceneBands(Framebuffer& fb, int y0, int y1, int bands, uint8_t from, uint8_
     }
 }
 
-void sceneSilhouette(Framebuffer& fb, const uint8_t* heights, int n, int baseY,
-                     uint8_t tone, SceneSpan span, Pal anchor) {
-    if (n <= 0) return;
+// Column `i` of `n` across `span`. Its edges are taken from the span rather than from a
+// per-column width, so a table of any length tiles it exactly instead of leaving a gap at
+// the right.
+static SceneSpan columnOf(SceneSpan span, int i, int n) {
+    const int x0 = span.x + i * span.w / n, x1 = span.x + (i + 1) * span.w / n;
+    return {x0, x1 - x0};
+}
+
+void sceneSilhouette(Framebuffer& fb, SceneStrip heights, int baseY, uint8_t tone,
+                     SceneSpan span, Pal anchor) {
     const Rgb565 c = sceneTint(tone, anchor);
-    // Column edges are taken from the span rather than from a per-column width, so a
-    // table of any length tiles it exactly instead of leaving a gap at the right.
-    for (int i = 0; i < n; ++i) {
-        const int x0 = span.x + i * span.w / n, x1 = span.x + (i + 1) * span.w / n;
-        fb.fillRect(x0, baseY - heights[i], x1 - x0, heights[i], c);
+    for (int i = 0; i < heights.n; ++i) {
+        const SceneSpan col = columnOf(span, i, heights.n);
+        fb.fillRect(col.x, baseY - heights.rows[i], col.w, heights.rows[i], c);
     }
 }
 
-void sceneOverhang(Framebuffer& fb, const uint8_t* depths, int n, int baseY,
-                   uint8_t tone, SceneSpan span, Pal anchor) {
-    if (n <= 0) return;
+void sceneOverhang(Framebuffer& fb, SceneStrip depths, int baseY, uint8_t tone,
+                   SceneSpan span, Pal anchor) {
     const Rgb565 c = sceneTint(tone, anchor);
-    for (int i = 0; i < n; ++i) {
-        const int x0 = span.x + i * span.w / n, x1 = span.x + (i + 1) * span.w / n;
-        fb.fillRect(x0, baseY, x1 - x0, depths[i], c);
+    for (int i = 0; i < depths.n; ++i) {
+        const SceneSpan col = columnOf(span, i, depths.n);
+        fb.fillRect(col.x, baseY, col.w, depths.rows[i], c);
     }
 }
 
@@ -161,15 +166,16 @@ void sceneMiddle(Framebuffer& fb, const SceneGround& g, uint8_t tone, Pal anchor
     fb.fillRect(0, g.horizonY, kActiveW, g.floorY - g.horizonY, sceneTint(tone, anchor));
 }
 
-void sceneFloor(Framebuffer& fb, const SceneGround& g, int seamPitch, uint8_t fill,
-                uint8_t seam, uint8_t edge, Pal anchor) {
-    const int h = kActiveH - g.floorY;
-    fb.fillRect(0, g.floorY, kActiveW, h, sceneTint(fill, anchor));
+void sceneFloor(Framebuffer& fb, const SceneGround& g, uint8_t fill, uint8_t edge, Pal anchor) {
+    fb.fillRect(0, g.floorY, kActiveW, kActiveH - g.floorY, sceneTint(fill, anchor));
     fb.fillRect(0, g.floorY, kActiveW, 1, sceneTint(edge, anchor));
-    if (seamPitch <= 0) return;
-    const Rgb565 s = sceneTint(seam, anchor);
-    for (int x = seamPitch / 2; x < kActiveW; x += seamPitch)
-        fb.fillRect(x, g.floorY + 1, 1, h - 1, s);
+}
+
+void sceneFloorSeams(Framebuffer& fb, const SceneGround& g, int pitch, uint8_t tone,
+                     Pal anchor) {
+    const Rgb565 c = sceneTint(tone, anchor);
+    for (int x = pitch / 2; x < kActiveW; x += pitch)
+        fb.fillRect(x, g.floorY + 1, 1, kActiveH - g.floorY - 1, c);
 }
 
 void scenePost(Framebuffer& fb, int x, int h, const SceneGround& g, uint8_t tone,

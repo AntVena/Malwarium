@@ -98,8 +98,7 @@ void drawCrtBenchScene(Framebuffer& fb, int beat, const SceneGround& g) {
     const Rgb565 bin = sceneTone(kToneBin);
     for (int x = 4; x + kBinW < kActiveW; x += kBinPitch)
         fb.fillRect(x, kShelfY - kBinH, kBinW, kBinH, bin);
-    sceneOverhang(fb, kTools, static_cast<int>(sizeof(kTools) / sizeof(kTools[0])),
-                  kShelfY + kShelfH, kToneTool);
+    sceneOverhang(fb, kTools, kShelfY + kShelfH, kToneTool);
 
     // The monitors. Case, then glass inset in it, then whatever the glass is showing:
     // in that order, so a tube is a hole in a shell rather than a rectangle beside one.
@@ -138,7 +137,8 @@ void drawCrtBenchScene(Framebuffer& fb, int beat, const SceneGround& g) {
     // The front takes its own tone rather than the shells': a monitor has to stand out
     // from the wall behind it AND from the bench under it, and one number cannot do both.
     sceneMiddle(fb, g, kToneFront);
-    sceneFloor(fb, g, /*seamPitch=*/52, kToneBench, kToneSeam, kToneLip);
+    sceneFloor(fb, g, kToneBench, kToneLip);
+    sceneFloorSeams(fb, g, /*seamPitch=*/52, kToneSeam);
 
     // The iron in its stand. Two uprights, the cradle between them, the barrel lying in
     // it, and the tip: the whole of the scene's warmth, and four pixels of it.

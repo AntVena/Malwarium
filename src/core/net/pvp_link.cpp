@@ -90,14 +90,14 @@ size_t frameSize(PvpFrameType type) {
 // fighter), differing only in which side of the handshake they are. An ACCEPT's flag
 // pair is always zero.
 size_t encodeOffer(PvpFrameType type, uint32_t session, const PvpFighter& f, uint32_t coin,
-                   uint32_t flagNonce, uint32_t flagProof, uint8_t* out, size_t cap) {
+                   const PvpStake& stake, uint8_t* out, size_t cap) {
     if (!out || cap < kPvpInviteSize) return 0;
     std::memset(out, 0, kPvpInviteSize);
     size_t o = writeHeader(out, type, session);
     out[o++] = kPvpRulesVersion;
     writeU32(out + o, coin);
-    writeU32(out + o + 4, flagNonce);
-    writeU32(out + o + 8, flagNonce ? flagProof : 0);
+    writeU32(out + o + 4, stake.nonce);
+    writeU32(out + o + 8, stake.any() ? stake.proof : 0);
     writeFighter(out + o + 12, f);
     return kPvpInviteSize;
 }
@@ -105,14 +105,13 @@ size_t encodeOffer(PvpFrameType type, uint32_t session, const PvpFighter& f, uin
 }  // namespace
 
 size_t encodePvpInvite(uint32_t session, const PvpFighter& f, uint32_t coinCommit,
-                       uint32_t flagNonce, uint32_t flagProof, uint8_t* out, size_t cap) {
-    return encodeOffer(PvpFrameType::Invite, session, f, coinCommit, flagNonce, flagProof,
-                       out, cap);
+                       const PvpStake& stake, uint8_t* out, size_t cap) {
+    return encodeOffer(PvpFrameType::Invite, session, f, coinCommit, stake, out, cap);
 }
 
 size_t encodePvpAccept(uint32_t session, const PvpFighter& f, uint32_t coin, uint8_t* out,
                        size_t cap) {
-    return encodeOffer(PvpFrameType::Accept, session, f, coin, 0, 0, out, cap);
+    return encodeOffer(PvpFrameType::Accept, session, f, coin, {}, out, cap);
 }
 
 size_t encodePvpDecline(uint32_t session, PvpDeclineReason reason, uint8_t* out,
@@ -171,8 +170,8 @@ bool decodePvpFrame(const uint8_t* in, size_t len, PvpFrame* out) {
         case PvpFrameType::Accept:
             f.rules = in[kOffBody];
             f.coin = readU32(in + kOffBody + 1);
-            f.flagNonce = type == PvpFrameType::Invite ? readU32(in + kOffBody + 5) : 0;
-            f.flagProof = f.flagNonce ? readU32(in + kOffBody + 9) : 0;
+            f.stake.nonce = type == PvpFrameType::Invite ? readU32(in + kOffBody + 5) : 0;
+            f.stake.proof = f.stake.any() ? readU32(in + kOffBody + 9) : 0;
             readFighter(in + kOffBody + 13, &f.fighter);
             break;
         case PvpFrameType::Decline: {

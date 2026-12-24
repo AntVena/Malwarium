@@ -54,7 +54,7 @@ void drawFreeCell(Framebuffer& fb, int i) {
 }
 void drawHollowCell(Framebuffer& fb, int i, Rgb565 c) {
     drawFreeCell(fb, i);
-    strokeRect(fb, cellX(i), cellY(i), kCellW, kCellH, 1, c);
+    strokeRect(fb, {cellX(i), cellY(i), kCellW, kCellH}, 1, c);
 }
 void drawSolidCell(Framebuffer& fb, int i, Rgb565 c) {
     fb.fillRect(cellX(i), cellY(i), kCellW, kCellH, c);

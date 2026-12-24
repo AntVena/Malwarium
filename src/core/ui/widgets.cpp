@@ -139,7 +139,7 @@ void drawSubGrid(Framebuffer& fb, int x, int y, int w, int h, const bool lit[9],
     }
 }
 
-void drawGauge(Framebuffer& fb, const GaugeBox& box, const GaugeReading& reading, int beat) {
+void drawGauge(Framebuffer& fb, const Rect& box, const GaugeReading& reading, int beat) {
     const auto [x, y, w, h] = box;
     const auto [value, zone, ink, pulse] = reading;
     const int cells = 10;
@@ -192,7 +192,7 @@ void drawGauge(Framebuffer& fb, const GaugeBox& box, const GaugeReading& reading
             fb.fillRect(cx, y, iw, h, c);
         } else {
             // Empty cell: thin outline so the count reads without colour.
-            strokeRect(fb, cx, y, iw, h, 1, dimCol);
+            strokeRect(fb, {cx, y, iw, h}, 1, dimCol);
         }
     }
 }
@@ -219,7 +219,7 @@ void drawCarePips(Framebuffer& fb, int x, int y, int mistakes, PulsePhase pulse)
         if (filled) {
             fb.fillRect(cx, y, pip, pip, c);
         } else {                            // empty pip: outline (shape carries it)
-            strokeRect(fb, cx, y, pip, pip, 1, c);
+            strokeRect(fb, {cx, y, pip, pip}, 1, c);
         }
         cx += pip + gap;
     }
@@ -231,7 +231,7 @@ static int barFillW(const Rect& bar, float t) {
 
 void drawProgressBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c) {
     // Outline frame: the empty track stays readable in grayscale.
-    strokeRect(fb, bar.x, bar.y, bar.w, bar.h, 1, palColor(Pal::INK_DIM));
+    strokeRect(fb, bar, 1, palColor(Pal::INK_DIM));
     // Fill from the left, inset 1px inside the frame.
     const int fillW = barFillW(bar, t);
     if (fillW > 0) fb.fillRect(bar.x + 1, bar.y + 1, fillW, bar.h - 2, c);
@@ -266,7 +266,8 @@ void drawRowCursor(Framebuffer& fb, int x, int y, Rgb565 c) {
     }
 }
 
-void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c) {
+void strokeRect(Framebuffer& fb, const Rect& r, int t, Rgb565 c) {
+    const auto [x, y, w, h] = r;
     fb.fillRect(x, y, w, t, c);
     fb.fillRect(x, y + h - t, w, t, c);
     fb.fillRect(x, y, t, h, c);

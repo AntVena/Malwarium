@@ -131,7 +131,8 @@ void drawShiboleet(Framebuffer& fb, const GuardianView& g, const RiddleView& r) 
         // line, so a travelling row here would only ever mean a row that should have
         // failed the gate.
         drawTextMarquee(fb, {kMargin + kRiddleReplyIndent, y, kRiddleReplyW},
-                        {r.replies && r.replies[i] ? r.replies[i] : "", on ? palColor(Pal::ACCENT) : palColor(Pal::INK)},
+                        {r.replies && r.replies[i] ? r.replies[i] : "",
+                         on ? palColor(Pal::ACCENT) : palColor(Pal::INK)},
                         /*beat=*/0, Overflow::Clip);
     }
 
@@ -173,8 +174,8 @@ void drawMeetingChrome(Framebuffer& fb, const GuardianView& g, const char* banne
     // the same kind of thing the pet is. It is drawn before the words because it is what
     // the words are coming out of.
     if (g.swarm)
-        drawSwarm(fb, *g.swarm, kMeetCellX, kMeetCellY, kGuardianCellW, kGuardianCellH,
-                  tone, palColor(Pal::INK_DIM));
+        drawSwarm(fb, *g.swarm, {kMeetCellX, kMeetCellY, kGuardianCellW, kGuardianCellH},
+                  {tone, palColor(Pal::INK_DIM)});
 
     // What the pet can SEE, and the only plain-language thing above the rule. Dim and
     // unquoted, so it never reads as speech: it is what the guardian is doing.

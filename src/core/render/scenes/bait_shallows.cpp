@@ -101,7 +101,7 @@ void drawBaitShallowsScene(Framebuffer& fb, int beat, const SceneGround& g) {
     fb.fillRect(kLureX, lureY + kLureH + 5, 3, 1, hook);
     fb.fillRect(kLureX, lureY + kLureH + 2, 1, 3, hook);
 
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneBed, kToneBed, kToneBedLip);
+    sceneFloor(fb, g, kToneBed, kToneBedLip);
 }
 
 }  // namespace mal

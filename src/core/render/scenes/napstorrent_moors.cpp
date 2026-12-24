@@ -131,11 +131,8 @@ void drawNapstorrentMoorsScene(Framebuffer& fb, int beat, const SceneGround& g) 
 
     // The overcast, and the moor and keep standing on the horizon under it.
     sceneGlow(fb, g, kGlowUp, kToneGlow);
-    sceneSilhouette(fb, kMoorline,
-                    static_cast<int>(sizeof(kMoorline) / sizeof(kMoorline[0])),
-                    g.horizonY, kToneMoor);
-    sceneSilhouette(fb, kKeepHill, static_cast<int>(sizeof(kKeepHill)), g.horizonY,
-                    kToneMoor, kKeepAt);
+    sceneSilhouette(fb, kMoorline, g.horizonY, kToneMoor);
+    sceneSilhouette(fb, kKeepHill, g.horizonY, kToneMoor, kKeepAt);
     fb.fillRect(kKeepSlitX, g.horizonY - kKeepSlitDrop, 1, 3, sceneTone(kToneWindowLit));
 
     // Where the count has got to: which thread the worm is crossing and how far along
@@ -184,7 +181,7 @@ void drawNapstorrentMoorsScene(Framebuffer& fb, int beat, const SceneGround& g) 
                     kMist[i].w, 1, mist);
 
     // The causeway: laid stone, its far lip lit, the cable along it.
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneStone, kToneJoint, kToneLip);
+    sceneFloor(fb, g, kToneStone, kToneLip);
     const Rgb565 joint = sceneTone(kToneJoint);
     for (int c = 0, y = g.floorY + 1; y < kActiveH; ++c, y += kCourseH) {
         if (c > 0) fb.fillRect(0, y, kActiveW, 1, joint);

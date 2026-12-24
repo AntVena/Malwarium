@@ -69,9 +69,7 @@ void drawCastleRapidscareScene(Framebuffer& fb, int, const SceneGround& g) {
     const int headY = sceneSkyY(g, kWallTopUp);
     const int faceY = headY + kMerlonH;
     fb.fillRect(0, faceY, kActiveW, g.floorY - faceY, sceneTone(kToneWall));
-    sceneSilhouette(fb, kCrenellation,
-                    static_cast<int>(sizeof(kCrenellation) / sizeof(kCrenellation[0])),
-                    faceY, kToneMerlon);
+    sceneSilhouette(fb, kCrenellation, faceY, kToneMerlon);
 
     const Rgb565 course = sceneTone(kToneCourse);
     for (int y = faceY + kCoursePitch; y < g.floorY; y += kCoursePitch)
@@ -87,15 +85,15 @@ void drawCastleRapidscareScene(Framebuffer& fb, int, const SceneGround& g) {
     // thing overhead is holding itself up rather than standing on something.
     const int gateY = g.floorY - kGateH;
     fb.fillRect(kGateX, gateY, kGateW, kGateH, sceneTone(kToneGate));
-    sceneOverhang(fb, kTeeth, static_cast<int>(sizeof(kTeeth) / sizeof(kTeeth[0])),
-                  gateY, kTonePortcullis, {kGateX, kGateW});
+    sceneOverhang(fb, kTeeth, gateY, kTonePortcullis, {kGateX, kGateW});
     const Rgb565 bars = sceneTone(kTonePortcullis);
     for (int x = kGateX; x < kGateX + kGateW; x += 6)
         fb.fillRect(x, gateY, kToothW, 4, bars);
 
     // Flagstones: the widest seam pitch in the set, which is what a floor made of
     // metre-wide slabs looks like once the far edge is lit.
-    sceneFloor(fb, g, /*seamPitch=*/38, kToneFlag, kToneSeam, kToneLip);
+    sceneFloor(fb, g, kToneFlag, kToneLip);
+    sceneFloorSeams(fb, g, /*seamPitch=*/38, kToneSeam);
 }
 
 }  // namespace mal

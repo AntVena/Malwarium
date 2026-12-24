@@ -165,11 +165,11 @@ void test_a_degenerate_flock_is_harmless() {
 
     mal::Framebuffer fb(kActiveW, kActiveH);
     fb.clear(palColor(mal::Pal::PAPER));
-    drawSwarm(fb, mal::swarmViewOf(f), 10, 10, kW, kH, palColor(mal::Pal::ACCENT),
-              palColor(mal::Pal::INK_DIM));
+    drawSwarm(fb, mal::swarmViewOf(f), {10, 10, kW, kH},
+              {palColor(mal::Pal::ACCENT), palColor(mal::Pal::INK_DIM)});
     mal::SwarmView empty;
-    drawSwarm(fb, empty, 10, 10, kW, kH, palColor(mal::Pal::ACCENT),
-              palColor(mal::Pal::INK_DIM));
+    drawSwarm(fb, empty, {10, 10, kW, kH},
+              {palColor(mal::Pal::ACCENT), palColor(mal::Pal::INK_DIM)});
 }
 
 // THE draw's containment gate, and the one the model's own cannot cover: a STREAK reaches
@@ -181,8 +181,8 @@ void test_the_swarm_draws_only_inside_its_cell() {
     for (mal::FlockMood mood : kAllMoods) {
         const mal::Flock f = settled(mood, 5);
         fb.clear(palColor(mal::Pal::PAPER));
-        drawSwarm(fb, mal::swarmViewOf(f), cx, cy, kW, kH, palColor(mal::Pal::ACCENT),
-                  palColor(mal::Pal::INK_DIM));
+        drawSwarm(fb, mal::swarmViewOf(f), {cx, cy, kW, kH},
+                  {palColor(mal::Pal::ACCENT), palColor(mal::Pal::INK_DIM)});
         const mal::Rgb565 paper = palColor(mal::Pal::PAPER);
         for (int y = 0; y < kActiveH; ++y)
             for (int x = 0; x < kActiveW; ++x) {
@@ -200,8 +200,8 @@ void test_the_swarm_is_visible_in_every_mood() {
     for (mal::FlockMood mood : kAllMoods) {
         const mal::Flock f = settled(mood, 3);
         fb.clear(palColor(mal::Pal::PAPER));
-        drawSwarm(fb, mal::swarmViewOf(f), 20, 20, kW, kH, palColor(mal::Pal::ACCENT),
-                  palColor(mal::Pal::INK_DIM));
+        drawSwarm(fb, mal::swarmViewOf(f), {20, 20, kW, kH},
+                  {palColor(mal::Pal::ACCENT), palColor(mal::Pal::INK_DIM)});
         int lit = 0;
         for (int y = 20; y < 20 + kH; ++y)
             for (int x = 20; x < 20 + kW; ++x)

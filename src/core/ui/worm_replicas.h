@@ -35,13 +35,18 @@ constexpr int kReplicaSlotW = 30;
 // fight passes its own: the combat stage picks a SHOT per pairing (CombatStage,
 // ui/combat_screen.h), and a copy drawn at the habitat's scale on a wide-shot stage
 // would stand taller than the worm that made it.
-inline void drawReplica(Framebuffer& fb, const SpriteData& s, int frame, int cx,
-                        int shelfY, int num = kScaleNum, int den = kScaleDen,
-                        Mirror mirror = Mirror::None) {
-    const int w = s.frameW * num / den;
-    const int h = s.h * num / den;
-    drawSpriteUpscaled(fb, {s, frame, cx - w / 2, shelfY - h, num, den, /*row=*/0,
-                            mirror});
+struct SeatedReplica {
+    const SpriteData& sprite;
+    int frame;
+    int cx, shelfY;
+    int num = kScaleNum, den = kScaleDen;
+    Mirror mirror = Mirror::None;
+};
+inline void drawReplica(Framebuffer& fb, const SeatedReplica& r) {
+    const int w = r.sprite.frameW * r.num / r.den;
+    const int h = r.sprite.h * r.num / r.den;
+    drawSpriteUpscaled(fb, {r.sprite, r.frame, r.cx - w / 2, r.shelfY - h, r.num, r.den,
+                            /*row=*/0, r.mirror});
 }
 
 }  // namespace mal

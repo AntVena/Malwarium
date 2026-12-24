@@ -97,7 +97,7 @@ void drawLifetimeMark(Framebuffer& fb, int x, int y, LifetimeMark m) {
         fb.fillRect(x, top, w, h, palColor(Pal::ACCENT));
         return;
     }
-    strokeRect(fb, x, top, w, h, 1, palColor(Pal::INK_DIM));
+    strokeRect(fb, {x, top, w, h}, 1, palColor(Pal::INK_DIM));
 }
 
 void drawRarityPips(Framebuffer& fb, int x, int y, ItemDef::Rarity r) {

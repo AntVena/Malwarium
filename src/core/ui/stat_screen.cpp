@@ -41,14 +41,13 @@ void statHeader(Framebuffer& fb, const char* title, StatPager pager) {
     }
 }
 
-void vitalsRow(Framebuffer& fb, int y, const char* label, int value, Zone zone,
-               GaugeInk ink, PulsePhase pulse, int beat) {
+void vitalsRow(Framebuffer& fb, int y, const char* label, const GaugeReading& r, int beat) {
     drawText(fb, kLabelX, y + 2, label, palColor(Pal::INK));
-    drawGauge(fb, {kGaugeX, y, kGaugeW, kGaugeH}, {value, zone, ink, pulse}, beat);
+    drawGauge(fb, {kGaugeX, y, kGaugeW, kGaugeH}, r, beat);
     char num[8];
-    std::snprintf(num, sizeof(num), "%3d", value);
+    std::snprintf(num, sizeof(num), "%3d", r.value);
     // Critical numerics tint hot too (dual-coded with the gauge).
-    Rgb565 nc = (zone == Zone::Critical) ? palColor(Pal::HOT) : palColor(Pal::INK);
+    Rgb565 nc = (r.zone == Zone::Critical) ? palColor(Pal::HOT) : palColor(Pal::INK);
     drawText(fb, kNumX, y + 2, num, nc);
 }
 
@@ -285,10 +284,9 @@ void drawStatScreen(Framebuffer& fb, const PetModel& m, const StatScreenView& v)
     // Three vitals gauges. The first is the Hunger stat, labelled FED because the
     // number counts how full the pet is: "HUNGER 80" reads as starving to anyone who
     // has not been told otherwise, and FED and HAPPY both read more-is-better.
-    vitalsRow(fb, 74, "FED", m.hunger(), m.hungerZone(), GaugeInk::Zone, pulse, v.beat);
-    vitalsRow(fb, 96, "FRAG", m.fragmentation(), m.fragZone(), GaugeInk::FragRamp, pulse,
-              v.beat);
-    vitalsRow(fb, 118, "HAPPY", m.happiness(), m.happyZone(), GaugeInk::Zone, pulse, v.beat);
+    vitalsRow(fb, 74, "FED", {m.hunger(), m.hungerZone(), GaugeInk::Zone, pulse}, v.beat);
+    vitalsRow(fb, 96, "FRAG", {m.fragmentation(), m.fragZone(), GaugeInk::FragRamp, pulse}, v.beat);
+    vitalsRow(fb, 118, "HAPPY", {m.happiness(), m.happyZone(), GaugeInk::Zone, pulse}, v.beat);
 
     drawCareRow(fb, 146, m, pulse);
     drawEvolveRow(fb, 168, v);

@@ -24,7 +24,7 @@ void test_pvp_frame_round_trip() {
     uint8_t buf[kPvpFrameCap];
     PvpFrame out;
 
-    CHECK(encodePvpInvite(0xDEADBEEF, f, 0, 0, 0, buf, sizeof(buf)) == kPvpInviteSize);
+    CHECK(encodePvpInvite(0xDEADBEEF, f, 0, {}, buf, sizeof(buf)) == kPvpInviteSize);
     CHECK(decodePvpFrame(buf, kPvpInviteSize, &out));
     CHECK(out.type == PvpFrameType::Invite);
     CHECK(out.session == 0xDEADBEEF);
@@ -76,7 +76,7 @@ void test_pvp_frame_round_trip() {
     CHECK(encodePeerHello(hello, beacon, sizeof(beacon)) == kPeerHelloSize);
     CHECK(!decodePvpFrame(beacon, kPeerHelloSize, &out));
     PeerHello back;
-    CHECK(encodePvpInvite(1, f, 0, 0, 0, buf, sizeof(buf)) == kPvpInviteSize);
+    CHECK(encodePvpInvite(1, f, 0, {}, buf, sizeof(buf)) == kPvpInviteSize);
     CHECK(!decodePeerHello(buf, kPvpInviteSize, &back));
 }
 
@@ -544,12 +544,12 @@ void test_pvp_unanswered_challenge_times_out() {
 // line saying why.
 void test_pvp_session_opens_whole_and_is_gone_when_it_ends() {
     const uint8_t mac[6] = {0x02, 0, 0, 0, 0, 0x07};
-    PvpSession s = PvpSession::opened(PvpPhase::Inviting, 9, 7, mac, "", true, 100);
+    PvpSession s = PvpSession::opened(PvpPhase::Inviting, 9, {7, mac, ""}, true, 100);
     CHECK(s.phase == PvpPhase::Inviting && s.challenger && s.host && s.id == 9);
     CHECK(std::strcmp(s.peerTag, "UNKNOWN OP") == 0 && s.phaseStartMs == 100);
     s.enter(PvpPhase::Arming, 250);
     CHECK(s.phase == PvpPhase::Arming && s.phaseStartMs == 250);
-    CHECK(!PvpSession::opened(PvpPhase::Invited, 9, 7, mac, "OP", false, 0).challenger);
+    CHECK(!PvpSession::opened(PvpPhase::Invited, 9, {7, mac, "OP"}, false, 0).challenger);
 
     const uint8_t macA[6] = {0x02, 0, 0, 0, 0, 0x01};
     const uint8_t macB[6] = {0x02, 0, 0, 0, 0, 0x02};

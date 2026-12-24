@@ -906,12 +906,12 @@ void test_expl_nested_row_helpers() {
     bool cleared[N] = {}, boss[N] = {};
     bool area[kExplSectors] = {};
     // Fresh: area 0 open (all 5 subs OPEN/selectable); area 1 locked (subs LOCKED).
-    CHECK(explRowState(kFirstArea, area, cleared, boss, -1, -1) ==
+    CHECK(explRowState(kFirstArea, {area, cleared, boss, -1, -1}) ==
           ExplRowState::AreaProgress);
     for (int r = kFirstArea + 1; r <= kFirstArea + kExplSubAreas; ++r)
-        CHECK(explRowState(r, area, cleared, boss, -1, -1) == ExplRowState::SubOpen);
-    CHECK(explRowState(kArea1, area, cleared, boss, -1, -1) == ExplRowState::AreaLocked);
-    CHECK(explRowState(kArea1 + 1, area, cleared, boss, -1, -1) == ExplRowState::SubLocked);
+        CHECK(explRowState(r, {area, cleared, boss, -1, -1}) == ExplRowState::SubOpen);
+    CHECK(explRowState(kArea1, {area, cleared, boss, -1, -1}) == ExplRowState::AreaLocked);
+    CHECK(explRowState(kArea1 + 1, {area, cleared, boss, -1, -1}) == ExplRowState::SubLocked);
     CHECK(!explRowSelectable(ExplRowState::AreaLocked));
     CHECK(!explRowSelectable(ExplRowState::AreaProgress));
     CHECK(!explRowSelectable(ExplRowState::SubLocked));
@@ -919,41 +919,41 @@ void test_expl_nested_row_helpers() {
 
     // Arm sub-area 1 → EXPLORING; unlock its boss → FIGHT BOSS (priority); clear it →
     // CLEARED but RE-FARMABLE. (row 2 = area 0, sub 0; flat index 0.)
-    CHECK(explRowState(kFirstArea + 1, area, cleared, boss, 0, 0) == ExplRowState::SubExploring);
+    CHECK(explRowState(kFirstArea + 1, {area, cleared, boss, 0, 0}) == ExplRowState::SubExploring);
     boss[0] = true;
-    CHECK(explRowState(kFirstArea + 1, area, cleared, boss, 0, 0) == ExplRowState::SubBossReady);
+    CHECK(explRowState(kFirstArea + 1, {area, cleared, boss, 0, 0}) == ExplRowState::SubBossReady);
     boss[0] = false; cleared[0] = true;
-    CHECK(explRowState(kFirstArea + 1, area, cleared, boss, -1, -1) == ExplRowState::SubCleared);
+    CHECK(explRowState(kFirstArea + 1, {area, cleared, boss, -1, -1}) == ExplRowState::SubCleared);
     CHECK(explRowSelectable(ExplRowState::SubCleared));   // re-armable to FARM
     // A cleared sub that is the ARMED sub reads EXPLORING (which one you're farming),
     // and cleared wins over a still-set boss-unlock flag (no FIGHT BOSS on a done sub).
-    CHECK(explRowState(kFirstArea + 1, area, cleared, boss, 0, 0) == ExplRowState::SubExploring);
+    CHECK(explRowState(kFirstArea + 1, {area, cleared, boss, 0, 0}) == ExplRowState::SubExploring);
     boss[0] = true;
-    CHECK(explRowState(kFirstArea + 1, area, cleared, boss, -1, -1) == ExplRowState::SubCleared);
+    CHECK(explRowState(kFirstArea + 1, {area, cleared, boss, -1, -1}) == ExplRowState::SubCleared);
     boss[0] = false;
 
     // All 5 sub-areas cleared → area 0 header is AREA-BOSS ready (selectable).
     for (int s = 0; s < kExplSubAreas; ++s) cleared[s] = true;
-    CHECK(explRowState(kFirstArea, area, cleared, boss, -1, -1) == ExplRowState::AreaBossReady);
+    CHECK(explRowState(kFirstArea, {area, cleared, boss, -1, -1}) == ExplRowState::AreaBossReady);
     CHECK(explRowSelectable(ExplRowState::AreaBossReady));
     // Clear the area → header CLEARED (inert); area 1 opens (its subs become OPEN).
     // The area-0 sub rows stay CLEARED but SELECTABLE: a fully-cleared area is still a
     // farmable training ground.
     area[0] = true;
-    CHECK(explRowState(kFirstArea, area, cleared, boss, -1, -1) == ExplRowState::AreaCleared);
-    CHECK(explRowState(kFirstArea + 1, area, cleared, boss, -1, -1) == ExplRowState::SubCleared);
-    CHECK(explRowSelectable(explRowState(kFirstArea + 1, area, cleared, boss, -1, -1)));
-    CHECK(explRowState(kArea1, area, cleared, boss, -1, -1) == ExplRowState::AreaProgress);
-    CHECK(explRowState(kArea1 + 1, area, cleared, boss, -1, -1) == ExplRowState::SubOpen);
+    CHECK(explRowState(kFirstArea, {area, cleared, boss, -1, -1}) == ExplRowState::AreaCleared);
+    CHECK(explRowState(kFirstArea + 1, {area, cleared, boss, -1, -1}) == ExplRowState::SubCleared);
+    CHECK(explRowSelectable(explRowState(kFirstArea + 1, {area, cleared, boss, -1, -1})));
+    CHECK(explRowState(kArea1, {area, cleared, boss, -1, -1}) == ExplRowState::AreaProgress);
+    CHECK(explRowState(kArea1 + 1, {area, cleared, boss, -1, -1}) == ExplRowState::SubOpen);
 
     // DeepWeb Dive (row 0): LOCKED until EVERY area is cleared, then OPEN
     // (> DIVE, selectable); DIVING when armed (exploringSector == kDeepWebSector).
-    CHECK(explRowState(kDwRow, area, cleared, boss, -1, -1) == ExplRowState::EndlessLocked);
+    CHECK(explRowState(kDwRow, {area, cleared, boss, -1, -1}) == ExplRowState::EndlessLocked);
     CHECK(!explRowSelectable(ExplRowState::EndlessLocked));
     for (int a = 0; a < kExplSectors; ++a) area[a] = true;       // beat the whole game
-    CHECK(explRowState(kDwRow, area, cleared, boss, -1, -1) == ExplRowState::EndlessOpen);
+    CHECK(explRowState(kDwRow, {area, cleared, boss, -1, -1}) == ExplRowState::EndlessOpen);
     CHECK(explRowSelectable(ExplRowState::EndlessOpen));
-    CHECK(explRowState(kDwRow, area, cleared, boss, kDeepWebSector, 0) ==
+    CHECK(explRowState(kDwRow, {area, cleared, boss, kDeepWebSector, 0}) ==
           ExplRowState::EndlessRunning);
     CHECK(explRowSelectable(ExplRowState::EndlessRunning));
 }

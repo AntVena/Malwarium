@@ -60,7 +60,7 @@ void drawGridHorizonScene(Framebuffer& fb, int beat, const SceneGround& g) {
     // back to `paper`, so what is left is the half a sun at dusk actually shows. The
     // bites are horizontal and WIDEN downward, even bites would be a striped circle,
     // and a striped circle is a beach ball.
-    sceneSunset(fb, g, kActiveW / 2, g.horizonY, kSunR, kSunGap, kToneSun, kNear);
+    sceneSunset(fb, g, {kActiveW / 2, g.horizonY, kSunR, kSunGap}, kToneSun, kNear);
     sceneGlow(fb, g, /*up=*/40, kToneHaze, kFar);
 
     // The palms, standing on the horizon in the far token. Each frond is walked out one

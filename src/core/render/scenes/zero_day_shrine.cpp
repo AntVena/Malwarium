@@ -38,7 +38,6 @@ constexpr uint8_t kSpringUp = 150;
 
 constexpr uint8_t kDrips[] = {7, 12, 5, 16, 9, 4, 13, 6, 18, 8, 3, 11,
                               15, 6, 9, 4, 14, 7, 10, 5, 17, 8, 4, 12};
-constexpr int kDripN = static_cast<int>(sizeof(kDrips) / sizeof(kDrips[0]));
 
 // Four bays cut through the wall, by centre. The altar stands in the third, off-centre,
 // where nothing a screen draws over this will sit on top of it.
@@ -73,7 +72,7 @@ void drawZeroDayShrineScene(Framebuffer& fb, int beat, const SceneGround& g) {
     // to hang.
     const int wallTop = springY - kBayHalf - 10;
     fb.fillRect(0, wallTop, kActiveW, g.floorY - wallTop, sceneTint(kToneWall, kStone));
-    sceneOverhang(fb, kDrips, kDripN, roofY, kToneDrip, {}, kStone);
+    sceneOverhang(fb, kDrips, roofY, kToneDrip, {}, kStone);
 
     // The bays, cut back out of the wall: an arched opening is a hole, so it is drawn as
     // one rather than as two piers that happen to leave a gap.
@@ -117,7 +116,8 @@ void drawZeroDayShrineScene(Framebuffer& fb, int beat, const SceneGround& g) {
         fb.fillRect(cx - half + sceneDrift(beat, y, half * 2), y, 2, 1, mote);
     }
 
-    sceneFloor(fb, g, /*seamPitch=*/56, kToneFloor, kToneSeam, kToneEdge, kStone);
+    sceneFloor(fb, g, kToneFloor, kToneEdge, kStone);
+    sceneFloorSeams(fb, g, /*seamPitch=*/56, kToneSeam, kStone);
 
     // Where the beam lands, spread across the floor in front of the dais.
     const Rgb565 pool = sceneTint(kTonePool, kLight);

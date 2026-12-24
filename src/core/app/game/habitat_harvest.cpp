@@ -38,8 +38,14 @@ constexpr uint8_t kPulseLightAlpha = 140;
 
 // One digit, scanline by scanline, each row sheared sideways or dropped by `tear`
 // (0 clean, 255 at the pet). The rolls change every beat so a torn digit flickers.
-void drawTornDigit(Framebuffer& fb, int x, int y, char digit, Rgb565 color, int tear,
-                   uint32_t seed) {
+struct TornDigit {
+    char digit;
+    Rgb565 color;
+    int tear;
+    uint32_t seed;
+};
+void drawTornDigit(Framebuffer& fb, int x, int y, const TornDigit& d) {
+    const auto [digit, color, tear, seed] = d;
     const uint8_t* g = fontGlyph(digit);
     for (int r = 0; r < kFontH; ++r) {
         const uint32_t h = dissolveHash(static_cast<int>(seed), r);
@@ -75,7 +81,7 @@ void HomeHabitat::drawHarvestStreams(Framebuffer& fb, int petCx, int petCy, int 
             const Rgb565 color = ((beat + i + k) & 1) ? light : green;
             const int x = petCx + static_cast<int>(ca * d) - kFontW / 2;
             const int y = petCy + static_cast<int>(sa * d) - kFontH / 2;
-            drawTornDigit(fb, x, y, digit, color, tear, dissolveHash(i * 17 + k, beat));
+            drawTornDigit(fb, x, y, {digit, color, tear, dissolveHash(i * 17 + k, beat)});
         }
     }
 }

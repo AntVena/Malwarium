@@ -136,9 +136,10 @@ void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& str
     }
 }
 
-void drawPetAbsorbing(Framebuffer& fb, const SpriteData* pet, int petCx, int petCy,
-                      const SpriteData* glyph, Rgb565 tint, AbsorbPhase phase,
-                      int beat) {
+void drawPetAbsorbing(Framebuffer& fb, const SeatedEater& eater, const AbsorbedGlyph& food,
+                      AbsorbPhase phase, int beat) {
+    const auto [pet, petCx, petCy] = eater;
+    const auto [glyph, tint] = food;
     const int petW = pet ? pet->frameW * kScaleNum / kScaleDen : 0;
     const int petH = pet ? pet->h * kScaleNum / kScaleDen : 0;
     const int petX = petCx - petW / 2;

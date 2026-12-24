@@ -77,8 +77,9 @@ void blendLine(Framebuffer& fb, int x0, int y0, int x1, int y1, Rgb565 c, uint8_
 
 }  // namespace
 
-void drawSwarm(Framebuffer& fb, const SwarmView& v, int x, int y, int w, int h,
-               Rgb565 core, Rgb565 fringe) {
+void drawSwarm(Framebuffer& fb, const SwarmView& v, const Rect& cell, SwarmInk ink) {
+    const auto [x, y, w, h] = cell;
+    const auto [core, fringe] = ink;
     if (v.n <= 0 || w <= 0 || h <= 0) return;
 
     // The cell is a hard edge. The model bounces its boids off its own walls, but a

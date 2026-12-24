@@ -75,8 +75,7 @@ void drawCirrusDeckScene(Framebuffer& fb, int beat, const SceneGround& g) {
     fb.fillRect(trailX, trailY, kTrailW, 1, sceneTone(kToneContrail));
     fb.fillRect(trailX - kTrailW / 3, trailY + 1, kTrailW, 1, sceneTone(kToneHighSky + 24));
 
-    sceneSilhouette(fb, kHeads, static_cast<int>(sizeof(kHeads) / sizeof(kHeads[0])),
-                    g.horizonY, kToneThunder);
+    sceneSilhouette(fb, kHeads, g.horizonY, kToneThunder);
 
     // The billows go down FIRST and the deck is banded over them, so all that survives
     // of each disc is the crown standing above the lip. Painted the other way round, a

@@ -98,8 +98,8 @@ void Game::sendPvpPending() {
     size_t n = 0;
     switch (p.phase) {
         case PvpPhase::Inviting:
-            n = encodePvpInvite(p.id, p.local, pvpCoinCommit(p.coin, p.id), p.flagNonce,
-                                p.flagProof, buf, sizeof(buf));
+            n = encodePvpInvite(p.id, p.local, pvpCoinCommit(p.coin, p.id), p.stake,
+                                buf, sizeof(buf));
             if (n) queuePvpFrame(p.peerMac, buf, n);
             break;
         case PvpPhase::Arming:
@@ -193,7 +193,7 @@ bool Game::pvpChallenge(uint64_t key) {
     uint8_t mac[6];
     unpackPeerKey(key, mac);
     lcgAdvance(rng_);
-    pvp_ = PvpSession::opened(PvpPhase::Inviting, rng_ ? rng_ : 1u, key, mac, live->tag,
+    pvp_ = PvpSession::opened(PvpPhase::Inviting, rng_ ? rng_ : 1u, {key, mac, live->tag},
                               pvpHostIsLocal(localRadioKey(), key), nowMs_);
     pvp_->local = local;
     lcgAdvance(rng_);
@@ -203,8 +203,7 @@ bool Game::pvpChallenge(uint64_t key) {
     uint64_t bssid = 0;
     if (peerFlagOpen(key, &bssid)) {
         pvp_->flagBssid = bssid;
-        pvp_->flagNonce = live->flagNonce;
-        pvp_->flagProof = flagProof(bssid, live->flagNonce, pvp_->id);
+        pvp_->stake = {live->flagNonce, flagProof(bssid, live->flagNonce, pvp_->id)};
     }
     pvpStatus_[0] = '\0';
     sendPvpPending();
@@ -330,14 +329,13 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
         sendPvpDecline(mac, f.session, PvpDeclineReason::FlagGone);
         return false;
     }
-    pvp_ = PvpSession::opened(PvpPhase::Invited, f.session, key, mac, f.fighter.tag,
+    pvp_ = PvpSession::opened(PvpPhase::Invited, f.session, {key, mac, f.fighter.tag},
                               pvpHostIsLocal(localRadioKey(), key), nowMs_);
     pvp_->remote = f.fighter;
     pvp_->remoteCoin = f.coin;
     if (f.staked()) {
         pvp_->flagBssid = flag_->bssid;
-        pvp_->flagNonce = f.flagNonce;
-        pvp_->flagProof = f.flagProof;
+        pvp_->stake = f.stake;
     }
     pvpStatus_[0] = '\0';
     dirty_ = true;

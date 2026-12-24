@@ -68,7 +68,9 @@ void drawStoryArchive(Framebuffer& fb, const StoryArchiveRow* rows, int rowCount
         // Nothing read yet. Said in words rather than left blank: an empty list and a
         // broken screen look identical, and this one fills itself by being played.
         drawTextWrapped(fb, {kMargin, kRowTop, kActiveW - 2 * kMargin, kLineH, 4},
-                        {"Nothing yet. Chapters are written as you walk - go and find " "the first one.", palColor(Pal::INK_DIM)});
+                        {"Nothing yet. Chapters are written as you walk - go and find "
+                         "the first one.",
+                         palColor(Pal::INK_DIM)});
         drawHintBand(fb, "C BACK");
         return;
     }

@@ -105,6 +105,14 @@ enum class PvpDeclineReason : uint8_t {
     FlagGone = 4,    // a flag challenge for a flag this device no longer holds
 };
 
+// What a flag challenge puts up: the contested flag's nonce, and flagProof over the BSSID,
+// that nonce and the session. A friendly duel puts up nothing.
+struct PvpStake {
+    uint32_t nonce = 0;
+    uint32_t proof = 0;
+    bool any() const { return nonce != 0; }
+};
+
 // A decoded frame. Only the members its `type` defines are meaningful; the rest keep
 // their defaults, so a caller that switches on `type` never reads a stale field.
 struct PvpFrame {
@@ -115,12 +123,11 @@ struct PvpFrame {
     // Invite: pvpCoinCommit over the challenger's coin. Accept: the target's coin.
     // Start: the challenger's coin, revealed.
     uint32_t coin = 0;
-    uint32_t flagNonce = 0;      // Invite: the contested flag's nonce; 0 = a friendly duel
-    uint32_t flagProof = 0;      // Invite: flagProof over the BSSID, nonce and session
+    PvpStake stake;              // Invite
     PvpDeclineReason reason = PvpDeclineReason::Refused;  // Decline
     uint32_t commit = 0;         // Start: pvpCommitHash over the seed + both fighters
 
-    bool staked() const { return flagNonce != 0; }
+    bool staked() const { return stake.any(); }
 };
 
 // Encoded sizes. Fixed per type: every field is a fixed-width slot, so there is no
@@ -171,10 +178,9 @@ private:
 // Each returns the number of bytes written, or 0 when `out` is null or `cap` is too
 // small. Strings are truncated to their field capacity.
 
-// `coinCommit` is pvpCoinCommit over the challenger's coin. A flag challenge passes the
-// flag's nonce and proof; a friendly duel passes zeros.
+// `coinCommit` is pvpCoinCommit over the challenger's coin.
 size_t encodePvpInvite(uint32_t session, const PvpFighter& f, uint32_t coinCommit,
-                       uint32_t flagNonce, uint32_t flagProof, uint8_t* out, size_t cap);
+                       const PvpStake& stake, uint8_t* out, size_t cap);
 size_t encodePvpAccept(uint32_t session, const PvpFighter& f, uint32_t coin, uint8_t* out,
                        size_t cap);
 size_t encodePvpDecline(uint32_t session, PvpDeclineReason reason, uint8_t* out, size_t cap);

@@ -90,12 +90,8 @@ void drawTraceCityScene(Framebuffer& fb, int beat, const SceneGround& g) {
     sceneGlow(fb, g, /*up=*/26, kToneHaze);
 
     // The skyline, back rank first so the front stands in front of it.
-    sceneSilhouette(fb, kBackRank,
-                    static_cast<int>(sizeof(kBackRank) / sizeof(kBackRank[0])),
-                    g.horizonY, kToneFar);
-    sceneSilhouette(fb, kFrontRank,
-                    static_cast<int>(sizeof(kFrontRank) / sizeof(kFrontRank[0])),
-                    g.horizonY, kToneNear);
+    sceneSilhouette(fb, kBackRank, g.horizonY, kToneFar);
+    sceneSilhouette(fb, kFrontRank, g.horizonY, kToneNear);
 
     // The caps, and their bands.
     for (const Cap& c : kCaps) {
@@ -122,7 +118,8 @@ void drawTraceCityScene(Framebuffer& fb, int beat, const SceneGround& g) {
     }
 
     sceneMiddle(fb, g, kToneFar);
-    sceneFloor(fb, g, /*seamPitch=*/64, kToneMask, kToneSeam, kToneKerb);
+    sceneFloor(fb, g, kToneMask, kToneKerb);
+    sceneFloorSeams(fb, g, /*seamPitch=*/64, kToneSeam);
 
     // The routing. Up, chamfer, across, via: in that order, because that is the order
     // a run is drawn on a board and the chamfer is the join between the two legs.

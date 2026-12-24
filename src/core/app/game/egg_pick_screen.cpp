@@ -108,13 +108,12 @@ int cropZoom(int colSpan, int rowSpan) {
 // samples modulo the sheet width, the same wrap slotX() itself uses: a crop that
 // includes an odd row's half-cell shift needs it (see kOddRowShift), and it costs
 // nothing when the crop never reaches the wrap.
-void drawClutchCrop(Framebuffer& fb, int srcX0, int srcY0, int srcW, int srcH,
-                    int destX, int destY, int zoom) {
+void drawClutchCrop(Framebuffer& fb, const Rect& src, int destX, int destY, int zoom) {
     const SpriteData& s = ASSET_BG_EGG_CLUTCH;
-    for (int oy = 0; oy < srcH * zoom; ++oy) {
-        const int py = srcY0 + oy / zoom;
-        for (int ox = 0; ox < srcW * zoom; ++ox) {
-            const int px = (srcX0 + ox / zoom) % kClutchW;
+    for (int oy = 0; oy < src.h * zoom; ++oy) {
+        const int py = src.y + oy / zoom;
+        for (int ox = 0; ox < src.w * zoom; ++ox) {
+            const int px = (src.x + ox / zoom) % kClutchW;
             fb.blendPixel(destX + ox, destY + oy, spriteColorAt(s, px, py),
                           spriteAlphaAt(s, px, py));
         }
@@ -159,7 +158,7 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
     }
     const int destX = kActiveW / 2 - (srcW * zoom) / 2;
     const int destY = kActiveH / 2 - (srcH * zoom) / 2;
-    drawClutchCrop(fb, srcX0, srcY0, srcW, srcH, destX, destY, zoom);
+    drawClutchCrop(fb, {srcX0, srcY0, srcW, srcH}, destX, destY, zoom);
 
     // The live egg, in that same cropped/zoomed space. It's always inside the crop.
     // Running, because EggPick::commit resolves the pick the instant it isn't; resolved,

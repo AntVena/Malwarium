@@ -95,9 +95,9 @@ int clearedSubCount(const bool* subCleared, int area) {
 }
 } // namespace
 
-ExplRowState explRowState(int row, const bool* areaCleared, const bool* subCleared,
-                          const bool* subBossUnlocked, int exploringSector,
-                          int exploringSub, bool tourneyRunning) {
+ExplRowState explRowState(int row, const ExplProgress& at) {
+    const auto [areaCleared, subCleared, subBossUnlocked, exploringSector, exploringSub,
+                tourneyRunning] = at;
     if (explRowIsTourney(row)) {                          // ROCK THE DOCK, the arena
         // Opened by REACHING its water rather than by clearing it: the arena is held in
         // The Pirate Bayou, and arriving there is the invitation. That is the same
@@ -307,8 +307,7 @@ namespace {
 // One zone row's state, read off the list's own flag blocks: the category picker, the
 // zone rows and the footer hint all ask it here.
 ExplRowState rowState(int row, const ExplListView& v) {
-    return explRowState(row, v.areaCleared, v.subCleared, v.subBossUnlocked,
-                        v.exploringSector, v.exploringSub, v.tourneyRunning);
+    return explRowState(row, v.progress);
 }
 }  // namespace
 
@@ -321,7 +320,7 @@ bool explCatOpen(ExplCat c, const ExplListView& v) {
         // the first behind the last one's gate.
         case ExplCat::Endless:
             for (const EndlessZoneDef* z : kEndlessZones)
-                if (explZoneOpen(*z, v.areaCleared)) return true;
+                if (explZoneOpen(*z, v.progress.areaCleared)) return true;
             return false;
         case ExplCat::Arena:
             return rowState(explRowCount() - 1, v) != ExplRowState::TourneyLocked;
@@ -359,7 +358,7 @@ void catDetail(char* out, size_t n, ExplCat c, const ExplListView& v) {
         case ExplCat::Story: {
             int done = 0;
             for (int a = 0; a < kExplSectors; ++a)
-                if (v.areaCleared && v.areaCleared[a]) ++done;
+                if (v.progress.areaCleared && v.progress.areaCleared[a]) ++done;
             std::snprintf(out, n, "%d/%d AREAS CLEARED", done, kExplSectors);
             break;
         }
@@ -370,7 +369,7 @@ void catDetail(char* out, size_t n, ExplCat c, const ExplListView& v) {
             break;
         }
         case ExplCat::Arena:
-            if (v.tourneyRunning)
+            if (v.progress.tourneyRunning)
                 std::snprintf(out, n, "ROUND %d - %d LEFT", v.tourneyRound + 1,
                               v.tourneyAlive);
             else std::snprintf(out, n, "NO RUN IN PLAY");
@@ -544,7 +543,7 @@ void fillAreaRow(Framebuffer& fb, ZoneRow& r) {
     drawDifficulty(fb, kTextX, r.detailY, explSectorTier(r.areaIdx), kExplSectors);
     char cleared[40];
     std::snprintf(cleared, sizeof(cleared), "%d/%d CLEARED",
-                  clearedSubCount(r.v.subCleared, r.areaIdx), kExplSubAreas);
+                  clearedSubCount(r.v.progress.subCleared, r.areaIdx), kExplSubAreas);
     drawText(fb, kTextX + kExplSectors * 8 + 8, r.detailY, cleared, palColor(Pal::INK_DIM));
 }
 
@@ -569,7 +568,7 @@ void fillGauntletRow(Framebuffer& fb, ZoneRow& r) {
         std::snprintf(r.detail, sizeof(r.detail), "ALL %d BOSSES, NO HEAL", kExplSubAreas);
     } else {
         std::snprintf(r.detail, sizeof(r.detail), "%d/%d SUB-AREAS CLEARED",
-                      clearedSubCount(r.v.subCleared, r.areaIdx), kExplSubAreas);
+                      clearedSubCount(r.v.progress.subCleared, r.areaIdx), kExplSubAreas);
     }
 }
 
@@ -934,9 +933,10 @@ void drawWifiEvent(Framebuffer& fb, const WifiEventView& v) {
     // exactly what "WANTS NEW NETWORKS..." means.
     const AbsorbPhase phase = absorbPhase(v.fxBeat, kAbsorbLeadBeats, kAbsorbBeats,
                                           wifiAbsorbBite(v.absorb));
-    drawPetAbsorbing(fb, v.pet, kActiveW / 2, kWifiStageCy,
-                     v.absorb == WifiAbsorb::None ? nullptr : &ASSET_ICON_EVENT_WIFI,
-                     palColor(Pal::ACCENT), phase, v.beat);
+    drawPetAbsorbing(fb, {v.pet, kActiveW / 2, kWifiStageCy},
+                     {v.absorb == WifiAbsorb::None ? nullptr : &ASSET_ICON_EVENT_WIFI,
+                      palColor(Pal::ACCENT)},
+                     phase, v.beat);
 
     const char* hint = "B CONTINUE";
     drawHintBand(fb, hint);
@@ -1045,7 +1045,8 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
     const int descY = kShopRowTop + visibleRows * kShopRowPitch + 2;
     if (v.selectedDescription && v.selectedDescription[0])
         drawTextWrapped(fb,
-                        {kMargin, descY, kActiveW - 2 * kMargin, kFontH + 3, shopDescLines(visibleRows)},
+                        {kMargin, descY, kActiveW - 2 * kMargin, kFontH + 3,
+                         shopDescLines(visibleRows)},
                         {v.selectedDescription, palColor(Pal::INK_DIM)});
     if (v.statusLine && v.statusLine[0])
         drawTextCentered(fb, kShopStatusY, v.statusLine, palColor(Pal::INK_DIM));

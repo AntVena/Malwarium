@@ -89,7 +89,8 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
     // lines is what the gap to the payout block below can spare, and every cabinet's
     // copy fits inside it.
     drawTextWrapped(fb,
-                    {kMargin, kCabDialBlurbY, kActiveW - 2 * kMargin, kLineH, /*maxLines=*/kCabDialBlurbLines},
+                    {kMargin, kCabDialBlurbY, kActiveW - 2 * kMargin, kLineH,
+                     /*maxLines=*/kCabDialBlurbLines},
                     {def.difficultyBlurb, palColor(Pal::INK_DIM)});
 
     // What a run is worth, stated before it starts: the arcade's whole pitch is that

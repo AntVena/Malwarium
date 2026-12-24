@@ -120,13 +120,16 @@ void sceneSpecks(Framebuffer& fb, const uint8_t (*pts)[2], int n, const SceneGro
 void sceneDisc(Framebuffer& fb, int cx, int cy, int r, uint8_t tone,
                Pal anchor = Pal::INK_DIM);
 
+struct SceneSun {
+    int cx, cy, r, gap;
+};
 // The dusk sun: a disc in `tone` with rows cut back to `paper` out of it. The first cut
 // is one row deep, `gap` rows under the crown, and each below it is a row deeper with
 // `gap` solid rows between them. Widening downward is what makes it a sunset: even cuts
 // would be a striped ball. Everything under the horizon is cut back to `paper` too, so a
 // sun standing on the line shows only the half that is up.
-void sceneSunset(Framebuffer& fb, const SceneGround& g, int cx, int cy, int r, int gap,
-                 uint8_t tone, Pal anchor);
+void sceneSunset(Framebuffer& fb, const SceneGround& g, const SceneSun& sun, uint8_t tone,
+                 Pal anchor);
 
 // A body of water or cloud filled from `y0` to `y1` in `bands` flat steps from one tone to
 // the other: placed bands for the reason sceneGlow has them. At least two bands.
@@ -141,29 +144,40 @@ struct SceneSpan {
     int w = kActiveW;
 };
 
+// An authored table of column heights, which carries its own length.
+struct SceneStrip {
+    const uint8_t* rows;
+    int n;
+    template <int N>
+    constexpr SceneStrip(const uint8_t (&table)[N]) : rows(table), n(N) {}
+};
+
 // A ragged strip STANDING on `baseY`: `heights` columns spread evenly across `span`. A
 // treeline, a skyline, a ridge of circuit traces, a run of crenellation: the
 // silhouette IS the place, and it is the one thing a new scene really has to author.
 // `baseY` is g.horizonY for a scene with a horizon and a row derived from the ground
 // for one without: a keep's wall is a silhouette that stands nowhere near the distance.
-void sceneSilhouette(Framebuffer& fb, const uint8_t* heights, int n, int baseY,
-                     uint8_t tone, SceneSpan span = {}, Pal anchor = Pal::INK_DIM);
+void sceneSilhouette(Framebuffer& fb, SceneStrip heights, int baseY, uint8_t tone,
+                     SceneSpan span = {}, Pal anchor = Pal::INK_DIM);
 
 // The same strip HANGING from `baseY`: portcullis teeth, a soffit, stalactites. Its
 // own call rather than a sign on the one above, because the two make different pictures
 // out of the same table and a scene should say which it meant.
-void sceneOverhang(Framebuffer& fb, const uint8_t* depths, int n, int baseY,
-                   uint8_t tone, SceneSpan span = {}, Pal anchor = Pal::INK_DIM);
+void sceneOverhang(Framebuffer& fb, SceneStrip depths, int baseY, uint8_t tone,
+                   SceneSpan span = {}, Pal anchor = Pal::INK_DIM);
 
 // The middle ground: a flat fill from the horizon down to the floor.
 void sceneMiddle(Framebuffer& fb, const SceneGround& g, uint8_t tone,
                  Pal anchor = Pal::INK_DIM);
 
-// The near surface, from the floor to the foot of the canvas: the fill, a lit far edge
-// where it meets the middle ground, and seams every `seamPitch` across it. The lit edge
-// is what stops whatever stands on the floor reading as floating over it.
-void sceneFloor(Framebuffer& fb, const SceneGround& g, int seamPitch, uint8_t fill,
-                uint8_t seam, uint8_t edge, Pal anchor = Pal::INK_DIM);
+// The near surface, from the floor to the foot of the canvas: the fill, and a lit far edge
+// where it meets the middle ground. The lit edge is what stops whatever stands on the floor
+// reading as floating over it.
+void sceneFloor(Framebuffer& fb, const SceneGround& g, uint8_t fill, uint8_t edge,
+                Pal anchor = Pal::INK_DIM);
+// The joints of a built floor, one every `pitch` across it. Sand and silt have none.
+void sceneFloorSeams(Framebuffer& fb, const SceneGround& g, int pitch, uint8_t tone,
+                     Pal anchor = Pal::INK_DIM);
 
 // A post standing out of the middle ground onto the floor: a mooring bollard, a fence
 // stake, a pylon. `h` is how far it rises above the floor line.

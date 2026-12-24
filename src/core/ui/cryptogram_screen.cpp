@@ -122,9 +122,9 @@ void drawPool(Framebuffer& fb, const Cryptogram& c) {
             fb.fillRect(x, y, kTileW, kTileH, palColor(Pal::ACCENT));
             ink = palColor(Pal::PAPER);
         } else if (focused) {
-            strokeRect(fb, x, y, kTileW, kTileH, 1, palColor(Pal::ACCENT));
+            strokeRect(fb, {x, y, kTileW, kTileH}, 1, palColor(Pal::ACCENT));
         } else {
-            strokeRect(fb, x, y, kTileW, kTileH, 1, palColor(Pal::TRACK));
+            strokeRect(fb, {x, y, kTileW, kTileH}, 1, palColor(Pal::TRACK));
             if (!c.running()) ink = palColor(Pal::INK_DIM);
         }
         drawChar(fb, x + 3, y + 3, c.poolLetter(i), ink);

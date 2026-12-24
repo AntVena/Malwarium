@@ -136,8 +136,8 @@ void HomeHabitat::drawSquatLogin(Framebuffer& fb, const CreatureDef* creature, i
 
     const bool granted = step == LoginStep::Granted;
     fb.fillRect(x0, y0, kLoginW, kLoginH, palColor(Pal::PAPER));
-    strokeRect(fb, x0, y0, kLoginW, kLoginH, 1,
-              granted ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
+    strokeRect(fb, {x0, y0, kLoginW, kLoginH}, 1,
+               granted ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
     if (granted) {
         const char* ok = "ACCESS GRANTED";
         drawTextCentered(fb, y0 + (kLoginH - kFontH) / 2, ok, palColor(Pal::CALM));

@@ -57,8 +57,7 @@ struct PvpSession {
     // A flag duel (game_flag.cpp). The challenger knows the BSSID from its own scan
     // match; the holder knows it as its own flag. 0 = a friendly duel.
     uint64_t flagBssid = 0;
-    uint32_t flagNonce = 0;
-    uint32_t flagProof = 0;
+    PvpStake stake;
     // A lost flag or lockout is on flash. The target owes no STARTED until it is.
     bool lossSaved = false;
     uint32_t phaseStartMs = 0;          // for the phase timeout
@@ -67,21 +66,25 @@ struct PvpSession {
 
     // A session in its first phase: Inviting for the challenger, Invited for the
     // target.
-    static PvpSession opened(PvpPhase phase, uint32_t id, uint64_t peerKey,
-                             const uint8_t* peerMac, const char* peerTag, bool host,
+    struct Peer {
+        uint64_t key;
+        const uint8_t* mac;
+        const char* tag;
+    };
+    static PvpSession opened(PvpPhase phase, uint32_t id, const Peer& peer, bool host,
                              uint32_t nowMs) {
         PvpSession s;
         s.phase = phase;
         s.id = id;
-        s.peerKey = peerKey;
-        std::memcpy(s.peerMac, peerMac, sizeof(s.peerMac));
-        s.setTag(peerTag);
+        s.peerKey = peer.key;
+        std::memcpy(s.peerMac, peer.mac, sizeof(s.peerMac));
+        s.setTag(peer.tag);
         s.challenger = phase == PvpPhase::Inviting;
         s.host = host;
         s.phaseStartMs = nowMs;
         return s;
     }
-    bool staked() const { return flagNonce != 0; }
+    bool staked() const { return stake.any(); }
     // The flag is ours to defend, and the fight was not our choice.
     bool caught() const { return staked() && !challenger; }
     // A new phase restarts its timeout.

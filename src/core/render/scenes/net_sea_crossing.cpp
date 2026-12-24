@@ -128,10 +128,8 @@ void drawNetSeaCrossingScene(Framebuffer& fb, int beat, const SceneGround& g) {
     sceneSpecks(fb, kStars, static_cast<int>(sizeof(kStars) / sizeof(kStars[0])), g,
                 kToneStar);
     sceneGlow(fb, g, kGlowUp, kToneGlow);
-    sceneSilhouette(fb, kShipBig, static_cast<int>(sizeof(kShipBig)), g.horizonY,
-                    kToneShip, kShipBigAt);
-    sceneSilhouette(fb, kShipSmall, static_cast<int>(sizeof(kShipSmall)), g.horizonY,
-                    kToneShip, kShipSmallAt);
+    sceneSilhouette(fb, kShipBig, g.horizonY, kToneShip, kShipBigAt);
+    sceneSilhouette(fb, kShipSmall, g.horizonY, kToneShip, kShipSmallAt);
     for (const Bridge& b : kBridges)
         fb.fillRect(b.x, g.horizonY - b.up, b.w, 1, sceneTone(kToneBridge));
 
@@ -163,7 +161,7 @@ void drawNetSeaCrossingScene(Framebuffer& fb, int beat, const SceneGround& g) {
 
     // The beach. No seams: sand has none, which is what tells it from the Bayou's deck
     // at a glance. The lit edge is the wet line where the water stops.
-    sceneFloor(fb, g, /*seamPitch=*/0, kToneSand, kToneRipple, kToneSurf);
+    sceneFloor(fb, g, kToneSand, kToneSurf);
     const Rgb565 ripple = sceneTone(kToneRipple);
     for (const Ripple& r : kRipples) {
         const int y = g.floorY + 2 + r.dy;

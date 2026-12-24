@@ -41,7 +41,6 @@ constexpr int kSunGap = 5;
 // A headland running off the left and a second, lower one to the right of the sun.
 constexpr uint8_t kHeadland[] = {30, 38, 46, 40, 30, 24, 18, 12, 8, 5, 3, 0,
                                  0,  0,  0,  0,  0,  0,  4,  9, 14, 18, 14, 11};
-constexpr int kHeadN = static_cast<int>(sizeof(kHeadland) / sizeof(kHeadland[0]));
 
 constexpr int kSwellPitch = 4;
 constexpr int kPathSpread = 3;          // how fast the sun's road widens, in 8ths
@@ -56,13 +55,13 @@ void drawNullPointeScene(Framebuffer& fb, int beat, const SceneGround& g) {
     sceneSpecks(fb, kStars, static_cast<int>(sizeof(kStars) / sizeof(kStars[0])), g,
                 kToneStar, kSky);
 
-    sceneSunset(fb, g, kSunX, sceneSkyY(g, kSunUp), kSunR, kSunGap, kToneSun, kHot);
+    sceneSunset(fb, g, {kSunX, sceneSkyY(g, kSunUp), kSunR, kSunGap}, kToneSun, kHot);
 
     // Two lifts rather than one: the sky over a sunset is banded, and one band of glow
     // above a big empty field reads as a gradient nobody finished.
     sceneGlow(fb, g, /*up=*/34, kToneHaze, kSky);
     sceneGlow(fb, g, /*up=*/14, kToneHaze + 14, kHot);
-    sceneSilhouette(fb, kHeadland, kHeadN, g.horizonY, kToneHead, {}, kSky);
+    sceneSilhouette(fb, kHeadland, g.horizonY, kToneHead, {}, kSky);
 
     const Rgb565 water = sceneTint(kToneWater, kSea);
     const Rgb565 swell = sceneTint(kToneSwell, kSea);

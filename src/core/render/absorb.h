@@ -60,16 +60,23 @@ struct AbsorbPhase {
 // pet declines: nothing moves and nothing flashes, ever.
 AbsorbPhase absorbPhase(int beat, int startBeat, int beats, uint8_t bite = 255);
 
-// The whole beat as one call: the pet seated centred on (petCx, petCy) and flashing as
+// The whole beat as one call: the pet seated centred on (cx, cy) and flashing as
 // it swallows, with `glyph` standing off its left shoulder and coming apart into its
 // mouth. Both sprites take the habitat's x1.75 creature scale, so the blocks the glyph
 // breaks into are the same size as the pixels of the creature eating them.
 //
 // This owns the seating so the two screens that show it agree on where a glyph waits
-// and where a mouth is; each still chooses its own (petCx, petCy). A null `pet` draws
+// and where a mouth is; each still chooses its own (cx, cy). A null `pet` draws
 // only the glyph, a null `glyph` only the pet: the Wi-Fi event has beats for both.
-void drawPetAbsorbing(Framebuffer& fb, const SpriteData* pet, int petCx, int petCy,
-                      const SpriteData* glyph, Rgb565 tint, AbsorbPhase phase,
-                      int beat);
+struct SeatedEater {
+    const SpriteData* pet;
+    int cx, cy;
+};
+struct AbsorbedGlyph {
+    const SpriteData* glyph;
+    Rgb565 tint;
+};
+void drawPetAbsorbing(Framebuffer& fb, const SeatedEater& eater, const AbsorbedGlyph& food,
+                      AbsorbPhase phase, int beat);
 
 } // namespace mal
