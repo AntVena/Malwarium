@@ -80,16 +80,11 @@ void MaintScreen::drawProcess(Framebuffer& fb, const MaintHost& host) const {
         drawMaintProcess(fb, run->kind, static_cast<float>(run->beat) / kProcessBeats);
         return;
     }
-    // A PLAYED run reports what its own board was worth and can come up short without
-    // failing; a rolled or bought one reports the fixed reduction it either got or missed.
-    if (run->played)
-        drawMaintOutcome(fb, run->kind,
-                         run->success ? MaintOutcome::Cleaned : MaintOutcome::Partial,
-                         run->fragRemoved, run->bitsEarned);
-    else
-        drawMaintOutcome(fb, run->kind,
-                         run->success ? MaintOutcome::Cleaned : MaintOutcome::Failed,
-                         run->kind == MaintKind::Defrag ? kDefragReduction : kAvReduction);
+    // A PLAYED run can come up short without failing.
+    const MaintOutcome outcome = run->success  ? MaintOutcome::Cleaned
+                                 : run->played ? MaintOutcome::Partial
+                                               : MaintOutcome::Failed;
+    drawMaintOutcome(fb, run->kind, outcome, run->fragRemoved, run->bitsEarned);
 }
 
 }  // namespace mal

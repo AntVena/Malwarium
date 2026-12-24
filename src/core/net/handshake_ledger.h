@@ -27,11 +27,10 @@ constexpr int kHandshakeDedupSaveCap = 256;
 
 class HandshakeLedger {
 public:
-    // Read an existing file into the in-RAM set, remembering `path` for later
-    // write-throughs. A missing/unopenable file keeps whatever was already seeded
-    // and returns false, so the first insert() write-through creates the file from
-    // the save fallback. When the file opens it is authoritative: it was written as
-    // a superset of the fallback, so adopting it loses no credited AP.
+    // Bring the file into the in-RAM set, remembering `path` for later write-throughs.
+    // What was seeded or captured without the card joins the card's own as its newest keys
+    // (ledger_file.h), so an AP credited either way is never credited again. A missing or
+    // unopenable file returns false.
     bool load(const char* path);
 
     bool contains(uint64_t key) const;
@@ -54,6 +53,7 @@ public:
     size_t size() const { return keys_.size(); }
 
 private:
+    void keepNewest();   // down to kHandshakeDedupCap, the oldest going first
     void writeThrough() const;
 
     std::vector<uint64_t> keys_;   // FIFO: oldest at front, newest at back

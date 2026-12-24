@@ -1182,12 +1182,10 @@ public:
     // kNetVisibleFreshMs). 0 on host and whenever the scan isn't running.
     int visibleNetworkCount() const;
     // Load the SD-backed network ledger (real-network history + sighting counts)
-    // from `path`. Called once at boot by the platform tier after the SD card
-    // mounts; a missing/unavailable path just leaves the ledger empty (it then
-    // tracks in RAM for that boot only; see NetworkLedger).
+    // from `path`, beside what is already in RAM. Called by the platform tier each time an
+    // SD card mounts; with none, the ledger tracks in RAM for that boot only.
     void loadNetworkLedger(const char* path);
-    // Load the SD-backed SHAKES handshake-dedup ledger from `path`. Called once at
-    // boot by the platform tier after the SD card mounts, the same shape as
+    // Load the SD-backed SHAKES handshake-dedup ledger from `path`, the same shape as
     // loadNetworkLedger; a missing path leaves the save-blob fallback in place.
     void loadHandshakeLedger(const char* path);
     // Lifetime count of distinct WPA handshakes captured (SHAKES on CFG). Deduped
@@ -2432,20 +2430,15 @@ private:
     void warpTo(const WarpDestination& d) override;
     void resolveSafeRestEvent(const ItemDef& d);
 
-    // The ITEM OFFER (game_offer.cpp, game/item_offer_screen.h): items that only matter
-    // at one rare moment are put in front of the player AT that moment, instead of
-    // waiting in the bag for someone to remember them. Starting a DeepWeb Dive offers the
-    // held bells and Deep-Learning devices; an egg that starts incubating offers the Boot
-    // Accelerator. Each offer is the held items that would do something right now
-    // (itemUsable). Nothing is offered when nothing held would help, so the moment
-    // passes exactly as it did before.
-    using OfferFor = mal::OfferFor;
-    std::vector<const ItemDef*> offerItems(OfferFor f) const override;
-    bool offerRelevant(const ItemDef& d, OfferFor f) const;
-    void openItemOffer(OfferFor f);
-    void finishItemOffer(OfferFor f) override;   // carry on with what was paused
-    void leaveItemOffer(OfferFor f, Nav backTo) override;
-    void useOfferedItem(const ItemDef& d) override;
+    // The ITEM OFFER (game_offer.cpp, game/item_offer_screen.h): an item that only matters
+    // at one rare moment is put in front of the player AT that moment, instead of waiting
+    // in the bag for someone to remember it. An egg that starts incubating offers the Boot
+    // Accelerator, and with nothing held that would help the moment passes unasked.
+    std::vector<const ItemDef*> usableHeldItems() const;   // what ITEMS would let a pet use now
+    std::vector<const ItemDef*> eggOfferItems() const override;
+    void openItemOffer();
+    void leaveItemOffer() override;
+    void useOfferedItem(const ItemDef& d) override { spendAndApply(d); }
     int heldCount(const char* itemId) const override { return inventory_.count(itemId); }
 
     // DIVE PREP (game_offer.cpp, game/dive_prep_screen.h): the standing loadout a DeepWeb
@@ -2649,7 +2642,7 @@ private:
     // The bulk-yield reveal: A scrolls the tally if it overflows the window, B/C
     // dismisses back to the VAULT list (Nav::Submenu. Mirrors onCacheYield).
     // Boot Accelerator: consume it + apply its CutIncubationMin to the incubation.
-    void useBootAccelerator(const ItemDef& d);
+    void spendAndApply(const ItemDef& d);   // one off the stack, its effects on the pet
     // ROLLBACK and REPARTITION (game/stat_picker_screen.h, game_stat_pickers.cpp): the
     // pickers over the pet's earned stat points that the two items open, and the two
     // commits they spend the item on. A stat can give up a point only if it has one.

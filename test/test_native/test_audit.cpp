@@ -230,6 +230,86 @@ void test_handshake_ledger_seed_clamps_to_cap() {
     CHECK(led.contains(0x2000 + kHandshakeDedupCap + 4));   // newest kept
 }
 
+// The three ledgers' life on the card (core/net/ledger_file.h), on real files in the test's
+// own directory.
+namespace {
+struct ScratchLedger {
+    const char* path = "ledger_test.bin";
+    ScratchLedger() { wipe(); }
+    ~ScratchLedger() { wipe(); }
+    std::string tmp() const { return ledgerTmpPath(path); }
+    void wipe() const { std::remove(path); std::remove(tmp().c_str()); }
+};
+}  // namespace
+
+// A card that goes in after boot joins what the session has met without it. Replacing one
+// with the other pays a network, a handshake or an operator as new a second time.
+void test_ledgers_join_the_card_to_the_session() {
+    ScratchLedger file;
+    {
+        HandshakeLedger card;
+        card.load(file.path);
+        card.insert(1);
+        card.insert(2);
+    }
+    HandshakeLedger shakes;
+    shakes.seed({2, 3});
+    CHECK(shakes.load(file.path));
+    CHECK((shakes.keys() == std::vector<uint64_t>{1, 2, 3}));   // the card's own first
+    CHECK(!shakes.insert(3));
+    HandshakeLedger later;                                      // and the card has them all
+    CHECK(later.load(file.path) && later.size() == 3);
+
+    file.wipe();
+    {
+        NetworkLedger card;
+        card.load(file.path);
+        card.recordNew(1, "HOME");
+        for (int i = 0; i < 4; ++i) card.recordSeenAgain(1, "HOME");
+    }
+    NetworkLedger nets;
+    nets.recordNew(1, "HOME");
+    nets.recordNew(9, "CAFE");
+    for (int i = 0; i < 2; ++i) {   // the second time is the same card, checked again
+        CHECK(nets.load(file.path));
+        NetworkLedger::Entry e;
+        CHECK(nets.size() == 2);
+        CHECK(nets.lookup(1, &e) && e.count == 5);
+        CHECK(nets.lookup(9, &e) && e.count == 1);
+    }
+
+    file.wipe();
+    PeerHello hello;
+    std::strcpy(hello.tag, "GHOSTBYTE");
+    PeerLedger peers;
+    CHECK(peers.record(7, hello));
+    CHECK(!peers.load(file.path));                              // a blank card
+    CHECK(peers.size() == 1 && !peers.record(7, hello));
+}
+
+// A list left in the .tmp counts: a power cut between the two steps of a write leaves it
+// there, beside an older file or none.
+void test_ledger_load_recovers_a_stranded_write() {
+    ScratchLedger file;
+    const auto put = [](const char* path, std::initializer_list<uint64_t> keys) {
+        FILE* f = std::fopen(path, "wb");
+        for (uint64_t k : keys) std::fwrite(&k, sizeof(k), 1, f);
+        std::fclose(f);
+    };
+    put(file.path, {1});
+    put(file.tmp().c_str(), {1, 2, 3});
+    HandshakeLedger led;
+    CHECK(led.load(file.path) && led.size() == 3);
+    FILE* left = std::fopen(file.tmp().c_str(), "rb");
+    CHECK(left == nullptr);                                     // settled into the one file
+    if (left) std::fclose(left);
+
+    file.wipe();
+    put(file.tmp().c_str(), {4, 5});
+    HandshakeLedger only;
+    CHECK(only.load(file.path) && only.size() == 2);
+}
+
 // PeerHello codec (core/net/peer_link.h): the pet-to-pet beacon's wire format.
 // A round-trip must preserve every field, and the encoded frame must be exactly
 // one fixed size so the device tier can send it as a single ESP-NOW payload.

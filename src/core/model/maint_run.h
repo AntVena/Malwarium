@@ -24,10 +24,8 @@ struct MaintRun {
     int beat = 0;             // heartbeats the process bar has run (kProcessBeats fills it)
     bool resolved = false;    // the outcome is showing
     bool success = false;     // cleaned, against a failed roll or a run that came up short
-    // What a played run took off the disk and paid. The outcome prints them, because
-    // unlike a rolled or bought run's fixed reduction they depend on the board.
-    int fragRemoved = 0;
-    int bitsEarned = 0;
+    int fragRemoved = 0;      // what the run took off the disk, which the outcome prints
+    int bitsEarned = 0;       // ...and what a played one paid on top
 
     static MaintRun started(MaintKind kind, bool played, ArcadeDifficulty difficulty) {
         MaintRun r;

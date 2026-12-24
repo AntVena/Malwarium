@@ -476,7 +476,7 @@ bool Game::tickLifecycle(uint32_t nowMs) {
     // a pet's life the item does anything, so it is asked here rather than left for the
     // player to go and find in ITEMS.
     if (nav_ == Nav::Idle && inEggPhase() && !pet_.eggOfferMade) {
-        openItemOffer(OfferFor::Egg);
+        openItemOffer();
         changed = true;
     }
 

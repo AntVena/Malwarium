@@ -698,6 +698,8 @@ int g_failures = 0;
     RUN(test_network_ledger_new_and_repeat)       \
     RUN(test_handshake_ledger_dedup_and_rotation) \
     RUN(test_handshake_ledger_seed_clamps_to_cap) \
+    RUN(test_ledgers_join_the_card_to_the_session) \
+    RUN(test_ledger_load_recovers_a_stranded_write) \
     RUN(test_network_ledger_in_top_n)             \
     RUN(test_network_discovery_repeat_familiar_vs_home_turf) \
     RUN(test_network_discovery_empty_queue_costs_nothing_and_summons_a_guardian) \
@@ -1019,6 +1021,7 @@ int g_failures = 0;
     RUN(test_ordinary_banner_still_retires_on_its_own) \
     RUN(test_achievement_banner_lines_fit) \
     RUN(test_rolled_defrag_takes_its_fixed_bite) \
+    RUN(test_maint_outcome_says_what_came_off) \
     RUN(test_replication_ghost_is_raised_by_a_failed_defrag_on_a_critical_disk) \
     RUN(test_replication_ghost_never_raised_off_the_worm_line) \
     RUN(test_unlinkguine_cures_the_ghost_and_unlocks) \

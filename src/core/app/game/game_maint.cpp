@@ -90,6 +90,7 @@ void Game::resolveMaint() {
     // Game applies the mistake here (the frag +penalty already landed model-side).
     // Only a rolled or bought run reaches here, and startMaint opened it.
     MaintRun& run = *maint_;
+    const int fragBefore = pet_.model.fragmentation();
     if (run.kind == MaintKind::Defrag) {
         const bool failed = pet_.model.applyDefrag(run.success);
         if (!failed) ++pet_.defragCount;          // this pet's defrag tally
@@ -106,7 +107,7 @@ void Game::resolveMaint() {
             // roll to lose). Only a line that replicates raises one: a phantom copy is
             // that line's failure mode, as Lockout is Ransomware's. Any other pet's disk
             // just stays fragmented.
-            if (petReplicates() && pet_.model.fragmentation() >= kFragCriticalMin &&
+            if (petReplicates() && fragBefore >= kFragCriticalMin &&
                 !pet_.model.hasGhost()) {
                 pet_.model.setGhost(true);
                 log_.push(LogEventType::CareMistake, "REPLICATION GHOST");
@@ -116,6 +117,7 @@ void Game::resolveMaint() {
         const bool failed = pet_.model.applyAntivirus(run.success);
         if (failed) { addCareMistakeShielded(1); log_.push(LogEventType::CareMistake, "FAILED AV SCAN"); }
     }
+    if (run.success) run.fragRemoved = fragBefore - pet_.model.fragmentation();
     markSaveDirty();
     run.resolved = true;
 }

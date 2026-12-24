@@ -276,8 +276,9 @@ void Game::useItem(const ItemDef& d, ItemUseFrom from) {
     // step): backing out of either step leaves it in the bag.
     if (d.use == ItemDef::Use::Repartition) { openRepartitionPicker(d); return; }
 
-    // Boot Accelerator: Use shortens the egg's incubation instead of feeding.
-    if (d.use == ItemDef::Use::DecryptEgg) { useBootAccelerator(d); return; }
+    // Boot Accelerator: a bite out of the egg's incubation (the row's CutIncubationMin),
+    // which leaves the player where they are.
+    if (d.use == ItemDef::Use::DecryptEgg) { spendAndApply(d); return; }
 
     if (d.type == ItemDef::Type::Food) {
         startFeeding(d, from);
@@ -292,9 +293,7 @@ void Game::useItem(const ItemDef& d, ItemUseFrom from) {
     // Buff (normal context): applied immediately, count decrements. Every pet lever
     // (Happiness, the Yubi-Cookie mistake removal, the Restore Point shield) is one of
     // the item's effects[], applied by the one applier; no per-id branching here.
-    spendItem(d);
-    applyItemEffects(d);
-    markSaveDirty();
+    spendAndApply(d);
     if (inventory_.count(d.id) <= 0) nav_ = Nav::Submenu;  // item left the list
 }
 
@@ -516,13 +515,7 @@ void Game::applyItemEffects(const ItemDef& d) {
     if (hunger != 0 || happy != 0) pet_.model.feed(hunger, happy);
 }
 
-void Game::useBootAccelerator(const ItemDef& d) {
-    // The wait, shortened, and nothing else. Every line's hatch minigame is played once,
-    // at lay-time, so by the time an egg is sitting there being looked at there is no
-    // game left for an item to open. How much it cuts is the row's own CutIncubationMin
-    // effect, applied by the one applier. Its own path rather than the buff path below
-    // because an egg isn't being played with: no care signal is noted.
-    // itemUsable already guaranteed we're in the egg phase.
+void Game::spendAndApply(const ItemDef& d) {
     spendItem(d);
     applyItemEffects(d);
     markSaveDirty();

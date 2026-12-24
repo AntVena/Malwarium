@@ -29,10 +29,10 @@ public:
         uint32_t count = 0;     // times this network has been credited (>=1)
     };
 
-    // Read an existing ledger file into the in-RAM index. Remembers `path` for
-    // later write-throughs. A missing file (no SD, first boot) leaves the index
-    // empty and returns false, not an error; every mutator below still works
-    // in-RAM regardless of whether this ever succeeds.
+    // Bring the ledger file into the in-RAM index, beside what this session has already
+    // met (ledger_file.h). Remembers `path` for later write-throughs. A missing file (no
+    // SD, first boot) returns false, not an error; every mutator below still works in-RAM
+    // regardless of whether this ever succeeds.
     bool load(const char* path);
 
     bool lookup(uint64_t key, Entry* out) const;

@@ -50,12 +50,10 @@ void drawMaintProcess(Framebuffer& fb, MaintKind kind, float t);
 // without that being a failure: no penalty, no care mistake, just a smaller clean.
 enum class MaintOutcome : uint8_t { Failed, Cleaned, Partial };
 
-// Outcome toast after the process resolves. `fragRemoved` is what actually came off:
-// the fixed kDefragReduction/kAvReduction for a rolled or bought run, the run's own
-// worth for a played one, which is why the toast prints a number instead of implying
-// one. Ignored on Failed, which paid kMaintFailPenalty instead. `bitsEarned` is what a
+// Outcome toast after the process resolves. `fragRemoved` is what actually came off
+// the disk. Ignored on Failed, which paid kMaintFailPenalty instead. `bitsEarned` is what a
 // played defrag paid on top, drawn only when there is some.
 void drawMaintOutcome(Framebuffer& fb, MaintKind kind, MaintOutcome outcome,
-                      int fragRemoved, int bitsEarned = 0);
+                      int fragRemoved, int bitsEarned);
 
 } // namespace mal

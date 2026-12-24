@@ -2,6 +2,8 @@
 
 #include <cstring>
 
+#include "core/net/ledger_file.h"
+
 namespace mal {
 
 namespace {
@@ -47,6 +49,16 @@ bool readEntry(FILE* f, PeerLedger::Entry& e) {
     return true;
 }
 
+// The same operator in two lists: the one that has met them more often is the later look.
+void mergeEntry(std::vector<PeerLedger::Entry>& all, const PeerLedger::Entry& e) {
+    for (auto& a : all) {
+        if (a.key != e.key) continue;
+        if (e.timesMet > a.timesMet) a = e;
+        return;
+    }
+    all.push_back(e);
+}
+
 void copyField(char* dst, const char* src, size_t cap) {
     std::memset(dst, 0, cap);
     if (!src) return;
@@ -57,17 +69,11 @@ void copyField(char* dst, const char* src, size_t cap) {
 }  // namespace
 
 bool PeerLedger::load(const char* path) {
-    entries_.clear();
     if (!path || path[0] == '\0') { path_[0] = '\0'; return false; }
     std::strncpy(path_, path, sizeof(path_) - 1);
     path_[sizeof(path_) - 1] = '\0';
 
-    FILE* f = std::fopen(path_, "rb");
-    if (!f) return false;
-    Entry e;
-    while (readEntry(f, e)) entries_.push_back(e);
-    std::fclose(f);
-    return true;
+    return loadLedgerFile(path_, entries_, readEntry, writeEntry, mergeEntry);
 }
 
 bool PeerLedger::lookup(uint64_t key, Entry* out) const {
@@ -110,23 +116,6 @@ bool PeerLedger::record(uint64_t key, const PeerHello& hello) {
     return true;
 }
 
-void PeerLedger::writeThrough() const {
-    if (path_[0] == '\0') return;  // no backing file (SD absent): RAM-only is fine
-
-    // Write-and-rename, so a power cut mid-write leaves the previous roster intact
-    // rather than a half-file that reads as a truncated record.
-    char tmpPath[72];
-    std::snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", path_);
-
-    FILE* f = std::fopen(tmpPath, "wb");
-    if (!f) return;
-    bool ok = true;
-    for (const auto& e : entries_) {
-        if (!writeEntry(f, e)) { ok = false; break; }
-    }
-    std::fclose(f);
-    if (ok) std::rename(tmpPath, path_);
-    else std::remove(tmpPath);
-}
+void PeerLedger::writeThrough() const { writeLedgerFile(path_, entries_, writeEntry); }
 
 }  // namespace mal

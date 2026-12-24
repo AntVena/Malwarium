@@ -419,7 +419,7 @@ struct ItemEffect {
                               // no-op on a pet with no ghost, which is what keeps the
                               // snack an ordinary food the rest of the time.
         CutIncubationMin,     // Boot Accelerator: take magnitude MINUTES off the egg's
-                              // incubation clock (Game::useBootAccelerator), floored at
+                              // incubation clock (Game::applyItemEffects), floored at
                               // kHatchRevealMs so the last stretch (where the player
                               // cracks the shell by hand) is never skipped. Egg-only:
                               // itemUsable gates the row on inEggPhase().

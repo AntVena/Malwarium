@@ -599,6 +599,25 @@ void test_rolled_defrag_takes_its_fixed_bite() {
     CHECK(g2.model().careMistakes() == mistakes + 1);
 }
 
+// The outcome prints what came off the disk, which is less than a full clean's worth on a
+// disk that held less.
+void test_maint_outcome_says_what_came_off() {
+    Game g{StartMode::Hatched};
+    g.model().setFragmentation(5);
+    g.liveOperator().bits = 1000;
+    g.inventory().add(kDefragToolId, 1);
+    enterSubmenuId(g, SubmenuId::Maint);
+    g.onButton(press(Button::B));                       // open DEFRAG
+    g.onButton(press(Button::A));                       // QUICK -> TOOL, which cannot fail
+    g.onButton(press(Button::B));
+    CHECK(g.maintRun() != nullptr);
+    uint32_t t = 0;
+    for (int i = 0; i < 4 * kProcessBeats && g.maintRun() && !g.maintRun()->resolved; ++i)
+        g.tick(t += kHeartbeatMs);
+    CHECK(g.maintRun() && g.maintRun()->resolved && g.maintRun()->success);
+    CHECK(g.maintRun() && g.maintRun()->fragRemoved == 5);
+}
+
 // The Replication Ghost's whole lifecycle, which until now had no way to begin: the
 // model carried a flag, a setter and a save field that nothing ever set true, so the AV
 // screen's GHOST state and the AIR_GAPPED row were both unreachable by play.
@@ -606,11 +625,12 @@ void test_rolled_defrag_takes_its_fixed_bite() {
 // own failure mode, the way Lockout is Ransomware's, so every raising case here hatches
 // "vermicell" (content_evolution.cpp's Worm BootSector egg) rather than the default.
 void test_replication_ghost_is_raised_by_a_failed_defrag_on_a_critical_disk() {
-    // A failed defrag on a disk that is NOT yet critical is just a failed defrag.
+    // A failed defrag on a disk that is NOT yet critical is just a failed defrag, even one
+    // whose own penalty takes the disk there.
     Game ok{StartMode::Hatched, "vermicell"};
-    ok.model().setFragmentation(kFragCriticalMin - kMaintFailPenalty - 1);
+    ok.model().setFragmentation(kFragCriticalMin - 1);
     ok.forceDefragFailure();
-    CHECK(ok.model().fragmentation() < kFragCriticalMin);
+    CHECK(ok.model().fragmentation() >= kFragCriticalMin);
     CHECK(!ok.model().hasGhost());
 
     // Fail one on an already-critical disk and the write forks a phantom copy.

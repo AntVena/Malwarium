@@ -477,6 +477,15 @@ void bootGame() {
                (unsigned long)ESP.getFreeHeap());
 }
 
+// The three histories the card keeps: networks met, handshakes credited (over the save's
+// shorter fallback) and operators met. Each joins what is already in RAM, so a card that
+// goes in after boot takes up this session's too.
+void openCardLedgers() {
+    game->loadNetworkLedger("/sdcard/network_ledger.bin");
+    game->loadHandshakeLedger("/sdcard/handshake_ledger.bin");
+    game->loadPeerLedger("/sdcard/peer_ledger.bin");
+}
+
 void mountSdCard() {
     // microSD bring-up (SD_MMC 4-bit SDIO). Optional: a failed mount (no card /
     // wrong pins) logs and continues: boot stays clean. A successful mount runs
@@ -489,17 +498,7 @@ void mountSdCard() {
         // Feed the CFG "SD" line: present only when the round-trip proves the
         // filesystem is actually usable (mounted-but-unwritable reads as absent).
         game->setSdStatus({rt, sdCard.sizeMB()});
-        // Real-network discovery history (core/net/network_ledger.h): a missing
-        // file (first boot) just starts the ledger empty, not an error.
-        game->loadNetworkLedger("/sdcard/network_ledger.bin");
-        // The SHAKES handshake-dedup history (core/net/handshake_ledger.h). The
-        // card holds the full rotating set; a missing file just leaves the
-        // save-blob fallback in place (card-less dedup still works, smaller).
-        game->loadHandshakeLedger("/sdcard/handshake_ledger.bin");
-        // The met-operators roster (core/net/peer_ledger.h) works the same way: a
-        // missing file just starts it empty. Without a card the roster still
-        // works, it just lasts only as long as this boot.
-        game->loadPeerLedger("/sdcard/peer_ledger.bin");
+        openCardLedgers();
     } else {
         // ESP_FAIL with a card seated = the card initialised but its filesystem
         // isn't FAT-mountable (exFAT / unformatted): reformat FAT32. Any other
@@ -707,6 +706,7 @@ bool serviceSdRecheck() {
         const bool ok = sdCard.recheck();
         const bool rt = ok && sdCard.selfTest();
         game->setSdStatus({rt, sdCard.sizeMB()});
+        if (rt) openCardLedgers();
         game->clearSdRecheck();
         Serial.printf("[sd] recheck: %s %luMB round-trip %s\n",
                       ok ? "mounted" : "absent",
