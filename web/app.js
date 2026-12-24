@@ -121,6 +121,14 @@
       '<span class="num">' + rc.n + '/' + rc.total + '</span><span class="lbl">FILES DECRYPTED</span>' +
       '</div></div></div>';
 
+    h += '<h2 class="sect">// FIELD RECORD</h2>';
+    h += '<div class="card tallies">' +
+      [[S.networks_seen, 'NETWORKS SEEN'], [S.handshakes, 'HANDSHAKES'],
+       [S.species_raised, 'SPECIES RAISED']].map(function (t) {
+        return '<div><b>' + Number(t[0] || 0).toLocaleString('en-US') + '</b><span>' + t[1] +
+          '</span></div>';
+      }).join('') + '</div>';
+
     h += '<h2 class="sect">// SECTIONS</h2>';
     [['#/index', 'CREATURE INDEX', 'petware + wild malbeasts, three reveal states'],
      ['#/items', 'ITEMS + MODS', 'consumables, keys, caches, hardware mods'],

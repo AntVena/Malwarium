@@ -375,6 +375,14 @@ void test_pedia_state_json_shape() {
 
     CHECK(json.find("\"hacker_tag\":\"NETRUNNER_9\"") != std::string::npos);
     CHECK(json.find("\"currency_bits\":") != std::string::npos);
+    // The landing page's three lifetime tallies, each off its own count.
+    g.liveOperator().networksSeen = 137;
+    g.liveOperator().cant.handshakesSeen = 6;
+    const std::string tallied = buildPediaStateJson(g);
+    CHECK(tallied.find("\"networks_seen\":137,") != std::string::npos);
+    CHECK(tallied.find("\"handshakes\":6,") != std::string::npos);
+    CHECK(tallied.find("\"species_raised\":" + std::to_string(g.speciesRaised()) + ",") !=
+          std::string::npos);
     CHECK(json.find("\"active_pet\":{") != std::string::npos);
     CHECK(json.find("\"species\":\"paypup\"") != std::string::npos);
     // The active pet must reveal as "hatched" in the pets{} map.

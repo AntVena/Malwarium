@@ -8,9 +8,10 @@ that *does* have an owning folder lives there instead, and this file points at i
 
 ## What it is
 
-A whimsical, hacker-themed virtual pet on custom ESP32-S3 hardware: Tamagotchi/Digimon reframed
-through infosec and demoscene culture. The tone is lighthearted and punny: it celebrates hacker
-curiosity without stress or hostility.
+A whimsical, hacker-themed virtual pet on custom ESP32-S3 hardware, drawn from infosec and demoscene
+culture. It is its own thing rather than a take on an older virtual pet, so a rule from one of those
+is not a rule here: a pet does not grow old, weaken or die of its years. The tone is lighthearted
+and punny: it celebrates hacker curiosity without stress or hostility.
 
 **Premise:** running Malwarium, a skilled hacker can safely venture into the 'net and turn wild
 **malbeasts** into mastered **petware**. The device is the containment habitat: a vivarium for
@@ -198,7 +199,9 @@ fight with the meta layer live can be played. The matches the operator is not in
 resolved by stepping the same engine headlessly, so the bracket is climbed rather than sorted, and
 the whole run persists as **one seed plus a survivor bitmask**: every entrant is derived from it.
 Stakes are Safe and nothing pays until the bracket is taken, at which point the title pays once;
-a loss ends the run, which is the only thing at risk.
+a loss ends the run, which is the only thing at risk. The run belongs to the pet that entered it,
+so changing pets, by laying an egg or by deploying one from the rack, ends it too; both confirms
+say so while a bracket is in play.
 
 Opponents having real loadouts is also what pushed the **mid-combat panel** to two pages
 (`kCombatStatPages`). B CYCLES it (closed → VS → KIT → closed), because it answers two questions
@@ -224,7 +227,7 @@ drives the glitch passes), **Happiness**, and **Stage**. Balance numbers are nam
 |---|---|
 | 0–2 | **Good branch**: defensive/utility Daemons |
 | 3–4 | **Bad branch**: aggressive Daemons. A risk/reward trade, *not* a penalty: higher combat strength, higher Fragmentation-gain multiplier. A glass cannon. |
-| 5 | **Dying**: accelerated ageing toward Critical System Failure unless recovered |
+| 5 | **Dying**: `kCsfDyingGraceMs` of powered-on time to recover it before Critical System Failure |
 
 **Lockout.** Hunger reaching zero takes over the UI with a flashing countdown; the player resolves it by
 feeding or by spending Bits. Failing costs 2 mistakes instead of 1, which lands a clean pet exactly
@@ -237,14 +240,14 @@ it. Bond never resets: evolution keeps it and the ARCH rack freezes it with the 
 (`core/model/pet_upgrades.h`). STAT's BOND page, second after VITALS, shows the total and a bar
 per source.
 
-**Stage durations escalate**. The pet demands a longer, more attentive raise as it matures:
-egg → Process under an hour, Process → Script 16h, Script → Daemon 32h (`kEvolve*Ms`). So a
-clean raise reaches the final form in about 48 hours. Each stage also **unlocks combat move slots**, which is the
-mechanical reward for raising well.
+**Each stage lasts longer than the one before it**, and asks for the same care throughout: egg →
+Process under an hour, Process → Script 16h, Script → Daemon 32h (`kEvolve*Ms`). So a clean raise
+reaches the final form in about 48 hours. Each stage also **unlocks combat move slots**, which is
+the mechanical reward for raising well.
 
-**There is no death timer.** Age alone never harms a pet: a Daemon asks for the same care on its
-hundredth day as on its first. The mistake budget governs which branch it takes and when dying
-triggers.
+**Pets do not age.** Growing older never harms one or makes it harder to keep: a Daemon asks for the
+same care on its hundredth day as on its first. The mistake budget governs which branch it takes and
+when dying triggers.
 
 **Hatching** is per-line: each family's `EggLineDef::hatchGame` picks the minigame, and every one of
 them is played once, the instant the egg is laid. Ransomware plays **Disk Decryption**, a five-colour
@@ -364,7 +367,8 @@ nonce (opening LINK runs one sweep first, since a capture-mode device is rarely 
 proves the network is **co-visible to both devices live**, which is the shared authorization context
 a challenge needs, and B on that peer challenges FOR the flag. The holder has no say: carrying a
 flag is running with it, so it is CAUGHT on whatever screen it is on, the fight opens, and the
-screen comes back afterwards. The duel is agreed and settled at once whatever the holder is doing; a
+screen comes back afterwards. An egg cannot fight, so one that is caught loses the flag on the
+spot (`core/model/pvp_battle.h`). The duel is agreed and settled at once whatever the holder is doing; a
 screen whose `ScreenRow` says `Caught::Waits` (a cinematic, a Lockout, a hatch) only queues the
 holder's view of the fight behind it. The winner takes the flag and goes Hot on a fresh window. The
 loser is locked out of that network for `kFlagLockoutMs` of awake time, and a losing holder also

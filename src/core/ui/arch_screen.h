@@ -118,6 +118,7 @@ struct ArchConfirmView {
     bool isActive = false;           // the pet being raised (Store), or a stored one
     int generation = 0;
     bool rackFull = false;           // gates Store, and so laying an egg
+    bool inBracket = false;          // an arena run is in play, and a change of pet ends it
     bool confirmOpen = false;
     int confirmChoice = 0;           // 0 CANCEL, 1 CONFIRM (default CANCEL)
 };

@@ -8,6 +8,9 @@ window.PEDIA_STATE_FIXTURE = {
   "update_url": "https://example.invalid/malwarium/manifest.json",
   "currency_bits": 42048,
   "hacker_rank": 4,
+  "networks_seen": 137,
+  "handshakes": 6,
+  "species_raised": 3,
 
   // extension: the landing page's live pet card
   // `learnable` is the SCOPE (every move this pet's line may hold, published by the

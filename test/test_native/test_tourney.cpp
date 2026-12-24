@@ -762,6 +762,62 @@ void test_tourney_run_survives_a_reboot() {
     CHECK(back.tourney.phase == d.tourney.phase);
 }
 
+// A bracket is fought by the pet that entered it. Deploying another one ends the run as laying
+// an egg does, and either confirm says so first, but only while there is a run to lose.
+void test_tourney_run_ends_when_the_pet_changes() {
+    const auto confirmText = [](Game& g) {
+        Framebuffer fb(kActiveW, kActiveH);
+        g.render(fb);
+        return finds(fb, "ENDS YOUR ARENA RUN.", palColor(Pal::WARN));
+    };
+    const auto enterRun = [](Game& g) {
+        openBracket(g);
+        CHECK(g.tourneyRun() && g.tourneyRun()->phase == TourneyPhase::Ready);
+        tapC(g);                                     // leaving the arena keeps the run
+        tapC(g);
+        CHECK(g.nav() == Game::Nav::Cursor);
+    };
+    for (const bool egg : {false, true})
+        for (const bool running : {false, true}) {
+            Game g{StartMode::Hatched, "paypup"};
+            g.stockRack("tadpoll");
+            if (running) enterRun(g);
+            if (egg) {
+                enterSubmenuId(g, SubmenuId::Arch);
+                g.onButton(press(Button::B));        // NEW EGG
+            } else {
+                enterArchStoredPet(g, "tadpoll");
+            }
+            CHECK(!confirmText(g));
+            g.onButton(press(Button::B));            // the confirm, on CANCEL
+            CHECK(confirmText(g) == running);
+            g.onButton(press(Button::B));            // cancelled: the run stands
+            CHECK((g.tourneyRun() != nullptr) == running);
+            g.onButton(press(Button::B));
+            g.onButton(press(Button::A));
+            g.onButton(press(Button::B));
+            CHECK(!g.tourneyRun());
+            if (!egg) CHECK(std::strcmp(g.pet()->id, "tadpoll") == 0);
+        }
+
+    // RELEASE lets a shelf pet go and leaves the entrant alone. A verdict is no run to lose.
+    Game g{StartMode::Hatched, "paypup"};
+    g.stockRack("tadpoll");
+    enterRun(g);
+    enterArchStoredPet(g, "tadpoll");
+    g.onButton(press(Button::A));
+    g.onButton(press(Button::B));
+    CHECK(!confirmText(g));
+    g.onButton(press(Button::A));
+    g.onButton(press(Button::B));
+    CHECK(g.rackCount() == 0 && g.tourneyRun());
+    g.stockRack("tadpoll");
+    g.eliminateFromTourney();
+    enterArchStoredPet(g, "tadpoll");
+    g.onButton(press(Button::B));
+    CHECK(!confirmText(g));
+}
+
 // The bracket settles the operator's own bout: a win puts the rival out, halves the field and
 // seats the next one, up to the title; anything else ends the run where it stood.
 void test_tourney_bracket_settles_its_own_bouts() {

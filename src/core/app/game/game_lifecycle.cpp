@@ -536,7 +536,7 @@ void Game::enforceSlotKindInvariant() {
 // Critical System Failure ---------------------------------------
 
 void Game::fireCSF() {
-    // The dying state's ageing window expired: terminal. CSF is the top modal
+    // The dying state's recovery window expired: terminal. CSF is the top modal
     // priority, so it clears any lower-priority modal state it preempts,
     // including explore-mode.
     walk_.end();

@@ -18,6 +18,7 @@
 namespace mal {
 
 class Framebuffer;
+struct TourneyRun;
 struct ArchSaleSheet;
 struct CreatureDef;
 struct SaveStoredPet;
@@ -29,6 +30,7 @@ enum class ArchView : uint8_t { Picker, List };
 class ArchHost : public virtual ScreenHost {
 public:
     virtual int rackSlots() const = 0;
+    virtual const TourneyRun* tourneyRun() const = 0;   // the bracket in play, or null
     // The SELL counter's rules: nullptr when `offer` can be taken for `sold`, else the
     // short reason its row shows; and the Script a Reimage sends an active twin back to.
     virtual const char* archSaleBlocker(SaleOffer offer, const SaveStoredPet& sold) const = 0;

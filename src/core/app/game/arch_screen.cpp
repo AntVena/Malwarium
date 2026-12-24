@@ -6,6 +6,7 @@
 #include "tunables.h"
 #include "core/app/operator.h"
 #include "core/model/pet.h"
+#include "core/model/tourney_run.h"
 #include "core/ui/arch_screen.h"
 #include "core/ui/layout.h"
 
@@ -271,6 +272,8 @@ void ArchScreen::drawDetail(Framebuffer& fb, const ArchHost& host) const {
     ArchConfirmView v;
     v.confirmOpen = confirm_.isOpen();
     v.confirmChoice = confirm_.choice();
+    const TourneyRun* run = host.tourneyRun();
+    v.inBracket = run && run->phase == TourneyPhase::Ready;
     // NEW EGG is an action rather than a row, so its L3 is its own screen: the one place
     // that says what laying an egg costs before it is laid.
     if (group_.kind == ArchGroup::Kind::NewEgg) {

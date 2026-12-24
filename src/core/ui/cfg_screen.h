@@ -133,7 +133,7 @@ void drawBackgrounds(Framebuffer& fb, int pick, uint32_t ownedMask, int equipped
                      int beat);
 
 // L3 TRAVEL MODE confirm. The device is about to go dark indefinitely, so the copy
-// leads with what stops (nothing ages) and ends with the one thing a dark device
+// leads with what stops (the pet waits with it) and ends with the one thing a dark device
 // cannot tell you: how to bring it back. Starts on NO, like every other screen that
 // asks a second time. `pick` is 0 = NO, 1 = YES.
 void drawTravelConfirm(Framebuffer& fb, int pick);

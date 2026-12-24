@@ -645,6 +645,9 @@ int g_failures = 0;
     RUN(test_home_shelf_marks_each_slot_for_itself) \
     RUN(test_home_hacker_shelf_marks_shut_slots) \
     RUN(test_home_shelf_follows_the_walk_and_the_switch) \
+    RUN(test_pvp_an_egg_loses_without_a_blow) \
+    RUN(test_flag_held_by_an_egg_is_lost_on_the_spot) \
+    RUN(test_tourney_run_ends_when_the_pet_changes) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

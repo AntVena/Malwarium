@@ -302,7 +302,7 @@ struct OperatorCant {
     void learnNextSigil() { sigils = learnSigil(sigils); }
 };
 
-// The ARCH shelf. A rack pet is kept as Pet::stored wrote it: it does not age while
+// The ARCH shelf. A rack pet is kept as Pet::stored wrote it: it does not change while
 // stored, nothing reads it but the shelf's rows, and Pet::thawed rebuilds it on Deploy.
 // A record is the lasting trace of a pet that died or was sold, and holds no slot.
 struct OperatorArch {

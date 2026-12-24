@@ -282,7 +282,7 @@ void drawAvAction(Framebuffer& fb, const PetModel& m, const MaintActionView& v) 
         drawText(fb, kMargin, 50, "WIN IT FOR A FULL SCAN:", palColor(Pal::INK));
         drawText(fb, kMargin, 62, "DEBUFFS + GHOST CLEARED.", palColor(Pal::INK));
     } else {
-        drawText(fb, kMargin, 34, "SCANS + REMOVES ROGUE PROCS.", palColor(Pal::INK));
+        drawText(fb, kMargin, 34, "REMOVES ROGUE PROCESSES.", palColor(Pal::INK));
         std::snprintf(line, sizeof(line), "-%d FRAG. CLEARS DEBUFFS +", kAvReduction);
         drawText(fb, kMargin, 50, line, palColor(Pal::INK));
         drawText(fb, kMargin, 62, "REPLICATION GHOST.", palColor(Pal::INK));
@@ -331,7 +331,7 @@ void drawMaintOutcome(Framebuffer& fb, MaintKind kind, MaintOutcome outcome,
             std::snprintf(line, sizeof(line), "PARTIAL %s  -%d FRAG",
                           defrag ? "DEFRAG" : "SCAN", fragRemoved);
         } else {
-            msg = defrag ? "NO FRAGMENTS SHOT.  NO CHANGE." : "NO BLOCKS PLACED.  NO CHANGE.";
+            msg = defrag ? "NOTHING SHOT.  NO CHANGE." : "NOTHING PLACED.  NO CHANGE.";
             col = palColor(Pal::INK_DIM);
         }
     } else if (!defrag) {

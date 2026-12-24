@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""check_hint_bands.py: no footer hint is wider than the canvas it is centred in.
+"""check_hint_bands.py: no footer hint or body line is wider than the canvas it is drawn on.
 
 drawHintBand (src/core/ui/widgets.cpp) centres its text across the full 224px active
 canvas. A hint one character too long is therefore cut at BOTH ends, and the leading
 character is a button letter: the one part of the line a player cannot infer from the
 rest. The widget clamps so an overrun loses its tail instead, but a clipped hint is
 still a hint that does not say what it means.
+
+A line drawn from the left margin (drawText at kMargin) has 27 characters before the edge cuts
+it, and the same check holds it to them.
 
 Nothing else notices: the string is a literal, the frame still renders, and the loss
 is four pixels at each end of a band nobody re-reads once the screen is familiar.
@@ -28,6 +31,8 @@ SRC = Path(__file__).resolve().parent.parent / "src"
 ADVANCE = 8
 # core/render/canvas.h: the active canvas the band spans.
 ACTIVE_W = 224
+# core/ui/layout.h: where a body line starts.
+MARGIN = 8
 
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 # One string as the compiler sees it: neighbouring literals are a single string.
@@ -37,42 +42,48 @@ PIECE = re.compile(r'"((?:[^"\\]|\\.)*)"')
 # variable named for it.
 TO_BAND = re.compile(r"\bdrawHintBand\s*\([^;]*;|\b\w*[hH]int\w*\s*=[^;]*;"
                      r"|\bsnprintf\s*\(\s*\w*[hH]int[^;]*;")
+# A statement that draws a body line from the left margin, or fills the `msg` one draws.
+TO_BODY = re.compile(r"\bdrawText\s*\(\s*\w+\s*,\s*kMargin\s*,[^;]*;|\bmsg\s*=[^;=]*;")
 # ...and a string that reads as one wherever it stands (a content row, a helper's return):
 # button letters, then a second instruction two spaces on.
 READS_AS_HINT = re.compile(r"(?:HOLD )?(?:A\+C|[ABC])(?:/[ABC])* [A-Z0-9%].*  +(?:HOLD |A\+C |[ABC])")
 
 
-def hints():
-    """(file, line, text) for every string bound for the hint band."""
+def lines():
+    """(file, line, text, room) for every string bound for the hint band or a body line."""
     for src in sorted([*SRC.rglob("*.cpp"), *SRC.rglob("*.h")]):
         if "generated" in src.parts:
             continue
         code = COMMENT.sub(lambda m: "\n" * m.group().count("\n"), src.read_text())
-        bound = [m.span() for m in TO_BAND.finditer(code)]
+        band = [m.span() for m in TO_BAND.finditer(code)]
+        body = [m.span() for m in TO_BODY.finditer(code)]
         for m in STRING.finditer(code):
             text = "".join(PIECE.findall(m.group()))
-            if READS_AS_HINT.match(text) or any(a <= m.start() < b for a, b in bound):
-                yield src, code.count("\n", 0, m.start()) + 1, text
+            at = code.count("\n", 0, m.start()) + 1
+            if READS_AS_HINT.match(text) or any(a <= m.start() < b for a, b in band):
+                yield src, at, text, ACTIVE_W
+            elif any(a <= m.start() < b for a, b in body):
+                yield src, at, text, ACTIVE_W - MARGIN
 
 
 def main() -> int:
     over = []
-    found = list(hints())
-    for src, line, s in found:
+    found = list(lines())
+    for src, line, s, room in found:
         width = len(s) * ADVANCE
-        if width > ACTIVE_W:
+        if width > room:
             rel = src.relative_to(SRC.parent)
             over.append(
                 f"  {rel}:{line}: {width}px ({len(s)} chars), over the "
-                f"{ACTIVE_W // ADVANCE}-char ceiling\n"
+                f"{room // ADVANCE}-char ceiling\n"
                 f"      {s!r}"
             )
 
     if over:
-        print("hint bands wider than the canvas (they are cut at both ends):")
+        print("lines wider than the canvas (the edge cuts them):")
         print("\n".join(over))
         return 1
-    print(f"hint bands ok: {len(found)} fit")
+    print(f"hint bands and body lines ok: {len(found)} fit")
     return 0
 
 

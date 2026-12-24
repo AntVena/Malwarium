@@ -82,7 +82,8 @@ Two shapes, two homes:
   `test_achievement_banner_lines_fit`.
 - **A centred footer hint** has no widget to clip it and is cut at BOTH ends when it overruns,
   including the leading button letter. `tools/check_hint_bands.py` (the `hint_bands` ctest) reads
-  the literals where they are written and measures every one.
+  the literals where they are written and measures every one, and holds a body line drawn from
+  the left margin to its own 27 characters.
 
 What none of that sees is two things drawn on the same line by different code. That is what
 `./tools/screens.sh` is for: render the catalogue and look at it.

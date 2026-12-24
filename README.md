@@ -507,7 +507,8 @@ nearby in capture mode that can see the same network can challenge you for it: i
 **LINK** reads **FLAG**, and B contests. Win and the flag stays yours; lose and it's theirs,
 hot again for them, and you're locked out of it. Whoever holds it to the end of a full window
 banks the SHAKE plus a bonus Sealed Cache. You can't refuse: get caught and the
-fight starts, whatever you were doing (your screen comes back after). Turning capture off or walking
+fight starts, whatever you were doing (your screen comes back after). An egg can't fight, so
+it loses any duel on the spot. Turning capture off or walking
 out of range banks it early: you still get the SHAKE, but not the bonus.
 
 **CREW** enlists you on the Red/Blue axis once you've named a home network to defend, and

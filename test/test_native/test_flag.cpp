@@ -242,6 +242,28 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
     }
 }
 
+// Setting a pet aside for an egg does not put its flag out of reach: the egg is caught like
+// any holder and loses it, and the fight it never had still plays out to a verdict.
+void test_flag_held_by_an_egg_is_lost_on_the_spot() {
+    Chase c(false);                                  // the pet alone would have defended it
+    Pet& pet = c.a.livePet();
+    pet.creature = c.a.content().creature("cryptoshell");
+    pet.bootHatchRemainMs = kBootHatchMs;
+    CHECK(c.a.petRecord().inEggPhase());
+    chaseToStart(c.a, c.b);
+    catchA(c.a, c.b, c.t);
+    CHECK(c.a.fight().over() && c.a.combat().strikeCount() == 0);
+    relay(c.a, kMacA, c.b, kMacB);
+    CHECK(c.b.linkPlay().fighting());
+    c.b.onButton(press(Button::A));                  // past the versus card
+    playOut(c.a);
+    playOut(c.b);
+    CHECK(c.a.linkPlay().verdict() == DuelVerdict::FlagLost);
+    CHECK(c.b.linkPlay().verdict() == DuelVerdict::FlagTaken);
+    CHECK(!c.a.linkPlay().flag() && c.b.linkPlay().flag());
+    CHECK(c.a.operatorRecord().cant.flagLocked(apKey(), c.a.lifetimeUptimeMs()));
+}
+
 // A holder is caught wherever it is, and gets its screen back: here a fight of its own,
 // mid-swing, on the pet face. Nobody presses a thing on the holder's side.
 void test_flag_holder_is_caught_mid_fight_and_resumes() {

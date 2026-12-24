@@ -145,6 +145,28 @@ void test_pvp_levels_the_lower_fighter() {
     CHECK(lo.level == 0xFFFF && lo.statPoints[1] == 255);
 }
 
+// An egg is beaten before a blow lands, whichever seat it takes and however strong its line
+// has made it, and two of them draw. Both devices read that off the specs alone.
+void test_pvp_an_egg_loses_without_a_blow() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    PvpFighter pet, egg;
+    std::strncpy(pet.creatureId, "paypup", sizeof(pet.creatureId) - 1);
+    std::strncpy(egg.creatureId, "cryptoshell", sizeof(egg.creatureId) - 1);
+    for (uint8_t& p : egg.statPoints) p = 255;
+    egg.level = 60;
+    for (uint32_t seed = 1; seed <= 8; ++seed) {
+        CHECK(pvpOutcome(reg, pet, egg, seed) == Combat::Outcome::Win);
+        CHECK(pvpOutcome(reg, egg, pet, seed) == Combat::Outcome::Lose);
+        CHECK(pvpOutcome(reg, egg, egg, seed) == Combat::Outcome::Draw);
+    }
+    Combat c;
+    beginPvpBattle(c, reg, egg, pet, 5);
+    CHECK(c.player().health == 0 && c.enemy().health == c.enemy().maxHealth);
+    CHECK(!c.step() && c.strikeCount() == 0);
+    beginPvpBattle(c, reg, pet, egg, 5);
+    CHECK(c.enemy().health == 0 && c.player().health == c.player().maxHealth);
+}
+
 // The heart of the feature: two devices, no turn-by-turn traffic, one fight. Feeding
 // the same two specs and the same seed to two independent Combats must produce the
 // same fight hit for hit: that is the entire reason a duel can play out on both

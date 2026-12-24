@@ -602,6 +602,9 @@ public:
     };
     // Build a battle. The enemy always resets to full Health.
     void begin(const Combatant& player, const Combatant& enemy, const Terms& terms);
+    // End the battle just begun before a blow lands: whoever `outcome` beats is down, both of
+    // them on a Draw.
+    void callBeforeFirstBlow(Outcome outcome);
 
     // Advance one action beat (one actor's turn). No-op once resolved or while the
     // override picker is open (the fight pauses for the human). Returns true if a

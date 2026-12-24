@@ -404,14 +404,14 @@ void drawBackgrounds(Framebuffer& fb, int pick, uint32_t ownedMask, int equipped
 void drawTravelConfirm(Framebuffer& fb, int pick) {
     drawHeaderBand(fb, "TRAVEL MODE?");
 
-    // What it costs and what it buys, in that order. "Nothing ages" is the whole
+    // What it costs and what it buys, in that order. That the pet waits too is the whole
     // point of the mode and the reason it is not the same as switching the device
     // off mid-lifecycle, so it leads.
     drawText(fb, kMargin, 30, "THE DEVICE SLEEPS UNTIL", palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 42, "YOU WAKE IT.", palColor(Pal::INK_DIM));
-    drawText(fb, kMargin, 60, "NOTHING AGES WHILE IT IS", palColor(Pal::INK));
-    drawText(fb, kMargin, 72, "ASLEEP - NO HUNGER, NO", palColor(Pal::INK));
-    drawText(fb, kMargin, 84, "DECAY, NO GROWTH.", palColor(Pal::INK));
+    drawText(fb, kMargin, 60, "YOUR PET WAITS WITH IT:", palColor(Pal::INK));
+    drawText(fb, kMargin, 72, "NO HUNGER, NO DECAY,", palColor(Pal::INK));
+    drawText(fb, kMargin, 84, "NO GROWTH.", palColor(Pal::INK));
 
     // The one instruction a dark device cannot give, so it is given here and
     // repeated on the frame that follows (drawTravelSleeping).

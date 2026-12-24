@@ -76,6 +76,9 @@ void levelPvpFighters(PvpFighter& a, PvpFighter& b, uint32_t seed);
 // note). Stakes are Safe (a duel costs nothing, so a loss must not touch
 // Fragmentation), and the Exploit allowance is zero, because the A+C picker pauses the
 // fight for a human and there is no way to pause the OTHER device's copy of it.
+//
+// AN EGG LOSES WITHOUT A BLOW (two of them draw). It can hold a flag and be challenged for it,
+// since a pet set aside for an egg would otherwise keep that flag out of reach.
 void beginPvpBattle(Combat& combat, const ContentRegistry& reg, const PvpFighter& host,
                     const PvpFighter& guest, uint32_t seed);
 

@@ -41,6 +41,10 @@ void writeLanding(JsonWriter& w, const Game& g) {
     w.field("hacker_tag", g.operatorRecord().hackerTag);
     w.fieldNum("currency_bits", g.operatorRecord().bits);
     w.fieldNum("hacker_rank", g.operatorRecord().hackerRank);
+    // The operator's three lifetime tallies, as PROFILE shows them on the device.
+    w.fieldNum("networks_seen", g.operatorRecord().networksSeen);
+    w.fieldNum("handshakes", g.operatorRecord().cant.handshakesSeen);
+    w.fieldNum("species_raised", g.speciesRaised());
     // Shown in the site's user section, in the field that edits it. A download address
     // the operator set, so not a secret.
     w.field("update_url", g.updateJob().manifestUrl());

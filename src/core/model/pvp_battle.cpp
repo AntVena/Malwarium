@@ -97,6 +97,15 @@ void levelPvpFighters(PvpFighter& a, PvpFighter& b, uint32_t seed) {
     }
 }
 
+// An egg cannot fight, so a duel with one in it is over as it opens.
+static Combat::Outcome eggOutcome(const Combatant& host, const Combatant& guest) {
+    const bool hostEgg = host.stage == Stage::BootSector;
+    const bool guestEgg = guest.stage == Stage::BootSector;
+    if (hostEgg && guestEgg) return Combat::Outcome::Draw;
+    if (hostEgg) return Combat::Outcome::Lose;
+    return guestEgg ? Combat::Outcome::Win : Combat::Outcome::Ongoing;
+}
+
 void beginPvpBattle(Combat& combat, const ContentRegistry& reg, const PvpFighter& host,
                     const PvpFighter& guest, uint32_t seed) {
     PvpFighter h = host, g = guest;
@@ -104,6 +113,8 @@ void beginPvpBattle(Combat& combat, const ContentRegistry& reg, const PvpFighter
     combat.begin(makePvpCombatant(reg, h), makePvpCombatant(reg, g),
                  {Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
                  /*carryPlayerHealth=*/-1, /*exploitUses=*/0});
+    const Combat::Outcome called = eggOutcome(combat.player(), combat.enemy());
+    if (called != Combat::Outcome::Ongoing) combat.callBeforeFirstBlow(called);
 }
 
 Combat::Outcome pvpOutcome(const ContentRegistry& reg, const PvpFighter& host,

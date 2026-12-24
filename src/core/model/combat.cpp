@@ -36,6 +36,12 @@ void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms&
     playerFirst_ = playerTurn_;
 }
 
+void Combat::callBeforeFirstBlow(Outcome outcome) {
+    if (outcome != Outcome::Win) player_.health = 0;
+    if (outcome != Outcome::Lose) enemy_.health = 0;
+    outcome_ = outcome;
+}
+
 void Combat::resetTurnState() {
     plGauge_ = 0;
     enGauge_ = 0;

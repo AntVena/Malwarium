@@ -2516,7 +2516,7 @@ private:
     void enforceSlotKindInvariant();
 
     // Critical System Failure: the ONLY death path. The 5/5 dying state,
-    // once its ageing/recovery window expires, is terminal: the pet becomes a
+    // once its recovery window (kCsfDyingGraceMs) expires, is terminal: the pet becomes a
     // [CORRUPTED] ARCH record and the active save vacates -> the Decryption Hatch.
     void fireCSF();                // enter the terminal modal
     void acknowledgeCSF() override;   // B: archive the corpse -> record + new-egg Hatch

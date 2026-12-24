@@ -241,6 +241,13 @@ void drawArchList(Framebuffer& fb, const std::vector<ArchRow>& rows, const ArchL
     drawHintBand(fb, "A NEXT  B OPEN  C BACK");
 }
 
+// A bracket is fought by the pet that entered it, so the confirm that changes pets says what
+// goes with it.
+static void drawArenaCost(Framebuffer& fb, const ArchConfirmView& v) {
+    if (v.inBracket)
+        drawText(fb, kMargin, kConfirmBoxY + 20, "ENDS YOUR ARENA RUN.", palColor(Pal::WARN));
+}
+
 void drawArchNewEgg(Framebuffer& fb, const ArchConfirmView& v) {
     const CreatureDef* active = v.pet;
     drawHeaderBand(fb, "NEW EGG", v.rackFull ? "RACK FULL" : "READY");
@@ -265,6 +272,7 @@ void drawArchNewEgg(Framebuffer& fb, const ArchConfirmView& v) {
     if (v.confirmOpen) {
         drawConfirmBox(fb, kConfirmBoxY);
         drawText(fb, kMargin, kConfirmBoxY + 8, "HATCH A NEW EGG?", palColor(Pal::INK));
+        drawArenaCost(fb, v);
         drawCancelConfirm(fb, kConfirmBoxY + 32, v.confirmChoice);
     }
     drawHintBand(fb, v.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK" : "B HATCH  C BACK");
@@ -282,7 +290,7 @@ void drawArchRecordDetail(Framebuffer& fb, const ContentRegistry& reg,
     drawText(fb, kMargin, 34, sub, palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 52,
              static_cast<RecordStatus>(rec.status) == RecordStatus::Corrupted
-                 ? "LOST TO CRITICAL SYSTEM FAILURE."
+                 ? "CRITICAL SYSTEM FAILURE."
                  : "RETIRED - PERMANENT RECORD.",
              palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 150, "- NO ACTIONS (RECORD) -", palColor(Pal::INK_DIM));
@@ -301,7 +309,7 @@ void drawArchRecord(Framebuffer& fb, ArchAction action, const ArchConfirmView& v
     std::snprintf(sub, sizeof(sub), "%s  GEN %d", stageName(pet->stage), v.generation);
     drawText(fb, kMargin, 34, sub, palColor(Pal::INK));
     drawText(fb, kMargin, 52,
-             isActive ? "THE PET YOU'RE RAISING." : "FROZEN - NO DECAY IN STORAGE.",
+             isActive ? "THE PET YOU'RE RAISING." : "FROZEN: IT DOES NOT DECAY.",
              palColor(Pal::INK_DIM));
 
     // The action set: active → Store · stored → Deploy/Release (the no-reward valve).
@@ -335,6 +343,7 @@ void drawArchRecord(Framebuffer& fb, ArchAction action, const ArchConfirmView& v
                                  ? "RELEASE? NO REWARD."
                                  : "DEPLOY THIS PET?";
         drawText(fb, kMargin, kConfirmBoxY + 8, prompt, palColor(Pal::INK));
+        if (action != ArchAction::Release) drawArenaCost(fb, v);
         drawCancelConfirm(fb, kConfirmBoxY + 32, v.confirmChoice);
     }
     drawHintBand(fb, v.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK"
