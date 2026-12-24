@@ -1,7 +1,7 @@
 #include "core/app/game/encounter_screen.h"
 
 #include "core/content/registry.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/walk_screens.h"
 #include "core/ui/layout.h"
 
 namespace mal {

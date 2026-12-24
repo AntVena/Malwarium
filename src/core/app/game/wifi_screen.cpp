@@ -1,6 +1,6 @@
 #include "core/app/game/wifi_screen.h"
 
-#include "core/ui/expl_screen.h"
+#include "core/ui/walk_screens.h"
 
 namespace mal {
 

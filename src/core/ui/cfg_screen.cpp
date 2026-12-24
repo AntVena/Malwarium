@@ -15,7 +15,7 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
-#include "core/ui/expl_screen.h"  // sectorTitle, kExplSectors
+#include "core/ui/expl_screen.h"
 #include "core/ui/layout.h"
 #include "core/ui/widgets.h"
 #include "dev_config.h"   // DEV_CFG_RESET_ROW, read only by #ifdef, which the include scan does not count

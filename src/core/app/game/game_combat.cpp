@@ -7,7 +7,6 @@
 #include "core/content/areas/darkweb_crawl/area.h"
 #include "core/app/game_internal.h"   // backupDriveAchievement: declared, defined here
 #include "core/ui/combat_screen.h"
-#include "core/ui/expl_screen.h"
 #include "core/model/lcg.h"
 #include "core/model/combat_enemy.h"
 #include "core/model/combat_factory.h"

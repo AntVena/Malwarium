@@ -7,7 +7,7 @@
 #include "test_gates.h"
 
 #include "core/ui/carousel.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/walk_screens.h"
 
 namespace {
 

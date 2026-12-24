@@ -14,7 +14,7 @@
 #include "core/render/scenes.h"
 #include "core/render/sprite.h"
 #include "core/ui/carousel.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/walk_screens.h"
 #include "core/ui/items_screen.h"
 #include "core/ui/stat_pages.h"    // StatSources: what the STAT reader draws from
 #include "core/ui/widgets.h"

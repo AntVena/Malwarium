@@ -229,21 +229,14 @@ void test_tourney_rounds_halve_the_field() {
 void test_tourney_run_from_the_expl_row() {
     Game g{StartMode::Hatched, "bruinforce"};
     g.addCombatXp(600000);                  // a pet that can actually win a match
-    const int arenaRow = explRowCount() - 1;
-    bool cleared[kExplSectors * kExplSubAreas] = {};
-    bool boss[kExplSectors * kExplSubAreas] = {};
-    bool areas[kExplSectors] = {};
-    CHECK(explRowState(arenaRow, {areas, cleared, boss, -1, -1, false}) ==
-          ExplRowState::TourneyLocked);
-    CHECK(!explRowSelectable(ExplRowState::TourneyLocked));
-
     // Reaching The Pirate Bayou (clearing the area before it) is the invitation.
-    g.liveOperator().world.sectorCleared[0] = true;
+    bool areas[kExplSectors] = {};
+    ExplListView picker;
+    picker.progress.areaCleared = areas;
+    CHECK(!explCatOpen(ExplCat::Arena, picker));
     areas[0] = true;
-    CHECK(explRowState(arenaRow, {areas, cleared, boss, -1, -1, false}) ==
-          ExplRowState::TourneyOpen);
-    CHECK(explRowState(arenaRow, {areas, cleared, boss, -1, -1, true}) ==
-          ExplRowState::TourneyRunning);
+    CHECK(explCatOpen(ExplCat::Arena, picker));
+    g.liveOperator().world.sectorCleared[0] = true;
 
     // Walk to it and enter. The arena is a CATEGORY on EXPL's activity picker, not a
     // row at the foot of the ladder, so it is two presses from the submenu however many

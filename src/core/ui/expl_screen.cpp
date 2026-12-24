@@ -5,10 +5,8 @@
 #include <cstddef>
 #include <iterator>
 
-#include "tunables.h"
 #include "core/content/content_tournament.h"
 #include "core/content/registry.h"
-#include "core/render/absorb.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -16,32 +14,8 @@
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
 #include "core/ui/widgets.h"
-#include "generated/assets.h"
 
 namespace mal {
-
-namespace {
-
-// Difficulty pips: `filled` of `total`, accent diamonds for the tier and hollow track
-// diamonds for the rest (UI_DIFFICULTY_PIPS), so it reads in grayscale by count and
-// fill. `total` is the scale the count is read against: 3 for an encounter's
-// difficulty, kAreaCount for a ladder depth, so the same widget answers "how deep" and
-// "how hard" without either pretending to be the other's scale.
-void drawDifficulty(Framebuffer& fb, int x, int y, int filled, int total = 3) {
-    for (int i = 0; i < total; ++i) {
-        const int cx = x + i * 8 + 2;
-        const bool lit = i < filled;
-        const Rgb565 ink = palColor(lit ? Pal::ACCENT : Pal::TRACK);
-        for (int r = 0; r < 5; ++r) {
-            const int half = r < 3 ? r : 4 - r;
-            fb.fillRect(cx - half, y + r, 2 * half + 1, 1, ink);
-            if (!lit && half > 0)
-                fb.fillRect(cx - half + 1, y + r, 2 * half - 1, 1, palColor(Pal::PAPER));
-        }
-    }
-}
-
-} // namespace
 
 // explSectorTier/explSectorName/sectorTitle/explSubAreaName all return an EMPTY
 // default ("" / tier 1) for an out-of-range index: distinct from the shop
@@ -82,17 +56,7 @@ int clearedSubCount(const bool* subCleared, int area) {
 } // namespace
 
 ExplRowState explRowState(int row, const ExplProgress& at) {
-    const auto [areaCleared, subCleared, subBossUnlocked, exploringSector, exploringSub,
-                tourneyRunning] = at;
-    if (explRowIsTourney(row)) {                          // ROCK THE DOCK, the arena
-        // Opened by REACHING its water rather than by clearing it: the arena is held in
-        // The Pirate Bayou, and arriving there is the invitation. That is the same
-        // linear gate every area answers to, asked of the arena's own rung, so the
-        // arena needs no unlock flag of its own.
-        if (!ladderAreaOpen(kTourneyAreaIndex, areaCleared))
-            return ExplRowState::TourneyLocked;
-        return tourneyRunning ? ExplRowState::TourneyRunning : ExplRowState::TourneyOpen;
-    }
+    const auto [areaCleared, subCleared, subBossUnlocked, exploringSector, exploringSub] = at;
     if (const int zone = explRowZone(row); zone >= 0) {
         if (!ladderZoneOpen(*kEndlessZones[zone], areaCleared)) return ExplRowState::EndlessLocked;
         return exploringSector == kAreaCount + zone ? ExplRowState::EndlessRunning
@@ -139,8 +103,6 @@ bool explRowSelectable(ExplRowState s) {
         case ExplRowState::SubCleared:                    // re-arm to FARM
         case ExplRowState::EndlessOpen:                   // arm the zone
         case ExplRowState::EndlessRunning:                // re-arm the running one
-        case ExplRowState::TourneyOpen:                   // draw a fresh bracket
-        case ExplRowState::TourneyRunning:                // resume the one in play
             return true;
         default:
             return false;                                 // headers / locked
@@ -177,9 +139,6 @@ RowTag rowTag(ExplRowState s, int learn) {
         case ExplRowState::EndlessLocked:return {"LOCKED",  palColor(Pal::INK_DIM)};
         case ExplRowState::EndlessOpen:                    // the zone words its own
         case ExplRowState::EndlessRunning:return {"",       palColor(Pal::ACCENT)};
-        case ExplRowState::TourneyLocked:return {"LOCKED",  palColor(Pal::INK_DIM)};
-        case ExplRowState::TourneyOpen:  return {"> ENTER", palColor(Pal::ACCENT)};
-        case ExplRowState::TourneyRunning:return {"IN PLAY", palColor(Pal::ACCENT)};
     }
     return {"", palColor(Pal::INK_DIM)};
 }
@@ -194,10 +153,8 @@ constexpr int kIconX = kMargin;
 constexpr int kTextX = kIconX + kRowIcon + 2;
 constexpr int kRowMax = 30;                          // two lines + breathing room
 constexpr int kRowMin = 14;                          // one line, the packed floor
-// The widest a level gets: the top level is DeepWeb + every area, inside an area it is
-// the boss row + every sub-area. Both grow from area_defs.h, so neither is hand-typed.
-constexpr int kLevelRowsMax = kExplLeadRows + kExplTailRows +
-    (kExplSectors > kExplSubAreas ? kExplSectors : kExplSubAreas);
+// The longest a level gets: every endless zone, every area, or one area's own block.
+constexpr int kLevelRowsMax = std::max({kExplLeadRows, kExplSectors, kExplRowsPerArea});
 
 // The 20x20 glyph column, for a zone the player can actually see. A zone whose
 // ICON_SECTOR_<AREA_ID> hasn't been drawn yet gets an empty frame rather than nothing,
@@ -216,19 +173,13 @@ int learnAt(const int* block, int i) { return block ? block[i] : 0; }
 // The "?n" LEAD's number for `row`: how many moves the pet could still learn in the zone
 // that row stands for, 0 for a row with nothing to promise.
 //
-// Two states answer 0 whatever their zone holds. A LOCKED row is drawn as "??????", and
-// a count beside that would be spoiling a zone the player cannot reach. The ARENA never
-// teaches at all (a bracket is fought against other operators' pets, which
-// Game::rivalTeachableMoveMask refuses a drop roll), so a mark there would be the one thing this
-// lead must never be, a promise the roll does not keep.
+// A LOCKED row answers 0 whatever its zone holds: it is drawn as "??????", and a count
+// beside that would be spoiling a zone the player cannot reach.
 int rowMovesToLearn(int row, ExplRowState st, const ExplListView& v) {
     switch (st) {
         case ExplRowState::AreaLocked:
         case ExplRowState::SubLocked:
         case ExplRowState::EndlessLocked:
-        case ExplRowState::TourneyLocked:
-        case ExplRowState::TourneyOpen:
-        case ExplRowState::TourneyRunning:
             return 0;
         default:
             break;
@@ -308,8 +259,9 @@ bool explCatOpen(ExplCat c, const ExplListView& v) {
             for (const EndlessZoneDef* z : kEndlessZones)
                 if (ladderZoneOpen(*z, v.progress.areaCleared)) return true;
             return false;
-        case ExplCat::Arena:
-            return rowState(explRowCount() - 1, v) != ExplRowState::TourneyLocked;
+        // Opened by REACHING its water rather than by clearing it: arriving in the area the
+        // arena is held in is the invitation.
+        case ExplCat::Arena: return ladderAreaOpen(kTourneyAreaIndex, v.progress.areaCleared);
         // An archive with nothing in it is not a place to go. It opens itself the first
         // time the walk writes a chapter, which is the first encounter of the first area.
         case ExplCat::Chapters: return v.storyChapters > 0;
@@ -355,7 +307,7 @@ void catDetail(char* out, size_t n, ExplCat c, const ExplListView& v) {
             break;
         }
         case ExplCat::Arena:
-            if (v.progress.tourneyRunning)
+            if (v.tourneyRunning)
                 std::snprintf(out, n, "ROUND %d - %d LEFT", v.tourneyRound + 1,
                               v.tourneyAlive);
             else std::snprintf(out, n, "NO RUN IN PLAY");
@@ -443,7 +395,7 @@ struct ExplWindow {
     bool twoLine = true;        // the pitch leaves room for the detail line
 };
 
-// THE LEVEL IS THE LIST (explRowInLevel): ENDLESS draws its two zones, STORY one row per
+// THE LEVEL IS THE LIST (explRowInLevel): ENDLESS draws its zones, STORY one row per
 // AREA, and drilling into an area swaps the whole screen for that area's own block. So
 // the drawn list is a handful of rows instead of the full ladder, and the pitch can
 // afford the second line each row carries.
@@ -525,7 +477,7 @@ void fillAreaRow(Framebuffer& fb, ZoneRow& r) {
     r.titleInk = locked ? palColor(Pal::INK_DIM) : r.zoneInk;
     if (locked || !r.twoLine) return;
     // Drawn here, beside the pips, so the detail line is left empty for drawZoneRowText.
-    drawDifficulty(fb, kTextX, r.detailY, explSectorTier(r.areaIdx), kExplSectors);
+    drawDifficultyPips(fb, kTextX, r.detailY, explSectorTier(r.areaIdx), kExplSectors);
     char cleared[40];
     std::snprintf(cleared, sizeof(cleared), "%d/%d CLEARED",
                   clearedSubCount(r.v.progress.subCleared, r.areaIdx), kExplSubAreas);
@@ -546,7 +498,7 @@ void fillGauntletRow(Framebuffer& fb, ZoneRow& r) {
         // A cleared gauntlet stays RE-RUNNABLE, the same way a cleared sub-area stays
         // re-farmable, so inside the area this row is an action, not a verdict, and its
         // tag has to say so. At the TOP level the identical state means "this zone is
-        // done" and keeps rowTag's plain CLEARED.
+        // done" and keeps rowTag's BEAT or DONE.
         r.tag = {"> RERUN", palColor(Pal::ACCENT)};
         std::snprintf(r.detail, sizeof(r.detail), "TITLE: %s", sectorTitle(r.areaIdx));
     } else if (r.st == ExplRowState::AreaBossReady) {
@@ -670,9 +622,9 @@ const char* explListHint(const ExplListView& v) {
         return "A ZONE  B OPEN  C BACK";
     }
     switch (focus) {
-        case ExplRowState::SubBossReady:  return "A NEXT  B FIGHT BOSS  C BACK";
-        case ExplRowState::AreaBossReady: return "A NEXT  B AREA BOSS  C BACK";
-        case ExplRowState::AreaCleared:   return "A NEXT  B RERUN BOSS  C BACK";
+        case ExplRowState::SubBossReady:
+        case ExplRowState::AreaBossReady: return "A NEXT  B FIGHT  C BACK";
+        case ExplRowState::AreaCleared:   return "A NEXT  B RERUN  C BACK";
         case ExplRowState::SubCleared:    return "A NEXT  B FARM  C BACK";
         default:                          return "A NEXT  B EXPLORE  C BACK";
     }
@@ -692,439 +644,6 @@ void drawExplList(Framebuffer& fb, const ContentRegistry& reg, const ExplListVie
     // the packed pitch ever draws it.
     drawScrollbar(fb, kListTop, w.visible * w.pitch, w.rows, w.top, w.visible);
     drawHintBand(fb, explListHint(v));
-}
-
-// Explore-mode idle badge: a thin status line under the top track. A
-// pulsing cursor + "EXPL <label>" (the armed sub-area) on the left, and on the right the
-// mode's own field: "WINS n/N" or "NEXT IN n" (fractions/counts), "BOSS READY" (a tag).
-// Dual-coded (glyph + text + fraction), so the running state, which sub-area, and the
-// streak all read in grayscale. Drawn over the idle habitat while explore-mode is
-// active.
-void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMax,
-                      ExploreBadgeMode mode) {
-    const int y = kLivingTop + 4;
-    drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
-    char left[28];
-    std::snprintf(left, sizeof(left), "EXPL %s", label ? label : "");
-    drawText(fb, kMargin + 12, y, left, palColor(Pal::INK));
-    // Right field, dual-coded (a distinct WORD per mode so it reads in grayscale).
-    char right[16];
-    Rgb565 rc = palColor(Pal::INK_DIM);
-    switch (mode) {
-        case ExploreBadgeMode::BossReady:
-            std::snprintf(right, sizeof(right), "BOSS READY");
-            rc = palColor(Pal::ACCENT); break;
-        case ExploreBadgeMode::Farming:
-            // count = Bandwidth remaining, countMax = pool. Full loot while it
-            // lasts ("FARM n/N", CALM); once depleted the decay applies
-            // ("FARM LOW", WARN). Dual-coded: distinct WORD + a fraction/absence.
-            if (count > 0) {
-                std::snprintf(right, sizeof(right), "FARM %d/%d", count, countMax);
-                rc = palColor(Pal::CALM);
-            } else {
-                std::snprintf(right, sizeof(right), "FARM LOW");
-                rc = palColor(Pal::WARN);
-            }
-            break;
-        case ExploreBadgeMode::AutoNext: {
-            // count = the streak, countMax = the target auto-progress steps at, so the
-            // field counts DOWN to the next rung instead of up toward a boss this
-            // cleared sub-area no longer has. Zero is drawn as a word rather than
-            // "NEXT IN 0": the step happens on the next hand-back to the walk, so the
-            // number is already spent by the time it would read.
-            const int remain = countMax - count;
-            if (remain > 0) std::snprintf(right, sizeof(right), "NEXT IN %d", remain);
-            else            std::snprintf(right, sizeof(right), "NEXT NOW");
-            rc = palColor(Pal::ACCENT);
-            break;
-        }
-        case ExploreBadgeMode::Depth:
-            std::snprintf(right, sizeof(right), "DEPTH %d", count);
-            rc = palColor(Pal::ACCENT); break;
-        case ExploreBadgeMode::Wins:
-        default:
-            std::snprintf(right, sizeof(right), "WINS %d/%d", count, countMax); break;
-    }
-    drawTextRight(fb, y, right, rc);
-}
-
-namespace {
-
-constexpr int kControlW = 184, kControlH = 178;
-constexpr int kControlX = (kActiveW - kControlW) / 2, kControlY = (kActiveH - kControlH) / 2;
-
-// A row's right field: a WORD, since nothing here is carried by colour alone.
-struct ControlState {
-    char text[16] = {};
-    Pal ink = Pal::INK_DIM;
-};
-ControlState controlWord(const char* text, bool on) {
-    ControlState s;
-    std::snprintf(s.text, sizeof(s.text), "%s", text);
-    if (on) s.ink = Pal::ACCENT;
-    return s;
-}
-
-// The mode's ON/OFF, or WARP's reason for being inert.
-ControlState controlState(ExploreControlRow row, const ExploreControlView& v) {
-    switch (row) {
-        case ExploreControlRow::Sinkhole: {
-            if (!v.sinkholeOn) return controlWord("OFF", false);
-            if (v.sinkholesHeld == 0) return controlWord("ON - NONE", false);
-            char held[16];
-            std::snprintf(held, sizeof(held), "ON X%d", v.sinkholesHeld);
-            return controlWord(held, true);
-        }
-        case ExploreControlRow::AutoProgress: return controlWord(v.autoOn ? "ON" : "OFF", v.autoOn);
-        case ExploreControlRow::Sound:
-            return controlWord(v.sound == ExploreSound::OffInCfg ? "OFF IN CFG"
-                               : v.sound == ExploreSound::On     ? "ON"
-                                                                 : "MUTED",
-                               v.sound == ExploreSound::On);
-        case ExploreControlRow::Warp: return controlWord(v.hasWarpKey ? "" : "NO KEY", false);
-        default: return {};
-    }
-}
-
-const char* controlLabel(ExploreControlRow row, const ExploreControlView& v) {
-    static const char* kLabels[kExploreControlRows] = {
-        "NETWORK PING", "SHORTCUT", "AUTO-PROGRESS", "SINKHOLES", "SOUND", "STOP EXPLORE"};
-    if (row == ExploreControlRow::AutoProgress && v.autoRow == ExploreAutoRow::Redive)
-        return "AUTO-REDIVE";
-    return kLabels[static_cast<int>(row)];
-}
-
-// One row per action, cursor-highlighted: the same filled-track + caret idiom every other
-// list uses, so it reads in grayscale. WARP with no key held stays on the list rather than
-// being skipped: the row is what says the action exists at all, and its reason is spelled
-// out beside it.
-void drawControlRows(Framebuffer& fb, const ExploreControlView& v) {
-    constexpr int kTop = kControlY + 28, kPitch = 18;
-    for (int i = 0; i < kExploreControlRows; ++i) {
-        const auto row = static_cast<ExploreControlRow>(i);
-        const int y = kTop + i * kPitch;
-        if (i == v.cursor) {
-            fb.fillRect(kControlX + 6, y - 3, kControlW - 12, kPitch - 2, palColor(Pal::TRACK));
-            drawRowCursor(fb, kControlX + 8, y, palColor(Pal::ACCENT));
-        }
-        const bool inert = row == ExploreControlRow::Warp && !v.hasWarpKey;
-        drawText(fb, kControlX + 20, y, controlLabel(row, v),
-                 palColor(inert ? Pal::INK_DIM : Pal::INK));
-        const ControlState state = controlState(row, v);
-        drawText(fb, kControlX + kControlW - 10 - textWidth(state.text), y, state.text,
-                 palColor(state.ink));
-    }
-}
-
-// The footer, under a rule: what this rung is actually paying. Below the rows and
-// outside the cursor's reach, because it is a reading and not a thing to press:
-// the same separation the panel's title keeps above them. 100% is the flat base a
-// level-matched wild pays; under it the pet has outgrown the rung (WARN), over it
-// the walk is punching up or a bonus is live (CALM). Dual-coded: the percentage is
-// the channel, colour only the emphasis.
-void drawControlYield(Framebuffer& fb, int xpEfficiencyPct) {
-    const int footY = kControlY + kControlH - 32;
-    fb.fillRect(kControlX + 8, footY - 8, kControlW - 16, 1, palColor(Pal::TRACK));
-    drawText(fb, kControlX + 10, footY, "XP / WIN", palColor(Pal::INK_DIM));
-    char eff[12];
-    std::snprintf(eff, sizeof(eff), "%d%%", xpEfficiencyPct);
-    const Rgb565 ec = xpEfficiencyPct < 100 ? palColor(Pal::WARN)
-                    : xpEfficiencyPct > 100 ? palColor(Pal::CALM)
-                                            : palColor(Pal::INK);
-    drawText(fb, kControlX + kControlW - 10 - textWidth(eff), footY, eff, ec);
-}
-
-}  // namespace
-
-// Explore-control overlay: the A+C chord opens this short list over the habitat.
-// Network Ping (force the next step) · Warp (if a key is held) · the AUTO-PROGRESS and
-// SOUND switches · Stop. Standard A/B/C returns, spelled out (grayscale-safe). A bordered
-// PAPER panel (TRACK outline via a 2px inset) centered over the living area.
-void drawExploreControl(Framebuffer& fb, const ExploreControlView& v) {
-    fb.fillRect(kControlX - 2, kControlY - 2, kControlW + 4, kControlH + 4, palColor(Pal::TRACK));
-    fb.fillRect(kControlX, kControlY, kControlW, kControlH, palColor(Pal::PAPER));
-    drawText(fb, kControlX + 10, kControlY + 8, "EXPLORE", palColor(Pal::INK));
-    fb.fillRect(kControlX + 8, kControlY + 22, kControlW - 16, 1, palColor(Pal::TRACK));
-
-    drawControlRows(fb, v);
-    drawControlYield(fb, v.xpEfficiencyPct);
-    drawButtonHintCentered(fb, kControlY + kControlH - 14, "A NEXT  B DO  C BACK",
-                           palColor(Pal::INK_DIM));
-}
-
-void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v) {
-    const SpriteData* enemySprite = v.enemySprite;
-    const int choice = v.choice;
-    drawHeaderBand(fb, "WILD MALBEAST", nullptr, palColor(Pal::INK_DIM),
-                   palColor(Pal::WARN));
-
-    if (enemySprite) {
-        const int frame = idleFrame(*enemySprite, v.beat);
-        const int w = enemySprite->frameW * kScaleNum / kScaleDen;
-        const int h = enemySprite->h * kScaleNum / kScaleDen;
-        const int x = (kActiveW - w) / 2;
-        const int y = 96 - h;
-        // Turned the way the RIGHT-hand combat seat will hold it (ui/combat_screen.cpp),
-        // which is the seat every wild takes: the creature the player is sizing up here
-        // is the one they are about to face, and it should not turn round between the two
-        // screens. Centred rather than seated, so the mirror is the whole of the change.
-        drawSpriteUpscaled(fb, {*enemySprite, frame, x, y, kScaleNum, kScaleDen, /*row=*/0,
-                            spriteMirrorToFace(*enemySprite, Facing::Left)});
-    }
-    drawText(fb, kMargin, 100, v.enemyName, palColor(Pal::INK));
-    char lvBuf[8];
-    std::snprintf(lvBuf, sizeof(lvBuf), "Lv %d", v.level);
-    drawTextRight(fb, 100, lvBuf, palColor(Pal::INK_DIM));
-    drawDifficulty(fb, kMargin, 114, v.diffPips);
-
-    const char* options[3] = {"FIGHT", "FLEE", v.bypassName};
-    const int n = v.bypassName ? 3 : 2;
-    const int top = 140, rowH = 18;
-    for (int i = 0; i < n; ++i) {
-        const int y = top + i * rowH;
-        if (i == choice) drawRowCursor(fb, 8, y, palColor(Pal::ACCENT));
-        drawText(fb, 20, y, options[i],
-                 i == choice ? palColor(Pal::ACCENT) : palColor(Pal::INK));
-    }
-
-    // C answers the encounter rather than leaving it, so the band names the answer.
-    const char* hint = "A SWITCH  B DO  C FLEE";
-    drawHintBand(fb, hint);
-}
-
-namespace {
-// The absorb stage: where the pet stands. The dissolve finishes well inside
-// kExploreRevealHoldBeats, so the pet is standing with its afterglow when the screen
-// auto-continues.
-constexpr int kWifiStageCy = 140;
-
-// How much of the glyph each discovery takes. A nibble is deliberately well short of
-// half: the network has to still be recognisably standing there afterwards, because
-// "some of it" is the whole reading.
-constexpr uint8_t kWifiNibbleBite = 96;
-
-uint8_t wifiAbsorbBite(WifiAbsorb a) {
-    switch (a) {
-        case WifiAbsorb::Whole: return 255;
-        case WifiAbsorb::Nibble: return kWifiNibbleBite;
-        case WifiAbsorb::Untouched: return 0;
-        case WifiAbsorb::None: break;
-    }
-    return 0;
-}
-}  // namespace
-
-void drawWifiEvent(Framebuffer& fb, const WifiEventView& v) {
-    drawHeaderBand(fb, v.sectorName);
-
-    // The three lines stack immediately under the header rule so the whole lower half
-    // of the canvas belongs to the pet and the glyph it is working on. The
-    // real-network-discovery beat (new / familiar / home-turf / empty-queue) is an
-    // independent line from the guardian/cache/friendly one, drawn only when
-    // resolveNetworkDiscovery() actually set it.
-    // The discovery line carries a real SSID, so it is the one that can outrun the
-    // canvas: it scrolls inside the margins rather than being centred off both edges.
-    if (v.discoveryLine && v.discoveryLine[0])
-        drawTextMarquee(fb, {kMargin, 32, kActiveW - 2 * kMargin},
-                        {v.discoveryLine, palColor(Pal::INK_DIM)}, v.beat, Overflow::Scroll);
-
-    if (v.banner && v.banner[0])
-        drawTextCentered(fb, 50, v.banner, palColor(Pal::ACCENT));
-    if (v.outcomeLine && v.outcomeLine[0])
-        drawTextCentered(fb, 68, v.outcomeLine, palColor(Pal::INK_DIM));
-
-    // The pet, and the network going into it. WifiAbsorb::None had nothing queued to
-    // find, so there is no glyph to draw at all: the pet just stands there, which is
-    // exactly what "WANTS NEW NETWORKS..." means.
-    const AbsorbPhase phase = absorbPhase(v.fxBeat, kAbsorbLeadBeats, kAbsorbBeats,
-                                          wifiAbsorbBite(v.absorb));
-    drawPetAbsorbing(fb, {v.pet, kActiveW / 2, kWifiStageCy},
-                     {v.absorb == WifiAbsorb::None ? nullptr : &ASSET_ICON_EVENT_WIFI,
-                      palColor(Pal::ACCENT)},
-                     phase, v.beat);
-
-    const char* hint = "B CONTINUE";
-    drawHintBand(fb, hint);
-}
-
-namespace {
-constexpr int kShopRowTop = 34;
-constexpr int kShopRowPitch = 40;
-// Ceiling on the storefront list, not its fixed height: see drawShop's adaptive
-// window.
-constexpr int kShopMaxRows = 3;
-
-// The row's full price as one line. Bits plus every extra item cost it carries
-// (an arbitrary-length list, CONTENT_STANDARD.md). It opens on
-// PAY and counts items as "20x", because a "+20" read as something the shop gives.
-void formatShopPrice(char* buf, size_t n, const ShopRowView& row) {
-    // A Bits price of 0 on a row that costs items is left out: "PAY 0B" is not a cost.
-    const bool bits = row.bitsPrice > 0 || row.costCount == 0;
-    int off = bits ? std::snprintf(buf, n, "PAY %dB", row.bitsPrice) : std::snprintf(buf, n, "PAY");
-    for (int i = 0; i < row.costCount && off > 0 && static_cast<size_t>(off) < n; ++i)
-        off += std::snprintf(buf + off, n - off, "%s %dx %s", bits || i > 0 ? "," : "",
-                             row.costQty[i], row.costName[i]);
-}
-
-// The buy reason's own line, pinned just above the hint band. It is the VERDICT on the
-// focused listing, not a tail of the description, so it sits in one place whatever the
-// prose ran to and lets the description's unfilled reserve be the gap between the two:
-// the same footer grouping drawItemDetail uses for its HAVE/action pair. Set flowing at
-// a few px under the prose it read as the description's last line instead.
-constexpr int kShopStatusY = kActiveH - kHintBandH - (kFontH + 6);
-
-// Lines the description gets for a list of `visibleRows`: the band between the last
-// listing and kShopStatusY. At the row cap this is kShopDescLines (expl_screen.h: the
-// worst case a stocked row has to clear); a one-listing storefront gets several times
-// that.
-int shopDescLines(int visibleRows) {
-    const int top = kShopRowTop + visibleRows * kShopRowPitch + 2;
-    return std::max(1, (kShopStatusY - top) / (kFontH + 3));
-}
-
-// One storefront row: name, the full price (Bits + any item costs), and remaining
-// stock as a count (so it reads in grayscale. Sold out shows STOCK 0, not just a
-// greyed row).
-//
-// A CAPPED row (a mod, bounded by MOD STORAGE) also carries "HAVE n/cap" opposite the
-// name, above STOCK: the two counts share a right-hand column, what is on the shelf
-// under what is already in the pool. It is the same fraction the mod detail panel
-// prints (mods_screen.h) and the number STORAGE FULL is read off, and it turns WARN at
-// the ceiling. An UNCAPPED row (an item: an inventory stack has no ceiling) leaves the
-// column empty and keeps the full row width for its name, which is the half a shopper
-// cannot lose.
-void drawShopRow(Framebuffer& fb, int rowY, const ShopRowView& row, RowFocus focus,
-                 int beat) {
-    fb.fillRect(4, rowY - 2, kActiveW - 8, kShopRowPitch - 6, palColor(Pal::TRACK));
-    if (focus == RowFocus::Focused) drawRowCursor(fb, 10, rowY + 4, palColor(Pal::ACCENT));
-    char haveStr[16] = {0};
-    const bool full = row.heldCap > 0 && row.held >= row.heldCap;
-    if (row.heldCap > 0)
-        std::snprintf(haveStr, sizeof(haveStr), "HAVE %d/%d", row.held, row.heldCap);
-    drawLabelValue(fb, 24, rowY + 2, {row.name, palColor(Pal::INK)},
-                   {haveStr, full ? palColor(Pal::WARN) : palColor(Pal::INK_DIM)}, beat,
-                   scrollWhen(focus));
-
-    // The price line carries the item costs too, so it is the half that grows; STOCK
-    // is the fact a shopper cannot lose, so the price yields to it.
-    char priceStr[48];
-    formatShopPrice(priceStr, sizeof(priceStr), row);
-    char stockStr[16];
-    std::snprintf(stockStr, sizeof(stockStr), "STOCK %d", row.stock);
-    drawLabelValue(fb, 24, rowY + 16, {priceStr, palColor(Pal::INK_DIM)},
-                   {stockStr, row.stock > 0 ? palColor(Pal::CALM) : palColor(Pal::WARN)},
-                   beat, scrollWhen(focus));
-}
-} // namespace
-
-void drawShop(Framebuffer& fb, const StorefrontView& v) {
-    // Storefront banner + wallet header (dual-coded: the numbers carry meaning,
-    // colour is only emphasis). The banner scrolls when the wallet crowds it:
-    // a store name is the screen's whole identity, so it is not the half that gives.
-    char wallet[16];
-    std::snprintf(wallet, sizeof(wallet), "%dB", v.walletBits);
-    drawHeaderBand(fb, "", wallet, palColor(Pal::ACCENT));
-    drawTextMarquee(fb, {kMargin, kTitleY, kActiveW - 2 * kMargin - textWidth(wallet) - kMargin},
-                    {v.storeName, palColor(Pal::INK), FontFace::Bold}, v.beat, Overflow::Scroll);
-
-    // Windowed list: an arbitrary listing count scrolls past kShopMaxRows instead of
-    // growing the screen.
-    // ADAPTIVE window: a storefront stocks one or two listings, so drawing only the
-    // rows it has hands 40-80px back to the description below instead of reserving the
-    // cap empty. Past the cap it scrolls as before.
-    const int visibleRows = std::max(1, std::min(v.rowCount, kShopMaxRows));
-    const int scrollTop = listScrollTop(v.cursor, v.rowCount, kShopMaxRows);
-    for (int slot = 0; slot < visibleRows && scrollTop + slot < v.rowCount; ++slot) {
-        const int row = scrollTop + slot;
-        drawShopRow(fb, kShopRowTop + slot * kShopRowPitch, v.rows[row],
-                    rowFocus(row, v.cursor), v.beat);
-    }
-    drawScrollbar(fb, kShopRowTop, kShopMaxRows * kShopRowPitch, v.rowCount, scrollTop, kShopMaxRows);
-
-    // Selected row's description + the buy-availability reason, spelled out so
-    // both survive grayscale: "SOLD OUT" / "NOT ENOUGH BITS" / "NOT ENOUGH ITEMS" /
-    // "CAN BUY".
-    // The description is a content row's own prose (core/content/content_*.cpp), far
-    // wider than the 208px here, so it wraps into the band above kShopStatusY; the buy
-    // reason takes that line whatever the prose ran to.
-    const int descY = kShopRowTop + visibleRows * kShopRowPitch + 2;
-    if (v.selectedDescription && v.selectedDescription[0])
-        drawTextWrapped(fb,
-                        {kMargin, descY, kActiveW - 2 * kMargin, kFontH + 3,
-                         shopDescLines(visibleRows)},
-                        {v.selectedDescription, palColor(Pal::INK_DIM)});
-    if (v.statusLine && v.statusLine[0])
-        drawTextCentered(fb, kShopStatusY, v.statusLine, palColor(Pal::INK_DIM));
-
-    const bool steps = v.rowCount > 1;
-    drawHintBand(fb, v.canBuy ? (steps ? "A NEXT  B BUY  C LEAVE" : "B BUY  C LEAVE")
-                              : (steps ? "A NEXT  C LEAVE" : "C LEAVE"));
-}
-
-void drawWarpPicker(Framebuffer& fb, const WarpPickerRow* rows, int rowCount, int cursor) {
-    drawHeaderBand(fb, "SHORTCUT TO...");
-    // Two lines a row, both inside the selection fill: the destination over the key it
-    // spends, the shape EXPL's rows use.
-    constexpr int kNameDy = 5;
-    constexpr int kKeyDy = kNameDy + kFontH + 4;
-    for (int i = 0; i < rowCount; ++i) {
-        const WarpPickerRow& r = rows[i];
-        const int y = kRowTop + i * kRowH;
-        if (i == cursor) drawRowSelection(fb, y, kRowH);
-        drawLabelValue(fb, 24, y + kNameDy,
-                       {r.name, palColor(r.held ? Pal::INK : Pal::INK_DIM)},
-                       {r.kind, palColor(r.held ? Pal::ACCENT : Pal::INK_DIM)}, 0,
-                       Overflow::Clip);
-        char key[40];
-        std::snprintf(key, sizeof(key), "%s %s", r.held ? "SPENDS" : "NO", r.keyName);
-        drawTextMarquee(fb, {24, y + kKeyDy, kActiveW - kMargin - 24},
-                        {key, palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
-    }
-    drawHintBand(fb, "A NEXT  B GO  C BACK");
-}
-
-// Post-encounter status readout: a brief, informational-only
-// overlay. No decision, so the hint band spells out the one break from the
-// standard A/B/C contract (ANY button dismisses, not just B/C).
-void drawPostEncounter(Framebuffer& fb, const PostEncounterView& v) {
-    drawHeaderBand(fb, "STATUS");
-
-    // Bandwidth line: current/max + this encounter's delta, dual-coded by the
-    // explicit signed number, except when there was nothing left to spend
-    // (bwBefore == 0), where a "+0"/"-0" delta would misleadingly read as "no
-    // change happened" instead of "nothing to spend" (feedback intent).
-    char bwLine[32];
-    if (v.bwBefore <= 0) {
-        std::snprintf(bwLine, sizeof(bwLine), "BANDWIDTH %d/%d  LOW", v.bwAfter, v.bwMax);
-        drawText(fb, kMargin, 60, bwLine, palColor(Pal::WARN));
-    } else {
-        std::snprintf(bwLine, sizeof(bwLine), "BANDWIDTH %d/%d  %+d", v.bwAfter, v.bwMax,
-                     v.bwAfter - v.bwBefore);
-        drawText(fb, kMargin, 60, bwLine, palColor(Pal::INK));
-    }
-
-    // Fragmentation line: omitted entirely when frag wasn't in play this
-    // encounter (None). A distinct WORD (not colour alone) carries SHIELDED vs
-    // the rise amount.
-    if (v.fragState != PostEncounterFragState::None) {
-        char fragLine[24];
-        if (v.fragState == PostEncounterFragState::Shielded) {
-            std::snprintf(fragLine, sizeof(fragLine), "FRAG SHIELDED");
-            drawText(fb, kMargin, 80, fragLine, palColor(Pal::CALM));
-        } else {
-            std::snprintf(fragLine, sizeof(fragLine), "FRAG +%d", v.fragDelta);
-            drawText(fb, kMargin, 80, fragLine, palColor(Pal::HOT));
-        }
-    }
-
-    // Level-up line: naming the stat a fight's XP raised so growth isn't
-    // silent. A gain is good news → the CALM zone; the stat WORD + "+n" carry the
-    // read without colour. Sits below the frag row (which tops out at y=80).
-    if (v.levelLine && v.levelLine[0])
-        drawText(fb, kMargin, 100, v.levelLine, palColor(Pal::CALM));
-
-    const char* hint = "ANY BUTTON";
-    drawHintBand(fb, hint);
 }
 
 } // namespace mal

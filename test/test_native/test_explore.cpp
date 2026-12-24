@@ -472,7 +472,7 @@ void test_expl_level_scoped_rows() {
     for (int r = 0; r < explRowCount(); ++r) {
         if (!explRowInLevel(r, ExplCat::Story, -1)) continue;
         ++top;
-        CHECK(!explRowIsSpecial(r) && explRowSub(r) < 0);   // area headers only
+        CHECK(explRowZone(r) < 0 && explRowSub(r) < 0);   // area headers only
     }
     CHECK(top == kExplSectors);
     for (int a = 0; a < kExplSectors; ++a) {
@@ -481,7 +481,7 @@ void test_expl_level_scoped_rows() {
             if (!explRowInLevel(r, ExplCat::Story, a)) continue;
             ++inside;
             // Its own block only, not a neighbour's rows, and no special row.
-            CHECK(!explRowIsSpecial(r) && explRowArea(r) == a);
+            CHECK(explRowZone(r) < 0 && explRowArea(r) == a);
         }
         CHECK(inside == 1 + kExplSubAreas);                 // boss row + its sub-areas
     }
@@ -492,11 +492,8 @@ void test_expl_level_scoped_rows() {
         CHECK(explRowZone(r) == kDeepWebZone || explRowZone(r) == kDarkWebZone);
     }
     CHECK(endless == kExplLeadRows);
-    // The arena's row is drawn by nothing, at either level of either category.
-    const int arena = explRowCount() - 1;
-    CHECK(!explRowInLevel(arena, ExplCat::Story, -1));
-    CHECK(!explRowInLevel(arena, ExplCat::Endless, -1));
-    CHECK(!explRowInLevel(arena, ExplCat::None, -1));
+    // The picker draws categories, not zones.
+    for (int r = 0; r < explRowCount(); ++r) CHECK(!explRowInLevel(r, ExplCat::None, -1));
 }
 
 // Combat::begin's carry-health (the gauntlet no-heal contract): a round that
@@ -988,20 +985,15 @@ void test_explore_streak_unlocks_boss_then_clears() {
 // reachable; a cleared area's subs go inert and its header becomes AREA-BOSS ready.
 void test_expl_nested_row_helpers() {
     // The two ENDLESS zones lead (the DeepWeb Dive, then the DarkWeb Crawl), the ladder
-    // follows offset by kExplLeadRows, and the arena trails. Written against the constants
+    // follows offset by kExplLeadRows. Written against the constants
     // rather than against literals, so adding a zone moves the ladder without moving this.
-    CHECK(explRowCount() ==
-          kExplLeadRows + kExplSectors * (1 + kExplSubAreas) + kExplTailRows);
+    CHECK(explRowCount() == kExplLeadRows + kExplSectors * (1 + kExplSubAreas));
     constexpr int kDwRow = 0;                                    // the DeepWeb Dive row
     constexpr int kCrawlRow = 1;                                 // the DarkWeb Crawl row
     const int kFirstArea = kExplLeadRows;                        // area 0's header
-    const int kArenaRow = explRowCount() - 1;                    // ROCK THE DOCK's row
     CHECK(explRowZone(kDwRow) == kDeepWebZone && explRowZone(kCrawlRow) != kDeepWebZone);
     CHECK(explRowZone(kCrawlRow) == kDarkWebZone && explRowZone(kDwRow) != kDarkWebZone);
-    CHECK(explRowIsTourney(kArenaRow) && !explRowIsTourney(kDwRow));
-    CHECK(explRowIsSpecial(kDwRow) && explRowIsSpecial(kCrawlRow) &&
-          explRowIsSpecial(kArenaRow));
-    CHECK(!explRowIsSpecial(kFirstArea));                        // area 0's header
+    CHECK(explRowZone(kFirstArea) < 0);                        // area 0's header
     CHECK(explRowArea(kFirstArea) == 0 && explRowSub(kFirstArea) == -1);
     CHECK(explRowArea(kFirstArea + 1) == 0 && explRowSub(kFirstArea + 1) == 0);
     const int kArea1 = kFirstArea + (1 + kExplSubAreas);

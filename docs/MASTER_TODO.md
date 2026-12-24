@@ -243,8 +243,8 @@ you look at one.
 ## 3. Size / reviewability watch
 
 Same rule as the `game_*.cpp` units: split *at* ~600 lines, not before, and split by concern
-rather than by line count. `combat.cpp`, `combat_screen.cpp`, `expl_screen.cpp`
-and `cfg_screen.cpp` are each well past the number and each still ONE concern at unit level:
+rather than by line count. `combat.cpp`, `combat_screen.cpp` and
+`cfg_screen.cpp` are each well past the number and each still ONE concern at unit level:
 `combat.cpp` is the turn engine alone.
 
 The `game_*.cpp` units past 600 are `game_render` (one function per screen) and `game_items`

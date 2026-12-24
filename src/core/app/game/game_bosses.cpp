@@ -5,7 +5,6 @@
 
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"
-#include "core/ui/expl_screen.h"
 #include "core/model/lcg.h"
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"

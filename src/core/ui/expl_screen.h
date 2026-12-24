@@ -1,5 +1,4 @@
-// expl_screen.h: EXPL submenu + the wild-encounter intro / event screens it
-// launches. The list is the NESTED area/sub-area ladder: a linear
+// expl_screen.h: the EXPL submenu. The list is the NESTED area/sub-area ladder: a linear
 // ladder of AREAS (Citrus Circuit → The Pirate Bayou), each holding 5 numbered
 // SUB-AREAS. Area gating is LINEAR complete-to-advance: area N
 // unlocks once area N-1's 5-stage gauntlet is cleared (`sectorCleared[]`); area 0 is
@@ -39,33 +38,17 @@ constexpr int kExplSubAreas = kSubAreasPerArea;
 //   subBossUnlocked:  [kExplSectors * kExplSubAreas]    (10-win streak unlocked its boss)
 // Any block may be null (treated as all-false). Row-major index = area*kExplSubAreas+sub.
 constexpr int kExplRowsPerArea = 1 + kExplSubAreas;      // header + 5 sub rows
-// The ladder is BRACKETED by SPECIAL rows, none of them an AreaDef: the endless zones
-// above it (kEndlessZones, in order) and ROCK THE DOCK below it, the operator bracket held in The
-// Pirate Bayou (content_tournament.h). Each is a single row with no sub-areas, and while
-// locked each shows as an inert "??????" teaser, so the player knows it is coming.
-//
-// THEIR POSITIONS IN THIS SPACE ARE NOT WHAT THE PLAYER SEES. The row space is the
-// flat address every state lookup and every save flag is keyed by, and the screen is
-// the ACTIVITY PICKER over it (ExplCat, below), so the two endless rows are reached
-// through ENDLESS, the ladder through STORY, and the arena row is never drawn; the
-// ARENA category is drawn from its state. What stays fixed here is the addressing,
-// which is why adding a category costs no row and moving one costs no migration.
+// The endless zones LEAD the ladder (kEndlessZones, in order), one row each with no
+// sub-areas; a locked one shows as an inert "??????" teaser, so the player knows it is
+// coming. The row space is an address and not what the player sees: the screen is the
+// ACTIVITY PICKER over it (ExplCat, below), which reaches these rows through ENDLESS and
+// the ladder through STORY.
 constexpr int kExplLeadRows = kEndlessZoneCount;
-// ROCK THE DOCK's row. It has no place in any drawn level (the arena is one press off
-// the category picker), but it keeps its address so explRowState decides every zone's
-// unlock, the arena's included.
-constexpr int kExplTailRows = 1;
-inline int explRowCount() {
-    return kExplLeadRows + kExplSectors * kExplRowsPerArea + kExplTailRows;
-}
+inline int explRowCount() { return kExplLeadRows + kExplSectors * kExplRowsPerArea; }
 // The endless zone a row stands for, as an index into kEndlessZones, or -1.
 inline int explRowZone(int row) { return row >= 0 && row < kExplLeadRows ? row : -1; }
-inline bool explRowIsTourney(int row) { return row == explRowCount() - 1; }
-inline bool explRowIsSpecial(int row) {
-    return explRowZone(row) >= 0 || explRowIsTourney(row);
-}
 // Area/sub decode is offset by the leading row. Only meaningful for a LADDER row
-// (callers gate on explRowIsSpecial first); a special row returns a harmless sentinel.
+// (callers gate on explRowZone first); a zone row returns a harmless sentinel.
 inline int explRowArea(int row) { return (row - kExplLeadRows) / kExplRowsPerArea; }
 // -1 for a header row, else the sub-area index (0..kExplSubAreas-1).
 inline int explRowSub(int row) {
@@ -94,20 +77,13 @@ enum class ExplRowState {
     EndlessLocked,  // an endless zone the ladder has not opened → "??????" + LOCKED
     EndlessOpen,    // open → the zone's own `enter` word (selectable → arm it)
     EndlessRunning, // the walk is in it → its `running` word (selectable → re-arm)
-    TourneyLocked,  // the arena, its area not reached yet → "??????" + LOCKED
-    TourneyOpen,    // no run in progress → "> ENTER" (selectable → draw a fresh bracket)
-    TourneyRunning, // a bracket is part-fought → IN PLAY (selectable → resume it)
 };
-// `tourneyRunning` is the one piece of state not derivable from the flag blocks: The
-// arena's UNLOCK is just "is its area open" (ladderAreaOpen over `areaCleared`), but
-// whether a bracket is half-fought lives in the run, not the ladder.
 struct ExplProgress {
     const bool* areaCleared = nullptr;
     const bool* subCleared = nullptr;
     const bool* subBossUnlocked = nullptr;
     int exploringSector = -1;        // the armed/running sub-area (or -1) → EXPLORING
     int exploringSub = -1;
-    bool tourneyRunning = false;
 };
 ExplRowState explRowState(int row, const ExplProgress& at);
 // A-cycle lands / B acts only on selectable rows (skips headers-that-aren't-boss and
@@ -144,7 +120,7 @@ const char* explCatBlurb(ExplCat c);
 // "??????" and skipped by the cursor).
 inline bool explRowInLevel(int row, ExplCat cat, int navArea) {
     if (cat == ExplCat::Endless) return explRowZone(row) >= 0;
-    if (cat != ExplCat::Story || explRowIsSpecial(row)) return false;
+    if (cat != ExplCat::Story || explRowZone(row) >= 0) return false;
     if (navArea < 0) return explRowSub(row) < 0;      // area headers only
     return explRowArea(row) == navArea;               // that area's header + subs
 }
@@ -174,9 +150,9 @@ struct ExplListView {
     int streakWins = 0;
     int winsToBoss = 0;
     int bestDepth[kEndlessZoneCount] = {};   // each endless row's own progress (0 = none)
-    // The arena row's own progress readout: how many entrants are still standing in the
-    // run in progress (0 = no run), and which round it is on. Like bestDepth for
-    // an endless zone, it lets the frontier row show progress on the picker itself.
+    // The ARENA category's own readout: whether a bracket is part-fought, how many entrants
+    // are still standing in it and which round it is on.
+    bool tourneyRunning = false;
     int tourneyAlive = 0;
     int tourneyRound = 0;
     // HOW MANY MOVES ARE LEFT HERE, per row: the count of moves the current pet could
@@ -221,63 +197,6 @@ void drawExplList(Framebuffer& fb, const ContentRegistry& reg, const ExplListVie
 // and the level behind it can never disagree about whether there is anything there.
 bool explCatOpen(ExplCat c, const ExplListView& v);
 
-// Explore-mode idle badge: a thin status line under the top track, drawn
-// over the idle habitat while explore-mode is active. A pulsing cursor +
-// "EXPL <label>" (the armed sub-area) and, right-anchored, the field of whichever
-// mode the walk is in. Dual-coded (glyph + text + fraction), grayscale-safe.
-// The badge's right-field state, dual-coded (a distinct WORD per mode so it reads in
-// grayscale): WINS n/N (progress to the sub-boss) · BOSS READY · NEXT IN n (wins left
-// before auto-progress steps off this rung) · FARM n/N | FARM LOW (a re-armed cleared
-// sub. Bandwidth remaining) · DEPTH n (an endless zone's win count).
-//
-// AutoNext is what a CLEARED sub-area reads while auto-progress is armed, and it is the
-// one mode that answers a question about the FUTURE: a re-farm has no boss left to
-// unlock, so the streak is spent entirely on when the walk moves on, and the number the
-// operator wants is how many wins are between them and the next rung. The Bandwidth pool
-// FARM would show in that slot is already spelled out on the status line under the badge
-// (Game::drawHabitat), so this costs nothing and stops the same number being drawn twice.
-enum class ExploreBadgeMode { Wins, BossReady, AutoNext, Farming, Depth };
-// `count`/`countMax` feed the numeric modes: Wins → "WINS count/countMax"; AutoNext →
-// countMax-count wins remain ("NEXT IN n", or "NEXT NOW" at zero); Depth → "DEPTH
-// count"; Farming → count is Bandwidth left / countMax the pool. BossReady ignores them.
-void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMax,
-                      ExploreBadgeMode mode);
-
-// Explore-control overlay: the walk's own action list, opened by the A+C chord over the
-// habitat. A cursor list, like combat's Exploit picker: the chord opens it and then
-// plain A/B/C drive it (A next row, B do it, C back out). The chord itself is never a
-// navigation key inside a screen it opened: that is not what the Exploit chord is for,
-// and A+C is awkward to hit besides, since A registers on its own first. STOP stays
-// last, where a thumb parked on the bottom row expects the way out.
-enum class ExploreControlRow { Ping, Warp, AutoProgress, Sinkhole, Sound, Stop };
-constexpr int kExploreControlRows = 6;
-
-// What the SOUND row reads. OffInCfg is CFG's SOUND letting no Event cue through: the
-// row says so, since a switch reading ON under a silent device lies.
-enum class ExploreSound : uint8_t { On, Muted, OffInCfg };
-
-// What the AUTO row switches: auto-progress on a ladder walk, AUTO-REDIVE on a DeepWeb Dive.
-enum class ExploreAutoRow : uint8_t { Progress, Redive };
-
-struct ExploreControlView {
-    int cursor = 0;
-    bool hasWarpKey = false;          // false dims the WARP row: B on it is inert
-    ExploreAutoRow autoRow = ExploreAutoRow::Progress;
-    bool autoOn = false;              // the AUTO row's ON/OFF, dual-coded by the word
-    // The SINKHOLES row: whether a held trap is spent on each wild, and how many are
-    // held. ON reads with its count, so a switch with nothing to spend says so.
-    bool sinkholeOn = true;
-    int sinkholesHeld = 0;
-    ExploreSound sound = ExploreSound::On;
-    // A FOOTER stat under the rows, not a row: what a wild win on the armed rung
-    // actually pays as a percentage of the flat base (Game::exploreXpEfficiencyPct). It
-    // belongs on this screen because this is where the two decisions it informs are
-    // made: whether to leave a rung the pet has outgrown, and whether to let
-    // auto-progress keep walking it.
-    int xpEfficiencyPct = 100;
-};
-void drawExploreControl(Framebuffer& fb, const ExploreControlView& v);
-
 // Sector accessors ("difficulty-scaled by sector tier"): sector identity
 // is data owned by this file; Game reads it through these rather than duplicating
 // the roster.
@@ -295,142 +214,5 @@ const char* explSubAreaName(int sector, int idx);
 // lives in Game (persisted); the name string is sector-owned data. Out-of-range
 // returns "".
 const char* sectorTitle(int idx);
-
-// Encounter intro: a wild malbeast + the Fight/Flee/Sinkhole choice.
-struct EncounterIntroView {
-    const char* enemyName = "";
-    const SpriteData* enemySprite = nullptr;
-    // The depth level: always set for a wild encounter (this screen never fires for Sim
-    // dummies/bosses), so it's shown as a plain number.
-    int level = 0;
-    int diffPips = 0;
-    // The held bypass item's name, which labels the third row; null hides the row.
-    const char* bypassName = nullptr;
-    int choice = 0;
-    int beat = 0;
-};
-void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v);
-
-// How much of the network glyph the pet gets through on a Wi-Fi event: the picture of
-// the discovery beat's reward, matched to NetDiscovery (core/model/wifi_event.h). Eaten
-// whole for a network it has never seen, nibbled for one it is merely fond of, left
-// standing for its own home turf, and absent entirely when the radio queued nothing to
-// find.
-enum class WifiAbsorb { None, Whole, Nibble, Untouched };
-
-// Wi-Fi network event: a self-contained typed event that resolves in place: the banner +
-// the rolled sub-outcome's flavor line + a B-continue hint band.
-//
-// The pet stands on this screen the way it does on the walk it was interrupted from, and
-// takes the network in.
-struct WifiEventView {
-    const char* sectorName = "";
-    // What the radio actually FOUND, in words. The caller derives it from the same
-    // discovery state `absorb` is derived from (WifiScreen::draw), so the headline,
-    // the sweep and the two lines below can never disagree about whether anything was
-    // found.
-    const char* banner = "";
-    const char* outcomeLine = "";
-    // The independent real-network-discovery beat (Game::resolveNetworkDiscovery), drawn
-    // above the banner: a second, unrelated flavor line on the same screen. May be empty.
-    const char* discoveryLine = "";
-    const SpriteData* pet = nullptr;
-    // How far the ICON_EVENT_WIFI glyph dissolves (FX_ABSORB, core/render/absorb.h) over
-    // kAbsorbBeats. The sweep is a second channel for what `discoveryLine` already says
-    // in words, so a grayscale screen still reads, and an untouched glyph is as much a
-    // statement as an eaten one.
-    WifiAbsorb absorb = WifiAbsorb::None;
-    // The heartbeat (the marquee's own pace), and the faster dissolve clock
-    // (FxClock) the absorb is paced on.
-    int beat = 0;
-    int fxBeat = 0;
-};
-void drawWifiEvent(Framebuffer& fb, const WifiEventView& v);
-
-// One rendered shop row for drawShop: resolved display strings/counts so the
-// render layer stays registry-agnostic (ShopScreen::draw resolves the ids).
-struct ShopRowView {
-    const char* name = "";
-    int bitsPrice = 0;
-    int stock = 0;                                    // remaining THIS visit
-    int costCount = 0;                                 // 0..kMaxShopCostItems
-    const char* costName[kMaxShopCostItems] = {};
-    int costQty[kMaxShopCostItems] = {};
-    // What the SHOPPER already has of this row's goods, and the ceiling on it
-    // (0 = uncapped). A mod row is the un-equipped spare pool against MOD STORAGE
-    // (Shop::held / heldCap), drawn as the "HAVE n/cap" the mod
-    // detail panel uses (mods_screen.h), and a full pool is what the STORAGE FULL buy
-    // reason names, so the row carries the number that reason is derived from. An
-    // uncapped row (an item stack) draws no HAVE column at all: with no ceiling to
-    // measure against it would only cost the name the width it reads in.
-    int held = 0;
-    int heldCap = 0;
-};
-
-// The tightest description budget on any screen: a storefront squeezes the selected
-// row's own prose between the last listing and the buy reason. This is the worst case,
-// a storefront stocking the full kShopMaxRows. A shop with one or two listings leaves
-// several times as much room. Public so a content row stocked by an area shop
-// (content/areas/<id>/area.cpp) can be held to the worst case, since anything longer
-// is truncated when the shop is full.
-constexpr int kShopDescLines = 3;
-
-// Shop event: a storefront explore event (item shop OR mod shop, same chrome): the
-// storefront banner, an arbitrary-length list of rows (windowed + scrollable past
-// kShopMaxRows, mirroring the Rig Shop's list, game_rig_shop.h), the player's
-// wallet, the selected row's description, and a hint band naming the keys that do something.
-// Dual-coded (counts + text), grayscale-safe. No new art; reuses the event chrome.
-struct StorefrontView {
-    const char* storeName = "";
-    int walletBits = 0;
-    const ShopRowView* rows = nullptr;
-    int rowCount = 0;
-    int cursor = 0;                  // the SELECTED row
-    const char* selectedDescription = "";
-    const char* statusLine = "";     // why a buy is (un)available for the selected row
-    bool canBuy = false;             // whether B does anything, so whether the band offers it
-    int beat = 0;
-};
-void drawShop(Framebuffer& fb, const StorefrontView& v);
-
-// The SHORTCUT picker: where a warp key can jump to in the armed area, one two-line row
-// each. The header carries the verb ("SHORTCUT TO..."), so every row is a place. The
-// destination's name with what it offers opposite (ITEMS / MODS / the rest's -n FRAG), and under it
-// the key it spends, or NO <key> when the bag lacks it. A row with no key is dimmed and
-// says so in words, so it reads in grayscale. No new art; reuses list chrome.
-struct WarpPickerRow {
-    const char* name = "";
-    const char* kind = "";
-    const char* keyName = "";
-    bool held = false;
-};
-constexpr int kWarpPickerMaxRows = 4;
-void drawWarpPicker(Framebuffer& fb, const WarpPickerRow* rows, int rowCount,
-                    int cursor);
-
-// Post-encounter status readout: after a WILD (non-boss,
-// non-Sim) fight resolves win or loss, a brief ~2s overlay shows the persistent
-// BANDWIDTH spend + FRAGMENTATION change it just caused, before returning to the
-// habitat, so the player knows whether to keep exploring or go defrag. The
-// fragmentation half is tri-state, dual-coded by word:
-//   None:     frag wasn't in play this encounter (row omitted entirely).
-// Shielded: 's Bandwidth shield covered the tax ("FRAG SHIELDED").
-//   Rose:     the tax landed ("FRAG +n", `fragDelta` is that positive n).
-enum class PostEncounterFragState { None, Shielded, Rose };
-struct PostEncounterView {
-    // This fight's Bandwidth before/after, against the cap. bwBefore==0 reads as
-    // "BANDWIDTH x/max  LOW" (nothing was left to spend) instead of a numeric delta,
-    // since 0 -> 0 would otherwise look like "nothing happened".
-    int bwBefore = 0;
-    int bwAfter = 0;
-    int bwMax = 0;
-    PostEncounterFragState fragState = PostEncounterFragState::None;
-    int fragDelta = 0;               // the positive rise, read when fragState is Rose
-    // The stat gained from a level-up (e.g. "LVL 5  POWER +1"), or nullptr for no
-    // level-up this fight. The caller pre-formats it (it owns the stat labels); a gain is
-    // drawn in the CALM zone, dual-coded by the WORD + signed number.
-    const char* levelLine = nullptr;
-};
-void drawPostEncounter(Framebuffer& fb, const PostEncounterView& v);
 
 } // namespace mal

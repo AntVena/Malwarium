@@ -4,7 +4,7 @@
 
 #include "core/app/operator.h"
 #include "core/content/registry.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/storefront_screen.h"
 #include "core/ui/layout.h"
 
 namespace mal {
@@ -70,7 +70,7 @@ const char* ShopScreen::statusLine(const ShopHost& host) const {
 void ShopScreen::draw(Framebuffer& fb, const ShopHost& host) const {
     const Shop* shop = host.shop();
     if (!shop) return;
-    // Plain rows, so expl_screen.cpp's drawShop stays registry-agnostic.
+    // Plain rows, so storefront_screen.cpp's drawShop stays registry-agnostic.
     const ShopperHoldings who = host.shopperHoldings();
     std::vector<ShopRowView> rows;
     for (int i = 0; i < shop->listingCount(); ++i)

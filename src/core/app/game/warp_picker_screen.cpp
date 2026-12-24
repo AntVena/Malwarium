@@ -3,7 +3,7 @@
 #include <cstdio>
 
 #include "core/content/defs.h"   // ItemDef::displayName, effects
-#include "core/ui/expl_screen.h"
+#include "core/ui/walk_screens.h"
 #include "core/ui/layout.h"
 
 namespace mal {

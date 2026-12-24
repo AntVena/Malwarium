@@ -8,6 +8,8 @@
 #include "core/app/game.h"
 #include "core/ui/carousel.h"
 #include "core/ui/expl_screen.h"
+#include "core/ui/storefront_screen.h"
+#include "core/ui/walk_screens.h"
 
 namespace mal::dump {
 

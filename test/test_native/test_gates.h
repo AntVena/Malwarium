@@ -70,6 +70,8 @@
 #include "core/ui/cfg_screen.h"
 #include "core/ui/combat_screen.h"
 #include "core/ui/expl_screen.h"
+#include "core/ui/storefront_screen.h"
+#include "core/ui/walk_screens.h"
 #include "core/ui/modals.h"
 #include "core/ui/train_screen.h"
 #include "core/app/game_rig_shop.h"  // rigSpec: the Rig Shop shares the readout rails

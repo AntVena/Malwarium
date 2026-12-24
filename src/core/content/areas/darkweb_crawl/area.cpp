@@ -67,7 +67,7 @@ const EndlessZoneDef kDarkWebCrawl = {
     /*badge=*/"DARKWEB",
     "ICON_SECTOR_DARKWEB_CRAWL",
     SceneId::None,
-    {"> CRAWL", "CRAWLING", "A ZONE  B CRAWL  C BACK", "NOTHING IS NAMED - BEST %d",
+    {"> CRAWL", "CRAWLING", "A ZONE  B CRAWL  C BACK", "BEST %d - NOTHING IS NAMED",
      "NOTHING DOWN HERE IS NAMED"},
     // The portal is behind the shrine's own boss, so clearing the area is what opens it.
     "silk_lode",

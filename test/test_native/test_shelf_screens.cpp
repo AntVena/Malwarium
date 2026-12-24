@@ -1,5 +1,5 @@
 // test_shelf_screens.cpp: native gates for the screens that list things to use, buy or open
-// (core/ui/items_screen.h, the storefront and SHORTCUT picker of core/ui/expl_screen.h, and
+// (core/ui/items_screen.h, core/ui/storefront_screen.h, walk_screens.h's SHORTCUT picker, and
 // the Hacker face's SHOP): what a row says is looked for in the drawn frame.
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
@@ -7,7 +7,8 @@
 #include "test_gates.h"
 
 #include "core/app/game/vault_screen.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/storefront_screen.h"
+#include "core/ui/walk_screens.h"
 #include "core/ui/items_screen.h"
 #include "core/ui/theme.h"
 
@@ -93,6 +94,19 @@ void test_shelf_storefront_offers_live_keys() {
     CHECK(beside(fb, "PAY 3x BYTE", dim(), "STOCK 0", palColor(Pal::WARN)));
     CHECK(beside(fb, "SECOND", ink(), "HAVE 4/4", palColor(Pal::WARN)));
     CHECK(!finds(fb, "HAVE 0/0", dim()));
+
+    // The banner is the store's own, and a price in several goods names each.
+    rows[1].costCount = 2;
+    rows[1].costName[0] = "A";
+    rows[1].costName[1] = "B";
+    rows[1].costQty[1] = 7;
+    v.storeName = "THE STALL";
+    fb = canvas();
+    drawShop(fb, v);
+    CHECK(finds(fb, "PAY 3x A, 7x B", dim()));
+    Framebuffer title = canvas();
+    drawHeaderBand(title, "THE STALL", "77B", accent());
+    CHECK(!regionDiffers(title, fb, 0, 0, kActiveW, kHeaderRule));
 }
 
 // --- Gate: ...and the shop on the walk says so of its own listing ---
@@ -450,6 +464,7 @@ void test_shelf_shortcut_says_its_key() {
     drawWarpPicker(fb, rows, 2, 0);
     CHECK(beside(fb, "HERE", ink(), "ITEMS", accent()) && finds(fb, "SPENDS SHOP KEY", dim()));
     CHECK(beside(fb, "THERE", dim(), "MODS", dim()) && finds(fb, "NO MOD KEY", dim()));
+    CHECK(hints(fb, "A NEXT  B GO  C BACK", Pal::INK));
 }
 
 // --- Gate: a list longer than its window follows its cursor and counts it ---

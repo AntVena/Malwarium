@@ -39,7 +39,7 @@ int walkSub(const ExplHost& host) {
 
 ExplRowState rowState(const ExplHost& host, const SubFlags& f, int row) {
     return explRowState(row, {host.operatorRecord().world.sectorCleared, f.cleared, f.boss,
-                              walkSector(host), walkSub(host), host.tourneyRun() != nullptr});
+                              walkSector(host), walkSub(host)});
 }
 
 // The view the picker's lock rules are answered from. The nav and the draw both build it
@@ -51,7 +51,7 @@ ExplListView worldView(const ExplHost& host) {
     v.progress.exploringSub = walkSub(host);
     for (int z = 0; z < kEndlessZoneCount; ++z) v.bestDepth[z] = host.petRecord().bestDepth[z];
     if (const TourneyRun* run = host.tourneyRun()) {
-        v.progress.tourneyRunning = true;
+        v.tourneyRunning = true;
         v.tourneyAlive = tourneyAliveCount(run->alive);
         v.tourneyRound = run->round;
     }

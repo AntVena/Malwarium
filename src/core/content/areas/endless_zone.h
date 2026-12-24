@@ -41,7 +41,7 @@ struct EndlessWords {
     const char* enter;    // the row's tag while it is open
     const char* running;  // ...and while the walk is in it
     const char* hint;     // the hint band with the cursor on it
-    const char* best;     // the detail line; takes the pet's best depth as %d
+    const char* best;     // the detail line; the pet's best depth as %d, first
     const char* noRun;    // ...and before it has one
 };
 

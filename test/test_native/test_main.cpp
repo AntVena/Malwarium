@@ -684,6 +684,16 @@ int g_failures = 0;
     RUN(test_story_archive_opens_the_row_it_points_at) \
     RUN(test_operator_screens_print_the_record) \
     RUN(test_hacker_face_battery_words) \
+    RUN(test_expl_picker_says_where_each_activity_stands) \
+    RUN(test_expl_zone_rows_say_how_far_the_ladder_goes) \
+    RUN(test_difficulty_pips_count_what_they_mark) \
+    RUN(test_expl_endless_rows_use_their_own_words) \
+    RUN(test_expl_area_rows_say_what_b_is_for) \
+    RUN(test_expl_list_shows_the_running_game) \
+    RUN(test_explore_control_words_its_switches) \
+    RUN(test_encounter_names_its_wild_and_its_answers) \
+    RUN(test_wifi_event_says_and_shows_what_it_found) \
+    RUN(test_post_encounter_words_what_a_fight_cost) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

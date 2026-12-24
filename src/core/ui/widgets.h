@@ -298,4 +298,11 @@ int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int l
 // reserve exactly that and lay out whatever follows, without drawing twice.
 int gridLines(int w, const SpecRow* rows, int n);
 
+// Difficulty pips: `filled` of `total`, accent diamonds for the tier and hollow track
+// diamonds for the rest (UI_DIFFICULTY_PIPS), so it reads in grayscale by count and
+// fill. `total` is the scale the count is read against: 3 for an encounter's
+// difficulty, kAreaCount for a ladder depth, so the same widget answers "how deep" and
+// "how hard" without either pretending to be the other's scale.
+void drawDifficultyPips(Framebuffer& fb, int x, int y, int filled, int total);
+
 } // namespace mal

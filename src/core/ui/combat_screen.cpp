@@ -859,7 +859,7 @@ int drawExploitCount(Framebuffer& fb, const Combat& combat) {
 // Enemy header: name + level + override pip.
 //
 // Difficulty pips already showed once, on the pre-fight encounter intro
-// (drawEncounterIntro, expl_screen.cpp), so this HUD skips them.
+// (drawEncounterIntro, walk_screens.cpp), so this HUD skips them.
 //
 // A fight that granted no Exploit at all (a linked duel) names neither the pip nor its
 // chord, and the level takes the room.

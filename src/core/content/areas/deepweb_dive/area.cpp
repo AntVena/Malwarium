@@ -138,8 +138,8 @@ const EndlessZoneDef kDeepWebDive = {
     /*badge=*/"DEEPWEB",
     "ICON_SECTOR_DEEPWEB_DIVE",
     SceneId::DeepWebDive,
-    {"> DIVE", "DIVING", "A ZONE  B DIVE  C BACK", "ENDLESS - BEST DEPTH %d",
-     "ENDLESS - NO DIVE YET"},
+    {"> DIVE", "DIVING", "A ZONE  B DIVE  C BACK", "BEST DEPTH %d",
+     "NO DIVE YET"},
     // Net-Sea Crossing rather than somewhere deeper because the dive is where a pet goes
     // to grow, and a zone that scales to the pet needs no rung of its own to sit behind.
     // Reaching the third area is the point a player has a pet worth diving with. A gate on

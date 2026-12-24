@@ -456,4 +456,18 @@ int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int l
     return at.y + lines * lineH;
 }
 
+void drawDifficultyPips(Framebuffer& fb, int x, int y, int filled, int total) {
+    for (int i = 0; i < total; ++i) {
+        const int cx = x + i * 8 + 2;
+        const bool lit = i < filled;
+        const Rgb565 ink = palColor(lit ? Pal::ACCENT : Pal::TRACK);
+        for (int r = 0; r < 5; ++r) {
+            const int half = r < 3 ? r : 4 - r;
+            fb.fillRect(cx - half, y + r, 2 * half + 1, 1, ink);
+            if (!lit && half > 0)
+                fb.fillRect(cx - half + 1, y + r, 2 * half - 1, 1, palColor(Pal::PAPER));
+        }
+    }
+}
+
 } // namespace mal

@@ -154,7 +154,7 @@
 
 namespace mal {
 
-enum class ExploreBadgeMode;   // core/ui/expl_screen.h
+enum class ExploreBadgeMode;   // core/ui/walk_screens.h
 
 struct SpriteData;
 // A flowed reader's row (core/ui/prose_page.h). Named here only as the return type of

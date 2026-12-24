@@ -4,7 +4,7 @@
 
 #include "core/app/game_internal.h"   // levelStatName
 #include "core/model/fight.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/walk_screens.h"
 
 namespace mal {
 
