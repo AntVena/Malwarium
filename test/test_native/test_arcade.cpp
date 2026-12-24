@@ -157,6 +157,11 @@ void test_arcade_isolation_is_off_the_clock() {
     // ENDLESS off a cabinet: no byte count finishes it, so the run is only ever ended by
     // the player. kArcadeIsolationWinBytes is the till's win line, not the board's.
     CHECK(g.isolation().endless() && g.isolation().goal() == 0);
+    // With no finish to count down to, the board names the line it is paid at instead.
+    char worth[32], want[32];
+    isolationWorth(worth, sizeof(worth), g.isolation(), /*arcade=*/true);
+    std::snprintf(want, sizeof(want), "0 BYTES   GOAL %d", kArcadeIsolationWinBytes);
+    CHECK(std::strcmp(worth, want) == 0);
     CHECK(!g.inEggPhase());                       // a raised pet, playing for fun
 
     // Steer nothing: the worm starts heading right and walks into the far wall, which

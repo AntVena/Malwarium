@@ -95,6 +95,18 @@ void test_wifi_open_cache_grants_loot() {
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.bits() == bits0 + kLootBitsReward);
+
+    // With Enhanced DataMining the line under the badge names what was paid, bonus and all.
+    Game rig{StartMode::Hatched};
+    rig.liveOperator().bits = 1000000;
+    rig.buyRigUpgrade(kRigRowDataMining);
+    walkToWifiOutcome(rig, Game::WifiOutcome::OpenCache);
+    const int before = rig.bits();
+    rig.onButton(press(Button::B));
+    const int paid = rig.bits() - before;
+    CHECK(paid > kLootBitsReward);
+    int named = 0;
+    CHECK(std::sscanf(rig.exploreFlavor(), "+%d BITS", &named) == 1 && named == paid);
 }
 
 // Drive the audit-capture SM to Hot ("broadcasting"): the only signal that

@@ -450,18 +450,17 @@ void Game::grantLootReward(char* outFlavor, size_t outFlavorSize) {
     // Full drop tables are a later content pass; this seeds the mechanic.
     // Reused by the loot-cache event and the Wi-Fi sleeping-guardian/open-cache
     // sub-outcomes ("no new ones," same pool, same log path).
-    op_.bits += applyCacheBitsBonus(kLootBitsReward);   // Enhanced DataMining
+    const int bits = applyCacheBitsBonus(kLootBitsReward);   // Enhanced DataMining
+    op_.bits += bits;
     const bool dropItem = rollD100() < kLootItemChancePct;
     if (dropItem) {
         // Weighted through the same draw a container uses (Game::drawCacheItem), so a
         // staple that is common in the caches is common on the walk too.
         drawCacheItem(kLootPool, kLootPoolCount);
-        std::snprintf(outFlavor, outFlavorSize, "+%d BITS + ITEM",
-                     kLootBitsReward);
+        std::snprintf(outFlavor, outFlavorSize, "+%d BITS + ITEM", bits);
     } else {
         log_.push(LogEventType::ItemGained, "+BITS FROM CACHE");
-        std::snprintf(outFlavor, outFlavorSize, "+%d BITS",
-                     kLootBitsReward);
+        std::snprintf(outFlavor, outFlavorSize, "+%d BITS", bits);
     }
     markSaveDirty();
 }

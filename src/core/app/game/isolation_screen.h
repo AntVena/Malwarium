@@ -6,6 +6,8 @@
 // run buys is the game's (IsolationHost::finishIsolation).
 #pragma once
 
+#include <cstddef>
+
 #include "core/app/game/board_host.h"
 
 namespace mal {
@@ -27,5 +29,9 @@ public:
     void onButton(IsolationHost& host, const ButtonEvent& ev);
     void draw(Framebuffer& fb, const IsolationHost& host) const;
 };
+
+// What a run is worth, live or parked on its result. An egg's run is priced in minutes off
+// its clock; a cabinet's is endless, so it reads bytes against the line the till pays at.
+void isolationWorth(char* out, size_t cap, const Isolation& run, bool arcade);
 
 }  // namespace mal

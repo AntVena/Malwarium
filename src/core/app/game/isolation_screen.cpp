@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "tunables.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -34,6 +35,19 @@ int cellX(int cell) { return kBoardX + (cell % kIsolationCols) * kCell; }
 int cellY(int cell) { return kBoardY + (cell / kIsolationCols) * kCell; }
 
 }  // namespace
+
+void isolationWorth(char* out, size_t cap, const Isolation& run, bool arcade) {
+    if (arcade)
+        std::snprintf(out, cap, "%d BYTES   GOAL %d", run.dots(), kArcadeIsolationWinBytes);
+    else if (run.running())
+        std::snprintf(out, cap, "-%d MIN   %d TO CLEAN", run.dots(), run.goal() - run.dots());
+    else if (run.clean())
+        std::snprintf(out, cap, "HATCHING NOW");
+    else if (run.dots() == 0)
+        std::snprintf(out, cap, "HATCHES ON ITS OWN CLOCK");
+    else
+        std::snprintf(out, cap, "HATCHES %d MIN SOONER", run.dots());
+}
 
 void IsolationScreen::onButton(IsolationHost& host, const ButtonEvent& ev) {
     if (host.onGameBriefInput(ev)) return;
@@ -98,17 +112,8 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
         const char* verdict = clean ? "BUFFER CLEAN" : "COLLISION - RUN ENDED";
         drawText(fb, (kActiveW - textWidth(verdict)) / 2, kVerdictY, verdict, ink);
 
-        // The effect line is priced in incubation, which an arcade run lacks, so
-        // there it reports the buffer and the payout screen shows the money.
-        char effect[28];
-        if (host.inArcadeRun())
-            std::snprintf(effect, sizeof(effect), "%d / %d BYTES", run.dots(),
-                          run.goal());
-        else if (clean) std::snprintf(effect, sizeof(effect), "HATCHING NOW");
-        else if (run.dots() == 0)
-            std::snprintf(effect, sizeof(effect), "HATCHES ON ITS OWN CLOCK");
-        else std::snprintf(effect, sizeof(effect), "HATCHES %d MIN SOONER",
-                           run.dots());
+        char effect[32];
+        isolationWorth(effect, sizeof(effect), run, host.inArcadeRun());
         drawText(fb, (kActiveW - textWidth(effect)) / 2, kEffectY, effect,
                  run.dots() > 0 ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
@@ -121,12 +126,7 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
     // unit the prize is paid in, so the player is reading the incubation clock rather
     // than a score they'd have to convert.
     char status[32];
-    if (host.inArcadeRun())
-        std::snprintf(status, sizeof(status), "%d BYTES   %d TO CLEAN",
-                      run.dots(), run.goal() - run.dots());
-    else
-        std::snprintf(status, sizeof(status), "-%d MIN   %d TO CLEAN", run.dots(),
-                      run.goal() - run.dots());
+    isolationWorth(status, sizeof(status), run, host.inArcadeRun());
     drawText(fb, (kActiveW - textWidth(status)) / 2, kEffectY, status, ink);
 
     // UI_HINT_BAND. A and C steer here instead of stepping and cancelling, so the band
