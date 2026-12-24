@@ -138,7 +138,7 @@ inline void bulkOpenCaches(Game& g, const char* id) {
 
 // AUTO-PROGRESS set either way through the overlay's own toggle (its A+C chord).
 inline void setAutoProgress(Game& g, bool on) {
-    if (g.autoProgress() != on) g.toggleAutoProgress();
+    if (g.operatorRecord().autoProgress != on) g.toggleAutoProgress();
 }
 
 // Every STORY chapter marked read, so a gate driving the walk is never stopped by one.
@@ -416,8 +416,9 @@ inline void enterArchActivePet(Game& g) {
 inline void enterArchSellList(Game& g) {
     archBackToIdle(g);
     enterSubmenuId(g, SubmenuId::Arch);
-    const auto tiles = buildArchPickerRows(ContentRegistry::embedded(), g.pet(), g.rack(),
-                                           g.records());
+    const auto tiles = buildArchPickerRows(ContentRegistry::embedded(), g.pet(),
+                                           g.operatorRecord().arch.rack,
+                                           g.operatorRecord().arch.records);
     int row = -1;
     for (int i = 0; i < static_cast<int>(tiles.size()); ++i)
         if (tiles[i].group.kind == ArchGroup::Kind::Sell) row = i;
@@ -717,7 +718,7 @@ inline void walkToWifiEvent(Game& g) {
             // already handles the next screen.
             g.onButton(press(Button::B));
         } else if (g.nav() == Game::Nav::Idle) {
-            if (g.exploreActive()) pingExplore(g); else enterWalk(g);
+            if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
         }
     }
 }
@@ -768,7 +769,7 @@ inline void walkToAnyCombat(Game& g) {
     uint32_t t = 0;
     for (int i = 0; i < 2000 && g.nav() != Game::Nav::Combat; ++i) {
         if (g.nav() == Game::Nav::Idle) {
-            if (g.exploreActive()) pingExplore(g); else enterWalk(g);
+            if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
         } else if (g.nav() == Game::Nav::Encounter) {
             g.onButton(press(Button::B));   // default choice 0 = Fight
         } else if (g.nav() == Game::Nav::Wifi) {

@@ -51,8 +51,8 @@ void test_sound_mode_filters_tiers() {
     RecordingSound out;
     Game g{StartMode::Hatched};
     g.setSoundOut(&out);
-    CHECK(g.soundMode() == SoundMode::Off);
-    CHECK(g.volume() == kVolumeDefault);
+    CHECK(g.settingsRecord().soundMode == SoundMode::Off);
+    CHECK(g.settingsRecord().volume == kVolumeDefault);
     g.onButton(press(Button::A));
     g.playSound(Sound::Lockout);
     CHECK(out.cues.empty());
@@ -69,7 +69,7 @@ void test_sound_mode_filters_tiers() {
     g.playSound(Sound::Achievement);
     CHECK(out.cues.back().sound == Sound::Achievement && out.cues.back().volumePercent == 100);
     g.setVolume(kVolumeLevels + 3);
-    CHECK(g.volume() == kVolumeLevels - 1);
+    CHECK(g.settingsRecord().volume == kVolumeLevels - 1);
 
     g.setSoundMode(SoundMode::AlertsOnly);
     out.cues.clear();
@@ -96,12 +96,12 @@ void test_sound_lockout_alert_and_reminder() {
     g.model().setHunger(0);
     uint32_t t = kHeartbeatMs;
     g.tick(t);
-    CHECK(g.lockoutActive());
+    CHECK(g.petRecord().armed.lockoutActive);
     CHECK(out.count(Sound::Lockout) == 1);
     while (t + kHeartbeatMs < kHeartbeatMs + kLockoutDurationMs - kLockoutReminderMs)
         g.tick(t += kHeartbeatMs);
     CHECK(out.count(Sound::Lockout) == 1);
-    while (g.lockoutActive()) g.tick(t += kHeartbeatMs);
+    while (g.petRecord().armed.lockoutActive) g.tick(t += kHeartbeatMs);
     CHECK(out.count(Sound::Lockout) == 2);
     CHECK(out.cues.size() == 2);
 }
@@ -163,14 +163,14 @@ void test_cfg_sound_and_volume_persist() {
         CHECK(g.cfgScreen() == CfgScreen::Sound);
         g.onButton(press(Button::A));
         g.onButton(press(Button::C));
-        CHECK(g.soundMode() == SoundMode::Off);
+        CHECK(g.settingsRecord().soundMode == SoundMode::Off);
         CHECK(g.cfgScreen() == CfgScreen::Device);
         g.onButton(press(Button::B));
         CHECK(g.cfgScreen() == CfgScreen::Sound);
         g.onButton(press(Button::A));
         g.onButton(press(Button::A));
         g.onButton(press(Button::B));
-        CHECK(g.soundMode() == SoundMode::AlertsOnly);
+        CHECK(g.settingsRecord().soundMode == SoundMode::AlertsOnly);
         CHECK(g.cfgScreen() == CfgScreen::Device);
 
         out.cues.clear();
@@ -182,7 +182,7 @@ void test_cfg_sound_and_volume_persist() {
         CHECK(out.cues.size() == 1 && out.cues[0].sound == Sound::Preview);
         CHECK(out.cues[0].volumePercent == volumePercent(kVolumeDefault + 1));
         g.onButton(press(Button::B));
-        CHECK(g.volume() == kVolumeDefault + 1);
+        CHECK(g.settingsRecord().volume == kVolumeDefault + 1);
         CHECK(g.cfgScreen() == CfgScreen::Device);
 
         Framebuffer fb(kActiveW, kActiveH);
@@ -191,8 +191,8 @@ void test_cfg_sound_and_volume_persist() {
         g.tick(kAutoDefocusMs + 1 + kSaveAutosaveMs + kHeartbeatMs);
     }
     Game again{StartMode::Hatched, "paypup", &store};
-    CHECK(again.soundMode() == SoundMode::AlertsOnly);
-    CHECK(again.volume() == kVolumeDefault + 1);
+    CHECK(again.settingsRecord().soundMode == SoundMode::AlertsOnly);
+    CHECK(again.settingsRecord().volume == kVolumeDefault + 1);
 
     SaveData d;
     d.settings.soundMode = static_cast<uint8_t>(SoundMode::AlertsOnly);
@@ -211,8 +211,8 @@ void test_cfg_sound_and_volume_persist() {
         odd.save(serializeSave(bad));
     }
     Game clamped{StartMode::Hatched, "paypup", &odd};
-    CHECK(clamped.soundMode() == SoundMode::Off);
-    CHECK(clamped.volume() == kVolumeLevels - 1);
+    CHECK(clamped.settingsRecord().soundMode == SoundMode::Off);
+    CHECK(clamped.settingsRecord().volume == kVolumeLevels - 1);
 }
 
 // Every fight opens on a cue, each swing sounds by who it hurt, and the turn that ends
@@ -352,7 +352,7 @@ void test_sound_explore_fights_are_quiet() {
     g.setSoundOut(&out);
     g.setSoundMode(SoundMode::All);
     walkToEncounter(g);
-    CHECK(g.nav() == Game::Nav::Combat && g.exploreActive());
+    CHECK(g.nav() == Game::Nav::Combat && g.exploreWalk().active);
     CHECK(out.count(Sound::CombatStart) == 1);
     while (g.combat().outcome() == Combat::Outcome::Ongoing) g.onButton(press(Button::A));
     CHECK(swingCues(out) == 0);
@@ -364,7 +364,7 @@ void test_sound_explore_fights_are_quiet() {
     m.setSoundMode(SoundMode::All);
     m.setExploreSound(false);
     walkToEncounter(m);
-    CHECK(m.nav() == Game::Nav::Combat && m.exploreActive());
+    CHECK(m.nav() == Game::Nav::Combat && m.exploreWalk().active);
     muted.cues.clear();
     while (m.combat().outcome() == Combat::Outcome::Ongoing) m.onButton(press(Button::A));
     m.onButton(press(Button::B));                 // dismiss: the jingle is muted too
@@ -384,23 +384,23 @@ void test_explore_control_sound_row_toggles_and_persists() {
     Game g{StartMode::Hatched, "paypup"};
     g.setSoundMode(SoundMode::All);
     enterWalk(g);
-    CHECK(g.exploreActive());
+    CHECK(g.exploreWalk().active);
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::ExploreControl);
     for (int i = 0; i < static_cast<int>(ExploreControlRow::Sound); ++i)
         g.onButton(press(Button::A));
-    CHECK(g.exploreSound());
+    CHECK(g.settingsRecord().exploreSound);
     g.onButton(press(Button::B));
-    CHECK(!g.exploreSound());
+    CHECK(!g.settingsRecord().exploreSound);
     CHECK(g.nav() == Game::Nav::ExploreControl);   // a mode, so the overlay stays up
-    CHECK(g.exploreActive());
+    CHECK(g.exploreWalk().active);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
     g.onButton(press(Button::B));
-    CHECK(g.exploreSound());
+    CHECK(g.settingsRecord().exploreSound);
     tapC(g);
-    CHECK(g.nav() == Game::Nav::Idle && g.exploreActive());
+    CHECK(g.nav() == Game::Nav::Idle && g.exploreWalk().active);
 
     SaveData d;
     CHECK(d.settings.exploreSound == 1);                   // pre-v71 blobs read as ON
@@ -410,7 +410,7 @@ void test_explore_control_sound_row_toggles_and_persists() {
     MemSaveStore store;
     store.save(serializeSave(d));
     Game again{StartMode::Hatched, "paypup", &store};
-    CHECK(!again.exploreSound());
+    CHECK(!again.settingsRecord().exploreSound);
 }
 
 // A practice fight started mid-walk is still a practice fight: it is not one of the walk's
@@ -424,8 +424,8 @@ void test_sound_practice_during_walk_is_not_an_explore_fight() {
     while (g.combat().outcome() == Combat::Outcome::Ongoing) g.onButton(press(Button::A));
     g.onButton(press(Button::B));
     for (int i = 0; i < 8 && g.nav() != Game::Nav::Idle; ++i) g.onButton(press(Button::B));
-    CHECK(g.exploreActive());
-    const int streak = g.exploreStreak();
+    CHECK(g.exploreWalk().active);
+    const int streak = g.exploreWalk().streak;
     tapC(g);
     enterSimBattle(g);
     CHECK(g.nav() == Game::Nav::Combat);
@@ -433,6 +433,6 @@ void test_sound_practice_during_walk_is_not_an_explore_fight() {
     while (g.combat().outcome() == Combat::Outcome::Ongoing) g.onButton(press(Button::A));
     CHECK(swingCues(out) > 0);
     g.onButton(press(Button::B));
-    CHECK(g.exploreStreak() == streak);
+    CHECK(g.exploreWalk().streak == streak);
     CHECK(g.nav() != Game::Nav::Idle);            // back to the LOADOUT hub, not the walk
 }

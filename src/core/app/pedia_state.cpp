@@ -101,11 +101,12 @@ const char* stageTag(Stage s) {
 
 // --- the landing fields ------------------------------------------------------
 void writeLanding(JsonWriter& w, const Game& g) {
-    w.field("hacker_tag", g.hackerTag());
-    w.fieldNum("currency_bits", g.bits());
-    w.fieldNum("hacker_rank", g.hackerRank());
-    w.fieldNum("networks_seen", g.networksSeen());
-    w.fieldNum("handshakes", g.handshakesSeen());   // lifetime captures (Audit mode)
+    w.field("hacker_tag", g.operatorRecord().hackerTag);
+    w.fieldNum("currency_bits", g.operatorRecord().bits);
+    w.fieldNum("hacker_rank", g.operatorRecord().hackerRank);
+    w.fieldNum("networks_seen", g.operatorRecord().networksSeen);
+    w.fieldNum("handshakes",
+               g.operatorRecord().cant.handshakesSeen);   // lifetime captures (Audit mode)
     // The same tally PROFILE's SPECIES row shows, so the site and the device agree.
     w.fieldNum("species_raised", g.speciesRaised());
     // Shown in the site's user section, in the field that edits it. A download address
@@ -152,7 +153,7 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     w.key("pets");
     w.beginObject();
     for (const CreatureDef* c : g.content().allCreatures())
-        w.field(c->id, g.creatureRaised(c->id) ? "hatched"
+        w.field(c->id, g.operatorRecord().shelves.creatureRaised(c->id) ? "hatched"
                        : g.creatureSeen(c->id)  ? "seen"
                                                  : "locked");
     w.endObject();
@@ -162,8 +163,8 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     w.key("malbeasts");
     w.beginObject();
     for (int i = 0; i < kWildMalbeastCount; ++i)
-        w.field(kWildMalbeastIds[i], g.malbeastDefeated(i) ? "defeated"
-                                     : g.malbeastSeen(i)    ? "seen"
+        w.field(kWildMalbeastIds[i], g.operatorRecord().reveals.malbeastDefeated(i) ? "defeated"
+                                     : g.operatorRecord().reveals.malbeastSeen(i)    ? "seen"
                                                              : "locked");
     w.endObject();
 
@@ -172,7 +173,7 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     w.key("items");
     w.beginObject();
     for (const ItemDef* it : g.content().allItems())
-        w.field(it->id, g.itemCollected(it->id) ? "unlocked" : "locked");
+        w.field(it->id, g.operatorRecord().shelves.itemCollected(it->id) ? "unlocked" : "locked");
     w.endObject();
 
     // The kitchen's second axis: a dish can be met (items{}) without its method known.
@@ -188,7 +189,8 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     w.key("mods");
     w.beginObject();
     for (const ModDef* m : g.content().allMods()) {
-        const bool owned = g.modPool().owns(m->id) || g.modSlots().slotOf(m->id) >= 0;
+        const bool owned = g.operatorRecord().modPool.owns(m->id) ||
+            g.petRecord().mods.slotOf(m->id) >= 0;
         w.field(m->id, owned ? "unlocked" : "locked");
     }
     w.endObject();
@@ -196,9 +198,10 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     // Owned = in the owned pool OR the innate default move.
     w.key("moves");
     w.beginObject();
-    const char* def = g.moveLoadout().defaultMove();
+    const char* def = g.petRecord().moves.defaultMove();
     for (const MoveDef* mv : g.content().allMoves()) {
-        const bool owned = g.moveLoadout().owns(mv->id) || (def && std::strcmp(def, mv->id) == 0);
+        const bool owned = g.petRecord().moves.owns(mv->id) || (def && std::strcmp(def,
+                                                                                   mv->id) == 0);
         w.field(mv->id, owned ? "owned" : "locked");
     }
     w.endObject();
@@ -238,7 +241,7 @@ void writeAchievements(JsonWriter& w, const Game& g) {
 void writeArchive(JsonWriter& w, const Game& g) {
     w.key("archive");
     w.beginArray();
-    for (const SaveRecord& r : g.records()) {
+    for (const SaveRecord& r : g.operatorRecord().arch.records) {
         const CreatureDef* def = g.content().creature(r.id);
         const bool retired = static_cast<RecordStatus>(r.status) == RecordStatus::Retired;
         char recordNote[48];

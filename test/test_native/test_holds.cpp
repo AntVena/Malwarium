@@ -9,7 +9,7 @@
 // full hold still reveals the Factory Reset.
 void test_hold_b_reaches_only_the_screen_that_is_up() {
     Game g{StartMode::Hatched, "malbear"};
-    CHECK(g.moveLoadout().equipped(0) != nullptr);
+    CHECK(g.petRecord().moves.equipped(0) != nullptr);
     uint32_t t = 1000;
     g.tick(t);
     enterLoadoutTab(g, 1);                        // the MOVES slot list
@@ -28,7 +28,7 @@ void test_hold_b_reaches_only_the_screen_that_is_up() {
     tapB(g);
     CHECK(g.nav() == Game::Nav::Detail);
     CHECK(g.cfgScreen() == CfgScreen::SysInfo);
-    CHECK(g.moveLoadout().equipped(0) != nullptr);
+    CHECK(g.petRecord().moves.equipped(0) != nullptr);
 
     g.tick(t += kHeartbeatMs);
     g.onButton(press(Button::B));

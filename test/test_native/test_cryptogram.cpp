@@ -373,11 +373,11 @@ void test_quote_prize_pays_the_next_recipe() {
 void test_quote_prize_falls_back_without_a_kitchen() {
     Game g{StartMode::Hatched};
     CHECK(!g.mergeHubUnlocked());
-    const int bought = g.bwUpgradeCount();
+    const int bought = g.operatorRecord().rig.level[kRigRowBandwidth];
 
     cashADecryptogram(g);
     solveBoard(g);
-    CHECK(g.bwUpgradeCount() == bought + 1);
+    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == bought + 1);
     for (int i = 0; i < kMergeRecipeCount; ++i) CHECK(!g.recipeOwned(i));
 }
 
@@ -386,62 +386,64 @@ void test_quote_prize_falls_back_without_a_kitchen() {
 // unlock half is the Bandwidth fallback: the recipe ladder has its own gate above.
 void test_cryptogram_vault_ticket_pays_bits_and_an_upgrade() {
     Game g{StartMode::Hatched};
-    const int bits = g.bits();
+    const int bits = g.operatorRecord().bits;
     const int pool = g.bandwidthMax();
-    const int bought = g.bwUpgradeCount();
-    CHECK(g.quotesSolved() == 0);
+    const int bought = g.operatorRecord().rig.level[kRigRowBandwidth];
+    CHECK(g.operatorRecord().tallies.quotesSolved() == 0);
 
     cashADecryptogram(g, 2);
     CHECK(g.nav() == Game::Nav::Cryptogram);
     CHECK(g.inventory().count("decryptogram") == 1);   // spent up front
     const int quote = g.cryptogramRun()->quote;
     CHECK(quote >= 0);
-    CHECK(g.quoteTier(quote) == CryptogramTier::Hard); // every quote starts here
+    // every quote starts here
+    CHECK(g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Hard);
 
     solveBoard(g);
     CHECK(g.cryptogramRun()->board.solved());
-    CHECK(g.quoteTier(quote) == CryptogramTier::Solved);
-    CHECK(g.quotesSolved() == 1);
-    CHECK(g.bits() == bits + kQuoteWinBits);
+    CHECK(g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Solved);
+    CHECK(g.operatorRecord().tallies.quotesSolved() == 1);
+    CHECK(g.operatorRecord().bits == bits + kQuoteWinBits);
     // The unlock is a free Rig Shop level, and a granted one lands exactly like a
     // bought one: the cap moves AND the live pool is topped up with it.
-    CHECK(g.bwUpgradeCount() == bought + 1);
+    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == bought + 1);
     CHECK(g.bandwidthMax() == pool + kBandwidthUpgradeStep);
 
     // B leaves the verdict for the VAULT it was cashed at, and cannot bank twice.
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Submenu);
-    CHECK(g.bits() == bits + kQuoteWinBits);
+    CHECK(g.operatorRecord().bits == bits + kQuoteWinBits);
 }
 
 // Losing costs the ticket and pays nothing, and buys the one thing that makes that
 // survivable: the same quote, one rung easier, twice, and then no further.
 void test_cryptogram_losing_ratchets_the_quote_easier() {
     Game g{StartMode::Hatched};
-    const int bits = g.bits();
-    const int bought = g.bwUpgradeCount();
+    const int bits = g.operatorRecord().bits;
+    const int bought = g.operatorRecord().rig.level[kRigRowBandwidth];
 
     cashADecryptogram(g, 4);
     const int quote = g.cryptogramRun()->quote;
     const int hardPool = g.cryptogramRun()->board.poolSize();
     missOnce(g);
     CHECK(!g.cryptogramRun()->board.running() && !g.cryptogramRun()->board.solved());
-    CHECK(g.bits() == bits);                       // nothing at all
-    CHECK(g.bwUpgradeCount() == bought);
-    CHECK(g.quoteTier(quote) == CryptogramTier::Medium);
+    CHECK(g.operatorRecord().bits == bits);                       // nothing at all
+    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == bought);
+    CHECK(g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Medium);
     g.onButton(press(Button::B));
 
     // Play that exact quote again, at the rung the loss bought.
-    g.startCryptogram(quote, cryptogramExtraReveals(g.quoteTier(quote)));
+    g.startCryptogram(quote, cryptogramExtraReveals(g.operatorRecord().tallies.quoteTier(quote)));
     CHECK(g.cryptogramRun()->board.poolSize() == hardPool - 1);
     missOnce(g);
-    CHECK(g.quoteTier(quote) == CryptogramTier::Easy);
+    CHECK(g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Easy);
     g.onButton(press(Button::B));
 
-    g.startCryptogram(quote, cryptogramExtraReveals(g.quoteTier(quote)));
+    g.startCryptogram(quote, cryptogramExtraReveals(g.operatorRecord().tallies.quoteTier(quote)));
     CHECK(g.cryptogramRun()->board.poolSize() == hardPool - 3);
     missOnce(g);
-    CHECK(g.quoteTier(quote) == CryptogramTier::Easy);   // Easy is the floor
+    // Easy is the floor
+    CHECK(g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Easy);
 }
 
 // A board is a run: cashing a ticket opens one with its quote and its stake already
@@ -456,7 +458,7 @@ void test_cryptogram_run_holds_its_stake_until_the_verdict_is_left() {
     cashADecryptogram(g);
     const int quote = g.cryptogramRun()->quote;
     CHECK(quote >= 0 && g.cryptogramRun()->board.running());
-    CHECK(g.quoteTier(quote) == CryptogramTier::Hard);
+    CHECK(g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Hard);
     missOnce(g);
     CHECK(!g.cryptogramRun()->board.running() && g.cryptogramRun()->quote == quote);   // the verdict
     g.onButton(press(Button::B));                 // leave it
@@ -495,12 +497,12 @@ void test_cryptogram_states_persist() {
     CHECK(!store.bytes().empty());
     {
         Game g(StartMode::Hatched, "malbear", &store);
-        CHECK(g.quoteTier(0) == CryptogramTier::Solved);
-        CHECK(g.quoteTier(1) == CryptogramTier::Easy);
-        CHECK(g.quotesSolved() == 1);
+        CHECK(g.operatorRecord().tallies.quoteTier(0) == CryptogramTier::Solved);
+        CHECK(g.operatorRecord().tallies.quoteTier(1) == CryptogramTier::Easy);
+        CHECK(g.operatorRecord().tallies.quotesSolved() == 1);
         // Everything else reads back as never played, which is the honest default.
         for (int i = 2; i < quoteCount(); ++i)
-            CHECK(g.quoteTier(i) == CryptogramTier::Hard);
+            CHECK(g.operatorRecord().tallies.quoteTier(i) == CryptogramTier::Hard);
     }
     // A pre-v48 blob has no tail at all, and must load as a device that never had a
     // board rather than as a corrupt stream.
@@ -510,7 +512,7 @@ void test_cryptogram_states_persist() {
     MemSaveStore older;
     older.save(serializeSave(d));
     Game g(StartMode::Hatched, "malbear", &older);
-    CHECK(g.quotesSolved() == 0);
+    CHECK(g.operatorRecord().tallies.quotesSolved() == 0);
 }
 
 // The cabinet replays a SOLVED quote, so it has nothing to show until there is a back
@@ -537,7 +539,7 @@ void test_cryptogram_arcade_cabinet_waits_for_eight_wins() {
 
     for (int i = 0; i < kQuoteArcadeUnlockWins; ++i)
         g.setQuoteTier(i, CryptogramTier::Solved);
-    CHECK(g.quotesSolved() == kQuoteArcadeUnlockWins);
+    CHECK(g.operatorRecord().tallies.quotesSolved() == kQuoteArcadeUnlockWins);
     CHECK(g.arcadeCabinetOffered(row));
     n = g.arcadeOfferedRows(rows, kArcadeMaxCabinets);
     CHECK(n == arcadeGameCount());
@@ -550,24 +552,25 @@ void test_cryptogram_arcade_replays_a_solved_quote_for_bits() {
     const int row = arcadeGameIndexById("cryptogram");
     for (int i = 0; i < kQuoteArcadeUnlockWins; ++i)
         g.setQuoteTier(i, CryptogramTier::Solved);
-    const int bits = g.bits();
-    const int bought = g.bwUpgradeCount();
+    const int bits = g.operatorRecord().bits;
+    const int bought = g.operatorRecord().rig.level[kRigRowBandwidth];
 
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
     g.onButton(press(Button::B));                  // START
     CHECK(g.nav() == Game::Nav::Cryptogram);
     CHECK(g.inArcadeRun());
     const int quote = g.cryptogramRun()->quote;
-    CHECK(quote >= 0 && g.quoteTier(quote) == CryptogramTier::Solved);
+    CHECK(quote >= 0 && g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Solved);
 
     solveBoard(g);
     CHECK(g.cryptogramRun()->board.solved());
-    CHECK(g.bits() == bits);                       // the till pays on the way out
+    CHECK(g.operatorRecord().bits == bits);                       // the till pays on the way out
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::ArcadeResult);
-    CHECK(g.bits() > bits);
-    CHECK(g.bwUpgradeCount() == bought);           // never a second unlock
-    CHECK(g.quotesSolved() == kQuoteArcadeUnlockWins);   // and never a new solve
+    CHECK(g.operatorRecord().bits > bits);
+    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == bought);  // never a second unlock
+    // and never a new solve
+    CHECK(g.operatorRecord().tallies.quotesSolved() == kQuoteArcadeUnlockWins);
     CHECK(g.arcadeWins(row) == 1);
 }
 

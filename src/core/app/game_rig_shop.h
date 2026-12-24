@@ -187,7 +187,7 @@ inline constexpr int kRigContinuousBackupCost = 8192;
 // per-run Bits cost (a multiple of the normal defragCost()). Tighter upkeep costs
 // more, which is the point: it buys more safety margin for an older, stronger (and
 // so more heavily-explored) pet. Doubling purchase-price ladder. (Future: defragCost()
-// itself may later scale with defragCount(). Out of scope here, but this table
+// itself may later scale with Pet::defragCount. Out of scope here, but this table
 // doesn't hardcode around that.)
 //
 // The whole ladder lives inside the CRITICAL Fragmentation band (kFragCautionMin 40 /

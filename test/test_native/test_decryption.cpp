@@ -160,18 +160,18 @@ void test_decryption_hatch_pays_the_clock() {
     { Game g;
       if (g.inLineSelect()) g.onButton(press(Button::B));
       CHECK(g.inDecryption());
-      CHECK(g.bootHatchRemainMs() == kBootHatchMs);
+      CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
       crackDecryption(g);
       CHECK(g.nav() == Game::Nav::Idle);
-      CHECK(g.bootHatchRemainMs() == kBootHatchMs / 2);
-      CHECK(g.inEggPhase());                       // halved, not hatched
+      CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs / 2);
+      CHECK(g.petRecord().inEggPhase());                       // halved, not hatched
       CHECK(g.hasAchievement(ach::kFirstBruteForce)); }
 
     { Game g;
       if (g.inLineSelect()) g.onButton(press(Button::B));
       settleDecryption(g);
       CHECK(g.nav() == Game::Nav::Idle);
-      CHECK(g.bootHatchRemainMs() == kBootHatchMs);   // a lost board costs nothing
+      CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);   // a lost board costs nothing
       CHECK(!g.hasAchievement(ach::kFirstBruteForce)); }
 }
 
@@ -199,23 +199,23 @@ void test_decryption_arcade_pays_on_score() {
     const int row = arcadeGameIndexById("decryption");
     CHECK(row >= 0);
     { Game g{StartMode::Hatched};
-      const int bits = g.bits();
+      const int bits = g.operatorRecord().bits;
       enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
       g.onButton(press(Button::B));
       crackDecryption(g);
       CHECK(g.nav() == Game::Nav::ArcadeResult);
-      CHECK(g.bits() == bits + kArcadePlayBits + kArcadeScoreBits);
+      CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
       CHECK(g.arcadeWins(row) == 1);
       // The arcade never fires the hatch's achievement: there was no egg in it.
       CHECK(!g.hasAchievement(ach::kFirstBruteForce)); }
 
     { Game g{StartMode::Hatched};
-      const int bits = g.bits();
+      const int bits = g.operatorRecord().bits;
       enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
       g.onButton(press(Button::B));
       settleDecryption(g);
       CHECK(g.nav() == Game::Nav::ArcadeResult);
-      CHECK(g.bits() == bits + kArcadePlayBits);   // the attempt, and no bonus
+      CHECK(g.operatorRecord().bits == bits + kArcadePlayBits);   // the attempt, and no bonus
       CHECK(g.arcadeWins(row) == 0); }
 }
 

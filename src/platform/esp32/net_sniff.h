@@ -10,7 +10,7 @@
 // or captures a handshake (that's the separate Audit.pcap slice,, not
 // built here). Whether it runs at all is a RUNTIME choice, asked as
 // Game::radioScanWanted(): the player's persisted "AUDIT SCAN" toggle in CFG
-// (Game::netScanEnabled(), save v5), plus the transient stretches the engine raises it
+// (Settings::netScan, save v5), plus the transient stretches the engine raises it
 // itself for a screen that needs live results. The NET_SNIFF_ENABLED macro is only a
 // board-capability gate (is a Wi-Fi radio present / audit feature built).
 // Not wanted ⇒ no radio activity at all (the radio is powered down).

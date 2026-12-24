@@ -16,10 +16,10 @@ void test_hatch_lays_egg_at_idle() {
     CHECK(g.pet() != nullptr);
     CHECK(std::strcmp(g.pet()->id, "cryptoshell") == 0);
     CHECK(g.pet()->stage == Stage::BootSector);
-    CHECK(g.inEggPhase());
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);
+    CHECK(g.petRecord().inEggPhase());
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
     CHECK(!g.eggCrackable());                 // nowhere near the reveal window yet
-    CHECK(g.generation() == 1);               // the egg is laid = generation 1
+    CHECK(g.petRecord().generation == 1);               // the egg is laid = generation 1
 }
 
 // The Ransomware egg opens straight onto its DISK DECRYPTION board (the same lay-time
@@ -29,13 +29,13 @@ void test_hatch_opens_the_decryption_board() {
     Game g;
     if (g.inLineSelect()) g.onButton(press(Button::B));   // lay the Ransomware egg
     CHECK(g.nav() == Game::Nav::Decryption);
-    CHECK(g.inEggPhase());
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);
+    CHECK(g.petRecord().inEggPhase());
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
 
     settleDecryption(g);
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.inEggPhase());                    // still an egg, on its full clock
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);
+    CHECK(g.petRecord().inEggPhase());                    // still an egg, on its full clock
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
     CHECK(!g.hasAchievement(ach::kFirstBruteForce));   // a key that was never broken
 }
 
@@ -119,7 +119,7 @@ void test_hatch_waits_out() {
     g.tick(t += kBootHatchMs + kHeartbeatMs);
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.pet() != nullptr && g.pet()->stage == Stage::Process);
-    CHECK(!g.inEggPhase());
+    CHECK(!g.petRecord().inEggPhase());
 }
 
 // The device's first pet hatches half-fragmented, so MAINT's "!" invites a defrag at
@@ -133,14 +133,14 @@ void test_first_hatch_grants_a_defrag_tool() {
     uint32_t t = 0;
     g.tick(t += 1000);
     g.tick(t += kBootHatchMs + kHeartbeatMs);
-    CHECK(!g.inEggPhase());
+    CHECK(!g.petRecord().inEggPhase());
     CHECK(g.inventory().count(kDefragToolId) == held0 + 1);
 
     g.resetToHatch();                                  // RESET PET: same player, met MAINT
     pickFirstEggLine(g);
     const int held1 = g.inventory().count(kDefragToolId);
     g.tick(t += kBootHatchMs + kHeartbeatMs);
-    CHECK(!g.inEggPhase());
+    CHECK(!g.petRecord().inEggPhase());
     CHECK(g.inventory().count(kDefragToolId) == held1);
 
     g.executeFactoryReset(FactoryScope::WipeEverything);   // a wiped device starts over
@@ -194,11 +194,11 @@ void test_hatch_network_accelerates() {
     pickFirstEggLine(g);
     uint32_t t = 0;
     g.tick(t += 1000);
-    CHECK(g.inEggPhase());
-    const uint32_t before = g.bootHatchRemainMs();
+    CHECK(g.petRecord().inEggPhase());
+    const uint32_t before = g.petRecord().bootHatchRemainMs;
     const uint8_t bssid[6] = {0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x01};
     CHECK(g.registerNetwork(bssid, "TestNet"));   // freshly queued -> accelerates
-    CHECK(g.bootHatchRemainMs() == before - kBootHatchNetworkAccelMs);
+    CHECK(g.petRecord().bootHatchRemainMs == before - kBootHatchNetworkAccelMs);
 }
 
 // Vitals are frozen while the pet is still an egg (an egg doesn't get hungry): a
@@ -210,7 +210,7 @@ void test_hatch_egg_vitals_frozen() {
     g.tick(t += 1000);
     const int h0 = g.model().hunger();
     g.tick(t += kBootHatchMs / 4);            // well within the first half
-    CHECK(g.inEggPhase());
+    CHECK(g.petRecord().inEggPhase());
     CHECK(g.model().hunger() == h0);          // frozen: no decay while an egg
 }
 
@@ -232,7 +232,7 @@ void test_hatch_seam_skips() {
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.pet() != nullptr);
     CHECK(!g.inDecryption());
-    CHECK(!g.inEggPhase());                   // a seam pet is already hatched
+    CHECK(!g.petRecord().inEggPhase());                   // a seam pet is already hatched
 }
 
 // Move the carousel cursor onto the slot routing to `id` WITHOUT entering it
@@ -249,7 +249,7 @@ static void cursorToSlot(Game& g, SubmenuId id) {
 void test_egg_menu_locks() {
     Game g;                                       // FreshHatch -> egg at idle
     pickFirstEggLine(g);
-    CHECK(g.inEggPhase());
+    CHECK(g.petRecord().inEggPhase());
     for (SubmenuId locked : {SubmenuId::Games, SubmenuId::Maint, SubmenuId::Mods,
                              SubmenuId::Expl}) {
         cursorToSlot(g, locked);
@@ -267,7 +267,7 @@ void test_egg_menu_locks() {
     }
     // Hatched: the egg-locked slots are open.
     Game h{StartMode::Hatched};
-    CHECK(!h.inEggPhase());
+    CHECK(!h.petRecord().inEggPhase());
     cursorToSlot(h, SubmenuId::Mods);
     h.onButton(press(Button::B));
     CHECK(h.nav() == Game::Nav::Submenu);
@@ -304,7 +304,7 @@ void test_egg_exploit_chord_hatches() {
     CHECK(!g.eggCrackable());
     g.onButton(chordAC());                        // too early: the chord is inert
     CHECK(g.nav() == Game::Nav::Idle);
-    g.tick(t += g.bootHatchRemainMs() - kHatchRevealMs / 2);
+    g.tick(t += g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
     CHECK(g.eggCrackable());
     // Mirror hardware: A summons the cursor, then C completes the chord.
     g.onButton(press(Button::A));
@@ -320,7 +320,7 @@ void test_egg_chord_cracks_only_from_home() {
     pickFirstEggLine(g);
     uint32_t t = 0;
     g.tick(t += 1000);
-    g.tick(t += g.bootHatchRemainMs() - kHatchRevealMs / 2);
+    g.tick(t += g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
     CHECK(g.eggCrackable());
     enterSlot(g, SubmenuId::Stat);
     g.onButton(lift(Button::A));
@@ -342,7 +342,7 @@ void test_hatch_reveal_ignores_the_chord() {
     pickFirstEggLine(g);
     uint32_t t = 0;
     g.tick(t += 1000);
-    g.tick(t += g.bootHatchRemainMs() - kHatchRevealMs / 2);
+    g.tick(t += g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::ModalHatchReveal);
     g.tick(t += kHeartbeatMs);
@@ -359,12 +359,12 @@ void test_egg_cannot_explore() {
     pickFirstEggLine(g);
     uint32_t t = 0;
     g.tick(t += 1000);
-    CHECK(g.inEggPhase());
+    CHECK(g.petRecord().inEggPhase());
     cursorToSlot(g, SubmenuId::Expl);
     CHECK(g.nav() == Game::Nav::Cursor);
     g.onButton(press(Button::B));                 // inert on a locked slot
     CHECK(g.nav() == Game::Nav::Cursor);
-    CHECK(!g.exploreActive());
+    CHECK(!g.exploreWalk().active);
 }
 
 // STAT time-to-next-evolution readout (all stages): a mid-chain pet counts down
@@ -383,7 +383,7 @@ void test_evolve_remaining_readout() {
     pickFirstEggLine(e);
     e.tick(1000);
     CHECK(e.hasNextEvolution());
-    CHECK(e.evolveRemainMs() == e.bootHatchRemainMs());
+    CHECK(e.evolveRemainMs() == e.petRecord().bootHatchRemainMs);
 
     Game d{StartMode::Hatched, "bruinforce"};   // Daemon terminus: no successor
     CHECK(!d.hasNextEvolution());
@@ -402,9 +402,9 @@ void test_reset_to_hatch() {
     pickFirstEggLine(g);                         // reset re-enters line-select; pick Ransomware
     CHECK(g.nav() == Game::Nav::Idle);          // egg laid at idle
     CHECK(g.pet() != nullptr && std::strcmp(g.pet()->id, "cryptoshell") == 0);
-    CHECK(g.inEggPhase());
-    CHECK(!g.lockoutActive());
-    CHECK(g.bits() == kStartBits);
+    CHECK(g.petRecord().inEggPhase());
+    CHECK(!g.petRecord().armed.lockoutActive);
+    CHECK(g.operatorRecord().bits == kStartBits);
     CHECK(g.log().size() == 0);
     // Replays a real first boot from the wipe: wait out incubation -> Process idle.
     uint32_t t = 0;

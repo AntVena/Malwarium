@@ -50,12 +50,12 @@ void test_wifi_event_reached() {
 // repeat, and never crediting anything when nothing was queued.
 void test_wifi_networks_seen_counter() {
     Game g{StartMode::Hatched};
-    CHECK(g.networksSeen() == 0);
+    CHECK(g.operatorRecord().networksSeen == 0);
 
     // Nothing queued yet: the event resolves to the empty-queue outcome, no credit.
     walkToWifiEvent(g);
     CHECK(g.nav() == Game::Nav::Wifi);
-    CHECK(g.networksSeen() == 0);
+    CHECK(g.operatorRecord().networksSeen == 0);
     g.onButton(press(Button::B));
     if (g.nav() == Game::Nav::Combat) {
         uint32_t t = 0;
@@ -67,12 +67,12 @@ void test_wifi_networks_seen_counter() {
     // Queue a real sighting: the NEXT Wi-Fi event resolves it as genuinely new.
     const uint8_t bssid[6] = {0x30, 0x40, 0x50, 0x60, 0x70, 0x80};
     walkAndCreditNetwork(g, bssid, "Neighbour");
-    CHECK(g.networksSeen() == 1);
+    CHECK(g.operatorRecord().networksSeen == 1);
 
     // Re-queue the SAME BSSID: the ledger already knows it, so the next event
     // resolves it as a repeat, never a second credit.
     walkAndCreditNetwork(g, bssid, "Neighbour");
-    CHECK(g.networksSeen() == 1);
+    CHECK(g.operatorRecord().networksSeen == 1);
 }
 
 // Sleeping guardian -> sneak the cache uncontested: the reward-pool draw
@@ -82,32 +82,32 @@ void test_wifi_sleeping_guardian_grants_loot() {
     walkToWifiOutcome(g, Game::WifiOutcome::SleepingGuardian);
     CHECK(g.nav() == Game::Nav::Wifi);
     CHECK(g.wifiEvent()->outcome == Game::WifiOutcome::SleepingGuardian);
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.bits() == bits0 + kLootBitsReward);
+    CHECK(g.operatorRecord().bits == bits0 + kLootBitsReward);
 }
 
 // Open cache -> the same straight reward-pool draw, no guardian at all.
 void test_wifi_open_cache_grants_loot() {
     Game g{StartMode::Hatched};
     walkToWifiOutcome(g, Game::WifiOutcome::OpenCache);
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.bits() == bits0 + kLootBitsReward);
+    CHECK(g.operatorRecord().bits == bits0 + kLootBitsReward);
 
     // With Enhanced DataMining the line under the badge names what was paid, bonus and all.
     Game rig{StartMode::Hatched};
     rig.liveOperator().bits = 1000000;
     rig.buyRigUpgrade(kRigRowDataMining);
     walkToWifiOutcome(rig, Game::WifiOutcome::OpenCache);
-    const int before = rig.bits();
+    const int before = rig.operatorRecord().bits;
     rig.onButton(press(Button::B));
-    const int paid = rig.bits() - before;
+    const int paid = rig.operatorRecord().bits - before;
     CHECK(paid > kLootBitsReward);
     int named = 0;
-    CHECK(std::sscanf(rig.exploreFlavor(), "+%d BITS", &named) == 1 && named == paid);
+    CHECK(std::sscanf(rig.exploreWalk().flavor, "+%d BITS", &named) == 1 && named == paid);
 }
 
 // Drive the audit-capture SM to Hot ("broadcasting"): the only signal that
@@ -155,7 +155,7 @@ void test_endless_walks_read_as_their_zone() {
         CHECK(areaIndexById(kEndlessZones[zone]->unlockAreaId) > 0);
         Game fresh{StartMode::Hatched};
         fresh.startEndlessZone(zone);
-        CHECK(!fresh.exploreActive());
+        CHECK(!fresh.exploreWalk().active);
     }
     Game ladder{StartMode::Hatched};
     ladder.startExplore(0, 0);
@@ -246,7 +246,7 @@ void test_escort_belongs_to_the_walk() {
         Game g{StartMode::Hatched};
         walkToWifiOutcome(g, Game::WifiOutcome::FriendlyVisit);
         g.onButton(press(Button::B));
-        CHECK(g.exploreActive() && g.exploreWalk().escortBattles == kAllyBuffBattles);
+        CHECK(g.exploreWalk().active && g.exploreWalk().escortBattles == kAllyBuffBattles);
         Game plain{StartMode::Hatched};                     // the same pet with no escort
         enterSimBattle(plain);
         const int power0 = plain.combat().player().powerMultPct;
@@ -270,7 +270,7 @@ void test_wifi_auto_plays_out_after_hold() {
     Game g{StartMode::Hatched};
     walkToWifiOutcome(g, Game::WifiOutcome::SleepingGuardian);
     CHECK(g.nav() == Game::Nav::Wifi);
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     uint32_t t = g.lifetimeUptimeMs();                   // continue from the game's clock
     // Well within the reveal hold: still parked on the reveal.
     for (int i = 0; i < kExploreRevealHoldBeats / 3; ++i) g.tick(t += kHeartbeatMs);
@@ -284,7 +284,7 @@ void test_wifi_auto_plays_out_after_hold() {
     }
     CHECK(played);
     CHECK(g.nav() == Game::Nav::Idle);                   // auto-resolved, no presses
-    CHECK(g.bits() == bits0 + kLootBitsReward);          // the free loot landed
+    CHECK(g.operatorRecord().bits == bits0 + kLootBitsReward);          // the free loot landed
 }
 
 // ===========================================================================
@@ -308,7 +308,7 @@ static void walkToShopNav(Game& g, Game::Nav stopAt) {
     for (int i = 0; i < 800 && g.nav() != stopAt; ++i) {
         switch (g.nav()) {
             case Game::Nav::Idle:
-                if (g.exploreActive()) pingExplore(g); else enterWalk(g);
+                if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
                 break;
             case Game::Nav::Encounter:
                 g.onButton(press(Button::A));   // Fight -> Flee
@@ -362,10 +362,10 @@ void test_shop_event_buy_decrements() {
     CHECK(price > 0);
     const int stock0 = g.shop()->stock(row);       // refilled for this visit
     CHECK(stock0 > 0);
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     const int inv0 = g.inventory().count(id);
     g.onButton(press(Button::B));                     // buy one
-    CHECK(g.bits() == bits0 - price);
+    CHECK(g.operatorRecord().bits == bits0 - price);
     CHECK(g.inventory().count(id) == inv0 + 1);
     CHECK(g.shop()->stock(row) == stock0 - 1);
     CHECK(g.nav() == Game::Nav::Shop);               // still open
@@ -389,7 +389,7 @@ void test_shop_buy_gated_when_broke() {
     const int inv0 = g.inventory().count(id);
     const int stock0 = g.shop()->stock(row);
     g.onButton(press(Button::B));                    // try to buy -> inert
-    CHECK(g.bits() == price - 1);                    // unchanged
+    CHECK(g.operatorRecord().bits == price - 1);                    // unchanged
     CHECK(g.inventory().count(id) == inv0);
     CHECK(g.shop()->stock(row) == stock0);
     CHECK(g.nav() == Game::Nav::Shop);
@@ -408,10 +408,10 @@ void test_shop_sold_out_after_stock() {
     g.liveOperator().bits = g.shop()->listing(row)->bitsPrice * (stock0 + 5);  // plenty to clear the shelf
     for (int i = 0; i < stock0; ++i) g.onButton(press(Button::B));
     CHECK(g.shop()->stock(row) == 0);
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     const int inv0 = g.inventory().count(id);
     g.onButton(press(Button::B));                       // sold out -> inert
-    CHECK(g.bits() == bits0);
+    CHECK(g.operatorRecord().bits == bits0);
     CHECK(g.inventory().count(id) == inv0);
     CHECK(g.shop()->stock(row) == 0);
 }
@@ -448,8 +448,8 @@ void test_mod_shop_buy_grants_mod() {
     bagItemCosts(g, row);
     g.liveOperator().bits = price;
     g.onButton(press(Button::B));
-    CHECK(g.modPool().owns(id));
-    CHECK(g.bits() == 0);
+    CHECK(g.operatorRecord().modPool.owns(id));
+    CHECK(g.operatorRecord().bits == 0);
     for (const ShopItemCost& c : itemCosts(g, row))
         CHECK(g.inventory().count(c.itemId) == 0);   // the cost items were consumed
 }
@@ -465,11 +465,11 @@ void test_mod_shop_buy_gated_by_item_cost() {
     const char* id = g.shop()->listing(row)->id;
     CHECK(itemCosts(g, row).size() >= 1);
     g.liveOperator().bits = g.shop()->listing(row)->bitsPrice * 10;   // plenty of Bits
-    const int bits0 = g.bits();
-    const bool ownedBefore = g.modPool().owns(id);
+    const int bits0 = g.operatorRecord().bits;
+    const bool ownedBefore = g.operatorRecord().modPool.owns(id);
     g.onButton(press(Button::B));                       // no cost items held -> inert
-    CHECK(g.bits() == bits0);
-    CHECK(g.modPool().owns(id) == ownedBefore);
+    CHECK(g.operatorRecord().bits == bits0);
+    CHECK(g.operatorRecord().modPool.owns(id) == ownedBefore);
 }
 
 // A mod's STORAGE CAP is a buy gate, not just a drop gate: a pool already holding
@@ -485,7 +485,7 @@ void test_mod_shop_buy_gated_when_storage_full() {
     const char* id = g.shop()->listing(row)->id;
     const int cap = g.modStorageCap();
     CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == cap);          // a mod row carries the ceiling
-    CHECK(g.shop()->held(row, g.shopperHoldings()) == g.modPool().countOf(id));
+    CHECK(g.shop()->held(row, g.shopperHoldings()) == g.operatorRecord().modPool.countOf(id));
 
     // Fill the pool for THIS listing's mod, then stand at the till with everything else
     // the row asks for: only storage is short.
@@ -494,14 +494,14 @@ void test_mod_shop_buy_gated_when_storage_full() {
     bagItemCosts(g, row);
     g.liveOperator().bits = g.shop()->listing(row)->bitsPrice * 4;
 
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     const int stock0 = g.shop()->stock(row);
     CHECK(g.shop()->answer(row, g.shopperHoldings()) == ShopAnswer::StorageFull);
     CHECK(std::strcmp(g.shopStatusLine(), "STORAGE FULL") == 0);
     g.onButton(press(Button::B));                     // inert: nothing changes hands
-    CHECK(g.bits() == bits0);
+    CHECK(g.operatorRecord().bits == bits0);
     CHECK(g.shop()->stock(row) == stock0);
-    CHECK(g.modPool().countOf(id) == cap);
+    CHECK(g.operatorRecord().modPool.countOf(id) == cap);
     for (const ShopItemCost& c : itemCosts(g, row))
         CHECK(g.inventory().count(c.itemId) == c.qty);
 
@@ -513,7 +513,7 @@ void test_mod_shop_buy_gated_when_storage_full() {
     CHECK(g.shop()->answer(row, g.shopperHoldings()) == ShopAnswer::CanBuy);
     CHECK(std::strcmp(g.shopStatusLine(), "CAN BUY") == 0);
     g.onButton(press(Button::B));
-    CHECK(g.modPool().countOf(id) == cap + 1);
+    CHECK(g.operatorRecord().modPool.countOf(id) == cap + 1);
     CHECK(g.shop()->stock(row) == stock0 - 1);
 }
 
@@ -613,7 +613,7 @@ void test_shop_auto_leaves_after_hold() {
     }
     CHECK(left);
     CHECK(g.nav() == Game::Nav::Idle);                   // auto-left, no purchase forced
-    CHECK(g.exploreActive());                            // explore keeps running
+    CHECK(g.exploreWalk().active);                            // explore keeps running
 }
 
 // Sealed Cache ----------------------------------------
@@ -638,7 +638,7 @@ static void walkToCache(Game& g) {
     for (int i = 0; i < 2000 && cacheCount(g) == 0; ++i) {
         switch (g.nav()) {
             case Game::Nav::Idle:
-                if (g.exploreActive()) pingExplore(g); else enterWalk(g);
+                if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
                 break;
             case Game::Nav::Encounter:
                 g.onButton(press(Button::A));   // Fight -> Flee
@@ -680,17 +680,17 @@ void test_sealed_cache_open_grants_reward() {
     {
         Game g{StartMode::Hatched};
         g.inventory().add("sealed_cache", 2);
-        const int bits0 = g.bits();
+        const int bits0 = g.operatorRecord().bits;
         useItem(g, "sealed_cache");                  // pet-side Use path
         CHECK(g.inventory().count("sealed_cache") == 2); // NOTHING consumed
-        CHECK(g.bits() == bits0);                        // no reward drawn
+        CHECK(g.operatorRecord().bits == bits0);                        // no reward drawn
         CHECK(g.nav() != Game::Nav::CacheYield);         // no yield reveal
     }
     // (b) VAULT decrypt consumes + grants the reward.
     {
         Game g{StartMode::Hatched};
         g.inventory().add("sealed_cache", 2);
-        const int bits0 = g.bits();
+        const int bits0 = g.operatorRecord().bits;
         // Into the Hacker face, focus VAULT, enter it, press B to decrypt.
         g.onButton({Button::A, true, true});             // PET -> HACKER
         g.onButton(press(Button::A));                    // summon the hacker cursor
@@ -701,7 +701,7 @@ void test_sealed_cache_open_grants_reward() {
         CHECK(g.nav() == Game::Nav::Submenu);
         g.onButton(press(Button::B));                    // decrypt the selected cache
         CHECK(g.inventory().count("sealed_cache") == 1); // one container consumed
-        CHECK(g.bits() >= bits0 + kLootBitsReward);      // reward-pool draw paid Bits
+        CHECK(g.operatorRecord().bits >= bits0 + kLootBitsReward);  // reward-pool draw paid Bits
         CHECK(g.log().size() >= 1);                      // the open/contents were logged
         CHECK(g.nav() == Game::Nav::CacheYield);         // yield reveal shown
     }
@@ -736,7 +736,7 @@ void test_sealed_cache_item_shape() {
 void test_cache_epic_pool_and_multidrop() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_epic", 1);
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     // Counted over the cache's OWN pool rather than a hand-listed set of ids (the same
     // rule the common-tier gate below follows), so adding a row to the epic pool can't
     // quietly turn this into a test of six specific items the draw is now allowed to miss.
@@ -748,7 +748,9 @@ void test_cache_epic_pool_and_multidrop() {
     };
     const int items0 = epicPool();
     openCache(g, "sealed_cache_epic");           // decrypt (VAULT path)
-    CHECK(g.bits() == bits0 + ContentRegistry::embedded().item("sealed_cache_epic")->cache.bits);  // epic Bits, not the flat loot
+    // epic Bits, not the flat loot
+    CHECK(g.operatorRecord().bits ==
+          bits0 + ContentRegistry::embedded().item("sealed_cache_epic")->cache.bits);
     CHECK(epicPool() - items0 == 2);                 // epic drops TWO items
     // Nothing from a lower pool leaked in (epic pool has no common consumables).
     CHECK(g.inventory().count("dyno_nuggets") == Inventory::starting().count("dyno_nuggets"));
@@ -762,7 +764,7 @@ void test_cache_epic_pool_and_multidrop() {
 void test_cache_common_pool_single_drop() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_common", 1);
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     const CacheDef& common = ContentRegistry::embedded().item("sealed_cache_common")->cache;
     auto commonPool = [&] {
         int n = 0;
@@ -771,7 +773,8 @@ void test_cache_common_pool_single_drop() {
     };
     const int pool0 = commonPool();
     openCache(g, "sealed_cache_common");         // decrypt (VAULT path)
-    CHECK(g.bits() == bits0 + ContentRegistry::embedded().item("sealed_cache_common")->cache.bits);
+    CHECK(g.operatorRecord().bits ==
+          bits0 + ContentRegistry::embedded().item("sealed_cache_common")->cache.bits);
     CHECK(commonPool() - pool0 == 1);                // exactly one common item
 }
 
@@ -1000,7 +1003,7 @@ void test_warp_key_walk_find() {
     for (int i = 0; i < 4000 && keysHeld() == 0; ++i) {
         switch (g.nav()) {
             case Game::Nav::Idle:
-                if (g.exploreActive()) pingExplore(g); else enterWalk(g);
+                if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
                 break;
             case Game::Nav::Encounter:
                 g.onButton(press(Button::A));        // Fight -> Flee

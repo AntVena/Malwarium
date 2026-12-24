@@ -156,9 +156,9 @@ void test_carousel_enter_back() {
     StatScreenView sv;
     sv.name = "Paypup";
     sv.stage = Stage::Process;
-    sv.generation = g.generation();
-    sv.level = g.combatLevel();
-    sv.combatXp = g.combatXp();
+    sv.generation = g.petRecord().generation;
+    sv.level = g.petRecord().level;
+    sv.combatXp = g.petRecord().xp;
     sv.xpToNext = g.xpToNextLevel();
     sv.hasNextEvo = g.hasNextEvolution();
     sv.evoRemainMs = g.evolveRemainMs();
@@ -419,14 +419,14 @@ void test_first_walk_card() {
     g.onButton(press(Button::B));                      // STORY -> the area list
     g.onButton(press(Button::B));                      // drill into the area
     g.onButton(press(Button::B));                      // arm its first sub-area
-    CHECK(g.exploreActive());
+    CHECK(g.exploreWalk().active);
     CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Game::Tip::FirstWalk);
     const std::vector<ProseRow> rows = g.tipCardRows();
     CHECK(rows.size() >= 3);
     for (const ProseRow& r : rows) CHECK(!r.body.atCap());
     uint32_t t = 0;
     for (int i = 0; i < 40; ++i) g.tick(t += kHeartbeatMs);
-    CHECK(g.exploreSteps() == 0);                      // held while the card is read
+    CHECK(g.exploreWalk().steps == 0);                      // held while the card is read
     for (int i = 0; i < 8 && g.nav() == Game::Nav::TipCard; ++i)
         g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);                 // ...and the walk is home's again

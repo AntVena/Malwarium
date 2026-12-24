@@ -202,7 +202,7 @@ bool pollSerialFormatAsk() {
 // 0-based level to a 0..255 PWM duty via the shared percent helper; the display
 // degrades to on/off when HAS_BACKLIGHT_PWM is 0 (config.h). Cheap enough to poll.
 void applyBrightness() {
-    int pct = mal::brightnessPercent(game->brightness());
+    int pct = mal::brightnessPercent(game->settingsRecord().brightness);
     // While the dim ramp is active, cap to the dim level rather than the stored CFG one.
     // A cap (not a fixed set) so a user level already below it isn't brightened.
     if (screenDimmed && pct > SCREEN_DIM_PERCENT) pct = SCREEN_DIM_PERCENT;
@@ -448,8 +448,8 @@ void bootGame() {
 #ifdef DEV_EGG_TIMER_MS
     // Fast-forward a freshly laid egg so dev iteration doesn't wait out the real
     // clock; a resumed save is already past the egg and this is a no-op then.
-    if (g.inEggPhase() && g.bootHatchRemainMs() > DEV_EGG_TIMER_MS)
-        g.accelerateEggHatch(g.bootHatchRemainMs() - DEV_EGG_TIMER_MS);
+    if (g.petRecord().inEggPhase() && g.petRecord().bootHatchRemainMs > DEV_EGG_TIMER_MS)
+        g.accelerateEggHatch(g.petRecord().bootHatchRemainMs - DEV_EGG_TIMER_MS);
 #endif
     game = &g;
     // How the engine asks whether there is room to save before it commits to the
@@ -470,8 +470,8 @@ void bootGame() {
     // that motivated NVS_SAVE_PARTITION_BYTES existing at all.
     Serial.printf("[save] %s pet=%s gen=%d lvl=%d tag=%s blob=%u/%uB (%u%%)\n",
                   hadSave ? "loaded NVS" : "empty -> seed",
-                  game->pet() ? game->pet()->id : "(egg)", game->generation(),
-                  game->combatLevel(), game->hackerTag(),
+                  game->pet() ? game->pet()->id : "(egg)", game->petRecord().generation,
+                  game->petRecord().level, game->operatorRecord().hackerTag,
                   (unsigned)game->saveBlobSizeBytes(), (unsigned)NVS_SAVE_PARTITION_BYTES,
                   (unsigned)(100ull * game->saveBlobSizeBytes() / NVS_SAVE_PARTITION_BYTES));
     Serial.flush();
@@ -646,7 +646,7 @@ void tickScreenPower() {
     //                    ARMS their radio, so a dark screen there is a dead radio.
     //   a USB host:     the sleeps exist to save battery and a tethered device isn't on
     //                    battery. Unplugging lets the normal timeout resume.
-    if (game->exploreActive() || game->qrScreenActive() || game->radioScreenOpen() ||
+    if (game->exploreWalk().active || game->qrScreenActive() || game->radioScreenOpen() ||
         usbHostAttached())
         lastActivityMs = millis();
     const uint32_t idleMs = millis() - lastActivityMs;
@@ -687,8 +687,8 @@ void syncBrightness() {
     // one-shot flag needed. Applied even while the screen is "asleep" so waking
     // restores the right level (wake() also re-pushes duty_).
     static int lastBrightness = -1;
-    if (game->brightness() != lastBrightness) {
-        lastBrightness = game->brightness();
+    if (game->settingsRecord().brightness != lastBrightness) {
+        lastBrightness = game->settingsRecord().brightness;
         applyBrightness();
     }
 }

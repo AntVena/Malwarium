@@ -55,15 +55,16 @@ void test_loadout_expl_nav() {
       g.onButton(press(Button::B));                  // drill into area 0
       g.onButton(press(Button::B));                  // arm sub-area 1 (index 0)
       CHECK(g.nav() == Game::Nav::Idle);
-      CHECK(g.exploreActive() && g.exploreSector() == 0 && g.exploreSub() == 0);
+      CHECK(g.exploreWalk().active && g.exploreWalk().sector == 0 && g.exploreWalk().sub == 0);
       // Re-open with explore-mode RUNNING: EXPL resumes inside area 0 with the cursor
       // already on the armed sub-area (no drill press), so A advances straight to
       // sub-area 2 and B arms it.
       enterSubmenuId(g, SubmenuId::Expl);
       g.onButton(press(Button::A));                  // sub-area 1 -> sub-area 2
       g.onButton(press(Button::B));                  // arm explore on sub-area 2
-      CHECK(g.nav() == Game::Nav::Idle && g.exploreSub() == 1);
-      bool fl[kExplSectors] = {g.sectorCleared(0), g.sectorCleared(1)};
+      CHECK(g.nav() == Game::Nav::Idle && g.exploreWalk().sub == 1);
+      bool fl[kExplSectors] = {g.operatorRecord().world.areaCleared(0),
+                               g.operatorRecord().world.areaCleared(1)};
       CHECK(!explSectorOpen(1, fl)); }               // area 1 locked until area 0 clears
 }
 
@@ -143,10 +144,10 @@ void test_save_roundtrip() {
 // live, persisted setting; setBrightness clamps out-of-range input.
 void test_cfg_brightness_apply() {
     Game g{StartMode::Hatched};
-    CHECK(g.brightness() == kBrightnessDefault);  // starts brightest
+    CHECK(g.settingsRecord().brightness == kBrightnessDefault);  // starts brightest
     // Clamp guards.
-    g.setBrightness(-5);  CHECK(g.brightness() == 0);
-    g.setBrightness(999); CHECK(g.brightness() == kBrightnessLevels - 1);
+    g.setBrightness(-5);  CHECK(g.settingsRecord().brightness == 0);
+    g.setBrightness(999); CHECK(g.settingsRecord().brightness == kBrightnessLevels - 1);
 
     // Drive it through the CFG UI: CFG -> DEVICE -> BRIGHTNESS, cycle once, apply.
     g.setBrightness(0);                            // known start
@@ -155,7 +156,7 @@ void test_cfg_brightness_apply() {
     g.onButton(press(Button::A));                  // cycle 0 -> 1
     g.onButton(press(Button::B));                  // apply -> back to DEVICE
     CHECK(g.cfgScreen() == CfgScreen::Device);
-    CHECK(g.brightness() == 1);                    // the live level changed + persists
+    CHECK(g.settingsRecord().brightness == 1);  // the live level changed + persists
 }
 
 // equip + persist: a Title equipped via the CFG picker survives a reboot, and
@@ -165,13 +166,13 @@ void test_zone_titles_equip_via_cfg_and_persist() {
     {
         Game g(StartMode::Hatched, "paypup", &store);
         // No Titles yet -> nothing equipped, "NONE" shown.
-        CHECK(g.equippedTitle() == -1);
+        CHECK(g.operatorRecord().world.equippedTitle == -1);
         CHECK(std::strcmp(g.equippedTitleName(), "NONE") == 0);
         // Grant both (the real path is a sector clear; debug mirrors the grant).
         g.unlockTitle(0);
-        CHECK(g.equippedTitle() == 0);            // first Title auto-equips
+        CHECK(g.operatorRecord().world.equippedTitle == 0);            // first Title auto-equips
         g.unlockTitle(1);
-        CHECK(g.equippedTitle() == 0);            // a later grant doesn't re-equip
+        CHECK(g.operatorRecord().world.equippedTitle == 0);  // a later grant doesn't re-equip
 
         // Equip sector 1's Title through the CFG Titles picker.
         enterCfgTarget(g, CfgScreen::Titles);     // the picker starts on equipped=0
@@ -179,7 +180,7 @@ void test_zone_titles_equip_via_cfg_and_persist() {
         g.onButton(press(Button::A));             // cycle 0 -> 1 (next unlocked)
         g.onButton(press(Button::B));             // apply -> back to the list
         CHECK(g.nav() == Game::Nav::Submenu);
-        CHECK(g.equippedTitle() == 1);
+        CHECK(g.operatorRecord().world.equippedTitle == 1);
         CHECK(std::strcmp(g.equippedTitleName(), sectorTitle(1)) == 0);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // persist the equip
     }
@@ -187,13 +188,15 @@ void test_zone_titles_equip_via_cfg_and_persist() {
         // Reboot over the same store: unlocks + the equip are restored.
         Game g(StartMode::FreshHatch, "paypup", &store);
         pickFirstEggLine(g);
-        CHECK(g.titleUnlocked(0) && g.titleUnlocked(1));
-        CHECK(g.equippedTitle() == 1);
+        CHECK(g.operatorRecord().world.titleUnlocked(0) &&
+              g.operatorRecord().world.titleUnlocked(1));
+        CHECK(g.operatorRecord().world.equippedTitle == 1);
         CHECK(std::strcmp(g.equippedTitleName(), sectorTitle(1)) == 0);
         // Player-level: a pet reset keeps the earned Titles (like sectorCleared).
         g.resetToHatch();
-        CHECK(g.titleUnlocked(0) && g.titleUnlocked(1));
-        CHECK(g.equippedTitle() == 1);
+        CHECK(g.operatorRecord().world.titleUnlocked(0) &&
+              g.operatorRecord().world.titleUnlocked(1));
+        CHECK(g.operatorRecord().world.equippedTitle == 1);
     }
 }
 
@@ -201,11 +204,11 @@ void test_zone_titles_equip_via_cfg_and_persist() {
 void test_zone_titles_picker_skips_locked() {
     Game g{StartMode::Hatched};
     g.unlockTitle(1);                        // unlock ONLY sector 1 (0 stays locked)
-    CHECK(g.equippedTitle() == 1);                // auto-equipped the first earned
+    CHECK(g.operatorRecord().world.equippedTitle == 1);  // auto-equipped the first earned
     enterCfgTarget(g, CfgScreen::Titles);         // the picker focus starts on 1
     g.onButton(press(Button::A));                 // 1 -> wraps past locked 0 to NONE(-1)
     g.onButton(press(Button::B));                 // equip NONE
-    CHECK(g.equippedTitle() == -1);
+    CHECK(g.operatorRecord().world.equippedTitle == -1);
     CHECK(std::strcmp(g.equippedTitleName(), "NONE") == 0);
 }
 
@@ -489,7 +492,7 @@ void test_new_egg_is_a_fresh_pet_record() {
         Game g{StartMode::FreshHatch};
         pickFirstEggLine(g);
         const Pet& p = g.petRecord();
-        CHECK(g.inEggPhase());
+        CHECK(g.petRecord().inEggPhase());
         CHECK(p.mods.equipped(0) && std::strcmp(p.mods.equipped(0), "firewall_patch") == 0);
         CHECK(p.mods.equipped(1) && std::strcmp(p.mods.equipped(1), "clock_speed_boost") == 0);
     }
@@ -508,7 +511,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     enterArchNewEgg(g);
     pickFirstEggLine(g);
     const Pet& p = g.petRecord();
-    CHECK(g.inEggPhase() && p.line);
+    CHECK(g.petRecord().inEggPhase() && p.line);
     CHECK(p.generation == 2 && g.rackCount() == 1);
     CHECK(p.level == 0 && p.xp == 0);
     for (int i = 0; i < kLevelStatCount; ++i) CHECK(p.statPoints[i] == 0);
@@ -758,7 +761,7 @@ void test_save_operator_world_loads_from_a_v75_blob() {
     for (size_t i = 0; i < 6 && i < o.shelves.raisedCreatures.size(); ++i)
         CHECK(o.shelves.raisedCreatures[i] == reg.creature(raised[i]));
     CHECK(o.cant.sigils == 0x15u && o.cant.handshakesSeen == 9 && o.cant.shakesSpent == 4);
-    CHECK(g.shakesUnspent() == 5);
+    CHECK(g.operatorRecord().cant.shakesUnspent() == 5);
     CHECK(o.arch.rack.size() == 2 && std::strcmp(o.arch.rack[1].id, "kalico") == 0);
     CHECK(o.arch.records.size() == 2 && std::strcmp(o.arch.records[1].id, "bruinforce") == 0);
 }
@@ -925,14 +928,15 @@ void test_boot_from_save_vs_hatch() {
         Game g(StartMode::FreshHatch, "paypup", &store);   // empty save -> line-select
         pickFirstEggLine(g);                               // pick Ransomware -> egg at idle
         CHECK(g.nav() == Game::Nav::Idle);
-        CHECK(g.pet() && std::strcmp(g.pet()->id, "cryptoshell") == 0 && g.inEggPhase());
+        CHECK(g.pet() && std::strcmp(g.pet()->id,
+                                     "cryptoshell") == 0 && g.petRecord().inEggPhase());
         CHECK(!store.bytes().empty());                     // the laid egg persisted
         uint32_t t = 1000; g.tick(t);
         g.tick(t += kBootHatchMs + kHeartbeatMs);          // wait out incubation -> Process
         // Random hatch: the CryptoShell egg -> a random ransomware Process
         // (Paypup or Conkittenate), so assert the STAGE, not a specific species.
         CHECK(g.pet() && g.pet()->stage == Stage::Process);
-        CHECK(g.generation() == 1);
+        CHECK(g.petRecord().generation == 1);
         g.model().setHunger(33);
         g.inventory().remove("dyno_nuggets", 1);           // 3 -> 2
         g.tick(t += kSaveAutosaveMs + kHeartbeatMs);        // periodic autosave
@@ -942,8 +946,8 @@ void test_boot_from_save_vs_hatch() {
         pickFirstEggLine(g);                               // no-op: booted from the save
         CHECK(g.nav() == Game::Nav::Idle);                 // booted from save instead
         CHECK(g.pet() && g.pet()->stage == Stage::Process);  // the hatched pet round-tripped
-        CHECK(!g.inEggPhase());                            // restored as a hatched Process pet
-        CHECK(g.generation() == 1);
+        CHECK(!g.petRecord().inEggPhase());  // restored as a hatched Process pet
+        CHECK(g.petRecord().generation == 1);
         CHECK(g.model().hunger() == 33);                   // vitals restored
         CHECK(g.inventory().count("dyno_nuggets") == 2);   // inventory restored
     }
@@ -959,15 +963,15 @@ void test_reboot_preserves_active_creature_level() {
     {
         Game g{StartMode::Hatched, "paypup", &store};
         g.addCombatXp(1200);
-        lvl = g.combatLevel();
-        xp = g.combatXp();
+        lvl = g.petRecord().level;
+        xp = g.petRecord().xp;
         CHECK(lvl >= 1);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // force the periodic autosave to fire
     }
     {
         Game g{StartMode::Hatched, "paypup", &store};
-        CHECK(g.combatLevel() == lvl);
-        CHECK(g.combatXp() == xp);
+        CHECK(g.petRecord().level == lvl);
+        CHECK(g.petRecord().xp == xp);
     }
 }
 
@@ -984,11 +988,13 @@ void test_persistence_reset_clears_store() {
       pickFirstEggLine(g);                       // reset re-enters line-select; pick Ransomware
       // The wipe replaced the raised pet with a freshly-laid egg (persisted, v9):
       // the store is rewritten, not emptied (a laid egg is durable).
-      CHECK(g.pet() && std::strcmp(g.pet()->id, "cryptoshell") == 0 && g.inEggPhase()); }
+      CHECK(g.pet() && std::strcmp(g.pet()->id,
+                                   "cryptoshell") == 0 && g.petRecord().inEggPhase()); }
     { Game g(StartMode::FreshHatch, "paypup", &store);
       CHECK(g.nav() == Game::Nav::Idle);                   // boots the persisted egg
-      CHECK(g.pet() && std::strcmp(g.pet()->id, "cryptoshell") == 0 && g.inEggPhase());
-      CHECK(g.generation() == 2); }    // the same player's second pet (RESET PET keeps them)
+      CHECK(g.pet() && std::strcmp(g.pet()->id, "cryptoshell") == 0 && g.petRecord().inEggPhase());
+      // the same player's second pet (RESET PET keeps them)
+      CHECK(g.petRecord().generation == 2); }
 }
 
 // HackerTag on-device editor: A cycles a cell, B advances, the OK cell
@@ -1002,31 +1008,31 @@ void test_hackertag_editor() {
     for (int i = 0; i < kHackerTagMax; ++i) g.onButton(press(Button::B));  // caret -> OK
     g.onButton(press(Button::B));                          // OK -> save
     CHECK(g.nav() == Game::Nav::Submenu);
-    CHECK(std::strcmp(g.hackerTag(), "OETRUNNER_99") == 0);
+    CHECK(std::strcmp(g.operatorRecord().hackerTag, "OETRUNNER_99") == 0);
     // Persists across a reboot.
     g.tick(kSaveAutosaveMs + kHeartbeatMs);
     Game g2(StartMode::Hatched, "paypup", &store);
-    CHECK(std::strcmp(g2.hackerTag(), "OETRUNNER_99") == 0);
+    CHECK(std::strcmp(g2.operatorRecord().hackerTag, "OETRUNNER_99") == 0);
 }
 
 // ARCH Store + Deploy: Store sets the active pet aside into the rack and
 // fires the new-egg Hatch; Deploy swaps a stored pet back in (slot-neutral).
 void test_arch_store_and_deploy() {
     Game g{StartMode::Hatched, "paypup"};                  // active = Paypup, gen 1
-    CHECK(g.rackCount() == 0 && g.generation() == 1);
+    CHECK(g.rackCount() == 0 && g.petRecord().generation == 1);
 
     enterArchNewEgg(g);                                    // ARCH's NEW EGG row
     pickFirstEggLine(g);                                   // vacated -> line-select; pick Ransomware
     CHECK(g.nav() == Game::Nav::Idle);                     // active vacated -> new egg at idle
-    CHECK(g.rackCount() == 1 && g.pet() && g.inEggPhase());
+    CHECK(g.rackCount() == 1 && g.pet() && g.petRecord().inEggPhase());
     CHECK(std::strcmp(g.pet()->id, "cryptoshell") == 0);
-    CHECK(g.generation() == 2);                            // lifetime ordinal advanced
+    CHECK(g.petRecord().generation == 2);                            // lifetime ordinal advanced
 
     enterArchStoredPet(g, "paypup");
     archConfirmAction(g);                                  // Deploy -> confirm -> commit
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);   // Paypup is active again
-    CHECK(g.generation() == 1);                            // its own generation rode along
+    CHECK(g.petRecord().generation == 1);  // its own generation rode along
     CHECK(g.rackCount() == 1);                             // slot-neutral: CryptoShell stored
 }
 
@@ -1041,7 +1047,8 @@ void test_arch_picker_groups_the_rack_by_line() {
     enterSubmenuId(g, SubmenuId::Arch);
     CHECK(g.archScreen().view() == ArchView::Picker);
     const auto tiles = buildArchPickerRows(ContentRegistry::embedded(), g.pet(),
-                                           g.rack(), g.records());
+                                           g.operatorRecord().arch.rack,
+                                           g.operatorRecord().arch.records);
     // NEW EGG leads, ACTIVE follows, SELL and RECORDS trail: the families sit between.
     CHECK(tiles.size() == static_cast<size_t>(4 + kCreatureLineCount));
     CHECK(tiles.front().group.kind == ArchGroup::Kind::NewEgg);
@@ -1083,14 +1090,14 @@ void test_arch_new_egg_row_stores_then_hatches() {
     // the whole reason this is a screen and not a button.
     g.onButton(press(Button::B));                 // -> confirm prompt (default Cancel)
     g.onButton(press(Button::B));                 // commit Cancel
-    CHECK(g.rackCount() == 0 && g.pet() && !g.inEggPhase());
+    CHECK(g.rackCount() == 0 && g.pet() && !g.petRecord().inEggPhase());
 
     g.onButton(press(Button::B));                 // -> confirm again
     g.onButton(press(Button::A));                 // Cancel -> Confirm
     g.onButton(press(Button::B));                 // commit
     pickFirstEggLine(g);
-    CHECK(g.rackCount() == 1 && g.inEggPhase());
-    CHECK(std::strcmp(g.rack()[0].id, "paypup") == 0);   // set aside, not lost
+    CHECK(g.rackCount() == 1 && g.petRecord().inEggPhase());
+    CHECK(std::strcmp(g.operatorRecord().arch.rack[0].id, "paypup") == 0);   // set aside, not lost
 }
 
 // A Daemon's sale price: flat to par, so no level gates a sale, then the Rig Shop's
@@ -1113,8 +1120,9 @@ void test_arch_sell_counter_lists_only_stored_daemons() {
     g.stockRack("paypup");
     g.stockRack("goliauth");
     g.stockRack("coaxeel");
-    const auto tiles = buildArchPickerRows(ContentRegistry::embedded(), g.pet(), g.rack(),
-                                           g.records());
+    const auto tiles = buildArchPickerRows(ContentRegistry::embedded(), g.pet(),
+                                           g.operatorRecord().arch.rack,
+                                           g.operatorRecord().arch.records);
     CHECK(tiles.size() == static_cast<size_t>(4 + kCreatureLineCount));
     CHECK(tiles[tiles.size() - 2].group.kind == ArchGroup::Kind::Sell);
     CHECK(tiles[tiles.size() - 2].count == 2);
@@ -1131,7 +1139,7 @@ void test_arch_sell_counter_lists_only_stored_daemons() {
 void test_arch_sell_for_bits_leaves_a_retired_record() {
     Game g{StartMode::Hatched, "paypup"};
     g.stockRack("goliauth", kDaemonSaleParLevel + 8);
-    const int before = g.bits();
+    const int before = g.operatorRecord().bits;
     enterArchSale(g, "goliauth");
     CHECK(g.nav() == Game::Nav::Detail);
     const ArchSaleSheet sh = g.archSaleSheet();
@@ -1144,11 +1152,11 @@ void test_arch_sell_for_bits_leaves_a_retired_record() {
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 
     archConfirmAction(g);
-    CHECK(g.bits() == before + 8 * kDaemonSaleBits);
+    CHECK(g.operatorRecord().bits == before + 8 * kDaemonSaleBits);
     CHECK(g.rackCount() == 0);
-    CHECK(g.records().size() == 1);
-    CHECK(std::strcmp(g.records()[0].id, "goliauth") == 0);
-    CHECK(g.records()[0].status == static_cast<uint8_t>(RecordStatus::Retired));
+    CHECK(g.operatorRecord().arch.records.size() == 1);
+    CHECK(std::strcmp(g.operatorRecord().arch.records[0].id, "goliauth") == 0);
+    CHECK(g.operatorRecord().arch.records[0].status == static_cast<uint8_t>(RecordStatus::Retired));
     CHECK(g.nav() == Game::Nav::Submenu);         // back at the (now empty) counter
 }
 
@@ -1165,7 +1173,7 @@ void test_arch_sell_closed_offer_cannot_be_taken() {
     }
     g.onButton(press(Button::A));                 // wraps to Bits
     CHECK(g.archSaleSheet().focus == SaleOffer::Bits);
-    CHECK(g.rackCount() == 1 && g.records().empty());
+    CHECK(g.rackCount() == 1 && g.operatorRecord().arch.records.empty());
 }
 
 // HOTFIX spends the Daemon on the active pet's care errors, whatever species it is.
@@ -1173,15 +1181,15 @@ void test_arch_sell_hotfix_clears_the_active_pets_errors() {
     Game g{StartMode::Hatched, "paypup"};
     g.model().setCareMistakes(4);
     g.stockRack("goliauth");
-    const int bits = g.bits();
+    const int bits = g.operatorRecord().bits;
     enterArchSale(g, "goliauth");
     g.onButton(press(Button::A));
     g.onButton(press(Button::A));
     CHECK(g.archSaleSheet().focus == SaleOffer::Hotfix);
     archConfirmAction(g);
     CHECK(g.model().careMistakes() == 0);
-    CHECK(g.bits() == bits);                      // one payout per sale
-    CHECK(g.rackCount() == 0 && g.records().size() == 1);
+    CHECK(g.operatorRecord().bits == bits);                      // one payout per sale
+    CHECK(g.rackCount() == 0 && g.operatorRecord().arch.records.size() == 1);
 }
 
 // REIMAGE: a second Extorgi sends the active one back to Barkmail with a clean error
@@ -1189,7 +1197,7 @@ void test_arch_sell_hotfix_clears_the_active_pets_errors() {
 void test_arch_sell_reimages_an_active_twin_back_to_its_script() {
     Game g{StartMode::Hatched, "extorgi"};
     g.addCombatXp(1200);
-    const int lvl = g.combatLevel();
+    const int lvl = g.petRecord().level;
     CHECK(lvl >= 1);
     g.model().setCareMistakes(3);
     g.stockRack("extorgi");
@@ -1201,11 +1209,11 @@ void test_arch_sell_reimages_an_active_twin_back_to_its_script() {
 
     CHECK(g.pet() && std::strcmp(g.pet()->id, "barkmail") == 0);
     CHECK(g.model().careMistakes() == 0);
-    CHECK(g.combatLevel() == lvl);
-    CHECK(g.moveLoadout().equipped(MoveLoadout::slotsForStage(Stage::Script)) == nullptr);
+    CHECK(g.petRecord().level == lvl);
+    CHECK(g.petRecord().moves.equipped(MoveLoadout::slotsForStage(Stage::Script)) == nullptr);
     CHECK(g.slotKind(MoveLoadout::slotsForStage(Stage::Script)) == Game::SlotKind::Unset);
     CHECK(g.hasNextEvolution());
-    CHECK(g.rackCount() == 0 && g.records().size() == 1);
+    CHECK(g.rackCount() == 0 && g.operatorRecord().arch.records.size() == 1);
     CHECK(g.nav() == Game::Nav::Idle);
 }
 
@@ -1270,7 +1278,7 @@ void test_line_select_cannot_be_cancelled_with_an_empty_rack() {
 // STAT surfaces the persisted generation + the lifetime footer.
 void test_stat_footer_and_generation() {
     Game g{StartMode::Hatched, "cryptoshell"};
-    CHECK(g.generation() == 1);
+    CHECK(g.petRecord().generation == 1);
     enterSubmenuId(g, SubmenuId::Stat);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);                                           // vitals page (name + gen)

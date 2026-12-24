@@ -20,7 +20,7 @@ int arcadeRowOf(const char* id) { return arcadeGameIndexById(id); }
 void test_arcade_pays_the_attempt() {
     Game g{StartMode::Hatched};
     g.model().setHappiness(40);
-    const int bits = g.bits();
+    const int bits = g.operatorRecord().bits;
     const int row = arcadeRowOf("stacker");
     CHECK(row >= 0);
     CHECK(g.arcadePlays(row) == 0);
@@ -33,7 +33,8 @@ void test_arcade_pays_the_attempt() {
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
     CHECK(!g.inArcadeRun());
-    CHECK(g.bits() == bits + kArcadePlayBits);    // the score bonus is zero, the flat isn't
+    // the score bonus is zero, the flat isn't
+    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits);
     CHECK(g.model().happiness() == 50);
     CHECK(g.arcadePlays(row) == 1);
     CHECK(g.arcadeWins(row) == 0);
@@ -42,13 +43,13 @@ void test_arcade_pays_the_attempt() {
     // the run cannot be banked twice by pressing again.
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Submenu);
-    CHECK(g.bits() == bits + kArcadePlayBits);
+    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits);
 }
 
 // A cleared board takes the whole bonus, and a won run counts on the cabinet's record.
 void test_arcade_perfect_board_pays_the_bonus() {
     Game g{StartMode::Hatched};
-    const int bits = g.bits();
+    const int bits = g.operatorRecord().bits;
     const int row = arcadeRowOf("stacker");
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
     g.onButton(press(Button::B));                 // START
@@ -59,7 +60,7 @@ void test_arcade_perfect_board_pays_the_bonus() {
     g.onButton(press(Button::B));                 // park -> finish
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
-    CHECK(g.bits() == bits + kArcadePlayBits + kArcadeScoreBits);
+    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
     CHECK(g.arcadeWins(row) == 1);
 }
 
@@ -70,18 +71,18 @@ void test_arcade_stacker_leaves_the_disk_alone() {
     Game g{StartMode::Hatched};
     g.model().setFragmentation(60);
     g.model().setGhost(true);
-    const int wins = g.stackerWins();
+    const int wins = g.operatorRecord().tallies.stackerWins;
 
     enterArcadeCabinet(g, arcadeRowOf("stacker"), ArcadeDifficulty::Medium);
-    const int bitsAtStart = g.bits();
+    const int bitsAtStart = g.operatorRecord().bits;
     g.onButton(press(Button::B));                 // START: costs nothing
-    CHECK(g.bits() == bitsAtStart);
+    CHECK(g.operatorRecord().bits == bitsAtStart);
     CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
     g.onButton(press(Button::B));
 
     CHECK(g.model().fragmentation() == 60);       // the disk is untouched
     CHECK(g.model().hasGhost());                  // ...and so is the process table
-    CHECK(g.stackerWins() == wins);               // the by-hand ladder isn't this one
+    CHECK(g.operatorRecord().tallies.stackerWins == wins);  // the by-hand ladder isn't this one
     CHECK(!g.hasAchievement(ach::kPerfectDefrag));
 }
 
@@ -149,7 +150,7 @@ void test_arcade_clutch_rounds_follow_the_dial() {
 // Driven to a crash, which is the run every player will actually see.
 void test_arcade_isolation_is_off_the_clock() {
     Game g{StartMode::Hatched};
-    const int bits = g.bits();
+    const int bits = g.operatorRecord().bits;
     const int row = arcadeRowOf("isolation");
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
     g.onButton(press(Button::B));                 // START
@@ -162,7 +163,7 @@ void test_arcade_isolation_is_off_the_clock() {
     isolationWorth(worth, sizeof(worth), g.isolation(), /*arcade=*/true);
     std::snprintf(want, sizeof(want), "0 BYTES   GOAL %d", kArcadeIsolationWinBytes);
     CHECK(std::strcmp(worth, want) == 0);
-    CHECK(!g.inEggPhase());                       // a raised pet, playing for fun
+    CHECK(!g.petRecord().inEggPhase());                       // a raised pet, playing for fun
 
     // Steer nothing: the worm starts heading right and walks into the far wall, which
     // is the fastest honest end (turning every step just cycles it forever. See
@@ -173,7 +174,7 @@ void test_arcade_isolation_is_off_the_clock() {
     g.onButton(press(Button::B));                 // park -> finish
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
-    CHECK(g.bits() >= bits + kArcadePlayBits);
+    CHECK(g.operatorRecord().bits >= bits + kArcadePlayBits);
     CHECK(g.arcadePlays(row) == 1);
     CHECK(!g.hasAchievement(ach::kWormWhisperer));
 }

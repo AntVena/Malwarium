@@ -99,8 +99,8 @@ int main(int, char**) {
 #ifdef DEV_EGG_TIMER_MS
     // Fast-forward a freshly laid egg so dev iteration doesn't wait out the real
     // clock; a resumed save is already past the egg and this is a no-op then.
-    if (game.inEggPhase() && game.bootHatchRemainMs() > DEV_EGG_TIMER_MS)
-        game.accelerateEggHatch(game.bootHatchRemainMs() - DEV_EGG_TIMER_MS);
+    if (game.petRecord().inEggPhase() && game.petRecord().bootHatchRemainMs > DEV_EGG_TIMER_MS)
+        game.accelerateEggHatch(game.petRecord().bootHatchRemainMs - DEV_EGG_TIMER_MS);
 #endif
     Framebuffer fb(kActiveW, kActiveH);   // active canvas is the compositor
     std::vector<Rgb565> panel;

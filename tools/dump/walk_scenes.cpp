@@ -249,7 +249,7 @@ void summonGuardian(Session& session) {
             session.press(Button::B);
         }
         if (game.nav() == Game::Nav::PostEncounter) session.press(Button::B);
-        if (!game.exploreActive()) game.startExplore(0, 0);
+        if (!game.exploreWalk().active) game.startExplore(0, 0);
     }
 }
 
@@ -300,7 +300,7 @@ void rankScene(Session& session) {
     session.game.registerNetwork(bssid, "TestNet");
     armTrappedWalk(session);
     walkUntil(session, MeetWild::Sinkhole,
-              [&] { return wordAfter(session.game.exploreFlavor(), "RANK UP") != nullptr; });
+              [&] { return wordAfter(session.game.exploreWalk().flavor, "RANK UP") != nullptr; });
 }
 
 void shopScene(Session& session) { walkToStorefront(session, Game::Nav::Shop); }

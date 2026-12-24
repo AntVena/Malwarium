@@ -193,7 +193,7 @@ void Game::startHatchGame(const EggLineDef* line) {
 }
 
 void Game::accelerateEggHatch(uint32_t ms) {
-    if (!inEggPhase()) return;
+    if (!pet_.inEggPhase()) return;
     pet_.bootHatchRemainMs = pet_.bootHatchRemainMs > ms ? pet_.bootHatchRemainMs - ms : 0;
     // Reaching 0 by acceleration auto-hatches on the next tick (see update()); we
     // don't force the modal here so a walk/network step never yanks the screen away.
@@ -332,7 +332,7 @@ bool Game::evolveEligible() const {
     // egg never takes the normal Boot->Process boundary: the Decryption Hatch is
     // that transition, so completeHatch owns it; the egg-at-idle incubation clock,
     // not time-in-stage, gates it.
-    if (inEggPhase()) return false;
+    if (pet_.inEggPhase()) return false;
     // A Halt-USB in the port blocks the boundary entirely, which parks a pet at its
     // stage. Checked before the clock, because a held pet's clock is not the reason it
     // isn't evolving.
@@ -344,7 +344,7 @@ bool Game::evolveEligible() const {
 }
 
 bool Game::hasNextEvolution() const {
-    if (inEggPhase()) return true;                    // the hatch is the next boundary
+    if (pet_.inEggPhase()) return true;                    // the hatch is the next boundary
     // A held pet has no next boundary for as long as the hold is in, so STAT's EVOLVE
     // row reads MAX, as it does at a terminus. WHY it reads MAX is on the BUFFS page and
     // on the habitat's armed-buff strip, which is where every other armed state already
@@ -355,7 +355,7 @@ bool Game::hasNextEvolution() const {
 }
 
 uint32_t Game::evolveRemainMs() const {
-    if (inEggPhase()) return pet_.bootHatchRemainMs;       // egg -> hatch countdown
+    if (pet_.inEggPhase()) return pet_.bootHatchRemainMs;       // egg -> hatch countdown
     if (!hasNextEvolution()) return 0;                 // terminus: nothing left
     const uint32_t duration = evolveDwellMs();
     const uint32_t elapsed = nowMs_ - pet_.stageEnteredMs;

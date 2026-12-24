@@ -118,7 +118,7 @@ void Game::cashVaultRow(const ItemDef& d) {
     if (quote < 0) return;   // an empty pool: keep the ticket rather than eat it
     spendItem(d);
     markSaveDirty();
-    startCryptogram(quote, cryptogramExtraReveals(quoteTier(quote)));
+    startCryptogram(quote, cryptogramExtraReveals(op_.tallies.quoteTier(quote)));
 }
 
 // --- Rendering -------------------------------------------------------------

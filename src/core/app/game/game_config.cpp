@@ -54,7 +54,7 @@ bool Game::themeRowUnlocked(int row) const {
     if (t.source == ThemeSource::Start) return true;
     // Held at some point, not held NOW. The chip is a ROM that was read, so selling or
     // losing it cannot take the set back; see content_themes.h.
-    return t.earnedById && itemCollected(t.earnedById);
+    return t.earnedById && op_.shelves.itemCollected(t.earnedById);
 }
 
 uint32_t Game::themesUnlockedMask() const {

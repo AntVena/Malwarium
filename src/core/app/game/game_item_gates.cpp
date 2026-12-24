@@ -11,7 +11,7 @@ const char* Game::itemGate(const ItemDef& d, ItemUseFrom from) const {
     if (inventory_.count(d.id) <= 0) return "- NONE LEFT -";
     // Boot-Sector egg: only quest items are usable (an egg can't be fed or buffed).
     // Quest items still fall through to their own context gate below.
-    if (inEggPhase() && d.type != ItemDef::Type::Quest) return "USABLE AFTER HATCH";
+    if (pet_.inEggPhase() && d.type != ItemDef::Type::Quest) return "USABLE AFTER HATCH";
     if (const char* why = elsewhereGate(d)) return why;
     if (const char* why = usbPortGate(d)) return why;
     if (const char* why = inertGate(d)) return why;
@@ -43,7 +43,7 @@ const char* Game::elsewhereGate(const ItemDef& d) const {
         case ItemDef::Use::Repartition: return pet_.level > 0 ? nullptr : "NO POINTS TO MOVE";
         // The Boot Accelerator only shortens an egg's incubation, so it does nothing once
         // hatched.
-        case ItemDef::Use::DecryptEgg: return inEggPhase() ? nullptr : "USABLE ON EGG ONLY";
+        case ItemDef::Use::DecryptEgg: return pet_.inEggPhase() ? nullptr : "USABLE ON EGG ONLY";
         // Spent only by a TOOL DEFRAG in MAINT (a guaranteed clean).
         case ItemDef::Use::GuaranteeDefrag: return "USE IN MAINT DEFRAG";
         // Caches open in the Hacker VAULT, never pet-side, and the Decryptogram is cashed
@@ -67,7 +67,7 @@ const char* Game::usbPortGate(const ItemDef& d) const {
     // stretch and a Daemon has no boundary left, so neither is ever a soak's stage.
     if (itemEvolveSoakFactor(d) <= 0) return nullptr;
     const bool late = itemSoakReachesScript(d);
-    if (pet_.creature && !inEggPhase()) {
+    if (pet_.creature && !pet_.inEggPhase()) {
         const Stage stage = pet_.creature->stage;
         if (stage == Stage::Process || (late && stage == Stage::Script)) return nullptr;
     }
@@ -157,7 +157,7 @@ Game::EffectUse Game::effectUse(const ItemEffect& e) const {
             return noSay;
         // Inside the reveal window the clock is at the floor a cut stops at.
         case ItemEffect::Kind::CutIncubationMin:
-            return unless(!inEggPhase() || pet_.bootHatchRemainMs <= kHatchRevealMs,
+            return unless(!pet_.inEggPhase() || pet_.bootHatchRemainMs <= kHatchRevealMs,
                           "SHELL ALREADY CRACKING");
         // Only a row carrying nothing else can be refused for this: Unlinkguine's Hunger
         // fill lands, so it stays an ordinary food and only its cure is conditional.

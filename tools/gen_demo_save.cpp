@@ -160,9 +160,9 @@ int main(int argc, char** argv) {
         Game restored(StartMode::FreshHatch, kSeedPetId, &store);
         const bool ok =
             restored.pet() && std::strcmp(restored.pet()->id, kSeedPetId) == 0 &&
-            restored.combatLevel() == kSeedLevels &&
-            restored.bits() == kSeedBits &&
-            restored.quotesSolved() >= kSeedSolvedQuotes &&
+            restored.petRecord().level == kSeedLevels &&
+            restored.operatorRecord().bits == kSeedBits &&
+            restored.operatorRecord().tallies.quotesSolved() >= kSeedSolvedQuotes &&
             restored.inventory().stacks().size() == seededStacks;
         if (!ok) {
             std::fprintf(stderr,
@@ -170,8 +170,8 @@ int main(int argc, char** argv) {
                 "  pet    %s\n  level  %d (want %d)\n  bits   %d (want %d)\n"
                 "  quotes %d (want >= %d)\n  stacks %zu (want %zu)\n",
                 restored.pet() ? restored.pet()->id : "(none)",
-                restored.combatLevel(), kSeedLevels, restored.bits(), kSeedBits,
-                restored.quotesSolved(), kSeedSolvedQuotes,
+                restored.petRecord().level, kSeedLevels, restored.operatorRecord().bits, kSeedBits,
+                restored.operatorRecord().tallies.quotesSolved(), kSeedSolvedQuotes,
                 restored.inventory().stacks().size(), seededStacks);
             return 1;
         }
@@ -180,10 +180,11 @@ int main(int argc, char** argv) {
     if (print) {
         std::printf("demo save: %zu bytes\n", blob.size());
         std::printf("  pet       %s\n", game.pet() ? game.pet()->displayName : "(none)");
-        std::printf("  level     %d (xp %d)\n", game.combatLevel(), game.combatXp());
-        std::printf("  bits      %d\n", game.bits());
+        std::printf("  level     %d (xp %d)\n", game.petRecord().level, game.petRecord().xp);
+        std::printf("  bits      %d\n", game.operatorRecord().bits);
         std::printf("  stacks    %zu\n", game.inventory().stacks().size());
-        std::printf("  quotes    %d solved of %d\n", game.quotesSolved(), quotes);
+        std::printf("  quotes    %d solved of %d\n", game.operatorRecord().tallies.quotesSolved(),
+                    quotes);
         return 0;
     }
 

@@ -363,7 +363,7 @@ void test_stat_loadout_b_scroll() {
     // Confirm the starting loadout really does overflow the visible window (the
     // precondition this test needs).
     openStatPage(g, "LOADOUT");
-    auto rows = buildLoadoutRows(g.content(), g.moveLoadout(), g.modSlots(),
+    auto rows = buildLoadoutRows(g.content(), g.petRecord().moves, g.petRecord().mods,
                                  g.pet()->stage);
     CHECK(g.statReader().page().nextScroll(g.statSources(), 0) != 0);
 
@@ -500,7 +500,7 @@ void test_tier_page_counts_off_level_points() {
 void test_stat_prose_windows_tile_the_list() {
     Game g{StartMode::Hatched, "wire_heir"};
     g.fillLoadout();
-    const auto rows = buildLoadoutRows(g.content(), g.moveLoadout(), g.modSlots(),
+    const auto rows = buildLoadoutRows(g.content(), g.petRecord().moves, g.petRecord().mods,
                                        g.pet()->stage);
     const int total = static_cast<int>(rows.size());
     const StatPage* loadout = StatReader::findPage("LOADOUT");
@@ -562,7 +562,7 @@ void test_remaining_screens_grayscale() {
 
     // Lockout modal.
     { Game g{StartMode::Hatched}; g.model().setHunger(0); g.tick(1);
-      CHECK(g.lockoutActive());
+      CHECK(g.petRecord().armed.lockoutActive);
       g.render(fb); CHECK(hasDarkInk(fb, 0, 0, W, H)); }
 
     // STAT's AUDIT LOG.
@@ -876,7 +876,7 @@ void test_palate_is_per_pet_and_counts_meals() {
     // pet's plate alone.
     g.inventory().add(dish->id, 2);
     g.tick(1000);
-    CHECK(g.itemCollected(dish->id));
+    CHECK(g.operatorRecord().shelves.itemCollected(dish->id));
     CHECK(!g.petAteFood(dish->id));
     CHECK(g.petFoodsEaten() == 0);
 
@@ -906,7 +906,7 @@ void test_palate_is_per_pet_and_counts_meals() {
     g.resetToHatch();
     CHECK(g.petFoodsEaten() == 0);
     CHECK(!g.petAteFood(dish->id));
-    CHECK(g.itemCollected(dish->id));
+    CHECK(g.operatorRecord().shelves.itemCollected(dish->id));
 }
 
 // The favourite dish: rolled per pet from the Rare-or-better foods, secret until the pet
@@ -928,7 +928,7 @@ void test_favourite_food_is_found_by_feeding_it() {
         h.seedRng(i * 7919u + 1u);
         h.inventory().add(snack->id, 1);
         useItem(h, snack->id);
-        const ItemDef* fav = h.petUpgrades().favouriteFood;
+        const ItemDef* fav = h.petRecord().upgrades.favouriteFood;
         CHECK(fav != nullptr && favouriteFoodEligible(*fav));
         CHECK(h.petRecord().foundFavouriteFood() == nullptr);   // eating a snack finds nothing
     }
@@ -951,7 +951,7 @@ void test_favourite_food_is_found_by_feeding_it() {
     for (int i = 0; i < kLevelStatCount; ++i)
         CHECK(g.petRecord().totalStatPoint(i) == before[i] + kFavouriteFoodStatBonus);
     // Not an Epic-dish grant: the once-per-life gates still read the dishes alone.
-    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.petUpgrades().statBonus[i] == 0);
+    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.petRecord().upgrades.statBonus[i] == 0);
 
     int marked = 0;
     for (const FoodRow& r : buildFoodRows(g.content(), {fav}, g.petRecord().foundFavouriteFood()))
@@ -1003,22 +1003,22 @@ void test_rack_keeps_the_palate_and_the_favourite() {
 
         enterArchNewEgg(g);                          // Paypup to the rack, a new egg
         pickFirstEggLine(g);
-        CHECK(g.rack().size() == 1);
+        CHECK(g.operatorRecord().arch.rack.size() == 1);
         CHECK(g.petFoodsEaten() == 0);              // the egg behind it has a clean plate
         g.tick(kSaveAutosaveMs + kHeartbeatMs);
     }
     if (!dish || !fav) return;
     {
         Game g(StartMode::Hatched, "paypup", &store);  // reboot over the same store
-        CHECK(g.rack().size() == 1);
+        CHECK(g.operatorRecord().arch.rack.size() == 1);
         settle(g);
         enterArchStoredPet(g, "paypup");
         archConfirmAction(g);                        // Deploy
         CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
         CHECK(g.petAteFood(dish->id));
         CHECK(g.petFoodsEaten() == 1);
-        CHECK(g.petUpgrades().favouriteFood == fav);
-        CHECK(!g.petUpgrades().favouriteFound);
+        CHECK(g.petRecord().upgrades.favouriteFood == fav);
+        CHECK(!g.petRecord().upgrades.favouriteFound);
     }
 }
 
@@ -1057,7 +1057,7 @@ void test_move_dex_lists_only_what_this_pet_could_learn() {
     Game g{StartMode::Hatched};
     const char* line = g.pet()->line;
     CHECK(line != nullptr);
-    const auto rows = buildMoveDexRows(g.content(), g.moveLoadout(), line,
+    const auto rows = buildMoveDexRows(g.content(), g.petRecord().moves, line,
                                        g.pet()->stage);
 
     int sections = 0, listed = 0, known = 0;

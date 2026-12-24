@@ -179,7 +179,7 @@ bool Game::pvpChallenge(uint64_t key) {
     if (pvp_) return false;
     // Without a local MAC there is no way to pick the host, so the host build and any
     // board without one cannot duel. Inert, not broken.
-    if (localRadioKey() == 0 || key == 0 || key == localRadioKey()) return false;
+    if (device_.radioKey() == 0 || key == 0 || key == device_.radioKey()) return false;
     PvpFighter local;
     if (!buildPvpFighter(&local)) {
         endPvpSession("NO PET TO FIGHT", PvpNotice::Silent);
@@ -194,7 +194,7 @@ bool Game::pvpChallenge(uint64_t key) {
     unpackPeerKey(key, mac);
     lcgAdvance(rng_);
     pvp_ = PvpSession::opened(PvpPhase::Inviting, rng_ ? rng_ : 1u, {key, mac, live->tag},
-                              pvpHostIsLocal(localRadioKey(), key), nowMs_);
+                              pvpHostIsLocal(device_.radioKey(), key), nowMs_);
     pvp_->local = local;
     lcgAdvance(rng_);
     pvp_->coin = rng_;
@@ -253,7 +253,7 @@ bool Game::onPvpFrame(const uint8_t* mac, const uint8_t* payload, size_t len) {
     if (!decodePvpFrame(payload, len, &f)) return false;
 
     const uint64_t key = packPeerKey(mac);
-    if (key == 0 || key == localRadioKey()) return false;
+    if (key == 0 || key == device_.radioKey()) return false;
 
     // An INVITE opens a session, so it is the one frame that doesn't have to match the
     // one we're already in. Everything else must, which is what makes a stale or
@@ -302,7 +302,7 @@ std::optional<PvpDeclineReason> Game::pvpRefusal(const PvpFrame& f, bool crossed
     // challenge must not interrupt someone who is not looking for one, and outside that
     // screen the radio may be off. A flag holder gave that consent by carrying a flag with
     // LINK on, and is caught wherever it is.
-    if ((!f.staked() && !linkScreenOpen()) || localRadioKey() == 0)
+    if ((!f.staked() && !linkScreenOpen()) || device_.radioKey() == 0)
         return PvpDeclineReason::Busy;
     if (!pet_.creature) return PvpDeclineReason::NoPet;
     if (!pvpSpecPlayable(f)) return PvpDeclineReason::Mismatch;
@@ -326,7 +326,7 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
         return false;
     }
     pvp_ = PvpSession::opened(PvpPhase::Invited, f.session, {key, mac, f.fighter.tag},
-                              pvpHostIsLocal(localRadioKey(), key), nowMs_);
+                              pvpHostIsLocal(device_.radioKey(), key), nowMs_);
     pvp_->remote = f.fighter;
     pvp_->remoteCoin = f.coin;
     if (f.staked()) {

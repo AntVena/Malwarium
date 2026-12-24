@@ -40,7 +40,7 @@ bool Game::recipeGrantable(int recipeIndex) const {
     if (recipeOwned(recipeIndex)) return false;
     if (!mergeHubUnlocked()) return false;
     for (const char* need : kMergeRecipes[recipeIndex].requiresItems)
-        if (need && !itemCollected(need)) return false;
+        if (need && !op_.shelves.itemCollected(need)) return false;
     return true;
 }
 

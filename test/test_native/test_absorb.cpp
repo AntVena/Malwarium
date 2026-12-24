@@ -131,7 +131,7 @@ void test_combat_outro_kind() {
 
     // The tier-1 roster fields the innate default and nothing else: already known.
     g.startDummyFight(Combat::Stakes::Safe);
-    const MoveLoadout& kit = g.moveLoadout();
+    const MoveLoadout& kit = g.petRecord().moves;
     CHECK(kit.defaultMove() != nullptr);
     CHECK(kit.owns(kit.defaultMove()));       // owned: it is a move this pet has
     CHECK(kit.isInnate(kit.defaultMove()));   // ...and never a slot's occupant
@@ -156,7 +156,7 @@ void test_combat_outro_kind() {
     walkToAnyCombat(w);
     CHECK(w.nav() == Game::Nav::Combat);      // the rest reads the fight it reached
     CHECK(w.rivalFieldsUnknownMove());
-    const MoveLoadout& wild = w.moveLoadout();
+    const MoveLoadout& wild = w.petRecord().moves;
     bool sawUnknown = false, sawKnown = false;
     for (const MoveDef* m : w.combat().enemy().moves) {
         if (!m || !m->id) continue;
@@ -188,7 +188,7 @@ void test_rival_prize_mask_matches_the_drop_filter() {
     // Derived from the pet's own public state rather than by calling the filter the mask
     // is built from, which would only prove the loop runs: a move is a prize when this
     // pet does not already own it and is not barred from it by line.
-    const MoveLoadout& kitOwned = g.moveLoadout();
+    const MoveLoadout& kitOwned = g.petRecord().moves;
     const char* petLine = g.pet() ? g.pet()->line : nullptr;
     auto isPrize = [&](const MoveDef* m) {
         if (!m || kitOwned.owns(m->id)) return false;
@@ -224,7 +224,7 @@ void test_rival_prize_mask_matches_the_drop_filter() {
     sim.startLethalFight(Combat::Stakes::Safe);
     bool simRivalHasUnowned = false;
     for (const MoveDef* m : sim.combat().enemy().moves)
-        if (m && !sim.moveLoadout().owns(m->id)) simRivalHasUnowned = true;
+        if (m && !sim.petRecord().moves.owns(m->id)) simRivalHasUnowned = true;
     CHECK(simRivalHasUnowned);                // the probe is live...
     CHECK(sim.rivalTeachableMoveMask() == 0); // ...and the gate still refuses it
 }

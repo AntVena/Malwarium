@@ -210,7 +210,7 @@ void test_worm_script_divert_branch() {
         g.forceEvolution(); advanceToReveal(g, t); g.onButton(press(Button::B));
         CHECK(g.pet() && std::strcmp(g.pet()->id, "coaxeel") == 0);
         CHECK(std::strcmp(g.pet()->line, "trojan") == 0);
-        CHECK(g.moveLoadout().owns("backdoor_breach"));      // re-seeded to the Trojan kit
+        CHECK(g.petRecord().moves.owns("backdoor_breach"));      // re-seeded to the Trojan kit
         CHECK(g.hasAchievement(ach::kTrojanUnleashed));
     }
     {   // Bad care + the same divert seed: the branch still resolves off the raise.
@@ -238,15 +238,15 @@ void test_worm_script_divert_branch() {
 void test_trojan_cross_line_divert() {
     {   // divert seed: Phishlet -> Keyloggerhead, loadout re-seeded, family unlocked
         Game g{StartMode::Hatched, "phishlet"};
-        CHECK(g.moveLoadout().owns("smish_hook"));            // starts with Phishing moves
+        CHECK(g.petRecord().moves.owns("smish_hook"));            // starts with Phishing moves
         CHECK(!g.hasAchievement(ach::kTrojanUnleashed));
         g.seedRng(13);                                  // rolls < kTrojanDivertPct
         uint32_t t = 0;
         g.forceEvolution(); advanceToReveal(g, t); g.onButton(press(Button::B));
         CHECK(g.pet() && std::strcmp(g.pet()->id, "keyloggerhead") == 0);
         CHECK(std::strcmp(g.pet()->line, "trojan") == 0);
-        CHECK(g.moveLoadout().owns("backdoor_breach"));      // gained the Trojan kit
-        CHECK(!g.moveLoadout().owns("smish_hook"));          // dropped the Phishing kit
+        CHECK(g.petRecord().moves.owns("backdoor_breach"));      // gained the Trojan kit
+        CHECK(!g.petRecord().moves.owns("smish_hook"));          // dropped the Phishing kit
         CHECK(g.hasAchievement(ach::kTrojanUnleashed));
     }
     {   // no-divert seed: the normal Phishing chain is unaffected
@@ -346,15 +346,16 @@ void test_eggpick_win_halves_incubation() {
     Game g = phishingEgg();
     CHECK(g.inEggPick());
     CHECK(g.eggPickRound() == 0 && !g.eggPickResolved());
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
     eggPickPlayPerfect(g);
     CHECK(g.eggPickRound() == kEggPickRounds);
     CHECK(g.eggPickResolved() && g.eggPickWon());
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);   // banked on the reveal's B, not before
+    // banked on the reveal's B, not before
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs / 2);
-    CHECK(g.inEggPhase());                          // still an egg, just a faster one
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs / 2);
+    CHECK(g.petRecord().inEggPhase());                          // still an egg, just a faster one
 }
 
 // Picking the wrong half loses the egg for good: the run resolves on THAT turn rather
@@ -371,7 +372,7 @@ void test_eggpick_miss_keeps_full_incubation() {
     CHECK(g.eggPickRound() == 1);                          // resolved on the turn it lost it
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);         // no bonus, no penalty
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);         // no bonus, no penalty
 }
 
 // The pick's rules, off any screen: a run asks for at least one round, the first cut
@@ -453,7 +454,7 @@ void test_eggpick_line_has_nothing_mid_clock() {
     CHECK(!g.eggCrackable());                     // nothing is advertised out here
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.inEggPhase());                        // still incubating
+    CHECK(g.petRecord().inEggPhase());                        // still incubating
 }
 
 // The home stretch of ANY incubation is crackable on demand: in the last kHatchRevealMs
@@ -469,7 +470,7 @@ void test_hatch_reveal_plays_the_animation() {
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::Idle);            // the chord is inert out here
     // Run the clock into the last kHatchRevealMs, stopping short of the auto-hatch.
-    g.tick(t += g.bootHatchRemainMs() - kHatchRevealMs / 2);
+    g.tick(t += g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
     CHECK(g.hatchRevealReady() && g.eggCrackable());
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::ModalHatchReveal);
@@ -486,7 +487,7 @@ void test_hatch_reveal_plays_the_animation() {
     CHECK(g.hatchRevealFrame() == frames - 1);       // held the last frame, didn't run off
     CHECK(g.nav() == Game::Nav::Idle);               // ...then hatched itself
     CHECK(g.pet() && g.pet()->stage == Stage::Process);
-    CHECK(!g.inEggPhase());
+    CHECK(!g.petRecord().inEggPhase());
 }
 
 // The reveal is every line's now, the Ransomware one included: its DISK DECRYPTION board
@@ -594,7 +595,7 @@ void test_line_select_phishing_egg() {
     CHECK(g.lineSelectScreen().row() == 1);
     g.onButton(press(Button::B));               // select -> lay the Phrogspawn egg
     CHECK(g.pet() && std::strcmp(g.pet()->id, "phrogspawn") == 0);
-    CHECK(g.inEggPhase() && std::strcmp(g.pet()->line, "phishing") == 0);
+    CHECK(g.petRecord().inEggPhase() && std::strcmp(g.pet()->line, "phishing") == 0);
     CHECK(g.inEggPick());                       // the Phishing line opens its Clutch Pick
     eggPickPlayPerfect(g);
     g.onButton(press(Button::B));               // dismiss the reveal -> the egg at idle

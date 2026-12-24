@@ -98,7 +98,8 @@ bool Game::arcadeCabinetOffered(int i) const {
     if (i < 0 || i >= arcadeGameCount()) return false;
     switch (arcadeGames()[i].unlock) {
         case ArcadeUnlock::Always: return true;
-        case ArcadeUnlock::QuotesSolved: return quotesSolved() >= kQuoteArcadeUnlockWins;
+        case ArcadeUnlock::QuotesSolved: return op_.tallies.quotesSolved() >=
+            kQuoteArcadeUnlockWins;
     }
     return true;
 }

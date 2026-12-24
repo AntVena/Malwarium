@@ -31,7 +31,7 @@ void Game::setHomeNetwork(uint64_t key, const char* name) {
 
 bool Game::joinCrew(int index) {
     if (!crew(index)) return false;
-    if (!hasHomeNetwork()) return false;   // a crew member is always somebody's defender
+    if (!op_.hasHomeNetwork()) return false;   // a crew member is always somebody's defender
     if (op_.crewIndex == index) return true;
     op_.crewIndex = index;
     // Taking a side at all, once. Fired on the first join. A player belongs to at most

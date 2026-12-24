@@ -15,7 +15,7 @@
 // option, B applies and changes the carousel presentation in-menu.
 void test_cfg_uimode_toggle() {
     Game g{StartMode::Hatched};
-    CHECK(g.uiMode() == UiMode::IconsLabel);
+    CHECK(g.settingsRecord().uiMode == UiMode::IconsLabel);
     enterCfgTarget(g, CfgScreen::UiMode);         // CFG -> DEVICE -> UI MODE
     CHECK(g.nav() == Game::Nav::Detail);
     CHECK(g.cfgScreen() == CfgScreen::UiMode);
@@ -23,7 +23,7 @@ void test_cfg_uimode_toggle() {
     g.onButton(press(Button::B));                 // apply -> back to DEVICE
     CHECK(g.nav() == Game::Nav::Detail);
     CHECK(g.cfgScreen() == CfgScreen::Device);
-    CHECK(g.uiMode() == UiMode::IconsOnly);       // the live mode changed
+    CHECK(g.settingsRecord().uiMode == UiMode::IconsOnly);       // the live mode changed
     tapC(g);                 // and DEVICE backs out to the list
     CHECK(g.nav() == Game::Nav::Submenu);
 }
@@ -326,7 +326,7 @@ void test_cfg_dev_reset_row() {
     g.onButton(press(Button::B));                 // one press -> resetToHatch (line-select)
     pickFirstEggLine(g);                           // pick Ransomware -> egg at idle
     CHECK(g.nav() == Game::Nav::Idle);            // egg laid at idle
-    CHECK(g.pet() != nullptr && g.inEggPhase());
+    CHECK(g.pet() != nullptr && g.petRecord().inEggPhase());
 }
 
 // The hidden Factory Reset: hold-B on System Info reveals it, hold-B on
@@ -358,7 +358,7 @@ void test_cfg_factory_reset_hold() {
     g.tick(t += kFactoryCommitMs + kHeartbeatMs);
     pickFirstEggLine(g);                           // commit re-enters line-select; pick Ransomware
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.pet() != nullptr && g.inEggPhase());
+    CHECK(g.pet() != nullptr && g.petRecord().inEggPhase());
 }
 
 // The Factory Reset's two scopes differ, and each does exactly what its screen
@@ -400,17 +400,18 @@ void test_cfg_factory_reset_scopes_differ() {
     { MemSaveStore store;
       Game g{StartMode::Hatched, "paypup", &store};
       seedProgress(g);
-      CHECK(g.equippedTitle() == 0 && g.creatureSeen("berserkernel"));
+      CHECK(g.operatorRecord().world.equippedTitle == 0 && g.creatureSeen("berserkernel"));
       commitWipe(g, /*scope=*/0);
-      CHECK(g.pet() != nullptr && g.inEggPhase()); // ...a fresh egg all the same
-      CHECK(g.netScanEnabled() && g.apEnabled());
+      CHECK(g.pet() != nullptr && g.petRecord().inEggPhase()); // ...a fresh egg all the same
+      CHECK(g.settingsRecord().netScan && g.settingsRecord().ap);
       g.saveNow();
       Game r{StartMode::FreshHatch, "paypup", &store};
       for (const Game* x : {&g, &r}) {
-          CHECK(x->equippedTitle() == 0);
+          CHECK(x->operatorRecord().world.equippedTitle == 0);
           CHECK(x->creatureSeen("berserkernel"));
-          CHECK(std::strcmp(x->hackerTag(), "NEO") == 0);
-          CHECK(x->bits() >= 4321);   // the wallet stands (a sweep on the way may add)
+          CHECK(std::strcmp(x->operatorRecord().hackerTag, "NEO") == 0);
+          // the wallet stands (a sweep on the way may add)
+          CHECK(x->operatorRecord().bits >= 4321);
           CHECK(x->rackCount() == 1);
       } }
 
@@ -418,14 +419,14 @@ void test_cfg_factory_reset_scopes_differ() {
     { Game g{StartMode::Hatched};
       seedProgress(g);
       commitWipe(g, /*scope=*/1);
-      CHECK(g.pet() != nullptr && g.inEggPhase());
-      CHECK(g.equippedTitle() == -1);
+      CHECK(g.pet() != nullptr && g.petRecord().inEggPhase());
+      CHECK(g.operatorRecord().world.equippedTitle == -1);
       CHECK(!g.creatureSeen("berserkernel"));
-      CHECK(!g.netScanEnabled());                  // consents back to out-of-box OFF
-      CHECK(!g.apEnabled() && g.linkMode() == LinkMode::Off);
+      CHECK(!g.settingsRecord().netScan);                  // consents back to out-of-box OFF
+      CHECK(!g.settingsRecord().ap && g.settingsRecord().link == LinkMode::Off);
       const Operator fresh;
-      CHECK(std::strcmp(g.hackerTag(), fresh.hackerTag) == 0);
-      CHECK(g.bits() == fresh.bits);
+      CHECK(std::strcmp(g.operatorRecord().hackerTag, fresh.hackerTag) == 0);
+      CHECK(g.operatorRecord().bits == fresh.bits);
       CHECK(g.rackCount() == 0);
       // ...but the pet it just laid is still tallied as this device's own.
       CHECK(g.speciesRaised() >= 1); }
@@ -482,7 +483,7 @@ void test_cfg_care_alerts_switch() {
     const int y0 = maint < kSlotCols ? 0 : kLivingBottom;
     {
         Game g{StartMode::Hatched, "paypup", &store};
-        CHECK(g.careAlerts());                               // on out of the box
+        CHECK(g.settingsRecord().careAlerts);                               // on out of the box
         g.model().setFragmentation(kFragCautionMin);         // MAINT wants a "!"
         Framebuffer on(W, H), off(W, H);
         g.render(on);
@@ -496,7 +497,7 @@ void test_cfg_care_alerts_switch() {
         CHECK(row >= 0);
         for (int i = 0; i < row; ++i) g.onButton(press(Button::A));
         g.onButton(press(Button::B));                        // flip it
-        CHECK(!g.careAlerts());
+        CHECK(!g.settingsRecord().careAlerts);
         CHECK(g.cfgScreen() == CfgScreen::Device);           // ...in place
         Framebuffer dev(W, H);
         g.render(dev);                                       // the scrolled list draws
@@ -517,8 +518,8 @@ void test_cfg_care_alerts_switch() {
         g.tick(kAutoDefocusMs + 1 + kSaveAutosaveMs + kHeartbeatMs);   // autosave
     }
     Game again{StartMode::Hatched, "paypup", &store};        // a reboot onto the save
-    CHECK(!again.careAlerts());
-    CHECK(again.uiMode() == UiMode::TextOnly);
+    CHECK(!again.settingsRecord().careAlerts);
+    CHECK(again.settingsRecord().uiMode == UiMode::TextOnly);
 
     SaveData d;                                              // the codec, both ways
     d.settings.uiMode = static_cast<uint8_t>(UiMode::IconsOnly);

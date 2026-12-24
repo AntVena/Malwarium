@@ -89,7 +89,7 @@ struct CfgDeviceView {
     int volume = 0;                  // a level, previewed as a percentage
     const char* theme = "";
     const char* background = "";
-    // The CARE ALERTS switch (Game::careAlerts), previewed ON/OFF. That row flips in
+    // The CARE ALERTS switch (Settings::careAlerts), previewed ON/OFF. That row flips in
     // place on B rather than opening a screen.
     bool careAlerts = false;
     int beat = 0;                    // scrolls the focused label beside a long value

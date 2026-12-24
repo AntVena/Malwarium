@@ -93,12 +93,12 @@ bool Game::peerFlagOpen(uint64_t key, uint64_t* bssid) const {
 }
 
 bool Game::homeFlagHeld(const PeerHello& h) const {
-    return hasHomeNetwork() && h.hasFlag() &&
+    return op_.hasHomeNetwork() && h.hasFlag() &&
            flagDigest(op_.homeNetworkKey, h.flagNonce) == h.flagDigest;
 }
 
 void Game::homeWatchTick() {
-    if (settings_.link == LinkMode::Off || !hasHomeNetwork()) {
+    if (settings_.link == LinkMode::Off || !op_.hasHomeNetwork()) {
         linkWatch_ = LinkWatch{};
         homeFlag_.reset();
         return;
@@ -134,7 +134,7 @@ void Game::hearHomeFlag() {
         const Deadline ends = Deadline::in(near[i]->lastSeenMs, h.flagSecs * 1000u);
         if (!homeFlagHeld(h) || !ends.pending(nowMs_)) continue;
         linkWatch_.notePlay(nowMs_);
-        if (!peerFlagOpen(near[i]->key, nullptr) || !pet_.creature || inEggPhase()) continue;
+        if (!peerFlagOpen(near[i]->key, nullptr) || !pet_.creature || pet_.inEggPhase()) continue;
         HomeFlag f;
         f.holder = near[i]->key;
         f.nonce = h.flagNonce;

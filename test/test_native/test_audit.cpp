@@ -52,15 +52,15 @@ void test_hacker_rank_xp_model() {
 // tests below.
 void test_register_network_queue_dedup() {
     Game g{StartMode::Hatched};
-    CHECK(g.networksSeen() == 0);
+    CHECK(g.operatorRecord().networksSeen == 0);
 
     uint8_t a[6]  = {0xAA, 0xBB, 0xCC, 0x00, 0x00, 0x01};
     uint8_t a2[6] = {0xAA, 0xBB, 0xCC, 0x00, 0x00, 0x02};
     CHECK(g.registerNetwork(a, "A"));        // new -> queued
-    CHECK(g.networksSeen() == 0);            // queuing never credits
+    CHECK(g.operatorRecord().networksSeen == 0);            // queuing never credits
     CHECK(!g.registerNetwork(a, "A"));       // already pending -> not re-queued
     CHECK(g.registerNetwork(a2, "A2"));      // differs in one byte -> queued
-    CHECK(g.networksSeen() == 0);
+    CHECK(g.operatorRecord().networksSeen == 0);
 
     // The pending queue is capped, and a FULL queue makes room by evicting its
     // OLDEST unresolved sighting rather than refusing the new one: a backlog the
@@ -76,7 +76,7 @@ void test_register_network_queue_dedup() {
     CHECK(g.networkSightings().pendingCount() == kPendingNetworkQueueCap);   // ...by eviction, not growth
     // `a` was the oldest, so it's what got evicted: it re-queues as a new sighting.
     CHECK(g.registerNetwork(a, "A"));
-    CHECK(g.networksSeen() == 0);                      // none of this ever credits
+    CHECK(g.operatorRecord().networksSeen == 0);                      // none of this ever credits
 }
 
 // Crossing a rank via a real credited network (XP model): a flat Bits lump PER
@@ -86,7 +86,7 @@ void test_register_network_queue_dedup() {
 void test_hacker_rank_up_grants_reward() {
     const int perRank = kHackerRankXpPerRank / kHackerRankXpPerNetwork;
     Game g{StartMode::Hatched};
-    CHECK(g.hackerRank() == 0);
+    CHECK(g.operatorRecord().hackerRank == 0);
 
     // Credit exactly one rank's worth of distinct networks -> one rank up.
     // Each walkToWifiEvent search can pass through OTHER incidental bits-
@@ -95,26 +95,27 @@ void test_hacker_rank_up_grants_reward() {
     // accumulates across iterations, so comparing a running total against a
     // pre-loop baseline would be unreliable. Instead isolate the reward at its
     // source: track the Bits delta across ONLY the specific credit call where
-    // hackerRank() actually changes (before vs. right when that event is
+    // Operator::hackerRank actually changes (before vs. right when that event is
     // reached: resolveNetworkDiscovery's own effects only, still before the
     // unrelated guardian/cache/friendly roll that always follows resolves).
     int rankUpBitsGrant = 0;
-    int prevRank = g.hackerRank();
+    int prevRank = g.operatorRecord().hackerRank;
     for (int i = 0; i < perRank; ++i) {
         uint8_t m[6] = {0x10, 0, 0, 0, 0, static_cast<uint8_t>(i)};
-        const int bitsBefore = g.bits();
+        const int bitsBefore = g.operatorRecord().bits;
         queueAndReachWifiEvent(g, m, "R");
-        if (g.hackerRank() != prevRank) {
-            rankUpBitsGrant += g.bits() - bitsBefore;
-            prevRank = g.hackerRank();
+        if (g.operatorRecord().hackerRank != prevRank) {
+            rankUpBitsGrant += g.operatorRecord().bits - bitsBefore;
+            prevRank = g.operatorRecord().hackerRank;
         }
         resolveWifiEventToIdle(g);
     }
-    CHECK(g.networksSeen() == perRank);
-    CHECK(g.hackerRank() == 1);
+    CHECK(g.operatorRecord().networksSeen == perRank);
+    CHECK(g.operatorRecord().hackerRank == 1);
     // Reward-only: climbing rank does NOT unlock sectors; sector[1] stays LOCKED
     // (gating is sectorCleared[], not rank). Only sector 0 is open.
-    { bool fl[kExplSectors] = {g.sectorCleared(0), g.sectorCleared(1)};
+    { bool fl[kExplSectors] = {g.operatorRecord().world.areaCleared(0),
+                               g.operatorRecord().world.areaCleared(1)};
       CHECK(explSectorOpen(0, fl));
       CHECK(!explSectorOpen(1, fl)); }
     // >= not == : the isolated delta above still spans this ONE credit call's own
@@ -133,21 +134,21 @@ void test_hacker_rank_up_grants_reward() {
 
     // A batch that crosses several ranks at once pays per rank gained: same
     // per-credit isolation, summed across every iteration that actually crosses.
-    const int rank1 = g.hackerRank();
+    const int rank1 = g.operatorRecord().hackerRank;
     int totalRankUpBits = 0;
     int prevRank2 = rank1;
     for (int i = 0; i < 2 * perRank; ++i) {
         uint8_t m[6] = {0x20, 0, 0, 0, static_cast<uint8_t>(i >> 8),
                         static_cast<uint8_t>(i)};
-        const int bitsBefore = g.bits();
+        const int bitsBefore = g.operatorRecord().bits;
         queueAndReachWifiEvent(g, m, "R2");
-        if (g.hackerRank() != prevRank2) {
-            totalRankUpBits += g.bits() - bitsBefore;
-            prevRank2 = g.hackerRank();
+        if (g.operatorRecord().hackerRank != prevRank2) {
+            totalRankUpBits += g.operatorRecord().bits - bitsBefore;
+            prevRank2 = g.operatorRecord().hackerRank;
         }
         resolveWifiEventToIdle(g);
     }
-    const int gained = g.hackerRank() - rank1;
+    const int gained = g.operatorRecord().hackerRank - rank1;
     CHECK(gained == 2);
     CHECK(totalRankUpBits >= kHackerRankUpBitsReward * gained);   // see the >= note above
 }
@@ -475,13 +476,13 @@ void test_network_discovery_repeat_familiar_vs_home_turf() {
     }
     uint8_t rare[6] = {0x71, 0, 0, 0, 0, 0x01};
     walkAndCreditNetwork(g, rare, "Rare");                  // count 1, new -> credited
-    CHECK(g.networksSeen() == 9);
+    CHECK(g.operatorRecord().networksSeen == 9);
 
     // Bump each of the 8 "common" networks to count 2: a repeat while every
     // count is still tied at 1 reads as home-turf (see test_network_ledger_in_top_n's
     // comment), so this loop itself grants nothing; it's just setup.
     for (int i = 0; i < 8; ++i) walkAndCreditNetwork(g, common[i], "Common");
-    CHECK(g.networksSeen() == 9);   // still just the 9 originals: no new credit
+    CHECK(g.operatorRecord().networksSeen == 9);   // still just the 9 originals: no new credit
 
     // Now `rare` (count 1) sits strictly below all 8 "common" networks (count 2).
     // A repeat resolves it as familiar-but-occasional: pet XP + Happiness, no
@@ -493,10 +494,10 @@ void test_network_discovery_repeat_familiar_vs_home_turf() {
     // combat XP), so a raw XP delta can't reliably isolate MY grant across a
     // real walk. Same reasoning for hackerRank/networksSeen: those two ARE
     // exclusively mine (nothing else touches them), so they stay precise checks.
-    const int rank0 = g.hackerRank();
+    const int rank0 = g.operatorRecord().hackerRank;
     queueAndReachWifiEvent(g, rare, "Rare");
-    CHECK(g.networksSeen() == 9);                 // no Hacker Rank credit
-    CHECK(g.hackerRank() == rank0);
+    CHECK(g.operatorRecord().networksSeen == 9);                 // no Hacker Rank credit
+    CHECK(g.operatorRecord().hackerRank == rank0);
     CHECK(std::strstr(g.wifiEvent()->discoveryLine, "FONDLY REMEMBERS") != nullptr);
     resolveWifiEventToIdle(g);
 
@@ -505,7 +506,7 @@ void test_network_discovery_repeat_familiar_vs_home_turf() {
     // no further Hacker Rank movement.
     queueAndReachWifiEvent(g, common[0], "Common");
     CHECK(std::strstr(g.wifiEvent()->discoveryLine, "TIRED OF") != nullptr);
-    CHECK(g.hackerRank() == rank0);
+    CHECK(g.operatorRecord().hackerRank == rank0);
     resolveWifiEventToIdle(g);
 }
 
@@ -556,7 +557,7 @@ void test_network_discovery_empty_queue_costs_nothing_and_summons_a_guardian() {
         } else if (g.nav() == Game::Nav::PostEncounter) {
             g.onButton(press(Button::B));
         } else if (g.nav() == Game::Nav::Idle) {
-            if (!g.exploreActive()) break;   // a lost fight ended the walk: done looking
+            if (!g.exploreWalk().active) break;   // a lost fight ended the walk: done looking
             pingExplore(g);
         } else {
             g.onButton(press(Button::B));
@@ -573,13 +574,13 @@ void test_audit_scan_toggle_persists() {
     MemSaveStore store;
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(!g.netScanEnabled());          // default OFF (authorized-use opt-in)
+        CHECK(!g.settingsRecord().netScan);          // default OFF (authorized-use opt-in)
         g.setNetScanEnabled(true);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // flush the debounced write
     }
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(g.netScanEnabled());           // survived the reboot
+        CHECK(g.settingsRecord().netScan);           // survived the reboot
     }
 }
 
@@ -766,25 +767,25 @@ void test_audit_mode_enforces_scan_dependency() {
     MemSaveStore store;
     Game g(StartMode::Hatched, "paypup", &store);
     CHECK(g.auditMode() == Game::AuditMode::Off);
-    CHECK(!g.netScanEnabled());
+    CHECK(!g.settingsRecord().netScan);
     CHECK(!g.captureEnabled());
 
     // ScanCapture arms both; Scan keeps scan but disarms capture.
     g.setAuditMode(Game::AuditMode::ScanCapture);
     CHECK(g.auditMode() == Game::AuditMode::ScanCapture);
-    CHECK(g.netScanEnabled() && g.captureEnabled());
+    CHECK(g.settingsRecord().netScan && g.captureEnabled());
     g.setAuditMode(Game::AuditMode::Scan);
-    CHECK(g.netScanEnabled() && !g.captureEnabled());
+    CHECK(g.settingsRecord().netScan && !g.captureEnabled());
 
     // Turning scan OFF via the low-level setter also disarms capture (invariant).
     g.setAuditMode(Game::AuditMode::ScanCapture);
     g.setNetScanEnabled(false);
-    CHECK(!g.netScanEnabled() && !g.captureEnabled());
+    CHECK(!g.settingsRecord().netScan && !g.captureEnabled());
     CHECK(g.auditMode() == Game::AuditMode::Off);
 
     // Enabling capture via the low-level setter pulls scan up to match.
     g.setAuditCaptureEnabled(true);
-    CHECK(g.netScanEnabled() && g.captureEnabled());
+    CHECK(g.settingsRecord().netScan && g.captureEnabled());
     CHECK(g.auditMode() == Game::AuditMode::ScanCapture);
 }
 
@@ -799,7 +800,7 @@ void test_audit_legacy_capture_without_scan_normalizes_on_load() {
     MemSaveStore store;
     store.save(serializeSave(a));
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.netScanEnabled());               // pulled up to match capture
+    CHECK(g.settingsRecord().netScan);               // pulled up to match capture
     CHECK(g.captureEnabled());
     CHECK(g.auditMode() == Game::AuditMode::ScanCapture);
 }
@@ -963,19 +964,19 @@ void test_audit_capture_seal_active_from_armed() {
 // known AP again). Mirrors registerNetwork's dedup, on a separate ledger.
 void test_register_handshake_dedup() {
     Game g{StartMode::Hatched};
-    CHECK(g.handshakesSeen() == 0);
+    CHECK(g.operatorRecord().cant.handshakesSeen == 0);
 
     uint8_t a[6]  = {0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x01};
     uint8_t a2[6] = {0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x02};
     CHECK(g.registerHandshake(a));       // new AP -> credited
-    CHECK(g.handshakesSeen() == 1);
+    CHECK(g.operatorRecord().cant.handshakesSeen == 1);
     CHECK(!g.registerHandshake(a));      // same AP -> not re-credited
-    CHECK(g.handshakesSeen() == 1);
+    CHECK(g.operatorRecord().cant.handshakesSeen == 1);
     CHECK(g.registerHandshake(a2));      // different AP -> credited
-    CHECK(g.handshakesSeen() == 2);
+    CHECK(g.operatorRecord().cant.handshakesSeen == 2);
 
     // The handshake ledger is independent of the NETS ledger.
-    CHECK(g.networksSeen() == 0);
+    CHECK(g.operatorRecord().networksSeen == 0);
 }
 
 // At the dedup cap, registerHandshake ROTATES (evicts the oldest BSSID) instead of
@@ -1002,17 +1003,17 @@ void test_register_handshake_rotates_at_cap() {
         bssidFor(i, b);
         CHECK(g.registerHandshake(b));
     }
-    CHECK(g.handshakesSeen() == kHandshakeDedupCap);
+    CHECK(g.operatorRecord().cant.handshakesSeen == kHandshakeDedupCap);
     CHECK(g.handshakeAlreadyCaptured(first));   // still on the set, exactly full
 
     // One more distinct AP rotates the first one out and still credits.
     uint8_t beyond[6];
     bssidFor(kHandshakeDedupCap, beyond);
     CHECK(g.registerHandshake(beyond));
-    CHECK(g.handshakesSeen() == kHandshakeDedupCap + 1);
+    CHECK(g.operatorRecord().cant.handshakesSeen == kHandshakeDedupCap + 1);
     CHECK(!g.handshakeAlreadyCaptured(first));  // rotated out
     CHECK(g.registerHandshake(first));          // and so creditable afresh
-    CHECK(g.handshakesSeen() == kHandshakeDedupCap + 2);
+    CHECK(g.operatorRecord().cant.handshakesSeen == kHandshakeDedupCap + 2);
 }
 
 // The core "leave the house and come home" requirement, for SHAKES: the
@@ -1030,17 +1031,17 @@ void test_audit_ledgers_persist_no_recredit() {
         g.setAuditCaptureEnabled(true);
         CHECK(g.registerHandshake(shake));
         g.tick(kAuditHotBroadcastMs + 1);         // the flag banks (game_flag.cpp)
-        CHECK(g.handshakesSeen() == 1);
+        CHECK(g.operatorRecord().cant.handshakesSeen == 1);
         g.tick(kAuditHotBroadcastMs + kSaveAutosaveMs + kHeartbeatMs);   // flush the write
     }
     {
         Game g(StartMode::Hatched, "paypup", &store);
         // The counter survived the reboot...
-        CHECK(g.handshakesSeen() == 1);
+        CHECK(g.operatorRecord().cant.handshakesSeen == 1);
         // ...and the dedup ledger came back with it: coming home past the same
         // AP grants NO new credit.
         CHECK(!g.registerHandshake(shake));
-        CHECK(g.handshakesSeen() == 1);
+        CHECK(g.operatorRecord().cant.handshakesSeen == 1);
     }
 }
 
@@ -1120,7 +1121,7 @@ void test_handshake_already_captured_query() {
 
     CHECK(!g.handshakeAlreadyCaptured(a));
     CHECK(!g.handshakeAlreadyCaptured(b));
-    CHECK(g.handshakesSeen() == 0);
+    CHECK(g.operatorRecord().cant.handshakesSeen == 0);
 
     CHECK(g.registerHandshake(a));             // credits `a`
     CHECK(g.handshakeAlreadyCaptured(a));       // now reports captured
@@ -1128,12 +1129,12 @@ void test_handshake_already_captured_query() {
 
     // Querying is side-effect-free: repeating it doesn't change SHAKES or the
     // inventory (no reward re-fires from a query alone).
-    const int shakes = g.handshakesSeen();
+    const int shakes = g.operatorRecord().cant.handshakesSeen;
     const int cacheBefore = g.inventory().count("sealed_cache_uncommon") +
                             g.inventory().count("sealed_cache_rare") +
                             g.inventory().count("sealed_cache_epic");
     for (int i = 0; i < 5; ++i) CHECK(g.handshakeAlreadyCaptured(a));
-    CHECK(g.handshakesSeen() == shakes);
+    CHECK(g.operatorRecord().cant.handshakesSeen == shakes);
     CHECK(g.inventory().count("sealed_cache_uncommon") +
           g.inventory().count("sealed_cache_rare") +
           g.inventory().count("sealed_cache_epic") == cacheBefore);

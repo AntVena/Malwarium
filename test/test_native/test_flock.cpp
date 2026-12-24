@@ -233,7 +233,7 @@ inline bool reachGuardianFight(Game& g) {
         if (g.nav() == Game::Nav::Shiboleet) g.onButton(press(Button::B));
         if (g.nav() == Game::Nav::ShiboleetVerdict) g.onButton(press(Button::B));
         if (g.nav() == Game::Nav::Combat) return true;   // a wrong answer got there too
-        if (!g.exploreActive()) enterWalk(g);
+        if (!g.exploreWalk().active) enterWalk(g);
     }
     return false;
 }

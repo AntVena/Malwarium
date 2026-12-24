@@ -83,12 +83,12 @@ void test_dive_loadout_stands() {
         g.offerThenDive();
         g.onButton(press(Button::A));              // BELL
         tapB(g);                                   // NONE -> BEST
-        CHECK(g.diveLoadout().bell.kind == DivePickKind::Best);
+        CHECK(g.operatorRecord().dive.bell.kind == DivePickKind::Best);
         g.onButton(press(Button::A));              // DEVICE
         tapB(g);                                   // NONE -> BEST
         tapB(g);                                   // BEST -> the module
-        CHECK(g.diveLoadout().device.kind == DivePickKind::Item);
-        CHECK(std::strcmp(g.diveLoadout().device.item->id, "deep_learning_module") == 0);
+        CHECK(g.operatorRecord().dive.device.kind == DivePickKind::Item);
+        CHECK(std::strcmp(g.operatorRecord().dive.device.item->id, "deep_learning_module") == 0);
         tapC(g);                                   // backing out keeps the picks
         CHECK(!g.inDeepWebDive());
         CHECK(g.inventory().count("kernel_bell") == 2);
@@ -111,9 +111,9 @@ void test_dive_loadout_stands() {
         g.tick(kSaveAutosaveMs + kHeartbeatMs);
     }
     Game g2(StartMode::Hatched, "bruinforce", &store);
-    CHECK(g2.diveLoadout().bell.kind == DivePickKind::Best);
-    CHECK(g2.diveLoadout().device.kind == DivePickKind::Item);
-    CHECK(std::strcmp(g2.diveLoadout().device.item->id, "deep_learning_module") == 0);
+    CHECK(g2.operatorRecord().dive.bell.kind == DivePickKind::Best);
+    CHECK(g2.operatorRecord().dive.device.kind == DivePickKind::Item);
+    CHECK(std::strcmp(g2.operatorRecord().dive.device.item->id, "deep_learning_module") == 0);
 }
 
 // AUTO-REDIVE: a dive lost with it on starts the next one, geared by the loadout, as the
@@ -129,12 +129,12 @@ void test_auto_redive() {
             g.offerThenDive();
             for (int i = 0; i < 3; ++i) g.onButton(press(Button::A));
             tapB(g);                               // AUTO-REDIVE on
-            CHECK(g.diveLoadout().autoRedive);
+            CHECK(g.operatorRecord().dive.autoRedive);
             tapC(g);
         }
         g.livePet().armed.deepWebStartDepth = 4096;
         g.startDeepWebDive();
-        CHECK(g.exploreStreak() == 4096);
+        CHECK(g.exploreWalk().streak == 4096);
         for (int i = 0; i < 400 && g.nav() != Game::Nav::Combat; ++i) {
             if (g.nav() == Game::Nav::Idle) pingExplore(g);
             else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) tapC(g);
@@ -147,19 +147,19 @@ void test_auto_redive() {
         for (int i = 0; i < 200 && g.nav() == Game::Nav::Combat; ++i) g.tick(t += kHeartbeatMs);
         CHECK(g.combat().lostOrDrawn());
         CHECK(g.nav() == Game::Nav::PostEncounter);
-        CHECK(!g.exploreActive());
+        CHECK(!g.exploreWalk().active);
         g.onButton(press(Button::B));              // close the readout
         CHECK(g.nav() == Game::Nav::Idle);
         CHECK(g.inDeepWebDive() == on);
-        if (on) CHECK(g.exploreStreak() == 0);     // a fresh dive, no bell armed
+        if (on) CHECK(g.exploreWalk().streak == 0);     // a fresh dive, no bell armed
     }
     {
         Game g = divingReadyGame();
         g.startDeepWebDive();
-        CHECK(!g.diveLoadout().autoRedive);
+        CHECK(!g.operatorRecord().dive.autoRedive);
         g.toggleAutoRedive();
-        CHECK(g.diveLoadout().autoRedive);
-        CHECK(g.autoProgress());                   // the walk's own AUTO is untouched
+        CHECK(g.operatorRecord().dive.autoRedive);
+        CHECK(g.operatorRecord().autoProgress);  // the walk's own AUTO is untouched
     }
 }
 
@@ -219,10 +219,10 @@ void test_egg_offers_the_accelerator() {
         CHECK(g.inventory().count("boot_accelerator") == 1);   // the starting kit
         g.tick(1000);
         CHECK(g.nav() == Game::Nav::ItemOffer);
-        const uint32_t before = g.bootHatchRemainMs();
+        const uint32_t before = g.petRecord().bootHatchRemainMs;
         tapB(g);
         CHECK(g.inventory().count("boot_accelerator") == 0);
-        CHECK(g.bootHatchRemainMs() == before - 10u * 60u * 1000u);
+        CHECK(g.petRecord().bootHatchRemainMs == before - 10u * 60u * 1000u);
         CHECK(g.nav() == Game::Nav::Idle);
     }
     {

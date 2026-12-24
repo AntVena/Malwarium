@@ -52,7 +52,7 @@ const ItemDef* Game::rollLootEntry(const LootEntry* pool, int poolSize) {
         // worth nothing at all: once its set is in, the chip leaves the pool instead of
         // costing a draw that could have been a prize (content_themes.h).
         if (const ThemeDef* t = themeForChip(e.id))
-            if (t->earnedById && itemCollected(t->earnedById)) return 0;
+            if (t->earnedById && op_.shelves.itemCollected(t->earnedById)) return 0;
         if (e.weight > 0) return e.weight;
         const ItemDef* d = registry_.item(e.id);
         return d ? itemDropWeight(*d) : 0;

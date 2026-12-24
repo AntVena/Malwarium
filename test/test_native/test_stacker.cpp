@@ -301,13 +301,13 @@ void test_stacker_win_credits_the_tally_and_the_shape_rows() {
     // full width. That is the perfect board, and NOT the narrow one.
     Game g{StartMode::Hatched};
     g.model().setFragmentation(60);
-    CHECK(g.stackerWins() == 0);
+    CHECK(g.operatorRecord().tallies.stackerWins == 0);
     startPlayedMaint(g, MaintKind::Av, ArcadeGameKind::Stacker);
     CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
     CHECK(g.stacker().won());
     CHECK(g.stacker().width() == kStackerStartWidth);
     g.onButton(press(Button::B));                   // park -> finish
-    CHECK(g.stackerWins() == 1);
+    CHECK(g.operatorRecord().tallies.stackerWins == 1);
     CHECK(g.hasAchievement(ach::kPerfectDefrag));
     CHECK(!g.hasAchievement(ach::kHangingByABit));
 
@@ -321,7 +321,7 @@ void test_stacker_win_credits_the_tally_and_the_shape_rows() {
     CHECK(n.stacker().won());
     CHECK(n.stacker().width() == 1);
     n.onButton(press(Button::B));
-    CHECK(n.stackerWins() == 1);
+    CHECK(n.operatorRecord().tallies.stackerWins == 1);
     CHECK(n.hasAchievement(ach::kHangingByABit));
     CHECK(!n.hasAchievement(ach::kPerfectDefrag));
 }
@@ -354,7 +354,7 @@ void test_stacker_short_board_pays_what_it_stacked_and_costs_nothing() {
     CHECK(g.model().fragmentation() == 60 - worth);     // paid for, just not much
     CHECK(g.model().careMistakes() == mistakes);        // no failure, so no mistake
     CHECK(g.model().hasGhost() && g.model().debuffs() == 2);   // no process cleaned
-    CHECK(g.stackerWins() == 0);                        // the tally counts CLEARED boards
+    CHECK(g.operatorRecord().tallies.stackerWins == 0);  // the tally counts CLEARED boards
 
     // Building is worth it even breached: the same wall built higher is worth more,
     // up to the cap a full scan takes. On EASY, so the cap is not reached first.
@@ -419,7 +419,7 @@ void test_stacker_stopping_early_banks_the_board() {
     tapC(g);
     CHECK(g.model().fragmentation() == 70 - worth);
     CHECK(g.model().careMistakes() == 0);
-    CHECK(g.stackerWins() == 0);
+    CHECK(g.operatorRecord().tallies.stackerWins == 0);
 }
 
 // The action screen's A cycle: past the fixed variants onto the PLAYED row at EASY, up
@@ -437,11 +437,11 @@ void test_maint_played_variant_walks_the_dial() {
     CHECK(d.maintScreen().difficulty() == ArcadeDifficulty::Medium);
     d.onButton(press(Button::A));
     CHECK(d.maintScreen().difficulty() == ArcadeDifficulty::Hard);
-    const int before = d.bits();
+    const int before = d.operatorRecord().bits;
     d.onButton(press(Button::B));
     CHECK(d.nav() == (kDefragPlayedGame == ArcadeGameKind::Stacker ? Game::Nav::Stacker
                                                                    : Game::Nav::Fragger));
-    CHECK(d.bits() < before);                           // the entry was charged
+    CHECK(d.operatorRecord().bits < before);                           // the entry was charged
 
     // One more A from HARD wraps to QUICK, which rolls rather than plays.
     Game q{StartMode::Hatched};
@@ -481,7 +481,7 @@ void test_maint_answers_refusals_in_order() {
     g.onButton(press(Button::B));                       // open DEFRAG
     CHECK(g.maintAnswer(MaintKind::Defrag, MaintMethod::Quick) == MaintAnswer::NothingToDo);
     g.onButton(press(Button::B));
-    CHECK(g.bits() == 1000 && g.maintRun() == nullptr);
+    CHECK(g.operatorRecord().bits == 1000 && g.maintRun() == nullptr);
 }
 
 // A MAINT process is a run from B on the action page until its outcome is dismissed:
@@ -541,7 +541,7 @@ void test_played_maint_engines_are_interchangeable() {
 
     Game d{StartMode::Hatched};
     d.model().setFragmentation(100);
-    const int bits = d.bits();
+    const int bits = d.operatorRecord().bits;
     startPlayedMaint(d, MaintKind::Defrag, ArcadeGameKind::Stacker, ArcadeDifficulty::Easy);
     CHECK(d.nav() == Game::Nav::Stacker);
     // Three rows then a miss: a board short of the top, so no achievement pays Bits of
@@ -551,7 +551,7 @@ void test_played_maint_engines_are_interchangeable() {
     const int blocks = d.stacker().blocks();
     d.onButton(press(Button::B));
     CHECK(d.model().fragmentation() == 100 - blocks * kPlayFragPerUnit);
-    CHECK(d.bits() == bits);                            // no Bits unit, so no Bits
+    CHECK(d.operatorRecord().bits == bits);                            // no Bits unit, so no Bits
 }
 
 // The counting ladder rides the ordinary sweep, like every other counted series, and the
@@ -574,7 +574,7 @@ void test_stacker_wins_ladder_sweeps_and_persists() {
     CHECK(out.op.stackerWins == 10);
     MemSaveStore store; store.save(serializeSave(a));
     Game loaded(StartMode::Hatched, "paypup", &store);
-    CHECK(loaded.stackerWins() == 10);
+    CHECK(loaded.operatorRecord().tallies.stackerWins == 10);
 }
 
 // The ROLLED/BOUGHT defrag seam, which the played one deliberately does not share: a
@@ -830,7 +830,7 @@ void test_save_v39_raised_tally_roundtrip() {
     CHECK(out.op.raisedCreatures.size() == 2);
     Game g2(StartMode::Hatched, "paypup", &store);   // hatchedCreature ignored
     CHECK(g2.pet() && std::strcmp(g2.pet()->id, "malbear") == 0);
-    CHECK(g2.creatureRaised("pingcub"));               // nothing HOLDS pingcub
+    CHECK(g2.operatorRecord().shelves.creatureRaised("pingcub"));  // nothing HOLDS pingcub
     CHECK(g2.speciesRaised() == 2);
 }
 
@@ -851,12 +851,12 @@ void test_full_pedia_achievement_reads_the_raised_tally() {
     MemSaveStore store; store.save(serializeSave(a));
     Game g(StartMode::Hatched, "pingcub", &store);
     CHECK(!g.hasAchievement("FULL_PEDIA_L1"));
-    CHECK(!g.creatureRaised("malbear"));
+    CHECK(!g.operatorRecord().shelves.creatureRaised("malbear"));
 
     g.forceEvolution();                         // pingcub -> malbear: the last one
     uint32_t t = 0; advanceToReveal(g, t);
     g.onButton(press(Button::B));
-    CHECK(g.creatureRaised("malbear"));
+    CHECK(g.operatorRecord().shelves.creatureRaised("malbear"));
     g.tick(t += kAchSweepIntervalMs);      // the sweep is what unlocks it
     CHECK(g.hasAchievement("FULL_PEDIA_L1"));
 }

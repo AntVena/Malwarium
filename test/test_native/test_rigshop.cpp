@@ -61,9 +61,9 @@ void test_explore_arm_returns_to_idle() {
     Game g{StartMode::Hatched};
     enterWalk(g);
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.exploreActive());
-    CHECK(g.exploreSector() == 0);
-    CHECK(g.exploreStreak() == 0);
+    CHECK(g.exploreWalk().active);
+    CHECK(g.exploreWalk().sector == 0);
+    CHECK(g.exploreWalk().streak == 0);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));   // the badge draws over the habitat
@@ -72,11 +72,11 @@ void test_explore_arm_returns_to_idle() {
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::ExploreControl);
     tapC(g);                       // C backs out, walk untouched
-    CHECK(g.nav() == Game::Nav::Idle && g.exploreActive());
+    CHECK(g.nav() == Game::Nav::Idle && g.exploreWalk().active);
     stopExplore(g);                                     // ...the STOP row does cancel it
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(!g.exploreActive());
-    CHECK(g.exploreStreak() == 0);
+    CHECK(!g.exploreWalk().active);
+    CHECK(g.exploreWalk().streak == 0);
 }
 
 // A guaranteed explore step types a wild encounter among its outcomes. In
@@ -118,7 +118,7 @@ void test_bandwidth_farming_resource() {
     {
         Game g{StartMode::Hatched};
         walkToEncounter(g);
-        const int S = g.exploreSector(), U = g.exploreSub();
+        const int S = g.exploreWalk().sector, U = g.exploreWalk().sub;
         g.liveOperator().world.subCleared[S][U] = true;
         const int bw0 = g.bandwidth();
         CHECK(bw0 == kBandwidthMax);                   // fresh pool
@@ -129,7 +129,7 @@ void test_bandwidth_farming_resource() {
     {
         Game g{StartMode::Hatched};
         walkToEncounter(g);
-        const int S = g.exploreSector(), U = g.exploreSub();
+        const int S = g.exploreWalk().sector, U = g.exploreWalk().sub;
         g.liveOperator().world.subCleared[S][U] = true;
         g.setBandwidth(0);
         const int frag0 = g.petRecord().model.fragmentation();
@@ -239,20 +239,22 @@ void test_hacker_face_toggle() {
 void test_hacker_shop_bandwidth_upgrade() {
     Game g{StartMode::Hatched};
     const int cap0 = g.bandwidthMax();
-    const int cost0 = g.bandwidthUpgradeCost();
+    const int cost0 = g.operatorRecord().rig.costFor(kRigRowBandwidth);
     CHECK(cost0 == kBandwidthUpgradeBaseCost);          // first purchase = base price
     g.liveOperator().bits = cost0 + 10;
 
     g.buyRigUpgrade(kRigRowBandwidth);
-    CHECK(g.bwUpgradeCount() == 1);
+    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == 1);
     CHECK(g.bandwidthMax() == cap0 + kBandwidthUpgradeStep);
-    CHECK(g.bits() == 10);                              // Bits deducted
-    CHECK(g.bandwidthUpgradeCost() == cost0 + kBandwidthUpgradeCostStep);  // price climbs
+    CHECK(g.operatorRecord().bits == 10);                              // Bits deducted
+    // price climbs
+    CHECK(g.operatorRecord().rig.costFor(kRigRowBandwidth) == cost0 + kBandwidthUpgradeCostStep);
 
     // Now broke → a second buy is inert (no cap change, no Bits change).
     const int cap1 = g.bandwidthMax();
     g.buyRigUpgrade(kRigRowBandwidth);
-    CHECK(g.bwUpgradeCount() == 1 && g.bandwidthMax() == cap1 && g.bits() == 10);
+    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == 1 && g.bandwidthMax() == cap1 &&
+          g.operatorRecord().bits == 10);
 }
 
 // The Link Aggregator (Rig Shop n): a regen tick pays a percentage of the SPENT pool
@@ -281,7 +283,7 @@ void test_rig_link_aggregator_regen() {
     g.liveOperator().bits = kLinkAggregatorCost + 7;
     g.buyRigUpgrade(kRigRowLinkAggregator);
     CHECK(g.linkAggregatorUnlocked());
-    CHECK(g.bits() == 7);                                    // Bits deducted
+    CHECK(g.operatorRecord().bits == 7);                                    // Bits deducted
     CHECK(!g.operatorRecord().rig.offered(kRigRowLinkAggregator));         // ...and nothing left to buy
     g.setBandwidth(cap - 200);
     CHECK(g.bandwidthRegenAmount() == 2);
@@ -310,7 +312,7 @@ namespace {
 // that wants the PET face back has to put both down first. Private to this unit: the
 // SERVICES gate is the only one that crosses between the two mid-test.
 void backToPetFace(Game& g) {
-    if (g.exploreActive() && g.nav() == Game::Nav::Idle) stopExplore(g);
+    if (g.exploreWalk().active && g.nav() == Game::Nav::Idle) stopExplore(g);
     // C backs out of a submenu, but on a CAROUSEL it only steps the cursor, so the
     // way off the Hacker face is the same A+C chord that reached it, which lands on
     // the pet face at idle.
@@ -397,14 +399,14 @@ void test_rig_services_switchboard() {
 
         g.liveOperator().bits = 9999;
         g.model().setFragmentation(100);
-        const int bits0 = g.bits();
+        const int bits0 = g.operatorRecord().bits;
         g.returnToExplore();
-        CHECK(g.model().fragmentation() == 100 && g.bits() == bits0);
+        CHECK(g.model().fragmentation() == 100 && g.operatorRecord().bits == bits0);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);     // autosave the mask
     }
     // The switch survives the reboot, and the service it stopped is still stopped.
     Game g2(StartMode::Hatched, "paypup", &store);
-    CHECK(g2.diskMaintenanceLevel() == 1);
+    CHECK(g2.operatorRecord().rig.level[kRigRowDiskMaintenance] == 1);
     CHECK(!g2.operatorRecord().rig.featureActive(kRigRowDiskMaintenance));
     CHECK(g2.operatorRecord().rig.featureActive(kRigRowAutoBackup));
 }
@@ -474,26 +476,26 @@ void test_rig_disk_maintenance_thresholds() {
     Game g{StartMode::Hatched};
     g.liveOperator().bits = kDiskMaintenanceBuyStart;
     g.buyRigUpgrade(kRigRowDiskMaintenance);
-    CHECK(g.diskMaintenanceLevel() == 1);
+    CHECK(g.operatorRecord().rig.level[kRigRowDiskMaintenance] == 1);
 
     // One under the tier's threshold: nothing runs, nothing is charged.
     g.liveOperator().bits = 9999;
     g.model().setFragmentation(kDiskMaintenanceThreshold[0] - 1);
-    int bits0 = g.bits();
+    int bits0 = g.operatorRecord().bits;
     g.returnToExplore();
     CHECK(g.model().fragmentation() == kDiskMaintenanceThreshold[0] - 1);
-    CHECK(g.bits() == bits0);
+    CHECK(g.operatorRecord().bits == bits0);
 
     // At it, the auto-defrag runs: guaranteed clean, billed at the tier's multiple of
     // this pet's own defrag price, and counted on the same tally that price climbs with.
     g.model().setFragmentation(kDiskMaintenanceThreshold[0]);
     const int runCost = g.defragCost() * kDiskMaintenanceCostMult[0];
-    bits0 = g.bits();
-    const int defrags0 = g.defragCount();
+    bits0 = g.operatorRecord().bits;
+    const int defrags0 = g.petRecord().defragCount;
     g.returnToExplore();
     CHECK(g.model().fragmentation() == kDiskMaintenanceThreshold[0] - kDefragReduction);
-    CHECK(g.bits() == bits0 - runCost);
-    CHECK(g.defragCount() == defrags0 + 1);
+    CHECK(g.operatorRecord().bits == bits0 - runCost);
+    CHECK(g.petRecord().defragCount == defrags0 + 1);
 }
 
 // the shared rigUpgradeCost curve engine (tunables.h). Pure-function
@@ -546,15 +548,15 @@ void test_hacker_shop_rack_slot_upgrade() {
     Game g{StartMode::Hatched};
     const int base = g.rackSlots();
     const int first = rigUpgradeCost(kRackSlotUpgradeStart, 0, RigCostCurve::kLogStepHalf);
-    CHECK(g.rackSlotUpgradeCost() == first);
+    CHECK(g.operatorRecord().rig.costFor(kRigRowRackSlot) == first);
     g.liveOperator().bits = 0;
     g.buyRigUpgrade(kRigRowRackSlot);
-    CHECK(g.rackSlots() == base && g.bits() == 0);          // broke → inert
+    CHECK(g.rackSlots() == base && g.operatorRecord().bits == 0);          // broke → inert
 
     g.liveOperator().bits = first + 5;
     g.buyRigUpgrade(kRigRowRackSlot);
-    CHECK(g.rackSlots() == base + 1 && g.bits() == 5);      // +1 slot, Bits deducted
-    CHECK(g.rackSlotUpgradeCost() ==
+    CHECK(g.rackSlots() == base + 1 && g.operatorRecord().bits == 5);      // +1 slot, Bits deducted
+    CHECK(g.operatorRecord().rig.costFor(kRigRowRackSlot) ==
           rigUpgradeCost(kRackSlotUpgradeStart, 1, RigCostCurve::kLogStepHalf));
 
     // The shelf a full ladder buys is what the ARCH is SIZED for, and the cumulative
@@ -568,7 +570,7 @@ void test_hacker_shop_rack_slot_upgrade() {
 
     g.liveOperator().bits = 100000000;
     for (int i = 0; i < kRackSlotUpgradeMax + 2; ++i) g.buyRigUpgrade(kRigRowRackSlot);
-    CHECK(g.rackSlotUpgradeCount() == kRackSlotUpgradeMax);       // capped (MAXED)
+    CHECK(g.operatorRecord().rig.level[kRigRowRackSlot] == kRackSlotUpgradeMax);  // capped (MAXED)
     CHECK(g.rackSlots() == base + kRackSlotUpgradeMax);
 }
 
@@ -582,7 +584,7 @@ void test_hacker_shop_scraping_and_datamining_bonus() {
 
     g.liveOperator().bits = 1000000;
     for (int i = 0; i < 3; ++i) g.buyRigUpgrade(kRigRowScraping);
-    CHECK(g.scrapingClusterLevel() == 3);
+    CHECK(g.operatorRecord().rig.level[kRigRowScraping] == 3);
     CHECK(g.combatBitsBonusPct() == 3 * kScrapingClusterPctPerLevel);
     CHECK(g.applyCombatBitsBonus(100) == 100 + 100 * g.combatBitsBonusPct() / 100);
     CHECK(g.cacheBitsBonusPct() == 0);                      // untouched by the other track
@@ -592,7 +594,7 @@ void test_hacker_shop_scraping_and_datamining_bonus() {
     CHECK(g.applyCombatBitsBonus(10) == 10 + 1);            // 10 * 6% = 0.6 -> would floor to 0
 
     for (int i = 0; i < 2; ++i) g.buyRigUpgrade(kRigRowDataMining);
-    CHECK(g.dataMiningLevel() == 2);
+    CHECK(g.operatorRecord().rig.level[kRigRowDataMining] == 2);
     CHECK(g.cacheBitsBonusPct() == 2 * kDataMiningPctPerLevel);
     CHECK(g.applyCacheBitsBonus(100) == 100 + 100 * g.cacheBitsBonusPct() / 100);
     const int commonBits = ContentRegistry::embedded().item("sealed_cache_common")->cache.bits;
@@ -603,7 +605,8 @@ void test_hacker_shop_scraping_and_datamining_bonus() {
     Game g2{StartMode::Hatched};
     g2.liveOperator().bits = 1000000;
     g2.buyRigUpgrade(kRigRowDataMining);
-    CHECK(g2.dataMiningLevel() == 1 && g2.cacheBitsBonusPct() == kDataMiningPctPerLevel);
+    CHECK(g2.operatorRecord().rig.level[kRigRowDataMining] == 1 &&
+          g2.cacheBitsBonusPct() == kDataMiningPctPerLevel);
     CHECK(g2.applyCacheBitsBonus(commonBits) == commonBits + 1);
 }
 
@@ -615,44 +618,45 @@ void test_hacker_shop_frag_reducer() {
     CHECK(g.fragAmountTier() == 0);
     g.liveOperator().bits = 0;
     g.buyRigUpgrade(kRigRowFragReduce);
-    CHECK(g.fragAmountTier() == 0 && g.bits() == 0);        // broke → inert
+    CHECK(g.fragAmountTier() == 0 && g.operatorRecord().bits == 0);        // broke → inert
     g.liveOperator().bits = kFragReducerStart + 5;
     g.buyRigUpgrade(kRigRowFragReduce);
-    CHECK(g.fragAmountTier() == 1 && g.bits() == 5);        // tier up, Bits deducted
+    CHECK(g.fragAmountTier() == 1 && g.operatorRecord().bits == 5);        // tier up, Bits deducted
     g.liveOperator().bits = 100000;
     for (int i = 0; i < 10; ++i) g.buyRigUpgrade(kRigRowFragReduce);
     CHECK(g.fragAmountTier() == kFragReducerMaxTier);       // capped (MAXED)
-    const int spent = 100000 - g.bits();
+    const int spent = 100000 - g.operatorRecord().bits;
     g.buyRigUpgrade(kRigRowFragReduce);                                // MAXED → inert, no spend
-    CHECK(100000 - g.bits() == spent);
+    CHECK(100000 - g.operatorRecord().bits == spent);
     // The wired combat effect: the effective frag cap is reduced by the tier.
     CHECK(kBattleFatigueFragMax - static_cast<int>(g.fragAmountTier()) < kBattleFatigueFragMax);
 }
 
 // j/k. Passive XP Farming + its XP Farming Window: buying the rate row pays
-// hungerXpRateLevel() XP per hunger point lost while Hunger stays above
+// RigAccount::level XP per hunger point lost while Hunger stays above
 // hungerXpThreshold(), and buying the window row lowers that threshold so more
 // of a decay step counts. Every case below stays well under kLevelXpBase (100)
-// so combatXp() is a direct, un-rolled-over read. The two tracks are
+// so Pet::xp is a direct, un-rolled-over read. The two tracks are
 // independent Rig Shop rows.
 void test_hacker_shop_hunger_xp_farming() {
     Game g{StartMode::Hatched};
-    CHECK(g.hungerXpRateLevel() == 0 && g.hungerXpThreshold() == kHungerXpBaseThreshold);
+    CHECK(g.operatorRecord().rig.level[kRigRowHungerXpRate] == 0 &&
+          g.hungerXpThreshold() == kHungerXpBaseThreshold);
 
     // No rate bought yet: hunger decay pays nothing, even a lot of it.
     g.model().setHunger(100);
     g.tickHungerAndAwardXp(60u * 60u * 1000u * 20u);           // plenty of decay steps
-    CHECK(g.combatXp() == 0 && g.combatLevel() == 0);     // rate 0 → no XP
+    CHECK(g.petRecord().xp == 0 && g.petRecord().level == 0);     // rate 0 → no XP
 
     // Buy 2 levels of the rate row: hunger 100 -> 95 (5 points) all sit above the
     // default 90%% threshold, so all 5 count at 2 XP/point = 10 XP.
     Game g2{StartMode::Hatched};
     g2.liveOperator().bits = 1000000;
     for (int i = 0; i < 2; ++i) g2.buyRigUpgrade(kRigRowHungerXpRate);
-    CHECK(g2.hungerXpRateLevel() == 2);
+    CHECK(g2.operatorRecord().rig.level[kRigRowHungerXpRate] == 2);
     g2.model().setHunger(100);
     g2.tickHungerAndAwardXp(kHungerMinutesPerPoint * 60u * 1000u * 5u);  // 5 hunger points lost
-    CHECK(g2.combatXp() == 5 * 2 && g2.combatLevel() == 0);
+    CHECK(g2.petRecord().xp == 5 * 2 && g2.petRecord().level == 0);
 
     // Drop hunger to sit right at the threshold band: only points ABOVE 90 count.
     Game g3{StartMode::Hatched};
@@ -661,7 +665,7 @@ void test_hacker_shop_hunger_xp_farming() {
     g3.model().setHunger(93);
     g3.tickHungerAndAwardXp(kHungerMinutesPerPoint * 60u * 1000u * 10u);  // 93 -> 83
     // Only 93..91 (3 points) sit above the 90 threshold.
-    CHECK(g3.combatXp() == 3 * 1 && g3.model().hunger() == 83);
+    CHECK(g3.petRecord().xp == 3 * 1 && g3.model().hunger() == 83);
 
     // Buying the window row lowers the threshold: more of the same decay counts.
     Game g4{StartMode::Hatched};
@@ -673,7 +677,7 @@ void test_hacker_shop_hunger_xp_farming() {
     g4.tickHungerAndAwardXp(kHungerMinutesPerPoint * 60u * 1000u * 10u);  // 93 -> 83
     // max(hungerAfter=83, threshold=85) = 85, so 93-85 = 8 points count: more
     // than g3's 3 (whose threshold, 90, sat above hungerAfter).
-    CHECK(g4.combatXp() == 8 * 1);
+    CHECK(g4.petRecord().xp == 8 * 1);
 }
 
 // l/m. Well-Fed XP Boost + its XP Boost Window: the %% bonus only applies while
@@ -721,7 +725,7 @@ void test_hacker_shop_combat_xp_boost() {
     CHECK(g2.combat().outcome() == Combat::Outcome::Win);
     g2.onButton(press(Button::B));                            // dismiss -> reward granted
     const int expectedXp = kSimXpReward + std::max(1, kSimXpReward * (3 * kCombatXpPctPerLevel) / 100);
-    CHECK(g2.combatXp() == expectedXp);
+    CHECK(g2.petRecord().xp == expectedXp);
 }
 
 // c. The Hacker-SHOP "Reduce Explore Frag TRIGGER %" upgrade: broke → inert,
@@ -732,18 +736,18 @@ void test_hacker_shop_frag_trigger() {
     CHECK(g.fragTriggerTier() == 0);
     g.liveOperator().bits = 0;
     g.buyRigUpgrade(kRigRowFragTrigger);
-    CHECK(g.fragTriggerTier() == 0 && g.bits() == 0);      // broke → inert
+    CHECK(g.fragTriggerTier() == 0 && g.operatorRecord().bits == 0);      // broke → inert
     g.liveOperator().bits = kFragTriggerStart + 5;
     g.buyRigUpgrade(kRigRowFragTrigger);
-    CHECK(g.fragTriggerTier() == 1 && g.bits() == 5);      // tier up, Bits deducted
+    CHECK(g.fragTriggerTier() == 1 && g.operatorRecord().bits == 5);      // tier up, Bits deducted
     // The wired combat effect: the effective trigger chance now drops below baseline.
     CHECK(kFragTriggerReducedPct[g.fragTriggerTier() - 1] < kBattleFatigueChancePct);
     g.liveOperator().bits = 1000000;
     for (int i = 0; i < 20; ++i) g.buyRigUpgrade(kRigRowFragTrigger);
     CHECK(g.fragTriggerTier() == kFragTriggerMaxTier);     // capped (MAXED)
-    const int spent = 1000000 - g.bits();
+    const int spent = 1000000 - g.operatorRecord().bits;
     g.buyRigUpgrade(kRigRowFragTrigger);                               // MAXED → inert, no spend
-    CHECK(1000000 - g.bits() == spent);
+    CHECK(1000000 - g.operatorRecord().bits == spent);
 }
 
 // d. The Hacker SHOP "ITEMS Type-Tabs" one-time unlock: a buy spends Bits
@@ -754,13 +758,14 @@ void test_hacker_shop_item_tabs_buy() {
     CHECK(!g.itemTabsUnlocked());
     g.liveOperator().bits = kShopItemTabsCost - 1;
     g.buyRigUpgrade(kRigRowItemTabs);
-    CHECK(!g.itemTabsUnlocked() && g.bits() == kShopItemTabsCost - 1);   // broke -> inert
+    // broke -> inert
+    CHECK(!g.itemTabsUnlocked() && g.operatorRecord().bits == kShopItemTabsCost - 1);
     g.liveOperator().bits = kShopItemTabsCost + 7;
     g.buyRigUpgrade(kRigRowItemTabs);
-    CHECK(g.itemTabsUnlocked() && g.bits() == 7);            // bought, Bits deducted
+    CHECK(g.itemTabsUnlocked() && g.operatorRecord().bits == 7);            // bought, Bits deducted
     g.liveOperator().bits = 9999;
     g.buyRigUpgrade(kRigRowItemTabs);                                    // already OWNED -> inert
-    CHECK(g.bits() == 9999);
+    CHECK(g.operatorRecord().bits == 9999);
 }
 
 // e. The Hacker SHOP "VAULT Bulk-Open" one-time unlock: same shape as
@@ -770,13 +775,13 @@ void test_hacker_shop_bulk_open_buy() {
     CHECK(!g.bulkOpenUnlocked());
     g.liveOperator().bits = kShopBulkOpenCost - 1;
     g.buyRigUpgrade(kRigRowBulkOpen);
-    CHECK(!g.bulkOpenUnlocked() && g.bits() == kShopBulkOpenCost - 1);
+    CHECK(!g.bulkOpenUnlocked() && g.operatorRecord().bits == kShopBulkOpenCost - 1);
     g.liveOperator().bits = kShopBulkOpenCost + 3;
     g.buyRigUpgrade(kRigRowBulkOpen);
-    CHECK(g.bulkOpenUnlocked() && g.bits() == 3);
+    CHECK(g.bulkOpenUnlocked() && g.operatorRecord().bits == 3);
     g.liveOperator().bits = 9999;
     g.buyRigUpgrade(kRigRowBulkOpen);                                    // already OWNED -> inert
-    CHECK(g.bits() == 9999);
+    CHECK(g.operatorRecord().bits == 9999);
 }
 
 // d; buildInventoryRows(filter) actually narrows the list: Food/Buffs/Quest
@@ -879,13 +884,13 @@ void test_hacker_shop_item_picker_buy() {
     CHECK(!g.itemPickerUnlocked());
     g.liveOperator().bits = kShopItemPickerCost - 1;
     g.buyRigUpgrade(kRigRowItemPicker);
-    CHECK(!g.itemPickerUnlocked() && g.bits() == kShopItemPickerCost - 1);
+    CHECK(!g.itemPickerUnlocked() && g.operatorRecord().bits == kShopItemPickerCost - 1);
     g.liveOperator().bits = kShopItemPickerCost + 5;
     g.buyRigUpgrade(kRigRowItemPicker);
-    CHECK(g.itemPickerUnlocked() && g.bits() == 5);
+    CHECK(g.itemPickerUnlocked() && g.operatorRecord().bits == 5);
     g.liveOperator().bits = 9999;
     g.buyRigUpgrade(kRigRowItemPicker);                                  // already OWNED -> inert
-    CHECK(g.bits() == 9999);
+    CHECK(g.operatorRecord().bits == 9999);
 }
 
 // The category axis splits QUEST into KEYS + TOOLS without touching the type axis:
@@ -1054,7 +1059,7 @@ void test_vault_bulk_open_consumes_the_whole_stack() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_common", 4);
     g.inventory().add("sealed_cache_uncommon", 2);    // another cache: must survive
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
 
     bulkOpenCaches(g, "sealed_cache_common");
 
@@ -1062,7 +1067,7 @@ void test_vault_bulk_open_consumes_the_whole_stack() {
     CHECK(g.inventory().count("sealed_cache_uncommon") == 2);   // the other cache untouched
     CHECK(g.vaultScreen().bulkReveal()->cachesOpened == 4);
     CHECK(g.vaultScreen().bulkReveal()->bits == 4 * ContentRegistry::embedded().item("sealed_cache_common")->cache.bits);  // aggregate Bits sum
-    CHECK(g.bits() == bits0 + g.vaultScreen().bulkReveal()->bits);
+    CHECK(g.operatorRecord().bits == bits0 + g.vaultScreen().bulkReveal()->bits);
     CHECK(g.nav() == Game::Nav::BulkYield);
 
     // Each common cache draws exactly 1 item (its row's cache.draws == 1): the tally
@@ -1118,10 +1123,10 @@ void test_vault_hold_b_bulk_opens_tap_opens_one() {
 void test_cache_not_openable_from_items() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_epic", 1);
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     useItem(g, "sealed_cache_epic");                   // pet-side ITEMS: now inert
     CHECK(g.inventory().count("sealed_cache_epic") == 1);  // not consumed
-    CHECK(g.bits() == bits0);                              // no reward paid
+    CHECK(g.operatorRecord().bits == bits0);                              // no reward paid
     CHECK(g.nav() != Game::Nav::CacheYield);               // no reveal
     openCache(g, "sealed_cache_epic");                 // VAULT path decrypts it
     CHECK(g.inventory().count("sealed_cache_epic") == 0);  // consumed

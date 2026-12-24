@@ -202,7 +202,7 @@ void Game::finishShiboleet() {
 
 bool Game::buySigil() {
     if (sigilsKnown() >= kCantSigils) return false;   // nothing left to learn
-    if (shakesUnspent() <= 0) return false;           // nothing to trade
+    if (op_.cant.shakesUnspent() <= 0) return false;           // nothing to trade
     ++op_.cant.shakesSpent;
     op_.cant.learnNextSigil();
     log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");

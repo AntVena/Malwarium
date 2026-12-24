@@ -193,18 +193,18 @@ void test_achievement_ladder_unlocks_and_pays() {
     uint32_t t = 0;
     g.tick(t += kHeartbeatMs);
     CHECK(!g.hasAchievement("BOSS_FIRST"));
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     g.liveOperator().tallies.bossWins += 1;
     g.tick(t += kAchSweepIntervalMs);
     CHECK(g.hasAchievement("BOSS_FIRST"));
-    CHECK(g.bits() == bits0 + achBitsReward("BOSS_FIRST"));
+    CHECK(g.operatorRecord().bits == bits0 + achBitsReward("BOSS_FIRST"));
     CHECK(!g.hasAchievement("BOSS_10"));            // the next rung is still open
 
     // Idempotent: sweeping again neither re-pays nor re-announces.
-    const int bits1 = g.bits();
+    const int bits1 = g.operatorRecord().bits;
     g.tick(t += kAchSweepIntervalMs);
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.bits() == bits1);
+    CHECK(g.operatorRecord().bits == bits1);
 
     // A row carrying an item reward puts it in the bag. BOSS_10's rung pays a cache.
     const int caches0 = g.inventory().count("sealed_cache_common");
@@ -457,13 +457,13 @@ void test_save_v56_lifetime_tallies_roundtrip() {
 // "different species" depth rows count off.
 void test_species_dive_records_feed_the_depth_rows() {
     Game g{StartMode::Hatched, "malbear"};
-    CHECK(g.deepestDiveEver() == 0);
+    CHECK(g.operatorRecord().shelves.deepestDiveEver() == 0);
     g.liveOperator().shelves.recordDive(g.content().creature("malbear"), 300);
     g.liveOperator().shelves.recordDive(g.content().creature("pingcub"), 70);
-    CHECK(g.speciesDeepestDive("malbear") == 300);
-    CHECK(g.deepestDiveEver() == 300);
+    CHECK(g.operatorRecord().shelves.deepestDive("malbear") == 300);
+    CHECK(g.operatorRecord().shelves.deepestDiveEver() == 300);
     g.liveOperator().shelves.recordDive(g.content().creature("malbear"), 120);          // a shallower run never demotes it
-    CHECK(g.speciesDeepestDive("malbear") == 300);
+    CHECK(g.operatorRecord().shelves.deepestDive("malbear") == 300);
 
     uint32_t t = 0;
     g.tick(t += kAchSweepIntervalMs);
@@ -481,12 +481,12 @@ void test_collected_items_survive_being_spent() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;
     g.tick(t += kHeartbeatMs);
-    CHECK(g.itemCollected("dyno_nuggets"));            // on the starting shelf
+    CHECK(g.operatorRecord().shelves.itemCollected("dyno_nuggets"));  // on the starting shelf
     const int before = g.itemsCollected();
     while (g.inventory().count("dyno_nuggets") > 0)
         g.inventory().remove("dyno_nuggets", 1);
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.itemCollected("dyno_nuggets"));            // still collected
+    CHECK(g.operatorRecord().shelves.itemCollected("dyno_nuggets"));            // still collected
     CHECK(g.itemsCollected() == before);
 }
 
@@ -505,7 +505,7 @@ void test_pedia_state_json_rack_and_record_hatched() {
     a.op.records.push_back(rec);
     MemSaveStore store; store.save(serializeSave(a));
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.rack().size() == 1 && g.records().size() == 1);
+    CHECK(g.operatorRecord().arch.rack.size() == 1 && g.operatorRecord().arch.records.size() == 1);
 
     const std::string json = buildPediaStateJson(g);
     CHECK(json.find("\"paypup\":\"hatched\"") != std::string::npos);     // active

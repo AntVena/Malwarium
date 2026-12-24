@@ -308,7 +308,7 @@ void test_golden_chord_walk() {
         w.chord(g);
         w.beats(g, 40);
         w.chord(g);
-        g.accelerateEggHatch(g.bootHatchRemainMs() - kHatchRevealMs / 2);
+        g.accelerateEggHatch(g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
         w.snap(g, "ready");
         enterSlot(g, SubmenuId::Stat);
         g.onButton(lift(Button::A));

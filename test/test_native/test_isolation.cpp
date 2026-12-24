@@ -220,9 +220,9 @@ static Game wormEgg() {
 void test_isolation_opens_on_a_laid_worm_egg() {
     Game g = wormEgg();
     CHECK(g.pet() && std::strcmp(g.pet()->id, "vermicell") == 0);
-    CHECK(g.inEggPhase());
+    CHECK(g.petRecord().inEggPhase());
     CHECK(g.nav() == Game::Nav::Isolation);
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
     CHECK(g.isolation().running());
     CHECK(g.isolation().goal() ==
           static_cast<int>(kBootHatchMs / kIsolationDotMs));
@@ -238,7 +238,7 @@ void test_isolation_steps_on_its_own_cadence() {
     CHECK(g.isolation().head() == head0);        // not yet
     g.tick(t += 20);
     CHECK(g.isolation().head() != head0);        // stepped
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);   // clock frozen inside the run
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);   // clock frozen inside the run
 }
 
 // A crashed run banks a minute per byte and drops the player back at the egg. A and B
@@ -251,13 +251,14 @@ void test_isolation_crash_banks_a_minute_per_byte() {
         g.tick(t += kIsolationStepMs);
     CHECK(!g.isolation().running());
     const int dots = g.isolation().dots();
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);  // nothing spent until it is banked
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);  // nothing spent until it is banked
     tapC(g);                  // C is disabled on the verdict
     CHECK(g.nav() == Game::Nav::Isolation);
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(g.inEggPhase());                         // a bad run costs the bonus, not the pet
-    CHECK(g.bootHatchRemainMs() ==
+    // a bad run costs the bonus, not the pet
+    CHECK(g.petRecord().inEggPhase());
+    CHECK(g.petRecord().bootHatchRemainMs ==
           kBootHatchMs - static_cast<uint32_t>(dots) * kIsolationDotMs);
     CHECK(!g.hasAchievement(ach::kWormWhisperer));
 }
@@ -282,8 +283,8 @@ void test_isolation_clean_run_hatches_and_unlocks() {
     CHECK(!g.highFrameRate());
     g.onButton(press(Button::B));
     CHECK(g.hasAchievement(ach::kWormWhisperer));
-    CHECK(g.bootHatchRemainMs() == 0);
-    CHECK(!g.inEggPhase());
+    CHECK(g.petRecord().bootHatchRemainMs == 0);
+    CHECK(!g.petRecord().inEggPhase());
     CHECK(g.nav() == Game::Nav::Idle);
     // Hatched straight to a Process pet on its OWN line, not left as a Boot-Sector
     // shell with a spent clock.

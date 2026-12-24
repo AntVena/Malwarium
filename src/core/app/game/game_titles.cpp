@@ -19,7 +19,8 @@ void Game::unlockTitle(int sector) {
 }
 
 const char* Game::equippedTitleName() const {
-    return titleUnlocked(op_.world.equippedTitle) ? sectorTitle(op_.world.equippedTitle) : "NONE";
+    return op_.world.titleUnlocked(op_.world.equippedTitle)
+        ? sectorTitle(op_.world.equippedTitle) : "NONE";
 }
 
 int Game::nextSelectableTitle(int cur) const {
@@ -27,7 +28,7 @@ int Game::nextSelectableTitle(int cur) const {
     // Walk forward from `cur`, wrapping through -1, to the next selectable value.
     for (int step = 0; step < kAreaCount + 1; ++step) {
         cur = (cur + 1 > kAreaCount - 1) ? -1 : cur + 1;   // ... , n-1, -1, 0, ...
-        if (cur < 0 || titleUnlocked(cur)) return cur;
+        if (cur < 0 || op_.world.titleUnlocked(cur)) return cur;
     }
     return -1;   // nothing unlocked → only NONE is selectable
 }

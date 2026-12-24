@@ -17,7 +17,7 @@
 // Radio ownership: like NetSniff/NetCapture this is a RadioArbiter owner, and it
 // outranks everything except an on-the-spot connect request (net_sta.h): the
 // player explicitly turned on a user-facing service, so it preempts the audit
-// scan/capture. wants() reads the persisted CFG opt-in (Game::apEnabled, save v20);
+// scan/capture. wants() reads the persisted CFG opt-in (Settings::ap, save v20);
 // the arbiter services this owner while it wants the radio and stands it down
 // (handing the radio back to a still-enabled audit toggle) the moment the player
 // switches the AP off. SoftAP and promiscuous capture cannot coexist, so this
@@ -72,7 +72,7 @@ public:
     // reads this to pick the radio owner.
     bool wants() const {
 #if AP_ENABLED
-        return game_ && game_->apEnabled();
+        return game_ && game_->settingsRecord().ap;
 #else
         return false;
 #endif
@@ -594,7 +594,7 @@ private:
         const CreatureDef* pet = game_->pet();
         const char* species = pet ? pet->displayName : "UNHATCHED EGG";
 
-        String tag = htmlEscape(game_->hackerTag());
+        String tag = htmlEscape(game_->operatorRecord().hackerTag);
         String sp = htmlEscape(species);
 
         // Terminal green-on-black: a dark CRT-wiki look matching the 'Pedia's

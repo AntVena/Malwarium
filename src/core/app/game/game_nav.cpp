@@ -147,7 +147,7 @@ void Game::onHomeChord() {
     // The lowest-priority action, so the chord meanings above are all preserved. An
     // egg's A+C is only the hatch exploit, because the operator face belongs to a raised
     // pet (and the chord does nothing in the first half).
-    else if (!inEggPhase()) toggleFace();
+    else if (!pet_.inEggPhase()) toggleFace();
 }
 
 void Game::onSubmenu(const ButtonEvent& ev) {
@@ -230,7 +230,7 @@ bool Game::slotLocked(SubmenuId id) const {
     // can do none of them, and a reset would wipe the demo (demo_config.h).
     if (id == SubmenuId::Cfg) return true;
 #endif
-    if (!inEggPhase()) return false;
+    if (!pet_.inEggPhase()) return false;
     switch (id) {
         case SubmenuId::Games:
         case SubmenuId::Maint:

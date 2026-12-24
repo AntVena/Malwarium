@@ -423,7 +423,7 @@ struct ItemEffect {
                               // incubation clock (Game::applyItemEffects), floored at
                               // kHatchRevealMs so the last stretch (where the player
                               // cracks the shell by hand) is never skipped. Egg-only:
-                              // itemGate gates the row on inEggPhase().
+                              // itemGate gates the row on Pet::inEggPhase.
         // The DIVE PAY pair: +magnitude PERCENT on the XP and Bits every DeepWeb Dive win
         // pays. A bell starts the dive past its easy depths and a Deep-Learning device
         // jumps it past them win by win, so either one trades the cheap shallow fights

@@ -90,10 +90,10 @@ void test_wild_win_can_drop_a_move() {
     // filtering it out keeps this a claim about the ENEMY's kit.
     CHECK(learnedOnlyFrom(deep, {"Packet Storm", "Buffer Overflow", "Partial Download",
                                  "Ratio Debt"}));
-    CHECK(deep.moveLoadout().owns("packet_storm") ||
-          deep.moveLoadout().owns("buffer_overflow") ||
-          deep.moveLoadout().owns("partial_download") ||
-          deep.moveLoadout().owns("ratio_debt"));
+    CHECK(deep.petRecord().moves.owns("packet_storm") ||
+          deep.petRecord().moves.owns("buffer_overflow") ||
+          deep.petRecord().moves.owns("partial_download") ||
+          deep.petRecord().moves.owns("ratio_debt"));
     CHECK(!learnedMoveNamed(deep, "Quick Jab"));        // innate, never a reward
 
     // Sub 0 is the shallowest rung in the game and it still teaches, because an area's
@@ -173,14 +173,14 @@ void test_bond_from_meals() {
     hungry.onButton(press(Button::B));               // open first food's detail
     hungry.onButton(press(Button::B));               // Use -> feed
     CHECK(hungry.nav() == Game::Nav::ModalFeeding);
-    CHECK(hungry.petUpgrades().bondBp[static_cast<int>(BondSource::Food)] == kBondFoodBp);
+    CHECK(hungry.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Food)] == kBondFoodBp);
 
     Game full{StartMode::Hatched};
     full.model().setHunger(100);
     enterSlot(full, SubmenuId::Items);
     full.onButton(press(Button::B));
     full.onButton(press(Button::B));
-    CHECK(full.petUpgrades().bondBp[static_cast<int>(BondSource::Food)] == 0);
+    CHECK(full.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Food)] == 0);
 }
 
 // BOND from fights: fight XP builds the adventure source one basis point per XP, up to
@@ -190,11 +190,11 @@ void test_bond_from_fights_scales_xp() {
     const int adventure = static_cast<int>(BondSource::Adventure);
     CHECK(g.scaleXp(100) == 100);
     g.addCombatXp(500);                         // farming, a Sinkhole, a Wi-Fi find
-    CHECK(g.petUpgrades().bondBp[adventure] == 0);
+    CHECK(g.petRecord().upgrades.bondBp[adventure] == 0);
     g.addFightXp(50);
-    CHECK(g.petUpgrades().bondBp[adventure] == 50 * kBondAdventureBpPerXp);
+    CHECK(g.petRecord().upgrades.bondBp[adventure] == 50 * kBondAdventureBpPerXp);
     g.addFightXp(kBondSourceCapBp * 2);
-    CHECK(g.petUpgrades().bondBp[adventure] == kBondSourceCapBp);
+    CHECK(g.petRecord().upgrades.bondBp[adventure] == kBondSourceCapBp);
     CHECK(g.scaleXp(100) == 200);
 }
 
@@ -304,30 +304,30 @@ void test_battery_percent_smoothing() {
 // must leave the live tag untouched.
 void test_set_hacker_tag_validates() {
     Game g{StartMode::Hatched};
-    const std::string original = g.hackerTag();
+    const std::string original = g.operatorRecord().hackerTag;
 
     CHECK(g.setHackerTag("NEWTAG_1"));
-    CHECK(std::strcmp(g.hackerTag(), "NEWTAG_1") == 0);
+    CHECK(std::strcmp(g.operatorRecord().hackerTag, "NEWTAG_1") == 0);
 
     // Reject: empty.
     CHECK(!g.setHackerTag(""));
-    CHECK(std::strcmp(g.hackerTag(), "NEWTAG_1") == 0);   // unchanged
+    CHECK(std::strcmp(g.operatorRecord().hackerTag, "NEWTAG_1") == 0);   // unchanged
 
     // Reject: too long (> kHackerTagMax).
     std::string tooLong(kHackerTagMax + 1, 'A');
     CHECK(!g.setHackerTag(tooLong.c_str()));
-    CHECK(std::strcmp(g.hackerTag(), "NEWTAG_1") == 0);
+    CHECK(std::strcmp(g.operatorRecord().hackerTag, "NEWTAG_1") == 0);
 
     // Reject: bad charset (lowercase, punctuation, space).
     CHECK(!g.setHackerTag("lower"));
     CHECK(!g.setHackerTag("BAD-TAG"));
     CHECK(!g.setHackerTag("HAS SPACE"));
-    CHECK(std::strcmp(g.hackerTag(), "NEWTAG_1") == 0);
+    CHECK(std::strcmp(g.operatorRecord().hackerTag, "NEWTAG_1") == 0);
 
     // Exactly kHackerTagMax chars is the boundary: must be accepted.
     std::string maxLen(kHackerTagMax, 'Z');
     CHECK(g.setHackerTag(maxLen.c_str()));
-    CHECK(std::strcmp(g.hackerTag(), maxLen.c_str()) == 0);
+    CHECK(std::strcmp(g.operatorRecord().hackerTag, maxLen.c_str()) == 0);
 
     CHECK(g.setHackerTag(original.c_str()));  // restore, tidy
 }
@@ -379,7 +379,7 @@ void test_pedia_state_json_fresh_hatch_egg() {
     Game g{StartMode::FreshHatch};
     pickFirstEggLine(g);
     CHECK(g.pet() != nullptr);          // the egg IS a creature (CryptoShell)
-    CHECK(g.inEggPhase());
+    CHECK(g.petRecord().inEggPhase());
     const std::string json = buildPediaStateJson(g);
     CHECK(json.find("\"active_pet\":{") != std::string::npos);
     CHECK(json.find("\"species\":\"cryptoshell\"") != std::string::npos);
@@ -397,7 +397,7 @@ static std::string recipesBlock(const std::string& json) {
 }
 
 // The 'Pedia's two KITCHEN axes, which the FOOD tab masks independently: items{} is
-// "ever held" (Game::itemCollected, the cuisine ladder's own tally) and recipes{} is
+// "ever held" (OperatorShelves::itemCollected, the cuisine ladder's own tally) and recipes{} is
 // whether the METHOD has been won. Holding a dish must not imply knowing how to cook
 // it (several are sold on shelves), and eating one must not un-reveal it, which is
 // exactly what keying items{} on current possession used to do.
@@ -501,9 +501,9 @@ void test_save_v27_roundtrip() {
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // autosave
     }
     Game g2(StartMode::Hatched, "paypup", &store);
-    CHECK(g2.rackSlotUpgradeCount() == 1);
-    CHECK(g2.scrapingClusterLevel() == 1);
-    CHECK(g2.dataMiningLevel() == 1);
+    CHECK(g2.operatorRecord().rig.level[kRigRowRackSlot] == 1);
+    CHECK(g2.operatorRecord().rig.level[kRigRowScraping] == 1);
+    CHECK(g2.operatorRecord().rig.level[kRigRowDataMining] == 1);
 }
 
 // v32: rigLevelsExt (Rig Shop rows beyond the legacy 11) round-trips.

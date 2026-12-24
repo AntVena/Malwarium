@@ -268,7 +268,7 @@ void test_defrag_costs_scale_with_the_tally() {
     g.onButton(press(Button::B));                      // enter Defrag action
     g.onButton(press(Button::B));                      // RUN
     CHECK(g.nav() == Game::Nav::Process);              // launched
-    CHECK(g.bits() == 3);                              // charged exactly `cost`
+    CHECK(g.operatorRecord().bits == 3);                              // charged exactly `cost`
 
     // The ladder a long-kept favourite climbs: flat for the first two runs, then a
     // doubling every time the tally passes a power of two. Read off the shared curve
@@ -288,10 +288,10 @@ void test_defrag_gated_when_broke() {
     g.liveOperator().bits = g.defragCost() - 1;               // one short
     enterSlot(g, SubmenuId::Maint);
     g.onButton(press(Button::B));                      // enter Defrag action
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     g.onButton(press(Button::B));                      // RUN -> inert
     CHECK(g.nav() == Game::Nav::Detail);              // stayed on the action screen
-    CHECK(g.bits() == bits0);                          // no charge
+    CHECK(g.operatorRecord().bits == bits0);                          // no charge
     CHECK(g.model().fragmentation() == 50);            // nothing defragged
 }
 
@@ -307,11 +307,11 @@ void test_defrag_variants() {
     g.onButton(press(Button::B));                     // enter Defrag action
     CHECK(g.nav() == Game::Nav::Detail);
     g.onButton(press(Button::A));                     // switch to the TOOL variant
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     g.onButton(press(Button::B));                     // RUN with no tool -> inert
     CHECK(g.nav() == Game::Nav::Detail);              // gated, stayed on the screen
-    CHECK(g.bits() == bits0);                          // no charge when inert
-    CHECK(g.defragCount() == 0);
+    CHECK(g.operatorRecord().bits == bits0);                          // no charge when inert
+    CHECK(g.petRecord().defragCount == 0);
     // Hold two tools, run the TOOL defrag -> guaranteed clean, one tool spent, tally++.
     // The price is read BEFORE the run: a successful defrag advances the tally the
     // next one is priced off (kDefragCostStart's ladder).
@@ -323,8 +323,8 @@ void test_defrag_variants() {
     for (int i = 1; i <= kProcessBeats + 1; ++i) g.tick(t += kHeartbeatMs);
     CHECK(g.model().fragmentation() == 60 - kDefragReduction);  // guaranteed success
     CHECK(g.inventory().count("disk_scrubber") == 1);           // exactly one consumed
-    CHECK(g.bits() == bits0 - runCost);                         // Bits still charged
-    CHECK(g.defragCount() == 1);                                // the tally advanced
+    CHECK(g.operatorRecord().bits == bits0 - runCost);                         // Bits still charged
+    CHECK(g.petRecord().defragCount == 1);                                // the tally advanced
 }
 
 // the Defrag Tool can't be Used from the ITEMS path (a stray Use would burn
@@ -349,7 +349,7 @@ void test_defrag_count_freeze_thaw() {
     g.onButton(press(Button::B));                     // RUN -> process (guaranteed)
     uint32_t t = 0;
     for (int i = 1; i <= kProcessBeats + 1; ++i) g.tick(t += kHeartbeatMs);
-    CHECK(g.defragCount() == 1);                       // Paypup: one defrag
+    CHECK(g.petRecord().defragCount == 1);                       // Paypup: one defrag
     g.onButton(press(Button::B));                      // dismiss outcome -> action
     tapC(g);                      // action -> MAINT list
     tapC(g);                      // list -> carousel
@@ -360,10 +360,10 @@ void test_defrag_count_freeze_thaw() {
     // picker groups by now, so a row number would name a different pet per line.
     enterArchStoredPet(g, "cryptoshell");
     archConfirmAction(g);                              // cryptoshell in, Paypup frozen
-    CHECK(g.defragCount() == 0);                       // cryptoshell's own (fresh) tally
+    CHECK(g.petRecord().defragCount == 0);                       // cryptoshell's own (fresh) tally
     enterArchStoredPet(g, "paypup");
     archConfirmAction(g);                              // Paypup back out of the rack
-    CHECK(g.defragCount() == 1);                       // thawed Paypup's tally intact
+    CHECK(g.petRecord().defragCount == 1);                       // thawed Paypup's tally intact
 }
 
 // ARCH Release valve: a stored pet can be RELEASED. No reward, frees a rack
@@ -384,10 +384,10 @@ void test_lockout_expire_mistakes() {
     Game g{StartMode::Hatched};
     g.model().setHunger(0);
     g.tick(kHeartbeatMs);
-    CHECK(g.lockoutActive() && g.nav() == Game::Nav::ModalLockout);
+    CHECK(g.petRecord().armed.lockoutActive && g.nav() == Game::Nav::ModalLockout);
 
     g.tick(kLockoutDurationMs + 2 * kHeartbeatMs);   // past the deadline
-    CHECK(!g.lockoutActive() && g.nav() == Game::Nav::Idle);
+    CHECK(!g.petRecord().armed.lockoutActive && g.nav() == Game::Nav::Idle);
     // A fully-failed Lockout still nets 2 total: +1 "went hungry" when Hunger hit 0
     // (fireLockout) + kLockoutExpiryMistakes on expiry (the split budget invariant).
     CHECK(g.model().careMistakes() == kWentHungryMistakes + kLockoutExpiryMistakes);
@@ -539,13 +539,13 @@ void test_boot_accelerator_is_kept_once_the_shell_cracks() {
     if (g.inLineSelect()) g.onButton(press(Button::B));
     settleDecryption(g);
     g.inventory().add("boot_accelerator", 2);
-    g.accelerateEggHatch(g.bootHatchRemainMs() - kHatchRevealMs - 60u * 1000u);
+    g.accelerateEggHatch(g.petRecord().bootHatchRemainMs - kHatchRevealMs - 60u * 1000u);
     const int held = g.inventory().count("boot_accelerator");
     useItem(g, "boot_accelerator");
-    CHECK(g.bootHatchRemainMs() == kHatchRevealMs);   // the cut stops at the window
+    CHECK(g.petRecord().bootHatchRemainMs == kHatchRevealMs);   // the cut stops at the window
     CHECK(g.inventory().count("boot_accelerator") == held - 1);
     useItem(g, "boot_accelerator");
-    CHECK(g.inEggPhase() && g.inventory().count("boot_accelerator") == held - 1);
+    CHECK(g.petRecord().inEggPhase() && g.inventory().count("boot_accelerator") == held - 1);
 }
 
 // The diving bells arm ONE start depth for the next dive, and the deeper arming always
@@ -611,7 +611,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
       g.inventory().add("bad_usb", 2);
       useItem(g, "bad_usb");
       CHECK(g.inventory().count("bad_usb") == 1);              // consumed on Use
-      CHECK(g.evolveBranchOverride() == BranchOverride::Bad);
+      CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
       CHECK(g.effectiveCareBranch() == CareBranch::Bad);       // ...whatever the record says
       CHECK(g.model().careBranch() == CareBranch::Good);       // which is untouched
       g.forceEvolution();
@@ -619,7 +619,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
       g.onButton(press(Button::B));
       CHECK(g.pet() && std::strcmp(g.pet()->id, "berserkernel") == 0);
       // Spent at the boundary it steered: the next stage reads the care budget again.
-      CHECK(g.evolveBranchOverride() == BranchOverride::None); }
+      CHECK(g.petRecord().usb.branch == BranchOverride::None); }
 
     // ...and the inverse, off a care record that had already lost the good branch.
     { Game g{StartMode::Hatched, "malbear"};
@@ -639,7 +639,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
     { Game g{StartMode::Hatched, "malbear"};
       g.inventory().add("signed_usb", 1);
       useItem(g, "signed_usb");
-      CHECK(g.evolveBranchOverride() == BranchOverride::Good);
+      CHECK(g.petRecord().usb.branch == BranchOverride::Good);
       g.model().setCareMistakes(kCareDying);
       CHECK(g.effectiveCareBranch() == CareBranch::Dying); }
 }
@@ -653,17 +653,17 @@ void test_branch_override_holds_one_device_at_a_time() {
     g.inventory().add("signed_usb", 1);
 
     useItem(g, "bad_usb");
-    CHECK(g.evolveBranchOverride() == BranchOverride::Bad);
+    CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
     // A second Bad-USB over a slot already pointing Bad: nothing to achieve, kept.
     useItem(g, "bad_usb");
     CHECK(g.inventory().count("bad_usb") == 1);
     // The opposite device always does something: it takes the slot.
     useItem(g, "signed_usb");
-    CHECK(g.evolveBranchOverride() == BranchOverride::Good);
+    CHECK(g.petRecord().usb.branch == BranchOverride::Good);
     CHECK(g.inventory().count("signed_usb") == 0);
     // ...and now the Bad-USB has work to do again, so it spends.
     useItem(g, "bad_usb");
-    CHECK(g.evolveBranchOverride() == BranchOverride::Bad);
+    CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
     CHECK(g.inventory().count("bad_usb") == 0);
 }
 
@@ -677,13 +677,14 @@ void test_soak_usb_stretches_the_clock_and_pays_the_xp() {
 
     g.inventory().add("sandbox_usb", 1);
     useItem(g, "sandbox_usb");
-    CHECK(g.evolveSoakFactor() == 2);
+    CHECK(g.petRecord().usb.soakFactor == 2);
     CHECK(g.evolveRemainMs() == plain * 2);           // the wait...
 
-    const int lvl0 = g.combatLevel(), xp0 = g.combatXp();
+    const int lvl0 = g.petRecord().level, xp0 = g.petRecord().xp;
     g.addCombatXp(10);
-    const int soaked = g.combatXp() - xp0;
-    CHECK(lvl0 == g.combatLevel());                   // no level crossed, so the bank is the award
+    const int soaked = g.petRecord().xp - xp0;
+    // no level crossed, so the bank is the award
+    CHECK(lvl0 == g.petRecord().level);
     CHECK(soaked == 20);                              // ...and the pay, by the same factor
 
     // The Epic device is the same mechanic deeper, and the ladder is asserted off the ROWS
@@ -711,7 +712,7 @@ void test_soak_usb_locks_the_port_until_the_boundary() {
     for (const char* id : {"hypervisor_usb", "ambig_usb", "bad_usb", "signed_usb"})
         g.inventory().add(id, 1);
     useItem(g, "sandbox_usb");
-    CHECK(g.evolveSoakFactor() == 2);
+    CHECK(g.petRecord().usb.soakFactor == 2);
 
     // Every other USB is refused and KEPT, including the deeper soak, which is what
     // makes the choice of factor a decision about the stage rather than a shopping list.
@@ -719,17 +720,17 @@ void test_soak_usb_locks_the_port_until_the_boundary() {
         useItem(g, id);
         CHECK(g.inventory().count(id) == 1);
     }
-    CHECK(g.evolveSoakFactor() == 2);
-    CHECK(g.evolveBranchOverride() == BranchOverride::None);
+    CHECK(g.petRecord().usb.soakFactor == 2);
+    CHECK(g.petRecord().usb.branch == BranchOverride::None);
 
     // The boundary empties the port: the next stage counts down at its own pace, and
     // the family is usable again.
     g.forceEvolution();
     uint32_t t = 0; advanceToReveal(g, t);
     g.onButton(press(Button::B));
-    CHECK(g.evolveSoakFactor() == 1);
+    CHECK(g.petRecord().usb.soakFactor == 1);
     useItem(g, "bad_usb");
-    CHECK(g.evolveBranchOverride() == BranchOverride::Bad);
+    CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
 }
 
 // The Epic soak reaches one stage further than the Rare one, and pays for the reach at
@@ -754,28 +755,28 @@ void test_late_soak_reaches_script_at_double_the_clock() {
       g.inventory().add("sandbox_usb", 1);
       useItem(g, "sandbox_usb");
       CHECK(g.inventory().count("sandbox_usb") == 1);     // refused, kept
-      CHECK(g.evolveSoakFactor() == 1); }
+      CHECK(g.petRecord().usb.soakFactor == 1); }
 
     // On a PROCESS pet the Epic one is an ordinary soak: clock and XP move together.
     { Game g{StartMode::Hatched, "paypup"};
       g.inventory().add("hypervisor_usb", 2);
       useItem(g, "hypervisor_usb");
-      CHECK(g.evolveSoakFactor() == soak);
+      CHECK(g.petRecord().usb.soakFactor == soak);
       CHECK(g.evolveRemainMs() == kEvolveProcessToScriptMs * static_cast<uint32_t>(soak));
-      const int xp0 = g.combatXp();
+      const int xp0 = g.petRecord().xp;
       g.addCombatXp(10);
-      CHECK(g.combatXp() - xp0 == 10 * soak); }
+      CHECK(g.petRecord().xp - xp0 == 10 * soak); }
 
     // On a SCRIPT pet it goes in, pays the same XP, and charges DOUBLE on the clock.
     { Game g{StartMode::Hatched, "malbear"};
       CHECK(g.evolveRemainMs() == kEvolveScriptToDaemonMs);
       g.inventory().add("hypervisor_usb", 2);
       useItem(g, "hypervisor_usb");
-      CHECK(g.evolveSoakFactor() == soak);
+      CHECK(g.petRecord().usb.soakFactor == soak);
       CHECK(g.evolveRemainMs() == kEvolveScriptToDaemonMs * static_cast<uint32_t>(2 * soak));
-      const int xp0 = g.combatXp();
+      const int xp0 = g.petRecord().xp;
       g.addCombatXp(10);
-      CHECK(g.combatXp() - xp0 == 10 * soak); }  // the BENEFIT is the row's, only the wait grew
+      CHECK(g.petRecord().xp - xp0 == 10 * soak); }  // the BENEFIT is the row's, only the wait grew
 
     // The deepest arm still fits the fields that carry it: the soak is persisted in a u8
     // (SaveData::evolveSoakFactor) and the stretched dwell in a u32 of milliseconds, and
@@ -792,7 +793,7 @@ void test_halt_usb_stops_evolution_outright() {
     Game g{StartMode::Hatched, "paypup"};
     g.inventory().add("halt_usb", 2);
     useItem(g, "halt_usb");
-    CHECK(g.evolveHoldArmed());
+    CHECK(g.petRecord().usb.hold);
     // STAT's own EVOLVE readout says MAX, the same thing it says at a terminus and true
     // in the same sense: the BUFFS page and the habitat badge carry the WHY.
     CHECK(!g.hasNextEvolution());
@@ -811,12 +812,12 @@ void test_halt_usb_stops_evolution_outright() {
     }
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-    CHECK(g.evolveHoldArmed());          // ...and nothing consumed it
+    CHECK(g.petRecord().usb.hold);          // ...and nothing consumed it
 
     // Pull it, and the boundary that was waiting all along fires on the next beat.
     g.inventory().add("eject_usb", 2);
     useItem(g, "eject_usb");
-    CHECK(!g.evolveHoldArmed());
+    CHECK(!g.petRecord().usb.hold);
     CHECK(g.hasNextEvolution());
     g.tick(t += kHeartbeatMs);
     CHECK(g.nav() == Game::Nav::ModalEvolve);
@@ -839,7 +840,7 @@ void test_eject_usb_pulls_whatever_is_armed() {
     useItem(g, "bad_usb");
     CHECK(g.usbPortOccupied() && !g.usbPortLocked());
     useItem(g, "eject_usb");
-    CHECK(g.evolveBranchOverride() == BranchOverride::None);
+    CHECK(g.petRecord().usb.branch == BranchOverride::None);
     CHECK(g.inventory().count("eject_usb") == 3);
 
     // Over a LOCKING device: the case that makes it more than a convenience, since a
@@ -848,14 +849,14 @@ void test_eject_usb_pulls_whatever_is_armed() {
     useItem(g, "sandbox_usb");
     CHECK(g.usbPortLocked());
     useItem(g, "bad_usb");                       // still refused...
-    CHECK(g.evolveBranchOverride() == BranchOverride::None);
+    CHECK(g.petRecord().usb.branch == BranchOverride::None);
     useItem(g, "eject_usb");                     // ...but the eject is not
-    CHECK(g.evolveSoakFactor() == 1);
+    CHECK(g.petRecord().usb.soakFactor == 1);
     CHECK(!g.usbPortOccupied());
     CHECK(g.evolveRemainMs() == kEvolveProcessToScriptMs);
     // ...and now the port takes anything again.
     useItem(g, "bad_usb");
-    CHECK(g.evolveBranchOverride() == BranchOverride::Bad);
+    CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
 }
 
 // A USB device is applied to the pet, like an injection, so its patch is the pet's: it
@@ -865,19 +866,19 @@ void test_usb_patch_travels_with_the_pet() {
     Game g{StartMode::Hatched, "paypup"};
     g.inventory().add("sandbox_usb", 2);
     useItem(g, "sandbox_usb");
-    CHECK(g.evolveSoakFactor() == 2);
+    CHECK(g.petRecord().usb.soakFactor == 2);
     const uint32_t soakedRemain = g.evolveRemainMs();
 
     // Store the soaked Paypup (a fresh egg lands), then deploy it straight back out:
     // driven through ARCH the way a player would, since that is the seam being tested.
     enterArchNewEgg(g);                                    // ARCH's NEW EGG row
     pickFirstEggLine(g);
-    CHECK(g.rackCount() == 1 && g.inEggPhase());
-    CHECK(g.evolveSoakFactor() == 1);                     // the egg has no patch
+    CHECK(g.rackCount() == 1 && g.petRecord().inEggPhase());
+    CHECK(g.petRecord().usb.soakFactor == 1);                     // the egg has no patch
     enterArchStoredPet(g, "paypup");
     archConfirmAction(g);                                  // Deploy -> confirm -> commit
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-    CHECK(g.evolveSoakFactor() == 2);
+    CHECK(g.petRecord().usb.soakFactor == 2);
     CHECK(g.evolveRemainMs() == soakedRemain);
 }
 
@@ -900,7 +901,7 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
 
     enterArchNewEgg(g);
     pickFirstEggLine(g);
-    CHECK(g.inEggPhase());
+    CHECK(g.petRecord().inEggPhase());
     CHECK(!g.petRecord().grants.shieldActive && !g.petRecord().grants.shieldSpent);
     CHECK(!g.backupShieldArmed());
     CHECK(g.livePet().bestDepth[kDarkWebZone] == 0);
@@ -917,10 +918,10 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
     useItem(g, "backup_drive");
     CHECK(g.backupShieldArmed());
     char egg[kSaveIdCap];
-    std::strncpy(egg, g.rack()[0].id, sizeof(egg));
+    std::strncpy(egg, g.operatorRecord().arch.rack[0].id, sizeof(egg));
     enterArchStoredPet(g, egg);
     archConfirmAction(g);
-    CHECK(g.inEggPhase());
+    CHECK(g.petRecord().inEggPhase());
     CHECK(!g.backupShieldArmed());
     CHECK(!g.petRecord().grants.shieldActive);
 }
@@ -958,14 +959,14 @@ void test_soak_usb_is_process_stage_only() {
       g.inventory().add("sandbox_usb", 1);
       useItem(g, "sandbox_usb");
       CHECK(g.inventory().count("sandbox_usb") == 1);  // refused, kept
-      CHECK(g.evolveSoakFactor() == 1); }
+      CHECK(g.petRecord().usb.soakFactor == 1); }
 
     // The branch overrides are NOT stage-gated: arming one on a Process pet is how a
     // player commits to an ending a stage before the branch is reached.
     { Game g{StartMode::Hatched, "paypup"};
       g.inventory().add("bad_usb", 1);
       useItem(g, "bad_usb");
-      CHECK(g.evolveBranchOverride() == BranchOverride::Bad); }
+      CHECK(g.petRecord().usb.branch == BranchOverride::Bad); }
 }
 
 // Both slots are per-pet state that rides the save, and both come back clamped: an
@@ -1002,13 +1003,13 @@ void test_save_v60_usb_port_roundtrip() {
         g.inventory().add("bad_usb", 1);
         useItem(g, "hypervisor_usb");
         useItem(g, "bad_usb");                                 // refused: the port is shut
-        CHECK(g.evolveSoakFactor() == deepSoak);
-        CHECK(g.evolveBranchOverride() == BranchOverride::None);
+        CHECK(g.petRecord().usb.soakFactor == deepSoak);
+        CHECK(g.petRecord().usb.branch == BranchOverride::None);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);
     }
     {
         Game g{StartMode::Hatched, "paypup", &store};
-        CHECK(g.evolveSoakFactor() == deepSoak);
+        CHECK(g.petRecord().usb.soakFactor == deepSoak);
         CHECK(g.inventory().count("bad_usb") == 1);   // refused, so still in the bag
     }
 }
@@ -1043,7 +1044,7 @@ void test_recipes_wait_on_the_merge_hub() {
 // The second gate (MergeRecipe::requiresItems): the Browns recipes want the operator
 // to have HELD both dishes, not just to own the hub. Moor-to-Moor stocks them, so the
 // ladder won't teach the method for a dish nobody has met. It's an ever-held record
-// (Game::itemCollected), so meeting a dish and then eating it still counts, which is
+// (OperatorShelves::itemCollected), so meeting a dish and then eating it still counts, which is
 // the whole reason the gate reads that and not the current bag.
 void test_browns_recipes_wait_on_meeting_both_dishes() {
     Game g{StartMode::Hatched};
@@ -1066,12 +1067,12 @@ void test_browns_recipes_wait_on_meeting_both_dishes() {
     // One of the two isn't enough: the row names both.
     g.inventory().add("hashed_browns", 1);
     settle();
-    CHECK(g.itemCollected("hashed_browns"));
+    CHECK(g.operatorRecord().shelves.itemCollected("hashed_browns"));
     CHECK(!g.recipeGrantable(brownsRecipe));
 
     g.inventory().add("salted_hashed_browns", 1);
     settle();
-    CHECK(g.itemCollected("salted_hashed_browns"));
+    CHECK(g.operatorRecord().shelves.itemCollected("salted_hashed_browns"));
     // Eat the evidence: a met dish stays met.
     g.inventory().remove("hashed_browns", 1);
     g.inventory().remove("salted_hashed_browns", 1);
@@ -1218,14 +1219,15 @@ void test_lockout_resolve_pay() {
     Game g{StartMode::Hatched};
     g.model().setHunger(0);
     g.tick(kHeartbeatMs);
-    CHECK(g.bits() == kStartBits);
+    CHECK(g.operatorRecord().bits == kStartBits);
     g.onButton(press(Button::A));                    // toggle to Pay Bits
     g.onButton(press(Button::B));                    // pay
-    CHECK(!g.lockoutActive() && g.nav() == Game::Nav::Idle);
+    CHECK(!g.petRecord().armed.lockoutActive && g.nav() == Game::Nav::Idle);
     // Resolving also EARNS SURVIVED_LOCKOUT, which pays its own Bits: read the amount
     // off the achievement row rather than restating it, so retuning the reward doesn't
     // break this gate.
-    CHECK(g.bits() == kStartBits - kLockoutBitsCost + achBitsReward(ach::kSurvivedLockout));
+    CHECK(g.operatorRecord().bits ==
+          kStartBits - kLockoutBitsCost + achBitsReward(ach::kSurvivedLockout));
     CHECK(g.model().hunger() == kLockoutRecoveryHunger);
 }
 
@@ -1241,13 +1243,13 @@ void test_lockout_resolve_feed() {
     CHECK(g.nav() == Game::Nav::Detail);
     g.onButton(press(Button::B));                    // Use food -> feeding modal
     CHECK(g.nav() == Game::Nav::ModalFeeding);
-    CHECK(!g.lockoutActive());                        // the crisis is already off
+    CHECK(!g.petRecord().armed.lockoutActive);                        // the crisis is already off
     // The deadline is disarmed: ticking well past it adds NO further mistake. The one
     // "went hungry" +1 (charged when Hunger hit 0) stands: the intended new cost.
     g.tick(kLockoutDurationMs + 10000);
     CHECK(g.model().careMistakes() == kWentHungryMistakes);
     g.onButton(press(Button::B));                    // dismiss -> resolves lockout
-    CHECK(!g.lockoutActive() && g.nav() == Game::Nav::Idle);
+    CHECK(!g.petRecord().armed.lockoutActive && g.nav() == Game::Nav::Idle);
     CHECK(g.model().hunger() > 0);
 }
 
@@ -1284,7 +1286,7 @@ void test_lockout_tells_the_truth_when_failing() {
     // Lockout clears, the pet drops back under the line, and the failing clock stops.
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::ModalFeeding);
-    CHECK(!g.lockoutActive());
+    CHECK(!g.petRecord().armed.lockoutActive);
     CHECK(g.model().careMistakes() == kCareDying - 1);
     CHECK(g.inventory().count("yubi_cookie") == 0);
     g.onButton(press(Button::B));                     // dismiss the feeding modal
@@ -1422,7 +1424,7 @@ void test_food_signpost_when_the_bag_has_no_meal() {
         CHECK(h.nav() == Game::Nav::ModalLockout);
         CHECK(!h.lockoutFoodHeld());
         h.onButton(press(Button::B));                  // B on the focused row: PAY
-        CHECK(!h.lockoutActive() && h.nav() == Game::Nav::Idle);
+        CHECK(!h.petRecord().armed.lockoutActive && h.nav() == Game::Nav::Idle);
     }
 }
 
@@ -1635,7 +1637,7 @@ void test_epic_dish_grants_an_off_level_stat_point() {
         CHECK(loggedGrants == 1);
         CHECK(g.petRecord().totalStatPoint(stat) == 1);
         CHECK(g.levelStatPoint(stat) == 0);        // not an EARNED point...
-        CHECK(g.combatLevel() == 0);               // ...so the level has not moved
+        CHECK(g.petRecord().level == 0);               // ...so the level has not moved
         // A second plate does not stack the grant (the pet already has the point),
         // but it is still EATEN rather than refused, which is what stops the dish from
         // becoming a dead row the moment it has paid out (Game::inertGate).
@@ -1682,12 +1684,12 @@ void test_rollback_cannot_shed_a_granted_point() {
 
     // Earn exactly one level, then roll it back off.
     g.addCombatXp(kLevelXpBase);
-    CHECK(g.combatLevel() == 1);
+    CHECK(g.petRecord().level == 1);
     g.inventory().add("rollback", 1);
     useItem(g, "rollback");
     CHECK(g.nav() == Game::Nav::RollbackPicker);
     g.onButton(press(Button::B));
-    CHECK(g.combatLevel() == 0);                 // every earned point is gone
+    CHECK(g.petRecord().level == 0);                 // every earned point is gone
     int earned = 0;
     for (int i = 0; i < kLevelStatCount; ++i) earned += g.levelStatPoint(i);
     CHECK(earned == 0);
@@ -1715,21 +1717,21 @@ void test_epic_dish_grants_a_permanent_xp_rate() {
     CHECK(rate > 0);
 
     Game g{StartMode::Hatched, "paypup"};
-    CHECK(g.xpRateBonusPct() == 0);
+    CHECK(g.petRecord().upgrades.xpRatePct == 0);
     g.inventory().add(d->id, 2);
     useItem(g, d->id);
-    CHECK(g.xpRateBonusPct() == rate);
+    CHECK(g.petRecord().upgrades.xpRatePct == rate);
     // A lump short of the first level, so the whole award stays visible in the bucket.
     const int award = kLevelXpBase / 2;
     g.addCombatXp(award);
-    CHECK(g.combatLevel() == 0);
+    CHECK(g.petRecord().level == 0);
     // The dish was also a meal, so the pet's Bond rides on the same award.
-    CHECK(g.combatXp() ==
-          award + award * (rate * 100 + bondTotalBp(g.petUpgrades())) / 10000);
-    CHECK(g.combatXp() > award);
+    CHECK(g.petRecord().xp ==
+          award + award * (rate * 100 + bondTotalBp(g.petRecord().upgrades)) / 10000);
+    CHECK(g.petRecord().xp > award);
     // Second helping: the rate is already the pet's, so it does not compound.
     useItem(g, d->id);
-    CHECK(g.xpRateBonusPct() == rate);
+    CHECK(g.petRecord().upgrades.xpRatePct == rate);
 }
 
 // The grants belong to the CREATURE, so the rack keeps them and a new egg does not
@@ -1748,23 +1750,25 @@ void test_granted_upgrades_survive_the_rack_and_reset_on_a_new_egg() {
     for (int i = 0; i < 4 && g.nav() != Game::Nav::Idle; ++i) tapC(g);
     useItem(g, xp->id);
     for (int i = 0; i < 4 && g.nav() != Game::Nav::Idle; ++i) tapC(g);
-    CHECK(g.petRecord().statBonusPoint(0) == 1 && g.xpRateBonusPct() > 0);
+    CHECK(g.petRecord().statBonusPoint(0) == 1 && g.petRecord().upgrades.xpRatePct > 0);
 
     g.stockRack("cryptoshell");
     enterArchStoredPet(g, "cryptoshell");
     archConfirmAction(g);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "cryptoshell") == 0);
-    CHECK(g.petRecord().statBonusPoint(0) == 0 && g.xpRateBonusPct() == 0);  // never fed either
+    // never fed either
+    CHECK(g.petRecord().statBonusPoint(0) == 0 && g.petRecord().upgrades.xpRatePct == 0);
     enterArchStoredPet(g, "paypup");
     archConfirmAction(g);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-    CHECK(g.petRecord().statBonusPoint(0) == 1 && g.xpRateBonusPct() > 0);   // came back with them
+    // came back with them
+    CHECK(g.petRecord().statBonusPoint(0) == 1 && g.petRecord().upgrades.xpRatePct > 0);
 
     // A new egg is a new pet, so it starts with nothing granted.
     g.resetToHatch();
     pickFirstEggLine(g);
     for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.petRecord().statBonusPoint(i) == 0);
-    CHECK(g.xpRateBonusPct() == 0);
+    CHECK(g.petRecord().upgrades.xpRatePct == 0);
 }
 
 // v57: the off-level points and the XP rate round-trip for the active pet AND for a

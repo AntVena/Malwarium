@@ -175,11 +175,11 @@ void test_mod_picker_cursor_matches_drawn_order() {
     ContentRegistry r = ContentRegistry::embedded();
     for (const ModDef* m : r.allMods()) g.liveOperator().modPool.grant(m->id, 1);
 
-    const auto rows = ownedModList(r, g.modHoldings(), g.combatLevel(),
+    const auto rows = ownedModList(r, g.modHoldings(), g.petRecord().level,
                                    g.pet() ? g.pet()->line : nullptr, /*slot=*/0);
     CHECK(!rows.empty());
-    CHECK(!modFit(*rows[0], g.combatLevel(), g.pet() ? g.pet()->line : nullptr,
-                  g.modSlots(), 0).locked());
+    CHECK(!modFit(*rows[0], g.petRecord().level, g.pet() ? g.pet()->line : nullptr,
+                  g.petRecord().mods, 0).locked());
 
     enterLoadoutTab(g, 0);                          // MODS slot list
     g.onButton(press(Button::B));                   // open slot 0's picker

@@ -201,14 +201,14 @@ EMSCRIPTEN_KEEPALIVE void mal_cycle_ui_mode() {
 // Returns the new SoundMode value.
 EMSCRIPTEN_KEEPALIVE int mal_cycle_sound_mode() {
     if (!g.game) return 0;
-    const int next = (static_cast<int>(g.game->soundMode()) + 1) % kSoundModeCount;
+    const int next = (static_cast<int>(g.game->settingsRecord().soundMode) + 1) % kSoundModeCount;
     g.game->setSoundMode(static_cast<SoundMode>(next));
     g.dirty = true;
     return next;
 }
 
 EMSCRIPTEN_KEEPALIVE int mal_sound_mode() {
-    return g.game ? static_cast<int>(g.game->soundMode()) : 0;
+    return g.game ? static_cast<int>(g.game->settingsRecord().soundMode) : 0;
 }
 
 // START OVER: drop this visitor's save so the next boot falls back to the baked

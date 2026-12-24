@@ -4,7 +4,7 @@
 // the earned Titles. Enlisting requires a HOME NETWORK. The network the operator has
 // designated as theirs (Game::setHomeNetwork, picked from the SD-backed NetworkLedger in
 // the CREW screen), so a crew member is always somebody's defender. Game::joinCrew
-// enforces that gate; Game::hasHomeNetwork is the check.
+// enforces that gate; Operator::hasHomeNetwork is the check.
 //
 // Each crew carries a signature combat Exploit, offered as an extra row in the A+C
 // Exploit picker while the player belongs to it (Combat::CrewExploit, combat.h). Its

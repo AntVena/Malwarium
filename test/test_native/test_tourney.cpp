@@ -322,14 +322,14 @@ static void openBracket(Game& g) {
 void test_dock_ladder_counts_brackets_and_pays() {
     Game g{StartMode::Hatched, "bruinforce"};
     g.addCombatXp(600000);
-    CHECK(g.tourneyWins() == 0);
+    CHECK(g.operatorRecord().tallies.tourneyWins == 0);
     CHECK(!g.hasAchievement("DOCK_FIRST"));
 
-    const int before = g.bits();
+    const int before = g.operatorRecord().bits;
     uint32_t t = 0;
     openBracket(g);
     g.crownTourneyChampion();
-    CHECK(g.tourneyWins() == 1);
+    CHECK(g.operatorRecord().tallies.tourneyWins == 1);
     // The purse is immediate; the LADDER row is not. DOCK_FIRST is a counted row, so it
     // is the achievement SWEEP that notices the tally moved: one tick, exactly as the
     // boss and arcade ladders are earned.
@@ -338,7 +338,7 @@ void test_dock_ladder_counts_brackets_and_pays() {
     CHECK(g.hasAchievement("DOCK_FIRST"));
     // The purse AND the achievement's own Bits both landed, so the row is paying on top
     // of the arena rather than instead of it.
-    CHECK(g.bits() > before + kTourneyWinBits);
+    CHECK(g.operatorRecord().bits > before + kTourneyWinBits);
     // ...and the next rung is not handed over with the first.
     CHECK(!g.hasAchievement("DOCK_5"));
 
@@ -350,7 +350,7 @@ void test_dock_ladder_counts_brackets_and_pays() {
     armBracket(g);                    // the dismissal already parked us on the list
     g.eliminateFromTourney();
     g.tick(t += kHeartbeatMs);
-    CHECK(g.tourneyWins() == 1);
+    CHECK(g.operatorRecord().tallies.tourneyWins == 1);
 }
 
 // The two rows that ask what the bracket was taken WITH. Both are read at the purse off
@@ -364,7 +364,7 @@ void test_dock_shape_rows_read_the_final() {
     CHECK(low.pet() && low.pet()->stage != Stage::Daemon);
     openBracket(low);
     const int oppLevel = low.tourneyOpponent().spec.level;
-    const int ownLevel = low.combatLevel();
+    const int ownLevel = low.petRecord().level;
     low.crownTourneyChampion();
     // PUNCHING UP is unconditional here: a just-hatched pet has not reached Daemon.
     CHECK(low.hasAchievement("DOCK_PUNCHING_UP"));
@@ -379,7 +379,7 @@ void test_dock_shape_rows_read_the_final() {
     if (high.pet() && high.pet()->stage == Stage::Daemon) {
         openBracket(high);
         high.crownTourneyChampion();
-        CHECK(high.tourneyWins() == 1);                     // it still counts as taken
+        CHECK(high.operatorRecord().tallies.tourneyWins == 1);  // it still counts as taken
         CHECK(!high.hasAchievement("DOCK_PUNCHING_UP"));
     }
 }

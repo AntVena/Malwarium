@@ -42,7 +42,7 @@ struct MergeRecipe {
     // kMergeRecipeWireCap.
     int wire;
     const char* logText;       // Hacker-Log line written on a successful craft
-    // Item ids the operator must have COLLECTED (ever held: Game::itemCollected, not
+    // Item ids the operator must have COLLECTED (ever held: OperatorShelves::itemCollected, not
     // current possession) before the prize ladder will hand this recipe over. A
     // nullptr slot ends the list; an all-null array (what most rows carry) = no gate.
     // For a dish sold somewhere: meet it first, then win the method for it.

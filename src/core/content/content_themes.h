@@ -14,7 +14,7 @@
 //
 // OWNERSHIP IS NOT STORED. A chip theme is unlocked by something the save already
 // records: that this DEVICE has, at some point, held the palette chip that carries it
-// (Game::itemCollected, the ever-held set the 'Pedia's shelf is drawn from). So the
+// (OperatorShelves::itemCollected, the ever-held set the 'Pedia's shelf is drawn from). So the
 // chip can be lost, sold or spent and the set stays: what was earned is the ROM having
 // been read, not the object still being in the bag. A parallel unlock bitmask would be
 // a second copy of a fact already on the blob, and the failure mode of a second copy is

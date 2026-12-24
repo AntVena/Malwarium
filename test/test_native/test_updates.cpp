@@ -56,7 +56,7 @@ void test_mod_storage_cap_bounds_the_pool_and_the_shop_raises_it() {
     const int cap = g.modStorageCap();
     CHECK(cap == kModCopyCapBase);                  // nothing bought yet
     for (int i = 0; i < cap + 5; ++i) g.grantMod("heat_sink");
-    CHECK(g.modPool().countOf("heat_sink") == cap);
+    CHECK(g.operatorRecord().modPool.countOf("heat_sink") == cap);
 
     // Buying MOD STORAGE raises what the same call will accept.
     g.liveOperator().bits = kModStorageStart;
@@ -64,7 +64,7 @@ void test_mod_storage_cap_bounds_the_pool_and_the_shop_raises_it() {
     CHECK(g.modStorageCap() == modCopyCap(1));
     CHECK(g.modStorageCap() > cap);
     g.grantMod("heat_sink");
-    CHECK(g.modPool().countOf("heat_sink") == cap + 1);
+    CHECK(g.operatorRecord().modPool.countOf("heat_sink") == cap + 1);
 }
 
 // The v45 pool is a nibble of COUNT per mod wire, two mods to a byte. The packing is
@@ -116,7 +116,7 @@ void test_save_mod_count_for_a_retired_wire_is_dropped() {
 
     Game g2(StartMode::Hatched, "paypup", &store);
     int copies = 0;
-    for (const OwnedMod& m : g2.modPool().owned()) copies += m.count;
+    for (const OwnedMod& m : g2.operatorRecord().modPool.owned()) copies += m.count;
     CHECK(copies == 2);                          // just the two the seed grants
 }
 
@@ -312,15 +312,17 @@ void test_a_hatch_the_store_refused_still_reaches_flash() {
 // among them: it has no standing consent to be independent of.
 void test_radio_consents_are_independent() {
     Game g{StartMode::Hatched};
-    CHECK(g.linkMode() == LinkMode::Off && !g.apEnabled() && !g.netScanEnabled());  // default OFF
+    // default OFF
+    CHECK(g.settingsRecord().link == LinkMode::Off && !g.settingsRecord().ap &&
+          !g.settingsRecord().netScan);
 
     g.setLinkMode(LinkMode::On);
-    CHECK(g.linkMode() == LinkMode::On);
-    CHECK(!g.apEnabled());        // announcing never implies hosting
-    CHECK(!g.netScanEnabled());   // nor listening
+    CHECK(g.settingsRecord().link == LinkMode::On);
+    CHECK(!g.settingsRecord().ap);        // announcing never implies hosting
+    CHECK(!g.settingsRecord().netScan);   // nor listening
 
     g.setApEnabled(true);
-    CHECK(g.linkMode() == LinkMode::On);       // and hosting never revokes announcing
+    CHECK(g.settingsRecord().link == LinkMode::On);       // and hosting never revokes announcing
 }
 
 // Nothing persisted may leave this device able to reach the 'net. The association
@@ -1147,7 +1149,7 @@ void test_ap_toggle_via_cfg_and_persist() {
     MemSaveStore store;
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(!g.apEnabled());                    // default OFF (radio silent at boot)
+        CHECK(!g.settingsRecord().ap);                    // default OFF (radio silent at boot)
 
         // Open PEDIA AP once; every exit below lands back on RADIO with the cursor
         // still on this row, so B re-opens it without re-navigating.
@@ -1155,7 +1157,7 @@ void test_ap_toggle_via_cfg_and_persist() {
         CHECK(g.nav() == Game::Nav::Detail);
         g.onButton(press(Button::A));             // OFF -> ON
         g.onButton(press(Button::B));             // apply ON -> QR
-        CHECK(g.apEnabled());
+        CHECK(g.settingsRecord().ap);
         CHECK(g.nav() == Game::Nav::Detail && g.cfgScreen() == CfgScreen::PediaQr);
         tapC(g);             // QR -> back to RADIO
         CHECK(g.cfgScreen() == CfgScreen::Radio);
@@ -1170,7 +1172,7 @@ void test_ap_toggle_via_cfg_and_persist() {
         g.onButton(press(Button::B));             // re-open (pick starts on ON)
         g.onButton(press(Button::A));             // ON -> OFF
         g.onButton(press(Button::B));             // apply OFF -> RADIO (no QR)
-        CHECK(!g.apEnabled());
+        CHECK(!g.settingsRecord().ap);
         CHECK(g.cfgScreen() == CfgScreen::Radio);
         tapC(g);             // RADIO -> the CFG list
         CHECK(g.nav() == Game::Nav::Submenu);
@@ -1182,7 +1184,7 @@ void test_ap_toggle_via_cfg_and_persist() {
         // Reboot over the same store: the AP opt-in is restored.
         Game g(StartMode::FreshHatch, "paypup", &store);
         pickFirstEggLine(g);
-        CHECK(g.apEnabled());
+        CHECK(g.settingsRecord().ap);
     }
 }
 

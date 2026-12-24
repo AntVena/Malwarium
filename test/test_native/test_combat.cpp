@@ -781,7 +781,7 @@ void test_combat_item_in_game() {
     CHECK(!g.combat().overrideReady());            // single use spent
     CHECK(g.petAteFood("dyno_nuggets"));           // eaten in a fight is still eaten
     // ...but it answered the fight and not the hunger, so it builds no Food Bond.
-    CHECK(g.petUpgrades().bondBp[static_cast<int>(BondSource::Food)] == 0);
+    CHECK(g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Food)] == 0);
 }
 
 namespace {
@@ -1018,7 +1018,7 @@ void test_mods_equip_flow() {
 
     g.onButton(press(Button::A));                  // slot 1 -> slot 2
     g.onButton(press(Button::A));                  // slot 2 -> slot 3 (empty)
-    CHECK(g.modSlots().equipped(2) == nullptr);
+    CHECK(g.petRecord().mods.equipped(2) == nullptr);
     g.onButton(press(Button::B));                  // open slot 3 picker
     CHECK(g.nav() == Game::Nav::Detail);
     g.render(fb);
@@ -1027,16 +1027,16 @@ void test_mods_equip_flow() {
     Framebuffer det = fb;
     g.render(det);
     CHECK(hasDarkInk(det, 0, 0, kActiveW, kActiveH));    // detail grayscale
-    CHECK(g.modSlots().equipped(2) == nullptr);          // inspecting equips nothing yet
+    CHECK(g.petRecord().mods.equipped(2) == nullptr);          // inspecting equips nothing yet
     // C backs out of the detail to the picker without equipping.
     tapC(g);
-    CHECK(g.nav() == Game::Nav::Detail && g.modSlots().equipped(2) == nullptr);
+    CHECK(g.nav() == Game::Nav::Detail && g.petRecord().mods.equipped(2) == nullptr);
     g.onButton(press(Button::B));                  // re-open detail
     g.onButton(press(Button::B));                  // EQUIP from the detail
     CHECK(g.nav() == Game::Nav::Submenu);
-    const char* installed = g.modSlots().equipped(2);
+    const char* installed = g.petRecord().mods.equipped(2);
     CHECK(installed != nullptr);                    // a spare is now installed there
-    CHECK(!g.modPool().owns(installed));            // consumed out of the pool (permanent)
+    CHECK(!g.operatorRecord().modPool.owns(installed));  // consumed out of the pool (permanent)
 }
 
 // MODS overwrite confirm: equipping over a slot that already holds a
@@ -1048,9 +1048,9 @@ void test_mods_overwrite_confirm() {
     // and EQUIP raises the overwrite confirm back on the picker.
     { Game g{StartMode::Hatched};
       enterLoadoutTab(g, 0);          // slot 1 holds Firewall Patch
-      CHECK(std::strcmp(g.modSlots().equipped(0), "firewall_patch") == 0);
+      CHECK(std::strcmp(g.petRecord().mods.equipped(0), "firewall_patch") == 0);
       g.onButton(press(Button::B));                // open slot 1 picker (rows = spares)
-      const char* spare = g.modPool().owned().front().id;  // first available spare
+      const char* spare = g.operatorRecord().modPool.owned().front().id;  // first available spare
       g.onButton(press(Button::B));                // open the spare's detail
       g.onButton(press(Button::B));                // EQUIP -> inline confirm on picker
       CHECK(g.nav() == Game::Nav::Detail);         // still in the picker (confirm up)
@@ -1059,20 +1059,20 @@ void test_mods_overwrite_confirm() {
       g.onButton(press(Button::A));                // Cancel -> Confirm
       g.onButton(press(Button::B));                // commit
       CHECK(g.nav() == Game::Nav::Submenu);
-      CHECK(std::strcmp(g.modSlots().equipped(0), spare) == 0);   // new mod installed
-      CHECK(g.modSlots().slotOf("firewall_patch") == -1);         // old mod discarded
-      CHECK(!g.modPool().owns("firewall_patch")); }              // not returned to pool
+      CHECK(std::strcmp(g.petRecord().mods.equipped(0), spare) == 0);   // new mod installed
+      CHECK(g.petRecord().mods.slotOf("firewall_patch") == -1);         // old mod discarded
+      CHECK(!g.operatorRecord().modPool.owns("firewall_patch")); }  // not returned to pool
 
     // Cancel path leaves the slot unchanged and the spare un-consumed.
     { Game g{StartMode::Hatched};
       enterLoadoutTab(g, 0);
-      const char* spare = g.modPool().owned().front().id;
+      const char* spare = g.operatorRecord().modPool.owned().front().id;
       g.onButton(press(Button::B));                // open slot 1 picker
       g.onButton(press(Button::B));                // open the spare's detail
       g.onButton(press(Button::B));                // EQUIP -> confirm (default Cancel)
       g.onButton(press(Button::B));                // B on Cancel -> abort
-      CHECK(std::strcmp(g.modSlots().equipped(0), "firewall_patch") == 0);
-      CHECK(g.modPool().owns(spare)); }            // spare still held (not consumed)
+      CHECK(std::strcmp(g.petRecord().mods.equipped(0), "firewall_patch") == 0);
+      CHECK(g.operatorRecord().modPool.owns(spare)); }            // spare still held (not consumed)
 }
 
 // The ONE-SHOT caveat is drawn for a consumed-on-trigger mod and absent otherwise. It is
@@ -2111,7 +2111,7 @@ void test_mod_earn_tables_and_reqlevel() {
     for (int i = 0; i < 8; ++i) {                   // every grant agrees with the row
         Game gd{StartMode::Hatched};
         gd.grantMod("ghost_process");
-        CHECK(gd.modPool().countOf("ghost_process") == 1);
+        CHECK(gd.operatorRecord().modPool.countOf("ghost_process") == 1);
         CHECK(modEquipLevel(*r.mod("ghost_process")) == modEquipLevel(*deep));
     }
 }
@@ -2836,7 +2836,7 @@ static int modGateCeiling(const char* id) {
 void test_mod_hard_line_gate() {
     Game g{StartMode::Hatched};                             // Paypup, ransomware line
     const int deepGate = modGateCeiling("extortion_ledger");  // both spares share a rank
-    while (g.combatLevel() < deepGate) g.addCombatXp(g.xpToNextLevel());
+    while (g.petRecord().level < deepGate) g.addCombatXp(g.xpToNextLevel());
     g.grantMod("phishing_rod");                  // requiresLine = phishing (mismatch)
     enterLoadoutTab(g, 0);
     g.onButton(press(Button::A)); g.onButton(press(Button::A));  // listRow 0->2 (empty slot)
@@ -2844,11 +2844,11 @@ void test_mod_hard_line_gate() {
     g.onButton(press(Button::A)); g.onButton(press(Button::A));  // pick row 2 = phishing_rod
     g.onButton(press(Button::B));                           // open its detail
     g.onButton(press(Button::B));                           // EQUIP -> blocked (wrong line)
-    CHECK(g.modSlots().equipped(2) == nullptr);
-    CHECK(g.modPool().owns("phishing_rod"));                // spare not consumed
+    CHECK(g.petRecord().mods.equipped(2) == nullptr);
+    CHECK(g.operatorRecord().modPool.owns("phishing_rod"));                // spare not consumed
 
     Game g2{StartMode::Hatched};
-    while (g2.combatLevel() < deepGate) g2.addCombatXp(g2.xpToNextLevel());
+    while (g2.petRecord().level < deepGate) g2.addCombatXp(g2.xpToNextLevel());
     g2.grantMod("extortion_ledger");             // requiresLine = ransomware (match)
     enterLoadoutTab(g2, 0);
     g2.onButton(press(Button::A)); g2.onButton(press(Button::A));
@@ -2856,8 +2856,8 @@ void test_mod_hard_line_gate() {
     g2.onButton(press(Button::A)); g2.onButton(press(Button::A));
     g2.onButton(press(Button::B));
     g2.onButton(press(Button::B));                          // EQUIP -> allowed (matching line)
-    CHECK(g2.modSlots().slotOf("extortion_ledger") == 2);
-    CHECK(!g2.modPool().owns("extortion_ledger"));
+    CHECK(g2.petRecord().mods.slotOf("extortion_ledger") == 2);
+    CHECK(!g2.operatorRecord().modPool.owns("extortion_ledger"));
 }
 
 // the rolled equip-LEVEL gate: a spare above the pet's level can't be
@@ -2875,18 +2875,18 @@ void test_mod_equip_level_gate() {
     g.onButton(press(Button::A));                          // pick row 1 = overclock
     g.onButton(press(Button::B));                          // open its detail
     g.onButton(press(Button::B));                          // EQUIP → blocked (under-level)
-    CHECK(g.modSlots().equipped(2) == nullptr);             // not installed
-    CHECK(g.modPool().owns("overclock_chip"));             // spare not consumed
+    CHECK(g.petRecord().mods.equipped(2) == nullptr);             // not installed
+    CHECK(g.operatorRecord().modPool.owns("overclock_chip"));             // spare not consumed
     // Level the pet above the gate, then the same equip succeeds.
-    while (g.combatLevel() < ocGate) g.addCombatXp(g.xpToNextLevel());
+    while (g.petRecord().level < ocGate) g.addCombatXp(g.xpToNextLevel());
     enterLoadoutTab(g, 0);
     g.onButton(press(Button::A)); g.onButton(press(Button::A));
     g.onButton(press(Button::B));
     g.onButton(press(Button::A));
     g.onButton(press(Button::B));
     g.onButton(press(Button::B));                          // EQUIP → now allowed
-    CHECK(g.modSlots().slotOf("overclock_chip") == 2);
-    CHECK(!g.modPool().owns("overclock_chip"));            // consumed on equip
+    CHECK(g.petRecord().mods.slotOf("overclock_chip") == 2);
+    CHECK(!g.operatorRecord().modPool.owns("overclock_chip"));            // consumed on equip
 }
 
 // Each reason a mod is refused, alone and together, and the one exemption: a mod already in

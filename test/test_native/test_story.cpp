@@ -278,7 +278,7 @@ void test_story_brackets_the_area_gauntlet() {
             g.tick(t += kHeartbeatMs);
         g.onButton(press(Button::B));                // advance the round / dismiss
     }
-    CHECK(g.sectorCleared(0));
+    CHECK(g.operatorRecord().world.areaCleared(0));
     CHECK(g.nav() == Game::Nav::Story);
     CHECK(g.currentStoryChapter() == storyChapter(0, StoryBeat::BossOutro));
     readChapterOut(g);
@@ -357,5 +357,5 @@ void test_expl_categories_are_the_top_level() {
     CHECK(explRowZone(h.explScreen().row()) == kDeepWebZone);
     h.onButton(press(Button::B));
     tapB(h);                                      // DIVE PREP's DIVE NOW
-    CHECK(h.exploreActive() && h.exploreSector() == kDeepWebSector);
+    CHECK(h.exploreWalk().active && h.exploreWalk().sector == kDeepWebSector);
 }

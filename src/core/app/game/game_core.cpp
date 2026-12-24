@@ -68,7 +68,7 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
 
 bool Game::petReplicates() const {
     // an egg has no copies; nor has an empty save
-    if (!pet_.creature || inEggPhase()) return false;
+    if (!pet_.creature || pet_.inEggPhase()) return false;
     const CreatureLine* line = registry_.creatureLine(pet_.creature->line);
     return line && hasLinePassive(line->passives, LinePassive::Replication);
 }
@@ -131,7 +131,7 @@ bool Game::tickModelClocks(uint32_t nowMs) {
     // walked to accelerate its hatch).
     if (nowMs_ > lastModelMs_) {
         const uint32_t elapsed = nowMs_ - lastModelMs_;
-        if (pet_.creature && !inEggPhase())
+        if (pet_.creature && !pet_.inEggPhase())
             tickHungerAndAwardXp(elapsed);      // no pet (empty save / line-select): nothing decays
         // Bandwidth regenerates slowly over real active time, whether or not
         // EXPL is open, so a walk cannot be farmed in one sitting but recovers
@@ -144,11 +144,11 @@ bool Game::tickModelClocks(uint32_t nowMs) {
         // Incubation::Holds, and why). Reaching 0 out here auto-hatches straight to
         // Process (no soft-lock if the player never opens any of them).
         //
-        // Note what inEggPhase() means for anything that shaves the clock from OUTSIDE
+        // Note what Pet::inEggPhase means for anything that shaves the clock from OUTSIDE
         // this block: it requires a remainder above zero, so an egg shaved straight to 0
         // elsewhere leaves the phase in the same instant and this will never see it.
         // Such a caller has to hatch the egg itself: Game::finishIsolation does.
-        if (inEggPhase() && screenRow(nav_).incubation == Incubation::Runs) {
+        if (pet_.inEggPhase() && screenRow(nav_).incubation == Incubation::Runs) {
             pet_.bootHatchRemainMs = pet_.bootHatchRemainMs > elapsed
                                      ? pet_.bootHatchRemainMs - elapsed : 0;
             if (pet_.bootHatchRemainMs == 0) { completeHatch(); changed = true; }
@@ -182,13 +182,13 @@ HabitatBeat Game::habitatBeat() const {
     const CreatureLine* petLine = pet_.creature ? registry_.creatureLine(pet_.creature->line) : nullptr;
     HabitatBeat habitat;
     habitat.creature = pet_.creature;
-    habitat.trick = petLine && !inEggPhase() ? petLine->restingTrick : RestingTrick::None;
+    habitat.trick = petLine && !pet_.inEggPhase() ? petLine->restingTrick : RestingTrick::None;
     habitat.companions = idleCompanionCount();
     habitat.replicates = petReplicates();
     // An egg is left out of the colour drift, because the Metamorphic hatch board
     // (game_chroma.cpp) is a minigame about this effect and the player should first see
     // it there.
-    habitat.wearsBorrowedColours = petLine && petLine->wearsBorrowedColours && !inEggPhase();
+    habitat.wearsBorrowedColours = petLine && petLine->wearsBorrowedColours && !pet_.inEggPhase();
     habitat.inView = face_ != Face::Hacker &&
                      (nav_ == Nav::Idle || nav_ == Nav::Cursor || nav_ == Nav::ExploreControl);
     return habitat;
@@ -477,7 +477,7 @@ bool Game::tickPetMilestones() {
     // the bag: offer it now, once per egg (game_offer.cpp). This is the only stretch of
     // a pet's life the item does anything, so it is asked here rather than left for the
     // player to go and find in ITEMS.
-    if (nav_ == Nav::Idle && inEggPhase() && !pet_.eggOfferMade) {
+    if (nav_ == Nav::Idle && pet_.inEggPhase() && !pet_.eggOfferMade) {
         openItemOffer();
         changed = true;
     }
@@ -583,7 +583,7 @@ bool Game::tickIdleDefocus(uint32_t nowMs) {
 
 void Game::tickHungerAndAwardXp(uint32_t elapsedMs) {
     // Passive XP Farming (j/k, Rig Shop): count hunger points lost to decay
-    // while Hunger stayed above hungerXpThreshold() and pay hungerXpRateLevel()
+    // while Hunger stayed above hungerXpThreshold() and pay RigAccount::level
     // XP per point. Only the portion of this decay step that fell above the
     // threshold counts: e.g. threshold 90, hunger 92 -> 88 pays for 2 points
     // (92..91), not all 4.
@@ -593,7 +593,7 @@ void Game::tickHungerAndAwardXp(uint32_t elapsedMs) {
     // (ItemEffect::Kind::HungerStacking): the pet has moved on, so the next
     // Polltatoes starts counting from one again.
     if (pet_.model.hunger() < hungerBefore) pet_.armed.stackingFoodRun = 0;
-    const int rate = hungerXpRateLevel();
+    const int rate = op_.rig.level[kRigRowHungerXpRate];
     if (rate <= 0) return;
     const int pointsAboveThreshold =
         hungerBefore - std::max(pet_.model.hunger(), hungerXpThreshold());

@@ -24,7 +24,7 @@ void Game::markCreatureRaised(const char* id) {
 }
 
 void Game::markCreatureSeen(const char* id) {
-    if (!id || creatureRaised(id)) return;          // "raised" always wins over "seen"
+    if (!id || op_.shelves.creatureRaised(id)) return;          // "raised" always wins over "seen"
     for (const CreatureDef* c : op_.reveals.seenCreatures)
         if (std::strcmp(c->id, id) == 0) return;    // already glimpsed: idempotent
     if (const CreatureDef* def = registry_.creature(id)) {
@@ -101,7 +101,7 @@ void Game::tasteFoods(int n) {
 
 void Game::sweepCollectedItems() {
     for (const auto& s : inventory_.stacks()) {
-        if (s.qty <= 0 || itemCollected(s.id)) continue;
+        if (s.qty <= 0 || op_.shelves.itemCollected(s.id)) continue;
         if (const ItemDef* d = registry_.item(s.id)) {
             op_.shelves.collectedItems.push_back(d);
             markSaveDirty();

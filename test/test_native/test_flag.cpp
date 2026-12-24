@@ -95,12 +95,12 @@ void test_flag_wire_round_trip() {
 void test_flag_held_window_pays_the_bonus() {
     Game g{StartMode::Hatched, "paypup"};
     captureFlag(g, 1000);
-    CHECK(g.flagRun() && g.handshakesSeen() == 0);
+    CHECK(g.flagRun() && g.operatorRecord().cant.handshakesSeen == 0);
     CHECK(g.heldFlagSecs() > 0);
     const int caches = sealedCaches(g);
     g.tick(1000 + kAuditHotBroadcastMs + 1);
     CHECK(!g.flagRun());
-    CHECK(g.handshakesSeen() == 1);
+    CHECK(g.operatorRecord().cant.handshakesSeen == 1);
     CHECK(sealedCaches(g) == caches + 1);
 }
 
@@ -112,7 +112,8 @@ void test_flag_banks_early_without_the_bonus() {
         const int caches = sealedCaches(g);
         g.setAuditCaptureEnabled(false);
         g.tick(2000);
-        CHECK(!g.flagRun() && g.handshakesSeen() == 1 && sealedCaches(g) == caches);
+        CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 1 &&
+              sealedCaches(g) == caches);
     }
     {
         Game g{StartMode::Hatched, "paypup"};
@@ -126,7 +127,8 @@ void test_flag_banks_early_without_the_bonus() {
         g.noteScanSweepFailed();                // a failed sweep proves nothing
         g.noteScanSweepDone();                   // the second miss in a row
         g.tick(3000);
-        CHECK(!g.flagRun() && g.handshakesSeen() == 1 && sealedCaches(g) == caches);
+        CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 1 &&
+              sealedCaches(g) == caches);
     }
 }
 
@@ -227,7 +229,8 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         CHECK(winner.auditCapture().broadcasting());
         CHECK(!loser.flagRun() && !loser.auditCapture().broadcasting());
         CHECK(loser.operatorRecord().cant.flagLocked(apKey(), loser.lifetimeUptimeMs()));
-        CHECK(c.a.handshakesSeen() == 0 && c.b.handshakesSeen() == 0);
+        CHECK(c.a.operatorRecord().cant.handshakesSeen == 0 &&
+              c.b.operatorRecord().cant.handshakesSeen == 0);
     }
 }
 
@@ -357,7 +360,7 @@ void test_responsive_link_guards_the_home_network() {
     b.tick(t += 100);
     CHECK(b.homeFlag() && b.homeFlag()->holder == packPeerKey(kMacA));
     CHECK(b.linkWanted());                           // awake: it can be seen now
-    CHECK(!b.auditCapture().enabled() && !b.netScanEnabled());
+    CHECK(!b.auditCapture().enabled() && !b.settingsRecord().netScan);
     CHECK(b.takeScreenWake() && !b.takeScreenWake());   // sound is off, and it still wakes
     b.onButton(chordAC());                           // the alert's own way in
     CHECK(b.linkScreenOpen());
@@ -454,7 +457,8 @@ void test_save_v80_flag_and_lockouts() {
         CHECK(g.operatorRecord().cant.flagLocked(0x42, g.lifetimeUptimeMs()));
         const int caches = sealedCaches(g);
         g.tick(1000);
-        CHECK(!g.flagRun() && g.handshakesSeen() == 1 && sealedCaches(g) == caches);
+        CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 1 &&
+              sealedCaches(g) == caches);
     }
 }
 
@@ -473,7 +477,7 @@ void test_flag_does_not_outlive_a_wipe() {
     g.onButton(press(Button::B));
     g.tick(t += kFactoryCommitMs + kHeartbeatMs);
     g.tick(t += kHeartbeatMs);
-    CHECK(!g.flagRun() && g.handshakesSeen() == 0);
+    CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 0);
     for (int i = 0; i < g.log().size(); ++i)
         CHECK(std::strncmp(g.log().at(i).text, "FLAG", 4) != 0);
 }

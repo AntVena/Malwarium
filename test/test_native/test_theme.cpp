@@ -176,7 +176,7 @@ void test_theme_table_covers_the_palette() {
 // even though no state a screen reads did.
 void test_cfg_theme_picker_applies() {
     Game g{StartMode::Hatched};
-    CHECK(g.themePick() == 0);                     // a fresh device is the base set
+    CHECK(g.settingsRecord().theme == 0);                     // a fresh device is the base set
     CHECK(palThemeIndex() == 0);
     CHECK(g.themeRow() == 0);
     CHECK(std::strcmp(g.themeName(), kPalThemeNames[0]) == 0);
@@ -191,11 +191,11 @@ void test_cfg_theme_picker_applies() {
     CHECK(g.cfgScreen() == CfgScreen::Theme);
 
     g.onButton(press(Button::A));                  // focus the next set...
-    CHECK(g.themePick() == 0);                     // ...which is not applying it
+    CHECK(g.settingsRecord().theme == 0);                     // ...which is not applying it
     CHECK(palThemeIndex() == 0);
     g.onButton(press(Button::B));                  // apply -> back to DEVICE
     CHECK(g.cfgScreen() == CfgScreen::Device);
-    CHECK(g.themePick() == palette);
+    CHECK(g.settingsRecord().theme == palette);
     CHECK(palThemeIndex() == palette);             // the whole interface, restyled
     CHECK(g.themeRow() == row);
     CHECK(std::strcmp(g.themeName(), kThemes[row].palette) == 0);
@@ -204,14 +204,14 @@ void test_cfg_theme_picker_applies() {
     enterCfgTarget(g, CfgScreen::Theme);
     g.onButton(press(Button::A));
     tapC(g);
-    CHECK(g.themePick() == palette);
+    CHECK(g.settingsRecord().theme == palette);
     CHECK(palThemeIndex() == palette);
 
     // A wraps rather than stopping at the end of the table.
     enterCfgTarget(g, CfgScreen::Theme);
     for (int i = 0; i < kThemeCount; ++i) g.onButton(press(Button::A));
     g.onButton(press(Button::B));
-    CHECK(g.themePick() == palette);               // all the way round, back to itself
+    CHECK(g.settingsRecord().theme == palette);               // all the way round, back to itself
 
     setPalTheme(0);                                // leave the process in the base set
 }
@@ -229,13 +229,13 @@ void test_cfg_theme_picker_refuses_a_locked_set() {
     for (int i = 0; i < locked; ++i) g.onButton(press(Button::A));
     g.onButton(press(Button::B));                  // ...and B does nothing at all
     CHECK(g.cfgScreen() == CfgScreen::Theme);      // the screen stays, no modal
-    CHECK(g.themePick() == 0);
+    CHECK(g.settingsRecord().theme == 0);
     CHECK(palThemeIndex() == 0);
 
     // The engine refuses it from the other side too, so nothing that skips the picker
     // can hand the device a set it hasn't earned.
     CHECK(!g.setThemePick(palThemeByName(kThemes[locked].palette)));
-    CHECK(g.themePick() == 0);
+    CHECK(g.settingsRecord().theme == 0);
     setPalTheme(0);
 }
 
@@ -253,7 +253,7 @@ void test_theme_chip_unlocks_its_set() {
 
     g.inventory().add(t.earnedById, 1);
     g.tick(kHeartbeatMs);                          // the sweep folds the bag into the shelf
-    CHECK(g.itemCollected(t.earnedById));
+    CHECK(g.operatorRecord().shelves.itemCollected(t.earnedById));
     CHECK(g.themeRowUnlocked(chipRow));
     CHECK((g.themesUnlockedMask() & (1u << chipRow)) != 0);
 
@@ -321,13 +321,13 @@ void test_theme_persists_by_name() {
         enterCfgTarget(g, CfgScreen::Theme);
         for (int i = 0; i < row; ++i) g.onButton(press(Button::A));
         g.onButton(press(Button::B));
-        CHECK(g.themePick() == palette);
+        CHECK(g.settingsRecord().theme == palette);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);    // persist the pick
     }
     setPalTheme(0);                                // a cold boot starts in the base set
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(g.themePick() == palette);
+        CHECK(g.settingsRecord().theme == palette);
         CHECK(palThemeIndex() == palette);         // ...and the load APPLIED it
     }
 
@@ -369,7 +369,7 @@ void test_theme_load_falls_back_when_locked() {
     CHECK(store.save(serializeSave(d)));
 
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.themePick() == 0);
+    CHECK(g.settingsRecord().theme == 0);
     CHECK(palThemeIndex() == 0);
     setPalTheme(0);
 }
@@ -393,8 +393,8 @@ void test_theme_chip_set_survives_a_reboot() {
     }
     setPalTheme(0);                                // a cold boot starts in the base set
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.itemCollected(t.earnedById));
-    CHECK(g.themePick() == palette);
+    CHECK(g.operatorRecord().shelves.itemCollected(t.earnedById));
+    CHECK(g.settingsRecord().theme == palette);
     CHECK(palThemeIndex() == palette);
     setPalTheme(0);
 }

@@ -218,7 +218,7 @@ void test_backgrounds_start_with_two() {
     // ...and the one every operator's first pet actually stands in is one of them, which
     // is what stops the starting grant being an arbitrary pair.
     CHECK(g.backgroundOwned(g.habitatScene()));
-    CHECK(g.backgroundPick() == SceneId::None);   // AUTO until somebody chooses
+    CHECK(g.operatorRecord().backgroundPick == SceneId::None);   // AUTO until somebody chooses
 }
 
 // The four ways one is come by, each driven through the state it is derived from.
@@ -265,7 +265,7 @@ void test_backgrounds_are_earned_by_playing() {
 void test_background_pick_drives_the_habitat() {
     Game g{StartMode::Hatched};
     CHECK(!g.setBackgroundPick(SceneId::GridHorizon));   // not earned: refused
-    CHECK(g.backgroundPick() == SceneId::None);
+    CHECK(g.operatorRecord().backgroundPick == SceneId::None);
 
     CHECK(g.setBackgroundPick(SceneId::ServerYard));     // owned from the start
     CHECK(g.habitatScene() == SceneId::ServerYard);
@@ -285,7 +285,7 @@ void test_background_pick_survives_a_reboot() {
     }
     {
         Game g{StartMode::FreshHatch, "paypup", &store};
-        CHECK(g.backgroundPick() == SceneId::ServerYard);
+        CHECK(g.operatorRecord().backgroundPick == SceneId::ServerYard);
     }
     // A pick is VALIDATED on the way in, not trusted. Ownership is derived from the rest
     // of the blob, so a save naming a background this device has not earned (an edited
@@ -297,13 +297,13 @@ void test_background_pick_survives_a_reboot() {
         d.op.backgroundPick = 10;                      // GRID HORIZON: an arena prize
         store.save(serializeSave(d));
         Game g{StartMode::FreshHatch, "paypup", &store};
-        CHECK(g.backgroundPick() == SceneId::None);
+        CHECK(g.operatorRecord().backgroundPick == SceneId::None);
         // ...and once the brackets that pay it have actually been taken, the same blob
         // loads as what it says, because ownership is derived.
         d.op.tourneyWins = 1;
         store.save(serializeSave(d));
         Game g2{StartMode::FreshHatch, "paypup", &store};
-        CHECK(g2.backgroundPick() == SceneId::GridHorizon);
+        CHECK(g2.operatorRecord().backgroundPick == SceneId::GridHorizon);
     }
 }
 

@@ -266,9 +266,10 @@ void test_pvp_two_devices_duel_end_to_end() {
     enterHackerSlot(a, HackerSlotId::Link);
     enterHackerSlot(b, HackerSlotId::Link);
     CHECK(a.linkScreenOpen() && b.linkScreenOpen());
-    CHECK(a.linkWanted() && a.linkMode() == LinkMode::Off);          // the screen arms the radio,
+    // the screen arms the radio,
+    CHECK(a.linkWanted() && a.settingsRecord().link == LinkMode::Off);
     CHECK(a.radioScreenOpen());                          // holds the panel awake,
-    CHECK(!a.netScanEnabled());                          // and never arms the audit scan
+    CHECK(!a.settingsRecord().netScan);                          // and never arms the audit scan
 
     hearBeacon(a, macB, "OPERATOR_B");
     hearBeacon(b, macA, "OPERATOR_A");
@@ -331,9 +332,9 @@ void test_pvp_two_devices_duel_end_to_end() {
     CHECK(steps < 500);
     CHECK(a.combat().outcome() == b.combat().outcome());
 
-    const int bitsBefore = a.bits();
+    const int bitsBefore = a.operatorRecord().bits;
     const int fragBefore = a.model().fragmentation();
-    const int levelBefore = a.combatLevel();
+    const int levelBefore = a.petRecord().level;
 
     a.onButton(press(Button::B));                       // dismiss the result
     b.onButton(press(Button::B));
@@ -343,9 +344,9 @@ void test_pvp_two_devices_duel_end_to_end() {
     CHECK(a.pvpSession()->won != b.pvpSession()->won);
 
     // No stakes: nothing was earned, lost, or corrupted by fighting.
-    CHECK(a.bits() == bitsBefore);
+    CHECK(a.operatorRecord().bits == bitsBefore);
     CHECK(a.model().fragmentation() == fragBefore);
-    CHECK(a.combatLevel() == levelBefore);
+    CHECK(a.petRecord().level == levelBefore);
 
     // A verdict left on screen must not pin the radio awake, only a session that
     // still needs the air does that.
@@ -401,7 +402,8 @@ void test_pvp_duel_marks_the_opponent_species_seen() {
     CHECK(b.creatureSeen("paypup"));
     CHECK(!a.creatureSeen("paypup"));              // its own pet: raised, never "seen"
     CHECK(!b.creatureSeen("pingcub"));
-    CHECK(a.creatureRaised("paypup") && !a.creatureRaised("pingcub"));
+    CHECK(a.operatorRecord().shelves.creatureRaised("paypup") &&
+          !a.operatorRecord().shelves.creatureRaised("pingcub"));
 
     // ...and that is exactly the tier the 'Pedia reports for it.
     const std::string json = buildPediaStateJson(a);
@@ -1074,15 +1076,15 @@ void test_save_v36_crew_roundtrip() {
 
     MemSaveStore store; store.save(serializeSave(a));
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.crewIndex() == 0 && g.hasHomeNetwork());
-    CHECK(std::strcmp(g.homeNetworkName(), "HOME_AP") == 0);
+    CHECK(g.operatorRecord().crewIndex == 0 && g.operatorRecord().hasHomeNetwork());
+    CHECK(std::strcmp(g.operatorRecord().homeNetworkName, "HOME_AP") == 0);
 
     // A crew id no longer in the table loads as unaffiliated, never as whatever now
     // occupies that row.
     SaveData b = a; std::strcpy(b.op.crewId, "no_such_crew");
     MemSaveStore store2; store2.save(serializeSave(b));
     Game g2(StartMode::Hatched, "paypup", &store2);
-    CHECK(g2.crewIndex() == -1 && g2.hasHomeNetwork());
+    CHECK(g2.operatorRecord().crewIndex == -1 && g2.operatorRecord().hasHomeNetwork());
 }
 
 // buildPediaStateJson: pets{} distinguishes "seen" from "hatched"/"locked";
@@ -1118,15 +1120,15 @@ void test_pedia_state_json_reveal_states() {
 // replaced re-encrypted each one the moment its successor stamped over it.
 void test_pedia_raised_tally_survives_evolution() {
     Game g{StartMode::Hatched, "pingcub"};
-    CHECK(g.creatureRaised("pingcub"));
+    CHECK(g.operatorRecord().shelves.creatureRaised("pingcub"));
     CHECK(g.speciesRaised() == 1);
 
     g.forceEvolution();                        // pingcub -> malbear
     uint32_t t = 0; advanceToReveal(g, t);
     g.onButton(press(Button::B));
     CHECK(g.pet() && std::strcmp(g.pet()->id, "malbear") == 0);
-    CHECK(g.creatureRaised("pingcub"));               // the species it evolved FROM
-    CHECK(g.creatureRaised("malbear"));
+    CHECK(g.operatorRecord().shelves.creatureRaised("pingcub"));  // the species it evolved FROM
+    CHECK(g.operatorRecord().shelves.creatureRaised("malbear"));
     CHECK(g.speciesRaised() == 2);
 
     g.model().setCareMistakes(0);
@@ -1142,7 +1144,7 @@ void test_pedia_raised_tally_survives_evolution() {
     CHECK(json.find("\"species_raised\":3") != std::string::npos);
     // The not-taken branch sibling was neither raised nor fought, so it stays locked:
     // walking a line reveals the rungs you walked, not the one you didn't.
-    CHECK(!g.creatureRaised("berserkernel"));
+    CHECK(!g.operatorRecord().shelves.creatureRaised("berserkernel"));
     CHECK(json.find("\"berserkernel\":\"locked\"") != std::string::npos);
 }
 

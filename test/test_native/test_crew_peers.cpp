@@ -218,23 +218,25 @@ void test_crew_backup_plan_b_clock_runs_out() {
 // Enlisting is gated on holding a home network, and membership cannot outlive it.
 void test_crew_requires_home_network() {
     Game g{StartMode::Hatched};
-    CHECK(g.crewIndex() == -1 && !g.hasHomeNetwork() && g.activeCrew() == nullptr);
+    CHECK(g.operatorRecord().crewIndex == -1 && !g.operatorRecord().hasHomeNetwork() &&
+          g.activeCrew() == nullptr);
 
     CHECK(!g.joinCrew(0));                        // no home network -> refused
-    CHECK(g.crewIndex() == -1);
+    CHECK(g.operatorRecord().crewIndex == -1);
 
     g.setHomeNetwork(0x001122334455ull, "HOME_AP");
-    CHECK(g.hasHomeNetwork() && std::strcmp(g.homeNetworkName(), "HOME_AP") == 0);
+    CHECK(g.operatorRecord().hasHomeNetwork() && std::strcmp(g.operatorRecord().homeNetworkName,
+                                                             "HOME_AP") == 0);
     CHECK(g.joinCrew(0));
-    CHECK(g.crewIndex() == 0);
+    CHECK(g.operatorRecord().crewIndex == 0);
     CHECK(std::strcmp(g.activeCrew()->id, "deniers_of_service") == 0);
     CHECK(!g.joinCrew(kCrewCount));               // out of range -> refused, no change
-    CHECK(g.crewIndex() == 0);
+    CHECK(g.operatorRecord().crewIndex == 0);
 
     // Clearing the home network drops the crew with it: a member is always somebody's
     // defender.
     g.setHomeNetwork(0, "");
-    CHECK(!g.hasHomeNetwork() && g.crewIndex() == -1);
+    CHECK(!g.operatorRecord().hasHomeNetwork() && g.operatorRecord().crewIndex == -1);
 }
 
 // The CREW screen end-to-end on buttons, all four views: claim a home network from the
@@ -251,8 +253,8 @@ void test_crew_screen_pick_home_then_enlist() {
     while (g.nav() != Game::Nav::Idle) tapC(g);
     // A running walk claims the A+C chord for its control overlay, so the Hacker face
     // below is unreachable until the walk is put down.
-    if (g.exploreActive()) stopExplore(g);
-    CHECK(!g.exploreActive() && g.nav() == Game::Nav::Idle);
+    if (g.exploreWalk().active) stopExplore(g);
+    CHECK(!g.exploreWalk().active && g.nav() == Game::Nav::Idle);
     g.onButton({Button::A, true, true});           // A+C -> hacker face
     CHECK(g.face() == Game::Face::Hacker);
     g.onButton(press(Button::A));
@@ -275,8 +277,8 @@ void test_crew_screen_pick_home_then_enlist() {
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
     g.onButton(press(Button::B));
     CHECK(g.crewScreen().view() == Game::CrewView::Hub);
-    CHECK(g.hasHomeNetwork());
-    CHECK(std::strcmp(g.homeNetworkName(), "Neighbour") == 0);
+    CHECK(g.operatorRecord().hasHomeNetwork());
+    CHECK(std::strcmp(g.operatorRecord().homeNetworkName, "Neighbour") == 0);
 
     // Hub rows 1 and 2 are the two sides. Crew 0 is Blue, so step past RED to it.
     CHECK(kCrews[0].team == CrewTeam::Blue);
@@ -295,11 +297,11 @@ void test_crew_screen_pick_home_then_enlist() {
 
     // B is the page's one verb: enlist, then resign.
     g.onButton(press(Button::B));
-    CHECK(g.crewIndex() == 0);
+    CHECK(g.operatorRecord().crewIndex == 0);
     g.render(fb);                                  // ...and the page redraws as JOINED
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
     g.onButton(press(Button::B));
-    CHECK(g.crewIndex() == -1);
+    CHECK(g.operatorRecord().crewIndex == -1);
 
     // C steps back up one view at a time, and only leaves the screen from the Hub.
     tapC(g);
@@ -352,7 +354,7 @@ void test_crew_sides_filter_the_roster() {
         g.onButton(press(Button::B));                // enlist from it
         CHECK(g.activeCrew() && g.activeCrew()->team == CrewTeam::Red);
         g.onButton(press(Button::B));                // resign
-        CHECK(g.crewIndex() == -1);
+        CHECK(g.operatorRecord().crewIndex == -1);
         tapC(g);                // back to the side
         g.onButton(press(Button::A));                // next row
     }
@@ -368,7 +370,7 @@ void test_crew_detail_gates_enlist_on_the_home_net() {
     while (hackerCarouselSlots()[g.cursor()].id != HackerSlotId::Crew)
         g.onButton(press(Button::A));
     g.onButton(press(Button::B));
-    CHECK(!g.hasHomeNetwork());
+    CHECK(!g.operatorRecord().hasHomeNetwork());
 
     g.onButton(press(Button::A));                    // past HOME NET to a side
     g.onButton(press(Button::B));
@@ -379,7 +381,7 @@ void test_crew_detail_gates_enlist_on_the_home_net() {
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 
     g.onButton(press(Button::B));                    // the verb is inert
-    CHECK(g.crewIndex() == -1);
+    CHECK(g.operatorRecord().crewIndex == -1);
     CHECK(g.crewScreen().view() == Game::CrewView::Detail);   // ...and doesn't bounce you out
 }
 
@@ -430,7 +432,8 @@ void test_crew_picker_offers_networks_in_range() {
 
     // A network in range is a real, claimable offer: no walk required first.
     g.setHomeNetwork(rows[1].key, rows[1].name);
-    CHECK(g.hasHomeNetwork() && std::strcmp(g.homeNetworkName(), "IN_RANGE") == 0);
+    CHECK(g.operatorRecord().hasHomeNetwork() && std::strcmp(g.operatorRecord().homeNetworkName,
+                                                             "IN_RANGE") == 0);
 }
 
 // The regression the reward-queue/snapshot split exists to prevent: a pending queue
@@ -643,7 +646,7 @@ void test_peers_screen_grayscale_live_vs_remembered() {
 // separate consent from listening, so neither toggle may imply the other.
 void test_peers_screen_raises_link_without_touching_config() {
     Game g{StartMode::Hatched};
-    CHECK(g.linkMode() == LinkMode::Off && !g.linkWanted());           // CFG default: LINK off
+    CHECK(g.settingsRecord().link == LinkMode::Off && !g.linkWanted());  // CFG default: LINK off
 
     while (g.nav() != Game::Nav::Idle) tapC(g);
     g.onButton({Button::A, true, true});                  // A+C -> hacker face
@@ -655,7 +658,7 @@ void test_peers_screen_raises_link_without_touching_config() {
 
     CHECK(g.peersScreenOpen());
     CHECK(g.linkWanted());                                // the screen wants the radio
-    CHECK(g.linkMode() == LinkMode::Off);                              // ...but the opt-in is untouched
+    CHECK(g.settingsRecord().link == LinkMode::Off);  // ...but the opt-in is untouched
     CHECK(!g.radioScanWanted());                          // ...and the audit scan is NOT
     CHECK(g.auditMode() == Game::AuditMode::Off);         //     dragged along with it
 
@@ -697,7 +700,7 @@ void test_link_lists_are_blocked_by_the_ap_alone() {
 // without ever touching the persisted CFG opt-in, and without arming capture.
 void test_crew_screen_raises_scan_without_touching_config() {
     Game g{StartMode::Hatched};
-    CHECK(!g.netScanEnabled() && !g.radioScanWanted());   // CFG default: AUDIT off
+    CHECK(!g.settingsRecord().netScan && !g.radioScanWanted());   // CFG default: AUDIT off
 
     while (g.nav() != Game::Nav::Idle) tapC(g);
     g.onButton({Button::A, true, true});                  // A+C -> hacker face
@@ -708,7 +711,7 @@ void test_crew_screen_raises_scan_without_touching_config() {
     g.onButton(press(Button::B));                         // enter CREW
 
     CHECK(g.radioScanWanted());                           // the screen wants the radio
-    CHECK(!g.netScanEnabled());                           // ...but the opt-in is untouched
+    CHECK(!g.settingsRecord().netScan);                           // ...but the opt-in is untouched
     CHECK(g.auditMode() == Game::AuditMode::Off);         // ...and capture stays off
 
     tapC(g);                         // leave CREW
@@ -718,9 +721,9 @@ void test_crew_screen_raises_scan_without_touching_config() {
     g.setNetScanEnabled(true);
     CHECK(g.radioScanWanted());
     g.onButton(press(Button::B));
-    CHECK(g.radioScanWanted() && g.netScanEnabled());
+    CHECK(g.radioScanWanted() && g.settingsRecord().netScan);
     tapC(g);
-    CHECK(g.radioScanWanted() && g.netScanEnabled());
+    CHECK(g.radioScanWanted() && g.settingsRecord().netScan);
 }
 
 // The CREW screen outlives the global 5s menu-idle collapse. It has to: holding the
@@ -759,7 +762,7 @@ void test_link_mode_picks_its_own_home_network() {
     g.onButton(press(Button::A));                         // RESPONSIVE
     CHECK(!g.radioScanWanted());
     g.onButton(press(Button::B));
-    CHECK(g.cfgScreen() == CfgScreen::HomeNet && g.linkMode() == LinkMode::Off);
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet && g.settingsRecord().link == LinkMode::Off);
     CHECK(g.radioScanWanted() && g.radioScreenOpen());
     uint32_t t = 1000;
     for (int i = 0; i < 8; ++i) g.tick(t += kAutoDefocusMs);
@@ -768,20 +771,20 @@ void test_link_mode_picks_its_own_home_network() {
     g.onButton(press(Button::B));                         // nothing in range yet
     CHECK(g.cfgScreen() == CfgScreen::HomeNet);
     tapC(g);
-    CHECK(g.cfgScreen() == CfgScreen::Link && g.linkMode() == LinkMode::Off);
+    CHECK(g.cfgScreen() == CfgScreen::Link && g.settingsRecord().link == LinkMode::Off);
 
     g.onButton(press(Button::B));
     g.registerNetwork(ap, "HOME_AP");
     g.onButton(press(Button::B));
-    CHECK(g.cfgScreen() == CfgScreen::Link && g.linkMode() == LinkMode::Responsive);
-    CHECK(std::strcmp(g.homeNetworkName(), "HOME_AP") == 0);
+    CHECK(g.cfgScreen() == CfgScreen::Link && g.settingsRecord().link == LinkMode::Responsive);
+    CHECK(std::strcmp(g.operatorRecord().homeNetworkName, "HOME_AP") == 0);
 
     g.onButton(press(Button::A));                         // ON
     g.onButton(press(Button::A));                         // HOME NET
     g.onButton(press(Button::B));
     CHECK(g.cfgScreen() == CfgScreen::HomeNet);
     g.onButton(press(Button::B));
-    CHECK(g.linkMode() == LinkMode::Responsive);          // the mode is left alone
+    CHECK(g.settingsRecord().link == LinkMode::Responsive);          // the mode is left alone
 }
 
 // PEERS needs the same reprieve as CREW, and for a sharper reason: two devices only

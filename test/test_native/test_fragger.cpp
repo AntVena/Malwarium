@@ -160,9 +160,9 @@ void test_fragger_spawns_keep_a_gap_and_replay() {
 void test_fragger_defrag_pays_per_fragment() {
     Game g{StartMode::Hatched};
     g.model().setFragmentation(5);
-    const int bits = g.bits();
+    const int bits = g.operatorRecord().bits;
     const int mistakes = g.model().careMistakes();
-    const int defrags = g.defragCount();
+    const int defrags = g.petRecord().defragCount;
     startDefragRun(g, ArcadeDifficulty::Easy);
     CHECK(g.nav() == Game::Nav::Fragger);
     shootFragments(g, 8);                               // three past a clean disk
@@ -179,21 +179,21 @@ void test_fragger_defrag_pays_per_fragment() {
 
     CHECK(g.nav() == Game::Nav::Process);
     CHECK(g.model().fragmentation() == 0);
-    CHECK(g.bits() == bits + 3 * kPlayBitsPerUnit);
+    CHECK(g.operatorRecord().bits == bits + 3 * kPlayBitsPerUnit);
     CHECK(g.model().careMistakes() == mistakes);
     CHECK(!g.model().hasGhost());
-    CHECK(g.defragCount() == defrags + 1);
+    CHECK(g.petRecord().defragCount == defrags + 1);
 
     // A run that shot nothing changes nothing, and does not count as a defrag.
     Game z{StartMode::Hatched};
     z.model().setFragmentation(kFragCriticalMin + 5);
     startDefragRun(z);
-    const int zBits = z.bits();
+    const int zBits = z.operatorRecord().bits;
     crashRun(z);
     z.onButton(press(Button::B));
     CHECK(z.model().fragmentation() == kFragCriticalMin + 5);
-    CHECK(z.bits() == zBits);
-    CHECK(z.defragCount() == 0);
+    CHECK(z.operatorRecord().bits == zBits);
+    CHECK(z.petRecord().defragCount == 0);
     CHECK(!z.model().hasGhost());                       // a played run never forks one
 }
 
@@ -205,7 +205,7 @@ void test_fragger_cabinet_leaves_the_disk_alone() {
     const int row = arcadeGameIndexById("fragger");
     CHECK(row >= 0);
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
-    const int bits = g.bits();
+    const int bits = g.operatorRecord().bits;
     g.onButton(press(Button::B));                       // START: costs nothing
     CHECK(g.nav() == Game::Nav::Fragger);
     shootFragments(g, kFraggerWinScore + 5);
@@ -214,7 +214,8 @@ void test_fragger_cabinet_leaves_the_disk_alone() {
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
     CHECK(g.model().fragmentation() == 60);
-    CHECK(g.bits() == bits + kArcadePlayBits + kArcadeScoreBits);   // past the line: full
+    // past the line: full
+    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
     CHECK(g.arcadeWins(row) == 1);
     CHECK(g.arcadeBest(row) == kFraggerWinScore + 5);   // the best is unclamped
 }
@@ -283,13 +284,13 @@ void test_played_rewards_double_per_step() {
     for (int d = 0; d < kArcadeDifficulties; ++d) {
         Game g{StartMode::Hatched};
         g.model().setFragmentation(100);
-        const int bits = g.bits();
+        const int bits = g.operatorRecord().bits;
         startDefragRun(g, static_cast<ArcadeDifficulty>(d));
         shootFragments(g, 5);
         catchFiles(g, 3);
         crashRun(g);
         g.onButton(press(Button::B));
-        paid[d] = g.bits() - bits;
+        paid[d] = g.operatorRecord().bits - bits;
         CHECK(g.model().fragmentation() == 100 - 5 * kPlayFragPerUnit * (1 << d));
     }
     CHECK(paid[0] == 3 * kPlayBitsPerUnit);

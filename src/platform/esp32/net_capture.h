@@ -254,7 +254,8 @@ private:
             if (tracker_.observe(local.bssid, local.msg)) {
                 game_->registerHandshake(local.bssid);
                 Serial.printf("[cap] handshake bssid=%s -> SHAKES=%d\n",
-                              BssidText(local.bssid).s, game_->handshakesSeen());
+                              BssidText(local.bssid).s,
+                              game_->operatorRecord().cant.handshakesSeen);
             }
         }
     }

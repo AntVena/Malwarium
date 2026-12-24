@@ -189,11 +189,11 @@ static Game metaEgg() {
 void test_chroma_opens_on_a_laid_metamorphic_egg() {
     Game g = metaEgg();
     CHECK(g.pet() && std::strcmp(g.pet()->id, "polystaria") == 0);
-    CHECK(g.inEggPhase());
+    CHECK(g.petRecord().inEggPhase());
     CHECK(g.nav() == Game::Nav::Chroma);
     CHECK(g.chroma().running());
     CHECK(g.chroma().goal() == kChromaRounds);
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
 }
 
 // The board runs on real time and the incubation clock is frozen underneath it, so the
@@ -204,7 +204,7 @@ void test_chroma_runs_on_real_time_with_the_clock_frozen() {
     const int sweep0 = g.chroma().sweepPct();
     g.tick(t += 500);
     CHECK(g.chroma().sweepPct() > sweep0);
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
 }
 
 // A pass is worth kChromaPassMs off the incubation clock, banked on the way out, and
@@ -219,15 +219,15 @@ void test_chroma_passes_pay_the_incubation_clock() {
     }
     const int passes = g.chroma().passes();
     CHECK(passes > 0);
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs);   // nothing spent until it is banked
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);   // nothing spent until it is banked
     tapC(g);                                        // C is disabled on the verdict
     CHECK(g.nav() == Game::Nav::Chroma);
     g.onButton(press(Button::B));
     const uint32_t owed = static_cast<uint32_t>(passes) * kChromaPassMs;
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs - owed);
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs - owed);
     // ...and the same passes cannot be sold twice.
     g.onButton(press(Button::B));
-    CHECK(g.bootHatchRemainMs() == kBootHatchMs - owed);
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs - owed);
 }
 
 // A clean run buys the WHOLE incubation clock, which is the Isolation Protocol's
@@ -252,8 +252,8 @@ void test_chroma_clean_hatch_pops_the_egg_and_unlocks() {
     CHECK(!g.hasAchievement(ach::kNeverSeen));   // nothing banked until B is taken
     g.onButton(press(Button::B));
     CHECK(g.hasAchievement(ach::kNeverSeen));
-    CHECK(g.bootHatchRemainMs() == 0);
-    CHECK(!g.inEggPhase());                      // hatched out of the run itself
+    CHECK(g.petRecord().bootHatchRemainMs == 0);
+    CHECK(!g.petRecord().inEggPhase());                      // hatched out of the run itself
     CHECK(g.nav() != Game::Nav::Chroma);
 }
 

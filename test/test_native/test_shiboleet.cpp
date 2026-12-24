@@ -157,7 +157,7 @@ inline void clearGuardianAftermath(Game& g) {
         g.onButton(press(Button::B));
     }
     if (g.nav() == Game::Nav::PostEncounter) g.onButton(press(Button::B));
-    if (!g.exploreActive()) enterWalk(g);
+    if (!g.exploreWalk().active) enterWalk(g);
 }
 
 // Put a guardian in front of the pet and keep rolling until the welcome lands on a
@@ -217,7 +217,7 @@ void test_shiboleet_win_pays_without_a_shake_but_buys_no_sigil() {
     enterWalk(g);
     g.model().setHappiness(50);
     g.model().setFragmentation(60);
-    CHECK(g.shakesUnspent() == 0);
+    CHECK(g.operatorRecord().cant.shakesUnspent() == 0);
     CHECK(reachRiddle(g));
     const int happy0 = g.model().happiness();
     const int frag0 = g.model().fragmentation();
@@ -243,13 +243,13 @@ void test_shiboleet_win_spends_one_shake_for_one_sigil() {
     Game g{StartMode::Hatched};
     enterWalk(g);
     g.liveOperator().cant.handshakesSeen += 3;
-    CHECK(g.shakesUnspent() == 3);
+    CHECK(g.operatorRecord().cant.shakesUnspent() == 3);
     CHECK(reachRiddle(g));
     focusTrueReply(g);
     speakAndDismiss(g);
     CHECK(g.sigilsKnown() == 1);
-    CHECK(g.shakesUnspent() == 2);
-    CHECK(g.handshakesSeen() == 3);              // the lifetime tally never moves
+    CHECK(g.operatorRecord().cant.shakesUnspent() == 2);
+    CHECK(g.operatorRecord().cant.handshakesSeen == 3);  // the lifetime tally never moves
 }
 
 // A wrong reply costs Happiness and Fragmentation and hands the pet to the guardian's
@@ -581,7 +581,7 @@ void test_the_verdict_speaks_the_cant_and_shows_the_sigil_earned() {
     // legible one screen later.
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
-    CHECK(std::strstr(g.exploreFlavor(), "SIGIL") != nullptr);
+    CHECK(std::strstr(g.exploreWalk().flavor, "SIGIL") != nullptr);
 }
 
 // --- Persistence -----------------------------------------------------------
@@ -598,11 +598,11 @@ void test_cant_persists_across_a_reboot() {
     }
     Game g2(StartMode::Hatched, "paypup", &store);
     CHECK(g2.sigilsKnown() == 4);
-    CHECK(g2.handshakesSeen() == 5);
+    CHECK(g2.operatorRecord().cant.handshakesSeen == 5);
     // The four are the first four of the reveal order, not four arbitrary letters.
     SigilSet expect = 0;
     for (int i = 0; i < 4; ++i) expect = learnSigil(expect);
-    CHECK(g2.cantSigils() == expect);
+    CHECK(g2.operatorRecord().cant.sigils == expect);
 
     // A blob written before v59 reads back as an unlearned Cant with a FULL purse:
     // every shake such a save ever captured is still there to spend.

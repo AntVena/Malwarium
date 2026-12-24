@@ -21,7 +21,7 @@
 // win returns to the loadout with a flat reward, safe stakes (no Frag), not logged.
 void test_sim_battle_end_to_end() {
     Game g{StartMode::Hatched, "paypup"};
-    const int bits0 = g.bits();
+    const int bits0 = g.operatorRecord().bits;
     enterSimBattle(g);
     CHECK(g.nav() == Game::Nav::Combat);
     uint32_t t = 0;
@@ -31,10 +31,10 @@ void test_sim_battle_end_to_end() {
     g.onButton(press(Button::B));                            // dismiss -> TRAIN loadout
     CHECK(g.nav() == Game::Nav::Submenu);
     const int snifferBonus = ContentRegistry::embedded().mod("packet_sniffer")->magnitude;
-    CHECK(g.bits() == bits0 + kSimBitsReward + snifferBonus ||
-          g.bits() == bits0 + kSimBitsReward);               // flat Bits (sniffer optional)
-    CHECK(g.bits() > bits0);
-    CHECK(g.combatXp() == kSimXpReward);                     // combat XP grew
+    CHECK(g.operatorRecord().bits == bits0 + kSimBitsReward + snifferBonus ||
+          g.operatorRecord().bits == bits0 + kSimBitsReward);  // flat Bits (sniffer optional)
+    CHECK(g.operatorRecord().bits > bits0);
+    CHECK(g.petRecord().xp == kSimXpReward);                     // combat XP grew
     CHECK(g.model().fragmentation() == kStartFragmentation); // safe stakes -> no Frag
     CHECK(g.log().size() == 0);                              // not logged
 }
@@ -60,29 +60,29 @@ void test_backup_drive_save_not_spent_in_sim_battle() {
 // points (the invariant Rollback preserves). A big lump crosses several boundaries.
 void test_creature_level_curve_and_invariant() {
     Game g{StartMode::Hatched, "paypup"};
-    CHECK(g.combatLevel() == 0 && g.combatXp() == 0);
+    CHECK(g.petRecord().level == 0 && g.petRecord().xp == 0);
     for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.levelStatPoint(i) == 0);
 
     // First level costs kLevelXpBase; one under it doesn't level, exactly it does.
     g.addCombatXp(kLevelXpBase - 1);
-    CHECK(g.combatLevel() == 0 && g.combatXp() == kLevelXpBase - 1);
+    CHECK(g.petRecord().level == 0 && g.petRecord().xp == kLevelXpBase - 1);
     g.addCombatXp(1);
-    CHECK(g.combatLevel() == 1);
-    CHECK(g.combatXp() == 0);                 // bucket spent exactly
+    CHECK(g.petRecord().level == 1);
+    CHECK(g.petRecord().xp == 0);                 // bucket spent exactly
     CHECK(g.levelStatPoint(0) + g.levelStatPoint(1) + g.levelStatPoint(2) +
           g.levelStatPoint(3) == 1);          // one point granted
     CHECK(g.petRecord().lastLevelUpStat >= 0 && g.petRecord().lastLevelUpStat < kLevelStatCount);
 
     // Second level costs more than the first (geometric, ~1.1x): base+1 XP is short.
     g.addCombatXp(kLevelXpBase);
-    CHECK(g.combatLevel() == 1);              // kLevelXpBase < cost of level 2
+    CHECK(g.petRecord().level == 1);              // kLevelXpBase < cost of level 2
     // A big lump crosses multiple boundaries; the invariant + a bounded leftover hold.
     g.addCombatXp(5000);
     int sum = 0;
     for (int i = 0; i < kLevelStatCount; ++i) sum += g.levelStatPoint(i);
-    CHECK(sum == g.combatLevel());            // level == total earned points
-    CHECK(g.combatXp() >= 0);                 // leftover bucket is a valid partial
-    CHECK(g.combatLevel() >= 5);              // 5000 XP is many levels
+    CHECK(sum == g.petRecord().level);            // level == total earned points
+    CHECK(g.petRecord().xp >= 0);                 // leftover bucket is a valid partial
+    CHECK(g.petRecord().level >= 5);              // 5000 XP is many levels
 }
 
 // Level stat points feed the combat maths: a leveled pet's built Combatant
@@ -99,7 +99,7 @@ void test_creature_level_feeds_combat() {
     g1.addCombatXp(1200);
     const int pP = g1.levelStatPoint(0), pD = g1.levelStatPoint(1),
               pS = g1.levelStatPoint(2), pH = g1.levelStatPoint(3);
-    CHECK(pP + pD + pS + pH == g1.combatLevel());
+    CHECK(pP + pD + pS + pH == g1.petRecord().level);
     enterSimBattle(g1);
     const Combatant lv = g1.combat().player();
 
@@ -221,16 +221,16 @@ void test_rollback_item() {
     // Exactly one level → exactly one eligible stat; the picker parks on it, B sheds.
     { Game g{StartMode::Hatched, "paypup"};
       g.addCombatXp(kLevelXpBase);                 // → level 1, one point somewhere
-      CHECK(g.combatLevel() == 1);
+      CHECK(g.petRecord().level == 1);
       const int shed = g.petRecord().lastLevelUpStat;
       CHECK(g.levelStatPoint(shed) == 1);
       g.inventory().add("rollback", 1);
       useItem(g, "rollback");
       CHECK(g.nav() == Game::Nav::RollbackPicker);
       g.onButton(press(Button::B));                     // shed the (only) eligible stat
-      CHECK(g.combatLevel() == 0);                      // −1 level
+      CHECK(g.petRecord().level == 0);                      // −1 level
       CHECK(g.levelStatPoint(shed) == 0);               // −1 that stat
-      CHECK(g.combatXp() == 0);                         // nothing was banked to carry
+      CHECK(g.petRecord().xp == 0);                         // nothing was banked to carry
       CHECK(g.inventory().count("rollback") == 0);      // item consumed
       CHECK(g.nav() == Game::Nav::Submenu); }
 
@@ -241,7 +241,7 @@ void test_rollback_item() {
       useItem(g, "rollback");
       CHECK(g.nav() == Game::Nav::RollbackPicker);
       tapC(g);
-      CHECK(g.combatLevel() == 1);
+      CHECK(g.petRecord().level == 1);
       CHECK(g.inventory().count("rollback") == 1); }
 }
 
@@ -254,30 +254,30 @@ void test_rollback_carries_level_progress_down() {
     Game g{StartMode::Hatched, "paypup"};
     g.addCombatXp(g.xpToNextLevel());              // -> level 1, bucket empty
     g.addCombatXp(g.xpToNextLevel());              // -> level 2, bucket empty
-    CHECK(g.combatLevel() == 2);
-    CHECK(g.combatXp() == 0);
+    CHECK(g.petRecord().level == 2);
+    CHECK(g.petRecord().xp == 0);
 
     // Most of the way up the third rung, but not over it.
     const int need = g.xpToNextLevel();
     const int banked = need * 4 / 5;
     g.addCombatXp(banked);
-    CHECK(g.combatLevel() == 2);
-    CHECK(g.combatXp() == banked);
+    CHECK(g.petRecord().level == 2);
+    CHECK(g.petRecord().xp == banked);
 
     g.inventory().add("rollback", 1);
     useItem(g, "rollback");
     CHECK(g.nav() == Game::Nav::RollbackPicker);
     g.onButton(press(Button::B));                       // shed whichever stat it parked on
 
-    CHECK(g.combatLevel() == 1);
+    CHECK(g.petRecord().level == 1);
     const int lowerNeed = g.xpToNextLevel();
     CHECK(lowerNeed < need);                            // the rung below really is shorter
     // The same fraction of the way up, floored, and strictly under the new need, so
     // the next XP award cannot instantly undo the shed.
-    CHECK(g.combatXp() ==
+    CHECK(g.petRecord().xp ==
           static_cast<int>(static_cast<long long>(banked) * lowerNeed / need));
-    CHECK(g.combatXp() > 0);
-    CHECK(g.combatXp() < lowerNeed);
+    CHECK(g.petRecord().xp > 0);
+    CHECK(g.petRecord().xp < lowerNeed);
 }
 
 // Repartition: Rollback's sibling. Opens a TWO-step picker (which stat pays, then which
@@ -296,11 +296,11 @@ void test_repartition_item() {
     // and the cursor lands on a stat that is NOT it; A walks one further on; B commits.
     { Game g{StartMode::Hatched, "paypup"};
       g.addCombatXp(kLevelXpBase);
-      CHECK(g.combatLevel() == 1);
+      CHECK(g.petRecord().level == 1);
       g.addCombatXp(g.xpToNextLevel() / 2);        // ...and part-way up the next rung
       const int from = g.petRecord().lastLevelUpStat;
       const int to = (from + 2) % kLevelStatCount;
-      const int xp0 = g.combatXp();
+      const int xp0 = g.petRecord().xp;
       CHECK(xp0 > 0);                                   // so "untouched" means something
       g.inventory().add("repartition", 1);
       useItem(g, "repartition");
@@ -311,8 +311,8 @@ void test_repartition_item() {
       g.onButton(press(Button::B));                     // commit the move
       CHECK(g.levelStatPoint(from) == 0);               // the point left...
       CHECK(g.levelStatPoint(to) == 1);                 // ...and landed where it was sent
-      CHECK(g.combatLevel() == 1);                      // same level: nothing was un-earned
-      CHECK(g.combatXp() == xp0);                       // ...and no grind to re-pay
+      CHECK(g.petRecord().level == 1);                      // same level: nothing was un-earned
+      CHECK(g.petRecord().xp == xp0);                       // ...and no grind to re-pay
       CHECK(g.inventory().count("repartition") == 0);   // item consumed
       CHECK(g.nav() == Game::Nav::Submenu); }
 
@@ -329,7 +329,7 @@ void test_repartition_item() {
       tapC(g);
       CHECK(g.nav() != Game::Nav::RepartitionPicker);   // ...and out
       CHECK(g.levelStatPoint(from) == 1);               // the table is untouched
-      CHECK(g.combatLevel() == 1);
+      CHECK(g.petRecord().level == 1);
       CHECK(g.inventory().count("repartition") == 1); } // item kept
 }
 
@@ -338,7 +338,7 @@ void test_repartition_item() {
 void test_creature_level_persist_evolution_reset_egg() {
     Game g{StartMode::Hatched, "paypup"};
     g.addCombatXp(1200);
-    const int lvl = g.combatLevel();
+    const int lvl = g.petRecord().level;
     CHECK(lvl >= 1);
     int pts[kLevelStatCount];
     for (int i = 0; i < kLevelStatCount; ++i) pts[i] = g.levelStatPoint(i);
@@ -349,13 +349,13 @@ void test_creature_level_persist_evolution_reset_egg() {
     advanceToReveal(g, t);
     g.onButton(press(Button::B));
     CHECK(g.pet()->stage == Stage::Script);
-    CHECK(g.combatLevel() == lvl);
+    CHECK(g.petRecord().level == lvl);
     for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.levelStatPoint(i) == pts[i]);
 
     // A new egg (resetToHatch) starts the level system fresh at 0.
     g.resetToHatch();
     pickFirstEggLine(g);                            // reset re-enters line-select
-    CHECK(g.combatLevel() == 0 && g.combatXp() == 0);
+    CHECK(g.petRecord().level == 0 && g.petRecord().xp == 0);
     for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.levelStatPoint(i) == 0);
 
     // Save v11 round-trips the stat points (sum == level).
@@ -376,8 +376,8 @@ void test_creature_level_persist_evolution_reset_egg() {
 void test_arch_store_deploy_preserves_creature_level() {
     Game g{StartMode::Hatched, "paypup"};
     g.addCombatXp(1200);                              // level the active pet up
-    const int lvl = g.combatLevel();
-    const int xp = g.combatXp();
+    const int lvl = g.petRecord().level;
+    const int xp = g.petRecord().xp;
     CHECK(lvl >= 1);
     int pts[kLevelStatCount];
     for (int i = 0; i < kLevelStatCount; ++i) pts[i] = g.levelStatPoint(i);
@@ -387,9 +387,9 @@ void test_arch_store_deploy_preserves_creature_level() {
     // active pet's record has always actually been.
     enterArchNewEgg(g);
     pickFirstEggLine(g);                                   // vacated -> line-select; pick Ransomware
-    CHECK(g.rackCount() == 1 && g.inEggPhase());
+    CHECK(g.rackCount() == 1 && g.petRecord().inEggPhase());
     // The new egg's own (fresh) level state must not bleed into the stored pet.
-    CHECK(g.combatLevel() == 0 && g.combatXp() == 0);
+    CHECK(g.petRecord().level == 0 && g.petRecord().xp == 0);
 
     // Deploy the leveled Paypup back out of the rack.
     enterArchStoredPet(g, "paypup");
@@ -399,8 +399,8 @@ void test_arch_store_deploy_preserves_creature_level() {
 
     // The level, XP bucket, and every earned stat point survived the Store/Deploy
     // round-trip through the rack unchanged.
-    CHECK(g.combatLevel() == lvl);
-    CHECK(g.combatXp() == xp);
+    CHECK(g.petRecord().level == lvl);
+    CHECK(g.petRecord().xp == xp);
     for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.levelStatPoint(i) == pts[i]);
 }
 
@@ -409,9 +409,9 @@ void test_arch_store_deploy_preserves_creature_level() {
 // pet back out must restore its own.
 void test_arch_deploy_loadout_is_per_pet() {
     Game g{StartMode::Hatched, "paypup"};   // ransomware line
-    const char* paypupMove = g.moveLoadout().equipped(0);
+    const char* paypupMove = g.petRecord().moves.equipped(0);
     CHECK(paypupMove != nullptr);
-    CHECK(std::strcmp(g.modSlots().equipped(0), "firewall_patch") == 0);
+    CHECK(std::strcmp(g.petRecord().mods.equipped(0), "firewall_patch") == 0);
 
     g.stockRack("tadpoll");             // phishing line
     CHECK(g.rackCount() == 1);
@@ -421,16 +421,16 @@ void test_arch_deploy_loadout_is_per_pet() {
     CHECK(g.pet() && std::strcmp(g.pet()->id, "tadpoll") == 0);
 
     for (int i = 0; i < kMaxMoveSlots; ++i) {
-        const char* eq = g.moveLoadout().equipped(i);
+        const char* eq = g.petRecord().moves.equipped(i);
         CHECK(!eq || std::strcmp(eq, paypupMove) != 0);
     }
-    for (int i = 0; i < kModSlots; ++i) CHECK(g.modSlots().equipped(i) == nullptr);
+    for (int i = 0; i < kModSlots; ++i) CHECK(g.petRecord().mods.equipped(i) == nullptr);
 
     enterArchStoredPet(g, "paypup");
     archConfirmAction(g);                   // Deploy -> confirm -> commit
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-    CHECK(std::strcmp(g.moveLoadout().equipped(0), paypupMove) == 0);
-    CHECK(std::strcmp(g.modSlots().equipped(0), "firewall_patch") == 0);
+    CHECK(std::strcmp(g.petRecord().moves.equipped(0), paypupMove) == 0);
+    CHECK(std::strcmp(g.petRecord().mods.equipped(0), "firewall_patch") == 0);
 }
 
 // Auto-battle paces itself: an autonomous turn resolves only every
@@ -1099,8 +1099,8 @@ void test_move_evolution_gating() {
     // (filtered) view has nothing to offer for slot 0, and showAll reveals
     // payload_drop as a locked, unselectable row.
     Game g{StartMode::Hatched, "cryptoshell"};
-    CHECK(std::strcmp(g.moveLoadout().equipped(0), "payload_drop") == 0);
-    CHECK(ownedMoveList(r, g.moveLoadout(),
+    CHECK(std::strcmp(g.petRecord().moves.equipped(0), "payload_drop") == 0);
+    CHECK(ownedMoveList(r, g.petRecord().moves,
                         {g.slotRequiredKind(0), g.pet()->stage, g.pet()->line, 0,
                          MoveListScope::Fitting})
               .empty());
@@ -1108,7 +1108,7 @@ void test_move_evolution_gating() {
     tapB(g);                                      // open slot 0 picker
     g.onButton(press(Button::A));                 // filtered list is just [unequip]; A stays put
     tapB(g);                                      // B on [unequip] clears the slot -> Submenu
-    CHECK(g.moveLoadout().equipped(0) == nullptr);
+    CHECK(g.petRecord().moves.equipped(0) == nullptr);
 
     tapB(g);                                      // re-open slot 0 picker (resets moveShowAll_)
     g.onButton(press(Button::B));                 // hold B: reveal the locked row
@@ -1118,14 +1118,14 @@ void test_move_evolution_gating() {
     g.onButton(press(Button::A));                 // pick row 1 = payload_drop (locked at Boot)
     tapB(g);                                      // drill in: the page states the gate
     g.onButton(press(Button::B));                 // attempt equip → blocked (no-op)
-    CHECK(g.moveLoadout().equipped(0) == nullptr);
+    CHECK(g.petRecord().moves.equipped(0) == nullptr);
 }
 
 // Holding B on a MOVES slot READS the move already in it: a page with nothing to equip, so
 // B is inert and C goes straight back to the slot list. A tap still opens the picker.
 void test_move_slot_hold_b_reads_the_equipped_move() {
     Game g{StartMode::Hatched, "malbear"};
-    CHECK(g.moveLoadout().equipped(0) != nullptr);
+    CHECK(g.petRecord().moves.equipped(0) != nullptr);
     enterLoadoutTab(g, 1);
     uint32_t t = 1000;
     g.tick(t);
@@ -1175,7 +1175,7 @@ void test_hatch_fills_every_unlocked_slot() {
     for (const char* id : {"paypup", "pingcub", "phishlet", "nodeatode", "cuttlefork"}) {
         Game g{StartMode::Hatched, id};
         for (int i = 0; i < MoveLoadout::slotsForStage(g.pet()->stage); ++i)
-            CHECK(g.moveLoadout().equipped(i) != nullptr);
+            CHECK(g.petRecord().moves.equipped(i) != nullptr);
     }
 }
 
@@ -1246,7 +1246,7 @@ void test_move_slot_type_lock() {
     // startingForLine): 3 Attack rows (payload_drop/double_extortion/mbr_wipe) and
     // 3 Defend rows (aes_lockbox/rsa_vault/full_disk_encryption). The Attack slot's
     // candidate list excludes every owned Defend move and vice-versa.
-    auto atkList = ownedMoveList(r, g.moveLoadout(),
+    auto atkList = ownedMoveList(r, g.petRecord().moves,
                                  {g.slotRequiredKind(0), g.pet()->stage, g.pet()->line, 0,
                                   MoveListScope::AllOwned});
     for (const MoveDef* m : atkList) CHECK(m->kind == MoveDef::Kind::Attack);
@@ -1254,7 +1254,7 @@ void test_move_slot_type_lock() {
     for (const MoveDef* m : atkList)
         if (std::strcmp(m->id, "aes_lockbox") == 0) atkListHasDefend = true;
     CHECK(!atkListHasDefend);                        // rejected, never even listed
-    auto defList = ownedMoveList(r, g.moveLoadout(),
+    auto defList = ownedMoveList(r, g.petRecord().moves,
                                  {g.slotRequiredKind(2), g.pet()->stage, g.pet()->line, 2,
                                   MoveListScope::AllOwned});
     CHECK(defList.size() == 3);
@@ -1271,7 +1271,7 @@ void test_move_slot_type_lock() {
     g.onButton(press(Button::A));                     // row0 -> row1 (aes_lockbox)
     tapB(g);                                          // drill into its detail page
     g.onButton(press(Button::B));                      // equip: no confirm (slot was empty)
-    CHECK(std::strcmp(g.moveLoadout().equipped(2), "aes_lockbox") == 0);
+    CHECK(std::strcmp(g.petRecord().moves.equipped(2), "aes_lockbox") == 0);
 }
 
 // A creature's declared seed for one slot, as Game::SlotKind: what
@@ -1450,7 +1450,7 @@ void test_move_loadout_persist() {
     MemSaveStore store;
     {
         Game g(StartMode::Hatched, "malbear", &store);
-        CHECK(std::strcmp(g.moveLoadout().equipped(2), "aes_lockbox") == 0);
+        CHECK(std::strcmp(g.petRecord().moves.equipped(2), "aes_lockbox") == 0);
         enterLoadoutTab(g, 1);
         g.onButton(press(Button::A));              // slot0 -> slot1
         g.onButton(press(Button::A));              // slot1 -> slot2
@@ -1461,12 +1461,12 @@ void test_move_loadout_persist() {
         g.onButton(press(Button::B));              // equip -> hands back the overwrite confirm
         g.onButton(press(Button::A));              // Cancel -> Confirm
         g.onButton(press(Button::B));              // commit
-        CHECK(std::strcmp(g.moveLoadout().equipped(2), "rsa_vault") == 0);
+        CHECK(std::strcmp(g.petRecord().moves.equipped(2), "rsa_vault") == 0);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);    // autosave
     }
     Game g2(StartMode::Hatched, "malbear", &store);
     CHECK(g2.nav() == Game::Nav::Idle);
-    CHECK(std::strcmp(g2.moveLoadout().equipped(2), "rsa_vault") == 0);   // restored
+    CHECK(std::strcmp(g2.petRecord().moves.equipped(2), "rsa_vault") == 0);   // restored
 }
 
 // --- Evolution branching (Good/Bad) + Critical System Failure ------------------
@@ -1572,9 +1572,10 @@ void test_csf_fires_and_archives() {
     g.onButton(press(Button::B));                     // acknowledge -> line-select
     pickFirstEggLine(g);                              // pick Ransomware -> new egg
     CHECK(g.nav() == Game::Nav::Idle);                // -> a new egg laid at idle
-    CHECK(g.pet() && g.inEggPhase());                 // dead pet replaced by a fresh egg
+    CHECK(g.pet() && g.petRecord().inEggPhase());  // dead pet replaced by a fresh egg
     CHECK(g.recordCount() == 1);
-    CHECK(static_cast<RecordStatus>(g.records()[0].status) == RecordStatus::Corrupted);
+    CHECK(static_cast<RecordStatus>(g.operatorRecord().arch.records[0].status) ==
+          RecordStatus::Corrupted);
 }
 
 // Recoverable up to the deadline: dropping below 5/5 (Backup Drive / Yubi-Cookie)
@@ -1607,9 +1608,10 @@ void test_csf_record_persists() {
     }
     Game g2(StartMode::Hatched, "paypup", &store);    // reboot (store wins over the seam)
     CHECK(g2.nav() == Game::Nav::Idle);               // the post-CSF egg resumes at idle
-    CHECK(g2.pet() && g2.inEggPhase());               // mid-incubation egg survived the reboot
+    CHECK(g2.pet() && g2.petRecord().inEggPhase());  // mid-incubation egg survived the reboot
     CHECK(g2.recordCount() == 1);
-    CHECK(static_cast<RecordStatus>(g2.records()[0].status) == RecordStatus::Corrupted);
+    CHECK(static_cast<RecordStatus>(g2.operatorRecord().arch.records[0].status) ==
+          RecordStatus::Corrupted);
 }
 
 // The 5/5 window is the ONE timed window that survives a reboot (save v42). Every

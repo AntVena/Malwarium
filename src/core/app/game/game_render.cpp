@@ -156,7 +156,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
     // (kLivingTop+4, where a summoned menu name renders) so the two never overlap.
     // Before the second half it's the INCUBATING minutes; once decryptable it
     // flashes the hacker EXPLOIT symbol. Grayscale-safe: distinct glyph / INK text.
-    if (inEggPhase()) {
+    if (pet_.inEggPhase()) {
         // Anchor to just above the egg; clamp below the caption band so it can never
         // ride up into a summoned menu name.
         const int petH = pet ? pet->h * kScaleNum / kScaleDen : 0;
