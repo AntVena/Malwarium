@@ -1290,6 +1290,8 @@ public:
     // a skill bonus (content_arcade.h; game_arcade.cpp is the whole mechanism). The
     // arcade runs the same minigame code. A live ArcadeRun (core/model/arcade_run.h)
     // marks a board as played for fun and changes only its payout and pacing.
+    // The one place a cabinet's ArcadeGameKind turns into behaviour.
+    void startArcadeRun(int cabinet, ArcadeDifficulty dial) override;
     bool inArcadeRun() const override { return arcade_.has_value(); }
     // Lifetime tallies per roster row (content_arcade.h's index order). Out-of-range
     // reads 0, so a caller iterating a roster that shrank can't fall off the array.
@@ -1973,9 +1975,6 @@ private:
     // reachable with something on the rack to go back TO: see the modal's own comment.
     void archReturnFromLineSelect() override;
     // GAMES: the cabinet list (L2) -> one cabinet (L3) -> a real minigame -> payout.
-    // Launch the focused cabinet's minigame as an ArcadeRun. The one place a cabinet's
-    // ArcadeGameKind turns into behaviour.
-    void startArcadeRun(int cabinet, ArcadeDifficulty dial) override;
     void openDetail() override;
     void closeDetail() override;
     // Bank a finished run and open the payout screen. `scoreMax` 0 means the cabinet
@@ -2603,6 +2602,8 @@ private:
     int carouselSlotOf(SubmenuId id) const;
 
     // Decryption Hatch lifecycle
+    // The pet is gone, whether lost, stored or wiped, and whatever was running was its own.
+    void endEveryRun();
     void startHatch();       // empty save -> line-select (>1 line) or lay the egg
     void layEgg(const EggLineDef* line) override;  // commit a chosen line: lay its Boot-Sector egg
     // random Process draw (advances rng_)

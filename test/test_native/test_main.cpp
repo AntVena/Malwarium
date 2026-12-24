@@ -398,6 +398,7 @@ int g_failures = 0;
     RUN(test_evolution_branch_mechanics)    \
     RUN(test_combat_loss_never_kills)       \
     RUN(test_csf_fires_and_archives)        \
+    RUN(test_a_lost_pet_takes_its_runs_with_it) \
     RUN(test_csf_recovery_disarms)          \
     RUN(test_csf_record_persists)           \
     RUN(test_csf_window_survives_reboot)    \

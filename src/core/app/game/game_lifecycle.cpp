@@ -101,7 +101,21 @@ void Game::feedLockout() {
 
 // --- Decryption Hatch ------------------------------------------------------
 
+void Game::endEveryRun() {
+    walk_.end();
+    maint_.reset();
+    feeding_.reset();
+    arcade_.reset();
+    cryptogramRun_.reset();
+    eggPick_.reset();
+    wifi_.reset();
+    fight_ = Fight{};
+    gauntlet_.reset();
+    tourney_.reset();
+}
+
 void Game::startHatch() {
+    endEveryRun();
     // a fresh save LAYS THE EGG at idle. Line-select precursor: when more than one
     // egg line is unlocked, first present the choice (Ransomware vs Phishing);
     // layEgg() runs on the player's B. With a single line the modal skips itself and
@@ -132,7 +146,6 @@ void Game::layEgg(const EggLineDef* line) {
     pet_ = Pet::laid(line, MoveLoadout::startingForLine(registry_, line ? line->id : nullptr),
                      op_.petsRaised > 0 ? ModSlots{} : pet_.mods, nowMs_);
     installPet(registry_.creature(line ? line->eggCreatureId : "cryptoshell"));
-    walk_.end();   // an egg can't explore; clear any live mode
     lastModelMs_ = nowMs_;
     // lifetime egg count; this pet's generation = its ordinal
     ++op_.petsRaised;
@@ -532,7 +545,6 @@ void Game::acknowledgeCSF() {
         op_.arch.records.push_back(rec);
     }
     pet_.dying.reset();
-    tourney_.reset();  // the bracket goes with the pet that entered it
     startHatch();      // pet_.creature = nullptr -> line-select, then a fresh egg
     persistSave();     // the record + vacated active survive an immediate reboot
 }

@@ -1578,6 +1578,29 @@ void test_csf_fires_and_archives() {
           RecordStatus::Corrupted);
 }
 
+// A pet can die over any screen, a cabinet included. What was running ends with it, so the
+// next egg's own board is not played for a cabinet.
+void test_a_lost_pet_takes_its_runs_with_it() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    uint32_t t = 0;
+    g.startArcadeRun(0, ArcadeDifficulty::Easy);
+    CHECK(g.inArcadeRun());
+    g.model().setCareMistakes(kCareDying);
+    g.tick(t += 1000);
+    g.tick(t += kCsfDyingGraceMs);
+    CHECK(g.nav() == Game::Nav::ModalCSF);
+    for (int i = 0; i < kCsfHoldBeats; ++i) g.tick(t += kHeartbeatMs);
+    g.onButton(press(Button::B));
+    CHECK(!g.inArcadeRun());
+
+    // A walk is over while the next line is being picked, not only once it is.
+    Game walker{StartMode::Hatched, "bruinforce"};
+    walker.startExplore(0, 0);
+    CHECK(walker.exploreWalk().active);
+    walker.resetToHatch();
+    CHECK(!walker.exploreWalk().active);
+}
+
 // Recoverable up to the deadline: dropping below 5/5 (Backup Drive / Yubi-Cookie)
 // before the window expires disarms the ageing timer. No death.
 void test_csf_recovery_disarms() {

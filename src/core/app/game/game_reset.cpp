@@ -37,19 +37,12 @@ void Game::resetToHatch() {
     cursor_ = 0;
     stat_.reset();
     maintScreen_ = MaintScreen{};
-    maint_.reset();
-    feeding_.reset();
     evolve_ = EvolveScreen{};
     csf_ = CsfScreen{};
     cfg_.reset();
     held_.disarm(Button::B);
     loadout_.reset();
     arcadeScreen_.reset();
-    arcade_.reset();                     // nothing can be mid-cabinet after a wipe
-    cryptogramRun_.reset();              // ...nor mid-board
-    fight_ = Fight{};                    // nothing can be mid-fight after a reset
-    gauntlet_.reset();
-    tourney_.reset();                    // the bracket was the old pet's to fight
     arch_.reset();
     save_.settle(nowMs_);
     if (store_) store_->clear();
