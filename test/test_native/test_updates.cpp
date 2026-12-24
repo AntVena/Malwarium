@@ -1230,3 +1230,22 @@ void test_pedia_qr_two_pages_no_timeout() {
     CHECK(g.nav() == Game::Nav::Detail);
     CHECK(g.cfgScreen() == CfgScreen::Radio);
 }
+
+// Every way a check or an install can stop has words of its own that fit the screen, so a
+// host that has nothing to give never reads as a connection that dropped.
+void test_every_update_failure_has_its_own_words() {
+    std::vector<std::string> said;
+    const auto hear = [&](const char* words) {
+        CHECK(std::strcmp(words, "UNKNOWN.") != 0);
+        CHECK(textWidth(words) <= kActiveW - 2 * kMargin);
+        for (const std::string& s : said) CHECK(s != words);
+        said.push_back(words);
+    };
+    for (UpdateFail f : {UpdateFail::NoSource, UpdateFail::NoNetwork, UpdateFail::NoAnswer,
+                         UpdateFail::NoManifest, UpdateFail::Malformed})
+        hear(updateFailText(f));
+    for (InstallFail f : {InstallFail::NoNetwork, InstallFail::NotOffered,
+                          InstallFail::Truncated, InstallFail::Corrupt, InstallFail::NoRoom,
+                          InstallFail::WriteFailed})
+        hear(installFailText(f));
+}

@@ -25,6 +25,7 @@
 #include "core/render/color.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/render/panel.h"
 #include "core/ui/emote.h"
 #include "platform/web/save_store_web.h"
 
@@ -126,19 +127,11 @@ EM_JS(void, malWebPresent, (const uint8_t* rgba, int w, int h), {
     ctx.putImageData(new ImageData(view, w, h), 0, 0);
 });
 
-// Compose the active (224) canvas into the full 240x240 panel, clearing the bezel to
-// the paper field (the device's own composition step), then widen RGB565 to the
-// RGBA8888 a canvas wants. r8/g8/b8 (core/render/color.h) are the same expansion the
+// Compose the frame into the full panel (panel.h), then widen RGB565 to the RGBA8888 a canvas wants. r8/g8/b8 (core/render/color.h) are the same expansion the
 // host preview's PPM dump uses, so the two tiers cannot disagree about a colour.
 void composeAndPresent() {
     g.game->render(*g.fb);          // the engine draws the whole active canvas
-    const Framebuffer& active = *g.fb;
-    g.panel.assign(static_cast<size_t>(kPanelW) * kPanelH, palColor(Pal::PAPER));
-    for (int y = 0; y < kActiveH; ++y) {
-        const Rgb565* src = active.data() + static_cast<size_t>(y) * kActiveW;
-        Rgb565* dst = g.panel.data() + static_cast<size_t>(y + kBezel) * kPanelW + kBezel;
-        for (int x = 0; x < kActiveW; ++x) dst[x] = src[x];
-    }
+    composePanel(*g.fb, g.panel);
     for (size_t i = 0; i < g.panel.size(); ++i) {
         const Rgb565 c = g.panel[i];
         uint8_t* p = &g.rgba[i * 4];

@@ -193,6 +193,7 @@
 #include "core/render/font.h"         // textWidth: picking the widest of a table
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/render/panel.h"
 #include "core/content/content_backgrounds.h"
 #include "core/render/scenes.h"
 #include "core/ui/carousel.h"
@@ -262,12 +263,8 @@ static int intFlag(int argc, char** argv, const char* prefix, int def) {
 // The active canvas composed into the full panel and written out as binary PPM: the
 // one exit both the screen path and the bare-backdrop path below take.
 static int writePanel(const Framebuffer& fb, const char* out, int beats) {
-    std::vector<Rgb565> panel(static_cast<size_t>(kPanelW) * kPanelH,
-                              palColor(Pal::PAPER));
-    for (int y = 0; y < kActiveH; ++y)
-        for (int x = 0; x < kActiveW; ++x)
-            panel[static_cast<size_t>(y + kBezel) * kPanelW + (x + kBezel)] =
-                fb.get(x, y);
+    std::vector<Rgb565> panel;
+    composePanel(fb, panel);
 
     FILE* f = std::fopen(out, "wb");
     if (!f) { std::perror("fopen"); return 1; }

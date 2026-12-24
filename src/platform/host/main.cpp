@@ -17,6 +17,7 @@
 #include "core/render/canvas.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/render/panel.h"
 #include "dev_config.h"
 #include "platform/host/save_store_host.h"
 
@@ -39,17 +40,6 @@ uint32_t nowMs() {
     static const auto t0 = steady_clock::now();
     return static_cast<uint32_t>(
         duration_cast<milliseconds>(steady_clock::now() - t0).count());
-}
-
-// Compose the active (224) canvas into a full 240x240 panel buffer, clearing
-// the bezel to the paper field.
-void composePanel(const Framebuffer& active, std::vector<Rgb565>& panel) {
-    panel.assign(static_cast<size_t>(kPanelW) * kPanelH, palColor(Pal::PAPER));
-    for (int y = 0; y < kActiveH; ++y) {
-        const Rgb565* src = active.data() + static_cast<size_t>(y) * kActiveW;
-        Rgb565* dst = panel.data() + static_cast<size_t>(y + kBezel) * kPanelW + kBezel;
-        for (int x = 0; x < kActiveW; ++x) dst[x] = src[x];
-    }
 }
 
 void dumpPpm(const std::vector<Rgb565>& panel) {

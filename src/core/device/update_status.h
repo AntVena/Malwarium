@@ -34,7 +34,8 @@ enum class UpdateState : unsigned char {
 enum class UpdateFail : unsigned char {
     None,
     NoSource,    // this device has no manifest URL: nowhere to look
-    NoNetwork,   // never associated, or the host was unreachable
+    NoNetwork,   // never associated
+    NoAnswer,    // associated, but the host was unreachable
     NoManifest,  // the host answered, but not with a manifest (404, a portal page)
     Malformed,   // it parsed as far as "not the shape we publish"
 };
@@ -70,6 +71,7 @@ enum class InstallState : unsigned char {
 enum class InstallFail : unsigned char {
     None,
     NoNetwork,    // the association dropped, or the host stopped answering
+    NotOffered,   // the host answered, but has no such artifact to give
     Truncated,    // fewer bytes arrived than the manifest said to expect
     Corrupt,      // every byte arrived and the digest still didn't match
     NoRoom,       // the artifact does not fit where it has to go

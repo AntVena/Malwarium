@@ -25,6 +25,31 @@
 
 namespace mal {
 
+const char* updateFailText(UpdateFail f) {
+    switch (f) {
+        case UpdateFail::NoSource:   return "NOWHERE TO LOOK.";
+        case UpdateFail::NoNetwork:  return "COULD NOT JOIN.";
+        case UpdateFail::NoAnswer:   return "THE HOST DID NOT ANSWER.";
+        case UpdateFail::NoManifest: return "NO LIST PUBLISHED.";
+        case UpdateFail::Malformed:  return "THE LIST MADE NO SENSE.";
+        case UpdateFail::None:       break;
+    }
+    return "UNKNOWN.";
+}
+
+const char* installFailText(InstallFail f) {
+    switch (f) {
+        case InstallFail::NoNetwork:   return "LOST THE CONNECTION.";
+        case InstallFail::NotOffered:  return "THE HOST NO LONGER HAS IT.";
+        case InstallFail::Truncated:   return "THE DOWNLOAD CUT SHORT.";
+        case InstallFail::Corrupt:     return "IT ARRIVED DAMAGED.";
+        case InstallFail::NoRoom:      return "NOT ENOUGH ROOM.";
+        case InstallFail::WriteFailed: return "COULD NOT WRITE IT.";
+        case InstallFail::None:        break;
+    }
+    return "UNKNOWN.";
+}
+
 namespace {
 
 // The host part of `url` ("https://box.local:8000/dist/manifest.json" ->
@@ -235,23 +260,14 @@ void drawUpdateVerdict(Framebuffer& fb, const UpdateStatus& status, const NetSta
                 break;
             case UpdateState::Failed: {
                 drawText(fb, kMargin, verdictY, "CHECK FAILED:", palColor(Pal::WARN));
-                const char* why = "UNKNOWN.";
+                drawText(fb, kMargin, verdictY + 12, updateFailText(status.fail),
+                         palColor(Pal::WARN));
                 // A join that never came up is the one failure with somewhere to go
                 // fix it, so it says where: the stored credentials are only ever
                 // written from the setup portal.
-                const char* fix = nullptr;
-                switch (status.fail) {
-                    case UpdateFail::NoSource:   why = "NOWHERE TO LOOK."; break;
-                    case UpdateFail::NoNetwork:
-                        why = "COULD NOT JOIN.";
-                        fix = "CHECK SETUP FROM PEDIA AP";
-                        break;
-                    case UpdateFail::NoManifest: why = "NO LIST PUBLISHED."; break;
-                    case UpdateFail::Malformed:  why = "THE LIST MADE NO SENSE."; break;
-                    case UpdateFail::None:       break;
-                }
-                drawText(fb, kMargin, verdictY + 12, why, palColor(Pal::WARN));
-                if (fix) drawText(fb, kMargin, verdictY + 24, fix, palColor(Pal::WARN));
+                if (status.fail == UpdateFail::NoNetwork)
+                    drawText(fb, kMargin, verdictY + 24, "CHECK SETUP FROM PEDIA AP",
+                             palColor(Pal::WARN));
                 break;
             }
         }
@@ -367,16 +383,7 @@ void drawUpdateProgress(Framebuffer& fb, const InstallStatus& install,
     }
 
     if (install.state == InstallState::Failed) {
-        const char* why = "UNKNOWN.";
-        switch (install.fail) {
-            case InstallFail::NoNetwork:   why = "LOST THE CONNECTION."; break;
-            case InstallFail::Truncated:   why = "THE DOWNLOAD CUT SHORT."; break;
-            case InstallFail::Corrupt:     why = "IT ARRIVED DAMAGED."; break;
-            case InstallFail::NoRoom:      why = "NOT ENOUGH ROOM."; break;
-            case InstallFail::WriteFailed: why = "COULD NOT WRITE IT."; break;
-            case InstallFail::None:        break;
-        }
-        drawText(fb, kMargin, 112, why, palColor(Pal::WARN));
+        drawText(fb, kMargin, 112, installFailText(install.fail), palColor(Pal::WARN));
         // The reassurance that makes a failure boring: a half-download is never
         // installed, so the device is still running exactly what it was.
         drawText(fb, kMargin, 132, "NOTHING WAS CHANGED.", palColor(Pal::INK_DIM));

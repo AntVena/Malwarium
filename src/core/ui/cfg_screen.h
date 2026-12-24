@@ -263,6 +263,10 @@ struct LinkNotes {
 constexpr int kLinkHomeRow = kLinkModeCount;
 void drawLinkMode(Framebuffer& fb, int pick, int current, const LinkNotes& notes);
 
+// What the UPDATES screen says a check or an install died of, one line each.
+const char* updateFailText(UpdateFail f);
+const char* installFailText(InstallFail f);
+
 // L3 update check, and the ONLY screen that ever puts this device on a network.
 // CHECK NOW, plus an install row per artifact the last check found to be newer.
 //

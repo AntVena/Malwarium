@@ -164,31 +164,44 @@ private:
         else failInstall(InstallFail::NoNetwork);
     }
 
-    void runCheck() {
+    // The published list, read fresh: the one path a check and an install share. None is
+    // success; anything else says which step gave up. An empty list is a publish host with
+    // nothing on it, which is an answer and so a success.
+    UpdateFail readManifest(UpdateManifest& man) {
         char url[UpdateSource::kUrlCap];
         if (!source_.url(url, sizeof(url))) {
             Serial.println("[upd] no manifest source");
-            finishFail(UpdateFail::NoSource);
-            return;
+            return UpdateFail::NoSource;
         }
-
         char body[kManifestCap];
         size_t len = 0;
-        if (!fetch(url, body, sizeof(body), &len)) {
-            finishFail(UpdateFail::NoManifest);
-            return;
-        }
-
-        UpdateManifest man;
-        const ManifestParse r = man.parse(body, len);
-        if (r == ManifestParse::Malformed) {
+        const UpdateFail got = fetch(url, body, sizeof(body), &len);
+        if (got != UpdateFail::None) return got;
+        if (man.parse(body, len) == ManifestParse::Malformed) {
             Serial.printf("[upd] manifest malformed (%u bytes)\n",
                           static_cast<unsigned>(len));
-            finishFail(UpdateFail::Malformed);
-            return;
+            return UpdateFail::Malformed;
         }
-        // An empty list is a publish host with nothing on it. That is an answer
-        // ("nothing for you"), not a failure, and it reads as up to date.
+        return UpdateFail::None;
+    }
+
+    // Point `http` at `url` over TLS or plain, whichever it names, and GET it. Returns the
+    // HTTP status, or a negative HTTPClient error when no host answered.
+    static int get(HTTPClient& http, WiFiClientSecure& tls, WiFiClient& plain,
+                   const char* url) {
+        const bool secure = std::strncmp(url, "https://", 8) == 0;
+        if (secure) tls.setInsecure();   // no CA chain to rot: see the banner
+        http.setConnectTimeout(kHttpTimeoutMs);
+        http.setTimeout(kHttpTimeoutMs);
+        if (!http.begin(secure ? static_cast<WiFiClient&>(tls) : plain, url))
+            return HTTPC_ERROR_CONNECTION_REFUSED;
+        return http.GET();
+    }
+
+    void runCheck() {
+        UpdateManifest man;
+        const UpdateFail why = readManifest(man);
+        if (why != UpdateFail::None) { finishFail(why); return; }
 
         UpdateStatus st;
         if (const UpdateArtifact* fw = man.byId("firmware")) {
@@ -221,25 +234,16 @@ private:
     // truncated on purpose, because the parser rejects a manifest with no closing
     // brace and that is a far better outcome than half a login page parsed as an
     // artifact list.
-    bool fetch(const char* url, char* out, size_t cap, size_t* outLen) {
-        const bool secure = std::strncmp(url, "https://", 8) == 0;
+    UpdateFail fetch(const char* url, char* out, size_t cap, size_t* outLen) {
         WiFiClientSecure tls;
         WiFiClient plain;
         HTTPClient http;
 
-        if (secure) tls.setInsecure();   // no CA chain to rot: see the banner
-        http.setConnectTimeout(kHttpTimeoutMs);
-        http.setTimeout(kHttpTimeoutMs);
-        if (!http.begin(secure ? static_cast<WiFiClient&>(tls) : plain, url)) {
-            Serial.println("[upd] bad manifest url");
-            return false;
-        }
-
-        const int code = http.GET();
+        const int code = get(http, tls, plain, url);
         if (code != HTTP_CODE_OK) {
             Serial.printf("[upd] manifest http %d\n", code);
             http.end();
-            return false;
+            return code < 0 ? UpdateFail::NoAnswer : UpdateFail::NoManifest;
         }
 
         const int declared = http.getSize();   // -1 when chunked
@@ -265,10 +269,10 @@ private:
 
         if (n == 0) {
             Serial.println("[upd] empty manifest response");
-            return false;
+            return UpdateFail::NoManifest;
         }
         *outLen = n;
-        return true;
+        return UpdateFail::None;
     }
 
     // ---- Install ----------------------------------------------------------
@@ -316,7 +320,7 @@ private:
 
         if (nowMs - lastProgressMs_ >= kProgressMs) {
             lastProgressMs_ = nowMs;
-            push(InstallState::Downloading, InstallFail::None);
+            push(InstallState::Downloading);
         }
     }
 
@@ -325,31 +329,21 @@ private:
     // ones it just read together, so they cannot be a mismatched pair.
     void beginInstall() {
         const UpdateTarget target = game_->updateJob().target();
-        char url[UpdateSource::kUrlCap];
-        if (!source_.url(url, sizeof(url))) { failInstall(InstallFail::WriteFailed); return; }
-
-        char body[kManifestCap];
-        size_t len = 0;
-        if (!fetch(url, body, sizeof(body), &len)) {
-            failInstall(InstallFail::NoNetwork);
-            return;
-        }
         UpdateManifest man;
-        if (man.parse(body, len) == ManifestParse::Malformed) {
-            failInstall(InstallFail::NoNetwork);
+        const UpdateFail unread = readManifest(man);
+        if (unread != UpdateFail::None) {
+            failInstall(unread == UpdateFail::NoAnswer ? InstallFail::NoNetwork
+                                                       : InstallFail::NotOffered);
             return;
         }
         const UpdateArtifact* a =
             man.byId(target == UpdateTarget::Firmware ? "firmware" : "web");
-        if (!a || a->size == 0) { failInstall(InstallFail::NoNetwork); return; }
+        if (!a || a->size == 0) { failInstall(InstallFail::NotOffered); return; }
         art_ = *a;
 
         if (!openSink(target)) return;            // reports its own failure
-        if (!openDownload(art_.url)) {
-            closeSink(/*keep=*/false);
-            failInstall(InstallFail::NoNetwork);
-            return;
-        }
+        const InstallFail unopened = openDownload(art_.url);
+        if (unopened != InstallFail::None) { failInstall(unopened); return; }
 
         mbedtls_sha256_init(&sha_);
         mbedtls_sha256_starts_ret(&sha_, /*is224=*/0);
@@ -357,7 +351,7 @@ private:
         phase_ = Phase::Body;
         lastByteMs_ = millis();
         lastProgressMs_ = 0;
-        push(InstallState::Downloading, InstallFail::None);
+        push(InstallState::Downloading);
         Serial.printf("[upd] installing %s %s (%u bytes)\n", art_.id, art_.version,
                       static_cast<unsigned>(art_.size));
     }
@@ -366,7 +360,7 @@ private:
     // runs: this is the one gate between a damaged download and a bricked device.
     void finishInstall() {
         closeDownload();
-        push(InstallState::Verifying, InstallFail::None);
+        push(InstallState::Verifying);
 
         uint8_t got[32];
         mbedtls_sha256_finish_ret(&sha_, got);
@@ -378,17 +372,10 @@ private:
             return;
         }
 
-        push(InstallState::Installing, InstallFail::None);
+        push(InstallState::Installing);
         if (!closeSink(/*keep=*/true)) { failInstall(InstallFail::WriteFailed); return; }
 
-        InstallStatus st;
-        st.state = InstallState::Done;
-        st.target = game_->updateJob().target();
-        st.received = received_;
-        st.total = art_.size;
-        st.restartNeeded = st.target == UpdateTarget::Firmware;
-        restartPending_ = st.restartNeeded;
-        game_->setInstallStatus(st);
+        push(InstallState::Done);
         Serial.printf("[upd] installed %s %s\n", art_.id, art_.version);
     }
 
@@ -527,16 +514,13 @@ private:
 
     // ---- Download plumbing -------------------------------------------------
 
-    bool openDownload(const char* url) {
-        const bool secure = std::strncmp(url, "https://", 8) == 0;
-        if (secure) tls_.setInsecure();   // no CA chain to rot: see the banner
-        http_.setConnectTimeout(kHttpTimeoutMs);
-        http_.setTimeout(kHttpTimeoutMs);
-        if (!http_.begin(secure ? static_cast<WiFiClient&>(tls_) : plain_, url))
-            return false;
+    InstallFail openDownload(const char* url) {
         dlOpen_ = true;
-        if (http_.GET() != HTTP_CODE_OK) { closeDownload(); return false; }
-        return true;
+        const int code = get(http_, tls_, plain_, url);
+        if (code == HTTP_CODE_OK) return InstallFail::None;
+        Serial.printf("[upd] artifact http %d\n", code);
+        closeDownload();
+        return code < 0 ? InstallFail::NoNetwork : InstallFail::NotOffered;
     }
 
     void closeDownload() {
@@ -545,26 +529,24 @@ private:
         dlOpen_ = false;
     }
 
-    void push(InstallState s, InstallFail f) {
+    // Report where the install stands. Failed and Done are terminal: they are what
+    // releases the radio.
+    void push(InstallState s, InstallFail f = InstallFail::None) {
         InstallStatus st;
         st.state = s;
         st.fail = f;
         st.target = game_->updateJob().target();
         st.received = received_;
         st.total = art_.size;
+        st.restartNeeded = s == InstallState::Done && st.target == UpdateTarget::Firmware;
+        if (st.restartNeeded) restartPending_ = true;
         game_->setInstallStatus(st);
     }
 
     void failInstall(InstallFail why) {
         closeDownload();
         closeSink(/*keep=*/false);
-        InstallStatus st;
-        st.state = InstallState::Failed;
-        st.fail = why;
-        st.target = game_->updateJob().target();
-        st.received = received_;
-        st.total = art_.size;
-        game_->setInstallStatus(st);   // terminal: this is what releases the radio
+        push(InstallState::Failed, why);
         phase_ = Phase::Start;
     }
 

@@ -39,6 +39,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdio>
 
 #include "config.h"
 #include "core/app/game.h"
@@ -137,6 +138,15 @@ public:
     bool radioOn() const { return radioOn_; }
 
 private:
+    // An AP's address as a trace line spells it, "aa:bb:cc:dd:ee:ff".
+    struct BssidText {
+        char s[18];
+        explicit BssidText(const uint8_t* b) {
+            std::snprintf(s, sizeof(s), "%02x:%02x:%02x:%02x:%02x:%02x", b[0], b[1], b[2],
+                          b[3], b[4], b[5]);
+        }
+    };
+
     // --- RX path (runs in the WiFi task) ------------------------------------
     // Free-function trampoline required by esp_wifi_set_promiscuous_rx_cb; routes
     // to the single active instance. Kept minimal: classify + copy into the ring.
@@ -208,9 +218,7 @@ private:
             // another .pcap.
             if (!hasActiveBssid_ && game_->handshakeAlreadyCaptured(local.bssid)) {
 #if NET_CAPTURE_DEBUG
-                Serial.printf("[cap] skip known bssid=%02x:%02x:%02x:%02x:%02x:%02x\n",
-                              local.bssid[0], local.bssid[1], local.bssid[2],
-                              local.bssid[3], local.bssid[4], local.bssid[5]);
+                Serial.printf("[cap] skip known bssid=%s\n", BssidText(local.bssid).s);
 #endif
                 continue;
             }
@@ -229,9 +237,7 @@ private:
             // which 4-way message: the diagnostic for a partial/mistimed capture.
             // Debug-gated; the per-AP "[cap] handshake" credit line below is not.
 #if NET_CAPTURE_DEBUG
-            Serial.printf("[cap] eapol bssid=%02x:%02x:%02x:%02x:%02x:%02x msg=%d ch=%d\n",
-                          local.bssid[0], local.bssid[1], local.bssid[2],
-                          local.bssid[3], local.bssid[4], local.bssid[5],
+            Serial.printf("[cap] eapol bssid=%s msg=%d ch=%d\n", BssidText(local.bssid).s,
                           local.msg, local.chan);
 #endif
 
@@ -246,11 +252,8 @@ private:
             // registerHandshake dedups SHAKES + drives the AuditCapture SM hot.
             if (tracker_.observe(local.bssid, local.msg)) {
                 game_->registerHandshake(local.bssid);
-                Serial.printf("[cap] handshake bssid=%02x:%02x:%02x:%02x:%02x:%02x "
-                              "-> SHAKES=%d\n",
-                              local.bssid[0], local.bssid[1], local.bssid[2],
-                              local.bssid[3], local.bssid[4], local.bssid[5],
-                              game_->handshakesSeen());
+                Serial.printf("[cap] handshake bssid=%s -> SHAKES=%d\n",
+                              BssidText(local.bssid).s, game_->handshakesSeen());
             }
         }
     }
