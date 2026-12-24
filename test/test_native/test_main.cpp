@@ -462,6 +462,8 @@ int g_failures = 0;
     RUN(test_explore_badge_fields_never_collide)  \
     RUN(test_explore_xp_efficiency_reads_the_rung) \
     RUN(test_explore_walk_starts_whole_and_ends_with_its_streak) \
+    RUN(test_explore_walk_counts_its_own_wins) \
+    RUN(test_ladder_names_the_next_step) \
     RUN(test_fight_result_outlives_the_walk_and_the_next_start_replaces_it) \
     RUN(test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends) \
     RUN(test_expl_nested_row_helpers)             \

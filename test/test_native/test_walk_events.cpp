@@ -145,7 +145,7 @@ void test_endless_walks_read_as_their_zone() {
         Game g{StartMode::Hatched};
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
         g.startEndlessZone(zone);
-        CHECK(g.walkZone() == kEndlessZones[zone] && g.inEndlessZone());
+        CHECK(g.exploreWalk().zone() == kEndlessZones[zone] && g.exploreWalk().zone());
         CHECK(g.exploreBadgeMode() == ExploreBadgeMode::Depth);
         CHECK(std::strcmp(g.walkSectorName(), kEndlessZones[zone]->name) == 0);
         char badge[20];
@@ -159,7 +159,7 @@ void test_endless_walks_read_as_their_zone() {
     }
     Game ladder{StartMode::Hatched};
     ladder.startExplore(0, 0);
-    CHECK(!ladder.walkZone() && ladder.exploreBadgeMode() == ExploreBadgeMode::Wins);
+    CHECK(!ladder.exploreWalk().zone() && ladder.exploreBadgeMode() == ExploreBadgeMode::Wins);
 }
 
 // In an endless zone the guardian is one of the ZONE's wilds, scaled the way the zone
@@ -169,13 +169,13 @@ void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
     Game g{StartMode::Hatched};
     for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
     g.startEndlessZone(kDarkWebZone);
-    CHECK(g.walkZone() == &kDarkWebCrawl);
+    CHECK(g.exploreWalk().zone() == &kDarkWebCrawl);
     setAutoProgress(g, false);
     g.inventory().add("sinkhole_trap", 200);
     makeHot(g);
     bool met = false;
     uint32_t t = 0;
-    for (int i = 0; i < 4000 && !met && g.walkZone() == &kDarkWebCrawl; ++i) {
+    for (int i = 0; i < 4000 && !met && g.exploreWalk().zone() == &kDarkWebCrawl; ++i) {
         if (g.nav() == Game::Nav::Wifi &&
             g.wifiEvent()->outcome == Game::WifiOutcome::AwakenedGuardian) {
             g.onButton(press(Button::B));

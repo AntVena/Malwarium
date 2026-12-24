@@ -15,13 +15,14 @@
 namespace mal {
 
 class Framebuffer;
+struct ExploreWalk;
 
 // What the overlay needs from the game. Game implements it; a test can too.
 class ExploreControlHost : public virtual ScreenHost {
 public:
     virtual bool hasWarpKey() const = 0;
     // On a DeepWeb Dive the AUTO row is AUTO-REDIVE: a dive has no rung to progress past.
-    virtual bool inDeepWebDive() const = 0;
+    virtual const ExploreWalk& exploreWalk() const = 0;
     // The SINKHOLES switch, and how many bypass items the bag holds for it to spend.
     virtual int encounterBypassHeld() const = 0;
     virtual int exploreXpEfficiencyPct() const = 0;

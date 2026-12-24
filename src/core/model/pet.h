@@ -177,6 +177,10 @@ struct Pet {
     // Move an earned point between two stats; the level and XP stand.
     bool movePoint(int from, int to);
 
+    void noteDepth(int zone, int depth) {
+        if (depth > bestDepth[zone]) bestDepth[zone] = depth;
+    }
+
     // The favourite dish, or nullptr while it is still a secret, so the FOODS grid and
     // the 'Pedia cannot give it away.
     const ItemDef* foundFavouriteFood() const {

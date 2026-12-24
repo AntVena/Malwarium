@@ -26,7 +26,6 @@ struct ExploreWalk;
 class ExplHost : public virtual ScreenHost {
 public:
     virtual const ExploreWalk& exploreWalk() const = 0;   // the walk armed, if any
-    virtual bool inEndlessZone() const = 0;
     virtual const TourneyRun* tourneyRun() const = 0;   // the bracket in play, or null
     virtual int storyChapterCount() const = 0;
     virtual int areaMovesToLearn(int area) const = 0;

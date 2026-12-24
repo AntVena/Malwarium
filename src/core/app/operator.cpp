@@ -155,6 +155,30 @@ int OperatorWorld::subAreasCleared() const {
     return n;
 }
 
+bool OperatorWorld::areaBossReady(int a) const {
+    if (!areaOpen(a) || sectorCleared[a]) return false;
+    for (int s = 0; s < kSubAreasPerArea; ++s)
+        if (!subCleared[a][s]) return false;
+    return true;
+}
+
+int OperatorWorld::nextOpenArea(int a) const {
+    for (int i = 1; i <= kAreaCount; ++i)
+        if (const int next = (a + i) % kAreaCount; areaOpen(next)) return next;
+    return a;
+}
+
+// By position, finished or not: stopping at the frontier would strand a hands-off farm loop
+// the moment the ladder was complete.
+LadderStep OperatorWorld::nextStep(int a, int s) const {
+    if (subBossReady(a, s) && !subAreaCleared(a, s)) return {LadderStep::To::SubBoss, a, s};
+    if (s < kSubAreasPerArea - 1) return {LadderStep::To::Walk, a, s + 1};
+    // Past the last sub-area comes the area's own gauntlet. An area joined midway still has
+    // sub-areas unbeaten, so it wraps to the first and comes back round once they all are.
+    if (areaBossReady(a) || areaCleared(a)) return {LadderStep::To::AreaBoss, a, s};
+    return {LadderStep::To::Walk, a, 0};
+}
+
 int OperatorWorld::titlesHeld() const {
     int n = 0;
     for (int a = 0; a < kAreaCount; ++a) n += titleUnlocked(a) ? 1 : 0;

@@ -65,7 +65,7 @@ void test_loadout_expl_nav() {
       CHECK(g.nav() == Game::Nav::Idle && g.exploreWalk().sub == 1);
       bool fl[kExplSectors] = {g.operatorRecord().world.areaCleared(0),
                                g.operatorRecord().world.areaCleared(1)};
-      CHECK(!explSectorOpen(1, fl)); }               // area 1 locked until area 0 clears
+      CHECK(!ladderAreaOpen(1, fl)); }               // area 1 locked until area 0 clears
 }
 
 // ===========================================================================

@@ -258,7 +258,7 @@ void test_story_brackets_the_area_gauntlet() {
     Game g{StartMode::Hatched, "bruinforce"};
     g.addCombatXp(600000);                      // a pet that can take the gauntlet
     for (int s = 0; s < kExplSubAreas; ++s) g.liveOperator().world.subCleared[0][s] = true;
-    CHECK(g.areaBossReady(0));
+    CHECK(g.operatorRecord().world.areaBossReady(0));
 
     // Opening the gauntlet opens its chapter instead, and reading that out starts the
     // fight the chapter was the threshold of.

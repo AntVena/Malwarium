@@ -161,12 +161,14 @@ void test_bandwidth_farming_resource() {
         Game g{StartMode::Hatched, "bruinforce"};
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
         g.startDeepWebDive();
-        CHECK(g.inDeepWebDive());
+        CHECK(g.exploreWalk().inDive());
         const int bw0 = g.bandwidth();
         uint32_t t = 0; int guard = 0;
         while (g.nav() != Game::Nav::Combat && guard++ < 400) {
             switch (g.nav()) {
-                case Game::Nav::Idle: if (g.inDeepWebDive()) pingExplore(g); else guard = 400; break;
+                case Game::Nav::Idle:
+                    if (g.exploreWalk().inDive()) pingExplore(g); else guard = 400;
+                    break;
                 case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
                 case Game::Nav::Shop: tapC(g); break;
                 case Game::Nav::ModShop: tapC(g); break;

@@ -8,6 +8,12 @@
 // readout, a Wi-Fi event's banner) still name its area. The next start replaces it whole.
 #pragma once
 
+#include <cstdarg>
+#include <cstdio>
+
+#include "core/content/areas/area_defs.h"   // endlessZone
+#include "tunables.h"                       // kExploreStreakToBoss
+
 namespace mal {
 
 // What a Deep-Learning Module/Core and the dive-pay items arm for a DeepWeb dive: depth
@@ -52,6 +58,29 @@ struct ExploreWalk {
         w.sub = sub;
         w.streak = streak;
         return w;
+    }
+    // The endless zone it is in, or null on the ladder and once it has ended.
+    const EndlessZoneDef* zone() const { return active ? endlessZone(sector) : nullptr; }
+    // The Dive by name, for its gear: the bells, the Deep-Learning modules and AUTO-REDIVE
+    // reach no other zone.
+    bool inDive() const { return zone() == &kDeepWebDive; }
+    // Wins left before the armed sub-area's boss, or on a cleared one before auto-progress
+    // steps on.
+    int winsToBoss() const {
+        return streak < kExploreStreakToBoss ? kExploreStreakToBoss - streak : 0;
+    }
+    void win() { streak += inDive() ? dive.depthMultiplier : 1; }
+    __attribute__((format(printf, 2, 3))) void say(const char* fmt, ...) {
+        va_list args;
+        va_start(args, fmt);
+        std::vsnprintf(flavor, sizeof(flavor), fmt, args);
+        va_end(args);
+    }
+    // Losing a dive with AUTO-REDIVE on asks for the next one.
+    void lose(bool autoRedive) {
+        const bool dived = inDive();
+        end();
+        redive = dived && autoRedive;
     }
     // A stop, a loss or a crisis. The streak is per walk, so it goes with it.
     void end() {

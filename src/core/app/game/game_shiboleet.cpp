@@ -184,10 +184,7 @@ void Game::finishShiboleet() {
     // guardian answers for itself; anything else hands back to the walk carrying the
     // consequence on the flavor line, so the encounter is still legible one screen later.
     if (shib_.verdictFights()) { startGuardianCombat(); return; }
-    if (shib_.flavor[0]) {
-        std::strncpy(walk_.flavor, shib_.flavor, sizeof(walk_.flavor) - 1);
-        walk_.flavor[sizeof(walk_.flavor) - 1] = '\0';
-    }
+    if (shib_.flavor[0]) walk_.say("%s", shib_.flavor);
     returnToExplore();
 }
 

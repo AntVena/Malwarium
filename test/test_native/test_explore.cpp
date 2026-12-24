@@ -331,19 +331,19 @@ void test_post_encounter_level_line_renders() {
 // only once sector N-1 is cleared; a null flags array = only sector 0. Rank plays
 // no part (reward-only).
 void test_expl_sector_linear_gating() {
-    CHECK(explSectorOpen(0, nullptr));            // sector 0 always open
-    CHECK(!explSectorOpen(1, nullptr));           // null flags -> nothing else open
+    CHECK(ladderAreaOpen(0, nullptr));            // sector 0 always open
+    CHECK(!ladderAreaOpen(1, nullptr));           // null flags -> nothing else open
     bool none[kExplSectors] = {false, false};
-    CHECK(explSectorOpen(0, none));
-    CHECK(!explSectorOpen(1, none));              // sector 0 not cleared -> 1 locked
+    CHECK(ladderAreaOpen(0, none));
+    CHECK(!ladderAreaOpen(1, none));              // sector 0 not cleared -> 1 locked
     bool one[kExplSectors] = {true, false, false};
-    CHECK(explSectorOpen(0, one));
-    CHECK(explSectorOpen(1, one));                // sector 0 cleared -> 1 open
-    CHECK(!explSectorOpen(2, one));               // sector 1 NOT cleared -> 2 locked
-    CHECK(!explSectorOpen(-1, one));
+    CHECK(ladderAreaOpen(0, one));
+    CHECK(ladderAreaOpen(1, one));                // sector 0 cleared -> 1 open
+    CHECK(!ladderAreaOpen(2, one));               // sector 1 NOT cleared -> 2 locked
+    CHECK(!ladderAreaOpen(-1, one));
     bool two[kExplSectors] = {true, true, false};
-    CHECK(explSectorOpen(2, two));               // sectors 0+1 cleared -> 2 opens
-    CHECK(!explSectorOpen(kExplSectors, two));   // no area past the last -> closed
+    CHECK(ladderAreaOpen(2, two));               // sectors 0+1 cleared -> 2 opens
+    CHECK(!ladderAreaOpen(kExplSectors, two));   // no area past the last -> closed
     // Sub-area names are table-indexed and non-empty for every sector.
     for (int s = 0; s < kExplSectors; ++s)
         for (int i = 0; i < kExplSubAreas; ++i)
@@ -551,7 +551,7 @@ static void clearSubArea(Game& g, int area, int sub) {
     CHECK(g.exploreWalk().sector == area && g.exploreWalk().sub == sub);
     // Grind to the boss unlock. The boss never rolls as an event (manual trigger), so
     // the loop reaches it only via a 10-win streak; a stray loss re-arms defensively.
-    for (int i = 0; i < 60000 && !g.subBossUnlocked(area, sub); ++i) {
+    for (int i = 0; i < 60000 && !g.operatorRecord().world.subBossReady(area, sub); ++i) {
         switch (g.nav()) {
             case Game::Nav::Idle:
                 if (g.exploreWalk().active) pingExplore(g); else g.startExplore(area, sub);
@@ -569,20 +569,22 @@ static void clearSubArea(Game& g, int area, int sub) {
             default: g.onButton(press(Button::B)); break;
         }
     }
-    CHECK(g.subBossUnlocked(area, sub));           // 10-win streak unlocked its boss
+    // 10-win streak unlocked its boss
+    CHECK(g.operatorRecord().world.subBossReady(area, sub));
     // Trigger THIS sub's boss directly: cleared subs are re-farmable (selectable),
     // so the EXPL "first-selectable" row isn't uniquely the boss-ready frontier.
     // The UI FIGHT-BOSS path is covered by test_expl_nested_list_nav.
     g.startSubAreaBoss(area, sub);                // "> FIGHT BOSS" on the frontier row
     CHECK(g.nav() == Game::Nav::Combat);
-    for (int i = 0; i < 40000 && !g.subCleared(area, sub); ++i) {
+    for (int i = 0; i < 40000 && !g.operatorRecord().world.subAreaCleared(area, sub); ++i) {
         if (g.nav() != Game::Nav::Combat) break;
         for (int j = 0; j < 800 &&
                 g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
             g.tick(t += kHeartbeatMs);
         g.onButton(press(Button::B));              // advance the round / dismiss
     }
-    CHECK(g.subCleared(area, sub));                // its boss beaten → sub-area cleared
+    // its boss beaten → sub-area cleared
+    CHECK(g.operatorRecord().world.subAreaCleared(area, sub));
 }
 
 // Run the armed walk (auto-fighting whatever it rolls, declining storefronts), until
@@ -701,11 +703,11 @@ void test_auto_progress_badge_counts_down() {
     { Game g{StartMode::Hatched};
       g.startExplore(0, 0);
       g.setWalkStreak(0);
-      CHECK(g.winsToNextStage() == kExploreStreakToBoss);
+      CHECK(g.exploreWalk().winsToBoss() == kExploreStreakToBoss);
       g.setWalkStreak(kExploreStreakToBoss - 1);
-      CHECK(g.winsToNextStage() == 1);
+      CHECK(g.exploreWalk().winsToBoss() == 1);
       g.setWalkStreak(kExploreStreakToBoss + 5);
-      CHECK(g.winsToNextStage() == 0); }
+      CHECK(g.exploreWalk().winsToBoss() == 0); }
 
     // The countdown is never what makes the line too long for a label to share it: at
     // its widest it measures no wider than the numeric fields the badge already draws in
@@ -801,7 +803,7 @@ void test_explore_xp_efficiency_reads_the_rung() {
     { Game g{StartMode::Hatched};
       for (int a2 = 0; a2 < kExplSectors; ++a2) g.liveOperator().world.sectorCleared[a2] = true;
       g.startDeepWebDive();                  // the dive unlocks on a cleared ladder
-      CHECK(g.inDeepWebDive());
+      CHECK(g.exploreWalk().inDive());
       g.setWalkStreak(0);
       CHECK(g.exploreXpEfficiencyPct() == 100);
       g.setWalkStreak(kDeepWebRampFreeDepth);
@@ -821,7 +823,7 @@ void test_explore_xp_efficiency_reads_the_rung() {
       }
       crawl.startEndlessZone(kDarkWebZone);
       dive.startDeepWebDive();
-      CHECK(crawl.walkZone() == &kDarkWebCrawl);
+      CHECK(crawl.exploreWalk().zone() == &kDarkWebCrawl);
       for (const int depth : {0, 16, 64}) {
           crawl.setWalkStreak(depth);
           dive.setWalkStreak(depth);
@@ -860,10 +862,10 @@ void test_explore_streak_unlocks_boss_then_clears() {
     g.addCombatXp(600000);                    // level hard: enough stat points to clear
     markEveryStoryRead(g);                        // the gauntlet's chapters have their own gate
     CHECK(!g.operatorRecord().world.areaCleared(0));
-    for (int s = 0; s < kExplSubAreas; ++s) CHECK(!g.subBossUnlocked(0, s));
+    for (int s = 0; s < kExplSubAreas; ++s) CHECK(!g.operatorRecord().world.subBossReady(0, s));
     { bool fl[kExplSectors] = {g.operatorRecord().world.areaCleared(0),
                                g.operatorRecord().world.areaCleared(1)};
-      CHECK(!explSectorOpen(1, fl)); }            // area 1 locked at the start
+      CHECK(!ladderAreaOpen(1, fl)); }            // area 1 locked at the start
 
     // Clear every sub-area in order (linear within the area).
     for (int s = 0; s < kExplSubAreas; ++s) {
@@ -871,7 +873,8 @@ void test_explore_streak_unlocks_boss_then_clears() {
         // A sub-area clear does NOT clear the area (that needs the area boss).
         CHECK(!g.operatorRecord().world.areaCleared(0));
     }
-    CHECK(g.areaBossReady(0));                      // all 5 sub-areas cleared → area boss
+    // all 5 sub-areas cleared → area boss
+    CHECK(g.operatorRecord().world.areaBossReady(0));
     const int bits0 = g.operatorRecord().bits;
 
     // Trigger the AREA boss: the 5-stage gauntlet, carried Health, no heal. clearSubArea
@@ -893,7 +896,7 @@ void test_explore_streak_unlocks_boss_then_clears() {
     CHECK(g.operatorRecord().bits > bits0);                       // a Bits lump was paid
     { bool fl[kExplSectors] = {g.operatorRecord().world.areaCleared(0),
                                g.operatorRecord().world.areaCleared(1)};
-      CHECK(explSectorOpen(1, fl)); }             // area 1 is now unlocked
+      CHECK(ladderAreaOpen(1, fl)); }             // area 1 is now unlocked
     // clearing the area grants its Title, and the first one auto-equips.
     CHECK(g.operatorRecord().world.titleUnlocked(0));  // Citrus Circuit's Title earned
     CHECK(!g.operatorRecord().world.titleUnlocked(1));  // area 1 not cleared -> not earned
@@ -1378,7 +1381,7 @@ void test_expl_nested_list_nav() {
     { Game g{StartMode::Hatched, "bruinforce"};
       markEveryStoryRead(g);                       // the gauntlet's own chapter, skipped
       for (int s = 0; s < kExplSubAreas; ++s) g.liveOperator().world.subCleared[0][s] = true;
-      CHECK(g.areaBossReady(0));
+      CHECK(g.operatorRecord().world.areaBossReady(0));
       enterStoryLadder(g);
       g.onButton(press(Button::B));                 // drill into area 0
       g.onButton(press(Button::B));                 // AREA BOSS
@@ -1511,17 +1514,18 @@ void test_darkweb_crawl() {
         CHECK(gate > 0);
         Game g{StartMode::Hatched, "bruinforce"};
         g.startEndlessZone(kDarkWebZone);
-        CHECK(g.walkZone() != &kDarkWebCrawl);                 // inert on a fresh save
+        CHECK(g.exploreWalk().zone() != &kDarkWebCrawl);                 // inert on a fresh save
         // REACHING it is not enough: the portal is behind that area's own boss.
         g.liveOperator().world.sectorCleared[gate - 1] = true;
         g.startEndlessZone(kDarkWebZone);
-        CHECK(g.walkZone() != &kDarkWebCrawl);
+        CHECK(g.exploreWalk().zone() != &kDarkWebCrawl);
         g.liveOperator().world.sectorCleared[gate] = true;
-        CHECK(g.zoneOpen(kDarkWebZone));
+        CHECK(g.operatorRecord().world.zoneOpen(kDarkWebZone));
         g.startEndlessZone(kDarkWebZone);
-        CHECK(g.walkZone() == &kDarkWebCrawl);
+        CHECK(g.exploreWalk().zone() == &kDarkWebCrawl);
         CHECK(g.exploreWalk().active && g.exploreWalk().sector == kDarkWebSector);
-        CHECK(!g.inDeepWebDive() && g.inEndlessZone());   // its own zone, not the dive's
+        // its own zone, not the dive's
+        CHECK(!g.exploreWalk().inDive() && g.exploreWalk().zone());
     }
     // (3) The two virtual sectors are distinct and both sit past every real area, so the
     //     `0 <= idx < kAreaCount` test that guards every ladder-indexed array still
@@ -1755,20 +1759,20 @@ void test_deepweb_dive() {
         CHECK(gate > 0);            // a gate at rung 0 would mean "always open"
         Game g{StartMode::Hatched, "bruinforce"};
         g.startDeepWebDive();
-        CHECK(!g.inDeepWebDive());  // inert on a fresh save
+        CHECK(!g.exploreWalk().inDive());  // inert on a fresh save
         // One rung SHORT of the gate: still locked. This is what fails if the gate ever
         // silently slides, including by an area being spliced in above it.
         for (int a = 0; a + 2 < gate; ++a) g.liveOperator().world.sectorCleared[a] = true;
         g.startDeepWebDive();
-        CHECK(!g.inDeepWebDive());
+        CHECK(!g.exploreWalk().inDive());
         // Clearing the rung BEFORE the gate opens the gate's area, and with it the dive.
         g.liveOperator().world.sectorCleared[gate - 1] = true;
-        CHECK(g.zoneOpen(kDeepWebZone));
+        CHECK(g.operatorRecord().world.zoneOpen(kDeepWebZone));
         // ...and emphatically without beating the game: the rung past the gate is still
         // unbeaten, which under the old gate was the whole of what kept the zone shut.
         CHECK(!g.operatorRecord().world.areaCleared(kExplSectors - 1));
         g.startDeepWebDive();
-        CHECK(g.inDeepWebDive());
+        CHECK(g.exploreWalk().inDive());
         CHECK(g.exploreWalk().active && g.exploreWalk().sector == kDeepWebSector);
     }
     // (2a) ...and it STAYS open as the ladder grows. The old gate walked every rung, so
@@ -1779,10 +1783,10 @@ void test_deepweb_dive() {
         Game g{StartMode::Hatched, "bruinforce"};
         const int gate = areaIndexById(kDeepWebDive.unlockAreaId);
         g.liveOperator().world.sectorCleared[gate - 1] = true;
-        CHECK(g.zoneOpen(kDeepWebZone));
+        CHECK(g.operatorRecord().world.zoneOpen(kDeepWebZone));
         for (int a = gate; a < kExplSectors; ++a) {
             g.liveOperator().world.sectorCleared[a] = false;
-            CHECK(g.zoneOpen(kDeepWebZone));
+            CHECK(g.operatorRecord().world.zoneOpen(kDeepWebZone));
         }
     }
     // (3) In-game scaling: a dive encounter stamps the enemy at the pet's level (parity),
@@ -1798,7 +1802,7 @@ void test_deepweb_dive() {
         while (g.nav() != Game::Nav::Combat && guard++ < 400) {
             switch (g.nav()) {
                 case Game::Nav::Idle:
-                    if (g.inDeepWebDive()) pingExplore(g); else guard = 400; break;
+                    if (g.exploreWalk().inDive()) pingExplore(g); else guard = 400; break;
                 case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
                 case Game::Nav::Shop: tapC(g); break;
                 case Game::Nav::ModShop: tapC(g); break;
@@ -1822,13 +1826,13 @@ void test_deepweb_dive() {
         CHECK(g.petRecord().armed.nextDive.depthMultiplier == 4);            // armed, before the dive
 
         g.startDeepWebDive();
-        CHECK(g.inDeepWebDive());
+        CHECK(g.exploreWalk().inDive());
         CHECK(g.exploreWalk().dive.depthMultiplier == 4);                    // the dive has it
         CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);            // ...and the pet doesn't
 
         // Stopping the dive ends it.
         stopExplore(g);
-        CHECK(!g.inDeepWebDive());
+        CHECK(!g.exploreWalk().inDive());
         CHECK(g.exploreWalk().dive.depthMultiplier == 1);
         CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);
     }
@@ -1846,7 +1850,7 @@ void test_deepweb_dive() {
     }
     // (5) A SECTOR walk is not a dive: arming the buff and then taking an ordinary
     //     walk must not eat it, because the multiplier only ever applies on
-    //     kDeepWebSector (the inDeepWebDive() guard on the streak advance).
+    //     kDeepWebSector (ExploreWalk::win).
     {
         Game g{StartMode::Hatched, "bruinforce"};
         g.inventory().add("deep_learning_module", 1);
@@ -1854,7 +1858,7 @@ void test_deepweb_dive() {
         CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);
 
         g.startExplore(0, 0);
-        CHECK(g.exploreWalk().active && !g.inDeepWebDive());
+        CHECK(g.exploreWalk().active && !g.exploreWalk().inDive());
         CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);              // survives entering a walk
         stopExplore(g);
         CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);              // ...and leaving one
@@ -2189,6 +2193,61 @@ void test_explore_walk_starts_whole_and_ends_with_its_streak() {
     CHECK(g.exploreWalk().active && g.exploreWalk().sector == 0 && g.exploreWalk().sub == 2);
     CHECK(g.exploreWalk().streak == 0 && g.exploreWalk().steps == 0 &&
           g.exploreWalk().flavor[0] == '\0');
+}
+
+// Only the Dive's gear moves the streak by more than one, and only a lost dive asks for the
+// next one. An ended walk is in no zone, wherever it was aimed.
+void test_explore_walk_counts_its_own_wins() {
+    ExploreWalk ladder = ExploreWalk::started(0, 0, 0);
+    ladder.dive.depthMultiplier = 4;
+    ladder.win();
+    CHECK(ladder.streak == 1 && ladder.winsToBoss() == kExploreStreakToBoss - 1);
+    CHECK(!ladder.zone() && !ladder.inDive());
+    ladder.streak = kExploreStreakToBoss + 5;
+    CHECK(ladder.winsToBoss() == 0);
+    ladder.lose(/*autoRedive=*/true);
+    CHECK(!ladder.active && !ladder.redive);
+
+    ExploreWalk crawl = ExploreWalk::started(kDarkWebSector, 0, 3);
+    crawl.dive.depthMultiplier = 4;
+    crawl.win();
+    CHECK(crawl.streak == 4 && crawl.zone() == &kDarkWebCrawl && !crawl.inDive());
+
+    ExploreWalk dive = ExploreWalk::started(kDeepWebSector, 0, 3);
+    dive.dive.depthMultiplier = 4;
+    dive.win();
+    CHECK(dive.streak == 7 && dive.inDive());
+    ExploreWalk again = dive;
+    dive.lose(/*autoRedive=*/false);
+    CHECK(!dive.active && !dive.redive && !dive.zone());
+    again.lose(/*autoRedive=*/true);
+    CHECK(!again.active && again.redive);
+}
+
+// Where auto-progress goes next, off the operator's record alone.
+void test_ladder_names_the_next_step() {
+    using To = LadderStep::To;
+    const auto is = [](LadderStep s, To to, int a, int sub) {
+        return s.to == to && s.area == a && s.sub == sub;
+    };
+    const int last = kSubAreasPerArea - 1;
+    OperatorWorld w;
+    CHECK(w.areaOpen(0) && !w.areaOpen(1) && w.nextOpenArea(0) == 0);
+    CHECK(is(w.nextStep(0, 0), To::Walk, 0, 1));
+    w.openSubBoss(0, 0);
+    CHECK(is(w.nextStep(0, 0), To::SubBoss, 0, 0));
+    w.subCleared[0][0] = true;
+    CHECK(is(w.nextStep(0, 0), To::Walk, 0, 1));
+    CHECK(is(w.nextStep(0, last), To::Walk, 0, 0));   // some still unbeaten: back round to them
+    w.subBossUnlocked[0][0] = false;
+    w.openSubBoss(0, 0);
+    CHECK(!w.subBossReady(0, 0));                     // a cleared one never re-arms
+    w.openSubBoss(kAreaCount, 0);                     // an endless zone has no boss to open
+    for (int s = 0; s < kSubAreasPerArea; ++s) w.subCleared[0][s] = true;
+    CHECK(w.areaBossReady(0) && is(w.nextStep(0, last), To::AreaBoss, 0, last));
+    w.sectorCleared[0] = true;
+    CHECK(!w.areaBossReady(0) && is(w.nextStep(0, last), To::AreaBoss, 0, last));   // a re-run
+    CHECK(w.areaOpen(1) && w.nextOpenArea(0) == 1 && w.nextOpenArea(1) == 0);
 }
 
 // A wild LOSS ends the walk before the readout opens, and the readout still has the

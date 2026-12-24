@@ -255,7 +255,7 @@ void Game::stepCombatBeat() {
 // forces a step.
 void Game::stepWalkPacer() {
     if (player_.pet.model.fragmentation() >= kBattleFatigueAutoPauseFrag) {
-        std::snprintf(walk_.flavor, sizeof(walk_.flavor), "TOO FRAGMENTED - DEFRAG");
+        walk_.say("TOO FRAGMENTED - DEFRAG");
     } else if (++walk_.stepBeat >= kWalkAutoStepBeats) {
         doExploreStep();
     }

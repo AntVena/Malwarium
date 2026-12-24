@@ -43,20 +43,6 @@ void drawDifficulty(Framebuffer& fb, int x, int y, int filled, int total = 3) {
 
 } // namespace
 
-bool explSectorOpen(int idx, const bool* sectorCleared) {
-    // Linear complete-to-advance: sector 0 always open; sector N>0 opens once
-    // the previous sector's boss/gauntlet is cleared. A null array = only sector 0
-    // (the honest default for a fresh/migrated save with nothing cleared).
-    if (idx < 0 || idx >= kExplSectors) return false;
-    if (idx == 0) return true;
-    return sectorCleared && sectorCleared[idx - 1];
-}
-bool explZoneOpen(const EndlessZoneDef& z, const bool* sectorCleared) {
-    const int gate = areaIndexById(z.unlockAreaId);
-    if (gate < 0) return false;
-    return z.opensOnClear ? sectorCleared && sectorCleared[gate]
-                          : explSectorOpen(gate, sectorCleared);
-}
 // explSectorTier/explSectorName/sectorTitle/explSubAreaName all return an EMPTY
 // default ("" / tier 1) for an out-of-range index: distinct from the shop
 // accessors above, which intentionally fall back to area 0's storefront. So these
@@ -103,18 +89,18 @@ ExplRowState explRowState(int row, const ExplProgress& at) {
         // The Pirate Bayou, and arriving there is the invitation. That is the same
         // linear gate every area answers to, asked of the arena's own rung, so the
         // arena needs no unlock flag of its own.
-        if (!explSectorOpen(kTourneyAreaIndex, areaCleared))
+        if (!ladderAreaOpen(kTourneyAreaIndex, areaCleared))
             return ExplRowState::TourneyLocked;
         return tourneyRunning ? ExplRowState::TourneyRunning : ExplRowState::TourneyOpen;
     }
     if (const int zone = explRowZone(row); zone >= 0) {
-        if (!explZoneOpen(*kEndlessZones[zone], areaCleared)) return ExplRowState::EndlessLocked;
+        if (!ladderZoneOpen(*kEndlessZones[zone], areaCleared)) return ExplRowState::EndlessLocked;
         return exploringSector == kAreaCount + zone ? ExplRowState::EndlessRunning
                                                     : ExplRowState::EndlessOpen;
     }
     const int area = explRowArea(row);
     const int sub = explRowSub(row);
-    const bool areaOpen = explSectorOpen(area, areaCleared);
+    const bool areaOpen = ladderAreaOpen(area, areaCleared);
     if (sub < 0) {                                        // AREA header row
         if (!areaOpen) return ExplRowState::AreaLocked;
         if (areaCleared && areaCleared[area]) return ExplRowState::AreaCleared;
@@ -320,7 +306,7 @@ bool explCatOpen(ExplCat c, const ExplListView& v) {
         // the first behind the last one's gate.
         case ExplCat::Endless:
             for (const EndlessZoneDef* z : kEndlessZones)
-                if (explZoneOpen(*z, v.progress.areaCleared)) return true;
+                if (ladderZoneOpen(*z, v.progress.areaCleared)) return true;
             return false;
         case ExplCat::Arena:
             return rowState(explRowCount() - 1, v) != ExplRowState::TourneyLocked;

@@ -117,8 +117,8 @@ void test_hacker_rank_up_grants_reward() {
     // (gating is sectorCleared[], not rank). Only sector 0 is open.
     { bool fl[kExplSectors] = {g.operatorRecord().world.areaCleared(0),
                                g.operatorRecord().world.areaCleared(1)};
-      CHECK(explSectorOpen(0, fl));
-      CHECK(!explSectorOpen(1, fl)); }
+      CHECK(ladderAreaOpen(0, fl));
+      CHECK(!ladderAreaOpen(1, fl)); }
     // >= not == : the isolated delta above still spans this ONE credit call's own
     // walkToWifiEvent search, which (rarely) may ALSO pass through an unrelated
     // bits-granting step (a loot cache) before landing on Wifi. Noise can only

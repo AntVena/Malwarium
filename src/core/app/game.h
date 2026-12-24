@@ -430,14 +430,6 @@ public:
     Face face() const { return face_; }
     // The walk (core/model/explore_walk.h): in play, or the last one, inactive.
     const ExploreWalk& exploreWalk() const override { return walk_; }
-    // How many more wins auto-progress needs before it steps off the armed rung:
-    // kExploreStreakToBoss minus the streak, floored at 0. What the walk badge counts
-    // down while a CLEARED sub-area is being re-farmed (ExploreBadgeMode::AutoNext), and
-    // meaningless with the mode off, since then nothing steps but the player.
-    int winsToNextStage() const {
-        const int left = kExploreStreakToBoss - walk_.streak;
-        return left > 0 ? left : 0;
-    }
     // What a WILD WIN on the armed rung pays right now, as a percentage of the flat base
     // (kWildWinXpReward): 100 = a level-matched fight, under it the pet has outgrown the
     // rung, over it the walk is punching up or a bonus is live. Everything that scales a
@@ -451,19 +443,8 @@ public:
     // (EndlessPay::xpPct). Keyed by the sector rather than by the live walk, so a walk that
     // has been stopped still prices as the zone it was aimed at.
     static int wildWinXpBase(int sector);
-    // The endless zone this walk is in (content/areas/endless_zone.h), or null on the
-    // ladder and with no walk running.
-    const EndlessZoneDef* walkZone() const {
-        return walk_.active ? endlessZone(walk_.sector) : nullptr;
-    }
-    bool inEndlessZone() const override { return walkZone() != nullptr; }
     // The name of the area or zone last walked: a Wi-Fi event's banner.
     const char* walkSectorName() const override;
-    // ...and the Dive by name, for its gear: the bells, the Deep-Learning modules and
-    // AUTO-REDIVE reach no other zone.
-    bool inDeepWebDive() const override { return walkZone() == &kDeepWebDive; }
-    // Has the ladder opened this zone (an index into kEndlessZones)?
-    bool zoneOpen(int zone) const;
     // What the walk badge's right field is reporting.
     ExploreBadgeMode exploreBadgeMode() const;
     // is hands-off auto-explore paused because the pet is too fragmented
@@ -472,15 +453,6 @@ public:
     bool exploreAutoPausedByFatigue() const {
         return walk_.active && player_.pet.model.fragmentation() >= kBattleFatigueAutoPauseFrag;
     }
-    // Has sub-area (`area`,`sub`)'s boss been UNLOCKED by a 10-win streak? A per-sub
-    // flag, persisted (save v13). The streak is separate and not saved.
-    bool subBossUnlocked(int area, int sub) const { return player_.op.world.subBossReady(area,
-                                                                                         sub); }
-    // Has sub-area (`area`,`sub`)'s boss been BEATEN? Durable (save v13).
-    bool subCleared(int area, int sub) const { return player_.op.world.subAreaCleared(area, sub); }
-    // Is the AREA boss reachable? All 5 sub-areas cleared, area not yet.
-    bool areaBossReady(int area) const;
-
     // What the STORY reader hands back to when a sitting ends (core/model/story_run.h).
     using StoryThen = mal::StoryThen;
     // The ROCK THE DOCK bracket in play (core/model/tourney_run.h), verdict included, or null.
@@ -1597,14 +1569,14 @@ public:
     // What a DeepWeb Dive win pays on top, in percent: both halves, added. Zero outside
     // a dive, so a sector walk never collects a bonus armed for the dive after it.
     int diveRewardBonusPct() const {
-        return inDeepWebDive() ? walk_.diveStartBonusPct + walk_.dive.stepBonusPct : 0;
+        return walk_.inDive() ? walk_.diveStartBonusPct + walk_.dive.stepBonusPct : 0;
     }
     // The dive arming an item reaches right now: the dive's own while one runs, so a
     // Module used mid-dive applies at once, else the pet's, waiting for the next dive.
     const DiveArming& diveArming() const {
-        return inDeepWebDive() ? walk_.dive : player_.pet.armed.nextDive;
+        return walk_.inDive() ? walk_.dive : player_.pet.armed.nextDive;
     }
-    DiveArming& diveArming() { return inDeepWebDive() ? walk_.dive : player_.pet.armed.nextDive; }
+    DiveArming& diveArming() { return walk_.inDive() ? walk_.dive : player_.pet.armed.nextDive; }
     // The depth a dive would actually START at right now (-1 = nothing armed), with the
     // Checkpoint sentinel resolved through player_.pet.bestDepth exactly as startDeepWebDive()
     // resolves it. Anything COMPARING bells reads this rather than the raw field: the
@@ -1962,14 +1934,9 @@ private:
     void openExplList();
     // ExplHost.
     void explainFirstWalk() override;
-    // AUTO-PROGRESS. `autoProgressStep` is the hook every hand-back to the walk runs
-    // (returnToExplore): it fires only once the armed sub-area has met its win target,
-    // and then either fights the boss standing there or steps on. `autoProgressAdvance`
-    // is the step rule itself: POSITIONAL, so it keeps cycling instead of stopping at
-    // the frontier. `nextOpenArea` wraps to the next unlocked rung.
+    // AUTO-PROGRESS: once the armed sub-area has met its win target, the ladder's next step
+    // (OperatorWorld::nextStep). Every hand-back to the walk runs it (returnToExplore).
     void autoProgressStep();
-    void autoProgressAdvance(int area, int sub);
-    int nextOpenArea(int area) const;
     void armWalk(ExploreWalk walk);                 // start `walk` on the idle habitat
     void doExploreStep();                           // one guaranteed-event step
     // Auto Backup / Continuous Auto-Backup (Rig Shop g/h): re-arm the Backup

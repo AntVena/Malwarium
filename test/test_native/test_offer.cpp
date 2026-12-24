@@ -23,7 +23,7 @@ void test_dive_gear_pays_a_bonus() {
     useItem(g, "deep_learning_module");
     CHECK(g.diveRewardBonusPct() == 0);       // armed, but nothing to pay yet
     g.startDeepWebDive();
-    CHECK(g.inDeepWebDive());
+    CHECK(g.exploreWalk().inDive());
     CHECK(g.diveRewardBonusPct() == 150);
     stopExplore(g);
     CHECK(g.diveRewardBonusPct() == 0);
@@ -48,7 +48,7 @@ void test_dive_prep_offer() {
         CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
         for (int i = 0; i < kDivePrepRows; ++i) g.onButton(press(Button::A));
         tapB(g);                                   // wrapped back round to DIVE NOW
-        CHECK(g.inDeepWebDive());
+        CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("kernel_bell") == 1);
         CHECK(g.diveRewardBonusPct() == 0);
     }
@@ -58,7 +58,7 @@ void test_dive_prep_offer() {
         g.offerThenDive();
         tapC(g);
         CHECK(g.nav() != Game::Nav::DivePrep);
-        CHECK(!g.inDeepWebDive());
+        CHECK(!g.exploreWalk().inDive());
         CHECK(g.inventory().count("backdoor_bell") == 1);
     }
     {
@@ -67,7 +67,7 @@ void test_dive_prep_offer() {
         g.offerThenDive();
         CHECK(g.nav() == Game::Nav::DivePrep);
         tapB(g);
-        CHECK(g.inDeepWebDive());
+        CHECK(g.exploreWalk().inDive());
     }
 }
 
@@ -90,13 +90,13 @@ void test_dive_loadout_stands() {
         CHECK(g.operatorRecord().dive.device.kind == DivePickKind::Item);
         CHECK(std::strcmp(g.operatorRecord().dive.device.item->id, "deep_learning_module") == 0);
         tapC(g);                                   // backing out keeps the picks
-        CHECK(!g.inDeepWebDive());
+        CHECK(!g.exploreWalk().inDive());
         CHECK(g.inventory().count("kernel_bell") == 2);
 
         g.offerThenDive();
         CHECK(g.nav() == Game::Nav::DivePrep);
         tapB(g);                                   // lands on DIVE NOW again
-        CHECK(g.inDeepWebDive());
+        CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("kernel_bell") == 1);
         CHECK(g.inventory().count("backdoor_bell") == 1);
         CHECK(g.inventory().count("deep_learning_module") == 0);
@@ -150,7 +150,7 @@ void test_auto_redive() {
         CHECK(!g.exploreWalk().active);
         g.onButton(press(Button::B));              // close the readout
         CHECK(g.nav() == Game::Nav::Idle);
-        CHECK(g.inDeepWebDive() == on);
+        CHECK(g.exploreWalk().inDive() == on);
         if (on) CHECK(g.exploreWalk().streak == 0);     // a fresh dive, no bell armed
     }
     {
@@ -179,7 +179,7 @@ void test_auto_dive_gear_modes() {
         g.inventory().add("deep_learning_module", 1);
 
         g.offerThenDive();                    // YES
-        CHECK(g.inDeepWebDive());
+        CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("kernel_bell") == 0);
         CHECK(g.inventory().count("backdoor_bell") == 1);
         CHECK(g.inventory().count("deep_learning_module") == 0);
@@ -195,7 +195,7 @@ void test_auto_dive_gear_modes() {
         g.toggleRigService(kRigRowAutoDiveGear);   // -> NO
         CHECK(g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == Game::ServiceMode::Off);
         g.offerThenDive();
-        CHECK(g.inDeepWebDive());
+        CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("backdoor_bell") == 1);
         CHECK(g.diveRewardBonusPct() == 0);
         stopExplore(g);

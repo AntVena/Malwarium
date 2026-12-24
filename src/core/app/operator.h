@@ -203,6 +203,14 @@ private:
     }
 };
 
+// Where auto-progress goes from a sub-area whose wins are met.
+struct LadderStep {
+    enum class To : uint8_t { Walk, SubBoss, AreaBoss };
+    To to;
+    int area;
+    int sub;
+};
+
 // How far up the EXPL ladder the operator has fought, and the Titles that awards.
 struct OperatorWorld {
     bool sectorCleared[kAreaCount] = {};   // the area's gauntlet beaten
@@ -226,6 +234,22 @@ struct OperatorWorld {
     }
     int areasCleared() const;
     int subAreasCleared() const;
+
+    bool areaOpen(int a) const { return ladderAreaOpen(a, sectorCleared); }
+    bool zoneOpen(int zone) const {   // an index into kEndlessZones
+        return zone >= 0 && zone < kEndlessZoneCount &&
+               ladderZoneOpen(*kEndlessZones[zone], sectorCleared);
+    }
+    // Every sub-area of an open area cleared, and the area itself not yet.
+    bool areaBossReady(int a) const;
+    // The streak was met on a sub-area. One already cleared never re-arms its boss.
+    void openSubBoss(int a, int s) {
+        if (a >= 0 && a < kAreaCount && s >= 0 && s < kSubAreasPerArea && !subCleared[a][s])
+            subBossUnlocked[a][s] = true;
+    }
+    // The next open area after `a`, wrapping to the front; `a` when it is the only one.
+    int nextOpenArea(int a) const;
+    LadderStep nextStep(int a, int s) const;
     int titlesHeld() const;
 };
 

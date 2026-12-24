@@ -66,7 +66,7 @@ Combatant Game::buildPlayerCombatant() {
     // Backup Drive's timed death-save (save v30). Consumption is read back in applyCombatResult /
     // finishBossRound (Combatant::itemShieldFired) to clear player_.pet.armed.backupShield early.
     if (backupShieldArmed()) p.itemShield = true;
-    if (const EndlessZoneDef* z = walkZone();
+    if (const EndlessZoneDef* z = walk_.zone();
         z && z->scrambled && p.mods.mag(ModEffect::ScrambleWard) <= 0)
         p.scrambleTurns = kScrambleWholeFight;
     // Per-pet stat points: additive into the combat maths, stacking with the branch
@@ -231,12 +231,8 @@ void Game::settleWildFight() {
         if (walk_.active) advanceWalkStreak();
     } else {
         ++away_.lost;
-        if (walk_.active) {
-            // A loss ends the run, and what rode along with it: that is the whole risk.
-            const bool redive = inDeepWebDive() && player_.op.dive.autoRedive;
-            walk_.end();
-            walk_.redive = redive;
-        }
+        // A loss ends the run, and what rode along with it: that is the whole risk.
+        if (walk_.active) walk_.lose(player_.op.dive.autoRedive);
     }
     // A fought battle parks on the BANDWIDTH/FRAG readout before the habitat.
     show(Nav::PostEncounter);
@@ -251,23 +247,10 @@ void Game::noteMalbeast(uint16_t& mask, const char* name) {
 }
 
 void Game::advanceWalkStreak() {
-    // In the endless DeepWeb Dive an armed Deep-Learning Module/Core advances
-    // the streak (= depth) by more than one step per win, so a
-    // blitzing endgame pet catches back up to a genuine struggle faster.
-    // Every other area always advances by exactly 1.
-    walk_.streak += inDeepWebDive() ? walk_.dive.depthMultiplier : 1;
-    // 10 wins in a row unlock the ARMED sub-area's boss, unless
-    // it's already cleared (re-farming a done sub-area never re-arms it).
-    if (walk_.streak >= kExploreStreakToBoss &&
-        walk_.sector >= 0 && walk_.sector < kExplSectors &&
-        walk_.sub >= 0 && walk_.sub < kExplSubAreas &&
-        !player_.op.world.subCleared[walk_.sector][walk_.sub])
-        player_.op.world.subBossUnlocked[walk_.sector][walk_.sub] = true;
-    // In an endless zone the streak IS the DEPTH, and the pet keeps its best
-    // in each.
-    if (const EndlessZoneDef* z = walkZone()) {
-        int& best = player_.pet.bestDepth[walk_.sector - kAreaCount];
-        if (walk_.streak > best) best = walk_.streak;
+    walk_.win();
+    // In an endless zone the streak IS the DEPTH, and the pet keeps its best in each.
+    if (const EndlessZoneDef* z = walk_.zone()) {
+        player_.pet.noteDepth(walk_.sector - kAreaCount, walk_.streak);
         // A sigil the zone teaches is credited as a spent shake rather than as
         // a free letter, so the two doors onto the Cant meet in one ledger and
         // the aerial's captures are never devalued by the zone.
@@ -276,11 +259,13 @@ void Game::advanceWalkStreak() {
             player_.op.cant.learnNextSigil();
             log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
         }
+    } else if (walk_.winsToBoss() == 0) {
+        player_.op.world.openSubBoss(walk_.sector, walk_.sub);
     }
     // The dive's depth is its species' record too, which outlives the pet and
     // feeds the depth achievements (device best, best per line, and how many
     // species have been taken deep).
-    if (inDeepWebDive()) recordSpeciesDive(player_.pet.creature, walk_.streak);
+    if (walk_.inDive()) recordSpeciesDive(player_.pet.creature, walk_.streak);
 }
 
 bool Game::combatCanTeach() const {
@@ -377,7 +362,7 @@ void Game::fillLoadout() {
 CombatEnemy Game::rollWild() {
     CombatEnemy wild;
     lcgAdvance(rng_);                    // roster variant roll
-    if (const EndlessZoneDef* z = walkZone()) {
+    if (const EndlessZoneDef* z = walk_.zone()) {
         wild = endlessWild(*z, rng_ >> 16);
         lcgAdvance(rng_);                // the zone's stat/kit roll
         applyEndlessScale(wild, *z, player_.pet.level, walk_.streak, rng_);
@@ -428,7 +413,7 @@ void Game::fightWild(const CombatEnemy& wild) {
 void Game::resolveFlee(const CombatEnemy& wild) {
     const bool escaped = rollD100() < kFleeChancePct;
     if (escaped) {
-        std::snprintf(walk_.flavor, sizeof(walk_.flavor), "GOT AWAY");
+        walk_.say("GOT AWAY");
         playSound(Sound::Fled);
         returnToExplore();
     } else {
@@ -454,7 +439,7 @@ void Game::resolveSinkhole(const ItemDef& d) {
     const int xp = d.preEncounterXp;
     spendItem(d);
     addCombatXp(xp);
-    std::snprintf(walk_.flavor, sizeof(walk_.flavor), "%s +%d XP", d.displayName, xp);
+    walk_.say("%s +%d XP", d.displayName, xp);
     // Persist now: the debounced autosave can lose a level-up to a reboot. Every other XP
     // grant (finishCombat, finishBossRound) does the same, and this source skips combat,
     // so it needs its own call.

@@ -15,16 +15,6 @@ namespace mal {
 
 // EXPL / Explore-mode --------------------------------------------
 
-bool Game::areaBossReady(int area) const {
-    if (area < 0 || area >= kExplSectors) return false;
-    if (!explSectorOpen(area,
-                        player_.op.world.sectorCleared) || player_.op.world.sectorCleared[area])
-        return false;
-    for (int s = 0; s < kExplSubAreas; ++s)
-        if (!player_.op.world.subCleared[area][s]) return false;
-    return true;                                     // all 5 cleared, area not yet
-}
-
 void Game::openExplList() { expl_.open(*this); }
 
 void Game::explainFirstWalk() {
@@ -50,13 +40,8 @@ void Game::startExplore(int sector, int sub) {
     armWalk(ExploreWalk::started(sector, sub, 0));
 }
 
-bool Game::zoneOpen(int zone) const {
-    return zone >= 0 && zone < kEndlessZoneCount &&
-           explZoneOpen(*kEndlessZones[zone], player_.op.world.sectorCleared);
-}
-
 void Game::startEndlessZone(int zone) {
-    if (!zoneOpen(zone)) return;
+    if (!player_.op.world.zoneOpen(zone)) return;
     armWalk(ExploreWalk::started(kAreaCount + zone, 0, 0));
 }
 
@@ -66,7 +51,7 @@ void Game::enterEndlessZone(int zone) {
 }
 
 void Game::startDeepWebDive() {
-    if (!zoneOpen(kDeepWebZone)) return;
+    if (!player_.op.world.zoneOpen(kDeepWebZone)) return;
     // The dive takes over what the pet armed for it: a Module/Core's depth and dive pay
     // (bought Context::Anytime, so ahead of the dive), and a Backdoor/Rootkit/Kernel/
     // Checkpoint Bell's start depth with its DIVE PAY half. The Checkpoint's sentinel
@@ -91,7 +76,7 @@ void Game::startDeepWebDive() {
 
 void Game::exploreBadgeLabel(char* out, size_t n) const {
     if (!out || n == 0) return;
-    if (const EndlessZoneDef* z = walkZone()) {
+    if (const EndlessZoneDef* z = walk_.zone()) {
         std::snprintf(out, n, "%s", z->badge);
         return;
     }
@@ -150,42 +135,17 @@ void Game::returnToExplore() {
 }
 
 void Game::autoProgressStep() {
-    // The one place auto-progress acts. Every hand-back to the walk runs it, so the
-    // condition decides when a step happens: the armed sub-area has to have met its win
-    // target. Below that, nothing (the player is still grinding it), which is why an
-    // unrelated hand-back like a resolved shop is harmless.
-    if (!player_.op.autoProgress || !walk_.active) return;
-    if (inEndlessZone()) return;                    // endless: depth IS the progress
-    const int a = walk_.sector, s = walk_.sub;
-    if (a < 0 || a >= kExplSectors || s < 0 || s >= kExplSubAreas) return;
-    if (walk_.streak < kExploreStreakToBoss) return;
-    // A boss unlocked by that streak and still standing is the step. A sub-area that's
-    // already cleared never unlocks one again (game_combat.cpp), so on a re-run of a
-    // done area this falls through to the positional advance below, so the loop keeps
-    // moving.
-    if (player_.op.world.subBossUnlocked[a][s] && !player_.op.world.subCleared[a][s]) {
-        startSubAreaBoss(a, s);
+    // Every hand-back to the walk runs it, so the condition decides when a step happens: a
+    // resolved shop on a sub-area still being ground moves nothing. An endless zone has no
+    // rung to step to: its depth is the progress.
+    if (!player_.op.autoProgress || !walk_.active || walk_.zone() || walk_.winsToBoss() > 0)
         return;
+    const LadderStep next = player_.op.world.nextStep(walk_.sector, walk_.sub);
+    switch (next.to) {
+        case LadderStep::To::Walk: startExplore(next.area, next.sub); return;
+        case LadderStep::To::SubBoss: startSubAreaBoss(next.area, next.sub); return;
+        case LadderStep::To::AreaBoss: startAreaBoss(next.area); return;
     }
-    autoProgressAdvance(a, s);
-}
-
-void Game::autoProgressAdvance(int area, int sub) {
-    // The step rule: the next rung by index, finished or not. That would strand
-    // auto-progress the moment the ladder was complete, which is exactly when a
-    // hands-off farm loop is worth having. Everything here is derived from the area/sub
-    // indices, so an area spliced into the middle of kAreaList takes its place in the
-    // rotation with no rule to update.
-    if (sub < kExplSubAreas - 1) { startExplore(area, sub + 1); return; }
-    // Past the last sub-area the area's own gauntlet is the next rung, while it
-    // stands. Arming auto-progress midway through an area leaves earlier sub-areas
-    // unbeaten, so there the rotation wraps to the first one and comes back round to
-    // the gauntlet once they all are.
-    if (areaBossReady(area) || player_.op.world.sectorCleared[area]) {
-        startAreaBoss(area);
-        return;
-    }
-    startExplore(area, 0);
 }
 
 int Game::wildWinXpBase(int sector) {
@@ -206,7 +166,7 @@ int Game::exploreXpEfficiencyPct() const {
     // back to 100% against itself.
     const int base = kWildWinXpReward;
     const int zoneBase = wildWinXpBase(walk_.sector);
-    // Keyed off the armed sector rather than walkZone(), so a walk that has since been
+    // Keyed off the armed sector rather than walk_.zone(), so a walk that has since been
     // stopped still reads as the zone it was aimed at.
     int enemyLevel;
     if (const EndlessZoneDef* z = endlessZone(walk_.sector)) {
@@ -221,17 +181,6 @@ int Game::exploreXpEfficiencyPct() const {
     const int xp = player_.pet.xpWorth(
         applyCombatXpBonus(wildWinXp(zoneBase, enemyLevel, player_.pet.level)));
     return (xp * 100 + base / 2) / base;      // rounded, so a small trim still shows
-}
-
-int Game::nextOpenArea(int area) const {
-    // The rung after `area`, wrapping past any still-locked area to the front of the
-    // ladder. `area` is the fallback and is always valid, because a locked area cannot
-    // be entered.
-    for (int i = 1; i <= kExplSectors; ++i) {
-        const int a = (area + i) % kExplSectors;
-        if (explSectorOpen(a, player_.op.world.sectorCleared)) return a;
-    }
-    return area;
 }
 
 void Game::autoArmBackupShield(int gateRow) {
@@ -323,14 +272,13 @@ void Game::resolveSafeRestEvent(const ItemDef& d) {
     // near clean doesn't get told it shed more than it had.
     const int before = player_.pet.model.fragmentation();
     applyItemEffects(d);
-    std::snprintf(walk_.flavor, sizeof(walk_.flavor),
-                 "RESTED & RESTORED (-%d FRAG)", before - player_.pet.model.fragmentation());
+    walk_.say("RESTED & RESTORED (-%d FRAG)", before - player_.pet.model.fragmentation());
     markSaveDirty();
     returnToExplore();
 }
 
 void Game::setWalkFlavor(const char* s) {
-    std::snprintf(walk_.flavor, sizeof(walk_.flavor), "%s", s ? s : "");
+    walk_.say("%s", s ? s : "");
     dirty_ = true;
 }
 
@@ -354,7 +302,7 @@ void Game::resolveCacheEvent() {
     // ITEMS refuses one with this exact sentence (itemGate's "OPEN IN VAULT (A+C)").
     // The two say the same words so the walk never sends a player to a screen that
     // will turn them away.
-    std::snprintf(walk_.flavor, sizeof(walk_.flavor), "%s - OPEN IN VAULT (A+C)",
+    walk_.say("%s - OPEN IN VAULT (A+C)",
                  d->displayName);
     markSaveDirty();
 }
@@ -371,7 +319,7 @@ void Game::resolveKeyItemEvent() {
     lcgAdvance(rng_);
     const ItemDef& d = *pool[(rng_ >> 16) % pool.size()];
     takeFound(d);
-    std::snprintf(walk_.flavor, sizeof(walk_.flavor), "%s - SHORTCUT (A+C)",
+    walk_.say("%s - SHORTCUT (A+C)",
                   d.displayName);
     markSaveDirty();
 }

@@ -106,7 +106,7 @@ void Game::payWildWin() {
     // pips (1/2/3) stand in for its stage, so R = diffPips+1. diffPips does not move
     // with depth, so an endless zone scales the roll by its own depth curve.
     int bits = normalBitsReward(fight_.combat.enemy().diffPips + 1, rng_);
-    if (const EndlessZoneDef* z = walkZone())
+    if (const EndlessZoneDef* z = walk_.zone())
         bits = bits * endlessBitsPct(*z, walk_.streak) / 100
                     * (100 + diveRewardBonusPct()) / 100;   // DIVE PAY, zero off a dive
     earnFightBits(bits + player_.pet.modTotal(registry_, ModEffect::PostBattleBits));

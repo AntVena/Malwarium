@@ -378,6 +378,20 @@ inline int areaIndexById(const char* id) {
     return -1;
 }
 
+// The ladder is climbed in order: area 0 is always open, and each one after it once the area
+// before has been cleared. `cleared` is one flag per area; null reads as none.
+inline bool ladderAreaOpen(int idx, const bool* cleared) {
+    if (idx <= 0 || idx >= kAreaCount) return idx == 0;
+    return cleared && cleared[idx - 1];
+}
+// An endless zone opens by reaching the area its row names, or by clearing it. An id that
+// names no area leaves the zone locked.
+inline bool ladderZoneOpen(const EndlessZoneDef& z, const bool* cleared) {
+    const int gate = areaIndexById(z.unlockAreaId);
+    if (gate < 0) return false;
+    return z.opensOnClear ? cleared && cleared[gate] : ladderAreaOpen(gate, cleared);
+}
+
 // The endless zones' sectors: one each past the last real area, so any
 // `0 <= idx < kAreaCount` test excludes them by construction and nothing has to know a
 // zone by name to skip it. The run state that carries a sector outlives any screen, so the

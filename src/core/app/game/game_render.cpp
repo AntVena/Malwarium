@@ -61,7 +61,7 @@ SceneId Game::stageScene() const {
         if (s != SceneId::None) return s;
     }
     // An endless zone names its place on its own row.
-    if (const EndlessZoneDef* z = walkZone(); z && z->scene != SceneId::None) return z->scene;
+    if (const EndlessZoneDef* z = walk_.zone(); z && z->scene != SceneId::None) return z->scene;
     // Everything else (a duel, an arcade bout, an area or zone whose place is
     // not authored yet) is fought where the pet lives, chosen background and all. A fight
     // always has a floor and it may as well have a horizon.
@@ -336,10 +336,10 @@ ExploreBadgeMode Game::exploreBadgeMode() const {
     // An endless zone shows DEPTH; a re-armed CLEARED sub counts down to the next rung while
     // auto-progress is armed (NEXT IN n) and otherwise shows FARMING (its boss is done); an
     // unlocked sub-boss shows BOSS READY; otherwise WINS n/10 progress.
-    if (inEndlessZone()) return ExploreBadgeMode::Depth;
-    if (subCleared(walk_.sector, walk_.sub))
+    if (walk_.zone()) return ExploreBadgeMode::Depth;
+    if (player_.op.world.subAreaCleared(walk_.sector, walk_.sub))
         return player_.op.autoProgress ? ExploreBadgeMode::AutoNext : ExploreBadgeMode::Farming;
-    if (subBossUnlocked(walk_.sector, walk_.sub)) return ExploreBadgeMode::BossReady;
+    if (player_.op.world.subBossReady(walk_.sector, walk_.sub)) return ExploreBadgeMode::BossReady;
     return ExploreBadgeMode::Wins;
 }
 

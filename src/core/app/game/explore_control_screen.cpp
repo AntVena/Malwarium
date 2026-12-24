@@ -2,6 +2,7 @@
 
 #include "core/app/operator.h"
 #include "core/app/settings.h"
+#include "core/model/explore_walk.h"
 #include "core/ui/expl_screen.h"
 #include "core/ui/layout.h"
 
@@ -20,7 +21,7 @@ void ExploreControlScreen::onButton(ExploreControlHost& host, const ButtonEvent&
         // The two modes leave the overlay open, so the ON/OFF just changed is what the
         // player is looking at.
         case ExploreControlRow::AutoProgress:
-            if (host.inDeepWebDive()) host.toggleAutoRedive();
+            if (host.exploreWalk().inDive()) host.toggleAutoRedive();
             else host.toggleAutoProgress();
             break;
         case ExploreControlRow::Sinkhole: host.toggleEncounterBypass(); break;
@@ -42,8 +43,8 @@ void ExploreControlScreen::draw(Framebuffer& fb, const ExploreControlHost& host)
     ExploreControlView v;
     v.cursor = row_;
     v.hasWarpKey = host.hasWarpKey();
-    v.autoRow = host.inDeepWebDive() ? ExploreAutoRow::Redive : ExploreAutoRow::Progress;
-    v.autoOn = host.inDeepWebDive() ? op.dive.autoRedive : op.autoProgress;
+    v.autoRow = host.exploreWalk().inDive() ? ExploreAutoRow::Redive : ExploreAutoRow::Progress;
+    v.autoOn = host.exploreWalk().inDive() ? op.dive.autoRedive : op.autoProgress;
     v.sinkholeOn = op.useEncounterBypass;
     v.sinkholesHeld = host.encounterBypassHeld();
     v.sound = !soundModeAllows(settings.soundMode, SoundTier::Event) ? ExploreSound::OffInCfg

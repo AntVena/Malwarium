@@ -44,7 +44,7 @@ void Game::buyShopItem(int i) {
 
 void Game::leaveShop() {
     openShop_.reset();
-    std::snprintf(walk_.flavor, sizeof(walk_.flavor), "LEFT THE SHOP");
+    walk_.say("LEFT THE SHOP");
     returnToExplore();
 }
 

@@ -38,7 +38,7 @@ std::vector<const ItemDef*> Game::eggOfferItems() const {
 void Game::offerThenDive() {
     // AUTO DIVE GEAR at YES or NO answers DIVE PREP without a screen. ASK, and a rig
     // without the row, get DIVE PREP, which is how a player meets the loadout at all.
-    if (!zoneOpen(kDeepWebZone)) return;
+    if (!player_.op.world.zoneOpen(kDeepWebZone)) return;
     if (player_.op.rig.serviceOwned(kRigRowAutoDiveGear) &&
         player_.op.rig.serviceMode(kRigRowAutoDiveGear) != ServiceMode::Ask) {
         startGearedDive();

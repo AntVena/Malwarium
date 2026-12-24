@@ -223,7 +223,7 @@ void Game::clearArea(int sector) {
     // autoProgressStep cannot tell whether the gauntlet is next or just finished (the
     // armed sub-area is the area's last either way), so auto-progress re-aims here.
     // Re-aiming resets the streak, so the shared hook finds nothing to do.
-    if (player_.op.autoProgress) startExplore(nextOpenArea(sector), 0);
+    if (player_.op.autoProgress) startExplore(player_.op.world.nextOpenArea(sector), 0);
 }
 
 }  // namespace mal

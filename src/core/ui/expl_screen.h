@@ -99,7 +99,7 @@ enum class ExplRowState {
     TourneyRunning, // a bracket is part-fought → IN PLAY (selectable → resume it)
 };
 // `tourneyRunning` is the one piece of state not derivable from the flag blocks: The
-// arena's UNLOCK is just "is its area open" (explSectorOpen over `areaCleared`), but
+// arena's UNLOCK is just "is its area open" (ladderAreaOpen over `areaCleared`), but
 // whether a bracket is half-fought lives in the run, not the ladder.
 struct ExplProgress {
     const bool* areaCleared = nullptr;
@@ -280,13 +280,8 @@ void drawExploreControl(Framebuffer& fb, const ExploreControlView& v);
 
 // Sector accessors ("difficulty-scaled by sector tier"): sector identity
 // is data owned by this file; Game reads it through these rather than duplicating
-// the roster. `explSectorOpen` implements the linear gate: sector 0 is always open,
-// sector N>0 opens once `sectorCleared[N-1]` is set (a null array = only sector 0).
+// the roster.
 // `explSubAreaName` returns sector `sector`'s sub-area `idx` (0..kExplSubAreas-1).
-bool explSectorOpen(int idx, const bool* sectorCleared);
-// Has the ladder opened this endless zone: by reaching the area its row names, or by
-// clearing it. An id that names no area leaves the zone locked.
-bool explZoneOpen(const EndlessZoneDef& z, const bool* sectorCleared);
 int explSectorTier(int idx);
 const char* explSectorName(int idx);
 // The area's SHORT name for the walk badge (AreaDef::badge): the display name whole when

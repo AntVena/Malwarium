@@ -89,7 +89,7 @@ void Game::resolveWifiOutcome() {
             // v1 substitute for the doc-07 Met-Pets Roster (out of scope):
             // a generic ally buff rather than a named remembered pet.
             walk_.escortBattles = kAllyBuffBattles;
-            std::snprintf(walk_.flavor, sizeof(walk_.flavor), "ALLY BUFF X%d",
+            walk_.say("ALLY BUFF X%d",
                          kAllyBuffBattles);
             markSaveDirty();
             returnToExplore();
