@@ -373,6 +373,84 @@ void test_achievement_banner_announces_on_the_home_screen() {
     CHECK(g.achPendingNotify() == 0);             // shown, so now it counts as announced
 }
 
+// What the plate shows for each kind of unlock, read off the drawn frame once it is open.
+void test_achievement_plate_says_what_was_won() {
+    const auto raised = [](Game& g, std::initializer_list<const char*> ids, uint32_t& t) {
+        g.tick(t += kHeartbeatMs);
+        while (g.achBanner()) { passBanner(g, t); g.tick(t += kHeartbeatMs); }
+        for (const char* id : ids) g.unlockAchievement(id);
+        g.tick(t += kHeartbeatMs);
+        for (int i = 0; i < AchievementBanner::kOpenBeats; ++i) g.tick(t += kHeartbeatMs);
+        Framebuffer fb(kActiveW, kActiveH);
+        g.render(fb);
+        return fb;
+    };
+    const int sill = kLivingTop + 42 + 2, w = kActiveW - 1;   // the plate, clear of its words
+    const Rgb565 calm = palColor(Pal::CALM), inkC = palColor(Pal::INK);
+
+    // Each single row says its own prizes, in full where they fit and never past the canvas.
+    int abbreviated = 0;
+    for (int i = 0; i < kAchievementCount; ++i) {
+        const AchievementDef& d = kAchievements[i];
+        uint32_t t = 0;
+        Game g{StartMode::Hatched};
+        if (g.achEggLineUnlocked(d) || g.hasAchievement(d)) continue;
+        const Framebuffer fb = raised(g, {d.id}, t);
+        if (g.achievementBanner().count() != 1 || g.achBanner() != &d) continue;
+        int bits = 0;
+        const ItemDef* item = nullptr;
+        for (const AchievementReward& r : d.rewards) {
+            if (r.kind == AchievementReward::Kind::Bits) bits += r.magnitude;
+            if (r.kind == AchievementReward::Kind::Item && r.id)
+                item = g.content().item(r.id);
+        }
+        std::string want;
+        if (bits > 0) want = "+" + std::to_string(bits) + " BITS";
+        if (item) want += (bits > 0 ? " + " : "+") + std::string(item->displayName);
+        if (textWidth(want.c_str()) > kActiveW) {
+            want = "+" + std::to_string(bits) + " B + " + item->displayName;
+            ++abbreviated;
+        }
+        CHECK(want == g.achBannerCopy().reward);
+        if (!want.empty() && textWidth(want.c_str()) <= kActiveW)
+            CHECK(finds(fb, want.c_str(), calm));
+        if (textWidth(d.displayName) <= kActiveW) CHECK(finds(fb, d.displayName, inkC));
+        CHECK(fb.get(w, sill) == palColor(Pal::TRACK));
+    }
+    CHECK(abbreviated > 0);
+
+    // A burst counts itself, and names one of its rows with more to come.
+    {
+        uint32_t t = 0;
+        Game g{StartMode::Hatched};
+        std::vector<const char*> ids;
+        g.tick(t += kHeartbeatMs);
+        while (g.achBanner()) { passBanner(g, t); g.tick(t += kHeartbeatMs); }
+        for (int i = 0; i < kAchievementCount; ++i)
+            if (!g.hasAchievement(kAchievements[i]) &&
+                ids.size() < static_cast<size_t>(kAchBannerBurstMax) + 3)
+                ids.push_back(kAchievements[i].id);
+        for (const char* id : ids) g.unlockAchievement(id);
+        g.tick(t += kHeartbeatMs);
+        const int n = g.achievementBanner().count();
+        CHECK(n > 1);
+        CHECK(std::to_string(n) + " UNLOCKED" == g.achBannerCopy().name);
+        CHECK(std::string(g.achBanner()->displayName) + " +MORE" == g.achBannerCopy().reward);
+    }
+
+    // A new egg line names the line and where to lay it, on a plate of its own value.
+    {
+        uint32_t t = 0;
+        Game g{StartMode::Hatched};
+        const Framebuffer fb = raised(g, {ach::kHashCollision}, t);
+        const EggLineDef* line = g.achEggLineUnlocked(*g.achBanner());
+        CHECK(line && finds(fb, line->displayName, palColor(Pal::PAPER)));
+        CHECK(finds(fb, "ARCH > NEW EGG - ANY KEY", palColor(Pal::PAPER)));
+        CHECK(fb.get(w, sill) == palColor(Pal::NOTICE_HOLD));
+        CHECK(palColor(Pal::NOTICE_HOLD) != palColor(Pal::TRACK));
+    }
+}
+
 // An unlock earned while the player is elsewhere waits for them: nothing is announced to
 // an empty room, which is what makes "shown" a safe thing to persist.
 void test_achievement_banner_waits_for_the_home_screen() {

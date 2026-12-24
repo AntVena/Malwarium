@@ -826,8 +826,6 @@ struct FightScreenProbe : FightScreenHost, ScreenHostProbe {
     bool combatOutroEligible() const override { return false; }
     uint32_t rivalTeachableMoveMask() const override { return 0; }
     SceneId stageScene() const override { return SceneId{}; }
-    const SpriteData* camoSpriteForTarget(const CamoTarget&, const char*,
-                                          Stage) const override { return nullptr; }
     const ShiboleetMeeting& shiboleetMeeting() const override { return meeting; }
     void stepGuardianFlock() override {}
     void openExploitPicker() override {}

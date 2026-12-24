@@ -1,4 +1,5 @@
 #include "core/app/game/fight_screen.h"
+#include "core/app/game/camo_art.h"
 
 #include <algorithm>
 
@@ -180,7 +181,7 @@ void FightScreen::stepCamo(const FightScreenHost& host) {
     const Combatant& self = flip ? combat.enemy() : combat.player();
     const Combatant& rival = flip ? combat.player() : combat.enemy();
     const SpriteData* wear =
-        host.camoSpriteForTarget(camoTarget(self, rival), rival.spriteName, self.stage);
+        camoTargetSprite(host.content(), camoTarget(self, rival), rival.spriteName, self.stage);
     // Trading one borrowed palette for ANOTHER restarts the scatter with the old one held
     // behind it (draw passes it as camo.h's `from`), so the change reads as one disguise
     // dissolving into the next. Gated on the art: consecutive casts that name the same

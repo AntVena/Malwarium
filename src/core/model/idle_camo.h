@@ -14,7 +14,7 @@
 // of the time it costs one counter.
 //
 // This half only decides WHEN, and which slot of the rotation is up; whose colours a
-// slot names is content, resolved by the habitat (Game::idleCamoSprite) into the art
+// slot names is content, resolved by the habitat (restingCamoSprite) into the art
 // being sampled. Combat splits the same way, for the same reason: a level plus a
 // sprite is standing state, and turning a sprite into tones is a scan the draw already
 // makes once per repaint.

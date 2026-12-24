@@ -63,7 +63,7 @@ public:
     std::vector<const MoveDef*> allMoves() const { return moves_.rows(); }
     // Every known FAMILY, across all sources, in roster order. What a caller asking
     // about the lines themselves rather than about one line by id needs: the habitat's
-    // ambient colour drift walks it to find the families a pet is not (idleCamoSprite).
+    // ambient colour drift walks it to find the families a pet is not (restingCamoSprite).
     std::vector<const CreatureLine*> allCreatureLines() const { return lines_.rows(); }
     // Every known creature def, across all sources. Roster-wide invariants build
     // off this (e.g. the wild-name / roster-name disjointness gate).

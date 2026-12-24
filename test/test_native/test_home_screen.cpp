@@ -61,9 +61,20 @@ bool slotDiffers(const Framebuffer& a, const Framebuffer& b, int i) {
 // --- Gate: a walk's readout stays whole with everything else on screen ---
 //
 // The readout spans the width, so the hunger alert and the capture badge that stand in the
-// right-hand corner at rest have to give it up. The words are looked for in the drawn frame.
+// right-hand corner at rest have to give it up. The words are looked for in the drawn frame, and
+// the readout's rows are held to the bare walk's own pixels: words alone would still be found
+// with an icon standing behind them.
 void test_home_walk_readout_is_never_drawn_over() {
     const char* const found = "COMMENDATION CACHE - OPEN";
+    const auto onWalk = [](Game& g) {
+        enterWalk(g);
+        g.setWalkFlavor("COMMENDATION CACHE - OPEN IN VAULT (A+C)");
+        return rendered(g);
+    };
+    Game plain{StartMode::Hatched, "paypup"};
+    const Framebuffer bare = onWalk(plain);
+    // The badge, the Bandwidth and the two lines of what was found.
+    const int pitch = kFontH + 2, top = kLivingTop + 4, below = top + 4 * pitch;
     for (const bool hungry : {false, true})
         for (const bool hot : {false, true})
             for (const bool buffs : {false, true}) {
@@ -71,9 +82,7 @@ void test_home_walk_readout_is_never_drawn_over() {
                 if (hungry) g.model().setHunger(10);
                 if (hot) captureHot(g);
                 if (buffs) armEverything(g);
-                enterWalk(g);
-                g.setWalkFlavor("COMMENDATION CACHE - OPEN IN VAULT (A+C)");
-                const Framebuffer fb = rendered(g);
+                const Framebuffer fb = onWalk(g);
                 CHECK(finds(fb, "WINS 0/10", dim()));
                 CHECK(finds(fb, found, dim()) && finds(fb, "IN VAULT (A+C)", dim()));
                 char bw[20];
@@ -81,7 +90,18 @@ void test_home_walk_readout_is_never_drawn_over() {
                 CHECK(finds(fb, bw, palColor(Pal::CALM)));
                 char badge[16];
                 CHECK(g.captureBadge(badge, sizeof(badge)) == hot);
-                if (hot) CHECK(finds(fb, badge, ink()));
+                int badgeX = kActiveW;
+                if (hot) {
+                    CHECK(finds(fb, badge, ink()));
+                    badgeX -= textWidth(badge) + 4;
+                }
+                CHECK(!regionDiffers(bare, fb, 0, kLivingTop, kActiveW, top + pitch));
+                CHECK(!regionDiffers(bare, fb, 0, top + pitch, badgeX, top + 2 * pitch));
+                CHECK(!regionDiffers(bare, fb, 0, top + 2 * pitch, kActiveW, below));
+                // Each still shows, under it.
+                CHECK(regionDiffers(bare, fb, kActiveW - 24, below, kActiveW, below + 24) ==
+                      hungry);
+                CHECK(regionDiffers(bare, fb, 0, below, 60, below + 48) == buffs);
             }
     // The pool spent: the line says so in a word as well as its colour.
     Game g{StartMode::Hatched, "paypup"};
@@ -100,10 +120,25 @@ void test_home_buff_row_keeps_out_of_the_right_column() {
         g->setSdStatus({true, 8000});
         captureHot(*g);
     }
+    const Framebuffer idle = rendered(Game{StartMode::Hatched, "paypup"});
     armEverything(armed);
+    armed.livePet().armed.backupShield = Deadline::loaded(armed.lifetimeUptimeMs() + 5000);
+    armed.livePet().armed.patchBuff = Deadline::loaded(armed.lifetimeUptimeMs() + 5000);
     const Framebuffer a = rendered(plain), b = rendered(armed);
     const int badgeX = kActiveW - textWidth("COOL 120s") - 4 - 16;
     CHECK(!rightColumnDiffers(a, b, badgeX));
+    // ...nor on the SD icon, which stands over it on the left.
+    CHECK(regionDiffers(idle, a, 0, kLivingTop, 24, kLivingTop + 22));
+    CHECK(!regionDiffers(a, b, 0, kLivingTop, badgeX, kLivingTop + 22));
+    // A hot capture is a glyph as well as a word, where there is height for one.
+    char badge[16];
+    CHECK(plain.captureBadge(badge, sizeof(badge)));
+    int wx = 0, wy = 0;
+    CHECK(finds(a, badge, ink(), &wx, &wy));
+    CHECK(regionDiffers(idle, a, badgeX, kLivingTop + 24, wx - 1, kLivingTop + 44));
+    char gain[8];
+    std::snprintf(gain, sizeof(gain), "+%d%%", kPatchBuffPowerPct);
+    CHECK(finds(b, gain, palColor(Pal::CALM)));
     CHECK(regionDiffers(a, b, 0, kLivingTop, badgeX, kLivingBottom));
 
     // Every one of them leaves its own mark, whatever else is armed beside it.
@@ -112,6 +147,7 @@ void test_home_buff_row_keeps_out_of_the_right_column() {
                         [](Pet& p) { p.armed.trojanDivert = false; },
                         [](Pet& p) { p.usb.branch = BranchOverride::None; },
                         [](Pet& p) { p.usb.branch = BranchOverride::Good; },
+                        [](Pet& p) { p.armed.backupShield = Deadline{}; },
                         [](Pet& p) { p.usb.soakFactor = 1; },
                         [](Pet& p) { p.usb.hold = false; },
                         [](Pet& p) { p.armed.deepWebStartDepth = -1; },
@@ -122,6 +158,11 @@ void test_home_buff_row_keeps_out_of_the_right_column() {
         CHECK(regionDiffers(b, rendered(armed), 0, kLivingTop, badgeX, kLivingBottom));
         armed.livePet() = kept;
     }
+    // A good branch override is a mark of its own, not just the absence of the bad one.
+    armed.livePet().usb.branch = BranchOverride::Good;
+    const Framebuffer good = rendered(armed);
+    armed.livePet().usb.branch = BranchOverride::None;
+    CHECK(regionDiffers(good, rendered(armed), 0, kLivingTop, badgeX, kLivingBottom));
 }
 
 // --- Gate: an egg says how long it has, then which button opens it ---
@@ -137,6 +178,10 @@ void test_home_egg_says_when_and_how_it_hatches() {
     g.livePet().bootHatchRemainMs = 1000;
     CHECK(g.eggCrackable());
     CHECK(finds(rendered(g), "B HATCH", ink()));
+    g.tick(kHeartbeatMs);
+    g.livePet().bootHatchRemainMs = 1000;
+    g.tick(2 * kHeartbeatMs);                        // the prompt blinks
+    CHECK(g.eggCrackable() && !finds(rendered(g), "B HATCH", ink()));
 
     // Nothing to feed or fight with yet: those slots take the cursor and stay dim under it.
     int shut = 0, open = 0;
@@ -168,6 +213,8 @@ void test_home_failing_plate_names_the_rescue() {
         const unsigned s = static_cast<unsigned>(g.failingLeftMs()) / 1000u;
         std::snprintf(head, sizeof(head), "FAILING - %u:%02u LEFT", s / 60u, s % 60u);
         CHECK(finds(rendered(g), head, palColor(Pal::HOT)));
+        g.stockRack("goliauth");                     // a Daemon sells for a rescue
+        CHECK(finds(rendered(g), "ARCH: SELL FOR A HOTFIX", ink()));
         g.inventory().add("yubi_cookie", 1);
         CHECK(finds(rendered(g), "B: FEED THE YUBI-COOKIE", ink()));
     }
@@ -304,4 +351,14 @@ void test_home_shelf_follows_the_walk_and_the_switch() {
     enterWalk(walk);
     home.liveOperator().autoProgress = walk.liveOperator().autoProgress = true;
     CHECK(!turns(home) && turns(walk));
+}
+
+// --- Gate: a sub-area whose boss is waiting says so on the walk ---
+void test_home_walk_badge_calls_the_boss() {
+    Game g{StartMode::Hatched, "paypup"};
+    enterWalk(g);
+    CHECK(!finds(rendered(g), "BOSS READY", palColor(Pal::ACCENT)));
+    const ExploreWalk& walk = g.exploreWalk();
+    g.liveOperator().world.subBossUnlocked[walk.sector][walk.sub] = true;
+    CHECK(finds(rendered(g), "BOSS READY", palColor(Pal::ACCENT)));
 }

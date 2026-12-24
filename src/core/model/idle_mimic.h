@@ -5,7 +5,7 @@
 // harmless, and this is malware passing as other malware.
 //
 // Same split as IdleCamo: this half decides when, how far the wipe is, and which slot of
-// the rotation is up; the habitat resolves the slot to a creature (Game::idleCamoSprite)
+// the rotation is up; the habitat resolves the slot to a creature (restingCamoSprite)
 // and draws the wipe. It takes turns with the vanish (core/model/idle_vanish.h) and the
 // colour drift, and starts its clock half a rest ahead so it falls between vanishes.
 #pragma once

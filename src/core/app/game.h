@@ -1691,19 +1691,7 @@ private:
     void drawHome(Framebuffer& fb, int cursor) const;
     void drawSubmenu(Framebuffer& fb) const;
     void drawDetail(Framebuffer& fb) const;
-    // The ART a CamoTarget names (FX_CAMO), or null for nothing to wear. Rival answers
-    // with the sprite standing opposite; Line answers with that line's own creature at
-    // the wearer's stage, so a pet channelling Ransomware looks like a Ransomware of its
-    // own tier rather than like that line's hatchling. Registry lookups only: the tick
-    // calls this every beat, and the pixel scan that turns the answer into a ramp waits
-    // for the draw.
-    const SpriteData* camoSpriteForTarget(const CamoTarget& t, const char* rivalSprite,
-                                          Stage wearer) const;
-    // The family the resting pet's `slot`-th drift reaches for, as art (core/model/
-    // idle_camo.h). The rotation is every family except the pet's own, in roster order
-    // and wrapping, so a pet works through the whole 'net without repeating colours
-    // back to back. A family added to the roster joins automatically. Resolved once per
-    // drift by the tick, never per repaint.
+    // HomeHost: the art the resting pet's `slot`-th colour drift reaches for (camo_art.h).
     const SpriteData* idleCamoSprite(int slot) const override;
 
     // Navigation. Every change of screen is a show(): the clocks a screen starts at zero are

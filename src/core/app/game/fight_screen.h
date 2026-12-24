@@ -36,9 +36,6 @@ public:
     virtual bool combatOutroEligible() const = 0;
     virtual uint32_t rivalTeachableMoveMask() const = 0;
     virtual SceneId stageScene() const = 0;
-    // The art a camo target names (FX_CAMO), or null for nothing to wear.
-    virtual const SpriteData* camoSpriteForTarget(const CamoTarget& t, const char* rivalSprite,
-                                                  Stage wearer) const = 0;
     // An area guardian's body is the meeting's flock, drawn in the rival's seat and
     // stepped on the stage clock.
     virtual const ShiboleetMeeting& shiboleetMeeting() const = 0;
@@ -89,7 +86,7 @@ private:
     uint32_t lastAnimMs_ = 0;
     // Whose colours the pet is wearing (FX_CAMO): the ART being sampled plus a LEVEL,
     // neither of which is a beat. The tick reads the pet's live cast (camoTarget),
-    // resolves it to a sprite (camoSpriteForTarget) and eases the level toward it
+    // resolves it to a sprite (camoTargetSprite) and eases the level toward it
     // (camoAdvance), so the colours hold while the pet holds the move.
     //
     // The SPRITE is what is held rather than the target that named it, because the

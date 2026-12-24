@@ -295,6 +295,29 @@ void test_background_pick_drives_the_habitat() {
     CHECK(g.habitatScene() == sceneForCreature(*g.pet()));
 }
 
+// A fight on a walk is staged where the walk is, over any background picked for home: the
+// area's own place, or an endless zone's.
+void test_fight_on_a_walk_is_staged_where_it_is() {
+    Game g{StartMode::Hatched};
+    CHECK(g.setBackgroundPick(SceneId::ServerYard));
+    enterWalk(g);
+    CHECK(g.stageScene() == area(g.exploreWalk().sector).scene);
+    CHECK(g.stageScene() != g.habitatScene());
+
+    Game deep{StartMode::Hatched, "bruinforce"};
+    CHECK(deep.setBackgroundPick(SceneId::ServerYard));
+    markEveryStoryRead(deep);
+    for (bool& cleared : deep.liveOperator().world.sectorCleared) cleared = true;
+    enterSubmenuId(deep, SubmenuId::Expl);
+    explPickCategory(deep, ExplCat::Endless);
+    deep.onButton(press(Button::B));
+    deep.onButton(press(Button::B));
+    tapB(deep);                                      // DIVE PREP's DIVE NOW
+    const EndlessZoneDef* zone = deep.exploreWalk().zone();
+    CHECK(zone && zone->scene != SceneId::None && deep.stageScene() == zone->scene);
+    CHECK(deep.habitatScene() == SceneId::ServerYard);
+}
+
 // The one byte this feature costs a save, and the two ways it can arrive wrong.
 void test_background_pick_survives_a_reboot() {
     MemSaveStore store;

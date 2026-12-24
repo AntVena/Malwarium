@@ -648,6 +648,10 @@ int g_failures = 0;
     RUN(test_pvp_an_egg_loses_without_a_blow) \
     RUN(test_flag_held_by_an_egg_is_lost_on_the_spot) \
     RUN(test_tourney_run_ends_when_the_pet_changes) \
+    RUN(test_home_walk_badge_calls_the_boss) \
+    RUN(test_camo_wears_a_line_at_its_own_tier) \
+    RUN(test_fight_on_a_walk_is_staged_where_it_is) \
+    RUN(test_achievement_plate_says_what_was_won) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

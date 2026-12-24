@@ -7,6 +7,8 @@
 
 #include <algorithm>
 
+#include "core/app/game/camo_art.h"
+
 #include "core/model/combat.h"
 #include "core/model/combat_factory.h"
 #include "core/model/wild_roster.h"
@@ -542,30 +544,49 @@ void test_idle_camo_drifts_rarely_and_whole() {
 
 // --- Gate: a drifting pet reaches for families it is not ---
 //
-// The rotation's one rule (Game::idleCamoSprite): the pet rehearses what it ISN'T. A slot
+// The rotation's one rule (restingCamoSprite): the pet rehearses what it ISN'T. A slot
 // that could land on the pet's own family would spend a drift dissolving a creature into
 // its own colours, which is the effect no-op dressed up as a flourish.
 void test_idle_camo_reaches_for_another_family() {
-    ContentRegistry reg = ContentRegistry::embedded();
+    const ContentRegistry reg = ContentRegistry::embedded();
     const std::vector<const CreatureLine*> lines = reg.allCreatureLines();
-    CHECK(lines.size() > 1);                            // there is somebody else to be
+    const int others = static_cast<int>(lines.size()) - 1;
+    CHECK(others > 0);                                  // there is somebody else to be
 
-    // Every family is reachable, and the pet's own never is: swept over the roster,
-    // since which families exist is content and the rule has to hold for all of them.
+    // Swept over the roster, since which families exist is content: a full turn of the
+    // rotation wears every other family once and the pet's own never.
     for (const CreatureLine* own : lines) {
-        std::vector<const char*> seen;
-        for (int slot = 0; slot < static_cast<int>(lines.size()); ++slot) {
-            const int want = slot % (static_cast<int>(lines.size()) - 1);
-            int i = 0;
-            const CreatureLine* got = nullptr;
-            for (const CreatureLine* l : lines) {
-                if (std::strcmp(l->id, own->id) == 0) continue;
-                if (i++ == want) { got = l; break; }
+        for (int row = 0; row < own->count; ++row) {
+            const CreatureDef& pet = own->rows[row];
+            std::vector<const SpriteData*> worn;
+            for (int slot = 0; slot < others; ++slot) {
+                const SpriteData* s = restingCamoSprite(reg, &pet, slot);
+                CHECK(s && std::find(worn.begin(), worn.end(), s) == worn.end());
+                worn.push_back(s);
+                // The rotation runs on either way, below zero too.
+                CHECK(restingCamoSprite(reg, &pet, slot + others) == s);
+                CHECK(restingCamoSprite(reg, &pet, slot - others) == s);
             }
-            CHECK(got != nullptr);
-            CHECK(std::strcmp(got->id, own->id) != 0);
-            seen.push_back(got->id);
+            for (int k = 0; k < own->count; ++k)
+                CHECK(std::find(worn.begin(), worn.end(), reg.creatureSprite(own->rows[k])) ==
+                      worn.end());
         }
-        CHECK(seen.size() == lines.size());
     }
+}
+
+// --- Gate: a borrowed family is worn at the wearer's own tier ---
+void test_camo_wears_a_line_at_its_own_tier() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    for (const CreatureLine* l : reg.allCreatureLines())
+        for (const Stage wearer : {Stage::BootSector, Stage::Process, Stage::Script,
+                                   Stage::Daemon}) {
+            // The first row of the highest stage that has not passed the wearer's.
+            const CreatureDef* want = nullptr;
+            for (int i = 0; i < l->count; ++i)
+                if (l->rows[i].stage <= wearer && (!want || l->rows[i].stage > want->stage))
+                    want = &l->rows[i];
+            if (!want) want = &l->rows[0];
+            CHECK(camoTargetSprite(reg, {CamoTarget::Source::Line, l->id}, nullptr, wearer) ==
+                  reg.creatureSprite(*want));
+        }
 }

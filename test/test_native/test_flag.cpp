@@ -391,6 +391,24 @@ void test_responsive_link_guards_the_home_network() {
     CHECK(b.linkPlay().homeFlag() && b.linkPlay().homeFlag()->holder == packPeerKey(kMacA));
     CHECK(b.linkWanted());                           // awake: it can be seen now
     CHECK(!b.airwaves().capture().enabled() && !b.settingsRecord().netScan);
+    {
+        // The home screen says whose it is, how long is left, and the way to it. A dying pet
+        // is said first.
+        Framebuffer fb(kActiveW, kActiveH);
+        const HomeFlag& f = *b.linkPlay().homeFlag();
+        const uint32_t left = (f.ends.leftMs(b.nowMs()) + 999) / 1000u;
+        CHECK(f.ends.leftMs(b.nowMs()) % 1000u != 0);   // a part second is not over yet
+        char head[28], who[28];
+        std::snprintf(head, sizeof(head), "HOME NET FLAG %u:%02u", left / 60u, left % 60u);
+        std::snprintf(who, sizeof(who), "%s  A+C: LINK", f.tag);
+        b.render(fb);
+        CHECK(finds(fb, head, palColor(Pal::HOT)) && finds(fb, who, palColor(Pal::INK)));
+        const int kept = b.model().careMistakes();
+        b.model().setCareMistakes(kCareDying);
+        b.render(fb);
+        CHECK(!finds(fb, who, palColor(Pal::INK)));
+        b.model().setCareMistakes(kept);
+    }
     // sound is off, and it still wakes
     CHECK(b.linkPlay().takeScreenWake() && !b.linkPlay().takeScreenWake());
     b.onButton(chordAC());                           // the alert's own way in

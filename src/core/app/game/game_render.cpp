@@ -1,32 +1,21 @@
 #include "core/app/game.h"
+#include "core/app/game/camo_art.h"
 
 #include <algorithm>
 #include <cstdio>
-#include <cstring>
 
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"   // area(): the place a walk is happening in
 #include "core/content/content_homes.h"     // sceneForCreature, where a pet lives
-#include "core/render/camo.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
-#include "core/render/glitch.h"
-#include "core/render/cloak.h"
-#include "core/render/rain.h"
 #include "core/render/palette.h"
 #include "core/render/scenes.h"
 #include "core/render/sprite.h"
 #include "core/ui/carousel.h"
-#include "core/ui/cfg_screen.h"
-#include "core/ui/combat_screen.h"
 #include "core/ui/expl_screen.h"
-#include "core/ui/shiboleet_screen.h"
 #include "core/ui/items_screen.h"
-#include "core/ui/maint_screen.h"
-#include "core/ui/modals.h"
-#include "core/ui/mods_screen.h"
 #include "core/ui/stat_pages.h"    // StatSources: what the STAT reader draws from
-#include "core/ui/train_screen.h"
 #include "core/ui/widgets.h"
 #include "generated/assets.h"
 
@@ -618,54 +607,8 @@ void Game::drawDetail(Framebuffer& fb) const {
     }
 }
 
-// Which art a CamoTarget names: the contract is on the declaration (game.h).
-const SpriteData* Game::camoSpriteForTarget(const CamoTarget& t, const char* rivalSprite,
-                                            Stage wearer) const {
-    switch (t.source) {
-        case CamoTarget::Source::Own:
-            return nullptr;
-        case CamoTarget::Source::Rival:
-            return rivalSprite ? registry_.sprite(rivalSprite) : nullptr;
-        case CamoTarget::Source::Line:
-            break;
-    }
-    const CreatureLine* cl = t.line ? registry_.creatureLine(t.line) : nullptr;
-    if (!cl || cl->count <= 0) return nullptr;
-    // The line AT THE WEARER'S OWN TIER: the highest row that has not passed the wearer's
-    // stage, falling back to the lowest row for a line whose ladder starts above it. One
-    // pass, and the first row of a tie wins, so a branching line answers with the same
-    // creature every time it is asked.
-    const CreatureDef* pick = &cl->rows[0];
-    for (int i = 1; i < cl->count; ++i) {
-        const CreatureDef& r = cl->rows[i];
-        if (r.stage > wearer) continue;
-        if (pick->stage > wearer || r.stage > pick->stage) pick = &r;
-    }
-    return registry_.creatureSprite(*pick);
-}
-
-// The rotation rule is on the declaration (game.h).
 const SpriteData* Game::idleCamoSprite(int slot) const {
-    if (!player_.pet.creature) return nullptr;
-    const std::vector<const CreatureLine*> lines = registry_.allCreatureLines();
-    int others = 0;
-    for (const CreatureLine* l : lines)
-        if (!player_.pet.creature->line || std::strcmp(l->id,
-                                                       player_.pet.creature->line) != 0) ++others;
-    if (others <= 0) return nullptr;         // a roster of one family has nobody to be
-    const int want = ((slot % others) + others) % others;
-    int i = 0;
-    for (const CreatureLine* l : lines) {
-        if (player_.pet.creature->line && std::strcmp(l->id,
-                                                      player_.pet.creature->line) == 0) continue;
-        if (i++ != want) continue;
-        // Through the same resolver the fight uses, so a drifting pet at home and a
-        // channelling one in a fight reach for the same creature: that family's row at
-        // the drifter's OWN tier, never its hatchling.
-        return camoSpriteForTarget({CamoTarget::Source::Line, l->id},
-                                   /*rivalSprite=*/nullptr, player_.pet.creature->stage);
-    }
-    return nullptr;
+    return restingCamoSprite(registry_, player_.pet.creature, slot);
 }
 
 }  // namespace mal
