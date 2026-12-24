@@ -24,6 +24,7 @@
 // which is the test.
 #pragma once
 
+#include "core/content/content_crews.h"
 #include "core/content/defs.h"
 #include "core/render/palette.h"
 #include "core/ui/combat_screen.h"
@@ -42,8 +43,8 @@ inline Rgb565 rarityColor(ItemDef::Rarity r) {
 
 // The Red/Blue axis: Operators vs. Guardians. Every surface that shows a side
 // (a crew name, a duel banner, a team glyph) comes through here.
-inline Rgb565 teamColor(bool red) {
-    return palColor(red ? Pal::TEAM_RED : Pal::TEAM_BLUE);
+inline Rgb565 teamColor(CrewTeam team) {
+    return palColor(team == CrewTeam::Red ? Pal::TEAM_RED : Pal::TEAM_BLUE);
 }
 
 // The combat VS grid's rows. Every one of these is a token that ALREADY carries this

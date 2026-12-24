@@ -27,6 +27,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "core/content/content_crews.h"
 #include "tunables.h"
 
 namespace mal {
@@ -52,7 +53,7 @@ struct PeerHello {
     char crewName[kPeerCrewCap] = {0};  // empty = not enlisted
     uint8_t stage = 0;               // Stage as its underlying value
     uint8_t rank = 0;                // Hacker Rank, clamped into a byte at encode
-    bool crewRed = false;            // the crew's team; meaningless when crewName is empty
+    CrewTeam team = CrewTeam::Blue;  // the crew's team; meaningless when crewName is empty
     // A held flag (flag_wire.h). flagNonce 0 = no flag; the encoder never sends a zero
     // nonce for a real one.
     uint32_t flagNonce = 0;

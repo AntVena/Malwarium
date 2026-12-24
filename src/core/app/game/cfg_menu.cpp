@@ -35,7 +35,7 @@ void CfgMenu::onButton(CfgHost& host, const ButtonEvent& ev) {
 
 void CfgMenu::draw(Framebuffer& fb, const CfgHost& host) const {
     drawCfgList(fb, row_, host.operatorRecord().hackerTag, host.equippedTitleName(),
-                host.deviceStatus().radioOwner());
+                host.deviceStatus().radioOwner(), host.screenBeat());
 }
 
 // --- Moving between pages -----------------------------------------------------
@@ -208,6 +208,7 @@ void CfgMenu::drawDevicePage(Framebuffer& fb, const CfgHost& host) const {
     // the pet moves, which is the difference between the two.
     v.background = bg == SceneId::None ? "AUTO" : backgroundFor(bg)->name;
     v.careAlerts = s.careAlerts;
+    v.beat = host.screenBeat();
     drawCfgDevice(fb, v);
 }
 

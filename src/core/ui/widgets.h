@@ -6,6 +6,7 @@
 //   UI_STAGE_INDICATOR  4 lifecycle nodes
 #pragma once
 
+#include "core/content/content_crews.h"   // CrewTeam: teamGlyph's key
 #include "core/content/defs.h"
 #include "core/content/effect_text.h"   // SpecRow: drawSpecGrid's input
 #include "core/model/pet_model.h"
@@ -47,11 +48,18 @@ void drawHeaderBandOver(Framebuffer& fb, const char* title,
                         Rgb565 rightColor = palColor(Pal::INK_DIM),
                         Rgb565 titleColor = palColor(Pal::INK));
 
+// Whether a list's cursor is on this row.
+enum class RowFocus : uint8_t { Resting, Focused };
+constexpr RowFocus rowFocus(int row, int cursor) {
+    return row == cursor ? RowFocus::Focused : RowFocus::Resting;
+}
+
 // What a line does when it is wider than its column. Only the FOCUSED row of a list
 // scrolls; every other row clips. scrollWhen(focused) states that choice at a call site
 // that computes it.
 enum class Overflow : uint8_t { Scroll, Clip };
 constexpr Overflow scrollWhen(bool focused) { return focused ? Overflow::Scroll : Overflow::Clip; }
+constexpr Overflow scrollWhen(RowFocus focus) { return scrollWhen(focus == RowFocus::Focused); }
 
 // Text in a column narrower than it needs. Draws `s` at (x,y) clipped to `w`; if
 // it fits, this is exactly drawText and costs nothing extra.
@@ -233,7 +241,7 @@ void drawHintBand(Framebuffer& fb, const char* hint);
 
 // A crew side's glyph: two shapes, so the side reads without its colour (theme.h's
 // teamColor).
-const SpriteData& teamGlyph(bool red);
+const SpriteData& teamGlyph(CrewTeam team);
 
 // A rectangle's outline, `t` px thick, drawn inside its bounds.
 void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c);
@@ -241,10 +249,11 @@ void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c);
 // One line of text centred across the canvas at `y`. A null or empty string draws nothing.
 void drawTextCentered(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale = 1);
 
-// One kRowH menu row at `y`: the 20px icon, the label, and a dim status owning the right
-// end. The label takes what the status leaves and scrolls when focused. `icon` may be null.
-void drawIconRow(Framebuffer& fb, int y, bool focused, const SpriteData* icon,
-                 const char* label, const char* status, int beat);
+// One kRowH menu row at `y`: the 20px icon, the label, and a status owning the right end.
+// The label takes what the status leaves and scrolls when focused. `icon` may be null, and
+// so may the status's text.
+void drawIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
+                 const char* label, InkedText status, int beat);
 
 // The Hacker face's hint line (VISUAL_LANGUAGE §4.2): a rule with the secondary verbs
 // left in ink-dim and the one verb the screen exists for right-aligned in the accent.

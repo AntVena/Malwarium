@@ -22,7 +22,7 @@ bool writeEntry(FILE* f, const PeerLedger::Entry& e) {
     if (std::fwrite(&e.timesMet, sizeof(e.timesMet), 1, f) != 1) return false;
     if (std::fwrite(&e.stage, sizeof(e.stage), 1, f) != 1) return false;
     if (std::fwrite(&e.rank, sizeof(e.rank), 1, f) != 1) return false;
-    const uint8_t team = e.crewRed ? 1 : 0;
+    const uint8_t team = e.team == CrewTeam::Red ? 1 : 0;
     if (std::fwrite(&team, sizeof(team), 1, f) != 1) return false;
     if (std::fwrite(e.tag, 1, kPeerTagCap, f) != kPeerTagCap) return false;
     if (std::fwrite(e.petName, 1, kPeerPetCap, f) != kPeerPetCap) return false;
@@ -37,7 +37,7 @@ bool readEntry(FILE* f, PeerLedger::Entry& e) {
     if (std::fread(&e.rank, sizeof(e.rank), 1, f) != 1) return false;
     uint8_t team = 0;
     if (std::fread(&team, sizeof(team), 1, f) != 1) return false;
-    e.crewRed = team != 0;
+    e.team = team ? CrewTeam::Red : CrewTeam::Blue;
     if (std::fread(e.tag, 1, kPeerTagCap, f) != kPeerTagCap) return false;
     if (std::fread(e.petName, 1, kPeerPetCap, f) != kPeerPetCap) return false;
     if (std::fread(e.crewName, 1, kPeerCrewCap, f) != kPeerCrewCap) return false;
@@ -73,7 +73,7 @@ void takeBroadcast(PeerLedger::Entry& e, const PeerHello& hello) {
     copyField(e.crewName, hello.crewName, kPeerCrewCap);
     e.stage = hello.stage;
     e.rank = hello.rank;
-    e.crewRed = hello.crewRed;
+    e.team = hello.team;
 }
 
 }  // namespace

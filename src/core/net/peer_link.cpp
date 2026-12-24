@@ -40,7 +40,7 @@ size_t encodePeerHello(const PeerHello& in, uint8_t* out, size_t cap) {
     std::memset(out, 0, kPeerHelloSize);
     std::memcpy(out + kOffMagic, kMagic, sizeof(kMagic));
     out[kOffVersion] = kPeerProtoVersion;
-    out[kOffFlags] = in.crewRed ? kFlagCrewRed : 0;
+    out[kOffFlags] = in.team == CrewTeam::Red ? kFlagCrewRed : 0;
     out[kOffStage] = in.stage;
     out[kOffRank] = in.rank;
     out[kOffReserved] = 0;
@@ -65,7 +65,7 @@ bool decodePeerHello(const uint8_t* in, size_t len, PeerHello* out) {
     if (in[kOffVersion] != kPeerProtoVersion) return false;
 
     PeerHello h;
-    h.crewRed = (in[kOffFlags] & kFlagCrewRed) != 0;
+    h.team = (in[kOffFlags] & kFlagCrewRed) ? CrewTeam::Red : CrewTeam::Blue;
     h.stage = in[kOffStage];
     h.rank = in[kOffRank];
     readWireField(in + kOffTag, h.tag, kPeerTagCap);

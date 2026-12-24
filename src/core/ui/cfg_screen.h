@@ -73,7 +73,7 @@ const char* uiModeName(UiMode m);
 // `radioOwner` the RADIO row's: the row previews what the radio is DOING, not
 // how many toggles are on, since only one of them can be live at a time.
 void drawCfgList(Framebuffer& fb, int cursor, const char* hackerTag,
-                 const char* equippedTitle, RadioOwner radioOwner);
+                 const char* equippedTitle, RadioOwner radioOwner, int beat);
 
 // L3 DEVICE group: the presentation settings, each previewing its live value, plus
 // TRAVEL MODE and FORMAT SD. B opens the focused row, C backs to the list. The two
@@ -92,6 +92,7 @@ struct CfgDeviceView {
     // The CARE ALERTS switch (Game::careAlerts), previewed ON/OFF. That row flips in
     // place on B rather than opening a screen.
     bool careAlerts = false;
+    int beat = 0;                    // scrolls the focused label beside a long value
 };
 void drawCfgDevice(Framebuffer& fb, const CfgDeviceView& v);
 

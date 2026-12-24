@@ -41,7 +41,7 @@ public:
         char crewName[kPeerCrewCap] = {0};  // empty = they were not enlisted
         uint8_t stage = 0;                  // their pet's Stage, last sighting
         uint8_t rank = 0;                   // their Hacker Rank, last sighting
-        bool crewRed = false;               // their crew's team, last sighting
+        CrewTeam team = CrewTeam::Blue;     // their crew's team, last sighting
         uint32_t timesMet = 0;              // distinct meetings (>=1)
     };
 

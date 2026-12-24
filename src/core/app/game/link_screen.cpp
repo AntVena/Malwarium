@@ -165,7 +165,7 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
             const PeerRow& r = rows[scrollTop + v];
             const int rowY = listTop + v * kPeerBlockH;
             drawPeerBlock(fb, r, rowY,
-                          scrollTop + v == sel ? RowFocus::Focused : RowFocus::Resting);
+                          rowFocus(scrollTop + v, sel));
             // A flag this device can contest reads FLAG in the accent; one it can't (no
             // capture, no scan match, locked out) reads dim, so the row still says why B
             // only offers a friendly duel.

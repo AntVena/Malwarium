@@ -61,9 +61,9 @@ void seedOperator(Session& session) {
 // side plus an unenlisted one, which shows all three crew presentations at once.
 void meetPeers(Session& session) {
     const PeerHello peers[] = {
-        {"GHOSTKEY", "Paypup", "DENIERS OF SERVICE", 2, 4, false},
-        {"NULLRIDER", "Malbear", "EIGHT PWNS", 3, 7, true},
-        {"LURKER_7", "CryptoShell", "", 1, 1, false},
+        {"GHOSTKEY", "Paypup", "DENIERS OF SERVICE", 2, 4, CrewTeam::Blue},
+        {"NULLRIDER", "Malbear", "EIGHT PWNS", 3, 7, CrewTeam::Red},
+        {"LURKER_7", "CryptoShell", "", 1, 1, CrewTeam::Blue},
     };
     uint64_t key = 0xBEEF0000ull;
     for (const PeerHello& peer : peers) session.game.meetPeer(key++, peer);

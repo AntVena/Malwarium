@@ -1003,6 +1003,7 @@ int g_failures = 0;
     RUN(test_isolation_crash_banks_a_minute_per_byte) \
     RUN(test_sysinfo_reveal_covers_the_page_under_it) \
     RUN(test_cfg_device_shows_its_scrollbar) \
+    RUN(test_cfg_row_label_yields_to_a_long_value) \
     RUN(test_isolation_clean_run_hatches_and_unlocks) \
     /* CHROMATOPHORE: the Metamorphic egg's hatch board. The rules, the screen, the \
        colour source it is built on, and the egg-locomotion rule its jellyfish egg is \

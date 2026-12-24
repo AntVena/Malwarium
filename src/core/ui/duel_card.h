@@ -8,6 +8,8 @@
 
 #include <cstdint>
 
+#include "core/content/content_crews.h"
+
 namespace mal {
 
 class Framebuffer;
@@ -18,7 +20,7 @@ struct DuelCardSide {
     const char* tag = "";
     const char* petName = "";
     const char* crewName = "";   // empty draws no crew line
-    bool crewRed = false;
+    CrewTeam team = CrewTeam::Blue;
 };
 
 struct DuelIntroView {

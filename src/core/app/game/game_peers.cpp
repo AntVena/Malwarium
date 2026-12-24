@@ -50,7 +50,7 @@ void Game::buildPeerHello(PeerHello* out) const {
 
     if (const CrewDef* c = activeCrew()) {
         std::strncpy(h.crewName, c->displayName, sizeof(h.crewName) - 1);
-        h.crewRed = c->team == CrewTeam::Red;
+        h.team = c->team;
     }
 
     // Rank is unbounded in the model but one byte on the wire; clamping beats
@@ -117,7 +117,7 @@ int Game::peerRows(PeerRow* rows, int max) const {
         const uint32_t met = peerLedger_.lookup(p.key, &known) ? known.timesMet : 1;
         rows[n++] = {p.key,         p.hello.tag,     p.hello.petName,
                      p.hello.crewName, p.hello.stage, p.hello.rank,
-                     p.hello.crewRed,  true,          p.hello.hasFlag(), met};
+                     p.hello.team,     true,          p.hello.hasFlag(), met};
     }
 
     // Then everyone else ever met, from the roster's last-meeting copy. Skipping the
@@ -130,7 +130,7 @@ int Game::peerRows(PeerRow* rows, int max) const {
             if (rows[i].key == e.key) { alreadyLive = true; break; }
         if (alreadyLive) continue;
         rows[n++] = {e.key,   e.tag,  e.petName, e.crewName, e.stage,
-                     e.rank,  e.crewRed, false, false,      e.timesMet};
+                     e.rank,  e.team, false, false,      e.timesMet};
     }
     return n;
 }

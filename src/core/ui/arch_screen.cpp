@@ -23,16 +23,11 @@ namespace {
 // One rack row: slot glyph + name + stage caption + a right-aligned status.
 // `slotIcon` distinguishes a live slot from a record's spent one, so the row's
 // meaning survives in grayscale even where the status word is clipped.
-void rackRow(Framebuffer& fb, int y, bool focused, const SpriteData& slotIcon,
-             const char* name, const char* stage, const char* status,
-             Rgb565 statusColor, int beat) {
-    if (focused) drawRowSelection(fb, y, kRowH);
-    drawSprite(fb, slotIcon, 0, 16, y + (kRowH - kRowIcon) / 2);
-    const int statusX = kActiveW - kMargin - textWidth(status);
-    drawTextMarquee(fb, 40, y + (kRowH - kFontH) / 2, statusX - kFontAdvance - 40, name,
-                    palColor(Pal::INK), beat, scrollWhen(focused));
-    drawText(fb, 40, y + kRowH - kFontH, stage, palColor(Pal::INK_DIM));
-    drawText(fb, statusX, y + (kRowH - kFontH) / 2, status, statusColor);
+void rackRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData& slotIcon,
+             const ArchRow& r, InkedText status, int beat) {
+    drawIconRow(fb, y, focus, &slotIcon, r.def ? r.def->displayName : "?", status, beat);
+    drawText(fb, 40, y + kRowH - kFontH, r.def ? stageName(r.def->stage) : "-",
+             palColor(Pal::INK_DIM));
 }
 
 } // namespace
@@ -216,27 +211,27 @@ void drawArchList(Framebuffer& fb, const std::vector<ArchRow>& rows, const ArchL
         const int i = scrollTop + slot;
         const int y = kRowTop + slot * kRowH;
         const ArchRow& r = rows[i];
-        const char* name = r.def ? r.def->displayName : "?";
-        const char* stage = r.def ? stageName(r.def->stage) : "-";
+        const RowFocus focus = rowFocus(i, cursor);
         switch (r.kind) {
             case ArchRow::Kind::Active:
-                rackRow(fb, y, i == cursor, ASSET_ICON_ARCH_SLOT, name, stage, "ACTIVE",
-                        palColor(Pal::ACCENT), v.beat);
+                rackRow(fb, y, focus, ASSET_ICON_ARCH_SLOT, r,
+                        {"ACTIVE", palColor(Pal::ACCENT)}, v.beat);
                 break;
             case ArchRow::Kind::Stored: {
                 char lv[12];
                 std::snprintf(lv, sizeof(lv), "LV %d", r.level);
-                rackRow(fb, y, i == cursor, ASSET_ICON_ARCH_SLOT, name, stage,
-                        showLevels ? lv : "FROZEN",
-                        palColor(showLevels ? Pal::INK : Pal::INK_DIM), v.beat);
+                rackRow(fb, y, focus, ASSET_ICON_ARCH_SLOT, r,
+                        showLevels ? InkedText{lv, palColor(Pal::INK)}
+                                   : InkedText{"FROZEN", palColor(Pal::INK_DIM)},
+                        v.beat);
                 break;
             }
             case ArchRow::Kind::Record: {
                 // RETIRED/CORRUPTED records: greyed, no slot, read-only.
                 SaveRecord rec;
                 rec.status = r.status;
-                rackRow(fb, y, i == cursor, ASSET_ICON_ARCH_SLOT_RETIRED, name, stage,
-                        recordStatusTag(rec), palColor(Pal::INK_DIM), v.beat);
+                rackRow(fb, y, focus, ASSET_ICON_ARCH_SLOT_RETIRED, r,
+                        {recordStatusTag(rec), palColor(Pal::INK_DIM)}, v.beat);
                 break;
             }
         }

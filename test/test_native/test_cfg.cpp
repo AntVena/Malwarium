@@ -5,6 +5,8 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include "core/content/content_backgrounds.h"
+
 #include "dev_config.h"   // DEV_CFG_RESET_ROW
 
 #include "core/ui/layout.h"  // listScrollTop: the shared list-window offset
@@ -592,6 +594,33 @@ void test_sysinfo_reveal_covers_the_page_under_it() {
     };
     CHECK(under("NONE", 0.0f) != under("SIREN SLAYER", 0.0f));
     CHECK(under("NONE", 0.5f) == under("SIREN SLAYER", 0.5f));
+}
+
+// A value as long as the longest background name keeps its own column: the label gives way
+// instead of being printed under it.
+void test_cfg_row_label_yields_to_a_long_value() {
+    const CfgRow* rows = nullptr;
+    const int n = cfgGroupRows(CfgScreen::Device, rows);
+    CfgDeviceView v;
+    for (int i = 0; i < n; ++i)
+        if (rows[i].target == CfgScreen::Background) v.cursor = i;
+    const char* longest = "";
+    for (const BackgroundDef& b : kBackgrounds)
+        if (textWidth(b.name) > textWidth(longest)) longest = b.name;
+    v.background = longest;
+    Framebuffer page(kActiveW, kActiveH);
+    drawCfgDevice(page, v);
+
+    const int rowY = kRowTop + (v.cursor - listScrollTop(v.cursor, n, kVisibleRows)) * kRowH;
+    const int textY = rowY + (kRowH - kFontH) / 2;
+    const int valueX = kActiveW - kMargin - textWidth(longest);
+    Framebuffer alone(kActiveW, kActiveH);
+    alone.clear(palColor(Pal::PAPER));
+    drawRowSelection(alone, rowY, kRowH);
+    drawText(alone, valueX, textY, longest, palColor(Pal::INK_DIM));
+    for (int y = textY; y < textY + kFontH; ++y)
+        for (int x = valueX; x < kActiveW - kMargin; ++x)
+            CHECK(page.get(x, y) == alone.get(x, y));
 }
 
 // A list that scrolls shows that it does: DEVICE holds more rows than fit.

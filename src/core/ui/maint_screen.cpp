@@ -120,7 +120,8 @@ void drawMaintList(Framebuffer& fb, const PetModel& m, int cursor, int beat) {
     avStatus(m, status[1], sizeof(status[1]));
 
     for (int i = 0; i < 2; ++i)
-        drawIconRow(fb, kRowTop + i * kRowH, i == cursor, icons[i], labels[i], status[i], beat);
+        drawIconRow(fb, kRowTop + i * kRowH, rowFocus(i, cursor), icons[i], labels[i],
+                    {status[i], palColor(Pal::INK_DIM)}, beat);
     drawHintBand(fb, "A NEXT  B OPEN  C BACK");
 }
 

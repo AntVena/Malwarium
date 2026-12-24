@@ -60,7 +60,7 @@ namespace {
 // The tag is enforced to match the slot, so it is the fact the row cannot lose:
 // the name yields to it and scrolls when `focused` (widgets.h).
 void moveRowText(Framebuffer& fb, const ContentRegistry& reg, const char* id,
-                 int x, int y, Rgb565 nameCol, int beat, bool focused) {
+                 int x, int y, Rgb565 nameCol, int beat, RowFocus focus) {
     const MoveDef* m = reg.move(id);
     if (const SpriteData* ic = moveIcon(reg, id)) drawSprite(fb, *ic, 0, x, y - 6);
     int nameW = kActiveW - kMargin - (x + 22);
@@ -71,7 +71,7 @@ void moveRowText(Framebuffer& fb, const ContentRegistry& reg, const char* id,
         nameW = tagX - kMargin - (x + 22);
     }
     drawTextMarquee(fb, x + 22, y, nameW, m ? m->displayName : id, nameCol, beat,
-                    scrollWhen(focused));
+                    scrollWhen(focus));
 }
 
 } // namespace
@@ -141,7 +141,7 @@ void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout&
             // The equipped move's own kind tag (moveRowText, right edge) already
             // reads as this slot's type: it's enforced to match.
             moveRowText(fb, reg, id, kSlotGlyphX, y, palColor(Pal::INK), v.beat,
-                        i == v.cursor);
+                        rowFocus(i, v.cursor));
         } else {
             // An EMPTY unlocked slot falls back to the innate default (Quick Jab) in
             // combat (per-slot fallback), so show it here IN the slot. Two non-colour
@@ -182,7 +182,7 @@ MoveRowLock moveRowLock(const MoveDef& m, const MoveLoadout& load, const MovePic
 }
 
 void drawMovePickerRow(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& m,
-                       const MoveLoadout& load, const MovePickerView& v, int y, bool focused) {
+                       const MoveLoadout& load, const MovePickerView& v, int y, RowFocus focus) {
     const MoveRowLock lock = moveRowLock(m, load, v);
     const char* equippedHere = load.equipped(v.slot);
     // Whatever the row's right column is (the reason it is locked, or the kind tag with
@@ -214,7 +214,7 @@ void drawMovePickerRow(Framebuffer& fb, const ContentRegistry& reg, const MoveDe
     drawLabelValue(fb, 46, y + 5,
                    {m.displayName,
                     lock.any() ? palColor(Pal::INK_DIM) : palColor(Pal::INK)},
-                   {tag, tagCol}, v.beat, scrollWhen(focused));
+                   {tag, tagCol}, v.beat, scrollWhen(focus));
 }
 
 // The focused move's readout + prose, from `y` down to `bottom`.
@@ -275,14 +275,14 @@ void drawMovePickerPanel(Framebuffer& fb, const MoveDef& m, const MovePanel& pan
 // Row 0: take the slot's move out. It names the move it removes, since "unequip" alone
 // leaves the player to remember what is in the slot they opened.
 void drawRemoveRow(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout& load,
-                   const MovePickerView& v, int y, bool focused) {
+                   const MovePickerView& v, int y, RowFocus focus) {
     const char* id = load.equipped(v.slot);
     const MoveDef* m = id ? reg.move(id) : nullptr;
     char lbl[40];
     if (m) std::snprintf(lbl, sizeof(lbl), "REMOVE %s", m->displayName);
     else std::snprintf(lbl, sizeof(lbl), "- SLOT EMPTY -");
     drawTextMarquee(fb, 22, y + 5, kActiveW - kMargin - 22, lbl, palColor(Pal::INK_DIM),
-                    v.beat, scrollWhen(focused));
+                    v.beat, scrollWhen(focus));
 }
 
 // What removing does: an empty slot fights with the innate default.
@@ -355,8 +355,9 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
             fb.fillRect(4, y - 1, kActiveW - 8, rowH - 2, palColor(Pal::TRACK));
             drawRowCursor(fb, 8, y + 5, palColor(Pal::ACCENT));
         }
-        if (i == 0) drawRemoveRow(fb, reg, load, v, y, i == v.pick);
-        else drawMovePickerRow(fb, reg, *owned[i - 1], load, v, y, i == v.pick);
+        const RowFocus focus = rowFocus(i, v.pick);
+        if (i == 0) drawRemoveRow(fb, reg, load, v, y, focus);
+        else drawMovePickerRow(fb, reg, *owned[i - 1], load, v, y, focus);
     }
     drawScrollbar(fb, rowTop, listCap * rowH, rows, scrollTop, listCap);
 

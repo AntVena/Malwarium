@@ -95,8 +95,8 @@ void drawLoadoutHub(Framebuffer& fb, const ModHoldings& load, const MoveLoadout&
     std::snprintf(status[2], sizeof(status[2]), "SAFE");
 
     for (int i = 0; i < kLoadoutHubRows; ++i)
-        drawIconRow(fb, kRowTop + i * kRowH, i == v.cursor, icons[i], labels[i], status[i],
-                    v.beat);
+        drawIconRow(fb, kRowTop + i * kRowH, rowFocus(i, v.cursor), icons[i], labels[i],
+                    {status[i], palColor(Pal::INK_DIM)}, v.beat);
     drawHintBand(fb, "A NEXT  B OPEN  C BACK");
 }
 
@@ -142,7 +142,7 @@ namespace {
 // shows its required level ("L n") in place of the effect tag and dims: a number channel
 // that reads without colour.
 void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
-                      const ModPickerView& v, int y, bool focused) {
+                      const ModPickerView& v, int y, RowFocus focus) {
     const ModFit fit = modFit(m, v.petLevel, v.petLine, load.slots, v.slot);
     char name[40];
     const int qty = load.pool.countOf(m.id);
@@ -168,7 +168,7 @@ void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
         tagCol = palColor(Pal::CALM);
     }
     drawLabelValue(fb, 22, y + 4, {name, palColor(fit.locked() ? Pal::INK_DIM : Pal::INK)},
-                   {tag, tagCol}, v.beat, scrollWhen(focused));
+                   {tag, tagCol}, v.beat, scrollWhen(focus));
 }
 
 // The focused mod's spec panel from `y`, plus its equip gate on its own row at the
@@ -272,7 +272,7 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
             fb.fillRect(4, y - 1, kActiveW - 8, rowH - 2, palColor(Pal::TRACK));
             drawRowCursor(fb, 8, y + 4, palColor(Pal::ACCENT));
         }
-        drawModPickerRow(fb, *owned[i], load, v, y, i == v.pick);
+        drawModPickerRow(fb, *owned[i], load, v, y, rowFocus(i, v.pick));
     }
     drawScrollbar(fb, kRowTop, kModPickerMaxRows * rowH, rows, scrollTop, kModPickerMaxRows);
 

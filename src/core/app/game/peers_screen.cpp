@@ -38,8 +38,8 @@ void drawPeerBlock(Framebuffer& fb, const PeerRow& row, int y, RowFocus focus) {
         drawText(fb, kMargin + 6, crewY, "NO CREW", palColor(Pal::INK_DIM));
         return;
     }
-    const Rgb565 side = teamColor(row.crewRed);
-    drawSpriteTinted(fb, teamGlyph(row.crewRed), 0,
+    const Rgb565 side = teamColor(row.team);
+    drawSpriteTinted(fb, teamGlyph(row.team), 0,
                      kMargin + 6, crewY - 5, side);
     drawText(fb, kMargin + 28, crewY, row.crewName, side);
 }
@@ -76,8 +76,7 @@ void PeersScreen::draw(Framebuffer& fb, const PeersHost& host) const {
         for (int v = 0; v < kPeerVisibleRows && scrollTop + v < n; ++v) {
             const PeerRow& row = rows[scrollTop + v];
             const int rowY = 52 + v * kPeerBlockH;
-            const bool s = scrollTop + v == sel;
-            drawPeerBlock(fb, row, rowY, s ? RowFocus::Focused : RowFocus::Resting);
+            drawPeerBlock(fb, row, rowY, rowFocus(scrollTop + v, sel));
 
             // LIVE vs. how many times we've met is the one thing that must survive
             // grayscale, so it's a word and a count, never a colour.

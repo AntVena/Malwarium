@@ -979,7 +979,7 @@ int shopDescLines(int visibleRows) {
 
 // One storefront row: name, the full price (Bits + any item costs), and remaining
 // stock as a count (so it reads in grayscale. Sold out shows STOCK 0, not just a
-// greyed row). `selected` draws the row cursor.
+// greyed row).
 //
 // A CAPPED row (a mod, bounded by MOD STORAGE) also carries "HAVE n/cap" opposite the
 // name, above STOCK: the two counts share a right-hand column, what is on the shelf
@@ -988,17 +988,17 @@ int shopDescLines(int visibleRows) {
 // the ceiling. An UNCAPPED row (an item: an inventory stack has no ceiling) leaves the
 // column empty and keeps the full row width for its name, which is the half a shopper
 // cannot lose.
-void drawShopRow(Framebuffer& fb, int rowY, const ShopRowView& row, bool selected,
+void drawShopRow(Framebuffer& fb, int rowY, const ShopRowView& row, RowFocus focus,
                  int beat) {
     fb.fillRect(4, rowY - 2, kActiveW - 8, kShopRowPitch - 6, palColor(Pal::TRACK));
-    if (selected) drawRowCursor(fb, 10, rowY + 4, palColor(Pal::ACCENT));
+    if (focus == RowFocus::Focused) drawRowCursor(fb, 10, rowY + 4, palColor(Pal::ACCENT));
     char haveStr[16] = {0};
     const bool full = row.heldCap > 0 && row.held >= row.heldCap;
     if (row.heldCap > 0)
         std::snprintf(haveStr, sizeof(haveStr), "HAVE %d/%d", row.held, row.heldCap);
     drawLabelValue(fb, 24, rowY + 2, {row.name, palColor(Pal::INK)},
                    {haveStr, full ? palColor(Pal::WARN) : palColor(Pal::INK_DIM)}, beat,
-                   scrollWhen(selected));
+                   scrollWhen(focus));
 
     // The price line carries the item costs too, so it is the half that grows; STOCK
     // is the fact a shopper cannot lose, so the price yields to it.
@@ -1008,7 +1008,7 @@ void drawShopRow(Framebuffer& fb, int rowY, const ShopRowView& row, bool selecte
     std::snprintf(stockStr, sizeof(stockStr), "STOCK %d", row.stock);
     drawLabelValue(fb, 24, rowY + 16, {priceStr, palColor(Pal::INK_DIM)},
                    {stockStr, row.stock > 0 ? palColor(Pal::CALM) : palColor(Pal::WARN)},
-                   beat, scrollWhen(selected));
+                   beat, scrollWhen(focus));
 }
 } // namespace
 
@@ -1032,8 +1032,8 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
     const int scrollTop = listScrollTop(v.cursor, v.rowCount, kShopMaxRows);
     for (int slot = 0; slot < visibleRows && scrollTop + slot < v.rowCount; ++slot) {
         const int row = scrollTop + slot;
-        drawShopRow(fb, kShopRowTop + slot * kShopRowPitch, v.rows[row], row == v.cursor,
-                    v.beat);
+        drawShopRow(fb, kShopRowTop + slot * kShopRowPitch, v.rows[row],
+                    rowFocus(row, v.cursor), v.beat);
     }
     drawScrollbar(fb, kShopRowTop, kShopMaxRows * kShopRowPitch, v.rowCount, scrollTop, kShopMaxRows);
 

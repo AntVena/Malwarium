@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 
+#include "core/content/content_crews.h"
 #include "core/net/peer_link.h"
 #include "core/net/pvp_link.h"
 
@@ -40,7 +41,7 @@ struct PvpSession {
     char peerTag[kPvpTagCap] = {0};     // their HackerTag, for every line the UI draws
     // Their crew, off the last beacon heard from them. Empty: none, or never heard.
     char peerCrew[kPeerCrewCap] = {0};
-    bool peerCrewRed = false;
+    CrewTeam peerTeam = CrewTeam::Blue;
     PvpFighter local;                   // our own spec: encoded, then built FROM
     PvpFighter remote;                  // theirs, as decoded off the wire
     bool challenger = false;            // we opened the session, so we already sent our

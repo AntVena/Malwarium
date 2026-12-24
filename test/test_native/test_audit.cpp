@@ -312,7 +312,7 @@ void test_peer_hello_round_trip() {
     std::strncpy(out.crewName, "Deniers of Service", sizeof(out.crewName) - 1);
     out.stage = static_cast<uint8_t>(Stage::Script);
     out.rank = 7;
-    out.crewRed = false;
+    out.team = CrewTeam::Blue;
 
     uint8_t frame[kPeerHelloSize];
     CHECK(encodePeerHello(out, frame, sizeof(frame)) == kPeerHelloSize);
@@ -324,13 +324,13 @@ void test_peer_hello_round_trip() {
     CHECK(std::strcmp(in.crewName, "Deniers of Service") == 0);
     CHECK(in.stage == static_cast<uint8_t>(Stage::Script));
     CHECK(in.rank == 7);
-    CHECK(!in.crewRed);
+    CHECK(in.team == CrewTeam::Blue);
 
     // The team bit is carried independently of the crew name.
-    out.crewRed = true;
+    out.team = CrewTeam::Red;
     CHECK(encodePeerHello(out, frame, sizeof(frame)) == kPeerHelloSize);
     CHECK(decodePeerHello(frame, kPeerHelloSize, &in));
-    CHECK(in.crewRed);
+    CHECK(in.team == CrewTeam::Red);
 
     // An unenlisted operator broadcasts an empty crew: that's the "no crew"
     // signal the PEERS screen reads, not a separate flag.
@@ -428,7 +428,7 @@ void test_peer_ledger_new_and_refresh() {
     std::strncpy(later.crewName, "Deniers of Service", sizeof(later.crewName) - 1);
     later.stage = static_cast<uint8_t>(Stage::Script);
     later.rank = 5;
-    later.crewRed = false;
+    later.team = CrewTeam::Blue;
 
     CHECK(!ledger.record(0xAABBCCDDEEFFull, later));           // false == already known
     CHECK(ledger.size() == 1);                                 // refreshed, not appended

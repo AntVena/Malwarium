@@ -45,6 +45,7 @@ public:
     virtual const DeviceStatus& deviceStatus() const = 0;
     virtual const char* equippedTitleName() const = 0;
     virtual const char* themeName() const = 0;
+    virtual int screenBeat() const = 0;
 
     // The list's RESET TO HATCH row, and the moves between the menu's levels.
     virtual void resetToHatch() = 0;

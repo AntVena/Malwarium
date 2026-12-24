@@ -66,8 +66,8 @@ void drawTextMarquee(Framebuffer& fb, int x, int y, int w, const char* s,
     fb.clearClip();
 }
 
-const SpriteData& teamGlyph(bool red) {
-    return red ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE;
+const SpriteData& teamGlyph(CrewTeam team) {
+    return team == CrewTeam::Red ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE;
 }
 
 int marqueeCycleBeats(const char* s, int w) {
@@ -287,16 +287,20 @@ void drawTextCentered(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale
     drawText(fb, (kActiveW - textWidth(s, scale)) / 2, y, s, c, scale);
 }
 
-void drawIconRow(Framebuffer& fb, int y, bool focused, const SpriteData* icon,
-                 const char* label, const char* status, int beat) {
+void drawIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
+                 const char* label, InkedText status, int beat) {
     constexpr int kIconX = 16, kLabelX = 40;
-    if (focused) drawRowSelection(fb, y, kRowH);
+    if (focus == RowFocus::Focused) drawRowSelection(fb, y, kRowH);
     if (icon) drawSprite(fb, *icon, 0, kIconX, y + (kRowH - kRowIcon) / 2);
     const int textY = y + (kRowH - kFontH) / 2;
-    const int statusX = kActiveW - kMargin - textWidth(status);
-    drawText(fb, statusX, textY, status, palColor(Pal::INK_DIM));
-    drawTextMarquee(fb, kLabelX, textY, statusX - kMargin - kLabelX, label,
-                    palColor(Pal::INK), beat, scrollWhen(focused));
+    int labelRight = kActiveW - kMargin;
+    if (status.text) {
+        const int statusX = labelRight - textWidth(status.text);
+        drawText(fb, statusX, textY, status.text, status.color);
+        labelRight = statusX - kMargin;
+    }
+    drawTextMarquee(fb, kLabelX, textY, labelRight - kLabelX, label, palColor(Pal::INK), beat,
+                    scrollWhen(focus));
 }
 
 void drawHeadingRule(Framebuffer& fb, int labelY) {

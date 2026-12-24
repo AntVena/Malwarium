@@ -394,7 +394,7 @@ const char* detailTasteText(TasteMark m) {
     }
 }
 
-void drawItemRow(Framebuffer& fb, const InvRow& r, int y, bool focused,
+void drawItemRow(Framebuffer& fb, const InvRow& r, int y, RowFocus focus,
                  const ItemsListView& v) {
     const int textY = y + (kRowH - kFontH) / 2;
     // Icon takes the rarity colour, exactly as the detail page does; the ladder
@@ -430,7 +430,7 @@ void drawItemRow(Framebuffer& fb, const InvRow& r, int y, bool focused,
     // Only the focused row travels: a list of names all sliding at once is
     // unreadable, and the cursor already says which one the player is asking about.
     drawTextMarquee(fb, 40, textY, std::max(0, nameEnd - 40), r.label,
-                    palColor(Pal::INK), v.beat, scrollWhen(focused));
+                    palColor(Pal::INK), v.beat, scrollWhen(focus));
 }
 
 }  // namespace
@@ -460,7 +460,7 @@ void drawItemsList(Framebuffer& fb, const std::vector<InvRow>& rows, const Items
             continue;
         }
         if (i == v.cursor) drawRowSelection(fb, y, kRowH);
-        drawItemRow(fb, r, y, i == v.cursor, v);
+        drawItemRow(fb, r, y, rowFocus(i, v.cursor), v);
     }
 
     drawScrollbar(fb, kRowTop, kVisibleRows * kRowH, n, scrollTop, kVisibleRows);

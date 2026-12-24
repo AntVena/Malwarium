@@ -481,7 +481,7 @@ void Game::startPvpBattle() {
     fight_.introLeft = kDuelIntroSteps;
     if (const PeerHello* h = peerSightings_.find(p.peerKey, nowMs_)) {
         std::snprintf(p.peerCrew, sizeof(p.peerCrew), "%s", h->crewName);
-        p.peerCrewRed = h->crewRed;
+        p.peerTeam = h->team;
     }
     beginPvpBattle(fight_.combat, registry_, host, guest, p.seed);
     // The one fight in the game whose opponent is a real species rather than a
@@ -528,10 +528,10 @@ void Game::duelSides(DuelCardSide* local, DuelCardSide* rival) const {
     seat(rival, p.remote, p.peerTag);
     if (const CrewDef* c = activeCrew()) {
         local->crewName = c->displayName;
-        local->crewRed = c->team == CrewTeam::Red;
+        local->team = c->team;
     }
     rival->crewName = p.peerCrew;
-    rival->crewRed = p.peerCrewRed;
+    rival->team = p.peerTeam;
 }
 
 void Game::finishPvpBattle() {

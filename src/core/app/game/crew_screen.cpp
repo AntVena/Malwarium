@@ -199,15 +199,14 @@ void CrewScreen::draw(Framebuffer& fb, const CrewHost& host) const {
         case CrewView::Team:
             drawHeaderBand(fb, crewTeamName(team_), crewTeamDoctrine(team_),
                            palColor(Pal::INK_DIM),
-                           teamColor(team_ == CrewTeam::Red));
+                           teamColor(team_));
             drawTeam(fb, host);
             return;
         case CrewView::Detail: {
             const CrewDef* c = crew(detail_);
             if (!c) { drawHeaderBand(fb, "CREW"); return; }
-            const bool red = c->team == CrewTeam::Red;
-            drawHeaderBand(fb, c->displayName, crewTeamName(c->team), teamColor(red),
-                           teamColor(red));
+            drawHeaderBand(fb, c->displayName, crewTeamName(c->team), teamColor(c->team),
+                           teamColor(c->team));
             drawDetail(fb, host);
             return;
         }
@@ -239,11 +238,10 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     const int cRight = kActiveW - kMargin - kCardPad;
     const CrewDef* mine = crew(op.crewIndex);
     if (mine) {
-        const bool red = mine->team == CrewTeam::Red;
-        const Rgb565 side = teamColor(red);
+        const Rgb565 side = teamColor(mine->team);
         // The glyph anchors the top two lines the way a detail page's icon does, and
         // the two of them indent past it; the third runs the full width beneath.
-        drawSpriteTinted(fb, teamGlyph(red), 0, cx,
+        drawSpriteTinted(fb, teamGlyph(mine->team), 0, cx,
                          kCardTextTop - 2, side);
         const int tx = cx + kGlyph + 6;
         // The name in the side's colour, with the whole card width to scroll in.
@@ -279,12 +277,11 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     // would have nowhere to appear.
     for (int i = 0; i < 2; ++i) {
         const CrewTeam team = i == 0 ? CrewTeam::Red : CrewTeam::Blue;
-        const bool red = team == CrewTeam::Red;
-        const Rgb565 side = teamColor(red);
+        const Rgb565 side = teamColor(team);
         const int y = kSideTop + i * kSideH;
         const bool sel = hubRow_ == i + 1;
         if (sel) drawRowCursor(fb, 2, y + 5, palColor(Pal::ACCENT));
-        drawSpriteTinted(fb, teamGlyph(red), 0,
+        drawSpriteTinted(fb, teamGlyph(team), 0,
                          kMargin + 8, y, side);
         const int nameX = kMargin + 8 + kGlyph + 8;
         // The side is the row's heading and the line under it the caption: bright in
@@ -306,8 +303,7 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
 // --- Team roster ---------------------------------------------------------------
 
 void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
-    const bool red = team_ == CrewTeam::Red;
-    const Rgb565 side = teamColor(red);
+    const Rgb565 side = teamColor(team_);
     const int n = crewTeamCount(team_);
     if (n == 0) {
         drawText(fb, kMargin, 56, "NO CREWS ON THIS SIDE", palColor(Pal::INK_DIM));
@@ -366,15 +362,14 @@ void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
 void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     const CrewDef* c = crew(detail_);
     if (!c) return;
-    const bool red = c->team == CrewTeam::Red;
-    const Rgb565 side = teamColor(red);
+    const Rgb565 side = teamColor(c->team);
     const bool joined = host.operatorRecord().crewIndex == detail_;
 
     const bool hasNet = host.operatorRecord().hasHomeNetwork();
 
     // Glyph + motto. The name is already the header band's title, so this block holds
     // the motto. It wraps instead of scrolling, so the reader never waits for it.
-    drawSpriteTinted(fb, teamGlyph(red), 0, kMargin,
+    drawSpriteTinted(fb, teamGlyph(c->team), 0, kMargin,
                      kDetailMottoY - 3, side);
     const int mottoX = kMargin + kGlyph + 8;
     drawTextWrapped(fb, mottoX, kDetailMottoY, kActiveW - kMargin - mottoX, c->tagline,

@@ -36,31 +36,17 @@ void infoLine(Framebuffer& fb, int y, const char* key, const char* val,
     drawTextMarquee(fb, kValX, y, kActiveW - kMargin - kValX, val, valColor, 0, Overflow::Clip);
 }
 
-// One settings row: icon, label, and an optional right-aligned value preview.
-// Shared by the top-level list and both group screens so a row looks the same
-// wherever it is drawn. `valColor` is the caller's, because what a value's
-// emphasis MEANS is the screen's business, not the row's.
-void settingsRow(Framebuffer& fb, int y, const CfgRow& row, bool focused,
-                 const char* val, Rgb565 valColor) {
-    if (focused) drawRowSelection(fb, y, kRowH);
-    if (row.icon)
-        drawSprite(fb, *row.icon, 0, 16, y + (kRowH - kRowIcon) / 2);
-    drawText(fb, 40, y + (kRowH - kFontH) / 2, row.label, palColor(Pal::INK));
-    if (val)
-        drawText(fb, kActiveW - kMargin - textWidth(val),
-                 y + (kRowH - kFontH) / 2, val, valColor);
-}
-
 // A settings list: the rows `cursor` is among, scrolled to follow it, with the bar that
 // says there are more. `valueOf(row)` is the row's preview, or null for none. Every CFG row
 // is selectable, so there are no headers to skip.
 template <typename ValueOf>
-void settingsList(Framebuffer& fb, const CfgRow* rows, int n, int cursor, ValueOf valueOf) {
+void settingsList(Framebuffer& fb, const CfgRow* rows, int n, int cursor, int beat,
+                  ValueOf valueOf) {
     const int scrollTop = listScrollTop(cursor, n, kVisibleRows);
     for (int v = 0; v < kVisibleRows && scrollTop + v < n; ++v) {
         const int i = scrollTop + v;
-        settingsRow(fb, kRowTop + v * kRowH, rows[i], i == cursor, valueOf(rows[i]),
-                    palColor(Pal::INK_DIM));
+        drawIconRow(fb, kRowTop + v * kRowH, rowFocus(i, cursor), rows[i].icon, rows[i].label,
+                    {valueOf(rows[i]), palColor(Pal::INK_DIM)}, beat);
     }
     drawScrollbar(fb, kRowTop, kVisibleRows * kRowH, n, scrollTop, kVisibleRows);
 }
@@ -117,11 +103,6 @@ void confirmRows(Framebuffer& fb, int pick, const char* yes, bool refused) {
 // the air or waiting behind a row above it.
 enum class RadioRowState : uint8_t { Off, Waiting, OnAir };
 
-// Switched on (`on`), and whether the arbiter granted it (`live`).
-RadioRowState radioRowState(bool on, bool live) {
-    return !on ? RadioRowState::Off : live ? RadioRowState::OnAir : RadioRowState::Waiting;
-}
-
 // A 7x7 radio button. Filled = this one is on the air; hollow = switched on and
 // waiting behind something above it. Two shapes, not two colours: the pair has to
 // read apart in a grayscale screenshot, which a filled/unfilled disc does and an
@@ -153,11 +134,11 @@ void drawRadioMark(Framebuffer& fb, int x, int y, RadioRowState state, Rgb565 c)
 // glyph and one 28px carousel sprite in a 20px slot that overruns its own label,
 // and the labels say more than either. A 20px radio-family set would earn the
 // column back.
-void radioRow(Framebuffer& fb, int y, const CfgRow& row, bool focused, RadioRowState state,
-              const char* val) {
+void radioRow(Framebuffer& fb, int y, const CfgRow& row, RowFocus focus,
+              RadioRowState state, const char* val) {
     const bool on = state != RadioRowState::Off;
     const int textY = y + (kRowH - kFontH) / 2;
-    if (focused) drawRowSelection(fb, y, kRowH);
+    if (focus == RowFocus::Focused) drawRowSelection(fb, y, kRowH);
     if (on)
         drawRadioMark(fb, 18, textY, state,
                       palColor(state == RadioRowState::OnAir ? Pal::ACCENT : Pal::INK));
@@ -279,12 +260,12 @@ CfgScreen cfgParentGroup(CfgScreen s) {
 }
 
 void drawCfgList(Framebuffer& fb, int cursor, const char* hackerTag,
-                 const char* equippedTitle, RadioOwner radioOwner) {
+                 const char* equippedTitle, RadioOwner radioOwner, int beat) {
     drawHeaderBand(fb, "CFG");
     const CfgRow* rows = nullptr;
     const int n = cfgRows(rows);
 
-    settingsList(fb, rows, n, cursor, [&](const CfgRow& row) -> const char* {
+    settingsList(fb, rows, n, cursor, beat, [&](const CfgRow& row) -> const char* {
         switch (row.target) {
             case CfgScreen::HackerTag: return hackerTag;
             case CfgScreen::Titles: return equippedTitle;
@@ -324,7 +305,7 @@ void drawCfgDevice(Framebuffer& fb, const CfgDeviceView& v) {
     std::snprintf(brightBuf, sizeof(brightBuf), "%d%%", brightnessPercent(v.brightness));
     char volumeBuf[8];
     std::snprintf(volumeBuf, sizeof(volumeBuf), "%d%%", volumePercent(v.volume));
-    settingsList(fb, rows, n, v.cursor, [&](const CfgRow& row) {
+    settingsList(fb, rows, n, v.cursor, v.beat, [&](const CfgRow& row) {
         return deviceRowValue(row.target, v, brightBuf, volumeBuf);
     });
     // The switch row flips where it stands, so its verb is not OPEN.
@@ -517,15 +498,16 @@ void drawCfgRadio(Framebuffer& fb, const CfgRadioView& v) {
     int top = 44;
     if (v.updateLive) {
         static const CfgRow kJob = {"UPDATE", nullptr, CfgScreen::Update};
-        radioRow(fb, top, kJob, false, radioRowState(true, owner == RadioOwner::Update),
+        radioRow(fb, top, kJob, RowFocus::Resting,
+                 owner == RadioOwner::Update ? RadioRowState::OnAir : RadioRowState::Waiting,
                  "RUNNING");
         top += kRowH;
     }
 
     for (int i = 0; i < n; ++i) {
         const char* val = "OFF";
-        bool on = false;
-        bool live = false;
+        bool on = false;     // switched on by the operator
+        bool live = false;   // ...and granted the radio by the arbiter
         switch (rows[i].target) {
             case CfgScreen::PediaAp:
                 val = v.apOn ? "ON" : "OFF";
@@ -549,7 +531,10 @@ void drawCfgRadio(Framebuffer& fb, const CfgRadioView& v) {
                 break;
             default: break;
         }
-        radioRow(fb, top + i * kRowH, rows[i], i == v.cursor, radioRowState(on, live), val);
+        const RadioRowState state = !on    ? RadioRowState::Off
+                                    : live ? RadioRowState::OnAir
+                                           : RadioRowState::Waiting;
+        radioRow(fb, top + i * kRowH, rows[i], rowFocus(i, v.cursor), state, val);
     }
 
     // What the indent and the two marks mean. An operator who switched two rows on

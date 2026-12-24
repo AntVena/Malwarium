@@ -8,8 +8,10 @@
 
 #include <cstdint>
 
+#include "core/content/content_crews.h"
 #include "core/device/platform.h"
 #include "core/ui/layout.h"   // kLineH
+#include "core/ui/widgets.h"  // RowFocus
 
 namespace mal {
 
@@ -23,7 +25,7 @@ struct PeerRow {
     const char* crewName = "";
     uint8_t stage = 0;
     uint8_t rank = 0;
-    bool crewRed = false;
+    CrewTeam team = CrewTeam::Blue;
     bool live = false;      // in range right now (vs. remembered from before)
     bool flag = false;      // live and advertising a held handshake flag
     uint32_t timesMet = 0;
@@ -32,7 +34,6 @@ struct PeerRow {
 // One operator as every list of them draws it: tag, pet and crew, with the cursor when
 // focused. The right end of the tag line is the list's own.
 constexpr int kPeerBlockH = kLineH * 3 + 6;
-enum class RowFocus : uint8_t { Resting, Focused };
 void drawPeerBlock(Framebuffer& fb, const PeerRow& row, int y, RowFocus focus);
 
 // What PEERS needs from the game. Game implements it; a test can too.
