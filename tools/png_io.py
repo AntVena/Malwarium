@@ -1,8 +1,8 @@
 """
 png_io.py: read and write the one PNG form this repo's art is stored in.
 
-8-bit, non-interlaced, and standard library only: the gates run the art tools with --check,
-so a fresh clone with a stock Python 3 has to be able to. Every tool that needs no imaging
+8-bit, non-interlaced, and standard library only: ctest runs the art tools with --check, so
+a fresh clone with a stock Python 3 has to be able to. Every tool that needs no imaging
 library reads and writes through here.
 """
 

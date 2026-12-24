@@ -37,6 +37,14 @@ jobs:
         run: cmake -S . -B build
       - name: Build
         run: cmake --build build -j "$(nproc)"
+      - name: Drawn icons match their recipes
+        # The two art recipes that draw with Pillow, so they stay out of ctest, which a
+        # stock Python has to be able to run. An icon edited by hand is one the next run
+        # of its recipe silently puts back.
+        run: |
+          pip install pillow
+          python3 tools/gen_item_icons.py --check
+          python3 tools/gen_fight_art.py --check
       - name: Test
         run: ctest --test-dir build -j 4 --output-on-failure
       # The leading apostrophe is part of the NAME ('Pedia), so the whole string is

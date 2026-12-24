@@ -104,6 +104,10 @@ target_link_libraries(check_manifest PRIVATE malcore)
 add_executable(dump_pedia_state tools/dump_pedia_state.cpp)
 target_link_libraries(dump_pedia_state PRIVATE malcore)
 
+# Every sheet as the engine reads it back, for tools/check_atlas.py.
+add_executable(dump_atlas tools/dump_atlas.cpp)
+target_link_libraries(dump_atlas PRIVATE malcore)
+
 # Style check for the wild-malbeast art spike: renders one malbeast's silhouette plus the
 # FX_GLITCH shader's states to a PPM (tools/preview_malbeast.py wraps it to PNG). A
 # viewing tool that fails nothing; dump_frame's sibling for a sprite with no screen yet.
@@ -153,6 +157,15 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME orphan_assets
              COMMAND ${Python3_EXECUTABLE}
                      ${CMAKE_SOURCE_DIR}/tools/check_orphan_assets.py)
+    # The packer is Python and the unpacker is C++, so neither can vouch for the pair.
+    add_test(NAME atlas
+             COMMAND ${Python3_EXECUTABLE}
+                     ${CMAKE_SOURCE_DIR}/tools/check_atlas.py)
+    # One silhouette ink a creature sheet, and nothing cut off at its frame edge. The
+    # tool's --fix sweeps the first; the second has to be redrawn.
+    add_test(NAME outline
+             COMMAND ${Python3_EXECUTABLE}
+                     ${CMAKE_SOURCE_DIR}/tools/check_outline.py)
     # A gate written but never added to the roster doesn't run, and a green suite
     # says nothing about it. The compiler catches the other direction on its own.
     add_test(NAME test_roster

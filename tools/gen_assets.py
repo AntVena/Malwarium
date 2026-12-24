@@ -77,7 +77,9 @@ def asset_paths(repo=None):
 PET_FRAME_W = 56          # spec: pet sprite cell is 56x48 logical
 PET_ROW_H = 48            # a pet sheet's height, if a clean multiple of this, is that many rows
 PET_PREFIX = "SPR_PET_"
-BOSS_PREFIX = "SPR_BOSS_"
+# The families whose every sheet is the idle over the attack (tools/gen_malbeast_art.py), on
+# whatever cell the drawing needs: 48 or 56 tall for a wild, taller still for an area boss.
+TWO_POSE_PREFIXES = ("SPR_MALBEAST_", "SPR_BOSS_")
 
 # Which way the DRAWING in a sheet is turned (SpriteData::facing, core/render/sprite.h).
 # An authorial fact about the art, so it is declared here rather than measured: no pass
@@ -261,28 +263,9 @@ ROW_H_OVERRIDES = {
     "SPR_PET_LEATHERBACKDOOR": 64,
     "SPR_PET_WIRE_HEIR": 64,
     "SPR_PET_BAITRACUDA": 64,
-    # The wild malbeasts: two rows of one frame each, the idle then the attack (tools/
-    # gen_malbeast_art.py); 56x96 for the 56x48 cell, 64x112 for the apex's 64x56. Not
-    # SPR_PET_ sheets, so the stack has to be declared here.
-    # The training dummy is seated like a wild (no creature row), so its idle and its
-    # forward-lean attack are two rows of one frame, read the same way.
+    # The training dummy: its idle over its forward lean, two rows of one frame, read as
+    # the wild malbeasts' are.
     "SPR_DUMMY": 48,
-    "SPR_MALBEAST_GLITCHHOG": 48,
-    "SPR_MALBEAST_SEGFAULT_PUP": 48,
-    "SPR_MALBEAST_PACKET_WRAITH": 48,
-    "SPR_MALBEAST_CACHE_GHOUL": 48,
-    "SPR_MALBEAST_BUFFER_WYRM": 48,
-    "SPR_MALBEAST_KERNEL_LEVIATHAN": 56,
-    "SPR_MALBEAST_BLOATFISH": 48,
-    "SPR_MALBEAST_TRIALOBITE": 48,
-    "SPR_MALBEAST_HOAXOLOTL": 48,
-    "SPR_MALBEAST_FUZZARD": 48,
-    "SPR_MALBEAST_GARBAGOYLE": 48,
-    "SPR_MALBEAST_GATORWAY": 48,
-    "SPR_MALBEAST_BLACK_WINDOW": 48,
-    "SPR_MALBEAST_TERMINITE": 48,
-    "SPR_MALBEAST_ANONYMOUSE": 48,
-    "SPR_MALBEAST_VULNTURE": 48,
 }
 
 
@@ -341,10 +324,7 @@ def frame_rows(name, img_h):
                 f"{name}: height {img_h} is not whole rows of "
                 f"{row_h} (ROW_H_OVERRIDES)")
         return img_h // row_h
-    # A boss sheet is always the idle over the attack (tools/gen_malbeast_art.py), on a
-    # cell that differs between a sub-area boss and an area boss, so it is read here by
-    # family rather than listed sheet by sheet.
-    if name.startswith(BOSS_PREFIX):
+    if name.startswith(TWO_POSE_PREFIXES):
         if img_h % 2:
             raise SystemExit(f"{name}: height {img_h} is not two rows (idle, attack)")
         return 2
@@ -463,6 +443,17 @@ def mask_ink(rgb_vals, a_vals):
     return ink                           # None for a fully transparent image: no ink
 
 
+def pixel_counts(rgb_vals, a_vals):
+    """How many pixels wear each distinct (colour, coverage) pair. Every fully transparent
+    pixel is one pair whatever the RGB under it, so a sheet's background never widens its
+    palette."""
+    counts = {}
+    for rgb, a in zip(rgb_vals, a_vals):
+        key = (0, 0) if a == 0 else (rgb, a)
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
 def sheet_palette(rgb_vals, a_vals):
     """This sheet's distinct (colour, coverage) pairs, most-used first, or None.
 
@@ -473,14 +464,10 @@ def sheet_palette(rgb_vals, a_vals):
     tail of a creature's palette is where stray anti-aliasing and off-model pixels collect,
     and `--palettes` prints it.
 
-    Every fully transparent pixel collapses to one entry regardless of the RGB under it, so
-    a sheet's own background never widens the palette. None means more than 256 entries:
-    an image an 8-bit index cannot address, which keeps full storage.
+    None means more than 256 entries: an image an 8-bit index cannot address, which keeps
+    full storage.
     """
-    counts = {}
-    for rgb, a in zip(rgb_vals, a_vals):
-        key = (0, 0) if a == 0 else (rgb, a)
-        counts[key] = counts.get(key, 0) + 1
+    counts = pixel_counts(rgb_vals, a_vals)
     if len(counts) > 256:
         return None
     return [k for k, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
@@ -759,23 +746,30 @@ def report_palettes():
     and the sheet may drop a bit. tools/snap_palette.py is what does the folding.
     """
     for name, rel in sorted(asset_paths().items()):
-        w, h, rgba = decode_png_rgba(os.path.join(REPO, rel))
-        rgb_vals = [rgb565(rgba[i], rgba[i + 1], rgba[i + 2]) for i in range(0, len(rgba), 4)]
-        a_vals = [rgba[i + 3] for i in range(0, len(rgba), 4)]
-        if mask_ink(rgb_vals, a_vals) is not None:
+        s = Sheet(name, os.path.join(REPO, rel))
+        if mask_ink(s.rgb, s.a) is not None:
             continue                              # a mask has one colour and no tail
-        counts = {}
-        for rgb, a in zip(rgb_vals, a_vals):
-            key = (0, 0) if a == 0 else (rgb, a)
-            counts[key] = counts.get(key, 0) + 1
+        counts = pixel_counts(s.rgb, s.a)
         n = len(counts)
         bpp = index_bpp(n) if n <= 256 else 24
         drift = sum(1 for c in counts.values() if c < 50)
         floor = index_bpp(max(1, n - drift)) if n <= 256 else 24
-        print(f"{name:34} {w}x{h:<4} {n:4} entries  {bpp} bpp  "
+        print(f"{name:34} {s.w}x{s.h:<4} {n:4} entries  {bpp} bpp  "
               f"drift {drift:3}  -> {floor} bpp")
         for (c, a), cnt in sorted(counts.items(), key=lambda kv: -kv[1]):
             print(f"    0x{c:04x} a={a:<3} {cnt:6}")
+
+
+def write_if_changed(name, text):
+    """Write a generated file, leaving one that already says this alone: nearly every unit
+    includes the palette or the atlas, so a new timestamp is a rebuild of the whole engine."""
+    path = os.path.join(OUT_DIR, name)
+    if os.path.exists(path):
+        with open(path) as f:
+            if f.read() == text:
+                return
+    with open(path, "w") as f:
+        f.write(text)
 
 
 def main():
@@ -785,12 +779,9 @@ def main():
     decls, defs, table = gen_sprites()
     tokens, themes = gen_palette()
 
-    with open(os.path.join(OUT_DIR, "pal_core.h"), "w") as f:
-        f.write(emit_palette_header(tokens, themes))
-    with open(os.path.join(OUT_DIR, "assets.h"), "w") as f:
-        f.write(emit_assets_header(decls, table))
-    with open(os.path.join(OUT_DIR, "assets.cpp"), "w") as f:
-        f.write(emit_assets_source(defs))
+    write_if_changed("pal_core.h", emit_palette_header(tokens, themes))
+    write_if_changed("assets.h", emit_assets_header(decls, table))
+    write_if_changed("assets.cpp", emit_assets_source(defs))
 
     print(f"gen_assets: {len(table)} sprites, {len(tokens)} palette tokens "
           f"x {len(themes)} theme(s) "

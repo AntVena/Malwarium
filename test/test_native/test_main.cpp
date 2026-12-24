@@ -40,6 +40,7 @@ int g_failures = 0;
     RUN(test_sprite_roundtrip)              \
     RUN(test_asset_lookup_resolves_every_name) \
     RUN(test_oversized_cell_holds_a_row_stack) \
+    RUN(test_strips_hold_every_frame_drawn) \
     RUN(test_indexed_sprite_decodes_across_byte_boundaries) \
     RUN(test_tiled_sprite_shares_one_tile_between_positions) \
     RUN(test_upscale_boundaries)            \
@@ -981,7 +982,7 @@ int g_failures = 0;
     RUN(test_save_v39_raised_tally_roundtrip) \
     RUN(test_renamed_ids_table_invariants)  \
     RUN(test_ladder_inserts_table_invariants) \
-    RUN(test_area_icons_are_keyed_by_area_id) \
+    RUN(test_every_area_has_its_sector_glyph) \
     RUN(test_stacker_overhang_falls_and_leaves_the_hand) \
     RUN(test_stacker_complete_miss_starts_a_second_wall) \
     RUN(test_stacker_the_ground_calls_an_intruder) \

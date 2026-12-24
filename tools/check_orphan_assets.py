@@ -13,11 +13,13 @@ creatures nobody added.
 Park an orphan in assets/_attic/ (untracked, not compiled: see its README), or give
 it a consumer. An asset can be consumed three ways, all of which count here:
 
-  1. Named literally in source, as `ASSET_<NAME>` or as a "<NAME>" string on a content
-     row (a CreatureDef spriteName, a CombatEnemy sprite, an achievement icon path).
-  2. Built at draw time from a content id: items_screen/mods_screen/train_screen
-     format `ICON_ITEM_`/`ICON_MOD_`/`ICON_MOVE_` + the id, uppercased. Those never
-     appear literally anywhere, so they're resolved here against the actual ids.
+  1. Named in the engine's or a platform's code, as `ASSET_<NAME>` or as a "<NAME>" string
+     on a content row (a CreatureDef spriteName, a CombatEnemy sprite), or in the 'Pedia's
+     data. A comment is no consumer, nor is a test, nor the tool that draws the sheet:
+     each of those names art whether or not anything shows it.
+  2. Built at draw time from a content id: `derivedSprite("ICON_ITEM_", id)` and its
+     siblings. Those names never appear literally anywhere, so they're resolved here
+     against the actual ids.
   3. Listed in KEEP below, for art that is deliberately compiled without a caller.
 
 Content ids come from web/data/pedia_data.js rather than a build, so this runs on a
@@ -28,8 +30,8 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
+from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -50,22 +52,28 @@ KEEP = {
     # Nothing else. Art drawn ahead of the feature that will draw it belongs here while
     # it waits, but every entry is a check the tree stops making, so an exception earns
     # its place only for as long as there is genuinely no consumer to point at.
-    #
-    # Two kinds of art look like they need one and do not. A sector glyph is named on its
-    # own `AreaDef::icon` row (src/core/content/areas/area_defs.h), which is a consumer
-    # like any other. A line glyph (`ICON_LINE_*`) is claimed by whichever creature rows
-    # carry that line, through the path the 'Pedia writes into web/data/pedia_data.js,
-    # so adding a family un-orphans its glyph with no list to edit.
 }
 
-# Directories holding hand-written code. src/generated/ is excluded on purpose: it's
-# built FROM assets/, so it names every asset and would call all of them used.
-SOURCE_DIRS = ["src/core", "src/platform", "tools", "include", "test", "web"]
+CODE_DIRS = ["src/core", "src/platform", "include"]
+PEDIA_DATA = os.path.join("web", "data", "pedia_data.js")
 
-ASSET_TOKEN = r"(ASSET_)?(SPR|ICON|UI|BG|FX|CAP|ANIM|FONT|PAL)_[A-Z0-9_]+"
+ASSET_TOKEN = re.compile(r"(?:ASSET_)?((?:SPR|ICON|UI|BG|FX|CAP|ANIM|FONT|PAL)_[A-Z0-9_]+)")
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
-# Draw-time name construction: prefix + uppercased content id.
-DYNAMIC = (("items", "ICON_ITEM_"), ("mods", "ICON_MOD_"), ("moves", "ICON_MOVE_"))
+# Every prefix the engine hands derivedSprite(), and the ids that go after it.
+DERIVED = {
+    "ICON_ITEM_": lambda data: ids(data["items"]),
+    "ICON_MOD_": lambda data: ids(data["mods"]),
+    "ICON_MOVE_": lambda data: ids(data["moves"]),
+    "ICON_LINE_": lambda data: {row["line"] for row in data["creatures"]},
+    "UI_STRIKE_": lambda data: {row["line"] for row in data["creatures"]},
+    "ICON_SECTOR_": lambda data: area_ids(),
+}
+DERIVED_CALL = re.compile(r'derivedSprite\(\s*"(\w+)"')
+
+
+def ids(rows):
+    return {row["id"] for row in rows}
 
 
 def compiled_assets():
@@ -73,26 +81,37 @@ def compiled_assets():
     return list(gen_assets.asset_paths())
 
 
-def referenced_assets():
-    names = set()
+def area_ids():
+    """The ladder's areas, by the id that opens each row: the 'Pedia doesn't carry them."""
+    rows = Path(REPO, "src/core/content/areas").glob("*/area.cpp")
+    return {i for f in rows for i in re.findall(r'const AreaDef \w+ = \{\s*"(\w+)"', f.read_text())}
 
-    out = subprocess.run(
-        ["grep", "-rhoE", ASSET_TOKEN]
-        + [d for d in SOURCE_DIRS if os.path.isdir(os.path.join(REPO, d))],
-        cwd=REPO, capture_output=True, text=True,
-    ).stdout
-    for tok in out.split():
-        names.add(tok[len("ASSET_"):] if tok.startswith("ASSET_") else tok)
+
+def engine_code():
+    """The hand-written C++ with its comments out. src/generated/ is not in it: that is built
+    FROM assets/ and names every one."""
+    for top in CODE_DIRS:
+        for path in sorted(Path(REPO, top).rglob("*")):
+            if path.suffix in (".h", ".cpp"):
+                yield COMMENT.sub("", path.read_text(encoding="utf-8"))
+
+
+def referenced_assets():
+    code = "\n".join(engine_code())
+    names = set(ASSET_TOKEN.findall(code))
+    names |= set(ASSET_TOKEN.findall(Path(REPO, PEDIA_DATA).read_text(encoding="utf-8")))
 
     data = pedia_data()
-    for key, prefix in DYNAMIC:
-        for row in data.get(key, []):
-            names.add(prefix + row["id"].upper())
+    for prefix in set(DERIVED_CALL.findall(code)):
+        if prefix not in DERIVED:
+            sys.exit(f"derivedSprite(\"{prefix}\") has no row in DERIVED, so nothing here "
+                     "knows which ids it is asked for")
+        names |= {prefix + i.upper() for i in DERIVED[prefix](data)}
     return names
 
 
 def pedia_data():
-    path = os.path.join(REPO, "web", "data", "pedia_data.js")
+    path = os.path.join(REPO, PEDIA_DATA)
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
     body = re.sub(r"^.*?window\.PEDIA_DATA\s*=\s*", "", text, count=1, flags=re.S)

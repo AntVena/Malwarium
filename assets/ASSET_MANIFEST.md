@@ -815,7 +815,7 @@ blank: that is the prompt to draw one, and `check_orphan_assets.py` catches the 
 | `UI_DIFFICULTY_PIPS` | Sector difficulty tier | 5×5 per pip, 8 apart | filled `accent` diamonds for the tier, hollow `track` diamonds with a `paper` core for the rest: read by count, so it survives grayscale. The core is what keeps a hollow pip visible on a highlighted row, which is itself `track` | ☑ | engine-drawn, `drawDifficulty` (`expl_screen.cpp`) |
 | `ICON_EXPL_STORY` | STORY's row glyph, EXPL activity picker | 20×20 | a staircase climbing to a pennant: the area ladder, the same at every rung, since the story list below it is where each area shows its own | ☑ | `/assets/icons/ICON_EXPL_STORY.png` |
 | `ICON_EXPL_CHAPTERS` | CHAPTERS' row glyph, EXPL activity picker | 20×20 | an open book with a ribbon marker: the journey so far, drawn as STORY's pair in the same 2px hand | ☑ | `/assets/icons/ICON_EXPL_CHAPTERS.png` |
-| `ICON_SECTOR_<AREA_ID>` | Per-area row glyph, EXPL zone picker | 20×20 | one per area, named on that area's own `AreaDef::icon`; the two ENDLESS zones have no AreaDef and name `ICON_SECTOR_DEEPWEB_DIVE` / `ICON_SECTOR_DARKWEB_CRAWL` from their own `areas/*/area.cpp` instead | ☑ | `/assets/icons/ICON_SECTOR_*.png` |
+| `ICON_SECTOR_<AREA_ID>` | Per-area row glyph, EXPL zone picker | 20×20 | one per area, found by that area's own `id`; the two ENDLESS zones have no AreaDef and name `ICON_SECTOR_DEEPWEB_DIVE` / `ICON_SECTOR_DARKWEB_CRAWL` from their own `areas/*/area.cpp` instead | ☑ | `/assets/icons/ICON_SECTOR_*.png` |
 | `ICON_SECTOR_SILK_LODE` | THE SILK LODE's row glyph | 20×20 | the sixth area: a seam of silk in rock, read as a vein rather than as a spider (the spider is the guardian's, and a flock is how a guardian draws). Named on its row; an area whose glyph is missing draws `drawIconSlot`'s empty frame, which means "art pending" and not "no zone" | ☑ | `/assets/icons/ICON_SECTOR_SILK_LODE.png` |
 | `ICON_SECTOR_DARKWEB_CRAWL` | THE DARKWEB CRAWL's row glyph | 20×20 | the terminal endless zone, under the Dive's row. Wants to read as the Dive's opposite number at a glance: the Dive descends, this one spreads | ☑ | `/assets/icons/ICON_SECTOR_DARKWEB_CRAWL.png` |
 | ~~`BG_SECTOR_<AREA_ID>`~~ | ~~Per-area walk backdrop~~ |. | **NOT A SHEET**. An area's backdrop is engine-drawn, named on that area's own `AreaDef::scene` and authored as one file under `src/core/render/scenes/` | ⊘ | `SceneId`, `src/core/render/RENDER_PIPELINE.md` |
@@ -840,9 +840,8 @@ blank: that is the prompt to draw one, and `check_orphan_assets.py` catches the 
 > A rung is not an identity: splicing an area into the middle of `kAreaList`
 > (areas/area_defs.h) renumbers every area above it, and an index-keyed file would keep
 > resolving while pointing at its neighbour's picture. The id doesn't move, so the art
-> can't. Each area names its glyph on its own row (`AreaDef::icon`), which is also what
-> keeps it out of `check_orphan_assets.py`'s KEEP list. Its backdrop is named the same way
-> on `AreaDef::scene`, and being code rather than a file it needs no orphan check at all:
+> can't. No row names the glyph: the id finds it, and a native test holds every area to
+> having one. Its backdrop is named on `AreaDef::scene`, and being code rather than a file it needs no orphan check at all:
 > an id with no drawing is a build failure. Every area on the ladder has its scene.
 > Only the first area is open at start; rest progression-gated. Packet Capture minigame + wild-
 > encounter combat art are deferred. Walk reuses pet idle frames: no walk frame.

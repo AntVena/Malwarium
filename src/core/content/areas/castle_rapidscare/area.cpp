@@ -138,7 +138,6 @@ const AreaDef kAreaCastleRapidscare = {
     "CASTLE RAPIDSCARE",
     /*badge=*/"CASTLE",
     "KING OF THE KEEP",
-    "ICON_SECTOR_CASTLE_RAPIDSCARE",
     SceneId::CastleRapidscare,
     {"404 DRAWBRIDGE", "MIRROR MAZE", "OPT-OUT OBSCURA", "DECOY DUNGEON",
      "COMMENT CATACOMBS"},

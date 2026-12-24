@@ -131,7 +131,6 @@ const AreaDef kAreaSilkLode = {
     "THE SILK LODE",
     /*badge=*/"SILK",
     "THREADCUTTER",
-    "ICON_SECTOR_SILK_LODE",
     SceneId::SilkLode,
     {"DEADLINK STAIR", "BOTNET FUNNEL", "BITROT FISSURE", "ZOMBIE GULLET",
      "ZERO DAY SHRINE"},

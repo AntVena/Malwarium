@@ -1207,26 +1207,14 @@ void test_ladder_inserts_table_invariants() {
     }
 }
 
-// An area's sector glyph is keyed by its own id, never by its rung. That is the whole
-// reason the name lives on the row, and it is exactly the sort of thing a copy-pasted
-// area.cpp breaks silently: two areas sharing a glyph still resolves, still draws, and
-// shows the wrong picture. Derived here from the id rather than compared against a list,
-// so a new area is covered the moment it joins the ladder.
-void test_area_icons_are_keyed_by_area_id() {
+// An area's sector glyph is found by its id alone, so an id with no drawing behind it shows
+// an empty frame on the zone list with nothing else to say so.
+void test_every_area_has_its_sector_glyph() {
+    const ContentRegistry reg = ContentRegistry::embedded();
     for (int i = 0; i < kAreaCount; ++i) {
-        const AreaDef& a = area(i);
-        CHECK(a.icon && a.icon[0]);
-        char want[64];
-        std::snprintf(want, sizeof(want), "ICON_SECTOR_%s", a.id);
-        for (char* p = want; *p; ++p)
-            *p = static_cast<char>(std::toupper(static_cast<unsigned char>(*p)));
-        if (std::strcmp(a.icon, want) != 0)
-            std::printf("  AREA ICON OFF ITS ID: %s names %s, wanted %s\n", a.id, a.icon,
-                        want);
-        CHECK(std::strcmp(a.icon, want) == 0);
-        // ...and no two areas can end up pointing at one picture.
-        for (int j = i + 1; j < kAreaCount; ++j)
-            CHECK(std::strcmp(area(j).icon, a.icon) != 0);
+        const SpriteData* glyph = reg.derivedSprite("ICON_SECTOR_", area(i).id);
+        if (!glyph) std::printf("  NO ICON_SECTOR_ GLYPH: %s\n", area(i).id);
+        CHECK(glyph != nullptr);
     }
 }
 

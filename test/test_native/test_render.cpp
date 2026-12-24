@@ -31,15 +31,6 @@ void test_sprite_roundtrip() {
     CHECK(opaqueChecked > 0);  // sanity: the sprite isn't fully transparent
 }
 
-// --- Gate: an oversized cell can still hold a row STACK --------------------
-//
-// Both halves of a sheet's grid come from override tables in tools/gen_assets.py, so
-// both are one table away from being silently dropped, and dropping the HEIGHT half is
-// the invisible one. `frame_rows()` falls back to a single row, so the sheet still
-// decodes, still blits, and still plays its idle; the only symptom is that every clip
-// naming a row past the first quietly draws nothing. This sheet stacks the most rows
-// on a cell taller than PET_ROW_H, which makes it the case that proves
-// ROW_H_OVERRIDES is still being read.
 // The embedded asset lookup binary-searches kAssetTable, so every entry must resolve
 // to its own sprite by name, and a name absent from the table must miss.
 void test_asset_lookup_resolves_every_name() {
@@ -50,6 +41,33 @@ void test_asset_lookup_resolves_every_name() {
     CHECK(assets.sprite("") == nullptr);
 }
 
+// A strip whose row in tools/gen_assets.py's FRAME_W_OVERRIDES goes missing is still a
+// sheet: one frame, all its poses side by side, and every later frame drawn as nothing.
+// These are the strips the habitat, the fight and the egg screen index into.
+void test_strips_hold_every_frame_drawn() {
+    struct Strip { const SpriteData& sheet; int frames; };
+    const Strip strips[] = {
+        {ASSET_SPR_DISGUISE_FILE, 5},         {ASSET_SPR_DISGUISE_FLOPPY, 5},
+        {ASSET_SPR_DISGUISE_USB, 5},          {ASSET_SPR_DISGUISE_MONITOR, 5},
+        {ASSET_SPR_DISGUISE_MALWARIUM, 5},    {ASSET_SPR_MAIL_ENVELOPE, 3},
+        {ASSET_SPR_MAIL_ADDRESS, 3},          {ASSET_SPR_MAIL_PASSWORD, 3},
+        {ASSET_SPR_LURE_CURSOR, 2},           {ASSET_SPR_EGG_PHISH_MICRO, 2},
+        {ASSET_SPR_WORM_REPLICA_ATTACK, 6},   {ASSET_SPR_WORM_REPLICA_DEFEND, 6},
+        {ASSET_SPR_EMOTE_EXCLAIM, 2},         {ASSET_SPR_EMOTE_QUESTION, 2},
+        {ASSET_SPR_EMOTE_VEIN, 2},
+    };
+    for (const Strip& s : strips) CHECK(s.sheet.frames == s.frames);
+}
+
+// --- Gate: an oversized cell can still hold a row STACK --------------------
+//
+// Both halves of a sheet's grid come from override tables in tools/gen_assets.py, so
+// both are one table away from being silently dropped, and dropping the HEIGHT half is
+// the invisible one. `frame_rows()` falls back to a single row, so the sheet still
+// decodes, still blits, and still plays its idle; the only symptom is that every clip
+// naming a row past the first quietly draws nothing. This sheet stacks the most rows
+// on a cell taller than PET_ROW_H, which makes it the case that proves
+// ROW_H_OVERRIDES is still being read.
 void test_oversized_cell_holds_a_row_stack() {
     const SpriteData& s = ASSET_SPR_PET_SYNCAELIA;
     CHECK(s.frameW == 78);   // FRAME_W_OVERRIDES: 624 does not divide by 56

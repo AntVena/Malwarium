@@ -22,10 +22,9 @@ src/core/content/areas/
 An `AreaDef` row owns, in one place: the area's name/Title, its **`badge`**. The same area in
 seven characters, for the walk badge on the idle habitat, which has a status field anchored
 beside it (a native gate measures every row against the widest one, so an overrun fails the
-suite instead of overprinting on the device). The name of its sector glyph
-(`icon`. Keyed by area id, so art follows identity rather than rung), its engine-drawn
-backdrop (`scene`. A `SceneId`, keyed the same way and for the same reason; `SceneId::None`
-means the place is not authored yet), its 5 sub-area names, its
+suite instead of overprinting on the device). Its engine-drawn
+backdrop (`scene`. A `SceneId`, named on the row so art follows identity rather than rung;
+`SceneId::None` means the place is not authored yet), its 5 sub-area names, its
 5 sub-area bosses (`SubBossDef`. A banner, plus the rounds it is fought as) + area-boss
 banner, its signature boss's threat-move rider
 (`apexThreatMoveId`), its GUARDIAN (`GuardianDef`. Who watches the place, and the one move
@@ -208,8 +207,8 @@ paged through while nobody was watching is still there to read.
    `kModPowerTiers`, the area's difficulty (`areaTier`), and every fixed-size save-flag
    array on the Operator record (`OperatorWorld::sectorCleared`, …) all follow
    automatically: there is no second count anywhere to remember to bump.
-4. Add art (`ICON_SECTOR_<AREA_ID>`, `assets/ASSET_MANIFEST.md` §J), name the glyph in the
-   row's `icon` field, and check the naming rules before claiming a brand: `AREA_NAMING.md`.
+4. Add art (`ICON_SECTOR_<AREA_ID>`, `assets/ASSET_MANIFEST.md` §J): the row's `id`
+   finds the glyph, so there is no field to fill in. Then check the naming rules before claiming a brand: `AREA_NAMING.md`.
 5. Author its four `story` chapters (see *The story* above), or leave the row zeroed and
    come back to it: an unauthored zone fires nothing. A written one needs its own
    block of `wire` numbers, which the native gate checks are unique.
@@ -236,8 +235,8 @@ ladder POSITION rather than by area id, and both go wrong silently:
   catches this (it checks each mod's rank against the shallowest pool that drops it),
   but it is an edit to make, not something that follows.
 
-The sector ART family is not affected: `ICON_SECTOR_*` is keyed by the area's own `id` and
-named on its row (`AreaDef::icon`), and the backdrop is an enum named on `AreaDef::scene`,
+The sector ART family is not affected: `ICON_SECTOR_*` is keyed by the area's own `id`,
+and the backdrop is an enum named on `AreaDef::scene`,
 so a splice moves an area's rung without moving its picture. See the note under
 `ASSET_MANIFEST.md` §J.
 

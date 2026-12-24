@@ -129,7 +129,6 @@ const AreaDef kAreaCitrusCircuit = {
     "CITRUS CIRCUIT",
     /*badge=*/"CITRUS",
     "CERTIFIED DOWNLOADER",
-    "ICON_SECTOR_CITRUS_CIRCUIT",
     SceneId::CitrusCircuit,
     {"FAKE FILE FLATS", "BUFFERING BLUFFS", "99% CACHE", "THE SHARED FOLDER",
      "DIAL-UP DRAW"},

@@ -136,7 +136,6 @@ const AreaDef kAreaPirateBayou = {
     "THE PIRATE BAYOU",
     /*badge=*/"BAYOU",
     "LEECH LORD",
-    "ICON_SECTOR_PIRATE_BAYOU",
     SceneId::PirateBayou,
     {"LEECH LANDING", "TORRENT SWAMP", "THE CRACKED KEYS", "WAREZ MARSH",
      "BOOTY CACHE"},

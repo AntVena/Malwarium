@@ -228,16 +228,10 @@ struct AreaDef {
     // first word of `name`, which is only ever right by luck: write the field.
     const char* badge;
     const char* title; // zone-completion Title granted on clearing this area's gauntlet
-    // The asset NAME (no path, no extension) of this area's sector glyph. Keyed off the
-    // area's own id rather than its rung, because the rung is not an identity: splicing
-    // an area into the middle of kAreaList renumbers every area above it, and an
-    // index-keyed art family would silently re-point at its neighbour's picture while
-    // still resolving. Naming it here is also what keeps the art compiled:
-    // tools/check_orphan_assets.py counts a row that names an asset as its consumer.
-    const char* icon;
-    // This area's engine-drawn BACKDROP, named the same way and for the same reason the
-    // glyph above is: keyed off identity, so splicing an area into the middle of
-    // kAreaList cannot silently re-point a place at its neighbour's picture. It is an
+    // This area's engine-drawn BACKDROP, named here rather than found by rung: splicing
+    // an area into the middle of kAreaList cannot silently re-point a place at its
+    // neighbour's picture. The sector glyph follows identity too, through the id alone
+    // (ICON_SECTOR_<ID>, expl_screen.cpp), so it needs no field. This is an
     // enum rather than an asset name because a scene is CODE (a table and a handful of
     // primitive calls under core/render/scenes/), so a name that does not resolve
     // should be a build failure and not a blank screen. SceneId::None is a real answer:
@@ -367,7 +361,7 @@ inline int areaTier(int idx) { return clampArea(idx) + 1; }
 struct AreaLootTable { const LootEntry* rows; int count; };
 
 // The ladder rung of the area with `id`, or -1 if no area answers to it. Identity, not
-// position. The same argument AreaDef::icon and ::scene make for themselves: a rung is
+// position. The same argument AreaDef::scene makes for itself: a rung is
 // not a name, so splicing an area into the middle of kAreaList renumbers every area above
 // it and a hand-typed index would silently come to mean its neighbour. Linear over a list
 // of five, called from unlock gates rather than from a draw loop.
