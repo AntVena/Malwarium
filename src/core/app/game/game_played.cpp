@@ -29,6 +29,11 @@ bool Game::beginPlayedGame(ArcadeGameKind g) {
     return false;
 }
 
+void Game::finishMaintBoard() {
+    if (maintPlayedGame(maint_->kind) == ArcadeGameKind::Fragger) finishFragger();
+    else finishStacker();
+}
+
 void Game::settlePlayedRun(const PlayOutcome& o) {
     if (inArcadeRun()) {
         finishArcadeRun(o.won, o.score, o.scoreMax);

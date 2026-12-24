@@ -396,6 +396,106 @@ void test_lockout_expire_mistakes() {
     CHECK(g.log().size() >= 1 && g.log().at(0).type == LogEventType::CareMistake);
 }
 
+// Fire a Lockout over whatever `g` is doing, then end it and come back to the habitat.
+static void cutInAndSurvive(Game& g, uint32_t& t) {
+    g.model().setHunger(0);
+    g.tick(t += kHeartbeatMs);
+    CHECK(g.nav() == Game::Nav::ModalLockout);
+    CHECK(!g.maintRun() && !g.inArcadeRun());
+    g.useItem(*g.content().item("decrypt_key"), ItemUseFrom::Lockout);
+    CHECK(g.nav() == Game::Nav::Idle);
+}
+
+// A Lockout over a cabinet ends that run: the next board, played for MAINT, is settled on
+// the pet's disk and not at the cabinet's till.
+void test_a_lockout_ends_a_cabinets_run() {
+    Game g{StartMode::Hatched};
+    uint32_t t = 0;
+    g.startArcadeRun(arcadeGameIndexById("stacker"), ArcadeDifficulty::Easy);
+    CHECK(g.inArcadeRun());
+    cutInAndSurvive(g, t);
+
+    g.model().setFragmentation(60);
+    startPlayedMaint(g, MaintKind::Av, ArcadeGameKind::Stacker);
+    CHECK(playStackerBoard(g, [&g](int k) { return stackerHoldLine(g.stacker(), k); }));
+    g.onButton(press(Button::B));
+    CHECK(g.nav() == Game::Nav::Process);
+    CHECK(g.model().fragmentation() == 60 - kAvReduction);
+}
+
+// A Lockout over a paid MAINT run settles it there: the Tool's clean lands though the bar
+// never filled, and a board pays for what was played on it, as one that ended there does.
+void test_a_lockout_settles_the_maint_run_it_cuts_into() {
+    Game g{StartMode::Hatched};
+    uint32_t t = 0;
+    g.model().setFragmentation(60);
+    g.liveOperator().bits = 999;
+    g.inventory().add("disk_scrubber", 1);
+    enterSlot(g, SubmenuId::Maint);
+    g.onButton(press(Button::B));                      // Defrag action
+    g.onButton(press(Button::A));                      // TOOL variant
+    g.onButton(press(Button::B));                      // RUN
+    CHECK(g.nav() == Game::Nav::Process && g.inventory().count("disk_scrubber") == 0);
+    cutInAndSurvive(g, t);
+    CHECK(g.model().fragmentation() == 60 - kDefragReduction);
+    CHECK(g.petRecord().defragCount == 1);
+
+    for (const ArcadeGameKind engine : {ArcadeGameKind::Stacker, ArcadeGameKind::Fragger}) {
+        const auto fragAfter = [engine](bool lockout) {
+            Game b{StartMode::Hatched};
+            uint32_t now = 0;
+            b.seedRng(3);
+            b.model().setFragmentation(60);
+            startPlayedMaint(b, MaintKind::Defrag, engine);
+            if (engine == ArcadeGameKind::Stacker) {
+                for (int i = 0; i < 2; ++i) b.onButton(press(Button::B));
+            } else {
+                b.fragger().place(kFraggerRows - 1, b.fragger().lane(), Fragger::Cell::Fragment);
+                b.onButton(press(Button::B));          // shot off the disk
+                CHECK(b.fragger().hits() == 1);
+            }
+            if (lockout) cutInAndSurvive(b, now);
+            else if (engine == ArcadeGameKind::Stacker) tapC(b);
+            else {                                     // no way to stop it but to crash
+                const int lane = b.fragger().lane() == 0 ? 1 : 0;
+                b.fragger().place(kFraggerRows - 1, lane, Fragger::Cell::Fragment);
+                b.stepFragger();
+                CHECK(!b.fragger().running());
+                b.onButton(press(Button::B));
+            }
+            return b.model().fragmentation();
+        };
+        CHECK(fragAfter(false) < 60);
+        CHECK(fragAfter(true) == fragAfter(false));
+    }
+}
+
+// A failed AV scan is a care mistake, and a clean disk with a process still on it is worth
+// a scan though it is not worth a defrag.
+void test_a_failed_scan_is_a_care_mistake() {
+    bool failed = false;
+    for (uint32_t seed = 1; seed < 40 && !failed; ++seed) {
+        Game g{StartMode::Hatched};
+        g.seedRng(seed);
+        g.model().setGhost(true);
+        g.model().setFragmentation(0);
+        CHECK(maintNothingToDo(MaintKind::Defrag, g.model()));
+        CHECK(!maintNothingToDo(MaintKind::Av, g.model()));
+        enterSlot(g, SubmenuId::Maint);
+        g.onButton(press(Button::A));                  // AV SCAN
+        g.onButton(press(Button::B));
+        g.onButton(press(Button::B));                  // RUN, QUICK
+        CHECK(g.nav() == Game::Nav::Process);
+        for (uint32_t i = 1; i <= kProcessBeats + 1; ++i) g.tick(i * kHeartbeatMs);
+        CHECK(g.maintRun() && g.maintRun()->resolved);
+        if (!g.maintRun()) return;
+        failed = !g.maintRun()->success;
+        CHECK(g.model().careMistakes() == (failed ? 1 : 0));
+        CHECK(g.model().hasGhost() == failed);
+    }
+    CHECK(failed);
+}
+
 // Restore Point shield: a shielded pet ignores the NEXT positive care mistake, then
 // takes the following one. Covers the went-hungry increment path (generic interception).
 void test_restore_point_shield_blocks_next_mistake() {

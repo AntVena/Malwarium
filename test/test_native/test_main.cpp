@@ -435,6 +435,11 @@ int g_failures = 0;
     RUN(test_dive_gear_pays_a_bonus)              \
     RUN(test_dive_prep_offer)                     \
     RUN(test_dive_loadout_stands)                 \
+    RUN(test_a_lockout_ends_a_cabinets_run) \
+    RUN(test_a_lockout_settles_the_maint_run_it_cuts_into) \
+    RUN(test_a_failed_scan_is_a_care_mistake) \
+    RUN(test_evolving_restarts_the_stage_clock) \
+    RUN(test_a_change_of_pets_is_written_at_once) \
     RUN(test_a_crisis_calls_off_the_redive) \
     RUN(test_auto_redive)                         \
     RUN(test_auto_dive_gear_modes)                \

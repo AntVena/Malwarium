@@ -31,7 +31,17 @@ void Game::addCareMistakeShielded(int n) {
 
 // --- Lockout ---------------------------------------------------------------
 
+// A cabinet's run took nothing at the door, so it ends unscored. A MAINT run was paid for,
+// so it is settled with what it has: its roll, or its board as it stands.
+void Game::settleCutRun() {
+    arcade_.reset();
+    if (maint_ && maint_->boardLive()) finishMaintBoard();
+    else if (maint_ && !maint_->resolved) resolveMaint();
+    maint_.reset();
+}
+
 void Game::fireLockout() {
+    settleCutRun();
     // Hunger hit 0: charge the "went hungry" care mistake (split budget). One
     // half of a fully-failed Lockout's 2-mistake cost; the other +1 lands on expiry.
     // Shielded like every Game-level positive mistake.

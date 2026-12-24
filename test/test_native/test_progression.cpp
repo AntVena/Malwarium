@@ -1613,6 +1613,54 @@ void test_csf_fires_and_archives() {
           RecordStatus::Corrupted);
 }
 
+// Each stage is waited out in full: evolving restarts the in-stage clock.
+void test_evolving_restarts_the_stage_clock() {
+    Game g{StartMode::Hatched, "paypup"};
+    uint32_t t = 0;
+    g.tick(t += kEvolveProcessToScriptMs / 2);
+    g.model().setHunger(100);
+    g.forceEvolution();
+    CHECK(g.nav() == Game::Nav::ModalEvolve);
+    advanceToReveal(g, t);
+    g.onButton(press(Button::B));
+    CHECK(g.pet()->stage == Stage::Script);
+    CHECK(g.evolveRemainMs() == kEvolveScriptToDaemonMs);
+}
+
+// What ARCH and a death do to the pets is on the medium at once: pulling the power after
+// neither brings a released or lost pet back nor loses a stored one.
+void test_a_change_of_pets_is_written_at_once() {
+    {
+        MemSaveStore store;
+        Game g(StartMode::Hatched, "bruinforce", &store);
+        g.unlockAchievement(ach::kDeepWebDepth8);        // a second line: the picker opens
+        g.livePet().generation = 4;
+        g.model().setCareMistakes(kCareDying);
+        uint32_t t = 0;
+        g.tick(t += 1000);
+        g.tick(t += kCsfDyingGraceMs);
+        for (int i = 0; i < kCsfHoldBeats; ++i) g.tick(t += kHeartbeatMs);
+        for (int i = 0; i < 2 && g.nav() == Game::Nav::ModalCSF; ++i)
+            g.onButton(press(Button::B));                // the first may dismiss the banner
+        CHECK(g.nav() == Game::Nav::ModalLineSelect);
+        const Game after(StartMode::Hatched, "paypup", &store);
+        CHECK(after.recordCount() == 1 &&
+              after.operatorRecord().arch.records[0].generation == 4);
+    }
+    MemSaveStore store;
+    Game g(StartMode::Hatched, "paypup", &store);
+    g.unlockAchievement(ach::kDeepWebDepth8);
+    enterArchNewEgg(g);                                  // the store is the commit
+    CHECK(g.nav() == Game::Nav::ModalLineSelect);
+    CHECK(Game(StartMode::Hatched, "paypup", &store).rackCount() == 1);
+    pickFirstEggLine(g);
+    enterArchStoredPet(g, "paypup");
+    g.onButton(press(Button::A));                        // Deploy -> Release
+    archConfirmAction(g);
+    CHECK(g.rackCount() == 0);
+    CHECK(Game(StartMode::Hatched, "paypup", &store).rackCount() == 0);
+}
+
 // A pet can die over any screen, a cabinet included. What was running ends with it, so the
 // next egg's own board is not played for a cabinet.
 void test_a_lost_pet_takes_its_runs_with_it() {

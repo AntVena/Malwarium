@@ -2336,6 +2336,7 @@ private:
     // Route a finished run to its context: the arcade till, or the MAINT process.
     void settlePlayedRun(const PlayOutcome& o);
     void settleMaintPlay(const PlayOutcome& o);
+    void finishMaintBoard();   // end a played MAINT run on its board as it stands
     // What cleaning `units` / `bitsUnits` are worth on the current process and dial, for
     // the HUD and the payout.
     int playedFragWorth(int units) const;
@@ -2400,6 +2401,7 @@ private:
 
     // Lockout lifecycle.
     void fireLockout();
+    void settleCutRun();       // end the cabinet or MAINT run a Lockout is cutting into
     void expireLockout();
     void resolveLockout();
     // LockoutHost: the modal's way back into the game.
