@@ -849,6 +849,8 @@ int g_failures = 0;
     RUN(test_vault_hold_b_bulk_opens_tap_opens_one) \
     RUN(test_ap_toggle_via_cfg_and_persist)       \
     RUN(test_pedia_qr_two_pages_no_timeout)       \
+    RUN(test_pedia_serves_only_the_bundle) \
+    RUN(test_setup_requests_read_and_answer) \
     RUN(test_wild_malbeast_roster_variants)       \
     RUN(test_wild_and_roster_names_disjoint)      \
     /* Branching creature system scaffold */ \

@@ -49,8 +49,9 @@
 
 #include "config.h"
 #include "core/app/game.h"
-#include "core/net/sweep_clock.h"
+#include "core/app/pedia_requests.h"
 #include "core/app/pedia_state.h"
+#include "core/net/sweep_clock.h"
 #include "core/content/defs.h"
 #include "platform/esp32/net_credentials.h"
 #include "platform/esp32/update_source.h"
@@ -144,7 +145,7 @@ public:
 #endif
                 // Everything else (style.css, app.js, data/*.js, assets/*.png, …)
                 // resolves through the same static-file path.
-                server_.onNotFound([this]() { handleStaticOrFallback(server_.uri()); });
+                server_.onNotFound([this]() { handleStaticOrFallback(server_.uri().c_str()); });
                 routesRegistered_ = true;
             }
             server_.begin();
@@ -213,28 +214,16 @@ public:
 
 private:
 #if AP_ENABLED
-    // Resolve `uri` (a request path, no query string: WebServer.uri() already
-    // strips it, but a caller-supplied path is defended against too) against the
-    // SD-served /web bundle at /sdcard/web/<path>, "/" → index.html. Streams the
-    // file straight off SD in small chunks (no RAM cache: see the file banner).
-    // Falls back to the inline handleRoot() terminal page ONLY for the index
-    // page when SD is absent or the file is missing; any other missing asset is
-    // a plain 404 (so a partially-populated SD is still debuggable).
-    void handleStaticOrFallback(String uri) {
-        const int q = uri.indexOf('?');
-        if (q >= 0) uri = uri.substring(0, q);
-        // Root and the advertised /pedia alias both resolve to the SPA entry
-        // (index.html); real assets keep their own paths (style.css, /data/…).
-        if (uri.length() == 0 || uri == "/" || uri == "/pedia" || uri == "/pedia/")
-            uri = "/index.html";
-
+    // Stream the bundle file a request names straight off the card in small chunks (no RAM
+    // cache: see the file banner). A missing index falls back to the inline terminal page,
+    // so a card-less device still shows something; any other missing file is a plain 404.
+    void handleStaticOrFallback(const char* uri) {
+        const std::string file = bundleFile(uri);
         FILE* f = nullptr;
-        if (game_->deviceStatus().sdStatus().present) {
-            const String path = String("/sdcard/web") + uri;
-            f = std::fopen(path.c_str(), "rb");
-        }
+        if (!file.empty() && game_->deviceStatus().sdStatus().present)
+            f = std::fopen(("/sdcard/web/" + file).c_str(), "rb");
         if (!f) {
-            if (uri == "/index.html") { handleRoot(); return; }
+            if (file == kPediaIndex) { handleRoot(); return; }
             server_.send(404, "text/plain", "not found");
             return;
         }
@@ -244,25 +233,12 @@ private:
         std::fseek(f, 0, SEEK_SET);
 
         server_.setContentLength(size > 0 ? static_cast<size_t>(size) : 0);
-        server_.send(200, mimeType(uri), "");
+        server_.send(200, bundleMimeType(file), "");
         char buf[1024];
         size_t n;
         while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0)
             server_.sendContent(buf, n);
         std::fclose(f);
-    }
-
-    // Extension → Content-Type, the handful web/ actually ships (the
-    // bundle contents: html/css/js/json/png/fonts).
-    static const char* mimeType(const String& path) {
-        if (path.endsWith(".html")) return "text/html";
-        if (path.endsWith(".css")) return "text/css";
-        if (path.endsWith(".js")) return "application/javascript";
-        if (path.endsWith(".json")) return "application/json";
-        if (path.endsWith(".png")) return "image/png";
-        if (path.endsWith(".ttf")) return "font/ttf";
-        if (path.endsWith(".woff2")) return "font/woff2";
-        return "application/octet-stream";
     }
 
     // GET /pedia_state.json: the live state payload app.js prefers over its
@@ -277,9 +253,8 @@ private:
     // HackerTag. A tiny hand-rolled JSON-value extraction (no library) is fine
     // here: the only field is a short, already-charset-restricted string.
     void handleApiTag() {
-        const String body = server_.arg("plain");
-        const String tag = extractJsonStringValue(body, "tag");
-        if (tag.length() == 0 || !game_->setHackerTag(tag.c_str())) {
+        const std::string tag = jsonStringField(server_.arg("plain").c_str(), "tag");
+        if (!game_->setHackerTag(tag.c_str())) {
             server_.send(400, "text/plain", "invalid tag");
             return;
         }
@@ -350,10 +325,7 @@ private:
     // bit: the retry is one screen away and always tells the truth about now, where
     // a stored verdict would go stale the moment the network came back.
     void handleProbe(int status, const char* mime, const char* body) {
-        const bool wantsSetup =
-            !creds_.provisioned() ||
-            (game_ && game_->updateJob().net().state == NetState::Failed);
-        if (wantsSetup) {
+        if (setupWanted(creds_.provisioned(), game_->updateJob().net().state)) {
             server_.sendHeader("Location", "http://192.168.4.1/setup");
             server_.send(302, "text/plain", "");
             return;
@@ -380,23 +352,15 @@ private:
             sweep_.begin(millis());
         }
         if (sweep_.running()) {
-            server_.send(200, "application/json", "{\"scanning\":true,\"networks\":[]}");
+            server_.send(200, "application/json", scanningNetworksJson().c_str());
             return;
         }
-        String out = F("{\"scanning\":false,\"networks\":[");
-        for (int i = 0; i < n; ++i) {
-            if (i) out += ',';
-            out += F("{\"ssid\":\"");
-            out += jsonEscape(WiFi.SSID(i));
-            out += F("\",\"rssi\":");
-            out += String(WiFi.RSSI(i));
-            out += F(",\"open\":");
-            out += (WiFi.encryptionType(i) == WIFI_AUTH_OPEN) ? F("true") : F("false");
-            out += '}';
-        }
-        out += F("]}");
+        std::vector<HeardNetwork> heard;
+        for (int i = 0; i < n; ++i)
+            heard.push_back({WiFi.SSID(i).c_str(), static_cast<int>(WiFi.RSSI(i)),
+                             WiFi.encryptionType(i) == WIFI_AUTH_OPEN});
         WiFi.scanDelete();
-        server_.send(200, "application/json", out);
+        server_.send(200, "application/json", heardNetworksJson(heard).c_str());
     }
 
     // POST /api/wifi (form-encoded: ssid, pass): store the operator's home network.
@@ -479,7 +443,7 @@ private:
             p += F("<label for='url'>UPDATE SOURCE</label>"
                    "<input id='url' type='url' maxlength='159' autocomplete='off' "
                    "spellcheck='false' placeholder='");
-            p += resolved[0] ? htmlEscape(resolved) : String(F("https://.../manifest.json"));
+            p += resolved[0] ? htmlEscape(resolved).c_str() : "https://.../manifest.json";
             p += F("'><button id='gourl'>SAVE UPDATE SOURCE</button>"
                    "<div id='urlmsg'></div>"
                    "<div class='hint'>Full http:// or https:// address. Leave it empty "
@@ -548,38 +512,7 @@ private:
         p += F("</script></body></html>");
         server_.send(200, "text/html", p);
     }
-
-    // Escape the handful of characters that would break a JSON string. SSIDs are
-    // arbitrary bytes off the air, so this runs on every one of them.
-    static String jsonEscape(const String& s) {
-        String out;
-        out.reserve(s.length() + 8);
-        for (unsigned i = 0; i < s.length(); ++i) {
-            const char c = s[i];
-            if (c == '"' || c == '\\') { out += '\\'; out += c; }
-            else if (c < 0x20) out += ' ';       // control bytes -> a plain space
-            else out += c;
-        }
-        return out;
-    }
 #endif  // STA_ENABLED
-
-    // Minimal manual JSON-string-value extractor: find "key", the next ':',
-    // then the quoted value between the first pair of quotes after it. No
-    // escape handling: fine here since the only caller (the tag rename) also
-    // validates the charset (A-Z0-9_, no quotes/backslashes possible anyway).
-    static String extractJsonStringValue(const String& body, const char* key) {
-        const String needle = String("\"") + key + "\"";
-        const int k = body.indexOf(needle);
-        if (k < 0) return String();
-        const int colon = body.indexOf(':', k + needle.length());
-        if (colon < 0) return String();
-        const int q1 = body.indexOf('"', colon + 1);
-        if (q1 < 0) return String();
-        const int q2 = body.indexOf('"', q1 + 1);
-        if (q2 < 0) return String();
-        return body.substring(q1 + 1, q2);
-    }
 
     // Build + serve the landing page from LIVE engine state, so a reload always
     // reflects the current pet/tag. Deliberately tiny: a terminal-styled identity
@@ -588,9 +521,6 @@ private:
     void handleRoot() {
         const CreatureDef* pet = game_->pet();
         const char* species = pet ? pet->displayName : "UNHATCHED EGG";
-
-        String tag = htmlEscape(game_->operatorRecord().hackerTag);
-        String sp = htmlEscape(species);
 
         // Terminal green-on-black: a dark CRT-wiki look matching the 'Pedia's
         // hacker theme. No external assets: inline CSS only.
@@ -609,10 +539,10 @@ private:
                "</style></head><body><div class='wrap'>"
                "<h1>MALWARIUM // PEDIA</h1>"
                "<div class='row'><div class='k'>HACKERTAG</div><div class='v'>");
-        p += tag;
+        p += htmlEscape(game_->operatorRecord().hackerTag).c_str();
         p += F("</div></div><div class='row'><div class='k'>CURRENT SPECIMEN</div>"
                "<div class='v'>");
-        p += sp;
+        p += htmlEscape(species).c_str();
         p += F("</div></div>");
 #if STA_ENABLED
         // The one link worth having here: without an SD card this page is the entire
@@ -623,23 +553,6 @@ private:
         p += F("<div class='hint'>containment habitat online &middot; more soon</div>"
                "</div></body></html>");
         server_.send(200, "text/html", p);
-    }
-
-    // Minimal HTML-escape (the tag is A-Z0-9_ and species come from content, so
-    // this is belt-and-braces against a future free-text field).
-    static String htmlEscape(const char* s) {
-        String out;
-        for (const char* p = s; *p; ++p) {
-            switch (*p) {
-                case '<': out += F("&lt;"); break;
-                case '>': out += F("&gt;"); break;
-                case '&': out += F("&amp;"); break;
-                case '\'': out += F("&#39;"); break;
-                case '"': out += F("&quot;"); break;
-                default: out += *p; break;
-            }
-        }
-        return out;
     }
 
     bool up_ = false;
