@@ -66,7 +66,7 @@ void VaultScreen::onButton(VaultHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
-        // The hold opens every cache of one rarity, so it is armed only on cache rows. On
+        // The hold opens a whole stack of caches, so it is armed only on cache rows. On
         // a Decryptogram it would swallow the tap that starts a board. A ticket row
         // therefore always resolves on the press.
         if (host.bulkOpenUnlocked() && d->use == ItemDef::Use::OpenContainer) host.armHoldB();
@@ -79,7 +79,7 @@ bool VaultScreen::holdB(VaultHost& host, uint32_t heldMs) {
     // Caches only: the row can move under a held B, and a Decryptogram cannot be
     // bulk-opened.
     if (const ItemDef* d = focused(host); d && d->use == ItemDef::Use::OpenContainer)
-        host.openAllCachesOfRarity(*d);
+        host.openWholeStack(*d);
     return true;
 }
 

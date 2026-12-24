@@ -68,11 +68,9 @@ void Game::careAttention(unsigned& attention, unsigned& urgent) const {
     // the bag, ITEMS cannot fix hunger, so the mark goes to EXPL, where food is found.
     const auto mark = [&](SubmenuId id, Zone zone, bool force) {
         if (zone == Zone::Ok && !force) return;
-        for (int i = 0; i < kCarouselSlots; ++i) {
-            if (carouselSlots()[i].id != id) continue;
-            attention |= 1u << i;
-            if (zone == Zone::Critical) urgent |= 1u << i;
-        }
+        const unsigned slot = 1u << carouselSlotOf(id);
+        attention |= slot;
+        if (zone == Zone::Critical) urgent |= slot;
     };
     mark(inventoryHoldsMeal(registry_, inventory_) ? SubmenuId::Items : SubmenuId::Expl,
          pet_.model.hungerZone(), false);
@@ -81,11 +79,7 @@ void Game::careAttention(unsigned& attention, unsigned& urgent) const {
     // One error short of failing, or failing: STAT is where the errors are read, and
     // this is the one state where waiting is how the pet is lost. Always urgent.
     if (pet_.model.careMistakes() >= kCareDying - 1)
-        for (int i = 0; i < kCarouselSlots; ++i)
-            if (carouselSlots()[i].id == SubmenuId::Stat) {
-                attention |= 1u << i;
-                urgent |= 1u << i;
-            }
+        mark(SubmenuId::Stat, Zone::Critical, false);
 }
 
 // --- The tip cards -------------------------------------------------------------

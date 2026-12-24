@@ -1845,15 +1845,15 @@ void Combat::armCrewExploit(Combatant& self, const CrewExploit& x, Side side) {
     setLast(itemPopup_, 0, side, /*charge=*/false);
 }
 
-void Combat::commitOverride() {
+bool Combat::commitOverride() {
     // Inert at the band level: nothing there is a row to spend a use on, and B's
     // meaning at that level is enterOverrideBand.
-    if (!overrideOpen_ || overrideAtBands_) return;
+    if (!overrideOpen_ || overrideAtBands_) return false;
     // A row the pet cannot READ is a row it cannot pick. The cursor already steps over
     // these, so this is the case where every row in the band is held and the cursor had
     // nowhere legible to land. B does nothing and the use is not spent, which is the
     // scramble's floor: at zero sigils the override is simply gone while it holds.
-    if (!overrideRowLegible(overrideDisplayRow(overridePick_))) return;
+    if (!overrideRowLegible(overrideDisplayRow(overridePick_))) return false;
     const OverrideBand band = overrideBandOf(overridePick_);
     const int row = overridePick_ - overrideBandFirst(band);
     switch (band) {
@@ -1892,6 +1892,7 @@ void Combat::commitOverride() {
     }
     if (overrideUsesLeft_ > 0) --overrideUsesLeft_;   // spent (a pip greys out)
     overrideOpen_ = false;
+    return true;
 }
 
 void Combat::cancelOverride() { overrideOpen_ = false; }   // no spend

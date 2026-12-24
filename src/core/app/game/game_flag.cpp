@@ -44,12 +44,7 @@ void Game::bankFlag(FlagHeld held) {
     log_.push(LogEventType::ItemGained, bonus ? "FLAG HELD" : "FLAG BANKED");
     if (bonus) {
         ++op_.tallies.flagsHeld;
-        const char* id = rollHandshakeCaptureCacheId(rollD100());
-        inventory_.add(id, 1);
-        const ItemDef* got = registry_.item(id);
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "FOUND %s", got ? got->displayName : id);
-        log_.push(LogEventType::ItemGained, buf);
+        takeFoundCache(rollHandshakeCaptureCacheId(rollD100()));
     }
     flag_.reset();
     markSaveDirty();

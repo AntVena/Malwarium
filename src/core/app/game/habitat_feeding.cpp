@@ -10,6 +10,7 @@
 #include "core/render/palette.h"
 #include "core/render/shred.h"
 #include "core/render/sprite.h"
+#include "core/ui/widgets.h"
 #include "generated/assets.h"
 
 // habitat_feeding.cpp: what a skimming line does on the idle shelf
@@ -64,13 +65,6 @@ constexpr int kLoginTop = kLivingTop + 18;
 constexpr int kDotPx = 4;
 constexpr int kTearBandPx = 4;
 constexpr int kTearMaxShearPx = 10;
-
-void frameRect(Framebuffer& fb, int x, int y, int w, int h, Rgb565 c) {
-    fb.fillRect(x, y, w, 1, c);
-    fb.fillRect(x, y + h - 1, w, 1, c);
-    fb.fillRect(x, y, 1, h, c);
-    fb.fillRect(x + w - 1, y, 1, h, c);
-}
 
 }  // namespace
 
@@ -142,7 +136,7 @@ void HomeHabitat::drawSquatLogin(Framebuffer& fb, const CreatureDef* creature, i
 
     const bool granted = step == LoginStep::Granted;
     fb.fillRect(x0, y0, kLoginW, kLoginH, palColor(Pal::PAPER));
-    frameRect(fb, x0, y0, kLoginW, kLoginH,
+    strokeRect(fb, x0, y0, kLoginW, kLoginH, 1,
               granted ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
     if (granted) {
         const char* ok = "ACCESS GRANTED";

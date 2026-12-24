@@ -66,6 +66,9 @@ private:
     void onServices(RigShopHost& host, const ButtonEvent& ev);
     void onServiceInfo(RigShopHost& host, const ButtonEvent& ev);
     void openServiceInfo(RigShopHost& host);
+    // The kRigUpgrades row the SERVICES cursor is on, back at the top when the list has
+    // shrunk under it; -1 on an empty board.
+    int focusedService(const RigShopHost& host) const;
     int nextSlot(const RigShopHost& host, int cur, int dir) const;
     // The info page's readout: the row's own rigSpec plus the live per-run price. The
     // renderer and A's paging both read it, since paging needs the readout's height.

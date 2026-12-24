@@ -710,8 +710,9 @@ public:
     // C at level 2 → back to the band list, landing on the band just left. False when
     // there is no level 1 to return to, so the caller cancels the picker instead.
     bool leaveOverrideBand();
-    void commitOverride();      // B → force the chosen move / use the item / fire the crew
-                                 // Exploit; spends one use either way
+    // B → force the chosen move / use the item / fire the crew Exploit, spending one use.
+    // False when the press did nothing: at the band level, or on a row nobody can read.
+    bool commitOverride();
     void cancelOverride();      // C → close the picker, no spend
     // A committed item's id (set by commitOverride, applied Health-side already);
     // returns it once then clears, so the Game consumes the stack + out-of-combat

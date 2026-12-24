@@ -21,6 +21,8 @@ int g_failures = 0;
 // pio test). Keep this in milestone order; add new gates here, not in main().
 #define MAL_RUN_ALL_GATES(RUN)              \
     /* T0–T2: pipeline + idle + STAT */    \
+    RUN(test_flag_does_not_outlive_a_wipe) \
+    RUN(test_unreadable_exploit_row_stays_silent) \
     RUN(test_scrambled_picker_opens_on_a_readable_row) \
     RUN(test_failed_escape_is_the_enemys_own_turn) \
     RUN(test_frame_inbox_keeps_the_newest) \
@@ -827,7 +829,7 @@ int g_failures = 0;
     RUN(test_mod_picker_orders_fittable_first)    \
     RUN(test_mod_picker_cursor_matches_drawn_order) \
     RUN(test_list_rows_leave_room_for_the_name)   \
-    RUN(test_vault_bulk_open_consumes_all_of_rarity) \
+    RUN(test_vault_bulk_open_consumes_the_whole_stack) \
     RUN(test_vault_hold_b_bulk_opens_tap_opens_one) \
     RUN(test_ap_toggle_via_cfg_and_persist)       \
     RUN(test_pedia_qr_two_pages_no_timeout)       \

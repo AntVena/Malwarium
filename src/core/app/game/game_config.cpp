@@ -54,7 +54,7 @@ bool Game::themeRowUnlocked(int row) const {
     if (t.source == ThemeSource::Start) return true;
     // Held at some point, not held NOW. The chip is a ROM that was read, so selling or
     // losing it cannot take the set back; see content_themes.h.
-    return t.earnedById && hasCollectedItem(t.earnedById);
+    return t.earnedById && itemCollected(t.earnedById);
 }
 
 uint32_t Game::themesUnlockedMask() const {
@@ -62,13 +62,6 @@ uint32_t Game::themesUnlockedMask() const {
     for (int i = 0; i < kThemeCount; ++i)
         if (themeRowUnlocked(i)) m |= 1u << i;
     return m;
-}
-
-bool Game::hasCollectedItem(const char* id) const {
-    if (!id) return false;
-    for (const ItemDef* d : op_.shelves.collectedItems)
-        if (d && std::strcmp(d->id, id) == 0) return true;
-    return false;
 }
 
 bool Game::setThemePick(int index) {

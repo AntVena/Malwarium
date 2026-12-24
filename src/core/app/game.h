@@ -1466,9 +1466,6 @@ public:
     // One bit per kThemes row, for the picker. Built on demand for the same reason the
     // backgrounds' mask is: ownership is derived, so a held copy could only ever go stale.
     uint32_t themesUnlockedMask() const override;
-    // Has this DEVICE ever held `id`? The ever-held shelf (OperatorShelves), which the
-    // 'Pedia already draws from and a palette chip's unlock is read out of.
-    bool hasCollectedItem(const char* id) const;
     // STAT readout (all stages): time remaining until the next evolution boundary.
     // For an unhatched egg the "next evolution" IS the hatch, so this returns the
     // incubation clock; at a terminus (Daemon, no successor) hasNextEvolution() is
@@ -1639,7 +1636,7 @@ public:
     int pvpWins() const { return op_.tallies.pvpWins; }           // LINK duels won
     int mergesCooked() const { return op_.tallies.mergesCooked; } // dishes cooked at the MERGE HUB
     // Has this item EVER been in the bag? (save v40): the collection tally behind the
-    // cuisine/rarity achievements. Anything asking what the player has seen reads
+    // cuisine/rarity achievements and a palette chip's unlock. Anything asking what the player has seen reads
     // this; the bag holds only what is left. Written by a sweep over the live
     // inventory, so every path that grants an item is covered by construction.
     bool itemCollected(const char* id) const { return op_.shelves.itemCollected(id); }
@@ -1930,10 +1927,10 @@ public:
     // Open a Sealed Cache: consume the container + draw from its
     // rarity tier's pool, then surface the yield (Nav::CacheYield).
     void openSealedCache(const ItemDef& d);
-    // e: bulk-open every OWNED cache sharing `focused`'s rarity tier in one
-    // action (grantCacheReward per cache, tallied), then surface the aggregate
-    // reveal (Nav::BulkYield). `focused` is the VAULT row the hold-B fired on.
-    void openAllCachesOfRarity(const ItemDef& focused) override;
+    // Bulk-open every held copy of `cache` in one action (grantCacheReward per copy,
+    // tallied), then surface the aggregate reveal (Nav::BulkYield). `cache` is the VAULT
+    // row the hold-B fired on.
+    void openWholeStack(const ItemDef& cache) override;
     void useItem(const ItemDef& d, ItemUseFrom from) override;
     void openStoryChapter(const StoryChapterDef* chapter, const StoryChapterDef* next,
                           StoryThen then, int thenArea);
@@ -2377,6 +2374,10 @@ private:
     void finishShiboleet() override;
     int eventHoldBeat() const override { return walk_.eventBeat; }
     void grantBoon();
+    // Raises Happiness and cuts Fragmentation, and writes shib_.verdictLine from what
+    // actually moved, so a pet already full or already clean is never told it gained more
+    // than it had room for. Returns the Fragmentation cut.
+    int soothePet(int happy, int fragCut);
     void startGuardianCombat();
     // Pay one unspent SHAKE for the next sigil of the Cant. Returns whether it bought
     // one: false when the purse is empty (the riddle's other rewards are paid anyway,
@@ -2638,6 +2639,7 @@ private:
     // Draw one item from a cache pool (adds to inventory + logs); returns the def.
     const ItemDef* drawCacheItem(const LootEntry* pool, int poolSize);
     void takeFound(const ItemDef& d);   // one found item into the inventory, and logged
+    void takeFoundCache(const char* cacheId);   // the same for a rolled Sealed Cache
     // The cache-yield reveal: B/C dismisses back to the ITEMS list.
     // The bulk-yield reveal: A scrolls the tally if it overflows the window, B/C
     // dismisses back to the VAULT list (Nav::Submenu. Mirrors onCacheYield).

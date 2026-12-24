@@ -253,7 +253,7 @@ void test_theme_chip_unlocks_its_set() {
 
     g.inventory().add(t.earnedById, 1);
     g.tick(kHeartbeatMs);                          // the sweep folds the bag into the shelf
-    CHECK(g.hasCollectedItem(t.earnedById));
+    CHECK(g.itemCollected(t.earnedById));
     CHECK(g.themeRowUnlocked(chipRow));
     CHECK((g.themesUnlockedMask() & (1u << chipRow)) != 0);
 
@@ -393,7 +393,7 @@ void test_theme_chip_set_survives_a_reboot() {
     }
     setPalTheme(0);                                // a cold boot starts in the base set
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.hasCollectedItem(t.earnedById));
+    CHECK(g.itemCollected(t.earnedById));
     CHECK(g.themePick() == palette);
     CHECK(palThemeIndex() == palette);
     setPalTheme(0);

@@ -36,8 +36,6 @@ constexpr int kTagEyeX = 4, kTagEyeY = 5;
 constexpr int kLineDash = 3;
 constexpr int kLureTopClear = kLivingTop + 4 + kFontH + 4;   // under the caption row
 
-int lerp(int a, int b, int num, int den) { return a + (b - a) * num / den; }
-
 void dottedLine(Framebuffer& fb, int x0, int y0, int x1, int y1, Rgb565 c) {
     const int dx = x1 - x0, dy = y1 - y0;
     const int steps = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx)

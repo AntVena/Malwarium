@@ -528,7 +528,8 @@ void Game::finishPvpBattle() {
     playSound(kDuelVerdictSounds[static_cast<int>(duelVerdict())]);
 
     char line[28];
-    std::snprintf(line, sizeof(line), "%s %s", p.won ? "BEAT" : "LOST TO", p.peerTag);
+    std::snprintf(line, sizeof(line), "%s %s", p.won ? "BEAT" : p.drawn ? "DREW WITH" : "LOST TO",
+                  p.peerTag);
     log_.push(p.won ? LogEventType::CombatWon : LogEventType::CombatLost, line);
     // The lifetime duel-win tally (save v56) is a record and pays nothing, so it is the only
     // thing a friendly win saves.

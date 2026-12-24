@@ -43,4 +43,7 @@ constexpr int kSlotW = kActiveW / kSlotCols;      // 56
 // upscaled x1.75 into the active canvas; UI chrome drawn at native active res.
 constexpr int logicalToActive(int v) { return v * kScaleNum / kScaleDen; }
 
-} // namespace mal
+// The whole-pixel point num/den of the way from a to b.
+constexpr int lerp(int a, int b, int num, int den) { return a + (b - a) * num / den; }
+
+}  // namespace mal

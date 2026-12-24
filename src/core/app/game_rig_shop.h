@@ -113,7 +113,7 @@ inline constexpr int kFragTriggerMaxTier = 6;
 // --- d/e: one-time gesture unlocks -------------------------------------------
 // No tiers, no computed text. Items Type-Tabs arms the ITEMS hold-B FOOD/BUFFS/QUEST
 // filter cycle (kItemFilterHoldMs, tunables.h); Vault Bulk-Open arms the VAULT hold-B
-// "open every cache of this rarity" gesture (kBulkOpenHoldMs, tunables.h).
+// "open every copy of this cache" gesture (kBulkOpenHoldMs, tunables.h).
 inline constexpr int kShopItemTabsCost = 1024;
 inline constexpr int kShopBulkOpenCost = 2048;
 

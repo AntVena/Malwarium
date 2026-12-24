@@ -233,12 +233,7 @@ void Game::resolveNetworkDiscovery(WifiEvent& ev) {
         checkHackerRankUp();
         pet_.model.setHappiness(pet_.model.happiness() + kNetDiscoveryFoundHappyBonus);
 
-        const char* id = rollNetworkDiscoveryCacheId(rollD100());
-        inventory_.add(id, 1);
-        const ItemDef* got = registry_.item(id);
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "FOUND %s", got ? got->displayName : id);
-        log_.push(LogEventType::ItemGained, buf);
+        takeFoundCache(rollNetworkDiscoveryCacheId(rollD100()));
 
         lcgAdvance(rng_);
         if ((rng_ >> 16) % 2 == 0)
@@ -296,14 +291,7 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     else ++op_.cant.handshakesSeen;
     // A new captured handshake is rarer and harder to earn, so it pays a richer
     // Sealed Cache than the plain-discovery reward above (no Common tier).
-    {
-        const char* id = rollHandshakeCaptureCacheId(rollD100());
-        inventory_.add(id, 1);
-        const ItemDef* got = registry_.item(id);
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "FOUND %s", got ? got->displayName : id);
-        log_.push(LogEventType::ItemGained, buf);
-    }
+    takeFoundCache(rollHandshakeCaptureCacheId(rollD100()));
     markSaveDirty();
     return true;
 }

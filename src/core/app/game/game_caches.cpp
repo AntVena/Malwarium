@@ -50,45 +50,34 @@ void Game::openSealedCache(const ItemDef& d) {
     nav_ = Nav::CacheYield;   // show what came out
 }
 
-void Game::openAllCachesOfRarity(const ItemDef& focused) {
-    // Bulk-open every copy of the FOCUSED cache in one action. Grouping is by the cache
-    // itself, not by rarity: two containers may share a rarity while paying out of
-    // completely different pools (an earned Commendation Cache and a found Epic one), and
-    // "open all of these" should never quietly spend a prize alongside ordinary loot.
-    struct Target { const ItemDef* def; int qty; };
-    std::vector<Target> targets;
-    for (const auto& s : inventory_.stacks()) {
-        if (s.qty <= 0) continue;
-        const ItemDef* d = registry_.item(s.id);
-        if (!d || d->use != ItemDef::Use::OpenContainer) continue;
-        if (std::strcmp(d->id, focused.id) == 0) targets.push_back({d, s.qty});
-    }
-
+void Game::openWholeStack(const ItemDef& cache) {
+    // The one stack, never everything of its rarity: two containers may share a rarity
+    // while paying out of completely different pools (an earned Commendation Cache and a
+    // found Epic one), and a hold should never quietly spend a prize alongside ordinary
+    // loot.
     BulkReveal r;
-    r.cache = &focused;
+    r.cache = &cache;
 
-    for (const Target& t : targets) {
-        for (int i = 0; i < t.qty; ++i) {
-            inventory_.remove(t.def->id, 1);
-            ++r.cachesOpened;
-            int oneBits = 0;
-            const ItemDef* oneItems[2] = {nullptr, nullptr};
-            int oneCount = 0;
-            grantCacheReward(*t.def, oneBits, oneItems, oneCount, 2);
-            r.bits += oneBits;
-            for (int k = 0; k < oneCount; ++k) {
-                if (!oneItems[k]) continue;
-                bool merged = false;
-                for (BulkReveal::Tally& tally : r.tally)
-                    if (tally.def == oneItems[k]) { ++tally.count; merged = true; break; }
-                if (!merged) r.tally.push_back({oneItems[k], 1});
-            }
+    for (int left = inventory_.count(cache.id); left > 0; --left) {
+        inventory_.remove(cache.id, 1);
+        ++r.cachesOpened;
+        int oneBits = 0;
+        const ItemDef* oneItems[2] = {nullptr, nullptr};
+        int oneCount = 0;
+        grantCacheReward(cache, oneBits, oneItems, oneCount, 2);
+        r.bits += oneBits;
+        for (int k = 0; k < oneCount; ++k) {
+            if (!oneItems[k]) continue;
+            bool merged = false;
+            for (BulkReveal::Tally& tally : r.tally)
+                if (tally.def == oneItems[k]) { ++tally.count; merged = true; break; }
+            if (!merged) r.tally.push_back({oneItems[k], 1});
         }
     }
 
     char opened[40];
     std::snprintf(opened, sizeof(opened), "BULK OPENED %d %s", r.cachesOpened,
-                  rarityName(focused.rarity));
+                  rarityName(cache.rarity));
     log_.push(LogEventType::ItemUsed, opened);
     vault_.showBulkReveal(std::move(r));
     markSaveDirty();

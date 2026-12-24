@@ -52,7 +52,7 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
             // gives B one meaning. A picker holding a single band never has a level
             // to descend, so B commits there.
             if (combat.enterOverrideBand()) return;
-            combat.commitOverride();
+            if (!combat.commitOverride()) return;
             host.playSound(Sound::ExploitFire);
             // If a USE-ITEM was committed, Combat has already patched Health; the
             // Game now consumes the stack + applies the item's out-of-combat effect.

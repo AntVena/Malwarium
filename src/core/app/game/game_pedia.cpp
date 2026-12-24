@@ -176,6 +176,14 @@ void Game::applyAchievementRewards(const AchievementDef& d) {
     }
 }
 
+// Counting shelf slot i only when nothing before it is the same species counts DISTINCT
+// creatures: five Pingcubs are one.
+static bool firstOfItsSpecies(const std::vector<SaveStoredPet>& rack, size_t i) {
+    for (size_t j = 0; j < i; ++j)
+        if (std::strcmp(rack[i].id, rack[j].id) == 0) return false;
+    return true;
+}
+
 int Game::achValue(const AchievementDef& d) const {
     switch (d.series) {
         case AchSeries::Event:
@@ -327,10 +335,7 @@ int Game::achValue(const AchievementDef& d) const {
         case AchSeries::RackSpecies: {
             int n = 0;
             for (size_t i = 0; i < op_.arch.rack.size(); ++i) {
-                bool dupe = false;
-                for (size_t j = 0; j < i && !dupe; ++j)
-                    dupe = std::strcmp(op_.arch.rack[i].id, op_.arch.rack[j].id) == 0;
-                if (!dupe) ++n;
+                if (firstOfItsSpecies(op_.arch.rack, i)) ++n;
             }
             return n;
         }
@@ -356,10 +361,7 @@ int Game::achValue(const AchievementDef& d) const {
             for (size_t i = 0; i < op_.arch.rack.size(); ++i) {
                 const CreatureDef* c = registry_.creature(op_.arch.rack[i].id);
                 if (!c || !c->line || !d.key || std::strcmp(c->line, d.key) != 0) continue;
-                bool dupe = false;
-                for (size_t j = 0; j < i && !dupe; ++j)
-                    dupe = std::strcmp(op_.arch.rack[i].id, op_.arch.rack[j].id) == 0;
-                if (!dupe) ++n;
+                if (firstOfItsSpecies(op_.arch.rack, i)) ++n;
             }
             return n;
         }

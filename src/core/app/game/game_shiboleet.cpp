@@ -159,15 +159,7 @@ void Game::settleShiboleet(ShiboleetReply reply) {
     }
 
     shib_.reply = ShiboleetReply::Answered;
-    const int happyBefore = pet_.model.happiness();
-    pet_.model.setHappiness(happyBefore + kShiboleetWinHappy);
-    const int fragBefore = pet_.model.fragmentation();
-    pet_.model.setFragmentation(fragBefore - kShiboleetWinFragCut);
-    // Reports what actually moved, so a pet already at full Happiness or already clean
-    // is never told it gained more than it had room for. grantBoon's line does the
-    // same.
-    std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "+%d HAPPY  -%d FRAG",
-                  pet_.model.happiness() - happyBefore, fragBefore - pet_.model.fragmentation());
+    soothePet(kShiboleetWinHappy, kShiboleetWinFragCut);
 
     // The sigil is the SEPARATE half, and the only part a shake buys. A pet that answered
     // correctly with an empty purse still keeps everything above: it only lacked a SHAKE
@@ -215,6 +207,17 @@ bool Game::buySigil() {
     return true;
 }
 
+int Game::soothePet(int happy, int fragCut) {
+    const int happyBefore = pet_.model.happiness();
+    const int fragBefore = pet_.model.fragmentation();
+    pet_.model.setHappiness(happyBefore + happy);
+    pet_.model.setFragmentation(fragBefore - fragCut);
+    const int cut = fragBefore - pet_.model.fragmentation();
+    std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "+%d HAPPY  -%d FRAG",
+                  pet_.model.happiness() - happyBefore, cut);
+    return cut;
+}
+
 void Game::grantBoon() {
     // What fluency is FOR. Two shapes, because a guardian that only ever handed out the
     // same lump would stop being a character: most of the time it simply sits with the
@@ -230,18 +233,8 @@ void Game::grantBoon() {
         std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "%d BATTLES AT YOUR SIDE",
                       kShiboleetEscortBattles);
     } else {
-        const int happyBefore = pet_.model.happiness();
-        pet_.model.setHappiness(happyBefore + kShiboleetBoonHappy);
-        const int fragBefore = pet_.model.fragmentation();
-        pet_.model.setFragmentation(fragBefore - kShiboleetBoonFragCut);
-        // Reports the Happiness and Fragmentation that actually moved, so a pet already
-        // near clean is never told it lost more than it had. resolveSafeRestEvent's
-        // line does the same.
-        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "A QUIET WORD (-%d FRAG)",
-                      fragBefore - pet_.model.fragmentation());
-        std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "+%d HAPPY  -%d FRAG",
-                      pet_.model.happiness() - happyBefore,
-                      fragBefore - pet_.model.fragmentation());
+        const int fragCut = soothePet(kShiboleetBoonHappy, kShiboleetBoonFragCut);
+        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "A QUIET WORD (-%d FRAG)", fragCut);
     }
     markSaveDirty();
 }

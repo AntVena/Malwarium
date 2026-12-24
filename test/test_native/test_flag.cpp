@@ -457,3 +457,23 @@ void test_save_v80_flag_and_lockouts() {
         CHECK(!g.flagRun() && g.handshakesSeen() == 1 && sealedCaches(g) == caches);
     }
 }
+
+// WIPE EVERYTHING drops a flag being held along with the record it was earned for: the
+// fresh operator is not handed the old one's SHAKE, its cache or a line about it.
+void test_flag_does_not_outlive_a_wipe() {
+    Game g{StartMode::Hatched, "paypup"};
+    captureFlag(g, 1000);
+    CHECK(g.flagRun());
+    enterCfgTarget(g, CfgScreen::SysInfo);
+    uint32_t t = 1000;
+    g.onButton(press(Button::B));
+    g.tick(t += kFactoryRevealMs + kHeartbeatMs);
+    CHECK(g.cfgScreen() == CfgScreen::FactoryReset);
+    g.onButton(press(Button::A));                   // scope: WIPE EVERYTHING
+    g.onButton(press(Button::B));
+    g.tick(t += kFactoryCommitMs + kHeartbeatMs);
+    g.tick(t += kHeartbeatMs);
+    CHECK(!g.flagRun() && g.handshakesSeen() == 0);
+    for (int i = 0; i < g.log().size(); ++i)
+        CHECK(std::strncmp(g.log().at(i).text, "FLAG", 4) != 0);
+}

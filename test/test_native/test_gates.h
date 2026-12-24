@@ -132,7 +132,7 @@ inline void openCache(Game& g, const char* id) {
     if (const ItemDef* d = g.content().item(id)) g.openSealedCache(*d);
 }
 inline void bulkOpenCaches(Game& g, const char* id) {
-    if (const ItemDef* d = g.content().item(id)) g.openAllCachesOfRarity(*d);
+    if (const ItemDef* d = g.content().item(id)) g.openWholeStack(*d);
 }
 
 // AUTO-PROGRESS set either way through the overlay's own toggle (its A+C chord).

@@ -128,13 +128,15 @@ void RigShopScreen::onServices(RigShopHost& host, const ButtonEvent& ev) {
     }
 }
 
-void RigShopScreen::releaseB(RigShopHost& host) {
-    if (view_ != ShopView::Services) return;
+int RigShopScreen::focusedService(const RigShopHost& host) const {
     int rows[kRigUpgradeCount];
     const int n = account(host).serviceRows(rows, kRigUpgradeCount);
-    if (n == 0) return;
-    if (serviceRow_ >= n) serviceRow_ = 0;
-    host.toggleRigService(rows[serviceRow_]);
+    return n > 0 ? rows[serviceRow_ < n ? serviceRow_ : 0] : -1;
+}
+
+void RigShopScreen::releaseB(RigShopHost& host) {
+    if (view_ != ShopView::Services) return;
+    if (const int row = focusedService(host); row >= 0) host.toggleRigService(row);
 }
 
 SpecRows RigShopScreen::serviceSpec(const RigShopHost& host, int row) {
@@ -162,10 +164,7 @@ bool RigShopScreen::holdB(RigShopHost& host, uint32_t heldMs) {
 
 void RigShopScreen::openServiceInfo(RigShopHost& host) {
     if (view_ != ShopView::Services) return;
-    int rows[kRigUpgradeCount];
-    const int n = account(host).serviceRows(rows, kRigUpgradeCount);
-    if (n == 0) return;
-    if (serviceRow_ >= n) serviceRow_ = 0;
+    if (focusedService(host) < 0) return;
     view_ = ShopView::ServiceInfo;
     serviceScroll_ = 0;      // a page always opens at the top of its description
     host.markDirty();
@@ -176,10 +175,7 @@ void RigShopScreen::onServiceInfo(RigShopHost& host, const ButtonEvent& ev) {
     // one that fits never moves. The bound is the room the renderer gives it
     // (serviceProseLines), so the two agree about where the last page is.
     if (ev.button == Button::A) {
-        int rows[kRigUpgradeCount];
-        const int n = account(host).serviceRows(rows, kRigUpgradeCount);
-        if (n > 0) {
-            const int row = rows[serviceRow_ < n ? serviceRow_ : 0];
+        if (const int row = focusedService(host); row >= 0) {
             const int room = serviceProseLines(host, row);
             const int lines = proseLineCount(kActiveW - 2 * kMargin,
                                              kRigUpgrades[row].serviceInfo);
@@ -208,14 +204,12 @@ void RigShopScreen::drawServiceInfo(Framebuffer& fb, const RigShopHost& host) co
     // SHOP > SERVICES > info: the spec sheet every "what does this do" panel uses
     // (ui/spec_sheet.h). The row's own readout, bounded and never cut, sits over the
     // authored description of what running it costs.
-    int rows[kRigUpgradeCount];
-    const int n = account(host).serviceRows(rows, kRigUpgradeCount);
-    if (n == 0) {
+    const int row = focusedService(host);
+    if (row < 0) {
         drawHeaderBand(fb, "SERVICE");
         drawText(fb, kMargin, 40, "NO SERVICES OWNED", palColor(Pal::INK_DIM));
         return;
     }
-    const int row = rows[serviceRow_ < n ? serviceRow_ : 0];
     const RigUpgradeDef& def = kRigUpgrades[row];
     const bool on = account(host).featureActive(row);
     // The header names the service and states the switch, so the panel underneath is

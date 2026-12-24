@@ -50,12 +50,12 @@ public:
     virtual const Inventory& inventory() const = 0;
     virtual const ContentRegistry& content() const = 0;
     virtual int screenBeat() const = 0;
-    // Bulk Open (a Rig Shop row): a held B opens every cache of the focused row's rarity.
+    // Bulk Open (a Rig Shop row): a held B opens the focused cache's whole stack.
     virtual bool bulkOpenUnlocked() const = 0;
 
     // A cache opens for a reward draw, a Decryptogram rolls a quote and starts a board.
     virtual void cashVaultRow(const ItemDef& d) = 0;
-    virtual void openAllCachesOfRarity(const ItemDef& focused) = 0;
+    virtual void openWholeStack(const ItemDef& cache) = 0;
     virtual void leaveToCarousel() = 0;
     virtual void closeDetail() = 0;   // off a reveal, back to the list
     virtual void armHoldB() = 0;      // B pressed; the release or the hold decides
@@ -75,7 +75,7 @@ public:
     void stepList(const VaultHost& host, int dir);
     void stepBulkReveal(int dir);
     // With Bulk Open owned, B on a cache row is a tap/hold pair: the release cashes the
-    // one row, a hold past kBulkOpenHoldMs opens every cache of its rarity.
+    // one row, a hold past kBulkOpenHoldMs opens every copy of that cache.
     bool holdB(VaultHost& host, uint32_t heldMs);
     void releaseB(VaultHost& host);
     void draw(Framebuffer& fb, const VaultHost& host) const;

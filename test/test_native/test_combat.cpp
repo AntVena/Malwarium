@@ -772,7 +772,7 @@ struct FightScreenProbe : FightScreenHost {
     ContentRegistry reg = ContentRegistry::embedded();
     Fight run;
     ShiboleetMeeting meeting;
-    int turns = 0, finishes = 0, turnSounds = 0;
+    int turns = 0, finishes = 0, turnSounds = 0, sounds = 0;
     const Fight& fight() const override { return run; }
     Fight& liveFight() override { return run; }
     const ContentRegistry& content() const override { return reg; }
@@ -794,7 +794,7 @@ struct FightScreenProbe : FightScreenHost {
     void consumeCombatItem(const char*) override {}
     void advanceCombatTurn() override { ++turns; }
     void playCombatTurnSound() override { ++turnSounds; }
-    void playSound(Sound) override {}
+    void playSound(Sound) override { ++sounds; }
     void finishCombat() override { ++finishes; }
 };
 }  // namespace
@@ -3978,4 +3978,25 @@ void test_failed_escape_is_the_enemys_own_turn() {
         CHECK(cb.streakCount() == 1);
     }
     CHECK(failed > 0);
+}
+
+// B on a picker row the pet cannot read does nothing at all: the use stays, the picker
+// stays open, and the Exploit cue is not played for a press that fired no Exploit.
+void test_unreadable_exploit_row_stays_silent() {
+    FightScreenProbe host;
+    host.run = Fight::started(FightCaller::Sim);
+    Combatant pet = mkCombatant(host.reg, "A", 40, 10, {"packet_storm"});
+    pet.scrambleTurns = 3;
+    host.run.combat.begin(pet, mkCombatant(host.reg, "B", 40, 10, {"packet_storm"}),
+                          Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 1);
+    FightScreen screen;
+    host.run.combat.openOverride({}, {}, /*sigils=*/0);
+    screen.onButton(host, press(Button::B));
+    CHECK(host.run.combat.overrideOpen() && host.run.combat.overrideReady());
+    CHECK(host.sounds == 0);
+
+    host.run.combat.cancelOverride();
+    host.run.combat.openOverride({}, {}, ~SigilSet{0});
+    screen.onButton(host, press(Button::B));
+    CHECK(!host.run.combat.overrideOpen() && host.sounds == 1);
 }

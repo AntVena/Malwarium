@@ -1046,20 +1046,20 @@ void test_item_hold_b_follows_picker_axis() {
     }
 }
 
-// e; openAllCachesOfRarity's aggregation: grant N caches of one rarity plus
-// caches of a DIFFERENT rarity, invoke the bulk path directly (bulkOpenCaches),
-// and assert ALL of the target rarity are consumed in one action, the aggregate
-// tally + Bits sum across every open, and the other rarity is left untouched.
-void test_vault_bulk_open_consumes_all_of_rarity() {
+// openWholeStack's aggregation: grant N copies of one cache plus copies of another,
+// invoke the bulk path directly (bulkOpenCaches), and assert the whole target stack goes
+// in one action, the aggregate tally + Bits sum across every open, and the other cache is
+// left untouched.
+void test_vault_bulk_open_consumes_the_whole_stack() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_common", 4);
-    g.inventory().add("sealed_cache_uncommon", 2);    // different rarity: must survive
+    g.inventory().add("sealed_cache_uncommon", 2);    // another cache: must survive
     const int bits0 = g.bits();
 
     bulkOpenCaches(g, "sealed_cache_common");
 
-    CHECK(g.inventory().count("sealed_cache_common") == 0);     // ALL of that rarity gone
-    CHECK(g.inventory().count("sealed_cache_uncommon") == 2);   // other rarity untouched
+    CHECK(g.inventory().count("sealed_cache_common") == 0);     // the whole stack gone
+    CHECK(g.inventory().count("sealed_cache_uncommon") == 2);   // the other cache untouched
     CHECK(g.vaultScreen().bulkReveal()->cachesOpened == 4);
     CHECK(g.vaultScreen().bulkReveal()->bits == 4 * ContentRegistry::embedded().item("sealed_cache_common")->cache.bits);  // aggregate Bits sum
     CHECK(g.bits() == bits0 + g.vaultScreen().bulkReveal()->bits);
@@ -1074,7 +1074,7 @@ void test_vault_bulk_open_consumes_all_of_rarity() {
 
 // e. The VAULT hold-B gesture, end to end through the real Hacker-face
 // navigation: a short tap still opens just the focused cache (unchanged, single-open
-// reveal); holding past kBulkOpenHoldMs bulk-opens everything sharing its rarity in
+// reveal); holding past kBulkOpenHoldMs opens every copy of it in
 // one action (the aggregate reveal), and the eventual release after the fire is a
 // no-op (B's hold already consumed).
 void test_vault_hold_b_bulk_opens_tap_opens_one() {

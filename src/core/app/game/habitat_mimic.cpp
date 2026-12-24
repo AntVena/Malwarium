@@ -15,8 +15,6 @@ namespace {
 
 constexpr int kScanlinePx = 2;
 
-int lerp(int a, int b, int num, int den) { return a + (b - a) * num / den; }
-
 }  // namespace
 
 void HomeHabitat::drawMimic(Framebuffer& fb, const PetPose& pose, int beat) const {
