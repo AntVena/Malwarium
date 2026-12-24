@@ -516,7 +516,31 @@ void test_pedia_state_json_rack_and_record_hatched() {
     CHECK(json.find("\"paypup\":\"hatched\"") != std::string::npos);     // active
     CHECK(json.find("\"pingcub\":\"hatched\"") != std::string::npos);  // racked
     CHECK(json.find("\"malbear\":\"hatched\"") != std::string::npos);    // record
-    CHECK(json.find("\"archive\":[{") != std::string::npos);
+    CHECK(json.find("\"species\":\"malbear\",\"stage\":\"SCRIPT\",\"cause\":\"crashed\","
+                    "\"record\":\"generation 2\"") != std::string::npos);
+}
+
+// What the pet carries reads as the player's own: a mod whether it is spare or installed in
+// any slot, and a move once it is learned.
+void test_pedia_state_names_what_the_pet_carries() {
+    Game g{StartMode::Hatched, "paypup"};
+    const auto says = [&](const char* id, const char* word) {
+        const std::string row = std::string("\"") + id + "\":\"" + word + "\"";
+        return buildPediaStateJson(g).find(row) != std::string::npos;
+    };
+    const char* installed = g.petRecord().mods.equipped(0);
+    CHECK(installed && !g.operatorRecord().modPool.owns(installed) && says(installed, "unlocked"));
+    CHECK(says(g.operatorRecord().modPool.owned()[0].id, "unlocked"));
+
+    CHECK(says(g.petRecord().moves.defaultMove(), "owned"));   // innate, never learned
+    const char* learned = nullptr;
+    for (const MoveDef* mv : g.content().allMoves()) {
+        const bool has = g.petRecord().moves.owns(mv->id);
+        CHECK(says(mv->id, has ? "owned" : "locked"));
+        if (!has) learned = mv->id;
+    }
+    g.livePet().moves.grant(learned);
+    CHECK(says(learned, "owned"));
 }
 
 // End-to-end trigger, the first: a cracked DISK DECRYPTION board flips FIRST_BRUTE_FORCE

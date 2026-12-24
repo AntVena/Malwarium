@@ -27,12 +27,21 @@ struct HeardNetwork {
 };
 
 // The setup page's network list. While a sweep is running it says so and is asked again.
+// `heard` is one row per access point, strongest first, and a name is listed once however
+// many of them carry it.
 std::string scanningNetworksJson();
 std::string heardNetworksJson(const std::vector<HeardNetwork>& heard);
 
 // The string at `key` in a one-level JSON body, or empty. Reads no escapes, so it is only
 // for a value whose own rules allow none (the HackerTag).
 std::string jsonStringField(const std::string& body, const char* key);
+
+// Why this network can't be the home network, in the words the page shows, or nullptr when
+// it can. An empty passphrase is an open network's.
+constexpr size_t kSsidMax = 32;
+constexpr size_t kPassphraseMin = 8;   // WPA2's own bounds
+constexpr size_t kPassphraseMax = 63;
+const char* homeNetworkProblem(const char* ssid, const char* pass);
 
 std::string htmlEscape(const char* text);
 

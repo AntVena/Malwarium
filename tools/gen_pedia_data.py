@@ -207,10 +207,6 @@ def build_creatures(repo, content, warnings):
         entry.update(sprite_geometry(repo, c["sprite"], warnings))
         if good and bad:
             entry["branchSplit"] = True
-        if c["id"].endswith("_good"):
-            entry["branch"] = "good"
-        if c["id"].endswith("_bad"):
-            entry["branch"] = "bad"
         creatures.append(entry)
     return creatures
 
@@ -377,6 +373,9 @@ def build_data(repo, content, warnings):
     return {
         "meta": {"generated_from": "tools/dump_content.cpp", "site_version": "v1",
                  "lines": lines, "lineIcons": line_icons,
+                 # Care mistakes a pet may carry into a split and still take each branch.
+                 "careGoodMax": content["care"]["goodMax"],
+                 "careBadMax": content["care"]["badMax"],
                  # The padlock every not-yet-unlocked row draws instead of its own
                  # glyph. Published rather than composed in web/app.js, so where the
                  # PNG lives stays one fact (asset_path) and sync_assets sees it as a

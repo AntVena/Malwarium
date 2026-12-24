@@ -55,6 +55,9 @@ jobs:
         # breaks it silently). Without this, the first thing to notice either is a
         # `make pedia-tar`, i.e. too late.
         run: make pedia-check
+      - name: "'Pedia page in a browser"
+        # The only thing that runs web/app.js. The runner carries Chrome.
+        run: python3 tools/check_pedia_page.py --require
 
   device:
     name: S3 firmware build

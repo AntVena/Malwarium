@@ -10,7 +10,8 @@
   'use strict';
 
   var D = window.PEDIA_DATA;
-  var S = null; // state, resolved async
+  var S = null; // state, resolved async: null until the habitat has answered
+  var linkLost = false; // the last ask went unanswered
 
   /* ---------- state helpers ---------- */
   function st(map, id) { return (S && S[map] && S[map][id]) || 'locked'; }
@@ -81,6 +82,16 @@
   function rar(r) { return '<span class="rar ' + r + '">' + r + '</span>'; }
 
   /* ---------- views ---------- */
+
+  /* What every page but the settings shows until the save is here. A catalogue drawn
+     without it would read as a save with nothing in it. */
+  function vWaiting() {
+    return '<div class="card locked"><div class="body">' +
+      '<div class="name masked">' + (linkLost ? 'NO ANSWER' : 'READING\u2026') + '</div>' +
+      '<div class="ctx">' + (linkLost
+        ? 'the habitat has not answered. still on its Wi-Fi? trying again\u2026'
+        : 'asking the habitat for its save') + '</div></div></div>';
+  }
 
   function vLanding() {
     var pet = S.active_pet || {};
@@ -396,7 +407,7 @@
       chip(state) +
       '<div class="stagepos">STAGE ' + c.stage + ' \u00b7 ' + c.stageName.toUpperCase() +
       (hatched && c.line ? ' \u2014 ' + esc(D.meta.lines[c.line].toUpperCase()) + ' LINE' : ' \u2014 LINE \u2593\u2593\u2593\u2593\u2593') +
-      (c.branch ? ' \u00b7 ' + c.branch.toUpperCase() + ' BRANCH' : '') + '</div></div>';
+      '</div></div>';
 
     h += '<div class="card"><div class="body"><div class="hint">' + esc(c.hint) + '</div>' +
       '<div class="ctx">CONTEXT: ' + (hatched ? esc(c.context) : '\u2593\u2593\u2593\u2593\u2593\u2593 \u2593\u2593\u2593\u2593 \u2593\u2593\u2593') + '</div></div></div>';
@@ -414,7 +425,8 @@
             next.map(function (n) { return evoNode(n, c.id); }).join('') + '</div>';
         }
         h += '</div>';
-        if (c.branchSplit) h += '<div class="note" style="text-align:center">branch decided by the care-mistake budget \u00b7 0\u20132 good \u00b7 3\u20134 bad</div>';
+        if (c.branchSplit) h += '<div class="note" style="text-align:center">branch decided by the care-mistake budget \u00b7 0\u2013' +
+          D.meta.careGoodMax + ' good \u00b7 ' + (D.meta.careGoodMax + 1) + '\u2013' + D.meta.careBadMax + ' bad</div>';
       }
     }
     return h;
@@ -772,7 +784,7 @@
         body: JSON.stringify({ tag: v })
       }).then(function (r) {
         if (!r.ok) throw new Error();
-        S.hacker_tag = v;
+        if (S) S.hacker_tag = v;
         renderIdentity();
         msg.className = 'formmsg ok';
         msg.textContent = '>> OK: tag written \u2014 ' + v;
@@ -814,7 +826,7 @@
         // Show what the device RESOLVED to, not what was typed: clearing the
         // override falls back to the built-in address, and that is what it
         // will actually use.
-        S.update_url = resolved;
+        if (S) S.update_url = resolved;
         input.value = '';
         input.placeholder = resolved || 'https://…/manifest.json';
         msg.className = 'formmsg ok';
@@ -843,14 +855,17 @@
     if (!sel || !form) return;
     var msg = document.getElementById('netmsg');
 
-    var polling = false;
+    var polling = false, misses = 0;
     function scan() {
       if (polling) return;
       polling = true;
+      misses = 0;
       sel.innerHTML = '<option value="">scanning\u2026</option>';
       poll();
     }
     function poll() {
+      // A redrawn page has a poll of its own, and a sweep's results go to one asker.
+      if (!sel.isConnected) return;
       fetch('/api/networks').then(function (r) { return r.json(); }).then(function (d) {
         if (d.scanning) { setTimeout(poll, 1200); return; }
         polling = false;
@@ -862,12 +877,15 @@
         d.networks.forEach(function (n) {
           var o = document.createElement('option');
           o.value = n.ssid;
+          o.setAttribute('data-open', n.open ? '1' : '');
           o.textContent = n.ssid + '  ' + n.rssi + 'dBm' + (n.open ? '  OPEN' : '');
           sel.appendChild(o);
         });
       }).catch(function () {
-        // No device (desk preview against the fixture): say so rather than
-        // spinning on a scan that will never land.
+        // Starting a scan can drop the phone off the habitat's network for a moment,
+        // so one miss is not an answer. A desk preview has no device at all: say so
+        // rather than spinning on a scan that will never land.
+        if (++misses < 4) { setTimeout(poll, 1200); return; }
         polling = false;
         sel.innerHTML = '<option value="">no habitat attached</option>';
       });
@@ -885,6 +903,11 @@
         msg.textContent = '>> DENIED: pick a network first.';
         return;
       }
+      if (!pass.value && !sel.options[sel.selectedIndex].getAttribute('data-open')) {
+        msg.className = 'formmsg deny';
+        msg.textContent = '>> DENIED: ' + ssid + ' needs its password.';
+        return;
+      }
       msg.className = 'formmsg';
       msg.textContent = '>> writing\u2026';
       fetch('/api/wifi', {
@@ -892,14 +915,15 @@
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'ssid=' + encodeURIComponent(ssid) + '&pass=' + encodeURIComponent(pass.value)
       }).then(function (r) {
-        if (!r.ok) throw new Error();
+        if (!r.ok) return r.text().then(function (why) { throw why; });
         pass.value = '';
         msg.className = 'formmsg ok';
         msg.textContent = '>> OK: stored ' + ssid + ' \u2014 check for updates to use it.';
-      }).catch(function () {
+      }).catch(function (why) {
         pass.value = '';
         msg.className = 'formmsg deny';
-        msg.textContent = '>> DENIED: the habitat refused it (fixture mode, or a bad passphrase).';
+        // A refusal carries the habitat's own reason; anything else never reached it.
+        msg.textContent = '>> DENIED: ' + (typeof why === 'string' ? why : 'no habitat answered') + '.';
       });
     });
   }
@@ -920,17 +944,18 @@
   function renderIdentity() {
     var el = document.getElementById('identity');
     el.innerHTML = '<span class="tag">' + esc((S && S.hacker_tag) || '\u2014') + '</span>' +
-      '<span>RANK <b>' + ((S && S.hacker_rank) || 0) + '</b> \u00b7 <b>' +
-      Number((S && S.currency_bits) || 0).toLocaleString('en-US') + '</b> BITS \u00b7 ' +
+      '<span>RANK <b>' + (S ? S.hacker_rank || 0 : '\u2014') + '</b> \u00b7 <b>' +
+      (S ? Number(S.currency_bits || 0).toLocaleString('en-US') : '\u2014') + '</b> BITS \u00b7 ' +
       '<a href="#/tag" aria-label="rename tag">edit</a></span>';
   }
 
   function render() {
     var hash = location.hash.replace(/^#\/?/, '');
     var view, arg = null;
-    if (hash.indexOf('entry/') === 0) { view = function () { return vEntry(hash.slice(6)); }; }
+    if (!S && hash !== 'tag') view = vWaiting;
+    else if (hash.indexOf('entry/') === 0) { view = function () { return vEntry(hash.slice(6)); }; }
     else if (hash.indexOf('beast/') === 0) { view = function () { return vBeast(hash.slice(6)); }; }
-    else view = routes[hash] || vLanding;
+    else view = routes.hasOwnProperty(hash) ? routes[hash] : vLanding;
 
     document.getElementById('view').innerHTML = view();
     var active = hash.split('/')[0] || 'home';
@@ -948,35 +973,46 @@
 
   /* ---------- boot: paint immediately, then upgrade to live state. ----------
      The fixture (fixtures/pedia_state.js) is a DESK-PREVIEW convenience and is
-     deliberately not staged onto the card, so on-device that script 404s and
-     PEDIA_STATE_FIXTURE is undefined, hence the {} floor. Without it every view
-     that reads S directly throws, and the throw aborts the rest of this function
-     before the live fetch below is ever wired up. */
-  S = window.PEDIA_STATE_FIXTURE || {};
+     deliberately not staged onto the card, so on-device that script 404s and the page
+     waits for the live state (vWaiting). */
+  S = window.PEDIA_STATE_FIXTURE || null;
   renderIdentity();
   render();
   window.addEventListener('hashchange', render);
 
+  /* Something typed into the settings page while the state was still on its way. */
+  function typing() {
+    return Array.prototype.some.call(document.querySelectorAll('#view input'),
+      function (i) { return i.value !== ''; });
+  }
+
+  /* Ask for the live state. The habitat serves one request at a time and shares its
+     radio, so an unanswered ask is ordinary: keep asking until there is something to
+     show. With a fixture already painted there is, so one ask is enough. */
+  function loadState() {
+    var xhr = new XMLHttpRequest();
+    function missed() {
+      if (S) return;
+      linkLost = true;
+      if (!typing()) render();
+      setTimeout(loadState, 3000);
+    }
+    xhr.open('GET', 'pedia_state.json');
+    xhr.timeout = 4000;
+    xhr.onerror = xhr.ontimeout = missed;
+    xhr.onload = function () {
+      var got = null;
+      try { if (xhr.status === 200) got = JSON.parse(xhr.responseText); } catch (e) { /* cut short */ }
+      if (!got) { missed(); return; }
+      S = got;
+      renderIdentity();
+      if (!typing()) render();
+    };
+    xhr.send();
+  }
+
   /* Probe the live payload from any http(s) origin. It cannot be gated on the
      device's IP: the AP answers every DNS question with its own address, so the
-     phone may arrive under any hostname it happened to ask for, and a miss here
-     silently shows fixture (or empty) state as if it were the operator's save.
-     Off-device the request just 404s and what is already painted stays. */
-  var wantLive = /^https?:$/.test(location.protocol);
-  if (wantLive) {
-    window.addEventListener('load', function () {
-      var xhr = new XMLHttpRequest();
-      xhr.open('GET', 'pedia_state.json');
-      xhr.timeout = 4000;
-      xhr.onload = function () {
-        if (xhr.status !== 200) return;
-        try {
-          S = JSON.parse(xhr.responseText);
-          renderIdentity();
-          render();
-        } catch (e) { /* malformed payload: fixture stays */ }
-      };
-      xhr.send();
-    });
-  }
+     phone may arrive under any hostname it happened to ask for. */
+  if (/^https?:$/.test(location.protocol)) window.addEventListener('load', loadState);
 })();

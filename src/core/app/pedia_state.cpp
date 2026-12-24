@@ -41,11 +41,6 @@ void writeLanding(JsonWriter& w, const Game& g) {
     w.field("hacker_tag", g.operatorRecord().hackerTag);
     w.fieldNum("currency_bits", g.operatorRecord().bits);
     w.fieldNum("hacker_rank", g.operatorRecord().hackerRank);
-    w.fieldNum("networks_seen", g.operatorRecord().networksSeen);
-    w.fieldNum("handshakes",
-               g.operatorRecord().cant.handshakesSeen);   // lifetime captures (Audit mode)
-    // The same tally PROFILE's SPECIES row shows, so the site and the device agree.
-    w.fieldNum("species_raised", g.speciesRaised());
     // Shown in the site's user section, in the field that edits it. A download address
     // the operator set, so not a secret.
     w.field("update_url", g.updateJob().manifestUrl());
@@ -56,7 +51,6 @@ void writeActivePet(JsonWriter& w, const Game& g, const CreatureDef& pet) {
     w.beginObject();
     // web/app.js matches "species" against D.creatures[].id: the content id.
     w.field("species", pet.id);
-    w.field("id", pet.id);
     w.field("stage", stageTag(pet.stage));
     w.field("line", pet.line ? pet.line : "");
     w.fieldNum("frag_pct", g.model().fragmentation());
@@ -135,12 +129,8 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     // Owned = in the owned pool OR the innate default move.
     w.key("moves");
     w.beginObject();
-    const char* def = g.petRecord().moves.defaultMove();
-    for (const MoveDef* mv : g.content().allMoves()) {
-        const bool owned = g.petRecord().moves.owns(mv->id) || (def && std::strcmp(def,
-                                                                                   mv->id) == 0);
-        w.field(mv->id, owned ? "owned" : "locked");
-    }
+    for (const MoveDef* mv : g.content().allMoves())
+        w.field(mv->id, g.petRecord().moves.owns(mv->id) ? "owned" : "locked");
     w.endObject();
 }
 

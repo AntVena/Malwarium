@@ -1139,6 +1139,7 @@ int g_failures = 0;
     RUN(test_species_dive_records_feed_the_depth_rows) \
     RUN(test_collected_items_survive_being_spent) \
     RUN(test_pedia_state_json_rack_and_record_hatched) \
+    RUN(test_pedia_state_names_what_the_pet_carries) \
     RUN(test_pedia_first_brute_force_achievement)      \
     RUN(test_pedia_evolution_achievements_leave_the_sibling_locked) \
     RUN(test_every_area_fields_a_resolving_pair) \

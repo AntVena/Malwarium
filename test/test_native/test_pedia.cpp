@@ -629,6 +629,16 @@ void test_setup_requests_read_and_answer() {
           "{\"scanning\":false,\"networks\":["
           "{\"ssid\":\"a\\\"b\\\\\",\"rssi\":-40,\"open\":true},"
           "{\"ssid\":\"home\",\"rssi\":-71,\"open\":false}]}");
+    // One row per name, the strongest: a house with three access points is one network.
+    CHECK(heardNetworksJson({{"home", -40, false}, {"", -45, true}, {"home", -80, true}}) ==
+          "{\"scanning\":false,\"networks\":["
+          "{\"ssid\":\"home\",\"rssi\":-40,\"open\":false}]}");
+    const auto refused = [](size_t ssid, size_t pass) {
+        return homeNetworkProblem(std::string(ssid, 's').c_str(),
+                                  std::string(pass, 'p').c_str()) != nullptr;
+    };
+    CHECK(!refused(1, 0) && !refused(32, 8) && !refused(4, 63));
+    CHECK(refused(0, 8) && refused(33, 8) && refused(4, 1) && refused(4, 7) && refused(4, 64));
     CHECK(jsonStringField("{ \"tag\" : \"NEW_1\" }", "tag") == "NEW_1");
     for (const char* bad : {"", "{}", "{\"tag\"}", "{\"tag\":", "{\"tag\":\"NEW", "{\"tag\":7}"})
         CHECK(jsonStringField(bad, "tag").empty());

@@ -100,6 +100,10 @@ target_link_libraries(dump_frame PRIVATE malcore)
 add_executable(check_manifest tools/check_manifest.cpp)
 target_link_libraries(check_manifest PRIVATE malcore)
 
+# The live state the web 'Pedia is served, for tools/check_pedia_page.py.
+add_executable(dump_pedia_state tools/dump_pedia_state.cpp)
+target_link_libraries(dump_pedia_state PRIVATE malcore)
+
 # Style check for the wild-malbeast art spike: renders one malbeast's silhouette plus the
 # FX_GLITCH shader's states to a PPM (tools/preview_malbeast.py wraps it to PNG). A
 # viewing tool that fails nothing; dump_frame's sibling for a sprite with no screen yet.

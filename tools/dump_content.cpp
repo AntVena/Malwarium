@@ -25,6 +25,7 @@
 #include "core/content/items/item_families.h"
 #include "core/content/effect_text.h"
 #include "core/model/wild_roster.h"
+#include "tunables.h"
 
 using namespace mal;
 
@@ -373,7 +374,7 @@ void dumpAchievements() {
 }  // namespace
 
 int main() {
-    std::fputs("{\n", stdout);
+    std::printf("{\n\"care\": {\"goodMax\": %d, \"badMax\": %d},\n", kCareGoodMax, kCareDying - 1);
     dumpCreatures();
     dumpEggLines();
     dumpItems();

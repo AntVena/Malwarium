@@ -23,8 +23,8 @@ Open `index.html` from disk and it runs on the sample fixture.
    any `http(s)` origin: it cannot key off the device IP, because the AP's wildcard DNS
    means the phone may arrive under any hostname. Off-device the probe 404s and the
    fixture stays. The fixture is a DESK convenience and is deliberately not staged onto
-   the card, so on-device the site must survive it being absent, hence the empty-state
-   floor in `app.js`.
+   the card, so on-device the site must survive it being absent, which
+   `app.js` does by waiting for the live state (`vWaiting`) and asking until it comes.
    Extensions used by the site: `active_pet`, `malbeasts`, `mods`, `recipes`, `archive`
    (documented inline in `fixtures/pedia_state.js`). `items` is EVER HELD, not held now:
    the same lifetime tally the cuisine achievements count, so food does not un-reveal

@@ -1180,7 +1180,6 @@ void test_pedia_raised_tally_survives_evolution() {
     CHECK(json.find("\"pingcub\":\"hatched\"") != std::string::npos);
     CHECK(json.find("\"malbear\":\"hatched\"") != std::string::npos);
     CHECK(json.find("\"bruinforce\":\"hatched\"") != std::string::npos);
-    CHECK(json.find("\"species_raised\":3") != std::string::npos);
     // The not-taken branch sibling was neither raised nor fought, so it stays locked:
     // walking a line reveals the rungs you walked, not the one you didn't.
     CHECK(!g.operatorRecord().shelves.creatureRaised("berserkernel"));

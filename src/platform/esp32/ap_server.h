@@ -373,11 +373,12 @@ private:
     // Storing does not connect (see the file banner). The reply says so, so nobody is
     // left waiting for a device that was never going to join while they watched.
     void handleWifiPost() {
+        static_assert(kSsidMax + 1 == NetCredentials::kSsidCap &&
+                      kPassphraseMax + 1 == NetCredentials::kPassCap, "what is accepted fits");
         const String ssid = server_.arg("ssid");
         const String pass = server_.arg("pass");
-        if (ssid.length() == 0 || ssid.length() >= NetCredentials::kSsidCap ||
-            pass.length() >= NetCredentials::kPassCap) {
-            server_.send(400, "text/plain", "bad ssid/passphrase");
+        if (const char* problem = homeNetworkProblem(ssid.c_str(), pass.c_str())) {
+            server_.send(400, "text/plain", problem);
             return;
         }
         if (!creds_.store(ssid.c_str(), pass.c_str())) {
@@ -460,19 +461,23 @@ private:
                "sel.innerHTML='';if(!d.networks.length){"
                "sel.innerHTML='<option value=\"\">no networks found</option>';return}"
                "d.networks.forEach(function(n){var o=document.createElement('option');"
-               "o.value=n.ssid;o.textContent=n.ssid+' ('+n.rssi+'dBm)'+(n.open?' open':'');"
+               "o.value=n.ssid;o.dataset.open=n.open?1:'';"
+               "o.textContent=n.ssid+' ('+n.rssi+'dBm)'+(n.open?' open':'');"
                "sel.appendChild(o)})}).catch(function(){setTimeout(scan,2000)})}scan();"
                "document.getElementById('go').onclick=function(){"
                "var s=sel.value,m=document.getElementById('msg');"
                "if(!s){m.textContent='Pick a network first.';return}"
+               "if(!document.getElementById('pass').value&&"
+               "!sel.options[sel.selectedIndex].dataset.open){"
+               "m.textContent='That network needs its password.';return}"
                "m.textContent='Saving...';"
                "fetch('/api/wifi',{method:'POST',"
                "headers:{'Content-Type':'application/x-www-form-urlencoded'},"
                "body:'ssid='+encodeURIComponent(s)+'&pass='+"
                "encodeURIComponent(document.getElementById('pass').value)})"
-               ".then(function(r){m.textContent=r.ok?'Saved. You can close this page.'"
-               ":'Could not save - try again.';"
-               "if(r.ok){document.getElementById('pass').value=''}})"
+               ".then(function(r){if(r.ok){document.getElementById('pass').value='';"
+               "m.textContent='Saved. You can close this page.';return}"
+               "return r.text().then(function(why){m.textContent='Not saved: '+why+'.'})})"
                ".catch(function(){m.textContent='Could not reach the habitat.'})};"
                // The tag reuses the 'Pedia's existing rename endpoint. Upper-cased
                // client-side so the habitat's own A-Z0-9_ rule doesn't reject a

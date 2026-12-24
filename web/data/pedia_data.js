@@ -17,6 +17,8 @@ window.PEDIA_DATA = {
       "metamorphic": "assets/icons/ICON_LINE_METAMORPHIC.png",
       "trojan": "assets/icons/ICON_LINE_TROJAN.png"
     },
+    "careGoodMax": 2,
+    "careBadMax": 4,
     "lockIcon": "assets/icons/ICON_LOCK.png"
   },
   "creatures": [
