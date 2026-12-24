@@ -147,6 +147,7 @@ int g_failures = 0;
     RUN(test_four_ingredient_recipe_consumes_all_inputs) \
     RUN(test_stacking_food_run_climbs_then_resets_on_decay) \
     RUN(test_loot_pools_resolve_and_carry_weight) \
+    RUN(test_spending_bits_pays_in_full_or_not_at_all) \
     RUN(test_lockout_resolve_pay)           \
     RUN(test_lockout_resolve_feed)          \
     RUN(test_lockout_tells_the_truth_when_failing) \

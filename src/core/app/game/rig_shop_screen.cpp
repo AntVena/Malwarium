@@ -332,7 +332,7 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
 
         const RigUpgradeDef& def = kRigUpgrades[row];
         const int cost = account(host).costFor(row);
-        const bool afford = host.operatorRecord().bits >= cost;
+        const bool afford = host.operatorRecord().canAfford(cost);
         char rhs[16];
         std::snprintf(rhs, sizeof(rhs), "%d BITS", cost);
         // Every row scrolls: several names ("REDUCE EXPLORE FRAG") overflow the column

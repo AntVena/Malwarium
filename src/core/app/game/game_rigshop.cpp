@@ -35,9 +35,7 @@ void Game::toggleRigService(int row) {
 
 void Game::buyRigUpgrade(int row) {
     if (!op_.rig.offered(row)) return;   // MAXED/OWNED, or gated: inert
-    const int cost = op_.rig.costFor(row);
-    if (op_.bits < cost) return;   // NOT ENOUGH BITS: inert
-    op_.bits -= cost;
+    if (!op_.spend(op_.rig.costFor(row))) return;   // NOT ENOUGH BITS: inert
     grantRigLevel(row, 1);
     dirty_ = true;
 }

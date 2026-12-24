@@ -1214,6 +1214,18 @@ void test_loot_pools_resolve_and_carry_weight() {
           kItemRarityDropWeight[static_cast<int>(ItemDef::Rarity::Common)]);
 }
 
+// Paying takes the whole price or nothing, so a balance never goes below zero.
+void test_spending_bits_pays_in_full_or_not_at_all() {
+    Operator op;
+    op.bits = 50;
+    CHECK(!op.canAfford(51) && !op.spend(51));
+    CHECK(op.bits == 50);
+    CHECK(op.canAfford(50) && op.spend(50));
+    CHECK(op.bits == 0);
+    CHECK(!op.spend(1) && op.spend(0));
+    CHECK(op.bits == 0);
+}
+
 // Resolving by paying Bits clears the crisis before the timer expires.
 void test_lockout_resolve_pay() {
     Game g{StartMode::Hatched};

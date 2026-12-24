@@ -80,11 +80,10 @@ uint32_t Game::lockoutMsLeft() const {
     return pet_.armed.lockout.leftMs(nowMs_);
 }
 
-bool Game::canPayLockout() const { return op_.bits >= kLockoutBitsCost; }
+bool Game::canPayLockout() const { return op_.canAfford(kLockoutBitsCost); }
 
 void Game::payLockout() {
-    if (!canPayLockout()) return;
-    op_.bits -= kLockoutBitsCost;
+    if (!op_.spend(kLockoutBitsCost)) return;
     resolveLockout();
 }
 

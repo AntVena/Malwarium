@@ -25,7 +25,7 @@ void Game::startMaint(MaintKind kind, MaintMethod method, ArcadeDifficulty dial)
     if (maintAnswer(kind, method) != MaintAnswer::CanRun) return;   // the page says why
     // Charged here on RUN, before any roll, so it is the spend that gates spamming: a
     // failed run still burns the Bits.
-    if (kind == MaintKind::Defrag) op_.bits -= defragCost();
+    if (kind == MaintKind::Defrag && !op_.spend(defragCost())) return;
     if (method == MaintMethod::Tool) inventory_.remove(kDefragToolId, 1);
 
     // PLAYED buys nothing but the attempt: it hands off to the process's game instead of
@@ -141,8 +141,7 @@ void Game::maybeAutoDefrag() {
     if (!op_.rig.featureActive(kRigRowDiskMaintenance)) return;
     if (pet_.model.fragmentation() < kDiskMaintenanceThreshold[lvl - 1]) return;
     const int cost = defragCost() * kDiskMaintenanceCostMult[lvl - 1];
-    if (op_.bits < cost) return;                    // can't afford this run: skip silently
-    op_.bits -= cost;
+    if (!op_.spend(cost)) return;                // can't afford this run: skip silently
     pet_.model.applyDefrag();                    // a paid auto-run never fails
     ++pet_.defragCount;
     log_.push(LogEventType::ItemUsed, "AUTO-DEFRAG RAN");

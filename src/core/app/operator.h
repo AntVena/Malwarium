@@ -326,6 +326,13 @@ struct Operator {
 
     // --- What they hold ----------------------------------------------------------
     int bits = kStartBits;
+    bool canAfford(int cost) const { return bits >= cost; }
+    // Pay `cost`, or nothing when there is not enough.
+    bool spend(int cost) {
+        if (!canAfford(cost)) return false;
+        bits -= cost;
+        return true;
+    }
     ModPool modPool = ModPool::starting();   // the spares no pet has installed
     RigAccount rig;
 
