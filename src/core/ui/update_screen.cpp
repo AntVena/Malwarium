@@ -145,8 +145,7 @@ void drawInstalledLine(Framebuffer& fb, const UpdateCheckView& v) {
     // the part that answers "is this device still pointed at my publish server?".
     // A card-less device has no 'Pedia to read it from, which is the whole reason
     // it has to be legible here.
-    drawText(fb, kActiveW - kMargin - textWidth("FROM"), 28, "FROM",
-             palColor(Pal::INK_DIM));
+    drawTextRight(fb, 28, "FROM", palColor(Pal::INK_DIM));
     //
     // The version is the one that never gives way: it is what the verdict below is
     // measured against, and a clipped "V0.81" reads as a real, older version rather
@@ -199,16 +198,14 @@ int drawUpdateRows(Framebuffer& fb, const UpdateStatus& status, const UpdateChec
         } else if (kind == UpdateRowKind::FlashQr) {
             drawText(fb, 24, y + 3, "FLASH OVER USB",
                      palColor(live ? Pal::INK : Pal::INK_DIM));
-            drawText(fb, kActiveW - kMargin - textWidth("SHOW QR"), y + 3, "SHOW QR",
-                     palColor(Pal::INK_DIM));
+            drawTextRight(fb, y + 3, "SHOW QR", palColor(Pal::INK_DIM));
         } else {
             const UpdateTarget t = updateCheckRowTarget(status, i);
             const char* label = (t == UpdateTarget::Firmware) ? "FIRMWARE" : "PEDIA SITE";
             const char* ver = (t == UpdateTarget::Firmware) ? status.firmwareVersion
                                                             : status.webVersion;
             drawText(fb, 24, y + 3, label, palColor(Pal::INK));
-            drawText(fb, kActiveW - kMargin - textWidth(ver), y + 3, ver,
-                     palColor(Pal::ACCENT));
+            drawTextRight(fb, y + 3, ver, palColor(Pal::ACCENT));
         }
     }
     return rows;

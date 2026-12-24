@@ -144,7 +144,7 @@ void drawDuelIntro(Framebuffer& fb, const DuelIntroView& v) {
     char level[12];
     std::snprintf(level, sizeof(level), "LV %d", v.level);
     drawText(fb, kMargin, smallY, level, ink);
-    if (v.flag) drawText(fb, kActiveW - kMargin - textWidth("FLAG"), smallY, "FLAG", ink);
+    if (v.flag) drawTextRight(fb, smallY, "FLAG", ink);
 }
 
 }  // namespace mal

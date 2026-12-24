@@ -402,8 +402,7 @@ void drawExplCategories(Framebuffer& fb, const ContentRegistry& reg,
         drawTextMarquee(fb, {kTextX, titleY, kActiveW - kMargin - tagW - kTextX},
                         {open ? explCatName(c) : "??????", ink}, v.beat, scrollWhen(focused));
         if (tagText[0])
-            drawText(fb, kActiveW - kMargin - textWidth(tagText), titleY, tagText,
-                     palColor(Pal::INK_DIM));
+            drawTextRight(fb, titleY, tagText, palColor(Pal::INK_DIM));
         if (!open) continue;
         // Two dim lines under the name where the pitch allows: what it is, then how far
         // in. The FOCUSED row gets both; an unfocused one gets the progress line only,
@@ -614,7 +613,7 @@ void drawZoneRowText(Framebuffer& fb, const ZoneRow& r) {
         drawText(fb, kActiveW - kMargin - tagW - textWidth(lead), titleY, lead,
                  palColor(Pal::CALM));
     if (r.tag.text[0])
-        drawText(fb, kActiveW - kMargin - textWidth(r.tag.text), titleY, r.tag.text, r.tag.col);
+        drawTextRight(fb, titleY, r.tag.text, r.tag.col);
     if (r.twoLine && r.detail[0])
         drawTextMarquee(fb, {kTextX, r.detailY, kActiveW - kMargin - kTextX},
                         {r.detail, palColor(Pal::INK_DIM)}, r.v.beat, scrollWhen(r.focused));
@@ -746,7 +745,7 @@ void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMa
         default:
             std::snprintf(right, sizeof(right), "WINS %d/%d", count, countMax); break;
     }
-    drawText(fb, kActiveW - kMargin - textWidth(right), y, right, rc);
+    drawTextRight(fb, y, right, rc);
 }
 
 namespace {
@@ -875,8 +874,7 @@ void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v) {
     drawText(fb, kMargin, 100, v.enemyName, palColor(Pal::INK));
     char lvBuf[8];
     std::snprintf(lvBuf, sizeof(lvBuf), "Lv %d", v.level);
-    drawText(fb, kActiveW - kMargin - textWidth(lvBuf), 100, lvBuf,
-             palColor(Pal::INK_DIM));
+    drawTextRight(fb, 100, lvBuf, palColor(Pal::INK_DIM));
     drawDifficulty(fb, kMargin, 114, v.diffPips);
 
     const char* options[3] = {"FIGHT", "FLEE", v.bypassName};

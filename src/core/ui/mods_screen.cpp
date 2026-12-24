@@ -238,7 +238,6 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
                    const ModPickerView& v) {
     char title[20];
     std::snprintf(title, sizeof(title), "SLOT %d", v.slot + 1);
-    drawHeaderBand(fb, title);
 
     const std::vector<const ModDef*> owned =
         ownedModList(reg, load, v.petLevel, v.petLine, v.slot);
@@ -246,11 +245,10 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
 
     // Position indicator (mirrors drawMovePicker's header) once the list scrolls: lets
     // the player see how far into the held-mod pool they are.
-    if (rows > kModPickerMaxRows) {
-        char nt[24];
-        std::snprintf(nt, sizeof(nt), "%d/%d", v.pick + 1, rows);
-        drawText(fb, kActiveW - kMargin - textWidth(nt), 6, nt, palColor(Pal::INK_DIM));
-    }
+    char position[24] = "";
+    if (rows > kModPickerMaxRows)
+        std::snprintf(position, sizeof(position), "%d/%d", v.pick + 1, rows);
+    drawHeaderBand(fb, title, position);
 
     // List the available (un-equipped) mods. Mods are permanent, so there is no unequip
     // option; equipping consumes the mod into the slot. Compact rows so the effect text

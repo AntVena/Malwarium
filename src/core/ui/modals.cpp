@@ -195,7 +195,7 @@ void drawLockoutModal(Framebuffer& fb, const LockoutView& v) {
     drawText(fb, kMargin, 8, "SYSTEM LOCKOUT", palColor(Pal::PAPER));
     char cd[16];
     std::snprintf(cd, sizeof(cd), "00:%02d", v.secondsLeft < 0 ? 0 : v.secondsLeft);
-    drawText(fb, kActiveW - kMargin - textWidth(cd), 8, cd, palColor(Pal::PAPER));
+    drawTextRight(fb, 8, cd, palColor(Pal::PAPER));
 
     // Draining countdown bar.
     drawProgressBar(fb, {kMargin, 28, kActiveW - 2 * kMargin, 8}, v.remainFrac, palColor(Pal::HOT));

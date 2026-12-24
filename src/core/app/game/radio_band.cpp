@@ -5,6 +5,7 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/ui/layout.h"
+#include "core/ui/widgets.h"
 
 namespace mal {
 
@@ -14,8 +15,8 @@ void drawRadioBand(Framebuffer& fb, RadioBlock block, const char* running) {
                                                        : running;
     // Alone on the line: the title above has named the screen, and a label beside the
     // longest of these would touch it.
-    drawText(fb, kActiveW - kMargin - textWidth(state), kContextY, state,
-             palColor(block == RadioBlock::None ? Pal::INK_DIM : Pal::WARN));
+    drawTextRight(fb, kContextY, state,
+                  palColor(block == RadioBlock::None ? Pal::INK_DIM : Pal::WARN));
     fb.fillRect(0, kContextRule, kActiveW, 1, palColor(Pal::TRACK));
 }
 

@@ -404,9 +404,7 @@ void drawItemRow(Framebuffer& fb, const InvRow& r, int y, RowFocus focus,
                          rarityColor(r.def->rarity));
     char qty[8];
     std::snprintf(qty, sizeof(qty), "x%d", r.qty);
-    const int qtyX = kActiveW - kMargin - textWidth(qty);
-    const int pipsX = qtyX - 8 - kPipStripW;
-    drawText(fb, qtyX, textY, qty, palColor(Pal::INK));
+    const int pipsX = drawTextRight(fb, textY, qty, palColor(Pal::INK)) - 8 - kPipStripW;
     drawRarityPips(fb, pipsX, textY, r.def->rarity);
     // The once-per-life pip, left of the ladder and only on the handful of rows that
     // carry a grant at all. It takes its column out of the NAME rather than moving
@@ -512,8 +510,8 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
     std::snprintf(have, sizeof(have), "HAVE x%d", v.qty);
     drawText(fb, kMargin, haveY, have, palColor(Pal::INK_DIM));
     if (const char* taste = detailTasteText(v.taste))
-        drawText(fb, kActiveW - kMargin - textWidth(taste), haveY, taste,
-                 palColor(v.taste == TasteMark::Tasted ? Pal::INK_DIM : Pal::ACCENT));
+        drawTextRight(fb, haveY, taste,
+                      palColor(v.taste == TasteMark::Tasted ? Pal::INK_DIM : Pal::ACCENT));
 
     // Whether the pet currently in the rig has already taken this row's grant. Both
     // states are spelled out. A blank line where "already spent" belongs would read as
@@ -651,11 +649,9 @@ void drawRollbackPicker(Framebuffer& fb, const int points[4], int cursor) {
         if (eligible) {
             char pts[8];
             std::snprintf(pts, sizeof(pts), "+%d", points[i]);
-            drawText(fb, kActiveW - kMargin - textWidth(pts), y, pts, c);
+            drawTextRight(fb, y, pts, c);
         } else {
-            const char* none = "CAN'T REDUCE";
-            drawText(fb, kActiveW - kMargin - textWidth(none), y, none,
-                     palColor(Pal::INK_DIM));
+            drawTextRight(fb, y, "CAN'T REDUCE", palColor(Pal::INK_DIM));
         }
     }
 
@@ -703,7 +699,7 @@ void drawRepartitionPicker(Framebuffer& fb, const int points[4], int cursor, int
         } else {
             readout = "NONE TO MOVE";   // FROM step only: nothing on this stat to pick up
         }
-        drawText(fb, kActiveW - kMargin - textWidth(readout), y, readout, c);
+        drawTextRight(fb, y, readout, c);
     }
 
     const char* hint = picking ? "A NEXT  B FROM  C CANCEL" : "A NEXT  B MOVE  C BACK";

@@ -185,8 +185,7 @@ void drawArchPicker(Framebuffer& fb, const std::vector<ArchPickRow>& tiles, int 
         if (t.group.kind != ArchGroup::Kind::NewEgg) {
             char qty[8];
             std::snprintf(qty, sizeof(qty), "%d", t.count);
-            drawText(fb, kActiveW - kMargin - textWidth(qty),
-                     y + (pitch - kFontH) / 2, qty, ink);
+            drawTextRight(fb, y + (pitch - kFontH) / 2, qty, ink);
         }
     }
 

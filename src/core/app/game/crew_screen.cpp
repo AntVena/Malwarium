@@ -298,7 +298,7 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
         drawText(fb, nameX, y + 2 + kLineH, sub, palColor(Pal::INK_DIM));
         // Where your allegiance sits, said on the row you'd have to open to change it.
         if (mine && mine->team == team)
-            drawText(fb, kActiveW - kMargin - textWidth("YOURS"), y + 2, "YOURS", side);
+            drawTextRight(fb, y + 2, "YOURS", side);
     }
 
     drawHackerHint(fb, "A NEXT", "B OPEN");
@@ -353,8 +353,7 @@ void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
         crewExploitLabel(tag, sizeof(tag), c.exploit.kind, c.exploit.magnitude);
         drawText(fb, tx, tagY, tag, palColor(Pal::INK));
         if (joined)
-            drawText(fb, kActiveW - kMargin - textWidth("JOINED"), tagY, "JOINED",
-                     palColor(Pal::ACCENT));
+            drawTextRight(fb, tagY, "JOINED", palColor(Pal::ACCENT));
     }
     if (n > kTeamVisibleRows) {
         const int trackH = std::min(kTeamVisibleRows * kTeamRowH, kHackerHintRuleY - 2 - kRowTop);

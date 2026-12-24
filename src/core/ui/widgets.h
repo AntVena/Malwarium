@@ -24,6 +24,9 @@ struct SpriteData;
 // at the left margin, `right` (optional) right-aligned opposite it, and the
 // divider rule under both, all on layout.h's grid.
 //
+// The title gives way: one that would reach `right`, or the far margin, is cut on a whole
+// character and marked, as any clipped line is (drawTextMarquee).
+//
 // It clears the canvas to PAPER first, because opening a screen with this band IS
 // what every list and viewer does, and thirty copies of the same clear is how the
 // per-screen header helpers drifted apart. drawHeaderBandOver below skips that
@@ -242,6 +245,10 @@ void strokeRect(Framebuffer& fb, const Rect& r, int t, Rgb565 c);
 
 // One line of text centred across the canvas at `y`. A null or empty string draws nothing.
 void drawTextCentered(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale = 1);
+
+// One line of text ending at the right margin. Returns the x it starts at, which is where
+// whatever shares its line has to stop.
+int drawTextRight(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale = 1);
 
 // One kRowH menu row at `y`: the 20px icon, the label, and a status owning the right end.
 // The label takes what the status leaves and scrolls when focused. `icon` may be null, and

@@ -19,7 +19,7 @@ namespace mal {
 void drawPlayHudWorth(Framebuffer& fb, const PlayHud& hud) {
     char line[24];
     auto right = [&](int y, Rgb565 c) {
-        drawText(fb, kActiveW - kMargin - textWidth(line), y, line, c);
+        drawTextRight(fb, y, line, c);
     };
     if (hud.arcade) {
         std::snprintf(line, sizeof(line), "GOAL %d", hud.scoreMax);

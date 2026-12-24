@@ -115,8 +115,7 @@ void drawBondRow(Framebuffer& fb, int y, const char* name, const char* how, int 
     char val[16];
     if (bp >= kBondSourceCapBp) std::snprintf(val, sizeof(val), "MAX");
     else formatBondPct(val, sizeof(val), bp);
-    drawText(fb, kActiveW - kMargin - textWidth(val), y, val,
-             palColor(bp > 0 ? Pal::ACCENT : Pal::INK_DIM));
+    drawTextRight(fb, y, val, palColor(bp > 0 ? Pal::ACCENT : Pal::INK_DIM));
     drawBondBar(fb, y + kBondBarDy, bp);
     drawText(fb, kLabelX, y + kBondHowDy, how, palColor(Pal::INK_DIM));
 }
@@ -129,8 +128,7 @@ void drawBondScreen(Framebuffer& fb, const PetUpgrades& upgrades, StatPager page
     char total[16];
     formatBondPct(total, sizeof(total), bondTotalBp(upgrades));
     drawText(fb, kLabelX, kBondTotalY + 4, "XP BONUS", palColor(Pal::INK_DIM));
-    drawText(fb, kActiveW - kMargin - textWidth(total, 2), kBondTotalY, total,
-             palColor(Pal::ACCENT), 2);
+    drawTextRight(fb, kBondTotalY, total, palColor(Pal::ACCENT), 2);
     drawText(fb, kLabelX, kBondTotalY + 20, "ON EVERY XP AWARD", palColor(Pal::INK_DIM));
 
     struct Source { BondSource src; const char* name; const char* how; };
@@ -225,7 +223,7 @@ void drawCareRow(Framebuffer& fb, int y, const PetModel& m, PulsePhase pulse) {
     const Rgb565 pc = branch == CareBranch::Dying ? palColor(Pal::HOT)
                     : branch == CareBranch::Bad   ? palColor(Pal::WARN)
                                                   : palColor(Pal::CALM);
-    drawText(fb, kActiveW - kMargin - textWidth(path), y, path, pc);
+    drawTextRight(fb, y, path, pc);
 }
 
 // Time-to-next-evolution (all stages). An egg counts down to its HATCH; a mid-chain pet
@@ -243,7 +241,7 @@ void drawEvolveRow(Framebuffer& fb, int y, const StatScreenView& v) {
     } else {
         std::snprintf(evo, sizeof(evo), "MAX");
     }
-    drawText(fb, kActiveW - kMargin - textWidth(evo), y, evo, palColor(Pal::INK));
+    drawTextRight(fb, y, evo, palColor(Pal::INK));
 }
 
 }  // namespace
@@ -260,8 +258,7 @@ void drawStatScreen(Framebuffer& fb, const PetModel& m, const StatScreenView& v)
     // Ransomware egg hatches as CryptoShell, into exactly that).
     char gen[12];
     std::snprintf(gen, sizeof(gen), "GEN %d", v.generation);
-    const int genX = kActiveW - kMargin - textWidth(gen);
-    drawText(fb, genX, kRowTop, gen, palColor(Pal::INK_DIM));
+    const int genX = drawTextRight(fb, kRowTop, gen, palColor(Pal::INK_DIM));
     drawTextMarquee(fb, {kMargin, kRowTop, genX - kMargin - kMargin}, {v.name, palColor(Pal::INK)},
                     v.beat, Overflow::Scroll);
 
@@ -269,7 +266,7 @@ void drawStatScreen(Framebuffer& fb, const PetModel& m, const StatScreenView& v)
     // Creature level: LVL n beside the stage bar, text-only, grayscale-safe.
     char lvl[12];
     std::snprintf(lvl, sizeof(lvl), "LVL %d", v.level);
-    drawText(fb, kActiveW - kMargin - textWidth(lvl), 44, lvl, palColor(Pal::ACCENT));
+    drawTextRight(fb, 44, lvl, palColor(Pal::ACCENT));
 
     // XP toward the next level: a slim progress bar under the stage row,
     // banked-XP / next-level-cost. Fill level is the grayscale channel; the numeric
@@ -279,7 +276,7 @@ void drawStatScreen(Framebuffer& fb, const PetModel& m, const StatScreenView& v)
     drawProgressBar(fb, {30, 59, 118, 7}, xt, palColor(Pal::ACCENT));
     char xp[16];
     std::snprintf(xp, sizeof(xp), "%d/%d", v.combatXp, v.xpToNext);
-    drawText(fb, kActiveW - kMargin - textWidth(xp), 60, xp, palColor(Pal::INK_DIM));
+    drawTextRight(fb, 60, xp, palColor(Pal::INK_DIM));
 
     // Three vitals gauges. The first is the Hunger stat, labelled FED because the
     // number counts how full the pet is: "HUNGER 80" reads as starving to anyone who

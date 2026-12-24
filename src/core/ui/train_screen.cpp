@@ -67,9 +67,7 @@ void moveRowText(Framebuffer& fb, const ContentRegistry& reg, const char* id, in
     if (const SpriteData* ic = moveIcon(reg, id)) drawSprite(fb, *ic, 0, kSlotGlyphX, y - 6);
     int nameW = kActiveW - kMargin - (kSlotGlyphX + 22);
     if (m) {
-        const char* tag = moveKindTag(m->kind);
-        const int tagX = kActiveW - kMargin - textWidth(tag);
-        drawText(fb, tagX, y, tag, palColor(Pal::ACCENT));
+        const int tagX = drawTextRight(fb, y, moveKindTag(m->kind), palColor(Pal::ACCENT));
         nameW = tagX - kMargin - (kSlotGlyphX + 22);
     }
     drawTextMarquee(fb, {kSlotGlyphX + 22, y, nameW},
@@ -153,8 +151,7 @@ void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout&
             // Keep the slot's accepted-kind tag at the right edge: tells the
             // player what they can equip to replace the fallback.
             const char* tag = moveKindTag(v.slotKinds[i]);
-            drawText(fb, kActiveW - kMargin - textWidth(tag), y, tag,
-                     palColor(Pal::ACCENT));
+            drawTextRight(fb, y, tag, palColor(Pal::ACCENT));
         }
     }
     drawHintBand(fb, "A NEXT  B OPEN  HOLD B READ");
@@ -315,7 +312,6 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
     char title[20];
     std::snprintf(title, sizeof(title), "SLOT %d - %s%s", v.slot + 1,
                   moveKindTag(v.requiredKind), v.showAll ? " ALL" : "");
-    drawHeaderBand(fb, title);
 
     const MoveListScope scope = v.showAll ? MoveListScope::AllOwned : MoveListScope::Fitting;
     const std::vector<const MoveDef*> owned = ownedMoveList(
@@ -324,11 +320,10 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
 
     // Position indicator (mirrors items_screen's header) once the list scrolls: lets
     // the player see how far into the roster they are.
-    if (rows > kMovePickerMaxRows) {
-        char nt[24];
-        std::snprintf(nt, sizeof(nt), "%d/%d", v.pick + 1, rows);
-        drawText(fb, kActiveW - kMargin - textWidth(nt), 6, nt, palColor(Pal::INK_DIM));
-    }
+    char position[24] = "";
+    if (rows > kMovePickerMaxRows)
+        std::snprintf(position, sizeof(position), "%d/%d", v.pick + 1, rows);
+    drawHeaderBand(fb, title, position);
 
     // ADAPTIVE window: the list takes only the height it actually needs, capped at
     // kMovePickerMaxRows and scrolled past that. A pet owns 2 rows at Process and 4 at
@@ -463,7 +458,7 @@ void drawSimTier(Framebuffer& fb, int tier, int tierCount) {
     drawText(fb, 20, 116, "START", palColor(Pal::INK));
     char tc[20];
     std::snprintf(tc, sizeof(tc), "TIER %d/%d", tier + 1, tierCount);
-    drawText(fb, kActiveW - kMargin - textWidth(tc), 40, tc, palColor(Pal::INK_DIM));
+    drawTextRight(fb, 40, tc, palColor(Pal::INK_DIM));
 }
 
 } // namespace mal

@@ -26,10 +26,8 @@ void drawHeaderBandOver(Framebuffer& fb, const char* title, const char* right,
     // The band's title is the one piece of copy that says where you are, so it
     // carries the bold cut and nothing else on the screen does. Same cell and
     // advance as the regular face (font_glyphs.h), so the band does not move.
-    drawText(fb, kMargin, kTitleY, title, titleColor, 1, FontFace::Bold);
-    if (right && right[0])
-        drawText(fb, kActiveW - kMargin - textWidth(right), kTitleY, right,
-                 rightColor);
+    drawLabelValue(fb, kMargin, kTitleY, {title, titleColor, FontFace::Bold},
+                   {right, rightColor}, 0, Overflow::Clip);
     fb.fillRect(0, kHeaderRule, kActiveW, 1, palColor(Pal::TRACK));
 }
 
@@ -55,8 +53,7 @@ void drawTextMarquee(Framebuffer& fb, TextLine at, InkedText s, int beat, Overfl
     // the carousel's spin, so the whole screen moves on one clock. The two rates are in
     // widgets.h, because a caller that must hold a line on screen until it has finished
     // travelling has to read them (marqueeCycleBeats).
-    const int travel = (overflow + kMarqueePxPerBeat - 1) / kMarqueePxPerBeat;
-    const int phase = beat % (2 * kMarqueeHoldBeats + travel);
+    const int phase = beat % marqueeCycleBeats(s.text, w);
     int offset = 0;
     if (phase >= kMarqueeHoldBeats) offset = (phase - kMarqueeHoldBeats) * kMarqueePxPerBeat;
     if (offset > overflow) offset = overflow;   // the hold at the tail
@@ -71,10 +68,8 @@ const SpriteData& teamGlyph(CrewTeam team) {
 }
 
 int marqueeCycleBeats(const char* s, int w) {
-    const int overflow = (s && s[0]) ? textWidth(s) - w : 0;
-    if (overflow <= 0) return 2 * kMarqueeHoldBeats;
-    const int travel = (overflow + kMarqueePxPerBeat - 1) / kMarqueePxPerBeat;
-    return 2 * kMarqueeHoldBeats + travel;
+    const int overflow = (s && s[0]) ? std::max(0, textWidth(s) - w) : 0;
+    return 2 * kMarqueeHoldBeats + (overflow + kMarqueePxPerBeat - 1) / kMarqueePxPerBeat;
 }
 
 void drawLabelValueIn(Framebuffer& fb, TextLine at, InkedText label, InkedText value, int beat,
@@ -214,7 +209,7 @@ void drawCarePips(Framebuffer& fb, int x, int y, int mistakes, PulsePhase pulse)
         Rgb565 c = dimCol;
         if (filled) {
             c = (i < kCareGoodMax) ? calm : hot;
-            if (dying && pulse == PulsePhase::Dim) c = rgb565(r8(c) / 2, g8(c) / 2, b8(c) / 2);
+            if (dying && pulse == PulsePhase::Dim) c = dim(c, 50);
         }
         if (filled) {
             fb.fillRect(cx, y, pip, pip, c);
@@ -255,7 +250,9 @@ void drawScrollbar(Framebuffer& fb, int trackTop, int trackH, int total, int scr
     const int barX = kActiveW - 3;
     fb.fillRect(barX, trackTop, 2, trackH, palColor(Pal::TRACK));
     const int thumbH = std::max(8, trackH * visible / total);
-    const int thumbY = trackTop + trackH * scrollTop / total;
+    // A thumb held at its floor is longer than its share, so the last window's stops at the
+    // foot of the track rather than running past it.
+    const int thumbY = trackTop + std::min(trackH * scrollTop / total, trackH - thumbH);
     fb.fillRect(barX, thumbY, 2, thumbH, palColor(Pal::INK_DIM));
 }
 
@@ -279,20 +276,20 @@ void drawTextCentered(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale
     drawText(fb, (kActiveW - textWidth(s, scale)) / 2, y, s, c, scale);
 }
 
+int drawTextRight(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale) {
+    const int x = kActiveW - kMargin - textWidth(s, scale);
+    drawText(fb, x, y, s, c, scale);
+    return x;
+}
+
 void drawIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
                  const char* label, InkedText status, int beat) {
     constexpr int kIconX = 16, kLabelX = 40;
     if (focus == RowFocus::Focused) drawRowSelection(fb, y, kRowH);
     if (icon) drawSprite(fb, *icon, 0, kIconX, y + (kRowH - kRowIcon) / 2);
     const int textY = y + (kRowH - kFontH) / 2;
-    int labelRight = kActiveW - kMargin;
-    if (status.text) {
-        const int statusX = labelRight - textWidth(status.text);
-        drawText(fb, statusX, textY, status.text, status.color);
-        labelRight = statusX - kMargin;
-    }
-    drawTextMarquee(fb, {kLabelX, textY, labelRight - kLabelX}, {label, palColor(Pal::INK)},
-                    beat, scrollWhen(focus));
+    drawLabelValue(fb, kLabelX, textY, {label, palColor(Pal::INK)}, status, beat,
+                   scrollWhen(focus));
 }
 
 void drawHeadingRule(Framebuffer& fb, int labelY) {
@@ -330,8 +327,8 @@ void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
     fb.fillRect(0, kHackerHintRuleY, kActiveW, 1, palColor(Pal::TRACK));
     if (secondary && secondary[0])
         drawText(fb, kMargin, textY, secondary, palColor(Pal::INK_DIM));
-    drawText(fb, kActiveW - kMargin - textWidth(primary), textY, primary,
-             palColor(state == VerbState::Ready ? Pal::ACCENT : Pal::INK_DIM));
+    drawTextRight(fb, textY, primary,
+                  palColor(state == VerbState::Ready ? Pal::ACCENT : Pal::INK_DIM));
 }
 
 void drawStageIndicator(Framebuffer& fb, int x, int y, int w, Stage current) {
@@ -375,54 +372,42 @@ bool fitsHalf(const SpecRow& r, int colW) {
     return textWidth(r.label) + kFontAdvance + textWidth(r.value) <= colW;
 }
 
-}  // namespace
-
-int gridLines(int w, const SpecRow* rows, int n) {
+// Lays the rows out in a `w`-wide grid, handing each one its line, its x from the grid's
+// left edge and its width. Returns how many lines that took.
+template <typename Cell>
+int packGrid(int w, const SpecRow* rows, int n, Cell cell) {
     const int colW = (w - kGridGutter) / 2;
     int lines = 0;
-    bool halfPending = false;
+    bool rightOpen = false;   // the last line's right half is still free
     for (int i = 0; i < n; ++i) {
-        if (fitsHalf(rows[i], colW)) {
-            if (halfPending) halfPending = false;   // fills the open right cell
-            else { ++lines; halfPending = true; }   // opens a new line
+        const bool half = fitsHalf(rows[i], colW);
+        if (half && rightOpen) {
+            cell(rows[i], lines - 1, colW + kGridGutter, colW);
+            rightOpen = false;
         } else {
-            if (halfPending) halfPending = false;   // the open line closes short
-            ++lines;
+            cell(rows[i], lines++, 0, half ? colW : w);
+            rightOpen = half;
         }
     }
     return lines;
 }
 
+}  // namespace
+
+int gridLines(int w, const SpecRow* rows, int n) {
+    return packGrid(w, rows, n, [](const SpecRow&, int, int, int) {});
+}
+
 int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int lineH) {
-    const auto [x, y, w] = at;
-    const int colW = (w - kGridGutter) / 2;
-    // Draw one cell: label at the left edge, value pushed to the right edge, so the
-    // digits of successive rows line up under each other.
-    auto cell = [&](int cx, int cy, int cw, const SpecRow& r) {
-        drawText(fb, cx, cy, r.label, palColor(Pal::INK_DIM));
+    // Label at the cell's left edge, value pushed to its right, so the digits of successive
+    // rows line up under each other.
+    const int lines = packGrid(at.w, rows, n, [&](const SpecRow& r, int line, int dx, int w) {
+        const int x = at.x + dx, y = at.y + line * lineH;
+        drawText(fb, x, y, r.label, palColor(Pal::INK_DIM));
         if (!r.flag())
-            drawText(fb, cx + cw - textWidth(r.value), cy, r.value, palColor(Pal::ACCENT));
-    };
-    int lineY = y;
-    bool halfPending = false;
-    for (int i = 0; i < n; ++i) {
-        if (fitsHalf(rows[i], colW)) {
-            if (halfPending) {                       // right cell of the open line
-                cell(x + colW + kGridGutter, lineY, colW, rows[i]);
-                lineY += lineH;
-                halfPending = false;
-            } else {                                 // left cell of a new line
-                cell(x, lineY, colW, rows[i]);
-                halfPending = true;
-            }
-        } else {
-            if (halfPending) { lineY += lineH; halfPending = false; }
-            cell(x, lineY, w, rows[i]);
-            lineY += lineH;
-        }
-    }
-    if (halfPending) lineY += lineH;                 // close a half-filled last line
-    return lineY;
+            drawText(fb, x + w - textWidth(r.value), y, r.value, palColor(Pal::ACCENT));
+    });
+    return at.y + lines * lineH;
 }
 
 } // namespace mal

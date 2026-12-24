@@ -55,7 +55,6 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
                        const ArcadeGameDef& def, ArcadeDifficulty difficulty,
                        const ArcadeTally& tally) {
     const int plays = tally.plays, wins = tally.wins, best = tally.best;
-    drawHeaderBand(fb, def.displayName);
 
     // The record sits up in the header's own row, right-aligned: it belongs to the
     // cabinet's identity rather than to any of the four bands below. A cabinet that
@@ -66,7 +65,7 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
         std::snprintf(rec, sizeof(rec), "BEST %d   %d-%d", best, wins, plays - wins);
     else
         std::snprintf(rec, sizeof(rec), "%d-%d", wins, plays - wins);
-    drawText(fb, kActiveW - kMargin - textWidth(rec), 6, rec, palColor(Pal::INK_DIM));
+    drawHeaderBand(fb, def.displayName, rec);
 
     const SpriteData* ic = reg.sprite(def.iconName);
     if (ic) drawSprite(fb, *ic, 0, kMargin, kCabIconY);

@@ -149,8 +149,7 @@ void DivePrepScreen::draw(Framebuffer& fb, const DivePrepHost& host) const {
         }
         drawText(fb, 24, y, t.name, palColor(focused ? Pal::INK : Pal::INK_DIM));
         if (t.setting)
-            drawText(fb, kActiveW - kMargin - textWidth(t.setting), y, t.setting,
-                     palColor(t.settingOn ? Pal::ACCENT : Pal::INK_DIM));
+            drawTextRight(fb, y, t.setting, palColor(t.settingOn ? Pal::ACCENT : Pal::INK_DIM));
         drawText(fb, kValueX, y + kLineH, t.value, palColor(Pal::INK_DIM));
     }
     const DivePrepRow focused = static_cast<DivePrepRow>(row_);

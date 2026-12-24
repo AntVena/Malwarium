@@ -591,6 +591,18 @@ int g_failures = 0;
     RUN(test_idle_camo_reaches_for_another_family) \
     RUN(test_absorb_sweep_endpoints)              \
     RUN(test_absorb_starts_from_the_plain_draw) \
+    RUN(test_header_title_yields_to_its_label) \
+    RUN(test_marquee_reads_from_head_to_tail) \
+    RUN(test_scrollbar_thumb_stays_in_its_track) \
+    RUN(test_gauge_pulse_and_fragmented_edge) \
+    RUN(test_care_pips_colour_and_pulse) \
+    RUN(test_bars_stay_in_their_frame) \
+    RUN(test_cancel_confirm_points_at_the_choice) \
+    RUN(test_centred_text_is_centred_at_any_scale) \
+    RUN(test_spec_grid_rows_never_share_a_cell) \
+    RUN(test_prose_page_windows) \
+    RUN(test_prose_suffix_follows_what_was_drawn_of_the_name) \
+    RUN(test_spec_sheet_offers_a_scroll_only_when_there_is_more) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

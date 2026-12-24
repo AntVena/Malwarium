@@ -149,8 +149,7 @@ void radioRow(Framebuffer& fb, int y, const CfgRow& row, RowFocus focus,
         drawRadioMark(fb, 18, textY, state,
                       palColor(state == RadioRowState::OnAir ? Pal::ACCENT : Pal::INK));
     drawText(fb, on ? 32 : 18, textY, row.label, palColor(Pal::INK));
-    drawText(fb, kActiveW - kMargin - textWidth(val), textY, val,
-             palColor(on ? Pal::INK : Pal::INK_DIM));
+    drawTextRight(fb, textY, val, palColor(on ? Pal::INK : Pal::INK_DIM));
 }
 
 } // namespace

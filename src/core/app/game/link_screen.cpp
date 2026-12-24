@@ -172,8 +172,8 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
             // only offers a friendly duel.
             if (r.flag) {
                 const bool open = host.linkPlay().peerFlagOpen(host, r.key, nullptr);
-                drawText(fb, kActiveW - kMargin - textWidth("FLAG"), rowY, "FLAG",
-                         open ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+                drawTextRight(fb, rowY, "FLAG",
+                              palColor(open ? Pal::ACCENT : Pal::INK_DIM));
             }
         }
         drawScrollbar(fb, listTop, visible * kPeerBlockH, n, scrollTop, visible);

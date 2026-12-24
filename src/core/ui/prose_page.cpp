@@ -25,11 +25,8 @@ int headerLead(int index, int top) { return index == top ? 0 : kProseGroupLead; 
 // The heading line: a tag here is a running total for the group (STAT's TIERS page).
 // Both dim, because a heading is a fence and must not out-shout the rows it fences.
 void drawProseHeading(Framebuffer& fb, int y, const ProseRow& r, int beat) {
-    if (r.tag[0])
-        drawLabelValue(fb, kMargin, y, {r.label, palColor(Pal::INK_DIM)},
-                       {r.tag, palColor(Pal::INK_DIM)}, beat, Overflow::Clip);
-    else
-        drawText(fb, kMargin, y, r.label, palColor(Pal::INK_DIM));
+    drawLabelValue(fb, kMargin, y, {r.label, palColor(Pal::INK_DIM)},
+                   {r.tag, palColor(Pal::INK_DIM)}, beat, Overflow::Clip);
     drawHeadingRule(fb, y);
 }
 
@@ -44,9 +41,7 @@ void drawProseName(Framebuffer& fb, int y, const ProseRow& r, int beat) {
     }
     int nameRight = kActiveW - kMargin;
     if (r.tag[0]) {
-        nameRight -= textWidth(r.tag);
-        drawText(fb, nameRight, y, r.tag, palColor(Pal::INK_DIM));
-        nameRight -= kMargin;
+        nameRight = drawTextRight(fb, y, r.tag, palColor(Pal::INK_DIM)) - kMargin;
     }
     const int room = nameRight - kFontAdvance - textWidth(r.suffix) - kMargin;
     if (room <= 0) return;

@@ -85,12 +85,12 @@ void PeersScreen::draw(Framebuffer& fb, const PeersHost& host) const {
             if (row.live) std::snprintf(state, sizeof(state), "LIVE");
             else std::snprintf(state, sizeof(state), "x%u",
                                static_cast<unsigned>(row.timesMet));
-            drawText(fb, kActiveW - kMargin - textWidth(state), rowY, state,
-                     row.live ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+            const int stateX = drawTextRight(
+                fb, rowY, state, palColor(row.live ? Pal::ACCENT : Pal::INK_DIM));
             // Beside the state: the crew line below has no room for it.
             char rank[8];
             std::snprintf(rank, sizeof(rank), "R%u", static_cast<unsigned>(row.rank));
-            drawText(fb, kActiveW - kMargin - textWidth(state) - 8 - textWidth(rank), rowY, rank,
+            drawText(fb, stateX - 8 - textWidth(rank), rowY, rank,
                      palColor(Pal::INK_DIM));
         }
         drawScrollbar(fb, 52, kPeerVisibleRows * kPeerBlockH, n, scrollTop,

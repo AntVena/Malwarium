@@ -83,8 +83,7 @@ int drawStanding(Framebuffer& fb, const HackerHost& host, int y) {
     drawText(fb, kMargin, y, nets, palColor(Pal::INK_DIM));
     char shakes[20];
     std::snprintf(shakes, sizeof(shakes), "SHAKES %d", op.cant.handshakesSeen);
-    drawText(fb, kActiveW - kMargin - textWidth(shakes), y, shakes,
-             palColor(Pal::INK_DIM));
+    drawTextRight(fb, y, shakes, palColor(Pal::INK_DIM));
     y += kFontH + 4;
     // Sightings owed a reward, which an EXPL walk pays out: a full queue says walk soon.
     char queued[24];
