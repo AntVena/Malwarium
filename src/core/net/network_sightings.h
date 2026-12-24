@@ -46,7 +46,7 @@ public:
             // so what goes is never something the player is standing in front of.
             at = 0;
             for (int i = 1; i < inRangeCount_; ++i)
-                if (inRange_[i].lastSeenMs < inRange_[at].lastSeenMs) at = i;
+                if (nowMs - inRange_[i].lastSeenMs > nowMs - inRange_[at].lastSeenMs) at = i;
         } else {
             ++inRangeCount_;
         }

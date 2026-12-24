@@ -621,7 +621,8 @@ void setup() {
     game->setPowerStatus(readPowerStatus());  // first reading before any repaint
     // Last, so the trial window starts from a device that finished coming up:
     // everything above is what an OTA image has to survive to be worth keeping.
-    armOtaCommitIfPending();}
+    armOtaCommitIfPending();
+}
 
 namespace {
 
@@ -700,7 +701,8 @@ bool serviceSdRecheck() {
     // flushed + closed before we unmount (unmounting under an open file corrupts
     // it). Then remount, push a fresh SD reading (which also flashes the idle SD
     // icon via setSdStatus), and log one [sd] line. Inert on card-less/SPI-SD boards.
-    if (game->deviceStatus().sdRecheckRequested()) {
+    // An update job can be writing the 'Pedia onto the card, so a recheck waits for it.
+    if (game->deviceStatus().sdRecheckRequested() && !game->updateJob().live()) {
         game->auditCapture().sealActive(millis());  // no-op unless armed/hot
         radio.poll(millis());                       // release capture -> close sink
         const bool ok = sdCard.recheck();
@@ -868,10 +870,15 @@ void serviceTravelSleep() {
         const bool otaOnTrial = otaCommitAtMs != 0;
         // The save is the whole reason this is not just a power-off: a deep sleep is
         // a reset, so anything still inside the autosave debounce would be gone.
-        // saveNow() reports the heap guard declining, and a decline means stay up.
+        // saveNow() reports the heap guard declining, and a decline means stay up. Written
+        // when the notice goes up and once more as the panel goes off, never per pass: each
+        // one is a flash write.
+        const bool waiting = travelDarkenAtMs != 0;
+        if (waiting && millis() < travelDarkenAtMs) return;
         if (!otaOnTrial && game->saveNow()) {
-            if (travelDarkenAtMs == 0) travelDarkenAtMs = millis() + 1500;
-            if (millis() >= travelDarkenAtMs) {
+            if (!waiting) {
+                travelDarkenAtMs = millis() + 1500;
+            } else {
                 radio.standDown(millis());   // seals a live capture; closes the .pcap
                 display.sleep();
                 travelDeepSleep();           // does not return

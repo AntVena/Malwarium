@@ -8,11 +8,20 @@
 #pragma once
 
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace mal {
+
+// Keep `path` in a ledger's own `dst`. False, and nowhere to write, when there is no path.
+template <size_t kCap>
+bool keepLedgerPath(char (&dst)[kCap], const char* path) {
+    std::strncpy(dst, path ? path : "", kCap - 1);
+    dst[kCap - 1] = '\0';
+    return dst[0] != '\0';
+}
 
 inline std::string ledgerTmpPath(const char* path) { return std::string(path) + ".tmp"; }
 

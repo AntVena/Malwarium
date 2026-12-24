@@ -60,8 +60,7 @@ inline bool writeWebBundleVersion(const VersionMarker& m,
     FILE* f = std::fopen(path, "wb");
     if (!f) return false;
     const size_t w = std::fwrite(buf, 1, n, f);
-    std::fclose(f);
-    return w == n;
+    return std::fclose(f) == 0 && w == n;
 }
 
 }  // namespace mal

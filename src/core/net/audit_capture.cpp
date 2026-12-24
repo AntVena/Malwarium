@@ -28,8 +28,6 @@ void AuditCapture::setEnabled(bool on, uint32_t nowMs) {
         // Turning the toggle off seals a live/armed session (and starts cooldown).
         if (phase_ == AuditPhase::Armed || phase_ == AuditPhase::Hot)
             seal(nowMs);
-        else if (phase_ == AuditPhase::Disarmed)
-            phase_ = AuditPhase::Disarmed;  // already down; nothing to seal
     }
 }
 

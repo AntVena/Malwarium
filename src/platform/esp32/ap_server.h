@@ -639,6 +639,8 @@ private:
                 case '<': out += F("&lt;"); break;
                 case '>': out += F("&gt;"); break;
                 case '&': out += F("&amp;"); break;
+                case '\'': out += F("&#39;"); break;
+                case '"': out += F("&quot;"); break;
                 default: out += *p; break;
             }
         }

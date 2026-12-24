@@ -90,8 +90,7 @@ public:
             // withdrawn mid-download) still has a sink open. Discard it. An
             // aborted OTA slot is never bootable and a temp file is just a file.
             closeDownload();
-            if (otaOpen_) { Update.abort(); otaOpen_ = false; }
-            if (sink_) { std::fclose(sink_); sink_ = nullptr; std::remove(kWebTmpPath); }
+            closeSink(/*keep=*/false);
             return;
         }
         const bool installing = game_->updateJob().target() != UpdateTarget::None;
@@ -99,12 +98,12 @@ public:
 
         if (!online()) {
             const NetStatus& ns = game_->updateJob().net();
-            if (ns.state == NetState::Failed) { abandon(UpdateFail::NoNetwork); return; }
+            if (ns.state == NetState::Failed) { abandonOffline(); return; }
             // Backstop only: net_sta.h times the join out itself and reports
             // Failed. This catches a job that somehow never gets that far, so a
             // latched job can't hold the radio forever.
             if (waitStartMs_ == 0) waitStartMs_ = nowMs;
-            if (nowMs - waitStartMs_ >= kOnlineWaitMs) abandon(UpdateFail::NoNetwork);
+            if (nowMs - waitStartMs_ >= kOnlineWaitMs) abandonOffline();
             return;
         }
 
@@ -158,14 +157,11 @@ private:
 
     bool online() const { return game_->updateJob().net().state == NetState::Online; }
 
-    // End whatever job is live with a failure, whichever kind it is. One place, so
-    // a check and an install can't disagree about what "give up" means.
-    void abandon(UpdateFail why) {
-        if (game_->updateJob().target() == UpdateTarget::None) { finishFail(why); return; }
-        closeDownload();
-        InstallFail f = InstallFail::NoNetwork;
-        if (why == UpdateFail::NoSource) f = InstallFail::WriteFailed;
-        failInstall(f);
+    // The association never came: end whichever job was waiting on it, in the terms that
+    // job reports in.
+    void abandonOffline() {
+        if (game_->updateJob().target() == UpdateTarget::None) finishFail(UpdateFail::NoNetwork);
+        else failInstall(InstallFail::NoNetwork);
     }
 
     void runCheck() {
@@ -507,7 +503,8 @@ private:
                 if (std::fwrite(block, 1, want, out) != want) { ok = false; break; }
                 left -= static_cast<uint32_t>(want);
             }
-            std::fclose(out);
+            // A full card can refuse the last of the data here rather than in fwrite.
+            if (std::fclose(out) != 0) ok = false;
             if (!ok) break;
             const uint32_t pad = tarDataSpan(e.size) - e.size;
             if (pad) std::fseek(f, static_cast<long>(pad), SEEK_CUR);
@@ -560,8 +557,7 @@ private:
 
     void failInstall(InstallFail why) {
         closeDownload();
-        if (otaOpen_) { Update.abort(); otaOpen_ = false; }
-        if (sink_) { std::fclose(sink_); sink_ = nullptr; std::remove(kWebTmpPath); }
+        closeSink(/*keep=*/false);
         InstallStatus st;
         st.state = InstallState::Failed;
         st.fail = why;

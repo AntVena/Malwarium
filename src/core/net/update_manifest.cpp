@@ -29,73 +29,59 @@ struct Scan {
     }
 };
 
-// Consume a JSON string. `out` may be null to discard it. Handles the three
-// escapes our own fields can legitimately contain and REJECTS every other one:
-// an unknown escape means this isn't our manifest, and guessing at it is how a
-// login page gets read as an artifact.
-//
-// Overflowing `cap` is a FAILURE, never a truncation. A URL cut short at the
-// buffer's edge would still look like a perfectly good row, and would then fetch
-// the wrong thing (or something else entirely) instead of failing the check.
-bool readString(Scan& s, char* out, size_t cap) {
+// Walk one JSON string, keeping what fits of it in `out` (null to keep nothing), and say
+// through `fits` whether that was all of it. Handles the three escapes our own fields can
+// legitimately contain and REJECTS every other one: an unknown escape means this isn't our
+// manifest, and guessing at it is how a login page gets read as an artifact.
+bool walkString(Scan& s, char* out, size_t cap, bool* fits) {
     if (!s.eat('"')) return false;
     size_t n = 0;
+    *fits = true;
     while (!s.done()) {
-        const char c = *s.p++;
+        char c = *s.p++;
         if (c == '"') {
             if (out) out[n] = '\0';
             return true;
         }
-        char ch = c;
         if (c == '\\') {
             if (s.done()) return false;
-            const char e = *s.p++;
-            if (e != '"' && e != '\\' && e != '/') return false;
-            ch = e;
+            c = *s.p++;
+            if (c != '"' && c != '\\' && c != '/') return false;
         }
-        if (out) {
-            if (n >= cap - 1) return false;   // doesn't fit -> reject the row
-            out[n] = ch;
-        }
-        ++n;
+        if (!out) continue;
+        if (n >= cap - 1) *fits = false;
+        else out[n++] = c;
     }
     return false;   // ran off the end inside a string: truncated input
+}
+
+// Read a field's value. Overflowing `cap` is a FAILURE, never a truncation. A URL cut short
+// at the buffer's edge would still look like a perfectly good row, and would then fetch the
+// wrong thing (or something else entirely) instead of failing the check.
+bool readString(Scan& s, char* out, size_t cap) {
+    bool fits = false;
+    return walkString(s, out, cap, &fits) && fits;
 }
 
 // Consume a string we don't need to keep. Length-agnostic on purpose: skipping a
 // field this firmware doesn't know about must never fail just because the value
 // is long, or a later publish adding a field would strand older devices.
-bool skipString(Scan& s) { return readString(s, nullptr, 0); }
+bool skipString(Scan& s) {
+    bool fits = false;
+    return walkString(s, nullptr, 0, &fits);
+}
 
 // Read an object KEY. Unlike a value, an over-long key is not an error: it just
-// can't be one of ours (they're all short), so it's kept but marked, and the
-// caller routes it to skipValue like any other unknown field. Failing here
-// instead would mean a later publish adding a long field name strands every
-// device already in the field, which is the exact opposite of what a manifest is
-// for. The truncation marker matters: without it a long key sharing our first N
-// characters would be mistaken for the real thing.
+// can't be one of ours (they're all short), so it reads back empty and the caller
+// routes it to skipValue like any other unknown field. Failing here instead would mean a
+// later publish adding a long field name strands every device already in the field, which
+// is the exact opposite of what a manifest is for. Reading back empty matters: a long key
+// sharing our first N characters must not be mistaken for the real thing.
 bool readKey(Scan& s, char* out, size_t cap) {
-    if (!s.eat('"')) return false;
-    size_t n = 0;
-    bool tooLong = false;
-    while (!s.done()) {
-        const char c = *s.p++;
-        if (c == '"') {
-            out[n] = '\0';
-            if (tooLong) out[0] = '\0';   // can't match any key we know
-            return true;
-        }
-        char ch = c;
-        if (c == '\\') {
-            if (s.done()) return false;
-            const char e = *s.p++;
-            if (e != '"' && e != '\\' && e != '/') return false;
-            ch = e;
-        }
-        if (n >= cap - 1) tooLong = true;
-        else out[n++] = ch;
-    }
-    return false;
+    bool fits = false;
+    if (!walkString(s, out, cap, &fits)) return false;
+    if (!fits) out[0] = '\0';
+    return true;
 }
 
 // Read a non-negative JSON integer. Rejects an empty run of digits and anything

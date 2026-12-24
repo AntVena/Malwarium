@@ -51,9 +51,7 @@ void mergeEntry(std::vector<NetworkLedger::Entry>& all, const NetworkLedger::Ent
 }  // namespace
 
 bool NetworkLedger::load(const char* path) {
-    if (!path || path[0] == '\0') { path_[0] = '\0'; return false; }
-    std::strncpy(path_, path, sizeof(path_) - 1);
-    path_[sizeof(path_) - 1] = '\0';
+    if (!keepLedgerPath(path_, path)) return false;
 
     return loadLedgerFile(path_, entries_, readEntry, writeEntry, mergeEntry);
 }

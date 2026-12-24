@@ -21,6 +21,8 @@ int g_failures = 0;
 // pio test). Keep this in milestone order; add new gates here, not in main().
 #define MAL_RUN_ALL_GATES(RUN)              \
     /* T0–T2: pipeline + idle + STAT */    \
+    RUN(test_frame_inbox_keeps_the_newest) \
+    RUN(test_network_sightings_evict_across_a_clock_wrap) \
     RUN(test_sprite_roundtrip)              \
     RUN(test_asset_lookup_resolves_every_name) \
     RUN(test_oversized_cell_holds_a_row_stack) \

@@ -2,8 +2,8 @@
 //
 // Carries two formats over one radio: the HELLO beacon (core/net/peer_link.h), which
 // is broadcast and announces this device, and the 1v1 duel handshake
-// (core/net/pvp_link.h), which is unicast to one operator. Every received frame is
-// handed to the engine: Game::registerPeer for a beacon, Game::onPvpFrame for a duel
+// (core/net/pvp_link.h), which is unicast to one operator. Every received frame
+// waits for the main loop, which hands it to the engine: Game::registerPeer for a beacon, Game::onPvpFrame for a duel
 // frame, which owns the decoding, the snapshot, the roster and the session state.
 // Nothing here parses a payload or decides what a meeting or a duel is; this file is
 // the radio and nothing else. The two formats are told apart by their magic, so the
@@ -40,6 +40,7 @@
 
 #include "config.h"
 #include "core/app/game.h"
+#include "core/net/frame_inbox.h"
 #include "core/net/peer_link.h"
 #include "core/net/pvp_link.h"
 
@@ -123,6 +124,8 @@ public:
     void piggyback(uint32_t nowMs) {
 #if LINK_ENABLED
         if (!game_ || !game_->linkWanted()) return;
+        drainInbox();
+        drainDuelFrames();
         if (burstStartMs_ == 0 || nowMs - burstStartMs_ >= kBurstPeriodMs) {
             burstStartMs_ = nowMs;
             if (!espNowUp_) {
@@ -130,8 +133,6 @@ public:
                 if (!startEspNow()) return;
             }
             announce();
-            drainInbox();
-            drainDuelFrames();
             lastBeaconMs_ = nowMs;
             return;
         }
@@ -140,8 +141,6 @@ public:
         if (nowMs - burstStartMs_ < PEER_BURST_MS &&
             nowMs - lastBeaconMs_ >= PEER_BEACON_INTERVAL_MS) {
             announce();
-            drainInbox();
-            drainDuelFrames();
             lastBeaconMs_ = nowMs;
         }
 #else
@@ -153,6 +152,7 @@ public:
     // wants it). Idempotent; safe to call every loop.
     void ensureDown() {
 #if LINK_ENABLED
+        if (espNowUp_) drainInbox();   // whoever was heard since the last pass still counts
         stopEspNow();
         if (radioOn_) {
             WiFi.mode(WIFI_OFF);
@@ -238,23 +238,23 @@ private:
         }
     }
 
-    // Hand the engine every duel frame the radio buffered since the last loop.
+    // Hand the engine every frame the radio buffered since the last loop.
     //
-    // THE DEFERRAL IS THE POINT. onRecv runs in the WiFi task, and the duel state
-    // machine it feeds is not a small in-RAM note like a beacon sighting: it allocates
-    // combatants, switches the nav state, and pushes replies into an outbox the main
-    // loop is concurrently draining. Running that from another task races the main loop
-    // for both the outbox and the game state. So the callback only copies bytes, and
-    // every decision happens here, on the main loop, exactly like button input.
+    // THE DEFERRAL IS THE POINT. onRecv runs in the WiFi task, and what a frame leads to
+    // belongs to the main loop: a beacon can grow the roster the PEERS screen is walking
+    // and write it to the card, and a duel frame allocates combatants, switches the nav
+    // state and fills the outbox the main loop is draining. So the callback only copies
+    // bytes, and every decision happens here, exactly like button input.
     void drainInbox() {
         if (!game_) return;
-        while (inboxTail_ != inboxHead_) {
-            const Rx& r = inbox_[inboxTail_ % kInboxCap];
+        HelloInbox::Frame hello;
+        while (takeFrame(hellos_, &hello)) game_->registerPeer(hello.mac, hello.buf, hello.len);
+        DuelInbox::Frame r;
+        while (takeFrame(duels_, &r)) {
             Serial.printf("[pvp] rx type=%u len=%u from %02X:%02X\n",
                           static_cast<unsigned>(r.len > 5 ? r.buf[5] : 0),
                           static_cast<unsigned>(r.len), r.mac[4], r.mac[5]);
             game_->onPvpFrame(r.mac, r.buf, r.len);
-            ++inboxTail_;
         }
         // One line per transition, so a stalled handshake says which stage it died at
         // rather than going quiet.
@@ -272,52 +272,37 @@ private:
     }
 
     // ESP-NOW hands frames to a plain C callback with no user pointer, so the single
-    // live instance is routed through here. Runs in the WiFi task and does the least
-    // possible: a beacon is a decode plus two small in-RAM structures (with an SD
-    // write-through only on a genuinely new meeting), and a duel frame is copied
-    // verbatim for the main loop to deal with (drainInbox).
+    // live instance is routed through here. Runs in the WiFi task and only copies the
+    // frame for the main loop to deal with (drainInbox).
     //
-    // One callback, two formats, offered to both seams. Each decoder checks its own
-    // magic first and drops anything that isn't its format, so a beacon never reaches
-    // the duel state machine and a handshake frame never becomes a meeting: no length
-    // guessing or format sniffing needed here. (registerPeer's return value means "a
-    // NEW operator", not "this was a beacon", so it can't be used to short-circuit.)
+    // The two formats wait in two inboxes: beacons vastly outnumber duel frames, and a
+    // handshake must not be crowded out by them. Only our own duel magic or a beacon's
+    // exact size is worth a slot; the engine's decoders decide what a frame really is.
     static void onRecv(const uint8_t* mac, const uint8_t* data, int len) {
-        if (!instance_ || !instance_->game_ || len <= 0) return;
-        Game* g = instance_->game_;
+        if (!instance_ || len <= 0) return;
         const size_t n = static_cast<size_t>(len);
-        g->registerPeer(mac, data, n);
-        instance_->pushInbox(mac, data, n);
+        portENTER_CRITICAL(&instance_->mux_);
+        if (isPvpFrame(data, n)) instance_->duels_.push(mac, data, n);
+        else if (n == kPeerHelloSize) instance_->hellos_.push(mac, data, n);
+        portEXIT_CRITICAL(&instance_->mux_);
     }
 
-    // Copy one frame in for the main loop. Single producer (the WiFi task) and single
-    // consumer (drainInbox), so the two indices need no lock, only that each is
-    // written by one side. A full inbox drops the oldest-unread rather than blocking
-    // the radio; every duel frame is repeated on a timer, so a drop costs a retry.
-    void pushInbox(const uint8_t* mac, const uint8_t* data, size_t len) {
-        // Beacons vastly outnumber duel frames, so they are dropped on the magic here
-        // rather than at decode: otherwise every HELLO would burn an inbox slot and a
-        // trace line, burying the handshake it is supposed to make visible.
-        if (len > kPvpFrameCap || !isPvpFrame(data, len)) return;
-        Rx& r = inbox_[inboxHead_ % kInboxCap];
-        std::memcpy(r.mac, mac, 6);
-        std::memcpy(r.buf, data, len);
-        r.len = len;
-        ++inboxHead_;
-        if (inboxHead_ - inboxTail_ > kInboxCap) inboxTail_ = inboxHead_ - kInboxCap;
+    template <typename Inbox>
+    bool takeFrame(Inbox& from, typename Inbox::Frame* out) {
+        portENTER_CRITICAL(&mux_);
+        const bool got = from.take(out);
+        portEXIT_CRITICAL(&mux_);
+        return got;
     }
 
     // Deep enough for a whole handshake arriving inside one loop (a retrying peer can
-    // land an ACCEPT and a START back to back).
-    static constexpr uint32_t kInboxCap = 4;
-    struct Rx {
-        uint8_t mac[6] = {0};
-        uint8_t buf[kPvpFrameCap] = {0};
-        size_t len = 0;
-    };
-    Rx inbox_[kInboxCap];
-    volatile uint32_t inboxHead_ = 0;   // written by the WiFi task
-    volatile uint32_t inboxTail_ = 0;   // written by the main loop
+    // land an ACCEPT and a START back to back), and for a table of operators beaconing
+    // while one frame is painted.
+    using DuelInbox = FrameInbox<kPvpFrameCap, 4>;
+    using HelloInbox = FrameInbox<kPeerHelloSize, 8>;
+    DuelInbox duels_;
+    HelloInbox hellos_;
+    portMUX_TYPE mux_ = portMUX_INITIALIZER_UNLOCKED;   // held across every push and take
 
     static NetLink* instance_;
     bool radioOn_ = false;

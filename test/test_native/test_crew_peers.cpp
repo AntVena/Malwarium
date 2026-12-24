@@ -996,3 +996,35 @@ void test_operator_profile_rows_pack() {
     }
     CHECK(textWidth("* NO TITLE") <= kLineRoom);
 }
+
+// The radio's inbox keeps frames in order, gives up its oldest when it overflows, and
+// refuses what it could not hold whole.
+void test_frame_inbox_keeps_the_newest() {
+    FrameInbox<4, 3> in;
+    FrameInbox<4, 3>::Frame f;
+    const uint8_t mac[6] = {1, 2, 3, 4, 5, 6};
+    CHECK(!in.take(&f));
+    const uint8_t big[5] = {0};
+    in.push(mac, big, sizeof(big));
+    CHECK(!in.take(&f));
+    for (uint8_t i = 1; i <= 5; ++i) in.push(mac, &i, 1);
+    for (uint8_t want = 3; want <= 5; ++want) {
+        CHECK(in.take(&f));
+        CHECK(f.len == 1 && f.buf[0] == want && f.mac[5] == 6);
+    }
+    CHECK(!in.take(&f));
+}
+
+// The stalest network is the one evicted, on either side of the clock wrapping.
+void test_network_sightings_evict_across_a_clock_wrap() {
+    NetworkSightings s;
+    const uint32_t before = 0xFFFFFFFFu - 1000;
+    for (int i = 0; i < kNetVisibleCap; ++i)
+        s.noteInRange(i + 1, "n", i == 0 ? 50u : before);   // the first was just heard
+    s.noteInRange(999, "new", 60);
+    const NetworkSightings::Sighting* seen[kNetVisibleCap];
+    const int n = s.inRange(seen, kNetVisibleCap, 60);
+    bool first = false;
+    for (int i = 0; i < n; ++i) first |= seen[i]->key == 1;
+    CHECK(first);
+}

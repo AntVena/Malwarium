@@ -23,25 +23,6 @@ constexpr size_t kOffBody = kPvpHeaderSize;
 
 static_assert(kOffSession + 4 == kPvpHeaderSize, "header map must fill the header");
 
-void writeU16(uint8_t* out, uint16_t v) {
-    out[0] = static_cast<uint8_t>(v & 0xFF);
-    out[1] = static_cast<uint8_t>((v >> 8) & 0xFF);
-}
-
-uint16_t readU16(const uint8_t* in) {
-    return static_cast<uint16_t>(in[0] | (static_cast<uint16_t>(in[1]) << 8));
-}
-
-void writeU32(uint8_t* out, uint32_t v) {
-    for (int i = 0; i < 4; ++i) out[i] = static_cast<uint8_t>((v >> (8 * i)) & 0xFF);
-}
-
-uint32_t readU32(const uint8_t* in) {
-    uint32_t v = 0;
-    for (int i = 0; i < 4; ++i) v |= static_cast<uint32_t>(in[i]) << (8 * i);
-    return v;
-}
-
 // Lay the header down and return the offset the body starts at. Callers have already
 // checked `cap`.
 size_t writeHeader(uint8_t* out, PvpFrameType type, uint32_t session) {

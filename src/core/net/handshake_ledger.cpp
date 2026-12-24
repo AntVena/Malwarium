@@ -21,9 +21,7 @@ void mergeKey(std::vector<uint64_t>& all, uint64_t key) {
 }  // namespace
 
 bool HandshakeLedger::load(const char* path) {
-    if (!path || path[0] == '\0') { path_[0] = '\0'; return false; }
-    std::strncpy(path_, path, sizeof(path_) - 1);
-    path_[sizeof(path_) - 1] = '\0';
+    if (!keepLedgerPath(path_, path)) return false;
 
     const bool found = loadLedgerFile(path_, keys_, readKey, writeKey, mergeKey);
     keepNewest();

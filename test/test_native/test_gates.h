@@ -40,6 +40,7 @@
 #include "core/net/network_ledger.h"
 #include "core/net/pcap.h"
 #include "core/net/pcap_naming.h"
+#include "core/net/frame_inbox.h"
 #include "core/net/peer_ledger.h"
 #include "core/net/peer_link.h"
 #include "core/net/pvp_link.h"

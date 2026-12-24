@@ -30,16 +30,6 @@ constexpr size_t kOffFlagSecs = kOffFlagDigest + 4;
 
 static_assert(kOffFlagSecs + 1 == kPeerHelloSize, "field map must fill the frame");
 
-void writeU32(uint8_t* out, uint32_t v) {
-    for (int i = 0; i < 4; ++i) out[i] = static_cast<uint8_t>((v >> (8 * i)) & 0xFF);
-}
-
-uint32_t readU32(const uint8_t* in) {
-    uint32_t v = 0;
-    for (int i = 0; i < 4; ++i) v |= static_cast<uint32_t>(in[i]) << (8 * i);
-    return v;
-}
-
 constexpr uint8_t kFlagCrewRed = 0x01;
 
 }  // namespace
