@@ -246,12 +246,12 @@ void test_capture_badge_phases() {
 
     const uint8_t bssid[6] = {0xde, 0xad, 0xbe, 0xef, 0x00, 0x01};
     g.registerHandshake(bssid);                      // Armed -> Hot
-    CHECK(g.auditCapture().broadcasting());
+    CHECK(g.airwaves().capture().broadcasting());
     CHECK(g.captureBadge(buf, sizeof buf));
     CHECK(std::strncmp(buf, "HOT", 3) == 0);
 
     g.tick(kAuditHotBroadcastMs + kHeartbeatMs);     // Hot expires -> Cooldown
-    CHECK(!g.auditCapture().broadcasting());
+    CHECK(!g.airwaves().capture().broadcasting());
     CHECK(g.captureBadge(buf, sizeof buf));
     CHECK(std::strncmp(buf, "COOL", 4) == 0);        // the radio-off window
 

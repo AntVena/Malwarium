@@ -15,7 +15,7 @@ void Game::wipeDeviceProgress() {
     // handshake ledger is cleared, truncating its card file, because it is the dedup set
     // for the record's handshake count.
     player_.op = Operator{};
-    handshakeLedger_.clear();
+    air_.handshakes().clear();
     flag_.reset();                     // dropped unbanked: its SHAKE belonged to the old record
     homeFlag_.reset();
     achBanner_.clear();

@@ -57,13 +57,13 @@ void Game::captureHistory(SaveData& d) const {
 // The radio consents are the Settings record's (captureSettings). Capture persists as
 // intent only: hot/cooldown timers are runtime-only (no RTC).
 void Game::captureRadio(SaveData& d) const {
-    d.auditCaptureEnabled = auditCapture_.enabled() ? 1 : 0;   // v6
+    d.auditCaptureEnabled = air_.capture().enabled() ? 1 : 0;   // v6
 
     // v7: the real-radio SHAKES dedup ledger + the lifetime handshake count, so
     // unique-credit survives a reboot (never re-count on return). The card holds the
     // full rotating history; the save stores only the most-recent
     // kHandshakeDedupSaveCap keys as the card-less fallback (newest at the back).
-    const std::vector<uint64_t>& shakeKeys = handshakeLedger_.keys();
+    const std::vector<uint64_t>& shakeKeys = air_.handshakes().keys();
     const size_t keep = shakeKeys.size() < static_cast<size_t>(kHandshakeDedupSaveCap)
                             ? shakeKeys.size()
                             : static_cast<size_t>(kHandshakeDedupSaveCap);
@@ -110,13 +110,13 @@ void Game::restoreRadio(const SaveData& d) {
     // SM from the persisted intent. The hot/cooldown clock starts fresh (no RTC,
     // like Lockout): a reboot clears any in-flight PENALTY window. The 5/5 CSF
     // recovery window is the one exception (Pet::dying).
-    auditCapture_ = AuditCapture{};
-    auditCapture_.setEnabled(d.auditCaptureEnabled != 0, nowMs_);
+    air_.capture() = AuditCapture{};
+    air_.capture().setEnabled(d.auditCaptureEnabled != 0, nowMs_);
 
     // Audit SHAKES dedup ledger (v7), so a reboot never re-credits a handshake already
     // counted. A pre-v7 blob carries an empty ledger (dedup rebuilds from scratch
     // that session). (v33 dropped the NETS/seenBssids set; see save.h.)
-    handshakeLedger_.seed(d.seenHandshakeBssids);
+    air_.handshakes().seed(d.seenHandshakeBssids);
 
     // A held flag (v80) cannot resume its window, so the first tick banks it as a seal
     // would (flagTick).
@@ -180,7 +180,7 @@ void Game::restoreSettings(const SaveData& d) {
     // The escalating-audit invariant, normalized on load against the capture restoreRadio
     // armed: a save from before the single AuditMode control could hold capture-on with
     // scan-off. Capture depends on the scan, so pull the scan up to match.
-    if (auditCapture_.enabled()) settings_.setNetScan(true);
+    if (air_.capture().enabled()) settings_.setNetScan(true);
 }
 
 // The chosen background, validated rather than trusted: one the operator does not own is

@@ -9,28 +9,14 @@
 #include <cstdint>
 
 #include "core/app/game/screen_host.h"
-#include "core/content/content_crews.h"
 #include "core/device/platform.h"
+#include "core/net/airwaves.h"   // PeerRow
 #include "core/ui/layout.h"   // kLineH
 #include "core/ui/widgets.h"  // RowFocus
 
 namespace mal {
 
 class Framebuffer;
-
-// One row of the PEERS screen: an operator, live or remembered.
-struct PeerRow {
-    uint64_t key = 0;
-    const char* tag = "";
-    const char* petName = "";
-    const char* crewName = "";
-    uint8_t stage = 0;
-    uint8_t rank = 0;
-    CrewTeam team = CrewTeam::Blue;
-    bool live = false;      // in range right now (vs. remembered from before)
-    bool flag = false;      // live and advertising a held handshake flag
-    uint32_t timesMet = 0;
-};
 
 // One operator as every list of them draws it: tag, pet and crew, with the cursor when
 // focused. The right end of the tag line is the list's own.

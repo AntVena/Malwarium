@@ -107,7 +107,8 @@ public:
     // "nothing scheduled, use the default fallback".
     uint32_t msUntilRadioWake(uint32_t nowMs) const {
         if (!sniff_ || !game_) return UINT32_MAX;
-        return std::min(sniff_->msUntilNextSweep(nowMs), game_->msUntilLinkListen(nowMs));
+        return std::min(sniff_->msUntilNextSweep(nowMs),
+                        game_->airwaves().watch().msUntilListen(nowMs));
     }
 
     // Take the radio off the air regardless of what any consumer wants, sealing a
@@ -118,7 +119,7 @@ public:
     // not survive anyway. The opt-ins are untouched: a wake resolves them afresh.
     void standDown(uint32_t nowMs) {
         if (!game_ || !sniff_ || !capture_ || !ap_ || !link_ || !sta_) return;
-        game_->auditCapture().sealActive(nowMs);
+        game_->airwaves().capture().sealActive(nowMs);
         sta_->ensureDown();
         ap_->ensureDown();
         link_->ensureDown();
@@ -133,8 +134,8 @@ private:
     // timer). Seal a live/armed capture before it drains the pack; keeps the
     // toggle intent so it re-arms when charged.
     void guardBattery(uint32_t nowMs) {
-        if (!batteryOkForCapture() && game_->auditCapture().capturing()) {
-            game_->auditCapture().sealActive(nowMs);
+        if (!batteryOkForCapture() && game_->airwaves().capture().capturing()) {
+            game_->airwaves().capture().sealActive(nowMs);
 #if MAL_NET_CAPTURE
             if (!loggedBattSeal_) {
                 Serial.println("[cap] battery low -> capture sealed");
@@ -195,7 +196,7 @@ private:
         claims.link = link_->wants();
         claims.capture = capture_->wants();
         claims.scan = sniff_->wants(nowMs);
-        claims.sweepAsked = game_->scanSweepAsked();
+        claims.sweepAsked = game_->airwaves().networks().sweepAsked();
         claims.linkWindow = link_->windowOpen(nowMs);
         return chooseRadioOwner(claims, game_->deviceStatus().powerStatus());
     }

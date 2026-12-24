@@ -19,27 +19,6 @@ const char* rollNetworkDiscoveryCacheId(int roll) {
     return roll < kNetDiscoveryCacheCommonPct ? "sealed_cache_common"
                                                : "sealed_cache_uncommon";
 }
-// Packs a 6-byte BSSID into the same 48-bit key every dedup ledger in this unit
-// uses (networkLedger_, handshakeLedger_).
-uint64_t packBssid(const uint8_t* bssid) {
-    uint64_t key = 0;
-    for (int i = 0; i < 6; ++i) key = (key << 8) | bssid[i];
-    return key;
-}
-// Display names are capped well under the pending-queue's 32-byte SSID
-// headroom so every WifiEvent::discoveryLine template (game_net.cpp resolution
-// below) fits its 40-char buffer even for a max-length real SSID.
-constexpr size_t kDisplayNameCap = 18;
-void formatDisplayName(const uint8_t* bssid, const char* ssid, char* out, size_t cap) {
-    const size_t effCap = cap < kDisplayNameCap ? cap : kDisplayNameCap;
-    if (ssid && ssid[0] != '\0') {
-        std::strncpy(out, ssid, effCap - 1);
-        out[effCap - 1] = '\0';
-    } else {
-        // Hidden/no-SSID network: a short label from the BSSID's last 3 bytes.
-        std::snprintf(out, effCap, "NET-%02X%02X%02X", bssid[3], bssid[4], bssid[5]);
-    }
-}
 }  // namespace
 
 const char* rollHandshakeCaptureCacheId(int roll) {
@@ -70,14 +49,14 @@ void Game::startWifiEvent() {
     // between fall through to the ordinary sub-outcome below, so the walk's event
     // density is the same either way.
     if (ev.discovery == NetDiscovery::None &&
-        networkSightings_.emptyStreak() % kNetDiscoveryEmptyGuardianStrikes == 0) {
+        air_.networks().emptyStreak() % kNetDiscoveryEmptyGuardianStrikes == 0) {
         startShiboleet();
         return;
     }
 
     // broadcasting() is the only path into AuditPhase::Hot (registerHandshake →
     // noteHandshake), so a pcap is the sole thing that can wake a guardian.
-    ev.rollOutcome(rollD100(), auditCapture_.broadcasting());
+    ev.rollOutcome(rollD100(), air_.capture().broadcasting());
     wifi_ = ev;
     show(Nav::Wifi);
 }
@@ -144,9 +123,9 @@ void Game::setNetScanEnabled(bool on) {
     // Capture depends on the discovery scan, so turning scan OFF also seals/disarms
     // capture: the escalating Off<Scan<Capture ladder can never sit in a
     // scan-off/capture-on state (see AuditMode).
-    const bool disarmCapture = !on && auditCapture_.enabled();
+    const bool disarmCapture = !on && air_.capture().enabled();
     if (!settings_.setNetScan(on) && !disarmCapture) return;
-    if (disarmCapture) auditCapture_.setEnabled(false, nowMs_);
+    if (disarmCapture) air_.capture().setEnabled(false, nowMs_);
     markSaveDirty();   // an authorized-use choice: persist it (save v5/v6)
 }
 
@@ -154,9 +133,9 @@ void Game::setAuditCaptureEnabled(bool on) {
     // Capture implies scan: arming capture also arms the scan it feeds off (needed
     // for the SSID names + the NETS breadth the capture rides on).
     const bool armScan = on && !settings_.netScan;
-    if (auditCapture_.enabled() == on && !armScan) return;
+    if (air_.capture().enabled() == on && !armScan) return;
     if (armScan) settings_.setNetScan(true);
-    auditCapture_.setEnabled(on, nowMs_);
+    air_.capture().setEnabled(on, nowMs_);
     markSaveDirty();   // authorized-use opt-in: persist the toggle (save v5/v6)
 }
 
@@ -174,103 +153,43 @@ void Game::setApEnabled(bool on) {
 }
 
 bool Game::registerNetwork(const uint8_t* bssid, const char* ssid) {
-    // Scan-time: refresh the in-range snapshot, then queue the sighting for the EXPL
-    // Wi-Fi event to resolve later (resolveNetworkDiscovery, below). No XP/reward/
-    // log/SD access here, and no dedup against the SD ledger's full history either
-    // (that check is deliberately deferred to explore-time, see game.h).
-    const uint64_t key = packBssid(bssid);
-    char name[33];
-    formatDisplayName(bssid, ssid, name, sizeof(name));
-
-    // --- The in-range snapshot (what the CREW picker reads) -------------------
-    // Every sighting lands here, dups included: a network the radio keeps hearing
-    // must keep reading as in-range no matter what the reward queue is doing.
-    const bool arrived = networkSightings_.noteInRange(key, name, nowMs_);
-    if (flag_ && flag_->bssid == key) flag_->seenThisSweep = true;
-    if (arrived) {
-        // An egg can't explore (no EXPL event ever runs), so a network COMING INTO
-        // RANGE is the only hatch-accelerating signal it gets. Keyed off the
-        // snapshot rather than the reward queue so a network that simply stays in
-        // range accelerates once on arrival, not once per sweep.
-        accelerateEggHatch(kBootHatchNetworkAccelMs);
-    }
-
-    // --- The reward queue (what an EXPL Wi-Fi event will pay out) -------------
-    return networkSightings_.queue(key, name);
-}
-
-int Game::visibleNetworkCount() const { return networkSightings_.inRangeCount(nowMs_); }
-
-void Game::loadNetworkLedger(const char* path) {
-    networkLedger_.load(path);
-}
-
-void Game::loadHandshakeLedger(const char* path) {
-    handshakeLedger_.load(path);
+    const NetworkHeard heard = air_.hearNetwork(bssid, ssid, nowMs_);
+    if (flag_ && flag_->bssid == packBssid(bssid)) flag_->seenThisSweep = true;
+    // An egg can't explore, so a network coming into range is the only thing it hears that
+    // speeds its hatch. Once per arrival, not once per sweep.
+    if (heard.arrived) accelerateEggHatch(kBootHatchNetworkAccelMs);
+    return heard.queued;
 }
 
 void Game::resolveNetworkDiscovery(WifiEvent& ev) {
-    NetworkSightings::Sighting picked;
-    if (!networkSightings_.popPending(&picked)) {
-        // No penalty. A dry queue costs the pet nothing. An empty area is not the pet's
-        // fault, and a Happiness tax would drain a long unattended walk. The streak is
-        // still counted, because startWifiEvent reads it to decide when the guardian
-        // appears: the beat that costs nothing is the beat that summons.
-        return;
+    const NetworkFound found = air_.takeNextNetwork();
+    const char* name = found.network.name;
+    const auto say = [&ev](const char* line, const char* network) {
+        std::snprintf(ev.discoveryLine, sizeof(ev.discoveryLine), line, network);
+    };
+    ev.discovery = found.kind;
+    switch (found.kind) {
+        // An empty area is not the pet's fault, so it costs nothing: a Happiness tax would
+        // drain a long unattended walk. startWifiEvent reads the streak of these.
+        case NetDiscovery::None: return;
+        // Its home turf: no reward, which nudges the walk toward somewhere else.
+        case NetDiscovery::HomeTurf: say("TIRED OF %s...", name); return;
+        case NetDiscovery::New:
+            // The only source of Hacker Rank XP and of the discovery cache.
+            ++player_.op.networksSeen;
+            checkHackerRankUp();
+            takeFoundCache(rollNetworkDiscoveryCacheId(rollD100()));
+            lcgAdvance(rng_);
+            say((rng_ >> 16) % 2 == 0 ? "ADMIRING %s" : "ENVIES %s'S BANDWIDTH", name);
+            cueEmote(Emote::Question);
+            break;
+        case NetDiscovery::Fond:
+            addCombatXp(kNetDiscoveryFondXpAmount);
+            say("FONDLY REMEMBERS %s", name);
+            break;
     }
-
-
-    NetworkLedger::Entry existing;
-    if (!networkLedger_.lookup(picked.key, &existing)) {
-        // New: the only source of Hacker Rank XP and the Sealed-Cache discovery
-        // reward.
-        networkLedger_.recordNew(picked.key, picked.name);
-        ++player_.op.networksSeen;
-        // (Hatch acceleration already fired when this sighting was queued, in
-        // registerNetwork: see its comment.)
-        checkHackerRankUp();
-        player_.pet.model.setHappiness(player_.pet.model.happiness() +
-                                       kNetDiscoveryFoundHappyBonus);
-
-        takeFoundCache(rollNetworkDiscoveryCacheId(rollD100()));
-
-        lcgAdvance(rng_);
-        if ((rng_ >> 16) % 2 == 0)
-            std::snprintf(ev.discoveryLine, sizeof(ev.discoveryLine),
-                         "ADMIRING %s", picked.name);
-        else
-            std::snprintf(ev.discoveryLine, sizeof(ev.discoveryLine),
-                         "ENVIES %s'S BANDWIDTH", picked.name);
-        ev.discovery = NetDiscovery::New;
-        cueEmote(Emote::Question);
-        markSaveDirty();
-        return;
-    }
-
-    // Repeat: familiar (outside your top favorites, still feeds the pet) vs.
-    // home-turf (inside them: flat, no reward, nudges toward variety). The
-    // top-N check must run before recordSeenAgain. This visit's count is about
-    // to grow, and checking after would defeat the "was this occasional UNTIL
-    // NOW" question for a network sitting exactly at the boundary.
-    const bool wasHomeTurf =
-        networkLedger_.inTopN(picked.key, kNetDiscoveryTopFavoritesCount);
-    networkLedger_.recordSeenAgain(picked.key, picked.name);
-    if (wasHomeTurf) {
-        std::snprintf(ev.discoveryLine, sizeof(ev.discoveryLine),
-                     "TIRED OF %s...", picked.name);
-        ev.discovery = NetDiscovery::HomeTurf;
-        return;
-    }
-    addCombatXp(kNetDiscoveryFondXpAmount);
     player_.pet.model.setHappiness(player_.pet.model.happiness() + kNetDiscoveryFoundHappyBonus);
-    std::snprintf(ev.discoveryLine, sizeof(ev.discoveryLine),
-                 "FONDLY REMEMBERS %s", picked.name);
-    ev.discovery = NetDiscovery::Fond;
     markSaveDirty();
-}
-
-bool Game::handshakeAlreadyCaptured(const uint8_t* bssid) const {
-    return handshakeLedger_.contains(packBssid(bssid));
 }
 
 bool Game::registerHandshake(const uint8_t* bssid) {
@@ -280,10 +199,10 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     // known network (walking home past the same AP) never re-credits. At the ledger
     // cap the oldest BSSID rotates out (handshake_ledger.h), so a long walk keeps
     // crediting fresh captures instead of going dead.
-    const bool opensFlag = auditCapture_.armed() && !flag_;
-    auditCapture_.noteHandshake(nowMs_);
+    const bool opensFlag = air_.capture().armed() && !flag_;
+    air_.capture().noteHandshake(nowMs_);
     const uint64_t key = packBssid(bssid);
-    if (!handshakeLedger_.insert(key)) return false;  // already credited this AP
+    if (!air_.handshakes().insert(key)) return false;  // already credited this AP
     // The SHAKE waits for the flag to bank (game_flag.cpp). The ledger entry does not,
     // so a flag lost in a duel can never be captured again for credit.
     if (opensFlag) openFlag(key, FlagSource::Capture);
@@ -294,6 +213,5 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     markSaveDirty();
     return true;
 }
-
 
 }  // namespace mal

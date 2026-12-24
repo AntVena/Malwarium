@@ -317,7 +317,7 @@ void test_wifi_discovery_kind() {
     // repeat visit is merely fond: a smaller reward, and a smaller bite.
     const uint64_t key = 0x02'00'00'00'00'01ull;
     for (int i = 0; i < kNetDiscoveryTopFavoritesCount + 2; ++i)
-        g.rememberNetwork(key + 0x100ull * (i + 1), "NEIGHBOUR", 20 + i);
+        g.airwaves().rememberNetwork(key + 0x100ull * (i + 1), "NEIGHBOUR", 20 + i);
     queueAndReachWifiEvent(g, bssid, "THE_PROMISED_LAN");
     CHECK(g.wifiEvent()->discovery == Game::NetDiscovery::Fond);
     resolveWifiEventToIdle(g);

@@ -62,7 +62,7 @@ public:
     bool wants(uint32_t nowMs) const {
 #if NET_SNIFF_ENABLED
         return game_ && game_->radioScanWanted() &&
-               sweeps_.wantsRadio(nowMs, game_->scanSweepAsked());
+               sweeps_.wantsRadio(nowMs, game_->airwaves().networks().sweepAsked());
 #else
         (void)nowMs;
         return false;
@@ -76,7 +76,7 @@ public:
     uint32_t msUntilNextSweep(uint32_t nowMs) const {
 #if NET_SNIFF_ENABLED
         if (!game_ || !game_->radioScanWanted()) return UINT32_MAX;
-        return sweeps_.msUntilNext(nowMs, game_->scanSweepAsked());
+        return sweeps_.msUntilNext(nowMs, game_->airwaves().networks().sweepAsked());
 #else
         (void)nowMs;
         return UINT32_MAX;
@@ -105,7 +105,7 @@ public:
             if (got == SweepResult::Waiting) return;
             if (got == SweepResult::GaveUp) {
                 WiFi.scanDelete();
-                game_->noteScanSweepFailed();
+                game_->airwaves().networks().clearSweepAsk();
                 return;
             }
 
@@ -127,7 +127,7 @@ public:
             return;
         }
 
-        if (sweeps_.due(nowMs, game_->scanSweepAsked())) {
+        if (sweeps_.due(nowMs, game_->airwaves().networks().sweepAsked())) {
             // async = true (non-blocking), show_hidden = false (passive discovery).
             WiFi.scanNetworks(true, false);
             sweeps_.begin(nowMs);

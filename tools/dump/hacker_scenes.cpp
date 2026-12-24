@@ -153,8 +153,8 @@ void holdBulkOpen(Session& session) {
 // card's filled state).
 void seedCrew(Session& session) {
     Game& game = session.game;
-    game.rememberNetwork(kHomeRouter, "HOME_ROUTER", 12);
-    game.rememberNetwork(0x0066778899AAull, "CAFE_GUEST", 3);
+    game.airwaves().rememberNetwork(kHomeRouter, "HOME_ROUTER", 12);
+    game.airwaves().rememberNetwork(0x0066778899AAull, "CAFE_GUEST", 3);
     const uint8_t heard[6] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x55};
     game.registerNetwork(heard, "HOME_ROUTER");    // history + in range now
     const uint8_t fresh[6] = {0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F};

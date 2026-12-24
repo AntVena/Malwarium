@@ -15,11 +15,8 @@
 // stretch this screen raises it for), so a device with LINK off neither sends nor
 // listens, and opening this screen is the explicit act that turns it on.
 //
-// Two sources feed one list, and keeping them apart is the point: peerSightings_ is
-// what the radio can hear this second, peerLedger_ is everyone ever met. A LIVE row
-// renders from the snapshot's fresh HELLO, so it shows what someone is raising
-// right now; a remembered row renders from the roster's last-meeting copy. The
-// merge (peerRows) is what the screen (PeersScreen) draws, with live peers first.
+// Who is in range and who has ever been met are Airwaves' (core/net/airwaves.h), and so is
+// the one list the screens draw from both.
 //
 // Everything but the key and the meeting tally is UNAUTHENTICATED (peer_link.h):
 // it is what a device in range claimed about itself, sanitized but never verified.
@@ -57,7 +54,7 @@ void Game::buildPeerHello(PeerHello* out) const {
     // wrapping a rank-260 operator back to 4.
     h.rank = static_cast<uint8_t>(std::min(player_.op.hackerRank, 255));
 
-    if (flag_ && auditCapture_.broadcasting()) {
+    if (flag_ && air_.capture().broadcasting()) {
         h.flagNonce = flag_->nonce;
         h.flagDigest = flagDigest(flag_->bssid, flag_->nonce);
         h.flagSecs = static_cast<uint8_t>(std::min<uint32_t>(heldFlagSecs(), 255));
@@ -68,71 +65,17 @@ void Game::buildPeerHello(PeerHello* out) const {
 // --- Hearing -----------------------------------------------------------------
 
 bool Game::registerPeer(const uint8_t* mac, const uint8_t* payload, size_t len) {
-    if (!mac) return false;
     PeerHello hello;
-    // A frame that fails to decode is simply not a peer: wrong magic, a protocol
-    // version this build can't lay out, or a truncated payload. Dropped silently,
-    // because anything in range can transmit and a bad frame is noise.
-    if (!decodePeerHello(payload, len, &hello)) return false;
-
-    const uint64_t key = packPeerKey(mac);
-    if (key == 0) return false;
-
-    // The snapshot takes every beacon; the roster only takes the arrival edge. That
-    // split makes timesMet count meetings: a device parked next to this one beacons
-    // once a second and must still read as one encounter.
-    if (!peerSightings_.note(key, hello, nowMs_)) return false;
-
-    const bool firstEver = peerLedger_.record(key, hello);
+    const PeerHeard heard = air_.hearPeer(mac, payload, len, nowMs_, &hello);
+    if (heard == PeerHeard::NotAPeer || heard == PeerHeard::StillHere) return false;
     log_.push(LogEventType::ItemGained, hello.tag[0] ? hello.tag : "UNKNOWN OP");
     dirty_ = true;
-    return firstEver;
+    return heard == PeerHeard::MetNew;
 }
-
-void Game::loadPeerLedger(const char* path) { peerLedger_.load(path); }
 
 void Game::meetPeer(uint64_t key, const PeerHello& hello) {
-    // Both halves, which is what a real beacon does (registerPeer above): a peer
-    // standing in front of you is in range AND has now been met.
-    peerSightings_.note(key, hello, nowMs_);
-    peerLedger_.record(key, hello);
+    air_.meetPeer(key, hello, nowMs_);
     dirty_ = true;
-}
-
-int Game::livePeerCount() const { return peerSightings_.inRangeCount(nowMs_); }
-
-// --- The merged list ---------------------------------------------------------
-
-int Game::peerRows(PeerRow* rows, int max) const {
-    if (!rows || max <= 0) return 0;
-    int n = 0;
-
-    // Live first, straight from the snapshot: these rows show what the operator is
-    // raising now, which is why the snapshot keeps the full HELLO.
-    const PeerSightings::Sighting* live[kPeerVisibleCap];
-    const int liveN = peerSightings_.inRange(live, kPeerVisibleCap, nowMs_);
-    for (int i = 0; i < liveN && n < max; ++i) {
-        const PeerSightings::Sighting& p = *live[i];
-        PeerLedger::Entry known;
-        const uint32_t met = peerLedger_.lookup(p.key, &known) ? known.timesMet : 1;
-        rows[n++] = {p.key,         p.hello.tag,     p.hello.petName,
-                     p.hello.crewName, p.hello.stage, p.hello.rank,
-                     p.hello.team,     true,          p.hello.hasFlag(), met};
-    }
-
-    // Then everyone else ever met, from the roster's last-meeting copy. Skipping the
-    // ones already emitted above keeps a live operator to a single row rather than
-    // listing them twice with stale data underneath.
-    for (const auto& e : peerLedger_.entries()) {
-        if (n >= max) break;
-        bool alreadyLive = false;
-        for (int i = 0; i < n; ++i)
-            if (rows[i].key == e.key) { alreadyLive = true; break; }
-        if (alreadyLive) continue;
-        rows[n++] = {e.key,   e.tag,  e.petName, e.crewName, e.stage,
-                     e.rank,  e.team, false, false,      e.timesMet};
-    }
-    return n;
 }
 
 }  // namespace mal

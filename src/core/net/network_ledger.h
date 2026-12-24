@@ -24,7 +24,7 @@ namespace mal {
 class NetworkLedger {
 public:
     struct Entry {
-        uint64_t key = 0;       // packed 48-bit BSSID (see Game::registerNetwork)
+        uint64_t key = 0;       // packed 48-bit BSSID (packBssid)
         char name[33] = {0};    // SSID, or a BSSID-derived fallback label
         uint32_t count = 0;     // times this network has been credited (>=1)
     };
@@ -51,9 +51,7 @@ public:
     // `key`'s (ties all qualify). False if `key` isn't known.
     bool inTopN(uint64_t key, int n) const;
 
-    // Every known network, in insertion order. The CREW screen's home-network
-    // picker (Game::crewNetworkRows) enumerates this to offer the operator the
-    // networks their pet has actually walked past.
+    // Every known network, in insertion order.
     const std::vector<Entry>& entries() const { return entries_; }
 
     size_t size() const { return entries_.size(); }

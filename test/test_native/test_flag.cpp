@@ -124,7 +124,7 @@ void test_flag_banks_early_without_the_bonus() {
         g.noteScanSweepDone();                   // one miss
         g.tick(2000);
         CHECK(g.flagRun());
-        g.noteScanSweepFailed();                // a failed sweep proves nothing
+        g.airwaves().networks().clearSweepAsk();                // a failed sweep proves nothing
         g.noteScanSweepDone();                   // the second miss in a row
         g.tick(3000);
         CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 1 &&
@@ -226,8 +226,8 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         Game& winner = challengerWins ? c.b : c.a;
         Game& loser = challengerWins ? c.a : c.b;
         CHECK(winner.flagRun() && winner.flagRun()->bssid == apKey());
-        CHECK(winner.auditCapture().broadcasting());
-        CHECK(!loser.flagRun() && !loser.auditCapture().broadcasting());
+        CHECK(winner.airwaves().capture().broadcasting());
+        CHECK(!loser.flagRun() && !loser.airwaves().capture().broadcasting());
         CHECK(loser.operatorRecord().cant.flagLocked(apKey(), loser.lifetimeUptimeMs()));
         CHECK(c.a.operatorRecord().cant.handshakesSeen == 0 &&
               c.b.operatorRecord().cant.handshakesSeen == 0);
@@ -337,7 +337,7 @@ void test_responsive_link_guards_the_home_network() {
     b.setLinkMode(LinkMode::Responsive);
     b.tick(1000);
     CHECK(!b.linkForegroundWanted());                // no home network, nothing to guard
-    CHECK(b.msUntilLinkListen(1000) == UINT32_MAX);
+    CHECK(b.airwaves().watch().msUntilListen(1000) == UINT32_MAX);
 
     b.setHomeNetwork(apKey() + 1, "OTHER");
     uint32_t t = 2000, listened = 0;
@@ -360,7 +360,7 @@ void test_responsive_link_guards_the_home_network() {
     b.tick(t += 100);
     CHECK(b.homeFlag() && b.homeFlag()->holder == packPeerKey(kMacA));
     CHECK(b.linkWanted());                           // awake: it can be seen now
-    CHECK(!b.auditCapture().enabled() && !b.settingsRecord().netScan);
+    CHECK(!b.airwaves().capture().enabled() && !b.settingsRecord().netScan);
     CHECK(b.takeScreenWake() && !b.takeScreenWake());   // sound is off, and it still wakes
     b.onButton(chordAC());                           // the alert's own way in
     CHECK(b.linkScreenOpen());
@@ -387,9 +387,9 @@ void test_flag_holder_stays_reachable() {
     captureFlag(g, 1000);
     CHECK(!g.linkForegroundWanted());                // LINK off: no consent, no chase
     g.setLinkMode(LinkMode::On);
-    CHECK(g.linkForegroundWanted() && !g.scanSweepAsked());
+    CHECK(g.linkForegroundWanted() && !g.airwaves().networks().sweepAsked());
     g.tick(1000 + kFlagSweepMs);
-    CHECK(g.scanSweepAsked());
+    CHECK(g.airwaves().networks().sweepAsked());
 }
 
 // A flag challenge for a flag the holder no longer has, or with a proof for another

@@ -24,7 +24,7 @@
 // passive scan.
 //
 // BATTERY: the radio is the dominant draw and promiscuous RX keeps it hot
-// continuously. This owner is powered ONLY while auditCapture_.capturing(); the
+// continuously. This owner is powered ONLY while AuditCapture::capturing(); the
 // SM's arm-window bounds a listen session, the arbiter's low-battery guard seals
 // it, and the RX callback filters to DATA frames + enqueues only EAPOL so the SD
 // write burst per session is tiny (a handful of small frames, flushed on seal).
@@ -85,7 +85,7 @@ public:
     // its handshake and holds a flag, which needs the scan (to see whether the network
     // is still in sight) and the ambient LINK beacon that rides it (game_flag.cpp).
     bool wants() const {
-        return game_ && game_->auditCapture().armed();
+        return game_ && game_->airwaves().capture().armed();
     }
 
     // Run one capture step, ASSUMING the arbiter granted this owner the radio.
@@ -204,7 +204,7 @@ private:
             // ledger, which is what stops a repeat walk past a known AP from minting
             // another .pcap.
             const CaptureTarget::Frame frame =
-                target_.take(local.bssid, game_->handshakeAlreadyCaptured(local.bssid));
+                target_.take(local.bssid, game_->airwaves().handshakeHeld(local.bssid));
             if (frame == CaptureTarget::Frame::Ignored) continue;
             if (frame == CaptureTarget::Frame::First) openSessionFor(local.bssid);
 

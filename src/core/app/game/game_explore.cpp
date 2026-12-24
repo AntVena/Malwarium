@@ -38,7 +38,7 @@ void Game::armWalk(ExploreWalk walk) {
     // badge appears and the tick auto-steps from Idle.
     walk_ = walk;
     // A drought from an earlier walk must not summon on this walk's first miss.
-    networkSightings_.resetEmptyStreak();
+    air_.networks().resetEmptyStreak();
     show(Nav::Idle);
     autoArmBackupShield(kRigRowAutoBackup);
     markSaveDirty();

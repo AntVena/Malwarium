@@ -187,7 +187,7 @@ bool Game::pvpChallenge(uint64_t key) {
     }
     // Only someone actually in range: a duel needs both devices powered and present,
     // and a remembered peer is neither.
-    const PeerHello* live = peerSightings_.find(key, nowMs_);
+    const PeerHello* live = air_.peers().find(key, nowMs_);
     if (!live) return false;
 
     uint8_t mac[6];
@@ -473,7 +473,7 @@ void Game::startPvpBattle() {
     const PvpFighter& guest = p.host ? p.remote : p.local;
     fight_ = Fight::started(FightCaller::Duel);
     fight_.introLeft = kDuelIntroSteps;
-    if (const PeerHello* h = peerSightings_.find(p.peerKey, nowMs_)) {
+    if (const PeerHello* h = air_.peers().find(p.peerKey, nowMs_)) {
         std::snprintf(p.peerCrew, sizeof(p.peerCrew), "%s", h->crewName);
         p.peerTeam = h->team;
     }
@@ -568,7 +568,7 @@ int Game::pvpChallengeableKeys(uint64_t* out, int max) const {
     // Live peers only. A remembered operator cannot be challenged: a duel needs
     // both devices powered, present, and on the same rendezvous channel.
     const PeerSightings::Sighting* live[kPeerVisibleCap];
-    const int n = peerSightings_.inRange(live, std::min(max, kPeerVisibleCap), nowMs_);
+    const int n = air_.peers().inRange(live, std::min(max, kPeerVisibleCap), nowMs_);
     for (int i = 0; i < n; ++i) out[i] = live[i]->key;
     return n;
 }

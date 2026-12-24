@@ -117,7 +117,7 @@ static void makeHot(Game& g) {
     g.setAuditCaptureEnabled(true);                  // -> Armed
     const uint8_t bssid[6] = {0xde, 0xad, 0xbe, 0xef, 0x00, 0x01};
     g.registerHandshake(bssid);                      // Armed -> Hot
-    CHECK(g.auditCapture().broadcasting());
+    CHECK(g.airwaves().capture().broadcasting());
 }
 
 // Awakened guardian routes straight into the shared wild-combat path with LIVE
@@ -130,7 +130,7 @@ void test_wifi_awakened_guardian_enters_combat() {
     Game g{StartMode::Hatched};
     makeHot(g);
     walkToWifiOutcome(g, Game::WifiOutcome::AwakenedGuardian);
-    CHECK(g.auditCapture().broadcasting());          // still hot at the decision point
+    CHECK(g.airwaves().capture().broadcasting());          // still hot at the decision point
     CHECK(g.nav() == Game::Nav::Wifi);
     CHECK(g.wifiEvent()->outcome == Game::WifiOutcome::AwakenedGuardian);
     g.onButton(press(Button::B));
@@ -210,12 +210,12 @@ void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
 // combats reached separately are the expected majority path, not our concern here.)
 void test_wifi_never_awakens_when_not_hot() {
     Game g{StartMode::Hatched};
-    CHECK(!g.auditCapture().broadcasting());         // not hot: no capture done
+    CHECK(!g.airwaves().capture().broadcasting());         // not hot: no capture done
     int wifiEvents = 0;
     for (int k = 0; k < 80 && wifiEvents < 40; ++k) {
         walkToWifiEvent(g);                          // robust: reaches a Wi-Fi screen
         if (g.nav() != Game::Nav::Wifi) break;       // search exhausted (shouldn't happen)
-        CHECK(!g.auditCapture().broadcasting());     // still not hot
+        CHECK(!g.airwaves().capture().broadcasting());     // still not hot
         CHECK(g.wifiEvent()->outcome != Game::WifiOutcome::AwakenedGuardian);
         ++wifiEvents;
         g.onButton(press(Button::B));                // a peaceful outcome -> back to idle

@@ -10,6 +10,11 @@
 
 // --- Hacker CREW: membership, the home-network gate, and the crew Exploit -------
 
+static int peersInRange(const Game& g) {
+    uint64_t keys[kPeerVisibleCap];
+    return g.pvpChallengeableKeys(keys, kPeerVisibleCap);
+}
+
 // The crew Exploit's negation charges absorb whole attacks, exactly `magnitude` of
 // them, and are spent BEFORE a passive one-shot (RAID Mirror) so the passive stays
 // held for afterwards.
@@ -414,7 +419,7 @@ void test_crew_exploit_descriptions_resolve_and_fit() {
 // apart from its neighbours' APs.
 void test_crew_picker_offers_networks_in_range() {
     Game g{StartMode::Hatched};
-    g.rememberNetwork(0x00AAAAAAAAAAull, "WALKED_PAST", 7);   // history only
+    g.airwaves().rememberNetwork(0x00AAAAAAAAAAull, "WALKED_PAST", 7);   // history only
 
     Game::CrewNetRow rows[kNetVisibleCap];
     CHECK(g.crewNetworkRows(rows, kNetVisibleCap) == 0);   // walked past != in range now
@@ -446,7 +451,8 @@ void test_crew_picker_unaffected_by_saturated_reward_queue() {
                               static_cast<uint8_t>(i >> 8), static_cast<uint8_t>(i)};
         g.registerNetwork(m, "BACKLOG");
     }
-    CHECK(g.networkSightings().pendingCount() == kPendingNetworkQueueCap);   // full, nothing resolved
+    // full, nothing resolved
+    CHECK(g.airwaves().networks().pendingCount() == kPendingNetworkQueueCap);
 
     const uint8_t home[6] = {0x10, 0x20, 0x30, 0x40, 0x50, 0x60};
     g.registerNetwork(home, "HOME_WIFI");
@@ -469,11 +475,9 @@ void test_crew_picker_drops_networks_out_of_range() {
     g.registerNetwork(ap, "NEIGHBOUR");
     Game::CrewNetRow rows[kNetVisibleCap];
     CHECK(g.crewNetworkRows(rows, kNetVisibleCap) == 1);
-    CHECK(g.visibleNetworkCount() == 1);
 
     g.tick(t += kNetVisibleFreshMs + 1);                    // stopped hearing it
     CHECK(g.crewNetworkRows(rows, kNetVisibleCap) == 0);
-    CHECK(g.visibleNetworkCount() == 0);
 
     g.registerNetwork(ap, "NEIGHBOUR");                     // back in range
     CHECK(g.crewNetworkRows(rows, kNetVisibleCap) == 1);
@@ -501,9 +505,9 @@ void test_register_peer_counts_encounters_not_frames() {
     CHECK(makePeerFrame(hello, frame) == kPeerHelloSize);
 
     CHECK(g.registerPeer(mac, frame, kPeerHelloSize));      // true == a new operator
-    CHECK(g.livePeerCount() == 1);
+    CHECK(peersInRange(g) == 1);
     PeerLedger::Entry e;
-    CHECK(g.peerLedger().lookup(packPeerKey(mac), &e));
+    CHECK(g.airwaves().roster().lookup(packPeerKey(mac), &e));
     CHECK(e.timesMet == 1);
 
     // Ten more beacons across the encounter: still one meeting, still one row.
@@ -511,19 +515,19 @@ void test_register_peer_counts_encounters_not_frames() {
         g.tick(t += 1000);
         CHECK(!g.registerPeer(mac, frame, kPeerHelloSize));  // false == already known
     }
-    CHECK(g.peerLedger().lookup(packPeerKey(mac), &e));
+    CHECK(g.airwaves().roster().lookup(packPeerKey(mac), &e));
     CHECK(e.timesMet == 1);                                  // ...one encounter
-    CHECK(g.peerLedger().size() == 1);
+    CHECK(g.airwaves().roster().size() == 1);
 
     // They walk away: the snapshot ages them out, so the room is empty again.
     g.tick(t += kPeerVisibleFreshMs + 1);
-    CHECK(g.livePeerCount() == 0);
+    CHECK(peersInRange(g) == 0);
 
     // ...and come back later. THAT is meeting them a second time.
     CHECK(!g.registerPeer(mac, frame, kPeerHelloSize));      // known, but a new meeting
-    CHECK(g.peerLedger().lookup(packPeerKey(mac), &e));
+    CHECK(g.airwaves().roster().lookup(packPeerKey(mac), &e));
     CHECK(e.timesMet == 2);
-    CHECK(g.livePeerCount() == 1);
+    CHECK(peersInRange(g) == 1);
 }
 
 // Anything in range can transmit, so a frame that doesn't decode is background
@@ -534,8 +538,8 @@ void test_register_peer_ignores_foreign_traffic() {
 
     uint8_t junk[kPeerHelloSize] = {0};
     CHECK(!g.registerPeer(mac, junk, kPeerHelloSize));      // right length, wrong magic
-    CHECK(g.livePeerCount() == 0);
-    CHECK(g.peerLedger().size() == 0);
+    CHECK(peersInRange(g) == 0);
+    CHECK(g.airwaves().roster().size() == 0);
 
     PeerHello hello;
     std::strncpy(hello.tag, "REAL", sizeof(hello.tag) - 1);
@@ -543,10 +547,10 @@ void test_register_peer_ignores_foreign_traffic() {
     makePeerFrame(hello, frame);
     CHECK(!g.registerPeer(mac, frame, kPeerHelloSize - 2)); // truncated
     CHECK(!g.registerPeer(nullptr, frame, kPeerHelloSize));
-    CHECK(g.peerLedger().size() == 0);
+    CHECK(g.airwaves().roster().size() == 0);
 
     CHECK(g.registerPeer(mac, frame, kPeerHelloSize));      // a real one still lands
-    CHECK(g.peerLedger().size() == 1);
+    CHECK(g.airwaves().roster().size() == 1);
 }
 
 // The screen merges two sources, and the merge is the interesting part: a live
@@ -628,7 +632,7 @@ void test_peers_screen_grayscale_live_vs_remembered() {
     // Same operator, no longer in range: the roster row survives, the LIVE tag
     // must not. Compare the right-hand state column between the two renders.
     g.tick(t += kPeerVisibleFreshMs + 1);
-    CHECK(g.livePeerCount() == 0);
+    CHECK(peersInRange(g) == 0);
     Framebuffer remembered(kActiveW, kActiveH);
     g.render(remembered);
     CHECK(anyLitGray(remembered, 0, 46, kActiveW, 110));   // still listed
@@ -683,7 +687,7 @@ void test_link_lists_are_blocked_by_the_ap_alone() {
         g.onButton(press(Button::A));
         while (hackerCarouselSlots()[g.cursor()].id != slot) g.onButton(press(Button::A));
         g.onButton(press(Button::B));
-        CHECK(g.linkWanted() && g.auditCapture().armed() == capture);
+        CHECK(g.linkWanted() && g.airwaves().capture().armed() == capture);
         Framebuffer fb(kActiveW, kActiveH);
         g.render(fb);
         return std::vector<Rgb565>(fb.data(), fb.data() + kActiveW * kActiveH);
@@ -1031,4 +1035,40 @@ void test_network_sightings_evict_across_a_clock_wrap() {
     bool first = false;
     for (int i = 0; i < n; ++i) first |= seen[i]->key == 1;
     CHECK(first);
+}
+
+// What the radio knows stands on its own: a network goes from heard, to owed, to known, and
+// an operator is met once per arrival.
+void test_airwaves_remembers_what_it_hears() {
+    Airwaves air;
+    const uint8_t ap[6] = {1, 2, 3, 4, 5, 6};
+    NetworkHeard heard = air.hearNetwork(ap, "HOME", 1000);
+    CHECK(heard.arrived && heard.queued);
+    heard = air.hearNetwork(ap, "HOME", 2000);
+    CHECK(!heard.arrived && !heard.queued);
+
+    CrewNetRow nets[2];
+    CHECK(air.networkRows(nets, 2, 2000) == 1 && nets[0].count == 0);   // no walk has met it
+    NetworkFound found = air.takeNextNetwork();
+    CHECK(found.kind == NetDiscovery::New && std::strcmp(found.network.name, "HOME") == 0);
+    CHECK(air.networkRows(nets, 2, 2000) == 1 && nets[0].count == 1);
+    CHECK(air.takeNextNetwork().kind == NetDiscovery::None);
+    air.hearNetwork(ap, "HOME", 3000);
+    CHECK(air.takeNextNetwork().kind == NetDiscovery::HomeTurf);        // the only one it knows
+
+    const uint8_t hidden[6] = {1, 2, 3, 0xAB, 0xCD, 0xEF};
+    air.hearNetwork(hidden, "", 3000);
+    CHECK(std::strcmp(air.takeNextNetwork().network.name, "NET-ABCDEF") == 0);
+
+    PeerHello hello;
+    std::strcpy(hello.tag, "NEO");
+    CHECK(air.meetPeer(7, hello, 1000));
+    CHECK(!air.meetPeer(7, hello, 1000 + 2 * kPeerVisibleFreshMs));     // met before
+    PeerRow rows[3];
+    CHECK(air.peerRows(rows, 3, 1000 + 2 * kPeerVisibleFreshMs) == 1);
+    CHECK(rows[0].live && rows[0].timesMet == 2);
+    CHECK(air.peerRows(rows, 3, 1000 + 4 * kPeerVisibleFreshMs) == 1 && !rows[0].live);
+    PeerHello junk;
+    CHECK(air.hearPeer(ap, reinterpret_cast<const uint8_t*>("junk"), 4, 0, &junk) ==
+          PeerHeard::NotAPeer);
 }

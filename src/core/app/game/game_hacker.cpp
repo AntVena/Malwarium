@@ -71,8 +71,8 @@ void Game::enterHackerSubmenu() {
     link_.enter();
     // A flag challenge matches the peer's digest against this device's own scan, which
     // in capture mode is rarely fresh: take one sweep before LINK holds the radio.
-    if (enteredHackerId() == HackerSlotId::Link && auditCapture_.enabled())
-        networkSightings_.askSweep();
+    if (enteredHackerId() == HackerSlotId::Link && air_.capture().enabled())
+        air_.networks().askSweep();
 }
 
 void Game::onHackerSubmenu(const ButtonEvent& ev) {

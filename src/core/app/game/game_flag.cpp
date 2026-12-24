@@ -40,7 +40,7 @@ void Game::bankFlag(FlagHeld held) {
     if (!flag_) return;
     const bool bonus = held == FlagHeld::WholeWindow;
     ++player_.op.cant.handshakesSeen;
-    if (flag_->source == FlagSource::Elsewhere) handshakeLedger_.insert(flag_->bssid);
+    if (flag_->source == FlagSource::Elsewhere) air_.handshakes().insert(flag_->bssid);
     log_.push(LogEventType::ItemGained, bonus ? "FLAG HELD" : "FLAG BANKED");
     if (bonus) {
         ++player_.op.tallies.flagsHeld;
@@ -54,25 +54,25 @@ void Game::bankFlag(FlagHeld held) {
 void Game::flagTick() {
     if (!flag_) return;
     if (pvp_ && pvp_->staked() && !pvp_->challenger && pvpSessionLive()) return;
-    if (auditCapture_.broadcasting()) {
+    if (air_.capture().broadcasting()) {
         // LINK holds the radio for the chasers, so the scan only runs when asked.
         if (flagCatchable() && nowMs_ - flag_->lastSweepAskMs >= kFlagSweepMs) {
             flag_->lastSweepAskMs = nowMs_;
-            networkSightings_.askSweep();
+            air_.networks().askSweep();
         }
         return;
     }
-    bankFlag(auditCapture_.lastSealWasExpiry() ? FlagHeld::WholeWindow : FlagHeld::CutShort);
+    bankFlag(air_.capture().lastSealWasExpiry() ? FlagHeld::WholeWindow : FlagHeld::CutShort);
 }
 
 uint32_t Game::heldFlagSecs() const {
-    if (!flag_ || !auditCapture_.broadcasting()) return 0;
-    return (auditCapture_.hotRemainingMs(nowMs_) + 999) / 1000;
+    if (!flag_ || !air_.capture().broadcasting()) return 0;
+    return (air_.capture().hotRemainingMs(nowMs_) + 999) / 1000;
 }
 
 bool Game::peerFlagOpen(uint64_t key, uint64_t* bssid) const {
     if (flag_) return false;
-    const PeerHello* h = peerSightings_.find(key, nowMs_);
+    const PeerHello* h = air_.peers().find(key, nowMs_);
     if (!h || !h->hasFlag()) return false;
     // Home needs neither capture mode nor a scan: anyone may defend their own network.
     if (homeFlagHeld(*h)) {
@@ -80,9 +80,9 @@ bool Game::peerFlagOpen(uint64_t key, uint64_t* bssid) const {
         if (bssid) *bssid = player_.op.homeNetworkKey;
         return true;
     }
-    if (!auditCapture_.enabled()) return false;
+    if (!air_.capture().enabled()) return false;
     const NetworkSightings::Sighting* nets[kNetVisibleCap];
-    const int n = networkSightings_.inRange(nets, kNetVisibleCap, nowMs_);
+    const int n = air_.networks().inRange(nets, kNetVisibleCap, nowMs_);
     for (int i = 0; i < n; ++i) {
         if (flagDigest(nets[i]->key, h->flagNonce) != h->flagDigest) continue;
         if (player_.op.cant.flagLocked(nets[i]->key, lifetimeUptimeMs())) return false;
@@ -99,14 +99,14 @@ bool Game::homeFlagHeld(const PeerHello& h) const {
 
 void Game::homeWatchTick() {
     if (settings_.link == LinkMode::Off || !player_.op.hasHomeNetwork()) {
-        linkWatch_ = LinkWatch{};
+        air_.watch() = LinkWatch{};
         homeFlag_.reset();
         return;
     }
     // Each listen would tear an armed capture's radio down mid-handshake.
-    if (settings_.link != LinkMode::Responsive || auditCapture_.armed()) linkWatch_.pause();
-    else linkWatch_.tick(nowMs_);
-    if (pvpSessionLive() || flagCatchable()) linkWatch_.notePlay(nowMs_);
+    if (settings_.link != LinkMode::Responsive || air_.capture().armed()) air_.watch().pause();
+    else air_.watch().tick(nowMs_);
+    if (pvpSessionLive() || flagCatchable()) air_.watch().notePlay(nowMs_);
 
     const uint32_t shown = homeFlag_ ? homeFlag_->nonce : 0;
     dropStaleHomeFlag();
@@ -122,19 +122,19 @@ void Game::homeWatchTick() {
 // Its holder has moved on to another flag, or its window has run out.
 void Game::dropStaleHomeFlag() {
     if (!homeFlag_) return;
-    const PeerHello* h = peerSightings_.find(homeFlag_->holder, nowMs_);
+    const PeerHello* h = air_.peers().find(homeFlag_->holder, nowMs_);
     if ((h && h->flagNonce != homeFlag_->nonce) || !homeFlag_->ends.pending(nowMs_))
         homeFlag_.reset();
 }
 
 void Game::hearHomeFlag() {
     const PeerSightings::Sighting* near[kPeerVisibleCap];
-    const int n = peerSightings_.inRange(near, kPeerVisibleCap, nowMs_);
+    const int n = air_.peers().inRange(near, kPeerVisibleCap, nowMs_);
     for (int i = 0; i < n; ++i) {
         const PeerHello& h = near[i]->hello;
         const Deadline ends = Deadline::in(near[i]->lastSeenMs, h.flagSecs * 1000u);
         if (!homeFlagHeld(h) || !ends.pending(nowMs_)) continue;
-        linkWatch_.notePlay(nowMs_);
+        air_.watch().notePlay(nowMs_);
         if (!peerFlagOpen(near[i]->key, nullptr) || !player_.pet.hatched()) continue;
         HomeFlag f;
         f.holder = near[i]->key;
@@ -155,15 +155,15 @@ void Game::announceHomeFlag() {
 }
 
 void Game::noteScanSweepDone() {
-    networkSightings_.clearSweepAsk();
-    if (!flag_ || !auditCapture_.broadcasting()) return;
+    air_.networks().clearSweepAsk();
+    if (!flag_ || !air_.capture().broadcasting()) return;
     // flagTick banks it on the next tick, without the bonus: the seal was not the window
     // running out.
-    if (flag_->sweepDone()) auditCapture_.sealActive(nowMs_);
+    if (flag_->sweepDone()) air_.capture().sealActive(nowMs_);
 }
 
 bool Game::flagInviteValid(const PvpFrame& f) const {
-    return flag_ && auditCapture_.broadcasting() && flag_->nonce == f.stake.nonce &&
+    return flag_ && air_.capture().broadcasting() && flag_->nonce == f.stake.nonce &&
            flagProof(flag_->bssid, f.stake.nonce, f.session) == f.stake.proof;
 }
 
@@ -184,7 +184,7 @@ void Game::openLinkScreen(uint64_t focus) {
     while (enteredHackerId() != HackerSlotId::Link) ++cursor_;
     show(Nav::Submenu);
     const PeerSightings::Sighting* near[kPeerVisibleCap];
-    int row = peerSightings_.inRange(near, kPeerVisibleCap, nowMs_);   // the list's own order
+    int row = air_.peers().inRange(near, kPeerVisibleCap, nowMs_);   // the list's own order
     while (row > 0 && near[row - 1]->key != focus) --row;
     link_.enter(row > 0 ? row - 1 : 0);
 }
@@ -224,7 +224,7 @@ void Game::payFlagLoss() {
     player_.op.cant.lockFlag(p.flagBssid, kFlagLockoutMs, now);
     if (!p.challenger && flag_) {
         flag_.reset();
-        auditCapture_.sealActive(nowMs_);
+        air_.capture().sealActive(nowMs_);
     }
     p.lossSaved = saveNow();
 }
@@ -232,7 +232,7 @@ void Game::payFlagLoss() {
 void Game::settleFlagDuel() {
     const PvpSession& p = *pvp_;
     if (p.challenger && p.won) {
-        auditCapture_.takeHot(nowMs_);
+        air_.capture().takeHot(nowMs_);
         openFlag(p.flagBssid, FlagSource::Elsewhere);
         ++player_.op.tallies.flagsTaken;
         log_.push(LogEventType::ItemGained, "TOOK THE FLAG");

@@ -10,19 +10,11 @@
 
 #include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
+#include "core/net/airwaves.h"   // CrewNetRow
 
 namespace mal {
 
 class Framebuffer;
-
-// One offer: a network the radio can hear right now. The SD-backed ledger contributes no
-// rows; it only supplies `count`, the evidence that says which of the networks in front of
-// you is the familiar one.
-struct CrewNetRow {
-    uint64_t key = 0;
-    const char* name = "";
-    uint32_t count = 0;   // ledger sighting tally; 0 = never resolved by a walk yet
-};
 
 class HomeNetHost : public virtual ScreenHost {
 public:

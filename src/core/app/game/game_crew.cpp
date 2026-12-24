@@ -1,6 +1,5 @@
 #include "core/app/game.h"
 
-#include <algorithm>
 #include <cstring>
 
 #include "core/content/content_crews.h"
@@ -55,37 +54,6 @@ CrewExploit Game::crewExploitOption() const {
     const CrewDef* c = activeCrew();
     if (!c || c->exploit.kind == CrewExploitKind::None) return {};
     return {c->exploit.name, c->exploit.kind, c->exploit.magnitude};
-}
-
-void Game::rememberNetwork(uint64_t key, const char* name, int count) {
-    networkLedger_.recordNew(key, name);
-    for (int i = 1; i < count; ++i) networkLedger_.recordSeenAgain(key, name);
-    dirty_ = true;
-}
-
-int Game::crewNetworkRows(CrewNetRow* rows, int max) const {
-    int n = 0;
-    // Exactly one source of rows: what the radio can hear right now. The reward queue
-    // is not consulted. It says nothing about which networks are in range, and a full
-    // backlog would hide the network the operator is standing next to.
-    const NetworkSightings::Sighting* inRange[kNetVisibleCap];
-    const int heard = networkSightings_.inRange(inRange, std::min(max, kNetVisibleCap), nowMs_);
-    for (int i = 0; i < heard; ++i) {
-        const NetworkSightings::Sighting& v = *inRange[i];
-        // The ledger contributes evidence, never an offer: how many times this pet has
-        // walked this network in, which is what tells the familiar one apart from the
-        // six neighbours' APs sitting next to it in the list.
-        NetworkLedger::Entry known;
-        const uint32_t count = networkLedger_.lookup(v.key, &known) ? known.count : 0;
-        rows[n++] = {v.key, v.name, count};
-    }
-    // Most-walked first, as the best guess at which network is yours. The operator still
-    // chooses. Stable within a tie, so the order stays steady between repaints instead of
-    // shuffling under the cursor.
-    std::stable_sort(rows, rows + n, [](const CrewNetRow& a, const CrewNetRow& b) {
-        return a.count > b.count;
-    });
-    return n;
 }
 
 }  // namespace mal

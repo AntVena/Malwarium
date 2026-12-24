@@ -322,7 +322,7 @@ void Game::drawAuditBadge(Framebuffer& fb) const {
     if (captureBadge(badge, sizeof badge)) {
         const int by = kLivingTop + 30;   // clear of the 20px hunger alert slot
         int bx = kActiveW - textWidth(badge) - 4;
-        if (auditCapture_.phase() == AuditPhase::Hot) {
+        if (air_.capture().phase() == AuditPhase::Hot) {
             const SpriteData& hot = ASSET_ICON_AUDIT_HOT;
             bx -= hot.frameW + 2;
             drawSprite(fb, hot, 0, bx, by - (hot.h - kFontH) / 2);
@@ -552,19 +552,18 @@ void Game::drawAchievementBanner(Framebuffer& fb) const {
 
 bool Game::captureBadge(char* out, unsigned n) const {
     if (!out || n == 0) return false;
-    switch (auditCapture_.phase()) {
+    const auto secs = [](uint32_t ms) { return static_cast<unsigned>(ms / 1000u); };
+    switch (air_.capture().phase()) {
         case AuditPhase::Armed:
             std::snprintf(out, n, "ARM");
             return true;
         case AuditPhase::Hot:
-            std::snprintf(out, n, "HOT %us",
-                          static_cast<unsigned>(auditCapture_.hotRemainingMs(nowMs_) / 1000u));
+            std::snprintf(out, n, "HOT %us", secs(air_.capture().hotRemainingMs(nowMs_)));
             return true;
         case AuditPhase::Cooldown:
             // Time until re-arm, which explains why nothing is
             // capturing (the radio is off for the whole window).
-            std::snprintf(out, n, "COOL %us",
-                          static_cast<unsigned>(auditCapture_.cooldownRemainingMs(nowMs_) / 1000u));
+            std::snprintf(out, n, "COOL %us", secs(air_.capture().cooldownRemainingMs(nowMs_)));
             return true;
         case AuditPhase::Disarmed:
         default:

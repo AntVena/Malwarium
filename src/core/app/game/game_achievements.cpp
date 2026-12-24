@@ -70,7 +70,7 @@ void Game::applyAchievementRewards(const AchievementDef& d) {
 int Game::achValue(const AchievementDef& d) const {
     return achievementProgress(d,
                                {player_.op, player_.pet, registry_,
-                                static_cast<int>(peerLedger_.size())});
+                                static_cast<int>(air_.roster().size())});
 }
 
 void Game::sweepAchievements() {

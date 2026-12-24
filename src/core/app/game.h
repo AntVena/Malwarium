@@ -75,6 +75,7 @@
 #include "core/app/game/update_job.h"
 #include "core/app/game/vault_screen.h"
 #include "core/device/net_status.h"
+#include "core/net/airwaves.h"
 #include "core/device/update_status.h"
 #include "core/device/power_status.h"
 #include "core/device/radio_status.h"
@@ -642,7 +643,7 @@ public:
     // The open Wi-Fi event (core/model/wifi_event.h), or null with none.
     const WifiEvent* wifiEvent() const override { return wifi_ ? &*wifi_ : nullptr; }
     // What the scan has heard this boot and what still owes a reward.
-    const NetworkSightings& networkSightings() const override { return networkSightings_; }
+    const NetworkSightings& networkSightings() const override { return air_.networks(); }
     // The shop the player is in (core/model/shop.h), or null with none.
     const Shop* shop() const override { return openShop_.get(); }
     // What a shop reads to answer for a row.
@@ -849,7 +850,7 @@ public:
     // LINK announcing in the background: switched on, or a RESPONSIVE watch that has woken.
     bool linkOn() const {
         return settings_.link == LinkMode::On ||
-               (settings_.link == LinkMode::Responsive && linkWatch_.awake());
+               (settings_.link == LinkMode::Responsive && air_.watch().awake());
     }
     // Whether LINK should hold the radio in the FOREGROUND (the arbiter's Link owner)
     // rather than riding the scan's ambient window. True exactly when a screen, a
@@ -857,15 +858,13 @@ public:
     // its listens (silent: linkWanted stays false). Read by platform/esp32/net_link.h.
     bool linkForegroundWanted() const {
         return peersScreenOpen() || linkScreenOpen() || pvpSessionLive() || flagCatchable() ||
-               linkWatch_.listening();
+               air_.watch().listening();
     }
     // A held flag whose operator opted into LINK: a chaser must be able to reach it at
     // any moment of the window, whatever screen is up.
     bool flagCatchable() const {
-        return settings_.link != LinkMode::Off && flag_ && auditCapture_.broadcasting();
+        return settings_.link != LinkMode::Off && flag_ && air_.capture().broadcasting();
     }
-    // For sizing the main loop's light sleep (platform/esp32/radio_arbiter.h).
-    uint32_t msUntilLinkListen(uint32_t nowMs) const { return linkWatch_.msUntilListen(nowMs); }
     // Somebody else's flag on this operator's home network, null when there is none.
     const HomeFlag* homeFlag() const { return homeFlag_ ? &*homeFlag_ : nullptr; }
     // True once per event the operator has seconds to answer (a home flag, a challenge, being
@@ -995,14 +994,9 @@ public:
     // snapshot merged over the roster, live ones first. Returns how many were written
     // (capped at `max`).
     using PeerRow = mal::PeerRow;
-    int peerRows(PeerRow* rows, int max) const override;
-    // How many operators are in range right now. 0 on host and whenever LINK is idle.
-    int livePeerCount() const;
-    // Load the SD-backed met-list. Mirrors loadNetworkLedger: a missing file (first
-    // boot, no card) just starts the roster empty.
-    void loadPeerLedger(const char* path);
-    const PeerLedger& peerLedger() const { return peerLedger_; }
-
+    int peerRows(PeerRow* rows, int max) const override {
+        return air_.peerRows(rows, max, nowMs_);
+    }
     // --- 1v1 duels over LINK (game_pvp.cpp, core/net/pvp_link.h) -----------
     //
     // The LINK slot is where a peer PEERS merely reports becomes an opponent. A duel is
@@ -1025,11 +1019,9 @@ public:
     // hashes a network to the peer's digest, and it is not locked out of that network.
     // Writes the matched BSSID when non-null.
     bool peerFlagOpen(uint64_t key, uint64_t* bssid) const override;
-    // The device tier's scan seam: a sweep wanted ahead of schedule (NetworkSightings),
-    // and the end of each sweep. A failed one proves nothing about what is in range.
-    bool scanSweepAsked() const { return networkSightings_.sweepAsked(); }
+    // The device tier finished a sweep. One that failed proves nothing about what is in
+    // range, so it only clears the ask (NetworkSightings::clearSweepAsk).
     void noteScanSweepDone();
-    void noteScanSweepFailed() { networkSightings_.clearSweepAsk(); }
 
     // The open duel session (core/model/pvp_session.h), or Idle when there is none.
     PvpPhase pvpPhase() const { return pvp_ ? pvp_->phase : PvpPhase::Idle; }
@@ -1108,17 +1100,15 @@ public:
     // path. The policy/timing lives in the AuditCapture SM; the device tier reads
     // auditCapture().armed()/broadcasting() to drive the radio and calls
     // auditCapture().noteHandshake() when its sniffer sees a real 4-way handshake.
-    bool captureEnabled() const override { return auditCapture_.enabled(); }
+    bool captureEnabled() const override { return air_.capture().enabled(); }
     void setAuditCaptureEnabled(bool on);
-    const AuditCapture& auditCapture() const { return auditCapture_; }
-    AuditCapture& auditCapture() { return auditCapture_; }
 
     // The audit dial (core/net/audit_capture.h), derived from the two persisted opt-ins;
     // setAuditMode() sets them consistently, and the low-level setters above enforce the
     // same invariant on their own.
     using AuditMode = mal::AuditMode;
     AuditMode auditMode() const override {
-        return auditCapture_.enabled() ? AuditMode::ScanCapture
+        return air_.capture().enabled() ? AuditMode::ScanCapture
              : settings_.netScan       ? AuditMode::Scan
                                        : AuditMode::Off;
     }
@@ -1136,16 +1126,11 @@ public:
     // already pending: the snapshot updates either way. `bssid` is 6 bytes; an empty
     // `ssid` (hidden network) falls back to a BSSID-derived label.
     bool registerNetwork(const uint8_t* bssid, const char* ssid);
-    // How many networks the radio can currently hear (snapshot entries still inside
-    // kNetVisibleFreshMs). 0 on host and whenever the scan isn't running.
-    int visibleNetworkCount() const;
-    // Load the SD-backed network ledger (real-network history + sighting counts)
-    // from `path`, beside what is already in RAM. Called by the platform tier each time an
-    // SD card mounts; with none, the ledger tracks in RAM for that boot only.
-    void loadNetworkLedger(const char* path);
-    // Load the SD-backed SHAKES handshake-dedup ledger from `path`, the same shape as
-    // loadNetworkLedger; a missing path leaves the save-blob fallback in place.
-    void loadHandshakeLedger(const char* path);
+    // What the radio has heard and who and what it knows (core/net/airwaves.h). The device
+    // tier drives the capture and reads the ledgers' files through it; anything heard comes in
+    // through the register* calls, which are what it is worth.
+    Airwaves& airwaves() { return air_; }
+    const Airwaves& airwaves() const { return air_; }
     // How many letters of the Cant this device can read (core/model/cant.h).
     int sigilsKnown() const { return sigilCount(player_.op.cant.sigils); }
     // The guardian meeting in progress, or the last one (core/model/shiboleet_meeting.h).
@@ -1163,14 +1148,6 @@ public:
     // happen), but only counts + persists once per distinct BSSID. Returns true if
     // newly-credited. `bssid` is 6 bytes. PASSIVE capture only: no deauth/inject.
     bool registerHandshake(const uint8_t* bssid);
-    // Read-only query (no mutation, no SM drive) of the same ledger
-    // registerHandshake() dedups against: a network already fully captured in a
-    // prior session. The device-tier capture sniffer (net_capture.h) checks this
-    // BEFORE opening a .pcap file for a BSSID, so a repeat walk past a known AP
-    // never mints another file (the fix for the pcap-blowup: a file used to
-    // be created once per arm/seal radio session regardless of whether it held
-    // anything new). `bssid` is 6 bytes.
-    bool handshakeAlreadyCaptured(const uint8_t* bssid) const;
     Nav nav() const { return nav_; }
     CfgScreen cfgScreen() const { return cfg_.page(); }  // active CFG L3 (tests/inspection)
 
@@ -1439,7 +1416,9 @@ public:
     // (NetworkSightings::inRange), most-sighted first, capped at `max`. Returns the count. The
     // picker's render and input and the gates all walk the same list.
     using CrewNetRow = mal::CrewNetRow;
-    int crewNetworkRows(CrewNetRow* rows, int max) const override;
+    int crewNetworkRows(CrewNetRow* rows, int max) const override {
+        return air_.networkRows(rows, max, nowMs_);
+    }
 
     // Achievements (save v40) --------------------------------------------------
     // Player-level, surviving a pet reset like the Titles above. The catalogue is data
@@ -1708,8 +1687,6 @@ public:
     // World events without a radio. The LEDGER is everyone ever met (an absent peer is
     // a ledger-only row) and the LIVE snapshot is who is in range now, which LINK duels.
     void meetPeer(uint64_t key, const PeerHello& hello);
-    // A network sighted `count` times, for the CREW home-network picker that sorts on it.
-    void rememberNetwork(uint64_t key, const char* name, int count);
 
     // --- Steps play takes through a screen or a walk, public so a gate can take ---
     // --- the same step directly -------------------------------------------------
@@ -2414,7 +2391,7 @@ private:
     // own name) and only the screen knows which one is up.
     // Armed only, as platform/esp32/net_capture.h decides: a Hot device hands the radio
     // back to the scan.
-    bool captureHoldsRadio() const override { return auditCapture_.armed(); }
+    bool captureHoldsRadio() const override { return air_.capture().armed(); }
     // The crew Exploit row the A+C picker should offer, or a default-constructed
     // (label == nullptr) one when the player belongs to no crew.
     CrewExploit crewExploitOption() const;
@@ -2835,19 +2812,9 @@ private:
     ShiboleetMeeting shib_;
     ShiboleetScreen shiboleet_;   // the meeting's three pages, and the riddle's cursor
 
-    // Real-network discovery (game_net.cpp). What the scan has heard this boot, and what
-    // still owes a reward, are networkSightings_; what this pet has actually walked past,
-    // deciding new-vs-familiar-vs-home-turf, is the SD-backed networkLedger_.
-    NetworkSightings networkSightings_;   // core/net/network_sightings.h
-    NetworkLedger networkLedger_;
-
-    // Pet-to-pet discovery (game_peers.cpp): what the radio hears this second, and the
-    // SD-backed roster of everyone met, which takes only the snapshot's arrival edge.
-    LinkWatch linkWatch_;                 // core/net/link_watch.h
+    Airwaves air_;   // core/net/airwaves.h
     std::optional<HomeFlag> homeFlag_;
     bool screenWake_ = false;
-    PeerSightings peerSightings_;   // core/net/peer_sightings.h
-    PeerLedger peerLedger_;
     // Live largest-allocatable-block probe, wired by the platform tier
     // (see setHeapProbe). Null = nothing reports, which reads as "no reason to hold
     // back" and is the host build's normal state.
@@ -2994,16 +2961,6 @@ private:
     DivePrepScreen divePrep_;
 
     RankUpNotice rankUp_;   // game/rank_up_notice.h; applyPendingRankUp shows it
-
-    // Audit-mode handshake-capture policy. Runtime timing brain
-    // (hot-broadcast window + re-arm cooldown); only its enabled() toggle intent is
-    // persisted (save v6). Ticked each beat; the device tier feeds it handshakes.
-    AuditCapture auditCapture_;
-    // Per-BSSID dedup for the SHAKES credit (OperatorCant::handshakesSeen), which
-    // registerHandshake() bumps once per new BSSID. SD-backed (loadHandshakeLedger at
-    // boot) so the full rotating history lives on the card, with a smaller save-blob
-    // fallback (captureRadio) for a card-less reboot. See core/net/handshake_ledger.h.
-    HandshakeLedger handshakeLedger_;
 
     DeviceStatus device_;   // game/device_status.h
 

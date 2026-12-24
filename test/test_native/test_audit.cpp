@@ -70,10 +70,11 @@ void test_register_network_queue_dedup() {
                         static_cast<uint8_t>(i >> 8), static_cast<uint8_t>(i)};
         CHECK(g.registerNetwork(m, "M"));
     }
-    CHECK(g.networkSightings().pendingCount() == kPendingNetworkQueueCap);
+    CHECK(g.airwaves().networks().pendingCount() == kPendingNetworkQueueCap);
     uint8_t overflow[6] = {0x99, 0x99, 0x99, 0x99, 0x99, 0x99};
     CHECK(g.registerNetwork(overflow, "Overflow"));    // queue full -> admitted anyway
-    CHECK(g.networkSightings().pendingCount() == kPendingNetworkQueueCap);   // ...by eviction, not growth
+    // ...by eviction, not growth
+    CHECK(g.airwaves().networks().pendingCount() == kPendingNetworkQueueCap);
     // `a` was the oldest, so it's what got evicted: it re-queues as a new sighting.
     CHECK(g.registerNetwork(a, "A"));
     CHECK(g.operatorRecord().networksSeen == 0);                      // none of this ever credits
@@ -1129,7 +1130,7 @@ void test_register_handshake_rotates_at_cap() {
     uint8_t first[6];
     bssidFor(0, first);
     CHECK(g.registerHandshake(first));
-    CHECK(g.handshakeAlreadyCaptured(first));
+    CHECK(g.airwaves().handshakeHeld(first));
 
     // Capture distinct APs right up to the cap: no refusals, so SHAKES == cap.
     for (int i = 1; i < kHandshakeDedupCap; ++i) {
@@ -1138,14 +1139,14 @@ void test_register_handshake_rotates_at_cap() {
         CHECK(g.registerHandshake(b));
     }
     CHECK(g.operatorRecord().cant.handshakesSeen == kHandshakeDedupCap);
-    CHECK(g.handshakeAlreadyCaptured(first));   // still on the set, exactly full
+    CHECK(g.airwaves().handshakeHeld(first));   // still on the set, exactly full
 
     // One more distinct AP rotates the first one out and still credits.
     uint8_t beyond[6];
     bssidFor(kHandshakeDedupCap, beyond);
     CHECK(g.registerHandshake(beyond));
     CHECK(g.operatorRecord().cant.handshakesSeen == kHandshakeDedupCap + 1);
-    CHECK(!g.handshakeAlreadyCaptured(first));  // rotated out
+    CHECK(!g.airwaves().handshakeHeld(first));  // rotated out
     CHECK(g.registerHandshake(first));          // and so creditable afresh
     CHECK(g.operatorRecord().cant.handshakesSeen == kHandshakeDedupCap + 2);
 }
@@ -1244,7 +1245,7 @@ void test_pcap_naming_sanitizes_and_falls_back_to_bssid() {
     CHECK(std::strlen(longName) == n);
 }
 
-// Game::handshakeAlreadyCaptured is the read-only query net_capture.h checks
+// Airwaves::handshakeHeld is the read-only query net_capture.h checks
 // BEFORE opening a file for a BSSID: it must mirror registerHandshake's dedup
 // ledger exactly (same networks report captured/not-captured) and never mutate
 // state (repeated queries don't grant credit or rewards on their own).
@@ -1253,13 +1254,13 @@ void test_handshake_already_captured_query() {
     uint8_t a[6] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
     uint8_t b[6] = {0x11, 0x12, 0x13, 0x14, 0x15, 0x16};
 
-    CHECK(!g.handshakeAlreadyCaptured(a));
-    CHECK(!g.handshakeAlreadyCaptured(b));
+    CHECK(!g.airwaves().handshakeHeld(a));
+    CHECK(!g.airwaves().handshakeHeld(b));
     CHECK(g.operatorRecord().cant.handshakesSeen == 0);
 
     CHECK(g.registerHandshake(a));             // credits `a`
-    CHECK(g.handshakeAlreadyCaptured(a));       // now reports captured
-    CHECK(!g.handshakeAlreadyCaptured(b));      // `b` still not captured
+    CHECK(g.airwaves().handshakeHeld(a));       // now reports captured
+    CHECK(!g.airwaves().handshakeHeld(b));      // `b` still not captured
 
     // Querying is side-effect-free: repeating it doesn't change SHAKES or the
     // inventory (no reward re-fires from a query alone).
@@ -1267,7 +1268,7 @@ void test_handshake_already_captured_query() {
     const int cacheBefore = g.inventory().count("sealed_cache_uncommon") +
                             g.inventory().count("sealed_cache_rare") +
                             g.inventory().count("sealed_cache_epic");
-    for (int i = 0; i < 5; ++i) CHECK(g.handshakeAlreadyCaptured(a));
+    for (int i = 0; i < 5; ++i) CHECK(g.airwaves().handshakeHeld(a));
     CHECK(g.operatorRecord().cant.handshakesSeen == shakes);
     CHECK(g.inventory().count("sealed_cache_uncommon") +
           g.inventory().count("sealed_cache_rare") +

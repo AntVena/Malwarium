@@ -201,11 +201,11 @@ void wifiScene(Session& session) {
         // inTopN is a RANK, so "fond" needs a crowd above it to be outside the favourites
         // and "hometurf" needs to sit at the head of one.
         const uint64_t seen = 0x02'00'00'00'00'01ull;
-        game.rememberNetwork(seen, "THE_PROMISED_LAN", home ? 99 : 1);
+        game.airwaves().rememberNetwork(seen, "THE_PROMISED_LAN", home ? 99 : 1);
         for (int i = 0; i < kNetDiscoveryTopFavoritesCount + 2; ++i) {
             char name[24];
             std::snprintf(name, sizeof(name), "NEIGHBOUR_%d", i);
-            game.rememberNetwork(seen + 0x100ull * (i + 1), name, 20 + i);
+            game.airwaves().rememberNetwork(seen + 0x100ull * (i + 1), name, 20 + i);
         }
     }
     if (known || session.on("new")) {

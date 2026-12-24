@@ -13,6 +13,7 @@
 
 #include <cstdint>
 
+#include "core/net/airwaves.h"   // NetDiscovery
 #include "tunables.h"
 
 namespace mal {
@@ -21,14 +22,10 @@ namespace mal {
 // is a wild fight, Friendly is an ally buff for the next few battles.
 enum class WifiOutcome { SleepingGuardian, AwakenedGuardian, OpenCache, FriendlyVisit };
 
-// What the discovery beat actually was, as a value rather than only as the sentence
-// that says it. The screen draws the pet taking the network in (FX_ABSORB), and how much
-// of the glyph it gets through is the picture of the same reward the line states in
-// words: a new network is eaten whole, one it is merely fond of is nibbled, its own home
-// turf is left standing, and an empty queue has nothing to show at all.
-enum class NetDiscovery : uint8_t { None, New, Fond, HomeTurf };
-
 struct WifiEvent {
+    // The screen draws the pet taking the network in (FX_ABSORB), and how much of the glyph it
+    // gets through is the reward the line states in words: a new network is eaten whole, one
+    // it is fond of is nibbled, home turf is left standing.
     NetDiscovery discovery = NetDiscovery::None;
     // The sentence the discovery beat wrote, naming the network; "" for an empty queue.
     // Sized so every template fits around a display name capped at 18 characters.

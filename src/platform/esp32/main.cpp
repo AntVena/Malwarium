@@ -463,9 +463,8 @@ void bootGame() {
 // shorter fallback) and operators met. Each joins what is already in RAM, so a card that
 // goes in after boot takes up this session's too.
 void openCardLedgers() {
-    game->loadNetworkLedger("/sdcard/network_ledger.bin");
-    game->loadHandshakeLedger("/sdcard/handshake_ledger.bin");
-    game->loadPeerLedger("/sdcard/peer_ledger.bin");
+    game->airwaves().loadLedgers({"/sdcard/network_ledger.bin", "/sdcard/handshake_ledger.bin",
+                                  "/sdcard/peer_ledger.bin"});
 }
 
 void mountSdCard() {
@@ -674,7 +673,7 @@ bool serviceSdRecheck() {
     // icon via setSdStatus), and log one [sd] line. Inert on card-less/SPI-SD boards.
     // An update job can be writing the 'Pedia onto the card, so a recheck waits for it.
     if (game->deviceStatus().sdRecheckRequested() && !game->updateJob().live()) {
-        game->auditCapture().sealActive(millis());  // no-op unless armed/hot
+        game->airwaves().capture().sealActive(millis());  // no-op unless armed/hot
         radio.poll(millis());                       // release capture -> close sink
         const bool ok = sdCard.recheck();
         const bool rt = ok && sdCard.selfTest();
