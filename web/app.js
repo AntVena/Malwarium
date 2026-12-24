@@ -516,7 +516,7 @@
     Object.keys(D.modTiers).map(Number).sort(function (a, b) { return a - b; }).forEach(function (t) {
       var list = D.mods.filter(function (m) { return m.tier === t; });
       if (!list.length) return;
-      h += '<div class="note">TIER ' + t + ' \u00b7 ' + esc(D.modTiers[t].toUpperCase()) + '</div>';
+      h += '<div class="note">TIER ' + t + ' \u00b7 ' + esc(D.modTiers[t]) + '</div>';
       h += list.sort(function (a, b) { return a.equipLevel - b.equipLevel; }).map(function (m) {
         var un = st('mods', m.id) === 'unlocked';
         return '<div class="row ' + (un ? '' : 'locked') + '">' +
@@ -527,7 +527,7 @@
              they just found is usable, so it shows on a locked row too. */
           '<span class="chip">L' + m.equipLevel + '</span>' +
           (m.oneShot ? '<span class="chip crashed">1-USE</span>' : '') + '</div>' +
-          '<div class="fx">' + (un ? esc(m.effect) : 'spec encrypted \u2014 drops in ' + esc(D.modTiers[m.tier])) + '</div>' +
+          '<div class="fx">' + (un ? esc(m.effect) : 'spec encrypted \u2014 drops in ' + esc(m.zones.join(' / '))) + '</div>' +
           (un ? stats(m.stats) : '') + '</div></div>';
       }).join('');
     });

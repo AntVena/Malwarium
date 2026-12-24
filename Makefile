@@ -14,7 +14,7 @@ WEB_VERSION = $(shell python3 tools/versions.py web)
 # can never point at art the card doesn't carry. Run this + commit whenever a
 # creature/item/move/mod table changes, or whenever an asset it references is redrawn.
 pedia: dump-content
-	python3 tools/gen_pedia_data.py --repo . --out web/data/pedia_data.js
+	python3 tools/gen_pedia_data.py
 
 # The generator reads the content tables through the firmware's OWN code (see the
 # banner in tools/dump_content.cpp): descriptions are templates the device expands
@@ -31,32 +31,21 @@ build/dump_content: tools/dump_content.cpp src/core/content/effect_text.cpp \
                     $(wildcard src/core/content/creatures/*/line.h) \
                     $(wildcard src/core/content/creatures/*.h) \
                     $(wildcard src/core/content/*.h) src/core/content/effect_text.h \
-                    src/core/app/achievement_goals.h src/core/app/game_rig_shop.h
+                    src/core/app/achievement_goals.h src/core/app/game_rig_shop.h \
+                    src/core/model/move_loadout.h
 	@mkdir -p build
 	$(CXX) -std=c++17 -O1 -I src -I include -o $@ \
 	    tools/dump_content.cpp src/core/content/content_*.cpp \
 	    src/core/content/areas/*/area.cpp \
 	    src/core/content/effect_text.cpp src/core/model/wild_roster.cpp
 
-# Staleness guard: regenerate to a temp file and diff against the committed copy.
-# Fails (non-zero) if they differ, so a content change without a re-gen gets caught.
-# Data only: the asset sync is `pedia`'s job, and a check shouldn't edit the tree.
+# Staleness guard: fails if the committed site is not what `make pedia` would write.
+# Data and art both: a redrawn sprite moves no line of the data, and the copy under
+# web/assets is the one a device downloads.
 #
-# Run by the native CI job (.github/workflows/gates.yml) and deliberately NOT by
-# tools/gates.sh: it guards a publish rather than a build, and the edit loop stays
-# cheap. Run it by hand after a content-table edit if you want the answer sooner.
+# Run by the native CI job (.github/workflows/gates.yml) and by the full tools/gates.sh.
 pedia-check: dump-content
-	@tmp=$$(mktemp); \
-	python3 tools/gen_pedia_data.py --repo . --out $$tmp --no-sync-assets; \
-	if diff -q $$tmp web/data/pedia_data.js > /dev/null; then \
-		echo "pedia data in sync"; \
-		rm -f $$tmp; \
-	else \
-		echo "web/data/pedia_data.js is STALE. Run 'make pedia' and commit the result"; \
-		diff -u web/data/pedia_data.js $$tmp || true; \
-		rm -f $$tmp; \
-		exit 1; \
-	fi
+	@python3 tools/gen_pedia_data.py --check
 
 # Stage the served web/ bundle onto an SD card (or any mounted destination) so the
 # on-device AP server (src/platform/esp32/ap_server.h) finds it at /sdcard/web/<path>.

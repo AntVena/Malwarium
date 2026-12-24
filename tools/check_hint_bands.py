@@ -29,27 +29,36 @@ ADVANCE = 8
 # core/render/canvas.h: the active canvas the band spans.
 ACTIVE_W = 224
 
-# Both ways a hint reaches the band: passed straight to it, or built as a `hint`
-# variable first (the screens with a state-dependent band. Combat, expl, train).
-CALL = re.compile(r"drawHintBand\(\s*fb\s*,\s*(.+?)\);", re.S)
-HINT_VAR = re.compile(r"\b\w*[hH]int\w*\s*=\s*((?:[^;]|\n)*?);")
-LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+# One string as the compiler sees it: neighbouring literals are a single string.
+STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"(?:\s*"(?:[^"\\\n]|\\.)*")*')
+PIECE = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# A statement that puts a string in the band: the call itself, or anything filling a
+# variable named for it.
+TO_BAND = re.compile(r"\bdrawHintBand\s*\([^;]*;|\b\w*[hH]int\w*\s*=[^;]*;"
+                     r"|\bsnprintf\s*\(\s*\w*[hH]int[^;]*;")
+# ...and a string that reads as one wherever it stands (a content row, a helper's return):
+# button letters, then a second instruction two spaces on.
+READS_AS_HINT = re.compile(r"(?:HOLD )?(?:A\+C|[ABC])(?:/[ABC])* [A-Z0-9%].*  +(?:HOLD |A\+C |[ABC])")
 
 
 def hints():
-    """(file, line, text) for every hint-band string literal in the tree."""
-    for src in sorted(SRC.rglob("*.cpp")):
-        text = src.read_text()
-        for pattern in (CALL, HINT_VAR):
-            for m in pattern.finditer(text):
-                line = text.count("\n", 0, m.start()) + 1
-                for s in LITERAL.findall(m.group(1)):
-                    yield src, line, s
+    """(file, line, text) for every string bound for the hint band."""
+    for src in sorted([*SRC.rglob("*.cpp"), *SRC.rglob("*.h")]):
+        if "generated" in src.parts:
+            continue
+        code = COMMENT.sub(lambda m: "\n" * m.group().count("\n"), src.read_text())
+        bound = [m.span() for m in TO_BAND.finditer(code)]
+        for m in STRING.finditer(code):
+            text = "".join(PIECE.findall(m.group()))
+            if READS_AS_HINT.match(text) or any(a <= m.start() < b for a, b in bound):
+                yield src, code.count("\n", 0, m.start()) + 1, text
 
 
 def main() -> int:
     over = []
-    for src, line, s in hints():
+    found = list(hints())
+    for src, line, s in found:
         width = len(s) * ADVANCE
         if width > ACTIVE_W:
             rel = src.relative_to(SRC.parent)
@@ -63,6 +72,7 @@ def main() -> int:
         print("hint bands wider than the canvas (they are cut at both ends):")
         print("\n".join(over))
         return 1
+    print(f"hint bands ok: {len(found)} fit")
     return 0
 
 

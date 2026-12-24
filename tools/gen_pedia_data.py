@@ -16,17 +16,17 @@ Creature snarky hints + infosec context ride along on each CreatureDef row
 flavour text, the same way ItemDef carries `effect`). Do NOT re-key copy here.
 
 Also COPIES every asset the generated data references into the served bundle
-(web/assets/), so the site can never reference art the card doesn't carry. Pass
---no-sync-assets to write only the data file.
+(web/assets/), so the site can never reference art the card doesn't carry.
 
 Usage (from the repo root):
-  python3 tools/gen_pedia_data.py [--repo .] [--out web/data/pedia_data.js]
+  python3 tools/gen_pedia_data.py            write the data file and the bundle's art
+  python3 tools/gen_pedia_data.py --check    fail if either is behind, or a row has a gap
 
 Add a creature/item/move to its content_*.cpp table, run `make pedia` (which rebuilds
 the dump tool first), done: the 'Pedia stays in sync. If a creature row has no hint the
-script emits a TODO hint and warns.
+script emits a TODO hint and warns, and --check refuses it.
 """
-import argparse, filecmp, json, shutil, subprocess, sys
+import argparse, difflib, filecmp, json, shutil, subprocess, sys
 from pathlib import Path
 
 # The frame grid a sprite sheet is cut on is gen_assets.py's fact (it is what the
@@ -75,19 +75,14 @@ def sprite_geometry(repo, name, warnings):
             "sheetW": 56, "sheetH": 48}
 
 
-def sync_assets(repo, data, dest, warnings):
-    """Copy every asset the generated data references into the served bundle.
+def bundle_drift(repo, data, bundle, warnings):
+    """-> (assets the bundle lacks or holds an old copy of, PNGs in it nothing references).
 
-    The site is served from a card that carries only what was staged onto it, so an
-    asset that exists in the repo but not in `dest` renders as nothing. Driving the
-    copy off the reference set is what keeps the two from drifting: an art path that
-    appears in the data is, by construction, in the bundle.
-
-    The sweep runs both ways. A sprite that gets renamed or retired stops being
-    referenced but doesn't stop EXISTING, so without the prune below the bundle only
-    ever grows, quietly carrying art nothing draws onto a card with finite room. Only
-    .png files are pruned: PAL_CORE.json and anything else hand-staged in the bundle
-    isn't reference-driven and isn't ours to remove.
+    The site is served from a card that carries only what was staged onto it, so an asset
+    that exists in the repo but not in the bundle renders as nothing. Driving the bundle off
+    the reference set is what keeps the two from drifting: an art path that appears in the
+    data is, by construction, in the bundle, and one that stopped appearing leaves it.
+    Only .png files are swept: anything else hand-staged there isn't reference-driven.
     """
     refs = {c["sprite"] for c in data["creatures"]}
     refs |= {b["sprite"] for b in data["malbeasts"]}
@@ -95,31 +90,26 @@ def sync_assets(repo, data, dest, warnings):
     refs.add(data["meta"]["lockIcon"])
     for group in ("items", "mods", "moves", "achievements"):
         refs |= {e["icon"] for e in data[group]}
-    # A row whose glyph resolved to nothing carries None here, and the caller has ALREADY
-    # warned about it by name (build_achievements). Drop it rather than
-    # sorting it against the real paths: a missing icon is a gap in assets/, which is a
-    # warning, and it must not take the whole bundle down with it.
+    # A row whose glyph resolved to nothing carries None, and its builder has already warned
+    # about it by name.
     refs.discard(None)
-    copied = 0
+    behind = []
     for rel in sorted(refs):
-        src, dst = repo / rel, dest / rel
-        if not src.exists():
+        if not (repo / rel).exists():
             warnings.append(f"referenced asset '{rel}' does not exist in the repo")
-            continue
-        if dst.exists() and filecmp.cmp(src, dst, shallow=False):
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
-        copied += 1
+        elif not (bundle / rel).exists() or not filecmp.cmp(repo / rel, bundle / rel,
+                                                            shallow=False):
+            behind.append(rel)
+    carried = {p.relative_to(bundle).as_posix() for p in (bundle / "assets").rglob("*.png")}
+    return behind, sorted(carried - refs)
 
-    kept = {(dest / rel).resolve() for rel in refs}
-    pruned = 0
-    for stale in sorted((dest / "assets").rglob("*.png")):
-        if stale.resolve() in kept:
-            continue
-        stale.unlink()
-        pruned += 1
-    return len(refs), copied, pruned
+
+def sync_bundle(repo, bundle, behind, extra):
+    for rel in behind:
+        (bundle / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(repo / rel, bundle / rel)
+    for rel in extra:
+        (bundle / rel).unlink()
 
 
 ITEM_ICON_GENERIC = "ICON_ITEMS"
@@ -157,26 +147,8 @@ def move_icon(repo, move):
             or asset_path(repo, f"ICON_MOVE_FAMILY_{move['family'].upper()}"))
 
 
-# No MOD_TIERS / sector map here on purpose: a mod's tier IS a ladder position, and the
-# ladder is the firmware's to state (areas/area_defs.h, published through the dump's
-# "areas"). A copy kept here would read correctly right up until an area was inserted or
-# reordered, then quietly label every mod with the wrong area: with nothing on either
-# side to notice.
 CONTEXT_USE = {"LockoutOnly": "LOCKOUT ONLY", "PreEncounter": "PRE-ENCOUNTER"}
 
-def build_ladder_names(content):
-    """Tier -> the area(s) that hand out that rank, straight off the published ladder.
-
-    The deepest rung shares its rank with the DeepWeb Dive (one past the ladder, no
-    AreaDef of its own), so that entry names both, which is what the site shows for an
-    endgame mod that can come from either.
-    """
-    areas = content["areas"]
-    names = {a["tier"]: a["name"].title() for a in areas}
-    if areas:
-        deepest = max(names)
-        names[deepest] = names[deepest] + " / DeepWeb Dive"
-    return names
 
 def load_content(tool):
     """Run the compiled dump tool and return its JSON (the firmware's own view)."""
@@ -260,21 +232,15 @@ def build_items(repo, content, warnings):
 
 
 def build_mods(repo, content):
-    """One entry per mod, `iconFallback` marking one whose own glyph is not drawn."""
+    """One entry per mod."""
     mods = []
     for d in content["mods"]:
         m = {"id": d["id"], "name": d["name"], "tag": d["tag"], "rarity": d["rarity"],
              "tier": d["tier"], "equipLevel": d["equipLevel"],
-             "effect": d["effect"], "stats": d["stats"],
+             "effect": d["effect"], "stats": d["stats"], "zones": d["zones"],
              "icon": mod_icon(repo, d["id"]) or asset_path(repo, "ICON_MODS_SLOT")}
-        if not mod_icon(repo, d["id"]):
-            m["iconFallback"] = True
         if d["oneShot"]:
             m["oneShot"] = True
-        if d["line"]:
-            m["line"] = d["line"]
-        if d["requiresLine"]:
-            m["requiresLine"] = d["requiresLine"]
         mods.append(m)
     return mods
 
@@ -295,7 +261,7 @@ def build_moves(repo, content):
               "turns": d["turns"], "minStage": STAGE.get(d["minStage"], (0, d["minStage"]))[1],
               "desc": d["effect"], "stats": d["stats"], "group": group,
               "icon": move_icon(repo, d)}
-        if d["id"] == "quick_jab":
+        if d["innate"]:
             mv["innate"] = True
         moves.append(mv)
     return moves
@@ -371,14 +337,13 @@ def build_data(repo, content, warnings):
     lines, line_icons = build_lines(repo, content, creatures, warnings)
     items = build_items(repo, content, warnings)
     return {
-        "meta": {"generated_from": "tools/dump_content.cpp", "site_version": "v1",
-                 "lines": lines, "lineIcons": line_icons,
+        "meta": {"lines": lines, "lineIcons": line_icons,
                  # Care mistakes a pet may carry into a split and still take each branch.
                  "careGoodMax": content["care"]["goodMax"],
                  "careBadMax": content["care"]["badMax"],
                  # The padlock every not-yet-unlocked row draws instead of its own
                  # glyph. Published rather than composed in web/app.js, so where the
-                 # PNG lives stays one fact (asset_path) and sync_assets sees it as a
+                 # PNG lives stays one fact (asset_path) and bundle_drift sees it as a
                  # reference, otherwise the bundle only carries it by the accident
                  # of some achievement row happening to use the same glyph.
                  "lockIcon": asset_path(repo, "ICON_LOCK")},
@@ -387,47 +352,64 @@ def build_data(repo, content, warnings):
         "items": items,
         "recipes": build_recipes(content, items, warnings),
         "mods": build_mods(repo, content),
-        "modTiers": {str(k): v for k, v in build_ladder_names(content).items()},
+        "modTiers": {str(a["tier"]): a["name"] for a in content["areas"]},
         "moves": build_moves(repo, content),
         "moveGroups": build_move_groups(lines),
         "achievements": build_achievements(repo, content, warnings),
     }
 
 
-def write_data(data, out):
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(
-        "// pedia_data.js (GENERATED by tools/gen_pedia_data.py): DO NOT hand-edit.\n"
-        "window.PEDIA_DATA = " + json.dumps(data, indent=2, ensure_ascii=False) + ";\n",
-        encoding="utf-8")
-    counted = ("creatures", "malbeasts", "items", "recipes", "mods", "moves")
-    print(f"wrote {out}  (" + ", ".join(f"{len(data[k])} {k}" for k in counted) + ")")
+def data_file(data):
+    """The text of pedia_data.js."""
+    return ("// pedia_data.js (GENERATED by tools/gen_pedia_data.py): DO NOT hand-edit.\n"
+            "window.PEDIA_DATA = " + json.dumps(data, indent=2, ensure_ascii=False) + ";\n")
+
+
+def check(text, out, behind, extra, warnings):
+    """What stands between the committed site and the one this run would write."""
+    problems = list(warnings)
+    committed = out.read_text(encoding="utf-8") if out.exists() else ""
+    if committed != text:
+        diff = difflib.unified_diff(committed.splitlines(), text.splitlines(), str(out),
+                                    "what the engine says", lineterm="")
+        problems.append(f"{out} is behind the content tables:\n" + "\n".join(diff))
+    problems += [f"web/{rel} is not the picture in {rel}" for rel in behind]
+    problems += [f"web/{rel} is a picture no page shows" for rel in extra]
+    return problems
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=".", type=Path)
-    ap.add_argument("--out", default="web/data/pedia_data.js", type=Path)
-    ap.add_argument("--bundle", default="web", type=Path,
-                    help="served bundle root that referenced assets are copied into")
-    ap.add_argument("--no-sync-assets", dest="sync_assets", action="store_false",
-                    help="write the data file only, leaving the bundle's assets alone")
     ap.add_argument("--dump-content", default="build/dump_content", type=Path,
                     help="the compiled tools/dump_content.cpp that publishes the tables")
+    ap.add_argument("--check", action="store_true",
+                    help="write nothing; fail if the committed site differs or a row has a gap")
     args = ap.parse_args()
+    bundle = args.repo / "web"
+    out = bundle / "data" / "pedia_data.js"
 
     warnings = []
     data = build_data(args.repo, load_content(args.dump_content), warnings)
-    write_data(data, args.out)
+    behind, extra = bundle_drift(args.repo, data, bundle, warnings)
+    text = data_file(data)
 
-    if args.sync_assets:
-        total, copied, pruned = sync_assets(args.repo, data, args.bundle, warnings)
-        print(f"synced {args.bundle}/assets  ({total} referenced, {copied} updated, "
-              f"{pruned} pruned)")
+    if args.check:
+        problems = check(text, out, behind, extra, warnings)
+        print("\n".join(problems + ["Run 'make pedia' and commit the result"]) if problems
+              else "pedia data in sync")
+        return 1 if problems else 0
 
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    sync_bundle(args.repo, bundle, behind, extra)
+    counted = ("creatures", "malbeasts", "items", "recipes", "mods", "moves")
+    print(f"wrote {out}  (" + ", ".join(f"{len(data[k])} {k}" for k in counted) + ")")
+    print(f"web/assets: {len(behind)} updated, {len(extra)} pruned")
     for w in warnings:
         print("  WARN:", w, file=sys.stderr)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

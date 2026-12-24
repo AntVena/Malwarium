@@ -24,6 +24,7 @@
 #include "core/content/creatures/creature_lines.h"
 #include "core/content/items/item_families.h"
 #include "core/content/effect_text.h"
+#include "core/model/move_loadout.h"
 #include "core/model/wild_roster.h"
 #include "tunables.h"
 
@@ -115,6 +116,26 @@ void fieldIdOrNull(const char* key, const char* val, bool comma = true) {
     if (comma) std::fputs(", ", stdout);
 }
 
+// One comma-separated string in a JSON list.
+void listItem(const char* val, bool& first) {
+    if (!first) std::fputs(", ", stdout);
+    jstr(val);
+    first = false;
+}
+
+// `"zones": [...]`: the name of every place that `ladderHas(area)` or `endlessHas(zone)`
+// says yes to, the ladder first.
+template <typename LadderHas, typename EndlessHas>
+void fieldZones(LadderHas ladderHas, EndlessHas endlessHas) {
+    std::fputs("\"zones\": [", stdout);
+    bool first = true;
+    for (int a = 0; a < kAreaCount; ++a)
+        if (ladderHas(a)) listItem(area(a).name, first);
+    for (const EndlessZoneDef* z : kEndlessZones)
+        if (endlessHas(*z)) listItem(z->name, first);
+    std::fputs("]", stdout);
+}
+
 void dumpCreatures() {
     std::fputs("\"creatures\": [\n", stdout);
     // Family by family, in kCreatureLines order: the roster has no flat form, and
@@ -131,9 +152,6 @@ void dumpCreatures() {
         fieldIdOrNull("evolvesToId", c.evolvesToId);
         fieldIdOrNull("evolvesToGoodId", c.evolvesToGoodId);
         fieldIdOrNull("evolvesToBadId", c.evolvesToBadId);
-        fieldIdOrNull("evolvesToTrojanId", c.evolvesToTrojanId);
-        fieldInt("powerMultPct", c.powerMultPct);
-        fieldInt("fragMultPct", c.fragMultPct);
         fieldIdOrNull("line", c.line);
         fieldIdOrNull("hint", c.hint);
         fieldIdOrNull("context", c.context, /*comma=*/false);
@@ -148,8 +166,7 @@ void dumpEggLines() {
         const EggLineDef& e = kEggLines[i];
         std::fputs("  {", stdout);
         field("id", e.id);
-        field("name", e.displayName);
-        field("eggCreatureId", e.eggCreatureId, /*comma=*/false);
+        field("name", e.displayName, /*comma=*/false);
         std::fputs(i + 1 < kEggLinesCount ? "},\n" : "}\n", stdout);
     }
     std::fputs("],\n", stdout);
@@ -170,14 +187,20 @@ void dumpItems() {
         field("stats", statLine(d).c_str());
         field("context", contextKey(d.context));
         field("use", useKey(d.use));
-        fieldInt("bits", d.bitsPrice);
-        fieldInt("combatHeal", d.combatHeal);
-        fieldInt("preEncounterXp", d.preEncounterXp, /*comma=*/false);
+        fieldInt("bits", d.bitsPrice, /*comma=*/false);
         std::fputs(++i < kItemCount ? "},\n" : "}\n", stdout);
     });
     std::fputs("],\n", stdout);
 }
 
+bool inPool(const char* id, const char* const* pool, int count) {
+    for (int i = 0; i < count; ++i)
+        if (std::strcmp(pool[i], id) == 0) return true;
+    return false;
+}
+
+// `zones` is every place whose pool holds the mod, read off the pools a drop is rolled from.
+// A mod's tier is no substitute: a pool may hold any tier, and the endless zones have none.
 void dumpMods() {
     std::fputs("\"mods\": [\n", stdout);
     for (int i = 0; i < kModsCount; ++i) {
@@ -195,36 +218,27 @@ void dumpMods() {
         fieldInt("equipLevel", modEquipLevel(d));
         fieldBool("oneShot", d.oneShot);
         fieldIdOrNull("line", d.line);
-        fieldIdOrNull("requiresLine", d.requiresLine, /*comma=*/false);
+        fieldZones([&](int a) { return inPool(d.id, area(a).modPoolIds, area(a).modPoolCount); },
+                   [&](const EndlessZoneDef& z) {
+                       return inPool(d.id, z.modPoolIds, z.modPoolCount);
+                   });
         std::fputs(i + 1 < kModsCount ? "},\n" : "}\n", stdout);
     }
     std::fputs("],\n", stdout);
 }
 
-// The EXPL ladder, in order. Published so the generator can label a mod by WHERE it
-// drops without keeping its own copy of the ladder in Python: a copy that goes quietly
-// wrong the moment an area is inserted or reordered, since a rank is a ladder position
-// and nothing in the site would notice the two disagreeing. `tier` is areaTier's derived
-// depth, which is what a mod's own `tier` field above is comparable against.
+// The EXPL ladder, in order: the name each mod tier is headed with. `tier` is areaTier's
+// derived depth, which is what a mod's own `tier` field above is comparable against.
 void dumpAreas() {
     std::fputs("\"areas\": [\n", stdout);
     for (int i = 0; i < kAreaCount; ++i) {
         const AreaDef& a = area(i);
         std::fputs("  {", stdout);
-        field("id", a.id);
         field("name", a.name);
-        fieldInt("tier", areaTier(i));
-        field("title", a.title, /*comma=*/false);
+        fieldInt("tier", areaTier(i), /*comma=*/false);
         std::fputs(i + 1 < kAreaCount ? "},\n" : "}\n", stdout);
     }
     std::fputs("],\n", stdout);
-}
-
-// One comma-separated string in a JSON list.
-void listItem(const char* val, bool& first) {
-    if (!first) std::fputs(", ", stdout);
-    jstr(val);
-    first = false;
 }
 
 // Does either of a place's two wilds (`wildOf(variant)`) stand on roster row `row`?
@@ -254,15 +268,14 @@ void dumpMalbeasts() {
         bool first = true;
         for (const char* id : e.moveIds) listItem(id, first);
         if (e.signatureMoveId) listItem(e.signatureMoveId, first);
-        std::fputs("], \"zones\": [", stdout);
-        first = true;
-        for (int a = 0; a < kAreaCount; ++a)
-            if (fields(i, [&](uint32_t v) { return wildMalbeastIn(a, v); }))
-                listItem(area(a).name, first);
-        for (const EndlessZoneDef* z : kEndlessZones)
-            if (fields(i, [&](uint32_t v) { return endlessWild(*z, v); }))
-                listItem(z->name, first);
-        std::fputs(i + 1 < kWildMalbeastCount ? "]},\n" : "]}\n", stdout);
+        std::fputs("], ", stdout);
+        fieldZones([&](int a) {
+                       return fields(i, [&](uint32_t v) { return wildMalbeastIn(a, v); });
+                   },
+                   [&](const EndlessZoneDef& z) {
+                       return fields(i, [&](uint32_t v) { return endlessWild(z, v); });
+                   });
+        std::fputs(i + 1 < kWildMalbeastCount ? "},\n" : "}\n", stdout);
     }
     std::fputs("],\n", stdout);
 }
@@ -287,6 +300,7 @@ bool isThreatRider(const MoveDef& m) {
 }
 
 void dumpMoves() {
+    const char* innate = MoveLoadout().defaultMove();
     std::fputs("\"moves\": [\n", stdout);
     for (int i = 0; i < kMovesCount; ++i) {
         const MoveDef& d = kMoves[i];
@@ -301,6 +315,7 @@ void dumpMoves() {
         field("minStage", stageKey(d.minStage));
         field("family", familyKey(moveFamily(d)));
         fieldBool("threat", isThreatRider(d));
+        fieldBool("innate", std::strcmp(innate, d.id) == 0);
         fieldIdOrNull("line", d.line, /*comma=*/false);
         std::fputs(i + 1 < kMovesCount ? "},\n" : "}\n", stdout);
     }

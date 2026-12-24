@@ -13,5 +13,5 @@
 #
 # `make pedia-sd` stages this file alongside the bundle; an on-device update
 # rewrites it (src/platform/esp32/web_bundle.h). Parser: src/core/net/version_marker.h.
-code=9141
-version=0.9.141
+code=9142
+version=0.9.142

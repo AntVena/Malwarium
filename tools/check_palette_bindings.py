@@ -11,7 +11,9 @@ sneaks past it, and from then on the interface has a colour that no theme can mo
 What counts as inventing one:
 
   * rgb565(...) built purely from number literals: a new colour out of thin air.
-  * a 16-bit hex literal assigned to something typed Rgb565.
+  * an Rgb565 set to a number, however it is written. Zero is allowed: it is how a field
+    that means "none" starts out.
+  * a 16-bit hex literal as an argument to something that draws.
 
 What is fine, and common:
 
@@ -21,46 +23,37 @@ What is fine, and common:
 
 Run: python3 tools/check_palette_bindings.py
 """
-import os
 import re
 import sys
+from pathlib import Path
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = Path(__file__).resolve().parent.parent
 
-# Where UI colour decisions get made. The generated palette is the one place a
-# literal is not only allowed but required: it IS the table.
-ROOTS = ["src/core/ui", "src/core/app", "src/core/render", "src/platform"]
-SKIP = {"src/generated"}
+# The generated palette (src/generated) is the one place a literal belongs: it IS the table.
+ROOTS = ["src/core", "src/platform"]
 
-# rgb565( ... ) whose whole argument list is numbers, separators and whitespace.
-LITERAL_RGB = re.compile(r"\brgb565\s*\(\s*[0-9xXa-fA-F,\s+\-*/()]*\s*\)")
-# An identifier is what tells a derived colour apart from a made-up one.
-HAS_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-LITERAL_ASSIGN = re.compile(r"\bRgb565\b[^=;\n]*=\s*0x[0-9a-fA-F]{3,4}\b")
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+NUMBER = r"(?:0[xX][0-9a-fA-F]+|\d+)"
+INVENTED = (
+    # An argument list with no name in it: a cast or a variable means it came from a colour.
+    re.compile(rf"\brgb565\s*\((?:\s|{NUMBER}|[-+*/,()])*\)"),
+    re.compile(rf"\bRgb565\s+\w+\s*[={{]\s*(?!0\b){NUMBER}\b"),
+    re.compile(r"\b(?:draw|fill|stroke|set|clear)\w*\s*\([^;{}]*\b0[xX][0-9a-fA-F]{4}\b[^;{}]*\)"),
+)
 
 
 def offenders():
     for root in ROOTS:
-        for dirpath, _, files in os.walk(os.path.join(REPO, root)):
-            rel = os.path.relpath(dirpath, REPO)
-            if any(rel.startswith(s) for s in SKIP):
+        for path in sorted(Path(REPO, root).rglob("*")):
+            if path.suffix not in (".c", ".cpp", ".h", ".hpp"):
                 continue
-            for name in files:
-                if not name.endswith((".c", ".cpp", ".h", ".hpp")):
-                    continue
-                path = os.path.join(dirpath, name)
-                with open(path, errors="replace") as f:
-                    lines = f.readlines()
-                for n, line in enumerate(lines, 1):
-                    code = line.split("//", 1)[0]
-                    for m in LITERAL_RGB.finditer(code):
-                        args = m.group(0)[m.group(0).index("(") + 1 : -1]
-                        # A cast or a variable means it came from somewhere real.
-                        if HAS_NAME.search(args):
-                            continue
-                        yield os.path.relpath(path, REPO), n, m.group(0).strip()
-                    for m in LITERAL_ASSIGN.finditer(code):
-                        yield os.path.relpath(path, REPO), n, m.group(0).strip()
+            # Comments go, their line breaks stay, so a hit still knows its line.
+            code = COMMENT.sub(lambda m: "\n" * m.group().count("\n"),
+                               path.read_text(encoding="utf-8", errors="replace"))
+            for pattern in INVENTED:
+                for m in pattern.finditer(code):
+                    yield (path.relative_to(REPO), code.count("\n", 0, m.start()) + 1,
+                           " ".join(m.group().split()))
 
 
 def main():

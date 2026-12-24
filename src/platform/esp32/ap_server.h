@@ -233,6 +233,9 @@ private:
         std::fseek(f, 0, SEEK_SET);
 
         server_.setContentLength(size > 0 ? static_cast<size_t>(size) : 0);
+        // A bundle update replaces files under the same names, so a phone asks again rather
+        // than showing the pages it kept.
+        server_.sendHeader("Cache-Control", "no-cache");
         server_.send(200, bundleMimeType(file), "");
         char buf[1024];
         size_t n;

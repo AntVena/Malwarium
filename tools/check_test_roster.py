@@ -20,9 +20,10 @@ from pathlib import Path
 TEST_DIR = Path(__file__).resolve().parent.parent / "test" / "test_native"
 ROSTER = TEST_DIR / "test_main.cpp"
 
-# A gate definition: `void test_name() {` at column 0. Anything indented is a call.
-DEFINITION = re.compile(r"^void (test_[a-z0-9_]+)\(\)", re.M)
-LISTED = re.compile(r"\bRUN\((test_[a-z0-9_]+)\)")
+# A gate definition: `void test_name() {` at column 0. Anything indented is a call. A
+# `static` one counts: it can't be listed, so it can't run.
+DEFINITION = re.compile(r"^(?:static\s+)?void\s+(test_\w+)\s*\(\s*(?:void)?\s*\)", re.M)
+LISTED = re.compile(r"\bRUN\((test_\w+)\)")
 
 
 def main() -> int:
