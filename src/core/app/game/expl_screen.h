@@ -19,6 +19,7 @@
 namespace mal {
 
 class Framebuffer;
+struct TourneyRun;
 struct ExploreWalk;
 
 // What EXPL needs from the game. Game implements it; a test can too.
@@ -26,9 +27,7 @@ class ExplHost : public virtual ScreenHost {
 public:
     virtual const ExploreWalk& exploreWalk() const = 0;   // the walk armed, if any
     virtual bool inEndlessZone() const = 0;
-    virtual bool tourneyRunning() const = 0;
-    virtual uint8_t tourneyAlive() const = 0;
-    virtual int tourneyRound() const = 0;
+    virtual const TourneyRun* tourneyRun() const = 0;   // the bracket in play, or null
     virtual int storyChapterCount() const = 0;
     virtual int areaMovesToLearn(int area) const = 0;
     virtual int areaGauntletMovesToLearn(int area) const = 0;

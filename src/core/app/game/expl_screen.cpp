@@ -4,7 +4,7 @@
 #include "core/app/operator.h"
 #include "core/model/explore_walk.h"
 #include "core/model/pet.h"
-#include "core/model/tournament.h"   // tourneyAliveCount
+#include "core/model/tourney_run.h"
 #include "core/ui/expl_screen.h"
 #include "core/ui/layout.h"
 
@@ -39,7 +39,7 @@ int walkSub(const ExplHost& host) {
 
 ExplRowState rowState(const ExplHost& host, const SubFlags& f, int row) {
     return explRowState(row, {host.operatorRecord().world.sectorCleared, f.cleared, f.boss,
-                              walkSector(host), walkSub(host), host.tourneyRunning()});
+                              walkSector(host), walkSub(host), host.tourneyRun() != nullptr});
 }
 
 // The view the picker's lock rules are answered from. The nav and the draw both build it
@@ -50,9 +50,11 @@ ExplListView worldView(const ExplHost& host) {
     v.progress.exploringSector = walkSector(host);
     v.progress.exploringSub = walkSub(host);
     for (int z = 0; z < kEndlessZoneCount; ++z) v.bestDepth[z] = host.petRecord().bestDepth[z];
-    v.progress.tourneyRunning = host.tourneyRunning();
-    v.tourneyAlive = tourneyAliveCount(host.tourneyAlive());
-    v.tourneyRound = host.tourneyRound();
+    if (const TourneyRun* run = host.tourneyRun()) {
+        v.progress.tourneyRunning = true;
+        v.tourneyAlive = tourneyAliveCount(run->alive);
+        v.tourneyRound = run->round;
+    }
     v.storyChapters = host.storyChapterCount();
     return v;
 }

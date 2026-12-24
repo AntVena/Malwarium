@@ -345,7 +345,7 @@ void test_expl_categories_are_the_top_level() {
     CHECK(g.explScreen().row() == explCatRow(ExplCat::Arena));
     tapB(g);
     CHECK(g.nav() == Game::Nav::Tourney);
-    CHECK(g.tourneyRunning());
+    CHECK(g.tourneyRun());
 
     // And the two ENDLESS zones live behind one row of their own.
     Game h{StartMode::Hatched, "bruinforce"};

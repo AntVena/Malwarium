@@ -173,7 +173,7 @@ enum class StartMode { FreshHatch, Hatched };
 
 class Game : private RigShopHost, private ItemsHost, private StatReaderHost,
              private FightScreenHost, private EncounterHost, private VaultHost,
-             private ArcadeHost, private CrewHost, private ArenaHost,
+             private ArcadeHost, private CrewHost, public ArenaHost,
              private MergeHost, private PeersHost, private ChaptersHost,
              private MaintHost, private ShopHost, private TipCardHost, private ArchHost,
              private CfgHost, private LoadoutHost, public LinkHost,
@@ -491,33 +491,10 @@ public:
     // Is the AREA boss reachable? All 5 sub-areas cleared, area not yet.
     bool areaBossReady(int area) const;
 
-    // --- ROCK THE DOCK: the operator bracket (game_tourney.cpp) --------------
-    // Which of the arena screen's three READS is showing. One Nav, three views,
-    // because all three are the same screen answering different questions about the
-    // same run, and a Nav per reader would put the run's lifecycle in three places.
-    //   Bracket  the field: who is left, at what level, and who is next
-    //   Scout    the focused entrant's full kit, on the LOADOUT page's own flow
-    //   Brief    the arena explaining itself (content_tournament.h's kTourneyBrief)
-    using TourneyView = mal::TourneyView;   // game/arena_screen.h
-
     // What the STORY reader hands back to when a sitting ends (core/model/story_run.h).
     using StoryThen = mal::StoryThen;
-    // A bracket is in play (core/model/tourney_run.h), verdict included. With none, the
-    // seed reads 0, the bitmask and round 0, and the phase Ready.
-    bool tourneyRunning() const override { return tourney_.has_value(); }
-    uint32_t tourneySeed() const { return tourney_ ? tourney_->seed : 0; }
-    uint8_t tourneyAlive() const override { return tourney_ ? tourney_->alive : 0; }  // survivors
-    int tourneyRound() const override { return tourney_ ? tourney_->round : 0; }      // 0-based
-    TourneyPhase tourneyPhase() const {
-        return tourney_ ? tourney_->phase : TourneyPhase::Ready;
-    }
-    // The operator's own slot, and the slot they face next (-1 once the run is over).
-    int tourneySlot() const;
-    int tourneyOpponentSlot() const;
-    // The opponent as a built fighter: resolved once when a round opens, so the
-    // bracket screen can name its species and Exploit without walking the content
-    // tables every repaint.
-    const TourneyFighter& tourneyOpponent() const;
+    // The ROCK THE DOCK bracket in play (core/model/tourney_run.h), verdict included, or null.
+    const TourneyRun* tourneyRun() const override { return tourney_ ? &*tourney_ : nullptr; }
     // Is a game engine's mid-play RULES overlay open right now? (game_arcade.cpp)
     bool gameBriefOpen() const override { return gameBrief_.isOpen(); }
     const GameBriefScreen& gameBrief() const { return gameBrief_; }
@@ -574,12 +551,6 @@ public:
     int maintFailPct() const override;
     // Whether `method` would run `kind` now, or what stops it (core/model/maint_rules.h).
     MaintAnswer maintAnswer(MaintKind kind, MaintMethod method) const override;
-    // The two readers' row models (core/ui/prose_page.h), built on demand: both walk
-    // the content tables, so they are called on a press or a repaint, never held.
-    // Public so a gate can assert what a sheet SAYS instead of reading it out of pixels.
-    std::vector<ProseRow> tourneyScoutRows() const;
-    std::vector<ProseRow> tourneyBriefRows() const;
-
     // --- STORY (game_story.cpp) --------------------------------------------- The
     // chapter the reader is showing (nullptr = none), and where it is up to. The
     // window pair is what the page's "2/4" is drawn from and what a gate asserts a
@@ -1559,10 +1530,10 @@ public:
     void startDummyFight(Combat::Stakes stakes);
     void startLethalFight(Combat::Stakes stakes);
     void startFightVs(const CombatEnemy& spec, Combat::Stakes stakes = Combat::Stakes::Safe);
-    // The arena run at a terminal banner, without three matches of rolls. A champion is
-    // paid as the real third win pays (awardTourneyPurse), so the purse is testable here.
-    void crownTourneyChampion() { endTourneyRun(TourneyPhase::Champion); }
-    void eliminateFromTourney() { endTourneyRun(TourneyPhase::Eliminated); }
+    // The open bracket at a verdict, without the fights: every bout left won, or the next
+    // one lost.
+    void crownTourneyChampion();
+    void eliminateFromTourney();
     //
     // Clocks: the stage timer, a pet raised to a level, meals, a full kit, the pool.
     // The Evolution boundary now, past the time/care gate. No-op without a successor.
@@ -2062,7 +2033,6 @@ private:
     // The tail the staged-fight seams share once the player is built: roll the fight
     // open against `spec` and hand the screen to it (startDummyFight and its siblings).
     void beginStagedFight(const Combatant& p, const CombatEnemy& spec, Combat::Stakes stakes);
-    void endTourneyRun(TourneyPhase end);
     void forceDefragOutcome(bool success);
     Combatant buildPlayerCombatant();               // + the ally-buff, if active
 
@@ -2777,13 +2747,12 @@ private:
     // in play, else resumes the one that is.
     void openTourney() override;
     // ArenaHost.
-    const TourneyRun* tourneyRun() const override { return tourney_ ? &*tourney_ : nullptr; }
     void startTourneyMatch() override;             // the operator's own match, live
     void leaveArena() override;
     void abandonArena() override;
-    void finishTourneyMatch();                     // advance the bracket, or end the run
-    void abandonTourney();                         // forget the run (seed back to 0)
-    void awardTourneyPurse();                      // the title's one lump
+    void finishTourneyMatch();                     // the bout is over: back to the bracket
+    void settleTourneyBout(bool won);              // what it did to the run, and what it pays
+    void awardTourneyPurse(int finalistLevel);     // the title's one lump
     // The shop the player is in (core/model/shop.h), while they are in one.
     std::unique_ptr<Shop> openShop_;
     ShopScreen shop_;   // the storefront's cursor (game/shop_screen.h)

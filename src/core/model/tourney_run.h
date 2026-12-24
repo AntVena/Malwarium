@@ -33,12 +33,13 @@ struct TourneyRun {
     // bracket screen and the bout both read the held copy.
     TourneyFighter opponent;
 
-    // A fresh bracket: everyone standing, round one. The caller resolves the round's
-    // other pairings (tourneyResolveRound) before the operator reads the field.
-    static TourneyRun drawn(uint32_t seed) {
+    // A fresh bracket, round one's other pairings already settled, so the field the operator
+    // reads before their own opening bout is the true one.
+    static TourneyRun drawn(const ContentRegistry& reg, uint32_t seed) {
         TourneyRun r;
         r.seed = seed ? seed : 1u;
         r.alive = static_cast<uint8_t>((1u << kTourneySlots) - 1);
+        tourneyResolveRound(reg, r.seed, r.round, r.playerSlot(), r.alive);
         return r;
     }
 
@@ -51,6 +52,18 @@ struct TourneyRun {
     void seatOpponent(const ContentRegistry& reg) {
         const int opp = opponentSlot();
         opponent = opp >= 0 ? tourneyEntrant(reg, seed, opp) : TourneyFighter{};
+    }
+    // The operator's own bout is over. Anything but a win ends the run: a loss, a draw or a
+    // walk-out. A win takes the title, or opens the next round, its other pairings settled
+    // before the operator sees who they climbed to.
+    void settleBout(const ContentRegistry& reg, bool won) {
+        const int opp = opponentSlot();
+        const int beaten = won ? opp : playerSlot();
+        if (opp >= 0) alive &= static_cast<uint8_t>(~(1u << beaten));
+        if (!won) phase = TourneyPhase::Eliminated;
+        else if (++round >= kTourneyRounds) phase = TourneyPhase::Champion;
+        else tourneyResolveRound(reg, seed, round, playerSlot(), alive);
+        seatOpponent(reg);
     }
 
     SaveTourney saved() const {

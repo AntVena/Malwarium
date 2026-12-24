@@ -252,14 +252,14 @@ void test_tourney_run_from_the_expl_row() {
     CHECK(g.explScreen().row() == explCatRow(ExplCat::Arena));
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Tourney);
-    CHECK(g.tourneyRunning());
-    CHECK(g.tourneyRound() == 0);
+    CHECK(g.tourneyRun());
+    CHECK(g.tourneyRun()->round == 0);
     // Round 1 resolved itself around the operator: eight entrants, five still standing
     // (the operator, their opponent, and the three winners of the other pairings).
-    CHECK(tourneyAliveCount(g.tourneyAlive()) == kTourneySlots / 2 + 1);
-    const int opp = g.tourneyOpponentSlot();
-    CHECK(opp >= 0 && opp != g.tourneySlot());
-    CHECK(g.tourneyOpponent().spec.creatureId[0]);    // the match card has a species
+    CHECK(tourneyAliveCount(g.tourneyRun()->alive) == kTourneySlots / 2 + 1);
+    const int opp = g.tourneyRun()->opponentSlot();
+    CHECK(opp >= 0 && opp != g.tourneyRun()->playerSlot());
+    CHECK(g.tourneyRun()->opponent.spec.creatureId[0]);    // the match card has a species
 
     // A TAPPED B starts the bout: B is a tap/hold pair here, so the press edge only
     // arms it and the tap resolves on the release. There is no running from a bracket,
@@ -282,14 +282,14 @@ void test_tourney_run_from_the_expl_row() {
     tapB(g);                                                   // dismiss the verdict
     CHECK(g.nav() == Game::Nav::Tourney);
     if (won) {
-        CHECK(g.tourneyRound() == 1);
-        CHECK(!(g.tourneyAlive() & (1u << opp)));              // the beaten one is out
-        CHECK(g.tourneyPhase() == TourneyPhase::Ready);
+        CHECK(g.tourneyRun()->round == 1);
+        CHECK(!(g.tourneyRun()->alive & (1u << opp)));              // the beaten one is out
+        CHECK(g.tourneyRun()->phase == TourneyPhase::Ready);
     } else {
-        CHECK(g.tourneyPhase() == TourneyPhase::Eliminated);
+        CHECK(g.tourneyRun()->phase == TourneyPhase::Eliminated);
         // A dismissed verdict forgets the run and hands the operator back to EXPL.
         tapB(g);
-        CHECK(!g.tourneyRunning() && g.nav() == Game::Nav::Submenu);
+        CHECK(!g.tourneyRun() && g.nav() == Game::Nav::Submenu);
     }
 }
 
@@ -308,7 +308,7 @@ void test_tourney_run_from_the_expl_row() {
 static void armBracket(Game& g) {
     explPickCategory(g, ExplCat::Arena);
     tapB(g);
-    CHECK(g.tourneyRunning());
+    CHECK(g.tourneyRun());
 }
 
 // Drive a game from the carousel to a bracket, ready to be ended. Shared by the two
@@ -346,7 +346,7 @@ void test_dock_ladder_counts_brackets_and_pays() {
     // counts brackets rather than matches. The champion banner has to be DISMISSED
     // first: a finished run still occupies the seed until the operator reads it.
     tapB(g);
-    CHECK(!g.tourneyRunning());
+    CHECK(!g.tourneyRun());
     armBracket(g);                    // the dismissal already parked us on the list
     g.eliminateFromTourney();
     g.tick(t += kHeartbeatMs);
@@ -363,7 +363,9 @@ void test_dock_shape_rows_read_the_final() {
     Game low{StartMode::Hatched, "paypup"};
     CHECK(low.pet() && low.pet()->stage != Stage::Daemon);
     openBracket(low);
-    const int oppLevel = low.tourneyOpponent().spec.level;
+    TourneyRun toFinal = *low.tourneyRun();
+    while (toFinal.round < kTourneyRounds - 1) toFinal.settleBout(low.content(), true);
+    const int oppLevel = toFinal.opponent.spec.level;
     const int ownLevel = low.petRecord().level;
     low.crownTourneyChampion();
     // PUNCHING UP is unconditional here: a just-hatched pet has not reached Daemon.
@@ -516,7 +518,7 @@ void test_tourney_brief_fits_its_page() {
     }
     // ...and the built rows are the table, in order, with the prose intact.
     Game g{StartMode::Hatched, "bruinforce"};
-    const auto rows = g.tourneyBriefRows();
+    const auto rows = ArenaScreen::briefRows();
     CHECK(static_cast<int>(rows.size()) == kTourneyBriefCount);
     for (int i = 0; i < kTourneyBriefCount; ++i) {
         CHECK(std::strcmp(rows[i].label, kTourneyBrief[i].heading) == 0);
@@ -544,7 +546,7 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
     // Park on a rival, then HOLD B: the tap starts a bout, the hold opens the sheet.
     // Each step is a full tap: the bracket is a list, so an A never released would
     // repeat under the B hold below and move off the rival.
-    while (g.arenaScreen().cursor() == g.tourneySlot()) {
+    while (g.arenaScreen().cursor() == g.tourneyRun()->playerSlot()) {
         g.onButton(press(Button::A));
         g.onButton(lift(Button::A));
     }
@@ -553,11 +555,11 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
     g.onButton(press(Button::B));
     g.tick(t += kTourneyScoutHoldMs + kHeartbeatMs);
     g.onButton(lift(Button::B));
-    CHECK(g.arenaScreen().view() == Game::TourneyView::Scout);
+    CHECK(g.arenaScreen().view() == TourneyView::Scout);
     CHECK(g.nav() == Game::Nav::Tourney);          // a reader, not a bout
 
-    const TourneyFighter f = tourneyEntrant(g.content(), g.tourneySeed(), scouted);
-    const auto rows = g.tourneyScoutRows();
+    const TourneyFighter f = tourneyEntrant(g.content(), g.tourneyRun()->seed, scouted);
+    const auto rows = g.arenaScreen().scoutRows(g);
     auto namesRow = [&](const char* label) {
         for (const auto& r : rows)
             if (std::strcmp(r.label, label) == 0) return true;
@@ -588,13 +590,13 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
             CHECK(std::strstr(r.body.c_str(), pct) == nullptr);
     // C returns to the bracket, and the run is untouched by having been read.
     tapC(g);
-    CHECK(g.arenaScreen().view() == Game::TourneyView::Bracket && g.tourneyRunning());
+    CHECK(g.arenaScreen().view() == TourneyView::Bracket && g.tourneyRun());
 
     // The chord opens the BRIEFING from the same screen, and C closes that too.
     g.onButton(chordAC());
-    CHECK(g.arenaScreen().view() == Game::TourneyView::Brief);
+    CHECK(g.arenaScreen().view() == TourneyView::Brief);
     tapC(g);
-    CHECK(g.arenaScreen().view() == Game::TourneyView::Bracket);
+    CHECK(g.arenaScreen().view() == TourneyView::Bracket);
 }
 
 // A bracket is four bytes plus a bitmask, so it has to survive a reboot exactly,
@@ -613,14 +615,38 @@ void test_tourney_run_survives_a_reboot() {
     CHECK(back.tourney.phase == d.tourney.phase);
 }
 
+// The bracket settles the operator's own bout: a win puts the rival out, halves the field and
+// seats the next one, up to the title; anything else ends the run where it stood.
+void test_tourney_bracket_settles_its_own_bouts() {
+    for (uint32_t seed = 1; seed <= 20; ++seed) {
+        TourneyRun won = TourneyRun::drawn(reg(), seed);
+        won.seatOpponent(reg());
+        const int me = won.playerSlot();
+        for (int round = 0; round < kTourneyRounds; ++round) {
+            CHECK(won.phase == TourneyPhase::Ready && won.round == round);
+            CHECK(tourneyAliveCount(won.alive) == (kTourneySlots >> (round + 1)) + 1);
+            const int rival = won.opponentSlot();
+            CHECK(rival >= 0 && won.opponent.spec.creatureId[0]);
+            TourneyRun lost = won;
+            lost.settleBout(reg(), false);
+            CHECK(lost.phase == TourneyPhase::Eliminated && lost.round == round);
+            CHECK(!(lost.alive & (1u << me)) && (lost.alive & (1u << rival)));
+            CHECK(lost.opponentSlot() < 0 && !lost.opponent.spec.creatureId[0]);
+            won.settleBout(reg(), true);
+            CHECK(!(won.alive & (1u << rival)) && (won.alive & (1u << me)));
+        }
+        CHECK(won.phase == TourneyPhase::Champion && tourneyAliveCount(won.alive) == 1);
+        CHECK(won.opponentSlot() < 0);
+    }
+}
+
 // The run maps itself to the save: a zero seed is no run, a stale round or phase byte
-// loads as a run that can still be played, and a fresh draw has everyone standing. In a
+// loads as a run that can still be played, and a fresh draw is one waiting on round one. In a
 // game, a verdict survives a reboot and dismissing it drops the run.
 void test_tourney_run_maps_itself_and_is_dropped_on_dismissal() {
     CHECK(!TourneyRun::loaded(SaveTourney{}));
-    const TourneyRun fresh = TourneyRun::drawn(0);
+    const TourneyRun fresh = TourneyRun::drawn(reg(), 0);
     CHECK(fresh.seed != 0 && fresh.round == 0 && fresh.phase == TourneyPhase::Ready);
-    CHECK(tourneyAliveCount(fresh.alive) == kTourneySlots);
     SaveTourney stale;
     stale.seed = 77;
     stale.round = 9;
@@ -639,13 +665,13 @@ void test_tourney_run_maps_itself_and_is_dropped_on_dismissal() {
         CHECK(g.saveNow());
     }
     Game g(StartMode::Hatched, "bruinforce", &store);
-    CHECK(g.tourneyRunning() && g.tourneyPhase() == TourneyPhase::Eliminated);
-    CHECK(g.tourneyOpponentSlot() < 0);
+    CHECK(g.tourneyRun() && g.tourneyRun()->phase == TourneyPhase::Eliminated);
+    CHECK(g.tourneyRun()->opponentSlot() < 0);
     enterSubmenuId(g, SubmenuId::Expl);
     armBracket(g);                                // resumes on the verdict
     CHECK(g.nav() == Game::Nav::Tourney);
     tapB(g);                                      // dismissed
-    CHECK(!g.tourneyRunning() && g.tourneySeed() == 0 && g.tourneyAlive() == 0);
+    CHECK(!g.tourneyRun());
 }
 
 // The bracket belongs to the pet that entered it: neither RESET PET nor losing the pet
@@ -655,7 +681,7 @@ void test_bracket_ends_with_its_pet() {
         Game g{StartMode::Hatched, "bruinforce"};
         openBracket(g);
         g.resetToHatch();
-        CHECK(!g.tourneyRunning());
+        CHECK(!g.tourneyRun());
     }
     Game g{StartMode::Hatched, "bruinforce"};
     openBracket(g);
@@ -667,5 +693,5 @@ void test_bracket_ends_with_its_pet() {
     CHECK(g.nav() == Game::Nav::ModalCSF);
     for (int i = 0; i < kCsfHoldBeats; ++i) g.tick(t += kHeartbeatMs);
     tapB(g);
-    CHECK(g.nav() != Game::Nav::ModalCSF && !g.tourneyRunning());
+    CHECK(g.nav() != Game::Nav::ModalCSF && !g.tourneyRun());
 }

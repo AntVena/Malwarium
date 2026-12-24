@@ -246,9 +246,8 @@ inline constexpr const char* kShatteredPlatter = "SHATTERED_PLATTER";
 // CreatureDef::gatedBy), so this direction of the link is read off the content.
 // kSecondInstance above gates the Worm line the same way.
 // ROCK THE DOCK's two SHAPE rows: what a bracket was taken WITH, which the win tally
-// beside them cannot say. Both fire from Game::awardTourneyPurse, where the final
-// opponent is still seated in tourneyOpponent_ and every entrant's level is still
-// derivable from the run seed, so neither costs the save a byte.
+// beside them cannot say. Both fire from Game::awardTourneyPurse, which is handed
+// the finalist's level, so neither costs the save a byte.
 //
 // Note what is deliberately NOT here: "took a bracket without dropping a match". The
 // arena is single elimination (core/model/tournament.h), so dropping a match ENDS the

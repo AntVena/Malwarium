@@ -135,7 +135,7 @@ void dockScene(Session& session) {
         // lands on a field that has already collapsed, which is the only way to
         // LOOK at the later rounds' tree and at the room they open up.
         for (int r = 0; r < kTourneyRounds &&
-                        game.tourneyPhase() == TourneyPhase::Ready; ++r) {
+                        game.tourneyRun()->phase == TourneyPhase::Ready; ++r) {
             session.tap(Button::B);
             session.runFight(kBoutMaxBeats);
             if (game.nav() != Game::Nav::Tourney) session.tap(Button::B);   // its verdict
@@ -147,7 +147,7 @@ void dockScene(Session& session) {
     } else if (session.on("scout")) {
         // Park on a rival rather than on the operator's own row, so the sheet shows
         // somebody else's kit, which is what the gesture is for.
-        while (game.arenaScreen().cursor() == game.tourneySlot())
+        while (game.arenaScreen().cursor() == game.tourneyRun()->playerSlot())
             session.tap(Button::A);
         session.press(Button::B);   // arm the hold...
         session.run(1, kHeartbeatMs + kTourneyScoutHoldMs);
