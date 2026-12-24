@@ -143,7 +143,7 @@ void Game::finishBossRound() {
     // A boss fight is only ever opened by startBossRound, which holds a gauntlet.
     GauntletRun& run = *gauntlet_;
     const int sector = run.sector;                  // the outro chapters read it after the run ends
-    if (fight_.combat.outcome() == Combat::Outcome::Win) {
+    if (fight_.won()) {
         // Bank this round's boss roll (a gauntlet pays the lump at the end).
         run.bitsAccrued += bossBitsReward(run.gauntlet.stageRank, rng_);
         // ...and roll THIS round's boss for a move off its own kit, before the gauntlet

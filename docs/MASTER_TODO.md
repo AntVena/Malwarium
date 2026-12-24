@@ -153,7 +153,11 @@ How a screen is cut, as the forty-odd types in `src/core/app/game/` now show:
 #### Still on `Game`
 
 Most of what `game.h` still declares is one record, run or screen held by value, which is
-the shape. What is still spread over it is the fights and the walk that starts most of them.
+the shape. A rule that needs only one of those is that type's own: a pet grows itself
+(`Pet`), the bracket settles its bouts (`TourneyRun`), the ladder names its next step
+(`OperatorWorld`), a fight keeps its pace (`Fight`). What `Game` does with a finished fight
+or a walk's event (pay it, log it, save, choose the screen) touches several of them at once
+and stays.
 
 `nav_`, `cursor_` and `face_` are the routing `Game` exists to do, and the clocks, the RNG,
 the store and the platform probes are its plumbing; they stay.

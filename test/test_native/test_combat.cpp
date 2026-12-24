@@ -817,7 +817,8 @@ struct ScreenHostProbe : virtual ScreenHost {
 struct FightScreenProbe : FightScreenHost, ScreenHostProbe {
     Fight run;
     ShiboleetMeeting meeting;
-    int turns = 0, finishes = 0, turnSounds = 0;
+    int finishes = 0;
+    bool handsOff = false;
     const Fight& fight() const override { return run; }
     Fight& liveFight() override { return run; }
     LinkPlay noDuel;
@@ -831,8 +832,8 @@ struct FightScreenProbe : FightScreenHost, ScreenHostProbe {
     void stepGuardianFlock() override {}
     void openExploitPicker() override {}
     void consumeCombatItem(const char*) override {}
-    void advanceCombatTurn() override { ++turns; }
-    void playCombatTurnSound() override { ++turnSounds; }
+    bool exploreFightLive() const override { return false; }
+    bool verdictHandsOff() const override { return handsOff; }
     void finishCombat() override { ++finishes; }
 };
 }  // namespace
@@ -854,15 +855,16 @@ void test_fight_screen_owns_its_panel_clock_and_input() {
     }
     screen.onButton(host, press(Button::B));
     CHECK(screen.statsPage() == 0);                      // wrapped shut
+    host.run.turnBeat = host.run.hitBeat = 3;
     screen.onButton(host, press(Button::A));
-    CHECK(host.turns == 1);
+    CHECK(host.run.combat.lastWasStrike() && host.run.turnBeat == 0 && host.run.hitBeat == 0);
 
     host.run.caller = FightCaller::Tourney;
     screen.onButton(host, press(Button::C));
-    CHECK(host.turnSounds == 0 && host.run.combat.outcome() == Combat::Outcome::Ongoing);
+    CHECK(!host.run.over());
     host.run.caller = FightCaller::Sim;
     screen.onButton(host, press(Button::C));
-    CHECK(host.turnSounds == 1);                         // the flee was tried
+    CHECK(host.run.combat.outcome() == Combat::Outcome::Fled);
 
     screen.closed(1000);
     CHECK(!screen.tick(host, 1000 + kCombatAnimMs - 1));
@@ -872,6 +874,49 @@ void test_fight_screen_owns_its_panel_clock_and_input() {
     screen.onButton(host, press(Button::B));
     screen.shutPanel();
     CHECK(screen.statsPage() == 0);
+}
+
+// Left alone, a fight plays itself a turn at a time and holds its verdict, which closes by
+// itself only where nobody is expected at the button.
+void test_fight_screen_paces_the_fight() {
+    FightScreenProbe host;
+    host.run = Fight::started(FightCaller::Sim);
+    host.run.combat.begin(mkCombatant(host.reg, "A", 40, 10, {"packet_storm"}),
+                          mkCombatant(host.reg, "B", 40, 10, {"packet_storm"}),
+                          {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 1});
+    FightScreen screen;
+    const int wait = host.run.beatsForTurn();
+    for (int i = 1; i < wait; ++i) screen.beat(host);
+    CHECK(host.run.turnBeat == wait - 1 && !host.run.combat.lastWasStrike());
+    screen.beat(host);
+    CHECK(host.run.turnBeat == 0 && host.run.combat.lastWasStrike());
+    for (int i = 0; i < 400 && !host.run.over(); ++i) screen.beat(host);
+    CHECK(host.run.over());
+    for (int i = 0; i < kExploreRevealHoldBeats * 2; ++i) screen.beat(host);
+    CHECK(host.finishes == 0);
+    host.handsOff = true;
+    screen.beat(host);
+    CHECK(host.finishes == 1);
+}
+
+// Failing to run hands the rival a free swing, and it lands like any other: its number and
+// flash start from the blow, and the next turn waits its full beat.
+void test_a_failed_flee_lands_like_any_other_hit() {
+    ContentRegistry r = ContentRegistry::embedded();
+    int failed = 0;
+    for (uint32_t seed = 1; seed <= 40; ++seed) {
+        Fight f = Fight::started(FightCaller::Wild);
+        f.combat.begin(mkCombatant(r, "A", 90, 10, {"packet_storm"}),
+                       mkCombatant(r, "B", 90, 10, {"packet_storm"}),
+                       {Combat::Stakes::Live, seed});
+        f.turnBeat = f.hitBeat = 9;
+        f.flee();
+        if (f.over()) continue;
+        ++failed;
+        CHECK(!f.combat.lastByPlayer() && f.combat.player().health < 90);
+        CHECK(f.hitBeat == 0 && f.turnBeat == 0);
+    }
+    CHECK(failed > 0);
 }
 
 namespace {

@@ -278,6 +278,8 @@ int g_failures = 0;
     RUN(test_exploit_uses_per_battle)       \
     RUN(test_combat_item_in_game)           \
     RUN(test_fight_screen_owns_its_panel_clock_and_input) \
+    RUN(test_fight_screen_paces_the_fight) \
+    RUN(test_a_failed_flee_lands_like_any_other_hit) \
     RUN(test_encounter_screen_offers_its_wild_three_ways_out) \
     RUN(test_combat_channel)                \
     RUN(test_combat_mod_passives)           \

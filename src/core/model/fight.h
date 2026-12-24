@@ -47,7 +47,7 @@ struct FightResult {
 struct Fight {
     Combat combat;
     FightCaller caller = FightCaller::Sim;
-    // Heartbeats since the last autonomous turn: paces auto-battle (combatBeatsForTurn).
+    // Heartbeats since the last autonomous turn: paces auto-battle (beatsForTurn).
     int turnBeat = 0;
     // Heartbeats the verdict has been held, which is what auto-dismisses a hands-off
     // walk's fight (kExploreRevealHoldBeats).
@@ -71,11 +71,39 @@ struct Fight {
     // replayed.
     bool petVersusPet() const { return isDuel() || caller == FightCaller::Tourney; }
 
+    bool over() const { return combat.outcome() != Combat::Outcome::Ongoing; }
+    bool won() const { return combat.outcome() == Combat::Outcome::Win; }
+
+    // Every way the fight moves on: a turn, or an attempt to run, whose failure hands the
+    // rival a free swing. Either starts the wait for the next one and the hit's own clock.
+    void takeTurn() {
+        combat.step();
+        swung();
+    }
+    void flee() {
+        combat.flee();
+        swung();
+    }
+    // Heartbeats to wait before the next turn: fewer for each hit one side has landed in a
+    // row, so the extra turns a speed edge buys visibly speed up.
+    int beatsForTurn() const {
+        const bool extends =
+            combat.streakCount() > 0 && combat.playerTurnNext() == combat.streakIsPlayer();
+        const int beats = kCombatBeatsPerTurn - (extends ? combat.streakCount() : 0);
+        return beats < kCombatMinBeatsPerTurn ? kCombatMinBeatsPerTurn : beats;
+    }
+
     // The caller then opens `combat` (Combat::begin, or beginPvpBattle for a duel).
     static Fight started(FightCaller caller) {
         Fight f;
         f.caller = caller;
         return f;
+    }
+
+private:
+    void swung() {
+        turnBeat = 0;
+        hitBeat = 0;
     }
 };
 

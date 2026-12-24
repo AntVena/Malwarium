@@ -546,12 +546,9 @@ public:
     // ...and that mask as the yes/no the dissolve needs. Public so a gate can assert the
     // answer rather than inspect pixels.
     bool rivalFieldsUnknownMove() const { return rivalTeachableMoveMask() != 0; }
-    // Does the fight on screen close with a dissolve over the beaten rival, and is that
-    // dissolve still running? The render side picks WHICH one plays (CombatOutro); this
-    // is the half the tick needs, because the result beat's hands-off auto-dismiss must
-    // not start counting until the effect has cleared the verdict banner's own space.
-    bool combatOutroEligible() const;
-    bool combatDissolveRunning() const;
+    // Whether the fight on screen closes with a dissolve over the beaten rival. Which one
+    // plays is the draw's (CombatOutro).
+    bool combatOutroEligible() const override;
     // The same question the KIT page's prize gutter answers, asked of a PLACE instead of
     // the thing in front of the pet: how many moves this pet could still learn in a zone
     // of the EXPL ladder. The content half is the zone's move pool (subAreaMovePool and
@@ -1653,7 +1650,7 @@ private:
     void returnToLockout() override;
     // FightScreenHost: the Combat screen's way back into the game (game_combat.cpp).
     // The rest of it is public above (fight, stageScene, playSound, ...)
-    // or the fight's own lifecycle below (advanceCombatTurn, finishCombat, ...).
+    // or the fight's own lifecycle below (openFight, finishCombat, ...).
     Fight& liveFight() override { return fight_; }
     const SpriteData* petSprite() const override;   // also WifiHost's
     int fxBeat() const override { return fx_.beat(); }
@@ -1871,19 +1868,10 @@ private:
     void leaveLoadoutTab();
     void startSimBattle(int tier) override;          // build combat (safe stakes) + enter
     void finishCombat();                            // apply result, return to caller
-    // Feeding-frenzy pacing: resolves one Combat::step(), then updates the
-    // same-actor streak counters off who just acted (Combat::playerTurnNext()
-    // is stable until step() runs, so it IS "who's about to act"). Shared by the
-    // heartbeat auto-pace (game_core.cpp) and the A fast-forward (FightScreen) so
-    // skipping a beat doesn't desync the streak read.
-    void advanceCombatTurn();
-    // The cue for whatever the last step/flee/commit resolved; shared by every path
-    // that can move a fight, so a skipped beat sounds the same as an auto-paced one.
-    void playCombatTurnSound();
     // An explore-mode wild or boss fight is on screen: the hands-off fights the walk's
     // SOUND row governs, and the ones whose per-swing cues never play.
-    bool exploreFightLive() const;
-    int combatBeatsForTurn() const;                 // heartbeats to wait before the next step()
+    bool exploreFightLive() const override;
+    bool verdictHandsOff() const override;
     // Every fight but a duel opens here, with the normal Exploit allowance. The cue is the
     // caller's. A duel seats its own (beginPvpBattle), then hands the screen over the same.
     void openFight(FightCaller caller, const Combatant& p, const Combatant& e,
@@ -1975,11 +1963,6 @@ private:
     // over a zone's list. The one body every movesToLearn accessor above shares, so the
     // ladder cannot start answering the question differently from the dive.
     int movesToLearnIn(const std::vector<const char*>& pool) const;
-    // Is the fight on screen one the WORLD lets a pet learn from at all? A duel and an
-    // arena bout are another operator's pet and a Sim dummy is a prop, so none of them
-    // rolls a move drop, and nothing on screen may offer one. Read by the outro (which
-    // adds "and won") and by the mask the KIT page marks its prizes from.
-    bool combatCanTeach() const;
     void startEncounter();                          // roll the malbeast, open the intro
     CombatEnemy rollWild();                         // the wild for this zone, scaled
     // EncounterHost: the intro's three ways out, which the walk's auto-resolve takes too.
@@ -2401,7 +2384,6 @@ private:
     void stepFeedingBeat();
     void stepProcessBeat();
     void stepHomeBeat();
-    void stepCombatBeat();
     void stepWalkPacer();
     // tickAnimClocks' cadences. Closed: its screen is not up, and its clock is primed.
     // Open: the screen is up and the cadence is live, so the frame rate stays high.

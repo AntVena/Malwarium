@@ -46,9 +46,10 @@ public:
 
     virtual void openExploitPicker() = 0;            // A+C: the moves, items and crew row
     virtual void consumeCombatItem(const char* id) = 0;
-    virtual void advanceCombatTurn() = 0;
-    virtual void playCombatTurnSound() = 0;
-    virtual void finishCombat() = 0;                 // B/C on the verdict
+    // A walk's fight, which nobody is watching swing by swing.
+    virtual bool exploreFightLive() const = 0;
+    virtual bool verdictHandsOff() const = 0;        // its verdict closes by itself
+    virtual void finishCombat() = 0;                 // the verdict has been read
 
 protected:
     ~FightScreenHost() = default;
@@ -58,6 +59,8 @@ class FightScreen {
 public:
     void onButton(FightScreenHost& host, const ButtonEvent& ev);
     void draw(Framebuffer& fb, const FightScreenHost& host) const;
+    // One heartbeat: the fight plays itself a turn at a time, then holds its verdict.
+    void beat(FightScreenHost& host);
     // One stage tick at `nowMs`: steps the sprite motion, the hit clock, the guardian's
     // swarm and the camo every kCombatAnimMs. True when it stepped.
     bool tick(FightScreenHost& host, uint32_t nowMs);
@@ -70,6 +73,7 @@ public:
     int statsPage() const { return statsPage_; }
 
 private:
+    void playTurnSound(FightScreenHost& host) const;
     void endIntro(FightScreenHost& host);
     void drawIntro(Framebuffer& fb, const FightScreenHost& host) const;
     void stepCamo(const FightScreenHost& host);

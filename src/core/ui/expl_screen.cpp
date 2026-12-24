@@ -219,7 +219,7 @@ int learnAt(const int* block, int i) { return block ? block[i] : 0; }
 // Two states answer 0 whatever their zone holds. A LOCKED row is drawn as "??????", and
 // a count beside that would be spoiling a zone the player cannot reach. The ARENA never
 // teaches at all (a bracket is fought against other operators' pets, which
-// Game::combatCanTeach refuses a drop roll), so a mark there would be the one thing this
+// Game::rivalTeachableMoveMask refuses a drop roll), so a mark there would be the one thing this
 // lead must never be, a promise the roll does not keep.
 int rowMovesToLearn(int row, ExplRowState st, const ExplListView& v) {
     switch (st) {

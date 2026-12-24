@@ -216,35 +216,6 @@ void Game::stepHomeBeat() {
     if (walk_.active) stepWalkPacer();
 }
 
-// Autonomous auto-battle: one turn every combatBeatsForTurn() heartbeats so each exchange
-// is readable, paused while the override picker is open (the fight waits for the human).
-// A same-actor streak (a lopsided speed edge, e.g. a Phishing speed siphon) shortens that
-// wait each consecutive hit, so the extra turns it buys visibly speed up into a feeding
-// frenzy instead of ticking at one flat cadence. The A "SKIP" fast-forward steps
-// immediately, bypassing this pace. Once resolved it parks on the result beat.
-void Game::stepCombatBeat() {
-    if (fight_.introLeft > 0) return;
-    if (fight_.combat.outcome() == Combat::Outcome::Ongoing) {
-        if (!fight_.combat.overrideOpen() && ++fight_.turnBeat >= combatBeatsForTurn())
-            advanceCombatTurn();
-        return;
-    }
-    // The result beat's own clock, held back while a dissolve is still playing over the
-    // beaten rival: the verdict banner shares that space and waits for it (drawCombat),
-    // so starting the auto-dismiss underneath would leave the words a fraction of a
-    // second before the screen went.
-    if (!combatDissolveRunning()) ++fight_.resultBeat;
-    // Hands-off auto-explore: a wild or boss fight's result is a REVEAL with no human to
-    // press B, so hold it ~3s then auto-dismiss back to the habitat (finishCombat
-    // advances the streak / cancels on a loss) or straight into the gauntlet's next round
-    // (finishBossRound). Sim fights stay player-driven, with nothing automatic.
-    // A flag duel too: the holder never asked for it and may not be looking, and the flag
-    // cannot bank until it closes.
-    const bool handsOff = (walk_.active && fight_.againstTheWorld()) ||
-                          (fight_.isDuel() && linkPlay_.session()->staked());
-    if (handsOff && fight_.resultBeat >= kExploreRevealHoldBeats) finishCombat();
-}
-
 // Explore-mode: while resting on the BARE idle habitat, the game auto-steps a guaranteed
 // event ~every kWalkAutoStepBeats. No cap, hands-free. Summoning the carousel or opening
 // a submenu leaves Idle, so stepping PAUSES; it resumes when the player returns here.
@@ -309,7 +280,7 @@ Game::Cadence Game::tickCombatAnim(uint32_t nowMs) {
 Game::Cadence Game::tickFxSweep(uint32_t nowMs) {
     const FxSweep fx = screenRow(nav_).fx;
     const bool sweeping = fx == FxSweep::FightOutro
-                              ? fight_.combat.outcome() != Combat::Outcome::Ongoing
+                              ? fight_.over()
                               : fx != FxSweep::None;
     if (!sweeping) {
         fx_.prime(nowMs);

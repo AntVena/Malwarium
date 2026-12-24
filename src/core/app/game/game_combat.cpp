@@ -125,52 +125,14 @@ void Game::openExploitPicker() {
 
 void Game::stepGuardianFlock() { shib_.flock.step(guardianFlockMood()); }
 
-int Game::combatBeatsForTurn() const {
-    // Combat already tracks the same-actor streak for its own combo-damage bonus
-    // (Combat::streakCount_): this reuses it. streakCount()/ streakIsPlayer() describe
-    // the LAST resolved hit; playerTurnNext() names who's about to act, so if that
-    // matches, the upcoming hit extends the run by one. Ramps the wait down from
-    // kCombatBeatsPerTurn, floored at kCombatMinBeatsPerTurn.
-    const Combat& c = fight_.combat;
-    const bool nextIsPlayer = c.playerTurnNext();
-    const int upcoming = (c.streakCount() > 0 && nextIsPlayer == c.streakIsPlayer())
-                              ? c.streakCount() + 1
-                              : 1;
-    const int beats = kCombatBeatsPerTurn - (upcoming - 1);
-    return beats < kCombatMinBeatsPerTurn ? kCombatMinBeatsPerTurn : beats;
-}
-
-void Game::advanceCombatTurn() {
-    fight_.combat.step();
-    fight_.turnBeat = 0;
-    fight_.hitBeat = 0;   // restart the impact-punch decay for drawCombat
-    playCombatTurnSound();
-    // FX_CAMO deliberately takes nothing from here. The colours the pet is wearing are a
-    // reading of its LIVE cast, eased every anim tick (tick(), camoAdvance), so this
-    // step changes them only by changing what the pet holds. The rival's turn never
-    // touches them.
-}
-
 bool Game::exploreFightLive() const {
     return walk_.active && nav_ == Nav::Combat && fight_.againstTheWorld();
 }
 
-void Game::playCombatTurnSound() {
-    const Combat& c = fight_.combat;
-    switch (c.outcome()) {
-        case Combat::Outcome::Ongoing: break;
-        case Combat::Outcome::Fled: playSound(Sound::Fled); return;
-        default: playSound(Sound::Knockout); return;
-    }
-    // Nobody is watching an auto-explore fight swing by swing; a cue every turn would
-    // only be noise from a device sitting in a pocket. The start and the KO still sound.
-    if (exploreFightLive()) return;
-    if (c.lastWasStunned()) playSound(Sound::Stunned);
-    // Only a swing gets a hit cue: the passive ticks and wind-ups would make every turn
-    // beep, and a shielded or ransomed swing that moved no Health reads as a block.
-    else if (!c.lastWasStrike()) return;
-    else if (c.lastDamage() == 0 || c.lastRansomed()) playSound(Sound::Blocked);
-    else playSound(c.lastByPlayer() ? Sound::HitDealt : Sound::HitTaken);
+bool Game::verdictHandsOff() const {
+    // A walk's fight has nobody at the button. Nor may a flag duel: the holder never asked
+    // for it, and the flag cannot bank until it closes.
+    return exploreFightLive() || (fight_.isDuel() && linkPlay_.session()->staked());
 }
 
 std::vector<OverrideItem> Game::combatItemOptions() const {
@@ -201,7 +163,7 @@ void Game::consumeCombatItem(const char* id) {
 void Game::finishCombat() {
     fightScreen_.shutPanel();   // the next fight opens with the panel shut
     if (!fight_.isDuel()) {   // a duel's verdict card has its own sounds
-        if (fight_.combat.outcome() == Combat::Outcome::Win) playSound(Sound::BattleWin);
+        if (fight_.won()) playSound(Sound::BattleWin);
         else if (fight_.combat.lostOrDrawn()) playSound(Sound::BattleLose);
     }
     // Each caller settles its own fight and returns to where it was opened. Only a wild
@@ -223,7 +185,7 @@ void Game::finishCombat() {
 }
 
 void Game::settleWildFight() {
-    const bool won = fight_.combat.outcome() == Combat::Outcome::Win;
+    const bool won = fight_.won();
     if (!won && !fight_.combat.lostOrDrawn()) { returnToExplore(); return; }   // fled
     if (won) {
         ++away_.won;
@@ -268,19 +230,9 @@ void Game::advanceWalkStreak() {
     if (walk_.inDive()) recordSpeciesDive(player_.pet.creature, walk_.streak);
 }
 
-bool Game::combatCanTeach() const {
-    // A duel, an arena bout and a Sim roll no drop, so none shows anything to win.
-    return fight_.againstTheWorld();
-}
-
 bool Game::combatOutroEligible() const {
-    // ...and WON, which is the only thing the dissolve adds to the question above: the
-    // KIT panel answers it live, mid-fight, off the same gate.
-    return combatCanTeach() && fight_.combat.outcome() == Combat::Outcome::Win;
-}
-
-bool Game::combatDissolveRunning() const {
-    return combatOutroEligible() && fx_.beat() < kAbsorbTotalBeats;
+    // A duel, an arena bout and a Sim roll no drop, so none shows anything won.
+    return fight_.againstTheWorld() && fight_.won();
 }
 
 uint32_t Game::rivalTeachableMoveMask() const {
@@ -288,10 +240,10 @@ uint32_t Game::rivalTeachableMoveMask() const {
     // winning could teach the move. Anything the filter rejects (an owned move, the
     // innate jab, another line's exclusive) stays unmarked. A rival whose whole kit is
     // rejected returns 0, and shreds, which is the truth.
-    if (!combatCanTeach()) return 0;
+    if (!fight_.againstTheWorld()) return 0;
     // The rival BY ROLE is Combat's enemy_ in every fight that reaches here: the one
     // seating that differs (a duel guest, core/ui/combat_screen.h's CombatSides) is a
-    // duel, which combatCanTeach has already refused.
+    // duel, which has already been refused.
     uint32_t mask = 0;
     const std::vector<const MoveDef*>& kit = fight_.combat.enemy().moves;
     // 32 is far above any kit the game builds (a boss carries the depth spine, its

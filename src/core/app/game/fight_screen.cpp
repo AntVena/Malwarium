@@ -50,7 +50,7 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
     }
     Combat& combat = fight.combat;
     // Once resolved, the result beat waits for B/C to return to the caller.
-    if (combat.outcome() != Combat::Outcome::Ongoing) {
+    if (fight.over()) {
         if (ev.button == Button::B || ev.button == Button::C) host.finishCombat();
         return;
     }
@@ -85,16 +85,54 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
     // fight), but fleeing is not, nor is it from an arena bout, whose way out is the
     // bracket screen before a match starts (Fight::petVersusPet).
     if (ev.button == Button::A) {
-        host.advanceCombatTurn();
+        fight.takeTurn();
+        playTurnSound(host);
     } else if (ev.button == Button::C && !host.fight().petVersusPet()) {
-        combat.flee();
-        host.playCombatTurnSound();   // a failed flee hands the rival a free swing
+        fight.flee();
+        playTurnSound(host);
     }
 }
 
 void FightScreen::endIntro(FightScreenHost& host) {
     host.liveFight().introLeft = 0;
     host.playSound(Sound::CombatStart);
+}
+
+// --- The fight's own pace --------------------------------------------------------
+
+void FightScreen::beat(FightScreenHost& host) {
+    Fight& fight = host.liveFight();
+    if (fight.introLeft > 0) return;
+    if (!fight.over()) {
+        // The open picker holds the fight for the human reading it.
+        if (fight.combat.overrideOpen() || ++fight.turnBeat < fight.beatsForTurn()) return;
+        fight.takeTurn();
+        playTurnSound(host);
+        return;
+    }
+    // The verdict banner waits for the beaten rival's dissolve, which has its space, so its
+    // hold does too.
+    if (!host.combatOutroEligible() || host.fxBeat() >= kAbsorbTotalBeats) ++fight.resultBeat;
+    if (host.verdictHandsOff() && fight.resultBeat >= kExploreRevealHoldBeats)
+        host.finishCombat();
+}
+
+void FightScreen::playTurnSound(FightScreenHost& host) const {
+    const Combat& c = host.fight().combat;
+    switch (c.outcome()) {
+        case Combat::Outcome::Ongoing: break;
+        case Combat::Outcome::Fled: host.playSound(Sound::Fled); return;
+        default: host.playSound(Sound::Knockout); return;
+    }
+    // A cue every turn would only be noise from a device sitting in a pocket. The start and
+    // the KO still sound.
+    if (host.exploreFightLive()) return;
+    if (c.lastWasStunned()) host.playSound(Sound::Stunned);
+    // Only a swing gets a hit cue: the passive ticks and wind-ups would make every turn
+    // beep, and a shielded or ransomed swing that moved no Health reads as a block.
+    else if (!c.lastWasStrike()) return;
+    else if (c.lastDamage() == 0 || c.lastRansomed()) host.playSound(Sound::Blocked);
+    else host.playSound(c.lastByPlayer() ? Sound::HitDealt : Sound::HitTaken);
 }
 
 // --- The stage clock -----------------------------------------------------------

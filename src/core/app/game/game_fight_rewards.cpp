@@ -52,7 +52,7 @@ void Game::applyBattleFatigue() {
 void Game::applyCombatResult() {
     settleBackupDrive();
     const bool safe = fight_.combat.stakes() == Combat::Stakes::Safe;
-    const bool fought = fight_.combat.outcome() == Combat::Outcome::Win ||
+    const bool fought = fight_.won() ||
                         fight_.combat.lostOrDrawn();   // a draw (the turn limit) is a loss
     // The STARTING values, before anything below moves them: finishCombat reads the
     // before/after pair to drive Nav::PostEncounter for a wild fight, and the stat

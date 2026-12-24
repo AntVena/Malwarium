@@ -86,8 +86,8 @@ FlockMood Game::guardianFlockMood() const {
         // recent blow by EITHER fighter (RENDER_PIPELINE.md says what that did to
         // FX_CAMO), so a mood keyed to it would flicker with the exchange instead of
         // describing the creature. This holds until the fight actually changes it.
-        if (fight_.combat.outcome() != Combat::Outcome::Ongoing)
-            return fight_.combat.outcome() == Combat::Outcome::Win ? FlockMood::Scattering
+        if (fight_.over())
+            return fight_.won() ? FlockMood::Scattering
                                                              : FlockMood::Watching;
         const int max = fight_.combat.enemy().maxHealth;
         const int pct = max > 0 ? fight_.combat.enemy().health * 100 / max : 100;

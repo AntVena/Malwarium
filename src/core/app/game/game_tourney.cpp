@@ -85,7 +85,7 @@ void Game::startTourneyMatch() {
 }
 
 void Game::finishTourneyMatch() {
-    settleTourneyBout(fight_.combat.outcome() == Combat::Outcome::Win);
+    settleTourneyBout(fight_.won());
     arena_.open(tourney_->playerSlot());
     show(Nav::Tourney);
     persistSave();

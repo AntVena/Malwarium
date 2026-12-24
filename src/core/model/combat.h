@@ -741,7 +741,7 @@ public:
     const WormKill& lastWormKill() const { return lastWormKill_; }
     const Seizure& lastSeizure() const { return lastSeizure_; }
     // Consecutive same-actor turns; 0 before the first turn, and reset to 1 the instant the
-    // other side acts. Drives the feeding-frenzy render pacing (Game::combatBeatsForTurn)
+    // other side acts. Drives the feeding-frenzy render pacing (Fight::beatsForTurn)
     // and the steal-attack combo bonus (applyEffect) off the SAME count, so a burst that
     // looks faster also hits harder.
     int streakCount() const { return streakCount_; }

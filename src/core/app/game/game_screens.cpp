@@ -102,7 +102,7 @@ const Game::ScreenRow& Game::screenRow(Nav n) {
          LockoutCrisis::Waits, nullptr, nullptr, Caught::Waits},
         // The chord opens the fight's Exploit override picker.
         {Nav::Combat, pressScreen<&G::fightScreen_>, drawScreen<&G::fightScreen_>,
-         [](G& g) { g.stepCombatBeat(); }, pressScreen<&G::fightScreen_>, FxSweep::FightOutro},
+         [](G& g) { g.fightScreen_.beat(g); }, pressScreen<&G::fightScreen_>, FxSweep::FightOutro},
         {Nav::ExploreControl, pressScreen<&G::exploreControl_>,
          drawScreen<&G::exploreControl_>, nullptr, nullptr, FxSweep::None, Incubation::Runs,
          MenuIdle::Holds, LockoutCrisis::Fires,
