@@ -159,10 +159,9 @@ struct Pet {
     const ItemDef* foundFavouriteFood() const {
         return upgrades.favouriteFound ? upgrades.favouriteFood : nullptr;
     }
-    // Still an unhatched egg: Boot stage with a live incubation clock.
-    bool inEggPhase() const {
-        return creature && creature->stage == Stage::BootSector && bootHatchRemainMs > 0;
-    }
+    // Still an unhatched egg, up to the moment it hatches: a clock cut to nothing is an egg
+    // that hatches next, not a pet.
+    bool inEggPhase() const { return creature && creature->stage == Stage::BootSector; }
     // A creature out of its egg: there is a pet to care for, fight and evolve.
     bool hatched() const { return creature && !inEggPhase(); }
 

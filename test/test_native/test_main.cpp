@@ -851,6 +851,7 @@ int g_failures = 0;
     RUN(test_ap_toggle_via_cfg_and_persist)       \
     RUN(test_pedia_qr_two_pages_no_timeout)       \
     RUN(test_panel_dims_then_goes_dark) \
+    RUN(test_a_network_heard_at_the_end_still_hatches_the_egg) \
     RUN(test_idle_sleep_wakes_for_what_is_booked) \
     RUN(test_serial_format_ask_is_exact_and_brief) \
     RUN(test_pedia_serves_only_the_bundle) \

@@ -38,9 +38,9 @@ is [`src/core/render/RENDER_PIPELINE.md`](src/core/render/RENDER_PIPELINE.md).
 ## The `game/` module rule
 
 `Game` holds the player, their pet and their bag as one `Player` (`core/app/player.h`), and a
-helper that reads more than one of them takes the `Player`. `Game` is one class split across `src/core/app/game/game_*.cpp` units (all including
-`core/app/game.h`). New behaviour goes in the matching unit: feeding → `game_items`, draws →
-`game_render`, and so on. If a unit would pass ~600 lines, add a new one: split **at** the
+helper that reads more than one of them takes the `Player`. `Game` is one class split across
+`src/core/app/game/game_*.cpp` units (all including `core/app/game.h`). New behaviour goes in
+the matching unit: feeding → `game_items`, draws → `game_render`, and so on. If a unit would pass ~600 lines, add a new one: split **at** the
 growth, by concern, not ahead of it. Helpers shared by two or more units go in
 `game_internal.h` (private), never `game.h`.
 

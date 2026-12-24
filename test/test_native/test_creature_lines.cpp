@@ -457,6 +457,23 @@ void test_eggpick_line_has_nothing_mid_clock() {
     CHECK(g.petRecord().inEggPhase());                        // still incubating
 }
 
+// A network heard in the last minute of an incubation cuts the clock to nothing, and the
+// egg hatches on the next tick rather than being left as neither egg nor pet.
+void test_a_network_heard_at_the_end_still_hatches_the_egg() {
+    Game g = phishingEgg();
+    settleEggPick(g);
+    uint32_t t = 0;
+    g.tick(t += 1000);
+    g.tick(t += g.petRecord().bootHatchRemainMs - kBootHatchNetworkAccelMs / 2);
+    const uint8_t ap[6] = {2, 4, 6, 8, 10, 12};
+    g.registerNetwork(ap, "NEW");
+    CHECK(g.petRecord().bootHatchRemainMs == 0);
+    CHECK(g.petRecord().inEggPhase());                        // an egg until it hatches
+    g.tick(t += 1000);
+    CHECK(g.petRecord().hatched());
+    CHECK(g.pet()->stage == Stage::Process);
+}
+
 // The home stretch of ANY incubation is crackable on demand: in the last kHatchRevealMs
 // the Exploit chord plays the shell's full hatch one-shot and hatches off the end, so a
 // line with no decrypt still gets to SHOW its animation. Non-interactive throughout.

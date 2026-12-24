@@ -1093,20 +1093,22 @@ void test_move_evolution_gating() {
     CHECK(!hasMove(proc, "buffer_overflow"));    // locked at Process → not fielded
     CHECK(hasMove(scr, "buffer_overflow"));       // unlocked at Script → fielded
     CHECK(hasMove(proc, "quick_jab") && hasMove(scr, "quick_jab"));  // default always
-    // (3) The picker refuses a locked move. cryptoshell (Boot) owns its whole
-    // ransomware-line kit from hatch (its nature). Every row gates at Process+,
-    // so even the auto-equipped payload_drop is locked at Boot: the default
-    // (filtered) view has nothing to offer for slot 0, and showAll reveals
-    // payload_drop as a locked, unselectable row.
-    Game g{StartMode::Hatched, "cryptoshell"};
+    // (3) The picker refuses a locked move. A Process owns its whole line kit from the
+    // hatch, so Double Extortion (Script) is in the bag but not on offer: showAll reveals
+    // it as a locked, unselectable row.
+    Game g{StartMode::Hatched, "paypup"};
     CHECK(std::strcmp(g.petRecord().moves.equipped(0), "payload_drop") == 0);
-    CHECK(ownedMoveList(r, g.petRecord().moves,
-                        {g.slotRequiredKind(0), g.pet()->stage, g.pet()->line, 0,
-                         MoveListScope::Fitting})
-              .empty());
+    const auto lockedRow = [&](MoveListScope scope) {
+        const auto rows = ownedMoveList(r, g.petRecord().moves,
+                                        {g.slotRequiredKind(0), g.pet()->stage, g.pet()->line,
+                                         0, scope});
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (std::strcmp(rows[i]->id, "double_extortion") == 0) return static_cast<int>(i);
+        return -1;
+    };
+    CHECK(lockedRow(MoveListScope::Fitting) == -1);
     enterLoadoutTab(g, 1);
     tapB(g);                                      // open slot 0 picker
-    g.onButton(press(Button::A));                 // filtered list is just [unequip]; A stays put
     tapB(g);                                      // B on [unequip] clears the slot -> Submenu
     CHECK(g.petRecord().moves.equipped(0) == nullptr);
 
@@ -1115,7 +1117,9 @@ void test_move_evolution_gating() {
     g.tick(kMoveFilterHoldMs + kHeartbeatMs);
     g.onButton(lift(Button::B));
     CHECK(g.loadoutScreen().moveShowAll());
-    g.onButton(press(Button::A));                 // pick row 1 = payload_drop (locked at Boot)
+    const int locked = lockedRow(MoveListScope::AllOwned);
+    CHECK(locked >= 0);
+    for (int i = 0; i <= locked; ++i) g.onButton(press(Button::A));   // past [unequip] to it
     tapB(g);                                      // drill in: the page states the gate
     g.onButton(press(Button::B));                 // attempt equip → blocked (no-op)
     CHECK(g.petRecord().moves.equipped(0) == nullptr);

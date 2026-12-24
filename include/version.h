@@ -53,7 +53,7 @@
 #  define FW_VERSION_MINOR 118
 #endif
 #ifndef FW_VERSION_PATCH
-#  define FW_VERSION_PATCH 64
+#  define FW_VERSION_PATCH 65
 #endif
 
 // Two-step expansion: the outer macro forces its argument to expand to a

@@ -136,7 +136,7 @@ void test_sound_failing_alert_repeats_then_pet_lost() {
 
 void test_sound_evolution_jingle() {
     RecordingSound out;
-    Game g{StartMode::Hatched, "cryptoshell"};
+    Game g{StartMode::Hatched, "paypup"};
     g.setSoundOut(&out);
     g.setSoundMode(SoundMode::All);
     g.tick(1000 + kEvolveProcessToScriptMs);
@@ -144,7 +144,7 @@ void test_sound_evolution_jingle() {
     CHECK(out.count(Sound::Evolve) == 1);
 
     RecordingSound quiet;
-    Game h{StartMode::Hatched, "cryptoshell"};
+    Game h{StartMode::Hatched, "paypup"};
     h.setSoundOut(&quiet);
     h.setSoundMode(SoundMode::AlertsOnly);
     h.tick(1000 + kEvolveProcessToScriptMs);

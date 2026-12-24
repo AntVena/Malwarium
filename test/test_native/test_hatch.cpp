@@ -446,10 +446,10 @@ void test_evolution_c_disabled_b_gated() {
     CHECK(g.nav() == Game::Nav::Idle);
 }
 
-// Natural trigger: time-in-stage gate fires from rest; a Process pet (no
+// Natural trigger: time-in-stage gate fires from rest; a Daemon (no
 // successor) and a Dying care budget (5/5 -> Critical, not evolution) do not.
 void test_evolution_triggers_and_gates() {
-    Game g{StartMode::Hatched, "cryptoshell"};
+    Game g{StartMode::Hatched, "paypup"};
     g.tick(1000);
     CHECK(g.nav() == Game::Nav::Idle);                       // not yet (in-stage)
     g.tick(1000 + kEvolveProcessToScriptMs);
@@ -459,7 +459,7 @@ void test_evolution_triggers_and_gates() {
     term.tick(1000 + kEvolveProcessToScriptMs);
     CHECK(term.nav() == Game::Nav::Idle);
 
-    Game dying{StartMode::Hatched, "cryptoshell"};
+    Game dying{StartMode::Hatched, "paypup"};
     dying.model().setCareMistakes(kCareDying);               // 5/5 -> Critical path
     dying.tick(1000 + kEvolveProcessToScriptMs);
     CHECK(dying.nav() == Game::Nav::Idle);

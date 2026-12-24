@@ -43,6 +43,7 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
         // Test/dev seam: skip the egg, start on a raised pet.
         // Creature is a parameter so the start pet is flexible (dev_config.h).
         installPet(registry_.creature(hatchedCreature));
+        if (player_.pet.inEggPhase()) player_.pet.bootHatchRemainMs = kBootHatchMs;
         seams_.awayDigestOn = false;   // see enableAwayDigest
         // A raised pet's operator has met every first-run tip, and a seam pet that stopped
         // to explain itself would be a different pet from the one every gate written
@@ -54,8 +55,8 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
             player_.op.reveals.setTipSeen(t);
         player_.pet.generation = 1;       // the seam pet is the first generation
         player_.op.petsRaised = 1;
-        player_.pet.moves = MoveLoadout::startingForLine(registry_,
-                                                         player_.pet.creature ? player_.pet.creature->line : nullptr);
+        const CreatureDef* c = player_.pet.creature;
+        player_.pet.moves = MoveLoadout::startingForLine(registry_, c ? c->line : nullptr);
         stampSlotKinds();      // this is a pet install too: lock its slots
         // startingForLine's auto-equip may not match THIS creature's stamped slot 0
         // kind: drop it if it no longer fits (e.g. a Defend-first line vs. an
@@ -144,14 +145,8 @@ bool Game::tickModelClocks(uint32_t nowMs) {
         // egg sits at idle. Held on every screen that is part of the hatch (its row says
         // Incubation::Holds, and why). Reaching 0 out here auto-hatches straight to
         // Process (no soft-lock if the player never opens any of them).
-        //
-        // Note what Pet::inEggPhase means for anything that shaves the clock from OUTSIDE
-        // this block: it requires a remainder above zero, so an egg shaved straight to 0
-        // elsewhere leaves the phase in the same instant and this will never see it.
-        // Such a caller has to hatch the egg itself: Game::finishIsolation does.
         if (player_.pet.inEggPhase() && screenRow(nav_).incubation == Incubation::Runs) {
-            player_.pet.bootHatchRemainMs = player_.pet.bootHatchRemainMs > elapsed
-                                     ? player_.pet.bootHatchRemainMs - elapsed : 0;
+            accelerateEggHatch(elapsed);
             if (player_.pet.bootHatchRemainMs == 0) { completeHatch(); changed = true; }
         }
     }

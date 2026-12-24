@@ -623,32 +623,32 @@ void test_maint_outcome_says_what_came_off() {
 // screen's GHOST state and the AIR_GAPPED row were both unreachable by play.
 // Worm-line only (game_maint.cpp's resolveMaint): a phantom self-copy is that line's
 // own failure mode, the way Lockout is Ransomware's, so every raising case here hatches
-// "vermicell" (content_evolution.cpp's Worm BootSector egg) rather than the default.
+// "nodeatode" (the Worm line's Process) rather than the default.
 void test_replication_ghost_is_raised_by_a_failed_defrag_on_a_critical_disk() {
     // A failed defrag on a disk that is NOT yet critical is just a failed defrag, even one
     // whose own penalty takes the disk there.
-    Game ok{StartMode::Hatched, "vermicell"};
+    Game ok{StartMode::Hatched, "nodeatode"};
     ok.model().setFragmentation(kFragCriticalMin - 1);
     ok.forceDefragFailure();
     CHECK(ok.model().fragmentation() >= kFragCriticalMin);
     CHECK(!ok.model().hasGhost());
 
     // Fail one on an already-critical disk and the write forks a phantom copy.
-    Game g{StartMode::Hatched, "vermicell"};
+    Game g{StartMode::Hatched, "nodeatode"};
     g.model().setFragmentation(kFragCriticalMin);
     CHECK(!g.model().hasGhost());
     g.forceDefragFailure();
     CHECK(g.model().hasGhost());
 
     // A SUCCESSFUL defrag never raises one, however bad the disk was.
-    Game s{StartMode::Hatched, "vermicell"};
+    Game s{StartMode::Hatched, "nodeatode"};
     s.model().setFragmentation(90);
     s.forceDefragSuccess();
     CHECK(!s.model().hasGhost());
 }
 
 // A Ransomware/Phishing/Trojan disk never forks a ghost, however critical and however
-// badly the defrag fails: the same critical-disk failure that raises one on "vermicell"
+// badly the defrag fails: the same critical-disk failure that raises one on "nodeatode"
 // above must be a no-op here, or the mechanic isn't actually line-specific.
 void test_replication_ghost_never_raised_off_the_worm_line() {
     Game g{StartMode::Hatched, "paypup"};             // Ransomware
@@ -662,7 +662,7 @@ void test_replication_ghost_never_raised_off_the_worm_line() {
 // Dyno Nuggets, the everyday dish beside it, must NOT cure or unlock: that half is the
 // point of the split, not incidental coverage.
 void test_unlinkguine_cures_the_ghost_and_unlocks() {
-    Game g{StartMode::Hatched, "vermicell"};
+    Game g{StartMode::Hatched, "nodeatode"};
     g.inventory().add("unlinkguine", 2);
 
     // Eaten with no ghost: it feeds, and that is all. No unlock.
@@ -690,7 +690,7 @@ void test_unlinkguine_cures_the_ghost_and_unlocks() {
 // defrag variants: the scan is free but can fail, Unlinkguine is an item that cannot. So
 // a ghost must be reachable AND clearable through both, or one of the pair is decoration.
 void test_ghost_also_clears_through_a_successful_av_scan() {
-    Game g{StartMode::Hatched, "vermicell"};
+    Game g{StartMode::Hatched, "nodeatode"};
     g.model().setFragmentation(kFragCriticalMin);
     g.forceDefragFailure();
     CHECK(g.model().hasGhost());
