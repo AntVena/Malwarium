@@ -52,7 +52,7 @@ bool Game::itemUsable(const ItemDef& d, ItemUseFrom from, const char*& gateMsg) 
     if (d.use == ItemDef::Use::GuaranteeDefrag) {
         gateMsg = "USE IN MAINT DEFRAG"; return false;
     }
-    // Sealed caches are now decrypted from the Hacker VAULT, never
+    // Sealed caches are decrypted from the Hacker VAULT, never
     // pet-side ITEMS. Gate here so the detail action reads OPEN IN VAULT (A+C) and B is inert.
     if (d.use == ItemDef::Use::OpenContainer) {
         gateMsg = "OPEN IN VAULT (A+C)"; return false;
@@ -285,23 +285,24 @@ void Game::useItem(const ItemDef& d, ItemUseFrom from) {
     }
     // Active quest item used inside a Lockout: resolves it immediately.
     if (fromLockout && itemResolvesLockout(d)) {
-        inventory_.remove(d.id, 1);
-        char buf[28];
-        std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
-        log_.push(LogEventType::ItemUsed, buf);
+        spendItem(d);
         resolveLockout();
         return;
     }
     // Buff (normal context): applied immediately, count decrements. Every pet lever
     // (Happiness, the Yubi-Cookie mistake removal, the Restore Point shield) is one of
     // the item's effects[], applied by the one applier; no per-id branching here.
-    inventory_.remove(d.id, 1);
+    spendItem(d);
     applyItemEffects(d);
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, buf);
     markSaveDirty();
     if (inventory_.count(d.id) <= 0) nav_ = Nav::Submenu;  // item left the list
+}
+
+void Game::spendItem(const ItemDef& d) {
+    inventory_.remove(d.id, 1);
+    char buf[sizeof(LogEntry::text)];
+    std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
+    log_.push(LogEventType::ItemUsed, buf);
 }
 
 void Game::noteLifetimeGrant(const char* what, const char* valueFmt, int magnitude) {
@@ -522,10 +523,7 @@ void Game::useBootAccelerator(const ItemDef& d) {
     // effect, applied by the one applier. Its own path rather than the buff path below
     // because an egg isn't being played with: no care signal is noted.
     // itemUsable already guaranteed we're in the egg phase.
-    inventory_.remove(d.id, 1);
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, buf);
+    spendItem(d);
     applyItemEffects(d);
     markSaveDirty();
 }

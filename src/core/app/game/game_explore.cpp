@@ -298,10 +298,7 @@ std::vector<WarpDestination> Game::warpDestinations() const {
 void Game::warpTo(const WarpDestination& dest) {
     if (!dest.key || inventory_.count(dest.key->id) <= 0) return;
     const ItemDef& d = *dest.key;
-    inventory_.remove(d.id, 1);
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, buf);
+    spendItem(d);
     markSaveDirty();
     switch (dest.target) {
         case WarpTarget::ItemShop: startShopEvent(); break;

@@ -79,6 +79,21 @@ Combatant Game::buildPlayerCombatant() {
     return p;
 }
 
+void Game::openFight(FightCaller caller, const Combatant& p, const Combatant& e,
+                     const FightTerms& terms) {
+    fight_ = Fight::started(caller);
+    fight_.combat.begin(p, e, terms.stakes, terms.seed, terms.opener, terms.carryHealth,
+                        exploitUsesPerBattle());
+    showFight();
+}
+
+void Game::showFight() {
+    fx_.restart();
+    fightScreen_.shutPanel();
+    nav_ = Nav::Combat;
+    dirty_ = true;
+}
+
 void Game::startSimBattle(int tier) {
     if (!pet_.creature) return;
     Combatant p = buildPlayerCombatant();
@@ -89,13 +104,7 @@ void Game::startSimBattle(int tier) {
     CombatEnemy dummy = simDummy(tier);
     applySimDummyLevelScale(dummy, pet_.level);
     Combatant e = makeEnemyCombatant(registry_, dummy);
-    lcgAdvance(rng_);     // advance for a fresh deterministic seed
-    fight_ = Fight::started(FightCaller::Sim);
-    fight_.combat.begin(p, e, Combat::Stakes::Safe, rng_, Combat::Opener::BySpeed,
-                        /*carryPlayerHealth=*/-1, exploitUsesPerBattle());
-    fx_.restart();
-    nav_ = Nav::Combat;
-    dirty_ = true;
+    openFight(FightCaller::Sim, p, e, {Combat::Stakes::Safe, lcgAdvance(rng_)});
     playSound(Sound::CombatStart);
 }
 
@@ -179,14 +188,11 @@ std::vector<OverrideItem> Game::combatItemOptions() const {
 void Game::consumeCombatItem(const char* id) {
     const ItemDef* d = registry_.item(id);
     if (!d) return;
-    inventory_.remove(id, 1);
-    // Interpretation "1 and 2": the item both patched combat Health (done in
-    // Combat) AND applies its own out-of-combat effect to the persistent pet. The same
-    // effects[] levers a normal Use would pull.
+    spendItem(*d);
+    // Combat has patched the fighter's Health; the pet gets everything else the item does,
+    // the same effects[] a normal Use pulls, and a dish eaten here is a dish tasted.
     applyItemEffects(*d);
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "USED %s", d->displayName);
-    log_.push(LogEventType::ItemUsed, buf);
+    markFoodEaten(*d);
     markSaveDirty();
 }
 
@@ -209,69 +215,7 @@ void Game::finishCombat() {
     // LOADOUT hub; a wild encounter returns to the idle habitat (explore-mode),
     // not the EXPL list or the carousel.
     if (fight_.caller == FightCaller::Wild) {
-        // Explore win-streak: a win advances the streak (10 in a row →
-        // unlock the sector's boss, unless already cleared); a loss cancels the mode
-        // and resets the streak. That's the whole risk model.
-        if (fight_.combat.outcome() == Combat::Outcome::Win) ++away_.won;
-        else if (fight_.combat.lostOrDrawn()) ++away_.lost;
-        if (fight_.combat.outcome() == Combat::Outcome::Win) {
-            // 'Pedia malbeast "defeated": a WON live wild fight
-            // (never a boss round. Those return via finishBossRound() above before
-            // ever reaching here, and Sim never reaches this branch either).
-            if (const int idx = wildMalbeastIndex(fight_.combat.enemy().name);
-                idx >= 0 && !(op_.reveals.malbeastDefeatedMask & (1u << idx))) {
-                op_.reveals.malbeastDefeatedMask |= static_cast<uint16_t>(1u << idx);
-                markSaveDirty();
-            }
-            if (walk_.active) {
-                // In the endless DeepWeb Dive an armed Deep-Learning Module/Core advances
-                // the streak (= depth) by more than one step per win, so a
-                // blitzing endgame pet catches back up to a genuine struggle faster.
-                // Every other area always advances by exactly 1.
-                walk_.streak += inDeepWebDive() ? walk_.dive.depthMultiplier : 1;
-                // 10 wins in a row unlock the ARMED sub-area's boss, unless
-                // it's already cleared (re-farming a done sub-area never re-arms it).
-                if (walk_.streak >= kExploreStreakToBoss &&
-                    walk_.sector >= 0 && walk_.sector < kExplSectors &&
-                    walk_.sub >= 0 && walk_.sub < kExplSubAreas &&
-                    !op_.world.subCleared[walk_.sector][walk_.sub])
-                    op_.world.subBossUnlocked[walk_.sector][walk_.sub] = true;
-                // In an endless zone the streak IS the DEPTH, and the pet keeps its best
-                // in each.
-                if (const EndlessZoneDef* z = walkZone()) {
-                    int& best = pet_.bestDepth[walk_.sector - kAreaCount];
-                    if (walk_.streak > best) best = walk_.streak;
-                    // A sigil the zone teaches is credited as a spent shake rather than as
-                    // a free letter, so the two doors onto the Cant meet in one ledger and
-                    // the aerial's captures are never devalued by the zone.
-                    if (z->pay.sigilEvery > 0 && walk_.streak > 0 &&
-                        walk_.streak % z->pay.sigilEvery == 0 && sigilsKnown() < kCantSigils) {
-                        op_.cant.learnNextSigil();
-                        log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
-                    }
-                }
-                // The dive's depth is its species' record too, which outlives the pet and
-                // feeds the depth achievements (device best, best per line, and how many
-                // species have been taken deep).
-                if (inDeepWebDive()) recordSpeciesDive(pet_.creature, walk_.streak);
-            }
-        } else if (fight_.combat.lostOrDrawn()) {
-            // A loss ends the run: a draw is one. What rode along with it ends with it.
-            const bool redive = inDeepWebDive() && op_.dive.autoRedive;
-            walk_.end();
-            walk_.redive = redive;
-        }
-        // Post-encounter status readout: a FOUGHT battle (win or loss, a draw
-        // being a loss) parks on the BANDWIDTH/FRAG readout before the habitat. A
-        // flee never reaches finishCombat() with those stakes touched, so it skips
-        // straight back (returnToExplore also surfaces an awakened-guardian
-        // rank-up).
-        if (fight_.combat.outcome() == Combat::Outcome::Win || fight_.combat.lostOrDrawn()) {
-            nav_ = Nav::PostEncounter;
-            fight_.result.readoutUntilMs = nowMs_ + kPostEncounterMs;
-        } else {
-            returnToExplore();
-        }
+        settleWildFight();
     } else {
         // Sim-Battle came from PRACTISE, so it returns to the LOADOUT hub with that
         // row still focused.
@@ -279,6 +223,67 @@ void Game::finishCombat() {
     }
     dirty_ = true;
     persistSave();
+}
+
+void Game::settleWildFight() {
+    const bool won = fight_.combat.outcome() == Combat::Outcome::Win;
+    if (!won && !fight_.combat.lostOrDrawn()) { returnToExplore(); return; }   // fled
+    if (won) {
+        ++away_.won;
+        noteMalbeast(op_.reveals.malbeastDefeatedMask, fight_.combat.enemy().name);
+        if (walk_.active) advanceWalkStreak();
+    } else {
+        ++away_.lost;
+        if (walk_.active) {
+            // A loss ends the run, and what rode along with it: that is the whole risk.
+            const bool redive = inDeepWebDive() && op_.dive.autoRedive;
+            walk_.end();
+            walk_.redive = redive;
+        }
+    }
+    // A fought battle parks on the BANDWIDTH/FRAG readout before the habitat.
+    nav_ = Nav::PostEncounter;
+    fight_.result.readoutUntilMs = nowMs_ + kPostEncounterMs;
+}
+
+void Game::noteMalbeast(uint16_t& mask, const char* name) {
+    const int idx = wildMalbeastIndex(name);     // -1 for anything outside the wild roster
+    if (idx < 0 || (mask & (1u << idx))) return;
+    mask |= static_cast<uint16_t>(1u << idx);
+    markSaveDirty();
+}
+
+void Game::advanceWalkStreak() {
+    // In the endless DeepWeb Dive an armed Deep-Learning Module/Core advances
+    // the streak (= depth) by more than one step per win, so a
+    // blitzing endgame pet catches back up to a genuine struggle faster.
+    // Every other area always advances by exactly 1.
+    walk_.streak += inDeepWebDive() ? walk_.dive.depthMultiplier : 1;
+    // 10 wins in a row unlock the ARMED sub-area's boss, unless
+    // it's already cleared (re-farming a done sub-area never re-arms it).
+    if (walk_.streak >= kExploreStreakToBoss &&
+        walk_.sector >= 0 && walk_.sector < kExplSectors &&
+        walk_.sub >= 0 && walk_.sub < kExplSubAreas &&
+        !op_.world.subCleared[walk_.sector][walk_.sub])
+        op_.world.subBossUnlocked[walk_.sector][walk_.sub] = true;
+    // In an endless zone the streak IS the DEPTH, and the pet keeps its best
+    // in each.
+    if (const EndlessZoneDef* z = walkZone()) {
+        int& best = pet_.bestDepth[walk_.sector - kAreaCount];
+        if (walk_.streak > best) best = walk_.streak;
+        // A sigil the zone teaches is credited as a spent shake rather than as
+        // a free letter, so the two doors onto the Cant meet in one ledger and
+        // the aerial's captures are never devalued by the zone.
+        if (z->pay.sigilEvery > 0 && walk_.streak > 0 &&
+            walk_.streak % z->pay.sigilEvery == 0 && sigilsKnown() < kCantSigils) {
+            op_.cant.learnNextSigil();
+            log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
+        }
+    }
+    // The dive's depth is its species' record too, which outlives the pet and
+    // feeds the depth achievements (device best, best per line, and how many
+    // species have been taken deep).
+    if (inDeepWebDive()) recordSpeciesDive(pet_.creature, walk_.streak);
 }
 
 bool Game::combatCanTeach() const {
@@ -341,14 +346,8 @@ void Game::startFightVs(const CombatEnemy& spec, Combat::Stakes stakes) {
 
 void Game::beginStagedFight(const Combatant& p, const CombatEnemy& spec, Combat::Stakes stakes) {
     Combatant e = makeEnemyCombatant(registry_, spec);
-    lcgAdvance(rng_);
-    fight_ = Fight::started(FightCaller::Sim);   // a staged fight always returns to the hub
-    fight_.combat.begin(p, e, stakes, rng_,
-                        Combat::Opener::BySpeed, /*carryPlayerHealth=*/-1,
-                        exploitUsesPerBattle());
-    fx_.restart();
-    nav_ = Nav::Combat;
-    dirty_ = true;
+    // Sim, because a staged fight always returns to the hub.
+    openFight(FightCaller::Sim, p, e, {stakes, lcgAdvance(rng_)});
 }
 
 void Game::fillLoadout() {
@@ -375,7 +374,6 @@ void Game::fillLoadout() {
     markSaveDirty();
 }
 
-
 // The wild a walk meets here, at full strength for where it was met: the zone's own pair
 // and its scaling. The Wi-Fi guardian (game_net.cpp) rolls through this too, so it is the
 // same creature a walk in the same place would meet.
@@ -396,12 +394,7 @@ CombatEnemy Game::rollWild() {
     }
     // 'Pedia malbeast "seen": the wild roll itself is the
     // glimpse, regardless of what happens next (fight/flee/sinkhole/auto-resolve).
-    // wildMalbeastIndex returns -1 for anything outside the wild roster.
-    if (const int idx = wildMalbeastIndex(wild.name);
-        idx >= 0 && !(op_.reveals.malbeastSeenMask & (1u << idx))) {
-        op_.reveals.malbeastSeenMask |= static_cast<uint16_t>(1u << idx);
-        markSaveDirty();
-    }
+    noteMalbeast(op_.reveals.malbeastSeenMask, wild.name);
     return wild;
 }
 
@@ -419,8 +412,8 @@ void Game::startEncounter() {
     // itself. There's no human at the intro to press Fight, and Flee is pointless
     // since a loss already cancels the mode + zeroes the streak (finishCombat). A
     // held Sinkhole Trap auto-bypasses for XP while the overlay's SINKHOLES switch
-    // is on (Operator::useEncounterBypass); otherwise the fight auto-starts. The Fight/Flee/Sinkhole intro stands only for a
-    // (currently unused) manual encounter path.
+    // is on (Operator::useEncounterBypass); otherwise the fight auto-starts. The
+    // Fight/Flee/Sinkhole intro stands only for an encounter with no walk behind it.
     if (walk_.active) {
         const ItemDef* bypass = op_.useEncounterBypass ? heldEncounterBypass() : nullptr;
         if (bypass) resolveSinkhole(*bypass);
@@ -462,11 +455,8 @@ int Game::encounterBypassHeld() const {
 
 void Game::resolveSinkhole(const ItemDef& d) {
     const int xp = d.preEncounterXp;
-    inventory_.remove(d.id, 1);
+    spendItem(d);
     addCombatXp(xp);
-    char used[36];
-    std::snprintf(used, sizeof(used), "USED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, used);
     std::snprintf(walk_.flavor, sizeof(walk_.flavor), "%s +%d XP", d.displayName, xp);
     // Persist now: the debounced autosave can lose a level-up to a reboot. Every other XP
     // grant (finishCombat, finishBossRound) does the same, and this source skips combat,
@@ -486,13 +476,7 @@ void Game::startWildCombat(const CombatEnemy& wild, Combat::Opener opener) {
         --walk_.escortBattles;
     }
     Combatant e = makeEnemyCombatant(registry_, wild);
-    lcgAdvance(rng_);
-    fight_ = Fight::started(FightCaller::Wild);
-    fight_.combat.begin(p, e, Combat::Stakes::Live, rng_, opener,
-                        /*carryPlayerHealth=*/-1, exploitUsesPerBattle());
-    fx_.restart();
-    nav_ = Nav::Combat;
-    dirty_ = true;
+    openFight(FightCaller::Wild, p, e, {Combat::Stakes::Live, lcgAdvance(rng_), opener});
     playSound(Sound::CombatStart);
 }
 

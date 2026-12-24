@@ -116,10 +116,7 @@ void Game::cashVaultRow(const ItemDef& d) {
     const int quote = pickQuote(quotesLeftToWin() ? QuotePick::Unsolved
                                                   : QuotePick::SolvedOnly);
     if (quote < 0) return;   // an empty pool: keep the ticket rather than eat it
-    inventory_.remove(d.id, 1);
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, buf);
+    spendItem(d);
     markSaveDirty();
     startCryptogram(quote, cryptogramExtraReveals(quoteTier(quote)));
 }

@@ -478,11 +478,8 @@ void Game::startPvpBattle() {
     markCreatureSeen(p.remote.creatureId);
     unlockAchievement(ach::kFirstDuel);
     noteMirrorMatch(p.remote.creatureId);
-    fx_.restart();
-    fightScreen_.shutPanel();
     p.enter(PvpPhase::Fighting, nowMs_);
-    nav_ = Nav::Combat;
-    dirty_ = true;
+    showFight();
     playSound(p.caught() ? Sound::Caught : Sound::Versus);
 }
 

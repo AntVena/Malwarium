@@ -167,11 +167,8 @@ void Game::toggleAutoRedive() {
 
 void Game::useOfferedItem(const ItemDef& d) {
     if (d.use == ItemDef::Use::DecryptEgg) { useBootAccelerator(d); return; }
-    inventory_.remove(d.id, 1);
+    spendItem(d);
     applyItemEffects(d);
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, buf);
     markSaveDirty();
 }
 

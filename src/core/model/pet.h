@@ -101,7 +101,7 @@ struct Pet {
     // --- Kept for life ----------------------------------------------------------
     PetUpgrades upgrades;
     // Every distinct food it has been fed (save v62), written where a dish is eaten
-    // (startFeeding, via markFoodEaten): holding a dish is not tasting it.
+    // (a feeding or a fight, via markFoodEaten): holding a dish is not tasting it.
     std::vector<const ItemDef*> foodsEaten;
     PetGrants grants;
     UsbPatch usb;

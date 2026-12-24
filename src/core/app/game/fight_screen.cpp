@@ -50,7 +50,7 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
         else if (ev.button == Button::B) {
             // B descends at the band level and commits inside a band, so each level
             // gives B one meaning. A picker holding a single band never has a level
-            // to descend, so B commits there as it always did.
+            // to descend, so B commits there.
             if (combat.enterOverrideBand()) return;
             combat.commitOverride();
             host.playSound(Sound::ExploitFire);

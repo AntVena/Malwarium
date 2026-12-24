@@ -97,16 +97,10 @@ void Game::startTourneyMatch() {
     // from a linked duel, which grants zero: there, opening the picker would pause a
     // fight the other device is still stepping. Here both fighters are local, so the
     // arena is the only full-kit pet-vs-pet fight with Exploits on both sides.
-    fight_ = Fight::started(FightCaller::Tourney);
-    fight_.combat.begin(p, e, Combat::Stakes::Safe,
-                        tourneyMatchSeed(run.seed, run.round,
-                                         tourneyBlockStart(run.playerSlot(), run.round)),
-                        Combat::Opener::BySpeed, /*carryPlayerHealth=*/-1,
-                        exploitUsesPerBattle());
-    fx_.restart();
-    fightScreen_.shutPanel();
-    nav_ = Nav::Combat;
-    dirty_ = true;
+    openFight(FightCaller::Tourney, p, e,
+              {Combat::Stakes::Safe,
+               tourneyMatchSeed(run.seed, run.round,
+                                tourneyBlockStart(run.playerSlot(), run.round))});
     playSound(Sound::CombatStart);
 }
 

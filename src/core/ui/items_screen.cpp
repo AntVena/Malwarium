@@ -22,7 +22,6 @@ namespace mal {
 
 namespace {
 
-
 // Group key orders the list; lower sorts first. -1 == the Lockout RESOLVE group.
 // FOOD's own slot splits into two (cooked dishes, then recipe ingredients), rather
 // than the type-order cast used for Buffs/Quest: eating an ingredient directly is
@@ -49,6 +48,10 @@ const char* groupLabel(int key) {
     }
 }
 
+bool isMeal(const ItemDef& d) {
+    return d.type == ItemDef::Type::Food && !itemIsRecipeIngredient(d.id);
+}
+
 // Does an item pass the active filter? All = everything. Buffs/Quest read the TYPE
 // axis; Keys/Tools read the finer CATEGORY axis. Food and Ingredients split Type::Food
 // by itemIsRecipeIngredient (derived from the recipe table, not the row's category
@@ -62,8 +65,7 @@ const char* groupLabel(int key) {
 bool filterMatches(ItemFilter f, const ItemDef& d) {
     switch (f) {
         case ItemFilter::All: return true;
-        case ItemFilter::Food:
-            return d.type == ItemDef::Type::Food && !itemIsRecipeIngredient(d.id);
+        case ItemFilter::Food: return isMeal(d);
         case ItemFilter::Buffs: return d.type == ItemDef::Type::Buff;
         case ItemFilter::Quest: return d.type == ItemDef::Type::Quest;
         case ItemFilter::Keys: return itemCategory(d) == ItemDef::Category::Keys;
@@ -125,15 +127,10 @@ void drawRarityPips(Framebuffer& fb, int x, int y, ItemDef::Rarity r) {
 // line reads as a stray row of the block. It is the same footer pitch drawModDetail
 // stacks its gate rows on, so the two pages agree.
 //
-// The gap is MEASURED, not reserved. The panel's reserve bounds how far the readout and
-// prose may reach (a magnitude can never be displaced), but a two-line description ended
-// far short of it and the pair stayed pinned to the bottom anyway, so most of the page
-// was the fence. drawSpecSheet already reports where it actually stopped, so the pair
-// follows that by kDetailFooterGap and is clamped at the reserve, which is exactly its
-// old position. A full panel is therefore unchanged and only a short one moves.
-//
-// The trade: the action line's y now varies by item. It is the same trade drawModDetail
-// already makes for its ONE-SHOT caveat, and it buys back most of a screen.
+// The gap is MEASURED: drawSpecSheet reports where it stopped, and the pair follows that
+// by kDetailFooterGap, clamped at the reserve that bounds the readout and prose. So the
+// action line's y varies by item, as drawModDetail's does for its ONE-SHOT caveat, and a
+// short description does not leave the pair stranded at the bottom of an empty page.
 constexpr int kDetailPanelTop = 56;
 constexpr int kDetailPanelBottom = 154;
 constexpr int kDetailFooterPitch = kFontH + 4;
@@ -222,10 +219,6 @@ const char* const kNoMealNotice = "FOOD: NONE - FIND IN EXPL";
 
 namespace {
 
-bool isMeal(const ItemDef& d) {
-    return d.type == ItemDef::Type::Food && !itemIsRecipeIngredient(d.id);
-}
-
 // One owned stack resolved against the registry, with the group it sorts into.
 struct OwnedStack {
     const ItemDef* def;
@@ -313,6 +306,16 @@ int firstSelectableRow(const std::vector<InvRow>& rows) {
     return -1;
 }
 
+int restingRow(const std::vector<InvRow>& rows, int at) {
+    if (at < 0) return firstSelectableRow(rows);
+    const int n = static_cast<int>(rows.size());
+    for (int i = at; i < n; ++i)
+        if (!isHeading(rows[i].kind)) return i;
+    for (int i = std::min(at, n) - 1; i >= 0; --i)
+        if (!isHeading(rows[i].kind)) return i;
+    return -1;
+}
+
 int stepSelectableRow(const std::vector<InvRow>& rows, int cur, int dir) {
     const int n = static_cast<int>(rows.size());
     if (n == 0) return -1;
@@ -328,9 +331,8 @@ void drawItemTypePicker(Framebuffer& fb, int cursor) {
 
     // Pitch is set by the tile COUNT against the footer, not chosen for looks: the
     // picker never scrolls (kItemPickerTiles is a fixed set), so every tile
-    // has to fit between kRowTop and the footer rule. Six tiles at the old pitch of
-    // 32 put the last row's selection band straight through the rule: the INGREDIENTS
-    // tile is what made six. 26 + 6*30 = 206 clears the rule at kActiveH-16.
+    // has to fit between kRowTop and the footer rule. 26 + 6*30 = 206 clears the rule at
+    // kActiveH-16.
     constexpr int kPickRowH = 30;
     for (int i = 0; i < kItemPickerTileCount; ++i) {
         const int y = kRowTop + i * kPickRowH;
@@ -501,10 +503,10 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
                                        sheet).endY;
 
     // The footer pair, flowed under what the panel actually drew (see the note on
-    // kDetailFooterGap). The clamp is what keeps a full panel where it always was.
+    // kDetailFooterGap). The clamp holds a full panel inside its reserve.
     const int haveY = std::min(kDetailHaveMaxY, panelEnd + kDetailFooterGap);
     // The once-per-life note takes a line of its own between the two, and only on a row
-    // that has one: every other item's footer is the pair it always was.
+    // that has one: every other item's footer is the bare pair.
     const int lifeY = haveY + kDetailFooterPitch;
     const int actionY =
         (lifetime == LifetimeMark::None ? haveY : lifeY) + kDetailFooterPitch;

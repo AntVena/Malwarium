@@ -803,6 +803,7 @@ int g_failures = 0;
     RUN(test_item_picker_grayscale)               \
     RUN(test_item_picker_nav_drills_in_and_back)  \
     RUN(test_inventory_stamp_tracks_changes)      \
+    RUN(test_items_cursor_survives_a_spent_stack) \
     RUN(test_items_list_sees_bag_change_while_open) \
     RUN(test_reveals_hold_their_result_only_while_up) \
     RUN(test_item_picker_skipped_in_lockout)      \

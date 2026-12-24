@@ -53,7 +53,6 @@ void ItemsMenu::onPicker(ItemsHost& host, const ButtonEvent& ev) {
         filter_ = kItemPickerTiles[pickRow_];
         view_ = ItemsView::List;
         parkOnFirstRow(host);
-        if (row_ < 0) row_ = 0;
     } else if (ev.button == Button::C) {
         host.leaveToCarousel();
     }
@@ -81,15 +80,13 @@ void ItemsMenu::stepList(const ItemsHost& host, int dir) {
     }
     // Section headers are drawn but never landed on, in either direction.
     const auto& r = rows(host);
-    if (!r.empty()) row_ = stepSelectableRow(r, row_, dir);
+    if (const int at = cursor(host); at >= 0) row_ = stepSelectableRow(r, at, dir);
 }
 
-// A header row has no item behind it, so it is inert. The cursor never rests on one,
-// but a bag that changed under a held button can move the rows beneath it.
 void ItemsMenu::openFocused(ItemsHost& host) {
-    const auto& r = rows(host);
-    if (row_ < 0 || row_ >= static_cast<int>(r.size()) || isHeading(r[row_].kind)) return;
-    detail_ = r[row_].def;
+    row_ = cursor(host);
+    if (row_ < 0) return;                     // nothing listed
+    detail_ = rows(host)[row_].def;
     host.openDetail();
 }
 
@@ -108,7 +105,6 @@ bool ItemsMenu::holdB(const ItemsHost& host, uint32_t heldMs) {
 void ItemsMenu::cycleFilter(const ItemsHost& host) {
     filter_ = nextItemFilter(filter_, host.itemPickerUnlocked());
     parkOnFirstRow(host);
-    if (row_ < 0) row_ = 0;
 }
 
 void ItemsMenu::draw(Framebuffer& fb, const ItemsHost& host, int beat) const {
@@ -119,7 +115,7 @@ void ItemsMenu::draw(Framebuffer& fb, const ItemsHost& host, int beat) const {
     const PetLifetimeGates gates = host.petLifetimeGates();
     const PetPalate palate{&host.petFoodsTasted(), host.petFavouriteFound()};
     ItemsListView v;
-    v.cursor = row_;
+    v.cursor = cursor(host);
     v.lockout = from_ == ItemUseFrom::Lockout;
     v.filter = filter_;
     v.tabsOwned = host.itemTabsUnlocked();

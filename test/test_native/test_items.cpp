@@ -1995,6 +1995,30 @@ void test_inventory_stamp_tracks_changes() {
     CHECK(copy.stamp() == a.stamp());
 }
 
+// Spending the last of a stack can take its heading with it, so the row the cursor was on
+// becomes a heading or falls off the end. It rests on an item either way, and B opens it.
+void test_items_cursor_survives_a_spent_stack() {
+    Game g{StartMode::Hatched};
+    const std::vector<Inventory::Stack> held = g.inventory().stacks();
+    for (const Inventory::Stack& s : held) g.inventory().remove(s.id, s.qty);
+    g.inventory().add("dyno_nuggets", 1);
+    g.inventory().add("disk_scrubber", 1);
+    g.inventory().add("sinkhole_trap", 1);
+    enterSubmenuId(g, SubmenuId::Items);
+    g.inventory().remove("dyno_nuggets", 1);       // FOOD goes, and its heading
+    g.onButton(press(Button::B));
+    CHECK(g.nav() == Game::Nav::Detail);
+    g.onButton(press(Button::C));
+    g.onButton(press(Button::A));                  // the last row of the list...
+    g.onButton(press(Button::B));
+    const char* last = g.itemsMenu().detail()->id;
+    g.onButton(press(Button::C));
+    g.inventory().remove(last, 1);                 // ...falls off the end
+    g.onButton(press(Button::B));
+    CHECK(g.nav() == Game::Nav::Detail);
+    CHECK(std::strcmp(g.itemsMenu().detail()->id, last) != 0);
+}
+
 // The ITEMS list reuses its rows between presses, and still sees a bag that changed
 // while it was open: one more stack is one more step before the cursor wraps.
 void test_items_list_sees_bag_change_while_open() {

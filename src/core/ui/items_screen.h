@@ -28,7 +28,7 @@ struct InvRow {
 };
 
 // Two Rig Shop rows read ItemFilter (ui_state.h) on two different axes:
-//   * ITEMS Type-Tabs (hold-B on the list) walks the TYPE axis, ALL/FOOD/BUFFS/QUEST.
+//   * ITEMS Type-Tabs (hold-B on the list) walks the TYPE axis, ALL/FOOD/BUFFS/TOOLS/QUEST.
 //   * ITEMS Type-Picker (the L2 tile screen) walks the finer CATEGORY axis,
 //     ALL/FOOD/INGREDIENTS/BUFFS/KEYS/TOOLS: QUEST split into the keys you spend
 //     and the tools you carry (ItemDef::Category), and FOOD split into cooked
@@ -47,7 +47,7 @@ struct InvRow {
 const char* itemFilterLabel(ItemFilter f);
 // The hold-B cycle order. `categoryAxis` (the type-picker is owned) walks
 // ALL -> FOOD -> INGREDIENTS -> BUFFS -> KEYS -> TOOLS -> ALL; otherwise
-// ALL -> FOOD -> BUFFS -> QUEST -> ALL. Either way an off-axis filter lands back
+// ALL -> FOOD -> BUFFS -> TOOLS -> QUEST -> ALL. Either way an off-axis filter lands back
 // on ALL.
 ItemFilter nextItemFilter(ItemFilter f, bool categoryAxis = false);
 
@@ -83,6 +83,9 @@ std::vector<InvRow> buildInventoryRows(const ContentRegistry& reg,
 
 // First selectable (non-heading) row index, or -1 if the list is empty.
 int firstSelectableRow(const std::vector<InvRow>& rows);
+// Where a cursor left at `at` rests in rows that may have changed under it: on that row
+// if it is an item, else the next item down, else the last one. -1 with no items.
+int restingRow(const std::vector<InvRow>& rows, int at);
 // Step from `cur` by `dir` (+1/-1), skipping headings and wrapping.
 int stepSelectableRow(const std::vector<InvRow>& rows, int cur, int dir);
 

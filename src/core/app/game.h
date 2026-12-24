@@ -2198,6 +2198,24 @@ private:
     // SOUND row governs, and the ones whose per-swing cues never play.
     bool exploreFightLive() const;
     int combatBeatsForTurn() const;                 // heartbeats to wait before the next step()
+    // What one fight is begun with, beyond the two fighters.
+    struct FightTerms {
+        Combat::Stakes stakes;
+        uint32_t seed;
+        Combat::Opener opener = Combat::Opener::BySpeed;
+        int carryHealth = -1;   // Health limped in with; < 0 is full
+    };
+    // Every fight but a duel opens here, with the normal Exploit allowance. The cue is the
+    // caller's. A duel seats its own (beginPvpBattle), then hands the screen over the same.
+    void openFight(FightCaller caller, const Combatant& p, const Combatant& e,
+                   const FightTerms& terms);
+    void showFight();
+    // finishCombat's wild half: the walk's streak or its end, then the readout.
+    void settleWildFight();
+    // One more win in a row: the armed boss, and an endless zone's depth and sigils.
+    void advanceWalkStreak();
+    // Mark `name` in a 'Pedia malbeast mask (seen, defeated).
+    void noteMalbeast(uint16_t& mask, const char* name);
     void applyCombatResult();                       // rewards (win) / +Frag (live loss)
     void paySimWin();
     void payWildWin();
@@ -2604,6 +2622,7 @@ private:
     // Non-vitals item side effects: Fragmentation delta + the Null
     // Noodles "empty feeling" Happiness pull toward 50%. Applied on consume for
     // both the feeding flow and the buff-use path.
+    void spendItem(const ItemDef& d);          // one off the stack, and its USED log line
     void applyItemEffects(const ItemDef& d);   // apply an item's on-Use pet levers (effects[])
     // Write the Hacker-Log line for a permanent grant an Epic dish has just made
     // (core/model/pet_upgrades.h): "<what> <how much> FOR LIFE". The ordinary "FED <dish>"

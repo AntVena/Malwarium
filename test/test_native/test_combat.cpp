@@ -757,6 +757,7 @@ void test_combat_item_in_game() {
     g.onButton(press(Button::B));                  // commit -> use item
     CHECK(g.inventory().count("dyno_nuggets") == snacks0 - 1);
     CHECK(!g.combat().overrideReady());            // single use spent
+    CHECK(g.petAteFood("dyno_nuggets"));           // eaten in a fight is still eaten
 }
 
 namespace {

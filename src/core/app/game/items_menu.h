@@ -17,6 +17,7 @@
 
 #include "core/device/platform.h"
 #include "core/model/pet_upgrades.h"
+#include "core/ui/items_screen.h"
 #include "core/ui/ui_state.h"
 
 namespace mal {
@@ -94,7 +95,6 @@ public:
     ItemFilter filter() const { return filter_; }
     int row() const { return row_; }
     int pickRow() const { return pickRow_; }
-    void setFilter(ItemFilter f) { filter_ = f; }
 
 private:
     void onPicker(ItemsHost& host, const ButtonEvent& ev);
@@ -102,12 +102,15 @@ private:
     void openFocused(ItemsHost& host);
     void cycleFilter(const ItemsHost& host);
     void parkOnFirstRow(const ItemsHost& host);
+    // The row the cursor is on. The bag can change while the list is out of sight (the
+    // detail page spends the last of a stack), so row_ is read through here.
+    int cursor(const ItemsHost& host) const { return restingRow(rows(host), row_); }
     const std::vector<InvRow>& rows(const ItemsHost& host) const;
 
     ItemsView view_ = ItemsView::List;
     ItemUseFrom from_ = ItemUseFrom::Bag;
     ItemFilter filter_ = ItemFilter::All;
-    int row_ = 0;       // index into rows(); -1 on an empty list
+    int row_ = 0;       // where the cursor was last put, an index into rows(); see cursor()
     const ItemDef* detail_ = nullptr;
     int pickRow_ = 0;   // index into kItemPickerTiles
 
