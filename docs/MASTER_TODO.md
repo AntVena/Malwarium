@@ -47,6 +47,13 @@ Either infections get real sources (wild fights, bad downloads, the CTF) with ef
 or MAINT loses the row and the ghost gets another cure. | `game_maint.cpp`'s `resolveMaint`,
 `pet_model.cpp`'s `applyAntivirus`, `maint_screen.cpp`. | L | Needs the keep-or-cut decision first. |
 
+**The endless zones have no shops of their own.** A shop met on a DeepWeb Dive or a DarkWeb Crawl
+(a walk event, or a warp key spent there) is Citrus Circuit's, name and stock, because `area()` falls
+back to area 0 for a sector past the ladder. Each zone gets its own item and mod storefront, authored
+for that zone. Borrowing the unlocking area's is not the answer: that area is not the zone. |
+`EndlessZoneDef` (`content/areas/endless_zone.h`) gains the two `AreaStorefrontDef`s; `game_shop.cpp`
+and `Game::warpDestinations` ask the zone. | M | Needs names, stock and prices for four storefronts. |
+
 ### 1h. PvP and the handshake CTF
 
 - **One home for LINK.** Its mode is in CFG > RADIO, challenges are on the Hacker face's LINK, and the
