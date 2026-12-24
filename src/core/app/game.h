@@ -15,7 +15,6 @@
 #include <vector>
 
 #include "tunables.h"
-#include "core/app/game_achievements.h"
 #include "core/app/game_rig_shop.h"
 #include "core/app/nav.h"
 #include "core/app/operator.h"
@@ -1300,12 +1299,11 @@ public:
     const CryptogramRun* cryptogramRun() const override {
         return cryptogramRun_ ? &*cryptogramRun_ : nullptr;
     }
-    // This device's standing with the quote on roster row `i`. Out-of-range, and any
-    // row whose wire is past kQuoteWireCap, read Hard, never played.
-    CryptogramTier quoteTier(int i) const override;
+    // This device's standing with the quote on roster row `i`.
+    CryptogramTier quoteTier(int i) const override { return op_.tallies.quoteTier(i); }
     // Quotes SOLVED, which is what gates the arcade cabinet and what decides whether
     // the VAULT still has a first-solve prize to offer.
-    int quotesSolved() const;
+    int quotesSolved() const { return op_.tallies.quotesSolved(); }
     // Whether the pool has an unsolved, gate-passing quote left. False means a cashed
     // Decryptogram replays a solved one for Bits only.
     bool quotesLeftToWin() const;
@@ -1386,10 +1384,6 @@ public:
     int arcadeBest(int i) const override {
         return (i >= 0 && i < kArcadeMaxCabinets) ? op_.tallies.arcadeBest[i] : 0;
     }
-    // ...by cabinet id, which is what an achievement row keys on (AchSeries::
-    // ArcadeCabinetBest). The roster is free to reorder, so a wire-stable question has
-    // to be asked by id rather than by index.
-    int arcadeBestById(const char* id) const;
     // The MAINT process in play (its board or its process screen), or nullptr.
     const MaintRun* maintRun() const override { return maint_ ? &*maint_ : nullptr; }
     // Which minigame a MAINT process's played variant runs (content_arcade.h's defaults).
@@ -1509,7 +1503,6 @@ public:
     // Player-level, persisted (survive a pet reset, like the sector-clear flags).
     // A cleared sector's Title unlocks; one may be equipped for display.
     bool titleUnlocked(int sector) const { return op_.world.titleUnlocked(sector); }
-    int titlesUnlockedCount() const;
     int equippedTitle() const { return op_.world.equippedTitle; }   // sector index, or -1
     // The equipped Title's display name, or "NONE" when nothing is equipped.
     const char* equippedTitleName() const override;
@@ -1560,7 +1553,7 @@ public:
         return achBit(op_.reveals.achEarned, d.wire);
     }
     // The player's live progress toward `d` (the numerator of its ladder). Paired with
-    // achievementGoal(d) (app/game_achievements.h), which owns the denominator.
+    // achievementGoal(d) (app/achievement_goals.h), which owns the denominator.
     int achValue(const AchievementDef& d) const;
 
     // The row whose banner is on screen right now, or nullptr. Set only while the pet
@@ -1623,12 +1616,10 @@ public:
     // state, set by a real wild encounter roll (seen) / a won live wild fight
     // (defeated): see Game::startEncounter / Game::finishCombat.
     bool malbeastSeen(int idx) const {
-        return idx >= 0 && idx < kWildMalbeastCount &&
-               (op_.reveals.malbeastSeenMask & (1u << idx)) != 0;
+        return op_.reveals.malbeastSeen(idx);
     }
     bool malbeastDefeated(int idx) const {
-        return idx >= 0 && idx < kWildMalbeastCount &&
-               (op_.reveals.malbeastDefeatedMask & (1u << idx)) != 0;
+        return op_.reveals.malbeastDefeated(idx);
     }
 
     // Lifetime boss rounds won (save v40). Each round of a gauntlet counts, so a
@@ -1855,8 +1846,7 @@ public:
     // RigEffectKind (only Bandwidth has one. The live-pool grant), logs, persists. One
     // function for every row: adding a row is a table entry, not a new buyX().
     void buyRigUpgrade(int row) override;
-    // Cooking, indexed by kMergeRecipes row (game_internal.h). Ownership is a bit per
-    // recipe wire in op_.rig.recipesOwned, and this trio is the only code that knows that.
+    // Cooking, indexed by kMergeRecipes row.
     bool recipeOwned(int recipeIndex) const override;   // won off a Decryptogram, never bought
     void grantRecipe(int recipeIndex);             // the win: light the bit, persist
     // May the prize ladder hand this one over right now? Not owned, MERGE HUB built,
@@ -1920,7 +1910,7 @@ public:
     // VAULT reads both off the quote's own tier, and the arcade's dial supplies the
     // second. Nothing here rolls the quote: pickQuote does that, once, at the cash-in.
     void startCryptogram(int quote, int extraReveals);
-    void setQuoteTier(int i, CryptogramTier t);
+    void setQuoteTier(int i, CryptogramTier t) { op_.tallies.setQuoteTier(i, t); }
     // One beat of a board's fall, which play takes on the board's own cadence.
     void stepStacker();
     void stepFragger();         // one row of fall, with its sound
@@ -2914,7 +2904,7 @@ private:
     // sector, in order. Locked sectors are skipped. Drives the CFG picker's A-cycle.
     int nextSelectableTitle(int cur) const override;
 
-    // --- Achievements (game_pedia.cpp) -----------------------------------------------
+    // --- Achievements (game_achievements.cpp) -----------------------------------------------
     // The earned and notified bitsets are the Operator's (OperatorReveals).
     bool achBit(const uint8_t* bits, int wire) const {
         return wire >= 0 && wire < kAchievementWireCap &&

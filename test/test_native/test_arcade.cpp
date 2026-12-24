@@ -320,7 +320,7 @@ void test_arcade_endless_chroma_records_a_high_score() {
     g.onButton(press(Button::B));
     CHECK(g.arcadeWins(row) == 1);                    // past the line = a win
     CHECK(g.arcadeBest(row) == scored);               // ...and the best is uncapped
-    CHECK(g.arcadeBestById("chroma") == scored);      // reachable by id, as a row keys it
+    CHECK(g.arcadeBest(arcadeGameIndexById("chroma")) == scored);
 }
 
 // The high score is player-level and survives a power cycle (save v55): a run with no

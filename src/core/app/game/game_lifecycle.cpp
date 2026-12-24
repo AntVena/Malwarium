@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "tunables.h"
+#include "core/content/content_tables.h"   // kDefragToolId
 #include "core/render/sprite.h"
 #include "core/ui/expl_screen.h"
 #include "core/model/lcg.h"

@@ -61,7 +61,7 @@ EffectText effectText(const MoveDef& d);
 EffectText effectText(const CrewExploitDef& d);
 // An achievement's `trigger` prose. `effectiveGoal` is the threshold the row is actually
 // held to: for a kGoalAll row that is the size of the set it counts over, which only the
-// app layer can resolve (app/game_achievements.h's achievementGoal). Pass it in rather
+// app layer can resolve (app/achievement_goals.h's achievementGoal). Pass it in rather
 // than letting this file reach up for it.
 EffectText effectText(const AchievementDef& d, int effectiveGoal);
 

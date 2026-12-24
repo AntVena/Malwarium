@@ -80,7 +80,7 @@ enum class AchSeries : uint8_t {
     PetFoodsEaten,      // distinct Foods the active pet has been fed (total = every food)
     // Distinct moves the active pet holds. Its total is the WHOLE move roster, not the
     // subset this pet's line can learn; achievementSeriesTotal is pure over content
-    // (game_achievements.h) and cannot ask which creature is on the shelf, so the rungs
+    // (achievement_goals.h) and cannot ask which creature is on the shelf, so the rungs
     // here are fixed counts and the series never takes kGoalAll: no pet can learn another
     // line's moves, and a goal nothing can reach is not a goal.
     PetMovesKnown,
@@ -126,7 +126,7 @@ enum class AchSeries : uint8_t {
     SpeciesSeen,
     // Pets held in the ARCH rack at once. UNBOUNDED on purpose though the rack has a
     // ceiling: that ceiling is a rig upgrade, so it is player state, and
-    // achievementSeriesTotal must stay pure (game_achievements.h). Fixed rungs instead.
+    // achievementSeriesTotal must stay pure (achievement_goals.h). Fixed rungs instead.
     RackHeld,
     // The rack read as a COLLECTION rather than as a headcount, which is what the
     // 64-slot shelf is FOR (game_rig_shop.h): room to keep a live copy of one of

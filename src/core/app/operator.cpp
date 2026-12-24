@@ -5,6 +5,7 @@
 
 #include "core/content/content_backgrounds.h"
 #include "core/content/content_crews.h"
+#include "core/content/content_recipes.h"  // kMergeRecipes
 #include "core/content/content_tables.h"   // kModWireCap
 #include "core/content/defs.h"
 #include "core/content/registry.h"
@@ -100,6 +101,64 @@ bool RigAccount::toggleService(int row) {
         case ServiceMode::Off: servicesOff &= ~bit; break;
     }
     return true;
+}
+
+bool RigAccount::recipeOwned(int recipeIndex) const {
+    if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
+    const int wire = kMergeRecipes[recipeIndex].wire;
+    if (wire < 0 || wire >= kMergeRecipeWireCap) return false;
+    return (recipesOwned[wire / 8] & (1u << (wire % 8))) != 0;
+}
+
+bool RigAccount::grantRecipe(int recipeIndex) {
+    if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
+    const int wire = kMergeRecipes[recipeIndex].wire;
+    if (wire < 0 || wire >= kMergeRecipeWireCap || recipeOwned(recipeIndex)) return false;
+    recipesOwned[wire / 8] |= static_cast<uint8_t>(1u << (wire % 8));
+    return true;
+}
+
+CryptogramTier OperatorTallies::quoteTier(int quoteIndex) const {
+    if (quoteIndex < 0 || quoteIndex >= quoteCount()) return CryptogramTier::Hard;
+    const int wire = quotes()[quoteIndex].wire;
+    if (wire < 0 || wire >= kQuoteWireCap) return CryptogramTier::Hard;
+    return static_cast<CryptogramTier>((quoteStates[wire / 4] >> (2 * (wire % 4))) & 0x3);
+}
+
+void OperatorTallies::setQuoteTier(int quoteIndex, CryptogramTier t) {
+    if (quoteIndex < 0 || quoteIndex >= quoteCount()) return;
+    const int wire = quotes()[quoteIndex].wire;
+    if (wire < 0 || wire >= kQuoteWireCap) return;
+    const int shift = 2 * (wire % 4);
+    uint8_t& cell = quoteStates[wire / 4];
+    cell = static_cast<uint8_t>((cell & ~(0x3u << shift)) |
+                                (static_cast<unsigned>(t) << shift));
+}
+
+int OperatorTallies::quotesSolved() const {
+    int n = 0;
+    for (int i = 0; i < quoteCount(); ++i)
+        n += quoteTier(i) == CryptogramTier::Solved ? 1 : 0;
+    return n;
+}
+
+int OperatorWorld::areasCleared() const {
+    int n = 0;
+    for (int a = 0; a < kAreaCount; ++a) n += areaCleared(a) ? 1 : 0;
+    return n;
+}
+
+int OperatorWorld::subAreasCleared() const {
+    int n = 0;
+    for (int a = 0; a < kAreaCount; ++a)
+        for (int s = 0; s < kSubAreasPerArea; ++s) n += subAreaCleared(a, s) ? 1 : 0;
+    return n;
+}
+
+int OperatorWorld::titlesHeld() const {
+    int n = 0;
+    for (int a = 0; a < kAreaCount; ++a) n += titleUnlocked(a) ? 1 : 0;
+    return n;
 }
 
 bool OperatorCant::flagLocked(uint64_t bssid, uint32_t nowMs) const {

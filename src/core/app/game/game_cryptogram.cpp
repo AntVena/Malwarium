@@ -28,35 +28,6 @@
 
 namespace mal {
 
-// --- Per-quote standing (save v48) -----------------------------------------
-//
-// Two bits per QuoteDef::wire, four to a byte. Every read and write of that packing is
-// in this pair, so nothing else has to know the layout.
-
-CryptogramTier Game::quoteTier(int i) const {
-    if (i < 0 || i >= quoteCount()) return CryptogramTier::Hard;
-    const int wire = quotes()[i].wire;
-    if (wire < 0 || wire >= kQuoteWireCap) return CryptogramTier::Hard;
-    return static_cast<CryptogramTier>((op_.tallies.quoteStates[wire / 4] >> (2 * (wire % 4))) & 0x3);
-}
-
-void Game::setQuoteTier(int i, CryptogramTier t) {
-    if (i < 0 || i >= quoteCount()) return;
-    const int wire = quotes()[i].wire;
-    if (wire < 0 || wire >= kQuoteWireCap) return;
-    const int shift = 2 * (wire % 4);
-    uint8_t& cell = op_.tallies.quoteStates[wire / 4];
-    cell = static_cast<uint8_t>((cell & ~(0x3u << shift)) |
-                                (static_cast<unsigned>(t) << shift));
-}
-
-int Game::quotesSolved() const {
-    int n = 0;
-    for (int i = 0; i < quoteCount(); ++i)
-        if (quoteTier(i) == CryptogramTier::Solved) ++n;
-    return n;
-}
-
 // --- Which quote comes up ---------------------------------------------------
 
 bool Game::quoteEligible(int i, QuotePick pick) const {

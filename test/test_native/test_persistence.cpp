@@ -7,6 +7,7 @@
 
 #include "version.h"
 
+#include "core/content/creatures/creature_lines.h"
 #include "core/content/content_backgrounds.h"   // kBackgrounds: a pick the round trip can name
 #include "core/render/palette.h"                // palThemeByName: the settings gates name a set
 

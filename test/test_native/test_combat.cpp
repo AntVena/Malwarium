@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "core/content/creatures/creature_lines.h"
 #include "core/render/ascii.h"
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"

@@ -2,7 +2,7 @@
 //
 // One content table (see content_tables.h): the rows are in content_recipes.cpp and
 // nothing outside this pair knows how they are stored. Read by game_merge.cpp
-// (craft/render), game_cryptogram.cpp (a solved board's prize), game_achievements.h
+// (craft/render), game_cryptogram.cpp (a solved board's prize), achievement_goals.h
 // (the AchSeries::RecipesKnown total) and the native item earn-path test: a recipe's
 // OUTPUT is earnable by being crafted, which the generic starting-shelf, cache-pool,
 // shop, container and warp checks cannot see on their own.

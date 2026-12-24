@@ -18,13 +18,6 @@ void Game::unlockTitle(int sector) {
     markSaveDirty();
 }
 
-int Game::titlesUnlockedCount() const {
-    int n = 0;
-    for (int i = 0; i < kAreaCount; ++i)
-        if (op_.world.titlesUnlocked & (1u << i)) ++n;
-    return n;
-}
-
 const char* Game::equippedTitleName() const {
     return titleUnlocked(op_.world.equippedTitle) ? sectorTitle(op_.world.equippedTitle) : "NONE";
 }

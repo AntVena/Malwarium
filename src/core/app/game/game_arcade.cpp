@@ -112,11 +112,6 @@ int Game::arcadeOfferedRows(int* out, int max) const {
 
 // --- One cabinet (L3) ------------------------------------------------------
 
-int Game::arcadeBestById(const char* id) const {
-    const int row = arcadeGameIndexById(id);
-    return row < 0 ? 0 : arcadeBest(row);
-}
-
 int Game::playStepMs(int baseMs) const {
     if (!arcade_ && !(maint_ && maint_->boardLive())) return baseMs;
     const int pct = atDifficulty(runDifficulty(), kArcadeSpeedPctEasy, kArcadeSpeedPctMedium,

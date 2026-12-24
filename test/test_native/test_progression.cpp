@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "test_gates.h"
+#include "core/content/creatures/creature_lines.h"
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"
 #include "core/model/combat_factory.h"

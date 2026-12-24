@@ -247,7 +247,7 @@ EffectText effectText(const CrewExploitDef& d) {
 
 EffectText effectText(const AchievementDef& d, int effectiveGoal) {
     // `{n}` is the goal the row is actually held to, which for a kGoalAll row is the
-    // size of the set it counts over, resolved by the caller (app/game_achievements.h).
+    // size of the set it counts over, resolved by the caller (app/achievement_goals.h).
     // Templated so "all {n} sub-areas" stays true when an area is added.
     const Token toks[] = {
         {"n", effectiveGoal},

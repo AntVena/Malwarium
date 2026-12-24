@@ -1,9 +1,9 @@
 #pragma once
 
-// game_achievements.h: how big is the set an achievement counts over?
+// achievement_goals.h: how big is the set an achievement counts over?
 //
 // The split this file exists for: an achievement row's PROGRESS is player state and lives
-// on the Game (Game::achValue, game_pedia.cpp), but the TOTAL it is measured against is a
+// elsewhere (achievement_progress.h), but the TOTAL it is measured against is a
 // static property of the build. How many areas ship, how many creatures a line has, how
 // many rig levels exist. That total is what `kGoalAll` compares to, and keeping it here,
 // pure and Game-free, means:

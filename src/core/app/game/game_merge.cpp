@@ -9,44 +9,23 @@
 //
 // Its recipes cannot be bought. Each is won by a first solve on the DECRYPTOGRAM
 // (game_cryptogram.cpp's prize ladder), and crafting also needs the ingredients in the bag.
-// Ownership is a bit per recipe wire in
-// RigAccount::recipesOwned (save v31's recipesUnlocked bitset, save v51), which this file
-// is the only writer of.
-//
-// So this file owns cooking end to end: the ownership bit, the craft mechanic over
+// Which are won is the RigAccount's (recipeOwned); this file owns the craft mechanic over
 // MergeRecipe (core/content/content_recipes.h). The screen is MergeScreen
 // (game/merge_screen.h).
 
 namespace mal {
 
-// --- Which recipes the operator has ----------------------------------------
-//
-// One bit per MergeRecipe::wire in RigAccount::recipesOwned. Every read and write of that
-// packing is in this pair, so nothing else has to know the layout (the same discipline the
-// quote tiers keep, game_cryptogram.cpp).
+bool Game::recipeOwned(int recipeIndex) const { return op_.rig.recipeOwned(recipeIndex); }
 
-bool Game::recipeOwned(int recipeIndex) const {
-    if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
-    const int wire = kMergeRecipes[recipeIndex].wire;
-    if (wire < 0 || wire >= kMergeRecipeWireCap) return false;
-    return (op_.rig.recipesOwned[wire / 8] & (1u << (wire % 8))) != 0;
-}
-
-// The same bit, asked the way anything OUTSIDE the engine has to ask it: by the dish.
-// A caller that can see kMergeRecipes has the index; one that can only see item ids
-// (the 'Pedia payload) has the output, which is the table's unique key.
+// Ownership asked the way anything OUTSIDE the engine has to ask it: by the dish. A caller
+// that can see kMergeRecipes has the index; one that can only see item ids (the 'Pedia
+// payload) has the output, which is the table's unique key.
 bool Game::recipeKnown(const char* outputId) const {
     return recipeOwned(recipeIndexByOutput(outputId));
 }
 
 void Game::grantRecipe(int recipeIndex) {
-    if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return;
-    const MergeRecipe& r = kMergeRecipes[recipeIndex];
-    if (r.wire < 0 || r.wire >= kMergeRecipeWireCap) return;
-    uint8_t& byte = op_.rig.recipesOwned[r.wire / 8];
-    const uint8_t bit = static_cast<uint8_t>(1u << (r.wire % 8));
-    if (byte & bit) return;                          // already known: nothing to write
-    byte = static_cast<uint8_t>(byte | bit);
+    if (!op_.rig.grantRecipe(recipeIndex)) return;   // already known: nothing to write
     markSaveDirty();
     dirty_ = true;
 }

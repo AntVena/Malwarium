@@ -24,9 +24,11 @@
 #include "core/content/recipe_wire.h"            // kMergeRecipeWireBytes
 #include "core/content/story.h"                  // kStoryWireCap
 #include "core/model/cant.h"                     // SigilSet
+#include "core/model/cryptogram.h"               // CryptogramTier
 #include "core/model/flag_run.h"                 // FlagLock
 #include "core/model/loadout.h"
 #include "core/model/save.h"
+#include "core/model/wild_roster.h"              // kWildMalbeastCount
 #include "core/render/scene_id.h"
 
 namespace mal {
@@ -65,10 +67,11 @@ struct RigAccount {
     uint32_t servicesOff = 0;   // set = an owned service switched off
     uint32_t servicesAsk = 0;   // set = an askable service at ASK; read while not off
     // The Merge Hub's known recipes, one bit per MergeRecipe::wire, read and written only
-    // through Game::recipeOwned and grantRecipe. Never bought: the Decryptogram's prize
-    // ladder is the only writer. Kept beside the Hub's row because the save writes both
-    // in one section.
+    // through the pair below. Never bought: the Decryptogram's prize ladder is the only
+    // writer. Kept beside the Hub's row because the save writes both in one section.
     uint8_t recipesOwned[kMergeRecipeWireBytes] = {};
+    bool recipeOwned(int recipeIndex) const;   // by kMergeRecipes row
+    bool grantRecipe(int recipeIndex);         // true when it was not already known
 
     bool owned(int row) const { return level[row] > 0; }
     // Anything left to buy on `row`. The SHOP's A-cycle, its render loop and
@@ -156,8 +159,13 @@ struct OperatorTallies {
     int arcadePlays[kArcadeMaxCabinets] = {0};
     int arcadeWins[kArcadeMaxCabinets] = {0};
     int arcadeBest[kArcadeMaxCabinets] = {0};   // high score
-    // Two bits per QuoteDef::wire (quoteStateGet / quoteStateSet).
+    // How each quote stands, two bits per QuoteDef::wire, four to a byte (save v48), read
+    // and written only through the pair below. Out-of-range, and any row whose wire is
+    // past kQuoteWireCap, reads Hard, never played.
     uint8_t quoteStates[kQuoteStateBytes] = {0};
+    CryptogramTier quoteTier(int quoteIndex) const;   // by quotes() row
+    void setQuoteTier(int quoteIndex, CryptogramTier t);
+    int quotesSolved() const;
 };
 
 // What the operator has been shown or has earned, as the 'Pedia, the achievements, the
@@ -168,6 +176,8 @@ struct OperatorReveals {
     // Bitmasks over the wild-malbeast roster (wild_roster.h's kWildMalbeastIds).
     uint16_t malbeastSeenMask = 0;
     uint16_t malbeastDefeatedMask = 0;
+    bool malbeastSeen(int i) const { return onMalbeastMask(malbeastSeenMask, i); }
+    bool malbeastDefeated(int i) const { return onMalbeastMask(malbeastDefeatedMask, i); }
     // Indexed by AchievementDef::wire, never by table position, so the catalogue can be
     // regrouped and still load an old save. `notified` is kept apart so an update that
     // retro-awards a back catalogue announces every row instead of absorbing them.
@@ -185,6 +195,11 @@ struct OperatorReveals {
     void setTipSeen(Tip t) {
         const int w = static_cast<int>(t);
         if (w < kTipWireCap) tipsSeen[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
+    }
+
+private:
+    static bool onMalbeastMask(uint16_t mask, int i) {
+        return i >= 0 && i < kWildMalbeastCount && (mask & (1u << i)) != 0;
     }
 };
 
@@ -209,6 +224,9 @@ struct OperatorWorld {
     bool titleUnlocked(int a) const {
         return a >= 0 && a < kAreaCount && (titlesUnlocked & (1u << a)) != 0;
     }
+    int areasCleared() const;
+    int subAreasCleared() const;
+    int titlesHeld() const;
 };
 
 // One species' deepest DeepWeb Dive. Kept per species rather than as one device

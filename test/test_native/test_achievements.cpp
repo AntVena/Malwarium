@@ -4,6 +4,8 @@
 // test_main.cpp for the roster that runs these. A save-vNN gate sits with the
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
+#include "core/app/achievement_goals.h"
+#include "core/content/creatures/creature_lines.h"
 #include "core/content/items/item_families.h"
 #include "core/model/wild_roster.h"
 

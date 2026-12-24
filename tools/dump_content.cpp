@@ -16,7 +16,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "core/app/game_achievements.h"   // achievementTrigger/Goal: kGoalAll resolution
+#include "core/app/achievement_goals.h"   // achievementTrigger/Goal: kGoalAll resolution
 #include "core/content/areas/area_defs.h"
 #include "core/content/content_achievements.h"
 #include "core/content/content_recipes.h"
@@ -352,7 +352,7 @@ void dumpRecipes() {
 }
 
 // The achievement catalogue. `trigger` goes out ALREADY EXPANDED: the row writes `{n}`
-// and the resolved goal is substituted here (app/game_achievements.h), so a kGoalAll row
+// and the resolved goal is substituted here (app/achievement_goals.h), so a kGoalAll row
 // publishes the real set size and the site never has to know what the sentinel means.
 void dumpAchievements() {
     std::fputs("\"achievements\": [\n", stdout);

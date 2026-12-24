@@ -772,7 +772,7 @@ const AchievementDef kAchievements[] = {
     // --- The ARCH rack and the walk -----------------------------------------------
     // Pets held FROZEN at once. Fixed rungs rather than kGoalAll: the rack's ceiling is
     // a rig upgrade, so it is player state, and achievementSeriesTotal has to stay pure
-    // (game_achievements.h). Drawn as the rack FILLING, where SECOND_INSTANCE beside it
+    // (achievement_goals.h). Drawn as the rack FILLING, where SECOND_INSTANCE beside it
     // draws a pair: that row is about two of one thing, this ladder is about how many.
     {/*wire=*/122, "RACK_3", "Rack Mounted",
      "Hold {n} pets in the ARCH rack at once.", "ICON_ACH_RACK_3",

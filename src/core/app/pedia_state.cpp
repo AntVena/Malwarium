@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "core/app/game.h"
-#include "core/app/game_achievements.h"
+#include "core/app/achievement_goals.h"
 #include "core/content/content_achievements.h"
 #include "core/content/content_recipes.h"
 #include "core/content/defs.h"

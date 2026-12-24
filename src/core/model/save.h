@@ -718,7 +718,7 @@ struct SaveOperator {
     // --- v48: the DECRYPTOGRAM board's per-quote state -----------------------
     // Two bits per QuoteDef::wire, low pair first within each byte. Player-level, like
     // the achievement bitsets it borrows its length-prefixed shape from; pack/unpack
-    // through quoteStateGet/quoteStateSet below so no call site does the shifting.
+    // through OperatorTallies::quoteTier, so no call site does the shifting.
     // Pre-v48 → empty, and every quote reads as never played.
     std::vector<uint8_t> quoteStates;
 
