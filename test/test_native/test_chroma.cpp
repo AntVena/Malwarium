@@ -108,7 +108,8 @@ void test_chroma_window_shrinks_to_a_floor() {
         uint32_t window = settle;
         const int round = c.round();
         while (c.running() && c.round() == round) { c.tick(50); window += 50; }
-        if (r > 0) CHECK(window <= prev);            // never longer than the one before
+        const bool floored = prev <= kChromaWindowFloorMs + 50;
+        if (r > 0) CHECK(floored ? window <= prev : window < prev);
         CHECK(window + 50 >= kChromaWindowFloorMs);  // ...and never below the floor
         prev = window;
     }
@@ -138,12 +139,19 @@ void test_chroma_switching_moves_the_water_mid_window() {
     chromaSettle(c, opened);
     CHECK(c.hidden());
     while (c.running() && c.round() == 0 && c.plate() == opened) c.tick(50);
-    CHECK(c.plate() != opened);        // the water changed under it
+    const int moved = c.plate();
+    CHECK(moved != opened);            // the water changed under it
     CHECK(!c.hidden());                // ...and the disguise is now the wrong one
     // There is still time to answer it, which is what keeps the setting fair.
-    chromaSettle(c, c.plate());
+    chromaSettle(c, moved);
+    CHECK(c.plate() == moved);         // once a round, so the answer stands
     chromaRunOutWindow(c);
     CHECK(c.passes() == 1);
+    // ...and every round, not only the first.
+    const int second = c.plate();
+    chromaSettle(c, second);
+    while (c.running() && c.round() == 1 && c.plate() == second) c.tick(50);
+    CHECK(c.round() == 1 && c.plate() != second);
 }
 
 // Every round survived is the clean run, and it ends the board rather than rolling on.

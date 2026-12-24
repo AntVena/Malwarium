@@ -135,9 +135,18 @@ void test_isolation_self_collision_ends_the_run() {
     CHECK(iso.running());
     CHECK(iso.length() == kIsolationStartLength);
 
+    // Turned from open buffer, so the only thing the loop can run into is itself.
+    const auto open = [](int cell) {
+        const int col = cell % kIsolationCols, row = cell / kIsolationCols;
+        return col >= 3 && col < kIsolationCols - 3 && row >= 3 && row < kIsolationRows - 3;
+    };
     Isolation fed;
-    fed.reset(7u, 30);
-    isoEat(fed, 2);
+    for (uint32_t seed = 1; seed < 50; ++seed) {
+        fed.reset(seed, 30);
+        isoEat(fed, 3);
+        if (open(fed.head())) break;
+    }
+    CHECK(open(fed.head()));
     CHECK(fed.running() && fed.length() >= 5);
     for (int i = 0; i < 4 && fed.running(); ++i) {
         fed.turnRight();
@@ -145,10 +154,11 @@ void test_isolation_self_collision_ends_the_run() {
     }
     CHECK(!fed.running());
     CHECK(fed.state() == Isolation::State::Crashed);
-    // A finished run holds still: stepping it again changes nothing.
-    const int len = fed.length();
+    // A finished run holds still: turning it back to open buffer and stepping moves nothing.
+    const int len = fed.length(), head = fed.head();
+    fed.turnLeft();
     fed.step();
-    CHECK(fed.length() == len && fed.state() == Isolation::State::Crashed);
+    CHECK(fed.length() == len && fed.head() == head && fed.state() == Isolation::State::Crashed);
 }
 
 // A worm that follows the cycle eats every byte the buffer places and finishes CLEAN,

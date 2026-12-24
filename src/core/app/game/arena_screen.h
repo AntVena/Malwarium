@@ -65,6 +65,8 @@ public:
 
     TourneyView view() const { return view_; }
     int cursor() const { return cursor_; }
+    int scroll() const { return scroll_; }   // the open reader's
+    const TourneyFighter& scouted() const { return scouted_; }   // whose sheet is open
 
 private:
     void openScout(const ArenaHost& host);

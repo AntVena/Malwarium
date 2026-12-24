@@ -7,6 +7,7 @@
 // that can only see the end of a bracket cannot say which half of it went wrong.
 #include "test_gates.h"
 
+#include "core/content/content_backgrounds.h"
 #include "core/content/content_crews.h"
 #include "core/content/content_tournament.h"
 #include "core/model/tournament.h"
@@ -353,6 +354,116 @@ void test_dock_ladder_counts_brackets_and_pays() {
     CHECK(g.operatorRecord().tallies.tourneyWins == 1);
 }
 
+static bool logHas(const Game& g, const char* text) {
+    for (int i = 0; i < g.log().size(); ++i)
+        if (std::strcmp(g.log().at(i).text, text) == 0) return true;
+    return false;
+}
+
+// The title's purse beside its Bits: the XP, and the arena's own places, one per rung and
+// announced on the bracket that earns each.
+void test_dock_title_pays_xp_and_a_place() {
+    Game g{StartMode::Hatched, "paypup"};
+    const auto everEarned = [&g] {
+        int xp = g.petRecord().xp;
+        for (int level = 0; level < g.petRecord().level; ++level) xp += xpForLevel(level);
+        return xp;
+    };
+    const int before = everEarned();
+    openBracket(g);
+    g.crownTourneyChampion();
+    CHECK(everEarned() >= before + kTourneyWinXp);
+
+    int places = 0;
+    for (int wins = 1; wins <= 3; ++wins) {
+        Game h{StartMode::Hatched, "bruinforce"};
+        h.liveOperator().tallies.tourneyWins = wins - 1;
+        openBracket(h);
+        h.crownTourneyChampion();
+        for (const BackgroundDef& b : kBackgrounds) {
+            char line[28];
+            std::snprintf(line, sizeof(line), "BG: %s", b.name);
+            const bool due = b.source == BackgroundSource::Bracket && b.rung == wins;
+            if (b.source == BackgroundSource::Bracket) CHECK(logHas(h, line) == due);
+            places += due;
+        }
+    }
+    CHECK(places == 2);
+}
+
+// A bout costs nothing and is on flash the moment it is read: an armed Backup Drive sits it
+// out, the rival met is one the MALPEDIA has seen, and it fires its Exploit when the match
+// card said it would.
+void test_dock_bout_spends_nothing_and_is_saved() {
+    MemSaveStore store;
+    Game g(StartMode::Hatched, "bruinforce", &store);
+    g.addCombatXp(600000);
+    g.livePet().armed.backupShield = Deadline::in(g.lifetimeUptimeMs(), Deadline::kMaxMs);
+    CHECK(g.backupShieldArmed());
+    openBracket(g);
+    g.onButton(lift(Button::A));
+    const TourneyFighter rival = g.tourneyRun()->opponent;
+    const uint8_t field = g.tourneyRun()->alive;
+    tapA(g);                                       // read down the field, off the own row
+    tapB(g);
+    CHECK(g.nav() == Game::Nav::Combat);
+    CHECK(!g.combat().player().itemShield);
+    CHECK(g.combat().enemy().autoExploitAtHealthPct == rival.exploitAtHealthPct);
+    CHECK(g.combat().enemy().autoExploitEitherSide == rival.exploitOnEitherHealth);
+    CHECK(g.creatureSeen(rival.spec.creatureId));
+    uint32_t t = g.nowMs();
+    for (int i = 0; i < 200000 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
+        g.tick(t += kHeartbeatMs);
+    CHECK(g.combat().outcome() != Combat::Outcome::Ongoing);
+    tapB(g);
+    CHECK(g.nav() == Game::Nav::Tourney);
+    CHECK(g.arenaScreen().cursor() == g.tourneyRun()->playerSlot());   // back on the own row
+    CHECK(g.backupShieldArmed());
+
+    // Pulled with no save of its own: what the bout decided is already there.
+    Game after(StartMode::Hatched, "bruinforce", &store);
+    CHECK(after.tourneyRun() && after.tourneyRun()->alive != field);
+    CHECK(after.tourneyRun()->alive == g.tourneyRun()->alive);
+    CHECK(after.tourneyRun()->phase == g.tourneyRun()->phase);
+}
+
+// B on the bracket is a bout on the release and a sheet past the hold, never both; and a
+// reader opens at its own top each time.
+void test_dock_tap_fights_and_hold_reads() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    openBracket(g);
+    g.onButton(lift(Button::A));
+    const int own = g.arenaScreen().cursor();
+    CHECK(g.arenaScreen().bracketIsList(g));
+
+    uint32_t t = g.nowMs();
+    const auto hold = [&](uint32_t ms) {
+        g.onButton(press(Button::B));
+        g.tick(t += ms);
+    };
+    hold(kTourneyScoutHoldMs + kHeartbeatMs);
+    CHECK(g.arenaScreen().view() == TourneyView::Scout);
+    CHECK(!g.arenaScreen().bracketIsList(g));
+    g.onButton(lift(Button::B));                    // the release of a hold is not a tap
+    CHECK(g.nav() == Game::Nav::Tourney && g.arenaScreen().view() == TourneyView::Scout);
+
+    tapB(g);                                        // a reader's B scrolls
+    CHECK(g.arenaScreen().scroll() > 0);
+    CHECK(g.arenaScreen().view() == TourneyView::Scout && g.nav() == Game::Nav::Tourney);
+    tapC(g);
+    CHECK(g.arenaScreen().cursor() == own && g.arenaScreen().scroll() == 0);
+    g.onButton(chordAC());
+    tapB(g);
+    CHECK(g.arenaScreen().view() == TourneyView::Brief && g.arenaScreen().scroll() > 0);
+    tapC(g);
+
+    CHECK(kTourneyScoutHoldMs > 2);
+    hold(kTourneyScoutHoldMs / 2);                  // short of the hold: nothing yet
+    CHECK(g.nav() == Game::Nav::Tourney && g.arenaScreen().view() == TourneyView::Bracket);
+    g.onButton(lift(Button::B));
+    CHECK(g.nav() == Game::Nav::Combat);
+}
+
 // The two rows that ask what the bracket was taken WITH. Both are read at the purse off
 // the final's own opponent, so what is asserted here is the MAPPING (which condition
 // lights which row), not that any particular seed rolls a particular rival.
@@ -574,8 +685,7 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
             CHECK(namesRow(g.content().mod(f.spec.modIds[i])->displayName));
     // The stat spread: invisible in a move list, and half of what an opponent is.
     for (int i = 0; i < kLevelStatCount; ++i) CHECK(namesRow(levelStatName(i)));
-    // The Exploit it holds, by name. Its TRIGGER is deliberately absent: which moment a
-    // rival commits to is the read the arena exists to teach.
+    // The Exploit it holds, by name. When it fires is the match card's to say.
     CHECK(f.exploit.label && namesRow(f.exploit.label));
     // ...and the trigger is absent from the row that could state it. Checked on the
     // EXPLOIT row alone, which is the only one that ever could: every other row is a move
@@ -597,6 +707,43 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
     CHECK(g.arenaScreen().view() == TourneyView::Brief);
     tapC(g);
     CHECK(g.arenaScreen().view() == TourneyView::Bracket);
+}
+
+// The bracket opens on the operator's own row, and the sheet a hold opens there is their own
+// pet: the kit, level and points it fights with, and the crew's Exploit if there is one.
+void test_tourney_scout_of_the_own_row_is_the_own_pet() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    g.liveOperator().world.sectorCleared[0] = true;
+    g.livePet().level = 7;
+    openBracket(g);
+    g.onButton(lift(Button::A));   // openBracket walks the list with A and leaves it down
+
+    const auto scoutSelf = [&g] {
+        g.onButton(press(Button::B));
+        g.tick(g.nowMs() + kTourneyScoutHoldMs + kHeartbeatMs);
+        g.onButton(lift(Button::B));
+        CHECK(g.arenaScreen().view() == TourneyView::Scout);
+        CHECK(g.arenaScreen().cursor() == g.tourneyRun()->playerSlot());
+    };
+    scoutSelf();
+    CHECK(g.arenaScreen().scouted().spec.level == 7);
+    CHECK(std::strcmp(g.arenaScreen().scouted().spec.creatureId, "bruinforce") == 0);
+    const auto rows = g.arenaScreen().scoutRows(g);
+    const auto own = buildLoadoutRows(g.content(), g.petRecord().moves, g.petRecord().mods,
+                                      g.petRecord().creature->stage);
+    CHECK(!own.empty() && rows.size() == own.size() + 1 + kLevelStatCount);   // no crew
+    for (size_t i = 0; i < own.size() && i < rows.size(); ++i)
+        CHECK(std::strcmp(rows[i].label, own[i].label) == 0);
+    tapC(g);
+
+    g.liveOperator().crewIndex = 0;
+    scoutSelf();
+    CHECK(g.arenaScreen().scouted().exploit.kind == crew(0)->exploit.kind);
+    // The sheet's last row is that Exploit, described in the crew's own words.
+    const ProseRow last = g.arenaScreen().scoutRows(g).back();
+    CHECK(std::strcmp(last.label, crew(0)->exploit.name) == 0);
+    CHECK(std::strcmp(last.tag, crewExploitTag(crew(0)->exploit.kind)) == 0);
+    CHECK(std::strcmp(last.body.c_str(), effectText(crew(0)->exploit).c_str()) == 0);
 }
 
 // A bracket is four bytes plus a bitmask, so it has to survive a reboot exactly,
@@ -656,6 +803,19 @@ void test_tourney_run_maps_itself_and_is_dropped_on_dismissal() {
     CHECK(r->phase == TourneyPhase::Ready);
     const SaveTourney back = r->saved();
     CHECK(back.seed == 77 && back.round == kTourneyRounds - 1 && back.phase == 0);
+    stale.round = kTourneyRounds;                 // the first round there is not
+    CHECK(TourneyRun::loaded(stale)->round == kTourneyRounds - 1);
+    // Everything a run holds comes back, and each verdict as itself.
+    for (const TourneyPhase phase :
+         {TourneyPhase::Ready, TourneyPhase::Eliminated, TourneyPhase::Champion}) {
+        TourneyRun was;
+        was.seed = 77;
+        was.alive = 0x5A;
+        was.round = 1;
+        was.phase = phase;
+        const std::optional<TourneyRun> is = TourneyRun::loaded(was.saved());
+        CHECK(is && is->seed == 77 && is->alive == 0x5A && is->round == 1 && is->phase == phase);
+    }
 
     MemSaveStore store;
     {

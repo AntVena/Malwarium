@@ -1589,8 +1589,7 @@ void drawKitPage(PanelCursor& p, const CombatFrame& f) {
         p.pair(0, name, nameCol, pw, Pal::INK_DIM);
     }
     // The Exploit the rival is CARRYING but has not fired (an arena rival arms its own).
-    // The trigger it waits for is deliberately NOT stated: which moment a rival commits
-    // to is the read the arena exists to teach.
+    // The moment it waits for was on the bracket's match card, before the bout.
     if (en.autoExploit.label && !en.autoExploitFired)
         p.pair(16, en.autoExploit.label, Pal::ACCENT, crewExploitTag(en.autoExploit.kind),
                Pal::ACCENT);

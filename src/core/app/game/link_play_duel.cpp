@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cstring>
 
 #include "core/app/player.h"
 #include "core/content/content_crews.h"
@@ -21,35 +20,6 @@
 // leave it: each device plays its own copy out, so an opponent going quiet changes nothing.
 
 namespace mal {
-
-// --- What each side brings -------------------------------------------------------
-
-bool LinkPlay::fighterOf(const LinkPlayHost& host, PvpFighter* out) {
-    const Pet& pet = host.petRecord();
-    if (!out || !pet.creature) return false;
-    PvpFighter f;
-    std::strncpy(f.tag, host.operatorRecord().hackerTag, sizeof(f.tag) - 1);
-    std::strncpy(f.creatureId, pet.creature->id, sizeof(f.creatureId) - 1);
-
-    // Only the slots this stage has unlocked. A locked move is inert in combat, and sending
-    // it could make the two devices disagree about which slots count.
-    const int slots = std::min(MoveLoadout::slotsForStage(pet.creature->stage), kMaxMoveSlots);
-    for (int i = 0; i < slots; ++i)
-        if (const char* id = pet.moves.equipped(i))
-            std::strncpy(f.moveIds[i], id, kPvpIdCap - 1);
-    for (int i = 0; i < kModSlots; ++i)
-        if (const char* id = pet.mods.equipped(i))
-            std::strncpy(f.modIds[i], id, kPvpIdCap - 1);
-
-    // The level is what the two sides are evened up by (levelPvpFighters). The stat points
-    // are the pet's real strength and must cross whole, the off-level ones an Epic dish
-    // granted included.
-    f.level = static_cast<uint16_t>(std::min(pet.level, 0xFFFF));
-    for (int i = 0; i < 4; ++i)
-        f.statPoints[i] = static_cast<uint8_t>(std::min(pet.totalStatPoint(i), 255));
-    *out = f;
-    return true;
-}
 
 namespace {
 
@@ -121,7 +91,7 @@ void LinkPlay::sendDecline(const uint8_t* mac, uint32_t session, PvpDeclineReaso
 
 void LinkPlay::sendAcceptance(LinkPlayHost& host) {
     PvpSession& s = *session_;
-    if (!fighterOf(host, &s.local)) {
+    if (!petFighter(host.petRecord(), host.operatorRecord().hackerTag, &s.local)) {
         sendDecline(s.peerMac, s.id, PvpDeclineReason::NoPet);
         end(host, "NO PET TO FIGHT", Notice::Silent);
         return;
@@ -212,7 +182,7 @@ bool LinkPlay::challenge(LinkPlayHost& host, uint64_t key) {
     const uint64_t self = host.deviceStatus().radioKey();
     if (self == 0 || key == 0 || key == self) return false;
     PvpFighter local;
-    if (!fighterOf(host, &local)) {
+    if (!petFighter(host.petRecord(), host.operatorRecord().hackerTag, &local)) {
         end(host, "NO PET TO FIGHT", Notice::Silent);
         return false;
     }

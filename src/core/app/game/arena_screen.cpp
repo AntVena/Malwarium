@@ -270,7 +270,6 @@ void ArenaScreen::drawScout(Framebuffer& fb, const ArenaHost& host) const {
     // Stacked beside the portrait rather than run along one line: the three facts are
     // the sheet's caption, and a caption reads down the side of a picture.
     const int w = dockCardW(s, mirror);
-    const int top = s ? kDockCardTop : kDockTextCardTop;
     drawTextMarquee(fb, {kMargin, kDockSubY, w},
                     {c ? c->displayName : "UNKNOWN", palColor(Pal::INK)}, host.screenBeat(),
                     Overflow::Scroll);
@@ -306,9 +305,8 @@ std::vector<ProseRow> ArenaScreen::scoutRows(const ArenaHost& host) const {
 
     // ...then the two things a loadout page has no column for, as a section of their
     // own: how the levels were SPENT (the stat spread is half of what an opponent is,
-    // and it is invisible in a move list), and the Exploit it is carrying. The trigger
-    // is deliberately NOT stated, which moment a rival commits to is the read the
-    // arena exists to teach, and printing it would answer the question for them.
+    // and it is invisible in a move list), and the Exploit it is carrying. When it fires
+    // is the match card's to say (dockCard), of the rival being faced.
     ProseRow stats;
     stats.kind = RowKind::Header;
     stats.label = "STATS";
@@ -349,12 +347,25 @@ std::vector<ProseRow> ArenaScreen::briefRows() {
     return out;
 }
 
+namespace {
+// The operator's own row: the pet they brought and their crew's Exploit. The seed rolls no
+// entrant for this slot that anybody meets.
+TourneyFighter ownFighter(const ArenaHost& host) {
+    TourneyFighter f;
+    petFighter(host.petRecord(), host.operatorRecord().hackerTag, &f.spec);
+    f.exploit = crewExploit(crew(host.operatorRecord().crewIndex));
+    return f;
+}
+}  // namespace
+
 void ArenaScreen::openScout(const ArenaHost& host) {
     const TourneyRun* run = host.tourneyRun();
     if (view_ != TourneyView::Bracket || !run) return;
     // Building an entrant walks the whole move and mod tables, so it happens HERE, on
     // the press, and the sheet reads the held copy for as long as it is open.
-    scouted_ = tourneyEntrant(host.content(), run->seed, cursor_);
+    scouted_ = cursor_ == run->playerSlot()
+                   ? ownFighter(host)
+                   : tourneyEntrant(host.content(), run->seed, cursor_);
     scoutedSlot_ = cursor_;
     view_ = TourneyView::Scout;
     scroll_ = 0;

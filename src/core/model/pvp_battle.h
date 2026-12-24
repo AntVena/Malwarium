@@ -29,6 +29,12 @@ namespace mal {
 class ContentRegistry;
 class ModSlots;
 class MoveLoadout;
+struct Pet;
+
+// What `pet` is, as a spec under the operator's `tag`: what a duel sends and builds its own side
+// from, so the two devices cannot differ by a local shortcut, and what the arena's scout
+// sheet reads the operator's own row off. False with no pet.
+bool petFighter(const Pet& pet, const char* tag, PvpFighter* out);
 
 // Rebuild a Combatant from a wire spec: resolve the species, moves and mods against
 // the local registry, then fold in the level stat points (applyLevelStatPoints).

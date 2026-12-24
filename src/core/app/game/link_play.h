@@ -92,10 +92,6 @@ public:
     void dismissVerdict(LinkPlayHost& host);    // finish the card, then close it
     void fightFinished(LinkPlayHost& host);     // the shared fight played out on this screen
 
-    // What this device fights with. It builds its own side of the fight from this too, so
-    // the two devices cannot differ by a local shortcut. False with no pet.
-    static bool fighterOf(const LinkPlayHost& host, PvpFighter* out);
-
     // --- The flag -----------------------------------------------------------------
     // The flag in hand, or null.
     const FlagRun* flag() const { return flag_ ? &*flag_ : nullptr; }

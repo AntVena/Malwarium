@@ -70,6 +70,11 @@ struct CrewExploit {
     CrewExploitKind kind = CrewExploitKind::None;
     int magnitude = 0;
 };
+// A crew's signature Exploit, or none for no crew.
+inline CrewExploit crewExploit(const CrewDef* c) {
+    if (!c || c->exploit.kind == CrewExploitKind::None) return {};
+    return {c->exploit.name, c->exploit.kind, c->exploit.magnitude};
+}
 
 // A move the Ransomware line is holding hostage. Once the Cipher stack is FULL, the next
 // brace stops merely absorbing: it SEIZES the attack that hits it, and the pet swings that

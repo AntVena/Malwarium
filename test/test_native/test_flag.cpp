@@ -408,7 +408,7 @@ void test_flag_challenge_with_a_bad_proof_is_declined() {
     Game b{StartMode::Hatched, "pingcub"};
     stageContest(a, b, 1000);
     PvpFighter f;
-    LinkPlay::fighterOf(b, &f);
+    petFighter(b.petRecord(), b.operatorRecord().hackerTag, &f);
     uint8_t buf[kPvpFrameCap];
     const uint32_t nonce = a.linkPlay().flag()->nonce;
     const size_t n = encodePvpInvite(77, f, 1, {nonce, flagProof(apKey() + 1, nonce, 77)}, buf,

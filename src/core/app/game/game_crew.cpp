@@ -51,9 +51,7 @@ void Game::leaveCrew() {
 }
 
 CrewExploit Game::crewExploitOption() const {
-    const CrewDef* c = activeCrew();
-    if (!c || c->exploit.kind == CrewExploitKind::None) return {};
-    return {c->exploit.name, c->exploit.kind, c->exploit.magnitude};
+    return crewExploit(activeCrew());
 }
 
 }  // namespace mal

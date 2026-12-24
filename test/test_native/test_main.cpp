@@ -691,6 +691,9 @@ int g_failures = 0;
     RUN(test_tourney_rounds_halve_the_field) \
     RUN(test_tourney_run_from_the_expl_row) \
     RUN(test_dock_ladder_counts_brackets_and_pays) \
+    RUN(test_dock_title_pays_xp_and_a_place) \
+    RUN(test_dock_bout_spends_nothing_and_is_saved) \
+    RUN(test_dock_tap_fights_and_hold_reads) \
     RUN(test_dock_shape_rows_read_the_final) \
     RUN(test_tourney_screen_grayscale) \
     RUN(test_tourney_screen_copy_fits_its_panel) \
@@ -700,6 +703,7 @@ int g_failures = 0;
     RUN(test_tourney_brief_fits_its_page) \
     RUN(test_tourney_scout_shows_the_rivals_whole_kit) \
     RUN(test_tourney_bracket_settles_its_own_bouts) \
+    RUN(test_tourney_scout_of_the_own_row_is_the_own_pet) \
     RUN(test_tourney_run_survives_a_reboot) \
     RUN(test_tourney_run_maps_itself_and_is_dropped_on_dismissal) \
     RUN(test_combat_ransom_pool_grayscale)  \
@@ -1075,6 +1079,13 @@ int g_failures = 0;
     RUN(test_chroma_endless_run_has_no_finish)    \
     RUN(test_isolation_endless_run_has_no_finish) \
     RUN(test_arcade_endless_chroma_records_a_high_score) \
+    RUN(test_every_board_is_dealt_clean) \
+    RUN(test_isolation_has_four_walls) \
+    RUN(test_stacker_each_run_starts_at_the_left) \
+    RUN(test_stacker_a_full_column_takes_no_more) \
+    RUN(test_stacker_no_block_lands_on_an_intruder) \
+    RUN(test_stacker_intruders_never_share_a_cell) \
+    RUN(test_decryption_rows_remember_what_was_guessed) \
     RUN(test_every_game_saves_what_it_settled) \
     RUN(test_the_payout_screen_shows_the_run_that_ended) \
     RUN(test_a_score_on_the_line_wins) \

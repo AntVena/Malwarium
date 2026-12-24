@@ -1,6 +1,7 @@
 #include "core/model/pvp_battle.h"
 
 #include <algorithm>
+#include <cstring>
 #include <memory>
 
 #include "core/content/registry.h"
@@ -8,8 +9,35 @@
 #include "core/model/loadout.h"
 #include "core/model/move_loadout.h"
 #include "core/model/combat_factory.h"
+#include "core/model/pet.h"
 
 namespace mal {
+
+bool petFighter(const Pet& pet, const char* tag, PvpFighter* out) {
+    if (!out || !pet.creature) return false;
+    PvpFighter f;
+    std::strncpy(f.tag, tag, sizeof(f.tag) - 1);
+    std::strncpy(f.creatureId, pet.creature->id, sizeof(f.creatureId) - 1);
+
+    // Only the slots this stage has unlocked. A locked move is inert in combat, and sending
+    // it could make the two devices disagree about which slots count.
+    const int slots = std::min(MoveLoadout::slotsForStage(pet.creature->stage), kMaxMoveSlots);
+    for (int i = 0; i < slots; ++i)
+        if (const char* id = pet.moves.equipped(i))
+            std::strncpy(f.moveIds[i], id, kPvpIdCap - 1);
+    for (int i = 0; i < kModSlots; ++i)
+        if (const char* id = pet.mods.equipped(i))
+            std::strncpy(f.modIds[i], id, kPvpIdCap - 1);
+
+    // The level is what the two sides are evened up by (levelPvpFighters). The stat points
+    // are the pet's real strength and must cross whole, the off-level ones an Epic dish
+    // granted included.
+    f.level = static_cast<uint16_t>(std::min(pet.level, 0xFFFF));
+    for (int i = 0; i < 4; ++i)
+        f.statPoints[i] = static_cast<uint8_t>(std::min(pet.totalStatPoint(i), 255));
+    *out = f;
+    return true;
+}
 
 bool canBuildPvpCombatant(const ContentRegistry& reg, const PvpFighter& f) {
     return f.creatureId[0] != '\0' && reg.creature(f.creatureId) != nullptr;

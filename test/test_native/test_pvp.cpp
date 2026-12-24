@@ -567,7 +567,7 @@ void test_pvp_unknown_creature_is_turned_down() {
     a.tick(1000);
     enterHackerSlot(a, HackerSlotId::Link);
     PvpFighter f;
-    CHECK(LinkPlay::fighterOf(a, &f));
+    CHECK(petFighter(a.petRecord(), a.operatorRecord().hackerTag, &f));
     std::strcpy(f.creatureId, "from_the_future");
     uint8_t buf[kPvpFrameCap];
     size_t n = encodePvpInvite(77, f, 1, {}, buf, sizeof(buf));

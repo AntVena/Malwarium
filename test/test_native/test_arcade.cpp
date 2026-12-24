@@ -437,7 +437,8 @@ void test_the_payout_screen_shows_the_run_that_ended() {
     Game g{StartMode::Hatched};
     const int row = arcadeRowOf("chroma");
     uint32_t t = 0;
-    for (const int passes : {3, 1}) {
+    int best = 0;
+    for (const int passes : {3, 1, 3}) {
         enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
         g.onButton(press(Button::B));
         while (g.chroma().running() && g.chroma().passes() < passes) {
@@ -451,7 +452,9 @@ void test_the_payout_screen_shows_the_run_that_ended() {
         CHECK(g.nav() == Game::Nav::ArcadeResult);
         const ArcadeResult& r = g.arcadeScreen().result();
         CHECK(r.cabinet == row && r.score == passes && !r.won);
-        CHECK(r.newBest == (passes == 3));
+        CHECK(r.scoreMax == kArcadeChromaWinPasses);
+        CHECK(r.newBest == (passes > best));           // matching the best is not beating it
+        best = std::max(best, passes);
         CHECK(r.bits == kArcadePlayBits + kArcadeScoreBits * passes / kArcadeChromaWinPasses);
         g.onButton(press(Button::B));
     }
@@ -473,6 +476,7 @@ void test_a_score_on_the_line_wins() {
     CHECK(g.chroma().passes() == kArcadeChromaWinPasses);
     g.onButton(press(Button::B));
     CHECK(g.arcadeWins(row) == 1);
+    CHECK(g.arcadeScreen().result().won);
 }
 
 // The RULES page over the stacker takes the presses: nothing is dropped underneath it.
