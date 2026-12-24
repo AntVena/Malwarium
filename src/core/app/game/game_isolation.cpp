@@ -29,9 +29,7 @@ void Game::startIsolation(int goalDots) {
     lcgAdvance(rng_);   // the shared LCG seeds the byte sequence
     isolation_.reset(rng_, goalDots);
     isolation_.clock().restart(nowMs_);
-    closeGameBrief();   // a stale flag from a previous run must not open paused
-    nav_ = Nav::Isolation;
-    dirty_ = true;
+    openBoard(Nav::Isolation);
 }
 
 void Game::finishIsolation() {
@@ -56,8 +54,7 @@ void Game::finishIsolation() {
         completeHatch();   // nothing left to incubate: hatch here, not a tick later
         return;
     }
-    nav_ = Nav::Idle;
-    dirty_ = true;
+    show(Nav::Idle);
     markSaveDirty();
 }
 

@@ -3,7 +3,6 @@
 
 #include "core/app/game.h"
 
-
 namespace mal {
 
 void Game::wipeDeviceProgress() {
@@ -51,12 +50,10 @@ void Game::resetToHatch() {
     fight_ = Fight{};                    // nothing can be mid-fight after a reset
     gauntlet_.reset();
     tourney_.reset();                    // the bracket was the old pet's to fight
-    fx_.restart();
     arch_.reset();
     save_.settle(nowMs_);
     if (store_) store_->clear();
     startHatch();          // lays a fresh egg at idle (persists it: durable, save v9)
-    dirty_ = true;
 }
 
 }  // namespace mal

@@ -47,7 +47,7 @@ void Game::openSealedCache(const ItemDef& d) {
     vault_.showReveal(r);
 
     markSaveDirty();
-    nav_ = Nav::CacheYield;   // show what came out
+    show(Nav::CacheYield);   // show what came out
 }
 
 void Game::openWholeStack(const ItemDef& cache) {
@@ -81,7 +81,7 @@ void Game::openWholeStack(const ItemDef& cache) {
     log_.push(LogEventType::ItemUsed, opened);
     vault_.showBulkReveal(std::move(r));
     markSaveDirty();
-    nav_ = Nav::BulkYield;
+    show(Nav::BulkYield);
 }
 
 }  // namespace mal

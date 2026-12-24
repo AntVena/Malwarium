@@ -37,12 +37,12 @@ void Game::startMaint(MaintKind kind, MaintMethod method, ArcadeDifficulty dial)
     }
     maint_ = MaintRun::onBar(kind);
     maint_->success = method == MaintMethod::Tool || rollMaintSuccess();
-    nav_ = Nav::Process;
+    show(Nav::Process);
 }
 
 void Game::dismissMaint() {
     maint_.reset();
-    nav_ = Nav::Detail;
+    show(Nav::Detail);
 }
 
 void Game::beginStackerBoard() {
@@ -52,8 +52,7 @@ void Game::beginStackerBoard() {
     lcgAdvance(rng_);
     stacker_.reset(rng_ >> 8, kStackerGroundCalls[static_cast<int>(runDifficulty())]);
     stacker_.clock().restart(nowMs_);
-    closeGameBrief();   // a stale flag from a previous board must not open paused
-    nav_ = Nav::Stacker;
+    openBoard(Nav::Stacker);
 }
 
 // One beat of the board. Only the intruders' drop takes a block or ends a run, so those

@@ -34,7 +34,6 @@ void Game::archReturnFromLineSelect() {
     for (int i = 0; i < kCarouselSlots; ++i)
         if (carouselSlots()[i].id == SubmenuId::Arch) { summonCursor(i); break; }
     enterSubmenu();
-    dirty_ = true;
 }
 
 // Freeze a SaveStoredPet snapshot of a live pet (active save → rack, or the
@@ -103,7 +102,7 @@ void Game::archDeployStored(int storedIdx) {
     stampSlotKinds();
     enforceSlotKindInvariant();
     noteRackDuplicates();   // the swap can drop this pet in beside a twin on the shelf
-    nav_ = Nav::Idle;                              // show the newly-active pet
+    show(Nav::Idle);                              // show the newly-active pet
     persistSave();
 }
 
@@ -113,7 +112,7 @@ void Game::archReleaseStored(int storedIdx) {
     // record: a plain release, unlike a CSF or a sale.
     if (storedIdx < 0 || storedIdx >= static_cast<int>(op_.arch.rack.size())) return;
     op_.arch.rack.erase(op_.arch.rack.begin() + storedIdx);
-    nav_ = Nav::Submenu;   // back to the (now shorter) rack list
+    show(Nav::Submenu);   // back to the (now shorter) rack list
     persistSave();
 }
 

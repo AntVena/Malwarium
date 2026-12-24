@@ -70,9 +70,7 @@ void Game::startChroma(int rounds, int windowMs, ChromaWater water) {
     chroma_.reset(rng_, {rounds, static_cast<uint32_t>(windowMs),
                          static_cast<uint32_t>(kChromaWindowStepMs), water});
     chroma_.clock().restart(nowMs_);
-    closeGameBrief();   // a stale flag from a previous run must not open paused
-    nav_ = Nav::Chroma;
-    dirty_ = true;
+    openBoard(Nav::Chroma);
 }
 
 void Game::finishChroma() {
@@ -97,8 +95,7 @@ void Game::finishChroma() {
         completeHatch();   // nothing left to incubate: hatch here, not a tick later
         return;
     }
-    nav_ = Nav::Idle;
-    dirty_ = true;
+    show(Nav::Idle);
     markSaveDirty();
 }
 

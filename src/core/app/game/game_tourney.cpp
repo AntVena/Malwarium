@@ -70,8 +70,7 @@ void Game::openTourney() {
     // The opponent is reseated on every entry rather than persisted: it is derivable,
     // and a resumed run must not be able to disagree with the bracket it came back to.
     tourney_->seatOpponent(registry_);
-    nav_ = Nav::Tourney;
-    dirty_ = true;
+    show(Nav::Tourney);
 }
 
 void Game::abandonTourney() {
@@ -134,8 +133,7 @@ void Game::finishTourneyMatch() {
     }
     run.seatOpponent(registry_);
     arena_.open(me);
-    nav_ = Nav::Tourney;
-    dirty_ = true;
+    show(Nav::Tourney);
     persistSave();
 }
 
@@ -182,7 +180,7 @@ std::vector<ProseRow> Game::tourneyBriefRows() const { return ArenaScreen::brief
 void Game::leaveArena() {
     // Leaving does NOT forfeit: the run is persisted, and the EXPL row says IN PLAY
     // until it is finished. A bracket is a commitment of attention, not of one sitting.
-    nav_ = Nav::Submenu;
+    show(Nav::Submenu);
     openExplList();
 }
 

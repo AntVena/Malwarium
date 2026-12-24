@@ -2,8 +2,8 @@
 // than the heartbeat: a sweep is redrawn every frame it is up, and stepped at 4fps it reads
 // as jumping rather than moving. One clock serves every host because only one dissolve is
 // ever on screen (the feeding modal, the Wi-Fi event, a beaten rival's combat outro, the
-// guardian's swarm). Each host restarts it as its own sweep opens, so beat() always counts
-// beats since THIS sweep.
+// guardian's swarm). It restarts with every screen (Game::show), so beat() counts beats since
+// THIS one opened.
 //
 // Kept apart from ExploreWalk::eventBeat and Fight::resultBeat: a press restarts those, and
 // a dissolve animates something already resolved, so replaying it under a player leaning on

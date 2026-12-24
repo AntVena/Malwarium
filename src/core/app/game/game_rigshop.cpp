@@ -9,7 +9,7 @@
 
 namespace mal {
 
-void Game::leaveToCarousel() { nav_ = Nav::Cursor; }
+void Game::leaveToCarousel() { show(Nav::Cursor); }
 
 void Game::armHoldB() {
     held_.arm(Button::B, nowMs_);

@@ -13,7 +13,7 @@ namespace mal {
 
 // --- ITEMS -----------------------------------------------------------------
 
-void Game::returnToLockout() { nav_ = Nav::ModalLockout; }
+void Game::returnToLockout() { show(Nav::ModalLockout); }
 
 bool Game::lifetimeItemSpent(const ItemDef& d) const {
     // One question, one answer: lifetimeGrantSpent (core/model/pet_upgrades.h) reads the
@@ -60,7 +60,7 @@ void Game::useItem(const ItemDef& d, ItemUseFrom from) {
     // (Happiness, the Yubi-Cookie mistake removal, the Restore Point shield) is one of
     // the item's effects[], applied by the one applier; no per-id branching here.
     spendAndApply(d);
-    if (inventory_.count(d.id) <= 0) nav_ = Nav::Submenu;  // item left the list
+    if (inventory_.count(d.id) <= 0) show(Nav::Submenu);  // item left the list
 }
 
 void Game::spendItem(const ItemDef& d) {
@@ -121,10 +121,9 @@ void Game::startFeeding(const ItemDef& d, ItemUseFrom from) {
     // After the FED line, so a favourite found by this bite logs as its consequence.
     markFoodEaten(d);                          // this pet's palate (STAT's FOODS grid)
     feeding_ = Feeding::started(d, before, fromLockout);
-    fx_.restart();              // the bite's own dissolve clock
     rollPantrySpoilage();          // opening the bag is what disturbs the rest of it
     markSaveDirty();
-    nav_ = Nav::ModalFeeding;
+    show(Nav::ModalFeeding);
 }
 
 const SpriteData* Game::itemSprite(const char* itemId) const { return itemIcon(registry_, itemId); }
@@ -136,9 +135,9 @@ void Game::endFeeding() {
     if (fromLockout) {
         resolveLockout();                 // -> idle
     } else if (fed && fed == items_.detail() && inventory_.count(fed->id) > 0) {
-        nav_ = Nav::Detail;               // back to the detail it came from
+        show(Nav::Detail);               // back to the detail it came from
     } else {
-        nav_ = Nav::Submenu;              // item ran out -> back to the list
+        show(Nav::Submenu);              // item ran out -> back to the list
     }
 }
 

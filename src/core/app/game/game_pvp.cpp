@@ -546,8 +546,7 @@ void Game::finishPvpBattle() {
         markSaveDirty();
     }
     // No applyCombatResult: no XP, Bits, Fragmentation or care signal comes of a duel.
-    nav_ = Nav::Submenu;
-    dirty_ = true;
+    show(Nav::Submenu);
 }
 
 // --- Input -------------------------------------------------------------------

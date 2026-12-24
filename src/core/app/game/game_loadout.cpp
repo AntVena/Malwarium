@@ -12,7 +12,7 @@ void Game::leaveLoadoutTab() {
     // full-screen activity rather than from inside the hub.
     loadout_.showHub();
     cursor_ = carouselSlotOf(SubmenuId::Mods);
-    nav_ = Nav::Submenu;
+    show(Nav::Submenu);
 }
 
 bool Game::modEquippable(int slot, const char* id) const {

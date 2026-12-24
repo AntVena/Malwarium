@@ -134,7 +134,7 @@ void Game::onHomeChord() {
     // tradeoff (the Hacker face is unreachable until you Cancel explore). An egg can't
     // explore, so the hatch chord below is unaffected.
     else if (walk_.active) {
-        nav_ = Nav::ExploreControl;
+        show(Nav::ExploreControl);
         exploreControl_.open();
     }
     // Egg home stretch: the Exploit chord IS how you hatch. The exploit symbol on the
@@ -166,7 +166,7 @@ void Game::onSubmenu(const ButtonEvent& ev) {
         case SubmenuId::Mods: loadout_.onButton(*this, ev); break;
         case SubmenuId::Games: arcadeScreen_.onList(*this, ev); break;
         case SubmenuId::Expl: expl_.onButton(*this, ev); break;
-        default: if (ev.button == Button::C) nav_ = Nav::Cursor; break;
+        default: if (ev.button == Button::C) show(Nav::Cursor); break;
     }
 }
 
@@ -178,11 +178,23 @@ void Game::onDetail(const ButtonEvent& ev) {
         case SubmenuId::Arch: arch_.onDetail(*this, ev); break;
         case SubmenuId::Mods: loadout_.onDetail(*this, ev); break;
         case SubmenuId::Games: arcadeScreen_.onCabinet(*this, ev); break;
-        default: if (ev.button == Button::C) nav_ = Nav::Cursor; break;
+        default: if (ev.button == Button::C) show(Nav::Cursor); break;
     }
 }
 
 // --- Navigation ------------------------------------------------------------
+
+void Game::show(Nav to) {
+    nav_ = to;
+    walk_.eventBeat = 0;   // its hands-off hold
+    fx_.restart();         // its dissolve
+    dirty_ = true;
+}
+
+void Game::openBoard(Nav board) {
+    gameBrief_.close();   // one left open on an earlier board must not start this one paused
+    show(board);
+}
 
 // Out of line so game.h can name SubmenuId (ui_state.h) without pulling in the slot
 // table that maps a cursor position to one.
@@ -190,7 +202,7 @@ SubmenuId Game::enteredId() const { return carouselSlots()[cursor_].id; }
 
 void Game::summonCursor(int slot) {
     cursor_ = slot;
-    nav_ = Nav::Cursor;
+    show(Nav::Cursor);
     markTipSeen(Tip::MenuOpened);   // the idle menu nudge has done its job
     // The player has just reached for the menu, so they are looking: the moment to say
     // WHY a slot is marked, once per need (game_onboard.cpp). Dismissing the card lands
@@ -199,7 +211,7 @@ void Game::summonCursor(int slot) {
 }
 
 void Game::enterSubmenu() {
-    nav_ = Nav::Submenu;
+    show(Nav::Submenu);
     switch (enteredId()) {
         case SubmenuId::Items: items_.enter(*this, ItemUseFrom::Bag); break;
         case SubmenuId::Maint: maintScreen_.enter(); break;
@@ -220,7 +232,7 @@ void Game::enterSubmenu() {
 }
 
 void Game::dropCursor() {
-    nav_ = Nav::Idle;
+    show(Nav::Idle);
     stat_.reset();
 }
 

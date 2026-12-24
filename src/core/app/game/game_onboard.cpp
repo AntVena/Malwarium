@@ -94,7 +94,7 @@ void Game::careAttention(unsigned& attention, unsigned& urgent) const {
 
 std::vector<ProseRow> Game::tipCardRows() const { return tipCardScreen_.rows(*this); }
 
-void Game::closeTipCard(Nav returnTo) { nav_ = returnTo; }
+void Game::closeTipCard(Nav returnTo) { show(returnTo); }
 
 void Game::openTipCard(Tip t, Nav returnTo) {
     const bool care = t == Tip::CareFed || t == Tip::CareFrag || t == Tip::CareHappy;
@@ -103,8 +103,7 @@ void Game::openTipCard(Tip t, Nav returnTo) {
                          !tipSeen(Tip::CareFrag) && !tipSeen(Tip::CareHappy);
     markTipSeen(t);
     tipCardScreen_.open(t, markRow, returnTo);
-    nav_ = Nav::TipCard;
-    dirty_ = true;
+    show(Nav::TipCard);
 }
 
 std::optional<Tip> Game::careTipDue() const {
@@ -193,15 +192,13 @@ bool Game::openAwayDigestIfDue(uint32_t quietMs) {
         return false;
     }
     awayDigest_.open(quietMs);
-    nav_ = Nav::AwayDigest;
-    dirty_ = true;
+    show(Nav::AwayDigest);
     return true;
 }
 
 void Game::closeAwayDigest() {
     resetAwayTally();
-    nav_ = Nav::Idle;
-    dirty_ = true;
+    show(Nav::Idle);
 }
 
 bool Game::feedYubiToSave() {

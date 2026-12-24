@@ -33,9 +33,7 @@ void Game::startEggPick(int rounds) {
     for (int s = 0; s < kEggPickCols * kEggPickRows; ++s)
         if (EggPickScreen::slotCanHideEgg(s)) pool[n++] = s;
     eggPick_ = EggPick::started(pool[(rng_ >> 16) % n], rounds);
-    closeGameBrief();   // a stale flag from a previous clutch must not open paused
-    nav_ = Nav::ModalEggPick;
-    dirty_ = true;
+    openBoard(Nav::ModalEggPick);
 }
 
 void Game::eggPickAim(EggHalf half) {
@@ -58,8 +56,7 @@ void Game::eggPickCommit() {
         // their egg. Winning halves what's left of the incubation clock; that IS the
         // whole prize, since this line never opens the decrypt modal to grind down.
         if (won && pet_.bootHatchRemainMs > 0) pet_.bootHatchRemainMs /= 2;
-        nav_ = Nav::Idle;
-        dirty_ = true;
+        show(Nav::Idle);
         markSaveDirty();
         return;
     }
@@ -74,8 +71,7 @@ void Game::eggPickCommit() {
 void Game::openHatchReveal() {
     if (!hatchRevealReady()) return;
     hatchReveal_.open();
-    nav_ = Nav::ModalHatchReveal;
-    dirty_ = true;
+    show(Nav::ModalHatchReveal);
 }
 
 }  // namespace mal

@@ -19,9 +19,7 @@ void Game::beginFraggerRun() {
     fragger_.reset(rng_, kFraggerMinLanes + static_cast<int>(runDifficulty()));
     fragger_.clock().restart(nowMs_);
     fraggerScreen_.clearShot();
-    closeGameBrief();   // a stale flag from a previous run must not open paused
-    nav_ = Nav::Fragger;
-    dirty_ = true;
+    openBoard(Nav::Fragger);
 }
 
 void Game::stepFragger() {

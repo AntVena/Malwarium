@@ -26,9 +26,7 @@ void Game::startDecryption(ArcadeDifficulty dial) {
                                                             : DecryptKey::Distinct);
     decryptionScreen_.open(dial == ArcadeDifficulty::Easy ? DecryptHints::Exact
                                                           : DecryptHints::Anonymous);
-    closeGameBrief();   // a stale flag from a previous board must not open paused
-    nav_ = Nav::Decryption;
-    dirty_ = true;
+    openBoard(Nav::Decryption);
 }
 
 void Game::finishDecryption() {
@@ -46,8 +44,7 @@ void Game::finishDecryption() {
         // ever offered later.
         if (pet_.bootHatchRemainMs > 0) pet_.bootHatchRemainMs /= 2;
     }
-    nav_ = Nav::Idle;
-    dirty_ = true;
+    show(Nav::Idle);
     markSaveDirty();
 }
 

@@ -1866,7 +1866,10 @@ private:
     // drift by the tick, never per repaint.
     const SpriteData* idleCamoSprite(int slot) const override;
 
-    // Navigation.
+    // Navigation. Every change of screen is a show(): the clocks a screen starts at zero are
+    // zeroed there, and it repaints. openBoard is show() for a played engine.
+    void show(Nav to);
+    void openBoard(Nav board);
     void summonCursor(int slot);
     void enterSubmenu();
     void dropCursor();
@@ -2124,7 +2127,7 @@ private:
     void pingWalk() override;
     void openWarpPicker() override;
     void stopWalk() override;
-    void leaveToIdle() override { nav_ = Nav::Idle; }
+    void leaveToIdle() override { show(Nav::Idle); }
     void resolveLootEvent();                        // reward-pool draw, in place
     void resolveCacheEvent();                       // drop a Sealed Cache (non-interrupting)
     void grantLootReward(char* outFlavor, size_t outFlavorSize);  // shared reward-pool draw

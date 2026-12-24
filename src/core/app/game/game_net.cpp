@@ -79,9 +79,7 @@ void Game::startWifiEvent() {
     // noteHandshake), so a pcap is the sole thing that can wake a guardian.
     ev.rollOutcome(rollD100(), auditCapture_.broadcasting());
     wifi_ = ev;
-    walk_.eventBeat = 0;   // start the hands-off hold clock
-    fx_.restart();             // and the dissolve's, which no press restarts
-    nav_ = Nav::Wifi;
+    show(Nav::Wifi);
 }
 
 const char* Game::walkSectorName() const {

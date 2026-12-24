@@ -21,8 +21,7 @@ namespace mal {
 void Game::openShop(std::unique_ptr<Shop> shop, Nav nav) {
     openShop_ = std::move(shop);
     shop_.enter();
-    walk_.eventBeat = 0;   // start the hands-off decision hold
-    nav_ = nav;
+    show(nav);
 }
 
 void Game::startShopEvent() {

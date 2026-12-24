@@ -47,7 +47,7 @@ void Game::fireLockout() {
     pet_.armed.lockoutReminded = false;
     playSound(Sound::Lockout);
     lockoutScreen_.open(*this);
-    nav_ = Nav::ModalLockout;
+    show(Nav::ModalLockout);
 }
 
 void Game::expireLockout() {
@@ -59,7 +59,7 @@ void Game::expireLockout() {
     std::snprintf(buf, sizeof(buf), "HAPPY -%d EXPIRED", kLockoutHappyPenalty);
     log_.push(LogEventType::CareMistake, buf);
     pet_.armed.lockoutActive = false;
-    nav_ = Nav::Idle;
+    show(Nav::Idle);
     stat_.reset();
     markSaveDirty();
 }
@@ -71,7 +71,7 @@ void Game::resolveLockout() {
     unlockAchievement(ach::kSurvivedLockout);
     pet_.armed.lockoutActive = false;
     if (pet_.model.hunger() == 0) pet_.model.setHunger(kLockoutRecoveryHunger);
-    nav_ = Nav::Idle;
+    show(Nav::Idle);
     stat_.reset();
     markSaveDirty();
 }
@@ -96,7 +96,7 @@ void Game::feedLockout() {
     // The ITEMS list, in its Lockout context: C there comes back here.
     cursor_ = carouselSlotOf(SubmenuId::Items);
     items_.enter(*this, ItemUseFrom::Lockout);
-    nav_ = Nav::Submenu;
+    show(Nav::Submenu);
 }
 
 // --- Decryption Hatch ------------------------------------------------------
@@ -111,8 +111,7 @@ void Game::startHatch() {
         installPet(nullptr);         // empty save while choosing (no egg laid yet)
         pet_.line = nullptr;
         lineSelect_.open();
-        nav_ = Nav::ModalLineSelect;
-        dirty_ = true;
+        show(Nav::ModalLineSelect);
         return;
     }
     layEgg(lines.empty() ? registry_.eggLine("ransomware") : lines.front());
@@ -141,8 +140,7 @@ void Game::layEgg(const EggLineDef* line) {
     // The generation ladder is swept off op_.petsRaised (AchSeries::PetsRaised), so
     // incrementing it here is the trigger, and it fires when the new egg is laid without
     // waiting for the hatch.
-    nav_ = Nav::Idle;
-    dirty_ = true;
+    show(Nav::Idle);
     persistSave();                       // a laid egg survives an immediate reboot
     startHatchGame(pet_.line);          // some lines play for the hatch bonus right now
 }
@@ -249,8 +247,7 @@ void Game::completeHatch() {
     lastModelMs_ = nowMs_;        // post-hatch decay starts now (no jump)
     pet_.stageEnteredMs = nowMs_;     // Process in-stage clock starts at hatch
     away_.hatched = pet_.creature;
-    nav_ = Nav::Idle;
-    dirty_ = true;
+    show(Nav::Idle);
     playSound(Sound::Hatch);
     persistSave();                // a freshly hatched pet survives an immediate reboot
 }
@@ -401,8 +398,7 @@ void Game::fireEvolution() {
         }
     }
     evolve_.open(next);         // pet_.creature holds the OLD sprite through the cinematic
-    nav_ = Nav::ModalEvolve;
-    dirty_ = true;
+    show(Nav::ModalEvolve);
     playSound(Sound::Evolve);
 }
 
@@ -455,8 +451,7 @@ void Game::completeEvolution(const CreatureDef* to) {
     // reaches, so reaching one means it was never in.
     pet_.stageEnteredMs = nowMs_;          // restart the in-stage clock for the next boundary
     stampSlotKinds();                  // lock this pet's newly-unlocked slot(s)
-    nav_ = Nav::Idle;
-    dirty_ = true;
+    show(Nav::Idle);
     persistSave();                     // a structural change: persist immediately
     // Not logged in v1.
 }
@@ -521,8 +516,7 @@ void Game::fireCSF() {
     evolve_ = EvolveScreen{};
     pet_.dying.reset();
     csf_.open();
-    nav_ = Nav::ModalCSF;
-    dirty_ = true;
+    show(Nav::ModalCSF);
     playSound(Sound::PetLost);
 }
 

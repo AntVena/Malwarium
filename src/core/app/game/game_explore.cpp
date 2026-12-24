@@ -38,7 +38,7 @@ void Game::armWalk(ExploreWalk walk) {
     walk_ = walk;
     // A drought from an earlier walk must not summon on this walk's first miss.
     networkSightings_.resetEmptyStreak();
-    nav_ = Nav::Idle;
+    show(Nav::Idle);
     autoArmBackupShield(kRigRowAutoBackup);
     markSaveDirty();
 }
@@ -136,7 +136,7 @@ void Game::returnToExplore() {
     // A resolved event / fight hands back to the IDLE habitat; explore-mode keeps
     // running. Re-arm the step pacer so the next auto-step waits a full beat,
     // and surface any pending Hacker Rank-up on the flavor line.
-    nav_ = Nav::Idle;
+    show(Nav::Idle);
     walk_.stepBeat = 0;
     if (walk_.redive) {                     // AUTO-REDIVE: the lost dive's next one
         walk_.redive = false;
@@ -245,13 +245,13 @@ void Game::dismissPostEncounter() {
 }
 
 void Game::pingWalk() {
-    nav_ = Nav::Idle;
+    show(Nav::Idle);
     doExploreStep();                        // may re-enter a full-screen event
 }
 
 void Game::openWarpPicker() {
     warpPicker_.open(*this);
-    nav_ = Nav::WarpPicker;
+    show(Nav::WarpPicker);
 }
 
 void Game::stopWalk() {
@@ -259,7 +259,7 @@ void Game::stopWalk() {
     // dive stays armed: a sector walk never took it over.
     walk_.end();
     walk_.flavor[0] = '\0';
-    nav_ = Nav::Idle;
+    show(Nav::Idle);
     markSaveDirty();
 }
 

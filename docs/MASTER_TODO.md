@@ -104,6 +104,8 @@ How a screen is cut, as the forty-odd types in `src/core/app/game/` now show:
   moves any screen may use) and adds only what is particular to its screen. A fact a record
   already answers is read off the record, never re-declared on the host.
   The rules stay `Game`'s (or a record's, or a run's): the host adds verbs, never fields.
+- `Game::show(Nav)` is the one way a screen comes up. It zeroes what every screen starts at
+  zero (the hands-off hold, the dissolve) and asks for the repaint, so a caller cannot forget one.
 - A flow that acts on a thing is handed the thing, as `useItem(item, ItemUseFrom)` is. A field
   several steps read implicitly to learn their subject is the shape to look for.
 - A slot's L2 list and L3 page are one screen type (`ArcadeScreen`, `ItemsMenu`, `VaultScreen`

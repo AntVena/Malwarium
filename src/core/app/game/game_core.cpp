@@ -33,7 +33,7 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
         if (deserializeSave(store_->load(), d)) {
             applySave(d);
             if (d.firmwareCode < kFirmwareVersionCode) grantPatchBuff();
-            if (pet_.creature) { nav_ = Nav::Idle; return; }
+            if (pet_.creature) { show(Nav::Idle); return; }
             startHatch();   // active save was vacated mid-Store; rack survives
             return;
         }
@@ -307,9 +307,8 @@ Game::Cadence Game::tickCombatAnim(uint32_t nowMs) {
 
 // The dissolve clock (FxClock). Fastest tick on the device, and the only one gated on a
 // specific effect being on screen: it runs for the ~2s a sweep takes and costs nothing the
-// rest of the time. The screens whose row names a sweep (FxSweep) are its hosts. Each
-// restarts it at its own start (startFeeding / startWifiEvent / every fight start), so
-// this only has to decide when to ADVANCE.
+// rest of the time. The screens whose row names a sweep (FxSweep) are its hosts, and every
+// screen opens with it at zero (show), so this only has to decide when to ADVANCE.
 //
 // The guardian's SWARM rides the same clock, and is the one thing on it that is not a
 // dissolve: a flock is redrawn every frame it is up for the reason a sweep is, and at

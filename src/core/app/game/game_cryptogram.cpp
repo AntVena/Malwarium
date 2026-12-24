@@ -101,9 +101,7 @@ void Game::startCryptogram(int quote, int extraReveals) {
     // and asserted by the gate. A board that failed to load at runtime would waste a
     // spent ticket.
     cryptogramRun_->board.reset(quotes()[quote].text, extraReveals);
-    closeGameBrief();   // a stale flag from a previous board must not open paused
-    nav_ = Nav::Cryptogram;
-    dirty_ = true;
+    openBoard(Nav::Cryptogram);
 }
 
 void Game::settleCryptogram() {
@@ -167,8 +165,7 @@ void Game::finishCryptogram() {
     }
     // Back to the VAULT the ticket was cashed at, which shows whether another
     // Decryptogram is left.
-    nav_ = Nav::Submenu;
-    dirty_ = true;
+    show(Nav::Submenu);
 }
 
 // --- Render -----------------------------------------------------------------

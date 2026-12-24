@@ -141,8 +141,7 @@ void Game::archSellStored(int storedIdx, SaleOffer offer) {
 
     // A reimage changes the pet on screen, so the habitat is where to see it; the other
     // two leave the player at the (now shorter) counter for the next sale.
-    nav_ = offer == SaleOffer::Reimage ? Nav::Idle : Nav::Submenu;
-    dirty_ = true;
+    show(offer == SaleOffer::Reimage ? Nav::Idle : Nav::Submenu);
     persistSave();
 }
 

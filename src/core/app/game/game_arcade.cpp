@@ -121,8 +121,8 @@ int Game::playStepMs(int baseMs) const {
     return ms < 1 ? 1 : ms;
 }
 
-void Game::openDetail() { nav_ = Nav::Detail; }
-void Game::closeDetail() { nav_ = Nav::Submenu; }
+void Game::openDetail() { show(Nav::Detail); }
+void Game::closeDetail() { show(Nav::Submenu); }
 
 void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
     if (!arcadeCabinetOffered(cabinet)) return;   // range + the unlock, in one ask
@@ -197,8 +197,7 @@ void Game::finishArcadeRun(bool won, int score, int scoreMax) {
     markSaveDirty();
 
     cursor_ = carouselSlotOf(SubmenuId::Games);
-    nav_ = Nav::ArcadeResult;
-    dirty_ = true;
+    show(Nav::ArcadeResult);
     playSound(result.newBest ? Sound::NewBest : won ? Sound::GameWin : Sound::GameLose);
 }
 

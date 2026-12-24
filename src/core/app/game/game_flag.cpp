@@ -181,12 +181,11 @@ void Game::openLinkScreen(uint64_t focus) {
     face_ = Face::Hacker;
     cursor_ = 0;
     while (enteredHackerId() != HackerSlotId::Link) ++cursor_;
-    nav_ = Nav::Submenu;
+    show(Nav::Submenu);
     const PeerSightings::Sighting* near[kPeerVisibleCap];
     int row = peerSightings_.inRange(near, kPeerVisibleCap, nowMs_);   // the list's own order
     while (row > 0 && near[row - 1]->key != focus) --row;
     link_.enter(row > 0 ? row - 1 : 0);
-    dirty_ = true;
 }
 
 void Game::catchHolder() {
@@ -206,6 +205,8 @@ void Game::resumeCaught() {
     // Off the LINK screen, something else owns the device now, as it would have done had it
     // cut into the held screen directly.
     if (!linkScreenOpen()) return;
+    // Not show(): the held screen carries on from where it stood, its rules page still open
+    // if it was.
     face_ = from->face;
     nav_ = from->nav;
     cursor_ = from->cursor;

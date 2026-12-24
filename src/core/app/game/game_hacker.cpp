@@ -25,7 +25,7 @@ void Game::toggleFace() {
     face_ = (face_ == Face::Pet) ? Face::Hacker : Face::Pet;
     // Land on the face's idle/centre canvas. Drop any cursor + sub-state so a
     // flip is a clean top-level context switch, never mid-submenu on the other face.
-    nav_ = Nav::Idle;
+    show(Nav::Idle);
     // Focus the first accessible hacker slot, so the cursor never opens on a slot
     // where B does nothing. Computed from the roster so it survives a reorder. Pet
     // face has no such gating, so it always rests on slot 0.
@@ -36,7 +36,6 @@ void Game::toggleFace() {
             if (slots[i].accessible) { cursor_ = i; break; }
     }
     rigShop_.enter();
-    dirty_ = true;
 }
 
 HackerSlotId Game::enteredHackerId() const {
@@ -63,7 +62,7 @@ bool Game::hackerSlotAccessible(int slot) const {
 void Game::enterHackerSubmenu() {
     // B on an inaccessible slot is inert (the slot exists but isn't usable yet).
     if (!hackerSlotAccessible(cursor_)) return;
-    nav_ = Nav::Submenu;
+    show(Nav::Submenu);
     rigShop_.enter();
     vault_.enter();
     merge_.enter();

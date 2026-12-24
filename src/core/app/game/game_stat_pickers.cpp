@@ -7,14 +7,12 @@ namespace mal {
 
 void Game::openRollbackPicker(const ItemDef& item) {
     statPicker_.open(*this, item);
-    nav_ = Nav::RollbackPicker;
-    dirty_ = true;
+    show(Nav::RollbackPicker);
 }
 
 void Game::openRepartitionPicker(const ItemDef& item) {
     statPicker_.open(*this, item);
-    nav_ = Nav::RepartitionPicker;
-    dirty_ = true;
+    show(Nav::RepartitionPicker);
 }
 
 void Game::rollBackStat(const ItemDef& item, int stat) {

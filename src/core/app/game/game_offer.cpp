@@ -66,21 +66,18 @@ void Game::startGearedDive() {
 
 void Game::openDivePrep() {
     divePrep_.open(nav_);
-    nav_ = Nav::DivePrep;
-    dirty_ = true;
+    show(Nav::DivePrep);
 }
 
 void Game::diveWithLoadout() {
     armDivePick(op_.dive.bell, DiveSlot::Bell);
     armDivePick(op_.dive.device, DiveSlot::Device);
-    startDeepWebDive();   // sets nav_ itself
-    dirty_ = true;
+    startDeepWebDive();
 }
 
 void Game::leaveDivePrep(Nav backTo) {
     // Nothing has started and nothing is spent; a pick changed here still stands.
-    nav_ = backTo;
-    dirty_ = true;
+    show(backTo);
 }
 
 void Game::armDivePick(const DivePick& p, DiveSlot s) {
@@ -158,13 +155,11 @@ void Game::openItemOffer() {
     pet_.eggOfferMade = true;   // asked once per egg, answered or not
     if (eggOfferItems().empty()) return;
     itemOffer_.open();
-    nav_ = Nav::ItemOffer;
-    dirty_ = true;
+    show(Nav::ItemOffer);
 }
 
 void Game::leaveItemOffer() {
-    nav_ = Nav::Idle;
-    dirty_ = true;
+    show(Nav::Idle);
 }
 
 }  // namespace mal

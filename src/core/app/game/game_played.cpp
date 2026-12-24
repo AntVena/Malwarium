@@ -106,7 +106,7 @@ void Game::settleMaintPlay(const PlayOutcome& o) {
     markSaveDirty();
     run.beat = kProcessBeats;                    // the work is done; show the outcome
     run.resolved = true;
-    nav_ = Nav::Process;
+    show(Nav::Process);
 }
 
 }  // namespace mal

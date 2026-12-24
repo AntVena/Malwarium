@@ -64,8 +64,7 @@ void Game::openStoryChapter(const StoryChapterDef* chapter, const StoryChapterDe
     story_ = StoryRun::opened(chapter, next, then, thenArea, nowMs_);
     // Read on OPEN: re-firing a skipped chapter would make skipping impossible.
     markStoryRead(chapter);
-    nav_ = Nav::Story;
-    dirty_ = true;
+    show(Nav::Story);
 }
 
 // --- The sitting ---------------------------------------------------------------
@@ -127,8 +126,7 @@ std::vector<StoryEntry> Game::storyArchiveEntries() const {
 
 void Game::openStoryArchive() {
     chapters_.open(*this);
-    nav_ = Nav::StoryArchive;
-    dirty_ = true;
+    show(Nav::StoryArchive);
 }
 
 void Game::rereadChapter(const StoryChapterDef* chapter) {
@@ -137,7 +135,7 @@ void Game::rereadChapter(const StoryChapterDef* chapter) {
 
 void Game::leaveChapters() {
     // Back to EXPL, parked on the CHAPTERS row the archive was opened from.
-    nav_ = Nav::Submenu;
+    show(Nav::Submenu);
     expl_.parkOnCategory(ExplCat::Chapters);
 }
 

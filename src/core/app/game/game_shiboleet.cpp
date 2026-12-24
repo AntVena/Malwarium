@@ -66,10 +66,7 @@ void Game::startShiboleet() {
     shib_.flock.reset(kGuardianSwarmMarks, kGuardianCellW, kGuardianCellH);
     shiboleet_.open();
 
-    walk_.eventBeat = 0;   // start the hail's hold (game_core.cpp's tick)
-    fx_.restart();
-    nav_ = Nav::ShiboleetHail;
-    dirty_ = true;
+    show(Nav::ShiboleetHail);
 }
 
 FlockMood Game::guardianFlockMood() const {
@@ -128,10 +125,7 @@ void Game::openShiboleetWelcome() {
             return;
         case ShiboleetWelcome::Riddle:
             shiboleet_.open();
-            walk_.eventBeat = 0;   // start the ~15s answer clock (game_core.cpp's tick)
-            fx_.restart();
-            nav_ = Nav::Shiboleet;
-            dirty_ = true;
+            show(Nav::Shiboleet);
             return;
     }
 }
@@ -182,10 +176,7 @@ void Game::settleShiboleet(ShiboleetReply reply) {
 }
 
 void Game::enterShiboleetVerdict() {
-    walk_.eventBeat = 0;   // start the verdict's hold (game_core.cpp's tick)
-    fx_.restart();
-    nav_ = Nav::ShiboleetVerdict;
-    dirty_ = true;
+    show(Nav::ShiboleetVerdict);
 }
 
 void Game::finishShiboleet() {

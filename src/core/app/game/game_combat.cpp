@@ -91,10 +91,8 @@ void Game::openFight(FightCaller caller, const Combatant& p, const Combatant& e,
 }
 
 void Game::showFight() {
-    fx_.restart();
     fightScreen_.shutPanel();
-    nav_ = Nav::Combat;
-    dirty_ = true;
+    show(Nav::Combat);
 }
 
 void Game::startSimBattle(int tier) {
@@ -246,7 +244,7 @@ void Game::settleWildFight() {
         }
     }
     // A fought battle parks on the BANDWIDTH/FRAG readout before the habitat.
-    nav_ = Nav::PostEncounter;
+    show(Nav::PostEncounter);
     fight_.result.readout = Deadline::in(nowMs_, kPostEncounterMs);
 }
 
@@ -425,7 +423,7 @@ void Game::startEncounter() {
         return;
     }
     encounter_.open(wild);
-    nav_ = Nav::Encounter;
+    show(Nav::Encounter);
 }
 
 void Game::fightWild(const CombatEnemy& wild) {
