@@ -728,7 +728,7 @@ void drawLevelPicker(Framebuffer& fb, const char* title, int pick, int current,
 
     char pct[12];
     std::snprintf(pct, sizeof(pct), "%d%%", percent);
-    drawText(fb, (kActiveW - textWidth(pct)) / 2, 30, pct, palColor(Pal::INK));
+    drawTextCentered(fb, 30, pct, palColor(Pal::INK));
     drawHintBand(fb, "A LEVEL  B SET  C BACK");
 }
 

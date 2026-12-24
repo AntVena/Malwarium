@@ -316,10 +316,9 @@ const char* explCatBlurb(ExplCat c) {
 }
 
 namespace {
-// A category row's state, read off the same flag blocks a zone row's is. Split out
-// because the picker asks it twice: once to decide whether the cursor stops here, and
-// once to decide whether to draw the name or the "??????".
-ExplRowState catZoneState(int row, const ExplListView& v) {
+// One zone row's state, read off the list's own flag blocks: the category picker, the
+// zone rows and the footer hint all ask it here.
+ExplRowState rowState(int row, const ExplListView& v) {
     return explRowState(row, v.areaCleared, v.subCleared, v.subBossUnlocked,
                         v.exploringSector, v.exploringSub, v.tourneyRunning);
 }
@@ -337,7 +336,7 @@ bool explCatOpen(ExplCat c, const ExplListView& v) {
                 if (explZoneOpen(*z, v.areaCleared)) return true;
             return false;
         case ExplCat::Arena:
-            return catZoneState(explRowCount() - 1, v) != ExplRowState::TourneyLocked;
+            return rowState(explRowCount() - 1, v) != ExplRowState::TourneyLocked;
         // An archive with nothing in it is not a place to go. It opens itself the first
         // time the walk writes a chapter, which is the first encounter of the first area.
         case ExplCat::Chapters: return v.storyChapters > 0;
@@ -651,9 +650,7 @@ void drawZoneRowText(Framebuffer& fb, const ZoneRow& r) {
 void drawZoneRow(Framebuffer& fb, const ContentRegistry& reg, const ExplListView& v,
                  const ExplWindow& w, int slot) {
     const int row = w.rowOf[slot];
-    const ExplRowState st = explRowState(row, v.areaCleared, v.subCleared,
-                                         v.subBossUnlocked, v.exploringSector,
-                                         v.exploringSub, v.tourneyRunning);
+    const ExplRowState st = rowState(row, v);
     const bool focused = (row == v.cursor);
     const int y = kListTop + (slot - w.top) * w.pitch;
     if (focused) {
@@ -693,8 +690,7 @@ void drawZoneRow(Framebuffer& fb, const ContentRegistry& reg, const ExplListView
 const char* explListHint(const ExplListView& v) {
     const ExplRowState focus =
         (v.cursor >= 0 && v.cursor < explRowCount())
-            ? explRowState(v.cursor, v.areaCleared, v.subCleared, v.subBossUnlocked,
-                           v.exploringSector, v.exploringSub)
+            ? rowState(v.cursor, v)
             : ExplRowState::AreaProgress;
     if (v.navArea < 0) {
         if (focus == ExplRowState::EndlessOpen || focus == ExplRowState::EndlessRunning)
@@ -941,11 +937,9 @@ void drawWifiEvent(Framebuffer& fb, const WifiEventView& v) {
                         palColor(Pal::INK_DIM), v.beat, Overflow::Scroll);
 
     if (v.banner && v.banner[0])
-        drawText(fb, (kActiveW - textWidth(v.banner)) / 2, 50, v.banner,
-                 palColor(Pal::ACCENT));
+        drawTextCentered(fb, 50, v.banner, palColor(Pal::ACCENT));
     if (v.outcomeLine && v.outcomeLine[0])
-        drawText(fb, (kActiveW - textWidth(v.outcomeLine)) / 2, 68, v.outcomeLine,
-                 palColor(Pal::INK_DIM));
+        drawTextCentered(fb, 68, v.outcomeLine, palColor(Pal::INK_DIM));
 
     // The pet, and the network going into it. WifiAbsorb::None had nothing queued to
     // find, so there is no glyph to draw at all: the pet just stands there, which is
@@ -1066,8 +1060,7 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
                         v.selectedDescription, palColor(Pal::INK_DIM),
                         kFontH + 3, shopDescLines(visibleRows));
     if (v.statusLine && v.statusLine[0])
-        drawText(fb, (kActiveW - textWidth(v.statusLine)) / 2, kShopStatusY, v.statusLine,
-                 palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kShopStatusY, v.statusLine, palColor(Pal::INK_DIM));
 
     const char* hint = v.rowCount > 1 ? "A NEXT  B BUY  C LEAVE" : "B BUY   C LEAVE";
     drawHintBand(fb, hint);

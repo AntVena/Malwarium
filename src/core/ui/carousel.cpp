@@ -35,11 +35,18 @@ int slotTrackTop(int cursor) { return slotIsTop(cursor) ? 0 : kLivingBottom; }
 int slotIconX(int cursor) { return slotCol(cursor) * kSlotW + kIconInset; }
 int slotIconY(int cursor) { return slotTrackTop(cursor) + kIconTop; }
 
-// Centre text in [x0, x0+w) at y.
-void drawTextCentered(Framebuffer& fb, int x0, int w, int y, const char* s,
-                      Rgb565 c, int scale = 1) {
-    int tw = textWidth(s, scale);
-    drawText(fb, x0 + (w - tw) / 2, y, s, c, scale);
+// Centre text in slot `cursor`'s column at y.
+void drawSlotText(Framebuffer& fb, int cursor, int y, const char* s, Rgb565 c) {
+    drawText(fb, slotCol(cursor) * kSlotW + (kSlotW - textWidth(s)) / 2, y, s, c);
+}
+
+// Fade the icon at (x, y) toward the paper, `washes` times over: 0 leaves it lit, 1 is an
+// unfocused slot, 2 one the player cannot use.
+void washIcon(Framebuffer& fb, int x, int y, int washes) {
+    const Rgb565 paper = palColor(Pal::PAPER);
+    for (int pass = 0; pass < washes; ++pass)
+        for (int yy = y; yy < y + kIcon; ++yy)
+            for (int xx = x; xx < x + kIcon; ++xx) fb.blendPixel(xx, yy, paper, kDimAlpha);
 }
 
 // A slot rendered as its WORD instead of its icon, centred in the slot's column.
@@ -47,8 +54,7 @@ void drawTextCentered(Framebuffer& fb, int x0, int w, int y, const char* s,
 // label sits, which is how one of them came to be measured against a box the other
 // had already outgrown.
 void drawSlotLabel(Framebuffer& fb, int cursor, const char* label, Rgb565 c) {
-    drawTextCentered(fb, slotCol(cursor) * kSlotW, kSlotW,
-                     slotTrackTop(cursor) + (kTrackH - kFontH) / 2, label, c);
+    drawSlotText(fb, cursor, slotTrackTop(cursor) + (kTrackH - kFontH) / 2, label, c);
 }
 
 // The focus box, and the one thing it must always do: FIT WHAT IT MARKS. Around an
@@ -116,7 +122,6 @@ const HackerCarouselSlot* hackerCarouselSlots() {
 
 void drawHackerCarousel(Framebuffer& fb, int cursor, UiMode mode, unsigned accessibleMask) {
     const HackerCarouselSlot* slots = hackerCarouselSlots();
-    const Rgb565 paper = palColor(Pal::PAPER);
 
     fb.fillRect(0, 0, kActiveW, kTrackH, palColor(Pal::TRACK));
     fb.fillRect(0, kLivingBottom, kActiveW, kTrackH, palColor(Pal::TRACK));
@@ -142,11 +147,7 @@ void drawHackerCarousel(Framebuffer& fb, int cursor, UiMode mode, unsigned acces
                 drawSprite(fb, *slots[i].icon, 0, ix, iy);
                 // An inaccessible slot's icon washes toward paper (like a locked pet
                 // slot) so it reads dim; the marker below then names it inaccessible.
-                const int washes = accessible ? (focused ? 0 : 1) : 2;
-                for (int pass = 0; pass < washes; ++pass)
-                    for (int yy = iy; yy < iy + kIcon; ++yy)
-                        for (int xx = ix; xx < ix + kIcon; ++xx)
-                            fb.blendPixel(xx, yy, paper, kDimAlpha);
+                washIcon(fb, ix, iy, accessible ? (focused ? 0 : 1) : 2);
             }
             // inaccessible marker: composited centred over the (dimmed) slot icon,
             // or drawn alone for an undesigned slot with no base icon. Dual-coded: a
@@ -168,7 +169,6 @@ void drawHackerCarousel(Framebuffer& fb, int cursor, UiMode mode, unsigned acces
 void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
                   const CarouselMarks& marks) {
     const CarouselSlot* slots = carouselSlots();
-    const Rgb565 paper = palColor(Pal::PAPER);
 
     // Track chrome bands (native res). The dimmed living area shows between them.
     fb.fillRect(0, 0, kActiveW, kTrackH, palColor(Pal::TRACK));
@@ -210,11 +210,7 @@ void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
             // Wash the icon toward paper: unfocused = one pass (~50%); a locked slot
             // gets two passes so it reads distinctly greyed-out (disabled) even at
             // rest, when the whole shelf is already receded.
-            const int washes = locked ? 2 : ((focused || needed) ? 0 : 1);
-            for (int pass = 0; pass < washes; ++pass)
-                for (int yy = iy; yy < iy + kIcon; ++yy)
-                    for (int xx = ix; xx < ix + kIcon; ++xx)
-                        fb.blendPixel(xx, yy, paper, kDimAlpha);
+            washIcon(fb, ix, iy, locked ? 2 : ((focused || needed) ? 0 : 1));
         }
 
         // The needs-attention mark: an exclamation drawn as two blocks in the column's
@@ -232,9 +228,8 @@ void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
 
         // ·soon· marker on any not-yet-built slot, just inside the living-area edge.
         if (slots[i].phase2) {
-            const int col = slotCol(i) * kSlotW;
             const int sy = slotIsTop(i) ? kTrackH - kFontH - 1 : kLivingBottom + 1;
-            drawTextCentered(fb, col, kSlotW, sy, "SOON", palColor(Pal::INK_DIM));
+            drawSlotText(fb, i, sy, "SOON", palColor(Pal::INK_DIM));
         }
 
         // Focus box (shape channel: survives grayscale). A cursor parked on a
@@ -249,7 +244,7 @@ void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
 void drawPlaceholderSubmenu(Framebuffer& fb, const char* title) {
     drawHeaderBand(fb, title);
     // Centered status tag: this category's submenu isn't built yet.
-    drawTextCentered(fb, 0, kActiveW, kActiveH / 2 - 7, "SOON", palColor(Pal::INK_DIM), 2);
+    drawTextCentered(fb, kActiveH / 2 - 7, "SOON", palColor(Pal::INK_DIM), 2);
 }
 
 } // namespace mal

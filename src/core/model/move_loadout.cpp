@@ -17,6 +17,12 @@ const char* MoveLoadout::equipped(int slot) const {
     return slots_[slot];
 }
 
+int MoveLoadout::equippedCount(int slots) const {
+    int n = 0;
+    for (int i = 0; i < slots; ++i) n += equipped(i) ? 1 : 0;
+    return n;
+}
+
 int MoveLoadout::slotOf(const char* id) const {
     if (!id) return -1;
     for (int i = 0; i < static_cast<int>(slots_.size()); ++i)

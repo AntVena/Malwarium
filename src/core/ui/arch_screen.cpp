@@ -1,12 +1,12 @@
 #include "core/ui/arch_screen.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdio>
 #include <cstring>
 
 #include "tunables.h"
 #include "core/content/registry.h"
+#include "core/render/ascii.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -48,10 +48,16 @@ namespace {
 // page does with it, and for the same reason: CreatureLine carries no display name and
 // does not need one while the id reads as a word.
 void lineLabel(const CreatureLine& l, char* out, std::size_t n) {
-    std::snprintf(out, n, "%s", l.id ? l.id : "?");
-    for (char* p = out; *p; ++p)
-        *p = static_cast<char>(std::toupper(static_cast<unsigned char>(*p)));
+    asciiUpperCopy(out, n, l.id ? l.id : "?");
 }
+
+// Is a stored pet of this line? A row whose species this build does not know is of none.
+bool ofLine(const CreatureDef* c, const CreatureLine& l) {
+    return c && c->line && l.id && std::strcmp(c->line, l.id) == 0;
+}
+
+// Can a stored pet be sold? SELL takes Daemons only.
+bool sellable(const CreatureDef* c) { return c && c->stage == Stage::Daemon; }
 
 // A picker row with a fixed label, spelled once so the three that have one read the
 // same as the families that derive theirs.
@@ -96,19 +102,15 @@ std::vector<ArchPickRow> buildArchPickerRows(const ContentRegistry& reg,
     const auto lines = reg.allCreatureLines();
     for (int i = 0; i < static_cast<int>(lines.size()); ++i) {
         int n = 0;
-        for (const SaveStoredPet& p : rack) {
-            const CreatureDef* c = reg.creature(p.id);
-            if (c && c->line && lines[i]->id && std::strcmp(c->line, lines[i]->id) == 0) ++n;
-        }
+        for (const SaveStoredPet& p : rack)
+            if (ofLine(reg.creature(p.id), *lines[i])) ++n;
         ArchPickRow row{{ArchGroup::Kind::Line, i}, {}, n};
         lineLabel(*lines[i], row.label, sizeof(row.label));
         out.push_back(row);
     }
     int daemons = 0;
-    for (const SaveStoredPet& p : rack) {
-        const CreatureDef* c = reg.creature(p.id);
-        if (c && c->stage == Stage::Daemon) ++daemons;
-    }
+    for (const SaveStoredPet& p : rack)
+        if (sellable(reg.creature(p.id))) ++daemons;
     out.push_back(pickRow({ArchGroup::Kind::Sell, -1}, "SELL", daemons));
     out.push_back(pickRow({ArchGroup::Kind::Records, -1}, "RECORDS",
                           static_cast<int>(records.size())));
@@ -120,6 +122,14 @@ std::vector<ArchRow> buildArchRows(const ContentRegistry& reg, ArchGroup group,
                                    const std::vector<SaveStoredPet>& rack,
                                    const std::vector<SaveRecord>& records) {
     std::vector<ArchRow> out;
+    const auto storedRows = [&](auto belongs) {
+        for (int i = 0; i < static_cast<int>(rack.size()); ++i) {
+            const CreatureDef* c = reg.creature(rack[i].id);
+            if (belongs(c))
+                out.push_back({ArchRow::Kind::Stored, i, c, rack[i].generation, 0,
+                               rack[i].combatLevel});
+        }
+    };
     switch (group.kind) {
         case ArchGroup::Kind::NewEgg:
             break;                       // an action, not a list
@@ -130,22 +140,12 @@ std::vector<ArchRow> buildArchRows(const ContentRegistry& reg, ArchGroup group,
             const auto lines = reg.allCreatureLines();
             if (group.lineIndex < 0 || group.lineIndex >= static_cast<int>(lines.size()))
                 break;
-            const char* lineId = lines[group.lineIndex]->id;
-            for (int i = 0; i < static_cast<int>(rack.size()); ++i) {
-                const CreatureDef* c = reg.creature(rack[i].id);
-                if (!c || !c->line || !lineId || std::strcmp(c->line, lineId) != 0) continue;
-                out.push_back({ArchRow::Kind::Stored, i, c, rack[i].generation, 0,
-                               rack[i].combatLevel});
-            }
+            const CreatureLine& line = *lines[group.lineIndex];
+            storedRows([&](const CreatureDef* c) { return ofLine(c, line); });
             break;
         }
         case ArchGroup::Kind::Sell:
-            for (int i = 0; i < static_cast<int>(rack.size()); ++i) {
-                const CreatureDef* c = reg.creature(rack[i].id);
-                if (!c || c->stage != Stage::Daemon) continue;
-                out.push_back({ArchRow::Kind::Stored, i, c, rack[i].generation, 0,
-                               rack[i].combatLevel});
-            }
+            storedRows(sellable);
             break;
         case ArchGroup::Kind::Records:
             for (int i = 0; i < static_cast<int>(records.size()); ++i)

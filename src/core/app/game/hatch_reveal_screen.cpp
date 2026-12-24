@@ -5,6 +5,7 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/ui/widgets.h"
 #include "core/render/sprite.h"
 
 namespace mal {
@@ -27,7 +28,7 @@ int HatchRevealScreen::frame(const HatchRevealHost& host) const {
 void HatchRevealScreen::draw(Framebuffer& fb, const HatchRevealHost& host) const {
     fb.clear(palColor(Pal::PAPER));
     const char* title = "HATCHING";
-    drawText(fb, (kActiveW - textWidth(title)) / 2, 20, title, palColor(Pal::INK));
+    drawTextCentered(fb, 20, title, palColor(Pal::INK));
 
     // The shell's own one-shot, played big and centred with nothing else on screen.
     if (const SpriteData* egg = host.hatchEggSprite()) {

@@ -225,6 +225,14 @@ const SpriteData& teamGlyph(bool red);
 // A rectangle's outline, `t` px thick, drawn inside its bounds.
 void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c);
 
+// One line of text centred across the canvas at `y`. A null or empty string draws nothing.
+void drawTextCentered(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale = 1);
+
+// One kRowH menu row at `y`: the 20px icon, the label, and a dim status owning the right
+// end. The label takes what the status leaves and scrolls when focused. `icon` may be null.
+void drawIconRow(Framebuffer& fb, int y, bool focused, const SpriteData* icon,
+                 const char* label, const char* status, int beat);
+
 // The Hacker face's hint line (VISUAL_LANGUAGE §4.2): a rule with the secondary verbs
 // left in ink-dim and the one verb the screen exists for right-aligned in the accent.
 // `secondary` may be null or empty. Unavailable dims the primary verb when it cannot

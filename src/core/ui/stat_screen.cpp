@@ -1,7 +1,6 @@
 #include "core/ui/stat_screen.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdio>
 #include <cstring>
 
@@ -10,6 +9,7 @@
 #include "core/model/move_loadout.h"
 #include "core/model/pet.h"
 #include "core/model/pet_upgrades.h"
+#include "core/render/ascii.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -170,9 +170,7 @@ void drawSpeciesScreen(Framebuffer& fb, const CreatureDef& c, StatPager pager, i
         // The line, not "<line> LINE": on a page headed SPECIES the word adds nothing
         // and cost 40px that several creatures need. A twelve-letter name beside
         // "METAMORPHIC LINE" overran the row, and the name is what the page is about.
-        std::snprintf(tag, sizeof(tag), "%s", line);
-        for (char* p = tag; *p; ++p)
-            *p = static_cast<char>(std::toupper(static_cast<unsigned char>(*p)));
+        asciiUpperCopy(tag, sizeof(tag), line);
     }
     drawLabelValue(fb, kMargin, 30, name ? name : "", palColor(Pal::INK), tag,
                    palColor(Pal::INK_DIM), beat, Overflow::Scroll);
@@ -499,12 +497,8 @@ void loadoutIndex(const StatPage& page, const StatSources& s,
     // equipped over the slots this stage has actually unlocked, so "4/4" on the index
     // means the same thing it means there.
     const int moveSlots = MoveLoadout::slotsForStage(petStage(s.pet));
-    int movesOn = 0;
-    for (int i = 0; i < moveSlots; ++i)
-        if (s.pet.moves.equipped(i)) ++movesOn;
-    int modsOn = 0;
-    for (int i = 0; i < kModSlots; ++i)
-        if (s.pet.mods.equipped(i)) ++modsOn;
+    const int movesOn = s.pet.moves.equippedCount(moveSlots);
+    const int modsOn = s.pet.mods.equippedCount();
 
     out.push_back(pageIndexRow(page, "%d/%d", movesOn + modsOn, moveSlots + kModSlots));
     // The sections come off the page's own rows, so an egg (whose page collapses to a
@@ -541,13 +535,9 @@ public:
     }
     void indexRows(const StatSources& s, std::vector<StatIndexRow>& out) const override {
         // The line, upper-cased: the same tag the SPECIES page heads itself with.
-        char tag[14] = "";
+        char tag[14];
         const char* line = s.pet.creature ? s.pet.creature->line : nullptr;
-        if (line && line[0]) {
-            std::snprintf(tag, sizeof(tag), "%s", line);
-            for (char* p = tag; *p; ++p)
-                *p = static_cast<char>(std::toupper(static_cast<unsigned char>(*p)));
-        }
+        asciiUpperCopy(tag, sizeof(tag), line);
         out.push_back(pageIndexRow(*this, "%s", tag));
     }
 };

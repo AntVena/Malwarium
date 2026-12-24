@@ -57,6 +57,12 @@ const char* ModSlots::equipped(int slot) const {
     return slots_[slot];
 }
 
+int ModSlots::equippedCount() const {
+    int n = 0;
+    for (const char* id : slots_) n += id ? 1 : 0;
+    return n;
+}
+
 int ModSlots::slotOf(const char* id) const {
     if (!id) return -1;
     for (int i = 0; i < static_cast<int>(slots_.size()); ++i)

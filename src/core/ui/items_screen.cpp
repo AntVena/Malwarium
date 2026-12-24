@@ -97,11 +97,7 @@ void drawLifetimeMark(Framebuffer& fb, int x, int y, LifetimeMark m) {
         fb.fillRect(x, top, w, h, palColor(Pal::ACCENT));
         return;
     }
-    const Rgb565 c = palColor(Pal::INK_DIM);
-    fb.fillRect(x, top, w, 1, c);
-    fb.fillRect(x, top + h - 1, w, 1, c);
-    fb.fillRect(x, top, 1, h, c);
-    fb.fillRect(x + w - 1, top, 1, h, c);
+    strokeRect(fb, x, top, w, h, 1, palColor(Pal::INK_DIM));
 }
 
 void drawRarityPips(Framebuffer& fb, int x, int y, ItemDef::Rarity r) {
@@ -446,8 +442,7 @@ void drawItemsList(Framebuffer& fb, const std::vector<InvRow>& rows, const Items
     if (rows.empty()) {
         const char* msg = v.filter != ItemFilter::All ? "- NO MATCHING ITEMS -"
                                                        : "- NO ITEMS -";
-        drawText(fb, (kActiveW - textWidth(msg)) / 2, kActiveH / 2, msg,
-                 palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kActiveH / 2, msg, palColor(Pal::INK_DIM));
         return;
     }
 

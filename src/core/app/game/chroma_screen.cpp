@@ -9,6 +9,7 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/ui/widgets.h"
 #include "core/render/sprite.h"
 
 namespace mal {
@@ -126,7 +127,7 @@ void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
     const Rgb565 ink = palColor(Pal::INK);
     const Rgb565 dim = palColor(Pal::INK_DIM);
     const char* title = "CHROMATOPHORE";
-    drawText(fb, (kActiveW - textWidth(title)) / 2, kTitleY, title, ink);
+    drawTextCentered(fb, kTitleY, title, ink);
 
     const CamoRamp plate = skinRamp(run.plate());
     drawPlate(fb, run.plate(), plate);
@@ -198,7 +199,7 @@ void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
     if (!run.running()) {
         const bool clean = run.clean();
         const char* verdict = clean ? "NEVER SEEN" : "SPOTTED - RUN ENDED";
-        drawText(fb, (kActiveW - textWidth(verdict)) / 2, kVerdictY, verdict, ink);
+        drawTextCentered(fb, kVerdictY, verdict, ink);
 
         // The effect line is priced in incubation, which an arcade run lacks, so there it
         // reports passes and the payout screen shows the money.
@@ -215,11 +216,11 @@ void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
             std::snprintf(effect, sizeof(effect), "HATCHES %u MIN SOONER",
                           static_cast<unsigned>(static_cast<uint32_t>(run.passes()) *
                                                 kChromaPassMs / (60u * 1000u)));
-        drawText(fb, (kActiveW - textWidth(effect)) / 2, kEffectY, effect,
-                 run.passes() > 0 ? palColor(Pal::ACCENT) : dim);
+        drawTextCentered(fb, kEffectY, effect,
+                         run.passes() > 0 ? palColor(Pal::ACCENT) : dim);
 
         const char* hint = "B CONTINUE";
-        drawText(fb, (kActiveW - textWidth(hint)) / 2, kHintY, hint, dim);
+        drawTextCentered(fb, kHintY, hint, dim);
         return;
     }
 
@@ -229,17 +230,16 @@ void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
     char status[32];
     std::snprintf(status, sizeof(status), "PASS %d / %d", run.round() + 1,
                   run.goal());
-    drawText(fb, (kActiveW - textWidth(status)) / 2, kVerdictY, status, ink);
+    drawTextCentered(fb, kVerdictY, status, ink);
     const char* state = run.hidden() ? "HIDDEN" : "SHOWING";
-    drawText(fb, (kActiveW - textWidth(state)) / 2, kEffectY, state,
-             run.hidden() ? palColor(Pal::ACCENT) : ink);
+    drawTextCentered(fb, kEffectY, state, run.hidden() ? palColor(Pal::ACCENT) : ink);
 
     // UI_HINT_BAND. All three buttons wear a skin here, so the band names them in the
     // order the chips sit: A on the left of the device is the left chip.
     char hint[36];
     std::snprintf(hint, sizeof(hint), "A %s  B %s  C %s", kSkins[0].name, kSkins[1].name,
                   kSkins[2].name);
-    drawText(fb, (kActiveW - textWidth(hint)) / 2, kHintY, hint, dim);
+    drawTextCentered(fb, kHintY, hint, dim);
 }
 
 }  // namespace mal

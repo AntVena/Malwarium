@@ -151,18 +151,20 @@ std::vector<ProseRow> buildBuffRows(const ContentRegistry& reg, const Pet& pet,
     }
     // The two DeepWeb Dive depth buffs: which ITEM armed them isn't tracked
     // directly (the pet only keeps the raw multiplier/depth), so find the item whose
-    // effect matches the current state instead of hardcoding an id here.
+    // effect matches the current state instead of hardcoding an id here. False when no
+    // item carries it.
     // `heading` is which section the found row lands under: every arming lands under
     // ARMED, and an Epic dish's standing grant under PERMANENT.
     auto addByEffect = [&](ItemEffect::Kind kind, int magnitude, bool matchAnyMagnitude,
-                           const char* heading = "ARMED") {
+                           const char* heading = "ARMED") -> bool {
         for (const ItemDef* d : reg.allItems())
             for (const ItemEffect& e : d->effects)
                 if (e.kind == kind && (matchAnyMagnitude || e.magnitude == magnitude)) {
                     section(heading);
                     entry(*d);
-                    return;
+                    return true;
                 }
+        return false;
     };
     if (now.dive.depthMultiplier > 1)
         addByEffect(ItemEffect::Kind::ArmDeepWebDepthMultiplier, now.dive.depthMultiplier,
@@ -184,9 +186,7 @@ std::vector<ProseRow> buildBuffRows(const ContentRegistry& reg, const Pet& pet,
         // Either soak Kind can be the one armed and the pet keeps only the factor, so ask
         // for the plain one first and fall back to the late one: the magnitude is what
         // tells a Sandbox-USB from a Hypervisor-USB, and only one row carries each.
-        const std::size_t before = out.size();
-        addByEffect(ItemEffect::Kind::ArmEvolveSoak, pet.usb.soakFactor, false);
-        if (out.size() == before)
+        if (!addByEffect(ItemEffect::Kind::ArmEvolveSoak, pet.usb.soakFactor, false))
             addByEffect(ItemEffect::Kind::ArmEvolveSoakLate, pet.usb.soakFactor, false);
     }
     if (pet.usb.hold) addByEffect(ItemEffect::Kind::ArmEvolveHold, 0, true);

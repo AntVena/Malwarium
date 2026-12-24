@@ -140,8 +140,7 @@ void HomeHabitat::drawSquatLogin(Framebuffer& fb, const CreatureDef* creature, i
               granted ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
     if (granted) {
         const char* ok = "ACCESS GRANTED";
-        drawText(fb, (kActiveW - textWidth(ok)) / 2, y0 + (kLoginH - kFontH) / 2, ok,
-                 palColor(Pal::CALM));
+        drawTextCentered(fb, y0 + (kLoginH - kFontH) / 2, ok, palColor(Pal::CALM));
         return;
     }
 

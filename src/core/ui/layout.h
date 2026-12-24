@@ -80,6 +80,30 @@ constexpr int nextWindowTop(int top, int shown, int total) {
     return top + shown < total ? top + shown : 0;
 }
 
+// How many windows a `total`-row page takes end to end, and which of them (0-based) opens
+// at `scrollTop`. `fits(top)` is the page's own measure of how many rows a window from
+// `top` holds, at least one while rows remain.
+template <typename Fits>
+int windowCount(int total, Fits fits) {
+    int n = 0;
+    for (int top = 0; top < total; ++n) {
+        const int shown = fits(top);
+        if (shown <= 0) break;
+        top += shown;
+    }
+    return n;
+}
+template <typename Fits>
+int windowIndex(int total, int scrollTop, Fits fits) {
+    int n = 0;
+    for (int top = 0; top < total && top < scrollTop; ++n) {
+        const int shown = fits(top);
+        if (shown <= 0) break;
+        top += shown;
+    }
+    return n;
+}
+
 // Text line pitch for a block of prose or a stacked multi-line row: one glyph
 // height plus leading.
 constexpr int kLineH = kFontH + 5;

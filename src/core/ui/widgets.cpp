@@ -1,10 +1,10 @@
 #include "core/ui/widgets.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdio>
 
 #include "tunables.h"
+#include "core/render/ascii.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -194,10 +194,7 @@ void drawGauge(Framebuffer& fb, int x, int y, int w, int h, int value, Zone zone
             fb.fillRect(cx, y, iw, h, c);
         } else {
             // Empty cell: thin outline so the count reads without colour.
-            fb.fillRect(cx, y, iw, 1, dimCol);
-            fb.fillRect(cx, y + h - 1, iw, 1, dimCol);
-            fb.fillRect(cx, y, 1, h, dimCol);
-            fb.fillRect(cx + iw - 1, y, 1, h, dimCol);
+            strokeRect(fb, cx, y, iw, h, 1, dimCol);
         }
     }
 }
@@ -224,10 +221,7 @@ void drawCarePips(Framebuffer& fb, int x, int y, int mistakes, PulsePhase pulse)
         if (filled) {
             fb.fillRect(cx, y, pip, pip, c);
         } else {                            // empty pip: outline (shape carries it)
-            fb.fillRect(cx, y, pip, 1, c);
-            fb.fillRect(cx, y + pip - 1, pip, 1, c);
-            fb.fillRect(cx, y, 1, pip, c);
-            fb.fillRect(cx + pip - 1, y, 1, pip, c);
+            strokeRect(fb, cx, y, pip, pip, 1, c);
         }
         cx += pip + gap;
     }
@@ -239,10 +233,7 @@ void drawProgressBar(Framebuffer& fb, int x, int y, int w, int h, float t,
     if (t > 1) t = 1;
     const Rgb565 frame = palColor(Pal::INK_DIM);
     // Outline frame: the empty track stays readable in grayscale.
-    fb.fillRect(x, y, w, 1, frame);
-    fb.fillRect(x, y + h - 1, w, 1, frame);
-    fb.fillRect(x, y, 1, h, frame);
-    fb.fillRect(x + w - 1, y, 1, h, frame);
+    strokeRect(fb, x, y, w, h, 1, frame);
     // Fill from the left, inset 1px inside the frame.
     const int fillW = static_cast<int>((w - 2) * t);
     if (fillW > 0) fb.fillRect(x + 1, y + 1, fillW, h - 2, c);
@@ -289,6 +280,23 @@ void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c) {
     fb.fillRect(x, y + h - t, w, t, c);
     fb.fillRect(x, y, t, h, c);
     fb.fillRect(x + w - t, y, t, h, c);
+}
+
+void drawTextCentered(Framebuffer& fb, int y, const char* s, Rgb565 c, int scale) {
+    if (!s || !s[0]) return;
+    drawText(fb, (kActiveW - textWidth(s, scale)) / 2, y, s, c, scale);
+}
+
+void drawIconRow(Framebuffer& fb, int y, bool focused, const SpriteData* icon,
+                 const char* label, const char* status, int beat) {
+    constexpr int kIconX = 16, kLabelX = 40;
+    if (focused) drawRowSelection(fb, y, kRowH);
+    if (icon) drawSprite(fb, *icon, 0, kIconX, y + (kRowH - kRowIcon) / 2);
+    const int textY = y + (kRowH - kFontH) / 2;
+    const int statusX = kActiveW - kMargin - textWidth(status);
+    drawText(fb, statusX, textY, status, palColor(Pal::INK_DIM));
+    drawTextMarquee(fb, kLabelX, textY, statusX - kMargin - kLabelX, label,
+                    palColor(Pal::INK), beat, scrollWhen(focused));
 }
 
 void drawHeadingRule(Framebuffer& fb, int labelY) {
@@ -349,9 +357,7 @@ void drawStageIndicator(Framebuffer& fb, int x, int y, int w, Stage current) {
             fb.fillRect(nx - 1, y - 1, node + 2, node + 2, palColor(Pal::ACCENT));
             fb.fillRect(nx, y, node, node, c);
             char label[16];
-            std::snprintf(label, sizeof(label), "%s", stageName(current));
-            for (char* q = label; *q; ++q)
-                *q = static_cast<char>(std::toupper(static_cast<unsigned char>(*q)));
+            asciiUpperCopy(label, sizeof(label), stageName(current));
             drawText(fb, nx, y + node + 2, label, palColor(Pal::ACCENT));
         } else {
             fb.fillRect(nx, y, node, node, c);

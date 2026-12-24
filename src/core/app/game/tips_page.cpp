@@ -32,8 +32,7 @@ void TipsPage::draw(Framebuffer& fb, const TipsHost& host) const {
     const int n = static_cast<int>(tips.size());
     if (n == 0) {
         const char* none = "- NONE SHOWN YET -";
-        drawText(fb, (kActiveW - textWidth(none)) / 2, kActiveH / 2, none,
-                 palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kActiveH / 2, none, palColor(Pal::INK_DIM));
         drawHintBand(fb, "C BACK");
         return;
     }

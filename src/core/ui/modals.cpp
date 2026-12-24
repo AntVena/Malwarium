@@ -30,10 +30,6 @@ void drawPetCentered(Framebuffer& fb, const SpriteData* pet, int beat, int cy) {
                        kScaleNum, kScaleDen);
 }
 
-void drawCenteredText(Framebuffer& fb, int y, const char* s, Rgb565 c) {
-    drawText(fb, (kActiveW - textWidth(s)) / 2, y, s, c);
-}
-
 // One vitals gauge on the feeding modal: the same label/ramp language the STAT
 // vitals page uses (stat_screen.cpp), so a stat reads identically wherever it is
 // drawn. `dir` is which way the food just moved it and `good` whether that was
@@ -87,7 +83,7 @@ void drawEvolveModal(Framebuffer& fb, const EvolveView& v) {
     fb.clear(palColor(Pal::PAPER));
 
     if (v.phase != EvolvePhase::Reveal) {  // title over the current (old) sprite
-        drawCenteredText(fb, 16, "EVOLVING", palColor(Pal::INK));
+        drawTextCentered(fb, 16, "EVOLVING", palColor(Pal::INK));
         if (v.phase == EvolvePhase::Flash) {
             // FX_EVO_FLASH white-out: a solid accent block masks the morph. Bright
             // against the paper field, so the moment still reads in grayscale.
@@ -100,20 +96,20 @@ void drawEvolveModal(Framebuffer& fb, const EvolveView& v) {
 
     // Reveal: the new sprite, its name, and the stage indicator advanced.
     drawPetCentered(fb, v.to, v.beat, 78);
-    drawCenteredText(fb, 126, v.toName, palColor(Pal::INK));
+    drawTextCentered(fb, 126, v.toName, palColor(Pal::INK));
     drawStageIndicator(fb, (kActiveW - 130) / 2, 146, 130, v.toStage);
-    if (v.pathLine) drawCenteredText(fb, 166, v.pathLine, palColor(Pal::INK_DIM));
-    if (v.slotLine) drawCenteredText(fb, 180, v.slotLine, palColor(Pal::ACCENT));
+    if (v.pathLine) drawTextCentered(fb, 166, v.pathLine, palColor(Pal::INK_DIM));
+    if (v.slotLine) drawTextCentered(fb, 180, v.slotLine, palColor(Pal::ACCENT));
 
     // UI_HINT_BAND: C is disabled here, so the deviation is surfaced.
-    drawCenteredText(fb, 200, "B CONTINUE", palColor(Pal::INK_DIM));
+    drawTextCentered(fb, 200, "B CONTINUE", palColor(Pal::INK_DIM));
 }
 
 void drawCSFModal(Framebuffer& fb, const SpriteData* pet, CsfPhase phase, int beat) {
     fb.clear(palColor(Pal::PAPER));
 
     // Heaviest visual in the game: dark title ink over a HOT rule.
-    drawCenteredText(fb, 14, "CRITICAL SYSTEM FAILURE", palColor(Pal::INK));
+    drawTextCentered(fb, 14, "CRITICAL SYSTEM FAILURE", palColor(Pal::INK));
     fb.fillRect(kMargin, 30, kActiveW - 2 * kMargin, 1, palColor(Pal::HOT));
 
     // The pet corrupting out: draw it, then lay FX_CRITICAL_FAIL glitch bands over
@@ -127,11 +123,11 @@ void drawCSFModal(Framebuffer& fb, const SpriteData* pet, CsfPhase phase, int be
         fb.fillRect(gx, gy, gw, 3, palColor(Pal::HOT));
     }
 
-    drawCenteredText(fb, 150, "SPECIMEN LOST.", palColor(Pal::INK));
-    drawCenteredText(fb, 164, "ARCHIVED AS CORRUPTED.", palColor(Pal::INK_DIM));
+    drawTextCentered(fb, 150, "SPECIMEN LOST.", palColor(Pal::INK));
+    drawTextCentered(fb, 164, "ARCHIVED AS CORRUPTED.", palColor(Pal::INK_DIM));
 
     // UI_HINT_BAND: B acknowledges (once the crash has held); C is disabled.
-    drawCenteredText(fb, 200, phase == CsfPhase::Held ? "B ACKNOWLEDGE" : "SYSTEM HALTING",
+    drawTextCentered(fb, 200, phase == CsfPhase::Held ? "B ACKNOWLEDGE" : "SYSTEM HALTING",
                      palColor(Pal::INK_DIM));
 }
 
@@ -166,7 +162,7 @@ void drawFeedingModal(Framebuffer& fb, const PetModel& m, const FeedingView& v) 
                                   80 - petH / 2, false);
         drawEmote(fb, kFeedReaction, v.beat - kSwallowBeat, box);
     }
-    drawCenteredText(fb, 132, food ? food->displayName : "", palColor(Pal::INK));
+    drawTextCentered(fb, 132, food ? food->displayName : "", palColor(Pal::INK));
 
     FeedGaugeRow rows[3];
     const int n = food ? buildFeedGaugeRows(*food, m, v.before, rows) : 0;
@@ -255,7 +251,7 @@ void drawLockoutModal(Framebuffer& fb, const LockoutView& v) {
 
     // UI_HINT_BAND: C is disabled, so the deviation must be surfaced; and A is the
     // only way to the second row, so it is named too.
-    drawCenteredText(fb, 200, "A SWITCH  B DO", palColor(Pal::INK_DIM));
+    drawTextCentered(fb, 200, "A SWITCH  B DO", palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal

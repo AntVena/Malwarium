@@ -7,6 +7,7 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/ui/widgets.h"
 #include "core/model/isolation.h"
 
 namespace mal {
@@ -75,7 +76,7 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
     fb.clear(palColor(Pal::PAPER));
 
     const char* title = "ISOLATION PROTOCOL";
-    drawText(fb, (kActiveW - textWidth(title)) / 2, kTitleY, title, palColor(Pal::INK));
+    drawTextCentered(fb, kTitleY, title, palColor(Pal::INK));
 
     // The buffer wall, drawn as a frame OUTSIDE the play area so a cell touching it is
     // still a whole cell: the wall is lethal, so its edge has to be exact.
@@ -110,15 +111,15 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
     if (!run.running()) {
         const bool clean = run.clean();
         const char* verdict = clean ? "BUFFER CLEAN" : "COLLISION - RUN ENDED";
-        drawText(fb, (kActiveW - textWidth(verdict)) / 2, kVerdictY, verdict, ink);
+        drawTextCentered(fb, kVerdictY, verdict, ink);
 
         char effect[32];
         isolationWorth(effect, sizeof(effect), run, host.inArcadeRun());
-        drawText(fb, (kActiveW - textWidth(effect)) / 2, kEffectY, effect,
-                 run.dots() > 0 ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kEffectY, effect,
+                         run.dots() > 0 ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
         const char* hint = "B CONTINUE";
-        drawText(fb, (kActiveW - textWidth(hint)) / 2, kHintY, hint, palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
         return;
     }
 
@@ -127,13 +128,13 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
     // than a score they'd have to convert.
     char status[32];
     isolationWorth(status, sizeof(status), run, host.inArcadeRun());
-    drawText(fb, (kActiveW - textWidth(status)) / 2, kEffectY, status, ink);
+    drawTextCentered(fb, kEffectY, status, ink);
 
     // UI_HINT_BAND. A and C steer here instead of stepping and cancelling, so the band
     // names the turn each one makes and sits them the way the buttons do: A on the
     // left of the device turns left, C on the right turns right.
     const char* hint = "A LEFT   C RIGHT";
-    drawText(fb, (kActiveW - textWidth(hint)) / 2, kHintY, hint, palColor(Pal::INK_DIM));
+    drawTextCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal

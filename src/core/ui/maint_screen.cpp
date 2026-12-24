@@ -119,19 +119,8 @@ void drawMaintList(Framebuffer& fb, const PetModel& m, int cursor, int beat) {
     std::snprintf(status[0], sizeof(status[0]), "FRAG %d", m.fragmentation());
     avStatus(m, status[1], sizeof(status[1]));
 
-    for (int i = 0; i < 2; ++i) {
-        const int y = kRowTop + i * kRowH;
-        if (i == cursor) drawRowSelection(fb, y, kRowH);
-        drawSprite(fb, *icons[i], 0, 16, y + (kRowH - kRowIcon) / 2);
-        const int textY = y + (kRowH - kFontH) / 2;
-        const int statusX = kActiveW - kMargin - textWidth(status[i]);
-        drawText(fb, statusX, textY, status[i], palColor(Pal::INK_DIM));
-        // The status owns the right end, so the process name yields to it and scrolls
-        // when focused (widgets.h): DEFRAGMENTATION spelled out is what the row is for,
-        // so it is not the half that gets cut.
-        drawTextMarquee(fb, 40, textY, statusX - kMargin - 40, labels[i],
-                        palColor(Pal::INK), beat, scrollWhen(i == cursor));
-    }
+    for (int i = 0; i < 2; ++i)
+        drawIconRow(fb, kRowTop + i * kRowH, i == cursor, icons[i], labels[i], status[i], beat);
     drawHintBand(fb, "A NEXT  B OPEN  C BACK");
 }
 

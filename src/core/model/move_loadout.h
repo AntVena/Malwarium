@@ -34,6 +34,8 @@ public:
 
     // Equipped move id in `slot` (0..kMaxMoveSlots-1), or nullptr if empty.
     const char* equipped(int slot) const;
+    // How many of the first `slots` slots hold a move.
+    int equippedCount(int slots) const;
     // The slot holding `id`, or -1 if it isn't equipped.
     int slotOf(const char* id) const;
 

@@ -47,6 +47,9 @@ public:
     // Installed mod id in `slot` (0..kModSlots-1), or nullptr if the slot is empty.
     const char* equipped(int slot) const;
 
+    // How many slots hold a mod.
+    int equippedCount() const;
+
     // The slot holding `id`, or -1 if it isn't installed (combat reads passives here).
     int slotOf(const char* id) const;
 

@@ -92,24 +92,13 @@ int proseRowsFitting(const std::vector<ProseRow>& rows, int top, int rowTop) {
 }
 
 int proseWindowCount(const std::vector<ProseRow>& rows, int rowTop) {
-    int n = 0;
-    for (int top = 0; top < static_cast<int>(rows.size()); ++n) {
-        const int shown = proseRowsFitting(rows, top, rowTop);
-        if (shown <= 0) break;   // unreachable (the fit floors at one row), not a loop
-        top += shown;
-    }
-    return n;
+    return windowCount(static_cast<int>(rows.size()),
+                       [&](int top) { return proseRowsFitting(rows, top, rowTop); });
 }
 
 int proseWindowIndex(const std::vector<ProseRow>& rows, int scrollTop, int rowTop) {
-    int n = 0;
-    for (int top = 0; top < static_cast<int>(rows.size()); ++n) {
-        if (top >= scrollTop) return n;
-        const int shown = proseRowsFitting(rows, top, rowTop);
-        if (shown <= 0) break;
-        top += shown;
-    }
-    return n;
+    return windowIndex(static_cast<int>(rows.size()), scrollTop,
+                       [&](int top) { return proseRowsFitting(rows, top, rowTop); });
 }
 
 void drawProseRows(Framebuffer& fb, const ProseView& v) {

@@ -65,8 +65,8 @@ void drawSide(Framebuffer& fb, const DuelCardSide& s, int floorY, bool right, in
 
 void drawStrip(Framebuffer& fb, const char* head, Rgb565 fill) {
     fb.fillRect(0, kStripTop, kActiveW, kStripH, fill);
-    drawText(fb, (kActiveW - textWidth(head, 2)) / 2, kStripTop + (kStripH - 2 * kFontH) / 2, head,
-             palColor(Pal::PAPER), 2);
+    drawTextCentered(fb, kStripTop + (kStripH - 2 * kFontH) / 2, head,
+                     palColor(Pal::PAPER), 2);
 }
 
 constexpr int kFlagW = 30;

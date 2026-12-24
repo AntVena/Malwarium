@@ -81,13 +81,9 @@ void drawLoadoutHub(Framebuffer& fb, const ModHoldings& load, const MoveLoadout&
         &ASSET_ICON_MODS_SLOT, &ASSET_ICON_LOADOUT_MOVES, &ASSET_ICON_TRAIN_SIM};
     const char* labels[kLoadoutHubRows] = {"MODS", "MOVES", "PRACTISE"};
 
-    int modsOn = 0;
-    for (int i = 0; i < kModSlots; ++i)
-        if (load.slots.equipped(i)) ++modsOn;
+    const int modsOn = load.slots.equippedCount();
     const int moveSlots = MoveLoadout::slotsForStage(v.stage);
-    int movesOn = 0;
-    for (int i = 0; i < moveSlots; ++i)
-        if (moves.equipped(i)) ++movesOn;
+    const int movesOn = moves.equippedCount(moveSlots);
 
     // Each row's readout answers "how much of this is filled in", so the hub is a
     // status page as well as a menu: the two counted rows show n/total and PRACTISE,
@@ -98,16 +94,9 @@ void drawLoadoutHub(Framebuffer& fb, const ModHoldings& load, const MoveLoadout&
     std::snprintf(status[1], sizeof(status[1]), "%d/%d", movesOn, moveSlots);
     std::snprintf(status[2], sizeof(status[2]), "SAFE");
 
-    for (int i = 0; i < kLoadoutHubRows; ++i) {
-        const int y = kRowTop + i * kRowH;
-        if (i == v.cursor) drawRowSelection(fb, y, kRowH);
-        drawSprite(fb, *icons[i], 0, 16, y + (kRowH - kRowIcon) / 2);
-        const int textY = y + (kRowH - kFontH) / 2;
-        const int statusX = kActiveW - kMargin - textWidth(status[i]);
-        drawText(fb, statusX, textY, status[i], palColor(Pal::INK_DIM));
-        drawTextMarquee(fb, 40, textY, statusX - kMargin - 40, labels[i],
-                        palColor(Pal::INK), v.beat, scrollWhen(i == v.cursor));
-    }
+    for (int i = 0; i < kLoadoutHubRows; ++i)
+        drawIconRow(fb, kRowTop + i * kRowH, i == v.cursor, icons[i], labels[i], status[i],
+                    v.beat);
     drawHintBand(fb, "A NEXT  B OPEN  C BACK");
 }
 

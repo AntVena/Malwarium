@@ -462,21 +462,17 @@ void drawPediaQr(Framebuffer& fb, int page, HomeNetwork home) {
         const char* l2 = join  ? "OPEN WI-FI (NO PASSWORD)"
                        : setup ? "TYPE YOUR WI-FI PASSWORD"
                                : "192.168.4.1/PEDIA";
-        drawText(fb, (kActiveW - textWidth(l1)) / 2, oy + dim + 6, l1,
-                 palColor(Pal::INK));
-        drawText(fb, (kActiveW - textWidth(l2)) / 2, oy + dim + 18, l2,
-                 palColor(Pal::INK_DIM));
+        drawTextCentered(fb, oy + dim + 6, l1, palColor(Pal::INK));
+        drawTextCentered(fb, oy + dim + 18, l2, palColor(Pal::INK_DIM));
     } else {
-        drawText(fb, (kActiveW - textWidth("QR ENCODE FAILED")) / 2, oy + 60,
-                 "QR ENCODE FAILED", palColor(Pal::WARN));
+        drawTextCentered(fb, oy + 60, "QR ENCODE FAILED", palColor(Pal::WARN));
     }
 
     // Page indicator + controls hint (dual-coded: the active page is the bright
     // dot AND named in the header). "1/3 · A NEXT · C EXIT".
     char hint[40];
     std::snprintf(hint, sizeof(hint), "%d/%d  A NEXT  C EXIT", page + 1, pages);
-    drawText(fb, (kActiveW - textWidth(hint)) / 2, oy + dim + 32, hint,
-             palColor(Pal::ACCENT));
+    drawTextCentered(fb, oy + dim + 32, hint, palColor(Pal::ACCENT));
 }
 
 void drawUpdateQr(Framebuffer& fb, const char* manifestUrl) {
@@ -502,15 +498,13 @@ void drawUpdateQr(Framebuffer& fb, const char* manifestUrl) {
         // that flashes, which is the part that surprises people.
         const char* l1 = "OPEN IN CHROME ON A PC";
         const char* l2 = "HOLD A WHILE PLUGGING IN";
-        drawText(fb, (kActiveW - textWidth(l1)) / 2, oy + dim + 6, l1, palColor(Pal::INK));
-        drawText(fb, (kActiveW - textWidth(l2)) / 2, oy + dim + 18, l2, palColor(Pal::INK));
+        drawTextCentered(fb, oy + dim + 6, l1, palColor(Pal::INK));
+        drawTextCentered(fb, oy + dim + 18, l2, palColor(Pal::INK));
     } else {
-        drawText(fb, (kActiveW - textWidth("QR ENCODE FAILED")) / 2, oy + 60,
-                 "QR ENCODE FAILED", palColor(Pal::WARN));
+        drawTextCentered(fb, oy + 60, "QR ENCODE FAILED", palColor(Pal::WARN));
     }
 
-    drawText(fb, (kActiveW - textWidth("C EXIT")) / 2, oy + dim + 32, "C EXIT",
-             palColor(Pal::ACCENT));
+    drawTextCentered(fb, oy + dim + 32, "C EXIT", palColor(Pal::ACCENT));
 }
 
 }  // namespace mal

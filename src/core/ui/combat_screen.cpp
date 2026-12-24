@@ -1293,8 +1293,7 @@ void drawResultBanner(Framebuffer& fb, const CombatFrame& f) {
     if (!result || dissolving) return;
     const int bannerY = kSpriteShelf - 53;   // centered over the sprite region
     fb.fillRect(0, bannerY, kActiveW, 22, palColor(Pal::TRACK));
-    drawText(fb, (kActiveW - textWidth(result)) / 2, bannerY + 7, result,
-             palColor(Pal::INK));
+    drawTextCentered(fb, bannerY + 7, result, palColor(Pal::INK));
 }
 
 // A level-2 picker row's right-hand TAG, written into `buf`. `i` is the real flat row.

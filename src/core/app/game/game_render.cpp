@@ -133,8 +133,7 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
     // for good the first time A or C is pressed here.
     if (nav_ == Nav::Idle && !tipSeen(Tip::MenuOpened)) {
         const char* nudge = "PRESS A FOR MENU";
-        drawText(fb, (kActiveW - textWidth(nudge)) / 2, kLivingTop + 4, nudge,
-                 palColor(Pal::INK));
+        drawTextCentered(fb, kLivingTop + 4, nudge, palColor(Pal::INK));
     }
 
     drawHabitatStatusColumn(fb);
@@ -178,8 +177,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
                 if (gy < minY) gy = minY;
                 drawSprite(fb, glyph, 0, (kActiveW - glyph.frameW) / 2, gy);
                 const char* hint = "B HATCH";
-                drawText(fb, (kActiveW - textWidth(hint)) / 2, gy + glyph.h + 2,
-                         hint, palColor(Pal::INK));
+                drawTextCentered(fb, gy + glyph.h + 2, hint, palColor(Pal::INK));
             }
         } else {
             // M:SS, counting down. Seconds are the point: a minutes-only readout
@@ -194,8 +192,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
                           totalSecs / 60u, totalSecs % 60u);
             int py = petTop - 6 - kFontH;
             if (py < minY) py = minY;
-            drawText(fb, (kActiveW - textWidth(prompt)) / 2, py, prompt,
-                     palColor(Pal::INK));
+            drawTextCentered(fb, py, prompt, palColor(Pal::INK));
         }
     } else if (pet_.model.isHungry()) {
         const bool on = ((beat_ / 2) & 1) == 0;
@@ -209,8 +206,8 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
 void Game::drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) const {
     const int by = std::max(kLivingTop + 26, habitatStatusTop() + 3);
     fb.fillRect(0, by - 3, kActiveW, 2 * (kFontH + 3) + 3, palColor(Pal::PAPER));
-    drawText(fb, (kActiveW - textWidth(head)) / 2, by, head, palColor(Pal::HOT));
-    drawText(fb, (kActiveW - textWidth(act)) / 2, by + kFontH + 3, act, palColor(Pal::INK));
+    drawTextCentered(fb, by, head, palColor(Pal::HOT));
+    drawTextCentered(fb, by + kFontH + 3, act, palColor(Pal::INK));
 }
 
 void Game::drawFailingBanner(Framebuffer& fb) const {
@@ -538,7 +535,7 @@ void Game::drawAchievementBanner(Framebuffer& fb) const {
     // name could arrive already halfway past.
     const int age0 = age - kOpenBeats;
     auto plateLine = [&](int ly, const char* s, Rgb565 col) {
-        if (plateLineFits(s)) drawText(fb, (kActiveW - textWidth(s)) / 2, ly, s, col);
+        if (plateLineFits(s)) drawTextCentered(fb, ly, s, col);
         else drawTextMarquee(fb, kMargin, ly, kPlateScrollW, s, col, age0, Overflow::Scroll);
     };
 

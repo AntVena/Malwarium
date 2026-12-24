@@ -72,11 +72,6 @@ constexpr int kMeetNote2Y = 170;
 static_assert(kMeetCellY + kGuardianCellH < kMeetSeenY,
               "the swarm's cell must clear the gesture line under it");
 
-void drawCentered(Framebuffer& fb, int y, const char* s, Rgb565 color) {
-    if (!s || !s[0]) return;
-    drawText(fb, (kActiveW - textWidth(s)) / 2, y, s, color);
-}
-
 void drawCantStrip(Framebuffer& fb, uint32_t sigils) {
     for (int i = 0; i < kCantSigils; ++i) {
         const int x = kStripX + i * kStripCellW;
@@ -172,7 +167,7 @@ void drawMeetingChrome(Framebuffer& fb, const GuardianView& g, const char* banne
     drawHeaderBand(fb, g.name ? g.name : "", count, palColor(Pal::INK_DIM),
                    palColor(Pal::ACCENT));
 
-    drawCentered(fb, kMeetBannerY, banner, tone);
+    drawTextCentered(fb, kMeetBannerY, banner, tone);
 
     // THE GUARDIAN. Not a sprite and never going to be one: a flock of marks steering by
     // boids rules (core/render/swarm.h), so the thing across from the pet is visibly not
@@ -229,17 +224,17 @@ void drawShiboleetHail(Framebuffer& fb, const GuardianView& g, const char* greet
     char line[48];
     std::snprintf(line, sizeof(line), "YOU READ %d OF %d SIGILS", sigilCount(sigils),
                   kCantSigils);
-    drawCentered(fb, kMeetNoteY, line, palColor(Pal::INK));
+    drawTextCentered(fb, kMeetNoteY, line, palColor(Pal::INK));
 
     if (sigilCount(sigils) >= kCantSigils) {
-        drawCentered(fb, kMeetNote2Y, "NOTHING LEFT TO LEARN", palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kMeetNote2Y, "NOTHING LEFT TO LEARN", palColor(Pal::INK_DIM));
     } else if (shakes > 0) {
         std::snprintf(line, sizeof(line), "SHAKES %d - ONE PER SIGIL", shakes);
-        drawCentered(fb, kMeetNote2Y, line, palColor(Pal::ACCENT));
+        drawTextCentered(fb, kMeetNote2Y, line, palColor(Pal::ACCENT));
     } else {
         // Says what is missing rather than merely that something is: a shake is captured
         // on the walk, so this is the one line here a player can go and act on.
-        drawCentered(fb, kMeetNote2Y, "NO SHAKE TO TRADE", palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kMeetNote2Y, "NO SHAKE TO TRADE", palColor(Pal::INK_DIM));
     }
 
     drawCantStrip(fb, sigils);
@@ -257,8 +252,8 @@ void drawShiboleetVerdict(Framebuffer& fb, const GuardianView& g, const VerdictV
     // Below the rule: what it cost or paid, then what that leaves the pet with. The
     // ledger is the numbers and the flavor is the sentence: kept apart because a player
     // who only reads one of the two should still come away with the outcome.
-    drawCentered(fb, kMeetNoteY, v.ledger, palColor(bad ? Pal::WARN : Pal::ACCENT));
-    drawCentered(fb, kMeetNote2Y, v.flavor, palColor(Pal::INK));
+    drawTextCentered(fb, kMeetNoteY, v.ledger, palColor(bad ? Pal::WARN : Pal::ACCENT));
+    drawTextCentered(fb, kMeetNote2Y, v.flavor, palColor(Pal::INK));
 
     // The strip last, because a sigil bought by this answer is lit in it: the payout and
     // the picture of the payout on the same screen.

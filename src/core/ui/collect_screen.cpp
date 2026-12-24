@@ -33,10 +33,6 @@ constexpr int kGridX = (kActiveW - kGridW) / 2;      // centred, so both gutters
 constexpr int kSectionH = kProseHeaderH + 4;
 constexpr int kSectionLead = kProseGroupLead;
 
-// The per-item glyph the ITEMS bag draws its rows with, so a dish looks the same wherever
-// it is met.
-const SpriteData* foodIcon(const ContentRegistry& reg, const char* id) { return itemIcon(reg, id); }
-
 int foodRowHeight(const FoodRow& r, bool firstInWindow) {
     if (r.section) return (firstInWindow ? 0 : kSectionLead) + kSectionH;
     return kCellRowH;
@@ -119,24 +115,13 @@ int foodRowsFitting(const std::vector<FoodRow>& rows, int top) {
 
 // The page's window count and which one `scrollTop` opens, for the hint band's "n/m".
 int foodWindowCount(const std::vector<FoodRow>& rows) {
-    int n = 0;
-    for (int top = 0; top < static_cast<int>(rows.size()); ++n) {
-        const int shown = foodRowsFitting(rows, top);
-        if (shown <= 0) break;
-        top += shown;
-    }
-    return n;
+    return windowCount(static_cast<int>(rows.size()),
+                       [&](int top) { return foodRowsFitting(rows, top); });
 }
 
 int foodWindowIndex(const std::vector<FoodRow>& rows, int scrollTop) {
-    int n = 0;
-    for (int top = 0; top < static_cast<int>(rows.size()); ++n) {
-        if (top >= scrollTop) return n;
-        const int shown = foodRowsFitting(rows, top);
-        if (shown <= 0) break;
-        top += shown;
-    }
-    return n;
+    return windowIndex(static_cast<int>(rows.size()), scrollTop,
+                       [&](int top) { return foodRowsFitting(rows, top); });
 }
 
 // STAT's FOODS page: the windowed grid from buildFoodRows, tasted cells at full ink and
@@ -172,7 +157,7 @@ void drawFoodsScreen(Framebuffer& fb, const ContentRegistry& reg,
                            palColor(Pal::INK_DIM), page.beat, Overflow::Clip);
         } else {
             for (int c = 0; c < r.count; ++c) {
-                const SpriteData* icon = foodIcon(reg, r.cells[c]->id);
+                const SpriteData* icon = itemIcon(reg, r.cells[c]->id);
                 if (!icon) continue;
                 const int cx = kGridX + c * kCellPitch;
                 // The one channel this page reports on, and it is a VALUE difference
@@ -223,6 +208,9 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
     // creature at all, where the generic pool below is earned one wild win at a time,
     // and a page that mixed them would say nothing about which of the two you are short
     // on. A lineless pet simply has no first section.
+    const auto isKnown = [&](const MoveDef& m) {
+        return moves.owns(m.id) || moves.isInnate(m.id);
+    };
     auto section = [&](const char* label, bool lineHalf) {
         std::vector<const MoveDef*> group;
         for (const MoveDef* m : all) {
@@ -235,7 +223,7 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
 
         int known = 0;
         for (const MoveDef* m : group)
-            if (moves.owns(m->id) || moves.isInnate(m->id)) ++known;
+            if (isKnown(*m)) ++known;
 
         ProseRow head{};
         head.kind = RowKind::Header;
@@ -250,7 +238,7 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
             // grayscale screen can read a state off: held, held but not yet fieldable at
             // this stage, or a gap. A gap says nothing rather than "LOCKED": it is not
             // locked, it is simply not found yet, and that is the whole invitation.
-            if (moves.owns(m->id) || moves.isInnate(m->id))
+            if (isKnown(*m))
                 setProseTag(row, moveUnlockedAtStage(*m, stage) ? "KNOWN" : "AT %s",
                             stageName(m->minStage));
             out.push_back(row);

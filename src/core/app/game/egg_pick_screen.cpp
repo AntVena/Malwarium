@@ -8,6 +8,7 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/ui/widgets.h"
 #include "core/render/sprite.h"
 #include "generated/assets.h"
 
@@ -149,7 +150,7 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
     const EggPick& p = *pick;
 
     const char* title = "SPOT THE PHISH";
-    drawText(fb, (kActiveW - textWidth(title)) / 2, 14, title, palColor(Pal::INK));
+    drawTextCentered(fb, 14, title, palColor(Pal::INK));
 
     // Crop to the batch the player can still actually pick: eliminated cells aren't
     // drawn at all, so the buttons' effect is never hidden under a wash over the
@@ -200,19 +201,18 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
         const char* effect = host.inArcadeRun() ? (p.won ? "CABINET CLEARED" : "NO PRIZE")
                              : p.won ? "HATCHES TWICE AS FAST"
                                            : "HATCHES ON ITS OWN CLOCK";
-        drawText(fb, (kActiveW - textWidth(verdict)) / 2, 30, verdict,
-                 palColor(Pal::INK));
-        drawText(fb, (kActiveW - textWidth(effect)) / 2, 186, effect,
-                 p.won ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+        drawTextCentered(fb, 30, verdict, palColor(Pal::INK));
+        drawTextCentered(fb, 186, effect,
+                         p.won ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
         const char* hint = "B CONTINUE";
-        drawText(fb, (kActiveW - textWidth(hint)) / 2, 204, hint, palColor(Pal::INK_DIM));
+        drawTextCentered(fb, 204, hint, palColor(Pal::INK_DIM));
         return;
     }
 
     char round[24];
     std::snprintf(round, sizeof(round), "ROUND %d / %d", p.round + 1,
                   p.rounds);
-    drawText(fb, (kActiveW - textWidth(round)) / 2, 30, round, palColor(Pal::INK_DIM));
+    drawTextCentered(fb, 30, round, palColor(Pal::INK_DIM));
 
     const bool byColumn = p.splitsColumns();
 
@@ -231,7 +231,7 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
 
     const char* aimed = byColumn ? (p.secondHalf ? "RIGHT HALF" : "LEFT HALF")
                                  : (p.secondHalf ? "BOTTOM HALF" : "TOP HALF");
-    drawText(fb, (kActiveW - textWidth(aimed)) / 2, 186, aimed, palColor(Pal::INK));
+    drawTextCentered(fb, 186, aimed, palColor(Pal::INK));
 
     // UI_HINT_BAND. A and C aim here instead of stepping and cancelling, so the band
     // spells that out, laid out like the buttons: A left, B middle, C right, each arrow
@@ -249,7 +249,7 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
     drawText(fb, kPad + kFontW + 3, kHintY, "A", aCol);
 
     const char* mid = "B PICK";
-    drawText(fb, (kActiveW - textWidth(mid)) / 2, kHintY, mid, palColor(Pal::INK));
+    drawTextCentered(fb, kHintY, mid, palColor(Pal::INK));
 
     const int cx = kActiveW - kPad - kFontW;
     drawText(fb, cx - kFontW - 3, kHintY, "C", cCol);

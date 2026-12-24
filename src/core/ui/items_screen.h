@@ -200,7 +200,7 @@ struct BulkYieldRow {
 };
 
 // Bulk cache-open reveal (e, the Hacker VAULT hold-B "open all"): `cache` names the
-// rarity group that was opened (its rarity tag colours the header). Dual-coded,
+// kind of cache the stack held (its rarity tag colours the header). Dual-coded,
 // grayscale-safe.
 struct BulkYieldView {
     int cachesOpened = 0;            // the totals...

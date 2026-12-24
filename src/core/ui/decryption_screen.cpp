@@ -99,7 +99,7 @@ void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints h
     fb.clear(palColor(Pal::PAPER));
 
     const char* title = "DISK DECRYPTION";
-    drawText(fb, (kActiveW - textWidth(title)) / 2, kHeadingY, title, palColor(Pal::INK));
+    drawTextCentered(fb, kHeadingY, title, palColor(Pal::INK));
 
     const int played = d.played();
     const bool over = !d.running();
@@ -173,8 +173,7 @@ void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints h
         // A and C step and B commits, which is close enough to the standard contract
         // that only the nouns need naming.
         const char* hint = "A COLOUR   B LOCK   C BACK";
-        drawText(fb, (kActiveW - textWidth(hint)) / 2, kEffectY + 12,
-                 hint, palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kEffectY + 12, hint, palColor(Pal::INK_DIM));
         return;
     }
 
@@ -184,8 +183,7 @@ void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints h
     const bool cracked = d.cracked();
     const char* verdict = cracked ? "KEY RECOVERED" : "KEY NOT FOUND";
     if (cracked) {
-        drawText(fb, (kActiveW - textWidth(verdict)) / 2, kStatusY, verdict,
-                 palColor(Pal::ACCENT));
+        drawTextCentered(fb, kStatusY, verdict, palColor(Pal::ACCENT));
     } else {
         drawRevealedKey(fb, d);
         drawText(fb, kBoardX, kStatusY, verdict, palColor(Pal::INK));
@@ -201,12 +199,11 @@ void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints h
         std::snprintf(effect, sizeof(effect), "HATCHES TWICE AS FAST");
     else
         std::snprintf(effect, sizeof(effect), "HATCHES ON ITS OWN CLOCK");
-    drawText(fb, (kActiveW - textWidth(effect)) / 2, kEffectY, effect,
-             cracked ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+    drawTextCentered(fb, kEffectY, effect,
+                     cracked ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
     const char* hint = "B CONTINUE";
-    drawText(fb, (kActiveW - textWidth(hint)) / 2, kEffectY + 14, hint,
-             palColor(Pal::INK_DIM));
+    drawTextCentered(fb, kEffectY + 14, hint, palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal

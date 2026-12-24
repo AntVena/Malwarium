@@ -5,6 +5,7 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/ui/widgets.h"
 #include "core/ui/layout.h"
 
 namespace mal {
@@ -34,10 +35,9 @@ void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
     // screenshot still reads the selection.
     fb.clear(palColor(Pal::PAPER));
     const char* title = "NEW SPECIMEN";
-    drawText(fb, (kActiveW - textWidth(title)) / 2, 46, title, palColor(Pal::INK));
+    drawTextCentered(fb, 46, title, palColor(Pal::INK));
     const char* sub = "CHOOSE A LINE TO DECRYPT";
-    drawText(fb, (kActiveW - textWidth(sub)) / 2, 46 + kFontH + 5, sub,
-             palColor(Pal::INK_DIM));
+    drawTextCentered(fb, 46 + kFontH + 5, sub, palColor(Pal::INK_DIM));
 
     const auto lines = host.availableEggLines();
     const int n = static_cast<int>(lines.size());
@@ -55,8 +55,7 @@ void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
     }
 
     const char* hint = "A NEXT   B HATCH";
-    drawText(fb, (kActiveW - textWidth(hint)) / 2, kActiveH - 26, hint,
-             palColor(Pal::INK_DIM));
+    drawTextCentered(fb, kActiveH - 26, hint, palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal
