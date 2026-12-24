@@ -11,6 +11,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <random>
 #include <vector>
 
 #include "core/app/game.h"
@@ -81,7 +82,7 @@ int main(int, char**) {
     // Persist to a file in the cwd so the preview survives a relaunch (the save
     // is loaded at boot; an empty save falls back to the start mode below).
     FileSaveStore store;
-    Game game(StartMode::FreshHatch, "paypup", &store);
+    Game game(StartMode::FreshHatch, "paypup", &store, std::random_device{}());
     HostSound sound;
     game.setSoundOut(&sound);
 #ifdef DEV_EGG_TIMER_MS

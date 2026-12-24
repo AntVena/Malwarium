@@ -13,8 +13,8 @@
 
 namespace mal {
 
-Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store)
-    : registry_(ContentRegistry::embedded()), store_(store) {
+Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint32_t seed)
+    : registry_(ContentRegistry::embedded()), store_(store), rng_(seed) {
     inventory_ = Inventory::starting();
     pet_.mods = ModSlots::starting();
     pet_.moves = MoveLoadout::startingForLine(registry_, nullptr);  // overwritten below

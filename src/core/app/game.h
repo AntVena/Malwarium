@@ -191,9 +191,13 @@ public:
     // `store` (optional) persists the save across boots: when it holds a non-empty
     // save the game boots straight onto the raised pet (ignoring `mode`); an empty
     // store falls back to `mode`. nullptr = no persistence (the bare test/dev seam).
+    // `seed` starts every roll the game makes, the first egg's board included. A platform
+    // passes true randomness, or every device would roll the same luck on every boot; the
+    // default is for gates, which need a run to repeat.
     explicit Game(StartMode mode = StartMode::FreshHatch,
                   const char* hatchedCreature = "paypup",
-                  ISaveStore* store = nullptr);
+                  ISaveStore* store = nullptr,
+                  uint32_t seed = 0x9e3779b9u);
 
     using Nav = mal::Nav;   // core/app/nav.h
 
@@ -3203,7 +3207,7 @@ private:
     uint32_t lastModelMs_ = 0;
     int beat_ = 0;
     bool dirty_ = true;
-    uint32_t rng_ = 0x9e3779b9u;
+    uint32_t rng_;
 };
 
 } // namespace mal

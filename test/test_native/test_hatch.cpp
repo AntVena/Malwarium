@@ -518,3 +518,17 @@ void test_evolution_grayscale() {
     CHECK(nameInk);                                     // name text survives desaturation
     CHECK(anyNonPaper(fb, 0, 144, kActiveW, 158));      // stage indicator present
 }
+
+// The boot seed reaches the first egg's board, which the constructor deals: two new devices
+// do not hand out the same puzzle, and one seed deals it again.
+void test_boot_seed_reaches_the_first_egg() {
+    auto firstCode = [](uint32_t seed) {
+        Game g{StartMode::FreshHatch, "paypup", nullptr, seed};
+        CHECK(g.nav() == Game::Nav::Decryption);
+        int code = 0;
+        for (int i = 0; i < kDecryptionSlots; ++i) code = code * 10 + g.decryption().codeAt(i);
+        return code;
+    };
+    CHECK(firstCode(1) == firstCode(1));
+    CHECK(firstCode(1) != firstCode(0x5EED));
+}

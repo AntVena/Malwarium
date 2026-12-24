@@ -18,6 +18,7 @@
 #include <driver/gpio.h>
 #include <driver/rtc_io.h>
 #include <esp_ota_ops.h>
+#include <esp_random.h>
 #include <esp_sleep.h>
 
 #include "core/app/game.h"
@@ -442,7 +443,7 @@ void bootGame() {
     // NVS-backed save: loaded at boot, so a power-cycle resumes the raised pet.
     static NvsSaveStore store;
     const bool hadSave = !store.load().empty();   // probe NVS before the ctor consumes it
-    static Game g(StartMode::FreshHatch, "paypup", &store);         // real first boot -> Hatch
+    static Game g(StartMode::FreshHatch, "paypup", &store, esp_random());   // real first boot -> Hatch
 #ifdef DEV_EGG_TIMER_MS
     // Fast-forward a freshly laid egg so dev iteration doesn't wait out the real
     // clock; a resumed save is already past the egg and this is a no-op then.
