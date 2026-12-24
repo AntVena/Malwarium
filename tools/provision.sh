@@ -189,7 +189,7 @@ do_sd() {
 
     # Verify the bundle actually landed, not just that make exited 0.
     local missing=0 f
-    for f in web/index.html web/style.css web/app.js web/data/pedia_data.js; do
+    for f in web/index.html web/style.css web/app.js web/data/pedia_data.js web/VERSION; do
         if [ ! -f "$DEST/$f" ]; then echo "   MISSING: $DEST/$f" >&2; missing=1; fi
     done
     local nassets

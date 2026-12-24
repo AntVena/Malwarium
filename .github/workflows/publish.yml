@@ -17,8 +17,8 @@
 # and the device fetches what it is told, not what was meant. It is also what
 # UPDATE_MANIFEST_URL (or a stored override) has to point at, with /manifest.json.
 #
-# Cutting a release is a manual Run workflow on main, dispatched as soon as the
-# release commit lands. Tags are not used (the tag trigger stays, and publishes
+# release-merge.yml dispatches this as soon as a release commit lands on main; a push
+# made by hand needs a Run workflow on main. Tags are not used (the tag trigger stays, and publishes
 # the same bytes): `make pages` reads the version from include/version.h and
 # web/VERSION, never from the ref. Bump include/version.h (firmware) and/or
 # web/VERSION (bundle) FIRST: a device only installs an artifact whose code
@@ -121,8 +121,8 @@ jobs:
     # no jobs is one the API will neither cancel nor delete if it ever stops
     # advancing. It just holds the group against every later publish. Held here,
     # a blocked publish is a visible queued job inside a run that `gh run cancel`
-    # can clear. Builds are free to overlap; they only produce artifacts, and the
-    # last deploy to run is the one the site serves either way.
+    # can clear. Builds are free to overlap; they only produce artifacts, and a
+    # deploy that finds a newer version already served stands down.
     # The group NAME is arbitrary but is not free to recycle: groups are matched
     # by literal string across the whole repo, so a name that some undead run is
     # still holding is a name every later publish queues behind forever. If this
@@ -134,5 +134,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+      # Asked here, holding the slot, because this is the last moment it can change.
+      - name: Is the site already ahead of this build?
+        id: live
+        run: |
+          python3 tools/check_release.py --live https://antvena.github.io/Malwarium/manifest.json |
+            tee -a "$GITHUB_OUTPUT"
       - id: deployment
+        if: steps.live.outputs.deploy != 'false'
         uses: actions/deploy-pages@v5

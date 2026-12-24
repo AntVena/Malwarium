@@ -5,6 +5,9 @@
 
 .PHONY: pedia pedia-check pedia-sd pedia-tar dump-content
 
+FW_VERSION = $(shell python3 tools/versions.py firmware)
+WEB_VERSION = $(shell python3 tools/versions.py web)
+
 # Regenerate web/data/pedia_data.js from the live firmware content tables
 # (dumped by tools/dump_content.cpp),
 # and copy every asset that data references into web/assets/ so the served bundle
@@ -57,13 +60,9 @@ pedia-check: dump-content
 
 # Stage the served web/ bundle onto an SD card (or any mounted destination) so the
 # on-device AP server (src/platform/esp32/ap_server.h) finds it at /sdcard/web/<path>.
-# Regenerates pedia_data.js first so the staged copy is never stale. Excludes the
-# dev-only web/fixtures/ (browser-preview fixture, never served on-device) and
-# web/README.md (not part of the served bundle).
-#
-# web/VERSION rides along: it is what an update check reads back to decide whether
-# the card's bundle is older than the published one, so a hand-staged card must
-# carry the same stamp an OTA install would write (src/platform/esp32/web_bundle.h).
+# Regenerates pedia_data.js first so the staged copy is never stale. What lands is the
+# bundle an update would write (tools/make_web_tar.py names its files), unpacked the way
+# the device does: VERSION last, so a copy cut short doesn't claim to be whole.
 #
 # Usage: make pedia-sd DEST=/Volumes/MALWARIUM
 pedia-sd: pedia
@@ -72,26 +71,15 @@ pedia-sd: pedia
 		echo "  make pedia-sd DEST=/Volumes/MALWARIUM"; \
 		exit 1; \
 	fi
-	@mkdir -p "$(DEST)/web/assets" "$(DEST)/web/data" "$(DEST)/web/fonts"
-	@cp web/index.html web/style.css web/app.js web/VERSION "$(DEST)/web/"
-	@cp -R web/assets/. "$(DEST)/web/assets/"
-	@cp -R web/data/. "$(DEST)/web/data/"
-	@cp -R web/fonts/. "$(DEST)/web/fonts/"
-	@# macOS cp writes AppleDouble ._* sidecars (+ .DS_Store) when copying xattrs
-	@# onto a FAT/exFAT card. The device ignores them, but they are clutter: strip
-	@# them so the staged bundle is exactly the served files.
+	@mkdir -p "$(DEST)/web" build
+	@python3 tools/make_web_tar.py web build/web.tar >/dev/null
+	@tar -xof build/web.tar -C "$(DEST)/web"
+	@# macOS leaves AppleDouble ._* sidecars (+ .DS_Store) on a FAT card. The device
+	@# ignores them, but they are clutter: strip them.
 	@find "$(DEST)/web" \( -name '._*' -o -name '.DS_Store' \) -delete 2>/dev/null || true
-	@echo "staged web/ bundle -> $(DEST)/web/"
-	@echo "  $(DEST)/web/index.html"
-	@echo "  $(DEST)/web/style.css"
-	@echo "  $(DEST)/web/app.js"
-	@echo "  $(DEST)/web/VERSION  ($$(grep '^code=' web/VERSION))"
-	@echo "  $(DEST)/web/assets/  ($$(find web/assets -type f | wc -l | tr -d ' ') files)"
-	@echo "  $(DEST)/web/data/    ($$(find web/data -type f | wc -l | tr -d ' ') files)"
-	@echo "  $(DEST)/web/fonts/   ($$(find web/fonts -type f | wc -l | tr -d ' ') files)"
+	@echo "staged web/ bundle $(WEB_VERSION) -> $(DEST)/web/  ($$(find "$(DEST)/web" -type f | wc -l | tr -d ' ') files)"
 
-# Build the `web` artifact an on-device update downloads, and print the manifest
-# row that describes it. The device unpacks this over /sdcard/web with no
+# Build the `web` artifact an on-device update downloads. The device unpacks this over /sdcard/web with no
 # decompressor, so the shape is fixed: tools/make_web_tar.py is its reference
 # producer, and that file's header states the format the reader requires.
 #
@@ -105,15 +93,7 @@ pedia-sd: pedia
 #
 # Usage: make pedia-tar [OUT=dist/web-0.1.0.tar]
 pedia-tar: pedia
-	@out="$(OUT)"; [ -n "$$out" ] || out="dist/web-$$(sed -n 's/^version=//p' web/VERSION).tar"; \
-	python3 tools/make_web_tar.py web "$$out"; \
-	echo; \
-	echo "manifest row:"; \
-	printf '  {"id":"web","version":"%s","code":%s,\n' \
-	  "$$(sed -n 's/^version=//p' web/VERSION)" "$$(sed -n 's/^code=//p' web/VERSION)"; \
-	printf '   "url":"https://YOUR-HOST/%s","size":%s,\n' \
-	  "$$(basename "$$out")" "$$(wc -c < "$$out" | tr -d ' ')"; \
-	printf '   "sha256":"%s"}\n' "$$(shasum -a 256 "$$out" | cut -d' ' -f1)"
+	@python3 tools/make_web_tar.py web "$(or $(OUT),dist/web-$(WEB_VERSION).tar)"
 
 # --- Publishing ------------------------------------------------------------
 #
@@ -152,40 +132,15 @@ PIO_OUT = $(if $(filter-out 0,$(V)),,>/dev/null)
 firmware-artifact:
 	@pio run -e $(FW_ENV) $(PIO_OUT)
 	@mkdir -p "$(DIST)"
-	@maj=$$(sed -n 's/^#  define FW_VERSION_MAJOR *//p' include/version.h); \
-	min=$$(sed -n 's/^#  define FW_VERSION_MINOR *//p' include/version.h); \
-	pat=$$(sed -n 's/^#  define FW_VERSION_PATCH *//p' include/version.h); \
-	cp ".pio/build/$(FW_ENV)/firmware.bin" "$(DIST)/mal-$$maj.$$min.$$pat.bin"; \
-	echo "built $(DIST)/mal-$$maj.$$min.$$pat.bin  ($$(wc -c < "$(DIST)/mal-$$maj.$$min.$$pat.bin" | tr -d ' ') bytes)"
+	@cp ".pio/build/$(FW_ENV)/firmware.bin" "$(DIST)/mal-$(FW_VERSION).bin"
+	@echo "built $(DIST)/mal-$(FW_VERSION).bin  ($$(wc -c < "$(DIST)/mal-$(FW_VERSION).bin" | tr -d ' ') bytes)"
 
 # Build both artifacts and the manifest that lists them, then validate the result
 # with the DEVICE's parser: a manifest the device would reject looks exactly like
 # a dead network from the operator's side, so the publish fails here instead.
-#
-# The firmware `code` below repacks MAJOR/MINOR/PATCH the way include/version.h's
-# packVersion does. The two must agree: the published code is
-# what a device compares its OWN compiled code against, so a mismatch either
-# offers an update the device already has or hides one it doesn't.
 manifest: firmware-artifact
-	@$(MAKE) --no-print-directory pedia-tar OUT="$(DIST)/web-$$(sed -n 's/^version=//p' web/VERSION).tar" >/dev/null
-	@base="$(BASE)"; [ -n "$$base" ] || { echo "error: BASE is required, e.g."; echo "  make manifest BASE=http://192.168.1.50:8000"; exit 1; }; \
-	maj=$$(sed -n 's/^#  define FW_VERSION_MAJOR *//p' include/version.h); \
-	min=$$(sed -n 's/^#  define FW_VERSION_MINOR *//p' include/version.h); \
-	pat=$$(sed -n 's/^#  define FW_VERSION_PATCH *//p' include/version.h); \
-	fw="mal-$$maj.$$min.$$pat.bin"; \
-	web="web-$$(sed -n 's/^version=//p' web/VERSION).tar"; \
-	{ \
-	  printf '{"artifacts":[\n'; \
-	  printf '  {"id":"firmware","version":"%s.%s.%s","code":%s,\n' "$$maj" "$$min" "$$pat" \
-	    "$$((maj * 1000000 + min * 1000 + pat))"; \
-	  printf '   "url":"%s/%s","size":%s,\n' "$$base" "$$fw" "$$(wc -c < "$(DIST)/$$fw" | tr -d ' ')"; \
-	  printf '   "sha256":"%s"},\n' "$$(shasum -a 256 "$(DIST)/$$fw" | cut -d' ' -f1)"; \
-	  printf '  {"id":"web","version":"%s","code":%s,\n' \
-	    "$$(sed -n 's/^version=//p' web/VERSION)" "$$(sed -n 's/^code=//p' web/VERSION)"; \
-	  printf '   "url":"%s/%s","size":%s,\n' "$$base" "$$web" "$$(wc -c < "$(DIST)/$$web" | tr -d ' ')"; \
-	  printf '   "sha256":"%s"}\n' "$$(shasum -a 256 "$(DIST)/$$web" | cut -d' ' -f1)"; \
-	  printf ']}\n'; \
-	} > "$(DIST)/manifest.json"
+	@$(MAKE) --no-print-directory pedia-tar OUT="$(DIST)/web-$(WEB_VERSION).tar" >/dev/null
+	@python3 tools/write_manifest.py "$(BASE)" "$(DIST)"
 	@$(MAKE) --no-print-directory manifest-check
 
 # Re-validate whatever is in dist/ without rebuilding it. Also the thing to run
@@ -225,7 +180,7 @@ BOOT_APP0 ?= $(PIO_CORE)/packages/framework-arduinoespressif32/tools/partitions/
 
 boot-images: firmware-artifact
 	@mkdir -p "$(DIST)"
-	@for f in bootloader.bin partitions.bin; do \
+	@set -e; for f in bootloader.bin partitions.bin; do \
 	    src=".pio/build/$(FW_ENV)/$$f"; \
 	    [ -f "$$src" ] || { echo "error: the firmware build produced no $$src"; exit 1; }; \
 	    cp "$$src" "$(DIST)/$$f"; \

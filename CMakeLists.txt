@@ -158,6 +158,11 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME test_roster
              COMMAND ${Python3_EXECUTABLE}
                      ${CMAKE_SOURCE_DIR}/tools/check_test_roster.py)
+    # Which releases may land and which builds may deploy. The workflows that ask only run
+    # after a release is pushed, which is too late to learn that the answer is wrong.
+    add_test(NAME release_tools
+             COMMAND ${Python3_EXECUTABLE}
+                     ${CMAKE_SOURCE_DIR}/tools/test_release_tools.py)
     # The Worm line's sheets are generated, and the generator owns them: a hand edit
     # to a committed PNG is a change nothing can reproduce, so the next run of the
     # tool silently reverts it. This fails instead, and names the command that fixes

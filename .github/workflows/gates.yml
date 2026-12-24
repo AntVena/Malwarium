@@ -28,7 +28,7 @@ jobs:
       # neither outage can go unreported. The runner has PyYAML; a dev box may
       # not, which is why the local test tolerates its absence and this does not.
       - name: Workflows parse
-        run: python3 tools/check_workflows.py
+        run: python3 -c "import yaml" && python3 tools/check_workflows.py
       - name: Generate the sprite/palette codegen
         # src/generated is not committed: it is derived from assets/, and the
         # engine does not compile without it.

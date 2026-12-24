@@ -368,7 +368,7 @@
 //  else's firmware. Empty is legitimate: it means "no source compiled in", and the UPDATES
 //  screen says so rather than failing against a placeholder.
 //
-//  Overridable from the build system, the same way version.h takes its numbers, so
+//  Overridable from the build system, so
 //  pointing a board at a laptop serving `make manifest` needs no edit here (the
 //  escaped quotes are load-bearing. The macro has to expand to a string literal):
 //

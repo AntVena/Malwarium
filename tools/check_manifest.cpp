@@ -14,6 +14,9 @@
 // here: the generator computes it from the same file in the same run, and adding
 // a second implementation of it to disagree with is how that check rots.)
 //
+// Each row's code has to be its version packed the way the firmware packs its own
+// (include/version.h): a mismatch offers an update the device already has, or hides one.
+//
 // The web bundle is also walked with the reader the device unpacks it with
 // (core/net/tar_reader.h): every entry has to be one it would write, and VERSION has to
 // come last, since a card whose unpack died part-way must not claim the new bundle.
@@ -23,6 +26,7 @@
 
 #include "core/net/tar_reader.h"
 #include "core/net/update_manifest.h"
+#include "version.h"
 
 using namespace mal;
 
@@ -52,6 +56,13 @@ static const char* bundleFault(FILE* tar) {
     return "cut short";
 }
 
+static bool codeMatchesVersion(const UpdateArtifact& a) {
+    unsigned major, minor, patch;
+    char more;
+    return std::sscanf(a.version, "%u.%u.%u%c", &major, &minor, &patch, &more) == 3 &&
+           a.code == packVersion(major, minor, patch);
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: check_manifest <manifest.json> [artifact-dir]\n");
@@ -79,6 +90,10 @@ int main(int argc, char** argv) {
         const UpdateArtifact* a = m.artifact(i);
         std::printf("  %-10s %-8s code=%-6u %9u B  %s\n", a->id, a->version, a->code,
                     a->size, a->url);
+        if (!codeMatchesVersion(*a)) {
+            std::printf("      WRONG CODE for that version\n");
+            ok = false;
+        }
 
         if (argc < 3) continue;
         // The file the row claims to describe, by the URL's last component.

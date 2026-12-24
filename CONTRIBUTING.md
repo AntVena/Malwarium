@@ -262,7 +262,9 @@ a restatement of the diff.
 parked on a side branch waiting for review: finish it, run the gates (`./tools/gates.sh`), and
 commit it with both versions bumped, as `release vX.Y.Z: <what>`. The change and its release are
 one commit. Take the next number without checking whether it is free: if another release landed
-first, `main` has moved and `release-merge.yml` refuses the push.
+first, `main` has moved and `release-merge.yml` refuses the push, as it does a number `main`
+already has or a web bundle that changed under the version it had (`tools/check_release.py`).
+`tools/versions.py bump both` moves the two.
 
 **A release goes live only when `publish.yml` runs.** `publish.yml` is what builds the
 firmware artifact, writes the manifest a device polls, stages the boot images `/flash/` writes

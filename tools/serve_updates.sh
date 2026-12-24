@@ -145,93 +145,17 @@ else
 fi
 
 # --- 2. version bump (opt-in) ----------------------------------------------
-# The firmware's numbers live in include/version.h and the bundle's in
-# web/VERSION; both are edited in place, because a published artifact must claim
-# the version its own build reports: a bump passed only to the publisher would
+# Both files are edited in place (tools/versions.py), because a published artifact must
+# claim the version its own build reports: a bump passed only to the publisher would
 # describe an image that disagrees with itself.
-#
-# Both artifacts pack their version with include/version.h's packVersion
-# (MAJOR * 1000000 + MINOR * 1000 + PATCH), so MINOR and PATCH each have three digits.
-# Roll either over and the code would carry into the one above it, which is why this
-# refuses instead.
-pack_code() { echo $(( $1 * 1000000 + $2 * 1000 + $3 )); }
-
-check_range() {  # $1=maj $2=min $3=pat, named for the error
-    [ "$2" -lt 1000 ] || die "MINOR $2 is out of range (0..999). Bump major instead"
-    [ "$3" -lt 1000 ] || die "PATCH $3 is out of range (0..999). Bump feature instead"
-}
-
-# `fix`/`feature` are the words the parts are called; patch/minor still answer to
-# them, since that is what the file's macros are named. Returns non-zero rather
-# than dying: it runs in a command substitution, where an exit would only end the
-# subshell and let the caller carry on with an empty part.
-normalise_part() {
-    case "$1" in
-        fix|patch)     echo patch ;;
-        feature|minor) echo minor ;;
-        major)         echo major ;;
-        *) return 1 ;;
-    esac
-}
-
-bump_firmware() {  # $1 = fix|feature|major (or their patch/minor aliases)
-    local part maj min pat was
-    part=$(normalise_part "$1") || die "--bump takes fix, feature or major, not '$1'"
-    maj=$(sed -n 's/^#  define FW_VERSION_MAJOR *//p' include/version.h)
-    min=$(sed -n 's/^#  define FW_VERSION_MINOR *//p' include/version.h)
-    pat=$(sed -n 's/^#  define FW_VERSION_PATCH *//p' include/version.h)
-    was="$maj.$min.$pat (code $(pack_code "$maj" "$min" "$pat"))"
-    case "$part" in
-        patch) pat=$((pat + 1)) ;;
-        minor) min=$((min + 1)); pat=0 ;;
-        major) maj=$((maj + 1)); min=0; pat=0 ;;
-    esac
-    check_range "$maj" "$min" "$pat"
-    # The .bak dance is BSD sed's -i, which macOS ships; GNU's bare -i is not portable.
-    sed -i.bak -e "s/^#  define FW_VERSION_MAJOR .*/#  define FW_VERSION_MAJOR $maj/" \
-               -e "s/^#  define FW_VERSION_MINOR .*/#  define FW_VERSION_MINOR $min/" \
-               -e "s/^#  define FW_VERSION_PATCH .*/#  define FW_VERSION_PATCH $pat/" \
-               include/version.h && rm -f include/version.h.bak
-    echo "   firmware    $was"
-    echo "            -> $maj.$min.$pat (code $(pack_code "$maj" "$min" "$pat"))   include/version.h"
-}
-
-bump_web() {  # $1 = fix|feature|major (or their aliases); defaults to fix
-    # `code` is the monotonic integer a check compares; `version` is what it shows.
-    # The code is DERIVED from the parts rather than counted separately, so the
-    # number that decides and the string that's displayed can't drift apart.
-    local part ver maj min pat was
-    part=$(normalise_part "${1:-fix}") || die "--bump takes fix, feature or major, not '$1'"
-    ver=$(sed -n 's/^version=//p' web/VERSION)
-    maj=${ver%%.*}; min=$(echo "$ver" | cut -d. -f2); pat=${ver##*.}
-    was="$ver (code $(sed -n 's/^code=//p' web/VERSION))"
-    case "$part" in
-        patch) pat=$((pat + 1)) ;;
-        minor) min=$((min + 1)); pat=0 ;;
-        major) maj=$((maj + 1)); min=0; pat=0 ;;
-    esac
-    check_range "$maj" "$min" "$pat"
-    sed -i.bak -e "s/^code=.*/code=$(pack_code "$maj" "$min" "$pat")/" \
-               -e "s/^version=.*/version=$maj.$min.$pat/" \
-        web/VERSION && rm -f web/VERSION.bak
-    echo "   web bundle  $was"
-    echo "            -> $maj.$min.$pat (code $(pack_code "$maj" "$min" "$pat"))   web/VERSION"
-}
-
 if [ -n "$BUMP" ]; then
     echo ">> [2/5] version bump ($BUMP)"
-    case "$BUMP" in
-        web)  bump_web fix ;;
-        both) bump_firmware fix; bump_web fix ;;
-        *)    bump_firmware "$BUMP" ;;
-    esac
+    python3 tools/versions.py bump "$BUMP" | sed 's/^/   /'
     echo "         (edited in place; commit them with the change they publish)"
 else
     echo ">> [2/5] no version bump (--bump fix|feature|major|web|both)"
-    fw_now="$(sed -n 's/^#  define FW_VERSION_MAJOR *//p' include/version.h)."
-    fw_now+="$(sed -n 's/^#  define FW_VERSION_MINOR *//p' include/version.h)."
-    fw_now+="$(sed -n 's/^#  define FW_VERSION_PATCH *//p' include/version.h)"
-    echo "         firmware stays $fw_now, web stays $(sed -n 's/^version=//p' web/VERSION)"
+    echo "         firmware stays $(python3 tools/versions.py firmware)," \
+         "web stays $(python3 tools/versions.py web)"
     echo "         a device already on either will report UP TO DATE and install nothing"
 fi
 
@@ -275,7 +199,15 @@ if [ -n "$DAMAGE" ]; then
             # One byte, deep enough in that a header check can't catch it: the
             # SHA-256 over the whole artifact is what has to notice.
             size=$(wc -c < "$victim" | tr -d ' ')
-            printf '\xFF' | dd of="$victim" bs=1 seek=$((size / 2)) count=1 conv=notrunc 2>/dev/null
+            # Inverted rather than overwritten: a fixed value may be what is there already.
+            python3 - "$victim" $((size / 2)) <<'PY'
+import sys
+with open(sys.argv[1], "r+b") as f:
+    f.seek(int(sys.argv[2]))
+    was = f.read(1)[0]
+    f.seek(int(sys.argv[2]))
+    f.write(bytes([was ^ 0xFF]))
+PY
             echo ">> [4/5] CORRUPTED $victim (one byte at offset $((size / 2)))"
             echo "         expect: DOWNLOADING -> CHECKING IT ARRIVED WHOLE -> IT ARRIVED"
             echo "         DAMAGED / NOTHING WAS CHANGED"
@@ -285,7 +217,7 @@ if [ -n "$DAMAGE" ]; then
             keep=$((size / 2))
             # Rewrite rather than shrink in place, so the served length matches the
             # short file and the device sees a download that simply ends early.
-            dd if="$victim" of="$victim.short" bs=1 count="$keep" 2>/dev/null
+            head -c "$keep" "$victim" > "$victim.short"
             mv "$victim.short" "$victim"
             echo ">> [4/5] TRUNCATED $victim ($size -> $keep bytes)"
             echo "         expect: THE DOWNLOAD CUT SHORT / NOTHING WAS CHANGED"

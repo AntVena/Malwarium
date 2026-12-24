@@ -26,16 +26,10 @@
 // Every release gets a note, so "worth a note" is not the test: the test is whether
 // a player has something new to DO.
 //
-// A release build overrides the numbers from the build system instead of
-// editing this file, so a published binary is stamped by the build that
-// produced it. `pio run` takes no -D of its own; the env var is what appends
-// to the environment's build_flags:
-//
-//   PLATFORMIO_BUILD_FLAGS='-DFW_VERSION_MAJOR=0 -DFW_VERSION_MINOR=2 -DFW_VERSION_PATCH=0' \
-//     pio run -e waveshare_s3_154
-//
-// Day to day nobody edits this by hand: `tools/serve_updates.sh --bump fix`
-// (or `feature` / `major`) rewrites the three numbers and publishes in one go.
+// Only this file names the version. The publish tools read it here (tools/versions.py), so
+// an image built with other numbers would be published under a version it doesn't report.
+// Day to day nobody edits it by hand: `tools/versions.py bump both` moves this and the web
+// bundle's together, and `tools/serve_updates.sh --bump fix` bumps and publishes in one go.
 //
 // THE CODE is MAJOR * 1000000 + MINOR * 1000 + PATCH (packVersion), so MINOR and PATCH
 // each get three digits (0..999). Over-running either is a compile error rather than a
@@ -46,15 +40,9 @@
 
 #include <cstdint>
 
-#ifndef FW_VERSION_MAJOR
-#  define FW_VERSION_MAJOR 0
-#endif
-#ifndef FW_VERSION_MINOR
-#  define FW_VERSION_MINOR 118
-#endif
-#ifndef FW_VERSION_PATCH
-#  define FW_VERSION_PATCH 84
-#endif
+#define FW_VERSION_MAJOR 0
+#define FW_VERSION_MINOR 118
+#define FW_VERSION_PATCH 85
 
 // Two-step expansion: the outer macro forces its argument to expand to a
 // number before the inner one stringises it.
@@ -73,7 +61,8 @@ static_assert(FW_VERSION_PATCH >= 0 && FW_VERSION_PATCH < 1000,
               "FW_VERSION_PATCH must fit three digits (0..999); bump MINOR instead");
 
 // The packing every version code uses: this firmware's, a manifest's, the web bundle's
-// (the Makefile's `manifest` and tools/serve_updates.sh repeat it in shell).
+// (tools/versions.py repeats it for the publish, and tools/check_manifest.cpp holds the two
+// together).
 constexpr uint32_t packVersion(uint32_t major, uint32_t minor, uint32_t patch) {
     return major * 1000000u + minor * 1000u + patch;
 }

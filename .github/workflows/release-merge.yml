@@ -12,6 +12,8 @@
 #   go through review);
 # - only when the commit the gates checked is a release commit (`release v...`), so
 #   unfinished work pushed for CI never lands;
+# - only when its version is one a device would install (tools/check_release.py): above
+#   main's, the one the subject names, and a web bundle that moved if its files did;
 # - only as a fast-forward. If main has moved, the run fails and says so; the session
 #   merges main, runs the gates again and pushes a new release commit.
 #
@@ -52,7 +54,11 @@ jobs:
             echo "::error::main has moved past this release's base. Merge main into the branch, run the gates and push a new release commit."
             exit 1
           fi
-          git push origin "$RELEASE_SHA:refs/heads/main"
+          # A re-run after main has moved is only here for the publish below.
+          if [ "$(git rev-parse origin/main)" != "$RELEASE_SHA" ]; then
+            python3 tools/check_release.py origin/main "$RELEASE_SHA"
+            git push origin "$RELEASE_SHA:refs/heads/main"
+          fi
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
