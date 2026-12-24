@@ -7,11 +7,9 @@
 // a game can never drift from its arcade copy, because there is no copy.
 //
 // A row is therefore mostly COPY: the name on the cabinet, the line that says what the
-// game is, and what its difficulty dial actually moves (the games don't share a knob.
-// Most are paced, one is precision, and two also change a RULE). The two fields that
-// aren't copy are `kind`, which
-// Game::startArcadeRun switches on, and `scoring`, which decides how the bonus half of
-// the payout is worked out.
+// game is, and what its difficulty dial actually moves (the games don't share a knob).
+// The two fields that aren't copy are `kind`, which Game::startArcadeRun switches on, and
+// `scoring`, which decides how the bonus half of the payout is worked out.
 //
 // ADDING ONE IS ONE ROW PLUS ONE CASE. The row goes in content_arcade.cpp and the case
 // in Game::startArcadeRun. The same shape HatchGame uses (content/defs.h), and for the
@@ -32,9 +30,9 @@ namespace mal {
 // fragment lands (that one is endless everywhere). That is a property of
 // the RUN rather than of the row: the same models finish normally at a hatch, and what
 // the cabinet does is start them with no goal (Game::startArcadeRun). What a row still
-// owes such a run is a WIN LINE, which lives in tunables.h beside the other magnitudes
-// (kArcadeIsolationWinBytes, kArcadeChromaWinPasses, kFraggerWinScore): the score a run is paid in full
-// for and counted as a win at, never a wall the board stops at. The score itself is
+// owes such a run is a WIN LINE (kArcadeIsolationWinBytes and kArcadeChromaWinPasses in
+// tunables.h, kFraggerWinScore in its model): the score a run is paid in full for and
+// counted as a win at, never a wall the board stops at. The score itself is
 // kept per cabinet (Game::arcadeBest, save v55), because on a run with no finish line
 // the number IS the game.
 //
@@ -72,10 +70,22 @@ enum class ArcadeUnlock : uint8_t {
 enum class ArcadeScoring : uint8_t { Incremental, WinLose };
 
 // The difficulty dial. Every cabinet has one, and so does a played MAINT run (its own
-// setting, Game::maintDifficulty). Medium is the game exactly as its own context plays it, so the arcade never quietly
-// rebalances the original: Easy and Hard are the only settings that change anything.
+// setting, Game::maintDifficulty). Medium is the game exactly as its own context plays it,
+// so the arcade never quietly rebalances the original: Easy and Hard are the only settings
+// that change anything.
 enum class ArcadeDifficulty : uint8_t { Easy, Medium, Hard };
 inline constexpr int kArcadeDifficulties = 3;
+
+// The one of three settings `d` picks.
+template <typename T>
+constexpr T atDifficulty(ArcadeDifficulty d, T easy, T medium, T hard) {
+    switch (d) {
+        case ArcadeDifficulty::Easy: return easy;
+        case ArcadeDifficulty::Hard: return hard;
+        case ArcadeDifficulty::Medium: break;
+    }
+    return medium;
+}
 
 // What a played MAINT run's payout is multiplied by on each setting: it DOUBLES per step
 // up the dial, so the harder board is always worth playing for rather than only harder.
@@ -84,8 +94,8 @@ inline constexpr int arcadeRewardMult(ArcadeDifficulty d) {
 }
 
 // Which minigame each MAINT process's PLAYED variant runs. Any engine can stand on either
-// side: every played game reports the same PlayOutcome (core/app/game/board_host.h), and what it
-// buys is decided by the process, never by the game, so swapping these two is the whole
+// side: every played game reports the same PlayOutcome (core/app/game/board_host.h), and
+// what it buys is decided by the process, never by the game, so swapping these two is the whole
 // change. An engine joins the pool by reporting one (Game::beginPlayedGame lists them).
 inline constexpr ArcadeGameKind kDefragPlayedGame = ArcadeGameKind::Fragger;
 inline constexpr ArcadeGameKind kAvPlayedGame = ArcadeGameKind::Stacker;
@@ -94,7 +104,7 @@ inline constexpr ArcadeGameKind kAvPlayedGame = ArcadeGameKind::Stacker;
 const char* arcadeDifficultyName(ArcadeDifficulty d);
 
 // One section of a game's RULES page: the paged explainer A+C opens mid-play,
-// pausing the engine underneath it (game.h's gameBriefOpen_). A heading and its
+// pausing the engine underneath it (game_brief_screen.h). A heading and its
 // prose, the same NAME + PROSE shape ROCK THE DOCK's own BRIEFING uses
 // (content_tournament.h's TourneyBriefDef), so it flows through the same reader
 // (core/ui/prose_page.h) with no layout of its own.
@@ -136,8 +146,8 @@ int arcadeGameCount();
 // the rows have been reordered.
 int arcadeGameIndexById(const char* id);
 // The row for `kind`, or nullptr. Keyed by the ENGINE rather than by cabinet row,
-// because Stacker, Fragger and Isolation are also reached from MAINT and an egg's hatch with no
-// arcade row in play at all: a RULES page opened from either still needs a row.
+// because Stacker, Fragger and Isolation are also reached from MAINT and an egg's hatch
+// with no arcade row in play at all: a RULES page opened from either still needs a row.
 const ArcadeGameDef* arcadeGameByKind(ArcadeGameKind kind);
 
 }  // namespace mal

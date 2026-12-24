@@ -190,7 +190,8 @@ void Game::consumeCombatItem(const char* id) {
     if (!d) return;
     spendItem(*d);
     // Combat has patched the fighter's Health; the pet gets everything else the item does,
-    // the same effects[] a normal Use pulls, and a dish eaten here is a dish tasted.
+    // the same effects[] a normal Use pulls, and a dish eaten here is a dish tasted. No Food
+    // Bond: that is for answering its hunger, and a fight builds Adventure Bond of its own.
     applyItemEffects(*d);
     markFoodEaten(*d);
     markSaveDirty();

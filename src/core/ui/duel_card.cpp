@@ -11,7 +11,7 @@
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
 #include "core/ui/theme.h"
-#include "generated/assets.h"
+#include "core/ui/widgets.h"
 
 namespace mal {
 
@@ -58,7 +58,7 @@ void drawSide(Framebuffer& fb, const DuelCardSide& s, int floorY, bool right, in
     if (!s.crewName[0]) return;
     y += kLineH;
     const Rgb565 side = teamColor(s.crewRed);
-    const SpriteData& glyph = s.crewRed ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE;
+    const SpriteData& glyph = teamGlyph(s.crewRed);
     const int x = line(s.crewName, side, FontFace::Regular, glyph.frameW + 4);
     drawSpriteTinted(fb, glyph, 0, x, y + (kFontH - glyph.h) / 2, side);
 }

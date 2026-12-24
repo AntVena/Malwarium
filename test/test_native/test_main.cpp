@@ -76,6 +76,7 @@ int g_failures = 0;
     RUN(test_inventory_rows_grouped)        \
     RUN(test_buff_band_acts_on_the_pet)     \
     RUN(test_save_v54_renames_the_snack_item_id) \
+    RUN(test_save_rename_sweeps_palates) \
     RUN(test_save_v70_renames_crostini)           \
     RUN(test_inventory_rows_rarity_desc)    \
     RUN(test_inventory_scrollbar)           \
@@ -431,6 +432,7 @@ int g_failures = 0;
     RUN(test_expl_sector_linear_gating)           \
     RUN(test_hint_bands_fit_the_canvas)            \
     RUN(test_expl_names_stay_scrollable)           \
+    RUN(test_failing_plate_clears_the_explore_readout) \
     RUN(test_explore_flavor_lines_fit)          \
     RUN(test_expl_level_scoped_rows)              \
     RUN(test_combat_carry_health)                 \

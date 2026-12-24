@@ -12,7 +12,6 @@
 #include "core/ui/layout.h"
 #include "core/ui/theme.h"
 #include "core/ui/widgets.h"
-#include "generated/assets.h"
 
 namespace mal {
 
@@ -40,7 +39,7 @@ void drawPeerBlock(Framebuffer& fb, const PeerRow& row, int y, RowFocus focus) {
         return;
     }
     const Rgb565 side = teamColor(row.crewRed);
-    drawSpriteTinted(fb, row.crewRed ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE, 0,
+    drawSpriteTinted(fb, teamGlyph(row.crewRed), 0,
                      kMargin + 6, crewY - 5, side);
     drawText(fb, kMargin + 28, crewY, row.crewName, side);
 }

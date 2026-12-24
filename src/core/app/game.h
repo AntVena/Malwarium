@@ -1521,7 +1521,7 @@ public:
     const CrewDef* activeCrew() const override { return crew(op_.crewIndex); }
     // The CREW screen's views (game/crew_screen.h).
     using CrewView = mal::CrewView;
-    bool hasHomeNetwork() const override { return op_.homeNetworkKey != 0; }
+    bool hasHomeNetwork() const override { return op_.hasHomeNetwork(); }
     uint64_t homeNetworkKey() const { return op_.homeNetworkKey; }
     const char* homeNetworkName() const { return op_.homeNetworkName; }
     // Designate `key` (a packed 48-bit BSSID, as Game::registerNetwork builds them)
@@ -1981,12 +1981,15 @@ private:
     void drawHabitat(Framebuffer& fb, int cursor) const override;
     // drawHabitat's steps, in the order it draws them (back to front).
     void drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const;
-    void drawFailingBanner(Framebuffer& fb) const;
-    void drawHomeFlagBanner(Framebuffer& fb) const;
+    // A plate across the habitat for something with a clock on it: what is happening, and
+    // the way out. Clear of the hunger alert's slot, and of the explore readout.
+    void drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) const;
     bool homeFlagBannerUp() const;
     void drawHabitatStatusColumn(Framebuffer& fb) const;
     void drawAuditBadge(Framebuffer& fb) const;
     void drawExploreStatus(Framebuffer& fb) const;
+    void drawFailingBanner(Framebuffer& fb) const;
+    void drawHomeFlagBanner(Framebuffer& fb) const;
     void drawHabitatCarousel(Framebuffer& fb, int cursor) const;
     // What this beat's pet is and does, which the habitat both steps and draws by.
     HabitatBeat habitatBeat() const;
@@ -2163,8 +2166,7 @@ private:
     bool hatchGameLive() const;
     // The briefing's hatch-only lead panel: what the egg stakes on this board.
     ProseRow hatchBriefLeadRow() const;
-    bool gameBriefAvailable() const;         // is nav_ one of the five?
-    ArcadeGameKind gameBriefKind() const;    // which one, as the content row's key
+    const ArcadeGameDef* gameBriefDef() const;   // the board nav_ is on, or null off one
     void openGameBrief() override;
     void closeGameBrief();
     void toggleGameBrief();   // the chord's job when it isn't Cryptogram's drop-letter

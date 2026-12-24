@@ -10,6 +10,8 @@ namespace mal {
 
 class AchievementBanner {
 public:
+    // The beats its plate takes to open, before any of its lines show.
+    static constexpr int kOpenBeats = 3;
     // The row on screen, by wire number, or -1 for none.
     int wire() const { return wire_; }
     bool showing() const { return wire_ >= 0; }

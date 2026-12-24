@@ -11,6 +11,7 @@
 #include "core/render/palette.h"
 #include "core/ui/layout.h"
 #include "core/model/lcg.h"
+#include "generated/assets.h"
 
 namespace mal {
 
@@ -63,6 +64,10 @@ void drawTextMarquee(Framebuffer& fb, int x, int y, int w, const char* s,
     fb.setClip(x, y, w, kFontH);
     drawText(fb, x - offset, y, s, color, 1, face);
     fb.clearClip();
+}
+
+const SpriteData& teamGlyph(bool red) {
+    return red ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE;
 }
 
 int marqueeCycleBeats(const char* s, int w) {

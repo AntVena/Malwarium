@@ -748,6 +748,7 @@ void test_combat_item_in_game() {
     CHECK(g.nav() == Game::Nav::Combat);
     const int snacks0 = g.inventory().count("dyno_nuggets");
     CHECK(snacks0 > 0);
+    g.model().setHunger(10);
     g.onButton({Button::A, true, true});           // A+C -> open picker
     CHECK(g.combat().overrideOpen());
     while (g.combat().overrideBandAt(g.combat().overrideBandPick()) != OverrideBand::Item)
@@ -758,6 +759,8 @@ void test_combat_item_in_game() {
     CHECK(g.inventory().count("dyno_nuggets") == snacks0 - 1);
     CHECK(!g.combat().overrideReady());            // single use spent
     CHECK(g.petAteFood("dyno_nuggets"));           // eaten in a fight is still eaten
+    // ...but it answered the fight and not the hunger, so it builds no Food Bond.
+    CHECK(g.petUpgrades().bondBp[static_cast<int>(BondSource::Food)] == 0);
 }
 
 namespace {

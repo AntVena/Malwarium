@@ -24,44 +24,24 @@
 
 namespace mal {
 
-namespace {
-// Where the RULES page's prose starts, under drawHeaderBand's title + rule: the same
-// offset ROCK THE DOCK's own BRIEFING opens its reader at (kDockBriefTop,
-// ui/tourney_screen.h), since both sit under the identical band.
-}  // namespace
-
 // --- Mid-play RULES overlay --------------------------------------------------
 
-bool Game::gameBriefAvailable() const {
+const ArcadeGameDef* Game::gameBriefDef() const {
     switch (nav_) {
-        case Nav::Stacker:
-        case Nav::Fragger:
-        case Nav::Isolation:
-        case Nav::Decryption:
-        case Nav::Cryptogram:
-        case Nav::ModalEggPick:
-        case Nav::Chroma:
-            return true;
-        default:
-            return false;
-    }
-}
-
-ArcadeGameKind Game::gameBriefKind() const {
-    switch (nav_) {
-        case Nav::Fragger:      return ArcadeGameKind::Fragger;
-        case Nav::Isolation:    return ArcadeGameKind::Isolation;
-        case Nav::Decryption:   return ArcadeGameKind::Decryption;
-        case Nav::Cryptogram:   return ArcadeGameKind::Cryptogram;
-        case Nav::ModalEggPick: return ArcadeGameKind::Clutch;
-        case Nav::Chroma:       return ArcadeGameKind::Chroma;
-        default:                return ArcadeGameKind::Stacker;
+        case Nav::Stacker:      return arcadeGameByKind(ArcadeGameKind::Stacker);
+        case Nav::Fragger:      return arcadeGameByKind(ArcadeGameKind::Fragger);
+        case Nav::Isolation:    return arcadeGameByKind(ArcadeGameKind::Isolation);
+        case Nav::Decryption:   return arcadeGameByKind(ArcadeGameKind::Decryption);
+        case Nav::Cryptogram:   return arcadeGameByKind(ArcadeGameKind::Cryptogram);
+        case Nav::ModalEggPick: return arcadeGameByKind(ArcadeGameKind::Clutch);
+        case Nav::Chroma:       return arcadeGameByKind(ArcadeGameKind::Chroma);
+        default:                return nullptr;
     }
 }
 
 std::vector<ProseRow> Game::gameBriefRows() const {
     std::vector<ProseRow> out;
-    const ArcadeGameDef* def = arcadeGameByKind(gameBriefKind());
+    const ArcadeGameDef* def = gameBriefDef();
     if (!def) return out;
     out.reserve(static_cast<size_t>(def->briefCount) + 1);
     // The engine's own rows say nothing about what a run pays (content_arcade.cpp), so
@@ -78,7 +58,7 @@ std::vector<ProseRow> Game::gameBriefRows() const {
 }
 
 void Game::openGameBrief() {
-    if (!gameBriefAvailable()) return;
+    if (!gameBriefDef()) return;
     gameBrief_.open();
     dirty_ = true;
 }
@@ -104,7 +84,7 @@ bool Game::onGameBriefInput(const ButtonEvent& ev) {
 }
 
 void Game::drawGameBrief(Framebuffer& fb) const {
-    const ArcadeGameDef* def = arcadeGameByKind(gameBriefKind());
+    const ArcadeGameDef* def = gameBriefDef();
     gameBrief_.draw(fb, def ? def->displayName : "RULES", gameBriefRows(), beat_);
 }
 
@@ -139,9 +119,8 @@ int Game::arcadeBestById(const char* id) const {
 
 int Game::playStepMs(int baseMs) const {
     if (!arcade_ && !(maint_ && maint_->boardLive())) return baseMs;
-    int pct = kArcadeSpeedPctMedium;
-    if (runDifficulty() == ArcadeDifficulty::Easy) pct = kArcadeSpeedPctEasy;
-    else if (runDifficulty() == ArcadeDifficulty::Hard) pct = kArcadeSpeedPctHard;
+    const int pct = atDifficulty(runDifficulty(), kArcadeSpeedPctEasy, kArcadeSpeedPctMedium,
+                                 kArcadeSpeedPctHard);
     const int ms = baseMs * pct / 100;
     return ms < 1 ? 1 : ms;
 }
@@ -161,13 +140,10 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
             // the line the till pays and scores against.
             beginPlayedGame(kind);
             break;
-        case ArcadeGameKind::Clutch: {
-            int rounds = kArcadeClutchRoundsMedium;
-            if (dial == ArcadeDifficulty::Easy) rounds = kArcadeClutchRoundsEasy;
-            else if (dial == ArcadeDifficulty::Hard) rounds = kArcadeClutchRoundsHard;
-            startEggPick(rounds);
+        case ArcadeGameKind::Clutch:
+            startEggPick(atDifficulty(dial, kArcadeClutchRoundsEasy, kArcadeClutchRoundsMedium,
+                                      kArcadeClutchRoundsHard));
             break;
-        }
         case ArcadeGameKind::Isolation:
             // ENDLESS off a cabinet: no byte count ends the run, so it goes until the
             // worm crashes (or fills the buffer). kArcadeIsolationWinBytes is the win
@@ -193,10 +169,9 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
                 arcade_.reset();      // nothing to re-run: leave the cabinet page up
                 return;
             }
-            CryptogramTier t = CryptogramTier::Hard;
-            if (dial == ArcadeDifficulty::Medium) t = CryptogramTier::Medium;
-            else if (dial == ArcadeDifficulty::Easy) t = CryptogramTier::Easy;
-            startCryptogram(quote, cryptogramExtraReveals(t));
+            startCryptogram(quote, cryptogramExtraReveals(
+                atDifficulty(dial, CryptogramTier::Easy, CryptogramTier::Medium,
+                             CryptogramTier::Hard)));
             break;
         }
     }

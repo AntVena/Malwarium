@@ -637,10 +637,16 @@ void test_achievement_banner_dwell_follows_its_copy() {
     g.tick(t += kHeartbeatMs);
     CHECK(g.achBanner() != nullptr);                      // something is up to measure
     const Game::AchBannerCopy c = g.achBannerCopy();
-    int want = marqueeCycleBeats(c.name, room);
-    const int rewardBeats = marqueeCycleBeats(c.reward, room);
+    // A line that fits the full-bleed plate is centred and never travels.
+    auto lineBeats = [&](const char* s) {
+        return marqueeCycleBeats(textWidth(s) <= kActiveW ? "" : s, room);
+    };
+    int want = lineBeats(c.name);
+    const int rewardBeats = lineBeats(c.reward);
     if (rewardBeats > want) want = rewardBeats;
-    const uint32_t wantMs = static_cast<uint32_t>(want) * kHeartbeatMs;
+    // Counted from the plate being open, which is when its lines appear.
+    const uint32_t wantMs =
+        static_cast<uint32_t>(AchievementBanner::kOpenBeats + want) * kHeartbeatMs;
     CHECK(g.achBannerDwellMs() == (wantMs > kAchBannerMs ? wantMs : kAchBannerMs));
 
     // And it is the dwell, not the floor, that the banner actually retires on.

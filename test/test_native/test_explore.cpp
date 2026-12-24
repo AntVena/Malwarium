@@ -1982,6 +1982,27 @@ void test_sinkhole_xp_persists_immediately() {
 // The seed for Hacker Rank, not yet consumed this milestone).
 // ===========================================================================
 
+// A walk goes on under a FAILING pet, so the plate counting it down has to land below the
+// readout the walk keeps in the same corner.
+void test_failing_plate_clears_the_explore_readout() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    g.setWalkFlavor("FOUND DYNO NUGGETS");
+    g.model().setCareMistakes(kCareDying);
+    CHECK(g.failingLeftMs() >= 0);
+    CHECK(g.exploreStatusLines() == 3);
+    Framebuffer fb(kActiveW, kActiveH);
+    g.render(fb);
+    // The plate's head is the one line in HOT, so its rows say where the plate landed.
+    int top = -1;
+    for (int y = kLivingTop; y < kLivingBottom && top < 0; ++y) {
+        int hot = 0;
+        for (int x = 0; x < kActiveW; ++x) hot += fb.get(x, y) == palColor(Pal::HOT);
+        if (hot >= 10) top = y;
+    }
+    CHECK(top >= g.habitatStatusTop());
+}
+
 // The explore-mode flavor line is the walk's only running commentary: what the last
 // step gave you and, when that matters, where it went. It sits in a fixed column in the
 // idle habitat's top-left corner (game_render.cpp's kExploreStatusW), and it is the one

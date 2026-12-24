@@ -3,7 +3,6 @@
 #include <array>
 #include <cstring>
 
-
 namespace mal {
 
 namespace {
@@ -174,18 +173,21 @@ void renameId(char* id, uint16_t version) {
         }
 }
 
-// Every field that stores a content id a row might rewrite. The creature fields came
-// first; the two ITEM-id fields joined them at v54, when the first item was renamed.
-// Both item fields matter and for different reasons: `items` is what the operator is
-// holding, and `collectedItems` is the ever-held set the earn-path achievements read,
-// so missing it would quietly un-collect an item the player had already met.
+// Every field that stores a creature or item id, which is what a row might rewrite. One
+// missed here loses what it named without a word: a stack the operator is holding, an item
+// they had already met, or a dish a pet had tasted. A new field of either kind joins this
+// list with the version that adds it.
 //
 // Mod and move ids have their own fields and are untouched, since none has been
 // renamed. The table is flattened (no `to` is ever a `from`), so one pass over each
 // is enough.
 void renameRetiredIds(SaveData& d, uint16_t version) {
     renameId(d.active.id, version);
-    for (SaveStoredPet& p : d.op.rack) renameId(p.id, version);
+    for (SaveStoredPet& p : d.op.rack) {
+        renameId(p.id, version);
+        renameId(p.favouriteFood, version);
+        for (SaveId& s : p.foodsEaten) renameId(s.id, version);
+    }
     for (SaveRecord& r : d.op.records) renameId(r.id, version);
     for (SaveId& s : d.op.seenCreatures) renameId(s.id, version);
     for (SaveId& s : d.op.raisedCreatures) renameId(s.id, version);
@@ -194,6 +196,7 @@ void renameRetiredIds(SaveData& d, uint16_t version) {
     for (SaveId& s : d.op.collectedItems) renameId(s.id, version);
     renameId(d.op.diveBellItem.id, version);
     renameId(d.op.diveDeviceItem.id, version);
+    renameId(d.active.favouriteFood, version);
     for (SaveId& s : d.active.foodsEaten) renameId(s.id, version);
 }
 

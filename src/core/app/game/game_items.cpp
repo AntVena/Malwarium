@@ -562,8 +562,7 @@ void Game::startFeeding(const ItemDef& d, ItemUseFrom from) {
     const FeedVitals before{pet_.model.hunger(), pet_.model.fragmentation(),
                             pet_.model.happiness()};
     applyItemEffects(d);                        // Hunger/Happy fill + any frag/happy-pull
-    // A meal builds Bond only when the pet had room for it: stuffing a full pet is not
-    // looking after it.
+    // Food Bond is for answering the pet's hunger, so a full pet's helping builds none.
     if (before.hunger < 100) gainBond(BondSource::Food, kBondFoodBp);
     // Feeding from the crisis resolves it immediately: disarm the deadline so it
     // can't penalise the pet mid-eat (endFeeding finalises the return to idle).

@@ -290,6 +290,7 @@ struct Operator {
     // that. crewIndex is a kCrews row, -1 = none; the save stores the crew's id.
     int crewIndex = -1;
     uint64_t homeNetworkKey = 0;   // packed 48-bit BSSID, 0 = none
+    bool hasHomeNetwork() const { return homeNetworkKey != 0; }
     char homeNetworkName[kSaveNetNameCap] = {0};
     int petsRaised = 0;            // eggs hatched
     uint32_t uptimeBase = 0;       // uptime banked by earlier boots (lifetimeUptimeMs)

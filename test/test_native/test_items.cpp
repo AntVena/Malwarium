@@ -1946,6 +1946,35 @@ void test_save_v54_renames_the_snack_item_id() {
     CHECK(std::strcmp(back.items[0].id, "dyno_nuggets") == 0);
 }
 
+// Every place a save names a food or a creature is swept: the palates and favourites, the
+// active pet's and the rack's, as well as the bag. Driven through the one rename a blob
+// new enough to carry a palate can still need.
+void test_save_rename_sweeps_palates() {
+    const char* const kOld = "placeholder_daemon";
+    SaveId dish;
+    std::strcpy(dish.id, kOld);
+    SaveData a;
+    std::strcpy(a.active.id, "paypup");
+    a.active.foodsEaten.push_back(dish);
+    std::strcpy(a.active.favouriteFood, kOld);
+    SaveStoredPet p;
+    std::strcpy(p.id, kOld);
+    p.foodsEaten.push_back(dish);
+    std::strcpy(p.favouriteFood, kOld);
+    a.op.rack.push_back(p);
+    auto blob = serializeSave(a);
+    blob[4] = 72;
+    blob[5] = 0;
+    SaveData out;
+    CHECK(deserializeSave(blob, out));
+    CHECK(out.op.rack.size() == 1 && out.op.rack[0].foodsEaten.size() == 1);
+    CHECK(out.active.foodsEaten.size() == 1);
+    for (const char* id : {out.active.foodsEaten[0].id, out.active.favouriteFood,
+                           out.op.rack[0].id, out.op.rack[0].foodsEaten[0].id,
+                           out.op.rack[0].favouriteFood})
+        CHECK(std::strcmp(id, "leatherbackdoor") == 0);
+}
+
 // v70. The second item rename, the same sweep as v54's: a v69 blob's stack and its
 // ever-collected set both come back under the new id, and a current blob is untouched.
 void test_save_v70_renames_crostini() {

@@ -17,6 +17,7 @@
 namespace mal {
 
 class Framebuffer;
+struct SpriteData;
 
 // UI_SUBMENU_HEADER: the band every list and viewer screen opens with. `title`
 // at the left margin, `right` (optional) right-aligned opposite it, and the
@@ -216,6 +217,10 @@ void drawCancelConfirm(Framebuffer& fb, int y, int choice);
 // overprints its strip.
 constexpr int kHintBandH = 16;
 void drawHintBand(Framebuffer& fb, const char* hint);
+
+// A crew side's glyph: two shapes, so the side reads without its colour (theme.h's
+// teamColor).
+const SpriteData& teamGlyph(bool red);
 
 // A rectangle's outline, `t` px thick, drawn inside its bounds.
 void strokeRect(Framebuffer& fb, int x, int y, int w, int h, int t, Rgb565 c);

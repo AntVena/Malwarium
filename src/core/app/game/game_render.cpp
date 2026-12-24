@@ -127,8 +127,6 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
         home_.drawSquatLogin(fb, pet_.creature, beat_);
 
     drawHabitatPrompt(fb, pet);
-    drawFailingBanner(fb);
-    drawHomeFlagBanner(fb);
     // The one-time menu nudge (game_onboard.cpp): until the carousel has been summoned
     // once on this device, the habitat says which button does it. It sits on the row a
     // summoned menu's name would take, which is free at idle by definition, and goes
@@ -142,6 +140,9 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
     drawHabitatStatusColumn(fb);
     drawAuditBadge(fb);
     if (walk_.active) drawExploreStatus(fb);
+    // Over the corner readouts: these are the two that will not wait.
+    drawFailingBanner(fb);
+    drawHomeFlagBanner(fb);
 
     // The achievement announcement, over everything else in the living area (it is
     // transient, and the pet is still there underneath when it clears).
@@ -205,14 +206,20 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
     }
 }
 
+void Game::drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) const {
+    const int by = std::max(kLivingTop + 26, habitatStatusTop() + 3);
+    fb.fillRect(0, by - 3, kActiveW, 2 * (kFontH + 3) + 3, palColor(Pal::PAPER));
+    drawText(fb, (kActiveW - textWidth(head)) / 2, by, head, palColor(Pal::HOT));
+    drawText(fb, (kActiveW - textWidth(act)) / 2, by + kFontH + 3, act, palColor(Pal::INK));
+}
+
 void Game::drawFailingBanner(Framebuffer& fb) const {
     // FAILING: a pet at 5/5 errors is lost when kCsfDyingGraceMs of powered-on time
     // runs out (tickLifecycle), and the ways back are a Yubi-Cookie or a stored Daemon
     // sold for a HOTFIX. A banner that counts it down and names the rescue is the least
-    // a player walking up to the device is owed. It sits below the hunger alert's 20px
-    // slot on a plate of paper, so it reads over whatever the habitat has behind it.
-    if (pet_.creature && !inEggPhase() && pet_.model.careBranch() == CareBranch::Dying) {
-        const uint32_t left = static_cast<uint32_t>(failingLeftMs());
+    // a player walking up to the device is owed.
+    if (const int32_t leftMs = failingLeftMs(); leftMs >= 0) {
+        const uint32_t left = static_cast<uint32_t>(leftMs);
         char head[24];
         std::snprintf(head, sizeof head, "FAILING - %u:%02u LEFT",
                       static_cast<unsigned>(left / 60000u),
@@ -221,11 +228,7 @@ void Game::drawFailingBanner(Framebuffer& fb) const {
                            : daemonOnRack()   ? "ARCH: SELL FOR A HOTFIX"
                            : pet_.grants.yubiSpent    ? "NOTHING CAN SAVE IT NOW"
                                               : "ONLY A YUBI-COOKIE SAVES IT";
-        const int by = kLivingTop + 26;
-        fb.fillRect(0, by - 3, kActiveW, 2 * (kFontH + 3) + 3, palColor(Pal::PAPER));
-        drawText(fb, (kActiveW - textWidth(head)) / 2, by, head, palColor(Pal::HOT));
-        drawText(fb, (kActiveW - textWidth(rescue)) / 2, by + kFontH + 3, rescue,
-                 palColor(Pal::INK));
+        drawUrgentPlate(fb, head, rescue);
     }
 }
 
@@ -242,10 +245,7 @@ void Game::drawHomeFlagBanner(Framebuffer& fb) const {
                   static_cast<unsigned>(left % 60u));
     char who[28];
     std::snprintf(who, sizeof who, "%s  A+C: LINK", homeFlag_->tag);
-    const int by = std::max(kLivingTop + 26, habitatStatusTop() + 3);
-    fb.fillRect(0, by - 3, kActiveW, 2 * (kFontH + 3) + 3, palColor(Pal::PAPER));
-    drawText(fb, (kActiveW - textWidth(head)) / 2, by, head, palColor(Pal::HOT));
-    drawText(fb, (kActiveW - textWidth(who)) / 2, by + kFontH + 3, who, palColor(Pal::INK));
+    drawUrgentPlate(fb, head, who);
 }
 
 void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
@@ -462,18 +462,26 @@ Game::AchBannerCopy Game::achBannerCopy() const {
     return c;
 }
 
+namespace {
+// A line on the plate, which is full-bleed: centred over the whole canvas while it fits,
+// pulled in to the margins to scroll once it doesn't.
+constexpr int kPlateScrollW = kActiveW - 2 * kMargin;
+bool plateLineFits(const char* s) { return textWidth(s) <= kActiveW; }
+int plateLineBeats(const char* s) {
+    return marqueeCycleBeats(plateLineFits(s) ? "" : s, kPlateScrollW);
+}
+}  // namespace
+
 uint32_t Game::achBannerDwellMs() const {
     const AchBannerCopy c = achBannerCopy();
-    // The window the plate scrolls in, which plateLine hands the marquee.
-    const int room = kActiveW - 2 * kMargin;
-    int beats = marqueeCycleBeats(c.name, room);
-    const int rewardBeats = marqueeCycleBeats(c.reward, room);
-    if (rewardBeats > beats) beats = rewardBeats;
+    // The lines appear once the plate is open, so their time starts there.
+    const int beats = AchievementBanner::kOpenBeats +
+                      std::max(plateLineBeats(c.name), plateLineBeats(c.reward));
     // ONE FULL MARQUEE CYCLE of the longest line, floored at kAchBannerMs. A line that
-    // fits is two holds (read the head, read the tail, at the marquee's own rate), so
-    // the ordinary banner sits 3.0s, above the 2.6s floor, and one that travels is
-    // those two holds plus the travel between them. The time comes from the COPY, so a long name cannot leave mid-word, and nobody has to
-    // guess a constant that suits every name in the table.
+    // fits is two holds (read the head, read the tail, at the marquee's own rate), and one
+    // that travels is those two holds plus the travel between them. The time comes from
+    // the COPY, so a long name cannot leave mid-word, and nobody has to guess a constant
+    // that suits every name in the table.
     const uint32_t travelled = static_cast<uint32_t>(beats) * kHeartbeatMs;
     return travelled > kAchBannerMs ? travelled : kAchBannerMs;
 }
@@ -504,12 +512,12 @@ void Game::drawAchievementBanner(Framebuffer& fb) const {
     const Rgb565 body = held ? palColor(Pal::PAPER) : palColor(Pal::INK);
     const Rgb565 quiet = held ? palColor(Pal::PAPER) : palColor(Pal::INK_DIM);
 
-    // ARRIVAL. The plate opens from its own centre line over the first kOpenBeats, so
+    // ARRIVAL. The plate opens from its own centre line over its first beats, so
     // the announcement ENTERS rather than replacing a frame of habitat between two
     // repaints. Shape only, which is the same reason the plate is a plate: a wipe reads
     // at a glance in grayscale, where a fade is only a value the eye has nothing to
     // compare against. Held plates open too: the instruction can wait three beats.
-    constexpr int kOpenBeats = 3;
+    constexpr int kOpenBeats = AchievementBanner::kOpenBeats;
     const int age = beat_ - achBanner_.openBeat();
     const int open = (age >= kOpenBeats || age < 0) ? bandH
                                                     : bandH * (age + 1) / (kOpenBeats + 1);
@@ -524,18 +532,14 @@ void Game::drawAchievementBanner(Framebuffer& fb) const {
 
     // Every line on this plate is content (an achievement name, an egg line, an item),
     // so none can be centred and left to run: a name wider than the canvas would be
-    // cut at both ends and look like a rendering fault. Centred while it fits,
-    // scrolled in the margins once it doesn't. The plate is full-bleed, so a centred
-    // line may use the whole canvas: the held plate's own instruction already spans
-    // it. Only what does not fit gets pulled in to the margins to scroll. The marquee
-    // is driven from the banner's OWN age rather than the free-running beat, so every
+    // cut at both ends and look like a rendering fault (plateLineFits). The marquee is
+    // driven from the banner's OWN age rather than the free-running beat, so every
     // announcement starts its travel at the same place: on the shared clock a long
     // name could arrive already halfway past.
     const int age0 = age - kOpenBeats;
     auto plateLine = [&](int ly, const char* s, Rgb565 col) {
-        const int w = textWidth(s);
-        if (w <= kActiveW) { drawText(fb, (kActiveW - w) / 2, ly, s, col); return; }
-        drawTextMarquee(fb, kMargin, ly, kActiveW - 2 * kMargin, s, col, age0, Overflow::Scroll);
+        if (plateLineFits(s)) drawText(fb, (kActiveW - textWidth(s)) / 2, ly, s, col);
+        else drawTextMarquee(fb, kMargin, ly, kPlateScrollW, s, col, age0, Overflow::Scroll);
     };
 
     // The kicker pulses between its two inks for its first beats to draw the eye. The

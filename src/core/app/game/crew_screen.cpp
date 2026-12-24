@@ -14,7 +14,6 @@
 #include "core/ui/layout.h"
 #include "core/ui/theme.h"
 #include "core/ui/widgets.h"
-#include "generated/assets.h"
 
 // The Hacker-face CREW slot: enlist in a crew (content_crews.h) and designate the HOME
 // NETWORK that membership hangs off.
@@ -51,8 +50,8 @@ namespace mal {
 namespace {
 constexpr int kGlyph = 16;   // ICON_TEAM_RED / ICON_TEAM_BLUE are 16x16
 
-// --- The Hub --------------------------------------------------------------- The
-// allegiance card: a raised TRACK panel given the top of the body, so the first thing
+// --- The Hub ----------------------------------------------------------------
+// The allegiance card: a raised TRACK panel given the top of the body, so the first thing
 // the screen says is who you are. Three lines, each sized for the longest row the table
 // holds: the crew name gets the full width beside the glyph, the side word and the
 // Exploit's meter share the second, and the Exploit's name has the third to itself.
@@ -221,12 +220,14 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     // HOME NET keeps the Hacker face's context band (layout.h's kContextY/kContextRule):
     // it is a precondition the rows below it are read against, which is exactly what
     // that band is for. It is also row 0, so it carries the cursor like any other.
+    const Operator& op = host.operatorRecord();
+    const bool hasNet = op.hasHomeNetwork();
     const bool homeSel = hubRow_ == 0;
     if (homeSel) drawRowCursor(fb, 2, kContextY + 1, palColor(Pal::ACCENT));
-    const char* homeVal = (host.operatorRecord().homeNetworkKey != 0) ? host.operatorRecord().homeNetworkName : "NOT SET";
+    const char* homeVal = hasNet ? op.homeNetworkName : "NOT SET";
     drawLabelValue(fb, kMargin + 10, kContextY, "HOME NET",
                    homeSel ? palColor(Pal::INK) : palColor(Pal::INK_DIM), homeVal,
-                   (host.operatorRecord().homeNetworkKey != 0) ? palColor(Pal::INK) : palColor(Pal::WARN), host.screenBeat(),
+                   hasNet ? palColor(Pal::INK) : palColor(Pal::WARN), host.screenBeat(),
                    scrollWhen(homeSel));
     fb.fillRect(0, kContextRule, kActiveW, 1, palColor(Pal::TRACK));
 
@@ -236,13 +237,13 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     drawPanel(fb, kMargin, kCardTop, kActiveW - 2 * kMargin, kCardH);
     const int cx = kMargin + kCardPad;
     const int cRight = kActiveW - kMargin - kCardPad;
-    const CrewDef* mine = crew(host.operatorRecord().crewIndex);
+    const CrewDef* mine = crew(op.crewIndex);
     if (mine) {
         const bool red = mine->team == CrewTeam::Red;
         const Rgb565 side = teamColor(red);
         // The glyph anchors the top two lines the way a detail page's icon does, and
         // the two of them indent past it; the third runs the full width beneath.
-        drawSpriteTinted(fb, red ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE, 0, cx,
+        drawSpriteTinted(fb, teamGlyph(red), 0, cx,
                          kCardTextTop - 2, side);
         const int tx = cx + kGlyph + 6;
         // The name in the side's colour, with the whole card width to scroll in.
@@ -268,8 +269,8 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
         drawText(fb, cx, kCardTextTop + kLineH, "no crew, no exploit",
                  palColor(Pal::INK_DIM));
         drawText(fb, cx, kCardTextTop + kLineH * 2,
-                 (host.operatorRecord().homeNetworkKey != 0) ? "PICK A SIDE BELOW" : "SET A HOME NET FIRST",
-                 (host.operatorRecord().homeNetworkKey != 0) ? palColor(Pal::INK) : palColor(Pal::WARN));
+                 hasNet ? "PICK A SIDE BELOW" : "SET A HOME NET FIRST",
+                 hasNet ? palColor(Pal::INK) : palColor(Pal::WARN));
     }
 
     // The two sides. A fixed pair rather than a loop over what the roster happens to
@@ -282,7 +283,7 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
         const int y = kSideTop + i * kSideH;
         const bool sel = hubRow_ == i + 1;
         if (sel) drawRowCursor(fb, 2, y + 5, palColor(Pal::ACCENT));
-        drawSpriteTinted(fb, red ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE, 0,
+        drawSpriteTinted(fb, teamGlyph(red), 0,
                          kMargin + 8, y, side);
         const int nameX = kMargin + 8 + kGlyph + 8;
         // The side is the row's heading and the line under it the caption: bright in
@@ -368,9 +369,11 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     const Rgb565 side = teamColor(red);
     const bool joined = host.operatorRecord().crewIndex == detail_;
 
+    const bool hasNet = host.operatorRecord().hasHomeNetwork();
+
     // Glyph + motto. The name is already the header band's title, so this block holds
     // the motto. It wraps instead of scrolling, so the reader never waits for it.
-    drawSpriteTinted(fb, red ? ASSET_ICON_TEAM_RED : ASSET_ICON_TEAM_BLUE, 0, kMargin,
+    drawSpriteTinted(fb, teamGlyph(red), 0, kMargin,
                      kDetailMottoY - 3, side);
     const int mottoX = kMargin + kGlyph + 8;
     drawTextWrapped(fb, mottoX, kDetailMottoY, kActiveW - kMargin - mottoX, c->tagline,
@@ -404,7 +407,7 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
         drawRowCursor(fb, kMargin, kDetailVerbY, palColor(Pal::ACCENT));
         drawText(fb, kMargin + 10, kDetailVerbY, "JOINED - B TO LEAVE",
                  palColor(Pal::ACCENT));
-    } else if ((host.operatorRecord().homeNetworkKey != 0)) {
+    } else if (hasNet) {
         drawRowCursor(fb, kMargin, kDetailVerbY, palColor(Pal::ACCENT));
         drawText(fb, kMargin + 10, kDetailVerbY, "ENLIST", palColor(Pal::ACCENT));
     } else {
@@ -412,9 +415,8 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     }
 
     const bool pages = lines > kDetailProseLines;
-    const bool canEnlist = host.operatorRecord().homeNetworkKey != 0;
     drawHackerHint(fb, pages ? "A MORE  C BACK" : "C BACK", joined ? "B LEAVE" : "B ENLIST",
-                   joined || canEnlist ? VerbState::Ready : VerbState::Unavailable);
+                   joined || hasNet ? VerbState::Ready : VerbState::Unavailable);
 }
 
 }  // namespace mal
