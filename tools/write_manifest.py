@@ -26,7 +26,7 @@ def row(what, version, file, base):
 def main():
     if len(sys.argv) != 3 or not sys.argv[1]:
         sys.exit("usage: write_manifest.py <base-url> <dist-dir>, e.g. http://192.168.1.50:8000 dist")
-    base, dist = sys.argv[1], Path(sys.argv[2])
+    base, dist = sys.argv[1].rstrip("/"), Path(sys.argv[2])
     fw, web = versions.firmware(), versions.web()
     rows = [row("firmware", fw, dist / f"mal-{versions.show(fw)}.bin", base),
             row("web", web, dist / f"web-{versions.show(web)}.tar", base)]

@@ -88,16 +88,16 @@ case "$SUB" in sd|board|all) ;; -h|--help|help) usage; exit 0 ;; *) die "unknown
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --dest)       DEST="${2:-}"; shift 2 ;;
+        --dest)       DEST="${2:?--dest needs a value}"; shift 2 ;;
         --dest=*)     DEST="${1#*=}"; shift ;;
-        --device)     DEVICE="${2:-}"; shift 2 ;;
+        --device)     DEVICE="${2:?--device needs a value}"; shift 2 ;;
         --device=*)   DEVICE="${1#*=}"; shift ;;
         --format)     DO_FORMAT=1; shift ;;
-        --port)       PORT="${2:-}"; shift 2 ;;
+        --port)       PORT="${2:?--port needs a value}"; shift 2 ;;
         --port=*)     PORT="${1#*=}"; shift ;;
         --wait-wake)  WAIT_WAKE=1; shift ;;
         --keep-build) KEEP_BUILD=1; shift ;;
-        --env)        ENV="${2:-}"; shift 2 ;;
+        --env)        ENV="${2:?--env needs a value}"; shift 2 ;;
         --env=*)      ENV="${1#*=}"; shift ;;
         -h|--help)    usage; exit 0 ;;
         *) die "unknown argument '$1' (try --help)" ;;
@@ -106,7 +106,7 @@ done
 
 gen_part_py() {
     find "$HOME/.platformio/packages/framework-arduinoespressif32" \
-        -maxdepth 3 -name gen_esp32part.py 2>/dev/null | head -1
+        -maxdepth 3 -name gen_esp32part.py 2>/dev/null | head -1 || true
 }
 
 # ---------------------------------------------------------------------------
@@ -230,7 +230,7 @@ board_verify_partition() {
     local tool; tool="$(gen_part_py)"
     [ -f "$bin" ] || die "no partitions.bin at $bin. Did the build run?"
     [ -n "$tool" ] || { say "gen_esp32part.py not found, skipping the partition check (flash.sh printed the table above)"; return 0; }
-    local table; table="$(python3 "$tool" "$bin" 2>/dev/null)"
+    local table; table="$(python3 "$tool" "$bin" 2>/dev/null)" || die "$bin does not decode as a partition table"
     echo "$table" | sed 's/^/   /'
     echo "$table" | awk -F, -v n="$EXPECT_PART_NAME" -v s="$EXPECT_PART_SIZE" '
         $1==n && $3=="nvs" && $5==s {found=1}

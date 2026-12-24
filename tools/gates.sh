@@ -38,9 +38,11 @@ LOG="${TMPDIR:-/tmp}/malwarium-gates.log"
 : > "$LOG"
 
 # Run a step, hiding its output unless it fails (or --verbose). The log is
-# APPENDED across steps so a failure report can show what led into it.
+# APPENDED across steps, and a report quotes only the step that failed: an earlier
+# step's "0 tests failed" is not why this one did.
 run() {
     local label="$1"; shift
+    local from; from=$(( $(wc -l < "$LOG") + 1 ))   # where this step's own output starts
     if [ "$VERBOSE" = 1 ]; then
         "$@" 2>&1 | tee -a "$LOG"
         return "${PIPESTATUS[0]}"
@@ -54,11 +56,11 @@ run() {
         # anticipated (a Python traceback, a missing tool), and "it failed" with
         # no output is the one report that helps nobody.
         local hits
-        hits=$(grep -nE "error:|FAILED|\*\*\*|Error [0-9]|tests? failed" "$LOG" | tail -25)
+        hits=$(tail -n "+$from" "$LOG" | grep -E "error:|FAILED|\*\*\*Failed" | tail -25)
         if [ -n "$hits" ]; then
             printf '%s\n' "$hits" >&2
         else
-            tail -25 "$LOG" >&2
+            tail -n "+$from" "$LOG" | tail -25 >&2
         fi
         return 1
     fi
@@ -95,8 +97,12 @@ run "pedia freshness" make pedia-check || exit 1
 run "pedia page" python3 tools/check_pedia_page.py || exit 1
 echo "pedia   ok"
 
+run "card staging" tools/test_provision.sh || exit 1
+echo "card    ok"
+
 run "pages" python3 tools/check_pages.py || exit 1
 echo "pages   ok"
+grep "skipped, no" "$LOG" || true   # what this machine had no browser or shell for
 
 run "S3 firmware build" pio run -e waveshare_s3_154 || exit 1
 echo "S3      ok"

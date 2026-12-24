@@ -4,8 +4,8 @@
     tools/check_release.py <main> <release>
         May this commit land? (release-merge.yml, before it moves main.) Refused when its
         firmware version isn't above main's, when its subject names another version, or when
-        it changes the web bundle without raising that version. A device installs only what
-        beats what it runs, so any of the three would publish and reach nobody.
+        it changes the web bundle without raising that version, or lowers it. A device
+        installs only what beats what it runs, so any of them would publish and reach nobody.
 
     tools/check_release.py --live <manifest-url>
         Should this build deploy? (publish.yml, once it holds the deploy slot.) Prints
@@ -45,6 +45,8 @@ def refusals(main, release):
     if changed and web <= web_was:
         yield (f"the web bundle changed ({changed[0]}) but is still {versions.show(web)}, "
                f"and main's is {versions.show(web_was)}")
+    elif web < web_was:
+        yield f"the web version went back, {versions.show(web_was)} to {versions.show(web)}"
 
 
 def live_is_newer(url):

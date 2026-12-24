@@ -76,6 +76,6 @@ echo "  (gzip: $(gzip -9 -c "$OUT/malwarium.wasm" | wc -c | awk '{printf "%.1f K
 
 if [ "$SERVE" = 1 ]; then
     echo
-    echo "serving pages/ on http://localhost:8000/play/ (Ctrl-C to stop)"
-    (cd pages && python3 -m http.server 8000)
+    echo "serving $OUT/ on http://localhost:8000/${OUT##*/}/ (Ctrl-C to stop)"
+    (cd "$(dirname "$OUT")" && python3 -m http.server 8000)
 fi

@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""The release tools' rules, on a throwaway repository: which commits may land
-(check_release.py), which builds may deploy, and how a version moves (versions.py)."""
+"""The release tools' rules. On a throwaway repository: which commits may land
+(check_release.py), which builds may deploy, and how a version moves (versions.py). On this
+one: what goes in the web bundle (make_web_tar.py) and what the manifest says of it
+(write_manifest.py)."""
 import contextlib
+import hashlib
 import io
 import json
+import os
+import shutil
 import subprocess
+import tarfile
 import tempfile
 import threading
 import unittest
@@ -12,7 +18,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import check_release
+import make_web_tar
 import versions
+import write_manifest
 
 
 class Releases(unittest.TestCase):
@@ -73,6 +81,12 @@ class Releases(unittest.TestCase):
         self.commit("release v0.9.43: more")
         self.assertIn("web/app.js", self.refused())
 
+    def test_the_web_version_never_goes_back(self):
+        self.bump("fix")
+        self.put(versions.WEB, "code=2006\nversion=0.2.6\n")
+        self.commit("release v0.9.42: more")
+        self.assertIn("went back", self.refused())
+
     def test_a_bump_moves_one_part_and_clears_the_rest(self):
         self.bump("feature")
         self.assertEqual((versions.firmware(), versions.web()), ((0, 10, 0), (0, 2, 7)))
@@ -110,6 +124,44 @@ class Releases(unittest.TestCase):
         served["body"] = b"<html>"
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertFalse(check_release.live_is_newer(url))
+
+
+class Bundle(unittest.TestCase):
+    def setUp(self):
+        dir = tempfile.TemporaryDirectory()
+        self.addCleanup(dir.cleanup)
+        self.dir = Path(dir.name)
+        self.tar = self.dir / "web.tar"
+        make_web_tar.build(str(versions.REPO / "web"), str(self.tar))
+
+    def test_it_holds_every_file_the_landing_rule_counts(self):
+        # The two lists are each other's complement: a file in neither would change on a
+        # card without the version that offers it, or never reach one.
+        tracked = subprocess.run(["git", "ls-files", "web"], cwd=versions.REPO, check=True,
+                                 capture_output=True, text=True).stdout.split("\n")
+        with tarfile.open(self.tar) as tar:
+            held = {"web/" + e.name for e in tar if e.isfile()}
+        held.discard(versions.WEB)   # aboard, but it IS the version
+        self.assertEqual(held, {f for f in tracked
+                                if f and not f.startswith(check_release.NOT_BUNDLED)})
+
+    def test_the_same_files_make_the_same_bytes(self):
+        # A plain tar records when each file was written, or when it was packed.
+        with tarfile.open(self.tar) as tar:
+            self.assertEqual({e.mtime for e in tar}, {make_web_tar.FIXED_MTIME})
+        copy = self.dir / "web"
+        shutil.copytree(versions.REPO / "web", copy)
+        os.utime(copy / "index.html", (1, 1))
+        again = self.dir / "again.tar"
+        make_web_tar.build(str(copy), str(again))
+        self.assertEqual(self.tar.read_bytes(), again.read_bytes())
+
+    def test_the_manifest_describes_the_file(self):
+        row = write_manifest.row("web", (0, 2, 7), self.tar, "http://h")
+        data = self.tar.read_bytes()
+        self.assertEqual((row["size"], row["sha256"], row["code"], row["url"]),
+                         (len(data), hashlib.sha256(data).hexdigest(), 2007,
+                          "http://h/web.tar"))
 
 
 if __name__ == "__main__":

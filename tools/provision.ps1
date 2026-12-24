@@ -117,23 +117,23 @@ function Invoke-DoSd {
     if (-not (Test-Path $Dest)) { Die "-Dest '$Dest' is not mounted. Put the card in a READER on THIS PC (not the device) and pass its drive, e.g. E:\" }
     Test-SdFilesystem
 
-    # Replicate the `pedia-sd` Make target: regenerate pedia_data.js from the live
-    # content tables (so the staged copy is never stale), then copy the served
-    # bundle to $Dest\web\ (ap_server.h serves it from /sdcard/web/<path>).
-    Say 'regenerating web/data/pedia_data.js from content tables'
-    & python (Join-Path $RepoRoot 'tools\gen_pedia_data.py') --repo $RepoRoot --out (Join-Path $RepoRoot 'web\data\pedia_data.js')
-    if ($LASTEXITCODE -ne 0) { Die 'pedia data regeneration failed' }
-
+    # The bundle an update would write (tools/make_web_tar.py names its files), unpacked to
+    # $Dest\web\ with VERSION last. Regenerating the site's data takes a C++ compiler, so
+    # this stages what is committed, which the gates hold to the content tables.
     Say "staging /web 'Pedia bundle -> $Dest\web\"
     $webDst = Join-Path $Dest 'web'
-    New-Item -ItemType Directory -Force -Path (Join-Path $webDst 'assets'), (Join-Path $webDst 'data') | Out-Null
-    Copy-Item (Join-Path $RepoRoot 'web\index.html'), (Join-Path $RepoRoot 'web\style.css'), (Join-Path $RepoRoot 'web\app.js') $webDst -Force
-    Copy-Item (Join-Path $RepoRoot 'web\assets\*') (Join-Path $webDst 'assets') -Recurse -Force
-    Copy-Item (Join-Path $RepoRoot 'web\data\*')   (Join-Path $webDst 'data')   -Recurse -Force
+    New-Item -ItemType Directory -Force -Path $webDst | Out-Null
+    $tar = (New-TemporaryFile).FullName
+    try {
+        & python (Join-Path $RepoRoot 'tools/make_web_tar.py') (Join-Path $RepoRoot 'web') $tar
+        if ($LASTEXITCODE -ne 0) { Die 'could not build the web bundle' }
+        & python -m tarfile -e $tar $webDst
+        if ($LASTEXITCODE -ne 0) { Die "could not write the web bundle to $webDst" }
+    } finally { Remove-Item $tar -ErrorAction SilentlyContinue }
 
     # Verify it landed, not just that the copy didn't throw.
     $missing = @()
-    foreach ($f in 'index.html', 'style.css', 'app.js', 'data\pedia_data.js') {
+    foreach ($f in 'index.html', 'style.css', 'app.js', 'data/pedia_data.js', 'VERSION') {
         if (-not (Test-Path (Join-Path $webDst $f))) { $missing += "$webDst\$f" }
     }
     $nassets = (Get-ChildItem (Join-Path $webDst 'assets') -File -Recurse -ErrorAction SilentlyContinue | Measure-Object).Count
@@ -249,17 +249,6 @@ function Test-BoardBoot {
 
 function Invoke-DoBoard {
     if (-not (Get-Command pio -ErrorAction SilentlyContinue)) { Die 'pio (PlatformIO CLI) not found on PATH' }
-
-    # Stale-pedia note (non-fatal for a board-only run).
-    Push-Location $RepoRoot
-    try {
-        $tmp = New-TemporaryFile
-        & python 'tools\gen_pedia_data.py' --repo . --out $tmp 2>$null
-        if ((Get-FileHash $tmp).Hash -ne (Get-FileHash 'web\data\pedia_data.js').Hash) {
-            Say 'note: web/data/pedia_data.js is older than the content tables. Run ''.\tools\provision.ps1 sd …'' to re-stage the card.'
-        }
-        Remove-Item $tmp -ErrorAction SilentlyContinue
-    } finally { Pop-Location }
 
     # A partition change needs a clean, non-cached rebuild (a stale cache re-emits
     # the OLD firmware.bin offset → boot loop). Erase clears factory/leftover flash

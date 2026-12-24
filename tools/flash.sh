@@ -69,12 +69,12 @@ usage() { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//; /^s
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --pedia)     PEDIA_DEST="${2:-}"; shift 2 ;;
+        --pedia)     PEDIA_DEST="${2:?--pedia needs a value}"; shift 2 ;;
         --pedia=*)   PEDIA_DEST="${1#*=}"; shift ;;
         --no-upload) DO_UPLOAD=0; shift ;;
-        --env)       ENV="${2:-}"; shift 2 ;;
+        --env)       ENV="${2:?--env needs a value}"; shift 2 ;;
         --env=*)     ENV="${1#*=}"; shift ;;
-        --port)      PORT="${2:-}"; shift 2 ;;
+        --port)      PORT="${2:?--port needs a value}"; shift 2 ;;
         --port=*)    PORT="${1#*=}"; shift ;;
         --wait-wake) WAIT_WAKE=1; shift ;;
         -h|--help)   usage; exit 0 ;;
@@ -132,10 +132,10 @@ fi
 if [ "$DO_UPLOAD" -eq 1 ]; then
     partitions_bin="$repo_root/.pio/build/$ENV/partitions.bin"
     gen_part_py="$(find "$HOME/.platformio/packages/framework-arduinoespressif32" \
-                        -maxdepth 3 -name gen_esp32part.py 2>/dev/null | head -1)"
+                        -maxdepth 3 -name gen_esp32part.py 2>/dev/null | head -1 || true)"
     if [ -f "$partitions_bin" ] && [ -n "$gen_part_py" ]; then
         echo ">> flash partitions (capacity):"
-        python3 "$gen_part_py" "$partitions_bin" 2>/dev/null | sed -n '/^#/!p; /^# Name/p' | sed 's/^/   /'
+        python3 "$gen_part_py" "$partitions_bin" 2>/dev/null | sed -n '/^#/!p; /^# Name/p' | sed 's/^/   /' || true
     fi
 
     # The static table above only gives CAPACITY. Actual save USAGE is runtime

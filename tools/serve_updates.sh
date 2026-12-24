@@ -50,9 +50,9 @@
 #   5. `python3 -m http.server` over dist/, bound to all interfaces. Its request
 #      log is the evidence the device actually fetched the whole image.
 #
-# POINTING THE DEVICE AT THIS HOST. The compiled-in default is empty, so a stock
-# build looks nowhere. Two ways to aim it, printed again at the end with the live
-# address filled in:
+# POINTING THE DEVICE AT THIS HOST. The compiled-in default is the public site
+# (config.h's UPDATE_MANIFEST_URL), so a stock build looks there. Two ways to
+# aim it at this machine, printed again at the end with the live address filled in:
 #
 #   * No USB (the honest OTA rehearsal): 'Pedia -> DEVICE SETTINGS -> UPDATE
 #     SOURCE, paste the manifest URL. Stored in NVS, which the device-tier

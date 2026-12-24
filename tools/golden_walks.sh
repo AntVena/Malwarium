@@ -18,9 +18,13 @@ case "${1:-}" in
 esac
 
 cmake -S . -B build >/dev/null
-cmake --build build --target mal_tests -j"$(nproc)" >/dev/null
-# Another gate failing is the gates' business, not this script's.
-out="$(env ${record:+MAL_GOLDEN_WRITE="$record"} ./build/mal_tests || true)"
+cmake --build build --target mal_tests -j 4 >/dev/null
+# Another gate failing is the gates' business, not this script's. A suite that died before
+# its own last line says nothing about the walks.
+out="$(env ${record:+MAL_GOLDEN_WRITE="$record"} ./build/mal_tests 2>&1 || true)"
+if ! grep -qE "^(OK|FAILED):" <<<"$(tail -1 <<<"$out")"; then
+    echo "the suite did not finish:" >&2; tail -5 <<<"$out" >&2; exit 1
+fi
 if ! grep -A1 "golden walk '" <<<"$out"; then
     echo "no walk drifted"
 elif [ -n "$record" ]; then
