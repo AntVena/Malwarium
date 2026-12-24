@@ -1066,6 +1066,51 @@ void test_network_sightings_evict_across_a_clock_wrap() {
     CHECK(first);
 }
 
+// The same for operators: the one gone longest makes room, and whoever is here stays.
+void test_peer_sightings_evict_the_one_gone_longest() {
+    PeerSightings s;
+    uint32_t t = 0xFFFFFFFFu - 50;                            // the clock wraps part-way
+    for (int i = 0; i < kPeerVisibleCap; ++i) s.note(i + 1, PeerHello{}, t + i);
+    t += kPeerVisibleCap;
+    CHECK(s.inRangeCount(t) == kPeerVisibleCap);
+    CHECK(!s.note(1, PeerHello{}, t));                        // heard again, not met again
+    CHECK(s.note(999, PeerHello{}, t));
+    CHECK(s.find(1, t) && !s.find(2, t) && s.find(3, t) && s.find(999, t));
+    CHECK(s.inRangeCount(t) == kPeerVisibleCap);
+
+    t += kPeerVisibleFreshMs + 1;
+    CHECK(s.inRangeCount(t) == 0 && !s.find(1, t));
+    CHECK(s.note(1, PeerHello{}, t) && s.inRangeCount(t) == 1);   // back again
+}
+
+// A dry walk is counted until something is found.
+void test_a_find_ends_the_dry_streak() {
+    NetworkSightings s;
+    NetworkSightings::Sighting got;
+    CHECK(!s.popPending(&got) && !s.popPending(&got) && s.emptyStreak() == 2);
+    s.queue(1, "HOME");
+    CHECK(s.popPending(&got) && s.emptyStreak() == 0);
+}
+
+// The sleep between RESPONSIVE listens ends in time for the next one.
+void test_link_watch_says_when_it_listens_next() {
+    LinkWatch w;
+    CHECK(w.msUntilListen(5) == UINT32_MAX);
+    uint32_t t = 0xFFFFFFFFu - 100;                           // the clock wraps part-way
+    w.tick(t);
+    CHECK(w.listening() && w.msUntilListen(t) == 0);
+    w.tick(t + kLinkWatchListenMs);
+    CHECK(!w.listening());
+    CHECK(w.msUntilListen(t + kLinkWatchListenMs) == kLinkWatchPeriodMs - kLinkWatchListenMs);
+    CHECK(w.msUntilListen(t + kLinkWatchPeriodMs) == 0);
+
+    w.notePlay(t += kLinkWatchListenMs);
+    w.tick(t + kLinkWatchAwakeMs - 1);
+    CHECK(w.awake());
+    w.tick(t + kLinkWatchAwakeMs);
+    CHECK(!w.awake());
+}
+
 // What the radio knows stands on its own: a network goes from heard, to owed, to known, and
 // an operator is met once per arrival.
 void test_airwaves_remembers_what_it_hears() {

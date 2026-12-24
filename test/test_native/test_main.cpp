@@ -34,6 +34,9 @@ int g_failures = 0;
     RUN(test_failed_escape_is_the_enemys_own_turn) \
     RUN(test_frame_inbox_keeps_the_newest) \
     RUN(test_network_sightings_evict_across_a_clock_wrap) \
+    RUN(test_peer_sightings_evict_the_one_gone_longest) \
+    RUN(test_a_find_ends_the_dry_streak) \
+    RUN(test_link_watch_says_when_it_listens_next) \
     RUN(test_sprite_roundtrip)              \
     RUN(test_asset_lookup_resolves_every_name) \
     RUN(test_oversized_cell_holds_a_row_stack) \
@@ -720,6 +723,8 @@ int g_failures = 0;
     RUN(test_net_attempt_outcomes)                \
     RUN(test_qr_setup_step_appears_only_until_provisioned) \
     RUN(test_update_check_requires_network_and_source) \
+    RUN(test_storing_a_network_ends_the_setup_portal) \
+    RUN(test_an_installed_update_is_not_offered_again) \
     RUN(test_update_job_holds_the_radio_past_the_screen) \
     RUN(test_updates_screen_outlives_the_menu_idle_timer) \
     RUN(test_update_job_dies_when_the_join_fails)        \
@@ -888,6 +893,7 @@ int g_failures = 0;
     RUN(test_airwaves_remembers_what_it_hears) \
     RUN(test_a_network_heard_at_the_end_still_hatches_the_egg) \
     RUN(test_idle_sleep_wakes_for_what_is_booked) \
+    RUN(test_battery_is_read_for_whoever_needs_it) \
     RUN(test_serial_format_ask_is_exact_and_brief) \
     RUN(test_pedia_serves_only_the_bundle) \
     RUN(test_setup_requests_read_and_answer) \
@@ -931,6 +937,7 @@ int g_failures = 0;
     RUN(test_battery_percent_from_mv)           \
     RUN(test_battery_level_bands)               \
     RUN(test_battery_percent_smoothing)         \
+    RUN(test_an_old_battery_reading_is_forgotten) \
     RUN(test_firmware_version_ordering)         \
     /*Web 'Pedia slice: HackerTag rename + the state JSON builder */ \
     RUN(test_set_hacker_tag_validates)            \

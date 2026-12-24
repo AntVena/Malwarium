@@ -786,6 +786,7 @@ void test_sweep_clock_paces_and_gives_up() {
     CHECK(c.settle(4, t += 4000, 0) == SweepResult::Landed);
     CHECK(!c.wantsRadio(t, false) && c.wantsRadio(t, true));
     CHECK(c.msUntilNext(t, false) == 24000);                    // the shortest gap
+    CHECK(c.msUntilNext(t + 9000, false) == 15000);
     CHECK(c.wantsRadio(t + 24000, false));
 
     c.begin(t += 24000);

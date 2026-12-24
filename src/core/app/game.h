@@ -589,7 +589,7 @@ public:
     // Power/battery status pushed from the platform tier (device reads the ADC +
     // CHG_STAT; host leaves it absent). Repaints only when something drawn moved.
     void setPowerStatus(const PowerStatus& p) {
-        if (device_.setPower(p)) dirty_ = true;
+        if (device_.setPower(p, nowMs_)) dirty_ = true;
     }
 
     // The largest single allocation the platform could satisfy right now. 0 means
@@ -812,6 +812,13 @@ public:
     // netConnectWanted).
     void setNetProvisioned(bool on) {
         if (device_.setNetProvisioned(on)) dirty_ = true;
+    }
+
+    // The setup portal has just stored a network. The portal goes on presenting itself
+    // while the last join stands as failed (setupWanted), and that one was the old network's.
+    void networkStored() {
+        update_.forgetNet();
+        setNetProvisioned(true);
     }
 
     // What platform/esp32/net_sta.h asks each loop, and what the arbiter reads to pick

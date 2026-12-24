@@ -380,6 +380,53 @@ void test_update_check_requires_network_and_source() {
     CHECK(g.updateJob().status().state == UpdateState::Checking);
 }
 
+static void seedAvailableUpdate(Game& g);
+
+// What was just installed is no longer on offer, and anything else the check found still is.
+void test_an_installed_update_is_not_offered_again() {
+    Game g{StartMode::Hatched};
+    seedAvailableUpdate(g);
+    InstallStatus st;
+    const auto end = [&](UpdateTarget t, InstallState how) {
+        g.requestUpdateInstall(t);
+        CHECK(g.updateJob().live() && g.updateJob().install().received == 0);
+        st.target = t;
+        st.state = how;
+        st.received = 9;
+        g.setInstallStatus(st);
+        CHECK(!g.updateJob().live());
+    };
+    end(UpdateTarget::Web, InstallState::Failed);
+    CHECK(g.updateJob().status().webNewer);                  // to be tried again
+    end(UpdateTarget::Web, InstallState::Done);
+    CHECK(!g.updateJob().status().webNewer && g.updateJob().status().firmwareNewer);
+    CHECK(g.updateJob().status().state == UpdateState::Available);
+    g.requestUpdateInstall(UpdateTarget::Web);
+    CHECK(!g.updateJob().live());
+    end(UpdateTarget::Firmware, InstallState::Done);
+    CHECK(g.updateJob().status().state == UpdateState::UpToDate);
+}
+
+// A join that failed brings the setup portal back up, until another network is stored: the
+// phone that just fixed it is not asked to sign in again.
+void test_storing_a_network_ends_the_setup_portal() {
+    Game g{StartMode::Hatched};
+    const auto portal = [&g] {
+        return setupWanted(g.deviceStatus().netProvisioned(), g.updateJob().net().state);
+    };
+    CHECK(portal());
+    g.networkStored();
+    CHECK(!portal());
+    g.setUpdateSourceKnown(true);
+    g.requestUpdateCheck();
+    NetStatus lost;
+    lost.state = NetState::Failed;
+    g.setNetStatus(lost);
+    CHECK(!g.updateJob().live() && portal());
+    g.networkStored();
+    CHECK(!portal());
+}
+
 // THE seam. A check is held by the JOB, not by a screen (a transfer that died the
 // moment the menu collapsed could never finish), so it keeps the radio until it
 // reaches a terminal outcome, and then hands it straight back.

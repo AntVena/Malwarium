@@ -28,18 +28,18 @@ public:
     // that samples faster than a screen repaints pays for it once. A sample landing on
     // the same number changes nothing, so a free-running sampler cannot drive the ~4fps
     // event-driven redraw.
-    bool setPower(const PowerStatus& p) {
+    bool setPower(const PowerStatus& p, uint32_t nowMs) {
         PowerStatus next = p;
         const bool readable = p.present && p.percent >= 0;
-        if (readable) {
-            next.percent = smoothBatteryPercent(
-                power_.present && power_.percent >= 0 ? power_.percent : -1, p.percent);
-        }
-        const int level = readable ? batteryLevelStable(next.percent, batteryLevel_) : -1;
+        const bool recent = power_.present && nowMs - powerAtMs_ < kBatteryHistoryMs;
+        if (readable) next.percent = smoothBatteryPercent(recent ? power_.percent : -1, p.percent);
+        const int level = readable ? batteryLevelStable(next.percent, recent ? batteryLevel_ : -1)
+                                   : -1;
         const bool changed = next.present != power_.present ||
                              next.charging != power_.charging ||
                              next.percent != power_.percent || level != batteryLevel_;
         power_ = next;
+        powerAtMs_ = nowMs;
         batteryLevel_ = level;
         return changed;
     }
@@ -132,6 +132,7 @@ public:
 
 private:
     PowerStatus power_;
+    uint32_t powerAtMs_ = 0;
     int batteryLevel_ = -1;
     SdStatus sd_;
     uint32_t sdRevealAtMs_ = 0;

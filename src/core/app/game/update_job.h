@@ -104,6 +104,11 @@ public:
         if (s.state == NetState::Failed) failNoNetwork();
     }
 
+    // A different network is stored, so how the last join went says nothing about the next.
+    void forgetNet() {
+        if (!live_) net_ = NetStatus{};
+    }
+
     // What the device tier reports. A terminal state ends the job and hands the radio
     // back; Checking (or an install still under way) keeps it. A finished install's
     // status stands so the screen can report what happened.
@@ -113,6 +118,7 @@ public:
     }
     void report(const InstallStatus& s) {
         install_ = s;
+        if (s.state == InstallState::Done) withdrawOffer(target_);
         if (s.state == InstallState::Done || s.state == InstallState::Failed) end();
     }
 
@@ -124,6 +130,11 @@ private:
     void connect() {
         net_ = NetStatus{};
         net_.state = NetState::Connecting;
+    }
+    // `t` is on the device now, so what the last check found no longer includes it.
+    void withdrawOffer(UpdateTarget t) {
+        (t == UpdateTarget::Firmware ? status_.firmwareNewer : status_.webNewer) = false;
+        if (!status_.firmwareNewer && !status_.webNewer) status_.state = UpdateState::UpToDate;
     }
     // One job ends the same way whatever it was.
     void end() {

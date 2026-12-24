@@ -677,6 +677,30 @@ void test_idle_sleep_wakes_for_what_is_booked() {
     CHECK(idleSleepMs(r, kLongest) == 0);
 }
 
+// A battery screen is read as it comes up and then at its pace. The radio is watched whether
+// or not the panel is lit, or a capture in a pocket runs the pack flat.
+void test_battery_is_read_for_whoever_needs_it() {
+    constexpr uint32_t kEvery = 60000;
+    BatterySampler s(kEvery);
+    BatteryReaders nobody, info, face, radio;
+    info.sysInfo = true;
+    face.hackerFace = true;
+    radio.radioInUse = true;
+    uint32_t t = 100000;
+    CHECK(!s.due(nobody, t));
+    CHECK(s.due(info, t));                                   // just come up
+    CHECK(!s.due(info, t + kEvery - 1));
+    CHECK(s.due(info, t += kEvery));
+    CHECK(s.due(face, t + 1));                               // a different one
+    CHECK(!s.due(nobody, t += 1));
+    CHECK(s.due(face, t + 2));                               // back again
+
+    t += 2;
+    CHECK(!s.due(radio, t + kEvery - 1));                    // it comes and goes with sweeps
+    CHECK(s.due(radio, t += kEvery));
+    CHECK(!s.due(radio, t + 1));
+}
+
 // Only the exact line, early in the boot and once, may erase the card.
 void test_serial_format_ask_is_exact_and_brief() {
     const auto send = [](SerialFormatAsk& a, const char* text) {

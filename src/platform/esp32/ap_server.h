@@ -386,7 +386,7 @@ private:
         }
         // The engine only ever learns THAT a network is stored, never which or what
         // its passphrase is: that is the whole reason the store is device-tier.
-        if (game_) game_->setNetProvisioned(true);
+        if (game_) game_->networkStored();
         // SSID only. The passphrase is never printed, here or anywhere.
         Serial.printf("[setup] stored network ssid=%s\n", ssid.c_str());
         server_.send(200, "text/plain", "saved");

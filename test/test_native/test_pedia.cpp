@@ -297,6 +297,24 @@ void test_battery_percent_smoothing() {
         }
 }
 
+// A reading is only noise against a recent one: a night on the charger shows as it is.
+void test_an_old_battery_reading_is_forgotten() {
+    Game g{StartMode::Hatched};
+    PowerStatus p;
+    p.present = true;
+    p.percent = 20;
+    g.setPowerStatus(p);
+    p.percent = 100;
+    g.tick(60000);
+    g.setPowerStatus(p);
+    CHECK(g.deviceStatus().powerStatus().percent == 40);      // a minute on: eased in
+    g.tick(8u * 60 * 60 * 1000);
+    p.percent = 90;
+    g.setPowerStatus(p);
+    CHECK(g.deviceStatus().powerStatus().percent == 90);
+    CHECK(g.deviceStatus().batteryLevel() == batteryLevel(90));
+}
+
 // Web 'Pedia slice -----------------------------------
 
 // Game::setHackerTag: the one safe write the web 'Pedia is allowed. Validates

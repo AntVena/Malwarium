@@ -98,10 +98,10 @@ public:
             WiFi.disconnect(false, false);
             esp_wifi_set_channel(PEER_LINK_CHANNEL, WIFI_SECOND_CHAN_NONE);
             radioOn_ = true;
-            if (!startEspNow()) { radioOn_ = false; return; }
             lastBeaconMs_ = nowMs - PEER_BEACON_INTERVAL_MS;   // announce immediately
             Serial.println("[link] radio up (STA, esp-now broadcast)");
         }
+        if (!startEspNow()) return;   // tried again next pass; ensureDown still has the radio
         converse(nowMs);
 #else
         (void)nowMs;

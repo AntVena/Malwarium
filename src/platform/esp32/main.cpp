@@ -24,6 +24,7 @@
 
 #include "core/app/game.h"
 #include "core/deadline.h"
+#include "core/device/battery_sampler.h"
 #include "core/device/panel_power.h"
 #include "core/device/serial_format.h"
 #include "core/render/canvas.h"
@@ -459,12 +460,16 @@ void bootGame() {
                (unsigned long)ESP.getFreeHeap());
 }
 
-// The three histories the card keeps: networks met, handshakes credited (over the save's
-// shorter fallback) and operators met. Each joins what is already in RAM, so a card that
-// goes in after boot takes up this session's too.
-void openCardLedgers() {
+// Take up what the card in the slot holds. Three histories: networks met, handshakes
+// credited (over the save's shorter fallback) and operators met. Each joins what is already
+// in RAM, so a card that goes in after boot takes up this session's too. And the web
+// bundle's version, which the install-confirm prompt names as the "now" half.
+void adoptCard() {
     game->airwaves().loadLedgers({"/sdcard/network_ledger.bin", "/sdcard/handshake_ledger.bin",
                                   "/sdcard/peer_ledger.bin"});
+    VersionMarker web;
+    readWebBundleVersion(&web);
+    game->setWebBundleVersion(web.version);
 }
 
 void mountSdCard() {
@@ -479,7 +484,7 @@ void mountSdCard() {
         // Feed the CFG "SD" line: present only when the round-trip proves the
         // filesystem is actually usable (mounted-but-unwritable reads as absent).
         game->setSdStatus({rt, sdCard.sizeMB()});
-        openCardLedgers();
+        adoptCard();
     } else {
         // ESP_FAIL with a card seated = the card initialised but its filesystem
         // isn't FAT-mountable (exFAT / unformatted): reformat FAT32. Any other
@@ -539,12 +544,9 @@ void reportUpdateSource() {
         else
             Serial.printf("[upd] no manifest source: checks are unavailable\n");
 
-        // What the check would compare against, one line for both artifacts. The
-        // web bundle's version is a file on the card, so the engine gets told what
-        // it says: the install-confirm prompt names it as the "now" half.
+        // What the check would compare against, one line for both artifacts.
         VersionMarker web;
         readWebBundleVersion(&web);
-        game->setWebBundleVersion(web.version);
         Serial.printf("[upd] installed fw=%s(%u) web=%s(%u)\n", kFirmwareVersion,
                       static_cast<unsigned>(kFirmwareVersionCode),
                       web.version[0] ? web.version : "unknown",
@@ -678,7 +680,8 @@ bool serviceSdRecheck() {
         const bool ok = sdCard.recheck();
         const bool rt = ok && sdCard.selfTest();
         game->setSdStatus({rt, sdCard.sizeMB()});
-        if (rt) openCardLedgers();
+        if (rt) adoptCard();
+        else game->setWebBundleVersion(nullptr);
         game->clearSdRecheck();
         Serial.printf("[sd] recheck: %s %luMB round-trip %s\n",
                       ok ? "mounted" : "absent",
@@ -755,49 +758,28 @@ void serviceRadioAndUpdates() {
     // A committed firmware image only takes effect on the next boot. Give the
     // "RESTARTING..." frame time to reach the panel first: the operator should
     // see why the device went dark, not just watch it vanish mid-install.
-    if (netUpdate.restartPending() && !restart.isSet()) {
-        // The restart is a reset, so land anything still inside the save debounce first:
-        // a setting changed just before the install is the operator's, and the save
-        // partition is what the new image boots onto (partitions_malwarium.csv).
+    if (netUpdate.restartPending() && !restart.isSet()) restart = Deadline::in(millis(), 2000);
+    if (restart.isSet() && !restart.pending(millis())) {
+        // The restart is a reset, so land anything still inside the save debounce, up to
+        // the last press: the save partition is what the new image boots onto
+        // (partitions_malwarium.csv).
         game->saveNow();
-        restart = Deadline::in(millis(), 2000);
+        ESP.restart();
     }
-    if (restart.isSet() && !restart.pending(millis())) ESP.restart();
 #endif
 }
 
-void samplePowerStatus(bool wasAsleep) {
-    // Battery/charge status. Two consumers draw it (the CFG "BATT" line and
-    // the Hacker face's glyph), and the face is a screen a player SITS on, so a
-    // reading taken only on arrival would freeze there for as long as they stayed.
-    // Hence a slow sample on top of the arrival ones, at BATTERY_SAMPLE_MS: SoC
-    // moves over hours, so a minute paces the display generously and still costs
-    // ~60 reads an hour rather than the ~1800 a 2s timer would.
-    //
-    // The arrival reads stay, and are not redundant with the timer: landing on a
-    // readout should show the battery NOW, not up to a minute ago. Waking is the
-    // same case at a larger scale: the last reading can be a whole sleep old.
-    //
+void samplePowerStatus() {
     // Nothing here repaints on its own. setPowerStatus smooths the sample in and
     // dirties the frame only when the drawn value moves, which is what keeps a
     // free-running sampler off the ~4fps event-driven redraw.
-    const bool onSysInfo = game->nav() == Game::Nav::Detail &&
-                           game->cfgScreen() == CfgScreen::SysInfo;
-    const bool onHackerFace = game->face() == Game::Face::Hacker;
-    static bool wasOnSysInfo = false;
-    static bool wasOnHackerFace = false;
-    static uint32_t lastBatteryMs = 0;
-    const bool arrived = (onSysInfo && !wasOnSysInfo) ||
-                         (onHackerFace && !wasOnHackerFace) ||
-                         (wasAsleep && !panel.dark());
-    const bool showing = onSysInfo || onHackerFace;
-    if (arrived ||
-        (showing && !panel.dark() && millis() - lastBatteryMs >= BATTERY_SAMPLE_MS)) {
-        game->setPowerStatus(readPowerStatus());
-        lastBatteryMs = millis();
-    }
-    wasOnSysInfo = onSysInfo;
-    wasOnHackerFace = onHackerFace;
+    static BatterySampler sampler(BATTERY_SAMPLE_MS);
+    BatteryReaders readers;
+    readers.sysInfo = !panel.dark() && game->nav() == Game::Nav::Detail &&
+                      game->cfgScreen() == CfgScreen::SysInfo;
+    readers.hackerFace = !panel.dark() && game->face() == Game::Face::Hacker;
+    readers.radioInUse = radio.owner() != RadioArbiter::Owner::None;
+    if (sampler.due(readers, millis())) game->setPowerStatus(readPowerStatus());
 }
 
 #if HEAP_TRACE_ENABLED
@@ -936,7 +918,7 @@ void loop() {
     if (serviceSdRecheck()) dirty = true;
     if (serviceSdFormat()) dirty = true;
     serviceRadioAndUpdates();
-    samplePowerStatus(wasAsleep);
+    samplePowerStatus();
 #if HEAP_TRACE_ENABLED
     traceHeap();
 #endif

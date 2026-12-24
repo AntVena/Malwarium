@@ -14,6 +14,8 @@
 // flickering between two fills when that number sits on a band edge.
 #pragma once
 
+#include <cstdint>
+
 namespace mal {
 
 struct PowerStatus {
@@ -91,12 +93,13 @@ inline int batteryLevelStable(int percent, int shown) {
 // Fold a fresh sample into the running reading: a quarter-weight EMA, so a lone
 // noisy sample moves the displayed percentage by a few points rather than all the
 // way, and a real change still settles within a handful of samples. `prev` is the
-// last smoothed value, or -1 for no history (the first sample after a boot or a
-// wake lands as-is, because there is nothing yet for it to be noise against).
+// last smoothed value, or -1 for no history (the first sample, or the first in
+// kBatteryHistoryMs, lands as-is: there is nothing recent for it to be noise against).
 //
 // The rounding guard is load-bearing, not a nicety: a plain integer EMA cannot
 // close the last point of a gap. (50*3 + 51)/4 truncates back to 50 forever, so
 // a reading one point away from the truth would never arrive at it.
+inline constexpr uint32_t kBatteryHistoryMs = 5u * 60 * 1000;
 inline int smoothBatteryPercent(int prev, int sample) {
     if (prev < 0 || prev > 100) return sample;
     const int blended = (prev * 3 + sample + 2) / 4;
