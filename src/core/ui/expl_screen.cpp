@@ -770,7 +770,7 @@ constexpr int kControlX = (kActiveW - kControlW) / 2, kControlY = (kActiveH - kC
 
 // A row's right field: a WORD, since nothing here is carried by colour alone.
 struct ControlState {
-    char text[16] = "";
+    char text[16] = {};
     Pal ink = Pal::INK_DIM;
 };
 ControlState controlWord(const char* text, bool on) {

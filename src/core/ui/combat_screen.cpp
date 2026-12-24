@@ -705,7 +705,7 @@ namespace {
 
 // What one fighter shows in one row. Blank when the row says nothing about it.
 struct VsText {
-    char s[12] = "";
+    char s[12] = {};
 };
 template <typename... Args>
 VsText vsText(const char* fmt, Args... args) {
