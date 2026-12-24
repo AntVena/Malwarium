@@ -465,6 +465,10 @@ int g_failures = 0;
     RUN(test_combat_carry_health)                 \
     RUN(test_bits_reward_bounds)                   \
     RUN(test_explore_streak_unlocks_boss_then_clears) \
+    RUN(test_a_boss_clear_is_written_at_once) \
+    RUN(test_a_boss_fight_spends_the_backup_drive) \
+    RUN(test_a_win_fills_a_gap_in_the_pets_own_line) \
+    RUN(test_expl_opens_on_the_zone_being_walked) \
     RUN(test_auto_progress_steps_positionally)    \
     RUN(test_auto_progress_gauntlet_rolls_to_next_area) \
     RUN(test_auto_progress_badge_counts_down)     \

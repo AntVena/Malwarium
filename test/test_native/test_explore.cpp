@@ -592,6 +592,79 @@ static void clearSubArea(Game& g, int area, int sub) {
     CHECK(g.operatorRecord().world.subAreaCleared(area, sub));
 }
 
+// Fight the boss of `area`'s sub-area `sub` to its verdict and dismiss it.
+static void fightSubBoss(Game& g, int area, int sub) {
+    static uint32_t t = 0;
+    g.startSubAreaBoss(area, sub);
+    CHECK(g.nav() == Game::Nav::Combat);
+    for (int i = 0; i < 800 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
+        g.tick(t += kHeartbeatMs);
+    g.onButton(press(Button::B));
+}
+
+// A boss's clear is on the medium the moment its verdict is dismissed, not a debounce later.
+void test_a_boss_clear_is_written_at_once() {
+    MemSaveStore store;
+    Game g{StartMode::Hatched, "bruinforce", &store};
+    g.addCombatXp(600000);
+    setAutoProgress(g, false);
+    fightSubBoss(g, 0, 0);
+    CHECK(g.operatorRecord().world.subAreaCleared(0, 0));
+    const Game rebooted(StartMode::Hatched, "paypup", &store);
+    CHECK(rebooted.operatorRecord().world.subAreaCleared(0, 0));
+}
+
+// A Backup Drive that fires in a boss fight is spent, as it is in any other.
+void test_a_boss_fight_spends_the_backup_drive() {
+    Game g{StartMode::Hatched, "paypup"};
+    g.inventory().add("backup_drive", 1);
+    useItem(g, "backup_drive");
+    CHECK(g.backupShieldArmed());
+    // Bosses band toward the pet's level, so which one knocks it down is not this test's
+    // business: up the areas until one does.
+    using Use = Combatant::BackupUse;
+    for (int a = 0; a < kAreaCount && g.combat().player().backupUse == Use::None; ++a) {
+        CHECK(g.backupShieldArmed());
+        fightSubBoss(g, a, kSubAreasPerArea - 1);
+    }
+    CHECK(g.combat().player().backupUse != Use::None);
+    CHECK(!g.backupShieldArmed());
+}
+
+// An enemy with nothing new to teach leaves the drop to the pet's own line: the one move of
+// it the pet is missing, and never another line's.
+void test_a_win_fills_a_gap_in_the_pets_own_line() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    g.addCombatXp(600000);
+    setAutoProgress(g, false);
+    const char* line = g.pet()->line;
+    const char* gap = nullptr;
+    MoveLoadout& moves = g.livePet().moves;
+    moves = MoveLoadout{};
+    for (const MoveDef* m : g.content().allMoves()) {
+        const bool own = m->line && std::strcmp(m->line, line) == 0;
+        if (own && !gap) gap = m->id;
+        else if (own || !m->line) moves.grant(m->id);
+    }
+    CHECK(gap && !moves.owns(gap));
+    for (int i = 0; i < 40 && !moves.owns(gap); ++i) fightSubBoss(g, 0, 0);
+    CHECK(moves.owns(gap));
+    for (const MoveDef* m : g.content().allMoves())
+        if (m->line && std::strcmp(m->line, line) != 0) CHECK(!moves.owns(m->id));
+}
+
+// EXPL opened from a walk in an endless zone rests on that zone's own row.
+void test_expl_opens_on_the_zone_being_walked() {
+    for (int zone = 0; zone < kEndlessZoneCount; ++zone) {
+        Game g{StartMode::Hatched, "bruinforce"};
+        for (bool& cleared : g.liveOperator().world.sectorCleared) cleared = true;
+        g.startEndlessZone(zone);
+        CHECK(g.exploreWalk().zone());
+        enterSubmenuId(g, SubmenuId::Expl);
+        CHECK(g.explScreen().row() == zone);
+    }
+}
+
 // Run the armed walk (auto-fighting whatever it rolls, declining storefronts), until
 // `done`, or a bound. The walk stopping (a loss cancels explore-mode) ends it too, so a
 // caller's CHECK reports the real outcome instead of the loop spinning to its bound.
