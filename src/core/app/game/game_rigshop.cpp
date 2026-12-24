@@ -18,14 +18,14 @@ void Game::armHoldB() {
 void Game::markDirty() { dirty_ = true; }
 
 void Game::toggleRigService(int row) {
-    if (!op_.rig.toggleService(row)) return;   // nothing bought here has a switch
+    if (!player_.op.rig.toggleService(row)) return;   // nothing bought here has a switch
     const char* line = "SERVICE STOPPED";
     if (kRigUpgrades[row].askable) {
-        const ServiceMode m = op_.rig.serviceMode(row);
+        const ServiceMode m = player_.op.rig.serviceMode(row);
         line = m == ServiceMode::On  ? "SERVICE SET YES"
              : m == ServiceMode::Ask ? "SERVICE SET ASK"
                                      : "SERVICE SET NO";
-    } else if (op_.rig.featureActive(row)) {
+    } else if (player_.op.rig.featureActive(row)) {
         line = "SERVICE STARTED";
     }
     log_.push(LogEventType::ItemUsed, line);
@@ -34,8 +34,8 @@ void Game::toggleRigService(int row) {
 }
 
 void Game::buyRigUpgrade(int row) {
-    if (!op_.rig.offered(row)) return;   // MAXED/OWNED, or gated: inert
-    if (!op_.spend(op_.rig.costFor(row))) return;   // NOT ENOUGH BITS: inert
+    if (!player_.op.rig.offered(row)) return;   // MAXED/OWNED, or gated: inert
+    if (!player_.op.spend(player_.op.rig.costFor(row))) return;   // NOT ENOUGH BITS: inert
     grantRigLevel(row, 1);
     dirty_ = true;
 }
@@ -44,7 +44,7 @@ void Game::grantRigLevel(int row, int levels) {
     if (row < 0 || row >= kRigUpgradeCount || levels <= 0) return;
     const RigUpgradeDef& def = kRigUpgrades[row];
     for (int i = 0; i < levels; ++i) {
-        ++op_.rig.level[row];
+        ++player_.op.rig.level[row];
         // Bandwidth is the one row with an immediate effect: the freshly-owned pool
         // capacity is available to farm with right away, not just on the next regen
         // tick. Applied per level so a multi-level grant tops up by the whole amount.

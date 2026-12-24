@@ -10,25 +10,26 @@
 namespace mal {
 
 void Game::markCreatureRaised(const char* id) {
-    if (!id || op_.shelves.creatureRaised(id)) return;   // already tallied: idempotent
+    if (!id || player_.op.shelves.creatureRaised(id)) return;   // already tallied: idempotent
     if (const CreatureDef* def = registry_.creature(id)) {
         // Raising a creature is also how its HOME becomes a background the operator may
         // choose (content/content_backgrounds.h). Ownership is derived from this very
         // list, so whether it is new has to be asked before the push.
         const SceneId home = sceneForCreature(*def);
         const bool had = backgroundOwned(home);
-        op_.shelves.raisedCreatures.push_back(def);
+        player_.op.shelves.raisedCreatures.push_back(def);
         if (!had) announceBackground(home);
         markSaveDirty();
     }
 }
 
 void Game::markCreatureSeen(const char* id) {
-    if (!id || op_.shelves.creatureRaised(id)) return;          // "raised" always wins over "seen"
-    for (const CreatureDef* c : op_.reveals.seenCreatures)
+    // "raised" always wins over "seen"
+    if (!id || player_.op.shelves.creatureRaised(id)) return;
+    for (const CreatureDef* c : player_.op.reveals.seenCreatures)
         if (std::strcmp(c->id, id) == 0) return;    // already glimpsed: idempotent
     if (const CreatureDef* def = registry_.creature(id)) {
-        op_.reveals.seenCreatures.push_back(def);
+        player_.op.reveals.seenCreatures.push_back(def);
         cueEmote(Emote::Question);
         markSaveDirty();
     }
@@ -36,14 +37,14 @@ void Game::markCreatureSeen(const char* id) {
 
 bool Game::creatureSeen(const char* id) const {
     if (!id) return false;
-    for (const CreatureDef* c : op_.reveals.seenCreatures)
+    for (const CreatureDef* c : player_.op.reveals.seenCreatures)
         if (std::strcmp(c->id, id) == 0) return true;
     return false;
 }
 
 bool Game::petAteFood(const char* id) const {
     if (!id) return false;
-    for (const ItemDef* d : pet_.foodsEaten)
+    for (const ItemDef* d : player_.pet.foodsEaten)
         if (std::strcmp(d->id, id) == 0) return true;
     return false;
 }
@@ -54,8 +55,8 @@ void Game::markFoodEaten(const ItemDef& d) {
     // cooking can never fill.
     if (itemCategory(d) != ItemDef::Category::Food) return;
     ensureFavouriteFood();
-    if (!pet_.upgrades.favouriteFound && pet_.upgrades.favouriteFood == &d) {
-        pet_.upgrades.favouriteFound = true;
+    if (!player_.pet.upgrades.favouriteFound && player_.pet.upgrades.favouriteFood == &d) {
+        player_.pet.upgrades.favouriteFound = true;
         char buf[28];
         std::snprintf(buf, sizeof(buf), "FAVOURITE: %s", d.displayName);
         log_.push(LogEventType::ItemUsed, buf);
@@ -63,12 +64,12 @@ void Game::markFoodEaten(const ItemDef& d) {
         markSaveDirty();
     }
     if (petAteFood(d.id)) return;
-    pet_.foodsEaten.push_back(&d);
+    player_.pet.foodsEaten.push_back(&d);
     markSaveDirty();
 }
 
 void Game::ensureFavouriteFood() {
-    if (pet_.upgrades.favouriteFood || pet_.upgrades.favouriteFound) return;
+    if (player_.pet.upgrades.favouriteFood || player_.pet.upgrades.favouriteFound) return;
     // An Epic dish this pet has already taken the once-per-life grant of can never be
     // fed to it again, so it would be a favourite nobody could find.
     const PetLifetimeGates gates = petLifetimeGates();
@@ -81,11 +82,12 @@ void Game::ensureFavouriteFood() {
     // sequence's current value, then a murmur finaliser so neighbouring inputs land far
     // apart. Two pets of one species still get their own roll.
     uint32_t h = 2166136261u;
-    for (const char* c = pet_.creature ? pet_.creature->id : ""; *c; ++c) h = (h ^ static_cast<uint8_t>(*c)) * 16777619u;
-    h ^= static_cast<uint32_t>(pet_.generation) * 0x9e3779b9u;
+    for (const char* c = player_.pet.creature ? player_.pet.creature->id : ""; *c; ++c)
+        h = (h ^ static_cast<uint8_t>(*c)) * 16777619u;
+    h ^= static_cast<uint32_t>(player_.pet.generation) * 0x9e3779b9u;
     h ^= nowMs_ ^ rng_;
     h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16;
-    pet_.upgrades.favouriteFood = pool[h % pool.size()];
+    player_.pet.upgrades.favouriteFood = pool[h % pool.size()];
     markSaveDirty();
 }
 
@@ -100,10 +102,10 @@ void Game::tasteFoods(int n) {
 }
 
 void Game::sweepCollectedItems() {
-    for (const auto& s : inventory_.stacks()) {
-        if (s.qty <= 0 || op_.shelves.itemCollected(s.id)) continue;
+    for (const auto& s : player_.bag.stacks()) {
+        if (s.qty <= 0 || player_.op.shelves.itemCollected(s.id)) continue;
         if (const ItemDef* d = registry_.item(s.id)) {
-            op_.shelves.collectedItems.push_back(d);
+            player_.op.shelves.collectedItems.push_back(d);
             markSaveDirty();
         }
     }

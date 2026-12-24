@@ -18,14 +18,14 @@ bool Game::storyRead(const StoryChapterDef* chapter) const {
     if (!chapter || chapter->wire == kStoryWireNone) return false;
     const int w = chapter->wire;
     if (w >= kStoryWireCap) return false;    // a wire this build's set cannot hold
-    return (op_.reveals.storyRead[w / 8] & (1u << (w % 8))) != 0;
+    return (player_.op.reveals.storyRead[w / 8] & (1u << (w % 8))) != 0;
 }
 
 void Game::markStoryRead(const StoryChapterDef* chapter) {
     if (!chapter || chapter->wire == kStoryWireNone) return;
     const int w = chapter->wire;
     if (w >= kStoryWireCap) return;
-    op_.reveals.storyRead[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
+    player_.op.reveals.storyRead[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
     markSaveDirty();
 }
 

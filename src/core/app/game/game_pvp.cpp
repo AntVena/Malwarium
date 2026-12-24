@@ -55,28 +55,28 @@ void Game::setLocalRadioMac(const uint8_t* mac) {
 }
 
 bool Game::buildPvpFighter(PvpFighter* out) const {
-    if (!out || !pet_.creature) return false;
+    if (!out || !player_.pet.creature) return false;
     PvpFighter f;
-    std::strncpy(f.tag, op_.hackerTag, sizeof(f.tag) - 1);
-    std::strncpy(f.creatureId, pet_.creature->id, sizeof(f.creatureId) - 1);
+    std::strncpy(f.tag, player_.op.hackerTag, sizeof(f.tag) - 1);
+    std::strncpy(f.creatureId, player_.pet.creature->id, sizeof(f.creatureId) - 1);
 
     // Equipped kit by id. Only slots this pet's stage has unlocked are sent. A
     // locked move is inert in combat, and sending it could make the two devices
     // disagree about which slots count.
-    const int slots = MoveLoadout::slotsForStage(pet_.creature->stage);
+    const int slots = MoveLoadout::slotsForStage(player_.pet.creature->stage);
     for (int i = 0; i < slots && i < kMaxMoveSlots; ++i)
-        if (const char* id = pet_.moves.equipped(i))
+        if (const char* id = player_.pet.moves.equipped(i))
             std::strncpy(f.moveIds[i], id, kPvpIdCap - 1);
     for (int i = 0; i < kModSlots; ++i)
-        if (const char* id = pet_.mods.equipped(i))
+        if (const char* id = player_.pet.mods.equipped(i))
             std::strncpy(f.modIds[i], id, kPvpIdCap - 1);
 
     // The level is what the two sides are evened up by (levelPvpFighters). The stat points
     // it bought are the pet's real strength and must cross, including the off-level ones an Epic
     // dish granted, which the pet fights with at home and would otherwise leave behind.
-    f.level = static_cast<uint16_t>(std::min(pet_.level, 0xFFFF));
+    f.level = static_cast<uint16_t>(std::min(player_.pet.level, 0xFFFF));
     for (int i = 0; i < 4; ++i)
-        f.statPoints[i] = static_cast<uint8_t>(std::min(pet_.totalStatPoint(i), 255));
+        f.statPoints[i] = static_cast<uint8_t>(std::min(player_.pet.totalStatPoint(i), 255));
     *out = f;
     return true;
 }
@@ -304,7 +304,7 @@ std::optional<PvpDeclineReason> Game::pvpRefusal(const PvpFrame& f, bool crossed
     // LINK on, and is caught wherever it is.
     if ((!f.staked() && !linkScreenOpen()) || device_.radioKey() == 0)
         return PvpDeclineReason::Busy;
-    if (!pet_.creature) return PvpDeclineReason::NoPet;
+    if (!player_.pet.creature) return PvpDeclineReason::NoPet;
     if (!pvpSpecPlayable(f)) return PvpDeclineReason::Mismatch;
     if (f.staked() && !flagInviteValid(f)) return PvpDeclineReason::FlagGone;
     return std::nullopt;
@@ -542,7 +542,7 @@ void Game::finishPvpBattle() {
     // The lifetime duel-win tally (save v56) is a record and pays nothing, so it is the only
     // thing a friendly win saves.
     if (p.won) {
-        ++op_.tallies.pvpWins;
+        ++player_.op.tallies.pvpWins;
         markSaveDirty();
     }
     // No applyCombatResult: no XP, Bits, Fragmentation or care signal comes of a duel.

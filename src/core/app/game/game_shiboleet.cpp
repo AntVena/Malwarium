@@ -60,7 +60,7 @@
 namespace mal {
 
 void Game::startShiboleet() {
-    shib_.begin(rng_, op_.cant.sigils, walk_.sector, walk_.steps);
+    shib_.begin(rng_, player_.op.cant.sigils, walk_.sector, walk_.steps);
     // The flock's box is the screen's (shiboleet_screen.h): a flock knows how big the
     // box is and nothing about where the box is.
     shib_.flock.reset(kGuardianSwarmMarks, kGuardianCellW, kGuardianCellH);
@@ -141,8 +141,8 @@ void Game::settleShiboleet(ShiboleetReply reply) {
         // The cost of getting it wrong, which is the same cost as not trying: a guardian
         // does not distinguish between an insult and a silence. The fight that follows
         // carries the rest of it, and the verdict screen is where the two are joined up.
-        pet_.model.setHappiness(pet_.model.happiness() - kShiboleetLoseHappy);
-        pet_.model.setFragmentation(pet_.model.fragmentation() + kShiboleetLoseFrag);
+        player_.pet.model.setHappiness(player_.pet.model.happiness() - kShiboleetLoseHappy);
+        player_.pet.model.setFragmentation(player_.pet.model.fragmentation() + kShiboleetLoseFrag);
         // Names WHICH silence this was. The guardian's own reaction is the same either
         // way (GuardianOutcome::Displeased): this line says what the pet did, which the
         // player can act on next time.
@@ -193,22 +193,22 @@ void Game::finishShiboleet() {
 
 bool Game::buySigil() {
     if (sigilsKnown() >= kCantSigils) return false;   // nothing left to learn
-    if (op_.cant.shakesUnspent() <= 0) return false;           // nothing to trade
-    ++op_.cant.shakesSpent;
-    op_.cant.learnNextSigil();
+    if (player_.op.cant.shakesUnspent() <= 0) return false;           // nothing to trade
+    ++player_.op.cant.shakesSpent;
+    player_.op.cant.learnNextSigil();
     log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
     markSaveDirty();
     return true;
 }
 
 int Game::soothePet(int happy, int fragCut) {
-    const int happyBefore = pet_.model.happiness();
-    const int fragBefore = pet_.model.fragmentation();
-    pet_.model.setHappiness(happyBefore + happy);
-    pet_.model.setFragmentation(fragBefore - fragCut);
-    const int cut = fragBefore - pet_.model.fragmentation();
+    const int happyBefore = player_.pet.model.happiness();
+    const int fragBefore = player_.pet.model.fragmentation();
+    player_.pet.model.setHappiness(happyBefore + happy);
+    player_.pet.model.setFragmentation(fragBefore - fragCut);
+    const int cut = fragBefore - player_.pet.model.fragmentation();
     std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "+%d HAPPY  -%d FRAG",
-                  pet_.model.happiness() - happyBefore, cut);
+                  player_.pet.model.happiness() - happyBefore, cut);
     return cut;
 }
 
@@ -245,7 +245,7 @@ void Game::startGuardianCombat() {
     // What makes it a guardian is the enemy (guardianEnemy, boss_roster.h), not a
     // second set of combat rules.
     CombatEnemy guardian = guardianEnemy(walk_.sector, walk_.sub);
-    applyLevelBand(guardian, pet_.level, nullptr);
+    applyLevelBand(guardian, player_.pet.level, nullptr);
     startWildCombat(guardian, Combat::Opener::BySpeed);
 }
 

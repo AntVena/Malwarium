@@ -20,7 +20,7 @@ namespace mal {
 std::vector<const ItemDef*> Game::usableHeldItems() const {
     // Inventory order, so the rows are stable while a list is open and testable.
     std::vector<const ItemDef*> out;
-    for (const auto& s : inventory_.stacks()) {
+    for (const auto& s : player_.bag.stacks()) {
         if (s.qty <= 0) continue;
         const ItemDef* d = registry_.item(s.id);
         if (d && !itemGate(*d, ItemUseFrom::Bag)) out.push_back(d);
@@ -39,8 +39,8 @@ void Game::offerThenDive() {
     // AUTO DIVE GEAR at YES or NO answers DIVE PREP without a screen. ASK, and a rig
     // without the row, get DIVE PREP, which is how a player meets the loadout at all.
     if (!zoneOpen(kDeepWebZone)) return;
-    if (op_.rig.serviceOwned(kRigRowAutoDiveGear) &&
-        op_.rig.serviceMode(kRigRowAutoDiveGear) != ServiceMode::Ask) {
+    if (player_.op.rig.serviceOwned(kRigRowAutoDiveGear) &&
+        player_.op.rig.serviceMode(kRigRowAutoDiveGear) != ServiceMode::Ask) {
         startGearedDive();
         return;
     }
@@ -50,8 +50,8 @@ void Game::offerThenDive() {
 void Game::startGearedDive() {
     // AUTO DIVE GEAR's position when owned: YES arms the best of each, NO arms nothing.
     // At ASK, or unowned, the standing loadout is the answer DIVE PREP last gave.
-    if (op_.rig.serviceOwned(kRigRowAutoDiveGear)) {
-        switch (op_.rig.serviceMode(kRigRowAutoDiveGear)) {
+    if (player_.op.rig.serviceOwned(kRigRowAutoDiveGear)) {
+        switch (player_.op.rig.serviceMode(kRigRowAutoDiveGear)) {
             case ServiceMode::On:
                 armDivePick({DivePickKind::Best, nullptr}, DiveSlot::Bell);
                 armDivePick({DivePickKind::Best, nullptr}, DiveSlot::Device);
@@ -70,8 +70,8 @@ void Game::openDivePrep() {
 }
 
 void Game::diveWithLoadout() {
-    armDivePick(op_.dive.bell, DiveSlot::Bell);
-    armDivePick(op_.dive.device, DiveSlot::Device);
+    armDivePick(player_.op.dive.bell, DiveSlot::Bell);
+    armDivePick(player_.op.dive.device, DiveSlot::Device);
     startDeepWebDive();
 }
 
@@ -90,7 +90,8 @@ int Game::diveSlotValue(const ItemEffect& e, DiveSlot s) const {
             if (e.kind == ItemEffect::Kind::SetDeepWebStartDepth) return e.magnitude;
             // Nothing on a pet that has never been down: a Checkpoint would start its dive
             // at 0, the item spent for no depth.
-            if (e.kind == ItemEffect::Kind::SetDeepWebStartDepthToBest) return pet_.bestDepth[kDeepWebZone];
+            if (e.kind == ItemEffect::Kind::SetDeepWebStartDepthToBest)
+                return player_.pet.bestDepth[kDeepWebZone];
             return 0;
         case DiveSlot::Device:
             return e.kind == ItemEffect::Kind::ArmDeepWebDepthMultiplier ? e.magnitude : 0;
@@ -136,7 +137,7 @@ void Game::cycleDivePick(DiveSlot s) {
     // whose item has run out is off the cycle, so it steps back to NONE.
     std::vector<DivePick> cycle = {{DivePickKind::None, nullptr}, {DivePickKind::Best, nullptr}};
     for (const ItemDef* d : diveSlotItems(s)) cycle.push_back({DivePickKind::Item, d});
-    DivePick& cur = op_.dive.pick(s);
+    DivePick& cur = player_.op.dive.pick(s);
     size_t at = cycle.size() - 1;
     for (size_t i = 0; i < cycle.size(); ++i)
         if (cycle[i].kind == cur.kind && cycle[i].item == cur.item) at = i;
@@ -146,13 +147,13 @@ void Game::cycleDivePick(DiveSlot s) {
 }
 
 void Game::toggleAutoRedive() {
-    op_.dive.autoRedive = !op_.dive.autoRedive;
+    player_.op.dive.autoRedive = !player_.op.dive.autoRedive;
     markSaveDirty();
     dirty_ = true;
 }
 
 void Game::openItemOffer() {
-    pet_.eggOfferMade = true;   // asked once per egg, answered or not
+    player_.pet.eggOfferMade = true;   // asked once per egg, answered or not
     if (eggOfferItems().empty()) return;
     itemOffer_.open();
     show(Nav::ItemOffer);

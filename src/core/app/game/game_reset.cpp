@@ -14,7 +14,7 @@ void Game::wipeDeviceProgress() {
     // peer_ledger.h), which are files on a card the operator can remove. The SHAKES
     // handshake ledger is cleared, truncating its card file, because it is the dedup set
     // for the record's handshake count.
-    op_ = Operator{};
+    player_.op = Operator{};
     handshakeLedger_.clear();
     flag_.reset();                     // dropped unbanked: its SHAKE belonged to the old record
     homeFlag_.reset();
@@ -30,9 +30,9 @@ void Game::resetToHatch() {
     // the tag, the wallet, the spare mods, the ARCH rack, the tallies, the 'Pedia and the
     // rank all stand. WIPE EVERYTHING replaces the Operator first (wipeDeviceProgress).
     // The sample mods are the device's first-egg kit, which layEgg keeps.
-    pet_ = Pet{};
-    pet_.mods = ModSlots::starting();
-    inventory_ = Inventory::starting();
+    player_.pet = Pet{};
+    player_.pet.mods = ModSlots::starting();
+    player_.bag = Inventory::starting();
     log_ = EventLog{};
     cursor_ = 0;
     stat_.reset();

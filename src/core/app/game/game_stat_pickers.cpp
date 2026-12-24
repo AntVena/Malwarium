@@ -26,12 +26,13 @@ void Game::rollBackStat(const ItemDef& item, int stat) {
     // strictly under the taller one), so the shed can never undo itself. Consume
     // the Rollback item + log.
     if (!statCanGiveUp(stat)) return;
-    --pet_.statPoints[stat];
+    --player_.pet.statPoints[stat];
     const int wasNeed = xpToNextLevel();
-    --pet_.level;
+    --player_.pet.level;
     if (wasNeed > 0)
-        pet_.xp = static_cast<int>(static_cast<long long>(pet_.xp) * xpToNextLevel() / wasNeed);
-    inventory_.remove(item.id, 1);
+        player_.pet.xp =
+            static_cast<int>(static_cast<long long>(player_.pet.xp) * xpToNextLevel() / wasNeed);
+    player_.bag.remove(item.id, 1);
     char buf[28];
     // Surface the shed explicitly, which stat and by how much (
     // "show the -1 <stat> on a Rollback"). The stat WORD + signed number are
@@ -47,9 +48,9 @@ void Game::moveStatPoint(const ItemDef& item, int from, int to) {
     // only the table's shape, and level == the sum of earned points still holds.
     // Consume the item + log.
     if (!statCanGiveUp(from) || to == from || to < 0 || to >= kLevelStatCount) return;
-    --pet_.statPoints[from];
-    ++pet_.statPoints[to];
-    inventory_.remove(item.id, 1);
+    --player_.pet.statPoints[from];
+    ++player_.pet.statPoints[to];
+    player_.bag.remove(item.id, 1);
     char buf[28];
     // Both ends, in words: which stat paid and which one grew. The stat WORDS
     // are the non-colour channel, so the line reads in a grayscale log.

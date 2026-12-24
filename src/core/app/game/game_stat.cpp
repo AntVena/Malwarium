@@ -7,13 +7,13 @@
 namespace mal {
 
 StatSources Game::statSources() const {
-    StatSources s{pet_, registry_, log_};
+    StatSources s{player_.pet, registry_, log_};
     s.xpToNext = xpToNextLevel();
     s.hasNextEvo = hasNextEvolution();
     s.evoRemainMs = evolveRemainMs();
     // The deadlines are on the device's uptime clock, which the pet does not keep.
-    s.buffs.backupRemainMs = pet_.armed.backupShield.leftMs(lifetimeUptimeMs());
-    s.buffs.patchRemainMs = pet_.armed.patchBuff.leftMs(lifetimeUptimeMs());
+    s.buffs.backupRemainMs = player_.pet.armed.backupShield.leftMs(lifetimeUptimeMs());
+    s.buffs.patchRemainMs = player_.pet.armed.patchBuff.leftMs(lifetimeUptimeMs());
     s.buffs.dive = diveArming();
     return s;
 }

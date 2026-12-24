@@ -42,7 +42,7 @@ void Game::finishDecryption() {
         // Halves what is left of the clock. The board is played when the egg is laid,
         // so that is the whole incubation, and the prize stays correct if the game is
         // ever offered later.
-        if (pet_.bootHatchRemainMs > 0) pet_.bootHatchRemainMs /= 2;
+        if (player_.pet.bootHatchRemainMs > 0) player_.pet.bootHatchRemainMs /= 2;
     }
     show(Nav::Idle);
     markSaveDirty();

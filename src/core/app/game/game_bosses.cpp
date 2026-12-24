@@ -20,18 +20,18 @@ bool Game::moveIsTeachable(const MoveDef* m) const {
     // The innate is in the owned set like anything else, so one check covers it: every
     // tier-1 wild swings it and every gauntlet opens with it, and none of that is a
     // move to be "learned" by a pet that already has it.
-    if (!m || pet_.moves.owns(m->id)) return false;
+    if (!m || player_.pet.moves.owns(m->id)) return false;
     // A move exclusive to ANOTHER line is skipped rather than dropped: the equip gate
     // would refuse it anyway (MoveDef::line), so granting it would be a reward the pet
     // can never field. Generic moves (line == nullptr) drop to everyone, which is what
     // makes an area's apex rider worth hunting whatever you hatched.
-    return moveAllowedForLine(*m, pet_.creature ? pet_.creature->line : nullptr);
+    return moveAllowedForLine(*m, player_.pet.creature ? player_.pet.creature->line : nullptr);
 }
 
 int Game::movesToLearnIn(const std::vector<const char*>& pool) const {
     // No pet, nothing to teach: an empty rack must not advertise a zone as holding
     // anything, and moveIsTeachable already refuses a line-exclusive move without one.
-    if (!pet_.creature) return 0;
+    if (!player_.pet.creature) return 0;
     int n = 0;
     for (const char* id : pool)
         if (moveIsTeachable(registry_.move(id))) ++n;
@@ -73,13 +73,13 @@ bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
     // before one of its line moves existed still fills the gap in, on a win the enemy
     // taught nothing new. A fresh hatch owns its whole line kit already
     // (MoveLoadout::startingForLine), so this is normally a no-op.
-    if (candidates.empty() && pet_.creature && pet_.creature->line)
+    if (candidates.empty() && player_.pet.creature && player_.pet.creature->line)
         for (const MoveDef* m : registry_.allMoves())
-            if (m->line && std::strcmp(m->line, pet_.creature->line) == 0) consider(m);
+            if (m->line && std::strcmp(m->line, player_.pet.creature->line) == 0) consider(m);
     if (candidates.empty()) return false;
     lcgAdvance(rng_);
     const char* id = candidates[(rng_ >> 16) % candidates.size()];
-    pet_.moves.grant(id);
+    player_.pet.moves.grant(id);
     const MoveDef* m = registry_.move(id);
     char buf[32];
     std::snprintf(buf, sizeof(buf), "LEARNED %s", m ? m->displayName : id);
@@ -93,7 +93,7 @@ bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
 void Game::startSubAreaBoss(int area, int sub) {
     // A sub-area boss: a single strong malbeast, manually triggered from EXPL
     // once a 10-win streak unlocked it. A full clear marks the SUB-AREA cleared.
-    if (!pet_.creature) return;
+    if (!player_.pet.creature) return;
     gauntlet_ = GauntletRun::started(area, sub, subAreaBoss(area, sub));
     startBossRound(/*carryHealth=*/-1);             // round 0 starts at full Health
 }
@@ -102,7 +102,7 @@ void Game::startAreaBoss(int area) {
     // The area boss: the 5 sub-area bosses fought back-to-back with carried
     // Health (no heal). Reachable once all 5 sub-areas are cleared; a full clear
     // clears the AREA (→ next area) + grants its Title.
-    if (!pet_.creature) return;
+    if (!player_.pet.creature) return;
     // ...and the THRESHOLD chapter goes in front of it, the same way the arrival one
     // goes in front of the first encounter (game_story.cpp). Its `then` carries the
     // area, because by the time the reader hands back nothing else remembers which
@@ -120,7 +120,7 @@ void Game::startBossRound(int carryHealth) {
     }
     Combatant p = buildPlayerCombatant();
     CombatEnemy banded = *foe;
-    applyLevelBand(banded, pet_.level, nullptr);
+    applyLevelBand(banded, player_.pet.level, nullptr);
     Combatant e = makeEnemyCombatant(registry_, banded);
     // Live stakes; carryHealth < 0 on round 0 (full), else the wounded Health the
     // pet limped out of the previous round with (no heal between).
@@ -158,13 +158,13 @@ void Game::finishBossRound() {
         const int surviving = fight_.combat.player().health;
         ++run.round;
         // per ROUND, so a three-boss gauntlet counts as three bosses beaten
-        ++op_.tallies.bossWins;
+        ++player_.op.tallies.bossWins;
         if (!run.cleared()) {
             startBossRound(surviving);              // next round, no heal: stays in Combat
             return;
         }
         // Gauntlet beaten: pay the lump, then record the clear.
-        op_.bits += applyCombatBitsBonus(run.bitsAccrued);   // Scraping Cluster Expansion
+        player_.op.bits += applyCombatBitsBonus(run.bitsAccrued);   // Scraping Cluster Expansion
         addFightXp(applyCombatXpBonus(kWildWinXpReward));  // Well-Fed XP Boost
         clearedArea = run.clearsArea();
         if (clearedArea) clearArea(sector);
@@ -196,8 +196,8 @@ void Game::finishBossRound() {
 // of the area's mods (rarity-weighted); re-clears never re-roll, so permanent items are
 // not farmable.
 void Game::clearSubArea(int sector, int sub) {
-    const bool firstClear = !op_.world.subCleared[sector][sub];
-    op_.world.subCleared[sector][sub] = true;
+    const bool firstClear = !player_.op.world.subCleared[sector][sub];
+    player_.op.world.subCleared[sector][sub] = true;
     log_.push(LogEventType::CombatWon, "SUB-AREA CLEARED");
     if (firstClear) {
         if (rollD100() < kModSubBossDropPct)
@@ -210,10 +210,10 @@ void Game::clearSubArea(int sector, int sub) {
 // Title and the place itself as a background. The first clear guarantees a mod from the
 // area table; a re-run pays its Bits lump and XP and no mod, as a re-farmed sub-area does.
 void Game::clearArea(int sector) {
-    const bool firstClear = !op_.world.sectorCleared[sector];
+    const bool firstClear = !player_.op.world.sectorCleared[sector];
     const SceneId placeWon = area(sector).scene;
     const bool hadPlace = backgroundOwned(placeWon);
-    op_.world.sectorCleared[sector] = true;
+    player_.op.world.sectorCleared[sector] = true;
     unlockTitle(sector);
     if (!hadPlace) announceBackground(placeWon);
     log_.push(LogEventType::CombatWon, "AREA CLEARED");
@@ -223,7 +223,7 @@ void Game::clearArea(int sector) {
     // autoProgressStep cannot tell whether the gauntlet is next or just finished (the
     // armed sub-area is the area's last either way), so auto-progress re-aims here.
     // Re-aiming resets the streak, so the shared hook finds nothing to do.
-    if (op_.autoProgress) startExplore(nextOpenArea(sector), 0);
+    if (player_.op.autoProgress) startExplore(nextOpenArea(sector), 0);
 }
 
 }  // namespace mal

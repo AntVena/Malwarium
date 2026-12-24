@@ -1,7 +1,7 @@
 // operator.h: the Operator record (CONTRIBUTING, "Where state lives"). The player, across
 // every pet: who they are on the 'net, their wallet and spare mods, the Rig Shop account,
 // what they have earned, played and been shown, how far up the EXPL ladder they are, the
-// Cant, and the ARCH shelf of stored pets and records. Game holds it as Game::op_ and reads
+// Cant, and the ARCH shelf of stored pets and records. Game holds it as Player::op and reads
 // it through Game::operatorRecord().
 //
 // Every part lasts until a WIPE EVERYTHING factory reset, which replaces the whole record

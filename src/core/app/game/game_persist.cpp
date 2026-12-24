@@ -33,8 +33,8 @@ SaveData Game::captureSave() const {
 }
 
 void Game::captureBag(SaveData& d) const {
-    d.items.reserve(inventory_.stacks().size());
-    for (const auto& s : inventory_.stacks()) {
+    d.items.reserve(player_.bag.stacks().size());
+    for (const auto& s : player_.bag.stacks()) {
         SaveStack ss;
         std::strncpy(ss.id, s.id, kSaveIdCap - 1);
         ss.qty = s.qty;
@@ -71,15 +71,15 @@ void Game::captureRadio(SaveData& d) const {
     d.heldFlag = flag_ ? flag_->bssid : 0;   // v80
 }
 
-void Game::captureOperator(SaveData& d) const { d.op = op_.saved(registry_, nowMs_); }
+void Game::captureOperator(SaveData& d) const { d.op = player_.op.saved(registry_, nowMs_); }
 
 void Game::captureTourneyRun(SaveData& d) const {
     d.tourney = tourney_ ? tourney_->saved() : SaveTourney{};
 }
 
 void Game::captureActivePet(SaveData& d) const {
-    d.active = pet_.stored(nowMs_);
-    d.activeArmed = pet_.armed.saved();
+    d.active = player_.pet.stored(nowMs_);
+    d.activeArmed = player_.pet.armed.saved();
 }
 
 void Game::captureSettings(SaveData& d) const { d.settings = settings_.saved(); }
@@ -87,10 +87,10 @@ void Game::captureSettings(SaveData& d) const { d.settings = settings_.saved(); 
 void Game::restoreBag(const SaveData& d) {
     // Inventory: resolve each saved id to the registry's stable pointer (the
     // borrowed-id contract); drop ids no longer present in content.
-    inventory_ = Inventory{};
+    player_.bag = Inventory{};
     for (const auto& s : d.items) {
         const ItemDef* def = registry_.item(s.id);
-        if (def && s.qty > 0) inventory_.add(def->id, s.qty);
+        if (def && s.qty > 0) player_.bag.add(def->id, s.qty);
     }
 }
 
@@ -128,18 +128,18 @@ void Game::restoreRadio(const SaveData& d) {
 // active pet) still carries all of it. What follows the load reads state outside the
 // record: the bag, the active pet's save, and the background a raised species brings.
 void Game::restoreOperator(const SaveData& d) {
-    op_ = Operator::loaded(d.op, d.active.equippedMods, registry_);
+    player_.op = Operator::loaded(d.op, d.active.equippedMods, registry_);
     sweepCollectedItems();     // fold in whatever the bag holds: seeds a pre-v40 save
     if (d.op.speciesDiveIds.empty() && d.active.bestDeepWebDepth > 0)
         // Pre-v40: one pet's own record is the only dive history that was ever kept, so
         // credit it to that pet's species. Deeper dives by earlier pets were never
         // recorded, so they cannot be recovered.
-        op_.shelves.recordDive(registry_.creature(d.active.id), d.active.bestDeepWebDepth);
+        player_.op.shelves.recordDive(registry_.creature(d.active.id), d.active.bestDeepWebDepth);
     // Every species the rack or the records still point at was raised to get there, so
     // it belongs in the tally whatever the blob says. That rebuilds a pre-v39 save, which
     // carries no tally at all. The active pet is covered by installPet.
-    for (const SaveStoredPet& p : op_.arch.rack) markCreatureRaised(p.id);
-    for (const SaveRecord& r : op_.arch.records) markCreatureRaised(r.id);
+    for (const SaveStoredPet& p : player_.op.arch.rack) markCreatureRaised(p.id);
+    for (const SaveRecord& r : player_.op.arch.records) markCreatureRaised(r.id);
     achBanner_.clear();
     // Bandwidth isn't persisted (it refills on reboot), so re-seed the live pool to the
     // restored cap and a loaded save boots with a full farm pool.
@@ -152,10 +152,10 @@ void Game::restoreTourneyRun(const SaveData& d) { tourney_ = TourneyRun::loaded(
 // its armed part. Runs after restoreOperator, which replaces the raised-species tally
 // that installPet adds to.
 void Game::restoreActivePet(const SaveData& d) {
-    pet_ = Pet::thawed(d.active, registry_, nowMs_);
-    pet_.armed = PetArmed::loaded(d.activeArmed);
-    installPet(pet_.creature);   // a Store-vacated save has none
-    if (pet_.creature) {
+    player_.pet = Pet::thawed(d.active, registry_, nowMs_);
+    player_.pet.armed = PetArmed::loaded(d.activeArmed);
+    installPet(player_.pet.creature);   // a Store-vacated save has none
+    if (player_.pet.creature) {
         lastModelMs_ = nowMs_;
         // Backfill any slot the v24 tail didn't cover (a pre-v24 blob leaves
         // ALL of them Unset here), then drop any restored equip that no longer
@@ -189,7 +189,7 @@ void Game::restoreSettings(const SaveData& d) {
 // of those is rebuilt from the rack, the records and the active pet, so this runs last.
 // Asked any earlier, every earned background would read as unowned.
 void Game::settleBackgroundPick() {
-    if (!backgroundOwned(op_.backgroundPick)) op_.backgroundPick = SceneId::None;
+    if (!backgroundOwned(player_.op.backgroundPick)) player_.op.backgroundPick = SceneId::None;
 }
 
 void Game::applySave(const SaveData& d) {
@@ -209,8 +209,8 @@ void Game::applySave(const SaveData& d) {
 
 void Game::grantPatchBuff() {
     // An empty save has no pet to carry it, and a vacated one gets its next egg fresh.
-    if (!pet_.creature) return;
-    pet_.armed.patchBuff = Deadline::in(lifetimeUptimeMs(), kPatchBuffMs);
+    if (!player_.pet.creature) return;
+    player_.pet.armed.patchBuff = Deadline::in(lifetimeUptimeMs(), kPatchBuffMs);
     char line[28];
     std::snprintf(line, sizeof line, "FRESH PATCH +%d%% POWER", kPatchBuffPowerPct);
     log_.push(LogEventType::ItemGained, line);

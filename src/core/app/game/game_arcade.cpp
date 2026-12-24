@@ -98,7 +98,7 @@ bool Game::arcadeCabinetOffered(int i) const {
     if (i < 0 || i >= arcadeGameCount()) return false;
     switch (arcadeGames()[i].unlock) {
         case ArcadeUnlock::Always: return true;
-        case ArcadeUnlock::QuotesSolved: return op_.tallies.quotesSolved() >=
+        case ArcadeUnlock::QuotesSolved: return player_.op.tallies.quotesSolved() >=
             kQuoteArcadeUnlockWins;
     }
     return true;
@@ -184,13 +184,14 @@ void Game::finishArcadeRun(bool won, int score, int scoreMax) {
     arcade_.reset();
     const ArcadeResult result = run.settled(won, score, scoreMax, arcadeBest(run.cabinet));
     arcadeScreen_.showResult(result);
-    op_.bits += result.bits;
-    pet_.model.setHappiness(pet_.model.happiness() + kArcadePlayHappy);   // clamps at the cap
+    player_.op.bits += result.bits;
+    // clamps at the cap
+    player_.pet.model.setHappiness(player_.pet.model.happiness() + kArcadePlayHappy);
 
     if (run.cabinet >= 0 && run.cabinet < kArcadeMaxCabinets) {
-        ++op_.tallies.arcadePlays[run.cabinet];
-        if (won) ++op_.tallies.arcadeWins[run.cabinet];
-        if (result.newBest) op_.tallies.arcadeBest[run.cabinet] = score;
+        ++player_.op.tallies.arcadePlays[run.cabinet];
+        if (won) ++player_.op.tallies.arcadeWins[run.cabinet];
+        if (result.newBest) player_.op.tallies.arcadeBest[run.cabinet] = score;
     }
     if (won) cueEmote(Emote::Tune);
     gainBond(BondSource::Games, kBondGameBp);

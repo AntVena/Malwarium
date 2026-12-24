@@ -54,7 +54,7 @@ bool Game::themeRowUnlocked(int row) const {
     if (t.source == ThemeSource::Start) return true;
     // Held at some point, not held NOW. The chip is a ROM that was read, so selling or
     // losing it cannot take the set back; see content_themes.h.
-    return t.earnedById && op_.shelves.itemCollected(t.earnedById);
+    return t.earnedById && player_.op.shelves.itemCollected(t.earnedById);
 }
 
 uint32_t Game::themesUnlockedMask() const {
@@ -88,7 +88,7 @@ void Game::setBrightness(int level) {
 }
 
 void Game::equipTitle(int sector) {
-    op_.world.equippedTitle = sector;
+    player_.op.world.equippedTitle = sector;
     markSaveDirty();
 }
 
@@ -103,8 +103,8 @@ bool Game::setHackerTag(const char* s) {
         const bool ok = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
         if (!ok) return false;
     }
-    std::strncpy(op_.hackerTag, s, sizeof(op_.hackerTag) - 1);
-    op_.hackerTag[sizeof(op_.hackerTag) - 1] = '\0';
+    std::strncpy(player_.op.hackerTag, s, sizeof(player_.op.hackerTag) - 1);
+    player_.op.hackerTag[sizeof(player_.op.hackerTag) - 1] = '\0';
     markSaveDirty();
     return true;
 }
@@ -121,15 +121,15 @@ bool Game::backgroundOwned(SceneId s) const {
             // the roster rather than recorded on the way past, so the answer keeps up
             // with the homes table: move a line's place and every operator who raised
             // that line already owns the new one.
-            for (const CreatureDef* c : op_.shelves.raisedCreatures)
+            for (const CreatureDef* c : player_.op.shelves.raisedCreatures)
                 if (sceneForCreature(*c) == s) return true;
             return false;
         case BackgroundSource::Clear:
             for (int a = 0; a < kAreaCount; ++a)
-                if (area(a).scene == s) return op_.world.sectorCleared[a];
+                if (area(a).scene == s) return player_.op.world.sectorCleared[a];
             return false;
         case BackgroundSource::Bracket:
-            return op_.tallies.tourneyWins >= b->rung;
+            return player_.op.tallies.tourneyWins >= b->rung;
         case BackgroundSource::Achieve:
             // The achievement bitset is already saved, so this is derived the same
             // way as the other three.
@@ -143,7 +143,7 @@ bool Game::setBackgroundPick(SceneId s) {
     // refused rather than clamped: quietly landing on a neighbouring background would
     // be the screen deciding where the operator lives.
     if (s != SceneId::None && !backgroundOwned(s)) return false;
-    op_.backgroundPick = s;
+    player_.op.backgroundPick = s;
     markSaveDirty();
     dirty_ = true;
     return true;

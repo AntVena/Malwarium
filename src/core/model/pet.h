@@ -1,5 +1,5 @@
 // pet.h: the Pet record (CONTRIBUTING, "Where state lives"). Everything about one
-// creature, grouped by how long it lasts. Game holds the active pet as Game::pet_; ARCH's
+// creature, grouped by how long it lasts. Game holds the active pet as Player::pet; ARCH's
 // rack holds stored pets as SaveStoredPet.
 //
 // The part a field sits in decides what moving the pet does to it: storing a pet on the

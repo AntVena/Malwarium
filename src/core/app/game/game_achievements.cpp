@@ -22,15 +22,15 @@ namespace mal {
 
 bool Game::hasAchievement(const char* id) const {
     const AchievementDef* d = achievementById(id);
-    return d && achBit(op_.reveals.achEarned, d->wire);
+    return d && achBit(player_.op.reveals.achEarned, d->wire);
 }
 
 void Game::unlockAchievement(const char* id) {
     const AchievementDef* d = achievementById(id);
     // An unknown id is a call site naming a row that no longer exists. Ignore it. The
     // native gate catches the typo, so a device in the field never crashes on it.
-    if (!d || achBit(op_.reveals.achEarned, d->wire)) return;   // unknown / already earned
-    setAchBit(op_.reveals.achEarned, d->wire);
+    if (!d || achBit(player_.op.reveals.achEarned, d->wire)) return;   // unknown / already earned
+    setAchBit(player_.op.reveals.achEarned, d->wire);
     cueEmote(Emote::Sparkle);
     applyAchievementRewards(*d);
     char line[kSaveTextCap];
@@ -56,19 +56,21 @@ void Game::applyAchievementRewards(const AchievementDef& d) {
             case AchievementReward::Kind::None:
                 break;
             case AchievementReward::Kind::Bits:
-                op_.bits += r.magnitude;
+                player_.op.bits += r.magnitude;
                 break;
             case AchievementReward::Kind::Item:
                 // Straight into the bag: a Commendation Cache is opened from the VAULT
                 // when the player chooses, so nothing here interrupts the player.
-                if (r.id && registry_.item(r.id)) inventory_.add(r.id, r.magnitude);
+                if (r.id && registry_.item(r.id)) player_.bag.add(r.id, r.magnitude);
                 break;
         }
     }
 }
 
 int Game::achValue(const AchievementDef& d) const {
-    return achievementProgress(d, {op_, pet_, registry_, static_cast<int>(peerLedger_.size())});
+    return achievementProgress(d,
+                               {player_.op, player_.pet, registry_,
+                                static_cast<int>(peerLedger_.size())});
 }
 
 void Game::sweepAchievements() {
@@ -86,7 +88,8 @@ void Game::sweepAchievements() {
     for (int i = 0; i < kAchievementCount; ++i) {
         const AchievementDef& d = kAchievements[i];
         if (d.series == AchSeries::Event) continue;      // fired at its own site
-        if (achBit(op_.reveals.achEarned, d.wire)) continue;        // already earned: skip the work
+        if (achBit(player_.op.reveals.achEarned,
+                   d.wire)) continue;        // already earned: skip the work
         const int goal = achievementGoal(d);
         if (goal <= 0) continue;                          // kGoalAll on an unbounded series
         const bool sameAsMemo = memoValid && d.series == memoSeries &&
@@ -106,7 +109,8 @@ int Game::achPendingNotify() const {
     int n = 0;
     for (int i = 0; i < kAchievementCount; ++i) {
         const AchievementDef& d = kAchievements[i];
-        if (achBit(op_.reveals.achEarned, d.wire) && !achBit(op_.reveals.achNotified, d.wire)) ++n;
+        if (achBit(player_.op.reveals.achEarned, d.wire) && !achBit(player_.op.reveals.achNotified,
+                                                                    d.wire)) ++n;
     }
     return n;
 }
@@ -136,7 +140,7 @@ bool Game::achBannerHeld() const {
 
 void Game::dismissAchievementBanner() {
     if (!achBanner_.showing()) return;
-    setAchBit(op_.reveals.achNotified, achBanner_.wire());
+    setAchBit(player_.op.reveals.achNotified, achBanner_.wire());
     achBanner_.clear();
     markSaveDirty();
     dirty_ = true;
@@ -152,10 +156,10 @@ void Game::tickAchievementBanner() {
     if (achBanner_.showing() && achBanner_.expired(nowMs_) && !achBannerHeld()) {
         if (achBanner_.count() > 1) {
             for (int i = 0; i < kAchievementCount; ++i)
-                if (achBit(op_.reveals.achEarned, kAchievements[i].wire))
-                    setAchBit(op_.reveals.achNotified, kAchievements[i].wire);
+                if (achBit(player_.op.reveals.achEarned, kAchievements[i].wire))
+                    setAchBit(player_.op.reveals.achNotified, kAchievements[i].wire);
         } else {
-            setAchBit(op_.reveals.achNotified, achBanner_.wire());
+            setAchBit(player_.op.reveals.achNotified, achBanner_.wire());
         }
         achBanner_.clear();
         markSaveDirty();
@@ -172,7 +176,8 @@ void Game::tickAchievementBanner() {
     // Under the threshold they are announced properly, by name, one after another.
     for (int i = 0; i < kAchievementCount; ++i) {
         const AchievementDef& d = kAchievements[i];
-        if (achBit(op_.reveals.achEarned, d.wire) && !achBit(op_.reveals.achNotified, d.wire)) {
+        if (achBit(player_.op.reveals.achEarned, d.wire) && !achBit(player_.op.reveals.achNotified,
+                                                                    d.wire)) {
             achBanner_.compose(d.wire, pending > kAchBannerBurstMax ? pending : 1);
             break;
         }

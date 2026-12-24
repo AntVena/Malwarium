@@ -17,8 +17,8 @@ void Game::addCareMistakeShielded(int n) {
     // The single DRY seam for Game-level POSITIVE care mistakes. If a Restore-Point
     // shield is armed, the next positive increment is BLOCKED and the shield consumed;
     // negative adjustments (e.g. Yubi-Cookie's −1) pass through untouched.
-    if (n > 0 && pet_.grants.shieldActive) {
-        pet_.grants.shieldActive = false;   // consume the shield, block this one mistake
+    if (n > 0 && player_.pet.grants.shieldActive) {
+        player_.pet.grants.shieldActive = false;   // consume the shield, block this one mistake
         markSaveDirty();
         return;
     }
@@ -26,7 +26,7 @@ void Game::addCareMistakeShielded(int n) {
         away_.errors += n;
         cueEmote(Emote::Cross);
     }
-    pet_.model.addCareMistake(n);
+    player_.pet.model.addCareMistake(n);
 }
 
 // --- Lockout ---------------------------------------------------------------
@@ -41,10 +41,10 @@ void Game::fireLockout() {
     // A crisis modal preempts AND cancels explore-mode: the streak resets. It also drops
     // what the pet armed for its next dive.
     walk_.end();
-    pet_.armed.nextDive = DiveArming{};
-    pet_.armed.lockoutActive = true;
-    pet_.armed.lockout = Deadline::in(nowMs_, kLockoutDurationMs);
-    pet_.armed.lockoutReminded = false;
+    player_.pet.armed.nextDive = DiveArming{};
+    player_.pet.armed.lockoutActive = true;
+    player_.pet.armed.lockout = Deadline::in(nowMs_, kLockoutDurationMs);
+    player_.pet.armed.lockoutReminded = false;
     playSound(Sound::Lockout);
     lockoutScreen_.open(*this);
     show(Nav::ModalLockout);
@@ -53,12 +53,12 @@ void Game::fireLockout() {
 void Game::expireLockout() {
     ++away_.missed;
     addCareMistakeShielded(kLockoutExpiryMistakes);
-    pet_.model.setHappiness(pet_.model.happiness() - kLockoutHappyPenalty);
-    pet_.model.setHunger(kLockoutRecoveryHunger);
+    player_.pet.model.setHappiness(player_.pet.model.happiness() - kLockoutHappyPenalty);
+    player_.pet.model.setHunger(kLockoutRecoveryHunger);
     char buf[28];
     std::snprintf(buf, sizeof(buf), "HAPPY -%d EXPIRED", kLockoutHappyPenalty);
     log_.push(LogEventType::CareMistake, buf);
-    pet_.armed.lockoutActive = false;
+    player_.pet.armed.lockoutActive = false;
     show(Nav::Idle);
     stat_.reset();
     markSaveDirty();
@@ -69,21 +69,21 @@ void Game::resolveLockout() {
     // pay-Bits / item-use). Every call site funnels through here, never through
     // expireLockout()'s failure path.
     unlockAchievement(ach::kSurvivedLockout);
-    pet_.armed.lockoutActive = false;
-    if (pet_.model.hunger() == 0) pet_.model.setHunger(kLockoutRecoveryHunger);
+    player_.pet.armed.lockoutActive = false;
+    if (player_.pet.model.hunger() == 0) player_.pet.model.setHunger(kLockoutRecoveryHunger);
     show(Nav::Idle);
     stat_.reset();
     markSaveDirty();
 }
 
 uint32_t Game::lockoutMsLeft() const {
-    return pet_.armed.lockout.leftMs(nowMs_);
+    return player_.pet.armed.lockout.leftMs(nowMs_);
 }
 
-bool Game::canPayLockout() const { return op_.canAfford(kLockoutBitsCost); }
+bool Game::canPayLockout() const { return player_.op.canAfford(kLockoutBitsCost); }
 
 void Game::payLockout() {
-    if (!op_.spend(kLockoutBitsCost)) return;
+    if (!player_.op.spend(kLockoutBitsCost)) return;
     resolveLockout();
 }
 
@@ -122,7 +122,7 @@ void Game::startHatch() {
     const auto lines = availableEggLines();   // only UNLOCKED lines (Phishing gates on DEEPWEB_DEPTH_8)
     if (lines.size() > 1) {
         installPet(nullptr);         // empty save while choosing (no egg laid yet)
-        pet_.line = nullptr;
+        player_.pet.line = nullptr;
         lineSelect_.open();
         show(Nav::ModalLineSelect);
         return;
@@ -142,19 +142,20 @@ void Game::layEgg(const EggLineDef* line) {
     // line's moves. Installed mods are per-pet hardware, so an egg starts with none,
     // except the device's first egg, which keeps the sample mods Game() and resetToHatch
     // install. The spare pool is the player's and is untouched.
-    pet_ = Pet::laid(line, MoveLoadout::startingForLine(registry_, line ? line->id : nullptr),
-                     op_.petsRaised > 0 ? ModSlots{} : pet_.mods, nowMs_);
+    player_.pet = Pet::laid(line,
+                            MoveLoadout::startingForLine(registry_, line ? line->id : nullptr),
+                     player_.op.petsRaised > 0 ? ModSlots{} : player_.pet.mods, nowMs_);
     installPet(registry_.creature(line ? line->eggCreatureId : "cryptoshell"));
     lastModelMs_ = nowMs_;
     // lifetime egg count; this pet's generation = its ordinal
-    ++op_.petsRaised;
-    pet_.generation = op_.petsRaised;
-    // The generation ladder is swept off op_.petsRaised (AchSeries::PetsRaised), so
+    ++player_.op.petsRaised;
+    player_.pet.generation = player_.op.petsRaised;
+    // The generation ladder is swept off player_.op.petsRaised (AchSeries::PetsRaised), so
     // incrementing it here is the trigger, and it fires when the new egg is laid without
     // waiting for the hatch.
     show(Nav::Idle);
     persistSave();                       // a laid egg survives an immediate reboot
-    startHatchGame(pet_.line);          // some lines play for the hatch bonus right now
+    startHatchGame(player_.pet.line);          // some lines play for the hatch bonus right now
 }
 
 void Game::startHatchGame(const EggLineDef* line) {
@@ -178,7 +179,7 @@ void Game::startHatchGame(const EggLineDef* line) {
             // Rounded up, so a clock that isn't a whole number of minutes still has
             // to be finished rather than merely reached.
             startIsolation(static_cast<int>(
-                (pet_.bootHatchRemainMs + kIsolationDotMs - 1) / kIsolationDotMs));
+                (player_.pet.bootHatchRemainMs + kIsolationDotMs - 1) / kIsolationDotMs));
             break;
         case HatchGame::Chroma:
             // The board as shipped: the window shrinks round by round and the water
@@ -203,8 +204,9 @@ void Game::startHatchGame(const EggLineDef* line) {
 }
 
 void Game::accelerateEggHatch(uint32_t ms) {
-    if (!pet_.inEggPhase()) return;
-    pet_.bootHatchRemainMs = pet_.bootHatchRemainMs > ms ? pet_.bootHatchRemainMs - ms : 0;
+    if (!player_.pet.inEggPhase()) return;
+    uint32_t& left = player_.pet.bootHatchRemainMs;
+    left = left > ms ? left - ms : 0;
     // Reaching 0 by acceleration auto-hatches on the next tick (see update()); we
     // don't force the modal here so a walk/network step never yanks the screen away.
 }
@@ -235,47 +237,47 @@ void Game::completeHatch() {
     // sprite, so revealing the shell would look unhatched. Target = a RANDOM Process
     // from the egg line's pool (rollHatchProcess), so the same egg can hatch
     // different species.
-    const CreatureDef* egg = registry_.creature(pet_.line ? pet_.line->eggCreatureId
+    const CreatureDef* egg = registry_.creature(player_.pet.line ? player_.pet.line->eggCreatureId
                                                            : "cryptoshell");
-    const CreatureDef* next = rollHatchProcess(pet_.line);
+    const CreatureDef* next = rollHatchProcess(player_.pet.line);
     installPet(next ? next : egg); // fall back to the egg if content is missing
-    pet_.model = PetModel();          // fresh Process vitals (unfreeze the raising loop)
-    pet_.defragCount = 0;             // a brand-new pet has never been defragged
+    player_.pet.model = PetModel();          // fresh Process vitals (unfreeze the raising loop)
+    player_.pet.defragCount = 0;             // a brand-new pet has never been defragged
     stampSlotKinds();             // lock this pet's newly-unlocked slot(s)
     // The Game constructor pre-equips slot 1 with a Defend move (MoveLoadout::
     // starting()) before any creature has stamped a kind onto it. This is the
     // first stamp slot 1 ever gets, so validate now rather than carry a possible
     // mismatch silently into the raise.
     enforceSlotKindInvariant();
-    pet_.bootHatchRemainMs = 0;       // no longer an egg
+    player_.pet.bootHatchRemainMs = 0;       // no longer an egg
     // The device's first pet hatches into the Caution band (kStartFragmentation), so
     // MAINT's "!" invites a defrag from its first minute, and a QUICK one can fail into
     // a care ERROR before the player knows what one is. One Defrag Tool makes that first
     // defrag a sure thing; MAINT lists it as the GUARANTEED row, one press of A away.
-    if (op_.petsRaised == 1) {
-        inventory_.add(kDefragToolId, 1);
+    if (player_.op.petsRaised == 1) {
+        player_.bag.add(kDefragToolId, 1);
         log_.push(LogEventType::ItemGained, "GOT A DEFRAG TOOL");
     }
     lastModelMs_ = nowMs_;        // post-hatch decay starts now (no jump)
-    pet_.stageEnteredMs = nowMs_;     // Process in-stage clock starts at hatch
-    away_.hatched = pet_.creature;
+    player_.pet.stageEnteredMs = nowMs_;     // Process in-stage clock starts at hatch
+    away_.hatched = player_.pet.creature;
     show(Nav::Idle);
     playSound(Sound::Hatch);
     persistSave();                // a freshly hatched pet survives an immediate reboot
 }
 
 const SpriteData* Game::hatchEggSprite() const {
-    if (!pet_.line) return nullptr;
-    const CreatureDef* egg = registry_.creature(pet_.line->eggCreatureId);
+    if (!player_.pet.line) return nullptr;
+    const CreatureDef* egg = registry_.creature(player_.pet.line->eggCreatureId);
     return egg ? registry_.creatureSprite(*egg) : nullptr;
 }
 
 CareBranch Game::effectiveCareBranch() const {
     // A Dying pet has no branch: 5/5 is Critical System Failure, which no USB
     // overrides. Everything else answers to whatever is in the override slot.
-    const CareBranch earned = pet_.model.careBranch();
+    const CareBranch earned = player_.pet.model.careBranch();
     if (earned == CareBranch::Dying) return earned;
-    switch (pet_.usb.branch) {
+    switch (player_.pet.usb.branch) {
         case BranchOverride::Good: return CareBranch::Good;
         case BranchOverride::Bad:  return CareBranch::Bad;
         case BranchOverride::None: break;
@@ -284,7 +286,7 @@ CareBranch Game::effectiveCareBranch() const {
 }
 
 const char* Game::evolutionTargetId() const {
-    if (!pet_.creature) return nullptr;
+    if (!player_.pet.creature) return nullptr;
     // Script->Daemon: a weighted pool for this care-branch, when the Script has one.
     // 0-2 mistakes -> Good, 3-4 -> Bad; 5/5 (Dying) never reaches here (evolveEligible
     // gates it out -> Critical System Failure). Single-entry pools today, so the pick
@@ -295,14 +297,15 @@ const char* Game::evolutionTargetId() const {
     const CreatureBranch branch = effectiveCareBranch() == CareBranch::Bad
                                       ? CreatureBranch::Bad
                                       : CreatureBranch::Good;
-    if (const DaemonPoolDef* pool = registry_.daemonPool(pet_.creature->id, branch)) {
+    if (const DaemonPoolDef* pool = registry_.daemonPool(player_.pet.creature->id, branch)) {
         if (pool->count > 0) return pool->entries[0].daemonId;
     }
     // Everything else is on the creature's own row: a care branch when it defines
     // both successors, otherwise the linear hop (null at a terminus).
-    if (pet_.creature->evolvesToGoodId && pet_.creature->evolvesToBadId)
-        return branch == CreatureBranch::Bad ? pet_.creature->evolvesToBadId : pet_.creature->evolvesToGoodId;
-    return pet_.creature->evolvesToId;
+    if (player_.pet.creature->evolvesToGoodId && player_.pet.creature->evolvesToBadId)
+        return branch == CreatureBranch::Bad ? player_.pet.creature->evolvesToBadId
+            : player_.pet.creature->evolvesToGoodId;
+    return player_.pet.creature->evolvesToId;
 }
 
 namespace {
@@ -326,9 +329,9 @@ uint32_t Game::evolveDwellMs() const {
     // Nothing overflows: the longest stage is 32h, the deepest soak x8 (the Hypervisor-USB,
     // items/rare_kit.h), doubled on a Script = x16, so 512h in ms. Under half of what a
     // u32 holds.
-    const Stage stage = pet_.creature ? pet_.creature->stage : Stage::Process;
+    const Stage stage = player_.pet.creature ? player_.pet.creature->stage : Stage::Process;
     const uint32_t base = evolveStageDurationMs(stage);
-    const int factor = pet_.usb.soakFactor < 1 ? 1 : pet_.usb.soakFactor;
+    const int factor = player_.pet.usb.soakFactor < 1 ? 1 : player_.pet.usb.soakFactor;
     const int scale = (factor > 1 && stage == Stage::Script) ? 2 * factor : factor;
     return base * static_cast<uint32_t>(scale);
 }
@@ -341,33 +344,34 @@ bool Game::evolveEligible() const {
     // egg never takes the normal Boot->Process boundary: the Decryption Hatch is
     // that transition, so completeHatch owns it; the egg-at-idle incubation clock,
     // not time-in-stage, gates it.
-    if (pet_.inEggPhase()) return false;
+    if (player_.pet.inEggPhase()) return false;
     // A Halt-USB in the port blocks the boundary entirely, which parks a pet at its
     // stage. Checked before the clock, because a held pet's clock is not the reason it
     // isn't evolving.
-    if (pet_.usb.hold) return false;
+    if (player_.pet.usb.hold) return false;
     const char* next = evolutionTargetId();
     if (!next || !registry_.creature(next)) return false;      // terminus / unknown
-    if (pet_.model.careMistakes() >= kCareDying) return false;
-    return nowMs_ - pet_.stageEnteredMs >= evolveDwellMs();          // time-in-stage gate
+    if (player_.pet.model.careMistakes() >= kCareDying) return false;
+    return nowMs_ - player_.pet.stageEnteredMs >= evolveDwellMs();          // time-in-stage gate
 }
 
 bool Game::hasNextEvolution() const {
-    if (pet_.inEggPhase()) return true;                    // the hatch is the next boundary
+    if (player_.pet.inEggPhase()) return true;                    // the hatch is the next boundary
     // A held pet has no next boundary for as long as the hold is in, so STAT's EVOLVE
     // row reads MAX, as it does at a terminus. WHY it reads MAX is on the BUFFS page and
     // on the habitat's armed-buff strip, which is where every other armed state already
     // explains itself.
-    if (pet_.usb.hold) return false;
+    if (player_.pet.usb.hold) return false;
     const char* next = evolutionTargetId();
     return next && registry_.creature(next);          // false at a Daemon terminus
 }
 
 uint32_t Game::evolveRemainMs() const {
-    if (pet_.inEggPhase()) return pet_.bootHatchRemainMs;       // egg -> hatch countdown
+    // egg -> hatch countdown
+    if (player_.pet.inEggPhase()) return player_.pet.bootHatchRemainMs;
     if (!hasNextEvolution()) return 0;                 // terminus: nothing left
     const uint32_t duration = evolveDwellMs();
-    const uint32_t elapsed = nowMs_ - pet_.stageEnteredMs;
+    const uint32_t elapsed = nowMs_ - player_.pet.stageEnteredMs;
     return elapsed >= duration ? 0 : duration - elapsed;
 }
 
@@ -388,28 +392,29 @@ void Game::fireEvolution() {
     // fireEvolution at all, and a row that must not divert says so by leaving
     // evolvesToTrojanId null.
     //
-    // An armed Ambig-USB (pet_.armed.trojanDivert, save v28) skips the roll and guarantees
+    // An armed Ambig-USB (player_.pet.armed.trojanDivert, save v28) skips the roll and guarantees
     // the divert instead; consumed here either way, even if there's no divert target
     // to trigger (the flag doesn't linger onto the pet's next lifecycle).
-    if (pet_.creature) {
-        const bool forced = pet_.armed.trojanDivert;
-        pet_.armed.trojanDivert = false;
-        if (pet_.creature->evolvesToTrojanId) {
+    if (player_.pet.creature) {
+        const bool forced = player_.pet.armed.trojanDivert;
+        player_.pet.armed.trojanDivert = false;
+        if (player_.pet.creature->evolvesToTrojanId) {
             const bool rolled = rollD100() < kTrojanDivertPct;
             if (forced || rolled) {
                 // A divert that lands on a Daemon is a BRANCH, read off the same care
                 // budget the normal Script->Daemon hop reads (evolutionTargetId). The
                 // divert takes the pet's line away from it; it does not also take away
                 // the one thing the player spent the whole stage deciding.
-                const char* to = pet_.creature->evolvesToTrojanId;
-                if (pet_.creature->evolvesToTrojanBadId && effectiveCareBranch() == CareBranch::Bad)
-                    to = pet_.creature->evolvesToTrojanBadId;
+                const char* to = player_.pet.creature->evolvesToTrojanId;
+                if (player_.pet.creature->evolvesToTrojanBadId &&
+                    effectiveCareBranch() == CareBranch::Bad)
+                    to = player_.pet.creature->evolvesToTrojanBadId;
                 if (const CreatureDef* t = registry_.creature(to))
                     next = t;
             }
         }
     }
-    evolve_.open(next);         // pet_.creature holds the OLD sprite through the cinematic
+    evolve_.open(next);         // player_.pet.creature holds the OLD sprite through the cinematic
     show(Nav::ModalEvolve);
     playSound(Sound::Evolve);
 }
@@ -417,7 +422,7 @@ void Game::fireEvolution() {
 void Game::completeEvolution(const CreatureDef* to) {
     if (to) away_.evolved = to;
     if (to) {
-        // 'Pedia achievements, evaluated BEFORE the swap: pet_.model still holds the care
+        // 'Pedia achievements, evaluated BEFORE the swap: player_.pet.model still holds the care
         // budget that decided which branch fired. The branch not taken is not marked
         // seen: seen means faced in combat (Game::markCreatureSeen), and the evolution
         // cinematic's sibling was never fought. Flawless reads the raw mistake count, so
@@ -425,7 +430,7 @@ void Game::completeEvolution(const CreatureDef* to) {
         // out, so it reads effectiveCareBranch(): a pet that ended up on the bad line
         // went rogue whether a Bad-USB steered it there or five months of neglect did.
         if (to->stage == Stage::Daemon) {
-            if (pet_.model.careMistakes() == 0) unlockAchievement(ach::kFlawlessRun);
+            if (player_.pet.model.careMistakes() == 0) unlockAchievement(ach::kFlawlessRun);
             if (effectiveCareBranch() == CareBranch::Bad)
                 unlockAchievement(ach::kGoneRogue);
         }
@@ -433,15 +438,15 @@ void Game::completeEvolution(const CreatureDef* to) {
         // its old line's moves no longer apply, so re-seed the loadout to the new line's
         // kit and let the new creature's slot layout govern (reset + re-stamp). The first
         // Trojan divert unlocks the family.
-        const char* oldLine = pet_.creature ? pet_.creature->line : nullptr;
+        const char* oldLine = player_.pet.creature ? player_.pet.creature->line : nullptr;
         const char* newLine = to->line;
         const bool lineChanged =
             (oldLine == nullptr) != (newLine == nullptr) ||
             (oldLine && newLine && std::strcmp(oldLine, newLine) != 0);
         installPet(to);   // commit the swap; the stage indicator advances
         if (lineChanged) {
-            pet_.moves = MoveLoadout::startingForLine(registry_, pet_.creature->line);
-            for (SlotKind& k : pet_.slotKinds) k = SlotKind::Unset;
+            player_.pet.moves = MoveLoadout::startingForLine(registry_, player_.pet.creature->line);
+            for (SlotKind& k : player_.pet.slotKinds) k = SlotKind::Unset;
             stampSlotKinds();
             enforceSlotKindInvariant();
             // Arriving on a line can be an achievement in its own right, and the line's
@@ -457,11 +462,12 @@ void Game::completeEvolution(const CreatureDef* to) {
     // because the achievements above still had to see which branch fired; the soak is
     // consumed here too, so the next stage counts down at its own pace and pays its own
     // XP. Both are per-pet state and clear again on a new egg (layEgg).
-    pet_.usb.branch = BranchOverride::None;
-    pet_.usb.soakFactor = 1;
+    player_.pet.usb.branch = BranchOverride::None;
+    player_.pet.usb.soakFactor = 1;
     // The hold is deliberately NOT cleared here: it is the one device a boundary never
     // reaches, so reaching one means it was never in.
-    pet_.stageEnteredMs = nowMs_;          // restart the in-stage clock for the next boundary
+    // restart the in-stage clock for the next boundary
+    player_.pet.stageEnteredMs = nowMs_;
     stampSlotKinds();                  // lock this pet's newly-unlocked slot(s)
     show(Nav::Idle);
     persistSave();                     // a structural change: persist immediately
@@ -476,11 +482,12 @@ void Game::forceEvolution() {
 // --- Move-slot rework: per-pet Attack/Defend slot typing -------------
 
 void Game::stampSlotKinds() {
-    if (!pet_.creature) return;
-    const int unlocked = MoveLoadout::slotsForStage(pet_.creature->stage);
+    if (!player_.pet.creature) return;
+    const int unlocked = MoveLoadout::slotsForStage(player_.pet.creature->stage);
     for (int i = 0; i < unlocked && i < kMaxMoveSlots; ++i) {
-        if (pet_.slotKinds[i] != SlotKind::Unset) continue;   // locked in, never rewritten
-        pet_.slotKinds[i] = pet_.creature->slotKinds[i] == MoveKind::Defend ? SlotKind::Defend
+        if (player_.pet.slotKinds[i] != SlotKind::Unset) continue;   // locked in, never rewritten
+        player_.pet.slotKinds[i] = player_.pet.creature->slotKinds[i] == MoveKind::Defend
+            ? SlotKind::Defend
                                                                 : SlotKind::Attack;
     }
     // A pet always fights with everything it's earned: an unlocked slot that's
@@ -491,28 +498,28 @@ void Game::stampSlotKinds() {
     // on the generic Quick Jab. Walked in slot order, live-checking slotOf() as it
     // goes, so two empty same-kind slots never both grab the same move.
     for (int i = 0; i < unlocked && i < kMaxMoveSlots; ++i) {
-        if (pet_.moves.equipped(i) || pet_.slotKinds[i] == SlotKind::Unset) continue;
+        if (player_.pet.moves.equipped(i) || player_.pet.slotKinds[i] == SlotKind::Unset) continue;
         const MoveDef::Kind kind = slotRequiredKind(i);
         for (const MoveDef* m : registry_.allMoves()) {
-            if (!pet_.moves.owns(m->id) || m->kind != kind) continue;
-            if (pet_.moves.isInnate(m->id)) continue;       // not slottable (equip refuses)
-            if (!moveUnlockedAtStage(*m, pet_.creature->stage)) continue;
-            if (!moveAllowedForLine(*m, pet_.creature->line)) continue;
-            if (pet_.moves.slotOf(m->id) >= 0) continue;    // already filling another slot
-            pet_.moves.equip(i, m->id);
+            if (!player_.pet.moves.owns(m->id) || m->kind != kind) continue;
+            if (player_.pet.moves.isInnate(m->id)) continue;       // not slottable (equip refuses)
+            if (!moveUnlockedAtStage(*m, player_.pet.creature->stage)) continue;
+            if (!moveAllowedForLine(*m, player_.pet.creature->line)) continue;
+            if (player_.pet.moves.slotOf(m->id) >= 0) continue;    // already filling another slot
+            player_.pet.moves.equip(i, m->id);
             break;
         }
     }
 }
 
 void Game::enforceSlotKindInvariant() {
-    if (!pet_.creature) return;
-    const int unlocked = MoveLoadout::slotsForStage(pet_.creature->stage);
+    if (!player_.pet.creature) return;
+    const int unlocked = MoveLoadout::slotsForStage(player_.pet.creature->stage);
     for (int i = 0; i < unlocked && i < kMaxMoveSlots; ++i) {
-        const char* id = pet_.moves.equipped(i);
+        const char* id = player_.pet.moves.equipped(i);
         if (!id) continue;
         const MoveDef* m = registry_.move(id);
-        if (m && m->kind != slotRequiredKind(i)) pet_.moves.unequip(i);
+        if (m && m->kind != slotRequiredKind(i)) player_.pet.moves.unequip(i);
     }
 }
 
@@ -523,10 +530,10 @@ void Game::fireCSF() {
     // priority, so it clears any lower-priority modal state it preempts,
     // including explore-mode.
     walk_.end();
-    pet_.armed.nextDive = DiveArming{};
-    pet_.armed.lockoutActive = false;
+    player_.pet.armed.nextDive = DiveArming{};
+    player_.pet.armed.lockoutActive = false;
     evolve_ = EvolveScreen{};
-    pet_.dying.reset();
+    player_.pet.dying.reset();
     csf_.open();
     show(Nav::ModalCSF);
     playSound(Sound::PetLost);
@@ -536,15 +543,15 @@ void Game::acknowledgeCSF() {
     // The pet becomes a permanent [CORRUPTED] ARCH record (greyed, NO rack slot,
     // ) and the active save is vacated -> the Decryption Hatch. Not
     // logged in v1; the record is the lasting trace.
-    if (pet_.creature) {
+    if (player_.pet.creature) {
         SaveRecord rec;
-        std::strncpy(rec.id, pet_.creature->id, kSaveIdCap - 1);
+        std::strncpy(rec.id, player_.pet.creature->id, kSaveIdCap - 1);
         rec.status = static_cast<uint8_t>(RecordStatus::Corrupted);
-        rec.generation = pet_.generation;
-        op_.arch.records.push_back(rec);
+        rec.generation = player_.pet.generation;
+        player_.op.arch.records.push_back(rec);
     }
-    pet_.dying.reset();
-    startHatch();      // pet_.creature = nullptr -> line-select, then a fresh egg
+    player_.pet.dying.reset();
+    startHatch();      // player_.pet.creature = nullptr -> line-select, then a fresh egg
     persistSave();     // the record + vacated active survive an immediate reboot
 }
 

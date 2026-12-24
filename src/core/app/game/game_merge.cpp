@@ -15,7 +15,7 @@
 
 namespace mal {
 
-bool Game::recipeOwned(int recipeIndex) const { return op_.rig.recipeOwned(recipeIndex); }
+bool Game::recipeOwned(int recipeIndex) const { return player_.op.rig.recipeOwned(recipeIndex); }
 
 // Ownership asked the way anything OUTSIDE the engine has to ask it: by the dish. A caller
 // that can see kMergeRecipes has the index; one that can only see item ids (the 'Pedia
@@ -25,7 +25,7 @@ bool Game::recipeKnown(const char* outputId) const {
 }
 
 void Game::grantRecipe(int recipeIndex) {
-    if (!op_.rig.grantRecipe(recipeIndex)) return;   // already known: nothing to write
+    if (!player_.op.rig.grantRecipe(recipeIndex)) return;   // already known: nothing to write
     markSaveDirty();
     dirty_ = true;
 }
@@ -40,24 +40,24 @@ bool Game::recipeGrantable(int recipeIndex) const {
     if (recipeOwned(recipeIndex)) return false;
     if (!mergeHubUnlocked()) return false;
     for (const char* need : kMergeRecipes[recipeIndex].requiresItems)
-        if (need && !op_.shelves.itemCollected(need)) return false;
+        if (need && !player_.op.shelves.itemCollected(need)) return false;
     return true;
 }
 
 bool Game::recipeCraftable(int recipeIndex) const {
     if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
     return recipeOwned(recipeIndex) &&
-           recipeStock(inventory_, kMergeRecipes[recipeIndex]).complete();
+           recipeStock(player_.bag, kMergeRecipes[recipeIndex]).complete();
 }
 
 void Game::craftRecipe(int recipeIndex) {
     if (!recipeCraftable(recipeIndex)) return;
     const MergeRecipe& r = kMergeRecipes[recipeIndex];
     for (const RecipeInput& in : r.inputs)
-        if (in.id) inventory_.remove(in.id, in.qty);
-    inventory_.add(r.outputId, r.outputQty);
+        if (in.id) player_.bag.remove(in.id, in.qty);
+    player_.bag.add(r.outputId, r.outputQty);
     sweepCollectedItems();   // a crafted dish counts as met right away, not next tick
-    ++op_.tallies.mergesCooked;         // the lifetime stove tally (save v56)
+    ++player_.op.tallies.mergesCooked;         // the lifetime stove tally (save v56)
     log_.push(LogEventType::ItemUsed, r.logText);
     markSaveDirty();
     dirty_ = true;

@@ -39,13 +39,13 @@ void Game::setLinkMode(LinkMode m) {
 void Game::buildPeerHello(PeerHello* out) const {
     if (!out) return;
     PeerHello h;
-    std::strncpy(h.tag, op_.hackerTag, sizeof(h.tag) - 1);
+    std::strncpy(h.tag, player_.op.hackerTag, sizeof(h.tag) - 1);
 
     // An operator with no pet yet (a fresh device on the Hatch screen) broadcasts an
     // empty species: the row reads "no pet".
-    if (pet_.creature) {
-        std::strncpy(h.petName, pet_.creature->displayName, sizeof(h.petName) - 1);
-        h.stage = static_cast<uint8_t>(pet_.creature->stage);
+    if (player_.pet.creature) {
+        std::strncpy(h.petName, player_.pet.creature->displayName, sizeof(h.petName) - 1);
+        h.stage = static_cast<uint8_t>(player_.pet.creature->stage);
     }
 
     if (const CrewDef* c = activeCrew()) {
@@ -55,7 +55,7 @@ void Game::buildPeerHello(PeerHello* out) const {
 
     // Rank is unbounded in the model but one byte on the wire; clamping beats
     // wrapping a rank-260 operator back to 4.
-    h.rank = static_cast<uint8_t>(std::min(op_.hackerRank, 255));
+    h.rank = static_cast<uint8_t>(std::min(player_.op.hackerRank, 255));
 
     if (flag_ && auditCapture_.broadcasting()) {
         h.flagNonce = flag_->nonce;

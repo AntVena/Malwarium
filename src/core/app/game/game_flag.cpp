@@ -39,11 +39,11 @@ void Game::openFlag(uint64_t bssid, FlagSource source) {
 void Game::bankFlag(FlagHeld held) {
     if (!flag_) return;
     const bool bonus = held == FlagHeld::WholeWindow;
-    ++op_.cant.handshakesSeen;
+    ++player_.op.cant.handshakesSeen;
     if (flag_->source == FlagSource::Elsewhere) handshakeLedger_.insert(flag_->bssid);
     log_.push(LogEventType::ItemGained, bonus ? "FLAG HELD" : "FLAG BANKED");
     if (bonus) {
-        ++op_.tallies.flagsHeld;
+        ++player_.op.tallies.flagsHeld;
         takeFoundCache(rollHandshakeCaptureCacheId(rollD100()));
     }
     flag_.reset();
@@ -76,8 +76,8 @@ bool Game::peerFlagOpen(uint64_t key, uint64_t* bssid) const {
     if (!h || !h->hasFlag()) return false;
     // Home needs neither capture mode nor a scan: anyone may defend their own network.
     if (homeFlagHeld(*h)) {
-        if (op_.cant.flagLocked(op_.homeNetworkKey, lifetimeUptimeMs())) return false;
-        if (bssid) *bssid = op_.homeNetworkKey;
+        if (player_.op.cant.flagLocked(player_.op.homeNetworkKey, lifetimeUptimeMs())) return false;
+        if (bssid) *bssid = player_.op.homeNetworkKey;
         return true;
     }
     if (!auditCapture_.enabled()) return false;
@@ -85,7 +85,7 @@ bool Game::peerFlagOpen(uint64_t key, uint64_t* bssid) const {
     const int n = networkSightings_.inRange(nets, kNetVisibleCap, nowMs_);
     for (int i = 0; i < n; ++i) {
         if (flagDigest(nets[i]->key, h->flagNonce) != h->flagDigest) continue;
-        if (op_.cant.flagLocked(nets[i]->key, lifetimeUptimeMs())) return false;
+        if (player_.op.cant.flagLocked(nets[i]->key, lifetimeUptimeMs())) return false;
         if (bssid) *bssid = nets[i]->key;
         return true;
     }
@@ -93,12 +93,12 @@ bool Game::peerFlagOpen(uint64_t key, uint64_t* bssid) const {
 }
 
 bool Game::homeFlagHeld(const PeerHello& h) const {
-    return op_.hasHomeNetwork() && h.hasFlag() &&
-           flagDigest(op_.homeNetworkKey, h.flagNonce) == h.flagDigest;
+    return player_.op.hasHomeNetwork() && h.hasFlag() &&
+           flagDigest(player_.op.homeNetworkKey, h.flagNonce) == h.flagDigest;
 }
 
 void Game::homeWatchTick() {
-    if (settings_.link == LinkMode::Off || !op_.hasHomeNetwork()) {
+    if (settings_.link == LinkMode::Off || !player_.op.hasHomeNetwork()) {
         linkWatch_ = LinkWatch{};
         homeFlag_.reset();
         return;
@@ -113,7 +113,8 @@ void Game::homeWatchTick() {
     hearHomeFlag();
     if (homeFlag_ && homeFlag_->nonce != shown) announceHomeFlag();
     // Taken back, or lost trying: either way there is nothing left to call the operator to.
-    if (homeFlag_ && (flag_ || op_.cant.flagLocked(op_.homeNetworkKey, lifetimeUptimeMs())))
+    if (homeFlag_ && (flag_ || player_.op.cant.flagLocked(player_.op.homeNetworkKey,
+                                                          lifetimeUptimeMs())))
         homeFlag_.reset();
     if ((homeFlag_ ? homeFlag_->nonce : 0) != shown) dirty_ = true;
 }
@@ -134,7 +135,7 @@ void Game::hearHomeFlag() {
         const Deadline ends = Deadline::in(near[i]->lastSeenMs, h.flagSecs * 1000u);
         if (!homeFlagHeld(h) || !ends.pending(nowMs_)) continue;
         linkWatch_.notePlay(nowMs_);
-        if (!peerFlagOpen(near[i]->key, nullptr) || !pet_.hatched()) continue;
+        if (!peerFlagOpen(near[i]->key, nullptr) || !player_.pet.hatched()) continue;
         HomeFlag f;
         f.holder = near[i]->key;
         f.nonce = h.flagNonce;
@@ -220,7 +221,7 @@ void Game::resumeCaught() {
 void Game::payFlagLoss() {
     PvpSession& p = *pvp_;
     const uint32_t now = lifetimeUptimeMs();
-    op_.cant.lockFlag(p.flagBssid, kFlagLockoutMs, now);
+    player_.op.cant.lockFlag(p.flagBssid, kFlagLockoutMs, now);
     if (!p.challenger && flag_) {
         flag_.reset();
         auditCapture_.sealActive(nowMs_);
@@ -233,10 +234,10 @@ void Game::settleFlagDuel() {
     if (p.challenger && p.won) {
         auditCapture_.takeHot(nowMs_);
         openFlag(p.flagBssid, FlagSource::Elsewhere);
-        ++op_.tallies.flagsTaken;
+        ++player_.op.tallies.flagsTaken;
         log_.push(LogEventType::ItemGained, "TOOK THE FLAG");
     } else if (!p.challenger && (p.won || p.drawn)) {
-        ++op_.tallies.flagsDefended;
+        ++player_.op.tallies.flagsDefended;
     } else if (!p.challenger) {   // a draw left it where it was
         log_.push(LogEventType::ItemUsed, "LOST THE FLAG");
     }

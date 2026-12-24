@@ -8,10 +8,10 @@
 namespace mal {
 
 const char* Game::itemGate(const ItemDef& d, ItemUseFrom from) const {
-    if (inventory_.count(d.id) <= 0) return "- NONE LEFT -";
+    if (player_.bag.count(d.id) <= 0) return "- NONE LEFT -";
     // Boot-Sector egg: only quest items are usable (an egg can't be fed or buffed).
     // Quest items still fall through to their own context gate below.
-    if (pet_.inEggPhase() && d.type != ItemDef::Type::Quest) return "USABLE AFTER HATCH";
+    if (player_.pet.inEggPhase() && d.type != ItemDef::Type::Quest) return "USABLE AFTER HATCH";
     if (const char* why = elsewhereGate(d)) return why;
     if (const char* why = usbPortGate(d)) return why;
     if (const char* why = inertGate(d)) return why;
@@ -39,11 +39,14 @@ const char* Game::elsewhereGate(const ItemDef& d) const {
         case ItemDef::Use::Consume: return nullptr;
         // A level-0 pet has no earned points, so the Rollback and Repartition pickers
         // would be empty: level equals the count of earned points.
-        case ItemDef::Use::Rollback:    return pet_.level > 0 ? nullptr : "NO LEVELS TO ROLL";
-        case ItemDef::Use::Repartition: return pet_.level > 0 ? nullptr : "NO POINTS TO MOVE";
+        case ItemDef::Use::Rollback:
+            return player_.pet.level > 0 ? nullptr : "NO LEVELS TO ROLL";
+        case ItemDef::Use::Repartition:
+            return player_.pet.level > 0 ? nullptr : "NO POINTS TO MOVE";
         // The Boot Accelerator only shortens an egg's incubation, so it does nothing once
         // hatched.
-        case ItemDef::Use::DecryptEgg: return pet_.inEggPhase() ? nullptr : "USABLE ON EGG ONLY";
+        case ItemDef::Use::DecryptEgg:
+            return player_.pet.inEggPhase() ? nullptr : "USABLE ON EGG ONLY";
         // Spent only by a TOOL DEFRAG in MAINT (a guaranteed clean).
         case ItemDef::Use::GuaranteeDefrag: return "USE IN MAINT DEFRAG";
         // Caches open in the Hacker VAULT, never pet-side, and the Decryptogram is cashed
@@ -67,8 +70,8 @@ const char* Game::usbPortGate(const ItemDef& d) const {
     // stretch and a Daemon has no boundary left, so neither is ever a soak's stage.
     if (itemEvolveSoakFactor(d) <= 0) return nullptr;
     const bool late = itemSoakReachesScript(d);
-    if (pet_.hatched()) {
-        const Stage stage = pet_.creature->stage;
+    if (player_.pet.hatched()) {
+        const Stage stage = player_.pet.creature->stage;
         if (stage == Stage::Process || (late && stage == Stage::Script)) return nullptr;
     }
     return late ? "PROCESS OR SCRIPT ONLY" : "PROCESS STAGE ONLY";
@@ -113,20 +116,20 @@ Game::EffectUse Game::effectUse(const ItemEffect& e) const {
         case ItemEffect::Kind::XpRateBonusPct:
             return lands;
         case ItemEffect::Kind::RemoveCareMistakeOnce:
-            return unless(pet_.grants.yubiSpent, "ALREADY SPENT THIS LIFE");
+            return unless(player_.pet.grants.yubiSpent, "ALREADY SPENT THIS LIFE");
         case ItemEffect::Kind::ClearMistakeShieldOnce:
-            return unless(pet_.grants.shieldSpent, "ALREADY SPENT THIS LIFE");
+            return unless(player_.pet.grants.shieldSpent, "ALREADY SPENT THIS LIFE");
         case ItemEffect::Kind::ForceTrojanDivert:
-            return unless(pet_.armed.trojanDivert, "DIVERT ALREADY ARMED");
+            return unless(player_.pet.armed.trojanDivert, "DIVERT ALREADY ARMED");
         // The branch-override pair shares ONE slot, so a second device pointing the way
         // the slot already points would buy nothing. Pointing it the other way always
         // does something (the most recently plugged-in device wins), and so does arming
         // it over a care record that agrees today, because the record can change and the
         // override cannot.
         case ItemEffect::Kind::ForceEvolveBranchGood:
-            return unless(pet_.usb.branch == BranchOverride::Good, "GOOD BRANCH ARMED");
+            return unless(player_.pet.usb.branch == BranchOverride::Good, "GOOD BRANCH ARMED");
         case ItemEffect::Kind::ForceEvolveBranchBad:
-            return unless(pet_.usb.branch == BranchOverride::Bad, "BAD BRANCH ARMED");
+            return unless(player_.pet.usb.branch == BranchOverride::Bad, "BAD BRANCH ARMED");
         // The locking devices. usbPortGate already refuses these while the port is
         // locked; stating it here too keeps the vocabulary independent of gate order.
         case ItemEffect::Kind::ArmEvolveSoak:
@@ -149,7 +152,7 @@ Game::EffectUse Game::effectUse(const ItemEffect& e) const {
         case ItemEffect::Kind::SetDeepWebStartDepth:
             return unless(e.magnitude <= armedDeepWebStartDepth(), "DEEPER START ARMED");
         case ItemEffect::Kind::SetDeepWebStartDepthToBest:
-            return unless(pet_.bestDepth[kDeepWebZone] <= armedDeepWebStartDepth(),
+            return unless(player_.pet.bestDepth[kDeepWebZone] <= armedDeepWebStartDepth(),
                           "DEEPER START ARMED");
         // The pay bonus rides on the arming beside it, which already answers.
         case ItemEffect::Kind::DiveStartBonusPct:
@@ -157,12 +160,13 @@ Game::EffectUse Game::effectUse(const ItemEffect& e) const {
             return noSay;
         // Inside the reveal window the clock is at the floor a cut stops at.
         case ItemEffect::Kind::CutIncubationMin:
-            return unless(!pet_.inEggPhase() || pet_.bootHatchRemainMs <= kHatchRevealMs,
+            return unless(!player_.pet.inEggPhase() ||
+                player_.pet.bootHatchRemainMs <= kHatchRevealMs,
                           "SHELL ALREADY CRACKING");
         // Only a row carrying nothing else can be refused for this: Unlinkguine's Hunger
         // fill lands, so it stays an ordinary food and only its cure is conditional.
         case ItemEffect::Kind::ClearReplicationGhost:
-            return unless(!pet_.model.hasGhost(), "NO REPLICATION GHOST");
+            return unless(!player_.pet.model.hasGhost(), "NO REPLICATION GHOST");
     }
     return noSay;
 }

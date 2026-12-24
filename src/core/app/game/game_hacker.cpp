@@ -109,7 +109,7 @@ void Game::cashVaultRow(const ItemDef& d) {
     // Spend the ticket FIRST: the board cannot be walked out of, so there is no path
     // where it is consumed and no board follows, and taking it up front means a reboot
     // mid-quote costs the ticket rather than duplicating it.
-    if (inventory_.count(d.id) <= 0) return;
+    if (player_.bag.count(d.id) <= 0) return;
     // Every quote won already? Then no first-solve prize is left and the board replays
     // for Bits, as the arcade cabinet does.
     const int quote = pickQuote(quotesLeftToWin() ? QuotePick::Unsolved
@@ -117,7 +117,7 @@ void Game::cashVaultRow(const ItemDef& d) {
     if (quote < 0) return;   // an empty pool: keep the ticket rather than eat it
     spendItem(d);
     markSaveDirty();
-    startCryptogram(quote, cryptogramExtraReveals(op_.tallies.quoteTier(quote)));
+    startCryptogram(quote, cryptogramExtraReveals(player_.op.tallies.quoteTier(quote)));
 }
 
 // --- Rendering -------------------------------------------------------------

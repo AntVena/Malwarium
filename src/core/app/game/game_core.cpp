@@ -15,9 +15,9 @@ namespace mal {
 
 Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint32_t seed)
     : registry_(ContentRegistry::embedded()), store_(store), rng_(seed) {
-    inventory_ = Inventory::starting();
-    pet_.mods = ModSlots::starting();
-    pet_.moves = MoveLoadout::startingForLine(registry_, nullptr);  // overwritten below
+    player_.bag = Inventory::starting();
+    player_.pet.mods = ModSlots::starting();
+    player_.pet.moves = MoveLoadout::startingForLine(registry_, nullptr);  // overwritten below
 
     // The palette index lives outside this object (core/render/palette.h) (a drawing
     // call reads it without being handed it), so a Game sets its theme explicitly. A
@@ -33,7 +33,7 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
         if (deserializeSave(store_->load(), d)) {
             applySave(d);
             if (d.firmwareCode < kFirmwareVersionCode) grantPatchBuff();
-            if (pet_.creature) { show(Nav::Idle); return; }
+            if (player_.pet.creature) { show(Nav::Idle); return; }
             startHatch();   // active save was vacated mid-Store; rack survives
             return;
         }
@@ -51,10 +51,11 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
         for (Tip t : {Tip::MenuOpened, Tip::CareFed, Tip::CareFrag,
                       Tip::CareHappy, Tip::FirstWalk, Tip::FirstError,
                       Tip::NearTheLine, Tip::FirstCache})
-            op_.reveals.setTipSeen(t);
-        pet_.generation = 1;       // the seam pet is the first generation
-        op_.petsRaised = 1;
-        pet_.moves = MoveLoadout::startingForLine(registry_, pet_.creature ? pet_.creature->line : nullptr);
+            player_.op.reveals.setTipSeen(t);
+        player_.pet.generation = 1;       // the seam pet is the first generation
+        player_.op.petsRaised = 1;
+        player_.pet.moves = MoveLoadout::startingForLine(registry_,
+                                                         player_.pet.creature ? player_.pet.creature->line : nullptr);
         stampSlotKinds();      // this is a pet install too: lock its slots
         // startingForLine's auto-equip may not match THIS creature's stamped slot 0
         // kind: drop it if it no longer fits (e.g. a Defend-first line vs. an
@@ -68,8 +69,8 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
 
 bool Game::petReplicates() const {
     // an egg has no copies; nor has an empty save
-    if (!pet_.hatched()) return false;
-    const CreatureLine* line = registry_.creatureLine(pet_.creature->line);
+    if (!player_.pet.hatched()) return false;
+    const CreatureLine* line = registry_.creatureLine(player_.pet.creature->line);
     return line && hasLinePassive(line->passives, LinePassive::Replication);
 }
 
@@ -79,7 +80,7 @@ int Game::idleCompanionCount() const {
     // a Process worm has found one friend, and by the Daemon the family fills every
     // replication slot the line ever gets. The clamp is what keeps the two agreeing if
     // a fifth stage or a fourth slot ever lands.
-    const int byStage = stageIndex(pet_.creature->stage);
+    const int byStage = stageIndex(player_.pet.creature->stage);
     return byStage < kWormReplicaSlots ? byStage : kWormReplicaSlots;
 }
 
@@ -131,7 +132,7 @@ bool Game::tickModelClocks(uint32_t nowMs) {
     // walked to accelerate its hatch).
     if (nowMs_ > lastModelMs_) {
         const uint32_t elapsed = nowMs_ - lastModelMs_;
-        if (pet_.hatched())
+        if (player_.pet.hatched())
             tickHungerAndAwardXp(elapsed);      // no pet (empty save / line-select): nothing decays
         // Bandwidth regenerates slowly over real active time, whether or not
         // EXPL is open, so a walk cannot be farmed in one sitting but recovers
@@ -148,15 +149,15 @@ bool Game::tickModelClocks(uint32_t nowMs) {
         // this block: it requires a remainder above zero, so an egg shaved straight to 0
         // elsewhere leaves the phase in the same instant and this will never see it.
         // Such a caller has to hatch the egg itself: Game::finishIsolation does.
-        if (pet_.inEggPhase() && screenRow(nav_).incubation == Incubation::Runs) {
-            pet_.bootHatchRemainMs = pet_.bootHatchRemainMs > elapsed
-                                     ? pet_.bootHatchRemainMs - elapsed : 0;
-            if (pet_.bootHatchRemainMs == 0) { completeHatch(); changed = true; }
+        if (player_.pet.inEggPhase() && screenRow(nav_).incubation == Incubation::Runs) {
+            player_.pet.bootHatchRemainMs = player_.pet.bootHatchRemainMs > elapsed
+                                     ? player_.pet.bootHatchRemainMs - elapsed : 0;
+            if (player_.pet.bootHatchRemainMs == 0) { completeHatch(); changed = true; }
         }
     }
     lastModelMs_ = nowMs_;
-    pet_.armed.lapseBuffs(lifetimeUptimeMs());
-    op_.cant.lapseFlagLocks(lifetimeUptimeMs());
+    player_.pet.armed.lapseBuffs(lifetimeUptimeMs());
+    player_.op.cant.lapseFlagLocks(lifetimeUptimeMs());
 
     // Audit-capture policy: expire the hot-broadcast window and
     // clear the re-arm cooldown on schedule (runtime-only timing; no radio here).
@@ -179,16 +180,19 @@ bool Game::tickHeartbeat(uint32_t nowMs) {
 }
 
 HabitatBeat Game::habitatBeat() const {
-    const CreatureLine* petLine = pet_.creature ? registry_.creatureLine(pet_.creature->line) : nullptr;
+    const CreatureLine* petLine =
+        player_.pet.creature ? registry_.creatureLine(player_.pet.creature->line) : nullptr;
     HabitatBeat habitat;
-    habitat.creature = pet_.creature;
-    habitat.trick = petLine && !pet_.inEggPhase() ? petLine->restingTrick : RestingTrick::None;
+    habitat.creature = player_.pet.creature;
+    habitat.trick = petLine && !player_.pet.inEggPhase() ? petLine->restingTrick
+                                                         : RestingTrick::None;
     habitat.companions = idleCompanionCount();
     habitat.replicates = petReplicates();
     // An egg is left out of the colour drift, because the Metamorphic hatch board
     // (game_chroma.cpp) is a minigame about this effect and the player should first see
     // it there.
-    habitat.wearsBorrowedColours = petLine && petLine->wearsBorrowedColours && !pet_.inEggPhase();
+    habitat.wearsBorrowedColours = petLine && petLine->wearsBorrowedColours &&
+        !player_.pet.inEggPhase();
     habitat.inView = face_ != Face::Hacker &&
                      (nav_ == Nav::Idle || nav_ == Nav::Cursor || nav_ == Nav::ExploreControl);
     return habitat;
@@ -259,7 +263,7 @@ void Game::stepCombatBeat() {
 // drops frag below the gate and stepping resumes. Manual Network Ping (A+C then A) still
 // forces a step.
 void Game::stepWalkPacer() {
-    if (pet_.model.fragmentation() >= kBattleFatigueAutoPauseFrag) {
+    if (player_.pet.model.fragmentation() >= kBattleFatigueAutoPauseFrag) {
         std::snprintf(walk_.flavor, sizeof(walk_.flavor), "TOO FRAGMENTED - DEFRAG");
     } else if (++walk_.stepBeat >= kWalkAutoStepBeats) {
         doExploreStep();
@@ -449,9 +453,9 @@ bool Game::tickReaders() {
 // periodic autosave keeps the written figure close enough (a sixtieth of the window);
 // marking dirty every tick would write flash every kSaveDebounceMs for half an hour.
 bool Game::tickDying() {
-    if (!pet_.creature || nav_ == Nav::ModalCSF) return false;
+    if (!player_.pet.creature || nav_ == Nav::ModalCSF) return false;
     const DyingWindow::Step step =
-        pet_.dying.tick(pet_.model.careBranch() == CareBranch::Dying, nowMs_);
+        player_.pet.dying.tick(player_.pet.model.careBranch() == CareBranch::Dying, nowMs_);
     if (step.saveNow) markSaveDirty();
     if (step.alert) playSound(Sound::Failing);
     if (step.expired) fireCSF();
@@ -472,7 +476,7 @@ bool Game::tickPetMilestones() {
     // the bag: offer it now, once per egg (game_offer.cpp). This is the only stretch of
     // a pet's life the item does anything, so it is asked here rather than left for the
     // player to go and find in ITEMS.
-    if (nav_ == Nav::Idle && pet_.inEggPhase() && !pet_.eggOfferMade) {
+    if (nav_ == Nav::Idle && player_.pet.inEggPhase() && !player_.pet.eggOfferMade) {
         openItemOffer();
         changed = true;
     }
@@ -485,14 +489,14 @@ bool Game::tickLockout() {
     // waits (LockoutCrisis::Waits, each saying why). The crisis loses nothing by
     // waiting: its deadline starts when it fires, and this check runs again the moment
     // the screen is left.
-    if (pet_.creature && !pet_.armed.lockoutActive &&
-        screenRow(nav_).crisis == LockoutCrisis::Fires && pet_.model.isStarving()) {
+    if (player_.pet.creature && !player_.pet.armed.lockoutActive &&
+        screenRow(nav_).crisis == LockoutCrisis::Fires && player_.pet.model.isStarving()) {
         fireLockout();
         changed = true;
     }
     // Expiry is global while the crisis is live: even if the player is in the
     // ITEMS-in-Lockout list, the deadline resolves the modal.
-    if (pet_.armed.lockoutActive && lockoutMsLeft() == 0) {
+    if (player_.pet.armed.lockoutActive && lockoutMsLeft() == 0) {
         expireLockout();
         changed = true;
     }
@@ -500,9 +504,9 @@ bool Game::tickLockout() {
     // Lockout leaves only for that list or by ending, so off the modal, a list entered
     // from it is the one up.
     const bool answering = nav_ != Nav::ModalLockout && items_.from() == ItemUseFrom::Lockout;
-    if (pet_.armed.lockoutActive && !pet_.armed.lockoutReminded && !answering &&
+    if (player_.pet.armed.lockoutActive && !player_.pet.armed.lockoutReminded && !answering &&
         lockoutMsLeft() <= kLockoutReminderMs) {
-        pet_.armed.lockoutReminded = true;
+        player_.pet.armed.lockoutReminded = true;
         playSound(Sound::Lockout);
     }
     return changed;
@@ -513,7 +517,7 @@ bool Game::tickLockout() {
 // once there's something worth saving (a raised pet or a populated rack): a
 // bare first-boot Hatch leaves the save empty, so the next boot re-hatches.
 void Game::tickAutosave() {
-    if (!store_ || (!pet_.creature && op_.arch.rack.empty())) return;
+    if (!store_ || (!player_.pet.creature && player_.op.arch.rack.empty())) return;
     if (save_.due(nowMs_)) persistSave();
 }
 
@@ -562,7 +566,8 @@ bool Game::tickIdleDefocus(uint32_t nowMs) {
     // panel off, or the last thing the operator sees is the idle screen and not the
     // gesture that brings the device back.
     const MenuIdle idle = screenIdle();
-    const bool held = pet_.armed.lockoutActive || idle == MenuIdle::Holds || held_.held(Button::B) ||
+    const bool held = player_.pet.armed.lockoutActive || idle == MenuIdle::Holds ||
+        held_.held(Button::B) ||
                       device_.travelSleepRequested();
     // The long budget (kRadioScreenDefocusMs) is for a screen that lingers, and for as
     // long as a duel or an update job has this device on the air: the panel must stay up
@@ -582,16 +587,16 @@ void Game::tickHungerAndAwardXp(uint32_t elapsedMs) {
     // XP per point. Only the portion of this decay step that fell above the
     // threshold counts: e.g. threshold 90, hunger 92 -> 88 pays for 2 points
     // (92..91), not all 4.
-    const int hungerBefore = pet_.model.hunger();
-    pet_.model.tick(elapsedMs);
+    const int hungerBefore = player_.pet.model.hunger();
+    player_.pet.model.tick(elapsedMs);
     // A Hunger point lost to decay also ends any stacking-food run
     // (ItemEffect::Kind::HungerStacking): the pet has moved on, so the next
     // Polltatoes starts counting from one again.
-    if (pet_.model.hunger() < hungerBefore) pet_.armed.stackingFoodRun = 0;
-    const int rate = op_.rig.level[kRigRowHungerXpRate];
+    if (player_.pet.model.hunger() < hungerBefore) player_.pet.armed.stackingFoodRun = 0;
+    const int rate = player_.op.rig.level[kRigRowHungerXpRate];
     if (rate <= 0) return;
     const int pointsAboveThreshold =
-        hungerBefore - std::max(pet_.model.hunger(), hungerXpThreshold());
+        hungerBefore - std::max(player_.pet.model.hunger(), hungerXpThreshold());
     if (pointsAboveThreshold > 0) addCombatXp(pointsAboveThreshold * rate);
 }
 

@@ -21,7 +21,7 @@ void Game::applyItemEffects(const ItemDef& d) {
             case ItemEffect::Kind::HungerStacking:
                 // Polltatoes: the run counts THIS bite too, so eating one alone still
                 // fills magnitude. The next Hunger decay ends it (tickHungerAndAwardXp).
-                hunger += e.magnitude * ++pet_.armed.stackingFoodRun;
+                hunger += e.magnitude * ++player_.pet.armed.stackingFoodRun;
                 break;
             case ItemEffect::Kind::Happy:
                 happy += e.magnitude;
@@ -30,7 +30,7 @@ void Game::applyItemEffects(const ItemDef& d) {
                 applyEffect(e);
         }
     }
-    if (hunger != 0 || happy != 0) pet_.model.feed(hunger, happy);
+    if (hunger != 0 || happy != 0) player_.pet.model.feed(hunger, happy);
 }
 
 void Game::applyEffect(const ItemEffect& e) {
@@ -42,22 +42,22 @@ void Game::applyEffect(const ItemEffect& e) {
         case ItemEffect::Kind::Happy:
             break;
         case ItemEffect::Kind::Frag:
-            pet_.model.setFragmentation(pet_.model.fragmentation() + e.magnitude);
+            player_.pet.model.setFragmentation(player_.pet.model.fragmentation() + e.magnitude);
             break;
         case ItemEffect::Kind::HappyToward50:
             // The "empty feeling" numbs a too-happy pet as much as it lifts a miserable
             // one, unlike the flat Happy add.
-            pet_.model.pullHappiness(50, e.magnitude);
+            player_.pet.model.pullHappiness(50, e.magnitude);
             break;
         case ItemEffect::Kind::RemoveCareMistakeOnce:
             // Yubi-Cookie: once per pet.
-            if (!pet_.grants.yubiSpent) pet_.model.addCareMistake(-e.magnitude);
-            pet_.grants.yubiSpent = true;
+            if (!player_.pet.grants.yubiSpent) player_.pet.model.addCareMistake(-e.magnitude);
+            player_.pet.grants.yubiSpent = true;
             break;
         case ItemEffect::Kind::ClearMistakeShieldOnce:
             // Restore Point: arm the next-mistake shield, once per pet.
-            if (!pet_.grants.shieldSpent) pet_.grants.shieldActive = true;
-            pet_.grants.shieldSpent = true;
+            if (!player_.pet.grants.shieldSpent) player_.pet.grants.shieldActive = true;
+            player_.pet.grants.shieldSpent = true;
             break;
         case ItemEffect::Kind::ForceTrojanDivert:
         case ItemEffect::Kind::ForceEvolveBranchGood:
@@ -71,24 +71,26 @@ void Game::applyEffect(const ItemEffect& e) {
         case ItemEffect::Kind::ArmCombatShieldBuff:
             // Backup Drive: magnitude MINUTES from now (buildPlayerCombatant reads the
             // deadline).
-            pet_.armed.backupShield = Deadline::in(
+            player_.pet.armed.backupShield = Deadline::in(
                 lifetimeUptimeMs(), static_cast<uint32_t>(e.magnitude) * 60u * 1000u);
             break;
         case ItemEffect::Kind::BandwidthRegenBonusMin:
-            grantForLife(pet_.upgrades.bandwidthRegenMin, e.magnitude, {"BW REGEN", "-%dMIN"});
+            grantForLife(player_.pet.upgrades.bandwidthRegenMin, e.magnitude,
+                         {"BW REGEN", "-%dMIN"});
             break;
         case ItemEffect::Kind::XpRateBonusPct:
-            grantForLife(pet_.upgrades.xpRatePct, e.magnitude, {"XP RATE", "+%d%%"});
+            grantForLife(player_.pet.upgrades.xpRatePct, e.magnitude, {"XP RATE", "+%d%%"});
             break;
         case ItemEffect::Kind::StatPointPower:
         case ItemEffect::Kind::StatPointDefense:
         case ItemEffect::Kind::StatPointSpeed:
         case ItemEffect::Kind::StatPointHealth: {
-            // An off-level point. It lands outside pet_.statPoints on purpose: the level
+            // An off-level point. It lands outside player_.pet.statPoints on purpose: the level
             // stays equal to the sum of EARNED points, which is the invariant Rollback
             // sheds against, so nothing here can ever be rolled back off the pet.
             const int stat = statPointEffectIndex(e.kind);
-            grantForLife(pet_.upgrades.statBonus[stat], e.magnitude, {levelStatWord(stat), "+%d"});
+            grantForLife(player_.pet.upgrades.statBonus[stat], e.magnitude,
+                         {levelStatWord(stat), "+%d"});
             break;
         }
         case ItemEffect::Kind::Bandwidth:
@@ -106,13 +108,13 @@ void Game::applyEffect(const ItemEffect& e) {
         case ItemEffect::Kind::ClearReplicationGhost:
             // Unlinkguine: cut the phantom process off from the pet it copied. The
             // achievement marks curing one, so eating it as ordinary food unlocks nothing.
-            if (!pet_.model.hasGhost()) break;
-            pet_.model.setGhost(false);
+            if (!player_.pet.model.hasGhost()) break;
+            player_.pet.model.setGhost(false);
             log_.push(LogEventType::ItemUsed, "GHOST CLEARED");
             unlockAchievement(ach::kAirGapped);
             break;
         case ItemEffect::Kind::CutIncubationMin:
-            pet_.cutIncubation(static_cast<uint32_t>(e.magnitude) * 60u * 1000u);
+            player_.pet.cutIncubation(static_cast<uint32_t>(e.magnitude) * 60u * 1000u);
             break;
     }
 }
@@ -123,15 +125,15 @@ void Game::plugIntoUsbPort(const ItemEffect& e) {
     switch (e.kind) {
         case ItemEffect::Kind::ForceTrojanDivert:
             // Ambig-USB: spent at the next Process->Script evolution (fireEvolution).
-            pet_.armed.trojanDivert = true;
+            player_.pet.armed.trojanDivert = true;
             break;
         // One slot, so the last branch device plugged in is the one that fires
         // (completeEvolution).
         case ItemEffect::Kind::ForceEvolveBranchGood:
-            pet_.usb.branch = BranchOverride::Good;
+            player_.pet.usb.branch = BranchOverride::Good;
             break;
         case ItemEffect::Kind::ForceEvolveBranchBad:
-            pet_.usb.branch = BranchOverride::Bad;
+            player_.pet.usb.branch = BranchOverride::Bad;
             break;
         // Which of the two soaks it is decides only WHERE it may go in (usbPortGate); the
         // doubled Script clock comes from the pet's stage. Floored at 1 the way the codec
@@ -139,11 +141,11 @@ void Game::plugIntoUsbPort(const ItemEffect& e) {
         // would stall a pet.
         case ItemEffect::Kind::ArmEvolveSoak:
         case ItemEffect::Kind::ArmEvolveSoakLate:
-            pet_.usb.soakFactor = std::max(1, e.magnitude);
+            player_.pet.usb.soakFactor = std::max(1, e.magnitude);
             break;
         case ItemEffect::Kind::ArmEvolveHold:
             // Halt-USB: no evolution consumes it, because none arrives while it is in.
-            pet_.usb.hold = true;
+            player_.pet.usb.hold = true;
             break;
         case ItemEffect::Kind::ClearUsbPort:
             clearUsbPort();
@@ -166,14 +168,14 @@ void Game::armDive(const ItemEffect& e) {
             diveArming().stepBonusPct = e.magnitude;
             break;
         case ItemEffect::Kind::SetDeepWebStartDepth:
-            pet_.armed.armStartDepth(e.magnitude);
+            player_.pet.armed.armStartDepth(e.magnitude);
             break;
         case ItemEffect::Kind::SetDeepWebStartDepthToBest:
             // Resolved as the dive starts, so a record improved before then counts.
-            pet_.armed.armStartDepth(PetArmed::kStartDepthUseBest);
+            player_.pet.armed.armStartDepth(PetArmed::kStartDepthUseBest);
             break;
         case ItemEffect::Kind::DiveStartBonusPct:
-            pet_.armed.pendingDiveStartBonusPct = e.magnitude;
+            player_.pet.armed.pendingDiveStartBonusPct = e.magnitude;
             break;
         default:
             break;

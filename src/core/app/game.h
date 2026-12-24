@@ -18,6 +18,7 @@
 #include "core/app/game_rig_shop.h"
 #include "core/app/nav.h"
 #include "core/app/operator.h"
+#include "core/app/player.h"
 #include "core/app/settings.h"
 #include "core/app/game/achievement_banner.h"
 #include "core/app/game/arcade_screen.h"
@@ -220,7 +221,7 @@ public:
 
     // The per-pet, per-slot Attack/Defend STAMP. Unset until the slot first
     // unlocks for this pet (stampSlotKinds), then fixed for good (see
-    // pet_.slotKinds's declaration). Public so tests/render can read it without
+    // player_.pet.slotKinds's declaration). Public so tests/render can read it without
     // reaching into private state.
     using SlotKind = ::mal::SlotKind;
 
@@ -237,17 +238,17 @@ public:
     void wearCreature(const char* id) {
         if (const CreatureDef* c = registry_.creature(id)) installPet(c);
     }
-    PetModel& model() { return pet_.model; }
-    const PetModel& model() const { return pet_.model; }
-    Inventory& inventory() { return inventory_; }
-    const Inventory& inventory() const override { return inventory_; }
+    PetModel& model() { return player_.pet.model; }
+    const PetModel& model() const { return player_.pet.model; }
+    Inventory& inventory() { return player_.bag; }
+    const Inventory& inventory() const override { return player_.bag; }
     const EventLog& log() const { return log_; }
     // The two halves the MODS screen reads together.
-    ModHoldings modHoldings() const override { return {pet_.mods, op_.modPool}; }
+    ModHoldings modHoldings() const override { return {player_.pet.mods, player_.op.modPool}; }
     // The stamped kind for `slot`, or Unset if it hasn't
     // unlocked for this pet yet (out-of-range also reads Unset).
     SlotKind slotKind(int slot) const {
-        return (slot >= 0 && slot < kMaxMoveSlots) ? pet_.slotKinds[slot] : SlotKind::Unset;
+        return (slot >= 0 && slot < kMaxMoveSlots) ? player_.pet.slotKinds[slot] : SlotKind::Unset;
     }
     // The MoveDef::Kind an equip into `slot` must match. Unset defensively reads as
     // Attack. Unreachable in normal play: the MOVES slot list only lets the cursor reach an
@@ -269,40 +270,40 @@ public:
     // rate and Bond together. Shared by addCombatXp and the walk's XP preview.
     int scaleXp(int xp) const;
     // XP needed to climb from the current level to the next: the geometric curve
-    // round(kLevelXpBase * (kLevelXpGrowthPct/100)^pet_.level).
+    // round(kLevelXpBase * (kLevelXpGrowthPct/100)^player_.pet.level).
     int xpToNextLevel() const;
     // The same curve asked about an ARBITRARY level rather than the one the pet is on.
     // Rollback needs it: shedding a level moves the pet onto a SHORTER rung, and the
     // banked XP has to be re-expressed against that rung rather than thrown away.
     int xpForLevel(int level) const;
     // Earned points in combat stat `i` (a LevelStat);
-    // sum == pet_.level (the level == total earned points invariant). Out-of-range → 0.
+    // sum == player_.pet.level (the level == total earned points invariant). Out-of-range → 0.
     int levelStatPoint(int i) const override {
-        return (i >= 0 && i < kLevelStatCount) ? pet_.statPoints[i] : 0;
+        return (i >= 0 && i < kLevelStatCount) ? player_.pet.statPoints[i] : 0;
     }
     int bandwidth() const override { return bandwidth_.level(); }   // core/model/bandwidth_pool.h
     // The farming-pool CAP: the base plus every "Increase Bandwidth" upgrade bought on
     // the Rig Shop (a). Replaces the raw kBandwidthMax everywhere the cap is
     // read (regen ceiling, the badge/PROFILE denominator, the debug clamp).
     int bandwidthMax() const override {
-        return kBandwidthMax + op_.rig.level[kRigRowBandwidth] * kBandwidthUpgradeStep;
+        return kBandwidthMax + player_.op.rig.level[kRigRowBandwidth] * kBandwidthUpgradeStep;
     }
     // Minutes of real active time per +1 Bandwidth for the ACTIVE pet: the shared
     // interval less whatever this pet has been fed (Tiramisudo), never below the floor.
     // Per-pet, so the same rig regenerates at different speeds under different pets.
     uint32_t bandwidthRegenMinutes() const {
-        const uint32_t bonus = static_cast<uint32_t>(pet_.upgrades.bandwidthRegenMin);
+        const uint32_t bonus = static_cast<uint32_t>(player_.pet.upgrades.bandwidthRegenMin);
         return bonus >= kBandwidthRegenMinutesPerPoint - kBandwidthRegenMinutesFloor
                    ? kBandwidthRegenMinutesFloor
                    : kBandwidthRegenMinutesPerPoint - bonus;
     }
     // Has this pet had its permanent regen upgrade? The STAT BUFFS page's own question,
     // and the reason a second Tiramisudo is a top-up rather than a second upgrade.
-    bool bandwidthRegenUpgraded() const { return pet_.upgrades.bandwidthRegenMin > 0; }
+    bool bandwidthRegenUpgraded() const { return player_.pet.upgrades.bandwidthRegenMin > 0; }
     // n (Rig Shop): the Link Aggregator, the one-time unlock that makes a regen tick
     // pay a PERCENTAGE of the hole instead of a flat point (bandwidthRegenAmount).
     bool linkAggregatorUnlocked() const {
-        return op_.rig.level[kRigRowLinkAggregator] > 0;
+        return player_.op.rig.level[kRigRowLinkAggregator] > 0;
     }
     // How much ONE regen tick restores: the amount half of regen, where
     // bandwidthRegenMinutes() is the interval half. Flat +1 by default; with the
@@ -323,7 +324,7 @@ public:
     // core/model/pet_upgrades.h). The ITEMS list and detail page read it to draw the
     // once-per-life note beside a row that carries one.
     PetLifetimeGates petLifetimeGates() const override {
-        return {pet_.upgrades, pet_.grants.yubiSpent, pet_.grants.shieldSpent};
+        return {player_.pet.upgrades, player_.pet.grants.yubiSpent, player_.pet.grants.shieldSpent};
     }
     // Has THIS pet already spent `d`'s once-per-lifetime effect (defs.h's
     // itemIsOncePerPetLifetime)? The three gates are separate fields because they guard
@@ -333,30 +334,32 @@ public:
     bool lifetimeItemSpent(const ItemDef& d) const;
     // Player-level Fragmentation-amount tier (b, save v21): shaves the battle-fatigue
     // frag AMOUNT cap (Game::applyBattleFatigue).
-    uint8_t fragAmountTier() const { return static_cast<uint8_t>(op_.rig.level[kRigRowFragReduce]); }
+    uint8_t fragAmountTier() const {
+        return static_cast<uint8_t>(player_.op.rig.level[kRigRowFragReduce]);
+    }
     // Player-level Fragmentation-TRIGGER tier (c, save v22): lowers the
     // battle-fatigue trigger CHANCE (sibling to fragAmountTier's AMOUNT cut).
     uint8_t fragTriggerTier() const {
-        return static_cast<uint8_t>(op_.rig.level[kRigRowFragTrigger]);
+        return static_cast<uint8_t>(player_.op.rig.level[kRigRowFragTrigger]);
     }
     // d/e (Rig Shop, save v23): one-time, permanent account unlocks. No
     // tiers, just owned or not. itemTabsUnlocked arms the ITEMS hold-B filter cycle;
     // bulkOpenUnlocked arms the VAULT hold-B bulk-open.
-    bool itemTabsUnlocked() const override { return op_.rig.level[kRigRowItemTabs] > 0; }
-    bool bulkOpenUnlocked() const override { return op_.rig.level[kRigRowBulkOpen] > 0; }
+    bool itemTabsUnlocked() const override { return player_.op.rig.level[kRigRowItemTabs] > 0; }
+    bool bulkOpenUnlocked() const override { return player_.op.rig.level[kRigRowBulkOpen] > 0; }
     // ITEMS Type-Picker (Rig Shop): another one-time unlock. The ITEMS submenu
     // opens on the category tile screen (ItemsView::Picker) instead of straight
     // onto the list, and hold-B's cycle steps up to the finer category axis.
-    bool itemPickerUnlocked() const override { return op_.rig.level[kRigRowItemPicker] > 0; }
+    bool itemPickerUnlocked() const override { return player_.op.rig.level[kRigRowItemPicker] > 0; }
     // f (Rig Shop, save v31): the Merge Hub one-time unlock. Makes the MRG
     // carousel slot accessible (game_merge.cpp). Doesn't grant any recipe by
     // itself; each recipe is won off a Decryptogram (recipeOwned).
-    bool mergeHubUnlocked() const override { return op_.rig.level[kRigRowMergeHub] > 0; }
+    bool mergeHubUnlocked() const override { return player_.op.rig.level[kRigRowMergeHub] > 0; }
     // g/h (Rig Shop): one-time unlocks gating the auto-arm hooks in
     // Game::autoArmBackupShield. Auto Backup fires at explore-start
     // (startExplore/startDeepWebDive), Continuous Auto-Backup at every resolved
     // explore event (returnToExplore).
-    bool autoBackupUnlocked() const { return op_.rig.level[kRigRowAutoBackup] > 0; }
+    bool autoBackupUnlocked() const { return player_.op.rig.level[kRigRowAutoBackup] > 0; }
 
     // --- SERVICES: the owned rows that run on their own, and their switches ---------
     // RigAccount (core/app/operator.h) answers which are owned, running and at ASK.
@@ -375,23 +378,25 @@ public:
     // (modCopyCap, tunables). Every grant runs through it, so a player who wants a
     // bench of a favourite mod buys the room for it rather than accumulating copies
     // nobody counted.
-    int modStorageCap() const override { return modCopyCap(op_.rig.level[kRigRowModStorage]); }
+    int modStorageCap() const override {
+        return modCopyCap(player_.op.rig.level[kRigRowModStorage]);
+    }
     // The Operator record, read by const reference: the player across every pet.
-    const Operator& operatorRecord() const override { return op_; }
+    const Operator& operatorRecord() const override { return player_.op; }
     // The two records, mutable, for a gate or a dump staging what play reaches only
     // over many sessions (a wallet, a cleared ladder, a learned Cant). Game's own code
-    // writes op_ and pet_ directly.
-    Operator& liveOperator() { return op_; }
-    Pet& livePet() { return pet_; }
+    // writes player_.op and player_.pet directly.
+    Operator& liveOperator() { return player_.op; }
+    Pet& livePet() { return player_.pet; }
     // The Settings record, read by const reference: the device's preferences.
     const Settings& settingsRecord() const override { return settings_; }
     // ARCH capacity
-    int rackSlots() const override { return kRackSlots + op_.rig.level[kRigRowRackSlot]; }
+    int rackSlots() const override { return kRackSlots + player_.op.rig.level[kRigRowRackSlot]; }
     int combatBitsBonusPct() const {
-        return op_.rig.level[kRigRowScraping] * kScrapingClusterPctPerLevel;
+        return player_.op.rig.level[kRigRowScraping] * kScrapingClusterPctPerLevel;
     }
     int cacheBitsBonusPct() const {
-        return op_.rig.level[kRigRowDataMining] * kDataMiningPctPerLevel;
+        return player_.op.rig.level[kRigRowDataMining] * kDataMiningPctPerLevel;
     }
     // Applied at every combat/cache Bits payout site so the % bonus is one call, not
     // duplicated arithmetic per site. Integer `bits * pct / 100` truncates to 0 on
@@ -407,18 +412,21 @@ public:
     // k (Rig Shop): the Hunger threshold row j's passive XP still counts above.
     // Level 0 sits at the row's base threshold; each level lowers it.
     int hungerXpThreshold() const {
-        return kHungerXpBaseThreshold - op_.rig.level[kRigRowHungerXpWindow] * kHungerXpWindowStepPct;
+        return kHungerXpBaseThreshold -
+            player_.op.rig.level[kRigRowHungerXpWindow] * kHungerXpWindowStepPct;
     }
     // l (Rig Shop): +kCombatXpPctPerLevel%% combat XP per level, active only
     // while CURRENT Hunger is at or above combatXpWindowThreshold(). A fed and
     // happy pet fights sharper. 0 whenever the pet has let Hunger slip below it.
     int combatXpBonusPct() const {
-        if (!pet_.creature || pet_.model.hunger() < combatXpWindowThreshold()) return 0;
-        return op_.rig.level[kRigRowCombatXpPct] * kCombatXpPctPerLevel;
+        if (!player_.pet.creature || player_.pet.model.hunger() < combatXpWindowThreshold())
+            return 0;
+        return player_.op.rig.level[kRigRowCombatXpPct] * kCombatXpPctPerLevel;
     }
     // m (Rig Shop): the Hunger threshold row l's boost stays active above.
     int combatXpWindowThreshold() const {
-        return kCombatXpBaseThreshold - op_.rig.level[kRigRowCombatXpWindow] * kCombatXpWindowStepPct;
+        return kCombatXpBaseThreshold -
+            player_.op.rig.level[kRigRowCombatXpWindow] * kCombatXpWindowStepPct;
     }
     // Applied at real-fight XP payout sites (wild win / boss / Sim-Battle). The
     // Sinkhole bypass and Wi-Fi discovery XP grants skip it because neither is
@@ -472,13 +480,14 @@ public:
     // (battle fatigue climbed frag into the danger band)? The mode stays armed; a
     // defrag drops frag back below the gate and stepping resumes.
     bool exploreAutoPausedByFatigue() const {
-        return walk_.active && pet_.model.fragmentation() >= kBattleFatigueAutoPauseFrag;
+        return walk_.active && player_.pet.model.fragmentation() >= kBattleFatigueAutoPauseFrag;
     }
     // Has sub-area (`area`,`sub`)'s boss been UNLOCKED by a 10-win streak? A per-sub
     // flag, persisted (save v13). The streak is separate and not saved.
-    bool subBossUnlocked(int area, int sub) const { return op_.world.subBossReady(area, sub); }
+    bool subBossUnlocked(int area, int sub) const { return player_.op.world.subBossReady(area,
+                                                                                         sub); }
     // Has sub-area (`area`,`sub`)'s boss been BEATEN? Durable (save v13).
-    bool subCleared(int area, int sub) const { return op_.world.subAreaCleared(area, sub); }
+    bool subCleared(int area, int sub) const { return player_.op.world.subAreaCleared(area, sub); }
     // Is the AREA boss reachable? All 5 sub-areas cleared, area not yet.
     bool areaBossReady(int area) const;
 
@@ -558,7 +567,7 @@ public:
     // The tally's rows, the order they are drawn in. Public so a gate can assert what
     // the summary SAYS.
     std::vector<AwayRow> awayRows() const {
-        return AwayDigestScreen::rows(away_, pet_.model.careMistakes());
+        return AwayDigestScreen::rows(away_, player_.pet.model.careMistakes());
     }
     // The chance, 0..100, that a QUICK defrag or an AV scan fails at the current
     // Fragmentation: what rollMaintSuccess rolls against and MAINT prints.
@@ -638,7 +647,7 @@ public:
     const Shop* shop() const override { return openShop_.get(); }
     // What a shop reads to answer for a row.
     ShopperHoldings shopperHoldings() const override {
-        return {op_.bits, inventory_, op_.modPool, modStorageCap()};
+        return {player_.op.bits, player_.bag, player_.op.modPool, modStorageCap()};
     }
     // The shop's answer for the SELECTED row, in the words the shop screen prints.
     const char* shopStatusLine() const { return shop_.statusLine(*this); }
@@ -750,10 +759,10 @@ public:
     //
     // No clock to freeze on this side. A deep sleep on this board is a reset, so a wake
     // re-enters through the save, and every engine clock is already reboot-safe by one
-    // of three routes: rebased against nowMs_ on load (pet_.stageEnteredMs, lastModelMs_),
-    // stored as a REMAINING count rather than a deadline (pet_.bootHatchRemainMs), or
-    // anchored on lifetimeUptimeMs(), which is awake time (pet_.armed.backupShield,
-    // pet_.dying). Nothing observes wall time (the board carries no RTC), so time
+    // of three routes: rebased against nowMs_ on load (player_.pet.stageEnteredMs, lastModelMs_),
+    // stored as a REMAINING count rather than a deadline (player_.pet.bootHatchRemainMs), or
+    // anchored on lifetimeUptimeMs(), which is awake time (player_.pet.armed.backupShield,
+    // player_.pet.dying). Nothing observes wall time (the board carries no RTC), so time
     // spent asleep is never credited.
     //
     // Latched rather than pulsed: the device tier may have to hold it for a moment (an
@@ -1138,7 +1147,7 @@ public:
     // loadNetworkLedger; a missing path leaves the save-blob fallback in place.
     void loadHandshakeLedger(const char* path);
     // How many letters of the Cant this device can read (core/model/cant.h).
-    int sigilsKnown() const { return sigilCount(op_.cant.sigils); }
+    int sigilsKnown() const { return sigilCount(player_.op.cant.sigils); }
     // The guardian meeting in progress, or the last one (core/model/shiboleet_meeting.h).
     const ShiboleetMeeting& shiboleetMeeting() const override { return shib_; }
     // THE GUARDIAN'S BODY (FX_SWARM, core/render/swarm.h) is the meeting's flock: reset
@@ -1200,12 +1209,12 @@ public:
     // Bits cost of a Defrag at the pet's current stage (0 on the egg).
     int defragCost() const override {
         // An egg has nothing to defragment, so it is never charged for one.
-        if (!pet_.creature || pet_.creature->stage == Stage::BootSector) return 0;
-        return rigUpgradeCost(kDefragCostStart, pet_.defragCount, RigCostCurve::kLogStep);
+        if (!player_.pet.creature || player_.pet.creature->stage == Stage::BootSector) return 0;
+        return rigUpgradeCost(kDefragCostStart, player_.pet.defragCount, RigCostCurve::kLogStep);
     }
     // null while the save is empty (Hatch)
-    const CreatureDef* pet() const { return pet_.creature; }
-    const Pet& petRecord() const override { return pet_; }
+    const CreatureDef* pet() const { return player_.pet.creature; }
+    const Pet& petRecord() const override { return player_.pet; }
     // What the home habitat is animating around the resting pet (game/home_habitat.h).
     // Exposed so the resting motion can be inspected without a framebuffer.
     const HomeHabitat& home() const { return home_; }
@@ -1256,7 +1265,7 @@ public:
     // common to all of them, and the chord cracks the shell here so the player sees the
     // 8-frame hatch.
     bool hatchRevealReady() const {
-        return pet_.inEggPhase() && pet_.bootHatchRemainMs <= kHatchRevealMs;
+        return player_.pet.inEggPhase() && player_.pet.bootHatchRemainMs <= kHatchRevealMs;
     }
     // "The egg can be cracked open now": what the idle prompt advertises with the
     // flashing Exploit pip, and what the chord acts on.
@@ -1296,16 +1305,16 @@ public:
     // Lifetime tallies per roster row (content_arcade.h's index order). Out-of-range
     // reads 0, so a caller iterating a roster that shrank can't fall off the array.
     int arcadePlays(int i) const override {
-        return (i >= 0 && i < kArcadeMaxCabinets) ? op_.tallies.arcadePlays[i] : 0;
+        return (i >= 0 && i < kArcadeMaxCabinets) ? player_.op.tallies.arcadePlays[i] : 0;
     }
     int arcadeWins(int i) const override {
-        return (i >= 0 && i < kArcadeMaxCabinets) ? op_.tallies.arcadeWins[i] : 0;
+        return (i >= 0 && i < kArcadeMaxCabinets) ? player_.op.tallies.arcadeWins[i] : 0;
     }
     // The best score a cabinet has ever been played to. Only meaningful where a run
     // HAS a score: a win-or-lose cabinet (the Clutch) reports 0 forever, which is why
     // the cabinet page shows this only when the roster row scores incrementally.
     int arcadeBest(int i) const override {
-        return (i >= 0 && i < kArcadeMaxCabinets) ? op_.tallies.arcadeBest[i] : 0;
+        return (i >= 0 && i < kArcadeMaxCabinets) ? player_.op.tallies.arcadeBest[i] : 0;
     }
     // The MAINT process in play (its board or its process screen), or nullptr.
     const MaintRun* maintRun() const override { return maint_ ? &*maint_ : nullptr; }
@@ -1386,10 +1395,10 @@ public:
     // false and evolveRemainMs() is 0 (STAT shows MAX). Counts real elapsed time.
     bool hasNextEvolution() const;
     uint32_t evolveRemainMs() const;
-    int recordCount() const { return static_cast<int>(op_.arch.records.size()); }
+    int recordCount() const { return static_cast<int>(player_.op.arch.records.size()); }
 
     // Uptime over every boot this device has had.
-    uint32_t lifetimeUptimeMs() const { return op_.uptimeBase + nowMs_; }
+    uint32_t lifetimeUptimeMs() const { return player_.op.uptimeBase + nowMs_; }
     // The CURRENT serialized save size: what a persistSave() right now would
     // actually write. Diagnostic-only (the boot-line print, main.cpp): lets a
     // dev watch it against the save partition's known capacity as content
@@ -1400,7 +1409,7 @@ public:
     // on-device arcade editor cycles through), then commit + persist. Returns
     // false (no mutation) on an invalid tag.
     bool setHackerTag(const char* s) override;
-    int rackCount() const { return static_cast<int>(op_.arch.rack.size()); }
+    int rackCount() const { return static_cast<int>(player_.op.arch.rack.size()); }
     // ArchScreen's reads that need the game to answer them, for the gates that drive ARCH.
     int archPickRowCount() const { return arch_.pickRowCount(*this); }
     int archRowCount() const { return arch_.rowCount(*this); }
@@ -1414,7 +1423,7 @@ public:
     // Player-level, persisted (survive a pet reset, like the Titles above). The HOME
     // NETWORK is the network the operator has designated as theirs to defend; holding
     // one is the precondition for belonging to a crew (joinCrew refuses without it).
-    const CrewDef* activeCrew() const override { return crew(op_.crewIndex); }
+    const CrewDef* activeCrew() const override { return crew(player_.op.crewIndex); }
     // The CREW screen's views (game/crew_screen.h).
     using CrewView = mal::CrewView;
     // Designate `key` (a packed 48-bit BSSID, as Game::registerNetwork builds them)
@@ -1449,7 +1458,7 @@ public:
     void noteMirrorMatch(const char* opponentCreatureId);
     bool hasAchievement(const char* id) const;
     bool hasAchievement(const AchievementDef& d) const {
-        return achBit(op_.reveals.achEarned, d.wire);
+        return achBit(player_.op.reveals.achEarned, d.wire);
     }
     // The player's live progress toward `d` (the numerator of its ladder). Paired with
     // achievementGoal(d) (app/achievement_goals.h), which owns the denominator.
@@ -1509,15 +1518,19 @@ public:
     // snapshot, and a species evolved past leaves nothing holding it. Idempotent.
     void markCreatureRaised(const char* id);
     // How many DISTINCT species this device has raised (PROFILE's SPECIES row).
-    int speciesRaised() const { return static_cast<int>(op_.shelves.raisedCreatures.size()); }
+    int speciesRaised() const {
+        return static_cast<int>(player_.op.shelves.raisedCreatures.size());
+    }
 
     // How many distinct items have ever been in the bag (OperatorShelves::itemCollected).
-    int itemsCollected() const { return static_cast<int>(op_.shelves.collectedItems.size()); }
+    int itemsCollected() const {
+        return static_cast<int>(player_.op.shelves.collectedItems.size());
+    }
     // The PET's palate, beside the operator's collection above: has this pet been fed
     // `id`, and how many distinct dishes has it tasted. Cleared with the pet, so each
     // new pet fills the FOODS grid from empty.
     bool petAteFood(const char* id) const;
-    int petFoodsEaten() const { return static_cast<int>(pet_.foodsEaten.size()); }
+    int petFoodsEaten() const { return static_cast<int>(player_.pet.foodsEaten.size()); }
     // Has the METHOD for `outputId` been won? (save v31). The kitchen's other axis:
     // meeting a dish and knowing how to cook it are independent, and a recipe is only
     // ever won off a Decryptogram, never bought. Keyed by the dish because that is the
@@ -1569,10 +1582,10 @@ public:
     // Read by the STAT BUFFS page and the idle-habitat buff badge (game_render.cpp).
     // FRESH PATCH (grantPatchBuff), on the same awake-time clock as the Backup Drive.
     bool patchBuffArmed() const {
-        return pet_.armed.patchBuff.pending(lifetimeUptimeMs());
+        return player_.pet.armed.patchBuff.pending(lifetimeUptimeMs());
     }
     bool backupShieldArmed() const {
-        return pet_.armed.backupShield.pending(lifetimeUptimeMs());
+        return player_.pet.armed.backupShield.pending(lifetimeUptimeMs());
     }
 
     // Is a LOCKING device in the port? A soak owns the boundary by stretching it and a hold
@@ -1580,23 +1593,23 @@ public:
     // an Eject-USB. The swappable half of the family (the divert and the branch overrides)
     // never locks anything, which is what makes "the most recently plugged in wins" a rule
     // the player can use rather than a trap.
-    bool usbPortLocked() const { return pet_.usb.soakFactor > 1 || pet_.usb.hold; }
+    bool usbPortLocked() const { return player_.pet.usb.soakFactor > 1 || player_.pet.usb.hold; }
 
     // Is ANYTHING in the port? What the Eject-USB asks before spending itself, so it is
     // refused on an empty port rather than thrown away on one.
     bool usbPortOccupied() const {
-        return usbPortLocked() || pet_.armed.trojanDivert ||
-               pet_.usb.branch != BranchOverride::None;
+        return usbPortLocked() || player_.pet.armed.trojanDivert ||
+               player_.pet.usb.branch != BranchOverride::None;
     }
 
     // Pull everything out of the port and drop its effect (the Eject-USB). This is the
     // one place every slot is listed, so a new device in the family is undone by
     // adding it here.
     void clearUsbPort() {
-        pet_.armed.trojanDivert = false;
-        pet_.usb.branch = BranchOverride::None;
-        pet_.usb.soakFactor = 1;
-        pet_.usb.hold = false;
+        player_.pet.armed.trojanDivert = false;
+        player_.pet.usb.branch = BranchOverride::None;
+        player_.pet.usb.soakFactor = 1;
+        player_.pet.usb.hold = false;
     }
 
     // The care branch the pet's next BRANCHING evolution actually reads: the care
@@ -1701,7 +1714,7 @@ public:
     // --- Steps play takes through a screen or a walk, public so a gate can take ---
     // --- the same step directly -------------------------------------------------
     // Generic Rig Shop buy: looks up `row`'s RigUpgradeDef (game_rig_shop.h), checks
-    // offered/afford, deducts Bits, bumps op_.rig.level[row], applies the row's
+    // offered/afford, deducts Bits, bumps player_.op.rig.level[row], applies the row's
     // RigEffectKind (only Bandwidth has one. The live-pool grant), logs, persists. One
     // function for every row: adding a row is a table entry, not a new buyX().
     void buyRigUpgrade(int row) override;
@@ -1739,18 +1752,19 @@ public:
     // The dive arming an item reaches right now: the dive's own while one runs, so a
     // Module used mid-dive applies at once, else the pet's, waiting for the next dive.
     const DiveArming& diveArming() const {
-        return inDeepWebDive() ? walk_.dive : pet_.armed.nextDive;
+        return inDeepWebDive() ? walk_.dive : player_.pet.armed.nextDive;
     }
-    DiveArming& diveArming() { return inDeepWebDive() ? walk_.dive : pet_.armed.nextDive; }
+    DiveArming& diveArming() { return inDeepWebDive() ? walk_.dive : player_.pet.armed.nextDive; }
     // The depth a dive would actually START at right now (-1 = nothing armed), with the
-    // Checkpoint sentinel resolved through pet_.bestDepth exactly as startDeepWebDive()
+    // Checkpoint sentinel resolved through player_.pet.bestDepth exactly as startDeepWebDive()
     // resolves it. Anything COMPARING bells reads this rather than the raw field: the
     // sentinel is a negative number, so a raw compare sorts a live Checkpoint arming below
     // "nothing armed" and lets a shallower bell overwrite it. The downgrade paid for
     // with an item that inertGate exists to refuse.
     int armedDeepWebStartDepth() const {
-        if (pet_.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest) return pet_.bestDepth[kDeepWebZone];
-        return pet_.armed.deepWebStartDepth;
+        if (player_.pet.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest)
+            return player_.pet.bestDepth[kDeepWebZone];
+        return player_.pet.armed.deepWebStartDepth;
     }
     void startShiboleet();
     // Grant an area's Title (OperatorWorld::titlesUnlocked). Called from the sector-clear
@@ -1768,13 +1782,13 @@ public:
     // VAULT reads both off the quote's own tier, and the arcade's dial supplies the
     // second. Nothing here rolls the quote: pickQuote does that, once, at the cash-in.
     void startCryptogram(int quote, int extraReveals);
-    void setQuoteTier(int i, CryptogramTier t) { op_.tallies.setQuoteTier(i, t); }
+    void setQuoteTier(int i, CryptogramTier t) { player_.op.tallies.setQuoteTier(i, t); }
     // One beat of a board's fall, which play takes on the board's own cadence.
     void stepStacker();
     void stepFragger();         // one row of fall, with its sound
     // Advances the model's Hunger by `elapsedMs` and pays Passive XP Farming
     // (j/k, Rig Shop) on the portion of the resulting decay that fell above
-    // hungerXpThreshold(). The one place pet_.model.tick() is called for Hunger
+    // hungerXpThreshold(). The one place player_.pet.model.tick() is called for Hunger
     // decay, so Game::tick() and the gates can't drift apart.
     void tickHungerAndAwardXp(uint32_t elapsedMs);
     // Open a Sealed Cache: consume the container + draw from its
@@ -1789,12 +1803,12 @@ public:
                           StoryThen then, int thenArea);
     void markStoryRead(const StoryChapterDef* chapter);
     void toggleAutoProgress() override {   // the overlay's A+C
-        op_.autoProgress = !op_.autoProgress;
+        player_.op.autoProgress = !player_.op.autoProgress;
         markSaveDirty();
     }
     int encounterBypassHeld() const override;
     void toggleEncounterBypass() override {
-        op_.useEncounterBypass = !op_.useEncounterBypass;
+        player_.op.useEncounterBypass = !player_.op.useEncounterBypass;
         markSaveDirty();
     }
 
@@ -2292,7 +2306,9 @@ private:
     // screen in front of it (AUTO DIVE GEAR at YES or NO, or a redive) is geared by
     // startGearedDive.
     void openDivePrep();
-    const ItemDef* divePickItem(DiveSlot s) const override { return resolveDivePick(op_.dive.pick(s), s); }
+    const ItemDef* divePickItem(DiveSlot s) const override {
+        return resolveDivePick(player_.op.dive.pick(s), s);
+    }
     const ItemDef* resolveDivePick(const DivePick& p, DiveSlot s) const;
     const ItemDef* bestDiveItem(DiveSlot s) const;   // deepest bell, strongest device
     // What `e` is worth to slot `s`: a bell's start depth, a device's multiplier, else 0.
@@ -2304,7 +2320,7 @@ private:
     void armDivePick(const DivePick& p, DiveSlot s);
     void startGearedDive();
 
-    // Hacker Rank: re-derives rank from op_.networksSeen after
+    // Hacker Rank: re-derives rank from player_.op.networksSeen after
     // every new unique network and arms a pending celebration on a crossing.
     // applyPendingRankUp() surfaces it the next time nav_ lands back on Walk
     // (both the direct Wi-Fi-resolve path and the wild-combat-return path can
@@ -2510,7 +2526,7 @@ private:
     void openRollbackPicker(const ItemDef& item);
     void openRepartitionPicker(const ItemDef& item);
     bool statCanGiveUp(int stat) const override {
-        return stat >= 0 && stat < kLevelStatCount && pet_.statPoints[stat] > 0;
+        return stat >= 0 && stat < kLevelStatCount && player_.pet.statPoints[stat] > 0;
     }
     void rollBackStat(const ItemDef& item, int stat) override;
     void moveStatPoint(const ItemDef& item, int from, int to) override;
@@ -2541,7 +2557,7 @@ private:
     bool rollMaintSuccess();
 
     // Care-mistake increment with the v21 Restore-Point shield: a POSITIVE `n` is
-    // BLOCKED (and the shield consumed) when pet_.grants.shieldActive is armed; a negative
+    // BLOCKED (and the shield consumed) when player_.pet.grants.shieldActive is armed; a negative
     // `n` (e.g. Yubi-Cookie's −1 removal) is unaffected. The single DRY seam every
     // Game-level positive-mistake path (went-hungry, Lockout expiry) funnels through.
     void addCareMistakeShielded(int n);
@@ -2675,7 +2691,7 @@ private:
     }
 
     // Stamp the Attack/Defend kind of every UNLOCKED slot
-    // that's still Unset from the CURRENT pet_.creature's CreatureDef::slotKinds, then never
+    // that's still Unset from the CURRENT player_.pet.creature's CreatureDef::slotKinds, then never
     // touch that slot again, so which creature occupies the evolution path at the
     // moment a slot unlocks decides that slot's kind for the rest of the raise.
     // Also backfills: any unlocked slot still empty gets the strongest owned+
@@ -2683,7 +2699,7 @@ private:
     // pet is never idling a slot on Quick Jab when it's earned something real to
     // put there, including a move unlocked at an earlier stage than the slot
     // itself. Called after every pet install: completeHatch, completeEvolution,
-    // applySave, and an ARCH Deploy swap. A no-op if pet_.creature is null.
+    // applySave, and an ARCH Deploy swap. A no-op if player_.pet.creature is null.
     void stampSlotKinds();
     // Defensive invariant: unequip any move whose kind no longer matches its
     // slot's stamped kind (a pre-v24 save migration, or any other drift). Called
@@ -2699,13 +2715,9 @@ private:
     void acknowledgeCSF() override;   // B: archive the corpse -> record + new-egg Hatch
 
     ContentRegistry registry_;
-    // The active pet (core/model/pet.h).
-    Pet pet_;
+    Player player_;   // core/app/player.h
     HomeHabitat home_;   // game/home_habitat.h
-    Inventory inventory_;
     EventLog log_;
-    // The player across every pet (core/app/operator.h). WIPE EVERYTHING replaces it.
-    Operator op_;
     // The device's preferences (core/app/settings.h). Nothing resets it.
     Settings settings_;
     // Repaint and schedule a save after a setting changed.
@@ -2800,14 +2812,14 @@ private:
     void sweepCollectedItems();
     // Record `depth` against the species if it beats that species' standing record.
     void recordSpeciesDive(const CreatureDef* c, int depth) {
-        if (op_.shelves.recordDive(c, depth)) markSaveDirty();
+        if (player_.op.shelves.recordDive(c, depth)) markSaveDirty();
     }
-    // Seat `c` as the active pet. THE one place pet_.creature is assigned, so that becoming
+    // Seat `c` as the active pet. THE one place player_.pet.creature is assigned, so that becoming
     // this device's pet and being tallied as raised cannot come apart: every path
     // that installs a pet (a laid egg, a hatch, an evolution, an ARCH Deploy, a save
     // load) goes through here. nullptr clears the pet and tallies nothing.
     void installPet(const CreatureDef* c) {
-        pet_.creature = c;
+        player_.pet.creature = c;
         if (c) markCreatureRaised(c->id);
     }
 
@@ -2975,8 +2987,9 @@ private:
     CrewScreen crew_;         // the CREW slot's views and cursors (game/crew_screen.h)
     WarpPickerScreen warpPicker_;   // where a warp key can jump (game/warp_picker_screen.h)
 
-    // The ITEM OFFER. pet_.eggOfferMade is the once-per-egg latch: declining is an answer, so the
-    // egg is not asked again (cleared by layEgg; session-volatile, so a reboot asks once more).
+    // The ITEM OFFER. player_.pet.eggOfferMade is the once-per-egg latch: declining
+    // is an answer, so the egg is not asked again (cleared by layEgg; session-volatile, so a
+    // reboot asks once more).
     ItemOfferScreen itemOffer_;
     DivePrepScreen divePrep_;
 
@@ -3051,8 +3064,8 @@ private:
     LineSelectScreen lineSelect_;
 
     // The evolution modal (game/evolve_screen.h) holds the successor; the swap onto
-    // pet_.creature waits for completeEvolution so the cinematic holds the old sprite
-    // first. pet_.stageEnteredMs clocks time-in-stage for the trigger.
+    // player_.pet.creature waits for completeEvolution so the cinematic holds the old sprite
+    // first. player_.pet.stageEnteredMs clocks time-in-stage for the trigger.
     EvolveScreen evolve_;
 
     // Critical System Failure. The window it ends is Pet::dying (DyingWindow); csf_ paces

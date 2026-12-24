@@ -24,8 +24,8 @@ namespace mal {
 // mirror whatever their levels, kits or branches did, and that is what the operator sees.
 // Cheap and idempotent, so a caller fires it on every bout without guarding.
 void Game::noteMirrorMatch(const char* opponentCreatureId) {
-    if (!opponentCreatureId || !pet_.creature || !pet_.creature->id) return;
-    if (std::strcmp(pet_.creature->id, opponentCreatureId) == 0)
+    if (!opponentCreatureId || !player_.pet.creature || !player_.pet.creature->id) return;
+    if (std::strcmp(player_.pet.creature->id, opponentCreatureId) == 0)
         unlockAchievement(ach::kHashCollision);
 }
 
@@ -45,7 +45,7 @@ void Game::settleBackupDrive() {
     // boss round), so a spent drive is settled in exactly one place. It is spent for the
     // rest of its 1h window, win or lose.
     if (fight_.combat.player().backupUse == Combatant::BackupUse::None) return;
-    pet_.armed.backupShield.clear();
+    player_.pet.armed.backupShield.clear();
     if (const char* id = backupDriveAchievement(fight_.combat.player().backupUse,
                                                 fight_.combat.outcome()))
         unlockAchievement(id);
@@ -61,9 +61,10 @@ Combatant Game::buildPlayerCombatant() {
     // applyEffect: a mod that refused a three-turn rider but not the zone built out of it
     // would be selling half of what it says.
     // debugStartCombat is the dev/test hook and stays raw/deterministic.
-    Combatant p = makePlayerCombatant(registry_, *pet_.creature, pet_.moves, pet_.mods);
+    Combatant p = makePlayerCombatant(registry_, *player_.pet.creature, player_.pet.moves,
+                                      player_.pet.mods);
     // Backup Drive's timed death-save (save v30). Consumption is read back in applyCombatResult /
-    // finishBossRound (Combatant::itemShieldFired) to clear pet_.armed.backupShield early.
+    // finishBossRound (Combatant::itemShieldFired) to clear player_.pet.armed.backupShield early.
     if (backupShieldArmed()) p.itemShield = true;
     if (const EndlessZoneDef* z = walkZone();
         z && z->scrambled && p.mods.mag(ModEffect::ScrambleWard) <= 0)
@@ -74,7 +75,7 @@ Combatant Game::buildPlayerCombatant() {
     // and granted points go in as one total. An Epic dish's off-level point counts
     // fully in a fight; only the level and the Rollback picker tell them apart.
     int points[kLevelStatCount];
-    for (int i = 0; i < kLevelStatCount; ++i) points[i] = pet_.totalStatPoint(i);
+    for (int i = 0; i < kLevelStatCount; ++i) points[i] = player_.pet.totalStatPoint(i);
     applyLevelStatPoints(p, points);
     // FRESH PATCH: timed on awake time, so every fight inside the window has it and none
     // spends it.
@@ -96,14 +97,14 @@ void Game::showFight() {
 }
 
 void Game::startSimBattle(int tier) {
-    if (!pet_.creature) return;
+    if (!player_.pet.creature) return;
     Combatant p = buildPlayerCombatant();
     // A Sim Battle has no stakes (losing costs nothing), so there is no death to save
     // the pet from and no reason to spend a Rare item's shield on training. Stripped
     // here rather than in buildPlayerCombatant, which doesn't know the stakes.
     p.itemShield = false;
     CombatEnemy dummy = simDummy(tier);
-    applySimDummyLevelScale(dummy, pet_.level);
+    applySimDummyLevelScale(dummy, player_.pet.level);
     Combatant e = makeEnemyCombatant(registry_, dummy);
     openFight(FightCaller::Sim, p, e, {Combat::Stakes::Safe, lcgAdvance(rng_)});
     playSound(Sound::CombatStart);
@@ -112,14 +113,14 @@ void Game::startSimBattle(int tier) {
 // --- FightScreenHost: the Combat screen's way back into the game --------------
 
 const SpriteData* Game::petSprite() const {
-    return pet_.creature ? registry_.creatureSprite(*pet_.creature) : nullptr;
+    return player_.pet.creature ? registry_.creatureSprite(*player_.pet.creature) : nullptr;
 }
 
 void Game::openExploitPicker() {
     // The pet's Cant goes in with the picker, because it decides how much of a
     // scrambled move the pet can read (MoveDef::scrambleTurns) and Combat has no
     // other source for it. The sigils are the device's, not the fight's.
-    fight_.combat.openOverride(combatItemOptions(), crewExploitOption(), op_.cant.sigils);
+    fight_.combat.openOverride(combatItemOptions(), crewExploitOption(), player_.op.cant.sigils);
 }
 
 void Game::stepGuardianFlock() { shib_.flock.step(guardianFlockMood()); }
@@ -176,7 +177,7 @@ std::vector<OverrideItem> Game::combatItemOptions() const {
     // The Exploit picker's USE-ITEM section: every owned stack whose ItemDef
     // marks a combatHeal. Order follows the inventory so it's stable/testable.
     std::vector<OverrideItem> out;
-    for (const auto& s : inventory_.stacks()) {
+    for (const auto& s : player_.bag.stacks()) {
         if (s.qty <= 0) continue;
         const ItemDef* d = registry_.item(s.id);
         if (d && d->combatHeal > 0)
@@ -226,13 +227,13 @@ void Game::settleWildFight() {
     if (!won && !fight_.combat.lostOrDrawn()) { returnToExplore(); return; }   // fled
     if (won) {
         ++away_.won;
-        noteMalbeast(op_.reveals.malbeastDefeatedMask, fight_.combat.enemy().name);
+        noteMalbeast(player_.op.reveals.malbeastDefeatedMask, fight_.combat.enemy().name);
         if (walk_.active) advanceWalkStreak();
     } else {
         ++away_.lost;
         if (walk_.active) {
             // A loss ends the run, and what rode along with it: that is the whole risk.
-            const bool redive = inDeepWebDive() && op_.dive.autoRedive;
+            const bool redive = inDeepWebDive() && player_.op.dive.autoRedive;
             walk_.end();
             walk_.redive = redive;
         }
@@ -260,26 +261,26 @@ void Game::advanceWalkStreak() {
     if (walk_.streak >= kExploreStreakToBoss &&
         walk_.sector >= 0 && walk_.sector < kExplSectors &&
         walk_.sub >= 0 && walk_.sub < kExplSubAreas &&
-        !op_.world.subCleared[walk_.sector][walk_.sub])
-        op_.world.subBossUnlocked[walk_.sector][walk_.sub] = true;
+        !player_.op.world.subCleared[walk_.sector][walk_.sub])
+        player_.op.world.subBossUnlocked[walk_.sector][walk_.sub] = true;
     // In an endless zone the streak IS the DEPTH, and the pet keeps its best
     // in each.
     if (const EndlessZoneDef* z = walkZone()) {
-        int& best = pet_.bestDepth[walk_.sector - kAreaCount];
+        int& best = player_.pet.bestDepth[walk_.sector - kAreaCount];
         if (walk_.streak > best) best = walk_.streak;
         // A sigil the zone teaches is credited as a spent shake rather than as
         // a free letter, so the two doors onto the Cant meet in one ledger and
         // the aerial's captures are never devalued by the zone.
         if (z->pay.sigilEvery > 0 && walk_.streak > 0 &&
             walk_.streak % z->pay.sigilEvery == 0 && sigilsKnown() < kCantSigils) {
-            op_.cant.learnNextSigil();
+            player_.op.cant.learnNextSigil();
             log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
         }
     }
     // The dive's depth is its species' record too, which outlives the pet and
     // feeds the depth achievements (device best, best per line, and how many
     // species have been taken deep).
-    if (inDeepWebDive()) recordSpeciesDive(pet_.creature, walk_.streak);
+    if (inDeepWebDive()) recordSpeciesDive(player_.pet.creature, walk_.streak);
 }
 
 bool Game::combatCanTeach() const {
@@ -316,14 +317,16 @@ uint32_t Game::rivalTeachableMoveMask() const {
 }
 
 void Game::startDummyFight(Combat::Stakes stakes) {
-    if (!pet_.creature) return;
-    beginStagedFight(makePlayerCombatant(registry_, *pet_.creature, pet_.moves, pet_.mods),
+    if (!player_.pet.creature) return;
+    beginStagedFight(makePlayerCombatant(registry_, *player_.pet.creature, player_.pet.moves,
+                                         player_.pet.mods),
                      simDummy(loadout_.simTier()), stakes);
 }
 
 void Game::startLethalFight(Combat::Stakes stakes) {
-    if (!pet_.creature) return;
-    Combatant p = makePlayerCombatant(registry_, *pet_.creature, pet_.moves, pet_.mods);
+    if (!player_.pet.creature) return;
+    Combatant p = makePlayerCombatant(registry_, *player_.pet.creature, player_.pet.moves,
+                                      player_.pet.mods);
     // Huge Health and an overwhelming move against a one-Health pet, so the loss is
     // certain whatever the pet's moves hit for.
     p.maxHealth = 1;
@@ -332,8 +335,9 @@ void Game::startLethalFight(Combat::Stakes stakes) {
 }
 
 void Game::startFightVs(const CombatEnemy& spec, Combat::Stakes stakes) {
-    if (!pet_.creature) return;
-    Combatant p = makePlayerCombatant(registry_, *pet_.creature, pet_.moves, pet_.mods);
+    if (!player_.pet.creature) return;
+    Combatant p = makePlayerCombatant(registry_, *player_.pet.creature, player_.pet.moves,
+                                      player_.pet.mods);
     beginStagedFight(p, spec, stakes);
 }
 
@@ -344,25 +348,25 @@ void Game::beginStagedFight(const Combatant& p, const CombatEnemy& spec, Combat:
 }
 
 void Game::fillLoadout() {
-    if (!pet_.creature) return;
+    if (!player_.pet.creature) return;
     // Moves: the first owned move that matches the slot's stamped kind and isn't
     // already sitting in an earlier slot (equipping a move MOVES it, so reusing one
     // would empty the slot behind us and leave the page shorter than it should be).
-    const int slots = MoveLoadout::slotsForStage(pet_.creature->stage);
+    const int slots = MoveLoadout::slotsForStage(player_.pet.creature->stage);
     for (int s = 0; s < slots; ++s)
-        for (const char* id : pet_.moves.owned()) {
+        for (const char* id : player_.pet.moves.owned()) {
             const MoveDef* m = registry_.move(id);
             if (!m || m->kind != slotRequiredKind(s)) continue;
-            if (pet_.moves.slotOf(id) >= 0) continue;
-            pet_.moves.equip(s, m->id);
+            if (player_.pet.moves.slotOf(id) >= 0) continue;
+            player_.pet.moves.equip(s, m->id);
             break;
         }
     // Mods: any three distinct rows, placed directly (setEquipped, no spare consumed).
     int filled = 0;
     for (const ModDef* d : registry_.allMods()) {
         if (filled >= kModSlots) break;
-        if (pet_.mods.slotOf(d->id) >= 0) continue;
-        pet_.mods.setEquipped(filled++, d->id);
+        if (player_.pet.mods.slotOf(d->id) >= 0) continue;
+        player_.pet.mods.setEquipped(filled++, d->id);
     }
     markSaveDirty();
 }
@@ -376,18 +380,18 @@ CombatEnemy Game::rollWild() {
     if (const EndlessZoneDef* z = walkZone()) {
         wild = endlessWild(*z, rng_ >> 16);
         lcgAdvance(rng_);                // the zone's stat/kit roll
-        applyEndlessScale(wild, *z, pet_.level, walk_.streak, rng_);
+        applyEndlessScale(wild, *z, player_.pet.level, walk_.streak, rng_);
     } else {
         wild = wildMalbeastIn(walk_.sector, rng_ >> 16);     // the area's pair
         applyWildSubAreaRamp(wild, walk_.sector, walk_.sub);  // depth ramp
         lcgAdvance(rng_);                // this meeting's body
         rollWildBody(wild, walk_.sub, rng_);
         lcgAdvance(rng_);                // where in its band
-        applyLevelBand(wild, pet_.level, &rng_);
+        applyLevelBand(wild, player_.pet.level, &rng_);
     }
     // 'Pedia malbeast "seen": the wild roll itself is the
     // glimpse, regardless of what happens next (fight/flee/sinkhole/auto-resolve).
-    noteMalbeast(op_.reveals.malbeastSeenMask, wild.name);
+    noteMalbeast(player_.op.reveals.malbeastSeenMask, wild.name);
     return wild;
 }
 
@@ -408,7 +412,7 @@ void Game::startEncounter() {
     // is on (Operator::useEncounterBypass); otherwise the fight auto-starts. The
     // Fight/Flee/Sinkhole intro stands only for an encounter with no walk behind it.
     if (walk_.active) {
-        const ItemDef* bypass = op_.useEncounterBypass ? heldEncounterBypass() : nullptr;
+        const ItemDef* bypass = player_.op.useEncounterBypass ? heldEncounterBypass() : nullptr;
         if (bypass) resolveSinkhole(*bypass);
         else fightWild(wild);
         return;
@@ -435,14 +439,14 @@ void Game::resolveFlee(const CombatEnemy& wild) {
 
 const ItemDef* Game::heldEncounterBypass() const {
     for (const ItemDef* d : registry_.allItems())
-        if (d->preEncounterXp > 0 && inventory_.count(d->id) > 0) return d;
+        if (d->preEncounterXp > 0 && player_.bag.count(d->id) > 0) return d;
     return nullptr;
 }
 
 int Game::encounterBypassHeld() const {
     int n = 0;
     for (const ItemDef* d : registry_.allItems())
-        if (d->preEncounterXp > 0) n += inventory_.count(d->id);
+        if (d->preEncounterXp > 0) n += player_.bag.count(d->id);
     return n;
 }
 
@@ -459,7 +463,7 @@ void Game::resolveSinkhole(const ItemDef& d) {
 }
 
 void Game::startWildCombat(const CombatEnemy& wild, Combat::Opener opener) {
-    if (!pet_.creature) return;
+    if (!player_.pet.creature) return;
     Combatant p = buildPlayerCombatant();
     // A friend's visit or a guardian's escort walks with the pet, so it fights the walk's
     // own fights and is spent one per fight; a Sim Battle or a bout away from the walk

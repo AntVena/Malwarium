@@ -49,8 +49,8 @@ SceneId Game::habitatScene() const {
     // belongs in follows from its line and how it gets around
     // (content/content_homes.h), so an evolution walks into a new one with nothing
     // written down.
-    if (op_.backgroundPick != SceneId::None) return op_.backgroundPick;
-    return pet_.creature ? sceneForCreature(*pet_.creature) : SceneId::None;
+    if (player_.op.backgroundPick != SceneId::None) return player_.op.backgroundPick;
+    return player_.pet.creature ? sceneForCreature(*player_.pet.creature) : SceneId::None;
 }
 
 SceneId Game::stageScene() const {
@@ -112,7 +112,8 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
     if (!drawScene(fb, habitatScene(), beat_, sceneGround(kLivingBottom)))
         fb.clear(palColor(Pal::PAPER));
 
-    const SpriteData* pet = pet_.creature ? registry_.creatureSprite(*pet_.creature) : nullptr;
+    const SpriteData* pet = player_.pet.creature ? registry_.creatureSprite(*player_.pet.creature)
+                                                 : nullptr;
     HabitatView view;
     view.pet = habitatBeat();
     view.sprite = pet;
@@ -124,7 +125,7 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
     // The caption row is free: no menu summoned, no nudge, and no explore readout
     // hanging off the corner beside it.
     if (cursor < 0 && tipSeen(Tip::MenuOpened) && !walk_.active)
-        home_.drawSquatLogin(fb, pet_.creature, beat_);
+        home_.drawSquatLogin(fb, player_.pet.creature, beat_);
 
     drawHabitatPrompt(fb, pet);
     // The one-time menu nudge (game_onboard.cpp): until the carousel has been summoned
@@ -156,7 +157,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
     // (kLivingTop+4, where a summoned menu name renders) so the two never overlap.
     // Before the second half it's the INCUBATING minutes; once decryptable it
     // flashes the hacker EXPLOIT symbol. Grayscale-safe: distinct glyph / INK text.
-    if (pet_.inEggPhase()) {
+    if (player_.pet.inEggPhase()) {
         // Anchor to just above the egg; clamp below the caption band so it can never
         // ride up into a summoned menu name.
         const int petH = pet ? pet->h * kScaleNum / kScaleDen : 0;
@@ -187,14 +188,14 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
             // running OUT. Repaint comes free from the heartbeat (game_core.cpp),
             // which marks every beat dirty regardless of whether the model moved.
             char prompt[24];
-            const unsigned totalSecs = pet_.bootHatchRemainMs / 1000u;
+            const unsigned totalSecs = player_.pet.bootHatchRemainMs / 1000u;
             std::snprintf(prompt, sizeof prompt, "HATCHES IN %u:%02u",
                           totalSecs / 60u, totalSecs % 60u);
             int py = petTop - 6 - kFontH;
             if (py < minY) py = minY;
             drawTextCentered(fb, py, prompt, palColor(Pal::INK));
         }
-    } else if (pet_.model.isHungry()) {
+    } else if (player_.pet.model.isHungry()) {
         const bool on = ((beat_ / 2) & 1) == 0;
         if (on) {
             const SpriteData& icon = ASSET_UI_ALERT_HUNGER;
@@ -223,7 +224,7 @@ void Game::drawFailingBanner(Framebuffer& fb) const {
                       static_cast<unsigned>((left / 1000u) % 60u));
         const char* rescue = yubiReady()      ? "B: FEED THE YUBI-COOKIE"
                            : daemonOnRack()   ? "ARCH: SELL FOR A HOTFIX"
-                           : pet_.grants.yubiSpent    ? "NOTHING CAN SAVE IT NOW"
+                           : player_.pet.grants.yubiSpent    ? "NOTHING CAN SAVE IT NOW"
                                               : "ONLY A YUBI-COOKIE SAVES IT";
         drawUrgentPlate(fb, head, rescue);
     }
@@ -231,7 +232,7 @@ void Game::drawFailingBanner(Framebuffer& fb) const {
 
 // On FAILING's plate and in its place, so a dying pet comes first.
 bool Game::homeFlagBannerUp() const {
-    return homeFlag_ && pet_.model.careBranch() != CareBranch::Dying;
+    return homeFlag_ && player_.pet.model.careBranch() != CareBranch::Dying;
 }
 
 void Game::drawHomeFlagBanner(Framebuffer& fb) const {
@@ -280,23 +281,23 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
                 bx = drawText(fb, bx, by, tag, palColor(Pal::INK)) + 4;
             }
         };
-        if (pet_.grants.shieldActive) marker("restore_point", "[SHLD]");
-        if (pet_.armed.trojanDivert) marker("ambig_usb", "[USB]");
+        if (player_.pet.grants.shieldActive) marker("restore_point", "[SHLD]");
+        if (player_.pet.armed.trojanDivert) marker("ambig_usb", "[USB]");
         // The rest of the USB port. The branch override is ONE slot, so it draws one
         // marker either way; the soak names the weaker of its two devices, since which
         // one armed it isn't tracked (the factor is) and both share the family glyph.
-        if (pet_.usb.branch == BranchOverride::Bad) marker("bad_usb", "[BAD]");
-        else if (pet_.usb.branch == BranchOverride::Good) marker("signed_usb", "[SGND]");
-        if (pet_.usb.soakFactor > 1) marker("sandbox_usb", "[SOAK]");
+        if (player_.pet.usb.branch == BranchOverride::Bad) marker("bad_usb", "[BAD]");
+        else if (player_.pet.usb.branch == BranchOverride::Good) marker("signed_usb", "[SGND]");
+        if (player_.pet.usb.soakFactor > 1) marker("sandbox_usb", "[SOAK]");
         // The hold gets a badge over any of them: it is why STAT's EVOLVE row reads MAX
         // on a pet that plainly has a successor, so the habitat has to say it is there.
-        if (pet_.usb.hold) marker("halt_usb", "[HELD]");
+        if (player_.pet.usb.hold) marker("halt_usb", "[HELD]");
         if (backupShieldArmed()) marker("backup_drive", "[BKUP]");
         // The two DeepWeb Dive depth buffs record only that they are armed, not
         // which of the several items did it, so both show the shared Buff-item
         // stand-in itemIcon() falls back to rather than guessing an id.
         if (diveArming().depthMultiplier > 1) marker("deep_learning_module", "[DEEP]");
-        if (pet_.armed.deepWebStartDepth != -1) marker("backdoor_bell", "[BELL]");
+        if (player_.pet.armed.deepWebStartDepth != -1) marker("backdoor_bell", "[BELL]");
         // FRESH PATCH comes from an update, so there is no item to show. What it GIVES
         // reads instead: the fight screen's power glyph and the gain.
         if (patchBuffArmed()) {
@@ -337,7 +338,7 @@ ExploreBadgeMode Game::exploreBadgeMode() const {
     // unlocked sub-boss shows BOSS READY; otherwise WINS n/10 progress.
     if (inEndlessZone()) return ExploreBadgeMode::Depth;
     if (subCleared(walk_.sector, walk_.sub))
-        return op_.autoProgress ? ExploreBadgeMode::AutoNext : ExploreBadgeMode::Farming;
+        return player_.op.autoProgress ? ExploreBadgeMode::AutoNext : ExploreBadgeMode::Farming;
     if (subBossUnlocked(walk_.sector, walk_.sub)) return ExploreBadgeMode::BossReady;
     return ExploreBadgeMode::Wins;
 }
@@ -396,7 +397,7 @@ void Game::drawHabitatCarousel(Framebuffer& fb, int cursor) const {
     for (int i = 0; i < kCarouselSlots; ++i) {
         const SubmenuId id = carouselSlots()[i].id;
         if (slotLocked(id)) marks.locked |= (1u << i);
-        if (id == SubmenuId::Expl && op_.autoProgress && walk_.active)
+        if (id == SubmenuId::Expl && player_.op.autoProgress && walk_.active)
             marks.spin |= (1u << i);
     }
     // The slots the pet needs visited (game_onboard.cpp) stay lit with a "!" beside
@@ -639,22 +640,24 @@ const SpriteData* Game::camoSpriteForTarget(const CamoTarget& t, const char* riv
 
 // The rotation rule is on the declaration (game.h).
 const SpriteData* Game::idleCamoSprite(int slot) const {
-    if (!pet_.creature) return nullptr;
+    if (!player_.pet.creature) return nullptr;
     const std::vector<const CreatureLine*> lines = registry_.allCreatureLines();
     int others = 0;
     for (const CreatureLine* l : lines)
-        if (!pet_.creature->line || std::strcmp(l->id, pet_.creature->line) != 0) ++others;
+        if (!player_.pet.creature->line || std::strcmp(l->id,
+                                                       player_.pet.creature->line) != 0) ++others;
     if (others <= 0) return nullptr;         // a roster of one family has nobody to be
     const int want = ((slot % others) + others) % others;
     int i = 0;
     for (const CreatureLine* l : lines) {
-        if (pet_.creature->line && std::strcmp(l->id, pet_.creature->line) == 0) continue;
+        if (player_.pet.creature->line && std::strcmp(l->id,
+                                                      player_.pet.creature->line) == 0) continue;
         if (i++ != want) continue;
         // Through the same resolver the fight uses, so a drifting pet at home and a
         // channelling one in a fight reach for the same creature: that family's row at
         // the drifter's OWN tier, never its hatchling.
         return camoSpriteForTarget({CamoTarget::Source::Line, l->id},
-                                   /*rivalSprite=*/nullptr, pet_.creature->stage);
+                                   /*rivalSprite=*/nullptr, player_.pet.creature->stage);
     }
     return nullptr;
 }

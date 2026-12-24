@@ -121,16 +121,16 @@ void Game::resolveWifiOutcome() {
 // Hacker Rank -----------------------------------------
 
 void Game::checkHackerRankUp() {
-    const int newRank = hackerRankForNetworksSeen(op_.networksSeen);
-    if (newRank <= op_.hackerRank) return;
+    const int newRank = hackerRankForNetworksSeen(player_.op.networksSeen);
+    if (newRank <= player_.op.hackerRank) return;
     // A single scan can hear several new APs at once and cross more than one rank
     // (XP model): pay the flat Bits lump per rank gained. Reward-only: this
     // gates nothing, it's just a celebration. Deliberately NOT logged (
     // rank-up is one of the few beats the closed Hacker-Log vocabulary excludes).
-    const int gained = newRank - op_.hackerRank;
-    op_.hackerRank = newRank;
-    op_.bits += kHackerRankUpBitsReward * gained;
-    rankUp_.hold(op_.hackerRank, kHackerRankUpBitsReward * gained);
+    const int gained = newRank - player_.op.hackerRank;
+    player_.op.hackerRank = newRank;
+    player_.op.bits += kHackerRankUpBitsReward * gained;
+    rankUp_.hold(player_.op.hackerRank, kHackerRankUpBitsReward * gained);
     markSaveDirty();
 }
 
@@ -225,11 +225,12 @@ void Game::resolveNetworkDiscovery(WifiEvent& ev) {
         // New: the only source of Hacker Rank XP and the Sealed-Cache discovery
         // reward.
         networkLedger_.recordNew(picked.key, picked.name);
-        ++op_.networksSeen;
+        ++player_.op.networksSeen;
         // (Hatch acceleration already fired when this sighting was queued, in
         // registerNetwork: see its comment.)
         checkHackerRankUp();
-        pet_.model.setHappiness(pet_.model.happiness() + kNetDiscoveryFoundHappyBonus);
+        player_.pet.model.setHappiness(player_.pet.model.happiness() +
+                                       kNetDiscoveryFoundHappyBonus);
 
         takeFoundCache(rollNetworkDiscoveryCacheId(rollD100()));
 
@@ -261,7 +262,7 @@ void Game::resolveNetworkDiscovery(WifiEvent& ev) {
         return;
     }
     addCombatXp(kNetDiscoveryFondXpAmount);
-    pet_.model.setHappiness(pet_.model.happiness() + kNetDiscoveryFoundHappyBonus);
+    player_.pet.model.setHappiness(player_.pet.model.happiness() + kNetDiscoveryFoundHappyBonus);
     std::snprintf(ev.discoveryLine, sizeof(ev.discoveryLine),
                  "FONDLY REMEMBERS %s", picked.name);
     ev.discovery = NetDiscovery::Fond;
@@ -286,7 +287,7 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     // The SHAKE waits for the flag to bank (game_flag.cpp). The ledger entry does not,
     // so a flag lost in a duel can never be captured again for credit.
     if (opensFlag) openFlag(key, FlagSource::Capture);
-    else ++op_.cant.handshakesSeen;
+    else ++player_.op.cant.handshakesSeen;
     // A new captured handshake is rarer and harder to earn, so it pays a richer
     // Sealed Cache than the plain-discovery reward above (no Common tier).
     takeFoundCache(rollHandshakeCaptureCacheId(rollD100()));

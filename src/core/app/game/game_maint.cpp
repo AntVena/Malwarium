@@ -15,18 +15,18 @@ namespace mal {
 
 MaintAnswer Game::maintAnswer(MaintKind kind, MaintMethod method) const {
     MaintMeans means;
-    means.bits = op_.bits;
+    means.bits = player_.op.bits;
     means.cost = kind == MaintKind::Defrag ? defragCost() : 0;   // AV is free
-    means.tools = inventory_.count(kDefragToolId);
-    return mal::maintAnswer(kind, method, pet_.model, means);
+    means.tools = player_.bag.count(kDefragToolId);
+    return mal::maintAnswer(kind, method, player_.pet.model, means);
 }
 
 void Game::startMaint(MaintKind kind, MaintMethod method, ArcadeDifficulty dial) {
     if (maintAnswer(kind, method) != MaintAnswer::CanRun) return;   // the page says why
     // Charged here on RUN, before any roll, so it is the spend that gates spamming: a
     // failed run still burns the Bits.
-    if (kind == MaintKind::Defrag && !op_.spend(defragCost())) return;
-    if (method == MaintMethod::Tool) inventory_.remove(kDefragToolId, 1);
+    if (kind == MaintKind::Defrag && !player_.op.spend(defragCost())) return;
+    if (method == MaintMethod::Tool) player_.bag.remove(kDefragToolId, 1);
 
     // PLAYED buys nothing but the attempt: it hands off to the process's game instead of
     // the process bar, and rejoins at settlePlayedRun.
@@ -75,7 +75,7 @@ void Game::finishStacker() {
     // the whole record of how the run went: the full starting width means no block ever
     // fell past a wall, and one block means the line was finished a column at a time.
     if (!inArcadeRun() && stacker_.won()) {
-        ++op_.tallies.stackerWins;
+        ++player_.op.tallies.stackerWins;
         const int kept = stacker_.width();
         if (kept >= kStackerStartWidth) unlockAchievement(ach::kPerfectDefrag);
         if (kept == 1) unlockAchievement(ach::kHangingByABit);
@@ -89,13 +89,13 @@ void Game::resolveMaint() {
     // only the frag.
     // Only a rolled or bought run reaches here, and startMaint opened it.
     MaintRun& run = *maint_;
-    const int fragBefore = pet_.model.fragmentation();
+    const int fragBefore = player_.pet.model.fragmentation();
     if (run.kind == MaintKind::Defrag) {
         if (run.success) {
-            pet_.model.applyDefrag();
-            ++pet_.defragCount;          // this pet's defrag tally
+            player_.pet.model.applyDefrag();
+            ++player_.pet.defragCount;          // this pet's defrag tally
         } else {
-            pet_.model.applyFailedMaint();
+            player_.pet.model.applyFailedMaint();
             addCareMistakeShielded(1);
             log_.push(LogEventType::CareMistake, "FAILED DEFRAG");
             // A botched defrag on an ALREADY-CRITICAL disk forks a Replication Ghost:
@@ -109,21 +109,21 @@ void Game::resolveMaint() {
             // that line's failure mode, as Lockout is Ransomware's. Any other pet's disk
             // just stays fragmented.
             if (petReplicates() && fragBefore >= kFragCriticalMin &&
-                !pet_.model.hasGhost()) {
-                pet_.model.setGhost(true);
+                !player_.pet.model.hasGhost()) {
+                player_.pet.model.setGhost(true);
                 log_.push(LogEventType::CareMistake, "REPLICATION GHOST");
             }
         }
     } else {
         if (run.success) {
-            pet_.model.applyAntivirus();
+            player_.pet.model.applyAntivirus();
         } else {
-            pet_.model.applyFailedMaint();
+            player_.pet.model.applyFailedMaint();
             addCareMistakeShielded(1);
             log_.push(LogEventType::CareMistake, "FAILED AV SCAN");
         }
     }
-    if (run.success) run.fragRemoved = fragBefore - pet_.model.fragmentation();
+    if (run.success) run.fragRemoved = fragBefore - player_.pet.model.fragmentation();
     markSaveDirty();
     run.resolved = true;
 }
@@ -134,16 +134,16 @@ void Game::maybeAutoDefrag() {
     // threshold. A deeper (pricier) tier both lowers that threshold and raises
     // the per-run Bits cost: which suits an older pet that explores enough to
     // make a hands-off defrag worth paying for.
-    const int lvl = op_.rig.level[kRigRowDiskMaintenance];
-    if (lvl <= 0 || !pet_.creature) return;
+    const int lvl = player_.op.rig.level[kRigRowDiskMaintenance];
+    if (lvl <= 0 || !player_.pet.creature) return;
     // Owned is not the same as RUNNING: a service the player has stopped on the SHOP's
     // SERVICES screen spends nothing and defrags nothing until it is started again.
-    if (!op_.rig.featureActive(kRigRowDiskMaintenance)) return;
-    if (pet_.model.fragmentation() < kDiskMaintenanceThreshold[lvl - 1]) return;
+    if (!player_.op.rig.featureActive(kRigRowDiskMaintenance)) return;
+    if (player_.pet.model.fragmentation() < kDiskMaintenanceThreshold[lvl - 1]) return;
     const int cost = defragCost() * kDiskMaintenanceCostMult[lvl - 1];
-    if (!op_.spend(cost)) return;                // can't afford this run: skip silently
-    pet_.model.applyDefrag();                    // a paid auto-run never fails
-    ++pet_.defragCount;
+    if (!player_.op.spend(cost)) return;                // can't afford this run: skip silently
+    player_.pet.model.applyDefrag();                    // a paid auto-run never fails
+    ++player_.pet.defragCount;
     log_.push(LogEventType::ItemUsed, "AUTO-DEFRAG RAN");
     markSaveDirty();
 }
@@ -156,7 +156,7 @@ void Game::forceDefragOutcome(bool success) {
 }
 
 int Game::maintFailPct() const {
-    return kMaintFailBasePct + pet_.model.fragmentation() / kMaintFailFragPerPct;
+    return kMaintFailBasePct + player_.pet.model.fragmentation() / kMaintFailFragPerPct;
 }
 
 bool Game::rollMaintSuccess() {

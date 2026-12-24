@@ -39,9 +39,10 @@ void Game::settlePlayedRun(const PlayOutcome& o) {
 
 int Game::playedFragWorth(int units) const {
     const int worth = units * kPlayFragPerUnit * arcadeRewardMult(runDifficulty());
-    const int cap = maint_->kind == MaintKind::Av ? kAvReduction : pet_.model.fragmentation();
+    const int cap = maint_->kind == MaintKind::Av ? kAvReduction
+        : player_.pet.model.fragmentation();
     const int capped = worth > cap ? cap : worth;
-    return capped > pet_.model.fragmentation() ? pet_.model.fragmentation() : capped;
+    return capped > player_.pet.model.fragmentation() ? player_.pet.model.fragmentation() : capped;
 }
 
 int Game::playedBitsWorth(int bitsUnits) const {
@@ -65,7 +66,7 @@ PlayHud Game::playHud(const PlayOutcome& sofar) const {
     const MaintKind kind = maint_->kind;
     h.title = kind == MaintKind::Defrag ? "DEFRAGMENTING" : "SCANNING";
     h.fragOff = playedFragWorth(sofar.units);
-    h.fragNow = pet_.model.fragmentation() - h.fragOff;
+    h.fragNow = player_.pet.model.fragmentation() - h.fragOff;
     h.bits = playedBitsWorth(sofar.bitsUnits);
     // The Bits readout only where Bits can be earned: a DEFRAG, by a game with a Bits unit.
     const ArcadeGameDef* g = arcadeGameByKind(maintPlayedGame(kind));
@@ -88,21 +89,22 @@ void Game::settleMaintPlay(const PlayOutcome& o) {
     // A board outside a cabinet is only ever opened by a played MAINT run.
     MaintRun& run = *maint_;
     if (run.kind == MaintKind::Av && o.won) {
-        run.fragRemoved = pet_.model.fragmentation() < kAvReduction ? pet_.model.fragmentation()
+        run.fragRemoved = player_.pet.model.fragmentation() < kAvReduction
+            ? player_.pet.model.fragmentation()
                                                                     : kAvReduction;
         run.bitsEarned = 0;
-        pet_.model.applyAntivirus();
+        player_.pet.model.applyAntivirus();
         run.success = true;
     } else {
         run.fragRemoved = playedFragWorth(o.units);
         run.bitsEarned = playedBitsWorth(o.bitsUnits);
-        pet_.model.applyPlayedDefrag(run.fragRemoved);
-        op_.bits += run.bitsEarned;
+        player_.pet.model.applyPlayedDefrag(run.fragRemoved);
+        player_.op.bits += run.bitsEarned;
         run.success = run.kind == MaintKind::Defrag && run.fragRemoved > 0 &&
-                      pet_.model.fragmentation() == 0;
+                      player_.pet.model.fragmentation() == 0;
     }
     // The per-pet tally counts disks that got cleaner, so a run worth nothing doesn't.
-    if (run.kind == MaintKind::Defrag && run.fragRemoved > 0) ++pet_.defragCount;
+    if (run.kind == MaintKind::Defrag && run.fragRemoved > 0) ++player_.pet.defragCount;
     markSaveDirty();
     run.beat = kProcessBeats;                    // the work is done; show the outcome
     run.resolved = true;

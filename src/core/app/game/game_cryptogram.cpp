@@ -36,7 +36,7 @@ bool Game::quoteEligible(int i, QuotePick pick) const {
     // The achievement gate applies to every pick mode: a quote you have not earned the
     // right to see is not one the arcade may replay either.
     if (q.requiresAch && !hasAchievement(q.requiresAch)) return false;
-    const bool solved = op_.tallies.quoteTier(i) == CryptogramTier::Solved;
+    const bool solved = player_.op.tallies.quoteTier(i) == CryptogramTier::Solved;
     switch (pick) {
         case QuotePick::Unsolved:   return !solved;
         case QuotePick::SolvedOnly: return solved;
@@ -93,7 +93,7 @@ void Game::startCryptogram(int quote, int extraReveals) {
     // A cabinet run has no stake of its own (the arcade's till prices it on the way out),
     // and a quote already solved has no first-solve prize left to win twice.
     const bool firstSolve = !inArcadeRun() &&
-        op_.tallies.quoteTier(quote) != CryptogramTier::Solved;
+        player_.op.tallies.quoteTier(quote) != CryptogramTier::Solved;
     cryptogramRun_ = CryptogramRun::started(
         quote, inArcadeRun() ? 0 : (firstSolve ? kQuoteWinBits : kQuoteReplayBits),
         firstSolve ? quoteFirstSolvePrize() : QuoteReward{});
@@ -110,7 +110,7 @@ void Game::settleCryptogram() {
     if (inArcadeRun() || !cryptogramRun_ || cryptogramRun_->quote < 0) return;
     const int quote = cryptogramRun_->quote;
 
-    const CryptogramTier before = op_.tallies.quoteTier(quote);
+    const CryptogramTier before = player_.op.tallies.quoteTier(quote);
     if (cryptogramRun_->board.solved()) {
         // Both halves of the stake were fixed at the start; this only banks them. A
         // replay (the whole pool already won) carries Bits and a None unlock, so the
@@ -129,7 +129,7 @@ void Game::settleCryptogram() {
 void Game::applyQuoteReward() {
     // Only settleCryptogram calls this, on a solved board.
     const QuoteReward& prize = cryptogramRun_->prize;
-    op_.bits += cryptogramRun_->prizeBits;
+    player_.op.bits += cryptogramRun_->prizeBits;
     switch (prize.kind) {
         case QuoteReward::Kind::RigGrant: {
             // Free, but otherwise a purchase: grantRigLevel is the same call
@@ -140,7 +140,7 @@ void Game::applyQuoteReward() {
             break;
         }
         case QuoteReward::Kind::Item:
-            if (prize.id && registry_.item(prize.id)) inventory_.add(prize.id, prize.magnitude);
+            if (prize.id && registry_.item(prize.id)) player_.bag.add(prize.id, prize.magnitude);
             break;
         case QuoteReward::Kind::Recipe:
             // The prize was picked at board start; the kitchen can't have changed under

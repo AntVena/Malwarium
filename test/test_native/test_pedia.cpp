@@ -374,7 +374,7 @@ void test_pedia_state_json_shape() {
 // null, so this exercises the "unhatched egg" shape rather than JSON null.
 // buildPediaStateJson defensively emits `null` if pet() ever IS nullptr (no
 // public path constructs that today, per Game::startHatch's every branch
-// assigning pet_), so this gate covers the realistic case instead.
+// assigning the pet), so this gate covers the realistic case instead.
 void test_pedia_state_json_fresh_hatch_egg() {
     Game g{StartMode::FreshHatch};
     pickFirstEggLine(g);

@@ -23,7 +23,7 @@ void Game::archHatchNewEgg() {
     // The NEW EGG row's commit. With a pet to set aside this is archStoreActive: the
     // freeze and the hatch are one act. With no pet (the two-room state after a Store)
     // there is nothing to freeze and the egg is laid outright.
-    if (pet_.creature) archStoreActive();
+    if (player_.pet.creature) archStoreActive();
     else startHatch();
 }
 
@@ -52,32 +52,34 @@ void Game::noteRackDuplicates() {
     // must not take the line back off line-select. archStoreActive calls this before
     // startHatch() for the same reason: the freeze that earns a line is usually the
     // one whose line-select should offer it.
-    for (size_t i = 0; i + 1 < op_.arch.rack.size(); ++i)
-        for (size_t j = i + 1; j < op_.arch.rack.size(); ++j)
-            if (std::strcmp(op_.arch.rack[i].id, op_.arch.rack[j].id) == 0) {
+    for (size_t i = 0; i + 1 < player_.op.arch.rack.size(); ++i)
+        for (size_t j = i + 1; j < player_.op.arch.rack.size(); ++j)
+            if (std::strcmp(player_.op.arch.rack[i].id, player_.op.arch.rack[j].id) == 0) {
                 unlockAchievement(ach::kSecondInstance);
                 return;
             }
 }
 
 void Game::archStoreActive() {
-    if (!pet_.creature || static_cast<int>(op_.arch.rack.size()) >= rackSlots()) return;
+    if (!player_.pet.creature || static_cast<int>(player_.op.arch.rack.size()) >= rackSlots())
+        return;
     // Set the active pet aside into a free slot, then vacate the active save → the
     // contextual new-egg Hatch fires. Persist immediately so the stored pet
     // survives a reboot during the egg timer (the save now has an empty active +
     // a populated rack).
-    op_.arch.rack.push_back(pet_.stored(nowMs_));
+    player_.op.arch.rack.push_back(player_.pet.stored(nowMs_));
     noteRackDuplicates();   // before startHatch: a line earned HERE belongs on THIS menu
     // ...and the shelf with nothing free left on it. Fired at the freeze instead of
     // swept off a count, because "full" compares against rackSlots(), which the player
     // can raise. A slot bought later must not un-earn the row.
-    if (static_cast<int>(op_.arch.rack.size()) >= rackSlots()) unlockAchievement(ach::kNoVacancy);
-    startHatch();        // pet_.creature = nullptr -> line-select, then a fresh egg
+    if (static_cast<int>(player_.op.arch.rack.size()) >= rackSlots())
+        unlockAchievement(ach::kNoVacancy);
+    startHatch();        // player_.pet.creature = nullptr -> line-select, then a fresh egg
     persistSave();
 }
 
 void Game::archDeployStored(int storedIdx) {
-    if (storedIdx < 0 || storedIdx >= static_cast<int>(op_.arch.rack.size())) return;
+    if (storedIdx < 0 || storedIdx >= static_cast<int>(player_.op.arch.rack.size())) return;
     // Slot-neutral swap: the deployed pet becomes active; the current active freezes into
     // the slot it vacated.
     //
@@ -85,15 +87,15 @@ void Game::archDeployStored(int storedIdx) {
     // between an ARCH Store and the next egg, because line-select can be backed out of
     // (game_nav.cpp). There is nothing to freeze into the slot, and leaving the pet's
     // own frozen copy behind would duplicate it.
-    const SaveStoredPet incoming = op_.arch.rack[storedIdx];
+    const SaveStoredPet incoming = player_.op.arch.rack[storedIdx];
     const CreatureDef* next = registry_.creature(incoming.id);
     if (!next) return;                              // unknown id: abort the swap
-    if (pet_.creature) op_.arch.rack[storedIdx] = pet_.stored(nowMs_);
-    else op_.arch.rack.erase(op_.arch.rack.begin() + storedIdx);
+    if (player_.pet.creature) player_.op.arch.rack[storedIdx] = player_.pet.stored(nowMs_);
+    else player_.op.arch.rack.erase(player_.op.arch.rack.begin() + storedIdx);
 
     // The whole incoming pet replaces the outgoing one, so nothing the outgoing pet had
     // armed or spent carries over. The spare mod pool is the player's and stays.
-    pet_ = Pet::thawed(incoming, registry_, nowMs_);
+    player_.pet = Pet::thawed(incoming, registry_, nowMs_);
     installPet(next);
     lastModelMs_ = nowMs_;                          // no decay jump on the swap
     // Backfill any still-Unset slot from the newly-active pet's layout (covers a
@@ -110,22 +112,22 @@ void Game::archReleaseStored(int storedIdx) {
     // A no-reward Release valve: drop a stored pet from the rack entirely to free a
     // slot (e.g. a full rack of non-Daemon pets that can't be Sold). Leaves no
     // record: a plain release, unlike a CSF or a sale.
-    if (storedIdx < 0 || storedIdx >= static_cast<int>(op_.arch.rack.size())) return;
-    op_.arch.rack.erase(op_.arch.rack.begin() + storedIdx);
+    if (storedIdx < 0 || storedIdx >= static_cast<int>(player_.op.arch.rack.size())) return;
+    player_.op.arch.rack.erase(player_.op.arch.rack.begin() + storedIdx);
     show(Nav::Submenu);   // back to the (now shorter) rack list
     persistSave();
 }
 
 void Game::stockRack(const char* creatureId, int combatLevel) {
     const CreatureDef* c = registry_.creature(creatureId);
-    if (!c || static_cast<int>(op_.arch.rack.size()) >= rackSlots()) return;
+    if (!c || static_cast<int>(player_.op.arch.rack.size()) >= rackSlots()) return;
     SaveStoredPet p;
     std::strncpy(p.id, c->id, kSaveIdCap - 1);
     p.hunger = 60; p.frag = 10; p.happy = 70; p.mistakes = 1;
     p.debuffs = 0; p.ghost = 0; p.generation = 1;
     p.combatLevel = combatLevel;
     p.statPoints[statIndex(LevelStat::Power)] = combatLevel;
-    op_.arch.rack.push_back(p);
+    player_.op.arch.rack.push_back(p);
 }
 
 }  // namespace mal

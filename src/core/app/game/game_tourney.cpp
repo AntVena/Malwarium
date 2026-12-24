@@ -79,7 +79,7 @@ void Game::abandonTourney() {
 }
 
 void Game::startTourneyMatch() {
-    if (!pet_.creature || !tourney_ || tourney_->opponentSlot() < 0) return;
+    if (!player_.pet.creature || !tourney_ || tourney_->opponentSlot() < 0) return;
     const TourneyRun& run = *tourney_;
     Combatant p = buildPlayerCombatant();
     // With no stakes there is no death to prevent, so a Rare item's shield is not
@@ -142,15 +142,15 @@ void Game::awardTourneyPurse() {
     // same Scraping Cluster / Well-Fed bonuses every other combat reward does, so the
     // upgrades an operator bought still apply here; the mod is drawn from The Pirate
     // Bayou's own pool, because that is the water the arena is held in.
-    op_.bits += applyCombatBitsBonus(kTourneyWinBits);
+    player_.op.bits += applyCombatBitsBonus(kTourneyWinBits);
     addFightXp(applyCombatXpBonus(kTourneyWinXp));
     if (const char* id = rollAreaModId(kTourneyAreaIndex)) grantMod(id);
-    ++op_.tallies.tourneyWins;
+    ++player_.op.tallies.tourneyWins;
     // ...and the rung this win lands on pays a BACKGROUND, if one is authored for it.
     // Read off the table rather than spelled out here, so adding a third arena prize is
     // a row rather than an edit to the purse.
     for (const BackgroundDef& b : kBackgrounds)
-        if (b.source == BackgroundSource::Bracket && b.rung == op_.tallies.tourneyWins)
+        if (b.source == BackgroundSource::Bracket && b.rung == player_.op.tallies.tourneyWins)
             announceBackground(b.scene);
     // The two rows that describe what the bracket was taken WITH, which the tally above
     // cannot say. Both are read HERE, before the caller clears the run's opponent: the
@@ -161,12 +161,13 @@ void Game::awardTourneyPurse() {
     // level. Strictly above: matching the band is the expected fight, and the arena
     // draws levels uniformly, so this is a genuine draw of the short straw rather than
     // a rung that always lands on the third win.
-    if (tourneyOpponent().spec.level > pet_.level) unlockAchievement(ach::kDockUnderdog);
+    if (tourneyOpponent().spec.level > player_.pet.level) unlockAchievement(ach::kDockUnderdog);
     // PUNCHING UP: the whole bracket taken by a pet that never reached Daemon. The
     // entrants' stage follows their rolled level (kTourneyScriptLevel /
     // kTourneyDaemonLevel), so the top of a bracket is Daemon country; arriving there
     // as a Process or a Script is the operator's kit doing the work, not their stage.
-    if (pet_.creature && pet_.creature->stage != Stage::Daemon) unlockAchievement(ach::kDockPunchingUp);
+    if (player_.pet.creature && player_.pet.creature->stage != Stage::Daemon)
+        unlockAchievement(ach::kDockPunchingUp);
     char took[28];
     std::snprintf(took, sizeof(took), "TOOK %s", kTourneyName);
     log_.push(LogEventType::CombatWon, took);

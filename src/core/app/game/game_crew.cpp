@@ -18,12 +18,13 @@ namespace mal {
 // --- Membership + home network --------------------------------------------
 
 void Game::setHomeNetwork(uint64_t key, const char* name) {
-    op_.homeNetworkKey = key;
-    std::strncpy(op_.homeNetworkName, name ? name : "", sizeof(op_.homeNetworkName) - 1);
-    op_.homeNetworkName[sizeof(op_.homeNetworkName) - 1] = '\0';
+    player_.op.homeNetworkKey = key;
+    std::strncpy(player_.op.homeNetworkName, name ? name : "",
+                 sizeof(player_.op.homeNetworkName) - 1);
+    player_.op.homeNetworkName[sizeof(player_.op.homeNetworkName) - 1] = '\0';
     if (key == 0) {
-        op_.homeNetworkName[0] = '\0';
-        op_.crewIndex = -1;   // membership can't outlive the network it defends
+        player_.op.homeNetworkName[0] = '\0';
+        player_.op.crewIndex = -1;   // membership can't outlive the network it defends
     }
     markSaveDirty();
     dirty_ = true;
@@ -31,9 +32,9 @@ void Game::setHomeNetwork(uint64_t key, const char* name) {
 
 bool Game::joinCrew(int index) {
     if (!crew(index)) return false;
-    if (!op_.hasHomeNetwork()) return false;   // a crew member is always somebody's defender
-    if (op_.crewIndex == index) return true;
-    op_.crewIndex = index;
+    if (!player_.op.hasHomeNetwork()) return false;   // a crew member is always somebody's defender
+    if (player_.op.crewIndex == index) return true;
+    player_.op.crewIndex = index;
     // Taking a side at all, once. Fired on the first join. A player belongs to at most
     // one crew and can switch freely, so there is nothing to count.
     unlockAchievement(ach::kCrewEnlisted);
@@ -44,8 +45,8 @@ bool Game::joinCrew(int index) {
 }
 
 void Game::leaveCrew() {
-    if (op_.crewIndex < 0) return;
-    op_.crewIndex = -1;
+    if (player_.op.crewIndex < 0) return;
+    player_.op.crewIndex = -1;
     markSaveDirty();
     dirty_ = true;
 }

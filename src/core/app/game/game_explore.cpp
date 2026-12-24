@@ -17,10 +17,11 @@ namespace mal {
 
 bool Game::areaBossReady(int area) const {
     if (area < 0 || area >= kExplSectors) return false;
-    if (!explSectorOpen(area, op_.world.sectorCleared) || op_.world.sectorCleared[area])
+    if (!explSectorOpen(area,
+                        player_.op.world.sectorCleared) || player_.op.world.sectorCleared[area])
         return false;
     for (int s = 0; s < kExplSubAreas; ++s)
-        if (!op_.world.subCleared[area][s]) return false;
+        if (!player_.op.world.subCleared[area][s]) return false;
     return true;                                     // all 5 cleared, area not yet
 }
 
@@ -51,7 +52,7 @@ void Game::startExplore(int sector, int sub) {
 
 bool Game::zoneOpen(int zone) const {
     return zone >= 0 && zone < kEndlessZoneCount &&
-           explZoneOpen(*kEndlessZones[zone], op_.world.sectorCleared);
+           explZoneOpen(*kEndlessZones[zone], player_.op.world.sectorCleared);
 }
 
 void Game::startEndlessZone(int zone) {
@@ -73,18 +74,18 @@ void Game::startDeepWebDive() {
     // bell armed pays no start bonus.
     int depth = 0;
     int startBonusPct = 0;
-    if (pet_.armed.deepWebStartDepth != -1) {
-        depth = pet_.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest
-                    ? pet_.bestDepth[kDeepWebZone]
-                    : pet_.armed.deepWebStartDepth;
-        startBonusPct = pet_.armed.pendingDiveStartBonusPct;
-        pet_.armed.deepWebStartDepth = -1;
-        pet_.armed.pendingDiveStartBonusPct = 0;
+    if (player_.pet.armed.deepWebStartDepth != -1) {
+        depth = player_.pet.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest
+                    ? player_.pet.bestDepth[kDeepWebZone]
+                    : player_.pet.armed.deepWebStartDepth;
+        startBonusPct = player_.pet.armed.pendingDiveStartBonusPct;
+        player_.pet.armed.deepWebStartDepth = -1;
+        player_.pet.armed.pendingDiveStartBonusPct = 0;
     }
     ExploreWalk dive = ExploreWalk::started(kDeepWebSector, 0, depth);
-    dive.dive = pet_.armed.nextDive;
+    dive.dive = player_.pet.armed.nextDive;
     dive.diveStartBonusPct = startBonusPct;
-    pet_.armed.nextDive = DiveArming{};
+    player_.pet.armed.nextDive = DiveArming{};
     armWalk(dive);
 }
 
@@ -119,7 +120,7 @@ void Game::doExploreStep() {
     // Dirtying per step is safe: the debounce is measured from the last WRITE, not the
     // last change, so a long walk still lands one write every kSaveDebounceMs rather
     // than pushing the write out ahead of itself.
-    ++op_.lifetimeSteps;
+    ++player_.op.lifetimeSteps;
     markSaveDirty();
     const int roll = rollD100();
     int t = kExploreLootPct;
@@ -153,7 +154,7 @@ void Game::autoProgressStep() {
     // condition decides when a step happens: the armed sub-area has to have met its win
     // target. Below that, nothing (the player is still grinding it), which is why an
     // unrelated hand-back like a resolved shop is harmless.
-    if (!op_.autoProgress || !walk_.active) return;
+    if (!player_.op.autoProgress || !walk_.active) return;
     if (inEndlessZone()) return;                    // endless: depth IS the progress
     const int a = walk_.sector, s = walk_.sub;
     if (a < 0 || a >= kExplSectors || s < 0 || s >= kExplSubAreas) return;
@@ -162,7 +163,7 @@ void Game::autoProgressStep() {
     // already cleared never unlocks one again (game_combat.cpp), so on a re-run of a
     // done area this falls through to the positional advance below, so the loop keeps
     // moving.
-    if (op_.world.subBossUnlocked[a][s] && !op_.world.subCleared[a][s]) {
+    if (player_.op.world.subBossUnlocked[a][s] && !player_.op.world.subCleared[a][s]) {
         startSubAreaBoss(a, s);
         return;
     }
@@ -180,7 +181,10 @@ void Game::autoProgressAdvance(int area, int sub) {
     // stands. Arming auto-progress midway through an area leaves earlier sub-areas
     // unbeaten, so there the rotation wraps to the first one and comes back round to
     // the gauntlet once they all are.
-    if (areaBossReady(area) || op_.world.sectorCleared[area]) { startAreaBoss(area); return; }
+    if (areaBossReady(area) || player_.op.world.sectorCleared[area]) {
+        startAreaBoss(area);
+        return;
+    }
     startExplore(area, 0);
 }
 
@@ -206,15 +210,15 @@ int Game::exploreXpEfficiencyPct() const {
     // stopped still reads as the zone it was aimed at.
     int enemyLevel;
     if (const EndlessZoneDef* z = endlessZone(walk_.sector)) {
-        enemyLevel = endlessEnemyLevel(*z, pet_.level, walk_.streak);
+        enemyLevel = endlessEnemyLevel(*z, player_.pet.level, walk_.streak);
     } else {
         const int a = walk_.sector < 0 ? 0
                     : walk_.sector >= kExplSectors ? kExplSectors - 1 : walk_.sector;
         const int sub = walk_.sub < 0 ? 0
                       : walk_.sub >= kExplSubAreas ? kExplSubAreas - 1 : walk_.sub;
-        enemyLevel = bandedLevel(ladderBandCentre(a, sub), pet_.level);
+        enemyLevel = bandedLevel(ladderBandCentre(a, sub), player_.pet.level);
     }
-    const int xp = scaleXp(applyCombatXpBonus(wildWinXp(zoneBase, enemyLevel, pet_.level)));
+    const int xp = scaleXp(applyCombatXpBonus(wildWinXp(zoneBase, enemyLevel, player_.pet.level)));
     return (xp * 100 + base / 2) / base;      // rounded, so a small trim still shows
 }
 
@@ -224,13 +228,13 @@ int Game::nextOpenArea(int area) const {
     // be entered.
     for (int i = 1; i <= kExplSectors; ++i) {
         const int a = (area + i) % kExplSectors;
-        if (explSectorOpen(a, op_.world.sectorCleared)) return a;
+        if (explSectorOpen(a, player_.op.world.sectorCleared)) return a;
     }
     return area;
 }
 
 void Game::autoArmBackupShield(int gateRow) {
-    if (!op_.rig.featureActive(gateRow)) return;   // not owned, or stopped on SHOP > SERVICES
+    if (!player_.op.rig.featureActive(gateRow)) return;   // not owned, or stopped by hand
     if (backupShieldArmed()) return;          // already live, never doubles up
     // applyItemEffects, not useItem: the upgrade grants the effect outright and never
     // reaches into the Vault, so owning it doesn't quietly eat the player's drives.
@@ -267,7 +271,7 @@ std::vector<const ItemDef*> Game::heldWarpKeys() const {
     // The warp keys currently in the inventory, in inventory order so the
     // picker rows are stable/testable. A key = an ItemDef whose walkWarp != None.
     std::vector<const ItemDef*> out;
-    for (const auto& s : inventory_.stacks()) {
+    for (const auto& s : player_.bag.stacks()) {
         if (s.qty <= 0) continue;
         const ItemDef* d = registry_.item(s.id);
         if (d && d->walkWarp != ItemDef::WalkWarp::None) out.push_back(d);
@@ -282,7 +286,7 @@ std::vector<WarpDestination> Game::warpDestinations() const {
     const AreaDef& here = area(walk_.sector);
     for (const ItemDef* d : registry_.allItems()) {
         if (!d) continue;
-        const bool held = inventory_.count(d->id) > 0;
+        const bool held = player_.bag.count(d->id) > 0;
         switch (d->walkWarp) {
             case ItemDef::WalkWarp::Shop:
                 out.push_back({d, WarpTarget::ItemShop, here.shop.name, held});
@@ -298,7 +302,7 @@ std::vector<WarpDestination> Game::warpDestinations() const {
 }
 
 void Game::warpTo(const WarpDestination& dest) {
-    if (!dest.key || inventory_.count(dest.key->id) <= 0) return;
+    if (!dest.key || player_.bag.count(dest.key->id) <= 0) return;
     const ItemDef& d = *dest.key;
     spendItem(d);
     markSaveDirty();
@@ -316,10 +320,10 @@ void Game::resolveSafeRestEvent(const ItemDef& d) {
     // second, deeper rest key is a row rather than a branch here. The flavor line
     // reports the delta actually taken, not the row's magnitude, so a pet already
     // near clean doesn't get told it shed more than it had.
-    const int before = pet_.model.fragmentation();
+    const int before = player_.pet.model.fragmentation();
     applyItemEffects(d);
     std::snprintf(walk_.flavor, sizeof(walk_.flavor),
-                 "RESTED & RESTORED (-%d FRAG)", before - pet_.model.fragmentation());
+                 "RESTED & RESTORED (-%d FRAG)", before - player_.pet.model.fragmentation());
     markSaveDirty();
     returnToExplore();
 }

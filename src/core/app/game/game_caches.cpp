@@ -13,7 +13,7 @@ void Game::grantCacheReward(const ItemDef& d, int& bitsOut, const ItemDef** item
     // adding a container is a row rather than a branch here.
     const CacheDef& c = d.cache;
     bitsOut = applyCacheBitsBonus(c.bits);   // Enhanced DataMining
-    op_.bits += bitsOut;
+    player_.op.bits += bitsOut;
     itemCountOut = 0;
     for (int i = 0; i < c.draws; ++i) {
         if (c.drawChancePct < 100) {
@@ -36,7 +36,7 @@ void Game::grantCacheReward(const ItemDef& d, int& bitsOut, const ItemDef** item
 void Game::openSealedCache(const ItemDef& d) {
     // opening a container consumes it and draws its reward.
     // the yield (Bits + item names) is stashed and surfaced on Nav::CacheYield.
-    inventory_.remove(d.id, 1);
+    player_.bag.remove(d.id, 1);
     char opened[36];
     std::snprintf(opened, sizeof(opened), "OPENED %s", d.displayName);
     log_.push(LogEventType::ItemUsed, opened);
@@ -58,8 +58,8 @@ void Game::openWholeStack(const ItemDef& cache) {
     BulkReveal r;
     r.cache = &cache;
 
-    for (int left = inventory_.count(cache.id); left > 0; --left) {
-        inventory_.remove(cache.id, 1);
+    for (int left = player_.bag.count(cache.id); left > 0; --left) {
+        player_.bag.remove(cache.id, 1);
         ++r.cachesOpened;
         int oneBits = 0;
         const ItemDef* oneItems[2] = {nullptr, nullptr};

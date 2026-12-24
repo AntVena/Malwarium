@@ -64,19 +64,20 @@ const char* Game::archSaleBlocker(SaleOffer offer, const SaveStoredPet& sold) co
         case SaleOffer::Bits:
             return nullptr;
         case SaleOffer::Reimage:
-            if (!pet_.hatched() || !sameId(pet_.creature->id, sold.id)) return "NEED TWIN ACTIVE";
-            if (!reimageScript(pet_.creature)) return "NO SCRIPT FORM";
+            if (!player_.pet.hatched() || !sameId(player_.pet.creature->id,
+                                                  sold.id)) return "NEED TWIN ACTIVE";
+            if (!reimageScript(player_.pet.creature)) return "NO SCRIPT FORM";
             return nullptr;
         case SaleOffer::Hotfix:
-            if (!pet_.hatched()) return "NO ACTIVE PET";
-            if (pet_.model.careMistakes() <= 0) return "ACTIVE HAS NONE";
+            if (!player_.pet.hatched()) return "NO ACTIVE PET";
+            if (player_.pet.model.careMistakes() <= 0) return "ACTIVE HAS NONE";
             return nullptr;
     }
     return "";
 }
 
 bool Game::daemonOnRack() const {
-    for (const SaveStoredPet& p : op_.arch.rack) {
+    for (const SaveStoredPet& p : player_.op.arch.rack) {
         const CreatureDef* c = registry_.creature(p.id);
         if (c && c->stage == Stage::Daemon) return true;
     }
@@ -84,9 +85,9 @@ bool Game::daemonOnRack() const {
 }
 
 void Game::reimageActivePet() {
-    const CreatureDef* script = reimageScript(pet_.creature);
+    const CreatureDef* script = reimageScript(player_.pet.creature);
     if (!script) return;
-    const char* oldLine = pet_.creature->line;
+    const char* oldLine = player_.pet.creature->line;
     installPet(script);
     // Back across a line (a diverted Daemon going home) is a new kit, the same re-seed
     // completeEvolution does going the other way. Within a line the pet keeps what it
@@ -94,49 +95,49 @@ void Game::reimageActivePet() {
     // move locked above the Script stage. The Daemon slot is unstamped too, because the
     // Daemon the retry reaches is the one that gets to type it.
     if (!sameId(oldLine, script->line)) {
-        pet_.moves = MoveLoadout::startingForLine(registry_, script->line);
-        for (SlotKind& k : pet_.slotKinds) k = SlotKind::Unset;
+        player_.pet.moves = MoveLoadout::startingForLine(registry_, script->line);
+        for (SlotKind& k : player_.pet.slotKinds) k = SlotKind::Unset;
     } else {
         const int unlocked = MoveLoadout::slotsForStage(script->stage);
         for (int i = 0; i < kMaxMoveSlots; ++i) {
             if (i >= unlocked) {
-                pet_.moves.unequip(i);
-                pet_.slotKinds[i] = SlotKind::Unset;
+                player_.pet.moves.unequip(i);
+                player_.pet.slotKinds[i] = SlotKind::Unset;
                 continue;
             }
-            const char* id = pet_.moves.equipped(i);
+            const char* id = player_.pet.moves.equipped(i);
             const MoveDef* m = id ? registry_.move(id) : nullptr;
-            if (m && !moveUnlockedAtStage(*m, script->stage)) pet_.moves.unequip(i);
+            if (m && !moveUnlockedAtStage(*m, script->stage)) player_.pet.moves.unequip(i);
         }
     }
     stampSlotKinds();
     enforceSlotKindInvariant();
     // The clean error log is what makes the retry a retry: errors are what pick the
     // branch, and nothing else takes more than one of them away.
-    pet_.model.setCareMistakes(0);
+    player_.pet.model.setCareMistakes(0);
     // Whatever was steering the boundary the pet already crossed is spent with it.
     clearUsbPort();
-    pet_.stageEnteredMs = nowMs_;
+    player_.pet.stageEnteredMs = nowMs_;
 }
 
 void Game::archSellStored(int storedIdx, SaleOffer offer) {
-    if (storedIdx < 0 || storedIdx >= static_cast<int>(op_.arch.rack.size())) return;
-    const SaveStoredPet sold = op_.arch.rack[storedIdx];
+    if (storedIdx < 0 || storedIdx >= static_cast<int>(player_.op.arch.rack.size())) return;
+    const SaveStoredPet sold = player_.op.arch.rack[storedIdx];
     const CreatureDef* d = registry_.creature(sold.id);
     if (!d || d->stage != Stage::Daemon || archSaleBlocker(offer, sold)) return;
 
     switch (offer) {
-        case SaleOffer::Bits:    op_.bits += daemonSaleBits(sold.combatLevel); break;
+        case SaleOffer::Bits:    player_.op.bits += daemonSaleBits(sold.combatLevel); break;
         case SaleOffer::Reimage: reimageActivePet(); break;
-        case SaleOffer::Hotfix:  pet_.model.setCareMistakes(0); break;
+        case SaleOffer::Hotfix:  player_.pet.model.setCareMistakes(0); break;
     }
 
-    op_.arch.rack.erase(op_.arch.rack.begin() + storedIdx);
+    player_.op.arch.rack.erase(player_.op.arch.rack.begin() + storedIdx);
     SaveRecord rec;
     std::strncpy(rec.id, sold.id, kSaveIdCap - 1);
     rec.status = static_cast<uint8_t>(RecordStatus::Retired);
     rec.generation = sold.generation;
-    op_.arch.records.push_back(rec);
+    player_.op.arch.records.push_back(rec);
 
     // A reimage changes the pet on screen, so the habitat is where to see it; the other
     // two leave the player at the (now shorter) counter for the next sale.

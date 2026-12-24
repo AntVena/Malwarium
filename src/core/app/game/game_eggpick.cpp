@@ -55,7 +55,7 @@ void Game::eggPickCommit() {
         // The reveal has been read: bank the result and drop the player at idle with
         // their egg. Winning halves what's left of the incubation clock; that IS the
         // whole prize, since this line never opens the decrypt modal to grind down.
-        if (won && pet_.bootHatchRemainMs > 0) pet_.bootHatchRemainMs /= 2;
+        if (won && player_.pet.bootHatchRemainMs > 0) player_.pet.bootHatchRemainMs /= 2;
         show(Nav::Idle);
         markSaveDirty();
         return;

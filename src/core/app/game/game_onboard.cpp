@@ -20,18 +20,18 @@ namespace mal {
 
 // --- The tips set ------------------------------------------------------------
 
-bool Game::tipSeen(Tip t) const { return op_.reveals.tipSeen(t); }
+bool Game::tipSeen(Tip t) const { return player_.op.reveals.tipSeen(t); }
 
 void Game::markTipSeen(Tip t) {
     if (tipSeen(t)) return;
-    op_.reveals.setTipSeen(t);
+    player_.op.reveals.setTipSeen(t);
     markSaveDirty();
 }
 
 // --- The hatch briefing --------------------------------------------------------
 
 bool Game::hatchGameLive() const {
-    if (inArcadeRun() || !pet_.inEggPhase()) return false;
+    if (inArcadeRun() || !player_.pet.inEggPhase()) return false;
     switch (nav_) {
         case Nav::Decryption:
         case Nav::ModalEggPick:
@@ -61,7 +61,7 @@ ProseRow Game::hatchBriefLeadRow() const {
 void Game::careAttention(unsigned& attention, unsigned& urgent) const {
     attention = 0;
     urgent = 0;
-    if (!pet_.hatched()) return;
+    if (!player_.pet.hatched()) return;
     // Each vital names the ONE slot that fixes it, so the shelf points at the remedy
     // rather than at a readout: food is in ITEMS, a defrag or AV scan in MAINT, and the
     // arcade is the one place Happiness can be bought back on demand. With no meal in
@@ -72,15 +72,15 @@ void Game::careAttention(unsigned& attention, unsigned& urgent) const {
         attention |= slot;
         if (zone == Zone::Critical) urgent |= slot;
     };
-    mark(inventoryHoldsMeal(registry_, inventory_) ? SubmenuId::Items : SubmenuId::Expl,
-         pet_.model.hungerZone());
+    mark(inventoryHoldsMeal(registry_, player_.bag) ? SubmenuId::Items : SubmenuId::Expl,
+         player_.pet.model.hungerZone());
     // A Replication Ghost is MAINT's to clear however clean the disk is.
-    const Zone disk = pet_.model.fragZone();
-    mark(SubmenuId::Maint, disk == Zone::Ok && pet_.model.hasGhost() ? Zone::Caution : disk);
-    mark(SubmenuId::Games, pet_.model.happyZone());
+    const Zone disk = player_.pet.model.fragZone();
+    mark(SubmenuId::Maint, disk == Zone::Ok && player_.pet.model.hasGhost() ? Zone::Caution : disk);
+    mark(SubmenuId::Games, player_.pet.model.happyZone());
     // One error short of failing, or failing: STAT is where the errors are read, and
     // this is the one state where waiting is how the pet is lost. Always urgent.
-    if (pet_.model.careMistakes() >= kCareDying - 1)
+    if (player_.pet.model.careMistakes() >= kCareDying - 1)
         mark(SubmenuId::Stat, Zone::Critical);
 }
 
@@ -110,15 +110,16 @@ std::optional<Tip> Game::careTipDue() const {
     const auto due = [this](bool when, Tip t) { return when && !tipSeen(t); };
     // The errors first, nearest the line first: a pet one short of failing is the one
     // thing on this list that cannot wait for the next summon.
-    const int errors = pet_.model.careMistakes();
+    const int errors = player_.pet.model.careMistakes();
     if (due(errors == kCareDying - 1, Tip::NearTheLine)) return Tip::NearTheLine;
     if (due(errors >= 1, Tip::FirstError)) return Tip::FirstError;
     // In the "!" marks' own order (ITEMS/EXPL, MAINT, GAMES), one card per summon: a
     // second need waits for the next time the menu is opened rather than stacking.
-    if (due(pet_.model.hungerZone() != Zone::Ok, Tip::CareFed)) return Tip::CareFed;
-    if (due(pet_.model.fragZone() != Zone::Ok || pet_.model.hasGhost(), Tip::CareFrag))
+    if (due(player_.pet.model.hungerZone() != Zone::Ok, Tip::CareFed)) return Tip::CareFed;
+    if (due(player_.pet.model.fragZone() != Zone::Ok || player_.pet.model.hasGhost(),
+            Tip::CareFrag))
         return Tip::CareFrag;
-    if (due(pet_.model.happyZone() != Zone::Ok, Tip::CareHappy)) return Tip::CareHappy;
+    if (due(player_.pet.model.happyZone() != Zone::Ok, Tip::CareHappy)) return Tip::CareHappy;
     if (!tipSeen(Tip::FirstCache) && holdsVaultItem()) return Tip::FirstCache;
     return std::nullopt;
 }
@@ -127,13 +128,13 @@ bool Game::holdsVaultItem() const {
     for (const ItemDef* d : registry_.allItems()) {
         const bool vaultOnly = d->use == ItemDef::Use::OpenContainer ||
                                d->use == ItemDef::Use::PlayCryptogram;
-        if (vaultOnly && inventory_.count(d->id) > 0) return true;
+        if (vaultOnly && player_.bag.count(d->id) > 0) return true;
     }
     return false;
 }
 
 bool Game::openCareTipIfDue() {
-    if (!pet_.hatched()) return false;
+    if (!player_.pet.hatched()) return false;
     const std::optional<Tip> tip = careTipDue();
     if (!tip) return false;
     // This card covers what an error is as well, so the first-error card is spent with it.
@@ -162,12 +163,12 @@ std::vector<Game::Tip> Game::replayableTips() const {
 }
 
 int32_t Game::failingLeftMs() const {
-    if (!pet_.hatched() || pet_.model.careBranch() != CareBranch::Dying) return -1;
-    return static_cast<int32_t>(pet_.dying.leftMs());
+    if (!player_.pet.hatched() || player_.pet.model.careBranch() != CareBranch::Dying) return -1;
+    return static_cast<int32_t>(player_.pet.dying.leftMs());
 }
 
 bool Game::yubiReady() const {
-    return !pet_.grants.yubiSpent && inventory_.count("yubi_cookie") > 0;
+    return !player_.pet.grants.yubiSpent && player_.bag.count("yubi_cookie") > 0;
 }
 
 // --- WHILE YOU WERE AWAY ----------------------------------------------------------
@@ -184,7 +185,7 @@ bool Game::openAwayDigestIfDue(uint32_t quietMs) {
     // A failing pet comes first: the press may be the one that feeds it the cookie, and
     // the summary keeps until the next press after the crisis.
     if (failingLeftMs() >= 0) return false;
-    const bool due = seams_.awayDigestOn && quietMs >= kAwayDigestMs && pet_.creature &&
+    const bool due = seams_.awayDigestOn && quietMs >= kAwayDigestMs && player_.pet.creature &&
                      face_ == Face::Pet && nav_ == Nav::Idle && !awayRows().empty();
     if (!due) {
         resetAwayTally();   // the player is here: what they missed starts again from now
@@ -205,13 +206,13 @@ bool Game::feedYubiToSave() {
     const ItemDef* cookie = registry_.item("yubi_cookie");
     if (!cookie) return false;
     // From the Lockout it is also the meal that clears the Lockout (startFeeding).
-    useItem(*cookie, pet_.armed.lockoutActive ? ItemUseFrom::Lockout : ItemUseFrom::Bag);
+    useItem(*cookie, player_.pet.armed.lockoutActive ? ItemUseFrom::Lockout : ItemUseFrom::Bag);
     return nav_ == Nav::ModalFeeding;
 }
 
 bool Game::lockoutFoodHeld() const {
     for (const ItemDef* d : registry_.allItems())
-        if (itemResolvesLockout(*d) && inventory_.count(d->id) > 0) return true;
+        if (itemResolvesLockout(*d) && player_.bag.count(d->id) > 0) return true;
     return false;
 }
 

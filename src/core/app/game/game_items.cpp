@@ -60,11 +60,11 @@ void Game::useItem(const ItemDef& d, ItemUseFrom from) {
     // (Happiness, the Yubi-Cookie mistake removal, the Restore Point shield) is one of
     // the item's effects[], applied by the one applier; no per-id branching here.
     spendAndApply(d);
-    if (inventory_.count(d.id) <= 0) show(Nav::Submenu);  // item left the list
+    if (player_.bag.count(d.id) <= 0) show(Nav::Submenu);  // item left the list
 }
 
 void Game::spendItem(const ItemDef& d) {
-    inventory_.remove(d.id, 1);
+    player_.bag.remove(d.id, 1);
     char buf[sizeof(LogEntry::text)];
     std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
     log_.push(LogEventType::ItemUsed, buf);
@@ -83,7 +83,7 @@ void Game::rollPantrySpoilage() {
     struct Turned { const ItemDef* from; const char* into; };
     Turned turned[4] = {};
     int n = 0;
-    for (const Inventory::Stack& s : inventory_.stacks()) {
+    for (const Inventory::Stack& s : player_.bag.stacks()) {
         if (n == 4) break;
         const ItemDef* d = registry_.item(s.id);
         if (!d || !d->spoil.into || d->spoil.pct <= 0) continue;
@@ -91,8 +91,8 @@ void Game::rollPantrySpoilage() {
         turned[n++] = {d, d->spoil.into};
     }
     for (int i = 0; i < n; ++i) {
-        inventory_.remove(turned[i].from->id, 1);
-        inventory_.add(turned[i].into, 1);
+        player_.bag.remove(turned[i].from->id, 1);
+        player_.bag.add(turned[i].into, 1);
         // Say so: an item quietly becoming a worse item is the kind of change a player
         // would otherwise only notice as a miscount.
         char buf[28];
@@ -104,17 +104,17 @@ void Game::rollPantrySpoilage() {
 
 void Game::startFeeding(const ItemDef& d, ItemUseFrom from) {
     const bool fromLockout = from == ItemUseFrom::Lockout;
-    inventory_.remove(d.id, 1);
+    player_.bag.remove(d.id, 1);
     // Snapshot first: the modal's gauges report the DELTA this bite achieved, and
     // a stat that was already capped has none to show.
-    const FeedVitals before{pet_.model.hunger(), pet_.model.fragmentation(),
-                            pet_.model.happiness()};
+    const FeedVitals before{player_.pet.model.hunger(), player_.pet.model.fragmentation(),
+                            player_.pet.model.happiness()};
     applyItemEffects(d);                        // Hunger/Happy fill + any frag/happy-pull
     // Food Bond is for answering the pet's hunger, so a full pet's helping builds none.
     if (before.hunger < 100) gainBond(BondSource::Food, kBondFoodBp);
     // Feeding from the crisis resolves it immediately: disarm the deadline so it
     // can't penalise the pet mid-eat (endFeeding finalises the return to idle).
-    if (fromLockout) pet_.armed.lockoutActive = false;
+    if (fromLockout) player_.pet.armed.lockoutActive = false;
     char buf[28];
     std::snprintf(buf, sizeof(buf), "FED %s", d.displayName);
     log_.push(LogEventType::ItemUsed, buf);
@@ -134,7 +134,7 @@ void Game::endFeeding() {
     feeding_.reset();
     if (fromLockout) {
         resolveLockout();                 // -> idle
-    } else if (fed && fed == items_.detail() && inventory_.count(fed->id) > 0) {
+    } else if (fed && fed == items_.detail() && player_.bag.count(fed->id) > 0) {
         show(Nav::Detail);               // back to the detail it came from
     } else {
         show(Nav::Submenu);              // item ran out -> back to the list

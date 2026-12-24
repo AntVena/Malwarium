@@ -52,7 +52,7 @@ const ItemDef* Game::rollLootEntry(const LootEntry* pool, int poolSize) {
         // worth nothing at all: once its set is in, the chip leaves the pool instead of
         // costing a draw that could have been a prize (content_themes.h).
         if (const ThemeDef* t = themeForChip(e.id))
-            if (t->earnedById && op_.shelves.itemCollected(t->earnedById)) return 0;
+            if (t->earnedById && player_.op.shelves.itemCollected(t->earnedById)) return 0;
         if (e.weight > 0) return e.weight;
         const ItemDef* d = registry_.item(e.id);
         return d ? itemDropWeight(*d) : 0;
@@ -70,7 +70,7 @@ const ItemDef* Game::drawCacheItem(const LootEntry* pool, int poolSize) {
 }
 
 void Game::takeFound(const ItemDef& d) {
-    inventory_.add(d.id, 1);
+    player_.bag.add(d.id, 1);
     char buf[32];
     std::snprintf(buf, sizeof(buf), "FOUND %s", d.displayName);
     log_.push(LogEventType::ItemGained, buf);
@@ -86,7 +86,7 @@ void Game::grantLootReward(char* outFlavor, size_t outFlavorSize) {
     // Reused by the loot-cache event and the Wi-Fi sleeping-guardian/open-cache
     // sub-outcomes ("no new ones," same pool, same log path).
     const int bits = applyCacheBitsBonus(kLootBitsReward);   // Enhanced DataMining
-    op_.bits += bits;
+    player_.op.bits += bits;
     const bool dropItem = rollD100() < kLootItemChancePct;
     if (dropItem) {
         // Weighted through the same draw a container uses (Game::drawCacheItem), so a
@@ -124,7 +124,7 @@ void Game::grantMod(const char* id) {
     // A pool already holding modStorageCap() of this mod takes no more. The drop is
     // reported, because a milestone reward that vanishes silently looks like a bug. The
     // line names the Rig Shop row that would have kept it.
-    if (!op_.modPool.grant(id, modStorageCap())) {
+    if (!player_.op.modPool.grant(id, modStorageCap())) {
         std::snprintf(buf, sizeof(buf), "%s: NO ROOM", m->displayName);
         log_.push(LogEventType::ItemGained, buf);
         return;
