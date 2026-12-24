@@ -50,8 +50,8 @@ struct HabitatBeat {
 };
 
 // What one habitat frame draws: this beat's pet, its sheet (null draws only the copies
-// and the mail) and the highest row a gesture may use, under whatever text the screen
-// has up.
+// and the mail) and the highest row its gestures and tricks may use, under whatever text
+// the screen has up.
 struct HabitatView {
     HabitatBeat pet;
     const SpriteData* sprite = nullptr;
@@ -105,7 +105,7 @@ private:
     void drawDisguiseProp(Framebuffer& fb, int petCx, int beat) const;
     void drawHarvestStreams(Framebuffer& fb, int petCx, int petCy, int beat) const;
     void drawFeedingMail(Framebuffer& fb, int beat) const;
-    void drawLure(Framebuffer& fb, int originX, int originY, int beat) const;
+    void drawLure(Framebuffer& fb, int originX, int originY, const HabitatView& v) const;
     void drawMimic(Framebuffer& fb, const PlacedSprite& pet, int beat) const;
 
     IdleWander wander_;

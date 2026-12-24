@@ -1,0 +1,348 @@
+// test_habitat.cpp: native gates for what the resting pet's tricks draw
+// (core/app/game/home_habitat.h and its habitat_<trick>.cpp files). When each trick comes
+// round is held beside its clock in test_persistence.cpp.
+//
+// One slice of the native suite; see test_gates.h for the shared fixtures and
+// test_main.cpp for the roster that runs these.
+#include "test_gates.h"
+
+#include <algorithm>
+#include <functional>
+
+#include "core/app/game/home_habitat.h"
+
+namespace {
+
+// Hands every borrowed form the same sheet, so a test knows whose it is looking for.
+class OneFormHost : public HomeHost {
+public:
+    explicit OneFormHost(const SpriteData* s) : sheet_(s) {}
+    const SpriteData* idleCamoSprite(int) const override { return sheet_; }
+
+private:
+    const SpriteData* sheet_;
+};
+
+// A habitat stepped by hand under one creature that never leaves its spot, so any
+// difference between two frames on one beat is the trick's.
+struct Shelf {
+    CreatureDef creature;
+    OneFormHost host{&ASSET_SPR_PET_KALICO};
+    HabitatBeat pet;
+    HomeHabitat habitat;
+    int ceiling = kLivingTop;
+    const SpriteData* sheet = &ASSET_SPR_PET_PAYPUP;   // null: only what stands around it
+
+    explicit Shelf(RestingTrick trick, const char* id = "paypup")
+        : creature(*ContentRegistry::embedded().creature(id)) {
+        creature.locomotion = Locomotion::Static;
+        pet.creature = &creature;
+        pet.trick = trick;
+        pet.inView = true;
+    }
+    // Step until `there`, or fail after more than any trick's whole cycle.
+    bool runTo(const std::function<bool(const HomeHabitat&)>& there) {
+        for (int i = 0; i < 1000; ++i) {
+            habitat.step(pet, host);
+            if (there(habitat)) return true;
+        }
+        return false;
+    }
+    Framebuffer frame(int beat = 0) const {
+        Framebuffer fb(kActiveW, kActiveH);
+        fb.clear(palColor(Pal::PAPER));
+        HabitatView v;
+        v.pet = pet;
+        v.sprite = sheet;
+        v.beat = beat;
+        v.markCeiling = ceiling;
+        habitat.draw(fb, v);
+        return fb;
+    }
+};
+
+Framebuffer plainPet() { return Shelf(RestingTrick::None).frame(); }
+
+bool sameFrame(const Framebuffer& a, const Framebuffer& b) {
+    return !regionDiffers(a, b, 0, 0, kActiveW, kActiveH);
+}
+
+// `s` standing on the shelf by itself, centred and facing the way an unmoved pet does.
+Framebuffer alone(const SpriteData& s, int frame) {
+    Framebuffer fb(kActiveW, kActiveH);
+    fb.clear(palColor(Pal::PAPER));
+    const int w = s.frameW * kScaleNum / kScaleDen, h = s.h * kScaleNum / kScaleDen;
+    drawSpriteUpscaled(fb, {s, frame, (kActiveW - w) / 2, kLivingBottom - h, kScaleNum, kScaleDen,
+                            /*row=*/0, spriteMirrorToFace(s, Facing::Right)});
+    return fb;
+}
+
+// Rows [y0, y1) hold nothing but the paper the shelf was cleared to.
+bool blankRows(const Framebuffer& fb, int y0, int y1) {
+    for (int y = y0; y < y1; ++y)
+        for (int x = 0; x < kActiveW; ++x)
+            if (fb.get(x, y) != palColor(Pal::PAPER)) return false;
+    return true;
+}
+
+}  // namespace
+
+// A disguised pet is gone from the shelf and a prop stands there in its place, a different
+// one next time round.
+void test_habitat_disguise_stands_a_prop_in_the_pets_place() {
+    Shelf s(RestingTrick::Disguise);
+    CHECK(sameFrame(s.frame(), plainPet()));
+    const auto hidden = [](const HomeHabitat& h) {
+        return h.disguise().stage() == DisguiseStage::Hidden && h.disguise().propFrame() == 0;
+    };
+    CHECK(s.runTo(hidden));
+    CHECK(sameFrame(s.frame(), alone(ASSET_SPR_DISGUISE_FILE, 0)));
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.disguise().slot() == 1; }));
+    CHECK(sameFrame(s.frame(), plainPet()));
+    CHECK(s.runTo(hidden));
+    CHECK(sameFrame(s.frame(), alone(ASSET_SPR_DISGUISE_FLOPPY, 0)));
+}
+
+// A tear shows on the pet going in and on the prop coming out.
+void test_habitat_disguise_tears_on_the_way_in_and_out() {
+    Shelf s(RestingTrick::Disguise);
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.disguise().torn(); }));
+    CHECK(!s.habitat.disguise().showsProp());
+    CHECK(!sameFrame(s.frame(3), Shelf(RestingTrick::None).frame(3)));
+    CHECK(s.runTo([](const HomeHabitat& h) {
+        return h.disguise().stage() == DisguiseStage::GlitchOut && h.disguise().showsProp();
+    }));
+    CHECK(!sameFrame(s.frame(3), alone(ASSET_SPR_DISGUISE_FILE, 0)));
+}
+
+// A mimic holds the borrowed creature alone on the shelf, and a wipe shows some of each.
+void test_habitat_mimic_wipes_into_the_borrowed_creature() {
+    Shelf s(RestingTrick::Shapeshift);
+    // An odd beat, when the pose is off its bob and on its second frame.
+    const Framebuffer borrowed = alone(ASSET_SPR_PET_KALICO, 1);
+    CHECK(s.runTo([](const HomeHabitat& h) {
+        return h.mimic().stage() == MimicStage::WipeIn && h.mimic().wipe() == 2;
+    }));
+    const Framebuffer wiping = s.frame(1);
+    CHECK(!sameFrame(wiping, Shelf(RestingTrick::None).frame(1)));
+    CHECK(!sameFrame(wiping, borrowed));
+    CHECK(!regionDiffers(wiping, borrowed, 0, kLivingTop, kActiveW,
+                         kLivingBottom - ASSET_SPR_PET_KALICO.h * kScaleNum / kScaleDen / 2 - 2));
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.mimic().stage() == MimicStage::Hold; }));
+    CHECK(sameFrame(s.frame(1), borrowed));
+}
+
+// A vanishing pet fades from its own colours towards the shelf behind it.
+void test_habitat_vanish_thins_the_pet() {
+    Shelf s(RestingTrick::Shapeshift);
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.vanish().active(); }));
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.vanish().amount() > 200; }));
+    CHECK(!sameFrame(s.frame(), plainPet()));
+}
+
+// A drift repaints the pet in place: its colours change and its shape does not.
+void test_habitat_drift_recolours_the_pet() {
+    Shelf s(RestingTrick::None);
+    s.pet.wearsBorrowedColours = true;
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.camo().level() == 255; }));
+    const Framebuffer worn = s.frame(), plain = plainPet();
+    CHECK(!sameFrame(worn, plain));
+    const Rgb565 paper = palColor(Pal::PAPER);
+    int moved = 0;
+    for (int y = kLivingTop; y < kLivingBottom; ++y)
+        for (int x = 0; x < kActiveW; ++x)
+            moved += plain.get(x, y) == paper && worn.get(x, y) != paper;
+    CHECK(moved == 0);
+}
+
+// A harvest draws its strands around the pet, then a silhouette in place of it, and
+// neither the strands nor a skimmer's falling mail or bait reaches the words above.
+void test_habitat_tricks_stay_under_the_words() {
+    Shelf s(RestingTrick::Harvest);
+    CHECK(s.runTo([](const HomeHabitat& h) {
+        return h.harvest().stage() == HarvestStage::Stream && h.harvest().beatInStage() == 6;
+    }));
+    const int words = kLivingTop + 44;
+    CHECK(!blankRows(s.frame(), kLivingTop, words));
+    s.ceiling = words;
+    CHECK(blankRows(s.frame(), kLivingTop, words));
+    CHECK(!sameFrame(s.frame(), plainPet()));
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.harvest().stage() == HarvestStage::Hold; }));
+    CHECK(!sameFrame(s.frame(), plainPet()));
+
+    Shelf skim(RestingTrick::Skim);
+    bool mailHigh = false, baitHigh = false;
+    for (int i = 0; i < 2 * kIdleFeedRestBeats; ++i) {
+        skim.habitat.step(skim.pet, skim.host);
+        const bool mail = skim.habitat.feeding().feeding(), bait = skim.habitat.lure().active();
+        if (!mail && !bait) continue;
+        skim.ceiling = kLivingTop;
+        const bool high = !blankRows(skim.frame(i), kLivingTop, words);
+        mailHigh |= mail && high;
+        baitHigh |= bait && high;
+        skim.ceiling = words;
+        CHECK(blankRows(skim.frame(i), kLivingTop, words));
+    }
+    CHECK(mailHigh);
+    CHECK(baitHigh);
+}
+
+// The prize tags are readable once they have settled, and one is lit while it is clicked.
+void test_habitat_bait_reads_and_answers_a_click() {
+    Shelf s(RestingTrick::Skim);
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.lure().stage() == LureStage::Dangle; }));
+    const Rgb565 ink = palColor(Pal::INK), hot = palColor(Pal::HOT);
+    for (const char* prize : {"WIN!", "FREE", "$$$"}) CHECK(finds(s.frame(), prize, ink));
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.lure().stage() == LureStage::Click; }));
+    const char* const prizes[] = {"WIN!", "FREE", "$$$"};
+    const int hit = s.habitat.lure().target();
+    for (int i = 0; i < kIdleLureTags; ++i)
+        CHECK(finds(s.frame(), prizes[i], ink) == (i != hit));
+    int lit = 0;
+    const Framebuffer fb = s.frame();
+    for (int y = kLivingTop; y < kLivingBottom; ++y)
+        for (int x = 0; x < kActiveW; ++x) lit += fb.get(x, y) == hot;
+    CHECK(lit > 100);
+}
+
+// The pet bites down on its catch: its lower half, clear of the cursor, leaves the idle pose.
+void test_habitat_pet_bites_what_it_reels_in() {
+    Shelf s(RestingTrick::Skim, "tadpoll"), idle(RestingTrick::None, "tadpoll");
+    s.sheet = idle.sheet = &ASSET_SPR_PET_TADPOLL;
+    const auto lowerHalfDiffers = [&](int beat) {
+        return regionDiffers(s.frame(beat), idle.frame(beat), 0, kLivingBottom - 24, kActiveW,
+                             kLivingBottom);
+    };
+    CHECK(!lowerHalfDiffers(1));
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.lure().stage() == LureStage::Eat; }));
+    CHECK(lowerHalfDiffers(0) || lowerHalfDiffers(1));
+}
+
+// A pet in profile is turned to the way it last walked.
+void test_habitat_pet_faces_the_way_it_walked() {
+    const SpriteData& sheet = ASSET_SPR_PET_TADPOLL;
+    CHECK(spriteMirrorToFace(sheet, Facing::Left) != spriteMirrorToFace(sheet, Facing::Right));
+    for (const Facing way : {Facing::Left, Facing::Right}) {
+        Shelf s(RestingTrick::None, "tadpoll");
+        s.creature.locomotion = Locomotion::Walk;
+        s.sheet = &sheet;
+        CHECK(s.runTo([&](const HomeHabitat& h) {
+            return h.wander().offsetX() != 0 && !h.wander().travelling() &&
+                   h.wander().heading() == way;
+        }));
+        const AnimClip* idle = s.creature.clip("idle");
+        const int w = sheet.frameW * kScaleNum / kScaleDen, h = sheet.h * kScaleNum / kScaleDen;
+        Framebuffer want(kActiveW, kActiveH);
+        want.clear(palColor(Pal::PAPER));
+        drawSpriteUpscaled(want, {sheet, idle ? idle->frameAt(1) : idleFrame(sheet, 1),
+                                  (kActiveW - w) / 2 +
+                                      logicalToActive(s.habitat.wander().offsetX()),
+                                  kLivingBottom - h, kScaleNum, kScaleDen, idle ? idle->row : 0,
+                                  spriteMirrorToFace(sheet, way)});
+        CHECK(sameFrame(s.frame(1), want));
+    }
+}
+
+// The copies stand beside the pet, one more for each, and a fork's extras join them.
+void test_habitat_copies_stand_beside_the_pet() {
+    Shelf s(RestingTrick::None);
+    s.pet.replicates = true;
+    int last = 0;
+    for (int copies = 0; copies <= kWormReplicaSlots; ++copies) {
+        s.pet.companions = copies;
+        const Framebuffer fb = s.frame(), bare = plainPet();
+        int changed = 0;
+        for (int y = kLivingTop; y < kLivingBottom; ++y)
+            for (int x = 0; x < kActiveW; ++x) changed += fb.get(x, y) != bare.get(x, y);
+        CHECK(copies == 0 ? changed == 0 : changed > last);
+        last = changed;
+    }
+    s.pet.companions = 0;
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.fork().stage() == ForkStage::Look; }));
+    CHECK(!sameFrame(s.frame(), plainPet()));
+}
+
+// The byte the copies pass along shows while it is in the air.
+void test_habitat_byte_flies_between_the_copies() {
+    Shelf s(RestingTrick::None);
+    s.pet.companions = 2;
+    const Framebuffer still = s.frame();
+    CHECK(s.runTo([](const HomeHabitat& h) {
+        return h.relay().hop() == 1 && h.relay().chomping() < 0;
+    }));
+    CHECK(!sameFrame(s.frame(), still));
+}
+
+// Two copies wander apart rather than marching in step.
+void test_habitat_copies_walk_their_own_ways() {
+    Shelf s(RestingTrick::None);
+    s.creature.locomotion = Locomotion::Walk;
+    s.pet.companions = 2;
+    const auto firstLit = [](const Framebuffer& fb, int x0, int x1) {
+        for (int x = x0; x < x1; ++x)
+            for (int y = kLivingTop; y < kLivingBottom; ++y)
+                if (fb.get(x, y) != palColor(Pal::PAPER)) return x;
+        return x1;
+    };
+    s.sheet = nullptr;
+    constexpr int kMid = kActiveW / 2;
+    int least = kActiveW, most = 0;
+    for (int i = 0; i < kIdleRelayRestBeats - 1; ++i) {
+        s.habitat.step(s.pet, s.host);
+        const Framebuffer fb = s.frame();
+        // Only while each keeps to its own half, clear of the edges that would stop it.
+        if (firstLit(fb, kMid - 2, kMid + 2) != kMid + 2 || firstLit(fb, 0, 4) != 4 ||
+            firstLit(fb, kActiveW - 4, kActiveW) != kActiveW)
+            continue;
+        const int gap = firstLit(fb, kMid, kActiveW) - firstLit(fb, 0, kMid);
+        least = std::min(least, gap);
+        most = std::max(most, gap);
+    }
+    CHECK(most > least);
+}
+
+// The fake login goes up on the caption row, so it waits for that row and the ones under it.
+void test_home_login_gag_needs_the_caption_row() {
+    Game g{StartMode::Hatched, "tadpoll"};
+    g.setCareAlerts(false);
+    tapA(g);   // the first summon retires the nudge that would hold the row
+    tapC(g);
+    uint32_t t = 0;
+    const auto typed = [&] {
+        const IdleFeeding& f = g.home().feeding();
+        return f.stage() == FeedStage::Login && f.loginStep() == LoginStep::Granted;
+    };
+    for (int i = 0; i < 1000 && !typed(); ++i) g.tick(t += kHeartbeatMs);
+    CHECK(typed());
+    const auto shown = [&] {
+        Framebuffer fb(kActiveW, kActiveH);
+        g.render(fb);
+        return finds(fb, "TADP0LL", palColor(Pal::INK));
+    };
+    CHECK(g.nav() == Game::Nav::Idle);
+    CHECK(shown());
+    g.livePet().grants.shieldActive = true;
+    CHECK(!shown());
+    g.livePet().grants.shieldActive = false;
+    CHECK(shown());
+    tapA(g);
+    CHECK(g.nav() == Game::Nav::Cursor);
+    CHECK(!shown());
+
+    // The capture badge stands beside the box, so it holds the login off too.
+    Game hot{StartMode::Hatched, "tadpoll"};
+    hot.setCareAlerts(false);
+    tapA(hot);
+    for (t = 0; !hot.home().feeding().squatted() && t < 1000u * kHeartbeatMs;)
+        hot.tick(t += kHeartbeatMs);
+    const auto squats = [&] {
+        Framebuffer fb(kActiveW, kActiveH);
+        hot.render(fb);
+        return finds(fb, "TADP0LL", palColor(Pal::HOT)) || finds(fb, "0", palColor(Pal::HOT));
+    };
+    CHECK(squats());
+    const uint8_t bssid[6] = {1, 2, 3, 4, 5, 6};
+    hot.setAuditCaptureEnabled(true);
+    hot.registerHandshake(bssid);
+    CHECK(!squats());
+}

@@ -112,7 +112,7 @@ void test_home_walk_readout_is_never_drawn_over() {
     CHECK(finds(rendered(g), dry, palColor(Pal::WARN)));
 }
 
-// --- Gate: at rest the buff row wraps short of the right-hand column ---
+// --- Gate: at rest the buff row stops short of the right-hand column ---
 void test_home_buff_row_keeps_out_of_the_right_column() {
     Game plain{StartMode::Hatched, "paypup"}, armed{StartMode::Hatched, "paypup"};
     for (Game* g : {&plain, &armed}) {
@@ -136,33 +136,53 @@ void test_home_buff_row_keeps_out_of_the_right_column() {
     int wx = 0, wy = 0;
     CHECK(finds(a, badge, ink(), &wx, &wy));
     CHECK(regionDiffers(idle, a, badgeX, kLivingTop + 24, wx - 1, kLivingTop + 44));
+    CHECK(regionDiffers(a, b, 0, kLivingTop, badgeX, kLivingBottom));
+}
+
+// --- Gate: each thing armed has a mark of its own, and a crowd of them is counted ---
+void test_home_buff_row_counts_what_it_cannot_hold() {
+    using Arm = void (*)(Pet&);
+    const Arm arms[] = {[](Pet& p) { p.grants.shieldActive = true; },
+                        [](Pet& p) { p.armed.trojanDivert = true; },
+                        [](Pet& p) { p.usb.branch = BranchOverride::Bad; },
+                        [](Pet& p) { p.usb.branch = BranchOverride::Good; },
+                        [](Pet& p) { p.usb.soakFactor = 2; },
+                        [](Pet& p) { p.usb.hold = true; },
+                        [](Pet& p) { p.armed.backupShield = Deadline::loaded(5000); },
+                        [](Pet& p) { p.armed.patchBuff = Deadline::loaded(5000); },
+                        [](Pet& p) { p.armed.deepWebStartDepth = 50; },
+                        [](Pet& p) { p.armed.nextDive.depthMultiplier = 2; }};
+    const auto row = [](const Framebuffer& p, const Framebuffer& q, int x0, int x1) {
+        return regionDiffers(p, q, x0, kLivingTop, x1, kLivingTop + 24);
+    };
+    const Framebuffer bare = rendered(Game{StartMode::Hatched, "paypup"});
+    std::vector<Framebuffer> seen{bare};
+    for (const Arm arm : arms) {
+        Game g{StartMode::Hatched, "paypup"};
+        arm(g.livePet());
+        const Framebuffer fb = rendered(g);
+        for (const Framebuffer& other : seen) CHECK(row(fb, other, 0, 100));
+        seen.push_back(fb);
+    }
     char gain[8];
     std::snprintf(gain, sizeof(gain), "+%d%%", kPatchBuffPowerPct);
-    CHECK(finds(b, gain, palColor(Pal::CALM)));
-    CHECK(regionDiffers(a, b, 0, kLivingTop, badgeX, kLivingBottom));
+    CHECK(finds(seen[8], gain, palColor(Pal::CALM)));
 
-    // Every one of them leaves its own mark, whatever else is armed beside it.
-    using Arm = void (*)(Pet&);
-    const Arm arms[] = {[](Pet& p) { p.grants.shieldActive = false; },
-                        [](Pet& p) { p.armed.trojanDivert = false; },
-                        [](Pet& p) { p.usb.branch = BranchOverride::None; },
-                        [](Pet& p) { p.usb.branch = BranchOverride::Good; },
-                        [](Pet& p) { p.armed.backupShield = Deadline{}; },
-                        [](Pet& p) { p.usb.soakFactor = 1; },
-                        [](Pet& p) { p.usb.hold = false; },
-                        [](Pet& p) { p.armed.deepWebStartDepth = -1; },
-                        [](Pet& p) { p.armed.nextDive.depthMultiplier = 1; }};
-    for (const Arm off : arms) {
-        const Pet kept = armed.livePet();
-        off(armed.livePet());
-        CHECK(regionDiffers(b, rendered(armed), 0, kLivingTop, badgeX, kLivingBottom));
-        armed.livePet() = kept;
-    }
-    // A good branch override is a mark of its own, not just the absence of the bad one.
-    armed.livePet().usb.branch = BranchOverride::Good;
-    const Framebuffer good = rendered(armed);
-    armed.livePet().usb.branch = BranchOverride::None;
-    CHECK(regionDiffers(good, rendered(armed), 0, kLivingTop, badgeX, kLivingBottom));
+    // Four stand in full. A fifth folds the last of them into a count of two.
+    Game g{StartMode::Hatched, "paypup"};
+    Pet& p = g.livePet();
+    p.grants.shieldActive = p.armed.trojanDivert = true;
+    p.usb.branch = BranchOverride::Bad;
+    p.usb.soakFactor = 2;
+    const Framebuffer four = rendered(g);
+    for (const char* n : {"+1", "+2"}) CHECK(!finds(four, n, ink()));
+    CHECK(row(four, bare, 78, 98) && !row(four, bare, 102, 130));
+    p.armed.deepWebStartDepth = 50;
+    CHECK(finds(rendered(g), "+2", ink()));
+    // The hold is never among the ones counted: it explains a pet that will not evolve.
+    const Framebuffer five = rendered(g);
+    p.usb.hold = true;
+    CHECK(finds(rendered(g), "+3", ink()) && row(five, rendered(g), 0, 24));
 }
 
 // --- Gate: an egg says how long it has, then which button opens it ---

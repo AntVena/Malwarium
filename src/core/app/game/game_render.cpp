@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <vector>
 
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"   // area(): the place a walk is happening in
@@ -78,9 +79,10 @@ constexpr int kExploreFlavorLines = 2;
 constexpr int kCaptionBottom = kLivingTop + 4 + kFontH + 2;
 // The explore readout's second line, under its badge.
 constexpr int kBandwidthLineY = kCaptionBottom;
-// Where the right-hand status column starts: the widest capture badge ("COOL 120s", or
-// "HOT 120s" behind its glyph) stands clear of it.
-constexpr int kStatusRightX = kActiveW - 92;
+// The most the buff row holds. Past it the row says that there is more, and STAT says what.
+constexpr int kBuffMarksMax = 4;
+// The capture badge's row at rest, under the hunger alert's slot.
+constexpr int kCaptureBadgeY = kLivingTop + 30;
 
 }  // namespace
 
@@ -112,13 +114,11 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
     view.pet = habitatBeat();
     view.sprite = pet;
     view.beat = beat_;
-    // Clear of the caption row and the explore readout, which span the width: a gesture
-    // with no room under them goes beside the pet's head.
-    view.markCeiling = std::max(habitatStatusTop(), kCaptionBottom);
+    view.markCeiling = habitatTextBottom();
     home_.draw(fb, view);
-    // The caption row is free: no menu summoned, no nudge, and no explore readout
-    // hanging off the corner beside it.
-    if (cursor < 0 && tipSeen(Tip::MenuOpened) && !walk_.active)
+    // The caption row and the ones under it are free: no menu summoned, no nudge, no
+    // explore readout, and nothing armed.
+    if (cursor < 0 && tipSeen(Tip::MenuOpened) && view.markCeiling == kCaptionBottom)
         home_.drawSquatLogin(fb, player_.pet.creature, beat_);
 
     drawHabitatPrompt(fb, pet);
@@ -253,9 +253,7 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
         const SpriteData& icon = ASSET_ICON_SYS_SD;
         drawSprite(fb, icon, 0, 4, statusY);
     }
-
-    // Stacked below the SD icon slot, or at its spot if SD is absent.
-    drawBuffRow(fb, statusY + (sdIconVisible() ? ASSET_ICON_SYS_SD.h + 4 : 0));
+    drawBuffMarks(fb);
 }
 
 // The armed item buffs. The STAT BUFFS page (page 2) is the full description, this is just
@@ -263,52 +261,82 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
 // through the same itemIcon() the inventory uses, so a row that gains bespoke art needs no
 // edit here; the bracketed text tag is the fallback for an id that resolves to nothing, which
 // keeps the cue a shape-or-word rather than colour either way.
-void Game::drawBuffRow(Framebuffer& fb, int top) const {
-    int bx = 4, by = top;
-    // The row wraps short of the right column, which the capture badge stands in.
-    const auto place = [&](int w) {
-        if (bx + w > kStatusRightX) { bx = 4; by += kRowIcon + 4; }
-        const int x = bx;
-        bx += w + 4;
-        return x;
-    };
-    const auto marker = [&](const char* itemId, const char* tag) {
-        if (const SpriteData* icon = itemIcon(registry_, itemId)) {
-            const int x = place(icon->frameW);
-            drawSprite(fb, *icon, 0, x, by - 2);
-        } else {
-            const int x = place(textWidth(tag));
-            drawText(fb, x, by, tag, palColor(Pal::INK));
-        }
+std::vector<Game::BuffMark> Game::armedMarks() const {
+    std::vector<BuffMark> marks;
+    const auto mark = [&](const char* itemId, const char* tag) {
+        const SpriteData* icon = itemIcon(registry_, itemId);
+        marks.push_back({icon, icon ? "" : tag});
     };
     const Pet& pet = player_.pet;
-    if (pet.grants.shieldActive) marker("restore_point", "[SHLD]");
-    if (pet.armed.trojanDivert) marker("ambig_usb", "[USB]");
+    // The hold comes first, where the row's cut never reaches it: it is why STAT's EVOLVE
+    // row reads MAX on a pet that plainly has a successor, so the habitat has to say so.
+    if (pet.usb.hold) mark("halt_usb", "[HELD]");
+    if (pet.grants.shieldActive) mark("restore_point", "[SHLD]");
+    if (pet.armed.trojanDivert) mark("ambig_usb", "[USB]");
     // The rest of the USB port. The branch override is ONE slot, so it draws one
     // marker either way; the soak names the weaker of its two devices, since which
     // one armed it isn't tracked (the factor is) and both share the family glyph.
-    if (pet.usb.branch == BranchOverride::Bad) marker("bad_usb", "[BAD]");
-    else if (pet.usb.branch == BranchOverride::Good) marker("signed_usb", "[SGND]");
-    if (pet.usb.soakFactor > 1) marker("sandbox_usb", "[SOAK]");
-    // The hold gets a badge over any of them: it is why STAT's EVOLVE row reads MAX
-    // on a pet that plainly has a successor, so the habitat has to say it is there.
-    if (pet.usb.hold) marker("halt_usb", "[HELD]");
-    if (backupShieldArmed()) marker("backup_drive", "[BKUP]");
+    if (pet.usb.branch == BranchOverride::Bad) mark("bad_usb", "[BAD]");
+    else if (pet.usb.branch == BranchOverride::Good) mark("signed_usb", "[SGND]");
+    if (pet.usb.soakFactor > 1) mark("sandbox_usb", "[SOAK]");
+    if (backupShieldArmed()) mark("backup_drive", "[BKUP]");
     // The two DeepWeb Dive depth buffs record only that they are armed, not which of the
     // several items did it, so each shows the first of its family.
-    if (diveArming().depthMultiplier > 1) marker("deep_learning_module", "[DEEP]");
-    if (pet.armed.deepWebStartDepth != -1) marker("backdoor_bell", "[BELL]");
+    if (diveArming().depthMultiplier > 1) mark("deep_learning_module", "[DEEP]");
+    if (pet.armed.deepWebStartDepth != -1) mark("backdoor_bell", "[BELL]");
     // FRESH PATCH comes from an update, so there is no item to show. What it GIVES
     // reads instead: the fight screen's power glyph and the gain.
     if (patchBuffArmed()) {
-        const SpriteData& power = ASSET_ICON_FIGHT_PWR;
-        char gain[8];
-        std::snprintf(gain, sizeof gain, "+%d%%", kPatchBuffPowerPct);
-        const int x = place(power.frameW + 2 + textWidth(gain));
-        const int mid = by - 2 + kRowIcon / 2;   // the item icons' centre
-        drawSpriteTinted(fb, power, 0, x, mid - power.h / 2, palColor(Pal::CALM));
-        drawText(fb, x + power.frameW + 2, mid - kFontH / 2, gain, palColor(Pal::CALM));
+        BuffMark gain{&ASSET_ICON_FIGHT_PWR, ""};
+        std::snprintf(gain.text, sizeof gain.text, "+%d%%", kPatchBuffPowerPct);
+        marks.push_back(gain);
     }
+    return marks;
+}
+
+std::vector<Game::BuffMark> Game::buffMarks() const {
+    std::vector<BuffMark> marks = armedMarks();
+    // A full row trades its last place for the count of what it leaves out.
+    if (const int armed = static_cast<int>(marks.size()); armed > kBuffMarksMax) {
+        const int shown = kBuffMarksMax - 1;
+        marks.erase(marks.begin() + shown, marks.end());
+        BuffMark rest{nullptr, ""};
+        std::snprintf(rest.text, sizeof rest.text, "+%d", armed - shown);
+        marks.push_back(rest);
+    }
+    // Below the SD icon slot, or at its spot if SD is absent.
+    int x = 4;
+    const int y = habitatStatusTop() + (sdIconVisible() ? ASSET_ICON_SYS_SD.h + 4 : 0) - 2;
+    for (BuffMark& m : marks) {
+        m.x = x;
+        m.y = y;
+        x += (m.icon ? m.icon->frameW : 0) + (m.icon && m.text[0] ? 2 : 0) + textWidth(m.text) + 4;
+    }
+    return marks;
+}
+
+void Game::drawBuffMarks(Framebuffer& fb) const {
+    for (const BuffMark& m : buffMarks()) {
+        const int mid = m.y + kRowIcon / 2;
+        if (m.icon && m.text[0]) {
+            drawSpriteTinted(fb, *m.icon, 0, m.x, mid - m.icon->h / 2, palColor(Pal::CALM));
+            drawText(fb, m.x + m.icon->frameW + 2, mid - kFontH / 2, m.text, palColor(Pal::CALM));
+        } else if (m.icon) {
+            drawSprite(fb, *m.icon, 0, m.x, m.y);
+        } else {
+            drawText(fb, m.x, mid - kFontH / 2, m.text, palColor(Pal::INK));
+        }
+    }
+}
+
+int Game::habitatTextBottom() const {
+    int bottom = std::max(habitatStatusTop(), kCaptionBottom);
+    if (const std::vector<BuffMark> marks = buffMarks(); !marks.empty())
+        bottom = std::max(bottom, marks.back().y + kRowIcon + 2);
+    char badge[16];
+    if (!walk_.active && captureBadge(badge, sizeof badge))
+        bottom = std::max(bottom, kCaptureBadgeY + kFontH + 4);   // its hot glyph hangs lower
+    return bottom;
 }
 
 void Game::drawAuditBadge(Framebuffer& fb) const {
@@ -319,7 +347,7 @@ void Game::drawAuditBadge(Framebuffer& fb) const {
     // the Bandwidth's.
     char badge[16];
     if (!captureBadge(badge, sizeof badge)) return;
-    const int by = walk_.active ? kBandwidthLineY : kLivingTop + 30;
+    const int by = walk_.active ? kBandwidthLineY : kCaptureBadgeY;
     const int bx = kActiveW - textWidth(badge) - 4;
     drawText(fb, bx, by, badge, palColor(Pal::INK));
     // The Hot phase is the one worth catching from across the room, so where there is height

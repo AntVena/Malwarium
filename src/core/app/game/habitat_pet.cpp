@@ -15,11 +15,23 @@
 
 namespace mal {
 
+namespace {
+
+// Keep what follows under the words at the top of the screen, until clearClip.
+void clipUnderWords(Framebuffer& fb, const HabitatView& v) {
+    fb.setClip(0, v.markCeiling, kActiveW, kActiveH - v.markCeiling);
+}
+
+}  // namespace
+
 void HomeHabitat::draw(Framebuffer& fb, const HabitatView& v) const {
     // Drawn before the pet so a fork crawls out from behind its body.
     drawReplicas(fb, v.pet, kActiveW / 2 + logicalToActive(wander_.offsetX()), v.beat);
     if (v.sprite && v.pet.creature) drawPet(fb, v);
+    // A scrap sinks in from above, and comes into sight from under the words.
+    clipUnderWords(fb, v);
     drawFeedingMail(fb, v.beat);
+    fb.clearClip();
 }
 
 void HomeHabitat::drawPet(Framebuffer& fb, const HabitatView& v) const {
@@ -77,8 +89,10 @@ void HomeHabitat::drawPet(Framebuffer& fb, const HabitatView& v) const {
         drawSpriteCamo(fb, at, {drift, camo_.level()});
     else
         drawSpriteUpscaled(fb, at);
+    clipUnderWords(fb, v);
     drawHarvestStreams(fb, petX + petW / 2, petY + petH / 2, beat);
-    drawLure(fb, petX + petW / 2, petY + petH / 4, beat);
+    fb.clearClip();
+    drawLure(fb, petX + petW / 2, petY + petH / 4, v);
     PetBox box = petBox(at);
     box.ceiling = v.markCeiling;
     drawEmote(fb, emote_, emoteBeat_, box);

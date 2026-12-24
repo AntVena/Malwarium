@@ -34,7 +34,6 @@ constexpr TagSeat kTagSeats[kIdleLureTags] = {
 constexpr int kTagBodyX0 = 6, kTagBodyX1 = 26;
 constexpr int kTagEyeX = 4, kTagEyeY = 5;
 constexpr int kLineDash = 3;
-constexpr int kLureTopClear = kLivingTop + 4 + kFontH + 4;   // under the caption row
 
 void dottedLine(Framebuffer& fb, int x0, int y0, int x1, int y1, Rgb565 c) {
     const int dx = x1 - x0, dy = y1 - y0;
@@ -55,17 +54,24 @@ struct Spot {
     int x, y;
 };
 
-// Where a tag hangs off the origin, kept on screen and under the caption row.
-Spot tagSeat(const TagSeat& seat, Spot origin) {
+// What the lines hang from, and the highest row a tag may use.
+struct LureSeat {
+    Spot origin;
+    int ceiling;
+};
+
+// Where a tag hangs off the origin, kept on screen and under `ceiling`.
+Spot tagSeat(const TagSeat& seat, Spot origin, int ceiling) {
     return {std::clamp(origin.x + seat.dx - tagWidth() / 2, 2, kActiveW - tagWidth() - 2),
-            std::clamp(origin.y + seat.dy - tagHeight() / 2, kLureTopClear,
+            std::clamp(origin.y + seat.dy - tagHeight() / 2, ceiling,
                        kLivingBottom - tagHeight())};
 }
 
 // Where tag `i` is this beat: flying out on the cast, bobbing on its line, then reeled home
 // to the origin.
-Spot tagSpot(const IdleLure& lure, int i, Spot origin, int beat) {
-    const Spot seat = tagSeat(kTagSeats[i], origin);
+Spot tagSpot(const IdleLure& lure, int i, const LureSeat& from, int beat) {
+    const Spot origin = from.origin;
+    const Spot seat = tagSeat(kTagSeats[i], origin, from.ceiling);
     const Spot home = {origin.x - logicalToActive(kTagEyeX), origin.y - logicalToActive(kTagEyeY)};
     const int step = lure.beatInStage() + 1, len = IdleLure::stageBeats(lure.stage());
     if (lure.stage() == LureStage::Cast)
@@ -91,7 +97,8 @@ void drawTag(Framebuffer& fb, const IdleLure& lure, int i, Spot at, int beat) {
 
 // The cursor: in from the edge to the middle of its tag, a click, then dragged home hooked to
 // the tag, and eaten there.
-void drawLureCursor(Framebuffer& fb, const IdleLure& lure, Spot origin, int beat) {
+void drawLureCursor(Framebuffer& fb, const IdleLure& lure, const LureSeat& from, int beat) {
+    const Spot origin = from.origin;
     const LureStage stage = lure.stage();
     if (stage < LureStage::Approach) return;
     const SpriteData& cur = ASSET_SPR_LURE_CURSOR;
@@ -103,7 +110,7 @@ void drawLureCursor(Framebuffer& fb, const IdleLure& lure, Spot origin, int beat
                   palColor(Pal::INK), static_cast<uint8_t>(step * 255 / len));
         return;
     }
-    const Spot tag = tagSpot(lure, lure.target(), origin, beat);
+    const Spot tag = tagSpot(lure, lure.target(), from, beat);
     Spot at = {tag.x + (logicalToActive(kTagBodyX0) + logicalToActive(kTagBodyX1)) / 2,
                tag.y + tagHeight() / 2};
     if (stage == LureStage::Approach) {
@@ -116,19 +123,20 @@ void drawLureCursor(Framebuffer& fb, const IdleLure& lure, Spot origin, int beat
 
 }  // namespace
 
-void HomeHabitat::drawLure(Framebuffer& fb, int originX, int originY, int beat) const {
+void HomeHabitat::drawLure(Framebuffer& fb, int originX, int originY, const HabitatView& v) const {
     if (lure_.stage() == LureStage::Rest) return;
-    const Spot origin = {originX, originY};
+    const int beat = v.beat;
+    const LureSeat from = {{originX, originY}, v.markCeiling};
     if (lure_.stage() != LureStage::Eat) {
         Spot tags[kIdleLureTags];
         for (int i = 0; i < kIdleLureTags; ++i) {
-            tags[i] = tagSpot(lure_, i, origin, beat);
+            tags[i] = tagSpot(lure_, i, from, beat);
             dottedLine(fb, originX, originY, tags[i].x + logicalToActive(kTagEyeX),
                        tags[i].y + logicalToActive(kTagEyeY), palColor(Pal::INK_DIM));
         }
         for (int i = 0; i < kIdleLureTags; ++i) drawTag(fb, lure_, i, tags[i], beat);
     }
-    drawLureCursor(fb, lure_, origin, beat);
+    drawLureCursor(fb, lure_, from, beat);
 }
 
 }  // namespace mal

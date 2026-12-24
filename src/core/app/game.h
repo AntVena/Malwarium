@@ -1672,7 +1672,24 @@ private:
     void drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) const;
     bool homeFlagBannerUp() const;
     void drawHabitatStatusColumn(Framebuffer& fb) const;
-    void drawBuffRow(Framebuffer& fb, int top) const;
+    // What is armed on the pet, each mark where the habitat stands it: an item's icon, a word
+    // where it has none, or both for a buff that is a number.
+    struct BuffMark {
+        const SpriteData* icon;
+        char text[8];
+        int x = 0, y = 0;
+
+        BuffMark(const SpriteData* i, const char* t) : icon(i) {
+            std::snprintf(text, sizeof text, "%s", t);
+        }
+    };
+    // Every one armed, unplaced; then the row as it stands, which shows only so many.
+    std::vector<BuffMark> armedMarks() const;
+    std::vector<BuffMark> buffMarks() const;
+    void drawBuffMarks(Framebuffer& fb) const;
+    // Where the words and marks at the top of the habitat stop, so what the pet gets up to
+    // stays under them.
+    int habitatTextBottom() const;
     void drawAuditBadge(Framebuffer& fb) const;
     void drawExploreStatus(Framebuffer& fb) const;
     void drawFailingBanner(Framebuffer& fb) const;

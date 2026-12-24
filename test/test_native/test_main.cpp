@@ -652,6 +652,20 @@ int g_failures = 0;
     RUN(test_camo_wears_a_line_at_its_own_tier) \
     RUN(test_fight_on_a_walk_is_staged_where_it_is) \
     RUN(test_achievement_plate_says_what_was_won) \
+    RUN(test_habitat_disguise_stands_a_prop_in_the_pets_place) \
+    RUN(test_habitat_disguise_tears_on_the_way_in_and_out) \
+    RUN(test_habitat_mimic_wipes_into_the_borrowed_creature) \
+    RUN(test_habitat_vanish_thins_the_pet) \
+    RUN(test_habitat_drift_recolours_the_pet) \
+    RUN(test_habitat_tricks_stay_under_the_words) \
+    RUN(test_habitat_bait_reads_and_answers_a_click) \
+    RUN(test_habitat_copies_stand_beside_the_pet) \
+    RUN(test_home_login_gag_needs_the_caption_row) \
+    RUN(test_home_buff_row_counts_what_it_cannot_hold) \
+    RUN(test_habitat_byte_flies_between_the_copies) \
+    RUN(test_habitat_copies_walk_their_own_ways) \
+    RUN(test_habitat_pet_bites_what_it_reels_in) \
+    RUN(test_habitat_pet_faces_the_way_it_walked) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
