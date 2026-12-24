@@ -110,6 +110,7 @@ int g_failures = 0;
     RUN(test_lockout_expire_mistakes)       \
     RUN(test_backup_drive_arms_and_lapses)  \
     RUN(test_inert_use_keeps_the_item)      \
+    RUN(test_boot_accelerator_is_kept_once_the_shell_cracks)      \
     RUN(test_diving_bells_refuse_a_shallower_start) \
     /* The USB port: branch overrides, the soak pair, and the one-slot rule */ \
     RUN(test_branch_override_usbs_overrule_the_care_record) \

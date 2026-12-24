@@ -11,9 +11,9 @@
 // Deep-Learning devices only at the top of a DeepWeb Dive (DIVE PREP), the Boot
 // Accelerator only while an egg incubates (the ITEM OFFER). Left in the bag they are
 // forgotten at exactly that press, so the game asks instead. What is offered is decided by
-// the item's own row (its effect kinds, its Use) and by itemUsable, the same gate the ITEMS screen uses, so an item
-// that would be refused there (a shallower bell over a deeper one, an accelerator on a
-// shell that is already cracking) is never offered here either.
+// the item's own row (its effect kinds, its Use) and by itemGate, the same gate the ITEMS
+// screen uses, so an item that would be refused there (a shallower bell over a deeper one,
+// an accelerator on a shell that is already cracking) is never offered here either.
 
 namespace mal {
 
@@ -23,8 +23,7 @@ std::vector<const ItemDef*> Game::usableHeldItems() const {
     for (const auto& s : inventory_.stacks()) {
         if (s.qty <= 0) continue;
         const ItemDef* d = registry_.item(s.id);
-        const char* gate = "";
-        if (d && itemUsable(*d, ItemUseFrom::Bag, gate)) out.push_back(d);
+        if (d && !itemGate(*d, ItemUseFrom::Bag)) out.push_back(d);
     }
     return out;
 }

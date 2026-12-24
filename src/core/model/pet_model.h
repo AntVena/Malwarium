@@ -72,6 +72,7 @@ public:
     void setHunger(int v);
     void setFragmentation(int v);
     void setHappiness(int v);
+    void pullHappiness(int toward, int by);   // from either side, no overshoot
     void setCareMistakes(int v);
     void addCareMistake(int n = 1);
 

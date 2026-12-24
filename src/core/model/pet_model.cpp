@@ -1,5 +1,7 @@
 #include "core/model/pet_model.h"
 
+#include <algorithm>
+
 #include "tunables.h"
 
 namespace mal {
@@ -82,6 +84,11 @@ void PetModel::applyFailedMaint() {
 void PetModel::setHunger(int v) { hunger_ = clamp100(v); }
 void PetModel::setFragmentation(int v) { fragmentation_ = clamp100(v); }
 void PetModel::setHappiness(int v) { happiness_ = clamp100(v); }
+
+void PetModel::pullHappiness(int toward, int by) {
+    setHappiness(happiness_ > toward ? std::max(toward, happiness_ - by)
+                                     : std::min(toward, happiness_ + by));
+}
 
 void PetModel::setCareMistakes(int v) {
     mistakes_ = v < 0 ? 0 : (v > kCareDying ? kCareDying : v);

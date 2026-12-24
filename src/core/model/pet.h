@@ -43,7 +43,7 @@ struct UsbPatch {
     // Sandbox/Hypervisor-USB: 1 = none; 2 or 4 stretches this stage's evolution dwell
     // (evolveDwellMs) and multiplies every XP award (scaleXp) by that much. Armable at
     // Process only and spent at the evolution it stretched. While above 1 the port is
-    // full and no USB item is usable (itemUsable).
+    // full and no USB item is usable (Game::usbPortGate).
     int soakFactor = 1;
     // Halt-USB: evolveEligible() is false while it is in. Never consumed at a boundary,
     // because none arrives while it holds.
@@ -74,6 +74,10 @@ struct PetArmed {
     DiveArming nextDive;
     int deepWebStartDepth = -1;
     int pendingDiveStartBonusPct = 0;
+    void armStartDepth(int depth) {
+        deepWebStartDepth = depth;
+        pendingDiveStartBonusPct = 0;
+    }
     // The FRESH PATCH buff: the power bonus a boot on newer firmware grants
     // (Game::grantPatchBuff), on the lifetimeUptimeMs() clock. Saved (v76), so a reboot
     // inside the window keeps what is left of it.
@@ -158,6 +162,11 @@ struct Pet {
     bool inEggPhase() const {
         return creature && creature->stage == Stage::BootSector && bootHatchRemainMs > 0;
     }
+
+    // Take an item's `ms` off the incubation clock, down to the reveal window and no
+    // further: the last stretch is where the player cracks the shell by hand, so a cut
+    // that skipped past it would take that away rather than hand it over.
+    void cutIncubation(uint32_t ms);
 
     // This pet as a save record, at game-ms `nowMs`: a rack slot, or the active pet in
     // the save. PetArmed is left behind (PetArmed::saved keeps the active pet's).

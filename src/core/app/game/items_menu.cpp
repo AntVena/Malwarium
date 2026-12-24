@@ -138,7 +138,7 @@ void ItemsMenu::onDetail(ItemsHost& host, const ButtonEvent& ev) {
 void ItemsMenu::drawDetail(Framebuffer& fb, const ItemsHost& host, int beat) const {
     if (!detail_) return;
     ItemDetailView v;
-    v.usable = host.itemUsable(*detail_, from_, v.gateMsg);
+    v.gate = host.itemGate(*detail_, from_);
     v.icon = itemIcon(host.content(), detail_->id);
     v.qty = host.inventory().count(detail_->id);
     v.lifetime = lifetimeMark(*detail_, host.petLifetimeGates());

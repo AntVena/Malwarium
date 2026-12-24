@@ -144,6 +144,11 @@ Pet Pet::laid(const EggLineDef* line, MoveLoadout moves, ModSlots mods, uint32_t
     return p;
 }
 
+void Pet::cutIncubation(uint32_t ms) {
+    if (bootHatchRemainMs <= kHatchRevealMs) return;
+    bootHatchRemainMs -= std::min(ms, bootHatchRemainMs - kHatchRevealMs);
+}
+
 SaveArmedPet PetArmed::saved() const {
     SaveArmedPet s;
     s.trojanDivert = trojanDivert ? 1 : 0;

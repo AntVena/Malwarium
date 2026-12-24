@@ -492,8 +492,8 @@ void test_backup_drive_arms_and_lapses() {
 
 
 // A use that can achieve literally nothing is refused and KEEPS the item, rather
-// than spending it on a state the pet already holds. itemUsable gates on
-// Game::itemUseIsInert, which reads the ItemEffect vocabulary, so every arming
+// than spending it on a state the pet already holds. itemGate gates on
+// Game::inertGate, which reads the ItemEffect vocabulary, so every arming
 // effect gets the same protection without a per-id branch.
 void test_inert_use_keeps_the_item() {
     Game g{StartMode::Hatched};
@@ -522,7 +522,7 @@ void test_inert_use_keeps_the_item() {
     // ...and the line the other way. The Yubi-Cookie carries the same once-per-lifetime
     // mistake wipe, but it is a FOOD: a spent cookie is still a cookie, so the second one
     // is EATEN for its Hunger and Happiness rather than refused. Nothing that fills a
-    // vital can ever be inert (Game::itemUseIsInert).
+    // vital can ever be inert (Game::inertGate).
     g.model().setCareMistakes(2);
     g.inventory().add("yubi_cookie", 2);
     useItem(g, "yubi_cookie");
@@ -530,6 +530,22 @@ void test_inert_use_keeps_the_item() {
     useItem(g, "yubi_cookie");
     CHECK(g.model().careMistakes() == 1);            // ...once, and only once
     CHECK(g.inventory().count("yubi_cookie") == 0);  // but both were eaten
+}
+
+// A Boot Accelerator cuts no further than the reveal window, so inside it one would buy
+// nothing: it is refused and kept.
+void test_boot_accelerator_is_kept_once_the_shell_cracks() {
+    Game g;
+    if (g.inLineSelect()) g.onButton(press(Button::B));
+    settleDecryption(g);
+    g.inventory().add("boot_accelerator", 2);
+    g.accelerateEggHatch(g.bootHatchRemainMs() - kHatchRevealMs - 60u * 1000u);
+    const int held = g.inventory().count("boot_accelerator");
+    useItem(g, "boot_accelerator");
+    CHECK(g.bootHatchRemainMs() == kHatchRevealMs);   // the cut stops at the window
+    CHECK(g.inventory().count("boot_accelerator") == held - 1);
+    useItem(g, "boot_accelerator");
+    CHECK(g.inEggPhase() && g.inventory().count("boot_accelerator") == held - 1);
 }
 
 // The diving bells arm ONE start depth for the next dive, and the deeper arming always
@@ -630,7 +646,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
 
 // ONE slot. Plugging the opposite device in replaces what was there (the most recently
 // used is the one that fires), and plugging in the SAME direction twice buys nothing, so
-// the second is refused and stays in the bag (Game::itemUseIsInert).
+// the second is refused and stays in the bag (Game::inertGate).
 void test_branch_override_holds_one_device_at_a_time() {
     Game g{StartMode::Hatched, "malbear"};
     g.inventory().add("bad_usb", 2);
@@ -1622,7 +1638,7 @@ void test_epic_dish_grants_an_off_level_stat_point() {
         CHECK(g.combatLevel() == 0);               // ...so the level has not moved
         // A second plate does not stack the grant (the pet already has the point),
         // but it is still EATEN rather than refused, which is what stops the dish from
-        // becoming a dead row the moment it has paid out (Game::itemUseIsInert).
+        // becoming a dead row the moment it has paid out (Game::inertGate).
         CHECK(g.inventory().count(d->id) == 1);
         useItem(g, d->id);
         CHECK(g.petRecord().statBonusPoint(stat) == 1);

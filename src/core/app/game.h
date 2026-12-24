@@ -1899,7 +1899,7 @@ public:
     // resolves it. Anything COMPARING bells reads this rather than the raw field: the
     // sentinel is a negative number, so a raw compare sorts a live Checkpoint arming below
     // "nothing armed" and lets a shallower bell overwrite it. The downgrade paid for
-    // with an item that the inert check (itemUseIsInert) exists to refuse.
+    // with an item that inertGate exists to refuse.
     int armedDeepWebStartDepth() const {
         if (pet_.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest) return pet_.bestDepth[kDeepWebZone];
         return pet_.armed.deepWebStartDepth;
@@ -2026,7 +2026,7 @@ private:
     SubmenuId enteredId() const;                   // the slot table's id for cursor_
     // Whether a pet-face carousel slot is inert, for either reason a slot can be: a
     // Boot-Sector egg (GAMES/EXPL/MAINT/MODS have nothing to act on; STAT and ITEMS
-    // stay live, ITEMS gating non-quest items separately via itemUsable), or a demo
+    // stay live, ITEMS gating non-quest items separately via itemGate), or a demo
     // build, where CFG configures a device the web demo does not have (demo_config.h).
     // Drives both the greyed carousel and the blocked submenu entry, so the two can
     // never disagree.
@@ -2605,13 +2605,24 @@ private:
     void markSaveDirty() { save_.markDirty(); }    // schedule a debounced write
 
     // Raising-loop actions.
-    bool itemUsable(const ItemDef& d, ItemUseFrom from, const char*& gateMsg) const override;
-    // Would consuming this row change nothing? An arming effect whose state is
-    // ALREADY set spends the item and buys the pet nothing, so itemUsable turns
-    // that into a stated gate instead of a silent evaporation. Reads the effect
-    // vocabulary (ItemEffect::Kind), never a per-id branch, so a new arming
-    // mechanic joins by adding its case beside its applier in applyItemEffects.
-    bool itemUseIsInert(const ItemDef& d, const char*& why) const;
+    // Why `d` cannot be used from `from` right now, or nullptr when it can
+    // (game_item_gates.cpp). Reads the row's Use and its effect vocabulary, never a per-id
+    // branch: a new arming mechanic joins by adding its case to effectUse beside its
+    // applier (game_item_effects.cpp).
+    const char* itemGate(const ItemDef& d, ItemUseFrom from) const override;
+    const char* elsewhereGate(const ItemDef& d) const;   // the use belongs to another screen
+    const char* usbPortGate(const ItemDef& d) const;
+    // Would consuming this row change nothing? An arming effect whose state is ALREADY set
+    // spends the item and buys the pet nothing.
+    const char* inertGate(const ItemDef& d) const;
+    // What one effect says about that. An effect that LANDS makes the use worth it
+    // whatever the others say; a refusal counts only when none of them lands. An effect
+    // with neither rides on another one and has no say.
+    struct EffectUse {
+        bool lands;
+        const char* refusal;
+    };
+    EffectUse effectUse(const ItemEffect& e) const;
     void startFeeding(const ItemDef& d, ItemUseFrom from);
     // Roll every held perishable (ItemDef::spoil) once. Called on the beats that already
     // disturb the bag rather than from a clock of its own; advances rng_.
@@ -2620,16 +2631,20 @@ private:
     // FeedingHost.
     const Feeding* feeding() const override { return feeding_ ? &*feeding_ : nullptr; }
     const SpriteData* itemSprite(const char* itemId) const override;
-    // Non-vitals item side effects: Fragmentation delta + the Null
-    // Noodles "empty feeling" Happiness pull toward 50%. Applied on consume for
-    // both the feeding flow and the buff-use path.
     void spendItem(const ItemDef& d);          // one off the stack, and its USED log line
-    void applyItemEffects(const ItemDef& d);   // apply an item's on-Use pet levers (effects[])
-    // Write the Hacker-Log line for a permanent grant an Epic dish has just made
-    // (core/model/pet_upgrades.h): "<what> <how much> FOR LIFE". The ordinary "FED <dish>"
-    // line says a plate was eaten and nothing more, and a once-per-pet upgrade is the one
-    // thing a bite can do that the operator will want to be able to find again.
-    void noteLifetimeGrant(const char* what, const char* valueFmt, int magnitude);
+    // Everything an item does to the pet (game_item_effects.cpp), for the feeding flow and
+    // the buff path alike.
+    void applyItemEffects(const ItemDef& d);
+    void applyEffect(const ItemEffect& e);
+    void plugIntoUsbPort(const ItemEffect& e);
+    void armDive(const ItemEffect& e);
+    // Take a once-per-pet upgrade (core/model/pet_upgrades.h) unless the pet has it, and
+    // log it as "<what> <how much> FOR LIFE".
+    struct LifetimeGrantWords {
+        const char* what;
+        const char* valueFmt;
+    };
+    void grantForLife(int& upgrade, int magnitude, const LifetimeGrantWords& words);
     // The shared per-cache reward roll (Bits + up to `maxItems` drawn items, plus the
     // Epic-cache bonus-mod roll): factored out of openSealedCache so e's bulk
     // path can call it once per cache opened without duplicating the reward logic.

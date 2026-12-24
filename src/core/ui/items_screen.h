@@ -166,8 +166,7 @@ int itemDetailPanelLines();
 struct ItemDetailView {
     const SpriteData* icon = nullptr;
     int qty = 0;
-    bool usable = false;             // gates the Use action...
-    const char* gateMsg = "";        // ...and when it is shut, says where the item applies
+    const char* gate = nullptr;      // why the Use action is shut, or nullptr for open
     // Adds the once-per-pet line under HAVE, stating in words whether THIS pet has
     // already taken what the row grants. The detail page is where a player goes to ask
     // before spending one, and nothing else on it says so (the row is still perfectly

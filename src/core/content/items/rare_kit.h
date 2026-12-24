@@ -109,7 +109,7 @@ inline constexpr ItemDef kRareKitItems[] = {
     // The PALETTE CHIPS. Six objects that do the same thing. Hold one and the colour
     // set it carries is unlocked in CFG for good (content_themes.h), so they are one
     // family and written as one block. Each is a Quest/Keys row that is INERT in the bag:
-    // itemUsable answers "SET IN CFG > THEME", because the chip is not spent to apply a
+    // itemGate answers "SET IN CFG > THEME", because the chip is not spent to apply a
     // theme and applying one is not a thing done to the pet. Nothing sells them and
     // nothing but a commendation drops them.
     //
@@ -160,7 +160,7 @@ inline constexpr ItemDef kRareKitItems[] = {
 
     // Key warp items: consumables used DURING the
     // walk (the B warp picker) to jump straight to a target event, not eaten/buffed.
-    // Using one from ITEMS is inert ("USE ON THE WALK", itemUsable).
+    // Using one from ITEMS is inert ("USE ON THE WALK", itemGate).
     {"access_token", "Access Token", ItemDef::Type::Quest,
      ItemDef::Rarity::Uncommon,
      "Proves you're allowed in. No questions asked.",

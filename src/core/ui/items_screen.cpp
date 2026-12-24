@@ -222,7 +222,7 @@ struct OwnedStack {
     int key;
 };
 
-// Sealed caches open in the Hacker VAULT only (itemUsable's "OPEN IN VAULT (A+C)"
+// Sealed caches open in the Hacker VAULT only (itemGate's "OPEN IN VAULT (A+C)"
 // gate), but the ALL list still shows them, in a group of their own that says where
 // they go: a reward the bag hides is a reward the player never learns they have. Every
 // narrower filter leaves them out, so no tile holds them.
@@ -528,7 +528,7 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
     }
 
     // Action / gate line, and the band naming the same verb on B.
-    if (v.usable) {
+    if (!v.gate) {
         drawRowCursor(fb, kMargin, actionY, palColor(Pal::ACCENT));
         // A re-roll reads ROLLBACK and a point move reads MOVE POINT; the egg
         // accelerator reads DECRYPT; food reads FEED, the word for what caring for a
@@ -544,8 +544,7 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
         std::snprintf(hint, sizeof(hint), "B %s  C BACK", verb);
         drawHintBand(fb, hint);
     } else {
-        drawText(fb, kMargin, actionY, v.gateMsg ? v.gateMsg : "- UNUSABLE HERE -",
-                 palColor(Pal::INK_DIM));
+        drawText(fb, kMargin, actionY, v.gate, palColor(Pal::INK_DIM));
         drawHintBand(fb, "C BACK");
     }
 }

@@ -346,7 +346,7 @@ void Game::resolveCacheEvent() {
     takeFound(*d);
     ++away_.caches;
     // The VAULT, not ITEMS: a sealed cache is opened from the Hacker face, and pet-side
-    // ITEMS refuses one with this exact sentence (itemUsable's "OPEN IN VAULT (A+C)").
+    // ITEMS refuses one with this exact sentence (itemGate's "OPEN IN VAULT (A+C)").
     // The two say the same words so the walk never sends a player to a screen that
     // will turn them away.
     std::snprintf(walk_.flavor, sizeof(walk_.flavor), "%s - OPEN IN VAULT (A+C)",

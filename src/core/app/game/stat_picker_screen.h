@@ -33,7 +33,7 @@ protected:
 class StatPickerScreen {
 public:
     // Either picker opens parked on the first stat with a point to give up. Using either
-    // item already required one (itemUsable), so there always is one.
+    // item already required one (itemGate), so there always is one.
     void open(const StatPickerHost& host, const ItemDef& item);
 
     void onRollback(StatPickerHost& host, const ButtonEvent& ev);

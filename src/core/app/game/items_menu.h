@@ -46,9 +46,9 @@ public:
     // (Pet::foundFavouriteFood): what the "?" / FAV tags read.
     virtual const std::vector<const ItemDef*>& petFoodsTasted() const = 0;
     virtual const ItemDef* petFavouriteFound() const = 0;
-    // Can `d` be used right now, from `from`? When not, `gateMsg` says why, in the words
-    // the page shows.
-    virtual bool itemUsable(const ItemDef& d, ItemUseFrom from, const char*& gateMsg) const = 0;
+    // Why `d` cannot be used from `from` right now, in the words the page shows, or
+    // nullptr when it can.
+    virtual const char* itemGate(const ItemDef& d, ItemUseFrom from) const = 0;
 
     virtual void useItem(const ItemDef& d, ItemUseFrom from) = 0;
     virtual void openDetail() = 0;        // the list -> the focused item's page

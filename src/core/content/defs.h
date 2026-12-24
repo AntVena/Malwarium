@@ -374,14 +374,14 @@ struct ItemEffect {
                               // multiplier (DiveArming::depthMultiplier).
         SetDeepWebStartDepth, // Backdoor/Rootkit/Kernel Bell: arms the NEXT DeepWeb
                               // Dive to start at depth = magnitude instead of 0
-                              // (Game::pendingDeepWebStartDepth_), consumed the moment
+                              // (PetArmed::deepWebStartDepth), consumed the moment
                               // that dive starts.
         SetDeepWebStartDepthToBest, // Checkpoint Bell: arms the next DeepWeb Dive to
                               // start at THIS PET's own best-ever depth
                               // (Pet::bestDepth) rather than a fixed number.
         BandwidthRegenBonusMin,// Tiramisudo: shave magnitude MINUTES off THIS PET's
                               // Bandwidth regen interval, permanently and once per pet
-                              // (Game::bandwidthRegenBonusMin_, save v50). The first
+                              // (PetUpgrades::bandwidthRegenMin, save v50). The first
                               // helping is the upgrade; every one after it is just the
                               // food, because the pet already has root. Per-pet and
                               // frozen with the pet, so an ARCH Store/Deploy keeps it:
@@ -423,7 +423,7 @@ struct ItemEffect {
                               // incubation clock (Game::applyItemEffects), floored at
                               // kHatchRevealMs so the last stretch (where the player
                               // cracks the shell by hand) is never skipped. Egg-only:
-                              // itemUsable gates the row on inEggPhase().
+                              // itemGate gates the row on inEggPhase().
         // The DIVE PAY pair: +magnitude PERCENT on the XP and Bits every DeepWeb Dive win
         // pays. A bell starts the dive past its easy depths and a Deep-Learning device
         // jumps it past them win by win, so either one trades the cheap shallow fights

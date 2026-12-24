@@ -19,7 +19,7 @@ namespace mal {
 namespace {
 // Is this an item the VAULT cashes in? Two Use-actions qualify: a sealed cache opens
 // for a reward draw, and a Decryptogram buys a board. Both are spent here because
-// their payout is player-level; itemUsable's two gate messages point here.
+// their payout is player-level; itemGate's two gate messages point here.
 bool vaultCashable(const ItemDef& d) {
     return d.use == ItemDef::Use::OpenContainer || d.use == ItemDef::Use::PlayCryptogram;
 }
