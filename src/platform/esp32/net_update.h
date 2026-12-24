@@ -90,7 +90,7 @@ public:
             // withdrawn mid-download) still has a sink open. Discard it. An
             // aborted OTA slot is never bootable and a temp file is just a file.
             closeDownload();
-            closeSink(/*keep=*/false);
+            discardSink();
             return;
         }
         const bool installing = game_->updateJob().target() != UpdateTarget::None;
@@ -367,13 +367,13 @@ private:
         mbedtls_sha256_free(&sha_);
         if (std::memcmp(got, art_.sha256, sizeof(got)) != 0) {
             Serial.println("[upd] digest mismatch: discarding");
-            closeSink(/*keep=*/false);   // firmware: abort; web: delete the temp file
+            discardSink();   // firmware: abort; web: delete the temp file
             failInstall(InstallFail::Corrupt);
             return;
         }
 
         push(InstallState::Installing);
-        if (!closeSink(/*keep=*/true)) { failInstall(InstallFail::WriteFailed); return; }
+        if (!commitSink()) { failInstall(InstallFail::WriteFailed); return; }
 
         push(InstallState::Done);
         Serial.printf("[upd] installed %s %s\n", art_.id, art_.version);
@@ -413,27 +413,31 @@ private:
         return false;
     }
 
-    // `keep` commits, !keep discards. Discarding is the important half: an aborted
-    // OTA slot is never made bootable, and a deleted temp file never reaches /web.
-    bool closeSink(bool keep) {
+    // Install what was written. An aborted OTA slot is never made bootable, and a deleted
+    // temp file never reaches /web.
+    bool commitSink() {
         if (otaOpen_) {
             otaOpen_ = false;
-            if (!keep) { Update.abort(); return true; }
-            if (!Update.end(/*evenIfRemaining=*/true)) {
-                Serial.printf("[upd] ota end failed: %s\n", Update.errorString());
-                return false;
-            }
-            return true;
+            if (Update.end(/*evenIfRemaining=*/true)) return true;
+            Serial.printf("[upd] ota end failed: %s\n", Update.errorString());
+            return false;
         }
-        if (sink_) {
-            std::fclose(sink_);
-            sink_ = nullptr;
-            if (!keep) { std::remove(kWebTmpPath); return true; }
-            const bool ok = unpackWebBundle();
-            std::remove(kWebTmpPath);
-            return ok;
-        }
-        return keep;   // nothing was open; only a discard can succeed vacuously
+        if (!sink_) return false;
+        std::fclose(sink_);
+        sink_ = nullptr;
+        const bool ok = unpackWebBundle();
+        std::remove(kWebTmpPath);
+        return ok;
+    }
+
+    // Throw away whatever was written, if a sink is open at all.
+    void discardSink() {
+        if (otaOpen_) Update.abort();
+        otaOpen_ = false;
+        if (!sink_) return;
+        std::fclose(sink_);
+        sink_ = nullptr;
+        std::remove(kWebTmpPath);
     }
 
     // Extract the verified archive over the live bundle and re-stamp it. The stamp
@@ -545,7 +549,7 @@ private:
 
     void failInstall(InstallFail why) {
         closeDownload();
-        closeSink(/*keep=*/false);
+        discardSink();
         push(InstallState::Failed, why);
         phase_ = Phase::Start;
     }

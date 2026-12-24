@@ -282,7 +282,7 @@ std::vector<ProseRow> ArenaScreen::scoutRows(const ArenaHost& host) const {
     MoveLoadout moves;
     ModSlots mods;
     buildPvpLoadouts(host.content(), scouted_.spec, moves, mods);
-    out = buildLoadoutRows(host.content(), moves, mods, pet->stage, /*isEgg=*/false);
+    out = buildLoadoutRows(host.content(), moves, mods, pet->stage);
 
     // ...then the two things a loadout page has no column for, as a section of their
     // own: how the levels were SPENT (the stat spread is half of what an opponent is,

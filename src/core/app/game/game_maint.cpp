@@ -28,14 +28,14 @@ void Game::startMaint(MaintKind kind, MaintMethod method, ArcadeDifficulty dial)
     if (kind == MaintKind::Defrag) op_.bits -= defragCost();
     if (method == MaintMethod::Tool) inventory_.remove(kDefragToolId, 1);
 
-    const bool played = method == MaintMethod::Played;
-    maint_ = MaintRun::started(kind, played, dial);
     // PLAYED buys nothing but the attempt: it hands off to the process's game instead of
     // the process bar, and rejoins at settlePlayedRun.
-    if (played) {
+    if (method == MaintMethod::Played) {
+        maint_ = MaintRun::onBoard(kind, dial);
         if (!beginPlayedGame(maintPlayedGame(kind))) maint_.reset();
         return;
     }
+    maint_ = MaintRun::onBar(kind);
     maint_->success = method == MaintMethod::Tool || rollMaintSuccess();
     nav_ = Nav::Process;
 }
@@ -151,7 +151,7 @@ void Game::maybeAutoDefrag() {
 }
 
 void Game::forceDefragOutcome(bool success) {
-    maint_ = MaintRun::started(MaintKind::Defrag, /*played=*/false, maintScreen_.difficulty());
+    maint_ = MaintRun::onBar(MaintKind::Defrag);
     maint_->success = success;
     resolveMaint();
     maint_.reset();

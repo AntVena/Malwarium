@@ -1069,10 +1069,10 @@ public:
     // Writes the matched BSSID when non-null.
     bool peerFlagOpen(uint64_t key, uint64_t* bssid) const override;
     // The device tier's scan seam: a sweep wanted ahead of schedule (NetworkSightings),
-    // and the end of each sweep. `harvested` is false for a sweep that failed, which
-    // proves nothing about what is in range.
+    // and the end of each sweep. A failed one proves nothing about what is in range.
     bool scanSweepAsked() const { return networkSightings_.sweepAsked(); }
-    void noteScanSweepDone(bool harvested);
+    void noteScanSweepDone();
+    void noteScanSweepFailed() { networkSightings_.clearSweepAsk(); }
 
     // The open duel session (core/model/pvp_session.h), or Idle when there is none.
     PvpPhase pvpPhase() const { return pvp_ ? pvp_->phase : PvpPhase::Idle; }
@@ -1822,7 +1822,7 @@ public:
     void startPlayedMaint(MaintKind k, ArcadeDifficulty d) {
         maintScreen_.setKind(k);
         maintScreen_.setDifficulty(d);
-        maint_ = MaintRun::started(k, /*played=*/true, d);
+        maint_ = MaintRun::onBoard(k, d);
         if (!beginPlayedGame(maintPlayedGame(k))) maint_.reset();
     }
     // Which engine a process's played run uses, swapped without editing content.
@@ -2797,7 +2797,7 @@ private:
     // the opening window before the sweep arrives (the pace dial, scaled by the arcade)
     // and `switching` lets a round change the water mid-window, which only the hardest
     // cabinet setting turns on.
-    void startChroma(int rounds, int windowMs, bool switching);
+    void startChroma(int rounds, int windowMs, ChromaWater water);
     void finishChroma() override;        // spend the passes on the clock and leave
     Chromatophore& liveChroma() override { return chroma_; }
 

@@ -17,17 +17,15 @@
 
 namespace mal {
 
+std::vector<ProseRow> eggLoadoutRows() {
+    return {{RowKind::Item, "- NO LOADOUT -", {}, {}}};
+}
+
 std::vector<ProseRow> buildLoadoutRows(const ContentRegistry& reg,
                                        const MoveLoadout& moveLoad,
                                        const ModSlots& modLoad,
-                                       Stage stage, bool isEgg) {
+                                       Stage stage) {
     std::vector<ProseRow> out;
-    // An egg can't train or mod (Game::slotLocked): nothing to show.
-    if (isEgg) {
-        out.push_back({RowKind::Item, "- NO LOADOUT -", {}, {}});
-        return out;
-    }
-
     out.push_back({RowKind::Header, "MOVES", {}, {}});
     // One row per unlocked slot: the equipped move, or (when the slot is empty) the
     // innate Quick Jab fallback marked (DEFAULT). Quick Jab is NOT a standalone row;

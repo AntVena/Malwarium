@@ -488,9 +488,9 @@ void test_maint_answers_refusals_in_order() {
 // a played one's board is live until it settles, the run takes the dial with it, and
 // nothing is left once the outcome goes. The debug resolve leaves nothing behind either.
 void test_maint_run_lives_from_the_run_to_the_dismissed_outcome() {
-    const MaintRun quick = MaintRun::started(MaintKind::Av, false, ArcadeDifficulty::Hard);
+    const MaintRun quick = MaintRun::onBar(MaintKind::Av);
     CHECK(quick.kind == MaintKind::Av && !quick.played && !quick.boardLive());
-    MaintRun board = MaintRun::started(MaintKind::Defrag, true, ArcadeDifficulty::Hard);
+    MaintRun board = MaintRun::onBoard(MaintKind::Defrag, ArcadeDifficulty::Hard);
     CHECK(board.boardLive() && board.difficulty == ArcadeDifficulty::Hard);
     board.resolved = true;
     CHECK(!board.boardLive());

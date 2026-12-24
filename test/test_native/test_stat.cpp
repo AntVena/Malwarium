@@ -79,7 +79,7 @@ void test_loadout_rows_model() {
     MoveLoadout ml = MoveLoadout::starting();   // owns 3, equips packet_storm (slot 0 only)
     ModSlots mods = ModSlots::starting();         // equips firewall_patch + clock_speed_boost
 
-    auto rows = buildLoadoutRows(r, ml, mods, Stage::Process, /*isEgg=*/false);
+    auto rows = buildLoadoutRows(r, ml, mods, Stage::Process);
 
     bool sawMovesHeader = false, sawModsHeader = false;
     for (const auto& row : rows) {
@@ -138,14 +138,14 @@ void test_loadout_rows_model() {
 
     // No mods equipped -> a single "- NONE -" row (the section still appears).
     ModSlots noMods;   // default-constructed: equipped(i) == nullptr for every slot
-    auto rowsNoMods = buildLoadoutRows(r, ml, noMods, Stage::Process, false);
+    auto rowsNoMods = buildLoadoutRows(r, ml, noMods, Stage::Process);
     bool sawNone = false;
     for (const auto& row : rowsNoMods)
         if (!isHeading(row.kind) && std::strcmp(row.label, "- NONE -") == 0) sawNone = true;
     CHECK(sawNone);
 
     // An egg collapses the whole page to one line, no headers.
-    auto eggRows = buildLoadoutRows(r, ml, mods, Stage::BootSector, /*isEgg=*/true);
+    auto eggRows = eggLoadoutRows();
     CHECK(eggRows.size() == 1 && !isHeading(eggRows[0].kind) && eggRows[0].body.empty());
     CHECK(std::strcmp(eggRows[0].label, "- NO LOADOUT -") == 0);
 }
@@ -364,7 +364,7 @@ void test_stat_loadout_b_scroll() {
     // precondition this test needs).
     openStatPage(g, "LOADOUT");
     auto rows = buildLoadoutRows(g.content(), g.moveLoadout(), g.modSlots(),
-                                 g.pet()->stage, g.inEggPhase());
+                                 g.pet()->stage);
     CHECK(g.statReader().page().nextScroll(g.statSources(), 0) != 0);
 
     Framebuffer l0(kActiveW, kActiveH); g.render(l0);
@@ -501,7 +501,7 @@ void test_stat_prose_windows_tile_the_list() {
     Game g{StartMode::Hatched, "wire_heir"};
     g.fillLoadout();
     const auto rows = buildLoadoutRows(g.content(), g.moveLoadout(), g.modSlots(),
-                                       g.pet()->stage, g.inEggPhase());
+                                       g.pet()->stage);
     const int total = static_cast<int>(rows.size());
     const StatPage* loadout = StatReader::findPage("LOADOUT");
     CHECK(loadout != nullptr);

@@ -116,7 +116,7 @@ public:
                 WiFi.scanDelete();
                 scanning_ = false;
                 lastScanMs_ = nowMs - gapMs_ + NET_SNIFF_RETRY_MS;
-                game_->noteScanSweepDone(false);
+                game_->noteScanSweepFailed();
                 return;
             }
 
@@ -138,7 +138,7 @@ public:
             lastScanMs_ = nowMs;
             gapMs_ = NET_SNIFF_SCAN_INTERVAL_MS - NET_SNIFF_SCAN_JITTER_MS +
                      esp_random() % (2 * NET_SNIFF_SCAN_JITTER_MS + 1);
-            game_->noteScanSweepDone(true);
+            game_->noteScanSweepDone();
             return;
         }
 

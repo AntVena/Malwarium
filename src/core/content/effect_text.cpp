@@ -259,109 +259,106 @@ EffectText effectText(const AchievementDef& d, int effectiveGoal) {
     return out;
 }
 
-SpecRows specRows(const ItemDef& d) {
-    SpecBuilder s;
-    for (const ItemEffect& e : d.effects) {
-        switch (e.kind) {
-            case ItemEffect::Kind::None: break;
-            // FED is STAT's name for the Hunger gauge (stat_screen.cpp), so a dish's
-            // grid and the gauge it moves agree.
-            case ItemEffect::Kind::Hunger: s.add("FED", "%+d", e.magnitude); break;
-            // Per-item-in-the-run, so the grid says so rather than printing a flat
-            // number the pet will only score on its first bite.
-            case ItemEffect::Kind::HungerStacking:
-                s.add("FED", "%+d EA", e.magnitude);
-                break;
-            case ItemEffect::Kind::Happy: s.add("HAPPY", "%+d", e.magnitude); break;
-            case ItemEffect::Kind::HappyToward50:
-                s.add("HAPPY>50", "%d", e.magnitude);
-                break;
-            case ItemEffect::Kind::Frag: s.add("FRAG", "%+d", e.magnitude); break;
-            // "once per lifecycle" is a caveat, not a magnitude: every row carrying
-            // one already says so in its own prose, so the grid keeps the number.
-            case ItemEffect::Kind::RemoveCareMistakeOnce:
-                s.add("MISTAKE", "-%d", e.magnitude);
-                break;
-            case ItemEffect::Kind::ClearMistakeShieldOnce:
-                s.flag("MISTAKE SHIELD");
-                break;
-            case ItemEffect::Kind::ForceTrojanDivert: s.flag("NEXT EVOLVE: TROJAN"); break;
-            // A direction, not a magnitude, and the grid is the only place it is said:
-            // a description is flavour (CONTENT_STANDARD.md), so the flag names the
-            // branch outright.
-            case ItemEffect::Kind::ForceEvolveBranchGood: s.flag("FORCE GOOD BRANCH"); break;
-            case ItemEffect::Kind::ForceEvolveBranchBad: s.flag("FORCE BAD BRANCH"); break;
-            // The soak's one factor is both halves of the trade, so the grid prints it
-            // twice under the names a player decides by, then says where it goes in.
-            // The late soak's Script clock runs at double the factor (Game::evolveDwellMs).
-            case ItemEffect::Kind::ArmEvolveSoak:
-                s.add("XP", "x%d", e.magnitude);
-                s.add("EVOLVE TIME", "x%d", e.magnitude);
-                s.flag("PROCESS ONLY");
-                break;
-            case ItemEffect::Kind::ArmEvolveSoakLate:
-                s.add("XP", "x%d", e.magnitude);
-                s.add("EVOLVE TIME", "x%d", e.magnitude);
-                s.add("ON A SCRIPT", "x%d", e.magnitude * 2);
-                s.flag("PROCESS OR SCRIPT");
-                break;
-            case ItemEffect::Kind::ArmEvolveHold: s.flag("STOPS EVOLVING"); break;
-            case ItemEffect::Kind::ClearUsbPort: s.flag("REMOVES ARMED USB"); break;
-            case ItemEffect::Kind::ArmCombatShieldBuff:
-                s.add("DEATH SAVE", "%dMIN", e.magnitude);
-                break;
-            case ItemEffect::Kind::ArmDeepWebDepthMultiplier:
-                s.add("DIVE STEP", "x%d", e.magnitude);
-                break;
-            case ItemEffect::Kind::SetDeepWebStartDepth:
-                s.add("DIVE FROM", "%d", e.magnitude);
-                break;
-            case ItemEffect::Kind::SetDeepWebStartDepthToBest:
-                s.flag("DIVE FROM BEST");
-                break;
-            case ItemEffect::Kind::BandwidthRegenBonusMin:
-                s.add("BW REGEN", "-%dMIN", e.magnitude);
-                break;
-            case ItemEffect::Kind::Bandwidth:
-                s.add("BANDWIDTH", "%+d", e.magnitude);
-                break;
-            // The permanent grants report the bare stat and its size, and leave the
-            // FOR-LIFE half to the row's prose, where the other once-per-lifetime items
-            // already say it. A label carrying it too would push these past the half
-            // column (fitsHalf, ui/widgets.cpp) and cost every Epic dish a grid line it
-            // needs for the sentence that explains the grant.
-            case ItemEffect::Kind::StatPointPower:
-            case ItemEffect::Kind::StatPointDefense:
-            case ItemEffect::Kind::StatPointSpeed:
-            case ItemEffect::Kind::StatPointHealth:
-                s.add(levelStatWord(statPointEffectIndex(e.kind)), "%+d", e.magnitude);
-                break;
-            case ItemEffect::Kind::XpRateBonusPct:
-                s.add("XP RATE", "%+d%%", e.magnitude);
-                break;
-            // A flag, not a number: the cure is unconditional when a ghost is
-            // there and a no-op when it isn't, so there is nothing to print but
-            // the fact that the row does it.
-            case ItemEffect::Kind::ClearReplicationGhost:
-                s.flag("GHOST CURE");
-                break;
-            case ItemEffect::Kind::CutIncubationMin:
-                s.add("INCUBATION", "-%dMIN", e.magnitude);
-                break;
-            case ItemEffect::Kind::DiveStartBonusPct:
-            case ItemEffect::Kind::DiveStepBonusPct:
-                s.add("DIVE PAY", "%+d%%", e.magnitude);
-                break;
-        }
+namespace {
+
+void addEffectRows(SpecBuilder& s, const ItemEffect& e) {
+    switch (e.kind) {
+        case ItemEffect::Kind::None: break;
+        // FED is STAT's name for the Hunger gauge (stat_screen.cpp), so a dish's
+        // grid and the gauge it moves agree.
+        case ItemEffect::Kind::Hunger: s.add("FED", "%+d", e.magnitude); break;
+        // Per-item-in-the-run, so the grid says so rather than printing a flat
+        // number the pet will only score on its first bite.
+        case ItemEffect::Kind::HungerStacking:
+            s.add("FED", "%+d EA", e.magnitude);
+            break;
+        case ItemEffect::Kind::Happy: s.add("HAPPY", "%+d", e.magnitude); break;
+        case ItemEffect::Kind::HappyToward50:
+            s.add("HAPPY>50", "%d", e.magnitude);
+            break;
+        case ItemEffect::Kind::Frag: s.add("FRAG", "%+d", e.magnitude); break;
+        // "once per lifecycle" is a caveat, not a magnitude: every row carrying
+        // one already says so in its own prose, so the grid keeps the number.
+        case ItemEffect::Kind::RemoveCareMistakeOnce:
+            s.add("MISTAKE", "-%d", e.magnitude);
+            break;
+        case ItemEffect::Kind::ClearMistakeShieldOnce:
+            s.flag("MISTAKE SHIELD");
+            break;
+        case ItemEffect::Kind::ForceTrojanDivert: s.flag("NEXT EVOLVE: TROJAN"); break;
+        // A direction, not a magnitude, and the grid is the only place it is said:
+        // a description is flavour (CONTENT_STANDARD.md), so the flag names the
+        // branch outright.
+        case ItemEffect::Kind::ForceEvolveBranchGood: s.flag("FORCE GOOD BRANCH"); break;
+        case ItemEffect::Kind::ForceEvolveBranchBad: s.flag("FORCE BAD BRANCH"); break;
+        // The soak's one factor is both halves of the trade, so the grid prints it
+        // twice under the names a player decides by, then says where it goes in.
+        // The late soak's Script clock runs at double the factor (Game::evolveDwellMs).
+        case ItemEffect::Kind::ArmEvolveSoak:
+            s.add("XP", "x%d", e.magnitude);
+            s.add("EVOLVE TIME", "x%d", e.magnitude);
+            s.flag("PROCESS ONLY");
+            break;
+        case ItemEffect::Kind::ArmEvolveSoakLate:
+            s.add("XP", "x%d", e.magnitude);
+            s.add("EVOLVE TIME", "x%d", e.magnitude);
+            s.add("ON A SCRIPT", "x%d", e.magnitude * 2);
+            s.flag("PROCESS OR SCRIPT");
+            break;
+        case ItemEffect::Kind::ArmEvolveHold: s.flag("STOPS EVOLVING"); break;
+        case ItemEffect::Kind::ClearUsbPort: s.flag("REMOVES ARMED USB"); break;
+        case ItemEffect::Kind::ArmCombatShieldBuff:
+            s.add("DEATH SAVE", "%dMIN", e.magnitude);
+            break;
+        case ItemEffect::Kind::ArmDeepWebDepthMultiplier:
+            s.add("DIVE STEP", "x%d", e.magnitude);
+            break;
+        case ItemEffect::Kind::SetDeepWebStartDepth:
+            s.add("DIVE FROM", "%d", e.magnitude);
+            break;
+        case ItemEffect::Kind::SetDeepWebStartDepthToBest:
+            s.flag("DIVE FROM BEST");
+            break;
+        case ItemEffect::Kind::BandwidthRegenBonusMin:
+            s.add("BW REGEN", "-%dMIN", e.magnitude);
+            break;
+        case ItemEffect::Kind::Bandwidth:
+            s.add("BANDWIDTH", "%+d", e.magnitude);
+            break;
+        // The permanent grants report the bare stat and its size, and leave the
+        // FOR-LIFE half to the row's prose, where the other once-per-lifetime items
+        // already say it. A label carrying it too would push these past the half
+        // column (fitsHalf, ui/widgets.cpp) and cost every Epic dish a grid line it
+        // needs for the sentence that explains the grant.
+        case ItemEffect::Kind::StatPointPower:
+        case ItemEffect::Kind::StatPointDefense:
+        case ItemEffect::Kind::StatPointSpeed:
+        case ItemEffect::Kind::StatPointHealth:
+            s.add(levelStatWord(statPointEffectIndex(e.kind)), "%+d", e.magnitude);
+            break;
+        case ItemEffect::Kind::XpRateBonusPct:
+            s.add("XP RATE", "%+d%%", e.magnitude);
+            break;
+        // A flag, not a number: the cure is unconditional when a ghost is
+        // there and a no-op when it isn't, so there is nothing to print but
+        // the fact that the row does it.
+        case ItemEffect::Kind::ClearReplicationGhost:
+            s.flag("GHOST CURE");
+            break;
+        case ItemEffect::Kind::CutIncubationMin:
+            s.add("INCUBATION", "-%dMIN", e.magnitude);
+            break;
+        case ItemEffect::Kind::DiveStartBonusPct:
+        case ItemEffect::Kind::DiveStepBonusPct:
+            s.add("DIVE PAY", "%+d%%", e.magnitude);
+            break;
     }
-    if (d.combatHeal) s.add("HEAL", "%d", d.combatHeal);
-    if (d.preEncounterXp) {
-        s.flag("SKIPS NEXT WILD FIGHT");
-        s.add("XP", "%d", d.preEncounterXp);
-    }
-    // What an item with no pet lever is FOR. A description is flavour, so a row whose
-    // whole job is a hand-off (a container, a warp, a picker, a theme) states it here,
-    // read off the row's own fields rather than its id.
+}
+
+// What an item with no pet lever is FOR. A description is flavour, so a row whose whole job
+// is a hand-off (a container, a warp, a picker, a theme) states it here, read off the row's
+// own fields rather than its id.
+void addHandOffRows(SpecBuilder& s, const ItemDef& d) {
     if (d.context == ItemDef::Context::LockoutOnly) s.flag("PAYS A LOCKOUT");
     switch (d.walkWarp) {
         case ItemDef::WalkWarp::None: break;
@@ -382,6 +379,19 @@ SpecRows specRows(const ItemDef& d) {
         case ItemDef::Use::GuaranteeDefrag: s.flag("MAINT: SURE DEFRAG"); break;
     }
     if (const ThemeDef* t = themeForChip(d.id)) s.add("THEME", "%s", t->name);
+}
+
+}  // namespace
+
+SpecRows specRows(const ItemDef& d) {
+    SpecBuilder s;
+    for (const ItemEffect& e : d.effects) addEffectRows(s, e);
+    if (d.combatHeal) s.add("HEAL", "%d", d.combatHeal);
+    if (d.preEncounterXp) {
+        s.flag("SKIPS NEXT WILD FIGHT");
+        s.add("XP", "%d", d.preEncounterXp);
+    }
+    addHandOffRows(s, d);
     return s.out;
 }
 

@@ -485,8 +485,8 @@ void tierIndex(const StatPage& page, const StatSources& /*s*/,
 }
 
 std::vector<ProseRow> loadoutRows(const StatSources& s) {
-    return buildLoadoutRows(s.reg, s.pet.moves, s.pet.mods, petStage(s.pet),
-                            s.pet.inEggPhase());
+    if (s.pet.inEggPhase()) return eggLoadoutRows();
+    return buildLoadoutRows(s.reg, s.pet.moves, s.pet.mods, petStage(s.pet));
 }
 
 void loadoutIndex(const StatPage& page, const StatSources& s,

@@ -59,6 +59,25 @@ constexpr uint32_t kChromaWindowFloorMs = 1800;
 // finished inside kChromaSettleMs.
 constexpr int kChromaSwitchAtPct = 40;
 
+// Whether the water can change a second time inside one window.
+enum class ChromaWater : uint8_t { Steady, Switching };
+
+// A run's rules.
+struct ChromaRules {
+    // 0 or less is ENDLESS: there is no round the run finishes on, so it ends the only other
+    // way it can, by being spotted. That is for the arcade. A hatch buys a fixed number of
+    // minutes and needs a finish line, while a cabinet plays for a high score with no
+    // ceiling. An endless run has no clean(), which is the honest answer: nothing was
+    // completed.
+    int rounds;
+    // How long the first round gives between the water changing and the sweep arriving, and
+    // how much of that each later round takes away: the pace dial, and the only difference
+    // between the hatch and an arcade cabinet's EASY.
+    uint32_t windowMs;
+    uint32_t windowStepMs;
+    ChromaWater water = ChromaWater::Steady;   // Switching is the HARD cabinet's alone
+};
+
 class Chromatophore {
   public:
     enum class State : uint8_t {
@@ -67,26 +86,14 @@ class Chromatophore {
         Clean,     // every round survived: the whole run
     };
 
-    Chromatophore() { reset(1, 1, 3000, 0, /*switching=*/false); }
+    Chromatophore() { reset(1, {/*rounds=*/1, /*windowMs=*/3000, /*windowStepMs=*/0}); }
 
-    // Start a fresh run. `windowMs` is how long the first round gives between the water
-    // changing and the sweep arriving, and `windowStepMs` is how much of that each
-    // later round takes away: the pace dial, and the only difference between the hatch
-    // and an arcade cabinet's EASY. `switching` lets a round change the water once
-    // mid-window, which is the HARD setting and off everywhere else.
-    //
-    // `rounds` of 0 or less is ENDLESS: there is no round the run finishes on, so it
-    // ends the only other way it can, by being spotted. That is for the arcade. A hatch
-    // buys a fixed number of minutes and needs a finish line, while a cabinet plays for
-    // a high score with no ceiling. An endless run has no clean(), which is the honest
-    // answer: nothing was completed.
-    void reset(uint32_t seed, int rounds, uint32_t windowMs, uint32_t windowStepMs,
-               bool switching) {
+    void reset(uint32_t seed, const ChromaRules& rules) {
         rng_ = seed ? seed : 1u;
-        goal_ = rounds < 1 ? 0 : rounds;
-        window0_ = windowMs;
-        windowStep_ = windowStepMs;
-        switching_ = switching;
+        goal_ = rules.rounds < 1 ? 0 : rules.rounds;
+        window0_ = rules.windowMs;
+        windowStep_ = rules.windowStepMs;
+        switching_ = rules.water == ChromaWater::Switching;
         passes_ = 0;
         banked_ = 0;
         round_ = 0;

@@ -49,9 +49,7 @@ void drawStatHintBand(Framebuffer& fb, int window, int windows);
 // MOVES section (the innate default move, tagged, followed by each equipped;
 // unlocked-slot. Move) then a MODS section (each equipped mod, or a single
 // "- NONE -" row when nothing's equipped). EMPTY slots are skipped entirely:
-// nothing to describe. `isEgg` collapses the whole page to a single "- NO LOADOUT -"
-// row (MODS is inert for an egg, `Game::slotLocked`), since there is no combat
-// loadout to show.
+// nothing to describe.
 //
 // Pure over its two loadouts, which is what lets the ARENA render a rolled opponent's
 // kit through the identical builder the player reads their own kit through
@@ -60,7 +58,10 @@ void drawStatHintBand(Framebuffer& fb, int window, int windows);
 std::vector<ProseRow> buildLoadoutRows(const ContentRegistry& reg,
                                        const MoveLoadout& moveLoad,
                                        const ModSlots& modLoad,
-                                       Stage stage, bool isEgg);
+                                       Stage stage);
+// The page for an egg, which has no combat loadout: it can't train, and MODS is inert for it
+// (Game::slotLocked).
+std::vector<ProseRow> eggLoadoutRows();
 
 // STAT TIERS row model: the investment ladder, as the same flowed prose rows
 // LOADOUT and BUFFS use (ProseRow). One `header` row per combat stat carrying that stat's

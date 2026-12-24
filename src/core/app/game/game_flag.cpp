@@ -153,9 +153,9 @@ void Game::announceHomeFlag() {
     screenWake_ = true;
 }
 
-void Game::noteScanSweepDone(bool harvested) {
+void Game::noteScanSweepDone() {
     networkSightings_.clearSweepAsk();
-    if (!harvested || !flag_ || !auditCapture_.broadcasting()) return;
+    if (!flag_ || !auditCapture_.broadcasting()) return;
     // flagTick banks it on the next tick, without the bonus: the seal was not the window
     // running out.
     if (flag_->sweepDone()) auditCapture_.sealActive(nowMs_);

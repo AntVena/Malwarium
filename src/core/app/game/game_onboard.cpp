@@ -66,20 +66,22 @@ void Game::careAttention(unsigned& attention, unsigned& urgent) const {
     // rather than at a readout: food is in ITEMS, a defrag or AV scan in MAINT, and the
     // arcade is the one place Happiness can be bought back on demand. With no meal in
     // the bag, ITEMS cannot fix hunger, so the mark goes to EXPL, where food is found.
-    const auto mark = [&](SubmenuId id, Zone zone, bool force) {
-        if (zone == Zone::Ok && !force) return;
+    const auto mark = [&](SubmenuId id, Zone zone) {
+        if (zone == Zone::Ok) return;
         const unsigned slot = 1u << carouselSlotOf(id);
         attention |= slot;
         if (zone == Zone::Critical) urgent |= slot;
     };
     mark(inventoryHoldsMeal(registry_, inventory_) ? SubmenuId::Items : SubmenuId::Expl,
-         pet_.model.hungerZone(), false);
-    mark(SubmenuId::Maint, pet_.model.fragZone(), pet_.model.hasGhost());
-    mark(SubmenuId::Games, pet_.model.happyZone(), false);
+         pet_.model.hungerZone());
+    // A Replication Ghost is MAINT's to clear however clean the disk is.
+    const Zone disk = pet_.model.fragZone();
+    mark(SubmenuId::Maint, disk == Zone::Ok && pet_.model.hasGhost() ? Zone::Caution : disk);
+    mark(SubmenuId::Games, pet_.model.happyZone());
     // One error short of failing, or failing: STAT is where the errors are read, and
     // this is the one state where waiting is how the pet is lost. Always urgent.
     if (pet_.model.careMistakes() >= kCareDying - 1)
-        mark(SubmenuId::Stat, Zone::Critical, false);
+        mark(SubmenuId::Stat, Zone::Critical);
 }
 
 // --- The tip cards -------------------------------------------------------------

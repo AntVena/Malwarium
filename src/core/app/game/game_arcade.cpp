@@ -153,7 +153,8 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
             // The dial is the WINDOW, which is the paced games' knob (playStepMs), and
             // HARD also turns switching on, the only rule a cabinet adds.
             startChroma(/*rounds=*/0, playStepMs(kChromaWindowMs),
-                        /*switching=*/dial == ArcadeDifficulty::Hard);
+                        dial == ArcadeDifficulty::Hard ? ChromaWater::Switching
+                                                       : ChromaWater::Steady);
             break;
         case ArcadeGameKind::Cryptogram: {
             // The dial is the quote's difficulty ladder, so the cabinet opens the board

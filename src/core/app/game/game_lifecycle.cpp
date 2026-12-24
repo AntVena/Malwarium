@@ -174,7 +174,7 @@ void Game::startHatchGame(const EggLineDef* line) {
             // never changes under the pet mid-window. Switching is only on the
             // arcade's HARD setting, because a hatch is a player's first minute with
             // a new line.
-            startChroma(kChromaRounds, kChromaWindowMs, /*switching=*/false);
+            startChroma(kChromaRounds, kChromaWindowMs, ChromaWater::Steady);
             break;
     }
     // The first egg of each line lays straight onto a board the player has never

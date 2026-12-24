@@ -33,9 +33,13 @@ constexpr int kGridX = (kActiveW - kGridW) / 2;      // centred, so both gutters
 constexpr int kSectionH = kProseHeaderH + 4;
 constexpr int kSectionLead = kProseGroupLead;
 
-int foodRowHeight(const FoodRow& r, bool firstInWindow) {
-    if (r.section) return (firstInWindow ? 0 : kSectionLead) + kSectionH;
-    return kCellRowH;
+// The gap a row leaves above itself in a window opening at row `top`: a heading that opens
+// the window needs none.
+int foodRowLead(const std::vector<FoodRow>& rows, int i, int top) {
+    return rows[i].section && i != top ? kSectionLead : 0;
+}
+int foodRowHeight(const std::vector<FoodRow>& rows, int i, int top) {
+    return foodRowLead(rows, i, top) + (rows[i].section ? kSectionH : kCellRowH);
 }
 
 }  // namespace
@@ -105,7 +109,7 @@ int foodRowsFitting(const std::vector<FoodRow>& rows, int top) {
         // in behind a short tail rather than spending a screen on one row of dishes.
         if (n > 0 && rows[i].section && y - kGridTop >= (kProseBottom - kGridTop) / 2)
             break;
-        const int h = foodRowHeight(rows[i], i == top);
+        const int h = foodRowHeight(rows, i, top);
         if (n > 0 && y + h > kProseBottom) break;
         y += h;
         ++n;
@@ -148,7 +152,7 @@ void drawFoodsScreen(Framebuffer& fb, const ContentRegistry& reg,
     for (int v = 0; v < shown; ++v) {
         const FoodRow& r = rows[top + v];
         if (r.section) {
-            const int hy = y + (v == 0 ? 0 : kSectionLead);
+            const int hy = y + foodRowLead(rows, top + v, top);
             char tag[12];
             std::snprintf(tag, sizeof(tag), "%d/%d", r.have, r.total);
             // Dim, like every other section heading on the status pages: a fence, not a
@@ -185,7 +189,7 @@ void drawFoodsScreen(Framebuffer& fb, const ContentRegistry& reg,
                 }
             }
         }
-        y += foodRowHeight(r, v == 0);
+        y += foodRowHeight(rows, top + v, top);
     }
 
     drawStatHintBand(fb, foodWindowIndex(rows, top) + 1, foodWindowCount(rows));

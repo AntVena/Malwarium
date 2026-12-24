@@ -63,7 +63,7 @@ public:
     // Mount the card over SDIO with internal pull-ups enabled. Returns true on a
     // successful mount. false = no card / wrong pins / bad card: caller logs and
     // continues (SD is optional for the core game).
-    bool begin() { return mount(/*formatIfUnmountable=*/false); }
+    bool begin() { return mount(Unreadable::Report); }
 
     // Erase the card and lay down a fresh FAT32 filesystem: one MBR partition over
     // the whole card, kFormatAllocUnit clusters: what the boot mount, the 'Pedia
@@ -86,7 +86,7 @@ public:
         // registered with FatFs at all: the IDF formats it on the way in. A card
         // that mounted without needing that still holds its old files, so the
         // explicit pass below runs either way: the same bytes on every card.
-        if (!mount(/*formatIfUnmountable=*/true)) return false;
+        if (!mount(Unreadable::Format)) return false;
 
         // The same two calls, in the same order, the IDF's own format-on-mount
         // makes (vfs_fat_sdmmc.c), only the cluster size differs.
@@ -125,10 +125,12 @@ public:
     }
 
 private:
-    // The one mount routine behind begin() and format(). `formatIfUnmountable` is
-    // false on every path but format(): a card that won't mount is reported, never
-    // erased, unless the operator asked for exactly that.
-    bool mount(bool formatIfUnmountable) {
+    // What to do about a card that won't mount: it is reported, never erased, on every path
+    // but format(), where the operator asked for exactly that.
+    enum class Unreadable : uint8_t { Report, Format };
+
+    // The one mount routine behind begin() and format().
+    bool mount(Unreadable policy) {
         if (card_) return true;  // already mounted
 
         sdmmc_host_t host = SDMMC_HOST_DEFAULT();
@@ -148,7 +150,7 @@ private:
         slot.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
 
         const esp_vfs_fat_mount_config_t mnt = {
-            /*format_if_mount_failed=*/formatIfUnmountable,  // format() only
+            /*format_if_mount_failed=*/policy == Unreadable::Format,
             /*max_files=*/5,
             /*allocation_unit_size=*/kFormatAllocUnit,       // read only when formatting
         };

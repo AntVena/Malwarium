@@ -34,7 +34,7 @@ static void chromaRunOutWindow(Chromatophore& c) {
 void test_chroma_opens_on_a_change() {
     for (uint32_t seed = 1; seed <= 40; ++seed) {
         Chromatophore c;
-        c.reset(seed, 6, 4000, 400, /*switching=*/false);
+        c.reset(seed, {6, 4000, 400});
         CHECK(c.running());
         CHECK(c.plate() != c.worn());
         CHECK(c.wearPct() == 100);     // settled in whatever it opened as
@@ -47,7 +47,7 @@ void test_chroma_opens_on_a_change() {
 // finds nothing. The run moves on to the next round with one pass banked.
 void test_chroma_settled_match_survives_the_sweep() {
     Chromatophore c;
-    c.reset(3u, 6, 4000, 400, /*switching=*/false);
+    c.reset(3u, {6, 4000, 400});
     chromaSettle(c, c.plate());
     CHECK(c.hidden());
     chromaRunOutWindow(c);
@@ -59,7 +59,7 @@ void test_chroma_settled_match_survives_the_sweep() {
 // The settle: pressing the right button is not the same as wearing it. A change started too late is caught halfway and scores as caught.
 void test_chroma_caught_midchange_is_spotted() {
     Chromatophore c;
-    c.reset(3u, 6, 4000, 400, /*switching=*/false);
+    c.reset(3u, {6, 4000, 400});
     // Burn the window down to less than a repaint, THEN press the right button.
     while (c.running() && c.sweepPct() < 90) c.tick(50);
     c.wear(c.plate());
@@ -74,7 +74,7 @@ void test_chroma_caught_midchange_is_spotted() {
 // Wearing the wrong skin, however settled, is just being visible in a different colour.
 void test_chroma_wrong_skin_is_spotted() {
     Chromatophore c;
-    c.reset(9u, 6, 4000, 400, /*switching=*/false);
+    c.reset(9u, {6, 4000, 400});
     const int wrong = (c.plate() + 1) % kChromaSkins;
     chromaSettle(c, wrong);
     CHECK(c.wearPct() == 100 && !c.hidden());
@@ -86,7 +86,7 @@ void test_chroma_wrong_skin_is_spotted() {
 // repaint that had already finished, which would turn a safe pass into a caught one.
 void test_chroma_pressing_the_worn_skin_is_inert() {
     Chromatophore c;
-    c.reset(5u, 6, 4000, 400, /*switching=*/false);
+    c.reset(5u, {6, 4000, 400});
     chromaSettle(c, c.plate());
     CHECK(c.hidden());
     c.wear(c.worn());
@@ -100,7 +100,7 @@ void test_chroma_pressing_the_worn_skin_is_inert() {
 // rather than closing to nothing however many rounds a run asks for.
 void test_chroma_window_shrinks_to_a_floor() {
     Chromatophore c;
-    c.reset(11u, 20, 4000, 400, /*switching=*/false);
+    c.reset(11u, {20, 4000, 400});
     uint32_t prev = 0;
     for (int r = 0; r < 20 && c.running(); ++r) {
         // Time the round by playing it perfectly: settle on the plate, then count.
@@ -119,7 +119,7 @@ void test_chroma_window_shrinks_to_a_floor() {
 // opened with is the water the sweep judges.
 void test_chroma_water_holds_still_unless_switching() {
     Chromatophore c;
-    c.reset(21u, 6, 4000, 400, /*switching=*/false);
+    c.reset(21u, {6, 4000, 400});
     const int plate = c.plate();
     chromaSettle(c, plate);
     while (c.running() && c.round() == 0) {
@@ -133,7 +133,7 @@ void test_chroma_water_holds_still_unless_switching() {
 // difference: the pass now needs a SECOND repaint inside what is left of the clock.
 void test_chroma_switching_moves_the_water_mid_window() {
     Chromatophore c;
-    c.reset(21u, 6, 4000, 400, /*switching=*/true);
+    c.reset(21u, {6, 4000, 400, ChromaWater::Switching});
     const int opened = c.plate();
     chromaSettle(c, opened);
     CHECK(c.hidden());
@@ -149,7 +149,7 @@ void test_chroma_switching_moves_the_water_mid_window() {
 // Every round survived is the clean run, and it ends the board rather than rolling on.
 void test_chroma_clean_run_takes_every_round() {
     Chromatophore c;
-    c.reset(4u, 6, 4000, 400, /*switching=*/false);
+    c.reset(4u, {6, 4000, 400});
     for (int r = 0; r < 6 && c.running(); ++r) {
         chromaSettle(c, c.plate());
         chromaRunOutWindow(c);
@@ -365,7 +365,7 @@ void test_camo_ramp_from_a_named_tone_is_a_value_scale() {
 // to tick. The window ramp still runs: it just settles at the floor and stays there.
 void test_chroma_endless_run_has_no_finish() {
     Chromatophore c;
-    c.reset(31u, /*rounds=*/0, 4000, 250, /*switching=*/false);
+    c.reset(31u, {/*rounds=*/0, 4000, 250});
     CHECK(c.endless() && c.goal() == 0);
     for (int r = 0; r < kChromaRounds * 3; ++r) {
         CHECK(c.running() && !c.clean());

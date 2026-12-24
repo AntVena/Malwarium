@@ -33,6 +33,22 @@
 
 namespace mal {
 
+// How many shipped items `want` holds for.
+template <typename Pred>
+int countItems(Pred want) {
+    int n = 0;
+    forEachItem([&](const ItemDef& d) { n += want(d); });
+    return n;
+}
+
+// Every level of every rig row that has a cap.
+inline int rigCappedLevelTotal() {
+    int n = 0;
+    for (const RigUpgradeDef& r : kRigUpgrades)
+        if (r.maxLevel != kRigLevelUnlimited) n += r.maxLevel;
+    return n;
+}
+
 // How many things `series` counts over in this build, or 0 when the series is unbounded
 // (a running total with no ceiling: depth, Bits, boss wins, networks). Pure: it reads the
 // shipped tables only, never player state.
@@ -100,33 +116,22 @@ inline int achievementSeriesTotal(AchSeries series, const char* key, int param) 
         // The pet's own plate is measured against the same shelf: every dish that ships
         // is one a pet could in principle be handed, so "all of them" means the same
         // number on both rows even though they count different things toward it.
-        case AchSeries::PetFoodsEaten: {
-            int n = 0;
-            forEachItem([&](const ItemDef& d) { n += d.type == ItemDef::Type::Food; });
-            return n;
-        }
+        case AchSeries::PetFoodsEaten:
+            return countItems([](const ItemDef& d) { return d.type == ItemDef::Type::Food; });
         // The WHOLE move roster, not one line's slice of it: this total is pure over
         // content and cannot ask which creature is on the shelf, which is exactly why
         // the rows on this series never take kGoalAll (content_achievements.h).
         case AchSeries::PetMovesKnown: return kMovesCount;
-        case AchSeries::RarityCollected: {
-            int n = 0;
-            forEachItem([&](const ItemDef& d) { n += static_cast<int>(d.rarity) == param; });
-            return n;
-        }
+        case AchSeries::RarityCollected:
+            return countItems(
+                [&](const ItemDef& d) { return static_cast<int>(d.rarity) == param; });
         case AchSeries::ItemCollected:
             return 1;
         case AchSeries::RecipesKnown:
             return kMergeRecipeCount;
         case AchSeries::RigRowsOwned:
             return kRigUpgradeCount;
-        case AchSeries::RigCappedLevels: {
-            int n = 0;
-            for (int i = 0; i < kRigUpgradeCount; ++i)
-                if (kRigUpgrades[i].maxLevel != kRigLevelUnlimited)
-                    n += kRigUpgrades[i].maxLevel;
-            return n;
-        }
+        case AchSeries::RigCappedLevels: return rigCappedLevelTotal();
     }
     return 0;
 }

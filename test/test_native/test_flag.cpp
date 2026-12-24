@@ -119,12 +119,12 @@ void test_flag_banks_early_without_the_bonus() {
         captureFlag(g, 1000);
         const int caches = sealedCaches(g);
         g.registerNetwork(kAp, "HOMENET");
-        g.noteScanSweepDone(true);                   // seen: no miss
-        g.noteScanSweepDone(true);                   // one miss
+        g.noteScanSweepDone();                   // seen: no miss
+        g.noteScanSweepDone();                   // one miss
         g.tick(2000);
         CHECK(g.flagRun());
-        g.noteScanSweepDone(false);                  // a failed sweep proves nothing
-        g.noteScanSweepDone(true);                   // the second miss in a row
+        g.noteScanSweepFailed();                // a failed sweep proves nothing
+        g.noteScanSweepDone();                   // the second miss in a row
         g.tick(3000);
         CHECK(!g.flagRun() && g.handshakesSeen() == 1 && sealedCaches(g) == caches);
     }

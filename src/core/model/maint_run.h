@@ -27,10 +27,17 @@ struct MaintRun {
     int fragRemoved = 0;      // what the run took off the disk, which the outcome prints
     int bitsEarned = 0;       // ...and what a played one paid on top
 
-    static MaintRun started(MaintKind kind, bool played, ArcadeDifficulty difficulty) {
+    // A QUICK or TOOL run, which fills the process bar.
+    static MaintRun onBar(MaintKind kind) {
         MaintRun r;
         r.kind = kind;
-        r.played = played;
+        return r;
+    }
+    // A PLAYED run, whose board paces and pays by `difficulty`.
+    static MaintRun onBoard(MaintKind kind, ArcadeDifficulty difficulty) {
+        MaintRun r;
+        r.kind = kind;
+        r.played = true;
         r.difficulty = difficulty;
         return r;
     }
