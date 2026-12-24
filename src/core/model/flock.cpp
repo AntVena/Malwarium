@@ -4,6 +4,11 @@
 #include <algorithm>
 
 namespace mal {
+
+// One mood's weights. The table below says what each does.
+struct Flock::MoodRow {
+    int sep, ali, coh, lure, speed, sway, sepR, churn;
+};
 namespace {
 
 // The three rules' weights, plus what a mood does to the box the flock is kept in. All
@@ -45,17 +50,13 @@ namespace {
 //         never quite settles out of, so no row may set it to zero.
 constexpr int kW = 64;
 
-struct MoodRow {
-    int sep, ali, coh, lure, speed, sway, sepR, churn;
-};
-
 // One row per FlockMood, in that order.
 //
 // SPEED is the column to read first. A mark has to cover more than a pixel a step before
 // it draws a streak at all (core/render/swarm.h), so a row under ~24 is a body that hangs
 // in the air and one over ~50 is all strokes, which is the difference between something
 // watching you and something that has decided about you.
-constexpr MoodRow kMoods[] = {
+constexpr Flock::MoodRow kMoods[] = {
     /* Watching  */ {30,  8,  7,  5, 40,  84, 13,  8},
     /* Attending */ {26, 10, 13,  9, 34,  30, 10,  9},
     /* Pleased   */ {24,  9, 14,  8, 30,  56, 12, 10},
@@ -68,7 +69,7 @@ static_assert(static_cast<int>(FlockMood::Scattering) + 1 ==
                   static_cast<int>(sizeof(kMoods) / sizeof(kMoods[0])),
               "one MoodRow per FlockMood");
 
-const MoodRow& moodRow(FlockMood m) {
+const Flock::MoodRow& moodRow(FlockMood m) {
     const int i = static_cast<int>(m);
     return kMoods[(i < 0 || i >= static_cast<int>(sizeof(kMoods) / sizeof(kMoods[0])))
                       ? 0 : i];
@@ -98,6 +99,14 @@ void capTo(int& x, int& y, int limit) {
     y = y * limit / d;
 }
 
+// Integer sine via a triangle wave, which is enough for a drift.
+int triangle(int t, int period) {
+    const int p = period > 0 ? period : 1;
+    const int u = ((t % p) + p) % p;                 // 0..p-1
+    const int half = p / 2;
+    return (u < half ? u : p - u) * 512 / (half ? half : 1) - 256;   // -256..256
+}
+
 }  // namespace
 
 uint32_t Flock::roll(uint32_t span) {
@@ -124,24 +133,11 @@ void Flock::reset(int n, int w, int h) {
     }
 }
 
-void Flock::step(FlockMood mood) {
-    if (n_ <= 0) return;
-    const MoodRow& m = moodRow(mood);
-    const int sepR = m.sepR * kFlockOne;
-    ++step_;
-
-    // WHERE THE BODY IS TRYING TO BE. Two slow circles of different periods, which is
-    // enough to never repeat inside the seconds a screen is up and costs no table: a lure
-    // that sat still makes a swarm that hovers, and a swarm that hovers reads as a
-    // particle emitter rather than as something with somewhere to be.
-    //
-    // Integer sine via a triangle wave, which is enough for a drift.
-    auto tri = [](int t, int period) {
-        const int p = period > 0 ? period : 1;
-        const int u = ((t % p) + p) % p;                 // 0..p-1
-        const int half = p / 2;
-        return (u < half ? u : p - u) * 512 / (half ? half : 1) - 256;   // -256..256
-    };
+// WHERE THE BODY IS TRYING TO BE. Two slow circles of different periods, which is
+// enough to never repeat inside the seconds a screen is up and costs no table: a lure
+// that sat still makes a swarm that hovers, and a swarm that hovers reads as a
+// particle emitter rather than as something with somewhere to be.
+void Flock::driftLure(const MoodRow& m) {
     // The roam is measured against the room the BODY leaves, not against the cell: a
     // flock is about sepR*2 across at equilibrium, so swaying by a fraction of the half
     // cell walks a wide creature into the wall and pins it there. Against the remainder,
@@ -150,70 +146,85 @@ void Flock::step(FlockMood mood) {
     const int body = 2 * m.sepR * kFlockOne;
     const int roomX = w_ / 2 > body ? w_ / 2 - body : 0;
     const int roomY = h_ / 2 > body ? h_ / 2 - body : 0;
-    lureX_ = w_ / 2 + tri(step_, 197) * roomX * m.sway / (256 * 256);
-    lureY_ = h_ / 2 + tri(step_, 131) * roomY * m.sway / (256 * 256);
+    lureX_ = w_ / 2 + triangle(step_, 197) * roomX * m.sway / (256 * 256);
+    lureY_ = h_ / 2 + triangle(step_, 131) * roomY * m.sway / (256 * 256);
+}
 
-    for (int i = 0; i < n_; ++i) {
-        int sepX = 0, sepY = 0;      // away from anyone too close
-        int aliX = 0, aliY = 0;      // the sum of neighbours' headings
-        int cohX = 0, cohY = 0;      // ...and of their positions
-        int neighbours = 0;
+// What the three rules and the lure ask of mark `i`: separate, align, cohere, follow.
+Flock::Shove Flock::steer(const MoodRow& m, int i) const {
+    const int sepR = m.sepR * kFlockOne;
+    int sepX = 0, sepY = 0;      // away from anyone too close
+    int aliX = 0, aliY = 0;      // the sum of neighbours' headings
+    int cohX = 0, cohY = 0;      // ...and of their positions
+    int neighbours = 0;
 
-        for (int j = 0; j < n_; ++j) {
-            if (j == i) continue;
-            const int dx = px_[j] - px_[i];
-            const int dy = py_[j] - py_[i];
-            const int d = dist(dx, dy);
-            if (d > kNeiR) continue;
-            aliX += vx_[j]; aliY += vy_[j];
-            cohX += px_[j]; cohY += py_[j];
-            ++neighbours;
-            if (d < sepR) {
-                // Shove weighted by how close it got: a boid on top of another is pushed
-                // hard, one at the edge of the radius barely at all. Without the weight
-                // separation is a step function and the swarm buzzes.
-                const int push = sepR - d;
-                sepX -= dx * push / sepR;
-                sepY -= dy * push / sepR;
-            }
+    for (int j = 0; j < n_; ++j) {
+        if (j == i) continue;
+        const int dx = px_[j] - px_[i];
+        const int dy = py_[j] - py_[i];
+        const int d = dist(dx, dy);
+        if (d > kNeiR) continue;
+        aliX += vx_[j]; aliY += vy_[j];
+        cohX += px_[j]; cohY += py_[j];
+        ++neighbours;
+        if (d < sepR) {
+            // Shove weighted by how close it got: a boid on top of another is pushed
+            // hard, one at the edge of the radius barely at all. Without the weight
+            // separation is a step function and the swarm buzzes.
+            const int push = sepR - d;
+            sepX -= dx * push / sepR;
+            sepY -= dy * push / sepR;
         }
-
-        int ax = 0, ay = 0;
-        ax += sepX * m.sep / kW;
-        ay += sepY * m.sep / kW;
-        if (neighbours > 0) {
-            ax += ((aliX / neighbours) - vx_[i]) * m.ali / kW;
-            ay += ((aliY / neighbours) - vy_[i]) * m.ali / kW;
-            ax += ((cohX / neighbours) - px_[i]) * m.coh / kW / 8;
-            ay += ((cohY / neighbours) - py_[i]) * m.coh / kW / 8;
-        }
-        // The lure. Divided down hard because it acts over the whole cell rather than
-        // over a neighbourhood: undivided it overpowers the three rules and the flock
-        // clumps into a ball.
-        ax += (lureX_ - px_[i]) * m.lure / kW / 32;
-        ay += (lureY_ - py_[i]) * m.lure / kW / 32;
-
-        // The churn (see the table). Sized per mood, because restlessness is most of
-        // what a mood looks like, and because without it the three rules have a stable
-        // solution and the swarm walks straight into it and stops being a creature.
-        const int churn = 2 * m.churn + 1;
-        ax += static_cast<int>(roll(static_cast<uint32_t>(churn))) - m.churn;
-        ay += static_cast<int>(roll(static_cast<uint32_t>(churn))) - m.churn;
-
-        vx_[i] += ax;
-        vy_[i] += ay;
-        capTo(vx_[i], vy_[i], m.speed);
-        px_[i] += vx_[i];
-        py_[i] += vy_[i];
-
-        // The cell wall. A BOUNCE and not a wrap: a boid crossing the edge to reappear
-        // opposite tears the body in half, and the body is the only reason the marks read
-        // as a creature. The lure keeps this rare: it is the floor, not the shape.
-        if (px_[i] < 0)   { px_[i] = 0;   vx_[i] = -vx_[i] / 2; }
-        if (px_[i] > w_)  { px_[i] = w_;  vx_[i] = -vx_[i] / 2; }
-        if (py_[i] < 0)   { py_[i] = 0;   vy_[i] = -vy_[i] / 2; }
-        if (py_[i] > h_)  { py_[i] = h_;  vy_[i] = -vy_[i] / 2; }
     }
+
+    int ax = 0, ay = 0;
+    ax += sepX * m.sep / kW;
+    ay += sepY * m.sep / kW;
+    if (neighbours > 0) {
+        ax += ((aliX / neighbours) - vx_[i]) * m.ali / kW;
+        ay += ((aliY / neighbours) - vy_[i]) * m.ali / kW;
+        ax += ((cohX / neighbours) - px_[i]) * m.coh / kW / 8;
+        ay += ((cohY / neighbours) - py_[i]) * m.coh / kW / 8;
+    }
+    // The lure. Divided down hard because it acts over the whole cell rather than
+    // over a neighbourhood: undivided it overpowers the three rules and the flock
+    // clumps into a ball.
+    ax += (lureX_ - px_[i]) * m.lure / kW / 32;
+    ay += (lureY_ - py_[i]) * m.lure / kW / 32;
+    return {ax, ay};
+}
+
+void Flock::move(const MoodRow& m, int i, Shove a) {
+    // The churn (see the table). Sized per mood, because restlessness is most of
+    // what a mood looks like, and because without it the three rules have a stable
+    // solution and the swarm walks straight into it and stops being a creature.
+    const int churn = 2 * m.churn + 1;
+    a.x += static_cast<int>(roll(static_cast<uint32_t>(churn))) - m.churn;
+    a.y += static_cast<int>(roll(static_cast<uint32_t>(churn))) - m.churn;
+
+    vx_[i] += a.x;
+    vy_[i] += a.y;
+    capTo(vx_[i], vy_[i], m.speed);
+    px_[i] += vx_[i];
+    py_[i] += vy_[i];
+
+    // The cell wall. A BOUNCE and not a wrap: a boid crossing the edge to reappear
+    // opposite tears the body in half, and the body is the only reason the marks read
+    // as a creature. The lure keeps this rare: it is the floor, not the shape.
+    if (px_[i] < 0)   { px_[i] = 0;   vx_[i] = -vx_[i] / 2; }
+    if (px_[i] > w_)  { px_[i] = w_;  vx_[i] = -vx_[i] / 2; }
+    if (py_[i] < 0)   { py_[i] = 0;   vy_[i] = -vy_[i] / 2; }
+    if (py_[i] > h_)  { py_[i] = h_;  vy_[i] = -vy_[i] / 2; }
+}
+
+void Flock::step(FlockMood mood) {
+    if (n_ <= 0) return;
+    const MoodRow& m = moodRow(mood);
+    ++step_;
+    driftLure(m);
+    // One mark at a time and in order, so a mark steers by where the ones before it have
+    // already gone.
+    for (int i = 0; i < n_; ++i) move(m, i, steer(m, i));
 }
 
 int Flock::centreX() const {

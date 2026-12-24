@@ -1,5 +1,8 @@
 #include "core/render/camo.h"
 
+#include <algorithm>
+#include <utility>
+
 #include "core/render/dissolve.h"
 #include "core/render/framebuffer.h"
 #include "core/render/sprite.h"
@@ -47,90 +50,100 @@ Rgb565 wornTone(Rgb565 src, const CamoRamp& ramp) {
     return ramp.tone[i];
 }
 
+// The colours one frame uses, and how often. A fixed table: no allocation, and a sprite that
+// overflows it is one whose rarest tones we can afford to miss. Kept deliberately larger than
+// kCamoRampMax so the ranking chooses from a real distribution rather than from whatever
+// happened to appear first.
+struct ToneTally {
+    static constexpr int kSeen = 32;
+    Rgb565 tone[kSeen] = {};
+    int count[kSeen] = {};
+    int used = 0;
+
+    void add(Rgb565 c) {
+        for (int i = 0; i < used; ++i)
+            if (tone[i] == c) { ++count[i]; return; }
+        if (used < kSeen) { tone[used] = c; count[used] = 1; ++used; }
+    }
+    // The most-used tone still counted, the first of equals, or -1 when none is.
+    int mostUsed() const {
+        int pick = -1;
+        for (int i = 0; i < used; ++i)
+            if (count[i] > 0 && (pick < 0 || count[i] > count[pick])) pick = i;
+        return pick;
+    }
+};
+
+ToneTally tallyTones(const SpriteData& s, int frame, int row) {
+    ToneTally t;
+    const int fx0 = frame * s.frameW, fy0 = row * s.h;
+    for (int y = 0; y < s.h; ++y)
+        for (int x = 0; x < s.frameW; ++x)
+            if (spriteAlphaAt(s, fx0 + x, fy0 + y) >= kSpriteSolid)
+                t.add(spriteColorAt(s, fx0 + x, fy0 + y));
+    return t;
+}
+
+// The nearest rung to `rung` with no real colour on it, or -1. Outward from its own rung,
+// darker side first at equal distance so the same sprite always ranks the same way.
+int nearestFreeRung(const bool (&claimed)[kCamoRampMax], int rung) {
+    for (int d = 0; d < kCamoRampMax; ++d) {
+        if (rung - d >= 0 && !claimed[rung - d]) return rung - d;
+        if (rung + d < kCamoRampMax && !claimed[rung + d]) return rung + d;
+    }
+    return -1;
+}
+
+// The real colours, most-used first, each landing on the rung its own luminance belongs to.
+// Where that rung is already taken the colour moves to the nearest free one rather than
+// being dropped: a rung holding a derived tone is a rung wearing a colour the other creature
+// does not have, so filling it with a real one (even a rung off its own value) carries more
+// of that creature than inventing a shade does. A palette with several tones packed into one
+// value band is exactly where this pays, and it is common: two-tone creatures put both hues
+// at the same lightness on purpose. Every rung still unclaimed at the end keeps the derived
+// tone underneath.
+void placeRealTones(ToneTally& tones, CamoRamp& ramp) {
+    bool claimed[kCamoRampMax] = {false};
+    for (int pick = tones.mostUsed(); pick >= 0; pick = tones.mostUsed()) {
+        tones.count[pick] = 0;
+        const int own = std::clamp(
+            static_cast<int>(luminance(tones.tone[pick]) * kCamoRampMax), 0, kCamoRampMax - 1);
+        const int rung = nearestFreeRung(claimed, own);
+        if (rung < 0) return;   // every rung wears a real colour already
+        claimed[rung] = true;
+        ramp.tone[rung] = tones.tone[pick];
+    }
+}
+
+// A VALUE SCALE above all else, which a colour moved off its own rung can put out of order.
+// Sorting is nearly a no-op, and it is what guarantees the one property the remap depends on:
+// a lit crown can never be repainted with a core shadow.
+void sortByLuminance(CamoRamp& ramp) {
+    for (int i = 0; i < ramp.count; ++i)
+        for (int j = i + 1; j < ramp.count; ++j)
+            if (luminance(ramp.tone[j]) < luminance(ramp.tone[i]))
+                std::swap(ramp.tone[i], ramp.tone[j]);
+}
+
 }  // namespace
 
 CamoRamp camoRampFrom(const SpriteData& s, int frame, int row) {
-    CamoRamp out;
-    if (frame < 0 || frame >= s.frames || row < 0 || row >= s.rows) return out;
+    if (frame < 0 || frame >= s.frames || row < 0 || row >= s.rows) return {};
     // A 1-bit mask has exactly one colour by construction, so there is nothing to rank:
     // its ink is both the main colour and the whole palette, and the ladder derived from
     // it is what turns a pet camouflaged as a Worm GREYSCALE rather than flat white.
     if (spriteIsMask(s)) return camoRampFromTone(s.ink, kCamoRampMax);
 
-    // Tally the frame's colours in a fixed table: no allocation, and a sprite that
-    // overflows it is one whose rarest tones we can afford to miss. Kept deliberately
-    // larger than kCamoRampMax so the ranking below chooses from a real distribution
-    // rather than from whatever happened to appear first.
-    constexpr int kSeen = 32;
-    Rgb565 col[kSeen] = {};
-    int cnt[kSeen] = {};
-    int used = 0;
-
-    const int fx0 = frame * s.frameW, fy0 = row * s.h;
-    for (int y = 0; y < s.h; ++y) {
-        for (int x = 0; x < s.frameW; ++x) {
-            if (spriteAlphaAt(s, fx0 + x, fy0 + y) < kSpriteSolid) continue;
-            const Rgb565 c = spriteColorAt(s, fx0 + x, fy0 + y);
-            int i = 0;
-            for (; i < used; ++i)
-                if (col[i] == c) { ++cnt[i]; break; }
-            if (i == used && used < kSeen) { col[used] = c; cnt[used] = 1; ++used; }
-        }
-    }
-    if (used == 0) return out;
+    ToneTally tones = tallyTones(s, frame, row);
+    if (tones.used == 0) return {};
 
     // THE BASELINE. The most-used tone is what the creature reads AS, and a ladder
     // derived from it fills every rung before a single real colour is placed, so the
     // ramp is complete whatever the sprite turns out to have, and the pet is never left
     // half-painted or flattened.
-    int main = 0;
-    for (int i = 1; i < used; ++i)
-        if (cnt[i] > cnt[main]) main = i;
-    out = camoRampFromTone(col[main], kCamoRampMax);
-
-    // THEN THE REAL COLOURS, most-used first, each landing on the rung its own luminance
-    // belongs to. Where that rung is already taken the colour moves to the nearest free
-    // one rather than being dropped: a rung holding a derived tone is a rung wearing a
-    // colour the other creature does not have, so filling it with a real one (even a
-    // rung off its own value) carries more of that creature than inventing a shade does.
-    // A palette with several tones packed into one value band is exactly where this pays,
-    // and it is common: two-tone creatures put both hues at the same lightness on purpose.
-    // Every rung still unclaimed at the end keeps the derived tone underneath.
-    bool claimed[kCamoRampMax] = {false};
-    for (int placed = 0; placed < used; ++placed) {
-        int pick = -1;
-        for (int i = 0; i < used; ++i)
-            if (cnt[i] > 0 && (pick < 0 || cnt[i] > cnt[pick])) pick = i;
-        if (pick < 0) break;
-        cnt[pick] = 0;
-        int rung = static_cast<int>(luminance(col[pick]) * kCamoRampMax);
-        if (rung < 0) rung = 0;
-        if (rung >= kCamoRampMax) rung = kCamoRampMax - 1;
-        // Outward from its own rung, darker side first at equal distance so the same
-        // sprite always ranks the same way. The sort below puts the ladder back in value
-        // order afterwards, so a colour that moved cannot invert the scale.
-        if (claimed[rung]) {
-            int found = -1;
-            for (int d = 1; d < kCamoRampMax && found < 0; ++d) {
-                if (rung - d >= 0 && !claimed[rung - d]) found = rung - d;
-                else if (rung + d < kCamoRampMax && !claimed[rung + d]) found = rung + d;
-            }
-            if (found < 0) continue;         // every rung wears a real colour already
-            rung = found;
-        }
-        claimed[rung] = true;
-        out.tone[rung] = col[pick];
-    }
-
-    // A VALUE SCALE above all else, which the mixing above can nudge out of order at a
-    // rung boundary. Sorting is nearly a no-op (every real colour was placed on the rung
-    // its own luminance names), and it is what guarantees the one property the remap
-    // depends on: a lit crown can never be repainted with a core shadow.
-    for (int i = 0; i < out.count; ++i)
-        for (int j = i + 1; j < out.count; ++j)
-            if (luminance(out.tone[j]) < luminance(out.tone[i])) {
-                Rgb565 t = out.tone[i]; out.tone[i] = out.tone[j]; out.tone[j] = t;
-            }
+    CamoRamp out = camoRampFromTone(tones.tone[tones.mostUsed()], kCamoRampMax);
+    placeRealTones(tones, out);
+    sortByLuminance(out);
     return out;
 }
 

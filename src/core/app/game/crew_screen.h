@@ -47,6 +47,11 @@ public:
     CrewView view() const { return view_; }
 
 private:
+    // A and B on each view; C is onButton's own.
+    void onHub(const CrewHost& host, Button button);
+    void onTeam(const CrewHost& host, Button button);
+    void onDetail(CrewHost& host, Button button);
+
     void drawHub(Framebuffer& fb, const CrewHost& host) const;
     void drawTeam(Framebuffer& fb, const CrewHost& host) const;
     void drawDetail(Framebuffer& fb, const CrewHost& host) const;

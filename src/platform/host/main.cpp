@@ -64,6 +64,17 @@ bool mapKey(SDL_Keycode k, Button& out) {
     }
 }
 
+// The preview's own keys, which reach past the three buttons.
+bool devKey(Game& game, SDL_Keycode k) {
+    switch (k) {
+        case SDLK_u: game.cycleUiMode(); return true;
+        case SDLK_h: game.model().setHunger(0); return true;   // starve: fires Lockout
+        case SDLK_e: game.resetToHatch(); return true;         // back to the Decryption Hatch
+        case SDLK_v: game.forceEvolution(); return true;       // force the Evolution boundary
+        default: return false;
+    }
+}
+
 } // namespace
 
 int main(int, char**) {
@@ -115,17 +126,8 @@ int main(int, char**) {
                      e.window.event == SDL_WINDOWEVENT_EXPOSED) dirty = true;
             else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
                 if (e.key.keysym.sym == SDLK_p) { dumpPpm(panel); continue; }
-                if (e.key.keysym.sym == SDLK_u) { game.cycleUiMode(); dirty = true; continue; }
                 if (e.key.keysym.sym == SDLK_ESCAPE) { running = false; continue; }
-                if (e.key.keysym.sym == SDLK_h) {     // debug: starve -> fires Lockout
-                    game.model().setHunger(0); dirty = true; continue;
-                }
-                if (e.key.keysym.sym == SDLK_e) {     // dev: reset to the Decryption Hatch
-                    game.resetToHatch(); dirty = true; continue;
-                }
-                if (e.key.keysym.sym == SDLK_v) {     // dev: force the Evolution boundary
-                    game.forceEvolution(); dirty = true; continue;
-                }
+                if (devKey(game, e.key.keysym.sym)) { dirty = true; continue; }
                 Button b;
                 if (mapKey(e.key.keysym.sym, b)) {
                     if (b == Button::A) aDown = true;

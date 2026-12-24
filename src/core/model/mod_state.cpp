@@ -1,5 +1,7 @@
 #include "core/model/mod_state.h"
 
+#include <algorithm>
+
 namespace mal {
 
 namespace {
@@ -126,38 +128,41 @@ void ModStateSet::arm(ModEffect kind, int magnitude, int magnitude2) {
     }
 }
 
+namespace {
+
+// Whether a copy of a mod replaces the one already recorded. A comparison rule only ever
+// records a winner, so a copy that loses (or declares nothing) leaves the set untouched: an
+// absent entry reads as 0 at every hook.
+bool replacesHeld(ModCombine rule, const ModState* held, int magnitude, int magnitude2) {
+    switch (rule) {
+        case ModCombine::HighestMag: return magnitude > 0 && (!held || magnitude > held->mag);
+        case ModCombine::LowestMag:
+            return magnitude > 0 && (!held || held->mag <= 0 || magnitude < held->mag);
+        case ModCombine::HighestMag2:
+            return magnitude2 > 0 && (!held || magnitude2 > held->mag2);
+        case ModCombine::Replace: return true;
+        case ModCombine::Arm:
+        case ModCombine::Sum: break;   // these add to what is held
+    }
+    return false;
+}
+
+}  // namespace
+
 void ModStateSet::apply(ModEffect kind, int magnitude, int magnitude2) {
     const ModRule* r = modRule(kind);
     if (!r) return;
-    // Comparison rules only ever record a winner, so a copy that loses (or declares
-    // nothing) leaves the set untouched: an absent entry reads as 0 at every hook.
-    const ModState* cur = find(kind);
-    switch (r->combine) {
-        case ModCombine::Arm:
-            slot(kind);
-            return;
-        case ModCombine::Sum:
-            if (ModState* s = slot(kind)) s->mag += magnitude;
-            break;
-        case ModCombine::HighestMag:
-            if (magnitude <= 0 || (cur && magnitude <= cur->mag)) return;
-            if (ModState* s = slot(kind)) { s->mag = magnitude; s->mag2 = magnitude2; }
-            break;
-        case ModCombine::LowestMag:
-            if (magnitude <= 0 || (cur && cur->mag > 0 && magnitude >= cur->mag)) return;
-            if (ModState* s = slot(kind)) { s->mag = magnitude; s->mag2 = magnitude2; }
-            break;
-        case ModCombine::HighestMag2:
-            if (magnitude2 <= 0 || (cur && magnitude2 <= cur->mag2)) return;
-            if (ModState* s = slot(kind)) { s->mag = magnitude; s->mag2 = magnitude2; }
-            break;
-        case ModCombine::Replace:
-            if (ModState* s = slot(kind)) { s->mag = magnitude; s->mag2 = magnitude2; }
-            break;
+    if (r->combine == ModCombine::Arm) {
+        slot(kind);
+        return;
+    }
+    if (r->combine == ModCombine::Sum) {
+        if (ModState* s = slot(kind)) s->mag += magnitude;
+    } else if (replacesHeld(r->combine, find(kind), magnitude, magnitude2)) {
+        arm(kind, magnitude, magnitude2);
     }
     if (r->capMag > 0)
-        if (ModState* s = find(kind))
-            if (s->mag > r->capMag) s->mag = r->capMag;
+        if (ModState* s = find(kind)) s->mag = std::min(s->mag, r->capMag);
 }
 
 }  // namespace mal

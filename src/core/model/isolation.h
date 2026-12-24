@@ -99,20 +99,13 @@ class Isolation {
         dir_ = static_cast<uint8_t>((dir_ + pendingTurn_ + 4) & 3);
         pendingTurn_ = 0;
 
-        int col = head() % kIsolationCols;
-        int row = head() / kIsolationCols;
-        switch (dir_) {
-            case 0: ++col; break;
-            case 1: ++row; break;
-            case 2: --col; break;
-            case 3: --row; break;
-        }
-        if (col < 0 || col >= kIsolationCols || row < 0 || row >= kIsolationRows) {
+        const int ahead = cellAhead();
+        if (ahead < 0) {
             state_ = State::Crashed;    // the buffer wall
             return;
         }
 
-        const uint8_t next = static_cast<uint8_t>(row * kIsolationCols + col);
+        const uint8_t next = static_cast<uint8_t>(ahead);
         const bool eating = next == dot_;
         // The tail cell vacates on this very step unless the worm is mid-growth, so
         // following your own tail is legal, which keeps a tight coil playable.
@@ -132,10 +125,7 @@ class Isolation {
             // shrink every byte swallowed while the last one was still being walked out.
             --grow_;
         }
-        for (int i = len_; i > 0; --i) ring_[i] = ring_[i - 1];
-        ring_[0] = next;
-        ++len_;
-        body_[next] = 1;
+        pushHead(next);
 
         if (eating) {
             ++dots_;
@@ -176,6 +166,25 @@ class Isolation {
     const RunClock& clock() const { return clock_; }
 
   private:
+    // The cell the head is about to enter, or -1 for the buffer wall.
+    int cellAhead() const {
+        int col = head() % kIsolationCols;
+        int row = head() / kIsolationCols;
+        switch (dir_) {
+            case 0: ++col; break;
+            case 1: ++row; break;
+            case 2: --col; break;
+            case 3: --row; break;
+        }
+        const bool inside = col >= 0 && col < kIsolationCols && row >= 0 && row < kIsolationRows;
+        return inside ? row * kIsolationCols + col : -1;
+    }
+    void pushHead(uint8_t cell) {
+        for (int i = len_; i > 0; --i) ring_[i] = ring_[i - 1];
+        ring_[0] = cell;
+        ++len_;
+        body_[cell] = 1;
+    }
     // Drop the next byte on a uniformly-drawn FREE cell. Returns false when the worm
     // has filled the buffer and there is nowhere left to put one.
     bool placeDot() {

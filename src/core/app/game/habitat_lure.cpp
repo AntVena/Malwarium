@@ -48,88 +48,87 @@ void dottedLine(Framebuffer& fb, int x0, int y0, int x1, int y1, Rgb565 c) {
     }
 }
 
+int tagWidth() { return ASSET_SPR_LURE_TAG.frameW * kScaleNum / kScaleDen; }
+int tagHeight() { return ASSET_SPR_LURE_TAG.h * kScaleNum / kScaleDen; }
+
+struct Spot {
+    int x, y;
+};
+
+// Where a tag hangs off the origin, kept on screen and under the caption row.
+Spot tagSeat(const TagSeat& seat, Spot origin) {
+    return {std::clamp(origin.x + seat.dx - tagWidth() / 2, 2, kActiveW - tagWidth() - 2),
+            std::clamp(origin.y + seat.dy - tagHeight() / 2, kLureTopClear,
+                       kLivingBottom - tagHeight())};
+}
+
+// Where tag `i` is this beat: flying out on the cast, bobbing on its line, then reeled home
+// to the origin.
+Spot tagSpot(const IdleLure& lure, int i, Spot origin, int beat) {
+    const Spot seat = tagSeat(kTagSeats[i], origin);
+    const Spot home = {origin.x - logicalToActive(kTagEyeX), origin.y - logicalToActive(kTagEyeY)};
+    const int step = lure.beatInStage() + 1, len = IdleLure::stageBeats(lure.stage());
+    if (lure.stage() == LureStage::Cast)
+        return {lerp(home.x, seat.x, step, len), lerp(home.y, seat.y, step, len)};
+    if (lure.stage() == LureStage::Reel)
+        return {lerp(seat.x, home.x, step, len), lerp(seat.y, home.y, step, len)};
+    return {seat.x, seat.y + (((beat + i) & 1) ? 1 : 0)};
+}
+
+// A tag, lit while it is the one being clicked. Its prize is written once it has settled.
+void drawTag(Framebuffer& fb, const IdleLure& lure, int i, Spot at, int beat) {
+    const LureStage stage = lure.stage();
+    const bool hit = i == lure.target() && stage == LureStage::Click && (beat & 1) == 0;
+    const int bx0 = at.x + logicalToActive(kTagBodyX0);
+    const int bx1 = at.x + logicalToActive(kTagBodyX1);
+    fb.fillRect(bx0, at.y + 2, bx1 - bx0, tagHeight() - 4, palColor(hit ? Pal::HOT : Pal::PAPER));
+    drawSpriteUpscaled(fb, {ASSET_SPR_LURE_TAG, 0, at.x, at.y, kScaleNum, kScaleDen});
+    if (stage == LureStage::Cast || stage == LureStage::Reel) return;
+    const char* prize = kTagSeats[i].prize;
+    drawText(fb, bx0 + (bx1 - bx0 - textWidth(prize)) / 2 + 1, at.y + (tagHeight() - kFontH) / 2,
+             prize, palColor(hit ? Pal::PAPER : Pal::INK));
+}
+
+// The cursor: in from the edge to the middle of its tag, a click, then dragged home hooked to
+// the tag, and eaten there.
+void drawLureCursor(Framebuffer& fb, const IdleLure& lure, Spot origin, int beat) {
+    const LureStage stage = lure.stage();
+    if (stage < LureStage::Approach) return;
+    const SpriteData& cur = ASSET_SPR_LURE_CURSOR;
+    // The arrow's tip sits a few px into its cell (tools/gen_worm_art.py's cursor).
+    const int tipX = logicalToActive(3), tipY = logicalToActive(2);
+    const int step = lure.beatInStage() + 1, len = IdleLure::stageBeats(stage);
+    if (stage == LureStage::Eat) {
+        drawShred(fb, {cur, 0, origin.x - tipX, origin.y - tipY, kScaleNum, kScaleDen},
+                  palColor(Pal::INK), static_cast<uint8_t>(step * 255 / len));
+        return;
+    }
+    const Spot tag = tagSpot(lure, lure.target(), origin, beat);
+    Spot at = {tag.x + (logicalToActive(kTagBodyX0) + logicalToActive(kTagBodyX1)) / 2,
+               tag.y + tagHeight() / 2};
+    if (stage == LureStage::Approach) {
+        const int fromX = lure.edge() < 0 ? -(cur.frameW * kScaleNum / kScaleDen) : kActiveW;
+        at.x = lerp(fromX, at.x, step, len);
+    }
+    drawSpriteUpscaled(fb, {cur, stage == LureStage::Click ? 1 : 0, at.x - tipX, at.y - tipY,
+                            kScaleNum, kScaleDen});
+}
+
 }  // namespace
 
 void HomeHabitat::drawLure(Framebuffer& fb, int originX, int originY, int beat) const {
-    const LureStage stage = lure_.stage();
-    if (stage == LureStage::Rest) return;
-    const int b = lure_.beatInStage();
-    const int len = IdleLure::stageBeats(stage);
-    const SpriteData& tag = ASSET_SPR_LURE_TAG;
-    const int tagW = tag.frameW * kScaleNum / kScaleDen;
-    const int tagH = tag.h * kScaleNum / kScaleDen;
-    const int eyeX = logicalToActive(kTagEyeX), eyeY = logicalToActive(kTagEyeY);
-
-    // Every tag's seat, kept on screen and under the caption row.
-    int seatX[kIdleLureTags], seatY[kIdleLureTags];
-    for (int i = 0; i < kIdleLureTags; ++i) {
-        seatX[i] = std::clamp(originX + kTagSeats[i].dx - tagW / 2, 2, kActiveW - tagW - 2);
-        seatY[i] = std::clamp(originY + kTagSeats[i].dy - tagH / 2, kLureTopClear,
-                               kLivingBottom - tagH);
-    }
-
-    // Where the tags are this beat: flying out on the cast, bobbing on their lines, then
-    // all reeled home to the origin.
-    int tx[kIdleLureTags], ty[kIdleLureTags];
-    const int oX = originX - eyeX, oY = originY - eyeY;
-    for (int i = 0; i < kIdleLureTags; ++i) {
-        if (stage == LureStage::Cast) {
-            tx[i] = lerp(oX, seatX[i], b + 1, len);
-            ty[i] = lerp(oY, seatY[i], b + 1, len);
-        } else if (stage == LureStage::Reel) {
-            tx[i] = lerp(seatX[i], oX, b + 1, len);
-            ty[i] = lerp(seatY[i], oY, b + 1, len);
-        } else {
-            tx[i] = seatX[i];
-            ty[i] = seatY[i] + (((beat + i) & 1) ? 1 : 0);
-        }
-    }
-
-    const int target = lure_.target();
-    if (stage != LureStage::Eat) {
-        for (int i = 0; i < kIdleLureTags; ++i)
-            dottedLine(fb, originX, originY, tx[i] + eyeX, ty[i] + eyeY,
-                       palColor(Pal::INK_DIM));
+    if (lure_.stage() == LureStage::Rest) return;
+    const Spot origin = {originX, originY};
+    if (lure_.stage() != LureStage::Eat) {
+        Spot tags[kIdleLureTags];
         for (int i = 0; i < kIdleLureTags; ++i) {
-            const bool hit = i == target && stage == LureStage::Click && (beat & 1) == 0;
-            const int bx0 = tx[i] + logicalToActive(kTagBodyX0);
-            const int bx1 = tx[i] + logicalToActive(kTagBodyX1);
-            fb.fillRect(bx0, ty[i] + 2, bx1 - bx0, tagH - 4,
-                        hit ? palColor(Pal::HOT) : palColor(Pal::PAPER));
-            drawSpriteUpscaled(fb, {tag, 0, tx[i], ty[i], kScaleNum, kScaleDen});
-            if (stage == LureStage::Cast || stage == LureStage::Reel) continue;
-            const char* prize = kTagSeats[i].prize;
-            drawText(fb, bx0 + (bx1 - bx0 - textWidth(prize)) / 2 + 1,
-                     ty[i] + (tagH - kFontH) / 2, prize,
-                     hit ? palColor(Pal::PAPER) : palColor(Pal::INK));
+            tags[i] = tagSpot(lure_, i, origin, beat);
+            dottedLine(fb, originX, originY, tags[i].x + logicalToActive(kTagEyeX),
+                       tags[i].y + logicalToActive(kTagEyeY), palColor(Pal::INK_DIM));
         }
+        for (int i = 0; i < kIdleLureTags; ++i) drawTag(fb, lure_, i, tags[i], beat);
     }
-
-    // The cursor: in from the edge to the middle of its tag, a click, then dragged home
-    // hooked to the tag, and eaten there.
-    if (stage < LureStage::Approach) return;
-    const SpriteData& cur = ASSET_SPR_LURE_CURSOR;
-    const int curW = cur.frameW * kScaleNum / kScaleDen;
-    // The arrow's tip sits a few px into its cell (tools/gen_worm_art.py's cursor).
-    const int tipX = logicalToActive(3), tipY = logicalToActive(2);
-    const int aimX = tx[target] + (logicalToActive(kTagBodyX0) + logicalToActive(kTagBodyX1)) / 2;
-    const int aimY = ty[target] + tagH / 2;
-    int cx = aimX, cy = aimY;
-    if (stage == LureStage::Approach) {
-        const int fromX = lure_.edge() < 0 ? -curW : kActiveW;
-        cx = lerp(fromX, aimX, b + 1, len);
-    } else if (stage == LureStage::Eat) {
-        cx = originX;
-        cy = originY;
-    }
-    if (stage == LureStage::Eat) {
-        const uint8_t progress = static_cast<uint8_t>((b + 1) * 255 / len);
-        drawShred(fb, {cur, 0, cx - tipX, cy - tipY, kScaleNum, kScaleDen},
-                  palColor(Pal::INK), progress);
-        return;
-    }
-    const int frame = stage == LureStage::Click ? 1 : 0;
-    drawSpriteUpscaled(fb, {cur, frame, cx - tipX, cy - tipY, kScaleNum, kScaleDen});
+    drawLureCursor(fb, lure_, origin, beat);
 }
 
 }  // namespace mal

@@ -111,9 +111,19 @@ public:
     // exists for.
     void seed(uint32_t s) { rng_ = s ? s : 1u; }
 
+    struct MoodRow;   // one mood's weights (flock.cpp)
+
 private:
+    // An acceleration, in 1/16 px per step per step.
+    struct Shove {
+        int x, y;
+    };
+
     int idx(int i) const { return (i < 0 || i >= n_) ? 0 : i; }
     uint32_t roll(uint32_t span);
+    void driftLure(const MoodRow& m);
+    Shove steer(const MoodRow& m, int i) const;
+    void move(const MoodRow& m, int i, Shove a);
 
     int px_[kFlockMax] = {};   // 1/16 px inside the cell
     int py_[kFlockMax] = {};

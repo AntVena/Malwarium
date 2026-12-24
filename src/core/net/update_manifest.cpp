@@ -150,46 +150,53 @@ bool skipValue(Scan& s) {
     return true;
 }
 
+// The required fields that have no empty value of their own to show they were never sent.
+struct FieldsSeen {
+    bool code = false, size = false, sha = false;
+};
+
+// One field's value into its place on the artifact. False when the value is unreadable.
+bool readField(Scan& s, const char* key, UpdateArtifact* a, FieldsSeen& seen) {
+    const auto is = [key](const char* name) { return std::strcmp(key, name) == 0; };
+    if (is("id")) return readString(s, a->id, sizeof(a->id));
+    if (is("version")) return readString(s, a->version, sizeof(a->version));
+    if (is("url")) return readString(s, a->url, sizeof(a->url));
+    if (is("code")) return seen.code = readUint(s, &a->code);
+    if (is("size")) return seen.size = readUint(s, &a->size);
+    if (is("sha256")) return seen.sha = readSha256(s, a->sha256);
+    return skipValue(s);
+}
+
 // One artifact object. Every field this firmware needs must be present and sane;
 // see the header on why a row that can't be verified is dropped rather than kept.
 bool readArtifact(Scan& s, UpdateArtifact* a) {
     if (!s.eat('{')) return false;
-    bool haveCode = false, haveSize = false, haveSha = false;
-
     if (s.eat('}')) return false;   // an empty object is not a usable row
-    for (;;) {
+    FieldsSeen seen;
+    do {
         char key[24];
-        if (!readKey(s, key, sizeof(key))) return false;
-        if (!s.eat(':')) return false;
-
-        if (std::strcmp(key, "id") == 0) {
-            if (!readString(s, a->id, sizeof(a->id))) return false;
-        } else if (std::strcmp(key, "version") == 0) {
-            if (!readString(s, a->version, sizeof(a->version))) return false;
-        } else if (std::strcmp(key, "url") == 0) {
-            if (!readString(s, a->url, sizeof(a->url))) return false;
-        } else if (std::strcmp(key, "code") == 0) {
-            if (!readUint(s, &a->code)) return false;
-            haveCode = true;
-        } else if (std::strcmp(key, "size") == 0) {
-            if (!readUint(s, &a->size)) return false;
-            haveSize = true;
-        } else if (std::strcmp(key, "sha256") == 0) {
-            if (!readSha256(s, a->sha256)) return false;
-            haveSha = true;
-        } else if (!skipValue(s)) {
-            return false;           // unknown field, unreadable value
-        }
-
-        if (s.eat(',')) continue;
-        if (s.eat('}')) break;
-        return false;
-    }
+        if (!readKey(s, key, sizeof(key)) || !s.eat(':')) return false;
+        if (!readField(s, key, a, seen)) return false;
+    } while (s.eat(','));
+    if (!s.eat('}')) return false;
 
     // A row is only usable if it says what it is, where it lives, how big it is,
     // how to verify it, and which version it claims to be.
     return a->id[0] != '\0' && a->url[0] != '\0' && a->version[0] != '\0' &&
-           haveCode && haveSize && haveSha && a->size > 0;
+           seen.code && seen.size && seen.sha && a->size > 0;
+}
+
+// Walk the top-level object to the value of "artifacts", tolerating (and skipping) any other
+// key a later publish might add alongside it. False when there is none.
+bool seekArtifacts(Scan& s) {
+    if (!s.eat('{')) return false;
+    do {
+        char key[24];
+        if (!readKey(s, key, sizeof(key)) || !s.eat(':')) return false;
+        if (std::strcmp(key, "artifacts") == 0) return true;
+        if (!skipValue(s)) return false;
+    } while (s.eat(','));
+    return false;
 }
 
 }  // namespace
@@ -200,41 +207,18 @@ ManifestParse UpdateManifest::parse(const char* json, size_t len) {
     if (!json || len == 0) return ManifestParse::Malformed;
 
     Scan s{json, json + len};
-    if (!s.eat('{')) return ManifestParse::Malformed;
-
-    // Walk the top-level object for "artifacts", tolerating (and skipping) any
-    // other key a later publish might add alongside it.
-    bool found = false;
-    for (;;) {
-        if (s.eat('}')) break;
-        char key[24];
-        if (!readKey(s, key, sizeof(key))) return ManifestParse::Malformed;
-        if (!s.eat(':')) return ManifestParse::Malformed;
-        if (std::strcmp(key, "artifacts") == 0) {
-            found = true;
-            break;
-        }
-        if (!skipValue(s)) return ManifestParse::Malformed;
-        if (s.eat(',')) continue;
-        if (s.eat('}')) break;
-        return ManifestParse::Malformed;
-    }
-    if (!found) return ManifestParse::Malformed;
-
+    if (!seekArtifacts(s)) return ManifestParse::Malformed;
     if (!s.eat('[')) return ManifestParse::Malformed;
     if (s.eat(']')) return ManifestParse::NoArtifacts;
 
     bool overflowed = false;
-    for (;;) {
+    do {
         UpdateArtifact a;
         if (!readArtifact(s, &a)) return ManifestParse::Malformed;
         if (count_ < kMaxArtifacts) items_[count_++] = a;
         else overflowed = true;
-
-        if (s.eat(',')) continue;
-        if (s.eat(']')) break;
-        return ManifestParse::Malformed;
-    }
+    } while (s.eat(','));
+    if (!s.eat(']')) return ManifestParse::Malformed;
 
     // The closing brace is REQUIRED, not decoration. Without it a download cut at
     // its very last byte parses as a complete manifest: the one truncation the

@@ -129,56 +129,59 @@ void CrewScreen::onButton(CrewHost& host, const ButtonEvent& ev) {
     }
 
     switch (view_) {
+        case CrewView::Hub: onHub(host, ev.button); break;
         case CrewView::Picker:
-            if (ev.button == Button::A) picker_.step(host, +1);
-            else if (ev.button == Button::B && picker_.choose(host)) view_ = CrewView::Hub;
-            return;
-        case CrewView::Hub:
-            if (ev.button == Button::A) {
-                stepList(host, +1);
-            } else if (ev.button == Button::B) {
-                if (hubRow_ == 0) {                // HOME NET row -> the modal
-                    view_ = CrewView::Picker;
-                    picker_.open();
-                } else {                           // a side -> its roster
-                    team_ = hubRow_ == 1 ? CrewTeam::Red : CrewTeam::Blue;
-                    teamRow_ = 0;
-                    view_ = CrewView::Team;
-                }
-            }
+            if (ev.button == Button::A) stepList(host, +1);
+            else if (picker_.choose(host)) view_ = CrewView::Hub;
             break;
-        case CrewView::Team: {
-            const int n = crewTeamCount(team_);
-            if (n == 0) return;                        // a side with no crews yet
-            if (teamRow_ >= n) teamRow_ = 0;
-            if (ev.button == Button::A) {
-                stepList(host, +1);
-            } else if (ev.button == Button::B) {
-                detail_ = crewByTeam(team_, teamRow_);
-                proseScroll_ = 0;
-                view_ = CrewView::Detail;
-            }
-            break;
-        }
-        case CrewView::Detail: {
-            const CrewDef* c = crew(detail_);
-            if (!c) { view_ = CrewView::Team; break; }
-            if (ev.button == Button::B) {              // the one verb on this page
-                if (host.operatorRecord().crewIndex == detail_) host.leaveCrew();
-                else host.joinCrew(detail_);           // no-op without a home network
-            } else if (ev.button == Button::A) {
-                // A already means "advance", so paging the description with it needs no
-                // exception to the A/B/C contract, and a page that fits never moves,
-                // because the wrap count is what bounds the offset.
-                const EffectText prose = effectText(c->exploit);
-                const int lines = textWrapLines(prose.c_str(), kActiveW - 2 * kMargin);
-                if (lines > kDetailProseLines)
-                    proseScroll_ =
-                        (proseScroll_ + 1) % (lines - kDetailProseLines + 1);
-            }
-            break;
-        }
+        case CrewView::Team: onTeam(host, ev.button); break;
+        case CrewView::Detail: onDetail(host, ev.button); break;
     }
+}
+
+void CrewScreen::onHub(const CrewHost& host, Button button) {
+    if (button == Button::A) {
+        stepList(host, +1);
+    } else if (hubRow_ == 0) {   // HOME NET row -> the modal
+        view_ = CrewView::Picker;
+        picker_.open();
+    } else {                     // a side -> its roster
+        team_ = hubRow_ == 1 ? CrewTeam::Red : CrewTeam::Blue;
+        teamRow_ = 0;
+        view_ = CrewView::Team;
+    }
+}
+
+void CrewScreen::onTeam(const CrewHost& host, Button button) {
+    const int n = crewTeamCount(team_);
+    if (n == 0) return;          // a side with no crews yet
+    if (teamRow_ >= n) teamRow_ = 0;
+    if (button == Button::A) {
+        stepList(host, +1);
+        return;
+    }
+    detail_ = crewByTeam(team_, teamRow_);
+    proseScroll_ = 0;
+    view_ = CrewView::Detail;
+}
+
+void CrewScreen::onDetail(CrewHost& host, Button button) {
+    const CrewDef* c = crew(detail_);
+    if (!c) {
+        view_ = CrewView::Team;
+        return;
+    }
+    if (button == Button::B) {   // the one verb on this page
+        if (host.operatorRecord().crewIndex == detail_) host.leaveCrew();
+        else host.joinCrew(detail_);   // no-op without a home network
+        return;
+    }
+    // A already means "advance", so paging the description with it needs no exception to the
+    // A/B/C contract, and a page that fits never moves, because the wrap count is what bounds
+    // the offset.
+    const int lines = textWrapLines(effectText(c->exploit).c_str(), kActiveW - 2 * kMargin);
+    if (lines > kDetailProseLines)
+        proseScroll_ = (proseScroll_ + 1) % (lines - kDetailProseLines + 1);
 }
 
 // --- Rendering ---------------------------------------------------------------

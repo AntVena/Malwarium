@@ -95,7 +95,7 @@ bool Game::tick(uint32_t nowMs) {
     if (tickModelClocks(nowMs))  changed = true;
     if (tickHeartbeat(nowMs))    changed = true;
     if (tickAnimClocks(nowMs))   changed = true;
-    if (tickLifecycle(nowMs))    changed = true;
+    if (tickLifecycle())         changed = true;
     if (tickHeldGestures(nowMs)) changed = true;
     if (tickIdleDefocus(nowMs))  changed = true;
     return changed;
@@ -410,11 +410,19 @@ Game::Cadence Game::tickChromaSweep(uint32_t nowMs) {
     return c;
 }
 
-// The deadlines that end things: the post-encounter readout timing out, the Critical
-// System Failure window, the evolution boundary, the Lockout crisis firing and expiring,
-// and the autosave. Ordered by modal priority (CSF > Lockout > Evolution), and each
+// The deadlines that end things, ordered by modal priority (CSF > Lockout > Evolution); each
 // gate is written so the one above it wins outright.
-bool Game::tickLifecycle(uint32_t nowMs) {
+bool Game::tickLifecycle() {
+    bool changed = tickReaders();
+    changed = tickDying() || changed;
+    changed = tickPetMilestones() || changed;
+    changed = tickLockout() || changed;
+    tickAutosave();
+    return changed;
+}
+
+// The pages that turn or close themselves when nobody presses.
+bool Game::tickReaders() {
     bool changed = false;
     // Post-encounter status readout: a real-ms auto-dismiss window, like
     // kSdIconRevealMs. Informational only, so it times out on its own rather
@@ -435,24 +443,28 @@ bool Game::tickLifecycle(uint32_t nowMs) {
         turnStoryPage();
         changed = true;
     }
+    return changed;
+}
 
-    // Critical System Failure: the only death path, and the highest modal priority (CSF >
-    // Lockout > Evolution). Dropping below 5/5 inside the window recovers the pet (a
-    // Yubi-Cookie, a Daemon sold for a HOTFIX); once it runs out the pet is lost. The
-    // habitat's FAILING banner counts it down. Between the window's transitions the
-    // periodic autosave keeps the written figure close enough (a sixtieth of the window);
-    // marking dirty every tick would write flash every kSaveDebounceMs for half an hour.
-    if (pet_.creature && nav_ != Nav::ModalCSF) {
-        const DyingWindow::Step step =
-            pet_.dying.tick(pet_.model.careBranch() == CareBranch::Dying, nowMs_);
-        if (step.saveNow) markSaveDirty();
-        if (step.alert) playSound(Sound::Failing);
-        if (step.expired) {
-            fireCSF();
-            changed = true;
-        }
-    }
+// Critical System Failure: the only death path, and the highest modal priority (CSF >
+// Lockout > Evolution). Dropping below 5/5 inside the window recovers the pet (a
+// Yubi-Cookie, a Daemon sold for a HOTFIX); once it runs out the pet is lost. The
+// habitat's FAILING banner counts it down. Between the window's transitions the
+// periodic autosave keeps the written figure close enough (a sixtieth of the window);
+// marking dirty every tick would write flash every kSaveDebounceMs for half an hour.
+bool Game::tickDying() {
+    if (!pet_.creature || nav_ == Nav::ModalCSF) return false;
+    const DyingWindow::Step step =
+        pet_.dying.tick(pet_.model.careBranch() == CareBranch::Dying, nowMs_);
+    if (step.saveNow) markSaveDirty();
+    if (step.alert) playSound(Sound::Failing);
+    if (step.expired) fireCSF();
+    return step.expired;
+}
 
+// What an egg or a pet at rest is due.
+bool Game::tickPetMilestones() {
+    bool changed = false;
     // Evolution boundary. Fires from rest once the time-in-stage + care gate
     // is met; preempts like the other Area-5 modals (below CSF/Lockout in priority).
     if (nav_ == Nav::Idle && evolveEligible()) {
@@ -468,7 +480,11 @@ bool Game::tickLifecycle(uint32_t nowMs) {
         openItemOffer();
         changed = true;
     }
+    return changed;
+}
 
+bool Game::tickLockout() {
+    bool changed = false;
     // Lockout crisis fires when Hunger bottoms out, except over a screen whose row says it
     // waits (LockoutCrisis::Waits, each saying why). The crisis loses nothing by
     // waiting: its deadline starts when it fires, and this check runs again the moment
@@ -493,15 +509,16 @@ bool Game::tickLifecycle(uint32_t nowMs) {
         pet_.armed.lockoutReminded = true;
         playSound(Sound::Lockout);
     }
-
-    // Autosave. Persist a debounced write after a meaningful
-    // change, plus a slower periodic write so passive decay is captured. Only
-    // once there's something worth saving (a raised pet or a populated rack): a
-    // bare first-boot Hatch leaves the save empty, so the next boot re-hatches.
-    if (store_ && (pet_.creature || !op_.arch.rack.empty())) {
-        if (save_.due(nowMs_)) persistSave();
-    }
     return changed;
+}
+
+// Autosave. Persist a debounced write after a meaningful
+// change, plus a slower periodic write so passive decay is captured. Only
+// once there's something worth saving (a raised pet or a populated rack): a
+// bare first-boot Hatch leaves the save empty, so the next boot re-hatches.
+void Game::tickAutosave() {
+    if (!store_ || (!pet_.creature && op_.arch.rack.empty())) return;
+    if (save_.due(nowMs_)) persistSave();
 }
 
 // Every held-button gesture, resolved on the dwell time: A's list repeat and C's step-back

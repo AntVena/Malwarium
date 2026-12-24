@@ -16,6 +16,30 @@ namespace mal {
 
 // --- Input -------------------------------------------------------------------
 
+namespace {
+
+// Standard A/B/C inside the Exploit picker.
+void onExploitPicker(FightScreenHost& host, Combat& combat, Button button) {
+    if (button == Button::A) combat.cycleOverride();
+    else if (button == Button::B) {
+        // B descends at the band level and commits inside a band, so each level
+        // gives B one meaning. A picker holding a single band never has a level
+        // to descend, so B commits there.
+        if (combat.enterOverrideBand()) return;
+        if (!combat.commitOverride()) return;
+        host.playSound(Sound::ExploitFire);
+        // If a USE-ITEM was committed, Combat has already patched Health; the
+        // Game now consumes the stack + applies the item's out-of-combat effect.
+        if (const char* id = combat.takeCommittedItem()) host.consumeCombatItem(id);
+    } else if (button == Button::C) {
+        // C is Cancel at both levels; what it cancels is the band you opened,
+        // and then the picker.
+        if (!combat.leaveOverrideBand()) combat.cancelOverride();
+    }
+}
+
+}  // namespace
+
 void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
     Fight& fight = host.liveFight();
     if (fight.introLeft > 0) {
@@ -45,23 +69,8 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
         if (!duel) host.openExploitPicker();
         return;
     }
-    if (combat.overrideOpen()) {                  // standard A/B/C inside the picker
-        if (ev.button == Button::A) combat.cycleOverride();
-        else if (ev.button == Button::B) {
-            // B descends at the band level and commits inside a band, so each level
-            // gives B one meaning. A picker holding a single band never has a level
-            // to descend, so B commits there.
-            if (combat.enterOverrideBand()) return;
-            if (!combat.commitOverride()) return;
-            host.playSound(Sound::ExploitFire);
-            // If a USE-ITEM was committed, Combat has already patched Health; the
-            // Game now consumes the stack + applies the item's out-of-combat effect.
-            if (const char* id = combat.takeCommittedItem()) host.consumeCombatItem(id);
-        } else if (ev.button == Button::C) {
-            // C is Cancel at both levels; what it cancels is the band you opened,
-            // and then the picker.
-            if (!combat.leaveOverrideBand()) combat.cancelOverride();
-        }
+    if (combat.overrideOpen()) {
+        onExploitPicker(host, combat, ev.button);
         return;
     }
     // B CYCLES the stat panel: closed -> VS -> KIT -> closed (combat_screen.h). A

@@ -2056,6 +2056,7 @@ private:
     bool listBackStep(const ButtonEvent& ev);
     // Resolve that press on the release edge: a tap cancels, a hold that already walked
     // the cursor backward does not.
+    void onRelease(Button button);
     void listBackRelease();
 
     // The hold-B gestures (game_holds.cpp), routed the way the list gestures are:
@@ -2703,7 +2704,12 @@ private:
     bool tickModelClocks(uint32_t nowMs);    // decay, bandwidth, the egg clock, sweeps
     bool tickHeartbeat(uint32_t nowMs);      // the shared ~4fps beat and what rides it
     bool tickAnimClocks(uint32_t nowMs);     // the faster per-screen cadences
-    bool tickLifecycle(uint32_t nowMs);      // CSF, evolution, Lockout, the autosave
+    bool tickLifecycle();      // the five below, in modal priority
+    bool tickReaders();
+    bool tickDying();
+    bool tickPetMilestones();
+    bool tickLockout();
+    void tickAutosave();
     bool tickHeldGestures(uint32_t nowMs);   // every hold-B second action, and A/C repeat
     bool tickIdleDefocus(uint32_t nowMs);    // the menu tree collapsing back to Idle
     // tickHeartbeat's steps, one per thing that rides the beat.
@@ -3049,6 +3055,7 @@ private:
     void queuePvpFrame(const uint8_t* mac, const uint8_t* buf, size_t len);
     // onPvpFrame's cases, one per frame type.
     bool onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac);
+    std::optional<PvpDeclineReason> pvpRefusal(const PvpFrame& f, bool crossed) const;
     bool onPvpAccept(const PvpFrame& f);
     bool onPvpStart(const PvpFrame& f);
     bool onPvpDecline(const PvpFrame& f);

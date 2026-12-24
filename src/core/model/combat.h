@@ -817,8 +817,7 @@ private:
     //
     // --- The hit pipeline's phases, in running order ---------------------------------
     // applyEffect is a SEQUENCE, not a dispatch: one damage value carried through stages
-    // that are each optional on their own. Each phase below names one stage. Only
-    // mitigate() keeps locals, because its pierce/brace/floor negotiation IS those locals.
+    // that are each optional on their own. Each phase below names one stage.
     //
     // The frenzy streak this actor is on, advanced or broken by the attack it just swung.
     void trackFrenzyStreak(Combatant& actor, const MoveDef& mv);

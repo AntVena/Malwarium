@@ -77,22 +77,102 @@ void drawIconFocusBox(Framebuffer& fb, int cursor, Rgb565 c) {
                kBoxThick, c);
 }
 
+// Each focused slot marked in the shape channel, so the cursor survives grayscale.
+void drawFocusBox(Framebuffer& fb, int cursor, const char* word, Rgb565 c) {
+    if (word) drawWordFocusBox(fb, cursor, word, c);
+    else drawIconFocusBox(fb, cursor, c);
+}
+
+// The two chrome bands (native res). The dimmed living area shows between them.
+void drawTracks(Framebuffer& fb) {
+    fb.fillRect(0, 0, kActiveW, kTrackH, palColor(Pal::TRACK));
+    fb.fillRect(0, kLivingBottom, kActiveW, kTrackH, palColor(Pal::TRACK));
+}
+
+// The word slot `i` shows in place of its icon, or null for the icon. IconsLabel swaps the
+// focused slot's own icon for its text label instead of floating a caption over the living
+// area (which collided with whatever draws there: pet sprite, event overlays, …). TextOnly
+// does this for every slot, not just the focused one.
+const char* slotWord(UiMode mode, int i, int cursor, const char* label) {
+    const bool asText =
+        mode == UiMode::TextOnly || (mode == UiMode::IconsLabel && i == cursor);
+    return asText ? label : nullptr;
+}
+
+// What one slot of the pet's shelf is saying about itself.
+struct SlotMood {
+    bool locked;    // inert (egg-phase grey)
+    bool focused;   // a locked slot can't read active
+    bool needed;    // the pet wants it visited
+    bool urgent;
+    bool spinning;
+};
+SlotMood slotMood(const CarouselMarks& marks, int i, int cursor) {
+    const auto bit = [i](unsigned mask) { return ((mask >> i) & 1u) != 0; };
+    const bool locked = bit(marks.locked);
+    return {locked, i == cursor && !locked, bit(marks.attention) && !locked, bit(marks.urgent),
+            bit(marks.spin)};
+}
+
+// A spinning slot cycles its own frames off the shared beat; every other slot rests on frame
+// 0. Sprite frames are the whole animation state, so a slot that hasn't been given more than
+// one just ignores its bit.
+void drawShelfIcon(Framebuffer& fb, int i, const SpriteData& s, const SlotMood& m, int beat) {
+    drawSprite(fb, s, m.spinning && s.frames > 1 ? beat % s.frames : 0, slotIconX(i),
+               slotIconY(i));
+    // Wash the icon toward paper: unfocused = one pass (~50%); a locked slot gets two passes
+    // so it reads distinctly greyed-out (disabled) even at rest, when the whole shelf is
+    // already receded.
+    washIcon(fb, slotIconX(i), slotIconY(i), m.locked ? 2 : (m.focused || m.needed) ? 0 : 1);
+}
+
+// Terse word in place of the icon: focused ACCENT, a slot the pet needs full INK (the
+// text-mode twin of skipping the wash), the rest (and any locked slot) dimmed.
+Pal shelfWordInk(const SlotMood& m) {
+    return m.focused ? Pal::ACCENT : m.needed ? Pal::INK : Pal::INK_DIM;
+}
+
+// The needs-attention mark: an exclamation drawn as two blocks in the column's right gutter,
+// clear of the icon and of the focus box around it (and of a label up to five characters,
+// which every care slot's is). An urgent one blinks, so the slot asking loudest is the one
+// that moves.
+void drawAttentionMark(Framebuffer& fb, int i, const SlotMood& m, int beat) {
+    if (!m.needed || (m.urgent && (beat & 1))) return;
+    const Rgb565 c = palColor(m.urgent ? Pal::HOT : Pal::WARN);
+    const int x = slotCol(i) * kSlotW + kSlotW - kAttnMarkInset;
+    const int y = slotTrackTop(i) + (kTrackH - kAttnMarkH) / 2;
+    fb.fillRect(x, y, kAttnMarkW, kAttnMarkH - kAttnMarkW - 2, c);
+    fb.fillRect(x, y + kAttnMarkH - kAttnMarkW, kAttnMarkW, kAttnMarkW, c);
+}
+
+// The Hacker face's icon. An inaccessible slot's washes toward paper (like a locked pet slot)
+// so it reads dim, with the inaccessible marker composited centred over it, or drawn alone for
+// an undesigned slot with no base icon. Dual-coded: a distinct glyph, not just a dim, so the
+// lock survives the grayscale test.
+void drawConsoleIcon(Framebuffer& fb, int i, const SpriteData* icon, const SlotMood& m) {
+    const int ix = slotIconX(i), iy = slotIconY(i);
+    if (icon) {
+        drawSprite(fb, *icon, 0, ix, iy);
+        washIcon(fb, ix, iy, m.locked ? 2 : m.focused ? 0 : 1);
+    }
+    if (!m.locked) return;
+    const SpriteData& mk = ASSET_ICON_SLOT_INACCESSIBLE;
+    drawSprite(fb, mk, 0, ix + (kIcon - mk.frameW) / 2, iy + (kIcon - mk.h) / 2);
+}
+
 } // namespace
 
 const CarouselSlot* carouselSlots() {
-    // Cursor order == slot assignment 1..8. All eight slots now route
-    // to a real submenu, so no slot carries
-    // the carousel ·soon· marker; deferred *content* inside GAMES/EXPL/ARCH/MODS
-    // is flagged per-row instead (·soon·/locked tags).
+    // Cursor order == slot assignment 1..8.
     static const CarouselSlot kSlots[kCarouselSlots] = {
-        {"STAT",  &ASSET_ICON_STAT,  false, SubmenuId::Stat},
-        {"ITEMS", &ASSET_ICON_ITEMS, false, SubmenuId::Items},
-        {"GAMES", &ASSET_ICON_GAMES, false, SubmenuId::Games},
-        {"EXPL",  &ASSET_ICON_EXPL,  false, SubmenuId::Expl},
-        {"MAINT", &ASSET_ICON_MAINT, false, SubmenuId::Maint},
-        {"MODS",  &ASSET_ICON_MODS,  false, SubmenuId::Mods},
-        {"ARCH",  &ASSET_ICON_ARCH,  false, SubmenuId::Arch},
-        {"CFG",   &ASSET_ICON_CFG,   false, SubmenuId::Cfg},
+        {"STAT",  &ASSET_ICON_STAT, SubmenuId::Stat},
+        {"ITEMS", &ASSET_ICON_ITEMS, SubmenuId::Items},
+        {"GAMES", &ASSET_ICON_GAMES, SubmenuId::Games},
+        {"EXPL",  &ASSET_ICON_EXPL, SubmenuId::Expl},
+        {"MAINT", &ASSET_ICON_MAINT, SubmenuId::Maint},
+        {"MODS",  &ASSET_ICON_MODS, SubmenuId::Mods},
+        {"ARCH",  &ASSET_ICON_ARCH, SubmenuId::Arch},
+        {"CFG",   &ASSET_ICON_CFG, SubmenuId::Cfg},
     };
     return kSlots;
 }
@@ -124,49 +204,17 @@ const HackerCarouselSlot* hackerCarouselSlots() {
 
 void drawHackerCarousel(Framebuffer& fb, int cursor, UiMode mode, unsigned accessibleMask) {
     const HackerCarouselSlot* slots = hackerCarouselSlots();
+    CarouselMarks marks;
+    marks.locked = static_cast<decltype(marks.locked)>(~accessibleMask);
 
-    fb.fillRect(0, 0, kActiveW, kTrackH, palColor(Pal::TRACK));
-    fb.fillRect(0, kLivingBottom, kActiveW, kTrackH, palColor(Pal::TRACK));
-
+    drawTracks(fb);
     for (int i = 0; i < kCarouselSlots; ++i) {
-        const bool accessible = ((accessibleMask >> i) & 1u) != 0;
-        const bool focused = (i == cursor);
-        const int ix = slotIconX(i);
-        const int iy = slotIconY(i);
-
-        // IconsLabel swaps the focused slot's own icon for its text label instead
-        // of floating a caption over the living area (which collided with
-        // whatever draws there: pet sprite, event overlays, …). TextOnly does
-        // this for every slot, not just the focused one.
-        const bool asText = mode == UiMode::TextOnly ||
-            (mode == UiMode::IconsLabel && i == cursor);
-        if (asText) {
-            const Rgb565 tc = (focused && accessible) ? palColor(Pal::ACCENT)
-                                                      : palColor(Pal::INK_DIM);
-            drawSlotLabel(fb, i, slots[i].label, tc);
-        } else {
-            if (slots[i].icon) {
-                drawSprite(fb, *slots[i].icon, 0, ix, iy);
-                // An inaccessible slot's icon washes toward paper (like a locked pet
-                // slot) so it reads dim; the marker below then names it inaccessible.
-                washIcon(fb, ix, iy, accessible ? (focused ? 0 : 1) : 2);
-            }
-            // inaccessible marker: composited centred over the (dimmed) slot icon,
-            // or drawn alone for an undesigned slot with no base icon. Dual-coded: a
-            // distinct glyph, not just a dim, so the lock survives the grayscale test.
-            if (!accessible) {
-                const SpriteData& mk = ASSET_ICON_SLOT_INACCESSIBLE;
-                const int mx = ix + (kIcon - mk.frameW) / 2;
-                const int my = iy + (kIcon - mk.h) / 2;
-                drawSprite(fb, mk, 0, mx, my);
-            }
-        }
-
-        if (i == cursor) {
-            const Rgb565 box = palColor(accessible ? Pal::ACCENT : Pal::INK_DIM);
-            if (asText) drawWordFocusBox(fb, i, slots[i].label, box);
-            else drawIconFocusBox(fb, i, box);
-        }
+        const SlotMood m = slotMood(marks, i, cursor);
+        const char* word = slotWord(mode, i, cursor, slots[i].label);
+        if (word) drawSlotLabel(fb, i, word, palColor(shelfWordInk(m)));
+        else drawConsoleIcon(fb, i, slots[i].icon, m);
+        if (i == cursor)
+            drawFocusBox(fb, i, word, palColor(m.locked ? Pal::INK_DIM : Pal::ACCENT));
     }
 }
 
@@ -174,76 +222,20 @@ void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
                   const CarouselMarks& marks) {
     const CarouselSlot* slots = carouselSlots();
 
-    // Track chrome bands (native res). The dimmed living area shows between them.
-    fb.fillRect(0, 0, kActiveW, kTrackH, palColor(Pal::TRACK));
-    fb.fillRect(0, kLivingBottom, kActiveW, kTrackH, palColor(Pal::TRACK));
-
-    // The carousel recedes so the pet holds attention: every slot is dimmed
-    // *unless* it's the focused one, or one the pet needs visited. cursor < 0
-    // (resting) focuses nothing, so a shelf with nothing to fix reads quiet.
+    drawTracks(fb);
+    // The carousel recedes so the pet holds attention: every slot is dimmed *unless* it's the
+    // focused one, or one the pet needs visited. cursor < 0 (resting) focuses nothing, so a
+    // shelf with nothing to fix reads quiet.
     for (int i = 0; i < kCarouselSlots; ++i) {
-        const bool locked = (marks.locked >> i) & 1u;   // inert slot (egg-phase grey)
-        const bool focused = (i == cursor) && !locked; // a locked slot can't read active
-        const bool needed = ((marks.attention >> i) & 1u) && !locked;
-
-        const int ix = slotIconX(i);
-        const int iy = slotIconY(i);
-
-        // IconsLabel swaps the focused slot's own icon for its text label instead
-        // of floating a caption over the living area (which collided with
-        // whatever draws there: pet sprite, event overlays, …). TextOnly does
-        // this for every slot, not just the focused one.
-        const bool asText = mode == UiMode::TextOnly ||
-            (mode == UiMode::IconsLabel && i == cursor);
-        if (asText) {
-            // Terse word in place of the icon: focused ACCENT, a slot the pet needs
-            // full INK (the text-mode twin of skipping the wash), the rest (and any
-            // locked slot) dimmed.
-            const Rgb565 tc = focused ? palColor(Pal::ACCENT)
-                            : needed  ? palColor(Pal::INK)
-                                      : palColor(Pal::INK_DIM);
-            drawSlotLabel(fb, i, slots[i].label, tc);
-        } else {
-            // A spinning slot cycles its own frames off the shared beat; every other
-            // slot rests on frame 0. Sprite frames are the whole animation state, so a
-            // slot that hasn't been given more than one just ignores its bit.
-            const SpriteData& s = *slots[i].icon;
-            const int frame =
-                ((marks.spin >> i) & 1u) && s.frames > 1 ? beat % s.frames : 0;
-            drawSprite(fb, s, frame, ix, iy);
-            // Wash the icon toward paper: unfocused = one pass (~50%); a locked slot
-            // gets two passes so it reads distinctly greyed-out (disabled) even at
-            // rest, when the whole shelf is already receded.
-            washIcon(fb, ix, iy, locked ? 2 : ((focused || needed) ? 0 : 1));
-        }
-
-        // The needs-attention mark: an exclamation drawn as two blocks in the column's
-        // right gutter, clear of the icon and of the focus box around it (and of a
-        // label up to five characters, which every care slot's is). An urgent one
-        // blinks, so the slot asking loudest is the one that moves.
-        if (needed && (!((marks.urgent >> i) & 1u) || (beat & 1) == 0)) {
-            const Rgb565 mc = ((marks.urgent >> i) & 1u) ? palColor(Pal::HOT)
-                                                       : palColor(Pal::WARN);
-            const int mx = slotCol(i) * kSlotW + kSlotW - kAttnMarkInset;
-            const int my = slotTrackTop(i) + (kTrackH - kAttnMarkH) / 2;
-            fb.fillRect(mx, my, kAttnMarkW, kAttnMarkH - kAttnMarkW - 2, mc);
-            fb.fillRect(mx, my + kAttnMarkH - kAttnMarkW, kAttnMarkW, kAttnMarkW, mc);
-        }
-
-        // ·soon· marker on any not-yet-built slot, just inside the living-area edge.
-        if (slots[i].phase2) {
-            const int sy = slotIsTop(i) ? kTrackH - kFontH - 1 : kLivingBottom + 1;
-            drawSlotText(fb, i, sy, "SOON", palColor(Pal::INK_DIM));
-        }
-
-        // Focus box (shape channel: survives grayscale). A cursor parked on a
-        // locked slot still draws a box so the cursor is visible, but muted
-        // (INK_DIM, not ACCENT) so the slot reads unavailable.
-        if (i == cursor) {
-            const Rgb565 box = palColor(locked ? Pal::INK_DIM : Pal::ACCENT);
-            if (asText) drawWordFocusBox(fb, i, slots[i].label, box);
-            else drawIconFocusBox(fb, i, box);
-        }
+        const SlotMood m = slotMood(marks, i, cursor);
+        const char* word = slotWord(mode, i, cursor, slots[i].label);
+        if (word) drawSlotLabel(fb, i, word, palColor(shelfWordInk(m)));
+        else drawShelfIcon(fb, i, *slots[i].icon, m, beat);
+        drawAttentionMark(fb, i, m, beat);
+        // A cursor parked on a locked slot still draws a box so the cursor is visible, but
+        // muted (INK_DIM, not ACCENT) so the slot reads unavailable.
+        if (i == cursor)
+            drawFocusBox(fb, i, word, palColor(m.locked ? Pal::INK_DIM : Pal::ACCENT));
     }
 }
 

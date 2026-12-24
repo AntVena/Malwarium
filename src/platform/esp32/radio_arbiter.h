@@ -90,59 +90,11 @@ public:
     void poll(uint32_t nowMs) {
         if (!game_ || !sniff_ || !capture_ || !ap_ || !link_ || !sta_) return;
 
-        // Low-battery guard (event-driven read of the last PowerStatus, no new
-        // timer). Seal a live/armed capture before it drains the pack; keeps the
-        // toggle intent so it re-arms when charged.
-        if (!batteryOkForCapture() && game_->auditCapture().capturing()) {
-            game_->auditCapture().sealActive(nowMs);
-#if MAL_NET_CAPTURE
-            if (!loggedBattSeal_) {
-                Serial.println("[cap] battery low -> capture sealed");
-                loggedBattSeal_ = true;
-            }
-        } else if (batteryOkForCapture()) {
-            loggedBattSeal_ = false;
-#endif
-        }
-
+        guardBattery(nowMs);
         const Owner want = desired(nowMs);
-        if (want != owner_) {
-#if MAL_NET_CAPTURE
-            Serial.printf("[radio] owner %s -> %s free=%u largest=%u\n",
-                          name(owner_), name(want),
-                          (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
-#endif
-            owner_ = want;
-            // Report the hand-off up to the engine, so the CFG RADIO group and
-            // System Info can say which of the contenders is actually live
-            // rather than each screen claiming its own toggle is running.
-            game_->setRadioOwner(want);
-        }
-
-        // Force non-owners fully down FIRST, so the radio is never double-owned
-        // across the hand-off, then service the owner. This ordering is what makes
-        // the mutually-exclusive AP/STA modes safe: the AP is torn all the way down
-        // (WIFI_OFF) before the association is ever attempted, and vice versa.
-        if (want != Owner::Update) sta_->ensureDown();
-        if (want != Owner::Ap) ap_->ensureDown();
-        // LINK also speaks on the scan's radio, but never mid-sweep: parking the channel
-        // would corrupt the results the scan is in the middle of collecting.
-        const bool lent = want == Owner::Scan && sniff_->idleBetweenSweeps();
-        if (want != Owner::Link && !lent) link_->ensureDown();
-        if (want != Owner::Capture) capture_->ensureDown();
-        if (want != Owner::Scan) sniff_->ensureDown();
-
-        switch (want) {
-            case Owner::Update: sta_->service(nowMs); break;
-            case Owner::Ap: ap_->service(nowMs); break;
-            case Owner::Link: link_->service(nowMs); break;
-            case Owner::Capture: capture_->service(nowMs); break;
-            case Owner::Scan:
-                sniff_->service(nowMs);
-                if (sniff_->idleBetweenSweeps()) link_->piggyback(nowMs);
-                break;
-            case Owner::None: break;
-        }
+        if (want != owner_) handOver(want);
+        standDownOthers(want);
+        service(want, nowMs);
     }
 
     Owner owner() const { return owner_; }
@@ -177,6 +129,65 @@ public:
     }
 
 private:
+    // Low-battery guard (event-driven read of the last PowerStatus, no new
+    // timer). Seal a live/armed capture before it drains the pack; keeps the
+    // toggle intent so it re-arms when charged.
+    void guardBattery(uint32_t nowMs) {
+        if (!batteryOkForCapture() && game_->auditCapture().capturing()) {
+            game_->auditCapture().sealActive(nowMs);
+#if MAL_NET_CAPTURE
+            if (!loggedBattSeal_) {
+                Serial.println("[cap] battery low -> capture sealed");
+                loggedBattSeal_ = true;
+            }
+        } else if (batteryOkForCapture()) {
+            loggedBattSeal_ = false;
+#endif
+        }
+    }
+
+    void handOver(Owner want) {
+#if MAL_NET_CAPTURE
+        Serial.printf("[radio] owner %s -> %s free=%u largest=%u\n",
+                      name(owner_), name(want),
+                      (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+#endif
+        owner_ = want;
+        // Report the hand-off up to the engine, so the CFG RADIO group and
+        // System Info can say which of the contenders is actually live
+        // rather than each screen claiming its own toggle is running.
+        game_->setRadioOwner(want);
+    }
+
+    // Every non-owner fully down BEFORE the owner is serviced, so the radio is never
+    // double-owned across the hand-off. This ordering is what makes the mutually-exclusive
+    // AP/STA modes safe: the AP is torn all the way down (WIFI_OFF) before the association
+    // is ever attempted, and vice versa.
+    void standDownOthers(Owner want) {
+        if (want != Owner::Update) sta_->ensureDown();
+        if (want != Owner::Ap) ap_->ensureDown();
+        // LINK also speaks on the scan's radio, but never mid-sweep: parking the channel
+        // would corrupt the results the scan is in the middle of collecting.
+        const bool lent = want == Owner::Scan && sniff_->idleBetweenSweeps();
+        if (want != Owner::Link && !lent) link_->ensureDown();
+        if (want != Owner::Capture) capture_->ensureDown();
+        if (want != Owner::Scan) sniff_->ensureDown();
+    }
+
+    void service(Owner owner, uint32_t nowMs) {
+        switch (owner) {
+            case Owner::Update: sta_->service(nowMs); break;
+            case Owner::Ap: ap_->service(nowMs); break;
+            case Owner::Link: link_->service(nowMs); break;
+            case Owner::Capture: capture_->service(nowMs); break;
+            case Owner::Scan:
+                sniff_->service(nowMs);
+                if (sniff_->idleBetweenSweeps()) link_->piggyback(nowMs);
+                break;
+            case Owner::None: break;
+        }
+    }
+
     Owner desired(uint32_t nowMs) const {
         // The association is the TOP owner: see the file banner. It can only want
         // the radio while an update job is actually running, so this never becomes a

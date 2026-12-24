@@ -597,86 +597,94 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
     return true;
 }
 
-// THE MITIGATION CHAIN. The one phase that keeps its locals, because they are the phase:
-// the pierce ladder, the brace and the floor are one negotiation over a single value, and
-// splitting them further would mean handing the pieces a struct of each other. `wallAbsorbed`
-// comes back out because Defence T3 pays out of it and only the wall's own share counts.
+namespace {
+
+// A hit's armour pierce: the move's own, the mod's, then Power T2's innate one (ring zero).
+// Each is applied multiplicatively, so any stack leaves the defender some defence: two 50%
+// pierces are 75%, and a stat tier that stacked ADDITIVELY here would be the one pierce the
+// wall could not argue with. It only ever shaves a POSITIVE rating toward zero: shredded
+// armour is already below what pierce would ignore. Defence T1 cuts each pierce back before
+// it lands, so the rating already earned stops being routed around
+// (levelDefensePierceResistPct).
+class Pierce {
+public:
+    Pierce(const Combatant& actor, const Combatant& target, const MoveDef& mv)
+        : pct_{mv.armorPiercePct, actor.mods.mag(ModEffect::ArmorPiercePct), actor.piercePct},
+          resistPct_(target.pierceResistPct) {}
+
+    int through(int value) const {
+        for (int pct : pct_) {
+            if (pct <= 0 || value <= 0) continue;
+            const int p = pct * (100 - resistPct_) / 100;
+            if (p > 0) value = value * (100 - p) / 100;
+        }
+        return value;
+    }
+
+private:
+    int pct_[3];
+    int resistPct_;
+};
+
+// A crew Exploit charge or RAID Mirror negates the whole hit, whatever its size. Crew charges
+// absorb first: the player spent an Exploit use to arm them, so the passive one-shot stays
+// held for after they run out. False when the target has neither.
+bool negateHit(Combatant& target) {
+    if (target.crewExploit.armed(CrewExploitKind::NegateNextHits)) --target.crewExploit.charges;
+    else if (!target.mods.spend(ModEffect::RaidMirror)) return false;
+    target.mirrorFired = true;
+    return true;
+}
+
+// Canary Trap (mod): an extra cut on the first hit, outside the Defence curve and never
+// pierced. Consumed only when a hit actually lands (dmg > 0).
+int springCanary(Combatant& target, int dmg) {
+    ModState* canary = target.mods.find(ModEffect::FirstHitCutPct);
+    if (dmg <= 0 || !canary || canary->mag <= 0 || canary->pending <= 0) return dmg;
+    --canary->pending;
+    return std::max(0, dmg * (100 - canary->mag) / 100);
+}
+
+// A defend brace (one-shot) against one hit. A row that ignores a wall ignores a brace too
+// (defs.h), so the same pierce goes through it. Returns what is left of the hit.
+int spendBrace(const Combatant& actor, Combatant& target, const Pierce& pierce, int dmg) {
+    int brace = pierce.through(target.guard);
+    // Power T3 (guard smash): the brace's own rung. Pierce resist does not blunt this,
+    // because it is a hit too heavy for the guard. Defence answers it by bracing again.
+    // Applied after the pierces so a fighter holding both does not get the same reduction
+    // charged twice.
+    if (actor.guardSmashPct > 0) brace = brace * (100 - actor.guardSmashPct) / 100;
+    // Defence T2: an over-sized brace's remainder carries over (levelDefenseBraceRetainPct).
+    // The wall buys efficiency, not a bigger number. Measured against the pre-pierce
+    // remainder, so pierce-resist and retention pay once, not twice.
+    target.guard = std::max(0, brace - dmg) * target.braceRetainPct / 100;
+    return std::max(0, dmg - brace);
+}
+
+}  // namespace
+
+// THE MITIGATION CHAIN: negate the hit outright, or put it through the rating, the canary, the
+// brace and the floor in that order. `wallAbsorbed` comes back out because Defence T3 pays
+// out of it and only the wall's own share counts.
 int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
                      int baseDmg, int& wallAbsorbed) {
     wallAbsorbed = 0;
-    const bool crewNegates =
-        target.crewExploit.armed(CrewExploitKind::NegateNextHits);
-    const bool mirrorArmed = target.mods.armed(ModEffect::RaidMirror);
-    if (dmg > 0 && (crewNegates || mirrorArmed)) {
-        // A crew Exploit charge or RAID Mirror negates the whole hit, whatever its size.
+    if (dmg > 0 && negateHit(target)) {
         dmg = 0;
-        if (crewNegates) {
-            // Crew charges absorb first: the player spent an Exploit use to arm them,
-            // so the passive one-shot stays held for after they run out.
-            --target.crewExploit.charges;
-        } else {
-            target.mods.spend(ModEffect::RaidMirror);
-        }
-        target.mirrorFired = true;
     } else {
         // Effective rating = passive Defense + stacked Cipher-track Defense, put through
-        // the Defence curve (defendedDamage), which never reaches immunity. Pierce (the
-        // move's own, then the mod's) is applied multiplicatively, so any stack leaves
-        // the defender some defence: two 50% pierces are 75%. It only ever shaves a
-        // POSITIVE rating toward zero: shredded armour is already below what pierce
-        // would ignore. Defence T1 cuts each pierce back before it lands, so the rating
-        // already earned stops being routed around (levelDefensePierceResistPct).
-        const auto pierced = [&](int value, int piercePct) {
-            if (piercePct <= 0 || value <= 0) return value;
-            const int p = piercePct * (100 - target.pierceResistPct) / 100;
-            return p > 0 ? value * (100 - p) / 100 : value;
-        };
-        const int modPierce = actor.mods.mag(ModEffect::ArmorPiercePct);
-        int reduce = target.defense + target.stackDefenseBonus;
-        reduce = pierced(reduce, mv.armorPiercePct);
-        reduce = pierced(reduce, modPierce);
-        // Power T2 (ring zero): innate pierce, dealt into the same chain and in the
-        // same currency as a move's and a mod's, so it compounds multiplicatively
-        // with them (three 50% pierces still leave a defence) and Defence T1 blunts
-        // it exactly as it blunts the other two. A stat tier that stacked ADDITIVELY
-        // here would be the one pierce the wall could not argue with.
-        reduce = pierced(reduce, actor.piercePct);
-        dmg = defendedDamage(dmg, reduce);
-        // Canary Trap (mod): an extra cut on the first hit, outside the Defence curve and
-        // never pierced. Consumed only when a hit actually lands (dmg > 0).
-        if (ModState* canary = target.mods.find(ModEffect::FirstHitCutPct);
-            dmg > 0 && canary && canary->mag > 0 && canary->pending > 0) {
-            dmg = dmg * (100 - canary->mag) / 100;
-            if (dmg < 0) dmg = 0;
-            --canary->pending;
-        }
+        // the Defence curve (defendedDamage), which never reaches immunity.
+        const Pierce pierce(actor, target, mv);
+        dmg = defendedDamage(dmg, pierce.through(target.defense + target.stackDefenseBonus));
+        dmg = springCanary(target, dmg);
         // A pure rider has no hit for the brace to spend itself on, so it stays up whole.
-        if (target.guard > 0 && baseDmg > 0) {    // a defend brace (one-shot)
-            // Pierced by the same pair in the same order: a row that ignores a wall
-            // ignores a brace too (defs.h).
-            int brace = pierced(target.guard, mv.armorPiercePct);
-            brace = pierced(brace, modPierce);
-            brace = pierced(brace, actor.piercePct);
-            // Power T3 (guard smash): the brace's own rung. Pierce resist does not
-            // blunt this, because it is a hit too heavy for the guard. Defence
-            // answers it by bracing again. Applied after the pierces so a fighter
-            // holding both does not get the same reduction charged twice.
-            if (actor.guardSmashPct > 0)
-                brace = brace * (100 - actor.guardSmashPct) / 100;
-            const int unspent = brace > dmg ? brace - dmg : 0;
-            dmg = dmg > brace ? dmg - brace : 0;
-            // Defence T2: an over-sized brace's remainder carries over
-            // (levelDefenseBraceRetainPct). The wall buys efficiency, not a bigger
-            // number. Measured against the pre-pierce remainder, so pierce-resist and
-            // retention pay once, not twice.
-            target.guard = unspent * target.braceRetainPct / 100;
-        }
+        if (target.guard > 0 && baseDmg > 0) dmg = spendBrace(actor, target, pierce, dmg);
         // Minimum penetration: an attack always lands at least 1 through pure
         // mitigation, so no pet becomes a wall a weak attacker can never chip. Scoped
         // to this branch so RAID Mirror's deliberate negation still zeroes a hit; the
         // shield pool below still absorbs this 1, being a consumable pool not a wall.
         if (baseDmg > 0 && dmg < 1) dmg = 1;
-        wallAbsorbed = baseDmg - dmg > 0 ? baseDmg - dmg : 0;
+        wallAbsorbed = std::max(0, baseDmg - dmg);
     }
     return dmg > 0 ? dmg : 0;
 }

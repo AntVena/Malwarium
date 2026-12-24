@@ -1,5 +1,6 @@
 #include "core/app/game/home_habitat.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstring>
 
@@ -66,6 +67,61 @@ constexpr int kDotPx = 4;
 constexpr int kTearBandPx = 4;
 constexpr int kTearMaxShearPx = 10;
 
+constexpr int kLoginX = (kActiveW - kLoginW) / 2;
+
+// The caption row: its name, and the one letter that changed, caught changing.
+void drawSquatName(Framebuffer& fb, const Squat& q, bool changing) {
+    const int nameW = textWidth(q.name);
+    const int nx = (kActiveW - nameW) / 2;
+    drawText(fb, nx, kLivingTop + 4, q.name, palColor(Pal::INK));
+    if (changing && q.swapAt >= 0) {
+        const char swapped[2] = {q.name[q.swapAt], '\0'};
+        const int gx = nx + q.swapAt * kFontAdvance;
+        fb.fillRect(gx, kLivingTop + 4, kFontAdvance, kFontH, palColor(Pal::PAPER));
+        drawText(fb, gx, kLivingTop + 4, swapped, palColor(Pal::HOT));
+    }
+}
+
+// Torn away: the box in bands, each knocked sideways, some gone.
+void drawTornLogin(Framebuffer& fb, int beat) {
+    for (int band = 0; band * kTearBandPx < kLoginH; ++band) {
+        const uint32_t h = dissolveHash(band, beat);
+        if (h % 3 == 0) continue;
+        const int dx = static_cast<int>((h >> 4) % (2 * kTearMaxShearPx + 1)) -
+                       kTearMaxShearPx;
+        const int by = kLoginTop + band * kTearBandPx;
+        const int bh = std::min(kTearBandPx, kLoginTop + kLoginH - by);
+        fb.fillRect(kLoginX + dx, by, kLoginW, bh, palColor(Pal::PAPER));
+        const Rgb565 edge = (h >> 9) & 1 ? palColor(Pal::HOT) : palColor(Pal::CALM);
+        fb.fillRect(kLoginX + dx, by, 1, bh, edge);
+        fb.fillRect(kLoginX + dx + kLoginW - 1, by, 1, bh, edge);
+    }
+}
+
+// The name typed at the user row, then its password in dots.
+void drawLoginTyping(Framebuffer& fb, const IdleFeeding& feeding, const char* name, int beat) {
+    const int userY = kLoginTop + kLoginPad;
+    const int passY = userY + kFontH + kLoginRowGap;
+    const int fieldX = kLoginX + kLoginPad + kFontAdvance + 4;
+    drawText(fb, kLoginX + kLoginPad, userY, "@", palColor(Pal::INK_DIM));
+    drawText(fb, kLoginX + kLoginPad, passY, "*", palColor(Pal::INK_DIM));
+    const int len = static_cast<int>(std::strlen(name));
+    char typed[kNameMax];
+    const int n = feeding.typed(len);
+    std::memcpy(typed, name, static_cast<size_t>(n));
+    typed[n] = '\0';
+    const int end = drawText(fb, fieldX, userY, typed, palColor(Pal::INK));
+    for (int i = 0; i < feeding.dots(); ++i)
+        fb.fillRect(fieldX + i * (kDotPx + 4), passY + (kFontH - kDotPx) / 2, kDotPx, kDotPx,
+                    palColor(Pal::INK));
+    // The caret blinks wherever typing is happening.
+    const bool user = feeding.loginStep() == LoginStep::User;
+    if (beat & 1) {
+        const int cx = user ? end + 1 : fieldX + feeding.dots() * (kDotPx + 4);
+        fb.fillRect(cx, user ? userY : passY, 1, kFontH, palColor(Pal::INK));
+    }
+}
+
 }  // namespace
 
 void HomeHabitat::drawFeedingMail(Framebuffer& fb, int beat) const {
@@ -102,70 +158,23 @@ void HomeHabitat::drawSquatLogin(Framebuffer& fb, const CreatureDef* creature, i
             if (q.name[q.swapAt] == swap[0]) { q.name[q.swapAt] = swap[1]; break; }
     }
 
-    // The caption row: its name, and the one letter that changed, caught changing.
-    const int nameW = textWidth(q.name);
-    const int nx = (kActiveW - nameW) / 2;
-    drawText(fb, nx, kLivingTop + 4, q.name, palColor(Pal::INK));
-    if (swapBeat && q.swapAt >= 0) {
-        const char swapped[2] = {q.name[q.swapAt], '\0'};
-        const int gx = nx + q.swapAt * kFontAdvance;
-        fb.fillRect(gx, kLivingTop + 4, kFontAdvance, kFontH, palColor(Pal::PAPER));
-        drawText(fb, gx, kLivingTop + 4, swapped, palColor(Pal::HOT));
-    }
+    drawSquatName(fb, q, swapBeat);
     if (stage != FeedStage::Login) return;
 
-    const int x0 = (kActiveW - kLoginW) / 2;
-    const int y0 = kLoginTop;
     const LoginStep step = feeding_.loginStep();
     if (step == LoginStep::Torn) {
-        // Torn away: the box in bands, each knocked sideways, some gone.
-        for (int band = 0; band * kTearBandPx < kLoginH; ++band) {
-            const uint32_t h = dissolveHash(band, beat);
-            if (h % 3 == 0) continue;
-            const int dx = static_cast<int>((h >> 4) % (2 * kTearMaxShearPx + 1)) -
-                           kTearMaxShearPx;
-            const int by = y0 + band * kTearBandPx;
-            const int bh = by + kTearBandPx > y0 + kLoginH ? y0 + kLoginH - by : kTearBandPx;
-            fb.fillRect(x0 + dx, by, kLoginW, bh, palColor(Pal::PAPER));
-            const Rgb565 edge = (h >> 9) & 1 ? palColor(Pal::HOT) : palColor(Pal::CALM);
-            fb.fillRect(x0 + dx, by, 1, bh, edge);
-            fb.fillRect(x0 + dx + kLoginW - 1, by, 1, bh, edge);
-        }
+        drawTornLogin(fb, beat);
         return;
     }
-
     const bool granted = step == LoginStep::Granted;
-    fb.fillRect(x0, y0, kLoginW, kLoginH, palColor(Pal::PAPER));
-    strokeRect(fb, {x0, y0, kLoginW, kLoginH}, 1,
-               granted ? palColor(Pal::CALM) : palColor(Pal::INK_DIM));
-    if (granted) {
-        const char* ok = "ACCESS GRANTED";
-        drawTextCentered(fb, y0 + (kLoginH - kFontH) / 2, ok, palColor(Pal::CALM));
-        return;
-    }
-
-    const int userY = y0 + kLoginPad;
-    const int passY = userY + kFontH + kLoginRowGap;
-    const int fieldX = x0 + kLoginPad + kFontAdvance + 4;
-    drawText(fb, x0 + kLoginPad, userY, "@", palColor(Pal::INK_DIM));
-    drawText(fb, x0 + kLoginPad, passY, "*", palColor(Pal::INK_DIM));
-    const int len = static_cast<int>(std::strlen(q.name));
-    char typed[kNameMax];
-    const int n = feeding_.typed(len);
-    std::memcpy(typed, q.name, static_cast<size_t>(n));
-    typed[n] = '\0';
-    const int end = drawText(fb, fieldX, userY, typed, palColor(Pal::INK));
-    for (int i = 0; i < feeding_.dots(); ++i)
-        fb.fillRect(fieldX + i * (kDotPx + 4), passY + (kFontH - kDotPx) / 2, kDotPx, kDotPx,
-                    palColor(Pal::INK));
-    // The caret blinks wherever typing is happening.
-    if (beat & 1) {
-        const int cx = step == LoginStep::User
-                           ? end + 1
-                           : fieldX + feeding_.dots() * (kDotPx + 4);
-        fb.fillRect(cx, step == LoginStep::User ? userY : passY, 1, kFontH,
-                    palColor(Pal::INK));
-    }
+    const Rect box = {kLoginX, kLoginTop, kLoginW, kLoginH};
+    fb.fillRect(box.x, box.y, box.w, box.h, palColor(Pal::PAPER));
+    strokeRect(fb, box, 1, palColor(granted ? Pal::CALM : Pal::INK_DIM));
+    if (granted)
+        drawTextCentered(fb, kLoginTop + (kLoginH - kFontH) / 2, "ACCESS GRANTED",
+                         palColor(Pal::CALM));
+    else
+        drawLoginTyping(fb, feeding_, q.name, beat);
 }
 
 }  // namespace mal

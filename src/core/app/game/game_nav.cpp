@@ -16,26 +16,30 @@
 
 namespace mal {
 
+// A released B resolves the tap/hold gesture it armed, on the screen that is up
+// (releaseHoldB, game_holds.cpp): a hold that already landed has disarmed it, and
+// anything shorter is the tap.
+// C on a list is the same shape and settles here too (listBackRelease). Only A never
+// needs a release action: its hold REPEATS the step its press already made rather
+// than replacing it, so letting go only has to stop the clock tickListNav reads.
+void Game::onRelease(Button button) {
+    if (button == Button::B) {
+        if (held_.held(Button::B)) releaseHoldB();
+        held_.disarm(Button::B);
+    } else if (button == Button::A) {
+        held_.disarm(Button::A);
+    } else if (button == Button::C) {
+        // On a list this is where C decides what it was: listBackRelease cancels
+        // for a tap and does nothing for a hold that already walked the cursor.
+        // Elsewhere (the DECRYPTOGRAM's own repeat) it only disarms.
+        listBackRelease();
+        held_.disarm(Button::C);
+    }
+}
+
 void Game::onButton(const ButtonEvent& ev) {
-    // A released B resolves the tap/hold gesture it armed, on the screen that is up
-    // (releaseHoldB, game_holds.cpp): a hold that already landed has disarmed it, and
-    // anything shorter is the tap.
-    // C on a list is the same shape and settles here too (listBackRelease). Only A never
-    // needs a release action: its hold REPEATS the step its press already made rather
-    // than replacing it, so letting go only has to stop the clock tickListNav reads.
     if (!ev.pressed) {
-        if (ev.button == Button::B) {
-            if (held_.held(Button::B)) releaseHoldB();
-            held_.disarm(Button::B);
-        } else if (ev.button == Button::A) {
-            held_.disarm(Button::A);
-        } else if (ev.button == Button::C) {
-            // On a list this is where C decides what it was: listBackRelease cancels
-            // for a tap and does nothing for a hold that already walked the cursor.
-            // Elsewhere (the DECRYPTOGRAM's own repeat) it only disarms.
-            listBackRelease();
-            held_.disarm(Button::C);
-        }
+        onRelease(ev.button);
         return;
     }
     const uint32_t quietMs = nowMs_ - lastInputMs_;

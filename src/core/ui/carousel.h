@@ -15,11 +15,9 @@ namespace mal {
 class Framebuffer;
 struct SpriteData;
 
-// A slot with no built screen renders the ·soon· placeholder.
 struct CarouselSlot {
     const char* label;       // full word: CAP_SLOT_LABEL + Text-only slot text
     const SpriteData* icon;  // 28x28 native icon (ASSET_ICON_*)
-    bool phase2;             // renders the ·soon· marker; routes to placeholder
     SubmenuId id;            // B destination (dispatch seam)
 };
 
@@ -52,7 +50,7 @@ struct HackerCarouselSlot {
 // The 8 Hacker-face slots in cursor order (top track 0..3, bottom 4..7).
 const HackerCarouselSlot* hackerCarouselSlots();
 
-// Draw the always-on carousel chrome: track bands, icons/text, ·soon· tags.
+// Draw the always-on carousel chrome: track bands and icons or text.
 // `cursor` < 0 is the resting state (all slots equal, no focus box). 0..7 focuses
 // that slot (box + dimmed neighbours); in IconsLabel mode the focused slot's icon
 // is swapped for its text label in place, so the label never floats over the

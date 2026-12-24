@@ -292,6 +292,24 @@ bool Game::pvpYieldsTo(const PvpFrame& theirs) const {
     return !pvp_->host;
 }
 
+// Why this device turns a challenge down, or nothing if it takes it. `crossed` marks one
+// that is meeting our own challenge to the same peer.
+std::optional<PvpDeclineReason> Game::pvpRefusal(const PvpFrame& f, bool crossed) const {
+    // A DIFFERENT session reaching a device already in a duel: that one is busy, and
+    // saying so beats letting them wait for a timeout.
+    if (pvp_ && !crossed) return PvpDeclineReason::Busy;
+    // Consent is a human on the LINK screen. Anywhere else the answer is BUSY: a
+    // challenge must not interrupt someone who is not looking for one, and outside that
+    // screen the radio may be off. A flag holder gave that consent by carrying a flag with
+    // LINK on, and is caught wherever it is.
+    if ((!f.staked() && !linkScreenOpen()) || localRadioKey() == 0)
+        return PvpDeclineReason::Busy;
+    if (!pet_.creature) return PvpDeclineReason::NoPet;
+    if (!pvpSpecPlayable(f)) return PvpDeclineReason::Mismatch;
+    if (f.staked() && !flagInviteValid(f)) return PvpDeclineReason::FlagGone;
+    return std::nullopt;
+}
+
 bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     // A RETRY of the session we are already in. The challenger repeats its INVITE until
     // someone presses a button, so these arrive the whole time the prompt is up, and
@@ -303,30 +321,8 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     // two sessions carries the duel and both devices pick the same one.
     const bool crossed = pvpPhase() == PvpPhase::Inviting && pvp_->peerKey == key;
     if (crossed && !pvpYieldsTo(f)) return false;   // ours stands; they are about to accept it
-    // A DIFFERENT session reaching a device already in a duel: that one is busy, and
-    // saying so beats letting them wait for a timeout.
-    if (pvp_ && !crossed) {
-        sendPvpDecline(mac, f.session, PvpDeclineReason::Busy);
-        return false;
-    }
-    // Consent is a human on the LINK screen. Anywhere else the answer is BUSY: a
-    // challenge must not interrupt someone who is not looking for one, and outside that
-    // screen the radio may be off. A flag holder gave that consent by carrying a flag with
-    // LINK on, and is caught wherever it is.
-    if ((!f.staked() && !linkScreenOpen()) || localRadioKey() == 0) {
-        sendPvpDecline(mac, f.session, PvpDeclineReason::Busy);
-        return false;
-    }
-    if (!pet_.creature) {
-        sendPvpDecline(mac, f.session, PvpDeclineReason::NoPet);
-        return false;
-    }
-    if (!pvpSpecPlayable(f)) {
-        sendPvpDecline(mac, f.session, PvpDeclineReason::Mismatch);
-        return false;
-    }
-    if (f.staked() && !flagInviteValid(f)) {
-        sendPvpDecline(mac, f.session, PvpDeclineReason::FlagGone);
+    if (const auto refusal = pvpRefusal(f, crossed)) {
+        sendPvpDecline(mac, f.session, *refusal);
         return false;
     }
     pvp_ = PvpSession::opened(PvpPhase::Invited, f.session, {key, mac, f.fighter.tag},
