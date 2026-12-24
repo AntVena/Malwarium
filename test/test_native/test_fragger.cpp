@@ -333,3 +333,29 @@ void test_fragger_safe_hands() {
     few.onButton(press(Button::B));
     CHECK(!few.hasAchievement(ach::kSafeHands));
 }
+
+// A played DEFRAG reads CLEANED only for a disk it left clean, and a scan pays no Bits for
+// the files caught during it: those are a defrag's.
+void test_fragger_settles_by_the_process_it_was_played_for() {
+    for (const int frag : {60, 1}) {
+        Game g{StartMode::Hatched};
+        g.model().setFragmentation(frag);
+        startDefragRun(g, ArcadeDifficulty::Easy);
+        shootFragments(g, 1);
+        crashRun(g);
+        g.onButton(press(Button::B));
+        CHECK(g.model().fragmentation() < frag);
+        CHECK(g.maintRun() && g.maintRun()->success == (g.model().fragmentation() == 0));
+        CHECK(g.maintRun() && g.maintRun()->success == (frag == 1));
+    }
+    for (const MaintKind kind : {MaintKind::Defrag, MaintKind::Av}) {
+        Game g{StartMode::Hatched};
+        g.model().setFragmentation(60);
+        startPlayedMaint(g, kind, ArcadeGameKind::Fragger, ArcadeDifficulty::Easy);
+        const int bits = g.operatorRecord().bits;
+        catchFiles(g, 3);
+        crashRun(g);
+        g.onButton(press(Button::B));
+        CHECK((g.operatorRecord().bits > bits) == (kind == MaintKind::Defrag));
+    }
+}

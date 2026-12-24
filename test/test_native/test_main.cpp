@@ -1075,6 +1075,12 @@ int g_failures = 0;
     RUN(test_chroma_endless_run_has_no_finish)    \
     RUN(test_isolation_endless_run_has_no_finish) \
     RUN(test_arcade_endless_chroma_records_a_high_score) \
+    RUN(test_every_game_saves_what_it_settled) \
+    RUN(test_the_payout_screen_shows_the_run_that_ended) \
+    RUN(test_a_score_on_the_line_wins) \
+    RUN(test_the_rules_page_holds_the_stacker) \
+    RUN(test_isolation_wins_on_the_line) \
+    RUN(test_fragger_settles_by_the_process_it_was_played_for) \
     RUN(test_arcade_high_score_survives_a_reboot) \
     RUN(test_arcade_high_score_tail_is_rollback_safe) \
     RUN(test_new_egg_line_banner_holds_until_a_press) \

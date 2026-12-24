@@ -45,6 +45,7 @@ public:
     void reset() { *this = ArcadeScreen{}; }
     // The payout screen's result, frozen when the run settles.
     void showResult(const ArcadeResult& r) { result_ = r; }
+    const ArcadeResult& result() const { return result_; }
 
     void onList(ArcadeHost& host, const ButtonEvent& ev);
     void onCabinet(ArcadeHost& host, const ButtonEvent& ev);

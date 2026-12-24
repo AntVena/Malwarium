@@ -321,3 +321,31 @@ void test_isolation_endless_run_has_no_finish() {
     CHECK(iso.dots() > kArcadeIsolationWinBytes);   // straight past the old ending
     CHECK(iso.running() && !iso.clean());
 }
+
+// ...and a run that crashes exactly on that line has won.
+void test_isolation_wins_on_the_line() {
+    const int row = arcadeGameIndexById("isolation");
+    CHECK(row >= 0);
+    bool onTheLine = false;
+    for (uint32_t seed = 1; seed < 20 && !onTheLine; ++seed) {
+        Game g{StartMode::Hatched};
+        g.seedRng(seed);
+        uint32_t t = 0;
+        g.startArcadeRun(row, ArcadeDifficulty::Medium);
+        while (g.isolation().running() && g.isolation().dots() < kArcadeIsolationWinBytes) {
+            const int turn = isoCycleTurn(g.isolation().head(), g.isolation().dir());
+            if (turn < 0) g.onButton(press(Button::A));
+            else if (turn > 0) tapC(g);
+            g.tick(t += kIsolationStepMs);
+        }
+        while (g.isolation().running()) {              // coil up until it bites itself
+            g.onButton(press(Button::A));
+            g.tick(t += kIsolationStepMs);
+        }
+        if (g.isolation().dots() != kArcadeIsolationWinBytes) continue;   // ate one more
+        onTheLine = true;
+        g.onButton(press(Button::B));
+        CHECK(g.arcadeWins(row) == 1);
+    }
+    CHECK(onTheLine);
+}

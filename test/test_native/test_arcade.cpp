@@ -381,3 +381,107 @@ void test_arcade_high_score_tail_is_rollback_safe() {
     CHECK(older.op.arcadeIds.size() == now.op.arcadeIds.size());
     CHECK(older.op.bits == now.op.bits);
 }
+
+// What a finished game settled is asked onto the medium as it settles, whichever game it was
+// and whoever was paying for it.
+void test_every_game_saves_what_it_settled() {
+    // Lose, or run out, whatever board is up. True once it is parked on its verdict.
+    const auto playOut = [](Game& g, uint32_t& t) {
+        skipHatchBrief(g);
+        const Game::Nav board = g.nav();
+        for (int i = 0; i < 4000; ++i) {
+            const bool over = board == Game::Nav::Decryption  ? !g.decryption().running()
+                            : board == Game::Nav::Isolation   ? !g.isolation().running()
+                            : board == Game::Nav::Chroma      ? !g.chroma().running()
+                            : board == Game::Nav::Stacker     ? !g.stacker().running()
+                                                              : g.eggPickResolved();
+            if (over) return true;
+            if (board == Game::Nav::Decryption || board == Game::Nav::ModalEggPick)
+                g.onButton(press(Button::B));
+            g.tick(t += kFxAnimMs);
+        }
+        return false;
+    };
+    const auto settlesOwed = [&playOut](Game& g, const char* what) {
+        uint32_t t = 0;
+        CHECK(playOut(g, t));
+        g.saveNow();
+        CHECK(!g.saveSchedule().dirty());
+        g.onButton(press(Button::B));
+        if (!g.saveSchedule().dirty()) std::printf("  %s does not ask for a save\n", what);
+        CHECK(g.saveSchedule().dirty());
+    };
+    for (const EggLineDef* line : ContentRegistry::embedded().allEggLines()) {
+        MemSaveStore store;
+        Game g(StartMode::Hatched, "paypup", &store);
+        if (line->gatedBy) g.unlockAchievement(line->gatedBy);
+        g.resetToHatch();
+        while (g.inLineSelect() &&
+               g.availableEggLines()[g.lineSelectScreen().row()] != line)
+            g.onButton(press(Button::A));
+        if (g.inLineSelect()) g.onButton(press(Button::B));
+        settlesOwed(g, line->id);
+    }
+    MemSaveStore arcade, maint;
+    Game a(StartMode::Hatched, "paypup", &arcade);
+    a.startArcadeRun(arcadeRowOf("stacker"), ArcadeDifficulty::Easy);
+    settlesOwed(a, "a cabinet");
+    Game m(StartMode::Hatched, "paypup", &maint);
+    m.model().setFragmentation(60);
+    startPlayedMaint(m, MaintKind::Av, ArcadeGameKind::Stacker);
+    settlesOwed(m, "a played scan");
+}
+
+// The payout screen is about the run that just ended, not the one before it or none.
+void test_the_payout_screen_shows_the_run_that_ended() {
+    Game g{StartMode::Hatched};
+    const int row = arcadeRowOf("chroma");
+    uint32_t t = 0;
+    for (const int passes : {3, 1}) {
+        enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
+        g.onButton(press(Button::B));
+        while (g.chroma().running() && g.chroma().passes() < passes) {
+            g.onButton(press(chromaSkinButton(g.chroma().plate())));
+            g.tick(t += kFxAnimMs);
+        }
+        g.onButton(press(chromaSkinButton((g.chroma().plate() + 1) % kChromaSkins)));
+        while (g.chroma().running()) g.tick(t += kFxAnimMs);
+        CHECK(g.chroma().passes() == passes);
+        g.onButton(press(Button::B));
+        CHECK(g.nav() == Game::Nav::ArcadeResult);
+        const ArcadeResult& r = g.arcadeScreen().result();
+        CHECK(r.cabinet == row && r.score == passes && !r.won);
+        CHECK(r.newBest == (passes == 3));
+        CHECK(r.bits == kArcadePlayBits + kArcadeScoreBits * passes / kArcadeChromaWinPasses);
+        g.onButton(press(Button::B));
+    }
+}
+
+// Reaching the win line is a win: the score that lands exactly on it counts.
+void test_a_score_on_the_line_wins() {
+    Game g{StartMode::Hatched};
+    const int row = arcadeRowOf("chroma");
+    uint32_t t = 0;
+    enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
+    g.onButton(press(Button::B));
+    while (g.chroma().running() && g.chroma().passes() < kArcadeChromaWinPasses) {
+        g.onButton(press(chromaSkinButton(g.chroma().plate())));
+        g.tick(t += kFxAnimMs);
+    }
+    g.onButton(press(chromaSkinButton((g.chroma().plate() + 1) % kChromaSkins)));
+    while (g.chroma().running()) g.tick(t += kFxAnimMs);
+    CHECK(g.chroma().passes() == kArcadeChromaWinPasses);
+    g.onButton(press(Button::B));
+    CHECK(g.arcadeWins(row) == 1);
+}
+
+// The RULES page over the stacker takes the presses: nothing is dropped underneath it.
+void test_the_rules_page_holds_the_stacker() {
+    Game g{StartMode::Hatched};
+    g.startArcadeRun(arcadeRowOf("stacker"), ArcadeDifficulty::Easy);
+    g.onButton(chordAC());
+    CHECK(g.gameBriefOpen());
+    g.onButton(press(Button::B));
+    CHECK(g.stacker().row() == 0 && g.stacker().running());
+    CHECK(g.nav() == Game::Nav::Stacker);
+}
