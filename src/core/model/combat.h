@@ -1190,6 +1190,12 @@ void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll);
 // and never pays zero. Result is at least 1.
 int wildWinXp(int baseXp, int enemyLevel, int petLevel);
 
+// The level a wild in each endless zone fights at against a pet of `petLevel`, `depth` wins
+// in: the pet's own, plus a logarithmic bonus. The scalers below stamp it on the enemy, and
+// the walk's XP readout prices a win by it. The dive's bonus waits out kDeepWebRampFreeDepth.
+int deepWebEnemyLevel(int petLevel, int depth);
+int darkWebEnemyLevel(int petLevel, int depth);
+
 // The DEEPWEB DIVE endless-zone scaler: takes an endgame (tier-3) wild `e` and scales it to
 // the PET's level, stamping `e.level = petLevel + kDeepWebEnemyLevelOffset` (parity at
 // depth 0, so wildWinXp pays full base XP). The stat points it then spends answer only the
@@ -1199,14 +1205,14 @@ int wildWinXp(int baseXp, int enemyLevel, int petLevel);
 // that flattens, so a deep streak never runs away), plus a linear point term that does not.
 // Both depth halves wait out kDeepWebRampFreeDepth. Mutates `e`; `petLevel`/`depth` clamp
 // at 0. `roll` is caller-owned (the shared Game LCG).
+void applyDeepWebScale(CombatEnemy& e, int petLevel, int depth = 0, uint32_t roll = 0);
+
 // The DARKWEB CRAWL's scaler. The terminal zone's half of what applyDeepWebScale does
 // for the dive, on its own constants (darkweb_crawl/area.h): no foothold, twice the linear
 // depth term, and the deep pool for a kit. Kept as its own function rather than a flag on
 // the dive's because the two zones are tuned against different players, and one function
 // reading two constant sets by a bool is how they drift into each other.
 void applyDarkWebScale(CombatEnemy& e, int petLevel, int depth = 0, uint32_t roll = 0);
-
-void applyDeepWebScale(CombatEnemy& e, int petLevel, int depth = 0, uint32_t roll = 0);
 
 // What a DIVE enemy knows at `depth`: two distinct ids drawn from that depth's rung
 // (deepweb_dive/area.h documents the rungs and the boss-move gate). Split out from

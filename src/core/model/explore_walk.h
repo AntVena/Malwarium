@@ -31,7 +31,7 @@ struct ExploreWalk {
     // Each event zeroes it as it opens.
     int eventBeat = 0;
     // The line under the walk's badge: what the last resolved event left behind. Wide
-    // enough for the longest line a resolver composes ("<item> - DECRYPT IN VAULT" with
+    // enough for the longest line a resolver composes ("<item> - OPEN IN VAULT (A+C)" with
     // the widest cache name); wrapped to two lines on screen.
     char flavor[48] = "";
 

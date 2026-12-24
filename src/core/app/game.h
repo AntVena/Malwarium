@@ -2638,6 +2638,7 @@ private:
     const ItemDef* rollLootEntry(const LootEntry* pool, int poolSize);
     // Draw one item from a cache pool (adds to inventory + logs); returns the def.
     const ItemDef* drawCacheItem(const LootEntry* pool, int poolSize);
+    void takeFound(const ItemDef& d);   // one found item into the inventory, and logged
     // The cache-yield reveal: B/C dismisses back to the ITEMS list.
     // The bulk-yield reveal: A scrolls the tally if it overflows the window, B/C
     // dismisses back to the VAULT list (Nav::Submenu. Mirrors onCacheYield).

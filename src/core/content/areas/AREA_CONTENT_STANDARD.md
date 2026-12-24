@@ -32,7 +32,7 @@ banner, its signature boss's threat-move rider
 beating it teaches; see *The guardian* below), its storefronts (`shop` and `modShop`, each
 an `AreaStorefrontDef`: a name and its listings, each with a restock count and the price
 charged), and its mod-loot pool. `expl_screen.cpp` (the EXPL list UI), `combat_factory.cpp`
-(boss composition), `game_explore.cpp` (mod-loot rolls) and `game_shop.cpp` (the shop event)
+(boss composition), `game_loot.cpp` (mod-loot rolls) and `game_shop.cpp` (the shop event)
 all read an area through `mal::area(idx)` rather than owning any of this data
 themselves.
 

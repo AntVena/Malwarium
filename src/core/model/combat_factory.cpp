@@ -590,15 +590,35 @@ std::vector<const char*> deepWebMoveIds(int depth, uint32_t roll) {
     return out;
 }
 
+namespace {
+// The dive's FOOTHOLD: the first kDeepWebRampFreeDepth wins do not push the enemy up at
+// all, so a dive opens as a flat parity fight and stays one long enough to be worth arming.
+// Subtracted from depth before the curve, so past the foothold the curve starts at its
+// beginning.
+int deepWebRampDepth(int depth) {
+    return depth > kDeepWebRampFreeDepth ? depth - kDeepWebRampFreeDepth : 0;
+}
+}  // namespace
+
+int deepWebEnemyLevel(int petLevel, int depth) {
+    return petLevel + kDeepWebEnemyLevelOffset +
+           kDeepWebDepthLevelPerLog2 * floorLog2(deepWebRampDepth(depth) + 1);
+}
+
+int darkWebEnemyLevel(int petLevel, int depth) {
+    // No foothold term: the pet that gets here cleared the whole ladder, and a flat stretch
+    // to stand on is what a farm gives you.
+    return petLevel + kDarkWebEnemyLevelOffset +
+           kDarkWebDepthLevelPerLog2 * floorLog2((depth > 0 ? depth : 0) + 1);
+}
+
 void applyDarkWebScale(CombatEnemy& e, int petLevel, int depth, uint32_t roll) {
     if (petLevel < 0) petLevel = 0;
     if (depth < 0) depth = 0;
-    // Same shape as the dive's below, on the crawl's own constants. No foothold term at
-    // all: the pet that gets here cleared the whole ladder, and a flat stretch to stand on
-    // is what a farm gives you, not what the end of the map does.
-    const int effLevel = petLevel + kDarkWebDepthLevelPerLog2 * floorLog2(depth + 1);
-    e.level = effLevel + kDarkWebEnemyLevelOffset;
+    // Same shape as the dive's below, on the crawl's own constants.
+    e.level = darkWebEnemyLevel(petLevel, depth);
     e.hasLevel = true;
+    const int effLevel = e.level - kDarkWebEnemyLevelOffset;
     const int surplus = effLevel > kEndlessParLevel ? effLevel - kEndlessParLevel : 0;
     const int budget = surplus * kDarkWebBudgetPct / 100 + depth / kDarkWebDepthPointsPerN;
     int points[kLevelStatCount] = {0, 0, 0, 0};
@@ -624,16 +644,12 @@ void applyDeepWebScale(CombatEnemy& e, int petLevel, int depth, uint32_t roll) {
     // but pushing deeper gradually punches the pet up (wildWinXp's diff bonus, since
     // enemyLevel now exceeds petLevel) and thickens Health/speed to match, without an
     // endless zone runaway-scaling (floorLog2 flattens the curve at deep streaks).
-    // The FOOTHOLD: the first kDeepWebRampFreeDepth wins do not push the enemy up at all,
-    // so a dive opens as a flat parity fight and stays one long enough to be worth
-    // arming. Subtracted from depth before the curve rather than clamped after it, so the
-    // ramp past the foothold is the same shape it always was, just started later.
-    const int rampDepth = depth > kDeepWebRampFreeDepth ? depth - kDeepWebRampFreeDepth : 0;
-    const int effLevel = petLevel + kDeepWebDepthLevelPerLog2 * floorLog2(rampDepth + 1);
     // The isWild challenge buff still applies in makeEnemyCombatant. The Bits payout is
     // keyed on diffPips and ignores this scale; see deepWebDepthBitsPct.
-    e.level = effLevel + kDeepWebEnemyLevelOffset;
+    e.level = deepWebEnemyLevel(petLevel, depth);
     e.hasLevel = true;
+    const int rampDepth = deepWebRampDepth(depth);
+    const int effLevel = e.level - kDeepWebEnemyLevelOffset;
 
     // A budget of points, spent at random: the same shape a pet's own growth takes (one
     // point per level into one of four stats, game_combat.cpp's addCombatXp), so a dive

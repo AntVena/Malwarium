@@ -5,48 +5,15 @@
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"
 #include "core/content/areas/darkweb_crawl/area.h"
-#include "core/content/areas/deepweb_dive/area.h"
 #include "core/content/content_tables.h"
-#include "core/content/items/pools.h"
 #include "core/ui/expl_screen.h"
 #include "core/model/lcg.h"
+#include "core/model/weighted_pick.h"
 
 namespace mal {
 
 // EXPL / Explore-mode --------------------------------------------
 
-// The durable flag blocks flattened for the shared expl_screen row helpers
-// (row-major [area*kExplSubAreas+sub]). Small stack copies: the caller reads them
-// once per press or frame and never keeps the pointer.
-namespace {
-
-// Per-area MOD loot tables ------------------------------------
-// Each explore area (+ the endless DeepWeb) has its own mod pool (owned by that
-// area's own AreaDef under src/core/content/areas/); a milestone drop (sub/area
-// boss clear, DeepWeb win, Epic cache) rolls one id from it, weighted by each
-// mod's RARITY (kModRarityWeight). The mod ids' powerTier (defs.h) mirrors the
-// area tier (1/2/3/4): a calibration test asserts nothing early out-powers a
-// late mod.
-struct AreaModTable { const char* const* ids; int count; };
-
-// The table for `areaIdx` (0..kExplSectors-1 or kDeepWebSector). Out-of-range →
-// empty (mal::area()'s own clamp-to-0 fallback would silently hand back area 0's
-// pool instead, which is wrong here, so this bounds-checks first).
-AreaModTable areaModTable(int areaIdx) {
-    if (areaIdx == kDeepWebSector) return {kAreaModsDeepWeb, kAreaModsDeepWebCount};
-    if (areaIdx == kDarkWebSector) return {kAreaModsDarkWeb, kAreaModsDarkWebCount};
-    if (areaIdx < 0 || areaIdx >= kAreaCount) return {nullptr, 0};
-    const AreaDef& a = area(areaIdx);
-    return {a.modPoolIds, a.modPoolCount};
-}
-
-int modRarityWeight(const ContentRegistry& reg, const char* id) {
-    const ModDef* m = reg.mod(id);
-    if (!m) return 0;
-    const int r = static_cast<int>(m->rarity);
-    return (r >= 0 && r < 4) ? kModRarityWeight[r] : 0;
-}
-}  // namespace
 bool Game::areaBossReady(int area) const {
     if (area < 0 || area >= kExplSectors) return false;
     if (!explSectorOpen(area, op_.world.sectorCleared) || op_.world.sectorCleared[area])
@@ -238,27 +205,14 @@ int Game::exploreXpEfficiencyPct() const {
     // back to 100% against itself.
     const int base = kWildWinXpReward;
     const int zoneBase = wildWinXpBase(walk_.sector);
-    // The rung's enemy level. A ladder sub-area's is its band's level for this pet
-    // (applyLevelBand); an endless zone's is the pet's own plus the logarithmic
-    // depth bonus the streak has earned (applyDeepWebScale / applyDarkWebScale), which is
-    // why a deep run reads well over 100% and a shallow re-farm well under it.
-    int enemyLevel;
     // Keyed off the armed sector's IDENTITY rather than inDeepWebDive(), so a walk that
     // has since been stopped still reads as the zone it was aimed at instead of decoding
     // the dive's one-past-the-ladder index as a ladder rung.
+    int enemyLevel;
     if (walk_.sector == kDeepWebSector) {
-        // The dive's FOOTHOLD is part of its curve: inside it every dive is the same
-        // parity fight, so the readout has to wait it out exactly as applyDeepWebScale
-        // does or it advertises a ramp the walk is not paying yet.
-        const int rampDepth = walk_.streak > kDeepWebRampFreeDepth
-                            ? walk_.streak - kDeepWebRampFreeDepth : 0;
-        enemyLevel = pet_.level + kDeepWebEnemyLevelOffset +
-                     kDeepWebDepthLevelPerLog2 * floorLog2(rampDepth + 1);
+        enemyLevel = deepWebEnemyLevel(pet_.level, walk_.streak);
     } else if (walk_.sector == kDarkWebSector) {
-        // ...and the crawl's has no foothold to wait out (applyDarkWebScale), so its
-        // streak rides the curve from the first win.
-        enemyLevel = pet_.level + kDarkWebEnemyLevelOffset +
-                     kDarkWebDepthLevelPerLog2 * floorLog2(walk_.streak + 1);
+        enemyLevel = darkWebEnemyLevel(pet_.level, walk_.streak);
     } else {
         const int a = walk_.sector < 0 ? 0
                     : walk_.sector >= kExplSectors ? kExplSectors - 1 : walk_.sector;
@@ -392,23 +346,13 @@ void Game::resolveCacheEvent() {
     // findWeight, so a cache that is only ever GRANTED (an achievement's Commendation
     // Cache, weight 0) never turns up here. Adding a findable one takes only a row.
     // The player opens whatever drops later, from the VAULT.
-    int total = 0;
-    for (const ItemDef* it : registry_.allItems())
-        if (it->use == ItemDef::Use::OpenContainer) total += it->cache.findWeight;
-    if (total <= 0) return;                       // nothing findable: no cache event
-    lcgAdvance(rng_);
-    int roll = static_cast<int>((rng_ >> 16) % static_cast<unsigned>(total));
-    const ItemDef* d = nullptr;
-    for (const ItemDef* it : registry_.allItems()) {
-        if (it->use != ItemDef::Use::OpenContainer || it->cache.findWeight <= 0) continue;
-        if (roll < it->cache.findWeight) { d = it; break; }
-        roll -= it->cache.findWeight;
-    }
-    if (!d) return;
-    inventory_.add(d->id, 1);
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "FOUND %s", d->displayName);
-    log_.push(LogEventType::ItemGained, buf);
+    const std::vector<const ItemDef*> all = registry_.allItems();
+    const int hit = weightedPick(rng_, static_cast<int>(all.size()), [&all](int i) {
+        return all[i]->use == ItemDef::Use::OpenContainer ? all[i]->cache.findWeight : 0;
+    });
+    if (hit < 0) return;                          // nothing findable: no cache event
+    const ItemDef* d = all[hit];
+    takeFound(*d);
     ++away_.caches;
     // The VAULT, not ITEMS: a sealed cache is opened from the Hacker face, and pet-side
     // ITEMS refuses one with this exact sentence (itemUsable's "OPEN IN VAULT (A+C)").
@@ -430,10 +374,7 @@ void Game::resolveKeyItemEvent() {
     if (pool.empty()) return;
     lcgAdvance(rng_);
     const ItemDef& d = *pool[(rng_ >> 16) % pool.size()];
-    inventory_.add(d.id, 1);
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "FOUND %s", d.displayName);
-    log_.push(LogEventType::ItemGained, buf);
+    takeFound(d);
     std::snprintf(walk_.flavor, sizeof(walk_.flavor), "%s - SHORTCUT (A+C)",
                   d.displayName);
     markSaveDirty();
@@ -443,85 +384,6 @@ void Game::resolveLootEvent() {
     // A loot-cache event resolves IN PLACE (no sub-activity), then
     // explore-mode keeps stepping.
     grantLootReward(walk_.flavor, sizeof(walk_.flavor));
-}
-
-void Game::grantLootReward(char* outFlavor, size_t outFlavorSize) {
-    // The shared reward-pool draw: flat Bits + a chance of one item.
-    // Full drop tables are a later content pass; this seeds the mechanic.
-    // Reused by the loot-cache event and the Wi-Fi sleeping-guardian/open-cache
-    // sub-outcomes ("no new ones," same pool, same log path).
-    const int bits = applyCacheBitsBonus(kLootBitsReward);   // Enhanced DataMining
-    op_.bits += bits;
-    const bool dropItem = rollD100() < kLootItemChancePct;
-    if (dropItem) {
-        // Weighted through the same draw a container uses (Game::drawCacheItem), so a
-        // staple that is common in the caches is common on the walk too.
-        drawCacheItem(kLootPool, kLootPoolCount);
-        std::snprintf(outFlavor, outFlavorSize, "+%d BITS + ITEM", bits);
-    } else {
-        log_.push(LogEventType::ItemGained, "+BITS FROM CACHE");
-        std::snprintf(outFlavor, outFlavorSize, "+%d BITS", bits);
-    }
-    markSaveDirty();
-}
-
-// MODS earn path ----------------------------------------------
-
-const char* Game::rollAreaModId(int area) {
-    // Rarity-weighted draw from the area's mod loot table (rarer = scarcer). Advances
-    // the shared LCG so the pick stays deterministic under a fixed seed.
-    const AreaModTable t = areaModTable(area);
-    if (!t.ids || t.count <= 0) return nullptr;
-    int total = 0;
-    for (int i = 0; i < t.count; ++i) total += modRarityWeight(registry_, t.ids[i]);
-    if (total <= 0) return nullptr;
-    lcgAdvance(rng_);
-    int roll = static_cast<int>((rng_ >> 16) % static_cast<unsigned>(total));
-    for (int i = 0; i < t.count; ++i) {
-        const int w = modRarityWeight(registry_, t.ids[i]);
-        if (roll < w) return t.ids[i];
-        roll -= w;
-    }
-    return t.ids[t.count - 1];
-}
-
-const char* Game::rollAnyModId() {
-    // Global rarity-weighted draw across EVERY mod: the Epic sealed-cache jackpot (it
-    // can surface even a tier-4 mod, gated only by the rolled equip level).
-    const std::vector<const ModDef*> all = registry_.allMods();
-    int total = 0;
-    for (const ModDef* m : all) {
-        const int r = static_cast<int>(m->rarity);
-        if (r >= 0 && r < 4) total += kModRarityWeight[r];
-    }
-    if (total <= 0) return nullptr;
-    lcgAdvance(rng_);
-    int roll = static_cast<int>((rng_ >> 16) % static_cast<unsigned>(total));
-    for (const ModDef* m : all) {
-        const int r = static_cast<int>(m->rarity);
-        const int w = (r >= 0 && r < 4) ? kModRarityWeight[r] : 0;
-        if (roll < w) return m->id;
-        roll -= w;
-    }
-    return all.empty() ? nullptr : all.back()->id;
-}
-
-void Game::grantMod(const char* id) {
-    if (!id) return;
-    const ModDef* m = registry_.mod(id);
-    if (!m) return;
-    char buf[kSaveTextCap];
-    // A pool already holding modStorageCap() of this mod takes no more. The drop is
-    // reported, because a milestone reward that vanishes silently looks like a bug. The
-    // line names the Rig Shop row that would have kept it.
-    if (!op_.modPool.grant(id, modStorageCap())) {
-        std::snprintf(buf, sizeof(buf), "%s: NO ROOM", m->displayName);
-        log_.push(LogEventType::ItemGained, buf);
-        return;
-    }
-    std::snprintf(buf, sizeof(buf), "MOD %s L%d", m->displayName, modEquipLevel(*m));
-    log_.push(LogEventType::ItemGained, buf);
-    markSaveDirty();
 }
 
 }  // namespace mal

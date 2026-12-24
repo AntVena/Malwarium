@@ -1,7 +1,7 @@
 // pools.h: the reward pools the item table's caches and the walk's loot event draw from.
 //
 // The item sets a container draws from, and the one the walk's own loot-cache event
-// pays out of (kLootPool, read by game_explore). Pools live beside the rows they name,
+// pays out of (kLootPool, read by game_loot). Pools live beside the rows they name,
 // so a cache's whole definition (purse, draw count, pool, find weight) reads off one
 // place: its own row's CacheDef.
 //

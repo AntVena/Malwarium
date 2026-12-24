@@ -3,51 +3,8 @@
 #include <cstdio>
 #include <cstring>
 
-#include "core/content/content_themes.h"
-#include "core/model/lcg.h"
 
 namespace mal {
-
-const ItemDef* Game::rollLootEntry(const LootEntry* pool, int poolSize) {
-    // The one weighted walk over a loot pool, shared by every container's payout and
-    // by the walk's own loot-cache event. Each row draws at its LootEntry::weight if it
-    // names one, else at the item's own itemDropWeight() (which falls back to rarity),
-    // so a pool stays a bare id list until an entry genuinely needs to differ. Advances
-    // the shared LCG, so a draw stays deterministic under a fixed seed.
-    if (!pool || poolSize <= 0) return nullptr;
-    auto weightOf = [this](const LootEntry& e) {
-        // A PALETTE CHIP is a permanent unlock rather than a stack, so a second copy is
-        // worth nothing at all: once its set is in, the chip leaves the pool instead of
-        // costing a draw that could have been a prize (content_themes.h).
-        if (const ThemeDef* t = themeForChip(e.id))
-            if (t->earnedById && hasCollectedItem(t->earnedById)) return 0;
-        if (e.weight > 0) return e.weight;
-        const ItemDef* d = registry_.item(e.id);
-        return d ? itemDropWeight(*d) : 0;
-    };
-    int total = 0;
-    for (int i = 0; i < poolSize; ++i) total += weightOf(pool[i]);
-    if (total <= 0) return nullptr;
-    lcgAdvance(rng_);
-    int roll = static_cast<int>((rng_ >> 16) % static_cast<unsigned>(total));
-    const LootEntry* hit = &pool[poolSize - 1];
-    for (int i = 0; i < poolSize; ++i) {
-        const int w = weightOf(pool[i]);
-        if (roll < w) { hit = &pool[i]; break; }
-        roll -= w;
-    }
-    return registry_.item(hit->id);
-}
-
-const ItemDef* Game::drawCacheItem(const LootEntry* pool, int poolSize) {
-    const ItemDef* d = rollLootEntry(pool, poolSize);
-    if (!d) return nullptr;
-    inventory_.add(d->id, 1);
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "FOUND %s", d->displayName);
-    log_.push(LogEventType::ItemGained, buf);
-    return d;
-}
 
 void Game::grantCacheReward(const ItemDef& d, int& bitsOut, const ItemDef** itemsOut,
                             int& itemCountOut, int maxItems) {

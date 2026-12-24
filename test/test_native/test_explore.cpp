@@ -5,6 +5,8 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include "core/model/weighted_pick.h"
+
 // battle fatigue is a per-fight FRAGMENTATION tax (no separate meter).
 //   (1) hands-off auto-explore PAUSES once frag hits the danger gate, and resumes once
 //       a defrag drops it back below (the mode stays armed throughout);
@@ -2212,4 +2214,36 @@ void test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends() {
     g.onButton(press(Button::B));
     CHECK(g.gauntlet() == nullptr);
     CHECK(!g.exploreActive() && !g.sectorCleared(area));
+}
+
+// The walk's XP readout and the enemy a fight builds read one level per endless zone.
+void test_endless_enemy_level_is_the_one_fought() {
+    for (int depth : {0, 1, kDeepWebRampFreeDepth, kDeepWebRampFreeDepth + 7, 200}) {
+        CombatEnemy dive = wildMalbeast(3, 0), crawl = wildMalbeast(3, 0);
+        applyDeepWebScale(dive, 30, depth);
+        applyDarkWebScale(crawl, 30, depth);
+        CHECK(dive.level == deepWebEnemyLevel(30, depth));
+        CHECK(crawl.level == darkWebEnemyLevel(30, depth));
+    }
+    CHECK(deepWebEnemyLevel(30, kDeepWebRampFreeDepth) == deepWebEnemyLevel(30, 0));
+    CHECK(darkWebEnemyLevel(30, 1) > darkWebEnemyLevel(30, 0));
+}
+
+// The one weighted draw: a weightless row never comes up, every weighted one does in its
+// proportion, and a pool with nothing to draw leaves the seed where it was.
+void test_weighted_pick_draws_by_weight() {
+    const int weights[] = {0, 30, 0, 10, 0};
+    int hits[5] = {};
+    uint32_t rng = 7;
+    for (int i = 0; i < 4000; ++i) {
+        const int at = weightedPick(rng, 5, [&](int r) { return weights[r]; });
+        CHECK(at >= 0 && at < 5);
+        ++hits[at];
+    }
+    CHECK(hits[0] == 0 && hits[2] == 0 && hits[4] == 0);
+    CHECK(hits[1] > 2800 && hits[1] < 3200);
+    const uint32_t before = rng;
+    CHECK(weightedPick(rng, 5, [](int) { return 0; }) == -1);
+    CHECK(weightedPick(rng, 0, [](int) { return 1; }) == -1);
+    CHECK(rng == before);
 }
