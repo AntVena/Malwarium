@@ -543,14 +543,14 @@ const ModDef kMods[] = {
      "Nothing negotiates with a wall: raises DEF by {mag} ({magBonus} for "
      "Ransomware).", false,
      ItemDef::Rarity::Epic, 6, 63, ModEffect::Defense, 61, 0, "ransomware", 56},
-    {/*wire=*/82, "spoof_relay", "Spoof Relay", "+PWR",
+    {/*wire=*/82, "spoof_relay", "Spoof Relay", "+POW",
      "It answers in somebody else's name: attack power +{mag}% ({magBonus}% for "
      "Phishing).", false,
      ItemDef::Rarity::Epic, 6, 65, ModEffect::PowerPct, 26, 0, "phishing", 18},
     {/*wire=*/83, "fork_farm", "Fork Farm", "+HP",
      "Room for one more of everything: +{mag} max Health ({magBonus} for Worm).", false,
      ItemDef::Rarity::Epic, 6, 67, ModEffect::MaxHealth, 60, 0, "worm", 30},
-    {/*wire=*/84, "false_flag", "False Flag", "1-SHOT",
+    {/*wire=*/84, "false_flag", "False Flag", "1ST-CUT",
      "The first hit lands on somebody who was never there: cuts it {mag}% ({magBonus}% "
      "for Trojan).", false,
      ItemDef::Rarity::Epic, 6, 69, ModEffect::FirstHitCutPct, 72, 0, "trojan", 18},

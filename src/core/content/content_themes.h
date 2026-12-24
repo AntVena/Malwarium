@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 
 namespace mal {
 
@@ -90,13 +91,10 @@ inline constexpr int kThemeCount = sizeof(kThemes) / sizeof(kThemes[0]);
 // stops being loot once its set is unlocked, and both of those start here.
 inline const ThemeDef* themeForChip(const char* itemId) {
     if (!itemId) return nullptr;
-    for (const ThemeDef& t : kThemes) {
-        if (t.source != ThemeSource::Chip || !t.earnedById) continue;
-        const char* a = t.earnedById;
-        const char* b = itemId;
-        while (*a && *a == *b) { ++a; ++b; }
-        if (!*a && !*b) return &t;
-    }
+    for (const ThemeDef& t : kThemes)
+        if (t.source == ThemeSource::Chip && t.earnedById &&
+            std::strcmp(t.earnedById, itemId) == 0)
+            return &t;
     return nullptr;
 }
 

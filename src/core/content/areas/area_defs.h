@@ -27,6 +27,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 
 #include "core/content/areas/endless_zone.h"
 #include "core/content/defs.h"  // LootEntry: an area's wild-win drop table
@@ -368,12 +369,8 @@ struct AreaLootTable { const LootEntry* rows; int count; };
 // of five, called from unlock gates rather than from a draw loop.
 inline int areaIndexById(const char* id) {
     if (!id) return -1;
-    for (int i = 0; i < kAreaCount; ++i) {
-        const char* a = kAreaList[i]->id;
-        const char* b = id;
-        while (*a && *a == *b) { ++a; ++b; }
-        if (*a == *b) return i;
-    }
+    for (int i = 0; i < kAreaCount; ++i)
+        if (std::strcmp(kAreaList[i]->id, id) == 0) return i;
     return -1;
 }
 

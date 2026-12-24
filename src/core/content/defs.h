@@ -1123,6 +1123,22 @@ struct MoveDef {
 // Whether `m` rolls its cast out of a pool instead of being one (MoveDef::drawLineA).
 inline bool moveIsWildcard(const MoveDef& m) { return m.drawLineA || m.drawLineB; }
 
+// The fields every named-shape row below states: a one-turn move of `line` (null for the
+// generic pool). Each shape adds only what makes it that shape.
+constexpr MoveDef moveRow(const char* id, const char* displayName, MoveKind kind, int power,
+                          const char* effect, Stage minStage, const char* line = nullptr) {
+    MoveDef m{};
+    m.id = id;
+    m.displayName = displayName;
+    m.kind = kind;
+    m.power = power;
+    m.channelTurns = 1;
+    m.effect = effect;
+    m.minStage = minStage;
+    m.line = line;
+    return m;
+}
+
 // A PURE BRACE row: it mitigates and does nothing else, so the only fields that vary
 // across the eleven of them are power, the stage they unlock at, and the tempo they hand
 // back. Spelled out positionally each row would carry twenty-three zeros between minStage
@@ -1132,14 +1148,7 @@ inline bool moveIsWildcard(const MoveDef& m) { return m.drawLineA || m.drawLineB
 // because for those the intermediate fields are the point.
 constexpr MoveDef braceRow(const char* id, const char* displayName, int power,
                            const char* effect, Stage minStage, int speedRefundPct) {
-    MoveDef m{};
-    m.id = id;
-    m.displayName = displayName;
-    m.kind = MoveKind::Defend;
-    m.power = power;
-    m.channelTurns = 1;
-    m.effect = effect;
-    m.minStage = minStage;
+    MoveDef m = moveRow(id, displayName, MoveKind::Defend, power, effect, minStage);
     m.speedRefundPct = speedRefundPct;
     return m;
 }
@@ -1151,15 +1160,7 @@ constexpr MoveDef braceRow(const char* id, const char* displayName, int power,
 constexpr MoveDef poolRow(const char* id, const char* displayName, int power,
                           const char* effect, Stage minStage, int retaliateDot,
                           int retaliateTurns) {
-    MoveDef m{};
-    m.id = id;
-    m.displayName = displayName;
-    m.kind = MoveKind::Defend;
-    m.power = power;
-    m.channelTurns = 1;
-    m.effect = effect;
-    m.minStage = minStage;
-    m.line = "phishing";
+    MoveDef m = moveRow(id, displayName, MoveKind::Defend, power, effect, minStage, "phishing");
     m.shieldPool = 1;
     m.poolRetaliateDot = retaliateDot;
     m.poolRetaliateTurns = retaliateTurns;
@@ -1174,14 +1175,7 @@ constexpr MoveDef poolRow(const char* id, const char* displayName, int power,
 constexpr MoveDef severRow(const char* id, const char* displayName, int power,
                            const char* effect, Stage minStage, int scrambleTurns,
                            int armorPiercePct = 0, int lockTurns = 0) {
-    MoveDef m{};
-    m.id = id;
-    m.displayName = displayName;
-    m.kind = MoveKind::Attack;
-    m.power = power;
-    m.channelTurns = 1;
-    m.effect = effect;
-    m.minStage = minStage;
+    MoveDef m = moveRow(id, displayName, MoveKind::Attack, power, effect, minStage);
     m.armorPiercePct = armorPiercePct;
     m.lockTurns = lockTurns;
     m.scrambleTurns = scrambleTurns;
@@ -1194,15 +1188,7 @@ constexpr MoveDef severRow(const char* id, const char* displayName, int power,
 constexpr MoveDef lockoutRow(const char* id, const char* displayName, int power,
                              const char* effect, Stage minStage, int stackPowerPct,
                              int stackPowerCap, int armorPiercePct, int ransomCashPct) {
-    MoveDef m{};
-    m.id = id;
-    m.displayName = displayName;
-    m.kind = MoveKind::Attack;
-    m.power = power;
-    m.channelTurns = 1;
-    m.effect = effect;
-    m.minStage = minStage;
-    m.line = "ransomware";
+    MoveDef m = moveRow(id, displayName, MoveKind::Attack, power, effect, minStage, "ransomware");
     m.stackPowerPct = stackPowerPct;
     m.stackPowerCap = stackPowerCap;
     m.armorPiercePct = armorPiercePct;
@@ -1216,15 +1202,7 @@ constexpr MoveDef lockoutRow(const char* id, const char* displayName, int power,
 constexpr MoveDef cipherRow(const char* id, const char* displayName, int power,
                             const char* effect, Stage minStage, int stackDefensePct,
                             int stackDefenseCap, int ransomCashPct) {
-    MoveDef m{};
-    m.id = id;
-    m.displayName = displayName;
-    m.kind = MoveKind::Defend;
-    m.power = power;
-    m.channelTurns = 1;
-    m.effect = effect;
-    m.minStage = minStage;
-    m.line = "ransomware";
+    MoveDef m = moveRow(id, displayName, MoveKind::Defend, power, effect, minStage, "ransomware");
     m.stackDefensePct = stackDefensePct;
     m.stackDefenseCap = stackDefenseCap;
     m.armsRansom = true;
@@ -1239,15 +1217,7 @@ constexpr MoveDef cipherRow(const char* id, const char* displayName, int power,
 constexpr MoveDef riderRow(const char* id, const char* displayName, const char* effect,
                            Stage minStage, const char* line, int lockTurns, int dotDamage,
                            int dotTurns, bool armsRansom = false) {
-    MoveDef m{};
-    m.id = id;
-    m.displayName = displayName;
-    m.kind = MoveKind::Attack;
-    m.power = 0;
-    m.channelTurns = 1;
-    m.effect = effect;
-    m.minStage = minStage;
-    m.line = line;
+    MoveDef m = moveRow(id, displayName, MoveKind::Attack, 0, effect, minStage, line);
     m.lockTurns = lockTurns;
     m.dotDamage = dotDamage;
     m.dotTurns = dotTurns;
@@ -1268,15 +1238,7 @@ inline bool moveIsPureRider(const MoveDef& m) {
 constexpr MoveDef wildRow(const char* id, const char* displayName, MoveKind kind,
                           const char* effect, Stage minStage, const char* drawA,
                           const char* drawB) {
-    MoveDef m{};
-    m.id = id;
-    m.displayName = displayName;
-    m.kind = kind;
-    m.power = 0;
-    m.channelTurns = 1;
-    m.effect = effect;
-    m.minStage = minStage;
-    m.line = "metamorphic";
+    MoveDef m = moveRow(id, displayName, kind, 0, effect, minStage, "metamorphic");
     m.drawLineA = drawA;
     m.drawLineB = drawB;
     return m;

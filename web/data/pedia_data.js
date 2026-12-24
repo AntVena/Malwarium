@@ -5828,7 +5828,7 @@ window.PEDIA_DATA = {
     {
       "id": "spoof_relay",
       "name": "Spoof Relay",
-      "tag": "+PWR",
+      "tag": "+POW",
       "rarity": "EPIC",
       "tier": 6,
       "equipLevel": 65,
@@ -5854,7 +5854,7 @@ window.PEDIA_DATA = {
     {
       "id": "false_flag",
       "name": "False Flag",
-      "tag": "1-SHOT",
+      "tag": "1ST-CUT",
       "rarity": "EPIC",
       "tier": 6,
       "equipLevel": 69,
@@ -8881,21 +8881,21 @@ window.PEDIA_DATA = {
     {
       "key": "CAB_STACKER_10",
       "name": "Block Party",
-      "trigger": "Clear the STACKER cabinet 10 times in the GAMES arcade.",
+      "trigger": "Clear the FIREWALL cabinet 10 times in the GAMES arcade.",
       "icon": "assets/icons/ICON_ACH_CAB_STACKER_10.png",
       "goal": 10
     },
     {
       "key": "CAB_STACKER_50",
       "name": "Clean Sweep",
-      "trigger": "Clear the STACKER cabinet 50 times in the GAMES arcade.",
+      "trigger": "Clear the FIREWALL cabinet 50 times in the GAMES arcade.",
       "icon": "assets/icons/ICON_ACH_CAB_STACKER_50.png",
       "goal": 50
     },
     {
       "key": "CAB_STACKER_250",
       "name": "Tower Architect",
-      "trigger": "Clear the STACKER cabinet 250 times in the GAMES arcade.",
+      "trigger": "Clear the FIREWALL cabinet 250 times in the GAMES arcade.",
       "icon": "assets/icons/ICON_ACH_CAB_STACKER_250.png",
       "goal": 250
     },
