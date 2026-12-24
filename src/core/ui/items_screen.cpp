@@ -264,7 +264,7 @@ void appendGrouped(std::vector<InvRow>& rows, const ContentRegistry& reg,
 
 bool inventoryHoldsMeal(const ContentRegistry& reg, const Inventory& inv) {
     for (const Inventory::Stack& s : inv.stacks()) {
-        const ItemDef* d = s.qty > 0 ? reg.item(s.id) : nullptr;
+        const ItemDef* d = reg.item(s.id);
         if (d && isMeal(*d)) return true;
     }
     return false;
@@ -278,7 +278,7 @@ std::vector<InvRow> buildInventoryRows(const ContentRegistry& reg,
     std::vector<OwnedStack> owned;
     bool holdsMeal = false;
     for (const Inventory::Stack& s : inv.stacks()) {
-        const ItemDef* d = s.qty > 0 ? reg.item(s.id) : nullptr;
+        const ItemDef* d = reg.item(s.id);
         if (!d) continue;
         holdsMeal = holdsMeal || isMeal(*d);
         if (listShows(filter, *d)) owned.push_back({d, s.qty, groupKey(*d, order)});

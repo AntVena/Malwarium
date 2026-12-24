@@ -36,6 +36,7 @@ bool Inventory::remove(const char* id, int n) {
     Stack* s = find(id);
     if (!s || s->qty < n) return false;
     s->qty -= n;
+    if (s->qty == 0) stacks_.erase(stacks_.begin() + (s - stacks_.data()));
     stamp_ = freshStamp();
     return true;
 }

@@ -21,7 +21,6 @@ std::vector<const ItemDef*> Game::usableHeldItems() const {
     // Inventory order, so the rows are stable while a list is open and testable.
     std::vector<const ItemDef*> out;
     for (const auto& s : player_.bag.stacks()) {
-        if (s.qty <= 0) continue;
         const ItemDef* d = registry_.item(s.id);
         if (d && !itemGate(*d, ItemUseFrom::Bag)) out.push_back(d);
     }

@@ -23,7 +23,8 @@ public:
     bool has(const char* id) const { return count(id) > 0; }
 
     void add(const char* id, int n = 1);
-    // Remove up to `n`; returns true if the full amount was removed.
+    // Take exactly `n`, or nothing: false when fewer are held. The last one takes its stack
+    // with it, so an id from stacks() is always one that is held.
     bool remove(const char* id, int n = 1);
 
     const std::vector<Stack>& stacks() const { return stacks_; }

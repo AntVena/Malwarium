@@ -701,6 +701,19 @@ void test_ghost_also_clears_through_a_successful_av_scan() {
     CHECK(!g.hasAchievement(ach::kAirGapped));
 }
 
+// The last of a perishable is gone once eaten: there is none left to spoil, so no feeding
+// after it turns up a spoiled one.
+void test_a_finished_perishable_cannot_spoil() {
+    Game g(StartMode::Hatched, "paypup");
+    g.inventory().add("fresh_macrol", 1);
+    g.inventory().remove("fresh_macrol", 1);
+    for (int i = 0; i < 200; ++i) {
+        g.inventory().add("dyno_nuggets", 1);
+        useItem(g, "dyno_nuggets");
+    }
+    CHECK(g.inventory().count("spoiled_macrol") == 0);
+}
+
 // Spoilage: a perishable held through a feeding turns into its `spoilsInto` row, and the
 // conversion is one-for-one. A stack that rots must not lose or gain count, which is the
 // failure a percentage roll would otherwise hide behind "unlucky".

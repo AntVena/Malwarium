@@ -1074,6 +1074,7 @@ int g_failures = 0;
     RUN(test_replication_ghost_never_raised_off_the_worm_line) \
     RUN(test_unlinkguine_cures_the_ghost_and_unlocks) \
     RUN(test_ghost_also_clears_through_a_successful_av_scan) \
+    RUN(test_a_finished_perishable_cannot_spoil) \
     RUN(test_perishable_food_spoils_on_a_feeding) \
     RUN(test_icon_tint_and_theme_indirection) \
     RUN(test_full_pedia_achievement_reads_the_raised_tally) \

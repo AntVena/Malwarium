@@ -222,7 +222,6 @@ std::vector<const ItemDef*> Game::heldWarpKeys() const {
     // picker rows are stable/testable. A key = an ItemDef whose walkWarp != None.
     std::vector<const ItemDef*> out;
     for (const auto& s : player_.bag.stacks()) {
-        if (s.qty <= 0) continue;
         const ItemDef* d = registry_.item(s.id);
         if (d && d->walkWarp != ItemDef::WalkWarp::None) out.push_back(d);
     }

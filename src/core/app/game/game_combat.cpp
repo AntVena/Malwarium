@@ -140,7 +140,6 @@ std::vector<OverrideItem> Game::combatItemOptions() const {
     // marks a combatHeal. Order follows the inventory so it's stable/testable.
     std::vector<OverrideItem> out;
     for (const auto& s : player_.bag.stacks()) {
-        if (s.qty <= 0) continue;
         const ItemDef* d = registry_.item(s.id);
         if (d && d->combatHeal > 0)
             out.push_back({d->id, d->displayName, d->combatHeal});

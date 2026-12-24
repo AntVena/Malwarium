@@ -28,7 +28,6 @@ bool vaultCashable(const ItemDef& d) {
 int VaultScreen::rows(const VaultHost& host, const ItemDef** out, int max) {
     int n = 0;
     for (const auto& s : host.inventory().stacks()) {
-        if (s.qty <= 0) continue;
         const ItemDef* d = host.content().item(s.id);
         if (d && vaultCashable(*d) && n < max) out[n++] = d;
     }
