@@ -55,8 +55,8 @@ void test_facing_mirror_reverses_the_draw() {
     Lopsided g;
     Framebuffer plain(kActiveW, kActiveH), flipped(kActiveW, kActiveH);
     plain.clear(0); flipped.clear(0);
-    drawSpriteUpscaled(plain, g.s, 0, 0, 0, 1, 1);
-    drawSpriteUpscaled(flipped, g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true);
+    drawSpriteUpscaled(plain, {g.s, 0, 0, 0, 1, 1});
+    drawSpriteUpscaled(flipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true});
     CHECK(!fbEqual(plain, flipped));                       // the fixture IS asymmetric
     CHECK(mirrorsAcross(plain, flipped, 0, 0, g.s.frameW, g.s.h));
 
@@ -65,8 +65,8 @@ void test_facing_mirror_reverses_the_draw() {
     // fight. ×1.75 is the hybrid model's one creature ratio (CONTRIBUTING.md).
     Framebuffer bigPlain(kActiveW, kActiveH), bigFlipped(kActiveW, kActiveH);
     bigPlain.clear(0); bigFlipped.clear(0);
-    drawSpriteUpscaled(bigPlain, g.s, 0, 0, 0, 7, 4);
-    drawSpriteUpscaled(bigFlipped, g.s, 0, 0, 0, 7, 4, /*row=*/0, /*mirror=*/true);
+    drawSpriteUpscaled(bigPlain, {g.s, 0, 0, 0, 7, 4});
+    drawSpriteUpscaled(bigFlipped, {g.s, 0, 0, 0, 7, 4, /*row=*/0, /*mirror=*/true});
     CHECK(!fbEqual(bigPlain, bigFlipped));
 }
 
@@ -82,17 +82,17 @@ void test_facing_mirror_reaches_every_creature_blit() {
 
     Framebuffer flashPlain(kActiveW, kActiveH), flashFlipped(kActiveW, kActiveH);
     flashPlain.clear(0); flashFlipped.clear(0);
-    drawSpriteFlash(flashPlain, g.s, 0, 0, 0, 1, 1, white, 120);
-    drawSpriteFlash(flashFlipped, g.s, 0, 0, 0, 1, 1, white, 120, /*row=*/0,
-                    /*mirror=*/true);
+    drawSpriteFlash(flashPlain, {g.s, 0, 0, 0, 1, 1}, {white, 120});
+    drawSpriteFlash(flashFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true},
+                    {white, 120});
     CHECK(mirrorsAcross(flashPlain, flashFlipped, 0, 0, g.s.frameW, g.s.h));
 
     const CamoRamp ramp = camoRampFrom(g.s);
     Framebuffer camoPlain(kActiveW, kActiveH), camoFlipped(kActiveW, kActiveH);
     camoPlain.clear(0); camoFlipped.clear(0);
-    drawSpriteCamo(camoPlain, g.s, 0, 0, 0, 1, 1, ramp, 255);
-    drawSpriteCamo(camoFlipped, g.s, 0, 0, 0, 1, 1, ramp, 255, /*flashColor=*/0,
-                   /*flashAmt=*/0, /*row=*/0, /*from=*/nullptr, /*mirror=*/true);
+    drawSpriteCamo(camoPlain, {g.s, 0, 0, 0, 1, 1}, {ramp, 255});
+    drawSpriteCamo(camoFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true},
+                   {ramp, 255});
     // The camo grain is hashed on the SOURCE pixel, so it mirrors WITH the creature
     // rather than staying put underneath it, which is what makes this an exact
     // reflection and not merely a different speckle.
@@ -103,16 +103,17 @@ void test_facing_mirror_reaches_every_creature_blit() {
     // since both scatter their pixels by destination and neither is a plain blit.
     Framebuffer shredPlain(kActiveW, kActiveH), shredFlipped(kActiveW, kActiveH);
     shredPlain.clear(0); shredFlipped.clear(0);
-    drawShred(shredPlain, g.s, 0, 0, 0, 1, 1, white, /*progress=*/0);
-    drawShred(shredFlipped, g.s, 0, 0, 0, 1, 1, white, /*progress=*/0, /*row=*/0,
-              /*mirror=*/true);
+    drawShred(shredPlain, {g.s, 0, 0, 0, 1, 1}, white, /*progress=*/0);
+    drawShred(shredFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true}, white,
+              /*progress=*/0);
     CHECK(!fbEqual(shredPlain, shredFlipped));
 
     Framebuffer absPlain(kActiveW, kActiveH), absFlipped(kActiveW, kActiveH);
     absPlain.clear(0); absFlipped.clear(0);
-    drawAbsorb(absPlain, g.s, 0, 0, 0, 1, 1, 20, 1, white, /*progress=*/0, /*bite=*/255);
-    drawAbsorb(absFlipped, g.s, 0, 0, 0, 1, 1, 20, 1, white, /*progress=*/0,
-               /*bite=*/255, /*row=*/0, /*mirror=*/true);
+    drawAbsorb(absPlain, {g.s, 0, 0, 0, 1, 1},
+               {20, 1, white, /*progress=*/0, /*bite=*/255});
+    drawAbsorb(absFlipped, {g.s, 0, 0, 0, 1, 1, /*row=*/0, /*mirror=*/true},
+               {20, 1, white, /*progress=*/0, /*bite=*/255});
     CHECK(!fbEqual(absPlain, absFlipped));
 }
 

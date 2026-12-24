@@ -170,8 +170,8 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
         int dx = tx - srcX0;
         if (dx < 0) dx += kClutchW;
         const int dy = ty - srcY0;
-        drawSpriteUpscaled(fb, ASSET_SPR_EGG_PHISH_MICRO, host.screenBeat() & 1, destX + dx * zoom,
-                           destY + dy * zoom, zoom, 1);
+        drawSpriteUpscaled(fb, {ASSET_SPR_EGG_PHISH_MICRO, host.screenBeat() & 1,
+                            destX + dx * zoom, destY + dy * zoom, zoom, 1});
     }
 
     if (p.resolved) {

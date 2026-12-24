@@ -37,17 +37,13 @@
 namespace mal {
 
 class Framebuffer;
-struct SpriteData;
+struct PlacedSprite;
 
-// `s`/`frame`/`row` is the subject, seated top-left at (destX, destY) and scaled num/den the
-// way drawSpriteUpscaled would seat it. `base` colours a one-ink mask (a sheet with colours
+// `base` colours a one-ink mask (a sheet with colours
 // of its own keeps them), `hot` is the corruption accent. `phase` (0..255) is the glitch
-// clock. `mirror` turns the drawing in its cell (spriteSrcX) for a malbeast seated facing
-// the other way.
-void drawSpriteGlitch(Framebuffer& fb, const SpriteData& s, int frame,
-                      int destX, int destY, int num, int den,
-                      Rgb565 base, Rgb565 hot, uint8_t phase,
-                      int row = 0, bool mirror = false);
+// clock.
+void drawSpriteGlitch(Framebuffer& fb, const PlacedSprite& at, Rgb565 base, Rgb565 hot,
+                      uint8_t phase);
 
 // The burst schedule: one window every kGlitchBurstPeriod beats, torn for kGlitchBurstLen
 // of them. Where in its window a burst falls is rolled per window off the shared scatter,

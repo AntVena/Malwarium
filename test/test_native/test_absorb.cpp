@@ -44,24 +44,24 @@ void test_absorb_sweep_endpoints() {
 
     Framebuffer whole(kActiveW, kActiveH);
     whole.clear(palColor(Pal::PAPER));
-    drawAbsorb(whole, g.s, 0, srcX, srcY, 1, 1, dstX, dstY, ink, /*progress=*/0,
-               /*bite=*/255);
+    drawAbsorb(whole, {g.s, 0, srcX, srcY, 1, 1},
+               {dstX, dstY, ink, /*progress=*/0, /*bite=*/255});
     CHECK(inkCount(whole, ink) == 16);            // 4x4 opaque, at 1:1, all at rest
     for (int y = 0; y < 4; ++y)
         for (int x = 0; x < 4; ++x) CHECK(whole.get(srcX + x, srcY + y) == ink);
 
     Framebuffer eaten(kActiveW, kActiveH);
     eaten.clear(palColor(Pal::PAPER));
-    drawAbsorb(eaten, g.s, 0, srcX, srcY, 1, 1, dstX, dstY, ink, /*progress=*/255,
-               /*bite=*/255);
+    drawAbsorb(eaten, {g.s, 0, srcX, srcY, 1, 1},
+               {dstX, dstY, ink, /*progress=*/255, /*bite=*/255});
     CHECK(inkCount(eaten, ink) == 0);
 
     // A half bite, run to the end of its sweep: some of the glyph is gone, some is
     // still standing, and the count is stable. Nothing is still travelling.
     Framebuffer bitten(kActiveW, kActiveH);
     bitten.clear(palColor(Pal::PAPER));
-    drawAbsorb(bitten, g.s, 0, srcX, srcY, 1, 1, dstX, dstY, ink, /*progress=*/255,
-               /*bite=*/128);
+    drawAbsorb(bitten, {g.s, 0, srcX, srcY, 1, 1},
+               {dstX, dstY, ink, /*progress=*/255, /*bite=*/128});
     const int left = inkCount(bitten, ink);
     CHECK(left > 0 && left < 16);
     for (int y = 0; y < 4; ++y)
@@ -76,7 +76,7 @@ void test_absorb_sweep_endpoints() {
     for (uint8_t p : {uint8_t{0}, uint8_t{128}, uint8_t{255}}) {
         Framebuffer declined(kActiveW, kActiveH);
         declined.clear(palColor(Pal::PAPER));
-        drawAbsorb(declined, g.s, 0, srcX, srcY, 1, 1, dstX, dstY, ink, p, /*bite=*/0);
+        drawAbsorb(declined, {g.s, 0, srcX, srcY, 1, 1}, {dstX, dstY, ink, p, /*bite=*/0});
         CHECK(inkCount(declined, ink) == 16);
         for (int y = 0; y < 4; ++y)
             for (int x = 0; x < 4; ++x) CHECK(declined.get(srcX + x, srcY + y) == ink);

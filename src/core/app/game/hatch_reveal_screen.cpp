@@ -34,8 +34,8 @@ void HatchRevealScreen::draw(Framebuffer& fb, const HatchRevealHost& host) const
     if (const SpriteData* egg = host.hatchEggSprite()) {
         const int w = egg->frameW * kScaleNum / kScaleDen;
         const int h = egg->h * kScaleNum / kScaleDen;
-        drawSpriteUpscaled(fb, *egg, frame(host), (kActiveW - w) / 2, (kActiveH - h) / 2,
-                           kScaleNum, kScaleDen);
+        drawSpriteUpscaled(fb, {*egg, frame(host), (kActiveW - w) / 2, (kActiveH - h) / 2,
+                            kScaleNum, kScaleDen});
     }
 }
 

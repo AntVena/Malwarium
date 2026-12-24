@@ -149,10 +149,10 @@ void ChromaScreen::draw(Framebuffer& fb, const ChromaHost& host) const {
         const CamoRamp leaving = skinRamp(run.leaving());
         const uint8_t level = static_cast<uint8_t>(run.wearPct() * 255 / 100);
         fb.setClip(kWaterX, kWaterY, kWaterW, kWaterH);
-        drawSpriteCamo(fb, *sprite, idleFrame(*sprite, host.screenBeat()),
-                       kWaterX + (kWaterW - w) / 2, kWaterY + (kWaterH - h) / 2,
-                       kScaleNum, kScaleDen, worn, level, /*flashColor=*/0,
-                       /*flashAmt=*/0, /*row=*/0, &leaving);
+        const PlacedSprite at{*sprite, idleFrame(*sprite, host.screenBeat()),
+                              kWaterX + (kWaterW - w) / 2, kWaterY + (kWaterH - h) / 2,
+                              kScaleNum, kScaleDen};
+        drawSpriteCamo(fb, at, {worn, level, &leaving});
         fb.clearClip();
     }
 

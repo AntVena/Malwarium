@@ -87,49 +87,71 @@ constexpr int scaleUp(int x, int num, int den) {
     return (x * num + den - 1) / den;
 }
 
-// Seat one fighter's drawing so its band starts at `contentX`, bottom-anchored on the
-// shelf. The FRAME is placed from there, so a sprite padded inside its cell hangs its
-// padding outside the band.
+// Which end of the stage a fighter holds. The local pet stands left and looks right; its
+// rival stands right and looks back at it.
+enum class StageSeat : uint8_t { Local, Rival };
+
+struct SeatBand {
+    int x, w;
+    bool faceRight;
+    int midX() const { return x + w / 2; }
+};
+SeatBand bandOf(const CombatStage& stage, StageSeat seat) {
+    return seat == StageSeat::Local ? SeatBand{stage.localX, stage.localW, true}
+                                    : SeatBand{stage.rivalX, stage.rivalW, false};
+}
+
+// A sheet seated so its drawing starts at the seat's band, bottom-anchored on the shelf.
+// The FRAME is placed from there, so a sprite padded inside its cell hangs its padding
+// outside the band.
 //
-// `faceRight` is the direction this SEAT wants its occupant to look; the sheet's declared
-// Facing (core/render/sprite.h) decides whether that costs a mirror. A sheet with no
-// declared facing (the three-quarter pose most of the roster is drawn in) is never
-// turned. Seating reads the MIRRORED content band, or a creature padded to one side of its
-// cell would step that padding's width off its seat the moment it turns.
-void drawFighter(Framebuffer& fb, const SpriteData* s, int contentX, int animBeat,
-                 uint8_t flashAmt, Rgb565 flashColor, int xNudge, bool faceRight,
-                 const AnimClip* pose, int num, int den, const CamoRamp* camo = nullptr,
-                 uint8_t camoAmt = 0, const CamoRamp* camoFrom = nullptr,
-                 bool glitch = false) {
-    if (!s) return;
-    const bool mirror = spriteMirrorToFace(*s, faceRight);
-    const int x = contentX - scaleUp(spriteContentX0(*s, mirror), num, den) + xNudge;
-    const int y = kSpriteShelf - s->h * num / den;
+// The sheet's declared Facing (core/render/sprite.h) decides whether looking the seat's way
+// costs a mirror. A sheet with no declared facing (the three-quarter pose most of the roster
+// is drawn in) is never turned. Seating reads the MIRRORED content band, or a creature
+// padded to one side of its cell would step that padding's width off its seat the moment
+// it turns.
+PlacedSprite seated(const SpriteData& s, const CombatStage& stage, StageSeat seat) {
+    const SeatBand band = bandOf(stage, seat);
+    const bool mirror = spriteMirrorToFace(s, band.faceRight);
+    const int x = band.x - scaleUp(spriteContentX0(s, mirror), stage.num, stage.den);
+    return {s, 0, x, kSpriteShelf - s.h * stage.num / stage.den, stage.num, stage.den, 0,
+            mirror};
+}
+
+// How one fighter stands this beat, over whatever its sheet draws.
+struct FighterLook {
+    int animBeat = 0;
+    SpriteFlash flash;
+    int xNudge = 0;
+    const AnimClip* pose = nullptr;
+    bool glitch = false;
+};
+
+void drawFighter(Framebuffer& fb, const PlacedSprite& seat, const FighterLook& look,
+                 const CamoWear* camo = nullptr) {
+    PlacedSprite at = seat;
+    at.x += look.xNudge;
     // An authored pose plays its own sheet row in order; without one the breathe
     // heuristic runs on row 0, which is the whole of a single-row sheet.
-    const int row = pose ? pose->row : 0;
-    const int frame = pose ? pose->frameAt(animBeat) : idleFrame(*s, animBeat);
+    at.row = look.pose ? look.pose->row : 0;
+    at.frame = look.pose ? look.pose->frameAt(look.animBeat) : idleFrame(at.s, look.animBeat);
     // The camouflage is what colour the creature IS while it wears it, so the flash goes
     // OVER it rather than instead of it: a fighter struck mid-disguise flashes in the
     // borrowed colours, and a hit stays legible on a disguised fighter without reading as
-    // stripping the disguise off. `camoFrom` carries the palette a swap is leaving, so one
-    // borrowed set dissolves into the next instead of detouring through the pet's own.
-    if (camo && camoAmt > 0 && !camo->empty())
-        drawSpriteCamo(fb, *s, frame, x, y, num, den, *camo, camoAmt,
-                       flashColor, flashAmt, row, camoFrom, mirror);
-    else if (flashAmt > 0)
-        drawSpriteFlash(fb, *s, frame, x, y, num, den, flashColor,
-                        flashAmt, row, mirror);
+    // stripping the disguise off.
+    if (camo && camo->level > 0 && !camo->ramp.empty())
+        drawSpriteCamo(fb, at, *camo, look.flash);
+    else if (look.flash.amt > 0)
+        drawSpriteFlash(fb, at, look.flash);
     // A wild malbeast tears in short bursts (glitchBurst) and draws clean between them; the
     // hit flash wins over both so an impact still reads. Inside a burst the tear re-rolls on
     // every beat (one of the shader's eight clock states each), so it flickers rather than
     // freezing in one shape.
-    else if (glitch && glitchBurst(animBeat))
-        drawSpriteGlitch(fb, *s, frame, x, y, num, den, palColor(Pal::INK),
-                         palColor(Pal::HOT), static_cast<uint8_t>(animBeat * 32), row,
-                         mirror);
+    else if (look.glitch && glitchBurst(look.animBeat))
+        drawSpriteGlitch(fb, at, palColor(Pal::INK), palColor(Pal::HOT),
+                         static_cast<uint8_t>(look.animBeat * 32));
     else
-        drawSpriteUpscaled(fb, *s, frame, x, y, num, den, row, mirror);
+        drawSpriteUpscaled(fb, at);
 }
 
 // Does this fighter wear FX_GLITCH? The malbeasts do. The wilds (SPR_MALBEAST_) and the
@@ -161,20 +183,21 @@ constexpr int kWorkedUpPeriod = 6;
 
 bool workedUp(int beat) { return beat >= 0 && beat < kWorkedUpPeriod; }
 
-void drawWorkedUp(Framebuffer& fb, const SpriteData& s, int bandX, int bandW, int beat,
-                  bool faceRight, int num, int den) {
-    const bool mirror = spriteMirrorToFace(s, faceRight);
+void drawWorkedUp(Framebuffer& fb, const SpriteData& s, const CombatStage& stage,
+                  StageSeat seat, int beat) {
+    const SeatBand band = bandOf(stage, seat);
+    const bool mirror = spriteMirrorToFace(s, band.faceRight);
     const int grow = kWorkedUpPeriod - 1;
-    const int n = num * (grow + beat), d = den * grow;
+    const int n = stage.num * (grow + beat), d = stage.den * grow;
     const int w = seatWidth(&s, n, d);
     const int contentX = std::max(kStageEdge, std::min(kActiveW - kStageEdge - w,
-                                                       bandX + bandW / 2 - w / 2));
+                                                       band.midX() - w / 2));
     const int x = contentX - scaleUp(spriteContentX0(s, mirror), n, d);
     const int y = kSpriteShelf - s.h * n / d;
     const Pal tone = beat == 0       ? Pal::INK_DIM
                      : (beat % 2 != 0) ? Pal::DECRYPTION_WHITE
                                        : Pal::DECRYPTION_GREEN;
-    drawSpriteFlash(fb, s, 0, x, y, n, d, palColor(tone), 255, 0, mirror);
+    drawSpriteFlash(fb, {s, 0, x, y, n, d, 0, mirror}, {palColor(tone), 255});
 }
 
 // Seat both fighters and the lane at one shot's scale. Split out from the shot PICKER
@@ -1017,7 +1040,6 @@ void drawRivalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     const CombatView& v = f.v;
     const CombatStage& stage = f.stage;
     const SpriteData* rivalSprite = f.rivalSprite;
-    const int shotN = stage.num, shotD = stage.den;
     if (v.rivalSwarm && !rivalSprite) {
         // A rival with NO SHEET that is nonetheless a creature: an area guardian, drawn as
         // its flock into the seat the stage already reserved for it (FX_SWARM,
@@ -1035,33 +1057,31 @@ void drawRivalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
                   palColor(Pal::INK_DIM));
     } else if (v.outro.kind == CombatOutro::Kind::None && rivalSprite &&
                workedUp(c.rivalWorkedUp)) {
-        drawWorkedUp(fb, *rivalSprite, stage.rivalX, stage.rivalW, c.rivalWorkedUp,
-                     /*faceRight=*/false, shotN, shotD);
+        drawWorkedUp(fb, *rivalSprite, stage, StageSeat::Rival, c.rivalWorkedUp);
     } else if (v.outro.kind == CombatOutro::Kind::None) {
-        drawFighter(fb, rivalSprite, stage.rivalX, v.animBeat,
-                    std::max(c.rivalWindup, c.rivalImpact),
-                    cueColor(c.rivalImpact, c.rivalWindup),
-                    c.rivalMotion, /*faceRight=*/false,
-                    fightPose(f.en, c.rivalHurt, c.swinging && !f.lastByLocal, rivalSprite),
-                    shotN, shotD, nullptr, 0, nullptr, wearsGlitch(f.en));
+        if (!rivalSprite) return;
+        FighterLook look;
+        look.animBeat = v.animBeat;
+        look.flash = {cueColor(c.rivalImpact, c.rivalWindup),
+                      std::max(c.rivalWindup, c.rivalImpact)};
+        look.xNudge = c.rivalMotion;
+        look.pose = fightPose(f.en, c.rivalHurt, c.swinging && !f.lastByLocal, rivalSprite);
+        look.glitch = wearsGlitch(f.en);
+        drawFighter(fb, seated(*rivalSprite, stage, StageSeat::Rival), look);
     } else if (rivalSprite) {
         // Same turn the live draw above takes: a rival that spun round on the beat it
         // died would read as the outro doing it, not as the fight ending.
-        const bool rivalMirror = spriteMirrorToFace(*rivalSprite, /*faceRight=*/false);
-        const int rx = stage.rivalX -
-                       scaleUp(spriteContentX0(*rivalSprite, rivalMirror), shotN, shotD);
-        const int ry = kSpriteShelf - rivalSprite->h * shotN / shotD;
+        const PlacedSprite rival = seated(*rivalSprite, stage, StageSeat::Rival);
         if (c.absorbing) {
             // Into the middle of the local pet's DRAWING, so it is eaten by the body
             // rather than by a corner of an empty cell.
-            const int localH = (f.localSprite ? f.localSprite->h : 0) * shotN / shotD;
-            drawAbsorb(fb, *rivalSprite, 0, rx, ry, shotN, shotD,
-                       stage.localX + stage.localW / 2, kSpriteShelf - localH + localH / 2,
-                       palColor(Pal::ACCENT), c.outroPhase.progress, /*bite=*/255,
-                       /*row=*/0, rivalMirror);
+            const int localH = (f.localSprite ? f.localSprite->h : 0) * stage.num / stage.den;
+            drawAbsorb(fb, rival,
+                       {bandOf(stage, StageSeat::Local).midX(),
+                        kSpriteShelf - localH + localH / 2, palColor(Pal::ACCENT),
+                        c.outroPhase.progress, /*bite=*/255});
         } else {
-            drawShred(fb, *rivalSprite, 0, rx, ry, shotN, shotD,
-                      palColor(Pal::INK), c.outroPhase.progress, /*row=*/0, rivalMirror);
+            drawShred(fb, rival, palColor(Pal::INK), c.outroPhase.progress);
         }
     }
 }
@@ -1069,9 +1089,9 @@ void drawRivalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
 void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     const CombatView& v = f.v;
     const CombatStage& stage = f.stage;
-    if (f.localSprite && !c.absorbing && workedUp(c.localWorkedUp)) {
-        drawWorkedUp(fb, *f.localSprite, stage.localX, stage.localW, c.localWorkedUp,
-                     /*faceRight=*/true, stage.num, stage.den);
+    if (!f.localSprite) return;
+    if (!c.absorbing && workedUp(c.localWorkedUp)) {
+        drawWorkedUp(fb, *f.localSprite, stage, StageSeat::Local, c.localWorkedUp);
         return;
     }
     // FX_CAMO. A pet holding a move borrowed from another line wears the colours of
@@ -1079,17 +1099,20 @@ void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     // caller's (CombatCamo) and read straight: the level rather than derived from any
     // beat on this screen, so nothing between the pet's own casts can move it, and the
     // palette rather than sampled here, because which sprite to sample is a question
-    // about the fight (camoTarget) that only the caller can answer.
-    const uint8_t camoAmt = v.camo.ramp.empty() ? 0 : v.camo.level;
-    const CamoRamp* camoFrom = v.camo.leaving.empty() ? nullptr : &v.camo.leaving;
+    // about the fight (camoTarget) that only the caller can answer. The palette a swap is
+    // leaving goes with it, so one borrowed set dissolves into the next instead of
+    // detouring through the pet's own.
+    const CamoWear camo{v.camo.ramp, v.camo.level, &v.camo.leaving};
     const uint8_t cue = std::max(c.localWindup, c.localImpact);
     const bool eating = c.absorbing && c.outroPhase.flash >= cue;
-    drawFighter(fb, f.localSprite, stage.localX, v.animBeat,
-                c.absorbing ? std::max(c.outroPhase.flash, cue) : cue,
-                eating ? palColor(Pal::ACCENT) : cueColor(c.localImpact, c.localWindup),
-                c.localMotion, /*faceRight=*/true,
-                fightPose(f.pl, c.localHurt, c.swinging && f.lastByLocal, f.localSprite),
-                stage.num, stage.den, &v.camo.ramp, camoAmt, camoFrom, wearsGlitch(f.pl));
+    FighterLook look;
+    look.animBeat = v.animBeat;
+    look.flash = {eating ? palColor(Pal::ACCENT) : cueColor(c.localImpact, c.localWindup),
+                  c.absorbing ? std::max(c.outroPhase.flash, cue) : cue};
+    look.xNudge = c.localMotion;
+    look.pose = fightPose(f.pl, c.localHurt, c.swinging && f.lastByLocal, f.localSprite);
+    look.glitch = wearsGlitch(f.pl);
+    drawFighter(fb, seated(*f.localSprite, stage, StageSeat::Local), look, &camo);
 }
 
 // The slot pitch is cut from the PARENT'S OWN WIDTH, so a full board occupies the ground
@@ -1137,11 +1160,11 @@ void drawReplicas(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
 //
 // Seated at the fighter's own band and clipped to it: a strip that ran past its owner's
 // width would read as belonging to whoever it reached.
-void drawStatusStrip(Framebuffer& fb, const CombatStatusStrip& st, int bandX, int bandW,
+void drawStatusStrip(Framebuffer& fb, const CombatStatusStrip& st, const SeatBand& band,
                      int animBeat) {
     const int cell = kFontAdvance;
-    int x = bandX < 0 ? 0 : bandX;                     // an oversized cell may crop
-    const int right = bandX + bandW;
+    int x = band.x < 0 ? 0 : band.x;                   // an oversized cell may crop
+    const int right = band.x + band.w;
     for (int i = 0; i < st.n && x + cell <= right && x + cell <= kActiveW; ++i) {
         if (const SpriteData* g = combatVsGlyph(st.k[i]))
             drawSpriteTinted(fb, *g, glyphFrame(*g, animBeat), x, kSpriteShelf + 1,
@@ -1180,11 +1203,11 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     // The wind-up countdown, over whichever fighter is charging: the same marker on both
     // sides, so "a hit is being wound up, by that one, N turns out" reads without colour.
     if (f.en.channelMoveIdx >= 0)
-        drawWindupMark(fb, stage.rivalX + stage.rivalW / 2,
+        drawWindupMark(fb, bandOf(stage, StageSeat::Rival).midX(),
                        fighterHeadY(f.rivalSprite, stage), f.en.channelLeft,
                        channelTurns(f.en));
     if (f.pl.channelMoveIdx >= 0)
-        drawWindupMark(fb, stage.localX + stage.localW / 2,
+        drawWindupMark(fb, bandOf(stage, StageSeat::Local).midX(),
                        fighterHeadY(f.localSprite, stage), f.pl.channelLeft,
                        channelTurns(f.pl));
 }
@@ -1202,8 +1225,7 @@ void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) 
     if (popRise < 0) return;
     const bool onRival = f.lastByLocal;         // the target is whoever did NOT swing
     const SpriteData* hitSprite = onRival ? f.rivalSprite : f.localSprite;
-    const int bandX = onRival ? f.stage.rivalX : f.stage.localX;
-    const int bandW = onRival ? f.stage.rivalW : f.stage.localW;
+    const SeatBand band = bandOf(f.stage, onRival ? StageSeat::Rival : StageSeat::Local);
     const bool held = f.combat.lastRansomed();
     char dmg[16];
     std::snprintf(dmg, sizeof(dmg), held ? "HELD %d" : "-%d", f.combat.lastDamage());
@@ -1211,7 +1233,7 @@ void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) 
     // Held inside the canvas, and clear of the chrome above: a cropping fighter's
     // midpoint can sit past a screen edge, and a tall one's head reaches the header.
     const int x = std::max(kMargin,
-                           std::min(kActiveW - kMargin - w, bandX + bandW / 2 - w / 2));
+                           std::min(kActiveW - kMargin - w, band.midX() - w / 2));
     const int y = std::max(kCombatPanelTop + 2, fighterHeadY(hitSprite, f.stage) - 6 - popRise);
     drawText(fb, x, y, dmg, palColor(held ? Pal::CALM : Pal::HOT));
 }
@@ -1229,10 +1251,10 @@ void drawStage(Framebuffer& fb, const CombatFrame& f) {
     drawRivalSeat(fb, f, cues);
     drawLocalSeat(fb, f, cues);
     drawReplicas(fb, f, cues);
-    drawStatusStrip(fb, combatStatusStrip(f.pl, StripBrace::Shown), f.stage.localX,
-                    f.stage.localW, f.v.animBeat);
-    drawStatusStrip(fb, combatStatusStrip(f.en, StripBrace::Hidden), f.stage.rivalX,
-                    f.stage.rivalW, f.v.animBeat);
+    drawStatusStrip(fb, combatStatusStrip(f.pl, StripBrace::Shown),
+                    bandOf(f.stage, StageSeat::Local), f.v.animBeat);
+    drawStatusStrip(fb, combatStatusStrip(f.en, StripBrace::Hidden),
+                    bandOf(f.stage, StageSeat::Rival), f.v.animBeat);
     drawStageMarks(fb, f, cues);
     drawDamagePopup(fb, f, cues);
 }

@@ -41,47 +41,35 @@ void drawSpriteTinted(Framebuffer& fb, const SpriteData& s, int frame, int x, in
 
 namespace {
 
-// Visit every pixel of one scaled cell as (destination x, y, sheet x, y).
+// Visit every pixel of one placed cell as (destination x, y, sheet x, y).
 template <typename Fn>
-void forEachScaledPixel(const SpriteData& s, int frame, int destX, int destY, int num,
-                        int den, int row, bool mirror, Fn fn) {
-    const int fy0 = row * s.h;
-    const int dw = s.frameW * num / den;
-    const int dh = s.h * num / den;
+void forEachScaledPixel(const PlacedSprite& at, Fn fn) {
+    const int dw = at.w(), dh = at.h();
     for (int oy = 0; oy < dh; ++oy) {
-        const int py = fy0 + oy * den / num;
-        for (int ox = 0; ox < dw; ++ox)
-            fn(destX + ox, destY + oy, spriteSrcX(s, frame, ox * den / num, mirror), py);
+        const int py = at.srcY(oy);
+        for (int ox = 0; ox < dw; ++ox) fn(at.x + ox, at.y + oy, at.srcX(ox), py);
     }
 }
 
 }  // namespace
 
-void drawSpriteUpscaled(Framebuffer& fb, const SpriteData& s, int frame,
-                        int destX, int destY, int num, int den, int row,
-                        bool mirror) {
-    if (!spriteHasCell(s, frame, row)) return;
-    forEachScaledPixel(s, frame, destX, destY, num, den, row, mirror,
-                       [&](int x, int y, int px, int py) {
-                           fb.blendPixel(x, y, spriteColorAt(s, px, py),
-                                         spriteAlphaAt(s, px, py));
-                       });
+void drawSpriteUpscaled(Framebuffer& fb, const PlacedSprite& at) {
+    if (!at.drawable()) return;
+    forEachScaledPixel(at, [&](int x, int y, int px, int py) {
+        fb.blendPixel(x, y, spriteColorAt(at.s, px, py), spriteAlphaAt(at.s, px, py));
+    });
 }
 
-void drawSpriteFlash(Framebuffer& fb, const SpriteData& s, int frame,
-                     int destX, int destY, int num, int den,
-                     Rgb565 flashColor, uint8_t flashAmt, int row, bool mirror) {
-    if (!spriteHasCell(s, frame, row)) return;
-    if (flashAmt == 0) {
-        drawSpriteUpscaled(fb, s, frame, destX, destY, num, den, row, mirror);
+void drawSpriteFlash(Framebuffer& fb, const PlacedSprite& at, SpriteFlash flash) {
+    if (!at.drawable()) return;
+    if (flash.amt == 0) {
+        drawSpriteUpscaled(fb, at);
         return;
     }
-    forEachScaledPixel(s, frame, destX, destY, num, den, row, mirror,
-                       [&](int x, int y, int px, int py) {
-                           const Rgb565 c =
-                               blend(spriteColorAt(s, px, py), flashColor, flashAmt);
-                           fb.blendPixel(x, y, c, spriteAlphaAt(s, px, py));
-                       });
+    forEachScaledPixel(at, [&](int x, int y, int px, int py) {
+        const Rgb565 c = blend(spriteColorAt(at.s, px, py), flash.color, flash.amt);
+        fb.blendPixel(x, y, c, spriteAlphaAt(at.s, px, py));
+    });
 }
 
 } // namespace mal

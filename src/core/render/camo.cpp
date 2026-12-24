@@ -161,35 +161,30 @@ CamoRamp camoRampFromTone(Rgb565 base, int steps) {
     return out;
 }
 
-void drawSpriteCamo(Framebuffer& fb, const SpriteData& s, int frame,
-                    int destX, int destY, int num, int den,
-                    const CamoRamp& ramp, uint8_t level,
-                    Rgb565 flashColor, uint8_t flashAmt, int row,
-                    const CamoRamp* from, bool mirror) {
-    if (!spriteHasCell(s, frame, row)) return;
-    if (den <= 0 || num <= 0) return;
-    if (from && from->empty()) from = nullptr;
+void drawSpriteCamo(Framebuffer& fb, const PlacedSprite& at, const CamoWear& wear,
+                    SpriteFlash flash) {
+    if (!at.drawable()) return;
+    const CamoRamp& ramp = wear.ramp;
+    const uint8_t level = wear.level;
+    const CamoRamp* const from = wear.from && !wear.from->empty() ? wear.from : nullptr;
     // Not camouflaged at all is the ordinary draw: still carrying the caller's flash,
     // which is its own cue and nothing to do with this one. With a palette to fall back
     // TO, the same case is that palette fully worn, which is where a dissolve between
     // two skins starts and finishes.
     if (ramp.empty() || level == 0) {
         if (from)
-            drawSpriteCamo(fb, s, frame, destX, destY, num, den, *from, 255, flashColor,
-                           flashAmt, row, /*from=*/nullptr, mirror);
+            drawSpriteCamo(fb, at, {*from, 255}, flash);
         else
-            drawSpriteFlash(fb, s, frame, destX, destY, num, den, flashColor, flashAmt,
-                            row, mirror);
+            drawSpriteFlash(fb, at, flash);
         return;
     }
     const Rgb565 burn = ramp.tone[ramp.count - 1];
-    const int fy0 = row * s.h;
-    const int dw = s.frameW * num / den, dh = s.h * num / den;
+    const int dw = at.w(), dh = at.h();
     for (int oy = 0; oy < dh; ++oy) {
-        const int py = fy0 + oy * den / num;
+        const int py = at.srcY(oy);
         for (int ox = 0; ox < dw; ++ox) {
-            const int px = spriteSrcX(s, frame, ox * den / num, mirror);
-            const Rgb565 own = spriteColorAt(s, px, py);
+            const int px = at.srcX(ox);
+            const Rgb565 own = spriteColorAt(at.s, px, py);
             // Hashed on the SOURCE pixel, not the destination one, so the grain is a
             // property of the sprite and does not crawl when the scale changes, and,
             // for the same reason, turns with the creature rather than staying put
@@ -205,8 +200,8 @@ void drawSpriteCamo(Framebuffer& fb, const SpriteData& s, int frame,
                 c = burn;
             // The flash lands on whatever colour the pixel ended up, so a hit taken in
             // borrowed colours flashes the camouflaged creature instead of undressing it.
-            if (flashAmt > 0) c = blend(c, flashColor, flashAmt);
-            fb.blendPixel(destX + ox, destY + oy, c, spriteAlphaAt(s, px, py));
+            if (flash.amt > 0) c = blend(c, flash.color, flash.amt);
+            fb.blendPixel(at.x + ox, at.y + oy, c, spriteAlphaAt(at.s, px, py));
         }
     }
 }

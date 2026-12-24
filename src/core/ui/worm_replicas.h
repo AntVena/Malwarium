@@ -42,8 +42,8 @@ inline void drawReplica(Framebuffer& fb, const SpriteData& s, int frame, int cx,
                         Mirror mirror = Mirror::None) {
     const int w = s.frameW * num / den;
     const int h = s.h * num / den;
-    drawSpriteUpscaled(fb, s, frame, cx - w / 2, shelfY - h, num, den, /*row=*/0,
-                       mirror == Mirror::Flipped);
+    drawSpriteUpscaled(fb, {s, frame, cx - w / 2, shelfY - h, num, den, /*row=*/0,
+                        mirror == Mirror::Flipped});
 }
 
 }  // namespace mal

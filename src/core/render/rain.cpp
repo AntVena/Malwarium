@@ -32,16 +32,15 @@ int rainDepth(int col, int gr, int rows, int phase) {
 
 }  // namespace
 
-void drawSpriteRain(Framebuffer& fb, const SpriteData& s, int frame, int destX, int destY,
-                    int num, int den, Rgb565 body, Rgb565 lit, int phase, int row,
-                    bool mirror) {
-    if (!spriteHasCell(s, frame, row)) return;
-    const SpriteSeat seat(s, frame, row, num, den, mirror);
-    const int rows = (seat.dh + kFontH - 1) / kFontH;
-    for (int oy = 0; oy < seat.dh; ++oy) {
-        for (int ox = 0; ox < seat.dw; ++ox) {
+void drawSpriteRain(Framebuffer& fb, const PlacedSprite& at, Rgb565 body, Rgb565 lit,
+                    int phase) {
+    if (!at.drawable()) return;
+    const SpriteSeat seat{at};
+    const int rows = (seat.dh() + kFontH - 1) / kFontH;
+    for (int oy = 0; oy < seat.dh(); ++oy) {
+        for (int ox = 0; ox < seat.dw(); ++ox) {
             if (!seat.inside(ox, oy)) continue;
-            const int x = destX + ox, y = destY + oy;
+            const int x = at.x + ox, y = at.y + oy;
             if (seat.rim(ox, oy)) {
                 fb.blendPixel(x, y, lit, 255);
                 continue;

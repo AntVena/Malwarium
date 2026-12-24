@@ -12,14 +12,12 @@
 namespace mal {
 
 class Framebuffer;
-struct SpriteData;
+struct PlacedSprite;
 
-// Seated top-left at (destX, destY) and scaled num/den the way drawSpriteUpscaled would
-// seat it. `body` fills the silhouette, `lit` is the rim and each column's leading digit,
+// `body` fills the silhouette, `lit` is the rim and each column's leading digit,
 // and the trail behind a leading digit is `lit` blended over `body`. Each step of `phase`
 // drops every column one glyph.
-void drawSpriteRain(Framebuffer& fb, const SpriteData& s, int frame, int destX, int destY,
-                    int num, int den, Rgb565 body, Rgb565 lit, int phase, int row = 0,
-                    bool mirror = false);
+void drawSpriteRain(Framebuffer& fb, const PlacedSprite& at, Rgb565 body, Rgb565 lit,
+                    int phase);
 
 }  // namespace mal

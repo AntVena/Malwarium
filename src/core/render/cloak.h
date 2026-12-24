@@ -14,13 +14,11 @@
 namespace mal {
 
 class Framebuffer;
-struct SpriteData;
+struct PlacedSprite;
 
-// Seated top-left at (destX, destY) and scaled num/den the way drawSpriteUpscaled would
-// seat it. `amount` 0 is the plain sprite and 255 is gone but for the ripple and `glint`
+// `amount` 0 is the plain sprite and 255 is gone but for the ripple and `glint`
 // along the rim. Draw it after the scene and before anything meant to sit in front.
-void drawSpriteCloak(Framebuffer& fb, const SpriteData& s, int frame, int destX, int destY,
-                     int num, int den, uint8_t amount, Rgb565 glint, int phase, int row = 0,
-                     bool mirror = false);
+void drawSpriteCloak(Framebuffer& fb, const PlacedSprite& at, uint8_t amount, Rgb565 glint,
+                     int phase);
 
 }  // namespace mal

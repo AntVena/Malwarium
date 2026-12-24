@@ -11,7 +11,7 @@
 namespace mal {
 
 class Framebuffer;
-struct SpriteData;
+struct PlacedSprite;
 
 // Each names what plays it. Only the meal's plays where it happens, in the feeding modal;
 // the rest wait on the habitat (HomeHabitat::cue) and play once it is on screen.
@@ -39,7 +39,7 @@ struct PetBox {
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     int ceiling = 0;
 };
-PetBox petBox(const SpriteData& pet, int frame, int row, int x, int y, bool mirror);
+PetBox petBox(const PlacedSprite& pet);
 
 const char* emoteName(Emote e);
 // How many heartbeats it plays for. Drawn at a beat past this, it draws nothing.

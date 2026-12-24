@@ -144,9 +144,9 @@ void test_camo_zero_is_the_plain_draw() {
     Framebuffer plain(kActiveW, kActiveH), zero(kActiveW, kActiveH),
         empty(kActiveW, kActiveH);
     plain.clear(0); zero.clear(0); empty.clear(0);
-    drawSpriteUpscaled(plain, g.s, 0, 0, 0, 1, 1);
-    drawSpriteCamo(zero, g.s, 0, 0, 0, 1, 1, r, /*progress=*/0);
-    drawSpriteCamo(empty, g.s, 0, 0, 0, 1, 1, CamoRamp{}, /*progress=*/255);
+    drawSpriteUpscaled(plain, {g.s, 0, 0, 0, 1, 1});
+    drawSpriteCamo(zero, {g.s, 0, 0, 0, 1, 1}, {r, /*progress=*/0});
+    drawSpriteCamo(empty, {g.s, 0, 0, 0, 1, 1}, {CamoRamp{}, /*progress=*/255});
     for (int x = 0; x < 4; ++x) {
         CHECK(zero.get(x, 0) == plain.get(x, 0));
         CHECK(empty.get(x, 0) == plain.get(x, 0));
@@ -160,7 +160,7 @@ void test_camo_zero_is_the_plain_draw() {
         CamoRamp c; c.count = 2;
         c.tone[0] = rgb565(10, 0, 0); c.tone[1] = rgb565(250, 0, 0); return c;
     }();
-    drawSpriteCamo(worn, g.s, 0, 0, 0, 1, 1, other, /*progress=*/255);
+    drawSpriteCamo(worn, {g.s, 0, 0, 0, 1, 1}, {other, /*progress=*/255});
     for (int x = 0; x < 4; ++x) {
         const Rgb565 c = worn.get(x, 0);
         CHECK(c == other.tone[0] || c == other.tone[1]);
@@ -185,9 +185,10 @@ void test_camo_flash_composes_over_it() {
     Framebuffer worn(kActiveW, kActiveH), lit(kActiveW, kActiveH),
         flashOnly(kActiveW, kActiveH);
     worn.clear(0); lit.clear(0); flashOnly.clear(0);
-    drawSpriteCamo(worn, g.s, 0, 0, 0, 1, 1, other, /*level=*/255);
-    drawSpriteCamo(lit, g.s, 0, 0, 0, 1, 1, other, /*level=*/255, white, /*flashAmt=*/200);
-    drawSpriteFlash(flashOnly, g.s, 0, 0, 0, 1, 1, white, /*flashAmt=*/200);
+    drawSpriteCamo(worn, {g.s, 0, 0, 0, 1, 1}, {other, /*level=*/255});
+    drawSpriteCamo(lit, {g.s, 0, 0, 0, 1, 1}, {other, /*level=*/255},
+                   {white, /*flashAmt=*/200});
+    drawSpriteFlash(flashOnly, {g.s, 0, 0, 0, 1, 1}, {white, /*flashAmt=*/200});
 
     bool flashSeen = false, camoKept = false;
     for (int x = 0; x < 4; ++x) {
@@ -201,7 +202,7 @@ void test_camo_flash_composes_over_it() {
     // costs a fighter that is not wearing anything nothing at all.
     Framebuffer bare(kActiveW, kActiveH);
     bare.clear(0);
-    drawSpriteCamo(bare, g.s, 0, 0, 0, 1, 1, r, /*level=*/0, white, /*flashAmt=*/200);
+    drawSpriteCamo(bare, {g.s, 0, 0, 0, 1, 1}, {r, /*level=*/0}, {white, /*flashAmt=*/200});
     for (int x = 0; x < 4; ++x) CHECK(bare.get(x, 0) == flashOnly.get(x, 0));
 }
 

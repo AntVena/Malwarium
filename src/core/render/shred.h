@@ -20,19 +20,16 @@
 namespace mal {
 
 class Framebuffer;
-struct SpriteData;
+struct PlacedSprite;
 
 // One frame of the shred.
 //
-// `s`/`frame`/`row` is the subject, seated with its top-left at (srcX, srcY) in active
-// space and scaled num/den the way drawSpriteUpscaled would seat it. `progress` sweeps
+// `at` is the subject, where drawSpriteUpscaled would draw it. `progress` sweeps
 // 0 (whole, nothing moving) to 255 (gone). A flat mask's slivers take `tint`; a
 // full-colour sprite keeps its own pixels, the same split drawAbsorb makes.
 //
 // No direction is asked for and none is implied: each row picks its own side off the
 // scatter, so the subject falls apart rather than being pushed anywhere.
-void drawShred(Framebuffer& fb, const SpriteData& s, int frame,
-               int srcX, int srcY, int num, int den, Rgb565 tint, uint8_t progress,
-               int row = 0, bool mirror = false);
+void drawShred(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t progress);
 
 } // namespace mal

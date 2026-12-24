@@ -36,10 +36,6 @@ void HomeHabitat::drawPet(Framebuffer& fb, const HabitatView& v) const {
     if (feeding_.biting() || lure_.biting()) clip = creature.clip("attack");
     if (!clip && wander_.travelling()) clip = creature.clip("walk");
     if (!clip) clip = creature.clip("idle");
-    PetPose pose;
-    pose.sprite = &pet;
-    pose.row = clip ? clip->row : 0;
-    pose.frame = clip ? clip->frameAt(beat) : idleFrame(pet, beat);
     // Two motions, and the creature is the only thing on this screen that takes
     // either. The bob is the pose's own 2px lift on alternate beats, which
     // animates a single-frame creature. A swimmer skips it, because a bob on top
@@ -49,17 +45,17 @@ void HomeHabitat::drawPet(Framebuffer& fb, const HabitatView& v) const {
     const int bob = (IdleWander::bobs(creature.locomotion) && (beat & 1) == 0) ? 2 : 0;
     const int petW = pet.frameW * kScaleNum / kScaleDen;
     const int petH = pet.h * kScaleNum / kScaleDen;
-    pose.x = (kActiveW - petW) / 2 + logicalToActive(wander_.offsetX());
-    pose.y = kLivingBottom - petH - bob - logicalToActive(wander_.offsetY());
+    const int petX = (kActiveW - petW) / 2 + logicalToActive(wander_.offsetX());
+    const int petY = kLivingBottom - petH - bob - logicalToActive(wander_.offsetY());
     // Turned to the way it is actually going. A sheet with no declared facing is
     // never mirrored, so this only turns the creatures the wander was walking
     // backwards: the ones drawn in profile instead of §2's turned-to-the-viewer
     // pose (assets/CREATURE_VISUAL_RULES.md). The habitat has no seat and no
     // opponent, so unlike the combat stage the direction comes off the trip
     // itself.
-    pose.mirror = spriteMirrorToFace(pet, wander_.headingRight());
-    const int frame = pose.frame, row = pose.row, petX = pose.x, petY = pose.y;
-    const bool mirror = pose.mirror;
+    const PlacedSprite at{pet, clip ? clip->frameAt(beat) : idleFrame(pet, beat), petX, petY,
+                          kScaleNum, kScaleDen, clip ? clip->row : 0,
+                          spriteMirrorToFace(pet, wander_.headingRight())};
     // Resting colour: a line that wears borrowed colours spends a few seconds now
     // and then in another family's palette (core/model/idle_camo.h). The level and
     // the art are the step's; this ranks that art into the ladder the creature is
@@ -69,27 +65,21 @@ void HomeHabitat::drawPet(Framebuffer& fb, const HabitatView& v) const {
     if (disguise_.showsProp())
         drawDisguiseProp(fb, petX + petW / 2, beat);
     else if (harvest_.stage() == HarvestStage::Hold)
-        drawSpriteRain(fb, pet, frame, petX, petY, kScaleNum, kScaleDen,
-                       palColor(Pal::PAPER), palColor(Pal::DECRYPTION_GREEN), beat, row,
-                       mirror);
+        drawSpriteRain(fb, at, palColor(Pal::PAPER), palColor(Pal::DECRYPTION_GREEN), beat);
     else if (vanish_.active())
-        drawSpriteCloak(fb, pet, frame, petX, petY, kScaleNum, kScaleDen, vanish_.amount(),
-                        palColor(Pal::INK), beat, row, mirror);
+        drawSpriteCloak(fb, at, vanish_.amount(), palColor(Pal::INK), beat);
     else if (mimic_.active() && mimicWorn_)
-        drawMimic(fb, pose, beat);
+        drawMimic(fb, at, beat);
     else if (disguise_.torn())
-        drawSpriteGlitch(fb, pet, frame, petX, petY, kScaleNum, kScaleDen,
-                         palColor(Pal::INK), palColor(Pal::HOT),
-                         static_cast<uint8_t>(beat * 32), row, mirror);
+        drawSpriteGlitch(fb, at, palColor(Pal::INK), palColor(Pal::HOT),
+                         static_cast<uint8_t>(beat * 32));
     else if (camo_.level() > 0 && !drift.empty())
-        drawSpriteCamo(fb, pet, frame, petX, petY, kScaleNum, kScaleDen, drift,
-                       camo_.level(), /*flashColor=*/0, /*flashAmt=*/0, row,
-                       /*from=*/nullptr, mirror);
+        drawSpriteCamo(fb, at, {drift, camo_.level()});
     else
-        drawSpriteUpscaled(fb, pet, frame, petX, petY, kScaleNum, kScaleDen, row, mirror);
+        drawSpriteUpscaled(fb, at);
     drawHarvestStreams(fb, petX + petW / 2, petY + petH / 2, beat);
     drawLure(fb, petX + petW / 2, petY + petH / 4, beat);
-    PetBox box = petBox(pet, frame, row, petX, petY, mirror);
+    PetBox box = petBox(at);
     box.ceiling = v.markCeiling;
     drawEmote(fb, emote_, emoteBeat_, box);
 }

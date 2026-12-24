@@ -34,10 +34,10 @@ void HomeHabitat::drawDisguiseProp(Framebuffer& fb, int petCx, int beat) const {
     const int x = petCx - w / 2;
     const int y = kLivingBottom - h;
     if (disguise_.torn())
-        drawSpriteGlitch(fb, prop, 0, x, y, kScaleNum, kScaleDen, palColor(Pal::INK),
+        drawSpriteGlitch(fb, {prop, 0, x, y, kScaleNum, kScaleDen}, palColor(Pal::INK),
                          palColor(Pal::HOT), static_cast<uint8_t>(beat * 32));
     else
-        drawSpriteUpscaled(fb, prop, disguise_.propFrame(), x, y, kScaleNum, kScaleDen);
+        drawSpriteUpscaled(fb, {prop, disguise_.propFrame(), x, y, kScaleNum, kScaleDen});
 }
 
 }  // namespace mal

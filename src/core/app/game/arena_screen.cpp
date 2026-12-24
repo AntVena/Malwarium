@@ -178,8 +178,8 @@ void ArenaScreen::drawFoot(Framebuffer& fb, const ArenaHost& host) const {
     // The opponent faces the copy that describes it; a champion faces out.
     const bool mirror = s && spriteMirrorToFace(*s, /*faceRight=*/mine);
     if (s)
-        drawSpriteUpscaled(fb, *s, idleFrame(*s, host.screenBeat()), dockSeatX(*s, mirror),
-                           dockSeatY(*s), 1, 1, /*row=*/0, mirror);
+        drawSpriteUpscaled(fb, {*s, idleFrame(*s, host.screenBeat()), dockSeatX(*s, mirror),
+                            dockSeatY(*s), 1, 1, /*row=*/0, mirror});
     const int w = dockCardW(s, mirror);
     const int top = s ? kDockCardTop : kDockTextCardTop;
 
@@ -243,8 +243,8 @@ void ArenaScreen::drawScout(Framebuffer& fb, const ArenaHost& host) const {
     if (s) {
         // Seated on the sheet's own foot line, facing the caption that describes it.
         mirror = spriteMirrorToFace(*s, /*faceRight=*/false);
-        drawSpriteUpscaled(fb, *s, idleFrame(*s, host.screenBeat()), dockSeatX(*s, mirror),
-                           kDockPortraitFootY - s->h, 1, 1, /*row=*/0, mirror);
+        drawSpriteUpscaled(fb, {*s, idleFrame(*s, host.screenBeat()), dockSeatX(*s, mirror),
+                            kDockPortraitFootY - s->h, 1, 1, /*row=*/0, mirror});
     }
     // Stacked beside the portrait rather than run along one line: the three facts are
     // the sheet's caption, and a caption reads down the side of a picture.

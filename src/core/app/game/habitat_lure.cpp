@@ -96,7 +96,7 @@ void HomeHabitat::drawLure(Framebuffer& fb, int originX, int originY, int beat) 
             const int bx1 = tx[i] + logicalToActive(kTagBodyX1);
             fb.fillRect(bx0, ty[i] + 2, bx1 - bx0, tagH - 4,
                         hit ? palColor(Pal::HOT) : palColor(Pal::PAPER));
-            drawSpriteUpscaled(fb, tag, 0, tx[i], ty[i], kScaleNum, kScaleDen);
+            drawSpriteUpscaled(fb, {tag, 0, tx[i], ty[i], kScaleNum, kScaleDen});
             if (stage == LureStage::Cast || stage == LureStage::Reel) continue;
             const char* prize = kTagSeats[i].prize;
             drawText(fb, bx0 + (bx1 - bx0 - textWidth(prize)) / 2 + 1,
@@ -124,12 +124,12 @@ void HomeHabitat::drawLure(Framebuffer& fb, int originX, int originY, int beat) 
     }
     if (stage == LureStage::Eat) {
         const uint8_t progress = static_cast<uint8_t>((b + 1) * 255 / len);
-        drawShred(fb, cur, 0, cx - tipX, cy - tipY, kScaleNum, kScaleDen, palColor(Pal::INK),
-                  progress);
+        drawShred(fb, {cur, 0, cx - tipX, cy - tipY, kScaleNum, kScaleDen},
+                  palColor(Pal::INK), progress);
         return;
     }
     const int frame = stage == LureStage::Click ? 1 : 0;
-    drawSpriteUpscaled(fb, cur, frame, cx - tipX, cy - tipY, kScaleNum, kScaleDen);
+    drawSpriteUpscaled(fb, {cur, frame, cx - tipX, cy - tipY, kScaleNum, kScaleDen});
 }
 
 }  // namespace mal

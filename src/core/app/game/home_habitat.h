@@ -100,19 +100,13 @@ private:
     void stepMotion(const HabitatBeat& beat);
     void stepTricks(const HabitatBeat& beat, const HomeHost& host);
 
-    // Where and how the pet is drawn this beat, which the mimic's wipe redraws.
-    struct PetPose {
-        const SpriteData* sprite = nullptr;
-        int frame = 0, row = 0, x = 0, y = 0;
-        bool mirror = false;
-    };
     void drawPet(Framebuffer& fb, const HabitatView& v) const;
     void drawReplicas(Framebuffer& fb, const HabitatBeat& pet, int petCx, int beat) const;
     void drawDisguiseProp(Framebuffer& fb, int petCx, int beat) const;
     void drawHarvestStreams(Framebuffer& fb, int petCx, int petCy, int beat) const;
     void drawFeedingMail(Framebuffer& fb, int beat) const;
     void drawLure(Framebuffer& fb, int originX, int originY, int beat) const;
-    void drawMimic(Framebuffer& fb, const PetPose& pose, int beat) const;
+    void drawMimic(Framebuffer& fb, const PlacedSprite& pet, int beat) const;
 
     IdleWander wander_;
     IdleWander companions_[kWormReplicaSlots];

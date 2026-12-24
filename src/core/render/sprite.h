@@ -181,6 +181,27 @@ inline int spriteSrcX(const SpriteData& s, int frame, int col, bool mirror) {
     return frame * s.frameW + (mirror ? s.frameW - 1 - col : col);
 }
 
+// One cell of a sheet, placed: its top-left at (x, y) in active space, scaled num/den,
+// `mirror` turning it inside its own cell (spriteContentX0 seats a turned one). What
+// drawSpriteUpscaled and every effect pass that stands in for it draw.
+struct PlacedSprite {
+    const SpriteData& s;
+    int frame;
+    int x, y;
+    int num, den;
+    int row = 0;
+    bool mirror = false;
+
+    int w() const { return s.frameW * num / den; }
+    int h() const { return s.h * num / den; }
+    // The scaled size of one source pixel, rounded up so neighbours never gap.
+    int block() const { return (num + den - 1) / den; }
+    bool drawable() const { return num > 0 && den > 0 && spriteHasCell(s, frame, row); }
+    // The sheet pixel behind the destination pixel (ox, oy) in from the top-left.
+    int srcX(int ox) const { return spriteSrcX(s, frame, ox * den / num, mirror); }
+    int srcY(int oy) const { return row * s.h + oy * den / num; }
+};
+
 // One source pixel's coverage and colour, at sheet coordinates. Every form answers the
 // same two values the full-colour form would have stored. A mask has no partial coverage
 // and no per-pixel colour by construction, and an indexed palette is derived from the
@@ -247,22 +268,20 @@ void drawSpriteTinted(Framebuffer& fb, const SpriteData& s, int frame, int x, in
                       uint8_t alpha = 255);
 
 // Same, but nearest-neighbour upscaled by num/den (the creature/pixel-art
-// path of the hybrid model). (destX, destY) is the top-left in active space.
-// `mirror` flips it horizontally inside its own cell: see spriteSrcX above, and
-// spriteContentX0 for seating one.
-void drawSpriteUpscaled(Framebuffer& fb, const SpriteData& s, int frame,
-                        int destX, int destY, int num, int den, int row = 0,
-                        bool mirror = false);
+// path of the hybrid model).
+void drawSpriteUpscaled(Framebuffer& fb, const PlacedSprite& at);
 
-// Same as drawSpriteUpscaled, but each visible pixel is lerped toward
-// `flashColor` by `flashAmt` (0 = unchanged, 255 = solid flashColor) before
-// blending: the sprite's own alpha mask still carries the silhouette, so
+// A whole-body flash: how far each visible pixel is lerped toward `color`, 0 = unchanged,
+// 255 = solid `color`.
+struct SpriteFlash {
+    Rgb565 color = 0;
+    uint8_t amt = 0;
+};
+
+// Same as drawSpriteUpscaled, but each visible pixel takes `flash` before blending: the sprite's own alpha mask still carries the silhouette, so
 // this reads as a "hit shader" flash of the creature's shape rather than a
-// new animation frame. flashAmt=0 is just drawSpriteUpscaled.
-void drawSpriteFlash(Framebuffer& fb, const SpriteData& s, int frame,
-                     int destX, int destY, int num, int den,
-                     Rgb565 flashColor, uint8_t flashAmt, int row = 0,
-                     bool mirror = false);
+// new animation frame. An amt of 0 is just drawSpriteUpscaled.
+void drawSpriteFlash(Framebuffer& fb, const PlacedSprite& at, SpriteFlash flash);
 
 // Idle-loop frame for a creature sprite, clamped to what the sheet actually has:
 // the breathe alt-frame (1) only with a 2nd frame, an occasional blink (2) only

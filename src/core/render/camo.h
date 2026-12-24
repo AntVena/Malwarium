@@ -34,6 +34,7 @@
 #include <cstring>
 
 #include "core/render/color.h"
+#include "core/render/sprite.h"
 
 namespace mal {
 
@@ -125,8 +126,7 @@ CamoRamp camoRampFromTone(Rgb565 base, int steps = 5);
 // At a settled 255 the front is past every pixel and the creature simply stands there in
 // the other line's colours, which is the state this exists to show.
 //
-// `flashColor`/`flashAmt` are the caller's own whole-body flash (drawSpriteFlash's pair),
-// applied OVER the recolour. Composed rather than chosen between: the camouflage is what
+// `flash` is the caller's own whole-body flash (drawSpriteFlash's), applied OVER the recolour. Composed rather than chosen between: the camouflage is what
 // colour the creature is, so a hit taken while wearing it must flash the camouflaged pet.
 // Draw them as alternatives and every hit reads as cancelling the disguise.
 //
@@ -137,11 +137,13 @@ CamoRamp camoRampFromTone(Rgb565 base, int steps = 5);
 // CHROMATOPHORE, where the pet is always wearing something) passes the old one, and the
 // scatter becomes a dissolve between two skins instead of a detour through a creature
 // that, for those four frames, would be wearing neither.
-void drawSpriteCamo(Framebuffer& fb, const SpriteData& s, int frame,
-                    int destX, int destY, int num, int den,
-                    const CamoRamp& ramp, uint8_t level,
-                    Rgb565 flashColor = 0, uint8_t flashAmt = 0, int row = 0,
-                    const CamoRamp* from = nullptr, bool mirror = false);
+struct CamoWear {
+    const CamoRamp& ramp;
+    uint8_t level;
+    const CamoRamp* from = nullptr;
+};
+void drawSpriteCamo(Framebuffer& fb, const PlacedSprite& at, const CamoWear& wear,
+                    SpriteFlash flash = {});
 
 // How much of the way the level moves toward its target in one tick of the caller's
 // clock. 255 in four steps: fast enough that the colour has changed by the time the

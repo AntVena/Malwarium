@@ -145,12 +145,12 @@ int main(int argc, char** argv) {
     const int rows = s.rows < 2 ? 1 : 2;
     int x = pad;
     for (int r = 0; r < 2; ++r, x += cw + pad)
-        drawSpriteUpscaled(fb, s, 0, x, pad, num, den, r % rows);
+        drawSpriteUpscaled(fb, {s, 0, x, pad, num, den, r % rows});
     // Mid-band phases that tear, so the glitched pair shows the effect rather than one of
     // the clock states where nothing happens to land on the body.
     const uint8_t phases[2] = {48, 176};
     for (int r = 0; r < 2; ++r, x += cw + pad)
-        drawSpriteGlitch(fb, s, 0, x, pad, num, den, body, hot, phases[r], r % rows);
+        drawSpriteGlitch(fb, {s, 0, x, pad, num, den, r % rows}, body, hot, phases[r]);
 
     if (!writePpm(fb, out)) return 1;
     std::fprintf(stderr, "wrote %s (%dx%d)\n", out, W, H);

@@ -49,36 +49,32 @@ int easeOut(int q) { return 255 - (255 - q) * (255 - q) / 255; }
 
 }  // namespace
 
-void drawAbsorb(Framebuffer& fb, const SpriteData& s, int frame,
-                int srcX, int srcY, int num, int den,
-                int dstX, int dstY, Rgb565 tint, uint8_t progress, uint8_t bite,
-                int row, bool mirror) {
-    if (!spriteHasCell(s, frame, row)) return;
-    if (den <= 0 || num <= 0) return;
-
-    const int block = (num + den - 1) / den;          // one logical px, on screen
+void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& stream) {
+    if (!at.drawable()) return;
+    const SpriteData& s = at.s;
+    const int block = at.block();
     const int cellW = s.frameW, cellH = s.h;
-    if (cellW <= 0 || cellH <= 0) return;
+    const uint8_t progress = stream.progress, bite = stream.bite;
 
     // The pull direction, as the raw vector from the glyph's centre to the mouth. It
     // only ever orders the departures, so it needs no normalising: the projection is
     // scaled by its own span below.
-    const int glyphCx = srcX + cellW * num / den / 2;
-    const int glyphCy = srcY + cellH * num / den / 2;
-    const int pullX = dstX - glyphCx;
-    const int pullY = dstY - glyphCy;
+    const int glyphCx = at.x + at.w() / 2;
+    const int glyphCy = at.y + at.h() / 2;
+    const int pullX = stream.toX - glyphCx;
+    const int pullY = stream.toY - glyphCy;
     const int span = cellW / 2 * (pullX < 0 ? -pullX : pullX) +
                      cellH / 2 * (pullY < 0 ? -pullY : pullY);
 
     for (int py = 0; py < cellH; ++py) {
         for (int px = 0; px < cellW; ++px) {
-            const int sx = spriteSrcX(s, frame, px, mirror);
-            if (spriteAlphaAt(s, sx, row * cellH + py) < kSpriteSolid) continue;
+            const int sx = spriteSrcX(s, at.frame, px, at.mirror);
+            if (spriteAlphaAt(s, sx, at.row * cellH + py) < kSpriteSolid) continue;
 
             // Each per-block quantity below is a slice of this one scatter, so a block
             // keeps its own departure time, fan and shiver for the whole sweep.
             const uint32_t h = dissolveHash(px, py);
-            const Rgb565 col = spriteTintedColorAt(s, sx, row * cellH + py, tint);
+            const Rgb565 col = spriteTintedColorAt(s, sx, at.row * cellH + py, stream.tint);
 
             // Departure time: how far down the pull this block sits, blended with its
             // own scatter, then compressed into kDepartSpan.
@@ -97,8 +93,8 @@ void drawAbsorb(Framebuffer& fb, const SpriteData& s, int frame,
             const int depart = rank * kDepartSpan / 255;
 
             // Where the block sits if it had never moved.
-            const int restX = srcX + px * num / den;
-            const int restY = srcY + py * num / den;
+            const int restX = at.x + px * at.num / at.den;
+            const int restY = at.y + py * at.num / at.den;
 
             if (rank >= bite || progress < depart) {
                 // Still part of the glyph. A block that IS going shivers a pixel in the
@@ -126,8 +122,8 @@ void drawAbsorb(Framebuffer& fb, const SpriteData& s, int frame,
             const int fanX = (static_cast<int>((h >> 12) & 31u) - 16) * fan * kFanPx / (64 * 16);
             const int fanY = (static_cast<int>((h >> 17) & 31u) - 16) * fan * kFanPx / (64 * 16);
 
-            const int x = restX + (dstX - restX) * e / 255 + fanX;
-            const int y = restY + (dstY - restY) * e / 255 + fanY;
+            const int x = restX + (stream.toX - restX) * e / 255 + fanX;
+            const int y = restY + (stream.toY - restY) * e / 255 + fanY;
 
             const int bs = q > kTailFrom ? 1 : block;
             const uint8_t a =
@@ -169,13 +165,13 @@ void drawPetAbsorbing(Framebuffer& fb, const SpriteData* pet, int petCx, int pet
 
         // Under the pet, so a block that reaches the body passes behind it and is gone.
         // Landing them on TOP would read as the creature wearing its dinner.
-        drawAbsorb(fb, *glyph, 0, glyphX, mouthY - glyphH / 2, kScaleNum, kScaleDen,
-                   mouthX, mouthY, tint, phase.progress, phase.bite);
+        drawAbsorb(fb, {*glyph, 0, glyphX, mouthY - glyphH / 2, kScaleNum, kScaleDen},
+                   {mouthX, mouthY, tint, phase.progress, phase.bite});
     }
 
     if (pet)
-        drawSpriteFlash(fb, *pet, idleFrame(*pet, beat), petX, petY, kScaleNum,
-                        kScaleDen, tint, phase.flash);
+        drawSpriteFlash(fb, {*pet, idleFrame(*pet, beat), petX, petY, kScaleNum, kScaleDen},
+                        {tint, phase.flash});
 }
 
 AbsorbPhase absorbPhase(int beat, int startBeat, int beats, uint8_t bite) {

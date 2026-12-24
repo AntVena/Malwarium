@@ -165,18 +165,19 @@ void drawMark(Framebuffer& fb, const SpriteData& glyph, const Mark& m, const Pet
     // Kept on the canvas: a pet wide or near an edge still makes its gesture whole.
     if (x < 0) x = 0;
     if (x > kActiveW - w) x = kActiveW - w;
-    drawSpriteFlash(fb, glyph, m.frame, x, y, kScaleNum, kScaleDen, palColor(Pal::INK), 255,
-                    0, m.seat == Seat::Left);
+    drawSpriteFlash(fb,
+                    {glyph, m.frame, x, y, kScaleNum, kScaleDen, 0, m.seat == Seat::Left},
+                    {palColor(Pal::INK), 255});
 }
 
 }  // namespace
 
-PetBox petBox(const SpriteData& pet, int frame, int row, int x, int y, bool mirror) {
+PetBox petBox(const PlacedSprite& pet) {
     PetBox b;
-    b.x0 = x + logicalToActive(spriteContentX0(pet, mirror));
-    b.x1 = x + logicalToActive(spriteContentX1(pet, mirror));
-    b.y0 = y + logicalToActive(spriteContentTop(pet, frame, row));
-    b.y1 = y + logicalToActive(pet.h);
+    b.x0 = pet.x + logicalToActive(spriteContentX0(pet.s, pet.mirror));
+    b.x1 = pet.x + logicalToActive(spriteContentX1(pet.s, pet.mirror));
+    b.y0 = pet.y + logicalToActive(spriteContentTop(pet.s, pet.frame, pet.row));
+    b.y1 = pet.y + logicalToActive(pet.s.h);
     return b;
 }
 

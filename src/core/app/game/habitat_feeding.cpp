@@ -81,12 +81,12 @@ void HomeHabitat::drawFeedingMail(Framebuffer& fb, int beat) const {
         if (m.state == MailState::Bitten) {
             const uint8_t progress =
                 static_cast<uint8_t>((m.biteBeat + 1) * 255 / kIdleFeedBiteBeats);
-            drawShred(fb, s, 0, x, y, kScaleNum, kScaleDen, palColor(Pal::INK), progress);
+            drawShred(fb, {s, 0, x, y, kScaleNum, kScaleDen}, palColor(Pal::INK), progress);
             continue;
         }
         // Rocking as it sinks, the way a flake does through water; still once it lands.
         const int frame = m.y == 0 ? 0 : 1 + ((beat + i) & 1);
-        drawSpriteUpscaled(fb, s, frame, x, y, kScaleNum, kScaleDen);
+        drawSpriteUpscaled(fb, {s, frame, x, y, kScaleNum, kScaleDen});
     }
 }
 

@@ -19,13 +19,13 @@
 namespace mal {
 
 class Framebuffer;
+struct PlacedSprite;
 struct SpriteData;
 
 // One frame of the dissolve.
 //
-// `s`/`frame`/`row` is the glyph being taken in, seated with its top-left at
-// (srcX, srcY) in active space and scaled num/den the way drawSpriteUpscaled would
-// seat it; (dstX, dstY) is the point every block converges on: the pet's mouth.
+// `at` is the glyph being taken in, where drawSpriteUpscaled would draw it; (toX, toY) is
+// the point every block converges on: the pet's mouth.
 // `tint` is the colour a FLAT MASK's blocks take: the ICON_* family has no colour of
 // its own, so the caller supplies one from core/ui/theme.h the same way
 // drawSpriteTinted's callers do. A full-colour sprite ignores it and comes apart into
@@ -39,16 +39,18 @@ struct SpriteData;
 // that was going has arrived). So a half-bite run finishes with half a glyph standing
 // and nothing left hanging in the air, which is a state the Wi-Fi event needs: what
 // the pet leaves is as much a statement as what it takes.
-void drawAbsorb(Framebuffer& fb, const SpriteData& s, int frame,
-                int srcX, int srcY, int num, int den,
-                int dstX, int dstY, Rgb565 tint, uint8_t progress, uint8_t bite,
-                int row = 0, bool mirror = false);
+struct AbsorbStream {
+    int toX, toY;
+    Rgb565 tint;
+    uint8_t progress, bite;
+};
+void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& stream);
 
 // One frame of an absorb, as the numbers a screen hands to the two draws it makes.
 struct AbsorbPhase {
     uint8_t progress;   // -> drawAbsorb
     uint8_t bite;       // -> drawAbsorb
-    uint8_t flash;      // -> drawSpriteFlash's flashAmt on the pet
+    uint8_t flash;      // -> the amt of the pet's SpriteFlash
 };
 
 // The phase for a screen running a `bite`-sized absorb over `beats` heartbeats from

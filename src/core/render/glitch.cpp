@@ -44,16 +44,12 @@ int bandTear(int bandRow, uint32_t clock, int block) {
 
 }  // namespace
 
-void drawSpriteGlitch(Framebuffer& fb, const SpriteData& s, int frame,
-                      int destX, int destY, int num, int den,
-                      Rgb565 base, Rgb565 hot, uint8_t phase,
-                      int row, bool mirror) {
-    if (!spriteHasCell(s, frame, row)) return;
-    if (den <= 0 || num <= 0) return;
-
-    const int block = (num + den - 1) / den;          // dest pixels per source pixel
+void drawSpriteGlitch(Framebuffer& fb, const PlacedSprite& at, Rgb565 base, Rgb565 hot,
+                      uint8_t phase) {
+    if (!at.drawable()) return;
+    const SpriteData& s = at.s;
+    const int block = at.block();
     const int cellW = s.frameW, cellH = s.h;
-    if (cellW <= 0 || cellH <= 0) return;
 
     const uint32_t clock = glitchClock(phase);
 
@@ -65,8 +61,8 @@ void drawSpriteGlitch(Framebuffer& fb, const SpriteData& s, int frame,
         const int ghostDir = tear > 0 ? 1 : (tear < 0 ? -1 : 0);
 
         for (int px = 0; px < cellW; ++px) {
-            const int sx = spriteSrcX(s, frame, px, mirror);
-            if (spriteAlphaAt(s, sx, row * cellH + py) < kSpriteSolid) continue;
+            const int sx = spriteSrcX(s, at.frame, px, at.mirror);
+            if (spriteAlphaAt(s, sx, at.row * cellH + py) < kSpriteSolid) continue;
 
             const int bx = px / kBlock, by = py / kBlock;
             const uint32_t bh = dissolveHash(bx * 131 + by,
@@ -78,10 +74,10 @@ void drawSpriteGlitch(Framebuffer& fb, const SpriteData& s, int frame,
 
             const bool corrupt = ((bh >> 8) & 0xFFu) < kHotChance;
             const Rgb565 col =
-                corrupt ? hot : spriteTintedColorAt(s, sx, row * cellH + py, base);
+                corrupt ? hot : spriteTintedColorAt(s, sx, at.row * cellH + py, base);
 
-            const int dx = destX + px * num / den + tear;
-            const int dy = destY + py * num / den;
+            const int dx = at.x + px * at.num / at.den + tear;
+            const int dy = at.y + py * at.num / at.den;
 
             // The edge ghost: where a torn band's leading column meets open space, lay a hot
             // block just past it. Cheap tell, only on torn bands, only at the tear edge.

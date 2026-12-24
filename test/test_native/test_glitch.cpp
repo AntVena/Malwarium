@@ -42,7 +42,7 @@ void test_glitch_keeps_a_two_tone_sheet_s_colours() {
     for (int phase = 0; phase < 256; phase += 32) {
         Framebuffer fb(s.frameW * 2, s.h * 2);
         fb.clear(bg);
-        drawSpriteGlitch(fb, s, 0, 0, 0, 1, 1, base, hot, static_cast<uint8_t>(phase));
+        drawSpriteGlitch(fb, {s, 0, 0, 0, 1, 1}, base, hot, static_cast<uint8_t>(phase));
         bool sawSprite = false;
         for (int y = 0; y < fb.height(); ++y)
             for (int x = 0; x < fb.width(); ++x) {

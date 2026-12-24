@@ -31,16 +31,13 @@ constexpr uint8_t kFrayFrom = 140;
 
 }  // namespace
 
-void drawShred(Framebuffer& fb, const SpriteData& s, int frame,
-               int srcX, int srcY, int num, int den, Rgb565 tint, uint8_t progress,
-               int row, bool mirror) {
-    if (!spriteHasCell(s, frame, row)) return;
-    if (den <= 0 || num <= 0) return;
+void drawShred(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t progress) {
+    if (!at.drawable()) return;
     if (progress >= 255) return;                      // nothing left of it
 
-    const int block = (num + den - 1) / den;
+    const SpriteData& s = at.s;
+    const int block = at.block();
     const int cellW = s.frameW, cellH = s.h;
-    if (cellW <= 0 || cellH <= 0) return;
 
     for (int py = 0; py < cellH; ++py) {
         // Everything about a sliver is this one roll on its ROW, so the whole row
@@ -68,15 +65,15 @@ void drawShred(Framebuffer& fb, const SpriteData& s, int frame,
         }
 
         for (int px = 0; px < cellW; ++px) {
-            const int sx = spriteSrcX(s, frame, px, mirror);
-            if (spriteAlphaAt(s, sx, row * cellH + py) < kSpriteSolid) continue;
+            const int sx = spriteSrcX(s, at.frame, px, at.mirror);
+            if (spriteAlphaAt(s, sx, at.row * cellH + py) < kSpriteSolid) continue;
             // A frayed row drops the pixels its own scatter picks, so the sliver comes
             // apart along its length rather than dimming as a bar.
             if (fraying && (dissolveHash(px, py) & 1u)) continue;
 
-            const Rgb565 col = spriteTintedColorAt(s, sx, row * cellH + py, tint);
-            const int restX = srcX + px * num / den;
-            const int y = srcY + py * num / den;
+            const Rgb565 col = spriteTintedColorAt(s, sx, at.row * cellH + py, tint);
+            const int restX = at.x + px * at.num / at.den;
+            const int y = at.y + py * at.num / at.den;
 
             // The head, then the streak behind it: drawn back toward the rest position
             // so the trail always points at where the row came from, whichever way it

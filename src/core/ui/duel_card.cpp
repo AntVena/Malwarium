@@ -38,10 +38,10 @@ void drawSide(Framebuffer& fb, const DuelCardSide& s, int floorY, bool right, in
         const int x0 = spriteContentX0(*s.sprite, mirror) * kScaleNum / kScaleDen;
         const int x1 = spriteContentX1(*s.sprite, mirror) * kScaleNum / kScaleDen;
         const int x = right ? kActiveW - kMargin - x1 : kMargin - x0;
-        drawSpriteUpscaled(fb, *s.sprite, idleFrame(*s.sprite, beat),
-                           x + (right ? petSlide : -petSlide),
-                           floorY - s.sprite->h * kScaleNum / kScaleDen, kScaleNum, kScaleDen, 0,
-                           mirror);
+        drawSpriteUpscaled(fb, {*s.sprite, idleFrame(*s.sprite, beat),
+                            x + (right ? petSlide : -petSlide),
+                            floorY - s.sprite->h * kScaleNum / kScaleDen, kScaleNum,
+                            kScaleDen, 0, mirror});
     }
     // Captions on the side away from the pet, hugging the outer edge of the card.
     int y = right ? kMargin : kActiveH - kMargin - kLineH * 3;

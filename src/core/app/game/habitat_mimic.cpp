@@ -17,43 +17,31 @@ constexpr int kScanlinePx = 2;
 
 }  // namespace
 
-void HomeHabitat::drawMimic(Framebuffer& fb, const PetPose& pose, int beat) const {
-    const SpriteData& pet = *pose.sprite;
-    const int frame = pose.frame, row = pose.row, petX = pose.x, petY = pose.y;
-    const bool mirror = pose.mirror;
-    const SpriteData& worn = *mimicWorn_;
-    const int petW = pet.frameW * kScaleNum / kScaleDen;
-    const int petH = pet.h * kScaleNum / kScaleDen;
-    const int wornW = worn.frameW * kScaleNum / kScaleDen;
-    const int wornH = worn.h * kScaleNum / kScaleDen;
-    const int feet = petY + petH;
-    const int wornX = petX + petW / 2 - wornW / 2;
-    const int wornY = feet - wornH;
-    const bool wornMirror = spriteMirrorToFace(worn, wander_.headingRight());
-    const int wornFrame = idleFrame(worn, beat);
-
-    const auto drawPet = [&] {
-        drawSpriteUpscaled(fb, pet, frame, petX, petY, kScaleNum, kScaleDen, row, mirror);
-    };
-    const auto drawWorn = [&] {
-        drawSpriteUpscaled(fb, worn, wornFrame, wornX, wornY, kScaleNum, kScaleDen, 0,
-                           wornMirror);
-    };
+void HomeHabitat::drawMimic(Framebuffer& fb, const PlacedSprite& pet, int beat) const {
+    const SpriteData& sheet = *mimicWorn_;
+    const int feet = pet.y + pet.h();
+    const PlacedSprite worn{sheet, idleFrame(sheet, beat),
+                            pet.x + pet.w() / 2 - sheet.frameW * kScaleNum / kScaleDen / 2,
+                            feet - sheet.h * kScaleNum / kScaleDen, kScaleNum, kScaleDen,
+                            /*row=*/0, spriteMirrorToFace(sheet, wander_.headingRight())};
 
     const MimicStage stage = mimic_.stage();
-    if (stage == MimicStage::Hold) { drawWorn(); return; }
+    if (stage == MimicStage::Hold) { drawSpriteUpscaled(fb, worn); return; }
 
-    const int top = petY < wornY ? petY : wornY;
+    const int top = pet.y < worn.y ? pet.y : worn.y;
     const int lineY = lerp(top, feet, mimic_.wipe(), kIdleMimicWipeBeats);
     const bool takingOver = stage == MimicStage::WipeIn;
+    const PlacedSprite& above = takingOver ? worn : pet;
+    const PlacedSprite& below = takingOver ? pet : worn;
     fb.setClip(0, 0, kActiveW, lineY);
-    if (takingOver) drawWorn(); else drawPet();
+    drawSpriteUpscaled(fb, above);
     fb.setClip(0, lineY, kActiveW, kActiveH - lineY);
-    if (takingOver) drawPet(); else drawWorn();
+    drawSpriteUpscaled(fb, below);
     fb.clearClip();
     if (lineY >= feet) return;
-    const int x0 = petX < wornX ? petX : wornX;
-    const int x1 = petX + petW > wornX + wornW ? petX + petW : wornX + wornW;
+    const int x0 = pet.x < worn.x ? pet.x : worn.x;
+    const int petR = pet.x + pet.w(), wornR = worn.x + worn.w();
+    const int x1 = petR > wornR ? petR : wornR;
     fb.fillRect(x0, lineY, x1 - x0, kScanlinePx, palColor(Pal::ACCENT));
 }
 

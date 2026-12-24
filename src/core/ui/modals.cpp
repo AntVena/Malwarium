@@ -21,13 +21,13 @@ namespace {
 constexpr int kSwallowBeat = kAbsorbTotalBeats * kFxAnimMs / kHeartbeatMs;
 
 
+PlacedSprite petCentred(const SpriteData& pet, int beat, int cy) {
+    const int w = pet.frameW * kScaleNum / kScaleDen, h = pet.h * kScaleNum / kScaleDen;
+    return {pet, idleFrame(pet, beat), (kActiveW - w) / 2, cy - h / 2, kScaleNum, kScaleDen};
+}
+
 void drawPetCentered(Framebuffer& fb, const SpriteData* pet, int beat, int cy) {
-    if (!pet) return;
-    const int frame = idleFrame(*pet, beat);   // breathe, single-frame-safe
-    const int petW = pet->frameW * kScaleNum / kScaleDen;
-    const int petH = pet->h * kScaleNum / kScaleDen;
-    drawSpriteUpscaled(fb, *pet, frame, (kActiveW - petW) / 2, cy - petH / 2,
-                       kScaleNum, kScaleDen);
+    if (pet) drawSpriteUpscaled(fb, petCentred(*pet, beat, cy));
 }
 
 // One vitals gauge on the feeding modal: the same label/ramp language the STAT
@@ -155,13 +155,9 @@ void drawFeedingModal(Framebuffer& fb, const PetModel& m, const FeedingView& v) 
                          phase, v.beat);
     else
         drawPetCentered(fb, v.pet, v.beat, 80);
-    if (v.pet) {
-        const int petW = logicalToActive(v.pet->frameW);
-        const int petH = logicalToActive(v.pet->h);
-        const PetBox box = petBox(*v.pet, idleFrame(*v.pet, v.beat), 0, (kActiveW - petW) / 2,
-                                  80 - petH / 2, false);
-        drawEmote(fb, kFeedReaction, v.beat - kSwallowBeat, box);
-    }
+    if (v.pet)
+        drawEmote(fb, kFeedReaction, v.beat - kSwallowBeat,
+                  petBox(petCentred(*v.pet, v.beat, 80)));
     drawTextCentered(fb, 132, food ? food->displayName : "", palColor(Pal::INK));
 
     FeedGaugeRow rows[3];
