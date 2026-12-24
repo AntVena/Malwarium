@@ -33,14 +33,14 @@ bool PcapWriter::begin(PcapSink& sink) {
     return true;
 }
 
-bool PcapWriter::writeFrame(PcapSink& sink, const uint8_t* frame, uint32_t len,
-                            uint32_t tsSec, uint32_t tsUsec) {
-    if (!begun_ || frame == nullptr) return false;
-    const uint32_t incl = (len > snaplen_) ? snaplen_ : len;  // cap, keep origLen
+bool PcapWriter::writeFrame(PcapSink& sink, const CapturedFrame& frame, uint32_t tsSec,
+                            uint32_t tsUsec) {
+    if (!begun_ || frame.bytes == nullptr) return false;
+    const uint32_t incl = frame.held > snaplen_ ? snaplen_ : frame.held;
     uint8_t rec[kPcapRecordHeaderLen];
-    writePcapRecordHeader(rec, tsSec, tsUsec, incl, len);
+    writePcapRecordHeader(rec, tsSec, tsUsec, incl, frame.onAir);
     if (!sink.write(rec, sizeof(rec))) return false;
-    if (incl > 0 && !sink.write(frame, incl)) return false;
+    if (incl > 0 && !sink.write(frame.bytes, incl)) return false;
     bytes_ += sizeof(rec) + incl;
     ++frames_;
     return true;

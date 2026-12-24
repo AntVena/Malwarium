@@ -35,6 +35,7 @@
 #include "core/model/stacker.h"
 #include "core/model/stat_tiers.h"
 #include "core/net/audit_capture.h"
+#include "core/net/capture_session.h"
 #include "core/net/eapol.h"
 #include "core/net/handshake_ledger.h"
 #include "core/net/ledger_file.h"

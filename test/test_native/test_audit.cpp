@@ -636,7 +636,7 @@ void test_pcap_writer_stream() {
 
     // A small EAPOL-sized frame writes whole (incl == orig).
     const uint8_t frame[8] = {1, 2, 3, 4, 5, 6, 7, 8};
-    CHECK(w.writeFrame(sink, frame, sizeof(frame), 0x11223344u, 500u));
+    CHECK(w.writeFrame(sink, {frame, sizeof(frame), sizeof(frame)}, 0x11223344u, 500u));
     CHECK(w.frames() == 1);
     const size_t recOff = kPcapGlobalHeaderLen;
     const auto& b = sink.bytes();
@@ -651,14 +651,87 @@ void test_pcap_writer_stream() {
     // length in orig_len (standard libpcap semantics).
     std::vector<uint8_t> big(kPcapSnaplen + 100, 0xAB);
     const size_t before = sink.bytes().size();
-    CHECK(w.writeFrame(sink, big.data(), static_cast<uint32_t>(big.size()), 1u, 2u));
+    const uint32_t bigLen = static_cast<uint32_t>(big.size());
+    CHECK(w.writeFrame(sink, {big.data(), bigLen, bigLen}, 1u, 2u));
     CHECK(w.frames() == 2);
     const size_t rec2 = before;
     CHECK(leU32(sink.bytes(), rec2 + 8) == kPcapSnaplen);           // incl capped
     CHECK(leU32(sink.bytes(), rec2 + 12) == kPcapSnaplen + 100u);   // orig true
     CHECK(sink.bytes().size() == before + kPcapRecordHeaderLen + kPcapSnaplen);
 
+    // One the capture buffer cut short writes only what was held, and says how long it was.
+    const size_t rec3 = sink.bytes().size();
+    CHECK(w.writeFrame(sink, {frame, sizeof(frame), 300}, 1u, 2u));
+    CHECK(leU32(sink.bytes(), rec3 + 8) == sizeof(frame));
+    CHECK(leU32(sink.bytes(), rec3 + 12) == 300u);
+    CHECK(sink.bytes().size() == rec3 + kPcapRecordHeaderLen + sizeof(frame));
+
     CHECK(w.bytesWritten() == sink.bytes().size());
+}
+
+// A session follows the first network worth following and nothing else until it is sealed.
+void test_capture_follows_one_new_network() {
+    const uint8_t known[6] = {1, 1, 1, 1, 1, 1}, a[6] = {2, 2, 2, 2, 2, 2},
+                  b[6] = {3, 3, 3, 3, 3, 3};
+    using Frame = CaptureTarget::Frame;
+    CaptureTarget t;
+    CHECK(t.take(known, true) == Frame::Ignored);
+    CHECK(t.take(a, false) == Frame::First);
+    CHECK(t.take(b, false) == Frame::Ignored);
+    // Its own handshake being credited part way does not end the exchange.
+    CHECK(t.take(a, true) == Frame::Followed);
+    t.reset();
+    CHECK(t.take(b, false) == Frame::First);
+}
+
+// The channels rotate on the dwell, and stop while an exchange is being waited out.
+void test_capture_hops_until_something_is_heard() {
+    uint32_t t = 5000;
+    ChannelHopper h;
+    h.start(t);
+    CHECK(h.channel() == kAuditChannels[0]);
+    CHECK(!h.hop(t + kAuditChannelDwellMs - 1));
+    CHECK(h.hop(t += kAuditChannelDwellMs));
+    CHECK(h.channel() == kAuditChannels[1]);
+    CHECK(!h.holdOn(0, t) && !h.holdOn(15, t));
+    CHECK(h.holdOn(6, t));
+    CHECK(!h.hop(t + kAuditEapolHoldMs - 1));
+    CHECK(h.hop(t + kAuditEapolHoldMs));
+    h.start(t);
+    CHECK(h.channel() == kAuditChannels[0]);
+}
+
+// A sealed capture replaces the one on the card only when it is the more complete.
+void test_capture_keeps_the_larger_file() {
+    const char* tmp = "test_cap.tmp";
+    const char* target = "test_cap.pcap";
+    const auto put = [](const char* path, const char* text) {
+        FILE* f = std::fopen(path, "wb");
+        std::fputs(text, f);
+        std::fclose(f);
+    };
+    const auto text = [](const char* path) {
+        char buf[16] = {0};
+        FILE* f = std::fopen(path, "rb");
+        if (!f) return std::string("(none)");
+        const size_t n = std::fread(buf, 1, sizeof(buf) - 1, f);
+        std::fclose(f);
+        return std::string(buf, n);
+    };
+    std::remove(target);
+    put(tmp, "head");
+    CHECK(!keepBetterCapture(tmp, target, 0));       // no frames: nothing worth a file
+    CHECK(text(tmp) == "(none)" && text(target) == "(none)");
+    put(tmp, "four");
+    CHECK(keepBetterCapture(tmp, target, 1));
+    CHECK(text(target) == "four" && text(tmp) == "(none)");
+    put(tmp, "two");
+    CHECK(!keepBetterCapture(tmp, target, 1));
+    CHECK(text(target) == "four" && text(tmp) == "(none)");
+    put(tmp, "larger");
+    CHECK(keepBetterCapture(tmp, target, 1));
+    CHECK(text(target) == "larger");
+    std::remove(target);
 }
 
 // writeFrame before begin() must fail without emitting or counting (the global
@@ -667,7 +740,7 @@ void test_pcap_writer_requires_begin() {
     MemPcapSink sink;
     PcapWriter w;
     const uint8_t f[4] = {9, 9, 9, 9};
-    CHECK(!w.writeFrame(sink, f, sizeof(f), 0, 0));
+    CHECK(!w.writeFrame(sink, {f, sizeof(f), sizeof(f)}, 0, 0));
     CHECK(w.frames() == 0);
     CHECK(sink.bytes().empty());
 }

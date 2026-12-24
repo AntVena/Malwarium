@@ -61,13 +61,13 @@
 
 #if MAL_NET_CAPTURE
 #  include <Arduino.h>
-#  include <sys/stat.h>
 #  include <cstdio>
 #  include <cstring>
 
 #  include "esp_timer.h"
 #  include "esp_wifi.h"
 
+#  include "core/net/capture_session.h"
 #  include "core/net/eapol.h"
 #  include "core/net/pcap.h"
 #  include "core/net/pcap_naming.h"
@@ -101,13 +101,10 @@ public:
 
         // Channel hop: a handshake lands on the AP's channel, so we rotate the
         // 2.4GHz trio, UNLESS we just heard EAPOL and locked onto its channel to
-        // catch the rest of the 4-way (drain() extends hopHold_). Every hop
+        // catch the rest of the 4-way (ChannelHopper::holdOn). Every hop
         // is time-on-air (battery), so dwell is tuned.
-        if (!hopHold_.pending(nowMs) && nowMs - lastHopMs_ >= kAuditChannelDwellMs) {
-            lastHopMs_ = nowMs;
-            chanIdx_ = (chanIdx_ + 1) % kAuditChannelCount;
-            esp_wifi_set_channel(kAuditChannels[chanIdx_], WIFI_SECOND_CHAN_NONE);
-        }
+        if (hopper_.hop(nowMs))
+            esp_wifi_set_channel(hopper_.channel(), WIFI_SECOND_CHAN_NONE);
 
         // Coarse RX heartbeat: confirms promiscuous RX is actually hearing traffic
         // (data climbing) and whether any of it is EAPOL: the key diagnostic when
@@ -117,7 +114,7 @@ public:
             lastStatMs_ = nowMs;
             Serial.printf("[cap] rx data=%lu eapol=%lu ch=%d\n",
                           (unsigned long)rxData_, (unsigned long)rxEapol_,
-                          kAuditChannels[chanIdx_]);
+                          hopper_.channel());
         }
 #endif
 
@@ -205,35 +202,17 @@ private:
             tail_ = static_cast<uint16_t>((tail_ + 1) % kRingDepth);
             portEXIT_CRITICAL(&mux_);
 
-            // Focus on ONE target network per powered session (the EAPOL channel
-            // -lock above already implies this in practice, only one AP's 4-way
-            // is realistically mid-flight on the locked channel at a time). A
-            // frame for a second, different BSSID while a target is already
-            // active is dropped rather than juggling a second open file.
-            if (hasActiveBssid_ && std::memcmp(local.bssid, activeBssid_, 6) != 0)
-                continue;
-
-            // Already fully captured in a prior session (the v7 SHAKES ledger,
-            // survives a reboot), so skip entirely: no file, no write, no re-credit.
-            // This is what stops a repeat walk past a known AP from minting
+            // One network per powered session, and never one already in the SHAKES
+            // ledger, which is what stops a repeat walk past a known AP from minting
             // another .pcap.
-            if (!hasActiveBssid_ && game_->handshakeAlreadyCaptured(local.bssid)) {
-#if NET_CAPTURE_DEBUG
-                Serial.printf("[cap] skip known bssid=%s\n", BssidText(local.bssid).s);
-#endif
-                continue;
-            }
+            const CaptureTarget::Frame frame =
+                target_.take(local.bssid, game_->handshakeAlreadyCaptured(local.bssid));
+            if (frame == CaptureTarget::Frame::Ignored) continue;
+            if (frame == CaptureTarget::Frame::First) openSessionFor(local.bssid);
 
-            if (!hasActiveBssid_) {
-                std::memcpy(activeBssid_, local.bssid, 6);
-                hasActiveBssid_ = true;
-                openSessionFor(local.bssid);   // first genuinely-new frame -> open
-            }
-
-            if (sink_.isOpen()) {
-                writer_.writeFrame(sink_, local.data, local.origLen, local.tsSec,
+            if (sink_.isOpen())
+                writer_.writeFrame(sink_, {local.data, local.len, local.origLen}, local.tsSec,
                                    local.tsUsec);
-            }
             // Per-EAPOL trace (rare frames): shows we're hearing the handshake and
             // which 4-way message: the diagnostic for a partial/mistimed capture.
             // Debug-gated; the per-AP "[cap] handshake" credit line below is not.
@@ -244,10 +223,8 @@ private:
 
             // Heard EAPOL -> lock onto that AP's channel for a few seconds to catch
             // the rest of the 4-way instead of hopping away mid-exchange.
-            if (local.chan >= 1 && local.chan <= 14) {
+            if (hopper_.holdOn(local.chan, nowMs))
                 esp_wifi_set_channel(local.chan, WIFI_SECOND_CHAN_NONE);
-                hopHold_ = Deadline::in(nowMs, kAuditEapolHoldMs);
-            }
 
             // A completed/crackable handshake feeds the engine seam ONCE per AP:
             // registerHandshake dedups SHAKES + drives the AuditCapture SM hot.
@@ -294,20 +271,18 @@ private:
         s_active = this;
         esp_wifi_set_promiscuous_rx_cb(&rxTrampoline);
         esp_wifi_set_promiscuous(true);
-        chanIdx_ = 0;
-        esp_wifi_set_channel(kAuditChannels[chanIdx_], WIFI_SECOND_CHAN_NONE);
+        hopper_.start(nowMs);
+        esp_wifi_set_channel(hopper_.channel(), WIFI_SECOND_CHAN_NONE);
 
         // NOTE: no file is opened here. openSessionFor() is called lazily from
         // drain() the first time a frame for a genuinely-new BSSID is heard. See
         // the drain() comment for why (this avoids the file-count blowup).
         radioOn_ = true;
-        lastHopMs_ = nowMs;
         lastFlushMs_ = nowMs;
         lastStatMs_ = nowMs;
-        hopHold_.clear();
-        hasActiveBssid_ = false;
+        target_.reset();
         rxData_ = rxEapol_ = 0;
-        Serial.printf("[cap] armed ch=%d free=%u largest=%u\n", kAuditChannels[chanIdx_],
+        Serial.printf("[cap] armed ch=%d free=%u largest=%u\n", hopper_.channel(),
                       (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
     }
 
@@ -329,7 +304,7 @@ private:
             placeSession();   // keep-if-larger: temp -> network-named final, or drop
         }
         tracker_.reset();
-        hasActiveBssid_ = false;
+        target_.reset();
         head_ = tail_ = 0;
     }
 
@@ -352,32 +327,12 @@ private:
                       sink_.isOpen() ? targetPath_ : "(open failed)", tmpPath_);
     }
 
-    // On-disk size of `path`, or -1 if it doesn't exist. Used to decide whether a
-    // just-sealed temp capture is worth keeping over an existing file.
-    static long fileSize(const char* path) {
-        struct stat st;
-        return (::stat(path, &st) == 0) ? static_cast<long>(st.st_size) : -1;
-    }
-
-    // Move the sealed temp capture to its network-named target IFF it beats what's
-    // already there (bigger = a more complete handshake). A temp with no frames
-    // (header only) is discarded outright: that empty "pcap that never turns into
-    // anything" would otherwise litter the card.
+    // Settle the sealed temp capture against what the card already holds for this network.
     void placeSession() {
         if (tmpPath_[0] == '\0') return;
-        const bool worthKeeping = writer_.frames() > 0;
-        const long tmpSz = fileSize(tmpPath_);
-        const long tgtSz = fileSize(targetPath_);
-        if (worthKeeping && (tgtSz < 0 || tmpSz > tgtSz)) {
-            if (tgtSz >= 0) std::remove(targetPath_);     // FatFS rename won't clobber
-            std::rename(tmpPath_, targetPath_);
-            Serial.printf("[cap] kept %s (%ld bytes, prev %ld)\n", targetPath_, tmpSz,
-                          tgtSz);
-        } else {
-            std::remove(tmpPath_);
-            Serial.printf("[cap] discarded temp (%ld bytes): kept %s (%ld)\n", tmpSz,
-                          tgtSz >= 0 ? targetPath_ : "(none)", tgtSz);
-        }
+        const bool kept = keepBetterCapture(tmpPath_, targetPath_, writer_.frames());
+        Serial.printf("[cap] %s %s\n", kept ? "kept" : "discarded a capture no better than",
+                      targetPath_);
         tmpPath_[0] = targetPath_[0] = '\0';
     }
 
@@ -400,15 +355,12 @@ private:
 
     Game* game_ = nullptr;
     bool radioOn_ = false;
-    int chanIdx_ = 0;
-    uint32_t lastHopMs_ = 0;
     uint32_t lastFlushMs_ = 0;
     uint32_t lastStatMs_ = 0;
-    Deadline hopHold_;            // pause hopping until this (EAPOL channel-lock)
     char targetPath_[64] = {0};   // final network-named path (kept if it wins)
     char tmpPath_[32] = {0};      // scratch file this session writes to first
-    bool hasActiveBssid_ = false;    // this session already targeted a BSSID
-    uint8_t activeBssid_[6] = {0};   // which one (only set when hasActiveBssid_)
+    CaptureTarget target_;
+    ChannelHopper hopper_;
     volatile uint32_t rxData_ = 0;   // promiscuous DATA frames seen (WiFi task)
     volatile uint32_t rxEapol_ = 0;  // of which EAPOL-Key
 

@@ -55,6 +55,14 @@ struct PcapSink {
 // captured frame (writeFrame). Frames longer than the snaplen are stored
 // truncated to snaplen with origLen recording the true length (standard libpcap
 // semantics), so a reader still sees the real frame size.
+// A frame as it was kept. A capture's buffer may hold only the start of a long one, so what
+// may be read and how long it was in the air are two figures.
+struct CapturedFrame {
+    const uint8_t* bytes = nullptr;
+    uint32_t held = 0;
+    uint32_t onAir = 0;
+};
+
 class PcapWriter {
 public:
     explicit PcapWriter(uint32_t snaplen = kPcapSnaplen) : snaplen_(snaplen) {}
@@ -63,11 +71,10 @@ public:
     // guard: a second call is a no-op success (the header is only written once).
     bool begin(PcapSink& sink);
 
-    // Append one captured frame (record header + up to snaplen frame bytes).
-    // Fails (without counting the frame) if begin() has not run or the sink write
-    // fails partway.
-    bool writeFrame(PcapSink& sink, const uint8_t* frame, uint32_t len,
-                    uint32_t tsSec, uint32_t tsUsec);
+    // Append one captured frame (record header + up to snaplen of the bytes held). Fails
+    // (without counting the frame) if begin() has not run or the sink write fails partway.
+    bool writeFrame(PcapSink& sink, const CapturedFrame& frame, uint32_t tsSec,
+                    uint32_t tsUsec);
 
     bool begun() const { return begun_; }
     uint32_t frames() const { return frames_; }        // records written

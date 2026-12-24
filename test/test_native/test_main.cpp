@@ -722,6 +722,9 @@ int g_failures = 0;
     /* Audit handshake capture (pcap + policy SM, save v6) */ \
     RUN(test_pcap_global_header)                  \
     RUN(test_pcap_writer_stream)                  \
+    RUN(test_capture_follows_one_new_network)     \
+    RUN(test_capture_hops_until_something_is_heard) \
+    RUN(test_capture_keeps_the_larger_file)       \
     RUN(test_pcap_writer_requires_begin)          \
     RUN(test_audit_capture_state_machine)         \
     RUN(test_audit_capture_seal_paths)            \
