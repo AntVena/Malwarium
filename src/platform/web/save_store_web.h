@@ -1,5 +1,5 @@
 // save_store_web.h: browser ISaveStore. The save blob lives in localStorage, and
-// an empty one falls back to the baked demo seed.
+// one that is missing or unreadable falls back to the baked demo seed.
 //
 // The storage boundary is the only thing the web target changes about persistence:
 // the engine serializes the same versioned blob it writes to NVS on the device
@@ -22,6 +22,7 @@
 
 #include "generated/demo_save.h"
 #include "core/device/platform.h"
+#include "core/model/save.h"
 
 namespace mal {
 
@@ -29,40 +30,43 @@ namespace mal {
 // else cannot collide with it.
 inline constexpr const char* kWebSaveKey = "malwarium.save.v1";
 
+// Naming localStorage at all throws where the browser blocks site data, so every touch of it
+// is guarded: the demo then plays on the seed and forgets it on a reload.
 EM_JS(char*, malWebSaveRead, (const char* key), {
-    const s = localStorage.getItem(UTF8ToString(key));
-    return s === null ? 0 : stringToNewUTF8(s);
+    try {
+        const s = localStorage.getItem(UTF8ToString(key));
+        return s === null ? 0 : stringToNewUTF8(s);
+    } catch (e) {
+        return 0;
+    }
 });
 
 EM_JS(void, malWebSaveWrite, (const char* key, const char* hex), {
     try {
         localStorage.setItem(UTF8ToString(key), UTF8ToString(hex));
     } catch (e) {
-        // A full or blocked store (private browsing, quota) must not take the game
-        // down with it: the session simply stops surviving a reload.
         console.warn('malwarium: save failed', e);
     }
 });
 
 EM_JS(void, malWebSaveClear, (const char* key), {
-    localStorage.removeItem(UTF8ToString(key));
+    try { localStorage.removeItem(UTF8ToString(key)); } catch (e) {}
 });
 
 class WebSaveStore : public ISaveStore {
 public:
+    // The visitor's own save, or the baked seed when they have none the engine can read. The
+    // engine answers an unreadable save with a fresh egg, which on this page is half an hour
+    // of nothing to do, so a save too old or too broken is passed over here. The seed is a
+    // save like any other: both start states travel the same path into the engine.
     std::vector<uint8_t> load() override {
-        std::vector<uint8_t> out;
-        char* hex = malWebSaveRead(kWebSaveKey);
-        if (hex) {
-            out = fromHex(hex);
+        if (char* hex = malWebSaveRead(kWebSaveKey)) {
+            std::vector<uint8_t> own = fromHex(hex);
             std::free(hex);
-            if (!out.empty()) return out;
+            SaveData readable;
+            if (deserializeSave(own, readable)) return own;
         }
-        // No save of their own yet: hand back the baked demo seed. The engine reads
-        // it exactly as it would read a resumed save, so the demo's start state and a
-        // returning visitor's state travel the same code path.
-        out.assign(kDemoSaveBlob, kDemoSaveBlob + kDemoSaveBlobLen);
-        return out;
+        return {kDemoSaveBlob, kDemoSaveBlob + kDemoSaveBlobLen};
     }
 
     bool save(const std::vector<uint8_t>& data) override {
@@ -83,8 +87,7 @@ private:
         return s;
     }
 
-    // Returns empty on anything malformed, which the engine already treats as "no
-    // save": a corrupted key falls back to the seed rather than to a crash.
+    // Returns empty on anything malformed, which reads as no save.
     static std::vector<uint8_t> fromHex(const char* s) {
         const size_t n = std::strlen(s);
         std::vector<uint8_t> out;

@@ -100,5 +100,8 @@ run "pedia freshness" make pedia-check || exit 1
 run "pedia page" python3 tools/check_pedia_page.py || exit 1
 echo "pedia   ok"
 
+run "pages" python3 tools/check_pages.py || exit 1
+echo "pages   ok"
+
 run "S3 firmware build" pio run -e waveshare_s3_154 || exit 1
 echo "S3      ok"

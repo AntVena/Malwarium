@@ -14,27 +14,18 @@ fixture, one state payload from build/dump_pedia_state), opens it headless and c
 
     tools/check_pedia_page.py              skips, saying so, where there is no browser
     tools/check_pedia_page.py --require    fails there instead (CI)
-
-$CHROME names a browser this doesn't find.
 """
-import http.server
 import json
-import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
-import threading
 from pathlib import Path
+
+import headless
 
 REPO = Path(__file__).resolve().parent.parent
 WEB = REPO / "web"
 STATE_TOOL = REPO / "build" / "dump_pedia_state"
-BROWSERS = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-            "/opt/pw-browsers/chromium")
-TIMEOUT_S = 40
 # Each reveal map's fullest word.
 REVEALED = {"pets": "hatched", "malbeasts": "defeated", "items": "unlocked", "mods": "unlocked",
             "moves": "owned", "recipes": "known", "achievements": "complete"}
@@ -96,62 +87,26 @@ PROBE = r"""
 """
 
 
-def browser():
-    for name in (os.environ.get("CHROME", ""), *BROWSERS):
-        found = name and shutil.which(name)
-        if found:
-            return found
-    return None
-
-
-class Habitat(http.server.BaseHTTPRequestHandler):
+class Habitat(headless.Site):
     """The device's routes, as far as the page can tell. The first state ask is hung up on."""
-    probe = PROBE
+    root = WEB
     state = b""
     asks = 0
-    missing = []
-    report = None
-    done = threading.Event()
 
-    def log_message(self, *_):
-        pass
-
-    def reply(self, status, mime, body):
-        self.send_response(status)
-        self.send_header("Content-Type", mime)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        path = self.path.split("?")[0].lstrip("/") or "index.html"
+    def answer(self, path):
         if path == "pedia_state.json":
             Habitat.asks += 1
             if Habitat.asks == 1:
                 self.close_connection = True
-                return
-            self.reply(200, "application/json", self.state)
+            else:
+                self.reply(200, "application/json", self.state)
         elif path == "api/networks":
             self.reply(200, "application/json", b'{"scanning":false,"networks":[]}')
-        elif path.startswith("fixtures/") or path == "favicon.ico":
-            self.reply(404, "text/plain", b"")
-        elif not (WEB / path).is_file():
-            Habitat.missing.append(path)
+        elif path.startswith("fixtures/"):
             self.reply(404, "text/plain", b"")
         else:
-            body = (WEB / path).read_bytes()
-            if path == "index.html":
-                body = body.replace(b"</body>", self.probe.encode() + b"</body>")
-            mime = {".html": "text/html", ".js": "application/javascript", ".css": "text/css",
-                    ".png": "image/png", ".ttf": "font/ttf"}.get(Path(path).suffix, "text/plain")
-            self.reply(200, mime, body)
-
-    def do_POST(self):
-        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        self.reply(200, "text/plain", b"ok")
-        if self.path == "/probe":
-            Habitat.report = json.loads(body)
-            Habitat.done.set()
+            return super().answer(path)
+        return True
 
 
 def field_problems(state):
@@ -170,20 +125,7 @@ def visit(chrome, state, hang_up_first):
     Habitat.state = json.dumps(state).encode()
     Habitat.asks = 0 if hang_up_first else 1
     Habitat.probe = PROBE if hang_up_first else "<script>window.PROBE_ALL = 1;</script>" + PROBE
-    Habitat.done.clear()
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Habitat)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
-        run = subprocess.Popen(
-            [chrome, "--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
-             "--no-proxy-server", "--remote-debugging-port=0", f"--user-data-dir={profile}",
-             f"http://127.0.0.1:{server.server_port}/"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        finished = Habitat.done.wait(TIMEOUT_S)
-        run.terminate()
-        run.wait()
-    server.shutdown()
-    return Habitat.report if finished else None
+    return headless.visit(chrome, Habitat)
 
 
 def waiting_problems(seen):
@@ -196,7 +138,7 @@ def waiting_problems(seen):
 
 
 def main():
-    chrome = browser()
+    chrome = headless.browser()
     if not chrome:
         print("pedia page: skipped, no browser here")
         return 1 if "--require" in sys.argv else 0
@@ -206,12 +148,12 @@ def main():
     for save, name, hang_up in ((state, "a new save", True), (everything, "a full save", False)):
         report = visit(chrome, save, hang_up)
         if report is None:
-            problems.append(f"{name}: no pet on the page within {TIMEOUT_S}s")
+            problems.append(f"{name}: no pet on the page within {headless.TIMEOUT_S}s")
             continue
         problems += [f"{name}: {p}" for p in report["problems"]]
         if hang_up:
             problems += waiting_problems(report["waiting"])
-    problems += [f"missing file {p}" for p in sorted(set(Habitat.missing))]
+    problems += [f"missing file {p}" for p in sorted(Habitat.missing)]
     for p in problems:
         print(f"pedia page: {p}")
     if not problems:

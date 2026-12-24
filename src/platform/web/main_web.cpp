@@ -287,8 +287,8 @@ EMSCRIPTEN_KEEPALIVE void mal_dbg_wear(int index) {
 int main(int, char**) {
     g.store = new WebSaveStore();
     // FreshHatch is a fallback the store never reaches: load() returns either the
-    // visitor's own save or the baked seed, and a non-empty blob boots the pet it
-    // names regardless of the mode passed here.
+    // visitor's own readable save or the baked seed, and either boots the pet it names
+    // regardless of the mode passed here.
     g.game = new Game(StartMode::FreshHatch, "cuttlefork", g.store, std::random_device{}());
     g.game->setSoundOut(&sound);
     g.fb = new Framebuffer(kActiveW, kActiveH);

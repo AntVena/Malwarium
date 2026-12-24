@@ -230,7 +230,6 @@ async function flashImages(filtered) {
 
     busy = true;
     setButtons(true);
-    $("unfiltered").hidden = false;
     hideResults();
     $("log-wrap").open = true;
     $("log").textContent = "";

@@ -58,6 +58,9 @@ jobs:
       - name: "'Pedia page in a browser"
         # The only thing that runs web/app.js. The runner carries Chrome.
         run: python3 tools/check_pedia_page.py --require
+      - name: The landing page and the flasher in a browser
+        # The demo beside them needs its wasm, which only publish.yml builds and checks.
+        run: python3 tools/check_pages.py --require
 
   device:
     name: S3 firmware build

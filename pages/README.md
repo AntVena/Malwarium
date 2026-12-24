@@ -81,6 +81,13 @@ device's screens have to.
 It is a separate file from `web/style.css` on purpose. That one is downloaded by a device and
 versioned with the bundle; this one never leaves the browser. They share a palette, not a file.
 
+## What checks it
+
+`tools/check_pages.py` opens these pages in a real browser: the version each one shows, the
+flasher against a stand-in port, and the demo against storage that is empty, too old, cut short or
+blocked. `gates.yml` runs it without the demo, and `publish.yml` runs it with the demo on the built
+`dist/` before anything is deployed. It never sees a real board: that still takes a cable.
+
 ## Trying it locally
 
 ```bash

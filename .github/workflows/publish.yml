@@ -105,6 +105,10 @@ jobs:
         # them, failing just as loudly if a boot image is missing: a flasher that
         # 404s partway through is worse than a publish that didn't happen.
         run: make pages BASE=https://antvena.github.io/Malwarium
+      - name: The pages in a browser
+        # The one place the demo exists: it is built here and nowhere else in CI, so this is
+        # what stops a demo that won't open from being published.
+        run: python3 tools/check_pages.py --built dist
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

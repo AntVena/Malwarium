@@ -50,16 +50,22 @@
   });
 
   // --- keyboard ---
+  // A shortcut (Ctrl+C on the text below the panel) and Space on a page control are the
+  // browser's, not the game's.
+  function belongsToPage(e) {
+    return e.ctrlKey || e.metaKey || e.altKey ||
+           (e.code === 'Space' && e.target.closest && e.target.closest('.actions button'));
+  }
   window.addEventListener('keydown', function (e) {
     var btn = KEYS[e.code];
-    if (btn === undefined) return;
+    if (btn === undefined || belongsToPage(e)) return;
     e.preventDefault();      // stop arrows and space from scrolling the page
     send(btn, true);
   });
   window.addEventListener('keyup', function (e) {
     var btn = KEYS[e.code];
     if (btn === undefined) return;
-    e.preventDefault();
+    if (!belongsToPage(e)) e.preventDefault();
     send(btn, false);
   });
   // A tab switched away mid-hold never delivers the keyup, so the button would be
