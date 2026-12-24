@@ -22,6 +22,7 @@
 #include <esp_sleep.h>
 
 #include "core/app/game.h"
+#include "core/deadline.h"
 #include "core/render/canvas.h"
 #include "core/render/framebuffer.h"
 #include "dev_config.h"
@@ -367,22 +368,22 @@ bool usbHostAttached() {
 // never commits, and the next power cycle silently restores the old firmware. The window is
 // survivable rather than long: power yanked inside it costs a rollback nobody needed,
 // which is the safe direction.
-uint32_t otaCommitAtMs = 0;   // 0 once committed or when nothing is pending
+Deadline otaCommit;   // clear once committed or when nothing is pending
 
 void armOtaCommitIfPending() {
     const esp_partition_t* running = esp_ota_get_running_partition();
     esp_ota_img_states_t state;
     if (!running || esp_ota_get_state_partition(running, &state) != ESP_OK) return;
     if (state != ESP_OTA_IMG_PENDING_VERIFY) return;
-    otaCommitAtMs = millis() + OTA_PROVE_MS;
+    otaCommit = Deadline::in(millis(), OTA_PROVE_MS);
     Serial.printf("[ota] on trial: committing in %us if we stay up\n",
                   static_cast<unsigned>(OTA_PROVE_MS / 1000));
 }
 
 // Called once a frame has been presented, so "healthy" includes the display.
 void commitOtaWhenProven(uint32_t nowMs) {
-    if (otaCommitAtMs == 0 || nowMs < otaCommitAtMs) return;
-    otaCommitAtMs = 0;
+    if (!otaCommit.isSet() || otaCommit.pending(nowMs)) return;
+    otaCommit.clear();
     if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK)
         Serial.println("[ota] image committed: rollback cancelled");
     else
@@ -787,15 +788,15 @@ void serviceRadioAndUpdates() {
     // A committed firmware image only takes effect on the next boot. Give the
     // "RESTARTING..." frame time to reach the panel first: the operator should
     // see why the device went dark, not just watch it vanish mid-install.
-    static uint32_t restartAtMs = 0;
-    if (netUpdate.restartPending() && restartAtMs == 0) {
+    static Deadline restart;
+    if (netUpdate.restartPending() && !restart.isSet()) {
         // The restart is a reset, so land anything still inside the save debounce first:
         // a setting changed just before the install is the operator's, and the save
         // partition is what the new image boots onto (partitions_malwarium.csv).
         game->saveNow();
-        restartAtMs = millis() + 2000;
+        restart = Deadline::in(millis(), 2000);
     }
-    if (restartAtMs != 0 && millis() >= restartAtMs) ESP.restart();
+    if (restart.isSet() && !restart.pending(millis())) ESP.restart();
 #endif
 }
 
@@ -863,22 +864,22 @@ void serviceTravelSleep() {
     // device that darkens with no explanation is one the operator will press every
     // button on, and the wake gesture is the last thing on screen.
     if (game->deviceStatus().travelSleepRequested()) {
-        static uint32_t travelDarkenAtMs = 0;
+        static Deadline travelDarken;
         // An OTA image still on trial has not been committed, and a reset while it is
         // pending is exactly what the bootloader rolls back. Waiting out the trial
         // costs the operator seconds; not waiting costs them the version they just
         // installed, silently.
-        const bool otaOnTrial = otaCommitAtMs != 0;
+        const bool otaOnTrial = otaCommit.isSet();
         // The save is the whole reason this is not just a power-off: a deep sleep is
         // a reset, so anything still inside the autosave debounce would be gone.
         // saveNow() reports the heap guard declining, and a decline means stay up. Written
         // when the notice goes up and once more as the panel goes off, never per pass: each
         // one is a flash write.
-        const bool waiting = travelDarkenAtMs != 0;
-        if (waiting && millis() < travelDarkenAtMs) return;
+        const bool waiting = travelDarken.isSet();
+        if (waiting && travelDarken.pending(millis())) return;
         if (!otaOnTrial && game->saveNow()) {
             if (!waiting) {
-                travelDarkenAtMs = millis() + 1500;
+                travelDarken = Deadline::in(millis(), 1500);
             } else {
                 radio.standDown(millis());   // seals a live capture; closes the .pcap
                 display.sleep();

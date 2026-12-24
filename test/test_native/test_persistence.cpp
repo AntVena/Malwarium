@@ -366,7 +366,7 @@ void test_save_active_pet_loads_from_a_v75_blob() {
     CHECK(p.upgrades.favouriteFound);
     CHECK(p.upgrades.bondBp[0] == 100 && p.upgrades.bondBp[2] == 10000);
     CHECK(p.foodsEaten.size() == 2);
-    CHECK(p.armed.trojanDivert && p.armed.backupShieldUntilMs == 777000u);
+    CHECK(p.armed.trojanDivert && p.armed.backupShield.saved() == 777000u);
 }
 
 // A pet with something in every part survives a save and a reboot whole: its record
@@ -400,7 +400,7 @@ void test_save_active_pet_round_trips_through_a_reboot() {
     y.op.rack = {after.stored(after.stageEnteredMs)};
     CHECK(serializeSave(x) == serializeSave(y));
     CHECK(after.armed.trojanDivert);
-    CHECK(after.armed.backupShieldUntilMs == before.armed.backupShieldUntilMs);
+    CHECK(after.armed.backupShield.saved() == before.armed.backupShield.saved());
     CHECK(g.backupShieldArmed());
     CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);
 }
@@ -465,7 +465,7 @@ void test_fresh_patch_after_an_update() {
     {
         Game g(StartMode::FreshHatch, "malbear", &store);
         CHECK(g.patchBuffArmed());
-        deadline = g.petRecord().armed.patchBuffUntilMs;
+        deadline = g.petRecord().armed.patchBuff.saved();
         CHECK(deadline == g.lifetimeUptimeMs() + kPatchBuffMs);
         enterSimBattle(g);
         Game plain{StartMode::Hatched, "malbear"};
@@ -475,9 +475,9 @@ void test_fresh_patch_after_an_update() {
         CHECK(g.saveNow());
     }
     Game g(StartMode::FreshHatch, "malbear", &store);
-    CHECK(g.petRecord().armed.patchBuffUntilMs == deadline);   // kept, not granted again
+    CHECK(g.petRecord().armed.patchBuff.saved() == deadline);   // kept, not granted again
     CHECK(g.patchBuffArmed());
-    g.livePet().armed.patchBuffUntilMs = g.lifetimeUptimeMs();   // the window runs out
+    g.tick(kPatchBuffMs);                            // the window runs out
     CHECK(!g.patchBuffArmed());
 }
 
@@ -519,7 +519,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     CHECK(p.foodsEaten.empty());
     CHECK(!p.grants.shieldActive && !p.grants.shieldSpent && !p.grants.yubiSpent);
     CHECK(p.usb.branch == BranchOverride::None && p.usb.soakFactor == 1 && !p.usb.hold);
-    CHECK(!p.armed.trojanDivert && p.armed.backupShieldUntilMs == 0);
+    CHECK(!p.armed.trojanDivert && !p.armed.backupShield.isSet());
     CHECK(p.armed.nextDive.depthMultiplier == 1 && !p.armed.lockoutActive);
     CHECK(p.bestDepth[kDeepWebZone] == 0 && p.bestDepth[kDarkWebZone] == 0);
     CHECK(p.defragCount == 0 && p.dying.elapsedMs == 0);
@@ -1707,3 +1707,36 @@ void test_habitat_moves_a_pet_and_parks_an_egg() {
 // ===========================================================================
 // Sim-Battle + combat integration
 // ===========================================================================
+
+// The clocks start again from zero every 49.7 days. A deadline set just before that still
+// falls when it should, and one that has passed never comes due again.
+void test_deadline_holds_across_a_clock_wrap() {
+    const uint32_t before = 0u - 1000u;
+    Deadline d = Deadline::in(before, 5000);
+    CHECK(d.leftMs(before) == 5000 && d.leftMs(before + 1000) == 4000);
+    CHECK(d.pending(before + 4999) && !d.pending(before + 5000));
+    CHECK(!d.pending(before + 0x80000000u));
+    CHECK(Deadline::in(before, 1000).isSet());         // landing on 0 is still a deadline
+    d.lapse(before + 4999);
+    CHECK(d.isSet());
+    d.lapse(before + 5000);
+    CHECK(!d.isSet() && !d.pending(before));
+}
+
+// The same wrap, lived through by a whole game: the pet goes on getting hungry, and its
+// Backup Drive lasts its hour and no longer.
+void test_a_pet_lives_through_a_clock_wrap() {
+    Game g{StartMode::Hatched, "paypup"};
+    uint32_t t = 0u - 10u * 60u * 1000u;               // ten minutes short of the wrap
+    g.tick(0x7FFFFFFFu);                               // one jump reaches half the clock
+    g.tick(t);
+    g.model().setHunger(100);
+    g.livePet().armed.backupShield = Deadline::in(g.lifetimeUptimeMs(), 60u * 60u * 1000u);
+    for (int m = 1; m < 60; ++m) {
+        g.tick(t += 60u * 1000u);
+        if (m < 59) CHECK(g.backupShieldArmed());
+    }
+    CHECK(g.model().hunger() < 100);
+    g.tick(t += 2u * 60u * 1000u);
+    CHECK(!g.backupShieldArmed() && !g.petRecord().armed.backupShield.isSet());
+}

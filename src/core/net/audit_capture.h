@@ -25,6 +25,7 @@
 
 #include <cstdint>
 
+#include "core/deadline.h"
 #include "tunables.h"
 
 namespace mal {
@@ -102,7 +103,7 @@ private:
     AuditPhase phase_ = AuditPhase::Disarmed;
     bool enabled_ = false;       // toggle intent (Game persists this, save v6)
     bool sealed_ = false;        // has ever sealed -> the cooldown clock is valid
-    uint32_t hotUntilMs_ = 0;    // Hot expires at this game-ms
+    Deadline hot_;               // when Hot expires
     uint32_t sealMs_ = 0;        // when the last seal happened (cooldown origin)
     uint32_t armedAtMs_ = 0;     // when the current Armed window began (arm-window)
     bool windowRanOut_ = false;

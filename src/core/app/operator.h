@@ -246,9 +246,10 @@ struct OperatorCant {
     std::vector<FlagLock> flagLocks;   // flags lost in a duel, at most kFlagLockCap
 
     bool flagLocked(uint64_t bssid, uint32_t nowMs) const;
-    // Lock `bssid` until `untilMs`, dropping expired locks first and then, at the cap,
-    // the one that expires soonest.
-    void lockFlag(uint64_t bssid, uint32_t untilMs, uint32_t nowMs);
+    void lapseFlagLocks(uint32_t nowMs);   // drop the ones that have run out
+    // Lock `bssid` for `forMs`, dropping expired locks first and then, at the cap, the one
+    // that expires soonest.
+    void lockFlag(uint64_t bssid, uint32_t forMs, uint32_t nowMs);
 
     int shakesUnspent() const {
         const int n = handshakesSeen - shakesSpent;

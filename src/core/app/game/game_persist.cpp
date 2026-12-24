@@ -210,7 +210,7 @@ void Game::applySave(const SaveData& d) {
 void Game::grantPatchBuff() {
     // An empty save has no pet to carry it, and a vacated one gets its next egg fresh.
     if (!pet_.creature) return;
-    pet_.armed.patchBuffUntilMs = lifetimeUptimeMs() + kPatchBuffMs;
+    pet_.armed.patchBuff = Deadline::in(lifetimeUptimeMs(), kPatchBuffMs);
     char line[28];
     std::snprintf(line, sizeof line, "FRESH PATCH +%d%% POWER", kPatchBuffPowerPct);
     log_.push(LogEventType::ItemGained, line);

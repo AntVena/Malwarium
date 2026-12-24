@@ -6,6 +6,8 @@
 
 #include <cstdint>
 
+#include "core/deadline.h"
+
 namespace mal {
 
 class AchievementBanner {
@@ -22,7 +24,7 @@ public:
     // The beat it arrived on: drives the wipe-open, and starts its marquee at the head
     // of the line rather than wherever the free-running beat happens to be.
     int openBeat() const { return openBeat_; }
-    bool expired(uint32_t nowMs) const { return nowMs >= untilMs_; }
+    bool expired(uint32_t nowMs) const { return !dwell_.pending(nowMs); }
 
     // What it will say. The dwell is set after, by open(), because the composed copy
     // decides how long it needs.
@@ -30,9 +32,9 @@ public:
         wire_ = wire;
         count_ = count;
     }
-    void open(int beat, uint32_t untilMs) {
+    void open(int beat, Deadline dwell) {
         openBeat_ = beat;
-        untilMs_ = untilMs;
+        dwell_ = dwell;
     }
     void clear() {
         wire_ = -1;
@@ -42,7 +44,7 @@ public:
 private:
     int wire_ = -1;
     int count_ = 0;
-    uint32_t untilMs_ = 0;
+    Deadline dwell_;
     int openBeat_ = 0;
 };
 

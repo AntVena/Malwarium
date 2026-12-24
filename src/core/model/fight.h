@@ -16,6 +16,7 @@
 
 #include <cstdint>
 
+#include "core/deadline.h"
 #include "core/model/combat.h"
 #include "tunables.h"
 
@@ -38,9 +39,9 @@ struct FightResult {
     bool shielded = false;
     int statGain[kLevelStatCount] = {0};
     int levelAfter = 0;
-    // The readout's auto-dismiss deadline (kPostEncounterMs), in real ms like
+    // When the readout dismisses itself (kPostEncounterMs), in real ms like
     // kSdIconRevealMs rather than in beats.
-    uint32_t readoutUntilMs = 0;
+    Deadline readout;
 };
 
 struct Fight {

@@ -9,6 +9,7 @@
 
 #include <cstdint>
 
+#include "core/deadline.h"
 #include "tunables.h"
 
 namespace mal {
@@ -42,11 +43,11 @@ struct FlagRun {
     }
 };
 
-// One flag this operator lost a duel for, and the lifetimeUptimeMs it may challenge
-// for that network again.
+// One flag this operator lost a duel for, and how long until it may challenge for that
+// network again, on the lifetimeUptimeMs clock.
 struct FlagLock {
     uint64_t bssid = 0;
-    uint32_t untilMs = 0;
+    Deadline until;
 };
 
 }  // namespace mal

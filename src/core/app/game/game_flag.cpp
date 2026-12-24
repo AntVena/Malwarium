@@ -122,8 +122,7 @@ void Game::homeWatchTick() {
 void Game::dropStaleHomeFlag() {
     if (!homeFlag_) return;
     const PeerHello* h = peerSightings_.find(homeFlag_->holder, nowMs_);
-    if ((h && h->flagNonce != homeFlag_->nonce) ||
-        static_cast<int32_t>(nowMs_ - homeFlag_->endsMs) >= 0)
+    if ((h && h->flagNonce != homeFlag_->nonce) || !homeFlag_->ends.pending(nowMs_))
         homeFlag_.reset();
 }
 
@@ -132,14 +131,14 @@ void Game::hearHomeFlag() {
     const int n = peerSightings_.inRange(near, kPeerVisibleCap, nowMs_);
     for (int i = 0; i < n; ++i) {
         const PeerHello& h = near[i]->hello;
-        const uint32_t endsMs = near[i]->lastSeenMs + h.flagSecs * 1000u;
-        if (!homeFlagHeld(h) || static_cast<int32_t>(nowMs_ - endsMs) >= 0) continue;
+        const Deadline ends = Deadline::in(near[i]->lastSeenMs, h.flagSecs * 1000u);
+        if (!homeFlagHeld(h) || !ends.pending(nowMs_)) continue;
         linkWatch_.notePlay(nowMs_);
         if (!peerFlagOpen(near[i]->key, nullptr) || !pet_.creature || inEggPhase()) continue;
         HomeFlag f;
         f.holder = near[i]->key;
         f.nonce = h.flagNonce;
-        f.endsMs = endsMs;
+        f.ends = ends;
         std::snprintf(f.tag, sizeof(f.tag), "%s", h.tag[0] ? h.tag : "UNKNOWN OP");
         homeFlag_ = f;
         return;
@@ -220,7 +219,7 @@ void Game::resumeCaught() {
 void Game::payFlagLoss() {
     PvpSession& p = *pvp_;
     const uint32_t now = lifetimeUptimeMs();
-    op_.cant.lockFlag(p.flagBssid, now + kFlagLockoutMs, now);
+    op_.cant.lockFlag(p.flagBssid, kFlagLockoutMs, now);
     if (!p.challenger && flag_) {
         flag_.reset();
         auditCapture_.sealActive(nowMs_);

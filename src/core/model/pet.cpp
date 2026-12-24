@@ -147,16 +147,16 @@ Pet Pet::laid(const EggLineDef* line, MoveLoadout moves, ModSlots mods, uint32_t
 SaveArmedPet PetArmed::saved() const {
     SaveArmedPet s;
     s.trojanDivert = trojanDivert ? 1 : 0;
-    s.backupShieldUntilMs = backupShieldUntilMs;
-    s.patchBuffUntilMs = patchBuffUntilMs;
+    s.backupShieldUntilMs = backupShield.saved();
+    s.patchBuffUntilMs = patchBuff.saved();
     return s;
 }
 
 PetArmed PetArmed::loaded(const SaveArmedPet& s) {
     PetArmed a;
     a.trojanDivert = s.trojanDivert != 0;
-    a.backupShieldUntilMs = s.backupShieldUntilMs;
-    a.patchBuffUntilMs = s.patchBuffUntilMs;
+    a.backupShield = Deadline::loaded(s.backupShieldUntilMs);
+    a.patchBuff = Deadline::loaded(s.patchBuffUntilMs);
     return a;
 }
 

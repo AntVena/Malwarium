@@ -154,6 +154,8 @@ bool Game::tickModelClocks(uint32_t nowMs) {
         }
     }
     lastModelMs_ = nowMs_;
+    pet_.armed.lapseBuffs(lifetimeUptimeMs());
+    op_.cant.lapseFlagLocks(lifetimeUptimeMs());
 
     // Audit-capture policy: expire the hot-broadcast window and
     // clear the re-arm cooldown on schedule (runtime-only timing; no radio here).
@@ -417,7 +419,7 @@ bool Game::tickLifecycle(uint32_t nowMs) {
     // Post-encounter status readout: a real-ms auto-dismiss window, like
     // kSdIconRevealMs. Informational only, so it times out on its own rather
     // than parking forever like a modal.
-    if (nav_ == Nav::PostEncounter && nowMs_ >= fight_.result.readoutUntilMs) {
+    if (nav_ == Nav::PostEncounter && !fight_.result.readout.pending(nowMs_)) {
         dismissPostEncounter();
         changed = true;
     }
@@ -429,7 +431,7 @@ bool Game::tickLifecycle(uint32_t nowMs) {
     // the clock (StoryRun::armPanel), so it only ever overtakes a page nobody is
     // reading, and the countdown rule above the hint band is what says so before it
     // happens.
-    if (nav_ == Nav::Story && story_ && nowMs_ >= story_->deadlineMs) {
+    if (nav_ == Nav::Story && story_ && !story_->turnsOver.pending(nowMs_)) {
         turnStoryPage();
         changed = true;
     }
@@ -478,7 +480,7 @@ bool Game::tickLifecycle(uint32_t nowMs) {
     }
     // Expiry is global while the crisis is live: even if the player is in the
     // ITEMS-in-Lockout list, the deadline resolves the modal.
-    if (pet_.armed.lockoutActive && nowMs_ >= pet_.armed.lockoutDeadlineMs) {
+    if (pet_.armed.lockoutActive && lockoutMsLeft() == 0) {
         expireLockout();
         changed = true;
     }
@@ -487,7 +489,7 @@ bool Game::tickLifecycle(uint32_t nowMs) {
     // from it is the one up.
     const bool answering = nav_ != Nav::ModalLockout && items_.from() == ItemUseFrom::Lockout;
     if (pet_.armed.lockoutActive && !pet_.armed.lockoutReminded && !answering &&
-        pet_.armed.lockoutDeadlineMs - nowMs_ <= kLockoutReminderMs) {
+        lockoutMsLeft() <= kLockoutReminderMs) {
         pet_.armed.lockoutReminded = true;
         playSound(Sound::Lockout);
     }

@@ -536,7 +536,7 @@ int main(int argc, char** argv) {
         game.inventory().add("zeroday_bell", 2);
         useItem(game, "zeroday_bell");
         // FRESH PATCH is granted by a boot on newer firmware, which a frame cannot stage.
-        game.livePet().armed.patchBuffUntilMs = game.lifetimeUptimeMs() + kPatchBuffMs;
+        game.livePet().armed.patchBuff = Deadline::in(game.lifetimeUptimeMs(), kPatchBuffMs);
     }
     // "fullkit" equips every unlocked move slot and every mod slot: pair it with a
     // Daemon (pet:wire_heir) for the deepest LOADOUT page the game can produce.

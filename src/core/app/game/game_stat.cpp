@@ -12,10 +12,8 @@ StatSources Game::statSources() const {
     s.hasNextEvo = hasNextEvolution();
     s.evoRemainMs = evolveRemainMs();
     // The deadlines are on the device's uptime clock, which the pet does not keep.
-    s.buffs.backupRemainMs =
-        backupShieldArmed() ? pet_.armed.backupShieldUntilMs - lifetimeUptimeMs() : 0;
-    s.buffs.patchRemainMs =
-        patchBuffArmed() ? pet_.armed.patchBuffUntilMs - lifetimeUptimeMs() : 0;
+    s.buffs.backupRemainMs = pet_.armed.backupShield.leftMs(lifetimeUptimeMs());
+    s.buffs.patchRemainMs = pet_.armed.patchBuff.leftMs(lifetimeUptimeMs());
     s.buffs.dive = diveArming();
     return s;
 }

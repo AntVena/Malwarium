@@ -799,7 +799,7 @@ public:
     // re-enters through the save, and every engine clock is already reboot-safe by one
     // of three routes: rebased against nowMs_ on load (pet_.stageEnteredMs, lastModelMs_),
     // stored as a REMAINING count rather than a deadline (pet_.bootHatchRemainMs), or
-    // anchored on lifetimeUptimeMs(), which is awake time (pet_.armed.backupShieldUntilMs,
+    // anchored on lifetimeUptimeMs(), which is awake time (pet_.armed.backupShield,
     // pet_.dying). Nothing observes wall time (the board carries no RTC), so time
     // spent asleep is never credited.
     //
@@ -1705,15 +1705,14 @@ public:
     const Fragger& fragger() const override { return fragger_; }
 
     // Is the Backup Drive death-save currently armed (used and not yet spent in a
-    // fight, nor lapsed)? Lazily checked against the deadline, like
-    // Game::buildPlayerCombatant() itself, so nothing clears it when it expires.
+    // fight, nor lapsed)?
     // Read by the STAT BUFFS page and the idle-habitat buff badge (game_render.cpp).
     // FRESH PATCH (grantPatchBuff), on the same awake-time clock as the Backup Drive.
     bool patchBuffArmed() const {
-        return pet_.armed.patchBuffUntilMs != 0 && lifetimeUptimeMs() < pet_.armed.patchBuffUntilMs;
+        return pet_.armed.patchBuff.pending(lifetimeUptimeMs());
     }
     bool backupShieldArmed() const {
-        return pet_.armed.backupShieldUntilMs != 0 && lifetimeUptimeMs() < pet_.armed.backupShieldUntilMs;
+        return pet_.armed.backupShield.pending(lifetimeUptimeMs());
     }
 
     // The USB family's two armed states, read by the STAT BUFFS page, the idle-habitat

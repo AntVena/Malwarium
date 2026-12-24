@@ -418,7 +418,8 @@ void Game::applyItemEffects(const ItemDef& d) {
                 // Backup Drive (save v30): arm the timed combat shield, magnitude
                 // MINUTES from now (Game::buildPlayerCombatant reads the deadline).
                 // Re-armable: using another one just refreshes the window.
-                pet_.armed.backupShieldUntilMs = lifetimeUptimeMs() + static_cast<uint32_t>(e.magnitude) * 60u * 1000u;
+                pet_.armed.backupShield = Deadline::in(
+                    lifetimeUptimeMs(), static_cast<uint32_t>(e.magnitude) * 60u * 1000u);
                 break;
             case ItemEffect::Kind::ArmDeepWebDepthMultiplier:
                 // Deep-Learning Module/Core: overwrites, never stacks. Used mid-dive it

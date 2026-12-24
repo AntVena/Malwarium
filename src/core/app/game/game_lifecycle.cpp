@@ -42,7 +42,7 @@ void Game::fireLockout() {
     walk_.end();
     pet_.armed.nextDive = DiveArming{};
     pet_.armed.lockoutActive = true;
-    pet_.armed.lockoutDeadlineMs = nowMs_ + kLockoutDurationMs;
+    pet_.armed.lockout = Deadline::in(nowMs_, kLockoutDurationMs);
     pet_.armed.lockoutReminded = false;
     playSound(Sound::Lockout);
     lockoutScreen_.open(*this);
@@ -76,7 +76,7 @@ void Game::resolveLockout() {
 }
 
 uint32_t Game::lockoutMsLeft() const {
-    return pet_.armed.lockoutDeadlineMs > nowMs_ ? pet_.armed.lockoutDeadlineMs - nowMs_ : 0;
+    return pet_.armed.lockout.leftMs(nowMs_);
 }
 
 bool Game::canPayLockout() const { return op_.bits >= kLockoutBitsCost; }

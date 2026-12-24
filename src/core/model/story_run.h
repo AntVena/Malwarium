@@ -10,6 +10,7 @@
 
 #include <cstdint>
 
+#include "core/deadline.h"
 #include "tunables.h"
 
 namespace mal {
@@ -30,7 +31,7 @@ struct StoryRun {
     // Which window is on screen, as the prose row it opens on: the reader steps by the
     // rows it showed, as STAT's pages do (core/ui/prose_page.h).
     int scroll = 0;
-    uint32_t deadlineMs = 0;   // when this window turns itself over
+    Deadline turnsOver;        // when this window turns itself over
     StoryThen then = StoryThen::Walk;
     int thenArea = -1;         // StoryThen::AreaBoss's gauntlet
 
@@ -45,7 +46,7 @@ struct StoryRun {
         return r;
     }
     // Every press re-arms the clock, so it only ever overtakes a page nobody is reading.
-    void armPanel(uint32_t nowMs) { deadlineMs = nowMs + kStoryPanelMs; }
+    void armPanel(uint32_t nowMs) { turnsOver = Deadline::in(nowMs, kStoryPanelMs); }
     // Past the `shown` rows of the window up, out of `total`. False once the chapter is
     // over.
     bool turn(int shown, int total, uint32_t nowMs) {

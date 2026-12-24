@@ -52,11 +52,8 @@ void StoryReader::draw(Framebuffer& fb, const StoryReaderHost& host) const {
     v.scrollTop = run->scroll;
     v.window = proseWindowIndex(r, run->scroll, kStoryBodyTop);
     v.windows = std::max(1, proseWindowCount(r, kStoryBodyTop));
-    // How much of this window's budget is left, as the countdown rule's fill. Clamped:
-    // the deadline can be a beat in the past between the tick that passed it and the
-    // turn it causes.
-    const uint32_t now = host.uptimeMs();
-    const uint32_t left = run->deadlineMs > now ? run->deadlineMs - now : 0;
+    // How much of this window's budget is left, as the countdown rule's fill.
+    const uint32_t left = run->turnsOver.leftMs(host.uptimeMs());
     v.remainingPct = static_cast<int>(left * 100 / kStoryPanelMs);
     v.beat = host.screenBeat();
     drawStoryPage(fb, r, v);

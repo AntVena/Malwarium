@@ -34,18 +34,18 @@ void AuditCapture::setEnabled(bool on, uint32_t nowMs) {
 void AuditCapture::noteHandshake(uint32_t nowMs) {
     if (phase_ != AuditPhase::Armed) return;   // only an armed listener captures
     phase_ = AuditPhase::Hot;
-    hotUntilMs_ = nowMs + kAuditHotBroadcastMs;
+    hot_ = Deadline::in(nowMs, kAuditHotBroadcastMs);
 }
 
 void AuditCapture::takeHot(uint32_t nowMs) {
     phase_ = AuditPhase::Hot;
-    hotUntilMs_ = nowMs + kAuditHotBroadcastMs;
+    hot_ = Deadline::in(nowMs, kAuditHotBroadcastMs);
     windowRanOut_ = false;
 }
 
 void AuditCapture::tick(uint32_t nowMs) {
     if (phase_ == AuditPhase::Hot) {
-        if (static_cast<int32_t>(nowMs - hotUntilMs_) >= 0) seal(nowMs, true);
+        if (!hot_.pending(nowMs)) seal(nowMs, true);
         return;
     }
     if (phase_ == AuditPhase::Armed) {
@@ -74,8 +74,7 @@ void AuditCapture::sealActive(uint32_t nowMs) {
 }
 
 uint32_t AuditCapture::hotRemainingMs(uint32_t nowMs) const {
-    if (phase_ != AuditPhase::Hot) return 0;
-    return (static_cast<int32_t>(hotUntilMs_ - nowMs) > 0) ? (hotUntilMs_ - nowMs) : 0;
+    return phase_ == AuditPhase::Hot ? hot_.leftMs(nowMs) : 0;
 }
 
 uint32_t AuditCapture::cooldownRemainingMs(uint32_t nowMs) const {

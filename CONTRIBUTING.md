@@ -62,6 +62,8 @@ a board row for what is not. The smallest patch that makes the symptom go away i
   `core/ui/layout.h` (`listScrollTop`, the row grid). `game_internal.h` holds what only `game/`
   uses. Look for a helper before writing one. If it sits in a header your code can't include,
   move it to one every caller can reach, then call it.
+- **A moment in time is a `Deadline`** (`core/deadline.h`), never a millisecond count compared
+  with `now` by hand: the clocks wrap every 49.7 days, and that comparison breaks when they do.
 - **One reason to change per type.** A feature owns its state and its input handlers in its own
   type (a record, a run or a screen, below), and `Game` composes them and routes input to the
   active one. `Game` itself breaks this rule today; board section 1j extracts its state one

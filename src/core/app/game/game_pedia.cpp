@@ -489,7 +489,7 @@ void Game::tickAchievementBanner() {
     }
     // Opened AFTER compose, because what the banner will say is what decides how long
     // it needs (achBannerDwellMs reads the composed copy).
-    achBanner_.open(beat_, nowMs_ + achBannerDwellMs());
+    achBanner_.open(beat_, Deadline::in(nowMs_, achBannerDwellMs()));
     dirty_ = true;
     playSound(Sound::Achievement);
 }

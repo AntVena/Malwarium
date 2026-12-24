@@ -13,6 +13,7 @@
 
 #include <cstdint>
 
+#include "core/deadline.h"
 #include "tunables.h"
 
 namespace mal {
@@ -65,7 +66,7 @@ private:
 struct HomeFlag {
     uint64_t holder = 0;       // packPeerKey form
     uint32_t nonce = 0;
-    uint32_t endsMs = 0;
+    Deadline ends;
     char tag[kHackerTagMax + 1] = {0};
 };
 

@@ -148,7 +148,7 @@ void test_flag_challenge_needs_capture_scan_and_no_lock() {
     b.registerNetwork(kAp, "HOMENET");
     uint64_t bssid = 0;
     CHECK(b.peerFlagOpen(keyA, &bssid) && bssid == apKey());
-    b.liveOperator().cant.lockFlag(apKey(), b.lifetimeUptimeMs() + 1000, b.lifetimeUptimeMs());
+    b.liveOperator().cant.lockFlag(apKey(), 1000, b.lifetimeUptimeMs());
     CHECK(!b.peerFlagOpen(keyA, nullptr));           // locked out
 }
 
@@ -444,7 +444,7 @@ void test_save_v80_flag_and_lockouts() {
         Game g(StartMode::Hatched, "paypup", &store);
         captureFlag(g, 1000);
         const uint32_t now = g.lifetimeUptimeMs();
-        g.liveOperator().cant.lockFlag(0x42, now + kFlagLockoutMs, now);
+        g.liveOperator().cant.lockFlag(0x42, kFlagLockoutMs, now);
         g.tick(1000 + kSaveAutosaveMs + kHeartbeatMs);
         CHECK(g.flagRun());
     }

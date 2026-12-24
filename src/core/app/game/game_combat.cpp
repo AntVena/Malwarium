@@ -40,7 +40,7 @@ void Game::settleBackupDrive() {
     // boss round), so a spent drive is settled in exactly one place. It is spent for the
     // rest of its 1h window, win or lose.
     if (fight_.combat.player().backupUse == Combatant::BackupUse::None) return;
-    pet_.armed.backupShieldUntilMs = 0;
+    pet_.armed.backupShield.clear();
     if (const char* id = backupDriveAchievement(fight_.combat.player().backupUse,
                                                 fight_.combat.outcome()))
         unlockAchievement(id);
@@ -57,11 +57,9 @@ Combatant Game::buildPlayerCombatant() {
     // would be selling half of what it says.
     // debugStartCombat is the dev/test hook and stays raw/deterministic.
     Combatant p = makePlayerCombatant(registry_, *pet_.creature, pet_.moves, pet_.mods);
-    // Backup Drive's timed death-save (save v30): armed while lifetimeUptimeMs() is
-    // still under the buff's deadline. Consumption is read back in applyCombatResult /
-    // finishBossRound (Combatant::itemShieldFired) to clear pet_.armed.backupShieldUntilMs early.
-    if (pet_.armed.backupShieldUntilMs != 0 && lifetimeUptimeMs() < pet_.armed.backupShieldUntilMs)
-        p.itemShield = true;
+    // Backup Drive's timed death-save (save v30). Consumption is read back in applyCombatResult /
+    // finishBossRound (Combatant::itemShieldFired) to clear pet_.armed.backupShield early.
+    if (backupShieldArmed()) p.itemShield = true;
     if (const EndlessZoneDef* z = walkZone();
         z && z->scrambled && p.mods.mag(ModEffect::ScrambleWard) <= 0)
         p.scrambleTurns = kScrambleWholeFight;
@@ -244,7 +242,7 @@ void Game::settleWildFight() {
     }
     // A fought battle parks on the BANDWIDTH/FRAG readout before the habitat.
     nav_ = Nav::PostEncounter;
-    fight_.result.readoutUntilMs = nowMs_ + kPostEncounterMs;
+    fight_.result.readout = Deadline::in(nowMs_, kPostEncounterMs);
 }
 
 void Game::noteMalbeast(uint16_t& mask, const char* name) {

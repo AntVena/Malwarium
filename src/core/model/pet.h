@@ -15,6 +15,7 @@
 #include "tunables.h"   // kLevelStatCount, kMaxMoveSlots
 #include "core/content/areas/endless_zone.h"
 #include "core/content/defs.h"
+#include "core/deadline.h"
 #include "core/model/dying_window.h"
 #include "core/model/explore_walk.h"   // DiveArming
 #include "core/model/loadout.h"
@@ -61,10 +62,10 @@ struct PetArmed {
     // Ambig-USB (save v28): guarantees the next Process->Script Trojan divert
     // (fireEvolution), consumed there whether or not the pet has a divert target.
     bool trojanDivert = false;
-    // Backup Drive (save v30): the lifetimeUptimeMs() deadline the death-save is armed
-    // until, 0 = off. A fight that spends it clears it early; using the item again
+    // Backup Drive (save v30): how long the death-save stays armed, on the
+    // lifetimeUptimeMs() clock. A fight that spends it clears it early; using the item again
     // overwrites it. A Sim Battle fights without it.
-    uint32_t backupShieldUntilMs = 0;
+    Deadline backupShield;
     // Armed for the NEXT DeepWeb dive, and handed to it as it starts (Game::startDeepWebDive);
     // what a dive in progress spends is the walk's (ExploreWalk::dive). The start depth is
     // armed by a Bell: -1 = none, or kStartDepthUseBest for the Checkpoint Bell. The
@@ -73,17 +74,23 @@ struct PetArmed {
     DiveArming nextDive;
     int deepWebStartDepth = -1;
     int pendingDiveStartBonusPct = 0;
-    // The FRESH PATCH buff: the lifetimeUptimeMs() deadline of the power bonus a boot on
-    // newer firmware grants (Game::grantPatchBuff), 0 = off. Saved (v76), so a reboot
+    // The FRESH PATCH buff: the power bonus a boot on newer firmware grants
+    // (Game::grantPatchBuff), on the lifetimeUptimeMs() clock. Saved (v76), so a reboot
     // inside the window keeps what is left of it.
-    uint32_t patchBuffUntilMs = 0;
+    Deadline patchBuff;
     // Stacking foods (Polltatoes) eaten since the pet last lost a Hunger point to decay.
     // The next decay tick ends the run, so it is not saved.
     int stackingFoodRun = 0;
     // The Lockout: Hunger hit zero and the modal is counting down.
     bool lockoutActive = false;
-    uint32_t lockoutDeadlineMs = 0;
+    Deadline lockout;
     bool lockoutReminded = false;
+
+    // Drop the timed buffs that have run out, as the clock runs.
+    void lapseBuffs(uint32_t uptimeMs) {
+        backupShield.lapse(uptimeMs);
+        patchBuff.lapse(uptimeMs);
+    }
 
     // What the active pet's save keeps of this part: the Backup Drive and FRESH PATCH
     // deadlines and the Ambig-USB divert. Everything else comes back as a reboot

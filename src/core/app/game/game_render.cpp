@@ -236,7 +236,7 @@ bool Game::homeFlagBannerUp() const {
 
 void Game::drawHomeFlagBanner(Framebuffer& fb) const {
     if (!homeFlagBannerUp()) return;
-    const uint32_t left = (homeFlag_->endsMs - nowMs_ + 999) / 1000u;
+    const uint32_t left = (homeFlag_->ends.leftMs(nowMs_) + 999) / 1000u;
     char head[28];
     std::snprintf(head, sizeof head, "HOME NET FLAG %u:%02u", static_cast<unsigned>(left / 60u),
                   static_cast<unsigned>(left % 60u));

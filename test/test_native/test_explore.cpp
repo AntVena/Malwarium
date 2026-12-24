@@ -2179,13 +2179,13 @@ void test_fight_result_outlives_the_walk_and_the_next_start_replaces_it() {
     CHECK(!g.exploreActive());                    // the loss ended the walk...
     CHECK(g.nav() == Game::Nav::PostEncounter);   // ...and the readout still opened
     CHECK(g.fight().result.fragAfter > g.fight().result.fragBefore);
-    CHECK(g.fight().result.readoutUntilMs > 0);
+    CHECK(g.fight().result.readout.isSet());
 
     g.startDummyFight(Combat::Stakes::Safe);
     CHECK(g.fight().caller == FightCaller::Sim);
     CHECK(g.combat().outcome() == Combat::Outcome::Ongoing);
     CHECK(g.fight().turnBeat == 0 && g.fight().resultBeat == 0 && g.fight().hitBeat == 0);
-    CHECK(g.fight().result.fragAfter == 0 && g.fight().result.readoutUntilMs == 0);
+    CHECK(g.fight().result.fragAfter == 0 && !g.fight().result.readout.isSet());
 }
 
 // A gauntlet is a run that is gone when it ends. Round one's win carries into round two

@@ -43,6 +43,7 @@
 
 #include "config.h"
 #include "core/app/game.h"
+#include "core/deadline.h"
 
 #if NET_SNIFF_ENABLED && SD_ENABLED && SD_USE_SDMMC
 #  define MAL_NET_CAPTURE 1
@@ -100,9 +101,9 @@ public:
 
         // Channel hop: a handshake lands on the AP's channel, so we rotate the
         // 2.4GHz trio, UNLESS we just heard EAPOL and locked onto its channel to
-        // catch the rest of the 4-way (drain() extends hopHoldUntil_). Every hop
+        // catch the rest of the 4-way (drain() extends hopHold_). Every hop
         // is time-on-air (battery), so dwell is tuned.
-        if (nowMs >= hopHoldUntil_ && nowMs - lastHopMs_ >= kAuditChannelDwellMs) {
+        if (!hopHold_.pending(nowMs) && nowMs - lastHopMs_ >= kAuditChannelDwellMs) {
             lastHopMs_ = nowMs;
             chanIdx_ = (chanIdx_ + 1) % kAuditChannelCount;
             esp_wifi_set_channel(kAuditChannels[chanIdx_], WIFI_SECOND_CHAN_NONE);
@@ -245,7 +246,7 @@ private:
             // the rest of the 4-way instead of hopping away mid-exchange.
             if (local.chan >= 1 && local.chan <= 14) {
                 esp_wifi_set_channel(local.chan, WIFI_SECOND_CHAN_NONE);
-                hopHoldUntil_ = nowMs + kAuditEapolHoldMs;
+                hopHold_ = Deadline::in(nowMs, kAuditEapolHoldMs);
             }
 
             // A completed/crackable handshake feeds the engine seam ONCE per AP:
@@ -302,7 +303,7 @@ private:
         lastHopMs_ = nowMs;
         lastFlushMs_ = nowMs;
         lastStatMs_ = nowMs;
-        hopHoldUntil_ = 0;
+        hopHold_.clear();
         hasActiveBssid_ = false;
         rxData_ = rxEapol_ = 0;
         Serial.printf("[cap] armed ch=%d free=%u largest=%u\n", kAuditChannels[chanIdx_],
@@ -402,7 +403,7 @@ private:
     uint32_t lastHopMs_ = 0;
     uint32_t lastFlushMs_ = 0;
     uint32_t lastStatMs_ = 0;
-    uint32_t hopHoldUntil_ = 0;   // pause hopping until this ms (EAPOL channel-lock)
+    Deadline hopHold_;            // pause hopping until this (EAPOL channel-lock)
     char targetPath_[64] = {0};   // final network-named path (kept if it wins)
     char tmpPath_[32] = {0};      // scratch file this session writes to first
     bool hasActiveBssid_ = false;    // this session already targeted a BSSID

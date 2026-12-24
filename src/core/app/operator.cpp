@@ -1,5 +1,6 @@
 #include "core/app/operator.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "core/content/content_backgrounds.h"
@@ -103,26 +104,27 @@ bool RigAccount::toggleService(int row) {
 
 bool OperatorCant::flagLocked(uint64_t bssid, uint32_t nowMs) const {
     for (const FlagLock& l : flagLocks)
-        if (l.bssid == bssid && static_cast<int32_t>(l.untilMs - nowMs) > 0) return true;
+        if (l.bssid == bssid && l.until.pending(nowMs)) return true;
     return false;
 }
 
-void OperatorCant::lockFlag(uint64_t bssid, uint32_t untilMs, uint32_t nowMs) {
-    for (size_t i = 0; i < flagLocks.size();) {
-        const FlagLock& l = flagLocks[i];
-        if (l.bssid == bssid || static_cast<int32_t>(l.untilMs - nowMs) <= 0)
-            flagLocks.erase(flagLocks.begin() + static_cast<long>(i));
-        else
-            ++i;
-    }
-    if (flagLocks.size() >= static_cast<size_t>(kFlagLockCap)) {
-        size_t soonest = 0;
-        for (size_t i = 1; i < flagLocks.size(); ++i)
-            if (static_cast<int32_t>(flagLocks[i].untilMs - flagLocks[soonest].untilMs) < 0)
-                soonest = i;
-        flagLocks.erase(flagLocks.begin() + static_cast<long>(soonest));
-    }
-    flagLocks.push_back({bssid, untilMs});
+void OperatorCant::lapseFlagLocks(uint32_t nowMs) {
+    flagLocks.erase(std::remove_if(flagLocks.begin(), flagLocks.end(),
+                                   [&](const FlagLock& l) { return !l.until.pending(nowMs); }),
+                    flagLocks.end());
+}
+
+void OperatorCant::lockFlag(uint64_t bssid, uint32_t forMs, uint32_t nowMs) {
+    lapseFlagLocks(nowMs);
+    flagLocks.erase(std::remove_if(flagLocks.begin(), flagLocks.end(),
+                                   [&](const FlagLock& l) { return l.bssid == bssid; }),
+                    flagLocks.end());
+    if (flagLocks.size() >= static_cast<size_t>(kFlagLockCap))
+        flagLocks.erase(std::min_element(flagLocks.begin(), flagLocks.end(),
+                                         [&](const FlagLock& a, const FlagLock& b) {
+                                             return a.until.leftMs(nowMs) < b.until.leftMs(nowMs);
+                                         }));
+    flagLocks.push_back({bssid, Deadline::in(nowMs, forMs)});
 }
 
 bool OperatorShelves::itemCollected(const char* id) const {
@@ -258,7 +260,7 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
     s.cantSigils = cant.sigils;
     s.handshakesSeen = cant.handshakesSeen;
     s.shakesSpent = cant.shakesSpent;
-    for (const FlagLock& l : cant.flagLocks) s.flagLocks.push_back({l.bssid, l.untilMs});
+    for (const FlagLock& l : cant.flagLocks) s.flagLocks.push_back({l.bssid, l.until.saved()});
     s.rack = arch.rack;
     s.records = arch.records;
     return s;
@@ -447,7 +449,7 @@ OperatorCant loadedCant(const SaveOperator& s) {
                   : (s.shakesSpent > s.handshakesSeen ? s.handshakesSeen : s.shakesSpent);
     for (const SaveFlagLock& l : s.flagLocks) {
         if (c.flagLocks.size() >= static_cast<size_t>(kFlagLockCap)) break;
-        if (l.bssid) c.flagLocks.push_back({l.bssid, l.untilMs});
+        if (l.bssid) c.flagLocks.push_back({l.bssid, Deadline::loaded(l.untilMs)});
     }
     return c;
 }
