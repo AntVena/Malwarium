@@ -30,7 +30,7 @@
 //   build is untouched. There is no way to buffer 1.7MB to hash it first, and no
 //   need to.
 //
-//   THE WEB BUNDLE lands as one temp file on the card, is hashed there, and is
+//   THE WEB BUNDLE lands as one temp file on the card, hashed as it arrives, and is
 //   only unpacked over the live /web folder once it matches. The bundle is many
 //   small files, so verifying after extraction would mean discovering the problem
 //   with half of it already replaced.
@@ -55,7 +55,8 @@
 #include "config.h"
 #include "core/app/game.h"
 #include "core/device/update_status.h"
-#include "core/net/tar_reader.h"
+#include "core/net/download_meter.h"
+#include "core/net/tar_extract.h"
 #include "core/net/update_manifest.h"
 #include "platform/esp32/update_source.h"
 #include "platform/esp32/web_bundle.h"
@@ -67,7 +68,6 @@
 #  include <WiFi.h>
 #  include <WiFiClientSecure.h>
 #  include <mbedtls/sha256.h>
-#  include <sys/stat.h>
 #endif
 
 namespace mal {
@@ -85,7 +85,7 @@ public:
             ran_ = false;
             waitStartMs_ = 0;
             phase_ = Phase::Start;
-            received_ = 0;
+            meter_ = DownloadMeter{};
             // A job that ended without going through failInstall (consent
             // withdrawn mid-download) still has a sink open. Discard it. An
             // aborted OTA slot is never bootable and a temp file is just a file.
@@ -203,27 +203,11 @@ private:
         const UpdateFail why = readManifest(man);
         if (why != UpdateFail::None) { finishFail(why); return; }
 
-        UpdateStatus st;
-        if (const UpdateArtifact* fw = man.byId("firmware")) {
-            if (firmwareUpdateAvailable(fw->code)) {
-                st.firmwareNewer = true;
-                copyVersion(st.firmwareVersion, fw->version);
-            }
-        }
-        // The web bundle's installed version is a file beside the bundle, since
-        // nothing about the SD card is compiled in (web_bundle.h). No marker reads
-        // as 0, which offers a re-install, which is the safe direction.
+        // The web bundle's installed version is a file beside the bundle, since nothing
+        // about the SD card is compiled in (web_bundle.h).
         VersionMarker web;
         readWebBundleVersion(&web);
-        if (const UpdateArtifact* wa = man.byId("web")) {
-            if (artifactIsNewer(*wa, web.code)) {
-                st.webNewer = true;
-                copyVersion(st.webVersion, wa->version);
-            }
-        }
-
-        st.state = (st.firmwareNewer || st.webNewer) ? UpdateState::Available
-                                                     : UpdateState::UpToDate;
+        const UpdateStatus st = updatesOffered(man, kFirmwareVersionCode, web.code);
         Serial.printf("[upd] checked: fw=%s web=%s\n",
                       st.firmwareNewer ? st.firmwareVersion : "current",
                       st.webNewer ? st.webVersion : "current");
@@ -288,35 +272,28 @@ private:
         WiFiClient* stream = http_.getStreamPtr();
         const int avail = stream ? stream->available() : 0;
         if (avail > 0) {
-            const uint32_t left = art_.size - received_;
-            size_t want = static_cast<size_t>(avail) < sizeof(chunk_)
-                              ? static_cast<size_t>(avail) : sizeof(chunk_);
-            if (want > left) want = left;
-            const int got = stream->readBytes(chunk_, want);
+            const int got = stream->readBytes(
+                chunk_, meter_.want(static_cast<size_t>(avail), sizeof(chunk_)));
             if (got > 0) {
                 if (!writeChunk(chunk_, static_cast<size_t>(got))) {
-                    closeDownload();
                     failInstall(InstallFail::WriteFailed);
                     return;
                 }
                 mbedtls_sha256_update_ret(&sha_, chunk_, static_cast<size_t>(got));
-                received_ += static_cast<uint32_t>(got);
-                lastByteMs_ = nowMs;
-            }
-        } else if (!http_.connected() || nowMs - lastByteMs_ >= kHttpTimeoutMs) {
-            // The stream ended or stalled. Whether that is fine depends entirely on
-            // whether every declared byte got here.
-            if (received_ < art_.size) {
-                closeDownload();
-                Serial.printf("[upd] truncated: %u of %u bytes\n",
-                              static_cast<unsigned>(received_),
-                              static_cast<unsigned>(art_.size));
-                failInstall(InstallFail::Truncated);
-                return;
+                meter_.took(static_cast<size_t>(got), nowMs);
             }
         }
-
-        if (received_ >= art_.size) { finishInstall(); return; }
+        // Bytes still waiting to be read are as good as a live connection.
+        switch (meter_.state(avail > 0 || http_.connected(), nowMs, kHttpTimeoutMs)) {
+            case DownloadMeter::State::Arriving: break;
+            case DownloadMeter::State::Complete: finishInstall(); return;
+            case DownloadMeter::State::CutShort:
+                Serial.printf("[upd] truncated: %u of %u bytes\n",
+                              static_cast<unsigned>(meter_.received()),
+                              static_cast<unsigned>(meter_.total()));
+                failInstall(InstallFail::Truncated);
+                return;
+        }
 
         if (nowMs - lastProgressMs_ >= kProgressMs) {
             lastProgressMs_ = nowMs;
@@ -347,9 +324,8 @@ private:
 
         mbedtls_sha256_init(&sha_);
         mbedtls_sha256_starts_ret(&sha_, /*is224=*/0);
-        received_ = 0;
+        meter_.begin(art_.size, millis());
         phase_ = Phase::Body;
-        lastByteMs_ = millis();
         lastProgressMs_ = 0;
         push(InstallState::Downloading);
         Serial.printf("[upd] installing %s %s (%u bytes)\n", art_.id, art_.version,
@@ -423,9 +399,10 @@ private:
             return false;
         }
         if (!sink_) return false;
-        std::fclose(sink_);
+        // The digest was taken off the air, so the card still has to have taken all of it.
+        const bool landed = std::fclose(sink_) == 0;
         sink_ = nullptr;
-        const bool ok = unpackWebBundle();
+        const bool ok = landed && unpackWebBundle();
         std::remove(kWebTmpPath);
         return ok;
     }
@@ -444,8 +421,7 @@ private:
     // is written LAST, so a card whose extraction died half-way still reads as the
     // old version and gets offered the update again, rather than claiming to be new.
     bool unpackWebBundle() {
-        mkdir(kWebRoot, 0777);
-        if (!untar(kWebTmpPath, kWebRoot)) {
+        if (!extractTar(kWebTmpPath, kWebRoot)) {
             Serial.println("[upd] unpack failed");
             return false;
         }
@@ -455,65 +431,6 @@ private:
         if (!writeWebBundleVersion(m)) return false;
         game_->setWebBundleVersion(m.version);
         return true;
-    }
-
-    // Walk the archive one header at a time. Names are validated by
-    // parseTarHeader before anything is opened: an entry that tries to climb out
-    // of `root` stops the whole extraction rather than being quietly renamed.
-    static bool untar(const char* tarPath, const char* root) {
-        FILE* f = std::fopen(tarPath, "rb");
-        if (!f) return false;
-        uint8_t block[kTarBlock];
-        bool ok = true;
-        while (ok) {
-            if (std::fread(block, 1, kTarBlock, f) != kTarBlock) { ok = false; break; }
-            TarEntry e;
-            if (!parseTarHeader(block, sizeof(block), &e)) { ok = false; break; }
-            if (e.kind == TarEntryKind::End) break;
-            if (e.kind == TarEntryKind::Invalid) {
-                Serial.println("[upd] rejected a tar entry");
-                ok = false;
-                break;
-            }
-            if (e.kind == TarEntryKind::Skip) {
-                std::fseek(f, static_cast<long>(tarDataSpan(e.size)), SEEK_CUR);
-                continue;
-            }
-
-            char path[192];
-            std::snprintf(path, sizeof(path), "%s/%s", root, e.name);
-            makeParents(path);
-            if (e.kind == TarEntryKind::Directory) { mkdir(path, 0777); continue; }
-
-            FILE* out = std::fopen(path, "wb");
-            if (!out) { ok = false; break; }
-            uint32_t left = e.size;
-            while (left > 0) {
-                const size_t want = left < sizeof(block) ? left : sizeof(block);
-                if (std::fread(block, 1, want, f) != want) { ok = false; break; }
-                if (std::fwrite(block, 1, want, out) != want) { ok = false; break; }
-                left -= static_cast<uint32_t>(want);
-            }
-            // A full card can refuse the last of the data here rather than in fwrite.
-            if (std::fclose(out) != 0) ok = false;
-            if (!ok) break;
-            const uint32_t pad = tarDataSpan(e.size) - e.size;
-            if (pad) std::fseek(f, static_cast<long>(pad), SEEK_CUR);
-        }
-        std::fclose(f);
-        return ok;
-    }
-
-    // mkdir every directory component of `path` except the last. FAT has no
-    // "create parents" call, and an archive is free to list a file before the
-    // directory it lives in.
-    static void makeParents(char* path) {
-        for (char* p = path + 1; *p; ++p) {
-            if (*p != '/') continue;
-            *p = '\0';
-            mkdir(path, 0777);
-            *p = '/';
-        }
     }
 
     // ---- Download plumbing -------------------------------------------------
@@ -540,7 +457,7 @@ private:
         st.state = s;
         st.fail = f;
         st.target = game_->updateJob().target();
-        st.received = received_;
+        st.received = meter_.received();
         st.total = art_.size;
         st.restartNeeded = s == InstallState::Done && st.target == UpdateTarget::Firmware;
         if (st.restartNeeded) restartPending_ = true;
@@ -552,11 +469,6 @@ private:
         discardSink();
         push(InstallState::Failed, why);
         phase_ = Phase::Start;
-    }
-
-    static void copyVersion(char* dst, const char* src) {
-        std::strncpy(dst, src, 15);
-        dst[15] = '\0';
     }
 
     void finishFail(UpdateFail why) {
@@ -576,8 +488,7 @@ private:
     Phase phase_ = Phase::Start;
     UpdateArtifact art_{};
     mbedtls_sha256_context sha_{};
-    uint32_t received_ = 0;
-    uint32_t lastByteMs_ = 0;
+    DownloadMeter meter_;
     uint32_t lastProgressMs_ = 0;
     HTTPClient http_;
     WiFiClientSecure tls_;
@@ -589,7 +500,7 @@ private:
     // Arduino loop task gets an 8KB stack, and kChunk bytes of it live across
     // beginInstall()'s own frame (a 2KB manifest body + a parsed UpdateManifest)
     // plus HTTPClient's, which overflows the stack and double-faults the moment an
-    // install starts. Job state belongs beside sha_/art_/received_ anyway; this is
+    // install starts. Job state belongs beside sha_/art_/meter_ anyway; this is
     // the buffer that job streams through.
     uint8_t chunk_[kChunk] = {0};
     bool restartPending_ = false;

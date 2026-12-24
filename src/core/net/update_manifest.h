@@ -28,6 +28,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "core/device/update_status.h"
+
 namespace mal {
 
 // One downloadable thing. Fixed-size fields: this is parsed on a device where a
@@ -78,5 +80,9 @@ private:
 // always means strictly newer (re-offering an equal build is how an update prompt
 // becomes noise the operator learns to dismiss).
 bool artifactIsNewer(const UpdateArtifact& a, uint32_t installedCode);
+
+// What a check has to say about a list it read: which artifacts are newer than the ones
+// installed. A web code of 0 is a bundle with no marker, which is offered a re-install.
+UpdateStatus updatesOffered(const UpdateManifest& man, uint32_t firmwareCode, uint32_t webCode);
 
 }  // namespace mal

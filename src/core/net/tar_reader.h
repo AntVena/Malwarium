@@ -2,7 +2,7 @@
 //
 // PURE + HOST-TESTABLE, like update_manifest.h: no filesystem. Hand it a
 // 512-byte block and it tells you what the next entry is; creating directories
-// and writing bytes is the device tier's job (platform/esp32/net_update.h).
+// and writing bytes is tar_extract.h's job.
 //
 // WHY TAR. The web 'Pedia bundle is ~50 small files, so it has to travel as one
 // artifact, and uncompressed tar is the only container a device can unpack with no

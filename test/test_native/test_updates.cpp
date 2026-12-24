@@ -789,6 +789,78 @@ void test_tar_reads_entries() {
     CHECK(!parseTarHeader(block, kTarBlock - 1, &e));
 }
 
+namespace {
+std::string tarOf(std::initializer_list<std::pair<const char*, std::string>> files) {
+    std::string out;
+    uint8_t block[kTarBlock];
+    for (const auto& f : files) {
+        const uint32_t size = static_cast<uint32_t>(f.second.size());
+        tarHeader(block, f.first, size, '0');
+        out.append(reinterpret_cast<const char*>(block), sizeof(block));
+        out += f.second;
+        out.append(tarDataSpan(size) - size, '\0');
+    }
+    return out;
+}
+const std::string kTarEnd(2 * kTarBlock, '\0');
+
+bool extracts(const std::string& tar) {
+    FILE* f = std::fopen("test_bundle.tar", "wb");
+    std::fwrite(tar.data(), 1, tar.size(), f);
+    std::fclose(f);
+    const bool ok = extractTar("test_bundle.tar", "test_bundle");
+    std::remove("test_bundle.tar");
+    return ok;
+}
+
+std::string fileText(const char* path) {
+    FILE* f = std::fopen(path, "rb");
+    if (!f) return "(none)";
+    std::string out;
+    for (int c; (c = std::fgetc(f)) != EOF;) out += static_cast<char>(c);
+    std::fclose(f);
+    return out;
+}
+}  // namespace
+
+// The bundle lands whole, folders and all, or the caller is told it did not.
+void test_tar_extracts_a_bundle() {
+    const std::string big(kTarBlock + 1, 'x');   // more than a block, so its padding counts
+    const std::string good = tarOf({{"data/deep/a.js", big}, {"index.html", "hello"}});
+    CHECK(extracts(good + kTarEnd));
+    CHECK(fileText("test_bundle/data/deep/a.js") == big);
+    CHECK(fileText("test_bundle/index.html") == "hello");
+
+    CHECK(!extracts(good));                                   // no end block: cut short
+    CHECK(!extracts(good.substr(0, kTarBlock + 100)));        // cut inside a file
+    CHECK(!extracts(tarOf({{"../test_escaped", "x"}}) + kTarEnd));
+    CHECK(fileText("test_escaped") == "(none)");
+    CHECK(!extractTar("test_no_such.tar", "test_bundle"));
+
+    for (const char* p : {"test_bundle/data/deep/a.js", "test_bundle/index.html",
+                          "test_bundle/data/deep", "test_bundle/data", "test_bundle"})
+        std::remove(p);
+}
+
+// A download is done when every declared byte is here, and dead when the rest are not coming.
+void test_download_meter_tells_done_from_dead() {
+    using State = DownloadMeter::State;
+    constexpr uint32_t kStall = 10000;
+    DownloadMeter m;
+    uint32_t t = 0xFFFFFF00u;   // the clock may wrap part way through one
+    m.begin(100, t);
+    CHECK(m.want(500, 64) == 64 && m.want(10, 64) == 10);
+    CHECK(m.state(true, t, kStall) == State::Arriving);
+    m.took(64, t += 9000);
+    CHECK(m.want(500, 64) == 36);                             // never past the declared size
+    CHECK(m.state(true, t + kStall - 1, kStall) == State::Arriving);
+    CHECK(m.state(true, t + kStall, kStall) == State::CutShort);
+    CHECK(m.state(false, t, kStall) == State::CutShort);
+    m.took(36, t);
+    CHECK(m.received() == 100);
+    CHECK(m.state(false, t, kStall) == State::Complete);      // hanging up after is fine
+}
+
 // ---- Update manifest ------------------------------------------------------
 
 namespace {
@@ -839,6 +911,16 @@ void test_manifest_parses_published_shape() {
     CHECK(artifactIsNewer(*fw, 401));
     CHECK(!artifactIsNewer(*fw, 402));
     CHECK(!artifactIsNewer(*fw, 500));
+
+    // The two artifacts are offered apart, each against what is installed.
+    UpdateStatus st = updatesOffered(m, 402, 400);
+    CHECK(st.state == UpdateState::UpToDate && !st.firmwareNewer && !st.webNewer);
+    st = updatesOffered(m, 401, 400);
+    CHECK(st.state == UpdateState::Available && st.firmwareNewer && !st.webNewer);
+    CHECK(std::strcmp(st.firmwareVersion, "0.4.2") == 0 && st.webVersion[0] == '\0');
+    st = updatesOffered(m, 402, 0);                 // a card with no marker is offered one
+    CHECK(!st.firmwareNewer && st.webNewer);
+    CHECK(updatesOffered(UpdateManifest{}, 0, 0).state == UpdateState::UpToDate);
 }
 
 // What actually arrives when the fetch goes wrong. A captive portal answering

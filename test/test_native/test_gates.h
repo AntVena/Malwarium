@@ -48,6 +48,8 @@
 #include "core/net/radio_choice.h"
 #include "core/net/sweep_clock.h"
 #include "core/net/pvp_link.h"
+#include "core/net/download_meter.h"
+#include "core/net/tar_extract.h"
 #include "core/net/tar_reader.h"
 #include "core/net/update_manifest.h"
 #include "core/net/version_marker.h"

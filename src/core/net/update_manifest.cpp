@@ -241,4 +241,21 @@ bool artifactIsNewer(const UpdateArtifact& a, uint32_t installedCode) {
     return a.code > installedCode;
 }
 
+namespace {
+bool offer(const UpdateArtifact* a, uint32_t installedCode, char (&version)[16]) {
+    if (!a || !artifactIsNewer(*a, installedCode)) return false;
+    std::memcpy(version, a->version, sizeof(version));
+    return true;
+}
+}  // namespace
+
+UpdateStatus updatesOffered(const UpdateManifest& man, uint32_t firmwareCode,
+                            uint32_t webCode) {
+    UpdateStatus st;
+    st.firmwareNewer = offer(man.byId("firmware"), firmwareCode, st.firmwareVersion);
+    st.webNewer = offer(man.byId("web"), webCode, st.webVersion);
+    st.state = st.firmwareNewer || st.webNewer ? UpdateState::Available : UpdateState::UpToDate;
+    return st;
+}
+
 }  // namespace mal

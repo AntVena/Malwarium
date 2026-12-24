@@ -700,6 +700,8 @@ int g_failures = 0;
     RUN(test_update_install_progress_is_not_terminal) \
     RUN(test_tar_rejects_escaping_names)          \
     RUN(test_tar_reads_entries)                   \
+    RUN(test_tar_extracts_a_bundle)               \
+    RUN(test_download_meter_tells_done_from_dead) \
     RUN(test_manifest_parses_published_shape)     \
     RUN(test_manifest_rejects_junk_and_unusable_rows) \
     RUN(test_manifest_tolerates_a_newer_publish)  \

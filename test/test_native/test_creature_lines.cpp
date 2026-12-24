@@ -636,13 +636,18 @@ void test_frog_line_move_access() {
 // packing has to keep MAJOR.MINOR.PATCH ordered across every rollover, and a
 // code that failed to parse must never look newer than what's running.
 void test_firmware_version_ordering() {
-    CHECK(!firmwareUpdateAvailable(kFirmwareVersionCode));      // the same build
-    CHECK(!firmwareUpdateAvailable(kFirmwareVersionCode - 1));  // an older one
-    CHECK(firmwareUpdateAvailable(kFirmwareVersionCode + 1));   // a newer one
+    const auto newerThanThis = [](uint32_t code) {
+        UpdateArtifact a;
+        a.code = code;
+        return artifactIsNewer(a, kFirmwareVersionCode);
+    };
+    CHECK(!newerThanThis(kFirmwareVersionCode));      // the same build
+    CHECK(!newerThanThis(kFirmwareVersionCode - 1));  // an older one
+    CHECK(newerThanThis(kFirmwareVersionCode + 1));   // a newer one
 
     // A missing/unparseable manifest version lands here as 0. Offering an
     // update on that would flash an arbitrary image over a working device.
-    CHECK(!firmwareUpdateAvailable(0));
+    CHECK(!newerThanThis(0));
 
     // Fields don't overlap: a maxed patch never outranks a minor bump, and a
     // maxed minor never outranks a major one.

@@ -53,7 +53,7 @@
 #  define FW_VERSION_MINOR 118
 #endif
 #ifndef FW_VERSION_PATCH
-#  define FW_VERSION_PATCH 59
+#  define FW_VERSION_PATCH 60
 #endif
 
 // Two-step expansion: the outer macro forces its argument to expand to a
@@ -80,12 +80,6 @@ constexpr uint32_t packVersion(uint32_t major, uint32_t minor, uint32_t patch) {
 
 constexpr uint32_t kFirmwareVersionCode =
     packVersion(FW_VERSION_MAJOR, FW_VERSION_MINOR, FW_VERSION_PATCH);
-
-// True when a published build advertising `code` is newer than this firmware.
-// The one place the comparison lives, so the update check and any test agree.
-constexpr bool firmwareUpdateAvailable(uint32_t code) {
-    return code > kFirmwareVersionCode;
-}
 
 }  // namespace mal
 
