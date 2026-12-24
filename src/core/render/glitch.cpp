@@ -66,7 +66,7 @@ void drawSpriteGlitch(Framebuffer& fb, const SpriteData& s, int frame,
 
         for (int px = 0; px < cellW; ++px) {
             const int sx = spriteSrcX(s, frame, px, mirror);
-            if (spriteAlphaAt(s, sx, row * cellH + py) < 128) continue;
+            if (spriteAlphaAt(s, sx, row * cellH + py) < kSpriteSolid) continue;
 
             const int bx = px / kBlock, by = py / kBlock;
             const uint32_t bh = dissolveHash(bx * 131 + by,
@@ -77,25 +77,18 @@ void drawSpriteGlitch(Framebuffer& fb, const SpriteData& s, int frame,
             if ((bh & 0xFFu) < kDropChance) continue;
 
             const bool corrupt = ((bh >> 8) & 0xFFu) < kHotChance;
-            const Rgb565 col = corrupt ? hot
-                             : spriteIsMask(s) ? base
-                                               : spriteColorAt(s, sx, row * cellH + py);
+            const Rgb565 col =
+                corrupt ? hot : spriteTintedColorAt(s, sx, row * cellH + py, base);
 
             const int dx = destX + px * num / den + tear;
             const int dy = destY + py * num / den;
 
             // The edge ghost: where a torn band's leading column meets open space, lay a hot
             // block just past it. Cheap tell, only on torn bands, only at the tear edge.
-            if (ghostDir != 0 && (px % kBlock == 0)) {
-                const int gx = dx + ghostDir * block * kBlock;
-                for (int by2 = 0; by2 < block; ++by2)
-                    for (int bx2 = 0; bx2 < block; ++bx2)
-                        fb.blendPixel(gx + bx2, dy + by2, hot, 90);
-            }
+            if (ghostDir != 0 && (px % kBlock == 0))
+                fb.blendRect(dx + ghostDir * block * kBlock, dy, block, block, hot, 90);
 
-            for (int by2 = 0; by2 < block; ++by2)
-                for (int bx2 = 0; bx2 < block; ++bx2)
-                    fb.blendPixel(dx + bx2, dy + by2, col, 255);
+            fb.fillRect(dx, dy, block, block, col);
         }
     }
 }

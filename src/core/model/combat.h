@@ -762,8 +762,6 @@ public:
     // looks faster also hits harder.
     int streakCount() const { return streakCount_; }
     bool streakIsPlayer() const { return streakIsPlayer_; }
-    // The enemy's active channel (UI_MOVE_CHANNEL cue), or nullptr if none.
-    const MoveDef* enemyChannel() const;
     int enemyChannelLeft() const { return enemy_.channelLeft; }
 
 private:

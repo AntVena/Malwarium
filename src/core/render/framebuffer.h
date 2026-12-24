@@ -59,6 +59,11 @@ public:
             for (int xx = x; xx < x + w; ++xx) set(xx, yy, c);
     }
 
+    void blendRect(int x, int y, int w, int h, Rgb565 c, uint8_t a) {
+        for (int yy = y; yy < y + h; ++yy)
+            for (int xx = x; xx < x + w; ++xx) blendPixel(xx, yy, c, a);
+    }
+
 private:
     bool writable(int x, int y) const {
         return inBounds(x, y) && x >= cx0_ && x < cx1_ && y >= cy0_ && y < cy1_;

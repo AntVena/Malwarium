@@ -37,10 +37,7 @@ constexpr uint8_t kStars[][2] = {
 constexpr int kSunX = 128;
 constexpr uint8_t kSunUp = 26;
 constexpr int kSunR = 30;
-constexpr int kSunBites = 4;
-constexpr int kSunBiteTop = 1;
-constexpr int kSunBiteGrow = 1;
-constexpr int kSunBiteGap = 5;
+constexpr int kSunGap = 5;
 
 // A headland running off the left and a second, lower one to the right of the sun.
 constexpr uint8_t kHeadland[] = {30, 38, 46, 40, 30, 24, 18, 12, 8, 5, 3, 0,
@@ -60,17 +57,7 @@ void drawNullPointeScene(Framebuffer& fb, int beat, const SceneGround& g) {
     sceneSpecks(fb, kStars, static_cast<int>(sizeof(kStars) / sizeof(kStars[0])), g,
                 kToneStar, kSky);
 
-    const Rgb565 cut = palColor(Pal::PAPER);
-    const int sunY = sceneSkyY(g, kSunUp);
-    sceneDisc(fb, kSunX, sunY, kSunR, kToneSun, kHot);
-    int y = sunY - kSunR + kSunBiteGap;
-    for (int i = 0; i < kSunBites && y < sunY + kSunR; ++i) {
-        const int h = kSunBiteTop + i * kSunBiteGrow;
-        fb.fillRect(kSunX - kSunR, y, kSunR * 2, h, cut);
-        y += h + kSunBiteGap;
-    }
-    if (g.horizonY < kActiveH)
-        fb.fillRect(0, g.horizonY, kActiveW, kActiveH - g.horizonY, cut);
+    sceneSunset(fb, g, kSunX, sceneSkyY(g, kSunUp), kSunR, kSunGap, kToneSun, kHot);
 
     // Two lifts rather than one: the sky over a sunset is banded, and one band of glow
     // above a big empty field reads as a gradient nobody finished.

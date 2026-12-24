@@ -69,13 +69,7 @@ void drawKelpDriftScene(Framebuffer& fb, int beat, const SceneGround& g) {
     // the bed is its bottom, so there is no middle band to leave between them. Every
     // horizon scene has one; a submerged one does not, and calling sceneMiddle here
     // would be drawing a band that isn't there.
-    for (int i = 0; i < kWaterBands; ++i) {
-        const int y0 = g.floorY * i / kWaterBands;
-        const int y1 = g.floorY * (i + 1) / kWaterBands;
-        const uint8_t t = static_cast<uint8_t>(
-            kToneSurface + (kToneDeep - kToneSurface) * i / (kWaterBands - 1));
-        fb.fillRect(0, y0, kActiveW, y1 - y0, sceneTone(t));
-    }
+    sceneBands(fb, 0, g.floorY, kWaterBands, kToneSurface, kToneDeep);
 
     // The shafts, leaning as they fall.
     const Rgb565 shaft = sceneTone(kToneShaft);

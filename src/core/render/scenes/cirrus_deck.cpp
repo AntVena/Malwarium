@@ -89,13 +89,7 @@ void drawCirrusDeckScene(Framebuffer& fb, int beat, const SceneGround& g) {
     }
 
     // The deck, deepening toward the viewer.
-    for (int i = 0; i < kDeckBands; ++i) {
-        const int y0 = g.horizonY + (kActiveH - g.horizonY) * i / kDeckBands;
-        const int y1 = g.horizonY + (kActiveH - g.horizonY) * (i + 1) / kDeckBands;
-        const uint8_t t = static_cast<uint8_t>(
-            kToneDeck + (kToneDeckDeep - kToneDeck) * i / (kDeckBands - 1));
-        fb.fillRect(0, y0, kActiveW, y1 - y0, sceneTone(t));
-    }
+    sceneBands(fb, g.horizonY, kActiveH, kDeckBands, kToneDeck, kToneDeckDeep);
 
     // One lit row along the top of each crown, which is where the light that is under
     // this scene actually falls.

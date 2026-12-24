@@ -120,6 +120,18 @@ void sceneSpecks(Framebuffer& fb, const uint8_t (*pts)[2], int n, const SceneGro
 void sceneDisc(Framebuffer& fb, int cx, int cy, int r, uint8_t tone,
                Pal anchor = Pal::INK_DIM);
 
+// The dusk sun: a disc in `tone` with rows cut back to `paper` out of it. The first cut
+// is one row deep, `gap` rows under the crown, and each below it is a row deeper with
+// `gap` solid rows between them. Widening downward is what makes it a sunset: even cuts
+// would be a striped ball. Everything under the horizon is cut back to `paper` too, so a
+// sun standing on the line shows only the half that is up.
+void sceneSunset(Framebuffer& fb, const SceneGround& g, int cx, int cy, int r, int gap,
+                 uint8_t tone, Pal anchor);
+
+// A body of water or cloud filled from `y0` to `y1` in `bands` flat steps from one tone to
+// the other: placed bands for the reason sceneGlow has them. At least two bands.
+void sceneBands(Framebuffer& fb, int y0, int y1, int bands, uint8_t from, uint8_t to);
+
 // The columns a figure is spread across. Defaulted to the whole canvas, which is what a
 // horizon-spanning silhouette wants; a figure that occupies PART of the width (a keep
 // far off on the right, teeth inside one gate's opening) names its own span instead of

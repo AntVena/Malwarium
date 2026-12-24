@@ -3,6 +3,7 @@
 #include "core/render/dissolve.h"
 #include "core/render/framebuffer.h"
 #include "core/render/sprite.h"
+#include "core/render/sprite_seat.h"
 
 namespace mal {
 
@@ -14,28 +15,13 @@ constexpr int kBandPx = 3;
 constexpr int kBendPx = 2;
 constexpr int kGlintEvery = 3;
 
-struct Seat {
-    const SpriteData& s;
-    int frame, fy0, num, den;
-    bool mirror;
-    int dw, dh;
-
-    int srcX(int ox) const { return spriteSrcX(s, frame, ox * den / num, mirror); }
-    int srcY(int oy) const { return fy0 + oy * den / num; }
-    bool inside(int ox, int oy) const {
-        if (ox < 0 || oy < 0 || ox >= dw || oy >= dh) return false;
-        return spriteAlphaAt(s, srcX(ox), srcY(oy)) >= 128;
-    }
-};
-
 }  // namespace
 
 void drawSpriteCloak(Framebuffer& fb, const SpriteData& s, int frame, int destX, int destY,
                      int num, int den, uint8_t amount, Rgb565 glint, int phase, int row,
                      bool mirror) {
     if (!spriteHasCell(s, frame, row)) return;
-    const Seat seat{s, frame, row * s.h, num, den, mirror, s.frameW * num / den,
-                    s.h * num / den};
+    const SpriteSeat seat(s, frame, row, num, den, mirror);
     for (int oy = 0; oy < seat.dh; ++oy) {
         const int band = oy / kBandPx + phase;
         const int bend = (band & 1 ? kBendPx : -kBendPx) * amount / 255;
@@ -49,9 +35,7 @@ void drawSpriteCloak(Framebuffer& fb, const SpriteData& s, int frame, int destX,
             const Rgb565 own = spriteColorAt(s, seat.srcX(ox), seat.srcY(oy));
             const Rgb565 behind = fb.get(x + bend, y);
             Rgb565 out = blend(own, behind, amount);
-            const bool rim = !seat.inside(ox - 1, oy) || !seat.inside(ox + 1, oy) ||
-                             !seat.inside(ox, oy - 1) || !seat.inside(ox, oy + 1);
-            if (rim && dissolveHash(ox * 7 + oy, phase) % kGlintEvery == 0)
+            if (seat.rim(ox, oy) && dissolveHash(ox * 7 + oy, phase) % kGlintEvery == 0)
                 out = blend(out, glint, amount / 2);
             fb.set(x, y, out);
         }

@@ -113,6 +113,28 @@ void sceneDisc(Framebuffer& fb, int cx, int cy, int r, uint8_t tone, Pal anchor)
     }
 }
 
+void sceneSunset(Framebuffer& fb, const SceneGround& g, int cx, int cy, int r, int gap,
+                 uint8_t tone, Pal anchor) {
+    constexpr int kBites = 4;
+    const Rgb565 cut = palColor(Pal::PAPER);
+    sceneDisc(fb, cx, cy, r, tone, anchor);
+    int y = cy - r + gap;
+    for (int depth = 1; depth <= kBites && y < cy + r; ++depth) {
+        fb.fillRect(cx - r, y, r * 2, depth, cut);
+        y += depth + gap;
+    }
+    fb.fillRect(0, g.horizonY, kActiveW, kActiveH - g.horizonY, cut);
+}
+
+void sceneBands(Framebuffer& fb, int y0, int y1, int bands, uint8_t from, uint8_t to) {
+    for (int i = 0; i < bands; ++i) {
+        const int top = y0 + (y1 - y0) * i / bands;
+        const int foot = y0 + (y1 - y0) * (i + 1) / bands;
+        const uint8_t t = static_cast<uint8_t>(from + (to - from) * i / (bands - 1));
+        fb.fillRect(0, top, kActiveW, foot - top, sceneTone(t));
+    }
+}
+
 void sceneSilhouette(Framebuffer& fb, const uint8_t* heights, int n, int baseY,
                      uint8_t tone, SceneSpan span, Pal anchor) {
     if (n <= 0) return;

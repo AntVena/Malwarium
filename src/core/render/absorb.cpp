@@ -73,15 +73,12 @@ void drawAbsorb(Framebuffer& fb, const SpriteData& s, int frame,
     for (int py = 0; py < cellH; ++py) {
         for (int px = 0; px < cellW; ++px) {
             const int sx = spriteSrcX(s, frame, px, mirror);
-            if (spriteAlphaAt(s, sx, row * cellH + py) < 128) continue;
+            if (spriteAlphaAt(s, sx, row * cellH + py) < kSpriteSolid) continue;
 
             // Each per-block quantity below is a slice of this one scatter, so a block
             // keeps its own departure time, fan and shiver for the whole sweep.
             const uint32_t h = dissolveHash(px, py);
-            // A flat ICON_* mask has no colour of its own and takes the tint; a sprite
-            // that stores colours keeps its pixels, so a creature comes apart into its
-            // own blocks rather than into a silhouette of itself.
-            const Rgb565 col = spriteIsMask(s) ? tint : spriteColorAt(s, sx, row * cellH + py);
+            const Rgb565 col = spriteTintedColorAt(s, sx, row * cellH + py, tint);
 
             // Departure time: how far down the pull this block sits, blended with its
             // own scatter, then compressed into kDepartSpan.
@@ -138,8 +135,7 @@ void drawAbsorb(Framebuffer& fb, const SpriteData& s, int frame,
                     ? static_cast<uint8_t>(255 - (q - kTailFrom) * (255 - kTailAlpha) /
                                                      (255 - kTailFrom))
                     : 255;
-            for (int by = 0; by < bs; ++by)
-                for (int bx = 0; bx < bs; ++bx) fb.blendPixel(x + bx, y + by, col, a);
+            fb.blendRect(x, y, bs, bs, col, a);
         }
     }
 }

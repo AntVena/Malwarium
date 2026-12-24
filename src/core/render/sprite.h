@@ -198,6 +198,17 @@ inline Rgb565 spriteColorAt(const SpriteData& s, int px, int py) {
     return s.bits ? s.ink : s.rgb[py * s.sheetW + px];
 }
 
+// Coverage at or past this is body, under it is open space: the cut the block effects
+// make, since a block is either thrown or it is not.
+constexpr uint8_t kSpriteSolid = 128;
+
+// The colour a pixel carries into an effect that breaks the sprite up. A flat ICON_*
+// mask has no colour of its own and takes `tint`; a sprite that stores colours keeps its
+// pixels, so a creature comes apart into its own blocks rather than into a silhouette.
+inline Rgb565 spriteTintedColorAt(const SpriteData& s, int px, int py, Rgb565 tint) {
+    return spriteIsMask(s) ? tint : spriteColorAt(s, px, py);
+}
+
 // The first row of a cell that holds a drawn pixel, counted from the cell's top; `h`
 // for an empty cell. Measured rather than stored because a creature's head height
 // changes frame to frame (a hop, a stretch) and only the gestures ask (ui/emote.h).

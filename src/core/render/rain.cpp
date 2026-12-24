@@ -4,6 +4,7 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/sprite.h"
+#include "core/render/sprite_seat.h"
 
 namespace mal {
 
@@ -18,19 +19,6 @@ constexpr uint8_t kTrailAlpha = 140;
 // Every glyph cell not in a column's run still shows its digit this faintly, so the
 // silhouette reads as full of data rather than as an empty shape with a few drops in it.
 constexpr uint8_t kRestAlpha = 55;
-
-struct Seat {
-    const SpriteData& s;
-    int frame, fy0, num, den;
-    bool mirror;
-    int dw, dh;
-
-    bool inside(int ox, int oy) const {
-        if (ox < 0 || oy < 0 || ox >= dw || oy >= dh) return false;
-        const int px = spriteSrcX(s, frame, ox * den / num, mirror);
-        return spriteAlphaAt(s, px, fy0 + oy * den / num) >= 128;
-    }
-};
 
 // How far below its column's leading digit glyph row `gr` is: 0 is the head, 1..trail
 // the trail behind it, anything else dark.
@@ -48,15 +36,13 @@ void drawSpriteRain(Framebuffer& fb, const SpriteData& s, int frame, int destX, 
                     int num, int den, Rgb565 body, Rgb565 lit, int phase, int row,
                     bool mirror) {
     if (!spriteHasCell(s, frame, row)) return;
-    const Seat seat{s, frame, row * s.h, num, den, mirror, s.frameW * num / den,
-                    s.h * num / den};
+    const SpriteSeat seat(s, frame, row, num, den, mirror);
     const int rows = (seat.dh + kFontH - 1) / kFontH;
     for (int oy = 0; oy < seat.dh; ++oy) {
         for (int ox = 0; ox < seat.dw; ++ox) {
             if (!seat.inside(ox, oy)) continue;
             const int x = destX + ox, y = destY + oy;
-            if (!seat.inside(ox - 1, oy) || !seat.inside(ox + 1, oy) ||
-                !seat.inside(ox, oy - 1) || !seat.inside(ox, oy + 1)) {
+            if (seat.rim(ox, oy)) {
                 fb.blendPixel(x, y, lit, 255);
                 continue;
             }

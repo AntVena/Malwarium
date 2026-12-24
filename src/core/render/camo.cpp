@@ -69,7 +69,7 @@ CamoRamp camoRampFrom(const SpriteData& s, int frame, int row) {
     const int fx0 = frame * s.frameW, fy0 = row * s.h;
     for (int y = 0; y < s.h; ++y) {
         for (int x = 0; x < s.frameW; ++x) {
-            if (spriteAlphaAt(s, fx0 + x, fy0 + y) < 128) continue;
+            if (spriteAlphaAt(s, fx0 + x, fy0 + y) < kSpriteSolid) continue;
             const Rgb565 c = spriteColorAt(s, fx0 + x, fy0 + y);
             int i = 0;
             for (; i < used; ++i)

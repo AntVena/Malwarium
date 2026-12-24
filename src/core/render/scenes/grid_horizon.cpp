@@ -32,10 +32,7 @@ constexpr uint8_t kToneGrid = 120;
 // bites are horizontal and WIDEN downward, which is the whole of the venetian-blind
 // read, even bites would be a striped circle, and a striped circle is a beach ball.
 constexpr int kSunR = 34;
-constexpr int kSunBites = 4;
-constexpr int kSunBiteTop = 1;     // rows cut out of the highest bite
-constexpr int kSunBiteGrow = 1;    // and one more row per bite going down
-constexpr int kSunBiteGap = 6;     // solid rows between two of them
+constexpr int kSunGap = 6;     // solid rows between two of them
 
 // Three palms, two left and one right, well clear of the columns a screen keeps for
 // fighters and copy. A palm at this size is a stick with a splash on it, and the splash
@@ -63,15 +60,7 @@ void drawGridHorizonScene(Framebuffer& fb, int beat, const SceneGround& g) {
     // back to `paper`, so what is left is the half a sun at dusk actually shows. The
     // bites are horizontal and WIDEN downward, even bites would be a striped circle,
     // and a striped circle is a beach ball.
-    const Rgb565 cut = palColor(Pal::PAPER);
-    sceneDisc(fb, kActiveW / 2, g.horizonY, kSunR, kToneSun, kNear);
-    int y = g.horizonY - kSunR + kSunBiteGap;
-    for (int i = 0; i < kSunBites && y < g.horizonY; ++i) {
-        const int h = kSunBiteTop + i * kSunBiteGrow;
-        fb.fillRect(kActiveW / 2 - kSunR, y, kSunR * 2, h, cut);
-        y += h + kSunBiteGap;
-    }
-    fb.fillRect(0, g.horizonY, kActiveW, kActiveH - g.horizonY, cut);
+    sceneSunset(fb, g, kActiveW / 2, g.horizonY, kSunR, kSunGap, kToneSun, kNear);
     sceneGlow(fb, g, /*up=*/40, kToneHaze, kFar);
 
     // The palms, standing on the horizon in the far token. Each frond is walked out one

@@ -49,10 +49,7 @@ constexpr uint8_t kStars[][2] = {
 constexpr int kSunX = 112;
 constexpr uint8_t kSunUp = 82;
 constexpr int kSunR = 26;
-constexpr int kSunBites = 4;
-constexpr int kSunBiteTop = 1;          // rows cut out of the highest bite
-constexpr int kSunBiteGrow = 1;         // ...and one more per bite going down
-constexpr int kSunBiteGap = 5;
+constexpr int kSunGap = 5;
 
 constexpr int kGridCols = 9;
 
@@ -74,19 +71,7 @@ void drawPaywallRidgeScene(Framebuffer& fb, int beat, const SceneGround& g) {
     sceneSpecks(fb, kStars, static_cast<int>(sizeof(kStars) / sizeof(kStars[0])), g,
                 kToneStar, kDeep);
 
-    // The sun, drawn whole and then striped: the bites widen downward, which is the
-    // venetian read, even ones would be a beach ball.
-    const Rgb565 cut = palColor(Pal::PAPER);
-    const int sunY = sceneSkyY(g, kSunUp);
-    sceneDisc(fb, kSunX, sunY, kSunR, kToneSun, kSun);
-    int y = sunY - kSunR + kSunBiteGap;
-    for (int i = 0; i < kSunBites && y < sunY + kSunR; ++i) {
-        const int h = kSunBiteTop + i * kSunBiteGrow;
-        fb.fillRect(kSunX - kSunR, y, kSunR * 2, h, cut);
-        y += h + kSunBiteGap;
-    }
-    if (g.horizonY < kActiveH)
-        fb.fillRect(0, g.horizonY, kActiveW, kActiveH - g.horizonY, cut);
+    sceneSunset(fb, g, kSunX, sceneSkyY(g, kSunUp), kSunR, kSunGap, kToneSun, kSun);
 
     sceneGlow(fb, g, /*up=*/26, kToneHaze, kDeep);
 

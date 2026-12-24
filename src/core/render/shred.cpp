@@ -69,12 +69,12 @@ void drawShred(Framebuffer& fb, const SpriteData& s, int frame,
 
         for (int px = 0; px < cellW; ++px) {
             const int sx = spriteSrcX(s, frame, px, mirror);
-            if (spriteAlphaAt(s, sx, row * cellH + py) < 128) continue;
+            if (spriteAlphaAt(s, sx, row * cellH + py) < kSpriteSolid) continue;
             // A frayed row drops the pixels its own scatter picks, so the sliver comes
             // apart along its length rather than dimming as a bar.
             if (fraying && (dissolveHash(px, py) & 1u)) continue;
 
-            const Rgb565 col = spriteIsMask(s) ? tint : spriteColorAt(s, sx, row * cellH + py);
+            const Rgb565 col = spriteTintedColorAt(s, sx, row * cellH + py, tint);
             const int restX = srcX + px * num / den;
             const int y = srcY + py * num / den;
 
@@ -85,9 +85,7 @@ void drawShred(Framebuffer& fb, const SpriteData& s, int frame,
                 const int x = restX + slide - dir * t * block;
                 const uint8_t a =
                     static_cast<uint8_t>((255 - t * 200 / kTrailMax) * rowA / 255);
-                for (int by = 0; by < block; ++by)
-                    for (int bx = 0; bx < block; ++bx)
-                        fb.blendPixel(x + bx, y + by, col, a);
+                fb.blendRect(x, y, block, block, col, a);
             }
         }
     }

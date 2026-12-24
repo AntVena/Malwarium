@@ -39,12 +39,7 @@ struct IDisplay {
     virtual void present(const Rgb565* active, int w, int h) = 0;
 };
 
-struct IClock {
-    virtual ~IClock() = default;
-    virtual uint32_t millis() = 0;
-};
-
-// Persistent save store: the storage boundary, mirroring IDisplay/IClock. The
+// Persistent save store: the storage boundary, mirroring IDisplay. The
 // engine serializes a versioned save blob (see core/model/save.h); each target
 // persists the opaque bytes its own way: ESP32 = NVS (Preferences), host = a
 // file in the cwd, tests = in-memory. The core never names a partition or a path.

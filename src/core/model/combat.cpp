@@ -1914,13 +1914,6 @@ void Combat::flee() {
     }
 }
 
-const MoveDef* Combat::enemyChannel() const {
-    if (enemy_.channelMoveIdx < 0 ||
-        enemy_.channelMoveIdx >= static_cast<int>(enemy_.moves.size()))
-        return nullptr;
-    return enemy_.moves[enemy_.channelMoveIdx];
-}
-
 void Combatant::restoreFromBackup() {
     if (!itemShield) return;
     itemShield = false;
