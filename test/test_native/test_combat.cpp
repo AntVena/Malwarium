@@ -9,6 +9,13 @@
 #include <cstdlib>
 
 #include "core/render/ascii.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/combat_factory.h"
+#include "core/model/enemy_scaling.h"
+#include "core/model/level_curves.h"
+#include "core/model/sim_dummy.h"
+#include "core/model/wild_roster.h"
 
 // ARCH: the rack list shows the active pet; the record opens, holds on A (Store is the
 // active pet's only action), and backs out.

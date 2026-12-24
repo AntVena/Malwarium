@@ -8,6 +8,7 @@
 #include "core/content/effect_text.h"
 #include "core/content/registry.h"
 #include "core/model/combat.h"   // simDummyName for the tier label
+#include "core/model/sim_dummy.h"
 #include "core/model/move_loadout.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"

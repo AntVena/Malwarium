@@ -8,6 +8,7 @@
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"   // kAreaCount, kSubAreasPerArea
 #include "core/model/lcg.h"
+#include "core/model/combat_rewards.h"
 
 namespace mal {
 

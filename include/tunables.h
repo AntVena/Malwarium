@@ -454,7 +454,7 @@ constexpr int kStatTier2Points = 16;
 constexpr int kStatTier3Points = 32;
 constexpr int kLevelPowerPctPerPoint = 4;      // +4% attack power per power point
 // DEFENCE is a RATING, not a percentage. A hit lands at dmg * 100 / (100 + DEF). The
-// whole curve is defendedDamage (combat.h), so each DEF point is worth +1% effective
+// whole curve is defendedDamage (level_curves.h), so each DEF point is worth +1% effective
 // Health however many came before it, while the share of a hit it removes approaches
 // 100% and never reaches it (100 DEF = half, 300 = a quarter). That asymptote is what
 // makes the stat safe to leave UNCAPPED: there is no ceiling to clamp at, no bend to
@@ -987,7 +987,7 @@ constexpr int kGuardianSwarmPressedPct = 60;  // ...below this it stops appraisi
 constexpr int kGuardianSwarmFailingPct = 25;  // ...and below this it draws into a knot
 
 // The GUARDIAN itself, as a fight. Built off the same depth spine every boss uses
-//     (combat_factory.cpp's guardianEnemy) at its area's deepest rung, then stepped up:
+//     (boss_roster.h's guardianEnemy) at its area's deepest rung, then stepped up:
 //     it is the thing that has been watching the whole area, so it out-classes the
 //     gauntlet's last stage rather than matching it. Shared, not per-area, per
 //     src/core/content/CONTENT_STANDARD.md rule 2: every area's guardian is its own

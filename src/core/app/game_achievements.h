@@ -29,6 +29,7 @@
 #include "core/content/items/item_families.h"  // forEachItem
 #include "core/content/effect_text.h"
 #include "core/model/combat.h"                 // kWildMalbeastCount
+#include "core/model/wild_roster.h"
 
 namespace mal {
 

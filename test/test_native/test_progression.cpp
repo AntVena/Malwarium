@@ -7,6 +7,14 @@
 #include <cstring>
 
 #include "test_gates.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/combat_factory.h"
+#include "core/model/combat_rewards.h"
+#include "core/model/enemy_scaling.h"
+#include "core/model/level_curves.h"
+#include "core/model/sim_dummy.h"
+#include "core/model/wild_roster.h"
 
 // A Sim-Battle plays end-to-end: launch from TRAIN, auto-resolve at the heartbeat,
 // win returns to the loadout with a flat reward, safe stakes (no Frag), not logged.

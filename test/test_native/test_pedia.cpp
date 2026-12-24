@@ -4,6 +4,9 @@
 // test_main.cpp for the roster that runs these. A save-vNN gate sits with the
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/wild_roster.h"
 
 // MoveLoadout::grant is the guard the wild-win move-drop roll relies on
 // (game.cpp): granting an already-owned move must be a no-op, never a

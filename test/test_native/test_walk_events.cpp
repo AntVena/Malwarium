@@ -5,6 +5,7 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 #include "core/content/items/pools.h"
+#include "core/model/wild_roster.h"
 
 // Same search, but keeps re-rolling (resolving each non-matching outcome via
 // B, or riding out+dismissing an awakened-guardian fight) until the specific

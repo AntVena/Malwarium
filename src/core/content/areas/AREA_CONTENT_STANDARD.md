@@ -31,7 +31,7 @@ banner, its signature boss's threat-move rider
 (`apexThreatMoveId`), its GUARDIAN (`GuardianDef`. Who watches the place, and the one move
 beating it teaches; see *The guardian* below), its storefronts (`shop` and `modShop`, each
 an `AreaStorefrontDef`: a name and its listings, each with a restock count and the price
-charged), and its mod-loot pool. `expl_screen.cpp` (the EXPL list UI), `combat_factory.cpp`
+charged), and its mod-loot pool. `expl_screen.cpp` (the EXPL list UI), `boss_roster.cpp`
 (boss composition), `game_loot.cpp` (mod-loot rolls) and `game_shop.cpp` (the shop event)
 all read an area through `mal::area(idx)` rather than owning any of this data
 themselves.
@@ -138,7 +138,7 @@ sheets. `GuardianDef` therefore names no asset, and adding an area does not add 
 How far it out-classes the area is the SAME step for every area (`kGuardianHealthBonusPct` and
 friends, `tunables.h`) and stays cross-cutting for the reason the section below gives. It is
 built on the shared boss spine at **the rung the pet is standing on**, not the area's deepest
-(`combat_factory.cpp`'s `guardianEnemy`): a guardian met on a first sub-area would otherwise be
+(`boss_roster.cpp`'s `guardianEnemy`): a guardian met on a first sub-area would otherwise be
 a wall nothing at that depth could have built for, and losing ends the run like any wild.
 
 Two rules the gates hold:
@@ -251,17 +251,17 @@ another area's content.
 Per `src/core/content/CONTENT_STANDARD.md` rule 2: a magnitude used by every area stays a shared
 tunable, not a per-row duplicate. Boss Health/speed scaling
 (`kSubBossHealthBase/Step`/`kSubBossSpeedBase`), the mod rarity-drop-weight ladder
-(`kModRarityWeight`), and the wild sub-area ramp (`kWildClimbLastPct` and the spread beside it, `combat_factory.cpp`'s
+(`kModRarityWeight`), and the wild sub-area ramp (`kWildClimbLastPct` and the spread beside it, `enemy_scaling.cpp`'s
 `applyWildSubAreaRamp`), and the level band every ladder enemy sits in (`kBand*`,
 `applyLevelBand`) all read the SAME formula for every area, keyed only by that area's
-own `tier`/index: they live in `tunables.h`/`combat_factory.cpp` and are not duplicated per area.
-The wild-malbeast tier roster (`combat_factory.cpp`'s `wildMalbeast`) is similarly TIER-keyed, not
+own `tier`/index: they live in `tunables.h`/`enemy_scaling.cpp` and are not duplicated per area.
+The wild-malbeast tier roster (`wild_roster.cpp`'s `wildMalbeast`) is similarly TIER-keyed, not
 per-area, and stays central, including each creature's own signature move, which rides every
 rung in every area. An area states WHERE a fight is happening through its own wild pair; what
 the creature is stays the roster's to say.
 
 An area's difficulty tier is **not on the row at all**: `areaTier(idx)` derives it from
-ladder position (`area_defs.h`), and `combat_factory.cpp`'s boss composition and the EXPL list both
+ladder position (`area_defs.h`), and `boss_roster.cpp`'s boss composition and the EXPL list both
 read that one function. Order is the sole statement of depth: reorder `kAreaList[]`, or
 splice an area into the middle of it, and every enemy above the seam re-scales to its new
 depth with nothing to re-tune. An authored `tier` field would restate the same fact, and the

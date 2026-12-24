@@ -17,7 +17,7 @@ namespace mal {
 namespace {
 
 // The engine's shared LCG, the same constants every other roll in the game advances
-// (Game::rng_, combat_factory's variant rolls). Kept local and passed by reference so
+// (Game::rng_, wild_roster.h's variant rolls). Kept local and passed by reference so
 // every derivation here is a pure function of its own seed rather than of call order.
 inline uint32_t lcg(uint32_t& s) {
     lcgAdvance(s);

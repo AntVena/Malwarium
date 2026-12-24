@@ -8,6 +8,8 @@
 #include "core/ui/expl_screen.h"
 #include "core/model/lcg.h"
 #include "core/model/weighted_pick.h"
+#include "core/model/combat_rewards.h"
+#include "core/model/enemy_scaling.h"
 
 namespace mal {
 

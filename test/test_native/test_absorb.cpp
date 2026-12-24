@@ -4,6 +4,8 @@
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these.
 #include "test_gates.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
 
 namespace {
 

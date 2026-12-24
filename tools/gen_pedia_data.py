@@ -3,7 +3,7 @@
 
 Sources:
   tools/dump_content.cpp (compiled)       -> creatures, egg lines, items, mods, moves
-  src/core/model/combat_factory.cpp       -> kWildRoster (plain regex)
+  src/core/model/wild_roster.cpp          -> kWildRoster (plain regex)
 
 The content tables arrive as JSON from the firmware's OWN code rather than being
 re-parsed here, because a regex over an initializer list has to index each row's fields
@@ -335,12 +335,12 @@ def main():
                         "outputQty": r["outputQty"], "inputs": r["inputs"],
                         "requires": r["requires"]})
 
-    # ---- wild malbeasts (combat_factory.cpp) ----
+    # ---- wild malbeasts (wild_roster.cpp) ----
     # The roster lives with the encounter FACTORIES, not the turn engine, as one table in
     # save-bit order (kWildRoster). Fail loudly naming it if it moves: the
     # alternative is a KeyError deep in the parse, or worse an empty roster that generates
     # a 'Pedia quietly missing its malbeasts.
-    src_path = repo / "src/core/model/combat_factory.cpp"
+    src_path = repo / "src/core/model/wild_roster.cpp"
     combat = strip_comments(src_path.read_text(encoding="utf-8", errors="replace"))
     marker = "kWildRoster[kWildMalbeastCount] = {"
     if marker not in combat:

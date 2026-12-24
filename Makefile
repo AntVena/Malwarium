@@ -6,7 +6,7 @@
 .PHONY: pedia pedia-check pedia-sd pedia-tar dump-content
 
 # Regenerate web/data/pedia_data.js from the live firmware content tables
-# (dumped by tools/dump_content.cpp, plus src/core/model/combat_factory.cpp's kWildRoster),
+# (dumped by tools/dump_content.cpp, plus src/core/model/wild_roster.cpp's kWildRoster),
 # and copy every asset that data references into web/assets/ so the served bundle
 # can never point at art the card doesn't carry. Run this + commit whenever a
 # creature/item/move/mod table changes, or whenever an asset it references is redrawn.

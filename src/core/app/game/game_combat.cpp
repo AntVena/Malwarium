@@ -9,6 +9,11 @@
 #include "core/ui/combat_screen.h"
 #include "core/ui/expl_screen.h"
 #include "core/model/lcg.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/combat_factory.h"
+#include "core/model/enemy_scaling.h"
+#include "core/model/sim_dummy.h"
+#include "core/model/wild_roster.h"
 
 namespace mal {
 

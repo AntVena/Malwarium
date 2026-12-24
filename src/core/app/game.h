@@ -89,6 +89,8 @@
 #include "core/content/registry.h"
 #include "core/model/cant.h"                // SigilSet / CantCipher: the guardian's tongue
 #include "core/model/combat.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/wild_roster.h"
 #include "core/model/cryptogram.h"
 #include "core/model/cryptogram_run.h"
 #include "core/model/arcade_run.h"
@@ -1617,7 +1619,7 @@ public:
     bool creatureRaised(const char* id) const { return op_.shelves.creatureRaised(id); }
     // How many DISTINCT species this device has raised (PROFILE's SPECIES row).
     int speciesRaised() const override { return static_cast<int>(op_.shelves.raisedCreatures.size()); }
-    // The fixed wild-malbeast roster's (combat.h kWildMalbeastIds) seen/defeated
+    // The fixed wild-malbeast roster's (wild_roster.h kWildMalbeastIds) seen/defeated
     // state, set by a real wild encounter roll (seen) / a won live wild fight
     // (defeated): see Game::startEncounter / Game::finishCombat.
     bool malbeastSeen(int idx) const {

@@ -8,6 +8,9 @@
 #include "test_gates.h"
 
 #include "core/model/flock.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/wild_roster.h"
 #include "core/render/swarm.h"
 #include "core/ui/shiboleet_screen.h"
 #include "core/ui/swarm_view.h"

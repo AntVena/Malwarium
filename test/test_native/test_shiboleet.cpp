@@ -10,6 +10,8 @@
 
 #include "core/content/content_riddles.h"
 #include "core/model/cant.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
 
 // --- The Cant --------------------------------------------------------------
 

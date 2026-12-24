@@ -7,6 +7,9 @@
 #include "core/content/areas/area_defs.h"
 #include "core/model/cant.h"
 #include "core/model/shiboleet_meeting.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/enemy_scaling.h"
 #include "core/ui/combat_screen.h"       // kSwarmSeatW/H: the flock's cell in a fight
 #include "core/ui/shiboleet_screen.h"   // ...and the one it takes on the meeting screens
 
@@ -248,7 +251,7 @@ void Game::startGuardianCombat() {
 
     // The guardian's fight, on the ordinary wild path, so a loss ends the walk like
     // any other, and the post-encounter readout, streak and loot rolls work as usual.
-    // What makes it a guardian is the enemy (guardianEnemy, combat_factory.cpp), not a
+    // What makes it a guardian is the enemy (guardianEnemy, boss_roster.h), not a
     // second set of combat rules.
     CombatEnemy guardian = guardianEnemy(walk_.sector, walk_.sub);
     applyLevelBand(guardian, pet_.level, nullptr);

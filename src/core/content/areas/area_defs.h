@@ -16,7 +16,7 @@
 // kAreaList is the ONE place the ladder's order/count is declared: kAreaCount is
 // sizeof(kAreaList)/sizeof(...), so adding an area is "write its area.cpp, add one
 // line here". There is no second count anywhere else to fall out of sync with.
-// UI (expl_screen.h's kExplSectors) and the model layer (combat.h) both read the
+// UI (expl_screen.h's kExplSectors) and the model layer (boss_roster.h, wild_roster.h) both read the
 // constants here directly rather than hand-typing their own copies: area identity
 // lives in the content layer, which both UI and model depend on without depending
 // on each other.
@@ -96,7 +96,7 @@ constexpr int kMaxSubBossRounds = 3;
 // escort is authored as "a rung shallower than the boss it guards" rather than as its own
 // stat block: 0 (the default) is the boss at full strength, -1 is drawn one sub-area back.
 // A magnitude on the row, per src/core/content/CONTENT_STANDARD.md: the SCALE it feeds is
-// the shared tunable, in combat_factory.cpp's subBossEnemy.
+// the shared tunable, in boss_roster.cpp's subBossEnemy.
 struct SubBossRound {
     const char* name;
     int rung = 0;
@@ -120,7 +120,7 @@ struct SubBossDef {
     // The boss's own sheet: two rows, idle then attack, drawn by tools/gen_malbeast_art.py
     // on the 64x56 boss cell. Every round of its fight wears it, escorts included: an
     // escort is this boss a rung shallower. nullptr = not drawn yet, and the fight borrows
-    // kUndrawnBossSprite (combat_factory.cpp).
+    // kUndrawnBossSprite (boss_roster.cpp).
     const char* sprite;
     // What beating this boss can TEACH: the moves it carries on top of the depth spine
     // subBossEnemy builds. Drops are drawn from the defeated enemy's kit
@@ -131,7 +131,7 @@ struct SubBossDef {
     const char* teaches[kMaxBossTeaches] = {};
     SubBossRound rounds[kMaxSubBossRounds] = {};
 
-    // The two readers of `rounds` (combat_factory's subAreaBoss, and the width gate) both
+    // The two readers of `rounds` (boss_roster.h's subAreaBoss, and the width gate) both
     // want the list already reconciled with the empty-means-one rule, so it is resolved
     // HERE once rather than re-derived: a row that spells no rounds and a row that spells
     // one at rung 0 are the same fight, and nothing downstream should be able to tell them
@@ -248,7 +248,7 @@ struct AreaDef {
     const char* areaBossName;                    // the area gauntlet's overall banner
     // The area boss's own sheet, on a Daemon-wide cell so the one the gang answers to
     // stands bigger than they do. The gauntlet's last round IS the area boss (areaBoss,
-    // combat_factory.cpp), so this is what that round wears; nullptr borrows
+    // boss_roster.cpp), so this is what that round wears; nullptr borrows
     // kUndrawnBossSprite, as an undrawn sub-boss does.
     const char* areaBossSprite;
     // The area boss's OWN move: carried by the final round of its gauntlet and nowhere
@@ -260,7 +260,7 @@ struct AreaDef {
     // countered by that same area's Watchdog Timer drop). nullptr = no rider.
     const char* apexThreatMoveId;
     // This area's WILD pair: the Attack and the Defend every ordinary malbeast met here
-    // fields, handed out by combat_factory's applyWildSubAreaRamp (the Attack at every
+    // fields, handed out by enemy_scaling.h's applyWildSubAreaRamp (the Attack at every
     // rung, the Defend from the deeper ones). Named HERE, beside the two boss hooks
     // above, because which move an area's wilds swing is the same kind of fact as which
     // move its banner swings: an area's identity, not a rung of the shared ramp. The ramp
@@ -273,7 +273,7 @@ struct AreaDef {
     // area's wilds add nothing of their own to the ramp's kit.
     const char* wildAttackMoveId;
     const char* wildDefendMoveId;
-    // The two wild malbeasts that live here, by roster id (combat_factory.cpp's
+    // The two wild malbeasts that live here, by roster id (wild_roster.cpp's
     // kWildRoster, combat.h's kWildMalbeastIds): one per wild variant, rolled between
     // like any other pair (wildMalbeastIn). Both nullptr ({}) = this area fields its
     // TIER's pair instead (wildMalbeast).
@@ -340,7 +340,15 @@ inline const AreaDef& area(int idx) {
     return *kAreaList[idx];
 }
 
-// An area's difficulty tier: the input to boss scaling (combat.cpp's subAreaBoss)
+// An index off either end of the ladder reads its nearest rung.
+constexpr int clampArea(int areaIdx) {
+    return areaIdx < 0 ? 0 : areaIdx < kAreaCount ? areaIdx : kAreaCount - 1;
+}
+constexpr int clampSub(int sub) {
+    return sub < 0 ? 0 : sub < kSubAreasPerArea ? sub : kSubAreasPerArea - 1;
+}
+
+// An area's difficulty tier: the input to boss scaling (boss_roster.h's subAreaBoss)
 // and the Bits payout rank. DERIVED from ladder position rather than authored on the
 // row, so an area's difficulty is whatever its place in kAreaList says it is: reorder
 // the list, or splice one in, and every enemy above the seam re-scales to its new
@@ -350,11 +358,7 @@ inline const AreaDef& area(int idx) {
 // Tier is 1-based (area 0 is tier 1) because it is a DEPTH the player reads, not an
 // index: the EXPL list, the boss level (tier + 1) and the mod equip bands all want
 // "how far in is this", where 0 would mean "no depth at all".
-inline int areaTier(int idx) {
-    if (idx < 0) idx = 0;
-    if (idx >= kAreaCount) idx = kAreaCount - 1;
-    return idx + 1;
-}
+inline int areaTier(int idx) { return clampArea(idx) + 1; }
 
 // The wild-win drop pool for `areaIdx` (a ladder area or an endless zone's sector), or an
 // empty pool if the index names neither. The one place an endless zone's own pool is

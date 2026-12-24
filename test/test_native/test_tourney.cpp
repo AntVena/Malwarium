@@ -10,6 +10,8 @@
 #include "core/content/content_crews.h"
 #include "core/content/content_tournament.h"
 #include "core/model/tournament.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/combat_factory.h"
 #include "core/ui/layout.h"
 #include "core/ui/prose_page.h"
 #include "core/ui/tourney_screen.h"

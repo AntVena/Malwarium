@@ -12,6 +12,8 @@
 #include <utility>
 
 #include "core/model/combat.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
 
 namespace mal {
 

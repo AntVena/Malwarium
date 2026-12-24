@@ -7,6 +7,7 @@
 #include "core/model/lcg.h"
 #include "core/model/loadout.h"
 #include "core/model/move_loadout.h"
+#include "core/model/combat_factory.h"
 
 namespace mal {
 

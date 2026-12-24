@@ -11,6 +11,7 @@
 
 #include "core/device/platform.h"
 #include "core/model/combat.h"   // CombatEnemy
+#include "core/model/combat_enemy.h"
 
 namespace mal {
 

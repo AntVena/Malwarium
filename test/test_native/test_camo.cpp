@@ -8,6 +8,8 @@
 #include <algorithm>
 
 #include "core/model/combat.h"
+#include "core/model/combat_factory.h"
+#include "core/model/wild_roster.h"
 #include "core/model/idle_camo.h"
 #include "core/render/camo.h"
 #include "core/ui/combat_screen.h"

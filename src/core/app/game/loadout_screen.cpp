@@ -5,6 +5,7 @@
 #include "tunables.h"
 #include "core/content/registry.h"
 #include "core/model/combat.h"   // kSimDummyTiers
+#include "core/model/sim_dummy.h"
 #include "core/model/pet.h"
 #include "core/ui/layout.h"
 #include "core/ui/mods_screen.h"

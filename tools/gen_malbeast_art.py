@@ -17,7 +17,7 @@ Why a second tool, and not the Worm one
 The Worm line spends a mother STYLE instead of a mother colour (CREATURE_VISUAL_RULES §4),
 and gen_worm_art.py holds that style mechanically so a dozen sprites still read as one hand.
 The wild malbeasts have a style of their OWN. A malbeast is not a creature-line member (it
-is a bare sprite-named spec in combat_factory.cpp, no creature row, no mother colour), so
+is a bare sprite-named spec in wild_roster.cpp, no creature row, no mother colour), so
 nothing else holds the roster to one style; the recipe rules below and the --check gate
 do.
 
@@ -60,7 +60,7 @@ The malbeast style, as the only things a recipe can say
 
 So the animated part is one engine function shared by every malbeast, and a creature is
 two two-tone frames drawn on graph paper. Adding a wild is a recipe here, a ROW_H_OVERRIDES
-row in gen_assets.py, a roster row in combat_factory.cpp and an area's AreaDef::wilds entry.
+row in gen_assets.py, a roster row in wild_roster.cpp and an area's AreaDef::wilds entry.
 
 The BOSSES are malbeasts too, drawn to the same rules on bigger cells: 64x56 (16x14
 nibbles) for a sub-area boss and a Daemon-wide 96x64 (24x16) for an area boss, so the one

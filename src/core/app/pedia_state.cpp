@@ -13,6 +13,7 @@
 #include "core/content/defs.h"
 #include "core/content/registry.h"
 #include "core/model/combat.h"
+#include "core/model/wild_roster.h"
 #include "core/model/loadout.h"
 #include "core/model/move_loadout.h"
 #include "core/model/pet_model.h"

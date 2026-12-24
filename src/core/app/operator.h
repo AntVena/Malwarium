@@ -165,7 +165,7 @@ struct OperatorTallies {
 struct OperatorReveals {
     // Creatures faced in combat but never raised: stable registry pointers.
     std::vector<const CreatureDef*> seenCreatures;
-    // Bitmasks over the wild-malbeast roster (combat.h's kWildMalbeastIds).
+    // Bitmasks over the wild-malbeast roster (wild_roster.h's kWildMalbeastIds).
     uint16_t malbeastSeenMask = 0;
     uint16_t malbeastDefeatedMask = 0;
     // Indexed by AchievementDef::wire, never by table position, so the catalogue can be

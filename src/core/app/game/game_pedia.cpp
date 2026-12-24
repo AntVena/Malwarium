@@ -24,6 +24,7 @@
 #include <cstring>
 
 #include "core/app/game_achievements.h"
+#include "core/model/wild_roster.h"
 
 namespace mal {
 

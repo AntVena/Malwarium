@@ -1,4 +1,5 @@
 #include "core/model/combat.h"
+#include "core/model/level_curves.h"
 
 #include <cstdio>
 #include <cstring>
@@ -2005,6 +2006,35 @@ int wormTargetPick(const Combatant& c, uint32_t roll) {
         if (cursor < 0) return i - 1;   // index 0 is the parent, so shift down by one
     }
     return -1;
+}
+
+int healthBody(const Combatant& c) {
+    return c.bodyHealth > 0 ? c.bodyHealth : c.maxHealth;
+}
+
+void applySpeedRivalry(Combatant& a, Combatant& b) {
+    // Both sides asked, and each judged against the OTHER'S un-adjusted point count: the
+    // rung measures investment, so the two answers cannot depend on which side is handled
+    // first. Adding a bonus on top of what applyLevelStatPoints already banked, rather
+    // than deferring the whole contribution, keeps a Combatant built alone (a Sim dummy,
+    // an arena scout sheet) carrying its real speed and makes this exactly a no-op for
+    // everyone else.
+    const int aBonus = levelSpeedUnderdogBonus(a.speedPoints, b.speedPoints);
+    const int bBonus = levelSpeedUnderdogBonus(b.speedPoints, a.speedPoints);
+    a.speed += static_cast<float>(aBonus);
+    b.speed += static_cast<float>(bBonus);
+}
+
+float effectiveSpeed(const Combatant& c) {
+    if (c.adrenalinePerStep <= 0 || c.maxHealth <= 0) return c.speed;
+    // Health is left unclamped between a hit and checkOutcome's floor, so a fighter buried
+    // past 0 would otherwise read as more than 100% missing and be handed initiative it
+    // will never spend. Clamped here rather than there: that floor is deliberately late
+    // (the Backup Drive weighs the hole before it is erased).
+    const int health = c.health > 0 ? c.health : 0;
+    const int missingPct = (c.maxHealth - health) * 100 / c.maxHealth;
+    const int steps = missingPct / kLevelSpeedAdrenalineStepPct;
+    return c.speed + static_cast<float>(steps * c.adrenalinePerStep);
 }
 
 } // namespace mal

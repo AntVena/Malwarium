@@ -26,6 +26,7 @@
 #include "core/model/hacker_rank.h"
 #include "core/model/inventory.h"
 #include "core/model/combat.h"
+#include "core/model/combat_factory.h"
 #include "core/model/loadout.h"
 #include "core/model/mod_fit.h"
 #include "core/model/move_loadout.h"

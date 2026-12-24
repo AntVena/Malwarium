@@ -30,7 +30,7 @@ const MoveDef kMoves[] = {
      "Innate jab. Always available.", Stage::BootSector},
     {"packet_storm", "Packet Storm", MoveDef::Kind::Attack, 12, 1,
      "Floods the target with packets.", Stage::BootSector},
-    // No stun on the fork. Enemy kits field this row (combat_factory), so a lock here
+    // No stun on the fork. Enemy kits field this row (enemy_scaling.cpp), so a lock here
     // spends the PLAYER's turns doing nothing, and a turn where nothing happens is still a
     // turn: it pushed the measured fight length past its design band from the enemy side.
     // The ramp is the flavour, and the ramp is damage.
@@ -57,7 +57,7 @@ const MoveDef kMoves[] = {
     // drops out of the beaten enemy's own kit (rollEnemyMoveDrop), and
     // a line-exclusive row would be a prize half the roster could never field. Which
     // creature carries which is the roster itself (CombatEnemy::signatureMoveId,
-    // wildMalbeast in combat_factory.cpp); this file only says what each one DOES.
+    // kWildRoster, model/wild_roster.cpp); this file only says what each one DOES.
     //
     // Each signature's SET of riders is unique across the roster (the rider-set gate in
     // test_progression.cpp). Only riders a wild can land are used: the speed and
@@ -773,7 +773,7 @@ const MoveDef kMoves[] = {
     // drop is drawn from the defeated enemy's kit, so a move is findable exactly where
     // something carries it. What carries these is not a boss but the ORDINARY wild: each
     // zone names its pair (AreaDef::wildAttackMoveId/wildDefendMoveId, and the dive's own
-    // kDeepWebWildAttackMoveId/kDeepWebWildDefendMoveId), and combat_factory's
+    // kDeepWebWildAttackMoveId/kDeepWebWildDefendMoveId), and enemy_scaling.h's
     // applyWildSubAreaRamp/applyEndlessScale hand it to every malbeast met there.
     //
     // So this pool answers a different question from the one above it. A boss move is a

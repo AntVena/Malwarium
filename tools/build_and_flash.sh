@@ -20,7 +20,7 @@
 #      stdlib, no Pillow): safe to always run.
 #
 #   2. `make pedia` (tools/gen_pedia_data.py): the LIVE firmware content
-#      tables (src/core/content/*, src/core/model/combat_factory.cpp,
+#      tables (src/core/content/*, src/core/model/wild_roster.cpp,
 #      include/tunables.h) -> web/data/pedia_data.js, the file the SD-served web
 #      'Pedia site actually reads. Independent of step 1 (different source
 #      files) but grouped here for the same reason: it's generated-from-

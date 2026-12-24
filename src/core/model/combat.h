@@ -17,7 +17,6 @@
 #include <cstdint>
 #include <vector>
 
-#include "core/content/areas/endless_zone.h"
 #include "core/content/content_crews.h"     // CrewExploitKind: the crew Exploit vocabulary
 #include "core/content/content_passives.h"  // kTrojanTrapCap sizes trojanTraps below;
                                              // kPolymorphAbsorbCap sizes absorbed;
@@ -209,7 +208,13 @@ struct Combatant {
     // they stand together. The rung's threshold lives only in levelSpeedUnderdogBonus, so
     // it is not copied here.
     int speedPoints = 0;
-    // Speed T3, read live rather than folded into `speed`: it is a function of CURRENT
+    // Speed T2, applied. Re-derives BOTH sides' initiative from their Speed points now that
+// each can see the other, and is a no-op unless one of them has earned the rung and is
+// behind. Called once per fight, at the point the two combatants first stand together
+// (Combat::begin): a Combatant built alone cannot know whether it is slower.
+void applySpeedRivalry(Combatant& a, Combatant& b);
+
+// Speed T3, read live rather than folded into `speed`: it is a function of CURRENT
     // Health and has to be re-asked every time the scheduler deals an action
     // (effectiveSpeed). 0 = not earned.
     int adrenalinePerStep = 0;
@@ -505,50 +510,6 @@ LinePassives wildBorrowedPassives(const WildPool& pool, const MoveDef* m);
 // else the index into c.wormReplicas that eats the hit. Pure, so the same roll names the
 // same victim on both devices of a duel.
 int wormTargetPick(const Combatant& c, uint32_t roll);
-
-// Enemy archetype spec: what the engine needs to build an enemy Combatant.
-// Sim-Battle Dummy tiers use it now; sector malbeasts reuse the shape for EXPL.
-struct CombatEnemy {
-    const char* name;
-    const char* spriteName;             // SPR_PET_* reused for the enemy frame
-    int diffPips;
-    int maxHealth;
-    int speed;
-    std::vector<const char*> moveIds;   // resolved against the registry
-    bool isWild = false;                // EXPL wild malbeast → the challenge buff
-                                        // (kWildEnemy*Pct) applies; bosses/Sim don't
-    // The one move that is THIS creature's, whatever depth it was met at. Beside moveIds
-    // rather than in it because the depth ladder REPLACES that list (applyWildSubAreaRamp),
-    // so a kit written into the row would survive only the shallowest sub-area. A win
-    // teaches out of the beaten enemy's whole kit (rollEnemyMoveDrop), so
-    // a signature is the legible reason to hunt one creature over another; being generic
-    // (MoveDef::line null) it drops to whatever the player hatched.
-    const char* signatureMoveId = nullptr;
-    // The other two of the four stats a PET levels. Here, beside the signature, so a
-    // roster row can state a body that leans into them (kWildRoster) without spelling out
-    // the fields below. The defaults are the neutral values.
-    int powerMultPct = 100;             // attack lean, same units as Combatant's
-    int defense = 0;                    // DEF rating, same units as Combatant's
-    int level = 0;                      // a ladder enemy's band centre until
-                                        // applyLevelBand moves it; drives wildWinXp
-    bool hasLevel = false;              // false = unranked: the combat screen shows "???"
-    // This fighter has NO SHEET and is drawn as a flock instead (FX_SWARM,
-    // core/render/swarm.h). An area GUARDIAN is the only thing that sets it: it is not
-    // shaped like the creatures the pet has met, and borrowing a pet's frame for it made
-    // the thing that has been watching a network for years appear as somebody's dog.
-    // `spriteName` is null on such a row, and every draw path already treats a null sheet
-    // as an empty standard seat, so this says which of those empties is a creature.
-    bool isSwarm = false;
-    // The lock resistance this fighter starts on and never sheds below
-    // (Combatant::lockResistFloor). Bosses set it; everything else fights at 0.
-    int lockResist = 0;
-};
-
-// A NEW FIELD GOES AT THE END OF THAT STRUCT, always. The malbeast rows are authored as
-// POSITIONAL aggregate initialisers (combat_factory.cpp's kTier1/kTier2/... tables, which
-// run out to `signatureMoveId`), so a field spliced into the middle silently re-points
-// every value after it at the wrong member, and a `const char*` landing on a `bool` is a
-// legal conversion, so the compiler has nothing to say about it.
 
 // An item offered in the Exploit picker's USE-ITEM section.
 // The Game builds these from the live inventory (items with combatHeal>0) when the
@@ -989,68 +950,9 @@ private:
     Seizure lastSeizure_;
 };
 
-// Fill `c.chainFollow` from each equipped move's MoveDef::chainNextId, resolved against
-// the chain-step table. Called by every Combatant builder (the player's pet, a PVE
-// enemy and a duel/arena fighter), because a chain belongs to the move and so to
-// whoever holds it. Idempotent; safe to call after `moves` is final.
-void resolveChains(const ContentRegistry& reg, Combatant& c);
-
-// Build the wildcard draw pools for every slot of `c` holding a metamorphic row, resolved
-// against `stage` (see the definition). Sets Combatant::polymorphic when any slot does.
-void buildWildPools(const ContentRegistry& reg, Combatant& c, Stage stage);
-
-// Build the player Combatant from live game state (active pet + loadouts + mods).
-Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet,
-                              const MoveLoadout& moves, const ModSlots& mods);
-
-// Fold a pet's earned per-level stat points into an already-built Combatant, in the
-// order power / defense / speed / maxHealth. Additive on top of the branch multipliers
-// and mods, and it refills Health so the raised maximum starts full.
-//
-// A free function rather than part of makePlayerCombatant because two callers must
-// produce byte-identical results from it: the Game building its own pet
-// (game_combat.cpp) and makePvpCombatant rebuilding a REMOTE pet from its wire spec
-// (core/model/pvp_battle.h). A duel's two devices resolve the same seeded fight only
-// while both sides' stats agree exactly, so this arithmetic lives in exactly one place.
-void applyLevelStatPoints(Combatant& c, const int statPoints[kLevelStatCount]);
-
-// The level-Power % bonus for `points` earned Power points, and the max-Health % bonus (of
-// the pet's body) for `points` earned max-Health points. Both ACCELERATE past their
-// specialisation point (tunables.h), and neither caps.
-int levelPowerPct(int points);
-int levelHealthPct(int points);
-
 // What a max-Health percentage is measured against: the fighter's stage body, or (on one
 // not built from a pet) its whole max Health.
 int healthBody(const Combatant& c);
-
-// Defence's investment tiers, each a total function of the earned Defence points: what
-// the stat buys past a rung besides more rating (tunables.h explains which and why).
-//
-// pierce resist: the % an attack's own armorPiercePct is cut by before it is applied. brace
-// retain: what Defence investment ADDS to the baseline share of an unspent one-shot brace
-// that carries to the next hit (kBraceRetainBasePct). 0 below the threshold, so an
-// uncommitted pet keeps only the baseline.
-int levelDefensePierceResistPct(int points);
-int levelDefenseBraceRetainPct(int points);
-int levelDefenseBackscatterPct(int points);
-
-// Power's and max-Health's own tiers, the same shape: a total function of the earned
-// points, 0 below the rung. (Their T1 is not here: it is the accelerating band, which
-// levelPowerPct/levelHealthPct already carry.)
-int levelPowerPiercePct(int points);
-int levelPowerGuardSmashPct(int points);
-int levelHealthScrubPct(int points);
-int levelHealthOwnDamagePct(int points);
-
-// Speed's three. T1 and T3 are totals like the rest; T2 is the exception: the underdog
-// bonus needs an opponent, so it takes both sides' point counts and applySpeedRivalry is
-// what calls it once both exist. It returns the EXTRA initiative, already clamped so the
-// catch-up can reach parity and never pass it (a rung that let 16 points out-run 20
-// would invert the stat it is attached to).
-int levelSpeedFirstStrikeMult(int points);
-int levelSpeedAdrenalinePerStep(int points);
-int levelSpeedUnderdogBonus(int points, int enemyPoints);
 
 // Speed T2, applied. Re-derives BOTH sides' initiative from their Speed points now that
 // each can see the other, and is a no-op unless one of them has earned the rung and is
@@ -1063,232 +965,5 @@ void applySpeedRivalry(Combatant& a, Combatant& b);
 // the bonus tracks damage as it lands; `speed` itself stays the fighter's own stat, which
 // is what the siphons move and the combat screen diffs against baseSpeed.
 float effectiveSpeed(const Combatant& c);
-
-// The Defence stat's DEF rating, for `points` earned Defence points: linear and uncapped
-// (kLevelDefensePerPoint). Shared with the DeepWeb dive's rolled enemies, held to the same
-// curve the pet is.
-int levelDefenseRating(int points);
-
-// THE DEFENCE CURVE: what a hit of `dmg` is worth after a DEF rating of `defense`. At or
-// above zero it lands at dmg * 100 / (100 + defense): every point is +1% effective Health
-// and no rating reaches immunity, so nothing needs a cap. Below zero it lands at
-// dmg * (2 - 100 / (100 - defense)), so shredded armour costs up to double and never more.
-// Every site that puts damage through a fighter's Defence calls this, so the curve is one
-// answer rather than one per mechanic.
-int defendedDamage(int dmg, int defense);
-// The same curve read as the share of a hit it removes, in whole percent: negative when
-// the rating is (a hit lands heavier). For prose and panels, and for mechanics authored
-// against "the wall's cut" (kRansomSeizedWallPct); the attack path uses defendedDamage.
-int defenseCutPct(int defense);
-
-// OVERFLOW: what a bonus the brace cap refused is worth instead, in max-Health. The one
-// pool nothing caps. `body` is healthBody of the fighter being paid. A pet already at the brace cap earns nothing from the next Defence
-// point or absorbed move otherwise, and no screen says so.
-//
-// Paid at the level table's rate: `perPointPct` is what one point bought of the clamped
-// stat, converted into max-Health. One max-Health point's % of `body` per point refused.
-// Nothing new to tune, and overflowing is never worth MORE than not overflowing. Pays a
-// pet's EARNED bonuses only, never a spec-built enemy.
-int capOverflowHealth(int overflowPct, int perPointPct, int body);
-// Build an enemy Combatant from a spec.
-Combatant makeEnemyCombatant(const ContentRegistry& reg, const CombatEnemy& spec);
-
-// Sim-Battle practice dummies. A tougher tier = a better test + more
-// growth, still zero risk. Tier count + stats are content/balance.
-constexpr int kSimDummyTiers = 2;
-const char* simDummyName(int tier);
-CombatEnemy simDummy(int tier);
-
-// Scales a dummy to the pet's current level (the DeepWeb "match the pet" trick at a gentler
-// rate), so the Basic/Hardened tiers stay a fair practice target as the pet grows. Mutates
-// `e`; stamps `level`/`hasLevel` so the combat screen shows a number instead of "???".
-void applySimDummyLevelScale(CombatEnemy& e, int petLevel);
-
-// How many variants each tier of the wild roster rolls among. Named because code that
-// asks what a rung can field walks them all (subAreaMovePool), and a bare 2 there would
-// be unexplained.
-constexpr uint32_t kWildMalbeastVariants = 2;
-
-// The fixed wild-malbeast roster: index = bit position in Game's
-// malbeastSeen/malbeastDefeated masks, so rows are only appended. Ids are the slugged
-// (lowercase, non-alnum -> '_') form of each CombatEnemy::name, matching the 'Pedia catalog
-// (tools/gen_pedia_data.py). The masks are uint16 (save.h), which is the ceiling: a 17th
-// wild needs the save format widened first.
-constexpr int kWildMalbeastCount = 16;
-static_assert(kWildMalbeastCount <= 16, "the seen/defeated masks are uint16");
-extern const char* const kWildMalbeastIds[kWildMalbeastCount];  // "glitchhog" .. "vulnture"
-
-// Roster row `rosterIdx` (clamped): for a walk over every wild, as opposed to the
-// pairs an area or tier fields.
-CombatEnemy wildMalbeastAt(int rosterIdx);
-
-// The roster's deepest tier: an area deeper than it fields a tier-3 body.
-constexpr int kWildTopTier = 3;
-
-// A TIER's pair (1..kWildTopTier, deeper clamps), rolled among kWildMalbeastVariants.
-// `variantRoll` is caller-owned (the shared Game LCG) so the pick is deterministic under a
-// fixed seed; 0 picks the first variant. What the Deepweb Dive fields, and what a named
-// pair falls back to when it names none.
-CombatEnemy wildMalbeast(int sectorTier, uint32_t variantRoll = 0);
-
-// An AREA's pair: the two wilds its row names (AreaDef::wilds), or its tier's pair when it
-// names none. This is what a walk in ladder area `areaIdx` meets.
-CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll = 0);
-
-// A named PAIR's wild: `pair` holds roster ids (AreaDef::wilds or
-// EndlessZoneDef::wilds), with `fallbackTier`'s pair standing in when it names none.
-CombatEnemy wildMalbeastOf(const char* const (&pair)[kWildMalbeastVariants], int fallbackTier,
-                           uint32_t variantRoll = 0);
-
-// Resolve a CombatEnemy::name (e.g. "GlitchHog", "Segfault Pup") to its roster index
-// by slugging (lowercase, non-alnum -> '_') and matching against kWildMalbeastIds.
-// Returns -1 for anything not on the roster (sub-area/area bosses, Sim dummies, the debug
-// "Lethal" enemy), so only the WILD malbeast path ever sets a seen/defeated bit.
-int wildMalbeastIndex(const char* enemyName);
-
-// Within-sub-area / between-area wild difficulty ramp. wildMalbeast() gives a sector's
-// sub-0 baseline; this thickens it as the player pushes deeper, so early sub-areas stay
-// winnable for a fresh pet while later ones gate on a stronger pet. `areaIdx` and `sub`
-// fold into one depth rung. Stamps the rung's band centre as `level` (applyLevelBand moves
-// it to the pet) and applies the stat half of a level-up, so deeper wilds are meaner.
-//
-// It is also the only per-AREA statement in an otherwise tier-keyed path: it reads the
-// area's own wild pair off its row (AreaDef::wildAttackMoveId / wildDefendMoveId). The
-// Attack at every rung, the Defend from kWildAreaDefendSub. wildMalbeast() is keyed by
-// tier, and three tiers are shared across five areas, so this is where an area is itself.
-void applyWildSubAreaRamp(CombatEnemy& e, int areaIdx, int sub);
-
-// A wild body read back as stat points over the top tier's frame (kWildBodyFrame*), in
-// spendStatBudget's order: power, defense, speed, Health. Exact for the rows authored on
-// that frame (every area pair past tier 2, and the crawl's).
-void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]);
-
-// How far one meeting at sub-area `sub` may move each stat's share of the body, in percent
-// either way: kWildSpreadFirstPct at an area's first sub-area, kWildSpreadStepPct less
-// at each one after, so the body homes in on its authored shape as the player goes deeper.
-int wildBodySpreadPct(int sub);
-
-// How much bigger every stat of a wild body is at sub-area `sub`, in percent: 0 at an
-// area's first, kWildClimbLastPct at its last, in even steps (applyWildSubAreaRamp).
-int wildBodyClimbPct(int sub);
-
-// One meeting's body for a ladder wild, called after applyWildSubAreaRamp: each stat the
-// body has is reweighted within wildBodySpreadPct(sub), then all are scaled back so the
-// body is as big as before and only distributed differently. The endless zones skip it:
-// their bodies are already a random spend on the pet's level. `roll` is caller-owned (the
-// shared Game LCG).
-void rollWildBody(CombatEnemy& e, int sub, uint32_t roll);
-
-// A ladder band's centre at `rung` of area `areaIdx` (kBandLevelsPerArea). A wild sits on
-// its sub-area's rung and a boss on the one past it, so `rung` may reach
-// kSubAreasPerArea, or go negative for an escort drawn below the area's first sub-area.
-int ladderBandCentre(int areaIdx, int rung);
-
-// The effective level inside the band around `centre` for a pet at `petLevel`.
-int bandedLevel(int centre, int petLevel);
-
-// Moves `e` from its band centre (`e.level`) to its banded level for `petLevel`, and adds or
-// removes one stat point per level moved: drawn from `roll`, or evenly across the four
-// stats when `roll` is null so an authored boss is the same wall every time.
-void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll);
-
-// Level-difference XP scaling: a wild win's flat base scaled by how the ENEMY's level
-// compares to the PET's; kWildXpOverLevelPct% per level above it and the gentler
-// kWildXpUnderLevelPct% per level below, clamped to [kWildXpDiffMinPct,
-// kWildXpDiffMaxPct]. Rewards punching up more than it taxes farming a shallow sub-area,
-// and never pays zero. Result is at least 1.
-int wildWinXp(int baseXp, int enemyLevel, int petLevel);
-
-// The ENDLESS ZONES' fights (content/areas/endless_zone.h). `depth` is the run's win
-// streak, and the zone's row says how fast it bites.
-//
-// The level a zone's wild fights at against a pet of `petLevel`, `depth` wins in: the pet's
-// own plus a logarithmic bonus. applyEndlessScale stamps it on the enemy, and the walk's XP
-// readout prices a win by it.
-int endlessEnemyLevel(const EndlessZoneDef& z, int petLevel, int depth);
-// One of the zone's wild pair, unscaled: the row's own, or the top tier's.
-CombatEnemy endlessWild(const EndlessZoneDef& z, uint32_t variantRoll = 0);
-// Scale a top-tier wild to the PET's level and this depth: its level, a random spread of
-// stat points (the pet's SURPLUS over kEndlessParLevel, so the same body is a fair fight at
-// the level the zones are framed at and a peer past it, plus a linear depth term that never
-// flattens), and its kit. Mutates `e`; `petLevel`/`depth` clamp at 0. `roll` is
-// caller-owned (the shared Game LCG).
-void applyEndlessScale(CombatEnemy& e, const EndlessZoneDef& z, int petLevel, int depth = 0,
-                       uint32_t roll = 0);
-
-// What a DIVE enemy knows at `depth`: two distinct ids drawn from that depth's rung
-// (deepweb_dive/area.h documents the rungs and the boss-move gate). Split out from
-// applyEndlessScale so the depth→kit rule can be tested without building an enemy.
-std::vector<const char*> deepWebMoveIds(int depth, uint32_t roll);
-
-// The depth ramp's Bits half. normalBitsReward is keyed to diffPips/stage-rank and cannot
-// see the level bonus applyEndlessScale grants XP through, so a deep run would otherwise
-// pay flat Bits forever. The same logarithmic curve as a percentage (100 = unchanged) the
-// caller multiplies the rolled Bits by, clamped to the row's ceiling. `depth` clamps at 0.
-int endlessBitsPct(const EndlessZoneDef& z, int depth);
-
-// A boss run. `rounds` is the ordered gauntlet: a single boss is a gauntlet of length 1;
-// a multi-boss run fights them back-to-back with Health carried across. `stageRank` is the
-// opponent's stage-rank R used by the Bits payout (Process 2, Script 3, Daemon 4); `name`
-// banners the confrontation.
-struct BossGauntlet {
-    const char* name;
-    int stageRank;
-    std::vector<CombatEnemy> rounds;
-};
-
-// A SUB-AREA boss: a strong malbeast, unlocked by a 10-win streak and fought manually.
-// `area` picks the roster + tier; `sub` scales the Health/speed climb (sub 4 = the
-// signature apex). Usually one round, but a row may author escorts (SubBossDef::rounds)
-// which run back-to-back on the area boss's carried-Health plumbing, so a caller never has
-// to know which shape it got.
-BossGauntlet subAreaBoss(int area, int sub);
-
-// The AREA boss: a gauntlet of the area's five sub-area bosses fought back-to-back with
-// carried Health. Unlocked once all five sub-areas are cleared; beating it clears the area
-// and grants the Title. Always exactly kSubAreasPerArea rounds: each sub-area's boss
-// itself, without the escorts from its own fight.
-BossGauntlet areaBoss(int area);
-
-// The area's GUARDIAN, as a single enemy. Met on the WALK rather than the ladder. An
-// EXPL Wi-Fi event whose sighting queue came up empty is what summons it
-// (game_shiboleet.cpp), so it is one enemy and not a gauntlet, and there is no clear
-// flag it can set.
-//
-// Drawn on the same depth spine every boss is, at the rung `sub` the pet is standing on,
-// then stepped up by the shared kGuardian* margin (tunables.h): always a step above the
-// stretch it was met in, never a fixed wall at the area's deepest. It deliberately does
-// NOT carry that area's apexThreatMoveId, so the signature boss stays the only way to
-// earn it.
-CombatEnemy guardianEnemy(int area, int sub);
-
-// What a ZONE can teach: every move id carried by anything that can be fought in it,
-// deduplicated. A win teaches out of the beaten enemy's own kit
-// (Game::rollEnemyMoveDrop), so this is that same question asked of a place instead of a
-// fight: the union of the wild roster at that rung, the boss(es) standing there, and the
-// area's guardian, which is met on the walk and so belongs to every stretch of it.
-//
-// Content only: it says nothing about any pet. Which of these a given pet could still
-// LEARN is Game's filter (moveIsTeachable) applied over the returned list, and keeping
-// the two apart is what lets the pools be built once and the answer change per pet.
-//
-// Each returns a reference to a list built on first use and kept: the ladder's kits are
-// fixed data, so re-deriving them per repaint would be the same answer rebuilt at 4fps.
-const std::vector<const char*>& subAreaMovePool(int area, int sub);
-// The AREA GAUNTLET's own pool: the five sub-area bosses at their own rungs plus the
-// area boss's move, which rides the last round and nowhere else (areaBoss).
-const std::vector<const char*>& areaGauntletMovePool(int area);
-// The whole area: every sub-area's pool and the gauntlet's, as one list.
-const std::vector<const char*>& areaMovePool(int area);
-// An endless zone (an index into kEndlessZones): every depth rung its kits climb through
-// and the deep pool past kDeepWebBossMoveDepth. A zone that starts at the deep pool carries
-// that smaller list.
-const std::vector<const char*>& endlessMovePool(int zone);
-
-// Combat Bits payout, keyed to the opponent's stage-rank R. A NORMAL opponent pays a random
-// integer in [R, R²]; a BOSS rolls that range R times and sums, a gauntlet accruing one
-// roll per round and paying the lump at the end. `rng` is caller-owned and advanced in place.
-int normalBitsReward(int stageRank, uint32_t& rng);
-int bossBitsReward(int stageRank, uint32_t& rng);
 
 } // namespace mal

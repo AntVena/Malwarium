@@ -6,6 +6,14 @@
 #include "test_gates.h"
 
 #include "core/model/weighted_pick.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/combat_factory.h"
+#include "core/model/combat_rewards.h"
+#include "core/model/enemy_scaling.h"
+#include "core/model/level_curves.h"
+#include "core/model/move_pools.h"
+#include "core/model/wild_roster.h"
 
 // battle fatigue is a per-fight FRAGMENTATION tax (no separate meter).
 //   (1) hands-off auto-explore PAUSES once frag hits the danger gate, and resumes once

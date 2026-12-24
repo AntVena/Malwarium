@@ -7,14 +7,14 @@
 // a PNG.
 //
 // `play <dir> <beats> [roster]` instead runs a real fight against one wild. Row `roster` of
-// the wild roster (combat_factory.cpp's kWildRoster; default 0, GlitchHog). Through the
+// the wild roster (wild_roster.cpp's kWildRoster; default 0, GlitchHog). Through the
 // actual combat screen and writes one active-canvas frame per combat beat (~8fps) as <dir>/frame_NNN.ppm. The
 // sequence tools/preview_malbeast.py assembles into a GIF, so a wild can be watched in motion.
 // <dir>/log.txt records each frame's strike count, striker, last move and the pet's
 // Health, for picking poses out and for checking a signature actually lands.
 //
 // `boss <dir> <beats> <area> <round>` runs the same recording against round `round` of
-// area `area`'s gauntlet (areaBoss, combat_factory.cpp): round 4 is the area boss itself.
+// area `area`'s gauntlet (areaBoss, boss_roster.h): round 4 is the area boss itself.
 //
 // Not a shipping path and not a gate: a look-at-it tool, the sibling of dump_frame for a
 // sprite that has no screen to sit in yet. Build: the CMake `preview_malbeast` target.
@@ -27,6 +27,10 @@
 #include "core/app/game.h"
 #include "core/content/areas/area_defs.h"
 #include "core/model/combat.h"
+#include "core/model/boss_roster.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/enemy_scaling.h"
+#include "core/model/wild_roster.h"
 #include "core/render/canvas.h"
 #include "core/render/color.h"
 #include "core/render/framebuffer.h"

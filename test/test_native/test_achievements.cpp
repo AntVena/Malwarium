@@ -5,6 +5,7 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 #include "core/content/items/item_families.h"
+#include "core/model/wild_roster.h"
 
 // --- Achievement catalogue + machinery ------------------------------------------
 
