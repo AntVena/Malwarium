@@ -1176,13 +1176,12 @@ def _shenloop_cell(pts, whisker=1.0, level=0.75):
     # the point, since a straight backswept pair is what the eye separates from a body
     # made entirely of curves.
     if whisker > 0:
-        back = a + math.pi
         # On the CROWN and thrown back over it. The neck arrives from below on every pose
         # in this sheet, so a horn rooted on the underside lands inside the body and the
         # whole feature disappears, which is what the first cut of it did.
         root = (head[0] - facing[0] * skull_r * 0.15 + up[0] * skull_r * 0.60,
                 head[1] - facing[1] * skull_r * 0.15 + up[1] * skull_r * 0.60)
-        # Blended from `back` and `up` rather than given as an angle off `back`, because
+        # Blended from straight back and `up` rather than given as an angle, because
         # the neck arrives from behind-and-below and a horn swept straight back runs down
         # it. UP has to dominate: what clears the neck is height, and a spike that clears
         # it by a pixel is a spike the silhouette swallows on the next frame of the wave.

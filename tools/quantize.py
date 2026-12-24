@@ -101,14 +101,31 @@ def is_accent(px, accents, tol=60):
     return bool(accents) and g > 55 and g >= r - 55 and b < g - 30
 
 
-def accent_mask(im, accents):
-    m = Image.new("L", im.size, 0)
-    src, dst = im.load(), m.load()
+def accent_masks(im, accents):
+    """One mask per accent, a pixel going to the accent it is nearest."""
+    masks = [Image.new("L", im.size, 0) for _ in accents]
+    src, dst = im.load(), [m.load() for m in masks]
     for y in range(im.height):
         for x in range(im.width):
             if is_accent(src[x, y], accents):
-                dst[x, y] = 255
-    return m
+                near = min(range(len(accents)),
+                           key=lambda i: distance(src[x, y][:3], accents[i]))
+                dst[near][x, y] = 255
+    return masks
+
+
+def stamp_accents(im, masks, accents):
+    """Put each accent back where its channel survived. -> how many pixels that was."""
+    px, channels = im.load(), [m.load() for m in masks]
+    kept = 0
+    for y in range(im.height):
+        for x in range(im.width):
+            weight, accent = max(((c[x, y], a) for c, a in zip(channels, accents)),
+                                 key=lambda pair: pair[0])
+            if weight > 40 and px[x, y][3] > 8:
+                px[x, y] = (*accent, 255)
+                kept += 1
+    return kept
 
 
 def snap(im, palette, alpha_cut):
@@ -153,6 +170,44 @@ def edge_tones(im):
     return {px[x, y][:3] for x, y in silhouette_edge(im)}
 
 
+def sharpen_for(im, ratio):
+    """The unsharp pass at the strength a trip of `ratio`:1 down wants.
+
+    The strength FOLLOWS THE RATIO, because the pass is a rescue for a steep trip down and
+    damage on a gentle one. Full strength from 2:1 (the regime it was written for and
+    measured in), then ramped to nothing at 1:1. Radius 3 at 180% on an image barely being
+    resized does not preserve a seam, it drives every edge to the palette's extremes:
+    measured on a Metamorphic Daemon strip at 1.11:1, the fixed pass took the deep tones
+    from 37% of the drawing to 18%, grew the ink from 21% to 33%, and invented a 19%
+    highlight where the source had none. At the ramped strength the same trip reproduces
+    the source's value structure to within a point.
+    """
+    percent = 180 if ratio >= 2 else max(0, round(180 * (ratio - 1)))
+    if not percent:
+        return im
+    return im.filter(ImageFilter.UnsharpMask(radius=3, percent=percent, threshold=2))
+
+
+def colour_count(im):
+    return len({p[:3] for p in im.get_flattened_data() if p[3] > 8})
+
+
+def partial_count(im):
+    return sum(1 for p in im.get_flattened_data() if 0 < p[3] < 255)
+
+
+def report(src, before, dst, after):
+    """What the pass did: each of the counts a bad snap shows up in, before and after."""
+    alphas = sorted({p[3] for p in after.get_flattened_data()})
+    tones = edge_tones(after)
+    print(f"{src} {before.width}x{before.height} -> {dst} {after.width}x{after.height}")
+    print(f"  colours {colour_count(before)} -> {colour_count(after)}")
+    print(f"  partial-alpha pixels {partial_count(before)} -> {partial_count(after)}  "
+          f"(alpha values {alphas})")
+    print(f"  silhouette-edge tones: {len(tones)}"
+          + ("  (consistent)" if len(tones) == 1 else "  (mixed; see --outline)"))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -175,56 +230,24 @@ def main():
 
     palette = [parse_hex(h) for h in a.palette]
     accents = [parse_hex(h) for h in a.accent]
-    im = Image.open(a.src).convert("RGBA")
-    before = im.size
-    n_before = len({p[:3] for p in im.get_flattened_data() if p[3] > 8})
-    partial = sum(1 for p in im.get_flattened_data() if 0 < p[3] < 255)
-
-    mask = accent_mask(im, accents) if accents else None
+    source = Image.open(a.src).convert("RGBA")
+    im, masks = source, accent_masks(source, accents)
     if a.height:
-        w = round(im.width * a.height / im.height)
-        # The sharpen's strength FOLLOWS THE RATIO, because the pass is a rescue for a
-        # steep trip down and damage on a gentle one. Full strength from 2:1 (the
-        # regime it was written for and measured in), then ramped to nothing at 1:1.
-        # Radius 3 at 180% on an image barely being resized does not preserve a seam,
-        # it drives every edge to the palette's extremes: measured on a Metamorphic
-        # Daemon strip at 1.11:1, the fixed pass took the deep tones from 37% of the
-        # drawing to 18%, grew the ink from 21% to 33%, and invented a 19% highlight
-        # where the source had none. At the ramped strength the same trip reproduces
-        # the source's value structure to within a point.
-        ratio = im.height / a.height
-        percent = 180 if ratio >= 2 else max(0, round(180 * (ratio - 1)))
-        lit = (im.filter(ImageFilter.UnsharpMask(radius=3, percent=percent, threshold=2))
-               if percent else im)
-        im = lit.resize((w, a.height), Image.BOX)
-        if mask is not None:
-            mask = mask.resize((w, a.height), Image.BOX)
+        size = (round(im.width * a.height / im.height), a.height)
+        im = sharpen_for(im, im.height / a.height).resize(size, Image.BOX)
+        masks = [m.resize(size, Image.BOX) for m in masks]
 
     out = snap(im, palette, a.alpha_cut)
-    kept = 0
-    if mask is not None and accents:
-        op, mp = out.load(), mask.load()
-        for y in range(out.height):
-            for x in range(out.width):
-                if mp[x, y] > 40 and op[x, y][3] > 8:
-                    op[x, y] = (*accents[0], 255)
-                    kept += 1
+    kept = stamp_accents(out, masks, accents) if accents else 0
     if a.outline:
         out = outline(out, parse_hex(a.outline))
     out.save(a.out)
 
     if not a.quiet:
-        alphas = sorted({p[3] for p in out.get_flattened_data()})
-        tones = edge_tones(out)
-        print(f"{a.src} {before[0]}x{before[1]} -> {a.out} {out.width}x{out.height}")
-        print(f"  colours {n_before} -> {len({p[:3] for p in out.get_flattened_data() if p[3] > 8})}")
-        print(f"  partial-alpha pixels {partial} -> "
-              f"{sum(1 for p in out.get_flattened_data() if 0 < p[3] < 255)}  (alpha values {alphas})")
+        report(a.src, source, a.out, out)
         if accents:
             print(f"  accent pixels recovered: {kept}"
                   + ("   !! none: check the accent colour" if kept == 0 else ""))
-        print(f"  silhouette-edge tones: {len(tones)}"
-              + ("  (consistent)" if len(tones) == 1 else "  (mixed; see --outline)"))
 
 
 if __name__ == "__main__":

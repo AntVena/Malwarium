@@ -162,7 +162,7 @@ def pack_crop(strips, frames, report):
     oy = max(0, CELL_H - bh - FLOOR_GAP)
 
     out = []
-    for name, (im, fw, fh) in strips:
+    for name, (im, fw, _fh) in strips:
         row = Image.new("RGBA", (CELL_W * frames, CELL_H), (0, 0, 0, 0))
         for i in range(frames):
             src = im.crop((i * fw + box[0], box[1], i * fw + box[2], box[3]))

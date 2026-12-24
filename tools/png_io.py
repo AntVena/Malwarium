@@ -54,8 +54,8 @@ def png_size(path):
     return struct.unpack(">II", head[16:24])
 
 
-def decode_png_rgba(path):
-    """Return (width, height, bytearray of RGBA rows top-to-bottom)."""
+def _read_rgba_chunks(path):
+    """-> (width, height, the inflated scanlines), refusing any PNG that is not 8-bit RGBA."""
     with open(path, "rb") as f:
         data = f.read()
     if data[:8] != SIGNATURE:
@@ -79,35 +79,41 @@ def decode_png_rgba(path):
         raise ValueError(
             f"{path}: unsupported PNG (bd={bitdepth} ct={colortype} "
             f"interlace={interlace}); expected 8-bit RGBA non-interlaced")
+    return width, height, zlib.decompress(bytes(idat))
 
-    raw = zlib.decompress(bytes(idat))
+
+def _unfilter(ftype, line, prev, bpp):
+    """Undo one scanline's filter in place, against the finished line above it."""
+    if ftype == 1:            # Sub
+        for i in range(bpp, len(line)):
+            line[i] = (line[i] + line[i - bpp]) & 0xFF
+    elif ftype == 2:          # Up
+        for i in range(len(line)):
+            line[i] = (line[i] + prev[i]) & 0xFF
+    elif ftype == 3:          # Average
+        for i in range(len(line)):
+            a = line[i - bpp] if i >= bpp else 0
+            line[i] = (line[i] + ((a + prev[i]) >> 1)) & 0xFF
+    elif ftype == 4:          # Paeth
+        for i in range(len(line)):
+            a = line[i - bpp] if i >= bpp else 0
+            c = prev[i - bpp] if i >= bpp else 0
+            line[i] = (line[i] + _paeth(a, prev[i], c)) & 0xFF
+    elif ftype != 0:
+        raise ValueError(f"bad PNG filter type {ftype}")
+
+
+def decode_png_rgba(path):
+    """Return (width, height, bytearray of RGBA rows top-to-bottom)."""
+    width, height, raw = _read_rgba_chunks(path)
     bpp = 4                       # RGBA
     stride = width * bpp
-    out = bytearray(height * stride)
+    out = bytearray()
     prev = bytearray(stride)
-    src = 0
     for y in range(height):
-        ftype = raw[src]; src += 1
-        line = bytearray(raw[src:src + stride]); src += stride
-        if ftype == 0:
-            pass
-        elif ftype == 1:          # Sub
-            for i in range(bpp, stride):
-                line[i] = (line[i] + line[i - bpp]) & 0xFF
-        elif ftype == 2:          # Up
-            for i in range(stride):
-                line[i] = (line[i] + prev[i]) & 0xFF
-        elif ftype == 3:          # Average
-            for i in range(stride):
-                a = line[i - bpp] if i >= bpp else 0
-                line[i] = (line[i] + ((a + prev[i]) >> 1)) & 0xFF
-        elif ftype == 4:          # Paeth
-            for i in range(stride):
-                a = line[i - bpp] if i >= bpp else 0
-                c = prev[i - bpp] if i >= bpp else 0
-                line[i] = (line[i] + _paeth(a, prev[i], c)) & 0xFF
-        else:
-            raise ValueError(f"{path}: bad filter type {ftype}")
-        out[y * stride:(y + 1) * stride] = line
+        at = y * (stride + 1)     # each scanline follows its filter byte
+        line = bytearray(raw[at + 1:at + 1 + stride])
+        _unfilter(raw[at], line, prev, bpp)
+        out += line
         prev = line
     return width, height, out

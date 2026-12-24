@@ -364,11 +364,63 @@ def facing(name):
     return "Facing::" + FACING.get(name, "None")
 
 
+class Sheet:
+    """One PNG as the emitters need it: its frame grid, its pixels, and its symbol.
+
+    `cx0`/`cx1` are the drawn band inside a frame cell, folded across every frame and row
+    (SpriteData::contentX0/contentX1): measured here because it is a fact about the art and
+    nothing at runtime should be re-deriving it. A fully transparent sheet keeps the whole
+    frame, which is what the reader's fallback answers anyway.
+    """
+
+    def __init__(self, name, path):
+        self.name, self.sym = name, "ASSET_" + ident(name)
+        self.w, self.h, rgba = decode_png_rgba(path)
+        self.fw, self.rows = frame_width(name, self.w), frame_rows(name, self.h)
+        if self.w % self.fw != 0:
+            raise ValueError(f"{name}: width {self.w} not a multiple of frame {self.fw}")
+        if self.h % self.rows != 0:
+            raise ValueError(f"{name}: height {self.h} not a multiple of {self.rows} rows")
+        self.frames, self.cell_h = self.w // self.fw, self.h // self.rows
+        self.a = list(rgba[3::4])
+        self.rgb = [rgb565(*rgba[i:i + 3]) for i in range(0, len(rgba), 4)]
+        drawn = {i % self.w % self.fw for i, a in enumerate(self.a) if a}
+        self.cx0, self.cx1 = (min(drawn), max(drawn) + 1) if drawn else (0, self.fw)
+
+    def definition(self, pixels):
+        """The SpriteData initialiser: the shared geometry, then `pixels`, the storage form's
+        own trailing fields."""
+        return (f"const SpriteData {self.sym} = {{ {self.w}, {self.cell_h}, {self.fw}, "
+                f"{self.frames}, {self.rows}, {self.cx0}, {self.cx1}, {facing(self.name)}, "
+                f"{pixels} }};\n")
+
+
+def c_array(ctype, name, values):
+    return f"static const {ctype} {name}[] = {{{', '.join(str(v) for v in values)}}};\n"
+
+
+def emit_sheet(sheet):
+    """The sheet's C++ definition, in whichever storage form spends the fewest bytes."""
+    ink = mask_ink(sheet.rgb, sheet.a)
+    if ink is not None:
+        return _emit_mask(sheet, ink)
+    pal = sheet_palette(sheet.rgb, sheet.a)
+    if pal is None:
+        return _emit_sprite(sheet)
+    # Both palette forms cost the same pixels; take whichever stores them smaller.
+    idx = pixel_indices(sheet.rgb, sheet.a, pal)
+    tiled = best_tiling(sheet.w, sheet.h, idx, len(pal))
+    if tiled and tiled[0] < row_bytes(sheet.w, index_bpp(len(pal))) * sheet.h:
+        return _emit_tiled(sheet, pal, tiled)
+    return _emit_indexed(sheet, pal, idx)
+
+
 def gen_sprites():
-    # Everything asset_paths() finds, in one flat namespace. That includes the
-    # SPR_PET_GENERIC_* stage stand-ins: a creature whose final art isn't drawn yet is
-    # wired to one of those, so content never waits on art.
-    decls, defs, table = [], [], []
+    """-> (declarations, definitions, table rows), one of each per sheet asset_paths() finds.
+
+    One flat namespace, which includes the SPR_PET_GENERIC_* stage stand-ins: a creature
+    whose final art isn't drawn yet is wired to one of those, so content never waits on art.
+    """
     paths = asset_paths()
     # A FACING key that names nothing is a typo that would silently leave a creature
     # turned away from its opponent (the one failure this table exists to stop), and it
@@ -376,53 +428,12 @@ def gen_sprites():
     unknown = sorted(set(FACING) - set(paths))
     if unknown:
         raise ValueError("FACING names assets that do not exist: " + ", ".join(unknown))
+    decls, defs, table = [], [], []
     for name, rel in paths.items():
-        path = os.path.join(REPO, rel)
-        w, h, rgba = decode_png_rgba(path)
-        fw = frame_width(name, w)
-        if w % fw != 0:
-            raise ValueError(f"{name}: width {w} not a multiple of frame {fw}")
-        rows = frame_rows(name, h)
-        if h % rows != 0:
-            raise ValueError(f"{name}: height {h} not a multiple of {rows} rows")
-        cell_h = h // rows
-        sym = "ASSET_" + ident(name)
-        rgb_vals, a_vals = [], []
-        # The drawn band inside a frame cell, folded across every frame and row
-        # (SpriteData::contentX0/contentX1): measured here, in the pass that is already
-        # touching every pixel, because it is a fact about the art and nothing at
-        # runtime should be re-deriving it. A fully transparent sheet keeps the whole
-        # frame, which is what the reader's fallback answers anyway.
-        cx0, cx1 = fw, 0
-        for i in range(0, len(rgba), 4):
-            r, g, b, a = rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]
-            rgb_vals.append(rgb565(r, g, b))
-            a_vals.append(a)
-            if a:
-                x = (i // 4) % w % fw
-                cx0, cx1 = min(cx0, x), max(cx1, x + 1)
-        if cx1 <= cx0:
-            cx0, cx1 = 0, fw
-        decls.append(f"extern const SpriteData {sym};")
-        ink = mask_ink(rgb_vals, a_vals)
-        pal = None if ink is not None else sheet_palette(rgb_vals, a_vals)
-        head = (sym, w, h, cell_h, fw, rows, cx0, cx1, facing(name))
-        if ink is not None:
-            defs.append(_emit_mask(sym, w, h, cell_h, fw, rows, cx0, cx1, facing(name),
-                                   a_vals, ink))
-        elif pal is not None:
-            # Both palette forms cost the same pixels; take whichever stores them smaller.
-            idx = pixel_indices(rgb_vals, a_vals, pal)
-            tiled = best_tiling(w, h, idx, len(pal))
-            flat_cost = ((w * index_bpp(len(pal)) + 7) // 8) * h
-            if tiled and tiled[0] < flat_cost:
-                defs.append(_emit_tiled(*head, pal, tiled))
-            else:
-                defs.append(_emit_indexed(*head, pal, idx))
-        else:
-            defs.append(_emit_sprite(sym, w, cell_h, fw, rows, cx0, cx1,
-                                     facing(name), rgb_vals, a_vals))
-        table.append((name, sym, w, h, fw, w // fw, rows))
+        s = Sheet(name, os.path.join(REPO, rel))
+        decls.append(f"extern const SpriteData {s.sym};")
+        defs.append(emit_sheet(s))
+        table.append((name, s.sym, s.w, s.h, s.fw, s.frames, s.rows))
     return decls, defs, table
 
 
@@ -492,7 +503,7 @@ def pixel_indices(rgb_vals, a_vals, pal):
 
 def pack_bits(values, width, count):
     """`count` fields of `width` bits, MSB first, packed into whole bytes."""
-    out = bytearray((count * width + 7) // 8)
+    out = bytearray(row_bytes(count, width))
     for i, v in enumerate(values):
         base = i * width
         for k in range(width):
@@ -546,83 +557,66 @@ def best_tiling(w, h, idx, entries):
     return best
 
 
-def _emit_sprite(sym, w, cell_h, fw, rows, cx0, cx1, face, rgb_vals, a_vals):
-    rgb_arr = ", ".join(f"0x{v:04x}" for v in rgb_vals)
-    a_arr = ", ".join(str(v) for v in a_vals)
-    return (
-        f"static const uint16_t {sym}_rgb[] = {{{rgb_arr}}};\n"
-        f"static const uint8_t {sym}_a[] = {{{a_arr}}};\n"
-        f"const SpriteData {sym} = {{ {w}, {cell_h}, {fw}, {w // fw}, {rows}, "
-        f"{cx0}, {cx1}, {face}, {sym}_rgb, {sym}_a }};\n"
-    )
+def row_bytes(w, bpp):
+    """One row of `w` `bpp`-bit pixels, padded to a whole byte so every row starts on one
+    and the reader's index math needs no carry between rows."""
+    return (w * bpp + 7) // 8
 
 
-def _emit_mask(sym, w, h, cell_h, fw, rows, cx0, cx1, face, a_vals, ink):
+def _emit_sprite(sheet):
+    """Full storage: RGB565 beside 8-bit alpha."""
+    sym = sheet.sym
+    return (c_array("uint16_t", f"{sym}_rgb", (f"0x{v:04x}" for v in sheet.rgb))
+            + c_array("uint8_t", f"{sym}_a", sheet.a)
+            + sheet.definition(f"{sym}_rgb, {sym}_a"))
+
+
+def _emit_mask(sheet, ink):
     """Pack the alpha plane as 1bpp: row-major, MSB first, each row padded to a byte.
-
-    Rows are byte-aligned so a row starts on a byte boundary and the reader's index
-    math needs no carry across rows: see spriteAlphaAt in core/render/sprite.h, which
-    is the only thing that unpacks this.
-    """
-    stride = (w + 7) // 8
-    packed = bytearray(stride * h)
-    for y in range(h):
-        for x in range(w):
-            if a_vals[y * w + x]:
-                packed[y * stride + (x >> 3)] |= 0x80 >> (x & 7)
-    bits_arr = ", ".join(str(b) for b in packed)
-    return (
-        f"static const uint8_t {sym}_bits[] = {{{bits_arr}}};\n"
-        f"const SpriteData {sym} = {{ {w}, {cell_h}, {fw}, {w // fw}, {rows}, "
-        f"{cx0}, {cx1}, {face}, nullptr, nullptr, {sym}_bits, 0x{ink:04x} }};\n"
-    )
+    spriteAlphaAt in core/render/sprite.h is the only thing that unpacks this."""
+    stride = row_bytes(sheet.w, 1)
+    packed = bytearray(stride * sheet.h)
+    for i, a in enumerate(sheet.a):
+        if a:
+            y, x = divmod(i, sheet.w)
+            packed[y * stride + (x >> 3)] |= 0x80 >> (x & 7)
+    sym = sheet.sym
+    return (c_array("uint8_t", f"{sym}_bits", packed)
+            + sheet.definition(f"nullptr, nullptr, {sym}_bits, 0x{ink:04x}"))
 
 
 def _palette_arrays(sym, pal):
-    return (f"static const uint16_t {sym}_pal[] = "
-            f"{{{', '.join(f'0x{c:04x}' for c, _ in pal)}}};\n"
-            f"static const uint8_t {sym}_palA[] = "
-            f"{{{', '.join(str(a) for _, a in pal)}}};\n")
+    return (c_array("uint16_t", f"{sym}_pal", (f"0x{c:04x}" for c, _ in pal))
+            + c_array("uint8_t", f"{sym}_palA", (a for _, a in pal)))
 
 
-def _emit_indexed(sym, w, h, cell_h, fw, rows, cx0, cx1, face, pal, idx):
-    """Pack the sheet as `bpp`-bit palette indices, row-major, MSB first.
+def _emit_indexed(sheet, pal, idx):
+    """Pack the sheet as `bpp`-bit palette indices, row-major, MSB first, each row padded
+    to a byte.
 
-    Rows are padded to a whole byte like the mask form, for the same reason: a row starts
-    on a byte boundary, so the reader's index math needs no carry between rows. Within a
-    row an index may straddle a byte, which is why one pad byte follows the array: it is
-    what makes the two-byte window spriteIndexAt reads in-bounds on the last pixel.
+    Within a row an index may straddle a byte, which is why one pad byte follows the array:
+    it is what makes the two-byte window spriteIndexAt reads in-bounds on the last pixel.
     """
-    bpp = index_bpp(len(pal))
-    stride = (w * bpp + 7) // 8
+    bpp, w = index_bpp(len(pal)), sheet.w
     packed = bytearray()
-    for y in range(h):
+    for y in range(sheet.h):
         packed += pack_bits(idx[y * w:(y + 1) * w], bpp, w)
     packed.append(0)
-    return (
-        f"static const uint8_t {sym}_bits[] = "
-        f"{{{', '.join(str(b) for b in packed)}}};\n"
-        + _palette_arrays(sym, pal) +
-        f"const SpriteData {sym} = {{ {w}, {cell_h}, {fw}, {w // fw}, {rows}, "
-        f"{cx0}, {cx1}, {face}, nullptr, nullptr, {sym}_bits, 0, "
-        f"{sym}_pal, {sym}_palA, {bpp} }};\n"
-    )
+    sym = sheet.sym
+    return (c_array("uint8_t", f"{sym}_bits", packed) + _palette_arrays(sym, pal)
+            + sheet.definition(f"nullptr, nullptr, {sym}_bits, 0, "
+                               f"{sym}_pal, {sym}_palA, {bpp}"))
 
 
-def _emit_tiled(sym, w, h, cell_h, fw, rows, cx0, cx1, face, pal, tiled):
+def _emit_tiled(sheet, pal, tiled):
     """Emit the tile blob and the grid's offset map. See build_tiling for the layout."""
     _cost, edge, blob, tmap = tiled
     shift = edge.bit_length() - 1
-    return (
-        f"static const uint8_t {sym}_tiles[] = "
-        f"{{{', '.join(str(b) for b in blob)}}};\n"
-        f"static const uint16_t {sym}_tmap[] = "
-        f"{{{', '.join(str(o) for o in tmap)}}};\n"
-        + _palette_arrays(sym, pal) +
-        f"const SpriteData {sym} = {{ {w}, {cell_h}, {fw}, {w // fw}, {rows}, "
-        f"{cx0}, {cx1}, {face}, nullptr, nullptr, nullptr, 0, "
-        f"{sym}_pal, {sym}_palA, 0, {sym}_tiles, {sym}_tmap, {shift} }};\n"
-    )
+    sym = sheet.sym
+    return (c_array("uint8_t", f"{sym}_tiles", blob) + c_array("uint16_t", f"{sym}_tmap", tmap)
+            + _palette_arrays(sym, pal)
+            + sheet.definition(f"nullptr, nullptr, nullptr, 0, {sym}_pal, {sym}_palA, 0, "
+                               f"{sym}_tiles, {sym}_tmap, {shift}"))
 
 
 # ---------------------------------------------------------------------------
@@ -801,7 +795,7 @@ def main():
     print(f"gen_assets: {len(table)} sprites, {len(tokens)} palette tokens "
           f"x {len(themes)} theme(s) "
           f"-> {os.path.relpath(OUT_DIR, REPO)}/")
-    for name, sym, w, h, fw, frames, rows in table:
+    for name, _sym, w, h, fw, frames, rows in table:
         if frames > 1 or rows > 1:
             rowdesc = f", {rows} rows" if rows > 1 else ""
             print(f"  {name}: {w}x{h}  ({frames} frames of {fw}x{h // rows}{rowdesc})")
