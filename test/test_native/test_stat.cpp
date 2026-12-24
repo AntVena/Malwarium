@@ -25,6 +25,24 @@ void openStatPage(Game& g, const char* title) {
 
 }  // namespace
 
+// The stage named under its node keeps clear of the XP bar below it, whichever node it is.
+void test_stat_stage_name_stands_clear_of_the_xp_bar() {
+    int named = 0;
+    for (const char* id : {"cryptoshell", "paypup", "malbear", "goliauth"}) {
+        Game g{StartMode::Hatched, id};
+        enterSubmenuId(g, SubmenuId::Stat);
+        Framebuffer fb(kActiveW, kActiveH);
+        g.render(fb);
+        int x = 0, y = 0;
+        if (!finds(fb, stageName(g.petRecord().creature->stage), palColor(Pal::ACCENT), &x, &y))
+            continue;
+        ++named;
+        for (int row = y + kFontH; row < y + kFontH + 4; ++row)
+            for (int col = 0; col < 150; ++col) CHECK(fb.get(col, row) == palColor(Pal::PAPER));
+    }
+    CHECK(named == 4);
+}
+
 // STAT is the reader's table of pages in A order, landing on VITALS (+ an XP bar).
 // Cycled by A, and C backs out. (Device/account stats live on the Hacker PROFILE slot.)
 void test_stat_paging_loadout_xp() {
@@ -33,7 +51,7 @@ void test_stat_paging_loadout_xp() {
     enterSubmenuId(g, SubmenuId::Stat);
     Framebuffer p0(kActiveW, kActiveH);
     g.render(p0);                                    // page 0 = VITALS (landing)
-    CHECK(litCellsGray(p0, 70, 110, 74) == 10);       // full hunger gauge (fresh pet)
+    CHECK(litCellsGray(p0, 70, 110, 82) == 10);       // full hunger gauge (fresh pet)
 
     // the XP bar fills with banked XP: a half-level of XP paints
     // the fill region that an empty (0 XP) fresh pet leaves blank on the landing page.
@@ -42,7 +60,7 @@ void test_stat_paging_loadout_xp() {
     enterSubmenuId(g3, SubmenuId::Stat);
     Framebuffer p0xp(kActiveW, kActiveH);
     g3.render(p0xp);
-    CHECK(regionDiffers(p0, p0xp, 31, 60, 120, 66));  // XP bar fill differs
+    CHECK(regionDiffers(p0, p0xp, 31, 66, 120, 72));  // XP bar fill differs
 
     // A -> BOND (a distinct page).
     g.onButton(press(Button::A));

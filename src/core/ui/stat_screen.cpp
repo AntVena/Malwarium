@@ -270,26 +270,28 @@ void drawStatScreen(Framebuffer& fb, const PetModel& m, const StatScreenView& v)
     // XP toward the next level: a slim progress bar under the stage row,
     // banked-XP / next-level-cost. Fill level is the grayscale channel; the numeric
     // readout spells out the exact threshold.
+    constexpr int kXpY = 66;   // clear of the stage named under its node
     const float xt = v.xpToNext > 0 ? static_cast<float>(v.combatXp) / v.xpToNext : 0.f;
-    drawText(fb, kLabelX, 60, "XP", palColor(Pal::INK_DIM));
-    drawProgressBar(fb, {30, 59, 118, 7}, xt, palColor(Pal::ACCENT));
+    drawText(fb, kLabelX, kXpY, "XP", palColor(Pal::INK_DIM));
+    drawProgressBar(fb, {30, kXpY - 1, 118, 7}, xt, palColor(Pal::ACCENT));
     char xp[16];
     std::snprintf(xp, sizeof(xp), "%d/%d", v.combatXp, v.xpToNext);
-    drawTextRight(fb, 60, xp, palColor(Pal::INK_DIM));
+    drawTextRight(fb, kXpY, xp, palColor(Pal::INK_DIM));
 
     // Three vitals gauges. The first is the Hunger stat, labelled FED because the
     // number counts how full the pet is: "HUNGER 80" reads as starving to anyone who
     // has not been told otherwise, and FED and HAPPY both read more-is-better.
-    vitalsRow(fb, 74, "FED", {m.hunger(), m.hungerZone(), GaugeInk::Zone, pulse}, v.beat);
-    vitalsRow(fb, 96, "FRAG", {m.fragmentation(), m.fragZone(), GaugeInk::FragRamp, pulse}, v.beat);
-    vitalsRow(fb, 118, "HAPPY", {m.happiness(), m.happyZone(), GaugeInk::Zone, pulse}, v.beat);
+    vitalsRow(fb, 82, "FED", {m.hunger(), m.hungerZone(), GaugeInk::Zone, pulse}, v.beat);
+    vitalsRow(fb, 104, "FRAG", {m.fragmentation(), m.fragZone(), GaugeInk::FragRamp, pulse},
+              v.beat);
+    vitalsRow(fb, 126, "HAPPY", {m.happiness(), m.happyZone(), GaugeInk::Zone, pulse}, v.beat);
 
-    drawCareRow(fb, 146, m, pulse);
-    drawEvolveRow(fb, 168, v);
+    drawCareRow(fb, 150, m, pulse);
+    drawEvolveRow(fb, 170, v);
     // The board has no real-time clock, so every timer and every drain on this page
     // runs only while the device is on. A player expecting a pet that lives through the
     // night needs telling that switched off, it waits, in both directions.
-    drawText(fb, kLabelX, 186, "TIME RUNS ONLY WHILE ON", palColor(Pal::INK_DIM));
+    drawText(fb, kLabelX, 188, "TIME RUNS ONLY WHILE ON", palColor(Pal::INK_DIM));
 
     statHintBand(fb, 1, 1);
 }

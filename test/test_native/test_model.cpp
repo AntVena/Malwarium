@@ -59,7 +59,7 @@ void test_content_registry() {
 }
 
 void test_grayscale_gate() {
-    // Mirror stat_screen.cpp layout (kGaugeX=70, kGaugeW=110, rows 60/82/104).
+    // Mirror stat_screen.cpp layout (kGaugeX=70, kGaugeW=110, rows 82/104/126).
     const int GX = 70, GW = 110;
     Game game{StartMode::Hatched};
     game.model().setHunger(12);          // Critical (hot 0.19)
@@ -70,9 +70,9 @@ void test_grayscale_gate() {
     Framebuffer fb(kActiveW, kActiveH);
     game.render(fb);                     // beat 0 = pulse "on"
 
-    CHECK(litCellsGray(fb, GX, GW, 74) == 1);   // hunger 12 -> 1
-    CHECK(litCellsGray(fb, GX, GW, 96) == 8);   // frag 82 -> 8
-    CHECK(litCellsGray(fb, GX, GW, 118) == 5);  // happy 50 -> 5
+    CHECK(litCellsGray(fb, GX, GW, 82) == 1);   // hunger 12 -> 1
+    CHECK(litCellsGray(fb, GX, GW, 104) == 8);   // frag 82 -> 8
+    CHECK(litCellsGray(fb, GX, GW, 126) == 5);  // happy 50 -> 5
 }
 
 // Carousel summon + book-wrap -----------------------

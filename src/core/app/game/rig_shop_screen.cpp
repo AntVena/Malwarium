@@ -267,7 +267,7 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
                         cur ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
                        {account(host).serviceWord(row),
                         on ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM)}, beat,
-                       Overflow::Scroll);
+                       scrollWhen(cur));
     }
     drawScrollbar(fb, kHackerListTop, kHackerListRows * kHackerListRowH, n, scrollTop,
                   kHackerListRows);
@@ -337,7 +337,7 @@ void RigShopScreen::drawServicesHead(Framebuffer& fb, const RigShopHost& host, i
                   account(host).serviceRows(rows, kRigUpgradeCount));
     const Pal ink = slot_ == kRigSlotServices ? Pal::INK : Pal::INK_DIM;
     drawLabelValue(fb, kMargin, rowY, {"SERVICES", palColor(ink)}, {svc, palColor(Pal::INK)},
-                   beat, Overflow::Scroll);
+                   beat, scrollWhen(slot_ == kRigSlotServices));
     SpecBuilder head;
     head.flag("SWITCH AUTOMATION");
     drawRowSpec(fb, rowY, head.out);
@@ -352,12 +352,11 @@ void RigShopScreen::drawUpgradeRow(Framebuffer& fb, const RigShopHost& host, int
     const int cost = account(host).costFor(row);
     char price[16];
     std::snprintf(price, sizeof(price), "%d BITS", cost);
-    const Pal ink = slot_ == row ? Pal::INK : Pal::INK_DIM;
+    const bool focused = slot_ == row;
+    const Pal ink = focused ? Pal::INK : Pal::INK_DIM;
     const Pal priceInk = host.operatorRecord().canAfford(cost) ? Pal::INK : Pal::INK_DIM;
-    // Every row scrolls: several names ("REDUCE EXPLORE FRAG") overflow the column and would
-    // otherwise sit cut off until the cursor landed on them.
     drawLabelValue(fb, kMargin, rowY, {def.displayName, palColor(ink)},
-                   {price, palColor(priceInk)}, beat, Overflow::Scroll);
+                   {price, palColor(priceInk)}, beat, scrollWhen(focused));
     drawRowSpec(fb, rowY, rigSpec(def, account(host).level[row]));
 }
 

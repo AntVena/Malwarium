@@ -160,11 +160,10 @@ Where a screen reads fine, say so and move on; the output that matters is the ha
 that don't. Anything needing a real layout change becomes a row on `docs/MASTER_TODO.md` rather
 than being done inside the run.
 
-Two things the sheet will show you that are NOT findings. A name cut mid-word on a list row is
-usually `drawTextMarquee` caught mid-scroll. The Hacker face's SHOP/CREW rows look truncated in
-a still and scroll on the device. And a band that ends short of the screen is only a defect if
-the group BELOW it has nothing separating it; empty canvas under the last group is just empty
-canvas.
+Two things the sheet will show you that are NOT findings. A focused name cut mid-word on a list
+row is `drawTextMarquee` caught mid-scroll; every other row stops on a whole character and ends in
+three dots. And a band that ends short of the screen is only a defect if the group BELOW it has
+nothing separating it; empty canvas under the last group is just empty canvas.
 
 ### Stale cross-reference sweep. Last run: 2026-12-23
 Grep for links/citations across the docs (file paths, line numbers, `D#`/`S#`/`C#`/`FB-*` row

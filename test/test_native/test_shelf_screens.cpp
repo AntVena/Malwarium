@@ -116,6 +116,25 @@ void test_shelf_storefront_follows_the_wallet() {
     CHECK(finds(flush, "CAN BUY", dim()) == finds(flush, "B BUY", ink()));
 }
 
+// --- Gate: the SHOP scrolls the name under the cursor and holds the rest still ---
+void test_shelf_rig_shop_scrolls_only_the_focused_name() {
+    Game g{StartMode::Hatched, "paypup"};
+    g.liveOperator().bits = 1 << 20;
+    enterHackerSlot(g, HackerSlotId::Shop);
+    const int rows = kRigRowTop + kRigVisibleRows * kRigRowPitch;
+    const Framebuffer before = rendered(g);
+    CHECK(cursorY(before, 2) == kRigRowTop + 1);
+    bool moved = false;
+    uint32_t t = 0;
+    for (int i = 0; i < 40; ++i) {
+        g.tick(t += kHeartbeatMs);
+        const Framebuffer now = rendered(g);
+        moved |= regionDiffers(before, now, 0, kRigRowTop, kActiveW, kRigRowTop + kFontH);
+        CHECK(!regionDiffers(before, now, 0, kRigRowTop + kRigRowPitch, kActiveW, rows - 8));
+    }
+    CHECK(moved);
+}
+
 // --- Gate: the SHOP opens on a row it drew, and says what B does there ---
 void test_shelf_rig_shop_opens_on_a_listed_row() {
     Game g{StartMode::Hatched, "paypup"};

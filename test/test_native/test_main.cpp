@@ -666,6 +666,8 @@ int g_failures = 0;
     RUN(test_habitat_copies_walk_their_own_ways) \
     RUN(test_habitat_pet_bites_what_it_reels_in) \
     RUN(test_habitat_pet_faces_the_way_it_walked) \
+    RUN(test_stat_stage_name_stands_clear_of_the_xp_bar) \
+    RUN(test_shelf_rig_shop_scrolls_only_the_focused_name) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
