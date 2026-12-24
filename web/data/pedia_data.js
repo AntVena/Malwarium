@@ -6022,7 +6022,7 @@ window.PEDIA_DATA = {
     },
     {
       "id": "logic_bomb",
-      "name": "Dead Man's Switch",
+      "name": "Time Bomb",
       "tag": "ON-KO",
       "rarity": "RARE",
       "tier": 4,

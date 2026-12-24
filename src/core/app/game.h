@@ -3053,6 +3053,7 @@ private:
     void answerPvpStart();   // STARTED, once a lost flag is safely off this device
     bool onPvpBye();
     bool pvpSpecPlayable(const PvpFrame& f) const;
+    bool pvpYieldsTo(const PvpFrame& theirs) const;   // two challenges crossed: ours gives way
     void sendPvpDecline(const uint8_t* mac, uint32_t session, PvpDeclineReason why);
     // Re-send whatever frame is holding the current phase open, on kPvpRetryMs, and
     // fail the session out on timeout. Driven from tick().

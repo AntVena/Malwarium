@@ -19,7 +19,6 @@ void Game::wipeDeviceProgress() {
     handshakeLedger_.clear();
     flag_.reset();                     // dropped unbanked: its SHAKE belonged to the old record
     homeFlag_.reset();
-    tourney_.reset();
     achBanner_.clear();
     setAuditMode(AuditMode::Off);      // seals capture with the scan, per the ladder
     setApEnabled(false);
@@ -51,6 +50,7 @@ void Game::resetToHatch() {
     cryptogramRun_.reset();              // ...nor mid-board
     fight_ = Fight{};                    // nothing can be mid-fight after a reset
     gauntlet_.reset();
+    tourney_.reset();                    // the bracket was the old pet's to fight
     fx_.restart();
     arch_.reset();
     save_.settle(nowMs_);

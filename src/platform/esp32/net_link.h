@@ -27,9 +27,8 @@
 //     or LINK screen is open, a duel is in flight or a flag is held
 //     (Game::linkForegroundWanted), where the exchange has to be immediate. All are
 //     short: a flag lasts one hot window.
-//   * piggyback(): the audit SCAN owns a radio that is already hot and is idle
-//     between sweeps. Announcing into that window costs the window, not a whole
-//     power cycle. This is the ambient path, and it exists only while the scan runs
+//   * piggyback(): the audit SCAN has just finished a sweep and its radio is already
+//     hot. Holding it for PEER_BURST_MS more costs that window, not a whole power cycle. This is the ambient path, and it exists only while the scan runs
 //     (Game::linkAmbientStarved is how the UI says so when it doesn't).
 //
 // Device-only; compiled only into the esp32 build behind LINK_ENABLED.
@@ -102,47 +101,41 @@ public:
             lastBeaconMs_ = nowMs - PEER_BEACON_INTERVAL_MS;   // announce immediately
             Serial.println("[link] radio up (STA, esp-now broadcast)");
         }
-        // A RESPONSIVE listen holds the radio without the consent to speak.
-        if (game_->linkWanted() && nowMs - lastBeaconMs_ >= PEER_BEACON_INTERVAL_MS) {
-            announce();
-            lastBeaconMs_ = nowMs;
-        }
-        drainInbox();
-        drainDuelFrames();
+        converse(nowMs);
 #else
         (void)nowMs;
 #endif
     }
 
-    // Announce into a radio window the SCAN owner already has hot. Call only while
-    // the scan is idle between sweeps; this parks the channel and beacons, and does
-    // not touch the radio's power state: the scan still owns that, and its next
-    // sweep re-sweeps every channel regardless of where we left it parked.
-    //
-    // The window is bounded by PEER_BURST_MS so a burst can't crowd out the sweep
-    // cadence the scan exists to run.
+    // Whether ambient LINK still wants the hot radio a sweep left behind. The arbiter keeps
+    // the SCAN owner up while this holds, so a window lasts PEER_BURST_MS rather than the
+    // one loop the sweep harvested on.
+    bool windowOpen(uint32_t nowMs) const {
+#if LINK_ENABLED
+        return windowOpen_ && game_ && game_->linkWanted() &&
+               nowMs - windowStartMs_ < PEER_BURST_MS;
+#else
+        (void)nowMs;
+        return false;
+#endif
+    }
+
+    // Announce and listen on a radio the SCAN owner has hot. Call only while the scan is
+    // idle between sweeps; this parks the channel and beacons, and does not touch the
+    // radio's power state: the scan still owns that, and its next sweep covers every
+    // channel regardless of where this left it parked. The first call opens the window,
+    // and ensureDown() ends it.
     void piggyback(uint32_t nowMs) {
 #if LINK_ENABLED
         if (!game_ || !game_->linkWanted()) return;
-        drainInbox();
-        drainDuelFrames();
-        if (burstStartMs_ == 0 || nowMs - burstStartMs_ >= kBurstPeriodMs) {
-            burstStartMs_ = nowMs;
-            if (!espNowUp_) {
-                esp_wifi_set_channel(PEER_LINK_CHANNEL, WIFI_SECOND_CHAN_NONE);
-                if (!startEspNow()) return;
-            }
-            announce();
-            lastBeaconMs_ = nowMs;
-            return;
+        if (!windowOpen_) {
+            esp_wifi_set_channel(PEER_LINK_CHANNEL, WIFI_SECOND_CHAN_NONE);
+            if (!startEspNow()) return;
+            windowOpen_ = true;
+            windowStartMs_ = nowMs;
+            lastBeaconMs_ = nowMs - PEER_BEACON_INTERVAL_MS;   // announce immediately
         }
-        // Inside the open window: keep announcing, so a peer whose own window
-        // overlaps ours by only part of its length still hears us.
-        if (nowMs - burstStartMs_ < PEER_BURST_MS &&
-            nowMs - lastBeaconMs_ >= PEER_BEACON_INTERVAL_MS) {
-            announce();
-            lastBeaconMs_ = nowMs;
-        }
+        converse(nowMs);
 #else
         (void)nowMs;
 #endif
@@ -158,7 +151,7 @@ public:
             WiFi.mode(WIFI_OFF);
             radioOn_ = false;
         }
-        burstStartMs_ = 0;
+        windowOpen_ = false;
 #endif
     }
 
@@ -172,9 +165,16 @@ public:
 
 private:
 #if LINK_ENABLED
-    // How often a piggyback window opens: once per scan cycle, since that is how
-    // often the scan's radio-up window comes around to borrow.
-    static constexpr uint32_t kBurstPeriodMs = NET_SNIFF_SCAN_INTERVAL_MS;
+    // One step of beaconing, hearing and answering on a radio already up and parked.
+    void converse(uint32_t nowMs) {
+        // A RESPONSIVE listen holds the radio without the consent to speak.
+        if (game_->linkWanted() && nowMs - lastBeaconMs_ >= PEER_BEACON_INTERVAL_MS) {
+            announce();
+            lastBeaconMs_ = nowMs;
+        }
+        drainInbox();
+        drainDuelFrames();
+    }
 
     bool startEspNow() {
         if (espNowUp_) return true;
@@ -309,7 +309,8 @@ private:
     bool espNowUp_ = false;
     uint8_t lastPhase_ = 0;
     uint32_t lastBeaconMs_ = 0;
-    uint32_t burstStartMs_ = 0;   // 0 = no window opened yet this power-up
+    bool windowOpen_ = false;     // an ambient window on the scan's radio (piggyback)
+    uint32_t windowStartMs_ = 0;
 #endif
     Game* game_ = nullptr;
 };

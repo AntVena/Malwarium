@@ -680,7 +680,7 @@ const ModDef kMods[] = {
      "Rigged for the big one: attack power rises {mag}% per equipped Attack move "
      "({magBonus}% for Phishing).", false,
      ItemDef::Rarity::Rare, 4, 44, ModEffect::AttackCountPowerPct, 12, 0, "phishing", 7},
-    {/*wire=*/77, "logic_bomb", "Dead Man's Switch", "ON-KO",
+    {/*wire=*/77, "logic_bomb", "Time Bomb", "ON-KO",
      "It was always going to run: on your KO, blasts the enemy for {mag} "
      "({magBonus} for Trojan).", false,
      ItemDef::Rarity::Rare, 4, 45, ModEffect::DeathBlast, 9, 0, "trojan", 8},

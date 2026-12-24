@@ -1195,3 +1195,36 @@ void test_area_icons_are_keyed_by_area_id() {
 // exactly here, and what makes the variant it backs a test of skill rather than luck.
 namespace {
 }  // namespace
+
+// Two operators pressing CHALLENGE at each other at once have both said yes, so the duel
+// starts with no further press. Whichever INVITE lands first, the host's session is the one
+// that carries it.
+void test_pvp_crossed_challenges_become_one_duel() {
+    const uint8_t macA[6] = {0x02, 0, 0, 0, 0, 0x01};
+    const uint8_t macB[6] = {0x02, 0, 0, 0, 0, 0x02};
+    for (const bool aFirst : {true, false}) {
+        Game a{StartMode::Hatched, "paypup"};
+        Game b{StartMode::Hatched, "pingcub"};
+        b.seedRng(0x5EED);                           // two devices never share a roll
+        a.setLocalRadioMac(macA);
+        b.setLocalRadioMac(macB);
+        a.tick(1000);
+        b.tick(1000);
+        enterHackerSlot(a, HackerSlotId::Link);
+        enterHackerSlot(b, HackerSlotId::Link);
+        hearBeacon(a, macB, "OPERATOR_B");
+        hearBeacon(b, macA, "OPERATOR_A");
+        CHECK(a.pvpChallenge(packPeerKey(macB)) && b.pvpChallenge(packPeerKey(macA)));
+        const uint32_t kept = a.pvpSession()->id;
+
+        for (int i = 0; i < 4; ++i) {
+            if (aFirst) relayPvp(a, macA, b, macB);
+            relayPvp(b, macB, a, macA);
+            if (!aFirst) relayPvp(a, macA, b, macB);
+        }
+        CHECK(a.pvpFighting() && b.pvpFighting());
+        CHECK(a.pvpSession()->id == kept && b.pvpSession()->id == kept);
+        CHECK(a.pvpSession()->challenger && !b.pvpSession()->challenger);
+        CHECK(a.pvpSession()->seed == b.pvpSession()->seed);
+    }
+}

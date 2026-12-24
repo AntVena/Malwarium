@@ -477,3 +477,32 @@ void test_flag_does_not_outlive_a_wipe() {
     for (int i = 0; i < g.log().size(); ++i)
         CHECK(std::strncmp(g.log().at(i).text, "FLAG", 4) != 0);
 }
+
+// Challenging a chaser back at the right moment is no way to keep a flag: the flag
+// challenge stands and the friendly one gives way, whichever device is the host.
+void test_flag_challenge_beats_a_crossed_friendly() {
+    for (const bool holderHosts : {true, false}) {
+        const uint8_t* macHolder = holderHosts ? kMacA : kMacB;
+        const uint8_t* macChaser = holderHosts ? kMacB : kMacA;
+        Game holder{StartMode::Hatched, "paypup"};
+        Game chaser{StartMode::Hatched, "pingcub"};
+        holder.setLocalRadioMac(macHolder);
+        chaser.setLocalRadioMac(macChaser);
+        captureFlag(holder, 1000);
+        chaser.tick(1000);
+        hearHello(chaser, holder, macHolder);
+        hearHello(holder, chaser, macChaser);
+        chaser.setAuditCaptureEnabled(true);
+        chaser.registerNetwork(kAp, "HOMENET");
+        CHECK(holder.pvpChallenge(packPeerKey(macChaser)));
+        CHECK(!holder.pvpSession()->staked());
+        CHECK(chaser.pvpChallenge(packPeerKey(macHolder)));
+        CHECK(chaser.pvpSession()->staked());
+
+        relay(holder, macHolder, chaser, macChaser);
+        CHECK(chaser.pvpPhase() == PvpPhase::Inviting);
+        relay(chaser, macChaser, holder, macHolder);
+        CHECK(holder.pvpSession() && holder.pvpSession()->caught());
+        CHECK(holder.pvpPhase() == PvpPhase::Arming);
+    }
+}

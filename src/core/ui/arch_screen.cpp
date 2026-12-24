@@ -67,21 +67,11 @@ ArchPickRow pickRow(ArchGroup group, const char* label, int count) {
     return r;
 }
 
-// Every ARCH confirm opens on this box and closes on this pair: CANCEL at the left
-// margin, CONFIRM against the right one. `choice` 0 focuses CANCEL, 1 CONFIRM. The box
-// sits at kConfirmBoxY over a pet's page; the sale sheet opens it lower, over the trade's
+// Every ARCH confirm opens on this box and closes on drawCancelConfirm. The box sits at kConfirmBoxY over a pet's page; the sale sheet opens it lower, over the trade's
 // description, so the offer rows stay in view (kSaleConfirmY).
 constexpr int kConfirmBoxY = 80, kConfirmBoxH = 56;
 void drawConfirmBox(Framebuffer& fb, int y) {
     fb.fillRect(4, y, kActiveW - 8, kConfirmBoxH, palColor(Pal::TRACK));
-}
-void drawConfirmChoices(Framebuffer& fb, int y, int choice) {
-    if (choice == 0) drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
-    drawText(fb, kMargin + 12, y, "CANCEL", palColor(Pal::INK));
-    const char* ok = "CONFIRM";
-    const int okX = kActiveW - kMargin - textWidth(ok);
-    if (choice == 1) drawRowCursor(fb, okX - 12, y, palColor(Pal::ACCENT));
-    drawText(fb, okX, y, ok, palColor(Pal::INK));
 }
 
 } // namespace
@@ -280,7 +270,7 @@ void drawArchNewEgg(Framebuffer& fb, const ArchConfirmView& v) {
     if (v.confirmOpen) {
         drawConfirmBox(fb, kConfirmBoxY);
         drawText(fb, kMargin, kConfirmBoxY + 8, "HATCH A NEW EGG?", palColor(Pal::INK));
-        drawConfirmChoices(fb, kConfirmBoxY + 32, v.confirmChoice);
+        drawCancelConfirm(fb, kConfirmBoxY + 32, v.confirmChoice);
     }
     drawHintBand(fb, v.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK" : "B HATCH  C BACK");
 }
@@ -350,7 +340,7 @@ void drawArchRecord(Framebuffer& fb, ArchAction action, const ArchConfirmView& v
                                  ? "RELEASE? NO REWARD."
                                  : "DEPLOY THIS PET?";
         drawText(fb, kMargin, kConfirmBoxY + 8, prompt, palColor(Pal::INK));
-        drawConfirmChoices(fb, kConfirmBoxY + 32, v.confirmChoice);
+        drawCancelConfirm(fb, kConfirmBoxY + 32, v.confirmChoice);
     }
     drawHintBand(fb, v.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK"
                                  : "A NEXT  B OPEN  C BACK");
@@ -411,7 +401,7 @@ void drawArchSale(Framebuffer& fb, const ArchSaleSheet& sheet) {
             "FOR BITS?", "FOR A REIMAGE?", "FOR A HOTFIX?"};
         drawText(fb, kMargin, kSaleConfirmY + 6, give, palColor(Pal::INK));
         drawText(fb, kMargin, kSaleConfirmY + 18, kFor[f], palColor(Pal::INK));
-        drawConfirmChoices(fb, kSaleConfirmY + 38, sheet.confirmChoice);
+        drawCancelConfirm(fb, kSaleConfirmY + 38, sheet.confirmChoice);
     }
     drawHintBand(fb, sheet.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK"
                                        : "A NEXT  B TRADE  C BACK");

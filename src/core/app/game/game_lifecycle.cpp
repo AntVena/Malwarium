@@ -536,6 +536,7 @@ void Game::acknowledgeCSF() {
         op_.arch.records.push_back(rec);
     }
     pet_.dying.reset();
+    tourney_.reset();  // the bracket goes with the pet that entered it
     startHatch();      // pet_.creature = nullptr -> line-select, then a fresh egg
     persistSave();     // the record + vacated active survive an immediate reboot
 }

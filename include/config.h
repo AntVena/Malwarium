@@ -43,7 +43,6 @@
 //  ESP32-S3-Touch-LCD-1.54 demo (examples/04_gfx_helloworld): Arduino_ESP32SPI
 //  (DC 45, CS 21, SCK 38, MOSI 39, MISO -1) + Arduino_ST7789(RST 40, rot 0, IPS).
 //  NOTE: the earlier template values (1/2/3/4/5/6) were for a different board.
-#define DISPLAY_DRIVER_ST7789   1
 #define DISPLAY_WIDTH           240
 #define DISPLAY_HEIGHT          240
 #define DISPLAY_ROTATION        0
@@ -70,9 +69,6 @@
 // Logical canvas / scaling ----------------------
 #define CANVAS_SCALE_NUM        7    // 1.75x expressed as 7/4 (whole-number safe)
 #define CANVAS_SCALE_DEN        4
-#define CANVAS_ACTIVE_W         224
-#define CANVAS_ACTIVE_H         224
-#define CANVAS_EDGE_BUFFER      8    // px guard band against bezel clipping
 
 // --- SD card  (NOTE: SD_MMC / 4-bit SDIO on this board, NOT SPI) ------------
 #define SD_ENABLED              1
@@ -100,16 +96,9 @@
 //  Sample peak (of 32767) at VOLUME 100%.
 #define AUDIO_PEAK_AMPLITUDE    8000
 
-// --- IMU -------------------------------------------------------------------
-#define IMU_ENABLED             1    // QMI8658 on the I2C bus above (stretch use)
-
-// --- Touch (Touch variant only; SKU 33868/33869) ---------------------------
-#define TOUCH_ENABLED           0    // set 1 if you have the capacitive-touch board (CST816)
-
 // --- Buttons  (3 physical: PLUS, BOOT, PWR. All readable) -----------------
 //  Active level: these are pulled HIGH and read LOW when pressed.
 #define BUTTON_ACTIVE_LOW       1
-#define BUTTON_COUNT            3
 
 //  Logical game roles (engine uses these names; physical pins below):
 //    A = INPUT_NEXT      (advance / cycle)
@@ -279,6 +268,11 @@
 //  less board to compile the whole path out.)
 #define NET_SNIFF_ENABLED           1      // 1 = compile the device-tier passive scan path
 #define NET_SNIFF_SCAN_INTERVAL_MS  30000  // rescan cadence while the runtime toggle is ON
+//  Each gap is drawn this far either side of the interval. Ambient LINK listens only
+//  just after a sweep, so two devices sweeping on one fixed period would hold the same
+//  offset for hours and never hear each other. The longest gap must still fit one missed
+//  sweep inside kNetVisibleFreshMs (tunables.h).
+#define NET_SNIFF_SCAN_JITTER_MS    6000
 //  A sweep's results arrive in TWO steps: the driver stops sweeping, and only then is
 //  the scan-done event dispatched from the WiFi task carrying the count.
 //  WiFi.scanComplete() reports WIFI_SCAN_FAILED in the gap between the two, so a
@@ -313,10 +307,11 @@
 //  audit scan's existing radio-up window: after a sweep completes, the radio is
 //  already hot, so it costs only this window rather than a full power cycle.
 //  Discovery probability is bought by the window LENGTH, though, and that part is
-//  not free: two devices whose windows are unsynchronised overlap roughly
-//  2*W/NET_SNIFF_SCAN_INTERVAL_MS of the time, so at 2s/30s expect a few minutes
-//  of co-presence before two ambient devices find each other. Holding the PEERS
-//  screen open skips all of this and discovers in under a second.
+//  not free: a window is about 7% duty on a radio that is otherwise off. Two devices
+//  overlap by chance, and NET_SNIFF_SCAN_JITTER_MS is what keeps giving them new
+//  chances, so expect several minutes of co-presence before two ambient devices find
+//  each other. Holding the PEERS screen open skips all of this and discovers in under
+//  a second.
 #define PEER_BURST_MS               2000   // listen/announce window per scan cycle
 
 // 'Pedia local Access Point --------------------------

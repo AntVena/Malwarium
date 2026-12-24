@@ -19,15 +19,15 @@
 // ~4fps render loop; poll() just harvests a completed scan.
 //
 // DUTY-CYCLED RADIO. A sweep needs the radio for ~2 to 3s but recurs only every
-// NET_SNIFF_SCAN_INTERVAL_MS (30s). So wants() is schedule-aware: it claims the
+// NET_SNIFF_SCAN_INTERVAL_MS (30s, varied by NET_SNIFF_SCAN_JITTER_MS). So wants() is schedule-aware: it claims the
 // radio only while a sweep is in flight or the next one is due, and releases it the
 // instant a sweep harvests. Between sweeps the arbiter sees no owner and powers the
 // radio fully down. That is the point: the main loop can then light-sleep the SoC
 // through the gap (platform/esp32/main.cpp) instead of holding a ~90mA radio hot for
 // a ~2.5s/30s duty. msUntilNextSweep() hands the loop the gap length so it wakes on
-// the normal cadence rather than at the far longer idle-sleep fallback. Ambient LINK,
-// which borrowed the between-sweeps hot window, now gets one piggyback per sweep
-// (radio_arbiter.h) rather than a continuously-open receiver.
+// the normal cadence rather than at the far longer idle-sleep fallback. With ambient LINK
+// on, the arbiter keeps the radio up a little past each harvest and lends it out
+// (radio_arbiter.h).
 #pragma once
 
 #include <cstdint>
@@ -38,6 +38,7 @@
 
 #if NET_SNIFF_ENABLED
 #  include <WiFi.h>
+#  include <esp_random.h>
 #endif
 
 namespace mal {
@@ -74,7 +75,7 @@ public:
 #if NET_SNIFF_ENABLED
         if (!game_ || !game_->radioScanWanted()) return UINT32_MAX;
         if (scanning_ || dueForSweep(nowMs)) return 0;
-        return NET_SNIFF_SCAN_INTERVAL_MS - (nowMs - lastScanMs_);
+        return gapMs_ - (nowMs - lastScanMs_);
 #else
         (void)nowMs;
         return UINT32_MAX;
@@ -93,7 +94,7 @@ public:
             WiFi.mode(WIFI_STA);
             WiFi.disconnect(false, false);
             radioOn_ = true;
-            lastScanMs_ = nowMs - NET_SNIFF_SCAN_INTERVAL_MS;  // sweep on this same call
+            lastScanMs_ = nowMs - gapMs_;  // sweep on this same call
             Serial.println("[sniff] radio up (STA, scan-only)");
         }
 
@@ -114,7 +115,7 @@ public:
                 if (nowMs - scanStartMs_ < NET_SNIFF_SCAN_TIMEOUT_MS) return;
                 WiFi.scanDelete();
                 scanning_ = false;
-                lastScanMs_ = nowMs - NET_SNIFF_SCAN_INTERVAL_MS + NET_SNIFF_RETRY_MS;
+                lastScanMs_ = nowMs - gapMs_ + NET_SNIFF_RETRY_MS;
                 game_->noteScanSweepDone(false);
                 return;
             }
@@ -135,6 +136,8 @@ public:
             WiFi.scanDelete();                       // free results for the next sweep
             scanning_ = false;
             lastScanMs_ = nowMs;
+            gapMs_ = NET_SNIFF_SCAN_INTERVAL_MS - NET_SNIFF_SCAN_JITTER_MS +
+                     esp_random() % (2 * NET_SNIFF_SCAN_JITTER_MS + 1);
             game_->noteScanSweepDone(true);
             return;
         }
@@ -189,7 +192,7 @@ private:
     // single definition wants() and service() both read, so the "when to sweep" line
     // can't drift between the arbiter's claim and the actual sweep.
     bool dueForSweep(uint32_t nowMs) const {
-        return nowMs - lastScanMs_ >= NET_SNIFF_SCAN_INTERVAL_MS ||
+        return nowMs - lastScanMs_ >= gapMs_ ||
                (game_ && game_->scanSweepAsked());
     }
 #endif
@@ -199,6 +202,7 @@ private:
     bool radioOn_ = false;
     bool scanning_ = false;
     uint32_t lastScanMs_ = 0;
+    uint32_t gapMs_ = NET_SNIFF_SCAN_INTERVAL_MS;   // from the last harvest to the next sweep
     uint32_t scanStartMs_ = 0;   // deadline base for the "results haven't landed" wait
 #endif
 };

@@ -22,7 +22,9 @@
 //      commitment to its coin.
 //   2. Their human presses B, which sends an ACCEPT carrying theirs and their coin.
 //      Consent is explicit: an incoming challenge is considered only while the LINK
-//      screen is open, and anywhere else the device replies BUSY.
+//      screen is open, and anywhere else the device replies BUSY. Challenging each other
+//      at once is consent on both sides: one of the two INVITEs carries the duel
+//      (pvpYieldsTo) and the other device accepts it by itself.
 //   3. The challenger now has both coins, so it knows the fight and sends START,
 //      revealing its coin. The target checks it against the commitment, derives the
 //      same seed, starts its fight and answers STARTED.
@@ -283,6 +285,14 @@ bool Game::pvpSpecPlayable(const PvpFrame& f) const {
     return f.rules == kPvpRulesVersion && canBuildPvpCombatant(registry_, f.fighter);
 }
 
+// Which of two crossed challenges stands. A flag outranks a friendly, or a challenge sent at
+// the right moment would be a way to keep one; otherwise the host's does. Both devices read
+// the same two answers from opposite sides, so exactly one of them yields.
+bool Game::pvpYieldsTo(const PvpFrame& theirs) const {
+    if (theirs.staked() != pvp_->staked()) return theirs.staked();
+    return !pvp_->host;
+}
+
 bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     // A RETRY of the session we are already in. The challenger repeats its INVITE until
     // someone presses a button, so these arrive the whole time the prompt is up, and
@@ -290,9 +300,13 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     if (pvp_ && pvp_->id == f.session && pvp_->peerKey == key) return false;
     // A verdict still on screen is not a duel, so it is no place to hide a flag.
     if (f.staked() && pvpPhase() == PvpPhase::Result) clearPvpVerdict();
+    // Two challenges that crossed in the air: both humans already said yes, so one of the
+    // two sessions carries the duel and both devices pick the same one.
+    const bool crossed = pvpPhase() == PvpPhase::Inviting && pvp_->peerKey == key;
+    if (crossed && !pvpYieldsTo(f)) return false;   // ours stands; they are about to accept it
     // A DIFFERENT session reaching a device already in a duel: that one is busy, and
     // saying so beats letting them wait for a timeout.
-    if (pvp_) {
+    if (pvp_ && !crossed) {
         sendPvpDecline(mac, f.session, PvpDeclineReason::Busy);
         return false;
     }
@@ -327,8 +341,8 @@ bool Game::onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac) {
     }
     pvpStatus_[0] = '\0';
     dirty_ = true;
-    if (f.staked()) {
-        sendPvpAcceptance();   // not a choice
+    if (f.staked() || crossed) {
+        sendPvpAcceptance();   // not a choice, or one already made
     } else {
         playSound(Sound::Challenge);
         screenWake_ = true;

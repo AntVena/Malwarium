@@ -645,3 +645,25 @@ void test_tourney_run_maps_itself_and_is_dropped_on_dismissal() {
     tapB(g);                                      // dismissed
     CHECK(!g.tourneyRunning() && g.tourneySeed() == 0 && g.tourneyAlive() == 0);
 }
+
+// The bracket belongs to the pet that entered it: neither RESET PET nor losing the pet
+// hands it to the next one.
+void test_bracket_ends_with_its_pet() {
+    {
+        Game g{StartMode::Hatched, "bruinforce"};
+        openBracket(g);
+        g.resetToHatch();
+        CHECK(!g.tourneyRunning());
+    }
+    Game g{StartMode::Hatched, "bruinforce"};
+    openBracket(g);
+    tapC(g);
+    g.model().setCareMistakes(kCareDying);
+    uint32_t t = 0;
+    g.tick(t += 1000);
+    g.tick(t += kCsfDyingGraceMs);
+    CHECK(g.nav() == Game::Nav::ModalCSF);
+    for (int i = 0; i < kCsfHoldBeats; ++i) g.tick(t += kHeartbeatMs);
+    tapB(g);
+    CHECK(g.nav() != Game::Nav::ModalCSF && !g.tourneyRunning());
+}

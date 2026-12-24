@@ -38,11 +38,10 @@
 // AMBIENT LINK IS NOT AN OWNER. Leaving the LINK toggle on never claims the radio:
 // an unassociated ESP-NOW listener cannot use modem sleep, so an always-on ambient
 // mode would simply hold the receiver open. Instead the arbiter lends it the SCAN
-// owner's hot window the instant a sweep harvests (piggyback below), which costs that
-// window rather than a whole power cycle. Since the scan now powers the radio down
-// between sweeps (net_sniff.h duty-cycling), that window is one announce per sweep
-// (~once per NET_SNIFF_SCAN_INTERVAL_MS) rather than a continuously-open receiver. That
-// is the deliberate trade for letting the SoC sleep through the gap.
+// owner's hot radio the instant a sweep harvests (piggyback below) and keeps the scan its
+// owner until the window closes (NetLink::windowOpen, PEER_BURST_MS), which costs that
+// window rather than a whole power cycle. Then the radio powers down until the next sweep
+// (net_sniff.h duty-cycling), so the SoC sleeps through the rest of the gap.
 //
 // A low-battery guard sits in front of capture: below kAuditMinBatteryPct SoC on
 // battery, capture is refused and any live session is sealed (SM sealActive keeps
@@ -126,7 +125,10 @@ public:
         // (WIFI_OFF) before the association is ever attempted, and vice versa.
         if (want != Owner::Update) sta_->ensureDown();
         if (want != Owner::Ap) ap_->ensureDown();
-        if (want != Owner::Link) link_->ensureDown();
+        // LINK also speaks on the scan's radio, but never mid-sweep: parking the channel
+        // would corrupt the results the scan is in the middle of collecting.
+        const bool lent = want == Owner::Scan && sniff_->idleBetweenSweeps();
+        if (want != Owner::Link && !lent) link_->ensureDown();
         if (want != Owner::Capture) capture_->ensureDown();
         if (want != Owner::Scan) sniff_->ensureDown();
 
@@ -137,9 +139,6 @@ public:
             case Owner::Capture: capture_->service(nowMs); break;
             case Owner::Scan:
                 sniff_->service(nowMs);
-                // Lend the hot radio to ambient LINK in the gap between sweeps.
-                // Never mid-sweep: parking the channel would corrupt the results
-                // the scan is in the middle of collecting.
                 if (sniff_->idleBetweenSweeps()) link_->piggyback(nowMs);
                 break;
             case Owner::None: break;
@@ -195,7 +194,7 @@ private:
         if (link_->wants())
             return game_->scanSweepAsked() && sniff_->wants(nowMs) ? Owner::Scan : Owner::Link;
         if (capture_->wants() && batteryOkForCapture()) return Owner::Capture;
-        if (sniff_->wants(nowMs)) return Owner::Scan;
+        if (sniff_->wants(nowMs) || link_->windowOpen(nowMs)) return Owner::Scan;
         return Owner::None;
     }
 
