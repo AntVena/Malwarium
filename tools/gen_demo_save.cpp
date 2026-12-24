@@ -131,7 +131,7 @@ int main(int argc, char** argv) {
 
     // Each level costs round(kLevelXpBase * 1.1^level), so banking the ladder's own
     // cost per level is what advances exactly one level at a time.
-    for (int lvl = 0; lvl < kSeedLevels; ++lvl) game.addCombatXp(game.xpToNextLevel());
+    for (int lvl = 0; lvl < kSeedLevels; ++lvl) game.addCombatXp(game.petRecord().xpToNextLevel());
 
     game.liveOperator().bits = kSeedBits;
 

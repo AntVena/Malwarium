@@ -159,7 +159,7 @@ void test_carousel_enter_back() {
     sv.generation = g.petRecord().generation;
     sv.level = g.petRecord().level;
     sv.combatXp = g.petRecord().xp;
-    sv.xpToNext = g.xpToNextLevel();
+    sv.xpToNext = g.petRecord().xpToNextLevel();
     sv.hasNextEvo = g.hasNextEvolution();
     sv.evoRemainMs = g.evolveRemainMs();
     sv.pager = g.statReader().pager();

@@ -62,7 +62,7 @@ struct PetUpgrades {
     const ItemDef* favouriteFood = nullptr;
     bool favouriteFound = false;
     // BOND per source, indexed by BondSource, in basis points, each capped at
-    // kBondSourceCapBp. Added to xpRatePct at the same door (Game::scaleXp).
+    // kBondSourceCapBp. Added to xpRatePct at the same door (Pet::xpWorth).
     int bondBp[kBondSources] = {0};
 };
 

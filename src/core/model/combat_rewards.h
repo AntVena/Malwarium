@@ -26,4 +26,14 @@ int endlessBitsPct(const EndlessZoneDef& z, int depth);
 int normalBitsReward(int stageRank, uint32_t& rng);
 int bossBitsReward(int stageRank, uint32_t& rng);
 
+// What stands between a pet and the fragmentation a live fight costs it: the two Rig Shop
+// tiers (how often, how much) and its Heat Sink mods, in percent.
+struct FatigueGuard {
+    int triggerTier = 0;
+    int amountTier = 0;
+    int cutPct = 0;
+};
+// The Fragmentation one fight adds, 0 when the roll misses or the guard takes all of it.
+int battleFatigueFrag(const FatigueGuard& guard, uint32_t& rng);
+
 } // namespace mal

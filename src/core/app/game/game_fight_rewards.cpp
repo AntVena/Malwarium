@@ -1,5 +1,5 @@
-// What a fight pays and costs: the XP curve and its grants, the battle-fatigue tax, and
-// the settle that turns a wild or Sim outcome into Bits, XP, drops or Fragmentation.
+// What a fight pays and costs: the payouts, the battle-fatigue tax, and the settle that turns a
+// wild or Sim outcome into Bits, XP, drops or Fragmentation.
 // Boss rounds settle in game_bosses.cpp and share applyLossFrag.
 #include "core/app/game.h"
 
@@ -12,58 +12,15 @@
 
 namespace mal {
 
-namespace {
-// Sum the magnitude of every EQUIPPED mod with a given effect kind, folding
-// in the pet's line affinity (modMagnitudeFor). Used for the non-Combatant-field
-// mod effects that makePlayerCombatant's loop can't apply itself: the post-battle Bits
-// bonus (Packet Sniffer, PostBattleBits) and the battle-fatigue Frag cut (Heat Sink,
-// FatigueFragCut).
-int sumEquippedModMagnitude(const ContentRegistry& reg, const ModSlots& load,
-                            ModEffect kind, const char* petLine) {
-    int total = 0;
-    for (int i = 0; i < kModSlots; ++i)
-        if (const char* id = load.equipped(i))
-            if (const ModDef* m = reg.mod(id))
-                if (m->effectKind == kind) total += modMagnitudeFor(*m, petLine);
-    return total;
-}
-}  // namespace
-
-int Game::xpForLevel(int level) const {
-    // Geometric curve: round(kLevelXpBase * (kLevelXpGrowthPct/100)^level).
-    // Integer accumulate so it matches on host + device (no float): each level scales
-    // the running need by the growth% with round-to-nearest. level 0→100, 1→110,
-    // 2→121, 3→133, 4→146…
-    long long need = kLevelXpBase;
-    for (int i = 0; i < level; ++i)
-        need = (need * kLevelXpGrowthPct + 50) / 100;
-    return static_cast<int>(need);
-}
-
-int Game::xpToNextLevel() const { return xpForLevel(player_.pet.level); }
-
-int Game::scaleXp(int xp) const {
-    // The armed Sandbox/Hypervisor-USB soak is the OTHER half of the trade it makes: the
-    // stage's evolution dwell runs this many times longer (Game::evolveDwellMs) and every
-    // XP award pays this many times more. Applied first, as a multiplier on the raw
-    // award, so the rates below still read as a percentage of what the source actually
-    // paid rather than of a number one item already scaled.
-    if (player_.pet.usb.soakFactor > 1) xp *= player_.pet.usb.soakFactor;
-    // Profilerole's permanent rate and the pet's Bond add up into one percentage, so
-    // neither compounds on the other. Applied at the one door every XP source comes
-    // through, so they raise combat, solved boards and passive farming alike. Rounded
-    // down, so a rate only adds.
-    const int rateBp = player_.pet.upgrades.xpRatePct * 100 + bondTotalBp(player_.pet.upgrades);
-    return xp + static_cast<int>(static_cast<int64_t>(xp) * rateBp / 10000);
-}
-
 void Game::addFightXp(int xp) {
     if (xp <= 0) return;
-    // Bond counts the award as the fight paid it, before the pet's own rates, so Bond
-    // never feeds on itself.
+    xp = applyCombatXpBonus(xp);
+    // Bond counts the award before the pet's own rates, so Bond never feeds on itself.
     gainBond(BondSource::Adventure, xp * kBondAdventureBpPerXp);
     addCombatXp(xp);
 }
+
+void Game::earnFightBits(int bits) { player_.op.bits += applyCombatBitsBonus(bits); }
 
 void Game::gainBond(BondSource s, int bp) {
     const int before = bondTotalBp(player_.pet.upgrades);
@@ -73,20 +30,7 @@ void Game::gainBond(BondSource s, int bp) {
 
 void Game::addCombatXp(int xp) {
     if (xp <= 0) return;
-    player_.pet.xp += scaleXp(xp);
-    // Spend the XP bucket into as many levels as it covers (a big lump can cross more
-    // than one boundary). Each level-up grants +1 to a random combat stat, so
-    // level always equals the sum of earned points (the Rollback invariant).
-    const int levelBefore = player_.pet.level;
-    while (player_.pet.xp >= xpToNextLevel()) {
-        player_.pet.xp -= xpToNextLevel();
-        ++player_.pet.level;
-        lcgAdvance(rng_);      // deterministic stat roll
-        const int stat = static_cast<int>((rng_ >> 16) % kLevelStatCount);
-        ++player_.pet.statPoints[stat];
-        player_.pet.lastLevelUpStat = stat;
-    }
-    if (player_.pet.level > levelBefore) {
+    if (player_.pet.gainXp(xp, rng_) > 0) {
         playSound(Sound::LevelUp);
         cueEmote(Emote::Excited);
     }
@@ -94,36 +38,14 @@ void Game::addCombatXp(int xp) {
 }
 
 
+// Fighting fragments the pet, and MAINT's defrag repairs it: there is no separate meter.
 void Game::applyBattleFatigue() {
-    // the per-fight fragmentation tax. A kBattleFatigueChancePct roll; on a hit, add
-    // random(min..max) Fragmentation. This is the fatigue mechanic. There is no
-    // separate meter: fighting fragments the pet, and MAINT's defrag repairs it.
-    // Deterministic off the shared LCG. (A future purchasable upgrade could scale
-    // the chance/magnitude down before this rolls.)
-    lcgAdvance(rng_);
-    // c: the Reduce-Frag-TRIGGER rig upgrade lowers the trigger CHANCE by the
-    // purchased tier (tier 0 = the unchanged baseline; tiers 1..6 use the reduced table).
-    const int trigTier = fragTriggerTier();
-    const int chance = (trigTier == 0)
-                           ? kBattleFatigueChancePct
-                           : kFragTriggerReducedPct[trigTier - 1];
-    if (static_cast<int>((rng_ >> 16) % 100) >= chance) return;
-    lcgAdvance(rng_);
-    // b: the Reduce-Explore-Frag rig upgrade shaves the frag AMOUNT cap by the
-    // purchased tier (floored at the min so a hit still costs ≥1 Frag).
-    int effMax = kBattleFatigueFragMax - static_cast<int>(fragAmountTier());
-    if (effMax < kBattleFatigueFragMin) effMax = kBattleFatigueFragMin;
-    const int span = effMax - kBattleFatigueFragMin + 1;
-    int add = kBattleFatigueFragMin +
-              static_cast<int>((rng_ >> 16) % static_cast<uint32_t>(span));
-    // Heat Sink (mod): dampen the fatigue-Frag tax by its cut %. A big cut can zero a
-    // small tick, which is the mod's purpose: gentler farming.
-    int cut = sumEquippedModMagnitude(registry_, player_.pet.mods, ModEffect::FatigueFragCut,
-                                      player_.pet.creature ? player_.pet.creature->line : nullptr);
-    if (cut > 100) cut = 100;
-    if (cut > 0) add = add * (100 - cut) / 100;
-    if (add <= 0) return;
-    player_.pet.model.setFragmentation(player_.pet.model.fragmentation() + add);
+    const int frag = battleFatigueFrag(
+        {fragTriggerTier(), fragAmountTier(),
+         player_.pet.modTotal(registry_, ModEffect::FatigueFragCut)},
+        rng_);
+    if (frag <= 0) return;
+    player_.pet.model.setFragmentation(player_.pet.model.fragmentation() + frag);
     cueEmote(Emote::Sweat);
 }
 
@@ -174,12 +96,9 @@ void Game::applyCombatResult() {
 
 // Sim-Battle is a drill: a small flat payout, and nothing logged.
 void Game::paySimWin() {
-    int bits = kSimBitsReward;
-    bits += sumEquippedModMagnitude(registry_, player_.pet.mods, ModEffect::PostBattleBits,
-                                    player_.pet.creature ? player_.pet.creature->line : nullptr);
-    player_.op.bits += applyCombatBitsBonus(bits);   // Scraping Cluster Expansion
+    earnFightBits(kSimBitsReward + player_.pet.modTotal(registry_, ModEffect::PostBattleBits));
     player_.pet.model.feed(0, kSimHappyReward);
-    addFightXp(applyCombatXpBonus(kSimXpReward));  // Well-Fed XP Boost
+    addFightXp(kSimXpReward);
 }
 
 void Game::payWildWin() {
@@ -190,18 +109,16 @@ void Game::payWildWin() {
     if (const EndlessZoneDef* z = walkZone())
         bits = bits * endlessBitsPct(*z, walk_.streak) / 100
                     * (100 + diveRewardBonusPct()) / 100;   // DIVE PAY, zero off a dive
-    bits += sumEquippedModMagnitude(registry_, player_.pet.mods, ModEffect::PostBattleBits,
-                                    player_.pet.creature ? player_.pet.creature->line : nullptr);
-    player_.op.bits += applyCombatBitsBonus(bits);   // Scraping Cluster Expansion
+    earnFightBits(bits + player_.pet.modTotal(registry_, ModEffect::PostBattleBits));
 
     // The zone's base XP scaled by the enemy's level against the pet's: punching up pays
     // more, farming shallow a trickle. An endless zone sets its own base
     // (wildWinXpBase), and DIVE PAY adds on top inside a dive, where each win has to be
     // worth the shallow ones the shorter, harder run skipped.
-    const int winXp = wildWinXp(wildWinXpBase(walk_.sector),
+    const int xp = wildWinXp(wildWinXpBase(walk_.sector),
                                 fight_.combat.enemy().level, player_.pet.level) *
                       (100 + diveRewardBonusPct()) / 100;
-    addFightXp(applyCombatXpBonus(winXp));  // Well-Fed XP Boost
+    addFightXp(xp);
 
     rollWildWinDrops();
     log_.push(LogEventType::CombatWon, "WON BATTLE");

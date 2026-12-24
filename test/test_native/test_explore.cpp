@@ -20,6 +20,30 @@
 //       a defrag drops it back below (the mode stays armed throughout);
 //   (2) resolved wild non-boss fights accrue Fragmentation (the pet degrades from
 //       fighting), so endless farming forces a defrag.
+// Each half of the guard does its own job: the trigger tier makes the tax rarer, the amount
+// tier lowers its ceiling and never its floor, and a full Heat Sink cut takes all of it.
+void test_battle_fatigue_guard() {
+    const auto tax = [](const FatigueGuard& guard, int* most) {
+        int hits = 0;
+        uint32_t rng = 1;
+        *most = 0;
+        for (int i = 0; i < 4000; ++i) {
+            const int frag = battleFatigueFrag(guard, rng);
+            CHECK(frag == 0 || frag >= kBattleFatigueFragMin);
+            hits += frag > 0;
+            *most = std::max(*most, frag);
+        }
+        return hits;
+    };
+    int most = 0;
+    const int bare = tax({}, &most);
+    CHECK(bare > 0 && most == kBattleFatigueFragMax);
+    CHECK(tax({kFragTriggerMaxTier, 0, 0}, &most) < bare && most == kBattleFatigueFragMax);
+    CHECK(tax({0, 1, 0}, &most) > 0 && most == kBattleFatigueFragMax - 1);
+    CHECK(tax({0, 99, 0}, &most) > 0 && most == kBattleFatigueFragMin);
+    CHECK(tax({0, 0, 150}, &most) == 0);
+}
+
 void test_battle_fatigue() {
     // (1) The auto-explore pause gate.
     {

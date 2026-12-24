@@ -210,6 +210,37 @@ void test_brace_cap_overflows_into_health() {
 // Rollback: opens a stat picker; a confirm sheds one earned point (−1 that
 // stat, −1 level), carries the banked XP down onto the shorter rung, and consumes the
 // item. Inert at level 0 (nothing to shed).
+// The pet's own growth, with no game around it: the level is always its earned points, a
+// lump climbs as many rungs as it covers, and shedding one gives back exactly that rung.
+void test_pet_grows_and_sheds_by_its_points() {
+    Pet p;
+    uint32_t rng = 7;
+    const auto points = [&p] {
+        int sum = 0;
+        for (int i = 0; i < kLevelStatCount; ++i) sum += p.statPoints[i];
+        return sum;
+    };
+    CHECK(p.gainXp(xpForLevel(0) - 1, rng) == 0 && p.level == 0 && points() == 0);
+    CHECK(p.gainXp(1, rng) == 1 && p.level == 1 && p.xp == 0);
+    CHECK(p.gainXp(xpForLevel(1) + xpForLevel(2) + 5, rng) == 2);
+    CHECK(p.level == 3 && points() == 3 && p.xp == 5);
+    CHECK(p.lastLevelUpStat >= 0 && p.statPoints[p.lastLevelUpStat] > 0);
+
+    const int stat = p.lastLevelUpStat;
+    p.xp = p.xpToNextLevel() - 1;
+    CHECK(p.shedLevel(stat) && p.level == 2 && points() == 2);
+    CHECK(p.xp < p.xpToNextLevel() && p.gainXp(0, rng) == 0);   // it does not climb straight back
+    while (p.canGiveUpPoint(stat)) CHECK(p.shedLevel(stat));
+    CHECK(!p.shedLevel(stat) && points() == p.level);
+    CHECK(!p.movePoint(stat, (stat + 1) % kLevelStatCount));
+
+    p.statPoints[stat] = p.level = 1;
+    const int other = (stat + 1) % kLevelStatCount;
+    const int had = p.statPoints[other];
+    CHECK(!p.movePoint(stat, stat) && !p.movePoint(stat, kLevelStatCount));
+    CHECK(p.movePoint(stat, other) && p.statPoints[other] == had + 1 && !p.canGiveUpPoint(stat));
+}
+
 void test_rollback_item() {
     // Level-0 gate: Rollback is inert with no earned points. No picker, item kept.
     { Game g{StartMode::Hatched, "paypup"};
@@ -252,13 +283,13 @@ void test_rollback_item() {
 // the pet over that rung's need and hand the level straight back.
 void test_rollback_carries_level_progress_down() {
     Game g{StartMode::Hatched, "paypup"};
-    g.addCombatXp(g.xpToNextLevel());              // -> level 1, bucket empty
-    g.addCombatXp(g.xpToNextLevel());              // -> level 2, bucket empty
+    g.addCombatXp(g.petRecord().xpToNextLevel());              // -> level 1, bucket empty
+    g.addCombatXp(g.petRecord().xpToNextLevel());              // -> level 2, bucket empty
     CHECK(g.petRecord().level == 2);
     CHECK(g.petRecord().xp == 0);
 
     // Most of the way up the third rung, but not over it.
-    const int need = g.xpToNextLevel();
+    const int need = g.petRecord().xpToNextLevel();
     const int banked = need * 4 / 5;
     g.addCombatXp(banked);
     CHECK(g.petRecord().level == 2);
@@ -270,7 +301,7 @@ void test_rollback_carries_level_progress_down() {
     g.onButton(press(Button::B));                       // shed whichever stat it parked on
 
     CHECK(g.petRecord().level == 1);
-    const int lowerNeed = g.xpToNextLevel();
+    const int lowerNeed = g.petRecord().xpToNextLevel();
     CHECK(lowerNeed < need);                            // the rung below really is shorter
     // The same fraction of the way up, floored, and strictly under the new need, so
     // the next XP award cannot instantly undo the shed.
@@ -297,7 +328,7 @@ void test_repartition_item() {
     { Game g{StartMode::Hatched, "paypup"};
       g.addCombatXp(kLevelXpBase);
       CHECK(g.petRecord().level == 1);
-      g.addCombatXp(g.xpToNextLevel() / 2);        // ...and part-way up the next rung
+      g.addCombatXp(g.petRecord().xpToNextLevel() / 2);        // ...and part-way up the next rung
       const int from = g.petRecord().lastLevelUpStat;
       const int to = (from + 2) % kLevelStatCount;
       const int xp0 = g.petRecord().xp;

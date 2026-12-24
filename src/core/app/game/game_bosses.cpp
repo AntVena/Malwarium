@@ -164,8 +164,8 @@ void Game::finishBossRound() {
             return;
         }
         // Gauntlet beaten: pay the lump, then record the clear.
-        player_.op.bits += applyCombatBitsBonus(run.bitsAccrued);   // Scraping Cluster Expansion
-        addFightXp(applyCombatXpBonus(kWildWinXpReward));  // Well-Fed XP Boost
+        earnFightBits(run.bitsAccrued);
+        addFightXp(kWildWinXpReward);
         clearedArea = run.clearsArea();
         if (clearedArea) clearArea(sector);
         else clearSubArea(sector, run.sub);

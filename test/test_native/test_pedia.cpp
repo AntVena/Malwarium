@@ -188,14 +188,14 @@ void test_bond_from_meals() {
 void test_bond_from_fights_scales_xp() {
     Game g{StartMode::Hatched};
     const int adventure = static_cast<int>(BondSource::Adventure);
-    CHECK(g.scaleXp(100) == 100);
+    CHECK(g.petRecord().xpWorth(100) == 100);
     g.addCombatXp(500);                         // farming, a Sinkhole, a Wi-Fi find
     CHECK(g.petRecord().upgrades.bondBp[adventure] == 0);
     g.addFightXp(50);
     CHECK(g.petRecord().upgrades.bondBp[adventure] == 50 * kBondAdventureBpPerXp);
     g.addFightXp(kBondSourceCapBp * 2);
     CHECK(g.petRecord().upgrades.bondBp[adventure] == kBondSourceCapBp);
-    CHECK(g.scaleXp(100) == 200);
+    CHECK(g.petRecord().xpWorth(100) == 200);
 }
 
 // v74: Bond round-trips for the active pet and, positionally, for each pet on the shelf.

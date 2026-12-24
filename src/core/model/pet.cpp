@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "core/content/registry.h"
+#include "core/model/lcg.h"
 #include "core/model/save.h"
 
 namespace mal {
@@ -16,6 +17,62 @@ void copyId(char* out, const char* id) {
 }
 
 }  // namespace
+
+int xpForLevel(int level) {
+    // Integer steps, each rounded to nearest, so host and device agree: 100, 110, 121, 133...
+    long long need = kLevelXpBase;
+    for (int i = 0; i < level; ++i) need = (need * kLevelXpGrowthPct + 50) / 100;
+    return static_cast<int>(need);
+}
+
+int Pet::modTotal(const ContentRegistry& reg, ModEffect kind) const {
+    int total = 0;
+    for (int i = 0; i < kModSlots; ++i)
+        if (const char* id = mods.equipped(i))
+            if (const ModDef* m = reg.mod(id); m && m->effectKind == kind)
+                total += modMagnitudeFor(*m, creature ? creature->line : nullptr);
+    return total;
+}
+
+int Pet::xpWorth(int award) const {
+    // The soak is the other half of the trade its device makes: the stage dwells this many
+    // times longer (Game::evolveDwellMs). It multiplies the raw award, before the rates.
+    if (usb.soakFactor > 1) award *= usb.soakFactor;
+    // Profilerole's rate and Bond add up into one percentage, so neither compounds on the
+    // other. Rounded down, so a rate only adds.
+    const int rateBp = upgrades.xpRatePct * 100 + bondTotalBp(upgrades);
+    return award + static_cast<int>(static_cast<int64_t>(award) * rateBp / 10000);
+}
+
+int Pet::gainXp(int award, uint32_t& rng) {
+    xp += xpWorth(award);
+    const int before = level;
+    while (xp >= xpToNextLevel()) {
+        xp -= xpToNextLevel();
+        ++level;
+        lastLevelUpStat = static_cast<int>((lcgAdvance(rng) >> 16) % kLevelStatCount);
+        ++statPoints[lastLevelUpStat];
+    }
+    return level - before;
+}
+
+bool Pet::shedLevel(int stat) {
+    if (!canGiveUpPoint(stat)) return false;
+    --statPoints[stat];
+    const int wasNeed = xpToNextLevel();
+    --level;
+    // The floor keeps it strictly under the lower rung's need, so the shed never undoes
+    // itself on the next award.
+    xp = static_cast<int>(static_cast<long long>(xp) * xpToNextLevel() / wasNeed);
+    return true;
+}
+
+bool Pet::movePoint(int from, int to) {
+    if (!canGiveUpPoint(from) || to == from || to < 0 || to >= kLevelStatCount) return false;
+    --statPoints[from];
+    ++statPoints[to];
+    return true;
+}
 
 SaveStoredPet Pet::stored(uint32_t nowMs) const {
     SaveStoredPet p;

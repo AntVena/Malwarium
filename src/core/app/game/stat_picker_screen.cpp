@@ -1,6 +1,7 @@
 #include "core/app/game/stat_picker_screen.h"
 
 #include "tunables.h"
+#include "core/model/pet.h"
 #include "core/ui/items_screen.h"
 #include "core/ui/layout.h"
 
@@ -11,13 +12,14 @@ void StatPickerScreen::open(const StatPickerHost& host, const ItemDef& item) {
     from_ = -1;
     int first = -1;
     for (int i = 0; i < kLevelStatCount; ++i)
-        if (host.statCanGiveUp(i)) { first = i; break; }
+        if (host.petRecord().canGiveUpPoint(i)) { first = i; break; }
     row_ = first < 0 ? 0 : first;
 }
 
 int StatPickerScreen::nextGiver(const StatPickerHost& host, int cur, int dir) const {
-    const int i = stepRow(cur, kLevelStatCount, dir, [&](int s) { return host.statCanGiveUp(s); });
-    return host.statCanGiveUp(i) ? i : -1;
+    const int i = stepRow(cur, kLevelStatCount, dir,
+                          [&](int s) { return host.petRecord().canGiveUpPoint(s); });
+    return host.petRecord().canGiveUpPoint(i) ? i : -1;
 }
 
 int StatPickerScreen::nextTarget(int cur, int dir) const {
@@ -55,11 +57,11 @@ void StatPickerScreen::onRepartition(StatPickerHost& host, const ButtonEvent& ev
         if (picking) {
             // Lock the source in and hand the cursor to the destination step, parked on
             // a stat that is not the source (so B can never be a no-op move onto itself).
-            if (host.statCanGiveUp(row_)) {
+            if (host.petRecord().canGiveUpPoint(row_)) {
                 from_ = row_;
                 row_ = nextTarget(row_, +1);
             }
-        } else if (host.statCanGiveUp(from_) && row_ != from_ && item_) {
+        } else if (host.petRecord().canGiveUpPoint(from_) && row_ != from_ && item_) {
             host.moveStatPoint(*item_, from_, row_);
             from_ = -1;
             host.closeDetail();   // back to the ITEMS list (the item may have run out)

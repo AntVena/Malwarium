@@ -21,7 +21,6 @@ struct ItemDef;
 class StatPickerHost : public virtual ScreenHost {
 public:
     virtual int levelStatPoint(int stat) const = 0;   // earned points in that stat
-    virtual bool statCanGiveUp(int stat) const = 0;   // it has an earned point to lose
     virtual void rollBackStat(const ItemDef& item, int stat) = 0;
     virtual void moveStatPoint(const ItemDef& item, int from, int to) = 0;
 

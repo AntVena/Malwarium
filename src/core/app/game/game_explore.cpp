@@ -218,7 +218,8 @@ int Game::exploreXpEfficiencyPct() const {
                       : walk_.sub >= kExplSubAreas ? kExplSubAreas - 1 : walk_.sub;
         enemyLevel = bandedLevel(ladderBandCentre(a, sub), player_.pet.level);
     }
-    const int xp = scaleXp(applyCombatXpBonus(wildWinXp(zoneBase, enemyLevel, player_.pet.level)));
+    const int xp = player_.pet.xpWorth(
+        applyCombatXpBonus(wildWinXp(zoneBase, enemyLevel, player_.pet.level)));
     return (xp * 100 + base / 2) / base;      // rounded, so a small trim still shows
 }
 

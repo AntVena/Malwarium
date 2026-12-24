@@ -266,16 +266,6 @@ public:
     const Fight& fight() const { return fight_; }
     // The boss gauntlet in play, or nullptr between gauntlets.
     const GauntletRun* gauntlet() const { return gauntlet_ ? &*gauntlet_ : nullptr; }
-    // What this pet actually banks from a raw award: the USB soak, then the Epic dish's
-    // rate and Bond together. Shared by addCombatXp and the walk's XP preview.
-    int scaleXp(int xp) const;
-    // XP needed to climb from the current level to the next: the geometric curve
-    // round(kLevelXpBase * (kLevelXpGrowthPct/100)^player_.pet.level).
-    int xpToNextLevel() const;
-    // The same curve asked about an ARBITRARY level rather than the one the pet is on.
-    // Rollback needs it: shedding a level moves the pet onto a SHORTER rung, and the
-    // banked XP has to be re-expressed against that rung rather than thrown away.
-    int xpForLevel(int level) const;
     // Earned points in combat stat `i` (a LevelStat);
     // sum == player_.pet.level (the level == total earned points invariant). Out-of-range → 0.
     int levelStatPoint(int i) const override {
@@ -1585,9 +1575,11 @@ public:
     bool recipeCraftable(int recipeIndex) const override;   // owned + every ingredient in the bag
     void craftRecipe(int recipeIndex) override;    // consume the ingredients, grant the output
     void addCombatXp(int xp);                       // bank XP → level-up (+1 random stat)
-    // A FIGHT's XP: the same award, and it also builds the pet's adventure Bond. Passive
+    // A FIGHT's XP: the same award with the Well-Fed boost, and it also builds the pet's
+    // adventure Bond. Passive
     // farming, Sinkholes and Wi-Fi finds go straight to addCombatXp and build none.
     void addFightXp(int xp);
+    void earnFightBits(int bits);   // a fight's Bits, with the Scraping Cluster's bonus
     void gainBond(BondSource s, int bp);             // and a heart over the pet if it rose
     // arm a sub-area → idle background mode
     void startExplore(int sector, int sub) override;
@@ -2382,9 +2374,6 @@ private:
     // commits they spend the item on. A stat can give up a point only if it has one.
     void openRollbackPicker(const ItemDef& item);
     void openRepartitionPicker(const ItemDef& item);
-    bool statCanGiveUp(int stat) const override {
-        return stat >= 0 && stat < kLevelStatCount && player_.pet.statPoints[stat] > 0;
-    }
     void rollBackStat(const ItemDef& item, int stat) override;
     void moveStatPoint(const ItemDef& item, int from, int to) override;
     StatPickerScreen statPicker_;

@@ -38,7 +38,7 @@ void test_stat_paging_loadout_xp() {
     // the XP bar fills with banked XP: a half-level of XP paints
     // the fill region that an empty (0 XP) fresh pet leaves blank on the landing page.
     Game g3{StartMode::Hatched};
-    g3.addCombatXp(g3.xpToNextLevel() / 2);
+    g3.addCombatXp(g3.petRecord().xpToNextLevel() / 2);
     enterSubmenuId(g3, SubmenuId::Stat);
     Framebuffer p0xp(kActiveW, kActiveH);
     g3.render(p0xp);

@@ -363,6 +363,7 @@ int g_failures = 0;
     RUN(test_power_tiers_get_past_a_defence) \
     RUN(test_tier_rows_report_where_the_pet_stands) \
     RUN(test_tier_page_counts_off_level_points) \
+    RUN(test_pet_grows_and_sheds_by_its_points) \
     RUN(test_rollback_item)                 \
     RUN(test_rollback_carries_level_progress_down) \
     RUN(test_repartition_item)              \
@@ -439,6 +440,7 @@ int g_failures = 0;
     RUN(test_hacker_shop_combat_xp_boost)         \
     RUN(test_cache_not_openable_from_items)       \
     RUN(test_merge_hub_windows_its_roster)        \
+    RUN(test_battle_fatigue_guard) \
     RUN(test_battle_fatigue)                      \
     RUN(test_explore_auto_continues_after_fight)  \
     RUN(test_post_encounter_reports_bandwidth_shield) \

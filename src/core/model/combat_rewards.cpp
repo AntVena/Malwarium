@@ -1,5 +1,7 @@
 #include "core/model/combat_rewards.h"
 
+#include <algorithm>
+
 #include "tunables.h"
 #include "core/model/lcg.h"
 
@@ -41,6 +43,17 @@ int bossBitsReward(int stageRank, uint32_t& rng) {
     int total = 0;
     for (int i = 0; i < R; ++i) total += normalBitsReward(R, rng);
     return total;
+}
+
+int battleFatigueFrag(const FatigueGuard& guard, uint32_t& rng) {
+    const int chance = guard.triggerTier == 0 ? kBattleFatigueChancePct
+                                              : kFragTriggerReducedPct[guard.triggerTier - 1];
+    if (static_cast<int>((lcgAdvance(rng) >> 16) % 100) >= chance) return 0;
+    // The tier shaves the top of the range, never below the minimum.
+    const int most = std::max(kBattleFatigueFragMax - guard.amountTier, kBattleFatigueFragMin);
+    const uint32_t span = static_cast<uint32_t>(most - kBattleFatigueFragMin + 1);
+    const int frag = kBattleFatigueFragMin + static_cast<int>((lcgAdvance(rng) >> 16) % span);
+    return frag * (100 - std::min(guard.cutPct, 100)) / 100;
 }
 
 } // namespace mal

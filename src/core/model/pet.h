@@ -41,7 +41,7 @@ struct UsbPatch {
     // consumed at the evolution it steers (completeEvolution).
     BranchOverride branch = BranchOverride::None;
     // Sandbox/Hypervisor-USB: 1 = none; 2 or 4 stretches this stage's evolution dwell
-    // (evolveDwellMs) and multiplies every XP award (scaleXp) by that much. Armable at
+    // (evolveDwellMs) and multiplies every XP award (xpWorth) by that much. Armable at
     // Process only and spent at the evolution it stretched. While above 1 the port is
     // full and no USB item is usable (Game::usbPortGate).
     int soakFactor = 1;
@@ -103,6 +103,9 @@ struct PetArmed {
     static PetArmed loaded(const SaveArmedPet& s);
 };
 
+// XP to climb from `level` to the next: kLevelXpBase grown by kLevelXpGrowthPct a level.
+int xpForLevel(int level);
+
 struct Pet {
     // Null between an ARCH Store and the next egg, and while a line is being chosen.
     const CreatureDef* creature = nullptr;
@@ -154,6 +157,26 @@ struct Pet {
     int totalStatPoint(int i) const {
         return ((i >= 0 && i < kLevelStatCount) ? statPoints[i] : 0) + statBonusPoint(i);
     }
+    // What an equipped kit adds up to for one mod effect, line affinity folded in.
+    int modTotal(const ContentRegistry& reg, ModEffect kind) const;
+
+    // --- Growing. The level always equals the earned points --------------------
+    int xpToNextLevel() const { return xpForLevel(level); }
+    // What this pet banks from a raw award.
+    int xpWorth(int award) const;
+    // Bank an award and climb as many levels as it covers, each a point in a stat `rng`
+    // picks. Returns the levels gained.
+    int gainXp(int award, uint32_t& rng);
+    // A stat can give up only an earned point.
+    bool canGiveUpPoint(int stat) const {
+        return stat >= 0 && stat < kLevelStatCount && statPoints[stat] > 0;
+    }
+    // Give up a point and its level. Banked XP keeps its share of the way up the shorter rung
+    // below, so exactly the level shed is ground again. False if the stat has none.
+    bool shedLevel(int stat);
+    // Move an earned point between two stats; the level and XP stand.
+    bool movePoint(int from, int to);
+
     // The favourite dish, or nullptr while it is still a secret, so the FOODS grid and
     // the 'Pedia cannot give it away.
     const ItemDef* foundFavouriteFood() const {

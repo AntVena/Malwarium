@@ -8,7 +8,7 @@ namespace mal {
 
 StatSources Game::statSources() const {
     StatSources s{player_.pet, registry_, log_};
-    s.xpToNext = xpToNextLevel();
+    s.xpToNext = player_.pet.xpToNextLevel();
     s.hasNextEvo = hasNextEvolution();
     s.evoRemainMs = evolveRemainMs();
     // The deadlines are on the device's uptime clock, which the pet does not keep.

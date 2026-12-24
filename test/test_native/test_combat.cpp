@@ -2834,7 +2834,7 @@ static int modGateCeiling(const char* id) {
 void test_mod_hard_line_gate() {
     Game g{StartMode::Hatched};                             // Paypup, ransomware line
     const int deepGate = modGateCeiling("extortion_ledger");  // both spares share a rank
-    while (g.petRecord().level < deepGate) g.addCombatXp(g.xpToNextLevel());
+    while (g.petRecord().level < deepGate) g.addCombatXp(g.petRecord().xpToNextLevel());
     g.grantMod("phishing_rod");                  // requiresLine = phishing (mismatch)
     enterLoadoutTab(g, 0);
     g.onButton(press(Button::A)); g.onButton(press(Button::A));  // listRow 0->2 (empty slot)
@@ -2846,7 +2846,7 @@ void test_mod_hard_line_gate() {
     CHECK(g.operatorRecord().modPool.owns("phishing_rod"));                // spare not consumed
 
     Game g2{StartMode::Hatched};
-    while (g2.petRecord().level < deepGate) g2.addCombatXp(g2.xpToNextLevel());
+    while (g2.petRecord().level < deepGate) g2.addCombatXp(g2.petRecord().xpToNextLevel());
     g2.grantMod("extortion_ledger");             // requiresLine = ransomware (match)
     enterLoadoutTab(g2, 0);
     g2.onButton(press(Button::A)); g2.onButton(press(Button::A));
@@ -2876,7 +2876,7 @@ void test_mod_equip_level_gate() {
     CHECK(g.petRecord().mods.equipped(2) == nullptr);             // not installed
     CHECK(g.operatorRecord().modPool.owns("overclock_chip"));             // spare not consumed
     // Level the pet above the gate, then the same equip succeeds.
-    while (g.petRecord().level < ocGate) g.addCombatXp(g.xpToNextLevel());
+    while (g.petRecord().level < ocGate) g.addCombatXp(g.petRecord().xpToNextLevel());
     enterLoadoutTab(g, 0);
     g.onButton(press(Button::A)); g.onButton(press(Button::A));
     g.onButton(press(Button::B));
