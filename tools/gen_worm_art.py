@@ -762,13 +762,14 @@ class Sheet:
                     self.mask.set(ox + x, oy + y)
         return self
 
-    def png(self):
+    def rgba(self):
+        """(width, height, RGBA pixels), the shape decode_png_rgba() answers in."""
         w, h = self.mask.w, self.mask.h
-        rgba = bytearray()
+        px = bytearray()
         for y in range(h):
             for x in range(w):
-                rgba += bytes(INK if self.mask.get(x, y) else (0, 0, 0, 0))
-        return encode_png(w, h, rgba)
+                px += bytes(INK if self.mask.get(x, y) else (0, 0, 0, 0))
+        return w, h, px
 
 
 # ===========================================================================
@@ -2210,16 +2211,6 @@ RECIPES = {
 # ---------------------------------------------------------------------------
 #  CLI
 # ---------------------------------------------------------------------------
-def alpha_plane(path):
-    """The committed sheet's set/unset pixels, read the way the atlas reads them."""
-    w, h, rgba = decode_png_rgba(path)
-    return w, h, bytes(1 if rgba[i * 4 + 3] else 0 for i in range(w * h))
-
-
-def sheet_plane(sheet):
-    return sheet.mask.w, sheet.mask.h, bytes(1 if v else 0 for v in sheet.mask.px)
-
-
 def rebound_globals():
     """Module-level names assigned more than once. Each section of this file owns its own
     sizes, and one that reuses another's name silently redraws every recipe above it at
@@ -2267,19 +2258,19 @@ def main():
         if args.check:
             if not os.path.exists(path):
                 sys.exit(f"{name}: no committed PNG at {path}; run without --check")
-            want, got = alpha_plane(path), sheet_plane(sheet)
+            want, got = decode_png_rgba(path), sheet.rgba()
             if want != got:
                 if want[:2] != got[:2]:
                     sys.exit(f"{name}: committed sheet is {want[0]}x{want[1]}, "
                              f"the recipe draws {got[0]}x{got[1]}")
-                n = sum(a != b for a, b in zip(want[2], got[2]))
+                n = sum(want[2][i:i + 4] != got[2][i:i + 4] for i in range(0, len(got[2]), 4))
                 sys.exit(f"{name}: committed PNG and its recipe disagree on {n} px; "
                          f"re-run `python3 tools/gen_worm_art.py` and commit the result")
             print(f"  {name}: matches its recipe ({sheet.mask.count()} ink px)")
             continue
 
         with open(path, "wb") as f:
-            f.write(sheet.png())
+            f.write(encode_png(*sheet.rgba()))
         print(f"wrote {os.path.relpath(path, REPO)}  "
               f"{sheet.mask.w}x{sheet.mask.h}, {sheet.cols}x{sheet.rows} cells, "
               f"{sheet.mask.count()} ink px")

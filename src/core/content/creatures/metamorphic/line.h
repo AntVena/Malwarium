@@ -164,10 +164,8 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
      // The chest curtain swaying and the side arms breathing. The cell is 72 WIDE rather
      // than 64 only because row 2 reaches; the standing pose is 57 across and an arm
      // thrown clear of the body is 65, and a limb that stopped on the cell edge would
-     // read as a blitter fault rather than as a crop. gen_assets cuts the sheet at all
-     // because FRAME_W_OVERRIDES names the 72
-     // (56 divides neither) and reaches the rows below the first because ROW_H_OVERRIDES
-     // names the 64 a Daemon row is measured in rather than the 48 a pet row defaults to.
+     // read as a blitter fault rather than as a crop. gen_assets cuts the sheet into
+     // cells at all because its CELLS names this one: 72 wide is not 56 and 64 tall is not 48.
      //
      // EVERY ROW STANDS ON ONE SPOT. Each frame is seated by its FEET (their centre and
      // the floor row), rather than by its drawing's bounding box, because a clip swap is

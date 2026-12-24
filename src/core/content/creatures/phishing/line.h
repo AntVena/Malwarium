@@ -79,7 +79,7 @@ inline constexpr CreatureDef kPhishingCreatures[] = {
                 {"hurt", /*row=*/2, /*frames=*/3, /*holdBeats=*/1},
                 {"attack", /*row=*/3, /*frames=*/3, /*holdBeats=*/1}}},
     // Its cell is the 96x64 Daemon box rather than the 56x48 Script one, declared in
-    // gen_assets.py's FRAME_W_OVERRIDES and ROW_H_OVERRIDES. The extra room is the stage
+    // gen_assets.py's CELLS. The extra room is the stage
     // read: a Daemon held to the Script cell cannot pay off CREATURE_VISUAL_RULES §0's arrival.
     {"goliauth", "Goliauth", Stage::Daemon, "SPR_PET_GOLIAUTH", nullptr,
      nullptr, nullptr, 100, 100, "phishing",

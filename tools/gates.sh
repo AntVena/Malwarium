@@ -79,6 +79,9 @@ run "item icons" python3 tools/gen_item_icons.py --check || exit 1
 # slash with its point quietly cut off.
 run "fight art" python3 tools/gen_fight_art.py --check || exit 1
 
+# The glyph table is generated from the TTF beside it, for the same reasons.
+run "font" python3 tools/gen_font.py --check || exit 1
+
 # src/generated is derived from assets/ and not committed, so a clean checkout has
 # no engine to compile. Cheap enough to always run.
 run "codegen" python3 tools/gen_assets.py || exit 1

@@ -57,7 +57,7 @@ def kept_lattice(src, dst):
     """
     ramp = Image.new("I", (src, 1))
     ramp.putdata(range(src))
-    return set(ramp.resize((dst, 1), Image.NEAREST).getdata())
+    return set(ramp.resize((dst, 1), Image.NEAREST).get_flattened_data())
 
 
 def thin_runs_on(im, dropped_cols, dropped_rows):
@@ -223,6 +223,12 @@ def main():
         if not fn:
             sys.exit(f"--rows wants clip=file.png, got {pair!r}")
         rows.append((clip, load_strip(os.path.join(a.src, fn), a.frames)))
+
+    # Both modes place every row by one cell's geometry, so the strips have to share it.
+    sizes = {clip: (fw, fh) for clip, (_im, fw, fh) in rows}
+    if len(set(sizes.values())) > 1:
+        sys.exit("the strips' cells differ: "
+                 + ", ".join(f"{clip} {w}x{h}" for clip, (w, h) in sizes.items()))
 
     print(f"packing {len(rows)} rows x {a.frames} frames, mode={a.mode}")
     packer = pack_decimate if a.mode == "decimate" else pack_crop

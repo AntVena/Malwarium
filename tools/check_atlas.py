@@ -57,7 +57,11 @@ def fault(name, fields, hexed, path):
 
 
 def main():
-    out = subprocess.run([DUMP], capture_output=True, text=True, check=True).stdout.splitlines()
+    # Its stderr is left on the terminal: a read off the end of a sheet is reported there.
+    dump = subprocess.run([DUMP], stdout=subprocess.PIPE, text=True)
+    if dump.returncode:
+        return dump.returncode
+    out = dump.stdout.splitlines()
     paths = gen_assets.asset_paths()
     faults = []
     for head, hexed in zip(out[::2], out[1::2]):

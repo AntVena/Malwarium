@@ -14,7 +14,7 @@ they are regenerated FROM. Run it by hand when a recipe changes:
 
     python3 tools/gen_item_icons.py                 # write every recipe's glyph
     python3 tools/gen_item_icons.py --check         # committed art still matches?
-    python3 tools/gen_item_icons.py --preview spam  # ASCII one glyph to the terminal
+    python3 tools/gen_item_icons.py --preview port_80  # ASCII one glyph to the terminal
 
 Why a tool at all
 -----------------

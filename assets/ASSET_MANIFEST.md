@@ -172,8 +172,8 @@ which is why gameplay ships first and the drawing follows.
   Daemon cell `CREATURE_VISUAL_RULES.md` §7 allows has to NAME its geometry to be cut at all:
   `frame_width()` splits 56px frames only where the width divides by 56 and `frame_rows()` finds
   rows only where the height divides by 48, so a 4×4 sheet of 96×64 cells is 384×256 and
-  satisfies neither. It compiles as one 384×256 frame unless `FRAME_W_OVERRIDES` and
-  `ROW_H_OVERRIDES` (`tools/gen_assets.py`) name its cell. It is also the wrong thing to want
+  satisfies neither. It compiles as one 384×256 frame unless `CELLS`
+  (`tools/gen_assets.py`) names its cell. It is also the wrong thing to want
   here: the line grows **heavier, not bigger** (§4 there), so a Worm Daemon buys its stage read
   with mass, length and posture inside the same cell every other row of the family uses.
 - **The two Daemons carry no ground contact, and that is load-bearing.** Every crawling row of
@@ -464,7 +464,7 @@ attack, which combat shows only while the wild swings (`fightPose`). Two tones o
 Light line work, a dark body the generator fills in from the closed outline (`:` cells seal an open
 mouth). Stored as a small tiled indexed sheet, about 0.5 KB a wild. The corruption is the
 render-time FX_GLITCH pass (`core/render/glitch.h`), drawn in short bursts, not pixels. A new wild
-is a recipe there plus a `ROW_H_OVERRIDES` row in `tools/gen_assets.py`.
+is a recipe there: the generator reads every `SPR_MALBEAST_*` sheet as two rows.
 
 The roster is not listed here either: each wild is a row in `kWildRoster`
 (`src/core/model/wild_roster.cpp`), which is the only place a wild's sprite is chosen and whose display
@@ -495,7 +495,7 @@ every 14px cell whole-pixel, so the live tile lands dead-on the decoy it replace
 | Asset ID | Element | Logical size | Notes | Status | File |
 |---|---|---|---|---|---|
 | `BG_EGG_CLUTCH` | The raft of decoy eggs | 112×56 | 32 slots on a 14px cell grid, 8×4; odd rows shifted 7px, so their last cell wraps across both edges (the live egg never hides there) | ☑ | `/assets/ui/BG_EGG_CLUTCH.png` |
-| `SPR_EGG_PHISH_MICRO` | The live egg's clutch tile | 14×14 | 2 frames, alternating on the heartbeat: the tell. Opaque, so it replaces a decoy cell exactly. Needs the `FRAME_W_OVERRIDES` row in `tools/gen_assets.py` to read as a 2-frame strip rather than one 28px image | ☑ | `/assets/sprites/SPR_EGG_PHISH_MICRO.png` |
+| `SPR_EGG_PHISH_MICRO` | The live egg's clutch tile | 14×14 | 2 frames, alternating on the heartbeat: the tell. Opaque, so it replaces a decoy cell exactly. Needs its `CELLS` row in `tools/gen_assets.py` to read as a 2-frame strip rather than one 28px image | ☑ | `/assets/sprites/SPR_EGG_PHISH_MICRO.png` |
 
 > Reused, no new art: the aim/eliminate scrim and the aimed-half edge bar are engine fills over
 > `PAL_CORE` tokens, and the verdict/round lines are `FONT_UI` text. No tag or overlay art.
@@ -515,8 +515,8 @@ cell.
 
 | Asset ID | Element | Logical size | Notes | Status | File |
 |---|---|---|---|---|---|
-| `SPR_WORM_REPLICA_ATTACK` | Attacking copy | 16×8 ×6 | Round head over a thin stalk: the head implies teeth, and the chomp pair is the only frame where it opens. Needs the `FRAME_W_OVERRIDES` row in `tools/gen_assets.py` to read as a strip | ▨ | `/assets/sprites/SPR_WORM_REPLICA_ATTACK.png` |
-| `SPR_WORM_REPLICA_DEFEND` | Defending copy | 16×8 ×6 | Body as wide as its head: a column, no taper, so the two kinds part at a glance in silhouette. Same `FRAME_W_OVERRIDES` row | ▨ | `/assets/sprites/SPR_WORM_REPLICA_DEFEND.png` |
+| `SPR_WORM_REPLICA_ATTACK` | Attacking copy | 16×8 ×6 | Round head over a thin stalk: the head implies teeth, and the chomp pair is the only frame where it opens. Needs its `CELLS` row in `tools/gen_assets.py` to read as a strip | ▨ | `/assets/sprites/SPR_WORM_REPLICA_ATTACK.png` |
+| `SPR_WORM_REPLICA_DEFEND` | Defending copy | 16×8 ×6 | Body as wide as its head: a column, no taper, so the two kinds part at a glance in silhouette. Same `CELLS` row | ▨ | `/assets/sprites/SPR_WORM_REPLICA_DEFEND.png` |
 
 Six frames each, in pairs the renderer picks between by combat state: **0–1 idle** (squiggle),
 **2–3 attack** (chomp, played while its parent swings), **4–5 death** (dissolve, played over the
@@ -674,7 +674,7 @@ still references a `PAL_CORE` token rather than a literal, so a hue change reski
 
 | Asset ID | Element | Status | File |
 |---|---|---|---|
-| `FONT_UI` | primary UI **pixel** font: tabular digits + disambiguated `0/O 1/I 5/S 8/B` (`VISUAL_LANGUAGE.md §2`). **Face = Pixel Operator Mono**, its own 8px cut (CC0, licence beside the TTF). Rasterised to a glyph table by `tools/gen_font.py`: an authoring step, not a gate, so `gen_assets.py` stays pure-stdlib; the generator refuses any size the face would be antialiased at | ☑ | `/assets/fonts/PixelOperatorMono8.ttf` |
+| `FONT_UI` | primary UI **pixel** font: tabular digits + disambiguated `0/O 1/I 5/S 8/B` (`VISUAL_LANGUAGE.md §2`). **Face = Pixel Operator Mono**, its own 8px cut (CC0, licence beside the TTF). Rasterised to a glyph table by `tools/gen_font.py`: an authoring step, and `--check` holds the table to the TTF; the generator refuses any size the face would be antialiased at | ☑ | `/assets/fonts/PixelOperatorMono8.ttf` |
 
 > **One glyph is hand-drawn, not rasterised.** `gen_font.py`'s `OVERRIDES` table replaces the
 > face's own cell for `&` (U+0026): Pixel Operator's ampersand at 8px differs from its own `S`
@@ -1104,7 +1104,7 @@ content tables and the wild roster through the firmware's own code (`tools/dump_
 | `web/fixtures/pedia_state.js` | Dev-preview fixture standing in for the live `GET /pedia_state.json` | browser-preview only, not served on-device | ☑ | `/web/fixtures/pedia_state.js` |
 | `web/assets/*` | Site copies of shipped `ICON_*`/`SPR_PET_*`/`PAL_CORE.json` assets | same files as `/assets/` (§A–§R above); duplicated into `/web/assets/` for the site bundle, not new art | ☑ | `/web/assets/` |
 | **Typography** | `FONT_UI` (Pixel Operator Mono) | the same 8px cut the device renders (§E), shipped in the bundle and loaded by `style.css`'s `@font-face`; it dresses names and chrome only, with prose on the system-mono stack | ☑ | `/web/fonts/PixelOperatorMono8.ttf` |
-| **Achievement icons** | Per-achievement glyphs, named on each row's `icon` field (`src/core/content/content_achievements.cpp`) | **GENERATED: `tools/gen_ach_icons.py` owns these PNGs; never hand-edit one, the next run reverts it. The `ach_icons` ctest is the drift guard.** The tool holds the grammar below as code: motifs are ASCII in its source, footers (`tally(n)` / `bar()` / `chevron()` / `shelf()`) are measured off the shipped family, and a rung added to an existing ladder `inherit()`s that ladder's motif rather than redrawing it. **One bespoke `ICON_ACH_*` glyph per row, no reuse.** Most are LADDERS, so they are one motif plus a centred tally. Five skulls for the boss tiers, five depth arrows, four wifi arcs, three narrowing DEFRAG stacks, three arcade joysticks. Countable before anything else, which is what lets a grid of them read in grayscale. The four creature lines are sets rather than ladders, so they use the line's own mark (lock / hook / horse / rearing worm) under a footer: a bar for "raised them all", a chevron for "took one deep", and (for the ARCH rows that ask for the same set alive on the shelf at the same time) a `shelf()`, which is that same bar bracketed by two uprights. That fourth footer exists because the distinction is invisible otherwise: `FULL_LINE_WORM` ("raised every one of them") and `WING_WORM` ("all five of them frozen at once") wear the same mark and would otherwise be the same picture. `DEVTOOLS_INTRUDER` is deliberately a question mark over a redaction bar: the 'Pedia draws a row's icon even while the row is masked, so anything representational there would spoil the one achievement whose point is working it out. The three Backup Drive rows are the other exception: a SET, not a ladder, so all three carry the same platter and differ only in its fate. Restored and carried up, restored and going back down, or split with the pieces scattered. The Metamorphic pair are a set of the same kind, both the line's bell: solid and parted for the cabinet it is played on (§Q), hollow for the hatch run that was never spotted, and behind full-width bars for the deep cabinet score | ☑ | `/assets/icons/ICON_ACH_*.png` |
+| **Achievement icons** | Per-achievement glyphs, named on each row's `icon` field (`src/core/content/content_achievements.cpp`) | **MOSTLY GENERATED: `tools/gen_ach_icons.py` owns every glyph in its `GLYPHS`; never hand-edit one of those, the next run reverts it. The `ach_icons` ctest is the drift guard for them. The rest are drawn by hand and have no recipe.** The tool holds the grammar below as code: motifs are ASCII in its source, footers (`tally(n)` / `bar()` / `chevron()` / `shelf()`) are measured off the shipped family, and a rung added to an existing ladder `inherit()`s that ladder's motif rather than redrawing it. **One bespoke `ICON_ACH_*` glyph per row, no reuse.** Most are LADDERS, so they are one motif plus a centred tally. Five skulls for the boss tiers, five depth arrows, four wifi arcs, three narrowing DEFRAG stacks, three arcade joysticks. Countable before anything else, which is what lets a grid of them read in grayscale. The four creature lines are sets rather than ladders, so they use the line's own mark (lock / hook / horse / rearing worm) under a footer: a bar for "raised them all", a chevron for "took one deep", and (for the ARCH rows that ask for the same set alive on the shelf at the same time) a `shelf()`, which is that same bar bracketed by two uprights. That fourth footer exists because the distinction is invisible otherwise: `FULL_LINE_WORM` ("raised every one of them") and `WING_WORM` ("all five of them frozen at once") wear the same mark and would otherwise be the same picture. `DEVTOOLS_INTRUDER` is deliberately a question mark over a redaction bar: the 'Pedia draws a row's icon even while the row is masked, so anything representational there would spoil the one achievement whose point is working it out. The three Backup Drive rows are the other exception: a SET, not a ladder, so all three carry the same platter and differ only in its fate. Restored and carried up, restored and going back down, or split with the pieces scattered. The Metamorphic pair are a set of the same kind, both the line's bell: solid and parted for the cabinet it is played on (§Q), hollow for the hatch run that was never spotted, and behind full-width bars for the deep cabinet score | ☑ | `/assets/icons/ICON_ACH_*.png` |
 
 > **Malbeast sprites are `▨` stand-ins, but they are the shipping art**: `make pedia` copies them
 > from `assets/` into `web/assets/` like any other sprite, so the site and the device show the same

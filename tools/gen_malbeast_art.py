@@ -59,8 +59,8 @@ The malbeast style, as the only things a recipe can say
     cheap still and the glitch animates for free.
 
 So the animated part is one engine function shared by every malbeast, and a creature is
-two two-tone frames drawn on graph paper. Adding a wild is a recipe here, a ROW_H_OVERRIDES
-row in gen_assets.py, a roster row in wild_roster.cpp and an area's AreaDef::wilds entry.
+two two-tone frames drawn on graph paper. Adding a wild is a recipe here, a
+roster row in wild_roster.cpp and an area's AreaDef::wilds entry.
 
 The BOSSES are malbeasts too, drawn to the same rules on bigger cells: 64x56 (16x14
 nibbles) for a sub-area boss and a Daemon-wide 96x64 (24x16) for an area boss, so the one

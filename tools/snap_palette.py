@@ -117,7 +117,7 @@ def main():
         after = entries(out)
         total += before - after
         name = os.path.basename(path)
-        if before == after:
+        if not changed:
             print(f"{name}: {before} entries, already clean")
             continue
         print(f"{name}: {before} -> {after} entries, {changed} px repainted "

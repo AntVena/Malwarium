@@ -104,9 +104,13 @@ target_link_libraries(check_manifest PRIVATE malcore)
 add_executable(dump_pedia_state tools/dump_pedia_state.cpp)
 target_link_libraries(dump_pedia_state PRIVATE malcore)
 
-# Every sheet as the engine reads it back, for tools/check_atlas.py.
-add_executable(dump_atlas tools/dump_atlas.cpp)
-target_link_libraries(dump_atlas PRIVATE malcore)
+# Every sheet as the engine reads it back, for tools/check_atlas.py. It compiles the atlas
+# itself, under the address sanitizer: the packers owe each array a pad byte the reader's
+# two-byte window runs into, and a read past the end answers with the right picture anyway.
+add_executable(dump_atlas tools/dump_atlas.cpp src/generated/assets.cpp)
+target_include_directories(dump_atlas PRIVATE src)
+target_compile_options(dump_atlas PRIVATE -fsanitize=address)
+target_link_options(dump_atlas PRIVATE -fsanitize=address)
 
 # Style check for the wild-malbeast art spike: renders one malbeast's silhouette plus the
 # FX_GLITCH shader's states to a PPM (tools/preview_malbeast.py wraps it to PNG). A

@@ -6,6 +6,7 @@ This is an AUTHORING step, not a build step. It runs by hand when the face or it
 size changes, and its output is committed like any other source file:
 
     python3 tools/gen_font.py
+    python3 tools/gen_font.py --check   # does the committed table still match the TTF?
 
 It owns the TABLES only. The renderer over them (drawText, the word-wrap rule)
 is hand-written in font.cpp and knows nothing about which face it is drawing.
@@ -20,13 +21,14 @@ is built on this one: deriving keeps kFontW / kFontH / kFontAdvance shared, so
 a caller switching face moves no pixel it did not ask to move. `bold_cost`
 below reports what that costs, and the answer goes in the generated file.
 
-Why it is not part of the gates
+Why it is not part of the build
 -------------------------------
 Rasterising a TTF needs Pillow + FreeType. gen_assets.py is deliberately pure
 standard library so anyone with a stock Python 3 can regenerate the atlas, and
 the gates depend on that. Keeping the font's one-off conversion here preserves
 it: the committed table is what builds, the TTF beside it is what the table came
-from, and neither the gates nor a fresh clone need Pillow to compile.
+from, and a fresh clone needs no Pillow to compile. The gates run --check beside the
+other Pillow recipes: a glyph fixed by hand is one the next run puts back.
 
 Why 8px, and why this face
 --------------------------
@@ -232,8 +234,16 @@ def emit(glyphs):
 
 def main():
     glyphs = rasterise()
+    text = emit(glyphs)
+    if "--check" in sys.argv[1:]:
+        with open(OUT) as f:
+            if f.read() != text:
+                sys.exit("gen_font: font_glyphs.cpp differs from what the TTF gives; change "
+                         "the generator, not the table, and re-run it")
+        print("gen_font: the table matches the TTF")
+        return
     with open(OUT, "w") as f:
-        f.write(emit(glyphs))
+        f.write(text)
     print(f"wrote {OUT}: {len(glyphs)} glyphs x 2 faces, "
           f"{len(glyphs) * CELL * 2} bytes")
 

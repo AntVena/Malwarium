@@ -32,12 +32,10 @@ enum class Mirror : uint8_t { None, Flipped };
 // A sprite sheet: a grid of `rows` rows stacked vertically, each row a
 // horizontal strip of `frames` cells sized `frameW` x `h`. `rgb`/`a` are
 // sheetW(=frameW*frames) x (h*rows), row-major top-to-bottom; `a` is 0..255.
-// A single-row sheet (rows=1, the common case) behaves exactly as before:
-// `h` has always meant one cell's height, so existing callers that never
-// pass `row` are unaffected. `rows` defaults to 1 so a zero-initialized
-// SpriteData (tests, placeholders) still addresses row 0 validly.
+// `h` is one cell's height, not the sheet's. `rows` defaults to 1 so a
+// zero-initialized SpriteData (tests, placeholders) still addresses row 0 validly.
 //
-// THREE STORAGE FORMS, distinguished by `bits` and `pal`:
+// FOUR STORAGE FORMS, distinguished by `bits`, `pal` and `tiles`:
 //
 //   FULL COLOUR (`bits == nullptr`): `rgb` + `a`, one entry each per pixel. The floor,
 //   and the only form that can hold more distinct pixel values than an 8-bit index
@@ -109,13 +107,14 @@ struct SpriteData {
     uint8_t tileShift = 0;           // tiled only: log2 of the tile edge (2, 3 or 4)
 };
 
-// Which bitmap form `bits` holds. A mask is the one that carries no colour of its own, so
-// a pass that substitutes a tint for the stored colour (camo, shred, absorb) keys off
-// this rather than off `bits`: an indexed sheet has a palette and must keep it.
 // Does the sheet hold this cell? Every blitter and pass asks before it reads one.
 inline bool spriteHasCell(const SpriteData& s, int frame, int row) {
     return frame >= 0 && frame < s.frames && row >= 0 && row < s.rows;
 }
+
+// Which bitmap form `bits` holds. A mask is the one that carries no colour of its own, so
+// a pass that substitutes a tint for the stored colour (camo, shred, absorb) keys off
+// this rather than off `bits`: an indexed sheet has a palette and must keep it.
 inline bool spriteIsMask(const SpriteData& s) { return s.bits && !s.pal; }
 
 // Bytes per sheet row, in the 1-bit and the indexed form.

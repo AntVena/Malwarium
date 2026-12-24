@@ -41,7 +41,7 @@ void test_asset_lookup_resolves_every_name() {
     CHECK(assets.sprite("") == nullptr);
 }
 
-// A strip whose row in tools/gen_assets.py's FRAME_W_OVERRIDES goes missing is still a
+// A strip whose row in tools/gen_assets.py's CELLS goes missing is still a
 // sheet: one frame, all its poses side by side, and every later frame drawn as nothing.
 // These are the strips the habitat, the fight and the egg screen index into.
 void test_strips_hold_every_frame_drawn() {
@@ -61,19 +61,18 @@ void test_strips_hold_every_frame_drawn() {
 
 // --- Gate: an oversized cell can still hold a row STACK --------------------
 //
-// Both halves of a sheet's grid come from override tables in tools/gen_assets.py, so
-// both are one table away from being silently dropped, and dropping the HEIGHT half is
-// the invisible one. `frame_rows()` falls back to a single row, so the sheet still
+// A cell that is not 56x48 comes from CELLS in tools/gen_assets.py, and losing its HEIGHT
+// is the invisible half. `frame_rows()` falls back to a single row, so the sheet still
 // decodes, still blits, and still plays its idle; the only symptom is that every clip
 // naming a row past the first quietly draws nothing. This sheet stacks the most rows
 // on a cell taller than PET_ROW_H, which makes it the case that proves
-// ROW_H_OVERRIDES is still being read.
+// CELLS is still being read.
 void test_oversized_cell_holds_a_row_stack() {
     const SpriteData& s = ASSET_SPR_PET_SYNCAELIA;
-    CHECK(s.frameW == 78);   // FRAME_W_OVERRIDES: 624 does not divide by 56
+    CHECK(s.frameW == 78);   // CELLS: 624 does not divide by 56
     CHECK(s.frames == 8);
     CHECK(s.h == 64);        // ONE row's height, not the sheet's
-    CHECK(s.rows == 3);      // ROW_H_OVERRIDES: 192 would otherwise be one 192-tall row
+    CHECK(s.rows == 3);      // CELLS: 192 would otherwise be one 192-tall row
 
     // Taller than gen_assets' PET_ROW_H of 48, which is the whole reason the override
     // has to exist, if this ever stops being true the table is dead weight. The 48 is

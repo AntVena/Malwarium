@@ -61,7 +61,7 @@ malwarium/
 ├── src/core/render/     ← framebuffer, sprites, upscaler, FONT_UI + RENDER_PIPELINE.md
 ├── src/core/ui/         ← the shipped screens, on layout.h's grid
 ├── src/platform/esp32/  ← drivers, radio arbiter, AP server + HARDWARE.md
-├── tools/               ← gen_assets.py, gen_font.py (by hand, not a gate), gen_pedia_data.py,
+├── tools/               ← gen_assets.py, gen_font.py (by hand), gen_pedia_data.py,
 │                          check_*.py (the gates that are not C++), make_web_tar.py, screens.sh,
 │                          host helpers
 │   └── web_debug/          the engine's inspector page: a clock to stop and step, any

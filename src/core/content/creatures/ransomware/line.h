@@ -53,8 +53,8 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Defend, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
     // Barkmail's two Daemons: the noble line and the one that took it.
-    // Wire Heir's sheet is four rows of 96x64 Daemon cells, so it declares its frame width
-    // and row height in gen_assets.py's FRAME_W_OVERRIDES and ROW_H_OVERRIDES.
+    // Wire Heir's sheet is four rows of 96x64 Daemon cells, so gen_assets.py's CELLS
+    // names its cell.
     {"wire_heir", "Wire Heir", Stage::Daemon, "SPR_PET_WIRE_HEIR",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "ransomware",
      "Roaming the Napstorrent Moors and decrypting hard drives in need, it bears a suspicious resemblance to Prince Sauspionage, the exiled heir to the throne of the Lockshund kingdom.",

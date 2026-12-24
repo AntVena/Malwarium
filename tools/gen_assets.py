@@ -52,9 +52,8 @@ def asset_paths(repo=None):
     cost of that is that two PNGs sharing a basename would be two files claiming one
     id, which raises here rather than silently resolving to whichever sorted last.
 
-    This is the one place that knows where an asset lives. tools/gen_pedia_data.py
-    and tools/check_orphan_assets.py both read it instead of globbing themselves,
-    the latter against its own `--repo`, hence the override.
+    This is the one place that knows where an asset lives: every other tool asks it
+    instead of globbing. gen_pedia_data.py asks about its own `--repo`, hence the override.
     """
     repo = REPO if repo is None else os.path.abspath(repo)
     found = {}
@@ -160,112 +159,64 @@ FACING = {
     "SPR_BOSS_CAPN_CRACKER": "Left",
 }
 
-# Non-pet sheets that are horizontal frame strips rather than one wide image,
-# keyed by asset name -> one frame's width. See frame_width().
-FRAME_W_OVERRIDES = {
-    "SPR_EGG_PHISH_MICRO": 14,   # 28x14 = the clutch tile's 2-frame swim loop
-    "ICON_EXPL": 28,             # 168x28 = the globe's 6-frame rotation
-    # 80x16 = the battery shell at five fill levels, frame index == level (empty
-    # shell .. four bars). Not an animation: the engine picks the frame from the
-    # reading (core/device/power_status.h), so the strip is a lookup, not a loop.
-    "ICON_SYS_BATTERY": 16,
-    # 96x8 = the Worm replicas' six 16x8 frames, in idle/attack/death pairs. Not
-    # SPR_PET_ sheets: a replica is one glyph shared by the whole line rather than a
-    # creature with a 56x48 cell, so it needs the override to be a strip at all.
-    "SPR_WORM_REPLICA_ATTACK": 16,
-    "SPR_WORM_REPLICA_DEFEND": 16,
-    # 120x24 = a Trojan disguise prop's five 24x24 frames (rest, lean, lean, eyes,
-    # blink), shared by the whole line (core/model/idle_disguise.h).
-    "SPR_DISGUISE_FILE": 24,
-    "SPR_DISGUISE_FLOPPY": 24,
-    "SPR_DISGUISE_USB": 24,
-    "SPR_DISGUISE_MONITOR": 24,
-    "SPR_DISGUISE_MALWARIUM": 24,
-    # 42x12 = the Phishing mail envelope, level and tipped each way
-    # (core/model/idle_feeding.h).
-    "SPR_MAIL_ENVELOPE": 14,
-    "SPR_MAIL_ADDRESS": 14,
-    "SPR_MAIL_PASSWORD": 14,
-    "SPR_LURE_CURSOR": 12,
+# The sheets whose cell the defaults in frame_width() and frame_rows() would get wrong:
+# asset name -> (one frame's width, one row's height). A strip that is not a creature
+# reads as one wide frame without its row here, and an oversized creature as one huge cell.
+CELLS = {
+    "SPR_EGG_PHISH_MICRO": (14, 14),   # the clutch tile's swim loop
+    "ICON_EXPL": (28, 28),             # the globe's rotation
+    # The battery shell at five fill levels, empty to four bars. Not an animation: the
+    # engine picks the frame from the reading (core/device/power_status.h).
+    "ICON_SYS_BATTERY": (16, 16),
+    # The Worm replicas, in idle/attack/death pairs: one glyph the whole line shares.
+    "SPR_WORM_REPLICA_ATTACK": (16, 8),
+    "SPR_WORM_REPLICA_DEFEND": (16, 8),
+    # A Trojan disguise prop's rest, lean, lean, eyes and blink, shared by the whole line
+    # (core/model/idle_disguise.h).
+    "SPR_DISGUISE_FILE": (24, 24),
+    "SPR_DISGUISE_FLOPPY": (24, 24),
+    "SPR_DISGUISE_USB": (24, 24),
+    "SPR_DISGUISE_MONITOR": (24, 24),
+    "SPR_DISGUISE_MALWARIUM": (24, 24),
+    # The Phishing mail, level and tipped each way (core/model/idle_feeding.h).
+    "SPR_MAIL_ENVELOPE": (14, 12),
+    "SPR_MAIL_ADDRESS": (14, 12),
+    "SPR_MAIL_PASSWORD": (14, 12),
+    "SPR_LURE_CURSOR": (12, 16),
     # The pet's gestures (core/ui/emote.h): one glyph a sheet, each frame a pose of it.
-    "SPR_EMOTE_EXCLAIM": 8,
-    "SPR_EMOTE_QUESTION": 10,
-    "SPR_EMOTE_SQUIGGLE": 6,
-    "SPR_EMOTE_HEART": 10,
-    "SPR_EMOTE_VEIN": 14,
-    "SPR_EMOTE_SPARKLE": 10,
-    # The combat screen's strike marks: 56x44 = two 28x44 frames, the pair a source
-    # alternates between (tools/gen_fight_art.py). Wider than tall, so without the
-    # override each would read as one very wide single frame.
-    "UI_STRIKE_COMMON": 28,
-    "UI_STRIKE_RANSOMWARE": 28,
-    "UI_STRIKE_PHISHING": 28,
-    "UI_STRIKE_TROJAN": 28,
-    "UI_STRIKE_WORM": 28,
-    # 16x8 = the two ANIMATED fight-status glyphs, a skull that rocks and a pair of
-    # stars going round. The rest of the ICON_FIGHT_* family is a single 8x8 cell and
-    # needs no row here.
-    "ICON_FIGHT_DOT": 8,
-    "ICON_FIGHT_STUN": 8,
-    # 768x256 = four rows of eight 96x64 frames: idle, walk, strike, flinch. The rule
-    # below cuts a SPR_PET_ sheet on 56px only when the width divides by it, and 768 does
-    # not, so without this the whole strip reads as one very wide single frame.
-    "SPR_PET_WIRE_HEIR": 96,
-    # 576x192 = eight 72x64 frames. The cell is 72 rather than 64 because the strike row
-    # reaches: an arm thrown clear of the body is 65 px across where the standing pose is
-    # 57, and the frame is sized to the creature, never the creature trimmed to the frame. 72 does not divide 56 either, so the row is still what makes
-    # the sheet animate at all.
-    "SPR_PET_TENTACLONE": 72,
-    # 300x256 = four rows of three 100x64 frames.
-    "SPR_PET_MORPHOPUS": 100,
-    # 624x192 = eight 78x64 frames. The cell is sized to the creature rather than the
-    # creature to the cell, so it has grown twice: to 71 when the standing drawing was
-    # measured, and to 78 when the walk row spread the arm skirt to 74 across. Without
-    # the row here the eight cells read as one very wide frame.
-    "SPR_PET_SYNCAELIA": 78,
-    # 832x128 = eight 104x64 frames, the gallop's own frame width: its reach at full
-    # stretch is 99 px, past the 96 a Daemon cell usually gives.
-    "SPR_PET_BREECHEETAH": 104,
-    # 768x256 = four rows of eight 96x64 frames: idle, swim, strike, flinch.
-    "SPR_PET_SPAMWHALE": 96,
-    # 768x192 = three rows of eight 96x64 frames: idle, hop, flinch.
-    "SPR_PET_GOLIAUTH": 96,
-    # 768x256 = four rows of eight 96x64 frames: idle, swim, strike, flinch.
-    "SPR_PET_LEATHERBACKDOOR": 96,
-    # 768x256 = four rows of eight 96x64 frames: idle, swim, strike, flinch.
-    "SPR_PET_BAITRACUDA": 96,
-}
-
-# The HEIGHT half of the table above, keyed the same way: asset name -> one row's height.
-# See frame_rows(), which reads this exactly as frame_width() reads FRAME_W_OVERRIDES.
-#
-# It exists because the two halves of the grid are not symmetric by default. A sheet whose
-# width is not a multiple of PET_FRAME_W falls back to ONE WIDE FRAME, which is the right
-# guess for an oversized Daemon cell; a sheet whose height is not a multiple of PET_ROW_H
-# falls back to ONE ROW, which is the right guess for exactly the same reason, and that is
-# the problem, because a Daemon cell taller than 48 can then never hold a second row
-# however many are drawn. So a Daemon is capped at one clip until it names its row height
-# here, and `attack` or `hurt` on any of them starts with a row in this table.
-ROW_H_OVERRIDES = {
-    # 624x192 = three rows of eight 78x64 cells: the idle, the strike, the walk.
-    "SPR_PET_SYNCAELIA": 64,
-    # 300x256 = four rows of 100x64 cells: idle, attack, walk, hurt.
-    "SPR_PET_MORPHOPUS": 64,
-    # 576x256 = four rows of 72x64 cells: the idle, the step cycle, the strike, the flinch.
-    "SPR_PET_TENTACLONE": 64,
-    # 832x128 = two rows of 104x64 cells: the standing idle, the gallop.
-    "SPR_PET_BREECHEETAH": 64,
-    "SPR_PET_SPAMWHALE": 64,
-    "SPR_PET_GOLIAUTH": 64,
-    # 448x224 = four rows of 56x56 cells: idle, hop, hurt, the croak. The croak rears
-    # the frog up past the 48 rows a Script cell has.
-    "SPR_PET_CROAKEN": 56,
-    "SPR_PET_LEATHERBACKDOOR": 64,
-    "SPR_PET_WIRE_HEIR": 64,
-    "SPR_PET_BAITRACUDA": 64,
-    # The training dummy: its idle over its forward lean, two rows of one frame, read as
-    # the wild malbeasts' are.
-    "SPR_DUMMY": 48,
+    "SPR_EMOTE_EXCLAIM": (8, 16),
+    "SPR_EMOTE_QUESTION": (10, 14),
+    "SPR_EMOTE_SQUIGGLE": (6, 12),
+    "SPR_EMOTE_HEART": (10, 10),
+    "SPR_EMOTE_VEIN": (14, 14),
+    "SPR_EMOTE_SPARKLE": (10, 10),
+    # The combat screen's strike marks: the pair a source alternates between
+    # (tools/gen_fight_art.py).
+    "UI_STRIKE_COMMON": (28, 44),
+    "UI_STRIKE_RANSOMWARE": (28, 44),
+    "UI_STRIKE_PHISHING": (28, 44),
+    "UI_STRIKE_TROJAN": (28, 44),
+    "UI_STRIKE_WORM": (28, 44),
+    # The two fight-status glyphs that move: a skull that rocks, a pair of stars going
+    # round. The rest of the ICON_FIGHT_* family is a single 8x8 cell.
+    "ICON_FIGHT_DOT": (8, 8),
+    "ICON_FIGHT_STUN": (8, 8),
+    # The training dummy, its idle over its forward lean as a wild malbeast's are.
+    "SPR_DUMMY": (56, 48),
+    # The croak rears the frog up past the 48 rows a Script cell has.
+    "SPR_PET_CROAKEN": (56, 56),
+    # The Daemons, whose cell is sized to the creature and never the creature trimmed to
+    # the cell: 64 tall, and as wide as the widest pose (an arm thrown clear of the body,
+    # a gallop at full stretch).
+    "SPR_PET_WIRE_HEIR": (96, 64),
+    "SPR_PET_TENTACLONE": (72, 64),
+    "SPR_PET_MORPHOPUS": (100, 64),
+    "SPR_PET_SYNCAELIA": (78, 64),
+    "SPR_PET_BREECHEETAH": (104, 64),
+    "SPR_PET_SPAMWHALE": (96, 64),
+    "SPR_PET_GOLIAUTH": (96, 64),
+    "SPR_PET_LEATHERBACKDOOR": (96, 64),
+    "SPR_PET_BAITRACUDA": (96, 64),
 }
 
 
@@ -294,45 +245,30 @@ def ident(name):
 #  Sprite generation
 # ---------------------------------------------------------------------------
 def frame_width(name, img_w):
-    # An explicit override wins: it's the only way to declare a multi-frame strip
-    # for a sheet that isn't a SPR_PET_ creature cell, since for everything else a
-    # wider-than-tall image is normally one frame (BG_EGG_CLUTCH is 112x56 and must
-    # stay a single 112-wide panel). Add a row here when a non-pet sheet animates.
-    if name in FRAME_W_OVERRIDES:
-        return FRAME_W_OVERRIDES[name]
-    # Pet sprite SHEETS are horizontal strips of 56px frames. A pet sprite whose
-    # width is NOT a clean multiple of 56 is a single oversized frame: a larger
-    # Daemon cell (up to the 128x64 max sprite box; e.g. Cryptoad 80x52, the
-    # generic Daemon placeholder 96x64), so treat the whole width as one frame.
+    if name in CELLS:
+        return CELLS[name][0]
+    # A creature sheet is a strip of 56px frames. One whose width is not whole frames is a
+    # single oversized cell (Cryptoad, the generic Daemon), and so is everything that is not
+    # a creature: BG_EGG_CLUTCH is wider than tall and still one panel.
     if name.startswith(PET_PREFIX) and img_w % PET_FRAME_W == 0:
         return PET_FRAME_W
     return img_w
 
 
 def frame_rows(name, img_h):
-    # An explicit override wins, for the reason frame_width's does: it is the only way
-    # to declare a row STACK on a sheet whose cell is not PET_ROW_H tall, which is every
-    # oversized Daemon cell. Add a row to ROW_H_OVERRIDES when such a sheet grows a
-    # second clip.
-    if name in ROW_H_OVERRIDES:
-        row_h = ROW_H_OVERRIDES[name]
-        # Checked rather than floor-divided in silence: a stack that does not divide
-        # evenly drops its last row, and a dropped row is invisible. Every other row
-        # still renders, and only the clip that named the missing one draws nothing.
+    # Rows are clips, and which row plays which is the creature's own content row
+    # (CreatureDef::clips, core/content/defs.h).
+    if name in CELLS:
+        row_h = CELLS[name][1]
+        # Checked rather than floor-divided: a dropped last row is invisible, since only
+        # the clip that names it draws nothing.
         if img_h % row_h:
-            raise SystemExit(
-                f"{name}: height {img_h} is not whole rows of "
-                f"{row_h} (ROW_H_OVERRIDES)")
+            raise SystemExit(f"{name}: height {img_h} is not whole rows of {row_h} (CELLS)")
         return img_h // row_h
     if name.startswith(TWO_POSE_PREFIXES):
         if img_h % 2:
             raise SystemExit(f"{name}: height {img_h} is not two rows (idle, attack)")
         return 2
-    # A pet sheet's height that's a clean multiple of PET_ROW_H is a vertical
-    # stack of that many rows; which row plays which named loop is declared on the
-    # creature's own content row (CreatureDef::clips, core/content/defs.h);
-    # anything else (single-row sheets, and oversized single-frame Daemon
-    # cells like Cryptoad's 80x52) is one row.
     if name.startswith(PET_PREFIX) and img_h % PET_ROW_H == 0:
         return img_h // PET_ROW_H
     return 1
@@ -402,12 +338,12 @@ def gen_sprites():
     whose final art isn't drawn yet is wired to one of those, so content never waits on art.
     """
     paths = asset_paths()
-    # A FACING key that names nothing is a typo that would silently leave a creature
-    # turned away from its opponent (the one failure this table exists to stop), and it
-    # would never show up as an error anywhere else, so it is caught here.
-    unknown = sorted(set(FACING) - set(paths))
+    # A key that names nothing is a typo whose own sheet falls back to the default: turned
+    # away from its opponent, or cut as one wide frame.
+    unknown = sorted((set(FACING) | set(CELLS)) - set(paths))
     if unknown:
-        raise ValueError("FACING names assets that do not exist: " + ", ".join(unknown))
+        raise ValueError("FACING or CELLS names assets that do not exist: "
+                         + ", ".join(unknown))
     decls, defs, table = [], [], []
     for name, rel in paths.items():
         s = Sheet(name, os.path.join(REPO, rel))
