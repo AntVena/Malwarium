@@ -353,11 +353,16 @@ void test_achievement_banner_announces_on_the_home_screen() {
         passBanner(g, t);
         g.tick(t += kHeartbeatMs);
     }
+    RecordingSound out;
+    g.setSoundOut(&out);
+    g.setSoundMode(SoundMode::All);
     g.unlockAchievement(ach::kSurvivedLockout);
     CHECK(g.achPendingNotify() == 1);
     CHECK(g.achBanner() == nullptr);              // not until a tick raises it
+    CHECK(out.count(Sound::Achievement) == 0);
 
     g.tick(t += kHeartbeatMs);
+    CHECK(out.count(Sound::Achievement) == 1);
     const AchievementDef* shown = g.achBanner();
     CHECK(shown && std::strcmp(shown->id, ach::kSurvivedLockout) == 0);
     CHECK(g.achievementBanner().count() == 1);

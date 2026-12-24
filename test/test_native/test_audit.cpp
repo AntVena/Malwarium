@@ -108,6 +108,10 @@ void test_hacker_rank_up_grants_reward() {
         if (g.operatorRecord().hackerRank != prevRank) {
             rankUpBitsGrant += g.operatorRecord().bits - bitsBefore;
             prevRank = g.operatorRecord().hackerRank;
+            resolveWifiEventToIdle(g);
+            // The rank is announced on the walk's own line as the walk resumes.
+            CHECK(std::strncmp(g.exploreWalk().flavor, "RANK UP R1", 10) == 0);
+            continue;
         }
         resolveWifiEventToIdle(g);
     }

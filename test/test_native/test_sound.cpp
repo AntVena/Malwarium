@@ -1,23 +1,5 @@
 #include "test_gates.h"
 
-namespace {
-
-struct RecordingSound : ISoundOut {
-    struct Cue {
-        Sound sound;
-        int volumePercent;
-    };
-    std::vector<Cue> cues;
-    void play(Sound s, int volumePercent) override { cues.push_back({s, volumePercent}); }
-    int count(Sound s) const {
-        int n = 0;
-        for (const Cue& c : cues) n += c.sound == s;
-        return n;
-    }
-};
-
-}
-
 void test_sound_table_is_indexed() {
     CHECK(soundDef(Sound::None) == nullptr);
     CHECK(soundDef(Sound::Count) == nullptr);

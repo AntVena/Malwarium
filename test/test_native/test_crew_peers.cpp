@@ -784,6 +784,22 @@ void test_link_mode_picks_its_own_home_network() {
     CHECK(g.cfgScreen() == CfgScreen::HomeNet);
     g.onButton(press(Button::B));
     CHECK(g.settingsRecord().link == LinkMode::Responsive);          // the mode is left alone
+    CHECK(g.cfgScreen() == CfgScreen::Link);
+}
+
+// With a network to guard, a pick on the LINK page is the choice.
+void test_link_page_sets_the_mode_it_shows() {
+    for (int row = 0; row < 3; ++row) {
+        const LinkMode want[] = {LinkMode::Off, LinkMode::Responsive, LinkMode::On};
+        Game g{StartMode::Hatched};
+        g.setHomeNetwork(0x0102030405ull, "LAN");
+        g.setLinkMode(want[(row + 1) % 3]);
+        enterCfgTarget(g, CfgScreen::Link);              // opens on the mode in force
+        const int rows = 4;                              // the three modes, then HOME NET
+        for (int i = (row + 1) % 3; i % rows != row; ++i) g.onButton(press(Button::A));
+        g.onButton(press(Button::B));
+        CHECK(g.settingsRecord().link == want[row]);
+    }
 }
 
 // PEERS needs the same reprieve as CREW, and for a sharper reason: two devices only

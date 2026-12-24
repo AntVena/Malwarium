@@ -132,6 +132,21 @@ inline void tapB(mal::Game& g) {
 
 using namespace mal;
 
+// The device's sound output, keeping every cue it is asked for.
+struct RecordingSound : ISoundOut {
+    struct Cue {
+        Sound sound;
+        int volumePercent;
+    };
+    std::vector<Cue> cues;
+    void play(Sound s, int volumePercent) override { cues.push_back({s, volumePercent}); }
+    int count(Sound s) const {
+        int n = 0;
+        for (const Cue& c : cues) n += c.sound == s;
+        return n;
+    }
+};
+
 // The steps an ITEMS or VAULT row takes, by item id: a gate names the item it stocked.
 // An unknown id does nothing, as picking a row that is not there would.
 inline void useItem(Game& g, const char* id) {

@@ -373,39 +373,119 @@ void test_save_active_pet_loads_from_a_v75_blob() {
     CHECK(p.armed.trojanDivert && p.armed.backupShield.saved() == 777000u);
 }
 
-// A pet with something in every part survives a save and a reboot whole: its record
-// compares equal as a rack record, and the save keeps its Backup Drive and divert. A
-// DeepWeb arming does not survive a reboot.
-void test_save_active_pet_round_trips_through_a_reboot() {
+// One field of a record, and an edit that moves it off its default. The edit may first set
+// what the field needs around it, which `needs` sets alone.
+template <class Record>
+struct SavedField {
+    const char* name;
+    void (*set)(Record&, const ContentRegistry&);
+    void (*needs)(Record&, const ContentRegistry&) = nullptr;
+};
+
+// Every field, one at a time: moving it changes what is written, and reading that back
+// writes the same again. The first half is what notices a field the writer dropped. A
+// second save drops it too, so comparing one save with the next cannot.
+template <class Record, class Write, class Read, size_t N>
+void checkEveryFieldIsSaved(const Record& blank, const SavedField<Record> (&fields)[N],
+                            Write write, Read read) {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    for (const SavedField<Record>& f : fields) {
+        Record without = blank;
+        if (f.needs) f.needs(without, reg);
+        Record with = without;
+        f.set(with, reg);
+        const SaveData written = write(with, reg);
+        const bool noticed = serializeSave(written) != serializeSave(write(without, reg));
+        SaveData off;
+        const bool decoded = deserializeSave(serializeSave(written), off);
+        const bool same = serializeSave(write(read(off, reg), reg)) == serializeSave(written);
+        if (!noticed || !decoded || !same)
+            std::printf("  %s: %s\n", f.name, noticed ? "does not load back" : "is not saved");
+        CHECK(noticed && decoded && same);
+    }
+}
+
+// The active pet: what is stored with it, and the armed part only the active one keeps.
+void test_every_pet_field_is_saved() {
+    using R = const ContentRegistry&;
+    static const SavedField<Pet> fields[] = {
+        {"creature", [](Pet& p, R r) { p.creature = r.creature("kalico"); }},
+        {"hunger", [](Pet& p, R) { p.model.setHunger(41); }},
+        {"fragmentation", [](Pet& p, R) { p.model.setFragmentation(17); }},
+        {"happiness", [](Pet& p, R) { p.model.setHappiness(33); }},
+        {"care mistakes", [](Pet& p, R) { p.model.setCareMistakes(2); }},
+        {"debuffs", [](Pet& p, R) { p.model.setDebuffs(1); }},
+        {"ghost", [](Pet& p, R) { p.model.setGhost(true); }},
+        {"generation", [](Pet& p, R) { p.generation = 6; }},
+        {"defrags", [](Pet& p, R) { p.defragCount = 5; }},
+        {"DeepWeb depth", [](Pet& p, R) { p.bestDepth[kDeepWebZone] = 8; }},
+        {"DarkWeb depth", [](Pet& p, R) { p.bestDepth[kDarkWebZone] = 7; }},
+        {"regen upgrade", [](Pet& p, R) { p.upgrades.bandwidthRegenMin = 2; }},
+        {"stat upgrade", [](Pet& p, R) { p.upgrades.statBonus[3] = 1; }},
+        {"XP upgrade", [](Pet& p, R) { p.upgrades.xpRatePct = 25; }},
+        {"first bond", [](Pet& p, R) { p.upgrades.bondBp[0] = 40; }},
+        {"last bond", [](Pet& p, R) { p.upgrades.bondBp[kBondSources - 1] = 50; }},
+        {"favourite dish", [](Pet& p, R r) { p.upgrades.favouriteFood = r.item("spam"); }},
+        {"favourite found", [](Pet& p, R) { p.upgrades.favouriteFound = true; }},
+        {"dishes eaten", [](Pet& p, R r) { p.foodsEaten.push_back(r.item("spam")); }},
+        {"shield up", [](Pet& p, R) { p.grants.shieldActive = true; }},
+        {"shield spent", [](Pet& p, R) { p.grants.shieldSpent = true; }},
+        {"Yubi-Cookie spent", [](Pet& p, R) { p.grants.yubiSpent = true; }},
+        {"USB branch", [](Pet& p, R) { p.usb.branch = BranchOverride::Bad; }},
+        {"USB soak", [](Pet& p, R) { p.usb.soakFactor = 4; }},
+        {"USB hold", [](Pet& p, R) { p.usb.hold = true; }},
+        {"level", [](Pet& p, R) { p.level = 9; }},
+        {"XP", [](Pet& p, R) { p.xp = 21; }},
+        {"stat points", [](Pet& p, R) { p.statPoints[2] = 3; }},
+        {"slot kinds", [](Pet& p, R) { p.slotKinds[1] = SlotKind::Defend; }},
+        {"moves owned", [](Pet& p, R) { p.moves.grant("fork_bomb"); }},
+        {"moves worn", [](Pet& p, R) { p.moves.equip(1, "fork_bomb"); },
+         [](Pet& p, R) { p.moves.grant("fork_bomb"); }},
+        {"mods worn", [](Pet& p, R) { p.mods.setEquipped(1, "raid_mirror"); }},
+        {"time in stage", [](Pet& p, R) { p.stageEnteredMs = 4000; }},
+        {"incubation", [](Pet& p, R) { p.bootHatchRemainMs = 9000; }},
+        {"dying window", [](Pet& p, R) { p.dying.elapsedMs = 700; }},
+        {"divert", [](Pet& p, R) { p.armed.trojanDivert = true; }},
+        {"Backup Drive", [](Pet& p, R) { p.armed.backupShield = Deadline::loaded(99000); }},
+        {"patch buff", [](Pet& p, R) { p.armed.patchBuff = Deadline::loaded(88000); }},
+    };
+    constexpr uint32_t kNow = 10000;
+    Pet blank;
+    blank.moves.grant(blank.moves.defaultMove());   // as every pet owns it
+    checkEveryFieldIsSaved(
+        blank, fields,
+        [](const Pet& p, R) {
+            SaveData d;
+            d.active = p.stored(kNow);
+            d.activeArmed = p.armed.saved();
+            return d;
+        },
+        [](const SaveData& d, R r) {
+            Pet p = Pet::thawed(d.active, r, kNow);
+            p.armed = PetArmed::loaded(d.activeArmed);
+            return p;
+        });
+}
+
+// What is armed for the next dive is not kept through a reboot, and a Backup Drive and a
+// divert are.
+void test_a_reboot_keeps_the_drive_and_drops_the_dive_arming() {
     MemSaveStore store;
-    Pet before;
+    uint32_t until = 0;
     {
         Game g{StartMode::Hatched, "paypup", &store};
-        for (const char* id : {"restore_point", "yubi_cookie", "backup_drive", "ambig_usb",
-                               "bad_usb", "tiramisudo", "deep_learning_module"}) {
+        for (const char* id : {"backup_drive", "ambig_usb", "deep_learning_module"}) {
             g.inventory().add(id, 1);
             useItem(g, id);
         }
-        g.tasteFoods(3);
-        g.livePet().upgrades.favouriteFood = g.content().item("spam");
-        g.livePet().bestDepth[kDarkWebZone] = 5;
-        g.livePet().moves.grant("buffer_overflow");
-        CHECK(g.petRecord().grants.shieldActive && g.petRecord().grants.yubiSpent);
         CHECK(g.backupShieldArmed() && g.petRecord().armed.trojanDivert);
         CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);
-        before = g.petRecord();
+        until = g.petRecord().armed.backupShield.saved();
         CHECK(g.saveNow());
     }
     Game g(StartMode::FreshHatch, "malbear", &store);
-    const Pet& after = g.petRecord();
-    // Stored at each pet's own stage start, so the two clocks line up.
-    SaveData x, y;
-    x.op.rack = {before.stored(before.stageEnteredMs)};
-    y.op.rack = {after.stored(after.stageEnteredMs)};
-    CHECK(serializeSave(x) == serializeSave(y));
-    CHECK(after.armed.trojanDivert);
-    CHECK(after.armed.backupShield.saved() == before.armed.backupShield.saved());
-    CHECK(g.backupShieldArmed());
+    CHECK(g.backupShieldArmed() && g.petRecord().armed.trojanDivert);
+    CHECK(g.petRecord().armed.backupShield.saved() == until);
     CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);
 }
 
@@ -766,70 +846,97 @@ void test_save_operator_world_loads_from_a_v75_blob() {
     CHECK(o.arch.records.size() == 2 && std::strcmp(o.arch.records[1].id, "bruinforce") == 0);
 }
 
-// An Operator with something in every part maps to the save and back unchanged.
-void test_save_operator_round_trips_through_its_mapping() {
-    Game g{StartMode::Hatched, "paypup"};
-    const ContentRegistry& reg = g.content();
-    Operator o;
-    std::strcpy(o.hackerTag, "R00TKIT");
-    o.networksSeen = 12;
-    o.hackerRank = 2;
-    o.homeNetworkKey = 0x0102030405ull;
-    std::strcpy(o.homeNetworkName, "LAN");
-    o.crewIndex = crewIndexById("shell_smashers");
-    o.petsRaised = 3;
-    o.uptimeBase = 5000;
-    o.lifetimeSteps = 77;
-    o.bits = 4242;
-    o.modPool.grant(reg.modByWire(1)->id, kModCopyCapBase);
-    for (int i = 0; i < kRigUpgradeCount; ++i) o.rig.level[i] = 1 + (i % 3);
-    o.rig.servicesOff = 1u << kRigRowContinuousBackup;
-    o.rig.servicesAsk = 1u << kRigRowAutoDiveGear;
-    o.rig.recipesOwned[1] = 0x42;
-    o.reveals.seenCreatures.push_back(reg.creature("kalico"));
-    o.reveals.malbeastSeenMask = 0x30;
-    o.reveals.malbeastDefeatedMask = 0x10;
-    o.reveals.achEarned[1] = 0x81;
-    o.reveals.achNotified[1] = 0x01;
-    o.reveals.storyRead[0] = 0x03;
-    o.reveals.tipsSeen[1] = 0x02;
-    o.tallies.bossWins = 9;
-    o.tallies.stackerWins = 4;
-    o.tallies.tourneyWins = 1;
-    o.tallies.pvpWins = 6;
-    o.tallies.mergesCooked = 2;
-    o.tallies.arcadePlays[1] = 3;
-    o.tallies.arcadeWins[1] = 2;
-    o.tallies.arcadeBest[1] = 55;
-    o.tallies.quoteStates[0] = 0x0C;
-    o.backgroundPick = kBackgrounds[1].scene;
-    o.world.sectorCleared[1] = true;
-    o.world.subCleared[2][3] = true;
-    o.world.subBossUnlocked[2][4] = true;
-    o.world.titlesUnlocked = 0x2;
-    o.world.equippedTitle = 1;
-    o.shelves.collectedItems.push_back(reg.item("rollback"));
-    o.shelves.speciesDives.push_back({reg.creature("phishlet"), 8});
-    o.shelves.raisedCreatures.push_back(reg.creature("malbear"));
-    o.cant.sigils = 0x3;
-    o.cant.handshakesSeen = 7;
-    o.cant.shakesSpent = 2;
-    SaveStoredPet stored;
-    std::strcpy(stored.id, "kalico");
-    stored.combatLevel = 3;
-    o.arch.rack.push_back(stored);
-    SaveRecord record;
-    std::strcpy(record.id, "paypup");
-    record.status = static_cast<uint8_t>(RecordStatus::Corrupted);
-    o.arch.records.push_back(record);
+void test_every_operator_field_is_saved() {
+    using R = const ContentRegistry&;
+    static const SavedField<Operator> fields[] = {
+        {"hacker tag", [](Operator& o, R) { std::strcpy(o.hackerTag, "R00TKIT"); }},
+        {"networks", [](Operator& o, R) { o.networksSeen = 12; }},
+        {"rank", [](Operator& o, R) { o.hackerRank = 2; }},
+        {"home network", [](Operator& o, R) { o.homeNetworkKey = 0x0102030405ull; }},
+        {"pets raised", [](Operator& o, R) { o.petsRaised = 3; }},
+        {"uptime", [](Operator& o, R) { o.uptimeBase = 5000; }},
+        {"steps", [](Operator& o, R) { o.lifetimeSteps = 77; }},
+        {"bits", [](Operator& o, R) { o.bits = 4242; }},
+        {"home network name", [](Operator& o, R) { std::strcpy(o.homeNetworkName, "LAN"); }},
+        {"crew", [](Operator& o, R) { o.crewIndex = crewIndexById("shell_smashers"); },
+         [](Operator& o, R) { o.homeNetworkKey = 5; }},
+        {"spare mods", [](Operator& o, R r) { o.modPool.grant(r.modByWire(1)->id, 1); }},
+        {"services off", [](Operator& o, R) { o.rig.servicesOff = 1u << kRigRowContinuousBackup; }},
+        {"services asking", [](Operator& o, R) { o.rig.servicesAsk = 1u << kRigRowAutoDiveGear; }},
+        {"recipes", [](Operator& o, R) { o.rig.recipesOwned[1] = 0x42; }},
+        {"creatures seen",
+         [](Operator& o, R r) { o.reveals.seenCreatures.push_back(r.creature("kalico")); }},
+        {"malbeasts seen", [](Operator& o, R) { o.reveals.malbeastSeenMask = 0x30; }},
+        {"malbeasts beaten", [](Operator& o, R) { o.reveals.malbeastDefeatedMask = 0x10; }},
+        {"achievements", [](Operator& o, R) { o.reveals.achEarned[1] = 0x81; }},
+        {"achievements told", [](Operator& o, R) { o.reveals.achNotified[1] = 0x01; }},
+        {"story", [](Operator& o, R) { o.reveals.storyRead[0] = 0x03; }},
+        {"tips", [](Operator& o, R) { o.reveals.tipsSeen[1] = 0x02; }},
+        {"boss wins", [](Operator& o, R) { o.tallies.bossWins = 6; }},
+        {"Stacker wins", [](Operator& o, R) { o.tallies.stackerWins = 6; }},
+        {"bracket wins", [](Operator& o, R) { o.tallies.tourneyWins = 6; }},
+        {"duel wins", [](Operator& o, R) { o.tallies.pvpWins = 6; }},
+        {"dishes cooked", [](Operator& o, R) { o.tallies.mergesCooked = 6; }},
+        {"flags taken", [](Operator& o, R) { o.tallies.flagsTaken = 6; }},
+        {"flags defended", [](Operator& o, R) { o.tallies.flagsDefended = 6; }},
+        {"flags held", [](Operator& o, R) { o.tallies.flagsHeld = 6; }},
+        {"arcade plays", [](Operator& o, R) { o.tallies.arcadePlays[1] = 3; }},
+        {"arcade wins", [](Operator& o, R) { o.tallies.arcadeWins[1] = 2; },
+         [](Operator& o, R) { o.tallies.arcadePlays[1] = 3; }},
+        {"arcade best", [](Operator& o, R) { o.tallies.arcadeBest[1] = 55; },
+         [](Operator& o, R) { o.tallies.arcadePlays[1] = 3; }},
+        {"quotes", [](Operator& o, R) { o.tallies.quoteStates[0] = 0x0C; }},
+        {"background", [](Operator& o, R) { o.backgroundPick = kBackgrounds[1].scene; }},
+        {"auto-progress", [](Operator& o, R) { o.autoProgress = false; }},
+        {"encounter bypass", [](Operator& o, R) { o.useEncounterBypass = false; }},
+        {"auto-redive", [](Operator& o, R) { o.dive.autoRedive = true; }},
+        {"dive bell", [](Operator& o, R r) { o.dive.bell = {DivePickKind::Item, r.item("spam")}; }},
+        {"dive device", [](Operator& o, R) { o.dive.device = {DivePickKind::Best, nullptr}; }},
+        {"areas cleared", [](Operator& o, R) { o.world.sectorCleared[1] = true; },
+         [](Operator& o, R) { o.tallies.bossWins = 40; }},   // a clear implies one
+        {"sub-areas cleared", [](Operator& o, R) { o.world.subCleared[2][3] = true; },
+         [](Operator& o, R) { o.tallies.bossWins = 40; }},   // a clear implies one
+        {"bosses open", [](Operator& o, R) { o.world.subBossUnlocked[2][4] = true; }},
+        {"titles", [](Operator& o, R) { o.world.titlesUnlocked = 0x2; }},
+        {"title worn", [](Operator& o, R) { o.world.equippedTitle = 1; },
+         [](Operator& o, R) { o.world.titlesUnlocked = 0x2; }},
+        {"items collected",
+         [](Operator& o, R r) { o.shelves.collectedItems.push_back(r.item("rollback")); }},
+        {"species depths",
+         [](Operator& o, R r) { o.shelves.speciesDives.push_back({r.creature("phishlet"), 8}); }},
+        {"species raised",
+         [](Operator& o, R r) { o.shelves.raisedCreatures.push_back(r.creature("malbear")); }},
+        {"sigils", [](Operator& o, R) { o.cant.sigils = 0x3; }},
+        {"handshakes", [](Operator& o, R) { o.cant.handshakesSeen = 7; }},
+        {"handshakes spent", [](Operator& o, R) { o.cant.shakesSpent = 2; },
+         [](Operator& o, R) { o.cant.handshakesSeen = 7; }},
+        {"flag locks",
+         [](Operator& o, R) { o.cant.flagLocks.push_back({9, Deadline::loaded(60000)}); }},
+        {"rack",
+         [](Operator& o,
+            R) { SaveStoredPet p; std::strcpy(p.id, "kalico"); o.arch.rack.push_back(p); }},
+        {"records",
+         [](Operator& o,
+            R) { SaveRecord c; std::strcpy(c.id, "paypup"); o.arch.records.push_back(c); }},
+    };
+    const auto write = [](const Operator& o, R r) {
+        SaveData d;
+        d.op = o.saved(r, 0);
+        return d;
+    };
+    const auto read = [](const SaveData& d, R r) {
+        return Operator::loaded(d.op, d.active.equippedMods, r);
+    };
+    checkEveryFieldIsSaved(Operator{}, fields, write, read);
 
-    SaveData x;
-    x.op = o.saved(reg, 0);
-    SaveData y;
-    CHECK(deserializeSave(serializeSave(x), y));
-    SaveData z;
-    z.op = Operator::loaded(y.op, y.active.equippedMods, reg).saved(reg, 0);
-    CHECK(serializeSave(x) == serializeSave(z));
+    const ContentRegistry reg = ContentRegistry::embedded();
+    for (int row = 0; row < kRigUpgradeCount; ++row) {
+        Operator o;
+        o.rig.level[row] = 1;
+        SaveData d;
+        CHECK(deserializeSave(serializeSave(write(o, reg)), d));
+        CHECK(read(d, reg).rig.level[row] == 1);
+    }
 }
 
 // A v75 blob with every device setting set, written by the build before SaveData grouped
@@ -887,25 +994,32 @@ void test_save_settings_loads_from_a_v75_blob() {
     setPalTheme(0);
 }
 
-// Settings with every field off its default map to the save and back unchanged, and a
-// value from a corrupt or newer blob reads as one this build has.
-void test_save_settings_round_trip_and_clamp() {
-    Settings v;
-    v.setBrightness(0);
-    v.setUiMode(UiMode::IconsOnly);
-    v.setCareAlerts(false);
-    v.setSoundMode(SoundMode::All);
-    v.setVolume(1);
-    v.setExploreSound(false);
-    v.theme = palThemeByName("high-contrast");
-    SaveData x;
-    x.settings = v.saved();
-    SaveData y;
-    CHECK(deserializeSave(serializeSave(x), y));
-    SaveData z;
-    z.settings = Settings::loaded(y.settings).saved();
-    CHECK(serializeSave(x) == serializeSave(z));
+void test_every_setting_is_saved() {
+    using R = const ContentRegistry&;
+    static const SavedField<Settings> fields[] = {
+        {"brightness", [](Settings& s, R) { s.brightness = 0; }},
+        {"UI mode", [](Settings& s, R) { s.uiMode = UiMode::IconsOnly; }},
+        {"care alerts", [](Settings& s, R) { s.careAlerts = false; }},
+        {"sound mode", [](Settings& s, R) { s.soundMode = SoundMode::All; }},
+        {"volume", [](Settings& s, R) { s.volume = 1; }},
+        {"walk sound", [](Settings& s, R) { s.exploreSound = false; }},
+        {"theme", [](Settings& s, R) { s.theme = palThemeByName("high-contrast"); }},
+        {"scan", [](Settings& s, R) { s.netScan = true; }},
+        {"access point", [](Settings& s, R) { s.ap = true; }},
+        {"link", [](Settings& s, R) { s.link = LinkMode::Responsive; }},
+    };
+    checkEveryFieldIsSaved(
+        Settings{}, fields,
+        [](const Settings& s, R) {
+            SaveData d;
+            d.settings = s.saved();
+            return d;
+        },
+        [](const SaveData& d, R) { return Settings::loaded(d.settings); });
+}
 
+// A value from a corrupt or newer blob reads as one this build has.
+void test_settings_clamp_what_they_load() {
     SaveSettings bad;
     bad.brightness = 99;
     bad.uiMode = 7;

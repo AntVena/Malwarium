@@ -248,6 +248,11 @@ to fix. Only once every one is meant does `--record` accept them, rewriting just
 drifted, and the commit carries the headers and says why. A version bump moves none: the walks
 draw a fixed version. Never record again to get a refactor green.
 
+**A gate has to be able to fail.** Break the line it guards and watch it go red before trusting
+it green. A round trip checked against its own output cannot: a field the save drops is missing
+from both sides. So a new saved field gets a row in the `test_every_*_is_saved` tables
+(`test_persistence.cpp`), which hold what was written against what was set.
+
 Commit verified work as logical units. A message should carry the motivation and the *why*, not
 a restatement of the diff.
 

@@ -2129,3 +2129,20 @@ void test_reveals_hold_their_result_only_while_up() {
     tapC(g);
     CHECK(g.nav() == Game::Nav::Submenu && !g.vaultScreen().bulkReveal());
 }
+
+// The VAULT lists the boards to crack first and then the richest cache down, whatever order
+// they were picked up in, and A walks that list.
+void test_vault_lists_boards_then_the_richest_cache() {
+    const char* order[] = {"decryptogram", "sealed_cache_epic", "sealed_cache_common"};
+    for (int row = 0; row < 3; ++row) {
+        Game g{StartMode::Hatched};
+        g.inventory().add("sealed_cache_common", 1);
+        g.inventory().add("sealed_cache_epic", 1);
+        g.inventory().add("decryptogram", 1);
+        enterHackerSlot(g, HackerSlotId::Vault);
+        for (int i = 0; i < row; ++i) g.onButton(press(Button::A));
+        tapB(g);
+        if (row == 0) { CHECK(g.nav() == Game::Nav::Cryptogram); continue; }
+        CHECK(g.nav() == Game::Nav::CacheYield && g.inventory().count(order[row]) == 0);
+    }
+}

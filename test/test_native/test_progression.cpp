@@ -1095,8 +1095,8 @@ void test_care_branch_trades_power_for_body() {
 //   (1) the pure gate moveUnlockedAtStage();
 //   (2) makePlayerCombatant fields an equipped-but-locked move ONLY once evolved
 //       (always keeps the innate default);
-//   (3) the equip picker refuses a locked move (a Boot cryptoshell owns its whole
-//       ransomware kit from hatch, all Process+ gated. It can't slot any of it).
+//   (3) the equip picker refuses a locked move (a pet owns its line's whole kit
+//       from the hatch, and can slot only what its stage has opened).
 void test_move_evolution_gating() {
     ContentRegistry r = ContentRegistry::embedded();
     // (1) The pure stage gate.

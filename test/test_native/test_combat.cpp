@@ -1239,6 +1239,12 @@ void test_backup_drive_death_save_restores_half_max_health() {
     CHECK(!c.player().itemShield);               // spent
     CHECK(c.player().backupUse == Combatant::BackupUse::Restored);  // Game reads this post-fight
     CHECK(c.outcome() != Combat::Outcome::Lose); // the fight did NOT end here
+
+    // A blow that lands on exactly 0 puts the pet down too, so it spends the drive.
+    c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, jab});
+    c.step();
+    CHECK(c.player().health == 50 && c.outcome() == Combat::Outcome::Ongoing);
+    CHECK(c.player().backupUse == Combatant::BackupUse::Restored);
 }
 
 // The save asks one question: is this pet down?, so it needs to know nothing about
@@ -2838,6 +2844,20 @@ void test_negative_defense_from_armor_rot() {
         c.step();                                        // E hits, the trap springs
         CHECK(c.enemy().defense == -trap->trapArmorRot);
         CHECK(defendedDamage(12, c.enemy().defense) > 12);
+    }
+    // (3) What the trap throws back goes through the attacker's own Defense.
+    {
+        const auto rebound = [&](int defense) {
+            Combatant p = mkCombatant(r, "P", 5000, 1, {"packet_storm"});
+            p.trojanTraps[p.trojanTrapCount++] = r.move("killswitch");
+            Combatant e = mkCombatant(r, "E", 5000, 20, {"packet_storm"});
+            e.defense = defense;
+            Combat c; c.begin(p, e, {Combat::Stakes::Safe, 42});
+            c.step();
+            return 5000 - c.enemy().health;
+        };
+        CHECK(rebound(0) > 0);
+        CHECK(rebound(100) == defendedDamage(rebound(0), 100) && rebound(100) < rebound(0));
     }
 }
 

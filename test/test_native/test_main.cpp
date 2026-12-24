@@ -296,7 +296,8 @@ int g_failures = 0;
     RUN(test_save_from_a_newer_build_still_loads) \
     RUN(test_save_active_pet_reads_from_a_v75_blob) \
     RUN(test_save_active_pet_loads_from_a_v75_blob) \
-    RUN(test_save_active_pet_round_trips_through_a_reboot) \
+    RUN(test_every_pet_field_is_saved) \
+    RUN(test_a_reboot_keeps_the_drive_and_drops_the_dive_arming) \
     RUN(test_fresh_patch_after_an_update) \
     RUN(test_settings_survive_power_loss_and_updates) \
     RUN(test_new_egg_is_a_fresh_pet_record) \
@@ -304,10 +305,11 @@ int g_failures = 0;
     RUN(test_save_operator_loads_from_a_v75_blob) \
     RUN(test_save_operator_world_reads_from_a_v75_blob) \
     RUN(test_save_operator_world_loads_from_a_v75_blob) \
-    RUN(test_save_operator_round_trips_through_its_mapping) \
+    RUN(test_every_operator_field_is_saved) \
     RUN(test_save_settings_reads_from_a_v75_blob) \
     RUN(test_save_settings_loads_from_a_v75_blob) \
-    RUN(test_save_settings_round_trip_and_clamp) \
+    RUN(test_every_setting_is_saved) \
+    RUN(test_settings_clamp_what_they_load) \
     RUN(test_boot_from_save_vs_hatch)       \
     RUN(test_reboot_preserves_active_creature_level) \
     RUN(test_persistence_reset_clears_store)\
@@ -840,6 +842,7 @@ int g_failures = 0;
     RUN(test_items_cursor_survives_a_spent_stack) \
     RUN(test_items_list_sees_bag_change_while_open) \
     RUN(test_reveals_hold_their_result_only_while_up) \
+    RUN(test_vault_lists_boards_then_the_richest_cache) \
     RUN(test_item_picker_skipped_in_lockout)      \
     RUN(test_item_hold_b_follows_picker_axis)     \
     /* The shared list-navigation contract (game_listnav.cpp) */ \
@@ -937,7 +940,8 @@ int g_failures = 0;
     RUN(test_crew_picker_drops_networks_out_of_range)   \
     RUN(test_crew_screen_raises_scan_without_touching_config) \
     RUN(test_crew_screen_outlives_the_menu_idle_timer)   \
-    RUN(test_link_mode_picks_its_own_home_network)   \
+    RUN(test_link_mode_picks_its_own_home_network) \
+    RUN(test_link_page_sets_the_mode_it_shows)   \
     RUN(test_crew_exploit_in_combat_picker)             \
     RUN(test_save_v36_crew_roundtrip)                   \
     RUN(test_pedia_state_json_reveal_states)           \

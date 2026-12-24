@@ -450,9 +450,9 @@ void test_evolution_c_disabled_b_gated() {
 // successor) and a Dying care budget (5/5 -> Critical, not evolution) do not.
 void test_evolution_triggers_and_gates() {
     Game g{StartMode::Hatched, "paypup"};
-    g.tick(1000);
+    g.tick(kEvolveProcessToScriptMs - 1);
     CHECK(g.nav() == Game::Nav::Idle);                       // not yet (in-stage)
-    g.tick(1000 + kEvolveProcessToScriptMs);
+    g.tick(kEvolveProcessToScriptMs);
     CHECK(g.nav() == Game::Nav::ModalEvolve);                // gate met -> fires
 
     Game term{StartMode::Hatched, "bruinforce"};       // Daemon terminus, no successor
