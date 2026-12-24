@@ -162,6 +162,8 @@ SCENES=(
   "chroma_spotted|chroma spotted"     "chroma_clean|chroma clean"
   "meta_egg|chroma clean bank"
   "worm_home|pet:nodeatode"           "worm_script|pet:rootgrub"
+  "cfg_factory|cfg factory"           "hatch_reveal|hatchreveal"
+  "rank_up|rank"
 )
 
 n=0

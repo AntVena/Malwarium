@@ -91,7 +91,8 @@ else()
 endif()
 
 # --- Headless frame dumper (visual checks / screenshot baselines) -----------
-add_executable(dump_frame tools/dump_frame.cpp)
+file(GLOB DUMP_SCENES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tools/dump/*.cpp)
+add_executable(dump_frame tools/dump_frame.cpp ${DUMP_SCENES})
 target_link_libraries(dump_frame PRIVATE malcore)
 
 # Validates a published manifest with the device's own parser (see the file
