@@ -42,6 +42,11 @@ void test_battle_fatigue_guard() {
     CHECK(tax({0, 1, 0}, &most) > 0 && most == kBattleFatigueFragMax - 1);
     CHECK(tax({0, 99, 0}, &most) > 0 && most == kBattleFatigueFragMin);
     CHECK(tax({0, 0, 150}, &most) == 0);
+    // Each tier rolls its own advertised chance, inside a couple of points.
+    for (int tier = 0; tier <= kFragTriggerMaxTier; ++tier) {
+        const int want = tier ? kFragTriggerReducedPct[tier - 1] : kBattleFatigueChancePct;
+        CHECK(std::abs(tax({tier, 0, 0}, &most) * 100 / 4000 - want) <= 3);
+    }
 }
 
 void test_battle_fatigue() {
@@ -1526,6 +1531,13 @@ void test_darkweb_crawl() {
         CHECK(g.exploreWalk().active && g.exploreWalk().sector == kDarkWebSector);
         // its own zone, not the dive's
         CHECK(!g.exploreWalk().inDive() && g.exploreWalk().zone());
+        // Its fights scramble the picker from the first turn to the last.
+        for (int i = 0; i < 400 && g.nav() != Game::Nav::Combat; ++i) {
+            if (g.nav() == Game::Nav::Idle) pingExplore(g);
+            else g.onButton(press(Button::B));
+        }
+        CHECK(g.nav() == Game::Nav::Combat);
+        CHECK(g.combat().player().scrambleTurns == kScrambleWholeFight);
     }
     // (3) The two virtual sectors are distinct and both sit past every real area, so the
     //     `0 <= idx < kAreaCount` test that guards every ladder-indexed array still

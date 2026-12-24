@@ -232,6 +232,13 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         CHECK(loser.operatorRecord().cant.flagLocked(apKey(), loser.lifetimeUptimeMs()));
         CHECK(c.a.operatorRecord().cant.handshakesSeen == 0 &&
               c.b.operatorRecord().cant.handshakesSeen == 0);
+        // A network whose flag was won counts as shaken once it is banked.
+        if (challengerWins) {
+            CHECK(!c.b.airwaves().handshakes().contains(apKey()));
+            c.b.setAuditCaptureEnabled(false);
+            c.b.tick(c.t += kHeartbeatMs);
+            CHECK(c.b.airwaves().handshakes().contains(apKey()));
+        }
     }
 }
 

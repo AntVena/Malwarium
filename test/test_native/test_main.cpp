@@ -644,6 +644,7 @@ int g_failures = 0;
     RUN(test_pvp_duel_marks_the_opponent_species_seen) \
     RUN(test_pvp_invite_retries_do_not_decline_the_pending_challenge) \
     RUN(test_pvp_challenge_needs_a_human_on_the_link_screen) \
+    RUN(test_pvp_unknown_creature_is_turned_down) \
     RUN(test_pvp_unanswered_challenge_times_out) \
     RUN(test_pvp_session_opens_whole_and_is_gone_when_it_ends) \
     RUN(test_pvp_link_screen_verdict_grayscale) \
@@ -812,6 +813,8 @@ int g_failures = 0;
     RUN(test_phishing_frenzy_survives_the_bubble) \
     RUN(test_phishing_frenzy_breaks_when_exposed) \
     RUN(test_phishing_frenzy_lean_ratchets_until_the_bubble_pops) \
+    RUN(test_a_shield_pool_wears_down) \
+    RUN(test_mutation_engine_pays_for_a_new_effect_once) \
     RUN(test_phishing_shield_pool)                \
     RUN(test_worm_shared_resources_speed)         \
     RUN(test_worm_replica_arithmetic)             \

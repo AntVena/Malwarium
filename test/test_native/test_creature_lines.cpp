@@ -310,6 +310,18 @@ void test_trojan_combat() {
               kExecOverrideBasePct + r.move("logic_bomb")->trapPassiveBonusPct +
                   r.move("killswitch")->trapPassiveBonusPct);
     }
+
+    // (4) A hijacked move lands on whoever picked it, and costs them the turn.
+    {
+        Combatant trojan = mkCombatant(r, "P", 100, 10, {"checksum_guard"});
+        trojan.setLine(r, "trojan");
+        trojan.mods.arm(ModEffect::ExecOverridePct, 100);
+        Combatant e = mkCombatant(r, "E", 100, 10, {"buffer_overflow"});
+        Combat cb;
+        cb.begin(trojan, e, {Combat::Stakes::Safe, 42, Combat::Opener::Enemy});
+        cb.step();
+        CHECK(cb.player().health == 100 && cb.enemy().health < 100);
+    }
 }
 
 // --- Clutch Pick (the Phishing hatch minigame, game_eggpick.cpp) -----------

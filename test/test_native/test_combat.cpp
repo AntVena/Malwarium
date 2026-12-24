@@ -2781,6 +2781,18 @@ void test_phishing_shield_pool() {
     CHECK(c3.player().shieldHp == 24);
 }
 
+// A pool that covers a hit is worn down by it, so it stops only as much as it holds.
+void test_a_shield_pool_wears_down() {
+    ContentRegistry r = ContentRegistry::embedded();
+    Combatant p = mkCombatant(r, "P", 100, 10, {"checksum_guard"});
+    p.shieldHp = 50;
+    Combatant e = mkCombatant(r, "E", 100, 10, {"buffer_overflow"});  // 20 power, no rider
+    Combat c;
+    c.begin(p, e, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
+    c.step();
+    CHECK(c.player().shieldHp == 30 && c.player().health == 100);
+}
+
 // Speed action economy: relative speed drives how many actions each pet gets. Equal
 // speed alternates strictly (matches the pre-scheduler engine); a faster pet acts more
 // often, in proportion to the speed ratio.
@@ -3541,6 +3553,30 @@ void test_mutation_engine_counts_effects_not_moves() {
     CHECK(moveEffectMask(s1) != moveEffectMask(s2));
     c.effectsSeen |= moveEffectMask(s1) | moveEffectMask(s2);
     CHECK(effectKindCount(c.effectsSeen) == 5);
+}
+
+// A new effect kind pays its points the once, on the cast that first reaches for it.
+void test_mutation_engine_pays_for_a_new_effect_once() {
+    MoveDef dot{"md", "Dot", MoveDef::Kind::Attack, 1, 1, "", Stage::BootSector};
+    dot.dotDamage = 1;
+    dot.dotTurns = 1;
+    const auto powerAfter = [&dot](int mag, int casts) {
+        Combatant pet;
+        pet.maxHealth = pet.health = 400;
+        pet.speed = 10;
+        pet.powerMultPct = 100;
+        pet.moves = {&dot};
+        pet.polymorphic = true;
+        if (mag) pet.mods.arm(ModEffect::PolymorphEffectPct, mag);
+        Combatant foe = pet;
+        foe.polymorphic = false;
+        Combat c;
+        c.begin(pet, foe, {Combat::Stakes::Safe, 1});
+        for (int cast = 0; cast < casts; c.step()) cast += c.playerTurnNext();
+        return c.player().powerMultPct;
+    };
+    CHECK(powerAfter(2, 1) - powerAfter(0, 1) == 2 * kLevelPowerPctPerPoint);
+    CHECK(powerAfter(2, 4) == powerAfter(2, 1));
 }
 
 // The content actually wires up: a real metamorphic pet, built through the real factory,

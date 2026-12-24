@@ -5,6 +5,8 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include "core/ui/duel_card.h"
+
 // --- 1v1 duels over LINK (core/net/pvp_link.h, core/model/pvp_battle.h) -------
 
 // Every frame type survives the wire, and a malformed one is rejected outright rather
@@ -242,6 +244,8 @@ static void hearBeacon(Game& listener, const uint8_t* senderMac, const char* tag
     std::strncpy(hello.tag, tag, sizeof(hello.tag) - 1);
     std::strncpy(hello.petName, "Paypup", sizeof(hello.petName) - 1);
     hello.stage = static_cast<uint8_t>(Stage::Process);
+    std::strncpy(hello.crewName, "RIVALS", sizeof(hello.crewName) - 1);
+    hello.team = CrewTeam::Red;
     uint8_t frame[kPeerHelloSize];
     encodePeerHello(hello, frame, sizeof(frame));
     listener.registerPeer(senderMac, frame, kPeerHelloSize);
@@ -302,6 +306,12 @@ void test_pvp_two_devices_duel_end_to_end() {
     CHECK(std::strcmp(a.combat().enemy().name, b.combat().enemy().name) == 0);
     CHECK(std::strcmp(a.combat().player().name, a.combat().enemy().name) != 0);
 
+    // The card names the rival as its own device announced it.
+    DuelCardSide local, rival;
+    a.linkPlay().sides(a, &local, &rival);
+    CHECK(std::strcmp(rival.crewName, "RIVALS") == 0 && rival.team == CrewTeam::Red);
+    CHECK(local.sprite && rival.sprite && local.sprite != rival.sprite);
+
     // Both open on the versus card, and no blow lands under it. It ends by itself or on a
     // press, which does nothing else.
     const int opening = b.combat().enemy().health + b.combat().player().health;
@@ -342,6 +352,11 @@ void test_pvp_two_devices_duel_end_to_end() {
     CHECK(b.linkPlay().phase() == PvpPhase::Result);
     // Exactly one of them won, and each was told so from its own side.
     CHECK(a.linkPlay().session()->won != b.linkPlay().session()->won);
+
+    // It goes in each log as that side saw it.
+    CHECK(a.log().at(0).type != b.log().at(0).type);
+    CHECK(a.log().at(0).type == (a.linkPlay().session()->won ? LogEventType::CombatWon
+                                                             : LogEventType::CombatLost));
 
     // No stakes: nothing was earned, lost, or corrupted by fighting.
     CHECK(a.operatorRecord().bits == bitsBefore);
@@ -540,6 +555,29 @@ void test_pvp_unanswered_challenge_times_out() {
     a.tick(t += kPvpInviteTimeoutMs + 1);
     CHECK(a.linkPlay().phase() == PvpPhase::Idle);
     CHECK(std::strcmp(a.linkPlay().status(), "NO ANSWER") == 0);
+}
+
+// A challenge from a build with a creature this one lacks is turned down with that reason,
+// not left ringing until it times out.
+void test_pvp_unknown_creature_is_turned_down() {
+    const uint8_t macA[6] = {0x02, 0, 0, 0, 0, 0x01};
+    const uint8_t macB[6] = {0x02, 0, 0, 0, 0, 0x02};
+    Game a{StartMode::Hatched, "paypup"};
+    a.setLocalRadioMac(macA);
+    a.tick(1000);
+    enterHackerSlot(a, HackerSlotId::Link);
+    PvpFighter f;
+    CHECK(LinkPlay::fighterOf(a, &f));
+    std::strcpy(f.creatureId, "from_the_future");
+    uint8_t buf[kPvpFrameCap];
+    size_t n = encodePvpInvite(77, f, 1, {}, buf, sizeof(buf));
+    a.linkPlay().onFrame(a, macB, buf, n);
+    CHECK(a.linkPlay().phase() == PvpPhase::Idle);
+    uint8_t mac[6];
+    CHECK(a.linkPlay().takeOut(mac, buf, sizeof(buf), &n));
+    PvpFrame reply;
+    CHECK(decodePvpFrame(buf, n, &reply) && reply.type == PvpFrameType::Decline &&
+          reply.reason == PvpDeclineReason::Mismatch);
 }
 
 // A session is a run: it opens with its first phase, a new phase restarts its clock, and
