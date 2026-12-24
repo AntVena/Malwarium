@@ -13,8 +13,8 @@
 // home canvas and the PROFILE viewer are game/hacker_screen.h. The SHOP (the Rig Shop and its
 // SERVICES board) lives in game_rigshop.cpp; MERGE HUB's own L2 screen in game_merge.cpp (this face
 // only sells the hub itself: the recipes cooked in it are won off a Decryptogram), and CREW's
-// (enlist + home network) in game_crew.cpp. PEERS (met operators) lives in game_peers.cpp and LINK
-// (1v1 duels) in game_pvp.cpp; SCAN renders the inaccessible marker and B is inert.
+// (enlist + home network) in game_crew.cpp. PEERS (met operators) and LINK (duels) are in
+// game_link.cpp; SCAN renders the inaccessible marker and B is inert.
 //
 
 namespace mal {

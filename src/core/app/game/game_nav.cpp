@@ -53,7 +53,7 @@ void Game::onButton(const ButtonEvent& ev) {
     // anything below. A device left on guard has usually been quiet long enough to owe a digest.
     if (ev.chordAC && homeFlagBannerUp() && face_ != Face::Hacker &&
         (nav_ == Nav::Idle || nav_ == Nav::Cursor)) {
-        openLinkScreen(homeFlag_->holder);
+        openLinkScreen(linkPlay_.homeFlag()->holder);
         return;
     }
     // The first press after a long quiet reports what happened meanwhile, and is spent

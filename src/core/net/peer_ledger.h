@@ -5,7 +5,7 @@
 // A missing file is not an error: the index starts empty and every mutator still
 // works, so a device with no SD card degrades to a session-only roster instead of
 // failing. Fed by decoded HELLO beacons (peer_link.h) via Game::registerPeer; read
-// by the Hacker-face PEERS screen (game_peers.cpp).
+// by the Hacker-face PEERS screen (game_link.cpp).
 //
 // DEVICE-level, not pet-level: a met operator outlives any one pet, like the
 // HackerTag and the earned Titles, so this file is never cleared by a hatch, a

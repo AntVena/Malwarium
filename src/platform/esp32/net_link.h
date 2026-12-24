@@ -217,7 +217,7 @@ private:
         uint8_t mac[6];
         uint8_t buf[kPvpFrameCap];
         size_t len = 0;
-        while (game_->takePvpOut(mac, buf, sizeof(buf), &len)) {
+        while (game_->linkPlay().takeOut(mac, buf, sizeof(buf), &len)) {
             esp_now_peer_info_t peer = {};
             std::memcpy(peer.peer_addr, mac, ESP_NOW_ETH_ALEN);
             peer.channel = PEER_LINK_CHANNEL;
@@ -247,11 +247,12 @@ private:
             Serial.printf("[pvp] rx type=%u len=%u from %02X:%02X\n",
                           static_cast<unsigned>(r.len > 5 ? r.buf[5] : 0),
                           static_cast<unsigned>(r.len), r.mac[4], r.mac[5]);
-            game_->onPvpFrame(r.mac, r.buf, r.len);
+            game_->linkPlay().onFrame(*game_, r.mac, r.buf, r.len);
         }
         // One line per transition, so a stalled handshake says which stage it died at
         // rather than going quiet.
-        const uint8_t phase = static_cast<uint8_t>(game_->pvpPhase());
+        const PvpSession* duel = game_->linkPlay().session();
+        const uint8_t phase = static_cast<uint8_t>(game_->linkPlay().phase());
         if (phase != lastPhase_) {
             static const char* kNames[] = {"idle", "inviting", "invited",
                                            "arming", "caught", "fighting", "result"};
@@ -259,7 +260,7 @@ private:
                               static_cast<size_t>(PvpPhase::Result) + 1,
                           "one name per PvpPhase");
             Serial.printf("[pvp] phase %s -> %s (host=%d)\n", kNames[lastPhase_],
-                          kNames[phase], game_->pvpLocalIsHost() ? 1 : 0);
+                          kNames[phase], duel && duel->host ? 1 : 0);
             lastPhase_ = phase;
         }
     }

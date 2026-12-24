@@ -2,13 +2,13 @@
 //
 // The challengeable operators in range, or, while a duel session is open, that session's
 // state: a challenge out, one in, the seed being agreed, the verdict. The screen holds
-// its cursor. The session, the frames and why the last one ended are the game's, reached
-// through LinkHost, because a session runs whatever screen is up.
+// its cursor. The session, the frames and why the last one ended are LinkPlay's, because a
+// session runs whatever screen is up.
 #pragma once
 
 #include <cstdint>
 
-#include "core/app/game/screen_host.h"
+#include "core/app/game/link_play.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -16,33 +16,16 @@ namespace mal {
 class Framebuffer;
 struct PeerRow;
 struct PvpSession;
-struct DuelCardSide;
-enum class DuelVerdict : uint8_t;
 
 // What LINK needs from the game. Game implements it; a test can too.
-class LinkHost : public virtual ScreenHost {
+class LinkHost : public LinkPlayHost {
 public:
     // Every known operator, live first (PeersHost's list): LINK offers the live ones.
     virtual int peerRows(PeerRow* rows, int max) const = 0;
     virtual bool linkAmbientStarved() const = 0;
-    // The open session, or null between sessions; and why the last one ended (empty when
-    // it did not end early).
-    virtual const PvpSession* pvpSession() const = 0;
-    virtual const char* pvpStatusText() const = 0;
-    // A finished duel, for the verdict card.
-    virtual void duelSides(DuelCardSide* local, DuelCardSide* rival) const = 0;
-    virtual DuelVerdict duelVerdict() const = 0;
-    // The handshake CTF (game_flag.cpp): seconds left on a flag this device holds (0 =
-    // none), and whether B on a live peer challenges for its flag rather than a friendly
-    // duel. `bssid` may be null.
-    virtual uint32_t heldFlagSecs() const = 0;
-    virtual bool peerFlagOpen(uint64_t key, uint64_t* bssid) const = 0;
-
-    virtual bool pvpChallenge(uint64_t key) = 0;
-    virtual void pvpAcceptChallenge() = 0;
-    virtual void pvpDeclineChallenge() = 0;
-    virtual void pvpCancel() = 0;
-    virtual void dismissPvpVerdict() = 0;   // a press on it: finish the card, or the list
+    // Duels and the flag: the open session, the verdict and what B on a row would start.
+    virtual LinkPlay& linkPlay() = 0;
+    virtual const LinkPlay& linkPlay() const = 0;
 
 protected:
     ~LinkHost() = default;

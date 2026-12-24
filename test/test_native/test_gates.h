@@ -450,6 +450,16 @@ inline void enterArchSale(Game& g, const char* creatureId) {
     CHECK(false);                                 // not on the counter
 }
 
+// The operators in range, as LINK lists them: up to `max` of their keys, and how many there are.
+inline int liveKeys(const Game& g, uint64_t* keys, int max) {
+    PeerRow rows[kPeerVisibleCap];
+    const int n = g.peerRows(rows, kPeerVisibleCap);
+    int live = 0;
+    for (; live < n && rows[live].live; ++live)
+        if (live < max) keys[live] = rows[live].key;
+    return live;
+}
+
 // Commit ARCH's NEW EGG row: the top row of the picker, its confirm, and Confirm.
 // Leaves the game wherever the hatch put it: line-select, or straight at a laid egg.
 inline void enterArchNewEgg(Game& g) {

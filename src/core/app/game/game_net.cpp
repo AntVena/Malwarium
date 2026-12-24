@@ -154,7 +154,7 @@ void Game::setApEnabled(bool on) {
 
 bool Game::registerNetwork(const uint8_t* bssid, const char* ssid) {
     const NetworkHeard heard = air_.hearNetwork(bssid, ssid, nowMs_);
-    if (flag_ && flag_->bssid == packBssid(bssid)) flag_->seenThisSweep = true;
+    linkPlay_.networkHeard(packBssid(bssid));
     // An egg can't explore, so a network coming into range is the only thing it hears that
     // speeds its hatch. Once per arrival, not once per sweep.
     if (heard.arrived) accelerateEggHatch(kBootHatchNetworkAccelMs);
@@ -199,13 +199,13 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     // known network (walking home past the same AP) never re-credits. At the ledger
     // cap the oldest BSSID rotates out (handshake_ledger.h), so a long walk keeps
     // crediting fresh captures instead of going dead.
-    const bool opensFlag = air_.capture().armed() && !flag_;
+    const bool opensFlag = air_.capture().armed() && !linkPlay_.flag();
     air_.capture().noteHandshake(nowMs_);
     const uint64_t key = packBssid(bssid);
     if (!air_.handshakes().insert(key)) return false;  // already credited this AP
-    // The SHAKE waits for the flag to bank (game_flag.cpp). The ledger entry does not,
+    // The SHAKE waits for the flag to bank (LinkPlay). The ledger entry does not,
     // so a flag lost in a duel can never be captured again for credit.
-    if (opensFlag) openFlag(key, FlagSource::Capture);
+    if (opensFlag) linkPlay_.openFlag(*this, key, FlagSource::Capture);
     else ++player_.op.cant.handshakesSeen;
     // A new captured handshake is rarer and harder to earn, so it pays a richer
     // Sealed Cache than the plain-discovery reward above (no Common tier).

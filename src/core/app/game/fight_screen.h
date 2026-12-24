@@ -22,8 +22,7 @@
 namespace mal {
 
 class Framebuffer;
-struct DuelCardSide;
-struct PvpSession;
+class LinkPlay;
 struct ShiboleetMeeting;
 
 // What the Combat screen needs from the game. Game implements it; a test can too.
@@ -32,10 +31,7 @@ public:
     virtual const Fight& fight() const = 0;
     // The run the screen drives: its Exploit picker, its flee, its hit clock.
     virtual Fight& liveFight() = 0;
-    // In a duel the guest's own pet sits in Combat's enemy_ seat.
-    virtual bool combatLocalIsEnemySide() const = 0;
-    virtual const PvpSession* pvpSession() const = 0;
-    virtual void duelSides(DuelCardSide* local, DuelCardSide* rival) const = 0;
+    virtual const LinkPlay& linkPlay() const = 0;   // the duel being fought, if it is one
     // Whether the beaten rival dissolves, and which of its moves it could teach.
     virtual bool combatOutroEligible() const = 0;
     virtual uint32_t rivalTeachableMoveMask() const = 0;

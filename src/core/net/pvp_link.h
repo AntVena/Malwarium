@@ -3,7 +3,7 @@
 // PURE + HOST-TESTABLE, like peer_link.h: this is only the encode/decode of the bytes
 // two Malwariums exchange to agree on a fight. The radio that carries them is the
 // device tier (platform/esp32/net_link.h, ESP-NOW unicast); the session state machine
-// that drives them is Game (game_pvp.cpp); the fight they describe is built by
+// that drives them is LinkPlay (link_play.h); the fight they describe is built by
 // core/model/pvp_battle.h. None of those is needed to test this file, and it pulls in
 // no Arduino/ESP-IDF header.
 //

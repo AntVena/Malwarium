@@ -2,11 +2,11 @@
 
 #include <algorithm>
 
+#include "core/app/game/link_play.h"
 #include "core/content/registry.h"
 #include "core/render/camo.h"
 #include "core/render/canvas.h"   // kCombatAnimMs: the stage clock
 #include "core/render/sprite.h"
-#include "core/model/pvp_session.h"
 #include "core/model/shiboleet_meeting.h"
 #include "core/ui/combat_screen.h"
 #include "core/ui/duel_card.h"
@@ -43,7 +43,7 @@ void onExploitPicker(FightScreenHost& host, Combat& combat, Button button) {
 void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
     Fight& fight = host.liveFight();
     if (fight.introLeft > 0) {
-        const PvpSession* s = host.pvpSession();
+        const PvpSession* s = host.linkPlay().session();
         if (!s || !s->caught() || kDuelIntroSteps - fight.introLeft >= kDuelIntroCaughtSteps)
             endIntro(host);
         return;
@@ -55,7 +55,7 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
         return;
     }
     // A linked duel is running the SAME fight on two devices with no turn-by-turn
-    // traffic (game_pvp.cpp), so anything that pauses or ends this copy of it would
+    // traffic (link_play.h), so anything that pauses or ends this copy of it would
     // desync the pair: the Exploit picker stops the clock for a human, and fleeing ends
     // a fight the opponent is still playing. Both are inert for the duration.
     // beginPvpBattle grants zero Exploit uses, and this blocks the input side.
@@ -138,7 +138,7 @@ bool FightScreen::tick(FightScreenHost& host, uint32_t nowMs) {
 // per repaint.
 void FightScreen::stepCamo(const FightScreenHost& host) {
     const Combat& combat = host.fight().combat;
-    const bool flip = host.combatLocalIsEnemySide();
+    const bool flip = host.linkPlay().localIsEnemySide();
     const Combatant& self = flip ? combat.enemy() : combat.player();
     const Combatant& rival = flip ? combat.player() : combat.enemy();
     const SpriteData* wear =
@@ -165,10 +165,10 @@ void FightScreen::stepCamo(const FightScreenHost& host) {
 // --- Draw ----------------------------------------------------------------------
 
 void FightScreen::drawIntro(Framebuffer& fb, const FightScreenHost& host) const {
-    const PvpSession* s = host.pvpSession();
+    const PvpSession* s = host.linkPlay().session();
     if (!s) return;
     DuelIntroView v;
-    host.duelSides(&v.local, &v.rival);
+    host.linkPlay().sides(host, &v.local, &v.rival);
     v.level = std::max(s->local.level, s->remote.level);
     v.flag = s->staked();
     v.caught = s->caught();
@@ -196,7 +196,7 @@ void FightScreen::draw(Framebuffer& fb, const FightScreenHost& host) const {
     CombatSides sides;
     if (duel) {
         sides.localLabel = "YOU";
-        sides.localIsEnemySide = host.combatLocalIsEnemySide();
+        sides.localIsEnemySide = host.linkPlay().localIsEnemySide();
     }
     if (host.fight().petVersusPet()) sides.rivalLabel = "RIVAL";
     sides.canRun = !host.fight().petVersusPet();

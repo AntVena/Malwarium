@@ -120,10 +120,7 @@ bool Game::tickModelClocks(uint32_t nowMs) {
     }
     tickAchievementBanner();
 
-    // Duel session upkeep (game_pvp.cpp): repeat whatever frame is holding the
-    // handshake open, and time an unanswered one out. A no-op whenever no duel is in
-    // flight, which is nearly always.
-    pvpTick();
+    linkPlay_.tickDuel(*this);
 
     // Decay the pet clock by the real elapsed time (event-driven, fractional
     // accumulation is carried in the model). The raising loop now owns Hunger.
@@ -157,8 +154,7 @@ bool Game::tickModelClocks(uint32_t nowMs) {
     // Audit-capture policy: expire the hot-broadcast window and
     // clear the re-arm cooldown on schedule (runtime-only timing; no radio here).
     air_.capture().tick(nowMs_);
-    homeWatchTick();
-    flagTick();   // game_flag.cpp: bank a flag whose window just closed
+    linkPlay_.tickFlags(*this);   // after the capture, whose window closing banks a flag
     return changed;
 }
 
@@ -245,7 +241,7 @@ void Game::stepCombatBeat() {
     // A flag duel too: the holder never asked for it and may not be looking, and the flag
     // cannot bank until it closes.
     const bool handsOff = (walk_.active && fight_.againstTheWorld()) ||
-                          (fight_.isDuel() && pvp_->staked());
+                          (fight_.isDuel() && linkPlay_.session()->staked());
     if (handsOff && fight_.resultBeat >= kExploreRevealHoldBeats) finishCombat();
 }
 
@@ -567,7 +563,7 @@ bool Game::tickIdleDefocus(uint32_t nowMs) {
     // The long budget (kRadioScreenDefocusMs) is for a screen that lingers, and for as
     // long as a duel or an update job has this device on the air: the panel must stay up
     // to report what the radio is doing for the operator.
-    const bool lingers = idle == MenuIdle::Lingers || pvpSessionLive() || netConnectWanted();
+    const bool lingers = idle == MenuIdle::Lingers || linkPlay_.live() || netConnectWanted();
     const uint32_t defocusMs = lingers ? kRadioScreenDefocusMs : kAutoDefocusMs;
     if (!held && nowMs - lastInputMs_ >= defocusMs) {
         dropCursor();

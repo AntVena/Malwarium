@@ -943,7 +943,7 @@ void loop() {
     const bool beat = game->tick(millis());  // always tick (model runs while asleep)
     if (beat) dirty = true;
     const bool alertSounded = sound.takeAlertWake();
-    if (game->takeScreenWake() || alertSounded) {
+    if (game->linkPlay().takeScreenWake() || alertSounded) {
         if (noteActivity()) Serial.println("[screen] wake: alert");
         dirty = true;
     }

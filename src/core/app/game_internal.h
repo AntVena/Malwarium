@@ -54,7 +54,7 @@ Game::HoldTarget Game::screenHold() {
 const char* backupDriveAchievement(Combatant::BackupUse used, Combat::Outcome outcome);
 
 // The Sealed Cache a new handshake capture drops, and the one a flag held for its whole
-// window adds. `roll` is 0..99. Defined in game_net.cpp; game_flag.cpp also rolls it.
+// window adds. `roll` is 0..99. Defined in game_net.cpp; game_link.cpp also rolls it.
 const char* rollHandshakeCaptureCacheId(int roll);
 
 // Combat-stat labels ---------------------------------------------

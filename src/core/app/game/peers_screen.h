@@ -2,7 +2,7 @@
 //
 // The operators this device has met: the live radio snapshot merged over the SD roster,
 // live ones first. The screen holds its cursor and reports; the meetings themselves are
-// the game's (game_peers.cpp), read through PeersHost. B is unbound here: what a
+// the game's (game_link.cpp), read through PeersHost. B is unbound here: what a
 // selected peer would enable lives on the LINK slot.
 #pragma once
 

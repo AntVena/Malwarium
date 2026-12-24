@@ -820,9 +820,8 @@ struct FightScreenProbe : FightScreenHost, ScreenHostProbe {
     int turns = 0, finishes = 0, turnSounds = 0;
     const Fight& fight() const override { return run; }
     Fight& liveFight() override { return run; }
-    bool combatLocalIsEnemySide() const override { return false; }
-    const PvpSession* pvpSession() const override { return nullptr; }
-    void duelSides(DuelCardSide*, DuelCardSide*) const override {}
+    LinkPlay noDuel;
+    const LinkPlay& linkPlay() const override { return noDuel; }
     bool combatOutroEligible() const override { return false; }
     uint32_t rivalTeachableMoveMask() const override { return 0; }
     SceneId stageScene() const override { return SceneId{}; }

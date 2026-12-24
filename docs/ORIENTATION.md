@@ -356,7 +356,7 @@ job drawn in above them for as long as it holds the radio.
 as `.pcap` on SD for off-device cracking. A fresh capture is hot and broadcasting briefly, then
 goes quiet, and toggling audit off seals it and starts a re-arm cooldown.
 
-**A hot capture is a FLAG, and the contest for it is a hot potato** (`game_flag.cpp`). A new capture
+**A hot capture is a FLAG, and the contest for it is a hot potato** (`link_play.h`). A new capture
 opens a flag on its BSSID and goes Hot. With LINK on, Hot parks the radio on LINK (stepping off
 every `kFlagSweepMs` for a sweep), and the HELLO carries `H(bssid ‖ nonce)` and the nonce, never the
 BSSID itself. A nearby pet with capture on and no flag of its own hashes its own live scan with that

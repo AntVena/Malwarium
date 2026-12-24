@@ -207,7 +207,7 @@ void Game::finishCombat() {
     // Each caller settles its own fight and returns to where it was opened. Only a wild
     // and a Sim fight go through applyCombatResult.
     switch (fight_.caller) {
-        case FightCaller::Duel: finishPvpBattle(); return;
+        case FightCaller::Duel: finishDuel(); return;
         case FightCaller::Boss: finishBossRound(); return;
         case FightCaller::Tourney: finishTourneyMatch(); return;
         case FightCaller::Wild:

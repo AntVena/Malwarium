@@ -1,4 +1,4 @@
-// test_flag.cpp: native gates for the handshake CTF (game_flag.cpp, core/net/flag_wire.h).
+// test_flag.cpp: native gates for the handshake CTF (link_play.h, core/net/flag_wire.h).
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these.
@@ -31,8 +31,8 @@ void relay(Game& from, const uint8_t* fromMac, Game& to, const uint8_t* toMac) {
     uint8_t mac[6];
     uint8_t buf[kPvpFrameCap];
     size_t len = 0;
-    while (from.takePvpOut(mac, buf, sizeof(buf), &len))
-        if (std::memcmp(mac, toMac, 6) == 0) to.onPvpFrame(fromMac, buf, len);
+    while (from.linkPlay().takeOut(mac, buf, sizeof(buf), &len))
+        if (std::memcmp(mac, toMac, 6) == 0) to.linkPlay().onFrame(to, fromMac, buf, len);
 }
 
 // `listener` hears `sender`'s own HELLO, flag included.
@@ -95,11 +95,11 @@ void test_flag_wire_round_trip() {
 void test_flag_held_window_pays_the_bonus() {
     Game g{StartMode::Hatched, "paypup"};
     captureFlag(g, 1000);
-    CHECK(g.flagRun() && g.operatorRecord().cant.handshakesSeen == 0);
-    CHECK(g.heldFlagSecs() > 0);
+    CHECK(g.linkPlay().flag() && g.operatorRecord().cant.handshakesSeen == 0);
+    CHECK(g.linkPlay().heldFlagSecs(g) > 0);
     const int caches = sealedCaches(g);
     g.tick(1000 + kAuditHotBroadcastMs + 1);
-    CHECK(!g.flagRun());
+    CHECK(!g.linkPlay().flag());
     CHECK(g.operatorRecord().cant.handshakesSeen == 1);
     CHECK(sealedCaches(g) == caches + 1);
 }
@@ -112,7 +112,7 @@ void test_flag_banks_early_without_the_bonus() {
         const int caches = sealedCaches(g);
         g.setAuditCaptureEnabled(false);
         g.tick(2000);
-        CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 1 &&
+        CHECK(!g.linkPlay().flag() && g.operatorRecord().cant.handshakesSeen == 1 &&
               sealedCaches(g) == caches);
     }
     {
@@ -123,11 +123,11 @@ void test_flag_banks_early_without_the_bonus() {
         g.noteScanSweepDone();                   // seen: no miss
         g.noteScanSweepDone();                   // one miss
         g.tick(2000);
-        CHECK(g.flagRun());
+        CHECK(g.linkPlay().flag());
         g.airwaves().networks().clearSweepAsk();                // a failed sweep proves nothing
         g.noteScanSweepDone();                   // the second miss in a row
         g.tick(3000);
-        CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 1 &&
+        CHECK(!g.linkPlay().flag() && g.operatorRecord().cant.handshakesSeen == 1 &&
               sealedCaches(g) == caches);
     }
 }
@@ -144,40 +144,40 @@ void test_flag_challenge_needs_capture_scan_and_no_lock() {
     hearHello(b, a, kMacA);
     const uint64_t keyA = packPeerKey(kMacA);
 
-    CHECK(!b.peerFlagOpen(keyA, nullptr));           // capture off
+    CHECK(!b.linkPlay().peerFlagOpen(b, keyA, nullptr));           // capture off
     b.setAuditCaptureEnabled(true);
-    CHECK(!b.peerFlagOpen(keyA, nullptr));           // kAp not in its scan
+    CHECK(!b.linkPlay().peerFlagOpen(b, keyA, nullptr));           // kAp not in its scan
     b.registerNetwork(kAp, "HOMENET");
     uint64_t bssid = 0;
-    CHECK(b.peerFlagOpen(keyA, &bssid) && bssid == apKey());
+    CHECK(b.linkPlay().peerFlagOpen(b, keyA, &bssid) && bssid == apKey());
     b.liveOperator().cant.lockFlag(apKey(), 1000, b.lifetimeUptimeMs());
-    CHECK(!b.peerFlagOpen(keyA, nullptr));           // locked out
+    CHECK(!b.linkPlay().peerFlagOpen(b, keyA, nullptr));           // locked out
 }
 
 // B has challenged A for its flag and A has answered: B knows the fight, A has not heard
 // START yet, so nothing is decided on its side.
 void chaseToStart(Game& a, Game& b) {
-    CHECK(b.pvpChallenge(packPeerKey(kMacA)));
-    CHECK(b.pvpSession()->staked());
+    CHECK(b.linkPlay().challenge(b, packPeerKey(kMacA)));
+    CHECK(b.linkPlay().session()->staked());
     relay(b, kMacB, a, kMacA);
-    CHECK(a.pvpPhase() == PvpPhase::Arming);         // no prompt: it answered by itself
+    CHECK(a.linkPlay().phase() == PvpPhase::Arming);         // no prompt: it answered by itself
     a.onButton(press(Button::C));
-    CHECK(a.pvpPhase() == PvpPhase::Arming);
+    CHECK(a.linkPlay().phase() == PvpPhase::Arming);
     relay(a, kMacA, b, kMacB);
-    CHECK(b.pvpPhase() == PvpPhase::Arming);
+    CHECK(b.linkPlay().phase() == PvpPhase::Arming);
     b.onButton(press(Button::C));                    // it knows who wins: no way out now
-    CHECK(b.pvpPhase() == PvpPhase::Arming);
+    CHECK(b.linkPlay().phase() == PvpPhase::Arming);
 }
 
 // START lands on A and its fight opens on CAUGHT!, which the press it interrupted cannot skip.
 void catchA(Game& a, Game& b, uint32_t& t) {
     relay(b, kMacB, a, kMacA);
-    CHECK(a.pvpFighting() && a.fight().introLeft == kDuelIntroSteps);
+    CHECK(a.linkPlay().fighting() && a.fight().introLeft == kDuelIntroSteps);
     a.onButton(press(Button::C));                    // not a choice
     CHECK(a.fight().introLeft == kDuelIntroSteps);
     for (int i = 0; i <= kDuelIntroCaughtSteps; ++i) a.tick(t += kCombatAnimMs);
     a.onButton(press(Button::A));
-    CHECK(a.pvpFighting() && a.fight().introLeft == 0);
+    CHECK(a.linkPlay().fighting() && a.fight().introLeft == 0);
 }
 
 void playOut(Game& g) {
@@ -209,25 +209,26 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         Chase c(challengerWins);
         chaseToStart(c.a, c.b);
         catchA(c.a, c.b, c.t);
-        CHECK(!c.b.pvpFighting());
+        CHECK(!c.b.linkPlay().fighting());
         relay(c.a, kMacA, c.b, kMacB);
-        CHECK(c.b.pvpFighting());
+        CHECK(c.b.linkPlay().fighting());
         playOut(c.a);
         playOut(c.b);
-        CHECK(c.a.pvpPhase() == PvpPhase::Result && c.b.pvpPhase() == PvpPhase::Result);
-        CHECK(c.b.pvpSession()->won == challengerWins);
-        CHECK(c.a.pvpSession()->won != challengerWins);
+        CHECK(c.a.linkPlay().phase() == PvpPhase::Result);
+        CHECK(c.b.linkPlay().phase() == PvpPhase::Result);
+        CHECK(c.b.linkPlay().session()->won == challengerWins);
+        CHECK(c.a.linkPlay().session()->won != challengerWins);
         // Each side is told its own half, whichever of them hosts the fight.
-        CHECK(c.b.duelVerdict() ==
+        CHECK(c.b.linkPlay().verdict() ==
               (challengerWins ? DuelVerdict::FlagTaken : DuelVerdict::FlagMissed));
-        CHECK(c.a.duelVerdict() ==
+        CHECK(c.a.linkPlay().verdict() ==
               (challengerWins ? DuelVerdict::FlagLost : DuelVerdict::FlagDefended));
 
         Game& winner = challengerWins ? c.b : c.a;
         Game& loser = challengerWins ? c.a : c.b;
-        CHECK(winner.flagRun() && winner.flagRun()->bssid == apKey());
+        CHECK(winner.linkPlay().flag() && winner.linkPlay().flag()->bssid == apKey());
         CHECK(winner.airwaves().capture().broadcasting());
-        CHECK(!loser.flagRun() && !loser.airwaves().capture().broadcasting());
+        CHECK(!loser.linkPlay().flag() && !loser.airwaves().capture().broadcasting());
         CHECK(loser.operatorRecord().cant.flagLocked(apKey(), loser.lifetimeUptimeMs()));
         CHECK(c.a.operatorRecord().cant.handshakesSeen == 0 &&
               c.b.operatorRecord().cant.handshakesSeen == 0);
@@ -246,15 +247,15 @@ void test_flag_holder_is_caught_mid_fight_and_resumes() {
     const auto face = a.face();
     const int health = a.combat().enemy().health;
     const std::string enemy = a.combat().enemy().name;
-    CHECK(nav == Game::Nav::Combat && !a.pvpSession());
+    CHECK(nav == Game::Nav::Combat && !a.linkPlay().session());
 
     chaseToStart(a, c.b);
     catchA(a, c.b, c.t);
     CHECK(enemy != a.combat().enemy().name);
-    while (a.pvpFighting()) a.tick(c.t += kHeartbeatMs);
-    CHECK(a.pvpPhase() == PvpPhase::Result && a.linkScreenOpen());
+    while (a.linkPlay().fighting()) a.tick(c.t += kHeartbeatMs);
+    CHECK(a.linkPlay().phase() == PvpPhase::Result && a.linkScreenOpen());
     a.tick(c.t += kFlagVerdictHoldMs);
-    CHECK(!a.pvpSession());
+    CHECK(!a.linkPlay().session());
     CHECK(a.nav() == nav && a.face() == face);
     CHECK(enemy == a.combat().enemy().name && a.combat().enemy().health == health);
 }
@@ -267,25 +268,25 @@ void test_flag_is_never_duplicated() {
         Chase c(true);
         chaseToStart(c.a, c.b);
         c.b.tick(c.t += kPvpInviteTimeoutMs + 1);    // START never arrives at all
-        CHECK(!c.b.pvpSession() && !c.b.flagRun() && c.a.flagRun());
+        CHECK(!c.b.linkPlay().session() && !c.b.linkPlay().flag() && c.a.linkPlay().flag());
     }
     {
         Chase c(true);
         chaseToStart(c.a, c.b);
         relay(c.b, kMacB, c.a, kMacA);
-        CHECK(!c.a.flagRun());
-        CHECK(!c.b.flagRun() && !c.b.pvpFighting()); // STARTED still in the air
+        CHECK(!c.a.linkPlay().flag());
+        CHECK(!c.b.linkPlay().flag() && !c.b.linkPlay().fighting()); // STARTED still in the air
         Game rebooted(StartMode::Hatched, "paypup", &c.storeA);
-        CHECK(!rebooted.flagRun());
+        CHECK(!rebooted.linkPlay().flag());
         CHECK(rebooted.operatorRecord().cant.flagLocked(apKey(), rebooted.lifetimeUptimeMs()));
         // A lost STARTED is asked for again.
         uint8_t mac[6], buf[kPvpFrameCap];
         size_t len = 0;
-        while (c.a.takePvpOut(mac, buf, sizeof(buf), &len)) {}
+        while (c.a.linkPlay().takeOut(mac, buf, sizeof(buf), &len)) {}
         c.b.tick(c.t += kPvpRetryMs);
         relay(c.b, kMacB, c.a, kMacA);
         relay(c.a, kMacA, c.b, kMacB);
-        CHECK(c.b.pvpFighting());
+        CHECK(c.b.linkPlay().fighting());
     }
 }
 
@@ -296,11 +297,11 @@ void test_pvp_bye_mid_fight_plays_out() {
     relay(c.b, kMacB, c.a, kMacA);
     relay(c.a, kMacA, c.b, kMacB);
     uint8_t buf[kPvpFrameCap];
-    const size_t n = encodePvpBye(c.b.pvpSession()->id, buf, sizeof(buf));
-    c.b.onPvpFrame(kMacA, buf, n);
-    CHECK(c.b.pvpFighting());
+    const size_t n = encodePvpBye(c.b.linkPlay().session()->id, buf, sizeof(buf));
+    c.b.linkPlay().onFrame(c.b, kMacA, buf, n);
+    CHECK(c.b.linkPlay().fighting());
     playOut(c.b);
-    CHECK(c.b.pvpPhase() == PvpPhase::Result && c.b.flagRun());
+    CHECK(c.b.linkPlay().phase() == PvpPhase::Result && c.b.linkPlay().flag());
 }
 
 // A screen the fight cannot cut into delays only the holder's view of it: the chaser fights
@@ -312,18 +313,18 @@ void test_flag_fight_queues_behind_a_modal() {
     CHECK(c.a.nav() == Game::Nav::ModalLockout);
     chaseToStart(c.a, c.b);
     relay(c.b, kMacB, c.a, kMacA);
-    CHECK(c.a.nav() == Game::Nav::ModalLockout && c.a.pvpPhase() == PvpPhase::Caught);
-    CHECK(!c.a.flagRun());                           // settled already
+    CHECK(c.a.nav() == Game::Nav::ModalLockout && c.a.linkPlay().phase() == PvpPhase::Caught);
+    CHECK(!c.a.linkPlay().flag());                           // settled already
     relay(c.a, kMacA, c.b, kMacB);
     playOut(c.b);
-    CHECK(c.b.flagRun());
+    CHECK(c.b.linkPlay().flag());
 
     c.a.tick(c.t += kLockoutDurationMs + 2 * kHeartbeatMs);
-    for (int i = 0; i < 4 && !c.a.pvpFighting(); ++i) c.a.tick(c.t += kHeartbeatMs);
-    CHECK(c.a.pvpFighting());
+    for (int i = 0; i < 4 && !c.a.linkPlay().fighting(); ++i) c.a.tick(c.t += kHeartbeatMs);
+    CHECK(c.a.linkPlay().fighting());
     for (int i = 0; i < kDuelIntroSteps; ++i) c.a.tick(c.t += kCombatAnimMs);
     playOut(c.a);
-    CHECK(c.a.pvpPhase() == PvpPhase::Result && !c.a.pvpSession()->won);
+    CHECK(c.a.linkPlay().phase() == PvpPhase::Result && !c.a.linkPlay().session()->won);
 }
 
 // RESPONSIVE costs a short silent listen every period, wakes for a flag on the home network
@@ -354,22 +355,23 @@ void test_responsive_link_guards_the_home_network() {
     b.tick(t);
     hearHello(b, a, kMacA);
     b.tick(t += 100);
-    CHECK(!b.homeFlag() && !b.linkWanted());         // somebody else's network
+    CHECK(!b.linkPlay().homeFlag() && !b.linkWanted());         // somebody else's network
 
     b.setHomeNetwork(apKey(), "HOMENET");
     b.tick(t += 100);
-    CHECK(b.homeFlag() && b.homeFlag()->holder == packPeerKey(kMacA));
+    CHECK(b.linkPlay().homeFlag() && b.linkPlay().homeFlag()->holder == packPeerKey(kMacA));
     CHECK(b.linkWanted());                           // awake: it can be seen now
     CHECK(!b.airwaves().capture().enabled() && !b.settingsRecord().netScan);
-    CHECK(b.takeScreenWake() && !b.takeScreenWake());   // sound is off, and it still wakes
+    // sound is off, and it still wakes
+    CHECK(b.linkPlay().takeScreenWake() && !b.linkPlay().takeScreenWake());
     b.onButton(chordAC());                           // the alert's own way in
     CHECK(b.linkScreenOpen());
     b.onButton(press(Button::B));
-    CHECK(b.pvpSession() && b.pvpSession()->staked());
-    b.pvpCancel();
+    CHECK(b.linkPlay().session() && b.linkPlay().session()->staked());
+    b.linkPlay().cancel(b);
 
     b.tick(t += kAuditHotBroadcastMs);
-    CHECK(!b.homeFlag());                            // the window closed on it
+    CHECK(!b.linkPlay().homeFlag());                            // the window closed on it
     b.tick(t += kLinkWatchAwakeMs / 2);
     CHECK(b.linkWanted());
     b.tick(t += kLinkWatchAwakeMs);
@@ -399,13 +401,13 @@ void test_flag_challenge_with_a_bad_proof_is_declined() {
     Game b{StartMode::Hatched, "pingcub"};
     stageContest(a, b, 1000);
     PvpFighter f;
-    b.buildPvpFighter(&f);
+    LinkPlay::fighterOf(b, &f);
     uint8_t buf[kPvpFrameCap];
-    const uint32_t nonce = a.flagRun()->nonce;
+    const uint32_t nonce = a.linkPlay().flag()->nonce;
     const size_t n = encodePvpInvite(77, f, 1, {nonce, flagProof(apKey() + 1, nonce, 77)}, buf,
                                      sizeof(buf));
-    a.onPvpFrame(kMacB, buf, n);
-    CHECK(a.pvpPhase() == PvpPhase::Idle);
+    a.linkPlay().onFrame(a, kMacB, buf, n);
+    CHECK(a.linkPlay().phase() == PvpPhase::Idle);
 }
 
 // Each way to do well at the CTF moves its own tally and no other, and v81 keeps them.
@@ -427,7 +429,7 @@ void test_flag_tallies_count_and_persist() {
         Game g(StartMode::Hatched, "paypup", &store);
         captureFlag(g, 1000);
         g.tick(1000 + kAuditHotBroadcastMs + kHeartbeatMs);
-        CHECK(!g.flagRun() && g.operatorRecord().tallies.flagsHeld == 1);
+        CHECK(!g.linkPlay().flag() && g.operatorRecord().tallies.flagsHeld == 1);
         g.tick(1000 + kAuditHotBroadcastMs + kHeartbeatMs + kAchSweepIntervalMs);
         CHECK(g.hasAchievement("FLAG_HOLD_1") && !g.hasAchievement("FLAG_HOLD_10"));
         g.liveOperator().tallies.flagsTaken = 3;
@@ -449,15 +451,15 @@ void test_save_v80_flag_and_lockouts() {
         const uint32_t now = g.lifetimeUptimeMs();
         g.liveOperator().cant.lockFlag(0x42, kFlagLockoutMs, now);
         g.tick(1000 + kSaveAutosaveMs + kHeartbeatMs);
-        CHECK(g.flagRun());
+        CHECK(g.linkPlay().flag());
     }
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(g.flagRun() && g.flagRun()->bssid == apKey());
+        CHECK(g.linkPlay().flag() && g.linkPlay().flag()->bssid == apKey());
         CHECK(g.operatorRecord().cant.flagLocked(0x42, g.lifetimeUptimeMs()));
         const int caches = sealedCaches(g);
         g.tick(1000);
-        CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 1 &&
+        CHECK(!g.linkPlay().flag() && g.operatorRecord().cant.handshakesSeen == 1 &&
               sealedCaches(g) == caches);
     }
 }
@@ -467,7 +469,7 @@ void test_save_v80_flag_and_lockouts() {
 void test_flag_does_not_outlive_a_wipe() {
     Game g{StartMode::Hatched, "paypup"};
     captureFlag(g, 1000);
-    CHECK(g.flagRun());
+    CHECK(g.linkPlay().flag());
     enterCfgTarget(g, CfgScreen::SysInfo);
     uint32_t t = 1000;
     g.onButton(press(Button::B));
@@ -477,7 +479,7 @@ void test_flag_does_not_outlive_a_wipe() {
     g.onButton(press(Button::B));
     g.tick(t += kFactoryCommitMs + kHeartbeatMs);
     g.tick(t += kHeartbeatMs);
-    CHECK(!g.flagRun() && g.operatorRecord().cant.handshakesSeen == 0);
+    CHECK(!g.linkPlay().flag() && g.operatorRecord().cant.handshakesSeen == 0);
     for (int i = 0; i < g.log().size(); ++i)
         CHECK(std::strncmp(g.log().at(i).text, "FLAG", 4) != 0);
 }
@@ -498,15 +500,15 @@ void test_flag_challenge_beats_a_crossed_friendly() {
         hearHello(holder, chaser, macChaser);
         chaser.setAuditCaptureEnabled(true);
         chaser.registerNetwork(kAp, "HOMENET");
-        CHECK(holder.pvpChallenge(packPeerKey(macChaser)));
-        CHECK(!holder.pvpSession()->staked());
-        CHECK(chaser.pvpChallenge(packPeerKey(macHolder)));
-        CHECK(chaser.pvpSession()->staked());
+        CHECK(holder.linkPlay().challenge(holder, packPeerKey(macChaser)));
+        CHECK(!holder.linkPlay().session()->staked());
+        CHECK(chaser.linkPlay().challenge(chaser, packPeerKey(macHolder)));
+        CHECK(chaser.linkPlay().session()->staked());
 
         relay(holder, macHolder, chaser, macChaser);
-        CHECK(chaser.pvpPhase() == PvpPhase::Inviting);
+        CHECK(chaser.linkPlay().phase() == PvpPhase::Inviting);
         relay(chaser, macChaser, holder, macHolder);
-        CHECK(holder.pvpSession() && holder.pvpSession()->caught());
-        CHECK(holder.pvpPhase() == PvpPhase::Arming);
+        CHECK(holder.linkPlay().session() && holder.linkPlay().session()->caught());
+        CHECK(holder.linkPlay().phase() == PvpPhase::Arming);
     }
 }

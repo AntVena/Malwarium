@@ -112,7 +112,7 @@ enum class AchSeries : uint8_t {
     // number it can honestly report is how many times the whole thing was taken.
     TourneyWins,
     PvpWins,            // lifetime LINK duels won (AchSeries::Event's FIRST_DUEL counts the meeting)
-    // The handshake CTF (game_flag.cpp), one ladder per way to do well at it.
+    // The handshake CTF (link_play.h), one ladder per way to do well at it.
     FlagsTaken,         // flags won off their holder
     FlagsDefended,      // flags kept through a duel
     FlagsHeld,          // flags held for their whole window

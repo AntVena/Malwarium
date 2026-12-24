@@ -1165,7 +1165,7 @@ void test_audit_ledgers_persist_no_recredit() {
         Game g(StartMode::Hatched, "paypup", &store);
         g.setAuditCaptureEnabled(true);
         CHECK(g.registerHandshake(shake));
-        g.tick(kAuditHotBroadcastMs + 1);         // the flag banks (game_flag.cpp)
+        g.tick(kAuditHotBroadcastMs + 1);         // the flag banks (LinkPlay)
         CHECK(g.operatorRecord().cant.handshakesSeen == 1);
         g.tick(kAuditHotBroadcastMs + kSaveAutosaveMs + kHeartbeatMs);   // flush the write
     }

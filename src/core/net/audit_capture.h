@@ -64,7 +64,7 @@ public:
     // capture while disarmed, cooling, or already hot).
     void noteHandshake(uint32_t nowMs);
 
-    // A flag won from another operator (game_flag.cpp): go Hot on a fresh window from
+    // A flag won from another operator (link_play.h): go Hot on a fresh window from
     // whatever phase this is in. A capture is not what put it there, so the arm
     // window and the cooldown do not apply.
     void takeHot(uint32_t nowMs);

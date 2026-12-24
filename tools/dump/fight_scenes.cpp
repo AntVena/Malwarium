@@ -85,14 +85,15 @@ void versusScene(Session& session) {
         both[1 - i]->buildPeerHello(&h);
         both[i]->meetPeer(packPeerKey(macs[1 - i]), h);
     }
-    (caught ? rival : game).pvpChallenge(packPeerKey(macs[caught ? 0 : 1]));
-    for (int round = 0; round < 6 && !game.pvpFighting(); ++round)
+    Game& challenger = caught ? rival : game;
+    challenger.linkPlay().challenge(challenger, packPeerKey(macs[caught ? 0 : 1]));
+    for (int round = 0; round < 6 && !game.linkPlay().fighting(); ++round)
         for (int i = 0; i < 2; ++i) {
             uint8_t to[6], buf[kPvpFrameCap];
             size_t len = 0;
-            while (both[i]->takePvpOut(to, buf, sizeof(buf), &len))
-                both[1 - i]->onPvpFrame(macs[i], buf, len);
-            both[1 - i]->pvpAcceptChallenge();
+            while (both[i]->linkPlay().takeOut(to, buf, sizeof(buf), &len))
+                both[1 - i]->linkPlay().onFrame(*both[1 - i], macs[i], buf, len);
+            both[1 - i]->linkPlay().accept(*both[1 - i]);
         }
     if (session.on("verdict")) {
         while (game.fight().introLeft > 0) session.run(1, kCombatAnimMs);

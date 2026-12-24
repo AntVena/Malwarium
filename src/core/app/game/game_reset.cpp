@@ -16,8 +16,7 @@ void Game::wipeDeviceProgress() {
     // for the record's handshake count.
     player_.op = Operator{};
     air_.handshakes().clear();
-    flag_.reset();                     // dropped unbanked: its SHAKE belonged to the old record
-    homeFlag_.reset();
+    linkPlay_.forgetFlags();
     achBanner_.clear();
     setAuditMode(AuditMode::Off);      // seals capture with the scan, per the ladder
     setApEnabled(false);

@@ -54,6 +54,7 @@
 #include "core/app/game/isolation_screen.h"
 #include "core/app/game/items_menu.h"
 #include "core/app/game/line_select_screen.h"
+#include "core/app/game/link_play.h"
 #include "core/app/game/link_screen.h"
 #include "core/app/game/lockout_screen.h"
 #include "core/app/game/loadout_screen.h"
@@ -102,8 +103,6 @@
 #include "core/model/maint_run.h"
 #include "core/model/fight.h"
 #include "core/model/gauntlet_run.h"
-#include "core/model/flag_run.h"
-#include "core/model/pvp_session.h"
 #include "core/model/tourney_run.h"
 #include "core/model/disk_decryption.h"
 #include "core/model/event_log.h"
@@ -177,7 +176,7 @@ class Game : private RigShopHost, private ItemsHost, private StatReaderHost,
              private ArcadeHost, private CrewHost, private ArenaHost,
              private MergeHost, private PeersHost, private ChaptersHost,
              private MaintHost, private ShopHost, private TipCardHost, private ArchHost,
-             private CfgHost, private LoadoutHost, private LinkHost,
+             private CfgHost, private LoadoutHost, public LinkHost,
              private StoryReaderHost, private ExplHost,
              private ExploreControlHost, private WifiHost,
              private PostEncounterHost, private AwayDigestHost,
@@ -785,7 +784,7 @@ public:
     // sleep is a reset, so anything still inside the kSaveDebounceMs window is simply
     // lost. False means the heap guard turned the write away (SaveSchedule::deferred), and
     // the caller must stay awake and ask again rather than treat the state as written.
-    bool saveNow();
+    bool saveNow() override;
 
     // Which consent holds the radio, pushed from the arbiter. The CFG RADIO group and
     // System Info report it, because four toggles resolving to one owner is otherwise
@@ -818,7 +817,7 @@ public:
     // WiFi.scanNetworks().
     void setNetScanEnabled(bool on);
 
-    // Pet-to-pet LINK (game_peers.cpp, core/net/peer_link.h). Runtime opt-in,
+    // Pet-to-pet LINK (game_link.cpp, core/net/peer_link.h). Runtime opt-in,
     // persisted (save v37), default OFF, and separate from the audit scan: that
     // toggle consents to listening, this one to broadcasting the operator's
     // HackerTag, pet and crew to anything in range.
@@ -831,10 +830,10 @@ public:
         return face_ == Face::Hacker && nav_ == Nav::Submenu &&
                enteredHackerId() == HackerSlotId::Peers;
     }
-    // True while the LINK screen is the open L2: the duel surface (game_pvp.cpp).
+    // True while the LINK screen is the open L2: the duel surface (LinkPlay).
     // Arms the radio for the same reason PEERS does, and more sharply: two people are
     // standing next to each other trying to start a fight.
-    bool linkScreenOpen() const {
+    bool linkScreenOpen() const override {
         return face_ == Face::Hacker && nav_ == Nav::Submenu &&
                enteredHackerId() == HackerSlotId::Link;
     }
@@ -844,8 +843,8 @@ public:
     // fight's BYE both need the air. The RadioArbiter still decides who actually owns
     // the radio.
     bool linkWanted() const {
-        return linkOn() || peersScreenOpen() || linkScreenOpen() || pvpSessionLive() ||
-               flagCatchable();
+        return linkOn() || peersScreenOpen() || linkScreenOpen() || linkPlay_.live() ||
+               linkPlay_.catchable(*this);
     }
     // LINK announcing in the background: switched on, or a RESPONSIVE watch that has woken.
     bool linkOn() const {
@@ -857,21 +856,9 @@ public:
     // session or a held flag is waiting on frames right now, or RESPONSIVE is taking one of
     // its listens (silent: linkWanted stays false). Read by platform/esp32/net_link.h.
     bool linkForegroundWanted() const {
-        return peersScreenOpen() || linkScreenOpen() || pvpSessionLive() || flagCatchable() ||
-               air_.watch().listening();
+        return peersScreenOpen() || linkScreenOpen() || linkPlay_.live() ||
+               linkPlay_.catchable(*this) || air_.watch().listening();
     }
-    // A held flag whose operator opted into LINK: a chaser must be able to reach it at
-    // any moment of the window, whatever screen is up.
-    bool flagCatchable() const {
-        return settings_.link != LinkMode::Off && flag_ && air_.capture().broadcasting();
-    }
-    // Somebody else's flag on this operator's home network, null when there is none.
-    const HomeFlag* homeFlag() const { return homeFlag_ ? &*homeFlag_ : nullptr; }
-    // True once per event the operator has seconds to answer (a home flag, a challenge, being
-    // caught):
-    // the panel wakes for these whatever the sound mode.
-    bool takeScreenWake() { return std::exchange(screenWake_, false); }
-
     // A screen whose being-open is what arms a radio, and which the operator reads
     // hands-off while it fills in. Both the menu's idle collapse (kRadioScreenDefocusMs)
     // and the device tier's panel sleep read this ONE predicate: on these screens the
@@ -883,7 +870,7 @@ public:
     // panel must stay up to report a download the operator is watching.
     bool radioScreenOpen() const {
         return netPickerOpen() || peersScreenOpen() || linkScreenOpen() ||
-               pvpSessionLive() || netConnectWanted();
+               linkPlay_.live() || netConnectWanted();
     }
     void setLinkMode(LinkMode m) override;
 
@@ -997,92 +984,14 @@ public:
     int peerRows(PeerRow* rows, int max) const override {
         return air_.peerRows(rows, max, nowMs_);
     }
-    // --- 1v1 duels over LINK (game_pvp.cpp, core/net/pvp_link.h) -----------
-    //
-    // The LINK slot is where a peer PEERS merely reports becomes an opponent. A duel is
-    // four frames of handshake and then nothing: both devices rebuild the same two
-    // fighters and step the same seeded Combat locally, so the fight plays out on both
-    // screens at once without a single turn crossing the air (core/model/pvp_battle.h).
-    //
-    // A friendly duel moves no XP, Bits, Fragmentation or care signal. A FLAG duel moves
-    // the handshake flag (game_flag.cpp), and pvp_link.h states what the unsigned wire
-    // does and does not protect for that.
 
-    // --- The handshake CTF (game_flag.cpp) ----------------------------------
-    // The flag in hand, or null. Opened by a new capture or a won flag duel; ends when
-    // it banks or is lost.
-    const FlagRun* flagRun() const { return flag_ ? &*flag_ : nullptr; }
-    // Seconds left on the held flag's window, 0 with none held.
-    uint32_t heldFlagSecs() const override;
-    // Whether this device can challenge the live peer `key` for its flag: the peer
-    // advertises one, this device has capture on and holds none, its own live scan
-    // hashes a network to the peer's digest, and it is not locked out of that network.
-    // Writes the matched BSSID when non-null.
-    bool peerFlagOpen(uint64_t key, uint64_t* bssid) const override;
+    // Duels and the handshake flag (game/link_play.h). The LINK screen, the device tier's
+    // frames and the gates all go through it, handing it this game as the host.
+    LinkPlay& linkPlay() override { return linkPlay_; }
+    const LinkPlay& linkPlay() const override { return linkPlay_; }
     // The device tier finished a sweep. One that failed proves nothing about what is in
     // range, so it only clears the ask (NetworkSightings::clearSweepAsk).
     void noteScanSweepDone();
-
-    // The open duel session (core/model/pvp_session.h), or Idle when there is none.
-    PvpPhase pvpPhase() const { return pvp_ ? pvp_->phase : PvpPhase::Idle; }
-    // A session that still NEEDS the air: mid-handshake, or a fight whose target may
-    // still have to repeat its STARTED. Result is deliberately excluded: a verdict left on screen
-    // must not pin the radio (and, through radioScreenOpen, the panel) awake for as
-    // long as nobody presses a button.
-    bool pvpSessionLive() const { return pvp_ && pvp_->phase != PvpPhase::Result; }
-    // True while a duel is actually resolving.
-    bool pvpFighting() const { return pvpPhase() == PvpPhase::Fighting; }
-    // Which side of Combat the local pet occupies. The HOST is always player_ on both
-    // devices (core/model/pvp_battle.h), so the guest's own pet is the enemy_ row and
-    // the combat screen relabels rather than resolving a mirrored fight.
-    bool pvpLocalIsHost() const { return pvp_ && pvp_->host; }
-    // The same fact in the combat screen's terms (CombatSides::localIsEnemySide): the
-    // one fight where the local pet is not Combat's player_ slot is a duel this device
-    // guests. Shared by the Combat screen and by anything that has to bind a resolved
-    // turn to the LOCAL seat rather than to Combat's own.
-    bool combatLocalIsEnemySide() const { return pvpFighting() && !pvpLocalIsHost(); }
-    // Why the last session ended without a fight (empty = it didn't). Rendered by the
-    // LINK screen so a refusal never reads as a hang.
-    const char* pvpStatusText() const override { return pvpStatus_; }
-    const PvpSession* pvpSession() const override { return pvp_ ? &*pvp_ : nullptr; }
-    void duelSides(DuelCardSide* local, DuelCardSide* rival) const override;
-    DuelVerdict duelVerdict() const override;
-    void dismissPvpVerdict() override;
-    void clearPvpVerdict();
-
-    // What this device offers as its fighter: species, equipped moves/mods, level and
-    // stat points. Also what it feeds its OWN side of the fight through, so the two
-    // devices cannot diverge via a local shortcut. False when there is no pet to fight
-    // with (an unhatched egg).
-    bool buildPvpFighter(PvpFighter* out) const;
-
-    // The keys of every operator in range right now, in snapshot order: what the LINK
-    // screen lists and what B challenges. Live only: a remembered operator is a memory,
-    // not an opponent, since a duel needs both devices powered and present. Returns how
-    // many were written (capped at `max`).
-    int pvpChallengeableKeys(uint64_t* out, int max) const;
-
-    // Challenge the live peer at `key` (the LINK screen's B). Inert unless the local
-    // device is idle, has a pet, and that peer is currently in range.
-    bool pvpChallenge(uint64_t key) override;
-    // The local human's answer to an incoming challenge (the LINK screen's B/C).
-    void pvpAcceptChallenge() override;
-    void pvpDeclineChallenge() override;
-    // Abandon whatever session is in flight, telling the other device so its screen
-    // doesn't sit waiting. Safe to call from any phase.
-    void pvpCancel() override;
-
-    // --- Device-tier seams (platform/esp32/net_link.h) ---------------------
-
-    // Note a duel frame heard from `mac`. Decodes and validates it; a malformed frame,
-    // or one for a session this device isn't in, is dropped. Returns true if it moved
-    // the state machine.
-    bool onPvpFrame(const uint8_t* mac, const uint8_t* payload, size_t len);
-
-    // Drain one queued outbound frame into `buf`, writing its destination MAC into
-    // `mac` (6 bytes) and its length into `len`. Returns false when the outbox is
-    // empty. The engine never touches the radio; this is the whole send path.
-    bool takePvpOut(uint8_t* mac, uint8_t* buf, size_t cap, size_t* len);
 
     // This device's own radio MAC, needed to decide who hosts (pvpHostIsLocal). The
     // device tier hands it over once at boot; on host it stays 0 and duels are inert.
@@ -1129,8 +1038,8 @@ public:
     // What the radio has heard and who and what it knows (core/net/airwaves.h). The device
     // tier drives the capture and reads the ledgers' files through it; anything heard comes in
     // through the register* calls, which are what it is worth.
-    Airwaves& airwaves() { return air_; }
-    const Airwaves& airwaves() const { return air_; }
+    Airwaves& airwaves() override { return air_; }
+    const Airwaves& airwaves() const override { return air_; }
     // How many letters of the Cant this device can read (core/model/cant.h).
     int sigilsKnown() const { return sigilCount(player_.op.cant.sigils); }
     // The guardian meeting in progress, or the last one (core/model/shiboleet_meeting.h).
@@ -1375,7 +1284,8 @@ public:
     int recordCount() const { return static_cast<int>(player_.op.arch.records.size()); }
 
     // Uptime over every boot this device has had.
-    uint32_t lifetimeUptimeMs() const { return player_.op.uptimeBase + nowMs_; }
+    uint32_t nowMs() const override { return nowMs_; }
+    uint32_t lifetimeUptimeMs() const override { return player_.op.uptimeBase + nowMs_; }
     // The CURRENT serialized save size: what a persistSave() right now would
     // actually write. Diagnostic-only (the boot-line print, main.cpp): lets a
     // dev watch it against the save partition's known capacity as content
@@ -2344,7 +2254,7 @@ private:
     // Whether a Lockout crisis may fire over the screen, or waits until it is left.
     enum class LockoutCrisis : uint8_t { Fires, Waits };
     // Whether a chaser may pull a flag holder off the screen and into the fight
-    // (game_flag.cpp), which hands it back afterwards. Waits where the pet cannot fight or
+    // (LinkPlay::tickCaught), which hands it back afterwards. Waits where the pet cannot fight or
     // the egg's clock is held for the screen: the fight then follows it.
     enum class Caught : uint8_t { Interrupts, Waits };
     struct ScreenRow {
@@ -2813,8 +2723,6 @@ private:
     ShiboleetScreen shiboleet_;   // the meeting's three pages, and the riddle's cursor
 
     Airwaves air_;   // core/net/airwaves.h
-    std::optional<HomeFlag> homeFlag_;
-    bool screenWake_ = false;
     // Live largest-allocatable-block probe, wired by the platform tier
     // (see setHeapProbe). Null = nothing reports, which reads as "no reason to hold
     // back" and is the host build's normal state.
@@ -2822,36 +2730,20 @@ private:
     ISoundOut* soundOut_ = nullptr;
     UpdateJob update_;   // game/update_job.h
 
-    // PEERS screen cursor (game_peers.cpp).
     PeersScreen peers_;
 
-    // 1v1 duels (game_pvp.cpp): the open session (core/model/pvp_session.h), empty
-    // between sessions. pvpStatus_ is the LINK screen's line saying why the last one
-    // ended (empty = it didn't), so it outlives the session.
-    std::optional<PvpSession> pvp_;
-    char pvpStatus_[32] = "";
-
-    // The handshake flag in hand (core/model/flag_run.h), empty when none is held.
-    std::optional<FlagRun> flag_;
-    void openFlag(uint64_t bssid, FlagSource source);
-    // Credit the SHAKE, and the hold bonus for a window held to its end, and end the run.
-    enum class FlagHeld : uint8_t { CutShort, WholeWindow };
-    void bankFlag(FlagHeld held);
-    // Bank a flag whose window has closed, unless a flag duel is deciding it. Driven
-    // from tick().
-    void flagTick();
-    // RESPONSIVE's listens, and the alert when the home network's flag is in play.
-    void homeWatchTick();
-    void dropStaleHomeFlag();
-    void hearHomeFlag();
-    void announceHomeFlag();
-    bool homeFlagHeld(const PeerHello& h) const;   // `h` holds a flag on the home network
-    // The two halves of a decided flag duel (game_flag.cpp). The loser pays as soon as
-    // the seed names it, saved before the opponent hears; the winner collects at the end.
-    void payFlagLoss();
-    void settleFlagDuel();
-    // A chaser reached this device: hold the screen that was up, show CAUGHT!, and hand it
-    // back once the duel's verdict has been read.
+    // Operators in range (game_link.cpp): duels and the flag, and what they ask of the game.
+    LinkPlay linkPlay_;   // game/link_play.h
+    Player& player() override { return player_; }
+    uint32_t drawRandom() override { return lcgAdvance(rng_); }
+    void note(LogEventType type, const char* line) override { log_.push(type, line); }
+    void payHeldFlag() override;
+    DuelRoom duelRoom() const override;
+    bool fightOnScreen() const override { return nav_ == Nav::Combat; }
+    void showDuel(const PvpSession& s) override;
+    void finishDuel();   // the shared fight ended here: its verdict goes up on LINK
+    // A chaser reached this device: the screen that was up, held until the duel's verdict
+    // has been read.
     struct CaughtFrom {
         Face face;
         Nav nav;
@@ -2859,12 +2751,9 @@ private:
         Fight fight;   // the walk's or the gauntlet's, when the chaser cut into one
     };
     std::unique_ptr<CaughtFrom> caughtFrom_;
-    void catchHolder();
+    void cutInForDuel() override;
+    void duelClosed() override;
     void openLinkScreen(uint64_t focus = 0);   // straight there, on that operator's row
-    void caughtTick();
-    void resumeCaught();
-    // A staked INVITE names the flag this device holds and proves the same network.
-    bool flagInviteValid(const PvpFrame& f) const;
 
     // --- ROCK THE DOCK (game_tourney.cpp) -------------------------------------
     // The bracket in play, verdict included (core/model/tourney_run.h); empty between
@@ -2881,43 +2770,7 @@ private:
     StoryReader storyReader_;
     ChaptersScreen chapters_;                // the CHAPTERS archive (game/chapters_screen.h)
 
-    // Outbound frames waiting for the device tier to drain (takePvpOut). The radio
-    // link's, so it lives here beside onPvpFrame and outlasts any session.
-    PvpOutbox pvpOutbox_;
     LinkScreen link_;   // the LINK slot's cursor (game/link_screen.h)
-
-    // Queue one encoded frame for `mac`. Drops the frame (rather than blocking or
-    // growing) if the outbox is full: every frame here is repeated on a timer, so a
-    // drop costs one retry interval, not the session.
-    void queuePvpFrame(const uint8_t* mac, const uint8_t* buf, size_t len);
-    // onPvpFrame's cases, one per frame type.
-    bool onPvpInvite(const PvpFrame& f, uint64_t key, const uint8_t* mac);
-    std::optional<PvpDeclineReason> pvpRefusal(const PvpFrame& f, bool crossed) const;
-    bool onPvpAccept(const PvpFrame& f);
-    bool onPvpStart(const PvpFrame& f);
-    bool onPvpDecline(const PvpFrame& f);
-    bool onPvpStarted();
-    void answerPvpStart();   // STARTED, once a lost flag is safely off this device
-    bool onPvpBye();
-    bool pvpSpecPlayable(const PvpFrame& f) const;
-    bool pvpYieldsTo(const PvpFrame& theirs) const;   // two challenges crossed: ours gives way
-    void sendPvpDecline(const uint8_t* mac, uint32_t session, PvpDeclineReason why);
-    // Re-send whatever frame is holding the current phase open, on kPvpRetryMs, and
-    // fail the session out on timeout. Driven from tick().
-    void pvpTick();
-    // Encode + queue the frame this phase is waiting on an answer to.
-    void sendPvpPending();
-    // Drop back to Idle, telling the opponent unless it already knows (Silent: it is the
-    // one that ended the session). `why` is what the LINK screen
-    // shows; empty means a clean, unremarkable end.
-    enum class PvpNotice : uint8_t { TellPeer, Silent };
-    void endPvpSession(const char* why, PvpNotice notice);
-    // Our fighter and coin go out; the fight opens on their START.
-    void sendPvpAcceptance();
-    // Both fighters and the seed are known, so the winner is: record it on the session.
-    void decidePvp(uint32_t seed);
-    // Build the shared fight and enter Nav::Combat.
-    void startPvpBattle();
 
     // --- ROCK THE DOCK (game_tourney.cpp) -----------------------------------
     // Open the bracket screen off the EXPL row: draws a fresh bracket when no run is
@@ -2931,11 +2784,6 @@ private:
     void finishTourneyMatch();                     // advance the bracket, or end the run
     void abandonTourney();                         // forget the run (seed back to 0)
     void awardTourneyPurse();                      // the title's one lump
-    // The duel finished: record the verdict, settle a flag duel, log it, and park on the
-    // LINK screen. Deliberately does NOT go through applyCombatResult: a duel moves no
-    // XP, Bits, Fragmentation or care signal.
-    void finishPvpBattle();
-
     // The shop the player is in (core/model/shop.h), while they are in one.
     std::unique_ptr<Shop> openShop_;
     ShopScreen shop_;   // the storefront's cursor (game/shop_screen.h)

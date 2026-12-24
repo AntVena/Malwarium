@@ -85,7 +85,7 @@ uint64_t packPeerKey(const uint8_t* mac);
 
 // The inverse: write a packed key back out as 6 MAC bytes. The roster and the in-range
 // snapshot both store peers by key, so this is how a screen turns "the operator I
-// selected" into an address to send a duel frame to (game_pvp.cpp).
+// selected" into an address to send a duel frame to (link_play.h).
 void unpackPeerKey(uint64_t key, uint8_t* mac);
 
 }  // namespace mal

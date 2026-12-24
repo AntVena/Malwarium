@@ -10,11 +10,6 @@
 
 // --- Hacker CREW: membership, the home-network gate, and the crew Exploit -------
 
-static int peersInRange(const Game& g) {
-    uint64_t keys[kPeerVisibleCap];
-    return g.pvpChallengeableKeys(keys, kPeerVisibleCap);
-}
-
 // The crew Exploit's negation charges absorb whole attacks, exactly `magnitude` of
 // them, and are spent BEFORE a passive one-shot (RAID Mirror) so the passive stays
 // held for afterwards.
@@ -505,7 +500,7 @@ void test_register_peer_counts_encounters_not_frames() {
     CHECK(makePeerFrame(hello, frame) == kPeerHelloSize);
 
     CHECK(g.registerPeer(mac, frame, kPeerHelloSize));      // true == a new operator
-    CHECK(peersInRange(g) == 1);
+    CHECK(liveKeys(g, nullptr, 0) == 1);
     PeerLedger::Entry e;
     CHECK(g.airwaves().roster().lookup(packPeerKey(mac), &e));
     CHECK(e.timesMet == 1);
@@ -521,13 +516,13 @@ void test_register_peer_counts_encounters_not_frames() {
 
     // They walk away: the snapshot ages them out, so the room is empty again.
     g.tick(t += kPeerVisibleFreshMs + 1);
-    CHECK(peersInRange(g) == 0);
+    CHECK(liveKeys(g, nullptr, 0) == 0);
 
     // ...and come back later. THAT is meeting them a second time.
     CHECK(!g.registerPeer(mac, frame, kPeerHelloSize));      // known, but a new meeting
     CHECK(g.airwaves().roster().lookup(packPeerKey(mac), &e));
     CHECK(e.timesMet == 2);
-    CHECK(peersInRange(g) == 1);
+    CHECK(liveKeys(g, nullptr, 0) == 1);
 }
 
 // Anything in range can transmit, so a frame that doesn't decode is background
@@ -538,7 +533,7 @@ void test_register_peer_ignores_foreign_traffic() {
 
     uint8_t junk[kPeerHelloSize] = {0};
     CHECK(!g.registerPeer(mac, junk, kPeerHelloSize));      // right length, wrong magic
-    CHECK(peersInRange(g) == 0);
+    CHECK(liveKeys(g, nullptr, 0) == 0);
     CHECK(g.airwaves().roster().size() == 0);
 
     PeerHello hello;
@@ -632,7 +627,7 @@ void test_peers_screen_grayscale_live_vs_remembered() {
     // Same operator, no longer in range: the roster row survives, the LIVE tag
     // must not. Compare the right-hand state column between the two renders.
     g.tick(t += kPeerVisibleFreshMs + 1);
-    CHECK(peersInRange(g) == 0);
+    CHECK(liveKeys(g, nullptr, 0) == 0);
     Framebuffer remembered(kActiveW, kActiveH);
     g.render(remembered);
     CHECK(anyLitGray(remembered, 0, 46, kActiveW, 110));   // still listed

@@ -38,20 +38,20 @@ int challengeable(const LinkHost& host, PeerRow* rows) {
 }  // namespace
 
 void LinkScreen::onButton(LinkHost& host, const ButtonEvent& ev) {
-    const PvpSession* s = host.pvpSession();
+    const PvpSession* s = host.linkPlay().session();
     switch (s ? s->phase : PvpPhase::Idle) {
         case PvpPhase::Invited:
             // The consent gate. B accepts, C refuses; A is inert so a stray cycle press
             // can never answer for the human.
-            if (ev.button == Button::B) host.pvpAcceptChallenge();
-            else if (ev.button == Button::C) host.pvpDeclineChallenge();
+            if (ev.button == Button::B) host.linkPlay().accept(host);
+            else if (ev.button == Button::C) host.linkPlay().decline(host);
             return;
         case PvpPhase::Inviting:
         case PvpPhase::Arming:
-            if (ev.button == Button::C) host.pvpCancel();   // give up waiting
+            if (ev.button == Button::C) host.linkPlay().cancel(host);   // give up waiting
             return;
         case PvpPhase::Result:
-            host.dismissPvpVerdict();                       // any button
+            host.linkPlay().dismissVerdict(host);           // any button
             return;
         case PvpPhase::Caught:                              // not a choice
         case PvpPhase::Fighting:                            // the combat screen owns input
@@ -69,11 +69,11 @@ void LinkScreen::onList(LinkHost& host, const ButtonEvent& ev) {
     if (n == 0) return;                                     // empty state: A/B inert
     if (row_ >= n) row_ = 0;
     if (ev.button == Button::A) row_ = stepRow(row_, n, +1);
-    else if (ev.button == Button::B) host.pvpChallenge(rows[row_].key);
+    else if (ev.button == Button::B) host.linkPlay().challenge(host, rows[row_].key);
 }
 
 bool LinkScreen::listUp(const LinkHost& host) const {
-    const PvpSession* s = host.pvpSession();
+    const PvpSession* s = host.linkPlay().session();
     return !s || s->phase == PvpPhase::Idle;
 }
 
@@ -84,10 +84,10 @@ void LinkScreen::stepList(const LinkHost& host, int dir) {
 }
 
 void LinkScreen::draw(Framebuffer& fb, const LinkHost& host) const {
-    if (const PvpSession* s = host.pvpSession(); s && s->phase == PvpPhase::Result) {
+    if (const PvpSession* s = host.linkPlay().session(); s && s->phase == PvpPhase::Result) {
         DuelVerdictView v;
-        host.duelSides(&v.local, &v.rival);
-        v.verdict = host.duelVerdict();
+        host.linkPlay().sides(host, &v.local, &v.rival);
+        v.verdict = host.linkPlay().verdict();
         v.step = s->verdictStep;
         v.beat = host.screenBeat();
         drawDuelVerdict(fb, v);
@@ -98,7 +98,7 @@ void LinkScreen::draw(Framebuffer& fb, const LinkHost& host) const {
 
     // Every open session takes over the body: what the operator needs to know is the
     // state of the one session, not a list they cannot act on.
-    if (const PvpSession* s = host.pvpSession()) drawSession(fb, *s);
+    if (const PvpSession* s = host.linkPlay().session()) drawSession(fb, *s);
     else drawList(fb, host);
 }
 
@@ -138,12 +138,12 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
 void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
     // Whatever went wrong last time, the flag in hand, then the challengeable list.
     int listTop = 50;
-    const char* status = host.pvpStatusText();
+    const char* status = host.linkPlay().status();
     if (status[0]) {
         drawText(fb, kMargin, listTop, status, palColor(Pal::WARN));
         listTop += kLineH;
     }
-    if (const uint32_t secs = host.heldFlagSecs()) {
+    if (const uint32_t secs = host.linkPlay().heldFlagSecs(host)) {
         char held[28];
         std::snprintf(held, sizeof(held), "HOLDING FLAG %u:%02u", static_cast<unsigned>(secs / 60),
                       static_cast<unsigned>(secs % 60));
@@ -171,7 +171,7 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
             // capture, no scan match, locked out) reads dim, so the row still says why B
             // only offers a friendly duel.
             if (r.flag) {
-                const bool open = host.peerFlagOpen(r.key, nullptr);
+                const bool open = host.linkPlay().peerFlagOpen(host, r.key, nullptr);
                 drawText(fb, kActiveW - kMargin - textWidth("FLAG"), rowY, "FLAG",
                          open ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
             }
@@ -187,7 +187,8 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
 
     // FIGHT is what this screen is for, so it takes the accent verb (VISUAL_LANGUAGE
     // §4.2) whenever there is someone to fight; with nobody listed, BACK is all there is.
-    const bool contest = n > 0 && host.peerFlagOpen(rows[row_ < n ? row_ : 0].key, nullptr);
+    const bool contest = n > 0 && host.linkPlay().peerFlagOpen(host, rows[row_ < n ? row_ : 0].key,
+                                                               nullptr);
     drawHackerHint(fb, n > 0 ? "A NEXT  C BACK" : "",
                    n == 0 ? "C BACK" : contest ? "B CONTEST" : "B FIGHT");
 }

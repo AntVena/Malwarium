@@ -7,7 +7,7 @@
 // is AWAKE: it announces itself as LINK ON does and listens more often, until nobody has
 // played for kLinkWatchAwakeMs.
 //
-// PURE: Game ticks it and reads it (homeWatchTick, game_flag.cpp); the radio is the device
+// PURE: LinkPlay ticks it and reads it; the radio is the device
 // tier's.
 #pragma once
 

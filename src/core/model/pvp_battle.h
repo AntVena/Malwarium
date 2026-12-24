@@ -75,7 +75,7 @@ void beginPvpBattle(Combat& combat, const ContentRegistry& reg, const PvpFighter
 
 // How that fight ends, without playing it: the HOST's outcome. The fight is decided the
 // moment the seed is agreed, which is what lets a flag duel settle before the first blow
-// (game_flag.cpp).
+// (link_play.h).
 Combat::Outcome pvpOutcome(const ContentRegistry& reg, const PvpFighter& host,
                            const PvpFighter& guest, uint32_t seed);
 

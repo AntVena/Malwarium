@@ -71,7 +71,8 @@ and `Game::warpDestinations` ask the zone. | M | Needs names, stock and prices f
 - **The Red/Blue archetype layer + defensive mods.** Archetypes (Operators: Botmaster/Insider
   Threat/Ghost vs. Guardians: Orchestrator/Watchdog/Dispatcher) and the Honeypot (decoy flag) /
   IDS (warns when a nearby scan matches your flag) mods have no code. They build on the
-  handshake CTF (`game_flag.cpp`). Diff **XL**: needs a first design pass reconciling the ability list against what's shipped.
+  handshake CTF (`link_play.h`). Diff **XL**: needs a first design pass reconciling the
+  ability list against what's shipped.
 - **What "defender of that network" buys you.** The home network is recorded and shown but has no
   mechanical consequence beyond gating enlistment. Diff **M**.
 
@@ -126,8 +127,12 @@ How a screen is cut, as the forty-odd types in `src/core/app/game/` now show:
   `StoryRun::turn` how many rows the window showed.
 - What outlives a screen is no screen's, even when only one screen draws it: why the last
   duel ended stays beside the session that writes it. A queue that faces the world (the
-  duel outbox, `PvpOutbox`) is a type in its own layer, held by `Game` beside the entry
-  point that feeds it.
+  duel outbox, `PvpOutbox`) is a type in its own layer, held beside the entry point that
+  feeds it (`LinkPlay`).
+- What outgrows a screen or a run, because it goes on whatever screen is up, is a type that
+  `Game` hosts: `LinkPlay` (duels and the handshake flag) holds its state, and asks for a
+  screen, a save or a log line through `LinkPlayHost`. What the radio has heard needs nothing
+  from the game at all, so `Airwaves` lives in `core/net`.
 - Pages behind one slot that are never open together share one focus field (`CfgMenu`'s
   `pick_`, seeded as each page opens) instead of a field each.
 - A screen header that would clash with an existing name takes `*Menu` (`CfgMenu`, since
@@ -148,7 +153,7 @@ How a screen is cut, as the forty-odd types in `src/core/app/game/` now show:
 #### Still on `Game`
 
 Most of what `game.h` still declares is one record, run or screen held by value, which is
-the shape.
+the shape. What is still spread over it is the fights and the walk that starts most of them.
 
 `nav_`, `cursor_` and `face_` are the routing `Game` exists to do, and the clocks, the RNG,
 the store and the platform probes are its plumbing; they stay.

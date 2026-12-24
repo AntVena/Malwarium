@@ -4,8 +4,8 @@
 // verdict after it. Runtime-only and never saved: a reboot mid-duel ends it, and a flag
 // duel's flag stays wherever it was.
 //
-// Game holds it only while a session is open, verdict included, so PvpPhase::Idle is
-// "no session". What outlives a session stays on Game: the outbound frame queue (it
+// LinkPlay holds it only while a session is open, verdict included, so PvpPhase::Idle is
+// "no session". What outlives a session stays there: the outbound frame queue (it
 // carries the BYE that ends one, and BUSY replies when there is none) and the LINK
 // screen's line saying why the last one ended.
 #pragma once
@@ -54,7 +54,7 @@ struct PvpSession {
     // Theirs: the challenger's commitment until START reveals it, or the target's coin.
     uint32_t remoteCoin = 0;
     uint32_t seed = 0;
-    // A flag duel (game_flag.cpp). The challenger knows the BSSID from its own scan
+    // A flag duel (link_play.h). The challenger knows the BSSID from its own scan
     // match; the holder knows it as its own flag. 0 = a friendly duel.
     uint64_t flagBssid = 0;
     PvpStake stake;

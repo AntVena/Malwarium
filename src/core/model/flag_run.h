@@ -1,7 +1,7 @@
 // flag_run.h: one held handshake flag, a run (CONTRIBUTING, "Where state lives"). From
 // the capture or the duel win that put it in hand until it banks or is lost. Game holds
 // it only while a flag is held, beside the AuditCapture window that times it
-// (game_flag.cpp).
+// (link_play.h).
 //
 // A reboot cannot resume the window (game-ms resets, no RTC), so the save keeps only
 // the BSSID and a boot banks it the way a seal would.

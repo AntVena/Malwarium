@@ -232,17 +232,17 @@ void Game::drawFailingBanner(Framebuffer& fb) const {
 
 // On FAILING's plate and in its place, so a dying pet comes first.
 bool Game::homeFlagBannerUp() const {
-    return homeFlag_ && player_.pet.model.careBranch() != CareBranch::Dying;
+    return linkPlay_.homeFlag() && player_.pet.model.careBranch() != CareBranch::Dying;
 }
 
 void Game::drawHomeFlagBanner(Framebuffer& fb) const {
     if (!homeFlagBannerUp()) return;
-    const uint32_t left = (homeFlag_->ends.leftMs(nowMs_) + 999) / 1000u;
+    const uint32_t left = (linkPlay_.homeFlag()->ends.leftMs(nowMs_) + 999) / 1000u;
     char head[28];
     std::snprintf(head, sizeof head, "HOME NET FLAG %u:%02u", static_cast<unsigned>(left / 60u),
                   static_cast<unsigned>(left % 60u));
     char who[28];
-    std::snprintf(who, sizeof who, "%s  A+C: LINK", homeFlag_->tag);
+    std::snprintf(who, sizeof who, "%s  A+C: LINK", linkPlay_.homeFlag()->tag);
     drawUrgentPlate(fb, head, who);
 }
 

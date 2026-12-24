@@ -228,9 +228,9 @@ static int relayPvp(Game& from, const uint8_t* fromMac, Game& to, const uint8_t*
     uint8_t buf[kPvpFrameCap];
     size_t len = 0;
     int n = 0;
-    while (from.takePvpOut(mac, buf, sizeof(buf), &len)) {
+    while (from.linkPlay().takeOut(mac, buf, sizeof(buf), &len)) {
         if (std::memcmp(mac, toMac, 6) != 0) continue;
-        to.onPvpFrame(fromMac, buf, len);
+        to.linkPlay().onFrame(to, fromMac, buf, len);
         ++n;
     }
     return n;
@@ -276,26 +276,26 @@ void test_pvp_two_devices_duel_end_to_end() {
 
     // A challenges B.
     uint64_t keys[8];
-    CHECK(a.pvpChallengeableKeys(keys, 8) == 1);
-    CHECK(a.pvpChallenge(keys[0]));
-    CHECK(a.pvpPhase() == PvpPhase::Inviting);
-    CHECK(a.pvpLocalIsHost() && !b.pvpLocalIsHost());   // ...before B has even heard
+    CHECK(liveKeys(a, keys, 8) == 1);
+    CHECK(a.linkPlay().challenge(a, keys[0]));
+    CHECK(a.linkPlay().phase() == PvpPhase::Inviting);
+    CHECK(a.linkPlay().session()->host && !b.linkPlay().session());   // B has yet to hear
 
     CHECK(relayPvp(a, macA, b, macB) == 1);                   // the INVITE lands
-    CHECK(b.pvpPhase() == PvpPhase::Invited);
-    CHECK(std::strcmp(b.pvpSession()->peerTag, "NETRUNNER_99") == 0);
+    CHECK(b.linkPlay().phase() == PvpPhase::Invited);
+    CHECK(std::strcmp(b.linkPlay().session()->peerTag, "NETRUNNER_99") == 0);
 
     // B's human accepts. B is the guest, so it sends its fighter and waits.
-    b.pvpAcceptChallenge();
-    CHECK(b.pvpPhase() == PvpPhase::Arming);
+    b.linkPlay().accept(b);
+    CHECK(b.linkPlay().phase() == PvpPhase::Arming);
     CHECK(relayPvp(b, macB, a, macA) >= 1);                   // the ACCEPT lands
-    CHECK(a.pvpPhase() == PvpPhase::Arming);            // it knows the fight, and waits
+    CHECK(a.linkPlay().phase() == PvpPhase::Arming);            // it knows the fight, and waits
 
     CHECK(relayPvp(a, macA, b, macB) >= 1);                   // the START lands
-    CHECK(b.pvpFighting());
+    CHECK(b.linkPlay().fighting());
     CHECK(b.nav() == Game::Nav::Combat);
     CHECK(relayPvp(b, macB, a, macA) == 1);                   // STARTED opens the other half
-    CHECK(a.pvpFighting() && a.nav() == Game::Nav::Combat);
+    CHECK(a.linkPlay().fighting() && a.nav() == Game::Nav::Combat);
 
     // Same two fighters, seated the same way round on both screens.
     CHECK(std::strcmp(a.combat().player().name, b.combat().player().name) == 0);
@@ -338,10 +338,10 @@ void test_pvp_two_devices_duel_end_to_end() {
 
     a.onButton(press(Button::B));                       // dismiss the result
     b.onButton(press(Button::B));
-    CHECK(a.pvpPhase() == PvpPhase::Result);
-    CHECK(b.pvpPhase() == PvpPhase::Result);
+    CHECK(a.linkPlay().phase() == PvpPhase::Result);
+    CHECK(b.linkPlay().phase() == PvpPhase::Result);
     // Exactly one of them won, and each was told so from its own side.
-    CHECK(a.pvpSession()->won != b.pvpSession()->won);
+    CHECK(a.linkPlay().session()->won != b.linkPlay().session()->won);
 
     // No stakes: nothing was earned, lost, or corrupted by fighting.
     CHECK(a.operatorRecord().bits == bitsBefore);
@@ -350,16 +350,16 @@ void test_pvp_two_devices_duel_end_to_end() {
 
     // A verdict left on screen must not pin the radio awake, only a session that
     // still needs the air does that.
-    CHECK(a.pvpSession() && !a.pvpSessionLive());
+    CHECK(a.linkPlay().session() && !a.linkPlay().live());
 
     // The first key finishes the verdict card, the next clears it back to the challengeable
     // list; left alone the card finishes by itself.
     a.onButton(press(Button::A));
-    CHECK(a.pvpPhase() == PvpPhase::Result);
+    CHECK(a.linkPlay().phase() == PvpPhase::Result);
     a.onButton(press(Button::A));
     b.tick(t += kDuelVerdictSteps * kCombatAnimMs);
-    CHECK(b.pvpSession()->verdictStep == kDuelVerdictSteps);
-    CHECK(a.pvpPhase() == PvpPhase::Idle);
+    CHECK(b.linkPlay().session()->verdictStep == kDuelVerdictSteps);
+    CHECK(a.linkPlay().phase() == PvpPhase::Idle);
     CHECK(a.linkScreenOpen());
 }
 
@@ -386,15 +386,15 @@ void test_pvp_duel_marks_the_opponent_species_seen() {
     CHECK(!a.creatureSeen("pingcub") && !b.creatureSeen("paypup"));
 
     uint64_t keys[8];
-    CHECK(a.pvpChallengeableKeys(keys, 8) == 1);
-    CHECK(a.pvpChallenge(keys[0]));
+    CHECK(liveKeys(a, keys, 8) == 1);
+    CHECK(a.linkPlay().challenge(a, keys[0]));
     CHECK(relayPvp(a, macA, b, macB) == 1);        // INVITE
-    b.pvpAcceptChallenge();
+    b.linkPlay().accept(b);
     CHECK(relayPvp(b, macB, a, macA) >= 1);        // ACCEPT
     CHECK(relayPvp(a, macA, b, macB) >= 1);        // START -> the guest starts
-    CHECK(b.pvpFighting());
+    CHECK(b.linkPlay().fighting());
     CHECK(relayPvp(b, macB, a, macA) == 1);        // STARTED -> the host starts
-    CHECK(a.pvpFighting());
+    CHECK(a.linkPlay().fighting());
 
     // Recorded at the START, before either fight resolves: facing the species is
     // the glimpse, not beating it.
@@ -436,10 +436,10 @@ void test_pvp_invite_retries_do_not_decline_the_pending_challenge() {
     hearBeacon(b, macA, "OPERATOR_A");
 
     uint64_t keys[8];
-    CHECK(a.pvpChallengeableKeys(keys, 8) == 1);
-    CHECK(a.pvpChallenge(keys[0]));
+    CHECK(liveKeys(a, keys, 8) == 1);
+    CHECK(a.linkPlay().challenge(a, keys[0]));
     CHECK(relayPvp(a, macA, b, macB) == 1);
-    CHECK(b.pvpPhase() == PvpPhase::Invited);
+    CHECK(b.linkPlay().phase() == PvpPhase::Invited);
 
     // B's human dithers for several seconds while A keeps retrying. Every retry must
     // land on a still-Invited B and produce NOTHING back.
@@ -447,17 +447,17 @@ void test_pvp_invite_retries_do_not_decline_the_pending_challenge() {
         a.tick(t += kPvpRetryMs);
         b.tick(t);
         relayPvp(a, macA, b, macB);
-        CHECK(b.pvpPhase() == PvpPhase::Invited);   // prompt still up
+        CHECK(b.linkPlay().phase() == PvpPhase::Invited);   // prompt still up
         CHECK(relayPvp(b, macB, a, macA) == 0);                 // ...and B said nothing back
-        CHECK(a.pvpPhase() == PvpPhase::Inviting);  // so A is still waiting
+        CHECK(a.linkPlay().phase() == PvpPhase::Inviting);  // so A is still waiting
     }
 
     // Now the human finally accepts, and the duel proceeds normally.
-    b.pvpAcceptChallenge();
+    b.linkPlay().accept(b);
     relayPvp(b, macB, a, macA);
     relayPvp(a, macA, b, macB);
     relayPvp(b, macB, a, macA);
-    CHECK(a.pvpFighting() && b.pvpFighting());
+    CHECK(a.linkPlay().fighting() && b.linkPlay().fighting());
     CHECK(std::strcmp(a.combat().player().name, b.combat().player().name) == 0);
 
     // A genuinely DIFFERENT session from a device already in a duel still gets BUSY:
@@ -469,13 +469,14 @@ void test_pvp_invite_retries_do_not_decline_the_pending_challenge() {
     enterHackerSlot(c, HackerSlotId::Link);
     hearBeacon(c, macB, "OPERATOR_B");
     uint64_t ckeys[8];
-    CHECK(c.pvpChallengeableKeys(ckeys, 8) == 1);
-    CHECK(c.pvpChallenge(ckeys[0]));
+    CHECK(liveKeys(c, ckeys, 8) == 1);
+    CHECK(c.linkPlay().challenge(c, ckeys[0]));
     relayPvp(c, macC, b, macB);
     CHECK(relayPvp(b, macB, c, macC) >= 1);                     // B answered the newcomer
-    CHECK(c.pvpPhase() == PvpPhase::Idle);
-    CHECK(std::strcmp(c.pvpStatusText(), "OPERATOR BUSY") == 0);
-    CHECK(a.pvpFighting() && b.pvpFighting());            // ...without disturbing the duel
+    CHECK(c.linkPlay().phase() == PvpPhase::Idle);
+    CHECK(std::strcmp(c.linkPlay().status(), "OPERATOR BUSY") == 0);
+    // ...without disturbing the duel
+    CHECK(a.linkPlay().fighting() && b.linkPlay().fighting());
 }
 
 // A challenge is only ever considered by a human looking at the LINK screen. Anywhere
@@ -496,27 +497,27 @@ void test_pvp_challenge_needs_a_human_on_the_link_screen() {
     enterHackerSlot(a, HackerSlotId::Link);
     hearBeacon(a, macB, "OPERATOR_B");
     uint64_t keys[8];
-    CHECK(a.pvpChallengeableKeys(keys, 8) == 1);
-    CHECK(a.pvpChallenge(keys[0]));
+    CHECK(liveKeys(a, keys, 8) == 1);
+    CHECK(a.linkPlay().challenge(a, keys[0]));
 
     // B is sitting on its idle habitat, not the LINK screen.
     CHECK(!b.linkScreenOpen());
     relayPvp(a, macA, b, macB);
-    CHECK(b.pvpPhase() == PvpPhase::Idle);        // never even prompted
+    CHECK(b.linkPlay().phase() == PvpPhase::Idle);        // never even prompted
     relayPvp(b, macB, a, macA);                                // ...but it did answer
-    CHECK(a.pvpPhase() == PvpPhase::Idle);
-    CHECK(std::strcmp(a.pvpStatusText(), "OPERATOR BUSY") == 0);
+    CHECK(a.linkPlay().phase() == PvpPhase::Idle);
+    CHECK(std::strcmp(a.linkPlay().status(), "OPERATOR BUSY") == 0);
 
     // And a refusal by the human reads differently from being busy.
     enterHackerSlot(b, HackerSlotId::Link);
-    CHECK(a.pvpChallenge(keys[0]));
+    CHECK(a.linkPlay().challenge(a, keys[0]));
     relayPvp(a, macA, b, macB);
-    CHECK(b.pvpPhase() == PvpPhase::Invited);
-    b.pvpDeclineChallenge();
-    CHECK(b.pvpPhase() == PvpPhase::Idle);
+    CHECK(b.linkPlay().phase() == PvpPhase::Invited);
+    b.linkPlay().decline(b);
+    CHECK(b.linkPlay().phase() == PvpPhase::Idle);
     relayPvp(b, macB, a, macA);
-    CHECK(a.pvpPhase() == PvpPhase::Idle);
-    CHECK(std::strcmp(a.pvpStatusText(), "DECLINED") == 0);
+    CHECK(a.linkPlay().phase() == PvpPhase::Idle);
+    CHECK(std::strcmp(a.linkPlay().status(), "DECLINED") == 0);
 }
 
 // An unanswered challenge must not strand the screen: it times out, says so, and hands
@@ -532,13 +533,13 @@ void test_pvp_unanswered_challenge_times_out() {
     hearBeacon(a, macB, "OPERATOR_B");
 
     uint64_t keys[8];
-    CHECK(a.pvpChallengeableKeys(keys, 8) == 1);
-    CHECK(a.pvpChallenge(keys[0]));
-    CHECK(a.pvpSession() && a.linkWanted());
+    CHECK(liveKeys(a, keys, 8) == 1);
+    CHECK(a.linkPlay().challenge(a, keys[0]));
+    CHECK(a.linkPlay().session() && a.linkWanted());
 
     a.tick(t += kPvpInviteTimeoutMs + 1);
-    CHECK(a.pvpPhase() == PvpPhase::Idle);
-    CHECK(std::strcmp(a.pvpStatusText(), "NO ANSWER") == 0);
+    CHECK(a.linkPlay().phase() == PvpPhase::Idle);
+    CHECK(std::strcmp(a.linkPlay().status(), "NO ANSWER") == 0);
 }
 
 // A session is a run: it opens with its first phase, a new phase restarts its clock, and
@@ -565,16 +566,16 @@ void test_pvp_session_opens_whole_and_is_gone_when_it_ends() {
     enterHackerSlot(a, HackerSlotId::Link);
     enterHackerSlot(b, HackerSlotId::Link);
     hearBeacon(a, macB, "OPERATOR_B");
-    CHECK(!a.pvpSession());
+    CHECK(!a.linkPlay().session());
     uint64_t keys[8];
-    CHECK(a.pvpChallengeableKeys(keys, 8) == 1);
-    CHECK(a.pvpChallenge(keys[0]));
-    CHECK(a.pvpSession() && a.pvpLocalIsHost());
+    CHECK(liveKeys(a, keys, 8) == 1);
+    CHECK(a.linkPlay().challenge(a, keys[0]));
+    CHECK(a.linkPlay().session() && a.linkPlay().session()->host);
     relayPvp(a, macA, b, macB);
-    b.pvpDeclineChallenge();
+    b.linkPlay().decline(b);
     relayPvp(b, macB, a, macA);
-    CHECK(!a.pvpSession() && !a.pvpLocalIsHost());
-    CHECK(std::strcmp(a.pvpStatusText(), "DECLINED") == 0);
+    CHECK(!a.linkPlay().session());
+    CHECK(std::strcmp(a.linkPlay().status(), "DECLINED") == 0);
 }
 
 // The bottom row owns the zoned Health gauge with its Critical pulse (the "my pet is
@@ -1003,10 +1004,10 @@ void test_pvp_link_screen_verdict_grayscale() {
         hearBeacon(a, macB, "OPERATOR_B");
         hearBeacon(b, macA, "OPERATOR_A");
         uint64_t keys[8];
-        a.pvpChallengeableKeys(keys, 8);
-        a.pvpChallenge(keys[0]);
+        liveKeys(a, keys, 8);
+        a.linkPlay().challenge(a, keys[0]);
         relayPvp(a, macA, b, macB);
-        b.pvpAcceptChallenge();
+        b.linkPlay().accept(b);
         relayPvp(b, macB, a, macA);
         relayPvp(a, macA, b, macB);
         relayPvp(b, macB, a, macA);
@@ -1018,8 +1019,8 @@ void test_pvp_link_screen_verdict_grayscale() {
         a.onButton(press(Button::B));
         b.onButton(press(Button::B));
         // Whichever engine holds the outcome we were asked for renders the panel.
-        Game& shown = a.pvpSession()->won == asWinner ? a : b;
-        CHECK(shown.pvpSession()->won == asWinner);
+        Game& shown = a.linkPlay().session()->won == asWinner ? a : b;
+        CHECK(shown.linkPlay().session()->won == asWinner);
         shown.render(fb);
     };
 
@@ -1216,17 +1217,18 @@ void test_pvp_crossed_challenges_become_one_duel() {
         enterHackerSlot(b, HackerSlotId::Link);
         hearBeacon(a, macB, "OPERATOR_B");
         hearBeacon(b, macA, "OPERATOR_A");
-        CHECK(a.pvpChallenge(packPeerKey(macB)) && b.pvpChallenge(packPeerKey(macA)));
-        const uint32_t kept = a.pvpSession()->id;
+        CHECK(a.linkPlay().challenge(a, packPeerKey(macB)));
+        CHECK(b.linkPlay().challenge(b, packPeerKey(macA)));
+        const uint32_t kept = a.linkPlay().session()->id;
 
         for (int i = 0; i < 4; ++i) {
             if (aFirst) relayPvp(a, macA, b, macB);
             relayPvp(b, macB, a, macA);
             if (!aFirst) relayPvp(a, macA, b, macB);
         }
-        CHECK(a.pvpFighting() && b.pvpFighting());
-        CHECK(a.pvpSession()->id == kept && b.pvpSession()->id == kept);
-        CHECK(a.pvpSession()->challenger && !b.pvpSession()->challenger);
-        CHECK(a.pvpSession()->seed == b.pvpSession()->seed);
+        CHECK(a.linkPlay().fighting() && b.linkPlay().fighting());
+        CHECK(a.linkPlay().session()->id == kept && b.linkPlay().session()->id == kept);
+        CHECK(a.linkPlay().session()->challenger && !b.linkPlay().session()->challenger);
+        CHECK(a.linkPlay().session()->seed == b.linkPlay().session()->seed);
     }
 }

@@ -108,7 +108,7 @@ public:
     void resetEmptyStreak() { emptyStreak_ = 0; }
 
     // One sweep wanted ahead of the radio's schedule. The LINK screen asks on entry, so a
-    // flag challenge matches against what is in range now (Game::peerFlagOpen); the
+    // flag challenge matches against what is in range now (LinkPlay::peerFlagOpen); the
     // device tier runs it before LINK takes the radio and clears it on harvest.
     void askSweep() { sweepAsked_ = true; }
     bool sweepAsked() const { return sweepAsked_; }
