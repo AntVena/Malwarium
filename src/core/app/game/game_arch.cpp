@@ -95,6 +95,7 @@ void Game::archDeployStored(int storedIdx) {
 
     // The whole incoming pet replaces the outgoing one, so nothing the outgoing pet had
     // armed or spent carries over. The spare mod pool is the player's and stays.
+    walk_.end();   // the outgoing pet's, its streak and depth with it
     player_.pet = Pet::thawed(incoming, registry_, nowMs_);
     installPet(next);
     lastModelMs_ = nowMs_;                          // no decay jump on the swap

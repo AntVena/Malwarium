@@ -1033,6 +1033,21 @@ void test_settings_clamp_what_they_load() {
     CHECK(!c.setVolume(kVolumeDefault) && c.setVolume(-3) && c.volume == 0);
 }
 
+// A walk is the pet's that set out on it, so a swap in ARCH ends it: an egg swapped in does
+// not walk, and a pet is not credited with a depth another one reached.
+void test_a_swap_ends_the_walk() {
+    for (const char* incoming : {"cryptoshell", "malbear"}) {
+        Game g{StartMode::Hatched, "paypup"};
+        g.stockRack(incoming);
+        g.startExplore(0, 0);
+        CHECK(g.exploreWalk().active);
+        enterArchStoredPet(g, incoming);
+        archConfirmAction(g);
+        CHECK(g.pet() && std::strcmp(g.pet()->id, incoming) == 0);
+        CHECK(!g.exploreWalk().active);
+    }
+}
+
 // Boot-from-save vs Hatch: an empty store hatches; once a pet is raised + saved,
 // a fresh Game over the same store boots straight onto the raised pet, restored.
 void test_boot_from_save_vs_hatch() {

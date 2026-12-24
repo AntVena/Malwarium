@@ -310,6 +310,7 @@ int g_failures = 0;
     RUN(test_save_settings_loads_from_a_v75_blob) \
     RUN(test_every_setting_is_saved) \
     RUN(test_settings_clamp_what_they_load) \
+    RUN(test_a_swap_ends_the_walk) \
     RUN(test_boot_from_save_vs_hatch)       \
     RUN(test_reboot_preserves_active_creature_level) \
     RUN(test_persistence_reset_clears_store)\
