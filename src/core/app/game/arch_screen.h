@@ -10,31 +10,25 @@
 // by value.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/app/game/inline_confirm.h"
 #include "core/ui/ui_state.h"   // ArchAction, ArchGroup, SaleOffer
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
 struct ArchSaleSheet;
 struct CreatureDef;
-struct Operator;
-struct Pet;
 struct SaveStoredPet;
 
 // Which of ARCH's two L2 screens is up.
 enum class ArchView : uint8_t { Picker, List };
 
 // What ARCH needs from the game. Game implements it; a test can too.
-class ArchHost {
+class ArchHost : public virtual ScreenHost {
 public:
-    virtual const ContentRegistry& content() const = 0;
-    virtual const Operator& operatorRecord() const = 0;   // the rack and the records
-    virtual const Pet& petRecord() const = 0;             // the active pet, Store's subject
     virtual int rackSlots() const = 0;
-    virtual int screenBeat() const = 0;
     // The SELL counter's rules: nullptr when `offer` can be taken for `sold`, else the
     // short reason its row shows; and the Script a Reimage sends an active twin back to.
     virtual const char* archSaleBlocker(SaleOffer offer, const SaveStoredPet& sold) const = 0;
@@ -48,9 +42,6 @@ public:
     virtual void archHatchNewEgg() = 0;
     // Back to line-select without laying an egg: C off the picker with no active pet.
     virtual void reopenLineSelect() = 0;
-    virtual void openDetail() = 0;
-    virtual void closeDetail() = 0;
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~ArchHost() = default;

@@ -238,7 +238,7 @@ public:
         if (const CreatureDef* c = registry_.creature(id)) installPet(c);
     }
     PetModel& model() { return pet_.model; }
-    const PetModel& model() const override { return pet_.model; }
+    const PetModel& model() const { return pet_.model; }
     Inventory& inventory() { return inventory_; }
     const Inventory& inventory() const override { return inventory_; }
     const EventLog& log() const { return log_; }
@@ -336,10 +336,6 @@ public:
     PetLifetimeGates petLifetimeGates() const override {
         return {pet_.upgrades, pet_.grants.yubiSpent, pet_.grants.shieldSpent};
     }
-    const std::vector<const ItemDef*>& petFoodsTasted() const override {
-        return pet_.foodsEaten;
-    }
-    const ItemDef* petFavouriteFound() const override { return pet_.foundFavouriteFood(); }
     int xpRateBonusPct() const { return pet_.upgrades.xpRatePct; }
     // Has THIS pet already spent `d`'s once-per-lifetime effect (defs.h's
     // itemIsOncePerPetLifetime)? The three gates are separate fields because they guard
@@ -473,8 +469,7 @@ public:
     // The line under the walk's badge: what the last resolved event left behind
     // (drawExploreScreen). Empty between events.
     const char* exploreFlavor() const { return walk_.flavor; }
-    bool autoProgress() const override { return op_.autoProgress; }   // Operator::autoProgress
-    bool autoRedive() const override { return op_.dive.autoRedive; }
+    bool autoProgress() const { return op_.autoProgress; }   // Operator::autoProgress
     // How many more wins auto-progress needs before it steps off the armed rung:
     // kExploreStreakToBoss minus the streak, floored at 0. What the walk badge counts
     // down while a CLEARED sub-area is being re-farmed (ExploreBadgeMode::AutoNext), and
@@ -928,7 +923,7 @@ public:
         return netPickerOpen() || peersScreenOpen() || linkScreenOpen() ||
                pvpSessionLive() || netConnectWanted();
     }
-    LinkMode linkMode() const override { return settings_.link; }
+    LinkMode linkMode() const { return settings_.link; }
     void setLinkMode(LinkMode m) override;
 
     // Whether a home network is STORED, pushed from the platform tier at boot and
@@ -940,7 +935,7 @@ public:
     void setNetProvisioned(bool on) {
         if (device_.setNetProvisioned(on)) dirty_ = true;
     }
-    bool netProvisioned() const override { return device_.netProvisioned(); }
+    bool netProvisioned() const { return device_.netProvisioned(); }
 
     // What platform/esp32/net_sta.h asks each loop, and what the arbiter reads to pick
     // the Update owner. ONE ASKER: the device joins a network for exactly as long as an
@@ -1148,7 +1143,7 @@ public:
     // on it is the radio's TOP owner (SoftAP + the HTTP 'Pedia server), standing
     // the audit scan/capture down, and handing the radio back to whichever of
     // those is still toggled on the moment the AP is switched off.
-    bool apEnabled() const override { return settings_.ap; }
+    bool apEnabled() const { return settings_.ap; }
     void setApEnabled(bool on) override;
 
     // Audit-mode handshake CAPTURE. A sibling authorized-use opt-in
@@ -1203,11 +1198,11 @@ public:
     // every capture and this counts the ones left to spend; they show together as
     // "unspent/lifetime". Never negative: spending is the only thing that moves it,
     // and it checks first.
-    int shakesUnspent() const override { return op_.cant.shakesUnspent(); }
+    int shakesUnspent() const { return op_.cant.shakesUnspent(); }
     // The letters of the Cant this device can read (core/model/cant.h). The one
     // durable half of the whole guardian system.
-    SigilSet cantSigils() const override { return op_.cant.sigils; }
-    int sigilsKnown() const override { return sigilCount(op_.cant.sigils); }
+    SigilSet cantSigils() const { return op_.cant.sigils; }
+    int sigilsKnown() const { return sigilCount(op_.cant.sigils); }
     // The guardian meeting in progress, or the last one (core/model/shiboleet_meeting.h).
     const ShiboleetMeeting& shiboleetMeeting() const override { return shib_; }
     // THE GUARDIAN'S BODY (FX_SWARM, core/render/swarm.h) is the meeting's flock: reset
@@ -1274,7 +1269,7 @@ public:
         return rigUpgradeCost(kDefragCostStart, pet_.defragCount, RigCostCurve::kLogStep);
     }
     // null while the save is empty (Hatch)
-    const CreatureDef* pet() const override { return pet_.creature; }
+    const CreatureDef* pet() const { return pet_.creature; }
     const Pet& petRecord() const override { return pet_; }
     // What the home habitat is animating around the resting pet (game/home_habitat.h).
     // Exposed so the resting motion can be inspected without a framebuffer.
@@ -1302,7 +1297,7 @@ public:
         return cryptogramRun_ ? &*cryptogramRun_ : nullptr;
     }
     // This device's standing with the quote on roster row `i`.
-    CryptogramTier quoteTier(int i) const override { return op_.tallies.quoteTier(i); }
+    CryptogramTier quoteTier(int i) const { return op_.tallies.quoteTier(i); }
     // Quotes SOLVED, which is what gates the arcade cabinet and what decides whether
     // the VAULT still has a first-solve prize to offer.
     int quotesSolved() const { return op_.tallies.quotesSolved(); }
@@ -1342,7 +1337,7 @@ public:
     // flashing Exploit pip, and what the chord acts on.
     bool eggCrackable() const { return hatchRevealReady(); }
     int hatchRevealFrame() const { return hatchReveal_.frame(*this); }   // (tests)
-    uint32_t bootHatchRemainMs() const override { return pet_.bootHatchRemainMs; }
+    uint32_t bootHatchRemainMs() const { return pet_.bootHatchRemainMs; }
     // Shaves `ms` off the incubation clock (floors at 0); a no-op outside the egg
     // phase. Walk/network steps use this to advance a laid egg, and it's also the
     // seam dev_config.h's DEV_EGG_TIMER_MS uses to fast-forward a fresh boot.
@@ -1438,12 +1433,12 @@ public:
     // host tier ignores it. setBrightness clamps + persists.
     int brightness() const { return settings_.brightness; }
     void setBrightness(int level) override;
-    SoundMode soundMode() const override { return settings_.soundMode; }
+    SoundMode soundMode() const { return settings_.soundMode; }
     void setSoundMode(SoundMode m) override;
     int volume() const { return settings_.volume; }
     void setVolume(int level) override;
     // The walk's A+C SOUND row: false mutes every Event cue an explore fight would play.
-    bool exploreSound() const override { return settings_.exploreSound; }
+    bool exploreSound() const { return settings_.exploreSound; }
     void setExploreSound(bool on) override;
     void setSoundOut(ISoundOut* out) { soundOut_ = out; }
     void playSound(Sound s) override;
@@ -1517,7 +1512,7 @@ public:
     const CrewDef* activeCrew() const override { return crew(op_.crewIndex); }
     // The CREW screen's views (game/crew_screen.h).
     using CrewView = mal::CrewView;
-    bool hasHomeNetwork() const override { return op_.hasHomeNetwork(); }
+    bool hasHomeNetwork() const { return op_.hasHomeNetwork(); }
     uint64_t homeNetworkKey() const { return op_.homeNetworkKey; }
     const char* homeNetworkName() const { return op_.homeNetworkName; }
     // Designate `key` (a packed 48-bit BSSID, as Game::registerNetwork builds them)
@@ -1613,7 +1608,7 @@ public:
     void markCreatureRaised(const char* id);
     bool creatureRaised(const char* id) const { return op_.shelves.creatureRaised(id); }
     // How many DISTINCT species this device has raised (PROFILE's SPECIES row).
-    int speciesRaised() const override { return static_cast<int>(op_.shelves.raisedCreatures.size()); }
+    int speciesRaised() const { return static_cast<int>(op_.shelves.raisedCreatures.size()); }
     // The fixed wild-malbeast roster's (wild_roster.h kWildMalbeastIds) seen/defeated
     // state, set by a real wild encounter roll (seen) / a won live wild fight
     // (defeated): see Game::startEncounter / Game::finishCombat.
@@ -1849,7 +1844,7 @@ public:
     // function for every row: adding a row is a table entry, not a new buyX().
     void buyRigUpgrade(int row) override;
     // Cooking, indexed by kMergeRecipes row.
-    bool recipeOwned(int recipeIndex) const override;   // won off a Decryptogram, never bought
+    bool recipeOwned(int recipeIndex) const;   // won off a Decryptogram, never bought
     void grantRecipe(int recipeIndex);             // the win: light the bit, persist
     // May the prize ladder hand this one over right now? Not owned, MERGE HUB built,
     // and any dish the recipe wants MET has been held at least once.
@@ -1870,7 +1865,7 @@ public:
     void returnToExplore() override;                // event/fight → back to idle, mode continues
     void offerThenDive();                    // the EXPL list's dive row: offer, else dive now
     // DIVE PREP's standing loadout and AUTO-REDIVE (Operator::dive).
-    const DiveLoadout& diveLoadout() const override { return op_.dive; }
+    const DiveLoadout& diveLoadout() const { return op_.dive; }
     void toggleAutoRedive() override;
     void startSubAreaBoss(int area, int sub) override;
     // Compose the idle badge label: the armed area's short (first-word) name + the
@@ -1937,7 +1932,7 @@ public:
         op_.autoProgress = !op_.autoProgress;
         markSaveDirty();
     }
-    bool encounterBypassOn() const override { return op_.useEncounterBypass; }
+    bool encounterBypassOn() const { return op_.useEncounterBypass; }
     int encounterBypassHeld() const override;
     void toggleEncounterBypass() override {
         op_.useEncounterBypass = !op_.useEncounterBypass;
@@ -2117,7 +2112,6 @@ private:
     // Leave the line-select modal for the ARCH picker, without laying an egg. Only ever
     // reachable with something on the rack to go back TO: see the modal's own comment.
     void archReturnFromLineSelect() override;
-    bool archRackEmpty() const override { return op_.arch.rack.empty(); }
     // GAMES: the cabinet list (L2) -> one cabinet (L3) -> a real minigame -> payout.
     // Launch the focused cabinet's minigame as an ArcadeRun. The one place a cabinet's
     // ArcadeGameKind turns into behaviour.
@@ -2156,7 +2150,7 @@ private:
     // spent on it).
     bool openAwayDigestIfDue(uint32_t quietMs);
     // AwayDigestHost.
-    int careMistakes() const override { return pet_.model.careMistakes(); }
+    int careMistakes() const { return pet_.model.careMistakes(); }
     void closeAwayDigest() override;
     // Is the engine on screen being played for an egg's hatch bonus (rather than at a
     // cabinet, or for MAINT)? That is what the briefing's lead panel is about.
@@ -2435,7 +2429,6 @@ private:
     void openItemOffer();
     void leaveItemOffer() override;
     void useOfferedItem(const ItemDef& d) override { spendAndApply(d); }
-    int heldCount(const char* itemId) const override { return inventory_.count(itemId); }
 
     // DIVE PREP (game_offer.cpp, game/dive_prep_screen.h): the standing loadout a DeepWeb
     // Dive arms as it starts (Operator::dive), and AUTO-REDIVE. A dive started with no
@@ -2820,7 +2813,7 @@ private:
     void fireEvolution();          // enter the modal toward the successor
     // Commit the swap onto `to`, restart the in-stage clock, idle.
     void completeEvolution(const CreatureDef* to) override;
-    const SpriteData* creatureSprite(const CreatureDef& c) const override {
+    const SpriteData* creatureSprite(const CreatureDef& c) const {
         return registry_.creatureSprite(c);
     }
 

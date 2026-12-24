@@ -1,5 +1,6 @@
 #include "core/app/game/line_select_screen.h"
 
+#include "core/app/operator.h"
 #include "core/content/defs.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
@@ -21,7 +22,8 @@ void LineSelectScreen::onButton(LineSelectHost& host, const ButtonEvent& ev) {
     const int n = static_cast<int>(lines.size());
     if (ev.button == Button::A) stepList(host, +1);
     else if (ev.button == Button::B) host.layEgg(lines[row_ % n]);
-    else if (ev.button == Button::C && !host.archRackEmpty()) host.archReturnFromLineSelect();
+    else if (ev.button == Button::C && !host.operatorRecord().arch.rack.empty())
+        host.archReturnFromLineSelect();
 }
 
 void LineSelectScreen::stepList(const LineSelectHost& host, int dir) {

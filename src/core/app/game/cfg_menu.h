@@ -28,8 +28,6 @@
 namespace mal {
 
 class Framebuffer;
-struct Operator;
-struct Settings;
 
 // What CFG needs from the game. Game implements it; a test can too. It extends every
 // page's host, so the menu can hand each page its own. What the menu calls itself is
@@ -40,20 +38,12 @@ class CfgHost : public UpdatesHost, public RadioHost, public HardwareHost,
                 public FactoryResetHost {
 public:
     // What the CFG list and the DEVICE group page summarise.
-    virtual const Settings& settingsRecord() const = 0;
-    virtual const Operator& operatorRecord() const = 0;
-    virtual const DeviceStatus& deviceStatus() const = 0;
     virtual const char* equippedTitleName() const = 0;
     virtual const char* themeName() const = 0;
-    virtual int screenBeat() const = 0;
 
     // The list's RESET TO HATCH row, and the moves between the menu's levels.
     virtual void resetToHatch() = 0;
     virtual void disarmHoldB() = 0;
-    virtual void markDirty() = 0;
-    virtual void openDetail() = 0;
-    virtual void closeDetail() = 0;
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~CfgHost() = default;

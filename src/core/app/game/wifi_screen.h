@@ -7,22 +7,19 @@
 // fight or arms an ally buff and then re-enters the walk.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/wifi_event.h"
 
 namespace mal {
 
 class Framebuffer;
-struct SpriteData;
 
 // What the screen needs from the game. Game implements it; a test can too.
-class WifiHost {
+class WifiHost : public virtual ScreenHost {
 public:
     virtual const WifiEvent* wifiEvent() const = 0;   // null with no event open
     virtual const char* walkSectorName() const = 0;
-    virtual const SpriteData* petSprite() const = 0;
-    virtual int screenBeat() const = 0;
-    virtual int fxBeat() const = 0;                   // the absorb's dissolve clock
 
     // The event resolves itself after a hands-off hold; a press starts that hold again
     // so a watching player is not rushed.

@@ -4,6 +4,7 @@
 
 #include "core/app/game/peers_screen.h"   // PeerRow, drawPeerBlock
 #include "core/app/game/radio_band.h"
+#include "core/app/settings.h"
 #include "core/model/pet.h"
 #include "core/model/pvp_session.h"
 #include "core/render/canvas.h"
@@ -93,7 +94,7 @@ void LinkScreen::draw(Framebuffer& fb, const LinkHost& host) const {
         return;
     }
     drawHeaderBand(fb, "LINK");
-    drawRadioBand(fb, host.apEnabled() ? RadioBlock::Ap : RadioBlock::None, "LINKING");
+    drawRadioBand(fb, host.settingsRecord().ap ? RadioBlock::Ap : RadioBlock::None, "LINKING");
 
     // Every open session takes over the body: what the operator needs to know is the
     // state of the one session, not a list they cannot act on.
@@ -155,7 +156,7 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
     PeerRow rows[kMaxRows];
     const int n = challengeable(host, rows);
     if (n == 0) {
-        drawRadioEmpty(fb, listTop, host.apEnabled() ? RadioBlock::Ap : RadioBlock::None,
+        drawRadioEmpty(fb, listTop, host.settingsRecord().ap ? RadioBlock::Ap : RadioBlock::None,
                        {"LINK CANT RUN", "NOBODY IN RANGE",
                         host.petRecord().creature ? "LISTENING..." : "AND NO PET TO FIGHT"});
     } else {

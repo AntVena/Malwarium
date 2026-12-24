@@ -1,5 +1,6 @@
 #include "core/app/game/cryptogram_screen.h"
 
+#include "core/app/operator.h"
 #include "core/content/content_quotes.h"
 #include "core/model/cryptogram_run.h"
 #include "core/ui/cryptogram_screen.h"
@@ -60,7 +61,7 @@ void CryptogramScreen::draw(Framebuffer& fb, const CryptogramHost& host) const {
                                                                      : nullptr;
     CryptogramView v;
     v.attribution = q ? q->attribution : "";
-    v.tier = host.quoteTier(run.quote);
+    v.tier = host.operatorRecord().tallies.quoteTier(run.quote);
     v.prizeBits = run.prizeBits;
     v.prizeLabel = host.cryptogramPrizeLabel();
     v.arcade = host.inArcadeRun();

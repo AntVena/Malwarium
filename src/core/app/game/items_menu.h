@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/pet_upgrades.h"
 #include "core/ui/items_screen.h"
@@ -22,9 +23,7 @@
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
-class Inventory;
 struct InvRow;
 struct ItemDef;
 
@@ -35,27 +34,19 @@ enum class ItemsView : uint8_t { Picker, List };
 enum class ItemUseFrom : uint8_t { Bag, Lockout };
 
 // What ITEMS needs from the game. Game implements it; a test can too.
-class ItemsHost {
+class ItemsHost : public virtual ScreenHost {
 public:
-    virtual const ContentRegistry& content() const = 0;
-    virtual const Inventory& inventory() const = 0;
     virtual bool itemTabsUnlocked() const = 0;
     virtual bool itemPickerUnlocked() const = 0;
     virtual PetLifetimeGates petLifetimeGates() const = 0;
     // The active pet's palate (Pet::foodsEaten) and its favourite dish once found
     // (Pet::foundFavouriteFood): what the "?" / FAV tags read.
-    virtual const std::vector<const ItemDef*>& petFoodsTasted() const = 0;
-    virtual const ItemDef* petFavouriteFound() const = 0;
     // Why `d` cannot be used from `from` right now, in the words the page shows, or
     // nullptr when it can.
     virtual const char* itemGate(const ItemDef& d, ItemUseFrom from) const = 0;
 
     virtual void useItem(const ItemDef& d, ItemUseFrom from) = 0;
-    virtual void openDetail() = 0;        // the list -> the focused item's page
-    virtual void closeDetail() = 0;       // the page -> the list
     virtual void returnToLockout() = 0;   // C on a list opened from the Lockout modal
-    virtual void leaveToCarousel() = 0;
-    virtual void armHoldB() = 0;          // B pressed; the release or the hold decides
 
 protected:
     ~ItemsHost() = default;

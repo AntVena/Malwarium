@@ -2,8 +2,10 @@
 
 #include <cstdio>
 
+#include "core/app/operator.h"
 #include "core/content/defs.h"
 #include "core/content/effect_text.h"
+#include "core/model/inventory.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -42,7 +44,7 @@ struct RowText {
 RowText slotRow(const DivePrepHost& host, DiveSlot s) {
     RowText t;
     t.name = s == DiveSlot::Bell ? "BELL" : "DEVICE";
-    const DivePick& p = host.diveLoadout().pick(s);
+    const DivePick& p = host.operatorRecord().dive.pick(s);
     t.setting = pickWord(p.kind);
     // An Item pick that has run out still names its item, at x0, so the player sees why
     // nothing will arm.
@@ -50,7 +52,8 @@ RowText slotRow(const DivePrepHost& host, DiveSlot s) {
     if (p.kind == DivePickKind::None)
         std::snprintf(t.value, sizeof(t.value), "NOTHING ARMED");
     else if (d)
-        std::snprintf(t.value, sizeof(t.value), "%s x%d", d->displayName, host.heldCount(d->id));
+        std::snprintf(t.value, sizeof(t.value), "%s x%d", d->displayName,
+                      host.inventory().count(d->id));
     else
         std::snprintf(t.value, sizeof(t.value), "NONE HELD");
     return t;
@@ -73,7 +76,7 @@ RowText rowText(const DivePrepHost& host, DivePrepRow r) {
         case DivePrepRow::Bell: return slotRow(host, DiveSlot::Bell);
         case DivePrepRow::Device: return slotRow(host, DiveSlot::Device);
         case DivePrepRow::AutoRedive: {
-            const bool on = host.diveLoadout().autoRedive;
+            const bool on = host.operatorRecord().dive.autoRedive;
             t.name = "AUTO-REDIVE";
             t.setting = on ? "ON" : "OFF";
             t.settingOn = on;

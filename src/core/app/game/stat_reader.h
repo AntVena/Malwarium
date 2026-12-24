@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -33,12 +34,9 @@ struct StatSources;
 enum class StatScreen : uint8_t { Page, Index };
 
 // What STAT needs from the game. Game implements it; a test can too.
-class StatReaderHost {
+class StatReaderHost : public virtual ScreenHost {
 public:
     virtual StatSources statSources() const = 0;
-    virtual void leaveToCarousel() = 0;   // C on a page
-    virtual void armHoldB() = 0;          // B pressed; the release or the hold decides
-    virtual void markDirty() = 0;         // repaint
 
 protected:
     ~StatReaderHost() = default;

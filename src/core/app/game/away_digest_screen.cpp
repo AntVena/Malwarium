@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "core/content/defs.h"   // CreatureDef::displayName
+#include "core/model/pet.h"
 #include "core/render/framebuffer.h"
 #include "core/render/font.h"
 #include "core/render/palette.h"
@@ -45,7 +46,7 @@ void AwayDigestScreen::draw(Framebuffer& fb, const AwayDigestHost& host) const {
                   static_cast<unsigned>((quietMs_ / 60000u) % 60u));
     drawText(fb, kMargin, 32, quiet, palColor(Pal::INK_DIM));
     int y = 52;
-    for (const AwayRow& r : rows(host.awayTally(), host.careMistakes())) {
+    for (const AwayRow& r : rows(host.awayTally(), host.petRecord().model.careMistakes())) {
         drawLabelValue(fb, kMargin, y, {r.label, palColor(Pal::INK)},
                        {r.value,
                         palColor(r.tone == AwayRowTone::Cost ? Pal::WARN : Pal::INK_DIM)},

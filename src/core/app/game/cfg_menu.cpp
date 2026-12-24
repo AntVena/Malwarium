@@ -1,6 +1,7 @@
 #include "core/app/game/cfg_menu.h"
 
 #include "tunables.h"                   // kFactoryRevealMs
+#include "core/app/game/device_status.h"
 #include "core/app/operator.h"
 #include "core/app/settings.h"
 #include "core/content/content_backgrounds.h"

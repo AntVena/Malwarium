@@ -5,26 +5,20 @@
 // the game's (game_merge.cpp), reached through MergeHost.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
-class Inventory;
 
 // What MERGE needs from the game. Game implements it; a test can too.
-class MergeHost {
+class MergeHost : public virtual ScreenHost {
 public:
-    virtual const Inventory& inventory() const = 0;
-    virtual const ContentRegistry& content() const = 0;
-    virtual int screenBeat() const = 0;
     virtual bool mergeHubUnlocked() const = 0;
-    virtual bool recipeOwned(int recipeIndex) const = 0;      // won off a Decryptogram
     virtual bool recipeCraftable(int recipeIndex) const = 0;  // owned, ingredients in the bag
 
     virtual void craftRecipe(int recipeIndex) = 0;
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~MergeHost() = default;

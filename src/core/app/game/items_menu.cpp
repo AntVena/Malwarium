@@ -1,11 +1,16 @@
 #include "core/app/game/items_menu.h"
 
-#include "tunables.h"
 #include "core/model/inventory.h"
+#include "core/model/pet.h"
 #include "core/ui/items_screen.h"
 #include "core/ui/layout.h"
+#include "tunables.h"
 
 namespace mal {
+
+namespace {
+PetPalate palateOf(const Pet& pet) { return {&pet.foodsEaten, pet.foundFavouriteFood()}; }
+}  // namespace
 
 ItemsMenu::ItemsMenu() = default;
 ItemsMenu::~ItemsMenu() = default;
@@ -114,7 +119,7 @@ void ItemsMenu::draw(Framebuffer& fb, const ItemsHost& host, int beat) const {
         return;
     }
     const PetLifetimeGates gates = host.petLifetimeGates();
-    const PetPalate palate{&host.petFoodsTasted(), host.petFavouriteFound()};
+    const PetPalate palate = palateOf(host.petRecord());
     ItemsListView v;
     v.cursor = cursor(host);
     v.lockout = from_ == ItemUseFrom::Lockout;
@@ -142,7 +147,7 @@ void ItemsMenu::drawDetail(Framebuffer& fb, const ItemsHost& host, int beat) con
     v.icon = itemIcon(host.content(), detail_->id);
     v.qty = host.inventory().count(detail_->id);
     v.lifetime = lifetimeMark(*detail_, host.petLifetimeGates());
-    v.taste = tasteMark(*detail_, {&host.petFoodsTasted(), host.petFavouriteFound()});
+    v.taste = tasteMark(*detail_, palateOf(host.petRecord()));
     v.beat = beat;
     drawItemDetail(fb, *detail_, v);
 }

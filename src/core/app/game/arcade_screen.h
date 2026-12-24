@@ -11,19 +11,17 @@
 #pragma once
 
 #include "core/content/content_arcade.h"   // ArcadeDifficulty
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/arcade_run.h"         // ArcadeResult
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
 
 // What GAMES needs from the game. Game implements it; a test can too.
-class ArcadeHost {
+class ArcadeHost : public virtual ScreenHost {
 public:
-    virtual const ContentRegistry& content() const = 0;
-    virtual int screenBeat() const = 0;
     // Is cabinet `i` in the list right now (ArcadeUnlock)? A locked cabinet is absent,
     // not greyed, so a menu never advertises a door the player has no key to.
     virtual bool arcadeCabinetOffered(int i) const = 0;
@@ -34,9 +32,6 @@ public:
     virtual int arcadeBest(int i) const = 0;
 
     virtual void startArcadeRun(int cabinet, ArcadeDifficulty dial) = 0;
-    virtual void openDetail() = 0;        // L2 -> L3
-    virtual void closeDetail() = 0;       // L3 -> L2, and off the payout
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~ArcadeHost() = default;

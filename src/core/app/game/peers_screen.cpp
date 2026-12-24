@@ -4,6 +4,7 @@
 
 #include "core/app/game/radio_band.h"
 #include "core/app/game_internal.h"   // kPeerMaxRows
+#include "core/app/settings.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -65,7 +66,7 @@ void PeersScreen::draw(Framebuffer& fb, const PeersHost& host) const {
 
     // Entering this screen raises LINK by itself, so the band is also the notice that this
     // device is announcing for an operator who keeps LINK off.
-    const RadioBlock block = host.apEnabled() ? RadioBlock::Ap : RadioBlock::None;
+    const RadioBlock block = host.settingsRecord().ap ? RadioBlock::Ap : RadioBlock::None;
     drawRadioBand(fb, block, "LINKING");
 
     if (n == 0) {

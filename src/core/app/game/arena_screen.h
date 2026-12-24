@@ -13,27 +13,21 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/tournament.h"   // TourneyFighter
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
-struct Operator;
-struct Pet;
 struct ProseRow;
 struct TourneyRun;
 
 enum class TourneyView : uint8_t { Bracket, Scout, Brief };
 
 // What the arena needs from the game. Game implements it; a test can too.
-class ArenaHost {
+class ArenaHost : public virtual ScreenHost {
 public:
-    virtual const ContentRegistry& content() const = 0;
-    virtual int screenBeat() const = 0;
-    virtual const Operator& operatorRecord() const = 0;   // the operator's tag on its row
-    virtual const Pet& petRecord() const = 0;             // its level, and the champion
     // The bracket in play, or null between runs (the screen is never up then).
     virtual const TourneyRun* tourneyRun() const = 0;
 
@@ -41,7 +35,6 @@ public:
     // C leaves to EXPL and keeps the run; any key off a verdict clears it first.
     virtual void leaveArena() = 0;
     virtual void abandonArena() = 0;
-    virtual void armHoldB() = 0;
 
 protected:
     ~ArenaHost() = default;

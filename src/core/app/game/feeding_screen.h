@@ -7,6 +7,7 @@
 // (the item's page, the list, or the Lockout it resolved) is the game's.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -14,16 +15,12 @@ namespace mal {
 class Framebuffer;
 class PetModel;
 struct Feeding;
-struct SpriteData;
 
 // What the modal needs from the game. Game implements it; a test can too.
-class FeedingHost {
+class FeedingHost : public virtual ScreenHost {
 public:
     virtual const Feeding* feeding() const = 0;   // null with no bite open
-    virtual const PetModel& model() const = 0;    // the vitals the gauges settle on
-    virtual const SpriteData* petSprite() const = 0;
     virtual const SpriteData* itemSprite(const char* itemId) const = 0;
-    virtual int fxBeat() const = 0;               // the bite's dissolve clock
     virtual void endFeeding() = 0;
 
 protected:

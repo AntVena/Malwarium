@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/story_run.h"
 
@@ -22,11 +23,10 @@ class Framebuffer;
 struct ProseRow;
 
 // What the reader needs from the game. Game implements it; a test can too.
-class StoryReaderHost {
+class StoryReaderHost : public virtual ScreenHost {
 public:
     virtual const StoryRun* storyRun() const = 0;   // null with no sitting open
     virtual uint32_t uptimeMs() const = 0;          // the page clock's reading
-    virtual int screenBeat() const = 0;
     virtual void turnStoryPage() = 0;
     virtual void skipStory() = 0;                   // the sitting over, queue and all
 

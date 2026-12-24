@@ -9,6 +9,7 @@
 // pet.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -17,14 +18,12 @@ class Framebuffer;
 struct ItemDef;
 
 // What the pickers need from the game. Game implements it; a test can too.
-class StatPickerHost {
+class StatPickerHost : public virtual ScreenHost {
 public:
     virtual int levelStatPoint(int stat) const = 0;   // earned points in that stat
     virtual bool statCanGiveUp(int stat) const = 0;   // it has an earned point to lose
     virtual void rollBackStat(const ItemDef& item, int stat) = 0;
     virtual void moveStatPoint(const ItemDef& item, int from, int to) = 0;
-    virtual void openDetail() = 0;    // cancelled: back to the item's own page
-    virtual void closeDetail() = 0;   // spent: back to the ITEMS list
 
 protected:
     ~StatPickerHost() = default;

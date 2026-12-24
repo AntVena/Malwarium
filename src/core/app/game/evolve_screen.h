@@ -7,6 +7,7 @@
 // evolution has already happened.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/pet_model.h"   // CareBranch
 
@@ -14,16 +15,11 @@ namespace mal {
 
 class Framebuffer;
 struct CreatureDef;
-struct SpriteData;
 
 // What the modal needs from the game. Game implements it; a test can too.
-class EvolveHost {
+class EvolveHost : public virtual ScreenHost {
 public:
-    virtual const CreatureDef* pet() const = 0;   // the form evolving, shown until the swap
-    virtual const SpriteData* creatureSprite(const CreatureDef& c) const = 0;
-    virtual int careMistakes() const = 0;
     virtual CareBranch effectiveCareBranch() const = 0;   // the path the errors put it on
-    virtual int screenBeat() const = 0;
     virtual void completeEvolution(const CreatureDef* to) = 0;
 
 protected:

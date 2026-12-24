@@ -9,6 +9,7 @@
 
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -17,10 +18,9 @@ class Framebuffer;
 struct EggLineDef;
 
 // What the modal needs from the game. Game implements it; a test can too.
-class LineSelectHost {
+class LineSelectHost : public virtual ScreenHost {
 public:
     virtual std::vector<const EggLineDef*> availableEggLines() const = 0;
-    virtual bool archRackEmpty() const = 0;
     virtual void layEgg(const EggLineDef* line) = 0;
     virtual void archReturnFromLineSelect() = 0;
 

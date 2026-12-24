@@ -8,12 +8,12 @@
 
 #include <cstdint>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
 
 class Framebuffer;
-struct Operator;
 
 // One offer: a network the radio can hear right now. The SD-backed ledger contributes no
 // rows; it only supplies `count`, the evidence that says which of the networks in front of
@@ -24,14 +24,11 @@ struct CrewNetRow {
     uint32_t count = 0;   // ledger sighting tally; 0 = never resolved by a walk yet
 };
 
-class HomeNetHost {
+class HomeNetHost : public virtual ScreenHost {
 public:
-    virtual const Operator& operatorRecord() const = 0;
-    virtual int screenBeat() const = 0;
     // The in-range offers, most-sighted first, capped at `max`. Returns the count.
     virtual int crewNetworkRows(CrewNetRow* rows, int max) const = 0;
     // Who holds the radio when the scan cannot run (RadioArbiter's priority).
-    virtual bool apEnabled() const = 0;
     virtual bool captureHoldsRadio() const = 0;
     virtual void setHomeNetwork(uint64_t key, const char* name) = 0;
 

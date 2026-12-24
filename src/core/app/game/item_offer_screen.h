@@ -11,6 +11,7 @@
 
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -19,11 +20,10 @@ class Framebuffer;
 struct ItemDef;
 
 // What the offer needs from the game. Game implements it; a test can too.
-class ItemOfferHost {
+class ItemOfferHost : public virtual ScreenHost {
 public:
     // The held items worth offering right now, in inventory order.
     virtual std::vector<const ItemDef*> eggOfferItems() const = 0;
-    virtual int heldCount(const char* itemId) const = 0;
     virtual void useOfferedItem(const ItemDef& item) = 0;
     virtual void leaveItemOffer() = 0;   // back to the egg
 

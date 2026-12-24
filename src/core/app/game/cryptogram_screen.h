@@ -19,7 +19,6 @@ class CryptogramHost : public BoardHost {
 public:
     virtual CryptogramRun* liveCryptogram() = 0;   // null with no board open
     virtual const CryptogramRun* cryptogramRun() const = 0;
-    virtual CryptogramTier quoteTier(int quote) const = 0;
     virtual const char* cryptogramPrizeLabel() const = 0;
     virtual void openGameBrief() = 0;
     // Start the hold that repeats A or C's step on the tick.

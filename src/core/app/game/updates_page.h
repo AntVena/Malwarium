@@ -12,27 +12,24 @@
 #include <cstdint>
 
 #include "core/app/game/cfg_page.h"
+#include "core/app/game/screen_host.h"
 #include "core/app/game/update_job.h"
 #include "core/device/net_status.h"
 #include "core/device/update_status.h"
 
 namespace mal {
 
-class DeviceStatus;
 class Framebuffer;
 
 // What UPDATES needs from the game: the update job, what it reports, and whether a
 // check could run at all.
-class UpdatesHost {
+class UpdatesHost : public virtual ScreenHost {
 public:
     virtual const UpdateJob& updateJob() const = 0;
     virtual bool updateCheckReady() const = 0;
-    virtual bool netProvisioned() const = 0;
-    virtual const DeviceStatus& deviceStatus() const = 0;   // the web bundle on the card
     virtual void requestUpdateCheck() = 0;
     virtual void requestUpdateInstall(UpdateTarget t) = 0;
     virtual void clearInstallReport() = 0;
-    virtual void markDirty() = 0;
 
 protected:
     ~UpdatesHost() = default;

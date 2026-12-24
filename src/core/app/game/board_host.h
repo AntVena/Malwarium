@@ -7,6 +7,7 @@
 // what the run is worth in whichever context is paying for it, and the heartbeat.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/audio/sound.h"
 #include "core/device/platform.h"
 
@@ -28,15 +29,13 @@ struct PlayOutcome {
     int scoreMax = 0;
 };
 
-class BoardHost {
+class BoardHost : public virtual ScreenHost {
 public:
     // The RULES overlay: while it is up, it takes the presses and the frame.
     virtual bool gameBriefOpen() const = 0;
     virtual bool onGameBriefInput(const ButtonEvent& ev) = 0;
     virtual void drawGameBrief(Framebuffer& fb) const = 0;
-    virtual void playSound(Sound s) = 0;
     virtual bool inArcadeRun() const = 0;   // a cabinet's run, rather than a pet's
-    virtual int screenBeat() const = 0;
     // The footer for a run worth `sofar`, in whichever context is armed.
     virtual PlayHud playHud(const PlayOutcome& sofar) const = 0;
 

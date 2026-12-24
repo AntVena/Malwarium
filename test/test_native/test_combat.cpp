@@ -785,25 +785,47 @@ void test_combat_item_in_game() {
 }
 
 namespace {
+// What every screen may ask, answered by an empty game: fresh records, clocks at rest, and
+// moves that go nowhere.
+struct ScreenHostProbe : virtual ScreenHost {
+    ContentRegistry reg = ContentRegistry::embedded();
+    Operator op;
+    Pet pet;
+    Settings settings;
+    Inventory bag;
+    DeviceStatus device;
+    int sounds = 0;
+    const ContentRegistry& content() const override { return reg; }
+    const Operator& operatorRecord() const override { return op; }
+    const Pet& petRecord() const override { return pet; }
+    const Settings& settingsRecord() const override { return settings; }
+    const Inventory& inventory() const override { return bag; }
+    const DeviceStatus& deviceStatus() const override { return device; }
+    const SpriteData* petSprite() const override { return nullptr; }
+    int screenBeat() const override { return 0; }
+    int fxBeat() const override { return 0; }
+    void openDetail() override {}
+    void closeDetail() override {}
+    void leaveToCarousel() override {}
+    void armHoldB() override {}
+    void markDirty() override {}
+    void playSound(Sound) override { ++sounds; }
+};
+
 // The least of a game the Combat screen needs: one fight, and a tally of what the screen
 // asked the game to do with it.
-struct FightScreenProbe : FightScreenHost {
-    ContentRegistry reg = ContentRegistry::embedded();
+struct FightScreenProbe : FightScreenHost, ScreenHostProbe {
     Fight run;
     ShiboleetMeeting meeting;
-    int turns = 0, finishes = 0, turnSounds = 0, sounds = 0;
+    int turns = 0, finishes = 0, turnSounds = 0;
     const Fight& fight() const override { return run; }
     Fight& liveFight() override { return run; }
-    const ContentRegistry& content() const override { return reg; }
-    const SpriteData* petSprite() const override { return nullptr; }
     bool pvpFighting() const override { return false; }
     bool combatLocalIsEnemySide() const override { return false; }
     const PvpSession* pvpSession() const override { return nullptr; }
     void duelSides(DuelCardSide*, DuelCardSide*) const override {}
     bool combatOutroEligible() const override { return false; }
     uint32_t rivalTeachableMoveMask() const override { return 0; }
-    int fxBeat() const override { return 0; }
-    int screenBeat() const override { return 0; }
     SceneId stageScene() const override { return SceneId{}; }
     const SpriteData* camoSpriteForTarget(const CamoTarget&, const char*,
                                           Stage) const override { return nullptr; }
@@ -813,7 +835,6 @@ struct FightScreenProbe : FightScreenHost {
     void consumeCombatItem(const char*) override {}
     void advanceCombatTurn() override { ++turns; }
     void playCombatTurnSound() override { ++turnSounds; }
-    void playSound(Sound) override { ++sounds; }
     void finishCombat() override { ++finishes; }
 };
 }  // namespace
@@ -858,13 +879,10 @@ void test_fight_screen_owns_its_panel_clock_and_input() {
 namespace {
 // The least of a game the encounter intro needs: a bypass item that can be held or not,
 // and a record of which way out the screen took, with which wild.
-struct EncounterProbe : EncounterHost {
-    ContentRegistry reg = ContentRegistry::embedded();
+struct EncounterProbe : EncounterHost, ScreenHostProbe {
     const ItemDef* bypass = nullptr;
     int fights = 0, flees = 0, sinkholes = 0;
     std::string lastWild;
-    const ContentRegistry& content() const override { return reg; }
-    int screenBeat() const override { return 0; }
     const ItemDef* heldEncounterBypass() const override { return bypass; }
     void fightWild(const CombatEnemy& w) override { ++fights; lastWild = w.name; }
     void resolveFlee(const CombatEnemy& w) override { ++flees; lastWild = w.name; }

@@ -11,6 +11,7 @@
 #pragma once
 
 #include "core/app/game/device_status.h"
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/net/network_sightings.h"
 
@@ -18,28 +19,17 @@ namespace mal {
 
 class Framebuffer;
 struct CrewDef;
-struct Operator;
 struct PowerStatus;
-struct Settings;
 
 // What the Hacker face needs from the game. Game implements it; a test can too.
-class HackerHost {
+class HackerHost : public virtual ScreenHost {
 public:
-    virtual const Operator& operatorRecord() const = 0;
-    virtual const Settings& settingsRecord() const = 0;     // the carousel's label mode
-    virtual const DeviceStatus& deviceStatus() const = 0;   // the battery readout
     virtual const CrewDef* activeCrew() const = 0;          // null with no crew
     virtual const char* equippedTitleName() const = 0;
-    virtual bool hasHomeNetwork() const = 0;
-    virtual int shakesUnspent() const = 0;
-    virtual int sigilsKnown() const = 0;
-    virtual int speciesRaised() const = 0;
     virtual const NetworkSightings& networkSightings() const = 0;   // the QUEUED readout
     virtual int bandwidth() const = 0;
     virtual int bandwidthMax() const = 0;
     virtual bool hackerSlotAccessible(int slot) const = 0;  // the same answer B is given
-    virtual int screenBeat() const = 0;
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~HackerHost() = default;

@@ -8,6 +8,7 @@
 // cursor and where it opened from.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/app/nav.h"
 #include "core/app/operator.h"   // DiveLoadout, DiveSlot
 #include "core/device/platform.h"
@@ -18,12 +19,10 @@ class Framebuffer;
 struct ItemDef;
 
 // What DIVE PREP needs from the game. Game implements it; a test can too.
-class DivePrepHost {
+class DivePrepHost : public virtual ScreenHost {
 public:
-    virtual const DiveLoadout& diveLoadout() const = 0;
     // The item `s` would arm if the dive started now: its pick resolved against the bag.
     virtual const ItemDef* divePickItem(DiveSlot s) const = 0;
-    virtual int heldCount(const char* itemId) const = 0;
     virtual void cycleDivePick(DiveSlot s) = 0;
     virtual void toggleAutoRedive() = 0;
     virtual void diveWithLoadout() = 0;

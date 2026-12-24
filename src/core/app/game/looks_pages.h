@@ -13,17 +13,15 @@
 
 #include "tunables.h"                   // kHackerTagMax
 #include "core/app/game/cfg_page.h"
+#include "core/app/game/screen_host.h"
 #include "core/render/scene_id.h"
 
 namespace mal {
 
 class Framebuffer;
-struct Operator;
 
-class LooksHost {
+class LooksHost : public virtual ScreenHost {
 public:
-    virtual const Operator& operatorRecord() const = 0;
-    virtual int screenBeat() const = 0;
     virtual int themeRow() const = 0;
     virtual uint32_t themesUnlockedMask() const = 0;
     virtual bool setThemePick(int paletteIndex) = 0;

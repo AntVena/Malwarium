@@ -8,6 +8,7 @@
 
 #include <cstdint>
 
+#include "core/app/game/screen_host.h"
 #include "core/content/content_crews.h"
 #include "core/device/platform.h"
 #include "core/ui/layout.h"   // kLineH
@@ -37,15 +38,12 @@ constexpr int kPeerBlockH = kLineH * 3 + 6;
 void drawPeerBlock(Framebuffer& fb, const PeerRow& row, int y, RowFocus focus);
 
 // What PEERS needs from the game. Game implements it; a test can too.
-class PeersHost {
+class PeersHost : public virtual ScreenHost {
 public:
     // Every known operator, live first, capped at `max`. Returns the count.
     virtual int peerRows(PeerRow* rows, int max) const = 0;
-    // The AP is the one toggle that keeps the link off the air (RadioArbiter's priority).
-    virtual bool apEnabled() const = 0;
     // LINK is on but has no ambient airtime, because the audit scan it borrows is off.
     virtual bool linkAmbientStarved() const = 0;
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~PeersHost() = default;

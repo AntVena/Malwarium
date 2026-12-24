@@ -12,6 +12,7 @@
 
 #include <cstdint>
 
+#include "core/app/game/screen_host.h"
 #include "core/audio/sound.h"
 #include "core/device/platform.h"
 #include "core/model/fight.h"
@@ -20,22 +21,17 @@
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
 struct DuelCardSide;
 struct PvpSession;
 struct ShiboleetMeeting;
-struct SpriteData;
 
 // What the Combat screen needs from the game. Game implements it; a test can too.
-class FightScreenHost {
+class FightScreenHost : public virtual ScreenHost {
 public:
     virtual const Fight& fight() const = 0;
     // The run the screen drives: its Exploit picker, its flee, its hit clock.
     virtual Fight& liveFight() = 0;
-    virtual const ContentRegistry& content() const = 0;
-    // The local pet's own sheet. A duel seats both fighters off the fight instead.
-    virtual const SpriteData* petSprite() const = 0;
     // A linked duel is resolving, and the guest's pet sits in Combat's enemy_ seat.
     virtual bool pvpFighting() const = 0;
     virtual bool combatLocalIsEnemySide() const = 0;
@@ -44,8 +40,6 @@ public:
     // Whether the beaten rival dissolves, and which of its moves it could teach.
     virtual bool combatOutroEligible() const = 0;
     virtual uint32_t rivalTeachableMoveMask() const = 0;
-    virtual int fxBeat() const = 0;     // the dissolve clock the outro reads
-    virtual int screenBeat() const = 0; // the shared heartbeat (the gauge's pulse)
     virtual SceneId stageScene() const = 0;
     // The art a camo target names (FX_CAMO), or null for nothing to wear.
     virtual const SpriteData* camoSpriteForTarget(const CamoTarget& t, const char* rivalSprite,
@@ -59,7 +53,6 @@ public:
     virtual void consumeCombatItem(const char* id) = 0;
     virtual void advanceCombatTurn() = 0;
     virtual void playCombatTurnSound() = 0;
-    virtual void playSound(Sound s) = 0;
     virtual void finishCombat() = 0;                 // B/C on the verdict
 
 protected:

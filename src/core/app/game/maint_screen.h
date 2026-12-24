@@ -11,6 +11,7 @@
 #pragma once
 
 #include "core/content/content_arcade.h"   // ArcadeDifficulty, ArcadeGameKind
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/maint_rules.h"
 #include "core/model/maint_run.h"          // MaintKind
@@ -18,27 +19,17 @@
 namespace mal {
 
 class Framebuffer;
-class Inventory;
-struct Operator;
-struct Pet;
 
 // What the MAINT action page needs from the game. Game implements it; a test can too.
-class MaintHost {
+class MaintHost : public virtual ScreenHost {
 public:
-    virtual const Operator& operatorRecord() const = 0;   // the wallet the price is read against
-    virtual const Pet& petRecord() const = 0;             // the disk, and its defrag tally
-    virtual const Inventory& inventory() const = 0;       // Defrag Tools held
     virtual int defragCost() const = 0;
     virtual int maintFailPct() const = 0;                 // a QUICK run's chance to fail
     virtual MaintAnswer maintAnswer(MaintKind k, MaintMethod m) const = 0;
-    virtual int screenBeat() const = 0;
     virtual ArcadeGameKind maintPlayedGame(MaintKind k) const = 0;
     virtual const MaintRun* maintRun() const = 0;   // the process in play, or null
 
     virtual void startMaint(MaintKind kind, MaintMethod method, ArcadeDifficulty dial) = 0;
-    virtual void openDetail() = 0;
-    virtual void closeDetail() = 0;
-    virtual void leaveToCarousel() = 0;
     virtual void dismissMaint() = 0;   // end the resolved run, back to its action page
 
 protected:

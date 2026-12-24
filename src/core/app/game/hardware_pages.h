@@ -14,16 +14,14 @@
 
 #include "core/app/game/cfg_page.h"
 #include "core/app/game/device_status.h"
+#include "core/app/game/screen_host.h"
 
 namespace mal {
 
 class Framebuffer;
-struct Operator;
-struct Settings;
 
-class HardwareHost {
+class HardwareHost : public virtual ScreenHost {
 public:
-    virtual const DeviceStatus& deviceStatus() const = 0;
     virtual SdCardUse sdCardUse() const = 0;
     virtual void requestSdFormat() = 0;
     virtual void clearSdFormatResult() = 0;
@@ -33,12 +31,8 @@ public:
     virtual void requestTravelSleep() = 0;
     // SYSTEM INFO's B arms the hold that reveals the Factory Reset; the page shows how
     // far along it is.
-    virtual void armHoldB() = 0;
     virtual int32_t heldBMs() const = 0;
-    virtual void markDirty() = 0;
     // What SYSTEM INFO summarises from the rest of the device.
-    virtual const Operator& operatorRecord() const = 0;
-    virtual const Settings& settingsRecord() const = 0;
     virtual const char* equippedTitleName() const = 0;
 
 protected:

@@ -18,7 +18,6 @@
 namespace mal {
 
 class Framebuffer;
-struct Operator;
 
 // The CREW screen's four views, deepest last. `Picker` is a modal over the Hub, because
 // the rest of the screen needs a home network first.
@@ -29,7 +28,6 @@ class CrewHost : public HomeNetHost {
 public:
     virtual bool joinCrew(int index) = 0;     // refused without a home network
     virtual void leaveCrew() = 0;
-    virtual void leaveToCarousel() = 0;       // C on the Hub
 
 protected:
     ~CrewHost() = default;

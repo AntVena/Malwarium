@@ -1,5 +1,6 @@
 #include "core/app/game/shiboleet_screen.h"
 
+#include "core/app/operator.h"
 #include "core/model/shiboleet_meeting.h"
 #include "core/ui/shiboleet_screen.h"
 #include "core/ui/swarm_view.h"
@@ -42,9 +43,9 @@ void ShiboleetScreen::drawHail(Framebuffer& fb, const ShiboleetHost& host) const
     GuardianView g;
     g.name = m.guardianName();
     g.demeanour = m.demeanour();
-    g.sigils = host.cantSigils();
+    g.sigils = host.operatorRecord().cant.sigils;
     g.swarm = &swarm;
-    drawShiboleetHail(fb, g, greeting, host.shakesUnspent());
+    drawShiboleetHail(fb, g, greeting, host.operatorRecord().cant.shakesUnspent());
 }
 
 void ShiboleetScreen::drawRiddle(Framebuffer& fb, const ShiboleetHost& host) const {
@@ -68,7 +69,7 @@ void ShiboleetScreen::drawRiddle(Framebuffer& fb, const ShiboleetHost& host) con
     GuardianView g;
     g.name = m.guardianName();
     g.demeanour = m.demeanour();
-    g.sigils = host.cantSigils();
+    g.sigils = host.operatorRecord().cant.sigils;
     drawShiboleet(fb, g, r);
 }
 
@@ -97,7 +98,7 @@ void ShiboleetScreen::drawVerdict(Framebuffer& fb, const ShiboleetHost& host) co
     GuardianView g;
     g.name = m.guardianName();
     g.demeanour = m.outcomeSeen();
-    g.sigils = host.cantSigils();
+    g.sigils = host.operatorRecord().cant.sigils;
     g.swarm = &swarm;
     drawShiboleetVerdict(fb, g, v);
 }

@@ -1,6 +1,7 @@
 #include "core/app/game/feeding_screen.h"
 
 #include "core/model/feeding.h"
+#include "core/model/pet.h"
 #include "core/ui/modals.h"
 
 namespace mal {
@@ -15,7 +16,7 @@ void FeedingScreen::draw(Framebuffer& fb, const FeedingHost& host) const {
         v.beat = f->beat;
     }
     v.fxBeat = host.fxBeat();
-    drawFeedingModal(fb, host.model(), v);
+    drawFeedingModal(fb, host.petRecord().model, v);
 }
 
 }  // namespace mal

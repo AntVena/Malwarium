@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -39,10 +40,9 @@ struct AwayRow {
 };
 
 // What the summary needs from the game. Game implements it; a test can too.
-class AwayDigestHost {
+class AwayDigestHost : public virtual ScreenHost {
 public:
     virtual const AwayTally& awayTally() const = 0;
-    virtual int careMistakes() const = 0;   // the pet's total, which the ERRORS row ends on
     virtual void closeAwayDigest() = 0;     // a fresh tally, back to the habitat
 
 protected:

@@ -23,8 +23,6 @@ public:
     virtual const Chromatophore& chroma() const = 0;
     // Who stands on the board: the pet, or the egg of the line the cabinet was built for.
     virtual const CreatureDef* chromaSubject() const = 0;
-    virtual const SpriteData* creatureSprite(const CreatureDef& c) const = 0;
-    virtual uint32_t bootHatchRemainMs() const = 0;   // what the passes are spent against
     virtual void finishChroma() = 0;
 
 protected:

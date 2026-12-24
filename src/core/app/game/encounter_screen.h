@@ -9,21 +9,19 @@
 // This header names no core/ui type, so game.h can hold an EncounterScreen by value.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/combat.h"   // CombatEnemy
 #include "core/model/combat_enemy.h"
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
 struct ItemDef;
 
 // What the encounter intro needs from the game. Game implements it; a test can too.
-class EncounterHost {
+class EncounterHost : public virtual ScreenHost {
 public:
-    virtual const ContentRegistry& content() const = 0;
-    virtual int screenBeat() const = 0;
     // The held item that skips a wild for XP (any row with a preEncounterXp), or null.
     // The third row shows only while one is held.
     virtual const ItemDef* heldEncounterBypass() const = 0;

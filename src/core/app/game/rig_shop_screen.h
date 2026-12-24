@@ -9,6 +9,7 @@
 
 #include <cstdint>
 
+#include "core/app/game/screen_host.h"
 #include "core/app/game_rig_shop.h"
 #include "core/app/operator.h"
 #include "core/content/effect_text.h"
@@ -21,18 +22,13 @@ class Framebuffer;
 enum class ShopView : uint8_t { Rows, Services, ServiceInfo };
 
 // What the SHOP needs from the game. Game implements it; a test can too.
-class RigShopHost {
+class RigShopHost : public virtual ScreenHost {
 public:
-    // The account the SHOP sells into, and the wallet it is paid from.
-    virtual const Operator& operatorRecord() const = 0;
     // Disk Maintenance's per-run price is its row's multiple of the pet's defrag price.
     virtual int defragCost() const = 0;
 
     virtual void buyRigUpgrade(int row) = 0;
     virtual void toggleRigService(int row) = 0;
-    virtual void leaveToCarousel() = 0;   // C on the storefront
-    virtual void armHoldB() = 0;          // B pressed; the release or the hold decides
-    virtual void markDirty() = 0;         // repaint
 
 protected:
     ~RigShopHost() = default;

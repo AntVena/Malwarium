@@ -9,6 +9,7 @@
 #pragma once
 
 #include "core/audio/sound.h"   // SoundMode
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -16,18 +17,13 @@ namespace mal {
 class Framebuffer;
 
 // What the overlay needs from the game. Game implements it; a test can too.
-class ExploreControlHost {
+class ExploreControlHost : public virtual ScreenHost {
 public:
     virtual bool hasWarpKey() const = 0;
-    virtual bool autoProgress() const = 0;
     // On a DeepWeb Dive the AUTO row is AUTO-REDIVE: a dive has no rung to progress past.
     virtual bool inDeepWebDive() const = 0;
-    virtual bool autoRedive() const = 0;
     // The SINKHOLES switch, and how many bypass items the bag holds for it to spend.
-    virtual bool encounterBypassOn() const = 0;
     virtual int encounterBypassHeld() const = 0;
-    virtual SoundMode soundMode() const = 0;
-    virtual bool exploreSound() const = 0;
     virtual int exploreXpEfficiencyPct() const = 0;
     virtual void drawHabitat(Framebuffer& fb, int cursor) const = 0;   // the overlay's ground
 

@@ -6,18 +6,16 @@
 // death is not cancellable.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
 
 class Framebuffer;
-struct SpriteData;
 
 // What the modal needs from the game. Game implements it; a test can too.
-class CsfHost {
+class CsfHost : public virtual ScreenHost {
 public:
-    virtual const SpriteData* petSprite() const = 0;
-    virtual int screenBeat() const = 0;
     virtual void acknowledgeCSF() = 0;
 
 protected:

@@ -11,17 +11,17 @@
 
 #include "core/app/operator.h"          // Tip
 #include "core/app/game/cfg_page.h"
+#include "core/app/game/screen_host.h"
 
 namespace mal {
 
 class Framebuffer;
 
-class TipsHost {
+class TipsHost : public virtual ScreenHost {
 public:
     // The tips seen so far, in the order TIPS lists them.
     virtual std::vector<Tip> replayableTips() const = 0;
     virtual void openTip(Tip t) = 0;                  // read, then back to TIPS
-    virtual void markDirty() = 0;
 
 protected:
     ~TipsHost() = default;

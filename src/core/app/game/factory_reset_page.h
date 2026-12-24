@@ -11,6 +11,7 @@
 #include <cstdint>
 
 #include "core/app/game/cfg_page.h"
+#include "core/app/game/screen_host.h"
 
 namespace mal {
 
@@ -19,10 +20,9 @@ class Framebuffer;
 // What a Factory Reset clears, the choice A cycles on its page.
 enum class FactoryScope : uint8_t { ResetPet, WipeEverything };
 
-class FactoryResetHost {
+class FactoryResetHost : public virtual ScreenHost {
 public:
     virtual void executeFactoryReset(FactoryScope scope) = 0;
-    virtual void armHoldB() = 0;
     // How long B has been held on this page, or -1 with it up.
     virtual int32_t heldBMs() const = 0;
 

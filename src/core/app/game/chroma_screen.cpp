@@ -2,6 +2,8 @@
 
 #include <cstdio>
 
+#include "core/content/registry.h"
+#include "core/model/pet.h"
 #include "tunables.h"
 #include "core/model/chromatophore.h"
 #include "core/render/camo.h"
@@ -128,7 +130,7 @@ namespace {
 void drawCreature(Framebuffer& fb, const ChromaHost& host) {
     const Chromatophore& run = host.chroma();
     const CreatureDef* subject = host.chromaSubject();
-    const SpriteData* sprite = subject ? host.creatureSprite(*subject) : nullptr;
+    const SpriteData* sprite = subject ? host.content().creatureSprite(*subject) : nullptr;
     if (!sprite) return;
     const int w = sprite->frameW * kScaleNum / kScaleDen;
     const int h = sprite->h * kScaleNum / kScaleDen;
@@ -199,7 +201,7 @@ void drawVerdict(Framebuffer& fb, const ChromaHost& host) {
     if (host.inArcadeRun())
         std::snprintf(effect, sizeof(effect), "%d / %d PASSES", run.passes(),
                       run.goal());
-    else if (host.bootHatchRemainMs() <=
+    else if (host.petRecord().bootHatchRemainMs <=
              static_cast<uint32_t>(run.passes()) * kChromaPassMs)
         std::snprintf(effect, sizeof(effect), "HATCHING NOW");
     else if (run.passes() == 0)

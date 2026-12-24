@@ -12,6 +12,7 @@
 
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/app/nav.h"
 #include "core/app/operator.h"   // Tip
 #include "core/device/platform.h"
@@ -19,15 +20,11 @@
 namespace mal {
 
 class Framebuffer;
-struct Pet;
 struct ProseRow;
 
 // What a tip card needs from the game. Game implements it; a test can too.
-class TipCardHost {
+class TipCardHost : public virtual ScreenHost {
 public:
-    virtual int screenBeat() const = 0;
-    // The NEAR THE LINE card says whether the pet's once-per-life shield is armed.
-    virtual const Pet& petRecord() const = 0;
     virtual void closeTipCard(Nav returnTo) = 0;
 
 protected:

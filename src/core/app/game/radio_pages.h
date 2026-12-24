@@ -27,15 +27,9 @@ public:
     virtual AuditMode auditMode() const = 0;
     virtual void setAuditMode(AuditMode m) = 0;
     virtual void setApEnabled(bool on) = 0;
-    virtual LinkMode linkMode() const = 0;
     virtual void setLinkMode(LinkMode m) = 0;
-    virtual bool hasHomeNetwork() const = 0;     // what RESPONSIVE guards
-    virtual const char* homeNetworkName() const = 0;
     virtual bool linkAmbientStarved() const = 0;
-    virtual const DeviceStatus& deviceStatus() const = 0;
     virtual bool netConnectWanted() const = 0;   // the Update claim the arbiter resolves
-    virtual bool netProvisioned() const = 0;
-    virtual void markDirty() = 0;
 
 protected:
     ~RadioHost() = default;

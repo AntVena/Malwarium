@@ -11,6 +11,7 @@
 
 #include <cstdint>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -19,12 +20,10 @@ class Framebuffer;
 struct ShiboleetMeeting;
 
 // What the pages need from the game. Game implements it; a test can too.
-class ShiboleetHost {
+class ShiboleetHost : public virtual ScreenHost {
 public:
     virtual const ShiboleetMeeting& shiboleetMeeting() const = 0;
     // The pet's standing in the Cant, which the hail shows beside the guardian.
-    virtual uint32_t cantSigils() const = 0;
-    virtual int shakesUnspent() const = 0;
     virtual int eventHoldBeat() const = 0;   // how far the page's hands-off hold has run
 
     // Each page moves on by itself after a hold; a press starts that hold again so a

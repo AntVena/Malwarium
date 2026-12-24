@@ -2,6 +2,8 @@
 
 #include <cstdio>
 
+#include "core/content/registry.h"
+#include "core/model/pet.h"
 #include "tunables.h"
 #include "core/content/defs.h"
 #include "core/model/move_loadout.h"
@@ -16,17 +18,17 @@ void EvolveScreen::tick() {
 bool EvolveScreen::revealed() const { return beat_ >= kEvoHoldBeats + kEvoFlashBeats; }
 
 void EvolveScreen::draw(Framebuffer& fb, const EvolveHost& host) const {
-    const CreatureDef* from = host.pet();
+    const CreatureDef* from = host.petRecord().creature;
     EvolveView v;
     v.phase = beat_ < kEvoHoldBeats                    ? EvolvePhase::Hold
               : beat_ < kEvoHoldBeats + kEvoFlashBeats ? EvolvePhase::Flash
                                                        : EvolvePhase::Reveal;
-    v.from = from ? host.creatureSprite(*from) : nullptr;
-    v.to = to_ ? host.creatureSprite(*to_) : nullptr;
+    v.from = from ? host.content().creatureSprite(*from) : nullptr;
+    v.to = to_ ? host.content().creatureSprite(*to_) : nullptr;
     // What changed, in words: the path the errors so far put it on (the thing that
     // decides a Daemon's form), and any move slot the new stage opens.
     char path[28];
-    const int errors = host.careMistakes();
+    const int errors = host.petRecord().model.careMistakes();
     std::snprintf(path, sizeof path, "%s PATH - %d ERROR%s",
                   host.effectiveCareBranch() == CareBranch::Bad ? "BAD" : "GOOD", errors,
                   errors == 1 ? "" : "S");

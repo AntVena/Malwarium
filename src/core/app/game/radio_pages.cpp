@@ -1,5 +1,7 @@
 #include "core/app/game/radio_pages.h"
 
+#include "core/app/operator.h"
+#include "core/app/settings.h"
 #include "core/ui/cfg_screen.h"
 #include "core/ui/layout.h"
 
@@ -7,7 +9,7 @@ namespace mal {
 
 namespace {
 HomeNetwork homeNetwork(const RadioHost& host) {
-    return host.netProvisioned() ? HomeNetwork::Saved : HomeNetwork::Unsaved;
+    return host.deviceStatus().netProvisioned() ? HomeNetwork::Saved : HomeNetwork::Unsaved;
 }
 
 // The LINK picker's order: how much of the radio each takes, like AUDIT's.
@@ -23,8 +25,8 @@ int linkRow(LinkMode m) {
 void RadioPages::open(const RadioHost& host, CfgScreen page) {
     switch (page) {
         case CfgScreen::Audit: pick_ = static_cast<int>(host.auditMode()); break;
-        case CfgScreen::PediaAp: pick_ = host.apEnabled() ? 1 : 0; break;
-        case CfgScreen::Link: pick_ = linkRow(host.linkMode()); break;
+        case CfgScreen::PediaAp: pick_ = host.settingsRecord().ap ? 1 : 0; break;
+        case CfgScreen::Link: pick_ = linkRow(host.settingsRecord().link); break;
         default: break;
     }
 }
@@ -54,7 +56,7 @@ CfgMove RadioPages::onLink(RadioHost& host, const ButtonEvent& ev) {
     return pickerPress(ev, [&] { pick_ = stepRow(pick_, kLinkHomeRow + 1, +1); }, [&] {
         const bool responsive =
             pick_ != kLinkHomeRow && kLinkLadder[pick_] == LinkMode::Responsive;
-        if (pick_ == kLinkHomeRow || (responsive && !host.hasHomeNetwork())) {
+        if (pick_ == kLinkHomeRow || (responsive && !host.operatorRecord().hasHomeNetwork())) {
             pickForResponsive_ = responsive;
             picker_.open();
             return CfgMove::show(CfgScreen::HomeNet);
@@ -88,8 +90,8 @@ void RadioPages::drawGroup(Framebuffer& fb, const RadioHost& host, int cursor) c
     v.cursor = cursor;
     v.owner = host.deviceStatus().radioOwner();
     v.auditLevel = static_cast<int>(host.auditMode());
-    v.link = host.linkMode();
-    v.apOn = host.apEnabled();
+    v.link = host.settingsRecord().link;
+    v.apOn = host.settingsRecord().ap;
     v.updateLive = host.netConnectWanted();
     drawCfgRadio(fb, v);
 }
@@ -99,15 +101,16 @@ void RadioPages::drawAudit(Framebuffer& fb, const RadioHost& host) const {
 }
 
 void RadioPages::drawAp(Framebuffer& fb, const RadioHost& host) const {
-    drawApToggle(fb, pick_, host.apEnabled() ? OnOff::On : OnOff::Off);
+    drawApToggle(fb, pick_, host.settingsRecord().ap ? OnOff::On : OnOff::Off);
 }
 
 void RadioPages::drawLink(Framebuffer& fb, const RadioHost& host) const {
     LinkNotes notes;
-    if (host.hasHomeNetwork()) notes.homeNet = host.homeNetworkName();
+    const Operator& op = host.operatorRecord();
+    if (op.hasHomeNetwork()) notes.homeNet = op.homeNetworkName;
     notes.beat = host.screenBeat();
     notes.peersOnly = host.linkAmbientStarved();
-    drawLinkMode(fb, pick_, linkRow(host.linkMode()), notes);
+    drawLinkMode(fb, pick_, linkRow(host.settingsRecord().link), notes);
 }
 
 void RadioPages::drawPediaQr(Framebuffer& fb, const RadioHost& host) const {

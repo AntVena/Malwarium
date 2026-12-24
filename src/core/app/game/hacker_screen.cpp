@@ -203,22 +203,24 @@ void drawProfileStanding(Framebuffer& fb, const HackerHost& host) {
     // standing in front of a guardian is what is left to spend, and the lifetime tally
     // is still the brag it always was, right beside it.
     char shakes[16];
-    std::snprintf(shakes, sizeof(shakes), "%d/%d", host.shakesUnspent(), op.cant.handshakesSeen);
+    std::snprintf(shakes, sizeof(shakes), "%d/%d", op.cant.shakesUnspent(),
+                  op.cant.handshakesSeen);
     statRow(108, "SHAKES", shakes, palColor(Pal::INK));
     // SIGILS: how much of the guardians' language this device can read. Dim at zero,
     // because none of it is a real state rather than a missing one, and ACCENT once the
     // whole Cant is known: at that point no guardian will ever refuse the pet again.
+    const int known = sigilCount(op.cant.sigils);
     char sigils[16];
-    std::snprintf(sigils, sizeof(sigils), "%d/%d", host.sigilsKnown(), kCantSigils);
+    std::snprintf(sigils, sizeof(sigils), "%d/%d", known, kCantSigils);
     statRow(124, "SIGILS", sigils,
-            palColor(host.sigilsKnown() == 0 ? Pal::INK_DIM
-                     : host.sigilsKnown() >= kCantSigils ? Pal::ACCENT : Pal::INK));
+            palColor(known == 0 ? Pal::INK_DIM : known >= kCantSigils ? Pal::ACCENT : Pal::INK));
 
     // SPECIES: distinct creatures this device has ever raised (Game::speciesRaised,
     // save v39). A collection stat rather than a radio one, but it belongs on the
     // operator face for the same reason the others do: it outlives every pet.
     char species[12];
-    std::snprintf(species, sizeof(species), "%d", host.speciesRaised());
+    std::snprintf(species, sizeof(species), "%d",
+                  static_cast<int>(op.shelves.raisedCreatures.size()));
     statRow(140, "SPECIES", species, palColor(Pal::INK));
 
     // STEPS: explore steps walked across every pet this device has raised, the only
@@ -250,8 +252,8 @@ void drawProfileStanding(Framebuffer& fb, const HackerHost& host) {
 
     // HOME NET: the network this operator defends (set in CREW). Sits with the
     // identity stats because it's a property of the player, not the pet.
-    statRow(210, "HOME NET", host.hasHomeNetwork() ? op.homeNetworkName : "NOT SET",
-            host.hasHomeNetwork() ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
+    statRow(210, "HOME NET", op.hasHomeNetwork() ? op.homeNetworkName : "NOT SET",
+            op.hasHomeNetwork() ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
 }
 
 }  // namespace

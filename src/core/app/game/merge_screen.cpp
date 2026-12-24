@@ -3,7 +3,9 @@
 #include <cstdio>
 
 #include "core/app/game_internal.h"   // kMergeRecipes, kMergeVisibleRows
+#include "core/app/operator.h"
 #include "core/content/registry.h"
+#include "core/model/inventory.h"
 #include "core/model/recipe_stock.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -61,7 +63,7 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
         const bool sel = row_ == i;
         if (sel) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
 
-        const bool owned = host.recipeOwned(i);
+        const bool owned = host.operatorRecord().rig.recipeOwned(i);
 
         // Title. LOCKED (the recipe hasn't been won off a Decryptogram yet) is a
         // separate state from missing ingredients and always shows: the dish name

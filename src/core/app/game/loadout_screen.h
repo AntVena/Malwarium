@@ -16,25 +16,21 @@
 
 #include "core/app/game/inline_confirm.h"
 #include "core/content/defs.h"        // MoveDef::Kind
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/loadout.h"       // ModHoldings
 #include "core/ui/ui_state.h"         // LoadoutTab
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
-struct Pet;
 
 // What LOADOUT needs from the game. Game implements it; a test can too.
-class LoadoutHost {
+class LoadoutHost : public virtual ScreenHost {
 public:
-    virtual const ContentRegistry& content() const = 0;
-    virtual const Pet& petRecord() const = 0;
     virtual ModHoldings modHoldings() const = 0;
     virtual int modStorageCap() const = 0;
     virtual MoveDef::Kind slotRequiredKind(int slot) const = 0;
-    virtual int screenBeat() const = 0;
 
     // Whether `id` can go in mod `slot` now (core/model/mod_fit.h). installMod checks the
     // same and does nothing on a refusal.
@@ -43,10 +39,6 @@ public:
     virtual void equipMove(int slot, const char* id) = 0;
     virtual void unequipMove(int slot) = 0;
     virtual void startSimBattle(int tier) = 0;
-    virtual void armHoldB() = 0;   // B pressed; the release or the hold decides
-    virtual void openDetail() = 0;
-    virtual void closeDetail() = 0;
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~LoadoutHost() = default;

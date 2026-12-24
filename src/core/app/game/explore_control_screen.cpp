@@ -1,5 +1,7 @@
 #include "core/app/game/explore_control_screen.h"
 
+#include "core/app/operator.h"
+#include "core/app/settings.h"
 #include "core/ui/expl_screen.h"
 #include "core/ui/layout.h"
 
@@ -22,7 +24,9 @@ void ExploreControlScreen::onButton(ExploreControlHost& host, const ButtonEvent&
             else host.toggleAutoProgress();
             break;
         case ExploreControlRow::Sinkhole: host.toggleEncounterBypass(); break;
-        case ExploreControlRow::Sound: host.setExploreSound(!host.exploreSound()); break;
+        case ExploreControlRow::Sound:
+            host.setExploreSound(!host.settingsRecord().exploreSound);
+            break;
         case ExploreControlRow::Stop: host.stopWalk(); break;
     }
 }
@@ -33,16 +37,18 @@ void ExploreControlScreen::stepList(const ExploreControlHost&, int dir) {
 
 void ExploreControlScreen::draw(Framebuffer& fb, const ExploreControlHost& host) const {
     host.drawHabitat(fb, -1);
+    const Operator& op = host.operatorRecord();
+    const Settings& settings = host.settingsRecord();
     ExploreControlView v;
     v.cursor = row_;
     v.hasWarpKey = host.hasWarpKey();
     v.autoRow = host.inDeepWebDive() ? ExploreAutoRow::Redive : ExploreAutoRow::Progress;
-    v.autoOn = host.inDeepWebDive() ? host.autoRedive() : host.autoProgress();
-    v.sinkholeOn = host.encounterBypassOn();
+    v.autoOn = host.inDeepWebDive() ? op.dive.autoRedive : op.autoProgress;
+    v.sinkholeOn = op.useEncounterBypass;
     v.sinkholesHeld = host.encounterBypassHeld();
-    v.sound = !soundModeAllows(host.soundMode(), SoundTier::Event) ? ExploreSound::OffInCfg
-              : host.exploreSound()                                ? ExploreSound::On
-                                                                   : ExploreSound::Muted;
+    v.sound = !soundModeAllows(settings.soundMode, SoundTier::Event) ? ExploreSound::OffInCfg
+              : settings.exploreSound                                ? ExploreSound::On
+                                                                     : ExploreSound::Muted;
     v.xpEfficiencyPct = host.exploreXpEfficiencyPct();
     drawExploreControl(fb, v);
 }

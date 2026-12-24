@@ -5,6 +5,7 @@
 #include "core/app/game/radio_band.h"
 #include "core/app/game_internal.h"   // kNetMaxRows
 #include "core/app/operator.h"
+#include "core/app/settings.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
@@ -40,7 +41,7 @@ void HomeNetPicker::draw(Framebuffer& fb, const HomeNetHost& host) const {
     const int n = host.crewNetworkRows(rows, kNetMaxRows);
     // Entering this screen arms the scan by itself, so the band is also the notice that
     // the radio is live for a player who keeps AUDIT off.
-    const RadioBlock block = host.apEnabled()           ? RadioBlock::Ap
+    const RadioBlock block = host.settingsRecord().ap           ? RadioBlock::Ap
                              : host.captureHoldsRadio() ? RadioBlock::Capture
                                                         : RadioBlock::None;
     drawRadioBand(fb, block, "SCANNING");

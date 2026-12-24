@@ -12,23 +12,18 @@
 
 #include <cstdint>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/ui/ui_state.h"   // ExplCat
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
 struct ExploreWalk;
-struct Operator;
-struct Pet;
 
 // What EXPL needs from the game. Game implements it; a test can too.
-class ExplHost {
+class ExplHost : public virtual ScreenHost {
 public:
-    virtual const ContentRegistry& content() const = 0;
-    virtual const Operator& operatorRecord() const = 0;   // what the ladder has cleared
-    virtual const Pet& petRecord() const = 0;             // the endless zones' best depths
     virtual const ExploreWalk& exploreWalk() const = 0;   // the walk armed, if any
     virtual bool inEndlessZone() const = 0;
     virtual bool tourneyRunning() const = 0;
@@ -39,7 +34,6 @@ public:
     virtual int areaGauntletMovesToLearn(int area) const = 0;
     virtual int subAreaMovesToLearn(int area, int sub) const = 0;
     virtual int endlessMovesToLearn(int zone) const = 0;
-    virtual int screenBeat() const = 0;
 
     virtual void startExplore(int sector, int sub) = 0;
     virtual void explainFirstWalk() = 0;   // the walk's tip card, the first time one is armed
@@ -48,7 +42,6 @@ public:
     virtual void enterEndlessZone(int zone) = 0;
     virtual void openTourney() = 0;
     virtual void openStoryArchive() = 0;
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~ExplHost() = default;

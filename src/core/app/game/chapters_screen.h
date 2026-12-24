@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/content/story.h"   // StoryEntry
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
@@ -15,9 +16,8 @@ namespace mal {
 class Framebuffer;
 
 // What CHAPTERS needs from the game. Game implements it; a test can too.
-class ChaptersHost {
+class ChaptersHost : public virtual ScreenHost {
 public:
-    virtual int screenBeat() const = 0;
     // Journey order, filtered to what the walk has fired, so the archive spoils nothing.
     virtual std::vector<StoryEntry> storyArchiveEntries() const = 0;
 

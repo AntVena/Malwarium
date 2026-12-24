@@ -6,21 +6,17 @@
 // The Shop itself (core/model/shop.h) is the game's.
 #pragma once
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/shop.h"
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
-struct Operator;
 
 // What a storefront needs from the game. Game implements it; a test can too.
-class ShopHost {
+class ShopHost : public virtual ScreenHost {
 public:
-    virtual const Operator& operatorRecord() const = 0;   // the wallet
-    virtual const ContentRegistry& content() const = 0;
-    virtual int screenBeat() const = 0;
     virtual const Shop* shop() const = 0;   // the one on screen, or null with none
     virtual ShopperHoldings shopperHoldings() const = 0;
 

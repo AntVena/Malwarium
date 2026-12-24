@@ -10,16 +10,15 @@
 #pragma once
 
 #include "core/app/game/cfg_page.h"
+#include "core/app/game/screen_host.h"
 #include "core/audio/sound.h"           // SoundMode
 
 namespace mal {
 
 class Framebuffer;
-struct Settings;
 
-class SettingsHost {
+class SettingsHost : public virtual ScreenHost {
 public:
-    virtual const Settings& settingsRecord() const = 0;
     virtual void setUiMode(UiMode m) = 0;
     virtual void setBrightness(int level) = 0;
     virtual void setSoundMode(SoundMode m) = 0;

@@ -81,7 +81,7 @@ void UpdatesPage::draw(Framebuffer& fb, const UpdatesHost& host) const {
     const InstallStatus& install = job.install();
     UpdateCheckView checkView;
     checkView.ready = host.updateCheckReady();
-    checkView.provisioned = host.netProvisioned();
+    checkView.provisioned = host.deviceStatus().netProvisioned();
     checkView.sourceKnown = job.sourceKnown();
     checkView.firmwareVersion = host.deviceStatus().firmwareVersion();
     checkView.manifestUrl = job.manifestUrl();

@@ -11,13 +11,12 @@
 #include <optional>
 #include <vector>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
 
-class ContentRegistry;
 class Framebuffer;
-class Inventory;
 struct ItemDef;
 
 // What the cache-yield reveal (Nav::CacheYield) shows: one opened cache's result. The
@@ -45,20 +44,14 @@ struct BulkReveal {
 };
 
 // What the VAULT needs from the game. Game implements it; a test can too.
-class VaultHost {
+class VaultHost : public virtual ScreenHost {
 public:
-    virtual const Inventory& inventory() const = 0;
-    virtual const ContentRegistry& content() const = 0;
-    virtual int screenBeat() const = 0;
     // Bulk Open (a Rig Shop row): a held B opens the focused cache's whole stack.
     virtual bool bulkOpenUnlocked() const = 0;
 
     // A cache opens for a reward draw, a Decryptogram rolls a quote and starts a board.
     virtual void cashVaultRow(const ItemDef& d) = 0;
     virtual void openWholeStack(const ItemDef& cache) = 0;
-    virtual void leaveToCarousel() = 0;
-    virtual void closeDetail() = 0;   // off a reveal, back to the list
-    virtual void armHoldB() = 0;      // B pressed; the release or the hold decides
 
 protected:
     ~VaultHost() = default;

@@ -8,25 +8,23 @@
 
 #include <cstdint>
 
+#include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 
 namespace mal {
 
 class Framebuffer;
-struct Pet;
 struct PeerRow;
 struct PvpSession;
 struct DuelCardSide;
 enum class DuelVerdict : uint8_t;
 
 // What LINK needs from the game. Game implements it; a test can too.
-class LinkHost {
+class LinkHost : public virtual ScreenHost {
 public:
     // Every known operator, live first (PeersHost's list): LINK offers the live ones.
     virtual int peerRows(PeerRow* rows, int max) const = 0;
-    virtual bool apEnabled() const = 0;
     virtual bool linkAmbientStarved() const = 0;
-    virtual const Pet& petRecord() const = 0;
     // The open session, or null between sessions; and why the last one ended (empty when
     // it did not end early).
     virtual const PvpSession* pvpSession() const = 0;
@@ -34,7 +32,6 @@ public:
     // A finished duel, for the verdict card.
     virtual void duelSides(DuelCardSide* local, DuelCardSide* rival) const = 0;
     virtual DuelVerdict duelVerdict() const = 0;
-    virtual int screenBeat() const = 0;
     // The handshake CTF (game_flag.cpp): seconds left on a flag this device holds (0 =
     // none), and whether B on a live peer challenges for its flag rather than a friendly
     // duel. `bssid` may be null.
@@ -46,7 +43,6 @@ public:
     virtual void pvpDeclineChallenge() = 0;
     virtual void pvpCancel() = 0;
     virtual void dismissPvpVerdict() = 0;   // a press on it: finish the card, or the list
-    virtual void leaveToCarousel() = 0;
 
 protected:
     ~LinkHost() = default;
