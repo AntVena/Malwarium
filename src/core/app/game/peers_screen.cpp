@@ -45,6 +45,10 @@ void drawPeerBlock(Framebuffer& fb, const PeerRow& row, int y, RowFocus focus) {
     drawText(fb, kMargin + 28, crewY, row.crewName, side);
 }
 
+void drawAmbientNote(Framebuffer& fb) {
+    drawText(fb, kMargin, kAmbientNoteY, "AMBIENT NEEDS AUDIT SCAN", palColor(Pal::WARN));
+}
+
 void PeersScreen::stepList(const PeersHost& host, int dir) {
     PeerRow rows[kPeerMaxRows];
     row_ = stepRow(row_, host.peerRows(rows, kPeerMaxRows), dir);
@@ -97,13 +101,7 @@ void PeersScreen::draw(Framebuffer& fb, const PeersHost& host) const {
                       kPeerVisibleRows);
     }
 
-    // Ambient discovery borrows the audit scan's radio window, so with the scan off
-    // this screen is the ONLY place meetings happen. Saying so keeps a
-    // LINK-on/AUDIT-off device from looking broken: the toggle works but has no
-    // ambient airtime.
-    if (host.linkAmbientStarved())
-        drawText(fb, kMargin, kActiveH - 34, "AMBIENT NEEDS AUDIT SCAN",
-                 palColor(Pal::WARN));
+    if (host.linkAmbientStarved()) drawAmbientNote(fb);
 
     drawHackerHint(fb, n > 0 ? "A NEXT" : "", "C BACK");
 }

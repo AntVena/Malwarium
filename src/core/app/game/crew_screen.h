@@ -33,6 +33,10 @@ protected:
     ~CrewHost() = default;
 };
 
+// The most lines an Exploit's description wraps to: what the crew's page draws, whole and
+// without paging. The content gate holds every row of the crew table to it.
+constexpr int kCrewProseLines = 6;
+
 class CrewScreen {
 public:
     // Every entry opens at the top of the Hub.
@@ -64,7 +68,6 @@ private:
     CrewTeam team_ = CrewTeam::Red;   // the side Team and Detail are showing
     int teamRow_ = 0;                 // cursor within that side's roster
     int detail_ = -1;                 // the kCrews row Detail is showing
-    int proseScroll_ = 0;             // Detail: first prose line drawn (A pages it)
     HomeNetPicker picker_;
 };
 

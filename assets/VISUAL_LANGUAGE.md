@@ -250,6 +250,14 @@ cannot carry:
 - **Space separates blocks.** Lines inside a block keep the line pitch, and a verdict sits one
   footer gap under its block (§4.1).
 
+**Movement points at what is in use.** Only the focused row of a list scrolls a name too long
+for it; the rest stop on a whole character and end in three dots. Several names travelling at
+once point at nothing, and nobody can read one while its neighbours move.
+
+**A row of marks holds four.** Past that its last place gives way to a count (`+4`) and the full
+list lives on a page: the habitat's buff row, with STAT's BUFFS behind it. The mark that explains
+something the player would take for a fault comes first, where the count cannot hide it.
+
 ### 4.1 Detail pages
 
 A DETAIL page is what a list row opens onto: `item_detail`, `mod_detail`, `maint_detail`.

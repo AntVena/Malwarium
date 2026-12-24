@@ -19,10 +19,10 @@
 namespace mal {
 
 namespace {
-// How many operators fit between `top` and the hint rule. The status lines above the list
-// push it down, so it is counted each draw.
-int visibleBlocks(int top) {
-    return 1 + (kHackerHintRuleY - top - kLineH * 3) / kPeerBlockH;
+// How many operators fit between `top` and `bottom`. The status lines above the list push it
+// down and the ambient note below it takes a line, so it is counted each draw.
+int visibleBlocks(int top, int bottom) {
+    return 1 + (bottom - top - kLineH * 3) / kPeerBlockH;
 }
 constexpr int kMaxRows = 32;
 
@@ -151,14 +151,14 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
         listTop += kLineH;
     }
     listTop += listTop == 50 ? 2 : 3;   // clear of the rule, or of the lines above
-    const int visible = visibleBlocks(listTop);
+    const bool starved = host.linkAmbientStarved();
+    const int visible = visibleBlocks(listTop, starved ? kAmbientNoteY : kHackerHintRuleY);
 
     PeerRow rows[kMaxRows];
     const int n = challengeable(host, rows);
     if (n == 0) {
         drawRadioEmpty(fb, listTop, host.settingsRecord().ap ? RadioBlock::Ap : RadioBlock::None,
-                       {"LINK CANT RUN", "NOBODY IN RANGE",
-                        host.petRecord().creature ? "LISTENING..." : "AND NO PET TO FIGHT"});
+                       {"LINK CANT RUN", "NOBODY IN RANGE", "LISTENING..."});
     } else {
         const int sel = row_ < n ? row_ : 0;
         const int scrollTop = listScrollTop(sel, n, visible);
@@ -179,11 +179,7 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
         drawScrollbar(fb, listTop, visible * kPeerBlockH, n, scrollTop, visible);
     }
 
-    // Ambient discovery borrows the audit scan's radio window, so finding nobody with the
-    // scan off is the toggle working, not a fault. Saying so keeps a LINK-on/AUDIT-off
-    // device from looking broken.
-    if (host.linkAmbientStarved())
-        drawText(fb, kMargin, kActiveH - 34, "AMBIENT NEEDS AUDIT SCAN", palColor(Pal::WARN));
+    if (starved) drawAmbientNote(fb);
 
     // FIGHT is what this screen is for, so it takes the accent verb (VISUAL_LANGUAGE
     // §4.2) whenever there is someone to fight; with nobody listed, BACK is all there is.

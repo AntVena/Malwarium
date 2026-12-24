@@ -7,6 +7,7 @@
 
 #include "core/content/effect_text.h"   // effectText: a crew Exploit's page prose
 #include "core/ui/layout.h"             // kMargin: the width that prose is wrapped to
+#include "core/ui/theme.h"
 
 // --- Hacker CREW: membership, the home-network gate, and the crew Exploit -------
 
@@ -388,10 +389,7 @@ void test_crew_detail_gates_enlist_on_the_home_net() {
 // Every crew's page has a description and it resolves its template: the same gate
 // test_effect_text_templates_resolve holds the other content types to, extended to the
 // one table that now authors prose of its own.
-//
-// The line bound is an AUTHORING budget, not a correctness one: the detail page pages
-// its description on A rather than truncating it, so a longer row would still be
-// readable. It would just cost a press nobody should have to spend on four sentences.
+// The page draws the whole description at once, so a row past its lines would be cut.
 void test_crew_exploit_descriptions_resolve_and_fit() {
     for (int i = 0; i < kCrewCount; ++i) {
         const EffectText prose = effectText(kCrews[i].exploit);
@@ -399,7 +397,7 @@ void test_crew_exploit_descriptions_resolve_and_fit() {
         CHECK(!prose.atCap());
         CHECK(std::strchr(prose.c_str(), '{') == nullptr);
         CHECK(std::strchr(prose.c_str(), '}') == nullptr);
-        CHECK(textWrapLines(prose.c_str(), kActiveW - 2 * kMargin) <= 6);
+        CHECK(textWrapLines(prose.c_str(), kActiveW - 2 * kMargin) <= kCrewProseLines);
         // ...and the motto, which the page WRAPS beside the team glyph rather than
         // marqueeing. Three lines is what it reserves; a fourth would be cut, and nobody
         // notices a motto losing its end.
@@ -686,6 +684,88 @@ void test_peers_screen_raises_link_without_touching_config() {
     g.setNetScanEnabled(true);
     CHECK(g.radioScanWanted());
     CHECK(!g.linkWanted());
+}
+
+// What CREW says about where the player stands: the step that comes first, the side and the
+// crew they belong to, and a verb that is offered only when it will do something.
+void test_crew_screen_says_where_you_stand() {
+    Game g{StartMode::Hatched};
+    enterHackerSlot(g, HackerSlotId::Crew);
+    CHECK(says(g, "SET A HOME NET FIRST", Pal::WARN) && says(g, "NOT SET", Pal::WARN));
+    tapA(g);                                              // RED
+    tapB(g);
+    tapB(g);                                              // its first crew
+    CHECK(says(g, "NEEDS A HOME NET", Pal::WARN) && says(g, "B ENLIST", Pal::INK_DIM));
+
+    g.setHomeNetwork(0x001122334455ull, "HOME_AP");
+    CHECK(says(g, "ENLIST", Pal::ACCENT) && says(g, "B ENLIST", Pal::ACCENT));
+    CHECK(!says(g, "NEEDS A HOME NET", Pal::WARN));
+    tapB(g);
+    CHECK(says(g, "B LEAVE", Pal::ACCENT));
+    tapC(g);
+    CHECK(says(g, "JOINED", Pal::ACCENT));
+    tapA(g);                                              // off the first row, then out
+    tapC(g);
+
+    // YOURS is on the side joined, and on that side alone.
+    CHECK(kCrews[g.operatorRecord().crewIndex].team == CrewTeam::Red);
+    Framebuffer hub(kActiveW, kActiveH);
+    g.render(hub);
+    CHECK(finds(hub, "YOURS", teamColor(CrewTeam::Red)));
+    CHECK(!finds(hub, "YOURS", teamColor(CrewTeam::Blue)));
+    tapB(g);                                              // a side reopens on its first crew
+    tapB(g);
+    CHECK(says(g, "B LEAVE", Pal::ACCENT));
+}
+
+// A side longer than its page: every crew on it can be brought into view.
+void test_crew_side_scrolls_to_its_last_crew() {
+    const int n = crewTeamCount(CrewTeam::Blue);
+    CHECK(n > 3);
+    Game g{StartMode::Hatched};
+    enterHackerSlot(g, HackerSlotId::Crew);
+    tapA(g);
+    tapA(g);
+    tapB(g);
+    const char* const motto = kCrews[crewByTeam(CrewTeam::Blue, n - 1)].tagline;
+    const char* const first = kCrews[crewByTeam(CrewTeam::Blue, 0)].displayName;
+    tapA(g);
+    CHECK(says(g, first, Pal::INK) && !says(g, motto, Pal::INK_DIM));
+    for (int i = 0; i < n - 2; ++i) tapA(g);
+    CHECK(says(g, motto, Pal::INK_DIM) && !says(g, first, Pal::INK));
+}
+
+// A PEERS row in words: here now or how often met, the rank, and a stand-in for each thing
+// the other device did not say. A list longer than the page follows the cursor.
+void test_peers_rows_say_what_is_known() {
+    uint32_t t = 0;
+    Game g{StartMode::Hatched};
+    enterHackerSlot(g, HackerSlotId::Peers);
+    g.tick(t += 1000);
+    const auto hear = [&](uint8_t id, const char* tag) {
+        const uint8_t mac[6] = {0x02, 0, 0, 0, 2, id};
+        PeerHello h;
+        std::snprintf(h.tag, sizeof(h.tag), "%s", tag);
+        h.rank = 7;
+        uint8_t frame[kPeerHelloSize];
+        encodePeerHello(h, frame, sizeof(frame));
+        g.registerPeer(mac, frame, kPeerHelloSize);
+    };
+    hear(1, "");
+    CHECK(says(g, "UNKNOWN OP", Pal::INK) && says(g, "NO PET", Pal::INK_DIM));
+    CHECK(says(g, "NO CREW", Pal::INK_DIM) && says(g, "R7", Pal::INK_DIM));
+    CHECK(says(g, "LIVE", Pal::ACCENT));
+    g.tick(t += kPeerVisibleFreshMs + 1);
+    CHECK(!says(g, "LIVE", Pal::ACCENT) && says(g, "x1", Pal::INK_DIM));
+
+    for (uint8_t i = 2; i <= 4; ++i) hear(i, "SOMEBODY");
+    CHECK(!says(g, "UNKNOWN OP", Pal::INK) && !says(g, "UNKNOWN OP", Pal::INK_DIM));
+    for (int i = 0; i < 3; ++i) tapA(g);                  // the one met before is last
+    CHECK(says(g, "UNKNOWN OP", Pal::INK));
+
+    CHECK(!says(g, "AMBIENT NEEDS AUDIT SCAN", Pal::WARN));
+    g.setLinkMode(LinkMode::On);
+    CHECK(says(g, "AMBIENT NEEDS AUDIT SCAN", Pal::WARN));
 }
 
 // LINK preempts an armed capture (RadioArbiter), so LINK and PEERS read the same with one

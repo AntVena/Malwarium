@@ -42,12 +42,14 @@ compile_commands.json
 # The SessionStart hook and the settings file that registers it are the exception,
 # tracked for the same reason tools/gates.sh is: they are ENVIRONMENT SETUP, not a
 # prompt. A Claude Code on the web container is built from the checkout, so a hook
-# nobody can clone is a hook that never runs. Everything else under .claude/ (local
-# overrides, agent definitions, session state) stays out.
+# nobody can clone is a hook that never runs. .claude/skills/ is tracked on the same
+# terms: each skill only starts a job whose method is in a tracked doc. Everything else
+# under .claude/ (local overrides, agent definitions, session state) stays out.
 CLAUDE.md
 .claude/*
 !.claude/hooks/
 !.claude/settings.json
+!.claude/skills/
 
 # Python tooling
 .venv/

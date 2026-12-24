@@ -274,6 +274,13 @@ inline bool finds(const Framebuffer& fb, const char* s, Rgb565 c, int* atX = nul
     return false;
 }
 
+// Whether the screen `g` is on says `s`, in the palette colour `c`.
+inline bool says(const Game& g, const char* s, Pal c) {
+    Framebuffer fb(kActiveW, kActiveH);
+    g.render(fb);
+    return finds(fb, s, palColor(c));
+}
+
 // True if any pixel in [x0,x1)×[y0,y1) differs between two framebuffers.
 //
 // This is what "the slot is clear" means when a screen stands in a PLACE

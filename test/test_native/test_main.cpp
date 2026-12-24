@@ -668,6 +668,12 @@ int g_failures = 0;
     RUN(test_habitat_pet_faces_the_way_it_walked) \
     RUN(test_stat_stage_name_stands_clear_of_the_xp_bar) \
     RUN(test_shelf_rig_shop_scrolls_only_the_focused_name) \
+    RUN(test_link_list_stops_above_the_ambient_note) \
+    RUN(test_crew_screen_says_where_you_stand) \
+    RUN(test_crew_side_scrolls_to_its_last_crew) \
+    RUN(test_peers_rows_say_what_is_known) \
+    RUN(test_link_names_the_flag_it_can_chase) \
+    RUN(test_link_screen_is_answered_on_purpose) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

@@ -90,10 +90,8 @@ constexpr int kDetailRule = 66;
 constexpr int kDetailExploitY = 72;
 constexpr int kDetailProseTop = kDetailExploitY + kLineH * 2 + 2;   // 100
 constexpr int kDetailVerbY = kActiveH - 46;                         // 178
-// Prose gets whatever is left between the Exploit block and the verb row, and pages
-// on A when it wants more (the same bargain drawMoveDetail strikes: the derived
-// readout is bounded and never cut, the authored prose is elastic and scrolls).
-constexpr int kDetailProseLines = (kDetailVerbY - kDetailProseTop) / kLineH;
+static_assert(kDetailProseTop + kCrewProseLines * kLineH <= kDetailVerbY,
+              "the description runs into the page's verb");
 
 // A raised panel, the same TRACK fill the combat picker and stat panels use:
 // which marks a block as an object and not a list row.
@@ -161,27 +159,17 @@ void CrewScreen::onTeam(const CrewHost& host, Button button) {
         return;
     }
     detail_ = crewByTeam(team_, teamRow_);
-    proseScroll_ = 0;
     view_ = CrewView::Detail;
 }
 
 void CrewScreen::onDetail(CrewHost& host, Button button) {
-    const CrewDef* c = crew(detail_);
-    if (!c) {
+    if (!crew(detail_)) {
         view_ = CrewView::Team;
         return;
     }
-    if (button == Button::B) {   // the one verb on this page
-        if (host.operatorRecord().crewIndex == detail_) host.leaveCrew();
-        else host.joinCrew(detail_);   // no-op without a home network
-        return;
-    }
-    // A already means "advance", so paging the description with it needs no exception to the
-    // A/B/C contract, and a page that fits never moves, because the wrap count is what bounds
-    // the offset.
-    const int lines = textWrapLines(effectText(c->exploit).c_str(), kActiveW - 2 * kMargin);
-    if (lines > kDetailProseLines)
-        proseScroll_ = (proseScroll_ + 1) % (lines - kDetailProseLines + 1);
+    if (button != Button::B) return;   // the one verb on this page
+    if (host.operatorRecord().crewIndex == detail_) host.leaveCrew();
+    else host.joinCrew(detail_);       // no-op without a home network
 }
 
 // --- Rendering ---------------------------------------------------------------
@@ -385,9 +373,7 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     // The Exploit, given the page's middle: what it is called, what it meters, and
     // what it does. The heading line carries the derived "<TAG> xN" so the NAME gets
     // the next line whole: the longest of them ("MALBEAST IN THE MIDDLE") is 22
-    // characters and would clip if it shared a line with its meter. Name and meter
-    // are the bounded half and are never cut; the description under them is the
-    // elastic half and pages on A.
+    // characters and would clip if it shared a line with its meter.
     char tag[16];
     crewExploitLabel(tag, sizeof(tag), c->exploit.kind, c->exploit.magnitude);
     drawLabelValue(fb, kMargin, kDetailExploitY, {"EXPLOIT", palColor(Pal::INK_DIM)},
@@ -398,10 +384,8 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
                     {c->exploit.name, palColor(Pal::ACCENT), FontFace::Bold}, host.screenBeat(),
                     Overflow::Scroll);
     const EffectText prose = effectText(c->exploit);
-    const int lines = textWrapLines(prose.c_str(), kActiveW - 2 * kMargin);
     drawTextWrapped(fb,
-                    {kMargin, kDetailProseTop, kActiveW - 2 * kMargin, kLineH, kDetailProseLines,
-                     proseScroll_},
+                    {kMargin, kDetailProseTop, kActiveW - 2 * kMargin, kLineH, kCrewProseLines},
                     {prose.c_str(), palColor(Pal::INK)});
 
     // The one verb, and the gate on it, in words. A crew member is always somebody's
@@ -418,8 +402,7 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
         drawText(fb, kMargin, kDetailVerbY, "NEEDS A HOME NET", palColor(Pal::WARN));
     }
 
-    const bool pages = lines > kDetailProseLines;
-    drawHackerHint(fb, pages ? "A MORE  C BACK" : "C BACK", joined ? "B LEAVE" : "B ENLIST",
+    drawHackerHint(fb, "C BACK", joined ? "B LEAVE" : "B ENLIST",
                    joined || hasNet ? VerbState::Ready : VerbState::Unavailable);
 }
 

@@ -124,6 +124,39 @@ leave it for now. Leaving it is often right, and the discussion is worth having 
 run to skip it, and the code around it will have changed by then. A smell that holds up will keep
 holding up. One that comes up run after run is telling you something.
 
+### The design panel. Last run: 2026-12-24
+Three designers look at the same screens together, and only what survives all three is a change.
+One at a time they undo each other: the label one adds for clarity is the clutter the next removes.
+`.claude/skills/design-panel` runs this at any time, on every screen or on the ones just changed.
+
+**Look at pictures, never at code.** Render with `./tools/screens.sh`, then view each frame large
+enough to read, beside its siblings. Open the code only to learn why something is as it is.
+
+**Each looks alone first**, so the first opinion does not set the others:
+
+- **Susan Kare: the icons.** Told by silhouette at real size, with the label covered? Does it look
+  like something else the game already draws? In a set, is what differs the part that shows?
+- **Don Norman: the controls.** Without having been taught, what does each of the three buttons do
+  here? Does the screen show that a press landed, and why a verb is refused? Is there a way back?
+- **Edward Tufte: the clutter.** Which marks would nobody miss? What is said twice? What moves, and
+  does it move because the reader needs it to? Is the space between things doing its job?
+
+**Then settle it in one conversation.** For each finding, write what the other two would say:
+
+- All three gain, or two gain and the third loses nothing: do it.
+- They pull apart: look for the version that answers both (`+4` at the end of a full row keeps it
+  short and still says there is more). If none exists, readability at arm's length wins, then
+  knowing what the buttons do, then quiet.
+- It changes the look of the whole device, or replaces hand-drawn art: show the owner a before and
+  after picture and ask.
+
+**Check a finding before acting on it.** `assets/VISUAL_LANGUAGE.md` may already answer it, a
+focused name may be caught mid-scroll, and a scene may be a worst case nobody meets in play.
+
+**A settled argument becomes a rule in `assets/VISUAL_LANGUAGE.md`**, with the reason that settled
+it. A later panel may not reverse a written rule on taste: it brings the owner what has changed.
+Hold the fix with a gate where one can fail, and report the panel's reads in plain words.
+
 ### Design consistency pass. Last run: 2026-12-23
 Spot-check shipped screens against the system they're authored to (`assets/VISUAL_LANGUAGE.md`,
 `assets/CREATURE_VISUAL_RULES.md`) and against each other. Look for a screen that solves a

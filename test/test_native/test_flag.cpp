@@ -61,6 +61,80 @@ void stageContest(Game& a, Game& b, uint32_t t) {
 
 }  // namespace
 
+// What LINK offers for a flag: CONTEST on one this device can chase, a plain FIGHT and a dim
+// FLAG on one it cannot. The chase is named for what it is, and once it is answered there is
+// no way out to offer.
+void test_link_names_the_flag_it_can_chase() {
+    Game a{StartMode::Hatched, "paypup"};
+    Game b{StartMode::Hatched, "pingcub"};
+    stageContest(a, b, 1000);
+    CHECK(says(b, "FLAG", Pal::ACCENT) && says(b, "B CONTEST", Pal::ACCENT));
+    b.liveOperator().cant.lockFlag(apKey(), 1000, b.lifetimeUptimeMs());
+    CHECK(says(b, "FLAG", Pal::INK_DIM) && says(b, "B FIGHT", Pal::ACCENT));
+    b.liveOperator().cant = {};
+    tapB(b);
+    CHECK(says(b, "CHASING THE FLAG", Pal::INK) && says(b, "C CANCEL", Pal::ACCENT));
+    relay(b, kMacB, a, kMacA);
+    CHECK(says(a, "SYNCING FIGHT", Pal::INK) && !says(a, "C CANCEL", Pal::ACCENT));
+}
+
+// The lines LINK stacks around a full list: what went wrong and the flag in hand above it, the
+// ambient note at its foot. The list gives a row up rather than run into the note.
+void test_link_list_stops_above_the_ambient_note() {
+    uint32_t t = 1000;
+    Game g{StartMode::Hatched, "paypup"};
+    g.setLocalRadioMac(kMacA);
+    captureFlag(g, t);
+    g.setLinkMode(LinkMode::On);
+    enterHackerSlot(g, HackerSlotId::Link);
+    const char* const tags[] = {"FIRST_OP", "SECOND_OP", "THIRD_OP"};
+    const auto beacon = [&](int i) {
+        const uint8_t mac[6] = {0x02, 0, 0, 0, 1, static_cast<uint8_t>(i)};
+        PeerHello h;
+        std::snprintf(h.tag, sizeof(h.tag), "%s", tags[i]);
+        std::snprintf(h.petName, sizeof(h.petName), "PAYPUP");
+        std::snprintf(h.crewName, sizeof(h.crewName), "%s", kCrews[0].displayName);
+        uint8_t frame[kPeerHelloSize];
+        encodePeerHello(h, frame, sizeof(frame));
+        g.registerPeer(mac, frame, kPeerHelloSize);
+    };
+    const auto beaconAll = [&] {
+        for (int i = 0; i < 3; ++i) beacon(i);
+    };
+    beaconAll();
+    const auto lists = [&](const char* tag) {
+        return says(g, tag, Pal::INK) || says(g, tag, Pal::INK_DIM);
+    };
+    const char* const note = "AMBIENT NEEDS AUDIT SCAN";
+    for (const char* tag : tags) CHECK(lists(tag));
+    CHECK(!says(g, note, Pal::WARN));
+
+    uint64_t keys[4];
+    CHECK(liveKeys(g, keys, 4) == 3);
+    CHECK(g.linkPlay().challenge(g, keys[0]));
+    for (int i = 0; i < 400 && g.linkPlay().phase() != PvpPhase::Idle; ++i) {
+        g.tick(t += 100);
+        beaconAll();
+    }
+    CHECK(g.linkPlay().status()[0] && g.linkPlay().heldFlagSecs(g) > 0);
+    CHECK(says(g, "HOLDING FLAG 1:40", Pal::ACCENT));
+    g.setNetScanEnabled(false);                         // the flag goes with the scan
+    CHECK(g.linkAmbientStarved());
+    CHECK(says(g, note, Pal::WARN));
+    CHECK(lists(tags[0]) && lists(tags[1]) && !lists(tags[2]));
+
+    // The list follows the cursor, and lets go of a row whose operator has walked off.
+    tapA(g);
+    tapA(g);
+    CHECK(says(g, tags[2], Pal::INK) && !lists(tags[0]));
+    g.tick(t += kPeerVisibleFreshMs + 1);
+    beacon(0);
+    CHECK(says(g, tags[0], Pal::INK) && !lists(tags[2]));
+    tapB(g);
+    CHECK(g.linkPlay().phase() == PvpPhase::Inviting);
+    CHECK(std::strcmp(g.linkPlay().session()->peerTag, tags[0]) == 0);
+}
+
 // The flag rides the HELLO and the challenge rides the INVITE; both must survive the
 // wire, and a friendly duel's INVITE and every ACCEPT carry no flag.
 void test_flag_wire_round_trip() {

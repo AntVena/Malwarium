@@ -557,6 +557,38 @@ void test_pvp_challenge_needs_a_human_on_the_link_screen() {
     CHECK(std::strcmp(a.linkPlay().status(), "DECLINED") == 0);
 }
 
+// LINK by its buttons alone. A never answers a challenge, C refuses one, and C takes back one
+// already sent.
+void test_link_screen_is_answered_on_purpose() {
+    const uint8_t macA[6] = {0x02, 0, 0, 0, 0, 0x01};
+    const uint8_t macB[6] = {0x02, 0, 0, 0, 0, 0x02};
+    Game a{StartMode::Hatched, "paypup"};
+    Game b{StartMode::Hatched, "paypup"};
+    a.setLocalRadioMac(macA);
+    b.setLocalRadioMac(macB);
+    a.tick(1000);
+    b.tick(1000);
+    enterHackerSlot(a, HackerSlotId::Link);
+    enterHackerSlot(b, HackerSlotId::Link);
+    CHECK(says(a, "NOBODY IN RANGE", Pal::INK_DIM) && says(a, "LISTENING...", Pal::INK_DIM));
+    hearBeacon(a, macB, "OPERATOR_B");
+    tapB(a);
+    CHECK(says(a, "CHALLENGE SENT", Pal::INK) && says(a, "OPERATOR_B", Pal::ACCENT));
+    relayPvp(a, macA, b, macB);
+    CHECK(says(b, "CHALLENGES YOU", Pal::INK));
+    CHECK(says(b, "C REFUSE", Pal::INK_DIM) && says(b, "B FIGHT", Pal::ACCENT));
+    tapA(b);
+    CHECK(b.linkPlay().phase() == PvpPhase::Invited);
+    tapC(b);
+    CHECK(b.linkPlay().phase() == PvpPhase::Idle && b.linkScreenOpen());
+
+    relayPvp(b, macB, a, macA);
+    tapB(a);
+    CHECK(a.linkPlay().phase() == PvpPhase::Inviting);
+    tapC(a);
+    CHECK(a.linkPlay().phase() == PvpPhase::Idle && a.linkScreenOpen());
+}
+
 // An unanswered challenge must not strand the screen: it times out, says so, and hands
 // the radio back.
 void test_pvp_unanswered_challenge_times_out() {
