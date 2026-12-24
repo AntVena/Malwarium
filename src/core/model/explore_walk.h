@@ -48,7 +48,8 @@ struct ExploreWalk {
     DiveArming dive;
     int diveStartBonusPct = 0;
     // Set as a dive ends in a loss with AUTO-REDIVE on: the next dive starts as the loss's
-    // readout closes (Game::returnToExplore). Read off the ended walk, so end() keeps it.
+    // readout closes (Game::returnToExplore). Read off the ended walk; anything else that
+    // ends the walk before then calls it off.
     bool redive = false;
 
     static ExploreWalk started(int sector, int sub, int streak) {
@@ -89,6 +90,7 @@ struct ExploreWalk {
         escortBattles = 0;
         dive = DiveArming{};
         diveStartBonusPct = 0;
+        redive = false;
     }
 };
 

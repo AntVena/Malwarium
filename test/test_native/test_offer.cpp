@@ -116,6 +116,45 @@ void test_dive_loadout_stands() {
     CHECK(std::strcmp(g2.operatorRecord().dive.device.item->id, "deep_learning_module") == 0);
 }
 
+// Dive far below the pet's depth and lose, leaving `g` on the loss's readout.
+static void loseADive(Game& g, uint32_t& t) {
+    g.livePet().armed.deepWebStartDepth = 4096;
+    g.startDeepWebDive();
+    CHECK(g.exploreWalk().streak == 4096);
+    for (int i = 0; i < 400 && g.nav() != Game::Nav::Combat; ++i) {
+        if (g.nav() == Game::Nav::Idle) pingExplore(g);
+        else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) tapC(g);
+        else g.onButton(press(Button::B));
+    }
+    CHECK(g.nav() == Game::Nav::Combat);
+    for (int i = 0; i < 600 && g.nav() == Game::Nav::Combat; ++i) g.tick(t += kHeartbeatMs);
+    CHECK(g.combat().lostOrDrawn());
+    CHECK(g.nav() == Game::Nav::PostEncounter && !g.exploreWalk().active);
+}
+
+// A crisis over the loss's readout ends AUTO-REDIVE's claim on the walk with everything
+// else the walk held: no later fight starts a dive nobody asked for.
+void test_a_crisis_calls_off_the_redive() {
+    Game g{StartMode::Hatched, "phishlet"};
+    g.seedRng(1);
+    markEveryStoryRead(g);
+    for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
+    g.toggleAutoRedive();
+    uint32_t t = 0;
+    loseADive(g, t);
+    g.model().setHunger(0);
+    g.tick(t += kHeartbeatMs);
+    CHECK(g.nav() == Game::Nav::ModalLockout);
+    g.useItem(*g.content().item("decrypt_key"), ItemUseFrom::Lockout);
+    CHECK(g.nav() == Game::Nav::Idle);
+    g.startSubAreaBoss(0, 0);
+    CHECK(g.nav() == Game::Nav::Combat);
+    for (int i = 0; i < 900 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
+        g.tick(t += kHeartbeatMs);
+    tapB(g);                                         // dismiss the verdict
+    CHECK(g.nav() == Game::Nav::Idle && !g.exploreWalk().active);
+}
+
 // AUTO-REDIVE: a dive lost with it on starts the next one, geared by the loadout, as the
 // loss's readout closes. Off, the loss ends it. A start far below the pet's depth is the
 // deterministic loss. The walk overlay's AUTO row is the same switch while diving.
@@ -132,22 +171,8 @@ void test_auto_redive() {
             CHECK(g.operatorRecord().dive.autoRedive);
             tapC(g);
         }
-        g.livePet().armed.deepWebStartDepth = 4096;
-        g.startDeepWebDive();
-        CHECK(g.exploreWalk().streak == 4096);
-        for (int i = 0; i < 400 && g.nav() != Game::Nav::Combat; ++i) {
-            if (g.nav() == Game::Nav::Idle) pingExplore(g);
-            else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) tapC(g);
-            else g.onButton(press(Button::B));
-        }
-        CHECK(g.nav() == Game::Nav::Combat);
         uint32_t t = 0;
-        for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-            g.tick(t += kHeartbeatMs);
-        for (int i = 0; i < 200 && g.nav() == Game::Nav::Combat; ++i) g.tick(t += kHeartbeatMs);
-        CHECK(g.combat().lostOrDrawn());
-        CHECK(g.nav() == Game::Nav::PostEncounter);
-        CHECK(!g.exploreWalk().active);
+        loseADive(g, t);
         g.onButton(press(Button::B));              // close the readout
         CHECK(g.nav() == Game::Nav::Idle);
         CHECK(g.exploreWalk().inDive() == on);

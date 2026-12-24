@@ -435,6 +435,7 @@ int g_failures = 0;
     RUN(test_dive_gear_pays_a_bonus)              \
     RUN(test_dive_prep_offer)                     \
     RUN(test_dive_loadout_stands)                 \
+    RUN(test_a_crisis_calls_off_the_redive) \
     RUN(test_auto_redive)                         \
     RUN(test_auto_dive_gear_modes)                \
     RUN(test_egg_offers_the_accelerator)          \
