@@ -13,6 +13,8 @@
 #include "core/render/palette.h"
 #include "core/render/scenes.h"
 #include "core/render/sprite.h"
+#include "core/ui/achievement_plate.h"
+#include "core/ui/buff_row.h"
 #include "core/ui/carousel.h"
 #include "core/ui/walk_screens.h"
 #include "core/ui/item_rows.h"
@@ -72,15 +74,13 @@ constexpr int kExploreStatusX = 8;
 constexpr int kExploreStatusW = kActiveW - 2 * kExploreStatusX;
 
 // A flavor line gets two lines at most. A third would run into the achievement plate,
-// which starts at kLivingTop + 42 (drawAchievementBanner), and every line the
+// which starts at kLivingTop + 42 (drawAchPlate), and every line the
 // resolvers compose fits two, which test_explore_flavor_lines_fit holds them to.
 constexpr int kExploreFlavorLines = 2;
 // The row under the habitat's caption (a summoned menu's name, the first-run nudge).
 constexpr int kCaptionBottom = kLivingTop + 4 + kFontH + 2;
 // The explore readout's second line, under its badge.
 constexpr int kBandwidthLineY = kCaptionBottom;
-// The most the buff row holds. Past it the row says that there is more, and STAT says what.
-constexpr int kBuffMarksMax = 4;
 // The capture badge's row at rest, under the hunger alert's slot.
 constexpr int kCaptureBadgeY = kLivingTop + 30;
 
@@ -94,11 +94,8 @@ int Game::habitatStatusTop() const {
 
 int Game::exploreStatusLines() const {
     if (!walk_.active) return 0;
-    if (!walk_.flavor[0]) return 2;             // the badge + the Bandwidth readout
-    const int wrapped = textWrapLines(walk_.flavor, kExploreStatusW);
-    return 2 + (wrapped < 1 ? 1
-                            : (wrapped > kExploreFlavorLines ? kExploreFlavorLines
-                                                             : wrapped));
+    // The badge and the Bandwidth readout, then whatever the walk last said.
+    return 2 + std::min(textWrapLines(walk_.flavor, kExploreStatusW), kExploreFlavorLines);
 }
 
 void Game::drawHabitat(Framebuffer& fb, int cursor) const {
@@ -140,7 +137,7 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
 
     // The achievement announcement, over everything else in the living area (it is
     // transient, and the pet is still there underneath when it clears).
-    drawAchievementBanner(fb);
+    if (achBanner()) drawAchPlate(fb, achBannerCopy(), beat_ - achBanner_.openBeat());
 
     drawHabitatCarousel(fb, cursor);
 }
@@ -152,11 +149,10 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
     // Before the second half it's the INCUBATING minutes; once decryptable it
     // flashes the hacker EXPLOIT symbol. Grayscale-safe: distinct glyph / INK text.
     if (player_.pet.inEggPhase()) {
-        // Anchor to just above the egg; clamp below the caption band so it can never
-        // ride up into a summoned menu name.
+        // Anchored just above the egg. Every egg's sprite is short enough that this lands
+        // under a summoned menu's name (test_home_egg_prompt_clears_the_menu_name).
         const int petH = pet ? pet->h * kScaleNum / kScaleDen : 0;
         const int petTop = kLivingBottom - petH;
-        const int minY = kLivingTop + 4 + kFontH + 3;   // one line below the caption
         if (eggCrackable()) {
             // The ⚡ override pip flashes, inviting a crack of the egg into the hatch
             // cinematic. It names B, the one-button way in (game_nav.cpp's idle case);
@@ -167,8 +163,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
             if (pulseAt(beat_) == PulsePhase::Bright) {   // flash to draw the eye
                 const SpriteData& glyph = ASSET_ICON_OVERRIDE_PIP;
                 const int blockH = glyph.h + 2 + kFontH;
-                int gy = petTop - 6 - blockH;
-                if (gy < minY) gy = minY;
+                const int gy = petTop - 6 - blockH;
                 drawSprite(fb, glyph, 0, (kActiveW - glyph.frameW) / 2, gy);
                 const char* hint = "B HATCH";
                 drawButtonHintCentered(fb, gy + glyph.h + 2, hint, palColor(Pal::INK));
@@ -184,8 +179,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
             const unsigned totalSecs = player_.pet.bootHatchRemainMs / 1000u;
             std::snprintf(prompt, sizeof prompt, "HATCHES IN %u:%02u",
                           totalSecs / 60u, totalSecs % 60u);
-            int py = petTop - 6 - kFontH;
-            if (py < minY) py = minY;
+            const int py = petTop - 6 - kFontH;
             drawTextCentered(fb, py, prompt, palColor(Pal::INK));
         }
     } else if (player_.pet.model.isHungry()) {
@@ -253,7 +247,7 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
         const SpriteData& icon = ASSET_ICON_SYS_SD;
         drawSprite(fb, icon, 0, 4, statusY);
     }
-    drawBuffMarks(fb);
+    drawBuffRow(fb, buffMarks());
 }
 
 // The armed item buffs. The STAT BUFFS page (page 2) is the full description, this is just
@@ -261,7 +255,7 @@ void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
 // through the same itemIcon() the inventory uses, so a row that gains bespoke art needs no
 // edit here; the bracketed text tag is the fallback for an id that resolves to nothing, which
 // keeps the cue a shape-or-word rather than colour either way.
-std::vector<Game::BuffMark> Game::armedMarks() const {
+std::vector<BuffMark> Game::armedMarks() const {
     std::vector<BuffMark> marks;
     const auto mark = [&](const char* itemId, const char* tag) {
         const SpriteData* icon = itemIcon(registry_, itemId);
@@ -294,39 +288,10 @@ std::vector<Game::BuffMark> Game::armedMarks() const {
     return marks;
 }
 
-std::vector<Game::BuffMark> Game::buffMarks() const {
-    std::vector<BuffMark> marks = armedMarks();
-    // A full row trades its last place for the count of what it leaves out.
-    if (const int armed = static_cast<int>(marks.size()); armed > kBuffMarksMax) {
-        const int shown = kBuffMarksMax - 1;
-        marks.erase(marks.begin() + shown, marks.end());
-        BuffMark rest{nullptr, ""};
-        std::snprintf(rest.text, sizeof rest.text, "+%d", armed - shown);
-        marks.push_back(rest);
-    }
+std::vector<BuffMark> Game::buffMarks() const {
     // Below the SD icon slot, or at its spot if SD is absent.
-    int x = 4;
     const int y = habitatStatusTop() + (sdIconVisible() ? ASSET_ICON_SYS_SD.h + 4 : 0) - 2;
-    for (BuffMark& m : marks) {
-        m.x = x;
-        m.y = y;
-        x += (m.icon ? m.icon->frameW : 0) + (m.icon && m.text[0] ? 2 : 0) + textWidth(m.text) + 4;
-    }
-    return marks;
-}
-
-void Game::drawBuffMarks(Framebuffer& fb) const {
-    for (const BuffMark& m : buffMarks()) {
-        const int mid = m.y + kRowIcon / 2;
-        if (m.icon && m.text[0]) {
-            drawSpriteTinted(fb, *m.icon, 0, m.x, mid - m.icon->h / 2, palColor(Pal::CALM));
-            drawText(fb, m.x + m.icon->frameW + 2, mid - kFontH / 2, m.text, palColor(Pal::CALM));
-        } else if (m.icon) {
-            drawSprite(fb, *m.icon, 0, m.x, m.y);
-        } else {
-            drawText(fb, m.x, mid - kFontH / 2, m.text, palColor(Pal::INK));
-        }
-    }
+    return buffRow(armedMarks(), 4, y);
 }
 
 int Game::habitatTextBottom() const {
@@ -433,149 +398,6 @@ void Game::drawHabitatCarousel(Framebuffer& fb, int cursor) const {
     drawCarousel(fb, cursor, settings_.uiMode, beat_, marks);
 }
 
-Game::AchBannerCopy Game::achBannerCopy() const {
-    AchBannerCopy c;
-    const AchievementDef* d = achBanner();
-    if (!d) return c;
-    // The one announcement that is not just news: an unlock that put a NEW KIND OF EGG
-    // in the hatch menu. It gets the held plate (a different colour, its own copy, and
-    // no deadline), because it is the only banner with an instruction in it, and a
-    // three-second window is no way to deliver one.
-    const EggLineDef* eggLine = achBanner_.count() == 1 ? achEggLineUnlocked(*d) : nullptr;
-    c.held = eggLine != nullptr;
-    c.kicker = c.held ? "NEW EGG LINE" : "ACHIEVEMENT";
-
-    // A burst says how many first and names one of them, so a long back-catalogue drop
-    // still tells the player something specific about what they got.
-    if (achBanner_.count() > 1)
-        std::snprintf(c.name, sizeof(c.name), "%d UNLOCKED", achBanner_.count());
-    else if (c.held)
-        // The LINE, not the achievement that earned it: "Hash Collision" is the thing
-        // they just did, and "Metamorphic" is the thing they can now do about it. Only
-        // one of those belongs on a banner whose whole job is to point at the hatch.
-        std::snprintf(c.name, sizeof(c.name), "%s", eggLine->displayName);
-    else
-        std::snprintf(c.name, sizeof(c.name), "%s", d->displayName);
-
-    // The third line is the reward, so the player knows a Commendation Cache is
-    // waiting in the VAULT.
-    int rewardBits = 0;
-    const char* rewardItem = nullptr;
-    for (const AchievementReward& r : d->rewards) {
-        if (r.kind == AchievementReward::Kind::Bits) rewardBits += r.magnitude;
-        else if (r.kind == AchievementReward::Kind::Item && r.id)
-            if (const ItemDef* it = registry_.item(r.id)) rewardItem = it->displayName;
-    }
-    if (c.held)
-        // A held plate says where to go and how to dismiss it. The rewards are still
-        // paid; they are simply not what this banner is for.
-        std::snprintf(c.reward, sizeof(c.reward), "ARCH > NEW EGG - ANY KEY");
-    else if (achBanner_.count() > 1)
-        std::snprintf(c.reward, sizeof(c.reward), "%s +MORE", d->displayName);
-    else if (rewardItem && rewardBits > 0) {
-        // Two rewards on one line is the only combination too wide for the plate:
-        // "+400 BITS + COMMENDATION CACHE" is 30 characters against a 28-character
-        // canvas. The currency abbreviates to the B the shop prices already use, which
-        // buys back the three characters the pair needs.
-        std::snprintf(c.reward, sizeof(c.reward), "+%d BITS + %s", rewardBits, rewardItem);
-        if (textWidth(c.reward) > kActiveW)
-            std::snprintf(c.reward, sizeof(c.reward), "+%d B + %s", rewardBits, rewardItem);
-    } else if (rewardItem)
-        std::snprintf(c.reward, sizeof(c.reward), "+%s", rewardItem);
-    else if (rewardBits > 0)
-        std::snprintf(c.reward, sizeof(c.reward), "+%d BITS", rewardBits);
-    return c;
-}
-
-namespace {
-// A line on the plate, which is full-bleed: centred over the whole canvas while it fits,
-// pulled in to the margins to scroll once it doesn't.
-constexpr int kPlateScrollW = kActiveW - 2 * kMargin;
-bool plateLineFits(const char* s) { return textWidth(s) <= kActiveW; }
-int plateLineBeats(const char* s) {
-    return marqueeCycleBeats(plateLineFits(s) ? "" : s, kPlateScrollW);
-}
-}  // namespace
-
-uint32_t Game::achBannerDwellMs() const {
-    const AchBannerCopy c = achBannerCopy();
-    // The lines appear once the plate is open, so their time starts there.
-    const int beats = AchievementBanner::kOpenBeats +
-                      std::max(plateLineBeats(c.name), plateLineBeats(c.reward));
-    // ONE FULL MARQUEE CYCLE of the longest line, floored at kAchBannerMs. A line that
-    // fits is two holds (read the head, read the tail, at the marquee's own rate), and one
-    // that travels is those two holds plus the travel between them. The time comes from
-    // the COPY, so a long name cannot leave mid-word, and nobody has to guess a constant
-    // that suits every name in the table.
-    const uint32_t travelled = static_cast<uint32_t>(beats) * kHeartbeatMs;
-    return travelled > kAchBannerMs ? travelled : kAchBannerMs;
-}
-
-void Game::drawAchievementBanner(Framebuffer& fb) const {
-    // The whole feedback channel for an unlock: three centred lines on a filled band,
-    // shown on the home screen for achBannerDwellMs(). Modelled on the combat verdict
-    // banner: a solid TRACK plate under INK text reads in grayscale on shape alone.
-    const AchievementDef* d = achBanner();
-    if (!d) return;
-    const AchBannerCopy copy = achBannerCopy();
-    // The band sits in the gap between two things it must not cover: the idle status
-    // slots along the top of the living area (SD top-left, hunger top-right, the capture
-    // badge under it. Reserved out to kLivingTop+40, and gated as such), and the pet
-    // itself, which is anchored down on the shelf. Centring it would put the plate over
-    // the pet's face for the whole announcement.
-    // Three lines at font pitch, no more: the band has to fit the gap between the
-    // reserved status slots above and the pet's crown below, and a taller plate would
-    // have to cover one of them.
-    const int bandY = kLivingTop + 42;
-    const int bandH = 38;
-    // The held plate inverts: a light NOTICE_HOLD ground with PAPER text on it, against
-    // the ordinary banner's dark TRACK with INK text. The two plates differ in value as
-    // well as hue, so a held one is recognisable in grayscale before a word of it is
-    // read.
-    const bool held = copy.held;
-    const Rgb565 plate = held ? palColor(Pal::NOTICE_HOLD) : palColor(Pal::TRACK);
-    const Rgb565 body = held ? palColor(Pal::PAPER) : palColor(Pal::INK);
-    const Rgb565 quiet = held ? palColor(Pal::PAPER) : palColor(Pal::INK_DIM);
-
-    // ARRIVAL. The plate opens from its own centre line over its first beats, so
-    // the announcement ENTERS rather than replacing a frame of habitat between two
-    // repaints. Shape only, which is the same reason the plate is a plate: a wipe reads
-    // at a glance in grayscale, where a fade is only a value the eye has nothing to
-    // compare against. Held plates open too: the instruction can wait three beats.
-    constexpr int kOpenBeats = AchievementBanner::kOpenBeats;
-    const int age = beat_ - achBanner_.openBeat();
-    const int open = (age >= kOpenBeats || age < 0) ? bandH
-                                                    : bandH * (age + 1) / (kOpenBeats + 1);
-    const int drawH = open < 2 ? 2 : open;            // never thinner than its own rules
-    const int drawY = bandY + (bandH - drawH) / 2;
-    fb.fillRect(0, drawY, kActiveW, drawH, plate);
-    // A 1px lid and sill: the band has to read as a plate laid over the habitat rather
-    // than a hole in it, and an edge is the only cue that survives desaturation.
-    fb.fillRect(0, drawY, kActiveW, 1, quiet);
-    fb.fillRect(0, drawY + drawH - 1, kActiveW, 1, quiet);
-    if (drawH < bandH) return;                        // still opening: the plate alone
-
-    // Every line on this plate is content (an achievement name, an egg line, an item),
-    // so none can be centred and left to run: a name wider than the canvas would be
-    // cut at both ends and look like a rendering fault (plateLineFits). The marquee is
-    // driven from the banner's OWN age rather than the free-running beat, so every
-    // announcement starts its travel at the same place: on the shared clock a long
-    // name could arrive already halfway past.
-    const int age0 = age - kOpenBeats;
-    auto plateLine = [&](int ly, const char* s, Rgb565 col) {
-        if (plateLineFits(s)) drawTextCentered(fb, ly, s, col);
-        else drawTextMarquee(fb, {kMargin, ly, kPlateScrollW}, {s, col}, age0, Overflow::Scroll);
-    };
-
-    // The kicker pulses between its two inks for its first beats to draw the eye. The
-    // step is in value, so it survives the grayscale gate.
-    const bool flash = age0 < 4 && ((age0 / 2) % 2 == 0);
-    plateLine(bandY + 5, copy.kicker, flash ? body : quiet);
-    plateLine(bandY + 15, copy.name, body);
-    if (copy.reward[0])
-        plateLine(bandY + 25, copy.reward, held ? body : palColor(Pal::CALM));
-}
-
 bool Game::captureBadge(char* out, unsigned n) const {
     if (!out || n == 0) return false;
     const auto secs = [](uint32_t ms) { return static_cast<unsigned>(ms / 1000u); };
@@ -602,7 +424,7 @@ void Game::drawSubmenu(Framebuffer& fb) const {
     // Hacker face reuses the L2 state but its own slot roster (onSubmenu, likewise).
     if (face_ == Face::Hacker) { drawHackerSubmenu(fb); return; }
     switch (enteredId()) {
-        // STAT's own two screens and the six pages behind them are game_stat.cpp's.
+        // STAT's own two screens and the six pages behind them are stat_reader.cpp's.
         case SubmenuId::Stat: stat_.draw(fb, statSources(), beat_); break;
         case SubmenuId::Items: items_.draw(fb, *this, beat_); break;
         case SubmenuId::Maint: maintScreen_.draw(fb, *this); break;

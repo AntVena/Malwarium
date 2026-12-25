@@ -70,13 +70,8 @@ constexpr int kStartBits = 100;             // wallet seed
 
 // Achievements (save v40) ----------------------------- Per-achievement thresholds are
 // each row's `goal` in content/content_achievements.cpp, next to the prose that quotes
-// it. What's left is the cross-cutting machinery every row shares. The FLOOR on how long
-// one unlock banner holds the home screen. The banner's actual dwell is derived from the
-// copy it carries (Game::achBannerDwellMs): one full marquee cycle of its longest line,
-// which is 3.0s for a line that fits and more for one that has to travel. This is only
-// the lower bound, short enough that a queue of them drains while the player watches. A
-// long name gets its time from its own length.
-constexpr uint32_t kAchBannerMs = 2600;
+// it. How long a banner holds the home screen comes from its own copy (achPlateDwellMs).
+// What's left is the cross-cutting machinery every row shares.
 // Above this many announcements waiting at once, they collapse into one summary banner.
 // A firmware update that awards 40 at once would otherwise tie up the home screen.
 constexpr int kAchBannerBurstMax = 6;

@@ -149,6 +149,8 @@
 // ui_state.h ONLY, never a core/ui/*_screen.h: Game holds the ids below as members
 // but draws nothing itself, and this header is included by every TU in the engine.
 // A screen header belongs in the game_*.cpp unit that calls its draw functions.
+#include "core/ui/achievement_plate.h"
+#include "core/ui/buff_row.h"
 #include "core/ui/ui_state.h"
 #include "core/device/platform.h"
 
@@ -1305,20 +1307,9 @@ public:
     // Is the banner on screen one of those, i.e. holding until a button clears it? A
     // timed banner retires itself on the heartbeat; this one cannot, so input has to.
     bool achBannerHeld() const;
-    // The three lines the banner shows, composed once. Both the DRAW and the DWELL need
-    // them (how long an announcement has to stay up is a question about the copy it is
-    // carrying), so they are composed once, here.
-    struct AchBannerCopy {
-        const char* kicker = "";
-        bool held = false;
-        char name[40] = {0};
-        char reward[40] = {0};
-    };
-    AchBannerCopy achBannerCopy() const;
-    // How long the banner now being armed must stay up: long enough for its longest
-    // line to finish one marquee pass, floored at kAchBannerMs. Derived from the
-    // name, because only a long name can leave the screen mid-scroll.
-    uint32_t achBannerDwellMs() const;
+    // What the banner on screen says (core/ui/achievement_plate.h). Both the draw and the dwell
+    // read it: how long an announcement has to stay up is a question about its copy.
+    AchPlateCopy achBannerCopy() const;
     // Clear a held banner (marking it announced). Any button does this on the home
     // screen, and the press is spent doing it.
     void dismissAchievementBanner();
@@ -1671,21 +1662,9 @@ private:
     void drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) const;
     bool homeFlagBannerUp() const;
     void drawHabitatStatusColumn(Framebuffer& fb) const;
-    // What is armed on the pet, each mark where the habitat stands it: an item's icon, a word
-    // where it has none, or both for a buff that is a number.
-    struct BuffMark {
-        const SpriteData* icon;
-        char text[8];
-        int x = 0, y = 0;
-
-        BuffMark(const SpriteData* i, const char* t) : icon(i) {
-            std::snprintf(text, sizeof text, "%s", t);
-        }
-    };
-    // Every one armed, unplaced; then the row as it stands, which shows only so many.
+    // What is armed on the pet, and the row of it as the habitat shows it (core/ui/buff_row.h).
     std::vector<BuffMark> armedMarks() const;
     std::vector<BuffMark> buffMarks() const;
-    void drawBuffMarks(Framebuffer& fb) const;
     // Where the words and marks at the top of the habitat stop, so what the pet gets up to
     // stays under them.
     int habitatTextBottom() const;
@@ -1702,8 +1681,6 @@ private:
     // Say that a background has just been come into. The three moments that can grant
     // one call it after the state that grants it has moved.
     void announceBackground(SceneId s);
-    // The unlock announcement over the habitat: a no-op unless a banner is up.
-    void drawAchievementBanner(Framebuffer& fb) const;
     void drawHome(Framebuffer& fb, int cursor) const;
     void drawSubmenu(Framebuffer& fb) const;
     void drawDetail(Framebuffer& fb) const;

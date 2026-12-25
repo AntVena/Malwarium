@@ -166,7 +166,9 @@ void test_home_buff_row_counts_what_it_cannot_hold() {
     }
     char gain[8];
     std::snprintf(gain, sizeof(gain), "+%d%%", kPatchBuffPowerPct);
-    CHECK(finds(seen[8], gain, palColor(Pal::CALM)));
+    int gainX = 0, gainY = 0;
+    CHECK(finds(seen[8], gain, palColor(Pal::CALM), &gainX, &gainY));
+    CHECK(lit(seen[8], 0, gainY - 4, gainX, kFontH + 8, palColor(Pal::CALM)) > 0);   // its icon
 
     // Four stand in full. A fifth folds the last of them into a count of two.
     Game g{StartMode::Hatched, "paypup"};
@@ -218,6 +220,75 @@ void test_home_egg_says_when_and_how_it_hatches() {
     CHECK(shut > 0 && open > 0);
 }
 
+// --- Gate: an egg's prompt never rides up into a summoned menu's name ---
+void test_home_egg_prompt_clears_the_menu_name() {
+    int eggs = 0;
+    for (const CreatureDef* c : ContentRegistry::embedded().allCreatures()) {
+        if (c->stage != Stage::BootSector) continue;
+        ++eggs;
+        Game g{StartMode::Hatched, c->id};
+        CHECK(g.petRecord().inEggPhase());
+        g.livePet().bootHatchRemainMs = 1000;
+        const Framebuffer ready = rendered(g);
+        CHECK(hints(ready, "B HATCH", Pal::INK));
+        g.livePet().bootHatchRemainMs = kBootHatchMs;
+        const Framebuffer waiting = rendered(g);
+        // The name's row, and the pixels between it and what the egg says.
+        const int below = kLivingTop + 4 + kFontH + 3;
+        CHECK(!regionDiffers(ready, waiting, 0, kLivingTop, kActiveW, below));
+        int y = -1;
+        CHECK(finds(waiting, "HATCHES IN", ink(), nullptr, &y) && y >= below);
+    }
+    CHECK(eggs > 1);
+}
+
+// --- Gate: a hungry pet's alert blinks ---
+void test_home_hunger_alert_blinks() {
+    Game fed{StartMode::Hatched, "paypup"}, hungry{StartMode::Hatched, "paypup"};
+    hungry.model().setHunger(10);
+    const auto alert = [&] {
+        return rightColumnDiffers(rendered(fed), rendered(hungry), kActiveW - 24);
+    };
+    int shown = 0;
+    for (uint32_t beat = 1; beat <= 8; ++beat) {
+        fed.tick(beat * kHeartbeatMs);
+        hungry.tick(beat * kHeartbeatMs);
+        shown += alert();
+    }
+    CHECK(shown == 4);
+}
+
+// --- Gate: a walk's commentary takes the room it needs, and never a third line ---
+void test_home_walk_commentary_takes_two_lines_at_most() {
+    Game g{StartMode::Hatched, "paypup"};
+    enterWalk(g);
+    struct Case { const char* says; int lines; };
+    for (const Case c : {Case{"", 2}, Case{"GOT AWAY", 3},
+                         Case{"COMMENDATION CACHE - OPEN IN VAULT (A+C)", 4},
+                         Case{"AAAAAAAAAAAAAAAAAA BBBBBBBBBBBBBB CCCCCCCCCCCC", 4}}) {
+        g.setWalkFlavor(c.says);
+        CHECK(g.exploreStatusLines() == c.lines);
+    }
+}
+
+// --- Gate: the capture badge counts down the seconds it is waiting on ---
+void test_home_capture_badge_counts_down() {
+    Game g{StartMode::Hatched, "paypup"};
+    captureHot(g);
+    const auto says = [&](const char* phase, uint32_t ms) {
+        char want[16];
+        std::snprintf(want, sizeof(want), "%s %us", phase, static_cast<unsigned>(ms / 1000u));
+        CHECK(ms >= 1000u && finds(rendered(g), want, ink()));
+    };
+    const AuditCapture& air = g.airwaves().capture();
+    CHECK(air.phase() == AuditPhase::Hot);
+    says("HOT", air.hotRemainingMs(g.nowMs()));
+    uint32_t t = 0;
+    while (air.phase() == AuditPhase::Hot && t < 600000u) g.tick(t += 1000);
+    CHECK(air.phase() == AuditPhase::Cooldown);
+    says("COOL", air.cooldownRemainingMs(g.nowMs()));
+}
+
 // --- Gate: a failing pet's plate names the rescue that is actually there ---
 void test_home_failing_plate_names_the_rescue() {
     const auto dying = [](Game& g) {
@@ -232,7 +303,12 @@ void test_home_failing_plate_names_the_rescue() {
         char head[24];
         const unsigned s = static_cast<unsigned>(g.failingLeftMs()) / 1000u;
         std::snprintf(head, sizeof(head), "FAILING - %u:%02u LEFT", s / 60u, s % 60u);
-        CHECK(finds(rendered(g), head, palColor(Pal::HOT)));
+        const Framebuffer fb = rendered(g);
+        int y = -1;
+        CHECK(finds(fb, head, palColor(Pal::HOT), nullptr, &y));
+        // Its own ground, so no backdrop shows through between the words.
+        for (int py = y - 3; py < y + 2 * (kFontH + 3); ++py)
+            for (const int x : {0, kActiveW - 1}) CHECK(fb.get(x, py) == palColor(Pal::PAPER));
         g.stockRack("goliauth");                     // a Daemon sells for a rescue
         CHECK(finds(rendered(g), "ARCH: SELL FOR A HOTFIX", ink()));
         g.inventory().add("yubi_cookie", 1);
@@ -371,6 +447,11 @@ void test_home_shelf_follows_the_walk_and_the_switch() {
     enterWalk(walk);
     home.liveOperator().autoProgress = walk.liveOperator().autoProgress = true;
     CHECK(!turns(home) && turns(walk));
+    Game manual{StartMode::Hatched, "paypup"};
+    manual.setCareAlerts(false);
+    enterWalk(manual);
+    manual.liveOperator().autoProgress = false;
+    CHECK(!turns(manual));
 }
 
 // --- Gate: a sub-area whose boss is waiting says so on the walk ---

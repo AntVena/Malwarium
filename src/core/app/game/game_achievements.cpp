@@ -183,10 +183,16 @@ void Game::tickAchievementBanner() {
         }
     }
     // Opened AFTER compose, because what the banner will say is what decides how long
-    // it needs (achBannerDwellMs reads the composed copy).
-    achBanner_.open(beat_, Deadline::in(nowMs_, achBannerDwellMs()));
+    // it needs.
+    achBanner_.open(beat_, Deadline::in(nowMs_, achPlateDwellMs(achBannerCopy())));
     dirty_ = true;
     playSound(Sound::Achievement);
+}
+
+AchPlateCopy Game::achBannerCopy() const {
+    const AchievementDef* d = achBanner();
+    if (!d) return {};
+    return achPlateCopy(*d, achEggLineUnlocked(*d), achBanner_.count(), registry_);
 }
 
 }  // namespace mal

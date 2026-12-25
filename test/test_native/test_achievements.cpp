@@ -158,12 +158,10 @@ void test_achievement_table_is_well_formed() {
 // default linker, which doesn't: the same cross-TU hazard achievementById() already
 // avoids by looking up ids with strcmp instead of pointer identity.
 // Retire whatever banner is up by advancing past ITS OWN dwell, which is derived from
-// the copy it carries (Game::achBannerDwellMs) and is only kAchBannerMs for the short
-// names. A test that advanced by the flat constant would pass or fail on how long the
-// achievement it happened to pick is called.
+// the copy it carries (achPlateDwellMs). A test that advanced by a flat constant would pass or
+// fail on how long the achievement it happened to pick is called.
 static void passBanner(Game& g, uint32_t& t) {
-    const uint32_t dwell = g.achBanner() ? g.achBannerDwellMs() : kAchBannerMs;
-    g.tick(t += dwell);
+    if (g.achBanner()) g.tick(t += achPlateDwellMs(g.achBannerCopy()));
 }
 
 static bool sameAchId(const char* got, const char* want) {
@@ -380,7 +378,7 @@ void test_achievement_plate_says_what_was_won() {
         while (g.achBanner()) { passBanner(g, t); g.tick(t += kHeartbeatMs); }
         for (const char* id : ids) g.unlockAchievement(id);
         g.tick(t += kHeartbeatMs);
-        for (int i = 0; i < AchievementBanner::kOpenBeats; ++i) g.tick(t += kHeartbeatMs);
+        for (int i = 0; i < kAchPlateOpenBeats; ++i) g.tick(t += kHeartbeatMs);
         Framebuffer fb(kActiveW, kActiveH);
         g.render(fb);
         return fb;
@@ -715,26 +713,12 @@ void test_new_egg_line_banner_holds_until_a_press() {
 
 // An ordinary unlock is untouched by any of that: it still retires on its own clock,
 // which is what keeps the held plate meaning something on the rare occasions it appears.
-// The dwell is DERIVED, which is the whole of this item: the banner stays up for one
+// The dwell is DERIVED: the banner stays up for one
 // full marquee cycle of its longest line, so the time a name gets is a function of the
 // name. Measured against marqueeCycleBeats directly rather than against a copied
 // formula, if the two ever disagree, the banner is the one that is wrong.
 void test_achievement_banner_dwell_follows_its_copy() {
     const int room = kActiveW - 2 * kMargin;
-
-    // A line that fits is two holds, and that already clears the floor, so every
-    // ordinary banner sits longer than kAchBannerMs rather than exactly on it.
-    const uint32_t fits =
-        static_cast<uint32_t>(marqueeCycleBeats("SHORT", room)) * kHeartbeatMs;
-    CHECK(fits > kAchBannerMs);
-
-    // ...and one that overflows is strictly longer again, by its own travel: the
-    // failure this replaces is a name leaving the screen part-way through its scroll.
-    const char* kLong = "A NAME FAR WIDER THAN THE PLATE IT IS DRAWN ON, BY DESIGN";
-    CHECK(textWidth(kLong) > room);                       // the branch is real
-    const int longBeats = marqueeCycleBeats(kLong, room);
-    CHECK(longBeats > marqueeCycleBeats("SHORT", room));
-    CHECK(static_cast<uint32_t>(longBeats) * kHeartbeatMs > fits);
 
     // The live banner agrees with the helper. Drained to a quiet home screen first, then
     // one row armed by name: a fresh save may or may not have something already waiting,
@@ -746,7 +730,7 @@ void test_achievement_banner_dwell_follows_its_copy() {
     g.unlockAchievement(ach::kFlawlessRun);
     g.tick(t += kHeartbeatMs);
     CHECK(g.achBanner() != nullptr);                      // something is up to measure
-    const Game::AchBannerCopy c = g.achBannerCopy();
+    const AchPlateCopy c = g.achBannerCopy();
     // A line that fits the full-bleed plate is centred and never travels.
     auto lineBeats = [&](const char* s) {
         return marqueeCycleBeats(textWidth(s) <= kActiveW ? "" : s, room);
@@ -756,13 +740,13 @@ void test_achievement_banner_dwell_follows_its_copy() {
     if (rewardBeats > want) want = rewardBeats;
     // Counted from the plate being open, which is when its lines appear.
     const uint32_t wantMs =
-        static_cast<uint32_t>(AchievementBanner::kOpenBeats + want) * kHeartbeatMs;
-    CHECK(g.achBannerDwellMs() == (wantMs > kAchBannerMs ? wantMs : kAchBannerMs));
+        static_cast<uint32_t>(kAchPlateOpenBeats + want) * kHeartbeatMs;
+    CHECK(achPlateDwellMs(c) == wantMs);
 
-    // And it is the dwell, not the floor, that the banner actually retires on.
-    g.tick(t += kAchBannerMs);
-    if (g.achBannerDwellMs() > kAchBannerMs) CHECK(g.achBanner() != nullptr);
-    passBanner(g, t);
+    // The banner stays for all of that and no longer.
+    g.tick(t += wantMs - kHeartbeatMs);
+    CHECK(g.achBanner() != nullptr);
+    g.tick(t += kHeartbeatMs);
     CHECK(g.achBanner() == nullptr);
 }
 
@@ -783,11 +767,11 @@ void test_ordinary_banner_still_retires_on_its_own() {
 // three are content: an achievement name, an egg-line name, and a reward that names an
 // item. Centred text that outgrows the canvas is cut at BOTH ends, which reads as a
 // rendering fault rather than as long copy, so the banner centres only while a line
-// fits and scrolls it in the margins otherwise (game_render.cpp).
+// fits and scrolls it in the margins otherwise (achievement_plate.cpp).
 //
 // Scrolling is the safety net, and the timer does not force it. A
 // banner's dwell is one full marquee cycle of its own longest line
-// (Game::achBannerDwellMs), so a traveling line does get to finish, but a line the
+// (achPlateDwellMs), so a traveling line does get to finish, but a line the
 // player must READ IN ONE PIECE is better than one they must watch, and a table that
 // keeps every line inside the plate never spends a banner on the difference. So this
 // stays a gate on the CONTENT, through the same composition the screen does.

@@ -757,6 +757,15 @@ int g_failures = 0;
     RUN(test_expl_long_names_travel_only_in_focus) \
     RUN(test_expl_long_detail_travels_in_focus) \
     RUN(test_expl_zone_pips_count_its_depth) \
+    RUN(test_home_egg_prompt_clears_the_menu_name) \
+    RUN(test_home_hunger_alert_blinks) \
+    RUN(test_home_walk_commentary_takes_two_lines_at_most) \
+    RUN(test_home_capture_badge_counts_down) \
+    RUN(test_ach_plate_names_every_reward) \
+    RUN(test_ach_plate_burst_is_not_held) \
+    RUN(test_ach_plate_waits_for_its_longest_line) \
+    RUN(test_ach_plate_opens_then_speaks) \
+    RUN(test_ach_plate_scrolls_what_does_not_fit) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
