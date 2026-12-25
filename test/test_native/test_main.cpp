@@ -858,6 +858,18 @@ int g_failures = 0;
     RUN(test_flag_alert_lands_on_its_holder) \
     RUN(test_flag_settles_when_its_fight_is_taken) \
     RUN(test_flag_fight_in_waiting_outlasts_a_goodbye) \
+    RUN(test_flag_bank_is_said_and_saved) \
+    RUN(test_flag_holder_looks_at_its_interval) \
+    RUN(test_flag_needs_its_own_network_in_sight) \
+    RUN(test_flag_window_waits_for_its_duel) \
+    RUN(test_flag_of_a_chaser_is_its_own) \
+    RUN(test_flag_chase_conditions) \
+    RUN(test_home_flag_calls_once) \
+    RUN(test_home_flag_call_ends) \
+    RUN(test_home_flag_does_not_call_an_egg) \
+    RUN(test_link_watch_keeps_its_period) \
+    RUN(test_link_watch_wakes_for_its_own_play) \
+    RUN(test_flag_sealed_is_off_the_air) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

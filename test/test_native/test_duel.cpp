@@ -12,8 +12,6 @@
 
 namespace {
 
-constexpr uint8_t kMacC[6] = {0x02, 0, 0, 0, 0, 0x03};
-
 // A and B on LINK, each hearing the other. A challenges; having the lower MAC, it hosts.
 struct Duel {
     Game a{StartMode::Hatched, "paypup"};
@@ -53,88 +51,6 @@ struct Duel {
     }
     uint32_t id() const { return a.linkPlay().session()->id; }
 };
-
-using Frame = std::vector<uint8_t>;
-
-template <typename Encode>
-Frame frameOf(Encode encode) {
-    Frame f(kPvpFrameCap);
-    f.resize(encode(f.data(), f.size()));
-    CHECK(!f.empty());
-    return f;
-}
-Frame bye(uint32_t id) {
-    return frameOf([&](uint8_t* o, size_t n) { return encodePvpBye(id, o, n); });
-}
-Frame started(uint32_t id) {
-    return frameOf([&](uint8_t* o, size_t n) { return encodePvpStarted(id, o, n); });
-}
-Frame startOf(uint32_t id, uint32_t coin, uint32_t commit) {
-    return frameOf([&](uint8_t* o, size_t n) { return encodePvpStart(id, coin, commit, o, n); });
-}
-Frame declineOf(uint32_t id, PvpDeclineReason why) {
-    return frameOf([&](uint8_t* o, size_t n) { return encodePvpDecline(id, why, o, n); });
-}
-PvpFighter fighterOf(const Game& g) {
-    PvpFighter f;
-    CHECK(petFighter(g.petRecord(), g.operatorRecord().hackerTag, &f));
-    return f;
-}
-Frame inviteOf(uint32_t id, const PvpFighter& f, const PvpStake& stake = {}) {
-    return frameOf([&](uint8_t* o, size_t n) { return encodePvpInvite(id, f, 1, stake, o, n); });
-}
-Frame acceptOf(uint32_t id, const PvpFighter& f, uint32_t coin) {
-    return frameOf([&](uint8_t* o, size_t n) { return encodePvpAccept(id, f, coin, o, n); });
-}
-bool hear(Game& g, const uint8_t* from, const Frame& f) {
-    return g.linkPlay().onFrame(g, from, f.data(), f.size());
-}
-
-// Everything `g` has queued, decoded.
-std::vector<PvpFrame> sent(Game& g) {
-    std::vector<PvpFrame> out;
-    uint8_t mac[6], buf[kPvpFrameCap];
-    size_t len = 0;
-    while (g.linkPlay().takeOut(mac, buf, sizeof(buf), &len)) {
-        PvpFrame f;
-        CHECK(decodePvpFrame(buf, len, &f));
-        out.push_back(f);
-    }
-    return out;
-}
-bool declined(Game& g, PvpDeclineReason why) {
-    const auto f = sent(g);
-    return f.size() == 1 && f[0].type == PvpFrameType::Decline && f[0].reason == why;
-}
-bool said(const Game& g, const char* status) {
-    return g.linkPlay().phase() == PvpPhase::Idle &&
-           std::strcmp(g.linkPlay().status(), status) == 0;
-}
-bool newestLogIs(const Game& g, LogEventType type, const char* text) {
-    return g.log().size() > 0 && g.log().at(0).type == type &&
-           std::strcmp(g.log().at(0).text, text) == 0;
-}
-
-void playOut(Game& g) {
-    g.onButton(press(Button::A));                 // past the versus card
-    for (int i = 0; i < 500 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.onButton(press(Button::A));
-    g.onButton(press(Button::B));
-    CHECK(g.linkPlay().phase() == PvpPhase::Result);
-}
-
-// Sets `g`'s pet aside for an egg, which cannot fight.
-void intoEgg(Game& g) {
-    g.livePet().creature = g.content().creature("cryptoshell");
-    g.livePet().bootHatchRemainMs = kBootHatchMs;
-}
-
-// Hunger runs out, and the Lockout takes whatever screen was up.
-void lockOut(Game& g, uint32_t t) {
-    g.model().setHunger(0);
-    g.tick(t);
-    CHECK(g.nav() == Nav::ModalLockout);
-}
 
 }  // namespace
 
@@ -283,7 +199,7 @@ void test_duel_frames_count_once_and_in_turn() {
     // A repeated START is answered in the fight and on the verdict alike.
     const Frame again = startOf(id, d.a.linkPlay().session()->coin, 0);
     for (const bool over : {false, true}) {
-        if (over) playOut(d.b);
+        if (over) playDuelOut(d.b);
         sent(d.b);
         CHECK(!hear(d.b, kMacA, again));
         const auto answer = sent(d.b);
@@ -409,7 +325,7 @@ void test_duel_is_heard_and_remembered() {
         CHECK(ours.crewName && std::strcmp(ours.crewName, crew(0)->displayName) == 0);
         CHECK(d.a.hasAchievement(ach::kHashCollision) == draw);     // two of one creature
         for (Game* g : {&d.a, &d.b}) {
-            playOut(*g);
+            playDuelOut(*g);
             const PvpSession& s = *g->linkPlay().session();
             const RecordingSound& in = g == &d.a ? inA : inB;
             CHECK(s.drawn == draw);
@@ -432,7 +348,7 @@ void test_duel_verdict_waits_to_be_read() {
     Duel d;
     d.fight();
     d.a.tick(d.t += kRadioScreenDefocusMs);       // a fight nobody pressed a button in
-    playOut(d.a);
+    playDuelOut(d.a);
     int was = d.a.linkPlay().session()->verdictStep;
     CHECK(was == 0);
     for (int ticks = 0; was < kDuelVerdictSteps && ticks < 1000; ++ticks) {
@@ -447,7 +363,7 @@ void test_duel_verdict_waits_to_be_read() {
 
     Duel e;
     e.fight();
-    playOut(e.a);
+    playDuelOut(e.a);
     e.a.onButton(press(Button::A));               // finishes the card
     CHECK(e.a.linkPlay().session()->verdictStep == kDuelVerdictSteps);
     e.a.tick(e.t += 1);
@@ -460,7 +376,7 @@ void test_duel_verdict_waits_to_be_read() {
 void test_duel_verdict_is_no_place_to_hide() {
     Duel d;
     d.fight();
-    playOut(d.a);
+    playDuelOut(d.a);
     sent(d.a);
     CHECK(!hear(d.a, kMacC, inviteOf(5, fighterOf(d.b))) && declined(d.a, PvpDeclineReason::Busy));
     CHECK(d.a.linkPlay().phase() == PvpPhase::Result);
@@ -569,6 +485,11 @@ void test_flag_drawn_stays_put() {
     CHECK(a.linkPlay().flag() &&
           !a.operatorRecord().cant.flagLocked(apKey(), a.lifetimeUptimeMs()));
     CHECK(a.linkPlay().verdict() == DuelVerdict::FlagDefended);
+    CHECK(a.linkPlay().takeScreenWake() && logged(a, fmt("CAUGHT BY %s",
+                                                         b.operatorRecord().hackerTag).c_str()));
+    a.onButton(press(Button::A));
+    for (int i = 0; i < 400 && a.linkPlay().fighting(); ++i) a.tick(1000 + i * kHeartbeatMs);
+    CHECK(a.operatorRecord().tallies.flagsDefended == 1);
     relayPvp(a, kMacA, b, kMacB);
     CHECK(b.linkPlay().verdict() == DuelVerdict::FlagMissed);
 }
@@ -680,6 +601,7 @@ void test_flag_fight_ends_with_its_pet() {
     relayPvp(a, kMacA, b, kMacB);
     relayPvp(b, kMacB, a, kMacA);
     CHECK(a.nav() == Nav::ModalCSF && said(a, "DUEL INTERRUPTED"));
+    CHECK(logged(a, "LOST THE FLAG"));
 }
 
 // --- Gate: the home flag alert opens LINK on the operator holding it ---

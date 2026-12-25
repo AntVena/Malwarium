@@ -88,25 +88,24 @@ void LinkPlay::networkHeard(uint64_t bssid) {
 }
 
 void LinkPlay::sweepDone(LinkPlayHost& host) {
-    AuditCapture& capture = host.airwaves().capture();
-    if (!flag_ || !capture.broadcasting()) return;
     // The next tick banks it, without the bonus: the window did not run out.
-    if (flag_->sweepDone()) capture.sealActive(host.nowMs());
+    if (flagUp(host) && flag_->sweepDone()) host.airwaves().capture().sealActive(host.nowMs());
 }
 
 uint32_t LinkPlay::heldFlagSecs(const LinkPlayHost& host) const {
-    const AuditCapture& capture = host.airwaves().capture();
-    if (!flag_ || !capture.broadcasting()) return 0;
-    return (capture.hotRemainingMs(host.nowMs()) + 999) / 1000;
+    return flag_ ? (host.airwaves().capture().hotRemainingMs(host.nowMs()) + 999) / 1000 : 0;
+}
+
+bool LinkPlay::flagUp(const LinkPlayHost& host) const {
+    return flag_ && host.airwaves().capture().broadcasting();
 }
 
 bool LinkPlay::catchable(const LinkPlayHost& host) const {
-    return host.settingsRecord().link != LinkMode::Off && flag_ &&
-           host.airwaves().capture().broadcasting();
+    return host.settingsRecord().link != LinkMode::Off && flagUp(host);
 }
 
 void LinkPlay::advertise(const LinkPlayHost& host, PeerHello* hello) const {
-    if (!flag_ || !host.airwaves().capture().broadcasting()) return;
+    if (!flagUp(host)) return;
     hello->flagNonce = flag_->nonce;
     hello->flagDigest = flagDigest(flag_->bssid, flag_->nonce);
     hello->flagSecs = static_cast<uint8_t>(std::min<uint32_t>(heldFlagSecs(host), 255));
@@ -196,7 +195,7 @@ void LinkPlay::announceHomeFlag(LinkPlayHost& host) {
 
 // A staked INVITE names the flag this device holds and proves the same network.
 bool LinkPlay::inviteProvesFlag(const LinkPlayHost& host, const PvpFrame& f) const {
-    return flag_ && host.airwaves().capture().broadcasting() && flag_->nonce == f.stake.nonce &&
+    return flagUp(host) && flag_->nonce == f.stake.nonce &&
            flagProof(flag_->bssid, f.stake.nonce, f.session) == f.stake.proof;
 }
 

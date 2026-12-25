@@ -153,6 +153,7 @@ private:
     void startFight(LinkPlayHost& host);
 
     // link_play_flag.cpp
+    bool flagUp(const LinkPlayHost& host) const;   // held, its window still running
     void bankFlag(LinkPlayHost& host, Held held);
     void tickHeldFlag(LinkPlayHost& host);
     void tickHomeWatch(LinkPlayHost& host);
