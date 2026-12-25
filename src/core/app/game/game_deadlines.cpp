@@ -161,9 +161,10 @@ bool Game::tickIdleDefocus() {
     const bool held = player_.pet.armed.lockoutActive || idle == MenuIdle::Holds ||
                       device_.travelSleepRequested();
     // The long budget (kRadioScreenDefocusMs) is for a screen that lingers, and for as
-    // long as a duel or an update job has this device on the air: the panel must stay up
-    // to report what the radio is doing for the operator.
-    const bool lingers = idle == MenuIdle::Lingers || linkPlay_.live() || netConnectWanted();
+    // long as an update job has this device on the air: the panel must stay up to report
+    // what the radio is doing for the operator. A duel needs no word here: its prompts are
+    // on LINK, which lingers, and its fight is a screen that holds.
+    const bool lingers = idle == MenuIdle::Lingers || netConnectWanted();
     const uint32_t defocusMs = lingers ? kRadioScreenDefocusMs : kAutoDefocusMs;
     if (!held && nowMs_ - lastInputMs_ >= defocusMs) {
         dropCursor();

@@ -2,61 +2,16 @@
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these.
-#include "test_gates.h"
+#include "duel_pair.h"
 
 #include "core/ui/duel_card.h"
 #include "core/net/flag_wire.h"
 
 namespace {
 
-const uint8_t kAp[6] = {0x0A, 0x11, 0x22, 0x33, 0x44, 0x55};
-const uint8_t kMacA[6] = {0x02, 0, 0, 0, 0, 0x01};
-const uint8_t kMacB[6] = {0x02, 0, 0, 0, 0, 0x02};
-
-uint64_t apKey() { return packPeerKey(kAp); }
-
 int sealedCaches(const Game& g) {
     return g.inventory().count("sealed_cache_uncommon") +
            g.inventory().count("sealed_cache_rare") + g.inventory().count("sealed_cache_epic");
-}
-
-// A device in capture mode that has just captured kAp.
-void captureFlag(Game& g, uint32_t t) {
-    g.tick(t);
-    g.setAuditCaptureEnabled(true);
-    g.registerHandshake(kAp);
-}
-
-void relay(Game& from, const uint8_t* fromMac, Game& to, const uint8_t* toMac) {
-    uint8_t mac[6];
-    uint8_t buf[kPvpFrameCap];
-    size_t len = 0;
-    while (from.linkPlay().takeOut(mac, buf, sizeof(buf), &len))
-        if (std::memcmp(mac, toMac, 6) == 0) to.linkPlay().onFrame(to, fromMac, buf, len);
-}
-
-// `listener` hears `sender`'s own HELLO, flag included.
-void hearHello(Game& listener, const Game& sender, const uint8_t* senderMac) {
-    PeerHello h;
-    sender.buildPeerHello(&h);
-    uint8_t frame[kPeerHelloSize];
-    encodePeerHello(h, frame, sizeof(frame));
-    listener.registerPeer(senderMac, frame, kPeerHelloSize);
-}
-
-// A holds a flag on kAp; B is in capture mode and can see kAp. Both are on LINK and
-// have heard each other.
-void stageContest(Game& a, Game& b, uint32_t t) {
-    a.setLocalRadioMac(kMacA);
-    b.setLocalRadioMac(kMacB);
-    captureFlag(a, t);
-    b.tick(t);
-    b.setAuditCaptureEnabled(true);
-    b.registerNetwork(kAp, "HOMENET");
-    enterHackerSlot(a, HackerSlotId::Link);
-    enterHackerSlot(b, HackerSlotId::Link);
-    hearHello(b, a, kMacA);
-    hearHello(a, b, kMacB);
 }
 
 }  // namespace
@@ -74,7 +29,7 @@ void test_link_names_the_flag_it_can_chase() {
     b.liveOperator().cant = {};
     tapB(b);
     CHECK(says(b, "CHASING THE FLAG", Pal::INK) && says(b, "C CANCEL", Pal::ACCENT));
-    relay(b, kMacB, a, kMacA);
+    relayPvp(b, kMacB, a, kMacA);
     CHECK(says(a, "SYNCING FIGHT", Pal::INK) && !says(a, "C CANCEL", Pal::ACCENT));
 }
 
@@ -233,11 +188,11 @@ void test_flag_challenge_needs_capture_scan_and_no_lock() {
 void chaseToStart(Game& a, Game& b) {
     CHECK(b.linkPlay().challenge(b, packPeerKey(kMacA)));
     CHECK(b.linkPlay().session()->staked());
-    relay(b, kMacB, a, kMacA);
+    relayPvp(b, kMacB, a, kMacA);
     CHECK(a.linkPlay().phase() == PvpPhase::Arming);         // no prompt: it answered by itself
     a.onButton(press(Button::C));
     CHECK(a.linkPlay().phase() == PvpPhase::Arming);
-    relay(a, kMacA, b, kMacB);
+    relayPvp(a, kMacA, b, kMacB);
     CHECK(b.linkPlay().phase() == PvpPhase::Arming);
     b.onButton(press(Button::C));                    // it knows who wins: no way out now
     CHECK(b.linkPlay().phase() == PvpPhase::Arming);
@@ -245,7 +200,7 @@ void chaseToStart(Game& a, Game& b) {
 
 // START lands on A and its fight opens on CAUGHT!, which the press it interrupted cannot skip.
 void catchA(Game& a, Game& b, uint32_t& t) {
-    relay(b, kMacB, a, kMacA);
+    relayPvp(b, kMacB, a, kMacA);
     CHECK(a.linkPlay().fighting() && a.fight().introLeft == kDuelIntroSteps);
     a.onButton(press(Button::C));                    // not a choice
     CHECK(a.fight().introLeft == kDuelIntroSteps);
@@ -284,7 +239,7 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         chaseToStart(c.a, c.b);
         catchA(c.a, c.b, c.t);
         CHECK(!c.b.linkPlay().fighting());
-        relay(c.a, kMacA, c.b, kMacB);
+        relayPvp(c.a, kMacA, c.b, kMacB);
         CHECK(c.b.linkPlay().fighting());
         playOut(c.a);
         playOut(c.b);
@@ -327,7 +282,7 @@ void test_flag_held_by_an_egg_is_lost_on_the_spot() {
     chaseToStart(c.a, c.b);
     catchA(c.a, c.b, c.t);
     CHECK(c.a.fight().over() && c.a.combat().strikeCount() == 0);
-    relay(c.a, kMacA, c.b, kMacB);
+    relayPvp(c.a, kMacA, c.b, kMacB);
     CHECK(c.b.linkPlay().fighting());
     c.b.onButton(press(Button::A));                  // past the versus card
     playOut(c.a);
@@ -376,7 +331,7 @@ void test_flag_is_never_duplicated() {
     {
         Chase c(true);
         chaseToStart(c.a, c.b);
-        relay(c.b, kMacB, c.a, kMacA);
+        relayPvp(c.b, kMacB, c.a, kMacA);
         CHECK(!c.a.linkPlay().flag());
         CHECK(!c.b.linkPlay().flag() && !c.b.linkPlay().fighting()); // STARTED still in the air
         Game rebooted(StartMode::Hatched, "paypup", &c.storeA);
@@ -387,8 +342,8 @@ void test_flag_is_never_duplicated() {
         size_t len = 0;
         while (c.a.linkPlay().takeOut(mac, buf, sizeof(buf), &len)) {}
         c.b.tick(c.t += kPvpRetryMs);
-        relay(c.b, kMacB, c.a, kMacA);
-        relay(c.a, kMacA, c.b, kMacB);
+        relayPvp(c.b, kMacB, c.a, kMacA);
+        relayPvp(c.a, kMacA, c.b, kMacB);
         CHECK(c.b.linkPlay().fighting());
     }
 }
@@ -397,8 +352,8 @@ void test_flag_is_never_duplicated() {
 void test_pvp_bye_mid_fight_plays_out() {
     Chase c(true);
     chaseToStart(c.a, c.b);
-    relay(c.b, kMacB, c.a, kMacA);
-    relay(c.a, kMacA, c.b, kMacB);
+    relayPvp(c.b, kMacB, c.a, kMacA);
+    relayPvp(c.a, kMacA, c.b, kMacB);
     uint8_t buf[kPvpFrameCap];
     const size_t n = encodePvpBye(c.b.linkPlay().session()->id, buf, sizeof(buf));
     c.b.linkPlay().onFrame(c.b, kMacA, buf, n);
@@ -415,10 +370,10 @@ void test_flag_fight_queues_behind_a_modal() {
     c.a.tick(c.t += kHeartbeatMs);
     CHECK(c.a.nav() == Game::Nav::ModalLockout);
     chaseToStart(c.a, c.b);
-    relay(c.b, kMacB, c.a, kMacA);
+    relayPvp(c.b, kMacB, c.a, kMacA);
     CHECK(c.a.nav() == Game::Nav::ModalLockout && c.a.linkPlay().phase() == PvpPhase::Caught);
     CHECK(!c.a.linkPlay().flag());                           // settled already
-    relay(c.a, kMacA, c.b, kMacB);
+    relayPvp(c.a, kMacA, c.b, kMacB);
     playOut(c.b);
     CHECK(c.b.linkPlay().flag());
 
@@ -537,7 +492,7 @@ void test_flag_tallies_count_and_persist() {
         Chase c(chaserWins);
         chaseToStart(c.a, c.b);
         catchA(c.a, c.b, c.t);
-        relay(c.a, kMacA, c.b, kMacB);
+        relayPvp(c.a, kMacA, c.b, kMacB);
         playOut(c.a);
         playOut(c.b);
         CHECK(c.a.operatorRecord().tallies.flagsDefended == (chaserWins ? 0 : 1));
@@ -626,9 +581,9 @@ void test_flag_challenge_beats_a_crossed_friendly() {
         CHECK(chaser.linkPlay().challenge(chaser, packPeerKey(macHolder)));
         CHECK(chaser.linkPlay().session()->staked());
 
-        relay(holder, macHolder, chaser, macChaser);
+        relayPvp(holder, macHolder, chaser, macChaser);
         CHECK(chaser.linkPlay().phase() == PvpPhase::Inviting);
-        relay(chaser, macChaser, holder, macHolder);
+        relayPvp(chaser, macChaser, holder, macHolder);
         CHECK(holder.linkPlay().session() && holder.linkPlay().session()->caught());
         CHECK(holder.linkPlay().phase() == PvpPhase::Arming);
     }

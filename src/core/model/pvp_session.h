@@ -87,6 +87,8 @@ struct PvpSession {
     bool staked() const { return stake.any(); }
     // The flag is ours to defend, and the fight was not our choice.
     bool caught() const { return staked() && !challenger; }
+    // Ours was lost here, and that has yet to reach flash.
+    bool owesFlag() const { return caught() && !won && !drawn && !lossSaved; }
     // A new phase restarts its timeout.
     void enter(PvpPhase p, uint32_t nowMs) {
         phase = p;

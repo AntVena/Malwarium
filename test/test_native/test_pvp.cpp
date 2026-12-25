@@ -3,7 +3,7 @@
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these. A save-vNN gate sits with the
 // feature whose field it migrates, not in a migrations pile of its own.
-#include "test_gates.h"
+#include "duel_pair.h"
 
 #include "core/ui/duel_card.h"
 
@@ -241,36 +241,6 @@ void test_pvp_seating_order_is_load_bearing() {
     CHECK(forward.overrideUsesTotal() == 0 && !forward.overrideReady());
     // And no stakes: a loss must not reach Fragmentation.
     CHECK(forward.stakes() == Combat::Stakes::Safe);
-}
-
-// Move every frame `from` has queued FOR `to` into `to`, as a unicast radio would.
-// Honouring the destination MAC matters: a device mid-duel is queueing frames for its
-// opponent, and delivering those to an unrelated third device would be a fiction the
-// radio never performs. Frames addressed elsewhere are dropped, as they would be here.
-static int relayPvp(Game& from, const uint8_t* fromMac, Game& to, const uint8_t* toMac) {
-    uint8_t mac[6];
-    uint8_t buf[kPvpFrameCap];
-    size_t len = 0;
-    int n = 0;
-    while (from.linkPlay().takeOut(mac, buf, sizeof(buf), &len)) {
-        if (std::memcmp(mac, toMac, 6) != 0) continue;
-        to.linkPlay().onFrame(to, fromMac, buf, len);
-        ++n;
-    }
-    return n;
-}
-
-// Let `a` hear `b`'s beacon so `b` shows up as a live, challengeable peer.
-static void hearBeacon(Game& listener, const uint8_t* senderMac, const char* tag) {
-    PeerHello hello;
-    std::strncpy(hello.tag, tag, sizeof(hello.tag) - 1);
-    std::strncpy(hello.petName, "Paypup", sizeof(hello.petName) - 1);
-    hello.stage = static_cast<uint8_t>(Stage::Process);
-    std::strncpy(hello.crewName, "RIVALS", sizeof(hello.crewName) - 1);
-    hello.team = CrewTeam::Red;
-    uint8_t frame[kPeerHelloSize];
-    encodePeerHello(hello, frame, sizeof(frame));
-    listener.registerPeer(senderMac, frame, kPeerHelloSize);
 }
 
 // The whole handshake, end to end, between two engines: challenge, human consent,

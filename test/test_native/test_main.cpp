@@ -834,6 +834,30 @@ int g_failures = 0;
     RUN(test_guardian_swarm_moves_while_it_speaks) \
     RUN(test_a_fragmented_walk_says_why_it_stopped) \
     RUN(test_flag_lockouts_lapse) \
+    RUN(test_duel_refusals_say_why) \
+    RUN(test_duel_turns_down_what_it_cannot_fight) \
+    RUN(test_duel_challenge_needs_a_rival_and_a_pet) \
+    RUN(test_duel_ignores_frames_that_are_not_its_own) \
+    RUN(test_duel_frames_count_once_and_in_turn) \
+    RUN(test_duel_start_must_match_what_was_promised) \
+    RUN(test_duel_leaving_tells_the_other_side) \
+    RUN(test_duel_repeats_at_its_interval) \
+    RUN(test_duel_names_the_rival) \
+    RUN(test_duel_is_heard_and_remembered) \
+    RUN(test_duel_verdict_waits_to_be_read) \
+    RUN(test_duel_verdict_is_no_place_to_hide) \
+    RUN(test_duel_ends_when_its_screen_is_taken) \
+    RUN(test_flag_is_won_unwatched) \
+    RUN(test_flag_drawn_stays_put) \
+    RUN(test_flag_gives_the_menu_back) \
+    RUN(test_hello_says_who_is_here) \
+    RUN(test_flag_loss_is_saved_before_it_is_admitted) \
+    RUN(test_link_choice_is_saved_soon) \
+    RUN(test_a_finished_sweep_is_not_asked_for_again) \
+    RUN(test_flag_fight_ends_with_its_pet) \
+    RUN(test_flag_alert_lands_on_its_holder) \
+    RUN(test_flag_settles_when_its_fight_is_taken) \
+    RUN(test_flag_fight_in_waiting_outlasts_a_goodbye) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

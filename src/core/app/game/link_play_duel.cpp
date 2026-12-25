@@ -107,8 +107,8 @@ void LinkPlay::sendAcceptance(LinkPlayHost& host) {
 // again.
 void LinkPlay::answerStart(LinkPlayHost& host) {
     PvpSession& s = *session_;
-    if (s.staked() && !s.won && !s.drawn && !s.lossSaved) payFlagLoss(host);
-    if (s.staked() && !s.won && !s.drawn && !s.lossSaved) return;
+    if (s.owesFlag()) payFlagLoss(host);
+    if (s.owesFlag()) return;
     uint8_t buf[kPvpFrameCap];
     if (const size_t n = encodePvpStarted(s.id, buf, sizeof(buf)))
         outbox_.push(s.peerMac, buf, n);
