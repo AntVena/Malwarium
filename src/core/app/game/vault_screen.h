@@ -22,10 +22,11 @@ struct ItemDef;
 // What the cache-yield reveal (Nav::CacheYield) shows: one opened cache's result. The
 // opening has already paid it by the time the reveal is up, so this is the screen's
 // alone, held while it is open. The ItemDefs live in the static registry.
+inline constexpr int kMaxCacheDraws = 2;   // the most any cache draws, which its row is held to
 struct CacheReveal {
     const ItemDef* cache = nullptr;
     int bits = 0;
-    const ItemDef* items[2] = {nullptr, nullptr};
+    const ItemDef* items[kMaxCacheDraws] = {};
     int itemCount = 0;
 };
 
@@ -41,6 +42,19 @@ struct BulkReveal {
     int bits = 0;
     std::vector<Tally> tally;
     int row = 0;
+
+    void add(const CacheReveal& one) {
+        ++cachesOpened;
+        bits += one.bits;
+        for (int i = 0; i < one.itemCount; ++i) count(one.items[i]);
+    }
+
+private:
+    void count(const ItemDef* d) {
+        for (Tally& t : tally)
+            if (t.def == d) { ++t.count; return; }
+        tally.push_back({d, 1});
+    }
 };
 
 // What the VAULT needs from the game. Game implements it; a test can too.

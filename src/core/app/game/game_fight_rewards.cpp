@@ -132,16 +132,12 @@ void Game::rollWildWinDrops() {
     // drop table, including whichever Merge Hub ingredient it makes farmable there.
     if (rollD100() < kWildItemDropPct) {
         const AreaLootTable t = areaWildLootTable(walk_.sector);
-        drawCacheItem(t.rows, t.count);
+        takeDrawn(t.rows, t.count);
     }
     rollEnemyMoveDrop(fight_.combat.enemy(), kWildMoveDropPct);
     // The endless zones are the tier-4 mod source. The equip-LEVEL gate still applies,
     // so a lucky drop is held until the pet is deep enough to field it.
-    if (endlessZone(walk_.sector)) {
-        if (rollD100() < kModDeepWebDropPct)
-            if (const char* id = rollAreaModId(walk_.sector))
-                grantMod(id);
-    }
+    if (endlessZone(walk_.sector) && rollD100() < kModDeepWebDropPct) grantAreaMod(walk_.sector);
 }
 
 // A live loss corrupts (scaled by the Bad-branch multiplier). It is not a care mistake.

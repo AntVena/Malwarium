@@ -264,6 +264,7 @@ struct OperatorShelves {
     std::vector<const CreatureDef*> raisedCreatures;
 
     bool itemCollected(const char* id) const;
+    bool collect(const ItemDef& d);   // true when it is the first of its kind
     bool creatureRaised(const char* id) const;
     int deepestDive(const char* creatureId) const;   // 0 = never dived
     int deepestDiveEver() const;

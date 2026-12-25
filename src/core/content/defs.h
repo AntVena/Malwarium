@@ -433,8 +433,7 @@ inline constexpr int kItemRarityDropWeight[4] = {50, 30, 15, 5};  // Common..Epi
 // bare list of ids until some entry actually needs to differ, and only the exception
 // carries a number. Resolved in one place, the walk named below.
 //
-// The walk is Game::rollLootEntry, behind both Game::drawCacheItem (a container's payout)
-// and Game::grantLootReward (the walk's loot-cache event).
+// The walk is drawLoot (core/app/loot.h).
 struct LootEntry {
     const char* id;
     int weight = 0;   // 0 = use the item's own dropWeight
@@ -461,7 +460,7 @@ struct SpoilDef {
 // often the walk drops it, and whether it also rolls a mod all sit next to the name.
 // Only read when `use == ItemDef::Use::OpenContainer`; every other row leaves it inert.
 //
-// Consumers: Game::grantCacheReward (the payout), Game::resolveCacheEvent (the walk's
+// Consumers: Game::payCache (the payout), Game::resolveCacheEvent (the walk's
 // weighted find roll over every row with findWeight > 0), and the native earn-path gate
 // (an item reachable only as a cache draw is earnable because some pool lists it).
 struct CacheDef {

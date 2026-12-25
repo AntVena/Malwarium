@@ -1,7 +1,7 @@
 // pools.h: the reward pools the item table's caches and the walk's loot event draw from.
 //
 // The item sets a container draws from, and the one the walk's own loot-cache event
-// pays out of (kLootPool, read by game_loot). Pools live beside the rows they name,
+// pays out of (kLootPool, drawn by drawLoot). Pools live beside the rows they name,
 // so a cache's whole definition (purse, draw count, pool, find weight) reads off one
 // place: its own row's CacheDef.
 //
@@ -105,7 +105,7 @@ inline constexpr int kChipDrawWeight = 6;
 // re-rolling the same walk consumables a found cache already gives.
 // ...plus the PALETTE CHIPS, the one thing in here that is not a consumable: each
 // unlocks a colour set for good (content_themes.h), so a chip is worth a draw exactly
-// once and then stops being loot at all; rollLootEntry drops one whose set is already
+// once and then stops being loot at all; drawLoot drops one whose set is already
 // unlocked to weight 0 rather than letting it cost a commendation a real prize. At
 // kChipDrawWeight they are a bit under half the pool while any remain and none of it
 // once they are all in, which is the shape a finite set of unlocks should have: a

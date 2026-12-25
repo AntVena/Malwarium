@@ -1560,14 +1560,10 @@ public:
     // Grant an area's Title (OperatorWorld::titlesUnlocked). Called from the sector-clear
     // path.
     void unlockTitle(int sector);
-    // MODS earn path. rollAreaModId draws a rarity-weighted id from an area's
-    // loot table (a ladder area or an endless zone's sector); rollAnyModId draws globally
-    // (Epic cache jackpot); grantMod adds the spare if there is room for it under
-    // modStorageCap() and logs either way. Drop sites: boss clears, DeepWeb wins,
-    // Epic sealed caches.
-    const char* rollAreaModId(int area);
-    const char* rollAnyModId();
+    // A drawn mod's spare, if there is room for it under modStorageCap(), logged either
+    // way. An id that names no mod (a draw out of an empty pool) grants nothing.
     void grantMod(const char* id);
+    void grantAreaMod(int area);   // one drawn out of that area's pool
     // `quote` is a content_quotes.h roster row and `extraReveals` the opening gift; the
     // VAULT reads both off the quote's own tier, and the arcade's dial supplies the
     // second. Nothing here rolls the quote: pickQuote does that, once, at the cash-in.
@@ -1584,7 +1580,7 @@ public:
     // Open a Sealed Cache: consume the container + draw from its
     // rarity tier's pool, then surface the yield (Nav::CacheYield).
     void openSealedCache(const ItemDef& d);
-    // Bulk-open every held copy of `cache` in one action (grantCacheReward per copy,
+    // Bulk-open every held copy of `cache` in one action (payCache per copy,
     // tallied), then surface the aggregate reveal (Nav::BulkYield). `cache` is the VAULT
     // row the hold-B fired on.
     void openWholeStack(const ItemDef& cache) override;
@@ -1912,7 +1908,9 @@ private:
     void leaveToIdle() override { show(Nav::Idle); }
     void resolveLootEvent();                        // reward-pool draw, in place
     void resolveCacheEvent();                       // drop a Sealed Cache (non-interrupting)
-    void grantLootReward(char* outFlavor, size_t outFlavorSize);  // shared reward-pool draw
+    // The walk's find: flat Bits and a chance of one item, said on the walk's own line. A
+    // loot event pays it, and so does a network whose guardian is asleep.
+    void grantLootReward();
     // MOVES earn path: you learn a move by BEATING something that knows it. Rolls
     // `dropPct` and, on a hit, teaches one move off `from`'s KIT (everything it could
     // have used, not what it happened to cast) that this pet lacks and could actually
@@ -2166,17 +2164,6 @@ private:
     // lands. Out-of-range rows and non-positive counts are inert.
     void grantRigLevel(int row, int levels);
 
-    // MERGE HUB (game_merge.cpp): the f Rig Shop unlock combines owned ingredient
-    // items into a rarer one. Owning the Hub makes the MRG slot accessible; each
-    // RECIPE is won separately off a Decryptogram (recipeOwned, below) and gates
-    // whether it can be cooked: knowing the recipe is necessary but not sufficient,
-    // the raw ingredients still have to be in the bag.
-
-    // CREW (game_crew.cpp): enlist in a crew (content_crews.h) and designate the
-    // HOME NETWORK membership hangs off. Four views (CrewView, above); this pair is
-    // the whole screen, and unlike its sibling Hacker sub-screens it draws its OWN
-    // header band, because the title changes with the view (CREW / RED / the crew's
-    // own name) and only the screen knows which one is up.
     // Armed only, as platform/esp32/net_capture.h decides: a Hot device hands the radio
     // back to the scan.
     bool captureHoldsRadio() const override { return air_.capture().armed(); }
@@ -2265,25 +2252,13 @@ private:
         const char* valueFmt;
     };
     void grantForLife(int& upgrade, int magnitude, const LifetimeGrantWords& words);
-    // The shared per-cache reward roll (Bits + up to `maxItems` drawn items, plus the
-    // Epic-cache bonus-mod roll): factored out of openSealedCache so e's bulk
-    // path can call it once per cache opened without duplicating the reward logic.
-    // Does NOT consume the container or touch nav_/log_'s per-open "OPENED" line:
-    // callers own both (openSealedCache logs+navigates once; the bulk path batches).
-    void grantCacheReward(const ItemDef& d, int& bitsOut, const ItemDef** itemsOut,
-                          int& itemCountOut, int maxItems);
-    // Pick one item from a weighted loot pool: the shared draw every reward pool
-    // resolves through (LootEntry::weight, else the item's own itemDropWeight).
-    // Advances rng_; grants nothing on its own.
-    const ItemDef* rollLootEntry(const LootEntry* pool, int poolSize);
-    // Draw one item from a cache pool (adds to inventory + logs); returns the def.
-    const ItemDef* drawCacheItem(const LootEntry* pool, int poolSize);
-    void takeFound(const ItemDef& d);   // one found item into the inventory, and logged
+    // Pay out one `d`, purse, draws and mod, and say what it gave. Consuming the container,
+    // its OPENED line and the reveal are the caller's, so one open and a whole stack share it.
+    CacheReveal payCache(const ItemDef& d);
+    // One item drawn out of a pool (drawLoot, core/app/loot.h) and taken, or nullptr.
+    const ItemDef* takeDrawn(const LootEntry* pool, int poolSize);
+    void takeFound(const ItemDef& d);   // into the bag, onto the shelf, and logged
     void takeFoundCache(const char* cacheId);   // the same for a rolled Sealed Cache
-    // The cache-yield reveal: B/C dismisses back to the ITEMS list.
-    // The bulk-yield reveal: A scrolls the tally if it overflows the window, B/C
-    // dismisses back to the VAULT list (Nav::Submenu. Mirrors onCacheYield).
-    // Boot Accelerator: consume it + apply its CutIncubationMin to the incubation.
     void spendAndApply(const ItemDef& d);   // one off the stack, its effects on the pet
     // ROLLBACK and REPARTITION (game/stat_picker_screen.h, game_stat_pickers.cpp): the
     // pickers over the pet's earned stat points that the two items open, and the two

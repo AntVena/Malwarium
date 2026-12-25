@@ -280,7 +280,7 @@ struct AreaDef {
     const char* const* modPoolIds;  // this area's mod-loot table (drop weighted by rarity)
     int modPoolCount;
     // This area's WILD-win item drop table: what a won wild encounter here can hand
-    // over, drawn by Game::rollLootEntry like every other pool. Authored in full rather
+    // over, drawn by drawLoot like every other pool. Authored in full rather
     // than as a delta on a shared base: an area's drop table is a fact about that area,
     // and a reader editing this row should see all of it. Most areas share a staple set
     // and then differ in one entry, which is exactly the difference this makes visible.
@@ -416,7 +416,7 @@ inline AreaLootTable areaWildLootTable(int areaIdx) {
         return {z->wildLootPool, z->wildLootPoolCount};
     // Bounds-checked rather than leaning on area()'s clamp-to-0: handing back area 0's
     // drop table for an out-of-range sector would be a silent wrong answer, where an
-    // empty pool is a visible one (rollLootEntry returns nullptr and nothing drops).
+    // empty pool is a visible one (drawLoot returns nullptr and nothing drops).
     if (areaIdx < 0 || areaIdx >= kAreaCount) return {nullptr, 0};
     const AreaDef& a = area(areaIdx);
     return {a.wildLootPool, a.wildLootPoolCount};

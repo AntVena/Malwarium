@@ -198,11 +198,7 @@ void Game::clearSubArea(int sector, int sub) {
     const bool firstClear = !player_.op.world.subCleared[sector][sub];
     player_.op.world.subCleared[sector][sub] = true;
     log_.push(LogEventType::CombatWon, "SUB-AREA CLEARED");
-    if (firstClear) {
-        if (rollD100() < kModSubBossDropPct)
-            if (const char* id = rollAreaModId(sector))
-                grantMod(id);
-    }
+    if (firstClear && rollD100() < kModSubBossDropPct) grantAreaMod(sector);
 }
 
 // The AREA boss clears the whole area: the next area unlocks, and the operator earns its
@@ -216,9 +212,7 @@ void Game::clearArea(int sector) {
     unlockTitle(sector);
     if (!hadPlace) announceBackground(placeWon);
     log_.push(LogEventType::CombatWon, "AREA CLEARED");
-    if (firstClear)
-        if (const char* id = rollAreaModId(sector))
-            grantMod(id);
+    if (firstClear) grantAreaMod(sector);
     // autoProgressStep cannot tell whether the gauntlet is next or just finished (the
     // armed sub-area is the area's last either way), so auto-progress re-aims here.
     // Re-aiming resets the streak, so the shared hook finds nothing to do.

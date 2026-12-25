@@ -1,36 +1,30 @@
 #include "core/app/game.h"
 
 #include <cstdio>
-#include <cstring>
 
+#include "core/app/loot.h"
 
 namespace mal {
 
-void Game::grantCacheReward(const ItemDef& d, int& bitsOut, const ItemDef** itemsOut,
-                            int& itemCountOut, int maxItems) {
+CacheReveal Game::payCache(const ItemDef& d) {
     // Everything a cache pays is on its own row (ItemDef::cache):
     // purse, draw count, pool, and whether it also rolls a mod. One uniform payout, so
     // adding a container is a row rather than a branch here.
     const CacheDef& c = d.cache;
-    bitsOut = applyCacheBitsBonus(c.bits);   // Enhanced DataMining
-    player_.op.bits += bitsOut;
-    itemCountOut = 0;
+    CacheReveal r;
+    r.cache = &d;                          // in the static registry: a stable pointer
+    r.bits = applyCacheBitsBonus(c.bits);   // Enhanced DataMining
+    player_.op.bits += r.bits;
     for (int i = 0; i < c.draws; ++i) {
-        if (c.drawChancePct < 100) {
-            if (rollD100() >= c.drawChancePct) continue;
-        }
-        const ItemDef* got = drawCacheItem(c.pool, c.poolSize);
-        if (got && itemCountOut < maxItems) itemsOut[itemCountOut++] = got;
+        if (rollD100() >= c.drawChancePct) continue;
+        if (const ItemDef* got = takeDrawn(c.pool, c.poolSize)) r.items[r.itemCount++] = got;
     }
     // A rich cache is also a second, non-boss MOD source: rolled globally rarity-weighted
-    // (even a tier-4 mod can surface; its rolled equip-level gate holds it until the pet
+    // (even a tier-4 mod can surface; its equip-level gate holds it until the pet
     // is deep enough). Granted + logged here: the yield reveal shows the items/Bits, the
     // mod lands in MODS.
-    if (c.modChancePct > 0) {
-        if (rollD100() < c.modChancePct)
-            if (const char* id = rollAnyModId())
-                grantMod(id);
-    }
+    if (rollD100() < c.modChancePct) grantMod(drawAnyMod(registry_, rng_));
+    return r;
 }
 
 void Game::openSealedCache(const ItemDef& d) {
@@ -41,10 +35,7 @@ void Game::openSealedCache(const ItemDef& d) {
     std::snprintf(opened, sizeof(opened), "OPENED %s", d.displayName);
     log_.push(LogEventType::ItemUsed, opened);
 
-    CacheReveal r;
-    r.cache = &d;            // ItemDef lives in the static registry: stable pointer
-    grantCacheReward(d, r.bits, r.items, r.itemCount, 2);
-    vault_.showReveal(r);
+    vault_.showReveal(payCache(d));
 
     markSaveDirty();
     show(Nav::CacheYield);   // show what came out
@@ -60,19 +51,7 @@ void Game::openWholeStack(const ItemDef& cache) {
 
     for (int left = player_.bag.count(cache.id); left > 0; --left) {
         player_.bag.remove(cache.id, 1);
-        ++r.cachesOpened;
-        int oneBits = 0;
-        const ItemDef* oneItems[2] = {nullptr, nullptr};
-        int oneCount = 0;
-        grantCacheReward(cache, oneBits, oneItems, oneCount, 2);
-        r.bits += oneBits;
-        for (int k = 0; k < oneCount; ++k) {
-            if (!oneItems[k]) continue;
-            bool merged = false;
-            for (BulkReveal::Tally& tally : r.tally)
-                if (tally.def == oneItems[k]) { ++tally.count; merged = true; break; }
-            if (!merged) r.tally.push_back({oneItems[k], 1});
-        }
+        r.add(payCache(cache));
     }
 
     char opened[40];

@@ -109,7 +109,7 @@ void Game::awardTourneyPurse(int finalistLevel) {
     // Bayou's own pool, because that is the water the arena is held in.
     earnFightBits(kTourneyWinBits);
     addFightXp(kTourneyWinXp);
-    if (const char* id = rollAreaModId(kTourneyAreaIndex)) grantMod(id);
+    grantAreaMod(kTourneyAreaIndex);
     ++player_.op.tallies.tourneyWins;
     // ...and the rung this win lands on pays a BACKGROUND, if one is authored for it.
     // Read off the table rather than spelled out here, so adding a third arena prize is

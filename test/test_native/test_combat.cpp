@@ -4,6 +4,7 @@
 // test_main.cpp for the roster that runs these. A save-vNN gate sits with the
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
+#include "core/app/loot.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -2145,7 +2146,7 @@ void test_mod_equip_ladder_is_ordered_and_dense() {
 // equip-level gate inside the tier's band (the "lucky roll" mechanic).
 void test_mod_earn_tables_and_reqlevel() {
     ContentRegistry r = ContentRegistry::embedded();
-    Game g{StartMode::Hatched};
+    uint32_t rng = 1;
     // An area's table never rolls a mod from DEEPER than that area: a rung may re-stock
     // an earlier counter (the keep does, for both), but nothing hands out a mod from
     // further down the ladder than the player has reached. Walked off the ladder, so an
@@ -2153,12 +2154,12 @@ void test_mod_earn_tables_and_reqlevel() {
     auto sampled = std::set<std::string>{};
     for (int i = 0; i < 120; ++i) {
         for (int a = 0; a < kExplSectors; ++a) {
-            const char* id = g.rollAreaModId(a);
+            const char* id = drawAreaMod(a, r, rng);
             CHECK(id);
             CHECK(r.mod(id)->powerTier <= areaTier(a));
             sampled.insert(id);
         }
-        const char* dw = g.rollAreaModId(kDeepWebSector);
+        const char* dw = drawAreaMod(kDeepWebSector, r, rng);
         CHECK(dw);
         CHECK(r.mod(dw)->powerTier == kDeepWebModTier);   // the dive's own authored rung
         sampled.insert(dw);

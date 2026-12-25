@@ -321,7 +321,7 @@ void Game::resolveKeyItemEvent() {
 void Game::resolveLootEvent() {
     // A loot-cache event resolves IN PLACE (no sub-activity), then
     // explore-mode keeps stepping.
-    grantLootReward(walk_.flavor, sizeof(walk_.flavor));
+    grantLootReward();
 }
 
 }  // namespace mal

@@ -136,6 +136,12 @@ bool OperatorShelves::itemCollected(const char* id) const {
     return false;
 }
 
+bool OperatorShelves::collect(const ItemDef& d) {
+    if (itemCollected(d.id)) return false;
+    collectedItems.push_back(&d);
+    return true;
+}
+
 bool OperatorShelves::creatureRaised(const char* id) const {
     if (!id) return false;
     for (const CreatureDef* c : raisedCreatures)

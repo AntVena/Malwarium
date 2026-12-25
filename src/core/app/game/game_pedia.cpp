@@ -102,13 +102,9 @@ void Game::tasteFoods(int n) {
 }
 
 void Game::sweepCollectedItems() {
-    for (const auto& s : player_.bag.stacks()) {
-        if (player_.op.shelves.itemCollected(s.id)) continue;
-        if (const ItemDef* d = registry_.item(s.id)) {
-            player_.op.shelves.collectedItems.push_back(d);
-            markSaveDirty();
-        }
-    }
+    for (const auto& s : player_.bag.stacks())
+        if (const ItemDef* d = registry_.item(s.id))
+            if (player_.op.shelves.collect(*d)) markSaveDirty();
 }
 
 // --- Achievements ----------------------------------------------------------------

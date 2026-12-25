@@ -75,7 +75,7 @@ void Game::resolveWifiOutcome() {
         case WifiOutcome::OpenCache:
             // Sneak the cache / it's just sitting open: same reward pool as a
             // loot cache ("no new ones").
-            grantLootReward(walk_.flavor, sizeof(walk_.flavor));
+            grantLootReward();
             returnToExplore();
             break;
         case WifiOutcome::AwakenedGuardian:

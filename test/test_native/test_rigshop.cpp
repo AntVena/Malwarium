@@ -6,6 +6,7 @@
 #include "test_gates.h"
 
 #include "core/content/content_recipes.h"   // itemIsRecipeIngredient: FOOD lists meals only
+#include "core/content/content_themes.h"
 #include "core/ui/layout.h"   // kLineH: the MERGE HUB window mirrors the list metrics
 
 // An armed Backup Drive save rides into a REAL fight (Game::buildPlayerCombatant, not
@@ -1378,4 +1379,19 @@ void test_rig_shop_logs_and_saves() {
     CHECK(press(kRigRowAutoDiveGear, "SERVICE SET ASK").rigServicesAsk == dive);
     CHECK(press(kRigRowAutoDiveGear, "SERVICE SET NO").rigServicesOff == dive);
     CHECK(press(kRigRowAutoDiveGear, "SERVICE SET YES").rigServicesOff == 0);
+}
+
+// A palette chip is a colour set for good, so a second is worth nothing: once one is in the
+// bag the pool stops paying it, from the very next draw of the same stack.
+void test_bulk_open_never_pays_a_chip_twice() {
+    Game g{StartMode::Hatched};
+    g.inventory().add("commend_cache", 60);
+    bulkOpenCaches(g, "commend_cache");
+    int chips = 0;
+    for (const ThemeDef& t : kThemes) {
+        if (t.source != ThemeSource::Chip) continue;
+        CHECK(g.inventory().count(t.earnedById) <= 1);
+        chips += g.inventory().count(t.earnedById);
+    }
+    CHECK(chips > 1);
 }

@@ -937,6 +937,17 @@ int g_failures = 0;
     RUN(test_achievement_sweep_asks_each_row_its_own_question) \
     RUN(test_achievement_banner_burst_starts_past_its_limit) \
     RUN(test_achievement_burst_never_holds) \
+    RUN(test_bulk_open_never_pays_a_chip_twice) \
+    RUN(test_weighted_pick_follows_the_weights) \
+    RUN(test_loot_draw_reads_the_pool_then_the_item) \
+    RUN(test_mod_draw_makes_the_rarer_scarcer) \
+    RUN(test_a_find_is_taken_whole) \
+    RUN(test_a_stack_of_caches_keeps_its_odds) \
+    RUN(test_a_granted_mod_says_whether_it_fit) \
+    RUN(test_a_walks_finds_say_what_they_were) \
+    RUN(test_a_boss_pays_its_mod_once) \
+    RUN(test_only_an_endless_zone_drops_mods_in_the_wild) \
+    RUN(test_the_bags_changes_are_told_and_saved) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

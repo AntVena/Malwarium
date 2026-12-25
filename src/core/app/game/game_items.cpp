@@ -80,26 +80,20 @@ void Game::rollPantrySpoilage() {
     // One roll per held perishable STACK, converting a single unit, so a larder of
     // twenty rots no faster than a larder of one. Collected first because converting
     // mutates the vector the roll is walking.
-    struct Turned { const ItemDef* from; const char* into; };
-    Turned turned[4] = {};
-    int n = 0;
+    std::vector<const ItemDef*> turned;
     for (const Inventory::Stack& s : player_.bag.stacks()) {
-        if (n == 4) break;
         const ItemDef* d = registry_.item(s.id);
-        if (!d || !d->spoil.into || d->spoil.pct <= 0) continue;
-        if (rollD100() >= d->spoil.pct) continue;
-        turned[n++] = {d, d->spoil.into};
+        if (d && d->spoil.into && rollD100() < d->spoil.pct) turned.push_back(d);
     }
-    for (int i = 0; i < n; ++i) {
-        player_.bag.remove(turned[i].from->id, 1);
-        player_.bag.add(turned[i].into, 1);
+    for (const ItemDef* d : turned) {
+        player_.bag.remove(d->id, 1);
+        player_.bag.add(d->spoil.into, 1);
         // Say so: an item quietly becoming a worse item is the kind of change a player
         // would otherwise only notice as a miscount.
         char buf[28];
-        std::snprintf(buf, sizeof(buf), "%s SPOILED", turned[i].from->displayName);
+        std::snprintf(buf, sizeof(buf), "%s SPOILED", d->displayName);
         log_.push(LogEventType::CareMistake, buf);
     }
-    if (n > 0) markSaveDirty();
 }
 
 void Game::startFeeding(const ItemDef& d, ItemUseFrom from) {
