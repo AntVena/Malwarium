@@ -264,7 +264,7 @@ namespace {
 void addEffectRows(SpecBuilder& s, const ItemEffect& e) {
     switch (e.kind) {
         case ItemEffect::Kind::None: break;
-        // FED is STAT's name for the Hunger gauge (stat_screen.cpp), so a dish's
+        // FED is STAT's name for the Hunger gauge (stat_vitals.cpp), so a dish's
         // grid and the gauge it moves agree.
         case ItemEffect::Kind::Hunger: s.add("FED", "%+d", e.magnitude); break;
         // Per-item-in-the-run, so the grid says so rather than printing a flat

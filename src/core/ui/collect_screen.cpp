@@ -13,7 +13,8 @@
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
-#include "core/ui/stat_screen.h"   // drawStatHintBand: STAT's pages end alike
+#include "core/ui/stat_frame.h"
+#include "core/ui/stat_pages.h"
 #include "core/ui/widgets.h"
 #include "core/ui/item_rows.h"   // itemIcon
 
@@ -140,7 +141,7 @@ void drawFoodsScreen(Framebuffer& fb, const ContentRegistry& reg,
 
     if (rows.empty()) {
         drawText(fb, kMargin, 60, "- NO DISHES -", palColor(Pal::INK_DIM));
-        drawStatHintBand(fb, 1, 1);
+        drawStatHintBand(fb);
         return;
     }
 

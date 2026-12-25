@@ -19,7 +19,7 @@
 // (ui/spec_sheet.h); the 'Pedia takes statLine()'s one-line join as its own field.
 //
 // Consumers: ui/spec_sheet.h (the shared name/readout/prose panel every detail and
-// picker screen draws), stat_screen (LOADOUT/BUFFS rows), game_explore (shop rows),
+// picker screen draws), stat_rows (LOADOUT/BUFFS rows), game_explore (shop rows),
 // tools/dump_content.cpp (the 'Pedia's data feed).
 //
 // Adding a token: extend the per-type table in effect_text.cpp, and for an item,

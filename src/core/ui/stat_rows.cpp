@@ -1,6 +1,6 @@
-// stat_rows.cpp: the row models of STAT's flowed pages (stat_screen.h), kept apart from
+// stat_rows.cpp: the row models of STAT's flowed pages (stat_rows.h), kept apart from
 // the draws because the ARENA's opponent sheet builds a loadout through them too.
-#include "core/ui/stat_screen.h"
+#include "core/ui/stat_rows.h"
 
 #include <cstdio>
 #include <cstring>

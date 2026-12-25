@@ -52,7 +52,7 @@ Combatant makePvpCombatant(const ContentRegistry& reg, const PvpFighter& f);
 // makePvpCombatant's own first step, split out because a spec is also something a
 // screen wants to READ rather than fight: the arena's opponent sheet renders a rolled
 // entrant's kit through the same buildLoadoutRows the player reads their own kit
-// through (core/ui/stat_screen.h), and a second rehydrator for that would be a second
+// through (core/ui/stat_rows.h), and a second rehydrator for that would be a second
 // answer to "which slot is this move in".
 //
 // An id this build doesn't know leaves its slot empty: and the fight treats it

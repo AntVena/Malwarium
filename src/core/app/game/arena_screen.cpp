@@ -24,7 +24,7 @@
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
 #include "core/ui/prose_page.h"
-#include "core/ui/stat_screen.h"
+#include "core/ui/stat_rows.h"
 #include "core/ui/tourney_screen.h"
 #include "core/ui/widgets.h"
 

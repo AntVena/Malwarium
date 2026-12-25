@@ -1,4 +1,4 @@
-#include "core/ui/stat_screen.h"
+#include "core/ui/stat_index.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -6,6 +6,8 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/ui/layout.h"
+#include "core/ui/prose_page.h"
+#include "core/ui/stat_pages.h"
 #include "core/ui/widgets.h"
 
 namespace mal {

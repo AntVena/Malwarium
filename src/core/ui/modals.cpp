@@ -31,7 +31,7 @@ void drawPetCentered(Framebuffer& fb, const SpriteData* pet, int beat, int cy) {
 }
 
 // One vitals gauge on the feeding modal: the same label/ramp language the STAT
-// vitals page uses (stat_screen.cpp), so a stat reads identically wherever it is
+// vitals page uses (stat_vitals.cpp), so a stat reads identically wherever it is
 // drawn. `dir` is which way the food just moved it and `good` whether that was
 // in the pet's favour (down is the favour for Fragmentation, up for the rest).
 struct FeedGaugeRow {

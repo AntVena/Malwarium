@@ -24,7 +24,7 @@
 // the first rows of the group after it. That makes each press of the scroll key land
 // on the next GROUP wherever one fits (the reader steps between the things the page is
 // about instead of between arbitrary pixel boundaries), and it is what lets the STAT
-// index anchor a jump at the same landmarks (stat_screen.h's StatIndexRow).
+// index anchor a jump at the same landmarks (stat_pages.h's StatIndexRow).
 #pragma once
 
 #include <vector>

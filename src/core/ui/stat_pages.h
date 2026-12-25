@@ -7,8 +7,17 @@
 // core/app/game/stat_reader.h) holds the one ordered table of them, so a page never knows
 // its own position: the reader hands it a StatPager to draw the header's dots from.
 //
-// The pages are defined beside their draws: VITALS, BOND, TIERS, LOADOUT, BUFFS, SPECIES
-// and AUDIT LOG in stat_screen.cpp, MOVES and FOODS in collect_screen.cpp.
+// In the order StatReader pages through them, each defined beside its draw:
+//   VITALS     the pet: gauges, care, level and XP, time to evolve     stat_vitals.cpp
+//   BOND       its XP bonus and a bar per source                       stat_bond.cpp
+//   TIERS      each combat stat's points and the rungs they reach      stat_flowed.cpp
+//   LOADOUT    the equipped moves and mods, with their effect text     stat_flowed.cpp
+//   MOVES      every move this pet could learn, and which it has       collect_screen.cpp
+//   FOODS      every dish in the game, and which it has eaten          collect_screen.cpp
+//   BUFFS      what is armed, and what an Epic dish left for good      stat_flowed.cpp
+//   SPECIES    the creature's lore                                     stat_species.cpp
+//   AUDIT LOG  the last events                                         stat_log.cpp
+// STAT is the pet's alone: the device's own tallies live on the Hacker PROFILE slot.
 #pragma once
 
 #include <cstdint>

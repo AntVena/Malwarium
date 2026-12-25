@@ -6,7 +6,8 @@
 #include "core/model/pet.h"
 #include "core/ui/layout.h"
 #include "core/ui/stat_pages.h"
-#include "core/ui/stat_screen.h"
+#include "core/ui/stat_index.h"
+#include "core/ui/stat_pages.h"
 
 namespace mal {
 

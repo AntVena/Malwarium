@@ -772,6 +772,15 @@ int g_failures = 0;
     RUN(test_verb_rule_on_dials) \
     RUN(test_verb_rule_on_arch_pages) \
     RUN(test_verb_rule_off_the_menus) \
+    RUN(test_stat_header_dots_mark_the_open_page) \
+    RUN(test_stat_vitals_reads_the_pet) \
+    RUN(test_stat_vitals_names_the_care_path) \
+    RUN(test_stat_vitals_counts_to_the_next_form) \
+    RUN(test_stat_bond_rows_fill_for_themselves) \
+    RUN(test_stat_species_shows_all_its_lore) \
+    RUN(test_stat_log_reads_newest_first) \
+    RUN(test_stat_flowed_pages_count_their_windows) \
+    RUN(test_stat_index_counts_what_the_pages_show) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

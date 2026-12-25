@@ -59,7 +59,7 @@ void test_content_registry() {
 }
 
 void test_grayscale_gate() {
-    // Mirror stat_screen.cpp layout (kGaugeX=70, kGaugeW=110, rows 82/104/126).
+    // Mirror stat_vitals.cpp layout (kGaugeX=70, kGaugeW=110, rows 82/104/126).
     const int GX = 70, GW = 110;
     Game game{StartMode::Hatched};
     game.model().setHunger(12);          // Critical (hot 0.19)
@@ -150,25 +150,10 @@ void test_carousel_enter_back() {
     g.onButton(press(Button::A));   // carousel @ STAT
     g.onButton(press(Button::B));   // enter STAT submenu (lands on VITALS)
     CHECK(g.nav() == Game::Nav::Submenu);
-    // The vitals page == the standalone STAT render (same viewer, now reached via nav).
     Framebuffer got(kActiveW, kActiveH), ref(kActiveW, kActiveH);
     g.render(got);
-    StatScreenView sv;
-    sv.name = "Paypup";
-    sv.stage = Stage::Process;
-    sv.generation = g.petRecord().generation;
-    sv.level = g.petRecord().level;
-    sv.combatXp = g.petRecord().xp;
-    sv.xpToNext = g.petRecord().xpToNextLevel();
-    sv.hasNextEvo = g.hasNextEvolution();
-    sv.evoRemainMs = g.evolveRemainMs();
-    sv.pager = g.statReader().pager();
-    drawStatScreen(ref, g.model(), sv);
-    bool same = true;
-    for (int y = 0; y < kActiveH && same; ++y)
-        for (int x = 0; x < kActiveW; ++x)
-            if (got.get(x, y) != ref.get(x, y)) { same = false; break; }
-    CHECK(same);
+    kStatVitalsPage.draw(ref, g.statSources(), g.statReader().pager(), 0, 0);
+    CHECK(!regionDiffers(got, ref, 0, 0, kActiveW, kActiveH));
     tapC(g);   // back -> carousel, restores slot 1
     CHECK(g.nav() == Game::Nav::Cursor && g.cursor() == 0);
 

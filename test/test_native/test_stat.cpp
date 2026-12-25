@@ -276,7 +276,7 @@ void test_every_move_rider_is_in_its_readout() {
 //     space under its name in a kRigRowPitch row (game_rig_shop.h's rigSpec).
 // STAT's LOADOUT and BUFFS pages are deliberately NOT on this list: they budget no
 // lines at all, sizing each row to the prose it holds and scrolling what is left
-// over (stat_screen.cpp), so there is no number for content to outgrow there.
+// over (stat_flowed.cpp), so there is no number for content to outgrow there.
 // Prose is also checked against EffectText's own buffer, which caps it before any
 // screen is involved.
 // It also catches a readout LABEL that outgrew SpecRow's buffer, which truncates

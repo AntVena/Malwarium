@@ -1,4 +1,4 @@
-// event_log.h: the rolling Hacker-Log (STAT page 2).
+// event_log.h: the pet's recent events, as STAT's AUDIT LOG reads them.
 //
 // A small ring buffer of recent events. v1 is the closed 5-type vocabulary;
 // the renderer maps each type to one of three glyphs (item / warn / combat).
@@ -18,7 +18,7 @@ struct LogEntry {
 
 class EventLog {
 public:
-    static constexpr int kCapacity = 8;  // keep last 8; STAT shows the last 3
+    static constexpr int kCapacity = 8;  // what one page of STAT's AUDIT LOG fits
 
     // Append an event; oldest falls off once full.
     void push(LogEventType type, const char* text);
