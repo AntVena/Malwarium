@@ -27,8 +27,8 @@ void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms&
     outcome_ = Outcome::Ongoing;
     rng_ = terms.seed ? terms.seed : 1u;
     resetTurnState();
-    overrideUsesLeft_ = std::max(0, terms.exploitUses);
-    overrideUsesTotal_ = overrideUsesLeft_;
+    exploitsLeft_ = terms.exploitUses;
+    exploitsTotal_ = exploitsLeft_;
     settleOpening();
     // Speed picks the opening actor. Opener::Enemy (a failed pre-fight flee) overrides that
     // once; speed scheduling resumes after.
@@ -49,10 +49,8 @@ void Combat::resetTurnState() {
     turnsTaken_ = 0;
     streakCount_ = 0;
     streakIsPlayer_ = true;
-    overrideOpen_ = false;
-    overridePick_ = 0;
+    picker_.close();
     forcedMoveIdx_ = -1;
-    overrideItems_.clear();
     committedItemId_ = nullptr;
     lastMoveName_ = "";
     lastDamage_ = 0;
@@ -1493,7 +1491,7 @@ bool Combat::pickNextActor() {
 }
 
 bool Combat::step() {
-    if (outcome_ != Outcome::Ongoing || overrideOpen_) return false;
+    if (outcome_ != Outcome::Ongoing || picker_.isOpen()) return false;
     takeTurn(playerTurn_ ? Side::Player : Side::Enemy);
     playerTurn_ = pickNextActor();   // schedule the next actor by relative speed
     return true;
@@ -1549,244 +1547,29 @@ void Combat::tickCrewExploitClocks(Side acted) {
     seat(opposite(acted)).crewExploit.spendTurn(CrewExploitKind::DeathSaveRally);
 }
 
-int Combat::overrideMoveCount() const {
-    return static_cast<int>(player_.moves.size());
+std::vector<ExploitPicker::Row> Combat::pickerRows() const {
+    std::vector<ExploitPicker::Row> rows;
+    const auto add = [&](ExploitBand band, size_t i, const char* label) {
+        rows.push_back({band, static_cast<int>(i), label});
+    };
+    for (size_t i = 0; i < player_.moves.size(); ++i)
+        add(ExploitBand::Move, i, player_.moves[i] ? player_.moves[i]->displayName : "");
+    for (size_t i = 0; i < exploitItems_.size(); ++i)
+        add(ExploitBand::Item, i, exploitItems_[i].label);
+    for (size_t i = 0; i < player_.wildPools.size(); ++i)
+        if (const MoveDef* m = player_.wildPools[i].lastRolled)
+            add(ExploitBand::Lock, i, m->displayName);
+    if (crewExploit_.label) add(ExploitBand::Crew, 0, crewExploit_.label);
+    return rows;
 }
 
-int Combat::overrideLockCount() const {
-    int n = 0;
-    for (const WildPool& p : player_.wildPools)
-        if (p.lastRolled) ++n;
-    return n;
-}
-
-int Combat::overrideLockSlot(int i) const {
-    if (i < 0) return -1;
-    for (size_t s = 0; s < player_.wildPools.size(); ++s) {
-        if (!player_.wildPools[s].lastRolled) continue;
-        if (i-- == 0) return static_cast<int>(s);
-    }
-    return -1;
-}
-
-const MoveDef* Combat::overrideLockMove(int i) const {
-    const int slot = overrideLockSlot(i);
-    return slot < 0 ? nullptr : player_.wildPools[slot].lastRolled;
-}
-
-const char* overrideBandName(OverrideBand b) {
-    switch (b) {
-        case OverrideBand::Move: return "MOVES";
-        case OverrideBand::Item: return "ITEMS";
-        case OverrideBand::Lock: return "LOCK";
-        case OverrideBand::Crew: return "CREW";
-    }
-    return "";
-}
-
-int Combat::overrideBandRows(OverrideBand b) const {
-    switch (b) {
-        case OverrideBand::Move: return overrideMoveCount();
-        case OverrideBand::Item: return static_cast<int>(overrideItems_.size());
-        case OverrideBand::Lock: return overrideLockCount();
-        case OverrideBand::Crew: return overrideCrewRows();
-    }
-    return 0;
-}
-
-int Combat::overrideBandFirst(OverrideBand b) const {
-    int first = 0;
-    for (int i = 0; i < static_cast<int>(b); ++i)
-        first += overrideBandRows(static_cast<OverrideBand>(i));
-    return first;
-}
-
-int Combat::overrideBandCount() const {
-    int n = 0;
-    for (int b = 0; b < kOverrideBands; ++b)
-        if (overrideBandRows(static_cast<OverrideBand>(b)) > 0) ++n;
-    return n;
-}
-
-OverrideBand Combat::overrideBandAt(int i) const {
-    for (int b = 0; b < kOverrideBands; ++b) {
-        const OverrideBand band = static_cast<OverrideBand>(b);
-        if (overrideBandRows(band) <= 0) continue;
-        if (i-- == 0) return band;
-    }
-    return OverrideBand::Move;
-}
-
-OverrideBand Combat::overrideBandOf(int flatPick) const {
-    int end = 0;
-    for (int b = 0; b < kOverrideBands; ++b) {
-        end += overrideBandRows(static_cast<OverrideBand>(b));
-        if (flatPick < end) return static_cast<OverrideBand>(b);
-    }
-    return OverrideBand::Move;
-}
-
-void Combat::openOverride(std::vector<OverrideItem> items, CrewExploit crew,
-                          SigilSet sigils) {
-    if (overrideUsesLeft_ <= 0 || outcome_ != Outcome::Ongoing) return;
-    overrideItems_ = std::move(items);
+void Combat::openPicker(std::vector<ExploitItem> items, CrewExploit crew, SigilSet sigils) {
+    if (!exploitReady() || outcome_ != Outcome::Ongoing) return;
+    exploitItems_ = std::move(items);
     crewExploit_ = crew;
-    overrideOpen_ = true;
-    overrideBandPick_ = 0;
-    overrideSigils_ = sigils;
-    buildOverrideOrder();
-    // One band is not a choice, so skip the band list rather than spend a press on it.
-    overrideAtBands_ = overrideBandCount() > 1;
-    overridePick_ = overrideBandFirst(overrideBandAt(0));
-    // The first row of a band can be one the pet cannot read, and landing the cursor on a
-    // row B will refuse is the one state the picker must never open in.
-    if (!overrideAtBands_) overridePick_ = firstLegibleIn(overrideBandAt(0));
+    if (player_.scrambleTurns != 0) picker_.openScrambled(pickerRows(), sigils, rng_);
+    else picker_.open(pickerRows());
 }
-
-// Build display -> real for the picker. Identity unless a scramble holds; otherwise a
-// Fisher-Yates shuffle WITHIN each band, off the fight's own stream so a replayed seed
-// replays the same picker (which is what lets a duel and a test agree).
-void Combat::buildOverrideOrder() {
-    const int n = overrideRowCount();
-    for (int i = 0; i < kOverridePickerMaxRows; ++i) overrideOrder_[i] = static_cast<uint8_t>(i);
-    if (!overrideScrambled() || n <= 1) return;
-    overrideCipher_.build(overrideSigils_, rng());
-    for (int b = 0; b < kOverrideBands; ++b) {
-        const OverrideBand band = static_cast<OverrideBand>(b);
-        const int first = overrideBandFirst(band), rows = overrideBandRows(band);
-        if (first + rows > kOverridePickerMaxRows) continue;   // see the ceiling's comment
-        for (int i = rows - 1; i > 0; --i) {
-            const int j = static_cast<int>(rng() % static_cast<uint32_t>(i + 1));
-            std::swap(overrideOrder_[first + i], overrideOrder_[first + j]);
-        }
-    }
-}
-
-int Combat::overrideRowCount() const {
-    int n = 0;
-    for (int b = 0; b < kOverrideBands; ++b) n += overrideBandRows(static_cast<OverrideBand>(b));
-    return n;
-}
-
-int Combat::overrideRealRow(int displayRow) const {
-    if (displayRow < 0 || displayRow >= kOverridePickerMaxRows) return displayRow;
-    return overrideOrder_[displayRow];
-}
-
-int Combat::overrideDisplayRow(int realRow) const {
-    for (int i = 0; i < kOverridePickerMaxRows; ++i)
-        if (overrideOrder_[i] == realRow) return i;
-    return realRow;
-}
-
-// The raw (unenciphered) label of a REAL flat row, from whichever band owns it.
-const char* Combat::overrideRawLabel(int realRow) const {
-    if (realRow < 0) return "";
-    const OverrideBand band = overrideBandOf(realRow);
-    const int row = realRow - overrideBandFirst(band);
-    switch (band) {
-        case OverrideBand::Move: {
-            const MoveDef* m = row < overrideMoveCount() ? player_.moves[row] : nullptr;
-            return m ? m->displayName : "";
-        }
-        case OverrideBand::Item: return overrideItems_[row].label;
-        case OverrideBand::Lock: {
-            const MoveDef* m = overrideLockMove(row);
-            return m ? m->displayName : "-";
-        }
-        case OverrideBand::Crew: return crewExploit_.label ? crewExploit_.label : "";
-    }
-    return "";
-}
-
-const char* Combat::overrideRowLabel(int displayRow, char* buf, size_t n) const {
-    const char* raw = overrideRawLabel(overrideRealRow(displayRow));
-    if (!buf || n == 0) return raw;
-    if (!overrideScrambled()) return raw;
-    size_t i = 0;
-    for (; raw[i] && i + 1 < n; ++i) buf[i] = overrideCipher_.apply(raw[i]);
-    buf[i] = '\0';
-    return buf;
-}
-
-bool Combat::overrideRowLegible(int displayRow) const {
-    if (!overrideScrambled()) return true;
-    const char* raw = overrideRawLabel(overrideRealRow(displayRow));
-    for (const char* p = raw; *p; ++p) {
-        const char c = asciiUpper(*p);
-        if (c < 'A' || c > 'Z') continue;              // shared with the 'net, never hidden
-        if (!(overrideSigils_ & (1u << (c - 'A')))) return false;
-    }
-    return true;
-}
-
-int Combat::overrideRowsHeld() const {
-    if (!overrideScrambled()) return 0;
-    int held = 0;
-    const int n = overrideRowCount();
-    for (int i = 0; i < n; ++i) if (!overrideRowLegible(i)) ++held;
-    return held;
-}
-
-// The REAL row behind the first display row of a band the pet can read, or behind its top
-// row when it can read none of them: the cursor has to sit somewhere, and a picker that
-// opened on nothing would look like a bug. B still refuses it.
-int Combat::firstLegibleIn(OverrideBand band) const {
-    const int first = overrideBandFirst(band), rows = overrideBandRows(band);
-    for (int i = 0; i < rows; ++i)
-        if (overrideRowLegible(first + i)) return overrideRealRow(first + i);
-    return overrideRealRow(first);
-}
-
-void Combat::cycleOverride() {
-    if (!overrideOpen_) return;
-    if (overrideAtBands_) {
-        const int n = overrideBandCount();
-        if (n <= 0) return;
-        overrideBandPick_ = (overrideBandPick_ + 1) % n;
-        // The flat cursor follows the highlighted band, so a commit target is defined at
-        // both levels and descending never has to invent one.
-        overridePick_ = overrideBandFirst(overrideBandAt(overrideBandPick_));
-        return;
-    }
-    // Inside a band the walk wraps within it; the band level moves between bands. The
-    // step is taken in DISPLAY order, which is the order the operator can see: under a
-    // scramble that is not the flat order, and a cursor that walked the flat one would
-    // appear to jump about at random.
-    const OverrideBand band = overrideBandOf(overridePick_);
-    const int first = overrideBandFirst(band);
-    const int rows = overrideBandRows(band);
-    if (rows <= 0) return;
-    int at = overrideDisplayRow(overridePick_);
-    // ...and it steps OVER rows the pet cannot read. A scramble that merely greyed them
-    // would still let the cursor rest on one, which is a press that does nothing; at zero
-    // sigils every row is illegible and the walk falls through to leaving the cursor put,
-    // which is the lockout doing exactly what it says.
-    for (int i = 0; i < rows; ++i) {
-        at = first + (at - first + 1) % rows;
-        if (overrideRowLegible(at)) break;
-    }
-    overridePick_ = overrideRealRow(at);
-}
-
-bool Combat::enterOverrideBand() {
-    if (!overrideOpen_ || !overrideAtBands_) return false;
-    overrideAtBands_ = false;
-    overridePick_ = firstLegibleIn(overrideBandAt(overrideBandPick_));
-    return true;
-}
-
-bool Combat::leaveOverrideBand() {
-    if (!overrideOpen_ || overrideAtBands_ || overrideBandCount() <= 1) return false;
-    const OverrideBand band = overrideBandOf(overridePick_);
-    overrideAtBands_ = true;
-    overrideBandPick_ = 0;
-    for (int i = 0; i < overrideBandCount(); ++i)
-        if (overrideBandAt(i) == band) { overrideBandPick_ = i; break; }
-    return true;
-}
-
-void Combat::applyCrewExploit() { armCrewExploit(player_, crewExploit_, Side::Player); }
 
 void Combat::armCrewExploit(Combatant& self, const CrewExploit& x, Side side) {
     // Each kind meters itself out of the shared CrewExploitState counters; re-arming
@@ -1826,25 +1609,27 @@ void Combat::armCrewExploit(Combatant& self, const CrewExploit& x, Side side) {
     setLast(itemPopup_, 0, side, TurnKind::Plain);
 }
 
-bool Combat::commitOverride() {
-    // Inert at the band level: nothing there is a row to spend a use on, and B's
-    // meaning at that level is enterOverrideBand.
-    if (!overrideOpen_ || overrideAtBands_) return false;
-    // A row the pet cannot READ is a row it cannot pick. The cursor already steps over
-    // these, so this is the case where every row in the band is held and the cursor had
-    // nowhere legible to land. B does nothing and the use is not spent, which is the
-    // scramble's floor: at zero sigils the override is simply gone while it holds.
-    if (!overrideRowLegible(overrideDisplayRow(overridePick_))) return false;
-    const OverrideBand band = overrideBandOf(overridePick_);
-    const int row = overridePick_ - overrideBandFirst(band);
-    switch (band) {
-        case OverrideBand::Move:
-            forcedMoveIdx_ = row;         // forces the player's next move
+// The slot stops drawing and keeps what it last rolled. Replacing the row in `moves` rather
+// than flagging it makes the slot ordinary, so every reader sees the committed move with
+// nothing new taught to it. The chain step is not committed: a substituted move hands nothing
+// on, and resolving one would need the registry.
+void Combat::freezeWildSlot(int slot) {
+    player_.moves[slot] = player_.wildPools[slot].lastRolled;
+    player_.wildPools[slot] = WildPool{};   // drawing stops; nothing left to offer
+    player_.chainFollow[slot] = nullptr;
+}
+
+bool Combat::commitPick() {
+    const ExploitPicker::Row* pick = picker_.choice();
+    if (!pick) return false;
+    switch (pick->band) {
+        case ExploitBand::Move:
+            forcedMoveIdx_ = pick->index;         // forces the player's next move
             break;
-        case OverrideBand::Item: {
+        case ExploitBand::Item: {
             // Patch transient Health here (combat state); the Game consumes the stack +
             // applies the item's own effect off takeCommittedItem().
-            const OverrideItem& it = overrideItems_[row];
+            const ExploitItem& it = exploitItem(pick->index);
             player_.heal(it.heal);
             committedItemId_ = it.id;
             // "PATCH +N" popup. dmg=0 keeps the red damage number hidden. lastMoveName_
@@ -1853,30 +1638,17 @@ bool Combat::commitOverride() {
             setLast(itemPopup_, 0, Side::Player, TurnKind::Plain);
             break;
         }
-        case OverrideBand::Lock: {
-            // The slot stops drawing and keeps what it last rolled. Replacing the row in
-            // `moves` rather than flagging it makes the slot ordinary, so every reader sees
-            // the committed move with nothing new taught to it. The chain step is not
-            // committed: a substituted move hands nothing on, and resolving one would need
-            // the registry.
-            const int slot = overrideLockSlot(row);
-            if (slot >= 0 && slot < static_cast<int>(player_.moves.size())) {
-                player_.moves[slot] = player_.wildPools[slot].lastRolled;
-                player_.wildPools[slot] = WildPool{};   // drawing stops; nothing left to offer
-                player_.chainFollow[slot] = nullptr;
-            }
+        case ExploitBand::Lock:
+            freezeWildSlot(pick->index);
             break;
-        }
-        case OverrideBand::Crew:
-            applyCrewExploit();
+        case ExploitBand::Crew:
+            armCrewExploit(player_, crewExploit_, Side::Player);
             break;
     }
-    if (overrideUsesLeft_ > 0) --overrideUsesLeft_;   // spent (a pip greys out)
-    overrideOpen_ = false;
+    --exploitsLeft_;   // spent (a pip greys out)
+    picker_.close();
     return true;
 }
-
-void Combat::cancelOverride() { overrideOpen_ = false; }   // no spend
 
 const char* Combat::takeCommittedItem() {
     const char* id = committedItemId_;

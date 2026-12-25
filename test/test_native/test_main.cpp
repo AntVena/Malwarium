@@ -893,6 +893,10 @@ int g_failures = 0;
     RUN(test_rig_shop_logs_and_saves) \
     RUN(test_label_value_shares_the_row) \
     RUN(test_button_hints_light_the_buttons) \
+    RUN(test_picker_walks_bands_then_rows) \
+    RUN(test_picker_scramble_hides_order_not_shape) \
+    RUN(test_picker_reads_digits_and_lone_rows) \
+    RUN(test_crew_exploits_stack_when_fired_again) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

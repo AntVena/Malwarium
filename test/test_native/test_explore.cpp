@@ -1605,6 +1605,18 @@ void test_darkweb_crawl() {
         }
         CHECK(g.nav() == Game::Nav::Combat);
         CHECK(g.combat().player().scrambleTurns == kScrambleWholeFight);
+        // How much of it reads is the letters this device has learned.
+        const auto readable = [&](SigilSet known) {
+            g.liveOperator().cant.sigils = known;
+            g.onButton({Button::A, true, true});
+            const ExploitPicker& p = g.combat().picker();
+            int n = 0;
+            for (int i = 0; i < p.rowCount(); ++i) n += p.legible(i);
+            CHECK(p.isOpen() && (n == 0 || n == p.rowCount()));
+            g.onButton(press(Button::C));
+            return n;
+        };
+        CHECK(readable(0) == 0 && readable(~SigilSet{0}) > 0);
     }
     // (3) The two virtual sectors are distinct and both sit past every real area, so the
     //     `0 <= idx < kAreaCount` test that guards every ladder-indexed array still

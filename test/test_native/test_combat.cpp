@@ -697,12 +697,12 @@ void test_combat_override_breaks_rule() {
         if (std::strcmp(cb.player().moves[i]->displayName, m1) == 0) idx = i;
     CHECK(idx >= 0);
 
-    CHECK(cb.overrideReady());
-    cb.openOverride();
-    CHECK(cb.overrideReady());                   // opening does NOT spend
-    while (cb.overridePick() != idx) cb.cycleOverride();
-    cb.commitOverride();                         // commit the SAME move → spends
-    CHECK(!cb.overrideReady());
+    CHECK(cb.exploitReady());
+    cb.openPicker();
+    CHECK(cb.exploitReady());                   // opening does NOT spend
+    while (cb.picker().cursor() != idx) cb.picker().next();
+    cb.commitPick();                         // commit the SAME move → spends
+    CHECK(!cb.exploitReady());
 
     cb.step();                                   // enemy turn
     cb.step();                                   // player turn → forced repeat
@@ -720,25 +720,26 @@ void test_combat_override_item_use() {
     cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed,
              /*carryPlayerHealth=*/50, /*exploitUses=*/1});
     CHECK(cb.player().health == 50);
-    cb.openOverride({{"dyno_nuggets", "Dyno Nuggets", 30}});
-    CHECK(cb.overrideOpen() && cb.overrideMoveCount() == 2);
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Item)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    cb.openPicker({{"dyno_nuggets", "Dyno Nuggets", 30}});
+    CHECK(cb.picker().isOpen() && cb.picker().bandRows(ExploitBand::Move) == 2);
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Item)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     CHECK(cb.player().health == 80);             // +30 patch
-    CHECK(!cb.overrideReady());                  // the single use is spent
+    CHECK(std::strcmp(cb.lastMoveName(), "PATCH +30") == 0 && cb.lastByPlayer());
+    CHECK(!cb.exploitReady());                  // the single use is spent
     const char* used = cb.takeCommittedItem();
     CHECK(used && std::strcmp(used, "dyno_nuggets") == 0);
     CHECK(cb.takeCommittedItem() == nullptr);    // reported exactly once
 
     // The patch clamps to max Health (no overheal).
     cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, /*carryPlayerHealth=*/90, 1});
-    cb.openOverride({{"dyno_nuggets", "Dyno Nuggets", 30}});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Item)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    cb.openPicker({{"dyno_nuggets", "Dyno Nuggets", 30}});
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Item)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     CHECK(cb.player().health == 100);
 }
 
@@ -750,15 +751,65 @@ void test_exploit_uses_per_battle() {
     Combatant e = mkCombatant(r, "E", 300, 5, {"quick_jab"});
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, -1, /*exploitUses=*/2});
-    CHECK(cb.overrideUsesTotal() == 2 && cb.overrideUsesLeft() == 2);
-    cb.openOverride(); cb.commitOverride();       // force a move
-    CHECK(cb.overrideUsesLeft() == 1 && cb.overrideReady());
-    cb.openOverride(); cb.commitOverride();
-    CHECK(cb.overrideUsesLeft() == 0 && !cb.overrideReady());
-    cb.openOverride();
-    CHECK(!cb.overrideOpen());                    // exhausted → won't reopen
+    CHECK(cb.exploitsTotal() == 2 && cb.exploitsLeft() == 2);
+    cb.openPicker(); cb.commitPick();       // force a move
+    CHECK(cb.exploitsLeft() == 1 && cb.exploitReady());
+    cb.openPicker(); cb.commitPick();
+    CHECK(cb.exploitsLeft() == 0 && !cb.exploitReady());
+    cb.openPicker();
+    CHECK(!cb.picker().isOpen());                    // exhausted → won't reopen
     cb.begin(p, e, {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 2});
-    CHECK(cb.overrideUsesLeft() == 2);            // a fresh fight restores it
+    CHECK(cb.exploitsLeft() == 2);            // a fresh fight restores it
+
+    // The fight waits for as long as the picker is open, and an open one, or a move it
+    // forced, does not outlive the fight it was for.
+    cb.openPicker();
+    CHECK(!cb.step());
+    cb.begin(p, e, {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 2});
+    CHECK(!cb.picker().isOpen() && cb.step());
+    const auto firstMoveAfter = [&](bool forced) {
+        cb.begin(p, e, {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 2});
+        if (forced) {
+            cb.openPicker();
+            cb.picker().next();
+            cb.commitPick();
+            cb.begin(p, e, {Combat::Stakes::Safe, 8, Combat::Opener::BySpeed, -1, 2});
+        } else {
+            cb.begin(p, e, {Combat::Stakes::Safe, 8, Combat::Opener::BySpeed, -1, 2});
+        }
+        std::string moves;
+        for (int i = 0; i < 8; ++i) {
+            cb.step();
+            moves += cb.lastMoveName();
+        }
+        return moves;
+    };
+    CHECK(firstMoveAfter(true) == firstMoveAfter(false));
+    // Nor does it open on a fight that is over.
+    cb.callBeforeFirstBlow(Combat::Outcome::Win);
+    cb.openPicker();
+    CHECK(!cb.picker().isOpen());
+}
+
+// A crew Exploit fired a second time adds to what the first one left, for the kinds that
+// count hits and the kinds that count turns.
+void test_crew_exploits_stack_when_fired_again() {
+    ContentRegistry r = ContentRegistry::embedded();
+    const Combatant p = mkCombatant(r, "P", 100, 10, {"quick_jab"});
+    const Combatant e = mkCombatant(r, "E", 300, 5, {"quick_jab"});
+    const auto fired = [&](CrewExploitKind kind, int magnitude) {
+        Combat cb;
+        cb.begin(p, e, {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 2});
+        for (int i = 0; i < 2; ++i) {
+            cb.openPicker({}, CrewExploit{"X", kind, magnitude});
+            cb.picker().next();
+            cb.picker().enterBand();
+            CHECK(cb.commitPick());
+        }
+        return cb;
+    };
+    CHECK(fired(CrewExploitKind::NegateNextHits, 3).player().crewExploit.charges == 6);
+    CHECK(fired(CrewExploitKind::LeechOnHit, 3).player().crewExploit.turns == 6);
 }
 
 // End-to-end: A+C in a live fight opens the picker with the combat item, and
@@ -771,15 +822,16 @@ void test_combat_item_in_game() {
     CHECK(snacks0 > 0);
     g.model().setHunger(10);
     g.onButton({Button::A, true, true});           // A+C -> open picker
-    CHECK(g.combat().overrideOpen());
-    while (g.combat().overrideBandAt(g.combat().overrideBandPick()) != OverrideBand::Item)
+    CHECK(g.combat().picker().isOpen());
+    while (g.combat().picker().bandAt(g.combat().picker().bandPick()) != ExploitBand::Item)
         g.onButton(press(Button::A));              // walk the bands to ITEMS
     g.onButton(press(Button::B));                  // open the band
-    CHECK(!g.combat().overrideAtBands());
+    CHECK(!g.combat().picker().atBands());
     g.onButton(press(Button::B));                  // commit -> use item
     CHECK(g.inventory().count("dyno_nuggets") == snacks0 - 1);
-    CHECK(!g.combat().overrideReady());            // single use spent
+    CHECK(!g.combat().exploitReady());            // single use spent
     CHECK(g.petAteFood("dyno_nuggets"));           // eaten in a fight is still eaten
+    CHECK(g.model().hunger() > 10);                // and still fills the pet
     // ...but it answered the fight and not the hunger, so it builds no Food Bond.
     CHECK(g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Food)] == 0);
 }
@@ -828,7 +880,8 @@ struct FightScreenProbe : FightScreenHost, ScreenHostProbe {
     SceneId stageScene() const override { return SceneId{}; }
     const ShiboleetMeeting& shiboleetMeeting() const override { return meeting; }
     void stepGuardianFlock() override {}
-    void openExploitPicker() override {}
+    int pickerAsks = 0;
+    void openExploitPicker() override { ++pickerAsks; }
     void consumeCombatItem(const char*) override {}
     bool exploreFightLive() const override { return false; }
     bool verdictHandsOff() const override { return handsOff; }
@@ -2007,9 +2060,9 @@ void test_override_scramble_holds_the_picker() {
     MoveLoadout ml = MoveLoadout::startingForLine(r, pet->line);
     ModSlots mods;
     auto openWith = [&](Combat& cb, SigilSet sigils) {
-        cb.openOverride({{"disk_scrubber", "Disk Scrubber", 20}}, {}, sigils);
+        cb.openPicker({{"disk_scrubber", "Disk Scrubber", 20}}, {}, sigils);
     };
-    // (1) Unscrambled the picker is plain: identity order, every row legible, and the
+    // (1) Unscrambled the picker is plain: every row legible, and the
     //     label that comes back is the row's own displayName.
     {
         Combat cb;
@@ -2017,13 +2070,10 @@ void test_override_scramble_holds_the_picker() {
         Combatant e = makeEnemyCombatant(r, simDummy(0));
         cb.begin(p, e, {Combat::Stakes::Safe, 1});
         openWith(cb, 0);
-        CHECK(!cb.overrideScrambled());
-        CHECK(cb.overrideRowsHeld() == 0);
         char buf[32];
-        for (int i = 0; i < cb.overrideRowCount(); ++i) {
-            CHECK(cb.overrideRealRow(i) == i);
-            CHECK(cb.overrideRowLegible(i));
-            CHECK(cb.overrideRowLabel(i, buf, sizeof(buf)) != nullptr);
+        for (int i = 0; i < cb.picker().rowCount(); ++i) {
+            CHECK(cb.picker().legible(i));
+            CHECK(cb.picker().label(i, buf, sizeof(buf)) != nullptr);
         }
     }
     // (2) Scrambled with NO sigils: every row is held, so the picker is gone. The cursor
@@ -2036,13 +2086,11 @@ void test_override_scramble_holds_the_picker() {
         Combatant e = makeEnemyCombatant(r, simDummy(0));
         cb.begin(p, e, {Combat::Stakes::Safe, 7});
         openWith(cb, 0);
-        CHECK(cb.overrideScrambled());
-        const int n = cb.overrideRowCount();
-        CHECK(n > 0);
-        CHECK(cb.overrideRowsHeld() == n);
-        const int uses = cb.overrideUsesLeft();
-        cb.commitOverride();
-        CHECK(cb.overrideUsesLeft() == uses);     // refused, not spent
+        CHECK(cb.picker().rowCount() > 0);
+        for (int i = 0; i < cb.picker().rowCount(); ++i) CHECK(!cb.picker().legible(i));
+        const int uses = cb.exploitsLeft();
+        cb.commitPick();
+        CHECK(cb.exploitsLeft() == uses);     // refused, not spent
     }
     // (3) Scrambled with the WHOLE Cant: nothing is held, because every letter reads
     //     plain. Fluency is the counterplay, and this is that claim as an assertion.
@@ -2055,11 +2103,10 @@ void test_override_scramble_holds_the_picker() {
         SigilSet all = 0;
         for (int i = 0; i < kCantSigils; ++i) all = learnSigil(all);
         openWith(cb, all);
-        CHECK(cb.overrideScrambled());
-        CHECK(cb.overrideRowsHeld() == 0);
+        for (int i = 0; i < cb.picker().rowCount(); ++i) CHECK(cb.picker().legible(i));
         // ...and a label drawn through a fully-learned cipher is the plain one.
         char buf[32];
-        const char* lbl = cb.overrideRowLabel(0, buf, sizeof(buf));
+        const char* lbl = cb.picker().label(0, buf, sizeof(buf));
         CHECK(lbl && lbl[0] != '\0');
     }
     // (4) Crib Sheet REFUSES the rider outright rather than shortening it, and the rider
@@ -2385,12 +2432,12 @@ void test_mod_prowlware_combat_effect() {
     Combatant e = mkCombatant(r, "E", 100, 5, {"quick_jab"});
     Combat c; c.begin(pc, e, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed,
                       /*carryPlayerHealth=*/-1, /*exploitUses=*/2});
-    c.openOverride(); c.commitOverride(); c.step();                // forced buffer_overflow
+    c.openPicker(); c.commitPick(); c.step();                // forced buffer_overflow
     CHECK(c.enemy().health == 100 - 20 * 3);                       // rank-3 multiplied
     CHECK(!c.player().mods.armed(ModEffect::FirstStrikeRankMult)); // consumed
     const int afterFirst = c.enemy().health;
     while (!c.playerTurnNext()) c.step();                          // let the enemy swing
-    c.openOverride(); c.commitOverride(); c.step();                // the same move again
+    c.openPicker(); c.commitPick(); c.step();                // the same move again
     CHECK(c.enemy().health == afterFirst - 20);                    // plain damage, no repeat
 
     Combatant pc2 = mkCombatant(r, "P", 100, 12, {"quick_jab"});
@@ -3648,44 +3695,44 @@ void test_override_bands_are_the_top_level() {
     // Moves only: one band, so there is no band level to stand on and nothing to back
     // out to. The cursor is on a row from the first frame.
     cb.begin(p, e, {Combat::Stakes::Safe, 42});
-    cb.openOverride();
-    CHECK(cb.overrideBandCount() == 1 && !cb.overrideAtBands());
-    CHECK(!cb.enterOverrideBand() && !cb.leaveOverrideBand());
-    cb.cycleOverride();
-    CHECK(cb.overridePick() == 1);                 // walks the moves, as it always did
+    cb.openPicker();
+    CHECK(cb.picker().bandCount() == 1 && !cb.picker().atBands());
+    CHECK(!cb.picker().enterBand() && !cb.picker().leaveBand());
+    cb.picker().next();
+    CHECK(cb.picker().cursor() == 1);                 // walks the moves, as it always did
 
     // Add an item and a crew Exploit and there are three bands to choose between, so the
     // picker opens on THEM and a commit is inert until one is entered.
     cb.begin(p, e, {Combat::Stakes::Safe, 42});
-    cb.openOverride({{"dyno_nuggets", "Dyno Nuggets", 30}},
+    cb.openPicker({{"dyno_nuggets", "Dyno Nuggets", 30}},
                     CrewExploit{"DENIAL OF SERVICE", CrewExploitKind::NegateNextHits, 3});
-    CHECK(cb.overrideBandCount() == 3 && cb.overrideAtBands());
-    CHECK(cb.overrideBandAt(0) == OverrideBand::Move &&
-          cb.overrideBandAt(1) == OverrideBand::Item &&
-          cb.overrideBandAt(2) == OverrideBand::Crew);
-    cb.commitOverride();
-    CHECK(cb.overrideOpen() && cb.overrideReady());  // nothing spent at the band level
+    CHECK(cb.picker().bandCount() == 3 && cb.picker().atBands());
+    CHECK(cb.picker().bandAt(0) == ExploitBand::Move &&
+          cb.picker().bandAt(1) == ExploitBand::Item &&
+          cb.picker().bandAt(2) == ExploitBand::Crew);
+    cb.commitPick();
+    CHECK(cb.picker().isOpen() && cb.exploitReady());  // nothing spent at the band level
 
     // The band cursor carries the flat cursor with it, so descending never has to invent
     // a row: two steps reach CREW, which is the last flat row.
-    cb.cycleOverride(); cb.cycleOverride();
-    const int crewRow = cb.overrideBandFirst(OverrideBand::Crew);
-    CHECK(cb.overridePick() == crewRow);
-    CHECK(cb.enterOverrideBand() && !cb.overrideAtBands());
+    cb.picker().next(); cb.picker().next();
+    const int crewRow = cb.picker().bandFirst(ExploitBand::Crew);
+    CHECK(cb.picker().cursor() == crewRow);
+    CHECK(cb.picker().enterBand() && !cb.picker().atBands());
 
     // Inside a band the walk wraps WITHIN it: a one-row band is a fixed point, and the
     // header naming it never stops being true.
-    cb.cycleOverride();
-    CHECK(cb.overridePick() == crewRow);
-    CHECK(cb.leaveOverrideBand() && cb.overrideAtBands());
-    CHECK(cb.overrideBandPick() == 2);             // back onto the band just left
+    cb.picker().next();
+    CHECK(cb.picker().cursor() == crewRow);
+    CHECK(cb.picker().leaveBand() && cb.picker().atBands());
+    CHECK(cb.picker().bandPick() == 2);             // back onto the band just left
 
     // The move band wraps across its own rows and no further.
-    cb.cycleOverride();                            // CREW → MOVES, wrapping the bands
-    CHECK(cb.overrideBandPick() == 0);
-    cb.enterOverrideBand();
-    for (int i = 0; i < cb.overrideMoveCount(); ++i) cb.cycleOverride();
-    CHECK(cb.overridePick() == 0);                 // a full lap of MOVES, not into ITEMS
+    cb.picker().next();                            // CREW → MOVES, wrapping the bands
+    CHECK(cb.picker().bandPick() == 0);
+    cb.picker().enterBand();
+    for (int i = 0; i < cb.picker().bandRows(ExploitBand::Move); ++i) cb.picker().next();
+    CHECK(cb.picker().cursor() == 0);                 // a full lap of MOVES, not into ITEMS
 }
 
 // The LOCK: an operator spends their one Exploit to stop a wildcard slot rolling and keep
@@ -3703,13 +3750,13 @@ void test_wildcard_lock_freezes_a_slot() {
     pet.maxHealth = pet.health = 400;
     pet.speed = 10;
     pet.powerMultPct = 100;
-    pet.moves = {&wild};
-    pet.chainFollow.assign(1, nullptr);
+    pet.moves = {&q1, &wild};     // the slot that rolls is not the first
+    pet.chainFollow = {nullptr, &q2};
     pet.polymorphic = true;
-    pet.wildPools.assign(1, WildPool{});
-    pet.wildPools[0].rows = {&q1, &q2};
-    pet.wildPools[0].genericEnd = 2;
-    pet.wildPools[0].lineAEnd = 2;
+    pet.wildPools.assign(2, WildPool{});
+    pet.wildPools[1].rows = {&q1, &q2};
+    pet.wildPools[1].genericEnd = 2;
+    pet.wildPools[1].lineAEnd = 2;
 
     Combatant foe;
     foe.name = "Foe";
@@ -3720,23 +3767,24 @@ void test_wildcard_lock_freezes_a_slot() {
     Combat c;
     c.begin(pet, foe, {Combat::Stakes::Safe, /*seed=*/999u, Combat::Opener::BySpeed,
             /*carryPlayerHealth=*/-1, /*exploitUses=*/1});
-    CHECK(c.overrideLockCount() == 0);          // nothing has rolled yet: no row to offer
-    while (c.outcome() == Combat::Outcome::Ongoing && c.overrideLockCount() == 0) c.step();
-    CHECK(c.overrideLockCount() == 1);          // the slot fired, so it can be committed
-    const MoveDef* offered = c.overrideLockMove(0);
+    CHECK(lockRows(c) == 0);          // nothing has rolled yet: no row to offer
+    while (c.outcome() == Combat::Outcome::Ongoing && lockRows(c) == 0) c.step();
+    CHECK(lockRows(c) == 1);          // the slot fired, so it can be committed
+    const MoveDef* offered = c.player().wildPools[1].lastRolled;
     CHECK(offered == &q1 || offered == &q2);
 
     // Commit it: the picker's LOCK band sits after the moves and items, before the crew.
-    c.openOverride();
-    CHECK(c.overrideMoveCount() == 1);
-    while (c.overrideBandAt(c.overrideBandPick()) != OverrideBand::Lock) c.cycleOverride();
-    c.enterOverrideBand();                             // onto the band's one row
-    c.commitOverride();
-    CHECK(!c.overrideReady());                  // it cost the one Exploit use
+    c.openPicker();
+    CHECK(c.picker().bandRows(ExploitBand::Move) == 2);
+    while (c.picker().bandAt(c.picker().bandPick()) != ExploitBand::Lock) c.picker().next();
+    c.picker().enterBand();                             // onto the band's one row
+    c.commitPick();
+    CHECK(!c.exploitReady());                  // it cost the one Exploit use
 
-    CHECK(c.player().moves[0] == offered);      // the slot IS that move now
-    CHECK(c.player().wildPools[0].empty());     // ...and has nothing left to draw
-    CHECK(c.overrideLockCount() == 0);          // so it can never be locked twice
+    CHECK(c.player().moves[1] == offered);      // the slot IS that move now
+    CHECK(c.player().wildPools[1].empty());     // ...and has nothing left to draw
+    CHECK(!c.player().chainFollow[1]);          // ...nor a next step to hand on
+    CHECK(lockRows(c) == 0);          // so it can never be locked twice
     const int paidBefore = c.player().absorbedCount;
     for (int i = 0; i < 30 && c.outcome() == Combat::Outcome::Ongoing; ++i) {
         c.step();
@@ -4081,15 +4129,15 @@ void test_scrambled_picker_opens_on_a_readable_row() {
         for (const bool banded : {false, true}) {
             Combat cb;
             cb.begin(pet, foe, {Combat::Stakes::Safe, seed});
-            std::vector<OverrideItem> bag;
+            std::vector<ExploitItem> bag;
             if (banded) bag.push_back({"disk_scrubber", "Disk Scrubber", 20});
-            cb.openOverride(bag, {}, sigils);
-            CHECK(cb.overrideScrambled() && cb.overrideAtBands() == banded);
-            if (banded) CHECK(cb.enterOverrideBand());
-            CHECK(cb.overridePick() == 1);
-            const int uses = cb.overrideUsesLeft();
-            cb.commitOverride();
-            CHECK(!cb.overrideOpen() && cb.overrideUsesLeft() == uses - 1);
+            cb.openPicker(bag, {}, sigils);
+            CHECK(cb.picker().atBands() == banded);
+            if (banded) CHECK(cb.picker().enterBand());
+            CHECK(cb.picker().row(cb.picker().cursor()).index == 1);
+            const int uses = cb.exploitsLeft();
+            cb.commitPick();
+            CHECK(!cb.picker().isOpen() && cb.exploitsLeft() == uses - 1);
         }
 }
 
@@ -4124,13 +4172,21 @@ void test_unreadable_exploit_row_stays_silent() {
     host.run.combat.begin(pet, mkCombatant(host.reg, "B", 40, 10, {"packet_storm"}),
                           {Combat::Stakes::Safe, 7, Combat::Opener::BySpeed, -1, 1});
     FightScreen screen;
-    host.run.combat.openOverride({}, {}, /*sigils=*/0);
+    host.run.combat.openPicker({}, {}, /*sigils=*/0);
     screen.onButton(host, press(Button::B));
-    CHECK(host.run.combat.overrideOpen() && host.run.combat.overrideReady());
+    CHECK(host.run.combat.picker().isOpen() && host.run.combat.exploitReady());
     CHECK(host.sounds == 0);
 
-    host.run.combat.cancelOverride();
-    host.run.combat.openOverride({}, {}, ~SigilSet{0});
+    // The chord asks for the picker, except in a duel, which stops for nobody.
+    screen.onButton(host, {Button::A, true, true});
+    CHECK(host.pickerAsks == 1);
+    host.run.caller = FightCaller::Duel;
+    screen.onButton(host, {Button::A, true, true});
+    CHECK(host.pickerAsks == 1);
+    host.run.caller = FightCaller::Sim;
+
+    host.run.combat.picker().close();
+    host.run.combat.openPicker({}, {}, ~SigilSet{0});
     screen.onButton(host, press(Button::B));
-    CHECK(!host.run.combat.overrideOpen() && host.sounds == 1);
+    CHECK(!host.run.combat.picker().isOpen() && host.sounds == 1);
 }

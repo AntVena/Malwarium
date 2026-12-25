@@ -16,57 +16,52 @@ namespace mal {
 
 namespace {
 
-// A level-2 picker row's right-hand TAG, written into `buf`. `i` is the real flat row.
-const char* overrideRowTag(const Combat& combat, int i, char* buf, size_t cap) {
-    const int moveN = combat.overrideMoveCount();
-    const auto& items = combat.overrideItems();
-    const int itemN = static_cast<int>(items.size());
-    const int lockN = combat.overrideLockCount();
-    if (i < moveN) {                              // a move row
-        const MoveDef* m = combat.player().moves[i];
-        // The kind AND the power. What an operator is deciding here is which move to
-        // spend the turn on, and the two questions that answers are what KIND of thing
-        // it is and how hard it hits. A wildcard becomes whatever it rolls and so has no
-        // power to print; it takes the same dash the KIT page uses for a quantity not in
-        // play.
-        if (moveIsWildcard(*m))
-            std::snprintf(buf, cap, "%s -", moveKindTag(m->kind));
-        else
-            std::snprintf(buf, cap, "%s %d", moveKindTag(m->kind), m->power);
-        return buf;
+// A picker row's right-hand TAG, written into `buf`.
+const char* pickerRowTag(const Combat& combat, const ExploitPicker::Row& row, char* buf,
+                         size_t cap) {
+    switch (row.band) {
+        case ExploitBand::Move: {
+            const MoveDef* m = combat.player().moves[row.index];
+            // The kind AND the power: what KIND of thing it is and how hard it hits are the
+            // two questions behind spending the turn on it. A wildcard becomes whatever it
+            // rolls and so has no power to print; it takes the same dash the KIT page uses
+            // for a quantity not in play.
+            if (moveIsWildcard(*m))
+                std::snprintf(buf, cap, "%s -", moveKindTag(m->kind));
+            else
+                std::snprintf(buf, cap, "%s %d", moveKindTag(m->kind), m->power);
+            return buf;
+        }
+        case ExploitBand::Item:
+            std::snprintf(buf, cap, "+%d HP", combat.exploitItem(row.index).heal);
+            return buf;
+        // Tagged as what committing does rather than as what the move is: the kind tag is
+        // already on its own row in MOVES, and the decision here is whether to stop rolling.
+        case ExploitBand::Lock: return "LOCK";
+        case ExploitBand::Crew: {
+            const CrewExploit& ce = combat.offeredCrewExploit();
+            crewExploitLabel(buf, cap, ce.kind, ce.magnitude);
+            return buf;
+        }
     }
-    if (i < moveN + itemN) {                      // a USE-ITEM row
-        std::snprintf(buf, cap, "+%d HP", items[i - moveN].heal);
-        return buf;
-    }
-    // A LOCK row is tagged as what committing does rather than as what the move is: the
-    // kind tag is already on its own row above, and what an operator is deciding here is
-    // whether to stop rolling.
-    if (i < moveN + itemN + lockN) return "LOCK";
-    const CrewExploit& ce = combat.overrideCrew();   // the crew Exploit row
-    crewExploitLabel(buf, cap, ce.kind, ce.magnitude);
-    return buf;
+    return "";
 }
 
 }  // namespace
 
-// Override picker overlay. TWO LEVELS (Combat::overrideAtBands). Level 1 lists the bands
-// this fight has (moves, combat-usable items, the metamorphic LOCK rows, the crew
-// Exploit) and is never more than four rows. Level 2 lists one band's rows, windowed to
-// kOverridePickerRows so the box cannot reach the hint band however deep the bag is. The
-// cursor is `overridePick` (a flat row index) inside a band and `overrideBandPick` on the
-// band list.
-void drawOverridePicker(Framebuffer& fb, const Combat& combat, int beat) {
-    const bool bands = combat.overrideAtBands();
-    // What the box is listing right now, and where in it the cursor sits. At level 2
-    // the rows are one band's contiguous run, so `first` shifts every index below
-    // into the flat list the commit path reads.
-    const OverrideBand band = combat.overrideBandOf(combat.overridePick());
-    const int first = bands ? 0 : combat.overrideBandFirst(band);
-    const int n = bands ? combat.overrideBandCount() : combat.overrideBandRows(band);
-    const int pick = bands ? combat.overrideBandPick() : combat.overridePick() - first;
-    const int visible = n < kOverridePickerRows ? n : kOverridePickerRows;
-    const int scrollTop = listScrollTop(pick, n, kOverridePickerRows);
+// The Exploit picker's box. It lists the bands or one band's rows (ExploitPicker), windowed
+// to kExploitPickerRows so it cannot reach the hint band however deep the bag is.
+void drawExploitPicker(Framebuffer& fb, const Combat& combat, int beat) {
+    const ExploitPicker& picker = combat.picker();
+    const bool bands = picker.atBands();
+    // What the box is listing right now, and where in it the cursor sits. At level 2 the
+    // rows are one band's run, `first` of the picker's.
+    const ExploitBand band = picker.row(picker.cursor()).band;
+    const int first = bands ? 0 : picker.bandFirst(band);
+    const int n = bands ? picker.bandCount() : picker.bandRows(band);
+    const int pick = bands ? picker.bandPick() : picker.cursor() - first;
+    const int visible = n < kExploitPickerRows ? n : kExploitPickerRows;
+    const int scrollTop = listScrollTop(pick, n, kExploitPickerRows);
     const int boxH = 22 + visible * 14;
     const int boxY = 40;
     fb.fillRect(8, boxY, kActiveW - 16, boxH, palColor(Pal::TRACK));
@@ -74,7 +69,7 @@ void drawOverridePicker(Framebuffer& fb, const Combat& combat, int beat) {
     // itself over its rows. A band whose rows outrun the window carries the cursor's
     // place in it, the same readout the MODS and MOVE pickers put there: without it
     // a windowed list gives no sign there is more of it.
-    drawText(fb, 16, boxY + 4, bands ? "EXPLOIT" : overrideBandName(band),
+    drawText(fb, 16, boxY + 4, bands ? "EXPLOIT" : exploitBandName(band),
              palColor(Pal::INK));
     if (n > visible) {
         char nt[24];
@@ -102,27 +97,22 @@ void drawOverridePicker(Framebuffer& fb, const Combat& combat, int beat) {
         if (bands) {                                  // level 1: a band row
             // The tag is the band's DEPTH, uniformly. Giving the crew band its
             // Exploit's tag instead would put two kinds of fact in one column.
-            const OverrideBand b = combat.overrideBandAt(row);
+            const ExploitBand b = picker.bandAt(row);
             char tag[8];
-            std::snprintf(tag, sizeof(tag), "x%d", combat.overrideBandRows(b));
-            pickerRow(y, overrideBandName(b), nameC, tag, sel);
+            std::snprintf(tag, sizeof(tag), "x%d", picker.bandRows(b));
+            pickerRow(y, exploitBandName(b), nameC, tag, sel);
             continue;
         }
-        // DISPLAY row -> the real flat row. Identity unless a scramble holds, in
-        // which case the list the operator is looking at is not the list Combat
-        // commits against (Combat::overrideRealRow).
-        const int disp = first + row;
+        const int at = first + row;
         // A row the pet cannot read is drawn dim and tagged, not hidden: the shape of
         // the list is not the secret, which of its rows is which is. Dual-coded, so
         // the tag says HELD and the colour is only emphasis.
-        const bool held = !combat.overrideRowLegible(disp);
+        const bool held = !picker.legible(at);
         char scrambled[32];
-        const char* label = combat.overrideRowLabel(disp, scrambled, sizeof(scrambled));
+        const char* label = picker.label(at, scrambled, sizeof(scrambled));
         char tag[16];
         pickerRow(y, label, held ? palColor(Pal::INK_DIM) : nameC,
-                  held ? "HELD"
-                       : overrideRowTag(combat, combat.overrideRealRow(disp), tag,
-                                        sizeof(tag)),
+                  held ? "HELD" : pickerRowTag(combat, picker.row(at), tag, sizeof(tag)),
                   sel);
     }
 }

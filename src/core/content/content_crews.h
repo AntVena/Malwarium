@@ -9,7 +9,7 @@
 // Each crew carries a signature combat Exploit, offered as an extra row in the A+C
 // Exploit picker while the player belongs to it (Combat::CrewExploit, combat.h). Its
 // behaviour is an effect KIND + a magnitude on its own nested row: a new crew ability
-// is one enum entry, one case in Combat::applyCrewExploit, and one tag in
+// is one enum entry, one case in Combat::armCrewExploit, and one tag in
 // crewExploitTag(), never a per-crew branch in combat.
 //
 // GROWTH SHAPE. Read before adding a dozen crews:
@@ -56,7 +56,7 @@ int crewTeamCount(CrewTeam team);
 int crewByTeam(CrewTeam team, int nth);
 
 // The effect vocabulary for a crew's signature Exploit. One entry per mechanic;
-// Combat::applyCrewExploit is the single applier, and each kind meters itself out of
+// Combat::armCrewExploit is the single applier, and each kind meters itself out of
 // the shared CrewExploitState counters (charges / turns) rather than its own field.
 //
 // Three metering shapes, and every kind is one of them: CHARGE-metered (spends itself

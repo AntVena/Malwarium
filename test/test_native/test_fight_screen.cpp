@@ -42,10 +42,10 @@ void test_fight_hints_name_only_live_keys() {
     // Spent, the header still shows the allowance that is gone, and the band stops asking.
     b.exploits = 1;
     Combat c = b.fight();
-    c.openOverride({}, {}, {});
-    c.commitOverride();
+    c.openPicker({}, {}, {});
+    c.commitPick();
     c.step();
-    CHECK(!c.overrideReady() && c.outcome() == Combat::Outcome::Ongoing);
+    CHECK(!c.exploitReady() && c.outcome() == Combat::Outcome::Ongoing);
     CHECK(hints(b.draw(c), "B STAT  C RUN  A SKIP", Pal::INK));
     CHECK(finds(b.draw(c), "A+C", palColor(Pal::INK_DIM)));
 }
@@ -409,19 +409,19 @@ void test_fight_picker_tags_the_row_they_are_beside() {
     };
     Bout b;
     b.player = mkCombatant(content(), "PET", 100, 20, {"quick_jab", "checksum_guard"});
-    std::vector<OverrideItem> bag;
+    std::vector<ExploitItem> bag;
     char names[14][8];
     for (int i = 0; i < 14; ++i) {
         std::snprintf(names[i], sizeof(names[i]), "ITEM%c", 'A' + i);
         bag.push_back({"x", names[i], 10 + i});
     }
     Combat c = b.fight();
-    c.openOverride(bag, {}, {});
-    CHECK(c.overrideAtBands());
+    c.openPicker(bag, {}, {});
+    CHECK(c.picker().atBands());
     CHECK(finds(b.draw(c), "x2", dim) && finds(b.draw(c), "x14", dim));
     CHECK(hints(b.draw(c), "A NEXT B OPEN C CANCEL", Pal::INK));
-    c.cycleOverride();
-    c.enterOverrideBand();
+    c.picker().next();
+    c.picker().enterBand();
     CHECK(hints(b.draw(c), "A NEXT B USE C BACK", Pal::INK));
     for (int i = 0; i < 14; ++i) {
         char tag[16], place[16];
@@ -430,24 +430,34 @@ void test_fight_picker_tags_the_row_they_are_beside() {
         const Framebuffer fb = b.draw(c);
         CHECK(beside(fb, names[i], accent, tag));
         CHECK(finds(fb, place, dim));
-        c.cycleOverride();
+        c.picker().next();
     }
+
+    // The crew's row says what firing it would arm.
+    Combat crew = b.fight();
+    crew.openPicker({}, CrewExploit{"RACKET", CrewExploitKind::LeechOnHit, 3}, {});
+    crew.picker().next();
+    crew.picker().enterBand();
+    char arms[24];
+    crewExploitLabel(arms, sizeof(arms), CrewExploitKind::LeechOnHit, 3);
+    CHECK(beside(b.draw(crew), "RACKET", accent, arms));
 
     // A scrambled list shows its rows out of order, each still tagged as what it is, and one
     // the pet cannot read is only ever HELD.
     b.player.scrambleTurns = 3;
     Combat s = b.fight();
-    s.openOverride({}, {}, ~SigilSet{0});
-    for (int i = 0; i < s.overrideRowCount(); ++i) {
-        const MoveDef* m = s.player().moves[s.overrideRealRow(i)];
+    s.openPicker({}, {}, ~SigilSet{0});
+    for (int i = 0; i < s.picker().rowCount(); ++i) {
+        const MoveDef* m = s.player().moves[s.picker().row(i).index];
         char tag[16], label[32];
         std::snprintf(tag, sizeof(tag), "%s %d", moveKindTag(m->kind), m->power);
-        CHECK(beside(b.draw(s), s.overrideRowLabel(i, label, sizeof(label)),
-                     i == s.overridePick() ? accent : palColor(Pal::INK), tag));
+        CHECK(beside(b.draw(s), s.picker().label(i, label, sizeof(label)),
+                     i == s.picker().cursor() ? accent : palColor(Pal::INK), tag));
     }
     Combat blind = b.fight();
-    blind.openOverride({}, {}, {});
-    CHECK(blind.overrideRowsHeld() == 2 && finds(b.draw(blind), "HELD", dim));
+    blind.openPicker({}, {}, {});
+    CHECK(!blind.picker().legible(0) && !blind.picker().legible(1));
+    CHECK(finds(b.draw(blind), "HELD", dim));
 }
 
 // --- Gate: each column's danger is its own fighter's, and a level is never invented ---

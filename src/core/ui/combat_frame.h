@@ -117,7 +117,7 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& cues
 void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& cues);
 
 // The two boxes laid over it, of which at most one is up.
-void drawOverridePicker(Framebuffer& fb, const Combat& combat, int beat);
+void drawExploitPicker(Framebuffer& fb, const Combat& combat, int beat);
 void drawStatPanel(Framebuffer& fb, const CombatFrame& f);
 
 } // namespace mal

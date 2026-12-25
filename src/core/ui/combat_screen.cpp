@@ -145,14 +145,14 @@ void drawPassiveStrip(Framebuffer& fb, const Combatant& c, const PassiveStrip& a
 // "xN" count of what remains rides alongside, so the extra allowance reads without colour.
 // Returns where whatever stands to its left has to stop.
 int drawExploitCount(Framebuffer& fb, const Combat& combat) {
-    const SpriteData& pip = combat.overrideReady() ? ASSET_ICON_OVERRIDE_PIP
-                                                      : ASSET_ICON_OVERRIDE_PIP_SPENT;
+    const SpriteData& pip = combat.exploitReady() ? ASSET_ICON_OVERRIDE_PIP
+                                                 : ASSET_ICON_OVERRIDE_PIP_SPENT;
     const int pipX = kActiveW - kMargin - pip.frameW;
     drawSprite(fb, pip, 0, pipX, 6);
     int hintX = pipX;
-    if (combat.overrideUsesTotal() > 1) {
+    if (combat.exploitsTotal() > 1) {
         char cnt[8];
-        std::snprintf(cnt, sizeof(cnt), "x%d", combat.overrideUsesLeft());
+        std::snprintf(cnt, sizeof(cnt), "x%d", combat.exploitsLeft());
         hintX -= 3 + textWidth(cnt);
         drawText(fb, hintX, 6, cnt, palColor(Pal::INK));
     }
@@ -172,7 +172,7 @@ int drawExploitCount(Framebuffer& fb, const Combat& combat) {
 // chord, and the level takes the room.
 void drawCombatHeader(Framebuffer& fb, const CombatFrame& f) {
     int hintX = kActiveW - kMargin;
-    if (f.combat.overrideUsesTotal() > 0) hintX = drawExploitCount(fb, f.combat);
+    if (f.combat.exploitsTotal() > 0) hintX = drawExploitCount(fb, f.combat);
     // Level readout: "???" for Sim dummies/bosses (never level-tagged) so the gap reads
     // as "unranked", never as a misleading "Lv 0".
     //
@@ -302,18 +302,18 @@ void drawResultBanner(Framebuffer& fb, const CombatFrame& f) {
 // different keyboards: at the band level B OPENS a section, inside one B spends the row.
 void drawCombatHints(Framebuffer& fb, const CombatFrame& f) {
     const Combat& combat = f.combat;
-    const char* pickerHint = combat.overrideAtBands()  ? "A NEXT B OPEN C CANCEL"
-                             : combat.overrideBandCount() > 1
+    const char* pickerHint = combat.picker().atBands()  ? "A NEXT B OPEN C CANCEL"
+                             : combat.picker().bandCount() > 1
                                  ? "A NEXT B USE C BACK"
                                  : "A NEXT B USE C CANCEL";
     // A key that would do nothing is not offered: the chord goes with the last Exploit, and
     // RUN is never on the band of a fight there is no leaving.
     const char* playHint =
-        combat.overrideReady()
+        combat.exploitReady()
             ? (f.v.sides.canRun ? "A+C CMD B STAT C RUN A SKIP" : "A+C CMD  B STAT  A SKIP")
             : (f.v.sides.canRun ? "B STAT  C RUN  A SKIP" : "B STAT  A SKIP");
     const char* hint = !f.ongoing             ? "B CONTINUE"
-                       : combat.overrideOpen() ? pickerHint
+                       : combat.picker().isOpen() ? pickerHint
                                                : playHint;
     drawHintBand(fb, hint);
 }
@@ -334,7 +334,7 @@ void drawCombat(Framebuffer& fb, const Combat& combat, const CombatView& v) {
     drawLastMove(fb, f);
     drawResultBanner(fb, f);
     // The picker and the stat panel share the box over the sprites; the picker wins.
-    if (combat.overrideOpen()) drawOverridePicker(fb, combat, v.beat);
+    if (combat.picker().isOpen()) drawExploitPicker(fb, combat, v.beat);
     else if (v.statPage > 0) drawStatPanel(fb, f);
     drawCombatHints(fb, f);
 }

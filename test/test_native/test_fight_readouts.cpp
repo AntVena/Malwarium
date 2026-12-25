@@ -65,8 +65,8 @@ void test_fight_header_counts_the_exploits_left() {
     b.exploits = 3;
     Combat c = b.fight();
     CHECK(finds(b.draw(c), "x3", ink));
-    c.openOverride({}, {}, {});
-    c.commitOverride();
+    c.openPicker({}, {}, {});
+    c.commitPick();
     CHECK(finds(b.draw(c), "x2", ink) && !finds(b.draw(c), "x3", ink));
 }
 
@@ -207,19 +207,19 @@ void test_fight_wildcard_has_no_power_to_print() {
     CHECK(beside(b.draw(c), fmt("  %s %s", moveKindTag(wild->kind), wild->displayName),
                  Pal::INK_DIM, "-", Pal::INK_DIM));
 
-    CHECK(stepUntil(c, [](const Combat& f) { return f.overrideLockCount() == 1; }));
-    c.openOverride({}, {}, {});
+    CHECK(stepUntil(c, [](const Combat& f) { return lockRows(f) == 1; }));
+    c.openPicker({}, {}, {});
     // An open picker is what the box shows, whichever page was up.
     CHECK(finds(b.draw(c), "EXPLOIT", palColor(Pal::INK)));
     CHECK(!finds(b.draw(c), "KIT 2/2", palColor(Pal::INK)));
-    c.enterOverrideBand();
+    c.picker().enterBand();
     CHECK(beside(b.draw(c), wild->displayName, Pal::ACCENT,
                  fmt("%s -", moveKindTag(wild->kind)), Pal::INK_DIM));
-    CHECK(finds(b.draw(c), overrideBandName(OverrideBand::Move), palColor(Pal::INK)));
-    c.cancelOverride();
-    c.openOverride({}, {}, {});
-    while (c.overrideBandAt(c.overrideBandPick()) != OverrideBand::Lock) c.cycleOverride();
-    c.enterOverrideBand();
+    CHECK(finds(b.draw(c), exploitBandName(ExploitBand::Move), palColor(Pal::INK)));
+    c.picker().close();
+    c.openPicker({}, {}, {});
+    while (c.picker().bandAt(c.picker().bandPick()) != ExploitBand::Lock) c.picker().next();
+    c.picker().enterBand();
     CHECK(finds(b.draw(c), "LOCK", palColor(Pal::INK_DIM)));
 }
 

@@ -9,7 +9,7 @@
 // CrewScreen (game/crew_screen.h).
 //
 // Membership's payoff in play is the crew's signature Exploit: crewExploitOption()
-// hands it to Combat as the A+C picker's last row (Game::openExploitPicker -> openOverride).
+// hands it to Combat as the A+C picker's last row (Game::openExploitPicker -> openPicker).
 
 namespace mal {
 

@@ -144,7 +144,7 @@ struct CombatCamo {
 // so the eleventh row prints over the band and the twelfth leaves the screen. The item band
 // is unbounded (every combat-usable stack in the bag), so the list is windowed against this
 // and the header carries the position.
-constexpr int kOverridePickerRows = 10;
+constexpr int kExploitPickerRows = 10;
 
 // Which of the RIVAL's moves the KIT page marks as a PRIZE: one this pet does not have
 // that beating this rival could teach it. The outro answers the same question as a

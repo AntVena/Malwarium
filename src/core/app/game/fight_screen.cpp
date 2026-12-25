@@ -21,13 +21,13 @@ namespace {
 
 // Standard A/B/C inside the Exploit picker.
 void onExploitPicker(FightScreenHost& host, Combat& combat, Button button) {
-    if (button == Button::A) combat.cycleOverride();
+    if (button == Button::A) combat.picker().next();
     else if (button == Button::B) {
         // B descends at the band level and commits inside a band, so each level
         // gives B one meaning. A picker holding a single band never has a level
         // to descend, so B commits there.
-        if (combat.enterOverrideBand()) return;
-        if (!combat.commitOverride()) return;
+        if (combat.picker().enterBand()) return;
+        if (!combat.commitPick()) return;
         host.playSound(Sound::ExploitFire);
         // If a USE-ITEM was committed, Combat has already patched Health; the
         // Game now consumes the stack + applies the item's out-of-combat effect.
@@ -35,7 +35,7 @@ void onExploitPicker(FightScreenHost& host, Combat& combat, Button button) {
     } else if (button == Button::C) {
         // C is Cancel at both levels; what it cancels is the band you opened,
         // and then the picker.
-        if (!combat.leaveOverrideBand()) combat.cancelOverride();
+        if (!combat.picker().leaveBand()) combat.picker().close();
     }
 }
 
@@ -70,7 +70,7 @@ void FightScreen::onButton(FightScreenHost& host, const ButtonEvent& ev) {
         if (!duel) host.openExploitPicker();
         return;
     }
-    if (combat.overrideOpen()) {
+    if (combat.picker().isOpen()) {
         onExploitPicker(host, combat, ev.button);
         return;
     }
@@ -106,7 +106,7 @@ void FightScreen::beat(FightScreenHost& host) {
     if (fight.introLeft > 0) return;
     if (!fight.over()) {
         // The open picker holds the fight for the human reading it.
-        if (fight.combat.overrideOpen() || ++fight.turnBeat < fight.beatsForTurn()) return;
+        if (fight.combat.picker().isOpen() || ++fight.turnBeat < fight.beatsForTurn()) return;
         fight.takeTurn();
         playTurnSound(host);
         return;

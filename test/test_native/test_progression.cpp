@@ -1419,15 +1419,15 @@ void test_save_v24_slot_kinds_roundtrip() {
 void test_combat_override_in_game() {
     Game g{StartMode::Hatched, "paypup"};
     g.startDummyFight(Combat::Stakes::Safe);
-    CHECK(g.nav() == Game::Nav::Combat && g.combat().overrideReady());
+    CHECK(g.nav() == Game::Nav::Combat && g.combat().exploitReady());
     g.onButton({Button::A, true, true});           // A+C chord -> open picker
-    CHECK(g.combat().overrideOpen() && g.combat().overrideReady());  // open != spend
-    CHECK(g.combat().overrideAtBands());
+    CHECK(g.combat().picker().isOpen() && g.combat().exploitReady());  // open != spend
+    CHECK(g.combat().picker().atBands());
     g.onButton(press(Button::B));                  // open MOVES
-    CHECK(g.combat().overrideOpen() && g.combat().overrideReady());  // nor does opening
-    CHECK(!g.combat().overrideAtBands());
+    CHECK(g.combat().picker().isOpen() && g.combat().exploitReady());  // nor does opening
+    CHECK(!g.combat().picker().atBands());
     g.onButton(press(Button::B));                  // commit -> spends
-    CHECK(!g.combat().overrideOpen() && !g.combat().overrideReady());
+    CHECK(!g.combat().picker().isOpen() && !g.combat().exploitReady());
     // Outside combat the chord stays an inert no-op (early-out not bypassed).
     Game idle{StartMode::Hatched, "paypup"};
     idle.onButton({Button::A, true, true});

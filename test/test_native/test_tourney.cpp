@@ -167,6 +167,7 @@ void test_a_fighter_can_fire_its_own_exploit() {
     c.step();                                                     // the enemy's opener
     CHECK(c.enemy().crewExploit.armed(CrewExploitKind::NegateNextHits));
     CHECK(c.enemy().crewExploit.charges == 3);
+    CHECK(std::strstr(c.lastMoveName(), "3") && !c.lastByPlayer());   // announced as the rival's
     CHECK(c.player().health == c.player().maxHealth);   // the turn was SPENT arming
     // ...and it only ever fires once, however long the fight runs.
     for (int i = 0; i < 200 && c.outcome() == Combat::Outcome::Ongoing; ++i) c.step();

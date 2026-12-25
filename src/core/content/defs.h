@@ -1053,7 +1053,7 @@ struct MoveDef {
     // --- Severance (The Silk Lode) -----------------------------------------------
     // On a landed hit, SCRAMBLE the target's A+C Exploit picker for this many of its
     // turns: the row order is permuted and every label is drawn in the Cant, so a row
-    // the pet cannot read is a row it cannot pick (Combat::overrideScrambled).
+    // the pet cannot read is a row it cannot pick (ExploitPicker::legible).
     //
     // What it takes is the player's HAND, not the pet's turn: the auto-battle carries
     // on regardless, so this is the one rider that costs interventions instead of

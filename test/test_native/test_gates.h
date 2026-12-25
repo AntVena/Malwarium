@@ -639,6 +639,12 @@ inline Combatant mkCombatant(const ContentRegistry& r, const char* name, int hp,
     return c;
 }
 
+// How many wildcard slots the picker would offer to lock, were it opened on this fight now.
+inline int lockRows(Combat fight) {
+    fight.openPicker();
+    return fight.picker().bandRows(ExploitBand::Lock);
+}
+
 // The seed every Stacker gate deals from: intruders over columns 0 and 4, so a full
 // hand at left 0 and at left 4 each covers one, on flat ground of its own.
 inline constexpr uint32_t kStackerGateSeed = 1;

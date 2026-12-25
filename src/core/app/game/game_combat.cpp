@@ -119,7 +119,7 @@ void Game::openExploitPicker() {
     // The pet's Cant goes in with the picker, because it decides how much of a
     // scrambled move the pet can read (MoveDef::scrambleTurns) and Combat has no
     // other source for it. The sigils are the device's, not the fight's.
-    fight_.combat.openOverride(combatItemOptions(), crewExploitOption(), player_.op.cant.sigils);
+    fight_.combat.openPicker(combatItemOptions(), crewExploitOption(), player_.op.cant.sigils);
 }
 
 void Game::stepGuardianFlock() { shib_.flock.step(guardianFlockMood()); }
@@ -134,10 +134,10 @@ bool Game::verdictHandsOff() const {
     return exploreFightLive() || (fight_.isDuel() && linkPlay_.session()->staked());
 }
 
-std::vector<OverrideItem> Game::combatItemOptions() const {
+std::vector<ExploitItem> Game::combatItemOptions() const {
     // The Exploit picker's USE-ITEM section: every owned stack whose ItemDef
     // marks a combatHeal. Order follows the inventory so it's stable/testable.
-    std::vector<OverrideItem> out;
+    std::vector<ExploitItem> out;
     for (const auto& s : player_.bag.stacks()) {
         const ItemDef* d = registry_.item(s.id);
         if (d && d->combatHeal > 0)

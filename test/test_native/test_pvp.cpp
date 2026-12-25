@@ -238,7 +238,7 @@ void test_pvp_seating_order_is_load_bearing() {
 
     // No Exploit is offered on either side: the A+C picker pauses the fight for a
     // human, and there is no way to pause the other device's copy of it.
-    CHECK(forward.overrideUsesTotal() == 0 && !forward.overrideReady());
+    CHECK(forward.exploitsTotal() == 0 && !forward.exploitReady());
     // And no stakes: a loss must not reach Fragmentation.
     CHECK(forward.stakes() == Combat::Stakes::Safe);
 }
@@ -318,7 +318,7 @@ void test_pvp_two_devices_duel_end_to_end() {
 
     // Neither screen can pause or bail: A+C is inert and C does not flee.
     a.onButton({Button::A, true, true});
-    CHECK(!a.combat().overrideOpen());
+    CHECK(!a.combat().picker().isOpen());
     tapC(a);
     CHECK(a.combat().outcome() == Combat::Outcome::Ongoing);
 
@@ -1063,19 +1063,19 @@ void test_crew_exploit_in_combat_picker() {
     CHECK(g.nav() == Game::Nav::Combat);
 
     g.onButton({Button::A, true, true});           // A+C -> picker
-    CHECK(g.combat().overrideOpen() && g.combat().overrideCrewRows() == 0);
+    CHECK(g.combat().picker().isOpen() && g.combat().picker().bandRows(ExploitBand::Crew) == 0);
     tapC(g);                  // cancel -> no spend
-    CHECK(g.combat().overrideReady());
+    CHECK(g.combat().exploitReady());
 
     g.setHomeNetwork(0xAABBCCDDEEFFull, "HOME");
     CHECK(g.joinCrew(0));
     g.onButton({Button::A, true, true});
-    CHECK(g.combat().overrideCrewRows() == 1);
-    const int crewRow = g.combat().overrideBandFirst(OverrideBand::Crew);
-    while (g.combat().overrideBandAt(g.combat().overrideBandPick()) != OverrideBand::Crew)
+    CHECK(g.combat().picker().bandRows(ExploitBand::Crew) == 1);
+    const int crewRow = g.combat().picker().bandFirst(ExploitBand::Crew);
+    while (g.combat().picker().bandAt(g.combat().picker().bandPick()) != ExploitBand::Crew)
         g.onButton(press(Button::A));              // walk the bands to CREW
     g.onButton(press(Button::B));                  // open the band
-    CHECK(g.combat().overridePick() == crewRow);
+    CHECK(g.combat().picker().cursor() == crewRow);
     g.onButton(press(Button::B));                  // fire it
     CHECK(g.combat().player().crewExploit.charges == kCrews[0].exploit.magnitude);
 }

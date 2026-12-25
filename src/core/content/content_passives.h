@@ -122,7 +122,7 @@ constexpr int kPhishingBiteChancePctByStage[4] = {0, 32, 48, 64};
 // to spending it. The ratchet releases only when the bubble actually POPS, which is the
 // off-ramp: stop bracing, the enemy eventually breaks through, and the pet returns to
 // mixed play. Re-casting the bubble before it pops holds the frenzy open, which is what
-// makes a committed override (Combat::commitOverride) worth spending on this line.
+// makes a committed Exploit (Combat::commitPick) worth spending on this line.
 constexpr int kPhishFrenzyLeanFullMult = 2;    // peak >= this x maxHealth -> full lean
 constexpr int kPhishFrenzyLeanMaxPct = 100;
 

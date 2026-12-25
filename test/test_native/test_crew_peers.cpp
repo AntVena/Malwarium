@@ -23,17 +23,17 @@ void test_crew_exploit_negates_next_hits() {
     cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::Enemy,
              /*carryPlayerHealth=*/-1, /*exploitUses=*/1});
 
-    cb.openOverride({}, CrewExploit{"DENIAL OF SERVICE",
+    cb.openPicker({}, CrewExploit{"DENIAL OF SERVICE",
                                     CrewExploitKind::NegateNextHits, 3});
-    CHECK(cb.overrideCrewRows() == 1);
-    const int crewRow = cb.overrideMoveCount();          // no items in this picker
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    CHECK(cb.overridePick() == crewRow);
-    cb.commitOverride();
+    CHECK(cb.picker().bandRows(ExploitBand::Crew) == 1);
+    const int crewRow = cb.picker().bandRows(ExploitBand::Move);          // no items in this picker
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    CHECK(cb.picker().cursor() == crewRow);
+    cb.commitPick();
     CHECK(cb.player().crewExploit.charges == 3);
-    CHECK(!cb.overrideReady());                          // firing it spends a use
+    CHECK(!cb.exploitReady());                          // firing it spends a use
 
     const int hp0 = cb.player().health;
     int guard = 0;
@@ -80,12 +80,12 @@ void test_crew_escalation_banks_damage_as_power() {
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 7});
 
-    cb.openOverride({}, CrewExploit{"ESCALATION",
+    cb.openPicker({}, CrewExploit{"ESCALATION",
                                     CrewExploitKind::PowerByDamageDealt, 3});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     CHECK(cb.player().crewExploit.charges == 3);
     CHECK(cb.player().stackPowerBonus == 0);   // arming alone banks nothing
 
@@ -106,26 +106,31 @@ void test_crew_escalation_banks_damage_as_power() {
 void test_crew_net_neutrality_resets_then_floors_the_leans() {
     ContentRegistry r = ContentRegistry::embedded();
     Combatant p = mkCombatant(r, "P", 5000, 5, {"checksum_guard"});
-    Combatant e = mkCombatant(r, "E", 5000, 50, {"spear_strike"});
+    p.defense = 40;
+    Combatant e = mkCombatant(r, "E", 5000, 50, {"spear_strike", "stale_read"});
     e.shieldHp = 500;   // the bubble the volatile half of the steal track is gated on
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 11, Combat::Opener::Enemy});
     const int pow0 = cb.player().powerMultPct;
     const float spd0 = cb.player().speed;
+    const int def0 = cb.player().defense;
 
     int guard = 0;
-    while (cb.player().powerMultPct == pow0 && guard++ < 400) cb.step();
+    while ((cb.player().powerMultPct == pow0 || cb.player().defense == def0) && guard++ < 400)
+        cb.step();
+    CHECK(cb.player().defense < def0);
     CHECK(cb.player().powerMultPct < pow0);      // Power siphoned...
     CHECK(cb.player().speed < spd0);             // ...and speed with it
     const int thiefPow = cb.enemy().powerMultPct;
 
-    cb.openOverride({}, CrewExploit{"NET NEUTRALITY",
+    cb.openPicker({}, CrewExploit{"NET NEUTRALITY",
                                     CrewExploitKind::ResetStatsAndFloor, 0});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     CHECK(cb.player().powerMultPct == pow0);     // snapped back to the fight-start lean
+    CHECK(cb.player().defense == def0);
     CHECK(cb.player().speed == spd0);
 
     // ...and it stays there through every hit that follows, with nothing crossing over.
@@ -149,12 +154,12 @@ void test_crew_mitm_copies_enemy_buffs() {
     CHECK(cb.enemy().guard == 28 && cb.enemy().stackDefenseBonus == 18);
     CHECK(cb.player().guard == 0 && cb.player().stackDefenseBonus == 0);
 
-    cb.openOverride({}, CrewExploit{"MALBEAST IN THE MIDDLE",
+    cb.openPicker({}, CrewExploit{"MALBEAST IN THE MIDDLE",
                                     CrewExploitKind::MirrorEnemyBuffs, 0});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     CHECK(cb.player().guard == 0);               // firing copies nothing already cast
 
     int guard = 0;
@@ -173,12 +178,12 @@ void test_crew_backup_plan_b_saves_and_rallies() {
     // Carried in at 10 Health, so the first swing buries the pet 14 past 0.
     cb.begin(p, e, {Combat::Stakes::Safe, 3, Combat::Opener::Enemy,
              /*carryPlayerHealth=*/10});
-    cb.openOverride({}, CrewExploit{"BACKUP PLAN B",
+    cb.openPicker({}, CrewExploit{"BACKUP PLAN B",
                                     CrewExploitKind::DeathSaveRally, 3});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     CHECK(cb.player().crewExploit.turns == 3);
 
     cb.step();
@@ -197,12 +202,12 @@ void test_crew_backup_plan_b_clock_runs_out() {
     Combatant e = mkCombatant(r, "E", 5000, 50, {"rootkit_strike"});   // 9 swings to KO
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 3, Combat::Opener::Enemy});
-    cb.openOverride({}, CrewExploit{"BACKUP PLAN B",
+    cb.openPicker({}, CrewExploit{"BACKUP PLAN B",
                                     CrewExploitKind::DeathSaveRally, 3});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
 
     cb.step();
     CHECK(cb.player().crewExploit.turns == 2);   // one enemy turn, one off the clock
@@ -946,11 +951,11 @@ void test_crew_rake_returns_a_cut_of_every_hit() {
              /*carryPlayerHealth=*/40, /*exploitUses=*/1});
     CHECK(cb.player().health == 40);
 
-    cb.openOverride({}, CrewExploit{"PROTECTION RACKET", CrewExploitKind::LeechOnHit, 3});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    cb.openPicker({}, CrewExploit{"PROTECTION RACKET", CrewExploitKind::LeechOnHit, 3});
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     CHECK(cb.player().crewExploit.turns == 3);       // turn-metered, not charge-metered
     CHECK(cb.player().crewExploit.count() == 3);     // ...so the readout counts turns
 
@@ -974,11 +979,11 @@ void test_crew_rake_returns_a_cut_of_every_hit() {
 
     // The cut never overheals.
     cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, /*carryPlayerHealth=*/-1, 1});
-    cb.openOverride({}, CrewExploit{"PROTECTION RACKET", CrewExploitKind::LeechOnHit, 3});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    cb.openPicker({}, CrewExploit{"PROTECTION RACKET", CrewExploitKind::LeechOnHit, 3});
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     guard = 0;
     while (cb.player().crewExploit.turns > 0 && guard++ < 400) cb.step();
     CHECK(cb.player().health <= cb.player().maxHealth);
@@ -1003,11 +1008,11 @@ void test_crew_failover_repeats_the_cast_not_the_turn() {
 
     Combat spared;
     spared.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, -1, 1});
-    spared.openOverride({}, CrewExploit{"FAILOVER", CrewExploitKind::SpareFailover, 2});
-    while (spared.overrideBandAt(spared.overrideBandPick()) != OverrideBand::Crew)
-        spared.cycleOverride();
-    spared.enterOverrideBand();
-    spared.commitOverride();
+    spared.openPicker({}, CrewExploit{"FAILOVER", CrewExploitKind::SpareFailover, 2});
+    while (spared.picker().bandAt(spared.picker().bandPick()) != ExploitBand::Crew)
+        spared.picker().next();
+    spared.picker().enterBand();
+    spared.commitPick();
     CHECK(spared.player().crewExploit.charges == 2);   // charge-metered: two spares
     guard = 0;
     while (spared.lastDamage() <= 0 && guard++ < 200) spared.step();
@@ -1036,11 +1041,11 @@ void test_crew_failover_survives_a_turn_with_no_cast() {
     Combatant e = mkCombatant(r, "E", 5000, 1, {"quick_jab"});
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 42, Combat::Opener::BySpeed, -1, 1});
-    cb.openOverride({}, CrewExploit{"FAILOVER", CrewExploitKind::SpareFailover, 2});
-    while (cb.overrideBandAt(cb.overrideBandPick()) != OverrideBand::Crew)
-        cb.cycleOverride();
-    cb.enterOverrideBand();
-    cb.commitOverride();
+    cb.openPicker({}, CrewExploit{"FAILOVER", CrewExploitKind::SpareFailover, 2});
+    while (cb.picker().bandAt(cb.picker().bandPick()) != ExploitBand::Crew)
+        cb.picker().next();
+    cb.picker().enterBand();
+    cb.commitPick();
     CHECK(cb.player().crewExploit.charges == 2);
     // The stun burns the turn and resolveTurn returns before any cast. Nothing was
     // duplicated, so nothing was spent: the spare is still in the bag afterwards.

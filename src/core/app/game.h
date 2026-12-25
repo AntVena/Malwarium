@@ -1876,7 +1876,7 @@ private:
     // rare reward item hangs off later (item ships later).
     int exploitUsesPerBattle() const { return kExploitUsesPerBattle; }
     // Combat-usable items from the live inventory (combatHeal>0), for the picker.
-    std::vector<OverrideItem> combatItemOptions() const;
+    std::vector<ExploitItem> combatItemOptions() const;
     void consumeCombatItem(const char* id);         // decrement + out-of-combat effect
 
     // EXPL / Explore-mode: the sector list arms explore-mode, which runs as

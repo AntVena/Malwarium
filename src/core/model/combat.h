@@ -23,7 +23,8 @@
                                              // kRansomHoldTurns sizes the ransom countdown;
                                              // kWormReplicaSlots sizes wormReplicas
 #include "core/content/defs.h"
-#include "core/model/cant.h"                // SigilSet / CantCipher: the scramble rider draws
+#include "core/model/cant.h"                // SigilSet: what the pet can read
+#include "core/model/exploit_picker.h"
                                             // the picker in the guardians' tongue
 #include "core/model/mod_state.h"           // ModStateSet: the equipped mods' per-fight state
 
@@ -63,7 +64,7 @@ struct CrewExploitState {
 // An Exploit as OFFERED to a fighter: the name it is announced under, the mechanic, and
 // the one number that mechanic meters. A combatant carries one it may fire on its own
 // initiative (`autoExploit`) as well as one a human may commit from the picker
-// (Combat::openOverride). The player's comes from their crew (content_crews.h); an AI's is
+// (Combat::openPicker). The player's comes from their crew (content_crews.h); an AI's is
 // rolled by whatever built the fighter. label == nullptr means "no Exploit".
 struct CrewExploit {
     const char* label = nullptr;
@@ -257,7 +258,7 @@ void applySpeedRivalry(Combatant& a, Combatant& b);
     BackupUse backupUse = BackupUse::None;
     // The armed crew Exploit (see CrewExploitState). Its charges are spent BEFORE the RAID
     // Mirror mod, so that one-shot stays held for after they run out. Armed either by a
-    // human at the picker (commitOverride) or by this side firing its own (autoExploit):
+    // human at the picker (Combat::commitPick) or by this side firing its own (autoExploit):
     // both paths converge on one applier.
     CrewExploitState crewExploit;
 
@@ -328,7 +329,7 @@ void applySpeedRivalry(Combatant& a, Combatant& b);
     // SCRAMBLE (a landed hit's scrambleTurns rider). Set ON THE VICTIM, and the only
     // rider that costs the PLAYER rather than the pet: while it holds, the A+C picker's
     // rows are reordered and drawn in the Cant, so a row this pet cannot read is a row it
-    // cannot pick (Combat::overrideRowLabel / overrideRowLegible). The fight itself is
+    // cannot pick (ExploitPicker::legible). The fight itself is
     // untouched (the auto-battle keeps choosing and swinging), so a scramble takes
     // control of the move choice and leaves the turn. Counter is ModEffect::ScrambleWard.
     int scrambleTurns = 0;
@@ -528,35 +529,17 @@ int wormTargetPick(const Combatant& c, uint32_t roll);
 // picker opens; Combat applies the Health patch itself (it's combat state) and
 // reports the committed id back so the Game can consume the stack + apply the
 // item's own out-of-combat effect. Pointers are borrowed content ids (not copied).
-struct OverrideItem {
+struct ExploitItem {
     const char* id;      // stable content id
     const char* label;   // display name for the picker row
     int heal;            // transient combat Health restored on use
 };
-
-// The BANDS of the Exploit picker, in the order their rows sit in the flat list, so a
-// band's rows are one contiguous run and every flat index Combat::commitOverride reads
-// falls inside exactly one of them. Bands are a navigation level because the item and lock
-// bands are unbounded. One flat list on a ten-row screen would bury the short bands behind
-// the long one.
-enum class OverrideBand : uint8_t { Move, Item, Lock, Crew };
-constexpr int kOverrideBands = 4;
-
-// Hard ceiling on the picker's flat row count, and the size of the scramble's permutation
-// array. Above what any fight builds (kMaxMoveSlots moves + the combat-usable stacks + the
-// metamorphic locks + one crew row), so it bounds the array rather than the list: a picker
-// longer than this simply is not permuted past the ceiling, which degrades to plain order
-// rather than to a wrong one.
-constexpr int kOverridePickerMaxRows = 32;
 
 // Combatant::scrambleTurns' "for the whole fight" sentinel: what the DARKWEB CRAWL sets,
 // where the scramble is part of the zone instead of a landed rider. A sentinel and not a
 // large count, because a large count is a guess about how long a fight runs and this is
 // not a guess.
 constexpr int kScrambleWholeFight = -1;
-
-// The band's own name: the level-1 row, and the header over its rows at level 2.
-const char* overrideBandName(OverrideBand b);
 
 // A Worm replica destroyed by the turn that just resolved. Replicas are packed out of
 // Combatant::wormReplicas the instant they die, so without this trace the death would leave
@@ -607,95 +590,35 @@ public:
     void callBeforeFirstBlow(Outcome outcome);
 
     // Advance one action beat (one actor's turn). No-op once resolved or while the
-    // override picker is open (the fight pauses for the human). Returns true if a
+    // Exploit picker is open (the fight pauses for the human). Returns true if a
     // turn actually resolved.
     bool step();
 
-    // The A+C Exploit override. N uses per battle --------
-    // The rows are one flat list in band order (OverrideBand): the player's moves
-    // first, then any combat-usable items the Game supplied, then the metamorphic LOCK
-    // rows, then the crew Exploit row (if any). A pick < moveCount forces that move; a
-    // pick inside the item band uses that item; a lock row freezes its slot; the last
-    // row fires the crew Exploit. Committing any of them spends one Exploit use.
-    //
-    // A commit reads the flat index, but the cursor walks differently: the picker is
-    // two levels (overrideAtBands below), and `overridePick` names the row under the
-    // cursor at both of them.
-    bool overrideReady() const { return overrideUsesLeft_ > 0; }
-    int overrideUsesLeft() const { return overrideUsesLeft_; }
-    int overrideUsesTotal() const { return overrideUsesTotal_; }
-    bool overrideOpen() const { return overrideOpen_; }
-    // open: does NOT spend. `crew` defaults to "no crew" (no extra row). `sigils` is
-    // what the pet can READ of the Cant (core/model/cant.h), only consulted while a
-    // scramble holds, and 0 is the default for callers with no Cant (tests, the arena's
+    // --- The A+C Exploit ------------------------------------------------------
+    // N uses per battle. The picker's rows are the player's moves, then any combat-usable
+    // items the Game supplies, then a LOCK row for each wildcard slot that has already fired
+    // once, then the crew Exploit (if any). In a duel the picker never opens at all
+    // (exploitUses is 0, core/model/pvp_battle.h).
+    bool exploitReady() const { return exploitsLeft_ > 0; }
+    int exploitsLeft() const { return exploitsLeft_; }
+    int exploitsTotal() const { return exploitsTotal_; }
+    // Opening does NOT spend. `crew` defaults to "no crew" (no extra row). `sigils` is what
+    // the pet can READ of the Cant (core/model/cant.h), only consulted while the player
+    // wears a scramble, and 0 is the default for callers with no Cant (tests, the arena's
     // fighters).
-    void openOverride(std::vector<OverrideItem> items = {}, CrewExploit crew = {},
-                      SigilSet sigils = 0);
-    // Is the picker currently scrambled: i.e. is the player wearing the rider?
-    bool overrideScrambled() const { return player_.scrambleTurns != 0; }
-    // The REAL flat row a display position names. Identity unless a scramble holds, in
-    // which case rows are permuted WITHIN each band: crossing a band boundary is what the
-    // band level is for, so a permutation across one would be lying about the list's
-    // shape rather than hiding its order.
-    int overrideRealRow(int displayRow) const;
-    // The label for a display row, written into `buf`: plain normally, enciphered while a
-    // scramble holds. Combat owns this rather than the screen because the screen would
-    // otherwise have to re-derive which of the four bands a row came from in order to
-    // know what to encipher.
-    const char* overrideRowLabel(int displayRow, char* buf, size_t n) const;
-    // Can the pet READ that row? Always true unscrambled. While scrambled, true only if
-    // every letter of its label is a sigil this device knows: the cursor skips a row it
-    // cannot read and B refuses it.
-    bool overrideRowLegible(int displayRow) const;
-    // How many display rows the picker's illegible ones amount to, for the header count.
-    int overrideRowsHeld() const;
-    // Total flat rows across every band: what the permutation is built over.
-    int overrideRowCount() const;
-    void cycleOverride();       // A inside the picker → next entry (moves, items, crew)
-    int overridePick() const { return overridePick_; }
-    int overrideMoveCount() const;                // picker rows that are moves
-    const std::vector<OverrideItem>& overrideItems() const { return overrideItems_; }
-    // The crew row this picker is offering (label == nullptr when there is none) and
-    // whether it contributes a row at all: the render walks the same three bands.
-    const CrewExploit& overrideCrew() const { return crewExploit_; }
-    int overrideCrewRows() const { return crewExploit_.label ? 1 : 0; }
-    // --- The metamorphic LOCK band -------------------------------------------
-    // Rows for every wildcard slot that has already fired once. Committing one spends the
-    // Exploit use to freeze that slot on the move it last rolled: the slot stops drawing
-    // and becomes an ordinary one for the rest of the fight.
-    //
-    // Empty for every fighter not running Polymorph, and empty in a duel because the
-    // picker never opens there at all (exploitUses is 0, core/model/pvp_battle.h).
-    int overrideLockCount() const;
-    // The player slot the i-th lock row refers to, or -1.
-    int overrideLockSlot(int i) const;
-    // The move that row would commit to (its slot's last roll), or nullptr.
-    const MoveDef* overrideLockMove(int i) const;
-    // --- The picker's two levels --------------------------------------------- Level
-    // 1 lists the bands this fight has, at most four rows. LEVEL 2 is the rows inside
-    // the chosen band, and the only level whose length is unbounded, which is why the
-    // screen windows it.
-    //
-    // A picker with ONE band opens straight at level 2. leaveOverrideBand answers false
-    // there, which is how the caller knows C means cancel rather than back.
-    bool overrideAtBands() const { return overrideAtBands_; }
-    int overrideBandCount() const;                    // bands holding at least one row
-    OverrideBand overrideBandAt(int i) const;         // the i-th band that is present
-    int overrideBandPick() const { return overrideBandPick_; }
-    int overrideBandRows(OverrideBand b) const;       // rows that band contributes
-    int overrideBandFirst(OverrideBand b) const;      // its first flat index
-    OverrideBand overrideBandOf(int flatPick) const;  // the band a flat row sits in
-    // B at level 1 → descend onto that band's rows. False when already at level 2, so
-    // the caller falls through to commitOverride and B keeps one meaning per level.
-    bool enterOverrideBand();
-    // C at level 2 → back to the band list, landing on the band just left. False when
-    // there is no level 1 to return to, so the caller cancels the picker instead.
-    bool leaveOverrideBand();
-    // B → force the chosen move / use the item / fire the crew Exploit, spending one use.
-    // False when the press did nothing: at the band level, or on a row nobody can read.
-    bool commitOverride();
-    void cancelOverride();      // C → close the picker, no spend
-    // A committed item's id (set by commitOverride, applied Health-side already);
+    void openPicker(std::vector<ExploitItem> items = {}, CrewExploit crew = {},
+                    SigilSet sigils = 0);
+    // Where the cursor is and what it is over. The buttons move it through here.
+    ExploitPicker& picker() { return picker_; }
+    const ExploitPicker& picker() const { return picker_; }
+    // What the open picker's Item and Crew rows stand for.
+    const ExploitItem& exploitItem(int i) const { return exploitItems_[static_cast<size_t>(i)]; }
+    const CrewExploit& offeredCrewExploit() const { return crewExploit_; }
+    // B → act on the picker's choice and spend one use: force that move, use that item,
+    // freeze that wildcard slot on the move it last rolled, or fire the crew Exploit. False,
+    // with nothing spent, when the picker has no choice to give (ExploitPicker::choice).
+    bool commitPick();
+    // A committed item's id (set by commitPick, applied Health-side already);
     // returns it once then clears, so the Game consumes the stack + out-of-combat
     // effect exactly once. nullptr when the last commit was a move (or none).
     const char* takeCommittedItem();
@@ -788,8 +711,6 @@ private:
     // human's commit and an AI firing its own run the identical code; `side` only
     // captions the popup.
     void armCrewExploit(Combatant& self, const CrewExploit& x, Side side);
-    // The commit-path wrapper: arm the picker's crew row onto the player.
-    void applyCrewExploit();
     // `actor` is about to take its turn, if it carries an unfired autoExploit whose
     // Health trigger has come, arm it and report true, which SPENDS the turn. False
     // (the common case) leaves the turn to a move.
@@ -954,25 +875,13 @@ private:
     int streakCount_ = 0;       // see streakCount() above
     bool streakIsPlayer_ = true;
 
-    int overrideUsesLeft_ = 1;      // Exploit uses remaining this fight
-    int overrideUsesTotal_ = 1;     // allowance at fight start (for the pip readout)
-    bool overrideOpen_ = false;
-    // The scramble's two halves, both rebuilt at every openOverride and neither persisted:
-    // the row permutation (display -> real, band-local) and the cipher the labels are
-    // drawn through. Rebuilt per OPEN rather than per turn so one visit to the picker is
-    // a stable thing to reason about, and re-rolled on the next so it cannot be memorised.
-    void buildOverrideOrder();
-    int overrideDisplayRow(int realRow) const;
-    const char* overrideRawLabel(int realRow) const;
-    int firstLegibleIn(OverrideBand band) const;
-    uint8_t overrideOrder_[kOverridePickerMaxRows] = {};
-    CantCipher overrideCipher_;
-    SigilSet overrideSigils_ = 0;
-    bool overrideAtBands_ = false;              // cursor on the band list, not on rows
-    int overrideBandPick_ = 0;                  // index into the PRESENT bands
-    int overridePick_ = 0;          // index into [moves..., items...]
-    int forcedMoveIdx_ = -1;        // committed override → the player's next move
-    std::vector<OverrideItem> overrideItems_;   // combat-usable items this picker
+    int exploitsLeft_ = 1;      // Exploit uses remaining this fight
+    int exploitsTotal_ = 1;     // allowance at fight start (for the pip readout)
+    ExploitPicker picker_;
+    std::vector<ExploitPicker::Row> pickerRows() const;
+    void freezeWildSlot(int slot);
+    int forcedMoveIdx_ = -1;        // committed pick → the player's next move
+    std::vector<ExploitItem> exploitItems_;     // combat-usable items this picker offers
     CrewExploit crewExploit_;                   // the crew row this picker offers (if any)
     const char* committedItemId_ = nullptr;     // set when an item is committed
     char itemPopup_[16] = "";                   // backing store for the PATCH / crew popup
