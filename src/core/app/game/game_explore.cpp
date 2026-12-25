@@ -5,7 +5,7 @@
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"
 #include "core/content/content_tables.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/expl_rows.h"
 #include "core/model/lcg.h"
 #include "core/model/weighted_pick.h"
 #include "core/model/combat_rewards.h"

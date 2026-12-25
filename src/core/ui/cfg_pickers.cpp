@@ -9,7 +9,7 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/expl_rows.h"
 #include "core/ui/layout.h"
 #include "core/ui/widgets.h"
 

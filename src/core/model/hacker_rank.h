@@ -6,7 +6,7 @@
 // XP MODEL:
 // every newly-discovered distinct network grants kHackerRankXpPerNetwork XP;
 // kHackerRankXpPerRank XP = one rank (defaults ⇒ a rank every 10 networks),
-// UNBOUNDED. Rank is a REWARD-ONLY track: it gates nothing (see expl_screen).
+// UNBOUNDED. Rank is a REWARD-ONLY track: it gates nothing (see core/ui/expl_rows.h).
 #pragma once
 
 namespace mal {

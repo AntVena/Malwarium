@@ -9,7 +9,7 @@
 // and what lets the frame gates dump it.
 //
 // Consumed by the two screens where the pet takes something in: the feeding modal
-// (core/ui/modals.cpp) and the EXPL Wi-Fi event (core/ui/expl_screen.cpp).
+// (core/ui/modals.cpp) and the EXPL Wi-Fi event (core/ui/walk_screens.cpp).
 #pragma once
 
 #include <cstdint>

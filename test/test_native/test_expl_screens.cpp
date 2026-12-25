@@ -1,11 +1,16 @@
-// test_expl_screens.cpp: native gates for what EXPL's list (core/ui/expl_screen.h) and the
-// screens a walk puts up (core/ui/walk_screens.h) say, looked for in the drawn frame.
+// test_expl_screens.cpp: native gates for what EXPL's picker and list (core/ui/expl_picker.h,
+// core/ui/expl_screen.h) and the screens a walk puts up (core/ui/walk_screens.h) say, looked
+// for in the drawn frame.
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
+#include <algorithm>
+#include <iterator>
+
 #include "core/content/content_tournament.h"
+#include "core/ui/expl_layout.h"
 
 namespace {
 
@@ -54,8 +59,13 @@ int headerRow(int area) { return kExplLeadRows + area * kExplRowsPerArea; }
 
 // --- Gate: the activity picker says how far into each activity the player is ---
 void test_expl_picker_says_where_each_activity_stands() {
-    Ladder at;
-    const auto on = [&](ExplCat c) { return at.in(ExplCat::None, -1, explCatRow(c)); };
+    bool areas[kExplSectors] = {};
+    ExplPickerView v;
+    v.areaCleared = areas;
+    const auto on = [&](ExplCat c) {
+        v.cursor = explCatRow(c);
+        return drawn([&](Framebuffer& f) { drawExplPicker(f, content(), v); });
+    };
 
     // A fresh device has the ladder and three doors it cannot see behind.
     Framebuffer fb = on(ExplCat::Story);
@@ -66,9 +76,9 @@ void test_expl_picker_says_where_each_activity_stands() {
     CHECK(!reads(fb, "CHAPTERS", Pal::INK));
     CHECK(hints(fb, "A NEXT  B OPEN  C BACK", Pal::INK));
 
-    for (bool& a : at.areas) a = true;
-    at.areas[kExplSectors - 1] = false;
-    at.v.storyChapters = 9;
+    for (bool& a : areas) a = true;
+    areas[kExplSectors - 1] = false;
+    v.storyChapters = 9;
     fb = on(ExplCat::Story);
     CHECK(reads(fb, fmt("%d/%d AREAS CLEARED", kExplSectors - 1, kExplSectors), Pal::INK_DIM));
     CHECK(reads(fb, "ENDLESS", Pal::INK) && reads(fb, "NO RUN YET", Pal::INK_DIM));
@@ -77,10 +87,10 @@ void test_expl_picker_says_where_each_activity_stands() {
     CHECK(!reads(fb, "??????", Pal::INK_DIM));
 
     // The deepest of the zones speaks for ENDLESS, and a bracket counts rounds from one.
-    at.v.bestDepth[kEndlessZoneCount - 1] = 23;
-    at.v.tourneyRunning = true;
-    at.v.tourneyRound = 1;
-    at.v.tourneyAlive = 3;
+    v.bestDepth[kEndlessZoneCount - 1] = 23;
+    v.tourneyRunning = true;
+    v.tourneyRound = 1;
+    v.tourneyAlive = 3;
     fb = on(ExplCat::Endless);
     CHECK(reads(fb, "BEST DEPTH 23", Pal::INK_DIM) && reads(fb, "ROUND 2 - 3 LEFT", Pal::INK_DIM));
 }
@@ -104,6 +114,225 @@ void test_expl_zone_rows_say_how_far_the_ladder_goes() {
     CHECK(reads(fb, fmt("2/%d CLEARED", kExplSubAreas), Pal::INK_DIM));
     CHECK(reads(fb, "?4", Pal::CALM) && reads(fb, "BEAT", Pal::INK_DIM));
     CHECK(hints(fb, "A ZONE  B OPEN  C BACK", Pal::INK));
+}
+
+// --- Gate: a row's state tag says what the place is, and only what can be acted on is bright ---
+void test_expl_tags_say_what_the_row_is() {
+    Ladder at;
+    at.areas[0] = true;
+    for (int s = 0; s < kExplSubAreas; ++s) at.subs[kExplSubAreas + s] = true;
+    const Framebuffer ladder = at.in(ExplCat::Story, -1, headerRow(0));
+    CHECK(beside(ladder, area(1).name, Pal::INK, "> BOSS", Pal::ACCENT));
+    const Framebuffer inside = at.in(ExplCat::Story, 0, headerRow(0) + 1);
+    CHECK(beside(inside, area(0).subAreas[1], Pal::INK, "OPEN", Pal::CALM));
+
+    // A sub-area counts its own moves, not the same rung's of another area.
+    int one[kExplSectors * kExplSubAreas] = {};
+    one[kExplSubAreas + 2] = 6;
+    at.v.subMovesToLearn = one;
+    CHECK(reads(at.in(ExplCat::Story, 1, headerRow(1)), "?6", Pal::CALM));
+    CHECK(!reads(at.in(ExplCat::Story, 0, headerRow(0)), "?6", Pal::CALM));
+
+    // A zone the ladder has not opened keeps its glyph and its moves to itself.
+    int learn[kExplSectors], subLearn[kExplSectors * kExplSubAreas];
+    std::fill(std::begin(learn), std::end(learn), 7);
+    std::fill(std::begin(subLearn), std::end(subLearn), 7);
+    at.v.areaMovesToLearn = learn;
+    at.v.subMovesToLearn = subLearn;
+    std::fill(std::begin(at.v.endlessMovesToLearn), std::end(at.v.endlessMovesToLearn), 7);
+    for (bool& a : at.areas) a = false;
+    const auto glyphs = [](Framebuffer fb) {
+        fb.fillRect(kMargin + kRowIcon, 0, kActiveW, kActiveH, palColor(Pal::PAPER));
+        fb.fillRect(0, 0, kActiveW, kItemsRowTop, palColor(Pal::PAPER));
+        fb.fillRect(0, kActiveH - kHintBandH, kActiveW, kHintBandH, palColor(Pal::PAPER));
+        return fb;
+    };
+    const Framebuffer endless = at.in(ExplCat::Endless, -1, -1);
+    CHECK(reads(endless, "LOCKED", Pal::INK_DIM) && !reads(endless, "?7", Pal::CALM));
+    CHECK(!anyNonPaper(glyphs(endless), 0, 0, kActiveW, kActiveH));
+    // On a fresh ladder only the first area is there to see.
+    const Framebuffer fresh = glyphs(at.in(ExplCat::Story, -1, -1));
+    CHECK(anyNonPaper(fresh, 0, kExplListTop, kActiveW, kExplListTop + 30));
+    CHECK(!anyNonPaper(fresh, 0, kExplListTop + 30, kActiveW, kActiveH));
+    const Framebuffer shut = at.in(ExplCat::Story, 1, headerRow(1));
+    CHECK(reads(shut, "??????", Pal::INK_DIM) && !reads(shut, "?7", Pal::CALM));
+    for (const char* sub : area(1).subAreas)
+        CHECK(!reads(shut, sub, Pal::INK) && !reads(shut, sub, Pal::INK_DIM));
+}
+
+// --- Gate: a zone wears its own glyph, and one not drawn yet an empty frame ---
+void test_expl_rows_wear_their_own_glyph() {
+    Ladder at;
+    for (bool& a : at.areas) a = true;
+    const Framebuffer fb = at.in(ExplCat::Story, -1, -1);
+    // Row `slot`'s glyph column, laid beside the glyph it should be.
+    const auto wears = [](const Framebuffer& page, const SpriteData* icon, int slot, int pitch) {
+        const int y = kExplListTop + slot * pitch;
+        const Framebuffer want =
+            drawn([&](Framebuffer& f) { drawExplIconSlot(f, icon, y, pitch); });
+        return !regionDiffers(page, want, kExplIconX, y, kExplIconX + kRowIcon, y + pitch);
+    };
+    const int pitch = 30;
+    for (int a = 0; a < kExplSectors; ++a) {
+        const SpriteData* icon = content().derivedSprite("ICON_SECTOR_", area(a).id);
+        CHECK(icon && wears(fb, icon, a, pitch));
+        CHECK(reads(fb, area(a).name, Pal::INK));
+    }
+    CHECK(!wears(fb, nullptr, 0, pitch));
+    const Framebuffer blank = drawn([&](Framebuffer& f) { drawExplIconSlot(f, nullptr, 40, 30); });
+    CHECK(blank.get(kExplIconX, 45) == palColor(Pal::TRACK));
+    CHECK(blank.get(kExplIconX + 1, 46) == palColor(Pal::PAPER));
+
+    // The picker's activities, and a locked one that shows neither glyph nor frame.
+    ExplPickerView v;
+    const auto picker = [&] {
+        return drawn([&](Framebuffer& f) { drawExplPicker(f, content(), v); });
+    };
+    v.cursor = -1;
+    v.areaCleared = at.areas;
+    v.storyChapters = 1;
+    const int tall = (kExplListBottom - kExplListTop) / kExplCatRows;
+    const auto sheet = [&](ExplCat c) {
+        switch (c) {
+            case ExplCat::Story: return content().sprite("ICON_EXPL_STORY");
+            case ExplCat::Chapters: return content().sprite("ICON_EXPL_CHAPTERS");
+            case ExplCat::Endless: return content().sprite(kEndlessZones[0]->icon);
+            default: return content().derivedSprite("ICON_SECTOR_", area(kTourneyAreaIndex).id);
+        }
+    };
+    const Framebuffer all = picker();
+    for (int row = 0; row < kExplCatRows; ++row)
+        CHECK(wears(all, sheet(explCatAt(row)), row, tall));
+    v.areaCleared = nullptr;
+    v.storyChapters = 0;
+    const Framebuffer fresh = picker();
+    for (int row = 1; row < kExplCatRows; ++row) {
+        const int y = kExplListTop + row * tall;
+        CHECK(!anyNonPaper(fresh, kExplIconX, y, kExplIconX + kRowIcon, y + tall));
+    }
+    // A locked row's one line stands in the middle of it.
+    int lockY = -1;
+    CHECK(finds(fresh, "LOCKED", palColor(Pal::INK_DIM), nullptr, &lockY));
+    CHECK(lockY == kExplListTop + tall + (tall - kFontH) / 2);
+}
+
+// --- Gate: the row in focus says so, and it is the only one that says it all ---
+void test_expl_focus_is_the_row_it_marks() {
+    Ladder at;
+    for (bool& a : at.areas) a = true;
+    const auto marked = [](const Framebuffer& fb, int y, int pitch) {
+        const bool bar = fb.get(kActiveW - 4, y + 1) == palColor(Pal::TRACK);
+        const bool caret = fb.get(4, y + pitch / 2) == palColor(Pal::ACCENT);
+        CHECK(bar == caret);
+        return bar;
+    };
+    for (int on = 0; on < kExplSectors; ++on) {
+        const Framebuffer fb = at.in(ExplCat::Story, -1, headerRow(on));
+        for (int a = 0; a < kExplSectors; ++a)
+            CHECK(marked(fb, kExplListTop + a * 30, 30) == (a == on));
+    }
+    ExplPickerView v;
+    v.areaCleared = at.areas;
+    v.storyChapters = 1;
+    const int tall = (kExplListBottom - kExplListTop) / kExplCatRows;
+    for (int on = 0; on < kExplCatRows; ++on) {
+        v.cursor = on;
+        const Framebuffer fb = drawn([&](Framebuffer& f) { drawExplPicker(f, content(), v); });
+        for (int row = 0; row < kExplCatRows; ++row) {
+            CHECK(marked(fb, kExplListTop + row * tall, tall) == (row == on));
+            CHECK(opens(fb, explCatBlurb(explCatAt(row)), Pal::INK_DIM) == (row == on));
+        }
+    }
+    // The gauntlet is ruled off from the sub-areas under it.
+    const Framebuffer inside = at.in(ExplCat::Story, 0, headerRow(0) + 1);
+    CHECK(inside.get(kActiveW / 2, kExplListTop + 30 - 1) == palColor(Pal::TRACK));
+    // The breadcrumb's caret stands between EXPL and where the player is.
+    CHECK(inside.get(kMargin + textWidth("EXPL") + 6, kTitleY + 3) == palColor(Pal::INK_DIM));
+}
+
+// --- Gate: a name or a line too long for its row travels only in focus, and stops short of the
+// count and the tag beside it ---
+void test_expl_long_names_travel_only_in_focus() {
+    Ladder at;
+    int learn[kExplSectors * kExplSubAreas];
+    std::fill(std::begin(learn), std::end(learn), 88);
+    at.v.subMovesToLearn = learn;
+    // The longest sub-area name on the ladder, with its boss up: a long line under it too.
+    int sector = 0, sub = 0;
+    for (int a = 0; a < kExplSectors; ++a)
+        for (int s = 0; s < kExplSubAreas; ++s)
+            if (textWidth(area(a).subAreas[s]) > textWidth(area(sector).subAreas[sub]))
+                sector = a, sub = s;
+    for (int a = 0; a < sector; ++a) at.areas[a] = true;
+    at.bosses[sector * kExplSubAreas + sub] = true;
+    const int row = headerRow(sector) + 1 + sub, top = kExplListTop + (1 + sub) * 30;
+    const auto moves = [&](int cursor, int y0, int y1) {
+        at.v.beat = 0;
+        const Framebuffer still = at.in(ExplCat::Story, sector, cursor);
+        for (int beat = 4; beat < 80; beat += 4) {        // whole pulses, so the ink holds
+            at.v.beat = beat;
+            if (regionDiffers(still, at.in(ExplCat::Story, sector, cursor), 0, y0, kActiveW, y1))
+                return true;
+        }
+        return false;
+    };
+    const int away = headerRow(sector) + 1 + (sub + 1) % kExplSubAreas;
+    CHECK(moves(row, top + 5, top + 5 + kFontH) && !moves(away, top + 5, top + 5 + kFontH));
+    CHECK(!moves(away, top + 18, top + 18 + kFontH));
+
+    at.v.beat = 0;
+    const Framebuffer fb = at.in(ExplCat::Story, sector, away);
+    int leadX = -1, leadY = -1, tagX = -1;
+    CHECK(onRow(fb, "?88", Pal::CALM, top + 5) && onRow(fb, "> BOSS", Pal::ACCENT, top + 5));
+    leadX = kActiveW - 2 * kMargin - textWidth("> BOSS") - textWidth("?88");
+    tagX = kActiveW - kMargin - textWidth("> BOSS");
+    leadY = top + 5;
+    for (int x : {leadX, tagX})
+        for (int i = x - kMargin; i < x; ++i)
+            for (int j = 0; j < kFontH; ++j)
+                CHECK(fb.get(i, leadY + j) == palColor(Pal::PAPER));
+    for (int i = leadX; i < kActiveW; ++i)
+        for (int j = 0; j < kFontH; ++j) CHECK(fb.get(i, leadY + j) != palColor(Pal::INK));
+}
+
+// --- Gate: a boss's name too long for the line under its sub-area travels in focus ---
+void test_expl_long_detail_travels_in_focus() {
+    int sector = 0, sub = 0;
+    for (int a = 0; a < kExplSectors; ++a)
+        for (int s = 0; s < kExplSubAreas; ++s)
+            if (textWidth(area(a).subBosses[s].name) >
+                textWidth(area(sector).subBosses[sub].name))
+                sector = a, sub = s;
+    CHECK(textWidth("BOSS: ") + textWidth(area(sector).subBosses[sub].name) >
+          kActiveW - kMargin - kExplTextX);
+    Ladder at;
+    for (int a = 0; a < sector; ++a) at.areas[a] = true;
+    at.bosses[sector * kExplSubAreas + sub] = true;
+    const int y = kExplListTop + (1 + sub) * 30 + 18;
+    const auto line = [&](int cursor, int beat) {
+        at.v.beat = beat;
+        return at.in(ExplCat::Story, sector, cursor);
+    };
+    const auto moves = [&](int cursor) {
+        bool moved = false;
+        for (int beat = 1; beat < 80 && !moved; ++beat)
+            moved = regionDiffers(line(cursor, 0), line(cursor, beat), 0, y, kActiveW,
+                                  y + kFontH);
+        return moved;
+    };
+    CHECK(moves(headerRow(sector) + 1 + sub));
+    CHECK(!moves(headerRow(sector) + 1 + (sub + 1) % kExplSubAreas));
+}
+
+// --- Gate: the pips under a zone's name count how deep it stands ---
+void test_expl_zone_pips_count_its_depth() {
+    Ladder at;
+    for (bool& a : at.areas) a = true;
+    const Framebuffer fb = at.in(ExplCat::Story, -1, -1);
+    for (int a = 0; a < kExplSectors; ++a)
+        for (int i = 0; i < kExplSectors; ++i)
+            CHECK((fb.get(kExplTextX + i * 8 + 2, kExplListTop + a * 30 + 18 + 2) ==
+                   palColor(Pal::ACCENT)) == (i < explSectorTier(a)));
 }
 
 // --- Gate: difficulty pips light one per step, and the rest stay hollow ---

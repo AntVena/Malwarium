@@ -203,7 +203,7 @@ paged through while nobody was watching is still there to read.
    fails it.
 2. Declare `extern const AreaDef kArea<Name>;` and add one entry to `kAreaList[]` in
    `area_defs.h`, at the ladder position the new area unlocks at.
-3. That's it for identity/content. `kAreaCount`, `kExplSectors` (expl_screen.h),
+3. That's it for identity/content. `kAreaCount`, `kExplSectors` (expl_rows.h),
    `kModPowerTiers`, the area's difficulty (`areaTier`), and every fixed-size save-flag
    array on the Operator record (`OperatorWorld::sectorCleared`, …) all follow
    automatically: there is no second count anywhere to remember to bump.

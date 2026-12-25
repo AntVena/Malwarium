@@ -190,7 +190,7 @@ void drawLockoutModal(Framebuffer& fb, const LockoutView& v) {
     fb.clear(palColor(Pal::PAPER));
 
     // FX_LOCKOUT_BAND: a flashing red banner (shape + text survive grayscale).
-    const bool on = ((v.beat / 2) & 1) == 0;
+    const bool on = pulseAt(v.beat) == PulsePhase::Bright;
     const Rgb565 band = on ? palColor(Pal::HOT) : palColor(Pal::INK_DIM);
     fb.fillRect(0, 0, kActiveW, 22, band);
     drawText(fb, kMargin, 8, "SYSTEM LOCKOUT", palColor(Pal::PAPER));

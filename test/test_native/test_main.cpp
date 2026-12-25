@@ -751,6 +751,12 @@ int g_failures = 0;
     RUN(test_item_page_footer_follows_its_text) \
     RUN(test_cache_reveals_name_the_cache_and_the_total) \
     RUN(test_repartition_says_which_step_it_is_on) \
+    RUN(test_expl_tags_say_what_the_row_is) \
+    RUN(test_expl_rows_wear_their_own_glyph) \
+    RUN(test_expl_focus_is_the_row_it_marks) \
+    RUN(test_expl_long_names_travel_only_in_focus) \
+    RUN(test_expl_long_detail_travels_in_focus) \
+    RUN(test_expl_zone_pips_count_its_depth) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

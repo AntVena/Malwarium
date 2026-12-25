@@ -5,6 +5,7 @@
 #include "core/model/explore_walk.h"
 #include "core/model/pet.h"
 #include "core/model/tourney_run.h"
+#include "core/ui/expl_picker.h"
 #include "core/ui/expl_screen.h"
 #include "core/ui/layout.h"
 
@@ -42,13 +43,11 @@ ExplRowState rowState(const ExplHost& host, const SubFlags& f, int row) {
                               walkSector(host), walkSub(host)});
 }
 
-// The view the picker's lock rules are answered from. The nav and the draw both build it
-// here, so the categories the cursor skips are the set drawn as "??????".
-ExplListView worldView(const ExplHost& host) {
-    ExplListView v;
-    v.progress.areaCleared = host.operatorRecord().world.sectorCleared;
-    v.progress.exploringSector = walkSector(host);
-    v.progress.exploringSub = walkSub(host);
+// The picker's lock rules are answered from its view. The nav and the draw both build it here,
+// so the categories the cursor skips are the set drawn as "??????".
+ExplPickerView pickerView(const ExplHost& host) {
+    ExplPickerView v;
+    v.areaCleared = host.operatorRecord().world.sectorCleared;
     for (int z = 0; z < kEndlessZoneCount; ++z) v.bestDepth[z] = host.petRecord().bestDepth[z];
     if (const TourneyRun* run = host.tourneyRun()) {
         v.tourneyRunning = true;
@@ -71,7 +70,7 @@ bool ExplScreen::rowLandable(const ExplHost& host, int row) const {
 
 bool ExplScreen::catLandable(const ExplHost& host, int catRow) const {
     if (catRow < 0 || catRow >= kExplCatRows) return false;
-    return explCatOpen(explCatAt(catRow), worldView(host));
+    return explCatOpen(explCatAt(catRow), pickerView(host));
 }
 
 void ExplScreen::open(const ExplHost& host) {
@@ -184,19 +183,30 @@ void ExplScreen::onRows(ExplHost& host, const ButtonEvent& ev) {
 }
 
 void ExplScreen::draw(Framebuffer& fb, const ExplHost& host) const {
+    if (cat_ == ExplCat::None) {
+        ExplPickerView v = pickerView(host);
+        v.cursor = row_;
+        v.beat = host.screenBeat();
+        drawExplPicker(fb, host.content(), v);
+        return;
+    }
+    drawLevel(fb, host);
+}
+
+void ExplScreen::drawLevel(Framebuffer& fb, const ExplHost& host) const {
     const SubFlags f(host.operatorRecord());
-    ExplListView v = worldView(host);
+    ExplListView v;
     v.cursor = row_;
-    v.progress.subCleared = f.cleared;
-    v.progress.subBossUnlocked = f.boss;
+    v.progress = {host.operatorRecord().world.sectorCleared, f.cleared, f.boss, walkSector(host),
+                  walkSub(host)};
+    for (int z = 0; z < kEndlessZoneCount; ++z) v.bestDepth[z] = host.petRecord().bestDepth[z];
     v.cat = cat_;
     v.navArea = navArea_;
     v.streakWins = host.exploreWalk().streak;
     v.winsToBoss = kExploreStreakToBoss;
-    // Only the rows this level draws are counted: STORY's zone list pays for the area
-    // pools, an open area for its own five rungs, ENDLESS for its zones, and the picker,
-    // which draws no zone rows, for none. Everything else stays 0, which is what a row
-    // nobody is looking at is worth.
+    // Only the rows this level draws are counted: STORY's zone list pays for the area pools, an
+    // open area for its own five rungs, and ENDLESS for its zones. Everything else stays 0,
+    // which is what a row nobody is looking at is worth.
     int areaLearn[kExplSectors] = {};
     int gauntletLearn[kExplSectors] = {};
     int subLearn[kSubFlags] = {};

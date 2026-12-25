@@ -10,7 +10,7 @@
 
 #include "core/content/content_backgrounds.h"
 #include "core/content/content_themes.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/expl_rows.h"
 
 namespace {
 

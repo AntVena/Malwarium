@@ -5,6 +5,8 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include "core/ui/expl_layout.h"
+
 #include "core/model/weighted_pick.h"
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"
@@ -417,13 +419,13 @@ void test_hint_bands_fit_the_canvas() {
 }
 
 void test_expl_names_stay_scrollable() {
-    // Every EXPL row is a TITLE line. Name at kTextX, then the "+n" move-to-learn lead
+    // Every EXPL row is a TITLE line. Name at kExplTextX, then the "?n" move-to-learn lead
     // and the state tag right-aligned against the 8px margin with a margin's gap each.
     // Over a DETAIL line running the full width from the same x. Each name is budgeted
     // against the widest tag ITS OWN row pairs with, plus the widest lead ANY row can
     // draw (the lead rides every unlocked row, so no row gets to skip it), then allowed
     // twice that before it counts as unscrollable.
-    const int titleX = 8 + 20 + 2, margin = 8;      // expl_screen's kTextX
+    const int titleX = kExplTextX, margin = kMargin;
     const int leadW = textWidth(kExplLearnLeadMax) + margin;
     const int subNameW  = kActiveW - margin - (textWidth("EXPLORING") + margin) - leadW - titleX;
     const int areaNameW = kActiveW - margin - (textWidth("LOCKED") + margin) - leadW - titleX;
@@ -1305,7 +1307,7 @@ void test_boss_teaches_its_own_apex_move() {
     CHECK(g.petRecord().moves.owns(rider));                // ...and now it is a reward
 }
 
-// The EXPL list's "+n" LEAD: how many moves the pet in front of you could still learn in
+// The EXPL list's "?n" LEAD: how many moves the pet in front of you could still learn in
 // each zone. It is the same promise the combat KIT page's prize gutter makes about one
 // rival (Game::rivalTeachableMoveMask), made about a place, so it has to come out of the
 // same filter. A lead counting something the drop roll would refuse is the screen

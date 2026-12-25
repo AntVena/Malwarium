@@ -54,6 +54,8 @@ public:
     void onButton(ExplHost& host, const ButtonEvent& ev);
     void stepList(const ExplHost& host, int dir);
     void draw(Framebuffer& fb, const ExplHost& host) const;
+    // The open category's rows; draw() shows the activity picker when none is open.
+    void drawLevel(Framebuffer& fb, const ExplHost& host) const;
 
     // The picker's four rows while no category is open, else the ladder's row space.
     int row() const { return row_; }

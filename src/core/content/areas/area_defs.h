@@ -16,7 +16,7 @@
 // kAreaList is the ONE place the ladder's order/count is declared: kAreaCount is
 // sizeof(kAreaList)/sizeof(...), so adding an area is "write its area.cpp, add one
 // line here". There is no second count anywhere else to fall out of sync with.
-// UI (expl_screen.h's kExplSectors) and the model layer (boss_roster.h, wild_roster.h) both read
+// UI (expl_rows.h's kExplSectors) and the model layer (boss_roster.h, wild_roster.h) both read
 // the constants here directly rather than hand-typing their own copies: area identity
 // lives in the content layer, which both UI and model depend on without depending
 // on each other.
@@ -231,7 +231,7 @@ struct AreaDef {
     // This area's engine-drawn BACKDROP, named here rather than found by rung: splicing
     // an area into the middle of kAreaList cannot silently re-point a place at its
     // neighbour's picture. The sector glyph follows identity too, through the id alone
-    // (ICON_SECTOR_<ID>, expl_screen.cpp), so it needs no field. This is an
+    // (ICON_SECTOR_<ID>, expl_layout.cpp), so it needs no field. This is an
     // enum rather than an asset name because a scene is CODE (a table and a handful of
     // primitive calls under core/render/scenes/), so a name that does not resolve
     // should be a build failure and not a blank screen. SceneId::None is a real answer:

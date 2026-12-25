@@ -40,7 +40,7 @@ void formatShopPrice(char* buf, size_t n, const ShopRowView& row) {
 constexpr int kShopStatusY = kActiveH - kHintBandH - (kFontH + 6);
 
 // Lines the description gets for a list of `visibleRows`: the band between the last
-// listing and kShopStatusY. At the row cap this is kShopDescLines (expl_screen.h: the
+// listing and kShopStatusY. At the row cap this is kShopDescLines (storefront_screen.h: the
 // worst case a stocked row has to clear); a one-listing storefront gets several times
 // that.
 int shopDescLines(int visibleRows) {

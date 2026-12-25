@@ -231,8 +231,8 @@ void test_tourney_run_from_the_expl_row() {
     g.addCombatXp(600000);                  // a pet that can actually win a match
     // Reaching The Pirate Bayou (clearing the area before it) is the invitation.
     bool areas[kExplSectors] = {};
-    ExplListView picker;
-    picker.progress.areaCleared = areas;
+    ExplPickerView picker;
+    picker.areaCleared = areas;
     CHECK(!explCatOpen(ExplCat::Arena, picker));
     areas[0] = true;
     CHECK(explCatOpen(ExplCat::Arena, picker));

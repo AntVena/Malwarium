@@ -556,7 +556,7 @@ public:
     // What it buys is the answer to "where do I go next", which nothing on the device
     // said: a cleared area is still the only place some of its moves are findable, and a
     // ladder of CLEARED rows gave a player no way to tell that one from the one it has
-    // taught everything it knows. The EXPL list draws each as a "+n" lead on its row
+    // taught everything it knows. The EXPL list draws each as a "?n" lead on its row
     // (core/ui/expl_screen.h's ExplListView).
     //
     // A zone with no pet (an empty rack) counts 0.

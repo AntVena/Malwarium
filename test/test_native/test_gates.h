@@ -74,6 +74,7 @@
 #include "core/ui/qr_screen.h"
 #include "core/ui/update_screen.h"
 #include "core/ui/combat_screen.h"
+#include "core/ui/expl_picker.h"
 #include "core/ui/expl_screen.h"
 #include "core/ui/storefront_screen.h"
 #include "core/ui/walk_screens.h"

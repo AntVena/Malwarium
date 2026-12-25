@@ -8,7 +8,7 @@
 // it draws or not. The split is by what the type IS: an id naming where the player
 // currently is is engine state, and a `draw*` signature is not.
 //
-// Each renderer still owns its own drawing vocabulary (expl_screen's ExplRowState,
+// Each renderer still owns its own drawing vocabulary (expl_rows' ExplRowState,
 // cfg_screen's CfgRow, item_rows' InvRow) and includes this header for the ids
 // its signatures name. Anything only a screen and its caller pass between themselves
 // belongs there, not here: this file grows only when `Game` gains a member.

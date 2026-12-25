@@ -5,7 +5,7 @@
 
 #include "tunables.h"
 #include "core/app/game_internal.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/expl_rows.h"
 #include "core/model/lcg.h"
 
 namespace mal {
