@@ -387,4 +387,8 @@ bool itemIsRecipeIngredient(const char* itemId) {
     return itemId && std::binary_search(inputs.begin(), inputs.end(), itemId, idLess);
 }
 
+bool itemIsMeal(const ItemDef& d) {
+    return d.type == ItemDef::Type::Food && !itemIsRecipeIngredient(d.id);
+}
+
 }  // namespace mal

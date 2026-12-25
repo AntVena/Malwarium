@@ -118,7 +118,7 @@ ITEM_ICON_GENERIC = "ICON_ITEMS"
 def item_icon(repo, item_id):
     """The glyph the device draws for `item_id`, or None if it has no art.
 
-    Mirrors itemIcon() (src/core/ui/items_screen.cpp): the naming convention and nothing
+    Mirrors itemIcon() (src/core/ui/item_rows.cpp): the naming convention and nothing
     else, so a None is a real gap in assets/, not a missing table row.
     """
     return asset_path(repo, f"ICON_ITEM_{item_id.upper()}")

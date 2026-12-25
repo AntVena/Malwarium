@@ -740,6 +740,17 @@ int g_failures = 0;
     RUN(test_install_progress_is_a_bar_and_a_count) \
     RUN(test_qr_pages_scan_in_every_theme) \
     RUN(test_qr_pages_say_what_the_code_is_for) \
+    RUN(test_food_and_ingredients_split_the_pantry) \
+    RUN(test_lockout_group_keeps_its_name_under_a_tab) \
+    RUN(test_no_meal_notice_is_on_the_lists_that_miss_it) \
+    RUN(test_only_food_carries_a_taste) \
+    RUN(test_items_header_names_the_lockout) \
+    RUN(test_only_the_focused_item_name_travels) \
+    RUN(test_item_row_shows_the_tiers_it_lacks) \
+    RUN(test_items_list_bar_follows_the_cursor) \
+    RUN(test_item_page_footer_follows_its_text) \
+    RUN(test_cache_reveals_name_the_cache_and_the_total) \
+    RUN(test_repartition_says_which_step_it_is_on) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

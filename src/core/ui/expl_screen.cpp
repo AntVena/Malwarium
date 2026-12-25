@@ -200,7 +200,7 @@ int rowMovesToLearn(int row, ExplRowState st, const ExplListView& v) {
 }
 
 // An area's sector glyph, by the ICON_SECTOR_<AREA_ID> convention (the same
-// name-IS-the-lookup rule as itemIcon, items_screen.cpp): the id is already on the
+// name-IS-the-lookup rule as itemIcon, item_rows.cpp): the id is already on the
 // AreaDef row, so nothing here maps an area to a picture.
 const SpriteData* sectorIcon(const ContentRegistry& reg, int areaIdx) {
     if (areaIdx < 0 || areaIdx >= kExplSectors) return nullptr;

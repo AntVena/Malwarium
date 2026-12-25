@@ -7,7 +7,7 @@
 #include "version.h"
 #include "core/render/canvas.h"   // kHeartbeatMs/kCombatAnimMs: the tick cadences
 #include "core/ui/combat_screen.h"
-#include "core/ui/items_screen.h"
+#include "core/ui/item_rows.h"
 #include "core/ui/modals.h"
 #include "core/ui/stat_pages.h"    // StatSources: what the STAT index opens over
 

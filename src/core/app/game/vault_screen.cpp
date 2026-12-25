@@ -10,7 +10,8 @@
 #include "core/model/inventory.h"
 #include "core/render/font.h"
 #include "core/render/palette.h"
-#include "core/ui/items_screen.h"   // itemIcon
+#include "core/ui/cache_yield_screen.h"
+#include "core/ui/item_rows.h"   // itemIcon
 #include "core/ui/layout.h"
 #include "core/ui/theme.h"
 #include "core/ui/widgets.h"

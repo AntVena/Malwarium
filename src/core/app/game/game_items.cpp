@@ -3,7 +3,7 @@
 #include <cstdio>
 
 #include "tunables.h"
-#include "core/ui/items_screen.h"
+#include "core/ui/item_rows.h"
 
 namespace mal {
 

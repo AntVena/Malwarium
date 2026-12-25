@@ -542,7 +542,7 @@ struct ItemDef {
         GuaranteeDefrag,// Defrag Tool: spent by a TOOL DEFRAG in MAINT for a clean run,
                         // never from ITEMS (game_maint.cpp's resolveMaint)
     };
-    // The ITEMS type-picker's axis (items_screen.h): one notch finer than `type`,
+    // The ITEMS type-picker's axis (item_rows.h): one notch finer than `type`,
     // which only knows Food/Buff/Quest. `Derive` (the default, and what every row
     // that doesn't say otherwise carries) resolves off the row itself: a Food row is
     // Food, a Buff row is Buffs, a Quest row is Tools. A Quest row that is really a
@@ -578,7 +578,7 @@ struct ItemDef {
     int bitsPrice = 0;
     WalkWarp walkWarp = WalkWarp::None;  // walk B-warp key (game_explore)
     Use use = Use::Consume;              // what B (Use) does instead of consume (game_items)
-    Category category = Category::Derive;  // ITEMS type-picker tile (items_screen)
+    Category category = Category::Derive;  // ITEMS type-picker tile (item_rows)
     // How often this item comes up against its pool-mates, wherever it is pooled.
     // 0 (the default) = derive from `rarity` via kItemRarityDropWeight, which is the
     // right answer for most rows; set it when THIS item should be commoner or scarcer
@@ -1342,6 +1342,14 @@ inline ItemDef::Category itemCategory(const ItemDef& d) {
         case ItemDef::Type::Quest: return ItemDef::Category::Tools;
     }
     return ItemDef::Category::Tools;
+}
+
+// Whether using this row ends a Lockout: any food (the demand is hunger), plus any row whose own
+// context says LockoutOnly, which is what that context MEANS, so the set is read off the rows
+// rather than being a list of ids (CONTENT_STANDARD.md rule 1). Authoring a second lockout key
+// is a row, not an edit here.
+inline bool itemResolvesLockout(const ItemDef& d) {
+    return d.type == ItemDef::Type::Food || d.context == ItemDef::Context::LockoutOnly;
 }
 
 inline const char* rarityName(ItemDef::Rarity r) {

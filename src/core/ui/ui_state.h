@@ -9,7 +9,7 @@
 // currently is is engine state, and a `draw*` signature is not.
 //
 // Each renderer still owns its own drawing vocabulary (expl_screen's ExplRowState,
-// cfg_screen's CfgRow, items_screen's InvRow) and includes this header for the ids
+// cfg_screen's CfgRow, item_rows' InvRow) and includes this header for the ids
 // its signatures name. Anything only a screen and its caller pass between themselves
 // belongs there, not here: this file grows only when `Game` gains a member.
 //
@@ -92,7 +92,7 @@ enum class CfgScreen { SysInfo, HackerTag, Titles,
 // The ITEMS list's active tab. Two axes share the field: the base cycle walks the
 // TYPE axis (ALL/FOOD/BUFFS/TOOLS/QUEST), and owning the type-picker upgrade widens the
 // hold-B gesture to the finer CATEGORY axis (ALL/FOOD/INGREDIENTS/BUFFS/KEYS/TOOLS). See
-// items_screen.h's nextItemFilter for the cycle order and which axis is live.
+// item_rows.h's nextItemFilter for the cycle order and which axis is live.
 enum class ItemFilter { All, Food, Buffs, Quest, Keys, Tools, Ingredients };
 
 // How the ITEMS list orders its groups. LockoutFirst floats every Lockout-resolving

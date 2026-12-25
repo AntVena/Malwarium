@@ -14,6 +14,7 @@
 
 #include <cstring>
 
+#include "core/content/defs.h"
 #include "core/content/recipe_wire.h"   // kMergeRecipeWireCap: the save bit a row claims
 
 namespace mal {
@@ -70,5 +71,9 @@ inline int recipeIndexByOutput(const char* outputId) {
 // list asks this of every food row on every build, so the input ids are collected
 // once, sorted, and binary-searched.
 bool itemIsRecipeIngredient(const char* itemId);
+
+// A MEAL is a food that is not an ingredient: a cooked dish, as the FOOD tab lists it. An
+// ingredient feeds a token amount, so a bag of them is, for keeping a pet fed, an empty one.
+bool itemIsMeal(const ItemDef& d);
 
 }  // namespace mal

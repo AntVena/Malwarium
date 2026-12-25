@@ -18,7 +18,7 @@
 #include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
 #include "core/model/pet_upgrades.h"
-#include "core/ui/items_screen.h"
+#include "core/ui/item_rows.h"
 #include "core/ui/ui_state.h"
 
 namespace mal {

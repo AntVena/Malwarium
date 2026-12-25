@@ -51,7 +51,7 @@ void drawCSFModal(Framebuffer& fb, const SpriteData* pet, CsfPhase phase, int be
 struct FeedingView {
     const SpriteData* pet = nullptr;
     const ItemDef* food = nullptr;
-    // The item's own ICON_ITEM_* glyph (items_screen.h's itemIcon), which the pet visibly
+    // The item's own ICON_ITEM_* glyph (item_rows.h's itemIcon), which the pet visibly
     // eats: it comes apart into blocks and streams in over kAbsorbBeats (FX_ABSORB,
     // core/render/absorb.h) while the gauges settle underneath. Null draws the beat
     // without it: the modal does not depend on the picture.

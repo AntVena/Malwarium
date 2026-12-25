@@ -19,7 +19,7 @@ they are regenerated FROM. Run it by hand when a recipe changes:
 Why a tool at all
 -----------------
 An ITEMS glyph is 20x20, one ink, no anti-aliasing: pure white on transparent, tinted
-at draw time (items_screen.h's itemIcon). At that size a food is legible only as a
+at draw time (item_rows.h's itemIcon). At that size a food is legible only as a
 SILHOUETTE with one or two cuts in it, and there are enough of them that hand work
 drifts: one gets a 1px stem, the next a 3px one, and the shelf stops reading as a
 set. So the vocabulary below is the style, expressed as the only shapes a pantry glyph

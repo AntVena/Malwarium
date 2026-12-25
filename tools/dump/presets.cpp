@@ -6,7 +6,6 @@
 #include "core/app/game_internal.h"
 #include "core/content/content_themes.h"
 #include "core/net/flag_wire.h"
-#include "core/ui/items_screen.h"     // itemResolvesLockout: the "nofood" bag
 
 namespace mal::dump {
 
