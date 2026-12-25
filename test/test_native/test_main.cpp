@@ -879,6 +879,12 @@ int g_failures = 0;
     RUN(test_save_buffer_is_taken_once) \
     RUN(test_device_pages_offer_what_the_board_has) \
     RUN(test_update_source_takes_only_an_address_it_can_fetch) \
+    RUN(test_update_check_ends_in_one_answer) \
+    RUN(test_update_install_goes_live_only_once_proven) \
+    RUN(test_update_install_throws_away_a_bad_download) \
+    RUN(test_update_install_failure_leaves_nothing_open) \
+    RUN(test_update_install_called_off_is_cleaned_up) \
+    RUN(test_update_install_paces_its_progress) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

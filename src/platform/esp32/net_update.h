@@ -1,11 +1,11 @@
-// net_update.h: device-tier update CHECK, which fetches the published list, compares it
-// with what is installed and reports.
+// net_update.h: what an update check and an install need from the device: HTTP, the hash,
+// the flash slot and the card. core/app/update_worker.h decides what happens and in what
+// order; everything here does as it is told.
 //
 // NOT a RadioArbiter owner. It rides the association net_sta.h already owns: an
 // update job makes Game::netConnectWanted() true (game.h), the arbiter grants the
 // STA owner the radio, and this waits for NetState::Online and then does one HTTP
-// GET. One fetch per job: the job ends on its own outcome, which is what hands
-// the radio back.
+// GET. The job ends on its own outcome, which is what hands the radio back.
 //
 // WHY A JOB AND NOT A SCREEN. Anything nav-derived dies when the operator walks
 // away, which is fatal for a transfer. So a check is latched (UpdateJob::live)
@@ -50,14 +50,13 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 #include "config.h"
 #include "core/app/game.h"
-#include "core/device/update_status.h"
-#include "core/net/download_meter.h"
+#include "core/app/update_worker.h"
 #include "core/net/tar_extract.h"
-#include "core/net/update_manifest.h"
 #include "platform/esp32/update_source.h"
 #include "platform/esp32/web_bundle.h"
 #include "version.h"
@@ -72,117 +71,33 @@
 
 namespace mal {
 
-class NetUpdate {
+#if UPDATE_ENABLED
+
+class NetUpdate : private IUpdateIo {
 public:
     void begin(Game* game) { game_ = game; }
 
     // Drive one step of whatever job is live. Cheap and non-blocking until the
-    // association is actually up, at which point it performs the one fetch.
+    // association is up.
     void service(uint32_t nowMs) {
-#if UPDATE_ENABLED
-        if (!game_) return;
-        if (!game_->updateJob().live()) {   // no job, or the last one already finished
-            waitStartMs_ = 0;
-            phase_ = Phase::Start;
-            meter_ = DownloadMeter{};
-            // A job that ended without going through failInstall (consent
-            // withdrawn mid-download) still has a sink open. Discard it. An
-            // aborted OTA slot is never bootable and a temp file is just a file.
-            closeDownload();
-            discardSink();
-            return;
-        }
-        const bool installing = game_->updateJob().target() != UpdateTarget::None;
-
-        if (!online()) {
-            const NetStatus& ns = game_->updateJob().net();
-            if (ns.state == NetState::Failed) { abandonOffline(); return; }
-            // Backstop only: net_sta.h times the join out itself and reports
-            // Failed. This catches a job that somehow never gets that far, so a
-            // latched job can't hold the radio forever.
-            if (waitStartMs_ == 0) waitStartMs_ = nowMs;
-            if (nowMs - waitStartMs_ >= kOnlineWaitMs) abandonOffline();
-            return;
-        }
-
-        waitStartMs_ = 0;
-
-        if (!installing) {
-            runCheck();   // one fetch, and it always ends the job
-            return;
-        }
-        // An install runs a chunk at a time so the panel keeps repainting; each
-        // call either advances it or ends it.
-        stepInstall(nowMs);
-#else
-        (void)nowMs;
-#endif
+        if (game_) worker_.service(game_->updateJob(), nowMs);
     }
 
     // Whether the device should reboot into what was just written. main.cpp reads
     // this after servicing, so the restart happens between frames rather than
     // inside a draw.
-    bool restartPending() const {
-#if UPDATE_ENABLED
-        return restartPending_;
-#else
-        return false;
-#endif
-    }
+    bool restartPending() const { return worker_.restartPending(); }
 
 private:
-#if UPDATE_ENABLED
     // How long past the association's own timeout to keep waiting before giving up.
     static constexpr uint32_t kOnlineWaitMs =
         static_cast<uint32_t>(STA_CONNECT_TIMEOUT_MS) + 5000u;
     static constexpr uint32_t kHttpTimeoutMs = 10000;
-    // A published manifest is a few hundred bytes. This bound is what stops a
-    // captive portal's login page from being read into RAM in full. Anything
-    // longer is truncated here and then rejected by the parser, which requires the
-    // closing brace precisely so a cut-off body cannot look complete.
-    static constexpr size_t kManifestCap = 2048;
-    // Bytes moved per service() call. Small enough that the panel keeps repainting
-    // through a multi-megabyte firmware image, large enough that the loop overhead
-    // isn't the bottleneck.
-    static constexpr size_t kChunk = 4096;
-    // How often a download pushes progress into the engine. Every chunk would mark
-    // the frame dirty hundreds of times a second for a bar that moves in percent.
-    static constexpr uint32_t kProgressMs = 200;
     // The download lands here whole and is verified before a byte of it reaches the
     // live bundle. Alongside /web rather than inside it, so a half-finished file is
     // never something the AP could serve.
     static constexpr const char* kWebTmpPath = "/sdcard/web_update.tar";
     static constexpr const char* kWebRoot = "/sdcard/web";
-
-    bool online() const { return game_->updateJob().net().state == NetState::Online; }
-
-    // The association never came: end whichever job was waiting on it, in the terms that
-    // job reports in.
-    void abandonOffline() {
-        if (game_->updateJob().target() == UpdateTarget::None) finishFail(UpdateFail::NoNetwork);
-        else failInstall(InstallFail::NoNetwork);
-    }
-
-    // The published list, read fresh: the one path a check and an install share. None is
-    // success; anything else says which step gave up. An empty list is a publish host with
-    // nothing on it, which is an answer and so a success.
-    UpdateFail readManifest(UpdateManifest& man) {
-        char url[kUpdateUrlCap];
-        if (!source_.url(url, sizeof(url))) {
-            Serial.println("[upd] no manifest source");
-            return UpdateFail::NoSource;
-        }
-        char body[kManifestCap];
-        size_t len = 0;
-        const UpdateFail got = fetch(url, body, sizeof(body), &len);
-        if (got != UpdateFail::None) return got;
-        if (man.parse(body, len) == ManifestParse::Malformed) {
-            Serial.printf("[upd] manifest malformed (%u bytes)\n",
-                          static_cast<unsigned>(len));
-            return UpdateFail::Malformed;
-        }
-        return UpdateFail::None;
-    }
 
     // Point `http` at `url` over TLS or plain, whichever it names, and GET it. Returns the
     // HTTP status, or a negative HTTPClient error when no host answered.
@@ -197,27 +112,12 @@ private:
         return http.GET();
     }
 
-    void runCheck() {
-        UpdateManifest man;
-        const UpdateFail why = readManifest(man);
-        if (why != UpdateFail::None) { finishFail(why); return; }
-
-        // The web bundle's installed version is a file beside the bundle, since nothing
-        // about the SD card is compiled in (web_bundle.h).
-        VersionMarker web;
-        readWebBundleVersion(&web);
-        const UpdateStatus st = updatesOffered(man, kFirmwareVersionCode, web.code);
-        Serial.printf("[upd] checked: fw=%s web=%s\n",
-                      st.firmwareNewer ? st.firmwareVersion : "current",
-                      st.webNewer ? st.webVersion : "current");
-        game_->setUpdateStatus(st);
-    }
-
-    // One bounded GET. Reads at most `cap` bytes: a body that overruns is left
-    // truncated on purpose, because the parser rejects a manifest with no closing
-    // brace and that is a far better outcome than half a login page parsed as an
-    // artifact list.
-    UpdateFail fetch(const char* url, char* out, size_t cap, size_t* outLen) {
+    UpdateFail fetchList(char* out, size_t cap, size_t* outLen) override {
+        char url[kUpdateUrlCap];
+        if (!source_.url(url, sizeof(url))) {
+            Serial.println("[upd] no manifest source");
+            return UpdateFail::NoSource;
+        }
         WiFiClientSecure tls;
         WiFiClient plain;
         HTTPClient http;
@@ -258,252 +158,146 @@ private:
         return UpdateFail::None;
     }
 
-    // ---- Install ----------------------------------------------------------
-    //
-    // Phases, one per service() call until the job ends: Start opens the
-    // download and the sink, Body moves a chunk, and the commit happens the
-    // moment the last byte has arrived AND the digest matches.
-    enum class Phase : uint8_t { Start, Body };
-
-    void stepInstall(uint32_t nowMs) {
-        if (phase_ == Phase::Start) { beginInstall(); return; }
-
-        WiFiClient* stream = http_.getStreamPtr();
-        const int avail = stream ? stream->available() : 0;
-        if (avail > 0) {
-            const int got = stream->readBytes(
-                chunk_, meter_.want(static_cast<size_t>(avail), sizeof(chunk_)));
-            if (got > 0) {
-                if (!writeChunk(chunk_, static_cast<size_t>(got))) {
-                    failInstall(InstallFail::WriteFailed);
-                    return;
-                }
-                mbedtls_sha256_update_ret(&sha_, chunk_, static_cast<size_t>(got));
-                meter_.took(static_cast<size_t>(got), nowMs);
-            }
-        }
-        // Bytes still waiting to be read are as good as a live connection.
-        switch (meter_.state(avail > 0 || http_.connected(), nowMs, kHttpTimeoutMs)) {
-            case DownloadMeter::State::Arriving: break;
-            case DownloadMeter::State::Complete: finishInstall(); return;
-            case DownloadMeter::State::CutShort:
-                Serial.printf("[upd] truncated: %u of %u bytes\n",
-                              static_cast<unsigned>(meter_.received()),
-                              static_cast<unsigned>(meter_.total()));
-                failInstall(InstallFail::Truncated);
-                return;
-        }
-
-        if (nowMs - lastProgressMs_ >= kProgressMs) {
-            lastProgressMs_ = nowMs;
-            push(InstallState::Downloading);
-        }
+    uint32_t firmwareCode() override { return kFirmwareVersionCode; }
+    // A file beside the bundle, since nothing about the SD card is compiled in
+    // (web_bundle.h).
+    uint32_t webCode() override {
+        VersionMarker web;
+        readWebBundleVersion(&web);
+        return web.code;
     }
 
-    // Re-read the manifest rather than trusting a row cached from the check: this
-    // installs what is published RIGHT NOW, and the url/size/digest it uses are the
-    // ones it just read together, so they cannot be a mismatched pair.
-    void beginInstall() {
-        const UpdateTarget target = game_->updateJob().target();
-        UpdateManifest man;
-        const UpdateFail unread = readManifest(man);
-        if (unread != UpdateFail::None) {
-            failInstall(unread == UpdateFail::NoAnswer ? InstallFail::NoNetwork
-                                                       : InstallFail::NotOffered);
-            return;
-        }
-        const UpdateArtifact* a =
-            man.byId(target == UpdateTarget::Firmware ? "firmware" : "web");
-        if (!a || a->size == 0) { failInstall(InstallFail::NotOffered); return; }
-        art_ = *a;
+    // ---- The download ------------------------------------------------------
 
-        if (!openSink(target)) return;            // reports its own failure
-        const InstallFail unopened = openDownload(art_.url);
-        if (unopened != InstallFail::None) { failInstall(unopened); return; }
+    InstallFail openDownload(const char* url) override {
+        const int code = get(http_, tls_, plain_, url);
+        if (code == HTTP_CODE_OK) return InstallFail::None;
+        Serial.printf("[upd] artifact http %d\n", code);
+        return code < 0 ? InstallFail::NoNetwork : InstallFail::NotOffered;
+    }
+    size_t waiting() override {
+        WiFiClient* stream = http_.getStreamPtr();
+        const int n = stream ? stream->available() : 0;
+        return n > 0 ? static_cast<size_t>(n) : 0;
+    }
+    size_t read(uint8_t* to, size_t n) override {
+        const int got = http_.getStreamPtr()->readBytes(to, n);
+        return got > 0 ? static_cast<size_t>(got) : 0;
+    }
+    bool connected() override { return http_.connected(); }
+    void closeDownload() override { http_.end(); }
 
+    void hashStart() override {
         mbedtls_sha256_init(&sha_);
         mbedtls_sha256_starts_ret(&sha_, /*is224=*/0);
-        meter_.begin(art_.size, millis());
-        phase_ = Phase::Body;
-        lastProgressMs_ = 0;
-        push(InstallState::Downloading);
-        Serial.printf("[upd] installing %s %s (%u bytes)\n", art_.id, art_.version,
-                      static_cast<unsigned>(art_.size));
     }
-
-    // Every byte is here. Hash first, and only then let it become the thing that
-    // runs: this is the one gate between a damaged download and a bricked device.
-    void finishInstall() {
-        closeDownload();
-        push(InstallState::Verifying);
-
-        uint8_t got[32];
-        mbedtls_sha256_finish_ret(&sha_, got);
+    void hashAdd(const uint8_t* p, size_t n) override {
+        mbedtls_sha256_update_ret(&sha_, p, n);
+    }
+    void hashFinish(uint8_t out[32]) override {
+        mbedtls_sha256_finish_ret(&sha_, out);
         mbedtls_sha256_free(&sha_);
-        if (std::memcmp(got, art_.sha256, sizeof(got)) != 0) {
-            Serial.println("[upd] digest mismatch: discarding");
-            discardSink();   // firmware: abort; web: delete the temp file
-            failInstall(InstallFail::Corrupt);
-            return;
-        }
-
-        push(InstallState::Installing);
-        if (!commitSink()) { failInstall(InstallFail::WriteFailed); return; }
-
-        push(InstallState::Done);
-        Serial.printf("[upd] installed %s %s\n", art_.id, art_.version);
     }
 
-    // ---- Sinks: where the bytes actually go --------------------------------
+    // ---- Staging: the inactive flash slot, or a temp file on the card ------
 
-    bool openSink(UpdateTarget target) {
+    InstallFail openStaging(UpdateTarget target, uint32_t size) override {
         if (target == UpdateTarget::Firmware) {
             // Update.h picks the inactive OTA slot. A false here means the image
             // does not fit the slot: the one thing worth naming separately,
             // because no amount of retrying fixes it.
-            if (!Update.begin(art_.size, U_FLASH)) {
-                Serial.printf("[upd] ota begin failed: %s\n", Update.errorString());
-                failInstall(InstallFail::NoRoom);
-                return false;
-            }
-            otaOpen_ = true;
-            return true;
+            if (Update.begin(size, U_FLASH)) return InstallFail::None;
+            Serial.printf("[upd] ota begin failed: %s\n", Update.errorString());
+            return InstallFail::NoRoom;
         }
         if (!game_->deviceStatus().sdStatus().present) {
             Serial.println("[upd] no card for the web bundle");
-            failInstall(InstallFail::WriteFailed);
-            return false;
+            return InstallFail::WriteFailed;
         }
-        sink_ = std::fopen(kWebTmpPath, "wb");
-        if (!sink_) {
-            failInstall(InstallFail::WriteFailed);
-            return false;
-        }
-        return true;
+        file_ = std::fopen(kWebTmpPath, "wb");
+        return file_ ? InstallFail::None : InstallFail::WriteFailed;
     }
-
-    bool writeChunk(const uint8_t* p, size_t n) {
-        if (otaOpen_) return Update.write(const_cast<uint8_t*>(p), n) == n;
-        if (sink_) return std::fwrite(p, 1, n, sink_) == n;
-        return false;
+    // With no file open, what is staged is the flash slot.
+    bool write(const uint8_t* p, size_t n) override {
+        if (file_) return std::fwrite(p, 1, n, file_) == n;
+        return Update.write(const_cast<uint8_t*>(p), n) == n;
     }
-
-    // Install what was written. An aborted OTA slot is never made bootable, and a deleted
-    // temp file never reaches /web.
-    bool commitSink() {
-        if (otaOpen_) {
-            otaOpen_ = false;
+    bool commit(const UpdateArtifact& art) override {
+        if (!file_) {
             if (Update.end(/*evenIfRemaining=*/true)) return true;
             Serial.printf("[upd] ota end failed: %s\n", Update.errorString());
             return false;
         }
-        if (!sink_) return false;
         // The digest was taken off the air, so the card still has to have taken all of it.
-        const bool landed = std::fclose(sink_) == 0;
-        sink_ = nullptr;
-        const bool ok = landed && unpackWebBundle();
+        const bool landed = std::fclose(file_) == 0;
+        file_ = nullptr;
+        const bool ok = landed && unpackWebBundle(art);
         std::remove(kWebTmpPath);
         return ok;
     }
-
-    // Throw away whatever was written, if a sink is open at all.
-    void discardSink() {
-        if (otaOpen_) Update.abort();
-        otaOpen_ = false;
-        if (!sink_) return;
-        std::fclose(sink_);
-        sink_ = nullptr;
+    // An aborted slot is never made bootable, and a deleted temp file never reaches /web.
+    void discard() override {
+        if (!file_) { Update.abort(); return; }
+        std::fclose(file_);
+        file_ = nullptr;
         std::remove(kWebTmpPath);
     }
 
     // Extract the verified archive over the live bundle and re-stamp it. The stamp
     // is written LAST, so a card whose extraction died half-way still reads as the
     // old version and gets offered the update again, rather than claiming to be new.
-    bool unpackWebBundle() {
+    bool unpackWebBundle(const UpdateArtifact& art) {
         if (!extractTar(kWebTmpPath, kWebRoot)) {
             Serial.println("[upd] unpack failed");
             return false;
         }
         VersionMarker m;
-        m.code = art_.code;
-        std::strncpy(m.version, art_.version, sizeof(m.version) - 1);
+        m.code = art.code;
+        std::strncpy(m.version, art.version, sizeof(m.version) - 1);
         if (!writeWebBundleVersion(m)) return false;
         game_->setWebBundleVersion(m.version);
         return true;
     }
 
-    // ---- Download plumbing -------------------------------------------------
+    // ---- What the worker found, to the engine and the serial log -----------
 
-    InstallFail openDownload(const char* url) {
-        dlOpen_ = true;
-        const int code = get(http_, tls_, plain_, url);
-        if (code == HTTP_CODE_OK) return InstallFail::None;
-        Serial.printf("[upd] artifact http %d\n", code);
-        closeDownload();
-        return code < 0 ? InstallFail::NoNetwork : InstallFail::NotOffered;
+    void report(const UpdateStatus& s) override {
+        if (s.state == UpdateState::Failed)
+            Serial.printf("[upd] check failed (%d)\n", static_cast<int>(s.fail));
+        else
+            Serial.printf("[upd] checked: fw=%s web=%s\n",
+                          s.firmwareNewer ? s.firmwareVersion : "current",
+                          s.webNewer ? s.webVersion : "current");
+        game_->setUpdateStatus(s);
+    }
+    void report(const InstallStatus& s) override {
+        if (s.state != InstallState::Downloading)
+            Serial.printf("[upd] install %d: %u of %u bytes, fail %d\n",
+                          static_cast<int>(s.state), static_cast<unsigned>(s.received),
+                          static_cast<unsigned>(s.total), static_cast<int>(s.fail));
+        game_->setInstallStatus(s);
     }
 
-    void closeDownload() {
-        if (!dlOpen_) return;
-        http_.end();
-        dlOpen_ = false;
-    }
-
-    // Report where the install stands. Failed and Done are terminal: they are what
-    // releases the radio.
-    void push(InstallState s, InstallFail f = InstallFail::None) {
-        InstallStatus st;
-        st.state = s;
-        st.fail = f;
-        st.target = game_->updateJob().target();
-        st.received = meter_.received();
-        st.total = art_.size;
-        st.restartNeeded = s == InstallState::Done && st.target == UpdateTarget::Firmware;
-        if (st.restartNeeded) restartPending_ = true;
-        game_->setInstallStatus(st);
-    }
-
-    void failInstall(InstallFail why) {
-        closeDownload();
-        discardSink();
-        push(InstallState::Failed, why);
-        phase_ = Phase::Start;
-    }
-
-    void finishFail(UpdateFail why) {
-        UpdateStatus st;
-        st.state = UpdateState::Failed;
-        st.fail = why;
-        game_->setUpdateStatus(st);   // terminal: this is what releases the radio
-    }
-
+    Game* game_ = nullptr;
+    UpdateWorker worker_{*this, kOnlineWaitMs, kHttpTimeoutMs};
     UpdateSource source_;
-    uint32_t waitStartMs_ = 0;
-
-    // Install-in-flight state. Reset by service() the moment no job is live, so a
-    // finished or abandoned job never leaves a half-open sink behind.
-    Phase phase_ = Phase::Start;
-    UpdateArtifact art_{};
     mbedtls_sha256_context sha_{};
-    DownloadMeter meter_;
-    uint32_t lastProgressMs_ = 0;
     HTTPClient http_;
     WiFiClientSecure tls_;
     WiFiClient plain_;
-    bool dlOpen_ = false;
-    FILE* sink_ = nullptr;
-    bool otaOpen_ = false;
-    // The download's transfer buffer. A MEMBER, not a stepInstall() local: the
-    // Arduino loop task gets an 8KB stack, and kChunk bytes of it live across
-    // beginInstall()'s own frame (a 2KB manifest body + a parsed UpdateManifest)
-    // plus HTTPClient's, which overflows the stack and double-faults the moment an
-    // install starts. Job state belongs beside sha_/art_/meter_ anyway; this is
-    // the buffer that job streams through.
-    uint8_t chunk_[kChunk] = {0};
-    bool restartPending_ = false;
-#endif
-
-    Game* game_ = nullptr;
+    FILE* file_ = nullptr;
 };
+
+#else
+
+// A board that takes no updates.
+class NetUpdate {
+public:
+    void begin(Game*) {}
+    void service(uint32_t) {}
+    bool restartPending() const { return false; }
+};
+
+#endif
 
 }  // namespace mal
