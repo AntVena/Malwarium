@@ -22,15 +22,15 @@ namespace mal {
 
 bool Game::hasAchievement(const char* id) const {
     const AchievementDef* d = achievementById(id);
-    return d && achBit(player_.op.reveals.achEarned, d->wire);
+    return d && player_.op.reveals.achEarned.has(d->wire);
 }
 
 void Game::unlockAchievement(const char* id) {
     const AchievementDef* d = achievementById(id);
     // An unknown id is a call site naming a row that no longer exists. Ignore it. The
     // native gate catches the typo, so a device in the field never crashes on it.
-    if (!d || achBit(player_.op.reveals.achEarned, d->wire)) return;   // unknown / already earned
-    setAchBit(player_.op.reveals.achEarned, d->wire);
+    if (!d || player_.op.reveals.achEarned.has(d->wire)) return;   // unknown / already earned
+    player_.op.reveals.achEarned.add(d->wire);
     cueEmote(Emote::Sparkle);
     applyAchievementRewards(*d);
     char line[kSaveTextCap];
@@ -41,9 +41,7 @@ void Game::unlockAchievement(const char* id) {
     // established the bit was clear, so a background keyed on this id was unowned a
     // line ago and is owned now, with no second question to get wrong.
     for (const BackgroundDef& b : kBackgrounds)
-        if (b.source == BackgroundSource::Achieve && b.earnedById &&
-            std::strcmp(b.earnedById, id) == 0)
-            announceBackground(b.scene);
+        if (b.earnedById && std::strcmp(b.earnedById, id) == 0) announceBackground(b.scene);
     markSaveDirty();
     // The banner is raised by tickAchievementBanner() rather than here: an unlock lands
     // mid-combat or mid-walk as often as not, and the announcement belongs on the home
@@ -87,11 +85,9 @@ void Game::sweepAchievements() {
     bool memoValid = false;
     for (int i = 0; i < kAchievementCount; ++i) {
         const AchievementDef& d = kAchievements[i];
-        if (d.series == AchSeries::Event) continue;      // fired at its own site
-        if (achBit(player_.op.reveals.achEarned,
-                   d.wire)) continue;        // already earned: skip the work
+        if (player_.op.reveals.achEarned.has(d.wire)) continue;   // nothing left to pay
         const int goal = achievementGoal(d);
-        if (goal <= 0) continue;                          // kGoalAll on an unbounded series
+        if (goal <= 0) continue;   // an Event row: fired at its own site
         const bool sameAsMemo = memoValid && d.series == memoSeries &&
                                 d.param == memoParam && d.key == memoKey;
         if (!sameAsMemo) {
@@ -105,14 +101,16 @@ void Game::sweepAchievements() {
     }
 }
 
-int Game::achPendingNotify() const {
-    int n = 0;
+WireSet<kAchievementWireCap> Game::achUnannounced() const {
+    // Off the catalogue rather than the two sets alone: a number no row has any more has
+    // nothing to announce.
+    WireSet<kAchievementWireCap> out;
     for (int i = 0; i < kAchievementCount; ++i) {
-        const AchievementDef& d = kAchievements[i];
-        if (achBit(player_.op.reveals.achEarned, d.wire) && !achBit(player_.op.reveals.achNotified,
-                                                                    d.wire)) ++n;
+        const int wire = kAchievements[i].wire;
+        if (player_.op.reveals.achEarned.has(wire) && !player_.op.reveals.achNotified.has(wire))
+            out.add(wire);
     }
-    return n;
+    return out;
 }
 
 const AchievementDef* Game::achBanner() const {
@@ -123,7 +121,6 @@ const AchievementDef* Game::achBanner() const {
 }
 
 const EggLineDef* Game::achEggLineUnlocked(const AchievementDef& d) const {
-    if (!d.id) return nullptr;
     for (const EggLineDef* line : registry_.allEggLines())
         if (line && line->gatedBy && std::strcmp(line->gatedBy, d.id) == 0) return line;
     return nullptr;
@@ -139,49 +136,30 @@ bool Game::achBannerHeld() const {
 }
 
 void Game::dismissAchievementBanner() {
-    if (!achBanner_.showing()) return;
-    setAchBit(player_.op.reveals.achNotified, achBanner_.wire());
+    player_.op.reveals.achNotified.addAll(achBanner_.covers());
     achBanner_.clear();
     markSaveDirty();
     dirty_ = true;
 }
 
 void Game::tickAchievementBanner() {
-    // Retire the banner on screen, marking everything it spoke for as announced. Only
-    // here: a banner that was never shown is never marked, so an unlock earned during a
-    // fight waits until the player is home. A HELD banner has no deadline. It waits for
-    // dismissAchievementBanner(), so the retire below must not see it. Everything after
-    // that point is unchanged: one at a time, and only while the player is actually
-    // looking at the home screen.
-    if (achBanner_.showing() && achBanner_.expired(nowMs_) && !achBannerHeld()) {
-        if (achBanner_.count() > 1) {
-            for (int i = 0; i < kAchievementCount; ++i)
-                if (achBit(player_.op.reveals.achEarned, kAchievements[i].wire))
-                    setAchBit(player_.op.reveals.achNotified, kAchievements[i].wire);
-        } else {
-            setAchBit(player_.op.reveals.achNotified, achBanner_.wire());
-        }
-        achBanner_.clear();
-        markSaveDirty();
-        dirty_ = true;
-    }
+    // Only a banner that was shown marks anything announced, so an unlock earned during a
+    // fight waits until the player is home. A HELD one has no deadline: a press retires it.
+    if (achBanner_.expired(nowMs_) && !achBannerHeld()) dismissAchievementBanner();
     if (achBanner_.showing()) return;                     // one at a time
     // The home screen, and only the home screen: the pet face, idle, nothing modal over
     // it. Anywhere else the player is mid-task and an interrupt would be noise.
     if (face_ != Face::Pet || nav_ != Nav::Idle) return;
-    const int pending = achPendingNotify();
-    if (pending == 0) return;
+    const WireSet<kAchievementWireCap> due = achUnannounced();
     // A long burst (usually a firmware update awarding many at once) collapses into one
     // "N UNLOCKED" banner that names the first of them, so the home screen stays usable.
     // Under the threshold they are announced properly, by name, one after another.
-    for (int i = 0; i < kAchievementCount; ++i) {
-        const AchievementDef& d = kAchievements[i];
-        if (achBit(player_.op.reveals.achEarned, d.wire) && !achBit(player_.op.reveals.achNotified,
-                                                                    d.wire)) {
-            achBanner_.compose(d.wire, pending > kAchBannerBurstMax ? pending : 1);
-            break;
-        }
-    }
+    const AchievementDef* first = nullptr;
+    for (int i = 0; i < kAchievementCount && !first; ++i)
+        if (due.has(kAchievements[i].wire)) first = &kAchievements[i];
+    if (!first) return;
+    if (due.size() > kAchBannerBurstMax) achBanner_.composeBurst(first->wire, due);
+    else achBanner_.compose(first->wire);
     // Opened AFTER compose, because what the banner will say is what decides how long
     // it needs.
     achBanner_.open(beat_, Deadline::in(nowMs_, achPlateDwellMs(achBannerCopy())));

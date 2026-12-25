@@ -56,13 +56,12 @@ void test_operator_loads_spares_from_before_counts() {
 void test_operator_loads_achievements_from_the_first_mask() {
     SaveOperator s = fresh();
     s.achievementsMask = 0x80402010u;
-    CHECK(loaded(s).reveals.achEarned[0] == 0);   // the bitset is there: the mask is history
+    CHECK(loaded(s).reveals.achEarned.size() == 0);   // the bitset is there: the mask is history
     s.achievementEarned.clear();
     s.achievementNotified.clear();
     const OperatorReveals v = loaded(s).reveals;
-    CHECK(v.achEarned[0] == 0x10 && v.achEarned[1] == 0x20);
-    CHECK(v.achEarned[2] == 0x40 && v.achEarned[3] == 0x80);
-    for (const uint8_t told : v.achNotified) CHECK(told == 0);
+    CHECK(v.achEarned.size() == 4 && v.achNotified.size() == 0);
+    for (const int wire : {4, 13, 22, 31}) CHECK(v.achEarned.has(wire));
 }
 
 // --- Gate: a save from before sub-areas had flags reads a cleared area as cleared through ---
@@ -147,9 +146,7 @@ void test_operator_loads_what_the_content_still_has() {
 // --- Gate: an older build still finds what it knows how to read ---
 void test_operator_saves_what_an_older_build_reads() {
     Operator o;
-    for (uint8_t& b : o.rig.recipesOwned) b = 0;
-    o.rig.recipesOwned[0] = 0x21;
-    o.rig.recipesOwned[3] = 0x84;
+    o.rig.recipesOwned.load({0x21, 0, 0, 0x84});
     o.world.subBossUnlocked[2][4] = true;
     o.shelves.speciesDives.push_back({reg().creature("phishlet"), 31});
     const SaveOperator s = o.saved(reg(), 0);

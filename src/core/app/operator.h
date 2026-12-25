@@ -21,7 +21,7 @@
 #include "core/content/content_arcade.h"         // kArcadeMaxCabinets
 #include "core/content/content_quotes.h"         // kQuoteStateBytes
 #include "core/content/areas/area_defs.h"        // kAreaCount, kSubAreasPerArea
-#include "core/content/recipe_wire.h"            // kMergeRecipeWireBytes
+#include "core/content/recipe_wire.h"            // kMergeRecipeWireCap
 #include "core/content/story.h"                  // kStoryWireCap
 #include "core/model/cant.h"                     // SigilSet
 #include "core/model/cryptogram.h"               // CryptogramTier
@@ -29,6 +29,7 @@
 #include "core/model/loadout.h"
 #include "core/model/save.h"
 #include "core/model/wild_roster.h"              // kWildMalbeastCount
+#include "core/model/wire_set.h"
 #include "core/render/scene_id.h"
 
 namespace mal {
@@ -55,7 +56,6 @@ enum class Tip : uint8_t {
     FirstCache = 11,      // the first sealed cache or Decryptogram in the bag
 };
 inline constexpr int kTipWireCap = 32;   // bits in the persisted set
-inline constexpr int kAchBytes = kAchievementWireCap / 8;
 
 // Everything bought on the Rig Shop, and the switches over its SERVICES. A row's level
 // is its purchase count, or 0/1 for a one-time unlock; rows are indexed by RigRow.
@@ -69,7 +69,7 @@ struct RigAccount {
     // The Merge Hub's known recipes, one bit per MergeRecipe::wire, read and written only
     // through the pair below. Never bought: the Decryptogram's prize ladder is the only
     // writer. Kept beside the Hub's row because the save writes both in one section.
-    uint8_t recipesOwned[kMergeRecipeWireBytes] = {};
+    WireSet<kMergeRecipeWireCap> recipesOwned;
     bool recipeOwned(int recipeIndex) const;   // by kMergeRecipes row
     bool grantRecipe(int recipeIndex);         // true when it was not already known
 
@@ -181,21 +181,15 @@ struct OperatorReveals {
     // Indexed by AchievementDef::wire, never by table position, so the catalogue can be
     // regrouped and still load an old save. `notified` is kept apart so an update that
     // retro-awards a back catalogue announces every row instead of absorbing them.
-    uint8_t achEarned[kAchBytes] = {0};
-    uint8_t achNotified[kAchBytes] = {0};
+    WireSet<kAchievementWireCap> achEarned;
+    WireSet<kAchievementWireCap> achNotified;
     // One bit per StoryChapterDef::wire, so a chapter fires once on this device however
     // many pets walk past its beat.
-    uint8_t storyRead[kStoryWireCap / 8] = {};
-    uint8_t tipsSeen[kTipWireCap / 8] = {};      // one bit per Tip
+    WireSet<kStoryWireCap> storyRead;
+    WireSet<kTipWireCap> tipsSeen;      // one bit per Tip
 
-    bool tipSeen(Tip t) const {
-        const int w = static_cast<int>(t);
-        return w < kTipWireCap && (tipsSeen[w / 8] & (1u << (w % 8))) != 0;
-    }
-    void setTipSeen(Tip t) {
-        const int w = static_cast<int>(t);
-        if (w < kTipWireCap) tipsSeen[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
-    }
+    bool tipSeen(Tip t) const { return tipsSeen.has(static_cast<int>(t)); }
+    void setTipSeen(Tip t) { tipsSeen.add(static_cast<int>(t)); }
 
 private:
     static bool onMalbeastMask(uint16_t mask, int i) {

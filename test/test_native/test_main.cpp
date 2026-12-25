@@ -923,6 +923,20 @@ int g_failures = 0;
     RUN(test_turns_are_dealt_by_live_speed) \
     RUN(test_a_tempo_refund_is_never_a_free_turn) \
     RUN(test_auto_exploit_watches_its_own_health) \
+    RUN(test_wire_set_holds_what_it_has_room_for) \
+    RUN(test_wire_set_saves_whole_bytes) \
+    RUN(test_achievement_progress_reads_its_own_tally) \
+    RUN(test_achievement_progress_counts_the_arcade) \
+    RUN(test_achievement_progress_counts_the_ladder) \
+    RUN(test_achievement_progress_counts_species) \
+    RUN(test_achievement_progress_counts_items) \
+    RUN(test_achievement_progress_counts_the_rig) \
+    RUN(test_achievement_totals_are_what_having_everything_counts) \
+    RUN(test_achievement_plate_adds_its_bits_up) \
+    RUN(test_achievement_unlock_is_logged_and_saved) \
+    RUN(test_achievement_sweep_asks_each_row_its_own_question) \
+    RUN(test_achievement_banner_burst_starts_past_its_limit) \
+    RUN(test_achievement_burst_never_holds) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

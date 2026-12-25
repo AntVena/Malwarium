@@ -117,14 +117,13 @@ void drawAchPlate(Framebuffer& fb, const AchPlateCopy& copy, int age) {
     // compare against. Held plates open too: the instruction can wait three beats.
     const bool opening = age >= 0 && age < kAchPlateOpenBeats;
     const int open = opening ? bandH * (age + 1) / (kAchPlateOpenBeats + 1) : bandH;
-    const int drawH = open < 2 ? 2 : open;            // never thinner than its own rules
-    const int drawY = bandY + (bandH - drawH) / 2;
-    fb.fillRect(0, drawY, kActiveW, drawH, plate);
+    const int drawY = bandY + (bandH - open) / 2;
+    fb.fillRect(0, drawY, kActiveW, open, plate);
     // A 1px lid and sill: the band has to read as a plate laid over the habitat rather
     // than a hole in it, and an edge is the only cue that survives desaturation.
     fb.fillRect(0, drawY, kActiveW, 1, quiet);
-    fb.fillRect(0, drawY + drawH - 1, kActiveW, 1, quiet);
-    if (drawH < bandH) return;                        // still opening: the plate alone
+    fb.fillRect(0, drawY + open - 1, kActiveW, 1, quiet);
+    if (open < bandH) return;                        // still opening: the plate alone
 
     // Every line on this plate is content (an achievement name, an egg line, an item),
     // so none can be centred and left to run: a name wider than the canvas would be

@@ -15,17 +15,12 @@ namespace mal {
 // --- The read-set ------------------------------------------------------------
 
 bool Game::storyRead(const StoryChapterDef* chapter) const {
-    if (!chapter || chapter->wire == kStoryWireNone) return false;
-    const int w = chapter->wire;
-    if (w >= kStoryWireCap) return false;    // a wire this build's set cannot hold
-    return (player_.op.reveals.storyRead[w / 8] & (1u << (w % 8))) != 0;
+    return chapter && player_.op.reveals.storyRead.has(chapter->wire);
 }
 
 void Game::markStoryRead(const StoryChapterDef* chapter) {
-    if (!chapter || chapter->wire == kStoryWireNone) return;
-    const int w = chapter->wire;
-    if (w >= kStoryWireCap) return;
-    player_.op.reveals.storyRead[w / 8] |= static_cast<uint8_t>(1u << (w % 8));
+    if (!chapter) return;
+    player_.op.reveals.storyRead.add(chapter->wire);
     markSaveDirty();
 }
 
@@ -60,7 +55,7 @@ bool Game::fireStoryPair(int sector, StoryBeat first, StoryBeat second,
 
 void Game::openStoryChapter(const StoryChapterDef* chapter, const StoryChapterDef* next,
                             StoryThen then, int thenArea) {
-    if (!chapter) return;
+    if (!chapter || chapter->wire == kStoryWireNone) return;
     story_ = StoryRun::opened(chapter, next, then, thenArea, nowMs_);
     // Read on OPEN: re-firing a skipped chapter would make skipping impossible.
     markStoryRead(chapter);

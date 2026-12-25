@@ -1636,7 +1636,7 @@ void test_caches_listed_and_first_cache_card() {
     useItem(g, cache->id);                         // pet-side: still refused
     CHECK(g.inventory().count(cache->id) == 2);
 
-    for (uint8_t& b : g.liveOperator().reveals.tipsSeen) b = 0;
+    g.liveOperator().reveals.tipsSeen = {};
     for (Game::Tip k : {Game::Tip::CareFed, Game::Tip::CareFrag, Game::Tip::CareHappy,
                         Game::Tip::FirstError, Game::Tip::NearTheLine})
         g.markTipSeen(k);

@@ -5,6 +5,7 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 #include "core/app/achievement_goals.h"
+#include "core/content/content_backgrounds.h"
 #include "core/content/creatures/creature_lines.h"
 #include "core/content/items/item_families.h"
 #include "core/model/wild_roster.h"
@@ -199,8 +200,9 @@ void test_achievement_ladder_unlocks_and_pays() {
     CHECK(g.operatorRecord().bits == bits0 + achBitsReward("BOSS_FIRST"));
     CHECK(!g.hasAchievement("BOSS_10"));            // the next rung is still open
 
-    // Idempotent: sweeping again neither re-pays nor re-announces.
+    // Idempotent: neither a trigger site nor the sweep re-pays it.
     const int bits1 = g.operatorRecord().bits;
+    g.unlockAchievement("BOSS_FIRST");
     g.tick(t += kAchSweepIntervalMs);
     g.tick(t += kAchSweepIntervalMs);
     CHECK(g.operatorRecord().bits == bits1);
@@ -211,6 +213,58 @@ void test_achievement_ladder_unlocks_and_pays() {
     g.tick(t += kAchSweepIntervalMs);
     CHECK(g.hasAchievement("BOSS_10"));
     CHECK(g.inventory().count("sealed_cache_common") == caches0 + 1);
+}
+
+// An unlock is written to the log and owed a save. One that also pays a place says so, and
+// names only that place.
+void test_achievement_unlock_is_logged_and_saved() {
+    MemSaveStore store;
+    Game g{StartMode::Hatched, "paypup", &store};
+    const auto places = [&g] {
+        std::vector<std::string> out;
+        for (int i = 0; i < g.log().size(); ++i)
+            if (std::strncmp(g.log().at(i).text, "BG: ", 4) == 0)
+                out.push_back(g.log().at(i).text + 4);
+        return out;
+    };
+    CHECK(g.saveNow() && !g.saveSchedule().dirty());
+    g.unlockAchievement(ach::kSurvivedLockout);
+    CHECK(g.saveSchedule().dirty());
+    const std::string line = std::string("* ") +
+                             achievementById(ach::kSurvivedLockout)->displayName;
+    CHECK(line.compare(0, sizeof(LogEntry::text) - 1, g.log().at(0).text) == 0);
+    CHECK(places().empty());
+
+    const BackgroundDef* place = nullptr;
+    for (const BackgroundDef& b : kBackgrounds)
+        if (b.earnedById && std::strcmp(b.earnedById, "BOSS_25") == 0) place = &b;
+    CHECK(place != nullptr);
+    g.unlockAchievement("BOSS_25");
+    CHECK(places() == std::vector<std::string>{place->name});
+}
+
+// Two rows of one ladder can differ only in what they count, so each is asked for itself:
+// holding every Rare is not holding every Epic.
+void test_achievement_sweep_asks_each_row_its_own_question() {
+    const auto rowOf = [](ItemDef::Rarity r) -> const AchievementDef* {
+        for (int i = 0; i < kAchievementCount; ++i)
+            if (kAchievements[i].series == AchSeries::RarityCollected &&
+                kAchievements[i].param == static_cast<int>(r))
+                return &kAchievements[i];
+        return nullptr;
+    };
+    const AchievementDef* rares = rowOf(ItemDef::Rarity::Rare);
+    const AchievementDef* epics = rowOf(ItemDef::Rarity::Epic);
+    CHECK(rares && epics);
+    for (const ItemDef::Rarity held : {ItemDef::Rarity::Rare, ItemDef::Rarity::Epic}) {
+        Game g{StartMode::Hatched};
+        forEachItem([&](const ItemDef& d) {
+            if (d.rarity == held) g.inventory().add(d.id, 1);
+        });
+        g.tick(kAchSweepIntervalMs);
+        CHECK(g.hasAchievement(*rares) == (held == ItemDef::Rarity::Rare));
+        CHECK(g.hasAchievement(*epics) == (held == ItemDef::Rarity::Epic));
+    }
 }
 
 // RecipesKnown counts METHODS, not plates. The distinction is the whole reason the
@@ -356,7 +410,7 @@ void test_achievement_banner_announces_on_the_home_screen() {
     g.setSoundOut(&out);
     g.setSoundMode(SoundMode::All);
     g.unlockAchievement(ach::kSurvivedLockout);
-    CHECK(g.achPendingNotify() == 1);
+    CHECK(g.achUnannounced().size() == 1);
     CHECK(g.achBanner() == nullptr);              // not until a tick raises it
     CHECK(out.count(Sound::Achievement) == 0);
 
@@ -364,12 +418,16 @@ void test_achievement_banner_announces_on_the_home_screen() {
     CHECK(out.count(Sound::Achievement) == 1);
     const AchievementDef* shown = g.achBanner();
     CHECK(shown && std::strcmp(shown->id, ach::kSurvivedLockout) == 0);
+    CHECK(g.tick(t += 1));                        // the plate asks for a repaint
     CHECK(g.achievementBanner().count() == 1);
-    CHECK(g.achPendingNotify() == 1);             // still pending until it retires
+    CHECK(g.achUnannounced().size() == 1);             // still pending until it retires
 
     passBanner(g, t);
     CHECK(g.achBanner() == nullptr);
-    CHECK(g.achPendingNotify() == 0);             // shown, so now it counts as announced
+    CHECK(g.achievementBanner().count() == 0);
+    CHECK(g.achUnannounced().size() == 0);             // shown, so now it counts as announced
+    CHECK(g.tick(t += 1));                        // ...and so does its going
+    CHECK(!g.tick(t += 1));
 }
 
 // What the plate shows for each kind of unlock, read off the drawn frame once it is open.
@@ -462,11 +520,22 @@ void test_achievement_banner_waits_for_the_home_screen() {
     g.unlockAchievement(ach::kFlawlessRun);
     g.tick(t += kHeartbeatMs);
     CHECK(g.achBanner() == nullptr);              // held back
-    CHECK(g.achPendingNotify() == 1);
+    CHECK(g.achUnannounced().size() == 1);
     tapC(g);                 // back out to the habitat
     while (g.nav() != Game::Nav::Idle) g.tick(t += kHeartbeatMs);
     g.tick(t += kHeartbeatMs);
     CHECK(g.achBanner() != nullptr);              // ...and delivered on arrival
+
+    // The Hacker face's own home is somewhere else too.
+    passBanner(g, t);
+    g.onButton(chordAC());
+    CHECK(g.nav() == Game::Nav::Idle);
+    g.unlockAchievement(ach::kGoneRogue);
+    g.tick(t += kHeartbeatMs);
+    CHECK(g.achBanner() == nullptr);
+    g.onButton(chordAC());
+    g.tick(t += kHeartbeatMs);
+    CHECK(g.achBanner() != nullptr);
 }
 
 // A backlog too long to parade past one at a time collapses into a single summary, so a
@@ -483,11 +552,59 @@ void test_achievement_banner_collapses_a_burst() {
         g.unlockAchievement(d.id);
         ++unlocked;
     }
-    CHECK(g.achPendingNotify() > kAchBannerBurstMax);
+    CHECK(g.achUnannounced().size() > kAchBannerBurstMax);
     g.tick(t += kHeartbeatMs);
     CHECK(g.achievementBanner().count() > 1);                // one banner speaking for the lot
+    // One earned while it is up is not one of them, and is told by name straight after.
+    const AchievementDef* late = nullptr;
+    for (int i = 0; i < kAchievementCount && !late; ++i)
+        if (!g.hasAchievement(kAchievements[i])) late = &kAchievements[i];
+    CHECK(late && g.achievementBanner().count() == unlocked);
+    g.unlockAchievement(late->id);
     passBanner(g, t);
-    CHECK(g.achPendingNotify() == 0);             // and it clears the whole backlog
+    CHECK(g.achUnannounced().size() == 1 && g.achUnannounced().has(late->wire));
+    g.tick(t += kHeartbeatMs);
+    CHECK(g.achBanner() == late && g.achievementBanner().count() == 1);
+}
+
+// The most that are still told one at a time, and one more than that.
+void test_achievement_banner_burst_starts_past_its_limit() {
+    for (const int extra : {0, 1}) {
+        Game g{StartMode::Hatched};
+        uint32_t t = 0;
+        g.tick(t += kHeartbeatMs);
+        while (g.achBanner()) { passBanner(g, t); g.tick(t += kHeartbeatMs); }
+        for (int i = 0, n = 0; i < kAchievementCount && n < kAchBannerBurstMax + extra; ++i) {
+            if (g.hasAchievement(kAchievements[i])) continue;
+            g.unlockAchievement(kAchievements[i].id);
+            ++n;
+        }
+        g.tick(t += kHeartbeatMs);
+        CHECK(g.achievementBanner().count() == (extra ? kAchBannerBurstMax + 1 : 1));
+    }
+}
+
+// A burst that happens to name a new egg line is still a burst: it says how many, and it
+// goes on its own clock.
+void test_achievement_burst_never_holds() {
+    Game g{StartMode::Hatched};
+    uint32_t t = 0;
+    g.tick(t += kHeartbeatMs);
+    while (g.achBanner()) { passBanner(g, t); g.tick(t += kHeartbeatMs); }
+    const AchievementDef* egg = achievementById(ach::kHashCollision);
+    g.unlockAchievement(egg->id);
+    int after = 0;
+    for (int i = static_cast<int>(egg - kAchievements) + 1;
+         i < kAchievementCount && after < kAchBannerBurstMax; ++i) {
+        if (g.hasAchievement(kAchievements[i])) continue;
+        g.unlockAchievement(kAchievements[i].id);
+        ++after;
+    }
+    CHECK(after == kAchBannerBurstMax);
+    g.tick(t += kHeartbeatMs);
+    CHECK(g.achBanner() == egg && !g.achBannerHeld() && !g.achBannerCopy().held);
+    passBanner(g, t);
+    CHECK(g.achUnannounced().size() == 0);
 }
 
 // v40 round-trip of all four achievement fields.
@@ -681,7 +798,8 @@ void test_pedia_evolution_achievements_leave_the_sibling_locked() {
 // available does not: it is the only banner with an instruction in it (go and lay one),
 // so it waits for the player to acknowledge it, and the press that does so is spent.
 void test_new_egg_line_banner_holds_until_a_press() {
-    Game g{StartMode::Hatched};
+    MemSaveStore store;
+    Game g{StartMode::Hatched, "paypup", &store};
     uint32_t t = 0;
     g.tick(t += kHeartbeatMs);
     while (g.achBanner()) { passBanner(g, t); g.tick(t += kHeartbeatMs); }
@@ -699,14 +817,17 @@ void test_new_egg_line_banner_holds_until_a_press() {
     // Time alone does nothing to it, however much of it passes.
     for (int i = 0; i < 20; ++i) passBanner(g, t);
     CHECK(g.achBanner() != nullptr);
-    CHECK(g.achPendingNotify() == 1);             // still unannounced, still waiting
+    CHECK(g.achUnannounced().size() == 1);             // still unannounced, still waiting
+
+    CHECK(g.saveNow() && !g.saveSchedule().dirty());
 
     // The press clears it AND is spent on it: the carousel underneath must not open, or
     // the banner was dismissed by a gesture that was aimed at something else.
     g.onButton(press(Button::A));
     CHECK(g.achBanner() == nullptr);
-    CHECK(g.achPendingNotify() == 0);
+    CHECK(g.achUnannounced().size() == 0);
     CHECK(g.nav() == Game::Nav::Idle);
+    CHECK(g.saveSchedule().dirty());                   // that it was told is worth a save
     // ...and the next press is the player's own again.
     g.onButton(press(Button::A));
     CHECK(g.nav() != Game::Nav::Idle);

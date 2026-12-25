@@ -162,10 +162,7 @@ void test_achievement_sweep_keeps_its_interval() {
     g.tick(1000);
     g.liveOperator().petsRaised = 100;
     const auto earned = [&g] {
-        int n = 0;
-        for (const uint8_t b : g.operatorRecord().reveals.achEarned)
-            for (int i = 0; i < 8; ++i) n += b >> i & 1;
-        return n;
+        return g.operatorRecord().reveals.achEarned.size();
     };
     const int before = earned();
     g.tick(1000 + kAchSweepIntervalMs - 1);

@@ -480,8 +480,7 @@ void test_story_archive_opens_the_row_it_points_at() {
     CHECK(g.nav() == Game::Nav::Submenu && g.explScreen().row() == explCatRow(ExplCat::Chapters));
 
     // A factory reset shortens the list under the cursor it left behind.
-    std::memset(g.liveOperator().reveals.storyRead, 0,
-                sizeof(g.liveOperator().reveals.storyRead));
+    g.liveOperator().reveals.storyRead = {};
     g.markStoryRead(read[0].chapter);
     tapB(g);
     CHECK(pointsAt(0));

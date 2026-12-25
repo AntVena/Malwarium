@@ -98,9 +98,9 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
     s.rigServicesAsk = rig.servicesAsk;
     // The whole recipe set goes out as the v51 bitset, and its first four bytes also as
     // the v31 u32, which is all a reader older than the bitset can hold.
-    s.recipeOwned.assign(rig.recipesOwned, rig.recipesOwned + kMergeRecipeWireBytes);
+    s.recipeOwned = rig.recipesOwned.saved();
     for (int i = 0; i < 4; ++i)
-        s.recipesUnlocked |= static_cast<uint32_t>(rig.recipesOwned[i]) << (i * 8);
+        s.recipesUnlocked |= static_cast<uint32_t>(s.recipeOwned[i]) << (i * 8);
 
     s.seenCreatures.reserve(reveals.seenCreatures.size());
     for (const CreatureDef* c : reveals.seenCreatures)
@@ -109,10 +109,10 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
     s.malbeastDefeated = reveals.malbeastDefeatedMask;
     // The bitsets go out at their full in-memory width, so a catalogue that grows into
     // spare capacity needs no save change.
-    s.achievementEarned.assign(reveals.achEarned, reveals.achEarned + kAchBytes);
-    s.achievementNotified.assign(reveals.achNotified, reveals.achNotified + kAchBytes);
-    s.storyRead.assign(reveals.storyRead, reveals.storyRead + sizeof(reveals.storyRead));
-    s.tipsSeen.assign(reveals.tipsSeen, reveals.tipsSeen + sizeof(reveals.tipsSeen));
+    s.achievementEarned = reveals.achEarned.saved();
+    s.achievementNotified = reveals.achNotified.saved();
+    s.storyRead = reveals.storyRead.saved();
+    s.tipsSeen = reveals.tipsSeen.saved();
 
     s.bossWins = tallies.bossWins;
     s.stackerWins = tallies.stackerWins;
@@ -241,7 +241,7 @@ RigAccount loadedRig(const SaveOperator& s) {
     r.servicesAsk = s.rigServicesAsk;
     // The bitset is authoritative: save.cpp seeds it from the v31 u32 for a blob older
     // than v51, so this reads one field however old the save is.
-    loadBits(r.recipesOwned, s.recipeOwned);
+    r.recipesOwned.load(s.recipeOwned);
     return r;
 }
 
@@ -257,16 +257,16 @@ OperatorReveals loadedReveals(const SaveOperator& s, const ContentRegistry& reg)
         }
     v.malbeastSeenMask = s.malbeastSeen;
     v.malbeastDefeatedMask = s.malbeastDefeated;
-    loadBits(v.achEarned, s.achievementEarned);
-    loadBits(v.achNotified, s.achievementNotified);
+    v.achEarned.load(s.achievementEarned);
+    v.achNotified.load(s.achievementNotified);
     if (s.achievementEarned.empty() && s.achievementsMask != 0) {
         // Pre-v40: the legacy u32, whose bit i is wire number i. `notified` stays clear,
         // so an upgraded device announces everything it has earned.
-        for (int i = 0; i < 4 && i < kAchBytes; ++i)
-            v.achEarned[i] = static_cast<uint8_t>((s.achievementsMask >> (8 * i)) & 0xFF);
+        for (int wire = 0; wire < 32; ++wire)
+            if (s.achievementsMask & (1u << wire)) v.achEarned.add(wire);
     }
-    loadBits(v.storyRead, s.storyRead);
-    loadBits(v.tipsSeen, s.tipsSeen);
+    v.storyRead.load(s.storyRead);
+    v.tipsSeen.load(s.tipsSeen);
     // A v66+ save always writes the tips at full width, so an empty set is an older
     // device already in use: its operator has opened the menu, played the Ransomware
     // hatch every device starts on, cared for a pet and walked it. A line it has never

@@ -1274,7 +1274,7 @@ public:
     void noteMirrorMatch(const char* opponentCreatureId);
     bool hasAchievement(const char* id) const;
     bool hasAchievement(const AchievementDef& d) const {
-        return achBit(player_.op.reveals.achEarned, d.wire);
+        return player_.op.reveals.achEarned.has(d.wire);
     }
     // The player's live progress toward `d` (the numerator of its ladder). Paired with
     // achievementGoal(d) (app/achievement_goals.h), which owns the denominator.
@@ -1300,12 +1300,12 @@ public:
     // What the banner on screen says (core/ui/achievement_plate.h). Both the draw and the dwell
     // read it: how long an announcement has to stay up is a question about its copy.
     AchPlateCopy achBannerCopy() const;
-    // Clear a held banner (marking it announced). Any button does this on the home
-    // screen, and the press is spent doing it.
+    // Take the banner down and mark what it spoke for announced, and nothing earned since:
+    // that has a banner of its own coming. On its deadline, or for a held one on any
+    // button, the press being spent doing it.
     void dismissAchievementBanner();
-    // Earned-but-not-yet-announced rows still waiting. Tests read it; so does the burst
-    // check that decides between a named banner and a summary.
-    int achPendingNotify() const;
+    // The rows earned but not yet announced, by wire: what the next banner speaks for.
+    WireSet<kAchievementWireCap> achUnannounced() const;
     // A creature FACED IN COMBAT but never raised. Seeing is a fight, not a
     // glimpse: nothing a menu, hint or cinematic shows counts. Today the only
     // combatant resolved from a real species is a duel opponent (startPvpBattle):
@@ -2518,13 +2518,6 @@ private:
 
     // --- Achievements (game_achievements.cpp) -----------------------------------------------
     // The earned and notified bitsets are the Operator's (OperatorReveals).
-    bool achBit(const uint8_t* bits, int wire) const {
-        return wire >= 0 && wire < kAchievementWireCap &&
-               (bits[wire / 8] & (1u << (wire % 8))) != 0;
-    }
-    static void setAchBit(uint8_t* bits, int wire) {
-        if (wire >= 0 && wire < kAchievementWireCap) bits[wire / 8] |= 1u << (wire % 8);
-    }
     // Compare every unearned countable row against its goal and unlock what has landed.
     // Cheap by construction (an earned row is skipped before its progress is resolved,
     // and adjacent rungs of one ladder share a memoised progress value), but still rate-

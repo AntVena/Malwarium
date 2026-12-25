@@ -32,7 +32,7 @@ void setVitals(Session& session) {
     // "tipcard" forgets every first-run tip and reaches for the menu, which opens the CARE
     // card for the first need the vitals above put out of their OK zone (pair with crit).
     if (session.on("tipcard")) {
-        for (uint8_t& b : game.liveOperator().reveals.tipsSeen) b = 0;
+        game.liveOperator().reveals.tipsSeen = {};
         session.tap(Button::A);
     }
     // "dying" puts the pet at 5/5 errors, so the habitat shows its FAILING countdown.

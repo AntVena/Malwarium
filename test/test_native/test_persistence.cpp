@@ -719,12 +719,12 @@ void test_save_operator_loads_from_a_v75_blob() {
     CHECK(o.rig.level[kRigRowAutoDiveGear] == 1);
     CHECK(o.rig.serviceOwned(kRigRowAutoBackup) && !o.rig.featureActive(kRigRowAutoBackup));
     CHECK(o.rig.serviceMode(kRigRowAutoDiveGear) == ServiceMode::Ask);
-    CHECK(o.rig.recipesOwned[0] == 0x05 && o.rig.recipesOwned[4] == 0x80);
+    CHECK(o.rig.recipesOwned.saved()[0] == 0x05 && o.rig.recipesOwned.saved()[4] == 0x80);
     CHECK(o.reveals.seenCreatures.size() == 2);
     CHECK(o.reveals.malbeastSeenMask == 0x0F0F && o.reveals.malbeastDefeatedMask == 0x0101);
-    CHECK(o.reveals.achEarned[0] == 0x03 && o.reveals.achEarned[2] == 0x10);
-    CHECK(o.reveals.achNotified[0] == 0x01 && o.reveals.storyRead[0] == 0x07);
-    CHECK(o.reveals.tipsSeen[0] == 0x11 && o.reveals.tipsSeen[1] == 0x01);
+    CHECK(o.reveals.achEarned.saved()[0] == 0x03 && o.reveals.achEarned.saved()[2] == 0x10);
+    CHECK(o.reveals.achNotified.saved()[0] == 0x01 && o.reveals.storyRead.saved()[0] == 0x07);
+    CHECK(o.reveals.tipsSeen.saved()[0] == 0x11 && o.reveals.tipsSeen.saved()[1] == 0x01);
     CHECK(o.tallies.bossWins == 21 && o.tallies.stackerWins == 8);
     CHECK(o.tallies.tourneyWins == 2 && o.tallies.pvpWins == 5 && o.tallies.mergesCooked == 12);
     const int stacker = arcadeGameIndexById("stacker");
@@ -863,15 +863,15 @@ void test_every_operator_field_is_saved() {
         {"spare mods", [](Operator& o, R r) { o.modPool.grant(r.modByWire(1)->id, 1); }},
         {"services off", [](Operator& o, R) { o.rig.servicesOff = 1u << kRigRowContinuousBackup; }},
         {"services asking", [](Operator& o, R) { o.rig.servicesAsk = 1u << kRigRowAutoDiveGear; }},
-        {"recipes", [](Operator& o, R) { o.rig.recipesOwned[1] = 0x42; }},
+        {"recipes", [](Operator& o, R) { o.rig.recipesOwned.load({0, 0x42}); }},
         {"creatures seen",
          [](Operator& o, R r) { o.reveals.seenCreatures.push_back(r.creature("kalico")); }},
         {"malbeasts seen", [](Operator& o, R) { o.reveals.malbeastSeenMask = 0x30; }},
         {"malbeasts beaten", [](Operator& o, R) { o.reveals.malbeastDefeatedMask = 0x10; }},
-        {"achievements", [](Operator& o, R) { o.reveals.achEarned[1] = 0x81; }},
-        {"achievements told", [](Operator& o, R) { o.reveals.achNotified[1] = 0x01; }},
-        {"story", [](Operator& o, R) { o.reveals.storyRead[0] = 0x03; }},
-        {"tips", [](Operator& o, R) { o.reveals.tipsSeen[1] = 0x02; }},
+        {"achievements", [](Operator& o, R) { o.reveals.achEarned.load({0, 0x81}); }},
+        {"achievements told", [](Operator& o, R) { o.reveals.achNotified.load({0, 0x01}); }},
+        {"story", [](Operator& o, R) { o.reveals.storyRead.load({0x03}); }},
+        {"tips", [](Operator& o, R) { o.reveals.tipsSeen.load({0, 0x02}); }},
         {"boss wins", [](Operator& o, R) { o.tallies.bossWins = 6; }},
         {"Stacker wins", [](Operator& o, R) { o.tallies.stackerWins = 6; }},
         {"bracket wins", [](Operator& o, R) { o.tallies.tourneyWins = 6; }},

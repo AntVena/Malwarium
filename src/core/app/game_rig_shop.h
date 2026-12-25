@@ -13,7 +13,6 @@
 #include <cstring>
 
 #include "core/app/rig_upgrade.h"
-#include "core/content/recipe_wire.h"   // kMergeRecipeWireBytes: sizes RigAccount::recipesOwned
 #include "tunables.h"
 
 namespace mal {

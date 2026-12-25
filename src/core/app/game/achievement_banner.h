@@ -6,7 +6,9 @@
 
 #include <cstdint>
 
+#include "core/content/content_achievements.h"   // kAchievementWireCap
 #include "core/deadline.h"
+#include "core/model/wire_set.h"
 
 namespace mal {
 
@@ -18,30 +20,35 @@ public:
     // How many unlocks it speaks for: 1 is the named row; more is a burst too long to
     // parade one at a time (a firmware update that retro-awards a back catalogue),
     // collapsed into one "N UNLOCKED" banner that still names `wire`.
-    int count() const { return count_; }
+    int count() const { return covers_.size(); }
+    // The rows themselves, by wire: what is announced once it has been up.
+    const WireSet<kAchievementWireCap>& covers() const { return covers_; }
     // The beat it arrived on: drives the wipe-open, and starts its marquee at the head
     // of the line rather than wherever the free-running beat happens to be.
     int openBeat() const { return openBeat_; }
-    bool expired(uint32_t nowMs) const { return !dwell_.pending(nowMs); }
+    bool expired(uint32_t nowMs) const { return showing() && !dwell_.pending(nowMs); }
 
     // What it will say. The dwell is set after, by open(), because the composed copy
     // decides how long it needs.
-    void compose(int wire, int count) {
+    void compose(int wire) {
+        WireSet<kAchievementWireCap> only;
+        only.add(wire);
+        composeBurst(wire, only);
+    }
+    // One banner for all of `rows`, naming `wire`.
+    void composeBurst(int wire, const WireSet<kAchievementWireCap>& rows) {
         wire_ = wire;
-        count_ = count;
+        covers_ = rows;
     }
     void open(int beat, Deadline dwell) {
         openBeat_ = beat;
         dwell_ = dwell;
     }
-    void clear() {
-        wire_ = -1;
-        count_ = 0;
-    }
+    void clear() { *this = {}; }
 
 private:
     int wire_ = -1;
-    int count_ = 0;
+    WireSet<kAchievementWireCap> covers_;
     Deadline dwell_;
     int openBeat_ = 0;
 };

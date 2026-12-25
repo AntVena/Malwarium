@@ -26,16 +26,14 @@ bool RigAccount::toggleService(int row) {
 
 bool RigAccount::recipeOwned(int recipeIndex) const {
     if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
-    const int wire = kMergeRecipes[recipeIndex].wire;
-    if (wire < 0 || wire >= kMergeRecipeWireCap) return false;
-    return (recipesOwned[wire / 8] & (1u << (wire % 8))) != 0;
+    return recipesOwned.has(kMergeRecipes[recipeIndex].wire);
 }
 
 bool RigAccount::grantRecipe(int recipeIndex) {
     if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
     const int wire = kMergeRecipes[recipeIndex].wire;
     if (wire < 0 || wire >= kMergeRecipeWireCap || recipeOwned(recipeIndex)) return false;
-    recipesOwned[wire / 8] |= static_cast<uint8_t>(1u << (wire % 8));
+    recipesOwned.add(wire);
     return true;
 }
 
