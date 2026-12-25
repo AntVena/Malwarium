@@ -528,7 +528,7 @@ void reportUpdateSource() {
     netUpdate.begin(game);
     {
         static UpdateSource src;
-        char manifestUrl[UpdateSource::kUrlCap];
+        char manifestUrl[kUpdateUrlCap];
         // Tell the engine whether a check is even possible. Like setNetProvisioned
         // this is a bare bool (the URL stays device-tier), and it is what the
         // UPDATES screen reads to name the missing piece instead of offering a

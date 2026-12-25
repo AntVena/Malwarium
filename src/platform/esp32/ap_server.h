@@ -28,9 +28,10 @@
 // is not a thing anyone should be asked to do. A phone joins this AP, the captive-
 // portal DNS lands it on /setup, it picks a network from a live scan and types the
 // passphrase on a real keyboard, and net_credentials.h stores it. The page is
-// INLINE, not part of the SD /web bundle: provisioning has to work on a device with
-// no card in it. RE-provisioning self-presents the same way: see handleProbe for
-// what tells a device that has moved house apart from one that is simply offline.
+// built in (core/app/device_pages.h), not part of the SD /web bundle:
+// provisioning has to work on a device with no card in it. RE-provisioning
+// self-presents the same way: see handleProbe for what tells a device that has moved
+// house apart from one that is simply offline.
 //
 // Storing credentials deliberately does NOT connect. The phone submitting the form
 // is attached to THIS AP, and joining a home network tears the AP down, so the
@@ -48,6 +49,7 @@
 #include <cstdio>
 
 #include "config.h"
+#include "core/app/device_pages.h"
 #include "core/app/game.h"
 #include "core/app/pedia_requests.h"
 #include "core/app/pedia_state.h"
@@ -258,7 +260,7 @@ private:
     void handleApiTag() {
         const std::string tag = jsonStringField(server_.arg("plain").c_str(), "tag");
         if (!game_->setHackerTag(tag.c_str())) {
-            server_.send(400, "text/plain", "invalid tag");
+            server_.send(400, "text/plain", "letters, numbers and _ only");
             return;
         }
         server_.send(200, "text/plain", "ok");
@@ -284,14 +286,16 @@ private:
         const String url = server_.arg("url");
         if (url.length() == 0) {
             source_.clear();
+        } else if (const char* problem = updateUrlProblem(url.c_str())) {
+            server_.send(400, "text/plain", problem);
+            return;
         } else if (!source_.store(url.c_str())) {
-            server_.send(400, "text/plain",
-                         "needs a full http:// or https:// address");
+            server_.send(500, "text/plain", "could not save");
             return;
         }
         // Re-resolve rather than echoing what was posted: a cleared override
         // reports the compiled default, which is what the field should now show.
-        char resolved[UpdateSource::kUrlCap];
+        char resolved[kUpdateUrlCap];
         if (!source_.url(resolved, sizeof(resolved))) resolved[0] = '\0';
         game_->setUpdateManifestUrl(resolved);
         Serial.printf("[upd] source set to %s\n", resolved[0] ? resolved : "(none)");
@@ -396,171 +400,30 @@ private:
         server_.send(200, "text/plain", "saved");
     }
 
-    // The setup page. Inline and self-contained (no SD, no external assets) because
-    // provisioning must work on a card-less device, and because this is the page a
-    // non-technical person meets first, so it stays one screen: pick, type, save.
     void handleSetupPage() {
-        String p;
-        p.reserve(4300);
-        p += F("<!DOCTYPE html><html><head><meta charset='utf-8'>"
-               "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-               "<title>Malwarium :: SETUP</title><style>"
-               "body{background:#0a0f0a;color:#39ff14;font-family:monospace;margin:0;"
-               "padding:1.5rem;line-height:1.6}.wrap{max-width:30rem;margin:0 auto}"
-               "h1{font-size:1.2rem;letter-spacing:.2em;border-bottom:1px solid #1e5c1e;"
-               "padding-bottom:.5rem}label{display:block;margin:1rem 0 .3rem;"
-               "font-size:.8rem;letter-spacing:.15em;color:#1e8c1e}"
-               "select,input,button{width:100%;box-sizing:border-box;padding:.7rem;"
-               "font-family:monospace;font-size:1rem;background:#0f1a0f;color:#39ff14;"
-               "border:1px solid #1e5c1e;border-radius:2px}"
-               "button{margin-top:1.2rem;background:#1e5c1e;cursor:pointer}"
-               "#msg{margin-top:1rem;min-height:1.6em}"
-               ".hint{color:#1e5c1e;font-size:.75rem;margin-top:1.5rem}"
-               "</style></head><body><div class='wrap'>"
-               "<h1>MALWARIUM // SETUP</h1>"
-               "<p>Pick your home Wi-Fi and enter its password. "
-               "The habitat only uses it to check for updates.</p>"
-               "<label for='ssid'>NETWORK</label>"
-               "<select id='ssid'><option value=''>scanning...</option></select>"
-               "<label for='pass'>PASSWORD</label>"
-               "<input id='pass' type='password' autocomplete='off'>"
-               "<button id='go'>SAVE NETWORK</button>"
-               "<div id='msg'></div>"
-               // The HackerTag rides along for the same reason the passphrase does:
-               // the on-device editor cycles one character at a time with a single
-               // button, and there is a keyboard right here. Its own field and its own
-               // button, so neither save depends on the other.
-               "<label for='tag'>HACKERTAG (A-Z 0-9 _)</label>"
-               "<input id='tag' maxlength='12' autocomplete='off'>"
-               "<button id='gotag'>SAVE HACKERTAG</button>"
-               "<div id='tagmsg'></div>");
 #if UPDATE_ENABLED
-        // Where this device looks for updates. The 'Pedia's DEVICE SETTINGS page
-        // edits the same thing through the same endpoint, but a CARD-LESS device
-        // has no 'Pedia, and the compiled-in default lives in a firmware image
-        // that only changes via the mechanism it points at, so without a field
-        // here such a device could never be told that its publish host moved.
-        // This is the card-less half of the recovery path, not a convenience.
-        {
-            char resolved[UpdateSource::kUrlCap];
-            if (!source_.url(resolved, sizeof(resolved))) resolved[0] = '\0';
-            p += F("<label for='url'>UPDATE SOURCE</label>"
-                   "<input id='url' type='url' maxlength='159' autocomplete='off' "
-                   "spellcheck='false' placeholder='");
-            p += resolved[0] ? htmlEscape(resolved).c_str() : "https://.../manifest.json";
-            p += F("'><button id='gourl'>SAVE UPDATE SOURCE</button>"
-                   "<div id='urlmsg'></div>"
-                   "<div class='hint'>Full http:// or https:// address. Leave it empty "
-                   "and save to go back to the built-in one.</div>");
-        }
+        // A card-less device has no 'Pedia to change its update source from, so this field
+        // is its half of the recovery path handleUpdateSourcePost is.
+        char resolved[kUpdateUrlCap];
+        source_.url(resolved, sizeof(resolved));
+        server_.send(200, "text/html", setupPage(resolved).c_str());
+#else
+        server_.send(200, "text/html", setupPage(nullptr).c_str());
 #endif
-        p += F("<div class='hint'>Saving does not connect. Finish here, then run "
-               "CHECK NOW on the habitat's UPDATES screen.</div>"
-               "</div><script>"
-               // Poll the async scan until it reports done, then fill the picker.
-               "var sel=document.getElementById('ssid');"
-               "function scan(){fetch('/api/networks').then(function(r){return r.json()})"
-               ".then(function(d){if(d.scanning){setTimeout(scan,1200);return}"
-               "sel.innerHTML='';if(!d.networks.length){"
-               "sel.innerHTML='<option value=\"\">no networks found</option>';return}"
-               "d.networks.forEach(function(n){var o=document.createElement('option');"
-               "o.value=n.ssid;o.dataset.open=n.open?1:'';"
-               "o.textContent=n.ssid+' ('+n.rssi+'dBm)'+(n.open?' open':'');"
-               "sel.appendChild(o)})}).catch(function(){setTimeout(scan,2000)})}scan();"
-               "document.getElementById('go').onclick=function(){"
-               "var s=sel.value,m=document.getElementById('msg');"
-               "if(!s){m.textContent='Pick a network first.';return}"
-               "if(!document.getElementById('pass').value&&"
-               "!sel.options[sel.selectedIndex].dataset.open){"
-               "m.textContent='That network needs its password.';return}"
-               "m.textContent='Saving...';"
-               "fetch('/api/wifi',{method:'POST',"
-               "headers:{'Content-Type':'application/x-www-form-urlencoded'},"
-               "body:'ssid='+encodeURIComponent(s)+'&pass='+"
-               "encodeURIComponent(document.getElementById('pass').value)})"
-               ".then(function(r){if(r.ok){document.getElementById('pass').value='';"
-               "m.textContent='Saved. You can close this page.';return}"
-               "return r.text().then(function(why){m.textContent='Not saved: '+why+'.'})})"
-               ".catch(function(){m.textContent='Could not reach the habitat.'})};"
-               // The tag reuses the 'Pedia's existing rename endpoint. Upper-cased
-               // client-side so the habitat's own A-Z0-9_ rule doesn't reject a
-               // perfectly reasonable thing to type on a phone.
-               "document.getElementById('gotag').onclick=function(){"
-               "var t=document.getElementById('tag').value.toUpperCase(),"
-               "m=document.getElementById('tagmsg');"
-               "if(!t){m.textContent='Type a tag first.';return}"
-               "fetch('/api/tag',{method:'POST',"
-               "body:JSON.stringify({tag:t})})"
-               ".then(function(r){m.textContent=r.ok?'Tag set to '+t"
-               ":'Letters, numbers and _ only.'})"
-               ".catch(function(){m.textContent='Could not reach the habitat.'})};");
-#if UPDATE_ENABLED
-        // Form-encoded like /api/wifi, and for the same reason: this is arbitrary
-        // pasted text, and the WebServer's own arg() parsing decodes percent-escapes
-        // where the hand-rolled JSON reader does not. An EMPTY submit is legitimate
-        // (it clears the override), so unlike the tag there is no "type something
-        // first" guard. The device answers with what it RESOLVED to, which is what
-        // the field should now advertise: after a clear, that is the built-in address.
-        p += F("document.getElementById('gourl').onclick=function(){"
-               "var i=document.getElementById('url'),v=i.value.trim(),"
-               "m=document.getElementById('urlmsg');"
-               "if(v&&!/^https?:\\/\\/\\S+$/i.test(v)){"
-               "m.textContent='Needs a full http:// or https:// address.';return}"
-               "m.textContent='Saving...';"
-               "fetch('/api/update-source',{method:'POST',"
-               "headers:{'Content-Type':'application/x-www-form-urlencoded'},"
-               "body:'url='+encodeURIComponent(v)})"
-               ".then(function(r){if(!r.ok)throw 0;return r.text()})"
-               ".then(function(u){i.value='';"
-               "i.placeholder=u||'https://.../manifest.json';"
-               "m.textContent=u?'Now checking '+u:'Cleared - this build has no "
-               "built-in address.'})"
-               ".catch(function(){m.textContent='Could not save - check the address.'})};");
-#endif
-        p += F("</script></body></html>");
-        server_.send(200, "text/html", p);
     }
 #endif  // STA_ENABLED
 
-    // Build + serve the landing page from LIVE engine state, so a reload always
-    // reflects the current pet/tag. Deliberately tiny: a terminal-styled identity
-    // card (HackerTag + current pet species). This is only the SD-absent /
-    // missing-bundle FALLBACK: the real 'Pedia is the static /web bundle above.
+    // The SD-absent fallback, built from live state so a reload shows the current pet.
     void handleRoot() {
         const CreatureDef* pet = game_->pet();
-        const char* species = pet ? pet->displayName : "UNHATCHED EGG";
-
-        // Terminal green-on-black: a dark CRT-wiki look matching the 'Pedia's
-        // hacker theme. No external assets: inline CSS only.
-        String p;
-        p.reserve(1200);
-        p += F("<!DOCTYPE html><html><head><meta charset='utf-8'>"
-               "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-               "<title>Malwarium :: PEDIA</title><style>"
-               "body{background:#0a0f0a;color:#39ff14;font-family:monospace;"
-               "margin:0;padding:2rem;line-height:1.6}"
-               ".wrap{max-width:34rem;margin:0 auto}"
-               "h1{font-size:1.4rem;letter-spacing:.2em;border-bottom:1px solid #1e5c1e;"
-               "padding-bottom:.5rem}"
-               ".row{margin:1.2rem 0}.k{color:#1e8c1e;font-size:.8rem;letter-spacing:.15em}"
-               ".v{font-size:1.5rem}.hint{color:#1e5c1e;font-size:.75rem;margin-top:2rem}"
-               "</style></head><body><div class='wrap'>"
-               "<h1>MALWARIUM // PEDIA</h1>"
-               "<div class='row'><div class='k'>HACKERTAG</div><div class='v'>");
-        p += htmlEscape(game_->operatorRecord().hackerTag).c_str();
-        p += F("</div></div><div class='row'><div class='k'>CURRENT SPECIMEN</div>"
-               "<div class='v'>");
-        p += htmlEscape(species).c_str();
-        p += F("</div></div>");
 #if STA_ENABLED
-        // The one link worth having here: without an SD card this page is the entire
-        // site, and provisioning must still be reachable.
-        p += F("<div class='hint'><a style='color:#39ff14' href='/setup'>"
-               "SET UP HOME NETWORK</a></div>");
+        const char* setup = "/setup";
+#else
+        const char* setup = nullptr;
 #endif
-        p += F("<div class='hint'>containment habitat online &middot; more soon</div>"
-               "</div></body></html>");
-        server_.send(200, "text/html", p);
+        server_.send(200, "text/html",
+                     landingPage(game_->operatorRecord().hackerTag,
+                                 pet ? pet->displayName : nullptr, setup).c_str());
     }
 
     bool up_ = false;

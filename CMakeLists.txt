@@ -104,6 +104,10 @@ target_link_libraries(check_manifest PRIVATE malcore)
 add_executable(dump_pedia_state tools/dump_pedia_state.cpp)
 target_link_libraries(dump_pedia_state PRIVATE malcore)
 
+# The pages built into the firmware, for tools/check_device_pages.py.
+add_executable(dump_device_pages tools/dump_device_pages.cpp)
+target_link_libraries(dump_device_pages PRIVATE malcore)
+
 # Every sheet as the engine reads it back, for tools/check_atlas.py. It compiles the atlas
 # itself, under the address sanitizer: the packers owe each array a pad byte the reader's
 # two-byte window runs into, and a read past the end answers with the right picture anyway.

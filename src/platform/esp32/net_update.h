@@ -167,7 +167,7 @@ private:
     // success; anything else says which step gave up. An empty list is a publish host with
     // nothing on it, which is an answer and so a success.
     UpdateFail readManifest(UpdateManifest& man) {
-        char url[UpdateSource::kUrlCap];
+        char url[kUpdateUrlCap];
         if (!source_.url(url, sizeof(url))) {
             Serial.println("[upd] no manifest source");
             return UpdateFail::NoSource;

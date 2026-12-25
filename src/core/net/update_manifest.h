@@ -29,6 +29,7 @@
 #include <cstdint>
 
 #include "core/device/update_status.h"
+#include "core/net/update_source.h"   // kUpdateUrlCap
 
 namespace mal {
 
@@ -38,7 +39,7 @@ struct UpdateArtifact {
     char id[16] = {0};        // "firmware" | "web": what the row IS
     char version[16] = {0};   // display string ("0.4.2"), shown in the prompt
     uint32_t code = 0;        // packed monotonic int; THIS is what gets compared
-    char url[160] = {0};      // absolute, so moving hosts is a manifest edit
+    char url[kUpdateUrlCap] = {0};   // absolute, so moving hosts is a manifest edit
     uint32_t size = 0;        // bytes, so the device can refuse before it starts
     uint8_t sha256[32] = {0}; // integrity of the download (see the banner)
 };

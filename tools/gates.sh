@@ -98,6 +98,7 @@ fi
 
 run "pedia freshness" make pedia-check || exit 1
 run "pedia page" python3 tools/check_pedia_page.py || exit 1
+run "device pages" python3 tools/check_device_pages.py || exit 1
 echo "pedia   ok"
 
 run "card staging" tools/test_provision.sh || exit 1

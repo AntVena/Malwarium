@@ -4,6 +4,8 @@
 // test_main.cpp for the roster that runs these. A save-vNN gate sits with the
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
+#include "core/app/device_pages.h"
+#include "core/net/update_source.h"
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"
 #include "core/model/wild_roster.h"
@@ -630,4 +632,42 @@ void test_setup_requests_read_and_answer() {
     CHECK(htmlEscape("<a href='x'>&\"") == "&lt;a href=&#39;x&#39;&gt;&amp;&quot;");
     CHECK(setupWanted(false, NetState::Idle) && setupWanted(true, NetState::Failed));
     CHECK(!setupWanted(true, NetState::Idle) && !setupWanted(true, NetState::Online));
+}
+
+// The pages built into the firmware: a form takes no more than the device will, a name typed
+// or heard can't become markup, and a board without a part isn't offered it.
+void test_device_pages_offer_what_the_board_has() {
+    const auto has = [](const std::string& page, const std::string& part) {
+        return page.find(part) != std::string::npos;
+    };
+    const auto takes = [&](const std::string& page, const char* id, size_t most) {
+        const size_t at = page.find(std::string("<input id='") + id + "'");
+        CHECK(at != std::string::npos);
+        return has(page.substr(at, page.find('>', at) - at),
+                   "maxlength='" + std::to_string(most) + "'");
+    };
+    const std::string full = setupPage("https://box.local/<b>");
+    CHECK(takes(full, "pass", kPassphraseMax) && takes(full, "tag", kHackerTagMax));
+    CHECK(takes(full, "url", kUpdateUrlCap - 1));
+    CHECK(has(full, "placeholder='https://box.local/&lt;b&gt;'"));
+    CHECK(has(setupPage(""), "placeholder='https://.../manifest.json'"));
+    const std::string fixed = setupPage(nullptr);
+    CHECK(has(fixed, "id='ssid'") && !has(fixed, "id='url'") && !has(fixed, "gourl"));
+
+    const std::string card = landingPage("L33T", "<PAYPUP>", "/setup");
+    CHECK(has(card, "L33T") && has(card, "&lt;PAYPUP&gt;") && has(card, "href='/setup'"));
+    const std::string bare = landingPage("L33T", nullptr, nullptr);
+    CHECK(has(bare, "UNHATCHED EGG") && !has(bare, "href"));
+}
+
+// What the update source field may store: anything else would shadow a working address.
+void test_update_source_takes_only_an_address_it_can_fetch() {
+    const std::string stem = "http://a/";
+    const auto ok = [](const std::string& url) { return updateUrlProblem(url.c_str()) == nullptr; };
+    CHECK(ok("https://box.local:8000/dist/manifest.json") && ok(stem));
+    CHECK(ok(stem + std::string(kUpdateUrlCap - 1 - stem.size(), 'x')));
+    CHECK(!ok(stem + std::string(kUpdateUrlCap - stem.size(), 'x')));
+    for (const char* bad : {"", "box.local", "ftp://a/", "HTTPS://a/", "http://a/b c",
+                            "https://a/\n"})
+        CHECK(!ok(bad));
 }

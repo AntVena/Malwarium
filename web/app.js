@@ -816,7 +816,7 @@
       var input = document.getElementById('urlinput');
       var msg = document.getElementById('urlmsg');
       var v = input.value.trim();
-      if (v !== '' && !/^https?:\/\/\S+$/i.test(v)) {
+      if (v !== '' && !/^https?:\/\/\S+$/.test(v)) {
         msg.className = 'formmsg deny';
         msg.textContent = '>> DENIED: needs a full http:// or https:// address.';
         return;
@@ -906,12 +906,13 @@
       e.preventDefault();
       var pass = document.getElementById('netpass');
       var ssid = sel.value;
+      var open = ssid && sel.options[sel.selectedIndex].getAttribute('data-open');
       if (!ssid) {
         msg.className = 'formmsg deny';
         msg.textContent = '>> DENIED: pick a network first.';
         return;
       }
-      if (!pass.value && !sel.options[sel.selectedIndex].getAttribute('data-open')) {
+      if (!pass.value && !open) {
         msg.className = 'formmsg deny';
         msg.textContent = '>> DENIED: ' + ssid + ' needs its password.';
         return;
@@ -921,7 +922,8 @@
       fetch('/api/wifi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'ssid=' + encodeURIComponent(ssid) + '&pass=' + encodeURIComponent(pass.value)
+        body: 'ssid=' + encodeURIComponent(ssid) +
+          '&pass=' + encodeURIComponent(open ? '' : pass.value)
       }).then(function (r) {
         if (!r.ok) return r.text().then(function (why) { throw why; });
         pass.value = '';

@@ -14,6 +14,7 @@
 
 #include "core/device/net_status.h"
 #include "core/device/update_status.h"
+#include "core/net/update_source.h"
 
 namespace mal {
 
@@ -143,10 +144,7 @@ private:
     }
 
     bool sourceKnown_ = false;
-    // Sized to match UpdateSource::kUrlCap and UpdateArtifact::url: the manifest's
-    // address and the addresses inside it come off the same host, so a URL one can hold
-    // and another can't would be a trap.
-    char manifestUrl_[160] = {0};
+    char manifestUrl_[kUpdateUrlCap] = {0};
     bool live_ = false;
     UpdateTarget target_ = UpdateTarget::None;
     UpdateStatus status_;

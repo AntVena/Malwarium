@@ -1,9 +1,19 @@
-// update_source.h: what the address this device checks for updates says about its host.
+// update_source.h: the address this device checks for updates: what may be one, and what it
+// says about its host.
 #pragma once
 
 #include <cstddef>
 
 namespace mal {
+
+// Room for a manifest's address, and for the addresses inside it: they come off the same
+// host, so a URL one of them can hold and the other can't would be a trap.
+constexpr size_t kUpdateUrlCap = 160;
+
+// Why this can't be the address to check, in the words the page shows, or nullptr when it
+// can. Both schemes are accepted because neither is trusted: what protects an install is
+// each artifact's SHA-256 (core/net/update_manifest.h).
+const char* updateUrlProblem(const char* url);
 
 // The host part of a manifest address ("https://box.local:8000/dist/manifest.json" gives
 // "box.local:8000"), ending in "..." when `out` is too short for it. An empty address

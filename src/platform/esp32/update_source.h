@@ -29,6 +29,7 @@
 #include <cstring>
 
 #include "config.h"
+#include "core/net/update_source.h"
 
 #if UPDATE_ENABLED
 #  include <Preferences.h>
@@ -38,11 +39,6 @@ namespace mal {
 
 class UpdateSource {
 public:
-    // Matches UpdateArtifact::url (core/net/update_manifest.h): the manifest's own
-    // address and the addresses inside it come off the same publish host, so a URL
-    // one of them can hold and the other can't would be a trap.
-    static constexpr size_t kUrlCap = 160;
-
     // Fill `out` with the URL to fetch. False (and an empty `out`) when neither an
     // override nor a compiled default exists: the caller must not fetch.
     bool url(char* out, size_t cap) const {
@@ -65,25 +61,19 @@ public:
     // a device pointed somewhere unusual can say so rather than looking stock.
     bool overridden() const {
 #if UPDATE_ENABLED
-        char buf[kUrlCap];
+        char buf[kUpdateUrlCap];
         return loadOverride(buf, sizeof(buf)) && buf[0] != '\0';
 #else
         return false;
 #endif
     }
 
-    // Point this device at a different publish host. Rejects anything that isn't
-    // an absolute http(s) URL that fits, rather than writing it: a bad override
+    // Point this device at a different publish host. Rejects what updateUrlProblem
+    // (core/net/update_source.h) does, rather than writing it: a bad override
     // would otherwise silently shadow a working default until someone cleared it.
-    //
-    // Both schemes are accepted because neither is trusted: the fetch runs
-    // setInsecure() and the manifest is unsigned either way, so https buys
-    // encryption, not authenticity. What actually protects an install is the
-    // per-artifact SHA-256 (core/net/update_manifest.h), and that is unaffected by
-    // the scheme.
     bool store(const char* url) {
 #if UPDATE_ENABLED
-        if (!acceptable(url)) return false;
+        if (updateUrlProblem(url)) return false;
         Preferences p;
         if (!p.begin(NVS_UPDATE_NAMESPACE, /*readOnly=*/false, NVS_SAVE_PARTITION))
             return false;
@@ -105,16 +95,6 @@ public:
         p.remove(NVS_UPDATE_URL_KEY);
         p.end();
 #endif
-    }
-
-    // What store() will take. Exposed so a form can reject a typo where it was
-    // typed, instead of reporting a mysterious failure afterwards.
-    static bool acceptable(const char* url) {
-        if (!url) return false;
-        const size_t n = std::strlen(url);
-        if (n == 0 || n >= kUrlCap) return false;
-        return std::strncmp(url, "http://", 7) == 0 ||
-               std::strncmp(url, "https://", 8) == 0;
     }
 
 private:
