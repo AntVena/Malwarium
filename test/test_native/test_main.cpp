@@ -795,6 +795,14 @@ int g_failures = 0;
     RUN(test_stage_no_mark_without_a_swing) \
     RUN(test_stage_damage_stays_on_the_screen) \
     RUN(test_stage_conditions_line_up_in_their_inks) \
+    RUN(test_operator_loads_spares_from_before_counts) \
+    RUN(test_operator_loads_achievements_from_the_first_mask) \
+    RUN(test_operator_loads_a_world_without_sub_areas) \
+    RUN(test_operator_loads_damage_as_nothing) \
+    RUN(test_operator_loads_what_the_content_still_has) \
+    RUN(test_operator_saves_what_an_older_build_reads) \
+    RUN(test_operator_flag_locks_hold_and_lapse) \
+    RUN(test_operator_records_only_what_is_new) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

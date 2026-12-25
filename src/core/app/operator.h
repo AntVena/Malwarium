@@ -5,8 +5,8 @@
 // it through Game::operatorRecord().
 //
 // Every part lasts until a WIPE EVERYTHING factory reset, which replaces the whole record
-// (Game::wipeDeviceProgress). Operator::saved and Operator::loaded are its only mapping to
-// the save.
+// (Game::wipeDeviceProgress). Operator::saved and Operator::loaded (operator_save.cpp) are its
+// only mapping to the save.
 //
 // It sits in app/ rather than model/ because the Rig Shop table its queries read
 // (game_rig_shop.h) is an app-layer header.
