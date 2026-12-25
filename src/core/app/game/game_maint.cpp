@@ -129,7 +129,7 @@ void Game::resolveMaint() {
 }
 
 void Game::maybeAutoDefrag() {
-    // Disk Maintenance (Rig Shop i): silently runs a guaranteed-clean defrag
+    // Disk Maintenance: silently runs a guaranteed-clean defrag
     // between explore events once Fragmentation crosses the owned tier's
     // threshold. A deeper (pricier) tier both lowers that threshold and raises
     // the per-run Bits cost: which suits an older pet that explores enough to

@@ -98,7 +98,7 @@ SpecRows specRows(const MoveDef& d);
 
 // Assembles a SpecRows. Public because the content tables aren't the only producer of
 // a readout: the Rig Shop's account upgrades build theirs the same way
-// (app/game_rig_shop.h's rigSpec), so they render through the same grid instead of
+// (app/rig_upgrade.h's rigSpec), so they render through the same grid instead of
 // hand-formatting into a fixed buffer. `add` takes a terse label plus a printf'd
 // value; `flag` takes a label alone, for a behaviour with no magnitude to report.
 // Anything past SpecRows' capacity is ignored rather than written off the end.

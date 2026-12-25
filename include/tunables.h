@@ -383,7 +383,7 @@ constexpr int kModCopyCapBase = 2;
 constexpr int kModCopyCapMax = 15;                // 4 bits per mod on the wire
 constexpr int kModStorageMaxTier = 3;             // shop tiers above the base cap
 constexpr int kModStorageCapByTier[kModStorageMaxTier] = {4, 6, 8};
-constexpr int kModStorageStart = 512;             // doubling ladder, like the rack slot
+constexpr int kModStorageStart = 512;             // doubling ladder
 // The cap in force at a MOD STORAGE purchase level (0 = never bought).
 constexpr int modCopyCap(int tier) {
     if (tier <= 0) return kModCopyCapBase;

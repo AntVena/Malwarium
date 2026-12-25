@@ -273,7 +273,7 @@ void test_every_move_rider_is_in_its_readout() {
 //     it (train_screen's kDetailGridLines): its prose is allowed to overrun, because
 //     that page pages it on A rather than truncating.
 //   * every RIG SHOP row's readout, swept across its whole tier ladder, must fit the
-//     space under its name in a kRigRowPitch row (game_rig_shop.h's rigSpec).
+//     space under its name in a kRigRowPitch row (rig_upgrade.h's rigSpec).
 // STAT's LOADOUT and BUFFS pages are deliberately NOT on this list: they budget no
 // lines at all, sizing each row to the prose it holds and scrolling what is left
 // over (stat_flowed.cpp), so there is no number for content to outgrow there.

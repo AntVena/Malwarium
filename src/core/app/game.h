@@ -267,7 +267,7 @@ public:
     }
     int bandwidth() const override { return bandwidth_.level(); }   // core/model/bandwidth_pool.h
     // The farming-pool CAP: the base plus every "Increase Bandwidth" upgrade bought on
-    // the Rig Shop (a). Replaces the raw kBandwidthMax everywhere the cap is
+    // the Rig Shop. Replaces the raw kBandwidthMax everywhere the cap is
     // read (regen ceiling, the badge/PROFILE denominator, the debug clamp).
     int bandwidthMax() const override {
         return kBandwidthMax + player_.op.rig.level[kRigRowBandwidth] * kBandwidthUpgradeStep;
@@ -284,7 +284,7 @@ public:
     // Has this pet had its permanent regen upgrade? The STAT BUFFS page's own question,
     // and the reason a second Tiramisudo is a top-up rather than a second upgrade.
     bool bandwidthRegenUpgraded() const { return player_.pet.upgrades.bandwidthRegenMin > 0; }
-    // n (Rig Shop): the Link Aggregator, the one-time unlock that makes a regen tick
+    // The Link Aggregator, the one-time unlock that makes a regen tick
     // pay a PERCENTAGE of the hole instead of a flat point (bandwidthRegenAmount).
     bool linkAggregatorUnlocked() const {
         return player_.op.rig.level[kRigRowLinkAggregator] > 0;
@@ -347,7 +347,7 @@ public:
 
     // --- SERVICES: the owned rows that run on their own, and their switches ---------
     // RigAccount (core/app/operator.h) answers which are owned, running and at ASK.
-    using ServiceMode = mal::ServiceMode;   // game_rig_shop.h
+    using ServiceMode = mal::ServiceMode;   // rig_upgrade.h
     // Flip one owned service, or, on an askable one, step it YES -> ASK -> NO -> YES.
     // A row that isn't an owned service has no switch to throw, so this is inert on it
     // rather than storing a bit nothing reads.
@@ -393,13 +393,13 @@ public:
     int applyCacheBitsBonus(int bits) const {
         return applyBonusPct(bits, cacheBitsBonusPct());
     }
-    // k (Rig Shop): the Hunger threshold row j's passive XP still counts above.
+    // XP Farming Window: the Hunger threshold Passive XP Farming still counts above.
     // Level 0 sits at the row's base threshold; each level lowers it.
     int hungerXpThreshold() const {
         return kHungerXpBaseThreshold -
             player_.op.rig.level[kRigRowHungerXpWindow] * kHungerXpWindowStepPct;
     }
-    // l (Rig Shop): +kCombatXpPctPerLevel%% combat XP per level, active only
+    // Well-Fed XP Boost: +kCombatXpPctPerLevel% combat XP per level, active only
     // while CURRENT Hunger is at or above combatXpWindowThreshold(). A fed and
     // happy pet fights sharper. 0 whenever the pet has let Hunger slip below it.
     int combatXpBonusPct() const {
@@ -407,7 +407,7 @@ public:
             return 0;
         return player_.op.rig.level[kRigRowCombatXpPct] * kCombatXpPctPerLevel;
     }
-    // m (Rig Shop): the Hunger threshold row l's boost stays active above.
+    // XP Boost Window: the Hunger threshold the Well-Fed boost stays active above.
     int combatXpWindowThreshold() const {
         return kCombatXpBaseThreshold -
             player_.op.rig.level[kRigRowCombatXpWindow] * kCombatXpWindowStepPct;
@@ -1898,7 +1898,7 @@ private:
     // armed. Called from startExplore/startDeepWebDive (Auto Backup) and
     // returnToExplore (Continuous Auto-Backup).
     void autoArmBackupShield(int gateRow);
-    // Disk Maintenance (Rig Shop i): between explore events, silently run a
+    // Disk Maintenance: between explore events, silently run a
     // guaranteed-clean defrag once Fragmentation reaches the owned tier's
     // threshold, charged at that tier's Bits multiple of defragCost(). Called
     // from returnToExplore; a no-op if the upgrade isn't owned or Bits can't

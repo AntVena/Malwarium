@@ -117,9 +117,9 @@ struct RigAccount {
     }
     // The owned services in table order, which is what the SERVICES board lists. Returns
     // how many were written.
-    int serviceRows(int* out, int max) const {
+    int serviceRows(int (&out)[kRigUpgradeCount]) const {
         int n = 0;
-        for (int i = 0; i < kRigUpgradeCount && n < max; ++i)
+        for (int i = 0; i < kRigUpgradeCount; ++i)
             if (serviceOwned(i)) out[n++] = i;
         return n;
     }

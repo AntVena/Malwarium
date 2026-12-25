@@ -81,7 +81,7 @@ void RigShopScreen::stepList(const RigShopHost& host, int dir) {
         slot_ = nextSlot(host, slot_, dir);
     } else if (view_ == ShopView::Services) {
         int rows[kRigUpgradeCount];
-        serviceRow_ = stepRow(serviceRow_, account(host).serviceRows(rows, kRigUpgradeCount), dir);
+        serviceRow_ = stepRow(serviceRow_, account(host).serviceRows(rows), dir);
     }
 }
 
@@ -114,7 +114,7 @@ void RigShopScreen::onRows(RigShopHost& host, const ButtonEvent& ev) {
 
 void RigShopScreen::onServices(RigShopHost& host, const ButtonEvent& ev) {
     int rows[kRigUpgradeCount];
-    const int n = account(host).serviceRows(rows, kRigUpgradeCount);
+    const int n = account(host).serviceRows(rows);
     // C backs up ONE view, to the storefront that opened this (the stack CREW's views
     // walk). An empty board leaves the same way.
     if (ev.button == Button::C || n == 0) {
@@ -136,7 +136,7 @@ void RigShopScreen::onServices(RigShopHost& host, const ButtonEvent& ev) {
 
 int RigShopScreen::focusedService(const RigShopHost& host) const {
     int rows[kRigUpgradeCount];
-    const int n = account(host).serviceRows(rows, kRigUpgradeCount);
+    const int n = account(host).serviceRows(rows);
     return n > 0 ? rows[serviceRow_ < n ? serviceRow_ : 0] : -1;
 }
 
@@ -245,7 +245,7 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
     drawHeaderBand(fb, "SERVICES");
 
     int rows[kRigUpgradeCount];
-    const int n = account(host).serviceRows(rows, kRigUpgradeCount);
+    const int n = account(host).serviceRows(rows);
     if (n == 0) {
         drawText(fb, kMargin, 40, "NO SERVICES OWNED", palColor(Pal::INK_DIM));
         return;
@@ -331,7 +331,7 @@ void RigShopScreen::drawServicesHead(Framebuffer& fb, const RigShopHost& host, i
     int rows[kRigUpgradeCount];
     char svc[16];
     std::snprintf(svc, sizeof(svc), "%d/%d ON", account(host).servicesRunning(),
-                  account(host).serviceRows(rows, kRigUpgradeCount));
+                  account(host).serviceRows(rows));
     const Pal ink = slot_ == kRigSlotServices ? Pal::INK : Pal::INK_DIM;
     drawLabelValue(fb, kMargin, rowY, {"SERVICES", palColor(ink)}, {svc, palColor(Pal::INK)},
                    beat, scrollWhen(slot_ == kRigSlotServices));

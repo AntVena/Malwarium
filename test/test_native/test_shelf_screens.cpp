@@ -530,7 +530,7 @@ void test_shelf_services_board_says_what_b_does() {
     for (int i = 0; i < kRigUpgradeCount; ++i)
         if (kRigUpgrades[i].serviceInfo) g.liveOperator().rig.level[i] = kRigUpgrades[i].maxLevel;
     int owned[kRigUpgradeCount];
-    const int n = g.operatorRecord().rig.serviceRows(owned, kRigUpgradeCount);
+    const int n = g.operatorRecord().rig.serviceRows(owned);
     CHECK(n >= 2);
     enterHackerSlot(g, HackerSlotId::Shop);
     for (int i = 0; i <= kRigUpgradeCount && g.rigShopScreen().slot() != kRigSlotServices; ++i)

@@ -885,6 +885,12 @@ int g_failures = 0;
     RUN(test_update_install_failure_leaves_nothing_open) \
     RUN(test_update_install_called_off_is_cleaned_up) \
     RUN(test_update_install_paces_its_progress) \
+    RUN(test_rig_rows_say_what_they_do) \
+    RUN(test_rig_tier_rows_read_their_ladders) \
+    RUN(test_rig_levels_load_onto_their_ladders) \
+    RUN(test_rig_price_list) \
+    RUN(test_rig_service_switches) \
+    RUN(test_rig_shop_logs_and_saves) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

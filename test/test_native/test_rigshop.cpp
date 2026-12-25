@@ -24,7 +24,7 @@ void test_backup_drive_save_armed_into_wild_combat() {
     CHECK(g.combat().player().itemShield);
 }
 
-// Auto Backup (Rig Shop g): the purchased upgrade arms the death-save for free the
+// Auto Backup: the purchased upgrade arms the death-save for free the
 // moment explore-mode starts, and never reaches into the Vault for an actual drive.
 void test_rig_auto_backup_arms_save_on_explore() {
     Game g{StartMode::Hatched, "paypup"};
@@ -39,7 +39,7 @@ void test_rig_auto_backup_arms_save_on_explore() {
     CHECK(g.inventory().count("backup_drive") == drives);   // and it cost no item
 }
 
-// Continuous Auto-Backup (Rig Shop h) re-arms mid-run: every resolved explore event
+// Continuous Auto-Backup re-arms mid-run: every resolved explore event
 // puts a fresh save up, so one purchase covers a whole walk rather than its first fight.
 void test_rig_continuous_backup_rearms_mid_run() {
     Game g{StartMode::Hatched, "paypup"};
@@ -259,7 +259,7 @@ void test_hacker_shop_bandwidth_upgrade() {
           g.operatorRecord().bits == 10);
 }
 
-// The Link Aggregator (Rig Shop n): a regen tick pays a percentage of the SPENT pool
+// The Link Aggregator: a regen tick pays a percentage of the SPENT pool
 // instead of a flat point, rounded UP to whole Bandwidth. Nothing changes for a rig
 // whose hole is under 100 (the slice rounds to the +1 every rig gets); a deeply-
 // upgraded pool climbs out in proportion to how empty it is.
@@ -371,7 +371,7 @@ void test_rig_services_switchboard() {
         g.render(fb);
         CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
         int rows[kRigUpgradeCount];
-        CHECK(g.operatorRecord().rig.serviceRows(rows, kRigUpgradeCount) == 2);
+        CHECK(g.operatorRecord().rig.serviceRows(rows) == 2);
         CHECK(rows[0] == kRigRowAutoBackup && rows[1] == kRigRowDiskMaintenance);
         tapB(g);
         CHECK(!g.operatorRecord().rig.featureActive(kRigRowAutoBackup));
@@ -436,7 +436,7 @@ void test_rig_service_info_on_hold_b() {
 
     // Every service carries the description that page is for, and it draws.
     int rows[kRigUpgradeCount];
-    const int n = g.operatorRecord().rig.serviceRows(rows, kRigUpgradeCount);
+    const int n = g.operatorRecord().rig.serviceRows(rows);
     for (int i = 0; i < n; ++i) CHECK(kRigUpgrades[rows[i]].serviceInfo != nullptr);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
@@ -498,6 +498,14 @@ void test_rig_disk_maintenance_thresholds() {
     CHECK(g.model().fragmentation() == kDiskMaintenanceThreshold[0] - kDefragReduction);
     CHECK(g.operatorRecord().bits == bits0 - runCost);
     CHECK(g.petRecord().defragCount == defrags0 + 1);
+    CHECK(std::string(g.log().at(0).text) == "AUTO-DEFRAG RAN");
+
+    // A Bit short of the bill: nothing runs and nothing is taken.
+    g.model().setFragmentation(100);
+    const int shortBy1 = g.defragCost() * kDiskMaintenanceCostMult[0] - 1;
+    g.liveOperator().bits = shortBy1;
+    g.returnToExplore();
+    CHECK(g.model().fragmentation() == 100 && g.operatorRecord().bits == shortBy1);
 }
 
 // the shared rigUpgradeCost curve engine (tunables.h). Pure-function
@@ -522,6 +530,7 @@ void test_rig_cost_curve_formulas() {
     CHECK(rigUpgradeCost(2048, 0, RigCostCurve::kHalving) == 2048);
     CHECK(rigUpgradeCost(2048, 1, RigCostCurve::kHalving) == 1024);
     CHECK(rigUpgradeCost(2048, 2, RigCostCurve::kHalving) == 512);
+    CHECK(rigUpgradeCost(4, 5, RigCostCurve::kHalving) == 1);
 
     // LogStep: Cost(n) = start * 2^floor(log2(n)), n clamped to >=1 (plateaus at n=0,1).
     CHECK(rigUpgradeCost(128, 0, RigCostCurve::kLogStep) == 128);
@@ -1162,4 +1171,211 @@ void test_merge_hub_windows_its_roster() {
         CHECK(anyNonPaper(fb, 0, kRowTop - 4, 6, kActiveH - 26));
         g.onButton(press(Button::A));
     }
+}
+
+// What a row says it is worth at a level is what the game pays there, at the ends of its
+// ladder and between. The two are written apart: the readout on the row, the effect where it
+// is used.
+void test_rig_rows_say_what_they_do() {
+    Game g{StartMode::Hatched};
+    g.model().setHunger(100);
+    struct Claim {
+        int row;
+        const char* label;
+        const char* fmt;
+        int (*pays)(const Game&);
+    };
+    static const Claim claims[] = {
+        {kRigRowBandwidth, "POOL", "%d", [](const Game& g) { return g.bandwidthMax(); }},
+        {kRigRowRackSlot, "SLOTS", "%d", [](const Game& g) { return g.rackSlots(); }},
+        {kRigRowScraping, "COMBAT BITS", "+%d%%",
+         [](const Game& g) { return g.applyCombatBitsBonus(100) - 100; }},
+        {kRigRowDataMining, "CACHES", "+%d%%",
+         [](const Game& g) { return g.applyCacheBitsBonus(100) - 100; }},
+        {kRigRowHungerXpWindow, "ABOVE", "%d%%",
+         [](const Game& g) { return g.hungerXpThreshold(); }},
+        {kRigRowCombatXpPct, "COMBAT XP", "+%d%%",
+         [](const Game& g) { return g.applyCombatXpBonus(100) - 100; }},
+        {kRigRowCombatXpWindow, "ABOVE", "%d%%",
+         [](const Game& g) { return g.combatXpWindowThreshold(); }},
+        {kRigRowModStorage, "PER MOD", "x%d", [](const Game& g) { return g.modStorageCap(); }},
+    };
+    for (const Claim& c : claims) {
+        const RigUpgradeDef& def = kRigUpgrades[c.row];
+        const int top = std::min(def.maxLevel, 300);
+        for (const int lvl : {0, 1, top - 1, top}) {
+            const auto paysAt = [&](int level) {
+                g.liveOperator().rig.level[c.row] = level;
+                return fmt(c.fmt, c.pays(g));
+            };
+            const std::string now = paysAt(lvl);
+            const std::string reads = lvl >= def.maxLevel ? now : now + " -> " + paysAt(lvl + 1);
+            const SpecRows s = rigSpec(def, lvl);
+            CHECK(s.count == 1 && std::string(s.rows[0].label) == c.label);
+            CHECK(reads == s.rows[0].value);
+        }
+        g.liveOperator().rig.level[c.row] = 0;
+    }
+}
+
+// The tiers with no one number to ask the game for: what they read before the first is
+// bought, and at each end after.
+void test_rig_tier_rows_read_their_ladders() {
+    const auto line = [](int row, int lvl, int i) {
+        const SpecRows s = rigSpec(kRigUpgrades[row], lvl);
+        return i < s.count ? std::string(s.rows[i].label) + ":" + s.rows[i].value : std::string();
+    };
+    CHECK(line(kRigRowDiskMaintenance, 0, 0) ==
+          fmt("FRAG AT:OFF -> %d+", kDiskMaintenanceThreshold[0]));
+    CHECK(line(kRigRowDiskMaintenance, 0, 1).empty());
+    CHECK(line(kRigRowDiskMaintenance, 1, 1) ==
+          fmt("UPKEEP:x%d -> x%d", kDiskMaintenanceCostMult[0], kDiskMaintenanceCostMult[1]));
+    CHECK(line(kRigRowDiskMaintenance, 4, 0) == fmt("FRAG AT:%d+", kDiskMaintenanceThreshold[3]));
+    CHECK(line(kRigRowFragTrigger, 0, 0) ==
+          fmt("FRAG CHANCE:%d%% -> %d%%", kBattleFatigueChancePct, kFragTriggerReducedPct[0]));
+    CHECK(line(kRigRowFragReduce, 1, 0) ==
+          fmt("FRAG:%d -> %d", kBattleFatigueFragMax - 1, kBattleFatigueFragMax - 2));
+    CHECK(line(kRigRowHungerXpRate, 0, 0) == "XP/PT:0 -> 1");
+    CHECK(line(kRigRowItemTabs, 0, 0) == "HOLD B: FILTER:");
+}
+
+// A level a save holds past its ladder's end, or below its start, is brought back onto it.
+void test_rig_levels_load_onto_their_ladders() {
+    MemSaveStore store;
+    Game g{StartMode::Hatched, "tadpoll", &store};
+    for (int i = 0; i < kRigUpgradeCount; ++i) g.liveOperator().rig.level[i] = 1;
+    g.saveNow();
+    SaveData d;
+    CHECK(deserializeSave(store.load(), d));
+    d.op.bwUpgradeCount = d.op.rackSlotUpgradeCount = -5;
+    d.op.fragAmountTier = d.op.fragTriggerTier = 200;
+    d.op.scrapingClusterLevel = d.op.dataMiningLevel = 1000000;
+    for (uint16_t& lvl : d.op.rigLevelsExt) lvl = 60000;
+    MemSaveStore bent;
+    bent.save(serializeSave(d));
+    const Game back{StartMode::Hatched, "tadpoll", &bent};
+    const RigAccount& rig = back.operatorRecord().rig;
+    CHECK(rig.level[kRigRowBandwidth] == 0 && rig.level[kRigRowRackSlot] == 0);
+    for (int i = 0; i < kRigUpgradeCount; ++i) {
+        if (i == kRigRowBandwidth || i == kRigRowRackSlot) continue;
+        CHECK(rig.level[i] == kRigUpgrades[i].maxLevel);
+    }
+}
+
+// What the storefront asks for each row: how many it sells, the first price and the last.
+// Typed out rather than read off the rows, so a changed curve is a decision and not a slip.
+void test_rig_price_list() {
+    struct Price {
+        int row, sold, first, last;
+    };
+    static const Price prices[] = {
+        {kRigRowFragReduce, 3, 2048, 512},
+        {kRigRowFragTrigger, 6, 256, 8192},
+        {kRigRowItemTabs, 1, 1024, 1024},
+        {kRigRowBulkOpen, 1, 2048, 2048},
+        {kRigRowRackSlot, 60, 256, 8192},
+        {kRigRowScraping, 128, 128, 8192},
+        {kRigRowDataMining, 256, 64, 16384},
+        {kRigRowMergeHub, 1, 4096, 4096},
+        {kRigRowAutoBackup, 1, 4096, 4096},
+        {kRigRowContinuousBackup, 1, 8192, 8192},
+        {kRigRowDiskMaintenance, 4, 8192, 65536},
+        {kRigRowHungerXpRate, 20, 256, 4096},
+        {kRigRowHungerXpWindow, 8, 1024, 131072},
+        {kRigRowCombatXpPct, 20, 256, 4096},
+        {kRigRowCombatXpWindow, 8, 1024, 131072},
+        {kRigRowItemPicker, 1, 2048, 2048},
+        {kRigRowModStorage, 3, 512, 2048},
+        {kRigRowLinkAggregator, 1, 131072, 131072},
+        {kRigRowAutoDiveGear, 1, 8192, 8192},
+    };
+    for (const Price& p : prices) {
+        RigAccount rig;
+        CHECK(rig.costFor(p.row) == p.first);
+        rig.level[p.row] = p.sold - 1;
+        CHECK(rig.offered(p.row) && rig.costFor(p.row) == p.last);
+        rig.level[p.row] = p.sold;
+        CHECK(!rig.offered(p.row));
+    }
+    // Bandwidth climbs a flat step and never sells out.
+    RigAccount rig;
+    CHECK(rig.costFor(kRigRowBandwidth) == 128);
+    rig.level[kRigRowBandwidth] = 1000;
+    CHECK(rig.offered(kRigRowBandwidth) && rig.costFor(kRigRowBandwidth) == 128 + 64 * 1000);
+    CHECK(kRigUpgradeCount == static_cast<int>(std::size(prices)) + 1);
+}
+
+// The four services and their switches: which rows have one, what each position is called,
+// and that moving one leaves the others where they were.
+void test_rig_service_switches() {
+    RigAccount rig;
+    for (int i = 0; i < kRigUpgradeCount; ++i) {
+        CHECK(!rig.toggleService(i) && rig.servicesOff == 0);   // nothing owned, nothing to move
+        rig.level[i] = 1;
+    }
+    int rows[kRigUpgradeCount];
+    CHECK(rig.serviceRows(rows) == 4 && rig.servicesRunning() == 4);
+    CHECK(rows[0] == kRigRowAutoBackup && rows[1] == kRigRowContinuousBackup);
+    CHECK(rows[2] == kRigRowDiskMaintenance && rows[3] == kRigRowAutoDiveGear);
+
+    // Every bit set, as a damaged save could have it: only a service has a switch to be off,
+    // and only an askable one an ASK.
+    rig.servicesAsk = ~0u;
+    CHECK(rig.serviceMode(kRigRowAutoBackup) == ServiceMode::On);
+    CHECK(rig.serviceMode(kRigRowAutoDiveGear) == ServiceMode::Ask);
+    rig.servicesAsk = 0;
+    rig.servicesOff = ~0u;
+    CHECK(rig.featureActive(kRigRowMergeHub) && !rig.featureActive(kRigRowAutoBackup));
+    rig.servicesOff = 0;
+
+    const auto step = [&](int row, const char* word) {
+        CHECK(rig.toggleService(row));
+        CHECK(std::string(rig.serviceWord(row)) == word);
+    };
+    CHECK(std::string(rig.serviceWord(kRigRowAutoBackup)) == "ON");
+    CHECK(std::string(rig.serviceWord(kRigRowAutoDiveGear)) == "YES");
+    step(kRigRowAutoBackup, "OFF");
+    step(kRigRowAutoDiveGear, "ASK");
+    step(kRigRowAutoDiveGear, "NO");
+    CHECK(rig.servicesRunning() == 2);
+    step(kRigRowAutoDiveGear, "YES");
+    CHECK(std::string(rig.serviceWord(kRigRowAutoBackup)) == "OFF");
+    step(kRigRowAutoBackup, "ON");
+}
+
+// The log line a purchase and each press of a switch leaves, that each redraws the screen,
+// and that each reaches the save.
+void test_rig_shop_logs_and_saves() {
+    MemSaveStore store;
+    Game g{StartMode::Hatched, "tadpoll", &store};
+    uint32_t t = 0;
+    g.tick(t += kSaveAutosaveMs + kHeartbeatMs);
+    const auto settles = [&](const char* line) {
+        CHECK(std::string(g.log().at(0).text) == line);
+        CHECK(g.tick(t));   // the screen is redrawn for it
+        g.tick(t += kSaveDebounceMs);   // well short of the periodic write, which asks nobody
+        SaveData d;
+        CHECK(deserializeSave(store.load(), d));
+        return d.op;
+    };
+    g.liveOperator().bits = 1000000;
+    const int pool = g.bandwidth();
+    while (g.tick(t)) {}
+    g.buyRigUpgrade(kRigRowBandwidth);
+    CHECK(g.bandwidth() == pool + kBandwidthUpgradeStep);   // the new room comes filled
+    CHECK(settles("BOUGHT +BANDWIDTH").bwUpgradeCount == 1);
+
+    g.buyRigUpgrade(kRigRowAutoBackup);
+    g.buyRigUpgrade(kRigRowAutoDiveGear);
+    const auto press = [&](int row, const char* line) {
+        while (g.tick(t)) {}
+        g.toggleRigService(row);
+        return settles(line);
+    };
+    const uint32_t backup = 1u << kRigRowAutoBackup, dive = 1u << kRigRowAutoDiveGear;
+    CHECK(press(kRigRowAutoBackup, "SERVICE STOPPED").rigServicesOff == backup);
+    CHECK(press(kRigRowAutoBackup, "SERVICE STARTED").rigServicesOff == 0);
+    CHECK(press(kRigRowAutoDiveGear, "SERVICE SET ASK").rigServicesAsk == dive);
+    CHECK(press(kRigRowAutoDiveGear, "SERVICE SET NO").rigServicesOff == dive);
+    CHECK(press(kRigRowAutoDiveGear, "SERVICE SET YES").rigServicesOff == 0);
 }

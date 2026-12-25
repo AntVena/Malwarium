@@ -1,4 +1,5 @@
 // operator_save.cpp: the Operator record's one mapping to and from the save (operator.h).
+#include <algorithm>
 #include <cstring>
 
 #include "core/app/operator.h"
@@ -219,19 +220,23 @@ ModPool loadedModPool(const SaveOperator& s, const SaveId (&activeMods)[kModSlot
 
 RigAccount loadedRig(const SaveOperator& s) {
     RigAccount r;
-    r.level[kRigRowBandwidth] = s.bwUpgradeCount < 0 ? 0 : s.bwUpgradeCount;
+    r.level[kRigRowBandwidth] = s.bwUpgradeCount;
     r.level[kRigRowFragReduce] = s.fragAmountTier;
     r.level[kRigRowFragTrigger] = s.fragTriggerTier;
     r.level[kRigRowItemTabs] = s.itemTabsUnlocked ? 1 : 0;
     r.level[kRigRowBulkOpen] = s.bulkOpenUnlocked ? 1 : 0;
-    r.level[kRigRowRackSlot] = s.rackSlotUpgradeCount < 0 ? 0 : s.rackSlotUpgradeCount;
-    r.level[kRigRowScraping] = s.scrapingClusterLevel < 0 ? 0 : s.scrapingClusterLevel;
-    r.level[kRigRowDataMining] = s.dataMiningLevel < 0 ? 0 : s.dataMiningLevel;
+    r.level[kRigRowRackSlot] = s.rackSlotUpgradeCount;
+    r.level[kRigRowScraping] = s.scrapingClusterLevel;
+    r.level[kRigRowDataMining] = s.dataMiningLevel;
     r.level[kRigRowMergeHub] = s.mergeHubUnlocked ? 1 : 0;
     for (int i = kRigRowExtBase; i < kRigUpgradeCount; ++i) {
         const size_t idx = static_cast<size_t>(i - kRigRowExtBase);
         r.level[i] = idx < s.rigLevelsExt.size() ? s.rigLevelsExt[idx] : 0;
     }
+    // A level past its ladder's end would read past the ladder: a tier's number is looked up
+    // by it. A damaged blob can hold one, and so can a save from a build whose ladder is longer.
+    for (int i = 0; i < kRigUpgradeCount; ++i)
+        r.level[i] = std::clamp(r.level[i], 0, kRigUpgrades[i].maxLevel);
     r.servicesOff = s.rigServicesOff;
     r.servicesAsk = s.rigServicesAsk;
     // The bitset is authoritative: save.cpp seeds it from the v31 u32 for a blob older

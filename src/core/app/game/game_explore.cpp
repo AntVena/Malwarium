@@ -129,8 +129,8 @@ void Game::returnToExplore() {
         startGearedDive();
     }
     applyPendingRankUp();
-    autoArmBackupShield(kRigRowContinuousBackup);   // Rig Shop h: mid-run re-arm
-    maybeAutoDefrag();                              // Rig Shop i: hands-off upkeep
+    autoArmBackupShield(kRigRowContinuousBackup);   // mid-run re-arm
+    maybeAutoDefrag();                              // hands-off upkeep
     autoProgressStep();                             // may take over and re-aim the walk
 }
 
