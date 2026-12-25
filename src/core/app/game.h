@@ -976,7 +976,7 @@ public:
     const ShiboleetMeeting& shiboleetMeeting() const override { return shib_; }
     // THE GUARDIAN'S BODY (FX_SWARM, core/render/swarm.h) is the meeting's flock: reset
     // when a guardian speaks and stepped on the fast FX clock for as long as the pet is
-    // looking at it (game_core.cpp).
+    // looking at it (game_cadence.cpp).
     //
     // `guardianFlockMood` is what it is DOING, folded from where the meeting has got to
     // and how it came out. It is a standing disposition, as RENDER_PIPELINE.md requires
@@ -2333,17 +2333,17 @@ private:
     // and are otherwise only told apart by which timestamp each `if` happens to read.
     //
     // Every one of them is called from tick() and nowhere else.
-    bool tickModelClocks(uint32_t nowMs);    // decay, bandwidth, the egg clock, sweeps
-    bool tickHeartbeat(uint32_t nowMs);      // the shared ~4fps beat and what rides it
-    bool tickAnimClocks(uint32_t nowMs);     // the faster per-screen cadences
+    bool tickModelClocks();    // decay, bandwidth, the egg clock, sweeps
+    bool tickHeartbeat();      // the shared ~4fps beat and what rides it
+    bool tickAnimClocks();     // the faster per-screen cadences
     bool tickLifecycle();      // the five below, in modal priority
     bool tickReaders();
     bool tickDying();
     bool tickPetMilestones();
     bool tickLockout();
     void tickAutosave();
-    bool tickHeldGestures(uint32_t nowMs);   // every hold-B second action, and A/C repeat
-    bool tickIdleDefocus(uint32_t nowMs);    // the menu tree collapsing back to Idle
+    bool tickHeldGestures();   // every hold-B second action, and A/C repeat
+    bool tickIdleDefocus();    // the menu tree collapsing back to Idle
     // tickHeartbeat's steps, one per thing that rides the beat.
     void stepScreenBeat();
     void stepEventHold(int beats, void (Game::*then)());
@@ -2355,14 +2355,14 @@ private:
     // Open: the screen is up and the cadence is live, so the frame rate stays high.
     // Fired: it stepped this tick and the screen needs a repaint.
     enum class Cadence : uint8_t { Closed, Open, Fired };
-    Cadence tickCombatAnim(uint32_t nowMs);
-    Cadence tickFxSweep(uint32_t nowMs);
-    Cadence tickCryptogramRepeat(uint32_t nowMs);
-    Cadence boardCadence(Nav board, bool running, RunClock& clock, int stepMs, uint32_t nowMs);
-    Cadence tickStackerSlide(uint32_t nowMs);
-    Cadence tickFraggerFall(uint32_t nowMs);
-    Cadence tickIsolationCrawl(uint32_t nowMs);
-    Cadence tickChromaSweep(uint32_t nowMs);
+    Cadence tickCombatAnim();
+    Cadence tickFxSweep();
+    Cadence tickCryptogramRepeat();
+    Cadence boardCadence(Nav board, bool running, RunClock& clock, int stepMs);
+    Cadence tickStackerSlide();
+    Cadence tickFraggerFall();
+    Cadence tickIsolationCrawl();
+    Cadence tickChromaSweep();
 
     // Lockout lifecycle.
     void fireLockout();

@@ -251,6 +251,26 @@ void test_isolation_steps_on_its_own_cadence() {
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);   // clock frozen inside the run
 }
 
+// A cabinet's difficulty sets the pace the worm walks at.
+void test_isolation_cabinet_sets_the_pace() {
+    const struct { ArcadeDifficulty dial; int pct; } kDials[] = {
+        {ArcadeDifficulty::Easy, kArcadeSpeedPctEasy},
+        {ArcadeDifficulty::Hard, kArcadeSpeedPctHard}};
+    for (const auto& d : kDials) {
+        Game g{StartMode::Hatched};
+        g.tick(1000);
+        g.startArcadeRun(arcadeGameIndexById("isolation"), d.dial);
+        skipHatchBrief(g);
+        g.tick(1001);
+        const int head = g.isolation().head();
+        const uint32_t step = static_cast<uint32_t>(kIsolationStepMs * d.pct / 100);
+        g.tick(1000 + step - 1);
+        CHECK(g.isolation().head() == head);
+        g.tick(1001 + step);
+        CHECK(g.isolation().head() != head);
+    }
+}
+
 // A crashed run banks a minute per byte and drops the player back at the egg. A and B
 // steer rather than step/accept, so C is inert throughout.
 void test_isolation_crash_banks_a_minute_per_byte() {
@@ -278,6 +298,9 @@ void test_isolation_crash_banks_a_minute_per_byte() {
 void test_isolation_clean_run_hatches_and_unlocks() {
     Game g = wormEgg();
     CHECK(!g.hasAchievement(ach::kWormWhisperer));
+    RecordingSound snd;
+    g.setSoundOut(&snd);
+    g.setSoundMode(SoundMode::All);
     uint32_t t = 0;
     for (int guard = 0; guard < 20000 && g.isolation().running(); ++guard) {
         const int turn = isoCycleTurn(g.isolation().head(), g.isolation().dir());
@@ -286,6 +309,9 @@ void test_isolation_clean_run_hatches_and_unlocks() {
         g.tick(t += kIsolationStepMs);
     }
     CHECK(g.isolation().clean());
+    // Every byte but the last clicks, and the last is the board cleared.
+    CHECK(snd.count(Sound::Point) == g.isolation().dots() - 1);
+    CHECK(snd.count(Sound::Clear) == 1 && snd.count(Sound::Crash) == 0);
     CHECK(g.nav() == Game::Nav::Isolation);        // parked on the verdict, waiting on B
     // A still board asks for no more than the heartbeat, so the device can clock down
     // under a verdict nobody has answered.

@@ -611,3 +611,24 @@ void test_cant_persists_across_a_reboot() {
     CHECK(d.op.cantSigils == 0);
     CHECK(d.op.shakesSpent == 0);
 }
+
+// The guardian's body never holds still while it speaks, and does under the riddle board.
+void test_guardian_swarm_moves_while_it_speaks() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    g.startShiboleet();
+    CHECK(g.nav() == Game::Nav::ShiboleetHail);
+    const auto where = [&g] {
+        const Flock& f = g.shiboleetMeeting().flock;
+        return std::make_pair(f.centreX(), f.spread());
+    };
+    uint32_t t = 1000;
+    g.tick(t);
+    const auto before = where();
+    bool moved = false;
+    for (int i = 0; i < 3; ++i) {
+        g.tick(t += kFxAnimMs);
+        moved = moved || where() != before;
+    }
+    CHECK(moved);
+}

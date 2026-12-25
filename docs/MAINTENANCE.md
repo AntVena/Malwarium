@@ -274,7 +274,7 @@ nothing about those until `game.h` stops including them.
 
 **Grep a header's constants as well as its functions and types.** A symbol scan built from
 function names alone would clear `canvas.h` out of `game_core.cpp`, which uses it only for
-`kHeartbeatMs`/`kCombatAnimMs`. The build is the gate; the scan is only the finder.
+`kHeartbeatMs`. The build is the gate; the scan is only the finder.
 
 The finder doesn't need clangd. `clang-tidy -p build -checks='-*,misc-include-cleaner'` over
 the `src/` entries of `build/compile_commands.json` runs the same analysis, which is what a

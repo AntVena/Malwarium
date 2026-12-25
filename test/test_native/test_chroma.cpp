@@ -251,18 +251,35 @@ void test_chroma_clean_run_buys_the_whole_clock() {
 // finishing the board hatches the pet on the spot and fires NEVER_SEEN.
 void test_chroma_clean_hatch_pops_the_egg_and_unlocks() {
     Game g = metaEgg();
+    RecordingSound snd;
+    g.setSoundOut(&snd);
+    g.setSoundMode(SoundMode::All);
     uint32_t t = 0;
     while (g.chroma().running()) {
         g.onButton(press(chromaButton(g.chroma().plate())));
         g.tick(t += kFxAnimMs);
     }
     CHECK(g.chroma().clean() && g.chroma().passes() == kChromaRounds);
+    CHECK(snd.count(Sound::Point) == kChromaRounds - 1);
+    CHECK(snd.count(Sound::Clear) == 1 && snd.count(Sound::Crash) == 0);
     CHECK(!g.hasAchievement(ach::kNeverSeen));   // nothing banked until B is taken
     g.onButton(press(Button::B));
     CHECK(g.hasAchievement(ach::kNeverSeen));
     CHECK(g.petRecord().bootHatchRemainMs == 0);
     CHECK(!g.petRecord().inEggPhase());                      // hatched out of the run itself
     CHECK(g.nav() != Game::Nav::Chroma);
+}
+
+// A late tick costs the round the time that really passed, and running out sounds like it.
+void test_chroma_runs_on_real_time() {
+    Game g = metaEgg();
+    RecordingSound snd;
+    g.setSoundOut(&snd);
+    g.setSoundMode(SoundMode::All);
+    g.tick(1000);
+    g.tick(1000 + kChromaWindowMs + kFxAnimMs);          // the whole window, in one tick
+    CHECK(!g.chroma().running() && !g.chroma().clean());
+    CHECK(snd.count(Sound::Crash) == 1);
 }
 
 // All three buttons wear a skin, in the order the chips are drawn. That is the

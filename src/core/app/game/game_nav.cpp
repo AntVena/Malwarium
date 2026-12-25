@@ -9,7 +9,7 @@
 // The navigation half below is the carousel and the menu tree the dispatcher moves
 // through, which slot is entered, which are inert, and how the tree collapses back to
 // the habitat. The tick's own half of the button contract (every hold gesture, resolved
-// on a dwell rather than an edge) is Game::tickHeldGestures in game_core.cpp.
+// on a dwell rather than an edge) is Game::tickHeldGestures in game_deadlines.cpp.
 #include "core/app/game.h"
 
 #include "core/ui/carousel.h"     // carouselSlots: the slot table the cursor walks

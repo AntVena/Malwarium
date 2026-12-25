@@ -19,7 +19,7 @@
 // which is the established v1 "reboot resets the clock" rule. It holds for the
 // PENALTY windows, which is all of them but one: refunding a penalty costs a little
 // cheese, so the simple thing wins. The exception is the 5/5 CSF recovery window
-// (game_core.cpp, save v42): that one is the last step before permanent loss, so it
+// (core/model/dying_window.h): that one is the last step before permanent loss, so it
 // accumulates and persists instead.
 #pragma once
 

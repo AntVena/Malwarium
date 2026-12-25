@@ -818,6 +818,22 @@ int g_failures = 0;
     RUN(test_the_death_screen_is_final) \
     RUN(test_a_new_egg_ends_every_run) \
     RUN(test_cracking_early_ends_the_egg_clock) \
+    RUN(test_an_egg_rests) \
+    RUN(test_a_gesture_waits_for_the_habitat) \
+    RUN(test_meals_and_processes_hold_their_screen) \
+    RUN(test_what_keeps_an_idle_menu_open) \
+    RUN(test_no_reminder_while_answering_a_lockout) \
+    RUN(test_fast_frames_only_while_a_fast_clock_runs) \
+    RUN(test_a_sweep_starts_at_its_first_frame) \
+    RUN(test_achievement_sweep_keeps_its_interval) \
+    RUN(test_a_new_game_states_its_theme) \
+    RUN(test_autosave_with_no_pet_out) \
+    RUN(test_isolation_cabinet_sets_the_pace) \
+    RUN(test_chroma_runs_on_real_time) \
+    RUN(test_cryptogram_held_cursor_knows_its_way) \
+    RUN(test_guardian_swarm_moves_while_it_speaks) \
+    RUN(test_a_fragmented_walk_says_why_it_stopped) \
+    RUN(test_flag_lockouts_lapse) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

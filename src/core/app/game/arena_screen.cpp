@@ -415,8 +415,7 @@ void ArenaScreen::onButton(ArenaHost& host, const ButtonEvent& ev) {
         }
         return;
     }
-    // The BRIEFING is the chord's job here: see game_core.cpp's chord routing for why
-    // it is the chord and not a fourth key.
+    // The BRIEFING is the chord's job here: there is no fourth key for it.
     if (ev.chordAC) {
         view_ = TourneyView::Brief;
         scroll_ = 0;

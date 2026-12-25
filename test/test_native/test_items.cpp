@@ -246,8 +246,12 @@ void test_maint_flow() {
     tapC(g);
     CHECK(g.nav() == Game::Nav::Process);
 
-    for (int i = 1; i <= kProcessBeats + 1; ++i)
+    // The bar runs its whole length before anything is decided.
+    for (int i = 1; i <= kProcessBeats; ++i) {
+        CHECK(g.maintRun() && !g.maintRun()->resolved);
         g.tick(static_cast<uint32_t>(i) * kHeartbeatMs);
+    }
+    CHECK(g.maintRun() && g.maintRun()->resolved);
     const int frag = g.model().fragmentation();
     CHECK(frag == 50 - kDefragReduction || frag == 50 + kMaintFailPenalty);
     g.onButton(press(Button::B));                    // dismiss outcome -> action

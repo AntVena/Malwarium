@@ -597,3 +597,23 @@ void test_cryptogram_grayscale() {
     // ...and the cell cursor is a solid bar in the grid, over and above the dim rules.
     CHECK(anyLitGray(fb, 8, 30, 216, 30 + 5 * 15));
 }
+
+// Held C walks the pool backward, and nothing walks under the RULES page or a finished board.
+void test_cryptogram_held_cursor_knows_its_way() {
+    Game g{StartMode::Hatched};
+    cashADecryptogram(g);
+    const Cryptogram& c = g.cryptogramRun()->board;
+    uint32_t t = 1000;
+    g.tick(t);
+    g.onButton(press(Button::C));
+    const int at = c.poolCursor();
+    g.tick(t += kCryptogramRepeatDelayMs);
+    CHECK(c.poolCursor() == (at + c.poolSize() - 1) % c.poolSize());
+    g.onButton(lift(Button::C));
+    g.onButton(chordAC());
+    CHECK(g.gameBriefOpen());
+    g.onButton(press(Button::A));                 // reads the page, and is held
+    const int paused = c.poolCursor();
+    g.tick(t += 10 * kCryptogramRepeatMs);
+    CHECK(c.poolCursor() == paused && !g.highFrameRate());
+}

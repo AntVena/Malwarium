@@ -63,9 +63,8 @@ public:
 
     // The DECRYPTOGRAM's cursor repeat, on its own faster cadence: a board opens with
     // thirty-odd closed cells, and stepping those on the 4fps heartbeat would take ten
-    // seconds to lap. Primed while the board can't repeat, so entering it can't
-    // burst-catch-up.
-    void primeBoardRepeat(uint32_t nowMs) { boardRepeatMs_ = nowMs; }
+    // seconds to lap.
+    //
     // Whether the step under whichever of A or C is held is due, stamping it when it is.
     // The caller has already checked that exactly one of the two is held.
     bool boardRepeatDue(uint32_t nowMs) {
