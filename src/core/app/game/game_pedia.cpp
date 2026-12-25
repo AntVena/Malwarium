@@ -50,10 +50,6 @@ bool Game::petAteFood(const char* id) const {
 }
 
 void Game::markFoodEaten(const ItemDef& d) {
-    // Foods only. The palate is what the pet has EATEN, and the grid it feeds shows the
-    // kitchen: a Backup Drive is used without being eaten, so it would leave a gap
-    // cooking can never fill.
-    if (itemCategory(d) != ItemDef::Category::Food) return;
     ensureFavouriteFood();
     if (!player_.pet.upgrades.favouriteFound && player_.pet.upgrades.favouriteFood == &d) {
         player_.pet.upgrades.favouriteFound = true;
@@ -61,34 +57,17 @@ void Game::markFoodEaten(const ItemDef& d) {
         std::snprintf(buf, sizeof(buf), "FAVOURITE: %s", d.displayName);
         log_.push(LogEventType::ItemUsed, buf);
         unlockAchievement(ach::kFavouriteFood);
-        markSaveDirty();
     }
-    if (petAteFood(d.id)) return;
-    player_.pet.foodsEaten.push_back(&d);
-    markSaveDirty();
+    if (!petAteFood(d.id)) player_.pet.foodsEaten.push_back(&d);
 }
 
 void Game::ensureFavouriteFood() {
     if (player_.pet.upgrades.favouriteFood || player_.pet.upgrades.favouriteFound) return;
-    // An Epic dish this pet has already taken the once-per-life grant of can never be
-    // fed to it again, so it would be a favourite nobody could find.
-    const PetLifetimeGates gates = petLifetimeGates();
     std::vector<const ItemDef*> pool;
     for (const ItemDef* d : registry_.allItems())
-        if (d && favouriteFoodEligible(*d) && !lifetimeGrantSpent(*d, gates))
-            pool.push_back(d);
+        if (favouriteFoodEligible(*d)) pool.push_back(d);
     if (pool.empty()) return;
-    // FNV-1a over the species, folded with the generation, the clock and the shared
-    // sequence's current value, then a murmur finaliser so neighbouring inputs land far
-    // apart. Two pets of one species still get their own roll.
-    uint32_t h = 2166136261u;
-    for (const char* c = player_.pet.creature ? player_.pet.creature->id : ""; *c; ++c)
-        h = (h ^ static_cast<uint8_t>(*c)) * 16777619u;
-    h ^= static_cast<uint32_t>(player_.pet.generation) * 0x9e3779b9u;
-    h ^= nowMs_ ^ rng_;
-    h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16;
-    player_.pet.upgrades.favouriteFood = pool[h % pool.size()];
-    markSaveDirty();
+    player_.pet.upgrades.favouriteFood = pool[(lcgAdvance(rng_) >> 16) % pool.size()];
 }
 
 void Game::tasteFoods(int n) {

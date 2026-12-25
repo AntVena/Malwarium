@@ -217,20 +217,6 @@ void test_feeding_flow() {
     CHECK(g.nav() == Game::Nav::Detail);
 }
 
-// Gated item: Use is inert outside its context (Decryption Key is Lockout-only).
-void test_item_context_gate() {
-    Game g{StartMode::Hatched};
-    enterSlot(g, SubmenuId::Items);
-    // Walk to the Decryption Key row, then open + try to Use it.
-    auto rows = buildInventoryRows(ContentRegistry::embedded(),
-                                   g.inventory(), ItemOrder::ByGroup);
-    // The detail subject is driven by the engine's cursor; instead exercise the
-    // pure gate predicate the engine uses.
-    const ItemDef* key = ContentRegistry::embedded().item("decrypt_key");
-    CHECK(key && key->context == ItemDef::Context::LockoutOnly);
-    (void)rows;
-}
-
 // MAINT: list -> action -> non-interruptible process -> outcome changes Frag.
 void test_maint_flow() {
     Game g{StartMode::Hatched};

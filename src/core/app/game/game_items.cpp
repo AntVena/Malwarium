@@ -19,7 +19,7 @@ bool Game::lifetimeItemSpent(const ItemDef& d) const {
     // One question, one answer: lifetimeGrantSpent (core/model/pet_upgrades.h) reads the
     // gates off the effect vocabulary, so the ITEMS list, the detail page's once-per-life
     // note and the 'Pedia's pet page can never disagree about what this pet has taken.
-    // effectUse (game_item_gates.cpp) asks it effect by effect, to decide whether a USE
+    // effectRefusal (game_item_gates.cpp) asks it effect by effect, to decide whether a USE
     // would achieve anything; this asks it about the ITEM, which is what a readout wants.
     return lifetimeGrantSpent(d, petLifetimeGates());
 }

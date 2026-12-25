@@ -45,7 +45,7 @@ public:
 
 private:
     // The next stat `dir` way (wrapping) with a point to give up; `cur` if it is the only
-    // one, -1 if none is.
+    // one.
     int nextGiver(const StatPickerHost& host, int cur, int dir) const;
     // The TO step's next row: any stat but the source, since a move onto the stat the
     // point is already on is a no-op the picker should never offer.

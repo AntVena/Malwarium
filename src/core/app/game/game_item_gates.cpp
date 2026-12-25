@@ -78,30 +78,19 @@ const char* Game::usbPortGate(const ItemDef& d) const {
 }
 
 const char* Game::inertGate(const ItemDef& d) const {
-    const char* refusal = nullptr;
-    for (const ItemEffect& e : d.effects) {
-        const EffectUse use = effectUse(e);
-        if (use.lands) return nullptr;
-        if (!refusal) refusal = use.refusal;
-    }
-    // None at all means a row that does its work through a hand-off field (combatHeal, a
-    // stat picker), which is never inert on this axis.
-    return refusal;
+    for (const ItemEffect& e : d.effects)
+        if (const char* why = effectRefusal(e)) return why;
+    return nullptr;
 }
 
-Game::EffectUse Game::effectUse(const ItemEffect& e) const {
-    const auto unless = [](bool held, const char* refusal) {
-        return held ? EffectUse{false, refusal} : EffectUse{true, nullptr};
-    };
-    const EffectUse lands{true, nullptr};
-    const EffectUse noSay{false, nullptr};
+const char* Game::effectRefusal(const ItemEffect& e) const {
+    const auto unless = [](bool held, const char* refusal) { return held ? refusal : nullptr; };
     switch (e.kind) {
         case ItemEffect::Kind::None:
-            return noSay;
         // A vitals lever always lands: feeding a full pet wastes some of the fill, but
-        // that is the player's choice. So does an Epic dish whose permanent grant is
-        // spent, because a second helping still feeds the pet; that the grant is gone is
-        // a readout (lifetimeItemSpent).
+        // that is the player's choice. So does everything a dish carries beside its fill,
+        // a spent once-per-pet grant and Unlinkguine's cure included: the helping still
+        // feeds the pet. That the grant is gone is a readout (lifetimeItemSpent).
         case ItemEffect::Kind::Hunger:
         case ItemEffect::Kind::HungerStacking:
         case ItemEffect::Kind::Happy:
@@ -114,9 +103,13 @@ Game::EffectUse Game::effectUse(const ItemEffect& e) const {
         case ItemEffect::Kind::StatPointSpeed:
         case ItemEffect::Kind::StatPointHealth:
         case ItemEffect::Kind::XpRateBonusPct:
-            return lands;
         case ItemEffect::Kind::RemoveCareMistakeOnce:
-            return unless(player_.pet.grants.yubiSpent, "ALREADY SPENT THIS LIFE");
+        case ItemEffect::Kind::ClearReplicationGhost:
+        // The locking devices: usbPortGate has already refused them over a locked port.
+        case ItemEffect::Kind::ArmEvolveSoak:
+        case ItemEffect::Kind::ArmEvolveSoakLate:
+        case ItemEffect::Kind::ArmEvolveHold:
+            return nullptr;
         case ItemEffect::Kind::ClearMistakeShieldOnce:
             return unless(player_.pet.grants.shieldSpent, "ALREADY SPENT THIS LIFE");
         case ItemEffect::Kind::ForceTrojanDivert:
@@ -130,12 +123,6 @@ Game::EffectUse Game::effectUse(const ItemEffect& e) const {
             return unless(player_.pet.usb.branch == BranchOverride::Good, "GOOD BRANCH ARMED");
         case ItemEffect::Kind::ForceEvolveBranchBad:
             return unless(player_.pet.usb.branch == BranchOverride::Bad, "BAD BRANCH ARMED");
-        // The locking devices. usbPortGate already refuses these while the port is
-        // locked; stating it here too keeps the vocabulary independent of gate order.
-        case ItemEffect::Kind::ArmEvolveSoak:
-        case ItemEffect::Kind::ArmEvolveSoakLate:
-        case ItemEffect::Kind::ArmEvolveHold:
-            return unless(usbPortLocked(), "USB PORT IN USE");
         case ItemEffect::Kind::ClearUsbPort:
             return unless(!usbPortOccupied(), "USB PORT EMPTY");
         // Re-arming only ever REPLACES the deadline, so a second one over a live shield
@@ -157,18 +144,14 @@ Game::EffectUse Game::effectUse(const ItemEffect& e) const {
         // The pay bonus rides on the arming beside it, which already answers.
         case ItemEffect::Kind::DiveStartBonusPct:
         case ItemEffect::Kind::DiveStepBonusPct:
-            return noSay;
+            return nullptr;
         // Inside the reveal window the clock is at the floor a cut stops at.
         case ItemEffect::Kind::CutIncubationMin:
             return unless(!player_.pet.inEggPhase() ||
                 player_.pet.bootHatchRemainMs <= kHatchRevealMs,
                           "SHELL ALREADY CRACKING");
-        // Only a row carrying nothing else can be refused for this: Unlinkguine's Hunger
-        // fill lands, so it stays an ordinary food and only its cure is conditional.
-        case ItemEffect::Kind::ClearReplicationGhost:
-            return unless(!player_.pet.model.hasGhost(), "NO REPLICATION GHOST");
     }
-    return noSay;
+    return nullptr;
 }
 
 }  // namespace mal

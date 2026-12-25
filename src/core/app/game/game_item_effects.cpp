@@ -2,7 +2,6 @@
 // comes off the item row (defs.h); none live in tunables.
 #include "core/app/game.h"
 
-#include <algorithm>
 #include <cstdio>
 
 #include "tunables.h"
@@ -55,8 +54,9 @@ void Game::applyEffect(const ItemEffect& e) {
             player_.pet.grants.yubiSpent = true;
             break;
         case ItemEffect::Kind::ClearMistakeShieldOnce:
-            // Restore Point: arm the next-mistake shield, once per pet.
-            if (!player_.pet.grants.shieldSpent) player_.pet.grants.shieldActive = true;
+            // Restore Point: arm the next-mistake shield. Nothing else is on the row, so a
+            // second one is refused before it gets here (effectRefusal).
+            player_.pet.grants.shieldActive = true;
             player_.pet.grants.shieldSpent = true;
             break;
         case ItemEffect::Kind::ForceTrojanDivert:
@@ -136,12 +136,10 @@ void Game::plugIntoUsbPort(const ItemEffect& e) {
             player_.pet.usb.branch = BranchOverride::Bad;
             break;
         // Which of the two soaks it is decides only WHERE it may go in (usbPortGate); the
-        // doubled Script clock comes from the pet's stage. Floored at 1 the way the codec
-        // floors it: the factor multiplies a clock AND an XP award, so a row authored at 0
-        // would stall a pet.
+        // doubled Script clock comes from the pet's stage.
         case ItemEffect::Kind::ArmEvolveSoak:
         case ItemEffect::Kind::ArmEvolveSoakLate:
-            player_.pet.usb.soakFactor = std::max(1, e.magnitude);
+            player_.pet.usb.soakFactor = e.magnitude;
             break;
         case ItemEffect::Kind::ArmEvolveHold:
             // Halt-USB: no evolution consumes it, because none arrives while it is in.

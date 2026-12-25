@@ -81,17 +81,14 @@ inline int bondTotalBp(const PetUpgrades& u) {
 inline constexpr int kFavouriteFoodStatBonus = 3;
 
 // Can `d` be rolled as a pet's favourite? Every Food of Rare rarity or better, so a
-// favourite is worth finding, and only one the ITEMS flow actually feeds
-// (Game::useItem's Food branch), so it can be found at all.
+// favourite is worth finding.
 inline bool favouriteFoodEligible(const ItemDef& d) {
-    return d.type == ItemDef::Type::Food && d.use == ItemDef::Use::Consume &&
-           itemCategory(d) == ItemDef::Category::Food && d.rarity >= ItemDef::Rarity::Rare;
+    return itemCategory(d) == ItemDef::Category::Food && d.rarity >= ItemDef::Rarity::Rare;
 }
 
 // Every ONCE-PER-PET gate a content row can be held to, in one value: the permanent
 // grants above, plus the two that arm rather than upgrade (a Yubi-Cookie's care-mistake
-// wipe and a Restore Point's shield. Game holds those as their own flags, because
-// unlike the upgrades they do not travel with the pet through the rack).
+// wipe and a Restore Point's shield, which PetGrants holds).
 //
 // It exists so ONE function can answer "has this pet already taken what that row grants"
 // for the engine, the ITEMS screens and the 'Pedia alike. Game::petLifetimeGates() fills

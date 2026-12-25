@@ -98,7 +98,6 @@ int g_failures = 0;
     RUN(test_inventory_scrollbar)           \
     RUN(test_feed_and_maint_model)          \
     RUN(test_feeding_flow)                  \
-    RUN(test_item_context_gate)             \
     RUN(test_maint_flow)                    \
     RUN(test_defrag_costs_scale_with_the_tally)       \
     RUN(test_defrag_gated_when_broke)       \
@@ -958,6 +957,23 @@ int g_failures = 0;
     RUN(test_an_egg_warms_once_to_a_network) \
     RUN(test_what_the_radio_changes_is_owed_a_save) \
     RUN(test_a_fight_opens_with_its_panel_shut) \
+    RUN(test_every_refusal_says_why) \
+    RUN(test_every_healing_item_is_food) \
+    RUN(test_a_soak_always_stretches) \
+    RUN(test_what_an_item_did_is_told) \
+    RUN(test_a_pudding_never_overfills_the_pool) \
+    RUN(test_a_lockout_only_takes_what_ends_it) \
+    RUN(test_the_last_helping_returns_to_the_list) \
+    RUN(test_a_point_changes_hands_once_and_is_saved) \
+    RUN(test_a_point_can_only_leave_a_stat_that_has_one) \
+    RUN(test_a_crisis_over_repartition_starts_it_afresh) \
+    RUN(test_the_best_dive_gear_is_the_deepest_held) \
+    RUN(test_a_checkpoint_bids_the_pets_own_record) \
+    RUN(test_a_dive_pick_is_the_item_named) \
+    RUN(test_no_dive_gear_means_none) \
+    RUN(test_a_sealed_dive_spends_no_gear) \
+    RUN(test_an_egg_past_hurrying_is_offered_nothing) \
+    RUN(test_the_dive_loadout_is_owed_a_save) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

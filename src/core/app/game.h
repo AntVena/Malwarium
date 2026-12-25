@@ -1583,6 +1583,11 @@ public:
     // tallied), then surface the aggregate reveal (Nav::BulkYield). `cache` is the VAULT
     // row the hold-B fired on.
     void openWholeStack(const ItemDef& cache) override;
+    // Why `d` cannot be used from `from` right now, or nullptr when it can
+    // (game_item_gates.cpp). Reads the row's Use and its effect vocabulary, never a per-id
+    // branch: a new arming mechanic joins by adding its case to effectRefusal beside its
+    // applier (game_item_effects.cpp).
+    const char* itemGate(const ItemDef& d, ItemUseFrom from) const override;
     void useItem(const ItemDef& d, ItemUseFrom from) override;
     void openStoryChapter(const StoryChapterDef* chapter, const StoryChapterDef* next,
                           StoryThen then, int thenArea);
@@ -2207,24 +2212,14 @@ private:
     void markSaveDirty() { save_.markDirty(); }    // schedule a debounced write
 
     // Raising-loop actions.
-    // Why `d` cannot be used from `from` right now, or nullptr when it can
-    // (game_item_gates.cpp). Reads the row's Use and its effect vocabulary, never a per-id
-    // branch: a new arming mechanic joins by adding its case to effectUse beside its
-    // applier (game_item_effects.cpp).
-    const char* itemGate(const ItemDef& d, ItemUseFrom from) const override;
     const char* elsewhereGate(const ItemDef& d) const;   // the use belongs to another screen
     const char* usbPortGate(const ItemDef& d) const;
     // Would consuming this row change nothing? An arming effect whose state is ALREADY set
     // spends the item and buys the pet nothing.
     const char* inertGate(const ItemDef& d) const;
-    // What one effect says about that. An effect that LANDS makes the use worth it
-    // whatever the others say; a refusal counts only when none of them lands. An effect
-    // with neither rides on another one and has no say.
-    struct EffectUse {
-        bool lands;
-        const char* refusal;
-    };
-    EffectUse effectUse(const ItemEffect& e) const;
+    // What one effect says about that, or nullptr. An effect that can refuse has its row to
+    // itself, or shares it only with the bonus that rides on it.
+    const char* effectRefusal(const ItemEffect& e) const;
     void startFeeding(const ItemDef& d, ItemUseFrom from);
     // Roll every held perishable (ItemDef::spoil) once. Called on the beats that already
     // disturb the bag rather than from a clock of its own; advances rng_.
@@ -2501,14 +2496,12 @@ private:
     void tickAchievementBanner();
     AchievementBanner achBanner_;   // game/achievement_banner.h
 
-    // Record a dish on the active pet's palate. Idempotent, and a no-op for anything
-    // that is not a Food: a Buff drunk from the bag is not a meal. Also where a
-    // favourite dish is found.
+    // Record a dish on the active pet's palate. Idempotent, and handed only food: a meal,
+    // or a dish eaten mid-fight. Also where a favourite dish is found.
     void markFoodEaten(const ItemDef& d);
     // Roll the active pet's favourite dish if it has none yet. Lazy, at the first meal
     // that needs it, so a pet from an older save or a rack slot that never had one gets
-    // one the same way a new egg does. Draws off a hash rather than advancing rng_, so
-    // feeding never shifts the shared sequence the spoilage and combat rolls read.
+    // one the same way a new egg does.
     void ensureFavouriteFood();
     // Fold the live inventory into the collected-items shelf. Called from the sweep
     // rather than wired into each grant site: every path that adds an item necessarily

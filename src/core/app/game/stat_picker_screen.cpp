@@ -10,16 +10,12 @@ namespace mal {
 void StatPickerScreen::open(const StatPickerHost& host, const ItemDef& item) {
     item_ = &item;
     from_ = -1;
-    int first = -1;
-    for (int i = 0; i < kLevelStatCount; ++i)
-        if (host.petRecord().canGiveUpPoint(i)) { first = i; break; }
-    row_ = first < 0 ? 0 : first;
+    row_ = nextGiver(host, kLevelStatCount - 1, +1);
 }
 
 int StatPickerScreen::nextGiver(const StatPickerHost& host, int cur, int dir) const {
-    const int i = stepRow(cur, kLevelStatCount, dir,
-                          [&](int s) { return host.petRecord().canGiveUpPoint(s); });
-    return host.petRecord().canGiveUpPoint(i) ? i : -1;
+    return stepRow(cur, kLevelStatCount, dir,
+                   [&](int s) { return host.petRecord().canGiveUpPoint(s); });
 }
 
 int StatPickerScreen::nextTarget(int cur, int dir) const {
@@ -29,20 +25,18 @@ int StatPickerScreen::nextTarget(int cur, int dir) const {
 }
 
 void StatPickerScreen::stepRollback(const StatPickerHost& host, int dir) {
-    const int nxt = nextGiver(host, row_, dir);
-    if (nxt >= 0) row_ = nxt;
+    row_ = nextGiver(host, row_, dir);
 }
 
 void StatPickerScreen::stepRepartition(const StatPickerHost& host, int dir) {
-    const int nxt = from_ < 0 ? nextGiver(host, row_, dir) : nextTarget(row_, dir);
-    if (nxt >= 0) row_ = nxt;
+    row_ = from_ < 0 ? nextGiver(host, row_, dir) : nextTarget(row_, dir);
 }
 
 void StatPickerScreen::onRollback(StatPickerHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         stepRollback(host, +1);
     } else if (ev.button == Button::B) {
-        if (item_) host.rollBackStat(*item_, row_);
+        host.rollBackStat(*item_, row_);
         host.closeDetail();   // back to the ITEMS list (the item may have run out)
     } else if (ev.button == Button::C) {
         host.openDetail();    // cancel: item untouched, back to its detail
@@ -55,13 +49,11 @@ void StatPickerScreen::onRepartition(StatPickerHost& host, const ButtonEvent& ev
         stepRepartition(host, +1);
     } else if (ev.button == Button::B) {
         if (picking) {
-            // Lock the source in and hand the cursor to the destination step, parked on
-            // a stat that is not the source (so B can never be a no-op move onto itself).
-            if (host.petRecord().canGiveUpPoint(row_)) {
-                from_ = row_;
-                row_ = nextTarget(row_, +1);
-            }
-        } else if (host.petRecord().canGiveUpPoint(from_) && row_ != from_ && item_) {
+            // The cursor only rests on a stat that can pay. Lock it in and hand the cursor
+            // to the destination step, which never rests on the source.
+            from_ = row_;
+            row_ = nextTarget(row_, +1);
+        } else {
             host.moveStatPoint(*item_, from_, row_);
             from_ = -1;
             host.closeDetail();   // back to the ITEMS list (the item may have run out)
