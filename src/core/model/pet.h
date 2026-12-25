@@ -89,6 +89,9 @@ struct PetArmed {
     bool lockoutActive = false;
     Deadline lockout;
     bool lockoutReminded = false;
+    // This hunger's error is already on the pet: it was starving in the save it came back
+    // from, and the Lockout that save was written under had charged it.
+    bool hungerCharged = false;
 
     // Drop the timed buffs that have run out, as the clock runs.
     void lapseBuffs(uint32_t uptimeMs) {

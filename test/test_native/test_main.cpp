@@ -974,6 +974,24 @@ int g_failures = 0;
     RUN(test_a_sealed_dive_spends_no_gear) \
     RUN(test_an_egg_past_hurrying_is_offered_nothing) \
     RUN(test_the_dive_loadout_is_owed_a_save) \
+    RUN(test_a_reboot_never_charges_a_hunger_twice) \
+    RUN(test_bits_only_end_a_lockout_they_cover) \
+    RUN(test_the_lockout_screen_says_what_would_end_it) \
+    RUN(test_a_flawless_daemon_took_no_error) \
+    RUN(test_a_reveal_holds_then_says_what_changed) \
+    RUN(test_each_death_plays_its_crash) \
+    RUN(test_a_held_banner_takes_no_press_it_is_not_under) \
+    RUN(test_nobody_out_is_nobody_failing) \
+    RUN(test_a_vacated_save_comes_back_to_the_egg_line) \
+    RUN(test_a_botched_process_costs_and_says_so) \
+    RUN(test_a_scan_is_free) \
+    RUN(test_a_played_scan_says_what_it_took) \
+    RUN(test_the_mark_is_explained_once_and_only_where_it_shows) \
+    RUN(test_a_card_for_each_need_that_is_there) \
+    RUN(test_the_summary_waits_its_turn) \
+    RUN(test_a_spent_cookie_saves_nothing) \
+    RUN(test_the_recovery_window_forgets_once_and_rings_in_time) \
+    RUN(test_happiness_keeps_its_part_minute) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

@@ -93,21 +93,19 @@ void Game::settleMaintPlay(const PlayOutcome& o) {
     //
     // A board outside a cabinet is only ever opened by a played MAINT run.
     MaintRun& run = *maint_;
+    const int fragBefore = player_.pet.model.fragmentation();
     if (run.kind == MaintKind::Av && o.won) {
-        run.fragRemoved = player_.pet.model.fragmentation() < kAvReduction
-            ? player_.pet.model.fragmentation()
-                                                                    : kAvReduction;
         run.bitsEarned = 0;
         player_.pet.model.applyAntivirus();
         run.success = true;
     } else {
-        run.fragRemoved = playedFragWorth(o.units);
         run.bitsEarned = playedBitsWorth(o.bitsUnits);
-        player_.pet.model.applyPlayedDefrag(run.fragRemoved);
+        player_.pet.model.applyPlayedDefrag(playedFragWorth(o.units));
         player_.op.bits += run.bitsEarned;
-        run.success = run.kind == MaintKind::Defrag && run.fragRemoved > 0 &&
+        run.success = run.kind == MaintKind::Defrag &&
                       player_.pet.model.fragmentation() == 0;
     }
+    run.fragRemoved = fragBefore - player_.pet.model.fragmentation();
     // The per-pet tally counts disks that got cleaner, so a run worth nothing doesn't.
     if (run.kind == MaintKind::Defrag && run.fragRemoved > 0) ++player_.pet.defragCount;
     markSaveDirty();

@@ -10,9 +10,9 @@
 namespace mal {
 
 void Game::addCareMistakeShielded(int n) {
+    markSaveDirty();
     if (player_.pet.grants.shieldActive) {
         player_.pet.grants.shieldActive = false;   // the shield takes this one, and is spent
-        markSaveDirty();
         return;
     }
     away_.errors += n;
@@ -35,9 +35,13 @@ void Game::fireLockout() {
     settleCutRun();
     // Hunger hit 0: charge the "went hungry" care mistake (split budget). One
     // half of a fully-failed Lockout's 2-mistake cost; the other +1 lands on expiry.
-    // Shielded like every Game-level positive mistake.
-    addCareMistakeShielded(kWentHungryMistakes);
-    log_.push(LogEventType::CareMistake, "went hungry");
+    // Shielded like every Game-level positive mistake, and charged once for one hunger
+    // however often the device restarts over it.
+    if (!player_.pet.armed.hungerCharged) {
+        addCareMistakeShielded(kWentHungryMistakes);
+        log_.push(LogEventType::CareMistake, "went hungry");
+    }
+    player_.pet.armed.hungerCharged = false;
     ++away_.hungry;
     // A crisis modal preempts AND cancels explore-mode: the streak resets. It also drops
     // what the pet armed for its next dive.
@@ -61,7 +65,6 @@ void Game::expireLockout() {
     log_.push(LogEventType::CareMistake, buf);
     player_.pet.armed.lockoutActive = false;
     show(Nav::Idle);
-    markSaveDirty();
 }
 
 void Game::resolveLockout() {

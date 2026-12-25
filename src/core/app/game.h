@@ -481,7 +481,7 @@ public:
     // with one this pet can still eat. Anywhere else the once-per-pet cookie would be
     // spent on an error the pet can live with, so nothing offers it.
     bool yubiWouldSave() const { return failingLeftMs() >= 0 && yubiReady(); }
-    bool feedYubiToSave();
+    void feedYubiToSave();
     // Feed it, through the real Use path (gate, effects, the feeding modal), from the
     // FAILING banner's B or the Lockout's feed row. False if it would not save the pet.
     std::vector<ProseRow> tipCardRows() const;

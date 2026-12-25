@@ -330,7 +330,7 @@ void drawMaintOutcome(Framebuffer& fb, MaintKind kind, MaintOutcome outcome,
             std::snprintf(line, sizeof(line), "PARTIAL %s  -%d FRAG",
                           defrag ? "DEFRAG" : "SCAN", fragRemoved);
         } else {
-            msg = defrag ? "NOTHING SHOT.  NO CHANGE." : "NOTHING PLACED.  NO CHANGE.";
+            msg = defrag ? "NOTHING SHOT.  NO CHANGE." : "SCAN CUT SHORT.  NO CHANGE.";
             col = palColor(Pal::INK_DIM);
         }
     } else if (!defrag) {

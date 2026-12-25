@@ -201,13 +201,10 @@ void Game::closeAwayDigest() {
     show(Nav::Idle);
 }
 
-bool Game::feedYubiToSave() {
-    if (!yubiWouldSave()) return false;
-    const ItemDef* cookie = registry_.item("yubi_cookie");
-    if (!cookie) return false;
+void Game::feedYubiToSave() {
     // From the Lockout it is also the meal that clears the Lockout (startFeeding).
-    useItem(*cookie, player_.pet.armed.lockoutActive ? ItemUseFrom::Lockout : ItemUseFrom::Bag);
-    return nav_ == Nav::ModalFeeding;
+    useItem(*registry_.item("yubi_cookie"),
+            player_.pet.armed.lockoutActive ? ItemUseFrom::Lockout : ItemUseFrom::Bag);
 }
 
 bool Game::lockoutFoodHeld() const {

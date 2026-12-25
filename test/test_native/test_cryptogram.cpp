@@ -267,6 +267,15 @@ void test_cryptogram_chord_drops_the_letter_but_never_leaves() {
     CHECK(g.nav() == Game::Nav::Cryptogram);
     CHECK(g.cryptogramRun()->board.stage() == Cryptogram::Stage::PickLetter);
     CHECK(g.gameBriefOpen());
+    // A thumb still down on A when the page opened walks nothing behind it.
+    g.onButton(chordAC());
+    g.onButton(press(Button::A));
+    g.onButton(chordAC());
+    CHECK(g.gameBriefOpen());
+    const int letter = g.cryptogramRun()->board.poolCursor();
+    uint32_t t = 0;
+    for (int i = 0; i < 40; ++i) g.tick(t += kCryptogramRepeatMs);
+    CHECK(g.cryptogramRun()->board.poolCursor() == letter);
     g.onButton(chordAC());        // closes it, back to the board
     CHECK(!g.gameBriefOpen());
 

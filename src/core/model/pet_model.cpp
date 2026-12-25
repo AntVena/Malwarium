@@ -67,7 +67,6 @@ void PetModel::applyDefrag() {
 }
 
 void PetModel::applyPlayedDefrag(int fragRemoved) {
-    if (fragRemoved <= 0) return;                  // a board worth nothing changes nothing
     fragmentation_ = clamp100(fragmentation_ - fragRemoved);
 }
 

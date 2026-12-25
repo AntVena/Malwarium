@@ -49,8 +49,7 @@ void Game::beginStackerBoard() {
     // The board itself, independent of who pays for it: MAINT takes the units, the
     // arcade charges nothing and takes the score. The shared LCG seeds the intruders'
     // columns; the dial sets what the ground costs.
-    lcgAdvance(rng_);
-    stacker_.reset(rng_ >> 8, kStackerGroundCalls[static_cast<int>(runDifficulty())]);
+    stacker_.reset(lcgAdvance(rng_) >> 8, kStackerGroundCalls[static_cast<int>(runDifficulty())]);
     stacker_.clock().restart(nowMs_);
     openBoard(Nav::Stacker);
 }
@@ -90,6 +89,7 @@ void Game::resolveMaint() {
     // Only a rolled or bought run reaches here, and startMaint opened it.
     MaintRun& run = *maint_;
     const int fragBefore = player_.pet.model.fragmentation();
+    markSaveDirty();
     if (run.kind == MaintKind::Defrag) {
         if (run.success) {
             player_.pet.model.applyDefrag();
@@ -124,7 +124,6 @@ void Game::resolveMaint() {
         }
     }
     if (run.success) run.fragRemoved = fragBefore - player_.pet.model.fragmentation();
-    markSaveDirty();
     run.resolved = true;
 }
 
@@ -135,7 +134,7 @@ void Game::maybeAutoDefrag() {
     // the per-run Bits cost: which suits an older pet that explores enough to
     // make a hands-off defrag worth paying for.
     const int lvl = player_.op.rig.level[kRigRowDiskMaintenance];
-    if (lvl <= 0 || !player_.pet.creature) return;
+    if (lvl <= 0) return;
     // Owned is not the same as RUNNING: a service the player has stopped on the SHOP's
     // SERVICES screen spends nothing and defrags nothing until it is started again.
     if (!player_.op.rig.featureActive(kRigRowDiskMaintenance)) return;
@@ -160,8 +159,7 @@ int Game::maintFailPct() const {
 }
 
 bool Game::rollMaintSuccess() {
-    int roll = rollD100();
-    return roll >= maintFailPct();
+    return rollD100() >= maintFailPct();
 }
 
 }  // namespace mal

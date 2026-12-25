@@ -61,13 +61,13 @@ void Game::onButton(const ButtonEvent& ev) {
     // press was aimed at the old state.
     if (nav_ != Nav::AwayDigest && openAwayDigestIfDue(quietMs)) return;
     // A HELD announcement eats the first press, whatever it was. Only the NEW EGG LINE
-    // banner holds (Game::achBannerHeld), and only on the home screen, where it is
+    // banner holds (Game::achBannerHeld), and only where the habitat draws it, where it is
     // telling the player about something they can now go and do, so the press that
     // clears it is the acknowledgement, and letting it ALSO open the carousel underneath
     // would mean the banner was dismissed by a gesture aimed at something else. The
     // chord is included deliberately: A+C is a press too, and a player mashing it at a
     // banner they want gone should get what they are asking for.
-    if (achBannerHeld()) {
+    if (nav_ == Nav::Idle && achBannerHeld()) {
         dismissAchievementBanner();
         return;
     }

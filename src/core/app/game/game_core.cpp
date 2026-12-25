@@ -71,10 +71,9 @@ int Game::idleCompanionCount() const {
     if (!petReplicates()) return 0;
     // One more copy per stage raised, which is Nodeatode's own hint text made visible:
     // a Process worm has found one friend, and by the Daemon the family fills every
-    // replication slot the line ever gets. The clamp is what keeps the two agreeing if
-    // a fifth stage or a fourth slot ever lands.
-    const int byStage = stageIndex(player_.pet.creature->stage);
-    return byStage < kWormReplicaSlots ? byStage : kWormReplicaSlots;
+    // replication slot the line ever gets.
+    static_assert(static_cast<int>(Stage::Daemon) == kWormReplicaSlots);
+    return stageIndex(player_.pet.creature->stage);
 }
 
 // --- Tick ------------------------------------------------------------------

@@ -324,6 +324,34 @@ void test_lockout_costs_and_record() {
     CHECK(snd.count(Sound::Lockout) == 1);
 }
 
+// --- Gate: going hungry is one error, however often the device is switched off over it ---
+void test_a_reboot_never_charges_a_hunger_twice() {
+    MemSaveStore store;
+    {
+        Game g(StartMode::Hatched, "paypup", &store);
+        uint32_t t = 0;
+        g.tick(t += kHeartbeatMs);
+        CHECK(g.saveNow());
+        starve(g, t);
+        CHECK(g.model().careMistakes() == kWentHungryMistakes && g.saveSchedule().dirty());
+        CHECK(g.saveNow());
+    }
+    for (int boot = 0; boot < 2; ++boot) {
+        Game g(StartMode::Hatched, "paypup", &store);
+        uint32_t t = 0;
+        g.tick(t += kHeartbeatMs);
+        CHECK(g.nav() == Game::Nav::ModalLockout);    // still hungry, with the window anew
+        CHECK(g.petRecord().armed.lockout.leftMs(t) == kLockoutDurationMs);
+        CHECK(g.model().careMistakes() == kWentHungryMistakes);
+        CHECK(g.saveNow());
+        if (boot == 0) continue;
+        g.tick(t += kLockoutDurationMs);              // missing it costs what it always does
+        CHECK(g.model().careMistakes() == kWentHungryMistakes + kLockoutExpiryMistakes);
+        starve(g, t);                                 // and the next hunger is a new error
+        CHECK(g.model().careMistakes() == 2 * kWentHungryMistakes + kLockoutExpiryMistakes);
+    }
+}
+
 // --- Gate: paying a Lockout off keeps what the pet ate, and is written down every time ---
 void test_paying_off_a_lockout() {
     MemSaveStore store;
