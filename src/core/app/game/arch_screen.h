@@ -61,7 +61,6 @@ public:
         action_ = ArchAction::Store;
         confirm_.close();
     }
-    void reset() { *this = ArchScreen{}; }
 
     // L2: the picker or the open group's rows, whichever is up.
     void onButton(ArchHost& host, const ButtonEvent& ev);

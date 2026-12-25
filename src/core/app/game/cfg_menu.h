@@ -52,7 +52,6 @@ protected:
 class CfgMenu {
 public:
     void enter() { row_ = 0; }
-    void reset() { *this = CfgMenu{}; }
 
     // L2: the CFG list.
     void onButton(CfgHost& host, const ButtonEvent& ev);

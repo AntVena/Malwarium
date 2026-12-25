@@ -442,8 +442,9 @@ void test_rig_service_info_on_hold_b() {
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 
-    // C returns to the board, where a short tap of B still flips the switch.
-    tapC(g);
+    // C returns to the board on the press, since the page is no list, and there a short tap
+    // of B still flips the switch.
+    g.onButton(press(Button::C));
     CHECK(g.rigShopScreen().view() == Game::ShopView::Services);
     g.onButton(press(Button::B));
     g.tick(t += kServiceInfoHoldMs / 2);                // well under the threshold

@@ -64,7 +64,7 @@ void Game::archStoreActive() {
     if (!player_.pet.creature || static_cast<int>(player_.op.arch.rack.size()) >= rackSlots())
         return;
     // Set the active pet aside into a free slot, then vacate the active save → the
-    // contextual new-egg Hatch fires. Persist immediately so the stored pet
+    // contextual new-egg Hatch fires, which persists at once, so the stored pet
     // survives a reboot during the egg timer (the save now has an empty active +
     // a populated rack).
     player_.op.arch.rack.push_back(player_.pet.stored(nowMs_));
@@ -75,7 +75,6 @@ void Game::archStoreActive() {
     if (static_cast<int>(player_.op.arch.rack.size()) >= rackSlots())
         unlockAchievement(ach::kNoVacancy);
     startHatch();        // player_.pet.creature = nullptr -> line-select, then a fresh egg
-    persistSave();
 }
 
 void Game::archDeployStored(int storedIdx) {

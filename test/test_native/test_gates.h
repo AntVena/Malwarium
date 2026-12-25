@@ -274,6 +274,11 @@ Framebuffer drawn(Draw draw) {
     return fb;
 }
 
+// The screen the game is on, drawn whole.
+inline Framebuffer rendered(const Game& g) {
+    return drawn([&](Framebuffer& fb) { g.render(fb); });
+}
+
 // Where `s` is drawn in colour `c`, whole and in the regular face, or false.
 inline bool finds(const Framebuffer& fb, const char* s, Rgb565 c, int* atX = nullptr,
                   int* atY = nullptr) {
@@ -293,6 +298,21 @@ inline bool finds(const Framebuffer& fb, const char* s, Rgb565 c, int* atX = nul
             return true;
         }
     return false;
+}
+
+// Whether the screen says `words`, in any ink a screen says things in.
+inline bool shows(const Game& g, const char* words) {
+    const Framebuffer fb = rendered(g);
+    for (const Pal ink : {Pal::INK, Pal::INK_DIM, Pal::ACCENT, Pal::HOT, Pal::CALM})
+        if (finds(fb, words, palColor(ink))) return true;
+    return false;
+}
+
+// Every egg line earned, so an egg is a choice.
+inline void earnEveryLine(Game& g) {
+    for (const EggLineDef* line : g.content().allEggLines())
+        if (line->gatedBy) g.unlockAchievement(line->gatedBy);
+    while (g.achBannerHeld()) g.onButton(press(Button::C));
 }
 
 // Whether `words` stand on the row at `y`, wherever else they are drawn.

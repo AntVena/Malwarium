@@ -121,7 +121,6 @@ void Game::acknowledgeCSF() {
     rec.generation = player_.pet.generation;
     player_.op.arch.records.push_back(rec);
     startHatch();
-    persistSave();
 }
 
 }  // namespace mal

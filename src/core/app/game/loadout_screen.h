@@ -60,7 +60,6 @@ public:
         movePage_ = MovePage::Picker;
         moveDetailEquipped_ = false;
     }
-    void reset() { *this = LoadoutScreen{}; }
     // Back to the hub from a page, or from the Sim Battle PRACTISE started. The hub
     // keeps the row that opened the page.
     void showHub() {

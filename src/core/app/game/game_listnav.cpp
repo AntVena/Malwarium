@@ -92,7 +92,7 @@ Game::ListTarget Game::detailListTarget() const {
 }
 
 bool Game::listBackStep(const ButtonEvent& ev) {
-    if (ev.button != Button::C || !listTarget()) return false;
+    if (ev.button != Button::C) return false;
     // Arm and wait. C's meaning is decided by how long it is held: released before
     // kListRepeatDelayMs it was a tap and cancels (listBackRelease below), held past it
     // it walks the cursor backward and cancels nothing. Nothing happens on the press
@@ -121,7 +121,6 @@ bool Game::tickListNav() {
     // hold that walks the cursor onto a screen change stops with it rather than
     // scrubbing a list the player is no longer looking at.
     const ListTarget list = listTarget();
-    held_.primeListRepeat(nowMs_);
     if (list && held_.listRepeatDue(Button::A, nowMs_)) {
         list.step(*this, +1);
         lastInputMs_ = nowMs_;   // a held step is activity (no defocus mid-scroll)
@@ -136,7 +135,6 @@ bool Game::tickListNav() {
         changed = true;
     }
 
-    if (changed) dirty_ = true;
     return changed;
 }
 

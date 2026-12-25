@@ -202,6 +202,56 @@ void test_auto_redive() {
     }
 }
 
+// AUTO-REDIVE without the rig's AUTO DIVE GEAR arms the standing loadout: with nothing picked,
+// a bell in the bag stays there.
+void test_a_redive_spends_only_what_the_loadout_says() {
+    for (const DivePickKind pick : {DivePickKind::None, DivePickKind::Best}) {
+        Game g{StartMode::Hatched, "phishlet"};
+        g.seedRng(1);
+        markEveryStoryRead(g);
+        for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
+        g.toggleAutoRedive();
+        g.inventory().add("backdoor_bell", 1);
+        g.liveOperator().dive.bell.kind = pick;
+        uint32_t t = 0;
+        loseADive(g, t);
+        g.onButton(press(Button::B));
+        const bool armed = pick == DivePickKind::Best;
+        CHECK(g.exploreWalk().inDive() && (g.exploreWalk().streak > 0) == armed);
+        CHECK(g.inventory().count("backdoor_bell") == (armed ? 0 : 1));
+    }
+}
+
+// Each row says what it would do now, and C goes back where the screen was opened from.
+void test_dive_prep_says_what_it_would_arm() {
+    Game g = divingReadyGame();
+    enterSubmenuId(g, SubmenuId::Expl);
+    g.offerThenDive();
+    CHECK(shows(g, "NOTHING ARMED") && shows(g, "A LOSS ENDS IT"));
+    CHECK(!shows(g, "CHANGE"));
+    g.inventory().add("backdoor_bell", 2);
+    tapA(g);
+    tapB(g);                                       // BELL: BEST
+    CHECK(shows(g, "CHANGE") && shows(g, "Backdoor Bell x2"));
+    CHECK(shows(g, "ARMS THE BELL") && !shows(g, "NONE HELD"));
+    CHECK(!shows(g, "B steps the pick"));          // the bell's own words instead
+    tapA(g);
+    tapB(g);                                       // DEVICE: BEST, and none in the bag
+    CHECK(shows(g, "NONE HELD") && shows(g, "ARMS THE BELL"));
+    CHECK(shows(g, "B steps the pick"));
+    g.inventory().add("deep_learning_module", 1);
+    CHECK(shows(g, "ARMS BELL + DEVICE"));
+    tapB(g);                                       // the module by name, then spent
+    CHECK(g.operatorRecord().dive.device.kind == DivePickKind::Item);
+    g.inventory().remove("deep_learning_module", 1);
+    CHECK(shows(g, "SET") && shows(g, "Deep-Learning Module x0"));
+    tapA(g);
+    tapB(g);
+    CHECK(shows(g, "A LOSS DIVES AGAIN") && shows(g, "ON"));
+    tapC(g);
+    CHECK(g.nav() == Game::Nav::Submenu);
+}
+
 // AUTO DIVE GEAR's three positions. YES arms the deepest bell and the strongest device
 // with no screen, leaving the shallower bell in the bag; ASK is DIVE PREP; NO dives
 // with nothing armed. The position survives a reboot.

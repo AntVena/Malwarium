@@ -75,7 +75,7 @@ void Game::releaseHoldB() {
 // A board whose A and C step a cursor repeats the step while either is held (the
 // tick reads these, kCryptogramRepeatMs).
 void Game::armHoldRepeat(Button b) {
-    if (b != Button::B) held_.arm(b, nowMs_);
+    held_.arm(b, nowMs_);
 }
 
 }  // namespace mal

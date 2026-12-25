@@ -254,6 +254,35 @@ void test_cryptogram_cursors_run_both_ways() {
     CHECK(c.cellCursor() == cell);                // five out, five back, same gap
 }
 
+// A held A or C laps the pool its own way, a step an interval and no faster.
+void test_cryptogram_holds_walk_both_ways() {
+    for (const Button b : {Button::A, Button::C}) {
+        Game g{StartMode::Hatched};
+        cashADecryptogram(g);
+        g.onButton(lift(Button::A));
+        const Cryptogram& c = g.cryptogramRun()->board;
+        CHECK(c.poolSize() > 4);
+        const int dir = b == Button::A ? 1 : c.poolSize() - 1;
+        const int from = c.poolCursor();
+        const auto at = [&](int steps) { return (from + steps * dir) % c.poolSize(); };
+        uint32_t t = 1000;
+        g.tick(t);
+        g.onButton(press(b));
+        CHECK(c.poolCursor() == at(1));
+        g.tick(t += kCryptogramRepeatDelayMs - 1);
+        CHECK(c.poolCursor() == at(1));            // may yet be a tap
+        g.tick(t += 1);
+        CHECK(c.poolCursor() == at(2));
+        g.tick(t += kCryptogramRepeatMs - 1);
+        CHECK(c.poolCursor() == at(2));
+        g.tick(t += 1);
+        CHECK(c.poolCursor() == at(3));
+        g.onButton(lift(b));
+        g.tick(t += 5 * kCryptogramRepeatMs);
+        CHECK(c.poolCursor() == at(3));
+    }
+}
+
 // A+C hands the letter back; nothing leaves the board. A ticket is spent the moment it
 // is cashed, so an escape hatch here would be a free retry, and with A and C spent on
 // the two cursor directions, the chord is the only button left to be one. With nothing

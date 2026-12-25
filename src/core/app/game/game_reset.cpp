@@ -21,6 +21,8 @@ void Game::wipeDeviceProgress() {
     setAuditMode(AuditMode::Off);      // seals capture with the scan, per the ladder
     setApEnabled(false);
     setLinkMode(LinkMode::Off);
+    // The saved copy goes at once, whatever becomes of the write the new egg asks for.
+    if (store_) store_->clear();
 }
 
 void Game::resetToHatch() {
@@ -28,24 +30,14 @@ void Game::resetToHatch() {
     // Pet record with a fresh egg and leave the Operator alone. A new pet, same player:
     // the tag, the wallet, the spare mods, the ARCH rack, the tallies, the 'Pedia and the
     // rank all stand. WIPE EVERYTHING replaces the Operator first (wipeDeviceProgress).
-    // The sample mods are the device's first-egg kit, which layEgg keeps.
+    // The sample mods are the device's first-egg kit, which layEgg keeps. Screens
+    // start afresh when they are entered, all but the cabinets, whose dial keeps its setting.
     player_.pet = Pet{};
     player_.pet.mods = ModSlots::starting();
     player_.bag = Inventory::starting();
     log_ = EventLog{};
-    cursor_ = 0;
-    stat_.reset();
-    maintScreen_ = MaintScreen{};
-    evolve_ = EvolveScreen{};
-    csf_ = CsfScreen{};
-    cfg_.reset();
-    held_.disarm(Button::B);
-    loadout_.reset();
     arcadeScreen_.reset();
-    arch_.reset();
-    save_.settle(nowMs_);
-    if (store_) store_->clear();
-    startHatch();          // lays a fresh egg at idle (persists it: durable, save v9)
+    startHatch();
 }
 
 }  // namespace mal

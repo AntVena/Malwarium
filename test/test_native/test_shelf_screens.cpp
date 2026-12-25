@@ -53,11 +53,6 @@ Framebuffer lineAt(const Framebuffer& fb, int y) {
     return line;
 }
 
-Framebuffer rendered(Game& g) {
-    Framebuffer fb = canvas();
-    g.render(fb);
-    return fb;
-}
 
 }  // namespace
 

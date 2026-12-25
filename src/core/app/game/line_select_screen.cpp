@@ -19,7 +19,6 @@ void LineSelectScreen::onButton(LineSelectHost& host, const ButtonEvent& ev) {
     // the shelf, frozen, one Deploy away. Cancelling into a habitat with nothing living
     // in it is not offered, so a device with an empty rack cannot back out at all.
     const auto lines = host.availableEggLines();   // only UNLOCKED lines (matches the draw)
-    if (lines.empty()) return;
     const int n = static_cast<int>(lines.size());
     if (ev.button == Button::A) stepList(host, +1);
     else if (ev.button == Button::B) host.layEgg(lines[row_ % n]);
@@ -29,7 +28,7 @@ void LineSelectScreen::onButton(LineSelectHost& host, const ButtonEvent& ev) {
 
 void LineSelectScreen::stepList(const LineSelectHost& host, int dir) {
     const int n = static_cast<int>(host.availableEggLines().size());
-    row_ = stepRow(n > 0 ? row_ % n : row_, n, dir);
+    row_ = stepRow(row_ % n, n, dir);
 }
 
 void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
@@ -44,7 +43,7 @@ void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
 
     const auto lines = host.availableEggLines();
     const int n = static_cast<int>(lines.size());
-    const int sel = n > 0 ? row_ % n : 0;
+    const int sel = row_ % n;
     const int rowH = 24;
     const int top = 100;
     for (int i = 0; i < n; ++i) {
@@ -57,8 +56,11 @@ void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
         drawText(fb, x, y, name, on ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
     }
 
-    const char* hint = "A NEXT   B HATCH";
-    drawButtonHintCentered(fb, kActiveH - 26, hint, palColor(Pal::INK_DIM));
+    // C is named only when the press does something: with a pet on the rack to go back to.
+    drawButtonHintCentered(fb, kActiveH - 26,
+                           host.operatorRecord().arch.rack.empty() ? "A NEXT  B HATCH"
+                                                                   : "A NEXT  B HATCH  C BACK",
+                           palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal

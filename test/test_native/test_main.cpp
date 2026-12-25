@@ -992,6 +992,19 @@ int g_failures = 0;
     RUN(test_a_spent_cookie_saves_nothing) \
     RUN(test_the_recovery_window_forgets_once_and_rings_in_time) \
     RUN(test_happiness_keeps_its_part_minute) \
+    RUN(test_a_reset_is_safe_at_the_choice_of_line) \
+    RUN(test_a_wipe_leaves_nothing_behind) \
+    RUN(test_the_line_choice_names_the_way_back) \
+    RUN(test_each_egg_starts_its_screens_afresh) \
+    RUN(test_an_offer_outlived_by_its_egg_still_leaves) \
+    RUN(test_the_first_hatch_says_what_it_gave) \
+    RUN(test_a_reset_puts_the_dial_back) \
+    RUN(test_a_cabinets_clutch_goes_to_the_till) \
+    RUN(test_a_redive_spends_only_what_the_loadout_says) \
+    RUN(test_dive_prep_says_what_it_would_arm) \
+    RUN(test_a_held_list_never_tucks_away) \
+    RUN(test_c_waits_only_on_lists) \
+    RUN(test_cryptogram_holds_walk_both_ways) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

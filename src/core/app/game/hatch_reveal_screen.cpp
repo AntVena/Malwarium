@@ -1,5 +1,7 @@
 #include "core/app/game/hatch_reveal_screen.h"
 
+#include <algorithm>
+
 #include "tunables.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
@@ -18,11 +20,7 @@ void HatchRevealScreen::tick(HatchRevealHost& host) {
 
 int HatchRevealScreen::frame(const HatchRevealHost& host) const {
     const SpriteData* egg = host.hatchEggSprite();
-    const int frames = egg ? egg->frames : 1;
-    int f = beat_;
-    if (f >= frames) f = frames - 1;
-    if (f < 0) f = 0;
-    return f;
+    return egg ? std::min(beat_, egg->frames - 1) : 0;
 }
 
 void HatchRevealScreen::draw(Framebuffer& fb, const HatchRevealHost& host) const {

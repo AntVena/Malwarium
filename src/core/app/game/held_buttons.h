@@ -41,16 +41,11 @@ public:
         return stepped;
     }
 
-    // Keeps each list-repeat clock on the current time while its button is up, so the
-    // next hold can't burst-catch-up. A and C each have one: sharing a clock would let a
-    // release-and-press of the opposite direction inherit the other's cadence.
-    void primeListRepeat(uint32_t nowMs) {
-        if (!a_.held) listRepeatMs_[0] = nowMs;
-        if (!c_.held) listRepeatMs_[1] = nowMs;
-    }
     // Whether a held A (forward) or C (backward) list step is due, stamping it when it
     // is. Crossing kListRepeatDelayMs is what turns C from a tap into a hold, so its
-    // first step also latches takeBackStepped().
+    // first step also latches takeBackStepped(). That dwell is longer than the interval, so
+    // a new hold's first step never waits on the last hold's clock.
+    static_assert(kListRepeatDelayMs > kListRepeatMs);
     bool listRepeatDue(Button b, uint32_t nowMs) {
         const Hold& h = hold(b);
         uint32_t& last = listRepeatMs_[b == Button::C ? 1 : 0];

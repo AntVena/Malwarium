@@ -142,13 +142,11 @@ void Game::cycleDivePick(DiveSlot s) {
         if (cycle[i].kind == cur.kind && cycle[i].item == cur.item) at = i;
     cur = cycle[(at + 1) % cycle.size()];
     markSaveDirty();
-    dirty_ = true;
 }
 
 void Game::toggleAutoRedive() {
     player_.op.dive.autoRedive = !player_.op.dive.autoRedive;
     markSaveDirty();
-    dirty_ = true;
 }
 
 void Game::openItemOffer() {

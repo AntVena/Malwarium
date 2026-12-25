@@ -12,16 +12,6 @@ using Tip = Game::Tip;
 
 namespace {
 
-Framebuffer rendered(const Game& g) {
-    return drawn([&](Framebuffer& f) { g.render(f); });
-}
-bool shows(const Game& g, const char* words) {
-    const Framebuffer fb = rendered(g);
-    for (const Pal ink : {Pal::INK, Pal::INK_DIM, Pal::ACCENT, Pal::HOT, Pal::CALM})
-        if (finds(fb, words, palColor(ink))) return true;
-    return false;
-}
-
 void starve(Game& g, uint32_t& t) {
     g.model().setHunger(0);
     g.tick(t += kHeartbeatMs);
@@ -39,13 +29,6 @@ void die(Game& g, uint32_t& t) {
     g.tick(t += kHeartbeatMs);
     g.tick(t += kCsfDyingGraceMs);
     CHECK(g.nav() == Nav::ModalCSF);
-}
-
-// Every egg line earned, so an egg is a choice.
-void earnEveryLine(Game& g) {
-    for (const EggLineDef* line : g.content().allEggLines())
-        if (line->gatedBy) g.unlockAchievement(line->gatedBy);
-    while (g.achBannerHeld()) tapC(g);
 }
 
 bool explainsTheMark(const Game& g) {

@@ -27,17 +27,16 @@ namespace mal {
 void Game::startEggPick(int rounds) {
     // Hide the live egg: an equal-weight draw over the non-wrapping slots, off the same
     // shared LCG every other content draw uses (rollHatchProcess, the Trojan divert).
-    lcgAdvance(rng_);
     int pool[kEggPickCols * kEggPickRows];
     int n = 0;
     for (int s = 0; s < kEggPickCols * kEggPickRows; ++s)
         if (EggPickScreen::slotCanHideEgg(s)) pool[n++] = s;
-    eggPick_ = EggPick::started(pool[(rng_ >> 16) % n], rounds);
+    eggPick_ = EggPick::started(pool[(lcgAdvance(rng_) >> 16) % n], rounds);
     openBoard(Nav::ModalEggPick);
 }
 
 void Game::eggPickAim(EggHalf half) {
-    if (eggPick_ && eggPick_->aim(half)) dirty_ = true;
+    if (eggPick_) eggPick_->aim(half);
 }
 
 void Game::eggPickCommit() {
@@ -55,7 +54,7 @@ void Game::eggPickCommit() {
         // The reveal has been read: bank the result and drop the player at idle with
         // their egg. Winning halves what's left of the incubation clock; that IS the
         // whole prize, since this line never opens the decrypt modal to grind down.
-        if (won && player_.pet.bootHatchRemainMs > 0) player_.pet.bootHatchRemainMs /= 2;
+        if (won) player_.pet.bootHatchRemainMs /= 2;
         show(Nav::Idle);
         markSaveDirty();
         return;
@@ -63,13 +62,11 @@ void Game::eggPickCommit() {
     eggPick_->commit();
     const EggPick& p = *eggPick_;
     playSound(!p.resolved ? Sound::Point : p.won ? Sound::Clear : Sound::Crash);
-    dirty_ = true;
 }
 
 // --- Hatch reveal ----------------------------------------------------------
 
 void Game::openHatchReveal() {
-    if (!hatchRevealReady()) return;
     hatchReveal_.open();
     show(Nav::ModalHatchReveal);
 }

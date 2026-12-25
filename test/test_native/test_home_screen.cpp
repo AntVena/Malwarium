@@ -14,12 +14,6 @@ namespace {
 Rgb565 ink() { return palColor(Pal::INK); }
 Rgb565 dim() { return palColor(Pal::INK_DIM); }
 
-Framebuffer rendered(const Game& g) {
-    Framebuffer fb(kActiveW, kActiveH);
-    g.render(fb);
-    return fb;
-}
-
 void captureHot(Game& g) {
     const uint8_t bssid[6] = {0xde, 0xad, 0xbe, 0xef, 0x00, 0x01};
     g.setAuditCaptureEnabled(true);

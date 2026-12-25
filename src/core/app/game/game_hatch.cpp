@@ -35,27 +35,26 @@ void Game::startHatch() {
         player_.pet.line = nullptr;
         lineSelect_.open();
         show(Nav::ModalLineSelect);
+        // Power lost on this screen comes back to it, with the operator as they stand.
+        persistSave();
         return;
     }
-    layEgg(lines.empty() ? registry_.eggLine("ransomware") : lines.front());
+    layEgg(lines.front());
 }
 
 void Game::layEgg(const EggLineDef* line) {
     // The egg IS the Boot-Sector creature, on-screen and
     // interactable, incubating over kBootHatchMs. It counts as a new pet immediately
     // (the egg is laid now; generation = its ordinal).
-    if (!line) line = registry_.eggLine("ransomware");
     // A new egg is a whole new Pet, so nothing of the last pet carries over: its level,
     // moves, mods, upgrades, palate, grants, USB patch and anything armed. This is the
     // single new-egg chokepoint (fresh boot, Store, CSF, resetToHatch). The egg owns its
     // line's moves. Installed mods are per-pet hardware, so an egg starts with none,
     // except the device's first egg, which keeps the sample mods Game() and resetToHatch
     // install. The spare pool is the player's and is untouched.
-    player_.pet = Pet::laid(line,
-                            MoveLoadout::startingForLine(registry_, line ? line->id : nullptr),
-                     player_.op.petsRaised > 0 ? ModSlots{} : player_.pet.mods, nowMs_);
-    installPet(registry_.creature(line ? line->eggCreatureId : "cryptoshell"));
-    lastModelMs_ = nowMs_;
+    player_.pet = Pet::laid(line, MoveLoadout::startingForLine(registry_, line->id),
+                            player_.op.petsRaised > 0 ? ModSlots{} : player_.pet.mods, nowMs_);
+    installPet(registry_.creature(line->eggCreatureId));
     // lifetime egg count; this pet's generation = its ordinal
     ++player_.op.petsRaised;
     player_.pet.generation = player_.op.petsRaised;
@@ -64,14 +63,13 @@ void Game::layEgg(const EggLineDef* line) {
     // waiting for the hatch.
     show(Nav::Idle);
     persistSave();                       // a laid egg survives an immediate reboot
-    startHatchGame(player_.pet.line);          // some lines play for the hatch bonus right now
+    startHatchGame(line);                // some lines play for the hatch bonus right now
 }
 
 void Game::startHatchGame(const EggLineDef* line) {
     // The applier for EggLineDef::hatchGame, where a line's hatch shape becomes
     // behaviour. Called with the egg already laid and parked at idle, so a kind that
     // does nothing here simply leaves the player there.
-    if (!line) return;
     switch (line->hatchGame) {
         case HatchGame::Decrypt:
             // The hatch board plays by the standard rules: no duplicate colours in the
@@ -128,8 +126,7 @@ const CreatureDef* Game::rollHatchProcess() {
             std::strcmp(c->line, player_.pet.line->id) == 0 && hatchProcessUnlocked(c))
             pool.push_back(c);
     if (pool.empty()) return nullptr;
-    lcgAdvance(rng_);
-    return pool[(rng_ >> 16) % pool.size()];
+    return pool[(lcgAdvance(rng_) >> 16) % pool.size()];
 }
 
 void Game::completeHatch() {

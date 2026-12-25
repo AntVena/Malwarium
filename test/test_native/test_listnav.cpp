@@ -124,6 +124,61 @@ void test_list_contract_skips_non_lists() {
     CHECK(g.nav() == Game::Nav::Detail);            // still the same page
 }
 
+// A list walked for longer than the menus' idle spell stays up: a held step is a hand on
+// the device, whichever way it walks.
+void test_a_held_list_never_tucks_away() {
+    for (const Button b : {Button::A, Button::C}) {
+        Game g{StartMode::Hatched};
+        enterSubmenuId(g, SubmenuId::Items);
+        uint32_t t = 0;
+        g.tick(t);
+        g.onButton(press(b));
+        while (t < 2 * kAutoDefocusMs) g.tick(t += kListRepeatMs);
+        CHECK(g.nav() == Game::Nav::Submenu);
+        g.onButton(lift(b));
+        g.tick(t += 1);
+        CHECK(g.nav() == Game::Nav::Submenu);
+    }
+}
+
+// On every list C waits for its release, since it may yet be a hold; on a page with nothing
+// to step it leaves on the press.
+void test_c_waits_only_on_lists() {
+    using Nav = Game::Nav;
+    for (const HackerSlotId slot : {HackerSlotId::Shop, HackerSlotId::Vault, HackerSlotId::Peers,
+                                    HackerSlotId::Link, HackerSlotId::Merge}) {
+        Game g{StartMode::Hatched, "goliauth"};
+        g.liveOperator().bits = 100000;
+        g.buyRigUpgrade(kRigRowMergeHub);
+        enterHackerSlot(g, slot);
+        g.onButton(lift(Button::A));
+        CHECK(g.nav() == Nav::Submenu);
+        g.onButton(press(Button::C));
+        CHECK(g.nav() == Nav::Submenu);
+        g.onButton(lift(Button::C));
+        CHECK(g.nav() == Nav::Cursor);
+    }
+    Game g{StartMode::Hatched};
+    enterSlot(g, SubmenuId::Stat);                 // a reader's page, not its index
+    g.onButton(press(Button::C));
+    CHECK(g.nav() == Nav::Cursor);
+    g.onButton(lift(Button::C));
+
+    // A tap that changes the list under it is drawn at once.
+    enterSubmenuId(g, SubmenuId::Arch);
+    tapA(g);
+    tapB(g);
+    CHECK(g.archScreen().view() == ArchView::List);
+    uint32_t t = 0;
+    g.tick(t += kHeartbeatMs);
+    g.tick(t += 1);
+    CHECK(!g.tick(t));
+    g.onButton(press(Button::C));
+    g.tick(t);
+    g.onButton(lift(Button::C));
+    CHECK(g.archScreen().view() == ArchView::Picker && g.tick(t));
+}
+
 // The MOD picker orders its rows fittable-first: everything the pet can put in this
 // slot right now comes before everything it can't, so a grown pool never buries the
 // usable half. Nothing is dropped: the locked rows are still all there, after.
