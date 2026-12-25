@@ -167,9 +167,8 @@ constexpr uint16_t newestRenameVersion() {
 void renameId(char* id, uint16_t version) {
     for (const RenamedId& r : kRenamedIds)
         if (version < r.sinceVersion && std::strcmp(id, r.from) == 0) {
-            std::memset(id, 0, kSaveIdCap);          // the whole cell, not just the tail
-            std::strncpy(id, r.to, kSaveIdCap - 1);
-            return;                                  // flattened table -> one hop is enough
+            std::strncpy(id, r.to, kSaveIdCap - 1);   // which clears the rest of the cell
+            return;                                   // flattened table -> one hop is enough
         }
 }
 
@@ -450,10 +449,10 @@ void codec(IO& io, D& d) {
     // v35: the deepest DeepWeb Dive, the active pet's then the rack's.
     io.i32(a.bestDeepWebDepth);
     io.rack(op.rack, [&](auto& p) { io.i32(p.bestDeepWebDepth); });
-    // v36: the crew and its home network. Raw cells: the reader keeps all their bytes.
-    io.raw(op.crewId, kSaveIdCap);
+    // v36: the crew and its home network.
+    io.id(op.crewId);
     io.u64(op.homeNetworkKey);
-    io.raw(op.homeNetworkName, kSaveNetNameCap);
+    io.id(op.homeNetworkName);
     // v37: LINK's mode.
     io.u8(d.settings.linkMode);
     // v38: reserved. Read and never acted on: a save that still carries the old internet

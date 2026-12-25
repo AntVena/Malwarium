@@ -870,6 +870,13 @@ int g_failures = 0;
     RUN(test_link_watch_keeps_its_period) \
     RUN(test_link_watch_wakes_for_its_own_play) \
     RUN(test_flag_sealed_is_off_the_air) \
+    RUN(test_save_bytes_stay_where_they_were_written) \
+    RUN(test_save_cut_short_reads_as_empty) \
+    RUN(test_save_text_always_ends) \
+    RUN(test_save_runs_longer_than_their_owner_are_read_past) \
+    RUN(test_save_retired_ids_are_replaced_everywhere) \
+    RUN(test_save_soak_is_never_zero) \
+    RUN(test_save_buffer_is_taken_once) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
