@@ -781,6 +781,20 @@ int g_failures = 0;
     RUN(test_stat_log_reads_newest_first) \
     RUN(test_stat_flowed_pages_count_their_windows) \
     RUN(test_stat_index_counts_what_the_pages_show) \
+    RUN(test_stage_fits_any_two_fighters) \
+    RUN(test_stage_idle_bodies_face_each_other) \
+    RUN(test_stage_blow_moves_both_bodies) \
+    RUN(test_stage_only_the_corrupted_tear) \
+    RUN(test_stage_hit_shows_through_a_disguise) \
+    RUN(test_stage_seizure_swells_and_settles) \
+    RUN(test_stage_struck_flock_lights_up) \
+    RUN(test_stage_outro_takes_the_rival_apart) \
+    RUN(test_stage_copies_rank_up_before_their_worm) \
+    RUN(test_stage_lost_copy_dissolves_as_itself) \
+    RUN(test_stage_strike_mark_crosses_and_fades) \
+    RUN(test_stage_no_mark_without_a_swing) \
+    RUN(test_stage_damage_stays_on_the_screen) \
+    RUN(test_stage_conditions_line_up_in_their_inks) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
@@ -863,7 +877,6 @@ int g_failures = 0;
     RUN(test_pvp_link_screen_verdict_grayscale) \
     RUN(test_pvp_guest_sees_its_own_pet_on_the_bottom_gauge) \
     RUN(test_combat_seats_local_pet_on_the_left) \
-    RUN(test_combat_stage_seats_never_overlap) \
     RUN(test_combat_stage_holds_a_struck_fighter_on_canvas) \
     RUN(test_combat_stage_draws_authored_pixels) \
     RUN(test_combat_stage_size_is_intrinsic) \

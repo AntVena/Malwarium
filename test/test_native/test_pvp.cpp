@@ -768,48 +768,6 @@ void test_combat_seats_local_pet_on_the_left() {
     CHECK(!seatOf(ps, nullptr, true));               // ...so the host's pet is its rival
 }
 
-// Release gate: NO two creatures in the roster may overlap on the combat stage, the
-// clash lane between them is always on canvas and never narrower than the strike mark
-// drawn in it, and (since the stage gained a second SHOT to fall back on) no pairing
-// in the roster is cropped at all. Swept over every pairing rather than a sample,
-// because the pairs that break it are exactly the rare ones: two Daemon cells whose art
-// runs to both edges, which together want 336 of the 224 px there are.
-void test_combat_stage_seats_never_overlap() {
-    ContentRegistry reg = ContentRegistry::embedded();
-    std::vector<const SpriteData*> sprites{nullptr};      // a fighter with no art too
-    for (const CreatureDef* c : reg.allCreatures())
-        if (const SpriteData* s = reg.creatureSprite(*c)) sprites.push_back(s);
-    CHECK(sprites.size() > 8);                            // the sweep found a roster
-
-    int wide = 0;
-    for (const SpriteData* l : sprites) {
-        for (const SpriteData* r : sprites) {
-            const CombatStage st = combatStage(l, r);
-            CHECK(st.localX + st.localW == st.laneX);     // the lane starts where mine ends
-            CHECK(st.laneX + st.laneW == st.rivalX);      // ...and ends where theirs starts
-            CHECK(st.laneW >= 18);                        // room for the strike mark
-            CHECK(st.laneX >= 0 && st.laneX + st.laneW <= kActiveW);
-            // The shot is one of the two rungs and nothing between them, because every
-            // ratio between resamples the art (CombatStage, ui/combat_stage.h).
-            const bool standing = st.num == kScaleNum && st.den == kScaleDen;
-            const bool wideShot = st.num == 1 && st.den == 1;
-            CHECK(standing || wideShot);
-            if (wideShot) ++wide;
-            // No creature in the roster is cut off. This is what the wide shot BUYS, and
-            // stating it as a gate is what stops a future creature from quietly getting
-            // its face cropped again: art too wide for the standing shot is meant to pull
-            // the camera back, and on the day it cannot, this fails rather than the panel
-            // silently losing a head.
-            CHECK(st.localX >= 0);
-            CHECK(st.rivalX + st.rivalW <= kActiveW);
-        }
-    }
-    // ...and the wide shot is REACHED. A fallback no pairing ever takes has never run,
-    // so the sweep asserts the roster still holds a pair too wide for the standing shot
-    // rather than trusting that it does.
-    CHECK(wide > 0);
-}
-
 // Release gate: A STRUCK FIGHTER STAYS ON THE STAGE. The attacker's lunge steps its
 // target away and a heavy hit's recoil shoves it further the same way, so both of the
 // fight's motion cues push their target toward its OWN screen edge, and the pairings
@@ -817,8 +775,7 @@ void test_combat_stage_seats_never_overlap() {
 // shove walks a Daemon half out of frame on the beat the fight most wants it looked at;
 // heldOnStage (ui/combat_stage.h) is what spends only the room a seat actually has.
 //
-// Swept over every pairing rather than sampled, for the same reason the seating sweep
-// above is: the pairs that break it are the rare wide ones.
+// Swept over every pairing rather than sampled: the pairs that break it are the rare wide ones.
 void test_combat_stage_holds_a_struck_fighter_on_canvas() {
     ContentRegistry reg = ContentRegistry::embedded();
     std::vector<const SpriteData*> sprites{nullptr};      // a fighter with no art too
@@ -864,7 +821,6 @@ void test_combat_stage_draws_authored_pixels() {
         const SpriteData* s = reg.creatureSprite(*c);
         if (!s) continue;
         const CombatStage st = combatStage(s, s);
-        CHECK(st.num == 1 && st.den == 1);
         CHECK(st.localW == spriteContentX1(*s) - spriteContentX0(*s));
         CHECK(st.rivalW == st.localW);
         ++checked;
@@ -1027,7 +983,7 @@ void test_combat_windup_reads_apart_from_impact() {
     // The meter rides ITS OWNER'S head, so the band is the strip just above this pet's
     // own drawn height, not above the tallest cell that could stand there, which for a
     // short creature is empty stage the meter never reaches.
-    const int headY = kCombatSpriteShelf - ps->h * kCombatStageNum / kCombatStageDen;
+    const int headY = kCombatSpriteShelf - ps->h;
     const int meterY0 = std::max(kHeaderRule + 8, headY - 20), meterY1 = headY;
     CHECK(anyLitGray(windEarly, markX0, meterY0, markX0 + markW, meterY1));
     CHECK(!anyLitGray(none, markX0, meterY0, markX0 + markW, meterY1));

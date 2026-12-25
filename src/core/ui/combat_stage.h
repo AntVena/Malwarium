@@ -12,12 +12,11 @@ struct SpriteData;
 // gauge and numeric, last-move line) is not packed against the hint band.
 constexpr int kCombatSpriteShelf = 140;
 
-// The stage's scale, stated rather than measured by the gates that sample a body: a band
-// sized for a different scale would go quiet instead of failing.
-constexpr int kCombatStageNum = 1, kCombatStageDen = 1;
-// The tallest creature cell the game may field (CONTRIBUTING: max 128x64 logical), at
-// stage scale, so the seat band runs kCombatMaxBodyH up from the shelf.
-constexpr int kCombatMaxBodyH = 64 * kCombatStageNum / kCombatStageDen;
+// The tallest creature cell the game may field (CONTRIBUTING: max 128x64 logical), so the
+// seat band runs kCombatMaxBodyH up from the shelf.
+constexpr int kCombatMaxBodyH = 64;
+// The least any body stands from the screen's edge while it holds its seat.
+constexpr int kStageEdge = 2;
 // The furthest a fighter is ever displaced from its seat: it may be lunging and taking a
 // hit on the same beat, so a window that must contain a whole fighter has to allow both.
 constexpr int kCombatMaxMotionPx = 32;
@@ -39,18 +38,13 @@ constexpr int kCombatMaxMotionPx = 32;
 // Daemon 73-96 in every fight.
 //
 // The room this frees goes to motion: the lane is wide enough for a strike mark to cross,
-// and the lunge and recoil are big enough to see (kAttackHop, kImpactNudge). CROPPING
-// survives as a last resort for a pair too wide even at 1/1: it cuts at the outer screen
-// edges, and only on whichever fighter is over half the room. No pairing in the roster
-// reaches it.
+// and the lunge and recoil are big enough to see (kAttackHop, kImpactNudge). The two widest
+// fighters in the game leave a lane exactly as wide as the mark, so art drawn any wider than
+// 96px has nowhere to stand (test_stage_fits_any_two_fighters).
 struct CombatStage {
-    int localX = 0, localW = 0; // the local pet's drawn band (localX may be negative)
-    int rivalX = 0, rivalW = 0; // its rival's
-    int laneX = 0, laneW = 0;   // the clash lane, always fully on canvas
-    // The stage's scale, as the blitter's num/den. Carried on the stage rather than read
-    // from a constant at each draw, so everything seated here (fighters, replicas, a
-    // worm's slot pitch, the strike mark, the wind-up marker) is at ONE scale.
-    int num = 1, den = 1;
+    int localX = 0, localW = 0;   // the local pet's drawn band
+    int rivalX = 0, rivalW = 0;   // its rival's
+    int laneX = 0, laneW = 0;     // the clash lane
 };
 
 // The seat a fighter with NO SHEET holds, in active px at the stage's 1/1 scale: one

@@ -504,7 +504,7 @@ every 14px cell whole-pixel, so the live tile lands dead-on the decoy it replace
 
 Two glyphs for the **whole Worm line**, not per creature: the same "one shared vocabulary"
 economy the `ICON_ITEM_*` family runs on. A worm in combat is a parent plus up to
-`kWormReplicaSlots` copies on one shelf (`content_passives.h`, drawn by `combat_stage.cpp`), so
+`kWormReplicaSlots` copies on one shelf (`content_passives.h`, drawn by `combat_copies.cpp`), so
 per-creature copies would multiply every worm sheet by two and buy nothing: the read that matters
 is **attacker vs defender**, and that is a shape difference, not a portrait.
 
@@ -1011,7 +1011,7 @@ also keeps its word (`CombatVsRow::tag`), which is what draws if a master goes m
 The same glyphs also stand under each fighter's feet on the combat stage as its STATUS STRIP,
 which is why the two say one thing in one vocabulary. **Two of them animate**: DOT and STUN
 ship a second frame, and the strip walks whatever frames a sheet has (`glyphFrame`,
-`ui/combat_stage.cpp`). Giving another condition an animation is therefore an art change and
+`ui/combat_marks.cpp`). Giving another condition an animation is therefore an art change and
 not a code change: a one-cell sheet holds still. Those two are drawn by
 `tools/gen_fight_art.py`, which also owns the strike marks (§B.1); the rest of the family is
 hand-drawn and single-frame.

@@ -1,7 +1,7 @@
 // combat_cues.h: what the last exchange looks like on the two bodies: which pose a fighter
 // holds, whether a hit is big enough to move it, whose strike mark crosses the lane and whose
 // colours a borrowed move puts it in. Rules about the fight, asked by the stage that draws
-// them (core/ui/combat_stage.cpp) and by the app, which eases the camouflage.
+// them (core/ui/combat_fighters.cpp) and by the app, which eases the camouflage.
 #pragma once
 
 #include <cstdint>

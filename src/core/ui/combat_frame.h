@@ -10,6 +10,7 @@
 #include "core/render/absorb.h"
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
+#include "core/ui/combat_readout.h"
 #include "core/ui/combat_screen.h"
 
 namespace mal {
@@ -52,7 +53,7 @@ struct CombatFrame {
     bool ongoing;
     bool localTurnNext;
     // Bands and lane come from combatStage(); combat_stage.h has why the lane is reserved
-    // first. Everything seated on the stage reads its num/den rather than kScaleNum/kScaleDen.
+    // first.
     CombatStage stage;
 
     const Combatant& at(StageSeat seat) const { return seat == StageSeat::Local ? pl : en; }
@@ -106,6 +107,15 @@ int damagePopRise(int hitBeat);
 
 // The band between the rival's gauge and the pet's: both fighters and everything on them.
 void drawStage(Framebuffer& fb, const CombatFrame& f);
+// Its parts, in the order it lays them down.
+void drawFighters(Framebuffer& fb, const CombatFrame& f, const StageCues& cues);
+void drawReplicaRow(Framebuffer& fb, const CombatFrame& f, const StageCues& cues,
+                    StageSeat seat);
+void drawStatusStrip(Framebuffer& fb, const CombatStatusStrip& st, const SeatBand& band,
+                     int animBeat);
+void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& cues);
+void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& cues);
+
 // The two boxes laid over it, of which at most one is up.
 void drawOverridePicker(Framebuffer& fb, const Combat& combat, int beat);
 void drawStatPanel(Framebuffer& fb, const CombatFrame& f);

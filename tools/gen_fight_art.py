@@ -61,9 +61,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI_DIR = os.path.join(REPO, "assets", "ui")
 ICON_DIR = os.path.join(REPO, "assets", "icons")
 
-# A strike mark's cell. Wider and taller than the clash lane it travels down (26..58 px,
-# ui/combat_stage.cpp) on purpose: a blow that stopped dead at the lane edge would read
-# as a mark BETWEEN the fighters rather than as one landing ON one of them.
+# A strike mark's cell. As wide as the narrowest clash lane it travels down: the two widest
+# fighters in the game leave exactly this between them (ui/combat_stage.h).
 STRIKE_W, STRIKE_H = 28, 44
 
 # A status glyph's cell: the size the fight strip already draws (8x8, one per condition,

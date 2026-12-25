@@ -187,7 +187,7 @@ void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v) {
         const int h = enemySprite->h * kScaleNum / kScaleDen;
         const int x = (kActiveW - w) / 2;
         const int y = 96 - h;
-        // Turned the way the RIGHT-hand combat seat will hold it (ui/combat_stage.cpp),
+        // Turned the way the RIGHT-hand combat seat will hold it (ui/combat_fighters.cpp),
         // which is the seat every wild takes: the creature the player is sizing up here
         // is the one they are about to face, and it should not turn round between the two
         // screens. Centred rather than seated, so the mirror is the whole of the change.

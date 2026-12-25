@@ -7,7 +7,7 @@
 // death pairs; the base frame says which pair, and `+ (beat & 1)` flips within it.
 //
 // This sits in its own header because two screens draw copies now and they must
-// agree: combat_stage.cpp seats the fighting board between a worm and its enemy,
+// agree: combat_copies.cpp seats the fighting board between a worm and its enemy,
 // and the idle habitat (game_render.cpp) walks a few ambient ones beside their
 // parent. A copy that looked like one thing in a fight and another at home would
 // stop reading as the same creature.
@@ -32,9 +32,8 @@ constexpr int kReplicaSlotW = 30;
 // stand on the same ground line the parent does.
 //
 // The scale defaults to the habitat's, which is the only one the idle screen has. The
-// fight passes its own: the combat stage picks a SHOT per pairing (CombatStage,
-// ui/combat_stage.h), and a copy drawn at the habitat's scale on a wide-shot stage
-// would stand taller than the worm that made it.
+// fight passes 1/1, its stage's (ui/combat_stage.h): a copy drawn at the habitat's scale
+// there would stand taller than the worm that made it.
 struct SeatedReplica {
     const SpriteData& sprite;
     int frame;
