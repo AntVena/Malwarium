@@ -137,11 +137,10 @@ void formatPlayTag(char* out, size_t cap, ArcadeDifficulty d) {
 // pages agree however many readout lines and methods each has: the first row sits
 // kPickGapAbove under the last readout, rows keep kPickPitch, and the verdict sits
 // kPickGapBelow under the last row. Both gaps are wider than the pitch, which is what
-// fences the pick off. The fail-cost footnote hangs kFootnoteDy under the verdict.
+// fences the pick off.
 constexpr int kPickGapAbove = 22;
 constexpr int kPickPitch = 18;
 constexpr int kPickGapBelow = 28;
-constexpr int kFootnoteDy = 14;
 
 int pickRowY(int lastReadoutY, int row) {
     return lastReadoutY + kPickGapAbove + row * kPickPitch;
@@ -182,8 +181,8 @@ void drawMethodRow(Framebuffer& fb, int y, MaintMethod method, const MaintAction
 }
 
 // Under the readouts, the same on both pages: the methods as a pick (A switches, B runs the
-// focused one), then the armed action or what stops it. The action line names the ACTION;
-// the band below names the buttons, and offers B only when it runs something.
+// focused one), then what stops it, or what QUICK costs when it fails. The band names the
+// buttons, and offers B only when it runs something.
 void drawPickAndVerdict(Framebuffer& fb, const MaintActionView& v, int lastReadoutY) {
     const bool defrag = v.kind == MaintKind::Defrag;
     const int rows = maintMethodCount(v.kind);
@@ -203,14 +202,12 @@ void drawPickAndVerdict(Framebuffer& fb, const MaintActionView& v, int lastReado
             drawText(fb, kMargin, y, "- NO DEFRAG TOOL -", palColor(Pal::WARN));
             break;
         case MaintAnswer::CanRun:
-            drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
-            drawText(fb, kMargin + 12, y, defrag ? "RUN" : "SCAN", palColor(Pal::ACCENT));
-            // The price of the gamble, as a footnote to the action that takes it, only
-            // while QUICK is armed: the one method that can fail.
+            // The price of the gamble, only while QUICK is armed: the one method that can
+            // fail.
             if (v.method == MaintMethod::Quick) {
                 char failCost[40];
                 formatFailCost(failCost, sizeof(failCost));
-                drawText(fb, kMargin + 12, y + kFootnoteDy, failCost, palColor(Pal::INK_DIM));
+                drawText(fb, kMargin + 12, y, failCost, palColor(Pal::INK_DIM));
             }
             break;
     }

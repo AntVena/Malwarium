@@ -366,7 +366,7 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
 
 namespace {
 // The detail page's panel band: the readout starts here and the prose flows under it,
-// down to the action line above the hint band. A move's readout is at most 4 grid
+// down to the last line above the hint band. A move's readout is at most 4 grid
 // lines, so the prose band's height is stable enough for the scroll bounds below to
 // be a pure function of the move. The prose pays for the reserve and can afford to:
 // it pages on A, where the readout has nowhere to go.
@@ -410,26 +410,21 @@ void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& 
         drawSpecSheet(fb, kMargin, kDetailPanelTop, kActiveW - 2 * kMargin,
                       kDetailPanelBottom, sheet);
 
-    // Action / gate line, mirroring drawItemDetail's verb row so the two detail pages
-    // read the same way. The word carries it, not the colour (grayscale-safe).
-    const int actionY = kActiveH - 30;
+    // The page's last line: why B has nothing to do here, or what EQUIP would take out.
+    const int footY = kActiveH - 30;
+    char foot[48] = "";
+    Pal footInk = Pal::INK_DIM;
     if (locked) {
-        char lk[36];
-        std::snprintf(lk, sizeof(lk), "LOCKED - EVOLVE TO %s", stageName(m.minStage));
-        drawText(fb, kMargin, actionY, lk, palColor(Pal::HOT));
+        std::snprintf(foot, sizeof(foot), "LOCKED - EVOLVE TO %s", stageName(m.minStage));
+        footInk = Pal::HOT;
     } else if (equippedHere) {
-        drawText(fb, kMargin, actionY, "EQUIPPED", palColor(Pal::CALM));
-    } else {
-        // The verb names what it swaps out, so the page answers "instead of what".
-        char act[48];
-        if (v.replaces)
-            std::snprintf(act, sizeof(act), "EQUIP - SWAPS OUT %s", v.replaces->displayName);
-        else
-            std::snprintf(act, sizeof(act), "EQUIP");
-        drawRowCursor(fb, kMargin, actionY, palColor(Pal::ACCENT));
-        drawTextMarquee(fb, {kMargin + 10, actionY, kActiveW - 2 * kMargin - 10},
-                        {act, palColor(Pal::ACCENT)}, v.beat, scrollWhen(true));
+        std::snprintf(foot, sizeof(foot), "EQUIPPED");
+        footInk = Pal::CALM;
+    } else if (v.replaces) {
+        std::snprintf(foot, sizeof(foot), "SWAPS OUT %s", v.replaces->displayName);
     }
+    drawTextMarquee(fb, {kMargin, footY, kActiveW - 2 * kMargin}, {foot, palColor(footInk)},
+                    v.beat, scrollWhen(true));
 
     // A already means "advance", so paging the prose with it needs no exception to the
     // A/B/C contract: the band just names what is live on this screen.
@@ -448,11 +443,10 @@ void drawSimTier(Framebuffer& fb, int tier, int tierCount) {
     drawText(fb, kMargin, 56, line, palColor(Pal::INK));
     drawText(fb, kMargin, 80, "SAFE - NO INJURY.", palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 92, "BUILDS COMBAT STATS.", palColor(Pal::INK_DIM));
-    drawRowCursor(fb, 8, 116, palColor(Pal::ACCENT));
-    drawText(fb, 20, 116, "START", palColor(Pal::INK));
     char tc[20];
     std::snprintf(tc, sizeof(tc), "TIER %d/%d", tier + 1, tierCount);
     drawTextRight(fb, 40, tc, palColor(Pal::INK_DIM));
+    drawHintBand(fb, "A TIER  B START  C BACK");
 }
 
 } // namespace mal

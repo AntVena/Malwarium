@@ -271,7 +271,9 @@ void drawArchNewEgg(Framebuffer& fb, const ArchConfirmView& v) {
         drawArenaCost(fb, v);
         drawCancelConfirm(fb, kConfirmBoxY + 32, v.confirmChoice);
     }
-    drawHintBand(fb, v.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK" : "B HATCH  C BACK");
+    drawHintBand(fb, v.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK"
+                     : v.rackFull  ? "C BACK"
+                                   : "B HATCH  C BACK");
 }
 
 void drawArchRecordDetail(Framebuffer& fb, const ContentRegistry& reg,
@@ -293,6 +295,10 @@ void drawArchRecordDetail(Framebuffer& fb, const ContentRegistry& reg,
     drawHintBand(fb, "C BACK");
 }
 
+namespace {
+constexpr int kActionTop = 150;   // the two things a stored pet can do
+}  // namespace
+
 void drawArchRecord(Framebuffer& fb, ArchAction action, const ArchConfirmView& v) {
     const CreatureDef* pet = v.pet;
     const bool isActive = v.isActive;
@@ -308,26 +314,19 @@ void drawArchRecord(Framebuffer& fb, ArchAction action, const ArchConfirmView& v
              isActive ? "THE PET YOU'RE RAISING." : "FROZEN: IT DOES NOT DECAY.",
              palColor(Pal::INK_DIM));
 
-    // The action set: active → Store · stored → Deploy/Release (the no-reward valve).
-    const ArchAction primary = isActive ? ArchAction::Store : ArchAction::Deploy;
-    const int primY = 150, releaseY = 170;
-
-    if (action == primary) drawRowCursor(fb, kMargin, primY, palColor(Pal::ACCENT));
-    if (isActive) {
-        drawLabelValue(fb, kMargin + 12, primY, {"STORE", palColor(Pal::INK)},
-                       {v.rackFull ? "RACK FULL" : "SET ASIDE", palColor(Pal::INK_DIM)}, 0,
-                       Overflow::Clip);
-    } else {
-        drawLabelValue(fb, kMargin + 12, primY, {"DEPLOY", palColor(Pal::INK)},
-                       {"MAKE ACTIVE", palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
-    }
-
-    // Release: stored pets only. A no-reward drop that frees a rack slot.
+    // The pet being raised has one thing to do, so the band alone names it; a stored one is a
+    // pick between two, the second a no-reward drop that frees a rack slot.
+    const bool stuck = isActive && v.rackFull;
+    if (stuck)
+        drawText(fb, kMargin, 74, "- NO FREE RACK SLOT -", palColor(Pal::INK_DIM));
     if (!isActive) {
-        if (action == ArchAction::Release)
-            drawRowCursor(fb, kMargin, releaseY, palColor(Pal::ACCENT));
-        drawLabelValue(fb, kMargin + 12, releaseY, {"RELEASE", palColor(Pal::INK)},
-                       {"NO REWARD", palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
+        const auto pick = [&](int y, ArchAction a, const char* verb, const char* what) {
+            if (action == a) drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
+            drawLabelValue(fb, kMargin + 12, y, {verb, palColor(Pal::INK)},
+                           {what, palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
+        };
+        pick(kActionTop, ArchAction::Deploy, "DEPLOY", "MAKE ACTIVE");
+        pick(kActionTop + 20, ArchAction::Release, "RELEASE", "NO REWARD");
     }
 
     // Inline confirm: a light prompt with Cancel/Confirm (default Cancel).
@@ -343,7 +342,9 @@ void drawArchRecord(Framebuffer& fb, ArchAction action, const ArchConfirmView& v
         drawCancelConfirm(fb, kConfirmBoxY + 32, v.confirmChoice);
     }
     drawHintBand(fb, v.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK"
-                                 : "A NEXT  B OPEN  C BACK");
+                     : stuck       ? "C BACK"
+                     : isActive    ? "B STORE  C BACK"
+                                   : "A NEXT  B OPEN  C BACK");
 }
 
 void drawArchSale(Framebuffer& fb, const ArchSaleSheet& sheet) {
@@ -404,7 +405,8 @@ void drawArchSale(Framebuffer& fb, const ArchSaleSheet& sheet) {
         drawCancelConfirm(fb, kSaleConfirmY + 38, sheet.confirmChoice);
     }
     drawHintBand(fb, sheet.confirmOpen ? "A TOGGLE  B CONFIRM  C BACK"
-                                       : "A NEXT  B TRADE  C BACK");
+                     : sheet.offers[f].available ? "A NEXT  B TRADE  C BACK"
+                                                 : "A NEXT  C BACK");
 }
 
 } // namespace mal

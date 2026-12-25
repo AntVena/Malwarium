@@ -24,8 +24,8 @@ struct PlayedRow {
     ArcadeDifficulty difficulty = ArcadeDifficulty::Medium;
 };
 
-// L3 action screen: effect summary, the payment METHODS as a pick, and Run/Scan (or the
-// gated line).
+// L3 action screen: effect summary, the payment METHODS as a pick, and what stops the
+// focused one.
 struct MaintActionView {
     MaintKind kind = MaintKind::Defrag;
     MaintMethod method = MaintMethod::Quick;      // the focused one

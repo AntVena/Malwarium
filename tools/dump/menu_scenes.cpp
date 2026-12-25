@@ -251,6 +251,10 @@ void modsScene(Session& session) {
 
 void loadoutScene(Session& session) {
     session.enterSlot(SubmenuId::Mods);                  // the LOADOUT hub itself
+    if (session.on("sim")) {                             // its last row, PRACTISE
+        session.tap(Button::A, 2);
+        session.press(Button::B);
+    }
 }
 
 void trainScene(Session& session) {

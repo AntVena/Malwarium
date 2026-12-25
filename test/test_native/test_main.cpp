@@ -766,6 +766,12 @@ int g_failures = 0;
     RUN(test_ach_plate_waits_for_its_longest_line) \
     RUN(test_ach_plate_opens_then_speaks) \
     RUN(test_ach_plate_scrolls_what_does_not_fit) \
+    RUN(test_verb_rule_on_detail_pages) \
+    RUN(test_verb_rule_on_pick_lists) \
+    RUN(test_verb_rule_on_maint_pages) \
+    RUN(test_verb_rule_on_dials) \
+    RUN(test_verb_rule_on_arch_pages) \
+    RUN(test_verb_rule_off_the_menus) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

@@ -208,8 +208,8 @@ void drawChurningBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c, int be
 void drawScrollbar(Framebuffer& fb, int trackTop, int trackH, int total, int scrollTop,
                    int visible);
 
-// UI_CURSOR_ROW: a 5x7 right-pointing triangle marker for a focused list row
-// (the 5x7 font has no '>'). Left-anchored, tapering to a point at the right.
+// UI_CURSOR_ROW: a 5x7 right-pointing triangle marker for a focused list row, and nothing
+// else (VISUAL_LANGUAGE §4.1). Left-anchored, tapering to a point at the right.
 void drawRowCursor(Framebuffer& fb, int x, int y, Rgb565 c);
 
 // The rule under a section heading, which fences the heading off from the rows it names

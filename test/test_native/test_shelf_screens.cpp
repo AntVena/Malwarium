@@ -363,7 +363,7 @@ void test_shelf_item_page_names_its_verb() {
         char hint[32];
         std::snprintf(hint, sizeof(hint), "B %s  C BACK", verb);
         const Framebuffer open = draw(*d, v);
-        CHECK(finds(open, verb, accent()) && hints(open, hint, Pal::INK));
+        CHECK(!finds(open, verb, accent()) && hints(open, hint, Pal::INK));
         CHECK(finds(open, "HAVE x12", dim()));
         CHECK(finds(open, "THIS PET: ALREADY SPENT", dim()));
         v.gate = "NOT NOW";

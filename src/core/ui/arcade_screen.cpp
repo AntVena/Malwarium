@@ -18,8 +18,8 @@ namespace mal {
 namespace {
 
 // The cabinet page's bands, top to bottom: the game's own copy, then the dial, then
-// what a run pays, then START. Fixed rather than flowed: every cabinet carries the
-// same four things, so the page reads identically whichever one is open, and a longer
+// what a run pays. Fixed rather than flowed: every cabinet carries the
+// same three things, so the page reads identically whichever one is open, and a longer
 // blurb wraps inside its band instead of pushing the payout around.
 constexpr int kCabIconY = 28;
 constexpr int kCabBlurbY = 30;
@@ -30,7 +30,6 @@ constexpr int kCabDialBlurbY = kCabDialY + kLineH;
 constexpr int kCabDialBlurbLines = 2;
 constexpr int kCabPaysY = 128;
 constexpr int kCabBonusY = kCabPaysY + kLineH;
-constexpr int kCabStartY = 176;
 
 }  // namespace
 
@@ -106,9 +105,6 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
     else
         std::snprintf(bonus, sizeof(bonus), "%d MORE IF YOU WIN", kArcadeScoreBits);
     drawText(fb, kMargin, kCabBonusY, bonus, palColor(Pal::INK_DIM));
-
-    drawRowCursor(fb, kMargin, kCabStartY, palColor(Pal::ACCENT));
-    drawText(fb, kMargin + 12, kCabStartY, "START", palColor(Pal::INK));
 
     drawHintBand(fb, "A DIFF  B START  C BACK");
 }

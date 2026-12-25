@@ -15,8 +15,8 @@
 
 namespace mal {
 
-// Explore-mode idle badge: a thin status line under the top track. A
-// pulsing cursor + "EXPL <label>" (the armed sub-area) on the left, and on the right the
+// Explore-mode idle badge: a thin status line under the top track.
+// "EXPL <label>" (the armed sub-area) on the left, and on the right the
 // mode's own field: "WINS n/N" or "NEXT IN n" (fractions/counts), "BOSS READY" (a tag).
 // Dual-coded (glyph + text + fraction), so the running state, which sub-area, and the
 // streak all read in grayscale. Drawn over the idle habitat while explore-mode is
@@ -24,10 +24,9 @@ namespace mal {
 void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMax,
                       ExploreBadgeMode mode) {
     const int y = kLivingTop + 4;
-    drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
     char left[28];
     std::snprintf(left, sizeof(left), "EXPL %s", label ? label : "");
-    drawText(fb, kMargin + 12, y, left, palColor(Pal::INK));
+    drawText(fb, kMargin, y, left, palColor(Pal::INK));
     // Right field, dual-coded (a distinct WORD per mode so it reads in grayscale).
     char right[16];
     Rgb565 rc = palColor(Pal::INK_DIM);

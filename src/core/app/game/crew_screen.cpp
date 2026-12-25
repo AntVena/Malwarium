@@ -89,9 +89,9 @@ constexpr int kDetailMottoLines = 3;
 constexpr int kDetailRule = 66;
 constexpr int kDetailExploitY = 72;
 constexpr int kDetailProseTop = kDetailExploitY + kLineH * 2 + 2;   // 100
-constexpr int kDetailVerbY = kActiveH - 46;                         // 178
-static_assert(kDetailProseTop + kCrewProseLines * kLineH <= kDetailVerbY,
-              "the description runs into the page's verb");
+constexpr int kDetailStandingY = kActiveH - 46;                     // 178
+static_assert(kDetailProseTop + kCrewProseLines * kLineH <= kDetailStandingY,
+              "the description runs into the page's last line");
 
 // A raised panel, the same TRACK fill the combat picker and stat panels use:
 // which marks a block as an object and not a list row.
@@ -388,19 +388,12 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
                     {kMargin, kDetailProseTop, kActiveW - 2 * kMargin, kLineH, kCrewProseLines},
                     {prose.c_str(), palColor(Pal::INK)});
 
-    // The one verb, and the gate on it, in words. A crew member is always somebody's
-    // defender, so a player without a home network is told the precondition rather
-    // than offered a button that would silently do nothing.
-    if (joined) {
-        drawRowCursor(fb, kMargin, kDetailVerbY, palColor(Pal::ACCENT));
-        drawText(fb, kMargin + 10, kDetailVerbY, "JOINED - B TO LEAVE",
-                 palColor(Pal::ACCENT));
-    } else if (hasNet) {
-        drawRowCursor(fb, kMargin, kDetailVerbY, palColor(Pal::ACCENT));
-        drawText(fb, kMargin + 10, kDetailVerbY, "ENLIST", palColor(Pal::ACCENT));
-    } else {
-        drawText(fb, kMargin, kDetailVerbY, "NEEDS A HOME NET", palColor(Pal::WARN));
-    }
+    // Where the player stands with it. A crew member is always somebody's defender, so a
+    // player without a home network is told the precondition rather than offered a button
+    // that would silently do nothing.
+    if (joined) drawText(fb, kMargin, kDetailStandingY, "JOINED", palColor(Pal::ACCENT));
+    else if (!hasNet)
+        drawText(fb, kMargin, kDetailStandingY, "NEEDS A HOME NET", palColor(Pal::WARN));
 
     drawHackerHint(fb, "C BACK", joined ? "B LEAVE" : "B ENLIST",
                    joined || hasNet ? VerbState::Ready : VerbState::Unavailable);

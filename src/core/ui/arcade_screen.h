@@ -35,8 +35,8 @@ struct ArcadeTally {
     int best = 0;                    // high score; 0 for a cabinet that keeps none
 };
 
-// L3 cabinet page: what the game asks, what the dial moves, what a run pays, and the
-// START row. The tally's `best` is drawn only where a run HAS a score to keep, which is
+// L3 cabinet page: what the game asks, what the dial moves and what a run pays.
+// The tally's `best` is drawn only where a run HAS a score to keep, which is
 // what makes the two endless cabinets legible as endless: their page shows a number to
 // beat rather than a finish to reach.
 void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,

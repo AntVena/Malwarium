@@ -54,12 +54,12 @@ void drawRarityPips(Framebuffer& fb, int x, int y, ItemDef::Rarity r) {
 }
 
 // Detail-page description block: the readout starts at kDetailPanelTop and the prose
-// flows under it, down to kDetailPanelBottom. The HAVE row and the action line sit
+// flows under it, down to kDetailPanelBottom. The HAVE row and the gate line sit
 // below that. kDetailPanelBottom is as low as it goes: a full panel with the
-// once-per-life note puts the action line at y 200, which ends one pixel above the hint
+// once-per-life note puts the gate line at y 200, which ends one pixel above the hint
 // band, and the panel still holds seven prose lines.
 //
-// HAVE and the action line are a PAIR and are spaced to say so: their pitch is tighter
+// HAVE and the gate line are a PAIR and are spaced to say so: their pitch is tighter
 // than the prose pitch above them (kFontH + 4 against kLineH), while the gap ABOVE them
 // is wider than either. That is the whole grouping channel on this page: neither footer
 // line reads as a stray row of the block. It is the same footer pitch drawModDetail
@@ -67,7 +67,7 @@ void drawRarityPips(Framebuffer& fb, int x, int y, ItemDef::Rarity r) {
 //
 // The gap is MEASURED: drawSpecSheet reports where it stopped, and the pair follows that
 // by kDetailFooterGap, clamped at the reserve that bounds the readout and prose. So the
-// action line's y varies by item, as drawModDetail's does for its ONE-SHOT caveat, and a
+// gate line's y varies by item, as drawModDetail's does for its ONE-SHOT caveat, and a
 // short description does not leave the pair stranded at the bottom of an empty page.
 constexpr int kDetailPanelTop = 56;
 constexpr int kDetailPanelBottom = 154;
@@ -272,7 +272,7 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
     // The once-per-life note takes a line of its own between the two, and only on a row
     // that has one: every other item's footer is the bare pair.
     const int lifeY = haveY + kDetailFooterPitch;
-    const int actionY =
+    const int gateY =
         (lifetime == LifetimeMark::None ? haveY : lifeY) + kDetailFooterPitch;
 
     // Quantity.
@@ -295,9 +295,8 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
                  palColor(spent ? Pal::INK_DIM : Pal::ACCENT));
     }
 
-    // Action / gate line, and the band naming the same verb on B.
+    // The band names the verb on B; with none to offer, the page says why.
     if (!v.gate) {
-        drawRowCursor(fb, kMargin, actionY, palColor(Pal::ACCENT));
         // A re-roll reads ROLLBACK and a point move reads MOVE POINT; the egg
         // accelerator reads DECRYPT; food reads FEED, the word for what caring for a
         // pet asks of you; everything else USE. (Sealed caches decrypt from the Hacker
@@ -307,12 +306,11 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
                          : def.use == ItemDef::Use::Repartition  ? "MOVE POINT"
                          : def.type == ItemDef::Type::Food       ? "FEED"
                                                                  : "USE";
-        drawText(fb, kMargin + 10, actionY, verb, palColor(Pal::ACCENT));
         char hint[32];
         std::snprintf(hint, sizeof(hint), "B %s  C BACK", verb);
         drawHintBand(fb, hint);
     } else {
-        drawText(fb, kMargin, actionY, v.gate, palColor(Pal::INK_DIM));
+        drawText(fb, kMargin, gateY, v.gate, palColor(Pal::INK_DIM));
         drawHintBand(fb, "C BACK");
     }
 }

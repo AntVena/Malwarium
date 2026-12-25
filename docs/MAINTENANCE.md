@@ -176,7 +176,7 @@ ends and the next begins, without reading the words?
 The trap this run exists to catch is **emphasis spent where separation was already free**. The
 item detail page is the worked example: its `ITEMS` banner carries `FontFace::Bold`, but that
 banner already sits at the top of the screen with a rule under it. It was never the thing a
-reader could lose. The groups below it (the readout grid, the prose, `HAVE`, the action line)
+reader could lose. The groups below it (the readout grid, the prose, `HAVE`, the gate line)
 are the ones running together with nothing between them, and they get no help. Emphasis landed
 where it was cheapest to apply rather than where the screen needed it.
 

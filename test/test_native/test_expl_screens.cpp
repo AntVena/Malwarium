@@ -246,8 +246,8 @@ void test_expl_focus_is_the_row_it_marks() {
     // The gauntlet is ruled off from the sub-areas under it.
     const Framebuffer inside = at.in(ExplCat::Story, 0, headerRow(0) + 1);
     CHECK(inside.get(kActiveW / 2, kExplListTop + 30 - 1) == palColor(Pal::TRACK));
-    // The breadcrumb's caret stands between EXPL and where the player is.
-    CHECK(inside.get(kMargin + textWidth("EXPL") + 6, kTitleY + 3) == palColor(Pal::INK_DIM));
+    // The breadcrumb's separator stands between EXPL and where the player is.
+    CHECK(finds(inside, ">", palColor(Pal::INK_DIM)));
 }
 
 // --- Gate: a name or a line too long for its row travels only in focus, and stops short of the

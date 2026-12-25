@@ -56,6 +56,13 @@ void test_ach_plate_names_every_reward() {
         (bits && item ? both : item ? itemOnly : bitsOnly)++;
     }
     CHECK(bitsOnly > 0 && both + itemOnly > 0);
+
+    // An item alone, which no row pays today.
+    AchievementDef gift = kAchievements[0];
+    for (AchievementReward& r : gift.rewards) r = {};
+    gift.rewards[0] = {AchievementReward::Kind::Item, 1, "dyno_nuggets"};
+    CHECK(fmt("+%s", reg.item("dyno_nuggets")->displayName) ==
+          achPlateCopy(gift, nullptr, 1, reg).reward);
 }
 
 // --- Gate: a burst is news, never the held plate, even with an egg line in it ---

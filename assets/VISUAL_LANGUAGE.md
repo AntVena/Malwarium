@@ -276,19 +276,27 @@ carries it in grayscale; the colour is emphasis on top. Nothing else on a detail
 `HOT`: MODS' `ONE-SHOT` caveat is prose and draws in `ink`, so a locked one-shot mod has
 one red line, the gate.
 
-**One action line, last.** The verdict (the cursor plus a verb, or the reason there is no
-verb) is the last line of the page. Last in READING ORDER, not pinned to the panel's
-floor: `item_detail` flows its HAVE/action pair, and `mod_detail` its SLOT/gates/action
-group, under whatever the readout and prose actually drew (`drawSpecSheet` reports it; a
-ONE-SHOT caveat hangs off the prose and counts as part of it), clamped at the reserve so a
-full panel lands where it always did. A short description would otherwise leave most of the screen standing
-open between the block and its own verdict, which reads as two islands rather than one
-page. The pair's y therefore varies by row; the gap above it does not. **Stated exception:**
-`maint_detail` has a second
-action zone above it, the payment picker (QUICK/TOOL/FRAGGER for a defrag, QUICK/STACKER
-for a scan), because it is the one detail page whose action takes a parameter. The picker is fenced off by pitch (22px above its first row
-and 28px below its last, against the 18px its rows keep between themselves); the bottom
-line still holds the verdict.
+**The verb is in the bar, not on the page.** Three rules, for every page and not only these:
+
+1. The button bar says what each button does. The page does not repeat it, so a page with
+   something to press has a bar.
+2. `▸` means one thing: this is what you have selected. It never points at a verb, a status or a
+   title, and a page with a single thing to do has no `▸` at all.
+3. When B can do nothing, it leaves the bar, and the page says why: `- NOT ENOUGH BITS -`,
+   `LOCKED - IN SLOT 2`, `- NO FREE RACK SLOT -`. A pick whose rows carry the reason themselves
+   (TRADE IN's offers) already has. The Hacker face dims the verb instead of dropping it (§4.2).
+
+What B would cost or displace is a fact rather than a verb, so it stays: MAINT's
+`FAIL: +15 FRAG, +1 ERROR`, MOVES' `SWAPS OUT <move>`.
+
+**The reason comes last.** Last in READING ORDER, not pinned to the panel's floor:
+`item_detail` flows its HAVE/reason pair, and `mod_detail` its SLOT/gates/reason group, under
+whatever the readout and prose actually drew (`drawSpecSheet` reports it; a ONE-SHOT caveat
+hangs off the prose and counts as part of it), clamped at the reserve so a full panel stays
+inside it. The pair's y therefore varies by row; the gap above it does not. `maint_detail` also
+holds the payment picker (QUICK/TOOL/FRAGGER for a defrag, QUICK/STACKER for a scan), the one
+detail page whose action takes a parameter. It is fenced off by pitch: 22px above its first row
+and 28px below its last, against the 18px its rows keep between themselves.
 
 ### 4.2 Hint lines
 

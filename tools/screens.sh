@@ -168,6 +168,11 @@ SCENES=(
   "cfg_installing|cfg updates ready installing"
   "cfg_qr|cfg qr"                   "cfg_qr_daylight|cfg qr theme:daylight"
   "cfg_flashqr|cfg updates flashqr"
+  # Pages with one thing to do, open and stopped.
+  "sim_tier|loadout sim"            "arch_active|arch group:1 detail"
+  "arch_active_full|arch rackfull group:1 detail"
+  "arch_new_egg_full|arch rackfull group:0"
+  "arch_sale_shut|arch daemons group:7 detail offer:2"
 )
 
 n=0

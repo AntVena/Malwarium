@@ -374,12 +374,12 @@ int drawModGates(Framebuffer& fb, const ModDef& mod, const ModFit& fit, int y) {
     return y;
 }
 
-// Action line: EQUIPPED (dim, already here) / LOCKED (level, line, or already
-// installed elsewhere on this pet) / EQUIP + cursor. A level or line lock says
+// Why B has nothing to do: EQUIPPED HERE, or LOCKED (level, line, or already installed
+// elsewhere on this pet). An open mod gets no line, the band names EQUIP. A level or line lock says
 // only LOCKED: the gate row directly above has already turned HOT and named the
 // number, and restating it stacked the same fact twice in red. Only the
 // other-slot lock has no row of its own, so only it carries its reason here.
-void drawModAction(Framebuffer& fb, const ModFit& fit, bool equippedHere, int y) {
+void drawModGateReason(Framebuffer& fb, const ModFit& fit, bool equippedHere, int y) {
     if (equippedHere) {
         drawText(fb, kMargin, y, "EQUIPPED HERE", palColor(Pal::INK_DIM));
     } else if (fit.locked()) {
@@ -388,9 +388,6 @@ void drawModAction(Framebuffer& fb, const ModFit& fit, bool equippedHere, int y)
             std::snprintf(lk, sizeof(lk), "LOCKED - IN SLOT %d", fit.otherSlot + 1);
         else std::snprintf(lk, sizeof(lk), "LOCKED");
         drawText(fb, kMargin, y, lk, palColor(Pal::HOT));
-    } else {
-        drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
-        drawText(fb, kMargin + 10, y, "EQUIP", palColor(Pal::ACCENT));
     }
 }
 
@@ -403,11 +400,11 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     const int slotY = std::min(kDetailSlotY, drawModSheet(fb, mod) + kDetailFooterGap);
     drawModSlotLine(fb, reg, load, mod, v, slotY);
 
-    // Any gate failing turns the action line LOCKED instead of EQUIP (word channel,
-    // grayscale-safe).
+    // Any gate failing says LOCKED under the gates and takes EQUIP off the band.
     const ModFit fit = modFit(mod, v.petLevel, v.petLine, load.slots, v.slot);
     const bool equippedHere = load.slots.slotOf(mod.id) == v.slot;
-    drawModAction(fb, fit, equippedHere, drawModGates(fb, mod, fit, slotY + kDetailFooterPitch));
+    const int reasonY = drawModGates(fb, mod, fit, slotY + kDetailFooterPitch);
+    drawModGateReason(fb, fit, equippedHere, reasonY);
     drawHintBand(fb, equippedHere || fit.locked() ? "C BACK" : "B EQUIP  C BACK");
 }
 

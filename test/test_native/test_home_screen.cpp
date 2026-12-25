@@ -194,6 +194,7 @@ void test_home_egg_says_when_and_how_it_hatches() {
     settleDecryption(g);
     CHECK(g.petRecord().inEggPhase() && !g.eggCrackable());
     char left[24];
+    g.livePet().bootHatchRemainMs = kBootHatchMs - 1000;   // seconds that are not zero
     const unsigned secs = g.petRecord().bootHatchRemainMs / 1000u;
     std::snprintf(left, sizeof(left), "HATCHES IN %u:%02u", secs / 60u, secs % 60u);
     CHECK(finds(rendered(g), left, ink()) && !hints(rendered(g), "B HATCH", Pal::INK));

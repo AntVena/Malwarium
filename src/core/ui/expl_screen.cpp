@@ -99,12 +99,12 @@ namespace {
 
 // Breadcrumb header: the nav level, spelled out on the band's title. ONE crumb, always:
 // the open category, or, once inside an area, that area's NAME (which is why the row
-// beneath it is the area's boss and not its name again). The font has no '>', so the row
-// cursor's triangle is the separator.
+// beneath it is the area's boss and not its name again). The separator is a '>', since the row
+// cursor's triangle means a selection.
 void drawExplCrumb(Framebuffer& fb, const ExplListView& v) {
     drawHeaderBand(fb, "EXPL");
     const char* crumb = v.navArea >= 0 ? explSectorName(v.navArea) : explCatName(v.cat);
-    drawRowCursor(fb, kMargin + textWidth("EXPL") + 6, kTitleY, palColor(Pal::INK_DIM));
+    drawText(fb, kMargin + textWidth("EXPL") + 5, kTitleY, ">", palColor(Pal::INK_DIM));
     drawText(fb, kMargin + textWidth("EXPL") + 16, kTitleY, crumb, palColor(Pal::ACCENT));
 }
 
