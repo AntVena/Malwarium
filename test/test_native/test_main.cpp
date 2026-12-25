@@ -286,7 +286,6 @@ int g_failures = 0;
     RUN(test_fight_screen_owns_its_panel_clock_and_input) \
     RUN(test_fight_screen_paces_the_fight) \
     RUN(test_a_failed_flee_lands_like_any_other_hit) \
-    RUN(test_encounter_screen_offers_its_wild_three_ways_out) \
     RUN(test_combat_channel)                \
     RUN(test_combat_mod_passives)           \
     RUN(test_combat_builders_and_flee)      \
@@ -691,7 +690,6 @@ int g_failures = 0;
     RUN(test_expl_area_rows_say_what_b_is_for) \
     RUN(test_expl_list_shows_the_running_game) \
     RUN(test_explore_control_words_its_switches) \
-    RUN(test_encounter_names_its_wild_and_its_answers) \
     RUN(test_wifi_event_says_and_shows_what_it_found) \
     RUN(test_post_encounter_words_what_a_fight_cost) \
     RUN(test_fight_gauge_warns_as_health_falls) \
@@ -948,6 +946,18 @@ int g_failures = 0;
     RUN(test_a_boss_pays_its_mod_once) \
     RUN(test_only_an_endless_zone_drops_mods_in_the_wild) \
     RUN(test_the_bags_changes_are_told_and_saved) \
+    RUN(test_away_summary_counts_all_the_walk_did) \
+    RUN(test_a_walk_starts_fresh_and_stops_clean) \
+    RUN(test_a_bell_is_spent_on_one_dive) \
+    RUN(test_depth_is_kept_by_zone) \
+    RUN(test_a_wild_climbs_toward_the_pet) \
+    RUN(test_an_escort_fights_beside_the_pet) \
+    RUN(test_a_rest_says_what_it_took) \
+    RUN(test_a_live_backup_is_not_armed_twice) \
+    RUN(test_a_network_pays_by_how_well_it_is_known) \
+    RUN(test_an_egg_warms_once_to_a_network) \
+    RUN(test_what_the_radio_changes_is_owed_a_save) \
+    RUN(test_a_fight_opens_with_its_panel_shut) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

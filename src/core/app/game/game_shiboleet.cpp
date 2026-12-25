@@ -246,7 +246,7 @@ void Game::startGuardianCombat() {
     // second set of combat rules.
     CombatEnemy guardian = guardianEnemy(walk_.sector, walk_.sub);
     applyLevelBand(guardian, player_.pet.level, nullptr);
-    startWildCombat(guardian, Combat::Opener::BySpeed);
+    startWildCombat(guardian);
 }
 
 }  // namespace mal

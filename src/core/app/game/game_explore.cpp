@@ -1,6 +1,7 @@
 #include "core/app/game.h"
 
 #include <cstdio>
+#include <iterator>
 
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"
@@ -64,8 +65,7 @@ void Game::startDeepWebDive() {
                     ? player_.pet.bestDepth[kDeepWebZone]
                     : player_.pet.armed.deepWebStartDepth;
         startBonusPct = player_.pet.armed.pendingDiveStartBonusPct;
-        player_.pet.armed.deepWebStartDepth = -1;
-        player_.pet.armed.pendingDiveStartBonusPct = 0;
+        player_.pet.armed.armStartDepth(-1);
     }
     ExploreWalk dive = ExploreWalk::started(kDeepWebSector, 0, depth);
     dive.dive = player_.pet.armed.nextDive;
@@ -93,10 +93,8 @@ void Game::exploreBadgeLabel(char* out, size_t n) const {
 }
 
 void Game::doExploreStep() {
-    // One explore step: re-arm the pacer, then resolve a GUARANTEED event
-    // from the sector's weighted table. Wild encounters DOMINATE (the streak
-    // needs wins); loot / Wi-Fi / shop / cache / key are the breather + reward beats.
-    // The boss is NOT on this table: it's a manual trigger. No "quiet" rolls.
+    // One explore step: re-arm the pacer, then resolve a GUARANTEED event. The boss is not
+    // among them: it's a manual trigger. No "quiet" rolls.
     walk_.stepBeat = 0;
     ++walk_.steps;
     // The lifetime tally the STEPS ladder is measured against (AchSeries::StepsWalked)
@@ -107,15 +105,18 @@ void Game::doExploreStep() {
     // than pushing the write out ahead of itself.
     ++player_.op.lifetimeSteps;
     markSaveDirty();
-    const int roll = rollD100();
-    int t = kExploreLootPct;
-    if (roll < t)                    { resolveLootEvent();    return; }
-    t += kExploreWifiPct;  if (roll < t) { startWifiEvent();     return; }
-    t += kExploreShopPct;  if (roll < t) { startShopEvent();     return; }
-    t += kExploreModShopPct; if (roll < t) { startModShopEvent(); return; }
-    t += kExploreCachePct; if (roll < t) { resolveCacheEvent();  return; }
-    t += kExploreKeyPct;   if (roll < t) { resolveKeyItemEvent(); return; }
-    startEncounter();      // remainder = wild encounter (the majority slot)
+    static constexpr struct { int pct; void (Game::*resolve)(); } kEvents[] = {
+        {kExploreLootPct, &Game::grantLootReward},
+        {kExploreWifiPct, &Game::startWifiEvent},
+        {kExploreShopPct, &Game::startShopEvent},
+        {kExploreModShopPct, &Game::startModShopEvent},
+        {kExploreCachePct, &Game::resolveCacheEvent},
+        {kExploreKeyPct, &Game::resolveKeyItemEvent},
+        {kExploreEncounterPct, &Game::startEncounter},
+    };
+    const int hit = weightedPick(rng_, static_cast<int>(std::size(kEvents)),
+                                 [](int i) { return kEvents[i].pct; });
+    (this->*kEvents[hit].resolve)();
 }
 
 void Game::returnToExplore() {
@@ -246,10 +247,8 @@ std::vector<WarpDestination> Game::warpDestinations() const {
 }
 
 void Game::warpTo(const WarpDestination& dest) {
-    if (!dest.key || player_.bag.count(dest.key->id) <= 0) return;
     const ItemDef& d = *dest.key;
     spendItem(d);
-    markSaveDirty();
     switch (dest.target) {
         case WarpTarget::ItemShop: startShopEvent(); break;
         case WarpTarget::ModShop:  startModShopEvent(); break;
@@ -267,7 +266,6 @@ void Game::resolveSafeRestEvent(const ItemDef& d) {
     const int before = player_.pet.model.fragmentation();
     applyItemEffects(d);
     walk_.say("RESTED & RESTORED (-%d FRAG)", before - player_.pet.model.fragmentation());
-    markSaveDirty();
     returnToExplore();
 }
 
@@ -291,14 +289,11 @@ void Game::resolveCacheEvent() {
     if (hit < 0) return;                          // nothing findable: no cache event
     const ItemDef* d = all[hit];
     takeFound(*d);
-    ++away_.caches;
     // The VAULT, not ITEMS: a sealed cache is opened from the Hacker face, and pet-side
     // ITEMS refuses one with this exact sentence (itemGate's "OPEN IN VAULT (A+C)").
     // The two say the same words so the walk never sends a player to a screen that
     // will turn them away.
-    walk_.say("%s - OPEN IN VAULT (A+C)",
-                 d->displayName);
-    markSaveDirty();
+    walk_.say("%s - OPEN IN VAULT (A+C)", d->displayName);
 }
 
 void Game::resolveKeyItemEvent() {
@@ -313,15 +308,7 @@ void Game::resolveKeyItemEvent() {
     lcgAdvance(rng_);
     const ItemDef& d = *pool[(rng_ >> 16) % pool.size()];
     takeFound(d);
-    walk_.say("%s - SHORTCUT (A+C)",
-                  d.displayName);
-    markSaveDirty();
-}
-
-void Game::resolveLootEvent() {
-    // A loot-cache event resolves IN PLACE (no sub-activity), then
-    // explore-mode keeps stepping.
-    grantLootReward();
+    walk_.say("%s - SHORTCUT (A+C)", d.displayName);
 }
 
 }  // namespace mal

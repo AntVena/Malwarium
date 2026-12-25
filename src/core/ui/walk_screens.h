@@ -68,21 +68,6 @@ struct ExploreControlView {
 };
 void drawExploreControl(Framebuffer& fb, const ExploreControlView& v);
 
-// Encounter intro: a wild malbeast + the Fight/Flee/Sinkhole choice.
-struct EncounterIntroView {
-    const char* enemyName = "";
-    const SpriteData* enemySprite = nullptr;
-    // The depth level: always set for a wild encounter (this screen never fires for Sim
-    // dummies/bosses), so it's shown as a plain number.
-    int level = 0;
-    int diffPips = 0;
-    // The held bypass item's name, which labels the third row; null hides the row.
-    const char* bypassName = nullptr;
-    int choice = 0;
-    int beat = 0;
-};
-void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v);
-
 // How much of the network glyph the pet gets through on a Wi-Fi event: the picture of
 // the discovery beat's reward, matched to NetDiscovery (core/model/wifi_event.h). Eaten
 // whole for a network it has never seen, nibbled for one it is merely fond of, left

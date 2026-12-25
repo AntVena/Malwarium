@@ -78,7 +78,7 @@ public:
     // nobody earns a win by surviving to the clock.
     enum class Outcome { Ongoing, Win, Lose, Fled, Draw };
 
-    // Who acts first: by speed, or the enemy outright (the failed-flee penalty).
+    // Who acts first: by speed, or the enemy outright (a battle a gate stages).
     enum class Opener : uint8_t { BySpeed, Enemy };
     // What a battle is begun with, beyond the two fighters.
     struct Terms {

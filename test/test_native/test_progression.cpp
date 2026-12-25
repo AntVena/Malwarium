@@ -2085,8 +2085,6 @@ void test_adrenaline_tracks_live_health() {
 }
 
 // ===========================================================================
-// EXPL wild-encounter wiring: the Walk activity, the
-// periodic step-roll, the Fight/Flee/Sinkhole encounter intro, and the shared
-// combat core wired with LIVE stakes (replacing debugStartCombat as the real
-// entry point; the dev hook stays for TRAIN/combat-core-only tests).
+// EXPL wild-encounter wiring: the walk, its step roll, and the shared combat core at LIVE
+// stakes.
 // ===========================================================================

@@ -21,9 +21,11 @@ const ItemDef* Game::takeDrawn(const LootEntry* pool, int poolSize) {
 void Game::takeFound(const ItemDef& d) {
     player_.bag.add(d.id, 1);
     player_.op.shelves.collect(d);   // at once: the next draw of the same haul asks
+    if (d.use == ItemDef::Use::OpenContainer) ++away_.caches;
     char buf[32];
     std::snprintf(buf, sizeof(buf), "FOUND %s", d.displayName);
     log_.push(LogEventType::ItemGained, buf);
+    markSaveDirty();
 }
 
 void Game::takeFoundCache(const char* cacheId) {

@@ -816,9 +816,10 @@ void test_crew_exploits_stack_when_fired_again() {
 // End-to-end: A+C in a live fight opens the picker with the combat item, and
 // committing it consumes the inventory stack + spends the single use.
 void test_combat_item_in_game() {
-    Game g{StartMode::Hatched, "paypup"};
+    MemSaveStore store;
+    Game g{StartMode::Hatched, "paypup", &store};
     g.startDummyFight(Combat::Stakes::Live);
-    CHECK(g.nav() == Game::Nav::Combat);
+    CHECK(g.nav() == Game::Nav::Combat && g.saveNow());
     const int snacks0 = g.inventory().count("dyno_nuggets");
     CHECK(snacks0 > 0);
     g.model().setHunger(10);
@@ -829,7 +830,7 @@ void test_combat_item_in_game() {
     g.onButton(press(Button::B));                  // open the band
     CHECK(!g.combat().picker().atBands());
     g.onButton(press(Button::B));                  // commit -> use item
-    CHECK(g.inventory().count("dyno_nuggets") == snacks0 - 1);
+    CHECK(g.inventory().count("dyno_nuggets") == snacks0 - 1 && g.saveSchedule().dirty());
     CHECK(!g.combat().exploitReady());            // single use spent
     CHECK(g.petAteFood("dyno_nuggets"));           // eaten in a fight is still eaten
     CHECK(g.model().hunger() > 10);                // and still fills the pet
@@ -969,53 +970,6 @@ void test_a_failed_flee_lands_like_any_other_hit() {
         CHECK(f.hitBeat == 0 && f.turnBeat == 0);
     }
     CHECK(failed > 0);
-}
-
-namespace {
-// The least of a game the encounter intro needs: a bypass item that can be held or not,
-// and a record of which way out the screen took, with which wild.
-struct EncounterProbe : EncounterHost, ScreenHostProbe {
-    const ItemDef* bypass = nullptr;
-    int fights = 0, flees = 0, sinkholes = 0;
-    std::string lastWild;
-    const ItemDef* heldEncounterBypass() const override { return bypass; }
-    void fightWild(const CombatEnemy& w) override { ++fights; lastWild = w.name; }
-    void resolveFlee(const CombatEnemy& w) override { ++flees; lastWild = w.name; }
-    void resolveSinkhole(const ItemDef& d) override { ++sinkholes; CHECK(&d == bypass); }
-};
-}  // namespace
-
-// The intro cycles Fight and Flee on A, and Sinkhole too only while a bypass is held. B
-// takes the row under the cursor and C is the flee shortcut from any row; each hands the
-// wild it was opened with to the game, and opening again puts the cursor back on Fight.
-void test_encounter_screen_offers_its_wild_three_ways_out() {
-    EncounterProbe host;
-    CombatEnemy wild{};
-    wild.name = "Glitchhog";
-    EncounterScreen screen;
-    screen.open(wild);
-    CHECK(screen.choice() == 0);
-    screen.onButton(host, press(Button::A));
-    screen.onButton(host, press(Button::A));
-    CHECK(screen.choice() == 0);                         // two rows: wrapped to Fight
-    screen.onButton(host, press(Button::B));
-    CHECK(host.fights == 1 && host.lastWild == "Glitchhog");
-    screen.onButton(host, press(Button::A));
-    screen.onButton(host, press(Button::B));
-    CHECK(host.flees == 1);
-    screen.onButton(host, press(Button::C));
-    CHECK(host.flees == 2);
-
-    host.bypass = host.reg.item("sinkhole_trap");
-    CHECK(host.bypass != nullptr);
-    screen.open(wild);
-    screen.onButton(host, press(Button::A));
-    screen.onButton(host, press(Button::A));
-    CHECK(screen.choice() == 2);                         // the third row shows
-    screen.onButton(host, press(Button::B));
-    CHECK(host.sinkholes == 1 && host.fights == 1 && host.flees == 2);
-    screen.onButton(host, press(Button::A));
-    CHECK(screen.choice() == 0);
 }
 
 // A multi-turn channel move winds up (no damage) then detonates for full power.

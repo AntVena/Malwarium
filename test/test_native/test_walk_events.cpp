@@ -121,8 +121,7 @@ static void makeHot(Game& g) {
 }
 
 // Awakened guardian routes straight into the shared wild-combat path with LIVE
-// stakes ("reuse startWildCombat/Nav::Combat"): no Fight/Flee/Sinkhole
-// intro, the guardian is already hostile. A guardian only wakes when the player
+// stakes ("reuse startWildCombat/Nav::Combat"). A guardian only wakes when the player
 // is HOT: drive the SM hot up front, then search. The walk helpers keep
 // the game clock low (each resets a local tick base at 0), so nowMs stays well
 // under the ~2-min hot window and broadcasting() persists across the whole search.
@@ -185,10 +184,6 @@ void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
                   std::strcmp(name, wildMalbeastOf(kDarkWebWilds, 3, 1).name) == 0);
             CHECK(g.combat().enemy().maxHealth > wildMalbeastAt(0).maxHealth);
             met = true;
-        } else if (g.nav() == Game::Nav::Encounter) {
-            g.onButton(press(Button::A));   // Fight -> Flee
-            g.onButton(press(Button::A));   // Flee -> Sinkhole
-            g.onButton(press(Button::B));
         } else if (g.nav() == Game::Nav::Idle) {
             pingExplore(g);
         } else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {
@@ -309,11 +304,6 @@ static void walkToShopNav(Game& g, Game::Nav stopAt) {
         switch (g.nav()) {
             case Game::Nav::Idle:
                 if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-                break;
-            case Game::Nav::Encounter:
-                g.onButton(press(Button::A));   // Fight -> Flee
-                g.onButton(press(Button::A));   // Flee -> Sinkhole
-                g.onButton(press(Button::B));   // confirm -> back to idle
                 break;
             case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
             case Game::Nav::Shop:
@@ -639,11 +629,6 @@ static void walkToCache(Game& g) {
         switch (g.nav()) {
             case Game::Nav::Idle:
                 if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-                break;
-            case Game::Nav::Encounter:
-                g.onButton(press(Button::A));   // Fight -> Flee
-                g.onButton(press(Button::A));   // Flee -> Sinkhole
-                g.onButton(press(Button::B));   // confirm -> back to idle
                 break;
             case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
             case Game::Nav::Shop: tapC(g); break;
@@ -1004,11 +989,6 @@ void test_warp_key_walk_find() {
         switch (g.nav()) {
             case Game::Nav::Idle:
                 if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-                break;
-            case Game::Nav::Encounter:
-                g.onButton(press(Button::A));        // Fight -> Flee
-                g.onButton(press(Button::A));        // Flee -> Sinkhole
-                g.onButton(press(Button::B));        // confirm -> back to idle
                 break;
             case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
             case Game::Nav::Shop: tapC(g); break;

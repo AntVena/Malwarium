@@ -174,49 +174,6 @@ void drawExploreControl(Framebuffer& fb, const ExploreControlView& v) {
                            palColor(Pal::INK_DIM));
 }
 
-// The scale an encounter's difficulty is counted against.
-constexpr int kEncounterPips = 3;
-
-void drawEncounterIntro(Framebuffer& fb, const EncounterIntroView& v) {
-    const SpriteData* enemySprite = v.enemySprite;
-    const int choice = v.choice;
-    drawHeaderBand(fb, "WILD MALBEAST", nullptr, palColor(Pal::INK_DIM),
-                   palColor(Pal::WARN));
-
-    if (enemySprite) {
-        const int frame = idleFrame(*enemySprite, v.beat);
-        const int w = enemySprite->frameW * kScaleNum / kScaleDen;
-        const int h = enemySprite->h * kScaleNum / kScaleDen;
-        const int x = (kActiveW - w) / 2;
-        const int y = 96 - h;
-        // Turned the way the RIGHT-hand combat seat will hold it (ui/combat_fighters.cpp),
-        // which is the seat every wild takes: the creature the player is sizing up here
-        // is the one they are about to face, and it should not turn round between the two
-        // screens. Centred rather than seated, so the mirror is the whole of the change.
-        drawSpriteUpscaled(fb, {*enemySprite, frame, x, y, kScaleNum, kScaleDen, /*row=*/0,
-                            spriteMirrorToFace(*enemySprite, Facing::Left)});
-    }
-    drawText(fb, kMargin, 100, v.enemyName, palColor(Pal::INK));
-    char lvBuf[8];
-    std::snprintf(lvBuf, sizeof(lvBuf), "Lv %d", v.level);
-    drawTextRight(fb, 100, lvBuf, palColor(Pal::INK_DIM));
-    drawDifficultyPips(fb, kMargin, 114, v.diffPips, kEncounterPips);
-
-    const char* options[3] = {"FIGHT", "FLEE", v.bypassName};
-    const int n = v.bypassName ? 3 : 2;
-    const int top = 140, rowH = 18;
-    for (int i = 0; i < n; ++i) {
-        const int y = top + i * rowH;
-        if (i == choice) drawRowCursor(fb, 8, y, palColor(Pal::ACCENT));
-        drawText(fb, 20, y, options[i],
-                 i == choice ? palColor(Pal::ACCENT) : palColor(Pal::INK));
-    }
-
-    // C answers the encounter rather than leaving it, so the band names the answer.
-    const char* hint = "A SWITCH  B DO  C FLEE";
-    drawHintBand(fb, hint);
-}
-
 namespace {
 // The absorb stage: where the pet stands. The dissolve finishes well inside
 // kExploreRevealHoldBeats, so the pet is standing with its afterglow when the screen

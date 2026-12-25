@@ -165,9 +165,6 @@ int drawExploitCount(Framebuffer& fb, const Combat& combat) {
 
 // Enemy header: name + level + override pip.
 //
-// Difficulty pips already showed once, on the pre-fight encounter intro
-// (drawEncounterIntro, walk_screens.cpp), so this HUD skips them.
-//
 // A fight that granted no Exploit at all (a linked duel) names neither the pip nor its
 // chord, and the level takes the room.
 void drawCombatHeader(Framebuffer& fb, const CombatFrame& f) {
@@ -191,8 +188,7 @@ void drawCombatHeader(Framebuffer& fb, const CombatFrame& f) {
                     f.v.beat, Overflow::Scroll);
 }
 
-// Enemy Health (neutral: emptying is good) + channel wind-up. Reuses the y-band the
-// encounter-intro header gives its difficulty pips.
+// Enemy Health (neutral: emptying is good) + channel wind-up.
 //
 // THE SAME WIDGET AS THE PET'S OWN, at the same x and width, so the two read as one
 // comparison rather than two unrelated instruments: position says whose a gauge is, and

@@ -155,14 +155,16 @@ void Game::consumeCombatItem(const char* id) {
     // Bond: that is for answering its hunger, and a fight builds Adventure Bond of its own.
     applyItemEffects(*d);
     markFoodEaten(*d);
-    markSaveDirty();
 }
 
 void Game::finishCombat() {
-    fightScreen_.shutPanel();   // the next fight opens with the panel shut
     if (!fight_.isDuel()) {   // a duel's verdict card has its own sounds
         if (fight_.won()) playSound(Sound::BattleWin);
         else if (fight_.combat.lostOrDrawn()) playSound(Sound::BattleLose);
+    }
+    if (fight_.againstTheWorld()) {
+        away_.won += fight_.won();
+        away_.lost += fight_.combat.lostOrDrawn();
     }
     // Each caller settles its own fight and returns to where it was opened. Only a wild
     // and a Sim fight go through applyCombatResult.
@@ -186,13 +188,11 @@ void Game::settleWildFight() {
     const bool won = fight_.won();
     if (!won && !fight_.combat.lostOrDrawn()) { returnToExplore(); return; }   // fled
     if (won) {
-        ++away_.won;
         noteMalbeast(player_.op.reveals.malbeastDefeatedMask, fight_.combat.enemy().name);
-        if (walk_.active) advanceWalkStreak();
+        advanceWalkStreak();
     } else {
-        ++away_.lost;
         // A loss ends the run, and what rode along with it: that is the whole risk.
-        if (walk_.active) walk_.lose(player_.op.dive.autoRedive);
+        walk_.lose(player_.op.dive.autoRedive);
     }
     // A fought battle parks on the BANDWIDTH/FRAG readout before the habitat.
     show(Nav::PostEncounter);
@@ -203,7 +203,6 @@ void Game::noteMalbeast(uint16_t& mask, const char* name) {
     const int idx = wildMalbeastIndex(name);     // -1 for anything outside the wild roster
     if (idx < 0 || (mask & (1u << idx))) return;
     mask |= static_cast<uint16_t>(1u << idx);
-    markSaveDirty();
 }
 
 void Game::advanceWalkStreak() {
@@ -340,36 +339,12 @@ void Game::startEncounter() {
     // gate falls straight through.
     if (fireStory(walk_.sector, StoryBeat::AreaIntro, StoryThen::Encounter)) return;
     const CombatEnemy wild = rollWild();
-    // Auto-explore is a hands-off background mode: a wild encounter resolves
-    // itself. There's no human at the intro to press Fight, and Flee is pointless
-    // since a loss already cancels the mode + zeroes the streak (finishCombat). A
-    // held Sinkhole Trap auto-bypasses for XP while the overlay's SINKHOLES switch
-    // is on (Operator::useEncounterBypass); otherwise the fight auto-starts. The
-    // Fight/Flee/Sinkhole intro stands only for an encounter with no walk behind it.
-    if (walk_.active) {
-        const ItemDef* bypass = player_.op.useEncounterBypass ? heldEncounterBypass() : nullptr;
-        if (bypass) resolveSinkhole(*bypass);
-        else fightWild(wild);
-        return;
-    }
-    encounter_.open(wild);
-    show(Nav::Encounter);
-}
-
-void Game::fightWild(const CombatEnemy& wild) {
-    startWildCombat(wild, Combat::Opener::BySpeed);
-}
-
-void Game::resolveFlee(const CombatEnemy& wild) {
-    const bool escaped = rollD100() < kFleeChancePct;
-    if (escaped) {
-        walk_.say("GOT AWAY");
-        playSound(Sound::Fled);
-        returnToExplore();
-    } else {
-        // A failed flee forces the fight, enemy first (retreat isn't free).
-        startWildCombat(wild, Combat::Opener::Enemy);
-    }
+    // Nobody is at the button on a walk, so the wild resolves itself: a held Sinkhole Trap
+    // buys past it for XP while the overlay's SINKHOLES switch is on
+    // (Operator::useEncounterBypass), and otherwise the fight starts.
+    const ItemDef* bypass = player_.op.useEncounterBypass ? heldEncounterBypass() : nullptr;
+    if (bypass) resolveSinkhole(*bypass);
+    else startWildCombat(wild);
 }
 
 const ItemDef* Game::heldEncounterBypass() const {
@@ -397,18 +372,18 @@ void Game::resolveSinkhole(const ItemDef& d) {
     returnToExplore();
 }
 
-void Game::startWildCombat(const CombatEnemy& wild, Combat::Opener opener) {
+void Game::startWildCombat(const CombatEnemy& wild) {
     if (!player_.pet.creature) return;
     Combatant p = buildPlayerCombatant();
     // A friend's visit or a guardian's escort walks with the pet, so it fights the walk's
     // own fights and is spent one per fight; a Sim Battle or a bout away from the walk
     // never draws on it.
-    if (walk_.active && walk_.escortBattles > 0) {
+    if (walk_.escortBattles > 0) {
         p.powerMultPct += kAllyBuffPowerPct;
         --walk_.escortBattles;
     }
     Combatant e = makeEnemyCombatant(registry_, wild);
-    openFight(FightCaller::Wild, p, e, {Combat::Stakes::Live, lcgAdvance(rng_), opener});
+    openFight(FightCaller::Wild, p, e, {Combat::Stakes::Live, lcgAdvance(rng_)});
     playSound(Sound::CombatStart);
 }
 

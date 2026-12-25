@@ -17,7 +17,7 @@ namespace {
 
 // Step the walk until the zone's ARRIVAL chapter opens, dismissing whatever else the
 // event table rolls on the way. A wild encounter is the majority slot and the chapter
-// sits at the top of it, so this lands on Nav::Story rather than on Nav::Encounter,
+// sits at the top of it, so this lands on Nav::Story rather than in the fight,
 // which is the thing being asserted.
 bool walkToStory(Game& g) {
     for (int i = 0; i < 400 && g.nav() != Game::Nav::Story; ++i) {

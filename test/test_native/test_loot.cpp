@@ -179,7 +179,8 @@ void test_a_granted_mod_says_whether_it_fit() {
 
 // A walk's finds say what they were: Bits with or without an item, or a key by name.
 void test_a_walks_finds_say_what_they_were() {
-    int bare = 0, withItem = 0, keys = 0;
+    int bare = 0, withItem = 0;
+    std::map<std::string, int> keys;
     for (uint32_t seed = 1; seed < 400; ++seed) {
         Game g{StartMode::Hatched};
         g.startExplore(0, 0);
@@ -194,14 +195,18 @@ void test_a_walks_finds_say_what_they_were() {
             ++withItem;
             CHECK(std::strncmp(g.log().at(0).text, "FOUND ", 6) == 0);
         }
+        int caches = 0;
+        for (const ItemDef* d : reg().allItems())
+            if (d->use == ItemDef::Use::OpenContainer) caches += g.inventory().count(d->id);
+        CHECK(g.awayTally().caches == caches);
         for (const ItemDef* d : reg().allItems())
             if (d->walkWarp != ItemDef::WalkWarp::None && g.inventory().count(d->id) > 0) {
-                ++keys;
+                ++keys[d->id];
                 CHECK(said == std::string(d->displayName) + " - SHORTCUT (A+C)");
                 CHECK(logged(g, std::string("FOUND ") + d->displayName));
             }
     }
-    CHECK(withItem > 0 && bare > withItem && keys > 0);
+    CHECK(withItem > 0 && bare > withItem && keys.size() > 1);
 }
 
 // A boss pays a mod for its FIRST clear alone: a sub-area's sometimes, an area's always. The

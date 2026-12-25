@@ -797,11 +797,10 @@ inline void stopExplore(Game& g) {
     g.onButton(press(Button::B));
 }
 
-// Steps explore-mode until a guaranteed step types a WILD encounter. In the
-// hands-off auto mode a wild encounter AUTO-STARTS the fight (no Fight/Flee intro,
-// ), so this lands the game IN live wild combat, bounded-searching past any other
-// typed event (Wi-Fi / shop) along the way. (An awakened-guardian Wi-Fi outcome also
-// enters live wild combat,: either is a valid stop for callers.)
+// Steps explore-mode until a guaranteed step types a WILD encounter. A wild
+// encounter starts the fight by itself, so this lands the game IN live wild combat,
+// bounded-searching past any other typed event (Wi-Fi / shop) along the way. (An
+// awakened-guardian Wi-Fi outcome also enters live wild combat: either is a valid stop.)
 inline void walkToEncounter(Game& g) {
     enterWalk(g);
     for (int i = 0; i < 400 && g.nav() != Game::Nav::Combat; ++i) {
@@ -825,11 +824,7 @@ inline void walkToWifiEvent(Game& g) {
     enterWalk(g);
     uint32_t t = 0;
     for (int i = 0; i < 400 && g.nav() != Game::Nav::Wifi; ++i) {
-        if (g.nav() == Game::Nav::Encounter) {
-            g.onButton(press(Button::A));   // Fight -> Flee
-            g.onButton(press(Button::A));   // Flee -> Sinkhole
-            g.onButton(press(Button::B));   // confirm -> back to idle
-        } else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {
+        if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {
             tapC(g);   // leave the shop -> back to idle
         } else if (g.nav() == Game::Nav::Combat) {
             // An awakened-guardian fight: ride it out + dismiss so the Wi-Fi
@@ -903,8 +898,6 @@ inline void walkToAnyCombat(Game& g) {
     for (int i = 0; i < 2000 && g.nav() != Game::Nav::Combat; ++i) {
         if (g.nav() == Game::Nav::Idle) {
             if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-        } else if (g.nav() == Game::Nav::Encounter) {
-            g.onButton(press(Button::B));   // default choice 0 = Fight
         } else if (g.nav() == Game::Nav::Wifi) {
             g.onButton(press(Button::B));   // resolve whatever it is
         } else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {

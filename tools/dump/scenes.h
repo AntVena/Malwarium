@@ -57,7 +57,6 @@ void dockScene(Session& session);
 void exploreScene(Session& session);
 void exploreCtlScene(Session& session);
 void warpScene(Session& session);
-void encounterScene(Session& session);
 void wildCombatScene(Session& session);
 void wifiScene(Session& session);
 void shiboleetScene(Session& session);

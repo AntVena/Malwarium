@@ -68,12 +68,12 @@ void Game::spendItem(const ItemDef& d) {
     char buf[sizeof(LogEntry::text)];
     std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
     log_.push(LogEventType::ItemUsed, buf);
+    markSaveDirty();
 }
 
 void Game::spendAndApply(const ItemDef& d) {
     spendItem(d);
     applyItemEffects(d);
-    markSaveDirty();
 }
 
 void Game::rollPantrySpoilage() {

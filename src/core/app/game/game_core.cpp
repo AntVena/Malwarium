@@ -186,10 +186,10 @@ void Game::stepScreenBeat() {
 }
 
 // A hands-off hold on a walk event's screen: `then` once it has stood `beats` heartbeats
-// unanswered. Only while explore mode is armed; any button press on those screens
+// unanswered. Any button press on those screens
 // restarts it (walk_.eventBeat).
 void Game::stepEventHold(int beats, void (Game::*then)()) {
-    if (walk_.active && ++walk_.eventBeat >= beats) (this->*then)();
+    if (++walk_.eventBeat >= beats) (this->*then)();
 }
 
 void Game::stepFeedingBeat() {

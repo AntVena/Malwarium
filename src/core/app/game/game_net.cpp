@@ -80,10 +80,9 @@ void Game::resolveWifiOutcome() {
             break;
         case WifiOutcome::AwakenedGuardian:
             // Straight into the shared wild-combat path ("reuse
-            // startWildCombat/Nav::Combat"): no separate Fight/Flee/Sinkhole
-            // intro; the guardian is already awake. Any rank-up celebration
-            // waits for finishCombat to return here.
-            startWildCombat(rollWild(), Combat::Opener::BySpeed);
+            // startWildCombat/Nav::Combat"). Any rank-up celebration waits for
+            // finishCombat to return here.
+            startWildCombat(rollWild());
             break;
         case WifiOutcome::FriendlyVisit:
             // v1 substitute for the doc-07 Met-Pets Roster (out of scope):
@@ -102,15 +101,11 @@ void Game::resolveWifiOutcome() {
 void Game::checkHackerRankUp() {
     const int newRank = hackerRankForNetworksSeen(player_.op.networksSeen);
     if (newRank <= player_.op.hackerRank) return;
-    // A single scan can hear several new APs at once and cross more than one rank
-    // (XP model): pay the flat Bits lump per rank gained. Reward-only: this
-    // gates nothing, it's just a celebration. Deliberately NOT logged (
-    // rank-up is one of the few beats the closed Hacker-Log vocabulary excludes).
-    const int gained = newRank - player_.op.hackerRank;
+    // Reward-only: this gates nothing, it's just a celebration. Deliberately NOT logged
+    // (rank-up is one of the few beats the closed Hacker-Log vocabulary excludes).
     player_.op.hackerRank = newRank;
-    player_.op.bits += kHackerRankUpBitsReward * gained;
-    rankUp_.hold(player_.op.hackerRank, kHackerRankUpBitsReward * gained);
-    markSaveDirty();
+    player_.op.bits += kHackerRankUpBitsReward;
+    rankUp_.hold(player_.op.hackerRank, kHackerRankUpBitsReward);
 }
 
 void Game::applyPendingRankUp() {
@@ -210,7 +205,6 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     // A new captured handshake is rarer and harder to earn, so it pays a richer
     // Sealed Cache than the plain-discovery reward above (no Common tier).
     takeFoundCache(rollHandshakeCaptureCacheId(rollD100()));
-    markSaveDirty();
     return true;
 }
 

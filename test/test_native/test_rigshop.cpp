@@ -80,9 +80,8 @@ void test_explore_arm_returns_to_idle() {
     CHECK(g.exploreWalk().streak == 0);
 }
 
-// A guaranteed explore step types a wild encounter among its outcomes. In
-// the hands-off auto mode there's no human at a Fight/Flee intro, so the encounter
-// AUTO-STARTS the fight: live wild combat, no decision screen.
+// A guaranteed explore step types a wild encounter among its outcomes. Nobody
+// is at the button on a walk, so the encounter starts the fight: live wild combat.
 void test_walk_event_roll_reaches_encounter() {
     Game g{StartMode::Hatched};
     walkToEncounter(g);

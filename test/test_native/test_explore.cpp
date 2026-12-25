@@ -143,7 +143,6 @@ void test_explore_every_step_is_an_event() {
         } else {
             // Dismiss whatever full-screen event we landed on, back to Idle.
             switch (g.nav()) {
-                case Game::Nav::Encounter: tapC(g); break;  // flee
                 case Game::Nav::Wifi:      g.onButton(press(Button::B)); break;
                 case Game::Nav::Shop:      tapC(g); break;
                 case Game::Nav::ModShop:      tapC(g); break;
@@ -560,7 +559,6 @@ static void clearSubArea(Game& g, int area, int sub) {
             case Game::Nav::Idle:
                 if (g.exploreWalk().active) pingExplore(g); else g.startExplore(area, sub);
                 break;
-            case Game::Nav::Encounter: g.onButton(press(Button::B)); break;  // Fight
             case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
             case Game::Nav::Shop: tapC(g); break;
             case Game::Nav::ModShop: tapC(g); break;
@@ -1975,7 +1973,7 @@ void test_combat_force_enemy_first() {
 
 // A held Sinkhole Trap auto-bypasses a wild encounter in the hands-off auto mode
 // the wild is converted into an XP lump and the trap consumed: no fight,
-// no Fight/Flee intro, straight back to the idle habitat. A bounded search steps
+// straight back to the idle habitat. A bounded search steps
 // explore until a wild is typed (observed as the trap being spent), dismissing any
 // other event along the way. (An awakened-guardian Wi-Fi fight still fights: the
 // sinkhole only bypasses the explore-table wild.)
@@ -2198,7 +2196,6 @@ void test_explore_flavor_lines_fit() {
 static void clearExploreEvent(Game& g, uint32_t& t) {
     for (int i = 0; i < 200 && g.nav() != Game::Nav::Idle; ++i) {
         switch (g.nav()) {
-            case Game::Nav::Encounter: tapC(g); break;   // flee
             case Game::Nav::Shop:      tapC(g); break;
             case Game::Nav::ModShop:   tapC(g); break;
             case Game::Nav::Combat:

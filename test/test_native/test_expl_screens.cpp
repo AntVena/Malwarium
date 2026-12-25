@@ -534,29 +534,6 @@ void test_explore_control_words_its_switches() {
     CHECK(reads(fb, "MUTED", Pal::INK_DIM) && reads(fb, "130%", Pal::CALM));
 }
 
-// --- Gate: a wild encounter names who it is and points at the answer picked ---
-void test_encounter_names_its_wild_and_its_answers() {
-    EncounterIntroView v;
-    v.enemyName = "FUZZARD";
-    v.level = 27;
-    v.diffPips = 2;
-    v.bypassName = "SINKHOLE TRAP";
-    const char* const answers[] = {"FIGHT", "FLEE", v.bypassName};
-    for (int pick = 0; pick < 3; ++pick) {
-        v.choice = pick;
-        Framebuffer fb(kActiveW, kActiveH);
-        fb.clear(palColor(Pal::PAPER));
-        drawEncounterIntro(fb, v);
-        CHECK(reads(fb, "FUZZARD", Pal::INK) && reads(fb, "Lv 27", Pal::INK_DIM));
-        CHECK(hints(fb, "A SWITCH  B DO  C FLEE", Pal::INK));
-        for (int i = 0; i < 3; ++i) {
-            int y = 0;
-            CHECK(finds(fb, answers[i], palColor(i == pick ? Pal::ACCENT : Pal::INK), nullptr, &y));
-            CHECK((fb.get(8, y + 3) == palColor(Pal::ACCENT)) == (i == pick));
-        }
-    }
-}
-
 // --- Gate: a Wi-Fi event says what it found, and the pet eats that much of it ---
 void test_wifi_event_says_and_shows_what_it_found() {
     WifiEventView v;

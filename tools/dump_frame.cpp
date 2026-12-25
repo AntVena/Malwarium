@@ -274,7 +274,6 @@ constexpr SceneRow kScenes[] = {
     {"hacker", hackerScene},
     {"explorectl", exploreCtlScene},
     {"warp", warpScene},
-    {"encounter", encounterScene},
     {"wildcombat", wildCombatScene},
     {"wifi", wifiScene},
     {"shiboleet", shiboleetScene},

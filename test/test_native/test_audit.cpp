@@ -611,10 +611,6 @@ void test_network_discovery_empty_queue_costs_nothing_and_summons_a_guardian() {
             // only thing asserted here is that nothing was taken for the empty queue.
             if (g.model().happiness() < before) ++happyDrops;
             g.onButton(press(Button::B));
-        } else if (g.nav() == Game::Nav::Encounter) {
-            g.onButton(press(Button::A));   // Fight -> Flee
-            g.onButton(press(Button::A));   // Flee -> Sinkhole
-            g.onButton(press(Button::B));   // confirm -> back to idle
         } else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {
             tapC(g);   // leave the shop -> back to idle
         } else if (g.nav() == Game::Nav::Combat) {

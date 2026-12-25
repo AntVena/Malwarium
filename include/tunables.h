@@ -743,8 +743,7 @@ inline int daemonSaleBits(int level) {
 
 // Guaranteed-event weights (balance). Every step is a real event:
 // wild encounters DOMINATE (the streak needs wins), the rest are the breather +
-// reward beats. Ordered thresholds summing to <100; the remainder types a wild
-// encounter (the majority slot).
+// reward beats. They sum to 100.
 constexpr int kExploreLootPct  = 12;   // guaranteed-event roll: loot cache (in place)
 constexpr int kExploreWifiPct  = 8;    // guaranteed-event roll: Wi-Fi network (kept low so the
                                         // real-network sighting queue, kPendingNetworkQueueCap,
@@ -756,7 +755,9 @@ constexpr int kExploreCachePct = 8;    // guaranteed-event roll: Sealed Cache (
                                         // collected non-interrupting, opens later)
 constexpr int kExploreKeyPct   = 6;    // guaranteed-event roll: Key-item find (
                                         // drops a random warp key, non-interrupting)
-                                        // (remainder = wild encounter, the majority)
+constexpr int kExploreEncounterPct = 100 - kExploreLootPct - kExploreWifiPct -
+                                     kExploreShopPct - kExploreModShopPct -
+                                     kExploreCachePct - kExploreKeyPct;
 // Win-streak -> boss unlock. Each wild-encounter WIN increments the
 // active sector's streak; this many wins IN A ROW unlocks its boss (a durable flag,
 // manually triggered from EXPL). A loss cancels the mode and resets the streak.

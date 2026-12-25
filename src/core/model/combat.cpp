@@ -32,7 +32,7 @@ void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms&
     exploitsLeft_ = terms.exploitUses;
     exploitsTotal_ = exploitsLeft_;
     settleOpening();
-    // Speed picks the opening actor. Opener::Enemy (a failed pre-fight flee) overrides that
+    // Speed picks the opening actor. Opener::Enemy overrides that
     // once; speed scheduling resumes after.
     playerTurn_ = terms.opener == Opener::Enemy ? false : pickNextActor();
     playerFirst_ = playerTurn_;

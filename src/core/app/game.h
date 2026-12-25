@@ -36,7 +36,6 @@
 #include "core/app/game/csf_screen.h"
 #include "core/app/game/device_status.h"
 #include "core/app/game/egg_pick_screen.h"
-#include "core/app/game/encounter_screen.h"
 #include "core/app/game/evolve_screen.h"
 #include "core/app/game/expl_screen.h"
 #include "core/app/game/explore_control_screen.h"
@@ -173,7 +172,7 @@ struct PlayHud;
 enum class StartMode { FreshHatch, Hatched };
 
 class Game : private RigShopHost, private ItemsHost, private StatReaderHost,
-             private FightScreenHost, private EncounterHost, private VaultHost,
+             private FightScreenHost, private VaultHost,
              private ArcadeHost, private CrewHost, public ArenaHost,
              private MergeHost, private PeersHost, private ChaptersHost,
              private MaintHost, private ShopHost, private TipCardHost, private ArchHost,
@@ -1906,7 +1905,6 @@ private:
     void openWarpPicker() override;
     void stopWalk() override;
     void leaveToIdle() override { show(Nav::Idle); }
-    void resolveLootEvent();                        // reward-pool draw, in place
     void resolveCacheEvent();                       // drop a Sealed Cache (non-interrupting)
     // The walk's find: flat Bits and a chance of one item, said on the walk's own line. A
     // loot event pays it, and so does a network whose guardian is asleep.
@@ -1927,15 +1925,12 @@ private:
     // over a zone's list. The one body every movesToLearn accessor above shares, so the
     // ladder cannot start answering the question differently from the dive.
     int movesToLearnIn(const std::vector<const char*>& pool) const;
-    void startEncounter();                          // roll the malbeast, open the intro
+    void startEncounter();                          // a wild: sinkholed, or fought
     CombatEnemy rollWild();                         // the wild for this zone, scaled
-    // EncounterHost: the intro's three ways out, which the walk's auto-resolve takes too.
-    const ItemDef* heldEncounterBypass() const override;
-    void fightWild(const CombatEnemy& wild) override;
-    void resolveFlee(const CombatEnemy& wild) override;
-    void resolveSinkhole(const ItemDef& bypass) override;   // spend it for its XP
+    const ItemDef* heldEncounterBypass() const;
+    void resolveSinkhole(const ItemDef& bypass);    // spend it for its XP
     // Live-stakes combat against `wild`: an encounter's roll, or an area guardian.
-    void startWildCombat(const CombatEnemy& wild, Combat::Opener opener);
+    void startWildCombat(const CombatEnemy& wild);
     // The tail the staged-fight seams share once the player is built: roll the fight
     // open against `spec` and hand the screen to it (startDummyFight and its siblings).
     void beginStagedFight(const Combatant& p, const CombatEnemy& spec, Combat::Stakes stakes);
@@ -2471,8 +2466,8 @@ private:
     FightScreen fightScreen_;
 
     // The explore walk (core/model/explore_walk.h), a background mode on the IDLE
-    // habitat. The wild-encounter intro and event screens are their own Nav states, past
-    // the 3-deep menu budget, and suspend the global auto-defocus.
+    // habitat. Its event screens are their own Nav states, past the 3-deep menu
+    // budget, and suspend the global auto-defocus.
     ExploreWalk walk_;
 
     BandwidthPool bandwidth_{kBandwidthMax};   // core/model/bandwidth_pool.h
@@ -2481,7 +2476,6 @@ private:
     // highFrameRate() (device-tier CPU-clock scaling). Derived from the same gates that run
     // the fast frames, not a parallel list, so the two cannot drift.
     bool fastCadenceActive_ = false;
-    EncounterScreen encounter_;   // the wild-encounter intro (game/encounter_screen.h)
 
     // The boss gauntlet in play (core/model/gauntlet_run.h), empty between gauntlets.
     // Which bosses have been beaten is the Operator's (OperatorWorld).

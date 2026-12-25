@@ -23,7 +23,7 @@ struct AwayTally {
     int hungry = 0;          // Lockouts fired (FED hit zero)
     int missed = 0;          // ...of them expired unanswered
     int errors = 0;          // care errors charged (addCareMistakeShielded)
-    int won = 0, lost = 0;   // wild fights on the walk
+    int won = 0, lost = 0;   // fights with a wild or a boss
     int caches = 0;          // sealed caches found
     const CreatureDef* hatched = nullptr;   // the egg hatched into this
     const CreatureDef* evolved = nullptr;   // the pet evolved into this

@@ -79,22 +79,14 @@ void armAutoProgress(Session& session) {
     session.press(Button::B);
 }
 
-// What the walk does with a wild that stops it. A Sinkhole Trap is the third choice on the
-// encounter screen, and costs nothing but the trap.
-enum class MeetWild : uint8_t { Fight, Sinkhole };
-
 // One step of the walk: settles whatever screen it has stopped on, or pings for the next
 // event when it is on none.
 //
 // Every screen an event can land on is answered here, because the fallback is `ping`, and
 // the A+C chord on anything but the armed habitat opens the Hacker face instead of stepping:
 // one unhandled screen and the walk stops for good.
-void stepWalk(Session& session, MeetWild meet) {
+void stepWalk(Session& session) {
     switch (session.game.nav()) {
-        case Game::Nav::Encounter:
-            if (meet == MeetWild::Sinkhole) session.tap(Button::A, 2);
-            session.press(Button::B);
-            break;
         case Game::Nav::Wifi:
         case Game::Nav::PostEncounter:
             session.press(Button::B);
@@ -115,8 +107,8 @@ void stepWalk(Session& session, MeetWild meet) {
 
 // Walks on until `arrived`.
 template <typename Arrived>
-void walkUntil(Session& session, MeetWild meet, Arrived arrived) {
-    for (int i = 0; i < kWalkMaxSteps && !arrived(); ++i) stepWalk(session, meet);
+void walkUntil(Session& session, Arrived arrived) {
+    for (int i = 0; i < kWalkMaxSteps && !arrived(); ++i) stepWalk(session);
 }
 
 // An armed walk with traps to spare, so every wild on the way is bypassed.
@@ -134,7 +126,7 @@ void animate(Session& session, uint32_t stepMs, StillUp stillUp) {
 
 void walkToStorefront(Session& session, Game::Nav storefront) {
     armTrappedWalk(session);
-    walkUntil(session, MeetWild::Sinkhole, [&] { return session.game.nav() == storefront; });
+    walkUntil(session, [&] { return session.game.nav() == storefront; });
 }
 
 } // namespace
@@ -167,22 +159,10 @@ void warpScene(Session& session) {
     session.press(Button::B);
 }
 
-void encounterScene(Session& session) {
-    armWalk(session);
-    walkUntil(session, MeetWild::Fight,
-              [&] { return session.game.nav() == Game::Nav::Encounter; });
-}
-
-// A REAL wild fight, which is the only one whose KIT page can mark a prize. BOTH navs end
-// the walk, because `ping`'s second press doubles as the Encounter's own Fight key: a step
-// that rolls an encounter often arrives already IN the fight.
+// A REAL wild fight, which is the only one whose KIT page can mark a prize.
 void wildCombatScene(Session& session) {
     armWalk(session);
-    walkUntil(session, MeetWild::Fight, [&] {
-        return session.game.nav() == Game::Nav::Encounter ||
-               session.game.nav() == Game::Nav::Combat;
-    });
-    if (session.game.nav() == Game::Nav::Encounter) session.press(Button::B);
+    walkUntil(session, [&] { return session.game.nav() == Game::Nav::Combat; });
     session.run(4);
     // B cycles the mid-fight panel, as in the `combat` scene.
     if (session.on("stats") || session.on("kit")) session.press(Button::B);
@@ -213,7 +193,7 @@ void wifiScene(Session& session) {
         game.registerNetwork(bssid, "THE_PROMISED_LAN");
     }
     const auto atWifi = [&] { return game.nav() == Game::Nav::Wifi; };
-    walkUntil(session, MeetWild::Sinkhole, atWifi);
+    walkUntil(session, atWifi);
     // The event opens at its own beat 0, so `beats` is spent again inside it to land on a
     // frame of the absorb, on the dissolve's clock.
     animate(session, kFxAnimMs, atWifi);
@@ -299,7 +279,7 @@ void rankScene(Session& session) {
     const uint8_t bssid[6] = {0xAB, 0xCD, 0xEF, 0x00, 0x00, 0x01};
     session.game.registerNetwork(bssid, "TestNet");
     armTrappedWalk(session);
-    walkUntil(session, MeetWild::Sinkhole,
+    walkUntil(session,
               [&] { return wordAfter(session.game.exploreWalk().flavor, "RANK UP") != nullptr; });
 }
 
@@ -326,7 +306,7 @@ void outroScene(Session& session) {
     const auto inFight = [&] { return game.nav() == Game::Nav::Combat; };
     for (int i = 0; i < kWalkMaxSteps; ++i) {
         if (!inFight()) {
-            stepWalk(session, MeetWild::Fight);
+            stepWalk(session);
             continue;
         }
         if (session.on("known"))
@@ -345,7 +325,7 @@ void outroScene(Session& session) {
 void postEncounterScene(Session& session) {
     armWalk(session);
     const auto inFight = [&] { return session.game.nav() == Game::Nav::Combat; };
-    walkUntil(session, MeetWild::Fight, inFight);
+    walkUntil(session, inFight);
     session.runFight(kFightMaxBeats);
     for (int k = 0; k < kExploreRevealHoldBeats + 4 && inFight(); ++k) session.run(1);
 }

@@ -107,9 +107,6 @@ const Game::ScreenRow& Game::screenRow(Nav n) {
          drawScreen<&G::exploreControl_>, nullptr, nullptr, FxSweep::None, Incubation::Runs,
          MenuIdle::Holds, LockoutCrisis::Fires,
          [](const G&) { return screenList<&G::exploreControl_>(); }},
-        {Nav::Encounter, pressScreen<&G::encounter_>, drawScreen<&G::encounter_>, nullptr,
-         nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Holds, LockoutCrisis::Fires,
-         [](const G&) { return screenList<&G::encounter_>(); }},
         // Hands-off REVEAL: the Wi-Fi outcome is a rolled reveal, not a choice. Held ~3s
         // so it reads, then played out (a guardian awakened enters a fight; the rest
         // resolve to the habitat).

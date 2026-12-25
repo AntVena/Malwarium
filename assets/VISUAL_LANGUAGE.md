@@ -348,7 +348,7 @@ means something more, the band says what (CONTRIBUTING, *Hard constraints*):
 | closes an overlay over a screen that stays (the combat picker) | `CANCEL` |
 | walks out of a shop or a visit | `LEAVE` |
 | steps back to a level with a name (the ITEMS type tiles) | that name (`TYPES`) |
-| answers the screen's question (an encounter, a riddle) | the answer (`FLEE`, `REFUSE`) |
+| answers the screen's question (a riddle) | the answer (`REFUSE`) |
 | erases the cell behind a text caret | `DELETE` |
 
 **Every list names all three buttons.** A screen whose neighbours say `A NEXT  B OPEN  C BACK`
