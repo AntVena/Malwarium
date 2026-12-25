@@ -1,7 +1,7 @@
 // test_facing.cpp. Native gates for how a fighter is POSED on the combat stage: which
 // way its drawing is turned (the sheet's declared Facing, core/render/sprite.h, and the
 // mirror every blitter takes off it), and when it wears its authored flinch rather than
-// its idle (hurtPoseEarned, core/ui/combat_screen.h). Both answer the same question from
+// its idle (hurtPoseEarned, core/ui/combat_cues.h). Both answer the same question from
 // opposite ends: what a fighter looks like it is doing on any given beat.
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and

@@ -208,7 +208,7 @@ Opponents having real loadouts is also what pushed the **mid-combat panel** to t
 and neither fits beside the other: what is happening to these two right now (the live leans,
 absorbs and afflictions) and what they can DO (each side's equipped kit, and the Exploit a rival is
 carrying but has not fired). The VS readout is a GRID rather than two lists (`combatVsGrid`,
-`core/ui/combat_screen.h`): one row per thing a fight can be decided by, carrying each fighter's
+`core/ui/combat_readout.h`): one row per thing a fight can be decided by, carrying each fighter's
 value for it, and a row appears only when at least one side has it. So a fight with a shield, a
 brace, a ransom bill, traps, a rot and a stun all live reports every one of them inside the panel's
 24 characters, where two lists cost a row each and overran the box.

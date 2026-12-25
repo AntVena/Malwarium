@@ -343,7 +343,7 @@ which is why gameplay ships first and the drawing follows.
   come back on every attempt and none of them answers to wording, however specific the negative
   prompt. **The silhouette inflates**: a Metamorphic Daemon asked for a near-motionless idle grew
   its hood from 64 to 71 logical px across the loop, past the ceiling `kCombatMaxBodyH`
-  (`core/ui/combat_screen.h`) sizes the seat band to. **Small accents desaturate**: this line's eyes
+  (`core/ui/combat_stage.h`) sizes the seat band to. **Small accents desaturate**: this line's eyes
   come back cream whatever size they are drawn, and taking them from 17 to 24 accent px changed
   nothing. **Overlapping limbs tangle**, because the redraw has to resolve the overlap afresh in
   every frame and the resolutions disagree. What DOES work is fixing the drawing first (separating
@@ -504,7 +504,7 @@ every 14px cell whole-pixel, so the live tile lands dead-on the decoy it replace
 
 Two glyphs for the **whole Worm line**, not per creature: the same "one shared vocabulary"
 economy the `ICON_ITEM_*` family runs on. A worm in combat is a parent plus up to
-`kWormReplicaSlots` copies on one shelf (`content_passives.h`, drawn by `combat_screen.cpp`), so
+`kWormReplicaSlots` copies on one shelf (`content_passives.h`, drawn by `combat_stage.cpp`), so
 per-creature copies would multiply every worm sheet by two and buy nothing: the read that matters
 is **attacker vs defender**, and that is a shape difference, not a portrait.
 
@@ -940,7 +940,7 @@ its variants. Colour roles (calm/warn/hot) bind to `PAL_CORE` tokens (§E).
 
 | Asset ID | Element | Logical size | Notes | Status | File |
 |---|---|---|---|---|---|
-| `UI_GAUGE` | Segmented-bar primitive (shared gauge) | ~120×12 (10 cells = 10%) | 3 zone states + ~1Hz Critical pulse | ☑ | engine-drawn |
+| `UI_GAUGE` | Segmented-bar primitive (shared gauge) | ~120×12 (10 cells = 10%, one kept while any is left) | 3 zone states + ~1Hz Critical pulse | ☑ | engine-drawn |
 | `UI_STAT_GAUGE` | Labelled vitals row: label + `UI_GAUGE` + numeric | ~208×24 | composition over `UI_GAUGE` | ☑ | engine-drawn |
 | `UI_STAGE_INDICATOR` | 4-node lifecycle track (Boot→Process→Script→Daemon) | ~200×16 | current bright+named · past lit · future dim | ☑ | engine-drawn |
 
@@ -999,7 +999,7 @@ no glyph anywhere else needs one drawn.
 ### Q.1 The combat VS grid (`ICON_FIGHT_*`)
 
 The stat panel's VS page names each row with a glyph instead of a word (`combatVsGlyph`,
-`core/ui/combat_screen.h`). They are the **8×8 tier** (one `FONT_UI` cell), because they sit
+`core/ui/combat_readout.h`). They are the **8×8 tier** (one `FONT_UI` cell), because they sit
 INSIDE a text row: every larger tier stands taller than the 11px a panel row gets, so an icon
 drawn from one would cost the rows the grid exists to save.
 
@@ -1011,7 +1011,7 @@ also keeps its word (`CombatVsRow::tag`), which is what draws if a master goes m
 The same glyphs also stand under each fighter's feet on the combat stage as its STATUS STRIP,
 which is why the two say one thing in one vocabulary. **Two of them animate**: DOT and STUN
 ship a second frame, and the strip walks whatever frames a sheet has (`glyphFrame`,
-`ui/combat_screen.cpp`). Giving another condition an animation is therefore an art change and
+`ui/combat_stage.cpp`). Giving another condition an animation is therefore an art change and
 not a code change: a one-cell sheet holds still. Those two are drawn by
 `tools/gen_fight_art.py`, which also owns the strike marks (§B.1); the rest of the family is
 hand-drawn and single-frame.

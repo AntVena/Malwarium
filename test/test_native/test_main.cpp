@@ -694,6 +694,19 @@ int g_failures = 0;
     RUN(test_encounter_names_its_wild_and_its_answers) \
     RUN(test_wifi_event_says_and_shows_what_it_found) \
     RUN(test_post_encounter_words_what_a_fight_cost) \
+    RUN(test_fight_gauge_warns_as_health_falls) \
+    RUN(test_fight_gauges_read_their_own_fighter) \
+    RUN(test_fight_header_counts_the_exploits_left) \
+    RUN(test_fight_windup_is_named) \
+    RUN(test_fight_last_move_names_who_made_it) \
+    RUN(test_fight_fled_says_so) \
+    RUN(test_fight_held_hit_reads_as_held) \
+    RUN(test_fight_shield_shows_the_frenzy) \
+    RUN(test_fight_vs_page_cells_say_what_they_mean) \
+    RUN(test_fight_panel_marks_a_failing_rival) \
+    RUN(test_fight_wildcard_has_no_power_to_print) \
+    RUN(test_fight_lost_copy_dies_on_its_own_side) \
+    RUN(test_fight_struck_flock_is_knocked_back) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

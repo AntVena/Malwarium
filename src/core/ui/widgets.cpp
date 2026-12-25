@@ -140,7 +140,11 @@ void drawGauge(Framebuffer& fb, const Rect& box, const GaugeReading& reading, in
     const auto [x, y, w, h] = box;
     const auto [value, zone, ink, pulse] = reading;
     const int cells = 10;
-    const int full = value / 10;           // floor: 10 solid cells = 10% each
+    // 10% a cell, rounded down, and a value with anything left keeps one: an empty gauge has
+    // to mean empty, and a Critical one needs a lit cell to pulse. Fragmentation's frontier
+    // says its own last few.
+    const bool sliver = value > 0 && value < 10 && ink != GaugeInk::FragRamp;
+    const int full = sliver ? 1 : value / 10;
     const int cellW = w / cells;
     const Rgb565 dimCol = palColor(Pal::INK_DIM);
     const bool pulseDown = (zone == Zone::Critical) && pulse == PulsePhase::Dim;
@@ -222,7 +226,7 @@ void drawCarePips(Framebuffer& fb, int x, int y, int mistakes, PulsePhase pulse)
     }
 }
 
-static int barFillW(const Rect& bar, float t) {
+int barFillW(const Rect& bar, float t) {
     return static_cast<int>((bar.w - 2) * std::min(1.0f, std::max(0.0f, t)));
 }
 

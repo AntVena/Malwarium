@@ -126,7 +126,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
     // unlike Malbear above it spends a row rather than a column range on each. All four
     // play: "idle" and "walk" split the habitat on whether the wander is moving the
     // anchor (drawHabitat, game_render.cpp), and "attack"/"hurt" pose the fight on the
-    // swing and the recoil (fightPose, combat_screen.cpp). The clip names are the
+    // swing and the recoil (fightPose, combat_cues.cpp). The clip names are the
     // contract: a creature that declares none of them draws its row 0 and nothing
     // else changes, which is what every single-row sheet in this file relies on.
     {"kalico", "Kalico", Stage::Script, "SPR_PET_KALICO", nullptr,

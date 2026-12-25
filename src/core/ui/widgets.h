@@ -165,7 +165,8 @@ constexpr PulsePhase pulseAt(int beat) {
 }
 
 // Segmented 10-cell gauge in the box (x,y,w,h). `value` 0..100 sets lit cells
-// (floor(value/10)). Vitality/Hazard polarity is already baked into `zone`.
+// (floor(value/10), and never none while there is any left). Vitality/Hazard polarity is
+// already baked into `zone`.
 struct GaugeReading {
     int value;
     Zone zone;
@@ -188,6 +189,9 @@ void drawStageIndicator(Framebuffer& fb, int x, int y, int w, Stage current);
 // is legible without colour. Reused by feeding, MAINT processes, the Lockout
 // countdown, etc.
 void drawProgressBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c);
+// How many px of it are filled, from the first one inside its frame: for a mark laid over a
+// bar that has to be seen on either side of the fill.
+int barFillW(const Rect& bar, float t);
 // The bar with a few ink-white flecks dithered into the fill's leading edge, reseeded per
 // `beat` so they shimmer in place: the same "can't show past its own cap" cue as the
 // Fragmentation frontier glitch (drawGauge above), for a bar whose backing value can

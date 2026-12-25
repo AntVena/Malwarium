@@ -126,6 +126,13 @@ void test_gauge_pulse_and_fragmented_edge() {
                                   draw({50, z, GaugeInk::Zone, PulsePhase::Dim}, 0));
         CHECK(pulses == (z == Zone::Critical));
     }
+    // The last few read as nearly nothing, still pulsing, and only nothing reads as empty.
+    const auto last = [&](int value, PulsePhase p) {
+        return draw({value, Zone::Critical, GaugeInk::Zone, p}, 0);
+    };
+    CHECK(same(last(1, PulsePhase::Bright), last(10, PulsePhase::Bright)));
+    CHECK(!same(last(1, PulsePhase::Bright), last(1, PulsePhase::Dim)));
+    CHECK(!same(last(0, PulsePhase::Bright), last(1, PulsePhase::Bright)));
 
     // The part-filled cell of a 45 and of a 42, its ink summed over many beats.
     const Rect edge{box.x + 4 * 10, box.y, 9, box.h};

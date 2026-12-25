@@ -741,7 +741,7 @@ public:
     bool lastWasStunned() const { return lastKind_ == TurnKind::Stunned; }
 
     // How many strikes this fight has resolved, either side. The combat screen walks its
-    // strike mark's pair off this (ui/combat_screen.cpp) so no two swings in a row draw the
+    // strike mark's pair off this (ui/combat_cues.cpp) so no two swings in a row draw the
     // same frame. Derived from the resolved turn (setLast), never from a clock, so both
     // devices of a duel land on the same frame with nothing sent between them.
     int strikeCount() const { return strikeCount_; }

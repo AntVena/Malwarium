@@ -63,7 +63,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
      //
      // BOTH ATTACK FRAMES ARE A COMPLETE STRIKE, and that is a requirement rather than a
      // style. frameAt() indexes off the global anim beat and nothing restarts a clip when
-     // a swing begins, so a swing's kAttackHopPeriod window (ui/combat_screen.cpp) can
+     // a swing begins, so a swing's kAttackHopPeriod window (ui/combat_frame.h) can
      // open on either column and end on either. A windup-then-strike pair would show its
      // windup last as often as first. So the two frames differ in DETAIL (which arm is
      // forward, where the bands sit), never in phase, and holdBeats=2 walks the pair
@@ -125,7 +125,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
      // wind-up-then-strike shows its wind-up last as often as first. A row where every
      // column is mid-twist has no wind-up to show: each one already has an arm swung
      // out, and they differ in WHICH arm and how far, never in how ready the creature
-     // is. holdBeats=1 against kAttackHopPeriod=4 (core/ui/combat_screen.cpp) walks all
+     // is. holdBeats=1 against kAttackHopPeriod=4 (core/ui/combat_frame.h) walks all
      // four across the window exactly once.
      //
      // Columns 4-7 are deliberately empty rather than holding the frames that were cut.
@@ -200,7 +200,7 @@ inline constexpr CreatureDef kMetamorphicCreatures[] = {
      // arms that were folded into a person leave the body and lash. Every column is a
      // COMPLETE strike, and that is a requirement rather than a preference: frameAt()
      // indexes off the global beat and nothing restarts a clip when a swing begins, so
-     // the kAttackHopPeriod window (core/ui/combat_screen.cpp) can open on any column,
+     // the kAttackHopPeriod window (core/ui/combat_frame.h) can open on any column,
      // and a column drawn as wind-up would show the wind-up last as often as first. So
      // the four differ in WHICH arms are out and how far, never in how ready the
      // creature is; holdBeats=1 against that period of 4 walks all four across the

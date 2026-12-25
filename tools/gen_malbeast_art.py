@@ -192,7 +192,7 @@ def to_rgba(px, w, h):
 #  A recipe is graph paper: one ASCII grid per frame, '#' an inked nibble and '.' an empty
 #  one, exactly how a V-pet sprite is drawn on squared paper. Frames stack as ROWS of the
 #  sheet (row 0 the idle, row 1 the attack), because an AnimClip selects a row, and a
-#  wild malbeast's two poses are picked by row (fightPose, ui/combat_screen.cpp).
+#  wild malbeast's two poses are picked by row (fightPose, ui/combat_cues.cpp).
 # ======================================================================================
 
 def grid(*rows):

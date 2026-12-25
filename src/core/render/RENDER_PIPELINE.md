@@ -29,7 +29,7 @@ a separate number: `drawSpriteUpscaled` and its siblings (`core/render/sprite.h`
 `num`/`den`, and every screen but one hands them the canvas's.
 
 The **combat stage is the one exception, and it draws its two fighters at 1/1**: one panel pixel
-per authored pixel (`CombatStage`, `core/ui/combat_screen.h`). Two content-full Daemon cells want
+per authored pixel (`CombatStage`, `core/ui/combat_stage.h`). Two content-full Daemon cells want
 336 of the 220px the stage has at ×1.75, so at the canvas scale one of them is cut off at a screen
 edge; at 1/1 the same pair wants 192 and both stand whole, with the room left over spent on the
 clash lane and on the lunge and recoil that carry a blow.
@@ -197,7 +197,7 @@ creature is the same number the board is about to score. Both remain STATES; nei
 or driver may be a beat. The habitat's cadence decides
 WHEN the pet is wearing something, never how far along the scatter is.
 
-WHICH creature the fight samples is `CamoTarget` (`core/ui/combat_screen.h`), ranked so the
+WHICH creature the fight samples is `CamoTarget` (`core/ui/combat_cues.h`), ranked so the
 more specific answer wins. A rolled move sitting in the rival's kit (or belonging to the
 rival's line) makes the pet a copy of the fighter opposite, accent and all. A move from a
 line the rival has nothing to do with makes the pet that LINE, sampled off the line's own

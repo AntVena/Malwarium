@@ -170,7 +170,7 @@ each frame holds:
   not have draws nothing, and the blitter skips it rather than flickering the pet.
 - **EVERY FRAME OF AN `attack` ROW MUST READ AS A COMPLETE STRIKE ON ITS OWN.** `frameAt()` indexes
   off the GLOBAL anim beat and nothing restarts a clip when a swing starts, so the swing's window
-  (`kAttackHopPeriod`, `core/ui/combat_screen.cpp`) can open on any column of the row and end on
+  (`kAttackHopPeriod`, `core/ui/combat_frame.h`) can open on any column of the row and end on
   any other. A windup-then-strike ordering will show its windup last as often as first, and on a
   short row may show nothing else. So attack frames differ in DETAIL (which limb leads, where the
   markings sit), never in PHASE, and `holdBeats` is set so the row walks its columns across that

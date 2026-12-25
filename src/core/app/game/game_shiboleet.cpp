@@ -10,7 +10,7 @@
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"
 #include "core/model/enemy_scaling.h"
-#include "core/ui/combat_screen.h"       // kSwarmSeatW/H: the flock's cell in a fight
+#include "core/ui/combat_stage.h"       // kSwarmSeatW/H: the flock's cell in a fight
 #include "core/ui/shiboleet_screen.h"   // ...and the one it takes on the meeting screens
 
 // game_shiboleet.cpp: THE SHIBOLEET, the guardian encounter. Named for what is asking:
@@ -236,7 +236,7 @@ void Game::grantBoon() {
 void Game::startGuardianCombat() {
     // Re-home the body into the FIGHTER seat before the stage is drawn. Same flock and
     // same seed (it is the creature the pet was just talking to), but the stage's seat is
-    // a different box from the meeting screens' (kSwarmSeatW/H, core/ui/combat_screen.h),
+    // a different box from the meeting screens' (kSwarmSeatW/H, core/ui/combat_stage.h),
     // and a flock knows only its box's size.
     shib_.flock.reset(kGuardianSwarmMarks, kSwarmSeatW, kSwarmSeatH);
 

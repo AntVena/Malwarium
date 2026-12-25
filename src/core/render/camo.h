@@ -7,7 +7,7 @@
 // WHAT IT IS FOR. The Metamorphic line fields moves rolled out of other lines' pools
 // (MoveDef::drawLineA, defs.h). This is that borrowing made visible: while the pet's live
 // cast is somebody else's, the pet IS their colours. Whose, exactly, is ranked by
-// camoTarget (core/ui/combat_screen.h): the fighter opposite when the cast is one of
+// camoTarget (core/ui/combat_cues.h): the fighter opposite when the cast is one of
 // theirs, otherwise the line the cast came out of.
 //
 // A STATE, not a moment. The pet's colour says whose move it is currently holding, and it
@@ -59,7 +59,7 @@ struct CamoRamp {
 // WHOSE colours a creature is wearing: the palette named as a source rather than as a
 // ramp, so a caller can carry the answer around, compare it, and resolve it to tones only
 // where it has the sprites to sample (FightScreen::draw). Which source a fight picks,
-// and why the fighter opposite outranks the line, is camoTarget (core/ui/combat_screen.h).
+// and why the fighter opposite outranks the line, is camoTarget (core/ui/combat_cues.h).
 struct CamoTarget {
     // Whose colours, in the order camoTarget ranks them.
     enum class Source : uint8_t {
@@ -152,7 +152,7 @@ void drawSpriteCamo(Framebuffer& fb, const PlacedSprite& at, const CamoWear& wea
 constexpr uint8_t kCamoFadeStep = 64;
 
 // The level after one tick, easing toward fully worn or fully off. `worn` is the LIVE
-// answer to "is this fighter's last cast another line's" (ui/combat_screen.h's
+// answer to "is this fighter's last cast another line's" (ui/combat_cues.h's
 // wearingBorrowedColours): read fresh every tick rather than latched, so there is no
 // window to be cut short and nothing to reset. Settled at either end it is a fixed
 // point: hand it the same `worn` forever and it stops moving.

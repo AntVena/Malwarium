@@ -27,7 +27,7 @@
 #include "core/content/content_crews.h"
 #include "core/content/defs.h"
 #include "core/render/palette.h"
-#include "core/ui/combat_screen.h"
+#include "core/ui/combat_readout.h"
 
 namespace mal {
 

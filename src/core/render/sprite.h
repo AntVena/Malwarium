@@ -157,7 +157,7 @@ inline uint8_t spriteTileIndexAt(const SpriteData& s, int px, int py) {
 // from the other cell edge. A screen seating a turned drawing has to seat where it will
 // actually land, or a sprite padded to one side of its cell steps that padding's width
 // away from its seat the moment it turns round. The WIDTH is the same either way, so a
-// caller measuring only the span (seatWidth, ui/combat_screen.cpp) needs no flag.
+// caller measuring only the span (seatWidth, ui/combat_stage.cpp) needs no flag.
 inline bool spriteHasContentSpan(const SpriteData& s) { return s.contentX1 > s.contentX0; }
 inline int spriteContentX0(const SpriteData& s, Mirror mirror = Mirror::None) {
     if (!spriteHasContentSpan(s)) return 0;

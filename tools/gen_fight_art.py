@@ -62,7 +62,7 @@ UI_DIR = os.path.join(REPO, "assets", "ui")
 ICON_DIR = os.path.join(REPO, "assets", "icons")
 
 # A strike mark's cell. Wider and taller than the clash lane it travels down (26..58 px,
-# ui/combat_screen.cpp) on purpose: a blow that stopped dead at the lane edge would read
+# ui/combat_stage.cpp) on purpose: a blow that stopped dead at the lane edge would read
 # as a mark BETWEEN the fighters rather than as one landing ON one of them.
 STRIKE_W, STRIKE_H = 28, 44
 

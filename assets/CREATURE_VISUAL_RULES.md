@@ -75,7 +75,7 @@ sprite-named spec and has no creature row at all (`makeEnemyCombatant`,
 
 **Draw it whichever way it wants to be drawn.** Nothing here asks for a canonical direction, and
 the table is not a to-do list of sprites to redraw: a screen that seats a creature against an
-opponent mirrors it into the seat (`drawFighter`, `src/core/ui/combat_screen.cpp`. The local pet
+opponent mirrors it into the seat (`drawFighter`, `src/core/ui/combat_stage.cpp`. The local pet
 looks right, its rival left), and the idle habitat turns it to the way its wander is actually
 travelling. What the table buys is that a creature is never shown its opponent's back.
 

@@ -790,7 +790,7 @@ void test_combat_stage_seats_never_overlap() {
             CHECK(st.laneW >= 18);                        // room for the strike mark
             CHECK(st.laneX >= 0 && st.laneX + st.laneW <= kActiveW);
             // The shot is one of the two rungs and nothing between them, because every
-            // ratio between resamples the art (CombatStage, ui/combat_screen.h).
+            // ratio between resamples the art (CombatStage, ui/combat_stage.h).
             const bool standing = st.num == kScaleNum && st.den == kScaleDen;
             const bool wideShot = st.num == 1 && st.den == 1;
             CHECK(standing || wideShot);
@@ -815,7 +815,7 @@ void test_combat_stage_seats_never_overlap() {
 // fight's motion cues push their target toward its OWN screen edge, and the pairings
 // with the most body to move are exactly the ones seated hard against that edge. A flat
 // shove walks a Daemon half out of frame on the beat the fight most wants it looked at;
-// heldOnStage (ui/combat_screen.h) is what spends only the room a seat actually has.
+// heldOnStage (ui/combat_stage.h) is what spends only the room a seat actually has.
 //
 // Swept over every pairing rather than sampled, for the same reason the seating sweep
 // above is: the pairs that break it are the rare wide ones.

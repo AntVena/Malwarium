@@ -10,7 +10,7 @@
 // that is ABSORBED had something the pet wanted. A player learns which is which once
 // and can then read a fight's worth from its last beat.
 //
-// Consumed by the combat screen's outro (core/ui/combat_screen.cpp).
+// Consumed by the combat screen's outro (core/ui/combat_stage.cpp).
 #pragma once
 
 #include <cstdint>

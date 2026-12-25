@@ -4,42 +4,8 @@
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these.
+#include "fight_bout.h"
 #include "test_gates.h"
-
-namespace {
-
-const ContentRegistry& content() {
-    static const ContentRegistry reg = ContentRegistry::embedded();
-    return reg;
-}
-
-struct Bout {
-    Combatant player = mkCombatant(content(), "PET", 100, 20, {"quick_jab"});
-    Combatant enemy = mkCombatant(content(), "RIVAL", 100, 1, {"quick_jab"});
-    int exploits = 1;
-    CombatView v = fightView(content().sprite("SPR_PET_PAYPUP"),
-                             content().sprite("SPR_PET_PINGCUB"));
-
-    Combat fight() const {
-        Combat c;
-        Combat::Terms t{Combat::Stakes::Safe, 7};
-        t.exploitUses = exploits;
-        c.begin(player, enemy, t);
-        return c;
-    }
-    Framebuffer draw(const Combat& c) const {
-        Framebuffer fb(kActiveW, kActiveH);
-        drawCombat(fb, c, v);
-        return fb;
-    }
-    Framebuffer draw() const { return draw(fight()); }
-};
-
-bool same(const Framebuffer& a, const Framebuffer& b) {
-    return !regionDiffers(a, b, 0, 0, kActiveW, kActiveH);
-}
-
-}  // namespace
 
 // --- Gate: the last-move line always names the whole move ---
 void test_fight_last_move_is_whole_beside_a_long_name() {
@@ -319,6 +285,8 @@ void test_fight_status_glyphs_stand_under_their_owner() {
     worm.player.wormReplicaCount = 2;
     const int floor = kCombatSpriteShelf;
     CHECK(regionDiffers(bare, worm.draw(), 0, floor - 12, st.laneX, floor));
+    worm.player.wormReplicaCount = 1;
+    CHECK(!regionDiffers(bare, worm.draw(), 0, floor - 12, st.localX + st.localW / 2, floor));
     CHECK(!regionDiffers(bare, worm.draw(), st.laneX + 4, floor - 12, st.rivalX, floor));
 }
 
@@ -401,14 +369,18 @@ void test_fight_seizure_works_up_the_pet_that_seized() {
     Combat c = b.fight();
     for (int i = 0; i < 60 && !c.lastSeizure().happened; ++i) c.step();
     CHECK(c.lastSeizure().happened && c.lastSeizure().onPlayer);
-    b.v.hitBeat = 2;
-    const Framebuffer fb = b.draw(c);
-    int left = 0, right = 0;
-    for (int y = 40; y < kCombatSpriteShelf; ++y)
-        for (int x = 0; x < kActiveW; ++x)
-            if (fb.get(x, y) == palColor(Pal::DECRYPTION_GREEN))
-                (x < kActiveW / 2 ? left : right)++;
-    CHECK(left > 100 && right == 0);
+    const auto green = [&](int beat, bool leftHalf) {
+        b.v.hitBeat = beat;
+        const Framebuffer fb = b.draw(c);
+        int n = 0;
+        for (int y = 40; y < kCombatSpriteShelf; ++y)
+            for (int x = 0; x < kActiveW; ++x)
+                n += (x < kActiveW / 2) == leftHalf &&
+                     fb.get(x, y) == palColor(Pal::DECRYPTION_GREEN);
+        return n;
+    };
+    CHECK(green(2, true) > 100 && green(2, false) == 0);
+    CHECK(green(4, true) > green(2, true));                     // it swells as it goes
 }
 
 // --- Gate: a fight called level is a loss from either seat ---
