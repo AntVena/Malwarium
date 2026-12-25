@@ -897,6 +897,16 @@ int g_failures = 0;
     RUN(test_picker_scramble_hides_order_not_shape) \
     RUN(test_picker_reads_digits_and_lone_rows) \
     RUN(test_crew_exploits_stack_when_fired_again) \
+    RUN(test_swing_strength_reads_every_pool_it_owns) \
+    RUN(test_first_strike_waits_for_a_hit) \
+    RUN(test_mitigation_reads_every_wall_it_meets) \
+    RUN(test_a_replica_takes_the_hit_for_what_it_has) \
+    RUN(test_a_swing_pays_its_caster_only_for_damage) \
+    RUN(test_death_blast_waits_for_the_kill_and_fires_once) \
+    RUN(test_the_frenzy_lean_only_moves_a_defend) \
+    RUN(test_a_released_seizure_returns_the_chain) \
+    RUN(test_fighter_readings) \
+    RUN(test_polymorph_memory_fills_to_its_cap) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

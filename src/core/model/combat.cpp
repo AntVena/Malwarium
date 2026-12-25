@@ -8,6 +8,8 @@
 
 #include "tunables.h"
 #include "core/model/lcg.h"
+#include "core/model/polymorph.h"
+#include "core/model/worm_replicas.h"
 #include "core/render/ascii.h"
 
 namespace mal {
@@ -130,17 +132,6 @@ int Combat::pickSlot(const Combatant& self, SlotPool pool) {
     return -1;
 }
 
-// The frenzy lean (Phishing): contract in combat.h. 0 unless a shield has been pooled
-// past max Health, which is also the guard keeping this path from drawing rng() in a
-// fight without the track.
-int phishFrenzyLeanPct(const Combatant& c) {
-    if (c.phishShieldPeak <= c.maxHealth || c.maxHealth <= 0) return 0;
-    const int span = c.maxHealth * (kPhishFrenzyLeanFullMult - 1);
-    if (span <= 0) return kPhishFrenzyLeanMaxPct;
-    const int pct = (c.phishShieldPeak - c.maxHealth) * 100 / span;
-    return pct > kPhishFrenzyLeanMaxPct ? kPhishFrenzyLeanMaxPct : pct;
-}
-
 void Combat::releaseRansomSeizure(Combatant& c) {
     RansomSeizure& seize = c.ransomSeizure;
     if (!seize.holding()) return;
@@ -159,150 +150,6 @@ bool braceOnlyDefend(const MoveDef& m) {
     if (moveIsWildcard(m)) return false;
     return m.kind == MoveDef::Kind::Defend && m.stackDefensePct == 0 && m.shieldPool == 0 &&
            m.trapArm == 0 && m.replicaSpawnPct == 0;
-}
-
-int ledgerGrudgePct(const Combatant& c) {
-    if (c.ransomPool <= 0) return 0;
-    const int base = kMaxHealthByStage[stageIndex(c.stage)];
-    if (base <= 0) return 0;
-    const int pct = c.ransomPool * kLedgerGrudgeFullPct / base;
-    return pct > kLedgerGrudgeMaxPct ? kLedgerGrudgeMaxPct : pct;
-}
-
-int phishPoolSiphonBonusPct(const Combatant& c) {
-    if (c.shieldHp <= 0) return 0;
-    // Against the STAGE body, not this pet's levelled maxHealth: earned max-Health points
-    // would inflate the denominator while the pool only tracks Defence, so a Health-steered
-    // pet would get worse at its own line's mechanic.
-    const int base = kMaxHealthByStage[stageIndex(c.stage)];
-    if (base <= 0) return 0;
-    // Phishing Rod (mod) scales the siphon itself, because the cap is almost never
-    // reached.
-    int pct = c.shieldHp * kPhishPoolSiphonFullPct / base;
-    pct = pct * (100 + c.mods.mag(ModEffect::StealAmplifyPct)) / 100;
-    return pct > kPhishPoolSiphonMaxPct ? kPhishPoolSiphonMaxPct : pct;
-}
-
-// --- Polymorph, the pure half ---------------------------------------------------------
-
-bool polymorphHasAbsorbed(const Combatant& c, const MoveDef* m) {
-    if (!m) return false;
-    for (int i = 0; i < c.absorbedCount; ++i)
-        if (c.absorbed[i] == m) return true;
-    return false;
-}
-
-bool polymorphAbsorb(Combatant& c, const MoveDef* m) {
-    if (!c.polymorphic || !m) return false;
-    if (c.absorbedCount >= kPolymorphAbsorbCap) return false;   // technical bound only
-    if (polymorphHasAbsorbed(c, m)) return false;               // a repeat pays nothing
-    c.absorbed[c.absorbedCount++] = m;
-    polymorphPay(c, m->kind, 1);
-    return true;
-}
-
-void polymorphPay(Combatant& c, MoveKind kind, int points) {
-    if (points <= 0) return;
-    // One stat point's worth each, in applyLevelStatPoints' vocabulary. The KIND picks
-    // which pair is paid, so a varied kit shapes what the pet becomes.
-    //
-    // Magnitudes only: this never advances the investment ladder, on purpose. A rung is
-    // bought with points a pet earned or was granted and carries between fights; this is
-    // a transient payment for a move absorbed mid- fight, and a Metamorphic that could
-    // climb to BACKSCATTER by eating enough Defend rows would be buying a
-    // permanent-feeling mechanic with something nobody invested.
-    if (kind == MoveKind::Attack) {
-        c.powerMultPct += kLevelPowerPctPerPoint * points;
-        c.speed += static_cast<float>(kLevelSpeedPerPoint * points);
-    } else {
-        c.defense += kLevelDefensePerPoint * points;
-        const int body = healthBody(c);
-        int gain = body * kLevelHealthPctPerPoint * points / 100;
-        c.defenseMultPct += kLevelDefenseBracePctPerPoint * points;
-        // The brace ceiling, which absorb answers to exactly as levelling does: an
-        // unbounded absorb is the failure kLevelDefenseBraceCapPct was written for. The
-        // cap is the multiplier's BONUS half, so the field's neutral 100 sits under it
-        // (tunables.h), and what it refuses becomes Health (capOverflowHealth, combat.h).
-        const int braceCeilPct = 100 + kLevelDefenseBraceCapPct;
-        if (c.defenseMultPct > braceCeilPct) {
-            gain += capOverflowHealth(c.defenseMultPct - braceCeilPct,
-                                      kLevelDefenseBracePctPerPoint, body);
-            c.defenseMultPct = braceCeilPct;
-        }
-        // Ceiling and current together, so raising the max gives the fighter that room.
-        c.maxHealth += gain;
-        c.health += gain;
-    }
-}
-
-uint32_t moveEffectMask(const MoveDef& m) {
-    // One bit per rider, in MoveDef declaration order. Nothing persists this mask, so a
-    // new rider just appends a bit here.
-    uint32_t mask = 0;
-    int bit = 0;
-    auto set = [&](bool on) { if (on) mask |= 1u << bit; ++bit; };
-    set(m.channelTurns > 1);
-    set(m.armorPiercePct > 0);
-    set(m.lockTurns > 0);
-    set(m.dotDamage > 0 && m.dotTurns > 0);
-    set(m.stealPowerPct > 0);
-    set(m.stealDefensePct > 0);
-    set(m.stealSpeedPct > 0);
-    set(m.stealCurrentHpPct > 0);
-    set(m.stealMaxHpPct > 0);
-    set(m.shieldPool > 0);
-    set(m.trapArm > 0);
-    set(m.replicaSpawnPct > 0);
-    set(m.stackPowerPct > 0);
-    set(m.stackDefensePct > 0);
-    set(m.chainNextId != nullptr);
-    set(m.speedRefundPct > 0);
-    set(m.poolRetaliateDot > 0);
-    return mask;
-}
-
-int effectKindCount(uint32_t mask) {
-    int n = 0;
-    for (; mask; mask &= mask - 1) ++n;   // popcount, no <bit> needed
-    return n;
-}
-
-const MoveDef* wildPick(const WildPool& pool, uint32_t roll) {
-    if (pool.rows.empty()) return nullptr;
-    const int total = static_cast<int>(pool.rows.size());
-    const int genericN = pool.genericEnd;
-    const int lineAN = pool.lineAEnd - pool.genericEnd;
-    const int lineBN = total - pool.lineAEnd;
-    // An empty band gives its weight back to generic so a roll never lands in it: a
-    // pool naming an unknown line, or a line with no rows of this kind.
-    int wGeneric = genericN > 0 ? kWildSourceGenericPct : 0;
-    const int wA = lineAN > 0 ? kWildSourceLineAPct : 0;
-    const int wB = lineBN > 0 ? kWildSourceLineBPct : 0;
-    if (lineAN == 0) wGeneric += kWildSourceLineAPct;
-    if (lineBN == 0) wGeneric += kWildSourceLineBPct;
-    const int sum = wGeneric + wA + wB;
-    if (sum <= 0) return pool.rows[roll % total];   // no weights: fall back to a flat draw
-    // ONE draw does both halves: low bits pick the band, high bits the row. A second
-    // draw would desync a duel's two devices, which only stay in step on equal draw counts.
-    int band = static_cast<int>(roll % static_cast<uint32_t>(sum));
-    const uint32_t within = roll / static_cast<uint32_t>(sum);
-    if (band < wGeneric && genericN > 0) return pool.rows[within % genericN];
-    band -= wGeneric;
-    if (band < wA && lineAN > 0) return pool.rows[pool.genericEnd + (within % lineAN)];
-    if (lineBN > 0) return pool.rows[pool.lineAEnd + (within % lineBN)];
-    if (genericN > 0) return pool.rows[within % genericN];
-    return pool.rows[within % total];
-}
-
-LinePassives wildBorrowedPassives(const WildPool& pool, const MoveDef* m) {
-    if (!m || !m->line) return 0;
-    for (int i = pool.genericEnd; i < pool.lineAEnd; ++i)
-        if (pool.rows[i]->line && std::strcmp(pool.rows[i]->line, m->line) == 0)
-            return pool.passivesA;
-    for (size_t i = static_cast<size_t>(pool.lineAEnd); i < pool.rows.size(); ++i)
-        if (pool.rows[i]->line && std::strcmp(pool.rows[i]->line, m->line) == 0)
-            return pool.passivesB;
-    return 0;
 }
 
 int Combat::chooseMove(Combatant& self) {
@@ -354,12 +201,6 @@ static void stackDot(Combatant& c, int per, int turns) {
 // first. Health is not covered, because it is what the fight is over.
 static bool statsFloored(const Combatant& c) {
     return c.crewExploit.holds(CrewExploitKind::ResetStatsAndFloor);
-}
-
-// The multiplier one kind of replica takes from the other's count as it spawns. Both kinds
-// bank it (wormAttackerDamage / wormDefenderHealth), so it is read once per copy.
-static int wormCrossMult(int otherKindCount) {
-    return otherKindCount < kWormReplicaMultFloor ? kWormReplicaMultFloor : otherKindCount;
 }
 
 // Whether a side replicates: the Worm line's passive family. Several hooks ask, from
@@ -510,8 +351,8 @@ void Combat::trackFrenzyStreak(Combatant& actor, const MoveDef& mv) {
     if (actor.shieldHp <= 0) {
         actor.phishStreak = 0;    // caught out with the bubble down
     } else if (mv.stealPowerPct > 0) {
+        actor.phishComboBonus += actor.phishStreak;   // the first bite of a run banks nothing
         actor.phishStreak++;
-        if (actor.phishStreak > 1) actor.phishComboBonus += actor.phishStreak - 1;
     }
 }
 
@@ -575,7 +416,7 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
     if (target.wormReplicaCount <= 0) return false;
     // A replica is a BODY: it can stand in front of damage, and there is nothing for it to
     // stand in front of when a cast deals none. A pure rider goes past the swarm to the pet
-    // that owns it: the PURE RIDER rule (combat.h). Without this guard a worm three
+    // that owns it: the PURE RIDER rule (defs.h). Without this guard a worm three
     // defenders deep is ~93% rider-immune, which would make the whole low-economy answer
     // useless against exactly the line it most needs to reach.
     if (dmg <= 0) return false;
@@ -795,7 +636,7 @@ void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
     // ECONOMY, not keyword: a rider rides on DAMAGE, so a defence that ate the damage ate
     // the rider with it. A hit an Obfuscation pool swallowed whole lands none of the three.
     // The way through is a turn spent wholly on the effect with no damage (the pure rider
-    // rule, combat.h). Such a cast never reaches this guard.
+    // rule, defs.h). Such a cast never reaches this guard.
     const bool landed = !target.poolAbsorbedHit;
     if (landed && mv.lockTurns > 0 && target.lockedTurnsLeft == 0) {
         int k = mv.lockTurns;
@@ -958,7 +799,7 @@ int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int b
 // banked, which the caller pays back to Health. Only the number is deferred, so every rider
 // still fires on impact and the KO check sees Health that hasn't moved.
 //
-// The SEIZURE: a full Cipher wall with a live ransom takes the attack that hit it and swings
+// The SEIZURE: a full Cipher wall takes the attack that hit it and swings
 // it from the brace's own slot until the ransom settles. Only a landed attack, and never an
 // unresolved wildcard row: the ransomer has no pool to resolve one with, so it would swing
 // an empty slot. The slot written is the target's (the one its own brace armed), independent
@@ -1100,15 +941,6 @@ bool Combat::bubbleBiteRolls(Stage stage) {
     return static_cast<int>(rng() % 100) < pct;
 }
 
-int stunLandPct(const Combatant& c) {
-    const int rating = (c.lockResist > 0 ? c.lockResist * kLockResistRatingPerPoint : 0) +
-                       c.stunResistRating;
-    if (rating <= 0) return 100;
-    // The curve never reaches zero; the clamp only stops rounding from getting there.
-    const int pct = defendedDamage(100, rating);
-    return pct < 1 ? 1 : pct;
-}
-
 bool Combat::stunLands(const Combatant& target) {
     // No roll needed: a target with no resistance of either kind (banked or standing
     // from max-Health points) is always frozen, and never draws here.
@@ -1134,22 +966,7 @@ void Combat::rollWormSpawn(Combatant& actor, const MoveDef* mv) {
     // still runs first, so an equipped mod never changes the rng draw count.
     const int spawnPct = mv->replicaSpawnPct + actor.mods.mag(ModEffect::ReplicaSpawnPct);
     if (static_cast<int>(rng() % 100) >= spawnPct) return;
-    WormReplica& r = actor.wormReplicas[actor.wormReplicaCount];
-    r = WormReplica{};
-    r.defender = mv->kind == MoveDef::Kind::Defend;
-    if (r.defender) {
-        // A defender is a body: real Health, no swing. Size banked from the attackers
-        // already out (wormDefenderHealth), so spawn order is the player's decision.
-        r.maxHealth = wormDefenderHealth(actor, mv->replicaHealthPct);
-        r.health = r.maxHealth;
-    } else {
-        // An attacker is thin (one hit takes it), and pays by piling onto the parent's
-        // swings (wormReplicaDamage), scaled by the same attack lean the parent uses.
-        r.maxHealth = 1;
-        r.health = 1;
-        r.attack = wormAttackerDamage(actor, mv->power, mv->replicaPowerPct);
-    }
-    ++actor.wormReplicaCount;
+    spawnReplica(actor, *mv);
 }
 
 int Combat::execOverrideChance(const Combatant& trojan) const {
@@ -1668,133 +1485,6 @@ void Combat::flee() {
     } else {
         takeTurn(Side::Enemy);
     }
-}
-
-void Combatant::restoreFromBackup() {
-    if (!itemShield) return;
-    itemShield = false;
-    // Half of max, ADDED to where the pet ended up rather than restored TO a fixed level.
-    // A pet buried deeper stays down, and the drive is spent either way, which is the
-    // difference the two BackupUse states record.
-    health += maxHealth / 2;
-    backupUse = health > 0 ? BackupUse::Restored : BackupUse::Overwhelmed;
-}
-
-int attackPowerRank(const std::vector<const MoveDef*>& moves, int moveIdx) {
-    if (moveIdx < 0 || moveIdx >= kMaxMoveSlots ||
-        moveIdx >= static_cast<int>(moves.size()))
-        return 0;
-    if (moves[moveIdx]->kind != MoveDef::Kind::Attack) return 0;
-    // Collect the DISTINCT Attack powers, sort ascending, and report where this move's
-    // power lands. Ties share a rank, so a kit with one attack tier is rank 1 throughout.
-    int distinctPowers[kMaxMoveSlots];
-    int distinctCount = 0;
-    for (const MoveDef* cm : moves) {
-        if (cm->kind != MoveDef::Kind::Attack) continue;
-        bool seen = false;
-        for (int k = 0; k < distinctCount; ++k)
-            if (distinctPowers[k] == cm->power) { seen = true; break; }
-        if (!seen && distinctCount < kMaxMoveSlots) distinctPowers[distinctCount++] = cm->power;
-    }
-    for (int a = 1; a < distinctCount; ++a) {          // small insertion sort, ascending
-        const int key = distinctPowers[a];
-        int b = a - 1;
-        while (b >= 0 && distinctPowers[b] > key) { distinctPowers[b + 1] = distinctPowers[b]; --b; }
-        distinctPowers[b + 1] = key;
-    }
-    for (int k = 0; k < distinctCount; ++k)
-        if (distinctPowers[k] == moves[moveIdx]->power) return k + 1;
-    return 0;
-}
-
-// --- Worm replication, the pure half (see combat.h for what each one is for) --------
-
-int wormReplicaCount(const Combatant& c, ReplicaRole role) {
-    const bool defenders = role == ReplicaRole::Defender;
-    int n = 0;
-    for (int i = 0; i < c.wormReplicaCount; ++i)
-        if (c.wormReplicas[i].defender == defenders) ++n;
-    return n;
-}
-
-// Replication Bus (mod): what one copy's banked figure is multiplied by. Applied at SPAWN,
-// so a bus equipped mid-run never pumps copies already standing.
-static int replicaWorthMult(const Combatant& parent) {
-    return 100 + parent.mods.mag(ModEffect::ReplicaWorthPct);
-}
-
-int wormAttackerDamage(const Combatant& parent, int movePower, int pct) {
-    // A share of the move that made it, scaled by the parent's own attack lean and by the
-    // defenders standing at this moment. Banked, exactly as a defender's Health is.
-    const int mult = wormCrossMult(wormReplicaCount(parent, ReplicaRole::Defender));
-    int dmg = movePower * pct / 100 * parent.powerMultPct / 100 * mult;
-    dmg = dmg * replicaWorthMult(parent) / 100;
-    return dmg < 1 ? 1 : dmg;
-}
-
-int wormReplicaDamage(const Combatant& c) {
-    int total = 0;
-    for (int i = 0; i < c.wormReplicaCount; ++i)
-        if (!c.wormReplicas[i].defender) total += c.wormReplicas[i].attack;
-    return total;
-}
-
-int wormDefenderHealth(const Combatant& parent, int pct) {
-    const int mult = wormCrossMult(wormReplicaCount(parent, ReplicaRole::Attacker));
-    const int hp = parent.maxHealth * pct / 100 * mult * replicaWorthMult(parent) / 100;
-    return hp < 1 ? 1 : hp;   // a defender that spawns with no Health is not a body
-}
-
-std::vector<int> wormTargetWeights(const Combatant& c) {
-    std::vector<int> w;
-    w.reserve(1 + c.wormReplicaCount);
-    w.push_back(kWormTargetWeightParent);
-    for (int i = 0; i < c.wormReplicaCount; ++i)
-        w.push_back(c.wormReplicas[i].defender ? kWormTargetWeightDefender
-                                               : kWormTargetWeightAttacker);
-    return w;
-}
-
-int wormTargetPick(const Combatant& c, uint32_t roll) {
-    const std::vector<int> w = wormTargetWeights(c);
-    int total = 0;
-    for (int x : w) total += x;
-    if (total <= 0) return -1;
-    int cursor = static_cast<int>(roll % static_cast<uint32_t>(total));
-    for (int i = 0; i < static_cast<int>(w.size()); ++i) {
-        cursor -= w[i];
-        if (cursor < 0) return i - 1;   // index 0 is the parent, so shift down by one
-    }
-    return -1;
-}
-
-int healthBody(const Combatant& c) {
-    return c.bodyHealth > 0 ? c.bodyHealth : c.maxHealth;
-}
-
-void applySpeedRivalry(Combatant& a, Combatant& b) {
-    // Both sides asked, and each judged against the OTHER'S un-adjusted point count: the
-    // rung measures investment, so the two answers cannot depend on which side is handled
-    // first. Adding a bonus on top of what applyLevelStatPoints already banked, rather
-    // than deferring the whole contribution, keeps a Combatant built alone (a Sim dummy,
-    // an arena scout sheet) carrying its real speed and makes this exactly a no-op for
-    // everyone else.
-    const int aBonus = levelSpeedUnderdogBonus(a.speedPoints, b.speedPoints);
-    const int bBonus = levelSpeedUnderdogBonus(b.speedPoints, a.speedPoints);
-    a.speed += static_cast<float>(aBonus);
-    b.speed += static_cast<float>(bBonus);
-}
-
-float effectiveSpeed(const Combatant& c) {
-    if (c.adrenalinePerStep <= 0 || c.maxHealth <= 0) return c.speed;
-    // Health is left unclamped between a hit and checkOutcome's floor, so a fighter buried
-    // past 0 would otherwise read as more than 100% missing and be handed initiative it
-    // will never spend. Clamped here rather than there: that floor is deliberately late
-    // (the Backup Drive weighs the hole before it is erased).
-    const int health = c.health > 0 ? c.health : 0;
-    const int missingPct = (c.maxHealth - health) * 100 / c.maxHealth;
-    const int steps = missingPct / kLevelSpeedAdrenalineStepPct;
-    return c.speed + static_cast<float>(steps * c.adrenalinePerStep);
 }
 
 } // namespace mal

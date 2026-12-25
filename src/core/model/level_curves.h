@@ -57,7 +57,7 @@ int defendedDamage(int dmg, int defense);
 int defenseCutPct(int defense);
 
 // OVERFLOW: what a bonus the brace cap refused is worth instead, in max-Health. The one
-// pool nothing caps. `body` is healthBody (combat.h) of the fighter being paid. A pet
+// pool nothing caps. `body` is healthBody (combatant.h) of the fighter being paid. A pet
 // already at the brace cap earns nothing from the next Defence point or absorbed move
 // otherwise, and no screen says so.
 //

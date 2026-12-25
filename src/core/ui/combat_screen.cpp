@@ -63,7 +63,7 @@ float poolFill(int pool, const Combatant& c) {
     return c.maxHealth > 0 ? 1.0f - std::exp(-static_cast<float>(pool) / c.maxHealth) : 0.f;
 }
 
-// Obfuscation shield (Phishing, combat.h shieldHp). Once the pool genuinely exceeds max
+// Obfuscation shield (Phishing, combatant.h shieldHp). Once the pool genuinely exceeds max
 // Health the leading edge churns with ink-white flecks, so "there's more here than this bar
 // can draw" reads too.
 void drawShieldPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at, int beat) {
@@ -94,7 +94,7 @@ Rect countPip(const PassiveStrip& at, int i) {
     return {at.bar.x + i * (at.pipW + kPipGap * 2), at.bar.y, at.pipW + kPipGap, at.pipH};
 }
 
-// Worm replication slots (combat.h wormReplicaCount): "how much replication is left" is the
+// Worm replication slots (combatant.h wormReplicaCount): "how much replication is left" is the
 // worm's whole resource. The two kinds are told apart by FILL, not by hue: a defender's pip
 // is solid and an attacker's is a hollow outline, because which sort is standing decides
 // what the other sort is worth (wormReplicaDamage) and that has to survive grayscale.
@@ -108,7 +108,7 @@ void drawReplicaPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at
     }
 }
 
-// Trojan traps (combat.h trojanTrapCount): one pip per armed trap, up to the cap.
+// Trojan traps (combatant.h trojanTrapCount): one pip per armed trap, up to the cap.
 void drawTrapPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
     for (int i = 0; i < kTrojanTrapCap; ++i) {
         const Rect p = countPip(at, i);
@@ -117,7 +117,7 @@ void drawTrapPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
     }
 }
 
-// Ransom pool (Ransomware, combat.h ransomPool): damage the passive is HOLDING. Green
+// Ransom pool (Ransomware, combatant.h ransomPool): damage the passive is HOLDING. Green
 // because none of it has been taken yet: the Health gauge below is telling the truth while
 // this is up. Floored so the first small hit held still draws a visible sliver: "there is a
 // bill" has to read before "how big". The pips count the turns still owed.

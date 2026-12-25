@@ -466,7 +466,7 @@ const MoveDef kMoves[] = {
 
     // --- The PURE RIDER band. One per line ----------------------------------------
     // Power 0 on every row (riderRow), which is what lets the effect past a pool, a
-    // mirror, a trap or a swarm (the PURE RIDER rule, combat.h): the caster trades the
+    // mirror, a trap or a swarm (the PURE RIDER rule, defs.h): the caster trades the
     // whole turn's damage for an effect no defence can stand in front of. They are the
     // low-economy answer to a stacked defence, and the Metamorphic line reaches all four
     // through its wildcard pairs rather than owning a fifth.

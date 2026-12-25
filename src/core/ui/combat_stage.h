@@ -49,7 +49,7 @@ struct CombatStage {
 
 // The seat a fighter with NO SHEET holds, in active px at the stage's 1/1 scale: one
 // standard creature cell. Two kinds of fighter use it, told apart by `isSwarm`
-// (CombatEnemy, core/model/combat.h): one whose art is missing draws nothing, and an area
+// (CombatEnemy, core/model/combat_enemy.h): one whose art is missing draws nothing, and an area
 // guardian, which has no sheet, draws its flock into this box (FX_SWARM,
 // core/render/swarm.h).
 //

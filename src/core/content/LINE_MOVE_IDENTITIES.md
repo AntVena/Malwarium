@@ -54,10 +54,10 @@ facts so a new line's identity stays buildable:
 
 The line ships: creature rows in `creatures/metamorphic/line.h`, a nine-row wildcard track in
 `content_moves.cpp`, Polymorph and the source weights in `content_passives.h`, the engine in
-`core/model/combat.h`'s `WildPool` / `polymorphAbsorb` / `wildPick`, and its two mods (Junk
-Padding, Mutation Engine) in `content_mods.cpp`. Each of those states its own mechanism, so
-none of it is restated here. What belongs in a design bank is the reasoning a code comment has
-no business carrying: why the shape is this one, and which dial to reach for first.
+`core/model/wild_pool.h` and `core/model/polymorph.h`, and its two mods (Junk Padding,
+Mutation Engine) in `content_mods.cpp`. Each of those states its own mechanism, so none of it
+is restated here. What belongs in a design bank is the reasoning a code comment has no business
+carrying: why the shape is this one, and which dial to reach for first.
 
 **Botnet was the same fantasy, and the Worm had already spent it.** Many machines under one
 command is replication: `LinePassive::Replication`, `Combatant::wormReplicas`, and the

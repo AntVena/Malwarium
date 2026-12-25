@@ -66,7 +66,7 @@ extern const int kDeepWebBudgetPct;
 // (normalBitsReward, keyed to diffPips/stage-rank, not level) doesn't see that
 // bonus without this. Mirrors the same logarithmic curve onto Bits directly: pct =
 // 100 + floorLog2(depth+1) * kDeepWebDepthBitsPctPerLog2, clamped to
-// kDeepWebDepthBitsMaxPct (see endlessBitsPct, combat.h).
+// kDeepWebDepthBitsMaxPct (see endlessBitsPct, combat_rewards.h).
 extern const int kDeepWebDepthBitsPctPerLog2;
 extern const int kDeepWebDepthBitsMaxPct;  // cap the bonus (endless-zone guard)
 
@@ -85,7 +85,7 @@ extern const int kDeepWebDepthPointsPerN;
 // (which cuts the % reduction directly) and by DOT (which bypasses mitigation entirely,
 // biting off Health at each turn-start), and the deep rungs are built out of both.
 //
-// deepWebMoveIds() picks from the rung `depth` has reached; see combat.h.
+// deepWebMoveIds() picks from the rung `depth` has reached; see enemy_scaling.h.
 //
 // BOSS SIGNATURES ARE GATED to kDeepWebBossMoveDepth and beyond. A boss is meant to be the
 // first place its move is ever seen, and a zone that handed the same move out at depth 12

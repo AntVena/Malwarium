@@ -813,7 +813,7 @@ enum class ModEffect : uint8_t {
                           // board does not roll at all, so rate was never the binding
                           // constraint; kWormReplicaSlots is, and this pays inside it.
     PolymorphEffectPct,   // Mutation Engine: an EFFECT KIND this fighter has not reached
-                          // for yet (moveEffectMask, combat.h) pays `magnitude` of
+                          // for yet (moveEffectMask, polymorph.h) pays `magnitude` of
                           // Polymorph's own stat points, in the casting move's currency
                           // (polymorphPay). An amplifier of the passive rather than a
                           // bonus beside it, and inert on a fighter not running Polymorph.

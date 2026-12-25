@@ -132,7 +132,7 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
 // glance answers which side is losing. A number right-aligned on the last-move line would
 // sit in the same corner whoever was hit, and carry no answer to that.
 //
-// A ransomed hit landed in full but moved no Health (combat.h ransomPool), so it gets
+// A ransomed hit landed in full but moved no Health (combatant.h ransomPool), so it gets
 // the word HELD and the pool's green rather than damage red: the tag, not the colour,
 // is what makes the two readable apart in grayscale.
 void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {

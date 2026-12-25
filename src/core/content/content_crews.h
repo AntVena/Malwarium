@@ -7,7 +7,7 @@
 // enforces that gate; Operator::hasHomeNetwork is the check.
 //
 // Each crew carries a signature combat Exploit, offered as an extra row in the A+C
-// Exploit picker while the player belongs to it (Combat::CrewExploit, combat.h). Its
+// Exploit picker while the player belongs to it (CrewExploit, combatant.h). Its
 // behaviour is an effect KIND + a magnitude on its own nested row: a new crew ability
 // is one enum entry, one case in Combat::armCrewExploit, and one tag in
 // crewExploitTag(), never a per-crew branch in combat.
@@ -20,7 +20,7 @@
 //     crew that one day grants two of them is an array on this row rather than a rename
 //     across every row.
 //   * Per-fight state for an armed Exploit lives in ONE CrewExploitState block on the
-//     Combatant (combat.h), NOT a fresh int per ability: a charge-metered or
+//     Combatant (combatant.h), NOT a fresh int per ability: a charge-metered or
 //     turn-metered kind reuses the counters already there, so twenty crews add zero
 //     fields to Combatant.
 //

@@ -959,7 +959,7 @@ void test_combat_windup_reads_apart_from_impact() {
     CHECK(!anyLitGray(none, markX0, meterY0, markX0 + markW, meterY1));
 }
 
-// Release gate: the ransom pool (combat.h ransomPool) must stay readable in grayscale.
+// Release gate: the ransom pool (combatant.h ransomPool) must stay readable in grayscale.
 // Both of its meanings ride on a non-colour channel (HOW MUCH is the green gauge's fill
 // width, HOW LONG is the count of lit blips beside it), so throwing the hue away has to
 // leave a bigger pool wider and a longer countdown brighter.

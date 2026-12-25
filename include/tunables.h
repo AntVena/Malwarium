@@ -204,7 +204,7 @@ constexpr int kEvoFlashBeats = 2;   // FX_EVO_FLASH white-out, then the reveal
 // rather than a label: neither branch wins a mirror, they just take different numbers of
 // turns to get there, and the loss-Frag lean below is what the raise is actually choosing
 // between. The lean applies to the pet's own body only. The two line mechanics that measure
-// a pool against a body (Combat::ledgerGrudgePct, phishPoolSiphonBonusPct) read the stage
+// a pool against a body (ledgerGrudgePct, phishPoolSiphonBonusPct) read the stage
 // body, so neither a branch nor a levelled Health point moves them.
 constexpr int kBranchGoodPowerPct = 80;    // Good: lower attack power (durable)
 constexpr int kBranchGoodHealthPct = 145;  // ...and the body that pays for it back,

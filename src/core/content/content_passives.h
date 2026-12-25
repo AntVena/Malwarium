@@ -161,7 +161,7 @@ constexpr int kWormReplicaSlots = 3;
 constexpr int kWormReplicaMultFloor = 1;
 
 // Incoming attacks pick their victim among the parent and its replicas by weight
-// (wormTargetWeights, combat.h). Defenders draw hardest (a body thrown in front is what
+// (wormTargetWeights, worm_replicas.h). Defenders draw hardest (a body thrown in front is what
 // a defender IS) with attackers next and the parent itself the rarest target, so a full
 // board genuinely hides the worm. These are the numbers to turn if the parent reads
 // either untouchable or unprotected.

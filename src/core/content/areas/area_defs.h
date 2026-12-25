@@ -268,7 +268,7 @@ struct AreaDef {
     const char* wildAttackMoveId;
     const char* wildDefendMoveId;
     // The two wild malbeasts that live here, by roster id (wild_roster.cpp's
-    // kWildRoster, combat.h's kWildMalbeastIds): one per wild variant, rolled between
+    // kWildRoster, wild_roster.h's kWildMalbeastIds): one per wild variant, rolled between
     // like any other pair (wildMalbeastIn). Both nullptr ({}) = this area fields its
     // TIER's pair instead (wildMalbeast).
     const char* wilds[2];

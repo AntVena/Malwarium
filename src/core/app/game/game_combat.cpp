@@ -70,7 +70,7 @@ Combatant Game::buildPlayerCombatant() {
         p.scrambleTurns = kScrambleWholeFight;
     // Per-pet stat points: additive into the combat maths, stacking with the branch
     // multipliers and mods. Shared with the duel path's remote-fighter rebuild
-    // (applyLevelStatPoints, core/model/combat.h) so the two can't drift apart. Earned
+    // (applyLevelStatPoints, combat_factory.h) so the two can't drift apart. Earned
     // and granted points go in as one total. An Epic dish's off-level point counts
     // fully in a fight; only the level and the Rollback picker tell them apart.
     int points[kLevelStatCount];

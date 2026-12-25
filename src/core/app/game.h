@@ -545,7 +545,7 @@ public:
     // The same question the KIT page's prize gutter answers, asked of a PLACE instead of
     // the thing in front of the pet: how many moves this pet could still learn in a zone
     // of the EXPL ladder. The content half is the zone's move pool (subAreaMovePool and
-    // friends, core/model/combat.h) and the pet half is moveIsTeachable, the drop roll's
+    // friends, core/model/move_pools.h) and the pet half is moveIsTeachable, the drop roll's
     // own filter, so a count here never promises a move the roll would refuse.
     //
     // What it buys is the answer to "where do I go next", which nothing on the device
