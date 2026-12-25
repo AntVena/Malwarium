@@ -70,6 +70,8 @@
 #include "core/ui/cfg_pickers.h"
 #include "core/ui/cfg_rows.h"
 #include "core/ui/cfg_screen.h"
+#include "core/net/update_source.h"
+#include "core/ui/qr_screen.h"
 #include "core/ui/update_screen.h"
 #include "core/ui/combat_screen.h"
 #include "core/ui/expl_screen.h"
@@ -256,6 +258,15 @@ inline bool anyLitGray(const Framebuffer& fb, int x0, int y0, int x1, int y1) {
         for (int x = x0; x < x1; ++x)
             if (luminance(fb.get(x, y)) > 0.12f) return true;
     return false;
+}
+
+// A page drawn on its own, off a blank panel.
+template <typename Draw>
+Framebuffer drawn(Draw draw) {
+    Framebuffer fb(kActiveW, kActiveH);
+    fb.clear(palColor(Pal::PAPER));
+    draw(fb);
+    return fb;
 }
 
 // Where `s` is drawn in colour `c`, whole and in the regular face, or false.

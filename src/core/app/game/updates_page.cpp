@@ -2,8 +2,9 @@
 
 #include "core/app/game/device_status.h"
 
-#include "core/ui/update_screen.h"
 #include "core/ui/layout.h"
+#include "core/ui/qr_screen.h"
+#include "core/ui/update_screen.h"
 
 namespace mal {
 

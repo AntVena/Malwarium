@@ -1,10 +1,7 @@
-// update_screen.h: the UPDATES faces and the QR pages of the CFG surface. Unlike the settings
-// screens (core/ui/cfg_screen.h), which read and write state this device already holds, these
-// run a job (check, confirm, install) or hand a URL to something that can open it.
+// update_screen.h: the UPDATES faces of the CFG surface: check, confirm, install. Unlike the
+// settings screens (core/ui/cfg_screen.h), which read and write state this device already
+// holds, these follow a job that runs on the network.
 #pragma once
-
-#include <cstddef>
-#include <cstdint>
 
 #include "core/device/net_status.h"
 #include "core/device/update_status.h"
@@ -72,33 +69,5 @@ void drawUpdateConfirm(Framebuffer& fb, UpdateTarget target, const char* fromVer
 // which is the phase before any byte arrives.
 void drawUpdateProgress(Framebuffer& fb, const InstallStatus& install,
                         const NetStatus& net);
-
-// Where the USB flasher lives, derived from the manifest address this device
-// already checks: the publish host serves both, so `.../manifest.json` becomes
-// `.../flash/` and nobody has to configure the same host twice. A device pointed
-// at a fork, or at a laptop, gets that host's flasher for free.
-//
-// False (and an empty `out`) when there is no source to derive from, or the
-// result wouldn't fit: a device with nowhere to look has no page to offer, and
-// the UPDATES screen already says so.
-bool updateFlasherUrl(const char* manifestUrl, char* out, size_t cap);
-
-// L3 USB-flasher QR, reached from the UPDATES screen's last row. Encodes the
-// address updateFlasherUrl derives from `manifestUrl` and says the two things a
-// scanner can't: that the page needs Chrome on a computer, and that A is held
-// down while the cable goes in. C exits.
-void drawUpdateQr(Framebuffer& fb, const char* manifestUrl);
-
-// L3 'Pedia QR: real, scannable QR pages the player cycles with A, in step order.
-// Page 0 = join the local AP (WIFI: payload), then the home-network setup page
-// while none is stored, then the 'Pedia URL. Reached by turning the AP on
-// (PEDIA AP → ON). The AP address is fixed (192.168.4.1), so every code is static.
-// Whether a home network is stored, which is what drops the setup page.
-enum class HomeNetwork : uint8_t { Unsaved, Saved };
-void drawPediaQr(Framebuffer& fb, int page, HomeNetwork home);
-
-// How many QR pages the carousel offers, so the input handler and the renderer
-// agree on what A wraps at. The setup step drops out once a network is stored.
-int pediaQrPages(HomeNetwork home);
 
 } // namespace mal

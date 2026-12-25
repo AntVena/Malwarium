@@ -164,6 +164,10 @@ SCENES=(
   "worm_home|pet:nodeatode"           "worm_script|pet:rootgrub"
   "cfg_factory|cfg factory"           "hatch_reveal|hatchreveal"
   "rank_up|rank"
+  # The codes a phone has to read, one of them on a theme whose ink is the dark colour.
+  "cfg_installing|cfg updates ready installing"
+  "cfg_qr|cfg qr"                   "cfg_qr_daylight|cfg qr theme:daylight"
+  "cfg_flashqr|cfg updates flashqr"
 )
 
 n=0

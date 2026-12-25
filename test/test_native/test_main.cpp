@@ -728,6 +728,18 @@ int g_failures = 0;
     RUN(test_format_sd_reports_how_it_went) \
     RUN(test_hackertag_editor_lights_the_cell_in_hand) \
     RUN(test_factory_reset_says_which_scope_it_is_on) \
+    RUN(test_update_host_is_the_part_that_names_the_server) \
+    RUN(test_updates_says_what_is_installed_and_from_where) \
+    RUN(test_updates_rows_name_what_they_would_do) \
+    RUN(test_updates_says_why_a_check_cannot_run) \
+    RUN(test_updates_verdict_names_each_stage) \
+    RUN(test_updates_verdict_stays_clear_of_the_rows) \
+    RUN(test_update_confirm_names_the_swap) \
+    RUN(test_install_names_each_phase) \
+    RUN(test_install_says_how_it_ended) \
+    RUN(test_install_progress_is_a_bar_and_a_count) \
+    RUN(test_qr_pages_scan_in_every_theme) \
+    RUN(test_qr_pages_say_what_the_code_is_for) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

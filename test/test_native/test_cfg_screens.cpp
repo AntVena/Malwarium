@@ -16,14 +16,6 @@ namespace {
 
 constexpr int kChoiceX = 24;   // where a picker's choices start
 
-template <typename Draw>
-Framebuffer drawn(Draw draw) {
-    Framebuffer fb(kActiveW, kActiveH);
-    fb.clear(palColor(Pal::PAPER));
-    draw(fb);
-    return fb;
-}
-
 // The first line at or below `fromY` that `words` start on at column `x`, or -1. A word
 // further along a line does not count.
 int lineAt(const Framebuffer& fb, const std::string& words, Pal ink, int x = kChoiceX,

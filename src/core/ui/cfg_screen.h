@@ -17,7 +17,8 @@
 // why that screen reports the connection instead of one of its own.
 //
 // The rows themselves are core/ui/cfg_rows.h, the screens that choose one value are
-// core/ui/cfg_pickers.h, and UPDATES and the QR pages are core/ui/update_screen.h.
+// core/ui/cfg_pickers.h, UPDATES is core/ui/update_screen.h, and the QR pages are
+// core/ui/qr_screen.h.
 #pragma once
 
 #include <cstdint>

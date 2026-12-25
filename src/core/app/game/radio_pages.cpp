@@ -5,7 +5,7 @@
 #include "core/ui/cfg_pickers.h"
 #include "core/ui/cfg_screen.h"
 #include "core/ui/layout.h"
-#include "core/ui/update_screen.h"      // the QR pages
+#include "core/ui/qr_screen.h"
 
 namespace mal {
 

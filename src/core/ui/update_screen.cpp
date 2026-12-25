@@ -1,13 +1,14 @@
 #include "core/ui/update_screen.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
+#include "core/net/update_source.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
-#include "core/render/qrcodegen.h"  // real QR encode for the AP + flasher URLs
 #include "core/ui/layout.h"
 #include "core/ui/widgets.h"
 
@@ -38,26 +39,6 @@ const char* installFailText(InstallFail f) {
     return "UNKNOWN.";
 }
 
-namespace {
-
-// The host part of `url` ("https://box.local:8000/dist/manifest.json" ->
-// "box.local:8000"), truncated with a trailing "…" if it still won't fit. An empty
-// or scheme-less address reports "NOT SET", so the field never renders as a blank
-// the reader has to interpret. `out` is always NUL-terminated.
-void urlHost(const char* url, char* out, size_t cap) {
-    const char* s = url ? url : "";
-    const char* sep = std::strstr(s, "//");
-    const char* host = sep ? sep + 2 : s;
-    if (!*host) { std::snprintf(out, cap, "NOT SET"); return; }
-    size_t n = 0;
-    while (host[n] && host[n] != '/' && n < cap - 1) ++n;
-    std::memcpy(out, host, n);
-    out[n] = '\0';
-    if (host[n] && host[n] != '/' && n >= 3) std::strcpy(out + n - 3, "...");
-}
-
-}  // namespace
-
 // The install rows exist only for what a check actually found. No check, no rows:
 // there is nothing to install and nothing to name. Split out because both the
 // row count and the row→kind mapping need the same number and must never differ.
@@ -85,40 +66,11 @@ UpdateTarget updateCheckRowTarget(const UpdateStatus& status, int row) {
     return UpdateTarget::None;
 }
 
-bool updateFlasherUrl(const char* manifestUrl, char* out, size_t cap) {
-    if (!out || cap == 0) return false;
-    out[0] = '\0';
-    const char* s = manifestUrl ? manifestUrl : "";
-    const size_t len = std::strlen(s);
-    if (len == 0) return false;
-
-    // Replace the manifest's own filename with the flasher's directory. The last
-    // '/' AFTER the scheme separator is what divides the two: searching from the
-    // host start rather than from the beginning is what stops "https://host" (no
-    // path at all) from being cut at the "//".
-    const char* sep = std::strstr(s, "//");
-    const size_t hostStart = sep ? static_cast<size_t>(sep - s) + 2 : 0;
-    size_t keep = 0;                       // bytes of `s` to copy, slash included
-    for (size_t i = len; i > hostStart; --i)
-        if (s[i - 1] == '/') { keep = i; break; }
-
-    static const char kLeaf[] = "flash/";
-    // A bare host keeps all of itself and earns the separating slash it lacks.
-    const size_t need = (keep ? keep : len) + (keep ? 0 : 1) + sizeof(kLeaf);
-    if (need > cap) return false;
-
-    if (keep) {
-        std::memcpy(out, s, keep);
-        std::strcpy(out + keep, kLeaf);
-    } else {
-        std::memcpy(out, s, len);
-        out[len] = '/';
-        std::strcpy(out + len + 1, kLeaf);
-    }
-    return true;
-}
-
 namespace {
+
+const char* artifactName(UpdateTarget t) {
+    return t == UpdateTarget::Firmware ? "FIRMWARE" : "PEDIA SITE";
+}
 
 // What is installed, and where this device looks for what would replace it.
 void drawInstalledLine(Framebuffer& fb, const UpdateCheckView& v) {
@@ -141,7 +93,7 @@ void drawInstalledLine(Framebuffer& fb, const UpdateCheckView& v) {
     // part that says which server. drawLabelValue has the opposite priority (its
     // value is whole, its label gives way), which is why this row doesn't use it.
     char host[24];
-    urlHost(v.manifestUrl, host, sizeof(host));
+    updateHost(v.manifestUrl, host, sizeof(host));
     drawText(fb, kMargin, 40, v.firmwareVersion, palColor(Pal::INK));
     const int hostX = kMargin + textWidth(v.firmwareVersion) + kMargin;
     const int hostRoom = kActiveW - kMargin - hostX;
@@ -185,10 +137,9 @@ int drawUpdateRows(Framebuffer& fb, const UpdateStatus& status, const UpdateChec
             drawTextRight(fb, y + 3, "SHOW QR", palColor(Pal::INK_DIM));
         } else {
             const UpdateTarget t = updateCheckRowTarget(status, i);
-            const char* label = (t == UpdateTarget::Firmware) ? "FIRMWARE" : "PEDIA SITE";
             const char* ver = (t == UpdateTarget::Firmware) ? status.firmwareVersion
                                                             : status.webVersion;
-            drawText(fb, 24, y + 3, label, palColor(Pal::INK));
+            drawText(fb, 24, y + 3, artifactName(t), palColor(Pal::INK));
             drawTextRight(fb, y + 3, ver, palColor(Pal::ACCENT));
         }
     }
@@ -278,18 +229,18 @@ void drawUpdateConfirm(Framebuffer& fb, UpdateTarget target, const char* fromVer
                        const char* toVersion, int pick) {
     drawHeaderBand(fb, "INSTALL?");
 
-    const bool fw = target == UpdateTarget::Firmware;
-    drawText(fb, kMargin, 30, fw ? "FIRMWARE" : "PEDIA SITE", palColor(Pal::INK));
+    drawText(fb, kMargin, 30, artifactName(target), palColor(Pal::INK));
 
     // From → to on separate lines: the operator is agreeing to a REPLACEMENT, and
     // seeing only the new version hides half of what that means.
     drawText(fb, kMargin, 48, "NOW", palColor(Pal::INK_DIM));
-    drawText(fb, 64, 48, fromVersion, palColor(Pal::INK));
+    // The first 'Pedia onto a card replaces nothing, and says so rather than leaving a gap.
+    drawText(fb, 64, 48, fromVersion[0] ? fromVersion : "NONE FOUND", palColor(Pal::INK));
     drawText(fb, kMargin, 60, "NEW", palColor(Pal::INK_DIM));
     drawText(fb, 64, 60, toVersion, palColor(Pal::ACCENT));
 
     // What it actually costs, per target, in plain words.
-    if (fw) {
+    if (target == UpdateTarget::Firmware) {
         drawText(fb, kMargin, 80, "DOWNLOADS, CHECKS ITSELF,", palColor(Pal::INK_DIM));
         drawText(fb, kMargin, 92, "THEN RESTARTS.", palColor(Pal::INK_DIM));
         drawText(fb, kMargin, 104, "YOUR PET IS NOT TOUCHED.", palColor(Pal::INK_DIM));
@@ -304,45 +255,44 @@ void drawUpdateConfirm(Framebuffer& fb, UpdateTarget target, const char* fromVer
     drawConfirmRows(fb, pick, "YES, INSTALL");
 }
 
+namespace {
+
+// The phase, named. Which one it is IS the safety story: nothing is written where it will be
+// used until the digest has already matched. An install raises its own association, so
+// joining is the phase before any byte arrives, and it is named rather than shown as a
+// download stuck at zero.
+const char* installPhase(InstallState state, NetState net) {
+    switch (state) {
+        case InstallState::Idle: return "WAITING...";
+        case InstallState::Downloading:
+            return net == NetState::Connecting ? "JOINING YOUR NETWORK..." : "DOWNLOADING...";
+        case InstallState::Verifying: return "CHECKING IT ARRIVED WHOLE";
+        case InstallState::Installing: return "WRITING...";
+        case InstallState::Done: return "DONE.";
+        case InstallState::Failed: return "STOPPED.";
+    }
+    return "";
+}
+
+}  // namespace
+
 void drawUpdateProgress(Framebuffer& fb, const InstallStatus& install,
                         const NetStatus& net) {
     drawHeaderBand(fb, "INSTALLING");
 
-    const bool fw = install.target == UpdateTarget::Firmware;
-    drawText(fb, kMargin, 30, fw ? "FIRMWARE" : "PEDIA SITE", palColor(Pal::INK));
-
-    // The phase, named. Which one it is IS the safety story: nothing is written
-    // where it will be used until the digest has already matched. An install raises
-    // its own association, so joining is the phase before any byte arrives, and it
-    // is named rather than shown as a download stuck at zero.
-    const char* phase = "";
-    switch (install.state) {
-        case InstallState::Idle:        phase = "WAITING..."; break;
-        case InstallState::Downloading:
-            phase = net.state == NetState::Connecting ? "JOINING YOUR NETWORK..."
-                                                      : "DOWNLOADING...";
-            break;
-        case InstallState::Verifying:   phase = "CHECKING IT ARRIVED WHOLE"; break;
-        case InstallState::Installing:  phase = "WRITING..."; break;
-        case InstallState::Done:        phase = "DONE."; break;
-        case InstallState::Failed:      phase = "STOPPED."; break;
-    }
-    const bool bad = install.state == InstallState::Failed;
-    drawText(fb, kMargin, 50, phase,
-             palColor(bad ? Pal::WARN
-                          : install.state == InstallState::Done ? Pal::ACCENT : Pal::INK));
+    drawText(fb, kMargin, 30, artifactName(install.target), palColor(Pal::INK));
+    drawText(fb, kMargin, 50, installPhase(install.state, net.state),
+             palColor(install.state == InstallState::Failed ? Pal::WARN
+                      : install.state == InstallState::Done ? Pal::ACCENT
+                                                            : Pal::INK));
 
     // Dual-coded progress: a filled bar AND the counts, so the bar is never the
     // only thing carrying how far along this is.
     if (install.total > 0) {
-        const int w = kActiveW - 2 * kMargin;
-        const uint32_t recv = install.received < install.total ? install.received
-                                                               : install.total;
-        const int fill = static_cast<int>(
-            (static_cast<uint64_t>(recv) * static_cast<uint64_t>(w)) / install.total);
-        fb.fillRect(kMargin, 72, w, 10, palColor(Pal::TRACK));
-        if (fill > 0) fb.fillRect(kMargin, 72, fill, 10, palColor(Pal::ACCENT));
-
+        const uint32_t recv = std::min(install.received, install.total);
+        drawProgressBar(fb, {kMargin, 72, kActiveW - 2 * kMargin, 10},
+                        static_cast<float>(recv) / static_cast<float>(install.total),
+                        palColor(Pal::ACCENT));
         char counts[32];
         std::snprintf(counts, sizeof(counts), "%luK OF %luK",
                       static_cast<unsigned long>(recv / 1024),
@@ -367,119 +317,6 @@ void drawUpdateProgress(Framebuffer& fb, const InstallStatus& install,
         drawText(fb, kMargin, 144, "IT KEEPS GOING.", palColor(Pal::INK_DIM));
     }
     drawHintBand(fb, "C BACK");
-}
-
-// Encode `text` and blit a real, scannable QR centred at the given top-y (Nayuki
-// qrcodegen, MIT). Light field (INK ≈ white) incl. the quiet zone + dark modules
-// (PAPER ≈ black) = a standard dark-on-light code (inverse of the dark UI) that
-// real scanners read, and grayscale-safe by construction (max luminance contrast).
-// Returns false only if encoding failed (not expected for these short strings).
-static bool blitQr(Framebuffer& fb, const char* text, int oy) {
-    // Stack buffers, sized for the longest payload any caller can hand over: a
-    // stored update source is capped at 160 characters and the flasher address is
-    // derived from one, which is what sets the ceiling (~2×408B). The short fixed
-    // AP payloads still encode at a low version and simply draw larger, since the
-    // scale below is chosen from the module count rather than the cap.
-    constexpr int kMaxVer = 10;
-    uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(kMaxVer)];
-    uint8_t tmp[qrcodegen_BUFFER_LEN_FOR_VERSION(kMaxVer)];
-    if (!qrcodegen_encodeText(text, tmp, qr, qrcodegen_Ecc_MEDIUM,
-                              qrcodegen_VERSION_MIN, kMaxVer,
-                              qrcodegen_Mask_AUTO, /*boostEcl=*/true))
-        return false;
-    const int n = qrcodegen_getSize(qr);              // modules per side
-    const int quiet = 4;                              // spec-recommended light border
-    const int total = n + 2 * quiet;
-    const int avail = 124;                             // px budget for the whole code
-    int scale = avail / total; if (scale < 1) scale = 1;
-    const int dim = total * scale;
-    const int ox = (kActiveW - dim) / 2;
-    fb.fillRect(ox, oy, dim, dim, palColor(Pal::INK));
-    for (int y = 0; y < n; ++y)
-        for (int x = 0; x < n; ++x)
-            if (qrcodegen_getModule(qr, x, y))
-                fb.fillRect(ox + (x + quiet) * scale, oy + (y + quiet) * scale,
-                            scale, scale, palColor(Pal::PAPER));
-    return true;
-}
-
-int pediaQrPages(HomeNetwork home) { return home == HomeNetwork::Saved ? 2 : 3; }
-
-void drawPediaQr(Framebuffer& fb, int page, HomeNetwork home) {
-    // Static QR pages, in the order the steps actually happen (the AP address is
-    // fixed at 192.168.4.1): join the AP, then (only while no home network is
-    // stored) set one up, then open the 'Pedia. A cycles, C exits (game_config).
-    // The join SSID matches config.h AP_SSID (default "Malwarium"); an open AP →
-    // T:nopass.
-    //
-    // The setup step earns its place in the middle because it is the second thing
-    // that happens on a fresh device and the phone is already on the AP by then.
-    // It DISAPPEARS once a network is stored rather than sitting there forever as a
-    // step nobody needs twice, and A always walks past it either way, so it never
-    // stands between the operator and the 'Pedia.
-    const int pages = pediaQrPages(home);
-    // With setup gone, the 'Pedia is page 1; with it present, page 2. Naming the
-    // step rather than the index keeps the two layouts from drifting apart.
-    const bool join = (page == 0);
-    const bool setup = home == HomeNetwork::Unsaved && page == 1;
-
-    drawHeaderBand(fb, join ? "QR: JOIN WI-FI" : setup ? "QR: SET UP WI-FI" : "QR: OPEN PEDIA");
-
-    const char* payload = join  ? "WIFI:S:Malwarium;T:nopass;;"
-                        : setup ? "http://192.168.4.1/setup"
-                                : "http://192.168.4.1/pedia";
-    const int oy = 28;
-    const int dim = 124;                               // matches blitQr's budget
-    if (blitQr(fb, payload, oy)) {
-        const char* l1 = join  ? "SCAN TO JOIN 'MALWARIUM'"
-                       : setup ? "SCAN TO SET UP INTERNET"
-                               : "SCAN TO OPEN PEDIA";
-        const char* l2 = join  ? "OPEN WI-FI (NO PASSWORD)"
-                       : setup ? "TYPE YOUR WI-FI PASSWORD"
-                               : "192.168.4.1/PEDIA";
-        drawTextCentered(fb, oy + dim + 6, l1, palColor(Pal::INK));
-        drawTextCentered(fb, oy + dim + 18, l2, palColor(Pal::INK_DIM));
-    } else {
-        drawTextCentered(fb, oy + 60, "QR ENCODE FAILED", palColor(Pal::WARN));
-    }
-
-    // Page indicator + controls hint (dual-coded: the active page is the bright
-    // dot AND named in the header). "1/3 · A NEXT · C EXIT".
-    char hint[40];
-    std::snprintf(hint, sizeof(hint), "%d/%d  A NEXT  C EXIT", page + 1, pages);
-    drawTextCentered(fb, oy + dim + 32, hint, palColor(Pal::ACCENT));
-}
-
-void drawUpdateQr(Framebuffer& fb, const char* manifestUrl) {
-    drawHeaderBand(fb, "QR: FLASH BY USB");
-
-    char url[192];
-    if (!updateFlasherUrl(manifestUrl, url, sizeof(url))) {
-        // Reachable only defensively (the row that opens this screen is dead
-        // without a source), but a blank panel would be the worst way to say so.
-        drawText(fb, kMargin, 40, "NO UPDATE SOURCE SET:", palColor(Pal::WARN));
-        drawText(fb, kMargin, 52, "THIS DEVICE KNOWS NO", palColor(Pal::WARN));
-        drawText(fb, kMargin, 64, "HOST TO POINT YOU AT.", palColor(Pal::WARN));
-        drawHintBand(fb, "C BACK");
-        return;
-    }
-
-    const int oy = 28;
-    const int dim = 124;                               // matches blitQr's budget
-    if (blitQr(fb, url, oy)) {
-        // The two things a scanned page cannot tell someone standing here with the
-        // device in one hand: which browser it needs, and what to do to the device
-        // before the cable goes in. The phone that scans this is not the machine
-        // that flashes, which is the part that surprises people.
-        const char* l1 = "OPEN IN CHROME ON A PC";
-        const char* l2 = "HOLD A WHILE PLUGGING IN";
-        drawTextCentered(fb, oy + dim + 6, l1, palColor(Pal::INK));
-        drawTextCentered(fb, oy + dim + 18, l2, palColor(Pal::INK));
-    } else {
-        drawTextCentered(fb, oy + 60, "QR ENCODE FAILED", palColor(Pal::WARN));
-    }
-
-    drawButtonHintCentered(fb, oy + dim + 32, "C EXIT", palColor(Pal::INK));
 }
 
 }  // namespace mal
