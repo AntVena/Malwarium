@@ -907,6 +907,22 @@ int g_failures = 0;
     RUN(test_a_released_seizure_returns_the_chain) \
     RUN(test_fighter_readings) \
     RUN(test_polymorph_memory_fills_to_its_cap) \
+    RUN(test_scramble_is_warded_and_never_shortened) \
+    RUN(test_a_defend_lays_down_what_it_says) \
+    RUN(test_a_full_wall_arms_one_seizure) \
+    RUN(test_a_seizure_takes_the_payload_and_starts_the_clock) \
+    RUN(test_trojan_traps_stack_and_spring) \
+    RUN(test_thorns_wait_for_a_landed_hit) \
+    RUN(test_steals_stop_at_what_is_there) \
+    RUN(test_perfect_bite_is_the_half_the_rod_scales) \
+    RUN(test_turn_start_debts_and_heals) \
+    RUN(test_a_channel_winds_up_every_time) \
+    RUN(test_a_forced_move_breaks_what_was_running) \
+    RUN(test_a_cast_grants_only_what_it_should) \
+    RUN(test_failover_repeats_a_whole_cast) \
+    RUN(test_turns_are_dealt_by_live_speed) \
+    RUN(test_a_tempo_refund_is_never_a_free_turn) \
+    RUN(test_auto_exploit_watches_its_own_health) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

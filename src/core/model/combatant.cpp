@@ -81,8 +81,7 @@ int phishPoolSiphonBonusPct(const Combatant& c) {
 }
 
 int stunLandPct(const Combatant& c) {
-    const int rating = (c.lockResist > 0 ? c.lockResist * kLockResistRatingPerPoint : 0) +
-                       c.stunResistRating;
+    const int rating = c.lockResist * kLockResistRatingPerPoint + c.stunResistRating;
     if (rating <= 0) return 100;
     // The curve never reaches zero; the clamp only stops rounding from getting there.
     const int pct = defendedDamage(100, rating);

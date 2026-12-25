@@ -912,8 +912,8 @@ void Combat::drainHealth(Combatant& actor, Combatant& target, int pct) {
 }
 
 // Permanent for the fight. The pool MOVES: ceiling and the Health inside it both cross.
-// Combat has no heal to climb into a raised ceiling, so a bare maxHealth gain would read as
-// a pure debuff on the victim and nothing for the caster.
+// A raised ceiling alone would be a pure debuff on the victim: a caster with nothing to heal
+// it could never climb into the room.
 void Combat::siphonMaxHealth(Combatant& actor, Combatant& target, int pct) {
     const int stolen = target.maxHealth * pct / 100;
     if (stolen <= 0 || target.maxHealth - stolen < 1) return;
@@ -922,7 +922,6 @@ void Combat::siphonMaxHealth(Combatant& actor, Combatant& target, int pct) {
     actor.maxHealth += stolen;
     actor.health += stolen;
 }
-
 
 bool Combat::ransomArmRolls(const Combatant& c) {
     // Scaled by the ransomer's stage. The passive check short-circuits before any rng()
@@ -1034,7 +1033,7 @@ void Combat::healAtTurnStart(Combatant& actor) {
     // Faraday Cage may do. Coming last, regen cannot undo the tick currently killing the
     // fighter. No popup of its own; the climbing Health bar is the feedback, and this
     // turn's move would overwrite the slot anyway.
-    if (const int regen = actor.mods.mag(ModEffect::RegenPerTurn); regen > 0 && actor.health > 0) {
+    if (const int regen = actor.mods.mag(ModEffect::RegenPerTurn); regen > 0) {
         actor.heal(regen);
     }
 
@@ -1045,7 +1044,7 @@ void Combat::healAtTurnStart(Combatant& actor) {
     // that grew with every Health point bought it compounded into a pet nothing could
     // out-damage. Always at least 1 on a fighter that earned it, so a rung never looks
     // broken on a small pet.
-    if (actor.scrubPct > 0 && actor.health > 0) {
+    if (actor.scrubPct > 0) {
         const int heal = healthBody(actor) * actor.scrubPct / 100;
         actor.heal(heal > 0 ? heal : 1);
     }
@@ -1320,8 +1319,7 @@ void Combat::takeTurn(Side side) {
     // One-turn lifetime, like lastDamage_ and friends.
     lastWormKill_ = {};
     lastSeizure_ = {};
-    // Feeding-frenzy streak, computed BEFORE resolveTurn so applyEffect's combo bonus sees
-    // this hit's own place in the run.
+    // How many turns this side has now taken in a row: a longer run plays quicker (fight.h).
     const bool byPlayer = side == Side::Player;
     if (streakCount_ > 0 && byPlayer == streakIsPlayer_) ++streakCount_;
     else { streakCount_ = 1; streakIsPlayer_ = byPlayer; }

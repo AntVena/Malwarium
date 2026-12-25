@@ -5,47 +5,10 @@
 
 #include <set>
 
+#include "bare_fight.h"
 #include "core/model/level_curves.h"
 
-namespace {
-
-constexpr int kBody = 1000;
 constexpr LinePassives kLure = linePassives(LinePassive::Lure);
-
-MoveDef attack(int power) {
-    return {"t_hit", "Hit", MoveDef::Kind::Attack, power, 1, "", Stage::BootSector};
-}
-
-const MoveDef kIdle{"t_idle", "Idle", MoveDef::Kind::Defend, 0, 1, "", Stage::BootSector};
-
-Combatant fighter(const MoveDef& mv, float speed) {
-    Combatant c;
-    c.stage = Stage::Daemon;
-    c.maxHealth = c.health = kBody;
-    c.speed = speed;
-    c.moves = {&mv};
-    c.chainFollow = {nullptr};
-    return c;
-}
-
-using Setup = void (*)(Combatant& actor, Combatant& target);
-
-// `turns` of a fighter so fast the other never acts, after `setup` has staged the two. The
-// actor is the player, so the Health it is given is the Health it fights at.
-Combat swing(const MoveDef& mv, Setup setup = nullptr, int turns = 1, uint32_t seed = 5) {
-    Combatant a = fighter(mv, 1000), t = fighter(kIdle, 1);
-    if (setup) setup(a, t);
-    Combat c;
-    c.begin(a, t, {Combat::Stakes::Safe, seed, Combat::Opener::BySpeed, a.health});
-    for (int i = 0; i < turns; ++i) c.step();
-    return c;
-}
-
-int damage(const MoveDef& mv, Setup setup = nullptr) {
-    return kBody - swing(mv, setup).enemy().health;
-}
-
-}  // namespace
 
 // What the swing carries before the far side has a say.
 void test_swing_strength_reads_every_pool_it_owns() {
@@ -229,6 +192,9 @@ void test_death_blast_waits_for_the_kill_and_fires_once() {
         t.crewExploit.turns = 1;
     };
     CHECK(swing(attack(100), rigged).player().health == kBody);
+    const Combat once = swing(attack(kBody), rigged);
+    CHECK(once.enemy().health == kBody / 2);           // the rally is asked of either side
+    CHECK(once.outcome() == Combat::Outcome::Ongoing);
     const Combat twice = swing(attack(kBody), rigged, 2);
     CHECK(twice.outcome() == Combat::Outcome::Win);
     CHECK(twice.player().health == kBody - 12);
