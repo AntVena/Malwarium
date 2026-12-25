@@ -2,8 +2,10 @@
 
 #include "core/app/operator.h"
 #include "core/app/settings.h"
+#include "core/ui/cfg_pickers.h"
 #include "core/ui/cfg_screen.h"
 #include "core/ui/layout.h"
+#include "core/ui/update_screen.h"      // the QR pages
 
 namespace mal {
 
@@ -89,7 +91,7 @@ void RadioPages::drawGroup(Framebuffer& fb, const RadioHost& host, int cursor) c
     CfgRadioView v;
     v.cursor = cursor;
     v.owner = host.deviceStatus().radioOwner();
-    v.auditLevel = static_cast<int>(host.auditMode());
+    v.audit = host.auditMode();
     v.link = host.settingsRecord().link;
     v.apOn = host.settingsRecord().ap;
     v.updateLive = host.netConnectWanted();

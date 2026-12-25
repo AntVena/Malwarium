@@ -266,10 +266,7 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     for (int slot = 0; slot < visibleRows && scrollTop + slot < rows; ++slot) {
         const int i = scrollTop + slot;
         const int y = kRowTop + slot * rowH;
-        if (i == v.pick) {
-            fb.fillRect(4, y - 1, kActiveW - 8, rowH - 2, palColor(Pal::TRACK));
-            drawRowCursor(fb, 8, y + 4, palColor(Pal::ACCENT));
-        }
+        if (i == v.pick) drawFocusPlate(fb, y - 1, rowH - 2, y + 4);
         drawModPickerRow(fb, *owned[i], load, v, y, rowFocus(i, v.pick));
     }
     drawScrollbar(fb, kRowTop, kModPickerMaxRows * rowH, rows, scrollTop, kModPickerMaxRows);

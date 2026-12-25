@@ -6,6 +6,7 @@
 #include "core/content/content_backgrounds.h"
 #include "core/content/content_themes.h"
 #include "core/render/palette.h"
+#include "core/ui/cfg_pickers.h"
 #include "core/ui/cfg_screen.h"
 #include "core/ui/layout.h"
 

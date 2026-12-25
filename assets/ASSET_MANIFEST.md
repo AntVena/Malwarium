@@ -897,7 +897,7 @@ own rows from the same `CfgRow` shape and reuses the glyphs below, so grouping n
 
 | Asset ID | Element | Logical size | Notes | Status | File |
 |---|---|---|---|---|---|
-| `ICON_CFG_SYSINFO` | System Info row glyph | 20×20 | the RADIO group's AUDIT row names it in `cfgGroupRows`, but nothing draws it: see the note under this table | ☑ | `/assets/icons/ICON_CFG_SYSINFO.png` |
+| `ICON_CFG_SYSINFO` | System Info row glyph | 20×20 | the SYSTEM INFO row of the settings list | ☑ | `/assets/icons/ICON_CFG_SYSINFO.png` |
 | `ICON_CFG_TAG` | HackerTag row glyph | 20×20 | | ☑ | `/assets/icons/ICON_CFG_TAG.png` |
 | `ICON_CFG_UIMODE` | UI Mode row glyph | 20×20 | a panel with a window in it: how the screen presents | ☑ | `/assets/icons/ICON_CFG_UIMODE.png` |
 | `ICON_CFG_DEVICE` | DEVICE group row glyph | 20×20 | the handheld itself: a body, its screen, three buttons. The group is about the device rather than its look, which UI MODE's glyph already covers | ☑ | `/assets/icons/ICON_CFG_DEVICE.png` |
@@ -914,7 +914,7 @@ own rows from the same `CfgRow` shape and reuses the glyphs below, so grouping n
 | `ICON_CFG_UPDATE` | UPDATES row glyph | 20×20 | a refresh cycle: a ring opened at the top and fed an arrowhead. NOT a download arrow, which reads as the row's obvious motif right up until you set it beside `ICON_SECTOR_NAPSTORRENT_MOORS`: the Moors are the torrent area and the arrow-into-a-tray is theirs | ☑ | `/assets/icons/ICON_CFG_UPDATE.png` |
 | `ICON_CFG_TRAVEL` | TRAVEL MODE row glyph (DEVICE group) | 20×20 | a crescent. It is the one row in the group that is an action rather than a setting, and the action is sleep | ☑ | `/assets/icons/ICON_CFG_TRAVEL.png` |
 | `ICON_SYS_BATTERY` | Battery status glyph | 16×16 | the Hacker face's battery readout, beside the percentage. A **5-frame strip**, frame index == fill level (empty shell .. four bars) rather than an animation: the engine picks the frame from the smoothed reading (`core/device/power_status.h`), and the bar count is the non-colour channel that keeps the readout legible in grayscale. System Info states the same battery in words on its `BATT` line and draws no glyph | ☑ | `/assets/icons/ICON_SYS_BATTERY.png` |
-| `ICON_SYS_WIFI` | Wi-Fi AP status glyph | 16×16 | System Info; also the INTERNET row. Named by PEDIA AP too, and unrendered there for the same reason AUDIT's is | ☑ | `/assets/icons/ICON_SYS_WIFI.png` |
+| `ICON_SYS_WIFI` | Wi-Fi AP status glyph | 16×16 | **drawn but unconsumed**: PEDIA AP is a RADIO row, and that group draws no glyphs | ⌫ | `/assets/_attic/ICON_SYS_WIFI.png` |
 | `ICON_SYS_SD` | SD-card status glyph | 16×16 | System Info | ☑ | `/assets/icons/ICON_SYS_SD.png` |
 | `ICON_CFG_QR` | Pedia QR row glyph | 20×20 | **drawn but unconsumed**: the QR is reached from PEDIA AP, not a row of its own, so nothing renders this. Keep for a future row; it costs atlas space until then | ⌫ | `/assets/_attic/ICON_CFG_QR.png` |
 
@@ -924,10 +924,10 @@ own rows from the same `CfgRow` shape and reuses the glyphs below, so grouping n
 > Info, committed by hold-B-5s; reuses `UI_PROGRESS_BAR` for both hold bars.
 >
 > **The RADIO group's three rows draw no glyph at all.** `radioRow` (`cfg_screen.cpp`) renders
-> the on-air mark, the label and the value, and never touches `CfgRow::icon`: the ●/○ pair is
+> the on-air mark, the label and the value, and no `CfgRow::icon`: the ●/○ pair is
 > the one thing the screen exists to say, and an icon column beside it would compete with the
-> mark for the same read. So PEDIA AP, LINK and AUDIT each name an icon in `cfgGroupRows` that
-> is never drawn, and none of the three is a row waiting for art: a bespoke `ICON_CFG_AUDIT`
+> mark for the same read. So PEDIA AP, LINK and AUDIT name no icon in `cfgGroupRows`, and none
+> of the three is a row waiting for art: a bespoke `ICON_CFG_AUDIT`
 > (headphones. The axis that listens) was drawn and parked at `/assets/_attic/`, because
 > giving it a home means redesigning the screen, not drawing a glyph.
 

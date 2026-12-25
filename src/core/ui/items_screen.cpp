@@ -619,10 +619,7 @@ void drawBulkYield(Framebuffer& fb, const ItemDef& cache, const BulkYieldView& v
             const int barH = rowH - 2;
             const int y = barY + (barH - kFontH) / 2;
             const BulkYieldRow& r = v.rows[i];
-            if (i == cur) {
-                fb.fillRect(4, barY, kActiveW - 8, barH, palColor(Pal::TRACK));
-                drawRowCursor(fb, 8, y, palColor(Pal::ACCENT));
-            }
+            if (i == cur) drawFocusPlate(fb, barY, barH, y);
             if (r.icon) drawSprite(fb, *r.icon, 0, 20, barY + (barH - kRowIcon) / 2);
             // The count is what this tally exists to report, so it owns the right end
             // and the name measures against it (drawLabelValue) rather than running

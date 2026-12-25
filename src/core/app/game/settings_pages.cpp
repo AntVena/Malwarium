@@ -2,7 +2,7 @@
 
 #include "tunables.h"
 #include "core/app/settings.h"
-#include "core/ui/cfg_screen.h"
+#include "core/ui/cfg_pickers.h"
 #include "core/ui/layout.h"
 
 namespace mal {

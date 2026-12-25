@@ -1,16 +1,4 @@
-// update_screen.cpp: the software-update and QR flows of the CFG surface,
-// declared alongside the settings screens in cfg_screen.h.
-//
-// It sits apart from cfg_screen.cpp because it is a different KIND of screen. The
-// settings screens read and write state this device already holds; these ones run
-// a job (join a network, fetch a manifest, weigh a verdict, install and verify),
-// and every face here (check, confirm, progress, the two QR pages) is a step of
-// that job or a way into it. The two halves share the layout grid (core/ui/layout.h)
-// and nothing else.
-//
-// The QR pages ride along because both of them exist to get a phone or a computer
-// to a URL this device cannot open, and they share blitQr.
-#include "core/ui/cfg_screen.h"
+#include "core/ui/update_screen.h"
 
 #include <cstdio>
 #include <cstring>
@@ -139,7 +127,6 @@ void drawInstalledLine(Framebuffer& fb, const UpdateCheckView& v) {
     // the card's marker, so it appears with the result rather than here.
     drawText(fb, kMargin, 28, "INSTALLED", palColor(Pal::INK_DIM));
 
-
     // WHERE it looks, beside what it would replace. The full manifest URL is set
     // from the 'Pedia and is far too long for this panel, so this shows the host:
     // the part that answers "is this device still pointed at my publish server?".
@@ -188,10 +175,7 @@ int drawUpdateRows(Framebuffer& fb, const UpdateStatus& status, const UpdateChec
         const int y = 56 + i * 18;
         const UpdateRowKind kind = updateCheckRowKind(status, i);
         const bool live = (kind == UpdateRowKind::FlashQr) ? v.sourceKnown : v.ready;
-        if (i == v.row) {
-            fb.fillRect(4, y - 2, kActiveW - 8, 18, palColor(Pal::TRACK));
-            drawRowCursor(fb, 8, y + 3, palColor(live ? Pal::ACCENT : Pal::INK_DIM));
-        }
+        if (i == v.row) drawFocusPlate(fb, y - 2, 18, y + 3, live ? Pal::ACCENT : Pal::INK_DIM);
         if (kind == UpdateRowKind::Check) {
             drawText(fb, 24, y + 3, busy ? "CHECKING..." : "CHECK NOW",
                      palColor(v.ready && !busy ? Pal::INK : Pal::INK_DIM));
@@ -317,20 +301,7 @@ void drawUpdateConfirm(Framebuffer& fb, UpdateTarget target, const char* fromVer
 
     // NO first, and NO is where the cursor starts: an install is never one press
     // away from the row that offered it.
-    static const char* kOpts[2] = {"NO", "YES, INSTALL"};
-    for (int i = 0; i < 2; ++i) {
-        const int y = 126 + i * 20;
-        if (i == pick) {
-            fb.fillRect(4, y - 2, kActiveW - 8, 18, palColor(Pal::TRACK));
-            drawRowCursor(fb, 8, y + 3, palColor(Pal::ACCENT));
-        }
-        drawText(fb, 24, y + 3, kOpts[i],
-                 palColor(i == 1 ? Pal::WARN : Pal::INK));
-    }
-    // "C BACK", the same word the other confirm band uses (cfg_screen's TRAVEL): the
-    // spelled-out "C CANCEL" made this the one hint on the device wider than the
-    // canvas, and a centred band that overruns loses a leading button letter.
-    drawHintBand(fb, "A TOGGLE  B CONFIRM  C BACK");
+    drawConfirmRows(fb, pick, "YES, INSTALL");
 }
 
 void drawUpdateProgress(Framebuffer& fb, const InstallStatus& install,

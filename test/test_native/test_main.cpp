@@ -707,6 +707,27 @@ int g_failures = 0;
     RUN(test_fight_wildcard_has_no_power_to_print) \
     RUN(test_fight_lost_copy_dies_on_its_own_side) \
     RUN(test_fight_struck_flock_is_knocked_back) \
+    RUN(test_cfg_pickers_tag_the_choice_in_force) \
+    RUN(test_cfg_sound_explains_the_focused_mode) \
+    RUN(test_cfg_radio_pages_carry_their_warning) \
+    RUN(test_cfg_link_names_the_home_network) \
+    RUN(test_cfg_theme_rows_show_their_own_colours) \
+    RUN(test_cfg_background_rows_say_what_is_owned) \
+    RUN(test_cfg_title_rows_say_what_is_earned) \
+    RUN(test_cfg_level_pickers_show_the_offer_and_the_setting) \
+    RUN(test_cfg_list_previews_its_values) \
+    RUN(test_cfg_device_rows_preview_their_own_setting) \
+    RUN(test_cfg_radio_marks_who_is_on_the_air) \
+    RUN(test_cfg_radio_rows_name_their_setting) \
+    RUN(test_cfg_radio_puts_a_running_update_on_top) \
+    RUN(test_sysinfo_lines_read_back_the_device) \
+    RUN(test_sysinfo_card_and_battery_readings) \
+    RUN(test_sysinfo_long_value_stops_at_the_margin) \
+    RUN(test_travel_screens_say_how_to_wake) \
+    RUN(test_format_sd_names_the_card_and_what_blocks_it) \
+    RUN(test_format_sd_reports_how_it_went) \
+    RUN(test_hackertag_editor_lights_the_cell_in_hand) \
+    RUN(test_factory_reset_says_which_scope_it_is_on) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

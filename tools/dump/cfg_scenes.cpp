@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "core/content/content_backgrounds.h"
+#include "core/ui/cfg_rows.h"
 #include "core/ui/cfg_screen.h"
 
 namespace mal::dump {
@@ -21,18 +22,15 @@ void provisionUpdates(Game& game) {
 
 // Walks the settings to `target`'s row, down through the DEVICE / RADIO group when it lives
 // in one, and opens it.
-void openRow(Session& session, const CfgRow* rows, int n, CfgScreen target) {
-    for (int i = 0; i < n && rows[i].target != target; ++i) session.tap(Button::A);
+void openRow(Session& session, const CfgRows& rows, CfgScreen target) {
+    session.tap(Button::A, rows.indexOf(target));
     session.press(Button::B);
 }
 void openTarget(Session& session, CfgScreen target) {
     const CfgScreen group = cfgParentGroup(target);
-    const CfgRow* rows = nullptr;
-    int n = cfgRows(rows);
-    openRow(session, rows, n, group);
+    openRow(session, cfgRows(), group);
     if (group == target) return;
-    n = cfgGroupRows(group, rows);
-    openRow(session, rows, n, target);
+    openRow(session, cfgGroupRows(group), target);
 }
 
 // "row:<n>" walks a list's cursor down, so a row below the fold can be looked at.

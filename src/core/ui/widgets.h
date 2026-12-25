@@ -222,6 +222,20 @@ void drawHeadingRule(Framebuffer& fb, int labelY);
 // it. Every list draws focus through this, so a row pitch is all a list says about it.
 void drawRowSelection(Framebuffer& fb, int rowY, int rowH);
 
+// The same plate and cursor for a row whose pitch isn't its plate's, so the row says where
+// each goes. `cursor` dims on a row that can be reached but would do nothing.
+void drawFocusPlate(Framebuffer& fb, int plateY, int plateH, int cursorY,
+                    Pal cursor = Pal::ACCENT);
+
+// Whether a verb the screen names can fire right now.
+enum class VerbState : uint8_t { Ready, Unavailable };
+
+// The NO and YES under a question that cannot be taken back lightly, and the band that
+// answers it. `pick` is 0 = NO, 1 = YES, and every caller starts on NO. A refused YES is
+// struck through as well as dimmed, so the refusal reads without colour.
+void drawConfirmRows(Framebuffer& fb, int pick, const char* yes,
+                     VerbState yesState = VerbState::Ready);
+
 // The CANCEL / CONFIRM pair under an inline overwrite confirm (the MOVES and MODS
 // pickers). `choice` 0 focuses CANCEL, 1 CONFIRM; the cursor carries the focus without
 // colour.
@@ -281,7 +295,6 @@ void drawCaptionedIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteDa
 // fire right now. Its rule sits at kHackerHintRuleY, which is where a Hacker-face list
 // has to stop.
 constexpr int kHackerHintRuleY = kActiveH - 26;
-enum class VerbState : uint8_t { Ready, Unavailable };
 void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
                     VerbState state = VerbState::Ready);
 

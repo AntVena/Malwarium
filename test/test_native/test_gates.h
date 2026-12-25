@@ -67,7 +67,10 @@
 #include "core/render/sprite.h"
 #include "core/ui/arch_screen.h"
 #include "core/ui/carousel.h"
+#include "core/ui/cfg_pickers.h"
+#include "core/ui/cfg_rows.h"
 #include "core/ui/cfg_screen.h"
+#include "core/ui/update_screen.h"
 #include "core/ui/combat_screen.h"
 #include "core/ui/expl_screen.h"
 #include "core/ui/storefront_screen.h"
@@ -262,8 +265,8 @@ inline bool finds(const Framebuffer& fb, const char* s, Rgb565 c, int* atX = nul
     Framebuffer word(kActiveW, kFontH);
     word.clear(0);
     drawText(word, 0, 0, s, 0xFFFF);
-    for (int y = 0; y + kFontH <= kActiveH; ++y)
-        for (int x = 0; x + w <= kActiveW; ++x) {
+    for (int y = 0; y + kFontH <= fb.height(); ++y)
+        for (int x = 0; x + w <= fb.width(); ++x) {
             bool here = true;
             for (int i = 0; i < w && here; ++i)
                 for (int j = 0; j < kFontH && here; ++j)
@@ -274,6 +277,22 @@ inline bool finds(const Framebuffer& fb, const char* s, Rgb565 c, int* atX = nul
             return true;
         }
     return false;
+}
+
+// Whether `words` stand on the row at `y`, wherever else they are drawn.
+inline bool onRow(const Framebuffer& fb, const std::string& words, Pal ink, int y) {
+    if (y < 0 || y + kFontH > kActiveH) return false;
+    Framebuffer row(kActiveW, kFontH);
+    for (int j = 0; j < kFontH; ++j)
+        for (int x = 0; x < kActiveW; ++x) row.set(x, j, fb.get(x, y + j));
+    return finds(row, words.c_str(), palColor(ink));
+}
+
+// Whether two pieces of text share a row.
+inline bool beside(const Framebuffer& fb, const std::string& a, Pal inkA, const std::string& b,
+                   Pal inkB) {
+    int y = -1;
+    return finds(fb, a.c_str(), palColor(inkA), nullptr, &y) && onRow(fb, b, inkB, y);
 }
 
 // Whether a line of button hints is drawn: `s` whole, its words in `verbs` and its buttons in
@@ -565,18 +584,13 @@ inline void archConfirmAction(Game& g) {
 // than counting presses keeps every CFG gate independent of the row order.
 inline void enterCfgTarget(Game& g, CfgScreen target) {
     const CfgScreen group = cfgParentGroup(target);
-    const CfgRow* rows = nullptr;
-    int n = cfgRows(rows);
-    int row = -1;
-    for (int i = 0; i < n; ++i) if (rows[i].target == group) row = i;
+    const int row = cfgRows().indexOf(group);
     CHECK(row >= 0);
     enterSubmenuId(g, SubmenuId::Cfg);
     for (int i = 0; i < row; ++i) g.onButton(press(Button::A));
     g.onButton(press(Button::B));                 // open the row (a group, or the target)
     if (group == target) return;
-    n = cfgGroupRows(group, rows);
-    int sub = -1;
-    for (int i = 0; i < n; ++i) if (rows[i].target == target) sub = i;
+    const int sub = cfgGroupRows(group).indexOf(target);
     CHECK(sub >= 0);
     for (int i = 0; i < sub; ++i) g.onButton(press(Button::A));
     g.onButton(press(Button::B));                 // open the setting inside the group

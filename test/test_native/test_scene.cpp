@@ -391,7 +391,7 @@ void test_background_rows_are_well_formed() {
             CHECK(b.earnedById == nullptr);
         }
     }
-    // The picker's ownership mask is one bit per row (ui/cfg_screen.h). A table that
+    // The picker's ownership mask is one bit per row (ui/cfg_pickers.h). A table that
     // outgrew it would fail by drawing its last rows permanently locked rather than by
     // not building, so the width is asserted here where the table is.
     CHECK(kBackgroundCount <= 32);

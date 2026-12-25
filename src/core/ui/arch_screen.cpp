@@ -171,10 +171,7 @@ void drawArchPicker(Framebuffer& fb, const std::vector<ArchPickRow>& tiles, int 
         const ArchPickRow& t = tiles[i];
         y += pitch;
         if (i > 0 && band(t.group.kind) != band(tiles[i - 1].group.kind)) y += kGroupGap;
-        if (i == cursor) {
-            fb.fillRect(4, y + 2, kActiveW - 8, pitch - 4, palColor(Pal::TRACK));
-            drawRowCursor(fb, 8, y + (pitch - 7) / 2, palColor(Pal::ACCENT));
-        }
+        if (i == cursor) drawRowSelection(fb, y, pitch);
         // NEW EGG is always live: it is an action, and "zero of it" means nothing. Every
         // other row dims when its shelf is empty, name and count together, so the row
         // still reads as empty with the colour channel gone.

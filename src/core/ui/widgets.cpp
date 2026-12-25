@@ -318,9 +318,26 @@ void drawHeadingRule(Framebuffer& fb, int labelY) {
                 palColor(Pal::TRACK));
 }
 
+void drawFocusPlate(Framebuffer& fb, int plateY, int plateH, int cursorY, Pal cursor) {
+    fb.fillRect(4, plateY, kActiveW - 8, plateH, palColor(Pal::TRACK));
+    drawRowCursor(fb, 8, cursorY, palColor(cursor));
+}
+
 void drawRowSelection(Framebuffer& fb, int rowY, int rowH) {
-    fb.fillRect(4, rowY + 2, kActiveW - 8, rowH - 4, palColor(Pal::TRACK));
-    drawRowCursor(fb, 8, rowY + (rowH - 7) / 2, palColor(Pal::ACCENT));
+    drawFocusPlate(fb, rowY + 2, rowH - 4, rowY + (rowH - 7) / 2);
+}
+
+void drawConfirmRows(Framebuffer& fb, int pick, const char* yes, VerbState yesState) {
+    const char* const opts[2] = {"NO", yes};
+    for (int i = 0; i < 2; ++i) {
+        const int y = 126 + i * 20;
+        if (i == pick) drawFocusPlate(fb, y - 2, 18, y + 3);
+        const bool off = i == 1 && yesState == VerbState::Unavailable;
+        drawText(fb, 24, y + 3, opts[i],
+                 palColor(off ? Pal::INK_DIM : i == 1 ? Pal::WARN : Pal::INK));
+        if (off) fb.fillRect(24, y + 6, textWidth(opts[i]), 1, palColor(Pal::INK_DIM));
+    }
+    drawHintBand(fb, "A TOGGLE  B CONFIRM  C BACK");
 }
 
 void drawCancelConfirm(Framebuffer& fb, int y, int choice) {

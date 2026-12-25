@@ -267,8 +267,8 @@ void test_cfg_radio_reports_owner() {
 // descending in that enum. AUDIT maps to two owners; it is compared at the higher
 // of them, which is the most the row can ever resolve to.
 void test_cfg_radio_rows_follow_arbiter_priority() {
-    const CfgRow* rows = nullptr;
-    const int n = cfgGroupRows(CfgScreen::Radio, rows);
+    const CfgRows rows = cfgGroupRows(CfgScreen::Radio);
+    const int n = rows.n;
     CHECK(n == 3);
 
     auto rank = [](CfgScreen s) {
@@ -298,8 +298,7 @@ void test_cfg_list_scroll_offset() {
     CHECK(listScrollTop(6, 10, 6) == 1);      // one past -> scroll by 1
     CHECK(listScrollTop(9, 10, 6) == 4);      // last row -> max window (10-6)
     // The live table, whatever its current length, always keeps the last row visible.
-    const CfgRow* rows = nullptr;
-    const int n = cfgRows(rows);
+    const int n = cfgRows().n;
     const int top = listScrollTop(n - 1, n, 6);
     CHECK(top >= 0);
     CHECK(n - 1 >= top);                       // cursor at or after the window start
@@ -308,10 +307,7 @@ void test_cfg_list_scroll_offset() {
 
 // The DEV "Reset to Hatch" row (dev_config.h) wipes to the Hatch in one B press.
 void test_cfg_dev_reset_row() {
-    const CfgRow* rows = nullptr;
-    const int n = cfgRows(rows);
-    int resetRow = -1;
-    for (int i = 0; i < n; ++i) if (rows[i].target == CfgScreen::ResetHatch) resetRow = i;
+    const int resetRow = cfgRows().indexOf(CfgScreen::ResetHatch);
     // The row's presence is the macro's, both ways: a build without it is checked for
     // its absence rather than passing on nothing.
 #ifndef DEV_CFG_RESET_ROW
@@ -442,8 +438,8 @@ void test_cfg_screens_grayscale() {
     { Game g{StartMode::Hatched}; enterSubmenuId(g, SubmenuId::Cfg);
       g.render(fb); CHECK(hasDarkInk(fb, 0, 0, W, H)); }
 
-    const CfgRow* rows = nullptr;
-    const int n = cfgRows(rows);
+    const CfgRows rows = cfgRows();
+    const int n = rows.n;
     for (int r = 0; r < n; ++r) {
         // The DEV reset row has no L3 viewer (it acts + stays on the list).
         if (rows[r].target == CfgScreen::ResetHatch) continue;
@@ -454,9 +450,8 @@ void test_cfg_screens_grayscale() {
         CHECK(hasDarkInk(fb, 0, 0, W, H));
 
         // ...and, for a group row, each setting it holds.
-        const CfgRow* sub = nullptr;
-        const int m = cfgGroupRows(rows[r].target, sub);
-        for (int s = 0; s < m; ++s) {
+        const CfgRows sub = cfgGroupRows(rows[r].target);
+        for (int s = 0; s < sub.n; ++s) {
             // CARE ALERTS is a switch, not a screen: it flips in place and stays on
             // the group (test_cfg_care_alerts_switch drives it).
             if (sub[s].target == CfgScreen::CareAlerts) continue;
@@ -490,10 +485,7 @@ void test_cfg_care_alerts_switch() {
 
         enterCfgTarget(g, CfgScreen::Device);
         CHECK(g.cfgScreen() == CfgScreen::Device);
-        const CfgRow* rows = nullptr;
-        const int n = cfgGroupRows(CfgScreen::Device, rows);
-        int row = -1;
-        for (int i = 0; i < n; ++i) if (rows[i].target == CfgScreen::CareAlerts) row = i;
+        const int row = cfgGroupRows(CfgScreen::Device).indexOf(CfgScreen::CareAlerts);
         CHECK(row >= 0);
         for (int i = 0; i < row; ++i) g.onButton(press(Button::A));
         g.onButton(press(Button::B));                        // flip it
@@ -600,11 +592,10 @@ void test_sysinfo_reveal_covers_the_page_under_it() {
 // A value as long as the longest background name keeps its own column: the label gives way
 // instead of being printed under it.
 void test_cfg_row_label_yields_to_a_long_value() {
-    const CfgRow* rows = nullptr;
-    const int n = cfgGroupRows(CfgScreen::Device, rows);
+    const CfgRows rows = cfgGroupRows(CfgScreen::Device);
+    const int n = rows.n;
     CfgDeviceView v;
-    for (int i = 0; i < n; ++i)
-        if (rows[i].target == CfgScreen::Background) v.cursor = i;
+    v.cursor = rows.indexOf(CfgScreen::Background);
     const char* longest = "";
     for (const BackgroundDef& b : kBackgrounds)
         if (textWidth(b.name) > textWidth(longest)) longest = b.name;
@@ -626,8 +617,7 @@ void test_cfg_row_label_yields_to_a_long_value() {
 
 // A list that scrolls shows that it does: DEVICE holds more rows than fit.
 void test_cfg_device_shows_its_scrollbar() {
-    const CfgRow* rows = nullptr;
-    CHECK(cfgGroupRows(CfgScreen::Device, rows) > kVisibleRows);
+    CHECK(cfgGroupRows(CfgScreen::Device).n > kVisibleRows);
     Framebuffer fb(kActiveW, kActiveH);
     drawCfgDevice(fb, CfgDeviceView{});
     CHECK(fb.get(kActiveW - 3, kRowTop) == palColor(Pal::INK_DIM));    // the thumb, at the top

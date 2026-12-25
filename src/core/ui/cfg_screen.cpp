@@ -1,25 +1,17 @@
-// cfg_screen.cpp: the CFG settings list and its L3 viewers/toggles/groups.
-//
-// The UPDATES screens and the QR pages are the same CFG surface but a different
-// kind of screen (they run a job rather than read and write local state), and
-// live in update_screen.cpp. Both units are declared by cfg_screen.h.
 #include "core/ui/cfg_screen.h"
 
 #include <cstdio>
 
 #include "tunables.h"
-#include "core/content/content_backgrounds.h"   // the rows the BACKGROUND picker lists
-#include "core/content/content_themes.h"        // ...and the rows the THEME picker does
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
-#include "core/ui/expl_screen.h"
+#include "core/ui/cfg_pickers.h"   // uiModeName
+#include "core/ui/cfg_rows.h"
 #include "core/ui/layout.h"
 #include "core/ui/widgets.h"
-#include "dev_config.h"   // DEV_CFG_RESET_ROW, read only by #ifdef, which the include scan does not count
-#include "generated/assets.h"
 
 namespace mal {
 
@@ -40,69 +32,14 @@ void infoLine(Framebuffer& fb, int y, const char* key, const char* val,
 // says there are more. `valueOf(row)` is the row's preview, or null for none. Every CFG row
 // is selectable, so there are no headers to skip.
 template <typename ValueOf>
-void settingsList(Framebuffer& fb, const CfgRow* rows, int n, int cursor, int beat,
-                  ValueOf valueOf) {
-    const int scrollTop = listScrollTop(cursor, n, kVisibleRows);
-    for (int v = 0; v < kVisibleRows && scrollTop + v < n; ++v) {
+void settingsList(Framebuffer& fb, const CfgRows& rows, int cursor, int beat, ValueOf valueOf) {
+    const int scrollTop = listScrollTop(cursor, rows.n, kVisibleRows);
+    for (int v = 0; v < kVisibleRows && scrollTop + v < rows.n; ++v) {
         const int i = scrollTop + v;
         drawIconRow(fb, kRowTop + v * kRowH, rowFocus(i, cursor), rows[i].icon, rows[i].label,
                     {valueOf(rows[i]), palColor(Pal::INK_DIM)}, beat);
     }
-    drawScrollbar(fb, kRowTop, kVisibleRows * kRowH, n, scrollTop, kVisibleRows);
-}
-
-// The focus plate under a picker's row, and its cursor.
-void focusPlate(Framebuffer& fb, int plateY, int plateH, int cursorY) {
-    fb.fillRect(4, plateY, kActiveW - 8, plateH, palColor(Pal::TRACK));
-    drawRowCursor(fb, 8, cursorY, palColor(Pal::ACCENT));
-}
-
-// A picker row's standing, drawn as the word on its right and the colour of the row.
-// Something not earned yet is LOCKED, whatever else it is.
-enum class Standing : uint8_t { Open, Active, Locked };
-Standing standingOf(bool locked, bool active) {
-    return locked ? Standing::Locked : active ? Standing::Active : Standing::Open;
-}
-InkedText standingInk(Standing s, const char* text) {
-    return {text, palColor(s == Standing::Locked   ? Pal::INK_DIM
-                           : s == Standing::Active ? Pal::ACCENT
-                                                   : Pal::INK)};
-}
-InkedText standingTag(Standing s) {
-    return standingInk(s, s == Standing::Locked   ? "LOCKED"
-                          : s == Standing::Active ? "ACTIVE"
-                                                  : "");
-}
-
-// One choice of a mode picker: its name, and ACTIVE on the one in force.
-void choiceText(Framebuffer& fb, int y, const char* name, Standing standing) {
-    drawLabelValue(fb, 24, y, standingInk(standing, name), standingTag(standing), /*beat=*/0,
-                   Overflow::Clip);
-}
-
-constexpr int kChoicePitch = 24;
-template <typename NameOf>
-void choiceRows(Framebuffer& fb, int top, int n, int pick, int current, NameOf nameOf) {
-    for (int i = 0; i < n; ++i) {
-        const int y = top + i * kChoicePitch;
-        if (i == pick) focusPlate(fb, y - 2, 20, y + 4);
-        choiceText(fb, y + 4, nameOf(i), standingOf(false, i == current));
-    }
-}
-
-// The NO and YES under a question that cannot be taken back lightly. A refused YES is
-// struck through as well as dimmed, so the refusal reads without colour.
-void confirmRows(Framebuffer& fb, int pick, const char* yes, VerbState yesState) {
-    const char* const opts[2] = {"NO", yes};
-    for (int i = 0; i < 2; ++i) {
-        const int y = 126 + i * 20;
-        if (i == pick) focusPlate(fb, y - 2, 18, y + 3);
-        const bool off = i == 1 && yesState == VerbState::Unavailable;
-        drawText(fb, 24, y + 3, opts[i],
-                 palColor(off ? Pal::INK_DIM : i == 1 ? Pal::WARN : Pal::INK));
-        if (off) fb.fillRect(24, y + 6, textWidth(opts[i]), 1, palColor(Pal::INK_DIM));
-    }
-    drawHintBand(fb, "A TOGGLE  B CONFIRM  C BACK");
+    drawScrollbar(fb, kRowTop, kVisibleRows * kRowH, rows.n, scrollTop, kVisibleRows);
 }
 
 // A radio row's standing: OFF sits outside the group, and a row switched on is either on
@@ -135,11 +72,8 @@ void drawRadioMark(Framebuffer& fb, int x, int y, RadioRowState state, Rgb565 c)
 // `val` is what the operator set the row to; the mark is what the arbiter did with
 // it, and the two never restate each other.
 //
-// No row icon, unlike every other CFG list: the mark IS this screen's glyph and it
-// wants the gutter. The rows would otherwise draw one duplicate of the SYSTEM INFO
-// glyph and one 28px carousel sprite in a 20px slot that overruns its own label,
-// and the labels say more than either. A 20px radio-family set would earn the
-// column back.
+// No row icon, unlike every other CFG list: the mark IS this screen's glyph and it wants
+// the gutter.
 void radioRow(Framebuffer& fb, int y, const CfgRow& row, RowFocus focus,
               RadioRowState state, const char* val) {
     const bool on = state != RadioRowState::Off;
@@ -154,123 +88,10 @@ void radioRow(Framebuffer& fb, int y, const CfgRow& row, RowFocus focus,
 
 } // namespace
 
-const char* uiModeName(UiMode m) {
-    switch (m) {
-        case UiMode::IconsLabel: return "ICONS+LABEL";
-        case UiMode::IconsOnly: return "ICONS ONLY";
-        case UiMode::TextOnly: return "TEXT ONLY";
-    }
-    return "?";
-}
-
-int cfgRows(const CfgRow*& out) {
-    // Six rows = exactly kVisibleRows, so the release list never scrolls: anything
-    // that would be a seventh belongs in one of the two group screens below. The
-    // DEV reset row is appended only in dev builds (and is the one thing that does
-    // push the list into scrolling: a dev build, deliberately).
-    static const CfgRow kRows[] = {
-        {"SYSTEM INFO", &ASSET_ICON_CFG_SYSINFO, CfgScreen::SysInfo},
-        {"HACKERTAG", &ASSET_ICON_CFG_TAG, CfgScreen::HackerTag},
-        {"TITLE", &ASSET_ICON_CFG_TITLE, CfgScreen::Titles},
-        {"DEVICE", &ASSET_ICON_CFG_DEVICE, CfgScreen::Device},
-        {"RADIO", &ASSET_ICON_CFG_RADIO, CfgScreen::Radio},
-        {"UPDATES", &ASSET_ICON_CFG_UPDATE, CfgScreen::Update},
-        // SD RECHECK is not a row: it acts on the SD line it reports through, so it
-        // is the A press on System Info. PEDIA QR isn't one either: it's reached
-        // from PEDIA AP (turning the AP ON opens the QR to connect).
-#ifdef DEV_CFG_RESET_ROW
-        {"RESET TO HATCH", &ASSET_ICON_CFG, CfgScreen::ResetHatch},
-#endif
-    };
-    out = kRows;
-    return static_cast<int>(sizeof(kRows) / sizeof(kRows[0]));
-}
-
-int cfgGroupRows(CfgScreen group, const CfgRow*& out) {
-    // The device itself, rather than the world in it: how it presents, whether it is
-    // running at all, and the card in its slot. None of them is worth a top-level row.
-    static const CfgRow kDevice[] = {
-        {"UI MODE", &ASSET_ICON_CFG_UIMODE, CfgScreen::UiMode},
-        // CARE ALERTS beside it: the "!" marks are drawn on the same shelf UI MODE
-        // styles. It is a switch rather than a screen: B flips it in place (onCfgGroup).
-        {"CARE ALERTS", &ASSET_ICON_CFG_ALERTS, CfgScreen::CareAlerts},
-        {"BRIGHTNESS", &ASSET_ICON_CFG_BRIGHTNESS, CfgScreen::Brightness},
-        {"SOUND", &ASSET_ICON_CFG_SOUND, CfgScreen::Sound},
-        {"VOLUME", &ASSET_ICON_CFG_VOLUME, CfgScreen::Volume},
-        // THEME sits with them for the same reason BACKGROUND does (it is what the
-        // device LOOKS like), and above it, because it is the wider of the two: the
-        // background repaints one band of one screen, a theme repaints all of them.
-        {"THEME", &ASSET_ICON_CFG_THEME, CfgScreen::Theme},
-        // BACKGROUND belongs beside them and not on the top-level list: the release list
-        // is exactly six rows so it never scrolls, and this is a presentation setting
-        // like the two above it. What the device shows, not what it does. Its glyph
-        // is a framed scene, the place the pet stands rather than the panel it stands in.
-        {"BACKGROUND", &ASSET_ICON_CFG_BACKGROUND, CfgScreen::Background},
-        // TIPS: every one-time card the device has shown, to read again. Not a device
-        // setting, but the top-level list is held at six rows, and this is the group
-        // about how the device presents itself, which includes how it explains itself.
-        {"TIPS", &ASSET_ICON_CFG_TIPS, CfgScreen::Tips},
-        {"TRAVEL MODE", &ASSET_ICON_CFG_TRAVEL, CfgScreen::Travel},
-        // FORMAT SD is the group's other action, and last because it is the one row
-        // here that destroys something. It lives with the device rather than beside
-        // the SD line on System Info because a second action on that screen would be
-        // a second meaning for a button press there, and this one cannot be taken back.
-        {"FORMAT SD", &ASSET_ICON_CFG_FORMATSD, CfgScreen::FormatSd},
-    };
-    // The three radio TOGGLES, listed in the arbiter's own priority order, highest
-    // first, so "the one nearest the top wins" is a rule the reader can check
-    // against the screen instead of being told. PEDIA AP hosts, LINK transmits,
-    // AUDIT listens. LINK MODE is the consent to be heard; the Hacker face's LINK slot is
-    // the duel that consent enables.
-    // Each is still its own affirmative choice on its own screen:
-    // grouping them says they contend for one radio, not that switching one on
-    // switches another.
-    //
-    // A running update job outranks all three and is NOT here, because it is not a
-    // toggle: nothing about it is set in advance. drawCfgRadio draws it in above
-    // them for exactly as long as it holds the radio.
-    static const CfgRow kRadio[] = {
-        {"PEDIA AP", &ASSET_ICON_SYS_WIFI, CfgScreen::PediaAp},
-        {"LINK MODE", &ASSET_ICON_CREW, CfgScreen::Link},
-        {"AUDIT", &ASSET_ICON_CFG_SYSINFO, CfgScreen::Audit},
-    };
-    if (group == CfgScreen::Device) {
-        out = kDevice;
-        return static_cast<int>(sizeof(kDevice) / sizeof(kDevice[0]));
-    }
-    if (group == CfgScreen::Radio) {
-        out = kRadio;
-        return static_cast<int>(sizeof(kRadio) / sizeof(kRadio[0]));
-    }
-    out = nullptr;
-    return 0;
-}
-
-CfgScreen cfgParentGroup(CfgScreen s) {
-    for (CfgScreen group : {CfgScreen::Device, CfgScreen::Radio}) {
-        const CfgRow* rows = nullptr;
-        const int n = cfgGroupRows(group, rows);
-        for (int i = 0; i < n; ++i)
-            if (rows[i].target == s) return group;
-    }
-    // The screens with no row of their own, each opened from another.
-    switch (s) {
-        case CfgScreen::PediaQr: return CfgScreen::Radio;
-        case CfgScreen::HomeNet: return CfgScreen::Link;
-        // UPDATES is a plain L3 screen and no group, but backing out to it is what leaves
-        // the cursor on the row that opened the code.
-        case CfgScreen::UpdateQr: return CfgScreen::Update;
-        default: return s;
-    }
-}
-
 void drawCfgList(Framebuffer& fb, int cursor, const char* hackerTag,
                  const char* equippedTitle, RadioOwner radioOwner, int beat) {
     drawHeaderBand(fb, "CFG");
-    const CfgRow* rows = nullptr;
-    const int n = cfgRows(rows);
-
-    settingsList(fb, rows, n, cursor, beat, [&](const CfgRow& row) -> const char* {
+    settingsList(fb, cfgRows(), cursor, beat, [&](const CfgRow& row) -> const char* {
         switch (row.target) {
             case CfgScreen::HackerTag: return hackerTag;
             case CfgScreen::Titles: return equippedTitle;
@@ -303,102 +124,18 @@ const char* deviceRowValue(CfgScreen target, const CfgDeviceView& v, const char*
 
 void drawCfgDevice(Framebuffer& fb, const CfgDeviceView& v) {
     drawHeaderBand(fb, "DEVICE");
-    const CfgRow* rows = nullptr;
-    const int n = cfgGroupRows(CfgScreen::Device, rows);
+    const CfgRows rows = cfgGroupRows(CfgScreen::Device);
 
     char brightBuf[8];
     std::snprintf(brightBuf, sizeof(brightBuf), "%d%%", brightnessPercent(v.brightness));
     char volumeBuf[8];
     std::snprintf(volumeBuf, sizeof(volumeBuf), "%d%%", volumePercent(v.volume));
-    settingsList(fb, rows, n, v.cursor, v.beat, [&](const CfgRow& row) {
+    settingsList(fb, rows, v.cursor, v.beat, [&](const CfgRow& row) {
         return deviceRowValue(row.target, v, brightBuf, volumeBuf);
     });
     // The switch row flips where it stands, so its verb is not OPEN.
-    const bool onSwitch =
-        v.cursor >= 0 && v.cursor < n && rows[v.cursor].target == CfgScreen::CareAlerts;
+    const bool onSwitch = v.cursor == rows.indexOf(CfgScreen::CareAlerts);
     drawHintBand(fb, onSwitch ? "A NEXT  B SWITCH  C BACK" : "A NEXT  B OPEN  C BACK");
-}
-
-void drawThemePicker(Framebuffer& fb, int pick, int equipped, uint32_t unlockedMask) {
-    drawHeaderBand(fb, "THEME");
-    if (pick < 0 || pick >= kThemeCount) pick = 0;
-    // One line of copy, belonging to whichever row is FOCUSED: the same shape the
-    // BACKGROUND picker uses, and what makes walking the locked rows worth doing.
-    drawText(fb, kMargin, 30, kThemes[pick].earnedBy, palColor(Pal::INK_DIM));
-
-    // Taller rows than a settings list because each carries two lines: what the set is
-    // called, and what it looks like. Its own pitch and its own visible count, both
-    // named here rather than borrowed from layout.h, since neither is the grid's.
-    constexpr int kThemeRowH = 30;
-    constexpr int kThemeTop = 46;
-    constexpr int kThemeVisible = (kActiveH - kHintBandH - kThemeTop) / kThemeRowH;
-
-    const int scrollTop = listScrollTop(pick, kThemeCount, kThemeVisible);
-    for (int v = 0; v < kThemeVisible && scrollTop + v < kThemeCount; ++v) {
-        const int r = scrollTop + v;
-        const int y = kThemeTop + v * kThemeRowH;
-        const bool locked = (unlockedMask & (1u << r)) == 0;
-        if (r == pick) focusPlate(fb, y, kThemeRowH - 4, y + 4);
-        const Standing standing = standingOf(locked, r == equipped);
-        drawLabelValue(fb, 22, y + 3, standingInk(standing, kThemes[r].name),
-                       standingTag(standing), /*beat=*/0, Overflow::Clip);
-
-        // The set, painted in itself: its own paper as the plate, then the five values
-        // that decide what a screen looks like on top of it. Ink, the focus accent,
-        // and the calm/warn/hot ladder in its order. The plate is ruled in the LIVE
-        // theme's ink-dim so its edge reads even when the row being offered is the one
-        // already applied and its paper matches the screen it is drawn on.
-        constexpr Pal kSwatch[] = {Pal::INK, Pal::ACCENT, Pal::CALM, Pal::WARN, Pal::HOT};
-        constexpr int kSwatchW = 8, kSwatchGap = 2, kPad = 4;
-        constexpr int kSwatches = static_cast<int>(sizeof(kSwatch) / sizeof(kSwatch[0]));
-        constexpr int kPlateW =
-            kSwatches * kSwatchW + (kSwatches - 1) * kSwatchGap + 2 * kPad;
-        const int t = palThemeByName(kThemes[r].palette);
-        const int px = 22, py = y + 15;
-        fb.fillRect(px - 1, py - 1, kPlateW + 2, 12, palColor(Pal::INK_DIM));
-        fb.fillRect(px, py, kPlateW, 10, palColorIn(t, Pal::PAPER));
-        for (int i = 0; i < kSwatches; ++i)
-            fb.fillRect(px + kPad + i * (kSwatchW + kSwatchGap), py + 2, kSwatchW, 6,
-                        palColorIn(t, kSwatch[i]));
-        // A locked row is struck through its own swatches: a shape, not a shade, so a
-        // grayscale screenshot still says which sets are out of reach.
-        if (locked)
-            for (int x = px; x < px + kPlateW; x += 2)
-                fb.fillRect(x, py + 4, 1, 2, palColor(Pal::INK_DIM));
-    }
-
-    drawScrollbar(fb, kThemeTop, kThemeVisible * kThemeRowH, kThemeCount, scrollTop, kThemeVisible);
-    drawHintBand(fb, "A NEXT  B SET  C BACK");
-}
-
-void drawBackgrounds(Framebuffer& fb, int pick, uint32_t ownedMask, int equipped,
-                     int beat) {
-    drawHeaderBand(fb, "BACKGROUND");
-
-    // One line of copy, and it belongs to whichever row is FOCUSED, which is what lets
-    // the list carry a table's worth of rows without a hint per row, and what makes
-    // walking the locked ones worth doing. AUTO's line says what AUTO does; every other
-    // row's is its own `earnedBy`.
-    const char* why = "MATCHES YOUR PET";
-    if (pick > 0 && pick <= kBackgroundCount) why = kBackgrounds[pick - 1].earnedBy;
-    drawText(fb, kMargin, 30, why, palColor(Pal::INK_DIM));
-
-    const int rows = kBackgroundCount + 1;              // AUTO, then the table
-    const int scrollTop = listScrollTop(pick, rows, kVisibleRows);
-    for (int v = 0; v < kVisibleRows && scrollTop + v < rows; ++v) {
-        const int r = scrollTop + v;
-        const int y = 46 + v * 22;
-        const bool locked = r > 0 && (ownedMask & (1u << (r - 1))) == 0;
-        const bool isPick = r == pick;
-        const Standing standing = standingOf(locked, r == equipped);
-        if (isPick) focusPlate(fb, y - 2, 20, y + 4);
-        const char* name = r == 0 ? "AUTO" : kBackgrounds[r - 1].name;
-        drawLabelValue(fb, 24, y + 4, standingInk(standing, name), standingTag(standing), beat,
-                       scrollWhen(isPick));
-    }
-
-    drawScrollbar(fb, 44, kVisibleRows * 22, rows, scrollTop, kVisibleRows);
-    drawHintBand(fb, "A NEXT  B USE  C BACK");
 }
 
 void drawTravelConfirm(Framebuffer& fb, int pick) {
@@ -417,7 +154,7 @@ void drawTravelConfirm(Framebuffer& fb, int pick) {
     // repeated on the frame that follows (drawTravelSleeping).
     drawText(fb, kMargin, 104, "WAKE: HOLD B+C TOGETHER", palColor(Pal::ACCENT));
 
-    confirmRows(fb, pick, "YES, SLEEP", VerbState::Ready);
+    drawConfirmRows(fb, pick, "YES, SLEEP", VerbState::Ready);
 }
 
 void drawTravelSleeping(Framebuffer& fb) {
@@ -447,7 +184,7 @@ void drawSdFormatConfirm(Framebuffer& fb, int pick, const SdStatus& sd, SdCardUs
     // refused under it.
     if (blocked) drawText(fb, kMargin, 106, "WAIT: AN UPDATE IS RUNNING", palColor(Pal::ACCENT));
 
-    confirmRows(fb, pick, "YES, ERASE IT",
+    drawConfirmRows(fb, pick, "YES, ERASE IT",
                 blocked ? VerbState::Unavailable : VerbState::Ready);
 }
 
@@ -477,11 +214,46 @@ void drawSdFormatStatus(Framebuffer& fb, SdFormatState state, const SdStatus& sd
     drawHintBand(fb, "ANY BUTTON");
 }
 
+namespace {
+
+// What the operator set a RADIO row to, and what the arbiter did with it.
+struct RadioReading {
+    const char* val;
+    RadioRowState state;
+};
+RadioReading radioReading(CfgScreen target, const CfgRadioView& v) {
+    const auto reading = [](const char* val, bool on, bool live) {
+        return RadioReading{val, !on    ? RadioRowState::Off
+                                 : live ? RadioRowState::OnAir
+                                        : RadioRowState::Waiting};
+    };
+    const RadioOwner owner = v.owner;
+    switch (target) {
+        case CfgScreen::PediaAp:
+            return reading(v.apOn ? "ON" : "OFF", v.apOn, owner == RadioOwner::Ap);
+        case CfgScreen::Link:
+            return reading(v.link == LinkMode::On           ? "ON"
+                           : v.link == LinkMode::Responsive ? "RESPONSIVE"
+                                                            : "OFF",
+                           v.link != LinkMode::Off, owner == RadioOwner::Link);
+        // One row, two arbiter owners: the ladder's top rung runs as Capture and its lower
+        // one as Scan, and either of them means this row is the one holding the radio.
+        case CfgScreen::Audit:
+            return reading(v.audit == AuditMode::ScanCapture ? "SCAN+CAP"
+                           : v.audit == AuditMode::Scan      ? "SCAN"
+                                                             : "OFF",
+                           v.audit != AuditMode::Off,
+                           owner == RadioOwner::Scan || owner == RadioOwner::Capture);
+        default: return reading("OFF", false, false);
+    }
+}
+
+}  // namespace
+
 void drawCfgRadio(Framebuffer& fb, const CfgRadioView& v) {
     const RadioOwner owner = v.owner;
     drawHeaderBand(fb, "RADIO");
-    const CfgRow* rows = nullptr;
-    const int n = cfgGroupRows(CfgScreen::Radio, rows);
+    const CfgRows rows = cfgGroupRows(CfgScreen::Radio);
 
     // The line the group exists for. Several rows can be switched on at once while
     // exactly one of them is on the air, so the screen names that one in words
@@ -507,37 +279,9 @@ void drawCfgRadio(Framebuffer& fb, const CfgRadioView& v) {
         top += kRowH;
     }
 
-    for (int i = 0; i < n; ++i) {
-        const char* val = "OFF";
-        bool on = false;     // switched on by the operator
-        bool live = false;   // ...and granted the radio by the arbiter
-        switch (rows[i].target) {
-            case CfgScreen::PediaAp:
-                val = v.apOn ? "ON" : "OFF";
-                on = v.apOn;
-                live = owner == RadioOwner::Ap;
-                break;
-            case CfgScreen::Link:
-                val = v.link == LinkMode::On           ? "ON"
-                      : v.link == LinkMode::Responsive ? "RESPONSIVE"
-                                                       : "OFF";
-                on = v.link != LinkMode::Off;
-                live = owner == RadioOwner::Link;
-                break;
-            // One row, two arbiter owners: the ladder's top rung runs as Capture and
-            // its lower one as Scan, and either of them means this row is the one
-            // holding the radio.
-            case CfgScreen::Audit:
-                val = v.auditLevel >= 2 ? "SCAN+CAP" : v.auditLevel == 1 ? "SCAN" : "OFF";
-                on = v.auditLevel > 0;
-                live = owner == RadioOwner::Scan || owner == RadioOwner::Capture;
-                break;
-            default: break;
-        }
-        const RadioRowState state = !on    ? RadioRowState::Off
-                                    : live ? RadioRowState::OnAir
-                                           : RadioRowState::Waiting;
-        radioRow(fb, top + i * kRowH, rows[i], rowFocus(i, v.cursor), state, val);
+    for (int i = 0; i < rows.n; ++i) {
+        const RadioReading r = radioReading(rows[i].target, v);
+        radioRow(fb, top + i * kRowH, rows[i], rowFocus(i, v.cursor), r.state, r.val);
     }
 
     // What the indent and the two marks mean. An operator who switched two rows on
@@ -633,7 +377,8 @@ void drawSysInfo(Framebuffer& fb, const SysInfoView& v) {
     // resting screen.
     if (v.holdFrac > 0.0f) {
         constexpr int kPlateTop = 158;
-        fb.fillRect(0, kPlateTop, kActiveW, kActiveH - kHintBandH - kPlateTop, palColor(Pal::PAPER));
+        fb.fillRect(0, kPlateTop, kActiveW, kActiveH - kHintBandH - kPlateTop,
+                    palColor(Pal::PAPER));
         drawText(fb, kMargin, 168, "...", palColor(Pal::HOT));
         drawProgressBar(fb, {kMargin, 180, kActiveW - 2 * kMargin, 10}, v.holdFrac,
                         palColor(Pal::HOT));
@@ -678,164 +423,6 @@ void drawHackerTag(Framebuffer& fb, const char* tag, int caret) {
     // reads that back rather than a caveat printed above it.
     drawHintBand(fb, caret >= n ? "A CYCLE  B SAVE  C DELETE"
                                : "A CYCLE  B NEXT  C DELETE");
-}
-
-void drawUiModeToggle(Framebuffer& fb, int pick, UiMode current) {
-    drawHeaderBand(fb, "UI MODE");
-    static constexpr UiMode kModes[] = {UiMode::IconsLabel, UiMode::IconsOnly, UiMode::TextOnly};
-    int active = -1;
-    for (int i = 0; i < 3; ++i)
-        if (kModes[i] == current) active = i;
-    choiceRows(fb, 40, 3, pick, active, [](int i) { return uiModeName(kModes[i]); });
-    drawHintBand(fb, "A CYCLE  B SET  C BACK");
-}
-
-namespace {
-
-void drawLevelPicker(Framebuffer& fb, const char* title, int pick, int current,
-                     int levels, int percent) {
-    drawHeaderBand(fb, title);
-    if (pick < 0) pick = 0;
-    if (pick >= levels) pick = levels - 1;
-
-    const int barW = 20, gap = 6, maxH = 90;
-    const int gridW = levels * barW + (levels - 1) * gap;
-    const int x0 = (kActiveW - gridW) / 2;
-    const int baseY = 130;
-    for (int i = 0; i < levels; ++i) {
-        const int bx = x0 + i * (barW + gap);
-        const int h = maxH * (i + 1) / levels;
-        const int by = baseY - h;
-        // Empty track behind every bar (so the step ladder is visible even unfilled).
-        fb.fillRect(bx, baseY - maxH, barW, maxH, palColor(Pal::TRACK));
-        if (i <= pick)
-            fb.fillRect(bx, by, barW, h,
-                        i == pick ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
-        if (i == current)
-            fb.fillRect(bx, baseY + 3, barW, 3, palColor(Pal::INK));
-    }
-
-    char pct[12];
-    std::snprintf(pct, sizeof(pct), "%d%%", percent);
-    drawTextCentered(fb, 30, pct, palColor(Pal::INK));
-    drawHintBand(fb, "A LEVEL  B SET  C BACK");
-}
-
-} // namespace
-
-void drawBrightness(Framebuffer& fb, int pick, int current) {
-    drawLevelPicker(fb, "BRIGHTNESS", pick, current, kBrightnessLevels,
-                    brightnessPercent(pick));
-}
-
-void drawVolume(Framebuffer& fb, int pick, int current) {
-    drawLevelPicker(fb, "VOLUME", pick, current, kVolumeLevels, volumePercent(pick));
-}
-
-void drawSoundMode(Framebuffer& fb, int pick, SoundMode current) {
-    drawHeaderBand(fb, "SOUND");
-    if (pick < 0 || pick >= kSoundModeCount) pick = 0;
-    static const char* const kWhat[kSoundModeCount] = {
-        "CLICKS, JINGLES, ALERTS.",
-        "LOCKOUT + FAILING ONLY.",
-        "SILENT. NO ALERTS EITHER.",
-    };
-    drawText(fb, kMargin, 30, kWhat[pick], palColor(Pal::INK_DIM));
-    choiceRows(fb, 52, kSoundModeCount, pick, static_cast<int>(current),
-               [](int i) { return soundModeName(static_cast<SoundMode>(i)); });
-    drawHintBand(fb, "A CYCLE  B SET  C BACK");
-}
-
-void drawTitles(Framebuffer& fb, int focusSector, uint32_t unlockedMask,
-                int equippedSector, int beat) {
-    drawHeaderBand(fb, "TITLE");
-    drawText(fb, kMargin, 30, "EARNED BY CLEARING ZONES.", palColor(Pal::INK_DIM));
-
-    // Row 0 is NONE (sector -1); rows 1..kExplSectors are each sector's Title.
-    // A locked Title is greyed + tagged LOCKED (and is not a valid focus/equip);
-    // the equipped one is tagged ACTIVE. The row cursor marks the current focus.
-    for (int r = 0; r <= kExplSectors; ++r) {
-        const int sector = r - 1;                    // -1 = NONE
-        const int y = 52 + r * 22;
-        const bool locked = sector >= 0 && (unlockedMask & (1u << sector)) == 0;
-        const bool focus = sector == focusSector;
-        const Standing standing = standingOf(locked, sector == equippedSector);
-        if (focus) focusPlate(fb, y - 2, 20, y + 4);
-        const char* name = sector < 0 ? "NONE" : sectorTitle(sector);
-        drawLabelValue(fb, 24, y + 4, standingInk(standing, name), standingTag(standing), beat,
-                       scrollWhen(focus));
-    }
-    drawHintBand(fb, "A NEXT  B EQUIP  C BACK");
-}
-
-namespace {
-
-// A ladder of modes: each rung a name and what it costs or does, the live one ACTIVE.
-struct Rung {
-    const char* name;
-    const char* hint;
-};
-void drawLadder(Framebuffer& fb, const Rung (&rungs)[3], int pick, int current) {
-    for (int i = 0; i < 3; ++i) {
-        const int y = 74 + i * 28;
-        if (i == pick) focusPlate(fb, y - 2, 26, y + 4);
-        choiceText(fb, y, rungs[i].name, standingOf(false, i == current));
-        drawText(fb, 24, y + 12, rungs[i].hint, palColor(Pal::INK_DIM));
-    }
-    drawHintBand(fb, "A CYCLE  B SET  C BACK");
-}
-
-}  // namespace
-
-void drawAuditMode(Framebuffer& fb, int pick, int current) {
-    drawHeaderBand(fb, "AUDIT");
-
-    // Each step of the escalating ladder spells out
-    // what it does + its battery cost, so raising it is an informed, affirmative
-    // choice. PASSIVE only (no deauth/injection); the top step writes to SD.
-    drawText(fb, kMargin, 30, "MORE = MORE BATTERY.", palColor(Pal::INK_DIM));
-    drawText(fb, kMargin, 42, "PASSIVE / AUTHORIZED USE.", palColor(Pal::WARN));
-
-    static const Rung kRungs[3] = {{"OFF", "RADIO IDLE"},
-                                   {"SCAN", "HEAR NETS, +RANK"},
-                                   {"SCAN + CAPTURE", "+ HANDSHAKE -> PCAP"}};
-    drawLadder(fb, kRungs, pick, current);
-}
-
-void drawApToggle(Framebuffer& fb, int pick, OnOff current) {
-    drawHeaderBand(fb, "PEDIA AP");
-
-    // The 'Pedia local Access Point: hosts a small Wi-Fi network + web page (no
-    // internet). Naming the SSID + URL here is the whole affordance: connect,
-    // then browse. The SSID is a device value (config.h), so kept generic here.
-    drawText(fb, kMargin, 30, "HOSTS A LOCAL WI-FI + PAGE.", palColor(Pal::INK_DIM));
-    drawText(fb, kMargin, 42, "JOIN 'MALWARIUM' NETWORK.", palColor(Pal::INK_DIM));
-    drawText(fb, kMargin, 54, "ON SHOWS A QR TO CONNECT.", palColor(Pal::ACCENT));
-
-    choiceRows(fb, 80, 2, pick, static_cast<int>(current),
-               [](int i) { return i == 1 ? "ON" : "OFF"; });
-    drawHintBand(fb, "A TOGGLE  B SET  C BACK");
-}
-
-void drawLinkMode(Framebuffer& fb, int pick, int current, const LinkNotes& notes) {
-    drawHeaderBand(fb, "LINK MODE");
-    drawText(fb, kMargin, 30, "ON AIR, IT BROADCASTS", palColor(Pal::WARN));
-    drawText(fb, kMargin, 42, "YOUR TAG, PET AND CREW.", palColor(Pal::WARN));
-    const Rung rungs[3] = {{"OFF", "RADIO IDLE"},
-                           {"RESPONSIVE",
-                            "WAKES FOR HOME NET FLAGS"},
-                           {"ON", "ALWAYS. COSTS BATTERY"}};
-    drawLadder(fb, rungs, pick, current);
-    // What RESPONSIVE guards, and the way to choose it: B here, or on RESPONSIVE with none.
-    const int y = 162;
-    if (pick == kLinkHomeRow) focusPlate(fb, y - 4, 18, y);
-    const bool set = notes.homeNet[0] != '\0';
-    drawLabelValue(fb, 24, y, {"HOME NET", palColor(Pal::INK)},
-                   {set ? notes.homeNet : "PICK ONE",
-                    palColor(set ? Pal::INK_DIM : Pal::WARN)}, notes.beat,
-                   scrollWhen(pick == kLinkHomeRow));
-    if (notes.peersOnly)
-        drawText(fb, kMargin, 184, "SCAN OFF: MEETS ON PEERS", palColor(Pal::WARN));
 }
 
 // What each scope loses, then what else it does, in that order: the loss is the decision

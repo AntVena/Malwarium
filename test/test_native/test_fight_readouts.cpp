@@ -12,19 +12,6 @@
 
 namespace {
 
-// Whether `words` stand on the row at `y`.
-bool onRow(const Framebuffer& fb, const std::string& words, Pal ink, int y) {
-    int at = -1;
-    return finds(fb, words.c_str(), palColor(ink), nullptr, &at) && at == y;
-}
-
-// Whether two pieces of text share a row.
-bool beside(const Framebuffer& fb, const std::string& a, Pal inkA, const std::string& b,
-            Pal inkB) {
-    int y = -1;
-    return finds(fb, a.c_str(), palColor(inkA), nullptr, &y) && onRow(fb, b, inkB, y);
-}
-
 // A bout the local pet comes to already hurt.
 Combat limping(const Bout& b, int health) {
     Combat c;

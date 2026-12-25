@@ -118,10 +118,7 @@ void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout&
     for (int i = 0; i < kMaxMoveSlots; ++i) {
         const int y = top + i * rowH;
         const bool unlockedSlot = i < unlocked;
-        if (unlockedSlot && i == v.cursor) {
-            fb.fillRect(4, y - 7, kActiveW - 8, rowH - 4, palColor(Pal::TRACK));
-            drawRowCursor(fb, 8, y - 3, palColor(Pal::ACCENT));
-        }
+        if (unlockedSlot && i == v.cursor) drawFocusPlate(fb, y - 7, rowH - 4, y - 3);
         char slotLbl[4];
         std::snprintf(slotLbl, sizeof(slotLbl), "%d", i + 1);
         drawText(fb, kSlotLabelX, y, slotLbl, palColor(Pal::INK_DIM));
@@ -344,10 +341,7 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
     for (int slot = 0; slot < visibleRows && scrollTop + slot < rows; ++slot) {
         const int i = scrollTop + slot;
         const int y = rowTop + slot * rowH;
-        if (i == v.pick) {
-            fb.fillRect(4, y - 1, kActiveW - 8, rowH - 2, palColor(Pal::TRACK));
-            drawRowCursor(fb, 8, y + 5, palColor(Pal::ACCENT));
-        }
+        if (i == v.pick) drawFocusPlate(fb, y - 1, rowH - 2, y + 5);
         const RowFocus focus = rowFocus(i, v.pick);
         if (i == 0) drawRemoveRow(fb, reg, load, v, y, focus);
         else drawMovePickerRow(fb, reg, *owned[i - 1], load, v, y, focus);

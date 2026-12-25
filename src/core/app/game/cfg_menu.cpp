@@ -5,6 +5,7 @@
 #include "core/app/operator.h"
 #include "core/app/settings.h"
 #include "core/content/content_backgrounds.h"
+#include "core/ui/cfg_rows.h"
 #include "core/ui/cfg_screen.h"
 #include "core/ui/layout.h"
 
@@ -13,15 +14,13 @@ namespace mal {
 // --- L2: the CFG list ---------------------------------------------------------
 
 void CfgMenu::stepList(const CfgHost&, int dir) {
-    const CfgRow* rows = nullptr;
-    row_ = stepRow(row_, cfgRows(rows), dir);
+    row_ = stepRow(row_, cfgRows().n, dir);
 }
 
 void CfgMenu::onButton(CfgHost& host, const ButtonEvent& ev) {
-    const CfgRow* rows = nullptr;
-    const int n = cfgRows(rows);
+    const CfgRows rows = cfgRows();
     if (ev.button == Button::A) {
-        row_ = stepRow(row_, n, +1);
+        row_ = stepRow(row_, rows.n, +1);
     } else if (ev.button == Button::B) {
         const CfgScreen target = rows[row_].target;
         if (target == CfgScreen::ResetHatch) {
@@ -74,29 +73,24 @@ void CfgMenu::leavePage(CfgHost& host) {
     const CfgScreen parent = cfgParentGroup(page_);
     if (parent == page_) { host.closeDetail(); return; }
     // The group's cursor lands on the row just left, so a return trip resumes there.
-    const CfgRow* rows = nullptr;
-    const int n = cfgGroupRows(parent, rows);
-    for (int i = 0; i < n; ++i)
-        if (rows[i].target == page_) { groupRow_ = i; break; }
+    if (const int row = cfgGroupRows(parent).indexOf(page_); row >= 0) groupRow_ = row;
     page_ = parent;
     host.disarmHoldB();
     host.markDirty();
 }
 
 void CfgMenu::stepGroup(int dir) {
-    const CfgRow* rows = nullptr;
-    groupRow_ = stepRow(groupRow_, cfgGroupRows(page_, rows), dir);
+    groupRow_ = stepRow(groupRow_, cfgGroupRows(page_).n, dir);
 }
 
 // A group page (DEVICE / RADIO): a row list one level in. A switch flips where it
 // stands; every other row opens its own page.
 void CfgMenu::onGroup(CfgHost& host, const ButtonEvent& ev) {
-    const CfgRow* rows = nullptr;
-    const int n = cfgGroupRows(page_, rows);
-    if (n <= 0) { leavePage(host); return; }
-    if (groupRow_ >= n) groupRow_ = 0;
+    const CfgRows rows = cfgGroupRows(page_);
+    if (rows.n <= 0) { leavePage(host); return; }
+    if (groupRow_ >= rows.n) groupRow_ = 0;
     if (ev.button == Button::A) {
-        groupRow_ = stepRow(groupRow_, n, +1);
+        groupRow_ = stepRow(groupRow_, rows.n, +1);
     } else if (ev.button == Button::B) {
         if (rows[groupRow_].target == CfgScreen::CareAlerts)
             settings_.flipCareAlerts(host);
