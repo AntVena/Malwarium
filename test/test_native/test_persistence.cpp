@@ -1329,6 +1329,7 @@ void test_arch_sell_reimages_an_active_twin_back_to_its_script() {
     const int lvl = g.petRecord().level;
     CHECK(lvl >= 1);
     g.model().setCareMistakes(3);
+    g.livePet().moves.equip(0, "mbr_wipe");       // a Daemon's move, which a Script cannot hold
     g.stockRack("extorgi");
     enterArchSale(g, "extorgi");
     g.onButton(press(Button::A));
@@ -1338,6 +1339,7 @@ void test_arch_sell_reimages_an_active_twin_back_to_its_script() {
 
     CHECK(g.pet() && std::strcmp(g.pet()->id, "barkmail") == 0);
     CHECK(g.model().careMistakes() == 0);
+    CHECK(std::strcmp(g.petRecord().moves.equipped(0), "payload_drop") == 0);
     CHECK(g.petRecord().level == lvl);
     CHECK(g.petRecord().moves.equipped(MoveLoadout::slotsForStage(Stage::Script)) == nullptr);
     CHECK(g.slotKind(MoveLoadout::slotsForStage(Stage::Script)) == Game::SlotKind::Unset);
@@ -1356,6 +1358,7 @@ void test_arch_reimage_sends_a_diverted_daemon_home() {
     archConfirmAction(g);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "rootgrub") == 0);
     CHECK(std::strcmp(g.pet()->line, "worm") == 0);
+    CHECK(g.petRecord().moves.owns("mass_mailer") && !g.petRecord().moves.owns("logic_bomb"));
 }
 
 // Laying an egg used to LOCK YOU IN: line-select disabled C because "an empty save has no

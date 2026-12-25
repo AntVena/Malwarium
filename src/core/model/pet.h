@@ -29,7 +29,7 @@ class ContentRegistry;
 struct SaveArmedPet;
 struct SaveStoredPet;
 
-// A move slot's stamped kind: Unset until Game::stampSlotKinds first fills it, then
+// A move slot's stamped kind: Unset until Pet::settleSlots first fills it, then
 // locked for the pet's life.
 enum class SlotKind : uint8_t { Unset, Attack, Defend };
 
@@ -37,15 +37,15 @@ enum class SlotKind : uint8_t { Unset, Attack, Defend };
 // pet's, and only an Eject-USB or a new egg removes it.
 struct UsbPatch {
     // Bad-USB and Signed-USB write the same field, so the most recent one fires. Read
-    // through Game::effectiveCareBranch wherever the care budget would pick a branch, and
+    // through Pet::pathBranch wherever the care budget would pick a branch, and
     // consumed at the evolution it steers (completeEvolution).
     BranchOverride branch = BranchOverride::None;
     // Sandbox/Hypervisor-USB: 1 = none; 2 or 4 stretches this stage's evolution dwell
-    // (evolveDwellMs) and multiplies every XP award (xpWorth) by that much. Armable at
+    // (stageDwellMs) and multiplies every XP award (xpWorth) by that much. Armable at
     // Process only and spent at the evolution it stretched. While above 1 the port is
     // full and no USB item is usable (Game::usbPortGate).
     int soakFactor = 1;
-    // Halt-USB: evolveEligible() is false while it is in. Never consumed at a boundary,
+    // Halt-USB: hasNextStage() is false while it is in. Never consumed at a boundary,
     // because none arrives while it holds.
     bool hold = false;
 };
@@ -176,6 +176,35 @@ struct Pet {
     bool shedLevel(int stat);
     // Move an earned point between two stats; the level and XP stand.
     bool movePoint(int from, int to);
+
+    // --- Growing up (pet_growth.cpp) -------------------------------------------
+    // The branch the next branching evolution takes: what care has earned, unless a Bad-USB
+    // or Signed-USB is in the port. A Dying pet is Dying whatever is plugged in.
+    CareBranch pathBranch() const;
+    // What this pet becomes next, or nullptr at the end of its chain.
+    const CreatureDef* successor(const ContentRegistry& reg) const;
+    // The Trojan that can cut in on that evolution, or nullptr when none does.
+    const CreatureDef* trojanDivert(const ContentRegistry& reg) const;
+    // How long the current stage lasts, an armed soak included.
+    uint32_t stageDwellMs() const;
+    // Is there a boundary ahead? An egg's is its hatch. A Halt-USB leaves none.
+    bool hasNextStage(const ContentRegistry& reg) const;
+    uint32_t nextStageInMs(const ContentRegistry& reg, uint32_t nowMs) const;   // 0 = due, or none
+    bool readyToEvolve(const ContentRegistry& reg, uint32_t nowMs) const;
+
+    // The kind of move slot `slot` holds. An unstamped or missing slot reads as Attack.
+    MoveDef::Kind slotTakes(int slot) const {
+        const bool defend = slot >= 0 && slot < kMaxMoveSlots &&
+                            slotKinds[slot] == SlotKind::Defend;
+        return defend ? MoveDef::Kind::Defend : MoveDef::Kind::Attack;
+    }
+    // Every install ends here. Stamps each slot the stage opens with the creature's kind for
+    // it, once and for good, so whoever the pet is when a slot opens decides it. Then puts
+    // back any move its slot does not take, and fills what is empty from the moves the pet
+    // knows, in roster order, so no slot idles on the innate while something could sit there.
+    void settleSlots(const ContentRegistry& reg);
+    // Start over on this creature's line: its opening moves, and slots typed afresh.
+    void learnLine(const ContentRegistry& reg);
 
     void noteDepth(int zone, int depth) {
         if (depth > bestDepth[zone]) bestDepth[zone] = depth;

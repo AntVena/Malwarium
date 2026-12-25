@@ -1,4 +1,4 @@
-// content_evolution.cpp: egg lines + evolution routing (EggLineDef/DaemonPoolDef).
+// content_evolution.cpp: the egg lines (EggLineDef).
 //
 // One content table (see content_tables.h). Edit rows here; the registry picks
 // them up unchanged via embedded_content.cpp.
@@ -39,17 +39,5 @@ const EggLineDef kEggLines[] = {
     {"metamorphic", "Metamorphic", "polystaria", HatchGame::Chroma, ach::kHashCollision},
 };
 const int kEggLinesCount = sizeof(kEggLines) / sizeof(kEggLines[0]);
-
-// Script->Daemon weighted pools, per care-branch. This is the one routing decision a
-// creature row cannot express on its own: a pool can hold several Daemons and draw
-// between them by weight, where CreatureDef only has room for one Good and one Bad.
-// A Script with no pool here falls through to its own evolvesToGoodId/BadId, which is
-// what every chain but Malbear's does. Consumed by Game::evolutionTargetId.
-const DaemonPoolDef kDaemonPools[] = {
-    // Malbear (Script) -> Daemon. Single-entry pools today.
-    {"malbear", /*badBranch=*/false, {{"bruinforce", 1}}, 1},
-    {"malbear", /*badBranch=*/true, {{"berserkernel", 1}}, 1},
-};
-const int kDaemonPoolsCount = sizeof(kDaemonPools) / sizeof(kDaemonPools[0]);
 
 }  // namespace mal

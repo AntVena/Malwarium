@@ -9,7 +9,6 @@
 
 #include "core/app/game/screen_host.h"
 #include "core/device/platform.h"
-#include "core/model/pet_model.h"   // CareBranch
 
 namespace mal {
 
@@ -19,7 +18,6 @@ struct CreatureDef;
 // What the modal needs from the game. Game implements it; a test can too.
 class EvolveHost : public virtual ScreenHost {
 public:
-    virtual CareBranch effectiveCareBranch() const = 0;   // the path the errors put it on
     virtual void completeEvolution(const CreatureDef* to) = 0;
 
 protected:

@@ -411,7 +411,7 @@ void codec(IO& io, D& d) {
     io.u8(op.itemTabsUnlocked);
     io.u8(op.bulkOpenUnlocked);
     // v24: the per-slot Attack/Defend typing. Unset slots are re-derived on load
-    // (Game::stampSlotKinds).
+    // (Pet::settleSlots).
     io.row(a.slotKinds, u8);
     // v25: the 'Pedia reveal state. The u32 achievements mask is superseded by the v40
     // bitset; Game::applySave reads it only when that is absent.

@@ -31,13 +31,13 @@ void vitalsRow(Framebuffer& fb, int y, const char* label, const GaugeReading& r,
     drawText(fb, kNumX, y + 2, num, nc);
 }
 
-// Care mistakes, labelled ERRORS, with the path they currently lead to spelled out
-// beside the pips: the pips show how many, and what a first-time player cannot read off
-// them is what the divider means. The word is the channel; its colour only grades it.
-void drawCareRow(Framebuffer& fb, int y, const PetModel& m, PulsePhase pulse) {
+// Care mistakes, labelled ERRORS, with the path the pet is on spelled out beside the pips
+// (Pet::pathBranch, so a USB that overrules the errors shows). The pips say how many; the
+// word says what their divider means. The word is the channel; its colour only grades it.
+void drawCareRow(Framebuffer& fb, int y, const Pet& pet, PulsePhase pulse) {
     drawText(fb, kMargin, y, "ERRORS", palColor(Pal::INK));
-    drawCarePips(fb, kGaugeX, y - 2, m.careMistakes(), pulse);
-    const CareBranch branch = m.careBranch();
+    drawCarePips(fb, kGaugeX, y - 2, pet.model.careMistakes(), pulse);
+    const CareBranch branch = pet.pathBranch();
     const char* path = branch == CareBranch::Dying ? "DYING"
                      : branch == CareBranch::Bad   ? "BAD"
                                                    : "GOOD";
@@ -119,7 +119,7 @@ void VitalsPage::draw(Framebuffer& fb, const StatSources& s, StatPager pager, in
               beat);
     vitalsRow(fb, 126, "HAPPY", {m.happiness(), m.happyZone(), GaugeInk::Zone, pulse}, beat);
 
-    drawCareRow(fb, 150, m, pulse);
+    drawCareRow(fb, 150, s.pet, pulse);
     drawEvolveRow(fb, 170, s);
     // The board has no real-time clock, so every timer and every drain on this page
     // runs only while the device is on. A player expecting a pet that lives through the

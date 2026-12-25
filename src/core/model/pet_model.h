@@ -15,7 +15,7 @@ enum class CareBranch { Good, Bad, Dying };
 
 // Which way a plugged-in branch-override USB (Signed-USB / Bad-USB) points the pet's next
 // BRANCHING evolution, ignoring the care budget CareBranch above would have read
-// (Game::effectiveCareBranch). ONE slot: arming either replaces whatever was in it, so the
+// (Pet::pathBranch). ONE slot: arming either replaces whatever was in it, so the
 // most recently plugged in is the one that fires. `None` is the ordinary state and the
 // value a save written before the pair existed comes back as, so the wire numbers are
 // pinned rather than positional. It lives beside CareBranch because it only overrides

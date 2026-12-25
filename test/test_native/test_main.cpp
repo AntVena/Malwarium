@@ -803,6 +803,21 @@ int g_failures = 0;
     RUN(test_operator_saves_what_an_older_build_reads) \
     RUN(test_operator_flag_locks_hold_and_lapse) \
     RUN(test_operator_records_only_what_is_new) \
+    RUN(test_pet_path_and_successor) \
+    RUN(test_pet_wait_for_the_next_stage) \
+    RUN(test_pet_slots_settle) \
+    RUN(test_stat_path_reads_the_usb_port) \
+    RUN(test_ambig_usb_forces_the_divert_once) \
+    RUN(test_evolution_keeps_the_kit_and_is_saved) \
+    RUN(test_hatching_starts_a_process) \
+    RUN(test_returning_pets_settle_their_slots) \
+    RUN(test_eggs_hatch_across_their_line) \
+    RUN(test_each_line_briefs_its_own_board) \
+    RUN(test_lockout_costs_and_record) \
+    RUN(test_paying_off_a_lockout) \
+    RUN(test_the_death_screen_is_final) \
+    RUN(test_a_new_egg_ends_every_run) \
+    RUN(test_cracking_early_ends_the_egg_clock) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
@@ -1118,7 +1133,6 @@ int g_failures = 0;
     RUN(test_wild_malbeast_roster_variants)       \
     RUN(test_wild_and_roster_names_disjoint)      \
     /* Branching creature system scaffold */ \
-    RUN(test_evolution_routing_tables)            \
     RUN(test_hatch_pool_ransomware)               \
     RUN(test_canine_line_evolution_branch)        \
     RUN(test_pingcub_rejoins_the_bear_line)       \

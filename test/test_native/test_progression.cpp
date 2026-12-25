@@ -1259,7 +1259,7 @@ void test_move_pool_per_slot_fallback() {
 }
 
 // Type-lock: each move slot is permanently typed Attack/Defend (stamped by
-// Game::stampSlotKinds from CreatureDef::slotKinds); ownedMoveList (exactly what
+// Pet::settleSlots from CreatureDef::slotKinds); ownedMoveList (exactly what
 // onMovePicker/drawMovePicker read) is filtered to that kind, so a mismatched
 // move is structurally UNREACHABLE through the UI (not merely dimmed), while a
 // matching one equips normally. Malbear's seed stamps slot0/1 Attack and slot2
@@ -1310,7 +1310,7 @@ void test_move_slot_type_lock() {
 }
 
 // A creature's declared seed for one slot, as Game::SlotKind: what
-// Game::stampSlotKinds is expected to copy onto the pet when that slot unlocks.
+// Pet::settleSlots is expected to copy onto the pet when that slot unlocks.
 static Game::SlotKind seedKind(const ContentRegistry& r, const char* id, int slot) {
     const CreatureDef* c = r.creature(id);
     CHECK(c != nullptr);

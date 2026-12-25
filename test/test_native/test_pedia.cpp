@@ -141,29 +141,6 @@ void test_wild_and_roster_names_disjoint() {
                     CHECK(std::strcmp(round.name, c->displayName) != 0);
 }
 
-// Evolution routing: a Script->Daemon weighted pool is the one hop that is NOT on
-// the creature row, so it is the one the registry has to answer for. A Script with a
-// pool draws from it per care-branch; everything else (linear hops, care branches
-// without a pool, termini) reads its own row, which is what the chain tests walk.
-void test_evolution_routing_tables() {
-    ContentRegistry r = ContentRegistry::embedded();
-    // Script->Daemon: the care-branch selects the pool; single entry today.
-    const DaemonPoolDef* good = r.daemonPool("malbear", CreatureBranch::Good);
-    const DaemonPoolDef* bad = r.daemonPool("malbear", CreatureBranch::Bad);
-    CHECK(good && good->count == 1 &&
-          std::strcmp(good->entries[0].daemonId, "bruinforce") == 0);
-    CHECK(bad && bad->count == 1 &&
-          std::strcmp(bad->entries[0].daemonId, "berserkernel") == 0);
-    // A pooled Script's row must still agree with its pool: the row is what the
-    // registry falls back to, so a disagreement would be a silent routing change.
-    const CreatureDef* malbear = r.creature("malbear");
-    CHECK(malbear && std::strcmp(malbear->evolvesToGoodId, "bruinforce") == 0);
-    CHECK(malbear && std::strcmp(malbear->evolvesToBadId, "berserkernel") == 0);
-    // No pool for anything else: the row is the whole answer.
-    CHECK(r.daemonPool("paypup", CreatureBranch::Good) == nullptr);
-    CHECK(r.daemonPool("barkmail", CreatureBranch::Good) == nullptr);
-}
-
 // BOND from meals: a meal the pet had room for adds kBondFoodBp, and one it did not
 // adds nothing, so stuffing a full pet cannot farm it.
 void test_bond_from_meals() {

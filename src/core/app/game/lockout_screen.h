@@ -2,7 +2,7 @@
 // raises.
 //
 // The screen holds which of the two paths has the focus, and nothing else: the deadline,
-// the price and what resolves the crisis are the game's (game_lifecycle.cpp), reached
+// the price and what resolves the crisis are the game's (game_crisis.cpp), reached
 // through LockoutHost. A goes between the paths, B takes the focused one, and C does
 // nothing because a crisis can't be cancelled.
 #pragma once

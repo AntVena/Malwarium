@@ -44,10 +44,6 @@ public:
         count = kChainStepsCount;
         return kChainSteps;
     }
-    const DaemonPoolDef* daemonPools(int& count) const override {
-        count = kDaemonPoolsCount;
-        return kDaemonPools;
-    }
 };
 
 class EmbeddedAssets : public AssetSource {

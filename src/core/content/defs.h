@@ -115,7 +115,7 @@ struct CreatureDef {
     const char* hint = nullptr;
     const char* context = nullptr;
     // Per-slot Attack/Defend typing: each of THIS creature's kMaxMoveSlots slots is locked
-    // to one MoveKind. Game::stampSlotKinds() reads slotKinds[i] the instant slot i first
+    // to one MoveKind. Pet::settleSlots() reads slotKinds[i] the instant slot i first
     // unlocks for a pet and never rewrites it, so whichever creature occupies the evolution
     // path at that moment decides the slot for the rest of the raise: evolving Good vs Bad
     // at the Daemon hop can leave slot 3 typed differently per branch. The type-agnostic
@@ -239,7 +239,7 @@ struct CreatureLine {
 };
 
 // Which minigame an egg line's hatch runs. One entry per interaction shape; the
-// applier is Game::startHatchGame (game_lifecycle.cpp), which is the map of every
+// applier is Game::startHatchGame (game_hatch.cpp), which is the map of every
 // route out of layEgg(). A line that wants a new shape adds a kind here plus one
 // case there, never an `if (lineId == "...")` at a call site.
 enum class HatchGame : uint8_t {
@@ -265,30 +265,6 @@ struct EggLineDef {
     // line-select until its row's achievement is held, so "this line is earned" is
     // something the row states rather than something the engine knows about its id.
     const char* gatedBy = nullptr;
-};
-
-// Evolution routing ----------------------------------
-// Where a creature evolves to is on its own row (CreatureDef::evolvesToId for a
-// linear hop, evolvesToGoodId/BadId for a care branch, evolvesToTrojanId for the
-// cross-line divert). The one shape a row cannot express is a draw between SEVERAL
-// Daemons on one branch, which is what the pool below adds.
-
-// One weighted candidate in a Daemon draw.
-struct DaemonPoolWeight {
-    const char* daemonId;
-    int weight;                                // relative draw weight (>=1)
-};
-inline constexpr int kMaxDaemonPoolEntries = 4;
-
-// A Script->Daemon hop: a weighted pool per care-branch. `badBranch` selects
-// which branch (Good vs Bad) the row serves; the evolve logic reads the branch
-// off the existing care-mistake gate. Single-entry pools today (the weight is
-// scaffolding for the future multi-Daemon draw).
-struct DaemonPoolDef {
-    const char* fromId;                        // the Script creature evolving
-    bool badBranch;                            // false = Good pool, true = Bad pool
-    DaemonPoolWeight entries[kMaxDaemonPoolEntries];
-    int count;                                 // populated entries in `entries`
 };
 
 // The most on-Use effects any single item carries (R007_B33R = Hunger+Happy+Frag).
@@ -328,7 +304,7 @@ struct ItemEffect {
                               // evolution time if the pet has no evolvesToTrojanId.
         // The BRANCH OVERRIDE pair (Signed-USB / Bad-USB, save v60): point the pet's next
         // BRANCHING evolution at the Good or the Bad successor whatever its care record
-        // says, instead of reading the branch off the care budget (Game::effectiveCareBranch).
+        // says, instead of reading the branch off the care budget (Pet::pathBranch).
         // A Kind per direction rather than one Kind with a magnitude, for the same reason
         // the four stat points below are four Kinds: the DIRECTION is the effect, and a
         // magnitude that secretly means an enum is the shape this vocabulary exists to
@@ -344,7 +320,7 @@ struct ItemEffect {
         // Two Kinds because the REACH is the effect and the magnitude is already spoken
         // for by the factor: the same reason the branch pair above is two Kinds. The
         // plain soak plugs in at PROCESS only; the late one also plugs in at SCRIPT,
-        // where the clock costs DOUBLE the factor it pays XP at (Game::evolveDwellMs).
+        // where the clock costs DOUBLE the factor it pays XP at (Pet::stageDwellMs).
         // A Script boundary is the branch a whole raise was aimed at, so stretching it
         // is the more expensive thing to do and the row says which devices may.
         ArmEvolveSoak,

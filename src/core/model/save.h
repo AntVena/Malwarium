@@ -87,7 +87,7 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 // v24 APPEND the per-pet SlotKind stamp for each move slot (0 Unset · 1 Attack · 2
 //     Defend), length-prefixed. Per-pet, reset on a new egg; NOT reset on an ARCH Deploy,
 //     mirroring moveLoadout_/statPoints_. Pre-v24 loads every slot Unset, and
-//     Game::stampSlotKinds re-derives them from CreatureDef::slotKinds.
+//     Pet::settleSlots re-derives them from CreatureDef::slotKinds.
 // v25 APPEND the web-'Pedia reveal state, all player-level: `seenCreatures` (species faced
 //     in combat but never raised. "hatched" still wins over "seen"), and the
 //     `malbeastSeen`/`malbeastDefeated` bitmasks over the append-only wild roster

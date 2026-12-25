@@ -55,13 +55,7 @@ Game::Game(StartMode mode, const char* hatchedCreature, ISaveStore* store, uint3
             player_.op.reveals.setTipSeen(t);
         player_.pet.generation = 1;       // the seam pet is the first generation
         player_.op.petsRaised = 1;
-        const CreatureDef* c = player_.pet.creature;
-        player_.pet.moves = MoveLoadout::startingForLine(registry_, c ? c->line : nullptr);
-        stampSlotKinds();      // this is a pet install too: lock its slots
-        // startingForLine's auto-equip may not match THIS creature's stamped slot 0
-        // kind: drop it if it no longer fits (e.g. a Defend-first line vs. an
-        // Attack-first slotKinds row; see embedded_content).
-        enforceSlotKindInvariant();
+        player_.pet.learnLine(registry_);
     } else {
         // Real first boot: empty save -> Decryption Hatch.
         startHatch();
@@ -429,7 +423,7 @@ bool Game::tickPetMilestones() {
     bool changed = false;
     // Evolution boundary. Fires from rest once the time-in-stage + care gate
     // is met; preempts like the other Area-5 modals (below CSF/Lockout in priority).
-    if (nav_ == Nav::Idle && evolveEligible()) {
+    if (nav_ == Nav::Idle && player_.pet.readyToEvolve(registry_, nowMs_)) {
         fireEvolution();
         changed = true;
     }

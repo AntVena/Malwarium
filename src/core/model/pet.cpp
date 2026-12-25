@@ -36,7 +36,7 @@ int Pet::modTotal(const ContentRegistry& reg, ModEffect kind) const {
 
 int Pet::xpWorth(int award) const {
     // The soak is the other half of the trade its device makes: the stage dwells this many
-    // times longer (Game::evolveDwellMs). It multiplies the raw award, before the rates.
+    // times longer (stageDwellMs). It multiplies the raw award, before the rates.
     if (usb.soakFactor > 1) award *= usb.soakFactor;
     // Profilerole's rate and Bond add up into one percentage, so neither compounds on the
     // other. Rounded down, so a rate only adds.

@@ -40,11 +40,6 @@ public:
     // caller is the Combatant builder, resolving MoveDef::chainNextId once at build time.
     const MoveDef* chainStep(const char* id) const;
 
-    // Evolution routing. daemonPool: the Script->Daemon weighted pool for
-    // `fromId` on the given branch (null if none. The caller then reads the
-    // creature's own evolvesTo* fields). Every other hop is on the creature row.
-    const DaemonPoolDef* daemonPool(const char* fromId, CreatureBranch branch) const;
-
     // The all*() lists return a copy in merge order (source order, first id wins). A
     // copy keeps `for (x : ContentRegistry::embedded().allItems())` safe, where a
     // reference would outlive the temporary registry it points into.
@@ -124,7 +119,6 @@ private:
         std::vector<const T*> byId_;
     };
 
-    std::vector<const ContentSource*> sources_;   // daemonPool still scans these raw
     const AssetSource* assets_ = nullptr;
     IdTable<CreatureLine> lines_;
     IdTable<CreatureDef> creatures_;

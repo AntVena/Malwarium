@@ -293,7 +293,7 @@ void addEffectRows(SpecBuilder& s, const ItemEffect& e) {
         case ItemEffect::Kind::ForceEvolveBranchBad: s.flag("FORCE BAD BRANCH"); break;
         // The soak's one factor is both halves of the trade, so the grid prints it
         // twice under the names a player decides by, then says where it goes in.
-        // The late soak's Script clock runs at double the factor (Game::evolveDwellMs).
+        // The late soak's Script clock runs at double the factor (Pet::stageDwellMs).
         case ItemEffect::Kind::ArmEvolveSoak:
             s.add("XP", "x%d", e.magnitude);
             s.add("EVOLVE TIME", "x%d", e.magnitude);

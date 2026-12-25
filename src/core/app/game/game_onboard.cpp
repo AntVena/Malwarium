@@ -45,7 +45,7 @@ bool Game::hatchGameLive() const {
 
 ProseRow Game::hatchBriefLeadRow() const {
     // Line-agnostic on purpose: every hatch game pays in incubation time and none of
-    // them can cost the egg (game_lifecycle.cpp's startHatchGame), so one panel is true
+    // them can cost the egg (game_hatch.cpp's startHatchGame), so one panel is true
     // of all four. It also names the chord, which is the only way back to this page.
     ProseRow r;
     r.label = "A NEW EGG";

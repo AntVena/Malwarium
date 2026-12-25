@@ -37,7 +37,7 @@ building it up organically.
 keeps only `{id, status, generation}`, so the web 'Pedia names it by species and its record
 line reads "generation N" where the fixture (`web/fixtures/pedia_state.js`) shows a
 nickname and "N care mistakes · N days uptime · ...". The record needs to capture those
-at CSF and retire time. | `save.h`'s `SaveRecord`, `game_lifecycle`, `pedia_state.cpp`'s
+at CSF and retire time. | `save.h`'s `SaveRecord`, `game_crisis`, `pedia_state.cpp`'s
 archive block. | L | Save bump. |
 
 **Antivirus: give it viruses to thwart, or remove it.** A scan clears debuffs and the Replication

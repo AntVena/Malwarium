@@ -7,7 +7,6 @@
 namespace mal {
 
 void ContentRegistry::addSource(const ContentSource& src) {
-    sources_.push_back(&src);
     int n = 0;
     const CreatureLine* lines = src.creatureLines(n);
     lines_.merge(lines, n);
@@ -57,20 +56,6 @@ const MoveDef* ContentRegistry::move(const char* id) const { return moves_.find(
 
 const MoveDef* ContentRegistry::chainStep(const char* id) const {
     return chainSteps_.find(id);
-}
-
-const DaemonPoolDef* ContentRegistry::daemonPool(const char* fromId,
-                                                 CreatureBranch branch) const {
-    const bool badBranch = branch == CreatureBranch::Bad;
-    for (const ContentSource* src : sources_) {
-        int n = 0;
-        const DaemonPoolDef* arr = src->daemonPools(n);
-        for (int i = 0; i < n; ++i)
-            if (arr[i].badBranch == badBranch &&
-                std::strcmp(arr[i].fromId, fromId) == 0)
-                return &arr[i];
-    }
-    return nullptr;
 }
 
 const SpriteData* ContentRegistry::derivedSprite(const char* prefix, const char* id) const {

@@ -100,11 +100,7 @@ void Game::archDeployStored(int storedIdx) {
     player_.pet = Pet::thawed(incoming, registry_, nowMs_);
     installPet(next);
     lastModelMs_ = nowMs_;                          // no decay jump on the swap
-    // Backfill any still-Unset slot from the newly-active pet's layout (covers a
-    // pre-v26 stored pet with no recorded slot typing), then drop any equip that no
-    // longer matches its slot's stamped kind.
-    stampSlotKinds();
-    enforceSlotKindInvariant();
+    player_.pet.settleSlots(registry_);
     noteRackDuplicates();   // the swap can drop this pet in beside a twin on the shelf
     show(Nav::Idle);                              // show the newly-active pet
     persistSave();

@@ -712,7 +712,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
       useItem(g, "bad_usb");
       CHECK(g.inventory().count("bad_usb") == 1);              // consumed on Use
       CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
-      CHECK(g.effectiveCareBranch() == CareBranch::Bad);       // ...whatever the record says
+      CHECK(g.petRecord().pathBranch() == CareBranch::Bad);       // ...whatever the record says
       CHECK(g.model().careBranch() == CareBranch::Good);       // which is untouched
       g.forceEvolution();
       uint32_t t = 0; advanceToReveal(g, t);
@@ -727,7 +727,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
       CHECK(g.model().careBranch() == CareBranch::Bad);
       g.inventory().add("signed_usb", 2);
       useItem(g, "signed_usb");
-      CHECK(g.effectiveCareBranch() == CareBranch::Good);
+      CHECK(g.petRecord().pathBranch() == CareBranch::Good);
       g.forceEvolution();
       uint32_t t = 0; advanceToReveal(g, t);
       g.onButton(press(Button::B));
@@ -741,7 +741,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
       useItem(g, "signed_usb");
       CHECK(g.petRecord().usb.branch == BranchOverride::Good);
       g.model().setCareMistakes(kCareDying);
-      CHECK(g.effectiveCareBranch() == CareBranch::Dying); }
+      CHECK(g.petRecord().pathBranch() == CareBranch::Dying); }
 }
 
 // ONE slot. Plugging the opposite device in replaces what was there (the most recently

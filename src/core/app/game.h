@@ -221,7 +221,7 @@ public:
     enum class QuotePick : uint8_t { Unsolved, SolvedOnly, Any };
 
     // The per-pet, per-slot Attack/Defend STAMP. Unset until the slot first
-    // unlocks for this pet (stampSlotKinds), then fixed for good (see
+    // unlocks for this pet (Pet::settleSlots), then fixed for good (see
     // player_.pet.slotKinds's declaration). Public so tests/render can read it without
     // reaching into private state.
     using SlotKind = ::mal::SlotKind;
@@ -251,14 +251,7 @@ public:
     SlotKind slotKind(int slot) const {
         return (slot >= 0 && slot < kMaxMoveSlots) ? player_.pet.slotKinds[slot] : SlotKind::Unset;
     }
-    // The MoveDef::Kind an equip into `slot` must match. Unset defensively reads as
-    // Attack. Unreachable in normal play: the MOVES slot list only lets the cursor reach an
-    // UNLOCKED slot, and stampSlotKinds() runs on every pet install, so every
-    // reachable slot is stamped before the player can ever open its picker.
-    MoveDef::Kind slotRequiredKind(int slot) const override {
-        return slotKind(slot) == SlotKind::Defend ? MoveDef::Kind::Defend
-                                                   : MoveDef::Kind::Attack;
-    }
+    MoveDef::Kind slotRequiredKind(int slot) const override { return player_.pet.slotTakes(slot); }
     // Content lookup (creatures/items/mods/moves): read-only, for anything that
     // needs to enumerate the catalog (e.g. the 'Pedia state export).
     const ContentRegistry& content() const override { return registry_; }
@@ -1212,12 +1205,9 @@ public:
     // One bit per kThemes row, for the picker. Built on demand for the same reason the
     // backgrounds' mask is: ownership is derived, so a held copy could only ever go stale.
     uint32_t themesUnlockedMask() const override;
-    // STAT readout (all stages): time remaining until the next evolution boundary.
-    // For an unhatched egg the "next evolution" IS the hatch, so this returns the
-    // incubation clock; at a terminus (Daemon, no successor) hasNextEvolution() is
-    // false and evolveRemainMs() is 0 (STAT shows MAX). Counts real elapsed time.
-    bool hasNextEvolution() const;
-    uint32_t evolveRemainMs() const;
+    // STAT's countdown to the next boundary (Pet::nextStageInMs).
+    bool hasNextEvolution() const { return player_.pet.hasNextStage(registry_); }
+    uint32_t evolveRemainMs() const { return player_.pet.nextStageInMs(registry_, nowMs_); }
     int recordCount() const { return static_cast<int>(player_.op.arch.records.size()); }
 
     // Uptime over every boot this device has had.
@@ -1426,21 +1416,6 @@ public:
         player_.pet.usb.soakFactor = 1;
         player_.pet.usb.hold = false;
     }
-
-    // The care branch the pet's next BRANCHING evolution actually reads: the care
-    // budget, unless a Bad-USB or Signed-USB is in the port to overrule it. The one
-    // place the override is applied, so evolutionTargetId, the Trojan divert's own
-    // Good/Bad pick and the post-evolution achievements can never disagree about which
-    // branch fired. A DYING pet is returned unchanged: 5/5 routes to Critical System
-    // Failure rather than to a successor, and no device on the shelf sells a way out
-    // of having starved a pet.
-    CareBranch effectiveCareBranch() const override;
-
-    // The dwell the CURRENT stage's evolution gate is waiting on: the stage's own
-    // duration, stretched by an armed Sandbox/Hypervisor-USB soak. Every read of the
-    // gate goes through here (evolveEligible, evolveRemainMs), so the clock the screen
-    // counts down is always the clock the boundary is actually checking.
-    uint32_t evolveDwellMs() const;
 
     // WHERE THE PET IS. Two functions, because the habitat asks where its occupant lives
     // and the stage asks where this fight is happening. Both answer with a SceneId
@@ -1790,7 +1765,7 @@ private:
     void archHatchNewEgg() override;
     void reopenLineSelect() override { startHatch(); }
     // The Script a Daemon is reimaged back to: whichever Script's evolution reaches it,
-    // by its care branch, its Daemon pool or a Trojan divert. Null for anything else.
+    // by its care branch or a Trojan divert. Null for anything else.
     const CreatureDef* reimageScript(const CreatureDef* daemon) const override;
     // Leave the line-select modal for the ARCH picker, without laying an egg. Only ever
     // reachable with something on the rack to go back TO: see the modal's own comment.
@@ -2344,10 +2319,9 @@ private:
     void resolveMaint();
     bool rollMaintSuccess();
 
-    // Care-mistake increment with the v21 Restore-Point shield: a POSITIVE `n` is
-    // BLOCKED (and the shield consumed) when player_.pet.grants.shieldActive is armed; a negative
-    // `n` (e.g. Yubi-Cookie's −1 removal) is unaffected. The single DRY seam every
-    // Game-level positive-mistake path (went-hungry, Lockout expiry) funnels through.
+    // Charge `n` care mistakes. An armed Restore Point takes the charge instead and is
+    // spent. Every mistake the game charges comes through here; an item that takes one
+    // back works on the model.
     void addCareMistakeShielded(int n);
 
     // --- The six halves of Game::tick, in the order it runs them ------------------
@@ -2411,7 +2385,7 @@ private:
     void startHatch();       // empty save -> line-select (>1 line) or lay the egg
     void layEgg(const EggLineDef* line) override;  // commit a chosen line: lay its Boot-Sector egg
     // random Process draw (advances rng_)
-    const CreatureDef* rollHatchProcess(const EggLineDef* line);
+    const CreatureDef* rollHatchProcess();
     // DISK DECRYPTION lifecycle (game_decryption.cpp): see inDecryption() above.
     void startDecryption(ArcadeDifficulty dial);
     void finishDecryption() override;   // bank the crack against the clock (or the till) and leave
@@ -2468,33 +2442,14 @@ private:
     void finishChroma() override;        // spend the passes on the clock and leave
     Chromatophore& liveChroma() override { return chroma_; }
 
-    // Evolution boundary lifecycle (stub).
-    bool evolveEligible() const;   // time-in-stage + care gate + a defined successor
-    const char* evolutionTargetId() const;  // the successor id (care-picked pool)
+    // The evolution boundary (game_evolve.cpp).
     void fireEvolution();          // enter the modal toward the successor
+    void awardDaemon();            // the achievements a Daemon's care earns
     // Commit the swap onto `to`, restart the in-stage clock, idle.
     void completeEvolution(const CreatureDef* to) override;
     const SpriteData* creatureSprite(const CreatureDef& c) const {
         return registry_.creatureSprite(c);
     }
-
-    // Stamp the Attack/Defend kind of every UNLOCKED slot
-    // that's still Unset from the CURRENT player_.pet.creature's CreatureDef::slotKinds, then never
-    // touch that slot again, so which creature occupies the evolution path at the
-    // moment a slot unlocks decides that slot's kind for the rest of the raise.
-    // Also backfills: any unlocked slot still empty gets the strongest owned+
-    // unlocked move of its stamped kind not already sitting in another slot, so a
-    // pet is never idling a slot on Quick Jab when it's earned something real to
-    // put there, including a move unlocked at an earlier stage than the slot
-    // itself. Called after every pet install: completeHatch, completeEvolution,
-    // applySave, and an ARCH Deploy swap. A no-op if player_.pet.creature is null.
-    void stampSlotKinds();
-    // Defensive invariant: unequip any move whose kind no longer matches its
-    // slot's stamped kind (a pre-v24 save migration, or any other drift). Called
-    // right after stampSlotKinds() wherever a pet is (re)installed from stored
-    // state (applySave, Deploy): a fresh hatch/evolve never needs it (a
-    // newly-unlocked slot starts empty).
-    void enforceSlotKindInvariant();
 
     // Critical System Failure: the ONLY death path. The 5/5 dying state,
     // once its recovery window (kCsfDyingGraceMs) expires, is terminal: the pet becomes a

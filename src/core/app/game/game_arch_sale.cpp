@@ -26,20 +26,12 @@ namespace {
 
 bool sameId(const char* a, const char* b) { return a && b && std::strcmp(a, b) == 0; }
 
-// Does `script`'s evolution ever reach `daemonId`, by any of the routes a Script->Daemon
-// hop can take? The rows carry four of them and the Daemon pools the fifth.
-bool scriptReaches(const ContentRegistry& reg, const CreatureDef& script,
-                   const char* daemonId) {
-    if (sameId(script.evolvesToId, daemonId) || sameId(script.evolvesToGoodId, daemonId) ||
-        sameId(script.evolvesToBadId, daemonId) ||
-        sameId(script.evolvesToTrojanId, daemonId) ||
-        sameId(script.evolvesToTrojanBadId, daemonId))
-        return true;
-    for (const CreatureBranch b : {CreatureBranch::Good, CreatureBranch::Bad})
-        if (const DaemonPoolDef* pool = reg.daemonPool(script.id, b))
-            for (int i = 0; i < pool->count; ++i)
-                if (sameId(pool->entries[i].daemonId, daemonId)) return true;
-    return false;
+// Does `script`'s evolution ever reach `daemonId`, by any route a Script->Daemon hop can take?
+bool scriptReaches(const CreatureDef& script, const char* daemonId) {
+    return sameId(script.evolvesToId, daemonId) || sameId(script.evolvesToGoodId, daemonId) ||
+           sameId(script.evolvesToBadId, daemonId) ||
+           sameId(script.evolvesToTrojanId, daemonId) ||
+           sameId(script.evolvesToTrojanBadId, daemonId);
 }
 
 }  // namespace
@@ -52,7 +44,7 @@ const CreatureDef* Game::reimageScript(const CreatureDef* daemon) const {
     // diverted off, which re-rolls the divert along with the branch.
     const CreatureDef* other = nullptr;
     for (const CreatureDef* c : registry_.allCreatures()) {
-        if (c->stage != Stage::Script || !scriptReaches(registry_, *c, daemon->id)) continue;
+        if (c->stage != Stage::Script || !scriptReaches(*c, daemon->id)) continue;
         if (sameId(c->line, daemon->line)) return c;
         if (!other) other = c;
     }
@@ -95,8 +87,7 @@ void Game::reimageActivePet() {
     // move locked above the Script stage. The Daemon slot is unstamped too, because the
     // Daemon the retry reaches is the one that gets to type it.
     if (!sameId(oldLine, script->line)) {
-        player_.pet.moves = MoveLoadout::startingForLine(registry_, script->line);
-        for (SlotKind& k : player_.pet.slotKinds) k = SlotKind::Unset;
+        player_.pet.learnLine(registry_);
     } else {
         const int unlocked = MoveLoadout::slotsForStage(script->stage);
         for (int i = 0; i < kMaxMoveSlots; ++i) {
@@ -109,9 +100,8 @@ void Game::reimageActivePet() {
             const MoveDef* m = id ? registry_.move(id) : nullptr;
             if (m && !moveUnlockedAtStage(*m, script->stage)) player_.pet.moves.unequip(i);
         }
+        player_.pet.settleSlots(registry_);
     }
-    stampSlotKinds();
-    enforceSlotKindInvariant();
     // The clean error log is what makes the retry a retry: errors are what pick the
     // branch, and nothing else takes more than one of them away.
     player_.pet.model.setCareMistakes(0);

@@ -30,7 +30,7 @@ void EvolveScreen::draw(Framebuffer& fb, const EvolveHost& host) const {
     char path[28];
     const int errors = host.petRecord().model.careMistakes();
     std::snprintf(path, sizeof path, "%s PATH - %d ERROR%s",
-                  host.effectiveCareBranch() == CareBranch::Bad ? "BAD" : "GOOD", errors,
+                  host.petRecord().pathBranch() == CareBranch::Bad ? "BAD" : "GOOD", errors,
                   errors == 1 ? "" : "S");
     char slot[40];
     if (from && to_) {

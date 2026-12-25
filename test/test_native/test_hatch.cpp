@@ -352,6 +352,18 @@ void test_hatch_reveal_ignores_the_chord() {
     CHECK(g.hatchRevealFrame() == 1);
 }
 
+// A shell cracked before its clock ran out leaves none of that clock on the pet.
+void test_cracking_early_ends_the_egg_clock() {
+    Game g;
+    pickFirstEggLine(g);
+    uint32_t t = 0;
+    g.tick(t += 1000);
+    g.tick(t += g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
+    g.onButton(chordAC());
+    for (int i = 0; i < 100 && g.petRecord().inEggPhase(); ++i) g.tick(t += kHeartbeatMs);
+    CHECK(g.petRecord().hatched() && g.petRecord().bootHatchRemainMs == 0);
+}
+
 // An egg can't arm explore-mode: EXPL is greyed/locked, so B on the EXPL
 // slot is inert and never starts a run.
 void test_egg_cannot_explore() {

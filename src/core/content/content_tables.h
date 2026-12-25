@@ -39,6 +39,5 @@ extern const MoveDef         kMoves[];         extern const int kMovesCount;
 // so keeping it out of kMoves is what stops it appearing in the equip picker, a hatch
 // grant, a move drop or a rolled arena kit. None of which need to know chains exist.
 extern const MoveDef         kChainSteps[];    extern const int kChainStepsCount;
-extern const DaemonPoolDef   kDaemonPools[];   extern const int kDaemonPoolsCount;
 
 }  // namespace mal

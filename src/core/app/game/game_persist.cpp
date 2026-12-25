@@ -156,12 +156,9 @@ void Game::restoreActivePet(const SaveData& d) {
     installPet(player_.pet.creature);   // a Store-vacated save has none
     if (player_.pet.creature) {
         lastModelMs_ = nowMs_;
-        // Backfill any slot the v24 tail didn't cover (a pre-v24 blob leaves
-        // ALL of them Unset here), then drop any restored equip that no longer
-        // matches its slot's stamped kind: the invariant is enforced on load,
-        // and a wrong-typed equip is dropped.
-        stampSlotKinds();
-        enforceSlotKindInvariant();
+        // A save from before slot kinds leaves them all Unset, with moves in them that may
+        // not suit what they are stamped as.
+        player_.pet.settleSlots(registry_);
     }
 }
 
