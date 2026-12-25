@@ -12,6 +12,7 @@
 #include "core/device/platform.h"
 #include "core/net/airwaves.h"   // PeerRow
 #include "core/ui/layout.h"   // kLineH
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"  // RowFocus
 
 namespace mal {

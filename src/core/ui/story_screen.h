@@ -7,7 +7,7 @@
 #include "core/render/canvas.h"
 #include "core/ui/layout.h"
 #include "core/ui/prose_page.h"
-#include "core/ui/widgets.h"
+#include "core/ui/button_hints.h"
 
 namespace mal {
 

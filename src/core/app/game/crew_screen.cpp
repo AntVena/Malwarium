@@ -13,6 +13,7 @@
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
 #include "core/ui/theme.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
 // The Hacker-face CREW slot: enlist in a crew (content_crews.h) and designate the HOME

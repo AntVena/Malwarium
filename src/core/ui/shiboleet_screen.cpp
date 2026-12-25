@@ -8,6 +8,8 @@
 
 #include <cstdio>
 #include "core/ui/layout.h"
+#include "core/ui/button_hints.h"
+#include "core/ui/gauges.h"
 #include "core/ui/widgets.h"
 
 namespace mal {

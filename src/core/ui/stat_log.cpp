@@ -9,7 +9,6 @@
 #include "core/ui/prose_page.h"
 #include "core/ui/stat_frame.h"
 #include "core/ui/stat_pages.h"
-#include "core/ui/widgets.h"
 #include "generated/assets.h"
 
 namespace mal {

@@ -11,6 +11,7 @@
 #include "core/ui/walk_screens.h"
 #include "core/ui/items_screen.h"
 #include "core/ui/theme.h"
+#include "core/ui/widgets.h"
 
 namespace {
 

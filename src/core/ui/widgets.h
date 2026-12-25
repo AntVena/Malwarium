@@ -1,19 +1,17 @@
 // widgets.h: reusable engine-drawn UI primitives (no art files).
 //   UI_SUBMENU_HEADER   title + optional right label + divider rule
-//   UI_HINT_BAND     centred control hint in a filled strip at the canvas foot
-//   UI_GAUGE         10-cell segmented bar (dual-coded: fill level + zone colour)
-//   UI_CARE_PIPS     2 Good + gate + 3 Bad mistake budget
-//   UI_STAGE_INDICATOR  4 lifecycle nodes
+//   UI_SCROLLBAR     the rail beside a list longer than its window
+//   UI_ROW_SEL       the focused row of a list
+// What shows an amount is gauges.h's, and the lines naming buttons are button_hints.h's.
 #pragma once
 
 #include "core/content/content_crews.h"   // CrewTeam: teamGlyph's key
-#include "core/content/defs.h"
 #include "core/content/effect_text.h"   // SpecRow: drawSpecGrid's input
-#include "core/model/pet_model.h"
-#include "core/render/canvas.h"   // kActiveH: where the hint lines sit
+#include "core/render/canvas.h"
 #include "core/render/color.h"
 #include "core/render/font.h"   // InkedText
 #include "core/render/palette.h"   // palColor: drawHeaderBand's default right colour
+#include "core/ui/button_hints.h"   // VerbState
 
 namespace mal {
 
@@ -114,90 +112,6 @@ void drawLabelValue(Framebuffer& fb, int x, int y, InkedText label, InkedText va
 void drawLabelValueIn(Framebuffer& fb, TextLine at, InkedText label, InkedText value, int beat,
                       Overflow overflow);
 
-// --- The fragmentation dither -----------------------------------------------
-//
-// Fragmentation is the one stat drawn as something still HAPPENING rather than as
-// a level: its pixels are rolled fresh from `beat`, so the pattern reshuffles every
-// repaint and the disk reads as actively garbling itself. Both screens that show
-// fragmentation go through these two calls so they say it the same way: the FRAG
-// gauge's frontier cell (drawGauge below) and Disk Decryption's played rows
-// (decryption_screen.h). Anything else that grows a fragmentation read should join
-// them here rather than rolling its own dither.
-//
-// Re-rolling is not decoration. Rolls can hit the same sub-cell, so 4 rolls light
-// anywhere from 1 to 4 blocks. Held still, a screen shows the player a single draw
-// and invites them to read it as the number; re-rolled per beat, the samples average
-// back to the true figure over the frames they watch.
-
-// Fills `lit` with `draws` rolls into a 3x3 grid, from `seed`. Rolls collide, so
-// fewer than `draws` sub-cells light: the shortfall is RETURNED as the collision
-// debt, which the gauge spends bleeding holes backward into the cell behind the
-// frontier. Salt `seed` per site (cell index, row) or neighbouring dithers shuffle
-// in lockstep and read as one flashing block rather than as noise.
-int fragDitherPattern(bool lit[9], int draws, uint32_t seed);
-
-// Paints a 3x3 sub-grid of `c` inside (x,y,w,h) per `lit` (row-major), absorbing
-// any rounding at the far edge so the sub-cells tile the box exactly.
-void drawSubGrid(Framebuffer& fb, int x, int y, int w, int h, const bool lit[9],
-                 Rgb565 c);
-
-// How a gauge colours its lit cells. The SHAPE channel is the same for all three,
-// which is what keeps every gauge readable in grayscale.
-enum class GaugeInk : uint8_t {
-    Zone,       // the zone's danger colour
-    // Purple->pink by position. The frontier cell (the leftover value % 10) breaks into a
-    // 3x3 sub-grid seeded from `beat`, and a collision "debt" from that roll can bleed
-    // backward into the previous solid cell as a few dark holes: Fragmentation's
-    // glitchy, garbled edge instead of a hard stop.
-    FragRamp,
-    // INK, for a quantity with no danger meaning of its own. The combat screen's rival
-    // Health is the case: the same amount of it is good news or bad depending on which
-    // side of the fight you are reading it from, so it is drawn neutral while the pet's
-    // own gauge beneath keeps the danger ramp.
-    Neutral,
-};
-
-// Where the ~1Hz Critical pulse is in its cycle: pulseAt reads it off the heartbeat. Only
-// a Critical reading dims on Dim.
-enum class PulsePhase : uint8_t { Bright, Dim };
-constexpr PulsePhase pulseAt(int beat) {
-    return ((beat / 2) & 1) == 0 ? PulsePhase::Bright : PulsePhase::Dim;
-}
-
-// Segmented 10-cell gauge in the box (x,y,w,h). `value` 0..100 sets lit cells
-// (floor(value/10), and never none while there is any left). Vitality/Hazard polarity is
-// already baked into `zone`.
-struct GaugeReading {
-    int value;
-    Zone zone;
-    GaugeInk ink = GaugeInk::Zone;
-    PulsePhase pulse = PulsePhase::Bright;
-};
-void drawGauge(Framebuffer& fb, const Rect& box, const GaugeReading& reading,
-               int beat = 0);
-
-// Care-mistake budget: 2 Good pips, a gate divider, 3 Bad pips. `mistakes` 0..5. At
-// the dying count the lit pips pulse with `pulse`.
-void drawCarePips(Framebuffer& fb, int x, int y, int mistakes, PulsePhase pulse);
-
-// 4 lifecycle nodes; `current` is bright + named, past lit, future dim.
-void drawStageIndicator(Framebuffer& fb, int x, int y, int w, Stage current);
-
-// UI_PROGRESS_BAR: a single "fills up / counts down" bar, sharing the
-// gauge visual language. `t` 0..1 sets the fill; `c` is the fill colour. The
-// frame + remaining track read in grayscale (shape channel), so a partial bar
-// is legible without colour. Reused by feeding, MAINT processes, the Lockout
-// countdown, etc.
-void drawProgressBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c);
-// How many px of it are filled, from the first one inside its frame: for a mark laid over a
-// bar that has to be seen on either side of the fill.
-int barFillW(const Rect& bar, float t);
-// The bar with a few ink-white flecks dithered into the fill's leading edge, reseeded per
-// `beat` so they shimmer in place: the same "can't show past its own cap" cue as the
-// Fragmentation frontier glitch (drawGauge above), for a bar whose backing value can
-// exceed 100% of what it can render (e.g. a shield pool bigger than max health).
-void drawChurningBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c, int beat);
-
 // UI_SCROLLBAR: the slim right-edge rail beside a scrolling list or page. Drawn only
 // when the list is longer than its window, so a list that fits shows no chrome and a
 // caller needs no overflow test of its own. `trackTop`/`trackH` are the window it runs
@@ -227,9 +141,6 @@ void drawRowSelection(Framebuffer& fb, int rowY, int rowH);
 void drawFocusPlate(Framebuffer& fb, int plateY, int plateH, int cursorY,
                     Pal cursor = Pal::ACCENT);
 
-// Whether a verb the screen names can fire right now.
-enum class VerbState : uint8_t { Ready, Unavailable };
-
 // The NO and YES under a question that cannot be taken back lightly, and the band that
 // answers it. `pick` is 0 = NO, 1 = YES, and every caller starts on NO. A refused YES is
 // struck through as well as dimmed, so the refusal reads without colour.
@@ -240,30 +151,6 @@ void drawConfirmRows(Framebuffer& fb, int pick, const char* yes,
 // pickers). `choice` 0 focuses CANCEL, 1 CONFIRM; the cursor carries the focus without
 // colour.
 void drawCancelConfirm(Framebuffer& fb, int y, int choice);
-
-// UI_HINT_BAND: the control hint, centred in a filled strip pinned to the foot of
-// the canvas. The fill sets the band apart from the list. Bare text a row-pitch
-// under a list reads as another entry even when dimmed, because readers scan shape
-// first.
-//
-// Pinned to the bottom rather than following the content, so it lands in the same
-// place whether the list above it is full or half empty. Consumers: the list and
-// picker screens that end in one (EXPL, SHOP, TITLE).
-//
-// The height is named because a screen that FLOWS its content (STAT's prose pages
-// size each row to the text it holds) must subtract the band's height before
-// laying anything out. The band is drawn last, so a page that ignores it
-// overprints its strip.
-constexpr int kHintBandH = 16;
-
-// One line of button hints from `x`: the buttons (A, A+C, HOLD) in the accent and what they do
-// in `verbs`. The colour is what sets each pair apart where a full band has one space between
-// words. Every line that names buttons beside their verbs draws through this.
-void drawButtonHint(Framebuffer& fb, int x, int y, const char* hint, Rgb565 verbs);
-// The same, centred on the canvas: what a modal draws where a screen has its band.
-void drawButtonHintCentered(Framebuffer& fb, int y, const char* hint, Rgb565 verbs);
-
-void drawHintBand(Framebuffer& fb, const char* hint);
 
 // A crew side's glyph: two shapes, so the side reads without its colour (theme.h's
 // teamColor).
@@ -289,15 +176,6 @@ void drawIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
 void drawCaptionedIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteData* icon,
                           const char* label, const char* caption, InkedText status, int beat);
 
-// The Hacker face's hint line (VISUAL_LANGUAGE §4.2): a rule with the secondary verbs
-// left, words in ink-dim, and the one verb the screen exists for right-aligned in the accent.
-// `secondary` may be null or empty. Unavailable dims the primary verb when it cannot
-// fire right now. Its rule sits at kHackerHintRuleY, which is where a Hacker-face list
-// has to stop.
-constexpr int kHackerHintRuleY = kActiveH - 26;
-void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
-                    VerbState state = VerbState::Ready);
-
 // The derived readout (effect_text.h's specRows) as an aligned grid: label left
 // and magnitude right-aligned in its column, so the numbers in a list line up and
 // compare at a glance.
@@ -314,12 +192,5 @@ int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int l
 // How many lines drawSpecGrid will take for the same arguments, so a screen can
 // reserve exactly that and lay out whatever follows, without drawing twice.
 int gridLines(int w, const SpecRow* rows, int n);
-
-// Difficulty pips: `filled` of `total`, accent diamonds for the tier and hollow track
-// diamonds for the rest (UI_DIFFICULTY_PIPS), so it reads in grayscale by count and
-// fill. `total` is the scale the count is read against: 3 for an encounter's
-// difficulty, kAreaCount for a ladder depth, so the same widget answers "how deep" and
-// "how hard" without either pretending to be the other's scale.
-void drawDifficultyPips(Framebuffer& fb, int x, int y, int filled, int total);
 
 } // namespace mal

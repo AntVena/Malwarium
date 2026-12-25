@@ -34,7 +34,7 @@
 #include "core/render/canvas.h"
 #include "core/ui/layout.h"
 #include "core/ui/row_kind.h"
-#include "core/ui/widgets.h"    // kHintBandH: the foot the flow stops at
+#include "core/ui/button_hints.h"   // kHintBandH: the foot the layout stops at
 
 namespace mal {
 

@@ -9,6 +9,7 @@
 #include "core/render/palette.h"
 #include "core/ui/layout.h"
 #include "core/ui/spec_sheet.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
 // The SHOP list is the Rig Shop (game_rig_shop.h): each row is a one-time or tiered

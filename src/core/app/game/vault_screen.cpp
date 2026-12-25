@@ -14,6 +14,7 @@
 #include "core/ui/item_rows.h"   // itemIcon
 #include "core/ui/layout.h"
 #include "core/ui/theme.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
 namespace mal {

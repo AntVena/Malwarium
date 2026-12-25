@@ -11,6 +11,7 @@
 #include "core/ui/layout.h"
 #include "core/ui/stat_frame.h"
 #include "core/ui/stat_pages.h"
+#include "core/ui/gauges.h"
 #include "core/ui/widgets.h"
 
 namespace mal {

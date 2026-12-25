@@ -11,6 +11,7 @@
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
 #include "core/ui/spec_sheet.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
 namespace mal {

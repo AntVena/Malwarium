@@ -9,6 +9,7 @@
 #include "test_gates.h"
 #include "core/content/items/item_families.h"
 #include "core/model/combat_factory.h"
+#include "core/ui/widgets.h"
 
 namespace {
 

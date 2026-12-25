@@ -14,6 +14,7 @@
 #include "core/render/sprite.h"
 #include "core/ui/duel_card.h"
 #include "core/ui/layout.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
 namespace mal {

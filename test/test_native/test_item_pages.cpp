@@ -8,6 +8,7 @@
 
 #include "core/content/content_recipes.h"
 #include "core/ui/theme.h"
+#include "core/ui/widgets.h"
 
 namespace {
 

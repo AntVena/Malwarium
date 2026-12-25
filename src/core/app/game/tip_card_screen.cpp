@@ -6,6 +6,7 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/ui/prose_page.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
 namespace mal {

@@ -8,6 +8,7 @@
 #include "core/content/creatures/creature_lines.h"
 #include "core/content/items/item_families.h"
 #include "core/model/wild_roster.h"
+#include "core/ui/widgets.h"
 
 // --- Achievement catalogue + machinery ------------------------------------------
 

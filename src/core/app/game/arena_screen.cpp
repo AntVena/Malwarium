@@ -26,6 +26,7 @@
 #include "core/ui/prose_page.h"
 #include "core/ui/stat_rows.h"
 #include "core/ui/tourney_screen.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
 // What the three reads look like is laid out against core/ui/tourney_screen.h; the run

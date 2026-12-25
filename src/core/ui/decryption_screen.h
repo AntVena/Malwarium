@@ -25,7 +25,7 @@ enum class DecryptStakes : uint8_t { Hatch, Arcade };
 // `beat` re-rolls the corruption dither on every repaint. A played row's damage is
 // drawn as rolls into a 3x3 grid that may collide, so any ONE frame is a sample of the
 // damage and not a reading of it; animating it lets the eye average the samples back
-// into the real number. It shares the dither with the FRAG gauge (widgets.h), because
+// into the real number. It shares the dither with the FRAG gauge (gauges.h), because
 // both are drawing the same stat.
 void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints hints,
                         DecryptStakes stakes, int beat);

@@ -5,6 +5,7 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
+#include "core/ui/gauges.h"
 
 namespace mal {
 

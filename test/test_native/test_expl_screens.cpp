@@ -11,6 +11,7 @@
 
 #include "core/content/content_tournament.h"
 #include "core/ui/expl_layout.h"
+#include "core/ui/gauges.h"
 
 namespace {
 

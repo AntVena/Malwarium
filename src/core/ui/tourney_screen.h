@@ -36,7 +36,7 @@
 #include "core/render/font.h"
 #include "core/render/scene.h"   // SceneGround: the arena hands its backdrop a floor
 #include "core/ui/layout.h"
-#include "core/ui/widgets.h"   // kHintBandH: the foot the layout is pinned to
+#include "core/ui/button_hints.h"   // kHintBandH: the foot the layout stops at
 
 namespace mal {
 

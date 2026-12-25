@@ -10,6 +10,7 @@
 #include "dev_config.h"   // DEV_CFG_RESET_ROW
 
 #include "core/ui/layout.h"  // listScrollTop: the shared list-window offset
+#include "core/ui/widgets.h"
 
 // CFG UI Mode toggle is wired to the live Game::setUiMode: cycle the
 // option, B applies and changes the carousel presentation in-menu.

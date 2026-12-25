@@ -82,7 +82,7 @@
 #include "core/ui/train_screen.h"
 #include "core/app/game_rig_shop.h"  // rigSpec: the Rig Shop shares the readout rails
 #include "core/app/game_internal.h"  // kRigRowPitch: the SHOP row geometry
-#include "core/ui/widgets.h"      // gridLines: the readout grid's own packing rule
+#include "core/ui/button_hints.h"
 #include "core/ui/cache_yield_screen.h"
 #include "core/ui/items_screen.h"
 #include "core/ui/stat_points_screen.h"

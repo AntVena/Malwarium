@@ -7,6 +7,7 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 #include "core/model/isolation.h"
 

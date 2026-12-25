@@ -59,10 +59,11 @@ a board row for what is not. The smallest patch that makes the symptom go away i
 - **A list is one table.** Pages, rows, slots and tabs live in one ordered table. The table's
   order is the order on screen, its length is the count, and code finds an entry by its name
   or its object. A number that means "the third page" is a second copy of the table.
-- **One home per shared thing.** Drawing goes in `core/ui/widgets.h` and screen geometry in
-  `core/ui/layout.h` (`listScrollTop`, the row grid). `game_internal.h` holds what only `game/`
-  uses. Look for a helper before writing one. If it sits in a header your code can't include,
-  move it to one every caller can reach, then call it.
+- **One home per shared thing.** Drawing goes in `core/ui/widgets.h`, `gauges.h` and
+  `button_hints.h`, and screen geometry in `core/ui/layout.h` (`listScrollTop`, the row
+  grid). `game_internal.h` holds what only `game/` uses. Look for a helper before writing
+  one. If it sits in a header your code can't include, move it to one every caller can
+  reach, then call it.
 - **A moment in time is a `Deadline`** (`core/deadline.h`), never a millisecond count compared
   with `now` by hand: the clocks wrap every 49.7 days, and that comparison breaks when they do.
 - **One reason to change per type.** A feature owns its state and its input handlers in its own

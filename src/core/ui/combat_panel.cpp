@@ -9,6 +9,7 @@
 #include "core/render/framebuffer.h"
 #include "core/ui/combat_frame.h"
 #include "core/ui/theme.h"
+#include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
 namespace mal {

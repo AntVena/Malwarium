@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_hint_bands.py: no footer hint or body line is wider than the canvas it is drawn on.
 
-drawHintBand (src/core/ui/widgets.cpp) centres its text across the full 224px active
+drawHintBand (src/core/ui/button_hints.cpp) centres its text across the full 224px active
 canvas. A hint one character too long is therefore cut at BOTH ends, and the leading
 character is a button letter: the one part of the line a player cannot infer from the
 rest. The widget clamps so an overrun loses its tail instead, but a clipped hint is

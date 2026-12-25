@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-#include "core/ui/widgets.h"   // Zone
+#include "core/model/pet_model.h"   // Zone
 
 namespace mal {
 

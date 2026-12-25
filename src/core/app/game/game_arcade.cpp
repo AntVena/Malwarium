@@ -6,7 +6,6 @@
 #include "core/content/content_arcade.h"
 #include "core/content/content_quotes.h"
 #include "core/ui/prose_page.h"
-#include "core/ui/widgets.h"
 
 // game_arcade.cpp (GAMES): the arcade cabinets.
 //

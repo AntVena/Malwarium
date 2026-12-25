@@ -8,6 +8,8 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/ui/layout.h"
+#include "core/ui/button_hints.h"
+#include "core/ui/gauges.h"
 #include "core/ui/widgets.h"
 
 namespace mal {
@@ -54,7 +56,7 @@ Rgb565 colourOf(int c) {
 }
 
 // Corrupt a cell the way the STAT page corrupts the Fragmentation gauge. The same
-// dither, through the same call (widgets.h): the cell is a 3x3 sub-grid, and damage is
+// dither, through the same call (gauges.h): the cell is a 3x3 sub-grid, and damage is
 // sub-blocks that AREN'T THERE, punched back to paper rather than tinted. Rolls are
 // allowed to collide, so the damage clumps instead of spreading evenly, and a colour
 // eaten down to two blocks reads as a colour under attack rather than as a different

@@ -1,13 +1,15 @@
 // test_widgets.cpp: native gates for the drawing pieces every screen is built from
-// (core/ui/widgets.h, prose_page.h, spec_sheet.h), held to what a reader has to be able to
-// tell from them.
+// (core/ui/widgets.h, gauges.h, button_hints.h, prose_page.h, spec_sheet.h), held to what a
+// reader has to be able to tell from them.
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
+#include "core/ui/gauges.h"
 #include "core/ui/prose_page.h"
 #include "core/ui/spec_sheet.h"
+#include "core/ui/widgets.h"
 
 namespace {
 
@@ -58,6 +60,12 @@ void test_header_title_yields_to_its_label() {
     CHECK(countIn(fb, {rightX - kMargin, 0, kActiveW - rightX + kMargin, kHeaderRule}, kInk) == 0);
     CHECK(countIn(fb, {rightX, 0, kActiveW - rightX, kHeaderRule}, kOther) > 0);
     CHECK(countIn(fb, {kMargin, 0, rightX - 2 * kMargin, kHeaderRule}, kInk) > 0);
+    // Marked as cut, in its own bold face, the way any clipped line is.
+    Framebuffer cut = blank();
+    drawTextMarquee(cut, {kMargin, kTitleY, rightX - 2 * kMargin}, {kLong, kInk, FontFace::Bold},
+                    0, Overflow::Clip);
+    const Rect title{0, 0, rightX - kMargin, kHeaderRule};
+    CHECK(countIn(cut, title, kInk) == countIn(fb, title, kInk));
 }
 
 // --- Gate: a travelling line stays in its column and shows all of itself ---
@@ -66,12 +74,12 @@ void test_header_title_yields_to_its_label() {
 // the beats marqueeCycleBeats promises are the ones the line needs.
 void test_marquee_reads_from_head_to_tail() {
     const char* kLine = "ABCDEFGHIJKLMNOP";
-    const int w = 5 * kFontAdvance;
+    const int w = 5 * kFontAdvance - 1;   // an odd number of pixels to travel
     const TextLine at{40, 50, w};
     const int cycle = marqueeCycleBeats(kLine, w);
     const auto frame = [&](int beat) {
         Framebuffer fb = blank();
-        drawTextMarquee(fb, at, {kLine, kInk}, beat, Overflow::Scroll);
+        drawTextMarquee(fb, at, {kLine, kInk, FontFace::Bold}, beat, Overflow::Scroll);
         return fb;
     };
     for (int beat = 0; beat <= cycle; ++beat) {
@@ -80,9 +88,9 @@ void test_marquee_reads_from_head_to_tail() {
     }
     Framebuffer head = blank(), tail = blank();
     head.setClip(at.x, at.y, w, kFontH);
-    drawText(head, at.x, at.y, kLine, kInk);
+    drawText(head, at.x, at.y, kLine, kInk, 1, FontFace::Bold);
     tail.setClip(at.x, at.y, w, kFontH);
-    drawText(tail, at.x + w - textWidth(kLine), at.y, kLine, kInk);
+    drawText(tail, at.x + w - textWidth(kLine), at.y, kLine, kInk, 1, FontFace::Bold);
     for (int beat = 0; beat < kMarqueeHoldBeats; ++beat) {
         CHECK(same(frame(beat), head));
         CHECK(same(frame(cycle - 1 - beat), tail));
@@ -146,6 +154,8 @@ void test_gauge_pulse_and_fragmented_edge() {
     const int whole = edge.w * edge.h;
     CHECK(edgeInk(42) > whole / 9 && edgeInk(42) < edgeInk(45));
     CHECK(edgeInk(45) < whole * 5 / 9 && edgeInk(49) > edgeInk(45));
+    // A disk's last few are its scatter's to say: never a whole cell of 5.
+    CHECK(countIn(draw({5, Zone::Ok, GaugeInk::FragRamp}, 0), {box.x, box.y, 9, box.h}, 0) > 0);
     CHECK(!same(draw({45, Zone::Ok, GaugeInk::FragRamp}, 1),
                 draw({45, Zone::Ok, GaugeInk::FragRamp}, 2)));
 
@@ -161,6 +171,11 @@ void test_gauge_pulse_and_fragmented_edge() {
     Framebuffer sub = blank();
     drawSubGrid(sub, 10, 10, 11, 8, all, kInk);
     CHECK(countIn(sub, {10, 10, 11, 8}, kInk) == 11 * 8 && inked(sub) == 11 * 8);
+    // Row by row: the second is the one to the right of the first.
+    Framebuffer second = blank();
+    const bool one[9] = {false, true};
+    drawSubGrid(second, 10, 10, 9, 9, one, kInk);
+    CHECK(countIn(second, {13, 10, 3, 3}, kInk) == 9 && inked(second) == 9);
 }
 
 // --- Gate: the care budget says which mistakes were the bad ones ---
@@ -194,6 +209,10 @@ void test_bars_stay_in_their_frame() {
         // The flecks are on the fill, so an empty bar has none.
         CHECK(same(plain, churn) == (want == 0));
         CHECK(countIn(churn, bar, 0) == countIn(plain, bar, 0));
+        CHECK(barFillW(bar, t) == want);
+        // They ride its leading edge, and the rest of it is left solid.
+        const Rect solid{bar.x + 1, bar.y + 1, std::max(0, want - 6), bar.h - 2};
+        CHECK(countIn(churn, solid, kInk) == solid.w * solid.h);
     }
 }
 
@@ -217,10 +236,21 @@ void test_cancel_confirm_points_at_the_choice() {
     };
     CHECK(arrowAt(cancel, "CANCEL") && !arrowAt(cancel, "CONFIRM"));
     CHECK(arrowAt(confirm, "CONFIRM") && !arrowAt(confirm, "CANCEL"));
+    // The word under the cursor is lit and the other is not.
+    const Rect no{24, 100, textWidth("CANCEL"), kFontH};
+    const Rect yes{120, 100, textWidth("CONFIRM"), kFontH};
+    CHECK(countIn(cancel, no, palColor(Pal::ACCENT)) > 0);
+    CHECK(countIn(cancel, yes, palColor(Pal::ACCENT)) == 0);
+    CHECK(countIn(confirm, yes, palColor(Pal::ACCENT)) > 0);
+    CHECK(countIn(confirm, no, palColor(Pal::ACCENT)) == 0);
 }
 
 // --- Gate: scaled text is centred by the width it is drawn at ---
 void test_centred_text_is_centred_at_any_scale() {
+    Framebuffer nothing = blank();
+    drawTextCentered(nothing, 50, nullptr, kInk);
+    CHECK(inked(nothing) == 0);
+    CHECK(marqueeCycleBeats(nullptr, 10) == marqueeCycleBeats("", 10));
     for (const int scale : {1, 2}) {
         Framebuffer fb = blank();
         drawTextCentered(fb, 50, "HHHH", kInk, scale);
@@ -317,4 +347,40 @@ void test_spec_sheet_offers_a_scroll_only_when_there_is_more() {
     CHECK(inked(last) > 0);
     s.proseScroll = total + 5;
     CHECK(same(draw(2).second, last));
+}
+
+// --- Gate: a pair keeps its two halves apart, and an absent half takes no room ---
+void test_label_value_shares_the_row() {
+    const TextLine at{20, 50, 100};
+    const auto draw = [&](const char* label, InkedText value) {
+        Framebuffer fb = blank();
+        drawLabelValueIn(fb, at, {label, kInk}, value, 0, Overflow::Clip);
+        return fb;
+    };
+    const char* kLong = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    CHECK(same(draw(kLong, {"", kOther}), draw(kLong, {nullptr, kOther})));
+    CHECK(!same(draw("A", {"9", kOther}), draw("A", {"9", kOther, FontFace::Bold})));
+    // A value that takes the whole row leaves nothing of its label, not even the dots.
+    Framebuffer full = draw(kLong, {"ABCDEFGHIJKLMNOP", kOther});
+    CHECK(countIn(full, {0, 0, kActiveW, kActiveH}, kInk) == 0);
+}
+
+// --- Gate: a hint lights what to press and nothing else ---
+void test_button_hints_light_the_buttons() {
+    const Rgb565 lit = palColor(Pal::ACCENT);
+    const auto litIn = [&](const char* hint) {
+        Framebuffer fb = blank();
+        drawButtonHint(fb, 10, 50, hint, kInk);
+        return countIn(fb, {0, 0, kActiveW, kActiveH}, lit);
+    };
+    for (const char* button : {"A", "B", "C", "HOLD", "A+C", "A/C"}) CHECK(litIn(button) > 0);
+    for (const char* word : {"D", "TO", "BACK", "HOLDS", "CAB", "A-C"}) CHECK(litIn(word) == 0);
+    CHECK(litIn("HOLD B OPEN ALL") == litIn("HOLD") + litIn("B"));
+
+    // Too wide to centre, it keeps its first button and loses its tail.
+    const char* kWide = "A PICK  B OPEN THE ONE UNDER THE CURSOR  C BACK";
+    Framebuffer centred = blank(), fromEdge = blank();
+    drawButtonHintCentered(centred, 50, kWide, kInk);
+    drawButtonHint(fromEdge, 0, 50, kWide, kInk);
+    CHECK(same(centred, fromEdge));
 }
