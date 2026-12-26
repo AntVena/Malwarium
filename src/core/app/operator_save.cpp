@@ -25,14 +25,16 @@ void saveIds(std::vector<SaveId>& out, const std::vector<const Def*>& defs) {
     for (const Def* def : defs) out.push_back(saveId(def->id));
 }
 
-void saveDivePick(const DivePick& p, uint8_t& kind, SaveId& item) {
+void saveGearPick(const GearPick& p, uint8_t& kind, SaveId& item) {
     kind = static_cast<uint8_t>(p.kind);
-    item = saveId(p.kind == DivePickKind::Item && p.item ? p.item->id : nullptr);
+    item = saveId(p.kind == GearPickKind::Item && p.item ? p.item->id : nullptr);
 }
-void saveDiveLoadout(const DiveLoadout& d, SaveOperator& s) {
-    s.diveAutoRedive = d.autoRedive ? 1 : 0;
-    saveDivePick(d.bell, s.diveBellKind, s.diveBellItem);
-    saveDivePick(d.device, s.diveDeviceKind, s.diveDeviceItem);
+SaveGear savedGear(const GearLoadout& d) {
+    SaveGear s;
+    s.autoRestart = d.autoRestart ? 1 : 0;
+    saveGearPick(d.start, s.startKind, s.startItem);
+    saveGearPick(d.device, s.deviceKind, s.deviceItem);
+    return s;
 }
 
 // One byte per area for the v8 clears, and a bitmask byte per area (bit s = sub-area s)
@@ -138,7 +140,8 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
     if (const BackgroundDef* b = backgroundFor(backgroundPick)) s.backgroundPick = b->wire;
     s.autoProgress = autoProgress ? 1 : 0;
     s.useEncounterBypass = useEncounterBypass ? 1 : 0;
-    saveDiveLoadout(dive, s);
+    s.diveGear = savedGear(gear[kDeepWebZone]);
+    s.crawlGear = savedGear(gear[kDarkWebZone]);
 
     saveWorld(world, s);
     saveIds(s.collectedItems, shelves.collectedItems);
@@ -169,20 +172,20 @@ void loadBits(uint8_t (&out)[N], const std::vector<uint8_t>& in) {
     for (size_t i = 0; i < N; ++i) out[i] = i < in.size() ? in[i] : 0;
 }
 
-DivePick loadedDivePick(uint8_t kind, const SaveId& item, const ContentRegistry& reg) {
-    DivePick p;
-    if (kind == static_cast<uint8_t>(DivePickKind::Best)) {
-        p.kind = DivePickKind::Best;
-    } else if (kind == static_cast<uint8_t>(DivePickKind::Item)) {
-        if (const ItemDef* d = reg.item(item.id)) { p.kind = DivePickKind::Item; p.item = d; }
+GearPick loadedGearPick(uint8_t kind, const SaveId& item, const ContentRegistry& reg) {
+    GearPick p;
+    if (kind == static_cast<uint8_t>(GearPickKind::Best)) {
+        p.kind = GearPickKind::Best;
+    } else if (kind == static_cast<uint8_t>(GearPickKind::Item)) {
+        if (const ItemDef* d = reg.item(item.id)) { p.kind = GearPickKind::Item; p.item = d; }
     }
     return p;
 }
-DiveLoadout loadedDiveLoadout(const SaveOperator& s, const ContentRegistry& reg) {
-    DiveLoadout d;
-    d.autoRedive = s.diveAutoRedive != 0;
-    d.bell = loadedDivePick(s.diveBellKind, s.diveBellItem, reg);
-    d.device = loadedDivePick(s.diveDeviceKind, s.diveDeviceItem, reg);
+GearLoadout loadedGear(const SaveGear& s, const ContentRegistry& reg) {
+    GearLoadout d;
+    d.autoRestart = s.autoRestart != 0;
+    d.start = loadedGearPick(s.startKind, s.startItem, reg);
+    d.device = loadedGearPick(s.deviceKind, s.deviceItem, reg);
     return d;
 }
 
@@ -430,7 +433,8 @@ Operator Operator::loaded(const SaveOperator& s, const SaveId (&activeMods)[kMod
     o.backgroundPick = b ? b->scene : SceneId::None;
     o.autoProgress = s.autoProgress != 0;
     o.useEncounterBypass = s.useEncounterBypass != 0;
-    o.dive = loadedDiveLoadout(s, reg);
+    o.gear[kDeepWebZone] = loadedGear(s.diveGear, reg);
+    o.gear[kDarkWebZone] = loadedGear(s.crawlGear, reg);
     return o;
 }
 

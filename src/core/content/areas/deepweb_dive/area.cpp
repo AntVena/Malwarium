@@ -14,6 +14,7 @@ const int kDeepWebDepthBitsMaxPct = 512;
 const int kDeepWebDepthPointsPerN = 1;
 const int kDeepWebBossMoveDepth = 256;
 const int kDeepWebModTier = 5;
+const int kDeepWebGearDropPct = 8;
 
 // The dive's move rungs. Each is what an enemy may KNOW from that depth on, drawn from
 // (not added to) the pool: the rung replaces the roster kit rather than extending it, so
@@ -160,6 +161,10 @@ const LootEntry kWildLoot[] = {
     {"dyno_nuggets"}, {"tortilla_chip"}, {"backup_drive"}, {"disk_scrubber"},
     {"pwnzu_sauce"},
 };
+const LootEntry kGearLoot[] = {
+    {"backdoor_bell"}, {"rootkit_bell"}, {"kernel_bell"}, {"zeroday_bell"},
+    {"deep_learning_module"}, {"deep_learning_core"},
+};
 }  // namespace
 
 const EndlessZoneDef kDeepWebDive = {
@@ -169,6 +174,7 @@ const EndlessZoneDef kDeepWebDive = {
     SceneId::DeepWebDive,
     {"> DIVE", "DIVING", "A ZONE  B DIVE  C BACK", "BEST DEPTH %d",
      "NO DIVE YET"},
+    {"DIVE", "BELL", "DEVICE", "AUTO-REDIVE"},
     // Net-Sea Crossing rather than somewhere deeper because the dive is where a pet goes
     // to grow, and a zone that scales to the pet needs no rung of its own to sit behind.
     // Reaching the third area is the point a player has a pet worth diving with. A gate on
@@ -185,12 +191,16 @@ const EndlessZoneDef kDeepWebDive = {
     arrLen(kStrayIds),
     {kDeepWebEnemyLevelOffset, kDeepWebDepthLevelPerLog2, kDeepWebRampFreeDepth,
      kDeepWebBudgetPct, kDeepWebDepthPointsPerN, /*kitDepth=*/0},
-    {/*xpPct=*/100, kDeepWebDepthBitsPctPerLog2, kDeepWebDepthBitsMaxPct, /*sigilEvery=*/0},
+    {/*xpPct=*/100, kDeepWebDepthBitsPctPerLog2, kDeepWebDepthBitsMaxPct},
+    kNetDiscoveryEmptyGuardianStrikes,
     /*scrambled=*/false,
     kModPool,
     arrLen(kModPool),
     kWildLoot,
     arrLen(kWildLoot),
+    kGearLoot,
+    arrLen(kGearLoot),
+    kDeepWebGearDropPct,
     {{{/*wire=*/25, "THE DIVE: THE DROP", kDiveIntroPanels, arrLen(kDiveIntroPanels)}}},
 };
 

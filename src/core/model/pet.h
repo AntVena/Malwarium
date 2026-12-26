@@ -17,7 +17,7 @@
 #include "core/content/defs.h"
 #include "core/deadline.h"
 #include "core/model/dying_window.h"
-#include "core/model/explore_walk.h"   // DiveArming
+#include "core/model/explore_walk.h"   // DepthArming
 #include "core/model/loadout.h"
 #include "core/model/move_loadout.h"
 #include "core/model/pet_model.h"
@@ -57,6 +57,21 @@ struct PetGrants {
     bool yubiSpent = false;      // the Yubi-Cookie has been used on this pet
 };
 
+// What waits for the pet's next run of one endless zone (kEndlessZones), handed to the run as
+// it starts (Game::startEndlessZone). What a run in progress spends is the walk's
+// (ExploreWalk::arming).
+struct ZoneGear {
+    static constexpr int kNoStart = -1;
+    static constexpr int kUseBest = -2;   // this pet's best depth, read as the run starts
+    DepthArming next;
+    int startDepth = kNoStart;
+    int startBonusPct = 0;                // the pay that rides with the start depth
+    void armStart(int depth) {
+        startDepth = depth;
+        startBonusPct = 0;
+    }
+};
+
 // Effects armed on the pet for now, by items a player can use again.
 struct PetArmed {
     // Ambig-USB (save v28): guarantees the next Process->Script Trojan divert
@@ -66,18 +81,7 @@ struct PetArmed {
     // lifetimeUptimeMs() clock. A fight that spends it clears it early; using the item again
     // overwrites it. A Sim Battle fights without it.
     Deadline backupShield;
-    // Armed for the NEXT DeepWeb dive, and handed to it as it starts (Game::startDeepWebDive);
-    // what a dive in progress spends is the walk's (ExploreWalk::dive). The start depth is
-    // armed by a Bell: -1 = none, or kStartDepthUseBest for the Checkpoint Bell. The
-    // Bell's DIVE PAY waits beside it.
-    static constexpr int kStartDepthUseBest = -2;
-    DiveArming nextDive;
-    int deepWebStartDepth = -1;
-    int pendingDiveStartBonusPct = 0;
-    void armStartDepth(int depth) {
-        deepWebStartDepth = depth;
-        pendingDiveStartBonusPct = 0;
-    }
+    ZoneGear gear[kEndlessZoneCount];
     // The FRESH PATCH buff: the power bonus a boot on newer firmware grants
     // (Game::grantPatchBuff), on the lifetimeUptimeMs() clock. Saved (v76), so a reboot
     // inside the window keeps what is left of it.
@@ -101,7 +105,7 @@ struct PetArmed {
 
     // What the active pet's save keeps of this part: the Backup Drive and FRESH PATCH
     // deadlines and the Ambig-USB divert. Everything else comes back as a reboot
-    // leaves it, with no dive armed and no Lockout running.
+    // leaves it, with no gear armed and no Lockout running.
     SaveArmedPet saved() const;
     static PetArmed loaded(const SaveArmedPet& s);
 };

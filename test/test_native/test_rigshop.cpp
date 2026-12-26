@@ -160,7 +160,7 @@ void test_bandwidth_farming_resource() {
     {
         Game g{StartMode::Hatched, "bruinforce"};
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
-        g.startDeepWebDive();
+        g.startEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().inDive());
         const int bw0 = g.bandwidth();
         uint32_t t = 0; int guard = 0;

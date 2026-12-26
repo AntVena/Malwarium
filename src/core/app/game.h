@@ -48,7 +48,7 @@
 #include "core/app/game/held_buttons.h"
 #include "core/app/game/home_habitat.h"
 #include "core/app/game/inline_confirm.h"
-#include "core/app/game/dive_prep_screen.h"
+#include "core/app/game/gear_prep_screen.h"
 #include "core/app/game/item_offer_screen.h"
 #include "core/app/game/isolation_screen.h"
 #include "core/app/game/items_menu.h"
@@ -181,7 +181,7 @@ class Game : private RigShopHost, private ItemsHost, private StatReaderHost,
              private ExploreControlHost, private WifiHost,
              private PostEncounterHost, private AwayDigestHost,
              private ShiboleetHost, private WarpPickerHost,
-             private StatPickerHost, private ItemOfferHost, private DivePrepHost,
+             private StatPickerHost, private ItemOfferHost, private GearPrepHost,
              private FeedingHost,
              private LineSelectHost, private EggPickHost, private HatchRevealHost,
              private EvolveHost, private CsfHost, private StackerHost, private HomeHost,
@@ -340,7 +340,7 @@ public:
     bool mergeHubUnlocked() const override { return player_.op.rig.level[kRigRowMergeHub] > 0; }
     // g/h (Rig Shop): one-time unlocks gating the auto-arm hooks in
     // Game::autoArmBackupShield. Auto Backup fires at explore-start
-    // (startExplore/startDeepWebDive), Continuous Auto-Backup at every resolved
+    // (startExplore/startEndlessZone), Continuous Auto-Backup at every resolved
     // explore event (returnToExplore).
     bool autoBackupUnlocked() const { return player_.op.rig.level[kRigRowAutoBackup] > 0; }
 
@@ -1522,38 +1522,39 @@ public:
     void gainBond(BondSource s, int bp);             // and a heart over the pet if it rose
     // arm a sub-area → idle background mode
     void startExplore(int sector, int sub) override;
-    void startEndlessZone(int zone);   // arm one of kEndlessZones at depth 0, if it is open
-    void startDeepWebDive();           // ...or the dive, which takes over the gear armed for it
-    // EXPL's ENDLESS list picked `zone`: the dive offers its gear first.
+    // Start a run of `zone` (kEndlessZones), if it is open: it takes over the gear the pet
+    // armed for it, and starts at depth 0 with none.
+    void startEndlessZone(int zone);
+    // EXPL's ENDLESS list picked `zone`: the prep screen first, or straight in where AUTO
+    // DIVE GEAR answers it.
     void enterEndlessZone(int zone) override;
     void returnToExplore() override;                // event/fight → back to idle, mode continues
-    void offerThenDive();                    // the EXPL list's dive row: offer, else dive now
-    void toggleAutoRedive() override;
+    void toggleAutoRestart(int zone) override;
     void startSubAreaBoss(int area, int sub) override;
     // Compose the idle badge label: the armed area's short (first-word) name + the
     // 1-based sub number, e.g. "CITRUS 3". Compact + collision-free.
     void exploreBadgeLabel(char* out, size_t n) const;
-    // What a DeepWeb Dive win pays on top, in percent: both halves, added. Zero outside
-    // a dive, so a sector walk never collects a bonus armed for the dive after it.
-    int diveRewardBonusPct() const {
-        return walk_.inDive() ? walk_.diveStartBonusPct + walk_.dive.stepBonusPct : 0;
+    // What an endless win pays on top for the gear the run started with or armed on the way,
+    // in percent, both halves added. Zero on the ladder.
+    int gearPayPct() const {
+        return walk_.zone() ? walk_.startBonusPct + walk_.arming.stepBonusPct : 0;
     }
-    // The dive arming an item reaches right now: the dive's own while one runs, so a
-    // Module used mid-dive applies at once, else the pet's, waiting for the next dive.
-    const DiveArming& diveArming() const {
-        return walk_.inDive() ? walk_.dive : player_.pet.armed.nextDive;
+    // The arming a depth item reaches right now: the run's own while one is under way in
+    // `zone`, so a device used mid-run applies at once, else the pet's, for its next run.
+    const DepthArming& depthArming(int zone) const {
+        return inZone(zone) ? walk_.arming : player_.pet.armed.gear[zone].next;
     }
-    DiveArming& diveArming() { return walk_.inDive() ? walk_.dive : player_.pet.armed.nextDive; }
-    // The depth a dive would actually START at right now (-1 = nothing armed), with the
-    // Checkpoint sentinel resolved through player_.pet.bestDepth exactly as startDeepWebDive()
-    // resolves it. Anything COMPARING bells reads this rather than the raw field: the
-    // sentinel is a negative number, so a raw compare sorts a live Checkpoint arming below
-    // "nothing armed" and lets a shallower bell overwrite it. The downgrade paid for
-    // with an item that inertGate exists to refuse.
-    int armedDeepWebStartDepth() const {
-        if (player_.pet.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest)
-            return player_.pet.bestDepth[kDeepWebZone];
-        return player_.pet.armed.deepWebStartDepth;
+    DepthArming& depthArming(int zone) {
+        return inZone(zone) ? walk_.arming : player_.pet.armed.gear[zone].next;
+    }
+    bool inZone(int zone) const { return walk_.zone() == kEndlessZones[zone]; }
+    // The depth a run of `zone` would START at right now (-1 = nothing armed), with the
+    // best-depth sentinel resolved. Anything COMPARING start gear reads this: the sentinel
+    // is negative, so a raw compare sorts it below "nothing armed" and lets a shallower
+    // item overwrite it, the downgrade paid for with an item that inertGate refuses.
+    int armedStartDepth(int zone) const {
+        const int depth = player_.pet.armed.gear[zone].startDepth;
+        return depth == ZoneGear::kUseBest ? player_.pet.bestDepth[zone] : depth;
     }
     void startShiboleet();
     // Grant an area's Title (OperatorWorld::titlesUnlocked). Called from the sector-clear
@@ -1895,7 +1896,7 @@ private:
     void doExploreStep();                           // one guaranteed-event step
     // Auto Backup / Continuous Auto-Backup (Rig Shop g/h): re-arm the Backup
     // Drive death-save for free if `gateRow`'s upgrade is owned and it isn't already
-    // armed. Called from startExplore/startDeepWebDive (Auto Backup) and
+    // armed. Called from startExplore/startEndlessZone (Auto Backup) and
     // returnToExplore (Continuous Auto-Backup).
     void autoArmBackupShield(int gateRow);
     // Disk Maintenance: between explore events, silently run a
@@ -2064,24 +2065,24 @@ private:
     void leaveItemOffer() override;
     void useOfferedItem(const ItemDef& d) override { spendAndApply(d); }
 
-    // DIVE PREP (game_offer.cpp, game/dive_prep_screen.h): the standing loadout a DeepWeb
-    // Dive arms as it starts (Operator::dive), and AUTO-REDIVE. A dive started with no
-    // screen in front of it (AUTO DIVE GEAR at YES or NO, or a redive) is geared by
-    // startGearedDive.
-    void openDivePrep();
-    const ItemDef* divePickItem(DiveSlot s) const override {
-        return resolveDivePick(player_.op.dive.pick(s), s);
+    // The prep screen (game_offer.cpp, game/gear_prep_screen.h): the standing loadout an
+    // endless run arms as it starts (Operator::gear), and its AUTO-RESTART. A run started
+    // with no screen in front of it (AUTO DIVE GEAR at YES or NO, or a restart) is geared
+    // by startGeared.
+    void openGearPrep(int zone);
+    const ItemDef* gearPickItem(int zone, GearSlot s) const override {
+        return resolveGearPick(zone, s);
     }
-    const ItemDef* resolveDivePick(const DivePick& p, DiveSlot s) const;
-    const ItemDef* bestDiveItem(DiveSlot s) const;   // deepest bell, strongest device
-    // What `e` is worth to slot `s`: a bell's start depth, a device's multiplier, else 0.
-    int diveSlotValue(const ItemEffect& e, DiveSlot s) const;
-    std::vector<const ItemDef*> diveSlotItems(DiveSlot s) const;
-    void cycleDivePick(DiveSlot s) override;
-    void diveWithLoadout() override;
-    void leaveDivePrep(Nav backTo) override;
-    void armDivePick(const DivePick& p, DiveSlot s);
-    void startGearedDive();
+    const ItemDef* resolveGearPick(int zone, GearSlot s) const;
+    const ItemDef* bestGearItem(int zone, GearSlot s) const;   // deepest start, strongest device
+    // What `e` is worth to `zone`'s slot `s`: a start depth, a multiplier, else 0.
+    int gearValue(const ItemEffect& e, int zone, GearSlot s) const;
+    std::vector<const ItemDef*> gearItems(int zone, GearSlot s) const;
+    void cycleGearPick(int zone, GearSlot s) override;
+    void goWithLoadout(int zone) override;
+    void leaveGearPrep(Nav backTo) override;
+    void armGearItem(const ItemDef* d) { if (d) spendAndApply(*d); }
+    void startGeared(int zone);
 
     // Hacker Rank: re-derives rank from player_.op.networksSeen after
     // every new unique network and arms a pending celebration on a crossing.
@@ -2234,7 +2235,7 @@ private:
     void applyItemEffects(const ItemDef& d);
     void applyEffect(const ItemEffect& e);
     void plugIntoUsbPort(const ItemEffect& e);
-    void armDive(const ItemEffect& e);
+    void armGear(const ItemEffect& e);
     // Take a once-per-pet upgrade (core/model/pet_upgrades.h) unless the pet has it, and
     // log it as "<what> <how much> FOR LIFE".
     struct LifetimeGrantWords {
@@ -2616,7 +2617,7 @@ private:
     // is an answer, so the egg is not asked again (cleared by layEgg; session-volatile, so a
     // reboot asks once more).
     ItemOfferScreen itemOffer_;
-    DivePrepScreen divePrep_;
+    GearPrepScreen gearPrep_;
 
     RankUpNotice rankUp_;   // game/rank_up_notice.h; applyPendingRankUp shows it
 

@@ -112,17 +112,17 @@ void test_a_bell_is_spent_on_one_dive() {
     g.livePet().bestDepth[kDeepWebZone] = 37;
     g.inventory().add("zeroday_bell", 1);
     useItem(g, "zeroday_bell");
-    g.startDeepWebDive();
-    CHECK(g.exploreWalk().streak == 37 && g.exploreWalk().diveStartBonusPct == 100);
+    g.startEndlessZone(kDeepWebZone);
+    CHECK(g.exploreWalk().streak == 37 && g.exploreWalk().startBonusPct == 100);
     stopExplore(g);
-    CHECK(g.exploreWalk().diveStartBonusPct == 0);
-    g.startDeepWebDive();
-    CHECK(g.exploreWalk().streak == 0 && g.exploreWalk().diveStartBonusPct == 0);
+    CHECK(g.exploreWalk().startBonusPct == 0);
+    g.startEndlessZone(kDeepWebZone);
+    CHECK(g.exploreWalk().streak == 0 && g.exploreWalk().startBonusPct == 0);
 }
 
 // The Dive keeps the walk however deep it goes, a win deepens the pet's record in its zone,
-// and only the Dive's depth is its species' too. A sigil comes at every Nth win of the Crawl
-// and never past the last there is. A fight is on the medium as soon as it is settled.
+// and only the Dive's depth is its species' too. A fight is on the medium as soon as it is
+// settled.
 void test_depth_is_kept_by_zone() {
     for (const int zone : {kDeepWebZone, kDarkWebZone}) {
         MemSaveStore store;
@@ -154,16 +154,27 @@ void test_depth_is_kept_by_zone() {
         CHECK(Game(StartMode::Hatched, "paypup", &store).petRecord().bestDepth[zone] == 21);
         tapB(g);                                      // the readout, back to the walk
         CHECK(g.exploreWalk().zone() && g.exploreWalk().streak == 21);
-        CHECK(g.sigilsKnown() == 0);
-        if (zone == kDeepWebZone) continue;
+        CHECK(g.sigilsKnown() == 0);   // depth alone teaches none: a guardian's riddle does
+    }
+}
 
-        CHECK(winAt(kDarkWebSigilEveryN * 2 - 1) && g.sigilsKnown() == 1);
-        CHECK(std::strcmp(g.log().at(0).text, "LEARNED A SIGIL") == 0);
-        while (g.sigilsKnown() < kCantSigils) g.liveOperator().cant.learnNextSigil();
-        const int spent = g.operatorRecord().cant.shakesSpent;
-        CHECK(winAt(kDarkWebSigilEveryN * 2 - 1) && g.sigilsKnown() == kCantSigils);
-        CHECK(g.operatorRecord().cant.shakesSpent == spent);
-        CHECK(std::strcmp(g.log().at(0).text, "LEARNED A SIGIL") != 0);
+// With no network to find, a guardian comes on every Nth Wi-Fi event of a walk, and sooner in
+// the Crawl than in the Dive. An endless zone is kept by the ladder's last guardian.
+void test_guardians_gather_in_the_crawl() {
+    CHECK(kDarkWebCrawl.guardianEvery < kDeepWebDive.guardianEvery);
+    CHECK(kDeepWebDive.guardianEvery == kNetDiscoveryEmptyGuardianStrikes);
+    for (const int zone : {kDeepWebZone, kDarkWebZone}) {
+        Game g{StartMode::Hatched, "bruinforce"};
+        g.addCombatXp(600000);
+        markEveryStoryRead(g);
+        for (bool& s : g.liveOperator().world.sectorCleared) s = true;
+        g.startEndlessZone(zone);
+        stepTo(g, Game::Nav::ShiboleetHail, [&] {
+            if (!g.exploreWalk().active) g.startEndlessZone(zone);
+        });
+        CHECK(g.nav() == Game::Nav::ShiboleetHail);
+        CHECK(g.airwaves().networks().emptyStreak() == kEndlessZones[zone]->guardianEvery);
+        CHECK(g.shiboleetMeeting().area == kAreaCount - 1);
     }
 }
 

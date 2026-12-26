@@ -6,6 +6,7 @@
 // a family is laid out and how a row reads.
 #pragma once
 
+#include "core/content/areas/endless_zone.h"   // kDarkWebZone
 #include "core/content/items/pools.h"
 #include "core/content/defs.h"
 
@@ -45,16 +46,26 @@ inline constexpr ItemDef kRareKitItems[] = {
     // Kernel Bell: the Backdoor Bell's deeper cousin still. See its comment above.
     {"kernel_bell", "Kernel Bell", ItemDef::Type::Tool,
      ItemDef::Rarity::Rare, "Pops you straight down to the core.",
-     ItemDef::Context::Anytime, {{IE::Kind::SetDeepWebStartDepth, 64}, {IE::Kind::DiveStartBonusPct, 100}}},
+     ItemDef::Context::Anytime, {{IE::Kind::SetStartDepth, 64}, {IE::Kind::StartDepthPayPct, 100}}},
 
     // Deep-Learning Module: arms the dive's depth-per-win multiplier
-    // (ArmDeepWebDepthMultiplier). The pet "learns" the shallow depths fast so it
+    // (ArmDepthMultiplier). The pet "learns" the shallow depths fast so it
     // skips ahead on every win instead of one step at a time. Overwrites, doesn't
     // stack: a fresh Module/Core just replaces whichever multiplier is currently
     // armed. Lets a blitzing endgame pet catch back up to a real fight faster.
     {"deep_learning_module", "Deep-Learning Module", ItemDef::Type::Tool,
      ItemDef::Rarity::Rare, "It's seen enough dives to know which bits to skip.",
-     ItemDef::Context::Anytime, {{IE::Kind::ArmDeepWebDepthMultiplier, 2}, {IE::Kind::DiveStepBonusPct, 50}}},
+     ItemDef::Context::Anytime, {{IE::Kind::ArmDepthMultiplier, 2}, {IE::Kind::DepthStepPayPct, 50}}},
+
+    // The Crawl's own: see the Proxy Spool (items/kit.h).
+    {"darknet_spool", "Darknet Spool", ItemDef::Type::Tool,
+     ItemDef::Rarity::Rare, "The end of this thread is nowhere anyone admits to.",
+     ItemDef::Context::Anytime,
+     {{IE::Kind::SetStartDepth, 64, kDarkWebZone}, {IE::Kind::StartDepthPayPct, 100, kDarkWebZone}}},
+    {"dual_thread_harness", "Dual-Thread Harness", ItemDef::Type::Tool,
+     ItemDef::Rarity::Rare, "Clips your pet to two threads and lets it pick the faster.",
+     ItemDef::Context::Anytime,
+     {{IE::Kind::ArmDepthMultiplier, 2, kDarkWebZone}, {IE::Kind::DepthStepPayPct, 50, kDarkWebZone}}},
     //
     // EPIC ITEMS --------------------------
     //
@@ -319,17 +330,26 @@ inline constexpr ItemDef kRareKitItems[] = {
 
     // Checkpoint Bell: the Backdoor Bell's ultimate cousin, instead of a fixed depth,
     // it warps the next DeepWeb Dive straight to THIS PET's own best-ever depth
-    // (SetDeepWebStartDepthToBest reads Pet::bestDepth at dive-start), never any
+    // (SetStartDepthToBest reads Pet::bestDepth at dive-start), never any
     // other pet's or the device's frontier.
     {"zeroday_bell", "Checkpoint Bell", ItemDef::Type::Tool,
      ItemDef::Rarity::Epic,
      "Saved at your finest moment and ready to load.",
-     ItemDef::Context::Anytime, {{IE::Kind::SetDeepWebStartDepthToBest, 0}, {IE::Kind::DiveStartBonusPct, 100}}},
+     ItemDef::Context::Anytime, {{IE::Kind::SetStartDepthToBest, 0}, {IE::Kind::StartDepthPayPct, 100}}},
 
     // Deep-Learning Core: Deep-Learning Module's Epic upgrade. See its comment above.
     {"deep_learning_core", "Deep-Learning Core", ItemDef::Type::Tool,
      ItemDef::Rarity::Epic, "Trained on more dives than you'll ever take.",
-     ItemDef::Context::Anytime, {{IE::Kind::ArmDeepWebDepthMultiplier, 4}, {IE::Kind::DiveStepBonusPct, 100}}},
+     ItemDef::Context::Anytime, {{IE::Kind::ArmDepthMultiplier, 4}, {IE::Kind::DepthStepPayPct, 100}}},
+
+    {"bookmark_spool", "Bookmark Spool", ItemDef::Type::Tool,
+     ItemDef::Rarity::Epic, "Tied off at the furthest place you ever reached.",
+     ItemDef::Context::Anytime,
+     {{IE::Kind::SetStartDepthToBest, 0, kDarkWebZone}, {IE::Kind::StartDepthPayPct, 100, kDarkWebZone}}},
+    {"hyper_thread_harness", "Hyper-Thread Harness", ItemDef::Type::Tool,
+     ItemDef::Rarity::Epic, "Four threads, one pet, no idea how it steers.",
+     ItemDef::Context::Anytime,
+     {{IE::Kind::ArmDepthMultiplier, 4, kDarkWebZone}, {IE::Kind::DepthStepPayPct, 100, kDarkWebZone}}},
 };
 inline constexpr int kRareKitItemsCount = sizeof(kRareKitItems) / sizeof(kRareKitItems[0]);
 

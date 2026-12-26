@@ -43,35 +43,15 @@ void Game::startExplore(int sector, int sub) {
 
 void Game::startEndlessZone(int zone) {
     if (!player_.op.world.zoneOpen(zone)) return;
-    armWalk(ExploreWalk::started(kAreaCount + zone, 0, 0));
-}
-
-void Game::enterEndlessZone(int zone) {
-    if (zone == kDeepWebZone) offerThenDive();
-    else startEndlessZone(zone);
-}
-
-void Game::startDeepWebDive() {
-    if (!player_.op.world.zoneOpen(kDeepWebZone)) return;
-    // The dive takes over what the pet armed for it: a Module/Core's depth and dive pay
-    // (bought Context::Anytime, so ahead of the dive), and a Backdoor/Rootkit/Kernel/
-    // Checkpoint Bell's start depth with its DIVE PAY half. The Checkpoint's sentinel
-    // resolves to this pet's best depth NOW, never a stale record. A dive started with no
-    // bell armed pays no start bonus.
-    int depth = 0;
-    int startBonusPct = 0;
-    if (player_.pet.armed.deepWebStartDepth != -1) {
-        depth = player_.pet.armed.deepWebStartDepth == PetArmed::kStartDepthUseBest
-                    ? player_.pet.bestDepth[kDeepWebZone]
-                    : player_.pet.armed.deepWebStartDepth;
-        startBonusPct = player_.pet.armed.pendingDiveStartBonusPct;
-        player_.pet.armed.armStartDepth(-1);
-    }
-    ExploreWalk dive = ExploreWalk::started(kDeepWebSector, 0, depth);
-    dive.dive = player_.pet.armed.nextDive;
-    dive.diveStartBonusPct = startBonusPct;
-    player_.pet.armed.nextDive = DiveArming{};
-    armWalk(dive);
+    // The run takes over what the pet armed for this zone. The best-depth sentinel resolves
+    // to this pet's best NOW, never a stale record.
+    ZoneGear& gear = player_.pet.armed.gear[zone];
+    const int depth = armedStartDepth(zone);
+    ExploreWalk run = ExploreWalk::started(kAreaCount + zone, 0, depth > 0 ? depth : 0);
+    run.arming = gear.next;
+    run.startBonusPct = gear.startBonusPct;
+    gear = ZoneGear{};
+    armWalk(run);
 }
 
 void Game::exploreBadgeLabel(char* out, size_t n) const {
@@ -125,9 +105,9 @@ void Game::returnToExplore() {
     // and surface any pending Hacker Rank-up on the flavor line.
     show(Nav::Idle);
     walk_.stepBeat = 0;
-    if (walk_.redive) {                     // AUTO-REDIVE: the lost dive's next one
-        walk_.redive = false;
-        startGearedDive();
+    if (walk_.restart) {                    // the next run of the zone just lost in
+        walk_.restart = false;
+        startGeared(walk_.zoneIndex());
     }
     applyPendingRankUp();
     autoArmBackupShield(kRigRowContinuousBackup);   // mid-run re-arm

@@ -98,12 +98,12 @@ void Game::applyEffect(const ItemEffect& e) {
             // fights the operator has not paid for.
             bandwidth_.add(e.magnitude, bandwidthMax());
             break;
-        case ItemEffect::Kind::ArmDeepWebDepthMultiplier:
-        case ItemEffect::Kind::SetDeepWebStartDepth:
-        case ItemEffect::Kind::SetDeepWebStartDepthToBest:
-        case ItemEffect::Kind::DiveStartBonusPct:
-        case ItemEffect::Kind::DiveStepBonusPct:
-            armDive(e);
+        case ItemEffect::Kind::ArmDepthMultiplier:
+        case ItemEffect::Kind::SetStartDepth:
+        case ItemEffect::Kind::SetStartDepthToBest:
+        case ItemEffect::Kind::StartDepthPayPct:
+        case ItemEffect::Kind::DepthStepPayPct:
+            armGear(e);
             break;
         case ItemEffect::Kind::ClearReplicationGhost:
             // Unlinkguine: cut the phantom process off from the pet it copied. The
@@ -154,26 +154,26 @@ void Game::plugIntoUsbPort(const ItemEffect& e) {
     }
 }
 
-// What waits for a dive, or lands on the one in progress (diveArming). An arming overwrites
+// What waits for a run of the item's zone, or lands on the one in progress (depthArming). An arming overwrites
 // the one before it and clears the pay bonus that rode with it; the row's own bonus, if it
 // has one, is the effect after.
-void Game::armDive(const ItemEffect& e) {
+void Game::armGear(const ItemEffect& e) {
     switch (e.kind) {
-        case ItemEffect::Kind::ArmDeepWebDepthMultiplier:
-            diveArming() = {e.magnitude, /*stepBonusPct=*/0};
+        case ItemEffect::Kind::ArmDepthMultiplier:
+            depthArming(e.zone) = {e.magnitude, /*stepBonusPct=*/0};
             break;
-        case ItemEffect::Kind::DiveStepBonusPct:
-            diveArming().stepBonusPct = e.magnitude;
+        case ItemEffect::Kind::DepthStepPayPct:
+            depthArming(e.zone).stepBonusPct = e.magnitude;
             break;
-        case ItemEffect::Kind::SetDeepWebStartDepth:
-            player_.pet.armed.armStartDepth(e.magnitude);
+        case ItemEffect::Kind::SetStartDepth:
+            player_.pet.armed.gear[e.zone].armStart(e.magnitude);
             break;
-        case ItemEffect::Kind::SetDeepWebStartDepthToBest:
-            // Resolved as the dive starts, so a record improved before then counts.
-            player_.pet.armed.armStartDepth(PetArmed::kStartDepthUseBest);
+        case ItemEffect::Kind::SetStartDepthToBest:
+            // Resolved as the run starts, so a record improved before then counts.
+            player_.pet.armed.gear[e.zone].armStart(ZoneGear::kUseBest);
             break;
-        case ItemEffect::Kind::DiveStartBonusPct:
-            player_.pet.armed.pendingDiveStartBonusPct = e.magnitude;
+        case ItemEffect::Kind::StartDepthPayPct:
+            player_.pet.armed.gear[e.zone].startBonusPct = e.magnitude;
             break;
         default:
             break;

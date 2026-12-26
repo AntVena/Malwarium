@@ -298,25 +298,25 @@ struct OperatorArch {
     std::vector<SaveRecord> records;
 };
 
-// What a DIVE PREP slot arms as a dive starts: nothing, the best the bag holds for the slot
-// (Game::bestDiveItem), or one item. An Item pick whose item has run out arms nothing.
-enum class DivePickKind : uint8_t { None, Best, Item };
-struct DivePick {
-    DivePickKind kind = DivePickKind::None;
+// What a gear slot arms as an endless run starts: nothing, the best the bag holds for the
+// slot (Game::bestGearItem), or one item. An Item pick whose item has run out arms nothing.
+enum class GearPickKind : uint8_t { None, Best, Item };
+struct GearPick {
+    GearPickKind kind = GearPickKind::None;
     const ItemDef* item = nullptr;   // set only for Item
 };
-// The two things a dive arms ahead of its first fight: a bell's start depth and a
-// Deep-Learning device's depth multiplier. A dive uses at most one of each.
-enum class DiveSlot : uint8_t { Bell, Device };
+// The two things a run arms ahead of its first fight: a start depth (a bell, a spool) and a
+// depth multiplier (a Deep-Learning device, a harness). A run uses at most one of each.
+enum class GearSlot : uint8_t { Start, Device };
 
-// The DIVE PREP loadout: what every DeepWeb Dive arms as it starts, and whether a lost dive
-// starts the next one by itself. How this player likes to dive, whichever pet is diving.
-struct DiveLoadout {
-    DivePick bell;
-    DivePick device;
-    bool autoRedive = false;
-    DivePick& pick(DiveSlot s) { return s == DiveSlot::Bell ? bell : device; }
-    const DivePick& pick(DiveSlot s) const { return s == DiveSlot::Bell ? bell : device; }
+// One endless zone's loadout: what every run there arms as it starts, and whether a lost run
+// starts the next by itself. How this player likes to run it, whichever pet goes.
+struct GearLoadout {
+    GearPick start;
+    GearPick device;
+    bool autoRestart = false;
+    GearPick& pick(GearSlot s) { return s == GearSlot::Start ? start : device; }
+    const GearPick& pick(GearSlot s) const { return s == GearSlot::Start ? start : device; }
 };
 
 struct Operator {
@@ -365,7 +365,7 @@ struct Operator {
     // the walk meets (Game::startEncounter); off, the walk fights and keeps the traps. How
     // this player likes to walk, so it outlives every walk like AUTO above.
     bool useEncounterBypass = true;
-    DiveLoadout dive;
+    GearLoadout gear[kEndlessZoneCount];
 
     // This record as the save keeps it, at game-ms `nowMs`. A spare mod the running
     // content no longer defines has no wire to write to and is dropped.

@@ -192,7 +192,7 @@ void Game::settleWildFight() {
         advanceWalkStreak();
     } else {
         // A loss ends the run, and what rode along with it: that is the whole risk.
-        walk_.lose(player_.op.dive.autoRedive);
+        walk_.lose(walk_.zone() && player_.op.gear[walk_.zoneIndex()].autoRestart);
     }
     // A fought battle parks on the BANDWIDTH/FRAG readout before the habitat.
     show(Nav::PostEncounter);
@@ -206,16 +206,8 @@ void Game::noteMalbeast(WireSet<kWildMalbeastCap>& set, const char* name) {
 void Game::advanceWalkStreak() {
     walk_.win();
     // In an endless zone the streak IS the DEPTH, and the pet keeps its best in each.
-    if (const EndlessZoneDef* z = walk_.zone()) {
-        player_.pet.noteDepth(walk_.sector - kAreaCount, walk_.streak);
-        // A sigil the zone teaches is credited as a spent shake rather than as
-        // a free letter, so the two doors onto the Cant meet in one ledger and
-        // the aerial's captures are never devalued by the zone.
-        if (z->pay.sigilEvery > 0 && walk_.streak > 0 &&
-            walk_.streak % z->pay.sigilEvery == 0 && sigilsKnown() < kCantSigils) {
-            player_.op.cant.learnNextSigil();
-            log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
-        }
+    if (walk_.zone()) {
+        player_.pet.noteDepth(walk_.zoneIndex(), walk_.streak);
     } else if (walk_.winsToBoss() == 0) {
         player_.op.world.openSubBoss(walk_.sector, walk_.sub);
     }

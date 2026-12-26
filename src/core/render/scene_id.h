@@ -31,8 +31,9 @@ enum class SceneId : uint8_t {
     NapstorrentMoors,
     CastleRapidscare,
     SilkLode,
-    // The endless dive, named by its own row (EndlessZoneDef::scene).
+    // The endless zones, each named by its own row (EndlessZoneDef::scene).
     DeepWebDive,
+    DarkWebCrawl,
     // Prize backdrops, which no area names: the half of the roster that is the reason
     // an id cannot hang off AreaDef.
     GridHorizon,

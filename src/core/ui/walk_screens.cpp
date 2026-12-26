@@ -110,9 +110,8 @@ ControlState controlState(ExploreControlRow row, const ExploreControlView& v) {
 
 const char* controlLabel(ExploreControlRow row, const ExploreControlView& v) {
     static const char* kLabels[kExploreControlRows] = {
-        "NETWORK PING", "SHORTCUT", "AUTO-PROGRESS", "SINKHOLES", "SOUND", "STOP EXPLORE"};
-    if (row == ExploreControlRow::AutoProgress && v.autoRow == ExploreAutoRow::Redive)
-        return "AUTO-REDIVE";
+        "NETWORK PING", "SHORTCUT", "", "SINKHOLES", "SOUND", "STOP EXPLORE"};
+    if (row == ExploreControlRow::AutoProgress) return v.autoLabel;
     return kLabels[static_cast<int>(row)];
 }
 

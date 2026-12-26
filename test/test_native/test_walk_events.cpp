@@ -800,6 +800,12 @@ void test_item_earn_coverage() {
             if (std::strcmp(kLootPool[i].id, id) == 0) return true;
         return false;
     };
+    // An endless zone's own depth gear.
+    auto inGearLoot = [](const EndlessZoneDef& z, const char* id) {
+        for (int i = 0; i < z.gearLootCount; ++i)
+            if (std::strcmp(z.gearLoot[i].id, id) == 0) return true;
+        return false;
+    };
     // Every area's wild-win table, the DeepWeb Dive's included: asked through
     // areaWildLootTable so the ladder's rows and the dive's standalone pool answer the
     // same question, which is the job that helper exists to do.
@@ -830,6 +836,7 @@ void test_item_earn_coverage() {
             inCachePool(it->id) ||                               // a container's pool
             inLootPool(it->id) ||                                // walk loot-cache pool
             inWildLootPool(it->id) ||                            // an area's wild-win table
+            inGearLoot(kDeepWebDive, it->id) || inGearLoot(kDarkWebCrawl, it->id) ||
             it->bitsPrice > 0 ||                                 // shop-buyable
             it->cache.findWeight > 0 ||                          // a container the walk drops
             it->walkWarp != ItemDef::WalkWarp::None ||           // warp key found on the walk
@@ -838,6 +845,21 @@ void test_item_earn_coverage() {
         if (!earnable) std::printf("  ORPHAN ITEM (no earn path): %s\n", it->id);
         CHECK(earnable);
     }
+    // Depth gear is found in the zone it arms and nowhere else, and each zone drops gear.
+    int gear[kEndlessZoneCount] = {};
+    for (const ItemDef* it : r.allItems())
+        for (const ItemEffect& e : it->effects) {
+            if (e.kind != ItemEffect::Kind::SetStartDepth &&
+                e.kind != ItemEffect::Kind::SetStartDepthToBest &&
+                e.kind != ItemEffect::Kind::ArmDepthMultiplier)
+                continue;
+            ++gear[e.zone];
+            for (int z = 0; z < kEndlessZoneCount; ++z)
+                CHECK(inGearLoot(*kEndlessZones[z], it->id) == (z == e.zone));
+            CHECK(!inCachePool(it->id) && !inLootPool(it->id) && !inWildLootPool(it->id));
+            CHECK(it->bitsPrice == 0 && !isAchievementReward(it->id));
+        }
+    for (int z = 0; z < kEndlessZoneCount; ++z) CHECK(gear[z] == kEndlessZones[z]->gearLootCount);
     // Pin the specifically-placed items to their homes (documents intent).
     CHECK(inCachePool("decrypt_key"));
     CHECK(inCachePool("restore_point"));

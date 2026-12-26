@@ -1,6 +1,5 @@
-// test_offer.cpp: the ITEM OFFER and DIVE PREP (game_offer.cpp), AUTO DIVE GEAR, AUTO-REDIVE
-// and the DIVE PAY
-// bonus a bell or Deep-Learning device carries.
+// test_offer.cpp: the ITEM OFFER and the endless zones' prep screen (game_offer.cpp), AUTO
+// DIVE GEAR, AUTO-REDIVE and the pay bonus depth gear carries.
 #include "test_gates.h"
 
 using namespace mal;
@@ -21,27 +20,27 @@ void test_dive_gear_pays_a_bonus() {
     g.inventory().add("deep_learning_module", 1);  // +50
     useItem(g, "kernel_bell");
     useItem(g, "deep_learning_module");
-    CHECK(g.diveRewardBonusPct() == 0);       // armed, but nothing to pay yet
-    g.startDeepWebDive();
+    CHECK(g.gearPayPct() == 0);       // armed, but nothing to pay yet
+    g.startEndlessZone(kDeepWebZone);
     CHECK(g.exploreWalk().inDive());
-    CHECK(g.diveRewardBonusPct() == 150);
+    CHECK(g.gearPayPct() == 150);
     stopExplore(g);
-    CHECK(g.diveRewardBonusPct() == 0);
-    g.startDeepWebDive();                     // a fresh dive, nothing re-armed
-    CHECK(g.diveRewardBonusPct() == 0);
+    CHECK(g.gearPayPct() == 0);
+    g.startEndlessZone(kDeepWebZone);                     // a fresh dive, nothing re-armed
+    CHECK(g.gearPayPct() == 0);
 }
 
 // The walk's XP rate counts DIVE PAY. Both dives start at the same depth, so the pay is all
 // that parts them, to within the rounding of one win's XP.
 void test_dive_pay_shows_in_the_xp_rate() {
     Game g = divingReadyGame();
-    g.startDeepWebDive();
+    g.startEndlessZone(kDeepWebZone);
     const int bare = g.exploreXpEfficiencyPct();
     stopExplore(g);
     g.inventory().add("deep_learning_module", 1);  // +50
     useItem(g, "deep_learning_module");
-    g.startDeepWebDive();
-    CHECK(g.diveRewardBonusPct() == 50);
+    g.startEndlessZone(kDeepWebZone);
+    CHECK(g.gearPayPct() == 50);
     CHECK(std::abs(g.exploreXpEfficiencyPct() * 2 - bare * 3) <= 30);
 }
 
@@ -55,31 +54,31 @@ void test_dive_prep_offer() {
         g.inventory().add("rootkit_bell", 1);
         g.inventory().add("kernel_bell", 1);
         g.inventory().add("deep_learning_module", 1);
-        g.offerThenDive();
-        CHECK(g.nav() == Game::Nav::DivePrep);
+        g.enterEndlessZone(kDeepWebZone);
+        CHECK(g.nav() == Game::Nav::GearPrep);
         Framebuffer fb(kActiveW, kActiveH);
         g.render(fb);
         CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
-        for (int i = 0; i < kDivePrepRows; ++i) g.onButton(press(Button::A));
+        for (int i = 0; i < kGearPrepRows; ++i) g.onButton(press(Button::A));
         tapB(g);                                   // wrapped back round to DIVE NOW
         CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("kernel_bell") == 1);
-        CHECK(g.diveRewardBonusPct() == 0);
+        CHECK(g.gearPayPct() == 0);
     }
     {
         Game g = divingReadyGame();
         g.inventory().add("backdoor_bell", 1);
-        g.offerThenDive();
+        g.enterEndlessZone(kDeepWebZone);
         tapC(g);
-        CHECK(g.nav() != Game::Nav::DivePrep);
+        CHECK(g.nav() != Game::Nav::GearPrep);
         CHECK(!g.exploreWalk().inDive());
         CHECK(g.inventory().count("backdoor_bell") == 1);
     }
     {
         // Nothing held: the screen still opens, since AUTO-REDIVE lives on it.
         Game g = divingReadyGame();
-        g.offerThenDive();
-        CHECK(g.nav() == Game::Nav::DivePrep);
+        g.enterEndlessZone(kDeepWebZone);
+        CHECK(g.nav() == Game::Nav::GearPrep);
         tapB(g);
         CHECK(g.exploreWalk().inDive());
     }
@@ -94,46 +93,46 @@ void test_dive_loadout_stands() {
         g.inventory().add("backdoor_bell", 1);
         g.inventory().add("kernel_bell", 2);
         g.inventory().add("deep_learning_module", 1);
-        g.offerThenDive();
+        g.enterEndlessZone(kDeepWebZone);
         g.onButton(press(Button::A));              // BELL
         tapB(g);                                   // NONE -> BEST
-        CHECK(g.operatorRecord().dive.bell.kind == DivePickKind::Best);
+        CHECK(g.operatorRecord().gear[kDeepWebZone].start.kind == GearPickKind::Best);
         g.onButton(press(Button::A));              // DEVICE
         tapB(g);                                   // NONE -> BEST
         tapB(g);                                   // BEST -> the module
-        CHECK(g.operatorRecord().dive.device.kind == DivePickKind::Item);
-        CHECK(std::strcmp(g.operatorRecord().dive.device.item->id, "deep_learning_module") == 0);
+        CHECK(g.operatorRecord().gear[kDeepWebZone].device.kind == GearPickKind::Item);
+        CHECK(std::strcmp(g.operatorRecord().gear[kDeepWebZone].device.item->id, "deep_learning_module") == 0);
         tapC(g);                                   // backing out keeps the picks
         CHECK(!g.exploreWalk().inDive());
         CHECK(g.inventory().count("kernel_bell") == 2);
 
-        g.offerThenDive();
-        CHECK(g.nav() == Game::Nav::DivePrep);
+        g.enterEndlessZone(kDeepWebZone);
+        CHECK(g.nav() == Game::Nav::GearPrep);
         tapB(g);                                   // lands on DIVE NOW again
         CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("kernel_bell") == 1);
         CHECK(g.inventory().count("backdoor_bell") == 1);
         CHECK(g.inventory().count("deep_learning_module") == 0);
-        CHECK(g.diveRewardBonusPct() == 100 + 50);
+        CHECK(g.gearPayPct() == 100 + 50);
         stopExplore(g);
 
-        g.offerThenDive();                         // the module is gone: the bell alone
+        g.enterEndlessZone(kDeepWebZone);                         // the module is gone: the bell alone
         tapB(g);
         CHECK(g.inventory().count("kernel_bell") == 0);
-        CHECK(g.diveRewardBonusPct() == 100);
+        CHECK(g.gearPayPct() == 100);
         stopExplore(g);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);
     }
     Game g2(StartMode::Hatched, "bruinforce", &store);
-    CHECK(g2.operatorRecord().dive.bell.kind == DivePickKind::Best);
-    CHECK(g2.operatorRecord().dive.device.kind == DivePickKind::Item);
-    CHECK(std::strcmp(g2.operatorRecord().dive.device.item->id, "deep_learning_module") == 0);
+    CHECK(g2.operatorRecord().gear[kDeepWebZone].start.kind == GearPickKind::Best);
+    CHECK(g2.operatorRecord().gear[kDeepWebZone].device.kind == GearPickKind::Item);
+    CHECK(std::strcmp(g2.operatorRecord().gear[kDeepWebZone].device.item->id, "deep_learning_module") == 0);
 }
 
 // Dive far below the pet's depth and lose, leaving `g` on the loss's readout.
 static void loseADive(Game& g, uint32_t& t) {
-    g.livePet().armed.deepWebStartDepth = 4096;
-    g.startDeepWebDive();
+    g.livePet().armed.gear[kDeepWebZone].startDepth = 4096;
+    g.startEndlessZone(kDeepWebZone);
     CHECK(g.exploreWalk().streak == 4096);
     for (int i = 0; i < 400 && g.nav() != Game::Nav::Combat; ++i) {
         if (g.nav() == Game::Nav::Idle) pingExplore(g);
@@ -153,7 +152,7 @@ void test_a_crisis_calls_off_the_redive() {
     g.seedRng(1);
     markEveryStoryRead(g);
     for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
-    g.toggleAutoRedive();
+    g.toggleAutoRestart(kDeepWebZone);
     uint32_t t = 0;
     loseADive(g, t);
     g.model().setHunger(0);
@@ -179,10 +178,10 @@ void test_auto_redive() {
         markEveryStoryRead(g);
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
         if (on) {
-            g.offerThenDive();
+            g.enterEndlessZone(kDeepWebZone);
             for (int i = 0; i < 3; ++i) g.onButton(press(Button::A));
             tapB(g);                               // AUTO-REDIVE on
-            CHECK(g.operatorRecord().dive.autoRedive);
+            CHECK(g.operatorRecord().gear[kDeepWebZone].autoRestart);
             tapC(g);
         }
         uint32_t t = 0;
@@ -194,10 +193,10 @@ void test_auto_redive() {
     }
     {
         Game g = divingReadyGame();
-        g.startDeepWebDive();
-        CHECK(!g.operatorRecord().dive.autoRedive);
-        g.toggleAutoRedive();
-        CHECK(g.operatorRecord().dive.autoRedive);
+        g.startEndlessZone(kDeepWebZone);
+        CHECK(!g.operatorRecord().gear[kDeepWebZone].autoRestart);
+        g.toggleAutoRestart(kDeepWebZone);
+        CHECK(g.operatorRecord().gear[kDeepWebZone].autoRestart);
         CHECK(g.operatorRecord().autoProgress);  // the walk's own AUTO is untouched
     }
 }
@@ -205,18 +204,18 @@ void test_auto_redive() {
 // AUTO-REDIVE without the rig's AUTO DIVE GEAR arms the standing loadout: with nothing picked,
 // a bell in the bag stays there.
 void test_a_redive_spends_only_what_the_loadout_says() {
-    for (const DivePickKind pick : {DivePickKind::None, DivePickKind::Best}) {
+    for (const GearPickKind pick : {GearPickKind::None, GearPickKind::Best}) {
         Game g{StartMode::Hatched, "phishlet"};
         g.seedRng(1);
         markEveryStoryRead(g);
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
-        g.toggleAutoRedive();
+        g.toggleAutoRestart(kDeepWebZone);
         g.inventory().add("backdoor_bell", 1);
-        g.liveOperator().dive.bell.kind = pick;
+        g.liveOperator().gear[kDeepWebZone].start.kind = pick;
         uint32_t t = 0;
         loseADive(g, t);
         g.onButton(press(Button::B));
-        const bool armed = pick == DivePickKind::Best;
+        const bool armed = pick == GearPickKind::Best;
         CHECK(g.exploreWalk().inDive() && (g.exploreWalk().streak > 0) == armed);
         CHECK(g.inventory().count("backdoor_bell") == (armed ? 0 : 1));
     }
@@ -226,7 +225,7 @@ void test_a_redive_spends_only_what_the_loadout_says() {
 void test_dive_prep_says_what_it_would_arm() {
     Game g = divingReadyGame();
     enterSubmenuId(g, SubmenuId::Expl);
-    g.offerThenDive();
+    g.enterEndlessZone(kDeepWebZone);
     CHECK(shows(g, "NOTHING ARMED") && shows(g, "A LOSS ENDS IT"));
     CHECK(!shows(g, "CHANGE"));
     g.inventory().add("backdoor_bell", 2);
@@ -242,12 +241,12 @@ void test_dive_prep_says_what_it_would_arm() {
     g.inventory().add("deep_learning_module", 1);
     CHECK(shows(g, "ARMS BELL + DEVICE"));
     tapB(g);                                       // the module by name, then spent
-    CHECK(g.operatorRecord().dive.device.kind == DivePickKind::Item);
+    CHECK(g.operatorRecord().gear[kDeepWebZone].device.kind == GearPickKind::Item);
     g.inventory().remove("deep_learning_module", 1);
     CHECK(shows(g, "SET") && shows(g, "Deep-Learning Module x0"));
     tapA(g);
     tapB(g);
-    CHECK(shows(g, "A LOSS DIVES AGAIN") && shows(g, "ON"));
+    CHECK(shows(g, "A LOSS STARTS AGAIN") && shows(g, "ON"));
     tapC(g);
     CHECK(g.nav() == Game::Nav::Submenu);
 }
@@ -267,26 +266,26 @@ void test_auto_dive_gear_modes() {
         g.inventory().add("kernel_bell", 1);
         g.inventory().add("deep_learning_module", 1);
 
-        g.offerThenDive();                    // YES
+        g.enterEndlessZone(kDeepWebZone);                    // YES
         CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("kernel_bell") == 0);
         CHECK(g.inventory().count("backdoor_bell") == 1);
         CHECK(g.inventory().count("deep_learning_module") == 0);
-        CHECK(g.diveRewardBonusPct() == 100 + 50);
+        CHECK(g.gearPayPct() == 100 + 50);
         stopExplore(g);
 
         g.toggleRigService(kRigRowAutoDiveGear);   // -> ASK
         CHECK(g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == Game::ServiceMode::Ask);
-        g.offerThenDive();
-        CHECK(g.nav() == Game::Nav::DivePrep);
+        g.enterEndlessZone(kDeepWebZone);
+        CHECK(g.nav() == Game::Nav::GearPrep);
         tapC(g);
 
         g.toggleRigService(kRigRowAutoDiveGear);   // -> NO
         CHECK(g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == Game::ServiceMode::Off);
-        g.offerThenDive();
+        g.enterEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("backdoor_bell") == 1);
-        CHECK(g.diveRewardBonusPct() == 0);
+        CHECK(g.gearPayPct() == 0);
         stopExplore(g);
 
         g.toggleRigService(kRigRowAutoDiveGear);   // NO -> YES
@@ -326,4 +325,49 @@ void test_egg_offers_the_accelerator() {
         CHECK(g.nav() == Game::Nav::Idle);
         CHECK(g.inventory().count("boot_accelerator") == 1);
     }
+}
+
+// Each endless zone has gear of its own: a spool and a harness arm the Crawl and leave the
+// Dive as it was, CRAWL PREP offers only them, and its loadout and AUTO-RECRAWL stand apart
+// from the Dive's across a reload.
+void test_the_crawl_has_its_own_gear() {
+    MemSaveStore store;
+    Game g = divingReadyGame(&store);
+    g.livePet().bestDepth[kDarkWebZone] = 90;
+    for (const char* id : {"kernel_bell", "deep_learning_core", "proxy_spool", "bookmark_spool",
+                           "dual_thread_harness"})
+        g.inventory().add(id, 1);
+    useItem(g, "bookmark_spool");
+    useItem(g, "dual_thread_harness");
+    CHECK(g.armedStartDepth(kDarkWebZone) == 90 && g.armedStartDepth(kDeepWebZone) == -1);
+    useItem(g, "proxy_spool");                       // shallower than what is armed: refused
+    CHECK(g.inventory().count("proxy_spool") == 1);
+    useItem(g, "kernel_bell");                       // the other zone's, so nothing to beat
+    CHECK(g.inventory().count("kernel_bell") == 0);
+
+    g.startEndlessZone(kDeepWebZone);
+    CHECK(g.exploreWalk().streak == 64 && g.exploreWalk().arming.depthMultiplier == 1);
+    stopExplore(g);
+    g.startEndlessZone(kDarkWebZone);
+    CHECK(g.exploreWalk().streak == 90 && g.exploreWalk().arming.depthMultiplier == 2);
+    CHECK(g.gearPayPct() == 100 + 50);
+    stopExplore(g);
+
+    g.enterEndlessZone(kDarkWebZone);
+    CHECK(g.nav() == Game::Nav::GearPrep);
+    tapA(g);
+    tapB(g);                                         // SPOOL: BEST
+    tapA(g);
+    tapB(g);                                         // HARNESS: BEST, and none is held
+    tapA(g);
+    tapB(g);                                         // AUTO-RECRAWL
+    CHECK(g.operatorRecord().gear[kDeepWebZone].start.kind == GearPickKind::None);
+    CHECK(!g.operatorRecord().gear[kDeepWebZone].autoRestart);
+    CHECK(g.saveNow());
+    const Game back(StartMode::Hatched, "paypup", &store);
+    CHECK(back.operatorRecord().gear[kDarkWebZone].start.kind == GearPickKind::Best);
+    CHECK(back.operatorRecord().gear[kDarkWebZone].autoRestart);
+    tapA(g);
+    tapB(g);                                         // CRAWL NOW
+    CHECK(g.exploreWalk().zone() == &kDarkWebCrawl && g.exploreWalk().streak == 16);
 }

@@ -194,7 +194,7 @@ inline constexpr RigUpgradeDef kRigMergeHub{
 // One-time unlocks that spare the player a manual Backup Drive use. They arm the same
 // death-save the item does (Game::autoArmBackupShield, free: the effect is applied
 // without spending a drive from the Vault). Auto Backup arms it the moment explore-mode
-// starts (Game::startExplore/startDeepWebDive) if it isn't already armed; Continuous
+// starts (Game::startExplore/startEndlessZone) if it isn't already armed; Continuous
 // Auto-Backup does the same check at every resolved explore event (Game::
 // returnToExplore), so it re-arms mid-run whenever a fight spends the save or its hour
 // lapses. Both are no-ops while the save is already live, never doubles up.
@@ -357,20 +357,19 @@ inline constexpr RigUpgradeDef kRigLinkAggregator{
     {{"REGEN 1% OF SPENT"}}};
 
 // --- Auto Dive Gear ----------------------------------------------------------
-// A three-way SERVICE (RigUpgradeDef::askable) over what happens to the held bells and
-// Deep-Learning devices when a DeepWeb Dive starts. YES arms the deepest bell and the
-// strongest device on its own (Game::startGearedDive); ASK opens DIVE PREP and its standing
-// loadout (game_offer.cpp), which is also what a rig without the row does; NO dives with
-// nothing armed and asks nothing. Priced with the backup pair: the dive it serves is
-// itself endgame, unlocked once every area is cleared.
+// A three-way SERVICE (RigUpgradeDef::askable) over what happens to the held depth gear
+// when an endless run starts, a DeepWeb Dive's or a DarkWeb Crawl's. YES arms the deepest
+// start and the strongest device on its own (Game::startGeared); ASK opens the prep screen
+// and its standing loadout (game_offer.cpp), which is also what a rig without the row does;
+// NO starts with nothing armed and asks nothing. Priced with the backup pair.
 inline constexpr int kRigAutoDiveGearCost = 8192;
 inline constexpr RigUpgradeDef kRigAutoDiveGear{
     kRigRowAutoDiveGear, "auto_dive_gear", "AUTO DIVE GEAR",
     1, RigCostCurve::kFixed, kRigAutoDiveGearCost, 0,
-    RigEffectKind::None, 0, "BOUGHT AUTO DIVE GEAR", {{"ARMS BELLS + MODULES"}},
+    RigEffectKind::None, 0, "BOUGHT AUTO DIVE GEAR", {{"ARMS DIVE + CRAWL GEAR"}},
     /*service=*/true,
-    "YES: every DeepWeb Dive starts with your deepest bell and strongest Deep-Learning "
-    "device used for you. ASK: DIVE PREP's loadout chooses. NO: you dive "
+    "YES: every DeepWeb Dive and DarkWeb Crawl starts with your deepest bell or spool and "
+    "strongest device used for you. ASK: the prep screen's loadout chooses. NO: you go "
     "with nothing armed. Spends the items either way it uses them.",
     /*askable=*/true};
 

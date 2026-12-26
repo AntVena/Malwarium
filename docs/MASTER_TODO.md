@@ -47,6 +47,12 @@ Either infections get real sources (wild fights, bad downloads, the CTF) with ef
 or MAINT loses the row and the ghost gets another cure. | `game_maint.cpp`'s `resolveMaint`,
 `pet_model.cpp`'s `applyAntivirus`, `maint_screen.cpp`. | L | Needs the keep-or-cut decision first. |
 
+**Depth gear cannot be traded between zones.** A bell is no use in the Crawl and a spool none in
+the Dive. A trade
+screen swaps one kind for the matching kind of the other zone at a loss, a rung down or several for
+one. | Pairs read off `EndlessZoneDef::gearLoot` and `ItemEffect::zone`; a screen or a HACKER row,
+with `game_offer.cpp`'s slot code deciding what matches what. | M | Needs the rate and the place. |
+
 **The endless zones have no shops of their own.** A shop met on a DeepWeb Dive or a DarkWeb Crawl
 (a walk event, or a warp key spent there) is Citrus Circuit's, name and stock, because `area()` falls
 back to area 0 for a sector past the ladder. Each zone gets its own item and mod storefront, authored
@@ -193,7 +199,7 @@ you look at one.
 - **The one place still unauthored** is a prize, Sunset Colonnade, which has no earner picked
   out yet and should not be authored until it does. ~60 lines against the primitives that
   already exist. Built so far: Citrus Circuit, The Pirate Bayou, Net-Sea Crossing, Napstorrent
-  Moors, Castle Rapidscare, The Silk Lode, The DeepWeb Dive, Grid Horizon, Mainframe Row, The
+  Moors, Castle Rapidscare, The Silk Lode, The DeepWeb Dive, The DarkWeb Crawl, Grid Horizon, Mainframe Row, The
   Line, The CRT Bench, Ground Station, Trace City, The Cipher Hut, The Specimen Hall, The LAN
   Party, Neon Subnet, Paywall Ridge, Zero Day Shrine.
   Beside the six a CREATURE is at home in (`content/content_homes.h`), which are not on the

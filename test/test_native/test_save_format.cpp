@@ -92,8 +92,8 @@ private:
             *v = u32();
         for (uint8_t* v : {&o.fragAmountTier, &o.fragTriggerTier, &o.itemTabsUnlocked,
                            &o.bulkOpenUnlocked, &o.mergeHubUnlocked, &o.backgroundPick,
-                           &o.autoProgress, &o.diveAutoRedive, &o.diveBellKind,
-                           &o.diveDeviceKind, &o.useEncounterBypass})
+                           &o.autoProgress, &o.diveGear.autoRestart, &o.diveGear.startKind,
+                           &o.diveGear.deviceKind, &o.useEncounterBypass})
             *v = u8();
         // The first two bytes off the counter, so the bytes v25 wrote stay the ones pinned below.
         const uint16_t seen = u16(), beaten = u16();
@@ -102,8 +102,8 @@ private:
         o.malbeastDefeated = {static_cast<uint8_t>(beaten), static_cast<uint8_t>(beaten >> 8),
                               0x02, 0x5B, 0x5D};
         o.homeNetworkKey = 0x0D0E0F1011121314ull;
-        text(o.diveBellItem.id);
-        text(o.diveDeviceItem.id);
+        text(o.diveGear.startItem.id);
+        text(o.diveGear.deviceItem.id);
         for (std::vector<uint8_t>* v :
              {&o.ownedModCounts, &o.achievementEarned, &o.achievementNotified, &o.quoteStates,
               &o.recipeOwned, &o.storyRead, &o.tipsSeen, &o.sectorCleared, &o.bossUnlocked,
@@ -117,6 +117,12 @@ private:
             *v = ids();
         o.rigLevelsExt = {u16(), u16()};
         o.flagLocks = {{0x0E0000000004ull, u32()}, {0x0F0000000005ull, u32()}};
+        // Off no counter, so every byte an earlier version wrote stays the one pinned below.
+        o.crawlGear.autoRestart = 0x61;
+        o.crawlGear.startKind = 0x62;
+        o.crawlGear.deviceKind = 0x63;
+        std::strcpy(o.crawlGear.startItem.id, "crawl_start");
+        std::strcpy(o.crawlGear.deviceItem.id, "crawl_device");
         o.rack.resize(2);
         for (SaveStoredPet& p : o.rack) pet(p);
         o.records.resize(2);
@@ -203,6 +209,7 @@ constexpr VersionBytes kVersions[] = {
     {81, 2257, 0xd9ab6f6cu},
     {82, 2261, 0x39152421u},
     {83, 2275, 0xc62e5ef3u},
+    {84, 2326, 0xa30639e1u},
 };
 
 size_t endOf(uint16_t version) {
@@ -316,8 +323,9 @@ void test_save_runs_longer_than_their_owner_are_read_past() {
 void test_save_retired_ids_are_replaced_everywhere() {
     SaveData d = Filler().save();
     const auto cells = [](SaveData& s) {
-        std::vector<char*> out = {s.active.id, s.active.favouriteFood, s.op.diveBellItem.id,
-                                  s.op.diveDeviceItem.id};
+        std::vector<char*> out = {s.active.id, s.active.favouriteFood, s.op.diveGear.startItem.id,
+                                  s.op.diveGear.deviceItem.id, s.op.crawlGear.startItem.id,
+                                  s.op.crawlGear.deviceItem.id};
         for (SaveStoredPet& p : s.op.rack) {
             out.push_back(p.id);
             out.push_back(p.favouriteFood);

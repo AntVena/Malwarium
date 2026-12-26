@@ -26,6 +26,7 @@ constexpr SceneRow kScenes[] = {
     {"castle_rapidscare", &drawCastleRapidscareScene},
     {"silk_lode", &drawSilkLodeScene},
     {"deepweb_dive", &drawDeepWebDiveScene},
+    {"darkweb_crawl", &drawDarkWebCrawlScene},
     {"grid_horizon", &drawGridHorizonScene},
     {"neon_subnet", &drawNeonSubnetScene},
     {"paywall_ridge", &drawPaywallRidgeScene},

@@ -7,6 +7,7 @@
 // a family is laid out and how a row reads.
 #pragma once
 
+#include "core/content/areas/endless_zone.h"   // kDarkWebZone
 #include "core/content/items/pools.h"
 #include "core/content/defs.h"
 
@@ -83,12 +84,21 @@ inline constexpr ItemDef kKitItems[] = {
 
     // Backdoor/Rootkit/Kernel/Checkpoint Bell: a diving bell lowers you straight to a
     // depth instead of swimming down. These arm the NEXT DeepWeb Dive to skip
-    // straight to a given depth (SetDeepWebStartDepth(ToBest)), consumed the moment
+    // straight to a given depth (SetStartDepth(ToBest)), consumed the moment
     // that dive starts, so a pet re-earns its way back to a genuine struggle
     // without re-walking every shallow depth first.
     {"backdoor_bell", "Backdoor Bell", ItemDef::Type::Tool,
      ItemDef::Rarity::Common, "A hidden way in that never bothers with the usual checks.",
-     ItemDef::Context::Anytime, {{IE::Kind::SetDeepWebStartDepth, 16}, {IE::Kind::DiveStartBonusPct, 25}}},
+     ItemDef::Context::Anytime, {{IE::Kind::SetStartDepth, 16}, {IE::Kind::StartDepthPayPct, 25}}},
+
+    // The spools and harnesses are the DarkWeb Crawl's own set, matching the Dive's bells
+    // and Deep-Learning devices step for step. A spool pays its thread out to a depth, so
+    // the crawl starts at the far end of it; a harness holds several threads at once, so a
+    // win moves along all of them.
+    {"proxy_spool", "Proxy Spool", ItemDef::Type::Tool,
+     ItemDef::Rarity::Common, "Somebody else has already paid this thread out.",
+     ItemDef::Context::Anytime,
+     {{IE::Kind::SetStartDepth, 16, kDarkWebZone}, {IE::Kind::StartDepthPayPct, 25, kDarkWebZone}}},
 
     //
     // UNCOMMON ITEMS --------------------------
@@ -171,7 +181,11 @@ inline constexpr ItemDef kKitItems[] = {
     // Rootkit Bell: the Backdoor Bell's deeper cousin. See its comment above.
     {"rootkit_bell", "Rootkit Bell", ItemDef::Type::Tool,
      ItemDef::Rarity::Uncommon, "Gets in below the level a normal check reaches.",
-     ItemDef::Context::Anytime, {{IE::Kind::SetDeepWebStartDepth, 32}, {IE::Kind::DiveStartBonusPct, 50}}},
+     ItemDef::Context::Anytime, {{IE::Kind::SetStartDepth, 32}, {IE::Kind::StartDepthPayPct, 50}}},
+    {"onion_spool", "Onion Spool", ItemDef::Type::Tool,
+     ItemDef::Rarity::Uncommon, "Thread wound through three layers, already followed down two.",
+     ItemDef::Context::Anytime,
+     {{IE::Kind::SetStartDepth, 32, kDarkWebZone}, {IE::Kind::StartDepthPayPct, 50, kDarkWebZone}}},
 };
 inline constexpr int kKitItemsCount = sizeof(kKitItems) / sizeof(kKitItems[0]);
 

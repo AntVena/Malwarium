@@ -2,7 +2,7 @@
 // the player at the moment it matters.
 //
 // The moment is an egg that has started incubating (the Boot Accelerator); a dive's gear
-// has a screen of its own (dive_prep_screen.h). A list of the held items that would do
+// has a screen of its own (gear_prep_screen.h). A list of the held items that would do
 // something right now, plus a NOT NOW row. B on an item uses it and keeps the list open
 // while another would still help; B on the last row and C leave. The screen holds its
 // cursor. Which items qualify and using one are the game's (game_offer.cpp), through

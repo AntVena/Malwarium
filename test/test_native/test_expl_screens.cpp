@@ -460,9 +460,9 @@ void test_expl_list_shows_the_running_game() {
         CHECK(g.endlessMovesToLearn(z) > 0);
         CHECK(says(g, fmt("?%d", g.endlessMovesToLearn(z)).c_str(), Pal::CALM));
         tapB(g);
-        // The dive asks what to take first; the rest start walking.
-        if (z == kDeepWebZone) CHECK(g.nav() != Game::Nav::Submenu && !g.exploreWalk().active);
-        else CHECK(g.exploreWalk().zone() == kEndlessZones[z]);
+        CHECK(g.nav() == Game::Nav::GearPrep && !g.exploreWalk().active);
+        tapB(g);
+        CHECK(g.exploreWalk().zone() == kEndlessZones[z]);
         // C comes out on the category it was in.
         Game back{StartMode::Hatched, "bruinforce"};
         for (bool& cleared : back.liveOperator().world.sectorCleared) cleared = true;
@@ -517,12 +517,12 @@ void test_explore_control_words_its_switches() {
 
     v.hasWarpKey = true;
     v.sinkholesHeld = 0;
-    v.autoRow = ExploreAutoRow::Redive;
+    v.autoLabel = "AUTO-RECRAWL";
     v.sound = ExploreSound::OffInCfg;
     v.xpEfficiencyPct = 40;
     fb = draw(v);
     CHECK(!reads(fb, "NO KEY", Pal::INK_DIM) && reads(fb, "SHORTCUT", Pal::INK));
-    CHECK(reads(fb, "ON - NONE", Pal::INK_DIM) && reads(fb, "AUTO-REDIVE", Pal::INK));
+    CHECK(reads(fb, "ON - NONE", Pal::INK_DIM) && reads(fb, "AUTO-RECRAWL", Pal::INK));
     CHECK(reads(fb, "OFF IN CFG", Pal::INK_DIM) && reads(fb, "40%", Pal::WARN));
 
     v.sinkholeOn = false;

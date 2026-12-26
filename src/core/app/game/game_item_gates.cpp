@@ -131,19 +131,18 @@ const char* Game::effectRefusal(const ItemEffect& e) const {
             return unless(backupShieldArmed(), "SHIELD ALREADY ARMED");
         // These overwrite rather than stack, so a weaker one after a stronger one is a
         // downgrade paid for with an item.
-        case ItemEffect::Kind::ArmDeepWebDepthMultiplier:
-            return unless(e.magnitude <= diveArming().depthMultiplier, "STRONGER ONE ARMED");
-        // Both bells are measured against the depth a dive would actually start at, and
-        // not the raw armed field, where a Checkpoint is a negative SENTINEL that any
-        // bell would seem to beat.
-        case ItemEffect::Kind::SetDeepWebStartDepth:
-            return unless(e.magnitude <= armedDeepWebStartDepth(), "DEEPER START ARMED");
-        case ItemEffect::Kind::SetDeepWebStartDepthToBest:
-            return unless(player_.pet.bestDepth[kDeepWebZone] <= armedDeepWebStartDepth(),
+        case ItemEffect::Kind::ArmDepthMultiplier:
+            return unless(e.magnitude <= depthArming(e.zone).depthMultiplier, "STRONGER ONE ARMED");
+        // Measured against the depth a run would start at: the raw armed field holds a
+        // negative SENTINEL for the best depth, which any start would seem to beat.
+        case ItemEffect::Kind::SetStartDepth:
+            return unless(e.magnitude <= armedStartDepth(e.zone), "DEEPER START ARMED");
+        case ItemEffect::Kind::SetStartDepthToBest:
+            return unless(player_.pet.bestDepth[e.zone] <= armedStartDepth(e.zone),
                           "DEEPER START ARMED");
         // The pay bonus rides on the arming beside it, which already answers.
-        case ItemEffect::Kind::DiveStartBonusPct:
-        case ItemEffect::Kind::DiveStepBonusPct:
+        case ItemEffect::Kind::StartDepthPayPct:
+        case ItemEffect::Kind::DepthStepPayPct:
             return nullptr;
         // Inside the reveal window the clock is at the floor a cut stops at.
         case ItemEffect::Kind::CutIncubationMin:

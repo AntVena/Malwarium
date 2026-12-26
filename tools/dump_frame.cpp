@@ -122,7 +122,7 @@
 //        settled round, "deep" plays the bracket as far forward as the pet can carry it
 //        so the field has collapsed and the tree has narrowed, "scout" holds B into the
 //        focused entrant's kit sheet, "brief" chords into the paged explainer)
-// diveprep [standing] (DIVE PREP over a bag of dive items; "standing" with standing picks
+// diveprep [crawl] [standing] (DIVE PREP over a bag of dive items, or CRAWL PREP; "standing" with standing picks
 //        and AUTO-REDIVE on, resting on DEVICE)
 // explorectl [auto] (the A+C control overlay; "auto" arms AUTO-PROGRESS with the
 //        second chord) · explore auto (the armed habitat with it running: the EXPL

@@ -342,19 +342,17 @@ struct ItemEffect {
                               // hit in combat is negated (like the RAID Mirror mod) and
                               // the pet is healed to at least half max Health, then the
                               // shield is consumed early. Re-arming refreshes the timer.
-        ArmDeepWebDepthMultiplier, // Deep-Learning Module/Core: while armed, each DeepWeb
-                              // Dive win advances the dive's depth by magnitude steps
-                              // instead of 1, so a pet strong enough to blitz the early
-                              // depths catches back up to a real fight faster. Doesn't
-                              // stack: using another one just overwrites the
-                              // multiplier (DiveArming::depthMultiplier).
-        SetDeepWebStartDepth, // Backdoor/Rootkit/Kernel Bell: arms the NEXT DeepWeb
-                              // Dive to start at depth = magnitude instead of 0
-                              // (PetArmed::deepWebStartDepth), consumed the moment
-                              // that dive starts.
-        SetDeepWebStartDepthToBest, // Checkpoint Bell: arms the next DeepWeb Dive to
-                              // start at THIS PET's own best-ever depth
-                              // (Pet::bestDepth) rather than a fixed number.
+        // The three depth effects arm a run of one endless zone, the row's `zone`.
+        ArmDepthMultiplier,   // Deep-Learning devices and harnesses: while armed, each win
+                              // there advances the depth by magnitude steps instead of 1,
+                              // so a pet strong enough to blitz the early depths catches
+                              // back up to a real fight faster. Doesn't stack: another one
+                              // overwrites it (DepthArming::depthMultiplier).
+        SetStartDepth,        // bells and spools: the NEXT run there starts at depth =
+                              // magnitude instead of 0 (ZoneGear::startDepth), consumed
+                              // the moment that run starts.
+        SetStartDepthToBest,  // Checkpoint Bell, Bookmark Spool: the next run there starts
+                              // at THIS PET's own best depth (Pet::bestDepth).
         BandwidthRegenBonusMin,// Tiramisudo: shave magnitude MINUTES off THIS PET's
                               // Bandwidth regen interval, permanently and once per pet
                               // (PetUpgrades::bandwidthRegenMin, save v50). The first
@@ -400,23 +398,24 @@ struct ItemEffect {
                               // kHatchRevealMs so the last stretch (where the player
                               // cracks the shell by hand) is never skipped. Egg-only:
                               // itemGate gates the row on Pet::inEggPhase.
-        // The DIVE PAY pair: +magnitude PERCENT on the XP and Bits every DeepWeb Dive win
-        // pays. A bell starts the dive past its easy depths and a Deep-Learning device
-        // jumps it past them win by win, so either one trades the cheap shallow fights
-        // for a shorter, harder run, and without this a player who skipped would simply
-        // have less to show for it. Each rides on the row it compensates, and lives and
-        // dies with that row's own arming, which is why there are two:
-        //   DiveStartBonusPct. Beside a bell's start depth. Armed with it, goes live
-        //     when the dive it starts begins, and lasts until that dive ends.
-        //   DiveStepBonusPct:  beside a depth multiplier. Replaced and cleared exactly
-        //     when the multiplier is (DiveArming::depthMultiplier).
-        // A bell and a device armed together add. Listed AFTER the effect they ride on:
-        // that effect's applier zeroes the slot, so a row without a bonus re-arms none.
-        DiveStartBonusPct,
-        DiveStepBonusPct,
+        // The PAY pair: +magnitude PERCENT on the XP and Bits every win of the run pays.
+        // Start gear skips a run past its easy depths and a device jumps it past them win
+        // by win, so either one trades the cheap shallow fights for a shorter, harder run,
+        // and without this a player who skipped would simply have less to show for it. Each
+        // rides on the row it compensates, and lives and dies with that row's own arming,
+        // which is why there are two:
+        //   StartDepthPayPct: beside a start depth. Armed with it, goes live when the run
+        //     it starts begins, and lasts until that run ends.
+        //   DepthStepPayPct:  beside a depth multiplier. Replaced and cleared exactly when
+        //     the multiplier is (DepthArming::depthMultiplier).
+        // One of each armed together add. Listed AFTER the effect they ride on: that
+        // effect's applier zeroes the slot, so a row without a bonus re-arms none.
+        StartDepthPayPct,
+        DepthStepPayPct,
     };
     Kind kind = Kind::None;
     int magnitude = 0;
+    int zone = 0;   // the endless zone a depth effect arms, by its place in kEndlessZones
 };
 
 // Rarity → the drop weight an item falls back to when its own row doesn't name one.

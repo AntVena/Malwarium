@@ -444,6 +444,7 @@ int g_failures = 0;
     RUN(test_a_change_of_pets_is_written_at_once) \
     RUN(test_a_crisis_calls_off_the_redive) \
     RUN(test_auto_redive)                         \
+    RUN(test_the_crawl_has_its_own_gear) \
     RUN(test_auto_dive_gear_modes)                \
     RUN(test_egg_offers_the_accelerator)          \
     RUN(test_rig_disk_maintenance_thresholds)     \
@@ -949,6 +950,7 @@ int g_failures = 0;
     RUN(test_a_walk_starts_fresh_and_stops_clean) \
     RUN(test_a_bell_is_spent_on_one_dive) \
     RUN(test_depth_is_kept_by_zone) \
+    RUN(test_guardians_gather_in_the_crawl) \
     RUN(test_a_wild_climbs_toward_the_pet) \
     RUN(test_an_escort_fights_beside_the_pet) \
     RUN(test_a_rest_says_what_it_took) \

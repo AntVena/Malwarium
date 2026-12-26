@@ -103,10 +103,10 @@ void Game::paySimWin() {
 
 int Game::wildWinXpOver(int enemyLevel) const {
     // Punching up pays more, farming shallow a trickle. An endless zone sets its own base,
-    // and DIVE PAY adds on top inside a dive, where each win has to be worth the shallow
-    // ones the shorter, harder run skipped.
+    // and gear pay adds on top, because a run started deep has to be worth the shallow wins it
+    // skipped.
     return wildWinXp(wildWinXpBase(walk_.sector), enemyLevel, player_.pet.level) *
-           (100 + diveRewardBonusPct()) / 100;
+           (100 + gearPayPct()) / 100;
 }
 
 void Game::payWildWin() {
@@ -116,7 +116,7 @@ void Game::payWildWin() {
     int bits = normalBitsReward(fight_.combat.enemy().diffPips + 1, rng_);
     if (const EndlessZoneDef* z = walk_.zone())
         bits = bits * endlessBitsPct(*z, walk_.streak) / 100
-                    * (100 + diveRewardBonusPct()) / 100;   // DIVE PAY, zero off a dive
+                    * (100 + gearPayPct()) / 100;   // gear pay, zero with none
     earnFightBits(bits + player_.pet.modTotal(registry_, ModEffect::PostBattleBits));
 
     addFightXp(wildWinXpOver(fight_.combat.enemy().level));
@@ -135,9 +135,12 @@ void Game::rollWildWinDrops() {
         takeDrawn(t.rows, t.count);
     }
     rollEnemyMoveDrop(fight_.combat.enemy(), kWildMoveDropPct);
-    // The endless zones are the tier-4 mod source. The equip-LEVEL gate still applies,
-    // so a lucky drop is held until the pet is deep enough to field it.
-    if (endlessZone(walk_.sector) && rollD100() < kModDeepWebDropPct) grantAreaMod(walk_.sector);
+    if (const EndlessZoneDef* z = walk_.zone()) {
+        // The endless zones are the tier-4 mod source. The equip-LEVEL gate still applies,
+        // so a lucky drop is held until the pet is deep enough to field it.
+        if (rollD100() < kModDeepWebDropPct) grantAreaMod(walk_.sector);
+        if (rollD100() < z->gearDropPct) takeDrawn(z->gearLoot, z->gearLootCount);
+    }
 }
 
 // A live loss corrupts (scaled by the Bad-branch multiplier). It is not a care mistake.

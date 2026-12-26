@@ -28,8 +28,8 @@ Game diver() {
 
 // Step DIVE PREP's BELL row `times` on, and back out of the screen.
 void pickBell(Game& g, int times) {
-    g.offerThenDive();
-    CHECK(g.nav() == Game::Nav::DivePrep);
+    g.enterEndlessZone(kDeepWebZone);
+    CHECK(g.nav() == Game::Nav::GearPrep);
     tapA(g);
     for (int i = 0; i < times; ++i) tapB(g);
     tapC(g);
@@ -220,7 +220,7 @@ void test_the_best_dive_gear_is_the_deepest_held() {
     Game g = diver();
     give(g, {"kernel_bell", "backdoor_bell"});
     gearService(g, Game::ServiceMode::On);
-    g.offerThenDive();
+    g.enterEndlessZone(kDeepWebZone);
     CHECK(g.exploreWalk().streak == 64);
     CHECK(g.inventory().count("kernel_bell") == 1 && g.inventory().count("backdoor_bell") == 2);
 }
@@ -232,7 +232,7 @@ void test_a_checkpoint_bids_the_pets_own_record() {
         g.livePet().bestDepth[kDeepWebZone] = record;
         give(g, {"zeroday_bell", "kernel_bell"});
         gearService(g, Game::ServiceMode::On);
-        g.offerThenDive();
+        g.enterEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().streak == std::max(record, 64));
         CHECK(g.inventory().count("zeroday_bell") == (record > 64 ? 1 : 2));
     }
@@ -244,23 +244,23 @@ void test_a_dive_pick_is_the_item_named() {
     Game g = diver();
     give(g, {"kernel_bell", "backdoor_bell"});
     pickBell(g, 3);                              // BEST, the kernel, then the backdoor
-    g.offerThenDive();
+    g.enterEndlessZone(kDeepWebZone);
     tapB(g);
     CHECK(g.exploreWalk().streak == 16);
     CHECK(g.inventory().count("kernel_bell") == 2 && g.inventory().count("backdoor_bell") == 1);
     stopExplore(g);
     g.inventory().remove("backdoor_bell", 1);
     pickBell(g, 1);
-    CHECK(g.operatorRecord().dive.bell.kind == DivePickKind::None);
+    CHECK(g.operatorRecord().gear[kDeepWebZone].start.kind == GearPickKind::None);
 }
 
 // AUTO DIVE GEAR at NO outranks a loadout picked before it was turned there.
 void test_no_dive_gear_means_none() {
     Game g = diver();
     give(g, {"kernel_bell"});
-    g.liveOperator().dive.bell = {DivePickKind::Best, nullptr};
+    g.liveOperator().gear[kDeepWebZone].start = {GearPickKind::Best, nullptr};
     gearService(g, Game::ServiceMode::Off);
-    g.offerThenDive();
+    g.enterEndlessZone(kDeepWebZone);
     CHECK(g.exploreWalk().inDive() && g.exploreWalk().streak == 0);
     CHECK(g.inventory().count("kernel_bell") == 2);
 }
@@ -269,7 +269,7 @@ void test_a_sealed_dive_spends_no_gear() {
     Game g{StartMode::Hatched, "bruinforce"};
     give(g, {"kernel_bell"});
     gearService(g, Game::ServiceMode::On);
-    g.offerThenDive();
+    g.enterEndlessZone(kDeepWebZone);
     CHECK(!g.exploreWalk().active && g.inventory().count("kernel_bell") == 2);
 }
 
@@ -300,6 +300,6 @@ void test_the_dive_loadout_is_owed_a_save() {
     pickBell(g, 1);
     CHECK(g.saveSchedule().dirty());
     CHECK(g.saveNow());
-    g.toggleAutoRedive();
+    g.toggleAutoRestart(kDeepWebZone);
     CHECK(g.saveSchedule().dirty());
 }

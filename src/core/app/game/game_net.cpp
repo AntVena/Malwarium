@@ -48,8 +48,10 @@ void Game::startWifiEvent() {
     // before anything comes out to look at it, which is the fiction. The dry events
     // between fall through to the ordinary sub-outcome below, so the walk's event
     // density is the same either way.
+    const EndlessZoneDef* z = walk_.zone();
+    const int guardianEvery = z ? z->guardianEvery : kNetDiscoveryEmptyGuardianStrikes;
     if (ev.discovery == NetDiscovery::None &&
-        air_.networks().emptyStreak() % kNetDiscoveryEmptyGuardianStrikes == 0) {
+        air_.networks().emptyStreak() % guardianEvery == 0) {
         startShiboleet();
         return;
     }

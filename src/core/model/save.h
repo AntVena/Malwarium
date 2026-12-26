@@ -126,7 +126,7 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 // v34 PARALLEL TAIL of per-stored-pet evolution elapsed-in-stage, so a rack pet's progress
 //     survives an ARCH Store/Deploy instead of resetting on Deploy.
 // v35 PARALLEL TAIL of bestDeepWebDepth, this pet's own highest dive depth. Read by the
-//     Checkpoint Bell (SetDeepWebStartDepthToBest) to warp a fresh dive to THIS pet's
+//     Checkpoint Bell (SetStartDepthToBest) to warp a fresh dive to THIS pet's
 //     frontier, never a device-wide max. Per-pet, reset on a new egg. Pre-v35 → 0.
 // v36 APPEND the Hacker-face CREW state: `crewId` ("" = unaffiliated) plus the home network
 //     the membership hangs off. `homeNetworkKey` (packed 48-bit BSSID, 0 = none) and
@@ -351,8 +351,8 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 //     which reads as written by an older build, and no buff.
 // v77 APPEND, one tail after v76's: the walk's AUTO switch (u8), which an older build kept
 //     only for the session. Pre-v77 -> on.
-// v78 APPEND, one tail after v77's: the DIVE PREP loadout (Operator::dive). AUTO-REDIVE
-//     (u8), then the bell slot and the device slot, each a DivePickKind (u8) and an item
+// v78 APPEND, one tail after v77's: the DIVE PREP loadout (Operator::gear). AUTO-REDIVE
+//     (u8), then the bell slot and the device slot, each a GearPickKind (u8) and an item
 //     id. Pre-v78 -> nothing armed and AUTO-REDIVE off.
 // v79 APPEND, one tail after v78's: the walk's SINKHOLES switch (u8). Pre-v79 -> on.
 // v80 APPEND, one tail after v79's: the handshake CTF. The held flag's BSSID (u48, 0 = none),
@@ -366,7 +366,9 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 // v83 APPEND, one tail after v82's: the malbeast seen and defeated sets whole, each a list of
 //     bytes. They supersede v25's and v82's halves, which are still written so an older
 //     build finds the first 32. Pre-v83 -> those halves are the set.
-constexpr uint16_t kSaveVersion = 83;
+// v84 APPEND, one tail after v83's: the CRAWL PREP loadout, in the shape v78 gave the
+//     Dive's. Pre-v84 -> nothing armed and AUTO-RECRAWL off.
+constexpr uint16_t kSaveVersion = 84;
 
 // The oldest blob deserialize will read, and the ONLY thing that retires a rename row
 // (see `renamedIds`). Raising it is how a device stops carrying migration weight for saves
@@ -533,6 +535,16 @@ struct SaveArmedPet {
 struct SaveFlagLock {
     uint64_t bssid = 0;
     uint32_t untilMs = 0;
+};
+
+// One endless zone's loadout (GearLoadout). A kind this build has no value for, or an Item
+// pick whose id no item answers to, reads as nothing armed.
+struct SaveGear {
+    uint8_t autoRestart = 0;
+    uint8_t startKind = 0;
+    SaveId startItem;
+    uint8_t deviceKind = 0;
+    SaveId deviceItem;
 };
 
 struct SaveOperator {
@@ -710,13 +722,10 @@ struct SaveOperator {
     // v77: the walk's AUTO switch (Operator::autoProgress), 1 = on. Pre-v77 -> on, which is
     // where every earlier build started a session.
     uint8_t autoProgress = 1;
-    // v78: the DIVE PREP loadout (Operator::dive). A kind this build has no value for, or
-    // an Item pick whose id no item answers to, reads as nothing armed.
-    uint8_t diveAutoRedive = 0;
-    uint8_t diveBellKind = 0;
-    SaveId diveBellItem;
-    uint8_t diveDeviceKind = 0;
-    SaveId diveDeviceItem;
+    // The endless zones' standing loadouts (Operator::gear): the Dive's since v78, the
+    // Crawl's since v84.
+    SaveGear diveGear;
+    SaveGear crawlGear;
     // v79: the walk's SINKHOLES switch (Operator::useEncounterBypass), 1 = on. Pre-v79
     // -> on, which is how every earlier build spent a held trap.
     uint8_t useEncounterBypass = 1;

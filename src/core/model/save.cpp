@@ -201,8 +201,10 @@ void renameRetiredIds(SaveData& d, uint16_t version) {
     for (SaveId& s : d.op.speciesDiveIds) renameId(s.id, version);
     for (SaveStack& s : d.items) renameId(s.id, version);
     for (SaveId& s : d.op.collectedItems) renameId(s.id, version);
-    renameId(d.op.diveBellItem.id, version);
-    renameId(d.op.diveDeviceItem.id, version);
+    for (SaveGear* gear : {&d.op.diveGear, &d.op.crawlGear}) {
+        renameId(gear->startItem.id, version);
+        renameId(gear->deviceItem.id, version);
+    }
     renameId(d.active.favouriteFood, version);
     for (SaveId& s : d.active.foodsEaten) renameId(s.id, version);
 }
@@ -585,13 +587,14 @@ void codec(IO& io, D& d) {
         io.u32(armed.patchBuffUntilMs);
     }
     if (io.since(77)) io.u8(op.autoProgress);
-    if (io.since(78)) {   // the DIVE PREP loadout
-        io.u8(op.diveAutoRedive);
-        io.u8(op.diveBellKind);
-        io.id(op.diveBellItem.id);
-        io.u8(op.diveDeviceKind);
-        io.id(op.diveDeviceItem.id);
-    }
+    const auto gear = [&](auto& g) {
+        io.u8(g.autoRestart);
+        io.u8(g.startKind);
+        io.id(g.startItem.id);
+        io.u8(g.deviceKind);
+        io.id(g.deviceItem.id);
+    };
+    if (io.since(78)) gear(op.diveGear);
     if (io.since(79)) io.u8(op.useEncounterBypass);
     if (io.since(80)) {   // the handshake CTF
         io.u48(d.heldFlag);
@@ -610,6 +613,7 @@ void codec(IO& io, D& d) {
         io.list(op.malbeastSeen, u8);
         io.list(op.malbeastDefeated, u8);
     }
+    if (io.since(84)) gear(op.crawlGear);
 }
 
 }  // namespace

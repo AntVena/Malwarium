@@ -112,6 +112,10 @@ extern const int kDeepWebBossMoveDepth;
 // so it is stated here rather than derived from a ladder the pool does not sit on.
 extern const int kDeepWebModTier;
 
+// The chance a dive win drops one of the zone's own bells or Deep-Learning devices, which
+// drop nowhere else. A long dive finds three or four, against the two a run can spend.
+extern const int kDeepWebGearDropPct;
+
 extern const char* const kDeepWebWildAttackMoveId;
 extern const char* const kDeepWebWildDefendMoveId;
 // The depth the Defend joins at: the Attack rides from the first dive, so the pair is

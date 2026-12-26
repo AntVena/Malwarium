@@ -6,8 +6,7 @@
 // A zone is a row, authored in its own folder (deepweb_dive/, darkweb_crawl/), and what
 // two zones do differently is a field on it. The walk, the fight builder, the payouts, the
 // story archive and the EXPL list all read the row, so adding a zone is a folder and an
-// entry in kEndlessZones. What only the DeepWeb Dive has is its gear (bells, Deep-Learning
-// modules, AUTO-REDIVE), and that lives with the dive's own code in the game.
+// entry in kEndlessZones.
 #pragma once
 
 #include "core/content/defs.h"     // LootEntry
@@ -33,7 +32,6 @@ struct EndlessPay {
     int xpPct;           // of the flat wild-win XP every ladder rung pays
     int bitsPctPerLog2;  // extra Bits per doubling of depth...
     int bitsMaxPct;      // ...and where that stops
-    int sigilEvery;      // a Cant sigil every this many wins deep; 0 teaches none
 };
 
 // What a zone meets that has no 'Pedia entry: a body, called by one of the zone's words and
@@ -58,12 +56,22 @@ struct EndlessWords {
     const char* noRun;    // ...and before it has one
 };
 
+// What the zone calls a run and the gear that shapes one. The gear itself is items, whose
+// depth effects name the zone they arm (ItemEffect::zone).
+struct EndlessGearWords {
+    const char* verb;         // "<verb> PREP", "<verb> NOW", and the effect labels
+    const char* startGear;    // what starts a run deep
+    const char* deviceGear;   // what multiplies the depth of a win
+    const char* autoRestart;  // the switch that starts the next run after a loss
+};
+
 struct EndlessZoneDef {
     const char* name;
     const char* badge;  // the short name the walk badge and the archive carry
     const char* icon;
     SceneId scene;      // where its fights are staged; None = the pet's home
     EndlessWords words;
+    EndlessGearWords gear;
     // The area that opens it, by id: a rung is not an identity. Reaching that area opens
     // the zone, or clearing it does where `opensOnClear` is set.
     const char* unlockAreaId;
@@ -82,11 +90,16 @@ struct EndlessZoneDef {
     int strayCount;
     EndlessCurve curve;
     EndlessPay pay;
+    int guardianEvery;     // a guardian on every this many Wi-Fi events that find no network
     bool scrambled;        // every fight runs with the A+C picker scrambled
     const char* const* modPoolIds;
     int modPoolCount;
     const LootEntry* wildLootPool;
     int wildLootPoolCount;
+    // The zone's depth gear, which nothing else drops: a won fight rolls `gearDropPct` for one.
+    const LootEntry* gearLoot;
+    int gearLootCount;
+    int gearDropPct;
     AreaStoryDef story;    // only the AreaIntro beat can fire: there is no gauntlet here
 };
 

@@ -23,7 +23,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "core/model/explore_walk.h"   // DiveArming
+#include "core/model/explore_walk.h"   // DepthArming
 
 namespace mal {
 
@@ -37,7 +37,8 @@ class StatPage;
 struct BuffReadings {
     uint32_t backupRemainMs = 0;   // the Backup Drive's time left; 0 = not armed
     uint32_t patchRemainMs = 0;    // FRESH PATCH's time left; 0 = not armed
-    DiveArming dive;               // the dive's while one runs, else the pet's next dive's
+    // By endless zone: the run's own while one is under way there, else the pet's next.
+    DepthArming arming[kEndlessZoneCount];
 };
 
 // Everything a STAT page reads.

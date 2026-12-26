@@ -16,14 +16,8 @@ const int kDarkWebXpPct = 700;
 const int kDarkWebDepthBitsPctPerLog2 = 48;
 const int kDarkWebDepthBitsMaxPct = 768;
 
-// Every 16 wins deep, which is one past the MEDIAN run: over 2000 measured crawls a
-// ladder-cleared pet reaches depth 14 (mean 18.6, p90 41), so a sigil costs a
-// better-than-median run rather than being handed out for showing up. That works out at
-// 0.73 sigils a run and about 35 runs for the whole 26-letter Cant. A campaign, next to
-// the radio's one capture per handshake, which is the balance this door is meant to keep:
-// a player with no network in range is not locked out of the Cant, and one with an aerial
-// is never made to farm here instead.
-const int kDarkWebSigilEveryN = 16;
+const int kDarkWebGuardianEvery = 2;
+const int kDarkWebGearDropPct = 12;
 
 // The Crawl's CHAPTERS (core/content/story.h), wire 26, the arrival only, as the Dive's.
 // The Crawl opens once the Silk Lode is cleared, which ends with the operator plugged
@@ -85,15 +79,20 @@ const LootEntry kWildLoot[] = {
     {"pwnzu_sauce"},
     {"sandbox_usb"}, {"bad_usb"}, {"signed_usb"}, {"halt_usb"}, {"eject_usb"},
 };
+const LootEntry kGearLoot[] = {
+    {"proxy_spool"}, {"onion_spool"}, {"darknet_spool"}, {"bookmark_spool"},
+    {"dual_thread_harness"}, {"hyper_thread_harness"},
+};
 }  // namespace
 
 const EndlessZoneDef kDarkWebCrawl = {
     "DARKWEB CRAWL",
     /*badge=*/"DARKWEB",
     "ICON_SECTOR_DARKWEB_CRAWL",
-    SceneId::None,
+    SceneId::DarkWebCrawl,
     {"> CRAWL", "CRAWLING", "A ZONE  B CRAWL  C BACK", "BEST %d - NOTHING IS NAMED",
      "NOTHING DOWN HERE IS NAMED"},
+    {"CRAWL", "SPOOL", "HARNESS", "AUTO-RECRAWL"},
     // The portal is behind the shrine's own boss, so clearing the area is what opens it.
     "silk_lode",
     /*opensOnClear=*/true,
@@ -107,12 +106,16 @@ const EndlessZoneDef kDarkWebCrawl = {
     arrLen(kStrayIds),
     {kDarkWebEnemyLevelOffset, kDarkWebDepthLevelPerLog2, /*foothold=*/0, kDarkWebBudgetPct,
      kDarkWebDepthPointsPerN, /*kitDepth=*/kDeepWebBossMoveDepth},
-    {kDarkWebXpPct, kDarkWebDepthBitsPctPerLog2, kDarkWebDepthBitsMaxPct, kDarkWebSigilEveryN},
+    {kDarkWebXpPct, kDarkWebDepthBitsPctPerLog2, kDarkWebDepthBitsMaxPct},
+    kDarkWebGuardianEvery,
     /*scrambled=*/true,
     kModPool,
     arrLen(kModPool),
     kWildLoot,
     arrLen(kWildLoot),
+    kGearLoot,
+    arrLen(kGearLoot),
+    kDarkWebGearDropPct,
     {{{/*wire=*/26, "THE CRAWL: THE THREADS", kCrawlIntroPanels,
        arrLen(kCrawlIntroPanels)}}},
 };

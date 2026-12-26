@@ -18,7 +18,7 @@ void deepWebScene(Session& session) {
     } else if (session.on("crawl")) {
         game.startEndlessZone(kDarkWebZone);         // the other zone's badge
     } else {
-        game.startDeepWebDive();
+        game.startEndlessZone(kDeepWebZone);
     }
 }
 
@@ -37,13 +37,15 @@ void farmScene(Session& session) {
 void divePrepScene(Session& session) {
     Game& game = session.game;
     // DIVE PREP in front of a DeepWeb Dive, the bag stocked with more dive items than
-    // the screen has rows. "standing" sets a standing pick in each slot and AUTO-REDIVE
-    // on, and rests on DEVICE so its item's effect text shows below the rows.
+    // the screen has rows; "crawl" is CRAWL PREP over the Crawl's own. "standing" sets a
+    // standing pick in each slot and the auto-restart on, and rests on the device slot so
+    // its item's effect text shows below the rows.
     for (int a = 0; a < kExplSectors; ++a) game.liveOperator().world.sectorCleared[a] = true;
     for (const char* id : {"backdoor_bell", "rootkit_bell", "kernel_bell",
-                           "deep_learning_module", "deep_learning_core"})
+                           "deep_learning_module", "deep_learning_core", "proxy_spool",
+                           "onion_spool", "dual_thread_harness"})
         game.inventory().add(id, 2);
-    game.offerThenDive();
+    game.enterEndlessZone(session.on("crawl") ? kDarkWebZone : kDeepWebZone);
     if (session.on("standing")) {
         session.tap(Button::A);
         session.tap(Button::B);         // BELL: BEST

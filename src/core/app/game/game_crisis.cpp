@@ -44,9 +44,9 @@ void Game::fireLockout() {
     player_.pet.armed.hungerCharged = false;
     ++away_.hungry;
     // A crisis modal preempts AND cancels explore-mode: the streak resets. It also drops
-    // what the pet armed for its next dive.
+    // the depth devices the pet armed for its next runs.
     walk_.end();
-    player_.pet.armed.nextDive = DiveArming{};
+    for (ZoneGear& gear : player_.pet.armed.gear) gear.next = DepthArming{};
     player_.pet.armed.lockoutActive = true;
     player_.pet.armed.lockout = Deadline::in(nowMs_, kLockoutDurationMs);
     player_.pet.armed.lockoutReminded = false;

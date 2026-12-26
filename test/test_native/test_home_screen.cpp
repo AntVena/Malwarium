@@ -28,8 +28,8 @@ void armEverything(Game& g) {
     p.usb.branch = BranchOverride::Bad;
     p.usb.soakFactor = 2;
     p.usb.hold = true;
-    p.armed.deepWebStartDepth = 50;
-    p.armed.nextDive.depthMultiplier = 2;
+    p.armed.gear[kDeepWebZone].startDepth = 50;
+    p.armed.gear[kDeepWebZone].next.depthMultiplier = 2;
 }
 
 // The living area right of `x`: the right-hand status column.
@@ -144,8 +144,8 @@ void test_home_buff_row_counts_what_it_cannot_hold() {
                         [](Pet& p) { p.usb.hold = true; },
                         [](Pet& p) { p.armed.backupShield = Deadline::loaded(5000); },
                         [](Pet& p) { p.armed.patchBuff = Deadline::loaded(5000); },
-                        [](Pet& p) { p.armed.deepWebStartDepth = 50; },
-                        [](Pet& p) { p.armed.nextDive.depthMultiplier = 2; }};
+                        [](Pet& p) { p.armed.gear[kDeepWebZone].startDepth = 50; },
+                        [](Pet& p) { p.armed.gear[kDeepWebZone].next.depthMultiplier = 2; }};
     const auto row = [](const Framebuffer& p, const Framebuffer& q, int x0, int x1) {
         return regionDiffers(p, q, x0, kLivingTop, x1, kLivingTop + 24);
     };
@@ -173,7 +173,7 @@ void test_home_buff_row_counts_what_it_cannot_hold() {
     const Framebuffer four = rendered(g);
     for (const char* n : {"+1", "+2"}) CHECK(!finds(four, n, ink()));
     CHECK(row(four, bare, 78, 98) && !row(four, bare, 102, 130));
-    p.armed.deepWebStartDepth = 50;
+    p.armed.gear[kDeepWebZone].startDepth = 50;
     CHECK(finds(rendered(g), "+2", ink()));
     // The hold is never among the ones counted: it explains a pet that will not evolve.
     const Framebuffer five = rendered(g);

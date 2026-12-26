@@ -87,11 +87,15 @@ extern const int kDarkWebXpPct;
 extern const int kDarkWebDepthBitsPctPerLog2;
 extern const int kDarkWebDepthBitsMaxPct;
 
-// A SIGIL every this-many depth, the reason the zone exists beyond its mood. A sigil
-// otherwise costs a captured WPA handshake (Game::buySigil), which needs the radio on and
-// a network in range, so on a device that never sees one, the Cant cannot be advanced at
-// all. This is the second door onto it, and a fitting one: the zone that demands fluency
-// is the zone that teaches it.
-extern const int kDarkWebSigilEveryN;
+// A guardian of the Shiboleet comes on every this many Wi-Fi events that find no network,
+// against kNetDiscoveryEmptyGuardianStrikes elsewhere. The zone written in the Cant is where
+// its speakers gather, so this is the best place to be asked a riddle, and an answered
+// riddle is still the only way to a sigil: it costs a shake here as it does anywhere.
+extern const int kDarkWebGuardianEvery;
+
+// The chance a win drops one of the zone's own spools or harnesses. Above the Dive's
+// (kDeepWebGearDropPct) because a crawl is about a third as long, so a run of either finds
+// a few.
+extern const int kDarkWebGearDropPct;
 
 }  // namespace mal

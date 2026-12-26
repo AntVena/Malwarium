@@ -22,7 +22,6 @@ namespace mal::item_table {
 
 inline constexpr LootEntry kCachePoolCommon[]   = {{"dyno_nuggets"}, {"tortilla_chip"},
                                                    {"null_noodles"}, {"decrypt_key"},
-                                                   {"backdoor_bell"},
                                                    // The common half of the pantry.
                                                    {"spam"}, {"breadcrumbs"}, {"c_salt"},
                                                    {"grepsed_oil"}, {"cronstarch"},
@@ -55,7 +54,7 @@ inline constexpr LootEntry kCachePoolCommon[]   = {{"dyno_nuggets"}, {"tortilla_
                                                    {"peer_drops"}};
 inline constexpr LootEntry kCachePoolUncommon[] = {{"dyno_nuggets"}, {"r007_b33r"},
                                                    {"sinkhole_trap"}, {"pwnzu_sauce"},
-                                                   {"osi_dip"}, {"rootkit_bell"},
+                                                   {"osi_dip"},
                                                    {"decryptogram"},
                                                    // The uncommon half of the pantry.
                                                    {"java"}, {"kernel_oil"},
@@ -75,8 +74,7 @@ inline constexpr LootEntry kCachePoolUncommon[] = {{"dyno_nuggets"}, {"r007_b33r
                                                    {"macadamia"}, {"cache_ews"},
                                                    {"squid_ink"}, {"leaf_node_tea"}};
 inline constexpr LootEntry kCachePoolRare[]     = {{"backup_drive"}, {"sinkhole_trap"},
-                                                   {"rollback"}, {"deep_learning_module"},
-                                                   {"kernel_bell"}, {"decryptogram"},
+                                                   {"rollback"}, {"decryptogram"},
                                                    // THE SCARCE SHELF: the six staples the EPIC
                                                    // dishes want, one apiece (content_recipes.cpp).
                                                    // They are here rather than on the Uncommon pool
@@ -90,10 +88,9 @@ inline constexpr LootEntry kCachePoolRare[]     = {{"backup_drive"}, {"sinkhole_
                                                    {"silicon_wafers"},
                                                    {"marshalled_mallows"}};
 inline constexpr LootEntry kCachePoolEpic[]     = {{"rollback"}, {"repartition"}, {"yubi_cookie"},
-                                                   {"backup_drive"}, {"restore_point"},
-                                                   {"deep_learning_core"}, {"zeroday_bell"}};
+                                                   {"backup_drive"}, {"restore_point"}};
 // The share of the commendation pool one PALETTE CHIP draws at. Six of them against
-// seven consumables whose own weights sum to ~55, so a first commendation is about as
+// five consumables, so a first commendation is about as
 // likely to pay a colour set as a prize and a device that has them all is back to the
 // pool it started with. Lives here rather than in tunables.h because it is a fact about
 // this one pool's balance, not a cross-cutting one.
@@ -101,7 +98,7 @@ inline constexpr int kChipDrawWeight = 6;
 
 // The Commendation Cache's own pool: what an achievement pays out. Deliberately not
 // the Epic pool: a commendation is earned by playing a whole ladder out, so it hands
-// over the scarce per-lifetime shields and the deepest diving bells rather than
+// over the scarce per-lifetime shields rather than
 // re-rolling the same walk consumables a found cache already gives.
 // ...plus the PALETTE CHIPS, the one thing in here that is not a consumable: each
 // unlocks a colour set for good (content_themes.h), so a chip is worth a draw exactly
@@ -111,8 +108,7 @@ inline constexpr int kChipDrawWeight = 6;
 // once they are all in, which is the shape a finite set of unlocks should have: a
 // reason to open the next one, and never a tax on the twentieth.
 inline constexpr LootEntry kCachePoolCommend[]  = {{"restore_point"}, {"yubi_cookie"},
-                                                   {"deep_learning_core"}, {"zeroday_bell"},
-                                                   {"kernel_bell"}, {"ambig_usb"}, {"rollback"},
+                                                   {"ambig_usb"}, {"rollback"},
                                                    {"repartition"},
                                                    {"sunset_rom", kChipDrawWeight},
                                                    {"phosphor_tube", kChipDrawWeight},
@@ -124,8 +120,8 @@ template <int N>
 constexpr int poolN(const LootEntry (&)[N]) { return N; }
 // The share of a staple's own dropWeight it draws at in kLootPool below. The pantry
 // is meant to be the bulk of what a CACHE hands over, but the walk's loot event is the
-// only source of the diving bells and the scarce utility items: at full weight the
-// staples would crowd those out of the one place they come from, so every pantry row
+// surest source of the scarce utility items: at full weight the staples would crowd
+// those out, so every pantry row
 // there carries this override instead.
 inline constexpr int kStapleWalkWeight = 8;
 // ...and the share the six SCARCE staples draw at: the ones the Epic dishes are gated
@@ -136,13 +132,11 @@ inline constexpr int kStapleWalkWeight = 8;
 inline constexpr int kRareStapleWalkWeight = 2;
 
 // The walk loot-cache event's own pool (Game::grantLootReward + the Wi-Fi sleeping-
-// guardian / open-cache sub-outcomes), and the legacy `sealed_cache`'s draw. The
-// DeepWeb Dive's depth items ride here too: earned from any area's walk loot, not
-// gated to the dive itself (they're only USEFUL there).
+// guardian / open-cache sub-outcomes), and the legacy `sealed_cache`'s draw. The depth
+// gear is on no pool here: each endless zone drops its own (EndlessZoneDef::gearLoot).
 inline constexpr LootEntry kLootPool[] = {{"dyno_nuggets"}, {"tortilla_chip"},
     {"pwnzu_sauce"}, {"backup_drive"}, {"rollback"}, {"repartition"}, {"osi_dip"},
-    {"deep_learning_module"}, {"deep_learning_core"}, {"backdoor_bell"},
-    {"rootkit_bell"}, {"kernel_bell"}, {"zeroday_bell"}, {"decryptogram"},
+    {"decryptogram"},
     // The pantry, thinned to kStapleWalkWeight apiece: see the note on that constant.
     {"spam", kStapleWalkWeight}, {"breadcrumbs", kStapleWalkWeight},
     {"c_salt", kStapleWalkWeight}, {"grepsed_oil", kStapleWalkWeight},

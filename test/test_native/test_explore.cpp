@@ -831,7 +831,7 @@ void test_explore_badge_fields_never_collide() {
     // one field it can draw at a depth no dive reaches.
     { Game g{StartMode::Hatched};
       for (int a2 = 0; a2 < kExplSectors; ++a2) g.liveOperator().world.sectorCleared[a2] = true;
-      g.startDeepWebDive();
+      g.startEndlessZone(kDeepWebZone);
       char label[20] = {}, line[28], depth[16];
       g.exploreBadgeLabel(label, sizeof(label));
       std::snprintf(line, sizeof(line), "EXPL %s", label);
@@ -877,7 +877,7 @@ void test_explore_xp_efficiency_reads_the_rung() {
     // ramped there would be advertising a rate the walk is not paying.
     { Game g{StartMode::Hatched};
       for (int a2 = 0; a2 < kExplSectors; ++a2) g.liveOperator().world.sectorCleared[a2] = true;
-      g.startDeepWebDive();                  // the dive unlocks on a cleared ladder
+      g.startEndlessZone(kDeepWebZone);                  // the dive unlocks on a cleared ladder
       CHECK(g.exploreWalk().inDive());
       g.setWalkStreak(0);
       CHECK(g.exploreXpEfficiencyPct() == 100);
@@ -897,7 +897,7 @@ void test_explore_xp_efficiency_reads_the_rung() {
           dive.liveOperator().world.sectorCleared[a2] = true;
       }
       crawl.startEndlessZone(kDarkWebZone);
-      dive.startDeepWebDive();
+      dive.startEndlessZone(kDeepWebZone);
       CHECK(crawl.exploreWalk().zone() == &kDarkWebCrawl);
       for (const int depth : {0, 16, 64}) {
           crawl.setWalkStreak(depth);
@@ -1552,10 +1552,10 @@ void test_expl_nested_list_nav() {
     // re-arms it.
     { Game g{StartMode::Hatched, "bruinforce"};
       for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
-      g.startDeepWebDive();
+      g.startEndlessZone(kDeepWebZone);
       enterSubmenuId(g, SubmenuId::Expl);
       g.onButton(press(Button::B));
-      CHECK(g.nav() == Game::Nav::DivePrep);
+      CHECK(g.nav() == Game::Nav::GearPrep);
       tapB(g);                                    // DIVE NOW
       CHECK(g.nav() == Game::Nav::Idle);
       CHECK(g.exploreWalk().active && g.exploreWalk().sector == kDeepWebSector); }
@@ -1849,19 +1849,19 @@ void test_deepweb_dive() {
         CHECK(endlessBitsPct(kDeepWebDive, 1 << 30) == kDeepWebDepthBitsMaxPct);  // ceiling holds
     }
     // (2) Unlock gating: the dive opens when the ladder REACHES kDeepWebDive.unlockAreaId, and
-    //     startDeepWebDive is inert before that. The point of the named rung is that the
+    //     startEndlessZone is inert before that. The point of the named rung is that the
     //     answer does not move when the ladder grows, so the interesting assertions are
     //     the two boundaries either side of it rather than the "all cleared" end state.
     {
         const int gate = areaIndexById(kDeepWebDive.unlockAreaId);
         CHECK(gate > 0);            // a gate at rung 0 would mean "always open"
         Game g{StartMode::Hatched, "bruinforce"};
-        g.startDeepWebDive();
+        g.startEndlessZone(kDeepWebZone);
         CHECK(!g.exploreWalk().inDive());  // inert on a fresh save
         // One rung SHORT of the gate: still locked. This is what fails if the gate ever
         // silently slides, including by an area being spliced in above it.
         for (int a = 0; a + 2 < gate; ++a) g.liveOperator().world.sectorCleared[a] = true;
-        g.startDeepWebDive();
+        g.startEndlessZone(kDeepWebZone);
         CHECK(!g.exploreWalk().inDive());
         // Clearing the rung BEFORE the gate opens the gate's area, and with it the dive.
         g.liveOperator().world.sectorCleared[gate - 1] = true;
@@ -1869,7 +1869,7 @@ void test_deepweb_dive() {
         // ...and emphatically without beating the game: the rung past the gate is still
         // unbeaten, which under the old gate was the whole of what kept the zone shut.
         CHECK(!g.operatorRecord().world.areaCleared(kExplSectors - 1));
-        g.startDeepWebDive();
+        g.startEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().inDive());
         CHECK(g.exploreWalk().active && g.exploreWalk().sector == kDeepWebSector);
     }
@@ -1895,7 +1895,7 @@ void test_deepweb_dive() {
         g.addCombatXp(600000);                  // level the pet up high
         const int L = g.petRecord().level;
         CHECK(L > 3);
-        g.startDeepWebDive();
+        g.startEndlessZone(kDeepWebZone);
         uint32_t t = 0; int guard = 0;
         while (g.nav() != Game::Nav::Combat && guard++ < 400) {
             switch (g.nav()) {
@@ -1917,34 +1917,34 @@ void test_deepweb_dive() {
     {
         Game g{StartMode::Hatched, "bruinforce"};
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);            // nothing armed
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);            // nothing armed
 
         g.inventory().add("deep_learning_core", 1);
         useItem(g, "deep_learning_core");
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 4);            // armed, before the dive
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 4);            // armed, before the dive
 
-        g.startDeepWebDive();
+        g.startEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().inDive());
-        CHECK(g.exploreWalk().dive.depthMultiplier == 4);                    // the dive has it
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);            // ...and the pet doesn't
+        CHECK(g.exploreWalk().arming.depthMultiplier == 4);                    // the dive has it
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);            // ...and the pet doesn't
 
         // Stopping the dive ends it.
         stopExplore(g);
         CHECK(!g.exploreWalk().inDive());
-        CHECK(g.exploreWalk().dive.depthMultiplier == 1);
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);
+        CHECK(g.exploreWalk().arming.depthMultiplier == 1);
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);
     }
     // (4b) A Module used MID-dive applies to that dive at once, and is gone with it.
     {
         Game g{StartMode::Hatched, "bruinforce"};
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
-        g.startDeepWebDive();
+        g.startEndlessZone(kDeepWebZone);
         g.inventory().add("deep_learning_module", 1);
         useItem(g, "deep_learning_module");
-        CHECK(g.exploreWalk().dive.depthMultiplier == 2);
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);
+        CHECK(g.exploreWalk().arming.depthMultiplier == 2);
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);
         stopExplore(g);
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);
     }
     // (5) A SECTOR walk is not a dive: arming the buff and then taking an ordinary
     //     walk must not eat it, because the multiplier only ever applies on
@@ -1953,13 +1953,13 @@ void test_deepweb_dive() {
         Game g{StartMode::Hatched, "bruinforce"};
         g.inventory().add("deep_learning_module", 1);
         useItem(g, "deep_learning_module");
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);
 
         g.startExplore(0, 0);
         CHECK(g.exploreWalk().active && !g.exploreWalk().inDive());
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);              // survives entering a walk
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);              // survives entering a walk
         stopExplore(g);
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);              // ...and leaving one
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);              // ...and leaving one
     }
 }
 
@@ -2292,33 +2292,33 @@ void test_explore_walk_starts_whole_and_ends_with_its_streak() {
           g.exploreWalk().flavor[0] == '\0');
 }
 
-// Only the Dive's gear moves the streak by more than one, and only a lost dive asks for the
-// next one. An ended walk is in no zone, wherever it was aimed.
+// Only an endless run's gear moves the streak by more than one, and only a lost endless run
+// asks for the next one. An ended walk is in no zone, wherever it was aimed.
 void test_explore_walk_counts_its_own_wins() {
     ExploreWalk ladder = ExploreWalk::started(0, 0, 0);
-    ladder.dive.depthMultiplier = 4;
+    ladder.arming.depthMultiplier = 4;
     ladder.win();
     CHECK(ladder.streak == 1 && ladder.winsToBoss() == kExploreStreakToBoss - 1);
     CHECK(!ladder.zone() && !ladder.inDive());
     ladder.streak = kExploreStreakToBoss + 5;
     CHECK(ladder.winsToBoss() == 0);
-    ladder.lose(/*autoRedive=*/true);
-    CHECK(!ladder.active && !ladder.redive);
+    ladder.lose(/*autoRestart=*/true);
+    CHECK(!ladder.active && !ladder.restart);
 
     ExploreWalk crawl = ExploreWalk::started(kDarkWebSector, 0, 3);
-    crawl.dive.depthMultiplier = 4;
+    crawl.arming.depthMultiplier = 4;
     crawl.win();
-    CHECK(crawl.streak == 4 && crawl.zone() == &kDarkWebCrawl && !crawl.inDive());
+    CHECK(crawl.streak == 7 && crawl.zone() == &kDarkWebCrawl && !crawl.inDive());
 
     ExploreWalk dive = ExploreWalk::started(kDeepWebSector, 0, 3);
-    dive.dive.depthMultiplier = 4;
+    dive.arming.depthMultiplier = 4;
     dive.win();
     CHECK(dive.streak == 7 && dive.inDive());
     ExploreWalk again = dive;
-    dive.lose(/*autoRedive=*/false);
-    CHECK(!dive.active && !dive.redive && !dive.zone());
-    again.lose(/*autoRedive=*/true);
-    CHECK(!again.active && again.redive);
+    dive.lose(/*autoRestart=*/false);
+    CHECK(!dive.active && !dive.restart && !dive.zone());
+    again.lose(/*autoRestart=*/true);
+    CHECK(!again.active && again.restart);
 }
 
 // Where auto-progress goes next, off the operator's record alone.

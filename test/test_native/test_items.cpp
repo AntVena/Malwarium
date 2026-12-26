@@ -86,8 +86,8 @@ void test_buff_band_acts_on_the_pet() {
         ItemEffect::Kind::ForceEvolveBranchGood, ItemEffect::Kind::ArmEvolveSoak,
         ItemEffect::Kind::ArmEvolveSoakLate,     ItemEffect::Kind::ArmEvolveHold,
         ItemEffect::Kind::ClearUsbPort,
-        ItemEffect::Kind::SetDeepWebStartDepth,  ItemEffect::Kind::SetDeepWebStartDepthToBest,
-        ItemEffect::Kind::ArmDeepWebDepthMultiplier,
+        ItemEffect::Kind::SetStartDepth,  ItemEffect::Kind::SetStartDepthToBest,
+        ItemEffect::Kind::ArmDepthMultiplier,
     };
 
     int tools = 0, buffs = 0;
@@ -643,45 +643,45 @@ void test_boot_accelerator_is_kept_once_the_shell_cracks() {
 // what the inert gate refuses. The Checkpoint Bell is the case that has to be read
 // carefully: it arms "wherever this pet's record is" as a SENTINEL rather than a number,
 // so every comparison goes through the depth a dive would actually start at
-// (Game::armedDeepWebStartDepth) instead of the raw field.
+// (Game::armedStartDepth) instead of the raw field.
 void test_diving_bells_refuse_a_shallower_start() {
     Game g{StartMode::Hatched};
-    CHECK(g.armedDeepWebStartDepth() == -1);            // nothing armed
+    CHECK(g.armedStartDepth(kDeepWebZone) == -1);            // nothing armed
 
     // A record deeper than any fixed bell reaches, so "best" is unambiguously the
     // deepest start available.
     g.livePet().bestDepth[kDeepWebZone] = 80;
     g.inventory().add("zeroday_bell", 2);
     useItem(g, "zeroday_bell");
-    CHECK(g.armedDeepWebStartDepth() == 80);            // the sentinel resolves to the record
+    CHECK(g.armedStartDepth(kDeepWebZone) == 80);            // the sentinel resolves to the record
     CHECK(g.inventory().count("zeroday_bell") == 1);
 
     // A second one can only re-arm what is already armed -> refused and kept.
     useItem(g, "zeroday_bell");
     CHECK(g.inventory().count("zeroday_bell") == 1);
-    CHECK(g.armedDeepWebStartDepth() == 80);
+    CHECK(g.armedStartDepth(kDeepWebZone) == 80);
 
     // ...and neither does a fixed bell that starts SHALLOWER than the live arming.
     g.inventory().add("backdoor_bell", 1);            // depth 16
     useItem(g, "backdoor_bell");
     CHECK(g.inventory().count("backdoor_bell") == 1); // kept: 16 is not deeper than 80
-    CHECK(g.armedDeepWebStartDepth() == 80);
+    CHECK(g.armedStartDepth(kDeepWebZone) == 80);
 
     // A genuinely deeper arming still lands: the rule is "deeper wins", not "first wins".
     Game h{StartMode::Hatched};
     h.livePet().bestDepth[kDeepWebZone] = 8;
     h.inventory().add("zeroday_bell", 1);
     useItem(h, "zeroday_bell");
-    CHECK(h.armedDeepWebStartDepth() == 8);
+    CHECK(h.armedStartDepth(kDeepWebZone) == 8);
     h.inventory().add("kernel_bell", 1);              // depth 64
     useItem(h, "kernel_bell");
     CHECK(h.inventory().count("kernel_bell") == 0);   // spent: 64 beats a record of 8
-    CHECK(h.armedDeepWebStartDepth() == 64);
+    CHECK(h.armedStartDepth(kDeepWebZone) == 64);
     // ...and now the Checkpoint is the shallower of the two, so it is the one refused.
     h.inventory().add("zeroday_bell", 1);
     useItem(h, "zeroday_bell");
     CHECK(h.inventory().count("zeroday_bell") == 1);
-    CHECK(h.armedDeepWebStartDepth() == 64);
+    CHECK(h.armedStartDepth(kDeepWebZone) == 64);
 }
 
 // --- The USB port: the branch overrides and the soak pair ---------------------

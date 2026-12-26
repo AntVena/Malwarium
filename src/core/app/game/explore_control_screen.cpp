@@ -21,7 +21,8 @@ void ExploreControlScreen::onButton(ExploreControlHost& host, const ButtonEvent&
         // The two modes leave the overlay open, so the ON/OFF just changed is what the
         // player is looking at.
         case ExploreControlRow::AutoProgress:
-            if (host.exploreWalk().inDive()) host.toggleAutoRedive();
+            if (host.exploreWalk().zone())
+                host.toggleAutoRestart(host.exploreWalk().zoneIndex());
             else host.toggleAutoProgress();
             break;
         case ExploreControlRow::Sinkhole: host.toggleEncounterBypass(); break;
@@ -43,8 +44,12 @@ void ExploreControlScreen::draw(Framebuffer& fb, const ExploreControlHost& host)
     ExploreControlView v;
     v.cursor = row_;
     v.hasWarpKey = host.hasWarpKey();
-    v.autoRow = host.exploreWalk().inDive() ? ExploreAutoRow::Redive : ExploreAutoRow::Progress;
-    v.autoOn = host.exploreWalk().inDive() ? op.dive.autoRedive : op.autoProgress;
+    const ExploreWalk& walk = host.exploreWalk();
+    v.autoOn = op.autoProgress;
+    if (const EndlessZoneDef* z = walk.zone()) {
+        v.autoLabel = z->gear.autoRestart;
+        v.autoOn = op.gear[walk.zoneIndex()].autoRestart;
+    }
     v.sinkholeOn = op.useEncounterBypass;
     v.sinkholesHeld = host.encounterBypassHeld();
     v.sound = !soundModeAllows(settings.soundMode, SoundTier::Event) ? ExploreSound::OffInCfg

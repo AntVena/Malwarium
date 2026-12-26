@@ -14,7 +14,7 @@ StatSources Game::statSources() const {
     // The deadlines are on the device's uptime clock, which the pet does not keep.
     s.buffs.backupRemainMs = player_.pet.armed.backupShield.leftMs(lifetimeUptimeMs());
     s.buffs.patchRemainMs = player_.pet.armed.patchBuff.leftMs(lifetimeUptimeMs());
-    s.buffs.dive = diveArming();
+    for (int z = 0; z < kEndlessZoneCount; ++z) s.buffs.arming[z] = depthArming(z);
     return s;
 }
 

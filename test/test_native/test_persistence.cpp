@@ -479,14 +479,14 @@ void test_a_reboot_keeps_the_drive_and_drops_the_dive_arming() {
             useItem(g, id);
         }
         CHECK(g.backupShieldArmed() && g.petRecord().armed.trojanDivert);
-        CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);
         until = g.petRecord().armed.backupShield.saved();
         CHECK(g.saveNow());
     }
     Game g(StartMode::FreshHatch, "malbear", &store);
     CHECK(g.backupShieldArmed() && g.petRecord().armed.trojanDivert);
     CHECK(g.petRecord().armed.backupShield.saved() == until);
-    CHECK(g.petRecord().armed.nextDive.depthMultiplier == 1);
+    CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);
 }
 
 // Settings are set once and forgotten: a change is on flash inside the save debounce, so it
@@ -586,7 +586,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     g.livePet().upgrades.favouriteFood = g.content().item("spam");
     g.livePet().bestDepth[kDarkWebZone] = 5;
     g.livePet().moves.grant("buffer_overflow");
-    CHECK(g.petRecord().armed.nextDive.depthMultiplier == 2);
+    CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);
 
     enterArchNewEgg(g);
     pickFirstEggLine(g);
@@ -604,7 +604,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     CHECK(!p.grants.shieldActive && !p.grants.shieldSpent && !p.grants.yubiSpent);
     CHECK(p.usb.branch == BranchOverride::None && p.usb.soakFactor == 1 && !p.usb.hold);
     CHECK(!p.armed.trojanDivert && !p.armed.backupShield.isSet());
-    CHECK(p.armed.nextDive.depthMultiplier == 1 && !p.armed.lockoutActive);
+    CHECK(p.armed.gear[kDeepWebZone].next.depthMultiplier == 1 && !p.armed.lockoutActive);
     CHECK(p.bestDepth[kDeepWebZone] == 0 && p.bestDepth[kDarkWebZone] == 0);
     CHECK(p.defragCount == 0 && p.dying.elapsedMs == 0);
 }
@@ -891,9 +891,12 @@ void test_every_operator_field_is_saved() {
         {"background", [](Operator& o, R) { o.backgroundPick = kBackgrounds[1].scene; }},
         {"auto-progress", [](Operator& o, R) { o.autoProgress = false; }},
         {"encounter bypass", [](Operator& o, R) { o.useEncounterBypass = false; }},
-        {"auto-redive", [](Operator& o, R) { o.dive.autoRedive = true; }},
-        {"dive bell", [](Operator& o, R r) { o.dive.bell = {DivePickKind::Item, r.item("spam")}; }},
-        {"dive device", [](Operator& o, R) { o.dive.device = {DivePickKind::Best, nullptr}; }},
+        {"auto-redive", [](Operator& o, R) { o.gear[kDeepWebZone].autoRestart = true; }},
+        {"dive bell", [](Operator& o, R r) { o.gear[kDeepWebZone].start = {GearPickKind::Item, r.item("spam")}; }},
+        {"dive device", [](Operator& o, R) { o.gear[kDeepWebZone].device = {GearPickKind::Best, nullptr}; }},
+        {"auto-recrawl", [](Operator& o, R) { o.gear[kDarkWebZone].autoRestart = true; }},
+        {"crawl spool", [](Operator& o, R r) { o.gear[kDarkWebZone].start = {GearPickKind::Item, r.item("spam")}; }},
+        {"crawl harness", [](Operator& o, R) { o.gear[kDarkWebZone].device = {GearPickKind::Best, nullptr}; }},
         {"areas cleared", [](Operator& o, R) { o.world.sectorCleared[1] = true; },
          [](Operator& o, R) { o.tallies.bossWins = 40; }},   // a clear implies one
         {"sub-areas cleared", [](Operator& o, R) { o.world.subCleared[2][3] = true; },

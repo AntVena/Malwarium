@@ -298,10 +298,10 @@ void test_lockout_costs_and_record() {
     g.setSoundOut(&snd);
     g.setSoundMode(SoundMode::All);
     uint32_t t = 0;
-    g.livePet().armed.nextDive.depthMultiplier = 2;
+    g.livePet().armed.gear[kDeepWebZone].next.depthMultiplier = 2;
     starve(g, t);
     CHECK(g.nav() == Game::Nav::ModalLockout && logged(g, "went hungry"));
-    CHECK(g.petRecord().armed.nextDive.depthMultiplier == DiveArming{}.depthMultiplier);
+    CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == DepthArming{}.depthMultiplier);
     g.model().setHappiness(80);
     // One reminder, near the end.
     snd.cues.clear();

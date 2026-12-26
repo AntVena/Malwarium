@@ -1,6 +1,7 @@
 // effect_text.cpp: {token} expansion + the derived stat line (see effect_text.h).
 #include "core/content/effect_text.h"
 
+#include "core/content/areas/endless_zone.h"
 #include "core/content/content_themes.h"
 
 #include <cstdarg>
@@ -138,9 +139,9 @@ const char* itemEffectToken(ItemEffect::Kind k) {
         case ItemEffect::Kind::ArmEvolveSoak:
         case ItemEffect::Kind::ArmEvolveSoakLate: return "soak";
         case ItemEffect::Kind::ArmCombatShieldBuff: return "shieldMins";
-        case ItemEffect::Kind::ArmDeepWebDepthMultiplier: return "depthStep";
-        case ItemEffect::Kind::SetDeepWebStartDepth: return "depth";
-        case ItemEffect::Kind::SetDeepWebStartDepthToBest: return "bestDepth";
+        case ItemEffect::Kind::ArmDepthMultiplier: return "depthStep";
+        case ItemEffect::Kind::SetStartDepth: return "depth";
+        case ItemEffect::Kind::SetStartDepthToBest: return "bestDepth";
         case ItemEffect::Kind::BandwidthRegenBonusMin: return "regenMins";
         case ItemEffect::Kind::Bandwidth: return "bandwidth";
         // The permanent per-pet grants. Each token names the number of points (or the
@@ -166,10 +167,10 @@ const char* itemEffectToken(ItemEffect::Kind k) {
         case ItemEffect::Kind::ArmEvolveHold:
         case ItemEffect::Kind::ClearUsbPort: return nullptr;
         case ItemEffect::Kind::CutIncubationMin: return "eggCutMins";
-        // One token for the pair: a sentence says what the dive pays, and which slot
+        // One token for the pair: a sentence says what the run pays, and which slot
         // holds the number is the applier's business, not the prose's.
-        case ItemEffect::Kind::DiveStartBonusPct:
-        case ItemEffect::Kind::DiveStepBonusPct: return "diveBonus";
+        case ItemEffect::Kind::StartDepthPayPct:
+        case ItemEffect::Kind::DepthStepPayPct: return "diveBonus";
     }
     return nullptr;
 }
@@ -261,6 +262,14 @@ EffectText effectText(const AchievementDef& d, int effectiveGoal) {
 
 namespace {
 
+// A depth effect's label, in the verb of the zone it arms ("DIVE FROM", "CRAWL FROM").
+struct GearLabel { char buf[sizeof(SpecRow::label)]; };
+GearLabel gearLabel(const ItemEffect& e, const char* what) {
+    GearLabel l;
+    std::snprintf(l.buf, sizeof(l.buf), "%s %s", kEndlessZones[e.zone]->gear.verb, what);
+    return l;
+}
+
 void addEffectRows(SpecBuilder& s, const ItemEffect& e) {
     switch (e.kind) {
         case ItemEffect::Kind::None: break;
@@ -310,14 +319,14 @@ void addEffectRows(SpecBuilder& s, const ItemEffect& e) {
         case ItemEffect::Kind::ArmCombatShieldBuff:
             s.add("DEATH SAVE", "%dMIN", e.magnitude);
             break;
-        case ItemEffect::Kind::ArmDeepWebDepthMultiplier:
-            s.add("DIVE STEP", "x%d", e.magnitude);
+        case ItemEffect::Kind::ArmDepthMultiplier:
+            s.add(gearLabel(e, "STEP").buf, "x%d", e.magnitude);
             break;
-        case ItemEffect::Kind::SetDeepWebStartDepth:
-            s.add("DIVE FROM", "%d", e.magnitude);
+        case ItemEffect::Kind::SetStartDepth:
+            s.add(gearLabel(e, "FROM").buf, "%d", e.magnitude);
             break;
-        case ItemEffect::Kind::SetDeepWebStartDepthToBest:
-            s.flag("DIVE FROM BEST");
+        case ItemEffect::Kind::SetStartDepthToBest:
+            s.flag(gearLabel(e, "FROM BEST").buf);
             break;
         case ItemEffect::Kind::BandwidthRegenBonusMin:
             s.add("BW REGEN", "-%dMIN", e.magnitude);
@@ -348,9 +357,9 @@ void addEffectRows(SpecBuilder& s, const ItemEffect& e) {
         case ItemEffect::Kind::CutIncubationMin:
             s.add("INCUBATION", "-%dMIN", e.magnitude);
             break;
-        case ItemEffect::Kind::DiveStartBonusPct:
-        case ItemEffect::Kind::DiveStepBonusPct:
-            s.add("DIVE PAY", "%+d%%", e.magnitude);
+        case ItemEffect::Kind::StartDepthPayPct:
+        case ItemEffect::Kind::DepthStepPayPct:
+            s.add(gearLabel(e, "PAY").buf, "%+d%%", e.magnitude);
             break;
     }
 }

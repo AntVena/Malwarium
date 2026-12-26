@@ -289,7 +289,7 @@ can diverge on purpose, and no rule keeps them equal.
 
 The DeepWeb Dive and the DarkWeb Crawl have no sub-area ladder, no boss and no shop, so an
 `AreaDef` doesn't fit them. Each is a row of its own type, `EndlessZoneDef`
-(`areas/endless_zone.h`): its names, scene, unlock, wilds, depth curve, payouts, pools
+(`areas/endless_zone.h`): its names, scene, unlock, wilds, depth curve, payouts, gear, pools
 and chapter. The walk, the fight builder, the payouts, the story archive and the EXPL list
 read the row and never ask which zone it is, so a difference between two zones is a field.
 The numbers that were measured keep their reasoning in the zone's own `area.h`, not in the
@@ -299,6 +299,11 @@ entity" rule as an AreaDef.
 To add one: a folder with its row, an entry on the **end** of `kEndlessZones` (its place is
 its sector past the ladder), and a save field for its best depth in `Pet::stored`/`thawed`,
 since `Pet::bestDepth` holds one per zone.
+
+Its **depth gear is its own**. Four items that start a run deep and two that multiply the depth
+of a win, each naming the zone it arms (`ItemEffect::zone`), and all of them on the row's
+`gearLoot`, the only place they drop. The row's `gear` words are what the prep screen and the
+effect labels call them.
 
 Its **wilds are mostly nameless**. The zone keeps three lists, and each meeting draws one entry
 from each: a body (`EndlessBody`: a sheet, a noun, a shape and the streak it starts turning up

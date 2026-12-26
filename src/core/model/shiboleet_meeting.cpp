@@ -39,10 +39,10 @@ uint32_t step(uint32_t& rng) { return lcgAdvance(rng); }
 }  // namespace
 
 void ShiboleetMeeting::begin(uint32_t& rng, SigilSet sigils, int sector, int steps) {
-    // The guardian of wherever the pet is standing. The DeepWeb has no AreaDef and so no
-    // guardian of its own; nothing routes a dive here, and the clamp is what makes that
-    // a dull fallback rather than a read off the end of the ladder.
-    area = (sector >= 0 && sector < kAreaCount) ? sector : 0;
+    // The guardian of wherever the pet is standing. An endless zone has none of its own, so
+    // the ladder's last one keeps it, the same one guardianEnemy fields if it comes to a
+    // fight.
+    area = clampArea(sector);
 
     // Grade the welcome first. All three bands start with the same hail, because the
     // pet cannot tell which band it is in until the guardian asks, refuses, or talks.

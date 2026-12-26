@@ -46,14 +46,13 @@ constexpr int kExploreControlRows = 6;
 // row says so, since a switch reading ON under a silent device lies.
 enum class ExploreSound : uint8_t { On, Muted, OffInCfg };
 
-// What the AUTO row switches: auto-progress on a ladder walk, AUTO-REDIVE on a DeepWeb Dive.
-enum class ExploreAutoRow : uint8_t { Progress, Redive };
-
 struct ExploreControlView {
     int cursor = 0;
     bool hasWarpKey = false;          // false dims the WARP row: B on it is inert
-    ExploreAutoRow autoRow = ExploreAutoRow::Progress;
-    bool autoOn = false;              // the AUTO row's ON/OFF, dual-coded by the word
+    // What the AUTO row switches: auto-progress on the ladder, and in an endless zone the
+    // zone's own auto-restart, by its name.
+    const char* autoLabel = "AUTO-PROGRESS";
+    bool autoOn = false;              // its ON/OFF, dual-coded by the word
     // The SINKHOLES row: whether a held trap is spent on each wild, and how many are
     // held. ON reads with its count, so a switch with nothing to spend says so.
     bool sinkholeOn = true;

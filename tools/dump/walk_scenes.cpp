@@ -38,14 +38,15 @@ void stateWidestCacheFind(Game& game) {
 // "sector:<n>" arms that area with every one before it beaten, and "deep" is area 2: area
 // 0's wild roster fields nothing but the innate Quick Jab, so anything that depends on the
 // rival's KIT (the combat outro's two dissolves) has nothing to show there. "sector:dive"
-// arms the DeepWeb Dive instead, which is what a fight in the shaft needs to stand on it.
+// arms the DeepWeb Dive instead and "sector:crawl" the DarkWeb Crawl, which is what a fight
+// in either needs to stand on its scene.
 void armWalk(Session& session) {
     Game& game = session.game;
     markEveryStoryRead(game);
     if (session.on("refarm")) game.liveOperator().world.subCleared[0][0] = true;
-    if (session.on("sector:dive")) {
+    if (session.on("sector:dive") || session.on("sector:crawl")) {
         clearAreas(game, kAreaCount);
-        game.startDeepWebDive();
+        game.startEndlessZone(session.on("sector:crawl") ? kDarkWebZone : kDeepWebZone);
     } else {
         int sector = session.num("sector:", session.on("deep") ? 2 : 0);
         if (sector >= kAreaCount) sector = kAreaCount - 1;

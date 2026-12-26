@@ -262,7 +262,7 @@ void test_only_an_endless_zone_drops_mods_in_the_wild() {
     for (const bool dive : {true, false}) {
         Game g = strongPet();
         for (bool& s : g.liveOperator().world.sectorCleared) s = true;
-        if (dive) g.startDeepWebDive();
+        if (dive) g.startEndlessZone(kDeepWebZone);
         else g.startExplore(0, 0);
         int mods = 0;
         for (int i = 1; i <= kWins; ++i) {

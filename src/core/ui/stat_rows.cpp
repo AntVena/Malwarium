@@ -127,10 +127,11 @@ public:
     // The pet keeps what an item DID to it (a depth, a direction, a factor) and not which
     // item did it, so a standing effect names whichever item carries it, `magnitude` and
     // all when that is what tells two of them apart. False when no item does.
-    bool addByEffect(ItemEffect::Kind kind, std::optional<int> magnitude = std::nullopt) {
+    bool addByEffect(ItemEffect::Kind kind, std::optional<int> magnitude = std::nullopt,
+                     int zone = 0) {
         for (const ItemDef* d : reg_.allItems())
             for (const ItemEffect& e : d->effects)
-                if (e.kind == kind && (!magnitude || e.magnitude == *magnitude)) {
+                if (e.kind == kind && e.zone == zone && (!magnitude || e.magnitude == *magnitude)) {
                     addItem(*d);
                     return true;
                 }
@@ -170,13 +171,16 @@ void addTimedBuffs(BuffPage& page, const BuffReadings& now) {
     tagTimeLeft(row, now.patchRemainMs);
 }
 
-void addDiveBuffs(BuffPage& page, const PetArmed& armed, const BuffReadings& now) {
-    if (now.dive.depthMultiplier > 1)
-        page.addByEffect(ItemEffect::Kind::ArmDeepWebDepthMultiplier, now.dive.depthMultiplier);
-    if (armed.deepWebStartDepth == PetArmed::kStartDepthUseBest)
-        page.addByEffect(ItemEffect::Kind::SetDeepWebStartDepthToBest);
-    else if (armed.deepWebStartDepth != -1)
-        page.addByEffect(ItemEffect::Kind::SetDeepWebStartDepth, armed.deepWebStartDepth);
+void addGearBuffs(BuffPage& page, const PetArmed& armed, const BuffReadings& now) {
+    for (int z = 0; z < kEndlessZoneCount; ++z) {
+        if (now.arming[z].depthMultiplier > 1)
+            page.addByEffect(ItemEffect::Kind::ArmDepthMultiplier, now.arming[z].depthMultiplier, z);
+        const int start = armed.gear[z].startDepth;
+        if (start == ZoneGear::kUseBest)
+            page.addByEffect(ItemEffect::Kind::SetStartDepthToBest, std::nullopt, z);
+        else if (start != ZoneGear::kNoStart)
+            page.addByEffect(ItemEffect::Kind::SetStartDepth, start, z);
+    }
 }
 
 void addUsbPort(BuffPage& page, const Pet& pet) {
@@ -220,7 +224,7 @@ std::vector<ProseRow> buildBuffRows(const ContentRegistry& reg, const Pet& pet,
     if (pet.grants.shieldActive) page.addItem("restore_point");
     if (pet.armed.trojanDivert) page.addItem("ambig_usb");
     addTimedBuffs(page, now);
-    addDiveBuffs(page, pet.armed, now);
+    addGearBuffs(page, pet.armed, now);
     addUsbPort(page, pet);
     // Last, because these are the rows that never lapse.
     page.under("PERMANENT");

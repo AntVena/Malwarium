@@ -276,10 +276,18 @@ std::vector<BuffMark> Game::armedMarks() const {
     else if (pet.usb.branch == BranchOverride::Good) mark("signed_usb", "[SGND]");
     if (pet.usb.soakFactor > 1) mark("sandbox_usb", "[SOAK]");
     if (backupShieldArmed()) mark("backup_drive", "[BKUP]");
-    // The two DeepWeb Dive depth buffs record only that they are armed, not which of the
-    // several items did it, so each shows the first of its family.
-    if (diveArming().depthMultiplier > 1) mark("deep_learning_module", "[DEEP]");
-    if (pet.armed.deepWebStartDepth != -1) mark("backdoor_bell", "[BELL]");
+    // The depth buffs record only that they are armed, not which of the several items did
+    // it, so each shows the first of its zone's family.
+    static constexpr struct { const char *device, *deviceTag, *start, *startTag; } kGearMarks[] = {
+        {"deep_learning_module", "[DEEP]", "backdoor_bell", "[BELL]"},
+        {"dual_thread_harness", "[HRNS]", "proxy_spool", "[SPOOL]"},
+    };
+    static_assert(std::size(kGearMarks) == kEndlessZoneCount);
+    for (int z = 0; z < kEndlessZoneCount; ++z) {
+        const auto& m = kGearMarks[z];
+        if (depthArming(z).depthMultiplier > 1) mark(m.device, m.deviceTag);
+        if (pet.armed.gear[z].startDepth != ZoneGear::kNoStart) mark(m.start, m.startTag);
+    }
     // FRESH PATCH comes from an update, so there is no item to show. What it GIVES
     // reads instead: the fight screen's power glyph and the gain.
     if (patchBuffArmed()) {

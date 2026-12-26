@@ -953,6 +953,15 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_ITEM_BACKDOOR_BELL.png"
     },
     {
+      "id": "proxy_spool",
+      "name": "Proxy Spool",
+      "type": "TOOLS",
+      "rarity": "COMMON",
+      "effect": "Somebody else has already paid this thread out.",
+      "stats": "CRAWL FROM 16 / CRAWL PAY +25%",
+      "icon": "assets/icons/ICON_ITEM_PROXY_SPOOL.png"
+    },
+    {
       "id": "dyno_nuggets",
       "name": "Dyno Nuggets",
       "type": "FOOD",
@@ -1043,6 +1052,15 @@ window.PEDIA_DATA = {
       "effect": "Gets in below the level a normal check reaches.",
       "stats": "DIVE FROM 32 / DIVE PAY +50%",
       "icon": "assets/icons/ICON_ITEM_ROOTKIT_BELL.png"
+    },
+    {
+      "id": "onion_spool",
+      "name": "Onion Spool",
+      "type": "TOOLS",
+      "rarity": "UNCOMMON",
+      "effect": "Thread wound through three layers, already followed down two.",
+      "stats": "CRAWL FROM 32 / CRAWL PAY +50%",
+      "icon": "assets/icons/ICON_ITEM_ONION_SPOOL.png"
     },
     {
       "id": "spam",
@@ -2766,6 +2784,24 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_ITEM_DEEP_LEARNING_MODULE.png"
     },
     {
+      "id": "darknet_spool",
+      "name": "Darknet Spool",
+      "type": "TOOLS",
+      "rarity": "RARE",
+      "effect": "The end of this thread is nowhere anyone admits to.",
+      "stats": "CRAWL FROM 64 / CRAWL PAY +100%",
+      "icon": "assets/icons/ICON_ITEM_DARKNET_SPOOL.png"
+    },
+    {
+      "id": "dual_thread_harness",
+      "name": "Dual-Thread Harness",
+      "type": "TOOLS",
+      "rarity": "RARE",
+      "effect": "Clips your pet to two threads and lets it pick the faster.",
+      "stats": "CRAWL STEP x2 / CRAWL PAY +50%",
+      "icon": "assets/icons/ICON_ITEM_DUAL_THREAD_HARNESS.png"
+    },
+    {
       "id": "yubi_cookie",
       "name": "Yubi-Cookie",
       "type": "FOOD",
@@ -2973,6 +3009,24 @@ window.PEDIA_DATA = {
       "effect": "Trained on more dives than you'll ever take.",
       "stats": "DIVE STEP x4 / DIVE PAY +100%",
       "icon": "assets/icons/ICON_ITEM_DEEP_LEARNING_CORE.png"
+    },
+    {
+      "id": "bookmark_spool",
+      "name": "Bookmark Spool",
+      "type": "TOOLS",
+      "rarity": "EPIC",
+      "effect": "Tied off at the furthest place you ever reached.",
+      "stats": "CRAWL FROM BEST / CRAWL PAY +100%",
+      "icon": "assets/icons/ICON_ITEM_BOOKMARK_SPOOL.png"
+    },
+    {
+      "id": "hyper_thread_harness",
+      "name": "Hyper-Thread Harness",
+      "type": "TOOLS",
+      "rarity": "EPIC",
+      "effect": "Four threads, one pet, no idea how it steers.",
+      "stats": "CRAWL STEP x4 / CRAWL PAY +100%",
+      "icon": "assets/icons/ICON_ITEM_HYPER_THREAD_HARNESS.png"
     }
   ],
   "recipes": [
@@ -8542,16 +8596,16 @@ window.PEDIA_DATA = {
     {
       "key": "COLLECT_RARE",
       "name": "Rare Collector",
-      "trigger": "Get hold of all 53 Rare items.",
+      "trigger": "Get hold of all 55 Rare items.",
       "icon": "assets/icons/ICON_ACH_COLLECT_RARE.png",
-      "goal": 53
+      "goal": 55
     },
     {
       "key": "COLLECT_EPIC",
       "name": "Epic Collector",
-      "trigger": "Get hold of all 19 Epic items.",
+      "trigger": "Get hold of all 21 Epic items.",
       "icon": "assets/icons/ICON_ACH_COLLECT_EPIC.png",
-      "goal": 19
+      "goal": 21
     },
     {
       "key": "RIG_FIRST",
