@@ -363,7 +363,10 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 // v82 APPEND, one tail after v81's: the upper 16 bits of v25's malbeastSeen and
 //     malbeastDefeated masks (u16 each), whose lower halves stay where v25 put them.
 //     Pre-v82 -> 0: no roster row past the 16th existed.
-constexpr uint16_t kSaveVersion = 82;
+// v83 APPEND, one tail after v82's: the malbeast seen and defeated sets whole, each a list of
+//     bytes. They supersede v25's and v82's halves, which are still written so an older
+//     build finds the first 32. Pre-v83 -> those halves are the set.
+constexpr uint16_t kSaveVersion = 83;
 
 // The oldest blob deserialize will read, and the ONLY thing that retires a rename row
 // (see `renamedIds`). Raising it is how a device stops carrying migration weight for saves
@@ -606,11 +609,11 @@ struct SaveOperator {
     // --- v25: web-'Pedia reveal-state bookkeeping ---------------------------
     // Creature ids glimpsed-but-not-hatched (Game::markCreatureSeen). Pre-v25 → empty.
     std::vector<SaveId> seenCreatures;
-    // Bitmasks over the append-only wild-malbeast roster (wild_roster.h::kWildMalbeastIds).
-    // Pre-v25 → both 0 (nothing seen/defeated). On the wire in halves: the low 16 bits at
-    // v25, the high 16 at v82.
-    uint32_t malbeastSeen = 0;
-    uint32_t malbeastDefeated = 0;
+    // Sets over the append-only wild-malbeast roster (wild_roster.h::kWildMalbeastIds), a
+    // bit per row, whole at v83. Before that the first 16 rows are at v25 and the next 16 at
+    // v82. Pre-v25 → both empty (nothing seen/defeated).
+    std::vector<uint8_t> malbeastSeen;
+    std::vector<uint8_t> malbeastDefeated;
     // The v25 achievements bitmask, one bit per legacy achievement. SUPERSEDED as of v40
     // by `achievementEarned` below: a v25..v39 blob carries real bits here and the loader
     // migrates them (the legacy rows hold wire numbers 0-13, so it is a straight byte

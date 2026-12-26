@@ -14,14 +14,16 @@ namespace mal {
 // be unexplained.
 constexpr uint32_t kWildMalbeastVariants = 2;
 
-// The fixed wild-malbeast roster: index = bit position in Game's
-// malbeastSeen/malbeastDefeated masks, so rows are only appended. Ids are the slugged
+// The fixed wild-malbeast roster: index = its number in the
+// Operator's malbeastsSeen/malbeastsDefeated sets, so rows are only appended. Ids are the slugged
 // (lowercase, non-alnum -> '_') form of each CombatEnemy::name, matching the 'Pedia catalog
-// (tools/dump_content.cpp). The masks are uint32 (save.h), which is the ceiling: a 33rd
-// wild needs the save format widened first.
-constexpr int kWildMalbeastCount = 22;
-static_assert(kWildMalbeastCount <= 32, "the seen/defeated masks are uint32");
-extern const char* const kWildMalbeastIds[kWildMalbeastCount];  // "glitchhog" .. "cobolacanth"
+// (tools/dump_content.cpp).
+constexpr int kWildMalbeastCount = 28;
+// How many the sets hold. The save writes them as a list of bytes, so raising this is the
+// whole of making room for more.
+constexpr int kWildMalbeastCap = 128;
+static_assert(kWildMalbeastCount <= kWildMalbeastCap, "raise kWildMalbeastCap");
+extern const char* const kWildMalbeastIds[kWildMalbeastCount];  // "glitchhog" .. "minotor"
 
 // Roster row `rosterIdx` (clamped): for a walk over every wild, as opposed to the
 // pairs an area or tier fields.

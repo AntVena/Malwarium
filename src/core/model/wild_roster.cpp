@@ -7,8 +7,8 @@
 
 namespace mal {
 
-// The whole wild-malbeast roster, in BIT order: row i is bit i of Game's malbeastSeen /
-// malbeastDefeated masks, so rows are only appended. Inserting one would hand a save's
+// The whole wild-malbeast roster, in BIT order: row i is number i in the Operator's malbeastsSeen /
+// malbeastsDefeated sets, so rows are only appended. Inserting one would hand a save's
 // bits to the wrong creatures. Each wild carries its OWN SPR_MALBEAST_* sheet
 // (tools/gen_malbeast_art.py), so a player can tell one encounter from another at a
 // glance rather than meeting recolours of the same dog. The names here are the source of
@@ -93,6 +93,22 @@ const CombatEnemy kWildRoster[kWildMalbeastCount] = {
      "cron_job", 104, 14},
     {"Cobolacanth", "SPR_MALBEAST_COBOLACANTH", 3, 106, 10, {"packet_storm", "fork_bomb"},
      true, "legacy_code", 96, 0},
+    // The Darkweb Crawl's own past its first pair (darkweb_crawl/area.cpp's kWilds). A roach
+    // will not die; a jackal is on you first; an owl sees the opening.
+    {"Cacheroach", "SPR_MALBEAST_CACHEROACH", 3, 82, 13, {"packet_storm", "fork_bomb"}, true,
+     "persistence", 92, 14},
+    {"Hijackal", "SPR_MALBEAST_HIJACKAL", 3, 70, 16, {"packet_storm", "fork_bomb"}, true,
+     "session_hijack", 96, 0},
+    {"Escrowl", "SPR_MALBEAST_ESCROWL", 3, 70, 14, {"packet_storm", "fork_bomb"}, true,
+     "held_in_escrow", 104, 0},
+    // A slow armoured sting; a body with more body behind it; and what the threads lead to,
+    // the biggest thing down there and the last to move. It gets the 64x56 cell.
+    {"Scorpwnion", "SPR_MALBEAST_SCORPWNION", 3, 82, 10, {"packet_storm", "fork_bomb"}, true,
+     "zero_day", 108, 7},
+    {"Centipeer", "SPR_MALBEAST_CENTIPEER", 3, 94, 12, {"packet_storm", "fork_bomb"}, true,
+     "peer_to_peer", 96, 0},
+    {"Minotor", "SPR_MALBEAST_MINOTOR", 3, 100, 9, {"packet_storm", "fork_bomb"}, true,
+     "hidden_service", 104, 0},
 };
 }  // namespace
 
@@ -104,7 +120,8 @@ const char* const kWildMalbeastIds[kWildMalbeastCount] = {
     "hoaxolotl",   "fuzzard",          "garbagoyle",    "gatorway",
     "black_window", "terminite",       "anonymouse",    "vulnture",
     "stingarray",  "nulltilus",        "danglerfish",   "memoray",
-    "crontacean",  "cobolacanth",
+    "crontacean",  "cobolacanth",      "cacheroach",    "hijackal",
+    "escrowl",     "scorpwnion",       "centipeer",     "minotor",
 };
 
 namespace {

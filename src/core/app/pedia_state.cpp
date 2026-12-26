@@ -98,8 +98,8 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     w.key("malbeasts");
     w.beginObject();
     for (int i = 0; i < kWildMalbeastCount; ++i)
-        w.field(kWildMalbeastIds[i], g.operatorRecord().reveals.malbeastDefeated(i) ? "defeated"
-                                     : g.operatorRecord().reveals.malbeastSeen(i)    ? "seen"
+        w.field(kWildMalbeastIds[i], g.operatorRecord().reveals.malbeastsDefeated.has(i) ? "defeated"
+                                     : g.operatorRecord().reveals.malbeastsSeen.has(i)    ? "seen"
                                                              : "locked");
     w.endObject();
 

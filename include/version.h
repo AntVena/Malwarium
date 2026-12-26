@@ -42,7 +42,7 @@
 
 #define FW_VERSION_MAJOR 0
 #define FW_VERSION_MINOR 118
-#define FW_VERSION_PATCH 135
+#define FW_VERSION_PATCH 136
 
 // Two-step expansion: the outer macro forces its argument to expand to a
 // number before the inner one stringises it.

@@ -147,6 +147,9 @@ FACING = {
     "SPR_MALBEAST_DANGLERFISH": "Left",
     "SPR_MALBEAST_MEMORAY": "Left",
     "SPR_MALBEAST_COBOLACANTH": "Left",
+    "SPR_MALBEAST_HIJACKAL": "Left",
+    "SPR_MALBEAST_SCORPWNION": "Left",
+    "SPR_MALBEAST_CENTIPEER": "Left",
     # The bosses drawn side-on, for the same reason: a boss holds the right-hand seat too.
     "SPR_BOSS_TURING": "Left",
     "SPR_BOSS_SHARMAN": "Left",

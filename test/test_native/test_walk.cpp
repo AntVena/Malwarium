@@ -147,8 +147,8 @@ void test_depth_is_kept_by_zone() {
         CHECK(g.petRecord().bestDepth[zone] == 21);
         CHECK(g.operatorRecord().shelves.deepestDive(g.pet()->id) ==
               (zone == kDeepWebZone ? 21 : 0));
-        CHECK(g.operatorRecord().reveals.malbeastDefeatedMask != 0);
-        CHECK(g.operatorRecord().reveals.malbeastSeenMask != 0);
+        CHECK(g.operatorRecord().reveals.malbeastsDefeated.size() > 0);
+        CHECK(g.operatorRecord().reveals.malbeastsSeen.size() > 0);
         CHECK(Game(StartMode::Hatched, "paypup", &store).petRecord().bestDepth[zone] == 21);
         tapB(g);                                      // the readout, back to the walk
         CHECK(g.exploreWalk().zone() && g.exploreWalk().streak == 21);

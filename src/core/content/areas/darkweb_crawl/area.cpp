@@ -41,7 +41,12 @@ const StoryPanelDef kCrawlIntroPanels[] = {
      "pet's Exploits come out in it too, and unless you can read it, you choose them blind."},
 };
 
-const EndlessWild kWilds[] = {{"anonymouse", 0}, {"vulnture", 0}};
+// What walks the threads. The arrivals come faster than the Dive's because the runs are a
+// third as long (area.h): the last one is past the median run and well inside a good one.
+const EndlessWild kWilds[] = {
+    {"anonymouse", 0}, {"vulnture", 0},   {"cacheroach", 0}, {"scorpwnion", 0},
+    {"escrowl", 4},    {"hijackal", 8},   {"centipeer", 14}, {"minotor", 20},
+};
 
 // The terminal zone's shelf: the Lode's own rank-6 set, plus the Dive's hard-gated line
 // build-arounds. Reaching it opens the deep end of every line at once, which is what the

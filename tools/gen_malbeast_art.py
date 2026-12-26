@@ -1046,6 +1046,221 @@ def cobolacanth():
     return stack(idle, attack)
 
 
+def cacheroach():
+    """Cacheroach: the Darkweb Crawl, front-on (drawn from above; no facing). A cockroach
+    named for the cache it lives in: feelers, a shield of a head, six legs, and the seam
+    down its wing cases. The attack throws the cases open."""
+    idle = grid(
+        "..##......##..",
+        "...#......#...",
+        "...##.##.##...",
+        "....######....",
+        ".#.##....##.#.",
+        ".####.##.####.",
+        "....#.##.#....",
+        "#####.##.#####",
+        "#...#.##.#...#",
+        "##.##.##.##.##",
+        ".#..#....#..#.",
+        "....######....",
+    )
+    attack = grid(
+        ".#..........#.",
+        ".##..####..##.",
+        "..##########..",
+        "...##....##...",
+        "####......####",
+        "#..##.##.##..#",
+        "#...#.##.#...#",
+        "##..#.##.#..##",
+        ".##.#.##.#.##.",
+        "..#.#....#.#..",
+        "..####..####..",
+        ".....####.....",
+    )
+    # The open wing cases are more than half of the attacking body.
+    return stack(idle, attack, swells=True)
+
+
+def hijackal():
+    """Hijackal: the Darkweb Crawl, facing LEFT. A jackal named for the hijack: tall ears, a
+    long muzzle, a lean body on thin legs, a brush of a tail. The attack is a pounce, all of
+    it off the ground, with the jaws open (sealed air, rule 3)."""
+    idle = grid(
+        "...#.#........",
+        "..####........",
+        ".##.###.....##",
+        "##..#.#....##.",
+        "#.....#######.",
+        "#####.......#.",
+        "...#........#.",
+        "...#........#.",
+        "...#.######.#.",
+        "...#.#....#.#.",
+        "...#.#....#.#.",
+        "..####...####.",
+    )
+    attack = grid(
+        "....#.#.......",
+        "...####.....##",
+        "..##.###...##.",
+        "###..#.#####..",
+        "#..........##.",
+        "#####.......#.",
+        "::::#.......##",
+        "#####........#",
+        "#......####..#",
+        "######.#..#.##",
+        ".##.####..###.",
+        ".####.........",
+    )
+    return stack(idle, attack)
+
+
+def escrowl():
+    """Escrowl: the Darkweb Crawl, front-on (no facing). An owl named for escrow: ear tufts,
+    two great eyes, wings folded over what it is holding for you, a sealed box on its chest.
+    The attack throws the wings up and keeps the box."""
+    idle = grid(
+        ".##........##.",
+        ".############.",
+        ".#....##....#.",
+        ".#.##.##.##.#.",
+        ".#.##....##.#.",
+        ".#....##....#.",
+        ".##...##...##.",
+        ".###......###.",
+        ".#.#.####.#.#.",
+        ".#.#.####.#.#.",
+        ".###......###.",
+        "...########...",
+    )
+    attack = grid(
+        "###........###",
+        "#.##########.#",
+        "#.#...##...#.#",
+        "#.#.#.##.#.#.#",
+        "#.#........#.#",
+        "#.##..##..##.#",
+        "#..#......#..#",
+        "##.#.####.#.##",
+        ".###.####.###.",
+        "...#......#...",
+        "...########...",
+        "...##....##...",
+    )
+    return stack(idle, attack)
+
+
+def scorpwnion():
+    """Scorpwnion: the Darkweb Crawl, facing LEFT. A scorpion that has already pwned you: a
+    claw held out in front, a low plated body on legs, and the tail curled up over it all with
+    the sting hanging. The attack brings the sting down in front."""
+    idle = grid(
+        "....######....",
+        "....#....##...",
+        "..###.....##..",
+        "..##.......#..",
+        "...........#..",
+        "###.......##..",
+        "..#........#..",
+        "###..#######..",
+        "..#.##.....##.",
+        "..###.......#.",
+        "....#########.",
+        "....#.#.#.#...",
+    )
+    attack = grid(
+        "..#########...",
+        ".##.......##..",
+        ".#.........##.",
+        ".##.........#.",
+        "####........#.",
+        ".##........##.",
+        "...........#..",
+        ".....#######..",
+        "###.##.....##.",
+        "..###.......#.",
+        "###.#########.",
+        "....#.#.#.#...",
+    )
+    return stack(idle, attack)
+
+
+def centipeer():
+    """Centipeer: the Darkweb Crawl, facing LEFT. A centipede named for peer to peer: feelers,
+    a reared head, and a body that is a row of linked nodes, each on its own leg. The attack
+    rears the front half up and opens the fangs."""
+    idle = grid(
+        "#..#..........",
+        "##.##.........",
+        ".####.........",
+        "##.###........",
+        "#..#.#........",
+        "#....#........",
+        "##..########..",
+        ".#.##..#..###.",
+        ".#..#..#..#.##",
+        ".############.",
+        "..#.#.#.#.#.#.",
+        ".##.#.#.#.#.#.",
+    )
+    attack = grid(
+        "...#..#.......",
+        "...##.##......",
+        "....####......",
+        "..####.##.....",
+        "..#..#..#.....",
+        "..#.....#.....",
+        "..####..#.....",
+        "..#..#.#######",
+        ".....#..#..#.#",
+        ".....#..#..#.#",
+        ".....#########",
+        ".....#.#.#.#..",
+    )
+    return stack(idle, attack)
+
+
+def minotor():
+    """Minotor: the Darkweb Crawl's deepest, front-on (no facing), on the bigger 64x56 cell. A
+    minotaur named for Tor: wide horns, a ringed muzzle, and on its chest the maze it keeps,
+    with one way in. The attack drops the horns, opens the mouth and raises both fists."""
+    idle = grid(
+        "#..............#",
+        "##............##",
+        "##.##########.##",
+        ".###........###.",
+        "...#.##..##.#...",
+        "...#........#...",
+        "...##.####.##...",
+        "....#.#..#.#....",
+        "..############..",
+        ".##..........##.",
+        ".#..########..#.",
+        ".##.#......#.##.",
+        "..#.#.####.#.#..",
+        "..###.#..#.###..",
+    )
+    attack = grid(
+        "#..............#",
+        "##............##",
+        "##.##########.##",
+        ".###........###.",
+        "...#.##..##.#...",
+        "####........####",
+        "#..#.######.#..#",
+        "#..#.#::::#.#..#",
+        "####.######.####",
+        ".#............#.",
+        ".##..######..##.",
+        "..##.#....#.##..",
+        "...#.#.##.#.#...",
+        "..####.##.####..",
+    )
+    return stack(idle, attack)
+
+
 def boss_benjamin():
     """Benjamin the False: Citrus Circuit's Fake File Flats, front-on. A mimic: a file icon
     with a folded corner and lines of text, its seam a row of teeth. The attack splits it
@@ -2492,6 +2707,12 @@ RECIPES = {
     "SPR_MALBEAST_MEMORAY": memoray,
     "SPR_MALBEAST_CRONTACEAN": crontacean,
     "SPR_MALBEAST_COBOLACANTH": cobolacanth,
+    "SPR_MALBEAST_CACHEROACH": cacheroach,
+    "SPR_MALBEAST_HIJACKAL": hijackal,
+    "SPR_MALBEAST_ESCROWL": escrowl,
+    "SPR_MALBEAST_SCORPWNION": scorpwnion,
+    "SPR_MALBEAST_CENTIPEER": centipeer,
+    "SPR_MALBEAST_MINOTOR": minotor,
     "SPR_BOSS_BENJAMIN": boss_benjamin,
     "SPR_BOSS_MORPHEUS": boss_morpheus,
     "SPR_BOSS_TURING": boss_turing,

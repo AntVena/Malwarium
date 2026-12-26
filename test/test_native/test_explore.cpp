@@ -1184,8 +1184,8 @@ void test_every_generic_move_is_carried() {
             sweepWild(d);
         }
     // ...and the DARKWEB CRAWL, which fields its own pair on its own kit.
-    for (uint32_t v = 0; v < kWildMalbeastVariants; ++v) {
-        CombatEnemy c = endlessWild(kDarkWebCrawl, 0, v);
+    for (uint32_t v = 0; v < static_cast<uint32_t>(kDarkWebCrawl.wildCount); ++v) {
+        CombatEnemy c = endlessWild(kDarkWebCrawl, kDeepWebBossMoveDepth, v);
         applyEndlessScale(c, kDarkWebCrawl, /*petLevel=*/10, /*depth=*/0, /*roll=*/v * 7919u + 1u);
         sweepWild(c);
     }

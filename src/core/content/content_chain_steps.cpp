@@ -50,6 +50,9 @@ const MoveDef kChainSteps[] = {
     // Danglerfish's bite (dangling_pointer, content_moves.cpp's wild signatures).
     {"use_after_free", "Use After Free", MoveDef::Kind::Attack, 14, 1,
      "The light was the last thing there.", Stage::Script},
+    // Minotor's charge (hidden_service, content_moves.cpp's wild signatures).
+    {"dead_end", "Dead End", MoveDef::Kind::Attack, 14, 1,
+     "Every turning led here.", Stage::Script},
 
     // --- Generic: the two forks, neither of which winds up ----------------------
     // A fork bomb does not detonate, it EXHAUSTS, so the pair is the fork (which hangs

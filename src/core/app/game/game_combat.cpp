@@ -188,7 +188,7 @@ void Game::settleWildFight() {
     const bool won = fight_.won();
     if (!won && !fight_.combat.lostOrDrawn()) { returnToExplore(); return; }   // fled
     if (won) {
-        noteMalbeast(player_.op.reveals.malbeastDefeatedMask, fight_.combat.enemy().name);
+        noteMalbeast(player_.op.reveals.malbeastsDefeated, fight_.combat.enemy().name);
         advanceWalkStreak();
     } else {
         // A loss ends the run, and what rode along with it: that is the whole risk.
@@ -199,10 +199,8 @@ void Game::settleWildFight() {
     fight_.result.readout = Deadline::in(nowMs_, kPostEncounterMs);
 }
 
-void Game::noteMalbeast(uint32_t& mask, const char* name) {
-    const int idx = wildMalbeastIndex(name);     // -1 for anything outside the wild roster
-    if (idx < 0 || (mask & (1u << idx))) return;
-    mask |= 1u << idx;
+void Game::noteMalbeast(WireSet<kWildMalbeastCap>& set, const char* name) {
+    set.add(wildMalbeastIndex(name));   // -1 for anything outside the wild roster, never added
 }
 
 void Game::advanceWalkStreak() {
@@ -325,7 +323,7 @@ CombatEnemy Game::rollWild() {
     }
     // 'Pedia malbeast "seen": the wild roll itself is the
     // glimpse, regardless of what happens next (fight/flee/sinkhole/auto-resolve).
-    noteMalbeast(player_.op.reveals.malbeastSeenMask, wild.name);
+    noteMalbeast(player_.op.reveals.malbeastsSeen, wild.name);
     return wild;
 }
 

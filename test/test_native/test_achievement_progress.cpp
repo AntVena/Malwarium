@@ -79,8 +79,8 @@ void test_achievement_progress_counts_the_ladder() {
     c.op.world.titlesUnlocked = 0b111;
     CHECK(c.of(S::AreasCleared) == 1 && c.of(S::SubAreasCleared) == 2);
     CHECK(c.of(S::TitlesUnlocked) == 3);
-    c.op.reveals.malbeastSeenMask = 0b1111;
-    c.op.reveals.malbeastDefeatedMask = 0b0101;
+    for (int row = 0; row < 4; ++row) c.op.reveals.malbeastsSeen.add(row);
+    for (int row : {0, kWildMalbeastCount - 1}) c.op.reveals.malbeastsDefeated.add(row);
     CHECK(c.of(S::MalbeastsDefeated) == 2);
     c.op.reveals.seenCreatures = {reg().creature("paypup")};
     CHECK(c.of(S::SpeciesSeen) == 1);

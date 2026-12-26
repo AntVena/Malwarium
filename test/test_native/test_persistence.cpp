@@ -675,7 +675,8 @@ void test_save_operator_reads_from_a_v75_blob() {
     CHECK(o.rigLevelsExt.size() == 11 && o.rigLevelsExt[2] == 2 && o.rigLevelsExt[5] == 4);
     CHECK(o.rigServicesOff == (1u << 9) && o.rigServicesAsk == (1u << 19));
     CHECK(o.seenCreatures.size() == 2 && std::strcmp(o.seenCreatures[1].id, "kalico") == 0);
-    CHECK(o.malbeastSeen == 0x0F0F && o.malbeastDefeated == 0x0101);
+    CHECK(o.malbeastSeen == (std::vector<uint8_t>{0x0F, 0x0F}));
+    CHECK(o.malbeastDefeated == (std::vector<uint8_t>{0x01, 0x01}));
     CHECK(o.achievementsMask == 0x5u);
     CHECK(o.achievementEarned.size() == 3 && o.achievementEarned[2] == 0x10);
     CHECK(o.achievementNotified.size() == 3 && o.achievementNotified[0] == 0x01);
@@ -721,7 +722,8 @@ void test_save_operator_loads_from_a_v75_blob() {
     CHECK(o.rig.serviceMode(kRigRowAutoDiveGear) == ServiceMode::Ask);
     CHECK(o.rig.recipesOwned.saved()[0] == 0x05 && o.rig.recipesOwned.saved()[4] == 0x80);
     CHECK(o.reveals.seenCreatures.size() == 2);
-    CHECK(o.reveals.malbeastSeenMask == 0x0F0F && o.reveals.malbeastDefeatedMask == 0x0101);
+    CHECK(o.reveals.malbeastsSeen.size() == 8 && o.reveals.malbeastsSeen.has(11));
+    CHECK(o.reveals.malbeastsDefeated.size() == 2 && o.reveals.malbeastsDefeated.has(8));
     CHECK(o.reveals.achEarned.saved()[0] == 0x03 && o.reveals.achEarned.saved()[2] == 0x10);
     CHECK(o.reveals.achNotified.saved()[0] == 0x01 && o.reveals.storyRead.saved()[0] == 0x07);
     CHECK(o.reveals.tipsSeen.saved()[0] == 0x11 && o.reveals.tipsSeen.saved()[1] == 0x01);
@@ -866,8 +868,8 @@ void test_every_operator_field_is_saved() {
         {"recipes", [](Operator& o, R) { o.rig.recipesOwned.load({0, 0x42}); }},
         {"creatures seen",
          [](Operator& o, R r) { o.reveals.seenCreatures.push_back(r.creature("kalico")); }},
-        {"malbeasts seen", [](Operator& o, R) { o.reveals.malbeastSeenMask = 0x100030; }},
-        {"malbeasts beaten", [](Operator& o, R) { o.reveals.malbeastDefeatedMask = 0x200010; }},
+        {"malbeasts seen", [](Operator& o, R) { o.reveals.malbeastsSeen.add(kWildMalbeastCap - 1); }},
+        {"malbeasts beaten", [](Operator& o, R) { o.reveals.malbeastsDefeated.add(kWildMalbeastCap - 2); }},
         {"achievements", [](Operator& o, R) { o.reveals.achEarned.load({0, 0x81}); }},
         {"achievements told", [](Operator& o, R) { o.reveals.achNotified.load({0, 0x01}); }},
         {"story", [](Operator& o, R) { o.reveals.storyRead.load({0x03}); }},

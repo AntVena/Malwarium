@@ -105,8 +105,8 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
     s.seenCreatures.reserve(reveals.seenCreatures.size());
     for (const CreatureDef* c : reveals.seenCreatures)
         s.seenCreatures.push_back(saveId(c->id));
-    s.malbeastSeen = reveals.malbeastSeenMask;
-    s.malbeastDefeated = reveals.malbeastDefeatedMask;
+    s.malbeastSeen = reveals.malbeastsSeen.saved();
+    s.malbeastDefeated = reveals.malbeastsDefeated.saved();
     // The bitsets go out at their full in-memory width, so a catalogue that grows into
     // spare capacity needs no save change.
     s.achievementEarned = reveals.achEarned.saved();
@@ -255,8 +255,8 @@ OperatorReveals loadedReveals(const SaveOperator& s, const ContentRegistry& reg)
             for (const CreatureDef* seen : v.seenCreatures) have = have || seen == c;
             if (!have) v.seenCreatures.push_back(c);
         }
-    v.malbeastSeenMask = s.malbeastSeen;
-    v.malbeastDefeatedMask = s.malbeastDefeated;
+    v.malbeastsSeen.load(s.malbeastSeen);
+    v.malbeastsDefeated.load(s.malbeastDefeated);
     v.achEarned.load(s.achievementEarned);
     v.achNotified.load(s.achievementNotified);
     if (s.achievementEarned.empty() && s.achievementsMask != 0) {

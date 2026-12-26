@@ -120,7 +120,7 @@ int achievementProgress(const AchievementDef& d, const AchievementFacts& f) {
         case AchSeries::StepsWalked:     return static_cast<int>(op.lifetimeSteps);
         case AchSeries::MalbeastsDefeated:
             return countBelow(kWildMalbeastCount,
-                              [&](int i) { return op.reveals.malbeastDefeated(i); });
+                              [&](int i) { return op.reveals.malbeastsDefeated.has(i); });
         case AchSeries::SpeciesSeen:
             return static_cast<int>(op.reveals.seenCreatures.size());
 

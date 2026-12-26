@@ -194,6 +194,39 @@ const MoveDef kMoves[] = {
      Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/25, 0, 0, 0,
      /*stealPowerPct=*/0, /*stealDefensePct=*/0, /*stealSpeedPct=*/0,
      /*stealCurrentHpPct=*/0, /*stealMaxHpPct=*/4},
+    // The Darkweb Crawl's six past its first pair. They leave out the scramble the zone already lays over every fight. Minotor's chains
+    // into dead_end (content_chain_steps.cpp).
+    {"persistence", "Persistence", MoveDef::Kind::Attack, 6, 1,
+     "Still here after every reboot - +{stackPower}% Power a hit up to {stackPowerCap}%, "
+     "and takes {stealDef}% of the target's armor.",
+     Stage::Script, nullptr, /*stackPowerPct=*/6, /*stackPowerCap=*/18, 0, 0, 0, 0, 0, 0,
+     /*stealPowerPct=*/0, /*stealDefensePct=*/8},
+    {"session_hijack", "Session Hijack", MoveDef::Kind::Attack, 7, 1,
+     "Carries on as if it were you - ignores {pierce}% armor and takes {stealPower}% of "
+     "the target's Power.",
+     Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/25, 0, 0, 0,
+     /*stealPowerPct=*/6},
+    {"held_in_escrow", "Held In Escrow", MoveDef::Kind::Attack, 7, 1,
+     "Keeps it safe until the deal is done - takes {stealDef}% of the target's armor, and "
+     "{stealMaxHp}% of its max Health for the fight.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, /*stealPowerPct=*/0,
+     /*stealDefensePct=*/6, /*stealSpeedPct=*/0, /*stealCurrentHpPct=*/0,
+     /*stealMaxHpPct=*/4},
+    {"zero_day", "Zero Day", MoveDef::Kind::Attack, 18, 2,
+     "The sting is up for {turns} turns before anyone notices - then bleeds {dot} a turn "
+     "for {dotTurns} turns.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, /*dotDamage=*/3, /*dotTurns=*/3},
+    {"peer_to_peer", "Peer To Peer", MoveDef::Kind::Attack, 6, 1,
+     "More of it joins in every time - +{stackPower}% Power a hit up to {stackPowerCap}%, "
+     "and bleeds {dot} a turn for {dotTurns} turns.",
+     Stage::Script, nullptr, /*stackPowerPct=*/6, /*stackPowerCap=*/18, 0, 0, 0, 0,
+     /*dotDamage=*/2, /*dotTurns=*/2},
+    {"hidden_service", "Hidden Service", MoveDef::Kind::Attack, 6, 1,
+     "You are further in than you think - takes {stealDef}% of the target's armor, and "
+     "next turn there is no way out.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, 0, /*stealDefensePct=*/8, 0, 0, 0,
+     /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
+     /*chainNextId=*/"dead_end"},
 
     // --- Metamorphic LINE moves -------------------------------------------------
     // line = "metamorphic". None of these casts itself: each rolls a move out of the

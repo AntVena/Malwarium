@@ -990,6 +990,114 @@ window.PEDIA_DATA = {
       "cellH": 56,
       "sheetW": 64,
       "sheetH": 112
+    },
+    {
+      "id": "cacheroach",
+      "name": "Cacheroach",
+      "tier": 3,
+      "sector": "DARKWEB CRAWL",
+      "hp": 82,
+      "speed": 13,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "persistence"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_CACHEROACH.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "hijackal",
+      "name": "Hijackal",
+      "tier": 3,
+      "sector": "DARKWEB CRAWL",
+      "hp": 70,
+      "speed": 16,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "session_hijack"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_HIJACKAL.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "escrowl",
+      "name": "Escrowl",
+      "tier": 3,
+      "sector": "DARKWEB CRAWL",
+      "hp": 70,
+      "speed": 14,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "held_in_escrow"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_ESCROWL.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "scorpwnion",
+      "name": "Scorpwnion",
+      "tier": 3,
+      "sector": "DARKWEB CRAWL",
+      "hp": 82,
+      "speed": 10,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "zero_day"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_SCORPWNION.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "centipeer",
+      "name": "Centipeer",
+      "tier": 3,
+      "sector": "DARKWEB CRAWL",
+      "hp": 94,
+      "speed": 12,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "peer_to_peer"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_CENTIPEER.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "minotor",
+      "name": "Minotor",
+      "tier": 3,
+      "sector": "DARKWEB CRAWL",
+      "hp": 100,
+      "speed": 9,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "hidden_service"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_MINOTOR.png",
+      "cellW": 64,
+      "cellH": 56,
+      "sheetW": 64,
+      "sheetH": 112
     }
   ],
   "items": [
@@ -6769,6 +6877,78 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
+      "id": "persistence",
+      "name": "Persistence",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Still here after every reboot - +6% Power a hit up to 18%, and takes 8% of the target's armor.",
+      "stats": "ATK 6 / POWER +6% / UP TO +18% / SIPHON DEF 8%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "session_hijack",
+      "name": "Session Hijack",
+      "kind": "ATK",
+      "power": 7,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Carries on as if it were you - ignores 25% armor and takes 6% of the target's Power.",
+      "stats": "ATK 7 / PIERCE 25% / SIPHON PWR 6%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "held_in_escrow",
+      "name": "Held In Escrow",
+      "kind": "ATK",
+      "power": 7,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Keeps it safe until the deal is done - takes 6% of the target's armor, and 4% of its max Health for the fight.",
+      "stats": "ATK 7 / MAX HP 4% / SIPHON DEF 6%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "zero_day",
+      "name": "Zero Day",
+      "kind": "ATK",
+      "power": 18,
+      "turns": 2,
+      "minStage": "Script",
+      "desc": "The sting is up for 2 turns before anyone notices - then bleeds 3 a turn for 3 turns.",
+      "stats": "ATK 18 / CHANNEL 2 / DOT 3x3",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
+    },
+    {
+      "id": "peer_to_peer",
+      "name": "Peer To Peer",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "More of it joins in every time - +6% Power a hit up to 18%, and bleeds 2 a turn for 2 turns.",
+      "stats": "ATK 6 / POWER +6% / UP TO +18% / DOT 2x2",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
+    },
+    {
+      "id": "hidden_service",
+      "name": "Hidden Service",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "You are further in than you think - takes 8% of the target's armor, and next turn there is no way out.",
+      "stats": "ATK 6 / SIPHON DEF 8%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
       "id": "instruction_swap",
       "name": "Instruction Swap",
       "kind": "ATK",
@@ -8273,9 +8453,9 @@ window.PEDIA_DATA = {
     {
       "key": "MALBEAST_ALL",
       "name": "Full Bestiary",
-      "trigger": "Defeat all 22 wild malbeasts.",
+      "trigger": "Defeat all 28 wild malbeasts.",
       "icon": "assets/icons/ICON_ACH_MALBEAST_ALL.png",
-      "goal": 22
+      "goal": 28
     },
     {
       "key": "CUISINE_3",

@@ -173,11 +173,9 @@ struct OperatorTallies {
 struct OperatorReveals {
     // Creatures faced in combat but never raised: stable registry pointers.
     std::vector<const CreatureDef*> seenCreatures;
-    // Bitmasks over the wild-malbeast roster (wild_roster.h's kWildMalbeastIds).
-    uint32_t malbeastSeenMask = 0;
-    uint32_t malbeastDefeatedMask = 0;
-    bool malbeastSeen(int i) const { return onMalbeastMask(malbeastSeenMask, i); }
-    bool malbeastDefeated(int i) const { return onMalbeastMask(malbeastDefeatedMask, i); }
+    // Which of the wild-malbeast roster, by row (wild_roster.h's kWildMalbeastIds).
+    WireSet<kWildMalbeastCap> malbeastsSeen;
+    WireSet<kWildMalbeastCap> malbeastsDefeated;
     // Indexed by AchievementDef::wire, never by table position, so the catalogue can be
     // regrouped and still load an old save. `notified` is kept apart so an update that
     // retro-awards a back catalogue announces every row instead of absorbing them.
@@ -190,11 +188,6 @@ struct OperatorReveals {
 
     bool tipSeen(Tip t) const { return tipsSeen.has(static_cast<int>(t)); }
     void setTipSeen(Tip t) { tipsSeen.add(static_cast<int>(t)); }
-
-private:
-    static bool onMalbeastMask(uint32_t mask, int i) {
-        return i >= 0 && i < kWildMalbeastCount && (mask & (1u << i)) != 0;
-    }
 };
 
 // Where auto-progress goes from a sub-area whose wins are met.

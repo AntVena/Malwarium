@@ -1114,8 +1114,8 @@ void test_save_v36_crew_roundtrip() {
 void test_pedia_state_json_reveal_states() {
     SaveData a; std::strcpy(a.active.id, "pingcub"); a.active.generation = 1;
     a.op.seenCreatures.push_back(SaveId{"malbear"});   // glimpsed, not hatched
-    a.op.malbeastSeen = 1 << 1;                        // Segfault Pup: seen only
-    a.op.malbeastDefeated = 1 << 0;                    // GlitchHog: defeated
+    a.op.malbeastSeen = {1 << 1};                       // Segfault Pup: seen only
+    a.op.malbeastDefeated = {1 << 0};                   // GlitchHog: defeated
     MemSaveStore store; store.save(serializeSave(a));
     Game g(StartMode::Hatched, "paypup", &store);   // hatchedCreature ignored: store wins
 

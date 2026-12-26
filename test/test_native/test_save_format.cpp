@@ -95,9 +95,12 @@ private:
                            &o.autoProgress, &o.diveAutoRedive, &o.diveBellKind,
                            &o.diveDeviceKind, &o.useEncounterBypass})
             *v = u8();
-        // The low halves off the counter, so the bytes v25 wrote stay the ones pinned below.
-        o.malbeastSeen = 0x5A010000u | u16();
-        o.malbeastDefeated = 0x5B020000u | u16();
+        // The first two bytes off the counter, so the bytes v25 wrote stay the ones pinned below.
+        const uint16_t seen = u16(), beaten = u16();
+        o.malbeastSeen = {static_cast<uint8_t>(seen), static_cast<uint8_t>(seen >> 8), 0x01, 0x5A,
+                          0x5C};
+        o.malbeastDefeated = {static_cast<uint8_t>(beaten), static_cast<uint8_t>(beaten >> 8),
+                              0x02, 0x5B, 0x5D};
         o.homeNetworkKey = 0x0D0E0F1011121314ull;
         text(o.diveBellItem.id);
         text(o.diveDeviceItem.id);
@@ -199,6 +202,7 @@ constexpr VersionBytes kVersions[] = {
     {80, 2245, 0xe2177f75u},
     {81, 2257, 0xd9ab6f6cu},
     {82, 2261, 0x39152421u},
+    {83, 2275, 0xc62e5ef3u},
 };
 
 size_t endOf(uint16_t version) {

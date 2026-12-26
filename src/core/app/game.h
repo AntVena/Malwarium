@@ -1310,7 +1310,7 @@ public:
     // combatant resolved from a real species is a duel opponent (startPvpBattle):
     // wild malbeasts, sub/area bosses and Sim dummies are name-only CombatEnemy
     // specs from pools disjoint from the roster, and the wild half has its own
-    // roster-keyed masks (malbeastSeen below) written on this same fight rule.
+    // roster-keyed sets (OperatorReveals::malbeastsSeen) written on this same fight rule.
     // Idempotent. A creature already raised is never added, because "hatched"
     // outranks "seen" (pedia_state.cpp's pets{} map).
     void markCreatureSeen(const char* id);
@@ -1844,8 +1844,8 @@ private:
     void settleWildFight();
     // One more win in a row: the armed boss, and an endless zone's depth and sigils.
     void advanceWalkStreak();
-    // Mark `name` in a 'Pedia malbeast mask (seen, defeated).
-    void noteMalbeast(uint32_t& mask, const char* name);
+    // Add `name` to a 'Pedia malbeast set (seen, defeated).
+    void noteMalbeast(WireSet<kWildMalbeastCap>& set, const char* name);
     void applyCombatResult();                       // rewards (win) / +Frag (live loss)
     void paySimWin();
     void payWildWin();

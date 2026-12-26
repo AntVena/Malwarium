@@ -180,8 +180,12 @@ void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
             g.onButton(press(Button::B));
             CHECK(g.nav() == Game::Nav::Combat);
             const char* name = g.combat().enemy().name;
-            CHECK(std::strcmp(name, endlessWild(kDarkWebCrawl, 0, 0).name) == 0 ||
-                  std::strcmp(name, endlessWild(kDarkWebCrawl, 0, 1).name) == 0);
+            bool crawls = false;
+            const int n = endlessWildsAt(kDarkWebCrawl, g.exploreWalk().streak);
+            for (int v = 0; v < n; ++v)
+                crawls |= std::strcmp(name, endlessWild(kDarkWebCrawl, g.exploreWalk().streak,
+                                                        static_cast<uint32_t>(v)).name) == 0;
+            CHECK(crawls);
             CHECK(g.combat().enemy().maxHealth > wildMalbeastAt(0).maxHealth);
             met = true;
         } else if (g.nav() == Game::Nav::Idle) {
