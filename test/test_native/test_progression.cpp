@@ -627,9 +627,14 @@ void test_wild_signature_is_the_creatures_own() {
     // ONE EACH, ALL DIFFERENT, ALL LEARNABLE. A line-exclusive signature would be a prize
     // half the roster could never field (moveIsTeachable), and a stun in an enemy kit
     // spends the PLAYER's turns doing nothing (fork_bomb's row says why).
+    // Everything that carries one: the roster, then each stray of each endless zone.
+    std::vector<CombatEnemy> carriers;
+    for (int i = 0; i < kWildMalbeastCount; ++i) carriers.push_back(wildMalbeastAt(i));
+    for (const EndlessZoneDef* z : kEndlessZones)
+        for (int m = 0; m < z->strayCount; ++m)
+            carriers.push_back(endlessNameless(*z, m % z->bodyCount, 0, m));
     std::vector<const char*> sigs;
-    for (int i = 0; i < kWildMalbeastCount; ++i) {
-        const CombatEnemy e = wildMalbeastAt(i);
+    for (const CombatEnemy& e : carriers) {
         CHECK(e.signatureMoveId != nullptr);
         const MoveDef* m = r.move(e.signatureMoveId);
         CHECK(m != nullptr);
@@ -669,10 +674,10 @@ void test_wild_signature_is_the_creatures_own() {
     // IT SURVIVES THE DEPTH LADDER, which replaces moveIds outright: the whole reason it
     // is carried beside that list rather than in it. Every creature, every area, every
     // rung: a signature that died at sub 1 would leave the identity where it started.
-    for (int i = 0; i < kWildMalbeastCount; ++i)
+    for (const CombatEnemy& e : carriers)
         for (int a = 0; a < kExplSectors; ++a)
             for (int sub = 0; sub < kSubAreasPerArea; ++sub) {
-                CombatEnemy w = wildMalbeastAt(i);
+                CombatEnemy w = e;
                 applyWildSubAreaRamp(w, a, sub);
                 CHECK(holdsMove(w, w.signatureMoveId));
             }
@@ -692,11 +697,11 @@ void test_wild_signature_is_the_creatures_own() {
                 }
         return n > 0 ? total * 100 / n : 0;
     };
-    for (int i = 0; i < kWildMalbeastCount; ++i)
+    for (const CombatEnemy& e : carriers)
         for (int a = 0; a < kExplSectors; ++a) {
             int prev = -1;
             for (int sub = 1; sub < kSubAreasPerArea; ++sub) {
-                CombatEnemy w = wildMalbeastAt(i);
+                CombatEnemy w = e;
                 applyWildSubAreaRamp(w, a, sub);
                 const int avg = swing(w);
                 CHECK(avg > prev);                      // each rung swings harder

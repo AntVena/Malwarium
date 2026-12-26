@@ -1177,14 +1177,14 @@ void test_every_generic_move_is_carried() {
     // (applyEndlessScale, not the sub-area ramp). Its own pair rides ALONGSIDE the drawn
     // rung and the Defend is depth-gated, so a spread of depths either side of
     // kDeepWebWildDefendDepth is what proves both halves reachable.
-    for (uint32_t v = 0; v < static_cast<uint32_t>(kDeepWebDive.wildCount); ++v)
+    for (uint32_t v = 0; v < 512; ++v)
         for (int depth : {0, kDeepWebWildDefendDepth, kDeepWebBossMoveDepth}) {
             CombatEnemy d = endlessWild(kDeepWebDive, depth, v);
             applyEndlessScale(d, kDeepWebDive, /*petLevel=*/10, depth, /*roll=*/v * 7919u + 1u);
             sweepWild(d);
         }
-    // ...and the DARKWEB CRAWL, which fields its own pair on its own kit.
-    for (uint32_t v = 0; v < static_cast<uint32_t>(kDarkWebCrawl.wildCount); ++v) {
+    // ...and the DARKWEB CRAWL, which fields its own on its own kit.
+    for (uint32_t v = 0; v < 512; ++v) {
         CombatEnemy c = endlessWild(kDarkWebCrawl, kDeepWebBossMoveDepth, v);
         applyEndlessScale(c, kDarkWebCrawl, /*petLevel=*/10, /*depth=*/0, /*roll=*/v * 7919u + 1u);
         sweepWild(c);
@@ -1336,9 +1336,8 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
     // The crawl fights the deep pool: past its own wilds' signatures, nothing in it is new.
     std::vector<const char*> shared = endlessMovePool(kDeepWebZone);
     for (const EndlessZoneDef* z : kEndlessZones)
-        for (int i = 0; i < z->wildCount; ++i) {
-            const char* sig =
-                endlessWild(*z, z->wilds[i].fromDepth, static_cast<uint32_t>(i)).signatureMoveId;
+        for (uint32_t roll = 0; roll < 512; ++roll) {
+            const char* sig = endlessWild(*z, kDeepWebBossMoveDepth, roll).signatureMoveId;
             shared.push_back(sig);
             CHECK(within({sig}, endlessMovePool(z == &kDeepWebDive ? kDeepWebZone : kDarkWebZone)));
         }

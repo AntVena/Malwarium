@@ -47,11 +47,11 @@ const MoveDef kChainSteps[] = {
     // Gatorway's follow-through (ambush, content_moves.cpp's wild signatures).
     {"drag_under", "Drag Under", MoveDef::Kind::Attack, 14, 1,
      "Whatever it caught at the gate, it takes down with it.", Stage::Script},
-    // Danglerfish's bite (dangling_pointer, content_moves.cpp's wild signatures).
+    // Dangling Hook's second half (dangling_pointer, content_moves.cpp's Dive strays).
     {"use_after_free", "Use After Free", MoveDef::Kind::Attack, 14, 1,
-     "The light was the last thing there.", Stage::Script},
-    // Minotor's charge (hidden_service, content_moves.cpp's wild signatures).
-    {"dead_end", "Dead End", MoveDef::Kind::Attack, 14, 1,
+     "There was never anything on the line.", Stage::Script},
+    // Hidden Service's second half (hidden_service, content_moves.cpp's Crawl strays).
+    {"no_exit", "No Exit", MoveDef::Kind::Attack, 14, 1,
      "Every turning led here.", Stage::Script},
 
     // --- Generic: the two forks, neither of which winds up ----------------------

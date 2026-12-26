@@ -274,10 +274,8 @@ void dumpMalbeasts() {
                                      [&](uint32_t v) { return wildMalbeastIn(a, v); });
                    },
                    [&](const EndlessZoneDef& z) {
-                       const int deepest = z.wilds[z.wildCount - 1].fromDepth;
-                       return fields(i, static_cast<uint32_t>(z.wildCount), [&](uint32_t v) {
-                           return endlessWild(z, deepest, v);
-                       });
+                       return fields(i, static_cast<uint32_t>(z.wildCount),
+                                     [&](uint32_t v) { return endlessWild(z, 0, v); });
                    });
         std::fputs(i + 1 < kWildMalbeastCount ? "},\n" : "}\n", stdout);
     }

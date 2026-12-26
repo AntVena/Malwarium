@@ -47,7 +47,8 @@ void test_mod_table_wires_are_unique_and_in_range() {
 // meets in four different places, and when two of them share a title the 'Pedia, the loot
 // log and the equip picker all read as if they were the same thing ("Zero-Day" was once a
 // shrine, a bell, a mod and a rank at once). Compared case-blind with hyphens as spaces, so
-// "Logic Bomb" and "Logic-Bomb" collide the way a reader hears them.
+// "Logic Bomb" and "Logic-Bomb" collide the way a reader hears them. "Zero Day" is the
+// shrine's alone, so no row may carry it even inside a longer name.
 static std::string nameKey(const char* name) {
     std::string k;
     for (const char* c = name; *c; ++c)
@@ -59,6 +60,11 @@ void test_display_names_are_unique_across_kinds() {
     std::vector<std::pair<std::string, std::string>> seen;  // key, "kind:id"
     auto add = [&](const char* kind, const char* id, const char* name) {
         const std::string key = nameKey(name);
+        for (const char* reserved : {"zero day", "zeroday", "0 day", "0day"}) {
+            if (key.find(reserved) != std::string::npos)
+                std::printf("  RESERVED NAME \"%s\": %s:%s\n", name, kind, id);
+            CHECK(key.find(reserved) == std::string::npos);
+        }
         for (const auto& s : seen)
             if (s.first == key) {
                 std::printf("  SHARED NAME \"%s\": %s / %s:%s\n", name, s.second.c_str(),
@@ -72,6 +78,8 @@ void test_display_names_are_unique_across_kinds() {
     for (int i = 0; i < kMovesCount; ++i) add("move", kMoves[i].id, kMoves[i].displayName);
     for (int i = 0; i < kAchievementCount; ++i)
         add("achievement", kAchievements[i].id, kAchievements[i].displayName);
+    for (int i = 0; i < kChainStepsCount; ++i)
+        add("chain step", kChainSteps[i].id, kChainSteps[i].displayName);
 }
 
 // Table integrity. These are the invariants the whole system leans on, and every one of

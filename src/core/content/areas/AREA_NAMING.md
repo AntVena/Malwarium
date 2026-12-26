@@ -201,6 +201,9 @@ the wronged party in that story; they do not become a boss.
 
 ### 3.6 Namespace Disjointness
 
+**"Zero Day" is the Zero Day Shrine's alone.** No item, mod, move or achievement carries it
+(`test_display_names_are_unique_across_kinds`).
+
 Boss names are a third pool, disjoint from the raised roster and the wild malbeasts:
 `test_wild_and_roster_names_disjoint` fails the instant one collides. Watch the creature
 *lines'* vocabulary too, which the gate can't see: `Baitracuda` already owns the bait, which is

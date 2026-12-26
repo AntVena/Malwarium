@@ -882,222 +882,6 @@ window.PEDIA_DATA = {
       "cellH": 48,
       "sheetW": 56,
       "sheetH": 96
-    },
-    {
-      "id": "stingarray",
-      "name": "Stingarray",
-      "tier": 3,
-      "sector": "DEEPWEB DIVE",
-      "hp": 64,
-      "speed": 16,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "out_of_bounds"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_STINGARRAY.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "nulltilus",
-      "name": "Nulltilus",
-      "tier": 3,
-      "sector": "DEEPWEB DIVE",
-      "hp": 82,
-      "speed": 12,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "null_deref"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_NULLTILUS.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "danglerfish",
-      "name": "Danglerfish",
-      "tier": 3,
-      "sector": "DEEPWEB DIVE",
-      "hp": 76,
-      "speed": 11,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "dangling_pointer"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_DANGLERFISH.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "memoray",
-      "name": "Memoray",
-      "tier": 3,
-      "sector": "DEEPWEB DIVE",
-      "hp": 94,
-      "speed": 12,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "memory_leak"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_MEMORAY.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "crontacean",
-      "name": "Crontacean",
-      "tier": 3,
-      "sector": "DEEPWEB DIVE",
-      "hp": 82,
-      "speed": 10,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "cron_job"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_CRONTACEAN.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "cobolacanth",
-      "name": "Cobolacanth",
-      "tier": 3,
-      "sector": "DEEPWEB DIVE",
-      "hp": 106,
-      "speed": 10,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "legacy_code"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_COBOLACANTH.png",
-      "cellW": 64,
-      "cellH": 56,
-      "sheetW": 64,
-      "sheetH": 112
-    },
-    {
-      "id": "cacheroach",
-      "name": "Cacheroach",
-      "tier": 3,
-      "sector": "DARKWEB CRAWL",
-      "hp": 82,
-      "speed": 13,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "persistence"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_CACHEROACH.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "hijackal",
-      "name": "Hijackal",
-      "tier": 3,
-      "sector": "DARKWEB CRAWL",
-      "hp": 70,
-      "speed": 16,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "session_hijack"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_HIJACKAL.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "escrowl",
-      "name": "Escrowl",
-      "tier": 3,
-      "sector": "DARKWEB CRAWL",
-      "hp": 70,
-      "speed": 14,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "held_in_escrow"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_ESCROWL.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "scorpwnion",
-      "name": "Scorpwnion",
-      "tier": 3,
-      "sector": "DARKWEB CRAWL",
-      "hp": 82,
-      "speed": 10,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "zero_day"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_SCORPWNION.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "centipeer",
-      "name": "Centipeer",
-      "tier": 3,
-      "sector": "DARKWEB CRAWL",
-      "hp": 94,
-      "speed": 12,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "peer_to_peer"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_CENTIPEER.png",
-      "cellW": 56,
-      "cellH": 48,
-      "sheetW": 56,
-      "sheetH": 96
-    },
-    {
-      "id": "minotor",
-      "name": "Minotor",
-      "tier": 3,
-      "sector": "DARKWEB CRAWL",
-      "hp": 100,
-      "speed": 9,
-      "moves": [
-        "packet_storm",
-        "fork_bomb",
-        "hidden_service"
-      ],
-      "sprite": "assets/sprites/SPR_MALBEAST_MINOTOR.png",
-      "cellW": 64,
-      "cellH": 56,
-      "sheetW": 64,
-      "sheetH": 112
     }
   ],
   "items": [
@@ -6811,7 +6595,7 @@ window.PEDIA_DATA = {
       "power": 6,
       "turns": 1,
       "minStage": "Script",
-      "desc": "The barb lands one past the end - bleeds 2 a turn for 3 turns and takes 8% of the target's armor.",
+      "desc": "Lands one past the end - bleeds 2 a turn for 3 turns and takes 8% of the target's armor.",
       "stats": "ATK 6 / DOT 2x3 / SIPHON DEF 8%",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
@@ -6830,12 +6614,12 @@ window.PEDIA_DATA = {
     },
     {
       "id": "dangling_pointer",
-      "name": "Dangling Pointer",
+      "name": "Dangling Hook",
       "kind": "ATK",
       "power": 6,
       "turns": 1,
       "minStage": "Script",
-      "desc": "The light points at something that is gone - takes 8% of the target's Power, and next turn the jaws arrive.",
+      "desc": "Baited with something already gone - takes 8% of the target's Power, and next turn it pulls.",
       "stats": "ATK 6 / SIPHON PWR 8%",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
@@ -6889,8 +6673,8 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
-      "id": "session_hijack",
-      "name": "Session Hijack",
+      "id": "sidejack",
+      "name": "Sidejack",
       "kind": "ATK",
       "power": 7,
       "turns": 1,
@@ -6901,25 +6685,25 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
-      "id": "held_in_escrow",
-      "name": "Held In Escrow",
+      "id": "dead_drop",
+      "name": "Dead Drop",
       "kind": "ATK",
       "power": 7,
       "turns": 1,
       "minStage": "Script",
-      "desc": "Keeps it safe until the deal is done - takes 6% of the target's armor, and 4% of its max Health for the fight.",
+      "desc": "Left where you were sure to find it - takes 6% of the target's armor, and 4% of its max Health for the fight.",
       "stats": "ATK 7 / MAX HP 4% / SIPHON DEF 6%",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
-      "id": "zero_day",
-      "name": "Zero Day",
+      "id": "heap_spray",
+      "name": "Heap Spray",
       "kind": "ATK",
       "power": 18,
       "turns": 2,
       "minStage": "Script",
-      "desc": "The sting is up for 2 turns before anyone notices - then bleeds 3 a turn for 3 turns.",
+      "desc": "Winds up for 2 turns, then goes everywhere at once - bleeds 3 a turn for 3 turns.",
       "stats": "ATK 18 / CHANNEL 2 / DOT 3x3",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
@@ -8453,9 +8237,9 @@ window.PEDIA_DATA = {
     {
       "key": "MALBEAST_ALL",
       "name": "Full Bestiary",
-      "trigger": "Defeat all 28 wild malbeasts.",
+      "trigger": "Defeat all 16 wild malbeasts.",
       "icon": "assets/icons/ICON_ACH_MALBEAST_ALL.png",
-      "goal": 28
+      "goal": 16
     },
     {
       "key": "CUISINE_3",

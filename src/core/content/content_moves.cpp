@@ -158,11 +158,11 @@ const MoveDef kMoves[] = {
      "Circles for {turns} turns while the bug goes public, then strikes - ignores "
      "{pierce}% armor.",
      Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/30},
-    // The Deepweb Dive's six past the tier pair, in the order its depth brings them in.
-    // Leaves out the plain armour strip the dive's wild attack already carries (exit_node).
-    // Danglerfish's chains into use_after_free (content_chain_steps.cpp).
+    // The Deepweb Dive's strays (kStrayIds), any of which any nameless thing down there may
+    // carry, so the words describe the move and never a body. Leaves out the plain armour strip the dive's wild attack already carries (exit_node).
+    // Dangling Hook chains into use_after_free (content_chain_steps.cpp).
     {"out_of_bounds", "Out Of Bounds", MoveDef::Kind::Attack, 6, 1,
-     "The barb lands one past the end - bleeds {dot} a turn for {dotTurns} turns and "
+     "Lands one past the end - bleeds {dot} a turn for {dotTurns} turns and "
      "takes {stealDef}% of the target's armor.",
      Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, /*dotDamage=*/2, /*dotTurns=*/3,
      /*stealPowerPct=*/0, /*stealDefensePct=*/8},
@@ -172,9 +172,9 @@ const MoveDef kMoves[] = {
      Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, /*stealPowerPct=*/4,
      /*stealDefensePct=*/0, /*stealSpeedPct=*/0, /*stealCurrentHpPct=*/0,
      /*stealMaxHpPct=*/4},
-    {"dangling_pointer", "Dangling Pointer", MoveDef::Kind::Attack, 6, 1,
-     "The light points at something that is gone - takes {stealPower}% of the target's "
-     "Power, and next turn the jaws arrive.",
+    {"dangling_pointer", "Dangling Hook", MoveDef::Kind::Attack, 6, 1,
+     "Baited with something already gone - takes {stealPower}% of the target's "
+     "Power, and next turn it pulls.",
      Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, /*stealPowerPct=*/8, 0, 0, 0, 0,
      /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
      /*chainNextId=*/"use_after_free"},
@@ -194,26 +194,27 @@ const MoveDef kMoves[] = {
      Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/25, 0, 0, 0,
      /*stealPowerPct=*/0, /*stealDefensePct=*/0, /*stealSpeedPct=*/0,
      /*stealCurrentHpPct=*/0, /*stealMaxHpPct=*/4},
-    // The Darkweb Crawl's six past its first pair. They leave out the scramble the zone already lays over every fight. Minotor's chains
-    // into dead_end (content_chain_steps.cpp).
+    // The Darkweb Crawl's strays, worded for any body as the Dive's are. They leave out the
+    // scramble the zone already lays over every fight. Hidden Service chains into no_exit
+    // (content_chain_steps.cpp).
     {"persistence", "Persistence", MoveDef::Kind::Attack, 6, 1,
      "Still here after every reboot - +{stackPower}% Power a hit up to {stackPowerCap}%, "
      "and takes {stealDef}% of the target's armor.",
      Stage::Script, nullptr, /*stackPowerPct=*/6, /*stackPowerCap=*/18, 0, 0, 0, 0, 0, 0,
      /*stealPowerPct=*/0, /*stealDefensePct=*/8},
-    {"session_hijack", "Session Hijack", MoveDef::Kind::Attack, 7, 1,
+    {"sidejack", "Sidejack", MoveDef::Kind::Attack, 7, 1,
      "Carries on as if it were you - ignores {pierce}% armor and takes {stealPower}% of "
      "the target's Power.",
      Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/25, 0, 0, 0,
      /*stealPowerPct=*/6},
-    {"held_in_escrow", "Held In Escrow", MoveDef::Kind::Attack, 7, 1,
-     "Keeps it safe until the deal is done - takes {stealDef}% of the target's armor, and "
+    {"dead_drop", "Dead Drop", MoveDef::Kind::Attack, 7, 1,
+     "Left where you were sure to find it - takes {stealDef}% of the target's armor, and "
      "{stealMaxHp}% of its max Health for the fight.",
      Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, /*stealPowerPct=*/0,
      /*stealDefensePct=*/6, /*stealSpeedPct=*/0, /*stealCurrentHpPct=*/0,
      /*stealMaxHpPct=*/4},
-    {"zero_day", "Zero Day", MoveDef::Kind::Attack, 18, 2,
-     "The sting is up for {turns} turns before anyone notices - then bleeds {dot} a turn "
+    {"heap_spray", "Heap Spray", MoveDef::Kind::Attack, 18, 2,
+     "Winds up for {turns} turns, then goes everywhere at once - bleeds {dot} a turn "
      "for {dotTurns} turns.",
      Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, /*dotDamage=*/3, /*dotTurns=*/3},
     {"peer_to_peer", "Peer To Peer", MoveDef::Kind::Attack, 6, 1,
@@ -226,7 +227,7 @@ const MoveDef kMoves[] = {
      "next turn there is no way out.",
      Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, 0, /*stealDefensePct=*/8, 0, 0, 0,
      /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
-     /*chainNextId=*/"dead_end"},
+     /*chainNextId=*/"no_exit"},
 
     // --- Metamorphic LINE moves -------------------------------------------------
     // line = "metamorphic". None of these casts itself: each rolls a move out of the

@@ -36,10 +36,17 @@ struct EndlessPay {
     int sigilEvery;      // a Cant sigil every this many wins deep; 0 teaches none
 };
 
-// One wild a zone fields, and the streak it starts turning up at.
-struct EndlessWild {
-    const char* id;  // roster id (kWildMalbeastIds, wild_roster.h)
-    int fromDepth;
+// What a zone meets that has no 'Pedia entry: a body, called by one of the zone's words and
+// its own noun ("Socket" + "Drifter") and carrying one of the zone's strays. The noun says
+// what the sheet shows, so a name never promises a shape the fight does not have.
+struct EndlessBody {
+    const char* noun;
+    const char* sprite;
+    int fromDepth;  // the streak it starts turning up at
+    int maxHealth;
+    int speed;
+    int powerPct;
+    int defense;
 };
 
 // How EXPL's ENDLESS list words the zone.
@@ -61,10 +68,18 @@ struct EndlessZoneDef {
     // the zone, or clearing it does where `opensOnClear` is set.
     const char* unlockAreaId;
     bool opensOnClear;
-    // Shallowest first, and the first at depth 0. A wild stays in the draw below the depth
-    // it joins at, so a run meets more kinds of thing the deeper it gets.
-    const EndlessWild* wilds;
+    // The roster's own that live here, by id (kWildMalbeastIds, wild_roster.h), at any depth.
+    const char* const* wildIds;
     int wildCount;
+    // The nameless ones, shallowest first. A body stays in the draw below the depth it joins
+    // at, so a run meets more kinds of thing the deeper it gets. Growing any of these three
+    // lists is one new entry: each meeting draws from all of them.
+    const EndlessBody* bodies;
+    int bodyCount;
+    const char* const* nameWords;
+    int nameWordCount;
+    const char* const* strayIds;  // the signature moves they carry
+    int strayCount;
     EndlessCurve curve;
     EndlessPay pay;
     bool scrambled;        // every fight runs with the A+C picker scrambled

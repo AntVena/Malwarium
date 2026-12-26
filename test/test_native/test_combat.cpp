@@ -1,3 +1,5 @@
+#include <set>
+#include <string>
 // test_combat.cpp: native gates for the combat engine and MODS.
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
@@ -116,7 +118,7 @@ void test_move_loadout() {
 // So the ids are checked against the roster here rather than trusted to the fallback, a
 // pair is both slots or neither, and no wild is claimed by two areas (an area's wilds are
 // its own). The reverse holds too: every row of the roster is fielded by some place, an
-// area or an endless zone (EndlessZoneDef::wilds), so nothing on the roster is a 'Pedia
+// area or an endless zone (EndlessZoneDef::wildIds), so nothing on the roster is a 'Pedia
 // entry no walk can ever meet.
 void test_every_area_fields_a_resolving_pair() {
     std::vector<bool> fielded(kWildMalbeastCount, false);
@@ -140,9 +142,8 @@ void test_every_area_fields_a_resolving_pair() {
     }
     for (const EndlessZoneDef* z : kEndlessZones)
         for (int i = 0; i < z->wildCount; ++i) {
-            const char* id = z->wilds[i].id;
-            const int row = wildMalbeastIndex(
-                endlessWild(*z, z->wilds[i].fromDepth, static_cast<uint32_t>(i)).name);
+            const char* id = z->wildIds[i];
+            const int row = wildMalbeastIndex(endlessWild(*z, 0, static_cast<uint32_t>(i)).name);
             CHECK(row >= 0 && std::strcmp(kWildMalbeastIds[row], id) == 0);
             if (row >= 0) fielded[row] = true;
             for (const char* prev : claimed) CHECK(std::strcmp(prev, id) != 0);
@@ -159,29 +160,48 @@ void test_every_area_fields_a_resolving_pair() {
     CHECK(std::strcmp(wildMalbeastIn(netSea, 1).name, "Trialobite") == 0);
 }
 
-// --- Gate: an endless zone's wilds join by depth and stay ---
+// --- Gate: an endless zone's nameless wilds join by depth, and mix ---
 //
-// The table is walked from the front (endlessWildsAt), so a row out of order would hide
+// The bodies are walked from the front (endlessWildsAt), so a row out of order would hide
 // every one behind it.
 void test_endless_wilds_join_by_depth() {
+    ContentRegistry r = ContentRegistry::embedded();
     for (const EndlessZoneDef* z : kEndlessZones) {
-        CHECK(z->wildCount >= 2 && z->wilds[0].fromDepth == 0);
-        for (int i = 1; i < z->wildCount; ++i)
-            CHECK(z->wilds[i].fromDepth >= z->wilds[i - 1].fromDepth);
-        const int deepest = z->wilds[z->wildCount - 1].fromDepth;
+        CHECK(z->bodyCount > 0 && z->bodies[0].fromDepth == 0);
+        for (int i = 1; i < z->bodyCount; ++i)
+            CHECK(z->bodies[i].fromDepth >= z->bodies[i - 1].fromDepth);
+        const int deepest = z->bodies[z->bodyCount - 1].fromDepth;
         for (int depth = 0; depth <= deepest + 1; ++depth) {
-            // Exactly the wilds this deep or shallower, over a full turn of the roll.
-            std::vector<bool> met(static_cast<size_t>(z->wildCount), false);
-            for (uint32_t roll = 0; roll < 64; ++roll) {
-                const char* name = endlessWild(*z, depth, roll).name;
-                for (int i = 0; i < z->wildCount; ++i)
-                    if (std::strcmp(kWildMalbeastIds[wildMalbeastIndex(name)],
-                                    z->wilds[i].id) == 0)
-                        met[static_cast<size_t>(i)] = true;
+            std::set<std::string> sprites, names, moves;
+            for (uint32_t roll = 0; roll < 4096; ++roll) {
+                const CombatEnemy e = endlessWild(*z, depth, roll);
+                if (wildMalbeastIndex(e.name) >= 0) continue;
+                sprites.insert(e.spriteName);
+                names.insert(e.name);
+                moves.insert(e.signatureMoveId);
             }
-            for (int i = 0; i < z->wildCount; ++i)
-                CHECK(met[static_cast<size_t>(i)] == (z->wilds[i].fromDepth <= depth));
+            // Exactly the bodies this deep or shallower, each under every word and with
+            // every stray turning up.
+            int here = 0;
+            for (int i = 0; i < z->bodyCount; ++i) {
+                const bool in = z->bodies[i].fromDepth <= depth;
+                CHECK((sprites.count(z->bodies[i].sprite) == 1) == in);
+                here += in;
+            }
+            CHECK(static_cast<int>(names.size()) == here * z->nameWordCount);
+            CHECK(static_cast<int>(moves.size()) == z->strayCount);
         }
+        // A nameless wild reads as one of its zone's kind and never as a creature with a
+        // name of its own, and it scrolls no further on the fight's header than the
+        // longest roster name does.
+        for (int b = 0; b < z->bodyCount; ++b)
+            for (int w = 0; w < z->nameWordCount; ++w) {
+                const CombatEnemy e = endlessNameless(*z, b, w, 0);
+                CHECK(wildMalbeastIndex(e.name) == -1);
+                CHECK(std::strlen(e.name) <= 16);
+                CHECK(e.isWild);
+                CHECK(r.sprite(e.spriteName) != nullptr);
+            }
     }
     // The dive is long, so its first fight already draws from more than a pair.
     CHECK(endlessWildsAt(kDeepWebDive, 0) >= 4);
@@ -209,13 +229,10 @@ void test_wild_bodies_are_the_frame_reshaped() {
         if (areaTier(a) >= kWildTopTier)
             for (uint32_t v = 0; v < kWildMalbeastVariants; ++v) rows.push_back(wildMalbeastIn(a, v));
     // The tier pair the dive opens with is the frame's own source, so it is not on it.
+    for (int i = 0; i < kDarkWebCrawl.wildCount; ++i)
+        rows.push_back(endlessWild(kDarkWebCrawl, 0, static_cast<uint32_t>(i)));
     for (const EndlessZoneDef* z : kEndlessZones)
-        for (int i = 0; i < z->wildCount; ++i) {
-            const int row = wildMalbeastIndex(
-                endlessWild(*z, z->wilds[i].fromDepth, static_cast<uint32_t>(i)).name);
-            if (row / static_cast<int>(kWildMalbeastVariants) != kWildTopTier - 1)
-                rows.push_back(wildMalbeastAt(row));
-        }
+        for (int b = 0; b < z->bodyCount; ++b) rows.push_back(endlessNameless(*z, b, 0, 0));
     for (size_t i = 0; i < rows.size(); ++i) {
         const CombatEnemy& e = rows[i];
         // Whole points, or the read-back would round a body into balance.

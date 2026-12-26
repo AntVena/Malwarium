@@ -469,6 +469,15 @@ void test_save_v25_roundtrip() {
     CHECK(out.op.malbeastSeen == a.op.malbeastSeen);
     CHECK(out.op.malbeastDefeated == a.op.malbeastDefeated);
 
+    // A row past the roster marks a wild that has no entry, so a device drops it.
+    {
+        MemSaveStore store;
+        store.save(serializeSave(a));
+        Game g{StartMode::Hatched, "paypup", &store};
+        CHECK(g.operatorRecord().reveals.malbeastsSeen.size() == 3);
+        CHECK(g.operatorRecord().reveals.malbeastsDefeated.size() == 1);
+    }
+
     // Game-level round trip through captureSave/persistSave/applySave (mirrors the
     // v24 gate's "Live round-trip" section).
     MemSaveStore store;

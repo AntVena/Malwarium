@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <set>
+#include <string>
 
 #include "core/content/areas/area_defs.h"
 
@@ -76,39 +78,6 @@ const CombatEnemy kWildRoster[kWildMalbeastCount] = {
      "untraceable"},
     {"Vulnture", "SPR_MALBEAST_VULNTURE", 3, 70, 13, {"packet_storm", "fork_bomb"}, true,
      "weaponized", 108, 0},
-    // The Deepweb Dive's own (deepweb_dive/area.cpp's kWilds, which says how deep each one
-    // lives). Shallowest first. A ray is all speed; a nautilus is all shell.
-    {"Stingarray", "SPR_MALBEAST_STINGARRAY", 3, 64, 16, {"packet_storm", "fork_bomb"}, true,
-     "out_of_bounds"},
-    {"Nulltilus", "SPR_MALBEAST_NULLTILUS", 3, 82, 12, {"packet_storm", "fork_bomb"}, true,
-     "null_deref", 96, 14},
-    // An ambusher that is mostly jaw; an eel that outlasts you.
-    {"Danglerfish", "SPR_MALBEAST_DANGLERFISH", 3, 76, 11, {"packet_storm", "fork_bomb"}, true,
-     "dangling_pointer", 112, 0},
-    {"Memoray", "SPR_MALBEAST_MEMORAY", 3, 94, 12, {"packet_storm", "fork_bomb"}, true,
-     "memory_leak", 96, 0},
-    // Slow, armoured and exactly on time; and the oldest thing down there, the biggest and
-    // in no hurry. The fossil gets the 64x56 cell, as the Leviathan does.
-    {"Crontacean", "SPR_MALBEAST_CRONTACEAN", 3, 82, 10, {"packet_storm", "fork_bomb"}, true,
-     "cron_job", 104, 14},
-    {"Cobolacanth", "SPR_MALBEAST_COBOLACANTH", 3, 106, 10, {"packet_storm", "fork_bomb"},
-     true, "legacy_code", 96, 0},
-    // The Darkweb Crawl's own past its first pair (darkweb_crawl/area.cpp's kWilds). A roach
-    // will not die; a jackal is on you first; an owl sees the opening.
-    {"Cacheroach", "SPR_MALBEAST_CACHEROACH", 3, 82, 13, {"packet_storm", "fork_bomb"}, true,
-     "persistence", 92, 14},
-    {"Hijackal", "SPR_MALBEAST_HIJACKAL", 3, 70, 16, {"packet_storm", "fork_bomb"}, true,
-     "session_hijack", 96, 0},
-    {"Escrowl", "SPR_MALBEAST_ESCROWL", 3, 70, 14, {"packet_storm", "fork_bomb"}, true,
-     "held_in_escrow", 104, 0},
-    // A slow armoured sting; a body with more body behind it; and what the threads lead to,
-    // the biggest thing down there and the last to move. It gets the 64x56 cell.
-    {"Scorpwnion", "SPR_MALBEAST_SCORPWNION", 3, 82, 10, {"packet_storm", "fork_bomb"}, true,
-     "zero_day", 108, 7},
-    {"Centipeer", "SPR_MALBEAST_CENTIPEER", 3, 94, 12, {"packet_storm", "fork_bomb"}, true,
-     "peer_to_peer", 96, 0},
-    {"Minotor", "SPR_MALBEAST_MINOTOR", 3, 100, 9, {"packet_storm", "fork_bomb"}, true,
-     "hidden_service", 104, 0},
 };
 }  // namespace
 
@@ -119,9 +88,6 @@ const char* const kWildMalbeastIds[kWildMalbeastCount] = {
     "buffer_wyrm", "kernel_leviathan", "bloatfish",     "trialobite",
     "hoaxolotl",   "fuzzard",          "garbagoyle",    "gatorway",
     "black_window", "terminite",       "anonymouse",    "vulnture",
-    "stingarray",  "nulltilus",        "danglerfish",   "memoray",
-    "crontacean",  "cobolacanth",      "cacheroach",    "hijackal",
-    "escrowl",     "scorpwnion",       "centipeer",     "minotor",
 };
 
 namespace {
@@ -181,17 +147,47 @@ int wildMalbeastIndex(const char* enemyName) {
     return rowOfId(slug);
 }
 
-int endlessWildsAt(const EndlessZoneDef& z, int depth) {
-    int n = 0;
-    while (n < z.wildCount && z.wilds[n].fromDepth <= depth) ++n;
-    return n;
+namespace {
+// "Socket Drifter", kept for the life of the program because CombatEnemy::name is a pointer.
+// Bounded by the zones' tables: one string for each word and noun that have met.
+const char* namelessName(const char* word, const char* noun) {
+    static std::set<std::string> names;
+    return names.insert(std::string(word) + " " + noun).first->c_str();
+}
+}  // namespace
+
+CombatEnemy endlessNameless(const EndlessZoneDef& z, int body, int word, int stray) {
+    const EndlessBody& b = z.bodies[body];
+    CombatEnemy e = wildMalbeast(kWildTopTier);   // the tier's pips and baseline kit
+    e.name = namelessName(z.nameWords[word], b.noun);
+    e.spriteName = b.sprite;
+    e.maxHealth = b.maxHealth;
+    e.speed = b.speed;
+    e.powerMultPct = b.powerPct;
+    e.defense = b.defense;
+    e.signatureMoveId = z.strayIds[stray];
+    return e;
 }
 
-CombatEnemy endlessWild(const EndlessZoneDef& z, int depth, uint32_t variantRoll) {
-    // A run opens at depth 0, where every zone fields something, so the floor of 1 only
-    // answers a negative depth.
-    const int n = std::max(1, endlessWildsAt(z, depth));
-    return wildMalbeastAt(rowOfId(z.wilds[variantRoll % static_cast<uint32_t>(n)].id));
+int endlessWildsAt(const EndlessZoneDef& z, int depth) {
+    int n = 0;
+    while (n < z.bodyCount && z.bodies[n].fromDepth <= depth) ++n;
+    return z.wildCount + n;
+}
+
+CombatEnemy endlessWild(const EndlessZoneDef& z, int depth, uint32_t roll) {
+    // One roll read as three digits (which body, which word, which move), so a zone's
+    // tables can grow without the walk's random sequence moving.
+    auto digit = [&roll](int count) {
+        const uint32_t n = static_cast<uint32_t>(count);
+        const int d = static_cast<int>(roll % n);
+        roll /= n;
+        return d;
+    };
+    const int pick = digit(endlessWildsAt(z, depth));
+    if (pick < z.wildCount) return wildMalbeastAt(rowOfId(z.wildIds[pick]));
+    const int word = digit(z.nameWordCount);
+    return endlessNameless(z, pick - z.wildCount, word, digit(z.strayCount));
 }
 
 } // namespace mal

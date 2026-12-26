@@ -147,8 +147,10 @@ void test_depth_is_kept_by_zone() {
         CHECK(g.petRecord().bestDepth[zone] == 21);
         CHECK(g.operatorRecord().shelves.deepestDive(g.pet()->id) ==
               (zone == kDeepWebZone ? 21 : 0));
-        CHECK(g.operatorRecord().reveals.malbeastsDefeated.size() > 0);
-        CHECK(g.operatorRecord().reveals.malbeastsSeen.size() > 0);
+        // Only a wild on the roster leaves a 'Pedia mark; a nameless one has no entry.
+        const bool named = wildMalbeastIndex(g.combat().enemy().name) >= 0;
+        CHECK((g.operatorRecord().reveals.malbeastsDefeated.size() > 0) == named);
+        CHECK(!named || g.operatorRecord().reveals.malbeastsSeen.size() > 0);
         CHECK(Game(StartMode::Hatched, "paypup", &store).petRecord().bestDepth[zone] == 21);
         tapB(g);                                      // the readout, back to the walk
         CHECK(g.exploreWalk().zone() && g.exploreWalk().streak == 21);

@@ -300,14 +300,22 @@ To add one: a folder with its row, an entry on the **end** of `kEndlessZones` (i
 its sector past the ladder), and a save field for its best depth in `Pet::stored`/`thawed`,
 since `Pet::bestDepth` holds one per zone.
 
-Its **wilds are a table with depths on it** (`EndlessWild`): each row names a roster id and the
-streak it starts turning up at, shallowest first. A zone has no sub-areas to change the scenery,
-so new faces are what tells a player how far down they are. To add one, append it to
-`kWildRoster` and give it a row here; `test_wild_bodies_are_the_frame_reshaped` holds its body
-to the tier-3 frame, so it cannot move the zone's depth curve.
+Its **wilds are mostly nameless**. The zone keeps three lists, and each meeting draws one entry
+from each: a body (`EndlessBody`: a sheet, a noun, a shape and the streak it starts turning up
+at), a word, and a stray signature move. "Socket" and "Drifter" make a Socket Drifter carrying
+any of the strays. Growing the pile is one new entry on any list.
+
+- **The word is tech and the noun is the place**, as in Kernel Leviathan: big, and under water.
+  The Dive's nouns are sea things and the Crawl's are things that hunt at night. The noun has to
+  be true of the sheet, and the two together have to fit 16 characters.
+- **A stray's words describe the move**, never a body, since any body may carry it.
+- `test_wild_bodies_are_the_frame_reshaped` holds a new body to the tier-3 frame, so it cannot
+  move the zone's depth curve.
+- A nameless wild leaves no 'Pedia mark and counts for no achievement. The few with an entry of
+  their own are `wildIds`, rows of `kWildRoster` like any area's pair.
 
 The rest of an endless enemy is **rolled rather than authored**. It
-takes a body from that table and gets everything else from depth: a BUDGET of stat
+takes a body from those lists and gets everything else from depth: a BUDGET of stat
 points spent at random across the same four stats a pet levels (`applyEndlessScale`), and a
 KIT drawn from the depth's move rung (`deepWebMoveIds`). Two rules constrain that, and both
 exist to protect something outside the dive:

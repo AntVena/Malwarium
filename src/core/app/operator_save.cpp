@@ -245,6 +245,16 @@ RigAccount loadedRig(const SaveOperator& s) {
     return r;
 }
 
+// The rows there are, off a saved malbeast set. One past the roster marks a wild that has no
+// row (v82 marked six in the Dive), and kept it would arrive as the next row already beaten.
+WireSet<kWildMalbeastCap> rosterRows(const std::vector<uint8_t>& saved) {
+    WireSet<kWildMalbeastCap> all, rows;
+    all.load(saved);
+    for (int row = 0; row < kWildMalbeastCount; ++row)
+        if (all.has(row)) rows.add(row);
+    return rows;
+}
+
 OperatorReveals loadedReveals(const SaveOperator& s, const ContentRegistry& reg) {
     OperatorReveals v;
     // Deduplicated because a rename row can retire two ids onto one successor
@@ -255,8 +265,8 @@ OperatorReveals loadedReveals(const SaveOperator& s, const ContentRegistry& reg)
             for (const CreatureDef* seen : v.seenCreatures) have = have || seen == c;
             if (!have) v.seenCreatures.push_back(c);
         }
-    v.malbeastsSeen.load(s.malbeastSeen);
-    v.malbeastsDefeated.load(s.malbeastDefeated);
+    v.malbeastsSeen = rosterRows(s.malbeastSeen);
+    v.malbeastsDefeated = rosterRows(s.malbeastDefeated);
     v.achEarned.load(s.achievementEarned);
     v.achNotified.load(s.achievementNotified);
     if (s.achievementEarned.empty() && s.achievementsMask != 0) {

@@ -117,15 +117,25 @@ const char* const kModPool[] = {
     "backup_uplink",
 };
 
-// What lives down here. Four from the first dive, because a shallow run is the one most
-// pets have, and then one more every stretch of cable: the arrivals are spaced inside the
-// depths the run-length table (area.h) says a grown pet reaches, so the last of them is a
-// deep dive and still one a pet can make. Every body costs what the tier-3 frame does
-// (kWildBodyFrame*), so a new face changes what a fight is like more than how hard it is: an
-// even lv45 Daemon wins 79% of fights at depth 30 over this table, 85% over the first two.
-const EndlessWild kWilds[] = {
-    {"buffer_wyrm", 0},  {"kernel_leviathan", 0}, {"stingarray", 0},  {"nulltilus", 0},
-    {"danglerfish", 5},  {"memoray", 12},         {"crontacean", 20}, {"cobolacanth", 30},
+// What lives down here: the two the 'Pedia knows, and a pile of things nobody has indexed.
+// Sea things only, since this is a dive. The arrivals are spaced inside the depths the
+// run-length table (area.h) says a grown pet reaches, so the last of them is a deep dive and
+// still one a pet can make. Every body costs what the tier-3 frame does (kWildBodyFrame*),
+// so a new one changes what a fight is like more than how hard it is.
+const char* const kWildIds[] = {"buffer_wyrm", "kernel_leviathan"};
+const EndlessBody kBodies[] = {
+    // noun, sheet, from depth, Health, speed, power%, DEF
+    {"Drifter", "SPR_MALBEAST_STINGARRAY", 0, 64, 16, 100, 0},
+    {"Ammonite", "SPR_MALBEAST_NULLTILUS", 0, 82, 12, 96, 14},
+    {"Lurker", "SPR_MALBEAST_DANGLERFISH", 5, 76, 11, 112, 0},
+    {"Serpent", "SPR_MALBEAST_MEMORAY", 12, 94, 12, 96, 0},
+    {"Dreadclaw", "SPR_MALBEAST_CRONTACEAN", 20, 82, 10, 104, 14},
+    {"Behemoth", "SPR_MALBEAST_COBOLACANTH", 30, 106, 10, 96, 0},
+};
+const char* const kWords[] = {"Socket", "Packet", "Legacy", "Binary", "Server", "Kernel"};
+const char* const kStrayIds[] = {
+    "out_of_bounds", "null_deref", "dangling_pointer",
+    "memory_leak", "cron_job", "legacy_code",
 };
 
 // The dive's WILD-win drop table. Same staple set every area's row carries, plus the
@@ -157,8 +167,14 @@ const EndlessZoneDef kDeepWebDive = {
     // the whole ladder would move further away with every area added.
     "net_sea_crossing",
     /*opensOnClear=*/false,
-    kWilds,
-    arrLen(kWilds),
+    kWildIds,
+    arrLen(kWildIds),
+    kBodies,
+    arrLen(kBodies),
+    kWords,
+    arrLen(kWords),
+    kStrayIds,
+    arrLen(kStrayIds),
     {kDeepWebEnemyLevelOffset, kDeepWebDepthLevelPerLog2, kDeepWebRampFreeDepth,
      kDeepWebBudgetPct, kDeepWebDepthPointsPerN, /*kitDepth=*/0},
     {/*xpPct=*/100, kDeepWebDepthBitsPctPerLog2, kDeepWebDepthBitsMaxPct, /*sigilEvery=*/0},

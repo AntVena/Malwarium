@@ -602,7 +602,7 @@ void codec(IO& io, D& d) {
         io.i32(op.flagsDefended);
         io.i32(op.flagsHeld);
     }
-    if (io.since(82)) {   // v25's malbeast sets, the next 16 roster rows
+    if (io.since(82)) {   // v25's malbeast sets, the next 16 bits
         io.pairAt(op.malbeastSeen, 2);
         io.pairAt(op.malbeastDefeated, 2);
     }

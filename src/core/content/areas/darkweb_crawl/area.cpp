@@ -41,11 +41,23 @@ const StoryPanelDef kCrawlIntroPanels[] = {
      "pet's Exploits come out in it too, and unless you can read it, you choose them blind."},
 };
 
-// What walks the threads. The arrivals come faster than the Dive's because the runs are a
-// third as long (area.h): the last one is past the median run and well inside a good one.
-const EndlessWild kWilds[] = {
-    {"anonymouse", 0}, {"vulnture", 0},   {"cacheroach", 0}, {"scorpwnion", 0},
-    {"escrowl", 4},    {"hijackal", 8},   {"centipeer", 14}, {"minotor", 20},
+// What walks the threads: the two the 'Pedia knows, and a pile of things that come out at
+// night. The arrivals come faster than the Dive's because the runs are a third as long
+// (area.h): the last one is past the median run and well inside a good one.
+const char* const kWildIds[] = {"anonymouse", "vulnture"};
+const EndlessBody kBodies[] = {
+    // noun, sheet, from depth, Health, speed, power%, DEF
+    {"Skitterer", "SPR_MALBEAST_CACHEROACH", 0, 82, 13, 92, 14},
+    {"Stinger", "SPR_MALBEAST_SCORPWNION", 0, 82, 10, 108, 7},
+    {"Watcher", "SPR_MALBEAST_ESCROWL", 4, 70, 14, 104, 0},
+    {"Stalker", "SPR_MALBEAST_HIJACKAL", 8, 70, 16, 96, 0},
+    {"Crawler", "SPR_MALBEAST_CENTIPEER", 14, 94, 12, 96, 0},
+    {"Colossus", "SPR_MALBEAST_MINOTOR", 20, 100, 9, 104, 0},
+};
+const char* const kWords[] = {"Cipher", "Onion", "Proxy", "Relay", "Botnet", "Rogue"};
+const char* const kStrayIds[] = {
+    "persistence", "sidejack", "dead_drop",
+    "heap_spray", "peer_to_peer", "hidden_service",
 };
 
 // The terminal zone's shelf: the Lode's own rank-6 set, plus the Dive's hard-gated line
@@ -77,8 +89,14 @@ const EndlessZoneDef kDarkWebCrawl = {
     // The portal is behind the shrine's own boss, so clearing the area is what opens it.
     "silk_lode",
     /*opensOnClear=*/true,
-    kWilds,
-    arrLen(kWilds),
+    kWildIds,
+    arrLen(kWildIds),
+    kBodies,
+    arrLen(kBodies),
+    kWords,
+    arrLen(kWords),
+    kStrayIds,
+    arrLen(kStrayIds),
     {kDarkWebEnemyLevelOffset, kDarkWebDepthLevelPerLog2, /*foothold=*/0, kDarkWebBudgetPct,
      kDarkWebDepthPointsPerN, /*kitDepth=*/kDeepWebBossMoveDepth},
     {kDarkWebXpPct, kDarkWebDepthBitsPctPerLog2, kDarkWebDepthBitsMaxPct, kDarkWebSigilEveryN},

@@ -18,12 +18,12 @@ constexpr uint32_t kWildMalbeastVariants = 2;
 // Operator's malbeastsSeen/malbeastsDefeated sets, so rows are only appended. Ids are the slugged
 // (lowercase, non-alnum -> '_') form of each CombatEnemy::name, matching the 'Pedia catalog
 // (tools/dump_content.cpp).
-constexpr int kWildMalbeastCount = 28;
+constexpr int kWildMalbeastCount = 16;
 // How many the sets hold. The save writes them as a list of bytes, so raising this is the
 // whole of making room for more.
 constexpr int kWildMalbeastCap = 128;
 static_assert(kWildMalbeastCount <= kWildMalbeastCap, "raise kWildMalbeastCap");
-extern const char* const kWildMalbeastIds[kWildMalbeastCount];  // "glitchhog" .. "minotor"
+extern const char* const kWildMalbeastIds[kWildMalbeastCount];  // "glitchhog" .. "vulnture"
 
 // Roster row `rosterIdx` (clamped): for a walk over every wild, as opposed to the
 // pairs an area or tier fields.
@@ -47,11 +47,16 @@ CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll = 0);
 // "Lethal" enemy), so only the WILD malbeast path ever sets a seen/defeated bit.
 int wildMalbeastIndex(const char* enemyName);
 
-// How many of the zone's wilds a run at `depth` can meet: the rows of its table that far
-// down or shallower.
+// How many different things a run at `depth` can meet: the zone's roster wilds, and its
+// nameless bodies that far down or shallower.
 int endlessWildsAt(const EndlessZoneDef& z, int depth);
 
-// One of those, evenly rolled and unscaled.
-CombatEnemy endlessWild(const EndlessZoneDef& z, int depth, uint32_t variantRoll = 0);
+// One of those, evenly rolled and unscaled. A nameless one gets its word and its move from
+// the same roll.
+CombatEnemy endlessWild(const EndlessZoneDef& z, int depth, uint32_t roll = 0);
+
+// One nameless wild by its place in each of the zone's lists. Its name is on no roster, so
+// wildMalbeastIndex answers -1 and it leaves no 'Pedia mark.
+CombatEnemy endlessNameless(const EndlessZoneDef& z, int body, int word, int stray);
 
 } // namespace mal
