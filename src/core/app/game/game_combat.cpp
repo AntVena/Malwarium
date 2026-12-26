@@ -199,10 +199,10 @@ void Game::settleWildFight() {
     fight_.result.readout = Deadline::in(nowMs_, kPostEncounterMs);
 }
 
-void Game::noteMalbeast(uint16_t& mask, const char* name) {
+void Game::noteMalbeast(uint32_t& mask, const char* name) {
     const int idx = wildMalbeastIndex(name);     // -1 for anything outside the wild roster
     if (idx < 0 || (mask & (1u << idx))) return;
-    mask |= static_cast<uint16_t>(1u << idx);
+    mask |= 1u << idx;
 }
 
 void Game::advanceWalkStreak() {
@@ -305,14 +305,14 @@ void Game::fillLoadout() {
     markSaveDirty();
 }
 
-// The wild a walk meets here, at full strength for where it was met: the zone's own pair
+// The wild a walk meets here, at full strength for where it was met: the zone's own wilds
 // and its scaling. The Wi-Fi guardian (game_net.cpp) rolls through this too, so it is the
 // same creature a walk in the same place would meet.
 CombatEnemy Game::rollWild() {
     CombatEnemy wild;
     lcgAdvance(rng_);                    // roster variant roll
     if (const EndlessZoneDef* z = walk_.zone()) {
-        wild = endlessWild(*z, rng_ >> 16);
+        wild = endlessWild(*z, walk_.streak, rng_ >> 16);
         lcgAdvance(rng_);                // the zone's stat/kit roll
         applyEndlessScale(wild, *z, player_.pet.level, walk_.streak, rng_);
     } else {

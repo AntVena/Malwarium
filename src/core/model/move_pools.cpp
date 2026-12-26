@@ -72,6 +72,9 @@ std::vector<const char*> buildEndlessMovePool(const EndlessZoneDef& z) {
     poolAdd(out, kDeepWebMovesBoss, kDeepWebMovesBossCount);
     poolAdd(out, kDeepWebWildAttackMoveId);
     poolAdd(out, kDeepWebWildDefendMoveId);
+    // ...and each of its own wilds' signatures, however deep it lives.
+    for (int i = 0; i < z.wildCount; ++i)
+        poolAdd(out, endlessWild(z, z.wilds[z.wildCount - 1].fromDepth, i).signatureMoveId);
     return out;
 }
 

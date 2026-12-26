@@ -1,6 +1,6 @@
 // deepweb_dive/area.h: the DEEPWEB DIVE's endless-scaling constants.
 //
-// The dive is an endless zone built off the tier-3 roster, opened by REACHING Net-Sea
+// The dive is an endless zone built off tier-3 bodies, opened by REACHING Net-Sea
 // Crossing (EndlessZoneDef::unlockAreaId) and tuned as the mid-game farm: the DARKWEB CRAWL is
 // the terminal one. The zone itself is a row, kDeepWebDive (../endless_zone.h); these are
 // the numbers on it that were measured, with what they were measured against, and the move

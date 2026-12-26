@@ -1177,15 +1177,15 @@ void test_every_generic_move_is_carried() {
     // (applyEndlessScale, not the sub-area ramp). Its own pair rides ALONGSIDE the drawn
     // rung and the Defend is depth-gated, so a spread of depths either side of
     // kDeepWebWildDefendDepth is what proves both halves reachable.
-    for (uint32_t v = 0; v < 2; ++v)
+    for (uint32_t v = 0; v < static_cast<uint32_t>(kDeepWebDive.wildCount); ++v)
         for (int depth : {0, kDeepWebWildDefendDepth, kDeepWebBossMoveDepth}) {
-            CombatEnemy d = wildMalbeast(3, v);
+            CombatEnemy d = endlessWild(kDeepWebDive, depth, v);
             applyEndlessScale(d, kDeepWebDive, /*petLevel=*/10, depth, /*roll=*/v * 7919u + 1u);
             sweepWild(d);
         }
-    // ...and the DARKWEB CRAWL, which fields its own pair (kDarkWebWilds) on its own kit.
+    // ...and the DARKWEB CRAWL, which fields its own pair on its own kit.
     for (uint32_t v = 0; v < kWildMalbeastVariants; ++v) {
-        CombatEnemy c = wildMalbeastOf(kDarkWebWilds, 3, v);
+        CombatEnemy c = endlessWild(kDarkWebCrawl, 0, v);
         applyEndlessScale(c, kDarkWebCrawl, /*petLevel=*/10, /*depth=*/0, /*roll=*/v * 7919u + 1u);
         sweepWild(c);
     }
@@ -1333,7 +1333,16 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
             CHECK(within(subAreaMovePool(a, sub), areaMovePool(a)));
     }
     CHECK(static_cast<int>(endlessMovePool(kDeepWebZone).size()) <= 99);
-    CHECK(within(endlessMovePool(kDarkWebZone), endlessMovePool(kDeepWebZone)));   // the crawl fights the deep pool
+    // The crawl fights the deep pool: past its own wilds' signatures, nothing in it is new.
+    std::vector<const char*> shared = endlessMovePool(kDeepWebZone);
+    for (const EndlessZoneDef* z : kEndlessZones)
+        for (int i = 0; i < z->wildCount; ++i) {
+            const char* sig =
+                endlessWild(*z, z->wilds[i].fromDepth, static_cast<uint32_t>(i)).signatureMoveId;
+            shared.push_back(sig);
+            CHECK(within({sig}, endlessMovePool(z == &kDeepWebDive ? kDeepWebZone : kDarkWebZone)));
+        }
+    CHECK(within(endlessMovePool(kDarkWebZone), shared));
 
     Game g{StartMode::Hatched};
     // A fresh pet owns its own line's kit and none of the generic pool, so the first area
@@ -1368,7 +1377,8 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
     // the pet already has.
     for (int a = 0; a < kExplSectors; ++a)
         for (const char* id : areaMovePool(a)) g.livePet().moves.grant(id);
-    for (const char* id : endlessMovePool(kDeepWebZone)) g.livePet().moves.grant(id);
+    for (int zone = 0; zone < kEndlessZoneCount; ++zone)
+        for (const char* id : endlessMovePool(zone)) g.livePet().moves.grant(id);
     for (int a = 0; a < kExplSectors; ++a) {
         CHECK(g.areaMovesToLearn(a) == 0);
         CHECK(g.areaGauntletMovesToLearn(a) == 0);

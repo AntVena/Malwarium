@@ -47,6 +47,9 @@ const MoveDef kChainSteps[] = {
     // Gatorway's follow-through (ambush, content_moves.cpp's wild signatures).
     {"drag_under", "Drag Under", MoveDef::Kind::Attack, 14, 1,
      "Whatever it caught at the gate, it takes down with it.", Stage::Script},
+    // Danglerfish's bite (dangling_pointer, content_moves.cpp's wild signatures).
+    {"use_after_free", "Use After Free", MoveDef::Kind::Attack, 14, 1,
+     "The light was the last thing there.", Stage::Script},
 
     // --- Generic: the two forks, neither of which winds up ----------------------
     // A fork bomb does not detonate, it EXHAUSTS, so the pair is the fork (which hangs

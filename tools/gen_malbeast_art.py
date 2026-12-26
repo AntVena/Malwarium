@@ -60,7 +60,8 @@ The malbeast style, as the only things a recipe can say
 
 So the animated part is one engine function shared by every malbeast, and a creature is
 two two-tone frames drawn on graph paper. Adding a wild is a recipe here, a
-roster row in wild_roster.cpp and an area's AreaDef::wilds entry.
+roster row in wild_roster.cpp and an entry in the wilds of the place that fields it
+(AreaDef::wilds, EndlessZoneDef::wilds).
 
 The BOSSES are malbeasts too, drawn to the same rules on bigger cells: 64x56 (16x14
 nibbles) for a sub-area boss and a Daemon-wide 96x64 (24x16) for an area boss, so the one
@@ -822,6 +823,225 @@ def vulnture():
         ".....#..#.....",
         ".....####.....",
         "....##..##....",
+    )
+    return stack(idle, attack)
+
+
+def stingarray():
+    """Stingarray: the Deepweb Dive, front-on (drawn from above, the way a ray is read; no
+    facing). A stingray named for the array: a wide diamond of wing, two eyes, and on its
+    back an open and a close bracket with nothing between them. The attack curls the wings
+    and brings the tail over the top, barb first."""
+    idle = grid(
+        ".....####.....",
+        "...###..###...",
+        "..##.#..#.##..",
+        ".##........##.",
+        "##..##..##..##",
+        "#...#....#...#",
+        "##..##..##..##",
+        ".##........##.",
+        "..####..####..",
+        ".....####.....",
+        "......##......",
+        "......######..",
+    )
+    attack = grid(
+        "......##......",
+        ".....####.....",
+        "......##......",
+        "##...####...##",
+        "#######.######",
+        "#....#..#....#",
+        "#............#",
+        "##..##..##..##",
+        ".#..#....#..#.",
+        ".##.##..##.##.",
+        "..###....###..",
+        "....######....",
+    )
+    return stack(idle, attack)
+
+
+def nulltilus():
+    """Nulltilus: the Deepweb Dive, facing LEFT. A nautilus named for null: a big round
+    shell struck through corner to corner, so the animal wears the empty-set sign, with a
+    hooded eye at the shell's mouth and a fringe of tentacles under it. The attack throws
+    the tentacles forward."""
+    idle = grid(
+        "......######..",
+        ".....##...###.",
+        "....##...##.##",
+        "....#...##...#",
+        "....#..##....#",
+        ".#####.#.....#",
+        "##...###....##",
+        "#..#.########.",
+        "#....#........",
+        "#######.......",
+        "#.#.#.#.......",
+        "#.#.#.#.......",
+    )
+    attack = grid(
+        "......######..",
+        ".....##...###.",
+        "....##...##.##",
+        "....#...##...#",
+        "....#..##....#",
+        "..####.#.....#",
+        "###....#....##",
+        "..#.#.#######.",
+        "###...#.......",
+        "..#...#.......",
+        "#######.......",
+        "..............",
+    )
+    return stack(idle, attack)
+
+
+def danglerfish():
+    """Danglerfish: the Deepweb Dive, facing LEFT. An anglerfish named for the dangling
+    pointer: a lamp on a stalk hung out over its own face, a round body that is mostly jaw,
+    a tooth line, a stub of tail. The attack drops the jaw wide (sealed air, rule 3) under
+    the lamp."""
+    idle = grid(
+        "..######......",
+        "..#::::#......",
+        ".###:#####....",
+        ".#.#:#...###..",
+        ".###:#.....##.",
+        "...::#.##...##",
+        "..####.##....#",
+        "..#........###",
+        "..#######..#.#",
+        "..#.#.#.#..###",
+        "..#.......##..",
+        "..##########..",
+    )
+    attack = grid(
+        ".######.......",
+        ".#::::#.......",
+        "###:#####.....",
+        "#.#:#...###...",
+        "###:#.....##..",
+        "..::#.##...###",
+        "..###......#.#",
+        "..#######..#.#",
+        "..::#:##...###",
+        "..#::::#..##..",
+        "..######.##...",
+        ".......###....",
+    )
+    return stack(idle, attack)
+
+
+def memoray():
+    """Memoray: the Deepweb Dive, facing LEFT. A moray named for memory: a blunt head
+    reared up off a body that runs back along the floor to a whip of a tail, and down that
+    body the row of contacts off a memory stick. The attack strikes low and level with the
+    jaw open (sealed air, rule 3)."""
+    idle = grid(
+        "..#####.......",
+        ".##...##......",
+        "##..#..##...##",
+        "#.......#..##.",
+        "#####...#.##..",
+        "...#...##.#...",
+        "..##...#..##..",
+        "..#....#######",
+        "..#..........#",
+        "..#.#.#.#.#..#",
+        "..#.#.#.#.#.##",
+        "..###########.",
+    )
+    attack = grid(
+        "............##",
+        "...........##.",
+        "..#####...##..",
+        "###...###.#...",
+        "#...#...#.##..",
+        "#.......#..##.",
+        "#####...######",
+        "::::#........#",
+        "#####........#",
+        "#...#.#.#.#..#",
+        "###.#.#.#.#.##",
+        "..###########.",
+    )
+    return stack(idle, attack)
+
+
+def crontacean():
+    """Crontacean: the Deepweb Dive, front-on (no facing). A crab named for cron: claws
+    held up either side of two stalk eyes, legs under, and set in the shell a clock's two
+    hands. The attack throws the claws wide open and the hands have moved on."""
+    idle = grid(
+        "..............",
+        "###........###",
+        "#.#.#....#.#.#",
+        "###.#....#.###",
+        "..##########..",
+        ".####....####.",
+        "..#...#....#..",
+        "..#...#....#..",
+        "..#...###..#..",
+        ".###......###.",
+        ".#.########.#.",
+        ".#..#....#..#.",
+    )
+    attack = grid(
+        "##.#......#.##",
+        "#..#......#..#",
+        "#.##.#..#.##.#",
+        "###..#..#..###",
+        ".#..######..#.",
+        ".####....####.",
+        "..#........#..",
+        "..#...###..#..",
+        "..#...#....#..",
+        ".###..#...###.",
+        ".#.########.#.",
+        "##..#....#..##",
+    )
+    return stack(idle, attack)
+
+
+def cobolacanth():
+    """Cobolacanth: the Deepweb Dive's deepest, facing LEFT, on the bigger 64x56 cell. A
+    coelacanth named for COBOL, the living fossil still running: a heavy jaw behind a gill
+    line, scale marks, two stalked fins it could nearly walk on, and the fan of a tail. The
+    attack surges forward with the jaw open (sealed air, rule 3)."""
+    idle = grid(
+        ".....#####....##",
+        ".....#...##..###",
+        "...########.##.#",
+        "..##......###..#",
+        ".##........#...#",
+        "##..#.#.#....###",
+        "#...#.#...#...#.",
+        "#.....#.#....###",
+        "####..#...##...#",
+        ".#...##..####..#",
+        ".#########.##.##",
+        "..#.#..#.#..####",
+        "..#.##.#.##.....",
+        "..####.####.....",
+    )
+    attack = grid(
+        "......#####.....",
+        "......#...##..##",
+        "....########.###",
+        "..###......###.#",
+        "###............#",
+        "#...#.#.#....###",
+        "#####.#...#...#.",
+        "::::#.#.#....###",
+        "#####.#...##...#",
+        "#.....#..####..#",
+        "##########.##.##",
+        "..#.#..#.#..####",
+        "..#.##.#.##.....",
+        "..####.####.....",
     )
     return stack(idle, attack)
 
@@ -2266,6 +2486,12 @@ RECIPES = {
     "SPR_MALBEAST_TERMINITE": terminite,
     "SPR_MALBEAST_ANONYMOUSE": anonymouse,
     "SPR_MALBEAST_VULNTURE": vulnture,
+    "SPR_MALBEAST_STINGARRAY": stingarray,
+    "SPR_MALBEAST_NULLTILUS": nulltilus,
+    "SPR_MALBEAST_DANGLERFISH": danglerfish,
+    "SPR_MALBEAST_MEMORAY": memoray,
+    "SPR_MALBEAST_CRONTACEAN": crontacean,
+    "SPR_MALBEAST_COBOLACANTH": cobolacanth,
     "SPR_BOSS_BENJAMIN": boss_benjamin,
     "SPR_BOSS_MORPHEUS": boss_morpheus,
     "SPR_BOSS_TURING": boss_turing,

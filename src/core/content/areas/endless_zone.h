@@ -36,6 +36,12 @@ struct EndlessPay {
     int sigilEvery;      // a Cant sigil every this many wins deep; 0 teaches none
 };
 
+// One wild a zone fields, and the streak it starts turning up at.
+struct EndlessWild {
+    const char* id;  // roster id (kWildMalbeastIds, wild_roster.h)
+    int fromDepth;
+};
+
 // How EXPL's ENDLESS list words the zone.
 struct EndlessWords {
     const char* enter;    // the row's tag while it is open
@@ -55,7 +61,10 @@ struct EndlessZoneDef {
     // the zone, or clearing it does where `opensOnClear` is set.
     const char* unlockAreaId;
     bool opensOnClear;
-    const char* wilds[2];  // roster ids, as AreaDef::wilds; none = the top tier's pair
+    // Shallowest first, and the first at depth 0. A wild stays in the draw below the depth
+    // it joins at, so a run meets more kinds of thing the deeper it gets.
+    const EndlessWild* wilds;
+    int wildCount;
     EndlessCurve curve;
     EndlessPay pay;
     bool scrambled;        // every fight runs with the A+C picker scrambled

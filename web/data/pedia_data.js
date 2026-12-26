@@ -882,6 +882,114 @@ window.PEDIA_DATA = {
       "cellH": 48,
       "sheetW": 56,
       "sheetH": 96
+    },
+    {
+      "id": "stingarray",
+      "name": "Stingarray",
+      "tier": 3,
+      "sector": "DEEPWEB DIVE",
+      "hp": 64,
+      "speed": 16,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "out_of_bounds"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_STINGARRAY.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "nulltilus",
+      "name": "Nulltilus",
+      "tier": 3,
+      "sector": "DEEPWEB DIVE",
+      "hp": 82,
+      "speed": 12,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "null_deref"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_NULLTILUS.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "danglerfish",
+      "name": "Danglerfish",
+      "tier": 3,
+      "sector": "DEEPWEB DIVE",
+      "hp": 76,
+      "speed": 11,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "dangling_pointer"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_DANGLERFISH.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "memoray",
+      "name": "Memoray",
+      "tier": 3,
+      "sector": "DEEPWEB DIVE",
+      "hp": 94,
+      "speed": 12,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "memory_leak"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_MEMORAY.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "crontacean",
+      "name": "Crontacean",
+      "tier": 3,
+      "sector": "DEEPWEB DIVE",
+      "hp": 82,
+      "speed": 10,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "cron_job"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_CRONTACEAN.png",
+      "cellW": 56,
+      "cellH": 48,
+      "sheetW": 56,
+      "sheetH": 96
+    },
+    {
+      "id": "cobolacanth",
+      "name": "Cobolacanth",
+      "tier": 3,
+      "sector": "DEEPWEB DIVE",
+      "hp": 106,
+      "speed": 10,
+      "moves": [
+        "packet_storm",
+        "fork_bomb",
+        "legacy_code"
+      ],
+      "sprite": "assets/sprites/SPR_MALBEAST_COBOLACANTH.png",
+      "cellW": 64,
+      "cellH": 56,
+      "sheetW": 64,
+      "sheetH": 112
     }
   ],
   "items": [
@@ -6589,6 +6697,78 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
+      "id": "out_of_bounds",
+      "name": "Out Of Bounds",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "The barb lands one past the end - bleeds 2 a turn for 3 turns and takes 8% of the target's armor.",
+      "stats": "ATK 6 / DOT 2x3 / SIPHON DEF 8%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
+    },
+    {
+      "id": "null_deref",
+      "name": "Null Deref",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "You reach for something and there is nothing there - takes 4% of the target's Power, and 4% of its max Health for the fight.",
+      "stats": "ATK 6 / MAX HP 4% / SIPHON PWR 4%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "dangling_pointer",
+      "name": "Dangling Pointer",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "The light points at something that is gone - takes 8% of the target's Power, and next turn the jaws arrive.",
+      "stats": "ATK 6 / SIPHON PWR 8%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "memory_leak",
+      "name": "Memory Leak",
+      "kind": "ATK",
+      "power": 5,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Never gives any of it back - leaks 2 a turn for 2 turns and takes 4% of the target's max Health for the fight.",
+      "stats": "ATK 5 / DOT 2x2 / MAX HP 4%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
+    },
+    {
+      "id": "cron_job",
+      "name": "Cron Job",
+      "kind": "ATK",
+      "power": 20,
+      "turns": 2,
+      "minStage": "Script",
+      "desc": "Runs every 2 turns whether you are ready or not - +8% Power a run, up to 24%.",
+      "stats": "ATK 20 / CHANNEL 2 / POWER +8% / UP TO +24%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
+    },
+    {
+      "id": "legacy_code",
+      "name": "Legacy Code",
+      "kind": "ATK",
+      "power": 8,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Older than anything you wrote to stop it - ignores 25% armor and takes 4% of the target's max Health for the fight.",
+      "stats": "ATK 8 / PIERCE 25% / MAX HP 4%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
       "id": "instruction_swap",
       "name": "Instruction Swap",
       "kind": "ATK",
@@ -8093,9 +8273,9 @@ window.PEDIA_DATA = {
     {
       "key": "MALBEAST_ALL",
       "name": "Full Bestiary",
-      "trigger": "Defeat all 16 wild malbeasts.",
+      "trigger": "Defeat all 22 wild malbeasts.",
       "icon": "assets/icons/ICON_ACH_MALBEAST_ALL.png",
-      "goal": 16
+      "goal": 22
     },
     {
       "key": "CUISINE_3",

@@ -115,9 +115,9 @@ void test_move_loadout() {
 // the TIER's pair when an id is missing, which is also what a TYPO would do, silently.
 // So the ids are checked against the roster here rather than trusted to the fallback, a
 // pair is both slots or neither, and no wild is claimed by two areas (an area's wilds are
-// its own). The reverse holds too: every row of the roster is fielded by some zone. An
-// area's pair, the tier-3 pair the dive draws, or the crawl's own (kDarkWebWilds), so
-// nothing on the roster is a 'Pedia entry no walk can ever meet.
+// its own). The reverse holds too: every row of the roster is fielded by some place, an
+// area or an endless zone (EndlessZoneDef::wilds), so nothing on the roster is a 'Pedia
+// entry no walk can ever meet.
 void test_every_area_fields_a_resolving_pair() {
     std::vector<bool> fielded(kWildMalbeastCount, false);
     std::vector<const char*> claimed;
@@ -138,13 +138,16 @@ void test_every_area_fields_a_resolving_pair() {
         }
         CHECK(idx[0] != idx[1]);                       // a pair is two creatures
     }
-    for (uint32_t v = 0; v < kWildMalbeastVariants; ++v) {
-        if (const int i = wildMalbeastIndex(wildMalbeast(3, v).name); i >= 0) fielded[i] = true;
-        const int c = wildMalbeastIndex(wildMalbeastOf(kDarkWebWilds, 3, v).name);
-        CHECK(c >= 0 && std::strcmp(kWildMalbeastIds[c], kDarkWebWilds[v]) == 0);
-        if (c >= 0) fielded[c] = true;
-        for (const char* prev : claimed) CHECK(std::strcmp(prev, kDarkWebWilds[v]) != 0);
-    }
+    for (const EndlessZoneDef* z : kEndlessZones)
+        for (int i = 0; i < z->wildCount; ++i) {
+            const char* id = z->wilds[i].id;
+            const int row = wildMalbeastIndex(
+                endlessWild(*z, z->wilds[i].fromDepth, static_cast<uint32_t>(i)).name);
+            CHECK(row >= 0 && std::strcmp(kWildMalbeastIds[row], id) == 0);
+            if (row >= 0) fielded[row] = true;
+            for (const char* prev : claimed) CHECK(std::strcmp(prev, id) != 0);
+            claimed.push_back(id);
+        }
     for (int i = 0; i < kWildMalbeastCount; ++i) CHECK(fielded[i]);
 
     // One pair by name, so a resolving-but-wrong id (another area's) cannot pass.
@@ -156,9 +159,37 @@ void test_every_area_fields_a_resolving_pair() {
     CHECK(std::strcmp(wildMalbeastIn(netSea, 1).name, "Trialobite") == 0);
 }
 
+// --- Gate: an endless zone's wilds join by depth and stay ---
+//
+// The table is walked from the front (endlessWildsAt), so a row out of order would hide
+// every one behind it.
+void test_endless_wilds_join_by_depth() {
+    for (const EndlessZoneDef* z : kEndlessZones) {
+        CHECK(z->wildCount >= 2 && z->wilds[0].fromDepth == 0);
+        for (int i = 1; i < z->wildCount; ++i)
+            CHECK(z->wilds[i].fromDepth >= z->wilds[i - 1].fromDepth);
+        const int deepest = z->wilds[z->wildCount - 1].fromDepth;
+        for (int depth = 0; depth <= deepest + 1; ++depth) {
+            // Exactly the wilds this deep or shallower, over a full turn of the roll.
+            std::vector<bool> met(static_cast<size_t>(z->wildCount), false);
+            for (uint32_t roll = 0; roll < 64; ++roll) {
+                const char* name = endlessWild(*z, depth, roll).name;
+                for (int i = 0; i < z->wildCount; ++i)
+                    if (std::strcmp(kWildMalbeastIds[wildMalbeastIndex(name)],
+                                    z->wilds[i].id) == 0)
+                        met[static_cast<size_t>(i)] = true;
+            }
+            for (int i = 0; i < z->wildCount; ++i)
+                CHECK(met[static_cast<size_t>(i)] == (z->wilds[i].fromDepth <= depth));
+        }
+    }
+    // The dive is long, so its first fight already draws from more than a pair.
+    CHECK(endlessWildsAt(kDeepWebDive, 0) >= 4);
+}
+
 // A wild body read back as stat points over the top tier's frame (kWildBodyFrame*), in
 // spendStatBudget's order: power, defense, speed, Health. Exact for the rows authored on
-// that frame (every area pair past tier 2, and the crawl's).
+// that frame (every area pair past tier 2, and the endless zones' own).
 static void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]) {
     out[statIndex(LevelStat::Power)] = (e.powerMultPct - 100) / kLevelPowerPctPerPoint;
     out[statIndex(LevelStat::Defense)] = e.defense / kLevelDefensePerPoint;
@@ -169,7 +200,7 @@ static void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]) {
 
 // --- Gate: a wild past the top tier is the frame reshaped ---
 //
-// Every area pair from the top roster tier on (and the crawl's) is authored as the tier-3
+// Every area pair from the top roster tier on (and each endless zone's own) is authored as the tier-3
 // frame with points moved between stats, so the pair costs what the frame does and the
 // shape is the creature.
 void test_wild_bodies_are_the_frame_reshaped() {
@@ -177,8 +208,14 @@ void test_wild_bodies_are_the_frame_reshaped() {
     for (int a = 0; a < kAreaCount; ++a)
         if (areaTier(a) >= kWildTopTier)
             for (uint32_t v = 0; v < kWildMalbeastVariants; ++v) rows.push_back(wildMalbeastIn(a, v));
-    for (uint32_t v = 0; v < kWildMalbeastVariants; ++v)
-        rows.push_back(wildMalbeastOf(kDarkWebWilds, kWildTopTier, v));
+    // The tier pair the dive opens with is the frame's own source, so it is not on it.
+    for (const EndlessZoneDef* z : kEndlessZones)
+        for (int i = 0; i < z->wildCount; ++i) {
+            const int row = wildMalbeastIndex(
+                endlessWild(*z, z->wilds[i].fromDepth, static_cast<uint32_t>(i)).name);
+            if (row / static_cast<int>(kWildMalbeastVariants) != kWildTopTier - 1)
+                rows.push_back(wildMalbeastAt(row));
+        }
     for (size_t i = 0; i < rows.size(); ++i) {
         const CombatEnemy& e = rows[i];
         // Whole points, or the read-back would round a body into balance.

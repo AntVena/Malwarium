@@ -117,6 +117,17 @@ const char* const kModPool[] = {
     "backup_uplink",
 };
 
+// What lives down here. Four from the first dive, because a shallow run is the one most
+// pets have, and then one more every stretch of cable: the arrivals are spaced inside the
+// depths the run-length table (area.h) says a grown pet reaches, so the last of them is a
+// deep dive and still one a pet can make. Every body costs what the tier-3 frame does
+// (kWildBodyFrame*), so a new face changes what a fight is like more than how hard it is: an
+// even lv45 Daemon wins 79% of fights at depth 30 over this table, 85% over the first two.
+const EndlessWild kWilds[] = {
+    {"buffer_wyrm", 0},  {"kernel_leviathan", 0}, {"stingarray", 0},  {"nulltilus", 0},
+    {"danglerfish", 5},  {"memoray", 12},         {"crontacean", 20}, {"cobolacanth", 30},
+};
+
 // The dive's WILD-win drop table. Same staple set every area's row carries, plus the
 // dive's own Merge Hub ingredient.
 //
@@ -146,7 +157,8 @@ const EndlessZoneDef kDeepWebDive = {
     // the whole ladder would move further away with every area added.
     "net_sea_crossing",
     /*opensOnClear=*/false,
-    /*wilds=*/{nullptr, nullptr},
+    kWilds,
+    arrLen(kWilds),
     {kDeepWebEnemyLevelOffset, kDeepWebDepthLevelPerLog2, kDeepWebRampFreeDepth,
      kDeepWebBudgetPct, kDeepWebDepthPointsPerN, /*kitDepth=*/0},
     {/*xpPct=*/100, kDeepWebDepthBitsPctPerLog2, kDeepWebDepthBitsMaxPct, /*sigilEvery=*/0},

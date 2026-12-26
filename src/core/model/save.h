@@ -360,7 +360,10 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 //     (u48 BSSID, u32 lifetimeUptimeMs deadline). Pre-v80 -> no flag and no lockouts.
 // v81 APPEND, one tail after v80's: the CTF's three lifetime tallies, flags taken, defended
 //     and held to the end (i32 each). Pre-v81 -> 0, because nothing recorded them.
-constexpr uint16_t kSaveVersion = 81;
+// v82 APPEND, one tail after v81's: the upper 16 bits of v25's malbeastSeen and
+//     malbeastDefeated masks (u16 each), whose lower halves stay where v25 put them.
+//     Pre-v82 -> 0: no roster row past the 16th existed.
+constexpr uint16_t kSaveVersion = 82;
 
 // The oldest blob deserialize will read, and the ONLY thing that retires a rename row
 // (see `renamedIds`). Raising it is how a device stops carrying migration weight for saves
@@ -604,9 +607,10 @@ struct SaveOperator {
     // Creature ids glimpsed-but-not-hatched (Game::markCreatureSeen). Pre-v25 → empty.
     std::vector<SaveId> seenCreatures;
     // Bitmasks over the append-only wild-malbeast roster (wild_roster.h::kWildMalbeastIds).
-    // Pre-v25 → both 0 (nothing seen/defeated).
-    uint16_t malbeastSeen = 0;
-    uint16_t malbeastDefeated = 0;
+    // Pre-v25 → both 0 (nothing seen/defeated). On the wire in halves: the low 16 bits at
+    // v25, the high 16 at v82.
+    uint32_t malbeastSeen = 0;
+    uint32_t malbeastDefeated = 0;
     // The v25 achievements bitmask, one bit per legacy achievement. SUPERSEDED as of v40
     // by `achievementEarned` below: a v25..v39 blob carries real bits here and the loader
     // migrates them (the legacy rows hold wire numbers 0-13, so it is a straight byte

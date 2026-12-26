@@ -241,10 +241,10 @@ void dumpAreas() {
     std::fputs("],\n", stdout);
 }
 
-// Does either of a place's two wilds (`wildOf(variant)`) stand on roster row `row`?
+// Does any of a place's `count` wilds (`wildOf(variant)`) stand on roster row `row`?
 template <typename WildOf>
-bool fields(int row, WildOf wildOf) {
-    for (uint32_t v = 0; v < kWildMalbeastVariants; ++v)
+bool fields(int row, uint32_t count, WildOf wildOf) {
+    for (uint32_t v = 0; v < count; ++v)
         if (wildMalbeastIndex(wildOf(v).name) == row) return true;
     return false;
 }
@@ -270,10 +270,14 @@ void dumpMalbeasts() {
         if (e.signatureMoveId) listItem(e.signatureMoveId, first);
         std::fputs("], ", stdout);
         fieldZones([&](int a) {
-                       return fields(i, [&](uint32_t v) { return wildMalbeastIn(a, v); });
+                       return fields(i, kWildMalbeastVariants,
+                                     [&](uint32_t v) { return wildMalbeastIn(a, v); });
                    },
                    [&](const EndlessZoneDef& z) {
-                       return fields(i, [&](uint32_t v) { return endlessWild(z, v); });
+                       const int deepest = z.wilds[z.wildCount - 1].fromDepth;
+                       return fields(i, static_cast<uint32_t>(z.wildCount), [&](uint32_t v) {
+                           return endlessWild(z, deepest, v);
+                       });
                    });
         std::fputs(i + 1 < kWildMalbeastCount ? "},\n" : "}\n", stdout);
     }

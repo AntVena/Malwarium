@@ -289,7 +289,7 @@ can diverge on purpose, and no rule keeps them equal.
 
 The DeepWeb Dive and the DarkWeb Crawl have no sub-area ladder, no boss and no shop, so an
 `AreaDef` doesn't fit them. Each is a row of its own type, `EndlessZoneDef`
-(`areas/endless_zone.h`): its names, scene, unlock, wild pair, depth curve, payouts, pools
+(`areas/endless_zone.h`): its names, scene, unlock, wilds, depth curve, payouts, pools
 and chapter. The walk, the fight builder, the payouts, the story archive and the EXPL list
 read the row and never ask which zone it is, so a difference between two zones is a field.
 The numbers that were measured keep their reasoning in the zone's own `area.h`, not in the
@@ -300,8 +300,14 @@ To add one: a folder with its row, an entry on the **end** of `kEndlessZones` (i
 its sector past the ladder), and a save field for its best depth in `Pet::stored`/`thawed`,
 since `Pet::bestDepth` holds one per zone.
 
-Its enemies are **rolled rather than authored**. An endless enemy
-takes a body from the tier-3 roster and gets everything else from depth: a BUDGET of stat
+Its **wilds are a table with depths on it** (`EndlessWild`): each row names a roster id and the
+streak it starts turning up at, shallowest first. A zone has no sub-areas to change the scenery,
+so new faces are what tells a player how far down they are. To add one, append it to
+`kWildRoster` and give it a row here; `test_wild_bodies_are_the_frame_reshaped` holds its body
+to the tier-3 frame, so it cannot move the zone's depth curve.
+
+The rest of an endless enemy is **rolled rather than authored**. It
+takes a body from that table and gets everything else from depth: a BUDGET of stat
 points spent at random across the same four stats a pet levels (`applyEndlessScale`), and a
 KIT drawn from the depth's move rung (`deepWebMoveIds`). Two rules constrain that, and both
 exist to protect something outside the dive:

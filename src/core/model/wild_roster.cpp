@@ -34,7 +34,8 @@ const CombatEnemy kWildRoster[kWildMalbeastCount] = {
      {"quick_jab", "packet_storm"}, true, "dropped_packet"},
     {"Cache Ghoul", "SPR_MALBEAST_CACHE_GHOUL", 2, 50, 13, {"quick_jab", "packet_storm"},
      true, "stale_read"},
-    // Tier 3: the Deepweb Dive, and any area past the Bayou that names no pair of its own.
+    // Tier 3: the first two the Deepweb Dive fields, and any area past the Bayou that names
+    // no pair of its own.
     // The apex gets a bigger 64x56 cell than the 56x48 the rest of the roster uses: drawn
     // from its own frame size, so nothing else needs to handle it.
     {"Buffer Wyrm", "SPR_MALBEAST_BUFFER_WYRM", 3, 80, 14, {"packet_storm", "fork_bomb"},
@@ -69,12 +70,29 @@ const CombatEnemy kWildRoster[kWildMalbeastCount] = {
      "unclosable", 96, 0},
     {"Terminite", "SPR_MALBEAST_TERMINITE", 3, 70, 14, {"packet_storm", "fork_bomb"}, true,
      "hollow_out", 104, 0},
-    // The Darkweb Crawl's own pair (kDarkWebWilds), scaled to the pet like the Dive's. An
+    // The Darkweb Crawl's own pair, scaled to the pet like the Dive's. An
     // untraceable thing is gone before it is hit; a weaponized vuln is all payload.
     {"Anonymouse", "SPR_MALBEAST_ANONYMOUSE", 3, 70, 15, {"packet_storm", "fork_bomb"}, true,
      "untraceable"},
     {"Vulnture", "SPR_MALBEAST_VULNTURE", 3, 70, 13, {"packet_storm", "fork_bomb"}, true,
      "weaponized", 108, 0},
+    // The Deepweb Dive's own (deepweb_dive/area.cpp's kWilds, which says how deep each one
+    // lives). Shallowest first. A ray is all speed; a nautilus is all shell.
+    {"Stingarray", "SPR_MALBEAST_STINGARRAY", 3, 64, 16, {"packet_storm", "fork_bomb"}, true,
+     "out_of_bounds"},
+    {"Nulltilus", "SPR_MALBEAST_NULLTILUS", 3, 82, 12, {"packet_storm", "fork_bomb"}, true,
+     "null_deref", 96, 14},
+    // An ambusher that is mostly jaw; an eel that outlasts you.
+    {"Danglerfish", "SPR_MALBEAST_DANGLERFISH", 3, 76, 11, {"packet_storm", "fork_bomb"}, true,
+     "dangling_pointer", 112, 0},
+    {"Memoray", "SPR_MALBEAST_MEMORAY", 3, 94, 12, {"packet_storm", "fork_bomb"}, true,
+     "memory_leak", 96, 0},
+    // Slow, armoured and exactly on time; and the oldest thing down there, the biggest and
+    // in no hurry. The fossil gets the 64x56 cell, as the Leviathan does.
+    {"Crontacean", "SPR_MALBEAST_CRONTACEAN", 3, 82, 10, {"packet_storm", "fork_bomb"}, true,
+     "cron_job", 104, 14},
+    {"Cobolacanth", "SPR_MALBEAST_COBOLACANTH", 3, 106, 10, {"packet_storm", "fork_bomb"},
+     true, "legacy_code", 96, 0},
 };
 }  // namespace
 
@@ -85,6 +103,8 @@ const char* const kWildMalbeastIds[kWildMalbeastCount] = {
     "buffer_wyrm", "kernel_leviathan", "bloatfish",     "trialobite",
     "hoaxolotl",   "fuzzard",          "garbagoyle",    "gatorway",
     "black_window", "terminite",       "anonymouse",    "vulnture",
+    "stingarray",  "nulltilus",        "danglerfish",   "memoray",
+    "crontacean",  "cobolacanth",
 };
 
 namespace {
@@ -113,18 +133,13 @@ CombatEnemy wildMalbeast(int sectorTier, uint32_t variantRoll) {
 static_assert(sizeof(AreaDef::wilds) / sizeof(AreaDef::wilds[0]) == kWildMalbeastVariants,
               "AreaDef::wilds must hold one id per wild variant");
 
-CombatEnemy wildMalbeastOf(const char* const (&pair)[kWildMalbeastVariants], int fallbackTier,
-                          uint32_t variantRoll) {
-    const int row = rowOfId(pair[variantRoll % kWildMalbeastVariants]);
+CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll) {
+    areaIdx = clampArea(areaIdx);
+    const int row = rowOfId(area(areaIdx).wilds[variantRoll % kWildMalbeastVariants]);
     if (row >= 0) return kWildRoster[row];
     // No pair named (or an id the roster does not have, which the area-pair gate in
     // test_combat.cpp catches): the tier's pair.
-    return wildMalbeast(fallbackTier, variantRoll);
-}
-
-CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll) {
-    areaIdx = clampArea(areaIdx);
-    return wildMalbeastOf(area(areaIdx).wilds, areaTier(areaIdx), variantRoll);
+    return wildMalbeast(areaTier(areaIdx), variantRoll);
 }
 
 namespace {
@@ -149,8 +164,17 @@ int wildMalbeastIndex(const char* enemyName) {
     return rowOfId(slug);
 }
 
-CombatEnemy endlessWild(const EndlessZoneDef& z, uint32_t variantRoll) {
-    return wildMalbeastOf(z.wilds, kWildTopTier, variantRoll);
+int endlessWildsAt(const EndlessZoneDef& z, int depth) {
+    int n = 0;
+    while (n < z.wildCount && z.wilds[n].fromDepth <= depth) ++n;
+    return n;
+}
+
+CombatEnemy endlessWild(const EndlessZoneDef& z, int depth, uint32_t variantRoll) {
+    // A run opens at depth 0, where every zone fields something, so the floor of 1 only
+    // answers a negative depth.
+    const int n = std::max(1, endlessWildsAt(z, depth));
+    return wildMalbeastAt(rowOfId(z.wilds[variantRoll % static_cast<uint32_t>(n)].id));
 }
 
 } // namespace mal

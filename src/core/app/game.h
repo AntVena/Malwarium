@@ -1845,7 +1845,7 @@ private:
     // One more win in a row: the armed boss, and an endless zone's depth and sigils.
     void advanceWalkStreak();
     // Mark `name` in a 'Pedia malbeast mask (seen, defeated).
-    void noteMalbeast(uint16_t& mask, const char* name);
+    void noteMalbeast(uint32_t& mask, const char* name);
     void applyCombatResult();                       // rewards (win) / +Frag (live loss)
     void paySimWin();
     void payWildWin();

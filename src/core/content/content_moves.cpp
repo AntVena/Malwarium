@@ -158,6 +158,42 @@ const MoveDef kMoves[] = {
      "Circles for {turns} turns while the bug goes public, then strikes - ignores "
      "{pierce}% armor.",
      Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/30},
+    // The Deepweb Dive's six past the tier pair, in the order its depth brings them in.
+    // Leaves out the plain armour strip the dive's wild attack already carries (exit_node).
+    // Danglerfish's chains into use_after_free (content_chain_steps.cpp).
+    {"out_of_bounds", "Out Of Bounds", MoveDef::Kind::Attack, 6, 1,
+     "The barb lands one past the end - bleeds {dot} a turn for {dotTurns} turns and "
+     "takes {stealDef}% of the target's armor.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, /*dotDamage=*/2, /*dotTurns=*/3,
+     /*stealPowerPct=*/0, /*stealDefensePct=*/8},
+    {"null_deref", "Null Deref", MoveDef::Kind::Attack, 6, 1,
+     "You reach for something and there is nothing there - takes {stealPower}% of the "
+     "target's Power, and {stealMaxHp}% of its max Health for the fight.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, /*stealPowerPct=*/4,
+     /*stealDefensePct=*/0, /*stealSpeedPct=*/0, /*stealCurrentHpPct=*/0,
+     /*stealMaxHpPct=*/4},
+    {"dangling_pointer", "Dangling Pointer", MoveDef::Kind::Attack, 6, 1,
+     "The light points at something that is gone - takes {stealPower}% of the target's "
+     "Power, and next turn the jaws arrive.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, /*stealPowerPct=*/8, 0, 0, 0, 0,
+     /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
+     /*chainNextId=*/"use_after_free"},
+    {"memory_leak", "Memory Leak", MoveDef::Kind::Attack, 5, 1,
+     "Never gives any of it back - leaks {dot} a turn for {dotTurns} turns and takes "
+     "{stealMaxHp}% of the target's max Health for the fight.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, /*dotDamage=*/2, /*dotTurns=*/2,
+     /*stealPowerPct=*/0, /*stealDefensePct=*/0, /*stealSpeedPct=*/0,
+     /*stealCurrentHpPct=*/0, /*stealMaxHpPct=*/4},
+    {"cron_job", "Cron Job", MoveDef::Kind::Attack, 20, 2,
+     "Runs every {turns} turns whether you are ready or not - +{stackPower}% Power a run, "
+     "up to {stackPowerCap}%.",
+     Stage::Script, nullptr, /*stackPowerPct=*/8, /*stackPowerCap=*/24},
+    {"legacy_code", "Legacy Code", MoveDef::Kind::Attack, 8, 1,
+     "Older than anything you wrote to stop it - ignores {pierce}% armor and takes "
+     "{stealMaxHp}% of the target's max Health for the fight.",
+     Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/25, 0, 0, 0,
+     /*stealPowerPct=*/0, /*stealDefensePct=*/0, /*stealSpeedPct=*/0,
+     /*stealCurrentHpPct=*/0, /*stealMaxHpPct=*/4},
 
     // --- Metamorphic LINE moves -------------------------------------------------
     // line = "metamorphic". None of these casts itself: each rolls a move out of the

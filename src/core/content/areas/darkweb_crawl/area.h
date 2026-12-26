@@ -94,7 +94,4 @@ extern const int kDarkWebDepthBitsMaxPct;
 // is the zone that teaches it.
 extern const int kDarkWebSigilEveryN;
 
-// Its wild pair: roster ids (kWildMalbeastIds, wild_roster.h).
-extern const char* const kDarkWebWilds[2];
-
 }  // namespace mal

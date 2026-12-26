@@ -459,15 +459,15 @@ void test_save_v25_roundtrip() {
     SaveData a; std::strcpy(a.active.id, "paypup"); a.active.generation = 1;
     a.op.seenCreatures.push_back(SaveId{"malbear"});
     a.op.seenCreatures.push_back(SaveId{"berserkernel"});
-    a.op.malbeastSeen = 0x2A;       // bits 1, 3, 5
-    a.op.malbeastDefeated = 0x01;   // bit 0
+    a.op.malbeastSeen = 0x20002A;       // bits 1, 3, 5, and one past the first 16
+    a.op.malbeastDefeated = 0x100001;   // bit 0, and one past the first 16
     SaveData out;
     CHECK(deserializeSave(serializeSave(a), out));
     CHECK(out.op.seenCreatures.size() == 2);
     CHECK(std::strcmp(out.op.seenCreatures[0].id, "malbear") == 0);
     CHECK(std::strcmp(out.op.seenCreatures[1].id, "berserkernel") == 0);
-    CHECK(out.op.malbeastSeen == 0x2A);
-    CHECK(out.op.malbeastDefeated == 0x01);
+    CHECK(out.op.malbeastSeen == 0x20002A);
+    CHECK(out.op.malbeastDefeated == 0x100001);
 
     // Game-level round trip through captureSave/persistSave/applySave (mirrors the
     // v24 gate's "Live round-trip" section).

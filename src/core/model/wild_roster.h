@@ -1,4 +1,4 @@
-// wild_roster.h: every wild malbeast, and which pair a place fields. Authored bodies only:
+// wild_roster.h: every wild malbeast, and which of them a place fields. Authored bodies only:
 // enemy_scaling.h is what a depth does to one.
 #pragma once
 
@@ -17,11 +17,11 @@ constexpr uint32_t kWildMalbeastVariants = 2;
 // The fixed wild-malbeast roster: index = bit position in Game's
 // malbeastSeen/malbeastDefeated masks, so rows are only appended. Ids are the slugged
 // (lowercase, non-alnum -> '_') form of each CombatEnemy::name, matching the 'Pedia catalog
-// (tools/dump_content.cpp). The masks are uint16 (save.h), which is the ceiling: a 17th
+// (tools/dump_content.cpp). The masks are uint32 (save.h), which is the ceiling: a 33rd
 // wild needs the save format widened first.
-constexpr int kWildMalbeastCount = 16;
-static_assert(kWildMalbeastCount <= 16, "the seen/defeated masks are uint16");
-extern const char* const kWildMalbeastIds[kWildMalbeastCount];  // "glitchhog" .. "vulnture"
+constexpr int kWildMalbeastCount = 22;
+static_assert(kWildMalbeastCount <= 32, "the seen/defeated masks are uint32");
+extern const char* const kWildMalbeastIds[kWildMalbeastCount];  // "glitchhog" .. "cobolacanth"
 
 // Roster row `rosterIdx` (clamped): for a walk over every wild, as opposed to the
 // pairs an area or tier fields.
@@ -32,18 +32,12 @@ constexpr int kWildTopTier = 3;
 
 // A TIER's pair (1..kWildTopTier, deeper clamps), rolled among kWildMalbeastVariants.
 // `variantRoll` is caller-owned (the shared Game LCG) so the pick is deterministic under a
-// fixed seed; 0 picks the first variant. What the Deepweb Dive fields, and what a named
-// pair falls back to when it names none.
+// fixed seed; 0 picks the first variant. What an area that names no pair fields.
 CombatEnemy wildMalbeast(int sectorTier, uint32_t variantRoll = 0);
 
 // An AREA's pair: the two wilds its row names (AreaDef::wilds), or its tier's pair when it
 // names none. This is what a walk in ladder area `areaIdx` meets.
 CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll = 0);
-
-// A named PAIR's wild: `pair` holds roster ids (AreaDef::wilds or
-// EndlessZoneDef::wilds), with `fallbackTier`'s pair standing in when it names none.
-CombatEnemy wildMalbeastOf(const char* const (&pair)[kWildMalbeastVariants], int fallbackTier,
-                           uint32_t variantRoll = 0);
 
 // Resolve a CombatEnemy::name (e.g. "GlitchHog", "Segfault Pup") to its roster index
 // by slugging (lowercase, non-alnum -> '_') and matching against kWildMalbeastIds.
@@ -51,7 +45,11 @@ CombatEnemy wildMalbeastOf(const char* const (&pair)[kWildMalbeastVariants], int
 // "Lethal" enemy), so only the WILD malbeast path ever sets a seen/defeated bit.
 int wildMalbeastIndex(const char* enemyName);
 
-// One of the zone's wild pair, unscaled: the row's own, or the top tier's.
-CombatEnemy endlessWild(const EndlessZoneDef& z, uint32_t variantRoll = 0);
+// How many of the zone's wilds a run at `depth` can meet: the rows of its table that far
+// down or shallower.
+int endlessWildsAt(const EndlessZoneDef& z, int depth);
+
+// One of those, evenly rolled and unscaled.
+CombatEnemy endlessWild(const EndlessZoneDef& z, int depth, uint32_t variantRoll = 0);
 
 } // namespace mal

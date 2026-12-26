@@ -38,6 +38,9 @@ struct Writer {
         for (int i = 0; i < 8; ++i) out.push_back(static_cast<uint8_t>(x >> (8 * i)));
     }
     template <class T> void i32(const T& v) { u32(static_cast<int32_t>(v)); }
+    // One half of a u32 whose two halves sit in different tails.
+    void low16(const uint32_t& v) { u16(v); }
+    void high16(const uint32_t& v) { u16(v >> 16); }
     // A 48-bit key (a BSSID): the low u32, then the next u16.
     void u48(const uint64_t& k) { u32(static_cast<uint32_t>(k)); u16(static_cast<uint16_t>(k >> 32)); }
     // A fixed character cell, written whole.
@@ -100,6 +103,8 @@ struct Reader {
     template <class T> void u32(T& v) { v = static_cast<T>(take32()); }
     template <class T> void u64(T& v) { v = static_cast<T>(take64()); }
     template <class T> void i32(T& v) { v = static_cast<T>(static_cast<int32_t>(take32())); }
+    void low16(uint32_t& v) { v = (v & 0xFFFF0000u) | take16(); }
+    void high16(uint32_t& v) { v = (v & 0xFFFFu) | static_cast<uint32_t>(take16()) << 16; }
     void u48(uint64_t& k) {
         k = take32();
         k |= static_cast<uint64_t>(take16()) << 32;
@@ -415,8 +420,8 @@ void codec(IO& io, D& d) {
     // v25: the 'Pedia reveal state. The u32 achievements mask is superseded by the v40
     // bitset; Game::applySave reads it only when that is absent.
     io.list(op.seenCreatures, idCell);
-    io.u16(op.malbeastSeen);
-    io.u16(op.malbeastDefeated);
+    io.low16(op.malbeastSeen);
+    io.low16(op.malbeastDefeated);
     io.u32(op.achievementsMask);
     // v26: the rack's level, XP, stat points and slot typing.
     io.rack(op.rack, [&](auto& p) {
@@ -593,6 +598,10 @@ void codec(IO& io, D& d) {
         io.i32(op.flagsTaken);
         io.i32(op.flagsDefended);
         io.i32(op.flagsHeld);
+    }
+    if (io.since(82)) {   // v25's malbeast masks, past the 16th roster row
+        io.high16(op.malbeastSeen);
+        io.high16(op.malbeastDefeated);
     }
 }
 

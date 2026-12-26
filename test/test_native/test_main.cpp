@@ -1562,6 +1562,7 @@ int g_failures = 0;
     RUN(test_pedia_first_brute_force_achievement)      \
     RUN(test_pedia_evolution_achievements_leave_the_sibling_locked) \
     RUN(test_every_area_fields_a_resolving_pair) \
+    RUN(test_endless_wilds_join_by_depth) \
     RUN(test_wild_bodies_are_the_frame_reshaped) \
     RUN(test_wild_body_climbs_through_an_area) \
     RUN(test_wild_body_spread_closes_through_an_area) \

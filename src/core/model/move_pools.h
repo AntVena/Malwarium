@@ -24,8 +24,8 @@ const std::vector<const char*>& areaGauntletMovePool(int area);
 // The whole area: every sub-area's pool and the gauntlet's, as one list.
 const std::vector<const char*>& areaMovePool(int area);
 // An endless zone (an index into kEndlessZones): every depth rung its kits climb through
-// and the deep pool past kDeepWebBossMoveDepth. A zone that starts at the deep pool carries
-// that smaller list.
+// and the deep pool past kDeepWebBossMoveDepth, plus its own wilds' signatures. A zone that
+// starts at the deep pool carries that smaller list.
 const std::vector<const char*>& endlessMovePool(int zone);
 
 } // namespace mal
