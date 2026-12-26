@@ -1,9 +1,9 @@
 # Malwarium: Maintenance Routine
 
 A recurring self-review pile. Start a session with **"let's do a maintenance run"**: pick the item
-below with the oldest "Last run" date, do it fully, then bump its date and commit. The date is the
-only breadcrumb this file keeps; what the run actually found goes in the commit, and anything left
-open becomes a row on `docs/MASTER_TODO.md`.
+below with the oldest "Last run" date (one marked *never* comes first), do it fully, then bump its
+date and commit. The date is the only breadcrumb this file keeps; what the run actually found goes
+in the commit, and anything left open becomes a row on `docs/MASTER_TODO.md`.
 
 **Philosophy:** docs describe **current state and open work**. `git log` is the changelog. The
 specific rule: cite **how/where**, never **when**. Leave out *when* something was decided: a date
@@ -124,6 +124,55 @@ leave it for now. Leaving it is often right, and the discussion is worth having 
 run to skip it, and the code around it will have changed by then. A smell that holds up will keep
 holding up. One that comes up run after run is telling you something.
 
+### The three code readers. Last run: 2026-12-25
+Take one section of the game at a time (a feature and the files it lives in), read it as each of
+the three, then break its rules on purpose. Tell the owner each one's read of the section in plain
+words. The reads are the reviewer's published ideas applied by whoever runs this, so they share
+that person's blind spots; *Failing halfway* and *The new player's play-through* below exist to
+catch some of those.
+
+- **John Ousterhout: is it simple to use?** Does a type hide more than it asks its callers to
+  know? Is there a step every caller has to remember (a save, a cleanup)? Move it inside the
+  action. Which code could go with nothing lost?
+- **Rich Hickey: are two ideas tangled into one?** Is one value standing for two facts? Does one
+  step undo two different things ("the old pet is gone" and "the player is gone")? Is something
+  stored that could be worked out?
+- **Michael Feathers: what would notice if this broke?** Which behaviour does no gate hold? Where
+  can a gate reach it without building the world first?
+
+**Break the rules on purpose.** List what the section promises, one rule per line of code that
+keeps it. In a copy of the tree, break one at a time, build, and run the native gates. Check first
+that the untouched copy passes, or every result is noise. Sort what nothing noticed:
+
+- **It matters to a player:** write the gate, then break the rule again and watch it go red.
+- **Breaking it changes nothing:** the line is dead or repeats another. Delete it, or leave it when
+  it guards against a damaged save or bad content. Never write a gate just to raise the count.
+- **Only a golden walk noticed:** the frame moved, but nothing says what rule was lost. Give it a
+  gate of its own if it matters.
+
+When a new gate fails on code nobody touched, find out which of the two is wrong before changing
+either.
+
+**Speed, memory or battery trouble gets a fourth reader, Mike Acton:** what data does this touch,
+how often, and what does the hardware really do with it? Call on him for a measured complaint.
+
+### Failing halfway. Last run: never
+What is left if this stops partway through? Look hardest wherever the game **waits**, because that
+is where power is lost: a line to choose, a death to acknowledge, a reveal, an open run.
+
+- **Pull the plug at every pause.** Load the game again from what the store holds at that moment.
+  Is the player's record whole? Is anything charged or paid twice? Does it come back to the same
+  choice, and can the pause be used to escape a loss?
+- **Refuse the write.** A full card, a store that says no, a heap too tight to save. Does the game
+  know it failed, try again, and avoid telling the player it worked?
+- **Cut the line.** A download, a duel, a capture or a scan that ends early. Does the screen report
+  what happened, or what was expected to?
+- **Break the undo.** Where a step clears one thing and then writes another, what is lost between
+  the two?
+
+`MemSaveStore` and `RefusingSaveStore` (`test_gates.h`) stand in for the flash. A screen added since
+the last run that waits for the player needs a gate that restarts on it.
+
 ### The design panel. Last run: 2026-12-24
 Three designers look at the same screens together, and only what survives all three is a change.
 One at a time they undo each other: the label one adds for clarity is the clutter the next removes.
@@ -156,6 +205,27 @@ focused name may be caught mid-scroll, and a scene may be a worst case nobody me
 **A settled argument becomes a rule in `assets/VISUAL_LANGUAGE.md`**, with the reason that settled
 it. A later panel may not reverse a written rule on taste: it brings the owner what has changed.
 Hold the fix with a gate where one can fail, and report the panel's reads in plain words.
+
+### The new player's play-through. Last run: never
+Every other look at the screens judges one still picture at a time. This one judges the game over
+time: play the first thirty minutes from a wiped save, knowing only what the device says. Use a
+board, or the browser demo; the demo has no radio.
+
+Write down as you go, before explaining any of it away:
+
+- the first moment you did not know what to do next, and what the screen was saying;
+- each press that did nothing, or did something you did not expect;
+- each wait that dragged, and each reward that went by too fast to enjoy;
+- anything explained before you needed it, or long after;
+- what you wanted to do next when the time was up. If the answer is nothing, that is the finding.
+
+**The best run is one you watch.** Hand it to somebody who has never seen it, say nothing, and
+write down where they stop. A session that cannot hold a board can only walk the screens in order
+and read them, which finds missing signposts and cannot judge pace or fun: say which kind of run it
+was, and leave the date alone unless somebody played.
+
+**With two boards to hand**, also play what one cannot show: a duel, a flag, an update installing,
+and the screen sleeping and waking.
 
 ### Design consistency pass. Last run: 2026-12-23
 Spot-check shipped screens against the system they're authored to (`assets/VISUAL_LANGUAGE.md`,
