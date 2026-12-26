@@ -71,7 +71,7 @@ void meetPeers(Session& session) {
 
 // The SHOP. "hub" buys the MERGE HUB first: the way to see the list with and without it.
 // "services" buys the two rows that RUN on their own, which is what puts the SERVICES head
-// slot on the list. "ask" adds AUTO DIVE GEAR, the three-way service, whose SET verbs are
+// slot on the list. "ask" adds the auto-gear pair, the three-way services, whose SET verbs are
 // the widest primary the hint line carries.
 void buyForShop(Session& session) {
     Game& game = session.game;
@@ -83,7 +83,8 @@ void buyForShop(Session& session) {
         game.liveOperator().bits = 999999;
         game.buyRigUpgrade(kRigRowAutoBackup);
         game.buyRigUpgrade(kRigRowDiskMaintenance);
-        if (session.on("ask")) game.buyRigUpgrade(kRigRowAutoDiveGear);
+        if (session.on("ask"))
+            for (const RigRow row : kAutoGearRows) game.buyRigUpgrade(row);
     }
 }
 // "board" opens the SERVICES list, and "info" one service's page: the third of the SHOP's

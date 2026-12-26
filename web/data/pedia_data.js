@@ -8631,16 +8631,16 @@ window.PEDIA_DATA = {
     {
       "key": "RIG_ALL",
       "name": "Full Rig",
-      "trigger": "Own at least one level of all 20 rig upgrades.",
+      "trigger": "Own at least one level of all 21 rig upgrades.",
       "icon": "assets/icons/ICON_ACH_RIG_ALL.png",
-      "goal": 20
+      "goal": 21
     },
     {
       "key": "RIG_MAXED",
       "name": "Maxed Out",
-      "trigger": "Buy all 524 capped rig upgrade levels there are.",
+      "trigger": "Buy all 525 capped rig upgrade levels there are.",
       "icon": "assets/icons/ICON_ACH_RIG_MAXED.png",
-      "goal": 524
+      "goal": 525
     },
     {
       "key": "NETS_10",

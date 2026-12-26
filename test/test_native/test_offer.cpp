@@ -371,3 +371,20 @@ void test_the_crawl_has_its_own_gear() {
     tapB(g);                                         // CRAWL NOW
     CHECK(g.exploreWalk().zone() == &kDarkWebCrawl && g.exploreWalk().streak == 16);
 }
+
+// Each zone's auto-gear service is bought on its own and gears its own zone alone.
+void test_auto_gear_is_bought_per_zone() {
+    for (const int owned : {kDeepWebZone, kDarkWebZone}) {
+        Game g = divingReadyGame();
+        for (const char* id : {"backdoor_bell", "proxy_spool"}) g.inventory().add(id, 1);
+        g.liveOperator().bits = kRigAutoDiveGearCost + kRigAutoCrawlGearCost;
+        g.buyRigUpgrade(kAutoGearRows[owned]);
+        const int other = owned == kDeepWebZone ? kDarkWebZone : kDeepWebZone;
+        CHECK(!g.operatorRecord().rig.serviceOwned(kAutoGearRows[other]));
+        g.enterEndlessZone(other);
+        CHECK(g.nav() == Game::Nav::GearPrep);
+        tapC(g);
+        g.enterEndlessZone(owned);
+        CHECK(g.exploreWalk().zone() == kEndlessZones[owned] && g.exploreWalk().streak == 16);
+    }
+}

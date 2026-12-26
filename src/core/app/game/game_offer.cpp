@@ -1,6 +1,7 @@
 #include "core/app/game.h"
 
 #include <cstdio>
+#include <iterator>
 
 #include "core/app/game_rig_shop.h"
 
@@ -16,6 +17,8 @@
 // cracking) is never offered here either.
 
 namespace mal {
+
+static_assert(std::size(kAutoGearRows) == kEndlessZoneCount);
 
 std::vector<const ItemDef*> Game::usableHeldItems() const {
     // Inventory order, so the rows are stable while a list is open and testable.
@@ -35,11 +38,13 @@ std::vector<const ItemDef*> Game::eggOfferItems() const {
 }
 
 void Game::enterEndlessZone(int zone) {
-    // AUTO DIVE GEAR at YES or NO answers the prep screen without showing it. ASK, and a rig
-    // without the row, get the screen, which is how a player meets the loadout at all.
+    // The zone's auto-gear service at YES or NO answers the prep screen without showing it.
+    // ASK, and a rig without the row, get the screen, which is how a player meets the loadout
+    // at all.
     if (!player_.op.world.zoneOpen(zone)) return;
-    if (player_.op.rig.serviceOwned(kRigRowAutoDiveGear) &&
-        player_.op.rig.serviceMode(kRigRowAutoDiveGear) != ServiceMode::Ask) {
+    const RigRow autoGear = kAutoGearRows[zone];
+    if (player_.op.rig.serviceOwned(autoGear) &&
+        player_.op.rig.serviceMode(autoGear) != ServiceMode::Ask) {
         startGeared(zone);
         return;
     }
@@ -47,10 +52,11 @@ void Game::enterEndlessZone(int zone) {
 }
 
 void Game::startGeared(int zone) {
-    // AUTO DIVE GEAR's position when owned: YES arms the best of each, NO arms nothing.
+    // The zone's auto-gear service when owned: YES arms the best of each, NO arms nothing.
     // At ASK, or unowned, the standing loadout is the answer the prep screen last gave.
-    if (player_.op.rig.serviceOwned(kRigRowAutoDiveGear)) {
-        switch (player_.op.rig.serviceMode(kRigRowAutoDiveGear)) {
+    const RigRow autoGear = kAutoGearRows[zone];
+    if (player_.op.rig.serviceOwned(autoGear)) {
+        switch (player_.op.rig.serviceMode(autoGear)) {
             case ServiceMode::On:
                 armGearItem(bestGearItem(zone, GearSlot::Start));
                 armGearItem(bestGearItem(zone, GearSlot::Device));

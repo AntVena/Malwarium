@@ -52,6 +52,7 @@ enum RigRow : int {
     kRigRowModStorage = 17,
     kRigRowLinkAggregator = 18,
     kRigRowAutoDiveGear = 19,
+    kRigRowAutoCrawlGear = 20,
 };
 
 // The SHOP list's head slot. SERVICES is not a purchase and so has no row in the
@@ -356,22 +357,35 @@ inline constexpr RigUpgradeDef kRigLinkAggregator{
     kLinkAggregatorCost, 0, RigEffectKind::None, 0, "BOUGHT AGGREGATOR",
     {{"REGEN 1% OF SPENT"}}};
 
-// --- Auto Dive Gear ----------------------------------------------------------
-// A three-way SERVICE (RigUpgradeDef::askable) over what happens to the held depth gear
-// when an endless run starts, a DeepWeb Dive's or a DarkWeb Crawl's. YES arms the deepest
-// start and the strongest device on its own (Game::startGeared); ASK opens the prep screen
-// and its standing loadout (game_offer.cpp), which is also what a rig without the row does;
-// NO starts with nothing armed and asks nothing. Priced with the backup pair.
+// --- Auto Dive Gear, Auto Crawl Gear -----------------------------------------
+// A three-way SERVICE (RigUpgradeDef::askable) for each endless zone, over what happens to
+// the held gear when a run there starts. YES arms the deepest start and the strongest device
+// on its own (Game::startGeared); ASK opens the prep screen and its standing loadout
+// (game_offer.cpp), which is also what a rig without the row does; NO starts with nothing
+// armed and asks nothing. Priced with the backup pair.
 inline constexpr int kRigAutoDiveGearCost = 8192;
 inline constexpr RigUpgradeDef kRigAutoDiveGear{
     kRigRowAutoDiveGear, "auto_dive_gear", "AUTO DIVE GEAR",
     1, RigCostCurve::kFixed, kRigAutoDiveGearCost, 0,
-    RigEffectKind::None, 0, "BOUGHT AUTO DIVE GEAR", {{"ARMS DIVE + CRAWL GEAR"}},
+    RigEffectKind::None, 0, "BOUGHT AUTO DIVE GEAR", {{"ARMS BELLS + MODULES"}},
     /*service=*/true,
-    "YES: every DeepWeb Dive and DarkWeb Crawl starts with your deepest bell or spool and "
-    "strongest device used for you. ASK: the prep screen's loadout chooses. NO: you go "
+    "YES: every DeepWeb Dive starts with your deepest bell and strongest Deep-Learning "
+    "device used for you. ASK: DIVE PREP's loadout chooses. NO: you dive "
     "with nothing armed. Spends the items either way it uses them.",
     /*askable=*/true};
+inline constexpr int kRigAutoCrawlGearCost = 8192;
+inline constexpr RigUpgradeDef kRigAutoCrawlGear{
+    kRigRowAutoCrawlGear, "auto_crawl_gear", "AUTO CRAWL GEAR",
+    1, RigCostCurve::kFixed, kRigAutoCrawlGearCost, 0,
+    RigEffectKind::None, 0, "BOUGHT AUTO CRAWL GEAR", {{"ARMS SPOOLS + HARNESS"}},
+    /*service=*/true,
+    "YES: every DarkWeb Crawl starts with your deepest spool and strongest harness "
+    "used for you. ASK: CRAWL PREP's loadout chooses. NO: you crawl "
+    "with nothing armed. Spends the items either way it uses them.",
+    /*askable=*/true};
+
+// The row that gears each endless zone, in kEndlessZones order.
+inline constexpr RigRow kAutoGearRows[] = {kRigRowAutoDiveGear, kRigRowAutoCrawlGear};
 
 // Every row, in RigRow order.
 inline constexpr RigUpgradeDef kRigUpgrades[] = {
@@ -395,6 +409,7 @@ inline constexpr RigUpgradeDef kRigUpgrades[] = {
     kRigModStorage,
     kRigLinkAggregator,
     kRigAutoDiveGear,
+    kRigAutoCrawlGear,
 };
 inline constexpr int kRigUpgradeCount =
     static_cast<int>(sizeof(kRigUpgrades) / sizeof(kRigUpgrades[0]));

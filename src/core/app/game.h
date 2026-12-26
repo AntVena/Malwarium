@@ -1525,8 +1525,8 @@ public:
     // Start a run of `zone` (kEndlessZones), if it is open: it takes over the gear the pet
     // armed for it, and starts at depth 0 with none.
     void startEndlessZone(int zone);
-    // EXPL's ENDLESS list picked `zone`: the prep screen first, or straight in where AUTO
-    // DIVE GEAR answers it.
+    // EXPL's ENDLESS list picked `zone`: the prep screen first, or straight in where the
+    // rig's auto-gear service answers it.
     void enterEndlessZone(int zone) override;
     void returnToExplore() override;                // event/fight → back to idle, mode continues
     void toggleAutoRestart(int zone) override;
@@ -2067,7 +2067,7 @@ private:
 
     // The prep screen (game_offer.cpp, game/gear_prep_screen.h): the standing loadout an
     // endless run arms as it starts (Operator::gear), and its AUTO-RESTART. A run started
-    // with no screen in front of it (AUTO DIVE GEAR at YES or NO, or a restart) is geared
+    // with no screen in front of it (its auto-gear service at YES or NO, or a restart) is geared
     // by startGeared.
     void openGearPrep(int zone);
     const ItemDef* gearPickItem(int zone, GearSlot s) const override {

@@ -1289,6 +1289,7 @@ void test_rig_price_list() {
         {kRigRowModStorage, 3, 512, 2048},
         {kRigRowLinkAggregator, 1, 131072, 131072},
         {kRigRowAutoDiveGear, 1, 8192, 8192},
+        {kRigRowAutoCrawlGear, 1, 8192, 8192},
     };
     for (const Price& p : prices) {
         RigAccount rig;
@@ -1306,7 +1307,7 @@ void test_rig_price_list() {
     CHECK(kRigUpgradeCount == static_cast<int>(std::size(prices)) + 1);
 }
 
-// The four services and their switches: which rows have one, what each position is called,
+// The five services and their switches: which rows have one, what each position is called,
 // and that moving one leaves the others where they were.
 void test_rig_service_switches() {
     RigAccount rig;
@@ -1315,9 +1316,10 @@ void test_rig_service_switches() {
         rig.level[i] = 1;
     }
     int rows[kRigUpgradeCount];
-    CHECK(rig.serviceRows(rows) == 4 && rig.servicesRunning() == 4);
+    CHECK(rig.serviceRows(rows) == 5 && rig.servicesRunning() == 5);
     CHECK(rows[0] == kRigRowAutoBackup && rows[1] == kRigRowContinuousBackup);
     CHECK(rows[2] == kRigRowDiskMaintenance && rows[3] == kRigRowAutoDiveGear);
+    CHECK(rows[4] == kRigRowAutoCrawlGear);
 
     // Every bit set, as a damaged save could have it: only a service has a switch to be off,
     // and only an askable one an ASK.
@@ -1338,7 +1340,7 @@ void test_rig_service_switches() {
     step(kRigRowAutoBackup, "OFF");
     step(kRigRowAutoDiveGear, "ASK");
     step(kRigRowAutoDiveGear, "NO");
-    CHECK(rig.servicesRunning() == 2);
+    CHECK(rig.servicesRunning() == 3);
     step(kRigRowAutoDiveGear, "YES");
     CHECK(std::string(rig.serviceWord(kRigRowAutoBackup)) == "OFF");
     step(kRigRowAutoBackup, "ON");
