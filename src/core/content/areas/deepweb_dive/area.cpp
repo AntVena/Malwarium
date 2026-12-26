@@ -127,15 +127,23 @@ const EndlessBody kBodies[] = {
     // noun, sheet, from depth, Health, speed, power%, DEF
     {"Drifter", "SPR_MALBEAST_STINGARRAY", 0, 64, 16, 100, 0},
     {"Ammonite", "SPR_MALBEAST_NULLTILUS", 0, 82, 12, 96, 14},
+    {"Phantom", "SPR_MALBEAST_PHANTOM", 0, 88, 11, 104, 0},
+    {"Lancer", "SPR_MALBEAST_LANCER", 3, 64, 15, 104, 0},
     {"Lurker", "SPR_MALBEAST_DANGLERFISH", 5, 76, 11, 112, 0},
+    {"Prowler", "SPR_MALBEAST_PROWLER", 8, 76, 15, 96, 0},
     {"Serpent", "SPR_MALBEAST_MEMORAY", 12, 94, 12, 96, 0},
+    {"Spineback", "SPR_MALBEAST_SPINEBACK", 16, 82, 10, 100, 21},
     {"Dreadclaw", "SPR_MALBEAST_CRONTACEAN", 20, 82, 10, 104, 14},
+    {"Grasper", "SPR_MALBEAST_GRASPER", 25, 88, 12, 100, 0},
     {"Behemoth", "SPR_MALBEAST_COBOLACANTH", 30, 106, 10, 96, 0},
+    {"Titan", "SPR_MALBEAST_TITAN", 40, 112, 9, 96, 0},
 };
 const char* const kWords[] = {"Socket", "Packet", "Legacy", "Binary", "Server", "Kernel"};
 const char* const kStrayIds[] = {
     "out_of_bounds", "null_deref", "dangling_pointer",
     "memory_leak", "cron_job", "legacy_code",
+    "hull_breach", "backpressure",
+    "crash_dive", "deep_freeze",
 };
 
 // The dive's WILD-win drop table. Same staple set every area's row carries, plus the

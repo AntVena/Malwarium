@@ -6661,6 +6661,54 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
     },
     {
+      "id": "hull_breach",
+      "name": "Hull Breach",
+      "kind": "ATK",
+      "power": 7,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Finds the seam and lets the water in - ignores 25% armor and takes 8% of what is left.",
+      "stats": "ATK 7 / PIERCE 25% / SIPHON DEF 8%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "backpressure",
+      "name": "Backpressure",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Everything sent down here pushes back up - +6% Power a hit up to 18%, and takes 4% of the target's max Health for the fight.",
+      "stats": "ATK 6 / POWER +6% / UP TO +18% / MAX HP 4%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "crash_dive",
+      "name": "Crash Dive",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Takes you down with it - takes 4% of the target's max Health for the fight, and next turn you find the bottom.",
+      "stats": "ATK 6 / MAX HP 4%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "deep_freeze",
+      "name": "Deep Freeze",
+      "kind": "ATK",
+      "power": 18,
+      "turns": 2,
+      "minStage": "Script",
+      "desc": "Everything slows down for 2 turns, then stops - takes 8% of the target's Power.",
+      "stats": "ATK 18 / CHANNEL 2 / SIPHON PWR 8%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
       "id": "persistence",
       "name": "Persistence",
       "kind": "ATK",
@@ -6731,6 +6779,54 @@ window.PEDIA_DATA = {
       "stats": "ATK 6 / SIPHON DEF 8%",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "skimmer",
+      "name": "Skimmer",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "A little off the top of every swipe - takes 4% of the target's Power, and +6% Power a hit up to 18%.",
+      "stats": "ATK 6 / POWER +6% / UP TO +18% / SIPHON PWR 4%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DRAIN.png"
+    },
+    {
+      "id": "data_broker",
+      "name": "Data Broker",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Puts everything you have up for sale - bleeds 2 a turn for 2 turns, and next turn somebody buys.",
+      "stats": "ATK 6 / DOT 2x2",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
+    },
+    {
+      "id": "audit_trail",
+      "name": "Audit Trail",
+      "kind": "ATK",
+      "power": 6,
+      "turns": 1,
+      "minStage": "Script",
+      "desc": "Every step you took is written down - +6% Power a hit up to 18%, and next turn it catches up.",
+      "stats": "ATK 6 / POWER +6% / UP TO +18%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
+    },
+    {
+      "id": "exit_scam",
+      "name": "Exit Scam",
+      "kind": "ATK",
+      "power": 18,
+      "turns": 2,
+      "minStage": "Script",
+      "desc": "Earns your trust for 2 turns, then leaves with everything - and the turn after that you notice what is missing.",
+      "stats": "ATK 18 / CHANNEL 2",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     },
     {
       "id": "instruction_swap",

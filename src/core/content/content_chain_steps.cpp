@@ -53,6 +53,18 @@ const MoveDef kChainSteps[] = {
     // Hidden Service's second half (hidden_service, content_moves.cpp's Crawl strays).
     {"no_exit", "No Exit", MoveDef::Kind::Attack, 14, 1,
      "Every turning led here.", Stage::Script},
+    // Crash Dive's second half (crash_dive, a Dive stray).
+    {"core_dump", "Core Dump", MoveDef::Kind::Attack, 14, 1,
+     "All of it, on the sea floor.", Stage::Script},
+    // Data Broker's second half (data_broker, a Crawl stray).
+    {"highest_bidder", "Highest Bidder", MoveDef::Kind::Attack, 14, 1,
+     "Sold, and they came to collect.", Stage::Script},
+    // Audit Trail's second half (audit_trail, a Crawl stray).
+    {"cornered", "Cornered", MoveDef::Kind::Attack, 14, 1,
+     "The trail ends where you are standing.", Stage::Script},
+    // Exit Scam's second half (exit_scam, a Crawl stray).
+    {"rug_pull", "Rug Pull", MoveDef::Kind::Attack, 14, 1,
+     "It was never your floor.", Stage::Script},
 
     // --- Generic: the two forks, neither of which winds up ----------------------
     // A fork bomb does not detonate, it EXHAUSTS, so the pair is the fork (which hangs

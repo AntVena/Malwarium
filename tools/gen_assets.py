@@ -150,6 +150,10 @@ FACING = {
     "SPR_MALBEAST_HIJACKAL": "Left",
     "SPR_MALBEAST_SCORPWNION": "Left",
     "SPR_MALBEAST_CENTIPEER": "Left",
+    "SPR_MALBEAST_LANCER": "Left",
+    "SPR_MALBEAST_PROWLER": "Left",
+    "SPR_MALBEAST_TITAN": "Left",
+    "SPR_MALBEAST_REAPER": "Left",
     # The bosses drawn side-on, for the same reason: a boss holds the right-hand seat too.
     "SPR_BOSS_TURING": "Left",
     "SPR_BOSS_SHARMAN": "Left",

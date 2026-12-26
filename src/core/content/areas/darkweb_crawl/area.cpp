@@ -49,15 +49,23 @@ const EndlessBody kBodies[] = {
     // noun, sheet, from depth, Health, speed, power%, DEF
     {"Skitterer", "SPR_MALBEAST_CACHEROACH", 0, 82, 13, 92, 14},
     {"Stinger", "SPR_MALBEAST_SCORPWNION", 0, 82, 10, 108, 7},
+    {"Flitter", "SPR_MALBEAST_FLITTER", 0, 64, 17, 96, 0},
+    {"Viper", "SPR_MALBEAST_VIPER", 2, 64, 14, 108, 0},
     {"Watcher", "SPR_MALBEAST_ESCROWL", 4, 70, 14, 104, 0},
+    {"Gazer", "SPR_MALBEAST_GAZER", 6, 76, 11, 112, 0},
     {"Stalker", "SPR_MALBEAST_HIJACKAL", 8, 70, 16, 96, 0},
+    {"Reaper", "SPR_MALBEAST_REAPER", 11, 76, 12, 108, 0},
     {"Crawler", "SPR_MALBEAST_CENTIPEER", 14, 94, 12, 96, 0},
+    {"Burrower", "SPR_MALBEAST_BURROWER", 17, 82, 11, 100, 14},
     {"Colossus", "SPR_MALBEAST_MINOTOR", 20, 100, 9, 104, 0},
+    {"Warden", "SPR_MALBEAST_WARDEN", 26, 94, 10, 104, 0},
 };
 const char* const kWords[] = {"Cipher", "Onion", "Proxy", "Relay", "Botnet", "Rogue"};
 const char* const kStrayIds[] = {
     "persistence", "sidejack", "dead_drop",
     "heap_spray", "peer_to_peer", "hidden_service",
+    "skimmer", "data_broker",
+    "audit_trail", "exit_scam",
 };
 
 // The terminal zone's shelf: the Lode's own rank-6 set, plus the Dive's hard-gated line

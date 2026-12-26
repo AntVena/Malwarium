@@ -194,6 +194,27 @@ const MoveDef kMoves[] = {
      Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/25, 0, 0, 0,
      /*stealPowerPct=*/0, /*stealDefensePct=*/0, /*stealSpeedPct=*/0,
      /*stealCurrentHpPct=*/0, /*stealMaxHpPct=*/4},
+    {"hull_breach", "Hull Breach", MoveDef::Kind::Attack, 7, 1,
+     "Finds the seam and lets the water in - ignores {pierce}% armor and takes {stealDef}% "
+     "of what is left.",
+     Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/25, 0, 0, 0,
+     /*stealPowerPct=*/0, /*stealDefensePct=*/8},
+    {"backpressure", "Backpressure", MoveDef::Kind::Attack, 6, 1,
+     "Everything sent down here pushes back up - +{stackPower}% Power a hit up to "
+     "{stackPowerCap}%, and takes {stealMaxHp}% of the target's max Health for the fight.",
+     Stage::Script, nullptr, /*stackPowerPct=*/6, /*stackPowerCap=*/18, 0, 0, 0, 0, 0, 0,
+     /*stealPowerPct=*/0, /*stealDefensePct=*/0, /*stealSpeedPct=*/0,
+     /*stealCurrentHpPct=*/0, /*stealMaxHpPct=*/4},
+    {"crash_dive", "Crash Dive", MoveDef::Kind::Attack, 6, 1,
+     "Takes you down with it - takes {stealMaxHp}% of the target's max Health for the "
+     "fight, and next turn you find the bottom.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /*stealMaxHpPct=*/4,
+     /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
+     /*chainNextId=*/"core_dump"},
+    {"deep_freeze", "Deep Freeze", MoveDef::Kind::Attack, 18, 2,
+     "Everything slows down for {turns} turns, then stops - takes {stealPower}% of the "
+     "target's Power.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, /*stealPowerPct=*/8},
     // The Darkweb Crawl's strays, worded for any body as the Dive's are. They leave out the
     // scramble the zone already lays over every fight. Hidden Service chains into no_exit
     // (content_chain_steps.cpp).
@@ -228,6 +249,30 @@ const MoveDef kMoves[] = {
      Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, 0, /*stealDefensePct=*/8, 0, 0, 0,
      /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
      /*chainNextId=*/"no_exit"},
+    {"skimmer", "Skimmer", MoveDef::Kind::Attack, 6, 1,
+     "A little off the top of every swipe - takes {stealPower}% of the target's Power, and "
+     "+{stackPower}% Power a hit up to {stackPowerCap}%.",
+     Stage::Script, nullptr, /*stackPowerPct=*/6, /*stackPowerCap=*/18, 0, 0, 0, 0, 0, 0,
+     /*stealPowerPct=*/4},
+    {"data_broker", "Data Broker", MoveDef::Kind::Attack, 6, 1,
+     "Puts everything you have up for sale - bleeds {dot} a turn for {dotTurns} turns, and "
+     "next turn somebody buys.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, /*dotDamage=*/2, /*dotTurns=*/2, 0, 0, 0, 0, 0,
+     /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
+     /*chainNextId=*/"highest_bidder"},
+    {"audit_trail", "Audit Trail", MoveDef::Kind::Attack, 6, 1,
+     "Every step you took is written down - +{stackPower}% Power a hit up to "
+     "{stackPowerCap}%, and next turn it catches up.",
+     Stage::Script, nullptr, /*stackPowerPct=*/6, /*stackPowerCap=*/18, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0,
+     /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
+     /*chainNextId=*/"cornered"},
+    {"exit_scam", "Exit Scam", MoveDef::Kind::Attack, 18, 2,
+     "Earns your trust for {turns} turns, then leaves with everything - and the turn after "
+     "that you notice what is missing.",
+     Stage::Script, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+     /*shieldPool=*/0, /*trapArm=*/0, 0, 0, 0, 0, /*replicaSpawnPct=*/0, 0, 0,
+     /*chainNextId=*/"rug_pull"},
 
     // --- Metamorphic LINE moves -------------------------------------------------
     // line = "metamorphic". None of these casts itself: each rolls a move out of the
