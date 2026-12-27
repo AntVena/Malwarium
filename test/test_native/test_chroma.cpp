@@ -215,8 +215,8 @@ void test_chroma_runs_on_real_time_with_the_clock_frozen() {
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
 }
 
-// A pass is worth kChromaPassMs off the incubation clock, banked on the way out, and
-// banked ONCE, however many times the verdict screen is pressed.
+// A pass is worth kChromaPassMs off the incubation clock, banked as the run
+// ends, and ONCE, however many times the verdict screen is pressed.
 void test_chroma_passes_pay_the_incubation_clock() {
     Game g = metaEgg();
     uint32_t t = 0;
@@ -227,11 +227,11 @@ void test_chroma_passes_pay_the_incubation_clock() {
     }
     const int passes = g.chroma().passes();
     CHECK(passes > 0);
-    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);   // nothing spent until it is banked
+    const uint32_t owed = static_cast<uint32_t>(passes) * kChromaPassMs;
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs - owed);
     tapC(g);                                        // C is disabled on the verdict
     CHECK(g.nav() == Game::Nav::Chroma);
     g.onButton(press(Button::B));
-    const uint32_t owed = static_cast<uint32_t>(passes) * kChromaPassMs;
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs - owed);
     // ...and the same passes cannot be sold twice.
     g.onButton(press(Button::B));
@@ -262,9 +262,9 @@ void test_chroma_clean_hatch_pops_the_egg_and_unlocks() {
     CHECK(g.chroma().clean() && g.chroma().passes() == kChromaRounds);
     CHECK(snd.count(Sound::Point) == kChromaRounds - 1);
     CHECK(snd.count(Sound::Clear) == 1 && snd.count(Sound::Crash) == 0);
-    CHECK(!g.hasAchievement(ach::kNeverSeen));   // nothing banked until B is taken
+    CHECK(g.hasAchievement(ach::kNeverSeen));   // banked with the verdict
+    CHECK(g.petRecord().inEggPhase());           // ...which is read before anything hatches
     g.onButton(press(Button::B));
-    CHECK(g.hasAchievement(ach::kNeverSeen));
     CHECK(g.petRecord().bootHatchRemainMs == 0);
     CHECK(!g.petRecord().inEggPhase());                      // hatched out of the run itself
     CHECK(g.nav() != Game::Nav::Chroma);

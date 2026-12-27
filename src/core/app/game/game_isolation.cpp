@@ -42,19 +42,15 @@ void Game::finishIsolation() {
                         kArcadeIsolationWinBytes);
         return;
     }
-    // Spend the run, banked so a second press can't pay twice (Isolation::bankDots).
-    const int owed = isolation_.bankDots();
-    if (owed > 0) {
-        accelerateEggHatch(static_cast<uint32_t>(owed) * kIsolationDotMs);
-    }
+    leaveHatchBoard();
+}
+
+void Game::settleIsolation() {
+    if (inArcadeRun()) return;
+    accelerateEggHatch(static_cast<uint32_t>(isolation_.dots()) * kIsolationDotMs);
     // WORM_WHISPERER asks for a CLEAN protocol, and this is the one place that exists:
     // the run that ate the entire clock, not the one that ran out of buffer first.
     if (isolation_.clean()) unlockAchievement(ach::kWormWhisperer);
-    if (player_.pet.bootHatchRemainMs == 0) {
-        completeHatch();   // nothing left to incubate: hatch here, not a tick later
-        return;
-    }
-    show(Nav::Idle);
     markSaveDirty();
 }
 

@@ -35,18 +35,15 @@ Reading read(const Fragger& f) {
 }
 
 Reading read(const Isolation& w) {
-    Isolation spare = w;   // what it owes the clock, read off a copy: asking spends it
-    Reading r{w.goal(), w.dots(), w.dot(), w.dir(), spare.bankDots(),
-              static_cast<int>(w.state())};
+    Reading r{w.goal(), w.dots(), w.dot(), w.dir(), static_cast<int>(w.state())};
     for (int i = 0; i < w.length(); ++i) r.push_back(w.segment(i));
     for (int c = 0; c < kIsolationCells; ++c) r.push_back(w.bodyAt(c));
     return r;
 }
 
 Reading read(const Chromatophore& c) {
-    Chromatophore spare = c;
     return {c.goal(), c.plate(), c.worn(), c.leaving(), c.wearPct(), c.sweepPct(), c.passes(),
-            c.round(), spare.bankPasses(), static_cast<int>(c.state())};
+            c.round(), static_cast<int>(c.state())};
 }
 
 Reading read(const DiskDecryption& d) {
@@ -89,12 +86,7 @@ void play(DiskDecryption& d, uint32_t n) {
     else d.lockIn();
 }
 
-// What a board still owes the hatch clock. Asking spends it, so asking again owes nothing.
-int bank(Isolation& w) { return w.bankDots(); }
-int bank(Chromatophore& c) { return c.bankPasses(); }
-template <typename Board> int bank(Board&) { return 0; }
-
-// Play a board out under one set of rules, bank it, and deal it again under another: it
+// Play a board out under one set of rules and deal it again under another: it
 // reads as a board that never saw the first run, then and through every press after.
 template <typename Board, typename Deal>
 void replaysClean(const char* name, Deal deal) {
@@ -107,8 +99,6 @@ void replaysClean(const char* name, Deal deal) {
             lcgAdvance(rng);
             play(used, rng >> 16);
         }
-        bank(used);
-        CHECK(bank(used) == 0);
 
         Board fresh;
         deal(used, seed + 100, /*first=*/false);

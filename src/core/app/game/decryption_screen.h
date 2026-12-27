@@ -17,6 +17,7 @@ class DecryptionHost : public BoardHost {
 public:
     virtual DiskDecryption& liveDecryption() = 0;
     virtual const DiskDecryption& decryption() const = 0;
+    virtual void settleDecryption() = 0;   // the run has ended: bank what it won
     virtual void finishDecryption() = 0;
 
 protected:

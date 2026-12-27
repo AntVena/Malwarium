@@ -13,13 +13,11 @@ void Game::fireEvolution() {
     if (!next) return;
     // The Trojan divert, rolled here because this runs once a boundary. The creature's row
     // is the gate, not its stage: a Phishlet diverts at Process and a Rootgrub at Script.
-    // An armed Ambig-USB makes it certain, and is spent whether or not there is anywhere to
-    // divert to.
-    const bool forced = player_.pet.armed.trojanDivert;
-    player_.pet.armed.trojanDivert = false;
+    // An armed Ambig-USB makes it certain. It stays armed until the pet has changed
+    // (completeEvolution), so power lost in the cinematic does not spend it for nothing.
     if (const CreatureDef* trojan = player_.pet.trojanDivert(registry_)) {
         const bool rolled = rollD100() < kTrojanDivertPct;
-        if (forced || rolled) next = trojan;
+        if (player_.pet.armed.trojanDivert || rolled) next = trojan;
     }
     evolve_.open(next);         // the pet keeps its OLD sprite through the cinematic
     show(Nav::ModalEvolve);
@@ -50,8 +48,10 @@ void Game::completeEvolution(const CreatureDef* to) {
         if (line && line->raisedAchievement) unlockAchievement(line->raisedAchievement);
     }
     player_.pet.settleSlots(registry_);
-    // The boundary spends whatever was steering it: the branch override and the soak. A
-    // hold is never in here, since a held pet reaches no boundary.
+    // The boundary spends whatever was steering it: the divert, whether or not there was
+    // anywhere to divert to, the branch override and the soak. A hold is never in here,
+    // since a held pet reaches no boundary.
+    player_.pet.armed.trojanDivert = false;
     player_.pet.usb.branch = BranchOverride::None;
     player_.pet.usb.soakFactor = 1;
     player_.pet.stageEnteredMs = nowMs_;

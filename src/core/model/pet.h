@@ -75,7 +75,7 @@ struct ZoneGear {
 // Effects armed on the pet for now, by items a player can use again.
 struct PetArmed {
     // Ambig-USB (save v28): guarantees the next Process->Script Trojan divert
-    // (fireEvolution), consumed there whether or not the pet has a divert target.
+    // (fireEvolution), and is spent when the pet changes, whether or not it had a target.
     bool trojanDivert = false;
     // Backup Drive (save v30): how long the death-save stays armed, on the
     // lifetimeUptimeMs() clock. A fight that spends it clears it early; using the item again

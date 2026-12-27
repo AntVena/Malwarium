@@ -95,7 +95,6 @@ class Chromatophore {
         windowStep_ = rules.windowStepMs;
         switching_ = rules.water == ChromaWater::Switching;
         passes_ = 0;
-        banked_ = 0;
         round_ = 0;
         state_ = State::Running;
         // The pet opens already wearing skin 0, settled. A run starts from a known
@@ -158,13 +157,6 @@ class Chromatophore {
     bool hidden() const { return worn_ == plate_ && wearMs_ >= kChromaSettleMs; }
 
     int passes() const { return passes_; }
-    // The passes not yet spent on the hatch clock, marked spent, so a second press on
-    // the result screen can't buy the same passes twice.
-    int bankPasses() {
-        const int owed = passes_ - banked_;
-        banked_ = passes_;
-        return owed;
-    }
     // Passes that would finish the run, or 0 for an endless one, so a caller printing a
     // "3 / 10" has to ask whether there is a denominator at all.
     int goal() const { return goal_; }
@@ -205,7 +197,6 @@ class Chromatophore {
     RunClock clock_;
     int goal_ = 1;
     int passes_ = 0;
-    int banked_ = 0;
     int round_ = 0;
     uint32_t window0_ = 0;      // the first round's window
     uint32_t windowStep_ = 0;   // ...and what each later round sheds off it

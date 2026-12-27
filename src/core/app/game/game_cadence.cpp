@@ -124,6 +124,7 @@ Game::Cadence Game::tickIsolationCrawl() {
     if (isolation_.clean()) playSound(Sound::Clear);
     else if (!isolation_.running()) playSound(Sound::Crash);
     else if (isolation_.dots() > ate) playSound(Sound::Point);
+    if (!isolation_.running()) settleIsolation();
     return c;
 }
 
@@ -141,6 +142,7 @@ Game::Cadence Game::tickChromaSweep() {
     if (chroma_.clean()) playSound(Sound::Clear);
     else if (!chroma_.running()) playSound(Sound::Crash);
     else if (chroma_.passes() > passed) playSound(Sound::Point);
+    if (!chroma_.running()) settleChroma();
     return c;
 }
 

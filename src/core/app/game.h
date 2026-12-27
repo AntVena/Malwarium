@@ -2332,6 +2332,7 @@ private:
 
     // Lockout lifecycle.
     void fireLockout();
+    void cashDecidedBoard();
     void settleCutRun();       // end the cabinet or MAINT run a Lockout is cutting into
     void expireLockout();
     void resolveLockout();
@@ -2354,7 +2355,9 @@ private:
     const CreatureDef* rollHatchProcess();
     // DISK DECRYPTION lifecycle (game_decryption.cpp): see inDecryption() above.
     void startDecryption(ArcadeDifficulty dial);
-    void finishDecryption() override;   // bank the crack against the clock (or the till) and leave
+    void settleDecryption() override;   // the board has stopped: bank a crack on the clock
+    void finishDecryption() override;   // leave, or to the till
+    void leaveHatchBoard();             // to the egg, or to what it hatched into
     DiskDecryption& liveDecryption() override { return decryption_; }
 
     // DECRYPTOGRAM lifecycle (game_cryptogram.cpp): see cryptogramRun() above.
@@ -2397,7 +2400,8 @@ private:
     // `goalDots` is how many bytes make a CLEAN run: the hatch prices it off whatever
     // is left of the incubation clock, the arcade off a flat target.
     void startIsolation(int goalDots);   // turn the worm loose in the buffer, open the screen
-    void finishIsolation() override;     // spend the bytes on the clock and leave
+    void settleIsolation();              // the board has stopped: spend the bytes on the clock
+    void finishIsolation() override;     // leave, or to the till
     Isolation& liveIsolation() override { return isolation_; }
 
     // CHROMATOPHORE lifecycle (game_chroma.cpp): see chroma() above. `windowMs` is
@@ -2405,7 +2409,8 @@ private:
     // and `switching` lets a round change the water mid-window, which only the hardest
     // cabinet setting turns on.
     void startChroma(int rounds, int windowMs, ChromaWater water);
-    void finishChroma() override;        // spend the passes on the clock and leave
+    void settleChroma();                 // the board has stopped: spend the passes on the clock
+    void finishChroma() override;        // leave, or to the till
     Chromatophore& liveChroma() override { return chroma_; }
 
     // The evolution boundary (game_evolve.cpp).

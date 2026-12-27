@@ -1008,6 +1008,11 @@ int g_failures = 0;
     RUN(test_a_held_list_never_tucks_away) \
     RUN(test_c_waits_only_on_lists) \
     RUN(test_cryptogram_holds_walk_both_ways) \
+    RUN(test_a_hatch_verdict_is_kept_from_the_moment_it_shows) \
+    RUN(test_a_cabinet_leaves_the_incubating_egg_alone) \
+    RUN(test_an_ambig_usb_is_not_lost_with_the_power) \
+    RUN(test_a_lockout_pays_a_cabinet_already_decided) \
+    RUN(test_the_plug_can_be_pulled_anywhere) \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
@@ -1519,7 +1524,7 @@ int g_failures = 0;
     RUN(test_stacker_no_block_lands_on_an_intruder) \
     RUN(test_stacker_intruders_never_share_a_cell) \
     RUN(test_decryption_rows_remember_what_was_guessed) \
-    RUN(test_every_game_saves_what_it_settled) \
+    RUN(test_every_paid_game_saves_what_it_settled) \
     RUN(test_the_payout_screen_shows_the_run_that_ended) \
     RUN(test_a_score_on_the_line_wins) \
     RUN(test_the_rules_page_holds_the_stacker) \

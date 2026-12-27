@@ -382,46 +382,19 @@ void test_arcade_high_score_tail_is_rollback_safe() {
     CHECK(older.op.bits == now.op.bits);
 }
 
-// What a finished game settled is asked onto the medium as it settles, whichever game it was
-// and whoever was paying for it.
-void test_every_game_saves_what_it_settled() {
-    // Lose, or run out, whatever board is up. True once it is parked on its verdict.
-    const auto playOut = [](Game& g, uint32_t& t) {
-        skipHatchBrief(g);
-        const Game::Nav board = g.nav();
-        for (int i = 0; i < 4000; ++i) {
-            const bool over = board == Game::Nav::Decryption  ? !g.decryption().running()
-                            : board == Game::Nav::Isolation   ? !g.isolation().running()
-                            : board == Game::Nav::Chroma      ? !g.chroma().running()
-                            : board == Game::Nav::Stacker     ? !g.stacker().running()
-                                                              : g.eggPickResolved();
-            if (over) return true;
-            if (board == Game::Nav::Decryption || board == Game::Nav::ModalEggPick)
-                g.onButton(press(Button::B));
-            g.tick(t += kFxAnimMs);
-        }
-        return false;
-    };
-    const auto settlesOwed = [&playOut](Game& g, const char* what) {
+// What a run on somebody's bill settled is asked onto the medium as it is paid. A hatch board
+// pays earlier, with its verdict (test_unplugged.cpp).
+void test_every_paid_game_saves_what_it_settled() {
+    const auto settlesOwed = [](Game& g, const char* what) {
         uint32_t t = 0;
-        CHECK(playOut(g, t));
+        for (int i = 0; i < 4000 && g.stacker().running(); ++i) g.tick(t += kFxAnimMs);
+        CHECK(!g.stacker().running());
         g.saveNow();
         CHECK(!g.saveSchedule().dirty());
         g.onButton(press(Button::B));
         if (!g.saveSchedule().dirty()) std::printf("  %s does not ask for a save\n", what);
         CHECK(g.saveSchedule().dirty());
     };
-    for (const EggLineDef* line : ContentRegistry::embedded().allEggLines()) {
-        MemSaveStore store;
-        Game g(StartMode::Hatched, "paypup", &store);
-        if (line->gatedBy) g.unlockAchievement(line->gatedBy);
-        g.resetToHatch();
-        while (g.inLineSelect() &&
-               g.availableEggLines()[g.lineSelectScreen().row()] != line)
-            g.onButton(press(Button::A));
-        if (g.inLineSelect()) g.onButton(press(Button::B));
-        settlesOwed(g, line->id);
-    }
     MemSaveStore arcade, maint;
     Game a(StartMode::Hatched, "paypup", &arcade);
     a.startArcadeRun(arcadeRowOf("stacker"), ArcadeDifficulty::Easy);

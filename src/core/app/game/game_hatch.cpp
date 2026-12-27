@@ -55,6 +55,7 @@ void Game::layEgg(const EggLineDef* line) {
     player_.pet = Pet::laid(line, MoveLoadout::startingForLine(registry_, line->id),
                             player_.op.petsRaised > 0 ? ModSlots{} : player_.pet.mods, nowMs_);
     installPet(registry_.creature(line->eggCreatureId));
+    player_.pet.settleSlots(registry_);
     // lifetime egg count; this pet's generation = its ordinal
     ++player_.op.petsRaised;
     player_.pet.generation = player_.op.petsRaised;
@@ -108,6 +109,13 @@ void Game::startHatchGame(const EggLineDef* line) {
         openGameBrief();
         gameBrief_.markIntro();
     }
+}
+
+// Every hatch board banks what it won the moment its verdict is up, so B only leaves: power
+// lost on the verdict keeps what the screen says was won.
+void Game::leaveHatchBoard() {
+    if (player_.pet.bootHatchRemainMs == 0) completeHatch();   // here, not a tick later
+    else show(Nav::Idle);
 }
 
 void Game::accelerateEggHatch(uint32_t ms) {

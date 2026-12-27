@@ -22,9 +22,20 @@ void Game::addCareMistakeShielded(int n) {
 
 // --- Lockout ---------------------------------------------------------------
 
-// A cabinet's run took nothing at the door, so it ends unscored. A MAINT run was paid for,
-// so it is settled with what it has: its roll, or its board as it stands.
+// The cabinet board up is already at its verdict: take it to the till, as B would. The
+// DECRYPTION and the DECRYPTOGRAM are not here, because a Lockout waits for both.
+void Game::cashDecidedBoard() {
+    if (nav_ == Nav::Stacker && !stacker_.running()) finishStacker();
+    else if (nav_ == Nav::Fragger && !fragger_.running()) finishFragger();
+    else if (nav_ == Nav::Isolation && !isolation_.running()) finishIsolation();
+    else if (nav_ == Nav::Chroma && !chroma_.running()) finishChroma();
+    else if (nav_ == Nav::ModalEggPick && eggPick_->resolved) eggPickCommit();
+}
+
+// A cabinet's run took nothing at the door, so one still in play ends unscored. A MAINT run
+// was paid for, so it is settled with what it has: its roll, or its board as it stands.
 void Game::settleCutRun() {
+    if (arcade_) cashDecidedBoard();
     arcade_.reset();
     if (maint_ && maint_->boardLive()) finishMaintBoard();
     else if (maint_ && !maint_->resolved) resolveMaint();

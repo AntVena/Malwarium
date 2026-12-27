@@ -82,20 +82,16 @@ void Game::finishChroma() {
                         kArcadeChromaWinPasses);
         return;
     }
-    // Spend the run, banked so a second press can't pay twice (Chromatophore::bankPasses).
-    const int owed = chroma_.bankPasses();
-    if (owed > 0) {
-        accelerateEggHatch(static_cast<uint32_t>(owed) * kChromaPassMs);
-    }
+    leaveHatchBoard();
+}
+
+void Game::settleChroma() {
+    if (inArcadeRun()) return;
+    accelerateEggHatch(static_cast<uint32_t>(chroma_.passes()) * kChromaPassMs);
     // NEVER_SEEN asks for the run that was never spotted, and this is the one place it
     // exists: a clean board, not one that merely earned a lot. The Worm's own clean-run
     // row (WORM_WHISPERER) is the same idea on the same seam.
     if (chroma_.clean()) unlockAchievement(ach::kNeverSeen);
-    if (player_.pet.bootHatchRemainMs == 0) {
-        completeHatch();   // nothing left to incubate: hatch here, not a tick later
-        return;
-    }
-    show(Nav::Idle);
     markSaveDirty();
 }
 

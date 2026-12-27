@@ -29,23 +29,25 @@ void Game::startDecryption(ArcadeDifficulty dial) {
     openBoard(Nav::Decryption);
 }
 
+void Game::settleDecryption() {
+    if (inArcadeRun() || !decryption_.cracked()) return;
+    // FIRST_BRUTE_FORCE fires only on this board, because it is named for breaking a
+    // key. A cracked run is the only thing that earns it.
+    unlockAchievement(ach::kFirstBruteForce);
+    // Halves what is left of the clock. The board is played when the egg is laid, so that
+    // is the whole incubation, and the prize stays correct if the game is ever offered
+    // later.
+    player_.pet.bootHatchRemainMs /= 2;
+    markSaveDirty();
+}
+
 void Game::finishDecryption() {
     if (inArcadeRun()) {
         finishArcadeRun(decryption_.cracked(), decryption_.score(),
                         DiskDecryption::maxScore());
         return;
     }
-    // FIRST_BRUTE_FORCE fires only on this board, because it is named for breaking a
-    // key. A cracked run is the only thing that earns it.
-    if (decryption_.cracked()) {
-        unlockAchievement(ach::kFirstBruteForce);
-        // Halves what is left of the clock. The board is played when the egg is laid,
-        // so that is the whole incubation, and the prize stays correct if the game is
-        // ever offered later.
-        if (player_.pet.bootHatchRemainMs > 0) player_.pet.bootHatchRemainMs /= 2;
-    }
-    show(Nav::Idle);
-    markSaveDirty();
+    leaveHatchBoard();
 }
 
 }  // namespace mal

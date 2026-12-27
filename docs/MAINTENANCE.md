@@ -156,7 +156,7 @@ either.
 **Speed, memory or battery trouble gets a fourth reader, Mike Acton:** what data does this touch,
 how often, and what does the hardware really do with it? Call on him for a measured complaint.
 
-### Failing halfway. Last run: never
+### Failing halfway. Last run: 2026-12-27
 What is left if this stops partway through? Look hardest wherever the game **waits**, because that
 is where power is lost: a line to choose, a death to acknowledge, a reveal, an open run.
 
@@ -171,7 +171,9 @@ is where power is lost: a line to choose, a death to acknowledge, a reveal, an o
   the two?
 
 `MemSaveStore` and `RefusingSaveStore` (`test_gates.h`) stand in for the flash. A screen added since
-the last run that waits for the player needs a gate that restarts on it.
+the last run that waits for the player needs a gate that restarts on it. `test_unplugged.cpp` holds
+those, with one that pulls the plug at random; what that one cannot see is a screen that says
+something is won before the game has banked it, so read each new verdict for that.
 
 ### The design panel. Last run: 2026-12-24
 Three designers look at the same screens together, and only what survives all three is a change.

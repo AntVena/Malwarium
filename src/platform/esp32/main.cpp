@@ -762,8 +762,15 @@ void serviceRadioAndUpdates() {
     if (restart.isSet() && !restart.pending(millis())) {
         // The restart is a reset, so land anything still inside the save debounce, up to
         // the last press: the save partition is what the new image boots onto
-        // (partitions_malwarium.csv).
-        game->saveNow();
+        // (partitions_malwarium.csv). The radio goes down first, because the memory an
+        // update holds is what gets a save turned away. A save turned away all the same is
+        // asked again, a second apart, before the restart goes on without it.
+        static int turnedAway = 0;
+        radio.standDown(millis());
+        if (!game->saveNow() && ++turnedAway < 5) {
+            restart = Deadline::in(millis(), 1000);
+            return;
+        }
         ESP.restart();
     }
 #endif

@@ -23,6 +23,7 @@ void DecryptionScreen::onButton(DecryptionHost& host, const ButtonEvent& ev) {
         if (run.cracked()) host.playSound(Sound::Clear);
         else if (!run.running()) host.playSound(Sound::Crash);
         else if (run.played() > rows) host.playSound(Sound::Probe);
+        if (!run.running()) host.settleDecryption();
     }
     else if (ev.button == Button::C) run.stepBack();
 }

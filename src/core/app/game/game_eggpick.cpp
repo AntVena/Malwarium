@@ -51,17 +51,18 @@ void Game::eggPickCommit() {
             finishArcadeRun(won, 0, 0);
             return;
         }
-        // The reveal has been read: bank the result and drop the player at idle with
-        // their egg. Winning halves what's left of the incubation clock; that IS the
-        // whole prize, since this line never opens the decrypt modal to grind down.
-        if (won) player_.pet.bootHatchRemainMs /= 2;
-        show(Nav::Idle);
-        markSaveDirty();
+        leaveHatchBoard();
         return;
     }
     eggPick_->commit();
     const EggPick& p = *eggPick_;
     playSound(!p.resolved ? Sound::Point : p.won ? Sound::Clear : Sound::Crash);
+    // Winning halves what's left of the incubation clock; that IS the whole prize, since
+    // this line never opens the decrypt modal to grind down.
+    if (p.won && !inArcadeRun()) {
+        player_.pet.bootHatchRemainMs /= 2;
+        markSaveDirty();
+    }
 }
 
 // --- Hatch reveal ----------------------------------------------------------

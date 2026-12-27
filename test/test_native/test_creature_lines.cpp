@@ -353,7 +353,8 @@ static void eggPickPlayPerfect(Game& g) {
     }
 }
 
-// A clean run halves what's left of the incubation clock; the reveal waits for B.
+// A clean run halves what's left of the incubation clock as the reveal goes up, and the
+// reveal waits for B.
 void test_eggpick_win_halves_incubation() {
     Game g = phishingEgg();
     CHECK(g.inEggPick());
@@ -362,8 +363,7 @@ void test_eggpick_win_halves_incubation() {
     eggPickPlayPerfect(g);
     CHECK(g.eggPickRound() == kEggPickRounds);
     CHECK(g.eggPickResolved() && g.eggPickWon());
-    // banked on the reveal's B, not before
-    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
+    CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs / 2);
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs / 2);
