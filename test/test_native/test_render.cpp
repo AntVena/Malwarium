@@ -243,7 +243,7 @@ void test_capture_badge_phases() {
     CHECK(!g.captureBadge(buf, sizeof buf));         // Disarmed -> no badge
     CHECK(buf[0] == '\0');
 
-    g.setAuditCaptureEnabled(true);                  // -> Armed
+    g.setAuditMode(AuditMode::ScanCapture);                  // -> Armed
     CHECK(g.captureBadge(buf, sizeof buf));
     CHECK(std::strncmp(buf, "ARM", 3) == 0);
 
@@ -271,7 +271,7 @@ static void renderIdleStatus(Framebuffer& fb, bool hungry, bool sd, bool hot) {
     Game g{StartMode::Hatched};
     if (hungry) g.model().setHunger(10);
     if (hot) {
-        g.setAuditCaptureEnabled(true);
+        g.setAuditMode(AuditMode::ScanCapture);
         const uint8_t bssid[6] = {0xde, 0xad, 0xbe, 0xef, 0x00, 0x01};
         g.registerHandshake(bssid);                  // -> Hot (badge "HOT ...")
     }

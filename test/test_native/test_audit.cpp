@@ -640,7 +640,7 @@ void test_audit_scan_toggle_persists() {
     {
         Game g(StartMode::Hatched, "paypup", &store);
         CHECK(!g.settingsRecord().netScan);          // default OFF (authorized-use opt-in)
-        g.setNetScanEnabled(true);
+        g.setAuditMode(AuditMode::Scan);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // flush the debounced write
     }
     {
@@ -962,7 +962,7 @@ void test_audit_capture_toggle_persists() {
     {
         Game g(StartMode::Hatched, "paypup", &store);
         CHECK(!g.captureEnabled());     // default OFF (authorized-use opt-in)
-        g.setAuditCaptureEnabled(true);
+        g.setAuditMode(AuditMode::ScanCapture);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // flush the debounced write
     }
     {
@@ -972,7 +972,7 @@ void test_audit_capture_toggle_persists() {
 }
 
 // The escalating AuditMode ties scan + capture into one ordered dial: capture can
-// never run without the discovery scan, whichever setter you go through.
+// never run without the discovery scan.
 void test_audit_mode_enforces_scan_dependency() {
     MemSaveStore store;
     Game g(StartMode::Hatched, "paypup", &store);
@@ -987,16 +987,55 @@ void test_audit_mode_enforces_scan_dependency() {
     g.setAuditMode(Game::AuditMode::Scan);
     CHECK(g.settingsRecord().netScan && !g.captureEnabled());
 
-    // Turning scan OFF via the low-level setter also disarms capture (invariant).
-    g.setAuditMode(Game::AuditMode::ScanCapture);
-    g.setNetScanEnabled(false);
+    // Straight from the top of the dial to the bottom takes both off at once.
+    g.setAuditMode(AuditMode::ScanCapture);
+    g.setAuditMode(AuditMode::Off);
     CHECK(!g.settingsRecord().netScan && !g.captureEnabled());
-    CHECK(g.auditMode() == Game::AuditMode::Off);
+}
 
-    // Enabling capture via the low-level setter pulls scan up to match.
-    g.setAuditCaptureEnabled(true);
-    CHECK(g.settingsRecord().netScan && g.captureEnabled());
-    CHECK(g.auditMode() == Game::AuditMode::ScanCapture);
+// Each notch of the dial is an opt-in, so it is written without waiting for the next autosave.
+void test_audit_mode_is_saved_soon() {
+    for (const AuditMode from : {AuditMode::Off, AuditMode::Scan, AuditMode::ScanCapture}) {
+        MemSaveStore store;
+        Game g(StartMode::Hatched, "paypup", &store);
+        g.setAuditMode(from);
+        g.tick(1000);
+        g.tick(1000 + kSaveAutosaveMs);
+        CHECK(!g.saveSchedule().dirty());
+        g.setAuditMode(from);
+        CHECK(!g.saveSchedule().dirty());            // the notch it is on
+        for (const AuditMode to : {AuditMode::Off, AuditMode::Scan, AuditMode::ScanCapture}) {
+            if (to == from) continue;
+            Game h(StartMode::Hatched, "paypup", &store);
+            h.tick(1000);
+            h.tick(1000 + kSaveAutosaveMs);
+            h.setAuditMode(to);
+            CHECK(h.auditMode() == to && h.saveSchedule().dirty());
+        }
+    }
+}
+
+// A network that crosses no rank pays no rank's Bits and announces none.
+void test_a_network_between_ranks_pays_no_rank() {
+    Game g{StartMode::Hatched};
+    g.liveOperator().networksSeen = kHackerRankXpPerRank / kHackerRankXpPerNetwork;
+    g.liveOperator().hackerRank = 1;
+    const uint8_t mac[6] = {0x10, 0, 0, 0, 0, 1};
+    queueAndReachWifiEvent(g, mac, "R");
+    CHECK(g.operatorRecord().hackerRank == 1);
+    resolveWifiEventToIdle(g);
+    CHECK(std::strstr(g.exploreWalk().flavor, "RANK") == nullptr);
+}
+
+// A handshake's cache comes in each rarity as often as tunables.h says.
+void test_handshake_cache_rarities_pay_their_odds() {
+    int uncommon = 0, rare = 0;
+    for (int roll = 0; roll < 100; ++roll) {
+        const std::string id = rollHandshakeCaptureCacheId(roll);
+        uncommon += id == "sealed_cache_uncommon";
+        rare += id == "sealed_cache_rare";
+    }
+    CHECK(uncommon == kHandshakeCaptureCacheUncommonPct && rare == kHandshakeCaptureCacheRarePct);
 }
 
 // A legacy save from before the single control could hold capture-ON with
@@ -1247,7 +1286,7 @@ void test_audit_ledgers_persist_no_recredit() {
     uint8_t shake[6] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x22};
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        g.setAuditCaptureEnabled(true);
+        g.setAuditMode(AuditMode::ScanCapture);
         CHECK(g.registerHandshake(shake));
         g.tick(kAuditHotBroadcastMs + 1);         // the flag banks (LinkPlay)
         CHECK(g.operatorRecord().cant.handshakesSeen == 1);

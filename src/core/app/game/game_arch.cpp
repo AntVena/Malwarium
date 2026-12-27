@@ -13,7 +13,6 @@
 #include <cstring>
 
 #include "core/ui/arch_screen.h"   // ArchSaleSheet
-#include "core/ui/carousel.h"
 
 namespace mal {
 
@@ -31,8 +30,7 @@ void Game::archReturnFromLineSelect() {
     // Back out of line-select into ARCH. Only ever offered with something on the rack,
     // so the player always has a pet to deploy from here, which is what keeps this from
     // being a way to end up with no pet at all.
-    for (int i = 0; i < kCarouselSlots; ++i)
-        if (carouselSlots()[i].id == SubmenuId::Arch) { summonCursor(i); break; }
+    summonCursor(carouselSlotOf(SubmenuId::Arch));
     enterSubmenu();
 }
 

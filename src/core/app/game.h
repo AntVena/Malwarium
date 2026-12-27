@@ -280,27 +280,10 @@ public:
                    ? kBandwidthRegenMinutesFloor
                    : kBandwidthRegenMinutesPerPoint - bonus;
     }
-    // Has this pet had its permanent regen upgrade? The STAT BUFFS page's own question,
-    // and the reason a second Tiramisudo is a top-up rather than a second upgrade.
-    bool bandwidthRegenUpgraded() const { return player_.pet.upgrades.bandwidthRegenMin > 0; }
     // The Link Aggregator, the one-time unlock that makes a regen tick
-    // pay a PERCENTAGE of the hole instead of a flat point (bandwidthRegenAmount).
+    // pay a PERCENTAGE of the hole instead of a flat point (BandwidthPool::tickAmount).
     bool linkAggregatorUnlocked() const {
         return player_.op.rig.level[kRigRowLinkAggregator] > 0;
-    }
-    // How much ONE regen tick restores: the amount half of regen, where
-    // bandwidthRegenMinutes() is the interval half. Flat +1 by default; with the
-    // Link Aggregator owned, kLinkAggregatorPct% of what is currently SPENT
-    // (bandwidthMax() - bandwidth()), never below that same +1. A small pool
-    // regenerates at the base rate, and a deep one refills in proportion to how far
-    // down it is. The amount is recomputed every tick, so the refill slows as the
-    // pool fills.
-    //
-    // Bandwidth is whole points, so the slice ROUNDS UP: a 150-point hole pays 2, and
-    // the +1 floor is then only ever reached by a hole small enough to deserve it.
-    int bandwidthRegenAmount() const {
-        return BandwidthPool::tickAmount(bandwidthMax() - bandwidth_.level(),
-                                         linkAggregatorUnlocked(), kLinkAggregatorPct);
     }
     // ...and those plus the two arming gates, as the one value anything asking "has this
     // pet already taken that row's once-per-life grant" needs (lifetimeGrantSpent,
@@ -338,11 +321,6 @@ public:
     // carousel slot accessible (game_merge.cpp). Doesn't grant any recipe by
     // itself; each recipe is won off a Decryptogram (recipeOwned).
     bool mergeHubUnlocked() const override { return player_.op.rig.level[kRigRowMergeHub] > 0; }
-    // g/h (Rig Shop): one-time unlocks gating the auto-arm hooks in
-    // Game::autoArmBackupShield. Auto Backup fires at explore-start
-    // (startExplore/startEndlessZone), Continuous Auto-Backup at every resolved
-    // explore event (returnToExplore).
-    bool autoBackupUnlocked() const { return player_.op.rig.level[kRigRowAutoBackup] > 0; }
 
     // --- SERVICES: the owned rows that run on their own, and their switches ---------
     // RigAccount (core/app/operator.h) answers which are owned, running and at ASK.
@@ -440,12 +418,6 @@ public:
     const char* walkSectorName() const override;
     // What the walk badge's right field is reporting.
     ExploreBadgeMode exploreBadgeMode() const;
-    // is hands-off auto-explore paused because the pet is too fragmented
-    // (battle fatigue climbed frag into the danger band)? The mode stays armed; a
-    // defrag drops frag back below the gate and stepping resumes.
-    bool exploreAutoPausedByFatigue() const {
-        return walk_.active && player_.pet.model.fragmentation() >= kBattleFatigueAutoPauseFrag;
-    }
     // What the STORY reader hands back to when a sitting ends (core/model/story_run.h).
     using StoryThen = mal::StoryThen;
     // The ROCK THE DOCK bracket in play (core/model/tourney_run.h), verdict included, or null.
@@ -481,9 +453,9 @@ public:
     // with one this pet can still eat. Anywhere else the once-per-pet cookie would be
     // spent on an error the pet can live with, so nothing offers it.
     bool yubiWouldSave() const { return failingLeftMs() >= 0 && yubiReady(); }
-    void feedYubiToSave();
     // Feed it, through the real Use path (gate, effects, the feeding modal), from the
-    // FAILING banner's B or the Lockout's feed row. False if it would not save the pet.
+    // FAILING banner's B or the Lockout's feed row. Both ask yubiWouldSave first.
+    void feedYubiToSave();
     std::vector<ProseRow> tipCardRows() const;
     // CFG > DEVICE > TIPS: the cards this device has shown, in a fixed order, to read
     // again (game_onboard.cpp). A card not yet shown is not listed, so the list never
@@ -734,10 +706,6 @@ public:
     // CAPTURE opt-in is untouched and stays strictly explicit. The RadioArbiter still decides who
     // actually owns the radio, so a live AP or capture owner continues to stand this down.
     bool radioScanWanted() const { return settings_.netScan || netPickerOpen(); }
-    // The AUDIT row's switch (Settings::netScan), the baseline radioScanWanted() reads.
-    // registerNetwork() is how a heard AP feeds back in from the device tier's
-    // WiFi.scanNetworks().
-    void setNetScanEnabled(bool on);
 
     // Pet-to-pet LINK (game_link.cpp, core/net/peer_link.h). Runtime opt-in,
     // persisted (save v37), default OFF, and separate from the audit scan: that
@@ -896,7 +864,7 @@ public:
     // What this device broadcasts about itself: filled from the live pet/crew/tag.
     // The device tier encodes it (encodePeerHello) and beacons it; nothing here
     // touches the radio.
-    void buildPeerHello(PeerHello* out) const;
+    PeerHello peerHello() const;
 
     // Note a HELLO frame heard from `mac`. Decodes and validates it (a malformed or
     // foreign frame is dropped), refreshes the in-range snapshot, and (only on the
@@ -939,11 +907,9 @@ public:
     // airwaves().capture()'s armed()/broadcasting() to drive the radio and calls
     // its noteHandshake() when its sniffer sees a real 4-way handshake.
     bool captureEnabled() const override { return air_.capture().enabled(); }
-    void setAuditCaptureEnabled(bool on);
 
-    // The audit dial (core/net/audit_capture.h), derived from the two persisted opt-ins;
-    // setAuditMode() sets them consistently, and the low-level setters above enforce the
-    // same invariant on their own.
+    // The audit dial (core/net/audit_capture.h), read off the two persisted opt-ins and the
+    // only way to move either.
     using AuditMode = mal::AuditMode;
     AuditMode auditMode() const override {
         return air_.capture().enabled() ? AuditMode::ScanCapture
@@ -1006,16 +972,6 @@ public:
     // gates that drive those cadences, so a screen that animates faster than the heartbeat
     // is covered by construction, with no separate list to keep in sync.
     bool highFrameRate() const { return fastCadenceActive_; }
-    // True while the UPDATES screen is showing: its row list, the install confirm,
-    // or a job's progress. The screen is a WAIT: a check associates and fetches on
-    // the network's clock, and the verdict it leaves behind is the whole reason the
-    // operator opened it. On the standard 5s budget the menu collapses out from under
-    // a running job, or throws the answer away seconds after it lands, so this takes
-    // the long hands-off budget (kRadioScreenDefocusMs) instead.
-    //
-    // Kept out of radioScreenOpen(), which also arms a radio: only a job the
-    // operator started puts this device on a network (netConnectWanted).
-    bool updateScreenOpen() const { return cfgPageUp(CfgScreen::Update); }
     // Whether CFG's page `p` is the screen that is up. The CFG slot must be the one
     // entered: CfgMenu keeps the page it last showed after the slot is left.
     bool cfgPageUp(CfgScreen p) const {
@@ -1079,12 +1035,10 @@ public:
     // Every line's minigame is played when the egg is laid, so this last stretch is
     // common to all of them, and the chord cracks the shell here so the player sees the
     // 8-frame hatch.
+    // The idle prompt advertises it with the flashing Exploit pip; B and the chord act on it.
     bool hatchRevealReady() const {
         return player_.pet.inEggPhase() && player_.pet.bootHatchRemainMs <= kHatchRevealMs;
     }
-    // "The egg can be cracked open now": what the idle prompt advertises with the
-    // flashing Exploit pip, and what the chord acts on.
-    bool eggCrackable() const { return hatchRevealReady(); }
     int hatchRevealFrame() const { return hatchReveal_.frame(*this); }   // (tests)
     // Shaves `ms` off the incubation clock (floors at 0); a no-op outside the egg
     // phase. Walk/network steps use this to advance a laid egg, and it's also the
@@ -1306,8 +1260,8 @@ public:
     // The rows earned but not yet announced, by wire: what the next banner speaks for.
     WireSet<kAchievementWireCap> achUnannounced() const;
     // A creature FACED IN COMBAT but never raised. Seeing is a fight, not a
-    // glimpse: nothing a menu, hint or cinematic shows counts. Today the only
-    // combatant resolved from a real species is a duel opponent (startPvpBattle):
+    // glimpse: nothing a menu, hint or cinematic shows counts. The
+    // combatants resolved from a real species are a duel opponent and an arena rival:
     // wild malbeasts, sub/area bosses and Sim dummies are name-only CombatEnemy
     // specs from pools disjoint from the roster, and the wild half has its own
     // roster-keyed sets (OperatorReveals::malbeastsSeen) written on this same fight rule.
@@ -1381,13 +1335,13 @@ public:
     Fragger& fragger() { return fragger_; }
     const Fragger& fragger() const override { return fragger_; }
 
-    // Is the Backup Drive death-save currently armed (used and not yet spent in a
-    // fight, nor lapsed)?
-    // Read by the STAT BUFFS page and the idle-habitat buff badge (game_render.cpp).
     // FRESH PATCH (grantPatchBuff), on the same awake-time clock as the Backup Drive.
     bool patchBuffArmed() const {
         return player_.pet.armed.patchBuff.pending(lifetimeUptimeMs());
     }
+    // Is the Backup Drive death-save currently armed (used and not yet spent in a
+    // fight, nor lapsed)?
+    // Read by the STAT BUFFS page and the idle-habitat buff badge (game_render.cpp).
     bool backupShieldArmed() const {
         return player_.pet.armed.backupShield.pending(lifetimeUptimeMs());
     }
@@ -1669,7 +1623,6 @@ private:
     void openBoard(Nav board);
     void summonCursor(int slot);
     void enterSubmenu();
-    void dropCursor();
     SubmenuId enteredId() const;                   // the slot table's id for cursor_
     // Whether a pet-face carousel slot is inert, for either reason a slot can be: a
     // Boot-Sector egg (GAMES/EXPL/MAINT/MODS have nothing to act on; STAT and ITEMS
@@ -2099,8 +2052,8 @@ private:
     // from Idle/Cursor (dropping any cursor + hacker sub-state). The hacker carousel is
     // navigated with the SHARED Nav::Cursor cycling (8 slots, same as pet-side); B enters
     // a hacker slot's L2 (enterHackerSubmenu); onHackerSubmenu drives the entered slot.
-    // Only PROFILE + SHOP are live; the rest render the inaccessible marker and
-    // B is inert on them (hackerSlotAccessible).
+    // A slot not yet usable renders the inaccessible marker, and B is inert on it
+    // (hackerSlotAccessible).
     void toggleFace();
     HackerSlotId enteredHackerId() const;          // hacker slot under the cursor (L2 subject)
     bool hackerSlotAccessible(int slot) const override;   // false = inaccessible (B inert)
@@ -2589,7 +2542,6 @@ private:
 
     LinkScreen link_;   // the LINK slot's cursor (game/link_screen.h)
 
-    // --- ROCK THE DOCK (game_tourney.cpp) -----------------------------------
     // Open the bracket screen off the EXPL row: draws a fresh bracket when no run is
     // in play, else resumes the one that is.
     void openTourney() override;

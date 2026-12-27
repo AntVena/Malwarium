@@ -686,7 +686,7 @@ void test_peers_screen_raises_link_without_touching_config() {
     CHECK(!g.linkWanted());                               // config-dictated mode restored
 
     // The reverse, too: arming the audit scan must never start announcing.
-    g.setNetScanEnabled(true);
+    g.setAuditMode(AuditMode::Scan);
     CHECK(g.radioScanWanted());
     CHECK(!g.linkWanted());
 }
@@ -778,7 +778,7 @@ void test_peers_rows_say_what_is_known() {
 void test_link_lists_are_blocked_by_the_ap_alone() {
     const auto frame = [](HackerSlotId slot, bool capture, bool ap) {
         Game g{StartMode::Hatched};
-        g.setAuditCaptureEnabled(capture);
+        g.setAuditMode(capture ? AuditMode::ScanCapture : AuditMode::Off);
         g.setApEnabled(ap);
         while (g.nav() != Game::Nav::Idle) tapC(g);
         g.onButton({Button::A, true, true});              // A+C -> hacker face
@@ -820,7 +820,7 @@ void test_crew_screen_raises_scan_without_touching_config() {
     CHECK(!g.radioScanWanted());                          // config-dictated mode restored
 
     // With AUDIT already on, the screen changes nothing: it only ever raises.
-    g.setNetScanEnabled(true);
+    g.setAuditMode(AuditMode::Scan);
     CHECK(g.radioScanWanted());
     g.onButton(press(Button::B));
     CHECK(g.radioScanWanted() && g.settingsRecord().netScan);

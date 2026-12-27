@@ -18,7 +18,7 @@ void test_hatch_lays_egg_at_idle() {
     CHECK(g.pet()->stage == Stage::BootSector);
     CHECK(g.petRecord().inEggPhase());
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
-    CHECK(!g.eggCrackable());                 // nowhere near the reveal window yet
+    CHECK(!g.hatchRevealReady());                 // nowhere near the reveal window yet
     CHECK(g.petRecord().generation == 1);               // the egg is laid = generation 1
 }
 
@@ -301,11 +301,11 @@ void test_egg_exploit_chord_hatches() {
     pickFirstEggLine(g);
     uint32_t t = 0;
     g.tick(t += 1000);
-    CHECK(!g.eggCrackable());
+    CHECK(!g.hatchRevealReady());
     g.onButton(chordAC());                        // too early: the chord is inert
     CHECK(g.nav() == Game::Nav::Idle);
     g.tick(t += g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
-    CHECK(g.eggCrackable());
+    CHECK(g.hatchRevealReady());
     // Mirror hardware: A summons the cursor, then C completes the chord.
     g.onButton(press(Button::A));
     g.onButton(chordAC());
@@ -321,13 +321,13 @@ void test_egg_chord_cracks_only_from_home() {
     uint32_t t = 0;
     g.tick(t += 1000);
     g.tick(t += g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
-    CHECK(g.eggCrackable());
+    CHECK(g.hatchRevealReady());
     enterSlot(g, SubmenuId::Stat);
     g.onButton(lift(Button::A));
     CHECK(g.nav() == Game::Nav::Submenu);
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::Submenu);
-    CHECK(g.eggCrackable());
+    CHECK(g.hatchRevealReady());
     for (int i = 0; i < 4 && g.nav() != Game::Nav::Idle && g.nav() != Game::Nav::Cursor; ++i)
         tapC(g);
     CHECK(g.nav() == Game::Nav::Idle || g.nav() == Game::Nav::Cursor);

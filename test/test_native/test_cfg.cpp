@@ -175,7 +175,7 @@ void test_idle_timer_reads_the_screen_that_is_up_not_the_last_cfg_page() {
         g.onButton(lift(Button::B));
         CHECK(g.nav() == Game::Nav::Detail);
         CHECK(g.cfgScreen() == page);                         // CFG still remembers it
-        CHECK(!g.updateScreenOpen() && !g.qrScreenActive());
+        CHECK(!g.cfgPageUp(CfgScreen::Update) && !g.qrScreenActive());
         uint32_t t = 0;
         for (uint32_t ms = 0; ms <= kAutoDefocusMs + kHeartbeatMs; ms += kHeartbeatMs)
             g.tick(t += kHeartbeatMs);
@@ -251,7 +251,7 @@ void test_cfg_group_back_resumes_row() {
 void test_cfg_radio_reports_owner() {
     Game g{StartMode::Hatched};
     CHECK(g.deviceStatus().radioOwner() == RadioOwner::None);    // host: nothing owns the radio
-    g.setNetScanEnabled(true);
+    g.setAuditMode(AuditMode::Scan);
     g.setApEnabled(true);                          // both consents on...
     g.setRadioOwner(RadioOwner::Ap);               // ...the arbiter granted ONE
     CHECK(std::string(radioOwnerName(g.deviceStatus().radioOwner())) == "PEDIA AP");
@@ -369,7 +369,7 @@ void test_cfg_factory_reset_scopes_differ() {
     auto seedProgress = [](Game& g) {
         g.unlockTitle(0);                     // a Title (auto-equips)
         g.markCreatureSeen("berserkernel");     // a 'Pedia reveal
-        g.setNetScanEnabled(true);
+        g.setAuditMode(AuditMode::Scan);
         g.setApEnabled(true);                      // two radio consents
         // ...and the player-level state a pet reset once restarted: the tag, the wallet
         // and a pet on the ARCH rack.

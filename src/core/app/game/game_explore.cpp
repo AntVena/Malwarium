@@ -55,7 +55,6 @@ void Game::startEndlessZone(int zone) {
 }
 
 void Game::exploreBadgeLabel(char* out, size_t n) const {
-    if (!out || n == 0) return;
     if (const EndlessZoneDef* z = walk_.zone()) {
         std::snprintf(out, n, "%s", z->badge);
         return;

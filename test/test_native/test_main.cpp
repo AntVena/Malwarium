@@ -207,6 +207,7 @@ int g_failures = 0;
     RUN(test_cfg_sound_and_volume_persist) \
     RUN(test_sound_table_is_indexed) \
     RUN(test_sound_mode_filters_tiers) \
+    RUN(test_sound_each_button_has_its_tone) \
     RUN(test_sound_lockout_alert_and_reminder) \
     RUN(test_sound_failing_alert_repeats_then_pet_lost) \
     RUN(test_sound_evolution_jingle) \
@@ -825,6 +826,16 @@ int g_failures = 0;
     RUN(test_the_death_screen_is_final) \
     RUN(test_a_new_egg_ends_every_run) \
     RUN(test_cracking_early_ends_the_egg_clock) \
+    RUN(test_screens_pickers_and_notices_put_themselves_away) \
+    RUN(test_screens_that_are_read_wait) \
+    RUN(test_screens_an_unwatched_shop_stays_open) \
+    RUN(test_screens_hatch_boards_keep_the_device) \
+    RUN(test_screens_the_hatch_plays_through) \
+    RUN(test_screens_each_walk_screen_starts_its_own_hold) \
+    RUN(test_screens_a_meal_dissolves_smoothly) \
+    RUN(test_screens_a_board_never_opens_paused) \
+    RUN(test_screens_mods_opens_on_its_hub) \
+    RUN(test_screens_a_lockout_interrupts_every_cabinet) \
     RUN(test_an_egg_rests) \
     RUN(test_a_gesture_waits_for_the_habitat) \
     RUN(test_meals_and_processes_hold_their_screen) \
@@ -863,6 +874,7 @@ int g_failures = 0;
     RUN(test_a_finished_sweep_is_not_asked_for_again) \
     RUN(test_flag_fight_ends_with_its_pet) \
     RUN(test_flag_alert_lands_on_its_holder) \
+    RUN(test_flag_alert_leaves_other_chords_alone) \
     RUN(test_flag_settles_when_its_fight_is_taken) \
     RUN(test_flag_fight_in_waiting_outlasts_a_goodbye) \
     RUN(test_flag_bank_is_said_and_saved) \
@@ -1088,6 +1100,7 @@ int g_failures = 0;
     RUN(test_flag_challenge_needs_capture_scan_and_no_lock) \
     RUN(test_flag_duel_moves_the_flag_and_locks_the_loser) \
     RUN(test_flag_fight_queues_behind_a_modal) \
+    RUN(test_flag_fight_waits_for_an_evolution) \
     RUN(test_flag_holder_is_caught_mid_fight_and_resumes) \
     RUN(test_flag_is_never_duplicated) \
     RUN(test_pvp_bye_mid_fight_plays_out) \
@@ -1212,6 +1225,9 @@ int g_failures = 0;
     RUN(test_audit_capture_seal_paths)            \
     RUN(test_audit_capture_toggle_persists)       \
     RUN(test_audit_mode_enforces_scan_dependency) \
+    RUN(test_audit_mode_is_saved_soon) \
+    RUN(test_a_network_between_ranks_pays_no_rank) \
+    RUN(test_handshake_cache_rarities_pay_their_odds) \
     RUN(test_audit_legacy_capture_without_scan_normalizes_on_load) \
     RUN(test_eapol_parse_classifies_messages)     \
     RUN(test_eapol_parse_rejects_non_eapol)       \

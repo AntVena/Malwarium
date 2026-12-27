@@ -40,7 +40,7 @@ void seedOperator(Session& session) {
     Game& game = session.game;
     game.liveOperator().bits = 600;
     setNetworksSeen(game, 27);                  // R2 + populated NETS
-    game.setAuditCaptureEnabled(true);
+    game.setAuditMode(AuditMode::ScanCapture);
     for (int i = 0; i < 3; ++i) {               // a few SHAKES
         const uint8_t bssid[6] = {0x02, 0, 0, 0, 0, static_cast<uint8_t>(i)};
         game.registerHandshake(bssid);

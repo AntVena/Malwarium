@@ -77,12 +77,11 @@ void versusScene(Session& session) {
     rival.setHackerTag("NETRUNNER_99");
     if (caught || session.on("chase")) {
         Game& holder = caught ? game : rival;
-        holder.setAuditCaptureEnabled(true);
+        holder.setAuditMode(AuditMode::ScanCapture);
         holder.registerHandshake(ap);
     }
     for (int i = 0; i < 2; ++i) {
-        PeerHello h;
-        both[1 - i]->buildPeerHello(&h);
+        const PeerHello h = both[1 - i]->peerHello();
         both[i]->meetPeer(packPeerKey(macs[1 - i]), h);
     }
     Game& challenger = caught ? rival : game;

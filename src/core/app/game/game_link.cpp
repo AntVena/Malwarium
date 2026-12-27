@@ -32,8 +32,7 @@ void Game::setLocalRadioMac(const uint8_t* mac) { device_.setRadioKey(packPeerKe
 
 // --- Operators in range --------------------------------------------------------
 
-void Game::buildPeerHello(PeerHello* out) const {
-    if (!out) return;
+PeerHello Game::peerHello() const {
     PeerHello h;
     std::strncpy(h.tag, player_.op.hackerTag, sizeof(h.tag) - 1);
     // With no pet yet the species stays empty, and the row reads "no pet".
@@ -49,7 +48,7 @@ void Game::buildPeerHello(PeerHello* out) const {
     // rank-260 operator back to 4.
     h.rank = static_cast<uint8_t>(std::min(player_.op.hackerRank, 255));
     linkPlay_.advertise(*this, &h);
-    *out = h;
+    return h;
 }
 
 bool Game::registerPeer(const uint8_t* mac, const uint8_t* payload, size_t len) {
@@ -94,7 +93,6 @@ void Game::openLinkScreen(uint64_t focus) {
 void Game::cutInForDuel() {
     caughtFrom_.reset(new CaughtFrom{face_, nav_, cursor_, fight_});
     openLinkScreen();
-    lastInputMs_ = nowMs_;
 }
 
 void Game::showDuel(const PvpSession& s) {

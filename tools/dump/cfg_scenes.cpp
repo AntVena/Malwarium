@@ -72,7 +72,7 @@ void seedRadio(Session& session) {
     if (session.on("idle")) return;
     game.setApEnabled(true);
     if (!session.on("all")) {
-        game.setNetScanEnabled(true);
+        game.setAuditMode(AuditMode::Scan);
         game.setRadioOwner(RadioOwner::Ap);
         return;
     }

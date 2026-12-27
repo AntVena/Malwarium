@@ -44,14 +44,13 @@ inline void hearBeacon(Game& listener, const uint8_t* senderMac, const char* tag
 // A device in capture mode that has just captured kAp.
 inline void captureFlag(Game& g, uint32_t t) {
     g.tick(t);
-    g.setAuditCaptureEnabled(true);
+    g.setAuditMode(AuditMode::ScanCapture);
     g.registerHandshake(kAp);
 }
 
 // `listener` hears `sender`'s own HELLO, flag included.
 inline void hearHello(Game& listener, const Game& sender, const uint8_t* senderMac) {
-    PeerHello h;
-    sender.buildPeerHello(&h);
+    const PeerHello h = sender.peerHello();
     uint8_t frame[kPeerHelloSize];
     encodePeerHello(h, frame, sizeof(frame));
     listener.registerPeer(senderMac, frame, kPeerHelloSize);
@@ -64,7 +63,7 @@ inline void stageContest(Game& a, Game& b, uint32_t t) {
     b.setLocalRadioMac(kMacB);
     captureFlag(a, t);
     b.tick(t);
-    b.setAuditCaptureEnabled(true);
+    b.setAuditMode(AuditMode::ScanCapture);
     b.registerNetwork(kAp, "HOMENET");
     enterHackerSlot(a, HackerSlotId::Link);
     enterHackerSlot(b, HackerSlotId::Link);

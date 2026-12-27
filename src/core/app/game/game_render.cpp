@@ -95,7 +95,6 @@ int Game::habitatStatusTop() const {
 }
 
 int Game::exploreStatusLines() const {
-    if (!walk_.active) return 0;
     // The badge and the Bandwidth readout, then whatever the walk last said.
     return 2 + std::min(textWrapLines(walk_.flavor, kExploreStatusW), kExploreFlavorLines);
 }
@@ -155,7 +154,7 @@ void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
         // under a summoned menu's name (test_home_egg_prompt_clears_the_menu_name).
         const int petH = pet ? pet->h * kScaleNum / kScaleDen : 0;
         const int petTop = kLivingBottom - petH;
-        if (eggCrackable()) {
+        if (hatchRevealReady()) {
             // The ⚡ override pip flashes, inviting a crack of the egg into the hatch
             // cinematic. It names B, the one-button way in (game_nav.cpp's idle case);
             // the A+C chord does the same and stays the shortcut for those who know
@@ -366,28 +365,21 @@ void Game::drawExploreStatus(Framebuffer& fb) const {
     // Bandwidth is the per-fight fragmentation shield, so it drains on every
     // explore fight. It shows all the time, beyond the Farming badge, so the player
     // can watch it and decide when to defrag or come home. CALM while it lasts,
-    // WARN + "LOW" once dry (dual-coded).
-    {
-        char bw[20];
-        // Line 2 of the block exploreStatusLines() counts; anything else that
-        // wants this corner starts below the whole block (habitatStatusTop).
-        const int bwLineY = kBandwidthLineY;
-        if (bandwidth_.level() > 0) {
-            std::snprintf(bw, sizeof(bw), "BW %d/%d", bandwidth_.level(), bandwidthMax());
-            drawText(fb, kExploreStatusX, bwLineY, bw, palColor(Pal::CALM));
-        } else {
-            std::snprintf(bw, sizeof(bw), "BW 0/%d LOW", bandwidthMax());
-            drawText(fb, kExploreStatusX, bwLineY, bw, palColor(Pal::WARN));
-        }
-        // Wrapped, not clipped: a flavor line names the item it found, and the
-        // longest of those is wider than the column. Plain text would cut the tail
-        // with no ellipsis, and the tail says where the reward went.
-        if (walk_.flavor[0])
-            drawTextWrapped(fb,
-                            {kExploreStatusX, bwLineY + kFontH + 2, kExploreStatusW, kFontH + 2,
-                             kExploreFlavorLines},
-                            {walk_.flavor, palColor(Pal::INK_DIM)});
-    }
+    // WARN + "LOW" once dry (dual-coded). Line 2 of the block exploreStatusLines()
+    // counts; anything else that wants this corner starts below the whole block.
+    const bool dry = bandwidth_.level() <= 0;
+    char bw[20];
+    std::snprintf(bw, sizeof bw, "BW %d/%d%s", bandwidth_.level(), bandwidthMax(),
+                  dry ? " LOW" : "");
+    drawText(fb, kExploreStatusX, kBandwidthLineY, bw, palColor(dry ? Pal::WARN : Pal::CALM));
+    // Wrapped, not clipped: a flavor line names the item it found, and the
+    // longest of those is wider than the column. Plain text would cut the tail
+    // with no ellipsis, and the tail says where the reward went.
+    if (walk_.flavor[0])
+        drawTextWrapped(fb,
+                        {kExploreStatusX, kBandwidthLineY + kFontH + 2, kExploreStatusW,
+                         kFontH + 2, kExploreFlavorLines},
+                        {walk_.flavor, palColor(Pal::INK_DIM)});
 }
 
 void Game::drawHabitatCarousel(Framebuffer& fb, int cursor) const {
@@ -409,7 +401,6 @@ void Game::drawHabitatCarousel(Framebuffer& fb, int cursor) const {
 }
 
 bool Game::captureBadge(char* out, unsigned n) const {
-    if (!out || n == 0) return false;
     const auto secs = [](uint32_t ms) { return static_cast<unsigned>(ms / 1000u); };
     switch (air_.capture().phase()) {
         case AuditPhase::Armed:
@@ -445,7 +436,6 @@ void Game::drawSubmenu(Framebuffer& fb) const {
             arcadeScreen_.drawList(fb, *this);
             break;
         case SubmenuId::Expl: expl_.draw(fb, *this); break;
-        default: break;
     }
 }
 

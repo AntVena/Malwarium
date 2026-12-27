@@ -59,7 +59,7 @@ void test_flag_bank_is_said_and_saved() {
     CHECK(g.linkPlay().heldFlagSecs(g) == kAuditHotBroadcastMs / 1000);   // a part second counts
     g.tick(1001 + kSaveDebounceMs);
     CHECK(Game(StartMode::Hatched, "paypup", &store).linkPlay().flag());
-    g.setAuditCaptureEnabled(false);
+    g.setAuditMode(AuditMode::Scan);
     CHECK(g.linkPlay().heldFlagSecs(g) == 0);
     g.tick(1002 + kSaveDebounceMs);
     CHECK(!g.linkPlay().flag() && logged(g, "FLAG BANKED") && !logged(g, "FLAG HELD"));
@@ -158,7 +158,7 @@ void test_flag_chase_conditions() {
     const uint64_t holder = packPeerKey(kMacA);
     const auto open = [&] { return b.linkPlay().peerFlagOpen(b, holder, nullptr); };
     CHECK(open());
-    b.setAuditCaptureEnabled(false);
+    b.setAuditMode(AuditMode::Scan);
     CHECK(!open());                                  // the network in range, capture off
     b.setHomeNetwork(apKey(), "HOMENET");
     CHECK(open());                                   // but anyone may defend their own
@@ -166,7 +166,7 @@ void test_flag_chase_conditions() {
 
     Game elsewhere{StartMode::Hatched, "pingcub"};
     elsewhere.tick(1000);
-    elsewhere.setAuditCaptureEnabled(true);
+    elsewhere.setAuditMode(AuditMode::ScanCapture);
     elsewhere.registerNetwork(kOtherAp, "CAFE");
     hearHello(elsewhere, a, kMacA);
     CHECK(!elsewhere.linkPlay().peerFlagOpen(elsewhere, holder, nullptr));
@@ -209,7 +209,7 @@ void test_home_flag_call_ends() {
         Game other{StartMode::Hatched, "paypup"};
         other.seedRng(0x5EED);                       // two flags never share a nonce
         other.tick(d.t);
-        other.setAuditCaptureEnabled(true);
+        other.setAuditMode(AuditMode::ScanCapture);
         other.registerHandshake(kOtherAp);
         hearHello(d.g, other, kMacB);
         d.g.tick(d.t += 1);
@@ -308,10 +308,9 @@ void test_flag_sealed_is_off_the_air() {
     a.setLinkMode(LinkMode::On);
     CHECK(a.linkPlay().catchable(a));
     const uint32_t nonce = a.linkPlay().flag()->nonce;
-    a.setAuditCaptureEnabled(false);
+    a.setAuditMode(AuditMode::Scan);
     CHECK(a.linkPlay().flag() && !a.linkPlay().catchable(a));
-    PeerHello h;
-    a.buildPeerHello(&h);
+    const PeerHello h = a.peerHello();
     CHECK(!h.hasFlag());
     CHECK(!hear(a, kMacB, inviteOf(77, fighterOf(b), {nonce, flagProof(apKey(), nonce, 77)})));
     CHECK(declined(a, PvpDeclineReason::FlagGone));

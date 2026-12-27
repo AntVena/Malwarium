@@ -73,7 +73,7 @@ void test_link_list_stops_above_the_ambient_note() {
     }
     CHECK(g.linkPlay().status()[0] && g.linkPlay().heldFlagSecs(g) > 0);
     CHECK(says(g, "HOLDING FLAG 1:40", Pal::ACCENT));
-    g.setNetScanEnabled(false);                         // the flag goes with the scan
+    g.setAuditMode(AuditMode::Off);                     // the flag goes with the scan
     CHECK(g.linkAmbientStarved());
     CHECK(says(g, note, Pal::WARN));
     CHECK(lists(tags[0]) && lists(tags[1]) && !lists(tags[2]));
@@ -139,7 +139,7 @@ void test_flag_banks_early_without_the_bonus() {
         Game g{StartMode::Hatched, "paypup"};
         captureFlag(g, 1000);
         const int caches = sealedCaches(g);
-        g.setAuditCaptureEnabled(false);
+        g.setAuditMode(AuditMode::Scan);
         g.tick(2000);
         CHECK(!g.linkPlay().flag() && g.operatorRecord().cant.handshakesSeen == 1 &&
               sealedCaches(g) == caches);
@@ -174,7 +174,7 @@ void test_flag_challenge_needs_capture_scan_and_no_lock() {
     const uint64_t keyA = packPeerKey(kMacA);
 
     CHECK(!b.linkPlay().peerFlagOpen(b, keyA, nullptr));           // capture off
-    b.setAuditCaptureEnabled(true);
+    b.setAuditMode(AuditMode::ScanCapture);
     CHECK(!b.linkPlay().peerFlagOpen(b, keyA, nullptr));           // kAp not in its scan
     b.registerNetwork(kAp, "HOMENET");
     uint64_t bssid = 0;
@@ -264,7 +264,7 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         // A network whose flag was won counts as shaken once it is banked.
         if (challengerWins) {
             CHECK(!c.b.airwaves().handshakes().contains(apKey()));
-            c.b.setAuditCaptureEnabled(false);
+            c.b.setAuditMode(AuditMode::Scan);
             c.b.tick(c.t += kHeartbeatMs);
             CHECK(c.b.airwaves().handshakes().contains(apKey()));
         }
@@ -385,6 +385,19 @@ void test_flag_fight_queues_behind_a_modal() {
     CHECK(c.a.linkPlay().phase() == PvpPhase::Result && !c.a.linkPlay().session()->won);
 }
 
+// A pet mid-evolution is shown what it became before it is shown the fight.
+void test_flag_fight_waits_for_an_evolution() {
+    Chase c(true);
+    tapC(c.a);
+    c.a.tick(c.t += kAutoDefocusMs);                 // LINK, the carousel, then home
+    c.a.forceEvolution();
+    CHECK(c.a.nav() == Game::Nav::ModalEvolve);
+    chaseToStart(c.a, c.b);
+    relayPvp(c.b, kMacB, c.a, kMacA);
+    c.a.tick(c.t += kHeartbeatMs);
+    CHECK(c.a.nav() == Game::Nav::ModalEvolve && c.a.linkPlay().phase() == PvpPhase::Caught);
+}
+
 // RESPONSIVE costs a short silent listen every period, wakes for a flag on the home network
 // alone, lets the operator contest it with no capture mode and no scan, and goes back to
 // silence once nobody has played for a while.
@@ -453,7 +466,7 @@ void test_responsive_link_guards_the_home_network() {
     b.tick(t += kLinkWatchAwakeMs);
     CHECK(!b.linkWanted());
 
-    b.setAuditCaptureEnabled(true);                  // an armed capture is not interrupted
+    b.setAuditMode(AuditMode::ScanCapture);                  // an armed capture is not interrupted
     b.tick(t += kLinkWatchPeriodMs);
     CHECK(!b.linkForegroundWanted());
 }
@@ -574,7 +587,7 @@ void test_flag_challenge_beats_a_crossed_friendly() {
         chaser.tick(1000);
         hearHello(chaser, holder, macHolder);
         hearHello(holder, chaser, macChaser);
-        chaser.setAuditCaptureEnabled(true);
+        chaser.setAuditMode(AuditMode::ScanCapture);
         chaser.registerNetwork(kAp, "HOMENET");
         CHECK(holder.linkPlay().challenge(holder, packPeerKey(macChaser)));
         CHECK(!holder.linkPlay().session()->staked());

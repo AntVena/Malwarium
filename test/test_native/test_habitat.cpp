@@ -342,7 +342,7 @@ void test_home_login_gag_needs_the_caption_row() {
     };
     CHECK(squats());
     const uint8_t bssid[6] = {1, 2, 3, 4, 5, 6};
-    hot.setAuditCaptureEnabled(true);
+    hot.setAuditMode(AuditMode::ScanCapture);
     hot.registerHandshake(bssid);
     CHECK(!squats());
 }

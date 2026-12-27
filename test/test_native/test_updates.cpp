@@ -536,7 +536,7 @@ void test_updates_screen_outlives_the_menu_idle_timer() {
 
     // The device tier is still associating/fetching, and nobody is touching buttons.
     for (int i = 0; i < 4; ++i) g.tick(t += kAutoDefocusMs);
-    CHECK(g.updateScreenOpen());                  // the screen is still there to report to
+    CHECK(g.cfgPageUp(CfgScreen::Update));        // the screen is still there to report to
 
     UpdateStatus done;
     done.state = UpdateState::Available;
@@ -548,12 +548,12 @@ void test_updates_screen_outlives_the_menu_idle_timer() {
     // ...and the verdict survives being read: nothing is holding the radio now, so
     // this is the window the standard budget used to close in five seconds.
     for (int i = 0; i < 4; ++i) g.tick(t += kAutoDefocusMs);
-    CHECK(g.updateScreenOpen());
+    CHECK(g.cfgPageUp(CfgScreen::Update));
     CHECK(g.updateJob().status().state == UpdateState::Available);
 
     // Not forever, though: an abandoned screen still collapses on the long budget.
     g.tick(t += kRadioScreenDefocusMs);
-    CHECK(!g.updateScreenOpen());
+    CHECK(!g.cfgPageUp(CfgScreen::Update));
     CHECK(g.nav() == Game::Nav::Idle);
 }
 

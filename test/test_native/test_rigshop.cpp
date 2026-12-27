@@ -277,7 +277,6 @@ void test_rig_link_aggregator_regen() {
 
     // Unbought, even that pool trickles back one point a tick.
     g.setBandwidth(cap - 200);
-    CHECK(g.bandwidthRegenAmount() == 1);
     g.tick(now += tick);
     CHECK(g.bandwidth() == cap - 199);
 
@@ -288,20 +287,19 @@ void test_rig_link_aggregator_regen() {
     CHECK(g.operatorRecord().bits == 7);                                    // Bits deducted
     CHECK(!g.operatorRecord().rig.offered(kRigRowLinkAggregator));         // ...and nothing left to buy
     g.setBandwidth(cap - 200);
-    CHECK(g.bandwidthRegenAmount() == 2);
     g.tick(now += tick);
     CHECK(g.bandwidth() == cap - 198);
 
     // Whole points, so a part-slice rounds UP rather than away: 150 spent pays 2, and
     // the price of the row is a power of two like every other sticker in the shop.
     g.setBandwidth(cap - 150);
-    CHECK(g.bandwidthRegenAmount() == 2);
+    g.tick(now += tick);
+    CHECK(g.bandwidth() == cap - 148);
     CHECK((kLinkAggregatorCost & (kLinkAggregatorCost - 1)) == 0);
 
     // The slice is measured per tick, so it decays as the hole closes: a 50-point hole
     // is back to the flat +1 floor, and the pool still never overfills.
     g.setBandwidth(cap - 50);
-    CHECK(g.bandwidthRegenAmount() == 1);
     g.tick(now += tick);
     CHECK(g.bandwidth() == cap - 49);
     g.setBandwidth(cap - 1);
@@ -375,7 +373,7 @@ void test_rig_services_switchboard() {
         CHECK(rows[0] == kRigRowAutoBackup && rows[1] == kRigRowDiskMaintenance);
         tapB(g);
         CHECK(!g.operatorRecord().rig.featureActive(kRigRowAutoBackup));
-        CHECK(g.autoBackupUnlocked());              // still bought: a switch isn't a refund
+        CHECK(g.operatorRecord().rig.level[kRigRowAutoBackup] > 0);   // still bought
         CHECK(g.operatorRecord().rig.servicesRunning() == 1);
         backToPetFace(g);
         enterWalk(g);

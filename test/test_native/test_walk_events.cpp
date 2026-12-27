@@ -114,7 +114,7 @@ void test_wifi_open_cache_grants_loot() {
 // flags the player as a target. Toggle on (-> Armed) then a captured
 // handshake (-> Hot).
 static void makeHot(Game& g) {
-    g.setAuditCaptureEnabled(true);                  // -> Armed
+    g.setAuditMode(AuditMode::ScanCapture);                  // -> Armed
     const uint8_t bssid[6] = {0xde, 0xad, 0xbe, 0xef, 0x00, 0x01};
     g.registerHandshake(bssid);                      // Armed -> Hot
     CHECK(g.airwaves().capture().broadcasting());

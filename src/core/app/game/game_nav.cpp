@@ -137,16 +137,12 @@ void Game::onHomeChord() {
         show(Nav::ExploreControl);
         exploreControl_.open();
     }
-    // Egg home stretch: the Exploit chord IS how you hatch. The exploit symbol on the
-    // idle screen invites A+C to crack the egg. Which screen that opens is the line's
-    // business: a Decrypt line gets its brute-force minigame from the incubation
-    // half-way point, any other line gets the hatch animation in the last
-    // kHatchRevealMs.
+    // Egg home stretch: the Exploit chord cracks the egg, as the exploit symbol over it
+    // says, and as B does.
     else if (hatchRevealReady()) openHatchReveal();
     // Otherwise (pet face, not exploring, past the egg phase): flip to the Hacker face.
-    // The lowest-priority action, so the chord meanings above are all preserved. An
-    // egg's A+C is only the hatch exploit, because the operator face belongs to a raised
-    // pet (and the chord does nothing in the first half).
+    // An egg's A+C is only the hatch, because the operator face belongs to a raised pet,
+    // and until the egg is ready it does nothing.
     else if (!player_.pet.inEggPhase()) toggleFace();
 }
 
@@ -166,7 +162,6 @@ void Game::onSubmenu(const ButtonEvent& ev) {
         case SubmenuId::Mods: loadout_.onButton(*this, ev); break;
         case SubmenuId::Games: arcadeScreen_.onList(*this, ev); break;
         case SubmenuId::Expl: expl_.onButton(*this, ev); break;
-        default: if (ev.button == Button::C) show(Nav::Cursor); break;
     }
 }
 
@@ -227,13 +222,7 @@ void Game::enterSubmenu() {
         // read: the slot is entered to check on the pet, and where the last visit
         // happened to end is not that.
         case SubmenuId::Stat: stat_.reset(); break;
-        default: break;
     }
-}
-
-void Game::dropCursor() {
-    show(Nav::Idle);
-    stat_.reset();
 }
 
 bool Game::slotLocked(SubmenuId id) const {

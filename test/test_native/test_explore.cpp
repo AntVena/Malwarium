@@ -56,16 +56,14 @@ void test_battle_fatigue() {
     {
         Game g{StartMode::Hatched};
         enterWalk(g);                                    // arm explore, resting at idle
-        CHECK(!g.exploreAutoPausedByFatigue());
         g.model().setFragmentation(kBattleFatigueAutoPauseFrag);  // too fragmented
-        CHECK(g.exploreAutoPausedByFatigue());
         const int steps0 = g.exploreWalk().steps;
         uint32_t t = 0;
         for (int i = 0; i < 300; ++i) g.tick(t += kHeartbeatMs);
         CHECK(g.exploreWalk().steps == steps0);               // paused: no auto-steps fired
         CHECK(g.exploreWalk().active);                        // ...but the mode stays armed
+        CHECK(std::strcmp(g.exploreWalk().flavor, "TOO FRAGMENTED - DEFRAG") == 0);
         g.model().setFragmentation(0);                   // a defrag clears the fatigue
-        CHECK(!g.exploreAutoPausedByFatigue());
         for (int i = 0; i < 300 && g.exploreWalk().steps == steps0; ++i)
             g.tick(t += kHeartbeatMs);
         CHECK(g.exploreWalk().steps > steps0);                // stepping resumes

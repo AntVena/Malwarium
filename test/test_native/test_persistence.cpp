@@ -502,7 +502,7 @@ void test_settings_survive_power_loss_and_updates() {
         g.setBrightness(1);
         g.setSoundMode(SoundMode::AlertsOnly);
         g.setVolume(1);
-        g.setNetScanEnabled(true);
+        g.setAuditMode(AuditMode::Scan);
         g.setApEnabled(true);
         g.tick(1000 + kHeartbeatMs);
         g.tick(1000 + kHeartbeatMs + kSaveDebounceMs);

@@ -116,32 +116,13 @@ void Game::applyPendingRankUp() {
 
 // Audit-mode passive discovery scan ----------------------
 
-void Game::setNetScanEnabled(bool on) {
-    // Capture depends on the discovery scan, so turning scan OFF also seals/disarms
-    // capture: the escalating Off<Scan<Capture ladder can never sit in a
-    // scan-off/capture-on state (see AuditMode).
-    const bool disarmCapture = !on && air_.capture().enabled();
-    if (!settings_.setNetScan(on) && !disarmCapture) return;
-    if (disarmCapture) air_.capture().setEnabled(false, nowMs_);
-    markSaveDirty();   // an authorized-use choice: persist it (save v5/v6)
-}
-
-void Game::setAuditCaptureEnabled(bool on) {
-    // Capture implies scan: arming capture also arms the scan it feeds off (needed
-    // for the SSID names + the NETS breadth the capture rides on).
-    const bool armScan = on && !settings_.netScan;
-    if (air_.capture().enabled() == on && !armScan) return;
-    if (armScan) settings_.setNetScan(true);
-    air_.capture().setEnabled(on, nowMs_);
-    markSaveDirty();   // authorized-use opt-in: persist the toggle (save v5/v6)
-}
-
 void Game::setAuditMode(AuditMode m) {
-    // Order matters so the intermediate state is always valid: raise scan before
-    // arming capture; drop capture-implied scan after capture is off. Both low-level
-    // setters enforce the invariant, so any transition lands consistently.
-    setNetScanEnabled(m != AuditMode::Off);
-    setAuditCaptureEnabled(m == AuditMode::ScanCapture);
+    // One dial over the two opt-ins, so capture is never on without the scan it feeds off.
+    const bool capture = m == AuditMode::ScanCapture;
+    const bool scanMoved = settings_.setNetScan(m != AuditMode::Off);
+    if (!scanMoved && air_.capture().enabled() == capture) return;
+    air_.capture().setEnabled(capture, nowMs_);
+    markSaveDirty();   // an authorized-use choice
 }
 
 void Game::setApEnabled(bool on) {

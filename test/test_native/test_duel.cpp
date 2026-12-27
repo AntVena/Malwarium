@@ -527,10 +527,11 @@ void test_hello_says_who_is_here() {
     PeerHello h;
     for (int i = 0; i < kCrewCount; ++i) {
         CHECK(g.joinCrew(i));
-        g.buildPeerHello(&h);
+        h = g.peerHello();
         CHECK(std::strcmp(h.crewName, crew(i)->displayName) == 0 && h.team == crew(i)->team);
     }
     CHECK(h.rank == 255 && h.stage == static_cast<uint8_t>(g.pet()->stage));
+    CHECK(std::strcmp(h.petName, g.pet()->displayName) == 0);
 
     hearBeacon(g, kMacB, "OPERATOR_B");
     CHECK(newestLogIs(g, LogEventType::ItemGained, "OPERATOR_B"));
@@ -593,7 +594,7 @@ void test_flag_fight_ends_with_its_pet() {
     CHECK(a.nav() == Nav::ModalCSF);
     captureFlag(a, t);
     b.tick(t);
-    b.setAuditCaptureEnabled(true);
+    b.setAuditMode(AuditMode::ScanCapture);
     b.registerNetwork(kAp, "HOMENET");
     hearHello(b, a, kMacA);
     CHECK(b.linkPlay().challenge(b, packPeerKey(kMacA)));
@@ -615,10 +616,34 @@ void test_flag_alert_lands_on_its_holder() {
     captureFlag(a, 1000);
     hearBeacon(g, kMacB, "OPERATOR_B");           // nearest the top of the list
     hearHello(g, a, kMacC);
+    constexpr uint8_t kMacD[6] = {0x02, 0, 0, 0, 0, 0x04};
+    hearBeacon(g, kMacD, "OPERATOR_D");           // and one under it
     g.tick(1100);
     CHECK(g.linkPlay().homeFlag());
+    tapC(g);                                      // from the carousel's last slot
     g.onButton(chordAC());
     CHECK(g.linkScreenOpen());
     g.onButton(press(Button::B));
     CHECK(g.linkPlay().session() && g.linkPlay().session()->peerKey == packPeerKey(kMacC));
+}
+
+// --- Gate: the alert takes the chord only where it is drawn, the habitat ---
+void test_flag_alert_leaves_other_chords_alone() {
+    Game a{StartMode::Hatched, "paypup"}, g{StartMode::Hatched, "pingcub"};
+    a.setLocalRadioMac(kMacC);
+    g.setLocalRadioMac(kMacA);
+    g.setLinkMode(LinkMode::Responsive);
+    g.setHomeNetwork(apKey(), "HOMENET");
+    g.tick(1000);
+    captureFlag(a, 1000);
+    g.onButton(chordAC());
+    CHECK(g.face() == Game::Face::Hacker);
+    hearHello(g, a, kMacC);
+    g.tick(1100);
+    CHECK(g.linkPlay().homeFlag());
+    g.onButton(chordAC());                        // the Hacker face: back to the pet
+    CHECK(!g.linkScreenOpen() && g.face() == Game::Face::Pet);
+    enterSlot(g, SubmenuId::Stat);
+    g.onButton(chordAC());                        // STAT: the chord means nothing
+    CHECK(!g.linkScreenOpen() && g.nav() == Nav::Submenu);
 }

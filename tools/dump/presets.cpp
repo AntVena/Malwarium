@@ -127,7 +127,7 @@ void seedSysInfo(Session& session) {
     // so the "SD" and (with the pcap toggle on) "SHAKES" lines render populated.
     if (session.on("sdcard")) game.setSdStatus({true, 32000});  // 32GB
     if (session.on("shakes")) {
-        game.setAuditCaptureEnabled(true);       // pcap toggle on -> SHAKES shows
+        game.setAuditMode(AuditMode::ScanCapture);       // pcap toggle on -> SHAKES shows
         for (int i = 0; i < 4; ++i) {
             uint8_t bssid[6] = {0x02, 0, 0, 0, 0, static_cast<uint8_t>(i)};
             game.registerHandshake(bssid);

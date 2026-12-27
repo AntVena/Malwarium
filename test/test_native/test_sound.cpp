@@ -70,6 +70,24 @@ void test_sound_mode_filters_tiers() {
           out.cues[0].volumePercent == volumePercent(0));
 }
 
+// Each button answers with its own tone, and the chord with a fourth.
+void test_sound_each_button_has_its_tone() {
+    const struct { ButtonEvent ev; Sound tone; } keys[] = {
+        {press(Button::A), Sound::KeyNext},
+        {press(Button::B), Sound::KeyAccept},
+        {press(Button::C), Sound::KeyBack},
+        {chordAC(), Sound::KeyChord},
+    };
+    for (const auto& k : keys) {
+        Game g{StartMode::Hatched};
+        RecordingSound snd;
+        g.setSoundOut(&snd);
+        g.setSoundMode(SoundMode::All);
+        g.onButton(k.ev);
+        for (const auto& other : keys) CHECK(snd.count(other.tone) == (other.tone == k.tone));
+    }
+}
+
 void test_sound_lockout_alert_and_reminder() {
     RecordingSound out;
     Game g{StartMode::Hatched};

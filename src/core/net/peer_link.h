@@ -46,7 +46,7 @@ constexpr size_t kPeerHelloSize = 4 + 1 + 1 + 1 + 1 + 1 + kPeerTagCap + kPeerPet
                                   kPeerCrewCap + 4 + 4 + 1;
 
 // What one device says about itself. Built from the live Game state by
-// Game::buildPeerHello and consumed by PeerLedger::record.
+// Game::peerHello and consumed by PeerLedger::record.
 struct PeerHello {
     char tag[kPeerTagCap] = {0};     // the sender's HackerTag
     char petName[kPeerPetCap] = {0};  // species displayName; empty = no pet yet

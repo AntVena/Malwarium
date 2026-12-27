@@ -463,7 +463,7 @@ void test_eggpick_line_has_nothing_mid_clock() {
     uint32_t t = 0;
     g.tick(t += 1000);
     g.tick(t += kBootHatchMs / 2);                // halfway down the clock
-    CHECK(!g.eggCrackable());                     // nothing is advertised out here
+    CHECK(!g.hatchRevealReady());                     // nothing is advertised out here
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.petRecord().inEggPhase());                        // still incubating
@@ -495,12 +495,12 @@ void test_hatch_reveal_plays_the_animation() {
     uint32_t t = 0;
     g.tick(t += 1000);
     g.tick(t += kBootHatchMs / 2);
-    CHECK(!g.eggCrackable());                     // still short of the reveal window
+    CHECK(!g.hatchRevealReady());                     // still short of the reveal window
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::Idle);            // the chord is inert out here
     // Run the clock into the last kHatchRevealMs, stopping short of the auto-hatch.
     g.tick(t += g.petRecord().bootHatchRemainMs - kHatchRevealMs / 2);
-    CHECK(g.hatchRevealReady() && g.eggCrackable());
+    CHECK(g.hatchRevealReady());
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::ModalHatchReveal);
     CHECK(g.hatchRevealFrame() == 0);             // opens on the shell's first frame
@@ -527,7 +527,7 @@ void test_hatch_reveal_covers_the_decryption_line() {
     uint32_t t = 0;
     g.tick(t += 1000);
     g.tick(t += kBootHatchMs - kHatchRevealMs / 2);   // deep in the reveal window
-    CHECK(g.hatchRevealReady() && g.eggCrackable());
+    CHECK(g.hatchRevealReady());
     g.onButton(chordAC());
     CHECK(g.nav() == Game::Nav::ModalHatchReveal);
 }

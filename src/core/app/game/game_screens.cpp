@@ -75,7 +75,7 @@ const Game::ScreenRow& Game::screenRow(Nav n) {
         {Nav::ModalFeeding, pressScreen<&G::feedingScreen_>, drawScreen<&G::feedingScreen_>,
          [](G& g) { g.stepFeedingBeat(); }, nullptr, FxSweep::Dissolve},
         {Nav::ModalLockout, pressScreen<&G::lockoutScreen_>, drawScreen<&G::lockoutScreen_>,
-         nullptr, nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Collapses,
+         nullptr, nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Holds,
          LockoutCrisis::Fires, nullptr, nullptr, Caught::Waits},
         {Nav::ModalLineSelect, pressScreen<&G::lineSelect_>, drawScreen<&G::lineSelect_>,
          nullptr, nullptr, FxSweep::None, Incubation::Runs, MenuIdle::Holds, LockoutCrisis::Fires,
@@ -165,11 +165,10 @@ const Game::ScreenRow& Game::screenRow(Nav n) {
         {Nav::Chroma, pressScreen<&G::chromaScreen_>, drawScreen<&G::chromaScreen_>, nullptr,
          rulesChord, FxSweep::None, Incubation::Holds, MenuIdle::Holds,
          LockoutCrisis::Fires, nullptr, nullptr, Caught::Waits},
-        // The decrypt runs its own countdown in place of the egg's. A Lockout waits for it,
-        // as for the cinematics and the DECRYPTOGRAM below: the hatch has no pet to starve.
+        // The decrypt runs its own countdown in place of the egg's.
         {Nav::Decryption, pressScreen<&G::decryptionScreen_>,
          drawScreen<&G::decryptionScreen_>, nullptr, rulesChord,
-         FxSweep::None, Incubation::Holds, MenuIdle::Holds, LockoutCrisis::Waits,
+         FxSweep::None, Incubation::Holds, MenuIdle::Holds, LockoutCrisis::Fires,
          nullptr, nullptr, Caught::Waits},
         // A Lockout waits for the DECRYPTOGRAM to be left: the board cannot be left and its
         // ticket is already spent, so firing across it would destroy a found item.

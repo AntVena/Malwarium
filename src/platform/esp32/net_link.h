@@ -194,8 +194,7 @@ private:
 
     void announce() {
         if (!espNowUp_ || !game_) return;
-        PeerHello hello;
-        game_->buildPeerHello(&hello);
+        const PeerHello hello = game_->peerHello();
         uint8_t frame[kPeerHelloSize];
         if (encodePeerHello(hello, frame, sizeof(frame)) != kPeerHelloSize) return;
         static const uint8_t kBroadcast[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};

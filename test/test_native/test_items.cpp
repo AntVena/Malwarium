@@ -1518,7 +1518,7 @@ void test_away_summary_reports_what_was_missed() {
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
-    g.onButton(press(Button::B));
+    g.tick(t += kAutoDefocusMs);                        // unread, it puts itself away
     CHECK(g.nav() == Game::Nav::Idle);
     g.onButton(press(Button::A));
     CHECK(g.nav() == Game::Nav::Cursor);                // spent: the next press is a press
@@ -1672,14 +1672,13 @@ void test_items_grayscale() {
 // here because the second is what stops the upgrade from being farmable.
 void test_tiramisudo_upgrades_once_then_feeds() {
     Game g{StartMode::Hatched};
-    CHECK(!g.bandwidthRegenUpgraded());
     CHECK(g.bandwidthRegenMinutes() == kBandwidthRegenMinutesPerPoint);
 
     g.inventory().add("tiramisudo", 2);
     g.setBandwidth(0);
     useItem(g, "tiramisudo");
     CHECK(g.bandwidth() == 1);                       // its other half, paid on the plate
-    CHECK(g.bandwidthRegenUpgraded());
+    CHECK(g.petRecord().upgrades.bandwidthRegenMin > 0);
     // The shave is the magnitude on the item's own row, not a number this test knows.
     const ItemDef* d = ContentRegistry::embedded().item("tiramisudo");
     CHECK(d);
@@ -1721,7 +1720,7 @@ void test_tiramisudo_upgrade_survives_the_rack() {
     Game g{StartMode::Hatched, "paypup"};
     g.inventory().add("tiramisudo", 1);
     useItem(g, "tiramisudo");
-    CHECK(g.bandwidthRegenUpgraded());
+    CHECK(g.petRecord().upgrades.bandwidthRegenMin > 0);
     // Using a food parks on the feeding modal; the ARCH walk below starts from the
     // carousel, so back out first. Bounded, so a nav change can't hang the gate.
     for (int i = 0; i < 4 && g.nav() != Game::Nav::Idle; ++i)
@@ -1731,13 +1730,13 @@ void test_tiramisudo_upgrade_survives_the_rack() {
     enterArchStoredPet(g, "cryptoshell");
     archConfirmAction(g);                        // CryptoShell in, Paypup frozen
     CHECK(g.pet() && std::strcmp(g.pet()->id, "cryptoshell") == 0);
-    CHECK(!g.bandwidthRegenUpgraded());          // the incoming pet was never fed one
+    CHECK(g.petRecord().upgrades.bandwidthRegenMin == 0);   // the incoming pet was never fed one
 
     // Swap back: Paypup returns with what it ate.
     enterArchStoredPet(g, "paypup");
     archConfirmAction(g);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-    CHECK(g.bandwidthRegenUpgraded());
+    CHECK(g.petRecord().upgrades.bandwidthRegenMin > 0);
 }
 
 // v50: the upgrade round-trips for the active pet AND for a pet on the shelf.

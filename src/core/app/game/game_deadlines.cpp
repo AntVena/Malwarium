@@ -167,7 +167,7 @@ bool Game::tickIdleDefocus() {
     const bool lingers = idle == MenuIdle::Lingers || netConnectWanted();
     const uint32_t defocusMs = lingers ? kRadioScreenDefocusMs : kAutoDefocusMs;
     if (!held && nowMs_ - lastInputMs_ >= defocusMs) {
-        dropCursor();
+        show(Nav::Idle);
         changed = true;
     }
     return changed;

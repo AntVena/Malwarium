@@ -338,7 +338,7 @@ inline constexpr RigUpgradeDef kRigModStorage{
 // pipe's own size. A one-time unlock that changes the SHAPE of Bandwidth regen: a
 // regen tick restores kLinkAggregatorPct% of the SPENT pool (bandwidthMax() -
 // bandwidth(), floored at the flat 1 an unbought rig gets) instead of that flat +1
-// (Game::bandwidthRegenAmount, read by the regen loop in Game::tick). The interval
+// (BandwidthPool::tickAmount). The interval
 // itself is untouched; this is how much each tick is worth, not how often one lands.
 //
 // It is deliberately worthless below a 100-point pool: rounded up, 1% of anything up

@@ -16,7 +16,7 @@ Rgb565 dim() { return palColor(Pal::INK_DIM); }
 
 void captureHot(Game& g) {
     const uint8_t bssid[6] = {0xde, 0xad, 0xbe, 0xef, 0x00, 0x01};
-    g.setAuditCaptureEnabled(true);
+    g.setAuditMode(AuditMode::ScanCapture);
     g.registerHandshake(bssid);
 }
 
@@ -186,19 +186,19 @@ void test_home_egg_says_when_and_how_it_hatches() {
     Game g;
     if (g.inLineSelect()) g.onButton(press(Button::B));
     settleDecryption(g);
-    CHECK(g.petRecord().inEggPhase() && !g.eggCrackable());
+    CHECK(g.petRecord().inEggPhase() && !g.hatchRevealReady());
     char left[24];
     g.livePet().bootHatchRemainMs = kBootHatchMs - 1000;   // seconds that are not zero
     const unsigned secs = g.petRecord().bootHatchRemainMs / 1000u;
     std::snprintf(left, sizeof(left), "HATCHES IN %u:%02u", secs / 60u, secs % 60u);
     CHECK(finds(rendered(g), left, ink()) && !hints(rendered(g), "B HATCH", Pal::INK));
     g.livePet().bootHatchRemainMs = 1000;
-    CHECK(g.eggCrackable());
+    CHECK(g.hatchRevealReady());
     CHECK(hints(rendered(g), "B HATCH", Pal::INK));
     g.tick(kHeartbeatMs);
     g.livePet().bootHatchRemainMs = 1000;
     g.tick(2 * kHeartbeatMs);                        // the prompt blinks
-    CHECK(g.eggCrackable() && !hints(rendered(g), "B HATCH", Pal::INK));
+    CHECK(g.hatchRevealReady() && !hints(rendered(g), "B HATCH", Pal::INK));
 
     // Nothing to feed or fight with yet: those slots take the cursor and stay dim under it.
     int shut = 0, open = 0;
