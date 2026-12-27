@@ -97,10 +97,6 @@ std::vector<const MoveDef*> ownedMoveList(const ContentRegistry& reg,
     return out;
 }
 
-int loadoutSelectableCount(Stage stage) {
-    return MoveLoadout::slotsForStage(stage);
-}
-
 void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout& load,
                  const LoadoutView& v) {
     drawHeaderBand(fb, "MOVES");
@@ -367,22 +363,16 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
 
 namespace {
 // The detail page's panel band: the readout starts here and the prose flows under it,
-// down to the last line above the hint band. A move's readout is at most 4 grid
-// lines, so the prose band's height is stable enough for the scroll bounds below to
-// be a pure function of the move. The prose pays for the reserve and can afford to:
-// it pages on A, where the readout has nowhere to go.
+// down to the last line above the hint band.
 constexpr int kDetailPanelTop = 66;
-constexpr int kDetailGridLines = 4;
 constexpr int kDetailPanelBottom = kActiveH - 34;
 }  // namespace
 
-int moveDetailProseLines() {
-    return (kDetailPanelBottom - kDetailPanelTop) / kLineH - kDetailGridLines;
-}
-
-int moveProseLines(const MoveDef& m) {
-    const EffectText prose = effectText(m);
-    return proseLineCount(kActiveW - 2 * kMargin, prose.c_str());
+int moveDetailProseLines(const MoveDef& m) {
+    const SpecRows spec = specRows(m);
+    const int grid = gridLines(kActiveW - 2 * kMargin, spec.rows, spec.count);
+    const int top = kDetailPanelTop + (grid > 0 ? grid * kLineH + kSpecBlockGap : 0);
+    return (kDetailPanelBottom - top) / kLineH;
 }
 
 void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& m,
@@ -406,10 +396,8 @@ void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& 
     sheet.rows = spec.rows;
     sheet.rowCount = spec.count;
     sheet.prose = prose.c_str();
-    sheet.proseScroll = v.proseScroll;
-    const SpecSheetLayout laid =
-        drawSpecSheet(fb, kMargin, kDetailPanelTop, kActiveW - 2 * kMargin,
-                      kDetailPanelBottom, sheet);
+    drawSpecSheet(fb, kMargin, kDetailPanelTop, kActiveW - 2 * kMargin, kDetailPanelBottom,
+                  sheet);
 
     // The page's last line: why B has nothing to do here, or what EQUIP would take out.
     const int footY = kActiveH - 30;
@@ -427,13 +415,7 @@ void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& 
     drawTextMarquee(fb, {kMargin, footY, kActiveW - 2 * kMargin}, {foot, palColor(footInk)},
                     v.beat, scrollWhen(true));
 
-    // A already means "advance", so paging the prose with it needs no exception to the
-    // A/B/C contract: the band just names what is live on this screen.
-    const char* hint = laid.proseScrollable
-                           ? (locked || equippedHere ? "A MORE   C BACK"
-                                                     : "A MORE  B EQUIP  C BACK")
-                           : (locked || equippedHere ? "C BACK" : "B EQUIP   C BACK");
-    drawHintBand(fb, hint);
+    drawHintBand(fb, locked || equippedHere ? "C BACK" : "B EQUIP   C BACK");
 }
 
 void drawSimTier(Framebuffer& fb, int tier, int tierCount) {

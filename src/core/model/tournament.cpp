@@ -37,7 +37,6 @@ inline uint32_t slotSeed(uint32_t seed, int slot) {
 
 // Roll in [lo, hi] inclusive.
 inline int rollRange(uint32_t& s, int lo, int hi) {
-    if (hi <= lo) return lo;
     return lo + static_cast<int>(lcg(s) % static_cast<uint32_t>(hi - lo + 1));
 }
 
@@ -69,7 +68,6 @@ const T* reservoirPick(const std::vector<const T*>& all, uint32_t& s, Pred keep)
 // run seed alone. Drawn without replacement so eight entrants get eight names; a
 // per-slot roll would collide often.
 int handleIndexFor(uint32_t seed, int slot) {
-    if (slot < 0 || slot >= kTourneySlots || kTourneyHandleCount <= 0) return -1;
     uint8_t order[64];
     const int n = kTourneyHandleCount < 64 ? kTourneyHandleCount : 64;
     for (int i = 0; i < n; ++i) order[i] = static_cast<uint8_t>(i);

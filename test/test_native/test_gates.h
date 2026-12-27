@@ -386,6 +386,11 @@ inline bool regionDiffers(const Framebuffer& a, const Framebuffer& b,
     return false;
 }
 
+// Whether two frames are the same picture.
+inline bool sameFrame(const Framebuffer& a, const Framebuffer& b) {
+    return !regionDiffers(a, b, 0, 0, kActiveW, kActiveH);
+}
+
 inline bool anyNonPaper(const Framebuffer& fb, int x0, int y0, int x1, int y1) {
     const Rgb565 paper = palColor(Pal::PAPER);
     for (int y = y0; y < y1; ++y)

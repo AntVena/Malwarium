@@ -265,7 +265,7 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
     sheet.prose = prose.c_str();
     const int panelEnd = drawSpecSheet(fb, kMargin, kDetailPanelTop,
                                        kActiveW - 2 * kMargin, kDetailPanelBottom,
-                                       sheet).endY;
+                                       sheet);
 
     // The footer pair, flowed under what the panel actually drew (see the note on
     // kDetailFooterGap). The clamp holds a full panel inside its reserve.

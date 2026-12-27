@@ -611,7 +611,7 @@ int g_failures = 0;
     RUN(test_spec_grid_rows_never_share_a_cell) \
     RUN(test_prose_page_windows) \
     RUN(test_prose_suffix_follows_what_was_drawn_of_the_name) \
-    RUN(test_spec_sheet_offers_a_scroll_only_when_there_is_more) \
+    RUN(test_spec_sheet_keeps_its_prose_in_its_room) \
     RUN(test_fight_last_move_is_whole_beside_a_long_name) \
     RUN(test_fight_hints_name_only_live_keys) \
     RUN(test_fight_panel_counts_the_rows_it_cannot_fit) \
@@ -1156,6 +1156,19 @@ int g_failures = 0;
     RUN(test_dock_ties_land_inside_the_field) \
     RUN(test_tourney_screen_outlives_the_menu_idle_timer) \
     RUN(test_tourney_brief_fits_its_page) \
+    RUN(test_dock_receipt_is_what_landed) \
+    RUN(test_dock_sheet_says_where_an_entrant_stands) \
+    RUN(test_tourney_fighters_keep_their_exploit_moment) \
+    RUN(test_tourney_unwatched_match_goes_to_the_winner) \
+    RUN(test_loadout_c_steps_back_a_page) \
+    RUN(test_loadout_mod_already_in_the_slot_spends_nothing) \
+    RUN(test_loadout_opens_fresh_after_the_menu_folds) \
+    RUN(test_loadout_mod_picker_repeats_under_a_held_a) \
+    RUN(test_loadout_move_picker_tap_and_hold) \
+    RUN(test_loadout_move_page_reads_its_own_move) \
+    RUN(test_loadout_pages_speak_of_their_own_slot) \
+    RUN(test_loadout_move_picker_names_what_it_changes) \
+    RUN(test_loadout_mod_picker_names_what_it_discards) \
     RUN(test_tourney_scout_shows_the_rivals_whole_kit) \
     RUN(test_tourney_bracket_settles_its_own_bouts) \
     RUN(test_tourney_scout_of_the_own_row_is_the_own_pet) \

@@ -83,8 +83,8 @@ private:
     int scroll_ = 0;
     // The entrant the SCOUT sheet is showing. Held rather than re-derived per repaint:
     // building one walks the whole move and mod tables, which is not a per-frame cost.
+    // The cursor's slot is its slot: only the bracket moves the cursor.
     TourneyFighter scouted_;
-    int scoutedSlot_ = -1;
 };
 
 }  // namespace mal

@@ -171,13 +171,17 @@ DockCard dockCard(const TourneyRun& run, const CreatureDef* opponent) {
     DockCard copy;
     const int opp = run.opponentSlot();
     if (run.phase == TourneyPhase::Champion) {
-        // A receipt, one item to a line. The purse lands in one lump and is the only
-        // thing the arena ever pays, so it is itemised. The band above already says
-        // CHAMPION.
+        // A receipt of what landed, one item to a line: the purse is the only thing the
+        // arena ever pays. The band above already says CHAMPION.
         std::snprintf(copy.line[0], sizeof(copy.line[0]), "TITLE TAKEN");
-        std::snprintf(copy.line[1], sizeof(copy.line[1]), "+%d BITS", kTourneyWinBits);
-        std::snprintf(copy.line[2], sizeof(copy.line[2]), "+%d XP", kTourneyWinXp);
-        std::snprintf(copy.line[3], sizeof(copy.line[3]), "+1 MOD");
+        if (run.purse) {
+            std::snprintf(copy.line[1], sizeof(copy.line[1]), "+%d BITS", run.purse->bits);
+            std::snprintf(copy.line[2], sizeof(copy.line[2]), "+%d XP", run.purse->xp);
+            std::snprintf(copy.line[3], sizeof(copy.line[3]),
+                          run.purse->modKept ? "+1 MOD" : "MOD: NO ROOM");
+        } else {
+            std::snprintf(copy.line[1], sizeof(copy.line[1]), "PURSE PAID");
+        }
     } else if (run.phase == TourneyPhase::Eliminated) {
         // Nobody is standing on the dock for this one, so the copy has the whole width
         // and gets to say it in the words it was written in.
@@ -255,7 +259,7 @@ void ArenaScreen::drawScout(Framebuffer& fb, const ArenaHost& host) const {
     // Only the sheet's header differs from the LOADOUT page: WHO this kit belongs to,
     // WHAT it is, and (since this is the one screen with room for it) the drawing.
     // Everything under it is the shared flow.
-    const int slot = scoutedSlot_;
+    const int slot = cursor_;
     const bool self = slot == runOf(host).playerSlot();
     drawHeaderBand(fb, self ? host.operatorRecord().hackerTag : tourneyCard(runOf(host).seed, slot).handle,
                    "SCOUT");
@@ -360,14 +364,12 @@ TourneyFighter ownFighter(const ArenaHost& host) {
 }  // namespace
 
 void ArenaScreen::openScout(const ArenaHost& host) {
-    const TourneyRun* run = host.tourneyRun();
-    if (view_ != TourneyView::Bracket || !run) return;
+    const TourneyRun& run = runOf(host);
     // Building an entrant walks the whole move and mod tables, so it happens HERE, on
     // the press, and the sheet reads the held copy for as long as it is open.
-    scouted_ = cursor_ == run->playerSlot()
+    scouted_ = cursor_ == run.playerSlot()
                    ? ownFighter(host)
-                   : tourneyEntrant(host.content(), run->seed, cursor_);
-    scoutedSlot_ = cursor_;
+                   : tourneyEntrant(host.content(), run.seed, cursor_);
     view_ = TourneyView::Scout;
     scroll_ = 0;
 }
@@ -412,7 +414,6 @@ void ArenaScreen::onButton(ArenaHost& host, const ButtonEvent& ev) {
             scroll_ = nextWindowTop(scroll_, shown, total);
         } else if (ev.button == Button::C || ev.chordAC) {
             view_ = TourneyView::Bracket;
-            scroll_ = 0;
         }
         return;
     }
@@ -450,8 +451,6 @@ void ArenaScreen::onButton(ArenaHost& host, const ButtonEvent& ev) {
 void ArenaScreen::open(int ownSlot) {
     view_ = TourneyView::Bracket;
     cursor_ = ownSlot;
-    scroll_ = 0;
-    scoutedSlot_ = -1;
 }
 
 }  // namespace mal

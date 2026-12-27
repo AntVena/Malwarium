@@ -326,27 +326,27 @@ void test_prose_suffix_follows_what_was_drawn_of_the_name() {
     CHECK(countIn(fb, all, palColor(Pal::ACCENT)) == countIn(readout, all, palColor(Pal::ACCENT)));
 }
 
-// --- Gate: a description with more to show says so, and a scroll past it stops ---
-void test_spec_sheet_offers_a_scroll_only_when_there_is_more() {
+// --- Gate: a description stays inside its room, and a scroll past its end stops ---
+void test_spec_sheet_keeps_its_prose_in_its_room() {
     SpecSheet s;
     s.prose = "FOUR WORDS TO A LINE AND A GOOD MANY LINES OF THEM TO READ";
     const int w = 100, total = proseLineCount(w, s.prose);
     CHECK(total > 3);
     const auto draw = [&](int linesOfRoom) {
         Framebuffer fb = blank();
-        const SpecSheetLayout l = drawSpecSheet(fb, 10, 20, w, 20 + linesOfRoom * kLineH, s);
-        return std::pair<bool, Framebuffer>(l.proseScrollable, fb);
+        const int end = drawSpecSheet(fb, 10, 20, w, 20 + linesOfRoom * kLineH, s);
+        CHECK(end <= 20 + linesOfRoom * kLineH);
+        return fb;
     };
-    CHECK(!draw(total).first);
-    CHECK(draw(total - 1).first);
-    const auto none = draw(0);
-    CHECK(none.first && inked(none.second) == 0);
+    CHECK(inked(draw(total + 1)) == inked(draw(total)));
+    CHECK(inked(draw(total - 1)) < inked(draw(total)));
+    CHECK(inked(draw(0)) == 0);
 
     s.proseScroll = total - 1;
-    const Framebuffer last = draw(2).second;
+    const Framebuffer last = draw(2);
     CHECK(inked(last) > 0);
     s.proseScroll = total + 5;
-    CHECK(same(draw(2).second, last));
+    CHECK(same(draw(2), last));
 }
 
 // --- Gate: a pair keeps its two halves apart, and an absent half takes no room ---

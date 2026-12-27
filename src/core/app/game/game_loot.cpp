@@ -45,11 +45,11 @@ void Game::grantLootReward() {
     markSaveDirty();
 }
 
-void Game::grantAreaMod(int area) { grantMod(drawAreaMod(area, registry_, rng_)); }
+bool Game::grantAreaMod(int area) { return grantMod(drawAreaMod(area, registry_, rng_)); }
 
-void Game::grantMod(const char* id) {
+bool Game::grantMod(const char* id) {
     const ModDef* m = id ? registry_.mod(id) : nullptr;
-    if (!m) return;
+    if (!m) return false;
     char buf[kSaveTextCap];
     // A pool already holding modStorageCap() of this mod takes no more. The drop is
     // reported, because a milestone reward that vanishes silently looks like a bug. The
@@ -57,11 +57,12 @@ void Game::grantMod(const char* id) {
     if (!player_.op.modPool.grant(id, modStorageCap())) {
         std::snprintf(buf, sizeof(buf), "%s: NO ROOM", m->displayName);
         log_.push(LogEventType::ItemGained, buf);
-        return;
+        return false;
     }
     std::snprintf(buf, sizeof(buf), "MOD %s L%d", m->displayName, modEquipLevel(*m));
     log_.push(LogEventType::ItemGained, buf);
     markSaveDirty();
+    return true;
 }
 
 }  // namespace mal

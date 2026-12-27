@@ -1,6 +1,8 @@
 // spec_sheet.cpp: the shared name / readout / prose panel (see spec_sheet.h).
 #include "core/ui/spec_sheet.h"
 
+#include <algorithm>
+
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
@@ -13,9 +15,7 @@ int proseLineCount(int w, const char* prose) {
     return (prose && prose[0]) ? textWrapLines(prose, w) : 0;
 }
 
-SpecSheetLayout drawSpecSheet(Framebuffer& fb, int x, int y, int w, int maxY,
-                              const SpecSheet& s) {
-    SpecSheetLayout out;
+int drawSpecSheet(Framebuffer& fb, int x, int y, int w, int maxY, const SpecSheet& s) {
     int cy = y;
 
     if (s.name && s.name[0]) {
@@ -32,24 +32,15 @@ SpecSheetLayout drawSpecSheet(Framebuffer& fb, int x, int y, int w, int maxY,
         cy += kSpecBlockGap;
     }
 
-    // Prose gets whatever is left. If that isn't all of it, say so via the layout
-    // rather than quietly dropping the tail: the caller turns that into a scroll.
+    // Prose gets whatever is left.
     const int total = proseLineCount(w, s.prose);
-    if (total > 0) {
-        const int room = (maxY - cy) / kLineH;
-        if (room > 0) {
-            const int first = s.proseScroll < 0 ? 0
-                            : s.proseScroll > total - 1 ? total - 1
-                                                        : s.proseScroll;
-            cy = drawTextWrapped(fb, {x, cy, w, kLineH, room, first},
-                                 {s.prose, palColor(Pal::INK)});
-            out.proseScrollable = total > room;
-        } else {
-            out.proseScrollable = true;
-        }
+    const int room = (maxY - cy) / kLineH;
+    if (total > 0 && room > 0) {
+        const int first = std::clamp(s.proseScroll, 0, total - 1);
+        cy = drawTextWrapped(fb, {x, cy, w, kLineH, room, first},
+                             {s.prose, palColor(Pal::INK)});
     }
-    out.endY = cy;
-    return out;
+    return cy;
 }
 
 }  // namespace mal

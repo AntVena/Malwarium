@@ -264,15 +264,13 @@ void test_every_move_rider_is_in_its_readout() {
 
 // A content row's panel is the readout GRID plus the prose (ui/spec_sheet.h), and the
 // two share one band. The grid is reserved first and never cut, so the prose is what
-// overruns, and on the pages with no scroll it loses its tail with no ellipsis and no
+// overruns, and it loses its tail with no ellipsis and no
 // warning. This gates the three bands where that can happen, measured through the
 // renderers' own wrap + grid packing so it can't drift from what ships:
 //   * ITEMS / MODS detail. Grid + prose must fit the band above their footer rows.
 //   * an area STOREFRONT: kShopDescLines, much tighter, and only binding on the rows
 //     an area actually stocks (a full shop's worst case; a short list gets more).
-//   * every move's grid alone must fit the reserve the MOVE detail page sets aside for
-//     it (train_screen's kDetailGridLines): its prose is allowed to overrun, because
-//     that page pages it on A rather than truncating.
+//   * MOVE detail. The prose must fit what the page leaves under that move's own grid.
 //   * every RIG SHOP row's readout, swept across its whole tier ladder, must fit the
 //     space under its name in a kRigRowPitch row (rig_upgrade.h's rigSpec).
 // STAT's LOADOUT and BUFFS pages are deliberately NOT on this list: they budget no
@@ -289,7 +287,6 @@ void test_effect_text_fits_its_screen_budget() {
     // panel moves, and a panel budget that reads high is one that passes an item
     // whose description is being cut on the device.
     const int kDetailPanelLines = itemDetailPanelLines();
-    constexpr int kMoveGridReserve = 4;       // train_screen's kDetailGridLines
     auto proseLines = [&](const EffectText& t) {
         return textWrapLines(t.c_str(), kMaxW);
     };
@@ -316,9 +313,8 @@ void test_effect_text_fits_its_screen_budget() {
         CHECK(proseLines(effectText(kMods[i])) <= modDetailProseLines());
     }
     for (int i = 0; i < kMovesCount; ++i) {
-        const SpecRows s = specRows(kMoves[i]);
-        CHECK(labelsIntact(s));
-        CHECK(gridLines(kMaxW, s.rows, s.count) <= kMoveGridReserve);
+        CHECK(labelsIntact(specRows(kMoves[i])));
+        CHECK(proseLines(effectText(kMoves[i])) <= moveDetailProseLines(kMoves[i]));
     }
 
     // Prose is capped by EffectText's own buffer before any screen sees it, so a row

@@ -12,15 +12,21 @@
 
 namespace mal {
 
-void Game::addFightXp(int xp) {
-    if (xp <= 0) return;
+int Game::addFightXp(int xp) {
+    if (xp <= 0) return 0;
     xp = applyCombatXpBonus(xp);
     // Bond counts the award before the pet's own rates, so Bond never feeds on itself.
     gainBond(BondSource::Adventure, xp * kBondAdventureBpPerXp);
+    const int banked = player_.pet.xpWorth(xp);
     addCombatXp(xp);
+    return banked;
 }
 
-void Game::earnFightBits(int bits) { player_.op.bits += applyCombatBitsBonus(bits); }
+int Game::earnFightBits(int bits) {
+    const int paid = applyCombatBitsBonus(bits);
+    player_.op.bits += paid;
+    return paid;
+}
 
 void Game::gainBond(BondSource s, int bp) {
     const int before = bondTotalBp(player_.pet.upgrades);

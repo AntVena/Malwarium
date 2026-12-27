@@ -16,6 +16,7 @@ namespace mal {
 namespace {
 Stage petStage(const Pet& p) { return p.creature ? p.creature->stage : Stage::BootSector; }
 const char* petLine(const Pet& p) { return p.creature ? p.creature->line : nullptr; }
+int unlockedSlots(const Pet& p) { return MoveLoadout::slotsForStage(petStage(p)); }
 
 // The rows the move picker draws: what fits the slot now, or the full roster.
 std::vector<const MoveDef*> moveRows(const LoadoutHost& host, int slot, MoveListScope scope) {
@@ -45,26 +46,14 @@ int LoadoutScreen::movePickerRows(const LoadoutHost& host) const {
 void LoadoutScreen::openTab(LoadoutHost& host, LoadoutTab tab) {
     tab_ = tab;
     switch (tab) {
-        case LoadoutTab::Mods:
-            modRow_ = 0;
-            mods_.close();
-            modDetailId_ = nullptr;
-            host.closeDetail();
-            break;
-        case LoadoutTab::Moves:
-            moveRow_ = 0;
-            movePage_ = MovePage::Picker;
-            moves_.close();
-            host.closeDetail();
-            break;
+        case LoadoutTab::Hub: break;
+        case LoadoutTab::Mods: modRow_ = 0; break;
+        case LoadoutTab::Moves: moveRow_ = 0; break;
         case LoadoutTab::Practise:
             // The dummy fight has no list of its own. The hub row is its L2, so it opens
             // straight into the tier pick.
             simTier_ = 0;
             host.openDetail();
-            break;
-        case LoadoutTab::Hub:
-            host.closeDetail();
             break;
     }
 }
@@ -87,7 +76,7 @@ void LoadoutScreen::stepList(const LoadoutHost& host, int dir) {
         case LoadoutTab::Hub: hubRow_ = stepRow(hubRow_, kLoadoutHubRows, dir); break;
         case LoadoutTab::Mods: modRow_ = stepRow(modRow_, kModSlots, dir); break;
         case LoadoutTab::Moves:
-            moveRow_ = stepRow(moveRow_, loadoutSelectableCount(petStage(host.petRecord())), dir);
+            moveRow_ = stepRow(moveRow_, unlockedSlots(host.petRecord()), dir);
             break;
         case LoadoutTab::Practise: simTier_ = stepRow(simTier_, kSimDummyTiers, dir); break;
     }
@@ -110,7 +99,7 @@ void LoadoutScreen::onModSlots(LoadoutHost& host, const ButtonEvent& ev) {
     } else if (ev.button == Button::B) {                 // open the slot's picker
         modSlot_ = modRow_;
         modPick_ = 0;
-        mods_.close();
+        mods_.confirm.close();
         modDetailId_ = nullptr;
         host.openDetail();
     } else if (ev.button == Button::C) {
@@ -120,13 +109,11 @@ void LoadoutScreen::onModSlots(LoadoutHost& host, const ButtonEvent& ev) {
 
 void LoadoutScreen::onMoveSlots(LoadoutHost& host, const ButtonEvent& ev) {
     // A steps the unlocked slots, B is the tap/hold pair (moveSlotsReleaseB,
-    // moveSlotsHoldB), C backs to the hub. An egg has no unlocked slot, so the count can
-    // be 0; MOVES cannot be reached then, but the wrap still handles it.
-    const int sel = loadoutSelectableCount(petStage(host.petRecord()));
+    // moveSlotsHoldB), C backs to the hub.
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
-        if (sel > 0) host.armHoldB();
+        host.armHoldB();
     } else if (ev.button == Button::C) {
         leaveTab(host);
     }
@@ -136,21 +123,17 @@ void LoadoutScreen::onMoveSlots(LoadoutHost& host, const ButtonEvent& ev) {
 bool LoadoutScreen::moveSlotsHoldB(LoadoutHost& host, uint32_t heldMs) {
     if (!host.petRecord().moves.equipped(moveRow_) || heldMs < kMoveFilterHoldMs) return false;
     moveSlot_ = moveRow_;
-    moveDetailEquipped_ = true;
-    moveProseScroll_ = 0;
-    movePage_ = MovePage::Detail;
+    movePage_ = MovePage::Equipped;
     host.openDetail();
     return true;
 }
 
 void LoadoutScreen::moveSlotsReleaseB(LoadoutHost& host) {
-    if (loadoutSelectableCount(petStage(host.petRecord())) <= 0) return;
     movePage_ = MovePage::Picker;
     moveSlot_ = moveRow_;
     movePick_ = 0;
     moveShowAll_ = false;
-    moves_.close();
-    moveDetailEquipped_ = false;
+    moves_.confirm.close();
     host.openDetail();
 }
 
@@ -160,8 +143,8 @@ void LoadoutScreen::onDetail(LoadoutHost& host, const ButtonEvent& ev) {
     switch (tab_) {
         case LoadoutTab::Practise: onSimTier(host, ev); break;
         case LoadoutTab::Moves:
-            if (movePage_ == MovePage::Detail) onMoveDetail(host, ev);
-            else onMovePicker(host, ev);
+            if (movePage_ == MovePage::Picker) onMovePicker(host, ev);
+            else onMoveDetail(host, ev);
             break;
         default:
             if (modDetailId_) onModDetail(host, ev);
@@ -192,11 +175,10 @@ void LoadoutScreen::onModPicker(LoadoutHost& host, const ButtonEvent& ev) {
         // B answers and goes back to the slots; C backs out to the picker. The install
         // consumes the new mod and discards the one already in the slot.
         if (answer != InlineConfirm::Answer::Back) {
-            if (answer == InlineConfirm::Answer::Yes && mods_.pendingId)
+            if (answer == InlineConfirm::Answer::Yes)
                 host.installMod(modSlot_, mods_.pendingId);
             host.closeDetail();
         }
-        mods_.pendingId = nullptr;
         return;
     }
 
@@ -241,10 +223,9 @@ void LoadoutScreen::onMovePicker(LoadoutHost& host, const ButtonEvent& ev) {
         // B answers and goes back to the slots; C backs out to the picker.
         const InlineConfirm::Answer answer = moves_.confirm.onButton(ev);
         if (answer == InlineConfirm::Answer::Pending) return;
-        if (answer == InlineConfirm::Answer::Yes && moves_.pendingId)
+        if (answer == InlineConfirm::Answer::Yes)
             host.equipMove(moveSlot_, moves_.pendingId);
         if (answer != InlineConfirm::Answer::Back) host.closeDetail();
-        moves_.pendingId = nullptr;
         return;
     }
 
@@ -261,27 +242,25 @@ void LoadoutScreen::onMovePicker(LoadoutHost& host, const ButtonEvent& ev) {
 
 // The row set changes size with the roster, so the cursor re-parks at row 0.
 bool LoadoutScreen::movePickerHoldB(uint32_t heldMs) {
-    if (moves_.confirm.isOpen() || heldMs < kMoveFilterHoldMs) return false;
+    if (heldMs < kMoveFilterHoldMs) return false;
     moveShowAll_ = !moveShowAll_;
     movePick_ = 0;
     return true;
 }
 
 void LoadoutScreen::movePickerReleaseB(LoadoutHost& host) {
-    if (moves_.confirm.isOpen()) return;
     if (movePick_ == 0) {                              // unequip this slot
         host.unequipMove(moveSlot_);
         host.closeDetail();
     } else {
         // A real move row opens its own page, and equipping happens there, so the
         // picker stays a comparison view and the detail page is the reader.
-        movePage_ = MovePage::Detail;
-        moveProseScroll_ = 0;
+        movePage_ = MovePage::Candidate;
     }
 }
 
 const MoveDef* LoadoutScreen::focusedMove(const LoadoutHost& host) const {
-    if (moveDetailEquipped_) {
+    if (movePage_ == MovePage::Equipped) {
         const char* id = host.petRecord().moves.equipped(moveSlot_);
         return id ? host.content().move(id) : nullptr;
     }
@@ -291,27 +270,15 @@ const MoveDef* LoadoutScreen::focusedMove(const LoadoutHost& host) const {
 }
 
 void LoadoutScreen::onMoveDetail(LoadoutHost& host, const ButtonEvent& ev) {
-    // A pages the prose when there is more than fits, B equips, C returns to the picker
-    // with the cursor where it was.
+    // B equips, C returns to the picker with the cursor where it was, or to the slots off
+    // the equipped move's page.
     const MoveDef* m = focusedMove(host);
-    if (moveDetailEquipped_ && (ev.button == Button::C || !m)) {
-        moveDetailEquipped_ = false;
-        movePage_ = MovePage::Picker;
-        host.closeDetail();
-        return;
-    }
     if (ev.button == Button::C || !m) {
+        if (movePage_ == MovePage::Equipped) host.closeDetail();
         movePage_ = MovePage::Picker;
         return;
     }
-    if (ev.button == Button::A) {
-        const int total = moveProseLines(*m);
-        const int shown = moveDetailProseLines();
-        if (total <= shown) return;                 // it all fits: nothing to page
-        moveProseScroll_ = nextWindowTop(moveProseScroll_, shown, total);
-        return;
-    }
-    if (ev.button != Button::B || moveDetailEquipped_) return;
+    if (ev.button != Button::B || movePage_ == MovePage::Equipped) return;
     const Pet& pet = host.petRecord();
     // A move the pet has not evolved into yet cannot be equipped: the page states the
     // gate and B is inert. The line gate is a backstop, since drops already keep another
@@ -393,14 +360,13 @@ void LoadoutScreen::drawModPage(Framebuffer& fb, const LoadoutHost& host) const 
 void LoadoutScreen::drawMovePage(Framebuffer& fb, const LoadoutHost& host) const {
     const Pet& pet = host.petRecord();
     // A detail whose move has gone falls back to the picker rather than an empty page.
-    if (movePage_ == MovePage::Detail) {
+    if (movePage_ != MovePage::Picker) {
         if (const MoveDef* m = focusedMove(host)) {
             const char* eq = pet.moves.equipped(moveSlot_);
             MoveDetailView dv;
             dv.petStage = petStage(pet);
             dv.equippedHere = eq && std::strcmp(eq, m->id) == 0;
             if (eq && !dv.equippedHere) dv.replaces = host.content().move(eq);
-            dv.proseScroll = moveProseScroll_;
             dv.beat = host.screenBeat();
             drawMoveDetail(fb, host.content(), *m, dv);
             return;

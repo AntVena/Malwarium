@@ -8,11 +8,12 @@
 //   3. the row's own prose.
 //
 // The layout rule that makes it fit, in both senses: **the readout is bounded and is
-// never cut; the prose is elastic and scrolls.** The readout comes from a fixed
+// never cut; the prose takes what is left.** The readout comes from a fixed
 // generated vocabulary (effect_text.h's specRows), so its height is knowable and can
 // simply be reserved. A magnitude never silently vanishes off the end of a line.
-// Prose is authored, so its length isn't knowable: it takes whatever is left and
-// reports the overflow, and the caller offers a scroll rather than truncating.
+// Prose is authored, so its length isn't knowable: a page either pages it (the rig
+// shop's service page) or holds its content to the room
+// (test_effect_text_fits_its_screen_budget).
 //
 // Consumers: mods_screen (picker + detail), items_screen (detail), train_screen
 // (picker + detail).
@@ -37,22 +38,15 @@ struct SpecSheet {
     int proseScroll = 0;                // first prose line to draw (the caller's page offset)
 };
 
-// What was drawn, so a caller can flow a footer under it and decide whether to offer
-// a scroll.
-struct SpecSheetLayout {
-    int endY = 0;                       // y just past the last line drawn
-    bool proseScrollable = false;       // the prose needs more room than it has
-};
-
 // The gap drawSpecSheet leaves between the readout block and the prose under it.
 // Public because a screen sizing its own prose band has to subtract it: a panel
 // budget that forgets it reads one line high, and the line it loses is the tail of a
 // description, cut with nothing on screen to say so.
 constexpr int kSpecBlockGap = 4;
 
-// Draw into the band [y, maxY) across `w` pixels from `x`. Never draws past maxY.
-SpecSheetLayout drawSpecSheet(Framebuffer& fb, int x, int y, int w, int maxY,
-                              const SpecSheet& s);
+// Draw into the band [y, maxY) across `w` pixels from `x`. Never draws past maxY. Returns
+// the y just past the last line drawn, for a caller that flows a footer under it.
+int drawSpecSheet(Framebuffer& fb, int x, int y, int w, int maxY, const SpecSheet& s);
 
 // Total prose lines at this width: for a caller sizing its own scroll bounds.
 int proseLineCount(int w, const char* prose);

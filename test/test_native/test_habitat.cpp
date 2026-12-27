@@ -63,10 +63,6 @@ struct Shelf {
 
 Framebuffer plainPet() { return Shelf(RestingTrick::None).frame(); }
 
-bool sameFrame(const Framebuffer& a, const Framebuffer& b) {
-    return !regionDiffers(a, b, 0, 0, kActiveW, kActiveH);
-}
-
 // `s` standing on the shelf by itself, centred and facing the way an unmoved pet does.
 Framebuffer alone(const SpriteData& s, int frame) {
     Framebuffer fb(kActiveW, kActiveH);

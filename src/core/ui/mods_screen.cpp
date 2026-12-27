@@ -197,7 +197,7 @@ void drawModPickerPanel(Framebuffer& fb, const ContentRegistry& reg, const ModDe
     sheet.prose = prose.c_str();
     const int afterProse =
         drawSpecSheet(fb, kMargin, y, kActiveW - 2 * kMargin,
-                      kActiveH - kHintBandH - 2, sheet).endY;
+                      kActiveH - kHintBandH - 2, sheet);
     const int req = modEquipLevel(fm);
     char rl[40];
     if (fit.otherSlot >= 0) {
@@ -317,7 +317,7 @@ int drawModSheet(Framebuffer& fb, const ModDef& mod) {
     const int proseFloor = 56 + kDetailProseLines * kLineH +
                            gridLines(kActiveW - 2 * kMargin, spec.rows, spec.count) * kLineH;
     const int afterStats =
-        drawSpecSheet(fb, kMargin, 56, kActiveW - 2 * kMargin, proseFloor, sheet).endY;
+        drawSpecSheet(fb, kMargin, 56, kActiveW - 2 * kMargin, proseFloor, sheet);
 
     // ONE-SHOT flag: a caveat ON the description, so it is drawn as prose (ink) and
     // hangs directly under it, and the footer measures from it. The word is the

@@ -1471,8 +1471,10 @@ public:
     // A FIGHT's XP: the same award with the Well-Fed boost, and it also builds the pet's
     // adventure Bond. Passive
     // farming, Sinkholes and Wi-Fi finds go straight to addCombatXp and build none.
-    void addFightXp(int xp);
-    void earnFightBits(int bits);   // a fight's Bits, with the Scraping Cluster's bonus
+    // Returns what the pet banked.
+    int addFightXp(int xp);
+    // A fight's Bits, with the Scraping Cluster's bonus. Returns what was paid.
+    int earnFightBits(int bits);
     void gainBond(BondSource s, int bp);             // and a heart over the pet if it rose
     // arm a sub-area → idle background mode
     void startExplore(int sector, int sub) override;
@@ -1516,8 +1518,9 @@ public:
     void unlockTitle(int sector);
     // A drawn mod's spare, if there is room for it under modStorageCap(), logged either
     // way. An id that names no mod (a draw out of an empty pool) grants nothing.
-    void grantMod(const char* id);
-    void grantAreaMod(int area);   // one drawn out of that area's pool
+    // Whether a spare was kept: false when the storage already held its cap of that mod.
+    bool grantMod(const char* id);
+    bool grantAreaMod(int area);   // one drawn out of that area's pool
     // `quote` is a content_quotes.h roster row and `extraReveals` the opening gift; the
     // VAULT reads both off the quote's own tier, and the arcade's dial supplies the
     // second. Nothing here rolls the quote: pickQuote does that, once, at the cash-in.

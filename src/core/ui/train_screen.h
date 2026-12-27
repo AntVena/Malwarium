@@ -38,12 +38,8 @@ struct MoveListQuery {
 std::vector<const MoveDef*> ownedMoveList(const ContentRegistry& reg,
                                           const MoveLoadout& load, const MoveListQuery& q);
 
-// Selectable move rows in cursor order: one per UNLOCKED slot. (The EQUIPPED
-// divider and locked slots are shown but skipped.) Returns how many selectable rows
-// there are for the pet at `stage`: 0 for an egg, which has none.
-int loadoutSelectableCount(Stage stage);
-
-// MOVES slot list.
+// MOVES slot list. Its cursor rows are the unlocked slots (MoveLoadout::slotsForStage); the
+// EQUIPPED divider and the locked slots are shown but skipped.
 struct LoadoutView {
     Stage stage = Stage::BootSector; // gates which slots are unlocked
     int cursor = 0;                  // the selectable-row index: an unlocked slot
@@ -92,18 +88,14 @@ struct MoveDetailView {
     Stage petStage = Stage::BootSector;
     bool equippedHere = false;       // the move already in the slot: no EQUIP action
     const MoveDef* replaces = nullptr;   // the move EQUIP would take out of the slot
-    // The first prose line to show; the caller advances it (LoadoutScreen::moveProseScroll_) and
-    // wraps at moveProseLines() below.
-    int proseScroll = 0;
     int beat = 0;
 };
 void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& m,
                     const MoveDetailView& v);
 
-// How many prose lines the detail page shows at once, and how many the move needs:
-// the caller's scroll bounds. Returns 0 extra when it all fits (no scroll offered).
-int moveDetailProseLines();
-int moveProseLines(const MoveDef& m);
+// The lines of description the page has room for under `m`'s readout. It does not page, so
+// every move's prose is held to this (test_effect_text_fits_its_screen_budget).
+int moveDetailProseLines(const MoveDef& m);
 
 // L3 Sim-Battle tier pick: cycle the dummy tier, Start launches combat.
 void drawSimTier(Framebuffer& fb, int tier, int tierCount);

@@ -45,27 +45,20 @@ protected:
 };
 
 class LoadoutScreen {
-    enum class MovePage : uint8_t { Picker, Detail };
+    // What is up over the move slots: the open slot's picker, the page of the picker's
+    // focused row, or the page of the move already in the slot, opened by a held B, which
+    // offers no equip and goes back to the slots.
+    enum class MovePage : uint8_t { Picker, Candidate, Equipped };
 
 public:
-    // Every entry opens on the hub's first row.
+    // Every entry opens on the hub's first row. Each page sets its own state as it opens.
     void enter() {
         tab_ = LoadoutTab::Hub;
         hubRow_ = 0;
-        modRow_ = 0;
-        modDetailId_ = nullptr;
-        mods_.close();
-        moveRow_ = 0;
-        moves_.close();
-        movePage_ = MovePage::Picker;
-        moveDetailEquipped_ = false;
     }
     // Back to the hub from a page, or from the Sim Battle PRACTISE started. The hub
     // keeps the row that opened the page.
-    void showHub() {
-        tab_ = LoadoutTab::Hub;
-        movePage_ = MovePage::Picker;
-    }
+    void showHub() { tab_ = LoadoutTab::Hub; }
 
     // L2: the hub, or the mod or move slot list.
     void onButton(LoadoutHost& host, const ButtonEvent& ev);
@@ -99,7 +92,6 @@ private:
     struct Overwrite {
         InlineConfirm confirm;
         const char* pendingId = nullptr;
-        void close() { confirm.close(); pendingId = nullptr; }
         void open(const char* id) { confirm.open(); pendingId = id; }
     };
     void openTab(LoadoutHost& host, LoadoutTab tab);
@@ -114,8 +106,7 @@ private:
     void onSimTier(LoadoutHost& host, const ButtonEvent& ev);
     int modPickerRows(const LoadoutHost& host) const;
     int movePickerRows(const LoadoutHost& host) const;   // the roster plus the unequip row
-    // The move a detail page reads: the slot's own when opened off the slot list, else
-    // the picker's focused row. Null on the unequip row.
+    // The move the page reads. Null on the picker's unequip row.
     const MoveDef* focusedMove(const LoadoutHost& host) const;
     void drawModPage(Framebuffer& fb, const LoadoutHost& host) const;
     void drawMovePage(Framebuffer& fb, const LoadoutHost& host) const;
@@ -129,18 +120,14 @@ private:
     int modPick_ = 0;
     const char* modDetailId_ = nullptr;
     Overwrite mods_;
-    // MOVES: the slot list's cursor (always an unlocked slot), the slot whose picker is
-    // open, the picker's row (0 unequips), and the detail page's first prose line.
+    // MOVES: the slot list's cursor (always an unlocked slot), the slot whose picker or
+    // page is open, and the picker's row (0 unequips).
     int moveRow_ = 0;
     int moveSlot_ = 0;
     int movePick_ = 0;
     MovePage movePage_ = MovePage::Picker;
-    int moveProseScroll_ = 0;
     // The picker lists only what fits the slot now until a held B shows every move.
     bool moveShowAll_ = false;
-    // The detail was opened by holding B on the slot list, so it reads the slot's move
-    // and C returns to the slot list.
-    bool moveDetailEquipped_ = false;
     Overwrite moves_;
     int simTier_ = 0;
 };

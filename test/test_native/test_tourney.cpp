@@ -348,6 +348,13 @@ void test_dock_ladder_counts_brackets_and_pays() {
     CHECK(g.operatorRecord().tallies.tourneyWins == 1);
 }
 
+// The XP a pet has banked in all, its levels included.
+static int everEarned(const Game& g) {
+    int xp = g.petRecord().xp;
+    for (int level = 0; level < g.petRecord().level; ++level) xp += xpForLevel(level);
+    return xp;
+}
+
 static bool logHas(const Game& g, const char* text) {
     for (int i = 0; i < g.log().size(); ++i)
         if (std::strcmp(g.log().at(i).text, text) == 0) return true;
@@ -358,15 +365,10 @@ static bool logHas(const Game& g, const char* text) {
 // announced on the bracket that earns each.
 void test_dock_title_pays_xp_and_a_place() {
     Game g{StartMode::Hatched, "paypup"};
-    const auto everEarned = [&g] {
-        int xp = g.petRecord().xp;
-        for (int level = 0; level < g.petRecord().level; ++level) xp += xpForLevel(level);
-        return xp;
-    };
-    const int before = everEarned();
+    const int before = everEarned(g);
     openBracket(g);
     g.crownTourneyChampion();
-    CHECK(everEarned() >= before + kTourneyWinXp);
+    CHECK(everEarned(g) >= before + kTourneyWinXp);
 
     int places = 0;
     for (int wins = 1; wins <= 3; ++wins) {
@@ -445,10 +447,25 @@ void test_dock_tap_fights_and_hold_reads() {
     CHECK(g.arenaScreen().scroll() > 0);
     CHECK(g.arenaScreen().view() == TourneyView::Scout && g.nav() == Game::Nav::Tourney);
     tapC(g);
-    CHECK(g.arenaScreen().cursor() == own && g.arenaScreen().scroll() == 0);
+    CHECK(g.arenaScreen().cursor() == own);
     g.onButton(chordAC());
+    CHECK(g.arenaScreen().scroll() == 0);
     tapB(g);
     CHECK(g.arenaScreen().view() == TourneyView::Brief && g.arenaScreen().scroll() > 0);
+    tapC(g);
+    hold(kTourneyScoutHoldMs + kHeartbeatMs);
+    g.onButton(lift(Button::B));
+    CHECK(g.arenaScreen().view() == TourneyView::Scout && g.arenaScreen().scroll() == 0);
+    g.onButton(chordAC());                          // the chord closes a reader too
+    CHECK(g.arenaScreen().view() == TourneyView::Bracket);
+
+    // B still down as the chord opens the briefing belongs to the briefing: no sheet on the
+    // hold, no bout on the release.
+    g.onButton(press(Button::B));
+    g.onButton(chordAC());
+    g.tick(t += kTourneyScoutHoldMs + kHeartbeatMs);
+    g.onButton(lift(Button::B));
+    CHECK(g.nav() == Game::Nav::Tourney && g.arenaScreen().view() == TourneyView::Brief);
     tapC(g);
 
     CHECK(kTourneyScoutHoldMs > 2);
@@ -595,6 +612,106 @@ void test_dock_ties_land_inside_the_field() {
     }
 }
 
+// The title's receipt is what landed: a fight bonus counts, and a mod there was no room for is
+// not claimed. A verdict read again after a reboot says only that the purse was paid.
+void test_dock_receipt_is_what_landed() {
+    {
+        Game g{StartMode::Hatched, "paypup"};
+        openBracket(g);
+        const int xp = everEarned(g);
+        g.crownTourneyChampion();
+        CHECK(says(g, "TITLE TAKEN", Pal::INK));
+        CHECK(says(g, fmt("+%d BITS", kTourneyWinBits).c_str(), Pal::INK_DIM));
+        CHECK(says(g, fmt("+%d XP", everEarned(g) - xp).c_str(), Pal::INK_DIM));
+        CHECK(says(g, "+1 MOD", Pal::INK_DIM));
+        CHECK(hints(g, "ANY BUTTON", Pal::INK));
+    }
+    MemSaveStore store;
+    Game g(StartMode::Hatched, "paypup", &store);
+    g.liveOperator().rig.level[kRigRowScraping] = 3;
+    g.livePet().usb.soakFactor = 2;
+    for (const ModDef* m : g.content().allMods())
+        while (g.liveOperator().modPool.grant(m->id, g.modStorageCap())) {}
+    openBracket(g);
+    const int xp = everEarned(g);
+    g.crownTourneyChampion();
+    const int paid = g.applyCombatBitsBonus(kTourneyWinBits);
+    CHECK(paid > kTourneyWinBits && everEarned(g) - xp >= 2 * kTourneyWinXp);
+    CHECK(says(g, fmt("+%d BITS", paid).c_str(), Pal::INK_DIM));
+    CHECK(says(g, fmt("+%d XP", everEarned(g) - xp).c_str(), Pal::INK_DIM));
+    CHECK(says(g, "MOD: NO ROOM", Pal::INK_DIM));
+    CHECK(g.saveNow());
+
+    Game after(StartMode::Hatched, "paypup", &store);
+    enterSubmenuId(after, SubmenuId::Expl);
+    armBracket(after);
+    CHECK(says(after, "TITLE TAKEN", Pal::INK));
+    CHECK(says(after, "PURSE PAID", Pal::INK_DIM));
+
+    Game lost{StartMode::Hatched, "paypup"};
+    openBracket(lost);
+    lost.eliminateFromTourney();
+    CHECK(says(lost, "KNOCKED OUT OF THE DRAW", Pal::INK));
+    CHECK(says(lost, "THE BRACKET GOES ON", Pal::INK_DIM));
+}
+
+// The sheet's caption says whose it is to the operator: theirs, the one they fight next, one
+// still in, or one out of the draw; and its level. Its first words are read, because a wide
+// portrait leaves the rest to scroll.
+void test_dock_sheet_says_where_an_entrant_stands() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    openBracket(g);
+    g.onButton(lift(Button::A));
+    const TourneyRun& run = *g.tourneyRun();
+    int read = 0;
+    for (int i = 0; i < kTourneySlots; ++i, tapA(g)) {
+        const int slot = g.arenaScreen().cursor();
+        g.onButton(press(Button::B));
+        g.tick(g.nowMs() + kTourneyScoutHoldMs + kHeartbeatMs);
+        g.onButton(lift(Button::B));
+        const bool own = slot == run.playerSlot();
+        const char* stands = !(run.alive & (1u << slot)) ? "OUT OF"
+                             : own                        ? "THIS IS"
+                             : slot == run.opponentSlot() ? "YOU FACE"
+                                                          : "STILL IN";
+        CHECK(says(g, stands, Pal::INK_DIM));
+        const int level = own ? g.petRecord().level : tourneyCard(run.seed, slot).level;
+        CHECK(says(g, fmt("LEVEL %d", level).c_str(), Pal::INK_DIM));
+        read |= 1 << slot;
+        tapC(g);
+    }
+    CHECK(read == 0xFF);
+}
+
+// An entrant fires its Exploit when its card says it will, on the screen and in the matches
+// nobody watches: both are built here.
+void test_tourney_fighters_keep_their_exploit_moment() {
+    int moments = 0;
+    for (int slot = 0; slot < kTourneySlots; ++slot)
+        for (uint32_t seed = 1; seed <= 4; ++seed) {
+            const TourneyFighter f = tourneyEntrant(reg(), seed * 2246822519u, slot);
+            const Combatant c = makeTourneyCombatant(reg(), f);
+            CHECK(c.autoExploit.kind == f.exploit.kind);
+            CHECK(c.autoExploitAtHealthPct == f.exploitAtHealthPct);
+            CHECK(c.autoExploitEitherSide == f.exploitOnEitherHealth);
+            moments |= f.exploitAtHealthPct == 100 ? 1 : f.exploitOnEitherHealth ? 2 : 4;
+        }
+    CHECK(moments == 7);
+}
+
+// The better fighter goes through whichever side of the pairing it is on.
+void test_tourney_unwatched_match_goes_to_the_winner() {
+    const uint32_t seed = 2246822519u;
+    TourneyFighter strong = tourneyEntrant(reg(), seed, 0);
+    TourneyFighter weak = strong;
+    for (int i = 0; i < 4; ++i) {
+        strong.spec.statPoints[i] = 200;
+        weak.spec.statPoints[i] = 0;
+    }
+    CHECK(tourneyResolveMatch(reg(), strong, weak, 7));
+    CHECK(!tourneyResolveMatch(reg(), weak, strong, 7));
+}
+
 // The bracket is a screen you STUDY: the field, the levels, and what the next
 // opponent is carrying. The 5s menu-idle collapse would take it away mid-decision, so
 // it is held open the way the other wait-in-front-of-it screens are.
@@ -678,7 +795,18 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
         if (f.spec.modIds[i][0])
             CHECK(namesRow(g.content().mod(f.spec.modIds[i])->displayName));
     // The stat spread: invisible in a move list, and half of what an opponent is.
+    for (int i = 0; i < kLevelStatCount; ++i)
+        for (const auto& r : rows)
+            if (std::strcmp(r.label, levelStatName(i)) == 0)
+                CHECK(fmt("+%d", f.spec.statPoints[i]) == r.tag);
     for (int i = 0; i < kLevelStatCount; ++i) CHECK(namesRow(levelStatName(i)));
+    // Each under its own heading.
+    for (const char* heading : {"STATS", "EXPLOIT"}) {
+        int found = 0;
+        for (const auto& r : rows)
+            found += r.kind == RowKind::Header && std::strcmp(r.label, heading) == 0;
+        CHECK(found == 1);
+    }
     // The Exploit it holds, by name. When it fires is the match card's to say.
     CHECK(f.exploit.label && namesRow(f.exploit.label));
     // ...and the trigger is absent from the row that could state it. Checked on the
@@ -846,6 +974,7 @@ void test_tourney_run_maps_itself_and_is_dropped_on_dismissal() {
     CHECK(fresh.seed != 0 && fresh.round == 0 && fresh.phase == TourneyPhase::Ready);
     SaveTourney stale;
     stale.seed = 77;
+    stale.alive = 0xFF;
     stale.round = 9;
     stale.phase = 9;
     const std::optional<TourneyRun> r = TourneyRun::loaded(stale);
@@ -855,16 +984,19 @@ void test_tourney_run_maps_itself_and_is_dropped_on_dismissal() {
     CHECK(back.seed == 77 && back.round == kTourneyRounds - 1 && back.phase == 0);
     stale.round = kTourneyRounds;                 // the first round there is not
     CHECK(TourneyRun::loaded(stale)->round == kTourneyRounds - 1);
+    // Nobody left to face and no verdict: a run that could never be finished is not one.
+    stale.alive = static_cast<uint8_t>(1u << tourneyPlayerSlot(stale.seed));
+    CHECK(!TourneyRun::loaded(stale));
     // Everything a run holds comes back, and each verdict as itself.
     for (const TourneyPhase phase :
          {TourneyPhase::Ready, TourneyPhase::Eliminated, TourneyPhase::Champion}) {
         TourneyRun was;
         was.seed = 77;
-        was.alive = 0x5A;
+        was.alive = 0xFE;
         was.round = 1;
         was.phase = phase;
         const std::optional<TourneyRun> is = TourneyRun::loaded(was.saved());
-        CHECK(is && is->seed == 77 && is->alive == 0x5A && is->round == 1 && is->phase == phase);
+        CHECK(is && is->seed == 77 && is->alive == 0xFE && is->round == 1 && is->phase == phase);
     }
 
     MemSaveStore store;

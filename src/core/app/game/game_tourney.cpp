@@ -107,9 +107,11 @@ void Game::awardTourneyPurse(int finalistLevel) {
     // same Scraping Cluster / Well-Fed bonuses every other combat reward does, so the
     // upgrades an operator bought still apply here; the mod is drawn from The Pirate
     // Bayou's own pool, because that is the water the arena is held in.
-    earnFightBits(kTourneyWinBits);
-    addFightXp(kTourneyWinXp);
-    grantAreaMod(kTourneyAreaIndex);
+    TourneyPurse purse;
+    purse.bits = earnFightBits(kTourneyWinBits);
+    purse.xp = addFightXp(kTourneyWinXp);
+    purse.modKept = grantAreaMod(kTourneyAreaIndex);
+    tourney_->purse = purse;
     ++player_.op.tallies.tourneyWins;
     // ...and the rung this win lands on pays a BACKGROUND, if one is authored for it.
     // Read off the table rather than spelled out here, so adding a third arena prize is

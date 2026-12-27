@@ -23,6 +23,13 @@ namespace mal {
 // it after a reboot.
 enum class TourneyPhase : uint8_t { Ready, Eliminated, Champion };
 
+// What taking the title landed, after the operator's own bonuses.
+struct TourneyPurse {
+    int bits = 0;
+    int xp = 0;
+    bool modKept = false;   // false: the storage already held its cap of the mod drawn
+};
+
 struct TourneyRun {
     uint32_t seed = 1;   // never 0: a zero seed in the save means no run
     uint8_t alive = 0;   // survivor bitmask over kTourneySlots
@@ -32,6 +39,9 @@ struct TourneyRun {
     // the move and mod tables, so it is seated once per round (seatOpponent) and the
     // bracket screen and the bout both read the held copy.
     TourneyFighter opponent;
+    // Set as the title pays. Not saved: a verdict read again after a reboot says only that
+    // the purse was paid.
+    std::optional<TourneyPurse> purse;
 
     // A fresh bracket, round one's other pairings already settled, so the field the operator
     // reads before their own opening bout is the true one.
@@ -46,7 +56,7 @@ struct TourneyRun {
     int playerSlot() const { return tourneyPlayerSlot(seed); }
     // The slot the operator faces next, or -1 once the run has a verdict.
     int opponentSlot() const {
-        if (phase != TourneyPhase::Ready || round >= kTourneyRounds) return -1;
+        if (phase != TourneyPhase::Ready) return -1;
         return tourneyOpponentSlot(alive, playerSlot(), round);
     }
     void seatOpponent(const ContentRegistry& reg) {
@@ -76,8 +86,9 @@ struct TourneyRun {
     }
     // A zero seed is no run. A round past the last is held on the last, and a phase byte
     // this build does not have reads as Ready, so a stale save resumes a fightable run
-    // rather than a screen stuck on a verdict it cannot dismiss. The opponent is not
-    // seated here: the bracket screen seats it on entry.
+    // rather than a screen stuck on a verdict it cannot dismiss. A Ready run with nobody
+    // left to face could never end, so it is no run either. The opponent is not seated
+    // here: the bracket screen seats it on entry.
     static std::optional<TourneyRun> loaded(const SaveTourney& s) {
         if (s.seed == 0) return std::nullopt;
         TourneyRun r;
@@ -87,6 +98,7 @@ struct TourneyRun {
         r.phase = s.phase <= static_cast<uint8_t>(TourneyPhase::Champion)
                       ? static_cast<TourneyPhase>(s.phase)
                       : TourneyPhase::Ready;
+        if (r.phase == TourneyPhase::Ready && r.opponentSlot() < 0) return std::nullopt;
         return r;
     }
 };
