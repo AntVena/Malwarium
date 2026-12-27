@@ -84,11 +84,6 @@ void ModSlots::setEquipped(int slot, const char* id) {
     slots_[slot] = id;
 }
 
-void ModSlots::resetSlots() {
-    ensureSlots();
-    for (auto& s : slots_) s = nullptr;
-}
-
 ModSlots ModSlots::starting() {
     ModSlots s;
     s.setEquipped(0, "firewall_patch");

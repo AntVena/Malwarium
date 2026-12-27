@@ -80,6 +80,38 @@ void test_a_hatch_verdict_is_kept_from_the_moment_it_shows() {
     }
 }
 
+// The event log is the player's own history, so a restart hands back every row of it, in
+// order.
+void test_the_event_log_survives_a_restart() {
+    MemSaveStore store;
+    Game g(StartMode::Hatched, "paypup", &store);
+    g.inventory().add("tortilla_chip", 3);
+    g.model().setHunger(20);
+    useItem(g, "tortilla_chip");
+    uint32_t t = 0;
+    g.model().setHunger(0);
+    g.tick(t += kHeartbeatMs);
+    g.tick(t += kLockoutDurationMs + 2 * kHeartbeatMs);
+    CHECK(g.log().size() >= 2 && g.saveNow());
+
+    const Game after(StartMode::FreshHatch, "paypup", &store);
+    CHECK(after.log().size() == g.log().size());
+    for (int i = 0; i < g.log().size(); ++i) {
+        CHECK(after.log().at(i).type == g.log().at(i).type);
+        CHECK(std::strcmp(after.log().at(i).text, g.log().at(i).text) == 0);
+    }
+}
+
+// Bandwidth is not saved, so a restart fills the pool to the size the player bought.
+void test_a_restart_fills_the_bandwidth_the_rig_holds() {
+    MemSaveStore store;
+    Game g(StartMode::Hatched, "paypup", &store);
+    g.liveOperator().rig.level[kRigRowBandwidth] = 3;
+    CHECK(g.bandwidthMax() > kBandwidthMax && g.saveNow());
+    const Game after(StartMode::FreshHatch, "paypup", &store);
+    CHECK(after.bandwidth() == g.bandwidthMax());
+}
+
 // The same boards on a cabinet pay the till and never the egg at home.
 void test_a_cabinet_leaves_the_incubating_egg_alone() {
     for (const char* id : {"decryption", "clutch", "isolation", "chroma"}) {

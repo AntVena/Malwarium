@@ -331,6 +331,14 @@ int g_failures = 0;
     RUN(test_arch_sell_hotfix_clears_the_active_pets_errors) \
     RUN(test_arch_sell_reimages_an_active_twin_back_to_its_script) \
     RUN(test_arch_reimage_sends_a_diverted_daemon_home) \
+    RUN(test_moving_a_pet_off_the_rack_is_saved_at_once) \
+    RUN(test_a_swap_that_makes_a_pair_counts_as_one) \
+    RUN(test_a_reimaged_pet_starts_its_script_over) \
+    RUN(test_a_sold_daemons_record_keeps_its_generation) \
+    RUN(test_every_arch_page_opens_on_its_safe_action) \
+    RUN(test_a_full_rack_opens_no_confirm_it_cannot_keep) \
+    RUN(test_the_arch_cursor_follows_the_list_it_is_on) \
+    RUN(test_c_backs_out_of_every_arch_page) \
     RUN(test_line_select_backs_out_to_arch_when_the_rack_has_a_pet) \
     RUN(test_line_select_cannot_be_cancelled_with_an_empty_rack) \
     RUN(test_stat_footer_and_generation)    \
@@ -1009,6 +1017,8 @@ int g_failures = 0;
     RUN(test_c_waits_only_on_lists) \
     RUN(test_cryptogram_holds_walk_both_ways) \
     RUN(test_a_hatch_verdict_is_kept_from_the_moment_it_shows) \
+    RUN(test_the_event_log_survives_a_restart) \
+    RUN(test_a_restart_fills_the_bandwidth_the_rig_holds) \
     RUN(test_a_cabinet_leaves_the_incubating_egg_alone) \
     RUN(test_an_ambig_usb_is_not_lost_with_the_power) \
     RUN(test_a_lockout_pays_a_cabinet_already_decided) \
@@ -1146,6 +1156,9 @@ int g_failures = 0;
     RUN(test_radio_consents_are_independent)      \
     RUN(test_save_defers_when_the_heap_is_too_low) \
     RUN(test_a_refused_write_is_not_a_save) \
+    RUN(test_a_save_checks_the_heap_again_once_it_is_built) \
+    RUN(test_an_untouched_pet_is_saved_on_the_slow_clock) \
+    RUN(test_the_save_buffer_stays_a_save_ahead) \
     RUN(test_a_hatch_the_store_refused_still_reaches_flash) \
     RUN(test_net_access_needs_a_live_job)     \
     RUN(test_net_attempt_outcomes)                \

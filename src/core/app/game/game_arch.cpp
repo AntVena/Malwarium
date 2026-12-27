@@ -36,12 +36,6 @@ void Game::archReturnFromLineSelect() {
     enterSubmenu();
 }
 
-// Freeze a SaveStoredPet snapshot of a live pet (active save → rack, or the
-// outgoing active during a Deploy swap): vitals, creature-level state
-// (combatLevel/combatXp/statPoints/slotKinds), and the pet's own move + mod
-// loadout (owned/equipped moves, installed mod slots) (a pet's MOVES/MODS state
-// travels with it through the rack, like its level), plus everything an Epic dish has
-// permanently given it (core/model/pet_upgrades.h).
 void Game::noteRackDuplicates() {
     // SECOND_INSTANCE: the rack is holding two of one species at once. Called after
     // every mutation that can create such a pair: a freeze into a free slot, and the
@@ -98,7 +92,6 @@ void Game::archDeployStored(int storedIdx) {
     endEveryRun();
     player_.pet = Pet::thawed(incoming, registry_, nowMs_);
     installPet(next);
-    lastModelMs_ = nowMs_;                          // no decay jump on the swap
     player_.pet.settleSlots(registry_);
     noteRackDuplicates();   // the swap can drop this pet in beside a twin on the shelf
     show(Nav::Idle);                              // show the newly-active pet

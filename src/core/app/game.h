@@ -681,7 +681,7 @@ public:
     //
     // No clock to freeze on this side. A deep sleep on this board is a reset, so a wake
     // re-enters through the save, and every engine clock is already reboot-safe by one
-    // of three routes: rebased against nowMs_ on load (player_.pet.stageEnteredMs, lastModelMs_),
+    // of three routes: rebased against nowMs_ on load (player_.pet.stageEnteredMs),
     // stored as a REMAINING count rather than a deadline (player_.pet.bootHatchRemainMs), or
     // anchored on lifetimeUptimeMs(), which is awake time (player_.pet.armed.backupShield,
     // player_.pet.dying). Nothing observes wall time (the board carries no RTC), so time

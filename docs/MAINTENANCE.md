@@ -124,7 +124,7 @@ leave it for now. Leaving it is often right, and the discussion is worth having 
 run to skip it, and the code around it will have changed by then. A smell that holds up will keep
 holding up. One that comes up run after run is telling you something.
 
-### The three code readers. Last run: 2026-12-25
+### The three code readers. Last run: 2026-12-27
 Take one section of the game at a time (a feature and the files it lives in), read it as each of
 the three, then break its rules on purpose. Tell the owner each one's read of the section in plain
 words. The reads are the reviewer's published ideas applied by whoever runs this, so they share

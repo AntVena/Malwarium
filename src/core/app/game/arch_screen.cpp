@@ -70,15 +70,10 @@ void ArchScreen::onPicker(ArchHost& host, const ButtonEvent& ev) {
     // A walks, B opens, C backs out: the ITEMS type-picker's gestures, because this is
     // the same kind of screen one level up.
     const auto tiles = pickerRows(host);
-    const int n = static_cast<int>(tiles.size());
-    if (n <= 0) { if (ev.button == Button::C) host.leaveToCarousel(); return; }
-    if (pickRow_ < 0 || pickRow_ >= n) pickRow_ = 0;
-
     if (ev.button == Button::A) {
-        pickRow_ = stepRow(pickRow_, n, +1);
+        stepList(host, +1);
     } else if (ev.button == Button::B) {
         group_ = tiles[pickRow_].group;
-        confirm_.close();
         // NEW EGG is an action, so it opens its own L3 confirm rather than a list. An
         // empty group still opens, showing "- NOTHING HERE -", so B never does nothing
         // on a row the screen drew.
@@ -87,8 +82,6 @@ void ArchScreen::onPicker(ArchHost& host, const ButtonEvent& ev) {
         } else {
             view_ = ArchView::List;
             row_ = 0;
-            action_ = group_.kind == ArchGroup::Kind::Active ? ArchAction::Store
-                                                             : ArchAction::Deploy;
         }
     } else if (ev.button == Button::C) {
         // With no active pet there is no carousel: the player is between a Store and the
@@ -108,16 +101,15 @@ void ArchScreen::onList(ArchHost& host, const ButtonEvent& ev) {
     const auto rows = groupRows(host, group_);
     const int n = static_cast<int>(rows.size());
     if (ev.button == Button::A) {
-        row_ = stepRow(row_, n, +1);
+        stepList(host, +1);
     } else if (ev.button == Button::B) {
         if (n <= 0) return;                       // an empty group has nothing to open
-        const ArchRow& r = rows[row_ % n];
+        const ArchRow& r = rows[row_];
         // Records open a read-only page; live pets open the action set, or the SELL sheet
         // when it was the SELL counter that listed them.
         if (r.kind != ArchRow::Kind::Record)
             action_ = r.kind == ArchRow::Kind::Active ? ArchAction::Store : ArchAction::Deploy;
         saleOffer_ = SaleOffer::Bits;
-        confirm_.close();
         host.openDetail();
     } else if (ev.button == Button::C) {
         view_ = ArchView::Picker;
@@ -134,11 +126,7 @@ void ArchScreen::onDetail(ArchHost& host, const ButtonEvent& ev) {
 
 void ArchScreen::onNewEgg(ArchHost& host, const ButtonEvent& ev) {
     if (confirm_.isOpen()) {
-        if (confirm_.onButton(ev) == InlineConfirm::Answer::Yes) {
-            view_ = ArchView::Picker;
-            row_ = 0;
-            host.archHatchNewEgg();
-        }
+        if (confirm_.onButton(ev) == InlineConfirm::Answer::Yes) host.archHatchNewEgg();
         return;
     }
     if (ev.button == Button::B) {
@@ -188,10 +176,8 @@ void ArchScreen::onSale(ArchHost& host, const ButtonEvent& ev) {
     }
     if (confirm_.isOpen()) {
         if (confirm_.onButton(ev) == InlineConfirm::Answer::Yes) {
-            const SaleOffer offer = saleOffer_;
-            saleOffer_ = SaleOffer::Bits;
             row_ = 0;
-            host.archSellStored(row.index, offer);
+            host.archSellStored(row.index, saleOffer_);
         }
         return;
     }

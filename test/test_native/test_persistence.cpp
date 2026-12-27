@@ -549,6 +549,8 @@ void test_fresh_patch_after_an_update() {
     {
         Game g(StartMode::FreshHatch, "malbear", &store);
         CHECK(g.patchBuffArmed());
+        CHECK(std::strstr(g.log().at(0).text, "FRESH PATCH") != nullptr);
+        CHECK(g.saveSchedule().dirty());                 // owed, or the next boot grants again
         deadline = g.petRecord().armed.patchBuff.saved();
         CHECK(deadline == g.lifetimeUptimeMs() + kPatchBuffMs);
         enterSimBattle(g);

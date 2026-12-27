@@ -95,8 +95,7 @@ void Game::restoreBag(const SaveData& d) {
 }
 
 void Game::restoreHistory(const SaveData& d) {
-    // Event log: replay oldest-first into a fresh ring.
-    log_ = EventLog{};
+    // Event log: replay oldest-first.
     for (const auto& e : d.log)
         log_.push(static_cast<LogEventType>(e.type), e.text);
 }
@@ -106,11 +105,10 @@ void Game::restoreRadio(const SaveData& d) {
     // and this device now goes online only for the duration of a job somebody started
     // (see Game::netConnectWanted). A save carrying the old bit lands off the 'net.
 
-    // Audit-capture toggle (v6). A pre-v6 blob defaults it OFF. Rebuild the policy
-    // SM from the persisted intent. The hot/cooldown clock starts fresh (no RTC,
+    // Audit-capture toggle (v6). A pre-v6 blob defaults it OFF. Only the
+    // intent persists. The hot/cooldown clock starts fresh (no RTC,
     // like Lockout): a reboot clears any in-flight PENALTY window. The 5/5 CSF
     // recovery window is the one exception (Pet::dying).
-    air_.capture() = AuditCapture{};
     air_.capture().setEnabled(d.auditCaptureEnabled != 0, nowMs_);
 
     // Audit SHAKES dedup ledger (v7), so a reboot never re-credits a handshake already
@@ -139,7 +137,6 @@ void Game::restoreOperator(const SaveData& d) {
     // carries no tally at all. The active pet is covered by installPet.
     for (const SaveStoredPet& p : player_.op.arch.rack) markCreatureRaised(p.id);
     for (const SaveRecord& r : player_.op.arch.records) markCreatureRaised(r.id);
-    achBanner_.clear();
     // Bandwidth isn't persisted (it refills on reboot), so re-seed the live pool to the
     // restored cap and a loaded save boots with a full farm pool.
     bandwidth_.set(bandwidthMax(), bandwidthMax());
@@ -155,12 +152,9 @@ void Game::restoreActivePet(const SaveData& d) {
     player_.pet.armed = PetArmed::loaded(d.activeArmed);
     player_.pet.armed.hungerCharged = player_.pet.model.isStarving();
     installPet(player_.pet.creature);   // a Store-vacated save has none
-    if (player_.pet.creature) {
-        lastModelMs_ = nowMs_;
-        // A save from before slot kinds leaves them all Unset, with moves in them that may
-        // not suit what they are stamped as.
-        player_.pet.settleSlots(registry_);
-    }
+    // A save from before slot kinds leaves them all Unset, with moves in them that may
+    // not suit what they are stamped as.
+    if (player_.pet.creature) player_.pet.settleSlots(registry_);
 }
 
 // The device's preferences, through the record's own mapping. Runs after restoreRadio,
@@ -189,6 +183,7 @@ void Game::settleBackgroundPick() {
     if (!backgroundOwned(player_.op.backgroundPick)) player_.op.backgroundPick = SceneId::None;
 }
 
+// Runs once, from the constructor, so nothing here clears what a running game holds.
 void Game::applySave(const SaveData& d) {
     // Order matters where a step validates against an earlier one: the collected shelf
     // folds in the bag, installPet tallies into the raised species, and the settings and

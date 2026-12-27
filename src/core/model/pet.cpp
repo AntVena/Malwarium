@@ -182,7 +182,6 @@ Pet Pet::thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t now
     } else {
         p.moves = MoveLoadout::startingForLine(reg, p.creature ? p.creature->line : nullptr);
     }
-    p.mods.resetSlots();
     for (int i = 0; i < kModSlots; ++i)
         if (const ModDef* def = reg.mod(s.equippedMods[i].id)) p.mods.setEquipped(i, def->id);
     p.stageEnteredMs = nowMs - s.timeInStageMs;

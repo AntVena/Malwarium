@@ -1314,10 +1314,18 @@ void test_four_ingredient_recipe_consumes_all_inputs() {
     const int before = g.inventory().count("hashed_browns");
     g.inventory().add(r.inputs[3].id, r.inputs[3].qty);
     CHECK(g.recipeCraftable(idx));
+    const int cooked = g.operatorRecord().tallies.mergesCooked;
     g.craftRecipe(idx);
+    CHECK(g.operatorRecord().tallies.mergesCooked == cooked + 1);
+    CHECK(std::strncmp(g.log().at(0).text, r.logText, sizeof(LogEntry::text) - 1) == 0);
     CHECK(g.inventory().count("hashed_browns") == before + r.outputQty);
     for (const RecipeInput& in : r.inputs)
         if (in.id) CHECK(g.inventory().count(in.id) == 0);   // all four spent
+
+    // The ingredients alone cook nothing: the recipe has to have been won.
+    Game unwon{StartMode::Hatched};
+    for (const RecipeInput& in : r.inputs) unwon.inventory().add(in.id, in.qty);
+    CHECK(!unwon.recipeCraftable(idx));
 }
 
 // Polltatoes (ItemEffect::Kind::HungerStacking): a run of stacking foods pays

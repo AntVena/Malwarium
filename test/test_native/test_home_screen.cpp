@@ -304,6 +304,8 @@ void test_home_failing_plate_names_the_rescue() {
         // Its own ground, so no backdrop shows through between the words.
         for (int py = y - 3; py < y + 2 * (kFontH + 3); ++py)
             for (const int x : {0, kActiveW - 1}) CHECK(fb.get(x, py) == palColor(Pal::PAPER));
+        g.stockRack("cryptoshell");                  // nothing ARCH would buy
+        CHECK(finds(rendered(g), "ONLY A YUBI-COOKIE SAVES IT", ink()));
         g.stockRack("goliauth");                     // a Daemon sells for a rescue
         CHECK(finds(rendered(g), "ARCH: SELL FOR A HOTFIX", ink()));
         g.inventory().add("yubi_cookie", 1);

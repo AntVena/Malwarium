@@ -222,6 +222,55 @@ void test_save_defers_when_the_heap_is_too_low() {
     CHECK(after.settings.linkMode == 1);
 }
 
+// Building the save can itself spend the heap the first check approved, so the store is not
+// touched on a heap that ran low in between.
+void test_a_save_checks_the_heap_again_once_it_is_built() {
+    static int asked;
+    asked = 0;
+    RefusingSaveStore store;
+    Game g(StartMode::Hatched, "paypup", &store);
+    g.setHeapProbe([]() -> uint32_t { return ++asked == 1 ? kSaveGrowHeapFloorBytes : 1024; });
+    CHECK(!g.saveNow());
+    CHECK(store.attempts == 0 && g.saveSchedule().deferred() == 1);
+}
+
+// Flash wears with every write, so a pet left alone is saved on the slow clock and no
+// oftener, and a change is saved once, on the quick one.
+void test_an_untouched_pet_is_saved_on_the_slow_clock() {
+    RefusingSaveStore store;
+    Game g(StartMode::Hatched, "paypup", &store);
+    uint32_t t = 0;
+    CHECK(g.saveNow());
+    const auto writesOver = [&](uint32_t ms) {
+        const int before = store.attempts;
+        for (const uint32_t end = t + ms; t < end;) g.tick(t += kHeartbeatMs);
+        return store.attempts - before;
+    };
+    writesOver(kSaveAutosaveMs);
+    const int idle = writesOver(10 * kSaveAutosaveMs);
+    CHECK(idle >= 9 && idle <= 11);
+
+    writesOver(kSaveAutosaveMs);
+    CHECK(g.saveNow());
+    g.setApEnabled(true);
+    CHECK(writesOver(kSaveDebounceMs * 2) == 1);
+}
+
+// The buffer every save is written into: sized for the last one plus what a pet can gain
+// before the next, so an ordinary save asks the heap for nothing.
+void test_the_save_buffer_stays_a_save_ahead() {
+    SaveSchedule s;
+    CHECK(!s.bufferReady());
+    CHECK(s.buffer().capacity() >= kSaveReserveBytes && s.bufferReady());
+    for (const bool landed : {true, false}) {
+        const size_t big = s.buffer().capacity() + 100;
+        s.buffer().assign(big, 0);
+        if (landed) s.noteLanded(0);
+        else s.noteWriteFailed(0);
+        CHECK(s.buffer().capacity() >= big + kSaveBlobHeadroomBytes && s.bufferReady());
+    }
+}
+
 // A write the STORE refused is not a write. Counting it as one is what makes the
 // failure silent: the flag clears, nothing retries, and a reboot later the blob on
 // flash is older than the state that produced it, which is the one symptom that has no

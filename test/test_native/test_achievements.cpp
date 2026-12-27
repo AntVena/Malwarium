@@ -393,11 +393,12 @@ void test_achievement_no_vacancy_fires_on_the_last_free_slot() {
     uint32_t t = 0;
     g.tick(t += kHeartbeatMs);
     CHECK(g.rackSlots() == kRackSlots);           // the default shelf, unupgraded
-    for (int i = 0; i < kRackSlots - 1; ++i) g.stockRack("cryptoshell");
-    g.tick(t += kAchSweepIntervalMs);
-    CHECK(!g.hasAchievement(ach::kNoVacancy));    // one slot still free
+    for (int i = 0; i < kRackSlots - 2; ++i) g.stockRack("cryptoshell");
 
     // ARCH's NEW EGG row IS the Store, so this is the freeze a player actually performs.
+    enterArchNewEgg(g);
+    pickFirstEggLine(g);
+    CHECK(!g.hasAchievement(ach::kNoVacancy));    // one slot still free
     enterArchNewEgg(g);
     CHECK(g.rackCount() == g.rackSlots());
     CHECK(g.hasAchievement(ach::kNoVacancy));

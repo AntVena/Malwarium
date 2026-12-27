@@ -64,9 +64,6 @@ public:
     // with a known kit.
     void setEquipped(int slot, const char* id);
 
-    // Empty every slot. The mods are not returned to any pool: installing consumed them.
-    void resetSlots();
-
     // The sample kit a new device's first pet starts with: two mods installed.
     static ModSlots starting();
 
