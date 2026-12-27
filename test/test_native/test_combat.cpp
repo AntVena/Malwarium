@@ -2349,6 +2349,9 @@ void test_mod_state_combine_rules() {
     tw.apply(ModEffect::ConditionalThorns, 99, 25);
     CHECK(tw.mag(ModEffect::ConditionalThorns) == 10 &&
           tw.mag2(ModEffect::ConditionalThorns) == 40);
+    tw.apply(ModEffect::ConditionalThorns, 5, 60);
+    CHECK(tw.mag(ModEffect::ConditionalThorns) == 5 &&
+          tw.mag2(ModEffect::ConditionalThorns) == 60);
 
     // Replace: a gamble has no "better" pair to prefer, so the last one equipped defines it.
     ModStateSet gamble;

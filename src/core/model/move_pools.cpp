@@ -64,14 +64,14 @@ std::vector<const char*> buildAreaMovePool(int areaIdx) {
 
 std::vector<const char*> buildEndlessMovePool(const EndlessZoneDef& z) {
     // Every rung a run can still climb through from where the zone's kits start, the deep
-    // pool, and the dive's own pair, which every endless zone's enemies carry.
+    // pool, and the zone's own pair.
     std::vector<const char*> out;
     if (z.curve.kitDepth < kDeepWebBossMoveDepth)
         for (int rung = 0; rung < kDeepWebMoveRungTotal; ++rung)
             poolAdd(out, kDeepWebMoveRungs[rung], kDeepWebMoveRungCounts[rung]);
     poolAdd(out, kDeepWebMovesBoss, kDeepWebMovesBossCount);
-    poolAdd(out, kDeepWebWildAttackMoveId);
-    poolAdd(out, kDeepWebWildDefendMoveId);
+    poolAdd(out, z.wildAttackMoveId);
+    poolAdd(out, z.wildDefendMoveId);
     // ...and the signatures: its roster wilds' own, and the strays its nameless ones carry.
     for (int i = 0; i < z.wildCount; ++i)
         poolAdd(out, endlessWild(z, 0, static_cast<uint32_t>(i)).signatureMoveId);

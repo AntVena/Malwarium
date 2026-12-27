@@ -1160,6 +1160,13 @@ int g_failures = 0;
     RUN(test_dock_sheet_says_where_an_entrant_stands) \
     RUN(test_tourney_fighters_keep_their_exploit_moment) \
     RUN(test_tourney_unwatched_match_goes_to_the_winner) \
+    RUN(test_an_enemy_fights_as_its_spec_says) \
+    RUN(test_a_pet_is_stood_up_whole) \
+    RUN(test_an_enemy_shows_the_level_it_stands_at) \
+    RUN(test_a_wilds_level_points_are_rolled) \
+    RUN(test_a_boss_kit_thickens_with_its_rung) \
+    RUN(test_a_dive_kit_comes_from_its_rung) \
+    RUN(test_a_places_pool_is_what_its_enemies_carry) \
     RUN(test_loadout_c_steps_back_a_page) \
     RUN(test_loadout_mod_already_in_the_slot_spends_nothing) \
     RUN(test_loadout_opens_fresh_after_the_menu_folds) \

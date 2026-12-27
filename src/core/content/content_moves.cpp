@@ -887,9 +887,9 @@ const MoveDef kMoves[] = {
     // Generic (line = nullptr), like the boss pool above and reachable the same way: a
     // drop is drawn from the defeated enemy's kit, so a move is findable exactly where
     // something carries it. What carries these is not a boss but the ORDINARY wild: each
-    // zone names its pair (AreaDef::wildAttackMoveId/wildDefendMoveId, and the dive's own
-    // kDeepWebWildAttackMoveId/kDeepWebWildDefendMoveId), and enemy_scaling.h's
-    // applyWildSubAreaRamp/applyEndlessScale hand it to every malbeast met there.
+    // zone names its pair (wildAttackMoveId/wildDefendMoveId on AreaDef and EndlessZoneDef),
+    // and enemy_scaling.h's applyWildSubAreaRamp/applyEndlessScale hand it to every malbeast
+    // met there.
     //
     // So this pool answers a different question from the one above it. A boss move is a
     // prize for beating the wall at the end of a stretch; a wild move is what the stretch

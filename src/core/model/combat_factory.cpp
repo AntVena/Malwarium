@@ -117,7 +117,6 @@ void installMod(Combatant& c, const ModDef& m) {
         case ModEffect::Defense:  c.defense += mag; break;
         case ModEffect::MaxHealth:
             c.maxHealth += mag;
-            c.health += mag;
             c.speed -= m.magnitude2;   // Cold Storage: a bulk buffer costs a little boot speed
             break;
         case ModEffect::Speed:
@@ -193,7 +192,6 @@ Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet
     // power lean below is the Bad branch's: priced so the two take the same number of
     // turns to put each other down, in opposite currencies.
     c.maxHealth = kMaxHealthByStage[stageIndex(pet.stage)] * creatureHealthMultPct(pet) / 100;
-    c.health = c.maxHealth;
     c.bodyHealth = c.maxHealth;                     // the pet's own base, before any mod
     c.defense += creatureBranchDefense(pet);        // the Good branch's armour half
     c.speed = kCombatBaseSpeed;
@@ -205,6 +203,7 @@ Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet
     for (int i = 0; i < kModSlots; ++i)
         if (const ModDef* m = mods.equipped(i) ? reg.mod(mods.equipped(i)) : nullptr)
             installMod(c, *m);
+    c.health = c.maxHealth;
     resolveHealthShares(c);
     resolveChains(reg, c);
     buildWildPools(reg, c, c.stage);
@@ -212,7 +211,6 @@ Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet
 }
 
 void applyLevelStatPoints(Combatant& c, const int statPoints[kLevelStatCount]) {
-    if (!statPoints) return;
     const int power = statPoints[statIndex(LevelStat::Power)];
     const int defense = statPoints[statIndex(LevelStat::Defense)];
     const int speed = statPoints[statIndex(LevelStat::Speed)];
@@ -278,7 +276,6 @@ Combatant makeEnemyCombatant(const ContentRegistry& reg, const CombatEnemy& spec
     c.level = spec.level;
     c.hasLevel = spec.hasLevel;
     c.maxHealth = spec.maxHealth;
-    c.health = spec.maxHealth;
     c.speed = spec.speed;
     c.lockResist = c.lockResistFloor = spec.lockResist;
     c.powerMultPct = spec.powerMultPct;
@@ -287,15 +284,14 @@ Combatant makeEnemyCombatant(const ContentRegistry& reg, const CombatEnemy& spec
     c.defense = spec.defense;
     if (spec.isWild) {                              // wild-encounter challenge buff
         c.maxHealth = c.maxHealth * kWildEnemyHealthPct / 100;
-        c.health = c.maxHealth;
         c.enemyDamageMultPct = kWildEnemyDamagePct;
     }
+    c.health = c.maxHealth;
     for (const char* id : spec.moveIds)
         if (const MoveDef* m = reg.move(id)) c.moves.push_back(m);
     if (c.moves.empty())                            // never actionless
         if (const MoveDef* d = reg.move("quick_jab")) c.moves.push_back(d);
     resolveChains(reg, c);
-    buildWildPools(reg, c, c.stage);
     return c;
 }
 

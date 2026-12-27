@@ -12,8 +12,9 @@
 namespace mal {
 
 namespace {
-// Spend a budget of stat points across the same four stats a pet levels, in the same
-// order and at the same per-point rates. Shared by the ladder's bands and
+// Spend a budget of stat points across the same four stats a pet levels (`points` by
+// statIndex), each at a flat rate per point: the pet's own first rate, but for Health, which
+// is priced for an enemy (kDeepWebHealthPerLevel). Shared by the ladder's bands and
 // both endless zones: they differ in how big the budget is and in nothing else, and two
 // copies of this arithmetic would be two places for an enemy to stop answering to the
 // player's own curves.
@@ -21,13 +22,13 @@ namespace {
 // A negative count takes points away (a band below its centre), never past the floor a
 // stat needs to still be the same kind of fighter.
 void spendStatBudget(CombatEnemy& e, const int (&points)[kLevelStatCount]) {
-    e.powerMultPct += points[0] * kLevelPowerPctPerPoint;
+    e.powerMultPct += points[statIndex(LevelStat::Power)] * kLevelPowerPctPerPoint;
     // Same rating per point as the pet's Defence, so an enemy never gets a wall the
     // player could not build.
-    e.defense += points[1] >= 0 ? levelDefenseRating(points[1])
-                                : -levelDefenseRating(-points[1]);
-    e.speed += points[2] * kLevelSpeedPerPoint;
-    e.maxHealth += points[3] * kDeepWebHealthPerLevel;
+    const int defense = points[statIndex(LevelStat::Defense)];
+    e.defense += defense >= 0 ? levelDefenseRating(defense) : -levelDefenseRating(-defense);
+    e.speed += points[statIndex(LevelStat::Speed)] * kLevelSpeedPerPoint;
+    e.maxHealth += points[statIndex(LevelStat::Health)] * kDeepWebHealthPerLevel;
     if (e.powerMultPct < 1) e.powerMultPct = 1;
     if (e.defense < 0) e.defense = 0;
     if (e.speed < 1) e.speed = 1;
@@ -69,12 +70,10 @@ void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll) {
 }
 
 int wildBodySpreadPct(int sub) {
-    sub = clampSub(sub);
     return kWildSpreadFirstPct - sub * kWildSpreadStepPct;
 }
 
 int wildBodyClimbPct(int sub) {
-    sub = clampSub(sub);
     return kWildClimbLastPct * sub / (kSubAreasPerArea - 1);
 }
 
@@ -119,15 +118,11 @@ void rollWildBody(CombatEnemy& e, int sub, uint32_t roll) {
 }
 
 void applyWildSubAreaRamp(CombatEnemy& e, int areaIdx, int sub) {
-    if (areaIdx < 0) areaIdx = 0;
-    sub = clampSub(sub);
-
     // the LEVEL + its stat half. Level is the rung's band centre (ladderBandCentre),
     // which applyLevelBand later moves toward the pet's. The STAT half: between areas it
     // rides the roster (tier-2 wilds carry far more Health); within one, every stat the
     // body has grows by wildBodyClimbPct, so the body keeps its shape and gets bigger.
     e.level = ladderBandCentre(areaIdx, sub);
-    e.hasLevel = true;
     BodyStats body(e);
     const int climb = 100 + wildBodyClimbPct(sub);
     for (int* stat : body.stat)
@@ -186,7 +181,6 @@ void applyWildSubAreaRamp(CombatEnemy& e, int areaIdx, int sub) {
 }
 
 std::vector<const char*> deepWebMoveIds(int depth, uint32_t roll) {
-    if (depth < 0) depth = 0;
     // Past the gate the deep pool replaces the rung, so deep fights reliably field
     // boss moves.
     const bool deep = depth >= kDeepWebBossMoveDepth;
@@ -229,7 +223,6 @@ int endlessEnemyLevel(const EndlessZoneDef& z, int petLevel, int depth) {
 void applyEndlessScale(CombatEnemy& e, const EndlessZoneDef& z, int petLevel, int depth,
                        uint32_t roll) {
     if (petLevel < 0) petLevel = 0;
-    if (depth < 0) depth = 0;
     // Depth is a logarithmic bonus "effective level" on top of the pet's own, so a fresh
     // run is a parity fight and pushing deeper gradually punches the pet up (wildWinXp pays
     // the difference) without the zone running away.
@@ -261,15 +254,11 @@ void applyEndlessScale(CombatEnemy& e, const EndlessZoneDef& z, int petLevel, in
         lcgAdvance(roll);
         ++points[(roll >> 16) % kLevelStatCount];
     }
-    // ...and what it fights WITH: the rung its kits are drawn at, plus the dive's own pair,
-    // weighted by depth as an area weights its own (deepweb_dive/area.h): the Attack from
-    // the first fight, the Defend once there is a rung's worth of depth. Appended rather
-    // than folded into the rungs so the two survive kDeepWebBossMoveDepth, past which the
-    // boss pool replaces the rung.
-    const int kitDepth = std::max(depth, z.curve.kitDepth);
-    e.moveIds = deepWebMoveIds(kitDepth, roll);
-    e.moveIds.push_back(kDeepWebWildAttackMoveId);
-    if (kitDepth >= kDeepWebWildDefendDepth) e.moveIds.push_back(kDeepWebWildDefendMoveId);
+    // ...and what it fights WITH: the kit its depth draws, plus the zone's own pair
+    // (EndlessZoneDef::wildAttackMoveId).
+    e.moveIds = deepWebMoveIds(std::max(depth, z.curve.kitDepth), roll);
+    e.moveIds.push_back(z.wildAttackMoveId);
+    if (depth >= z.wildDefendDepth) e.moveIds.push_back(z.wildDefendMoveId);
     // ...and the creature's signature, as on the ladder (applyWildSubAreaRamp): a wild met
     // only here is the only enemy that carries it, so this is where it can be learned.
     if (e.signatureMoveId) e.moveIds.push_back(e.signatureMoveId);

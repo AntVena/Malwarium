@@ -88,6 +88,12 @@ struct EndlessZoneDef {
     int nameWordCount;
     const char* const* strayIds;  // the signature moves they carry
     int strayCount;
+    // What every wild here knows on top of the kit its depth draws, as an AreaDef names its
+    // own pair: the Attack from the first fight, the Defend from `wildDefendDepth`. Outside
+    // the drawn kit, so the two stay farmable however deep the kit has gone.
+    const char* wildAttackMoveId;
+    const char* wildDefendMoveId;
+    int wildDefendDepth;
     EndlessCurve curve;
     EndlessPay pay;
     int guardianEvery;     // a guardian on every this many Wi-Fi events that find no network

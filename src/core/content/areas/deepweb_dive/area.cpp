@@ -83,13 +83,6 @@ const int kDeepWebMoveRungCounts[] = {
 const int kDeepWebMoveRungTotal = arrLen(kDeepWebMoveRungs);
 const int kDeepWebMovesBossCount = arrLen(kDeepWebMovesBoss);
 
-// The dive's own wild pair (area.h). Exit Node strips armor and Onion Layer is the
-// deepest brace anywhere: the terminal zone's answer to "what is down here that is not
-// down there", handed out by the most ordinary thing in it.
-const char* const kDeepWebWildAttackMoveId = "exit_node";
-const char* const kDeepWebWildDefendMoveId = "onion_layer";
-const int kDeepWebWildDefendDepth = 12;
-
 // The Dive's CHAPTERS (core/content/story.h), wire 25. Only the arrival can fire: an
 // endless zone has no gauntlet to open or close. The Dive opens as the ladder reaches the
 // Net-Sea, so it picks up the cable that chapter follows along the sea floor.
@@ -189,6 +182,12 @@ const EndlessZoneDef kDeepWebDive = {
     arrLen(kWords),
     kStrayIds,
     arrLen(kStrayIds),
+    // Exit Node strips armor and Onion Layer is the deepest brace anywhere: the zone's answer
+    // to "what is down here that is not up there", handed out by the most ordinary thing in it.
+    // With the drawn kit they make three or four moves, what a grown pet's own slots hold.
+    "exit_node",
+    "onion_layer",
+    /*wildDefendDepth=*/12,
     {kDeepWebEnemyLevelOffset, kDeepWebDepthLevelPerLog2, kDeepWebRampFreeDepth,
      kDeepWebBudgetPct, kDeepWebDepthPointsPerN, /*kitDepth=*/0},
     {/*xpPct=*/100, kDeepWebDepthBitsPctPerLog2, kDeepWebDepthBitsMaxPct},

@@ -1174,9 +1174,9 @@ void test_every_generic_move_is_carried() {
     // ...and the DEEPWEB DIVE, whose kit comes from a different path entirely
     // (applyEndlessScale, not the sub-area ramp). Its own pair rides ALONGSIDE the drawn
     // rung and the Defend is depth-gated, so a spread of depths either side of
-    // kDeepWebWildDefendDepth is what proves both halves reachable.
+    // EndlessZoneDef::wildDefendDepth is what proves both halves reachable.
     for (uint32_t v = 0; v < 4096; ++v)
-        for (int depth : {0, kDeepWebWildDefendDepth, kDeepWebBossMoveDepth}) {
+        for (int depth : {0, kDeepWebDive.wildDefendDepth, kDeepWebBossMoveDepth}) {
             CombatEnemy d = endlessWild(kDeepWebDive, depth, v);
             applyEndlessScale(d, kDeepWebDive, /*petLevel=*/10, depth, /*roll=*/v * 7919u + 1u);
             sweepWild(d);

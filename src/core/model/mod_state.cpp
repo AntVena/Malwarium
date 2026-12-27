@@ -137,7 +137,7 @@ bool replacesHeld(ModCombine rule, const ModState* held, int magnitude, int magn
     switch (rule) {
         case ModCombine::HighestMag: return magnitude > 0 && (!held || magnitude > held->mag);
         case ModCombine::LowestMag:
-            return magnitude > 0 && (!held || held->mag <= 0 || magnitude < held->mag);
+            return magnitude > 0 && (!held || magnitude < held->mag);
         case ModCombine::HighestMag2:
             return magnitude2 > 0 && (!held || magnitude2 > held->mag2);
         case ModCombine::Replace: return true;

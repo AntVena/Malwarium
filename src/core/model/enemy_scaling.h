@@ -63,7 +63,7 @@ int endlessEnemyLevel(const EndlessZoneDef& z, int petLevel, int depth);
 // Scale a top-tier wild to the PET's level and this depth: its level, a random spread of
 // stat points (the pet's SURPLUS over kEndlessParLevel, so the same body is a fair fight at
 // the level the zones are framed at and a peer past it, plus a linear depth term that never
-// flattens), and its kit. Mutates `e`; `petLevel`/`depth` clamp at 0. `roll` is
+// flattens), and its kit. Mutates `e`; `petLevel` clamps at 0. `roll` is
 // caller-owned (the shared Game LCG).
 void applyEndlessScale(CombatEnemy& e, const EndlessZoneDef& z, int petLevel, int depth = 0,
                        uint32_t roll = 0);

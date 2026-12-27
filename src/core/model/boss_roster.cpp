@@ -9,14 +9,6 @@
 namespace mal {
 
 namespace {
-// One boss malbeast at a given DEPTH. Health climbs with the area's ladder depth
-// (areaTier) + the sub index, so sub 1 opens easy and the signature sub 5 is the wall;
-// moves thicken as the sub climbs.
-//
-// `sub` is the depth to build AT, which is not always the sub-area being fought: an escort
-// round (SubBossRound::rung) is the same fight drawn a rung shallower, and expressing that
-// as "run the whole formula at sub-1" is what keeps an escort automatically consistent with
-// the boss it guards. There is no second stat curve to keep in step with this one.
 // The depth spine every authored boss is drawn on: Health and speed as a function of the
 // area's tier and the rung within it. Named rather than inlined because the GUARDIAN
 // (guardianEnemy, below) stands off the ladder but is still this area's, and has to read
@@ -38,11 +30,17 @@ struct BossFace {
     const char* sprite;
 };
 
+// One boss malbeast at a given DEPTH. Health climbs with the area's ladder depth
+// (areaTier) + the sub index, so sub 1 opens easy and the signature sub 5 is the wall;
+// moves thicken as the sub climbs.
+//
+// `sub` is the depth to build AT, which is not always the sub-area being fought: an escort
+// round (SubBossRound::rung) is the same fight drawn a rung shallower, and expressing that
+// as "run the whole formula at sub-1" is what keeps an escort automatically consistent with
+// the boss it guards. There is no second stat curve to keep in step with this one.
 CombatEnemy subBossEnemy(const AreaDef& a, int tier, int sub, BossFace face,
                          const SubBossDef& teacher) {
     const BossSpine spine = bossSpine(tier, sub);
-    const int health = spine.health;
-    const int speed = spine.speed;
     std::vector<const char*> moves = {"quick_jab"};
     if (sub >= 2) moves.push_back("packet_storm");
     if (sub >= kSubAreasPerArea - 1) {
@@ -60,12 +58,10 @@ CombatEnemy subBossEnemy(const AreaDef& a, int tier, int sub, BossFace face,
     // not-yet-owned drop filter stops the extra rounds from paying twice.
     for (const char* id : teacher.teaches)
         if (id) moves.push_back(id);
-    CombatEnemy e{face.name, face.sprite ? face.sprite : kUndrawnBossSprite, tier + 1, health,
-                  speed,
-                  std::move(moves)};
+    CombatEnemy e{face.name, face.sprite ? face.sprite : kUndrawnBossSprite, tier + 1,
+                  spine.health, spine.speed, std::move(moves)};
     e.lockResist = kBossLockResist;
     e.level = ladderBandCentre(tier - 1, sub + 1);
-    e.hasLevel = true;
     return e;
 }
 }  // namespace
@@ -84,15 +80,10 @@ BossGauntlet subAreaBoss(int areaIdx, int sub) {
     BossGauntlet g{b.name, tier + 1, {}};
     for (int r = 0; r < b.roundCount(); ++r) {
         const SubBossRound rd = b.round(r);
-        // An escort's rung is a DELTA, so the depth it lands on may sit BELOW the area's
-        // first sub-area, on purpose: a doorway boss (sub 0) has nowhere shallower to draw
-        // from, and flooring at 0 would silently hand it an escort identical to itself. The
-        // formula stays sound below zero (Health is base + tier*8 + depth*step, and the
-        // move rungs are all `depth >= n` tests), so the floor only has to keep Health
-        // positive: a full ladder-span below is as far as any escort can reach.
-        int depth = sub + rd.rung;
-        if (depth < -(kSubAreasPerArea - 1)) depth = -(kSubAreasPerArea - 1);
-        if (depth >= kSubAreasPerArea) depth = kSubAreasPerArea - 1;
+        // An escort's rung is a DELTA, and may land BELOW the area's first sub-area: a doorway
+        // boss (sub 0) has nowhere shallower to draw from, and flooring at 0 would hand it an
+        // escort identical to itself. The spine and the move rungs are sound below zero.
+        const int depth = sub + rd.rung;
         g.rounds.push_back(
             subBossEnemy(a, tier, depth, {rd.name, rd.sprite ? rd.sprite : b.sprite}, b));
     }
@@ -174,7 +165,6 @@ CombatEnemy guardianEnemy(int areaIdx, int sub) {
     e.defense = kGuardianDefense;
     e.isSwarm = true;
     e.level = ladderBandCentre(areaIdx, sub + 1);
-    e.hasLevel = true;
     return e;
 }
 
