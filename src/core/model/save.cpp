@@ -9,13 +9,11 @@ namespace {
 
 constexpr uint8_t kMagic[4] = {'M', 'A', 'L', '1'};
 
-// codec() below names every field once, in wire order, and runs over either of these.
-// Both offer the same verbs; a Writer emits the field it is handed, a Reader fills it.
-// `since(v)` asks whether the stream carries the tail a version added: always, when
-// writing the current version.
+// codec() below names every field once, in wire order, and runs over either of these: a Writer
+// emits the field it is handed, and a Reader fills it. `since(v)` is whether the stream carries
+// what version v added.
 
 struct Writer {
-    static constexpr bool kReading = false;
     std::vector<uint8_t>& out;
     bool ok = true;
 
@@ -69,11 +67,9 @@ struct Writer {
     template <class F> void rack(const std::vector<SaveStoredPet>& r, F each) { list(r, each); }
 };
 
-// Bounds-checked: a read past the end zeroes what it fills and clears `ok`, and every
-// run stops at the first failed read, so a corrupt count cannot grow a vector past
-// what the blob holds. deserializeSave rejects any stream that ends !ok.
+// A read past the end zeroes what it fills and clears `ok`, and every run stops there, so a damaged
+// count cannot grow a vector past what the blob holds.
 struct Reader {
-    static constexpr bool kReading = true;
     const uint8_t* p;
     size_t left;
     uint16_t version;
@@ -226,9 +222,8 @@ const LadderInsert* ladderInserts(int& count) {
 
 namespace {
 
-// v72's rack palates: a dictionary of every food any rack pet has eaten, then one bitset
-// per pet over it. The one tail whose two directions are different code: the writer
-// builds the dictionary, the reader expands it.
+// v72's rack palates: a dictionary of every food any rack pet has eaten, then a bitset over it for
+// each pet. The one field that writes and reads by different code.
 void palates(Writer& w, const std::vector<SaveStoredPet>& rack) {
     std::vector<const SaveId*> dict;
     auto dictIndex = [&](const SaveId& s) -> int {
@@ -269,18 +264,8 @@ void palates(Reader& r, std::vector<SaveStoredPet>& rack) {
     }
 }
 
-// One function, so each tail's fields are written and read by the same lines and the two
-// directions cannot drift. `D` is `const SaveData` when writing and `SaveData` when
-// reading; the few places the directions genuinely differ say so with `IO::kReading`.
-//
-// THE STREAM IS APPEND-ONLY. Every field a later version adds goes on the end behind
-// its own `since(N)`, and nothing mid-stream is ever removed: a retired field keeps its
-// bytes (a reserved byte, an empty run) so every older reader still finds what follows.
-// kOldestAcceptedVersion is 53, so every tail up to v53 is in every accepted blob and
-// carries no gate.
-//
-// The active pet's and the Operator's fields go where each version first put them,
-// not in records of their own: see SaveData::active and SaveOperator.
+// The format, APPEND-ONLY (kSaveVersion). One function both writes and reads, so the two cannot
+// drift. Everything up to kOldestAcceptedVersion is in every blob there is, and has no `since`.
 template <class IO, class D>
 void codec(IO& io, D& d) {
     auto& a = d.active;
@@ -331,8 +316,7 @@ void codec(IO& io, D& d) {
     // v5, v6: the audit scan and capture toggles.
     io.u8(d.settings.netScanEnabled);
     io.u8(d.settings.auditCaptureEnabled);
-    // v7: the SHAKES ledger's save-blob fallback and the lifetime handshake count. Each
-    // BSSID is a 48-bit key.
+    // v7: the lifetime handshake count, and the BSSIDs already in it.
     io.i32(op.handshakesSeen);
     io.list(d.seenHandshakeBssids, [&](auto& k) { io.u48(k); });
     // v8: the EXPL sector-clear flags.
@@ -414,8 +398,7 @@ void codec(IO& io, D& d) {
     io.id(op.homeNetworkName);
     // v37: LINK's mode.
     io.u8(d.settings.linkMode);
-    // v38: reserved. Read and never acted on: a save that still carries the old internet
-    // opt-in must not put this device back on the 'net.
+    // v38: reserved. An old save's internet opt-in must not put this device back on the 'net.
     io.reserved8();
     // v39: the raised-species tally.
     io.list(op.raisedCreatures, idCell);
@@ -457,8 +440,7 @@ void codec(IO& io, D& d) {
     io.u8(d.tourney.round);
     io.u8(d.tourney.phase);
 
-    // Every tail from here is absent from a blob older than the version that added it,
-    // and reads back as the SaveData default.
+    // From here a blob may be too old to hold the field, which then keeps SaveData's default.
     if (io.since(55)) io.list(op.arcadeBest, i32);   // positional with v47's arcadeIds
     if (io.since(56)) {
         io.i32(op.tourneyWins);
@@ -482,10 +464,6 @@ void codec(IO& io, D& d) {
         io.u8(a.usbBranch);
         io.u8(a.usbSoak);
         io.u8(a.usbHold);
-        // A MULTIPLIER on both the evolution dwell and every XP award, so a 0 from a
-        // damaged blob would stop the pet learning anything at all.
-        if constexpr (IO::kReading)
-            if (a.usbSoak < 1) a.usbSoak = 1;
     }
     if (io.since(61)) io.u32(op.rigServicesOff);
     if (io.since(62)) io.list(a.foodsEaten, idCell);

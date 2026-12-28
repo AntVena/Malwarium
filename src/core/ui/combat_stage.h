@@ -1,78 +1,48 @@
-// combat_stage.h: where the two fighters stand, and how far either may be moved from there.
-// Published apart from the draw because the app resets a guardian's flock into a seat and the
-// gates sample the bands, and both must read the stage's own numbers.
+// combat_stage.h: where the two fighters stand, and how far either may be moved from there. Apart
+// from the draw because the app resets a guardian's flock into a seat by the same numbers.
 #pragma once
 
 namespace mal {
 
 struct SpriteData;
 
-// Where the fighters' feet sit: high enough that the tallest cell the game can field clears
-// the chrome above, low enough that the pet's own block below (status strip, passive strip,
-// gauge and numeric, last-move line) is not packed against the hint band.
+// Where the feet sit: the tallest cell clears the chrome above, and the pet's own block below is
+// clear of the hint band.
 constexpr int kCombatSpriteShelf = 140;
 
-// The tallest creature cell the game may field (CONTRIBUTING: max 128x64 logical), so the
-// seat band runs kCombatMaxBodyH up from the shelf.
+// The tallest cell a creature may have (CONTRIBUTING.md).
 constexpr int kCombatMaxBodyH = 64;
-// The least any body stands from the screen's edge while it holds its seat.
+// From the screen's edge, for a body holding its seat.
 constexpr int kStageEdge = 2;
-// The furthest a fighter is ever displaced from its seat: it may be lunging and taking a
-// hit on the same beat, so a window that must contain a whole fighter has to allow both.
+// The furthest a fighter moves from its seat, lunging and being hit on the same beat.
 constexpr int kCombatMaxMotionPx = 32;
 
-// Where the two fighters stand, in active px, and the CLASH LANE between them.
+// In active px. The lane keeps two creatures from merging, and holds the strike mark, so it is
+// reserved FIRST and each fighter seated against an edge of it. The bands measure the drawing
+// (SpriteData::contentX0), since a cell is often much wider than what is in it.
 //
-// The lane keeps two creatures from merging into one unreadable mass, and is where the
-// strike mark is drawn, so it is reserved FIRST and each fighter seated against one of its
-// edges. Fixed boxes with the gap left over cannot do this: the widest Daemon draws 96px
-// against a 60px box, so the two biggest fighters would meet in the middle. The bands
-// measure the drawing (SpriteData::contentX0), because a cell is often much wider than
-// what is drawn in it.
-//
-// EVERY fight is framed at 1/1 (the creature's authored pixels, one panel pixel each)
-// for two reasons. It resamples nothing, where the device's usual x1.75 cannot hold two
-// content-full Daemon cells (336px against the stage's 220; at 1/1 the same pair wants
-// 192). And it is ONE scale, which is what keeps SIZE meaning STAGE: a per-fight camera
-// drew a Daemon at 73px beside a Process at 70. Held at 1/1 a Process is 27-40px and a
-// Daemon 73-96 in every fight.
-//
-// The room this frees goes to motion: the lane is wide enough for a strike mark to cross,
-// and the lunge and recoil are big enough to see (kAttackHop, kImpactNudge). The two widest
-// fighters in the game leave a lane exactly as wide as the mark, so art drawn any wider than
-// 96px has nowhere to stand (test_stage_fits_any_two_fighters).
+// Every fight is drawn at 1/1. Two of the widest Daemons fit no larger, and one scale is what keeps
+// size meaning stage. Between those two the lane is exactly as wide as the mark, so no art may be
+// drawn wider than 96px.
 struct CombatStage {
     int localX = 0, localW = 0;   // the local pet's drawn band
     int rivalX = 0, rivalW = 0;   // its rival's
     int laneX = 0, laneW = 0;     // the clash lane
 };
 
-// The seat a fighter with NO SHEET holds, in active px at the stage's 1/1 scale: one
-// standard creature cell. Two kinds of fighter use it, told apart by `isSwarm`
-// (CombatEnemy, core/model/combat_enemy.h): one whose art is missing draws nothing, and an area
-// guardian, which has no sheet, draws its flock into this box (FX_SWARM,
-// core/render/swarm.h).
-//
-// Published because the ENGINE resets that flock into the cell (Game::startGuardianCombat)
-// and a flock is told how big its box is and never where it is, so this is the one number
-// the model and the stage have to agree on.
+// The seat of a fighter with no sheet, one standard cell: a guardian's flock is drawn in it, and
+// one whose art is missing leaves it empty. Game::startGuardianCombat resets the flock into the
+// same box.
 constexpr int kSwarmSeatW = 56;
 constexpr int kSwarmSeatH = 56;
 
-// Seat a fight. Either sprite may be null: a fighter with no art still holds a
-// standard-cell seat, so a missing sprite's side stays empty and the other fighter
-// keeps its place.
+// Either sprite may be null, and that side still holds its seat.
 CombatStage combatStage(const SpriteData* localSprite, const SpriteData* rivalSprite);
 
-// A fighter's motion this beat, held inside the canvas. `motion` is its total offset from
-// its seat in active px, `bandX`/`bandW` the seat, and `outward` the seat's direction away
-// from the clash lane: -1 left, +1 right.
-//
-// Every cue that moves a struck fighter pushes it outward, where the stage has least room:
-// the widest pairings stand closest to the screen edge, so a flat shove would walk a
-// fighter off it. The motion is therefore HELD rather than sized down for the worst
-// pairing: a fighter with room takes the full travel and one without takes what it has.
-// INWARD motion is never held, the lane being reserved for it.
+// A fighter's whole offset from its seat, held inside the canvas. `bandX` and `bandW` are the seat,
+// and `outward` points away from the lane: -1 left, +1 right. The widest pairs stand nearest the
+// edge, so a blow moves a fighter as far as it has room for. Inward is never held: the lane is
+// there for it.
 int heldOnStage(int motion, int bandX, int bandW, int outward);
 
 } // namespace mal

@@ -370,9 +370,11 @@ void test_save_retired_ids_are_replaced_everywhere() {
 
 // --- Gate: a zero that would stop a pet learning is not believed ---
 void test_save_soak_is_never_zero() {
-    SaveData d = Filler().save(), out;
-    d.active.usbSoak = 0;
-    CHECK(deserializeSave(serializeSave(d), out) && out.active.usbSoak == 1);
+    SaveStoredPet damaged;
+    std::strcpy(damaged.id, "paypup");
+    damaged.usbSoak = 0;
+    const ContentRegistry r = ContentRegistry::embedded();
+    CHECK(Pet::thawed(damaged, r, 0).usb.soakFactor == 1);
 }
 
 // --- Gate: a save is written into memory taken once, up front ---

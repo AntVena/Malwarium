@@ -11,51 +11,23 @@ struct Flock::MoodRow {
 };
 namespace {
 
-// The three rules' weights, plus what a mood does to the box the flock is kept in. All
-// weights are numerators over kW: integers, so one step is sums and shifts.
+// A mood's weights, over kW, so a step is sums and shifts.
 //
-// Only the flock spends these, so the magnitudes sit here rather than in tunables.h,
-// exactly as IdleWander's paces sit with the wander. What a row IS is a disposition:
-// reading down a column tells you how a guardian carries itself when it is pleased
-// against when it is not, and that is the whole of the content.
+//   sep   how hard a mark shoves off a neighbour inside sepR. Never 0, or the swarm is one dot.
+//   ali   how far it turns the way its neighbours are going: a sheet, or a cloud.
+//   coh   how hard it pulls toward the marks around it, which is what makes a body.
+//   lure  how hard the flock is pulled to one point, which keeps it inside its cell.
+//   speed the cap, in 1/16 px a step, and what shows a mood first. Under about 24 a mark moves too
+//         little to streak and the body hangs in the air. Over about 50 it is all strokes.
+//   sway  how far that point drifts, in 256ths of the cell. 0 looks braced.
+//   sepR  the room each mark insists on, in px, and so the size of the body.
+//   churn a random shove each step, in 1/16 px. Never 0: without it the marks settle into a grid.
 //
-//   sep   how hard a boid shoves off a neighbour inside sepR. The thing that stops a
-//         swarm collapsing to one bright dot, so no row may set it to zero.
-//   ali   how far it turns toward what its neighbours are doing. High is a shoal moving
-//         as one sheet; low is a cloud of individuals.
-//   coh   how hard it pulls toward the local centre. What makes a BODY out of marks.
-//   lure  how hard the whole flock is pulled at the point it is trying to occupy: a
-//         rule added to Reynolds' three that keeps a swarm inside a cell with text on
-//         either side.
-//   speed the cap, in 1/16 px per step. THE mood tell: a flock that is upset is fast
-//         before it is anything else.
-//   sway  how far the lure itself wanders off the cell's centre, as 1/256ths of the cell.
-//         Zero pins the body dead centre, which reads as something braced; a wide sway
-//         is something drifting around looking at you.
-//   sepR  the room each mark insists on, in whole px, and so the SIZE of the body: the
-//         flock settles where separation balances cohesion, which is roughly this
-//         spacing. It is per row because the space a swarm takes up is part of its mood:
-//         something withdrawn draws into a knot and something
-//         at ease spreads out, and that is the same creature both times.
-// SCATTERING is the row with no cohesion and no lure at all, and it is the exception the
-// others prove: with nothing pulling it together the flock stops being a body and leaves,
-// which is what a swarm does instead of dying. It is the only row that does not settle,
-// so it belongs to a screen that is about to end (a beaten guardian's outro) and to no
-// other.
-//
-//   churn a random shove on every mark every step, in 1/16 px. This is what keeps the
-//         swarm looking alive: separation and alignment together have a stable
-//         solution (an evenly spaced lattice all pointing one way), and a flock that
-//         reaches it stops being a creature and becomes a dot grid. Churn is what it
-//         never quite settles out of, so no row may set it to zero.
+// SCATTERING has no coh and no lure, so the flock leaves. It is how a swarm dies, and only for a
+// screen about to end.
 constexpr int kW = 64;
 
-// One row per FlockMood, in that order.
-//
-// SPEED is the column to read first. A mark has to cover more than a pixel a step before
-// it draws a streak at all (core/render/swarm.h), so a row under ~24 is a body that hangs
-// in the air and one over ~50 is all strokes, which is the difference between something
-// watching you and something that has decided about you.
+// In FlockMood's order.
 constexpr Flock::MoodRow kMoods[] = {
     /* Watching  */ {30,  8,  7,  5, 40,  84, 13,  8},
     /* Pleased   */ {24,  9, 14,  8, 30,  56, 12, 10},
@@ -72,23 +44,16 @@ const Flock::MoodRow& moodRow(FlockMood m) {
     return kMoods[static_cast<int>(m)];
 }
 
-// How far a mark can SENSE, in 1/16 px. Fixed rather than per-mood, unlike the separation
-// radius beside it: this is a fact about the creature's perception, and a flock whose
-// neighbourhood shrank with its temper would be several smaller creatures rather than one
-// in a different mood. Comfortably wider than any row's sepR, so the body always has
-// enough of itself in view to hold together.
+// How far a mark senses, in 1/16 px. The same in every mood and wider than any sepR, or a change of
+// temper would split the flock.
 constexpr int kNeiR = 34 * kFlockOne;
 
 int absv(int v) { return v < 0 ? -v : v; }
 
-// Chebyshev distance: max(|dx|,|dy|). A true length wants a square root per pair, which
-// is the one thing an O(n^2) inner loop on this device must not spend; at boid scale the
-// difference between a circle and a square of influence is a pixel, and it is a pixel
-// nobody can see in a cloud that is moving.
+// The longer of the two and not the true length, which would cost a square root for every pair.
 int dist(int dx, int dy) { const int a = absv(dx), b = absv(dy); return a > b ? a : b; }
 
-// A vector capped at `limit` without a square root: shrink by the ratio of the longer
-// component, which is the same approximation the distance above already commits to.
+// Shrunk by its longer component, for the same reason.
 void capTo(int& x, int& y, int limit) {
     const int d = dist(x, y);
     if (d <= limit) return;
@@ -106,7 +71,6 @@ int triangle(int t, int period) {
 }  // namespace
 
 uint32_t Flock::roll(uint32_t span) {
-    // The same LCG every other roll in the engine advances on, off this flock's own seed.
     lcgAdvance(rng_);
     return span ? ((rng_ >> 16) % span) : 0u;
 }
@@ -117,9 +81,7 @@ void Flock::reset(int n, int w, int h) {
     h_ = h << kFlockShift;
     step_ = 0;
     for (int i = 0; i < n_; ++i) {
-        // Scattered over the middle of the cell rather than the whole of it, so a swarm
-        // ARRIVES as a body and spreads into its shape under the rules: starting it
-        // filling the box means the first thing the player sees is the sim contracting.
+        // Over the middle of the cell, so it arrives as a body and spreads.
         px_[i] = w_ / 4 + static_cast<int>(roll(static_cast<uint32_t>(w_ / 2)));
         py_[i] = h_ / 4 + static_cast<int>(roll(static_cast<uint32_t>(h_ / 2)));
         vx_[i] = static_cast<int>(roll(2 * kFlockOne)) - kFlockOne;
@@ -127,16 +89,11 @@ void Flock::reset(int n, int w, int h) {
     }
 }
 
-// WHERE THE BODY IS TRYING TO BE. Two slow circles of different periods, which is
-// enough to never repeat inside the seconds a screen is up and costs no table: a lure
-// that sat still makes a swarm that hovers, and a swarm that hovers reads as a
-// particle emitter rather than as something with somewhere to be.
+// Where the body is trying to be: two slow circles of different periods, so it never sits still or
+// visibly repeats.
 void Flock::driftLure(const MoodRow& m) {
-    // The roam is measured against the room the BODY leaves, not against the cell: a
-    // flock is about sepR*2 across at equilibrium, so swaying by a fraction of the half
-    // cell walks a wide creature into the wall and pins it there. Against the remainder,
-    // a tight swarm gets the run of the box and a wide one barely moves, which is also
-    // the right reading, since the wide ones are the moods that are not going anywhere.
+    // Against the room the BODY leaves, about sepR * 2 across, or a wide flock would be walked into
+    // the wall.
     const int body = 2 * m.sepR * kFlockOne;
     const int roomX = w_ / 2 > body ? w_ / 2 - body : 0;
     const int roomY = h_ / 2 > body ? h_ / 2 - body : 0;
@@ -162,9 +119,7 @@ Flock::Shove Flock::steer(const MoodRow& m, int i) const {
         cohX += px_[j]; cohY += py_[j];
         ++neighbours;
         if (d < sepR) {
-            // Shove weighted by how close it got: a boid on top of another is pushed
-            // hard, one at the edge of the radius barely at all. Without the weight
-            // separation is a step function and the swarm buzzes.
+            // By how close it got, or separation is a step and the swarm buzzes.
             const int push = sepR - d;
             sepX -= dx * push / sepR;
             sepY -= dy * push / sepR;
@@ -180,18 +135,13 @@ Flock::Shove Flock::steer(const MoodRow& m, int i) const {
         ax += ((cohX / neighbours) - px_[i]) * m.coh / kW / 8;
         ay += ((cohY / neighbours) - py_[i]) * m.coh / kW / 8;
     }
-    // The lure. Divided down hard because it acts over the whole cell rather than
-    // over a neighbourhood: undivided it overpowers the three rules and the flock
-    // clumps into a ball.
+    // Divided down hard, since it acts across the whole cell and would clump the flock into a ball.
     ax += (lureX_ - px_[i]) * m.lure / kW / 32;
     ay += (lureY_ - py_[i]) * m.lure / kW / 32;
     return {ax, ay};
 }
 
 void Flock::move(const MoodRow& m, int i, Shove a) {
-    // The churn (see the table). Sized per mood, because restlessness is most of
-    // what a mood looks like, and because without it the three rules have a stable
-    // solution and the swarm walks straight into it and stops being a creature.
     const int churn = 2 * m.churn + 1;
     a.x += static_cast<int>(roll(static_cast<uint32_t>(churn))) - m.churn;
     a.y += static_cast<int>(roll(static_cast<uint32_t>(churn))) - m.churn;
@@ -202,9 +152,7 @@ void Flock::move(const MoodRow& m, int i, Shove a) {
     px_[i] += vx_[i];
     py_[i] += vy_[i];
 
-    // The cell wall. A BOUNCE and not a wrap: a boid crossing the edge to reappear
-    // opposite tears the body in half, and the body is the only reason the marks read
-    // as a creature. The lure keeps this rare: it is the floor, not the shape.
+    // A bounce and not a wrap, which would tear the body in half.
     if (px_[i] < 0)   { px_[i] = 0;   vx_[i] = -vx_[i] / 2; }
     if (px_[i] > w_)  { px_[i] = w_;  vx_[i] = -vx_[i] / 2; }
     if (py_[i] < 0)   { py_[i] = 0;   vy_[i] = -vy_[i] / 2; }
@@ -215,8 +163,7 @@ void Flock::step(FlockMood mood) {
     const MoodRow& m = moodRow(mood);
     ++step_;
     driftLure(m);
-    // One mark at a time and in order, so a mark steers by where the ones before it have
-    // already gone.
+    // In order, so each steers by where the ones before it have already gone.
     for (int i = 0; i < n_; ++i) move(m, i, steer(m, i));
 }
 

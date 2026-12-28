@@ -344,11 +344,8 @@ struct SaveData {
     uint64_t heldFlag = 0;   // the held handshake flag's BSSID, 0 = none
 };
 
-// Read/write one mod's spare count in the v45 packed pool (SaveOperator::ownedModCounts) by
-// its ModDef::wire. Two mods to a byte: even wires in the low nibble, odd in the high,
-// so a count is 0..15 (kModCopyCapMax) and the whole pool is one byte per two mods
-// however many copies are held. Out-of-range or unwritten wires read as 0: the same
-// "not held" a shorter array from an older build reads as.
+// One mod's spares in SaveOperator::ownedModCounts, by ModDef::wire: a nibble each, even wires in
+// the low one, so 0 to kModCopyCapMax. A wire past the end is none held.
 inline int saveModCount(const std::vector<uint8_t>& packed, int wire) {
     if (wire < 0) return 0;
     const size_t byte = static_cast<size_t>(wire) / 2;
@@ -371,11 +368,10 @@ inline void saveSetModCount(std::vector<uint8_t>& packed, int wire, int count) {
 // already has, so the device allocates a blob's room once (Game::persistSave).
 void serializeSaveInto(const SaveData& data, std::vector<uint8_t>& out);
 
-// Encode `data` into a fresh buffer, for callers with none to reuse.
 std::vector<uint8_t> serializeSave(const SaveData& data);
 
-// Decode `blob` into `out`. Returns false (and leaves `out` defaulted) on an
-// empty blob, a bad magic, an unknown version, or a truncated stream.
+// False, and `out` left at its defaults, for a blob that is empty, foreign, too old or cut short.
+// One from a newer build is read as far as this one knows.
 bool deserializeSave(const std::vector<uint8_t>& blob, SaveData& out);
 
 } // namespace mal

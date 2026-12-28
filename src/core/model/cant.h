@@ -1,87 +1,49 @@
-// cant.h (the CANT): the guardians' language, its sigils, and the ciphers it is
-// spoken in. No rendering and no Game, the way stacker.h and cryptogram.h are kept.
+// cant.h: the CANT, the language a guardian asks its riddle in. A letter the pet has a SIGIL for is
+// drawn as itself and every other as some other letter, so a riddle becomes readable in place as
+// they are learned. Three replies, drawn the same way, so a blind pick is one in three.
 //
-// A guardian does not speak the 'net's alphabet. Every guardian is a node of the
-// SHIBOLEET (the swarm the Silk Lode's chapters reveal), and what it puts to a pet is
-// that swarm asking: a riddle drawn in the Cant, which the pet answers by picking one of
-// three replies drawn the same way. Understanding is not required to answer: three
-// replies means a blind pick is one in three, which is the deal offered from the very
-// first encounter.
-//
-// WHAT A SIGIL IS. One letter of the Cant the pet has learned to read. A learned
-// letter is drawn AS ITSELF; every letter still unlearned is drawn as some other. So
-// fluency means legibility: the same riddle becomes readable in place as sigils are
-// learned.
-//
-// WHY A SUBSTITUTION AND NOT A SCRIPT. The cipher is one-letter-for-one-letter, which
-// makes it WIDTH-PRESERVING: a riddle that fits the panel at zero sigils fits it at
-// twenty-six, so the layout gate has one text to check and never a worst case that
-// only appears late in a save. It also needs no glyph the face does not already have:
-// FONT_UI is ASCII 32..126 (tools/gen_font.py), so a runic or dingbat script would
-// need a second face.
-//
-// The cipher is REROLLED for every encounter, so a mapping cannot be memorised in
-// place of learning the Cant, and it is a DERANGEMENT of the unlearned letters, so a
-// letter drawn as itself always means a sigil and never a coincidence.
+// One letter for one letter keeps a riddle the same width however much is known, and needs no
+// second font. The cipher is rolled anew each time, so it cannot be memorised in place of learning.
 #pragma once
 
 #include <cstdint>
 
 namespace mal {
 
-// The Cant is the 26 letters of the alphabet. Digits, spaces and punctuation are
-// shared with the 'net and are never enciphered: they keep the word shape, so a
-// half-learned riddle is still worth reading.
+// Digits, spaces and punctuation are never enciphered, which keeps the shape of the words.
 constexpr int kCantSigils = 26;
 
-// A set of learned sigils: bit i = the letter 'A'+i reads plain. One uint32_t, which
-// is the whole of what the save keeps about the Cant.
+// Bit i = the letter 'A'+i reads plain.
 using SigilSet = uint32_t;
 
-// The ORDER sigils are learned in: frequency-descending over the riddle pool's own
-// English, so each sigil earned buys the most reading. Fixed rather than random: a
-// player's Nth sigil is the same letter on every device, which is what makes the
-// progression something two operators can compare and a test can assert.
-// kCantSigils characters, no terminator promise beyond the NUL.
+// Commonest first over the riddles' own English, so each one buys the most reading. The same on
+// every device, so two operators can compare.
 const char* cantRevealOrder();
 
-// The letter the NEXT sigil would teach, or '\0' once the whole Cant is known.
+// '\0' once they are all known.
 char nextSigil(SigilSet learned);
 
-// `learned` plus its next sigil. A no-op on a complete Cant, so a caller that pays a
-// sigil for something never has to check first.
+// Unchanged once they are all known.
 SigilSet learnSigil(SigilSet learned);
 
-// How many sigils are in the set (0..kCantSigils).
 int sigilCount(SigilSet learned);
 
-// Fluency as a percentage, 0..100: the roll the guardian's welcome is graded against
-// (Game::startShiboleet). Derived rather than stored: fluency IS the sigil count, and
-// a second field would be the same fact written twice.
+// 0 to 100, for a guardian's welcome.
 int cantFluencyPct(SigilSet learned);
 
-// One encounter's cipher. Built once when a guardian speaks and thrown away when it
-// stops, so it is never persisted. Only the sigils are saved.
+// Made as a guardian speaks and never saved.
 struct CantCipher {
-    // What each letter is DRAWN as: map[i] is the glyph standing in for 'A'+i. A
-    // learned letter maps to itself; every other maps to some other letter.
+    // The letter drawn for 'A'+i.
     char map[kCantSigils] = {};
 
-    // Build the mapping for `learned`, from `seed`. Deterministic in both, so a test
-    // can name a cipher and a device can rebuild the one it is showing.
-    //
-    // The unlearned letters are shuffled among themselves and any letter that landed
-    // on itself is swapped away, so "drawn as itself" means "learned" with exactly one
-    // exception: a Cant missing a SINGLE letter cannot be deranged, and that letter is
-    // drawn plain. It is deducible by elimination at that point anyway, so the
-    // alternative would be a lie rather than a puzzle.
+    // No unlearned letter is drawn as itself, so one that is means a sigil. The exception is a Cant
+    // short of a single letter, which has nothing to swap with.
     void build(SigilSet learned, uint32_t seed);
 
-    // `c` as the guardian draws it. A-Z (and a-z, folded up) go through the map;
-    // everything else (digits, spaces, punctuation) passes through untouched.
+    // Lower case is folded up.
     char apply(char c) const;
 
-    // `text` enciphered into `out` (NUL-terminated, truncated to fit `cap`).
+    // Cut to fit `cap`, the terminator included.
     void applyTo(const char* text, char* out, int cap) const;
 };
 
