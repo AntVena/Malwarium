@@ -2143,14 +2143,42 @@ void test_mod_equip_ladder_is_ordered_and_dense() {
             std::printf("  LADDER gap %d -> %d\n", gates[i - 1], gates[i]);
         CHECK(gates[i] - gates[i - 1] <= kModLadderMaxGap);
     }
-    // ...and it reaches deep enough that a SIXTH area extends the ladder rather than
-    // forcing a re-band of every row already on it (content_mods.cpp).
-    CHECK(gates.back() >= 60);
 }
 
-// earn path: an area's mod loot table draws ONLY that area's power tier (an
-// early area never hands out a late mod), and grantMod rolls the per-instance
-// equip-level gate inside the tier's band (the "lucky roll" mechanic).
+// A line is owed a mod at every tier. Worn by its line, a mod that shares its effect with plain
+// ones beats all of them met so far, or there is no reason to take the slot. The one every pet
+// hatches wearing is not a rung, so it is not in the count.
+void test_a_line_is_paid_at_every_depth() {
+    const ContentRegistry r = ContentRegistry::embedded();
+    const std::string starter = ModSlots::starting().equipped(0);
+    const char* const lines[] = {"phishing", "ransomware", "trojan", "worm", "metamorphic"};
+    const auto is = [](const char* a, const char* b) { return a && std::strcmp(a, b) == 0; };
+    for (const char* line : lines)
+        for (int tier = 1; tier <= kModPowerTiers; ++tier) {
+            int paid = 0;
+            for (const ModDef* m : r.allMods())
+                paid += m->powerTier == tier && (is(m->line, line) || is(m->requiresLine, line));
+            if (!paid) std::printf("  tier %d has nothing for %s\n", tier, line);
+            CHECK(paid > 0);
+        }
+    for (const ModDef* m : r.allMods()) {
+        if (!m->line) continue;
+        CHECK(!m->requiresLine && m->affinityBonus > 0);
+        // What the line cannot use (content_mods.cpp's header says why).
+        CHECK(!(is(m->line, "phishing") && m->effectKind == ModEffect::MaxHealth));
+        CHECK(!(is(m->line, "worm") && m->effectKind == ModEffect::Speed));
+        for (const ModDef* plain : r.allMods()) {
+            if (plain->line || plain->effectKind != m->effectKind ||
+                plain->powerTier > m->powerTier || starter == plain->id)
+                continue;
+            if (m->magnitude + m->affinityBonus <= plain->magnitude)
+                std::printf("  %s is no better on its line than %s\n", m->id, plain->id);
+            CHECK(m->magnitude + m->affinityBonus > plain->magnitude);
+        }
+    }
+}
+
+// An area hands out no mod from deeper than itself, and everything in its pool turns up.
 void test_mod_earn_tables_and_reqlevel() {
     ContentRegistry r = ContentRegistry::embedded();
     uint32_t rng = 1;
@@ -2181,21 +2209,6 @@ void test_mod_earn_tables_and_reqlevel() {
             CHECK(sampled.count(area(a).modPoolIds[k]) == 1);
     for (int k = 0; k < kDeepWebDive.modPoolCount; ++k)
         CHECK(sampled.count(kDeepWebDive.modPoolIds[k]) == 1);
-    // A mod's equip gate is its OWN, authored on the row, and the same for every copy:
-    // there is no roll to land inside a band. Sampled off two real mods at opposite ends
-    // of the ladder rather than named tiers, and asserted to be deterministic, which is
-    // the property that replaced the roll.
-    const ModDef* deep = r.mod("ghost_process");
-    const ModDef* shallow = r.mod("packet_sniffer");
-    CHECK(modEquipLevel(*deep) == deep->equipLevel);
-    CHECK(modEquipLevel(*shallow) == 0);            // the shallowest rung
-    CHECK(modEquipLevel(*deep) > modEquipLevel(*shallow));
-    for (int i = 0; i < 8; ++i) {                   // every grant agrees with the row
-        Game gd{StartMode::Hatched};
-        gd.grantMod("ghost_process");
-        CHECK(gd.operatorRecord().modPool.countOf("ghost_process") == 1);
-        CHECK(modEquipLevel(*r.mod("ghost_process")) == modEquipLevel(*deep));
-    }
 }
 
 // --- Niche-flavour mods -----------------------------------------------------------

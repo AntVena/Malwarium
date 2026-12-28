@@ -5139,20 +5139,6 @@ window.PEDIA_DATA = {
   ],
   "mods": [
     {
-      "id": "clock_speed_boost",
-      "name": "Clock-Speed Boost",
-      "tag": "+SPD",
-      "rarity": "COMMON",
-      "tier": 1,
-      "equipLevel": 2,
-      "effect": "Raises battle initiative speed by 4.",
-      "stats": "SPEED +4",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_CLOCK_SPEED_BOOST.png"
-    },
-    {
       "id": "packet_sniffer",
       "name": "Packet Sniffer",
       "tag": "+BITS",
@@ -5165,224 +5151,6 @@ window.PEDIA_DATA = {
         "CITRUS CIRCUIT"
       ],
       "icon": "assets/icons/ICON_MOD_PACKET_SNIFFER.png"
-    },
-    {
-      "id": "crypto_coprocessor",
-      "name": "Crypto Coprocessor",
-      "tag": "+POW",
-      "rarity": "UNCOMMON",
-      "tier": 1,
-      "equipLevel": 6,
-      "effect": "Raises attack power by 10%.",
-      "stats": "POWER +10%",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_CRYPTO_COPROCESSOR.png"
-    },
-    {
-      "id": "tpm_chip",
-      "name": "TPM Chip",
-      "tag": "+DEF",
-      "rarity": "UNCOMMON",
-      "tier": 2,
-      "equipLevel": 13,
-      "effect": "Raises DEF by 18.",
-      "stats": "DEF +18",
-      "zones": [
-        "THE PIRATE BAYOU"
-      ],
-      "icon": "assets/icons/ICON_MOD_TPM_CHIP.png"
-    },
-    {
-      "id": "solid_state_cache",
-      "name": "Solid-State Cache",
-      "tag": "+HP",
-      "rarity": "UNCOMMON",
-      "tier": 2,
-      "equipLevel": 12,
-      "effect": "Raises max Health by 18.",
-      "stats": "MAX HP +18",
-      "zones": [
-        "THE PIRATE BAYOU"
-      ],
-      "icon": "assets/icons/ICON_MOD_SOLID_STATE_CACHE.png"
-    },
-    {
-      "id": "firewall_patch",
-      "name": "Firewall Patch",
-      "tag": "+DEF",
-      "rarity": "RARE",
-      "tier": 2,
-      "equipLevel": 22,
-      "effect": "Raises DEF by 67.",
-      "stats": "DEF +67",
-      "zones": [
-        "THE PIRATE BAYOU"
-      ],
-      "icon": "assets/icons/ICON_MOD_FIREWALL_PATCH.png"
-    },
-    {
-      "id": "overclock_chip",
-      "name": "Overclock Chip",
-      "tag": "+SPD",
-      "rarity": "UNCOMMON",
-      "tier": 4,
-      "equipLevel": 36,
-      "effect": "Raises battle initiative speed by 5; costs 8% power.",
-      "stats": "SPEED +5 / POWER -8%",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_OVERCLOCK_CHIP.png"
-    },
-    {
-      "id": "heat_sink",
-      "name": "Heat Sink",
-      "tag": "-FRAG",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 43,
-      "effect": "Cuts battle-fatigue Frag by 60%.",
-      "stats": "FATIGUE FRAG -60%",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_HEAT_SINK.png"
-    },
-    {
-      "id": "honeytoken",
-      "name": "Honeytoken",
-      "tag": "THORNS",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 37,
-      "effect": "Chips any attacker that hits you for 4.",
-      "stats": "THORNS 4",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_HONEYTOKEN.png"
-    },
-    {
-      "id": "cipher_asic",
-      "name": "Cipher ASIC",
-      "tag": "+DEF",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 39,
-      "effect": "Raises DEF by 32 (72 for Ransomware).",
-      "stats": "DEF +32 / ON LINE +40",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_CIPHER_ASIC.png"
-    },
-    {
-      "id": "deadman_switch",
-      "name": "Deadman Switch",
-      "tag": "ON-KO",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 49,
-      "effect": "On your KO, blasts the enemy for 12.",
-      "stats": "ON KO 12",
-      "zones": [
-        "CASTLE RAPIDSCARE",
-        "THE SILK LODE",
-        "DEEPWEB DIVE"
-      ],
-      "icon": "assets/icons/ICON_MOD_DEADMAN_SWITCH.png"
-    },
-    {
-      "id": "raid_mirror",
-      "name": "RAID Mirror",
-      "tag": "1-SHOT",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 52,
-      "effect": "The hit that would end the fight leaves your pet standing.",
-      "stats": "SURVIVES 1 FATAL HIT",
-      "zones": [
-        "CASTLE RAPIDSCARE",
-        "THE SILK LODE",
-        "DEEPWEB DIVE"
-      ],
-      "icon": "assets/icons/ICON_MOD_RAID_MIRROR.png",
-      "oneShot": true
-    },
-    {
-      "id": "ecc_memory",
-      "name": "ECC Memory",
-      "tag": "HIT-CAP",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 50,
-      "effect": "No single hit exceeds 35% of max Health.",
-      "stats": "HIT CAP 35%HP",
-      "zones": [
-        "DEEPWEB DIVE"
-      ],
-      "icon": "assets/icons/ICON_MOD_ECC_MEMORY.png"
-    },
-    {
-      "id": "load_balancer",
-      "name": "Load Balancer",
-      "tag": "SPLIT",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 51,
-      "effect": "Hits over 30% of max Health split - 50% lands next turn.",
-      "stats": "SPLIT OVER 30%HP / DEFER 50%",
-      "zones": [
-        "DEEPWEB DIVE"
-      ],
-      "icon": "assets/icons/ICON_MOD_LOAD_BALANCER.png"
-    },
-    {
-      "id": "watchdog_timer",
-      "name": "Watchdog Timer",
-      "tag": "UNLOCK",
-      "rarity": "EPIC",
-      "tier": 2,
-      "equipLevel": 23,
-      "effect": "Never frozen more than 1 turn.",
-      "stats": "FREEZE CAP 1TURN",
-      "zones": [
-        "THE PIRATE BAYOU",
-        "NET-SEA CROSSING",
-        "CASTLE RAPIDSCARE"
-      ],
-      "icon": "assets/icons/ICON_MOD_WATCHDOG_TIMER.png"
-    },
-    {
-      "id": "faraday_cage",
-      "name": "Faraday Cage",
-      "tag": "SHIELD",
-      "rarity": "EPIC",
-      "tier": 4,
-      "equipLevel": 47,
-      "effect": "Cuts corruption damage-over-time by 60%.",
-      "stats": "DOT -60%",
-      "zones": [
-        "NAPSTORRENT MOORS",
-        "CASTLE RAPIDSCARE"
-      ],
-      "icon": "assets/icons/ICON_MOD_FARADAY_CAGE.png"
-    },
-    {
-      "id": "canary_trap",
-      "name": "Canary Trap",
-      "tag": "1ST-CUT",
-      "rarity": "RARE",
-      "tier": 1,
-      "equipLevel": 10,
-      "effect": "First hit taken each fight is cut an extra 50%.",
-      "stats": "1ST HIT CUT 50%",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_CANARY_TRAP.png"
     },
     {
       "id": "scratch_disk_buffer",
@@ -5399,232 +5167,46 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_SCRATCH_DISK_BUFFER.png"
     },
     {
-      "id": "botnet_swarm",
-      "name": "Botnet Swarm",
-      "tag": "+POW/ATK",
-      "rarity": "UNCOMMON",
-      "tier": 2,
-      "equipLevel": 16,
-      "effect": "Attack power rises 6% per equipped Attack move.",
-      "stats": "POWER/ATK +6%",
-      "zones": [
-        "THE PIRATE BAYOU"
-      ],
-      "icon": "assets/icons/ICON_MOD_BOTNET_SWARM.png"
-    },
-    {
-      "id": "airgap_ward",
-      "name": "Air-Gap Ward",
-      "tag": "+DEF/DEF",
-      "rarity": "UNCOMMON",
-      "tier": 2,
-      "equipLevel": 17,
-      "effect": "DEF rises 7 per equipped Defend move.",
-      "stats": "DEF/DEFEND +7",
-      "zones": [
-        "THE PIRATE BAYOU"
-      ],
-      "icon": "assets/icons/ICON_MOD_AIRGAP_WARD.png"
-    },
-    {
-      "id": "tripwire",
-      "name": "Tripwire",
-      "tag": "THORNS",
-      "rarity": "RARE",
-      "tier": 2,
-      "equipLevel": 21,
-      "effect": "Below 40% Health, reflects 10 damage to any attacker.",
-      "stats": "BELOW 40%HP / THORNS 10",
-      "zones": [
-        "THE PIRATE BAYOU"
-      ],
-      "icon": "assets/icons/ICON_MOD_TRIPWIRE.png"
-    },
-    {
-      "id": "cold_storage",
-      "name": "Cold Storage",
-      "tag": "+HP/-SPD",
-      "rarity": "UNCOMMON",
-      "tier": 2,
-      "equipLevel": 20,
-      "effect": "Raises max Health by 30; costs 2 initiative.",
-      "stats": "MAX HP +30 / SPEED -2",
-      "zones": [
-        "THE PIRATE BAYOU"
-      ],
-      "icon": "assets/icons/ICON_MOD_COLD_STORAGE.png"
-    },
-    {
-      "id": "hardened_shell",
-      "name": "Hardened Shell",
-      "tag": "+DEF",
-      "rarity": "UNCOMMON",
-      "tier": 3,
-      "equipLevel": 27,
-      "effect": "Raises DEF by 25.",
-      "stats": "DEF +25",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_HARDENED_SHELL.png"
-    },
-    {
-      "id": "bundle_stripper",
-      "name": "Bundle Stripper",
-      "tag": "1ST-CUT",
-      "rarity": "RARE",
-      "tier": 3,
-      "equipLevel": 35,
-      "effect": "First hit taken each fight is cut an extra 60%.",
-      "stats": "1ST HIT CUT 60%",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_BUNDLE_STRIPPER.png"
-    },
-    {
-      "id": "ballast_cache",
-      "name": "Ballast Cache",
-      "tag": "+HP",
-      "rarity": "UNCOMMON",
-      "tier": 3,
-      "equipLevel": 25,
-      "effect": "Raises max Health by 45.",
-      "stats": "MAX HP +45",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_BALLAST_CACHE.png"
-    },
-    {
-      "id": "sonar_ping",
-      "name": "Sonar Ping",
+      "id": "nop_sled",
+      "name": "NOP Sled",
       "tag": "+SPD",
-      "rarity": "UNCOMMON",
-      "tier": 3,
-      "equipLevel": 26,
-      "effect": "Raises battle initiative speed by 7.",
-      "stats": "SPEED +7",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_SONAR_PING.png"
-    },
-    {
-      "id": "salvage_rig",
-      "name": "Salvage Rig",
-      "tag": "+BITS",
       "rarity": "COMMON",
-      "tier": 3,
-      "equipLevel": 24,
-      "effect": "Earns 14 extra Bits from a won fight.",
-      "stats": "WIN BITS +14",
+      "tier": 1,
+      "equipLevel": 1,
+      "effect": "Land anywhere, keep sliding: 3 initiative (8 for Metamorphic).",
+      "stats": "SPEED +3 / ON LINE +5",
       "zones": [
-        "NET-SEA CROSSING"
+        "CITRUS CIRCUIT"
       ],
-      "icon": "assets/icons/ICON_MOD_SALVAGE_RIG.png"
+      "icon": "assets/icons/ICON_MOD_NOP_SLED.png"
     },
     {
-      "id": "prowlware",
-      "name": "Prowlware",
-      "tag": "1ST HIT",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 45,
-      "effect": "Your first damaging hit multiplies by its move's power rank in your kit; weakest is 1x.",
-      "stats": "1ST HIT x ATK RANK",
+      "id": "clock_speed_boost",
+      "name": "Clock-Speed Boost",
+      "tag": "+SPD",
+      "rarity": "COMMON",
+      "tier": 1,
+      "equipLevel": 2,
+      "effect": "Raises battle initiative speed by 4.",
+      "stats": "SPEED +4",
       "zones": [
-        "NAPSTORRENT MOORS"
+        "CITRUS CIRCUIT"
       ],
-      "icon": "assets/icons/ICON_MOD_PROWLWARE.png"
+      "icon": "assets/icons/ICON_MOD_CLOCK_SPEED_BOOST.png"
     },
     {
-      "id": "meltdown_core",
-      "name": "Meltdown Core",
-      "tag": "COMEBACK",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 40,
-      "effect": "Below 30% Health, attack power rises 40%.",
-      "stats": "BELOW 30%HP / POWER +40%",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_MELTDOWN_CORE.png"
-    },
-    {
-      "id": "zero_day_exploit",
-      "name": "Race Condition",
-      "tag": "GAMBLE",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 42,
-      "effect": "25% chance to raise attack power 60% for the whole fight.",
-      "stats": "CHANCE 25% / POWER +60%",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_ZERO_DAY_EXPLOIT.png"
-    },
-    {
-      "id": "phishing_rod",
-      "name": "Phishing Rod",
-      "tag": "SIPHON+",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 56,
-      "effect": "While a decoy shield is up, your bites drain 75% more Health and speed.",
-      "stats": "SIPHON+ +75%",
-      "zones": [
-        "DEEPWEB DIVE",
-        "DARKWEB CRAWL"
-      ],
-      "icon": "assets/icons/ICON_MOD_PHISHING_ROD.png"
-    },
-    {
-      "id": "extortion_ledger",
-      "name": "Extortion Ledger",
-      "tag": "+DEF",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 58,
-      "effect": "Raises DEF by 54; an unpaid ransom adds 90%+ power, more the deeper it runs.",
-      "stats": "DEF +54 / OWED POWER +90%",
-      "zones": [
-        "DEEPWEB DIVE",
-        "DARKWEB CRAWL"
-      ],
-      "icon": "assets/icons/ICON_MOD_EXTORTION_LEDGER.png"
-    },
-    {
-      "id": "backup_uplink",
-      "name": "Backup Uplink",
-      "tag": "+BITS",
-      "rarity": "RARE",
-      "tier": 5,
-      "equipLevel": 48,
-      "effect": "Earns 20 extra Bits from a won fight.",
-      "stats": "WIN BITS +20",
-      "zones": [
-        "CASTLE RAPIDSCARE",
-        "DEEPWEB DIVE"
-      ],
-      "icon": "assets/icons/ICON_MOD_BACKUP_UPLINK.png"
-    },
-    {
-      "id": "ghost_process",
-      "name": "Ghost Process",
+      "id": "thermal_paste",
+      "name": "Thermal Paste",
       "tag": "-FRAG",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 60,
-      "effect": "Battle fatigue leaves no trace: cuts Frag by 100%.",
-      "stats": "FATIGUE FRAG -100%",
+      "rarity": "COMMON",
+      "tier": 1,
+      "equipLevel": 3,
+      "effect": "Runs cool enough to skip the mess: cuts battle-fatigue Frag by 15%.",
+      "stats": "FATIGUE FRAG -15%",
       "zones": [
-        "CASTLE RAPIDSCARE",
-        "THE SILK LODE"
+        "CITRUS CIRCUIT"
       ],
-      "icon": "assets/icons/ICON_MOD_GHOST_PROCESS.png"
+      "icon": "assets/icons/ICON_MOD_THERMAL_PASTE.png"
     },
     {
       "id": "spare_ram_stick",
@@ -5641,6 +5223,48 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_SPARE_RAM_STICK.png"
     },
     {
+      "id": "locked_sector",
+      "name": "Locked Sector",
+      "tag": "+HP",
+      "rarity": "UNCOMMON",
+      "tier": 1,
+      "equipLevel": 5,
+      "effect": "Nothing leaves until it is paid for: raises max Health by 11 (28 for Ransomware).",
+      "stats": "MAX HP +11 / ON LINE +17",
+      "zones": [
+        "CITRUS CIRCUIT"
+      ],
+      "icon": "assets/icons/ICON_MOD_LOCKED_SECTOR.png"
+    },
+    {
+      "id": "crypto_coprocessor",
+      "name": "Crypto Coprocessor",
+      "tag": "+POW",
+      "rarity": "UNCOMMON",
+      "tier": 1,
+      "equipLevel": 6,
+      "effect": "Raises attack power by 10%.",
+      "stats": "POWER +10%",
+      "zones": [
+        "CITRUS CIRCUIT"
+      ],
+      "icon": "assets/icons/ICON_MOD_CRYPTO_COPROCESSOR.png"
+    },
+    {
+      "id": "lure_page",
+      "name": "Lure Page",
+      "tag": "1ST-CUT",
+      "rarity": "UNCOMMON",
+      "tier": 1,
+      "equipLevel": 7,
+      "effect": "They hit the copy first: cuts the fight's first hit 35% (60% for Phishing).",
+      "stats": "1ST HIT CUT 35% / ON LINE +25",
+      "zones": [
+        "CITRUS CIRCUIT"
+      ],
+      "icon": "assets/icons/ICON_MOD_LURE_PAGE.png"
+    },
+    {
       "id": "capacitor_bank",
       "name": "Capacitor Bank",
       "tag": "THORNS",
@@ -5653,6 +5277,90 @@ window.PEDIA_DATA = {
         "CITRUS CIRCUIT"
       ],
       "icon": "assets/icons/ICON_MOD_CAPACITOR_BANK.png"
+    },
+    {
+      "id": "brownout_boost",
+      "name": "Brownout Boost",
+      "tag": "COMEBACK",
+      "rarity": "UNCOMMON",
+      "tier": 1,
+      "equipLevel": 9,
+      "effect": "Sags, then surges: below 25% Health, attack power rises 20%.",
+      "stats": "BELOW 25%HP / POWER +20%",
+      "zones": [
+        "CITRUS CIRCUIT"
+      ],
+      "icon": "assets/icons/ICON_MOD_BROWNOUT_BOOST.png"
+    },
+    {
+      "id": "canary_trap",
+      "name": "Canary Trap",
+      "tag": "1ST-CUT",
+      "rarity": "RARE",
+      "tier": 1,
+      "equipLevel": 10,
+      "effect": "First hit taken each fight is cut an extra 50%.",
+      "stats": "1ST HIT CUT 50%",
+      "zones": [
+        "CITRUS CIRCUIT"
+      ],
+      "icon": "assets/icons/ICON_MOD_CANARY_TRAP.png"
+    },
+    {
+      "id": "autorun_stub",
+      "name": "Autorun Stub",
+      "tag": "GAMBLE",
+      "rarity": "UNCOMMON",
+      "tier": 1,
+      "equipLevel": 11,
+      "effect": "25% chance (38% Trojan) to raise attack power 35% for the fight.",
+      "stats": "CHANCE 25% / POWER +35% / ON LINE +13",
+      "zones": [
+        "CITRUS CIRCUIT"
+      ],
+      "icon": "assets/icons/ICON_MOD_AUTORUN_STUB.png"
+    },
+    {
+      "id": "chain_letter",
+      "name": "Chain Letter",
+      "tag": "THORNS",
+      "rarity": "UNCOMMON",
+      "tier": 1,
+      "equipLevel": 11,
+      "effect": "Everyone who opens it gets a copy back: chips any attacker that hits you for 1 (4 for Worm).",
+      "stats": "THORNS 1 / ON LINE +3",
+      "zones": [
+        "CITRUS CIRCUIT"
+      ],
+      "icon": "assets/icons/ICON_MOD_CHAIN_LETTER.png"
+    },
+    {
+      "id": "solid_state_cache",
+      "name": "Solid-State Cache",
+      "tag": "+HP",
+      "rarity": "UNCOMMON",
+      "tier": 2,
+      "equipLevel": 12,
+      "effect": "Raises max Health by 18.",
+      "stats": "MAX HP +18",
+      "zones": [
+        "THE PIRATE BAYOU"
+      ],
+      "icon": "assets/icons/ICON_MOD_SOLID_STATE_CACHE.png"
+    },
+    {
+      "id": "tpm_chip",
+      "name": "TPM Chip",
+      "tag": "+DEF",
+      "rarity": "UNCOMMON",
+      "tier": 2,
+      "equipLevel": 13,
+      "effect": "Raises DEF by 18.",
+      "stats": "DEF +18",
+      "zones": [
+        "THE PIRATE BAYOU"
+      ],
+      "icon": "assets/icons/ICON_MOD_TPM_CHIP.png"
     },
     {
       "id": "spoof_header",
@@ -5683,6 +5391,48 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_ESCROW_BUFFER.png"
     },
     {
+      "id": "botnet_swarm",
+      "name": "Botnet Swarm",
+      "tag": "+POW/ATK",
+      "rarity": "UNCOMMON",
+      "tier": 2,
+      "equipLevel": 16,
+      "effect": "Attack power rises 6% per equipped Attack move.",
+      "stats": "POWER/ATK +6%",
+      "zones": [
+        "THE PIRATE BAYOU"
+      ],
+      "icon": "assets/icons/ICON_MOD_BOTNET_SWARM.png"
+    },
+    {
+      "id": "junk_padding",
+      "name": "Junk Padding",
+      "tag": "+DEF",
+      "rarity": "UNCOMMON",
+      "tier": 2,
+      "equipLevel": 16,
+      "effect": "Padded until nothing matches: raises DEF by 16 (35 for Metamorphic).",
+      "stats": "DEF +16 / ON LINE +19",
+      "zones": [
+        "THE PIRATE BAYOU"
+      ],
+      "icon": "assets/icons/ICON_MOD_JUNK_PADDING.png"
+    },
+    {
+      "id": "airgap_ward",
+      "name": "Air-Gap Ward",
+      "tag": "+DEF/DEF",
+      "rarity": "UNCOMMON",
+      "tier": 2,
+      "equipLevel": 17,
+      "effect": "DEF rises 7 per equipped Defend move.",
+      "stats": "DEF/DEFEND +7",
+      "zones": [
+        "THE PIRATE BAYOU"
+      ],
+      "icon": "assets/icons/ICON_MOD_AIRGAP_WARD.png"
+    },
+    {
       "id": "dropper_payload",
       "name": "Dropper Payload",
       "tag": "+POW",
@@ -5711,18 +5461,146 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_FORK_SPUR.png"
     },
     {
-      "id": "junk_padding",
-      "name": "Junk Padding",
-      "tag": "+DEF",
+      "id": "cold_storage",
+      "name": "Cold Storage",
+      "tag": "+HP/-SPD",
       "rarity": "UNCOMMON",
       "tier": 2,
-      "equipLevel": 16,
-      "effect": "Padded until nothing matches: raises DEF by 16 (35 for Metamorphic).",
-      "stats": "DEF +16 / ON LINE +19",
+      "equipLevel": 20,
+      "effect": "Raises max Health by 30; costs 2 initiative.",
+      "stats": "MAX HP +30 / SPEED -2",
       "zones": [
         "THE PIRATE BAYOU"
       ],
-      "icon": "assets/icons/ICON_MOD_JUNK_PADDING.png"
+      "icon": "assets/icons/ICON_MOD_COLD_STORAGE.png"
+    },
+    {
+      "id": "tripwire",
+      "name": "Tripwire",
+      "tag": "THORNS",
+      "rarity": "RARE",
+      "tier": 2,
+      "equipLevel": 21,
+      "effect": "Below 40% Health, reflects 10 damage to any attacker.",
+      "stats": "BELOW 40%HP / THORNS 10",
+      "zones": [
+        "THE PIRATE BAYOU"
+      ],
+      "icon": "assets/icons/ICON_MOD_TRIPWIRE.png"
+    },
+    {
+      "id": "drm_stripper",
+      "name": "DRM Stripper",
+      "tag": "PIERCE",
+      "rarity": "RARE",
+      "tier": 2,
+      "equipLevel": 21,
+      "effect": "Protection was never the product: your hits ignore 12% of enemy defence.",
+      "stats": "PIERCE 12%",
+      "zones": [
+        "THE PIRATE BAYOU"
+      ],
+      "icon": "assets/icons/ICON_MOD_DRM_STRIPPER.png"
+    },
+    {
+      "id": "firewall_patch",
+      "name": "Firewall Patch",
+      "tag": "+DEF",
+      "rarity": "RARE",
+      "tier": 2,
+      "equipLevel": 22,
+      "effect": "Raises DEF by 67.",
+      "stats": "DEF +67",
+      "zones": [
+        "THE PIRATE BAYOU"
+      ],
+      "icon": "assets/icons/ICON_MOD_FIREWALL_PATCH.png"
+    },
+    {
+      "id": "watchdog_timer",
+      "name": "Watchdog Timer",
+      "tag": "UNLOCK",
+      "rarity": "EPIC",
+      "tier": 2,
+      "equipLevel": 23,
+      "effect": "Never frozen more than 1 turn.",
+      "stats": "FREEZE CAP 1TURN",
+      "zones": [
+        "THE PIRATE BAYOU",
+        "NET-SEA CROSSING",
+        "CASTLE RAPIDSCARE"
+      ],
+      "icon": "assets/icons/ICON_MOD_WATCHDOG_TIMER.png"
+    },
+    {
+      "id": "salvage_rig",
+      "name": "Salvage Rig",
+      "tag": "+BITS",
+      "rarity": "COMMON",
+      "tier": 3,
+      "equipLevel": 24,
+      "effect": "Earns 14 extra Bits from a won fight.",
+      "stats": "WIN BITS +14",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_SALVAGE_RIG.png"
+    },
+    {
+      "id": "ballast_cache",
+      "name": "Ballast Cache",
+      "tag": "+HP",
+      "rarity": "UNCOMMON",
+      "tier": 3,
+      "equipLevel": 25,
+      "effect": "Raises max Health by 45.",
+      "stats": "MAX HP +45",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_BALLAST_CACHE.png"
+    },
+    {
+      "id": "sonar_ping",
+      "name": "Sonar Ping",
+      "tag": "+SPD",
+      "rarity": "UNCOMMON",
+      "tier": 3,
+      "equipLevel": 26,
+      "effect": "Raises battle initiative speed by 7.",
+      "stats": "SPEED +7",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_SONAR_PING.png"
+    },
+    {
+      "id": "lookalike_cert",
+      "name": "Lookalike Cert",
+      "tag": "+DEF",
+      "rarity": "UNCOMMON",
+      "tier": 3,
+      "equipLevel": 26,
+      "effect": "Close enough that nobody checks twice: raises DEF by 23 (49 for Phishing).",
+      "stats": "DEF +23 / ON LINE +26",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_LOOKALIKE_CERT.png"
+    },
+    {
+      "id": "hardened_shell",
+      "name": "Hardened Shell",
+      "tag": "+DEF",
+      "rarity": "UNCOMMON",
+      "tier": 3,
+      "equipLevel": 27,
+      "effect": "Raises DEF by 25.",
+      "stats": "DEF +25",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_HARDENED_SHELL.png"
     },
     {
       "id": "bilge_pump",
@@ -5739,6 +5617,34 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_BILGE_PUMP.png"
     },
     {
+      "id": "depth_charge_rack",
+      "name": "Depth-Charge Rack",
+      "tag": "THORNS",
+      "rarity": "RARE",
+      "tier": 3,
+      "equipLevel": 29,
+      "effect": "Below 42% Health, reflects 12 damage to any attacker.",
+      "stats": "BELOW 42%HP / THORNS 12",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_DEPTH_CHARGE_RACK.png"
+    },
+    {
+      "id": "ransom_locker",
+      "name": "Ransom Locker",
+      "tag": "+HP",
+      "rarity": "UNCOMMON",
+      "tier": 3,
+      "equipLevel": 29,
+      "effect": "Room enough for the whole ledger: raises max Health by 44 (72 for Ransomware).",
+      "stats": "MAX HP +44 / ON LINE +28",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_RANSOM_LOCKER.png"
+    },
+    {
       "id": "barnacle_plating",
       "name": "Barnacle Plating",
       "tag": "THORNS",
@@ -5751,6 +5657,20 @@ window.PEDIA_DATA = {
         "NET-SEA CROSSING"
       ],
       "icon": "assets/icons/ICON_MOD_BARNACLE_PLATING.png"
+    },
+    {
+      "id": "mass_mailer",
+      "name": "Mailing List",
+      "tag": "+POW/ATK",
+      "rarity": "UNCOMMON",
+      "tier": 3,
+      "equipLevel": 30,
+      "effect": "Every copy goes out at once: attack power rises 8% per equipped Attack move (14% for Worm).",
+      "stats": "POWER/ATK +8% / ON LINE +6",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_MASS_MAILER.png"
     },
     {
       "id": "harpoon_mount",
@@ -5767,105 +5687,18 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_HARPOON_MOUNT.png"
     },
     {
-      "id": "distress_beacon",
-      "name": "Distress Beacon",
-      "tag": "COMEBACK",
-      "rarity": "RARE",
-      "tier": 3,
-      "equipLevel": 33,
-      "effect": "Below 25% Health, attack power rises 30%.",
-      "stats": "BELOW 25%HP / POWER +30%",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_DISTRESS_BEACON.png"
-    },
-    {
-      "id": "ring_zero_shim",
-      "name": "Ring-0 Shim",
-      "tag": "HIJACK+",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 54,
-      "effect": "Runs your code a ring too deep: 12% more chance to hijack the enemy's move. Trojan pets only.",
-      "stats": "HIJACK +12%",
-      "zones": [
-        "DEEPWEB DIVE",
-        "DARKWEB CRAWL"
-      ],
-      "icon": "assets/icons/ICON_MOD_RING_ZERO_SHIM.png"
-    },
-    {
-      "id": "replication_bus",
-      "name": "Replication Bus",
-      "tag": "COPY+",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 55,
-      "effect": "Widens the bus every copy travels: each one is worth 350% more. Worm pets only.",
-      "stats": "COPY WORTH +350%",
-      "zones": [
-        "DEEPWEB DIVE",
-        "DARKWEB CRAWL"
-      ],
-      "icon": "assets/icons/ICON_MOD_REPLICATION_BUS.png"
-    },
-    {
-      "id": "mutation_engine",
-      "name": "Mutation Engine",
-      "tag": "MUTATE+",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 57,
-      "effect": "Each new KIND of effect you land pays 6 stat points. Metamorphic only.",
-      "stats": "PER EFFECT +6",
-      "zones": [
-        "DEEPWEB DIVE",
-        "DARKWEB CRAWL"
-      ],
-      "icon": "assets/icons/ICON_MOD_MUTATION_ENGINE.png"
-    },
-    {
-      "id": "thermal_paste",
-      "name": "Thermal Paste",
-      "tag": "-FRAG",
-      "rarity": "COMMON",
-      "tier": 1,
-      "equipLevel": 3,
-      "effect": "Runs cool enough to skip the mess: cuts battle-fatigue Frag by 15%.",
-      "stats": "FATIGUE FRAG -15%",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_THERMAL_PASTE.png"
-    },
-    {
-      "id": "brownout_boost",
-      "name": "Brownout Boost",
-      "tag": "COMEBACK",
+      "id": "signed_driver",
+      "name": "Signed Driver",
+      "tag": "+DEF/DEF",
       "rarity": "UNCOMMON",
-      "tier": 1,
-      "equipLevel": 9,
-      "effect": "Sags, then surges: below 25% Health, attack power rises 20%.",
-      "stats": "BELOW 25%HP / POWER +20%",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_BROWNOUT_BOOST.png"
-    },
-    {
-      "id": "depth_charge_rack",
-      "name": "Depth-Charge Rack",
-      "tag": "THORNS",
-      "rarity": "RARE",
       "tier": 3,
-      "equipLevel": 29,
-      "effect": "Below 42% Health, reflects 12 damage to any attacker.",
-      "stats": "BELOW 42%HP / THORNS 12",
+      "equipLevel": 31,
+      "effect": "DEF rises 11 per equipped Defend move (21 for Trojan).",
+      "stats": "DEF/DEFEND +11 / ON LINE +10",
       "zones": [
         "NET-SEA CROSSING"
       ],
-      "icon": "assets/icons/ICON_MOD_DEPTH_CHARGE_RACK.png"
+      "icon": "assets/icons/ICON_MOD_SIGNED_DRIVER.png"
     },
     {
       "id": "convoy_escort",
@@ -5882,6 +5715,34 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_CONVOY_ESCORT.png"
     },
     {
+      "id": "distress_beacon",
+      "name": "Distress Beacon",
+      "tag": "COMEBACK",
+      "rarity": "RARE",
+      "tier": 3,
+      "equipLevel": 33,
+      "effect": "Below 25% Health, attack power rises 30%.",
+      "stats": "BELOW 25%HP / POWER +30%",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_DISTRESS_BEACON.png"
+    },
+    {
+      "id": "hull_auger",
+      "name": "Hull Auger",
+      "tag": "PIERCE",
+      "rarity": "RARE",
+      "tier": 3,
+      "equipLevel": 33,
+      "effect": "Goes in below the waterline: your hits ignore 18% of enemy defence.",
+      "stats": "PIERCE 18%",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_HULL_AUGER.png"
+    },
+    {
       "id": "broadside_array",
       "name": "Broadside Array",
       "tag": "+POW/ATK",
@@ -5894,6 +5755,62 @@ window.PEDIA_DATA = {
         "NET-SEA CROSSING"
       ],
       "icon": "assets/icons/ICON_MOD_BROADSIDE_ARRAY.png"
+    },
+    {
+      "id": "entropy_seed",
+      "name": "Entropy Seed",
+      "tag": "GAMBLE",
+      "rarity": "RARE",
+      "tier": 3,
+      "equipLevel": 34,
+      "effect": "30% chance (45% Metamorphic) to raise attack power 45% for the fight.",
+      "stats": "CHANCE 30% / POWER +45% / ON LINE +15",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_ENTROPY_SEED.png"
+    },
+    {
+      "id": "bundle_stripper",
+      "name": "Bundle Stripper",
+      "tag": "1ST-CUT",
+      "rarity": "RARE",
+      "tier": 3,
+      "equipLevel": 35,
+      "effect": "First hit taken each fight is cut an extra 60%.",
+      "stats": "1ST HIT CUT 60%",
+      "zones": [
+        "NET-SEA CROSSING"
+      ],
+      "icon": "assets/icons/ICON_MOD_BUNDLE_STRIPPER.png"
+    },
+    {
+      "id": "overclock_chip",
+      "name": "Overclock Chip",
+      "tag": "+SPD",
+      "rarity": "UNCOMMON",
+      "tier": 4,
+      "equipLevel": 36,
+      "effect": "Raises battle initiative speed by 5; costs 8% power.",
+      "stats": "SPEED +5 / POWER -8%",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_OVERCLOCK_CHIP.png"
+    },
+    {
+      "id": "honeytoken",
+      "name": "Honeytoken",
+      "tag": "THORNS",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 37,
+      "effect": "Chips any attacker that hits you for 4.",
+      "stats": "THORNS 4",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_HONEYTOKEN.png"
     },
     {
       "id": "seedbox_array",
@@ -5910,6 +5827,90 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_SEEDBOX_ARRAY.png"
     },
     {
+      "id": "cipher_asic",
+      "name": "Cipher ASIC",
+      "tag": "+DEF",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 39,
+      "effect": "Raises DEF by 32 (72 for Ransomware).",
+      "stats": "DEF +32 / ON LINE +40",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_CIPHER_ASIC.png"
+    },
+    {
+      "id": "meltdown_core",
+      "name": "Meltdown Core",
+      "tag": "COMEBACK",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 40,
+      "effect": "Below 30% Health, attack power rises 40%.",
+      "stats": "BELOW 30%HP / POWER +40%",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_MELTDOWN_CORE.png"
+    },
+    {
+      "id": "rowhammer",
+      "name": "Rowhammer",
+      "tag": "PIERCE",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 41,
+      "effect": "Hits the neighbouring row until something flips: your hits ignore 24% of enemy defence.",
+      "stats": "PIERCE 24%",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_ROWHAMMER.png"
+    },
+    {
+      "id": "zero_day_exploit",
+      "name": "Race Condition",
+      "tag": "GAMBLE",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 42,
+      "effect": "25% chance to raise attack power 60% for the whole fight.",
+      "stats": "CHANCE 25% / POWER +60%",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_ZERO_DAY_EXPLOIT.png"
+    },
+    {
+      "id": "heat_sink",
+      "name": "Heat Sink",
+      "tag": "-FRAG",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 43,
+      "effect": "Cuts battle-fatigue Frag by 60%.",
+      "stats": "FATIGUE FRAG -60%",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_HEAT_SINK.png"
+    },
+    {
+      "id": "signature_churn",
+      "name": "Signature Churn",
+      "tag": "+SPD",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 43,
+      "effect": "Never twice the same shape: 7 initiative (14 for Metamorphic); costs 6% power.",
+      "stats": "SPEED +7 / POWER -6% / ON LINE +7",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_SIGNATURE_CHURN.png"
+    },
+    {
       "id": "decoy_peer",
       "name": "Decoy Peer",
       "tag": "1ST-CUT",
@@ -5924,6 +5925,48 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_DECOY_PEER.png"
     },
     {
+      "id": "whale_hook",
+      "name": "Whale Hook",
+      "tag": "+POW/ATK",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 44,
+      "effect": "Rigged for the big one: attack power rises 12% per equipped Attack move (19% for Phishing).",
+      "stats": "POWER/ATK +12% / ON LINE +7",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_WHALE_HOOK.png"
+    },
+    {
+      "id": "prowlware",
+      "name": "Prowlware",
+      "tag": "1ST HIT",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 45,
+      "effect": "Your first damaging hit multiplies by its move's power rank in your kit; weakest is 1x.",
+      "stats": "1ST HIT x ATK RANK",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_PROWLWARE.png"
+    },
+    {
+      "id": "logic_bomb",
+      "name": "Time Bomb",
+      "tag": "ON-KO",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 45,
+      "effect": "It was always going to run: on your KO, blasts the enemy for 9 (17 for Trojan).",
+      "stats": "ON KO 9 / ON LINE +8",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_LOGIC_BOMB.png"
+    },
+    {
       "id": "trickle_charger",
       "name": "Trickle Charger",
       "tag": "REGEN",
@@ -5936,6 +5979,111 @@ window.PEDIA_DATA = {
         "NAPSTORRENT MOORS"
       ],
       "icon": "assets/icons/ICON_MOD_TRICKLE_CHARGER.png"
+    },
+    {
+      "id": "reseed_loop",
+      "name": "Reseed Loop",
+      "tag": "REGEN",
+      "rarity": "RARE",
+      "tier": 4,
+      "equipLevel": 46,
+      "effect": "The swarm reseeds you: restores 3 Health at each of your turn-starts (7 for Worm).",
+      "stats": "REGEN +3/TURN / ON LINE +4",
+      "zones": [
+        "NAPSTORRENT MOORS"
+      ],
+      "icon": "assets/icons/ICON_MOD_RESEED_LOOP.png"
+    },
+    {
+      "id": "faraday_cage",
+      "name": "Faraday Cage",
+      "tag": "SHIELD",
+      "rarity": "EPIC",
+      "tier": 4,
+      "equipLevel": 47,
+      "effect": "Cuts corruption damage-over-time by 60%.",
+      "stats": "DOT -60%",
+      "zones": [
+        "NAPSTORRENT MOORS",
+        "CASTLE RAPIDSCARE"
+      ],
+      "icon": "assets/icons/ICON_MOD_FARADAY_CAGE.png"
+    },
+    {
+      "id": "backup_uplink",
+      "name": "Backup Uplink",
+      "tag": "+BITS",
+      "rarity": "RARE",
+      "tier": 5,
+      "equipLevel": 48,
+      "effect": "Earns 20 extra Bits from a won fight.",
+      "stats": "WIN BITS +20",
+      "zones": [
+        "CASTLE RAPIDSCARE",
+        "DEEPWEB DIVE"
+      ],
+      "icon": "assets/icons/ICON_MOD_BACKUP_UPLINK.png"
+    },
+    {
+      "id": "deadman_switch",
+      "name": "Deadman Switch",
+      "tag": "ON-KO",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 49,
+      "effect": "On your KO, blasts the enemy for 12.",
+      "stats": "ON KO 12",
+      "zones": [
+        "CASTLE RAPIDSCARE",
+        "THE SILK LODE",
+        "DEEPWEB DIVE"
+      ],
+      "icon": "assets/icons/ICON_MOD_DEADMAN_SWITCH.png"
+    },
+    {
+      "id": "ecc_memory",
+      "name": "ECC Memory",
+      "tag": "HIT-CAP",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 50,
+      "effect": "No single hit exceeds 35% of max Health.",
+      "stats": "HIT CAP 35%HP",
+      "zones": [
+        "DEEPWEB DIVE"
+      ],
+      "icon": "assets/icons/ICON_MOD_ECC_MEMORY.png"
+    },
+    {
+      "id": "load_balancer",
+      "name": "Load Balancer",
+      "tag": "SPLIT",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 51,
+      "effect": "Hits over 30% of max Health split - 50% lands next turn.",
+      "stats": "SPLIT OVER 30%HP / DEFER 50%",
+      "zones": [
+        "DEEPWEB DIVE"
+      ],
+      "icon": "assets/icons/ICON_MOD_LOAD_BALANCER.png"
+    },
+    {
+      "id": "raid_mirror",
+      "name": "RAID Mirror",
+      "tag": "1-SHOT",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 52,
+      "effect": "The hit that would end the fight leaves your pet standing.",
+      "stats": "SURVIVES 1 FATAL HIT",
+      "zones": [
+        "CASTLE RAPIDSCARE",
+        "THE SILK LODE",
+        "DEEPWEB DIVE"
+      ],
+      "icon": "assets/icons/ICON_MOD_RAID_MIRROR.png",
+      "oneShot": true
     },
     {
       "id": "bastion_host",
@@ -5953,6 +6101,51 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_BASTION_HOST.png"
     },
     {
+      "id": "ring_zero_shim",
+      "name": "Ring-0 Shim",
+      "tag": "HIJACK+",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 54,
+      "effect": "Runs your code a ring too deep: 12% more chance to hijack the enemy's move. Trojan pets only.",
+      "stats": "HIJACK +12%",
+      "zones": [
+        "DEEPWEB DIVE",
+        "DARKWEB CRAWL"
+      ],
+      "icon": "assets/icons/ICON_MOD_RING_ZERO_SHIM.png"
+    },
+    {
+      "id": "clean_room",
+      "name": "Clean Room",
+      "tag": "SHIELD",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 54,
+      "effect": "Nothing gets in that was not invited: cuts corruption damage-over-time by 100%.",
+      "stats": "DOT -100%",
+      "zones": [
+        "CASTLE RAPIDSCARE",
+        "THE SILK LODE"
+      ],
+      "icon": "assets/icons/ICON_MOD_CLEAN_ROOM.png"
+    },
+    {
+      "id": "replication_bus",
+      "name": "Replication Bus",
+      "tag": "COPY+",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 55,
+      "effect": "Widens the bus every copy travels: each one is worth 350% more. Worm pets only.",
+      "stats": "COPY WORTH +350%",
+      "zones": [
+        "DEEPWEB DIVE",
+        "DARKWEB CRAWL"
+      ],
+      "icon": "assets/icons/ICON_MOD_REPLICATION_BUS.png"
+    },
+    {
       "id": "tarpit_array",
       "name": "Tarpit Array",
       "tag": "THORNS",
@@ -5968,61 +6161,19 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_TARPIT_ARRAY.png"
     },
     {
-      "id": "kernel_panic",
-      "name": "Kernel Panic",
-      "tag": "COMEBACK",
-      "rarity": "RARE",
+      "id": "phishing_rod",
+      "name": "Phishing Rod",
+      "tag": "SIPHON+",
+      "rarity": "EPIC",
       "tier": 5,
-      "equipLevel": 59,
-      "effect": "Nothing left to protect: below 35% Health, attack power rises 55%.",
-      "stats": "BELOW 35%HP / POWER +55%",
+      "equipLevel": 56,
+      "effect": "While a decoy shield is up, your bites drain 75% more Health and speed.",
+      "stats": "SIPHON+ +75%",
       "zones": [
-        "CASTLE RAPIDSCARE",
-        "THE SILK LODE"
+        "DEEPWEB DIVE",
+        "DARKWEB CRAWL"
       ],
-      "icon": "assets/icons/ICON_MOD_KERNEL_PANIC.png"
-    },
-    {
-      "id": "drm_stripper",
-      "name": "DRM Stripper",
-      "tag": "PIERCE",
-      "rarity": "RARE",
-      "tier": 2,
-      "equipLevel": 21,
-      "effect": "Protection was never the product: your hits ignore 12% of enemy defence.",
-      "stats": "PIERCE 12%",
-      "zones": [
-        "THE PIRATE BAYOU"
-      ],
-      "icon": "assets/icons/ICON_MOD_DRM_STRIPPER.png"
-    },
-    {
-      "id": "hull_auger",
-      "name": "Hull Auger",
-      "tag": "PIERCE",
-      "rarity": "RARE",
-      "tier": 3,
-      "equipLevel": 33,
-      "effect": "Goes in below the waterline: your hits ignore 18% of enemy defence.",
-      "stats": "PIERCE 18%",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_HULL_AUGER.png"
-    },
-    {
-      "id": "rowhammer",
-      "name": "Rowhammer",
-      "tag": "PIERCE",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 41,
-      "effect": "Hits the neighbouring row until something flips: your hits ignore 24% of enemy defence.",
-      "stats": "PIERCE 24%",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_ROWHAMMER.png"
+      "icon": "assets/icons/ICON_MOD_PHISHING_ROD.png"
     },
     {
       "id": "dma_breach",
@@ -6040,19 +6191,79 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_MOD_DMA_BREACH.png"
     },
     {
-      "id": "clean_room",
-      "name": "Clean Room",
-      "tag": "SHIELD",
+      "id": "mutation_engine",
+      "name": "Mutation Engine",
+      "tag": "MUTATE+",
       "rarity": "EPIC",
       "tier": 5,
-      "equipLevel": 54,
-      "effect": "Nothing gets in that was not invited: cuts corruption damage-over-time by 100%.",
-      "stats": "DOT -100%",
+      "equipLevel": 57,
+      "effect": "Each new KIND of effect you land pays 6 stat points. Metamorphic only.",
+      "stats": "PER EFFECT +6",
+      "zones": [
+        "DEEPWEB DIVE",
+        "DARKWEB CRAWL"
+      ],
+      "icon": "assets/icons/ICON_MOD_MUTATION_ENGINE.png"
+    },
+    {
+      "id": "extortion_ledger",
+      "name": "Extortion Ledger",
+      "tag": "+DEF",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 58,
+      "effect": "Raises DEF by 54; an unpaid ransom adds 90%+ power, more the deeper it runs.",
+      "stats": "DEF +54 / OWED POWER +90%",
+      "zones": [
+        "DEEPWEB DIVE",
+        "DARKWEB CRAWL"
+      ],
+      "icon": "assets/icons/ICON_MOD_EXTORTION_LEDGER.png"
+    },
+    {
+      "id": "kernel_panic",
+      "name": "Kernel Panic",
+      "tag": "COMEBACK",
+      "rarity": "RARE",
+      "tier": 5,
+      "equipLevel": 59,
+      "effect": "Nothing left to protect: below 35% Health, attack power rises 55%.",
+      "stats": "BELOW 35%HP / POWER +55%",
       "zones": [
         "CASTLE RAPIDSCARE",
         "THE SILK LODE"
       ],
-      "icon": "assets/icons/ICON_MOD_CLEAN_ROOM.png"
+      "icon": "assets/icons/ICON_MOD_KERNEL_PANIC.png"
+    },
+    {
+      "id": "ghost_process",
+      "name": "Ghost Process",
+      "tag": "-FRAG",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 60,
+      "effect": "Battle fatigue leaves no trace: cuts Frag by 100%.",
+      "stats": "FATIGUE FRAG -100%",
+      "zones": [
+        "CASTLE RAPIDSCARE",
+        "THE SILK LODE"
+      ],
+      "icon": "assets/icons/ICON_MOD_GHOST_PROCESS.png"
+    },
+    {
+      "id": "shadow_copy",
+      "name": "Shadow Copy",
+      "tag": "REGEN",
+      "rarity": "EPIC",
+      "tier": 5,
+      "equipLevel": 60,
+      "effect": "Keeps a copy nobody can delete: restores 6 Health at the start of each of your turns.",
+      "stats": "REGEN +6/TURN",
+      "zones": [
+        "CASTLE RAPIDSCARE",
+        "THE SILK LODE"
+      ],
+      "icon": "assets/icons/ICON_MOD_SHADOW_COPY.png"
     },
     {
       "id": "crib_sheet",
@@ -6143,217 +6354,6 @@ window.PEDIA_DATA = {
         "DARKWEB CRAWL"
       ],
       "icon": "assets/icons/ICON_MODS_SLOT.png"
-    },
-    {
-      "id": "shadow_copy",
-      "name": "Shadow Copy",
-      "tag": "REGEN",
-      "rarity": "EPIC",
-      "tier": 5,
-      "equipLevel": 60,
-      "effect": "Keeps a copy nobody can delete: restores 6 Health at the start of each of your turns.",
-      "stats": "REGEN +6/TURN",
-      "zones": [
-        "CASTLE RAPIDSCARE",
-        "THE SILK LODE"
-      ],
-      "icon": "assets/icons/ICON_MOD_SHADOW_COPY.png"
-    },
-    {
-      "id": "lure_page",
-      "name": "Lure Page",
-      "tag": "1ST-CUT",
-      "rarity": "UNCOMMON",
-      "tier": 1,
-      "equipLevel": 7,
-      "effect": "They hit the copy first: cuts the fight's first hit 35% (60% for Phishing).",
-      "stats": "1ST HIT CUT 35% / ON LINE +25",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_LURE_PAGE.png"
-    },
-    {
-      "id": "locked_sector",
-      "name": "Locked Sector",
-      "tag": "+HP",
-      "rarity": "UNCOMMON",
-      "tier": 1,
-      "equipLevel": 5,
-      "effect": "Nothing leaves until it is paid for: raises max Health by 11 (28 for Ransomware).",
-      "stats": "MAX HP +11 / ON LINE +17",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_LOCKED_SECTOR.png"
-    },
-    {
-      "id": "autorun_stub",
-      "name": "Autorun Stub",
-      "tag": "GAMBLE",
-      "rarity": "UNCOMMON",
-      "tier": 1,
-      "equipLevel": 11,
-      "effect": "25% chance (38% Trojan) to raise attack power 35% for the fight.",
-      "stats": "CHANCE 25% / POWER +35% / ON LINE +13",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_AUTORUN_STUB.png"
-    },
-    {
-      "id": "chain_letter",
-      "name": "Chain Letter",
-      "tag": "THORNS",
-      "rarity": "UNCOMMON",
-      "tier": 1,
-      "equipLevel": 11,
-      "effect": "Everyone who opens it gets a copy back: chips any attacker that hits you for 1 (4 for Worm).",
-      "stats": "THORNS 1 / ON LINE +3",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_CHAIN_LETTER.png"
-    },
-    {
-      "id": "nop_sled",
-      "name": "NOP Sled",
-      "tag": "+SPD",
-      "rarity": "COMMON",
-      "tier": 1,
-      "equipLevel": 1,
-      "effect": "Land anywhere, keep sliding: 3 initiative (8 for Metamorphic).",
-      "stats": "SPEED +3 / ON LINE +5",
-      "zones": [
-        "CITRUS CIRCUIT"
-      ],
-      "icon": "assets/icons/ICON_MOD_NOP_SLED.png"
-    },
-    {
-      "id": "lookalike_cert",
-      "name": "Lookalike Cert",
-      "tag": "+DEF",
-      "rarity": "UNCOMMON",
-      "tier": 3,
-      "equipLevel": 26,
-      "effect": "Close enough that nobody checks twice: raises DEF by 23 (49 for Phishing).",
-      "stats": "DEF +23 / ON LINE +26",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_LOOKALIKE_CERT.png"
-    },
-    {
-      "id": "ransom_locker",
-      "name": "Ransom Locker",
-      "tag": "+HP",
-      "rarity": "UNCOMMON",
-      "tier": 3,
-      "equipLevel": 29,
-      "effect": "Room enough for the whole ledger: raises max Health by 44 (72 for Ransomware).",
-      "stats": "MAX HP +44 / ON LINE +28",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_RANSOM_LOCKER.png"
-    },
-    {
-      "id": "signed_driver",
-      "name": "Signed Driver",
-      "tag": "+DEF/DEF",
-      "rarity": "UNCOMMON",
-      "tier": 3,
-      "equipLevel": 31,
-      "effect": "DEF rises 11 per equipped Defend move (21 for Trojan).",
-      "stats": "DEF/DEFEND +11 / ON LINE +10",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_SIGNED_DRIVER.png"
-    },
-    {
-      "id": "mass_mailer",
-      "name": "Mailing List",
-      "tag": "+POW/ATK",
-      "rarity": "UNCOMMON",
-      "tier": 3,
-      "equipLevel": 30,
-      "effect": "Every copy goes out at once: attack power rises 8% per equipped Attack move (14% for Worm).",
-      "stats": "POWER/ATK +8% / ON LINE +6",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_MASS_MAILER.png"
-    },
-    {
-      "id": "entropy_seed",
-      "name": "Entropy Seed",
-      "tag": "GAMBLE",
-      "rarity": "RARE",
-      "tier": 3,
-      "equipLevel": 34,
-      "effect": "30% chance (45% Metamorphic) to raise attack power 45% for the fight.",
-      "stats": "CHANCE 30% / POWER +45% / ON LINE +15",
-      "zones": [
-        "NET-SEA CROSSING"
-      ],
-      "icon": "assets/icons/ICON_MOD_ENTROPY_SEED.png"
-    },
-    {
-      "id": "whale_hook",
-      "name": "Whale Hook",
-      "tag": "+POW/ATK",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 44,
-      "effect": "Rigged for the big one: attack power rises 12% per equipped Attack move (19% for Phishing).",
-      "stats": "POWER/ATK +12% / ON LINE +7",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_WHALE_HOOK.png"
-    },
-    {
-      "id": "logic_bomb",
-      "name": "Time Bomb",
-      "tag": "ON-KO",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 45,
-      "effect": "It was always going to run: on your KO, blasts the enemy for 9 (17 for Trojan).",
-      "stats": "ON KO 9 / ON LINE +8",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_LOGIC_BOMB.png"
-    },
-    {
-      "id": "reseed_loop",
-      "name": "Reseed Loop",
-      "tag": "REGEN",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 46,
-      "effect": "The swarm reseeds you: restores 3 Health at each of your turn-starts (7 for Worm).",
-      "stats": "REGEN +3/TURN / ON LINE +4",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_RESEED_LOOP.png"
-    },
-    {
-      "id": "signature_churn",
-      "name": "Signature Churn",
-      "tag": "+SPD",
-      "rarity": "RARE",
-      "tier": 4,
-      "equipLevel": 43,
-      "effect": "Never twice the same shape: 7 initiative (14 for Metamorphic); costs 6% power.",
-      "stats": "SPEED +7 / POWER -6% / ON LINE +7",
-      "zones": [
-        "NAPSTORRENT MOORS"
-      ],
-      "icon": "assets/icons/ICON_MOD_SIGNATURE_CHURN.png"
     }
   ],
   "modTiers": {

@@ -331,6 +331,7 @@ int g_failures = 0;
     /* ARCH's group picker, its NEW EGG row, and the cancellable hatch */ \
     RUN(test_arch_picker_groups_the_rack_by_line) \
     RUN(test_arch_new_egg_row_stores_then_hatches) \
+    RUN(test_arch_a_full_rack_sets_nobody_aside) \
     /* ARCH's SELL counter: Bits, Reimage, Hotfix */ \
     RUN(test_daemon_sale_bits_flat_to_par_then_log_steps) \
     RUN(test_arch_sell_counter_lists_only_stored_daemons) \
@@ -1332,6 +1333,7 @@ int g_failures = 0;
     RUN(test_mod_faraday_cage)                    \
     RUN(test_mod_content_rarity_tier)             \
     RUN(test_mod_earn_tables_and_reqlevel)        \
+    RUN(test_a_line_is_paid_at_every_depth) \
     RUN(test_override_scramble_holds_the_picker)  \
     RUN(test_mod_equip_ladder_is_ordered_and_dense) \
     RUN(test_mod_niche_flavour_data_driven)       \

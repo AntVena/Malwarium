@@ -35,7 +35,7 @@ const char* const kModPool[] = {"ghost_process",  "deadman_switch", "raid_mirror
                                 "shadow_copy",
                                 // ...and the deep rung of the counter it already re-stocks
                                 // one tier down: the Moors hand over a Faraday, the keep
-                                // hands over the rest of it (content_mods.cpp).
+                                // hands over the rest of it.
                                 "clean_room",   "dma_breach"};
 
 // SPAM & SCRAM. The item storefront: the free tier's endless lunch, and the two ways

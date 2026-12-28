@@ -694,6 +694,13 @@ void test_buffs_page_lists_the_permanent_upgrades() {
     CHECK(bw && std::strcmp(entries(one)[0]->label, bw->displayName) == 0);
     CHECK(!entries(one)[0]->suffix[0]);   // it never lapses, so it carries no countdown
 
+    // A Restore Point is listed while it is armed, and only then.
+    for (const RestorePoint at : {RestorePoint::Armed, RestorePoint::Spent}) {
+        Pet saved = pet;
+        saved.grants.restorePoint = at;
+        CHECK(hasHeading(buildBuffRows(r, saved, {}), "ARMED") == (at == RestorePoint::Armed));
+    }
+
     // Everything at once: the regen shave, one row per off-level stat point, the XP rate.
     for (int& b : u.statBonus) b = 1;
     u.xpRatePct = 25;

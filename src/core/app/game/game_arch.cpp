@@ -36,7 +36,6 @@ void Game::noteRackDuplicates() {
 }
 
 void Game::archStoreActive() {
-    if (!player_.pet.creature || rackFull()) return;
     player_.op.arch.rack.push_back(player_.pet.stored(nowMs_));
     noteRackDuplicates();   // before startHatch, whose menu offers the egg line this earns
     if (rackFull()) unlockAchievement(ach::kNoVacancy);

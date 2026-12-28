@@ -25,8 +25,7 @@ const char* const kModPool[] = {"tpm_chip", "solid_state_cache", "firewall_patch
                                  "tripwire", "cold_storage",
                                  // The soft line-affinity mods, one per line: the
                                  // band where a pet's LINE goes from a first taste to a
-                                 // real slot (content_mods.cpp explains the pattern, and
-                                 // every other band now carries its own set of these).
+                                 // real slot.
                                  "spoof_header", "escrow_buffer", "dropper_payload",
                                  "fork_spur", "junk_padding",
                                  // The pierce family opens here, one band after the

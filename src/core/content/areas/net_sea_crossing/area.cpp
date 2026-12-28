@@ -32,8 +32,8 @@ const char* const kModPool[] = {"hardened_shell", "bundle_stripper", "ballast_ca
                                 "bilge_pump",     "barnacle_plating",
                                 "harpoon_mount",  "distress_beacon",
                                 // Second rungs: the snare the Bayou opened, and the
-                                // COUNT pair, which stays a pair here for the reason it
-                                // arrived as one (content_mods.cpp).
+                                // COUNT pair: rewarding stacked attacks and not defends
+                                // would pick the player's build for them.
                                 "depth_charge_rack", "convoy_escort", "broadside_array",
                                 "hull_auger",
                                 // ...and the crossing's own line set: the band a pet

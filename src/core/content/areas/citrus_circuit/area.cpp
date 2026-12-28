@@ -34,8 +34,7 @@ const char* const kModPool[] = {"clock_speed_boost", "packet_sniffer",
                                  "thermal_paste", "brownout_boost",
                                  // The line set, at the shallowest gates on the ladder:
                                  // a pet's own family starts paying in the area it
-                                 // hatches into rather than a band later
-                                 // (content_mods.cpp).
+                                 // hatches into rather than a band later.
                                  "lure_page", "locked_sector", "autorun_stub",
                                  "chain_letter", "nop_sled"};
 

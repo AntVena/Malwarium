@@ -1238,6 +1238,34 @@ void test_arch_new_egg_row_stores_then_hatches() {
     CHECK(std::strcmp(g.operatorRecord().arch.rack[0].id, "paypup") == 0);   // set aside, not lost
 }
 
+// A full rack has nowhere to set the active pet aside, so both ways of doing it say so and ask
+// nothing. With a slot free, both ask.
+void test_arch_a_full_rack_sets_nobody_aside() {
+    Game g{StartMode::Hatched, "paypup"};
+    const auto opensAPrompt = [&g] {
+        g.onButton(press(Button::B));
+        return says(g, "CONFIRM", Pal::INK);
+    };
+    for (int i = 0; i < kRackSlots - 1; ++i) g.stockRack("goliauth");
+    enterArchActivePet(g);
+    CHECK(!says(g, "- NO FREE RACK SLOT -", Pal::INK_DIM));
+    CHECK(opensAPrompt());
+
+    g.stockRack("goliauth");
+    enterArchActivePet(g);
+    CHECK(says(g, "- NO FREE RACK SLOT -", Pal::INK_DIM));
+    CHECK(!opensAPrompt());
+
+    archBackToIdle(g);
+    enterSubmenuId(g, SubmenuId::Arch);
+    g.onButton(press(Button::B));                 // the picker opens on NEW EGG
+    CHECK(says(g, "- NO FREE RACK SLOT -", Pal::INK_DIM));
+    CHECK(!opensAPrompt());
+
+    g.stockRack("goliauth");                      // one past full is turned away
+    CHECK(g.rackCount() == kRackSlots && g.pet() && !g.petRecord().inEggPhase());
+}
+
 // A Daemon's sale price: flat to par, so no level gates a sale, then the Rig Shop's
 // kLogStep shape over the levels past it, and never lower for a higher level.
 void test_daemon_sale_bits_flat_to_par_then_log_steps() {

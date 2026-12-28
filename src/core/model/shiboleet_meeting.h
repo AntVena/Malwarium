@@ -40,14 +40,9 @@ struct ShiboleetMeeting {
     ShiboleetReply reply = ShiboleetReply::Pending;
     int area = 0;     // the AreaDef whose guardian this is
     int riddle = 0;   // index into riddles() (content_riddles.h)
-    // Which authored reply sits on each shown row. The pool authors the TRUE reply first
-    // (content_riddles.h), so the order shown has to be shuffled somewhere; doing it here
-    // rather than in the pool is what keeps "add a riddle" a one-line edit.
+    // Which authored reply sits on each shown row, shuffled per meeting.
     uint8_t order[kRiddleReplies] = {0, 1, 2};
-    // Which of the guardian's greeting/demeanour pairs this meeting used
-    // (GuardianLine, area_defs.h). Rolled per encounter, so a guardian met twice is not
-    // word-for-word the same meeting.
-    int line = 0;
+    int line = 0;     // which greeting/demeanour pair it used (GuardianLine, area_defs.h)
     CantCipher cipher;
     // What the meeting came to, in words, for the VERDICT screen and for the walk's line
     // after it. `flavor` is the consequence ("LEARNED A SIGIL - 3/26", "IS NOT

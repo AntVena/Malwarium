@@ -73,6 +73,8 @@ void test_ach_plate_burst_is_not_held() {
     CHECK(one.held && std::strcmp(one.name, line->displayName) == 0);
     const AchPlateCopy many = achPlateCopy(kAchievements[0], line, 9, reg);
     CHECK(!many.held && std::strcmp(many.name, "9 UNLOCKED") == 0);
+    CHECK(std::strcmp(one.kicker, "NEW EGG LINE") == 0);
+    CHECK(std::strcmp(many.kicker, "ACHIEVEMENT") == 0);
 }
 
 // --- Gate: it stays for the longer of its two lines, whichever that is ---

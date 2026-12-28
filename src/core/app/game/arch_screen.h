@@ -38,7 +38,7 @@ public:
     virtual const CreatureDef* reimageScript(const CreatureDef* daemon) const = 0;
 
     // Each commit leaves for wherever its result is seen.
-    virtual void archStoreActive() = 0;
+    virtual void archStoreActive() = 0;   // needs a pet, and a rack with room for it
     virtual void archDeployStored(int storedIdx) = 0;
     virtual void archReleaseStored(int storedIdx) = 0;
     virtual void archSellStored(int storedIdx, SaleOffer offer) = 0;
