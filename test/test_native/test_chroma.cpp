@@ -86,6 +86,26 @@ void test_chroma_one_round_is_a_whole_run() {
     CHECK(c.clean() && c.passes() == 1);
 }
 
+// The repaint is drawn between the skin left and the one put on, and never past it. The sweep
+// arrives on the last millisecond of the window, and not one after.
+void test_chroma_repaint_and_sweep_end_where_they_say() {
+    Chromatophore c;
+    c.reset(3u, {6, 4000, 0});
+    const int before = c.worn();
+    c.wear(c.plate());
+    CHECK(c.leaving() == before && c.leaving() != c.worn());
+    c.wear(before);
+    c.wear(c.plate());
+    CHECK(c.leaving() == before);
+    c.tick(3999);
+    CHECK(c.wearPct() == 100 && c.round() == 0);
+    c.tick(1);
+    CHECK(c.round() == 1);
+    const int second = c.worn();
+    c.wear(c.plate());
+    CHECK(second != 0 && c.leaving() == second);
+}
+
 // Wearing the wrong skin, however settled, is just being visible in a different colour.
 void test_chroma_wrong_skin_is_spotted() {
     Chromatophore c;

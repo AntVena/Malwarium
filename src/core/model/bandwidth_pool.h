@@ -4,7 +4,7 @@
 // starts it full.
 //
 // The cap and the refill interval are the rig's and the pet's (RigAccount::bandwidthMax,
-// Game::bandwidthRegenMinutes), so each call that can cross the cap is handed it.
+// PetUpgrades::bandwidthRegenMinutes), so each call that can cross the cap is handed it.
 #pragma once
 
 #include <cstdint>

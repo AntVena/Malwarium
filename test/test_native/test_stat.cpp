@@ -487,7 +487,7 @@ void test_tier_rows_report_where_the_pet_stands() {
 void test_tier_page_counts_off_level_points() {
     Game g{StartMode::Hatched};
     g.addCombatXp(1200);                        // some earned points, spread at random
-    const int earned = g.levelStatPoint(0);
+    const int earned = g.petRecord().statPoints[0];
     const auto before = buildTierRows(nullptr);      // (the null case, again cheaply)
     CHECK(before.empty());
 

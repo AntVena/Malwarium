@@ -9,12 +9,6 @@ namespace mal {
 
 void Game::returnToLockout() { show(Nav::ModalLockout); }
 
-bool Game::lifetimeItemSpent(const ItemDef& d) const {
-    // About the item, for a readout. effectRefusal (game_item_gates.cpp) asks effect by effect
-    // whether using it would do anything.
-    return lifetimeGrantSpent(d, petLifetimeGates());
-}
-
 void Game::useItem(const ItemDef& d, ItemUseFrom from) {
     if (itemGate(d, from)) return;
     // Both pickers spend the item themselves, once something is chosen.

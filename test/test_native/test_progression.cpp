@@ -64,7 +64,7 @@ void test_backup_drive_save_not_spent_in_sim_battle() {
 void test_creature_level_curve_and_invariant() {
     Game g{StartMode::Hatched, "paypup"};
     CHECK(g.petRecord().level == 0 && g.petRecord().xp == 0);
-    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.levelStatPoint(i) == 0);
+    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.petRecord().statPoints[i] == 0);
 
     // First level costs kLevelXpBase; one under it doesn't level, exactly it does.
     g.addCombatXp(kLevelXpBase - 1);
@@ -72,8 +72,8 @@ void test_creature_level_curve_and_invariant() {
     g.addCombatXp(1);
     CHECK(g.petRecord().level == 1);
     CHECK(g.petRecord().xp == 0);                 // bucket spent exactly
-    CHECK(g.levelStatPoint(0) + g.levelStatPoint(1) + g.levelStatPoint(2) +
-          g.levelStatPoint(3) == 1);          // one point granted
+    CHECK(g.petRecord().statPoints[0] + g.petRecord().statPoints[1] + g.petRecord().statPoints[2] +
+          g.petRecord().statPoints[3] == 1);          // one point granted
     CHECK(g.petRecord().lastLevelUpStat >= 0 && g.petRecord().lastLevelUpStat < kLevelStatCount);
 
     // Second level costs more than the first (geometric, ~1.1x): base+1 XP is short.
@@ -82,7 +82,7 @@ void test_creature_level_curve_and_invariant() {
     // A big lump crosses multiple boundaries; the invariant + a bounded leftover hold.
     g.addCombatXp(5000);
     int sum = 0;
-    for (int i = 0; i < kLevelStatCount; ++i) sum += g.levelStatPoint(i);
+    for (int i = 0; i < kLevelStatCount; ++i) sum += g.petRecord().statPoints[i];
     CHECK(sum == g.petRecord().level);            // level == total earned points
     CHECK(g.petRecord().xp >= 0);                 // leftover bucket is a valid partial
     CHECK(g.petRecord().level >= 5);              // 5000 XP is many levels
@@ -100,8 +100,8 @@ void test_creature_level_feeds_combat() {
     // Leveled: a modest level, so every stat stays under its specialisation bend.
     Game g1{StartMode::Hatched, "paypup"};
     g1.addCombatXp(1200);
-    const int pP = g1.levelStatPoint(0), pD = g1.levelStatPoint(1),
-              pS = g1.levelStatPoint(2), pH = g1.levelStatPoint(3);
+    const int pP = g1.petRecord().statPoints[0], pD = g1.petRecord().statPoints[1],
+              pS = g1.petRecord().statPoints[2], pH = g1.petRecord().statPoints[3];
     CHECK(pP + pD + pS + pH == g1.petRecord().level);
     enterSimBattle(g1);
     const Combatant lv = g1.combat().player();
@@ -257,13 +257,13 @@ void test_rollback_item() {
       g.addCombatXp(kLevelXpBase);                 // → level 1, one point somewhere
       CHECK(g.petRecord().level == 1);
       const int shed = g.petRecord().lastLevelUpStat;
-      CHECK(g.levelStatPoint(shed) == 1);
+      CHECK(g.petRecord().statPoints[shed] == 1);
       g.inventory().add("rollback", 1);
       useItem(g, "rollback");
       CHECK(g.nav() == Game::Nav::RollbackPicker);
       g.onButton(press(Button::B));                     // shed the (only) eligible stat
       CHECK(g.petRecord().level == 0);                      // −1 level
-      CHECK(g.levelStatPoint(shed) == 0);               // −1 that stat
+      CHECK(g.petRecord().statPoints[shed] == 0);               // −1 that stat
       CHECK(g.petRecord().xp == 0);                         // nothing was banked to carry
       CHECK(g.inventory().count("rollback") == 0);      // item consumed
       CHECK(g.nav() == Game::Nav::Submenu); }
@@ -343,8 +343,8 @@ void test_repartition_item() {
       CHECK(g.nav() == Game::Nav::RepartitionPicker);   // still here: the TO step
       g.onButton(press(Button::A));                     // (from+1) -> (from+2), skipping from
       g.onButton(press(Button::B));                     // commit the move
-      CHECK(g.levelStatPoint(from) == 0);               // the point left...
-      CHECK(g.levelStatPoint(to) == 1);                 // ...and landed where it was sent
+      CHECK(g.petRecord().statPoints[from] == 0);               // the point left...
+      CHECK(g.petRecord().statPoints[to] == 1);                 // ...and landed where it was sent
       CHECK(g.petRecord().level == 1);                      // same level: nothing was un-earned
       CHECK(g.petRecord().xp == xp0);                       // ...and no grind to re-pay
       CHECK(g.inventory().count("repartition") == 0);   // item consumed
@@ -362,7 +362,7 @@ void test_repartition_item() {
       CHECK(g.nav() == Game::Nav::RepartitionPicker);   // back at the FROM step
       tapC(g);
       CHECK(g.nav() != Game::Nav::RepartitionPicker);   // ...and out
-      CHECK(g.levelStatPoint(from) == 1);               // the table is untouched
+      CHECK(g.petRecord().statPoints[from] == 1);               // the table is untouched
       CHECK(g.petRecord().level == 1);
       CHECK(g.inventory().count("repartition") == 1); } // item kept
 }
@@ -375,7 +375,7 @@ void test_creature_level_persist_evolution_reset_egg() {
     const int lvl = g.petRecord().level;
     CHECK(lvl >= 1);
     int pts[kLevelStatCount];
-    for (int i = 0; i < kLevelStatCount; ++i) pts[i] = g.levelStatPoint(i);
+    for (int i = 0; i < kLevelStatCount; ++i) pts[i] = g.petRecord().statPoints[i];
 
     // Evolve Process → Script: the level + points carry (it's the same creature).
     uint32_t t = 0;
@@ -384,13 +384,13 @@ void test_creature_level_persist_evolution_reset_egg() {
     g.onButton(press(Button::B));
     CHECK(g.pet()->stage == Stage::Script);
     CHECK(g.petRecord().level == lvl);
-    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.levelStatPoint(i) == pts[i]);
+    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.petRecord().statPoints[i] == pts[i]);
 
     // A new egg (resetToHatch) starts the level system fresh at 0.
     g.resetToHatch();
     pickFirstEggLine(g);                            // reset re-enters line-select
     CHECK(g.petRecord().level == 0 && g.petRecord().xp == 0);
-    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.levelStatPoint(i) == 0);
+    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.petRecord().statPoints[i] == 0);
 
     // Save v11 round-trips the stat points (sum == level).
     SaveData a; a.active.combatLevel = 3; a.active.combatXp = 42;
@@ -414,7 +414,7 @@ void test_arch_store_deploy_preserves_creature_level() {
     const int xp = g.petRecord().xp;
     CHECK(lvl >= 1);
     int pts[kLevelStatCount];
-    for (int i = 0; i < kLevelStatCount; ++i) pts[i] = g.levelStatPoint(i);
+    for (int i = 0; i < kLevelStatCount; ++i) pts[i] = g.petRecord().statPoints[i];
 
     // Store the leveled Paypup into the rack; a fresh egg becomes active. Driven off
     // ARCH's NEW EGG row, which is what a player reaches for and what the Store on the
@@ -435,7 +435,7 @@ void test_arch_store_deploy_preserves_creature_level() {
     // round-trip through the rack unchanged.
     CHECK(g.petRecord().level == lvl);
     CHECK(g.petRecord().xp == xp);
-    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.levelStatPoint(i) == pts[i]);
+    for (int i = 0; i < kLevelStatCount; ++i) CHECK(g.petRecord().statPoints[i] == pts[i]);
 }
 
 // The move + mod loadout is per-pet: deploying a different rack pet must not

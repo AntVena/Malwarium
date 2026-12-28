@@ -94,8 +94,9 @@ bool Game::tickModelClocks() {
         const uint32_t elapsed = nowMs_ - lastModelMs_;
         if (player_.pet.hatched())
             tickHungerAndAwardXp(elapsed);
-        bandwidth_.refill(elapsed, bandwidthRegenMinutes() * 60u * 1000u, rig().bandwidthMax(),
-                          rig().owned(kRigRowLinkAggregator), kLinkAggregatorPct);
+        bandwidth_.refill(elapsed, player_.pet.upgrades.bandwidthRegenMinutes() * 60u * 1000u,
+                          rig().bandwidthMax(), rig().owned(kRigRowLinkAggregator),
+                          kLinkAggregatorPct);
         // Held on every screen that is part of the hatch (Incubation::Holds).
         if (player_.pet.inEggPhase() && screenRow(nav_).incubation == Incubation::Runs) {
             accelerateEggHatch(elapsed);

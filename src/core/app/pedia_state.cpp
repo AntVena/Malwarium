@@ -72,9 +72,10 @@ void writeActivePet(JsonWriter& w, const Game& g, const CreatureDef& pet) {
     // part of a pet's state the site cannot work out from the catalogue.
     w.key("lifetime_items");
     w.beginObject();
+    const PetLifetimeGates spent = g.petRecord().lifetimeGates();
     for (const ItemDef* it : g.content().allItems())
         if (it && itemIsOncePerPetLifetime(*it))
-            w.field(it->id, g.lifetimeItemSpent(*it) ? "spent" : "unspent");
+            w.field(it->id, lifetimeGrantSpent(*it, spent) ? "spent" : "unspent");
     w.endObject();
     w.endObject();
 }

@@ -170,7 +170,7 @@ void test_a_point_changes_hands_once_and_is_saved() {
         CHECK(g.saveNow() && !g.saveSchedule().dirty());
         tapB(g);
         if (!shed) tapB(g);
-        CHECK(g.levelStatPoint(0) == 0 && g.levelStatPoint(1) == (shed ? 0 : 1));
+        CHECK(g.petRecord().statPoints[0] == 0 && g.petRecord().statPoints[1] == (shed ? 0 : 1));
         CHECK(g.saveSchedule().dirty());
         const std::string told = std::string(shed ? "ROLLBACK " : "MOVED ") + levelStatName(0) +
                                  (shed ? " -1" : std::string(">") + levelStatName(1));
@@ -190,7 +190,8 @@ void test_a_point_can_only_leave_a_stat_that_has_one() {
     tapA(g);
     tapB(g);
     tapB(g);
-    CHECK(g.levelStatPoint(0) == 1 && g.levelStatPoint(2) == 0 && g.levelStatPoint(3) == 1);
+    CHECK(g.petRecord().statPoints[0] == 1 && g.petRecord().statPoints[2] == 0 &&
+          g.petRecord().statPoints[3] == 1);
 }
 
 // A crisis can cut in with a point half moved. The next Repartition asks its first question
@@ -212,7 +213,7 @@ void test_a_crisis_over_repartition_starts_it_afresh() {
     tapB(g);                                     // the first stat with a point pays
     CHECK(g.nav() == Game::Nav::RepartitionPicker);
     tapB(g);                                     // and the next one along grows
-    CHECK(g.levelStatPoint(1) == 0 && g.levelStatPoint(2) == 2);
+    CHECK(g.petRecord().statPoints[1] == 0 && g.petRecord().statPoints[2] == 2);
 }
 
 // Whatever order the bag holds them in.

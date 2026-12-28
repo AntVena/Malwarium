@@ -273,7 +273,7 @@ void test_rig_link_aggregator_regen() {
     const int cap = g.rig().bandwidthMax();
     CHECK(cap == kBandwidthMax + 240 * kBandwidthUpgradeStep);
 
-    const uint32_t tick = g.bandwidthRegenMinutes() * 60u * 1000u;
+    const uint32_t tick = g.petRecord().upgrades.bandwidthRegenMinutes() * 60u * 1000u;
     uint32_t now = 0;
 
     // Unbought, even that pool trickles back one point a tick.

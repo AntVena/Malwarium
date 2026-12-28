@@ -119,7 +119,7 @@ void ItemsMenu::draw(Framebuffer& fb, const ItemsHost& host, int beat) const {
         drawItemTypePicker(fb, pickRow_);
         return;
     }
-    const PetLifetimeGates gates = host.petLifetimeGates();
+    const PetLifetimeGates gates = host.petRecord().lifetimeGates();
     const PetPalate palate = palateOf(host.petRecord());
     ItemsListView v;
     v.cursor = cursor(host);
@@ -147,7 +147,7 @@ void ItemsMenu::drawDetail(Framebuffer& fb, const ItemsHost& host, int beat) con
     v.gate = host.itemGate(*detail_, from_);
     v.icon = itemIcon(host.content(), detail_->id);
     v.qty = host.inventory().count(detail_->id);
-    v.lifetime = lifetimeMark(*detail_, host.petLifetimeGates());
+    v.lifetime = lifetimeMark(*detail_, host.petRecord().lifetimeGates());
     v.taste = tasteMark(*detail_, palateOf(host.petRecord()));
     v.beat = beat;
     drawItemDetail(fb, *detail_, v);

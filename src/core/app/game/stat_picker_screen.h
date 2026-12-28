@@ -20,7 +20,6 @@ struct ItemDef;
 // What the pickers need from the game. Game implements it; a test can too.
 class StatPickerHost : public virtual ScreenHost {
 public:
-    virtual int levelStatPoint(int stat) const = 0;   // earned points in that stat
     virtual void rollBackStat(const ItemDef& item, int stat) = 0;
     virtual void moveStatPoint(const ItemDef& item, int from, int to) = 0;
 

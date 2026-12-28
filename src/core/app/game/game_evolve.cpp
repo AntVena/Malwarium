@@ -48,12 +48,7 @@ void Game::completeEvolution(const CreatureDef* to) {
         if (line && line->raisedAchievement) unlockAchievement(line->raisedAchievement);
     }
     player_.pet.settleSlots(registry_);
-    // The boundary spends whatever was steering it: the divert, whether or not there was
-    // anywhere to divert to, the branch override and the soak. A hold is never in here,
-    // since a held pet reaches no boundary.
-    player_.pet.armed.trojanDivert = false;
-    player_.pet.usb.branch = BranchOverride::None;
-    player_.pet.usb.soakFactor = 1;
+    player_.pet.ejectUsb();   // the boundary spends whatever was steering it
     player_.pet.stageEnteredMs = nowMs_;
     show(Nav::Idle);
     persistSave();                     // a structural change: persist immediately

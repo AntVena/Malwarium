@@ -30,7 +30,7 @@ struct ItemsListView {
     // the tiles.
     bool tabsOwned = false;
     bool pickerOwned = false;
-    // Game::petLifetimeGates: marks the rows carrying a once-per-pet grant with a solid
+    // Pet::lifetimeGates: marks the rows carrying a once-per-pet grant with a solid
     // pip for one this pet can still take and a hollow one for a grant already spent, so
     // "which of these still upgrades my pet" is answerable while scrolling. Null leaves
     // every row unmarked, which is what a caller with no pet wants.

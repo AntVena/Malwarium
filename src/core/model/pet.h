@@ -39,6 +39,9 @@ struct UsbPatch {
     int soakFactor = 1;
     // Halt-USB: no next stage while it is in.
     bool hold = false;
+
+    // A soak or a hold takes nothing but an Eject-USB. The rest never lock: the last one in wins.
+    bool locked() const { return soakFactor > 1 || hold; }
 };
 
 // One a life. While Armed it takes the next care mistake.
@@ -133,6 +136,20 @@ struct Pet {
 
     // --- Armed for now -----------------------------------------------------------
     PetArmed armed;
+
+    // --- The USB port, which an Ambig-USB's divert is in too ------------------
+    bool usbPortOccupied() const {
+        return usb.locked() || armed.trojanDivert || usb.branch != BranchOverride::None;
+    }
+    void ejectUsb() {
+        usb = {};
+        armed.trojanDivert = false;
+    }
+
+    // What this pet has already taken of the grants it gets once in a life.
+    PetLifetimeGates lifetimeGates() const {
+        return {upgrades, grants.yubiSpent, grants.restorePoint != RestorePoint::Unused};
+    }
 
     // Points granted by a dish and not earned: they are never shed, and count toward no level.
     int statBonusPoint(int i) const {

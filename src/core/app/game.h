@@ -224,27 +224,7 @@ public:
     const Fight& fight() const { return fight_; }
     // The boss gauntlet in play, or nullptr between gauntlets.
     const GauntletRun* gauntlet() const { return gauntlet_ ? &*gauntlet_ : nullptr; }
-    // Earned points in a LevelStat. They sum to the pet's level.
-    int levelStatPoint(int i) const override {
-        return (i >= 0 && i < kLevelStatCount) ? player_.pet.statPoints[i] : 0;
-    }
     int bandwidth() const override { return bandwidth_.level(); }   // core/model/bandwidth_pool.h
-    // Minutes awake per +1 Bandwidth: the shared interval less what this pet has been fed
-    // (Tiramisudo).
-    uint32_t bandwidthRegenMinutes() const {
-        const uint32_t bonus = static_cast<uint32_t>(player_.pet.upgrades.bandwidthRegenMin);
-        return bonus >= kBandwidthRegenMinutesPerPoint - kBandwidthRegenMinutesFloor
-                   ? kBandwidthRegenMinutesFloor
-                   : kBandwidthRegenMinutesPerPoint - bonus;
-    }
-    PetLifetimeGates petLifetimeGates() const override {
-        const PetGrants& grants = player_.pet.grants;
-        return {player_.pet.upgrades, grants.yubiSpent,
-                grants.restorePoint != RestorePoint::Unused};
-    }
-    // Has THIS pet already spent `d`'s once-per-lifetime effect (itemIsOncePerPetLifetime)? False
-    // for a row that has none.
-    bool lifetimeItemSpent(const ItemDef& d) const;
     // --- SERVICES: the owned rows that run on their own, and their switches ---------
     // Which are owned, running and at ASK is RigAccount's to say (core/app/operator.h).
     // Flip one owned service, or step an askable one YES -> ASK -> NO -> YES. Inert on any other
@@ -856,24 +836,6 @@ public:
     }
     bool backupShieldArmed() const {
         return player_.pet.armed.backupShield.pending(lifetimeUptimeMs());
-    }
-
-    // A soak or a hold takes nothing but an Eject-USB. The rest of the family never locks: the last
-    // one plugged in wins.
-    bool usbPortLocked() const { return player_.pet.usb.soakFactor > 1 || player_.pet.usb.hold; }
-
-    // An Eject-USB is refused on an empty port rather than thrown away.
-    bool usbPortOccupied() const {
-        return usbPortLocked() || player_.pet.armed.trojanDivert ||
-               player_.pet.usb.branch != BranchOverride::None;
-    }
-
-    // The Eject-USB. Every slot is listed here, and nowhere else.
-    void clearUsbPort() {
-        player_.pet.armed.trojanDivert = false;
-        player_.pet.usb.branch = BranchOverride::None;
-        player_.pet.usb.soakFactor = 1;
-        player_.pet.usb.hold = false;
     }
 
     // WHERE THE PET IS (core/render/scenes.h): where its occupant lives, and where this fight is

@@ -49,7 +49,7 @@ const char* Game::elsewhereGate(const ItemDef& d) const {
 const char* Game::usbPortGate(const ItemDef& d) const {
     // A soak or a hold fills the port until the boundary, and only an Eject-USB clears it: a port
     // nothing could empty would be a trap. Asked before inertGate, so the refusal names the port.
-    if (usbPortLocked() && itemIsUsb(d) && !itemEjectsUsbPort(d)) return "USB PORT IN USE";
+    if (player_.pet.usb.locked() && itemIsUsb(d) && !itemEjectsUsbPort(d)) return "USB PORT IN USE";
     // A soak stretches an evolution clock, which an egg and a Daemon do not have.
     if (itemEvolveSoakFactor(d) <= 0) return nullptr;
     const bool late = itemSoakReachesScript(d);
@@ -71,7 +71,7 @@ const char* Game::effectRefusal(const ItemEffect& e) const {
     switch (e.kind) {
         case ItemEffect::Kind::None:
         // Food always lands. A full pet wastes some, and a dish whose once-a-life grant is spent
-        // still feeds: that it is spent is a readout (lifetimeItemSpent).
+        // still feeds: that it is spent is a readout (lifetimeGrantSpent).
         case ItemEffect::Kind::Hunger:
         case ItemEffect::Kind::HungerStacking:
         case ItemEffect::Kind::Happy:
@@ -103,7 +103,7 @@ const char* Game::effectRefusal(const ItemEffect& e) const {
         case ItemEffect::Kind::ForceEvolveBranchBad:
             return unless(player_.pet.usb.branch == BranchOverride::Bad, "BAD BRANCH ARMED");
         case ItemEffect::Kind::ClearUsbPort:
-            return unless(!usbPortOccupied(), "USB PORT EMPTY");
+            return unless(!player_.pet.usbPortOccupied(), "USB PORT EMPTY");
         case ItemEffect::Kind::ArmCombatShieldBuff:
             return unless(backupShieldArmed(), "SHIELD ALREADY ARMED");
         // The later one replaces the earlier, so a weaker one would be a loss.

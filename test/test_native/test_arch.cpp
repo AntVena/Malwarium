@@ -73,7 +73,7 @@ void test_a_reimaged_pet_starts_its_script_over() {
     archConfirmAction(g);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "barkmail") == 0);
     CHECK(g.petRecord().stageEnteredMs == t);
-    CHECK(!g.usbPortOccupied());
+    CHECK(!g.petRecord().usbPortOccupied());
 }
 
 // The headstone a sale leaves carries the pet's own generation.

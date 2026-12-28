@@ -143,7 +143,7 @@ void Game::plugIntoUsbPort(const ItemEffect& e) {
             player_.pet.usb.hold = true;
             break;
         case ItemEffect::Kind::ClearUsbPort:
-            clearUsbPort();
+            player_.pet.ejectUsb();
             log_.push(LogEventType::ItemUsed, "USB PORT CLEARED");
             break;
         default:

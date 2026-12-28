@@ -72,15 +72,11 @@ void StatPickerScreen::onRepartition(StatPickerHost& host, const ButtonEvent& ev
 }
 
 void StatPickerScreen::drawRollback(Framebuffer& fb, const StatPickerHost& host) const {
-    const int points[4] = {host.levelStatPoint(0), host.levelStatPoint(1),
-                           host.levelStatPoint(2), host.levelStatPoint(3)};
-    drawRollbackPicker(fb, points, row_);
+    drawRollbackPicker(fb, host.petRecord().statPoints, row_);
 }
 
 void StatPickerScreen::drawRepartition(Framebuffer& fb, const StatPickerHost& host) const {
-    const int points[4] = {host.levelStatPoint(0), host.levelStatPoint(1),
-                           host.levelStatPoint(2), host.levelStatPoint(3)};
-    drawRepartitionPicker(fb, points, row_, from_);
+    drawRepartitionPicker(fb, host.petRecord().statPoints, row_, from_);
 }
 
 }  // namespace mal
