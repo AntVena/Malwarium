@@ -678,7 +678,7 @@ void test_update_source_takes_only_an_address_it_can_fetch() {
     CHECK(ok(stem + std::string(kUpdateUrlCap - 1 - stem.size(), 'x')));
     CHECK(!ok(stem + std::string(kUpdateUrlCap - stem.size(), 'x')));
     for (const char* bad : {"", "box.local", "ftp://a/", "HTTPS://a/", "http://a/b c",
-                            "https://a/\n"})
+                            "https://a/\n", "http://", "https:///manifest.json"})
         CHECK(!ok(bad));
 }
 

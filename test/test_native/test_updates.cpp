@@ -456,6 +456,29 @@ void test_an_installed_update_is_not_offered_again() {
     CHECK(g.updateJob().status().state == UpdateState::UpToDate);
 }
 
+// What one address had on offer says nothing about the next one's: the rows go, and the cursor
+// comes back to one that is still there.
+void test_a_new_update_address_withdraws_what_the_last_one_had() {
+    Game g{StartMode::Hatched};
+    g.setUpdateManifestUrl("http://a/manifest.json");
+    seedAvailableUpdate(g);
+    openUpdatesScreen(g);
+    tapA(g);
+    tapA(g);                                                 // the web row
+    g.setUpdateManifestUrl("http://b/manifest.json");
+    const UpdateStatus& found = g.updateJob().status();
+    CHECK(found.state == UpdateState::Idle && updateCheckRows(found) == 2);
+    CHECK(says(g, "FLASH OVER USB", Pal::INK));
+    tapB(g);
+    CHECK(g.cfgScreen() == CfgScreen::UpdateQr);
+    tapC(g);
+    tapA(g);                                                 // round to CHECK NOW
+    tapB(g);
+    CHECK(g.updateJob().live());
+    g.setUpdateManifestUrl("http://c/manifest.json");         // a job under way is let run
+    CHECK(g.updateJob().live() && g.updateJob().status().state == UpdateState::Checking);
+}
+
 // A join that failed brings the setup portal back up, until another network is stored: the
 // phone that just fixed it is not asked to sign in again.
 void test_storing_a_network_ends_the_setup_portal() {

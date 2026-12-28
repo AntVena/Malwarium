@@ -90,6 +90,12 @@ that showed it. Run `python3 tools/smells.py` for the finders; the judgement is 
 - **A flag argument.** A `bool` that picks a behaviour reads as a bare `true` at the call
   site; an enum the call site names says what it picks (`Opener::Enemy`). `smells.py flags`
   lists every `bool` parameter; one that carries a value (`won`, `ok`, a setter's `on`) is fine.
+- **Comments holding up the code.** `smells.py comments` lists the files with the most comment
+  lines inside functions for their code. Read each one asking what name, type or table would
+  let the comments go, and make that change. Deleting the comments alone is not the fix.
+- **Two of something, spelled out.** A pair of fields or branches named for their case
+  (`firmwareNewer`, `webNewer`) where a third is plausible wants to be a row or an enum value.
+  `smells.py twins` lists `bool` fields that share a word, which is how most of them look.
 - **Feature envy.** `Game` reaching into several of one record's fields to run a rule (the
   dying window) means the rule belongs on the record.
 - **Bookkeeping by hand.** Code that counts its own separators, indices or commas (the 'Pedia

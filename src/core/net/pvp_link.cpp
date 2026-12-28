@@ -23,14 +23,25 @@ constexpr size_t kOffBody = kPvpHeaderSize;
 
 static_assert(kOffSession + 4 == kPvpHeaderSize, "header map must fill the header");
 
-// Lay the header down and return the offset the body starts at. Callers have already
-// checked `cap`.
-size_t writeHeader(uint8_t* out, PvpFrameType type, uint32_t session) {
+// INVITE and ACCEPT, from the body on.
+constexpr size_t kOffRules = kOffBody;
+constexpr size_t kOffOfferCoin = kOffRules + 1;
+constexpr size_t kOffNonce = kOffOfferCoin + 4;
+constexpr size_t kOffProof = kOffNonce + 4;
+constexpr size_t kOffFighter = kOffProof + 4;
+static_assert(kOffFighter + kPvpFighterSize == kPvpInviteSize, "offer map must fill the frame");
+
+// START, from the body on.
+constexpr size_t kOffStartCoin = kOffBody;
+constexpr size_t kOffCommit = kOffStartCoin + 4;
+static_assert(kOffCommit + 4 == kPvpStartSize, "start map must fill the frame");
+
+// Lay the header down. Callers have already checked `cap`.
+void writeHeader(uint8_t* out, PvpFrameType type, uint32_t session) {
     std::memcpy(out + kOffMagic, kMagic, sizeof(kMagic));
     out[kOffVersion] = kPvpProtoVersion;
     out[kOffType] = static_cast<uint8_t>(type);
     writeU32(out + kOffSession, session);
-    return kOffBody;
 }
 
 // A fighter's fixed-width block. Order here is the ONLY definition of the layout:
@@ -93,12 +104,12 @@ size_t encodeOffer(PvpFrameType type, uint32_t session, const PvpFighter& f, uin
                    const PvpStake& stake, uint8_t* out, size_t cap) {
     if (!out || cap < kPvpInviteSize) return 0;
     std::memset(out, 0, kPvpInviteSize);
-    size_t o = writeHeader(out, type, session);
-    out[o++] = kPvpRulesVersion;
-    writeU32(out + o, coin);
-    writeU32(out + o + 4, stake.nonce);
-    writeU32(out + o + 8, stake.any() ? stake.proof : 0);
-    writeFighter(out + o + 12, f);
+    writeHeader(out, type, session);
+    out[kOffRules] = kPvpRulesVersion;
+    writeU32(out + kOffOfferCoin, coin);
+    writeU32(out + kOffNonce, stake.nonce);
+    writeU32(out + kOffProof, stake.any() ? stake.proof : 0);
+    writeFighter(out + kOffFighter, f);
     return kPvpInviteSize;
 }
 
@@ -118,8 +129,8 @@ size_t encodePvpDecline(uint32_t session, PvpDeclineReason reason, uint8_t* out,
                         size_t cap) {
     if (!out || cap < kPvpDeclineSize) return 0;
     std::memset(out, 0, kPvpDeclineSize);
-    const size_t o = writeHeader(out, PvpFrameType::Decline, session);
-    out[o] = static_cast<uint8_t>(reason);
+    writeHeader(out, PvpFrameType::Decline, session);
+    out[kOffBody] = static_cast<uint8_t>(reason);
     return kPvpDeclineSize;
 }
 
@@ -127,20 +138,22 @@ size_t encodePvpStart(uint32_t session, uint32_t coin, uint32_t commit, uint8_t*
                       size_t cap) {
     if (!out || cap < kPvpStartSize) return 0;
     std::memset(out, 0, kPvpStartSize);
-    const size_t o = writeHeader(out, PvpFrameType::Start, session);
-    writeU32(out + o, coin);
-    writeU32(out + o + 4, commit);
+    writeHeader(out, PvpFrameType::Start, session);
+    writeU32(out + kOffStartCoin, coin);
+    writeU32(out + kOffCommit, commit);
     return kPvpStartSize;
 }
 
 size_t encodePvpStarted(uint32_t session, uint8_t* out, size_t cap) {
     if (!out || cap < kPvpStartedSize) return 0;
-    return writeHeader(out, PvpFrameType::Started, session);
+    writeHeader(out, PvpFrameType::Started, session);
+    return kPvpStartedSize;
 }
 
 size_t encodePvpBye(uint32_t session, uint8_t* out, size_t cap) {
     if (!out || cap < kPvpByeSize) return 0;
-    return writeHeader(out, PvpFrameType::Bye, session);
+    writeHeader(out, PvpFrameType::Bye, session);
+    return kPvpByeSize;
 }
 
 bool isPvpFrame(const uint8_t* in, size_t len) {
@@ -149,18 +162,15 @@ bool isPvpFrame(const uint8_t* in, size_t len) {
 }
 
 bool decodePvpFrame(const uint8_t* in, size_t len, PvpFrame* out) {
-    if (!in || !out) return false;
-    if (len < kPvpHeaderSize) return false;
-    if (std::memcmp(in + kOffMagic, kMagic, sizeof(kMagic)) != 0) return false;
+    if (!out || !isPvpFrame(in, len)) return false;
     // Unknown version: the field maps below are only valid for layouts this build
     // knows. Refusing beats guessing: a newer peer's duel is unreachable, not garbled.
     if (in[kOffVersion] != kPvpProtoVersion) return false;
 
     const PvpFrameType type = static_cast<PvpFrameType>(in[kOffType]);
-    const size_t want = frameSize(type);
     // An unknown type reports size 0, which no frame can match, so it falls out here
     // alongside a wrong-length frame of a known type.
-    if (want == 0 || len != want) return false;
+    if (len != frameSize(type)) return false;
 
     PvpFrame f;
     f.type = type;
@@ -168,11 +178,11 @@ bool decodePvpFrame(const uint8_t* in, size_t len, PvpFrame* out) {
     switch (type) {
         case PvpFrameType::Invite:
         case PvpFrameType::Accept:
-            f.rules = in[kOffBody];
-            f.coin = readU32(in + kOffBody + 1);
-            f.stake.nonce = type == PvpFrameType::Invite ? readU32(in + kOffBody + 5) : 0;
-            f.stake.proof = f.stake.any() ? readU32(in + kOffBody + 9) : 0;
-            readFighter(in + kOffBody + 13, &f.fighter);
+            f.rules = in[kOffRules];
+            f.coin = readU32(in + kOffOfferCoin);
+            f.stake.nonce = type == PvpFrameType::Invite ? readU32(in + kOffNonce) : 0;
+            f.stake.proof = f.stake.any() ? readU32(in + kOffProof) : 0;
+            readFighter(in + kOffFighter, &f.fighter);
             break;
         case PvpFrameType::Decline: {
             const uint8_t r = in[kOffBody];
@@ -184,8 +194,8 @@ bool decodePvpFrame(const uint8_t* in, size_t len, PvpFrame* out) {
             break;
         }
         case PvpFrameType::Start:
-            f.coin = readU32(in + kOffBody);
-            f.commit = readU32(in + kOffBody + 4);
+            f.coin = readU32(in + kOffStartCoin);
+            f.commit = readU32(in + kOffCommit);
             break;
         case PvpFrameType::Bye:
         case PvpFrameType::Started:

@@ -1225,6 +1225,7 @@ int g_failures = 0;
     RUN(test_update_check_requires_network_and_source) \
     RUN(test_storing_a_network_ends_the_setup_portal) \
     RUN(test_an_installed_update_is_not_offered_again) \
+    RUN(test_a_new_update_address_withdraws_what_the_last_one_had) \
     RUN(test_update_job_holds_the_radio_past_the_screen) \
     RUN(test_updates_screen_outlives_the_menu_idle_timer) \
     RUN(test_update_job_dies_when_the_join_fails)        \

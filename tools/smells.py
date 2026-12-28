@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """smells.py: the finder for the self-architecture review (docs/MAINTENANCE.md).
 
-Prints three lists over src/core and src/platform. Each is a place to look and none is a
+Prints five lists over src/core and src/platform. Each is a place to look and none is a
 verdict: the review decides, by the rules in CONTRIBUTING's *Structure*.
 
   long      functions over --lines (default 80), longest first, with their `case` count.
@@ -13,8 +13,12 @@ verdict: the review decides, by the rules in CONTRIBUTING's *Structure*.
   flags     parameters of type bool. A setter's `bool on` is a value and fine; a bool
             that picks a behaviour reads as a bare true/false at the call site and wants
             an enum the call site names.
+  comments  the .cpp files with the most comment lines inside functions for their code.
+            Each comment may be standing in for a name, a type or a table row.
+  twins     groups of bool fields in one type that share a word (firmwareNewer, webNewer).
+            One field per case makes a third case an edit to every reader.
 
-  python3 tools/smells.py [long|repeated|flags] [--lines N] [--files N]
+  python3 tools/smells.py [long|repeated|flags|comments|twins] [--lines N] [--files N]
 """
 import argparse
 import collections
@@ -108,15 +112,55 @@ def report_flags():
                 print(f"{f}:{n}  {m.group(1)}(... bool {m.group(3)} ...)")
 
 
+def report_comments(top=20):
+    rows = []
+    for f in sources():
+        if not f.endswith(".cpp"):
+            continue
+        lines = [x for x in open(f, errors="ignore") if x.strip()]
+        notes = sum(1 for x in lines if re.match(r"\s+//", x))
+        code = sum(1 for x in lines if not x.lstrip().startswith("//"))
+        if code >= 60:
+            rows.append((notes / code, notes, code, f))
+    for share, notes, code, f in sorted(rows, reverse=True)[:top]:
+        print(f"{share:4.0%}  {notes:4d} comment / {code:4d} code  {f}")
+
+
+def report_twins():
+    for f in sources():
+        if not f.endswith(".h"):
+            continue
+        text = "\n".join(code_only(x) for x in open(f, errors="ignore").read().split("\n"))
+        for m in re.finditer(r"\b(?:struct|class)\s+(\w+)[^;{}()]*\{", text):
+            # The type's own fields: what sits one brace deep.
+            depth, k, own = 1, m.end(), []
+            while k < len(text) and depth:
+                depth += {"{": 1, "}": -1}.get(text[k], 0)
+                if depth == 1:
+                    own.append(text[k])
+                k += 1
+            groups = collections.defaultdict(list)
+            for names in re.findall(r"^\s*bool\s+([\w\s,=]+);", "".join(own), re.M):
+                for name in re.findall(r"(\w+)\s*(?:=\s*\w+)?\s*(?:,|$)", names.strip()):
+                    words = {w.lower() for w in re.findall(r"[A-Z]?[a-z]{3,}", name)}
+                    for w in words:
+                        groups[w].append(name)
+            line = text.count("\n", 0, m.start()) + 1
+            for names in sorted({tuple(g) for g in groups.values() if len(g) > 1}):
+                print(f"{f}:{line}  {m.group(1)}: {', '.join(names)}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("which", nargs="?", choices=["long", "repeated", "flags"])
+    ap.add_argument("which", nargs="?", choices=["long", "repeated", "flags", "comments", "twins"])
     ap.add_argument("--lines", type=int, default=80)
     ap.add_argument("--files", type=int, default=4)
     a = ap.parse_args()
     for name, fn in (("long", lambda: report_long(a.lines)),
                      ("repeated", lambda: report_repeated(a.files)),
-                     ("flags", report_flags)):
+                     ("flags", report_flags),
+                     ("comments", report_comments),
+                     ("twins", report_twins)):
         if a.which in (None, name):
             print(f"== {name}")
             fn()

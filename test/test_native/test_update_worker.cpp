@@ -13,6 +13,8 @@ constexpr uint32_t kOnlineWait = 20000;
 constexpr uint32_t kStall = 10000;
 constexpr uint32_t kSize = 10000;   // two whole chunks of the worker's and a part
 
+constexpr uint32_t kListedCode = 90909;   // the version of both rows the host lists
+
 // The device. `trace` is every step it was asked to take, one letter each: L list, O open the
 // staging, D open the download, # start the hash, w write, X close the download, H finish the
 // hash, C commit, ~ discard, and a report as its state's own letter (d v i ! or .).
@@ -51,8 +53,9 @@ public:
         }
         const auto row = [&](const char* id, const char* url) {
             return std::string("{\"id\":\"") + id +
-                   "\",\"version\":\"9.9.9\",\"code\":90909,\"url\":\"" +
-                   url + "\",\"size\":" + std::to_string(kSize) + ",\"sha256\":\"" + digest + "\"}";
+                   "\",\"version\":\"9.9.9\",\"code\":" + std::to_string(kListedCode) +
+                   ",\"url\":\"" + url + "\",\"size\":" + std::to_string(kSize) +
+                   ",\"sha256\":\"" + digest + "\"}";
         };
         std::string text = "{\"artifacts\":[";
         if (listed) text += row("firmware", "http://h/fw") + "," + row("web", "http://h/web");
@@ -252,6 +255,8 @@ void test_update_install_failure_leaves_nothing_open() {
         {[](FakeDevice& d) { d.list = UpdateFail::NoAnswer; }, "L!", InstallFail::NoNetwork},
         {[](FakeDevice& d) { d.list = UpdateFail::NoManifest; }, "L!", InstallFail::NotOffered},
         {[](FakeDevice& d) { d.listed = false; }, "L!", InstallFail::NotOffered},
+        // Still listed, but what is installed is no older.
+        {[](FakeDevice& d) { d.fw = kListedCode; }, "L!", InstallFail::NotOffered},
         {[](FakeDevice& d) { d.staging = InstallFail::NoRoom; }, "LO!", InstallFail::NoRoom},
         {[](FakeDevice& d) { d.download = InstallFail::NotOffered; }, "LODX~!",
          InstallFail::NotOffered},
@@ -275,6 +280,7 @@ void test_update_install_failure_leaves_nothing_open() {
         b.dev.list = UpdateFail::None;
         b.dev.listed = b.dev.writes = b.dev.commits = true;
         b.dev.staging = b.dev.download = InstallFail::None;
+        b.dev.fw = 1;
         CHECK(b.job.startInstall(UpdateTarget::Firmware));
         b.net(NetState::Online);
         b.dev.trace.clear();

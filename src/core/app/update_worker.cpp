@@ -65,7 +65,9 @@ void UpdateWorker::check() {
 }
 
 // The list is read again rather than trusting a row kept from the check: the address, size
-// and digest used are then ones published together.
+// and digest used are then ones published together. The host may hold something else by now,
+// so the row must still be newer than what is installed: a yes to an update never puts an
+// older build on.
 void UpdateWorker::beginInstall(uint32_t nowMs) {
     UpdateManifest man;
     const UpdateFail unread = readList(man);
@@ -73,8 +75,10 @@ void UpdateWorker::beginInstall(uint32_t nowMs) {
         fail(unread == UpdateFail::NoAnswer ? InstallFail::NoNetwork : InstallFail::NotOffered);
         return;
     }
-    const UpdateArtifact* a = man.byId(target_ == UpdateTarget::Firmware ? "firmware" : "web");
-    if (!a) { fail(InstallFail::NotOffered); return; }
+    const bool firmware = target_ == UpdateTarget::Firmware;
+    const UpdateArtifact* a = man.byId(firmware ? "firmware" : "web");
+    const uint32_t installed = firmware ? io_.firmwareCode() : io_.webCode();
+    if (!a || !artifactIsNewer(*a, installed)) { fail(InstallFail::NotOffered); return; }
     art_ = *a;
 
     const InstallFail unstaged = io_.openStaging(target_, art_.size);

@@ -95,6 +95,17 @@ a board row for what is not. The smallest patch that makes the symptom go away i
   enum the call site names (`Overflow::Scroll`), or a named field in the view struct.
 - **Small functions.** A long `switch` over a vocabulary is fine. Any other function that
   needs a scroll to read is several steps, and each step gets a name.
+- **At two, build for three.** When a pattern has two cases and a third is plausible, write it
+  as a table, an enum or a type that takes the third as one new row. Two named fields
+  (`firmwareNewer`, `webNewer`) make every reader spell out both, and a third means finding
+  them all. One case stays plain code: its second case shows what varies.
+- **A `bool` is for a true dichotomy.** Ask what a third value would be. A fight is won or
+  lost and a switch is on or off, so those are `bool`s. If a third value can be named, it is
+  an enum today, even with two values. Two `bool`s that are never both true are one enum.
+- **A block that needs explaining wants a better shape first.** Before writing a comment, try
+  a name, a smaller function, a type or a table row that makes it unnecessary. A file where
+  comments crowd the code is a refactor waiting. What earns its comment is a fact no code can
+  hold: a hardware limit, a wire format, a reason from outside the program.
 - **Name a number once, where its reader is.** This is the `tunables.h` rule applied to
   layout. A magnitude one screen reads lives on that screen. One that two screens share is a
   single named constant.

@@ -52,6 +52,7 @@ public:
         std::strncpy(manifestUrl_, src, sizeof(manifestUrl_) - 1);
         manifestUrl_[sizeof(manifestUrl_) - 1] = '\0';
         sourceKnown_ = manifestUrl_[0] != '\0';
+        if (!live_) status_ = UpdateStatus{};   // what the last address had, this one may not
         return true;
     }
 

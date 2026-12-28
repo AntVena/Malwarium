@@ -6,7 +6,10 @@
 namespace mal {
 
 const char* updateUrlProblem(const char* url) {
-    if (std::strncmp(url, "http://", 7) != 0 && std::strncmp(url, "https://", 8) != 0)
+    const size_t scheme = std::strncmp(url, "http://", 7) == 0    ? 7
+                          : std::strncmp(url, "https://", 8) == 0 ? 8
+                                                                  : 0;
+    if (scheme == 0 || url[scheme] == '\0' || url[scheme] == '/')
         return "needs a full http:// or https:// address";
     if (url[std::strcspn(url, " \t\r\n")]) return "an address has no spaces in it";
     if (std::strlen(url) >= kUpdateUrlCap) return "that address is too long to store";

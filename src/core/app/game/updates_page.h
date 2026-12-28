@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "core/app/game/cfg_page.h"
+#include "core/app/game/inline_confirm.h"
 #include "core/app/game/screen_host.h"
 #include "core/app/game/update_job.h"
 #include "core/device/net_status.h"
@@ -47,11 +48,13 @@ private:
     CfgMove onConfirm(UpdatesHost& host, const ButtonEvent& ev);
     CfgMove onRows(UpdatesHost& host, const ButtonEvent& ev);
 
-    // The focused row, and the target sitting at its yes/no confirm. The confirm
-    // clears on the way out; the job does not.
+    // The focused row. The rows an install or a new address takes away leave it on the last.
+    int cursor(const UpdateStatus& status) const;
+
     int row_ = 0;
-    UpdateTarget confirm_ = UpdateTarget::None;
-    int confirmPick_ = 0;   // 0 = NO, and NO is always where it starts
+    // The yes/no over the rows, and what it would install.
+    InlineConfirm confirm_;
+    UpdateTarget asked_ = UpdateTarget::None;
 };
 
 }  // namespace mal

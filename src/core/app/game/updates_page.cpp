@@ -1,5 +1,7 @@
 #include "core/app/game/updates_page.h"
 
+#include <algorithm>
+
 #include "core/app/game/device_status.h"
 
 #include "core/ui/layout.h"
@@ -19,39 +21,35 @@ CfgMove UpdatesPage::onButton(UpdatesHost& host, const ButtonEvent& ev) {
         if (!job.live()) host.clearInstallReport();
         return CfgMove::leave();
     }
-    if (confirm_ != UpdateTarget::None) return onConfirm(host, ev);
+    if (confirm_.isOpen()) return onConfirm(host, ev);
     return onRows(host, ev);
 }
 
 CfgMove UpdatesPage::onConfirm(UpdatesHost& host, const ButtonEvent& ev) {
-    if (ev.button == Button::A) confirmPick_ ^= 1;      // NO <-> YES
-    else if (ev.button == Button::B) {
-        // The second yes, and the only path to a write.
-        if (confirmPick_ == 1) host.requestUpdateInstall(confirm_);
-        confirm_ = UpdateTarget::None;
-        confirmPick_ = 0;
-    } else if (ev.button == Button::C) {
-        confirm_ = UpdateTarget::None;
-        confirmPick_ = 0;
-    }
+    // The second yes, and the only path to a write.
+    if (confirm_.onButton(ev) == InlineConfirm::Answer::Yes) host.requestUpdateInstall(asked_);
     host.markDirty();
     return CfgMove::stay();
+}
+
+int UpdatesPage::cursor(const UpdateStatus& status) const {
+    return std::min(row_, updateCheckRows(status) - 1);
 }
 
 CfgMove UpdatesPage::onRows(UpdatesHost& host, const ButtonEvent& ev) {
     const UpdateStatus& status = host.updateJob().status();
     if (ev.button == Button::A) {
-        row_ = stepRow(row_, updateCheckRows(status), +1);
+        row_ = stepRow(cursor(status), updateCheckRows(status), +1);
         host.markDirty();
     } else if (ev.button == Button::B) {
-        switch (updateCheckRowKind(status, row_)) {
+        switch (updateCheckRowKind(status, cursor(status))) {
             case UpdateRowKind::Check:
                 host.requestUpdateCheck();      // no-ops unless ready
                 row_ = 0;                       // a fresh check invalidates the rows
                 break;
             case UpdateRowKind::Install:
-                confirm_ = updateCheckRowTarget(status, row_);
-                confirmPick_ = 0;               // ask before anything is written, on NO
+                asked_ = updateCheckRowTarget(status, row_);
+                confirm_.open();                // ask before anything is written, on NO
                 host.markDirty();
                 break;
             case UpdateRowKind::FlashQr:
@@ -86,7 +84,7 @@ void UpdatesPage::draw(Framebuffer& fb, const UpdatesHost& host) const {
     checkView.sourceKnown = job.sourceKnown();
     checkView.firmwareVersion = host.deviceStatus().firmwareVersion();
     checkView.manifestUrl = job.manifestUrl();
-    checkView.row = row_;
+    checkView.row = cursor(status);
     // The input handler's three faces, in its order: a live or just-finished job outranks
     // the confirm, which outranks the list.
     if (job.live() || install.state != InstallState::Idle) {
@@ -94,11 +92,11 @@ void UpdatesPage::draw(Framebuffer& fb, const UpdatesHost& host) const {
             drawUpdateCheck(fb, status, host.updateJob().net(), checkView);
         else
             drawUpdateProgress(fb, install, host.updateJob().net());
-    } else if (confirm_ != UpdateTarget::None) {
-        const bool fw = confirm_ == UpdateTarget::Firmware;
+    } else if (confirm_.isOpen()) {
+        const bool fw = asked_ == UpdateTarget::Firmware;
         const DeviceStatus& device = host.deviceStatus();
-        drawUpdateConfirm(fb, confirm_, fw ? device.firmwareVersion() : device.webBundleVersion(),
-                          fw ? status.firmwareVersion : status.webVersion, confirmPick_);
+        drawUpdateConfirm(fb, asked_, fw ? device.firmwareVersion() : device.webBundleVersion(),
+                          fw ? status.firmwareVersion : status.webVersion, confirm_.choice());
     } else {
         drawUpdateCheck(fb, status, host.updateJob().net(), checkView);
     }
