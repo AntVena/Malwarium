@@ -15,6 +15,7 @@
 //   ./dump_content            -> the JSON on stdout
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 #include "core/app/achievement_goals.h"   // achievementTrigger/Goal: kGoalAll resolution
 #include "core/content/areas/area_defs.h"
@@ -380,7 +381,7 @@ void dumpAchievements() {
         field("key", d.id);
         field("name", d.displayName);
         field("trigger", achievementTrigger(d).c_str());
-        field("icon", d.icon);
+        field("icon", (std::string("ICON_ACH_") + d.id).c_str());
         fieldInt("goal", achievementGoal(d));
         fieldBool("hidden", d.hidden, /*comma=*/false);
         std::fputs(i + 1 < kAchievementCount ? "},\n" : "}\n", stdout);

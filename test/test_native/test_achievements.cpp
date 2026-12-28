@@ -93,7 +93,6 @@ void test_achievement_table_is_well_formed() {
         CHECK(d.id && d.id[0]);
         CHECK(d.displayName && d.displayName[0]);
         CHECK(d.trigger && d.trigger[0]);
-        CHECK(d.icon && d.icon[0]);
         // The bitset is sized by this cap; a row past it would silently never persist.
         CHECK(d.wire >= 0 && d.wire < kAchievementWireCap);
         // Unique wire, unique id.

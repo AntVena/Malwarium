@@ -106,20 +106,18 @@ inline constexpr int kMaxAchievementRewards = 2;
 struct AchievementDef {
     // The save bitset index: never reused, never renumbered.
     int wire;
-    // UPPER_SNAKE: the 'Pedia's map key, and what Game::unlockAchievement is given.
+    // UPPER_SNAKE: the 'Pedia's map key, and what Game::unlockAchievement is given. Its art is
+    // ICON_ACH_ and this, which only the 'Pedia draws (tools/gen_ach_icons.py).
     const char* id;
     const char* displayName;   // the home-screen banner line + the 'Pedia title
     // How it is earned, as a TEMPLATE: `{n}` is the goal and `{p}` is `param`
     // (core/content/effect_text.h). Never type the number.
     const char* trigger;
-    // The asset's NAME, with no path or extension, for the 'Pedia (tools/gen_pedia_data.py). The
-    // device never draws it.
-    const char* icon;
     AchSeries series;
     int goal;                  // the threshold `series` must reach, or kGoalAll
+    AchievementReward rewards[kMaxAchievementRewards] = {};
     const char* key = nullptr; // the series' subject when it is an id
     int param = 0;             // the series' subject when it is a number
-    AchievementReward rewards[kMaxAchievementRewards] = {};
     // The 'Pedia masks the trigger: for the ones whose fun is not knowing.
     bool hidden = false;
 };
