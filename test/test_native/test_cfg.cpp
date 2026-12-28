@@ -406,7 +406,7 @@ void test_cfg_factory_reset_scopes_differ() {
     { MemSaveStore store;
       Game g{StartMode::Hatched, "paypup", &store};
       seedProgress(g);
-      CHECK(g.operatorRecord().world.equippedTitle == 0 && g.creatureSeen("berserkernel"));
+      CHECK(g.operatorRecord().world.equippedTitle == 0 && facedInCombat(g, "berserkernel"));
       commitWipe(g, /*scope=*/0);
       CHECK(g.pet() != nullptr && g.petRecord().inEggPhase()); // ...a fresh egg all the same
       CHECK(g.settingsRecord().netScan && g.settingsRecord().ap);
@@ -414,7 +414,7 @@ void test_cfg_factory_reset_scopes_differ() {
       Game r{StartMode::FreshHatch, "paypup", &store};
       for (const Game* x : {&g, &r}) {
           CHECK(x->operatorRecord().world.equippedTitle == 0);
-          CHECK(x->creatureSeen("berserkernel"));
+          CHECK(facedInCombat(*x, "berserkernel"));
           CHECK(std::strcmp(x->operatorRecord().hackerTag, "NEO") == 0);
           // the wallet stands (a sweep on the way may add)
           CHECK(x->operatorRecord().bits >= 4321);
@@ -427,7 +427,7 @@ void test_cfg_factory_reset_scopes_differ() {
       commitWipe(g, /*scope=*/1);
       CHECK(g.pet() != nullptr && g.petRecord().inEggPhase());
       CHECK(g.operatorRecord().world.equippedTitle == -1);
-      CHECK(!g.creatureSeen("berserkernel"));
+      CHECK(!facedInCombat(g, "berserkernel"));
       CHECK(!g.settingsRecord().netScan);                  // consents back to out-of-box OFF
       CHECK(!g.settingsRecord().ap && g.settingsRecord().link == LinkMode::Off);
       const Operator fresh;
@@ -435,7 +435,7 @@ void test_cfg_factory_reset_scopes_differ() {
       CHECK(g.operatorRecord().bits == fresh.bits);
       CHECK(g.rackCount() == 0);
       // ...but the pet it just laid is still tallied as this device's own.
-      CHECK(g.speciesRaised() >= 1); }
+      CHECK(g.operatorRecord().shelves.raisedCreatures.size() >= 1); }
 }
 
 // Grayscale gate: every CFG screen reads with colour stripped (ink + structure).

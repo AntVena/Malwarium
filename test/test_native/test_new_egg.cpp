@@ -161,8 +161,8 @@ void test_a_cabinets_clutch_goes_to_the_till() {
     const int row = arcadeGameIndexById("clutch");
     g.startArcadeRun(row, ArcadeDifficulty::Easy);
     CHECK(g.nav() == Nav::ModalEggPick);
-    for (int i = 0; i < 16 && !g.eggPickResolved(); ++i) tapB(g);
-    CHECK(g.eggPickResolved());
+    for (int i = 0; i < 16 && !g.eggPick()->resolved; ++i) tapB(g);
+    CHECK(g.eggPick()->resolved);
     tapB(g);
-    CHECK(g.nav() == Nav::ArcadeResult && g.arcadePlays(row) == 1 && !g.inArcadeRun());
+    CHECK(g.nav() == Nav::ArcadeResult && arcadeTally(g, row).plays == 1 && !g.inArcadeRun());
 }

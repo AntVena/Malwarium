@@ -552,8 +552,8 @@ void test_golden_home_walk() {
         g.onButton(::press(Button::B));
         skipHatchBrief(g);
         w.snap(g, "raft");
-        EggPick kept = EggPick::started(g.eggPickTargetSlot(), kEggPickRounds);
-        while (!g.eggPickResolved()) {
+        EggPick kept = EggPick::started(g.eggPick()->target, kEggPickRounds);
+        while (!g.eggPick()->resolved) {
             EggPick first = kept;
             first.commit();
             w.press(g, Button::C, "second half");

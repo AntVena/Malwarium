@@ -27,9 +27,6 @@ public:
     virtual bool arcadeCabinetOffered(int i) const = 0;
     // The roster indices of every offered cabinet, in table order. Returns the count.
     virtual int arcadeOfferedRows(int* out, int max) const = 0;
-    virtual int arcadePlays(int i) const = 0;
-    virtual int arcadeWins(int i) const = 0;
-    virtual int arcadeBest(int i) const = 0;
 
     virtual void startArcadeRun(int cabinet, ArcadeDifficulty dial) = 0;
 

@@ -28,7 +28,7 @@ void test_arcade_pays_the_attempt() {
     const int bond = g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Games)];
     const int row = arcadeRowOf("stacker");
     CHECK(row >= 0);
-    CHECK(g.arcadePlays(row) == 0);
+    CHECK(arcadeTally(g, row).plays == 0);
 
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
     g.onButton(press(Button::B));                 // START
@@ -43,8 +43,8 @@ void test_arcade_pays_the_attempt() {
     CHECK(g.model().happiness() == 50);
     CHECK(g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Games)] ==
           bond + kBondGameBp);
-    CHECK(g.arcadePlays(row) == 1);
-    CHECK(g.arcadeWins(row) == 0);
+    CHECK(arcadeTally(g, row).plays == 1);
+    CHECK(arcadeTally(g, row).wins == 0);
 
     // The payout screen is informational: any press returns to the cabinet list, and
     // the run cannot be banked twice by pressing again.
@@ -68,7 +68,7 @@ void test_arcade_perfect_board_pays_the_bonus() {
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
     CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
-    CHECK(g.arcadeWins(row) == 1);
+    CHECK(arcadeTally(g, row).wins == 1);
 }
 
 // The contract that makes the arcade safe to reuse a real minigame: a cabinet run is
@@ -130,11 +130,11 @@ void test_arcade_clutch_rounds_follow_the_dial() {
         CHECK(g.nav() == Game::Nav::ModalEggPick);
         // Mirror game_eggpick.cpp's splitsColumns: columns halve first, alternating
         // with rows.
-        const int col = g.eggPickTargetSlot() % kEggPickCols;
-        const int row = g.eggPickTargetSlot() / kEggPickCols;
+        const int col = g.eggPick()->target % kEggPickCols;
+        const int row = g.eggPick()->target / kEggPickCols;
         int c0 = 0, cw = kEggPickCols, r0 = 0, rh = kEggPickRows;
         int commits = 0;
-        while (!g.eggPickResolved() && commits < 16) {
+        while (!g.eggPick()->resolved && commits < 16) {
             const bool byColumn = commits % 2 == 0;
             bool second;
             if (byColumn) { cw /= 2; second = col >= c0 + cw; if (second) c0 += cw; }
@@ -143,7 +143,7 @@ void test_arcade_clutch_rounds_follow_the_dial() {
             g.onButton(press(Button::B));
             ++commits;
         }
-        CHECK(g.eggPickWon());   // the egg was kept in span every round, never lost early
+        CHECK(g.eggPick()->won);   // the egg was kept in span every round, never lost early
         return commits;
     };
     CHECK(roundsToResolvePerfect(ArcadeDifficulty::Easy) == kArcadeClutchRoundsEasy);
@@ -181,7 +181,7 @@ void test_arcade_isolation_is_off_the_clock() {
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
     CHECK(g.operatorRecord().bits >= bits + kArcadePlayBits);
-    CHECK(g.arcadePlays(row) == 1);
+    CHECK(arcadeTally(g, row).plays == 1);
     CHECK(!g.hasAchievement(ach::kWormWhisperer));
 }
 
@@ -244,15 +244,15 @@ void test_arcade_tallies_persist() {
         g.onButton(press(Button::B));
         CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
         g.onButton(press(Button::B));             // finish -> banked
-        CHECK(g.arcadePlays(row) == 1 && g.arcadeWins(row) == 1);
+        CHECK(arcadeTally(g, row).plays == 1 && arcadeTally(g, row).wins == 1);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // autosave
     }
     {
         Game g(StartMode::Hatched, "malbear", &store);
-        CHECK(g.arcadePlays(row) == 1);
-        CHECK(g.arcadeWins(row) == 1);
+        CHECK(arcadeTally(g, row).plays == 1);
+        CHECK(arcadeTally(g, row).wins == 1);
         // A cabinet nobody played writes no row at all, and reads back as untouched.
-        CHECK(g.arcadePlays(arcadeGameIndexById("clutch")) == 0);
+        CHECK(arcadeTally(g, arcadeGameIndexById("clutch")).plays == 0);
     }
 }
 
@@ -295,7 +295,7 @@ static Button chromaSkinButton(int skin) {
 void test_arcade_endless_chroma_records_a_high_score() {
     Game g{StartMode::Hatched};
     const int row = arcadeRowOf("chroma");
-    CHECK(g.arcadeBest(row) == 0);
+    CHECK(arcadeTally(g, row).best == 0);
     uint32_t t = 0;
 
     // A short run: miss the very first pass on purpose.
@@ -309,9 +309,9 @@ void test_arcade_endless_chroma_records_a_high_score() {
     CHECK(g.chroma().passes() == 0);
     g.onButton(press(Button::B));                     // bank it
     CHECK(g.nav() == Game::Nav::ArcadeResult);
-    CHECK(g.arcadePlays(row) == 1);
-    CHECK(g.arcadeWins(row) == 0);                    // nowhere near the line
-    CHECK(g.arcadeBest(row) == 0);
+    CHECK(arcadeTally(g, row).plays == 1);
+    CHECK(arcadeTally(g, row).wins == 0);   // nowhere near the line
+    CHECK(arcadeTally(g, row).best == 0);
 
     // A real one: play perfectly PAST the win line, then miss.
     g.onButton(press(Button::B));                     // dismiss the payout
@@ -326,9 +326,9 @@ void test_arcade_endless_chroma_records_a_high_score() {
     g.onButton(press(chromaSkinButton((g.chroma().plate() + 1) % kChromaSkins)));
     while (g.chroma().running()) g.tick(t += kFxAnimMs);
     g.onButton(press(Button::B));
-    CHECK(g.arcadeWins(row) == 1);                    // past the line = a win
-    CHECK(g.arcadeBest(row) == scored);               // ...and the best is uncapped
-    CHECK(g.arcadeBest(arcadeGameIndexById("chroma")) == scored);
+    CHECK(arcadeTally(g, row).wins == 1);   // past the line = a win
+    CHECK(arcadeTally(g, row).best == scored);   // ...and the best is uncapped
+    CHECK(arcadeTally(g, arcadeGameIndexById("chroma")).best == scored);
 }
 
 // The high score is player-level and survives a power cycle (save v55): a run with no
@@ -351,12 +351,12 @@ void test_arcade_high_score_survives_a_reboot() {
         scored = g.chroma().passes();
         CHECK(scored >= 3);
         g.onButton(press(Button::B));                 // bank -> the till records it
-        CHECK(g.arcadeBest(row) == scored);
+        CHECK(arcadeTally(g, row).best == scored);
         g.tick(t + kSaveAutosaveMs + kHeartbeatMs);   // force the autosave
     }
     Game back{StartMode::Hatched, "paypup", &store};
-    CHECK(back.arcadeBest(row) == scored);
-    CHECK(back.arcadePlays(row) == 1);
+    CHECK(arcadeTally(back, row).best == scored);
+    CHECK(arcadeTally(back, row).plays == 1);
 }
 
 // SAVE v55, THE ROLLBACK DIRECTION. A trial-boot that fails puts the PREVIOUS firmware
@@ -555,7 +555,7 @@ void test_a_score_on_the_line_wins() {
     while (g.chroma().running()) g.tick(t += kFxAnimMs);
     CHECK(g.chroma().passes() == kArcadeChromaWinPasses);
     g.onButton(press(Button::B));
-    CHECK(g.arcadeWins(row) == 1);
+    CHECK(arcadeTally(g, row).wins == 1);
     CHECK(g.arcadeScreen().result().won);
     // From the line up the score is told against the best and not the line.
     char line[32];
@@ -603,7 +603,7 @@ void test_the_result_card_measures_a_score_against_what_is_left() {
 // The cabinet list says how often each one has been played.
 void test_the_cabinet_list_counts_your_plays() {
     Game g{StartMode::Hatched, "paypup"};
-    g.liveOperator().tallies.arcadePlays[arcadeRowOf("stacker")] = 7;
+    g.liveOperator().tallies.arcade[arcadeRowOf("stacker")].plays = 7;
     enterSubmenuId(g, SubmenuId::Games);
     CHECK(shows(g, "x7") && shows(g, "NEW"));
 }

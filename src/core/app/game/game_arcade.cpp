@@ -159,14 +159,15 @@ void Game::finishArcadeRun(bool won, int score, int scoreMax) {
     // A finish only ever comes from a board a cabinet started.
     const ArcadeRun run = *arcade_;
     arcade_.reset();
-    const ArcadeResult result = run.settled(won, score, scoreMax, arcadeBest(run.cabinet));
+    ArcadeTally& tally = player_.op.tallies.arcade[run.cabinet];
+    const ArcadeResult result = run.settled(won, score, scoreMax, tally.best);
     arcadeScreen_.showResult(result);
     player_.op.bits += result.bits;
     player_.pet.model.setHappiness(player_.pet.model.happiness() + kArcadePlayHappy);
 
-    ++player_.op.tallies.arcadePlays[run.cabinet];
-    if (won) ++player_.op.tallies.arcadeWins[run.cabinet];
-    if (result.newBest) player_.op.tallies.arcadeBest[run.cabinet] = score;
+    ++tally.plays;
+    if (won) ++tally.wins;
+    if (result.newBest) tally.best = score;
     if (won) cueEmote(Emote::Tune);
     gainBond(BondSource::Games, kBondGameBp);
     markSaveDirty();

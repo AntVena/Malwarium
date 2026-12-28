@@ -887,7 +887,7 @@ void test_combat_item_in_game() {
     g.onButton(press(Button::B));                  // commit -> use item
     CHECK(g.inventory().count("dyno_nuggets") == snacks0 - 1 && g.saveSchedule().dirty());
     CHECK(!g.combat().exploitReady());            // single use spent
-    CHECK(g.petAteFood("dyno_nuggets"));           // eaten in a fight is still eaten
+    CHECK(g.petRecord().hasEaten("dyno_nuggets"));           // eaten in a fight is still eaten
     CHECK(g.model().hunger() > 10);                // and still fills the pet
     // ...but it answered the fight and not the hunger, so it builds no Food Bond.
     CHECK(g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Food)] == 0);

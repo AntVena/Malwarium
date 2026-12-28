@@ -34,6 +34,12 @@ int Pet::modTotal(const ContentRegistry& reg, ModEffect kind) const {
     return total;
 }
 
+bool Pet::hasEaten(const char* foodId) const {
+    for (const ItemDef* d : foodsEaten)
+        if (std::strcmp(d->id, foodId) == 0) return true;
+    return false;
+}
+
 int Pet::xpWorth(int award) const {
     // The soak is the other half of the trade its device makes: the stage dwells this many
     // times longer (stageDwellMs). It multiplies the raw award, before the rates.

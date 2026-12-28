@@ -56,11 +56,11 @@ void test_achievement_progress_counts_the_arcade() {
     Counted c;
     CHECK(arcadeGameCount() >= 2);
     const char* second = arcadeGames()[1].id;
-    c.op.tallies.arcadePlays[0] = 10;
-    c.op.tallies.arcadePlays[1] = 7;
-    c.op.tallies.arcadeWins[0] = 4;
-    c.op.tallies.arcadeWins[1] = 1;
-    c.op.tallies.arcadeBest[1] = 55;
+    c.op.tallies.arcade[0].plays = 10;
+    c.op.tallies.arcade[1].plays = 7;
+    c.op.tallies.arcade[0].wins = 4;
+    c.op.tallies.arcade[1].wins = 1;
+    c.op.tallies.arcade[1].best = 55;
     CHECK(c.of(S::ArcadePlays) == 17 && c.of(S::ArcadeWins) == 5);
     CHECK(c.of(S::ArcadeLosses) == 12);
     CHECK(c.of(S::ArcadeCabinetWins, second) == 1 && c.of(S::ArcadeCabinetBest, second) == 55);

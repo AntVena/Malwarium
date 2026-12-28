@@ -90,9 +90,9 @@ void test_operator_loads_what_the_content_still_has() {
     CHECK(o.arch.records.size() == 1);   // the shelf still names a pet it cannot draw
     const int row = arcadeGameIndexById("fragger");
     for (int i = 0; i < kArcadeMaxCabinets; ++i) {
-        CHECK(o.tallies.arcadePlays[i] == (i == row ? 4 : 0));
-        CHECK(o.tallies.arcadeWins[i] == (i == row ? 3 : 0));
-        CHECK(o.tallies.arcadeBest[i] == (i == row ? 2 : 0));
+        CHECK(o.tallies.arcade[i].plays == (i == row ? 4 : 0));
+        CHECK(o.tallies.arcade[i].wins == (i == row ? 3 : 0));
+        CHECK(o.tallies.arcade[i].best == (i == row ? 2 : 0));
     }
     CHECK(o.tallies.flagsHeld == 0);
 }

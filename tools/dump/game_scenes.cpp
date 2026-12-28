@@ -138,8 +138,8 @@ void clutchScene(Session& session) {
     if (session.on("win")) {
         // Play it perfectly to land on the won reveal: aim at whichever half holds
         // the live egg each round, following game_eggpick.cpp's alternating cut.
-        const int col = game.eggPickTargetSlot() % kEggPickCols;
-        const int row = game.eggPickTargetSlot() / kEggPickCols;
+        const int col = game.eggPick()->target % kEggPickCols;
+        const int row = game.eggPick()->target / kEggPickCols;
         int c0 = 0, cw = kEggPickCols, r0 = 0, rh = kEggPickRows;
         for (int i = 0; i < kEggPickRounds; ++i) {
             bool second;
@@ -153,7 +153,7 @@ void clutchScene(Session& session) {
         // so the run resolves on round one every time, deterministic regardless of
         // seed. The clutch ends the instant the target leaves the span (see
         // game_eggpick.cpp), so unlike "win" this never needs more than one commit.
-        const int col = game.eggPickTargetSlot() % kEggPickCols;
+        const int col = game.eggPick()->target % kEggPickCols;
         const bool second = col < kEggPickCols / 2;   // wrong half of round 1's column cut
         session.press(second ? Button::C : Button::A);
         session.press(Button::B);

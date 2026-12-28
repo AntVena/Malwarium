@@ -37,7 +37,7 @@ void drawArcadeList(Framebuffer& fb, const ContentRegistry& reg, const ArcadeLis
         const int i = v.rows[slot];
         const ArcadeGameDef& d = arcadeGames()[i];
         char tally[16];
-        if (v.plays[i] > 0) std::snprintf(tally, sizeof(tally), "x%d", v.plays[i]);
+        if (v.tallies[i].plays > 0) std::snprintf(tally, sizeof(tally), "x%d", v.tallies[i].plays);
         else std::snprintf(tally, sizeof(tally), "NEW");
         drawIconRow(fb, kRowTop + slot * kRowH, rowFocus(i, v.cursor),
                     reg.sprite(d.iconName), d.displayName, {tally, palColor(Pal::INK_DIM)},

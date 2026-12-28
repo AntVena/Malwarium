@@ -123,11 +123,11 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
     // One row per cabinet that has been played, id-keyed: the save carries history, not
     // the roster.
     for (int i = 0; i < arcadeGameCount() && i < kArcadeMaxCabinets; ++i) {
-        if (tallies.arcadePlays[i] == 0) continue;
+        if (tallies.arcade[i].plays == 0) continue;
         s.arcadeIds.push_back(saveId(arcadeGames()[i].id));
-        s.arcadePlays.push_back(tallies.arcadePlays[i]);
-        s.arcadeWins.push_back(tallies.arcadeWins[i]);
-        s.arcadeBest.push_back(tallies.arcadeBest[i]);
+        s.arcadePlays.push_back(tallies.arcade[i].plays);
+        s.arcadeWins.push_back(tallies.arcade[i].wins);
+        s.arcadeBest.push_back(tallies.arcade[i].best);
     }
     s.quoteStates.assign(tallies.quoteStates, tallies.quoteStates + kQuoteStateBytes);
 
@@ -275,9 +275,9 @@ OperatorTallies loadedTallies(const SaveOperator& s) {
     for (size_t i = 0; i < s.arcadeIds.size(); ++i) {
         const int row = arcadeGameIndexById(s.arcadeIds[i].id);
         if (row < 0 || row >= kArcadeMaxCabinets) continue;
-        t.arcadePlays[row] = i < s.arcadePlays.size() ? s.arcadePlays[i] : 0;
-        t.arcadeWins[row] = i < s.arcadeWins.size() ? s.arcadeWins[i] : 0;
-        t.arcadeBest[row] = i < s.arcadeBest.size() ? s.arcadeBest[i] : 0;
+        t.arcade[row].plays = i < s.arcadePlays.size() ? s.arcadePlays[i] : 0;
+        t.arcade[row].wins = i < s.arcadeWins.size() ? s.arcadeWins[i] : 0;
+        t.arcade[row].best = i < s.arcadeBest.size() ? s.arcadeBest[i] : 0;
     }
     loadBits(t.quoteStates, s.quoteStates);
     return t;

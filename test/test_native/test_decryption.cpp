@@ -205,7 +205,7 @@ void test_decryption_arcade_pays_on_score() {
       crackDecryption(g);
       CHECK(g.nav() == Game::Nav::ArcadeResult);
       CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
-      CHECK(g.arcadeWins(row) == 1);
+      CHECK(arcadeTally(g, row).wins == 1);
       // The arcade never fires the hatch's achievement: there was no egg in it.
       CHECK(!g.hasAchievement(ach::kFirstBruteForce)); }
 
@@ -216,7 +216,7 @@ void test_decryption_arcade_pays_on_score() {
       settleDecryption(g);
       CHECK(g.nav() == Game::Nav::ArcadeResult);
       CHECK(g.operatorRecord().bits == bits + kArcadePlayBits);   // the attempt, and no bonus
-      CHECK(g.arcadeWins(row) == 0); }
+      CHECK(arcadeTally(g, row).wins == 0); }
 }
 
 // Grayscale gate. Nothing is written on a cell, so LUMINANCE is the whole non-colour

@@ -946,15 +946,15 @@ void test_palate_is_per_pet_and_counts_meals() {
     g.inventory().add(dish->id, 2);
     g.tick(1000);
     CHECK(g.operatorRecord().shelves.itemCollected(dish->id));
-    CHECK(!g.petAteFood(dish->id));
-    CHECK(g.petFoodsEaten() == 0);
+    CHECK(!g.petRecord().hasEaten(dish->id));
+    CHECK(g.petRecord().foodsEaten.empty());
 
     // Feeding it is what counts it, and counts it once however many helpings follow.
     useItem(g, dish->id);
-    CHECK(g.petAteFood(dish->id));
-    CHECK(g.petFoodsEaten() == 1);
+    CHECK(g.petRecord().hasEaten(dish->id));
+    CHECK(g.petRecord().foodsEaten.size() == 1);
     useItem(g, dish->id);
-    CHECK(g.petFoodsEaten() == 1);
+    CHECK(g.petRecord().foodsEaten.size() == 1);
 
     // The grid reads the same set: exactly one cell is lit, and the sections' totals add
     // up to the whole shelf rather than to whatever this pet has met.
@@ -973,8 +973,8 @@ void test_palate_is_per_pet_and_counts_meals() {
     // A new pet is a new plate. The DEVICE's collection is untouched by it: that is the
     // difference between the two sets, and the reason both are worth keeping.
     g.resetToHatch();
-    CHECK(g.petFoodsEaten() == 0);
-    CHECK(!g.petAteFood(dish->id));
+    CHECK(g.petRecord().foodsEaten.empty());
+    CHECK(!g.petRecord().hasEaten(dish->id));
     CHECK(g.operatorRecord().shelves.itemCollected(dish->id));
 }
 
@@ -1011,7 +1011,7 @@ void test_favourite_food_is_found_by_feeding_it() {
         g.livePet().upgrades.favouriteFood = g.content().item(d->id);
         g.inventory().add(d->id, 1);
         useItem(g, d->id);
-        if (g.petAteFood(d->id)) { fav = d; break; }
+        if (g.petRecord().hasEaten(d->id)) { fav = d; break; }
     }
     CHECK(fav != nullptr);
     if (!fav) return;
@@ -1067,13 +1067,13 @@ void test_rack_keeps_the_palate_and_the_favourite() {
         g.livePet().upgrades.favouriteFood = g.content().item(fav->id);
         g.inventory().add(dish->id, 1);
         useItem(g, dish->id);
-        CHECK(g.petAteFood(dish->id));
+        CHECK(g.petRecord().hasEaten(dish->id));
         settle(g);
 
         enterArchNewEgg(g);                          // Paypup to the rack, a new egg
         pickFirstEggLine(g);
         CHECK(g.operatorRecord().arch.rack.size() == 1);
-        CHECK(g.petFoodsEaten() == 0);              // the egg behind it has a clean plate
+        CHECK(g.petRecord().foodsEaten.empty());   // the egg behind it has a clean plate
         g.tick(kSaveAutosaveMs + kHeartbeatMs);
     }
     if (!dish || !fav) return;
@@ -1084,8 +1084,8 @@ void test_rack_keeps_the_palate_and_the_favourite() {
         enterArchStoredPet(g, "paypup");
         archConfirmAction(g);                        // Deploy
         CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-        CHECK(g.petAteFood(dish->id));
-        CHECK(g.petFoodsEaten() == 1);
+        CHECK(g.petRecord().hasEaten(dish->id));
+        CHECK(g.petRecord().foodsEaten.size() == 1);
         CHECK(g.petRecord().upgrades.favouriteFood == fav);
         CHECK(!g.petRecord().upgrades.favouriteFound);
     }

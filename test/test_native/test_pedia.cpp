@@ -361,7 +361,8 @@ void test_pedia_state_json_shape() {
     const std::string tallied = buildPediaStateJson(g);
     CHECK(tallied.find("\"networks_seen\":137,") != std::string::npos);
     CHECK(tallied.find("\"handshakes\":6,") != std::string::npos);
-    CHECK(tallied.find("\"species_raised\":" + std::to_string(g.speciesRaised()) + ",") !=
+    CHECK(tallied.find("\"species_raised\":" +
+                       std::to_string(g.operatorRecord().shelves.raisedCreatures.size()) + ",") !=
           std::string::npos);
     CHECK(json.find("\"active_pet\":{") != std::string::npos);
     CHECK(json.find("\"species\":\"paypup\"") != std::string::npos);
@@ -489,7 +490,7 @@ void test_save_v25_roundtrip() {
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // autosave
     }
     Game g2(StartMode::Hatched, "paypup", &store);   // hatchedCreature ignored: store wins
-    CHECK(g2.creatureSeen("berserkernel"));
+    CHECK(facedInCombat(g2, "berserkernel"));
     CHECK(g2.hasAchievement("BIT_BARON"));
 }
 
@@ -706,5 +707,5 @@ void test_pedia_a_creature_is_met_once() {
     g.markCreatureSeen("tadpoll");
     CHECK(seen.size() == 2);
     g.markCreatureSeen("paypup");
-    CHECK(seen.size() == 2 && !g.creatureSeen("paypup"));
+    CHECK(seen.size() == 2 && !facedInCombat(g, "paypup"));
 }

@@ -846,7 +846,7 @@ void test_save_v39_raised_tally_roundtrip() {
     Game g2(StartMode::Hatched, "paypup", &store);   // hatchedCreature ignored
     CHECK(g2.pet() && std::strcmp(g2.pet()->id, "malbear") == 0);
     CHECK(g2.operatorRecord().shelves.creatureRaised("pingcub"));  // nothing HOLDS pingcub
-    CHECK(g2.speciesRaised() == 2);
+    CHECK(g2.operatorRecord().shelves.raisedCreatures.size() == 2);
 }
 
 // FULL_PEDIA_L1 wants a whole line RAISED, which is only ever true across time: a

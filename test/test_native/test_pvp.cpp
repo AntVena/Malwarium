@@ -512,7 +512,7 @@ void test_pvp_duel_marks_the_opponent_species_seen() {
     hearBeacon(a, macB, "OPERATOR_B");
     hearBeacon(b, macA, "OPERATOR_A");
 
-    CHECK(!a.creatureSeen("pingcub") && !b.creatureSeen("paypup"));
+    CHECK(!facedInCombat(a, "pingcub") && !facedInCombat(b, "paypup"));
 
     uint64_t keys[8];
     CHECK(liveKeys(a, keys, 8) == 1);
@@ -527,10 +527,10 @@ void test_pvp_duel_marks_the_opponent_species_seen() {
 
     // Recorded at the START, before either fight resolves: facing the species is
     // the glimpse, not beating it.
-    CHECK(a.creatureSeen("pingcub"));
-    CHECK(b.creatureSeen("paypup"));
-    CHECK(!a.creatureSeen("paypup"));              // its own pet: raised, never "seen"
-    CHECK(!b.creatureSeen("pingcub"));
+    CHECK(facedInCombat(a, "pingcub"));
+    CHECK(facedInCombat(b, "paypup"));
+    CHECK(!facedInCombat(a, "paypup"));   // its own pet: raised, never "seen"
+    CHECK(!facedInCombat(b, "pingcub"));
     CHECK(a.operatorRecord().shelves.creatureRaised("paypup") &&
           !a.operatorRecord().shelves.creatureRaised("pingcub"));
 
@@ -1262,7 +1262,7 @@ void test_pedia_state_json_reveal_states() {
 void test_pedia_raised_tally_survives_evolution() {
     Game g{StartMode::Hatched, "pingcub"};
     CHECK(g.operatorRecord().shelves.creatureRaised("pingcub"));
-    CHECK(g.speciesRaised() == 1);
+    CHECK(g.operatorRecord().shelves.raisedCreatures.size() == 1);
 
     g.forceEvolution();                        // pingcub -> malbear
     uint32_t t = 0; advanceToReveal(g, t);
@@ -1270,13 +1270,13 @@ void test_pedia_raised_tally_survives_evolution() {
     CHECK(g.pet() && std::strcmp(g.pet()->id, "malbear") == 0);
     CHECK(g.operatorRecord().shelves.creatureRaised("pingcub"));  // the species it evolved FROM
     CHECK(g.operatorRecord().shelves.creatureRaised("malbear"));
-    CHECK(g.speciesRaised() == 2);
+    CHECK(g.operatorRecord().shelves.raisedCreatures.size() == 2);
 
     g.model().setCareMistakes(0);
     g.forceEvolution();                        // malbear -> bruinforce
     t = 0; advanceToReveal(g, t);
     g.onButton(press(Button::B));
-    CHECK(g.speciesRaised() == 3);
+    CHECK(g.operatorRecord().shelves.raisedCreatures.size() == 3);
 
     const std::string json = buildPediaStateJson(g);
     CHECK(json.find("\"pingcub\":\"hatched\"") != std::string::npos);

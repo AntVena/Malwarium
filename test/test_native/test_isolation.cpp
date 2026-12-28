@@ -386,7 +386,7 @@ void test_isolation_wins_on_the_line() {
         if (g.isolation().dots() != kArcadeIsolationWinBytes) continue;   // ate one more
         onTheLine = true;
         g.onButton(press(Button::B));
-        CHECK(g.arcadeWins(row) == 1);
+        CHECK(arcadeTally(g, row).wins == 1);
     }
     CHECK(onTheLine);
 }

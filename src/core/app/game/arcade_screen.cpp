@@ -1,6 +1,7 @@
 #include "core/app/game/arcade_screen.h"
 
 #include "tunables.h"
+#include "core/app/operator.h"
 #include "core/ui/arcade_screen.h"
 #include "core/ui/layout.h"
 
@@ -33,24 +34,19 @@ void ArcadeScreen::onCabinet(ArcadeHost& host, const ButtonEvent& ev) {
 }
 
 void ArcadeScreen::drawList(Framebuffer& fb, const ArcadeHost& host) const {
-    int plays[kArcadeMaxCabinets] = {0};
-    for (int i = 0; i < arcadeGameCount(); ++i) plays[i] = host.arcadePlays(i);
     int rows[kArcadeMaxCabinets] = {0};
     ArcadeListView v;
     v.rows = rows;
     v.n = host.arcadeOfferedRows(rows, kArcadeMaxCabinets);
-    v.plays = plays;
+    v.tallies = host.operatorRecord().tallies.arcade;
     v.cursor = row_;
     v.beat = host.screenBeat();
     drawArcadeList(fb, host.content(), v);
 }
 
 void ArcadeScreen::drawCabinet(Framebuffer& fb, const ArcadeHost& host) const {
-    ArcadeTally tally;
-    tally.plays = host.arcadePlays(row_);
-    tally.wins = host.arcadeWins(row_);
-    tally.best = host.arcadeBest(row_);
-    drawArcadeCabinet(fb, host.content(), arcadeGames()[row_], difficulty_, tally);
+    drawArcadeCabinet(fb, host.content(), arcadeGames()[row_], difficulty_,
+                      host.operatorRecord().tallies.arcade[row_]);
 }
 
 void ArcadeScreen::drawResult(Framebuffer& fb, const ArcadeHost& host) const {
@@ -59,7 +55,7 @@ void ArcadeScreen::drawResult(Framebuffer& fb, const ArcadeHost& host) const {
     v.won = r.won;
     v.score = r.score;
     v.scoreMax = r.scoreMax;
-    v.best = host.arcadeBest(r.cabinet);
+    v.best = host.operatorRecord().tallies.arcade[r.cabinet].best;
     v.newBest = r.newBest;
     v.bits = r.bits;
     v.happy = kArcadePlayHappy;

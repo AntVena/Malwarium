@@ -44,7 +44,8 @@ void writeLanding(JsonWriter& w, const Game& g) {
     // The operator's three lifetime tallies, as PROFILE shows them on the device.
     w.fieldNum("networks_seen", g.operatorRecord().networksSeen);
     w.fieldNum("handshakes", g.operatorRecord().cant.handshakesSeen);
-    w.fieldNum("species_raised", g.speciesRaised());
+    w.fieldNum("species_raised",
+               static_cast<int>(g.operatorRecord().shelves.raisedCreatures.size()));
     // Shown in the site's user section, in the field that edits it. A download address
     // the operator set, so not a secret.
     w.field("update_url", g.updateJob().manifestUrl());
@@ -90,7 +91,7 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     w.beginObject();
     for (const CreatureDef* c : g.content().allCreatures())
         w.field(c->id, g.operatorRecord().shelves.creatureRaised(c->id) ? "hatched"
-                       : g.creatureSeen(c->id)  ? "seen"
+                       : g.operatorRecord().reveals.creatureSeen(c->id)  ? "seen"
                                                  : "locked");
     w.endObject();
 

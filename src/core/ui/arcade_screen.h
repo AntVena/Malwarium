@@ -9,6 +9,7 @@
 #pragma once
 
 #include "core/content/content_arcade.h"
+#include "core/model/arcade_run.h"   // ArcadeTally
 
 namespace mal {
 
@@ -21,19 +22,12 @@ struct ArcadeListView {
     // absent, never greyed), in the order they draw.
     const int* rows = nullptr;
     int n = 0;
-    // The lifetime tally array, parallel to the full roster and indexed through `rows`.
-    const int* plays = nullptr;
+    // Parallel to the full roster and indexed through `rows`.
+    const ArcadeTally* tallies = nullptr;
     int cursor = 0;                  // a roster index, not a row position
     int beat = 0;
 };
 void drawArcadeList(Framebuffer& fb, const ContentRegistry& reg, const ArcadeListView& v);
-
-// One cabinet's lifetime record.
-struct ArcadeTally {
-    int plays = 0;
-    int wins = 0;
-    int best = 0;                    // high score; 0 for a cabinet that keeps none
-};
 
 // L3 cabinet page: what the game asks, what the dial moves and what a run pays.
 // The tally's `best` is drawn only where a run HAS a score to keep, which is

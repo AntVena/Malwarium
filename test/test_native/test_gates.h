@@ -599,6 +599,13 @@ inline void enterArchSale(Game& g, const char* creatureId) {
     CHECK(false);                                 // not on the counter
 }
 
+inline const ArcadeTally& arcadeTally(const Game& g, int row) {
+    return g.operatorRecord().tallies.arcade[row];
+}
+inline bool facedInCombat(const Game& g, const char* creatureId) {
+    return g.operatorRecord().reveals.creatureSeen(creatureId);
+}
+
 // The operators in range, as LINK lists them: up to `max` of their keys, and how many there are.
 inline int liveKeys(const Game& g, uint64_t* keys, int max) {
     PeerRow rows[kPeerVisibleCap];

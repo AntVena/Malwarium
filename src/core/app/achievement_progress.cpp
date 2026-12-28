@@ -43,14 +43,14 @@ int cappedRigLevels(const RigAccount& rig) {
     return n;
 }
 
-int cabinetTotal(const int (&tally)[kArcadeMaxCabinets]) {
+int cabinetTotal(const OperatorTallies& t, int ArcadeTally::*of) {
     int n = 0;
-    for (int i = 0; i < arcadeGameCount(); ++i) n += tally[i];
+    for (int i = 0; i < arcadeGameCount(); ++i) n += t.arcade[i].*of;
     return n;
 }
-int cabinetTally(const int (&tally)[kArcadeMaxCabinets], const char* id) {
+int cabinetTally(const OperatorTallies& t, int ArcadeTally::*of, const char* id) {
     const int row = arcadeGameIndexById(id);
-    return row >= 0 && row < kArcadeMaxCabinets ? tally[row] : 0;
+    return row >= 0 && row < kArcadeMaxCabinets ? t.arcade[row].*of : 0;
 }
 
 // The COLLECTION reads of the ARCH shelf. Each walks the rack rather than a tally, because
@@ -158,12 +158,13 @@ int achievementProgress(const AchievementDef& d, const AchievementFacts& f) {
 
         // Played.
         case AchSeries::StackerWins: return tallies.stackerWins;
-        case AchSeries::ArcadePlays: return cabinetTotal(tallies.arcadePlays);
-        case AchSeries::ArcadeWins:  return cabinetTotal(tallies.arcadeWins);
+        case AchSeries::ArcadePlays: return cabinetTotal(tallies, &ArcadeTally::plays);
+        case AchSeries::ArcadeWins:  return cabinetTotal(tallies, &ArcadeTally::wins);
         case AchSeries::ArcadeLosses:
-            return cabinetTotal(tallies.arcadePlays) - cabinetTotal(tallies.arcadeWins);
-        case AchSeries::ArcadeCabinetWins: return cabinetTally(tallies.arcadeWins, d.key);
-        case AchSeries::ArcadeCabinetBest: return cabinetTally(tallies.arcadeBest, d.key);
+            return cabinetTotal(tallies, &ArcadeTally::plays) -
+                   cabinetTotal(tallies, &ArcadeTally::wins);
+        case AchSeries::ArcadeCabinetWins: return cabinetTally(tallies, &ArcadeTally::wins, d.key);
+        case AchSeries::ArcadeCabinetBest: return cabinetTally(tallies, &ArcadeTally::best, d.key);
         case AchSeries::TourneyWins:       return tallies.tourneyWins;
         case AchSeries::QuotesSolved:      return tallies.quotesSolved();
 

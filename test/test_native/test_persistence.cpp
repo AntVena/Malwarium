@@ -732,8 +732,8 @@ void test_save_operator_loads_from_a_v75_blob() {
     CHECK(o.tallies.tourneyWins == 2 && o.tallies.pvpWins == 5 && o.tallies.mergesCooked == 12);
     const int stacker = arcadeGameIndexById("stacker");
     const int fragger = arcadeGameIndexById("fragger");
-    CHECK(o.tallies.arcadePlays[stacker] == 10 && o.tallies.arcadeBest[stacker] == 900);
-    CHECK(o.tallies.arcadeWins[fragger] == 1 && o.tallies.arcadeBest[fragger] == 120);
+    CHECK(o.tallies.arcade[stacker].plays == 10 && o.tallies.arcade[stacker].best == 900);
+    CHECK(o.tallies.arcade[fragger].wins == 1 && o.tallies.arcade[fragger].best == 120);
     CHECK(o.tallies.quoteStates[0] == 0x1B && o.tallies.quoteStates[2] == 0x03);
 }
 
@@ -881,11 +881,11 @@ void test_every_operator_field_is_saved() {
         {"flags taken", [](Operator& o, R) { o.tallies.flagsTaken = 6; }},
         {"flags defended", [](Operator& o, R) { o.tallies.flagsDefended = 6; }},
         {"flags held", [](Operator& o, R) { o.tallies.flagsHeld = 6; }},
-        {"arcade plays", [](Operator& o, R) { o.tallies.arcadePlays[1] = 3; }},
-        {"arcade wins", [](Operator& o, R) { o.tallies.arcadeWins[1] = 2; },
-         [](Operator& o, R) { o.tallies.arcadePlays[1] = 3; }},
-        {"arcade best", [](Operator& o, R) { o.tallies.arcadeBest[1] = 55; },
-         [](Operator& o, R) { o.tallies.arcadePlays[1] = 3; }},
+        {"arcade plays", [](Operator& o, R) { o.tallies.arcade[1].plays = 3; }},
+        {"arcade wins", [](Operator& o, R) { o.tallies.arcade[1].wins = 2; },
+         [](Operator& o, R) { o.tallies.arcade[1].plays = 3; }},
+        {"arcade best", [](Operator& o, R) { o.tallies.arcade[1].best = 55; },
+         [](Operator& o, R) { o.tallies.arcade[1].plays = 3; }},
         {"quotes", [](Operator& o, R) { o.tallies.quoteStates[0] = 0x0C; }},
         {"background", [](Operator& o, R) { o.backgroundPick = kBackgrounds[1].scene; }},
         {"auto-progress", [](Operator& o, R) { o.autoProgress = false; }},

@@ -15,7 +15,7 @@ void playToWin(Game& g, uint32_t& t) {
         const DiskDecryption& d = g.decryption();
         g.onButton(press(d.guess(d.cursor()) == d.codeAt(d.cursor()) ? Button::B : Button::A));
     } else if (g.nav() == Nav::ModalEggPick) {
-        const int slot = g.eggPickTargetSlot(), round = g.eggPickRound();
+        const int slot = g.eggPick()->target, round = g.eggPick()->round;
         const int col = slot % kEggPickCols, row = slot / kEggPickCols;
         const bool second = round % 2 == 0 ? col / (kEggPickCols >> (round / 2 + 1)) % 2
                                            : row / (kEggPickRows >> (round / 2 + 1)) % 2;
@@ -41,7 +41,7 @@ bool decided(const Game& g) {
         case Nav::Decryption: return !g.decryption().running();
         case Nav::Isolation: return !g.isolation().running();
         case Nav::Chroma: return !g.chroma().running();
-        case Nav::ModalEggPick: return g.eggPickResolved();
+        case Nav::ModalEggPick: return g.eggPick()->resolved;
         default: return false;
     }
 }
@@ -169,7 +169,7 @@ void test_a_lockout_pays_a_cabinet_already_decided() {
             g.model().setHunger(0);
             g.tick(t += 1);
             CHECK(g.nav() == Nav::ModalLockout);
-            CHECK(g.operatorRecord().tallies.arcadePlays[row] == (finished ? 1 : 0));
+            CHECK(arcadeTally(g, row).plays == (finished ? 1 : 0));
         }
     }
 }

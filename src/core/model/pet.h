@@ -137,6 +137,8 @@ struct Pet {
     // --- Armed for now -----------------------------------------------------------
     PetArmed armed;
 
+    bool hasEaten(const char* foodId) const;
+
     // --- The USB port, which an Ambig-USB's divert is in too ------------------
     bool usbPortOccupied() const {
         return usb.locked() || armed.trojanDivert || usb.branch != BranchOverride::None;

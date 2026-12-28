@@ -690,12 +690,12 @@ void test_collected_items_survive_being_spent() {
     uint32_t t = 0;
     g.tick(t += kHeartbeatMs);
     CHECK(g.operatorRecord().shelves.itemCollected("dyno_nuggets"));  // on the starting shelf
-    const int before = g.itemsCollected();
+    const int before = g.operatorRecord().shelves.collectedItems.size();
     while (g.inventory().count("dyno_nuggets") > 0)
         g.inventory().remove("dyno_nuggets", 1);
     g.tick(t += kAchSweepIntervalMs);
     CHECK(g.operatorRecord().shelves.itemCollected("dyno_nuggets"));            // still collected
-    CHECK(g.itemsCollected() == before);
+    CHECK(g.operatorRecord().shelves.collectedItems.size() == before);
 }
 
 // pets{} counts a creature the player still HOLDS in any of the three places a
@@ -783,7 +783,7 @@ void test_pedia_evolution_achievements_leave_the_sibling_locked() {
         CHECK(g.pet() && std::strcmp(g.pet()->id, "bruinforce") == 0);
         CHECK(g.hasAchievement(ach::kFlawlessRun));
         CHECK(!g.hasAchievement(ach::kGoneRogue));
-        CHECK(!g.creatureSeen("berserkernel"));
+        CHECK(!facedInCombat(g, "berserkernel"));
     }
     { // Bad branch (3+ mistakes): GONE_ROGUE fires, FLAWLESS_RUN does not, and the
       // Good sibling (bruinforce) is never marked.
@@ -797,7 +797,7 @@ void test_pedia_evolution_achievements_leave_the_sibling_locked() {
         CHECK(g.pet() && std::strcmp(g.pet()->id, "berserkernel") == 0);
         CHECK(g.hasAchievement(ach::kGoneRogue));
         CHECK(!g.hasAchievement(ach::kFlawlessRun));
-        CHECK(!g.creatureSeen("bruinforce"));
+        CHECK(!facedInCombat(g, "bruinforce"));
     }
 }
 

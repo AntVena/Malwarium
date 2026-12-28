@@ -406,7 +406,7 @@ void test_dock_bout_spends_nothing_and_is_saved() {
     CHECK(!g.combat().player().itemShield);
     CHECK(g.combat().enemy().autoExploitAtHealthPct == rival.exploitAtHealthPct);
     CHECK(g.combat().enemy().autoExploitEitherSide == rival.exploitOnEitherHealth);
-    CHECK(g.creatureSeen(rival.spec.creatureId));
+    CHECK(facedInCombat(g, rival.spec.creatureId));
     uint32_t t = g.nowMs();
     for (int i = 0; i < 200000 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
         g.tick(t += kHeartbeatMs);

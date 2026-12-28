@@ -24,24 +24,12 @@ void Game::markCreatureRaised(const char* id) {
 
 void Game::markCreatureSeen(const char* id) {
     // "raised" always wins over "seen"
-    if (player_.op.shelves.creatureRaised(id) || creatureSeen(id)) return;
+    if (player_.op.shelves.creatureRaised(id) || player_.op.reveals.creatureSeen(id)) return;
     if (const CreatureDef* def = registry_.creature(id)) {
         player_.op.reveals.seenCreatures.push_back(def);
         cueEmote(Emote::Question);
         markSaveDirty();
     }
-}
-
-bool Game::creatureSeen(const char* id) const {
-    for (const CreatureDef* c : player_.op.reveals.seenCreatures)
-        if (std::strcmp(c->id, id) == 0) return true;
-    return false;
-}
-
-bool Game::petAteFood(const char* id) const {
-    for (const ItemDef* d : player_.pet.foodsEaten)
-        if (std::strcmp(d->id, id) == 0) return true;
-    return false;
 }
 
 void Game::markFoodEaten(const ItemDef& d) {
@@ -53,7 +41,7 @@ void Game::markFoodEaten(const ItemDef& d) {
         log_.push(LogEventType::ItemUsed, buf);
         unlockAchievement(ach::kFavouriteFood);
     }
-    if (!petAteFood(d.id)) player_.pet.foodsEaten.push_back(&d);
+    if (!player_.pet.hasEaten(d.id)) player_.pet.foodsEaten.push_back(&d);
 }
 
 void Game::ensureFavouriteFood() {
@@ -69,7 +57,7 @@ void Game::tasteFoods(int n) {
     for (const ItemDef* d : registry_.allItems()) {
         if (n <= 0) break;
         if (itemCategory(*d) != ItemDef::Category::Food) continue;
-        if (petAteFood(d->id)) continue;
+        if (player_.pet.hasEaten(d->id)) continue;
         markFoodEaten(*d);
         --n;
     }

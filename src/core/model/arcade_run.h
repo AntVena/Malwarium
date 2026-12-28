@@ -14,6 +14,13 @@
 
 namespace mal {
 
+// One cabinet's lifetime record.
+struct ArcadeTally {
+    int plays = 0;
+    int wins = 0;
+    int best = 0;                    // high score; 0 for a cabinet that keeps none
+};
+
 // A finished run, frozen for the payout screen: the till has already paid it by the time
 // the player reads it, and the minigame's own state resets the moment the next run starts.
 struct ArcadeResult {

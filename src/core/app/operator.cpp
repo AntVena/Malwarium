@@ -142,6 +142,12 @@ bool OperatorShelves::collect(const ItemDef& d) {
     return true;
 }
 
+bool OperatorReveals::creatureSeen(const char* id) const {
+    for (const CreatureDef* c : seenCreatures)
+        if (std::strcmp(c->id, id) == 0) return true;
+    return false;
+}
+
 bool OperatorShelves::creatureRaised(const char* id) const {
     if (!id) return false;
     for (const CreatureDef* c : raisedCreatures)

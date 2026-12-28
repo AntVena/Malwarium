@@ -341,8 +341,8 @@ static Game phishingEgg() {
 // game_eggpick.cpp documents (alternating columns/rows over the 8x4 clutch), so it
 // also pins that order: a change to the split axis or count fails here.
 static void eggPickPlayPerfect(Game& g) {
-    const int col = g.eggPickTargetSlot() % kEggPickCols;
-    const int row = g.eggPickTargetSlot() / kEggPickCols;
+    const int col = g.eggPick()->target % kEggPickCols;
+    const int row = g.eggPick()->target / kEggPickCols;
     int c0 = 0, cw = kEggPickCols, r0 = 0, rh = kEggPickRows;
     for (int i = 0; i < kEggPickRounds; ++i) {
         bool second;
@@ -358,11 +358,11 @@ static void eggPickPlayPerfect(Game& g) {
 void test_eggpick_win_halves_incubation() {
     Game g = phishingEgg();
     CHECK(g.inEggPick());
-    CHECK(g.eggPickRound() == 0 && !g.eggPickResolved());
+    CHECK(g.eggPick()->round == 0 && !g.eggPick()->resolved);
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
     eggPickPlayPerfect(g);
-    CHECK(g.eggPickRound() == kEggPickRounds);
-    CHECK(g.eggPickResolved() && g.eggPickWon());
+    CHECK(g.eggPick()->round == kEggPickRounds);
+    CHECK(g.eggPick()->resolved && g.eggPick()->won);
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs / 2);
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
@@ -375,13 +375,13 @@ void test_eggpick_win_halves_incubation() {
 // length.
 void test_eggpick_miss_keeps_full_incubation() {
     Game g = phishingEgg();
-    const int col = g.eggPickTargetSlot() % kEggPickCols;
+    const int col = g.eggPick()->target % kEggPickCols;
     const bool correct = col >= kEggPickCols / 2;
     g.onButton(press(correct ? Button::A : Button::C));   // aim at the half it ISN'T in
     g.onButton(press(Button::B));
-    CHECK(!g.eggPickTargetInSpan());                      // already lost
-    CHECK(g.eggPickResolved() && !g.eggPickWon());         // and the run knows it, now
-    CHECK(g.eggPickRound() == 1);                          // resolved on the turn it lost it
+    CHECK(!g.eggPick()->targetInSpan());                      // already lost
+    CHECK(g.eggPick()->resolved && !g.eggPick()->won);         // and the run knows it, now
+    CHECK(g.eggPick()->round == 1);                          // resolved on the turn it lost it
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);         // no bonus, no penalty
@@ -431,9 +431,9 @@ void test_eggpick_rules_live_on_the_run() {
 
     Game g = phishingEgg();
     eggPickPlayPerfect(g);
-    CHECK(g.eggPickResolved());
+    CHECK(g.eggPick()->resolved);
     g.onButton(press(Button::B));
-    CHECK(!g.eggPickResolved() && g.eggPickRound() == 0 && !g.eggPickTargetInSpan());
+    CHECK(!g.eggPick());
 }
 
 // A and C AIM here rather than step/cancel: C can't back out of the modal, and
@@ -441,11 +441,11 @@ void test_eggpick_rules_live_on_the_run() {
 void test_eggpick_aim_is_not_cancel() {
     Game g = phishingEgg();
     tapC(g);
-    CHECK(g.inEggPick() && g.eggPickRound() == 0);   // C aimed, it didn't exit or commit
+    CHECK(g.inEggPick() && g.eggPick()->round == 0);   // C aimed, it didn't exit or commit
     g.onButton(press(Button::A));
-    CHECK(g.inEggPick() && g.eggPickRound() == 0);
+    CHECK(g.inEggPick() && g.eggPick()->round == 0);
     g.onButton(press(Button::B));
-    CHECK(g.eggPickRound() == 1);                    // only B advances a round
+    CHECK(g.eggPick()->round == 1);                    // only B advances a round
 }
 
 // The live egg never hides in a wrapped cell: the odd-row shift puts the last cell of
@@ -458,7 +458,7 @@ void test_eggpick_target_never_wraps() {
         g.resetToHatch();
         g.onButton(press(Button::A));
         g.onButton(press(Button::B));
-        const int slot = g.eggPickTargetSlot();
+        const int slot = g.eggPick()->target;
         const int col = slot % kEggPickCols, row = slot / kEggPickCols;
         CHECK(!(row % 2 == 1 && col == kEggPickCols - 1));
     }

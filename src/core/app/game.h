@@ -648,31 +648,14 @@ public:
     void accelerateEggHatch(uint32_t ms);
 
     // --- Clutch Pick (core/model/egg_pick.h) ---
-    // With no pick on screen these read 0 / false.
     bool inEggPick() const { return nav_ == Nav::ModalEggPick; }
-    int eggPickRound() const { return eggPick_ ? eggPick_->round : 0; }   // halvings committed
-    int eggPickTargetSlot() const { return eggPick_ ? eggPick_->target : 0; }  // (tests)
-    bool eggPickResolved() const { return eggPick_ && eggPick_->resolved; }   // reveal is up
-    bool eggPickWon() const { return eggPick_ && eggPick_->won; }
-    // False is a pick already lost: a miss resolves it on the turn it happens.
-    bool eggPickTargetInSpan() const { return eggPick_ && eggPick_->targetInSpan(); }
+    const EggPick* eggPick() const override { return eggPick_ ? &*eggPick_ : nullptr; }
 
     // --- GAMES (game_arcade.cpp) ---
     // The hatches' and the Defrag's minigames off their stakes, for a flat reward plus a skill
     // bonus (content_arcade.h). A live ArcadeRun changes only a board's payout and pacing.
     void startArcadeRun(int cabinet, ArcadeDifficulty dial) override;
     bool inArcadeRun() const override { return arcade_.has_value(); }
-    // Lifetime tallies per roster row.
-    int arcadePlays(int i) const override {
-        return (i >= 0 && i < kArcadeMaxCabinets) ? player_.op.tallies.arcadePlays[i] : 0;
-    }
-    int arcadeWins(int i) const override {
-        return (i >= 0 && i < kArcadeMaxCabinets) ? player_.op.tallies.arcadeWins[i] : 0;
-    }
-    // The best score ever. 0 forever at a win-or-lose cabinet.
-    int arcadeBest(int i) const override {
-        return (i >= 0 && i < kArcadeMaxCabinets) ? player_.op.tallies.arcadeBest[i] : 0;
-    }
     // The MAINT process in play, on its board or its process screen, or nullptr.
     const MaintRun* maintRun() const override { return maint_ ? &*maint_ : nullptr; }
     ArcadeGameKind maintPlayedGame(MaintKind k) const override {
@@ -783,19 +766,8 @@ public:
     // FACED IN COMBAT and never raised: a duel opponent or an arena rival. Wilds and bosses are
     // OperatorReveals::malbeastsSeen.
     void markCreatureSeen(const char* id);
-    bool creatureSeen(const char* id) const;
     // For good: one evolved past leaves nothing else holding it.
     void markCreatureRaised(const char* id);
-    int speciesRaised() const {
-        return static_cast<int>(player_.op.shelves.raisedCreatures.size());
-    }
-
-    int itemsCollected() const {
-        return static_cast<int>(player_.op.shelves.collectedItems.size());
-    }
-    // The PET's palate, beside the operator's collection above. Each new pet starts it empty.
-    bool petAteFood(const char* id) const;
-    int petFoodsEaten() const { return static_cast<int>(player_.pet.foodsEaten.size()); }
     // Has the METHOD for this dish been won? Meeting a dish and knowing how to cook it are
     // independent.
     bool recipeKnown(const char* outputId) const;
@@ -1603,7 +1575,6 @@ private:
     void startEggPick(int rounds);       // hide the live egg in the clutch, open the modal
     void eggPickAim(EggHalf half) override;
     void eggPickCommit() override;               // B: halve, or dismiss the reveal
-    const EggPick* eggPick() const override { return eggPick_ ? &*eggPick_ : nullptr; }
 
     void openHatchReveal();
 

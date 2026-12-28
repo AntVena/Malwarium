@@ -682,7 +682,7 @@ void test_cryptogram_arcade_replays_a_solved_quote_for_bits() {
     CHECK(g.rig().level[kRigRowBandwidth] == bought);  // never a second unlock
     // and never a new solve
     CHECK(g.operatorRecord().tallies.quotesSolved() == kQuoteArcadeUnlockWins);
-    CHECK(g.arcadeWins(row) == 1);
+    CHECK(arcadeTally(g, row).wins == 1);
 }
 
 // Nothing on this board is said in colour alone: the empty rule, the cell cursor, the

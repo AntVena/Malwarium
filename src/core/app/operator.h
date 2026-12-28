@@ -24,6 +24,7 @@
 #include "core/content/areas/area_defs.h"        // kAreaCount, kSubAreasPerArea
 #include "core/content/recipe_wire.h"            // kMergeRecipeWireCap
 #include "core/content/story.h"                  // kStoryWireCap
+#include "core/model/arcade_run.h"               // ArcadeTally
 #include "core/model/cant.h"                     // SigilSet
 #include "core/model/cryptogram.h"               // CryptogramTier
 #include "core/model/flag_run.h"                 // FlagLock
@@ -192,9 +193,7 @@ struct OperatorTallies {
     int flagsDefended = 0;  // flags kept through a duel
     int flagsHeld = 0;      // flags held for their whole window
     // Per GAMES roster row (content_arcade.h's index order).
-    int arcadePlays[kArcadeMaxCabinets] = {0};
-    int arcadeWins[kArcadeMaxCabinets] = {0};
-    int arcadeBest[kArcadeMaxCabinets] = {0};   // high score
+    ArcadeTally arcade[kArcadeMaxCabinets];
     // How each quote stands, two bits per QuoteDef::wire, four to a byte, read
     // and written only through the pair below. Out-of-range, and any row whose wire is
     // past kQuoteWireCap, reads Hard, never played.
@@ -222,6 +221,7 @@ struct OperatorReveals {
     WireSet<kStoryWireCap> storyRead;
     WireSet<kTipWireCap> tipsSeen;      // one bit per Tip
 
+    bool creatureSeen(const char* id) const;
     bool tipSeen(Tip t) const { return tipsSeen.has(static_cast<int>(t)); }
     void setTipSeen(Tip t) { tipsSeen.add(static_cast<int>(t)); }
 };

@@ -216,8 +216,8 @@ void test_fragger_cabinet_leaves_the_disk_alone() {
     CHECK(g.model().fragmentation() == 60);
     // past the line: full
     CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
-    CHECK(g.arcadeWins(row) == 1);
-    CHECK(g.arcadeBest(row) == kFraggerWinScore + 5);   // the best is unclamped
+    CHECK(arcadeTally(g, row).wins == 1);
+    CHECK(arcadeTally(g, row).best == kFraggerWinScore + 5);   // the best is unclamped
 }
 
 // The footer counts shots and catches toward one GOAL, so reaching it is the win however the
@@ -233,8 +233,8 @@ void test_fragger_win_is_the_goal_the_footer_shows() {
         crashRun(g);
         CHECK(g.fragger().hits() + g.fragger().caught() == score);
         g.onButton(press(Button::B));
-        CHECK(g.arcadeBest(row) == score);
-        CHECK(g.arcadeWins(row) == (score >= kFraggerWinScore ? 1 : 0));
+        CHECK(arcadeTally(g, row).best == score);
+        CHECK(arcadeTally(g, row).wins == (score >= kFraggerWinScore ? 1 : 0));
     }
 }
 
