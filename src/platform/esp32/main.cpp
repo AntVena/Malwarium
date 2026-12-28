@@ -1,18 +1,7 @@
-// main.cpp: ESP32-S3 device entry for Malwarium.
+// main.cpp: the ESP32-S3 device. It draws the engine's frame, hands it the three buttons, and owns
+// what only the hardware has: sleep, the card, the radio, updates and the battery.
 //
-// The portable engine (src/core) is identical to the host build; only this
-// thin tier differs. We mirror host/main.cpp's loop: render the 224 active
-// canvas, present it behind the 8px bezel, and feed the three buttons into
-// game.onButton(). Repaint stays event-driven (~4fps heartbeat + state change),
-// matching the spec's render budget.
-//
-// Button roles (config.h is the authority): A = KEY_MINUS/GPIO0, which is also the
-// BOOT/download strap (NEXT) · B = KEY_PWR (ACCEPT) · C = KEY_PLUS (CANCEL).
-// A+C = the reserved meta chord (no-op pet-side).
-//
-// BRINGUP_PINSCAN (build flag): also scan the pin_finder candidate GPIOs and
-// print any press to serial. Lets the first flash discover PLUS/PWR while the
-// panel is already rendering, then it's compiled out for the real build.
+// BRINGUP_PINSCAN (build flag) traces the boot and prints which GPIO each press is on.
 #include <Arduino.h>
 #include <algorithm>
 #include <cstring>
@@ -84,8 +73,7 @@ PanelPower panel(PanelTimes{SCREEN_DIM_MS, SCREEN_SLEEP_MS});
 
 void applyBrightness();   // defined below
 
-// Any input lights the panel, from dimmed or from dark. Returns true when it was dark: that
-// press is *swallowed*, so waking the device doesn't also navigate.
+// Any input lights the panel. True when it was dark: that press only wakes the device.
 bool noteActivity() {
     const PanelState was = panel.noteActivity(millis());
     if (was == PanelState::Lit) return false;
@@ -96,16 +84,15 @@ bool noteActivity() {
 
 void initButtons() {
     for (auto& b : buttons) {
-        if (b.pin >= 0) pinMode(b.pin, INPUT_PULLUP);  // active-low
+        pinMode(b.pin, INPUT_PULLUP);
     }
 }
 
-// Returns true if any button edge was delivered to the engine.
+// True when the engine got one.
 bool pollButtons() {
     bool edge = false;
     for (auto& b : buttons) {
-        if (b.pin < 0) continue;
-        bool pressed = (digitalRead(b.pin) == LOW);  // BUTTON_ACTIVE_LOW
+        bool pressed = (digitalRead(b.pin) == LOW);
         if (pressed == b.down) continue;
         b.down = pressed;
         if (b.role == Button::A) aDown = pressed;
@@ -121,9 +108,7 @@ bool pollButtons() {
 }
 
 #ifdef BRINGUP_PINSCAN
-// The 3 physical buttons are GPIO 0/4/5 (verified from the Waveshare demo).
-// Scanning just these lets us confirm the physical L/M/R -> GPIO mapping so the
-// A/B/C role assignment in config.h can be finalised. (Never scan USB 19/20.)
+// The buttons only. Scanning USB, 19 and 20, would drop the cable.
 const int kScanPins[] = {0, 4, 5};
 bool scanLast[64];
 void initPinScan() {
@@ -152,9 +137,8 @@ void repaint() {
     display.present(fb->data(), kActiveW, kActiveH);
 }
 
-// --- SD format over serial (the browser flasher's checkbox) ------------------
-// pages/flash/flash.js keeps the USB serial port after flashing and, when the
-// operator ticked FORMAT THE SD CARD, sends one line once the firmware is up:
+// --- SD format over serial ---------------------------------------------------
+// pages/flash/flash.js sends one line once the firmware is up, if its box was ticked:
 //
 //   MALSD FORMAT          host -> device
 //   MALSD BUSY            device -> host: accepted, formatting now
@@ -163,9 +147,7 @@ void repaint() {
 //   MALSD REFUSED <why>   device -> host: outside the window, or an update is
 //                         writing to the card
 //
-// The window is the consent gesture the cable can carry (SerialFormatAsk). The
-// flasher reaches it by flashing (which reboots the board) or by asking for a
-// replug; either way the operator has just plugged the device in on purpose.
+// The window is the consent: the device has only just been plugged in or flashed.
 SerialFormatAsk serialFormat;
 
 bool pollSerialFormatAsk() {
@@ -178,38 +160,20 @@ bool pollSerialFormatAsk() {
     return asked;
 }
 
-// Push the engine's CFG brightness level to the backlight. Maps the
-// 0-based level to a 0..255 PWM duty via the shared percent helper; the display
-// degrades to on/off when HAS_BACKLIGHT_PWM is 0 (config.h). Cheap enough to poll.
 void applyBrightness() {
     int pct = mal::brightnessPercent(game->settingsRecord().brightness);
-    // While the dim ramp is active, cap to the dim level rather than the stored CFG one.
-    // A cap (not a fixed set) so a user level already below it isn't brightened.
+    // Capped and not set, so a level already below it is not brightened.
     if (panel.state() == PanelState::Dimmed && pct > SCREEN_DIM_PERCENT) pct = SCREEN_DIM_PERCENT;
     const int duty = pct * 255 / 100;
     display.setBacklight(static_cast<uint8_t>(duty < 0 ? 0 : duty > 255 ? 255 : duty));
 }
 
-// Real hardware light sleep for the screen-asleep + radio-quiet window: parks the whole
-// SoC (µA range) instead of skipping loop iterations. Every button pin is armed as a wake
-// source (active-low), plus a timer wakeup in case a GPIO edge is ever missed. The game's
-// timers need no bookkeeping across it: they are anchor-based against real elapsed ms and
-// light sleep keeps the system clock running. Stopping the game clock outright is travel
-// mode's job, and travel mode deep-sleeps instead (travelDeepSleep below).
-//
-// Only reached with the radio fully powered down (Owner::None forces WiFi.mode(WIFI_OFF)
-// on every consumer), so there is no Wi-Fi/light-sleep coexistence concern here.
-
-// When the last light sleep ended. Read by the USB_SETTLE_MS grace window below: it is the
-// only way a cable plugged in DURING a sleep can ever be noticed.
+// 0 until the first. USB_SETTLE_MS counts from it.
 uint32_t lastSleepWakeMs = 0;
 
-// Track the clock so a no-op switch costs nothing; setCpuFrequencyMhz reconfigures the
-// PLL and re-derives every peripheral divider, which is not something to do per loop.
+// Switching reconfigures every clock divider, so it is only done on a change.
 int cpuFreqMhz = CPU_ACTIVE_FREQ_MHZ;
 
-// Throttle while the panel is dark, restore the moment it is not (config.h has why both
-// values stay PLL-sourced). Called every loop, and inert when the two are equal.
 void applyCpuFreq(int mhz) {
     if (mhz == cpuFreqMhz) return;
     cpuFreqMhz = mhz;
@@ -217,13 +181,10 @@ void applyCpuFreq(int mhz) {
     Serial.printf("[cpu] %dMHz\n", mhz);
 }
 
-// maxSleepMs bounds the timer wake. It is normally IDLE_SLEEP_FALLBACK_MS, but a
-// consumer that powers its radio down between bursts (the audit scan) needs the SoC
-// back in time for its next burst, so the caller clamps this to whichever comes
-// first. The GPIO button wake is independent of it; a press wakes instantly.
+// Light sleep: memory and the clock stay up, so the game keeps its place. Any button ends it, or
+// `maxSleepMs`. Only with the radio down, which it would cut off.
 void enterIdleLightSleep(uint32_t maxSleepMs) {
     for (auto& b : buttons) {
-        if (b.pin < 0) continue;
         gpio_wakeup_enable(static_cast<gpio_num_t>(b.pin), GPIO_INTR_LOW_LEVEL);
     }
     esp_sleep_enable_gpio_wakeup();
@@ -231,44 +192,26 @@ void enterIdleLightSleep(uint32_t maxSleepMs) {
     esp_light_sleep_start();
     lastSleepWakeMs = millis();
     for (auto& b : buttons) {
-        if (b.pin < 0) continue;
         gpio_wakeup_disable(static_cast<gpio_num_t>(b.pin));
     }
 }
 
-// --- Travel mode: the deliberate, indefinite pause -------------------------
+// --- Travel mode -------------------------------------------------------------
+// Deep sleep, which comes back through a RESET. That is what stops the game's clocks: it returns
+// through the save (Game::requestTravelSleep).
 //
-// Deep sleep, not the idle light sleep above, and the difference IS the feature.
-// Light sleep parks the SoC with RAM and the system clock alive, so the game keeps
-// its place and keeps counting; deep sleep powers the digital core down to the RTC
-// domain (µA, well under light sleep) and comes back through a RESET. That reset is
-// what freezes the game clock: the engine re-enters through the save, and every
-// clock in it is already reboot-safe (Game::requestTravelSleep spells out how).
-// Nothing needs pausing, because nothing survives to run.
-//
-// The wake source is B+C held together. Button A is GPIO0, the download-mode strap
-// (HARDWARE.md), and a deep-sleep wake re-runs the reset that strap is sampled at:
-// waking on A risks coming up in the ROM downloader instead of the game, which on a
-// device with no cable reads as dead. B and C are ordinary GPIOs and carry the same
-// two-button deliberateness.
-//
-// ext1 on this part wakes on ANY pin in the mask, never on all of them, so the CHORD
-// and its hold are checked in firmware on the way up (travelWakeGate). A wake that
-// isn't the gesture goes straight back down without bringing the panel, the card or
-// the radio up, so a press through a bag costs milliseconds awake, not a woken pet.
+// B and C wake it, held together. A is GPIO0, the download-mode strap, read at that same reset, so
+// waking on it could come up in the ROM downloader and look dead. The chip can only wake on EITHER
+// pin, so travelWakeGate checks for both on the way up.
 constexpr uint64_t kTravelWakeMask =
     (1ULL << PIN_BTN_B) | (1ULL << PIN_BTN_C);
 
-// Park the core until the wake gesture. Does not return.
+// Does not return.
 void travelDeepSleep() {
-    // Clear what the idle light sleep left configured: its fallback TIMER above all,
-    // which would otherwise wake a travelling device every IDLE_SLEEP_FALLBACK_MS and
-    // turn an indefinite pause into a slow one.
+    // The light sleep left its timer armed, which would wake this one every two minutes.
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
 
-    // The wake pins hold their own pull-ups through the sleep. Every pad reverts to
-    // its reset state in deep sleep, and an active-low button on a floating pin is a
-    // wake source that fires on nothing.
+    // Pins lose their pull-ups in deep sleep, and a floating button would wake it by itself.
     for (const uint64_t pin : {static_cast<uint64_t>(PIN_BTN_B),
                                static_cast<uint64_t>(PIN_BTN_C)}) {
         const auto num = static_cast<gpio_num_t>(pin);
@@ -282,10 +225,7 @@ void travelDeepSleep() {
     gpio_deep_sleep_hold_en();
 
 #ifdef PIN_POWER_HOLD
-    // Hold the power latch through the sleep, for the same reason the pull-ups are
-    // held: this pad reverts too, and it is the only thing keeping the battery rail
-    // up (HARDWARE.md). Dropping it turns the sleep into a power-off that only the
-    // PWR button can undo, which is a different, worse feature.
+    // This pin too, and it is all that holds the battery on (HARDWARE.md).
     gpio_hold_en(static_cast<gpio_num_t>(PIN_POWER_HOLD));
     gpio_deep_sleep_hold_en();
 #endif
@@ -294,12 +234,9 @@ void travelDeepSleep() {
     esp_deep_sleep_start();
 }
 
-// Run first thing in setup(), before anything slow or power-hungry is brought up.
-// A cold boot passes straight through; a travel wake has to present the whole
-// gesture here or it never becomes a boot at all.
+// Goes straight back down unless the wake was the gesture, before anything costly comes up.
 void travelWakeGate() {
     if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_EXT1) return;
-    // Hand the wake pads back from the RTC mux so an ordinary digitalRead sees them.
     rtc_gpio_deinit(static_cast<gpio_num_t>(PIN_BTN_B));
     rtc_gpio_deinit(static_cast<gpio_num_t>(PIN_BTN_C));
     pinMode(PIN_BTN_B, INPUT_PULLUP);
@@ -312,17 +249,8 @@ void travelWakeGate() {
     }
 }
 
-// Is a real USB HOST attached right now?
-//
-// HWCDC::isPlugged() watches USB Start-of-Frame packets via a FreeRTOS tick hook,
-// so it means "a host is actively framing us": a computer, not a dumb charger
-// (chargers send no SOF). That distinction is deliberate: charging overnight from
-// a wall plug should still sleep normally; only a dev tether keeps the device up.
-//
-// Two consequences of the tick-hook implementation matter here. It is free to poll
-// (a volatile bool, no bus transaction), so this can run every loop. And it cannot
-// update while the SoC is light-sleeping (the tick hook is not running and the USB
-// link has to re-enumerate on wake), which is what USB_SETTLE_MS exists to cover.
+// A computer, not a charger: it watches for the frames only a host sends. Free to ask, but out of
+// date for a moment after a light sleep (USB_SETTLE_MS).
 bool usbHostAttached() {
 #if USB_KEEPS_AWAKE && ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
     return HWCDC::isPlugged();
@@ -331,23 +259,11 @@ bool usbHostAttached() {
 #endif
 }
 
-// --- OTA rollback: proving a freshly-installed image actually works -----------
-//
-// The bootloader has rollback enabled, so an image installed over the air boots
-// once as PENDING_VERIFY and is only kept if something calls
-// esp_ota_mark_app_valid_cancel_rollback(); reboot while still pending and the
-// bootloader reverts to the slot that was running before. That is the whole
-// recovery story on a device with no second way in: nothing here is signed, and
-// a brick means a USB cable, which the person this update path was built for does
-// not have.
-//
-// The Arduino core would commit inside initArduino(), before setup() runs, which makes the
-// test "did the C runtime start". verifyRollbackLater() below defers the decision so the
-// test can be the one that matters: the device reached the main loop, put a frame on the
-// panel, and stayed up. A build that panics in setup(), wedges the display or crash-loops
-// never commits, and the next power cycle silently restores the old firmware. The window is
-// survivable rather than long: power yanked inside it costs a rollback nobody needed,
-// which is the safe direction.
+// --- Proving a new image ----------------------------------------------------------------
+// An image installed over the air boots once on trial, and the bootloader puts the old one back
+// unless it is committed. That is the only way back for somebody with no cable. The Arduino core
+// would commit before setup(), so verifyRollbackLater puts it off until the device has shown a
+// frame and stayed up.
 Deadline restart;     // a committed update's reboot, once booked
 Deadline otaCommit;   // clear once committed or when nothing is pending
 
@@ -361,7 +277,6 @@ void armOtaCommitIfPending() {
                   static_cast<unsigned>(OTA_PROVE_MS / 1000));
 }
 
-// Called once a frame has been presented, so "healthy" includes the display.
 void commitOtaWhenProven(uint32_t nowMs) {
     if (!otaCommit.isSet() || otaCommit.pending(nowMs)) return;
     otaCommit.clear();
@@ -373,11 +288,10 @@ void commitOtaWhenProven(uint32_t nowMs) {
 
 } // namespace
 
-// Weak-symbol override in the Arduino core: true means "don't decide during
-// initArduino()", handing the commit to commitOtaWhenProven above.
+// The Arduino core asks this before setup(). True leaves the commit to commitOtaWhenProven.
 extern "C" bool verifyRollbackLater() { return true; }
 
-// Phase trace: flushes so the last line before a hang/crash is the culprit.
+// Flushed, so the last line before a crash is where it was.
 #ifdef BRINGUP_PINSCAN
 #  define BOOT_TRACE(...) do { Serial.printf(__VA_ARGS__); Serial.flush(); } while (0)
 #else
@@ -389,18 +303,12 @@ namespace {
 // --- setup()'s steps, in the order it runs them ----------------------------------
 
 void latchPower() {
-    // POWER LATCH FIRST: before anything that can delay boot (Serial, the
-    // bringup 15s serial-wait, display init). On battery this board's rail is
-    // held only by the physical PWR button until firmware asserts BAT_EN; miss
-    // this and the panel flashes then dies the moment PWR is released. Harmless
-    // on USB (VBUS feeds VSYS directly). See PIN_POWER_HOLD in config.h.
+    // Before anything slow: on battery the rail drops when PWR is let go (PIN_POWER_HOLD).
 #ifdef PIN_POWER_HOLD
     pinMode(PIN_POWER_HOLD, OUTPUT);
     digitalWrite(PIN_POWER_HOLD, POWER_HOLD_ACTIVE_HIGH ? HIGH : LOW);
-    // A travel wake arrives with this pad still HELD at the level it was parked on
-    // (travelDeepSleep), which is why the rail survived the sleep. Release the hold
-    // only now that the pad has been driven to the same level again, so the latch
-    // never sees a gap. Both calls are no-ops on any other boot.
+    // Travel mode left the pin held. Let go only now it is driven to the same level, so the latch
+    // never sees a gap.
     gpio_deep_sleep_hold_dis();
     gpio_hold_dis(static_cast<gpio_num_t>(PIN_POWER_HOLD));
 #endif
@@ -409,7 +317,7 @@ void latchPower() {
 void beginSerial() {
     Serial.begin(115200);
 #ifdef BRINGUP_PINSCAN
-    // Wait for the serial host so no boot trace is lost (HWCDC drops pre-attach).
+    // Anything printed before a host attaches is lost.
     uint32_t t = millis();
     while (!Serial && millis() - t < 15000) delay(50);
     delay(200);
@@ -422,33 +330,17 @@ void beginSerial() {
 }
 
 void bootGame() {
-    // NVS-backed save: loaded at boot, so a power-cycle resumes the raised pet.
     static NvsSaveStore store;
     const bool hadSave = !store.load().empty();   // probe NVS before the ctor consumes it
-    static Game g(StartMode::FreshHatch, "paypup", &store, esp_random());   // real first boot -> Hatch
+    static Game g(StartMode::FreshHatch, "paypup", &store, esp_random());
 #ifdef DEV_EGG_TIMER_MS
-    // Fast-forward a freshly laid egg so dev iteration doesn't wait out the real
-    // clock; a resumed save is already past the egg and this is a no-op then.
     if (g.petRecord().inEggPhase() && g.petRecord().bootHatchRemainMs > DEV_EGG_TIMER_MS)
         g.accelerateEggHatch(g.petRecord().bootHatchRemainMs - DEV_EGG_TIMER_MS);
 #endif
     game = &g;
-    // How the engine asks whether there is room to save before it commits to the
-    // attempt. Largest free BLOCK, not total free: the save wants its blob in one
-    // piece, so a fragmented heap refuses it long before it runs out. Wired here and
-    // never again: it is a probe the engine calls, not a reading pushed at it, so it
-    // is always answering about now (SaveSchedule::HeapProbe).
+    // The largest BLOCK and not the total, since a save is written from one piece.
     g.setHeapProbe([]() -> uint32_t { return ESP.getMaxAllocHeap(); });
-    // Persistence confirmation: a reflash wipes RAM but NOT the NVS partition, so
-    // a "loaded NVS" line reporting an edited tag proves the save survived in flash
-    // (independent of any battery-retained RAM). One line, same tier as the banner.
-    // lvl is included because it's the one field known to have gone stale across a
-    // reflash in the field: this line is the fastest way to tell whether NVS itself
-    // already held the wrong value (nothing wrote the level before power was cut) vs.
-    // it was loaded correctly and something downstream cleared it.
-    // Blob-vs-capacity is printed every boot (not just on a write failure) so
-    // headroom is visible well before NOT_ENOUGH_SPACE: the failure mode
-    // that motivated NVS_SAVE_PARTITION_BYTES existing at all.
+    // What the flash held, and how near the save is to filling its partition.
     Serial.printf("[save] %s pet=%s gen=%d lvl=%d tag=%s blob=%u/%uB (%u%%)\n",
                   hadSave ? "loaded NVS" : "empty -> seed",
                   game->pet() ? game->pet()->id : "(egg)", game->petRecord().generation,
@@ -460,10 +352,7 @@ void bootGame() {
                (unsigned long)ESP.getFreeHeap());
 }
 
-// Take up what the card in the slot holds. Three histories: networks met, handshakes
-// credited (over the save's shorter fallback) and operators met. Each joins what is already
-// in RAM, so a card that goes in after boot takes up this session's too. And the web
-// bundle's version, which the install-confirm prompt names as the "now" half.
+// The ledgers join what is already in RAM, so a card put in after boot takes up this session's too.
 void adoptCard() {
     game->airwaves().loadLedgers({"/sdcard/network_ledger.bin", "/sdcard/handshake_ledger.bin",
                                   "/sdcard/peer_ledger.bin"});
@@ -473,22 +362,15 @@ void adoptCard() {
 }
 
 void mountSdCard() {
-    // microSD bring-up (SD_MMC 4-bit SDIO). Optional: a failed mount (no card /
-    // wrong pins) logs and continues: boot stays clean. A successful mount runs
-    // a write/read round-trip so the boot line proves the filesystem is usable,
-    // not merely detected. This is the prerequisite for the Audit .pcap slice.
     if (sdCard.begin()) {
         const bool rt = sdCard.selfTest();
         Serial.printf("[sd] mounted %luMB; round-trip %s\n",
                       (unsigned long)sdCard.sizeMB(), rt ? "OK" : "FAILED");
-        // Feed the CFG "SD" line: present only when the round-trip proves the
-        // filesystem is actually usable (mounted-but-unwritable reads as absent).
+        // A card that mounts but cannot be written counts as absent.
         game->setSdStatus({rt, sdCard.sizeMB()});
         adoptCard();
     } else {
-        // ESP_FAIL with a card seated = the card initialised but its filesystem
-        // isn't FAT-mountable (exFAT / unformatted): reformat FAT32. Any other
-        // code (timeout etc.) points at no card / a hardware issue.
+        // ESP_FAIL with a card in it means it is not FAT32. Anything else, no card or bad wiring.
         Serial.printf("[sd] no card / mount failed: %s (continuing)\n",
                       sdCard.lastError());
         game->setSdStatus({false, 0});   // CFG "SD" -> ABSENT
@@ -497,19 +379,14 @@ void mountSdCard() {
 }
 
 void beginRadio() {
-    // Wire every radio consumer + the arbiter that owns the radio between them.
-    // All stay off until their persisted CFG opt-in is on (authorized use); the
-    // arbiter guarantees they never both power the radio (arbitration).
+    // All off until the player turns one on.
     netSniff.begin(game);
     netCapture.begin(game);
     apServer.begin(game);
     netLink.begin(game);
     netSta.begin(game);
     radio.begin(game, &netSniff, &netCapture, &apServer, &netLink, &netSta);
-    // Tell the engine whether a home network is stored. The credentials themselves
-    // stay device-tier (net_credentials.h): this bool is all the UPDATES screen
-    // needs to tell "no consent" apart from "consented, nowhere to go". Refreshed by
-    // the setup portal the moment it writes one (ap_server.h).
+    // Whether there is one, and never what it is: the password stays out of the engine.
     {
         static NetCredentials creds;
         const bool provisioned = creds.provisioned();
@@ -521,22 +398,13 @@ void beginRadio() {
 
 #if UPDATE_ENABLED
 void reportUpdateSource() {
-    // Where an update check would look, and whether that is a stored override or
-    // the compiled default (update_source.h). Reported at boot because "no source"
-    // is a legitimate state, and one that otherwise only shows up as a check that
-    // quietly does nothing.
+    // Having nowhere to look is allowed, and would otherwise pass for a check that did nothing.
     netUpdate.begin(game);
     {
         static UpdateSource src;
         char manifestUrl[kUpdateUrlCap];
-        // Tell the engine whether a check is even possible. Like setNetProvisioned
-        // this is a bare bool (the URL stays device-tier), and it is what the
-        // UPDATES screen reads to name the missing piece instead of offering a
-        // button that would do nothing.
         const bool known = src.url(manifestUrl, sizeof(manifestUrl));
         if (!known) manifestUrl[0] = '\0';
-        // Carries the address too, not just "is there one": the 'Pedia's user
-        // section shows it in the field that edits it (ap_server.h).
         game->setUpdateManifestUrl(manifestUrl);
         if (known)
             Serial.printf("[upd] manifest %s (%s)\n", manifestUrl,
@@ -544,7 +412,6 @@ void reportUpdateSource() {
         else
             Serial.printf("[upd] no manifest source: checks are unavailable\n");
 
-        // What the check would compare against, one line for both artifacts.
         VersionMarker web;
         readWebBundleVersion(&web);
         Serial.printf("[upd] installed fw=%s(%u) web=%s(%u)\n", kFirmwareVersion,
@@ -560,8 +427,6 @@ void reportUpdateSource() {
 void setup() {
     latchPower();
 
-    // Before Serial, the display, the card or the radio: a wake that isn't the
-    // travel gesture must cost nothing but the milliseconds spent proving it.
     travelWakeGate();
 
     beginSerial();
@@ -584,7 +449,7 @@ void setup() {
     BOOT_TRACE("[boot] phase=5 Framebuffer(%dx%d) ok; free heap=%lu\n",
                kActiveW, kActiveH, (unsigned long)ESP.getFreeHeap());
 
-    // Released after begin() drives it: the pad is held LOW through a travel sleep.
+    // Held LOW through a travel sleep, and let go once begin() drives it.
     sound.begin();
     gpio_hold_dis(static_cast<gpio_num_t>(PIN_AUDIO_PA_CTRL));
     game->setSoundOut(&sound);
@@ -602,8 +467,7 @@ void setup() {
 #endif
     beginBattery();    // prime the charge-status pin (no-op if no battery monitor)
     game->setPowerStatus(readPowerStatus());  // first reading before any repaint
-    // Last, so the trial window starts from a device that finished coming up:
-    // everything above is what an OTA image has to survive to be worth keeping.
+    // Last: all of the above is what a new image has to survive.
     armOtaCommitIfPending();
 }
 
@@ -613,20 +477,8 @@ namespace {
 
 #ifndef BRINGUP_PINSCAN
 void tickScreenPower() {
-    // Idle screen sleep: blank the panel after SCREEN_SLEEP_MS of no input. The engine
-    // keeps ticking; we just stop presenting. Disabled during bring-up.
-    //
-    // Four states hold the panel awake, each by stamping every frame as fresh activity
-    // rather than by a sticky flag, so the normal timeout resumes cleanly the moment the
-    // state ends, with no transition edge to miss:
-    //   auto-explore:   a hands-off run the player is watching.
-    //   the PEDIA QR:   has to stay lit long enough to scan and join the AP.
-    //   a RADIO screen: CREW's network picker and PEERS are read hands-off while they
-    //                    fill in, which takes far longer than SCREEN_SLEEP_MS (their own
-    //                    budget is kRadioScreenDefocusMs). Holding one open is also what
-    //                    ARMS their radio, so a dark screen there is a dead radio.
-    //   a USB host:     the sleeps exist to save battery and a tethered device isn't on
-    //                    battery. Unplugging lets the normal timeout resume.
+    // Held lit while something is watched and not pressed: a hands-off walk, a QR being scanned, a
+    // radio screen filling in (dark, its radio would stop too), and a USB host's session.
     const bool held = game->exploreWalk().active || game->qrScreenActive() ||
                       game->radioScreenOpen() || usbHostAttached();
     if (panel.tick(millis(), held)) {
@@ -637,13 +489,7 @@ void tickScreenPower() {
             applyBrightness();
         }
     }
-    // The clock follows the panel and, while lit, the screen's render load. A dark screen
-    // draws no frames, so the only thing still asking for cycles is whatever radio consumer
-    // keeps the loop out of light sleep, at CPU_IDLE_FREQ_MHZ. A lit screen takes the full
-    // clock only when it is high-frame-rate (combat, the sweeps, the arcade boards); an
-    // idle pet or a menu repaints at the 4fps heartbeat and composes that with cycles to
-    // spare, so it runs at CPU_SCREEN_IDLE_FREQ_MHZ (config.h). Asked here rather than at
-    // the transitions so a wake that never went through display.sleep() still restores it.
+    // Asked every pass and not at each change, so no way of waking can miss it.
     const int targetMhz = panel.dark()           ? CPU_IDLE_FREQ_MHZ
                           : game->highFrameRate() ? CPU_ACTIVE_FREQ_MHZ
                                                   : CPU_SCREEN_IDLE_FREQ_MHZ;
@@ -652,10 +498,6 @@ void tickScreenPower() {
 #endif
 
 void syncBrightness() {
-    // Brightness: re-drive the backlight whenever the CFG level changes.
-    // Only the user changes it (in CFG), so a cheap value-compare suffices: no
-    // one-shot flag needed. Applied even while the screen is "asleep" so waking
-    // restores the right level (wake() also re-pushes duty_).
     static int lastBrightness = -1;
     if (game->settingsRecord().brightness != lastBrightness) {
         lastBrightness = game->settingsRecord().brightness;
@@ -663,17 +505,9 @@ void syncBrightness() {
     }
 }
 
-// True when the card was remounted and the frame should repaint.
+// CFG's SD RECHECK, for a card put in after boot. The capture is stood down first, since
+// unmounting under its open file corrupts it. True when it ran, and the frame should repaint.
 bool serviceSdRecheck() {
-    // Runtime microSD re-check (CFG "SD RECHECK" -> Game::requestSdRecheck). The
-    // card is mounted once in setup(), so one inserted later is invisible until
-    // this remounts it. Any live capture is sealed FIRST:
-    // sealActive() keeps the toggle intent (it re-arms after the normal cooldown),
-    // and a forced arbiter poll powers the capture owner down so its .pcap sink is
-    // flushed + closed before we unmount (unmounting under an open file corrupts
-    // it). Then remount, push a fresh SD reading (which also flashes the idle SD
-    // icon via setSdStatus), and log one [sd] line. Inert on card-less/SPI-SD boards.
-    // An update job can be writing the 'Pedia onto the card, so a recheck waits for it.
     if (game->deviceStatus().sdRecheckRequested() && !game->updateJob().live()) {
         game->airwaves().capture().sealActive(millis());  // no-op unless armed/hot
         radio.poll(millis());                       // release capture -> close sink
@@ -692,17 +526,11 @@ bool serviceSdRecheck() {
     return false;
 }
 
-// True when a format ran and the frame should repaint.
+// FORMAT SD, from CFG or from the flasher over serial. The radio stands down first: the AP reads
+// files off the card and the capture writes one. An update writes to it too and is not stopped, so
+// CFG's format waits for it and the flasher's is refused. True when it ran, and the frame should
+// repaint.
 bool serviceSdFormat() {
-    // FORMAT SD: from CFG -> DEVICE -> FORMAT SD (Game::requestSdFormat) or the
-    // browser flasher over serial (pollSerialFormatAsk). Everything that can hold a
-    // file open on the card stands down first, as for a recheck but wider: the AP
-    // streams 'Pedia files and the capture writes a .pcap, and an erase under either
-    // is a corrupt card. The arbiter re-raises whatever is opted in on its next poll.
-    // An update job is the one writer this does not stop (it is installing the
-    // 'Pedia onto this card), so a format waits for it (CFG) or is refused (serial).
-    // The 'Pedia's version marker went with the card, so the engine is told the
-    // bundle is gone, which is what lets UPDATES offer it straight back.
     bool serialAsk = pollSerialFormatAsk();
     if (serialAsk && !serialFormat.allowed(millis())) {
         Serial.println("MALSD REFUSED window - replug the device and try again");
@@ -726,8 +554,7 @@ bool serviceSdFormat() {
         if (rt) Serial.printf("MALSD OK %luMB\n", (unsigned long)sdCard.sizeMB());
         else Serial.printf("MALSD FAIL %s\n", ok ? "round-trip" : sdCard.lastError());
         Serial.flush();
-        // The flasher repeats its command until it hears BUSY, so copies sent
-        // before this one was answered are still queued: drop them unanswered.
+        // The flasher repeats itself until it hears BUSY, so drop the copies still queued.
         while (Serial.available() > 0) Serial.read();
         if (!panel.dark()) noteActivity();   // the wait it blocked for was not idleness
         return true;
@@ -736,35 +563,18 @@ bool serviceSdFormat() {
 }
 
 void serviceRadioAndUpdates() {
-    // The radio: the arbiter picks the single owner (AP > LINK > CAPTURE > SCAN >
-    // off) from the persisted CFG opt-ins + the low-battery guard, stands the
-    // others down, and services the owner. The audit consumers are
-    // passive/authorized-use (scan/listen only; the capture path records EAPOL
-    // already on the air, no deauth/inject); LINK is the one that TRANSMITS
-    // (its own HELLO beacon, plus unicast duel frames to one operator), behind its
-    // own opt-in. Non-blocking so the ~4fps render loop never stalls.
-    //
-    // Screen-sleep interaction (deliberate): capture KEEPS RUNNING while the panel
-    // is asleep, because arming it and pocketing the device is the intended use. The
-    // headless drain is bounded by the SM arm-window (self-seals a listen session
-    // that never captures), the re-arm cooldown, and this battery guard: those,
-    // not the screen, are the drain safeguards.
+    // A capture goes on while the panel is dark: arming it and pocketing the device is what it is
+    // for. Its own time limits and the battery guard are what stop it draining, not the screen.
     radio.poll(millis());
 
-    // The update job rides whatever association the arbiter just serviced, so it
-    // runs after the poll: it owns no radio of its own, it only waits for one.
+    // After the poll, since an update only waits for the radio it is given.
     netUpdate.service(millis());
 #if UPDATE_ENABLED
-    // A committed firmware image only takes effect on the next boot. Give the
-    // "RESTARTING..." frame time to reach the panel first: the operator should
-    // see why the device went dark, not just watch it vanish mid-install.
+    // Long enough to read RESTARTING before the screen goes.
     if (netUpdate.restartPending() && !restart.isSet()) restart = Deadline::in(millis(), 2000);
     if (restart.isSet() && !restart.pending(millis())) {
-        // The restart is a reset, so land anything still inside the save debounce, up to
-        // the last press: the save partition is what the new image boots onto
-        // (partitions_malwarium.csv). The radio goes down first, because the memory an
-        // update holds is what gets a save turned away. A save turned away all the same is
-        // asked again, a second apart, before the restart goes on without it.
+        // A reset, so save first. The radio goes down before that, because the memory an update
+        // holds is what gets a save turned away. After a few refusals it restarts anyway.
         static int turnedAway = 0;
         radio.standDown(millis());
         if (!game->saveNow() && ++turnedAway < 5) {
@@ -777,9 +587,6 @@ void serviceRadioAndUpdates() {
 }
 
 void samplePowerStatus() {
-    // Nothing here repaints on its own. setPowerStatus smooths the sample in and
-    // dirties the frame only when the drawn value moves, which is what keeps a
-    // free-running sampler off the ~4fps event-driven redraw.
     static BatterySampler sampler(BATTERY_SAMPLE_MS);
     BatteryReaders readers;
     readers.sysInfo = !panel.dark() && game->nav() == Game::Nav::Detail &&
@@ -791,10 +598,7 @@ void samplePowerStatus() {
 
 #if HEAP_TRACE_ENABLED
 void traceHeap() {
-    // A baseline to read the transition figures against: a LEAK shows as a monotonic
-    // decline across repeated cycles, transient pressure as a dip that recovers. The
-    // save field is the guard's own verdict, so a deferred write is visible rather
-    // than being inferred from a save that silently didn't happen (config.h).
+    // A leak falls steadily over repeated cycles, and a passing shortage recovers.
     static uint32_t lastHeap = 0;
     if (millis() - lastHeap >= HEAP_TRACE_MS) {
         lastHeap = millis();
@@ -812,24 +616,13 @@ void traceHeap() {
 #endif
 
 void serviceTravelSleep() {
-    // Travel mode. The request is latched rather than pulsed, so each of the three
-    // preconditions below can simply decline this pass and be asked again next loop.
-    //
-    // The panel is left showing the notice frame for a moment before it goes off: a
-    // device that darkens with no explanation is one the operator will press every
-    // button on, and the wake gesture is the last thing on screen.
+    // The request stays up, so any check below can decline and be asked again next pass.
     if (game->deviceStatus().travelSleepRequested()) {
         static Deadline travelDarken;
-        // An OTA image still on trial has not been committed, and a reset while it is
-        // pending is exactly what the bootloader rolls back. Waiting out the trial
-        // costs the operator seconds; not waiting costs them the version they just
-        // installed, silently.
+        // A reset during a new image's trial would roll it back without a word.
         const bool otaOnTrial = otaCommit.isSet();
-        // The save is the whole reason this is not just a power-off: a deep sleep is
-        // a reset, so anything still inside the autosave debounce would be gone.
-        // saveNow() reports the heap guard declining, and a decline means stay up. Written
-        // when the notice goes up and once more as the panel goes off, never per pass: each
-        // one is a flash write.
+        // Saved when the notice goes up and again as the panel goes off, never every pass: each
+        // is a flash write. A save turned away means stay up.
         const bool waiting = travelDarken.isSet();
         if (waiting && travelDarken.pending(millis())) return;
         if (!otaOnTrial && game->saveNow()) {
@@ -846,8 +639,6 @@ void serviceTravelSleep() {
 
 #ifdef BRINGUP_PINSCAN
 void traceAlive() {
-    // Heartbeat so a serial reader attaching at any time sees the firmware is
-    // alive (the S3 hardware-CDC drops prints emitted before a host connects).
     static uint32_t lastAlive = 0;
     if (millis() - lastAlive >= 2000) {
         lastAlive = millis();
@@ -858,26 +649,8 @@ void traceAlive() {
 #endif
 
 void idleUntilNextPass() {
-    // Poll cadence. With the screen asleep AND the radio unowned, nothing external can
-    // touch game state and a button press is the only thing worth watching for, so the SoC
-    // light-sleeps rather than spinning the loop. Any other state keeps the responsive
-    // cadence, and bring-up pin scanning wants continuous polling instead.
-    //
-    // "Unowned" includes the gaps between audit-scan sweeps: the scan powers its radio
-    // down between sweeps (net_sniff.h), so that quiet stretch is a genuine no-owner window
-    // the SoC can sleep through, the main win over holding the radio hot for the whole
-    // ~30s interval. The timer wake is clamped to the scan's next-sweep time
-    // (radio.msUntilRadioWake) so the rescan cadence survives the power-down.
-    //
-    // A USB host blocks the light sleep outright: it gates the clocks the USB-Serial-JTAG
-    // link runs on, so sleeping mid-session drops the device out of a serial monitor.
-    //
-    // The settle window is what makes a cable plugged in DURING a sleep detectable at all.
-    // There is no USB wake source on this SDK, so the fallback timer wake is the only
-    // chance to notice, and at that instant usbHostAttached() is still stale (the tick
-    // hook that maintains it having been stopped while the link re-enumerates). Staying up
-    // briefly after every wake gives that a chance to land, at ~0.3% duty against a
-    // 2-minute fallback.
+    // Just after a sleep the USB check is out of date, and only the timer ever wakes it to look, so
+    // stay up a moment for the link to come back.
     const bool usbSettling = USB_KEEPS_AWAKE && lastSleepWakeMs != 0 &&
                              millis() - lastSleepWakeMs < USB_SETTLE_MS;
     IdleReadings idle;
@@ -892,9 +665,6 @@ void idleUntilNextPass() {
 #ifdef BRINGUP_PINSCAN
     delay(5);
 #else
-    // Wake for whichever comes first: the next scan sweep (so a radio powered down between
-    // sweeps still rescans on cadence), the next RESPONSIVE listen, a booked restart or
-    // commit, or the USB-detect fallback.
     const uint32_t sleepMs = idleSleepMs(idle, IDLE_SLEEP_FALLBACK_MS);
     if (sleepMs > 0) {
         enterIdleLightSleep(sleepMs);
@@ -913,10 +683,6 @@ void loop() {
     pollPinScan();
 #endif
     if (wasAsleep && !panel.dark()) dirty = true;  // just woke -> repaint fresh state
-
-    // There is no dev A+B "reset to Decryption Hatch" chord here: it is too easy to
-    // mis-press. The dev reset is CFG's "RESET TO HATCH" row (DEV_CFG_RESET_ROW,
-    // dev_config.h), present only in a -DMALWARIUM_DEV build.
 
 #ifndef BRINGUP_PINSCAN
     tickScreenPower();
@@ -942,7 +708,6 @@ void loop() {
 #ifdef BRINGUP_PINSCAN
     traceAlive();
 #endif
-    // A frame has been on the panel by now, so this is the full health test.
     commitOtaWhenProven(millis());
     idleUntilNextPass();
 }

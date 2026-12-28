@@ -34,7 +34,7 @@ Two board behaviours bite during bring-up and are worth knowing before you read 
 
 ## Porting
 
-All board-specific values live in `include/config.h`, which carries pre-filled blocks per board;
+All board-specific values live in `include/config.h`, a block for each board;
 the engine and web layer stay board-agnostic. Porting = editing that one file. `tools/pin_finder.ino`
 discovers which GPIO an unlabelled button is wired to on a new board, and `main.cpp`'s
 `BRINGUP_PINSCAN` build flag runs the same scan in-firmware.
