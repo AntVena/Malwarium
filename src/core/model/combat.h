@@ -284,7 +284,6 @@ private:
     // swing in it: a defend, an item, a crew Exploit, a bill or a rot that came due.
     enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike };
     void setLast(const char* name, int dmg, Side side, TurnKind kind);
-    void resetTurnState();
     void settleOpening();
     void checkOutcome();
 

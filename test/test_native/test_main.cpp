@@ -980,6 +980,12 @@ int g_failures = 0;
     RUN(test_turns_are_dealt_by_live_speed) \
     RUN(test_a_tempo_refund_is_never_a_free_turn) \
     RUN(test_auto_exploit_watches_its_own_health) \
+    RUN(test_a_stun_is_clamped_and_mirrored_once) \
+    RUN(test_a_crew_exploit_arms_one_counter) \
+    RUN(test_a_picked_row_is_the_only_one_that_happens) \
+    RUN(test_the_middle_copies_a_stacked_attack) \
+    RUN(test_a_combat_begun_again_keeps_nothing) \
+    RUN(test_the_bell_settles_the_speed_rivalry) \
     RUN(test_wire_set_holds_what_it_has_room_for) \
     RUN(test_wire_set_saves_whole_bytes) \
     RUN(test_achievement_progress_reads_its_own_tally) \

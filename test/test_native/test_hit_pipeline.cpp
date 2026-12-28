@@ -143,6 +143,12 @@ void test_a_replica_takes_the_hit_for_what_it_has() {
             const WormReplica* const left = swarm.enemy().wormReplicas;
             CHECK(left[0].health == 40 && left[1].health == 40);
             CHECK(left[0].maxHealth != left[1].maxHealth);
+            Combat after = swarm;                     // told once, on the turn it happened
+            CHECK(after.lastWormKill().happened);
+            while (after.enemy().wormReplicaCount > 0) after.step();
+            CHECK(after.lastWormKill().happened);
+            after.step();
+            CHECK(!after.lastWormKill().happened);
         }
     }
     CHECK(soaked > 0 && shot > 0);

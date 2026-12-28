@@ -15,10 +15,8 @@ namespace mal {
 
 namespace {
 
-// The buffer's geometry, in ACTIVE pixels. Engine fills at x1 rather than the usual
-// x1.75 upscale, the way the Clutch panel is drawn: nothing here is art, and a 12px cell
-// keeps the worm, the wall and the byte all on whole pixels. 16x11 cells is 192x132,
-// which centres with room above for the title and below for the two text rows.
+// In ACTIVE pixels, drawn at x1: a 12px cell keeps the worm, the wall and the byte on whole
+// pixels.
 constexpr int kCell = 12;
 constexpr int kBoardW = kIsolationCols * kCell;
 constexpr int kBoardH = kIsolationRows * kCell;
@@ -26,8 +24,7 @@ constexpr int kBoardX = (kActiveW - kBoardW) / 2;
 constexpr int kBoardY = 46;
 constexpr int kWall = 2;          // the buffer wall, drawn just outside the play area
 
-// Rows shared with the Clutch Pick, so the two hatch minigames sit their text in the
-// same places (title, verdict, effect, UI_HINT_BAND).
+// Where the Clutch Pick, the other hatch minigame, puts its text.
 constexpr int kTitleY = 14;
 constexpr int kVerdictY = 30;
 constexpr int kEffectY = 186;
@@ -55,16 +52,11 @@ void IsolationScreen::onButton(IsolationHost& host, const ButtonEvent& ev) {
     if (host.onGameBriefInput(ev)) return;
     Isolation& run = host.liveIsolation();
     if (!run.running()) {
-        // Parked on the result. B banks and leaves. C is disabled, as on every
-        // hatch screen, because there is no pet to go back to.
+        // C is disabled, as on every hatch screen: there is no pet to go back to.
         if (ev.button == Button::B) host.finishIsolation();
         return;
     }
-    // A and C steer (the outer buttons, so left maps to left), and the hint band says so
-    // because it departs from the standard A/B/C contract. B is inert while the run is
-    // live: a run ends by crashing or by finishing, and quitting out of one would be a
-    // third way with nothing to say about it. B comes back as CONTINUE on the verdict
-    // above.
+    // The outer buttons steer, so left is left. A run ends by crashing or finishing, and not by B.
     if (ev.button == Button::A) run.turnLeft();
     else if (ev.button == Button::C) run.turnRight();
 }
@@ -76,66 +68,39 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
     const Isolation& run = host.isolation();
     fb.clear(palColor(Pal::PAPER));
 
-    const char* title = "ISOLATION PROTOCOL";
-    drawTextCentered(fb, kTitleY, title, palColor(Pal::INK));
+    drawTextCentered(fb, kTitleY, "ISOLATION PROTOCOL", palColor(Pal::INK));
 
-    // The buffer wall, drawn as a frame OUTSIDE the play area so a cell touching it is
-    // still a whole cell: the wall is lethal, so its edge has to be exact.
+    // The wall is lethal, so it is drawn outside the play area: a cell against it is whole.
     const Rgb565 ink = palColor(Pal::INK);
-    fb.fillRect(kBoardX - kWall, kBoardY - kWall, kBoardW + 2 * kWall, kWall, ink);
-    fb.fillRect(kBoardX - kWall, kBoardY + kBoardH, kBoardW + 2 * kWall, kWall, ink);
-    fb.fillRect(kBoardX - kWall, kBoardY, kWall, kBoardH, ink);
-    fb.fillRect(kBoardX + kBoardW, kBoardY, kWall, kBoardH, ink);
+    strokeRect(fb, {kBoardX - kWall, kBoardY - kWall, kBoardW + 2 * kWall, kBoardH + 2 * kWall},
+               kWall, ink);
 
-    // The loose byte: a HOLLOW square, against the worm's solid ones. Solid against
-    // hollow holds at any brightness, which matters most for the byte, the player's
-    // target.
-    if (run.running()) {
-        const int bx = cellX(run.dot()) + 2, by = cellY(run.dot()) + 2;
-        fb.fillRect(bx, by, 8, 2, ink);
-        fb.fillRect(bx, by + 6, 8, 2, ink);
-        fb.fillRect(bx, by, 2, 8, ink);
-        fb.fillRect(bx + 6, by, 2, 8, ink);
-    }
+    // The loose byte is HOLLOW against the worm's solid, which holds at any brightness.
+    if (run.running())
+        strokeRect(fb, {cellX(run.dot()) + 2, cellY(run.dot()) + 2, 8, 8}, 2, ink);
 
-    // The worm, tail first so the head lands on top of its own neck. Body cells are
-    // inset by a pixel, which leaves the seam between two segments visible and makes the
-    // coil countable; the HEAD fills its cell edge to edge. The size difference
-    // identifies the head in grayscale; the ACCENT only repeats it, as this screen's
-    // focus colour.
+    // Tail first, so the head lands on its own neck. A body cell is inset, which leaves the seams
+    // to count by, and the head fills its cell, which tells it apart in grayscale.
     for (int i = run.length() - 1; i > 0; --i)
         fb.fillRect(cellX(run.segment(i)) + 1, cellY(run.segment(i)) + 1,
                     kCell - 2, kCell - 2, ink);
     fb.fillRect(cellX(run.head()), cellY(run.head()), kCell, kCell,
                 palColor(Pal::ACCENT));
 
-    if (!run.running()) {
-        const bool clean = run.clean();
-        const char* verdict = clean ? "BUFFER CLEAN" : "COLLISION - RUN ENDED";
-        drawTextCentered(fb, kVerdictY, verdict, ink);
+    if (!run.running())
+        drawTextCentered(fb, kVerdictY, run.clean() ? "BUFFER CLEAN" : "COLLISION - RUN ENDED",
+                         ink);
 
-        char effect[32];
-        isolationWorth(effect, sizeof(effect), run, host.inArcadeRun());
-        drawTextCentered(fb, kEffectY, effect,
-                         run.dots() > 0 ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
+    // In minutes off the incubation clock, which is what the run is paid in.
+    char worth[32];
+    isolationWorth(worth, sizeof(worth), run, host.inArcadeRun());
+    drawTextCentered(fb, kEffectY, worth,
+                     palColor(run.running()     ? Pal::INK
+                              : run.dots() > 0 ? Pal::ACCENT
+                                               : Pal::INK_DIM));
 
-        const char* hint = "B CONTINUE";
-        drawButtonHintCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
-        return;
-    }
-
-    // What the run is worth so far, and what is left to make it clean. Both in the same
-    // unit the prize is paid in, so the player is reading the incubation clock rather
-    // than a score they'd have to convert.
-    char status[32];
-    isolationWorth(status, sizeof(status), run, host.inArcadeRun());
-    drawTextCentered(fb, kEffectY, status, ink);
-
-    // UI_HINT_BAND. A and C steer here instead of stepping and cancelling, so the band
-    // names the turn each one makes and sits them the way the buttons do: A on the
-    // left of the device turns left, C on the right turns right.
-    const char* hint = "A LEFT   C RIGHT";
-    drawButtonHintCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
+    drawButtonHintCentered(fb, kHintY, run.running() ? "A LEFT   C RIGHT" : "B CONTINUE",
+                           palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal

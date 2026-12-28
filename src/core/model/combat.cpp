@@ -21,6 +21,7 @@ uint32_t Combat::rng() {
 bool Combat::rolls(int pct) { return pct > 0 && rollsPct(rng_, pct); }
 
 void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms& terms) {
+    *this = Combat{};   // nothing of the last fight
     player_ = player;
     enemy_ = enemy;
     player_.health = player_.maxHealth;
@@ -28,9 +29,7 @@ void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms&
         player_.health = std::max(1, std::min(terms.carryHealth, player_.maxHealth));
     enemy_.health = enemy_.maxHealth;
     stakes_ = terms.stakes;
-    outcome_ = Outcome::Ongoing;
     rng_ = terms.seed ? terms.seed : 1u;
-    resetTurnState();
     exploitsLeft_ = terms.exploitUses;
     exploitsTotal_ = exploitsLeft_;
     settleOpening();
@@ -42,24 +41,6 @@ void Combat::callBeforeFirstBlow(Outcome outcome) {
     if (outcome != Outcome::Win) player_.health = 0;
     if (outcome != Outcome::Lose) enemy_.health = 0;
     outcome_ = outcome;
-}
-
-void Combat::resetTurnState() {
-    plGauge_ = 0;
-    enGauge_ = 0;
-    firstHitLanded_ = false;
-    streakCount_ = 0;
-    streakIsPlayer_ = true;
-    picker_.close();
-    forcedMoveIdx_ = -1;
-    committedItemId_ = nullptr;
-    lastMoveName_ = "";
-    lastDamage_ = 0;
-    lastByPlayer_ = false;
-    lastKind_ = TurnKind::Plain;
-    strikeCount_ = 0;
-    lastWormKill_ = {};
-    lastSeizure_ = {};
 }
 
 // What both fighters settle at the opening bell. Each step runs for the player first, since the
@@ -212,7 +193,7 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     }
 
     // Health T2: a share of its own max Health rides every hit. A pure rider is not one.
-    if (actor.ownHealthDamagePct > 0 && mv->power > 0)
+    if (mv->power > 0)
         dmg += actor.maxHealth * actor.ownHealthDamagePct / 100;
     const int baseDmg = dmg;   // before mitigation
     int wallAbsorbed = 0;
@@ -237,7 +218,6 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
 
 // A turn spent bracing turns the held ransom into Power, without spending it.
 void Combat::workUp(Combatant& actor) {
-    if (actor.ransomPool <= 0) return;
     actor.powerMultPct +=
         actor.ransomPool * kRansomBracePowerPctByStage[stageIndex(actor.stage)] / 100;
 }
@@ -278,9 +258,8 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv,
     if (swing.dealt <= 0) return;
     if (hasLinePassive(actor.linePassives, LinePassive::Lure) && !statsFloored(target))
         siphonPower(actor, target, kPhishLureSiphonPctByStage[stageIndex(actor.stage)]);
-    if (actor.ransomPool > 0)
-        actor.defense +=
-            actor.ransomPool * kRansomStrikeDefensePctByStage[stageIndex(actor.stage)] / 100;
+    actor.defense +=
+        actor.ransomPool * kRansomStrikeDefensePctByStage[stageIndex(actor.stage)] / 100;
     applyStealTrack(actor, target, mv, swing.reachedHealth);
     applyCrewOnHit(actor, swing.dealt);
     stackLockoutPower(actor, target, mv);
@@ -311,7 +290,7 @@ int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
     if (healthPct(actor) <= actor.mods.mag(ModEffect::LowHealthPowerPct))
         mult += actor.mods.mag2(ModEffect::LowHealthPowerPct);
     int dmg = mv.power * mult / 100;
-    if (mv.ransomCashPct > 0) dmg += actor.ransomPool * mv.ransomCashPct / 100;
+    dmg += actor.ransomPool * mv.ransomCashPct / 100;
     // Steal-attacks hit for little, so the bank is what makes a long frenzy dangerous.
     if (mv.stealPowerPct > 0) dmg += actor.phishComboBonus;
     // A seized move swings the wall that took it, by the cut that wall would have made.
@@ -400,7 +379,7 @@ int springCanary(Combatant& target, int dmg) {
 int spendBrace(const Combatant& actor, Combatant& target, const Pierce& pierce, int dmg) {
     int brace = pierce.through(target.guard);
     // Power T3. After the pierces, which Defence can resist and this it cannot.
-    if (actor.guardSmashPct > 0) brace = brace * (100 - actor.guardSmashPct) / 100;
+    brace = brace * (100 - actor.guardSmashPct) / 100;
     // Defence T2: some of what the hit did not use stays up.
     target.guard = std::max(0, brace - dmg) * target.braceRetainPct / 100;
     return std::max(0, dmg - brace);
@@ -432,20 +411,16 @@ int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int
 int Combat::capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveIdx) {
     // Prowlware: the first to land is multiplied by how its move ranks in the kit.
     if (dmg > 0 && actor.mods.spend(ModEffect::FirstStrikeRankMult)) {
-        const int rank = attackPowerRank(actor.moves, moveIdx);
-        if (rank > 1) dmg *= rank;
+        dmg *= std::max(1, attackPowerRank(actor.moves, moveIdx));
     }
     // ECC Memory: a ceiling on any one hit.
     const int hitCap = target.mods.mag(ModEffect::MaxHitCapPct);
     if (hitCap > 0 && dmg > hitCap) dmg = hitCap;
     // Load Balancer: part of a big hit waits for the victim's next turn (payTurnStartDebts).
-    if (ModState* lb = target.mods.find(ModEffect::LoadBalance);
-        lb && lb->mag > 0 && dmg >= lb->mag && lb->mag2 > 0) {
+    if (ModState* lb = target.mods.find(ModEffect::LoadBalance); lb && dmg >= lb->mag) {
         const int deferred = dmg * lb->mag2 / 100;
-        if (deferred > 0) {
-            lb->pending += deferred;
-            dmg -= deferred;
-        }
+        lb->pending += deferred;
+        dmg -= deferred;
     }
     return dmg;
 }
@@ -471,11 +446,8 @@ int Combat::soakShieldPool(Combatant& actor, Combatant& target, int dmg) {
 
 // Deadman Switch (mod), once a fight. If both go down it is a Win (checkOutcome).
 void Combat::applyDeathBlast(Combatant& actor, Combatant& target) {
-    if (ModState* dead = target.mods.find(ModEffect::DeathBlast);
-        target.health <= 0 && dead && dead->mag > 0 && dead->pending > 0) {
-        actor.health -= dead->mag;
-        --dead->pending;
-    }
+    if (target.health <= 0 && target.mods.spend(ModEffect::DeathBlast))
+        actor.health -= target.mods.mag(ModEffect::DeathBlast);
 }
 
 void Combat::applyCrewOnHit(Combatant& actor, int dmg) {
@@ -523,7 +495,7 @@ void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
                          int moveIdx, Side side) {
     brace(actor, target, mv);
     workUp(actor);
-    if (mv.ransomCashPct > 0) target.health -= actor.ransomPool * mv.ransomCashPct / 100;
+    target.health -= actor.ransomPool * mv.ransomCashPct / 100;
     if (mv.stackDefensePct > 0) raiseCipherWall(actor, target, mv, moveIdx);
     if (mv.trapArm > 0) layTrojanTrap(actor, mv);
     setLast(mv.displayName, 0, side, TurnKind::Plain);
@@ -576,11 +548,7 @@ void Combat::layTrojanTrap(Combatant& actor, const MoveDef& mv) {
 // What the target deals back for being hit. `dmg` is what landed and `wallAbsorbed` what its wall
 // ate, and it is paid for each.
 void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int wallAbsorbed) {
-    // Defence T3 (backscatter).
-    if (wallAbsorbed > 0 && target.backscatterPct > 0) {
-        const int back = wallAbsorbed * target.backscatterPct / 100;
-        if (back > 0) actor.health -= back;
-    }
+    actor.health -= wallAbsorbed * target.backscatterPct / 100;   // Defence T3
     if (dmg <= 0) return;
     actor.health -= std::max(0, target.mods.mag(ModEffect::Thorns));   // Honeytoken
     // Tripwire: the same, while critically low, on top of any Honeytoken.
@@ -594,16 +562,12 @@ void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int 
 int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg) {
     if (baseDmg <= 0 || target.trojanTrapCount <= 0) return dmg;
     const MoveDef* trap = target.trojanTraps[--target.trojanTrapCount];
-    target.trojanTraps[target.trojanTrapCount] = nullptr;
-    if (trap->trapEvasionPct > 0) dmg = dmg * (100 - trap->trapEvasionPct) / 100;
-    if (dmg < 0) dmg = 0;
-    const int mitigated = baseDmg - dmg;
-    if (trap->trapReboundPct > 0 && mitigated > 0) {
-        const int rebound = mitigated * trap->trapReboundPct / 100;
-        actor.health -= std::max(0, defendedDamage(rebound, actor.defense));
-    }
+    dmg = dmg * (100 - trap->trapEvasionPct) / 100;
+    // Prowlware can leave more than it began with, which nothing mitigated.
+    const int rebound = std::max(0, baseDmg - dmg) * trap->trapReboundPct / 100;
+    actor.health -= defendedDamage(rebound, actor.defense);
     // The one thing that takes a rating below zero, so no wall can out-invest it (tunables.h).
-    if (trap->trapArmorRot > 0 && !statsFloored(actor))
+    if (!statsFloored(actor))
         actor.defense -= trap->trapArmorRot;
     return dmg;
 }
@@ -623,7 +587,7 @@ int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
         target.ransomTurnsLeft = kRansomHoldTurns;
         target.ransomArmed = false;
     }
-    if (target.ransomSeizure.armed && mv.kind == MoveDef::Kind::Attack && !moveIsWildcard(mv)) {
+    if (target.ransomSeizure.armed && !moveIsWildcard(mv)) {
         RansomSeizure& seize = target.ransomSeizure;
         const int slot = seize.slot;
         if (slot >= 0 && slot < static_cast<int>(target.moves.size())) {
@@ -648,16 +612,15 @@ int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
 void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv,
                              bool reachedHealth) {
     const bool floored = statsFloored(target);
-    const bool powerSiphoned =
-        mv.stealPowerPct > 0 && !floored && siphonPower(actor, target, mv.stealPowerPct);
-    if (mv.stealDefensePct > 0 && !floored) siphonDefense(actor, target, mv.stealDefensePct);
+    const bool powerSiphoned = !floored && siphonPower(actor, target, mv.stealPowerPct);
+    if (!floored) siphonDefense(actor, target, mv.stealDefensePct);
     if (actor.shieldHp > 0) {
         const BubbleSteals steals = rollBubbleSteals(actor, mv);
-        if (steals.speedPct > 0 && !floored) siphonSpeed(actor, target, steals.speedPct);
+        if (!floored) siphonSpeed(actor, target, steals.speedPct);
         // Or it would drain through the target's own bubble.
-        if (steals.healthPct > 0 && reachedHealth) drainHealth(actor, target, steals.healthPct);
+        if (reachedHealth) drainHealth(actor, target, steals.healthPct);
     }
-    if (mv.stealMaxHpPct > 0 && !floored) siphonMaxHealth(actor, target, mv.stealMaxHpPct);
+    if (!floored) siphonMaxHealth(actor, target, mv.stealMaxHpPct);
     // Feeding frenzy: a sliver of the bubble as healing, for a Power siphon from inside it.
     if (powerSiphoned && actor.shieldHp > 0)
         actor.heal(std::max(1, actor.shieldHp * kFrenzyHealPermille / 1000));
@@ -691,14 +654,12 @@ void Combat::siphonDefense(Combatant& actor, Combatant& target, int pct) {
 void Combat::siphonSpeed(Combatant& actor, Combatant& target, int pct) {
     const float stolen = siphonable(target.speed, target.speed * pct / 100.0f,
                                     static_cast<float>(kStealSpeedFloor));
-    if (stolen <= 0.0f) return;
     actor.speed += stolen;
     target.speed -= stolen;
 }
 
 void Combat::drainHealth(Combatant& actor, Combatant& target, int pct) {
-    const int stolen = target.health * pct / 100;
-    if (stolen <= 0) return;
+    const int stolen = std::max(0, target.health) * pct / 100;   // the hit may have killed it
     target.health -= stolen;
     actor.heal(stolen);
 }
@@ -706,7 +667,7 @@ void Combat::drainHealth(Combatant& actor, Combatant& target, int pct) {
 // The Health inside the ceiling crosses with it, or the thief gains room it cannot fill.
 void Combat::siphonMaxHealth(Combatant& actor, Combatant& target, int pct) {
     const int stolen = target.maxHealth * pct / 100;
-    if (stolen <= 0 || target.maxHealth - stolen < 1) return;
+    if (stolen >= target.maxHealth) return;
     target.maxHealth -= stolen;
     target.health = std::min(target.health, target.maxHealth);
     actor.maxHealth += stolen;
@@ -794,14 +755,11 @@ bool Combat::payTurnStartDebts(Combatant& actor, Side side) {
 
 void Combat::healAtTurnStart(Combatant& actor) {
     // After the debts, so healing recovers from the fight and never from the tick that kills.
-    if (const int regen = actor.mods.mag(ModEffect::RegenPerTurn); regen > 0) {
-        actor.heal(regen);
-    }
+    actor.heal(actor.mods.mag(ModEffect::RegenPerTurn));
 
     // Health T3. Of base Health: a heal that grew with the Health it bought ran away.
     if (actor.scrubPct > 0) {
-        const int heal = healthBody(actor) * actor.scrubPct / 100;
-        actor.heal(heal > 0 ? heal : 1);
+        actor.heal(std::max(1, healthBody(actor) * actor.scrubPct / 100));
     }
 }
 

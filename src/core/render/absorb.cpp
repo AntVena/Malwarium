@@ -1,5 +1,8 @@
 #include "core/render/absorb.h"
 
+#include <algorithm>
+#include <cstdlib>
+
 #include "core/render/canvas.h"
 #include "core/render/dissolve.h"
 #include "core/render/framebuffer.h"
@@ -9,33 +12,24 @@ namespace mal {
 
 namespace {
 
-// How much of a block's departure time comes from where it sits versus the scatter.
-// The positional share is what makes the glyph erode from the edge nearest the pet
-// rather than evaporating all over at once; the scatter is what stops that edge from
-// being a ruled line marching across.
+// Of a block's departure time, how much is where it sits and how much is scatter: enough of the
+// first that the glyph erodes from the pet's side, enough of the second that the edge is ragged.
 constexpr int kGradientShare = 3;   // of 4
 
-// Departure times are packed into the first part of the sweep so that even the last
-// block to leave still has most of a flight ahead of it. Without the headroom a
-// late-departing block would teleport, and at ~4fps a teleport is the whole flight.
+// The sweep's first part holds every departure, or the last blocks to go would teleport.
 constexpr int kDepartSpan = 176;    // of 255
 
-// Blocks fan out before they converge: the swell peaks mid-flight and closes to
-// nothing on arrival, so the stream reads as a spray being inhaled rather than as
-// pixels sliding down a wire.
+// How far the stream swells sideways, mid-flight.
 constexpr int kFanPx = 16;
 
-// The tail of the flight, where a block drops to a single pixel and fades: the last
-// thing seen of it is a fleck, not a square winking out at full size.
+// Where in its flight a block drops to a single pixel and fades.
 constexpr uint8_t kTailFrom = 200;
 constexpr uint8_t kTailAlpha = 60;
 
-// A block about to go shivers in place for the beat before it leaves. It is the only
-// warning the effect gives that the glyph is coming apart.
+// A block about to go shivers for this much of the sweep first.
 constexpr uint8_t kShiverLead = 28;
 
-// The pet's swallow: nothing while the glyph is only crumbling, building as the stream
-// closes on it, then decaying once it has landed.
+// The pet's swallow, which builds as the stream closes on it and decays once it has landed.
 constexpr uint8_t kFlashFrom = 150;
 constexpr uint8_t kFlashPeak = 105;
 constexpr int kGlowBeats = 2;
@@ -43,93 +37,80 @@ constexpr int kGlowBeats = 2;
 // The gap the waiting glyph keeps from the creature's drawn edge.
 constexpr int kGlyphGap = 10;
 
-// Ease-out: a block leaves fast and settles into the pet, which reads as being pulled
-// in rather than thrown.
 int easeOut(int q) { return 255 - (255 - q) * (255 - q) / 255; }
+
+// Which way the mouth is from the middle of a cell, to order its blocks by.
+struct Pull {
+    int cellW, cellH, x, y;
+    // How far a block is from the mouth's side, 0 nearest..255.
+    int distance(int px, int py) const {
+        const int span = cellW / 2 * std::abs(x) + cellH / 2 * std::abs(y);
+        if (span <= 0) return 128;
+        const int along = (px - cellW / 2) * x + (py - cellH / 2) * y;
+        return std::clamp((span - along) * 255 / (2 * span), 0, 255);
+    }
+};
+
+// One block of the glyph where it rests, and the scatter its departure, shiver and fan are cut
+// from.
+struct Block {
+    Rect rest;
+    Rgb565 color;
+    uint32_t scatter;
+    // -1..1, off the two bits at `at`.
+    int jitter(int at) const {
+        const auto bit = [&](int i) { return static_cast<int>((scatter >> i) & 1u); };
+        return bit(at) - bit(at + 1);
+    }
+    // -16..15, off the five bits at `at`.
+    int spread(int at) const { return static_cast<int>((scatter >> at) & 31u) - 16; }
+};
+
+// A block `q` of 255 of the way from its rest to the mouth.
+void drawFlight(Framebuffer& fb, const Block& b, const AbsorbStream& stream, int q) {
+    const int e = easeOut(q);
+    const int fan = (q * (255 - q)) / 255;     // 0 at both ends
+    const int x = b.rest.x + (stream.toX - b.rest.x) * e / 255 +
+                  b.spread(12) * fan * kFanPx / (64 * 16);
+    const int y = b.rest.y + (stream.toY - b.rest.y) * e / 255 +
+                  b.spread(17) * fan * kFanPx / (64 * 16);
+    if (q <= kTailFrom) {
+        fb.fillRect(x, y, b.rest.w, b.rest.h, b.color);
+        return;
+    }
+    const int faded = (q - kTailFrom) * (255 - kTailAlpha) / (255 - kTailFrom);
+    fb.blendRect(x, y, 1, 1, b.color, static_cast<uint8_t>(255 - faded));
+}
 
 }  // namespace
 
 void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& stream) {
     if (!at.drawable()) return;
     const SpriteData& s = at.s;
-    const int cellW = s.frameW, cellH = s.h;
-    const uint8_t progress = stream.progress, bite = stream.bite;
+    const Pull pull{s.frameW, s.h, stream.toX - (at.x + at.w() / 2),
+                    stream.toY - (at.y + at.h() / 2)};
+    for (int py = 0; py < s.h; ++py) {
+        for (int px = 0; px < s.frameW; ++px) {
+            const int sx = spriteSrcX(s, at.frame, px, at.mirror), sy = at.row * s.h + py;
+            if (spriteAlphaAt(s, sx, sy) < kSpriteSolid) continue;
+            const Block b{at.block(px, py), spriteTintedColorAt(s, sx, sy, stream.tint),
+                          dissolveHash(px, py)};
 
-    // The pull direction, as the raw vector from the glyph's centre to the mouth. It
-    // only ever orders the departures, so it needs no normalising: the projection is
-    // scaled by its own span below.
-    const int glyphCx = at.x + at.w() / 2;
-    const int glyphCy = at.y + at.h() / 2;
-    const int pullX = stream.toX - glyphCx;
-    const int pullY = stream.toY - glyphCy;
-    const int span = cellW / 2 * (pullX < 0 ? -pullX : pullX) +
-                     cellH / 2 * (pullY < 0 ? -pullY : pullY);
-
-    for (int py = 0; py < cellH; ++py) {
-        for (int px = 0; px < cellW; ++px) {
-            const int sx = spriteSrcX(s, at.frame, px, at.mirror);
-            if (spriteAlphaAt(s, sx, at.row * cellH + py) < kSpriteSolid) continue;
-
-            // Each per-block quantity below is a slice of this one scatter, so a block
-            // keeps its own departure time, fan and shiver for the whole sweep.
-            const uint32_t h = dissolveHash(px, py);
-            const Rgb565 col = spriteTintedColorAt(s, sx, at.row * cellH + py, stream.tint);
-
-            // Departure time: how far down the pull this block sits, blended with its
-            // own scatter, then compressed into kDepartSpan.
-            int grad = 128;
-            if (span > 0) {
-                const int proj = (px - cellW / 2) * pullX + (py - cellH / 2) * pullY;
-                grad = (span - proj) * 255 / (2 * span);   // 0 = nearest the mouth
-                if (grad < 0) grad = 0;
-                if (grad > 255) grad = 255;
-            }
-            // The block's RANK in the queue to leave: its place along the pull blended
-            // with its own scatter. `bite` cuts that queue: a block ranked past it is
-            // simply not part of this mouthful and never moves.
-            const int scatter = static_cast<int>(h & 0xFFu);
-            const int rank = (grad * kGradientShare + scatter) / (kGradientShare + 1);
+            // Its place in the queue to leave. One past the bite is not in this mouthful, and
+            // holds perfectly still, which is what makes a declined glyph read as declined.
+            const int rank = (pull.distance(px, py) * kGradientShare +
+                              static_cast<int>(b.scatter & 0xFFu)) / (kGradientShare + 1);
             const int depart = rank * kDepartSpan / 255;
-
-            // Where the block sits if it had never moved.
-            const auto [restX, restY, blockW, blockH] = at.block(px, py);
-
-            if (rank >= bite || progress < depart) {
-                // Still part of the glyph. A block that IS going shivers a pixel in the
-                // stretch before its turn: the only warning the effect gives that the
-                // glyph is coming apart. One staying put holds perfectly still, which
-                // is what makes a declined glyph read as declined.
-                int jx = 0, jy = 0;
-                if (rank < bite && progress + kShiverLead > depart) {
-                    jx = static_cast<int>((h >> 8) & 1u) - static_cast<int>((h >> 9) & 1u);
-                    jy = static_cast<int>((h >> 10) & 1u) - static_cast<int>((h >> 11) & 1u);
-                }
-                fb.fillRect(restX + jx, restY + jy, blockW, blockH, col);
+            if (rank >= stream.bite || stream.progress < depart) {
+                const bool shivers =
+                    rank < stream.bite && stream.progress + kShiverLead > depart;
+                fb.fillRect(b.rest.x + (shivers ? b.jitter(8) : 0),
+                            b.rest.y + (shivers ? b.jitter(10) : 0), b.rest.w, b.rest.h, b.color);
                 continue;
             }
-
-            // In flight. Normalising against the block's own remaining sweep lands the
-            // whole stream together at progress 255: the glyph comes apart raggedly
-            // and is swallowed in one beat, which is the shape of a bite.
-            const int room = 255 - depart;
-            const int q = room > 0 ? (progress - depart) * 255 / room : 255;
-            if (q >= 255) continue;                    // eaten
-            const int e = easeOut(q);
-
-            const int fan = (q * (255 - q)) / 255;     // 0 at both ends, peak mid-flight
-            const int fanX = (static_cast<int>((h >> 12) & 31u) - 16) * fan * kFanPx / (64 * 16);
-            const int fanY = (static_cast<int>((h >> 17) & 31u) - 16) * fan * kFanPx / (64 * 16);
-
-            const int x = restX + (stream.toX - restX) * e / 255 + fanX;
-            const int y = restY + (stream.toY - restY) * e / 255 + fanY;
-
-            const bool tail = q > kTailFrom;
-            const uint8_t a =
-                tail
-                    ? static_cast<uint8_t>(255 - (q - kTailFrom) * (255 - kTailAlpha) /
-                                                     (255 - kTailFrom))
-                    : 255;
-            fb.blendRect(x, y, tail ? 1 : blockW, tail ? 1 : blockH, col, a);
+            // By its own remaining sweep, so they leave raggedly and all land on one beat.
+            const int q = (stream.progress - depart) * 255 / (255 - depart);
+            if (q < 255) drawFlight(fb, b, stream, q);
         }
     }
 }
@@ -144,10 +125,7 @@ void drawPetAbsorbing(Framebuffer& fb, const SeatedEater& eater, const AbsorbedG
     const int petY = petCy - petH / 2;
 
     if (glyph) {
-        // The stream aims at the middle of the creature's DRAWING, not of its cell: a
-        // 24-wide malbeast in a 56-wide cell would otherwise be fed somewhere off to
-        // one side of itself. Horizontally that is the sheet's content span; vertically
-        // the cell is drawn to fit, so its own centre is the body's.
+        // Fed in the middle of what is DRAWN: a small creature may sit to one side of its cell.
         const int bodyX0 =
             pet ? petX + spriteContentX0(*pet) * kScaleNum / kScaleDen : petX;
         const int bodyX1 =
@@ -155,15 +133,11 @@ void drawPetAbsorbing(Framebuffer& fb, const SeatedEater& eater, const AbsorbedG
         const int mouthX = (bodyX0 + bodyX1) / 2;
         const int mouthY = petCy;
 
-        // Seated off the drawn left edge, and never past the canvas edge: a glyph
-        // pushed off-screen by a wide creature would take its first departures with it.
         const int glyphW = glyph->frameW * kScaleNum / kScaleDen;
         const int glyphH = glyph->h * kScaleNum / kScaleDen;
-        int glyphX = bodyX0 - kGlyphGap - glyphW;
-        if (glyphX < 2) glyphX = 2;
+        const int glyphX = std::max(2, bodyX0 - kGlyphGap - glyphW);
 
-        // Under the pet, so a block that reaches the body passes behind it and is gone.
-        // Landing them on TOP would read as the creature wearing its dinner.
+        // Before the pet, so a block that reaches the body passes behind it.
         drawAbsorb(fb, {*glyph, 0, glyphX, mouthY - glyphH / 2, kScaleNum, kScaleDen},
                    {mouthX, mouthY, tint, phase.progress, phase.bite});
     }
@@ -178,14 +152,11 @@ AbsorbPhase absorbPhase(int beat, int startBeat, int beats, uint8_t bite) {
     const int b = beat - startBeat;
     if (b <= 0) return {0, bite, 0};
 
-    // The swallow is scaled by the size of the mouthful, so a nibble flashes less than
-    // a whole glyph and a bite of 0 never lights the pet up at all.
+    // By the size of the mouthful, so a bite of 0 never lights the pet up at all.
     const int amp = kFlashPeak * bite / 255;
 
     if (b >= beats) {
-        // Squared decay: the beat the stream lands on is the flash, and the one after
-        // is an ember. A linear falloff over this few beats leaves the creature still
-        // visibly the wrong colour a whole beat later.
+        // Squared, or the creature is still the wrong colour a whole beat after the flash.
         const int after = b - beats;
         const int left = kGlowBeats - after;
         const uint8_t glow =

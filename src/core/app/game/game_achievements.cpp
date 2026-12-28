@@ -1,15 +1,9 @@
-// game_achievements.cpp: the player's side of the achievement system (save v40). The
-// earned/notified bitsets, the per-tick sweep that unlocks every countable row, the reward
-// payout, and the home-screen banner queue that is the ONLY way an unlock reaches a player
-// on a device with no achievement browser.
+// game_achievements.cpp: earning achievements (save v40): the sweep that unlocks every countable
+// row, the payout, and the home-screen banner, the only way the device tells a player. The
+// uncountable rows (AchSeries::Event) are fired from wherever they happen.
 //
-// The catalogue itself is data (content/content_achievements.cpp), how far along a row is
-// is read by app/achievement_progress.h, and what it is measured against by
-// app/achievement_goals.h. Adding an achievement touches none of this file; a new REWARD is
-// one case in applyAchievementRewards().
-//
-// The handful of rows that can't be swept (AchSeries::Event: the moment leaves no counter
-// behind) are fired by hand from wherever they happen.
+// The catalogue is data (content/content_achievements.cpp): a new row touches nothing here, and a
+// new REWARD is one case in applyAchievementRewards().
 #include "core/app/achievement_goals.h"
 #include "core/app/achievement_progress.h"
 #include "core/app/game.h"
@@ -27,25 +21,17 @@ bool Game::hasAchievement(const char* id) const {
 
 void Game::unlockAchievement(const char* id) {
     const AchievementDef* d = achievementById(id);
-    // An unknown id is a call site naming a row that no longer exists. Ignore it. The
-    // native gate catches the typo, so a device in the field never crashes on it.
-    if (!d || player_.op.reveals.achEarned.has(d->wire)) return;   // unknown / already earned
+    if (!d || player_.op.reveals.achEarned.has(d->wire)) return;
     player_.op.reveals.achEarned.add(d->wire);
     cueEmote(Emote::Sparkle);
     applyAchievementRewards(*d);
     char line[kSaveTextCap];
     std::snprintf(line, sizeof(line), "* %s", d->displayName);
     log_.push(LogEventType::ItemGained, line);
-    // ...and whatever PLACE this row pays out, if any. Cheaper than the ask-before /
-    // ask-after the other three grants have to do: the early return above already
-    // established the bit was clear, so a background keyed on this id was unowned a
-    // line ago and is owned now, with no second question to get wrong.
+    // It was not earned a moment ago, so a place it pays for is new.
     for (const BackgroundDef& b : kBackgrounds)
         if (b.earnedById && std::strcmp(b.earnedById, id) == 0) announceBackground(b.scene);
     markSaveDirty();
-    // The banner is raised by tickAchievementBanner() rather than here: an unlock lands
-    // mid-combat or mid-walk as often as not, and the announcement belongs on the home
-    // screen where the player is actually looking.
 }
 
 void Game::applyAchievementRewards(const AchievementDef& d) {
@@ -57,8 +43,6 @@ void Game::applyAchievementRewards(const AchievementDef& d) {
                 player_.op.bits += r.magnitude;
                 break;
             case AchievementReward::Kind::Item:
-                // Straight into the bag: a Commendation Cache is opened from the VAULT
-                // when the player chooses, so nothing here interrupts the player.
                 if (r.id && registry_.item(r.id)) player_.bag.add(r.id, r.magnitude);
                 break;
         }
@@ -73,37 +57,26 @@ int Game::achValue(const AchievementDef& d) const {
 
 void Game::sweepAchievements() {
     sweepCollectedItems();
-    // Adjacent rungs of one ladder share a series/key/param, and the table is authored
-    // that way, so a one-entry memo spares the repeated walk over creatures/items/stacks
-    // that the set-counting series do. Nothing here is exact-timing-sensitive: a row
-    // lands within kAchSweepIntervalMs of its condition, which is well under one frame's
-    // worth of noticing.
-    AchSeries memoSeries = AchSeries::Event;
-    const char* memoKey = nullptr;
-    int memoParam = 0;
-    int memoValue = 0;
-    bool memoValid = false;
+    // The rungs of one ladder stand together in the table and count the same thing, some by
+    // walking every creature or item, so the count is kept from one rung to the next.
+    const AchievementDef* counted = nullptr;
+    int value = 0;
     for (int i = 0; i < kAchievementCount; ++i) {
         const AchievementDef& d = kAchievements[i];
-        if (player_.op.reveals.achEarned.has(d.wire)) continue;   // nothing left to pay
+        if (player_.op.reveals.achEarned.has(d.wire)) continue;
         const int goal = achievementGoal(d);
-        if (goal <= 0) continue;   // an Event row: fired at its own site
-        const bool sameAsMemo = memoValid && d.series == memoSeries &&
-                                d.param == memoParam && d.key == memoKey;
-        if (!sameAsMemo) {
-            memoSeries = d.series;
-            memoKey = d.key;
-            memoParam = d.param;
-            memoValue = achValue(d);
-            memoValid = true;
+        if (goal <= 0) continue;   // an Event row
+        if (!counted || d.series != counted->series || d.param != counted->param ||
+            d.key != counted->key) {
+            counted = &d;
+            value = achValue(d);
         }
-        if (memoValue >= goal) unlockAchievement(d.id);
+        if (value >= goal) unlockAchievement(d.id);
     }
 }
 
 WireSet<kAchievementWireCap> Game::achUnannounced() const {
-    // Off the catalogue rather than the two sets alone: a number no row has any more has
-    // nothing to announce.
+    // Off the catalogue: a number no row has any more has nothing to announce.
     WireSet<kAchievementWireCap> out;
     for (int i = 0; i < kAchievementCount; ++i) {
         const int wire = kAchievements[i].wire;
@@ -127,9 +100,7 @@ const EggLineDef* Game::achEggLineUnlocked(const AchievementDef& d) const {
 }
 
 bool Game::achBannerHeld() const {
-    // A COLLAPSED burst is never held, however many egg lines are inside it: that banner
-    // is already saying "a lot happened", and holding the home screen hostage on a
-    // firmware update that retro-awarded the back catalogue is the opposite of a favour.
+    // A burst never holds the home screen, whatever is in it.
     if (achBanner_.count() != 1) return false;
     const AchievementDef* d = achBanner();
     return d && achEggLineUnlocked(*d) != nullptr;
@@ -147,21 +118,17 @@ void Game::tickAchievementBanner() {
     // fight waits until the player is home. A HELD one has no deadline: a press retires it.
     if (achBanner_.expired(nowMs_) && !achBannerHeld()) dismissAchievementBanner();
     if (achBanner_.showing()) return;                     // one at a time
-    // The home screen, and only the home screen: the pet face, idle, nothing modal over
-    // it. Anywhere else the player is mid-task and an interrupt would be noise.
+    // Anywhere but the idle home screen the player is in the middle of something.
     if (face_ != Face::Pet || nav_ != Nav::Idle) return;
     const WireSet<kAchievementWireCap> due = achUnannounced();
-    // A long burst (usually a firmware update awarding many at once) collapses into one
-    // "N UNLOCKED" banner that names the first of them, so the home screen stays usable.
-    // Under the threshold they are announced properly, by name, one after another.
+    // More than a few, as after an update, share one "N UNLOCKED" banner naming the first.
     const AchievementDef* first = nullptr;
     for (int i = 0; i < kAchievementCount && !first; ++i)
         if (due.has(kAchievements[i].wire)) first = &kAchievements[i];
     if (!first) return;
     if (due.size() > kAchBannerBurstMax) achBanner_.composeBurst(first->wire, due);
     else achBanner_.compose(first->wire);
-    // Opened AFTER compose, because what the banner will say is what decides how long
-    // it needs.
+    // What it says decides how long it needs.
     achBanner_.open(beat_, Deadline::in(nowMs_, achPlateDwellMs(achBannerCopy())));
     dirty_ = true;
     playSound(Sound::Achievement);

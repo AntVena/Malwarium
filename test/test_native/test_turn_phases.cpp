@@ -48,6 +48,21 @@ void test_scramble_is_warded_and_never_shortened() {
               .player().scrambleTurns == 1);
 }
 
+// A Watchdog Timer cuts a stun to its own length, and adds nothing to a shorter one. A mirror
+// takes the riders of the one hit it eats.
+void test_a_stun_is_clamped_and_mirrored_once() {
+    MoveDef mv = attack(10);
+    const auto watched = [](Combatant&, Combatant& t) { t.mods.arm(ModEffect::WatchdogClamp, 2); };
+    mv.lockTurns = 1;
+    CHECK(swing(mv, watched).enemy().lockedTurnsLeft == 1);
+    mv.lockTurns = 3;
+    CHECK(swing(mv, watched).enemy().lockedTurnsLeft == 2);
+    CHECK(swing(mv).enemy().lockedTurnsLeft == 3);
+    const auto mirrored = [](Combatant&, Combatant& t) { t.mods.arm(ModEffect::RaidMirror); };
+    CHECK(swing(mv, mirrored, 1).enemy().lockedTurnsLeft == 0);
+    CHECK(swing(mv, mirrored, 2).enemy().lockedTurnsLeft == 3);
+}
+
 // What a Defend puts up, for the caster and for a rival copying its buffs.
 void test_a_defend_lays_down_what_it_says() {
     const Setup copied = [](Combatant&, Combatant& t) {
@@ -178,6 +193,8 @@ void test_steals_stop_at_what_is_there() {
     CHECK(swing(shred, floored).enemy().defense == 50);
     const Combat bare = swing(shred, [](Combatant&, Combatant& t) { t.defense = -50; });
     CHECK(bare.enemy().defense == -50 && bare.player().defense == 0);
+    const Combat walled = swing(shred, [](Combatant&, Combatant& t) { t.defense = 50; });
+    CHECK(walled.enemy().defense == 40 && walled.player().defense == 10);
 
     MoveDef shrink = attack(10);
     shrink.stealMaxHpPct = 50;
@@ -195,6 +212,14 @@ void test_steals_stop_at_what_is_there() {
         a.health = 500;
         a.raiseShield(1);
     }).player().health == 501);
+    CHECK(swing(bite, [](Combatant& a, Combatant&) { a.health = 500; }).player().health == 500);
+    // The dead have no Health to drain.
+    MoveDef drain = attack(kBody + 500);
+    drain.stealCurrentHpPct = 50;
+    CHECK(swing(drain, [](Combatant& a, Combatant&) {
+        a.health = 500;
+        a.raiseShield(1);
+    }).player().health == 500);
 }
 
 // Perfect Bite doubles the bite, and the Rod makes that half bigger again. A kit without a
@@ -217,6 +242,28 @@ void test_perfect_bite_is_the_half_the_rod_scales() {
     }
     CHECK((bare == std::set<int>{80, 90}));
     CHECK((rodded == std::set<int>{75, 90}));
+
+    // A bite that could double either of two steals doubles one of them, and each in its turn.
+    bite.stealCurrentHpPct = 10;
+    std::set<std::pair<int, int>> both;
+    for (uint32_t seed = 1; seed <= 60; ++seed) {
+        const Combat c = swing(bite, [](Combatant& a, Combatant& t) {
+            a.raiseShield(1);
+            t.speed = 100;
+        }, 1, seed);
+        both.insert({static_cast<int>(c.enemy().speed), c.enemy().health});
+    }
+    const int hit = kBody - 1;
+    CHECK((both == std::set<std::pair<int, int>>{
+        {90, hit - hit / 10}, {80, hit - hit / 10}, {90, hit - hit / 5}}));
+
+    // One that steals only Health bites too.
+    bite.stealSpeedPct = 0;
+    std::set<int> drained;
+    for (uint32_t seed = 1; seed <= 30; ++seed)
+        drained.insert(swing(bite, [](Combatant& a, Combatant&) { a.raiseShield(1); }, 1, seed)
+                           .enemy().health);
+    CHECK((drained == std::set<int>{hit - hit / 10, hit - hit / 5}));
 
     const auto order = [](int shield) {
         MoveDef rows[3] = {attack(1), attack(1), attack(1)};
@@ -253,6 +300,10 @@ void test_turn_start_debts_and_heals() {
         s.scrubPct = 1;
         s.health = 500;
     }).player().health == 501);
+    CHECK(swing(kIdle, [](Combatant& s, Combatant&) {
+        s.mods.arm(ModEffect::RegenPerTurn, 7);
+        s.health = 500;
+    }).player().health == 507);
 
     const Combat frozen = swing(kIdle, [](Combatant& s, Combatant&) { s.lockedTurnsLeft = 1; });
     CHECK(frozen.lastWasStunned() && frozen.player().lockedTurnsLeft == 0);
@@ -476,9 +527,100 @@ void test_auto_exploit_watches_its_own_health() {
         return c.enemy().autoExploitFired;
     };
     CHECK(!fires(false) && fires(true));
+    hurt.health = 900;
+    CHECK(!fires(true));
 
     Combat over = swing(attack(kBody));
     CHECK(over.outcome() == Combat::Outcome::Win);
     over.flee();
     CHECK(over.outcome() == Combat::Outcome::Win);
+}
+
+// Each crew Exploit is counted the way its kind says, and only that way.
+void test_a_crew_exploit_arms_one_counter() {
+    const auto armed = [](CrewExploitKind kind) {
+        Combat c;
+        c.begin(fighter(kIdle, 1), fighter(kIdle, 1), {Combat::Stakes::Safe, 1});
+        c.openPicker({}, CrewExploit{"X", kind, 3});
+        while (c.picker().bandAt(c.picker().bandPick()) != ExploitBand::Crew) c.picker().next();
+        c.picker().enterBand();
+        CHECK(c.commitPick());
+        return c.player().crewExploit;
+    };
+    for (const CrewExploitKind kind :
+         {CrewExploitKind::NegateNextHits, CrewExploitKind::PowerByDamageDealt,
+          CrewExploitKind::SpareFailover})
+        CHECK(armed(kind).charges == 3 && armed(kind).turns == 0);
+    for (const CrewExploitKind kind :
+         {CrewExploitKind::DeathSaveRally, CrewExploitKind::LeechOnHit})
+        CHECK(armed(kind).turns == 3 && armed(kind).charges == 0);
+}
+
+// The Exploit spent on one row does nothing of the others'.
+void test_a_picked_row_is_the_only_one_that_happens() {
+    static const MoveDef kJab = attack(1);
+    const auto pick = [](ExploitBand band) {
+        Combatant a = fighter(kIdle, 1000);
+        a.moves = {&kIdle, &kIdle};
+        a.chainFollow = {nullptr, nullptr};
+        a.wildPools.resize(2);
+        a.wildPools[1].lastRolled = &kJab;
+        Combat c;
+        c.begin(a, fighter(kIdle, 1), {Combat::Stakes::Safe, 1, Combat::Opener::BySpeed, 500});
+        c.openPicker({{"snack", "SNACK", 40}},
+                     CrewExploit{"X", CrewExploitKind::NegateNextHits, 3});
+        while (c.picker().bandAt(c.picker().bandPick()) != band) c.picker().next();
+        c.picker().enterBand();
+        CHECK(c.commitPick());
+        return c;
+    };
+    for (const ExploitBand band :
+         {ExploitBand::Move, ExploitBand::Item, ExploitBand::Lock, ExploitBand::Crew}) {
+        Combat c = pick(band);
+        CHECK((c.player().health == 540) == (band == ExploitBand::Item));
+        CHECK((c.takeCommittedItem() != nullptr) == (band == ExploitBand::Item));
+        CHECK((c.player().moves[1] == &kJab) == (band == ExploitBand::Lock));
+        CHECK((c.player().crewExploit.charges == 3) == (band == ExploitBand::Crew));
+    }
+}
+
+// Whoever stands in the middle gets the other side's stacked Power as well as its walls.
+void test_the_middle_copies_a_stacked_attack() {
+    MoveDef lock = attack(10);
+    lock.stackPowerPct = 5;
+    lock.stackPowerCap = 20;
+    const Setup watched = [](Combatant&, Combatant& t) {
+        t.crewExploit.kind = CrewExploitKind::MirrorEnemyBuffs;
+    };
+    CHECK(swing(lock, watched).enemy().stackPowerBonus == 5);
+    CHECK(swing(lock).enemy().stackPowerBonus == 0);
+}
+
+// A Combat begun again is a new fight: same seed, same fight, whatever it held before.
+void test_a_combat_begun_again_keeps_nothing() {
+    const MoveDef jab = attack(7);
+    Combatant a = fighter(jab, 12), b = fighter(jab, 10);
+    a.maxHealth = b.maxHealth = 5000;
+    const auto play = [&](Combat& c) {
+        c.begin(a, b, {Combat::Stakes::Safe, 9});
+        CHECK(c.player().health == 5000 && c.streakCount() == 0 && c.strikeCount() == 0);
+        CHECK(!c.lastMoveName()[0] && c.lastDamage() == 0 && !c.lastWasStrike());
+        int turns = 0;
+        for (; c.outcome() == Combat::Outcome::Ongoing; ++turns) c.step();
+        return turns;
+    };
+    Combat c;
+    CHECK(play(c) == kCombatTurnCap && play(c) == kCombatTurnCap);
+}
+
+// The side with fewer points in Speed is paid for them at the bell.
+void test_the_bell_settles_the_speed_rivalry() {
+    Combatant a = fighter(kIdle, 10), b = fighter(kIdle, 10);
+    a.speedPoints = 20;
+    b.speedPoints = 40;
+    Combat c;
+    c.begin(a, b, {Combat::Stakes::Safe, 1});
+    applySpeedRivalry(a, b);
+    CHECK(a.speed != 10 || b.speed != 10);
+    CHECK(c.player().speed == a.speed && c.enemy().speed == b.speed);
 }

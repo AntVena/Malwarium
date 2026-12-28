@@ -1,15 +1,6 @@
-// absorb.h (FX_ABSORB): a glyph breaking into blocks that stream into the pet.
-//
-// The device has no GPU, so the dissolve every engine does as a shader is here a
-// framebuffer pass (RENDER_PIPELINE.md, SPRITE_MODS stage).
-// It is derived entirely from the source pixel's own coordinates and the sweep
-// position: a block's departure order, flight arc and fade are a hash of where it
-// started, so the effect stores nothing, allocates nothing, and draws the same frame
-// twice for the same progress, which is what lets a 4fps event-driven repaint run it
-// and what lets the frame gates dump it.
-//
-// Consumed by the two screens where the pet takes something in: the feeding modal
-// (core/ui/modals.cpp) and the EXPL Wi-Fi event (core/ui/walk_screens.cpp).
+// absorb.h (FX_ABSORB): a glyph breaking into blocks that stream into the pet
+// (RENDER_PIPELINE.md, SPRITE_MODS stage). A block's whole flight is a hash of where it started,
+// so the same progress always draws the same frame and nothing is stored between them.
 #pragma once
 
 #include <cstdint>
@@ -22,23 +13,11 @@ class Framebuffer;
 struct PlacedSprite;
 struct SpriteData;
 
-// One frame of the dissolve.
+// One frame of the dissolve, into the mouth at (toX, toY). `tint` colours a flat ICON_* mask; a
+// full-colour sprite comes apart in its own.
 //
-// `at` is the glyph being taken in, where drawSpriteUpscaled would draw it; (toX, toY) is
-// the point every block converges on: the pet's mouth.
-// `tint` is the colour a FLAT MASK's blocks take: the ICON_* family has no colour of
-// its own, so the caller supplies one from core/ui/theme.h the same way
-// drawSpriteTinted's callers do. A full-colour sprite ignores it and comes apart into
-// its own pixels, which is what a creature-sized subject needs; the tint still drives
-// the pet's swallow flash either way.
-//
-// TWO NUMBERS, and they are not the same one. `bite` is HOW MUCH of the glyph is
-// going: blocks are ranked by how near the mouth they sit, and the nearest `bite`/255
-// of them are the ones that ever leave. The rest are still glyph when it is over.
-// `progress` is HOW FAR ALONG that bite is, 0 (nothing has moved) to 255 (everything
-// that was going has arrived). So a half-bite run finishes with half a glyph standing
-// and nothing left hanging in the air, which is a state the Wi-Fi event needs: what
-// the pet leaves is as much a statement as what it takes.
+// `bite` is HOW MUCH of the glyph goes, nearest the mouth first, and `progress` HOW FAR ALONG
+// that is: at 255 a half bite leaves half a glyph standing and nothing in the air.
 struct AbsorbStream {
     int toX, toY;
     Rgb565 tint;
@@ -53,21 +32,12 @@ struct AbsorbPhase {
     uint8_t flash;      // -> the amt of the pet's SpriteFlash
 };
 
-// The phase for a screen running a `bite`-sized absorb over `beats` heartbeats from
-// `startBeat`. Before the window nothing has moved; after it the bite is finished and
-// the pet's afterglow decays over the next couple of beats, so a screen that lingers
-// past the absorb settles out of it instead of snapping. A bite of 0 is a glyph the
-// pet declines: nothing moves and nothing flashes, ever.
+// The phase of a `bite`-sized absorb over `beats` from `startBeat`. Afterwards the pet's glow
+// decays over a couple of beats more. A bite of 0 is a glyph the pet declines: nothing ever moves.
 AbsorbPhase absorbPhase(int beat, int startBeat, int beats, uint8_t bite = 255);
 
-// The whole beat as one call: the pet seated centred on (cx, cy) and flashing as
-// it swallows, with `glyph` standing off its left shoulder and coming apart into its
-// mouth. Both sprites take the habitat's x1.75 creature scale, so the blocks the glyph
-// breaks into are the same size as the pixels of the creature eating them.
-//
-// This owns the seating so the two screens that show it agree on where a glyph waits
-// and where a mouth is; each still chooses its own (cx, cy). A null `pet` draws
-// only the glyph, a null `glyph` only the pet: the Wi-Fi event has beats for both.
+// The pet centred on (cx, cy), flashing as it swallows, with `glyph` off its left shoulder coming
+// apart into its mouth, both at the habitat's scale. Either may be null and is then not drawn.
 struct SeatedEater {
     const SpriteData* pet;
     int cx, cy;
