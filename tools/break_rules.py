@@ -135,19 +135,32 @@ def try_rule(copies, rule):
         copies.put(copy)
 
 
-def changed_lines(since):
-    """{file: the line indexes added or changed since a commit}, for the engine's sources."""
-    diff = subprocess.run(["git", "diff", "-U0", since, "--", "src/core"], cwd=ROOT,
-                          capture_output=True, text=True, check=True).stdout
-    changed, path = {}, None
+def new_lines(diff):
+    """{file: the line indexes a -U0 diff adds or rewrites}. Not one that only
+    moved, even into another file, or whose comment is all that changed."""
+    removed = collections.Counter(code(line[1:]).strip() for line in diff.split("\n")
+                                  if line.startswith("-") and not line.startswith("--- "))
+    new, path, at = {}, None, 0
     for line in diff.split("\n"):
+        hunk = re.match(r"@@ -\S+ \+(\d+)", line)
         if line.startswith("+++ "):
             path = line[6:] if line.endswith((".cpp", ".h")) else None
-        hunk = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
-        if hunk and path:
-            start, count = int(hunk.group(1)) - 1, int(hunk.group(2) or 1)
-            changed.setdefault(path, set()).update(range(start, start + count))
-    return changed
+        elif hunk:
+            at = int(hunk.group(1)) - 1
+        elif line.startswith("+") and path:
+            text = code(line[1:]).strip()
+            if removed[text] > 0:
+                removed[text] -= 1
+            else:
+                new.setdefault(path, set()).add(at)
+            at += 1
+    return new
+
+
+def changed_lines(since):
+    """new_lines since a commit, for the engine's sources."""
+    return new_lines(subprocess.run(["git", "diff", "-U0", since, "--", "src/core"], cwd=ROOT,
+                                    capture_output=True, text=True, check=True).stdout)
 
 
 ENTRY = re.compile(r"- \[([ x])\] `(.*?)`: `(.*)` -> `(.*)`$")

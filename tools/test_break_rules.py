@@ -20,6 +20,18 @@ class Rules(unittest.TestCase):
             self.assertEqual(self.breaks(quiet), [], quiet)
 
 
+class NewLines(unittest.TestCase):
+    def test_a_moved_line_or_a_new_comment_is_not_a_new_rule(self):
+        diff = "\n".join([
+            "--- a/src/a.h", "+++ b/src/a.h",
+            "@@ -3,2 +2,0 @@", "-    if (a) go();", "-    stay();",
+            "@@ -9 +7 @@", "-    n = 1;   // once", "+    n = 1;",
+            "--- /dev/null", "+++ b/src/b.h",
+            "@@ -0,0 +1,3 @@", "+if (a) go();", "+if (b) go();", "+if (a) go();",
+        ])
+        self.assertEqual(break_rules.new_lines(diff), {"src/b.h": {1, 2}})
+
+
 class Todo(unittest.TestCase):
     def test_the_list_reads_back_what_it_wrote(self):
         still_open = {("src/a.cpp", "p->go();", ""), ("src/a.h", "return a < b;", "return a <= b;")}

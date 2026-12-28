@@ -1,48 +1,15 @@
-// ap_server.h: device-tier 'Pedia local Access Point.
-//
-// Stands up a standalone 2.4GHz SoftAP (no internet) plus a tiny HTTP server
-// that serves the web 'Pedia. A phone/PC joins the "Malwarium" network and
-// browses http://192.168.4.1 to see the roster/archive/HackerTag. It serves the
-// real static /web bundle straight off the SD card
-// (mirrors web/ in the repo; see web/README.md) plus the live JSON state +
-// the two write endpoints app.js expects; a card-less/SD-absent board falls
-// back to the inline terminal landing page so it still shows
-// SOMETHING ("SD absent → minimal fallback").
-//
-// Files are read fresh off SD on every request (no
-// RAM cache), so updating the SD's /web folder shows up on the very next
-// request: no reboot needed to see a new bundle (only toggling the AP off/on
-// re-triggers the heavier SoftAP bring-up, which is unrelated to file content).
-//
-// Radio ownership: like NetSniff/NetCapture this is a RadioArbiter owner, and it
-// outranks everything except an on-the-spot connect request (net_sta.h): the
-// player explicitly turned on a user-facing service, so it preempts the audit
-// scan/capture. wants() reads the persisted CFG opt-in (Settings::ap);
-// the arbiter services this owner while it wants the radio and stands it down
-// (handing the radio back to a still-enabled audit toggle) the moment the player
-// switches the AP off. SoftAP and promiscuous capture cannot coexist, so this
-// mutual exclusion is mandatory, not just tidy.
-//
-// SETUP PORTAL. The AP is also where the operator's home network gets provisioned,
-// because the alternative is entering a WPA2 passphrase with three buttons, which
-// is not a thing anyone should be asked to do. A phone joins this AP, the captive-
-// portal DNS lands it on /setup, it picks a network from a live scan and types the
-// passphrase on a real keyboard, and net_credentials.h stores it. The page is
-// built in (core/app/device_pages.h), not part of the SD /web bundle:
-// provisioning has to work on a device with no card in it. RE-provisioning
-// self-presents the same way: see handleProbe for what tells a device that has moved
-// house apart from one that is simply offline.
-//
-// Storing credentials deliberately does NOT connect. The phone submitting the form
-// is attached to THIS AP, and joining a home network tears the AP down, so the
-// association is a separate act, raised later by an update job that needs it
-// (net_sta.h). Scanning, unlike joining, is compatible with the AP: the
-// portal flips the radio to WIFI_AP_STA so the STA side can sweep while the SoftAP
-// keeps serving the phone.
-//
-// Whether it is compiled at all is the AP_ENABLED board-capability gate (config.h);
-// on a radio-less board it stubs out to nothing. The setup half additionally needs
-// STA_ENABLED (there is nothing to provision on a board that cannot associate).
+// ap_server.h: the device's own Wi-Fi network, serving the web 'Pedia at http://192.168.4.1. The
+// bundle is read off the SD card (web/README.md) on every request, so a new one needs no reboot;
+// with no card there is the built-in landing page.
+// RADIO: a RadioArbiter owner, over everything but a connect request (net_sta.h), since the player
+// asked for it. A SoftAP and promiscuous capture cannot coexist.
+// SETUP PORTAL: also where the operator's home network is stored, because a passphrase cannot be
+// typed on three buttons. The page is built in (core/app/device_pages.h): setup must work with no
+// card.
+// Storing does NOT connect. The phone submitting the form is on THIS network, and joining another
+// tears it down, so the association is a later act (net_sta.h). Scanning is compatible: WIFI_AP_STA
+// sweeps while the AP keeps serving.
+// Compiled by AP_ENABLED; the setup half needs STA_ENABLED too.
 #pragma once
 
 #include <cstdint>
@@ -68,12 +35,10 @@ namespace mal {
 
 class ApServer {
 public:
-    // Wire the engine seam. Does NOT power the radio: the RadioArbiter decides
-    // when this owner may run (service) vs must stand down (ensureDown).
+    // The RadioArbiter decides when this may run (service) or must stand down (ensureDown).
     void begin(Game* game) { game_ = game; }
 
-    // Whether the player wants the AP up (the runtime CFG toggle). The arbiter
-    // reads this to pick the radio owner.
+    // The CFG toggle.
     bool wants() const {
 #if AP_ENABLED
         return game_ && game_->settingsRecord().ap;
@@ -82,29 +47,23 @@ public:
 #endif
     }
 
-    // Run one AP step, ASSUMING the arbiter has granted this owner the radio.
-    // Brings up SoftAP + the HTTP server the first time, then just services
-    // pending clients each call. Non-blocking.
+    // One step, ASSUMING the arbiter has granted the radio. Never blocks.
     void service(uint32_t nowMs) {
 #if AP_ENABLED
         if (!game_) return;
         if (!up_) {
             WiFi.mode(WIFI_AP);
-            // Empty AP_PASSWORD → open network (nullptr); >=8 chars → WPA2.
+            // nullptr is an open network; WPA2 needs 8 characters.
             const char* pw = (AP_PASSWORD[0] != '\0') ? AP_PASSWORD : nullptr;
             WiFi.softAP(AP_SSID, pw, AP_CHANNEL);
             const IPAddress ip = WiFi.softAPIP();
-            // ROUTES ARE REGISTERED ONCE, EVER. WebServer::on() appends to a handler
-            // list that only its destructor frees (stop() closes the socket and
-            // leaves the list alone), so registering them per bring-up leaked every
-            // handler and its captured lambda on each AP off→on cycle (measured at
-            // ~1.9KB a cycle, monotonic, never recovered). The list survives
-            // stop()/begin(), so one registration serves every later bring-up.
+            // ROUTES ARE REGISTERED ONCE, EVER. WebServer::on() appends to a list only its
+            // destructor frees, and stop() leaves it alone, so registering per bring-up leaked
+            // about 1.9KB each time.
             if (!routesRegistered_) {
                 server_.on("/", HTTP_GET, [this]() { handleStaticOrFallback("/"); });
-                // The on-device QR + CFG screen advertise.../pedia,
-                // but the SPA is a hash-routed single page served at index.html, so
-                // /pedia is an ALIAS for the entry point, not a file on the card.
+                // What the QR and the CFG screen give. The site is one page, so this is no file on
+                // the card.
                 server_.on("/pedia", HTTP_GET, [this]() { handleStaticOrFallback("/pedia"); });
                 server_.on("/pedia_state.json", HTTP_GET, [this]() { handlePediaStateJson(); });
                 server_.on("/api/tag", HTTP_POST, [this]() { handleApiTag(); });
@@ -115,24 +74,11 @@ public:
                 server_.on("/api/achievement/DEVTOOLS_INTRUDER", HTTP_POST,
                            [this]() { handleDevToolsAchievement(); });
 #if STA_ENABLED
-                // The setup portal: the page, the network list it populates from, and
-                // the write that stores what the operator picked.
                 server_.on("/setup", HTTP_GET, [this]() { handleSetupPage(); });
                 server_.on("/api/networks", HTTP_GET, [this]() { handleNetworkList(); });
                 server_.on("/api/wifi", HTTP_POST, [this]() { handleWifiPost(); });
-                // Captive-portal probes. Phones/laptops fetch one of these expecting a
-                // specific tiny response; anything else (a redirect above all) is read
-                // as "a portal is in the way", which pops the sign-in sheet and keeps the
-                // OS re-probing instead of treating the network as usable.
-                //
-                // So the answer depends on whether there is anything left to set up. On
-                // an UNPROVISIONED device the redirect is the point: the setup page has
-                // to present itself to someone who was never told to type an address. Once
-                // a network is stored there is nothing to sign in to, and a device that
-                // keeps claiming otherwise fights the 'Pedia (the whole reason the
-                // operator joined this AP), so the probes get the plain success each OS
-                // is looking for. The wildcard DNS below stays either way, so any typed
-                // hostname still lands here.
+                // Captive-portal probes: each OS wants its own tiny answer, and reads anything else
+                // as a portal in the way. See handleProbe.
                 server_.on("/generate_204", HTTP_GET, [this]() { handleProbe(204, "", ""); });
                 server_.on("/gen_204", HTTP_GET, [this]() { handleProbe(204, "", ""); });
                 server_.on("/hotspot-detect.html", HTTP_GET, [this]() {
@@ -145,15 +91,12 @@ public:
                 server_.on("/connecttest.txt", HTTP_GET,
                            [this]() { handleProbe(200, "text/plain", "Microsoft Connect Test"); });
 #endif
-                // Everything else (style.css, app.js, data/*.js, assets/*.png, …)
-                // resolves through the same static-file path.
                 server_.onNotFound([this]() { handleStaticOrFallback(server_.uri().c_str()); });
                 routesRegistered_ = true;
             }
             server_.begin();
 #if STA_ENABLED
-            // Answer every DNS question with our own address, so whatever hostname
-            // the phone probes resolves here and the portal fires.
+            // Every name resolves here, so whatever a phone probes, the portal fires.
             dns_.setErrorReplyCode(DNSReplyCode::NoError);
             dns_.start(53, "*", ip);
 #endif
@@ -163,12 +106,8 @@ public:
                           (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
             lastClientMs_ = nowMs;   // grace window: never time out before anyone can join
         }
-        // Idle auto-off: an AP with no associated station is a continuously-powered radio
-        // burning battery for no one (config.h AP_IDLE_TIMEOUT_MS). A connected station
-        // keeps resetting the clock; after the window with none, clear the CFG opt-in so
-        // the arbiter drops us on its next poll and the CFG line honestly reads OFF. A
-        // station that was present but has left is caught here on the next call after it
-        // goes, not on its own event, which is enough for a battery guard.
+        // An AP with nobody on it burns battery for no one (AP_IDLE_TIMEOUT_MS). Clearing the
+        // opt-in keeps the CFG line honest.
         if (WiFi.softAPgetStationNum() > 0) lastClientMs_ = nowMs;
         else if (AP_IDLE_TIMEOUT_MS > 0 &&
                  nowMs - lastClientMs_ >= static_cast<uint32_t>(AP_IDLE_TIMEOUT_MS)) {
@@ -184,15 +123,13 @@ public:
 #endif
     }
 
-    // Fully tear the AP + server down (arbiter hands the radio to another owner,
-    // or the player switched the AP off). Idempotent; safe to call every loop.
+    // Idempotent; safe to call every loop.
     void ensureDown() {
 #if AP_ENABLED
         if (up_) {
 #if STA_ENABLED
             dns_.stop();
-            // A scan left in flight would otherwise hold results (and a mode) across
-            // the hand-off to whichever owner takes the radio next.
+            // Or its results, and a mode, are held into the next owner.
             if (sweep_.running()) { WiFi.scanDelete(); sweep_.cancel(); }
 #endif
             server_.stop();
@@ -216,9 +153,8 @@ public:
 
 private:
 #if AP_ENABLED
-    // Stream the bundle file a request names straight off the card in small chunks (no RAM
-    // cache: see the file banner). A missing index falls back to the inline terminal page,
-    // so a card-less device still shows something; any other missing file is a plain 404.
+    // In small chunks, with no RAM cache. A missing index falls back to the built-in page; any
+    // other missing file is a 404.
     void handleStaticOrFallback(const char* uri) {
         const std::string file = bundleFile(uri);
         FILE* f = nullptr;
@@ -246,17 +182,14 @@ private:
         std::fclose(f);
     }
 
-    // GET /pedia_state.json: the live state payload app.js prefers over its
-    // embedded fixture (web/fixtures/pedia_state.js). Built fresh from the live
-    // Game every request (core/app/pedia_state.h): never cached.
+    // GET /pedia_state.json: built from the live Game each time (core/app/pedia_state.h). app.js
+    // prefers it over its fixture.
     void handlePediaStateJson() {
         const std::string json = buildPediaStateJson(*game_);
         server_.send(200, "application/json", json.c_str());
     }
 
-    // POST /api/tag {"tag":"NEWTAG"}: the one safe write, a rename of the
-    // HackerTag. A tiny hand-rolled JSON-value extraction (no library) is fine
-    // here: the only field is a short, already-charset-restricted string.
+    // POST /api/tag {"tag":"NEWTAG"}.
     void handleApiTag() {
         const std::string tag = jsonStringField(server_.arg("plain").c_str(), "tag");
         if (!game_->setHackerTag(tag.c_str())) {
@@ -267,21 +200,10 @@ private:
     }
 
 #if UPDATE_ENABLED
-    // POST /api/update-source (form-encoded: url): repoint this device at a
-    // different manifest, from the 'Pedia's user section.
-    //
-    // THE REASON THIS IS A UI AT ALL: the compiled-in default lives in a firmware
-    // image that only changes via the mechanism it points at, so a device whose
-    // publish host moved could never be told where the new one is. Someone who
-    // cannot reflash a board can still join its AP and paste a URL: this is the
-    // recovery path.
-    //
-    // Form-encoded for the same reason /api/wifi is: this is arbitrary operator-
-    // typed text, and the WebServer's own arg() parsing handles percent-escapes
-    // properly where the hand-rolled JSON extractor below has no escape handling.
-    //
-    // An empty url CLEARS the override and falls back to the compiled default,
-    // so a bad paste is recoverable from the same field that caused it.
+    // POST /api/update-source (form-encoded: url): point this device at another manifest.
+    // It is the RECOVERY PATH: the built-in address only changes through the mechanism it points
+    // at, so a device whose publish host moved could never be told. An empty url clears the
+    // override, so a bad paste is undone from the same field.
     void handleUpdateSourcePost() {
         const String url = server_.arg("url");
         if (url.length() == 0) {
@@ -293,8 +215,7 @@ private:
             server_.send(500, "text/plain", "could not save");
             return;
         }
-        // Re-resolve rather than echoing what was posted: a cleared override
-        // reports the compiled default, which is what the field should now show.
+        // Resolved again: a cleared override shows the built-in address.
         char resolved[kUpdateUrlCap];
         if (!source_.url(resolved, sizeof(resolved))) resolved[0] = '\0';
         game_->setUpdateManifestUrl(resolved);
@@ -303,9 +224,7 @@ private:
     }
 #endif
 
-    // POST /api/achievement/DEVTOOLS_INTRUDER: the DevTools honeytoken callback,
-    // persisted via the real achievement
-    // seam, so a later /pedia_state.json fetch reports it "complete".
+    // The DevTools honeytoken.
     void handleDevToolsAchievement() {
         if (game_) game_->unlockAchievement(ach::kDevtoolsIntruder);
         Serial.println("[pedia] DEVTOOLS_INTRUDER hit: persisted");
@@ -313,24 +232,12 @@ private:
     }
 
 #if STA_ENABLED
-    // Answer one OS connectivity probe: 302 to /setup when this device wants
-    // provisioning (so the portal self-presents on the phone that just joined),
-    // otherwise the `status`/`body` that probe expects, which is a small lie that
-    // buys a lot, since it stops the OS flagging the AP as dead and wandering off
-    // mid-'Pedia.
-    //
-    // Two devices want provisioning. One has no stored network at all. The other has
-    // one that no longer works: the moved-house case, where credentials exist and
-    // are simply wrong now; without this it would answer probes happily, no portal
-    // would pop, and re-provisioning would mean knowing to type /setup by hand.
-    // A failed association is the only honest signal for that, and an update check
-    // is what surfaces it: UPDATES → CHECK NOW joins before it fetches.
-    //
-    // Reading the live NetStatus makes this THIS BOOT's evidence: a power cycle
-    // clears it back to Idle and the portal stops presenting until a check is run
-    // again. That is the right trade rather than persisting a "last attempt failed"
-    // bit: the retry is one screen away and always tells the truth about now, where
-    // a stored verdict would go stale the moment the network came back.
+    // 302 to /setup when the device wants setting up, so the portal opens by itself. Otherwise what
+    // the OS hopes to hear: told the truth, it would call this network dead and leave in the middle
+    // of the 'Pedia.
+    // Two devices want it: one with no network stored, and one whose stored network fails (a moved
+    // house). The failure is THIS BOOT's, from the last check, and not a saved verdict that would
+    // go stale when the network came back.
     void handleProbe(int status, const char* mime, const char* body) {
         if (setupWanted(creds_.provisioned(), game_->updateJob().net().state)) {
             server_.sendHeader("Location", "http://192.168.4.1/setup");
@@ -340,16 +247,10 @@ private:
         server_.send(status, mime[0] ? mime : "text/plain", body);
     }
 
-    // GET /api/networks: what the radio can hear right now, as JSON, for the
-    // setup page's picker. The scan runs ASYNC and this endpoint is polled: the
-    // first call kicks a sweep off and answers `{"scanning":true}`, later calls
-    // return the results once they land. Blocking for the 2-3s a sweep takes
-    // would stall the ~4fps render loop, same reason net_sniff.h is async.
-    //
-    // WIFI_AP_STA, not WIFI_STA: a scan needs the station interface, and dropping
-    // the SoftAP to get it would disconnect the very phone that asked. Scanning
-    // alongside an AP is fine; ASSOCIATING is not, which is why joining lives in
-    // net_sta.h behind its own request instead of happening here.
+    // GET /api/networks: what the radio hears, for the setup page, which polls it. The first call
+    // starts a sweep and answers `{"scanning":true}`: waiting the 2-3s out would stall the render
+    // loop.
+    // WIFI_AP_STA and not WIFI_STA, which would drop the very phone that asked.
     void handleNetworkList() {
         if (WiFi.getMode() != WIFI_AP_STA) WiFi.mode(WIFI_AP_STA);
         const int n = sweep_.running() ? WiFi.scanComplete() : -1;
@@ -370,15 +271,8 @@ private:
         server_.send(200, "application/json", heardNetworksJson(heard).c_str());
     }
 
-    // POST /api/wifi (form-encoded: ssid, pass): store the operator's home network.
-    //
-    // Form-encoded, NOT JSON, and deliberately: a WPA2 passphrase may contain quotes
-    // and backslashes, and jsonStringField() (core/app/pedia_requests.h) has no escape
-    // handling. The WebServer's own arg() parsing decodes percent-escaped form fields properly, so
-    // there is no hand-rolled parser anywhere near a credential.
-    //
-    // Storing does not connect (see the file banner). The reply says so, so nobody is
-    // left waiting for a device that was never going to join while they watched.
+    // POST /api/wifi (form-encoded: ssid, pass). Not JSON: a passphrase may hold quotes and
+    // backslashes, which arg() decodes and jsonStringField() does not.
     void handleWifiPost() {
         static_assert(kSsidMax + 1 == NetCredentials::kSsidCap &&
                       kPassphraseMax + 1 == NetCredentials::kPassCap, "what is accepted fits");
@@ -392,18 +286,17 @@ private:
             server_.send(500, "text/plain", "could not save");
             return;
         }
-        // The engine only ever learns THAT a network is stored, never which or what
-        // its passphrase is: that is the whole reason the store is device-tier.
+        // The engine learns THAT a network is stored, never which or its passphrase.
         if (game_) game_->networkStored();
-        // SSID only. The passphrase is never printed, here or anywhere.
+        // The passphrase is never printed, here or anywhere.
         Serial.printf("[setup] stored network ssid=%s\n", ssid.c_str());
         server_.send(200, "text/plain", "saved");
     }
 
     void handleSetupPage() {
 #if UPDATE_ENABLED
-        // A card-less device has no 'Pedia to change its update source from, so this field
-        // is its half of the recovery path handleUpdateSourcePost is.
+        // A card-less device has no 'Pedia, so this field is its recovery path
+        // (handleUpdateSourcePost).
         char resolved[kUpdateUrlCap];
         source_.url(resolved, sizeof(resolved));
         server_.send(200, "text/html", setupPage(resolved).c_str());
@@ -413,7 +306,6 @@ private:
     }
 #endif  // STA_ENABLED
 
-    // The SD-absent fallback, built from live state so a reload shows the current pet.
     void handleRoot() {
         const CreatureDef* pet = game_->pet();
 #if STA_ENABLED
@@ -434,7 +326,6 @@ private:
     DNSServer dns_;             // captive-portal catch-all, only while the AP is up
     NetCredentials creds_;      // where /api/wifi writes; never read back for display
 #if UPDATE_ENABLED
-    // Resolves + rewrites the manifest address the 'Pedia's user section edits.
     UpdateSource source_;
 #endif
     SweepWait sweep_{NET_SNIFF_SCAN_TIMEOUT_MS};   // the one /api/networks is waiting on

@@ -1,41 +1,14 @@
-// net_capture.h: device-tier promiscuous 802.11 EAPOL sniffer (RF half).
-//
-// The RF half of the Audit .pcap handshake-capture slice. Puts the S3 radio into
-// promiscuous mode, hops the 2.4GHz channel set, recognises WPA 4-way-handshake
-// EAPOL frames (via the pure core/net/eapol.h classifier), timestamps each into
-// the host-tested PcapWriter, and lazily lands them on a /sdcard/audit_<network>.pcap
-// file (SdPcapSink) named after the network they belong to: the SSID (via the
-// scan's SsidCache) when known, else the BSSID hex. The file opens only once a
-// frame for a genuinely-new (not-already-credited) BSSID actually arrives, never
-// per arm/seal radio cycle (see drain()'s comment for the file-blowup this fixes),
-// is written via a temp file, and only replaces an existing capture of the same
-// network if the new one is LARGER (see placeSession): a header-only/partial
-// session is discarded rather than left on the card.
-// When a BSSID's handshake first becomes crackable it calls
-// Game::registerHandshake(bssid), which dedups SHAKES + drives the AuditCapture
-// policy SM hot. Modelled on net_sniff.h's radio lifecycle (radioOn_ gate, full
-// WIFI_OFF power-down when not wanted, poll-driven, non-blocking).
-//
-// AUTHORIZED USE / PASSIVE ONLY. This ONLY records frames already on the air:
-// no deauth, no injection, no forcing a re-key. It waits for a handshake that
-// happens on its own (a client joining/roaming) and recognises it. Whether it
-// runs at all is the persisted, default-OFF "AUDIT CAPTURE" opt-in gated by the
-// AuditCapture SM; the RadioArbiter guarantees it never shares the radio with the
-// passive scan.
-//
-// BATTERY: the radio is the dominant draw and promiscuous RX keeps it hot
-// continuously. This owner is powered ONLY while AuditCapture::capturing(); the
-// SM's arm-window bounds a listen session, the arbiter's low-battery guard seals
-// it, and the RX callback filters to DATA frames + enqueues only EAPOL so the SD
-// write burst per session is tiny (a handful of small frames, flushed on seal).
-//
-// COMPILE GATE: needs a Wi-Fi radio (NET_SNIFF_ENABLED) AND the SDMMC .pcap sink
-// (SD_ENABLED && SD_USE_SDMMC: S3 only). A card-less / SPI-SD board gets the
-// inert stub below so both boards still build.
-//
-// The pure parts (EAPOL classify, handshake tracking, capture policy) are host-tested.
-// This glue is not: no native test sees the esp_wifi promiscuous path, the
-// Arduino-WiFi(scan)/IDF-esp_wifi(capture) hand-off, or the frame→.pcap bytes.
+// net_capture.h: the radio half of the handshake capture. Puts the radio in promiscuous mode, hops
+// the 2.4GHz channels and lands WPA 4-way EAPOL frames in /sdcard/audit_<network>.pcap. The parts
+// that decide are in core/net/ and tested there (eapol.h, capture_session.h, pcap_naming.h); no
+// native test sees this glue.
+// AUTHORIZED USE, PASSIVE ONLY. It records frames already on the air: no deauth, no injection, no
+// forcing a re-key. It runs only under the persisted, default-OFF "AUDIT CAPTURE" opt-in, and the
+// RadioArbiter never lets it share the radio.
+// BATTERY: promiscuous RX is the dominant draw. AuditCapture bounds a listen, the low-battery guard
+// seals it, and the callback queues only EAPOL.
+// Needs a radio (NET_SNIFF_ENABLED) and the SDMMC card sink; any other board gets the stub at the
+// end.
 #pragma once
 
 #include <cstdint>
@@ -51,10 +24,8 @@
 #  define MAL_NET_CAPTURE 0
 #endif
 
-// Verbose RX diagnostics: the "[cap] rx data=/eapol=" heartbeat + the per-EAPOL
-// trace: whether promiscuous RX hears traffic, and which 4-way message arrived.
-// Define NET_CAPTURE_DEBUG 0 (build flag / config.h) to silence them. The real signal lines ("[cap]
-// armed / handshake / sealed" and the arbiter's "[radio] owner") are NEVER gated.
+// The RX heartbeat and the per-frame trace. The "[cap] armed / handshake / sealed" lines are never
+// gated.
 #ifndef NET_CAPTURE_DEBUG
 #  define NET_CAPTURE_DEBUG 1
 #endif
@@ -80,35 +51,26 @@ class NetCapture {
 public:
     void begin(Game* game) { game_ = game; }
 
-    // Does the policy want capture running right now? (The arbiter also applies
-    // the low-battery guard before granting the radio.) Armed only: a Hot device has
-    // its handshake and holds a flag, which needs the scan (to see whether the network
-    // is still in sight) and the ambient LINK beacon that rides it (link_play.h).
+    // Armed only: a Hot device has its handshake and holds a flag, which needs the scan (is the
+    // network still in sight?) and the LINK beacon that rides it (link_play.h).
     bool wants() const {
         return game_ && game_->airwaves().capture().armed();
     }
 
-    // Run one capture step, ASSUMING the arbiter granted this owner the radio.
-    // Powers the radio up on the first call (a session file opens lazily from
-    // drain(), only once something genuinely new is heard), hops channels on the
-    // dwell cadence, and drains the RX ring to SD (the WiFi task only enqueues;
-    // SD I/O happens here on the main task so the callback never blocks).
+    // One step, ASSUMING the arbiter granted the radio. The Wi-Fi task only queues frames; the card
+    // is written here.
     void service(uint32_t nowMs) {
         if (!game_) return;
         if (!radioOn_) powerUp(nowMs);
 
         drain(nowMs);  // queued EAPOL frames -> .pcap + ledger (+ may channel-lock)
 
-        // Channel hop: a handshake lands on the AP's channel, so we rotate the
-        // 2.4GHz trio, UNLESS we just heard EAPOL and locked onto its channel to
-        // catch the rest of the 4-way (ChannelHopper::holdOn). Every hop
-        // is time-on-air (battery), so dwell is tuned.
+        // A handshake lands on the AP's own channel, so rotate, unless one was just heard and is
+        // being held on for the rest of it.
         if (hopper_.hop(nowMs))
             esp_wifi_set_channel(hopper_.channel(), WIFI_SECOND_CHAN_NONE);
 
-        // Coarse RX heartbeat: confirms promiscuous RX is actually hearing traffic
-        // (data climbing) and whether any of it is EAPOL: the key diagnostic when
-        // a handshake doesn't register. Debug-gated (noisy for a shipping build).
+        // Is it hearing traffic at all? The first question when a handshake does not register.
 #if NET_CAPTURE_DEBUG
         if (nowMs - lastStatMs_ >= kStatIntervalMs) {
             lastStatMs_ = nowMs;
@@ -118,23 +80,20 @@ public:
         }
 #endif
 
-        // Deliberate, coarse flush (SD write bursts are slow + costly): never
-        // per-frame. Also flushed on seal (powerDown).
+        // Card writes are slow and costly, so never per frame.
         if (nowMs - lastFlushMs_ >= kFlushIntervalMs) {
             lastFlushMs_ = nowMs;
             sink_.flush();
         }
     }
 
-    // Fully power the radio down and seal the session file (arbiter gave the radio
-    // to another owner, or capture is no longer wanted). Idempotent.
+    // Idempotent. Seals the session file.
     void ensureDown() {
         if (!radioOn_) return;
         powerDown();
     }
 
 private:
-    // An AP's address as a trace line spells it, "aa:bb:cc:dd:ee:ff".
     struct BssidText {
         char s[18];
         explicit BssidText(const uint8_t* b) {
@@ -144,8 +103,7 @@ private:
     };
 
     // --- RX path (runs in the WiFi task) ------------------------------------
-    // Free-function trampoline required by esp_wifi_set_promiscuous_rx_cb; routes
-    // to the single active instance. Kept minimal: classify + copy into the ring.
+    // esp_wifi_set_promiscuous_rx_cb takes a plain function.
     static inline NetCapture* s_active = nullptr;  // C++17 inline: no separate defn
     static void rxTrampoline(void* buf, wifi_promiscuous_pkt_type_t type) {
         if (!s_active || type != WIFI_PKT_DATA) return;
@@ -157,8 +115,6 @@ private:
 
     void onFrame(const uint8_t* frame, uint32_t len, uint8_t chan) {
         ++rxData_;  // every promiscuous DATA frame (RX-alive diagnostic)
-        // Only EAPOL-Key frames are captured: a focused, minimal, passive .pcap
-        // (not the whole air), which also keeps the SD burst + RAM ring tiny.
         EapolKeyInfo info = parseEapolKey(frame, len);
         if (!info.isEapolKey) return;
         ++rxEapol_;
@@ -183,14 +139,8 @@ private:
     }
 
     // --- Drain (runs on the main task) --------------------------------------
-    // Avoids the pcap file-count blowup: a file is opened LAZILY, at most
-    // once per powered session, only once a frame for a genuinely-new BSSID
-    // (not already in the SHAKES ledger) is actually heard, and it's named
-    // after that network (see openSessionFor), not a counter. A repeat capture
-    // attempt for an already-credited AP is dropped before ever touching SD.
-    // (Opening eagerly in powerUp() would mint a fresh audit_N.pcap on every
-    // arm/seal radio cycle, most of them empty, and the SM's rearm cadence makes that
-    // cycle frequent.)
+    // A file is opened at the first frame of a network not already in the SHAKES ledger, one a
+    // powered session. Opened in powerUp() it would leave an empty .pcap for every arm and seal.
     void drain(uint32_t nowMs) {
         for (;;) {
             Slot local;
@@ -200,9 +150,6 @@ private:
             tail_ = static_cast<uint16_t>((tail_ + 1) % kRingDepth);
             portEXIT_CRITICAL(&mux_);
 
-            // One network per powered session, and never one already in the SHAKES
-            // ledger, which is what stops a repeat walk past a known AP from minting
-            // another .pcap.
             const CaptureTarget::Frame frame =
                 target_.take(local.bssid, game_->airwaves().handshakeHeld(local.bssid));
             if (frame == CaptureTarget::Frame::Ignored) continue;
@@ -211,21 +158,16 @@ private:
             if (sink_.isOpen())
                 writer_.writeFrame(sink_, {local.data, local.len, local.origLen}, local.tsSec,
                                    local.tsUsec);
-            // Per-EAPOL trace (rare frames): shows we're hearing the handshake and
-            // which 4-way message: the diagnostic for a partial/mistimed capture.
-            // Debug-gated; the per-AP "[cap] handshake" credit line below is not.
 #if NET_CAPTURE_DEBUG
             Serial.printf("[cap] eapol bssid=%s msg=%d ch=%d\n", BssidText(local.bssid).s,
                           local.msg, local.chan);
 #endif
 
-            // Heard EAPOL -> lock onto that AP's channel for a few seconds to catch
-            // the rest of the 4-way instead of hopping away mid-exchange.
+            // Stay for the rest of the 4-way instead of hopping away mid-exchange.
             if (hopper_.holdOn(local.chan, nowMs))
                 esp_wifi_set_channel(local.chan, WIFI_SECOND_CHAN_NONE);
 
-            // A completed/crackable handshake feeds the engine seam ONCE per AP:
-            // registerHandshake dedups SHAKES + drives the AuditCapture SM hot.
+            // Once per AP: registerHandshake also turns the policy hot.
             if (tracker_.observe(local.bssid, local.msg)) {
                 game_->registerHandshake(local.bssid);
                 Serial.printf("[cap] handshake bssid=%s -> SHAKES=%d\n",
@@ -237,12 +179,9 @@ private:
 
     // --- Radio + session lifecycle ------------------------------------------
     void powerUp(uint32_t nowMs) {
-        // Self-contained IDF init (tolerant of an already-inited stack left by the
-        // Arduino WiFi scan path: the arbiter powers that fully down first, but we
-        // don't assume it deinited).
-        // The default config is sized for a station that associates and transmits. A
-        // sniffer only receives and never joins a BSS, so it keeps a small RX pool, no
-        // static TX buffers and no block-ack state, which is most of the driver's heap.
+        // The default config is sized for a station that joins and transmits. A sniffer keeps a
+        // small RX pool, no static TX buffers and no block-ack state, which is most of the driver's
+        // heap.
         wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
         cfg.static_rx_buf_num = 4;
         cfg.dynamic_rx_buf_num = 16;
@@ -261,8 +200,7 @@ private:
         esp_wifi_set_mode(WIFI_MODE_NULL);
         esp_wifi_start();
 
-        // DATA-only filter: EAPOL is a data frame, and skipping mgmt/ctrl frames
-        // cuts callback wakeups (battery) and ring churn.
+        // EAPOL is a data frame, and skipping the rest cuts wakeups.
         wifi_promiscuous_filter_t filter = {};
         filter.filter_mask = WIFI_PROMIS_FILTER_MASK_DATA;
         esp_wifi_set_promiscuous_filter(&filter);
@@ -272,9 +210,6 @@ private:
         hopper_.start(nowMs);
         esp_wifi_set_channel(hopper_.channel(), WIFI_SECOND_CHAN_NONE);
 
-        // NOTE: no file is opened here. openSessionFor() is called lazily from
-        // drain() the first time a frame for a genuinely-new BSSID is heard. See
-        // the drain() comment for why (this avoids the file-count blowup).
         radioOn_ = true;
         lastFlushMs_ = nowMs;
         lastStatMs_ = nowMs;
@@ -306,14 +241,8 @@ private:
         head_ = tail_ = 0;
     }
 
-    // Lazily opens ONE file for this powered session, the first time a frame for
-    // a genuinely-new (not-already-credited) BSSID is heard. The FINAL name is
-    // derived from the network: the SSID (from the scan's SsidCache) suffixed
-    // with the last BSSID octets, or the BSSID hex when the network was never
-    // scanned (see pcap_naming.h), but the session writes to a fixed TEMP file
-    // first. On seal (placeSession) the temp only replaces the final file if it's
-    // LARGER (or the final doesn't exist yet), so a fresh partial capture can
-    // never clobber a bigger/better capture of the same network with a smaller one.
+    // Named for the network (pcap_naming.h) but written to a TEMP file, which placeSession settles:
+    // a partial capture must never replace a better one.
     void openSessionFor(const uint8_t bssid[6]) {
         const char* ssid = SsidCache::instance().get(bssid);   // nullptr if unscanned
         buildPcapFilename(targetPath_, sizeof(targetPath_), "/sdcard/audit_", bssid,
@@ -325,7 +254,7 @@ private:
                       sink_.isOpen() ? targetPath_ : "(open failed)", tmpPath_);
     }
 
-    // Settle the sealed temp capture against what the card already holds for this network.
+    // Against what the card already holds for this network.
     void placeSession() {
         if (tmpPath_[0] == '\0') return;
         const bool kept = keepBetterCapture(tmpPath_, targetPath_, writer_.frames());
@@ -335,8 +264,8 @@ private:
     }
 
     // --- Ring buffer --------------------------------------------------------
-    // EAPOL frames are small; cap well under snaplen so the ring is a few KB. On
-    // overflow (a burst faster than the main loop drains) we drop, never block.
+    // EAPOL frames are small, so the ring is a few KB. When it overflows a frame is dropped: the
+    // callback never blocks.
     static constexpr uint32_t kMaxFrame = 256;
     static constexpr int kRingDepth = 12;
     static constexpr uint32_t kFlushIntervalMs = 5000;
