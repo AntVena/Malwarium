@@ -178,17 +178,9 @@ const CarouselSlot* carouselSlots() {
 }
 
 const HackerCarouselSlot* hackerCarouselSlots() {
-    // roster. PROFILE leads (slot 0) so it maps to the pet face's STAT slot at
-    // the same position; CREW/SHOP/VAULT/MERGE follow. SCAN has no icon drawn yet
-    // and renders its marker/label alone: a null icon is a legal slot, not a
-    // broken one. PROFILE, CREW (enlist + home network), SHOP, and VAULT
-    // (sealed-cache decrypt, off pet ITEMS), PEERS (met operators) and LINK (1v1
-    // duels) are statically live; SCAN is statically
-    // inaccessible (marker + inert B); MERGE (item-combining) starts statically
-    // inaccessible too, but Game::hackerSlotAccessible flips it live in the
-    // accessible mask once bought in SHOP, so the face reads as a real, partly-locked console
-    // rather than an empty grid, and a purchase visibly unlocks a slot instead of a
-    // new one appearing from nowhere.
+    // PROFILE stands where the pet face has STAT, and is always open, so a flip can land on it.
+    // SCAN is never open and has no icon yet; MERGE opens once it is bought
+    // (Game::hackerSlotAccessible), so a purchase unlocks a slot that was there all along.
     static const HackerCarouselSlot kSlots[kCarouselSlots] = {
         {"RANK",    &ASSET_ICON_PROFILE, true,  HackerSlotId::Profile},
         {"CREW",    &ASSET_ICON_CREW,    true,  HackerSlotId::Crew},

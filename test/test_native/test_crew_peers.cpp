@@ -295,6 +295,7 @@ void test_crew_screen_pick_home_then_enlist() {
     CHECK(g.crewScreen().view() == Game::CrewView::Team);
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
+    CHECK(!finds(fb, "JOINED", palColor(Pal::ACCENT)));
 
     // The side's first row is its first crew in table order, and B opens its page.
     g.onButton(press(Button::B));
@@ -1298,4 +1299,48 @@ void test_hacker_face_battery_words() {
     CHECK(face(80, false, "80%", Pal::INK));
     CHECK(face(kBatteryLowPct, false, fmt("%d%%", kBatteryLowPct).c_str(), Pal::HOT));
     CHECK(face(kBatteryLowPct, true, fmt("CHG %d%%", kBatteryLowPct).c_str(), Pal::INK));
+}
+
+// Leaving any Hacker slot and coming back opens it at the top, and so does a flip of the face.
+void test_a_hacker_slot_reopens_at_the_top() {
+    Game g{StartMode::Hatched};
+    uint32_t t = 0;
+    const auto home = [&] {                              // the icon row lets go when left alone
+        for (int i = 0; i < 4 && g.nav() == Game::Nav::Submenu; ++i) tapC(g);
+        g.tick(t += kAutoDefocusMs + kHeartbeatMs);
+        CHECK(g.nav() == Game::Nav::Idle);
+    };
+    g.tick(t);
+    enterHackerSlot(g, HackerSlotId::Crew);
+    g.onButton(press(Button::A));                        // off the Hub's first row
+    home();
+    g.onButton({Button::A, true, true});                 // back to the pet, on its first slot
+    CHECK(g.cursor() == 0);
+    enterHackerSlot(g, HackerSlotId::Crew);
+    g.onButton(press(Button::B));                        // the first row is the network picker
+    CHECK(g.crewScreen().view() == Game::CrewView::Picker);
+}
+
+// The roster marks the one crew you are in, beside what each one's Exploit meters.
+void test_the_roster_marks_your_own_crew() {
+    Game g{StartMode::Hatched};
+    g.liveOperator().crewIndex = 0;
+    enterHackerSlot(g, HackerSlotId::Crew);
+    const Rgb565 joined = palColor(Pal::ACCENT);
+    const int side = kCrews[0].team == CrewTeam::Red ? 1 : 2;
+    Framebuffer fb(kActiveW, kActiveH);
+    for (int row = 1; row <= 2; ++row) {
+        g.onButton(press(Button::A));
+        g.onButton(press(Button::B));
+        g.render(fb);
+        int x = 0, y = 0;
+        CHECK(finds(fb, "JOINED", joined, &x, &y) == (row == side));
+        if (row == side) {
+            char tag[16];
+            crewExploitLabel(tag, sizeof(tag), kCrews[0].exploit.kind, kCrews[0].exploit.magnitude);
+            int tagX = 0, tagY = 0;
+            CHECK(finds(fb, tag, palColor(Pal::INK), &tagX, &tagY) && tagY == y);
+        }
+        tapC(g);
+    }
 }

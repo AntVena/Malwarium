@@ -13,14 +13,7 @@ namespace mal {
 void Game::toggleFace() {
     face_ = (face_ == Face::Pet) ? Face::Hacker : Face::Pet;
     show(Nav::Idle);
-    // Never on a slot where B does nothing.
-    cursor_ = 0;
-    if (face_ == Face::Hacker) {
-        const HackerCarouselSlot* slots = hackerCarouselSlots();
-        for (int i = 0; i < kCarouselSlots; ++i)
-            if (slots[i].accessible) { cursor_ = i; break; }
-    }
-    rigShop_.enter(*this);
+    cursor_ = 0;   // open on either face: STAT, or PROFILE
 }
 
 HackerSlotId Game::enteredHackerId() const {
@@ -28,7 +21,6 @@ HackerSlotId Game::enteredHackerId() const {
 }
 
 bool Game::hackerSlotAccessible(int slot) const {
-    if (slot < 0 || slot >= kCarouselSlots) return false;
     const HackerCarouselSlot& s = hackerCarouselSlots()[slot];
     if (s.id == HackerSlotId::Merge) return mergeHubUnlocked();
 #ifdef MALWARIUM_DEMO

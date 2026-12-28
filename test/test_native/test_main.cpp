@@ -720,6 +720,8 @@ int g_failures = 0;
     RUN(test_stat_stage_name_stands_clear_of_the_xp_bar) \
     RUN(test_shelf_rig_shop_scrolls_only_the_focused_name) \
     RUN(test_link_list_stops_above_the_ambient_note) \
+    RUN(test_a_hacker_slot_reopens_at_the_top) \
+    RUN(test_the_roster_marks_your_own_crew) \
     RUN(test_crew_screen_says_where_you_stand) \
     RUN(test_crew_side_scrolls_to_its_last_crew) \
     RUN(test_peers_rows_say_what_is_known) \
@@ -915,6 +917,7 @@ int g_failures = 0;
     RUN(test_flag_loss_is_saved_before_it_is_admitted) \
     RUN(test_link_choice_is_saved_soon) \
     RUN(test_a_finished_sweep_is_not_asked_for_again) \
+    RUN(test_opening_link_asks_for_a_sweep) \
     RUN(test_flag_fight_ends_with_its_pet) \
     RUN(test_flag_alert_lands_on_its_holder) \
     RUN(test_flag_alert_leaves_other_chords_alone) \

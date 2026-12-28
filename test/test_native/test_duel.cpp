@@ -663,3 +663,17 @@ void test_flag_alert_leaves_other_chords_alone() {
     g.onButton(chordAC());                        // STAT: the chord means nothing
     CHECK(!g.linkScreenOpen() && g.nav() == Nav::Submenu);
 }
+
+// --- Gate: opening LINK in capture mode asks for one sweep, and no other slot does ---
+void test_opening_link_asks_for_a_sweep() {
+    for (const HackerSlotId slot : {HackerSlotId::Link, HackerSlotId::Peers}) {
+        for (const AuditMode mode : {AuditMode::ScanCapture, AuditMode::Off}) {
+            Game g{StartMode::Hatched, "paypup"};
+            g.setAuditMode(mode);
+            CHECK(!g.airwaves().networks().sweepAsked());
+            enterHackerSlot(g, slot);
+            CHECK(g.airwaves().networks().sweepAsked() ==
+                  (slot == HackerSlotId::Link && mode == AuditMode::ScanCapture));
+        }
+    }
+}
