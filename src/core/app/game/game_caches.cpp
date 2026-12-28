@@ -16,14 +16,14 @@ CacheReveal Game::payCache(const ItemDef& d) {
     r.bits = applyCacheBitsBonus(c.bits);   // Enhanced DataMining
     player_.op.bits += r.bits;
     for (int i = 0; i < c.draws; ++i) {
-        if (rollD100() >= c.drawChancePct) continue;
+        if (!chance(c.drawChancePct)) continue;
         if (const ItemDef* got = takeDrawn(c.pool, c.poolSize)) r.items[r.itemCount++] = got;
     }
     // A rich cache is also a second, non-boss MOD source: rolled globally rarity-weighted
     // (even a tier-4 mod can surface; its equip-level gate holds it until the pet
     // is deep enough). Granted + logged here: the yield reveal shows the items/Bits, the
     // mod lands in MODS.
-    if (rollD100() < c.modChancePct) grantMod(drawAnyMod(registry_, rng_));
+    if (chance(c.modChancePct)) grantMod(drawAnyMod(registry_, rng_));
     return r;
 }
 

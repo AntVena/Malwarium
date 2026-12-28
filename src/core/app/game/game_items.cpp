@@ -22,7 +22,7 @@ void Game::useItem(const ItemDef& d, ItemUseFrom from) {
     if (d.use == ItemDef::Use::Repartition) { openRepartitionPicker(d); return; }
     if (d.use == ItemDef::Use::DecryptEgg) { spendAndApply(d); return; }   // stays on the page
     if (d.type == ItemDef::Type::Food) { startFeeding(d, from); return; }
-    if (from == ItemUseFrom::Lockout && itemResolvesLockout(d)) {
+    if (from == ItemUseFrom::Lockout) {
         spendItem(d);
         resolveLockout();
         return;
@@ -50,7 +50,7 @@ void Game::rollPantrySpoilage() {
     std::vector<const ItemDef*> turned;
     for (const Inventory::Stack& s : player_.bag.stacks()) {
         const ItemDef* d = registry_.item(s.id);
-        if (d && d->spoil.into && rollD100() < d->spoil.pct) turned.push_back(d);
+        if (d && d->spoil.into && chance(d->spoil.pct)) turned.push_back(d);
     }
     for (const ItemDef* d : turned) {
         player_.bag.remove(d->id, 1);

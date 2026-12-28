@@ -2476,3 +2476,10 @@ void test_weighted_pick_draws_by_weight() {
     CHECK(weightedPick(rng, 0, [](int) { return 1; }) == -1);
     CHECK(rng == before);
 }
+
+void test_there_is_always_a_cache_to_find() {
+    int weight = 0;
+    for (const ItemDef* d : ContentRegistry::embedded().allItems())
+        if (d->use == ItemDef::Use::OpenContainer) weight += d->cache.findWeight;
+    CHECK(weight > 0);
+}

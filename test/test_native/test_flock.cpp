@@ -329,12 +329,25 @@ void test_a_guardians_body_reads_its_own_health() {
     CHECK(sawWhole);      // every band a losing guardian passes through is reachable...
     CHECK(sawPressed);
     CHECK(sawFailing);
+}
 
-    // ...and a beaten one SCATTERS, which is what a swarm does instead of dying: there is
-    // no sheet for the combat outro's dissolve to take apart, so the coming-apart is the
-    // flock's own and the mood is where it lives.
-    if (g.combat().outcome() == Combat::Outcome::Win)
-        CHECK(g.guardianFlockMood() == FlockMood::Scattering);
+// A beaten one scatters: it has no sheet for the fight's dissolve to take apart. One that won goes
+// back to watching.
+void test_a_guardians_body_shows_who_won() {
+    for (const bool strong : {true, false}) {
+        Game g{StartMode::Hatched};
+        if (strong)
+            for (int& points : g.livePet().statPoints) points = 400;
+        else
+            for (int i = 0; i < kMaxMoveSlots; ++i) g.livePet().moves.unequip(i);
+        enterWalk(g);
+        CHECK(reachGuardianFight(g));
+        uint32_t t = 0;
+        while (g.combat().outcome() == Combat::Outcome::Ongoing && t < 4000 * kCombatAnimMs)
+            g.tick(t += kCombatAnimMs);
+        CHECK(g.combat().outcome() == (strong ? Combat::Outcome::Win : Combat::Outcome::Lose));
+        CHECK(g.guardianFlockMood() == (strong ? FlockMood::Scattering : FlockMood::Watching));
+    }
 }
 
 // The stage still draws, and draws the guardian. A rival seat holding a creature with no

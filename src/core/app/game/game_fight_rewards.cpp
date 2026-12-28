@@ -136,7 +136,7 @@ void Game::payWildWin() {
 void Game::rollWildWinDrops() {
     // What a wild win drops is the AREA's business: each area row carries its own wild
     // drop table, including whichever Merge Hub ingredient it makes farmable there.
-    if (rollD100() < kWildItemDropPct) {
+    if (chance(kWildItemDropPct)) {
         const AreaLootTable t = areaWildLootTable(walk_.sector);
         takeDrawn(t.rows, t.count);
     }
@@ -144,8 +144,8 @@ void Game::rollWildWinDrops() {
     if (const EndlessZoneDef* z = walk_.zone()) {
         // The endless zones are the tier-4 mod source. The equip-LEVEL gate still applies,
         // so a lucky drop is held until the pet is deep enough to field it.
-        if (rollD100() < kModDeepWebDropPct) grantAreaMod(walk_.sector);
-        if (rollD100() < z->gearDropPct) takeDrawn(z->gearLoot, z->gearLootCount);
+        if (chance(kModDeepWebDropPct)) grantAreaMod(walk_.sector);
+        if (chance(z->gearDropPct)) takeDrawn(z->gearLoot, z->gearLootCount);
     }
 }
 

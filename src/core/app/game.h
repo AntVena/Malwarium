@@ -1819,6 +1819,7 @@ private:
     void chargeWildLoss();
     void applyLossFrag();
     // Advance the shared LCG and roll 0..99: every percentage chance the game takes.
+    bool chance(int pct) { return rollsPct(rng_, pct); }
     int rollD100() { return static_cast<int>((lcgAdvance(rng_) >> 16) % 100); }
     void clearSubArea(int sector, int sub);
     void clearArea(int sector);

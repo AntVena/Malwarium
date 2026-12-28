@@ -113,9 +113,7 @@ void FightScreen::playTurnSound(FightScreenHost& host) const {
 
 void FightScreen::closed(uint32_t nowMs) {
     lastAnimMs_ = nowMs;
-    camoLevel_ = 0;
-    camoWorn_ = nullptr;
-    camoLeaving_ = nullptr;
+    camo_ = {};
 }
 
 bool FightScreen::tick(FightScreenHost& host, uint32_t nowMs) {
@@ -144,13 +142,13 @@ void FightScreen::stepCamo(const FightScreenHost& host) {
         camoTargetSprite(host.content(), camoTarget(self, rival), rival.spriteName, self.stage);
     // From one disguise into another, the old one stays behind the change (camo.h's `from`). By
     // the art and not the move, or two moves naming one creature would flicker.
-    if (wear && wear != camoWorn_ && camoLevel_ > 0) {
-        camoLeaving_ = camoWorn_;
-        camoLevel_ = 0;
+    if (wear && wear != camo_.worn && camo_.level > 0) {
+        camo_.leaving = camo_.worn;
+        camo_.level = 0;
     }
-    if (wear) camoWorn_ = wear;
-    camoLevel_ = camoAdvance(camoLevel_, wear != nullptr);
-    if (!wear || camoLevel_ == 255) camoLeaving_ = nullptr;
+    if (wear) camo_.worn = wear;
+    camo_.level = camoAdvance(camo_.level, wear != nullptr);
+    if (!wear) camo_.leaving = nullptr;
 }
 
 void FightScreen::drawIntro(Framebuffer& fb, const FightScreenHost& host) const {
@@ -170,18 +168,15 @@ void FightScreen::draw(Framebuffer& fb, const FightScreenHost& host) const {
     if (host.fight().introLeft > 0) { drawIntro(fb, host); return; }
     const Combat& combat = host.fight().combat;
     const ContentRegistry& registry = host.content();
-    const bool duel = host.fight().isDuel();
 
     CombatView v;
     v.content = &registry;
     // On a duel guest's screen Combat's player seat is the host's pet (pvp_battle.h), so the
     // sprites come from the fight and the screen swaps the seats.
-    v.playerSprite = duel ? registry.sprite(combat.player().spriteName) : host.petSprite();
+    v.playerSprite = host.fight().isDuel() ? registry.sprite(combat.player().spriteName)
+                                             : host.petSprite();
     v.enemySprite = registry.sprite(combat.enemy().spriteName);
-    if (duel) {
-        v.sides.localLabel = "YOU";
-        v.sides.localIsEnemySide = host.linkPlay().localIsEnemySide();
-    }
+    v.sides.localIsEnemySide = host.linkPlay().localIsEnemySide();
     if (host.fight().petVersusPet()) v.sides.rivalLabel = "RIVAL";
     v.sides.canRun = !host.fight().petVersusPet();
     v.beat = host.screenBeat();
@@ -196,12 +191,12 @@ void FightScreen::draw(Framebuffer& fb, const FightScreenHost& host) const {
         v.outro.kind = v.prizes.mask != 0 ? CombatOutro::Kind::Absorb : CombatOutro::Kind::Shred;
         v.outro.beat = host.fxBeat();
     }
-    v.camo.level = camoLevel_;
-    if (camoWorn_) v.camo.ramp = camoRampFrom(*camoWorn_);
-    if (camoLeaving_) v.camo.leaving = camoRampFrom(*camoLeaving_);
+    v.camo.level = camo_.level;
+    if (camo_.worn) v.camo.ramp = camoRampFrom(*camo_.worn);
+    if (camo_.leaving) v.camo.leaving = camoRampFrom(*camo_.leaving);
     // An area guardian has no sheet: it is the flock the pet spoke to.
     SwarmView flock;
-    if (combat.enemy().isSwarm && !v.sides.localIsEnemySide) {
+    if (combat.enemy().isSwarm) {
         flock = swarmViewOf(host.shiboleetMeeting().flock);
         v.rivalSwarm = &flock;
     }

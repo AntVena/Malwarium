@@ -7,6 +7,7 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 #include "core/app/loot.h"
+#include "core/app/game/camo_art.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -916,7 +917,11 @@ struct ScreenHostProbe : virtual ScreenHost {
     void closeDetail() override {}
     void leaveToCarousel() override {}
     void armHoldB() override {}
-    void playSound(Sound) override { ++sounds; }
+    Sound lastSound = Sound{};
+    void playSound(Sound s) override {
+        ++sounds;
+        lastSound = s;
+    }
 };
 
 // The least of a game the Combat screen needs: one fight, and a tally of what the screen
@@ -934,7 +939,8 @@ struct FightScreenProbe : FightScreenHost, ScreenHostProbe {
     uint32_t rivalTeachableMoveMask() const override { return 0; }
     SceneId stageScene() const override { return SceneId{}; }
     const ShiboleetMeeting& shiboleetMeeting() const override { return meeting; }
-    void stepGuardianFlock() override {}
+    int flockSteps = 0;
+    void stepGuardianFlock() override { ++flockSteps; }
     int pickerAsks = 0;
     void openExploitPicker() override { ++pickerAsks; }
     void consumeCombatItem(const char*) override {}
@@ -1003,6 +1009,151 @@ void test_fight_screen_paces_the_fight() {
     host.handsOff = true;
     screen.beat(host);
     CHECK(host.finishes == 1);
+}
+
+// The pet drawn is in the colours of what it last cast, and mid-change in the last one's too: the
+// same picture as a stage handed those colours outright.
+void test_fight_screen_draws_the_colours_the_pet_wears() {
+    struct Host : FightScreenProbe {
+        const SpriteData* pet = nullptr;
+        const SpriteData* petSprite() const override { return pet; }
+    } host;
+    const CreatureDef* meta = host.reg.creature("cuttlefork");
+    host.pet = host.reg.creatureSprite(*meta);
+    Combatant p = mkCombatant(host.reg, "P", 4000, 5, {"instruction_swap"});
+    p.creature = meta;
+    p.stage = Stage::Script;
+    p.lastMoveIdx = 0;
+    buildWildPools(host.reg, p, p.stage);
+    const Combatant e = mkCombatant(host.reg, "E", 4000, 5, {"quick_jab"});
+    const MoveDef* rows[2] = {};     // one row from each of two borrowed lines
+    for (const MoveDef* m : p.wildPools[0].rows) {
+        if (!m || !m->line || std::strcmp(m->line, meta->line) == 0) continue;
+        if (!rows[0]) rows[0] = m;
+        else if (!rows[1] && std::strcmp(m->line, rows[0]->line) != 0) rows[1] = m;
+    }
+    CHECK(rows[0] && rows[1]);
+
+    FightScreen screen;
+    CombatView v;
+    v.content = &host.reg;
+    v.playerSprite = host.pet;
+    v.enemySprite = host.reg.sprite(e.spriteName);
+    uint32_t t = 0;
+    const auto wear = [&](const MoveDef* m) {
+        p.wildPools[0].lastRolled = m;
+        host.run = Fight::started(FightCaller::Sim);
+        host.run.combat.begin(p, e, {Combat::Stakes::Safe, 7});
+        const SpriteData* art =
+            camoTargetSprite(host.reg, camoTarget(p, e), e.spriteName, p.stage);
+        CHECK(art);
+        return camoRampFrom(*art);
+    };
+    const auto tick = [&] {
+        CHECK(screen.tick(host, t += kCombatAnimMs));
+        ++v.animBeat;
+        v.hitBeat = host.run.hitBeat;
+        v.camo.level = camoAdvance(v.camo.level, true);
+    };
+    const auto same = [&] {
+        Framebuffer drawn(kActiveW, kActiveH), wanted(kActiveW, kActiveH);
+        screen.draw(drawn, host);
+        drawCombat(wanted, host.run.combat, v);
+        return std::memcmp(drawn.data(), wanted.data(), kActiveW * kActiveH * sizeof(Rgb565)) == 0;
+    };
+
+    v.camo.ramp = wear(rows[0]);
+    CHECK(same());                       // bare
+    tick();
+    CHECK(v.camo.level > 0 && v.camo.level < 255 && same());
+    while (v.camo.level < 255) tick();
+    CHECK(same());
+    v.camo.leaving = v.camo.ramp;        // into the second disguise, out of the first
+    v.camo.ramp = wear(rows[1]);
+    v.camo.level = 0;
+    tick();
+    CHECK(v.camo.level < 255 && same());
+
+    // Back in its own colours, and then another's: nothing is left of the last disguise.
+    p.wildPools[0].lastRolled = nullptr;
+    host.run.combat.begin(p, e, {Combat::Stakes::Safe, 7});
+    v.camo.leaving = {};
+    while (v.camo.level > 0) {
+        CHECK(screen.tick(host, t += kCombatAnimMs));
+        ++v.animBeat;
+        v.hitBeat = host.run.hitBeat;
+        v.camo.level = camoAdvance(v.camo.level, false);
+        CHECK(same());
+    }
+    v.camo.ramp = wear(rows[0]);
+    tick();
+    CHECK(same());
+
+    // A new fight opens bare.
+    screen.closed(t);
+    v.camo = {};
+    CHECK(same());
+    v.camo.ramp = wear(rows[1]);
+    tick();
+    CHECK(same());
+}
+
+// Each kind of turn has its own cue, whoever took it, and whether it was played or left to play.
+void test_fight_screen_sounds_what_happened() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    const Combatant plain = mkCombatant(reg, "P", 400, 10, {"packet_storm"});
+    const auto heard = [&](const Combatant& p, const Combatant& e, Combat::Opener opener) {
+        FightScreenProbe host;
+        host.run = Fight::started(FightCaller::Sim);
+        FightScreen screen;
+        host.run.combat.begin(p, e, {Combat::Stakes::Safe, 7, opener});
+        screen.onButton(host, press(Button::A));
+        CHECK(host.sounds == 1);
+        const Sound played = host.lastSound;
+        host.run.combat.begin(p, e, {Combat::Stakes::Safe, 7, opener});
+        while (host.sounds == 1) screen.beat(host);
+        CHECK(host.lastSound == played);
+        return played;
+    };
+    constexpr auto kFirst = Combat::Opener::BySpeed, kSecond = Combat::Opener::Enemy;
+    Combatant fast = plain;
+    fast.speed = 20;
+    CHECK(heard(fast, plain, kFirst) == Sound::HitDealt);
+    CHECK(heard(plain, plain, kSecond) == Sound::HitTaken);
+    Combatant mirrored = plain, ransoming = plain, frozen = plain;
+    mirrored.mods.arm(ModEffect::RaidMirror);
+    CHECK(heard(mirrored, plain, kSecond) == Sound::Blocked);
+    ransoming.ransomArmed = true;
+    CHECK(heard(ransoming, plain, kSecond) == Sound::Blocked);
+    frozen.lockedTurnsLeft = 1;
+    CHECK(heard(plain, frozen, kSecond) == Sound::Stunned);
+
+    // The bell goes as the versus card ends, by itself or on a press.
+    for (const bool pressed : {false, true}) {
+        FightScreenProbe host;
+        host.run = Fight::started(FightCaller::Duel);
+        host.run.introLeft = 1;
+        FightScreen screen;
+        if (pressed) screen.onButton(host, press(Button::A));
+        else screen.tick(host, kCombatAnimMs);
+        CHECK(host.run.introLeft == 0 && host.sounds == 1);
+        CHECK(host.lastSound == Sound::CombatStart);
+    }
+}
+
+// A guardian moves on the fighters' clock, and nothing else in the seat asks for a flock.
+void test_fight_screen_steps_a_guardians_flock() {
+    for (const bool swarm : {false, true}) {
+        FightScreenProbe host;
+        host.run = Fight::started(FightCaller::Wild);
+        Combatant e = mkCombatant(host.reg, "E", 40, 10, {"quick_jab"});
+        e.isSwarm = swarm;
+        host.run.combat.begin(mkCombatant(host.reg, "P", 40, 10, {"quick_jab"}), e,
+                              {Combat::Stakes::Live, 7});
+        FightScreen screen;
+        screen.tick(host, kCombatAnimMs);
+        CHECK(host.flockSteps == swarm);
+    }
 }
 
 // Failing to run hands the rival a free swing, and it lands like any other: its number and

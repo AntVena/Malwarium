@@ -27,7 +27,7 @@
 // Like the other two it allocates nothing, stores nothing, and is a pure function of
 // the source pixel and the current level, which is what lets the ~4fps event-driven
 // repaint run it and lets the frame gates dump it. The one thing that IS remembered is
-// the level itself, which is a single byte on the caller (FightScreen::camoLevel_).
+// the level itself, which is a single byte on the caller (FightScreen::Disguise).
 #pragma once
 
 #include <cstdint>

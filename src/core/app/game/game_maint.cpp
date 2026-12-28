@@ -126,7 +126,7 @@ int Game::maintFailPct() const {
 }
 
 bool Game::rollMaintSuccess() {
-    return rollD100() >= maintFailPct();
+    return !chance(maintFailPct());
 }
 
 }  // namespace mal

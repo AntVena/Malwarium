@@ -7,6 +7,7 @@
 
 #include "core/content/content_recipes.h"   // itemIsRecipeIngredient: FOOD lists meals only
 #include "core/content/content_themes.h"
+#include "core/model/recipe_stock.h"
 #include "core/ui/layout.h"   // kLineH: the MERGE HUB window mirrors the list metrics
 
 // An armed Backup Drive save rides into a REAL fight (Game::buildPlayerCombatant, not
@@ -1161,6 +1162,16 @@ void test_merge_hub_windows_its_roster() {
     g.liveOperator().bits = 99999;
     g.buyRigUpgrade(kRigRowMergeHub);
     enterHackerSlot(g, HackerSlotId::Merge);
+
+    // A folded row's stock line stands clear of the title under it.
+    g.grantRecipe(1);
+    int stockY = 0, titleY = 0;
+    const RecipeStock have = recipeStock(g.inventory(), kMergeRecipes[1]);
+    const Framebuffer folded = rendered(g);
+    CHECK(finds(folded, fmt("HAVE %d OF %d INGREDIENTS", have.covered, have.needed).c_str(),
+                palColor(Pal::WARN), nullptr, &stockY));
+    CHECK(finds(folded, kMergeRecipes[2].displayName, palColor(Pal::INK_DIM), nullptr, &titleY));
+    CHECK(titleY > stockY + kFontH);
 
     // Every row in turn, including the last: the clamp's own edge.
     for (int i = 0; i < kMergeRecipeCount; ++i) {

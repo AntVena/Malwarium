@@ -214,12 +214,12 @@ void Game::setWalkFlavor(const char* s) {
 }
 
 void Game::resolveCacheEvent() {
-    // A cache with no findWeight is only ever granted.
+    // A cache with no findWeight is only ever granted. There is always one to find
+    // (test_there_is_always_a_cache_to_find).
     const std::vector<const ItemDef*> all = registry_.allItems();
     const int hit = weightedPick(rng_, static_cast<int>(all.size()), [&all](int i) {
         return all[i]->use == ItemDef::Use::OpenContainer ? all[i]->cache.findWeight : 0;
     });
-    if (hit < 0) return;
     const ItemDef* d = all[hit];
     takeFound(*d);
     // The words ITEMS refuses it with (itemGate), so the two never disagree.

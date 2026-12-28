@@ -84,18 +84,12 @@ private:
     // heartbeat, so a feeding-frenzy streak's accelerated turns still show real motion.
     int animBeat_ = 0;
     uint32_t lastAnimMs_ = 0;
-    // Whose colours the pet is wearing (FX_CAMO): the ART being sampled plus a LEVEL,
-    // neither of which is a beat. The tick reads the pet's live cast (camoTarget),
-    // resolves it to a sprite (camoTargetSprite) and eases the level toward it
-    // (camoAdvance), so the colours hold while the pet holds the move.
-    //
-    // The SPRITE is what is held rather than the target that named it, because the
-    // sprite decides whether the palette is actually changing: a cast onto a fighter
-    // whose line the pet already wears must sit still rather than dissolve into itself.
-    // camoLeaving_ is the art a swap is coming off, held until the dissolve finishes.
-    const SpriteData* camoWorn_ = nullptr;
-    const SpriteData* camoLeaving_ = nullptr;
-    uint8_t camoLevel_ = 0;
+    // Whose colours the pet is wearing (FX_CAMO), by the art they are sampled from.
+    struct Disguise {
+        const SpriteData* worn = nullptr;
+        const SpriteData* leaving = nullptr;   // what a swap from one to another came off
+        uint8_t level = 0;
+    } camo_;
 };
 
 }  // namespace mal

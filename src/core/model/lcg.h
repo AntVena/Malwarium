@@ -14,4 +14,9 @@ constexpr uint32_t lcgAdvance(uint32_t& s) {
     return s;
 }
 
+// True `pct` times in a hundred: 0 never, 100 always. One step whatever the odds.
+constexpr bool rollsPct(uint32_t& s, int pct) {
+    return static_cast<int>((lcgAdvance(s) >> 16) % 100) < pct;
+}
+
 } // namespace mal

@@ -18,7 +18,7 @@ uint32_t Combat::rng() {
     return lcgAdvance(rng_) >> 16;
 }
 
-bool Combat::rolls(int pct) { return pct > 0 && static_cast<int>(rng() % 100) < pct; }
+bool Combat::rolls(int pct) { return pct > 0 && rollsPct(rng_, pct); }
 
 void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms& terms) {
     player_ = player;

@@ -213,3 +213,19 @@ void test_flag_lockouts_lapse() {
     g.tick(1600);
     CHECK(g.operatorRecord().cant.flagLocks.empty());
 }
+
+// Every roll there is, 0 to 99, lands on the right side of the line.
+void test_a_percent_roll_is_as_likely_as_it_says() {
+    bool seen[100] = {};
+    for (uint32_t seed = 1; seed <= 5000; ++seed) {
+        uint32_t s = seed;
+        const int roll = static_cast<int>((lcgAdvance(s) >> 16) % 100);
+        seen[roll] = true;
+        for (const int pct : {0, 1, roll, roll + 1, 100}) {
+            uint32_t r = seed;
+            CHECK(rollsPct(r, pct) == (roll < pct));
+            CHECK(r == s);
+        }
+    }
+    for (const bool roll : seen) CHECK(roll);
+}

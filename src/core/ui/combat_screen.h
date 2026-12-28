@@ -125,7 +125,7 @@ struct CombatOutro {
 // A LEVEL, not a window. Every other cue here decays off `hitBeat`, which lasts one strike
 // by either fighter. A borrowed colour has to hold as long as the pet holds what it
 // borrowed, so it keeps its own state. So the level is carried by the caller
-// (FightScreen::camoLevel_), eased toward the pet's LIVE cast (camoTarget) once per anim
+// (FightScreen::Disguise), eased toward the pet's LIVE cast (camoTarget) once per anim
 // tick, and read here as a fact.
 //
 // The RAMPS are resolved by the caller too (FightScreen::draw), since turning a

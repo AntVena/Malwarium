@@ -40,7 +40,7 @@ int Game::subAreaMovesToLearn(int area, int sub) const {
 int Game::endlessMovesToLearn(int zone) const { return movesToLearnIn(endlessMovePool(zone)); }
 
 bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
-    if (rollD100() >= dropPct) return false;
+    if (!chance(dropPct)) return false;
     std::vector<const char*> candidates;
     auto consider = [&](const MoveDef* m) {
         if (!moveIsTeachable(m)) return;
@@ -144,7 +144,7 @@ void Game::clearSubArea(int sector, int sub) {
     const bool firstClear = !player_.op.world.subCleared[sector][sub];
     player_.op.world.subCleared[sector][sub] = true;
     log_.push(LogEventType::CombatWon, "SUB-AREA CLEARED");
-    if (firstClear && rollD100() < kModSubBossDropPct) grantAreaMod(sector);
+    if (firstClear && chance(kModSubBossDropPct)) grantAreaMod(sector);
 }
 
 // The AREA boss clears the whole area: the next area unlocks, and the operator earns its

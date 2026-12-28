@@ -51,7 +51,8 @@ def breaks(line, starts_statement):
     """Every way to break one line."""
     text = code(line)
     bare = text.strip()
-    if not bare or bare.startswith(("#", "static_assert", "using", "namespace", "*")):
+    if not bare or bare.startswith(
+            ("#", "static_assert", "using", "namespace", "*", "va_end")):
         return
     if (starts_statement and line.startswith("    ") and bare.endswith(";")
             and STATEMENT.match(bare) and not DECLARATION.match(bare)

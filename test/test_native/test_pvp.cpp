@@ -406,6 +406,65 @@ void test_pvp_two_devices_duel_end_to_end() {
     CHECK(a.linkScreenOpen());
 }
 
+// Both devices run one fight with the host in the first seat, and each shows its own pet as YOU
+// and the other as the RIVAL, with no way to run.
+void test_pvp_each_device_shows_its_own_pet_as_you() {
+    Game a{StartMode::Hatched, "paypup"};
+    Game b{StartMode::Hatched, "pingcub"};
+    a.livePet().level = 7;
+    a.setLocalRadioMac(kMacA);
+    b.setLocalRadioMac(kMacB);
+    uint32_t t = 1000;
+    a.tick(t);
+    b.tick(t);
+    enterHackerSlot(a, HackerSlotId::Link);
+    enterHackerSlot(b, HackerSlotId::Link);
+    hearBeacon(a, kMacB, "OPERATOR_B");
+    hearBeacon(b, kMacA, "OPERATOR_A");
+    uint64_t key = 0;
+    CHECK(liveKeys(a, &key, 1) == 1 && a.linkPlay().challenge(a, key));
+    relayPvp(a, kMacA, b, kMacB);
+    b.linkPlay().accept(b);
+    relayPvp(b, kMacB, a, kMacA);
+    relayPvp(a, kMacA, b, kMacB);
+    relayPvp(b, kMacB, a, kMacA);
+    CHECK(a.linkPlay().fighting() && b.linkPlay().fighting());
+    CHECK(!a.linkPlay().localIsEnemySide() && b.linkPlay().localIsEnemySide());
+
+    // First the card, which says who and at what level, on both.
+    for (int i = 0; i < kDuelIntroSteps - 1; ++i) {
+        a.tick(t += kCombatAnimMs);
+        b.tick(t);
+    }
+    for (Game* g : {&a, &b}) {
+        CHECK(g->fight().introLeft > 0);
+        DuelIntroView v;
+        g->linkPlay().sides(*g, &v.local, &v.rival);
+        v.level = std::max(a.petRecord().level, b.petRecord().level);
+        v.step = kDuelIntroSteps - g->fight().introLeft;
+        v.beat = static_cast<const ScreenHost&>(*g).screenBeat();
+        Framebuffer wanted(kActiveW, kActiveH);
+        drawDuelIntro(wanted, v);
+        const Framebuffer card = rendered(*g);
+        CHECK(std::memcmp(card.data(), wanted.data(),
+                          kActiveW * kActiveH * sizeof(Rgb565)) == 0);
+        CHECK(finds(card, fmt("LV %d", v.level).c_str(), palColor(Pal::PAPER)));
+        CHECK(!finds(card, "FLAG", palColor(Pal::PAPER)));
+    }
+
+    for (Game* g : {&a, &b}) {
+        g->onButton(press(Button::A));     // past the card
+        g->onButton(press(Button::A));     // and one turn
+        const Combat& c = g->combat();
+        const bool mine = c.lastByPlayer() == (g == &a);
+        const char* who = c.lastByPlayer() ? c.player().name : c.enemy().name;
+        const Framebuffer fb = rendered(*g);
+        CHECK(finds(fb, mine ? "YOU:" : fmt("%s:", who).c_str(), palColor(Pal::INK_DIM)));
+        CHECK(finds(fb, "RIVAL", palColor(Pal::INK_DIM)));
+        CHECK(hints(fb, "B STAT  A SKIP", Pal::INK));
+    }
+}
+
 // A duel is the only fight whose opponent is a real species rather than a name-only
 // malbeast/boss/dummy spec, so it is the only thing that can move a creature from
 // "locked" to "seen". Both devices record the other's species, and neither records

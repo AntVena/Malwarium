@@ -37,9 +37,10 @@ jobs:
       - name: Generate the sprite/palette codegen
         run: python3 tools/gen_assets.py
       - name: Read the list
-        # By its author as well as its title: anyone may open an issue here.
+        # By its author as well as its title: anyone may open an issue here. Not `gh issue list
+        # --author`, whose search finds nothing for a bot's own token.
         run: |
-          gh issue list --author 'app/github-actions' --state open --json number,title \
+          gh api -X GET "repos/$GH_REPO/issues" -f state=open -f 'creator=github-actions[bot]' \
             --jq '[.[] | select(.title == env.TITLE)][0].number // empty' > number.txt
           if [ -s number.txt ]; then
             gh issue view "$(cat number.txt)" --json body --jq .body | tr -d '\r' > rules.md

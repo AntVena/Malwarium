@@ -48,7 +48,7 @@ int bossBitsReward(int stageRank, uint32_t& rng) {
 int battleFatigueFrag(const FatigueGuard& guard, uint32_t& rng) {
     const int chance = guard.triggerTier == 0 ? kBattleFatigueChancePct
                                               : kFragTriggerReducedPct[guard.triggerTier - 1];
-    if (static_cast<int>((lcgAdvance(rng) >> 16) % 100) >= chance) return 0;
+    if (!rollsPct(rng, chance)) return 0;
     // The tier shaves the top of the range, never below the minimum.
     const int most = std::max(kBattleFatigueFragMax - guard.amountTier, kBattleFatigueFragMin);
     const uint32_t span = static_cast<uint32_t>(most - kBattleFatigueFragMin + 1);

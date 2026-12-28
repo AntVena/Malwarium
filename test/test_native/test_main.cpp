@@ -292,6 +292,9 @@ int g_failures = 0;
     RUN(test_combat_item_in_game)           \
     RUN(test_fight_screen_owns_its_panel_clock_and_input) \
     RUN(test_fight_screen_paces_the_fight) \
+    RUN(test_fight_screen_draws_the_colours_the_pet_wears) \
+    RUN(test_fight_screen_sounds_what_happened) \
+    RUN(test_fight_screen_steps_a_guardians_flock) \
     RUN(test_a_failed_flee_lands_like_any_other_hit) \
     RUN(test_combat_channel)                \
     RUN(test_combat_mod_passives)           \
@@ -581,6 +584,8 @@ int g_failures = 0;
     RUN(test_guardian_fights_at_the_pets_level) \
     RUN(test_every_area_has_a_guardian_with_its_own_move) \
     RUN(test_a_welcome_is_as_likely_as_it_says) \
+    RUN(test_a_percent_roll_is_as_likely_as_it_says) \
+    RUN(test_there_is_always_a_cache_to_find) \
     RUN(test_a_new_meeting_has_no_answer_yet) \
     RUN(test_every_guardian_speaks_and_fits_the_panel) \
     RUN(test_guardian_greeting_rides_the_riddles_cipher) \
@@ -601,6 +606,7 @@ int g_failures = 0;
     RUN(test_a_guardian_fights_as_a_swarm_and_nothing_else_does) \
     RUN(test_the_guardians_body_moves_into_the_fighters_seat) \
     RUN(test_a_guardians_body_reads_its_own_health) \
+    RUN(test_a_guardians_body_shows_who_won) \
     RUN(test_the_stage_draws_a_sheetless_guardian) \
     RUN(test_facing_mirror_reverses_the_draw)     \
     RUN(test_facing_mirror_reaches_every_creature_blit) \
@@ -1131,6 +1137,7 @@ int g_failures = 0;
     RUN(test_pvp_same_seed_plays_the_same_fight) \
     RUN(test_pvp_seating_order_is_load_bearing) \
     RUN(test_pvp_two_devices_duel_end_to_end) \
+    RUN(test_pvp_each_device_shows_its_own_pet_as_you) \
     RUN(test_flag_wire_round_trip)          \
     RUN(test_flag_held_window_pays_the_bonus) \
     RUN(test_flag_banks_early_without_the_bonus) \

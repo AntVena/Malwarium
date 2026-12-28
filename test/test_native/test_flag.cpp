@@ -208,7 +208,16 @@ void catchA(Game& a, Game& b, uint32_t& t) {
     CHECK(a.linkPlay().fighting() && a.fight().introLeft == kDuelIntroSteps);
     a.onButton(press(Button::C));                    // not a choice
     CHECK(a.fight().introLeft == kDuelIntroSteps);
-    for (int i = 0; i <= kDuelIntroCaughtSteps; ++i) a.tick(t += kCombatAnimMs);
+    const int held = kDuelIntroSteps - kDuelIntroCaughtSteps;
+    while (a.fight().introLeft > held + 1) a.tick(t += kCombatAnimMs);
+    a.onButton(press(Button::A));
+    CHECK(a.fight().introLeft == held + 1);
+    a.tick(t += kCombatAnimMs);
+    CHECK(a.fight().introLeft == held);
+    const Framebuffer card = rendered(a);
+    int flagX = 0, flagY = 0;
+    CHECK(finds(card, "FLAG", palColor(Pal::PAPER), &flagX, &flagY));
+    CHECK(card.get(flagX - 2, flagY) == palColor(Pal::HOT));     // on CAUGHT!'s own strip
     a.onButton(press(Button::A));
     CHECK(a.linkPlay().fighting() && a.fight().introLeft == 0);
 }

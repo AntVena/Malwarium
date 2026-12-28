@@ -35,7 +35,7 @@ void Game::takeFoundCache(const char* cacheId) {
 void Game::grantLootReward() {
     const int bits = applyCacheBitsBonus(kLootBitsReward);   // Enhanced DataMining
     player_.op.bits += bits;
-    if (rollD100() < kLootItemChancePct) {
+    if (chance(kLootItemChancePct)) {
         takeDrawn(kLootPool, kLootPoolCount);
         walk_.say("+%d BITS + ITEM", bits);
     } else {

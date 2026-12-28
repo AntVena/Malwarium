@@ -16,7 +16,7 @@ void Game::fireEvolution() {
     // An armed Ambig-USB makes it certain. It stays armed until the pet has changed
     // (completeEvolution), so power lost in the cinematic does not spend it for nothing.
     if (const CreatureDef* trojan = player_.pet.trojanDivert(registry_)) {
-        const bool rolled = rollD100() < kTrojanDivertPct;
+        const bool rolled = chance(kTrojanDivertPct);
         if (player_.pet.armed.trojanDivert || rolled) next = trojan;
     }
     evolve_.open(next);         // the pet keeps its OLD sprite through the cinematic

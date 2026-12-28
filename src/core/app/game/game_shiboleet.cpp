@@ -34,8 +34,7 @@ namespace {
 // which either fighter may have struck: a mood on that would flicker with the exchange.
 FlockMood fightingMood(const Fight& fight) {
     if (fight.over()) return fight.won() ? FlockMood::Scattering : FlockMood::Watching;
-    const int max = fight.combat.enemy().maxHealth;
-    const int pct = max > 0 ? fight.combat.enemy().health * 100 / max : 100;
+    const int pct = fight.combat.enemy().health * 100 / fight.combat.enemy().maxHealth;
     if (pct <= kGuardianSwarmFailingPct) return FlockMood::Withdrawn;
     if (pct <= kGuardianSwarmPressedPct) return FlockMood::Agitated;
     return FlockMood::Watching;
@@ -123,7 +122,7 @@ int Game::movePetMood(int happy, int frag) {
 }
 
 void Game::grantBoon() {
-    if (rollD100() < kShiboleetBoonEscortPct) {
+    if (chance(kShiboleetBoonEscortPct)) {
         walk_.escortBattles = kShiboleetEscortBattles;
         shib_.say("ESCORTED X%d", kShiboleetEscortBattles);
         shib_.setLedger("%d BATTLES AT YOUR SIDE", kShiboleetEscortBattles);
