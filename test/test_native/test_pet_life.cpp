@@ -429,3 +429,13 @@ void test_a_new_egg_ends_every_run() {
         CHECK(!g.wifiEvent());
     }
 }
+
+// What an egg hatches into is its line's to say, and the save names only the egg. A pet that has
+// hatched has no egg line to read.
+void test_a_saved_egg_keeps_its_line() {
+    for (const EggLineDef* line : reg().allEggLines()) {
+        const Pet egg = petOf(line->eggCreatureId);
+        CHECK(Pet::thawed(egg.stored(0), reg(), 0).line == line);
+    }
+    CHECK(Pet::thawed(petOf("paypup").stored(0), reg(), 0).line == nullptr);
+}

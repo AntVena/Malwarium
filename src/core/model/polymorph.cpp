@@ -7,7 +7,6 @@
 namespace mal {
 
 bool polymorphHasAbsorbed(const Combatant& c, const MoveDef* m) {
-    if (!m) return false;
     for (int i = 0; i < c.absorbedCount; ++i)
         if (c.absorbed[i] == m) return true;
     return false;
@@ -23,7 +22,6 @@ bool polymorphAbsorb(Combatant& c, const MoveDef* m) {
 }
 
 void polymorphPay(Combatant& c, MoveKind kind, int points) {
-    if (points <= 0) return;
     // A stat point's worth each, and magnitudes only: the investment ladder is bought with points
     // a pet earned and carries between fights, which nothing it eats in one can climb.
     if (kind == MoveKind::Attack) {
@@ -56,7 +54,7 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.channelTurns > 1);
     set(m.armorPiercePct > 0);
     set(m.lockTurns > 0);
-    set(m.dotDamage > 0 && m.dotTurns > 0);
+    set(m.dotDamage > 0);
     set(m.stealPowerPct > 0);
     set(m.stealDefensePct > 0);
     set(m.stealSpeedPct > 0);

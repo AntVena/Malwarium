@@ -95,7 +95,7 @@ void test_stat_paging_loadout_xp() {
 // gets its section (a "- NONE -" row); an egg collapses to one "- no loadout -" line.
 void test_loadout_rows_model() {
     ContentRegistry r = ContentRegistry::embedded();
-    MoveLoadout ml = MoveLoadout::starting();   // owns 3, equips packet_storm (slot 0 only)
+    MoveLoadout ml = sampleMoves();   // owns 3, equips packet_storm (slot 0 only)
     ModSlots mods = ModSlots::starting();         // equips firewall_patch + clock_speed_boost
 
     auto rows = buildLoadoutRows(r, ml, mods, Stage::Process);

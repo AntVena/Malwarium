@@ -512,7 +512,7 @@ static int medianExchanges(const Combatant& player, const CombatEnemy& enemySpec
 }
 void test_combat_length_in_band() {
     ContentRegistry r = ContentRegistry::embedded();
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots mods = ModSlots::starting();
     // Process / Script / Daemon each vs their sector-tier wild malbeast (both
     // variants), and the two sector bosses. Wilds carry the challenge buff
@@ -556,7 +556,7 @@ void test_wild_encounter_challenge_buff() {
     CHECK(wb.maxHealth == 40 * kWildEnemyHealthPct / 100);           // soaks more
     // (2) Win still lands, but at a real Health cost. Sample many seeds; the pet
     // must win the vast majority AND the median ending Health must be a clear dent.
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots mods = ModSlots::starting();
     Combatant p = makePlayerCombatant(r, *r.creature("paypup"), ml, mods);
     int wins = 0; std::vector<int> endPct;
@@ -985,7 +985,7 @@ void test_ransom_note() {
 void test_ransom_note_shows_up_in_pve() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("paypup");           // Process, ransomware
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots mods;
     const int kFights = 200;
     int fightsWithPool = 0;
@@ -1563,7 +1563,7 @@ void test_evolution_branch_selection() {
 // inverse. Both are measurable in an actual fight, not just the multiplier fields.
 void test_evolution_branch_mechanics() {
     ContentRegistry r = ContentRegistry::embedded();
-    MoveLoadout mv = MoveLoadout::starting();
+    MoveLoadout mv = sampleMoves();
     ModSlots md = ModSlots::starting();
     const CreatureDef* good = r.creature("bruinforce");
     const CreatureDef* bad = r.creature("berserkernel");

@@ -231,7 +231,7 @@ struct Pet {
     static Pet thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t nowMs);
     // With nothing of any earlier pet. Game::installPet seats the creature, and Game numbers the
     // generation.
-    static Pet laid(const EggLineDef* line, MoveLoadout moves, ModSlots mods, uint32_t nowMs);
+    static Pet laid(const EggLineDef* line, MoveLoadout moves, ModSlots mods);
 };
 
 }  // namespace mal

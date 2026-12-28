@@ -71,30 +71,17 @@ void expandTier(EffectText& out, const StatTierDef& d) {
     out.buf[w] = '\0';
 }
 
-// Clamp a tier index onto the table. A caller asking for a rung that does not exist has
-// a bug, but handing it row 0 keeps that bug a wrong sentence rather than a crash on a
-// device with no way to report one.
-int clampTier(int tier) {
-    if (tier < 0) return 0;
-    return tier >= kStatTierCount ? kStatTierCount - 1 : tier;
-}
-
-int clampStat(LevelStat stat) {
-    const int i = static_cast<int>(stat);
-    return (i < 0 || i >= kLevelStatCount) ? 0 : i;
-}
-
 }  // namespace
 
 const StatTierDef& statTier(LevelStat stat, int tier) {
-    return kTiers[clampStat(stat)][clampTier(tier)];
+    return kTiers[statIndex(stat)][tier];
 }
 
 int statTierPoints(int tier) {
     // The ladder itself, and the only place its three rungs are enumerated. Read off
     // POWER's column because every column carries the same thresholds: a gate asserts
     // that, so the column chosen does not matter.
-    return kTiers[0][clampTier(tier)].points;
+    return kTiers[0][tier].points;
 }
 
 int statTiersReached(int points) {
@@ -105,9 +92,7 @@ int statTiersReached(int points) {
 
 int statTierPointsToNext(int points) {
     const int reached = statTiersReached(points);
-    if (reached >= kStatTierCount) return 0;     // topped out: nothing left to owe
-    const int owed = statTierPoints(reached) - points;
-    return owed > 0 ? owed : 0;                  // negatives are not a refund
+    return reached < kStatTierCount ? statTierPoints(reached) - points : 0;
 }
 
 EffectText statTierText(LevelStat stat, int tier) {

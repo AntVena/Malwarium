@@ -1082,6 +1082,7 @@ int g_failures = 0;
     RUN(test_happiness_keeps_its_part_minute) \
     RUN(test_a_reset_is_safe_at_the_choice_of_line) \
     RUN(test_a_wipe_leaves_nothing_behind) \
+    RUN(test_a_saved_egg_keeps_its_line) \
     RUN(test_the_line_choice_names_the_way_back) \
     RUN(test_each_egg_starts_its_screens_afresh) \
     RUN(test_an_offer_outlived_by_its_egg_still_leaves) \

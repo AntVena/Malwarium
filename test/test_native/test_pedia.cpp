@@ -16,7 +16,7 @@
 // duplicate entry in owned(). Unit-level, not a game loop: the property
 // belongs to MoveLoadout itself, independent of any RNG.
 void test_move_loadout_grant_no_duplicate() {
-    MoveLoadout mv = MoveLoadout::starting();
+    MoveLoadout mv = sampleMoves();
     CHECK(!mv.owns("buffer_overflow"));
     mv.grant("buffer_overflow");
     CHECK(mv.owns("buffer_overflow"));

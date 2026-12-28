@@ -1990,7 +1990,7 @@ void test_deepweb_dive() {
 // even a much faster player is forced to act second, independent of speed.
 void test_combat_force_enemy_first() {
     ContentRegistry r = ContentRegistry::embedded();
-    MoveLoadout mv = MoveLoadout::starting();
+    MoveLoadout mv = sampleMoves();
     ModSlots md = ModSlots::starting();
     const CreatureDef* pet = r.creature("paypup");
     CHECK(pet != nullptr);

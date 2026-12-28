@@ -615,6 +615,14 @@ inline void enterArchSale(Game& g, const char* creatureId) {
     CHECK(false);                                 // not on the counter
 }
 
+// Four generic moves, one equipped: for a gate that needs a kit and no line's in particular.
+inline MoveLoadout sampleMoves() {
+    MoveLoadout l;
+    for (const char* id : {"quick_jab", "packet_storm", "checksum_guard", "fork_bomb"})
+        l.grant(id);
+    l.equip(0, "packet_storm");
+    return l;
+}
 // Moves in `pool` (core/model/move_pools.h) this pet could still learn.
 inline int toLearn(const Game& g, const std::vector<const char*>& pool) {
     return movesLeftToLearn(pool, g.petRecord(), g.content());

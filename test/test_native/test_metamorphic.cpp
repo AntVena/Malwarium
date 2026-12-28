@@ -209,6 +209,26 @@ void test_mutation_engine_counts_effects_not_moves() {
     loaded.lockTurns = 1;
     loaded.dotDamage = 4;
     loaded.dotTurns = 2;
+    // Every rider a move can carry is one kind, and no two share one.
+    MoveDef all = plainA;
+    int kinds = 0;
+    const auto adds = [&](auto MoveDef::*rider, auto worth) {
+        MoveDef one = plainA;
+        one.*rider = worth;
+        CHECK(effectKindCount(moveEffectMask(one)) == 1);
+        all.*rider = worth;
+        CHECK(effectKindCount(moveEffectMask(all)) == ++kinds);
+    };
+    adds(&MoveDef::channelTurns, 2);
+    adds(&MoveDef::chainNextId, "ma");
+    for (int MoveDef::*rider :
+         {&MoveDef::armorPiercePct, &MoveDef::lockTurns, &MoveDef::dotDamage,
+          &MoveDef::stealPowerPct, &MoveDef::stealDefensePct, &MoveDef::stealSpeedPct, &MoveDef::stealCurrentHpPct,
+          &MoveDef::stealMaxHpPct, &MoveDef::shieldPool, &MoveDef::trapArm,
+          &MoveDef::replicaSpawnPct, &MoveDef::stackPowerPct, &MoveDef::stackDefensePct,
+          &MoveDef::speedRefundPct, &MoveDef::poolRetaliateDot})
+        adds(rider, 1);
+
     const uint32_t mask = moveEffectMask(loaded);
     CHECK(mask != 0);
     CHECK((mask & moveEffectMask(plainA)) == 0);

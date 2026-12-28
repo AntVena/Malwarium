@@ -43,7 +43,7 @@ void Game::layEgg(const EggLineDef* line) {
     // The one way to a new egg, and a whole new Pet: nothing of the last one carries over. The
     // spare pool is the player's. The device's first egg keeps the sample mods it was given.
     player_.pet = Pet::laid(line, MoveLoadout::startingForLine(registry_, line->id),
-                            player_.op.petsRaised > 0 ? ModSlots{} : player_.pet.mods, nowMs_);
+                            player_.op.petsRaised > 0 ? ModSlots{} : player_.pet.mods);
     installPet(registry_.creature(line->eggCreatureId));
     player_.pet.settleSlots(registry_);
     player_.pet.generation = ++player_.op.petsRaised;

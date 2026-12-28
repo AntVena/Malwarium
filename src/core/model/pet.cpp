@@ -48,7 +48,7 @@ int32_t Pet::failingLeftMs() const {
 int Pet::xpWorth(int award) const {
     // The soak is the other half of the trade its device makes: the stage dwells this many
     // times longer (stageDwellMs). It multiplies the raw award, before the rates.
-    if (usb.soakFactor > 1) award *= usb.soakFactor;
+    award *= usb.soakFactor;
     // Profilerole's rate and Bond add up into one percentage, so neither compounds on the
     // other. Rounded down, so a rate only adds.
     const int rateBp = upgrades.xpRatePct * 100 + bondTotalBp(upgrades);
@@ -201,12 +201,11 @@ Pet Pet::thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t now
     return p;
 }
 
-Pet Pet::laid(const EggLineDef* line, MoveLoadout moves, ModSlots mods, uint32_t nowMs) {
+Pet Pet::laid(const EggLineDef* line, MoveLoadout moves, ModSlots mods) {
     Pet p;
     p.line = line;
     p.moves = std::move(moves);
     p.mods = std::move(mods);
-    p.stageEnteredMs = nowMs;
     p.bootHatchRemainMs = kBootHatchMs;
     return p;
 }

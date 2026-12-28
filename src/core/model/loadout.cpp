@@ -47,41 +47,9 @@ ModPool ModPool::starting() {
     return p;
 }
 
-void ModSlots::ensureSlots() {
-    if (static_cast<int>(slots_.size()) != kModSlots)
-        slots_.assign(kModSlots, nullptr);
-}
-
-const char* ModSlots::equipped(int slot) const {
-    if (slot < 0 || slot >= static_cast<int>(slots_.size())) return nullptr;
-    return slots_[slot];
-}
-
-int ModSlots::equippedCount() const {
-    int n = 0;
-    for (const char* id : slots_) n += id ? 1 : 0;
-    return n;
-}
-
-int ModSlots::slotOf(const char* id) const {
-    if (!id) return -1;
-    for (int i = 0; i < static_cast<int>(slots_.size()); ++i)
-        if (slots_[i] && std::strcmp(slots_[i], id) == 0) return i;
-    return -1;
-}
-
 void ModSlots::install(int slot, const char* id, ModPool& pool) {
-    ensureSlots();
-    if (slot < 0 || slot >= kModSlots || !id) return;
-    for (int i = 0; i < kModSlots; ++i)
-        if (i != slot && slots_[i] && std::strcmp(slots_[i], id) == 0) return;
-    if (pool.take(id)) slots_[slot] = id;   // any mod already here is DISCARDED
-}
-
-void ModSlots::setEquipped(int slot, const char* id) {
-    ensureSlots();
-    if (slot < 0 || slot >= kModSlots || !id) return;
-    slots_[slot] = id;
+    if (!slots_.has(slot) || slotOf(id) >= 0) return;
+    if (pool.take(id)) slots_.put(slot, id);
 }
 
 ModSlots ModSlots::starting() {

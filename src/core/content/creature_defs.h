@@ -32,7 +32,7 @@ inline const char* stageName(Stage s) {
     }
     return "?";
 }
-inline int stageIndex(Stage s) { return static_cast<int>(s); }
+constexpr int stageIndex(Stage s) { return static_cast<int>(s); }
 
 // Raise it when a creature needs another: every row pays for the slot.
 constexpr int kMaxAnimClips = 5;

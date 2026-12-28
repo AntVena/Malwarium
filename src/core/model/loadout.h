@@ -9,6 +9,9 @@
 
 #include <vector>
 
+#include "core/model/id_slots.h"
+#include "tunables.h"
+
 namespace mal {
 
 // Un-installed spares of one mod. A count per mod, because copies are interchangeable:
@@ -45,31 +48,30 @@ private:
 class ModSlots {
 public:
     // Installed mod id in `slot` (0..kModSlots-1), or nullptr if the slot is empty.
-    const char* equipped(int slot) const;
+    const char* equipped(int slot) const { return slots_.at(slot); }
 
     // How many slots hold a mod.
-    int equippedCount() const;
+    int equippedCount() const { return slots_.count(); }
 
     // The slot holding `id`, or -1 if it isn't installed (combat reads passives here).
-    int slotOf(const char* id) const;
+    int slotOf(const char* id) const { return slots_.find(id); }
 
     // Install `id` into `slot`, spending one spare from `pool`. Whatever was in `slot` is
-    // DISCARDED. Inert if `pool` holds no copy, or if `id` already occupies a DIFFERENT
-    // slot (a mod holds one slot per pet, so a passive never stacks). The equip-LEVEL gate
+    // DISCARDED. Inert if `pool` holds no copy, or if `id` is already installed
+    // (a mod holds one slot per pet, so a passive never stacks). The equip-LEVEL gate
     // is the caller's (Game, which knows the pet level).
     void install(int slot, const char* id, ModPool& pool);
 
     // Place `id` into `slot` without spending a spare: the restore path, since a save
     // stores the installed mods and the pool separately, and the way a fighter is built
     // with a known kit.
-    void setEquipped(int slot, const char* id);
+    void setEquipped(int slot, const char* id) { slots_.put(slot, id); }
 
     // The sample kit a new device's first pet starts with: two mods installed.
     static ModSlots starting();
 
 private:
-    std::vector<const char*> slots_;  // size kModSlots; nullptr = empty
-    void ensureSlots();
+    IdSlots<kModSlots> slots_;
 };
 
 // What a MODS screen reads together: the active pet's slots and the player's pool.

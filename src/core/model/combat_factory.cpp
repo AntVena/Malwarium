@@ -147,10 +147,10 @@ void installMod(Combatant& c, const ModDef& m) {
 // with a flat number. Runs once every mod is in, so a MaxHealth one in another slot counts.
 void resolveHealthShares(Combatant& c) {
     const auto shareOfHealth = [&](int pct) { return std::max(1, c.maxHealth * pct / 100); };
-    if (ModState* ecc = c.mods.find(ModEffect::MaxHitCapPct); ecc && ecc->mag > 0)
+    if (ModState* ecc = c.mods.find(ModEffect::MaxHitCapPct))
         ecc->mag = shareOfHealth(ecc->mag);
     // A Load Balancer that declares no deferred share has nothing to split.
-    if (ModState* lb = c.mods.find(ModEffect::LoadBalance); lb && lb->mag > 0)
+    if (ModState* lb = c.mods.find(ModEffect::LoadBalance))
         lb->mag = lb->mag2 > 0 ? shareOfHealth(lb->mag) : 0;
 }
 

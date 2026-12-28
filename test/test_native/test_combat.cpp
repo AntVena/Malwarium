@@ -73,15 +73,22 @@ void test_loadout_permanent_mods() {
     CHECK(l.slotOf("firewall_patch") == -1);       // firewall gone for good
     CHECK(!pool.owns("firewall_patch") && !pool.owns("raid_mirror"));
 
-    // Inert with no spare of that id available.
-    l.install(3, "firewall_patch", pool);
-    CHECK(l.equipped(3) == nullptr);
+    CHECK(pool.owned().empty());                   // the picker lists what is held, and no zeros
+
+    // Inert with no spare to spend, and for a mod already installed, its own slot included:
+    // the spare stays a spare.
+    l.install(2, "firewall_patch", pool);
+    CHECK(l.slotOf("packet_sniffer") == 2);
+    pool.grant("packet_sniffer", 1);
+    for (int slot = 0; slot < kModSlots; ++slot) l.install(slot, "packet_sniffer", pool);
+    CHECK(l.slotOf("raid_mirror") == 0 && l.slotOf("packet_sniffer") == 2);
+    CHECK(pool.countOf("packet_sniffer") == 1);
 }
 
 // MoveLoadout: a move lives in one slot. Equipping it elsewhere
 // MOVES it; the innate default sits outside the slots; slot COUNT grows by Stage.
 void test_move_loadout() {
-    MoveLoadout l = MoveLoadout::starting();
+    MoveLoadout l = sampleMoves();
     CHECK(std::strcmp(l.defaultMove(), "quick_jab") == 0);
     CHECK(l.slotOf("packet_storm") == 0);
     CHECK(l.equipped(1) == nullptr);                // slot 1 = Quick Jab per-slot fallback
@@ -92,6 +99,14 @@ void test_move_loadout() {
     CHECK(l.slotOf("packet_storm") == 2 && l.equipped(0) == nullptr);
     l.unequip(2);
     CHECK(l.equipped(2) == nullptr && l.owns("packet_storm"));   // stays owned
+
+    // Refused, and nothing already equipped moves: the innate, a move it never learned, no move,
+    // and a slot that is not there.
+    l.equip(1, "fork_bomb");
+    for (const char* id : {l.defaultMove(), "null_route", static_cast<const char*>(nullptr)})
+        l.equip(1, id);
+    for (const int slot : {-1, kMaxMoveSlots}) l.equip(slot, "fork_bomb");
+    CHECK(l.slotOf("fork_bomb") == 1 && l.equippedCount(kMaxMoveSlots) == 1);
 
     // Slot counts grow Boot(1) -> Process(2) -> Script(3) -> Daemon(4).
     CHECK(MoveLoadout::slotsForStage(Stage::BootSector) == 1);
@@ -1237,7 +1252,7 @@ void test_combat_mod_passives() {
 void test_combat_builders_and_flee() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("paypup");        // Process → 2 slots, 60 HP
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots mods = ModSlots::starting();                   // Firewall + Clock-Speed equipped
     Combatant pc = makePlayerCombatant(r, *pet, ml, mods);
     CHECK(pc.maxHealth == kMaxHealthByStage[stageIndex(Stage::Process)]);
@@ -1384,7 +1399,7 @@ void test_mod_effects_data_driven() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("paypup");        // Process, ransomware line
     CHECK(pet && pet->line && std::strcmp(pet->line, "ransomware") == 0);
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots empty;                                        // no slots filled
     Combatant base = makePlayerCombatant(r, *pet, ml, empty);
     auto build = [&](const char* mod) {
@@ -1845,7 +1860,7 @@ void test_mod_ecc_memory_hitcap() {
     CHECK(oneHit(30) == 80);     // cap above the hit is inert (still 100 - 20)
     // Data-driven wiring: equipping ecc_memory resolves cap = 35% of the pet's max Health.
     const CreatureDef* pet = r.creature("paypup");
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots empty;
     Combatant base = makePlayerCombatant(r, *pet, ml, empty);
     CHECK(base.mods.mag(ModEffect::MaxHitCapPct) == 0);                   // no mod → uncapped
@@ -1890,7 +1905,7 @@ void test_mod_load_balancer_split() {
     // Data-driven wiring: equipping load_balancer resolves threshold = 30% of max Health,
     // split = 50%; an unmodded pet has no threshold (feature off).
     const CreatureDef* pet = r.creature("paypup");
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots empty;
     Combatant base = makePlayerCombatant(r, *pet, ml, empty);
     CHECK(base.mods.mag(ModEffect::LoadBalance) == 0);
@@ -1933,7 +1948,7 @@ void test_mod_watchdog_timer() {
     CHECK(lockAfterHit(1) == 1);                                          // watchdog clamps to 1
     // Data-driven wiring: equipping watchdog_timer sets the clamp to its magnitude (1).
     const CreatureDef* pet = r.creature("paypup");
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots empty;
     Combatant base = makePlayerCombatant(r, *pet, ml, empty);
     CHECK(base.mods.mag(ModEffect::WatchdogClamp) == 0);
@@ -2053,7 +2068,7 @@ void test_mod_faraday_cage() {
     // Data-driven wiring: equipping faraday_cage sets the cut to its own magnitude. Read
     // off the row, since where that number sits on the DoT ladder is a balance question.
     const CreatureDef* pet = r.creature("paypup");
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots empty;
     Combatant base = makePlayerCombatant(r, *pet, ml, empty);
     CHECK(base.mods.mag(ModEffect::FaradayCut) == 0);
@@ -2385,7 +2400,7 @@ void test_mod_affinity_prose_names_the_bonus() {
 void test_mod_niche_flavour_data_driven() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("paypup");         // Process, ransomware line
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ModSlots empty;
     Combatant base = makePlayerCombatant(r, *pet, ml, empty);
     auto build = [&](const char* mod) {
@@ -2438,12 +2453,12 @@ void test_mod_niche_flavour_data_driven() {
 
 // Botnet Swarm / Air-Gap Ward: bonus scales with the COUNT of equipped Attack/Defend
 // moves. Built with an explicit loadout so the composition (2 Attack, 1 Defend) is
-// self-evident rather than relying on MoveLoadout::starting()'s defaults.
+// self-evident rather than relying on sampleMoves()'s defaults.
 void test_mod_botnet_swarm_and_airgap_ward() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("malbear");        // Script, 3 unlocked slots
     CHECK(pet);
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ml.equip(0, "packet_storm");    // Attack
     ml.equip(1, "fork_bomb");       // Attack
     ml.equip(2, "checksum_guard");  // Defend
@@ -2558,7 +2573,7 @@ void test_mod_prowlware_rank_computation() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("malbear");        // Script; slotKinds A,A,D,A
     CHECK(pet);
-    MoveLoadout ml = MoveLoadout::starting();
+    MoveLoadout ml = sampleMoves();
     ml.equip(0, "quick_jab");       // power 6  -> weakest tier
     ml.equip(1, "packet_storm");    // power 12 -> strongest tier
     // slot 2 (Defend-typed) left unequipped -> falls back to quick_jab (Attack, power 6).

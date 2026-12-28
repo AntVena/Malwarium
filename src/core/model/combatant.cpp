@@ -31,25 +31,20 @@ int attackPowerRank(const std::vector<const MoveDef*>& moves, int moveIdx) {
 int phishFrenzyLeanPct(const Combatant& c) {
     if (c.phishShieldPeak <= c.maxHealth || c.maxHealth <= 0) return 0;
     const int span = c.maxHealth * (kPhishFrenzyLeanFullMult - 1);
-    if (span <= 0) return kPhishFrenzyLeanMaxPct;
     const int pct = (c.phishShieldPeak - c.maxHealth) * 100 / span;
     return std::min(pct, kPhishFrenzyLeanMaxPct);
 }
 
 int ledgerGrudgePct(const Combatant& c) {
-    if (c.ransomPool <= 0) return 0;
     const int base = kMaxHealthByStage[stageIndex(c.stage)];
-    if (base <= 0) return 0;
     const int pct = c.ransomPool * kLedgerGrudgeFullPct / base;
     return std::min(pct, kLedgerGrudgeMaxPct);
 }
 
 int phishPoolSiphonBonusPct(const Combatant& c) {
-    if (c.shieldHp <= 0) return 0;
     // Against the STAGE body: earned Health in the denominator would make a Health-steered pet
     // worse at its own line's mechanic.
     const int base = kMaxHealthByStage[stageIndex(c.stage)];
-    if (base <= 0) return 0;
     const int own = c.shieldHp * kPhishPoolSiphonFullPct / base;
     const int pct = own * (100 + c.mods.mag(ModEffect::StealAmplifyPct)) / 100;
     return std::min(pct, kPhishPoolSiphonMaxPct);
@@ -57,7 +52,6 @@ int phishPoolSiphonBonusPct(const Combatant& c) {
 
 int stunLandPct(const Combatant& c) {
     const int rating = c.lockResist * kLockResistRatingPerPoint + c.stunResistRating;
-    if (rating <= 0) return 100;
     return std::max(1, defendedDamage(100, rating));
 }
 
