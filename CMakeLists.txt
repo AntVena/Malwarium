@@ -20,6 +20,8 @@ if(NOT EMSCRIPTEN AND NOT CMAKE_BUILD_TYPE)
     # Cutting text to its field is what the screens' snprintf calls are for.
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         add_compile_options(-Wno-format-truncation -Wno-stringop-overflow)
+        # Clang warns of these unasked, once for every file that sees the header.
+        add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wsuggest-override>)
     endif()
 endif()
 

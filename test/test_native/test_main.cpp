@@ -1707,7 +1707,8 @@ int g_failures = 0;
     RUN(test_wild_bodies_are_the_frame_reshaped) \
     RUN(test_wild_body_climbs_through_an_area) \
     RUN(test_wild_body_spread_closes_through_an_area) \
-    RUN(test_every_combatant_sprite_resolves)
+    RUN(test_every_combatant_sprite_resolves) \
+    RUN(test_golden_fights_walk)
 
 // Every gate's declaration, derived from the roster itself, so a listed gate can
 // never be missing one, and a roster entry that names nothing fails to LINK rather

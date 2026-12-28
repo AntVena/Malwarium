@@ -252,7 +252,7 @@ text. `./tools/screens.sh` renders every screen to one contact sheet so you can 
 both. It fails nothing. Run it after touching the layout grid, the font, or a shared
 widget.
 
-**Golden walks.** Three gates (`test_golden_walks.cpp`) play scripted walks through the game,
+**Golden walks.** The gates in `test_golden_walks.cpp` play scripted walks through the game,
 the A+C chord across its screens, every CFG page, and how long each screen holds the menu tree
 untouched, and hold every step's screen, face and frame hash to a recording
 (`test/test_native/golden_<walk>.h`). They are the check a refactor leans on: one that means
@@ -262,6 +262,10 @@ moved. A failing walk is a question, not a chore:
 to fix. Only once every one is meant does `--record` accept them, rewriting just the walks that
 drifted, and the commit carries the headers and says why. A version bump moves none: the walks
 draw a fixed version. Never record again to get a refactor green.
+
+The `fights` walk is the combat engine's: twenty thousand fights between random pets, every turn
+hashed. Any change to a move, mod or species moves it, so record those apart from an engine change
+that should not.
 
 **A gate has to be able to fail.** Break the line it guards and watch it go red before trusting
 it green. A round trip checked against its own output cannot: a field the save drops is missing

@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -35,6 +36,7 @@ struct GoldenStep {
 
 #include "golden_cfg.h"
 #include "golden_chord.h"
+#include "golden_fights.h"
 #include "golden_home.h"
 #include "golden_idle.h"
 #include "golden_lists.h"
@@ -68,6 +70,8 @@ public:
         steps_.push_back({tag, static_cast<int>(g.nav()), static_cast<int>(g.face()),
                           fnv1a64(bytes, sizeof(Rgb565) * kActiveW * kActiveH)});
     }
+    // A step with no screen: `hash` is whatever it did.
+    void note(const char* tag, uint64_t hash) { steps_.push_back({tag, 0, 0, hash}); }
     void press(Game& g, Button b, const char* tag = "press") {
         g.onButton(::press(b));
         g.onButton(lift(b));
@@ -929,4 +933,86 @@ void test_screens_name_the_running_firmware() {
         g.setFirmwareVersion(kFirmwareVersion);
         CHECK(frame() == asBooted);
     }
+}
+
+namespace {
+
+using Dice = std::mt19937;   // the same rolls from every standard library, unlike a distribution
+
+// A pet no player could raise: any species with any kit, so rules that rarely meet do.
+Combatant anyFighter(const ContentRegistry& reg, Dice& dice) {
+    static const auto creatures = reg.allCreatures();
+    static const auto moves = reg.allMoves();
+    static const auto mods = reg.allMods();
+    const auto oneIn = [&dice](uint32_t n) { return dice() % n == 0; };
+    const auto anyMove = [&dice] { return moves[dice() % moves.size()]; };
+
+    ModSlots worn;
+    for (int i = 0; i < kModSlots; ++i) worn.setEquipped(i, mods[dice() % mods.size()]->id);
+    Combatant c = makePlayerCombatant(reg, *creatures[dice() % creatures.size()], {}, worn);
+    int points[kLevelStatCount];
+    for (int& p : points) p = static_cast<int>(dice() % 60);
+    applyLevelStatPoints(c, points);
+
+    c.moves.resize(2 + dice() % 3);
+    c.chainFollow.resize(c.moves.size());
+    c.wildPools.assign(c.moves.size(), {});
+    for (size_t i = 0; i < c.moves.size(); ++i) {
+        c.moves[i] = anyMove();
+        c.chainFollow[i] = oneIn(6) ? anyMove() : nullptr;
+    }
+    c.itemShield = oneIn(4);
+    if (oneIn(5)) c.scrambleTurns = 3;
+    if (oneIn(9)) c.maxHealth = 1 + static_cast<int>(dice() % 9);   // so death-saves come up
+    if (oneIn(2)) {
+        const auto* crewmate = crew(static_cast<int>(dice() % kCrewCount));
+        c.autoExploit = crewExploit(crewmate);
+        c.autoExploitAtHealthPct = 30 + static_cast<int>(dice() % 71);
+        c.autoExploitEitherSide = oneIn(2);
+    }
+    return c;
+}
+
+// Everything a turn can move.
+void mixTurn(uint64_t& h, const Combat& c) {
+    const auto mix = [&h](int v) {
+        h ^= static_cast<uint32_t>(v);
+        h *= 1099511628211ull;
+    };
+    for (const Combatant* f : {&c.player(), &c.enemy()})
+        for (int v : {f->health, f->maxHealth, f->powerMultPct, f->defense,
+                      static_cast<int>(f->speed * 100), f->guard, f->shieldHp, f->ransomPool,
+                      f->ransomTurnsLeft, int{f->ransomArmed}, int{f->ransomSeizure.holding()},
+                      f->stackPowerBonus, f->stackDefenseBonus, f->lockResist, f->scrambleTurns,
+                      f->dotPerTurn, f->dotTurnsLeft, f->wormReplicaCount, f->trojanTrapCount,
+                      f->crewExploit.turns, f->crewExploit.charges})
+            mix(v);
+    mix(c.lastDamage());
+    for (const char* s = c.lastMoveName(); *s; ++s) mix(*s);
+}
+
+}  // namespace
+
+// Twenty thousand whole fights between unlikely pets, every turn of them hashed: what a change to
+// the combat engine that means to change nothing is held to.
+void test_golden_fights_walk() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    Walk w("fights");
+    Dice dice(7);
+    for (int row = 0; row < 20; ++row) {
+        uint64_t h = 1469598103934665603ull;
+        for (int fight = 0; fight < 1000; ++fight) {
+            const Combatant a = anyFighter(reg, dice);
+            const Combatant b = anyFighter(reg, dice);
+            Combat c;
+            c.begin(a, b, {Combat::Stakes::Live, static_cast<uint32_t>(dice())});
+            while (c.outcome() == Combat::Outcome::Ongoing) {
+                if (dice() % 60 == 0) c.flee();
+                else c.step();
+                mixTurn(h, c);
+            }
+        }
+        w.note("1000 fights", h);
+    }
+    w.settle(kGolden_fights, "golden_fights.h");
 }

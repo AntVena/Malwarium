@@ -37,10 +37,7 @@ struct EggPick {
         return p;
     }
 
-    bool targetInSpan() const {
-        const int c = target % kEggPickCols, r = target / kEggPickCols;
-        return c >= col && c < col + colSpan && r >= row && r < row + rowSpan;
-    }
+    bool targetInSpan() const;
 
     // Alternating, so the surviving span stays as square as it can.
     bool splitsColumns() const { return round % 2 == 0; }
@@ -55,21 +52,7 @@ struct EggPick {
 
     // Keep the aimed half. It resolves on the turn the live egg falls outside the span, and not
     // after the rounds it has left.
-    void commit() {
-        if (splitsColumns()) {
-            const uint8_t half = colSpan / 2;
-            if (secondHalf) col = static_cast<uint8_t>(col + half);
-            colSpan = half;
-        } else {
-            const uint8_t half = rowSpan / 2;
-            if (secondHalf) row = static_cast<uint8_t>(row + half);
-            rowSpan = half;
-        }
-        ++round;
-        secondHalf = false;   // every round re-opens aimed at its first half
-        won = targetInSpan() && round >= rounds;
-        resolved = won || !targetInSpan();
-    }
+    void commit();
 };
 
 }  // namespace mal

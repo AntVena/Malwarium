@@ -217,7 +217,7 @@ public:
     const ContentRegistry& content() const override { return registry_; }
     const Combat& combat() const { return fight_.combat; }
     // The current fight, or the last one after it ends (core/model/fight.h).
-    const Fight& fight() const { return fight_; }
+    const Fight& fight() const override { return fight_; }
     // The boss gauntlet in play, or nullptr between gauntlets.
     const GauntletRun* gauntlet() const { return gauntlet_ ? &*gauntlet_ : nullptr; }
     int bandwidth() const override { return bandwidth_.level(); }   // core/model/bandwidth_pool.h
@@ -302,7 +302,7 @@ public:
     const StoryRun* storyRun() const override { return story_ ? &*story_ : nullptr; }
     // Which of the rival's moves beating it could teach this pet, a bit per index into its kit: the
     // KIT page's marks and the outro both read it. Empty in any fight that cannot teach.
-    uint32_t rivalTeachableMoveMask() const;
+    uint32_t rivalTeachableMoveMask() const override;
     bool rivalFieldsUnknownMove() const { return rivalTeachableMoveMask() != 0; }
     // Whether the fight on screen closes with a dissolve over the beaten rival (CombatOutro).
     bool combatOutroEligible() const override;
@@ -744,7 +744,7 @@ public:
     // WHERE THE PET IS (core/render/scenes.h): where its occupant lives, and where this fight is
     // happening. SceneId::None is a real answer, a plain `paper` field.
     SceneId habitatScene() const;
-    SceneId stageScene() const;
+    SceneId stageScene() const override;
 
     // THE BACKGROUND AN OPERATOR CHOOSES (content/content_backgrounds.h). Owning one is DERIVED
     // from what the save already records.
@@ -1073,7 +1073,7 @@ private:
     // Back to the LOADOUT hub from the Sim Battle PRACTISE started.
     void leaveLoadoutTab();
     void startSimBattle(int tier) override;          // build combat (safe stakes) + enter
-    void finishCombat();                            // apply result, return to caller
+    void finishCombat() override;                   // apply result, return to caller
     // A wild or boss fight of the walk's: hands-off, governed by its SOUND row, with no per-swing
     // cues.
     bool exploreFightLive() const override;
@@ -1111,7 +1111,7 @@ private:
     PostEncounterScreen postEncounter_;
     int exploitUsesPerBattle() const { return kExploitUsesPerBattle; }
     std::vector<ExploitItem> combatItemOptions() const;
-    void consumeCombatItem(const char* id);         // decrement + out-of-combat effect
+    void consumeCombatItem(const char* id) override;   // decrement + out-of-combat effect
 
     // --- EXPL and the walk (game_explore.cpp) ---
     void openExplList();
@@ -1352,7 +1352,7 @@ private:
     void restoreSettings(const SaveData& d);
     void settleBackgroundPick();
     void persistSave();                            // serialize + write via store_
-    void markSaveDirty() { save_.markDirty(); }    // schedule a debounced write
+    void markSaveDirty() override { save_.markDirty(); }   // schedule a debounced write
 
     // Raising-loop actions.
     const char* elsewhereGate(const ItemDef& d) const;   // the use belongs to another screen
