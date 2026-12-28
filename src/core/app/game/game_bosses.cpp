@@ -11,56 +11,33 @@
 #include "core/model/combat_factory.h"
 #include "core/model/combat_rewards.h"
 #include "core/model/enemy_scaling.h"
+#include "core/model/move_learning.h"
 #include "core/model/move_pools.h"
 
 namespace mal {
 
-bool Game::moveIsTeachable(const MoveDef* m) const {
-    if (!m || player_.pet.moves.owns(m->id)) return false;
-    return moveAllowedForLine(*m, player_.pet.creature ? player_.pet.creature->line : nullptr);
-}
-
-int Game::movesToLearnIn(const std::vector<const char*>& pool) const {
-    if (!player_.pet.creature) return 0;
-    int n = 0;
-    for (const char* id : pool)
-        if (moveIsTeachable(registry_.move(id))) ++n;
-    return n;
-}
-
 int Game::areaMovesToLearn(int area) const {
-    return movesToLearnIn(areaMovePool(area));
+    return movesLeftToLearn(areaMovePool(area), player_.pet, registry_);
 }
 int Game::areaGauntletMovesToLearn(int area) const {
-    return movesToLearnIn(areaGauntletMovePool(area));
+    return movesLeftToLearn(areaGauntletMovePool(area), player_.pet, registry_);
 }
 int Game::subAreaMovesToLearn(int area, int sub) const {
-    return movesToLearnIn(subAreaMovePool(area, sub));
+    return movesLeftToLearn(subAreaMovePool(area, sub), player_.pet, registry_);
 }
-int Game::endlessMovesToLearn(int zone) const { return movesToLearnIn(endlessMovePool(zone)); }
+int Game::endlessMovesToLearn(int zone) const {
+    return movesLeftToLearn(endlessMovePool(zone), player_.pet, registry_);
+}
 
 bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
     if (!chance(dropPct)) return false;
-    std::vector<const char*> candidates;
-    auto consider = [&](const MoveDef* m) {
-        if (!moveIsTeachable(m)) return;
-        for (const char* c : candidates)
-            if (std::strcmp(c, m->id) == 0) return;              // a kit may repeat
-        candidates.push_back(m->id);
-    };
-    for (const MoveDef* m : from.moves) consider(m);
-    // A pet raised before one of its line's moves existed picks it up here, when the enemy had
-    // nothing new to teach.
-    if (candidates.empty() && player_.pet.creature && player_.pet.creature->line)
-        for (const MoveDef* m : registry_.allMoves())
-            if (m->line && std::strcmp(m->line, player_.pet.creature->line) == 0) consider(m);
-    if (candidates.empty()) return false;
+    const std::vector<const MoveDef*> taught = movesTaughtBy(from.moves, player_.pet, registry_);
+    if (taught.empty()) return false;
     lcgAdvance(rng_);
-    const char* id = candidates[(rng_ >> 16) % candidates.size()];
-    player_.pet.moves.grant(id);
-    const MoveDef* m = registry_.move(id);
+    const MoveDef* m = taught[(rng_ >> 16) % taught.size()];
+    player_.pet.moves.grant(m->id);
     char buf[32];
-    std::snprintf(buf, sizeof(buf), "LEARNED %s", m ? m->displayName : id);
+    std::snprintf(buf, sizeof(buf), "LEARNED %s", m->displayName);
     log_.push(LogEventType::ItemGained, buf);
     markSaveDirty();
     return true;

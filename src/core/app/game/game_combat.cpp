@@ -11,6 +11,7 @@
 #include "core/model/combat_enemy.h"
 #include "core/model/combat_factory.h"
 #include "core/model/enemy_scaling.h"
+#include "core/model/move_learning.h"
 #include "core/model/sim_dummy.h"
 #include "core/model/wild_roster.h"
 
@@ -195,7 +196,7 @@ uint32_t Game::rivalTeachableMoveMask() const {
     const std::vector<const MoveDef*>& kit = fight_.combat.enemy().moves;
     // The bound is the mask's width, far above any kit.
     for (size_t i = 0; i < kit.size() && i < 32; ++i)
-        if (moveIsTeachable(kit[i])) mask |= 1u << i;
+        if (kit[i] && canLearn(player_.pet, *kit[i])) mask |= 1u << i;
     return mask;
 }
 

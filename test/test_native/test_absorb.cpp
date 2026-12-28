@@ -185,7 +185,7 @@ void test_combat_outro_kind() {
 //
 // The panel marks a rival move with a "+" to say beating this could teach it. That is a
 // PROMISE, and the only thing that keeps it honest is that the mark and the roll read one
-// predicate: a mask bit that disagreed with moveIsTeachable would be the screen offering
+// predicate: a mask bit that disagreed with canLearn would be the screen offering
 // a drop that cannot happen. The outro's dissolve is the same mask asked for a yes/no, so
 // checking the two against each other is checking the whole chain.
 void test_rival_prize_mask_matches_the_drop_filter() {

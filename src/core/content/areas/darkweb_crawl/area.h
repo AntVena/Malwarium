@@ -1,38 +1,23 @@
-// darkweb_crawl/area.h: the DARKWEB CRAWL's endless-scaling constants. The zone itself is a
-// row, kDarkWebCrawl (../endless_zone.h); these are the numbers on it that were measured.
-//
-// The second endless zone, and the terminal one. It is reached through the portal at THE
-// SILK LODE's ZERO DAY SHRINE. The Dive opens at Net-Sea Crossing and is tuned as the
-// mid-game farm (deepweb_dive/area.h); this is where the map ends.
-//
-// You DIVE the deep web, because down is the only direction it has. You CRAWL the dark
-// web, because you are on a thread and a crawler is what walks one.
-//
-// What makes it the Lode's own rather than a harder Dive is that its fights run with the
-// A+C picker permanently scrambled: the area's apex rider (MoveDef::scrambleTurns)
-// never lifted. Down here nothing has a name you can read unless you learned to read it,
-// so the Cant stops being a guardian's minigame and becomes the entry ticket.
+// darkweb_crawl/area.h: the measured numbers on kDarkWebCrawl (../endless_zone.h), the terminal
+// zone, reached through THE SILK LODE's ZERO DAY SHRINE.
+// What makes it more than a harder Dive is that its picker is scrambled for the whole fight, so the
+// Cant is the entry ticket.
 #pragma once
 
 namespace mal {
 
-// Enemy level = petLevel + this, then the depth ramp on top. 0 = parity on the first
-// fight, exactly as the Dive opens.
+// Added to the pet's level: parity on the first fight, as in the Dive.
 extern const int kDarkWebEnemyLevelOffset;
 
-// Depth ramp: floorLog2(depth + 1) * this, added as a bonus "effective level". No
-// foothold term, unlike the Dive: the Crawl is entered by a pet that has cleared the
-// whole ladder, and a place that hands one of those a flat stretch to stand on is not
-// the terminal zone, it is a second farm.
+// Bonus effective levels per floorLog2(depth + 1). No foothold: a pet that has cleared the whole
+// ladder does not need a flat stretch.
 extern const int kDarkWebDepthLevelPerLog2;
 
-// The random stat spread, as a percentage of the pet's SURPLUS over kEndlessParLevel
-// (area_defs.h, the frame both endless zones roll their tier-3 body against), and the
-// linear depth term that ends a run. The crawl's harshness is not in these (they are the
-// dive's own) it is in having no foothold and in spending the linear term twice as fast.
+// The stat spread, a percentage of the pet's SURPLUS over kEndlessParLevel, and the linear term
+// that ends a run. The Dive's own spread; what is harsher is having no foothold, and a linear term
+// twice as fast.
 //
-// Measured the way the dive's table is, over the five lines with the picker SCRAMBLED and
-// no sigils, which is what the zone actually hands a player:
+// Measured as the Dive's table is (deepweb_dive/area.h), with the picker SCRAMBLED and no sigils:
 //
 //   run length from depth 0        5    10    20    40    60    80
 //   Daemon lv45   even            81%   55%   22%    8%    4%    0%
@@ -40,62 +25,33 @@ extern const int kDarkWebDepthLevelPerLog2;
 //   Daemon lv60   all-Defence     12%    6%    1%    0%    0%    0%
 //   Daemon lv60   Power-heavy     86%   66%   34%   16%    6%    3%
 //
-// ...against the dive's 100% / 100% / 100% / 96% for the same lv60 pet: the crawl is
-// harsher at every depth and its median run is roughly a third of the dive's reach.
-//
-// WHAT THE SCRAMBLE IS WORTH, since the zone's whole claim is that fluency is power. The
-// same lv60 even build with a READABLE picker runs 89% / 75% / 46% / 10%, so knowing the
-// Cant is worth about half again as much depth, and rather more than that to a build that
-// lives on forcing one big hit (the Power-heavy row goes 34% -> 66% at twenty).
+// WHAT THE CANT IS WORTH: the same lv60 even build with a READABLE picker runs 89% / 75% / 46% /
+// 10%, about half again as deep, and Power-heavy goes from 34% to 66% at twenty.
 extern const int kDarkWebBudgetPct;
 extern const int kDarkWebDepthPointsPerN;
 
-// What ONE crawl win pays in XP, as a percentage of the flat wild-win base every other
-// zone pays (kWildWinXpReward). The level-difference curve rides on top of this exactly as
-// it does everywhere else: this is the base that curve scales, not a second curve.
-//
-// The zone needs a figure of its own because the gap it has to close is not one of
-// DIFFICULTY, which its own curve already answers, but of what a LEVEL COSTS the pet
-// standing in it. The Dive opens at Net-Sea to a level 18 Script (kEndlessParLevel); the
-// Crawl opens four areas later, behind a cleared ladder and its shrine's boss, to a Daemon
-// around level 45. The XP curve is geometric at kLevelXpGrowthPct, so that pet's next
-// level costs 1.1^27 (THIRTEEN TIMES) what the arriving diver's does. A base shared with
-// the dive hands the same fistful of XP to a bar thirteen times longer.
-//
-// Depth cannot make that up either. What a zone pays per RUN is its depth curve integrated
-// over how deep its runs actually reach, and the crawl's reach is a third of the dive's
-// (the table above, against deepweb_dive/area.h's). Read both survival tables against the
-// XP formula at the flat base: a maxed pet banks ~1400 XP per dive over ~49 fights, and
-// ~620 over ~18.5 per crawl. The flat base has the end of the map paying LESS per run than
-// the mid-game farm, into the longest bar in the game.
-//
-// So the figure is set where each zone moves the pet IT OPENS FOR at the same rate: a dive
-// is worth about half a level to the level 18 Script that walks into it, and at 700 a
-// crawl is worth about half a level to the level 45 Daemon that comes through the shrine.
-// For the maxed pet with both zones open that reads as ~8x the dive per fight and ~3x per
-// run, which also settles the ledger the frag tax comes out of, since a crawl ends a run
-// every ~18.5 fights against the dive's ~49 and kWildLossFrag is charged per loss.
-//
-// It is a ceiling as much as a target. Higher, and the end of the map levels a pet faster
-// than the mid-game farm levels the pet the farm was tuned for, which is not a lead: it
-// is a geometric curve with its late end sanded off.
+// One win's XP, as a percentage of kWildWinXpReward, with the level-difference curve on top as
+// everywhere.
+// Set so each zone moves the pet IT OPENS FOR at one rate, about half a level a run: the Dive's
+// level 18 Script, and the Crawl's level 45 Daemon, whose next level costs thirteen times as much
+// (kLevelXpGrowthPct) and whose runs reach a third as deep. At 100 the end of the map would pay
+// LESS per run than the mid-game farm. For a maxed pet it is about 8x the Dive per fight and 3x per
+// run.
+// A ceiling too: higher, and the last zone levels a pet faster than the farm does.
 extern const int kDarkWebXpPct;
 
-// Bits half of the depth ramp, and its ceiling: the Crawl pays deeper than the Dive on
-// the same curve shape, because a zone that takes the override away has to be worth
-// entering without one.
+// Percent per floorLog2(depth + 1), and its cap. Above the Dive's, since this zone takes the
+// override away.
 extern const int kDarkWebDepthBitsPctPerLog2;
 extern const int kDarkWebDepthBitsMaxPct;
 
-// A guardian of the Shiboleet comes on every this many Wi-Fi events that find no network,
-// against kNetDiscoveryEmptyGuardianStrikes elsewhere. The zone written in the Cant is where
-// its speakers gather, so this is the best place to be asked a riddle, and an answered
-// riddle is still the only way to a sigil: it costs a shake here as it does anywhere.
+// A guardian comes on every this many Wi-Fi events that find no network, against
+// kNetDiscoveryEmptyGuardianStrikes elsewhere: its speakers gather here. A sigil still costs a
+// shake.
 extern const int kDarkWebGuardianEvery;
 
-// The chance a win drops one of the zone's own spools or harnesses. Above the Dive's
-// (kDeepWebGearDropPct) because a crawl is about a third as long, so a run of either finds
-// a few.
+// The chance a win drops the zone's own gear. Above kDeepWebGearDropPct because a crawl is about a
+// third as long.
 extern const int kDarkWebGearDropPct;
 
 }  // namespace mal

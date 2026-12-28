@@ -7,6 +7,7 @@
 
 #include "core/app/loot.h"
 #include "core/content/items/pools.h"
+#include "core/model/move_learning.h"
 #include "core/model/weighted_pick.h"
 
 namespace {
@@ -310,4 +311,98 @@ void test_the_bags_changes_are_told_and_saved() {
         fresh = now;
     }
     CHECK(turns > 0 && turns < 200 * 3 * reg().item("fresh_macrol")->spoil.pct / 100);
+}
+
+// A boss meets the pet near its level. Beaten, it pays Bits and XP and counts; a lost gauntlet
+// fragments the pet and is written down, and pays nothing.
+void test_a_boss_pays_and_a_lost_gauntlet_costs() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    g.addCombatXp(100000);
+    setAutoProgress(g, false);
+    const int bits = g.operatorRecord().bits, wins = g.operatorRecord().tallies.bossWins;
+    const int level = g.petRecord().level, xp = g.petRecord().xp;
+    g.startSubAreaBoss(0, 0);
+    Game young{StartMode::Hatched, "bruinforce"};
+    young.startSubAreaBoss(0, 0);
+    CHECK(g.combat().enemy().level > young.combat().enemy().level);   // it bands to the pet
+    winOn(g, 5);
+    CHECK(g.operatorRecord().bits > bits);
+    CHECK(g.petRecord().level > level || g.petRecord().xp > xp);
+    CHECK(g.operatorRecord().tallies.bossWins == wins + 1);
+    CHECK(logged(g, "SUB-AREA CLEARED"));
+
+    Game lost{StartMode::Hatched, "paypup"};
+    const int had = lost.operatorRecord().bits, frag = lost.model().fragmentation();
+    lost.livePet().moves = MoveLoadout{};                // nothing to win with
+    lost.startSubAreaBoss(kAreaCount - 1, 0);
+    uint32_t t = 0;
+    for (int i = 0; i < 4000 && lost.combat().outcome() == Combat::Outcome::Ongoing; ++i)
+        lost.tick(t += kHeartbeatMs);
+    CHECK(lost.combat().lostOrDrawn());
+    lost.onButton(press(Button::B));
+    CHECK(lost.model().fragmentation() > frag && lost.operatorRecord().bits == had);
+    CHECK(logged(lost, "GAUNTLET FAILED") && !lost.gauntlet());
+}
+
+// What one wild fight leaves behind: the level it earned is on the readout, and a Backup Drive
+// that fired is spent.
+void test_a_wild_fight_settles_the_whole_pet() {
+    Game g = strongPet();
+    g.livePet().xp = g.petRecord().xpToNextLevel() - 1;
+    const int level = g.petRecord().level;
+    walkToEncounter(g);
+    winOn(g, 5);
+    int gained = 0;
+    for (const int n : g.fight().result.statGain) gained += n;
+    CHECK(gained == 1 && g.petRecord().level == level + 1);
+    CHECK(g.fight().result.levelAfter == level + 1);
+
+    using Use = Combatant::BackupUse;
+    bool fired = false;
+    for (uint32_t seed = 1; seed < 60 && !fired; ++seed) {
+        Game weak{StartMode::Hatched, "paypup"};
+        weak.seedRng(seed * 2654435761u);
+        weak.livePet().moves = MoveLoadout{};
+        weak.livePet().armed.backupShield =
+            Deadline::in(weak.lifetimeUptimeMs(), 24u * 60u * 60u * 1000u);
+        walkToEncounter(weak);
+        uint32_t t = 0;
+        for (int i = 0; i < 4000 && weak.combat().outcome() == Combat::Outcome::Ongoing; ++i)
+            weak.tick(t += kHeartbeatMs);
+        fired = weak.combat().player().backupUse != Use::None;
+        CHECK(weak.backupShieldArmed());
+        weak.onButton(press(Button::B));
+        CHECK(weak.backupShieldArmed() == !fired);
+    }
+    CHECK(fired);
+}
+
+// A kit teaches what the pet lacks, each move once. One with nothing new hands over the rest of
+// the pet's own line, and an egg is told of nothing left to learn.
+void test_what_a_pet_can_still_learn() {
+    const ContentRegistry content = ContentRegistry::embedded();
+    Pet pet;
+    pet.creature = content.creature("paypup");
+    const MoveDef *mine = nullptr, *theirs = nullptr, *anyones = nullptr;
+    int line = 0;
+    for (const MoveDef* m : content.allMoves()) {
+        if (!m->line) anyones = m;
+        else if (std::strcmp(m->line, pet.creature->line) == 0) { mine = m; ++line; }
+        else theirs = m;
+    }
+    CHECK(mine && theirs && anyones && line > 1);
+    if (!mine || !theirs || !anyones) return;
+    CHECK(canLearn(pet, *mine) && canLearn(pet, *anyones) && !canLearn(pet, *theirs));
+
+    const std::vector<const MoveDef*> kit = {anyones, nullptr, theirs, anyones};
+    CHECK(movesTaughtBy(kit, pet, content) == std::vector<const MoveDef*>{anyones});
+    pet.moves.grant(anyones->id);
+    pet.moves.grant(mine->id);
+    const std::vector<const MoveDef*> rest = movesTaughtBy(kit, pet, content);
+    CHECK(static_cast<int>(rest.size()) == line - 1);
+    for (const MoveDef* m : rest) CHECK(m != mine && m != theirs && m->line);
+
+    const std::vector<const char*> pool = {anyones->id, mine->id, theirs->id, rest[0]->id};
+    CHECK(movesLeftToLearn(pool, pet, content) == 1);
+    CHECK(movesLeftToLearn(pool, Pet{}, content) == 0);
 }

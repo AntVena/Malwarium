@@ -51,7 +51,7 @@ or MAINT loses the row and the ghost gets another cure. | `game_maint.cpp`'s `re
 the Dive. A trade
 screen swaps one kind for the matching kind of the other zone at a loss, a rung down or several for
 one. | Pairs read off `EndlessZoneDef::gearLoot` and `ItemEffect::zone`; a screen or a HACKER row,
-with `game_offer.cpp`'s slot code deciding what matches what. | M | Needs the rate and the place. |
+with `GearChoices` (`gear_loadout.h`) deciding what matches what. | M | Needs the rate and the place. |
 
 **The endless zones have no shops of their own.** A shop met on a DeepWeb Dive or a DarkWeb Crawl
 (a walk event, or a warp key spent there) is Citrus Circuit's, name and stock, because `area()` falls

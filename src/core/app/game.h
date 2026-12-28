@@ -392,10 +392,8 @@ public:
     bool rivalFieldsUnknownMove() const { return rivalTeachableMoveMask() != 0; }
     // Whether the fight on screen closes with a dissolve over the beaten rival (CombatOutro).
     bool combatOutroEligible() const override;
-    // How many moves this pet could still learn in a zone: its move pool (core/model/move_pools.h)
-    // under the drop roll's own filter (moveIsTeachable), so it never promises a move the roll
-    // would refuse. 0 with no pet. The EXPL list shows it, or a cleared area would look like one
-    // with nothing left to give.
+    // How many moves this pet could still learn in a zone (movesLeftToLearn). The EXPL list shows
+    // it, or a cleared area would look like one with nothing left to give.
     int areaMovesToLearn(int area) const override;
     // What the GAUNTLET can teach, not its area: five boss rounds and the area boss's own move.
     int areaGauntletMovesToLearn(int area) const override;
@@ -1366,13 +1364,9 @@ private:
     // The walk's find: flat Bits and a chance of one item. A loot event pays it, and so does a
     // network whose guardian is asleep.
     void grantLootReward();
-    // MOVES are learned by BEATING something that knows one: at `dropPct`, one move off `from`'s
-    // whole kit that this pet lacks and could field. True if anything was learned.
+    // MOVES are learned by BEATING something that knows one: at `dropPct`, one of movesTaughtBy
+    // `from`'s kit. True if anything was learned.
     bool rollEnemyMoveDrop(const Combatant& from, int dropPct);
-    // What the roll can give, asked by everything that PROMISES it too: the outro and every
-    // movesToLearn count.
-    bool moveIsTeachable(const MoveDef* m) const;
-    int movesToLearnIn(const std::vector<const char*>& pool) const;
     void startEncounter();                          // a wild: sinkholed, or fought
     CombatEnemy rollWild();                         // the wild for this zone, scaled
     const ItemDef* heldEncounterBypass() const;

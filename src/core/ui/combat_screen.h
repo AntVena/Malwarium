@@ -89,7 +89,7 @@ struct CombatCamo {
 constexpr int kExploitPickerRows = 10;
 
 // The rival's moves this pet could learn, marked on KIT: bit i is the RIVAL's move i.
-// Game::moveIsTeachable decides, as the drop roll does, and the screen never guesses.
+// canLearn (move_learning.h) decides, as the drop roll does, and the screen never guesses.
 struct RivalPrizes {
     uint32_t mask = 0;   // bit i set => rival move i is one this pet could learn
     bool marked(size_t i) const {

@@ -22,6 +22,8 @@
 void test_sim_battle_end_to_end() {
     Game g{StartMode::Hatched, "paypup"};
     const int bits0 = g.operatorRecord().bits;
+    g.model().setHappiness(kSimHappyReward);
+    const int happy0 = g.model().happiness();
     enterSimBattle(g);
     CHECK(g.nav() == Game::Nav::Combat);
     uint32_t t = 0;
@@ -35,6 +37,7 @@ void test_sim_battle_end_to_end() {
           g.operatorRecord().bits == bits0 + kSimBitsReward);  // flat Bits (sniffer optional)
     CHECK(g.operatorRecord().bits > bits0);
     CHECK(g.petRecord().xp == kSimXpReward);                     // combat XP grew
+    CHECK(g.model().happiness() == happy0 + kSimHappyReward);
     CHECK(g.model().fragmentation() == kStartFragmentation); // safe stakes -> no Frag
     CHECK(g.log().size() == 0);                              // not logged
 }
@@ -625,7 +628,7 @@ void test_wild_signature_is_the_creatures_own() {
     ContentRegistry r = ContentRegistry::embedded();
 
     // ONE EACH, ALL DIFFERENT, ALL LEARNABLE. A line-exclusive signature would be a prize
-    // half the roster could never field (moveIsTeachable), and a stun in an enemy kit
+    // half the roster could never field (canLearn), and a stun in an enemy kit
     // spends the PLAYER's turns doing nothing (fork_bomb's row says why).
     // Everything that carries one: the roster, then each stray of each endless zone.
     std::vector<CombatEnemy> carriers;

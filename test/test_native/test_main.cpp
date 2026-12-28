@@ -1024,6 +1024,9 @@ int g_failures = 0;
     RUN(test_a_granted_mod_says_whether_it_fit) \
     RUN(test_a_walks_finds_say_what_they_were) \
     RUN(test_a_boss_pays_its_mod_once) \
+    RUN(test_a_boss_pays_and_a_lost_gauntlet_costs) \
+    RUN(test_a_wild_fight_settles_the_whole_pet) \
+    RUN(test_what_a_pet_can_still_learn) \
     RUN(test_only_an_endless_zone_drops_mods_in_the_wild) \
     RUN(test_the_bags_changes_are_told_and_saved) \
     RUN(test_a_lasting_change_owes_a_save) \
