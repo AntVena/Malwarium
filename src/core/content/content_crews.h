@@ -94,7 +94,7 @@ enum class CrewExploitKind : uint8_t {
     // and the chain hand-off all belong to the turn and happen once.
     //
     // Line-agnostic on purpose, and it is what makes the ability reach further than it
-    // reads. A cast is where every LinePassive actually fires (defs.h), so a second cast
+    // reads. A cast is where every LinePassive actually fires (creature_defs.h), so a second cast
     // arms a second Trojan trap, rolls a second Worm replica and re-rolls a Metamorphic
     // wildcard: without the turn engine ever asking which line it is standing in front
     // of, which is the rule that set names its own hook.

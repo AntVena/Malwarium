@@ -15,7 +15,7 @@
 // Lockout/Cipher moves + the Ransom Lock passive to these pets.
 //
 // The braced array before `locomotion` is CreatureDef::slotKinds (PLACEHOLDER
-// layout. See the field comment in defs.h): slot0/1 lean Attack at Process; slot2
+// layout. See the field comment in creature_defs.h): slot0/1 lean Attack at Process; slot2
 // Defend from the Script on; slot3 splits at the Daemon branch (Good -> Defend
 // durable, Bad -> Attack glass cannon), mirroring the power/Frag lean. CryptoShell
 // (egg) never reaches a real slot before hatching, so it carries an all-Attack
@@ -119,7 +119,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      "String concatenation / ransomware payloads",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
      // Ground, not Walk: a sheet that breathes on its own frames does not also want
-     // the shelf bob under it (Locomotion, defs.h).
+     // the shelf bob under it (Locomotion, creature_defs.h).
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Ground,
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/8, /*holdBeats=*/2}}},
     // Kalico's sheet is four rows of 8 columns (56x48 each), one row per clip, so
@@ -135,7 +135,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      "Ransomware payload staging",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
      // Ground, not Walk: all four of its rows are drawn motion, so the shelf bob
-     // would land a second rise on top of them (Locomotion, defs.h).
+     // would land a second rise on top of them (Locomotion, creature_defs.h).
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Ground,
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/8, /*holdBeats=*/2},
                 {"walk", /*row=*/1, /*frames=*/8, /*holdBeats=*/2},

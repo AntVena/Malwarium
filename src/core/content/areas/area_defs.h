@@ -1,73 +1,34 @@
-// area_defs.h: the EXPL area ladder, one AreaDef per folder under
-// src/core/content/areas/.
-//
-// An AreaDef is everything that makes one explorable area of the linear ladder
-// itself: its name/Title, its 5 sub-area names, its 5 sub-area bosses (each a banner plus
-// the rounds it is fought as) + the area-boss banner, its storefront, and its two loot
-// pools (mod + wild-win item).
-// Find an area's
-// folder (areas/<name>/area.cpp) to change anything about that area; nothing about
-// one area's identity is split across another file.
-//
-// What an AreaDef deliberately does NOT carry is its DIFFICULTY: that is areaTier()
-// below, derived from ladder position. Order is the only statement of depth, so the
-// list can be reordered or spliced without re-tuning a row.
-//
-// kAreaList is the ONE place the ladder's order/count is declared: kAreaCount is
-// sizeof(kAreaList)/sizeof(...), so adding an area is "write its area.cpp, add one
-// line here". There is no second count anywhere else to fall out of sync with.
-// UI (expl_rows.h's kExplSectors) and the model layer (boss_roster.h, wild_roster.h) both read
-// the constants here directly rather than hand-typing their own copies: area identity
-// lives in the content layer, which both UI and model depend on without depending
-// on each other.
-//
-// DeepWeb Dive (the terminal endless zone) has no sub-ladder or boss and so isn't
-// an AreaDef: see the plain declarations at the bottom, defined in
-// areas/deepweb_dive/area.cpp.
+// area_defs.h: the EXPL ladder, one AreaDef per folder under src/core/content/areas/. Everything
+// that makes an area itself is in its own area.cpp. Its DIFFICULTY is not: that is its place in
+// kAreaList (areaTier), so the ladder can be reordered or spliced without re-tuning a row.
+// The endless zones have no ladder in them and are not AreaDefs (endless_zone.h).
 #pragma once
 
 #include <cstdint>
 #include <cstring>
 
 #include "core/content/areas/endless_zone.h"
-#include "core/content/defs.h"  // LootEntry: an area's wild-win drop table
-#include "core/content/story.h"  // AreaStoryDef: an area also owns what it MEANS
-#include "core/render/scene_id.h"  // SceneId: an area names its backdrop the way it names its glyph
+#include "core/content/defs.h"
+#include "core/content/story.h"
+#include "core/render/scene_id.h"
 
 namespace mal {
 
 constexpr int kSubAreasPerArea = 5;
 
-// A helper for each area.cpp to size its own mod-pool array without repeating the
-// count by hand (same trick as game_internal.h's poolN).
-template <int N>
-constexpr int arrLen(const char* const (&)[N]) { return N; }
-// Generic sibling for arrays of non-`const char*` rows (ShopListingDef, below).
 template <typename T, int N>
 constexpr int arrLen(const T (&)[N]) { return N; }
 
-// Max additional item costs a single storefront listing can carry, beyond its Bits
-// price: headroom so a listing (e.g. RAID Mirror: 50 Backup Drives + 128 Bits)
-// doesn't need a variable-length type.
 constexpr int kMaxShopCostItems = 3;
 
-// One extra item-cost component on a storefront listing (beyond its bitsPrice):
-// consumed from the player's inventory at purchase (Shop::buy,
-// core/model/shop.h). `itemId` nullptr = unused slot.
+// Taken from the bag on purchase (Shop::buy), beside the listing's Bits.
 struct ShopItemCost {
     const char* itemId = nullptr;
     int qty = 0;
 };
 
-// One row of a storefront (core/model/shop.h): sells `id`. An ItemDef id
-// in an item shop, a ModDef id in a mod shop; the kind of Shop opened over it
-// picks which registry resolves it. Stocked to `stock` per visit, priced in Bits (`bitsPrice`)
-// plus 0..kMaxShopCostItems additional item costs (`costs`) consumed from the bag on purchase.
-// No separate description string: the row's blurb is `id`'s OWN ItemDef::effect/ModDef::effect
-// (the same concrete-effect text shown elsewhere), resolved through the registry rather than
-// duplicated here. `ItemDef::bitsPrice` (defs.h) is a SEPARATE, item-owned reference price
-// (what the 'Pedia lists, and the generic "is this item shop-sellable at all" signal): the two
-// can diverge on purpose; nothing keeps them in lockstep.
+// One row of a storefront: an ItemDef id in an item shop, a ModDef id in a mod shop. `bitsPrice` is
+// what THIS shop charges, and may differ from the item's own on purpose.
 struct ShopListingDef {
     const char* id;
     int stock;
@@ -75,67 +36,42 @@ struct ShopListingDef {
     ShopItemCost costs[kMaxShopCostItems] = {};
 };
 
-// One storefront: an arbitrary-length list of rows, each pricing/describing itself
-// (src/core/content/CONTENT_STANDARD.md rule 2. No shared 2-row cap to hand-maintain). Shared
-// shape for both an area's item shop (e.g. Byte to Eat) and its mod shop: `listings`/
-// `listingCount` point at that area's own array in its area.cpp. `stock` refills from
-// the row's own ShopListingDef::stock each visit (game_shop.cpp's
-// startShopEvent/startModShopEvent), not persisted.
+// An item shop or a mod shop. Its stock refills on every visit.
 struct AreaStorefrontDef {
     const char* name;
     const ShopListingDef* listings;
     int listingCount;
 };
 
-// How many rounds one sub-area boss can be fought as. Headroom over what any shipped row
-// uses, not a ladder: unlike kAreaCount there is no derived count to keep in sync, just
-// don't let a row's rounds[] grow past it.
 constexpr int kMaxSubBossRounds = 3;
 
-// One round of a sub-area boss fight. `rung` is a DELTA on the sub-area's own depth, so an
-// escort is authored as "a rung shallower than the boss it guards" rather than as its own
-// stat block: 0 (the default) is the boss at full strength, -1 is drawn one sub-area back.
-// A magnitude on the row, per src/core/content/CONTENT_STANDARD.md: the SCALE it feeds is
-// the shared tunable, in boss_roster.cpp's subBossEnemy.
+// One round of a sub-area boss fight. `rung` is a DELTA on the sub-area's own depth: -1 is an
+// escort a sub-area shallower than the boss it guards (subBossEnemy, boss_roster.cpp).
 struct SubBossRound {
     const char* name;
     int rung = 0;
-    // A round that is a DIFFERENT malbeast from its boss (the Joker's pawns, let back in)
-    // names that one's sheet; nullptr wears the boss's own (SubBossDef::sprite).
+    // For a round that is a DIFFERENT malbeast from its boss, as the Joker's pawns are; nullptr
+    // wears the boss's.
     const char* sprite = nullptr;
 };
 
-// One sub-area boss. `name` is the BANNER: what the EXPL row calls it and what the
-// confrontation is announced as. `rounds` is what it is actually FOUGHT as: an ordered
-// gauntlet run back-to-back with carried Health, exactly like the area boss. An EMPTY list
-// (the common case) means one round named by the banner, so a plain boss stays a one-liner
-// and only a row that wants escorts pays for them.
-// How many moves one boss carries BEYOND the shared spine. Two, because the ceiling is
-// behavioural rather than storage: Combat::chooseMove is uniform over a kit, so every move
-// added to a boss is a slice of its turns spent doing that instead of what it did before.
+// How many moves a boss carries BEYOND the shared spine. A fighter picks evenly over its kit
+// (Combat::chooseMove), so every one added is a slice of its turns.
 constexpr int kMaxBossTeaches = 2;
 
+// One sub-area boss. `name` is the BANNER, and `rounds` what it is FOUGHT as: back to back, with
+// carried Health.
 struct SubBossDef {
     const char* name;
-    // The boss's own sheet: two rows, idle then attack, drawn by tools/gen_malbeast_art.py
-    // on the 64x56 boss cell. Every round of its fight wears it, escorts included: an
-    // escort is this boss a rung shallower. nullptr = not drawn yet, and the fight borrows
-    // kUndrawnBossSprite (boss_roster.cpp).
+    // Two rows, idle then attack (tools/gen_malbeast_art.py). nullptr = not drawn yet, and the
+    // fight borrows kUndrawnBossSprite.
     const char* sprite;
-    // What beating this boss can TEACH: the moves it carries on top of the depth spine
-    // subBossEnemy builds. Drops are drawn from the defeated enemy's kit
-    // (Game::rollEnemyMoveDrop), so this list is the ONLY thing that makes a move findable:
-    // a move no row here names cannot be earned anywhere in the game. Ids resolve against
-    // the move registry; the native gate fails a typo rather than shipping an unreachable
-    // move, which is the exact bug the list exists to prevent.
+    // Moves on top of its depth's own (subBossEnemy). A drop comes from the beaten enemy's kit
+    // (Game::rollEnemyMoveDrop), so a move no row names cannot be earned anywhere.
     const char* teaches[kMaxBossTeaches] = {};
     SubBossRound rounds[kMaxSubBossRounds] = {};
 
-    // The two readers of `rounds` (boss_roster.h's subAreaBoss, and the width gate) both
-    // want the list already reconciled with the empty-means-one rule, so it is resolved
-    // HERE once rather than re-derived: a row that spells no rounds and a row that spells
-    // one at rung 0 are the same fight, and nothing downstream should be able to tell them
-    // apart.
+    // An empty list is one round, named by the banner.
     int roundCount() const {
         int n = 0;
         while (n < kMaxSubBossRounds && rounds[n].name) ++n;
@@ -147,150 +83,75 @@ struct SubBossDef {
     }
 };
 
-// One area's GUARDIAN: the thing that has been watching this network the whole time,
-// and the only creature in the game that would rather TALK than fight (the SHIBOLEET,
-// game_shiboleet.cpp). It is not a rung of the EXPL ladder: it is met on the walk, when
-// the radio has nothing new to hand the pet, so it has no sub-area and no clear flag.
-//
-// The row carries only what is this guardian's OWN: its banner and what beating it
-// teaches. How much it out-classes the area is the SAME step for every area
-// (kGuardian*, tunables.h) and stays central per src/core/content/CONTENT_STANDARD.md
-// rule 2, so a guardian is authored as an identity and never as a stat block.
-//
-// `teaches` is bounded by kMaxBossTeaches for the reason that constant gives: a kit is
-// turns spent, not bytes stored. It is also the only thing that makes those moves
-// findable at all, exactly as on SubBossDef.
-// How many greeting/demeanour pairs one guardian carries. Three, because the pool has to
-// be big enough that a guardian is not one-note across a save and small enough that
-// giving one a VOICE is an afternoon's writing rather than a project.
 constexpr int kGuardianLines = 3;
 
-// One thing a guardian does when it meets a pet, said twice.
-//
-// `cant` is what it SAYS, in its own language: enciphered with the same mapping as the
-// riddle (ShiboleetMeeting::greeting), so it is gibberish to a pet with no sigils and
-// plain speech to a fluent one. `seen` is what the pet OBSERVES, always in plain words,
-// because you can read a body without sharing a language.
-//
-// The two describe the SAME moment, and that is the whole mechanism: at zero sigils the
-// demeanour is all a player has, and as the Cant comes in they watch the words arrive
-// underneath a gesture they already understood. So the pair teaches: a player who has
-// seen "IT HOLDS OUT NOTHING" a dozen times has a standing guess at what the words above
-// it mean, which is how anyone learns a language they were not taught.
-//
-// `seen` is ONE panel line (kRiddleBodyCols) and `cant` is at most two. A stage
-// direction that runs long stops being a glance and starts competing with the riddle,
-// which is the thing the player is actually supposed to be reading.
+// One moment, said twice: `cant` is what it SAYS, enciphered as the riddle is, and `seen` what the
+// pet OBSERVES, always in plain words. At zero sigils the gesture is all a player has, and as the
+// Cant comes in the words arrive under one they already understood.
+// `seen` is ONE panel line (kRiddleBodyCols) and `cant` at most two, or they compete with the
+// riddle.
 struct GuardianLine {
     const char* cant;
     const char* seen;
 };
 
-// How a meeting ENDS. A guardian is met on the walk and the walk does not stop there:
-// something happens because of what the pet said, and this is the row that says WHAT.
-// Indexes GuardianDef::outcomes, in this order.
-//
-// Pleased and Displeased are the two ways a riddle lands. Affront and Boon are the two
-// bands that never ask one at all (Game::startShiboleet's fluency roll): a guardian
-// that will not hear an illiterate pet out still has to say so, and one that simply
-// talks to a fluent pet is the payoff the whole ladder climbs to.
+// How a meeting ENDS, indexing GuardianDef::outcomes. Pleased and Displeased are how a riddle
+// lands; Affront and Boon are the fluency bands that never ask one (Game::startShiboleet).
 enum class GuardianOutcome : uint8_t { Pleased, Displeased, Affront, Boon };
 constexpr int kGuardianOutcomes = 4;
 
+// One area's GUARDIAN: the one creature that would rather TALK than fight (game_shiboleet.cpp). It
+// is met on the walk and not on the ladder. How far it out-classes the area is the same step
+// everywhere (kGuardian*, tunables.h).
 struct GuardianDef {
     const char* name;
     const char* teaches[kMaxBossTeaches] = {};
-    // What it says and what it looks like saying it: see GuardianLine. One is drawn per
-    // encounter, rolled, so a guardian met twice is not word-for-word the same meeting.
+    // One is drawn per meeting.
     GuardianLine lines[kGuardianLines] = {};
-    // How it TAKES what the pet did. One GuardianLine per GuardianOutcome, in that
-    // order, and the same two channels for the same reason: a pet that reads nothing of
-    // the Cant still has to come away knowing whether it was believed.
-    //
-    // This is the half that makes a lost riddle legible. The fight that follows a wrong
-    // reply is the guardian's answer, and without a row here it arrives as a boss with
-    // no stated cause, so `displeased` is what turns "a fight started" into "it did not
-    // believe you". Written as ONE moment said twice, exactly like `lines` above.
+    // How it TAKES the answer, by GuardianOutcome. Without `displeased` the fight after a wrong
+    // reply would arrive with no stated cause.
     GuardianLine outcomes[kGuardianOutcomes] = {};
 };
 
 struct AreaDef {
     const char* id;    // stable id, e.g. "citrus_circuit" (matches the folder name)
     const char* name;  // display name, e.g. "CITRUS CIRCUIT"
-    // What this area is called where there is no room for its name: the walk badge on the
-    // idle habitat, which draws "EXPL <badge> <sub>" against a right-anchored status field
-    // (Game::exploreBadgeLabel, walk_screens.h's drawExploreBadge). SEVEN characters is what
-    // that line can spare: a native gate measures every shipped area against the widest
-    // right field the badge draws, so a row that overruns fails the suite rather than
-    // overprinting on the device. It is authored rather than derived because no rule cuts
-    // every name well: "CITRUS CIRCUIT" wants its first word, "THE PIRATE BAYOU" its last,
-    // and "NAPSTORRENT MOORS" has no first word that fits at all. nullptr falls back to the
-    // first word of `name`, which is only ever right by luck: write the field.
+    // Its name on the walk's badge (Game::exploreBadgeLabel). SEVEN characters is what the line can
+    // spare, and a gate measures it. Authored, since no rule cuts every name well. nullptr is the
+    // first word of `name`.
     const char* badge;
     const char* title; // zone-completion Title granted on clearing this area's gauntlet
-    // This area's engine-drawn BACKDROP, named here rather than found by rung: splicing
-    // an area into the middle of kAreaList cannot silently re-point a place at its
-    // neighbour's picture. The sector glyph follows identity too, through the id alone
-    // (ICON_SECTOR_<ID>, expl_layout.cpp), so it needs no field. This is an
-    // enum rather than an asset name because a scene is CODE (a table and a handful of
-    // primitive calls under core/render/scenes/), so a name that does not resolve
-    // should be a build failure and not a blank screen. SceneId::None is a real answer:
-    // an area whose place is not authored yet keeps the plain `paper` field.
+    // Its backdrop. SceneId::None is a plain `paper` field.
     SceneId scene;
     const char* subAreas[kSubAreasPerArea];      // 5 named stretches
     SubBossDef subBosses[kSubAreasPerArea];      // 5 sub-area bosses (sub 4 = signature)
     const char* areaBossName;                    // the area gauntlet's overall banner
-    // The area boss's own sheet, on a Daemon-wide cell so the one the gang answers to
-    // stands bigger than they do. The gauntlet's last round IS the area boss (areaBoss,
-    // boss_roster.cpp), so this is what that round wears; nullptr borrows
-    // kUndrawnBossSprite, as an undrawn sub-boss does.
+    // On a Daemon-wide cell, so the boss stands bigger than its gang. Worn by the gauntlet's last
+    // round; nullptr borrows kUndrawnBossSprite.
     const char* areaBossSprite;
-    // The area boss's OWN move: carried by the final round of its gauntlet and nowhere
-    // else, so it is a reward for clearing all five stages rather than for beating whichever
-    // sub-area happens to sit last. nullptr = the banner teaches nothing of its own.
+    // Carried by the last round of its gauntlet and nowhere else. nullptr teaches nothing of its
+    // own.
     const char* areaBossMoveId;
-    // The signature (sub 4) boss's extra rider move, debuting the area's THREAT that
-    // its own loot table's counter-mod answers (e.g. Pirate Bayou's system_hang stun,
-    // countered by that same area's Watchdog Timer drop). nullptr = no rider.
+    // The signature (sub 4) boss's rider: the THREAT this area's own loot answers, as the Bayou's
+    // stun is answered by its Watchdog Timer. nullptr = none.
     const char* apexThreatMoveId;
-    // This area's WILD pair: the Attack and the Defend every ordinary malbeast met here
-    // fields, handed out by enemy_scaling.h's applyWildSubAreaRamp (the Attack at every
-    // rung, the Defend from the deeper ones). Named HERE, beside the two boss hooks
-    // above, because which move an area's wilds swing is the same kind of fact as which
-    // move its banner swings: an area's identity, not a rung of the shared ramp. The ramp
-    // itself stays central: it reads these two off the row and applies one rule to every
-    // area, so an area declares WHAT it fields and never HOW DEEP.
-    //
-    // This is also the whole of what makes the pair earnable: a drop comes from the
-    // defeated enemy's kit (Game::rollEnemyMoveDrop), so naming a generic move here is
-    // what turns walking this area into a way to learn it. nullptr on either = this
-    // area's wilds add nothing of their own to the ramp's kit.
+    // The Attack and the Defend its ordinary malbeasts field (applyWildSubAreaRamp,
+    // enemy_scaling.h), and so what walking here can teach. nullptr adds nothing to the ramp's own
+    // kit.
     const char* wildAttackMoveId;
     const char* wildDefendMoveId;
-    // The two wild malbeasts that live here, by roster id (wild_roster.cpp's
-    // kWildRoster, wild_roster.h's wildMalbeastId): one per wild variant, rolled between
-    // like any other pair (wildMalbeastIn). Both nullptr ({}) = this area fields its
-    // TIER's pair instead (wildMalbeast).
+    // By roster id (wild_roster.cpp), rolled between. Both nullptr fields its TIER's pair.
     const char* wilds[2];
-    // Who watches this network. Met on the walk rather than on the ladder: see
-    // GuardianDef above.
     GuardianDef guardian;
     AreaStorefrontDef shop;     // item storefront: listings resolve via ContentRegistry::item
     AreaStorefrontDef modShop;  // mod storefront: listings resolve via ContentRegistry::mod
     const char* const* modPoolIds;  // this area's mod-loot table (drop weighted by rarity)
     int modPoolCount;
-    // This area's WILD-win item drop table: what a won wild encounter here can hand
-    // over, drawn by drawLoot like every other pool. Authored in full rather
-    // than as a delta on a shared base: an area's drop table is a fact about that area,
-    // and a reader editing this row should see all of it. Most areas share a staple set
-    // and then differ in one entry, which is exactly the difference this makes visible.
+    // What a won wild encounter can hand over, written out in full rather than as a delta on a
+    // shared base.
     const LootEntry* wildLootPool;
     int wildLootPoolCount;
-    // What this place MEANS: the chapters read out at the beats the walk reaches here
-    // (content/story.h). Last on the row because it is the only field with nothing
-    // mechanical behind it: everything above decides what an area DOES, and this is the
-    // part that says why the operator came. An area that has not been written yet
-    // leaves it zeroed, which reads as four unauthored beats and fires nothing.
+    // Its chapters (content/story.h). Zeroed is an area not written yet, and fires nothing.
     AreaStoryDef story;
 };
 
@@ -301,34 +162,20 @@ extern const AreaDef kAreaNapstorrentMoors;
 extern const AreaDef kAreaCastleRapidscare;
 extern const AreaDef kAreaSilkLode;
 
-// The ladder, in unlock order. Adding an area = write its area.cpp (declare +
-// define its AreaDef here-ish) and add one entry below: kAreaCount, kExplSectors,
-// kModPowerTiers and every fixed-size save-flag array follow automatically.
-//
-// Order IS difficulty (areaTier, below), so this list is the only place the ladder's
-// shape is stated. Two things are not automatic when an entry lands anywhere but the
-// END: a SAVE MIGRATION, because every persisted flag is positional (save.h's
-// ladderInserts. Add a row there in the same commit), and each mod's `powerTier`
-// under the seam, which is a ladder depth spelled out on the row
-// (content_mods.cpp).
+// The ladder, in unlock order, and the only place its shape is stated: everything sized by it
+// follows. An entry anywhere but the END also needs, in the same commit, a SAVE MIGRATION (save.h's
+// ladderInserts: persisted flags are positional) and a look at each mod's `powerTier` past the
+// seam.
 inline constexpr const AreaDef* const kAreaList[] = {
     &kAreaCitrusCircuit, &kAreaPirateBayou,        &kAreaNetSeaCrossing,
     &kAreaNapstorrentMoors, &kAreaCastleRapidscare, &kAreaSilkLode,
 };
 constexpr int kAreaCount = sizeof(kAreaList) / sizeof(kAreaList[0]);
 
-// How many distinct depths a mod can sit at (ModDef::powerTier, defs.h). A mod's rank
-// IS a ladder depth (rank N is "what area N-1 hands out"), so the number of ranks is
-// the number of rungs, and lives here beside the list rather than as a hand-typed count
-// in tunables.h that a new area would silently outgrow. It does NOT decide when a mod may
-// be equipped: that gate is authored per row (ModDef::equipLevel, bounded by
-// kModEquipLevelMax), since a count of areas can only ever express that many gates.
+// A mod's rank (ModDef::powerTier) IS a ladder depth: rank N is what area N-1 hands out.
 constexpr int kModPowerTiers = kAreaCount;
 
-// Bounds-clamped accessor; out-of-range clamps to area 0, matching the fallback
-// every existing caller already relies on (a defensive clamp for a malformed/stale
-// index, distinct from "an area was added incompletely": that failure mode is
-// structurally impossible here since kAreaCount IS kAreaList's length).
+// Out of range reads area 0.
 inline const AreaDef& area(int idx) {
     if (idx < 0 || idx >= kAreaCount) idx = 0;
     return *kAreaList[idx];
@@ -342,29 +189,14 @@ constexpr int clampSub(int sub) {
     return sub < 0 ? 0 : sub < kSubAreasPerArea ? sub : kSubAreasPerArea - 1;
 }
 
-// An area's difficulty tier: the input to boss scaling (boss_roster.h's subAreaBoss)
-// and the Bits payout rank. DERIVED from ladder position rather than authored on the
-// row, so an area's difficulty is whatever its place in kAreaList says it is: reorder
-// the list, or splice one in, and every enemy above the seam re-scales to its new
-// depth with no row to re-tune. An authored field would be a second statement of the
-// same fact, and the two would disagree the first time the ladder moved.
-//
-// Tier is 1-based (area 0 is tier 1) because it is a DEPTH the player reads, not an
-// index: the EXPL list, the boss level (tier + 1) and the mod equip bands all want
-// "how far in is this", where 0 would mean "no depth at all".
+// What bosses, Bits and mods scale by: a 1-based DEPTH, from ladder position.
 inline int areaTier(int idx) { return clampArea(idx) + 1; }
 
-// The wild-win drop pool for `areaIdx` (a ladder area or an endless zone's sector), or an
-// empty pool if the index names neither. The one place an endless zone's own pool is
-// reconciled with the ladder's rows, so a caller draws from a pool without knowing
-// which of the two shapes it came from: same job areaModTable does for mods.
+// A drop pool, from a ladder area or an endless zone's sector: empty where the index is neither.
 struct AreaLootTable { const LootEntry* rows; int count; };
 
-// The ladder rung of the area with `id`, or -1 if no area answers to it. Identity, not
-// position. The same argument AreaDef::scene makes for itself: a rung is
-// not a name, so splicing an area into the middle of kAreaList renumbers every area above
-// it and a hand-typed index would silently come to mean its neighbour. Linear over a list
-// of five, called from unlock gates rather than from a draw loop.
+// -1 if no area answers to it. For anything that means a PLACE: a rung is renumbered by a splice,
+// and an id is not.
 inline int areaIndexById(const char* id) {
     if (!id) return -1;
     for (int i = 0; i < kAreaCount; ++i)
@@ -386,10 +218,7 @@ inline bool ladderZoneOpen(const EndlessZoneDef& z, const bool* cleared) {
     return z.opensOnClear ? cleared && cleared[gate] : ladderAreaOpen(gate, cleared);
 }
 
-// The endless zones' sectors: one each past the last real area, so any
-// `0 <= idx < kAreaCount` test excludes them by construction and nothing has to know a
-// zone by name to skip it. The run state that carries a sector outlives any screen, so the
-// numbering sits here with the ladder it continues.
+// One past the last real area each, so a test for `0 <= idx < kAreaCount` excludes them.
 constexpr int kDeepWebSector = kAreaCount + kDeepWebZone;
 constexpr int kDarkWebSector = kAreaCount + kDarkWebZone;
 
@@ -399,24 +228,18 @@ inline const EndlessZoneDef* endlessZone(int sector) {
     return i >= 0 && i < kEndlessZoneCount ? kEndlessZones[i] : nullptr;
 }
 
-// The pet level both endless zones are FRAMED at: the level at which the tier-3 body
-// they roll is a fair fight with no stat points spent on it. Their budgets answer only
-// the pet's surplus over this, which is what makes them level-invariant: a level 45 and
-// a level 60 pet meet the same curve at the same depth, and the streak is the score.
-//
-// Measured rather than picked: a level 18 Script (what the Dive's Net-Sea unlock hands
-// it) wins its first fight against an unspent tier-3 roll about nine times in ten, which
-// is the same footing the ladder's own sub-area 0 puts it on. Spending a full level's
-// points ON TOP of that body is what made the zone unenterable for the pet it was opened
-// for; not spending them past this level is what would make it trivial for a Daemon.
+// The pet level both endless zones are FRAMED at: where the tier-3 body they roll is a fair fight
+// with no stat points spent on it. Budgets answer only the surplus over it, so the curve is the
+// same at any level and the streak is the score.
+// Measured: a level 18 Script, as the Dive's unlock finds it, wins its first fight about nine times
+// in ten. Spending a full level's points on top shut that pet out; spending none past this level
+// would make it trivial for a Daemon.
 constexpr int kEndlessParLevel = 18;
 
 inline AreaLootTable areaWildLootTable(int areaIdx) {
     if (const EndlessZoneDef* z = endlessZone(areaIdx))
         return {z->wildLootPool, z->wildLootPoolCount};
-    // Bounds-checked rather than leaning on area()'s clamp-to-0: handing back area 0's
-    // drop table for an out-of-range sector would be a silent wrong answer, where an
-    // empty pool is a visible one (drawLoot returns nullptr and nothing drops).
+    // Not area()'s clamp: area 0's drops for a bad sector would be a silent wrong answer.
     if (areaIdx < 0 || areaIdx >= kAreaCount) return {nullptr, 0};
     const AreaDef& a = area(areaIdx);
     return {a.wildLootPool, a.wildLootPoolCount};

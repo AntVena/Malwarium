@@ -14,9 +14,9 @@
 Everything below is written against the **actual current schema**, not a hypothetical one. Key
 facts so a new line's identity stays buildable:
 
-- **Moves are a single shared pool, not per-line by default.** `MoveDef` (`src/core/content/
-  defs.h`) has `id`, `displayName`, `kind` (Attack/Defend), `power`, `channelTurns`, `effect` text,
-  and `minStage` (the evolution stage a move unlocks at). `CreatureDef.line` + `MoveDef.line` +
+- **Moves are a single shared pool, not per-line by default.** `MoveDef`
+  (`src/core/content/move_defs.h`) has `id`, `displayName`, `kind` (Attack/Defend), `power`, `channelTurns`, `effect` text, and
+  `minStage` (the evolution stage a move unlocks at). `CreatureDef.line` + `MoveDef.line` +
   `moveAllowedForLine()` gate a move to one line while leaving the generic pool open to everyone;
   `quick_jab` is the line-agnostic default every pet starts with.
 - **A line's signature ability is a passive hook**, not a stat field: today the per-line passives

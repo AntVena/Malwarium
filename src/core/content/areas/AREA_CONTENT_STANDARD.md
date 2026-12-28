@@ -281,7 +281,7 @@ restocks the same count; an area that needs a different count writes its own lit
 
 `ShopListingDef::bitsPrice` and `costs` are what a player actually PAYS at that shop: read by
 `Shop` (`core/model/shop.h`) and drawn by `drawShop` (`storefront_screen.cpp`). This is a
-separate number from `ItemDef::bitsPrice` (`defs.h`), the item's own reference price: the
+separate number from `ItemDef::bitsPrice` (`item_defs.h`), the item's own reference price: the
 'Pedia's listed price, and the generic "is this item shop-sellable at all" signal. The two
 can diverge on purpose, and no rule keeps them equal.
 

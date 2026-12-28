@@ -5,7 +5,7 @@
 // use). Hooks in the damage pipeline read their own kind out of it. `mods.mag(
 // ModEffect::MaxHitCapPct)`, `mods.spend(ModEffect::RaidMirror)`, so a mod's per-fight
 // state lives under the same vocabulary content declares it with (ModDef::effectKind,
-// core/content/defs.h) instead of a bespoke Combatant member per passive.
+// core/content/mod_defs.h) instead of a bespoke Combatant member per passive.
 //
 // Adding a passive mod is therefore: a content row, a ModRule row in mod_state.cpp
 // saying how duplicate copies fold together, and the one hook that reads it.

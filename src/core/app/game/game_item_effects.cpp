@@ -1,5 +1,5 @@
 // What an item does to the pet: the applier behind every ItemEffect::Kind. Every magnitude
-// comes off the item row (defs.h); none live in tunables.
+// comes off the item row (item_defs.h); none live in tunables.
 #include "core/app/game.h"
 
 #include <cstdio>

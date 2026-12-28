@@ -4,7 +4,7 @@
 // a little way around the living box, so a pet at rest is somewhere slightly
 // different each time the screen is looked at. One move is a short trip to a nearby
 // point followed by a pause, and how the trip reads is the creature's Locomotion
-// (content/defs.h): a walker's feet stay on the shelf, a flier holds an altitude
+// (content/creature_defs.h): a walker's feet stay on the shelf, a flier holds an altitude
 // above it, a swimmer ignores the shelf entirely and drifts on both axes at once,
 // and a Ground mover is a slow walker that also gives up the shelf bob.
 //
@@ -77,7 +77,7 @@ public:
     // skip it: a swimmer already moves continuously, so a bob would read as jitter,
     // while a Ground mover is defined by never breaking contact with the floor. A 2px
     // lift, even for one beat, is the one thing it must not do (Locomotion,
-    // content/defs.h).
+    // content/creature_defs.h).
     static bool bobs(Locomotion loco) {
         return loco != Locomotion::Swim && loco != Locomotion::Ground;
     }

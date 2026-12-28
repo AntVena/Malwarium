@@ -5,7 +5,7 @@
 // not look like it swapped renderers between them. Same hash, same grain.
 //
 // WHAT IT IS FOR. The Metamorphic line fields moves rolled out of other lines' pools
-// (MoveDef::drawLineA, defs.h). This is that borrowing made visible: while the pet's live
+// (MoveDef::drawLineA, move_defs.h). This is that borrowing made visible: while the pet's live
 // cast is somebody else's, the pet IS their colours. Whose, exactly, is ranked by
 // camoTarget (core/ui/combat_cues.h): the fighter opposite when the cast is one of
 // theirs, otherwise the line the cast came out of.

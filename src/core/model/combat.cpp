@@ -313,7 +313,7 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
                         Side side) {
     if (target.wormReplicaCount <= 0) return false;
     // There is nothing to stand in front of when a cast deals no damage, so a pure rider
-    // (defs.h) goes past the swarm to the pet that owns it.
+    // (move_defs.h) goes past the swarm to the pet that owns it.
     if (dmg <= 0) return false;
     const int victim = wormTargetPick(target, rng());
     if (victim < 0) return false;
@@ -471,7 +471,7 @@ void Combat::stackLockoutPower(Combatant& actor, Combatant& target, const MoveDe
 }
 
 // The stun, the scramble and the DoT a hit leaves. A rider rides on damage, so whatever ate all the
-// damage ate these too. The way through is a cast that is nothing but the rider (defs.h).
+// damage ate these too. The way through is a cast that is nothing but the rider (move_defs.h).
 void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
     if (target.mirrorFired || target.poolAbsorbedHit) return;
     if (target.lockedTurnsLeft == 0) {

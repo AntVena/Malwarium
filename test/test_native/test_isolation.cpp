@@ -236,6 +236,8 @@ void test_isolation_opens_on_a_laid_worm_egg() {
     CHECK(g.isolation().running());
     CHECK(g.isolation().goal() ==
           static_cast<int>(kBootHatchMs / kIsolationDotMs));
+    CHECK(shows(g, "ISOLATION PROTOCOL"));
+    CHECK(shows(g, fmt("-0 MIN   %d TO CLEAN", g.isolation().goal()).c_str()));
 }
 
 // The worm walks its own real-ms cadence, not the shared heartbeat, and the incubation
@@ -281,6 +283,9 @@ void test_isolation_crash_banks_a_minute_per_byte() {
         g.tick(t += kIsolationStepMs);
     CHECK(!g.isolation().running());
     const int dots = g.isolation().dots();
+    CHECK(finds(rendered(g), dots > 0 ? fmt("HATCHES %d MIN SOONER", dots).c_str()
+                                      : "HATCHES ON ITS OWN CLOCK",
+                palColor(dots > 0 ? Pal::ACCENT : Pal::INK_DIM)));
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);  // nothing spent until it is banked
     tapC(g);                  // C is disabled on the verdict
     CHECK(g.nav() == Game::Nav::Isolation);

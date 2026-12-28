@@ -12,7 +12,7 @@
 // `scoring`, which decides how the bonus half of the payout is worked out.
 //
 // ADDING ONE IS ONE ROW PLUS ONE CASE. The row goes in content_arcade.cpp and the case
-// in Game::startArcadeRun. The same shape HatchGame uses (content/defs.h), and for the
+// in Game::startArcadeRun. The same shape HatchGame uses (content/creature_defs.h), and for the
 // same reason: a minigame is engine behaviour, so an id alone can't launch it.
 //
 // Compiled-in and INDEX-addressed, like the crews (content_crews.h) and unlike the

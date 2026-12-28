@@ -232,7 +232,7 @@ inline constexpr ItemDef kRareKitItems[] = {
     // --- The rest of the USB family ------------------------------------------------
     // Four devices that all steer the SAME boundary the Ambig-USB does (the pet's next
     // evolution), which is what makes them one family and why the soak pair below can
-    // lock the port against the other three (defs.h's isUsbEffect). All but the
+    // lock the port against the other three (item_defs.h's isUsbEffect). All but the
     // Hypervisor are DeepWeb Dive drops (areas/deepweb_dive/area.cpp): no counter sells
     // the ability to overrule how a pet was raised, so the only way to hold one is to go
     // down and take it.
@@ -267,7 +267,7 @@ inline constexpr ItemDef kRareKitItems[] = {
     // A Process-stage-only plug that stretches THIS stage's evolution dwell by {soak} and
     // pays {soak} times the XP for everything the pet does while it is stretched: the
     // same pet, arriving later and further along, which is the whole trade. It holds the
-    // port shut while it runs (defs.h's isUsbEffect), so a soak is a decision about the
+    // port shut while it runs (item_defs.h's isUsbEffect), so a soak is a decision about the
     // stage rather than one buff among several: no divert, no branch override, not even a
     // second soak, until this one is spent at the boundary it stretched.
     {"sandbox_usb", "Sandbox-USB", ItemDef::Type::Tool,

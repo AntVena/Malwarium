@@ -1,8 +1,8 @@
 // content_moves.cpp: the combat-move roster. One content table (see content_tables.h).
 //
 // A row says what its move does, and what it leaves out it does not do (MoveDef's setters,
-// defs.h). Write a magnitude in the text as `{power}`, `{pierce}`, `{dot}`..., never as a number:
-// effect_text.h fills it in from the row.
+// move_defs.h). Write a magnitude in the text as `{power}`, `{pierce}`, `{dot}`..., never as a
+// number: effect_text.h fills it in from the row.
 //
 // A move without a `forLine` is GENERIC: any pet can use it, once it has beaten something that
 // carries it. Nothing else teaches one (test_every_generic_move_is_carried). A line's moves are

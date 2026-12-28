@@ -6,6 +6,7 @@
 // test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
+#include "core/ui/item_rows.h"
 #include "core/app/game/vault_screen.h"
 #include "core/ui/storefront_screen.h"
 #include "core/ui/walk_screens.h"
@@ -409,6 +410,26 @@ void test_shelf_bulk_open_lists_every_item() {
         tapA(g);
     }
     CHECK(cursorY(rendered(g), 8) == first);   // and a lap ends back at the top
+
+    // Rows past the window wait under it, with a bar to say so; each kind draws its icon.
+    const SpriteData* icon = itemIcon(content(), "applets");
+    CHECK(icon != nullptr);
+    const std::vector<BulkYieldRow> rows(16, BulkYieldRow{content().item("applets"), icon, 2});
+    const auto page = [&](int count, const SpriteData* art) {
+        std::vector<BulkYieldRow> r = rows;
+        for (BulkYieldRow& row : r) row.icon = art;
+        BulkYieldView v;
+        v.rows = r.data();
+        v.count = count;
+        return drawn([&](Framebuffer& f) {
+            f.clear(palColor(Pal::PAPER));
+            drawBulkYield(f, *content().item("sealed_cache_common"), v);
+        });
+    };
+    const Framebuffer fits = page(6, icon), spills = page(16, icon);
+    CHECK(regionDiffers(fits, spills, kActiveW - 12, 40, kActiveW, 184));
+    CHECK(!regionDiffers(fits, spills, 0, 40, kActiveW - 12, 200));
+    CHECK(regionDiffers(fits, page(6, nullptr), 8, 40, 46, 184));
 }
 
 // --- Gate: a cache's reveal names what it paid ---
@@ -422,6 +443,18 @@ void test_shelf_cache_reveal_names_what_it_paid() {
     for (const YieldItem& it : items)
         CHECK(beside(fb, it.def->displayName, ink(), rarityName(it.def->rarity),
                      rarityColor(it.def->rarity)));
+    CHECK(finds(fb, "B CONTINUE", accent()));
+    // A row with art leads with it, and its name moves over.
+    const YieldItem bare = {content().item("applets"), nullptr};
+    const YieldItem drawnOne = {bare.def, itemIcon(content(), "applets")};
+    Framebuffer plain = canvas(), icon = canvas();
+    drawCacheYield(plain, cache, 64, &bare, 1);
+    drawCacheYield(icon, cache, 64, &drawnOne, 1);
+    int plainX = 0, iconX = 0;
+    CHECK(finds(plain, bare.def->displayName, ink(), &plainX));
+    CHECK(finds(icon, bare.def->displayName, ink(), &iconX));
+    CHECK(iconX >= plainX + kRowIcon);
+    CHECK(regionDiffers(canvas(), icon, plainX, 84, iconX, 110));
     drawCacheYield(fb, cache, 64, items, 0);
     CHECK(finds(fb, "- NO ITEMS -", dim()));
 }

@@ -1,7 +1,7 @@
 // idle_camo.h: the ambient colour drift a resting pet plays in the idle habitat.
 //
 // The Metamorphic line's whole argument is that it wears somebody else's colours
-// (CreatureLine::wearsBorrowedColours, content/defs.h). A fight makes that visible the
+// (CreatureLine::wearsBorrowedColours, content/creature_defs.h). A fight makes that visible the
 // moment the pet's live cast is a borrowed one (FX_CAMO, core/render/camo.h) and the
 // CHROMATOPHORE hatch board scores it, but the habitat is where a player actually
 // watches their pet, and there is no cast on that screen to read the colours off. So the

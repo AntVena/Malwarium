@@ -1355,7 +1355,7 @@ static SlotKind seedKind(const ContentRegistry& r, const char* id, int slot) {
 // written out as Attack/Defend literals. The mechanism under test is "slot N
 // takes the kind of whoever is installed when N unlocks, and earlier slots are
 // immutable", WHICH kind any shipped creature seeds is a balance number
-// (defs.h calls the current layout a placeholder), and a test that pins it turns
+// (creature_defs.h calls the current layout a placeholder), and a test that pins it turns
 // every balance tweak into a false failure.
 void test_move_slot_stamping_locks_at_unlock() {
     ContentRegistry r = ContentRegistry::embedded();

@@ -266,7 +266,7 @@ void test_tourney_run_from_the_expl_row() {
     uint32_t t = 0;
     // A generous budget, because a bracket opponent that stacks an Obfuscation pool turns
     // the match into a grind: no rider bypasses a full pool (the PURE RIDER rule,
-    // defs.h), so the only way through is to out-damage the pool's growth, and that is a
+    // move_defs.h), so the only way through is to out-damage the pool's growth, and that is a
     // stat check measured in tens of thousands of beats rather than hundreds. It still
     // RESOLVES: the assertion below is the difference between slow and stuck, and is why
     // this is a bound rather than a wait.

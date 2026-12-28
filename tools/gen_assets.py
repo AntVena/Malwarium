@@ -268,7 +268,7 @@ def frame_width(name, img_w):
 
 def frame_rows(name, img_h):
     # Rows are clips, and which row plays which is the creature's own content row
-    # (CreatureDef::clips, core/content/defs.h).
+    # (CreatureDef::clips, core/content/creature_defs.h).
     if name in CELLS:
         row_h = CELLS[name][1]
         # Checked rather than floor-divided: a dropped last row is invisible, since only

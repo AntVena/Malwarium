@@ -69,7 +69,7 @@ StrikeMark strikeMark(const ContentRegistry& reg, const Combatant& actor, int st
 
 // Whose colours `c`'s live cast puts it in, against the fighter opposite: the state
 // CombatCamo's level eases toward. Gated on the CAST rather than on who is casting,
-// following a wildcard slot through to what it rolled: moveAllowedForLine (content/defs.h)
+// following a wildcard slot through to what it rolled: moveAllowedForLine (content/move_defs.h)
 // holds every other line to its own moves, so a cast whose line differs from its caster's
 // belongs to a metamorphic pet. A state: lastMoveIdx and lastRolled change only when that
 // fighter acts, so an answer holds across any number of rival turns.

@@ -17,7 +17,7 @@ namespace mal {
 // bubble is measured against maxHealth), and Worm never gets Speed, which it takes from its
 // opponent.
 //
-// `wire` is the save identity and is spent for good once used (defs.h). A new row needs an
+// `wire` is the save identity and is spent for good once used (mod_defs.h). A new row needs an
 // ICON_MOD_<UPPER ID> sheet, or it draws nothing. Write a magnitude in the text as `{mag}`,
 // `{mag2}` or `{magBonus}`, never as a number (effect_text.h).
 //

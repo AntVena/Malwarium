@@ -141,6 +141,8 @@ void test_updates_says_why_a_check_cannot_run() {
     v.sourceKnown = false;
     fb = checkFace(status(UpdateState::Idle), v);
     CHECK(finds(fb, "NO UPDATE SOURCE SET:", palColor(Pal::WARN)));
+    CHECK(finds(fb, "THIS BUILD HAS NOWHERE", palColor(Pal::WARN)));
+    CHECK(finds(fb, "TO LOOK.", palColor(Pal::WARN)));
     CHECK(!finds(fb, "NO NETWORK SAVED:", palColor(Pal::WARN)));
 }
 

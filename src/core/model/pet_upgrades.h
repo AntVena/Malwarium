@@ -10,7 +10,7 @@
 // puts it on the shelf, the save codec writes one, and STAT's BUFFS page reads one to
 // list what a pet is permanently carrying.
 //
-// Adding one: a field here, its ItemEffect::Kind + applier case (defs.h /
+// Adding one: a field here, its ItemEffect::Kind + applier case (item_defs.h /
 // Game::applyItemEffects), its line in the save codec's tail, and a BUFFS row.
 //
 // BOND rides here too: it is earned by raising the pet rather than granted, and like

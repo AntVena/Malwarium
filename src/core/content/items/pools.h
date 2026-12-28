@@ -10,7 +10,7 @@
 // gate asserts it), so an item that isn't shop-stocked, starting kit, or a walk find
 // has to appear in one of these.
 //
-// A pool row is a LootEntry (defs.h): an id, plus a weight ONLY when this pool wants
+// A pool row is a LootEntry (item_defs.h): an id, plus a weight ONLY when this pool wants
 // that item at a different frequency from everywhere else. A bare `{"id"}` draws at
 // the item's own ItemDef::dropWeight, which in turn falls back to its rarity, so read
 // the weights on the rows here as exceptions, and the item table as the rule.
