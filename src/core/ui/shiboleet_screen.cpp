@@ -16,14 +16,8 @@ namespace mal {
 
 namespace {
 
-// The block reads as a script: the stage direction first, then what the guardian says,
-// then what it asks. Every one of these tops is FIXED rather than flowed: a shorter
-// riddle leaves air instead of sliding the choices up, which is what lets a player
-// answer without re-reading where the rows went between encounters.
-//
-// The demeanour gets one line and the greeting two, which is the budget the content gate
-// holds them to: a stage direction that runs long stops being a glance and starts
-// competing with the riddle, which is the thing being read.
+// The riddle board. Every top is fixed: a shorter riddle leaves air and never moves the replies,
+// so a player finds them where they were last time.
 constexpr int kDemeanourY = 32;
 constexpr int kGreetingY = 48;
 constexpr int kGreetingLines = 2;
@@ -31,63 +25,52 @@ constexpr int kRiddleTop = 76;
 constexpr int kRiddleLineH = kFontH + 3;
 constexpr int kReplyTop = 126;
 
-// The content pool's cell counts (content_riddles.h) resolved against the face. This is
-// the only place the two meet: the pool is authored in columns and drawn in pixels.
+// The riddles are authored in columns (content_riddles.h) and drawn in pixels.
 constexpr int kRiddleBodyW = kRiddleBodyCols * kFontAdvance;
 constexpr int kRiddleReplyIndent = kRiddleReplyIndentCols * kFontAdvance;
 constexpr int kRiddleReplyW = kRiddleReplyCols * kFontAdvance;
 constexpr int kReplyPitch = 19;
 
-// The Cant strip along the foot: 26 cells, one per letter, on the same 8px grid the
-// text uses so a lit cell lines up with the glyph it stands for.
+// The Cant strip along the foot: a cell for each letter.
 constexpr int kStripCellW = kFontAdvance;
 constexpr int kStripW = kCantSigils * kStripCellW;
 constexpr int kStripX = (kActiveW - kStripW) / 2;
 constexpr int kStripY = kActiveH - kHintBandH - 14;
 constexpr int kStripH = 9;
 
-// The answer clock's bar, immediately over the strip.
 constexpr int kClockY = kStripY - 6;
 
-// The HAIL and the VERDICT share one shape, because they are the same beat twice: a
-// banner naming what is happening, the guardian ITSELF, then its gesture, its words, a
-// rule, and two plain lines saying what all that means to the pet. Fixed tops for the
-// same reason the riddle board's are: a player who has met a guardian before should find
-// every part of the next meeting where they left it.
-//
-// The body gets the top of the panel and the widest single band on it, which is the whole
-// argument for these two screens existing: the riddle board has no room for a creature,
-// so before these there was nothing anywhere in the game that showed what a guardian
-// looks like.
+// The hail and the verdict, one layout: what is happening, the guardian, what it does and says,
+// then under the rule what that means for the pet.
 constexpr int kMeetBannerY = 28;
 constexpr int kMeetCellY = 42;      // the swarm, kGuardianCellW x kGuardianCellH
 constexpr int kMeetCellX = (kActiveW - kGuardianCellW) / 2;
 constexpr int kMeetSeenY = 104;     // the gesture: plain, dim, one line
 constexpr int kMeetSaidY = 116;     // what it says: the Cant, up to two lines
 constexpr int kMeetLines = 2;
-// The fence between the MEETING and what the meeting did to the pet. Everything above it
-// is the guardian; everything below it is the ledger, in plain words the pet's owner can
-// always read.
 constexpr int kMeetRuleY = 144;
 constexpr int kMeetNoteY = 152;
 constexpr int kMeetNote2Y = 170;
 static_assert(kMeetCellY + kGuardianCellH < kMeetSeenY,
               "the swarm's cell must clear the gesture line under it");
 
+// ACCENT and not a wild encounter's WARN: something is talking, and this is no alarm.
+void drawNameAndCount(Framebuffer& fb, const GuardianView& g) {
+    char count[12];
+    std::snprintf(count, sizeof(count), "%d/%d", sigilCount(g.sigils), kCantSigils);
+    drawHeaderBand(fb, g.name, count, palColor(Pal::INK_DIM), palColor(Pal::ACCENT));
+}
+
 void drawCantStrip(Framebuffer& fb, uint32_t sigils) {
     for (int i = 0; i < kCantSigils; ++i) {
         const int x = kStripX + i * kStripCellW;
         const bool known = (sigils & (1u << i)) != 0;
         if (known) {
-            // A learned sigil is drawn as its own letter on a filled cell: the letter
-            // IS the dual coding, so the strip reads at a glance in grayscale and reads
-            // exactly as precisely in colour.
             fb.fillRect(x, kStripY, kStripCellW - 1, kStripH, palColor(Pal::ACCENT));
             const char s[2] = {static_cast<char>('A' + i), '\0'};
             drawText(fb, x, kStripY + 1, s, palColor(Pal::PAPER));
         } else {
-            // Unlearned: a bare rule, not a letter. Drawing the letter dimmed would say
-            // the pet half-knows it, and it does not know it at all.
+            // No letter, not even a dim one: the pet does not half know it.
             fb.fillRect(x, kStripY + kStripH - 1, kStripCellW - 1, 1,
                         palColor(Pal::TRACK));
         }
@@ -97,28 +80,11 @@ void drawCantStrip(Framebuffer& fb, uint32_t sigils) {
 }  // namespace
 
 void drawShiboleet(Framebuffer& fb, const GuardianView& g, const RiddleView& r) {
-    // The guardian's own name is the title, and it is ACCENT rather than the wild
-    // encounter's WARN: this is not an alarm. Something is talking to the pet.
-    char count[12];
-    std::snprintf(count, sizeof(count), "%d/%d", sigilCount(g.sigils), kCantSigils);
-    drawHeaderBand(fb, g.name, count, palColor(Pal::INK_DIM),
-                   palColor(Pal::ACCENT));
-
-    // What the pet can SEE. The only plain-language thing on the screen, and drawn dim
-    // and unquoted so it never reads as speech: it is what the guardian is doing, not
-    // what it is saying. Clipped rather than wrapped: the gate holds it to one line.
+    drawNameAndCount(fb, g);
     drawTextMarquee(fb, {kMargin, kDemeanourY, kRiddleBodyW},
                     {g.demeanour, palColor(Pal::INK_DIM)}, /*beat=*/0, Overflow::Clip);
-
-    // What it SAYS, then what it ASKS. Both in the Cant and both in INK, because to the
-    // pet they are one utterance: the greeting is not a friendlier register it could
-    // have chosen, it is the same language doing the same thing.
     drawTextWrapped(fb, {kMargin, kGreetingY, kRiddleBodyW, kRiddleLineH, kGreetingLines},
                     {r.greeting, palColor(Pal::INK)});
-
-    // The question, flowed. Enciphered upstream, so a letter the pet can read arrives
-    // here already reading. Nothing on this screen distinguishes the two, which is
-    // exactly right: to the pet they are one sentence with holes in it.
     drawTextWrapped(fb, {kMargin, kRiddleTop, kRiddleBodyW, kRiddleLineH, kRiddleBodyLines},
                     {r.riddle, palColor(Pal::INK)});
 
@@ -126,70 +92,41 @@ void drawShiboleet(Framebuffer& fb, const GuardianView& g, const RiddleView& r) 
         const int y = kReplyTop + i * kReplyPitch;
         const bool on = (i == r.cursor);
         if (on) drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
-        // Never scrolls: the content gate holds every reply to kRiddleReplyW on one
-        // line, so a travelling row here would only ever mean a row that should have
-        // failed the gate.
         drawTextMarquee(fb, {kMargin + kRiddleReplyIndent, y, kRiddleReplyW},
                         {r.replies[i], on ? palColor(Pal::ACCENT) : palColor(Pal::INK)},
                         /*beat=*/0, Overflow::Clip);
     }
 
-    // The patience bar. It empties rather than fills: what is draining is the time the
-    // guardian is willing to wait, and a bar that grew would read as progress.
+    // The time left to answer, so it empties.
     const float left = 1.0f - r.holdFrac;
     drawProgressBar(fb, {kMargin, kClockY, kActiveW - 2 * kMargin, 3}, left,
                     palColor(left < 0.25f ? Pal::WARN : Pal::INK_DIM));
 
     drawCantStrip(fb, g.sigils);
 
-    // C is spelled out because its meaning bends here: backing away from something that
-    // asked you a question is an answer, and the wrong one. Saying "BACK" would be a lie
-    // about what the button does.
+    // Not BACK: leaving is an answer, and the wrong one.
     drawHintBand(fb, "A SWITCH  B SPEAK  C REFUSE");
 }
 
 namespace {
 
-// The chrome both bracketing screens wear: the guardian's name over its sigil count, the
-// banner, the gesture, the speech, and the rule under them. Drawn once here so the hail
-// and the verdict cannot drift apart: they are the two halves of one conversation, and
-// a player reading the second should recognise the first.
-//
-// `tone` colours the banner and the guardian's body alike: the body takes the verdict's
-// colour too, so a guardian that did not like the answer is flying apart in WARN.
+// What the hail and the verdict share. `tone` is the banner's and the body's.
 void drawMeetingChrome(Framebuffer& fb, const GuardianView& g, const char* banner,
                        Rgb565 tone, const char* speech) {
-    char count[12];
-    std::snprintf(count, sizeof(count), "%d/%d", sigilCount(g.sigils), kCantSigils);
-    drawHeaderBand(fb, g.name, count, palColor(Pal::INK_DIM),
-                   palColor(Pal::ACCENT));
-
+    drawNameAndCount(fb, g);
     drawTextCentered(fb, kMeetBannerY, banner, tone);
-
-    // THE GUARDIAN. Not a sprite and never going to be one: a flock of marks steering by
-    // boids rules (core/render/swarm.h), so the thing across from the pet is visibly not
-    // the same kind of thing the pet is. It is drawn before the words because it is what
-    // the words are coming out of.
     if (g.swarm)
         drawSwarm(fb, *g.swarm, {kMeetCellX, kMeetCellY, kGuardianCellW, kGuardianCellH},
                   {tone, palColor(Pal::INK_DIM)});
-
-    // What the pet can SEE, and the only plain-language thing above the rule. Dim and
-    // unquoted, so it never reads as speech: it is what the guardian is doing.
     drawTextWrapped(fb, {kMargin, kMeetSeenY, kRiddleBodyW, kRiddleLineH, kMeetLines},
                     {g.demeanour, palColor(Pal::INK_DIM)});
-
-    // What it SAYS, in the Cant. Gibberish at no sigils and plain speech at a full set,
-    // which is the whole ladder stated on the screen a player sees most often.
     drawTextWrapped(fb, {kMargin, kMeetSaidY, kRiddleBodyW, kRiddleLineH, kMeetLines},
                     {speech, palColor(Pal::INK)});
 
     fb.fillRect(kMargin, kMeetRuleY, kActiveW - 2 * kMargin, 1, palColor(Pal::TRACK));
 }
 
-// The banner word per outcome. A WORD and not a colour, because the colour is the second
-// channel here and not the first: a grayscale shot still has to say whether the pet was
-// believed, and "IT IS SATISFIED" against "IT IS DISPLEASED" is what says it.
+// In words, so a grayscale screen still says whether the pet was believed.
 const char* verdictBanner(GuardianOutcome outcome) {
     switch (outcome) {
         case GuardianOutcome::Pleased:    return "IT IS SATISFIED";
@@ -205,17 +142,9 @@ const char* verdictBanner(GuardianOutcome outcome) {
 void drawShiboleetHail(Framebuffer& fb, const GuardianView& g, const char* greeting,
                        int shakes) {
     const uint32_t sigils = g.sigils;
-    // The banner states the one fact the whole system rests on and nothing else on the
-    // device says out loud: this thing is talking, and it is not talking the 'net's
-    // alphabet. Everything the player is about to fail to read follows from that.
     drawMeetingChrome(fb, g, "IT SPEAKS THE CANT", palColor(Pal::ACCENT), greeting);
 
-    // Below the rule: how much of that the pet can read, and what buying more costs. The
-    // count is the strip in words (the same fact in the screen's other channel), and the
-    // purse line is the only place the shake-for-a-sigil trade is ever explained.
-    // Sized for the widest either line can format rather than for the values that
-    // actually reach it: the purse is a device-lifetime count, and a buffer picked from
-    // today's plausible one is how a readout ends up cut in half on somebody's save.
+    // The one place the shake-for-a-sigil trade is explained.
     char line[48];
     std::snprintf(line, sizeof(line), "YOU READ %d OF %d SIGILS", sigilCount(sigils),
                   kCantSigils);
@@ -227,8 +156,6 @@ void drawShiboleetHail(Framebuffer& fb, const GuardianView& g, const char* greet
         std::snprintf(line, sizeof(line), "SHAKES %d - ONE PER SIGIL", shakes);
         drawTextCentered(fb, kMeetNote2Y, line, palColor(Pal::ACCENT));
     } else {
-        // Says what is missing rather than merely that something is: a shake is captured
-        // on the walk, so this is the one line here a player can go and act on.
         drawTextCentered(fb, kMeetNote2Y, "NO SHAKE TO TRADE", palColor(Pal::INK_DIM));
     }
 
@@ -237,23 +164,14 @@ void drawShiboleetHail(Framebuffer& fb, const GuardianView& g, const char* greet
 }
 
 void drawShiboleetVerdict(Framebuffer& fb, const GuardianView& g, const VerdictView& v) {
-    // WARN on a bad answer is honest rather than decorative: it IS an alarm now, and the
-    // fight is one button away. The scatter says it in grayscale either way.
     const Rgb565 tone = palColor(v.fights ? Pal::WARN : Pal::ACCENT);
     drawMeetingChrome(fb, g, verdictBanner(v.outcome), tone, v.speech);
 
-    // Below the rule: what it cost or paid, then what that leaves the pet with. The
-    // ledger is the numbers and the flavor is the sentence: kept apart because a player
-    // who only reads one of the two should still come away with the outcome.
     drawTextCentered(fb, kMeetNoteY, v.ledger, tone);
     drawTextCentered(fb, kMeetNote2Y, v.flavor, palColor(Pal::INK));
 
-    // The strip last, because a sigil bought by this answer is lit in it: the payout and
-    // the picture of the payout on the same screen.
+    // A sigil this answer bought is lit here.
     drawCantStrip(fb, g.sigils);
-
-    // Named for what the button actually does. A displeased guardian answers for itself,
-    // and "B CONTINUE" over a boss would be a lie about where the press leads.
     drawHintBand(fb, v.fights ? "B FACE IT" : "B CONTINUE");
 }
 

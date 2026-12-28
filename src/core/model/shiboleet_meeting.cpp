@@ -1,5 +1,7 @@
 #include "core/model/shiboleet_meeting.h"
 
+#include <cstdarg>
+#include <cstdio>
 #include <utility>
 
 #include "tunables.h"
@@ -14,23 +16,20 @@ uint32_t meetingSeed(uint32_t rng, int area, int steps) {
 }
 
 uint32_t draw(uint32_t& rng, uint32_t below) { return (lcgAdvance(rng) >> 16) % below; }
+}  // namespace
 
-// How the guardian takes the pet. Two chances that move opposite ways as the Cant is learned, so
-// a pet with no sigils is still mostly asked, which is the ladder's first rung (tunables.h).
-ShiboleetWelcome drawWelcome(uint32_t& rng, SigilSet sigils) {
+ShiboleetWelcome welcomeFor(int roll, SigilSet sigils) {
     const int fluency = cantFluencyPct(sigils);
     const int affront = kShiboleetAffrontBasePct * (100 - fluency) / 100;
     const int boon = kShiboleetBoonMaxPct * fluency / 100;
-    const int roll = static_cast<int>(draw(rng, 100));
     if (roll < affront) return ShiboleetWelcome::Affront;
     if (roll >= 100 - boon) return ShiboleetWelcome::Boon;
     return ShiboleetWelcome::Riddle;
 }
-}  // namespace
 
 void ShiboleetMeeting::begin(uint32_t& rng, SigilSet sigils, int sector, int steps) {
     area = clampArea(sector);   // an endless zone borrows the ladder's last guardian
-    welcome = drawWelcome(rng, sigils);
+    welcome = welcomeFor(static_cast<int>(draw(rng, 100)), sigils);
     reply = ShiboleetReply::Pending;
     line = static_cast<int>(draw(rng, kGuardianLines));
 
@@ -46,6 +45,20 @@ void ShiboleetMeeting::begin(uint32_t& rng, SigilSet sigils, int sector, int ste
     const uint32_t seed = meetingSeed(rng, sector, steps);
     cipher.build(sigils, seed);
     flock.seed(seed | 1u);
+}
+
+void ShiboleetMeeting::say(const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    std::vsnprintf(flavor, sizeof(flavor), fmt, args);
+    va_end(args);
+}
+
+void ShiboleetMeeting::setLedger(const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    std::vsnprintf(verdictLine, sizeof(verdictLine), fmt, args);
+    va_end(args);
 }
 
 GuardianOutcome ShiboleetMeeting::outcome() const {

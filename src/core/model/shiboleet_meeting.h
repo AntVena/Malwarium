@@ -30,6 +30,10 @@ namespace mal {
 //   Boon:    fluent enough that the two simply talk; no riddle at all.
 enum class ShiboleetWelcome : uint8_t { Affront, Riddle, Boon };
 
+// The welcome a roll of 0 to 99 draws. The two edges move opposite ways as the Cant is learned, so
+// a pet with no sigils is still mostly asked, which is the ladder's first rung (tunables.h).
+ShiboleetWelcome welcomeFor(int roll, SigilSet sigils);
+
 // How a riddle ENDED. Answered is the only one that can buy a sigil; the other two
 // both hand the pet to the guardian's fight, and are distinguished only so the
 // flavor line can tell the truth about which happened.
@@ -44,12 +48,12 @@ struct ShiboleetMeeting {
     uint8_t order[kRiddleReplies] = {0, 1, 2};
     int line = 0;     // which greeting/demeanour pair it used (GuardianLine, area_defs.h)
     CantCipher cipher;
-    // What the meeting came to, in words, for the VERDICT screen and for the walk's line
-    // after it. `flavor` is the consequence ("LEARNED A SIGIL - 3/26", "IS NOT
-    // ANSWERED"); `verdictLine` is the stat ledger beside it ("+6 HAPPY  -4 FRAG").
-    // Both are written where the payout happens, so the screen only ever reads them.
+    // What the meeting came to, for the VERDICT and the walk's line after it: the consequence
+    // ("LEARNED A SIGIL - 3/26") and what it moved ("+6 HAPPY  -4 FRAG").
     char flavor[40] = "";
     char verdictLine[40] = "";
+    __attribute__((format(printf, 2, 3))) void say(const char* fmt, ...);
+    __attribute__((format(printf, 2, 3))) void setLedger(const char* fmt, ...);
     // The swarm the guardian IS. A flock is reset per encounter, so nothing about the
     // body a player watched is persisted. It is the same creature next time and never
     // the same shape. It stays this meeting's into the guardian's fight, where the

@@ -26,8 +26,6 @@
 
 namespace mal {
 
-// --- Render ----------------------------------------------------------------
-
 void Game::render(Framebuffer& fb) const { screenRow(nav_).draw(*this, fb); }
 
 // The home screen on either face: the habitat (or the Hacker face's) under the carousel,
@@ -38,46 +36,29 @@ void Game::drawHome(Framebuffer& fb, int cursor) const {
 }
 
 SceneId Game::habitatScene() const {
-    // The operator's own choice comes first, because this is their pet's home. AUTO
-    // (SceneId::None) hands the question back to the creature: which place a pet
-    // belongs in follows from its line and how it gets around
-    // (content/content_homes.h), so an evolution walks into a new one with nothing
-    // written down.
+    // AUTO (None) leaves it to the creature, so an evolution can move house.
     if (player_.op.backgroundPick != SceneId::None) return player_.op.backgroundPick;
     return player_.pet.creature ? sceneForCreature(*player_.pet.creature) : SceneId::None;
 }
 
 SceneId Game::stageScene() const {
-    // A fight inside an area is staged in that area, so the stage matches the EXPL
-    // row the walk started from.
+    // Where the walk is, whatever the operator chose for home: a picked background there would
+    // hide the one thing that says which area this is.
     if (walk_.active && walk_.sector >= 0 && walk_.sector < kAreaCount) {
         const SceneId s = area(walk_.sector).scene;
         if (s != SceneId::None) return s;
     }
-    // An endless zone names its place on its own row.
     if (const EndlessZoneDef* z = walk_.zone(); z && z->scene != SceneId::None) return z->scene;
-    // Everything else (a duel, an arcade bout, an area or zone whose place is
-    // not authored yet) is fought where the pet lives, chosen background and all. A fight
-    // always has a floor and it may as well have a horizon.
-    //
-    // The area WINS over the operator's pick on purpose. A background is an opinion
-    // about home; an area is a fact about where the walk is, and a screen that let a
-    // prize overwrite it would be one that could no longer tell you where you are.
     return habitatScene();
 }
 
 namespace {
 
-// The explore status stack's text column: the left inset every line in it shares, and
-// the width the flavor line wraps inside. One pair of numbers, because the height the
-// stack reports (exploreStatusLines) and the width it is drawn to must match. A line
-// measured at one width and drawn at another reports the wrong height.
+// Measured (exploreStatusLines) and drawn at one width.
 constexpr int kExploreStatusX = 8;
 constexpr int kExploreStatusW = kActiveW - 2 * kExploreStatusX;
 
-// A flavor line gets two lines at most. A third would run into the achievement plate,
-// which starts at kLivingTop + 42 (drawAchPlate), and every line the
-// resolvers compose fits two, which test_explore_flavor_lines_fit holds them to.
+// A third would run into the achievement plate (test_explore_flavor_lines_fit).
 constexpr int kExploreFlavorLines = 2;
 // The row under the habitat's caption (a summoned menu's name, the first-run nudge).
 constexpr int kCaptionBottom = kLivingTop + 4 + kFontH + 2;
@@ -100,9 +81,6 @@ int Game::exploreStatusLines() const {
 }
 
 void Game::drawHabitat(Framebuffer& fb, int cursor) const {
-    // The BACKGROUND pass. Composed against the shelf a resting pet's feet sit on, which
-    // the bottom carousel track then covers, so a habitat backdrop's identity has to
-    // live in its horizon band and its silhouette, and never in its floor.
     if (!drawScene(fb, habitatScene(), beat_, sceneGround(kLivingBottom)))
         fb.clear(palColor(Pal::PAPER));
 
@@ -119,15 +97,11 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
     if (cursor < 0 && tipSeen(Tip::MenuOpened) && view.markCeiling == kCaptionBottom)
         home_.drawSquatLogin(fb, player_.pet.creature, beat_);
 
-    drawHabitatPrompt(fb, pet);
-    // The one-time menu nudge (game_onboard.cpp): until the carousel has been summoned
-    // once on this device, the habitat says which button does it. It sits on the row a
-    // summoned menu's name would take, which is free at idle by definition, and goes
-    // for good the first time A or C is pressed here.
-    if (nav_ == Nav::Idle && !tipSeen(Tip::MenuOpened)) {
-        const char* nudge = "PRESS A FOR MENU";
-        drawTextCentered(fb, kLivingTop + 4, nudge, palColor(Pal::INK));
-    }
+    if (player_.pet.inEggPhase()) drawEggPrompt(fb, pet);
+    else if (player_.pet.model.isHungry()) drawHungerAlert(fb);
+    // Until the menu has been opened once on this device, on the row its name would take.
+    if (nav_ == Nav::Idle && !tipSeen(Tip::MenuOpened))
+        drawTextCentered(fb, kLivingTop + 4, "PRESS A FOR MENU", palColor(Pal::INK));
 
     drawHabitatStatusColumn(fb);
     drawAuditBadge(fb);
@@ -135,60 +109,34 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
     // Over the corner readouts: these are the two that will not wait.
     drawFailingBanner(fb);
     drawHomeFlagBanner(fb);
-
-    // The achievement announcement, over everything else in the living area (it is
-    // transient, and the pet is still there underneath when it clears).
     if (achBanner()) drawAchPlate(fb, achBannerCopy(), beat_ - achBanner_.openBeat());
 
     drawHabitatCarousel(fb, cursor);
 }
 
-void Game::drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const {
-    // Boot-Sector incubation prompt (redesign): an unhatched egg shows its
-    // state ABOVE the egg sprite, in the gap below the carousel caption band
-    // (kLivingTop+4, where a summoned menu name renders) so the two never overlap.
-    // Before the second half it's the INCUBATING minutes; once decryptable it
-    // flashes the hacker EXPLOIT symbol. Grayscale-safe: distinct glyph / INK text.
-    if (player_.pet.inEggPhase()) {
-        // Anchored just above the egg. Every egg's sprite is short enough that this lands
-        // under a summoned menu's name (test_home_egg_prompt_clears_the_menu_name).
-        const int petH = pet ? pet->h * kScaleNum / kScaleDen : 0;
-        const int petTop = kLivingBottom - petH;
-        if (hatchRevealReady()) {
-            // The ⚡ override pip flashes, inviting a crack of the egg into the hatch
-            // cinematic. It names B, the one-button way in (game_nav.cpp's idle case);
-            // the A+C chord does the same and stays the shortcut for those who know
-            // it. A distinct glyph + the label carry the meaning with no colour
-            // channel. It only ever appears in the home stretch of the clock, so an
-            // egg is never advertised a crack it can't take.
-            if (pulseAt(beat_) == PulsePhase::Bright) {   // flash to draw the eye
-                const SpriteData& glyph = ASSET_ICON_OVERRIDE_PIP;
-                const int blockH = glyph.h + 2 + kFontH;
-                const int gy = petTop - 6 - blockH;
-                drawSprite(fb, glyph, 0, (kActiveW - glyph.frameW) / 2, gy);
-                const char* hint = "B HATCH";
-                drawButtonHintCentered(fb, gy + glyph.h + 2, hint, palColor(Pal::INK));
-            }
-        } else {
-            // M:SS, counting down. Seconds are the point: a minutes-only readout
-            // sits on the same number for a minute at a time, which reads as a
-            // stalled egg rather than a waiting one. The label is for the player who
-            // has never seen an egg: bare digits over one could as well be a timer
-            // running OUT. Repaint comes free from the heartbeat (game_core.cpp),
-            // which marks every beat dirty regardless of whether the model moved.
-            char prompt[24];
-            const unsigned totalSecs = player_.pet.bootHatchRemainMs / 1000u;
-            std::snprintf(prompt, sizeof prompt, "HATCHES IN %u:%02u",
-                          totalSecs / 60u, totalSecs % 60u);
-            const int py = petTop - 6 - kFontH;
-            drawTextCentered(fb, py, prompt, palColor(Pal::INK));
-        }
-    } else if (player_.pet.model.isHungry()) {
-        if (pulseAt(beat_) == PulsePhase::Bright) {
-            const SpriteData& icon = ASSET_UI_ALERT_HUNGER;
-            drawSprite(fb, icon, 0, kActiveW - icon.frameW - 4, habitatStatusTop());
-        }
+// Just above the egg, which every egg is short enough to keep under a summoned menu's name
+// (test_home_egg_prompt_clears_the_menu_name).
+void Game::drawEggPrompt(Framebuffer& fb, const SpriteData* egg) const {
+    const int bottom = kLivingBottom - (egg ? egg->h * kScaleNum / kScaleDen : 0) - 6;
+    if (hatchRevealReady()) {
+        if (pulseAt(beat_) != PulsePhase::Bright) return;
+        const SpriteData& glyph = ASSET_ICON_OVERRIDE_PIP;
+        const int gy = bottom - (glyph.h + 2 + kFontH);
+        drawSprite(fb, glyph, 0, (kActiveW - glyph.frameW) / 2, gy);
+        drawButtonHintCentered(fb, gy + glyph.h + 2, "B HATCH", palColor(Pal::INK));
+        return;
     }
+    // With seconds, or it stands still for a minute at a time and reads as a stalled egg.
+    char prompt[24];
+    const unsigned left = player_.pet.bootHatchRemainMs / 1000u;
+    std::snprintf(prompt, sizeof prompt, "HATCHES IN %u:%02u", left / 60u, left % 60u);
+    drawTextCentered(fb, bottom - kFontH, prompt, palColor(Pal::INK));
+}
+
+void Game::drawHungerAlert(Framebuffer& fb) const {
+    if (pulseAt(beat_) != PulsePhase::Bright) return;
+    const SpriteData& icon = ASSET_UI_ALERT_HUNGER;
+    drawSprite(fb, icon, 0, kActiveW - icon.frameW - 4, habitatStatusTop());
 }
 
 void Game::drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) const {
@@ -199,10 +147,7 @@ void Game::drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) c
 }
 
 void Game::drawFailingBanner(Framebuffer& fb) const {
-    // FAILING: a pet at 5/5 errors is lost when kCsfDyingGraceMs of powered-on time
-    // runs out (tickLifecycle), and the ways back are a Yubi-Cookie or a stored Daemon
-    // sold for a HOTFIX. A banner that counts it down and names the rescue is the least
-    // a player walking up to the device is owed.
+    // How long is left, and the best rescue still open.
     if (const int32_t leftMs = failingLeftMs(); leftMs >= 0) {
         const uint32_t left = static_cast<uint32_t>(leftMs);
         char head[24];
@@ -234,28 +179,12 @@ void Game::drawHomeFlagBanner(Framebuffer& fb) const {
 }
 
 void Game::drawHabitatStatusColumn(Framebuffer& fb) const {
-    // Where the top-LEFT status column starts. Three unrelated things want this
-    // corner. The SD flash, the buff row, and (while the mode runs) the explore
-    // status stack drawn further down, so the origin is computed once here and
-    // all of them hang off it. Explore wins the corner outright because its lines
-    // are the live readout; the rest slide below the block it occupies.
-    const int statusY = habitatStatusTop();
-
-    // SD-present flash: clear of the hunger alert (top-right) and the carousel
-    // tracks (top/bottom bands). A distinct icon shape + slot so it reads in
-    // grayscale.
-    if (sdIconVisible()) {
-        const SpriteData& icon = ASSET_ICON_SYS_SD;
-        drawSprite(fb, icon, 0, 4, statusY);
-    }
+    if (sdIconVisible()) drawSprite(fb, ASSET_ICON_SYS_SD, 0, 4, habitatStatusTop());
     drawBuffRow(fb, buffMarks());
 }
 
-// The armed item buffs. The STAT BUFFS page (page 2) is the full description, this is just
-// "something is currently armed." Each shows the icon of the ITEM that armed it, resolved
-// through the same itemIcon() the inventory uses, so a row that gains bespoke art needs no
-// edit here; the bracketed text tag is the fallback for an id that resolves to nothing, which
-// keeps the cue a shape-or-word rather than colour either way.
+// What is armed, each by the icon of the item that armed it, or its tag where it has none. STAT's
+// BUFFS page describes them.
 std::vector<BuffMark> Game::armedMarks() const {
     std::vector<BuffMark> marks;
     const auto mark = [&](const char* itemId, const char* tag) {
@@ -263,20 +192,16 @@ std::vector<BuffMark> Game::armedMarks() const {
         marks.push_back({icon, icon ? "" : tag});
     };
     const Pet& pet = player_.pet;
-    // The hold comes first, where the row's cut never reaches it: it is why STAT's EVOLVE
-    // row reads MAX on a pet that plainly has a successor, so the habitat has to say so.
+    // First, where the row's cut never reaches: it is why EVOLVE reads MAX on a pet that can.
     if (pet.usb.hold) mark("halt_usb", "[HELD]");
     if (pet.grants.restorePoint == RestorePoint::Armed) mark("restore_point", "[SHLD]");
     if (pet.armed.trojanDivert) mark("ambig_usb", "[USB]");
-    // The rest of the USB port. The branch override is ONE slot, so it draws one
-    // marker either way; the soak names the weaker of its two devices, since which
-    // one armed it isn't tracked (the factor is) and both share the family glyph.
     if (pet.usb.branch == BranchOverride::Bad) mark("bad_usb", "[BAD]");
     else if (pet.usb.branch == BranchOverride::Good) mark("signed_usb", "[SGND]");
+    // The factor is kept and not which device set it; both share the family's icon.
     if (pet.usb.soakFactor > 1) mark("sandbox_usb", "[SOAK]");
     if (backupShieldArmed()) mark("backup_drive", "[BKUP]");
-    // The depth buffs record only that they are armed, not which of the several items did
-    // it, so each shows the first of its zone's family.
+    // The same for the depth buffs, so each shows the first of its zone's family.
     static constexpr struct { const char *device, *deviceTag, *start, *startTag; } kGearMarks[] = {
         {"deep_learning_module", "[DEEP]", "backdoor_bell", "[BELL]"},
         {"dual_thread_harness", "[HRNS]", "proxy_spool", "[SPOOL]"},
@@ -287,8 +212,7 @@ std::vector<BuffMark> Game::armedMarks() const {
         if (depthArming(z).depthMultiplier > 1) mark(m.device, m.deviceTag);
         if (pet.armed.gear[z].startDepth != ZoneGear::kNoStart) mark(m.start, m.startTag);
     }
-    // FRESH PATCH comes from an update, so there is no item to show. What it GIVES
-    // reads instead: the fight screen's power glyph and the gain.
+    // An update armed this one, so there is no item: it shows what it gives.
     if (patchBuffArmed()) {
         BuffMark gain{&ASSET_ICON_FIGHT_PWR, ""};
         std::snprintf(gain.text, sizeof gain.text, "+%d%%", kPatchBuffPowerPct);
@@ -314,19 +238,14 @@ int Game::habitatTextBottom() const {
 }
 
 void Game::drawAuditBadge(Framebuffer& fb) const {
-    // Audit capture-phase badge: top-RIGHT, below the hunger alert's 20px slot. Surfaces
-    // the AuditCapture SM phase (ARM / HOT <s>s / COOL <s>s), so the hot window AND the
-    // re-arm cooldown (radio off; a handshake can't be captured then) are visible on screen.
-    // On a walk the readout spans the width, and the one line of it with room beside it is
-    // the Bandwidth's.
+    // The hot window and the cooldown after it, when a handshake cannot be captured. A walk's
+    // readout spans the width, and only its Bandwidth line has room beside it.
     char badge[16];
     if (!captureBadge(badge, sizeof badge)) return;
     const int by = walk_.active ? kBandwidthLineY : kCaptureBadgeY;
     const int bx = kActiveW - textWidth(badge) - 4;
     drawText(fb, bx, by, badge, palColor(Pal::INK));
-    // The Hot phase is the one worth catching from across the room, so where there is height
-    // for it, it takes a glyph as well; the word stays either way, which is what keeps the
-    // badge grayscale-safe.
+    // The hot phase takes a glyph as well, to catch the eye from across a room.
     if (walk_.active || air_.capture().phase() != AuditPhase::Hot) return;
     const SpriteData& hot = ASSET_ICON_AUDIT_HOT;
     drawSprite(fb, hot, 0, bx - hot.frameW - 2, by - (hot.h - kFontH) / 2);

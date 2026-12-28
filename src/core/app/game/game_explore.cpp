@@ -14,19 +14,14 @@
 
 namespace mal {
 
-// EXPL / Explore-mode --------------------------------------------
-
 void Game::openExplList() { expl_.open(*this); }
 
 void Game::explainFirstWalk() {
-    // The first walk a player arms is the one moment they are certainly watching before
-    // it runs hands-off, so it is when the walk is explained.
+    // The last moment the player is certainly watching: from here it runs by itself.
     if (!tipSeen(Tip::FirstWalk)) openTipCard(Tip::FirstWalk, Nav::Idle);
 }
 
 void Game::armWalk(ExploreWalk walk) {
-    // Explore-mode starts and we return to the IDLE habitat. There is no walk screen: the
-    // badge appears and the tick auto-steps from Idle.
     walk_ = walk;
     // A drought from an earlier walk must not summon on this walk's first miss.
     air_.networks().resetEmptyStreak();
@@ -36,15 +31,12 @@ void Game::armWalk(ExploreWalk walk) {
 }
 
 void Game::startExplore(int sector, int sub) {
-    // The streak resets on a fresh arm (per-sub-area); durable sub-area clear/boss-unlock
-    // persist.
     armWalk(ExploreWalk::started(sector, sub, 0));
 }
 
 void Game::startEndlessZone(int zone) {
     if (!player_.op.world.zoneOpen(zone)) return;
-    // The run takes over what the pet armed for this zone. The best-depth sentinel resolves
-    // to this pet's best NOW, never a stale record.
+    // The run takes over what the pet armed. "The best depth" means this pet's, now.
     ZoneGear& gear = player_.pet.armed.gear[zone];
     const int depth = armedStartDepth(zone);
     ExploreWalk run = ExploreWalk::started(kAreaCount + zone, 0, depth > 0 ? depth : 0);
@@ -59,10 +51,8 @@ void Game::exploreBadgeLabel(char* out, size_t n) const {
         std::snprintf(out, n, "%s", z->badge);
         return;
     }
-    // The area's own short name (AreaDef::badge) + the 1-based sub number, e.g.
-    // "CITRUS 3": sized to clear the right-anchored status field, and measured against it
-    // by a native gate. A row that names none falls back to the first word of its display
-    // name, which fits only by luck; the same gate is what says whether it did.
+    // The area's short name and the sub-area, "CITRUS 3". An area that gives no short one falls
+    // back on its first word, and a gate says whether that fits.
     const char* badge = explSectorBadge(walk_.sector);
     char word[12];
     size_t w = 0;
@@ -72,16 +62,9 @@ void Game::exploreBadgeLabel(char* out, size_t n) const {
 }
 
 void Game::doExploreStep() {
-    // One explore step: re-arm the pacer, then resolve a GUARANTEED event. The boss is not
-    // among them: it's a manual trigger. No "quiet" rolls.
+    // Every step finds something. Bosses are not among it: those are started by hand.
     walk_.stepBeat = 0;
     ++walk_.steps;
-    // The lifetime tally the STEPS ladder is measured against (AchSeries::StepsWalked)
-    // and the PROFILE row reads. walk_.steps is this RUN and resets with every walk;
-    // this one outlives the pet, so it is the save's counter rather than the screen's.
-    // Dirtying per step is safe: the debounce is measured from the last WRITE, not the
-    // last change, so a long walk still lands one write every kSaveDebounceMs rather
-    // than pushing the write out ahead of itself.
     ++player_.op.lifetimeSteps;
     markSaveDirty();
     static constexpr struct { int pct; void (Game::*resolve)(); } kEvents[] = {
@@ -99,9 +82,6 @@ void Game::doExploreStep() {
 }
 
 void Game::returnToExplore() {
-    // A resolved event / fight hands back to the IDLE habitat; explore-mode keeps
-    // running. Re-arm the step pacer so the next auto-step waits a full beat,
-    // and surface any pending Hacker Rank-up on the flavor line.
     show(Nav::Idle);
     walk_.stepBeat = 0;
     if (walk_.restart) {                    // the next run of the zone just lost in
@@ -115,9 +95,8 @@ void Game::returnToExplore() {
 }
 
 void Game::autoProgressStep() {
-    // Every hand-back to the walk runs it, so the condition decides when a step happens: a
-    // resolved shop on a sub-area still being ground moves nothing. An endless zone has no
-    // rung to step to: its depth is the progress.
+    // Run at every hand-back, so this decides when a step is due. An endless zone has no next
+    // rung: its depth is the progress.
     if (!player_.op.autoProgress || !walk_.active || walk_.zone() || walk_.winsToBoss() > 0)
         return;
     const LadderStep next = player_.op.world.nextStep(walk_.sector, walk_.sub);
@@ -134,16 +113,10 @@ int Game::wildWinXpBase(int sector) {
 }
 
 int Game::exploreXpEfficiencyPct() const {
-    // The same steps a wild win pays through (payWildWin, then Pet::gainXp): a rate that
-    // stops matching what the walk actually banks is worse than no readout at all.
-    //
-    // The rate is stated as a percentage of the FLAT base every zone is measured against
-    // (kWildWinXpReward) while the payout runs on the armed zone's own base, so a zone
-    // that pays a multiple of the flat one reads as that multiple instead of flattening
-    // back to 100% against itself.
+    // What a wild win here banks (payWildWin, then Pet::gainXp) against the flat base, and not
+    // the zone's own, so a zone that pays double reads 200%.
     const int base = kWildWinXpReward;
-    // Keyed off the armed sector rather than walk_.zone(), so a walk that has since been
-    // stopped still reads as the zone it was aimed at.
+    // The sector and not walk_.zone(), so a stopped walk still reads as where it was.
     int enemyLevel;
     if (const EndlessZoneDef* z = endlessZone(walk_.sector)) {
         enemyLevel = endlessEnemyLevel(*z, player_.pet.level, walk_.streak);
@@ -161,15 +134,11 @@ int Game::exploreXpEfficiencyPct() const {
 void Game::autoArmBackupShield(int gateRow) {
     if (!player_.op.rig.featureActive(gateRow)) return;   // not owned, or stopped by hand
     if (backupShieldArmed()) return;          // already live, never doubles up
-    // applyItemEffects, not useItem: the upgrade grants the effect outright and never
-    // reaches into the Vault, so owning it doesn't quietly eat the player's drives.
+    // The upgrade grants the effect and never spends a drive.
     if (const ItemDef* d = registry_.item(kBackupDriveId)) applyItemEffects(*d);
 }
 
 void Game::dismissPostEncounter() {
-    // Any button press, or the kPostEncounterMs timer (tick()), calls this: the
-    // readout has nothing to confirm or cancel. Hands straight back to the
-    // explore habitat, same as any other resolved event.
     returnToExplore();
 }
 
@@ -184,8 +153,7 @@ void Game::openWarpPicker() {
 }
 
 void Game::stopWalk() {
-    // What rode along ends with the walk. A Module/Core armed on the pet for its next
-    // dive stays armed: a sector walk never took it over.
+    // A Module or Core armed for the next dive stays armed on the pet.
     walk_.end();
     walk_.flavor[0] = '\0';
     show(Nav::Idle);
@@ -193,8 +161,6 @@ void Game::stopWalk() {
 }
 
 std::vector<const ItemDef*> Game::heldWarpKeys() const {
-    // The warp keys currently in the inventory, in inventory order so the
-    // picker rows are stable/testable. A key = an ItemDef whose walkWarp != None.
     std::vector<const ItemDef*> out;
     for (const auto& s : player_.bag.stacks()) {
         const ItemDef* d = registry_.item(s.id);
@@ -204,8 +170,7 @@ std::vector<const ItemDef*> Game::heldWarpKeys() const {
 }
 
 std::vector<WarpDestination> Game::warpDestinations() const {
-    // Every shipped warp key, held or not, in registry order, so the rows hold still as
-    // keys come and go. A shop key reaches both of the area's storefronts.
+    // Every warp key there is, held or not, so the rows hold still as keys come and go.
     std::vector<WarpDestination> out;
     const AreaDef& here = area(walk_.sector);
     for (const ItemDef* d : registry_.allItems()) {
@@ -236,12 +201,7 @@ void Game::warpTo(const WarpDestination& dest) {
 }
 
 void Game::resolveSafeRestEvent(const ItemDef& d) {
-    // A guaranteed-safe rest: no combat, no roll. The pet rests and the Safe-Mode
-    // boot lowers Fragmentation (rest de-frags). HOW MUCH is the key's own negative
-    // Frag effect, so it applies through applyItemEffects like any other item and a
-    // second, deeper rest key is a row rather than a branch here. The flavor line
-    // reports the delta actually taken, not the row's magnitude, so a pet already
-    // near clean doesn't get told it shed more than it had.
+    // How much it sheds is the key's own effect. The line reports what was shed.
     const int before = player_.pet.model.fragmentation();
     applyItemEffects(d);
     walk_.say("RESTED & RESTORED (-%d FRAG)", before - player_.pet.model.fragmentation());
@@ -254,32 +214,19 @@ void Game::setWalkFlavor(const char* s) {
 }
 
 void Game::resolveCacheEvent() {
-    // A Sealed Cache find does not interrupt: it drops a locked container into the
-    // inventory and explore-mode keeps stepping. No sub-screen. Roll a weighted
-    // container so different caches carry different pools (drawn on Open,
-    // openSealedCache). The candidates are every item whose row declares a
-    // findWeight, so a cache that is only ever GRANTED (an achievement's Commendation
-    // Cache, weight 0) never turns up here. Adding a findable one takes only a row.
-    // The player opens whatever drops later, from the VAULT.
+    // A cache with no findWeight is only ever granted.
     const std::vector<const ItemDef*> all = registry_.allItems();
     const int hit = weightedPick(rng_, static_cast<int>(all.size()), [&all](int i) {
         return all[i]->use == ItemDef::Use::OpenContainer ? all[i]->cache.findWeight : 0;
     });
-    if (hit < 0) return;                          // nothing findable: no cache event
+    if (hit < 0) return;
     const ItemDef* d = all[hit];
     takeFound(*d);
-    // The VAULT, not ITEMS: a sealed cache is opened from the Hacker face, and pet-side
-    // ITEMS refuses one with this exact sentence (itemGate's "OPEN IN VAULT (A+C)").
-    // The two say the same words so the walk never sends a player to a screen that
-    // will turn them away.
+    // The words ITEMS refuses it with (itemGate), so the two never disagree.
     walk_.say("%s - OPEN IN VAULT (A+C)", d->displayName);
 }
 
 void Game::resolveKeyItemEvent() {
-    // A Key-item find is NON-INTERRUPTING like the Sealed Cache: it drops a
-    // random warp key into the inventory and explore-mode keeps stepping. The player
-    // spends it later via the A+C control chord's Warp picker to jump to a
-    // shop / safe rest. The pool is every row that declares a walkWarp, in source order.
     std::vector<const ItemDef*> pool;
     for (const ItemDef* k : registry_.allItems())
         if (k->walkWarp != ItemDef::WalkWarp::None) pool.push_back(k);

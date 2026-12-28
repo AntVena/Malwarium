@@ -1,8 +1,5 @@
 #include "core/app/game.h"
 
-#include <cstdio>
-#include <cstring>
-
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"
 #include "core/model/cant.h"
@@ -10,91 +7,44 @@
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"
 #include "core/model/enemy_scaling.h"
-#include "core/ui/combat_stage.h"       // kSwarmSeatW/H: the flock's cell in a fight
-#include "core/ui/shiboleet_screen.h"   // ...and the one it takes on the meeting screens
+#include "core/ui/combat_stage.h"       // kSwarmSeatW/H
+#include "core/ui/shiboleet_screen.h"   // kGuardianCellW/H
 
-// game_shiboleet.cpp: THE SHIBOLEET, the guardian encounter. Named for what is asking:
-// every guardian is a node of the Shiboleet, the swarm the Silk Lode's chapters reveal.
+// game_shiboleet.cpp: THE SHIBOLEET, what a meeting with a guardian pays and costs.
 //
-// Something has been watching every network in the area for a very long time, and when
-// the radio has nothing new to hand the pet, it is what the walk finds instead
-// (game_net.cpp routes there on a dry sighting queue). It does not attack on sight. It
-// SPEAKS, and it speaks the CANT, which the pet does not.
+// A meeting is a HAIL, then a riddle if the guardian chose to ask one, then a VERDICT that says
+// what it came to and what happens next. How it goes is ShiboleetMeeting's
+// (core/model/shiboleet_meeting.h), the tongue is core/model/cant.h, the riddles are
+// core/content/content_riddles.h, and the pages are ShiboleetScreen.
 //
-// What it does next is one of three welcomes, ROLLED on how much of that tongue the pet
-// can read (cantFluencyPct, core/model/cant.h). Every fluency can draw the riddle; what
-// climbing the Cant moves is how likely the two either side of it are:
-//
-//   AFFRONT: likeliest at no fluency (kShiboleetAffrontBasePct) and gone at a complete
-//             Cant. It will not hear the pet out, and its fight follows from the refusal.
-//   RIDDLE:  whatever the other two leave, which is where nearly all of the game lives.
-//             A riddle drawn in the Cant with three replies drawn the same way. Answer it
-//             and the guardian is satisfied; answer wrong, or say nothing for
-//             kShiboleetReplyHoldBeats, and it takes the silence for an answer and the
-//             fight starts.
-//   BOON:    impossible at no fluency, kShiboleetBoonMaxPct at a complete Cant. The two
-//             simply talk. No riddle, no fight; the pet comes away rested, or with an
-//             escort.
-//
-// THREE SCREENS, AND THE RIDDLE IS THE MIDDLE ONE. A meeting is a HAIL
-// (Nav::ShiboleetHail) (the thing arrives, does something the pet can see, and speaks),
-// then whatever the band calls for, then a VERDICT (Nav::ShiboleetVerdict): what the
-// guardian made of it, what that paid or cost, and what happens next. Every band passes
-// through both, so an affront is a refusal the player watched rather than a boss that
-// appeared, and a lost riddle is something the guardian DID rather than a fight with no
-// stated cause. The encounter explains itself only on these two screens: the Cant
-// strip, the sigil count and the purse are read on the hail, and a sigil earned lights
-// its own cell on the verdict.
-//
-// WHAT A WIN ACTUALLY BUYS, and why it is two things. Answering correctly always pays
-// the Happiness and the shed Fragmentation: that reward is for the answer, so a player
-// with no radio hardware or with capture off earns it in full. Learning a SIGIL is
-// separate and costs one unspent SHAKE (buySigil): a captured handshake is the only
-// thing a guardian will take for a piece of its own language. So the radio paces the
-// Cant without gating any walk reward, keeping docs/ORIENTATION.md's split between the
-// two consent axes.
-//
-// Three files, the usual split: the rules of the tongue are core/model/cant.h (no Game,
-// no framebuffer), the pool is core/content/content_riddles.h (no rules), and this file
-// is the payout. The meeting itself, its fluency roll and its words, is a run
-// (core/model/shiboleet_meeting.h). The pages are ShiboleetScreen
-// (game/shiboleet_screen.h), drawn by core/ui/shiboleet_screen.cpp.
+// A right answer always pays in mood. A SIGIL also costs a captured handshake, so the radio paces
+// the Cant and a player without one still earns the rest.
 
 namespace mal {
 
 void Game::startShiboleet() {
     shib_.begin(rng_, player_.op.cant.sigils, walk_.sector, walk_.steps);
-    // The flock's box is the screen's (shiboleet_screen.h): a flock knows how big the
-    // box is and nothing about where the box is.
     shib_.flock.reset(kGuardianSwarmMarks, kGuardianCellW, kGuardianCellH);
 
     show(Nav::ShiboleetHail);
 }
 
+namespace {
+// The swarm is a fight's second Health readout. By how much is left and not by the last blow,
+// which either fighter may have struck: a mood on that would flicker with the exchange.
+FlockMood fightingMood(const Fight& fight) {
+    if (fight.over()) return fight.won() ? FlockMood::Scattering : FlockMood::Watching;
+    const int max = fight.combat.enemy().maxHealth;
+    const int pct = max > 0 ? fight.combat.enemy().health * 100 / max : 100;
+    if (pct <= kGuardianSwarmFailingPct) return FlockMood::Withdrawn;
+    if (pct <= kGuardianSwarmPressedPct) return FlockMood::Agitated;
+    return FlockMood::Watching;
+}
+}  // namespace
+
 FlockMood Game::guardianFlockMood() const {
-    // What the swarm is doing, which is the same question as what the guardian is doing.
-    // Read from the nav, not a timer: deciding on the hail, settled on the verdict (the
-    // riddle board has no room for the body). Each mood holds until the meeting moves on.
     if (nav_ == Nav::ShiboleetHail) return FlockMood::Watching;
-    if (nav_ == Nav::Combat) {
-        // THE FIGHT, where the mood is the one readout the screen does not otherwise
-        // have: a guardian has a Health gauge like any rival, and the swarm says the same
-        // thing in the body. Beaten, it comes apart. Still standing, it is read off how
-        // much of it is left: appraising while it is barely touched, fighting through
-        // the middle, and drawn into a knot when it is nearly gone.
-        //
-        // A HEALTH BAND and not the hit clock, deliberately: hitBeat names the most
-        // recent blow by EITHER fighter (RENDER_PIPELINE.md says what that did to
-        // FX_CAMO), so a mood keyed to it would flicker with the exchange instead of
-        // describing the creature. This holds until the fight actually changes it.
-        if (fight_.over())
-            return fight_.won() ? FlockMood::Scattering : FlockMood::Watching;
-        const int max = fight_.combat.enemy().maxHealth;
-        const int pct = max > 0 ? fight_.combat.enemy().health * 100 / max : 100;
-        if (pct <= kGuardianSwarmFailingPct) return FlockMood::Withdrawn;
-        if (pct <= kGuardianSwarmPressedPct) return FlockMood::Agitated;
-        return FlockMood::Watching;
-    }
+    if (nav_ == Nav::Combat) return fightingMood(fight_);
     switch (shib_.outcome()) {
         case GuardianOutcome::Pleased:    return FlockMood::Pleased;
         case GuardianOutcome::Displeased: return FlockMood::Agitated;
@@ -105,23 +55,17 @@ FlockMood Game::guardianFlockMood() const {
 }
 
 void Game::openShiboleetWelcome() {
-    // What the hail was the front of. Two of the three bands were decided by the fluency
-    // roll before the pet ever saw the screen, so they resolve straight into their
-    // verdict; only the middle one has a question in it.
     switch (shib_.welcome) {
         case ShiboleetWelcome::Affront:
-            // A refusal costs nothing and pays nothing, so the ledger slot carries the
-            // REASON instead: the affront chance is fluency scaled down, and a pet that
-            // reads none of the Cant is the pet this happens to. The line under it says
-            // where the meeting goes from here, which is the part with a button on it.
-            std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine),
-                          "YOU READ %d OF %d SIGILS", sigilsKnown(), kCantSigils);
-            std::snprintf(shib_.flavor, sizeof(shib_.flavor), "IT SETTLES THIS ITSELF");
-            enterShiboleetVerdict();
+            // Nothing moved, so the ledger gives the reason: this happens to a pet that reads
+            // little of the Cant.
+            shib_.setLedger("YOU READ %d OF %d SIGILS", sigilsKnown(), kCantSigils);
+            shib_.say("IT SETTLES THIS ITSELF");
+            show(Nav::ShiboleetVerdict);
             return;
         case ShiboleetWelcome::Boon:
             grantBoon();
-            enterShiboleetVerdict();
+            show(Nav::ShiboleetVerdict);
             return;
         case ShiboleetWelcome::Riddle:
             shiboleet_.open();
@@ -135,58 +79,32 @@ void Game::answerShiboleet(int row) {
 }
 
 void Game::settleShiboleet(ShiboleetReply reply) {
-    if (reply != ShiboleetReply::Answered) {
-        shib_.reply = reply;
-        // The cost of getting it wrong, which is the same cost as not trying: a guardian
-        // does not distinguish between an insult and a silence. The fight that follows
-        // carries the rest of it, and the verdict screen is where the two are joined up.
-        movePetMood(-kShiboleetLoseHappy, kShiboleetLoseFrag);
-        // Names WHICH silence this was. The guardian's own reaction is the same either
-        // way (GuardianOutcome::Displeased): this line says what the pet did, which the
-        // player can act on next time.
-        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "%s",
-                      reply == ShiboleetReply::Wrong ? "YOU ANSWERED WRONG" : "YOU SAID NOTHING");
-        markSaveDirty();
-        enterShiboleetVerdict();
-        return;
-    }
-
-    shib_.reply = ShiboleetReply::Answered;
-    movePetMood(kShiboleetWinHappy, -kShiboleetWinFragCut);
-
-    // The sigil is the SEPARATE half, and the only part a shake buys. A pet that answered
-    // correctly with an empty purse still keeps everything above: it only lacked a SHAKE
-    // to trade for the sigil.
-    if (buySigil()) {
-        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "LEARNED A SIGIL - %d/%d",
-                      sigilsKnown(), kCantSigils);
-    } else if (sigilsKnown() >= kCantSigils) {
-        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "SPEAKS THE WHOLE CANT");
+    shib_.reply = reply;
+    if (reply == ShiboleetReply::Answered) {
+        movePetMood(kShiboleetWinHappy, -kShiboleetWinFragCut);
+        if (buySigil())
+            shib_.say("LEARNED A SIGIL - %d/%d", sigilsKnown(), kCantSigils);
+        else if (sigilsKnown() >= kCantSigils)
+            shib_.say("SPEAKS THE WHOLE CANT");
+        else
+            shib_.say("ANSWERED - NEEDS A SHAKE");
     } else {
-        // Says what is missing, not merely that something is: the purse is the one part
-        // of this the player can go and do something about.
-        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "ANSWERED - NEEDS A SHAKE");
+        // Silence costs what a wrong answer does; only the line says which it was.
+        movePetMood(-kShiboleetLoseHappy, kShiboleetLoseFrag);
+        shib_.say(reply == ShiboleetReply::Wrong ? "YOU ANSWERED WRONG" : "YOU SAID NOTHING");
     }
     markSaveDirty();
-    enterShiboleetVerdict();
-}
-
-void Game::enterShiboleetVerdict() {
     show(Nav::ShiboleetVerdict);
 }
 
 void Game::finishShiboleet() {
-    // Where a meeting actually ends, and the only place it does. A displeased or refusing
-    // guardian answers for itself; anything else hands back to the walk carrying the
-    // consequence on the flavor line, so the encounter is still legible one screen later.
     if (shib_.verdictFights()) { startGuardianCombat(); return; }
     walk_.say("%s", shib_.flavor);
     returnToExplore();
 }
 
 bool Game::buySigil() {
-    if (sigilsKnown() >= kCantSigils) return false;   // nothing left to learn
-    if (player_.op.cant.shakesUnspent() <= 0) return false;           // nothing to trade
+    if (sigilsKnown() >= kCantSigils || player_.op.cant.shakesUnspent() <= 0) return false;
     ++player_.op.cant.shakesSpent;
     player_.op.cant.learnNextSigil();
     log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
@@ -200,43 +118,26 @@ int Game::movePetMood(int happy, int frag) {
     pet.setHappiness(happyBefore + happy);
     pet.setFragmentation(fragBefore + frag);
     const int fragMoved = pet.fragmentation() - fragBefore;
-    std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "%+d HAPPY  %+d FRAG",
-                  pet.happiness() - happyBefore, fragMoved);
+    shib_.setLedger("%+d HAPPY  %+d FRAG", pet.happiness() - happyBefore, fragMoved);
     return fragMoved;
 }
 
 void Game::grantBoon() {
-    // What fluency is FOR. Two shapes, because a guardian that only ever handed out the
-    // same lump would stop being a character: most of the time it simply sits with the
-    // pet a while, and sometimes it sends something along with it.
-    //
-    // Pays here without handing back, because finishShiboleet is the only exit, so
-    // the pet reads what it was given on the verdict before the walk resumes.
-    const bool escort = rollD100() < kShiboleetBoonEscortPct;
-    if (escort) {
+    if (rollD100() < kShiboleetBoonEscortPct) {
         walk_.escortBattles = kShiboleetEscortBattles;
-        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "ESCORTED X%d",
-                      kShiboleetEscortBattles);
-        std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "%d BATTLES AT YOUR SIDE",
-                      kShiboleetEscortBattles);
+        shib_.say("ESCORTED X%d", kShiboleetEscortBattles);
+        shib_.setLedger("%d BATTLES AT YOUR SIDE", kShiboleetEscortBattles);
     } else {
         const int frag = movePetMood(kShiboleetBoonHappy, -kShiboleetBoonFragCut);
-        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "A QUIET WORD (%+d FRAG)", frag);
+        shib_.say("A QUIET WORD (%+d FRAG)", frag);
     }
     markSaveDirty();
 }
 
 void Game::startGuardianCombat() {
-    // Re-home the body into the FIGHTER seat before the stage is drawn. Same flock and
-    // same seed (it is the creature the pet was just talking to), but the stage's seat is
-    // a different box from the meeting screens' (kSwarmSeatW/H, core/ui/combat_stage.h),
-    // and a flock knows only its box's size.
+    // The same flock, in the fighter's seat: a flock knows only its box's size.
     shib_.flock.reset(kGuardianSwarmMarks, kSwarmSeatW, kSwarmSeatH);
-
-    // The guardian's fight, on the ordinary wild path, so a loss ends the walk like
-    // any other, and the post-encounter readout, streak and loot rolls work as usual.
-    // What makes it a guardian is the enemy (guardianEnemy, boss_roster.h), not a
-    // second set of combat rules.
+    // An ordinary wild fight in every way but the enemy, so a loss ends the walk.
     CombatEnemy guardian = guardianEnemy(walk_.sector, walk_.sub);
     applyLevelBand(guardian, player_.pet.level, nullptr);
     startWildCombat(guardian);

@@ -9,8 +9,7 @@ namespace mal {
 
 const char* Game::itemGate(const ItemDef& d, ItemUseFrom from) const {
     if (player_.bag.count(d.id) <= 0) return "- NONE LEFT -";
-    // Boot-Sector egg: only quest items are usable (an egg can't be fed or buffed).
-    // Quest items still fall through to their own context gate below.
+    // An egg takes tools alone, and each of those still has its own gate below.
     if (player_.pet.inEggPhase() && d.type != ItemDef::Type::Quest) return "USABLE AFTER HATCH";
     if (const char* why = elsewhereGate(d)) return why;
     if (const char* why = usbPortGate(d)) return why;
@@ -28,29 +27,19 @@ const char* Game::itemGate(const ItemDef& d, ItemUseFrom from) const {
 // A row whose Use belongs to another screen says where to take it, and one that hands off
 // to a flow with nothing to work on says so instead of opening it blank.
 const char* Game::elsewhereGate(const ItemDef& d) const {
-    // Warp keys are spent only on the walk (the B warp picker), so a stray Use
-    // from ITEMS cannot burn one.
     if (d.walkWarp != ItemDef::WalkWarp::None) return "USE ON THE WALK";
-    // A palette chip is not spent to apply a theme, and applying one is not a thing done
-    // to the pet: holding it EVER is the whole unlock (content_themes.h), and the set is
-    // chosen on the CFG row this points at.
+    // Holding a chip once unlocks its theme for good (content_themes.h).
     if (themeForChip(d.id)) return "SET IN CFG > THEME";
     switch (d.use) {
         case ItemDef::Use::Consume: return nullptr;
-        // A level-0 pet has no earned points, so the Rollback and Repartition pickers
-        // would be empty: level equals the count of earned points.
+        // A pet has a point to take back for every level it has.
         case ItemDef::Use::Rollback:
             return player_.pet.level > 0 ? nullptr : "NO LEVELS TO ROLL";
         case ItemDef::Use::Repartition:
             return player_.pet.level > 0 ? nullptr : "NO POINTS TO MOVE";
-        // The Boot Accelerator only shortens an egg's incubation, so it does nothing once
-        // hatched.
         case ItemDef::Use::DecryptEgg:
             return player_.pet.inEggPhase() ? nullptr : "USABLE ON EGG ONLY";
-        // Spent only by a TOOL DEFRAG in MAINT (a guaranteed clean).
         case ItemDef::Use::GuaranteeDefrag: return "USE IN MAINT DEFRAG";
-        // Caches open in the Hacker VAULT, never pet-side, and the Decryptogram is cashed
-        // in there too: what it buys is a player-level unlock.
         case ItemDef::Use::OpenContainer:  return "OPEN IN VAULT (A+C)";
         case ItemDef::Use::PlayCryptogram: return "CASH IN AT VAULT (A+C)";
     }
@@ -58,16 +47,10 @@ const char* Game::elsewhereGate(const ItemDef& d) const {
 }
 
 const char* Game::usbPortGate(const ItemDef& d) const {
-    // A LOCKING device (a soak, a hold) owns the boundary while it is in, so nothing else
-    // in the family goes in beside it: no divert, branch override or second soak. The
-    // Eject-USB is the one exception, because pulling that device is its job: a port that
-    // could only be emptied by the boundary it was refusing to reach would be a trap
-    // rather than a decision. Asked ahead of the inert gate so the refusal names the port
-    // rather than the state of whatever was being plugged in.
+    // A soak or a hold fills the port until the boundary, and only an Eject-USB clears it: a port
+    // nothing could empty would be a trap. Asked before inertGate, so the refusal names the port.
     if (usbPortLocked() && itemIsUsb(d) && !itemEjectsUsbPort(d)) return "USB PORT IN USE";
-    // A soak only goes in at a stage its own row reaches: PROCESS for both, plus SCRIPT
-    // for the late one (itemSoakReachesScript). A Boot egg has no evolution clock to
-    // stretch and a Daemon has no boundary left, so neither is ever a soak's stage.
+    // A soak stretches an evolution clock, which an egg and a Daemon do not have.
     if (itemEvolveSoakFactor(d) <= 0) return nullptr;
     const bool late = itemSoakReachesScript(d);
     if (player_.pet.hatched()) {
@@ -87,10 +70,8 @@ const char* Game::effectRefusal(const ItemEffect& e) const {
     const auto unless = [](bool held, const char* refusal) { return held ? refusal : nullptr; };
     switch (e.kind) {
         case ItemEffect::Kind::None:
-        // A vitals lever always lands: feeding a full pet wastes some of the fill, but
-        // that is the player's choice. So does everything a dish carries beside its fill,
-        // a spent once-per-pet grant and Unlinkguine's cure included: the helping still
-        // feeds the pet. That the grant is gone is a readout (lifetimeItemSpent).
+        // Food always lands. A full pet wastes some, and a dish whose once-a-life grant is spent
+        // still feeds: that it is spent is a readout (lifetimeItemSpent).
         case ItemEffect::Kind::Hunger:
         case ItemEffect::Kind::HungerStacking:
         case ItemEffect::Kind::Happy:
@@ -115,27 +96,20 @@ const char* Game::effectRefusal(const ItemEffect& e) const {
                           "ALREADY SPENT THIS LIFE");
         case ItemEffect::Kind::ForceTrojanDivert:
             return unless(player_.pet.armed.trojanDivert, "DIVERT ALREADY ARMED");
-        // The branch-override pair shares ONE slot, so a second device pointing the way
-        // the slot already points would buy nothing. Pointing it the other way always
-        // does something (the most recently plugged-in device wins), and so does arming
-        // it over a care record that agrees today, because the record can change and the
-        // override cannot.
+        // One slot for both, and the last device in wins. Arming what the care record says today
+        // is still worth something, since the record can change.
         case ItemEffect::Kind::ForceEvolveBranchGood:
             return unless(player_.pet.usb.branch == BranchOverride::Good, "GOOD BRANCH ARMED");
         case ItemEffect::Kind::ForceEvolveBranchBad:
             return unless(player_.pet.usb.branch == BranchOverride::Bad, "BAD BRANCH ARMED");
         case ItemEffect::Kind::ClearUsbPort:
             return unless(!usbPortOccupied(), "USB PORT EMPTY");
-        // Re-arming only ever REPLACES the deadline, so a second one over a live shield
-        // trades an item for nothing. The STAT BUFFS page carries the time remaining.
         case ItemEffect::Kind::ArmCombatShieldBuff:
             return unless(backupShieldArmed(), "SHIELD ALREADY ARMED");
-        // These overwrite rather than stack, so a weaker one after a stronger one is a
-        // downgrade paid for with an item.
+        // The later one replaces the earlier, so a weaker one would be a loss.
         case ItemEffect::Kind::ArmDepthMultiplier:
             return unless(e.magnitude <= depthArming(e.zone).depthMultiplier, "STRONGER ONE ARMED");
-        // Measured against the depth a run would start at: the raw armed field holds a
-        // negative SENTINEL for the best depth, which any start would seem to beat.
+        // Against armedStartDepth, since the raw field is negative for "the best depth".
         case ItemEffect::Kind::SetStartDepth:
             return unless(e.magnitude <= armedStartDepth(e.zone), "DEEPER START ARMED");
         case ItemEffect::Kind::SetStartDepthToBest:

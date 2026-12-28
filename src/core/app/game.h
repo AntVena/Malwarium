@@ -1591,7 +1591,8 @@ private:
     // Rendering.
     void drawHabitat(Framebuffer& fb, int cursor) const override;
     // drawHabitat's steps, in the order it draws them (back to front).
-    void drawHabitatPrompt(Framebuffer& fb, const SpriteData* pet) const;
+    void drawEggPrompt(Framebuffer& fb, const SpriteData* egg) const;
+    void drawHungerAlert(Framebuffer& fb) const;
     // A plate across the habitat for something with a clock on it: what is happening, and
     // the way out. Clear of the hunger alert's slot, and of the explore readout.
     void drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) const;
@@ -1955,7 +1956,6 @@ private:
     void answerShiboleet(int row) override;
     void leaveShiboleetUnanswered() override { settleShiboleet(ShiboleetReply::Unanswered); }
     void settleShiboleet(ShiboleetReply reply);
-    void enterShiboleetVerdict();
     void finishShiboleet() override;
     int eventHoldBeat() const override { return walk_.eventBeat; }
     void grantBoon();

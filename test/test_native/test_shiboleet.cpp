@@ -873,3 +873,27 @@ void test_guardian_swarm_moves_while_it_speaks() {
     }
     CHECK(moved);
 }
+
+// Out of a hundred rolls, each welcome comes up as often as its percentage says.
+void test_a_welcome_is_as_likely_as_it_says() {
+    SigilSet all = 0;
+    for (int i = 0; i < kCantSigils; ++i) all |= 1u << i;
+    const auto count = [](SigilSet sigils, ShiboleetWelcome w) {
+        int n = 0;
+        for (int roll = 0; roll < 100; ++roll) n += welcomeFor(roll, sigils) == w;
+        return n;
+    };
+    CHECK(count(0, ShiboleetWelcome::Affront) == kShiboleetAffrontBasePct);
+    CHECK(count(0, ShiboleetWelcome::Boon) == 0);
+    CHECK(count(all, ShiboleetWelcome::Affront) == 0);
+    CHECK(count(all, ShiboleetWelcome::Boon) == kShiboleetBoonMaxPct);
+}
+
+// The last guardian's answer does not carry into the next meeting.
+void test_a_new_meeting_has_no_answer_yet() {
+    ShiboleetMeeting m;
+    uint32_t rng = 1;
+    m.reply = ShiboleetReply::Answered;
+    m.begin(rng, 0, 0, 1);
+    CHECK(m.reply == ShiboleetReply::Pending);
+}

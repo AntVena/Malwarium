@@ -580,6 +580,8 @@ int g_failures = 0;
     RUN(test_guardian_outclasses_the_rung_it_is_met_on) \
     RUN(test_guardian_fights_at_the_pets_level) \
     RUN(test_every_area_has_a_guardian_with_its_own_move) \
+    RUN(test_a_welcome_is_as_likely_as_it_says) \
+    RUN(test_a_new_meeting_has_no_answer_yet) \
     RUN(test_every_guardian_speaks_and_fits_the_panel) \
     RUN(test_guardian_greeting_rides_the_riddles_cipher) \
     RUN(test_a_fluent_pet_hears_the_guardian_plainly) \
