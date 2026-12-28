@@ -39,9 +39,11 @@ constexpr char kLookalikes[][2] = {
 };
 constexpr int kNameMax = 24;
 
+// A name in capitals and the letter of it a squat changes; swapAt is -1 when it has none.
 struct Squat {
     char name[kNameMax];
     int swapAt = -1;
+    char lookalike = '\0';
 };
 
 Squat squatOf(const char* real) {
@@ -50,11 +52,13 @@ Squat squatOf(const char* real) {
     for (; real[n] && n < kNameMax - 1; ++n)
         q.name[n] = static_cast<char>(std::toupper(static_cast<unsigned char>(real[n])));
     q.name[n] = '\0';
-    for (const auto& swap : kLookalikes) {
+    for (const auto& swap : kLookalikes)
         for (int i = 1; i < n; ++i)
-            if (q.name[i] == swap[0]) { q.swapAt = i; break; }
-        if (q.swapAt >= 0) break;
-    }
+            if (q.name[i] == swap[0]) {
+                q.swapAt = i;
+                q.lookalike = swap[1];
+                return q;
+            }
     return q;
 }
 
@@ -125,7 +129,6 @@ void drawLoginTyping(Framebuffer& fb, const IdleFeeding& feeding, const char* na
 }  // namespace
 
 void HomeHabitat::drawFeedingMail(Framebuffer& fb, int beat) const {
-    if (!feeding_.feeding()) return;
     for (int i = 0; i < kIdleFeedLetters; ++i) {
         const Mail& m = feeding_.letter(i);
         if (m.state != MailState::Sinking && m.state != MailState::Bitten) continue;
@@ -153,10 +156,7 @@ void HomeHabitat::drawSquatLogin(Framebuffer& fb, const CreatureDef* creature, i
     const bool squatted = feeding_.squatted();
     const bool swapBeat =
         stage == FeedStage::Squat && feeding_.beatInStage() == kIdleSquatSwapBeat;
-    if (squatted && q.swapAt >= 0) {
-        for (const auto& swap : kLookalikes)
-            if (q.name[q.swapAt] == swap[0]) { q.name[q.swapAt] = swap[1]; break; }
-    }
+    if (squatted && q.swapAt >= 0) q.name[q.swapAt] = q.lookalike;
 
     drawSquatName(fb, q, swapBeat);
     if (stage != FeedStage::Login) return;

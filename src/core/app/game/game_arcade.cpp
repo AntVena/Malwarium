@@ -136,6 +136,7 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
             beginPlayedGame(kind);
             break;
         case ArcadeGameKind::Clutch:
+            static_assert(kArcadeClutchRoundsHard <= kEggPickMaxRounds);
             startEggPick(atDifficulty(dial, kArcadeClutchRoundsEasy, kArcadeClutchRoundsMedium,
                                       kArcadeClutchRoundsHard));
             break;

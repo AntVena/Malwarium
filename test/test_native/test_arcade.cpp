@@ -122,14 +122,13 @@ void test_arcade_clutch_rounds_follow_the_dial() {
         g.onButton(press(Button::B));             // START
         CHECK(g.nav() == Game::Nav::ModalEggPick);
         // Mirror game_eggpick.cpp's splitsColumns: columns halve first, alternating
-        // with rows, except once one axis is down to a single track the other takes
-        // every remaining round.
+        // with rows.
         const int col = g.eggPickTargetSlot() % kEggPickCols;
         const int row = g.eggPickTargetSlot() / kEggPickCols;
         int c0 = 0, cw = kEggPickCols, r0 = 0, rh = kEggPickRows;
         int commits = 0;
         while (!g.eggPickResolved() && commits < 16) {
-            const bool byColumn = cw >= 2 && (rh < 2 || commits % 2 == 0);
+            const bool byColumn = commits % 2 == 0;
             bool second;
             if (byColumn) { cw /= 2; second = col >= c0 + cw; if (second) c0 += cw; }
             else          { rh /= 2; second = row >= r0 + rh; if (second) r0 += rh; }

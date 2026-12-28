@@ -30,7 +30,6 @@ constexpr int kClutchW = 112;
 constexpr int kClutchH = 56;
 constexpr int kCell = 14;
 constexpr int kOddRowShift = kCell / 2;
-constexpr int kSlots = kEggPickCols * kEggPickRows;
 
 int slotCol(int slot) { return slot % kEggPickCols; }
 int slotRow(int slot) { return slot / kEggPickCols; }
@@ -51,7 +50,7 @@ bool slotWraps(int slot) { return slotX(slot) + kCell > kClutchW; }
 }  // namespace
 
 bool EggPickScreen::slotCanHideEgg(int slot) {
-    return slot >= 0 && slot < kSlots && !slotWraps(slot);
+    return !slotWraps(slot);
 }
 
 void EggPickScreen::onButton(EggPickHost& host, const ButtonEvent& ev) {
@@ -159,11 +158,10 @@ ClutchCrop clutchCrop(const EggPick& p) {
 // The live egg, in that same cropped/zoomed space. It's always inside the crop.
 // Running, because EggPick::commit resolves the pick the instant it isn't; resolved,
 // because the crop IS its cell, so its offset from the crop's own origin is what
-// places it, wrapping the same way slotX() does.
+// places it.
 void drawLiveEgg(Framebuffer& fb, const EggPick& p, const ClutchCrop& crop, int beat) {
     const int tx = slotX(p.target), ty = slotY(p.target);
-    int dx = tx - crop.src.x;
-    if (dx < 0) dx += kClutchW;
+    const int dx = tx - crop.src.x;
     const int dy = ty - crop.src.y;
     drawSpriteUpscaled(fb, {ASSET_SPR_EGG_PHISH_MICRO, beat & 1,
                         crop.destX + dx * crop.zoom, crop.destY + dy * crop.zoom,

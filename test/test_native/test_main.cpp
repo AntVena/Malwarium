@@ -227,6 +227,7 @@ int g_failures = 0;
     RUN(test_factory_reset_lines_say_what_each_scope_loses) \
     RUN(test_golden_chord_walk) \
     RUN(test_golden_cfg_walk) \
+    RUN(test_golden_home_walk) \
     RUN(test_golden_idle_walk) \
     RUN(test_golden_meeting_walk) \
     RUN(test_screens_name_the_running_firmware) \
@@ -355,8 +356,10 @@ int g_failures = 0;
     RUN(test_idle_relay_hops_in_order_and_chomps_on_catch) \
     RUN(test_idle_disguise_swaps_tells_and_holds_still) \
     RUN(test_idle_harvest_streams_then_holds_for_harvesters_only) \
-    RUN(test_idle_feeding_letters_sink_and_get_eaten) \
+    RUN(test_idle_feeding_catches_every_scrap) \
     RUN(test_idle_lure_takes_turns_with_the_skim) \
+    RUN(test_idle_lure_varies_its_catch) \
+    RUN(test_egg_pick_has_one_winning_run_per_egg) \
     RUN(test_idle_shapeshift_takes_turns_with_the_drift) \
     RUN(test_habitat_moves_a_pet_and_parks_an_egg) \
     /* Sim-Battle + combat integration */   \
@@ -986,6 +989,7 @@ int g_failures = 0;
     RUN(test_a_boss_pays_its_mod_once) \
     RUN(test_only_an_endless_zone_drops_mods_in_the_wild) \
     RUN(test_the_bags_changes_are_told_and_saved) \
+    RUN(test_a_lasting_change_owes_a_save) \
     RUN(test_away_summary_counts_all_the_walk_did) \
     RUN(test_a_walk_starts_fresh_and_stops_clean) \
     RUN(test_a_bell_is_spent_on_one_dive) \

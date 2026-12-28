@@ -10,24 +10,24 @@
 // shelf anchor, y up off the shelf.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 
-#include "core/model/idle_wander.h"   // kWanderHalfSpanX, kWanderRiseMax
+#include "core/model/idle_wander.h"   // kWanderHalfSpanX
 #include "core/model/lcg.h"
 
 namespace mal {
 
 // In heartbeats (~4 per second) and logical px. A feed ~100s apart, with the line's lure
 // (core/model/idle_lure.h) halfway between; scraps enter at the top of the living box
-// (the space between the two carousel tracks) a few beats apart and sink to the shelf.
-// A scrap left uneaten when the feed runs out shreds where it lies.
+// (the space between the two carousel tracks) a few beats apart and sink to the shelf,
+// where they lie until the pet gets to them.
 constexpr int kIdleFeedRestBeats = 400;
 constexpr int kIdleFeedLetters = 3;
 constexpr int kIdleFeedDropGapBeats = 6;
 constexpr int kIdleFeedTopPx = 82;
 constexpr int kIdleFeedSinkPx = 3;
 constexpr int kIdleFeedBiteBeats = 2;
-constexpr int kIdleFeedMaxBeats = 60;
 // Where a pet's mouth is relative to its own anchor: ForwardPx toward the way it
 // faces, up to RisePx above it. A bite lands within ReachPx sideways.
 constexpr int kIdleFeedMouthForwardPx = 18;
@@ -35,9 +35,11 @@ constexpr int kIdleFeedMouthRisePx = 18;
 constexpr int kIdleFeedMouthReachPx = 6;
 // Scraps land as far out as a pet at the edge of its wander can still reach with its
 // mouth, and alternate edges, so each one is a crossing of the habitat. kIdleFeedLaneJitterPx
-// keeps the same edge from being the same spot.
+// keeps the same edge from being the same spot, and never brings one inside the wander's
+// span: the pet is always on the inner side of a scrap, so that is the side it bites from.
 constexpr int kIdleFeedDropHalfSpanPx = kWanderHalfSpanX + kIdleFeedMouthForwardPx;
 constexpr int kIdleFeedLaneJitterPx = 8;
+static_assert(kIdleFeedLaneJitterPx < kIdleFeedMouthForwardPx, "scraps land outside the span");
 // After the feed. The squat shows the pet's name, swaps one letter for a lookalike on
 // kIdleSquatSwapBeat, and holds the lookalike through the login that follows. The login
 // types the lookalike in, then the password, then grants access and tears away.
@@ -58,7 +60,7 @@ struct Mail {
     MailState state = MailState::Unborn;
     MailKind kind = MailKind::Letter;
     int x = 0, y = 0;
-    int side = 0;        // -1: the pet bites it from the left, +1 from the right, 0 unset
+    int side = 0;        // -1: the pet bites it from the left, +1 from the right
     int biteBeat = 0;    // beats since bitten
 };
 
@@ -69,7 +71,7 @@ class IdleFeeding {
 public:
     // `petX`/`petY` are where the wander has the pet now.
     void step(bool feeder, int petX, int petY) {
-        if (!feeder) { reset(); return; }
+        if (!feeder) { enter(FeedStage::Rest); return; }
         ++beat_;
         switch (stage_) {
             case FeedStage::Rest:
@@ -107,49 +109,36 @@ public:
     }
     // How many of `len` user-name characters are typed in, and how many password dots.
     int typed(int len) const {
-        if (beat_ >= kIdleLoginTypeBeats) return len;
-        return len * (beat_ + 1) / kIdleLoginTypeBeats;
+        return std::min(len, len * (beat_ + 1) / kIdleLoginTypeBeats);
     }
     int dots() const {
-        const int d = beat_ - kIdleLoginTypeBeats + 1;
-        return d < 0 ? 0 : (d > kIdleLoginPassDots ? kIdleLoginPassDots : d);
+        return std::clamp(beat_ - kIdleLoginTypeBeats + 1, 0, kIdleLoginPassDots);
     }
 
     // The scrap the pet is after: the oldest still sinking. Null when there is none.
     const Mail* target() const {
-        if (stage_ != FeedStage::Feed) return nullptr;
         for (const Mail& b : letters_)
             if (b.state == MailState::Sinking) return &b;
         return nullptr;
     }
-    // Where the pet stands to bite `b`, and which way it faces to do it.
+    // Where the pet makes for to bite `b`, as near as it can get, and which way it faces
+    // to do it.
     static int standX(const Mail& b) { return b.x + b.side * kIdleFeedMouthForwardPx; }
-    static int standY(const Mail& b) {
-        const int y = b.y - kIdleFeedMouthRisePx / 2;
-        return y < 0 ? 0 : (y > kWanderRiseMax ? kWanderRiseMax : y);
-    }
+    static int standY(const Mail& b) { return b.y - kIdleFeedMouthRisePx / 2; }
     static Facing facing(const Mail& b) { return b.side < 0 ? Facing::Right : Facing::Left; }
 
     // Mid-bite, for the attack pose.
     bool biting() const {
-        if (stage_ != FeedStage::Feed) return false;
         for (const Mail& b : letters_)
             if (b.state == MailState::Bitten) return true;
         return false;
     }
 
 private:
-    void reset() {
-        stage_ = FeedStage::Rest;
-        beat_ = 0;
-        for (Mail& b : letters_) b = Mail{};
-    }
-
     void enter(FeedStage s) {
         stage_ = s;
         beat_ = 0;
-        if (s == FeedStage::Rest || s == FeedStage::Feed)
-            for (Mail& b : letters_) b = Mail{};
+        for (Mail& b : letters_) b = Mail{};
     }
 
     uint32_t roll(uint32_t span) {
@@ -160,38 +149,30 @@ private:
     void feed(int petX, int petY) {
         const int t = beat_ - 1;
         if (t % kIdleFeedDropGapBeats == 0 && t / kIdleFeedDropGapBeats < kIdleFeedLetters)
-            drop(letters_[t / kIdleFeedDropGapBeats], t / kIdleFeedDropGapBeats);
+            drop(t / kIdleFeedDropGapBeats);
         bool live = false;
         for (Mail& b : letters_) {
-            advance(b, petX, petY, t >= kIdleFeedMaxBeats);
+            advance(b, petX, petY);
             live |= b.state != MailState::Gone;
         }
         if (!live) enter(FeedStage::Squat);
     }
 
-    void drop(Mail& b, int n) {
+    void drop(int n) {
         if (n == 0) {
             firstEdge_ = roll(2) ? 1 : -1;
             firstKind_ = static_cast<int>(roll(kMailKinds));
         }
         const int edge = (n & 1) ? -firstEdge_ : firstEdge_;
+        Mail& b = letters_[n];
         b.state = MailState::Sinking;
         b.kind = static_cast<MailKind>((firstKind_ + n) % kMailKinds);
         b.x = edge * (kIdleFeedDropHalfSpanPx - static_cast<int>(roll(kIdleFeedLaneJitterPx + 1)));
         b.y = kIdleFeedTopPx;
-        b.side = 0;
+        b.side = -edge;
     }
 
-    // Approach from the side the pet is on, unless standing there would be off the
-    // wander's span, in which case from the other.
-    static int pickSide(const Mail& b, int petX) {
-        int side = petX <= b.x ? -1 : 1;
-        const int stand = b.x + side * kIdleFeedMouthForwardPx;
-        if (stand > kWanderHalfSpanX || stand < -kWanderHalfSpanX) side = -side;
-        return side;
-    }
-
-    void advance(Mail& b, int petX, int petY, bool expired) {
+    void advance(Mail& b, int petX, int petY) {
         switch (b.state) {
             case MailState::Unborn:
             case MailState::Gone:
@@ -202,13 +183,12 @@ private:
             case MailState::Sinking:
                 break;
         }
-        if (b.side == 0) b.side = pickSide(b, petX);
-        b.y = b.y > kIdleFeedSinkPx ? b.y - kIdleFeedSinkPx : 0;
+        b.y = std::max(0, b.y - kIdleFeedSinkPx);
         const int mouthX = petX - b.side * kIdleFeedMouthForwardPx;
         const int dx = mouthX - b.x;
         const bool inReach = dx <= kIdleFeedMouthReachPx && dx >= -kIdleFeedMouthReachPx &&
                              b.y <= petY + kIdleFeedMouthRisePx && b.y >= petY;
-        if (inReach || expired) { b.state = MailState::Bitten; b.biteBeat = 0; }
+        if (inReach) b.state = MailState::Bitten;
     }
 
     FeedStage stage_ = FeedStage::Rest;

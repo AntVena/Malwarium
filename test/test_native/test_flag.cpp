@@ -133,7 +133,8 @@ void test_flag_held_window_pays_the_bonus() {
     CHECK(sealedCaches(g) == caches + 1);
 }
 
-// Sealing early and losing sight of the network both bank the SHAKE without the bonus.
+// Sealing early and losing sight of the network both bank the SHAKE without the bonus, and
+// a banked SHAKE is owed to the save.
 void test_flag_banks_early_without_the_bonus() {
     {
         Game g{StartMode::Hatched, "paypup"};
@@ -145,7 +146,8 @@ void test_flag_banks_early_without_the_bonus() {
               sealedCaches(g) == caches);
     }
     {
-        Game g{StartMode::Hatched, "paypup"};
+        MemSaveStore store;
+        Game g{StartMode::Hatched, "paypup", &store};
         captureFlag(g, 1000);
         const int caches = sealedCaches(g);
         g.registerNetwork(kAp, "HOMENET");
@@ -155,7 +157,9 @@ void test_flag_banks_early_without_the_bonus() {
         CHECK(g.linkPlay().flag());
         g.airwaves().networks().clearSweepAsk();                // a failed sweep proves nothing
         g.noteScanSweepDone();                   // the second miss in a row
+        CHECK(g.saveNow() && !g.saveSchedule().dirty());
         g.tick(3000);
+        CHECK(g.saveSchedule().dirty());
         CHECK(!g.linkPlay().flag() && g.operatorRecord().cant.handshakesSeen == 1 &&
               sealedCaches(g) == caches);
     }
@@ -218,9 +222,9 @@ void playOut(Game& g) {
 // Two devices on one network, A holding it, with the weaker side a bare pet and the
 // stronger one a pet with stat points, so each test picks who wins.
 struct Chase {
-    MemSaveStore storeA;
+    MemSaveStore storeA, storeB;
     Game a{StartMode::Hatched, "paypup", &storeA};
-    Game b{StartMode::Hatched, "pingcub"};
+    Game b{StartMode::Hatched, "pingcub", &storeB};
     uint32_t t = 1000;
 
     explicit Chase(bool challengerWins) {
@@ -241,8 +245,11 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         CHECK(!c.b.linkPlay().fighting());
         relayPvp(c.a, kMacA, c.b, kMacB);
         CHECK(c.b.linkPlay().fighting());
-        playOut(c.a);
-        playOut(c.b);
+        for (Game* g : {&c.a, &c.b}) {
+            CHECK(g->saveNow());
+            playOut(*g);
+            CHECK(g->saveSchedule().dirty());
+        }
         CHECK(c.a.linkPlay().phase() == PvpPhase::Result);
         CHECK(c.b.linkPlay().phase() == PvpPhase::Result);
         CHECK(c.b.linkPlay().session()->won == challengerWins);

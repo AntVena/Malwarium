@@ -16,6 +16,7 @@ namespace mal {
 constexpr int kEggPickRounds = 3;   // the hatch's halvings; a cabinet's dial picks its own
 constexpr int kEggPickCols = 8;     // the clutch grid BG_EGG_CLUTCH bakes
 constexpr int kEggPickRows = 4;
+constexpr int kEggPickMaxRounds = 5;   // halvings that bring that grid down to one egg
 
 // Which half of the span the pick is aimed at: A aims the first, C the second.
 enum class EggHalf : uint8_t { First, Second };
@@ -32,10 +33,11 @@ struct EggPick {
     bool resolved = false;    // rounds done: the reveal, waiting on B
     bool won = false;
 
+    // `rounds` is 1..kEggPickMaxRounds.
     static EggPick started(int target, int rounds) {
         EggPick p;
         p.target = static_cast<uint8_t>(target);
-        p.rounds = static_cast<uint8_t>(rounds < 1 ? 1 : rounds);
+        p.rounds = static_cast<uint8_t>(rounds);
         return p;
     }
 
@@ -44,14 +46,9 @@ struct EggPick {
         return c >= col && c < col + colSpan && r >= row && r < row + rowSpan;
     }
 
-    // Which axis this round halves. Rounds alternate columns and rows so the surviving
-    // span stays as square as it can, falling back to the other axis if one is already
-    // down to a single track (a guard, not a case the shipped 8x4, 3-round shape reaches).
-    bool splitsColumns() const {
-        if (colSpan < 2) return false;
-        if (rowSpan < 2) return true;
-        return (round % 2) == 0;
-    }
+    // Which axis this round halves. Rounds alternate columns and rows, columns first, so
+    // the surviving span stays as square as it can.
+    bool splitsColumns() const { return round % 2 == 0; }
 
     // A/C. False when nothing changed: the same half again, or a reveal, which is a
     // read-only screen that only B leaves.
@@ -77,13 +74,8 @@ struct EggPick {
         }
         ++round;
         secondHalf = false;   // every round re-opens aimed at its first half
-        if (!targetInSpan()) {
-            resolved = true;
-            won = false;
-        } else if (round >= rounds) {
-            resolved = true;
-            won = true;
-        }
+        won = targetInSpan() && round >= rounds;
+        resolved = won || !targetInSpan();
     }
 };
 

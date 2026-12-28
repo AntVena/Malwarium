@@ -1,6 +1,7 @@
 #include "core/app/game/home_habitat.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "core/render/framebuffer.h"
 #include "core/render/canvas.h"
@@ -37,13 +38,10 @@ constexpr int kLineDash = 3;
 
 void dottedLine(Framebuffer& fb, int x0, int y0, int x1, int y1, Rgb565 c) {
     const int dx = x1 - x0, dy = y1 - y0;
-    const int steps = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx)
-                                                                : (dy < 0 ? -dy : dy);
+    const int steps = std::max({std::abs(dx), std::abs(dy), 1});
     for (int i = 0; i <= steps; ++i) {
         if ((i / kLineDash) & 1) continue;
-        const int x = steps ? x0 + dx * i / steps : x0;
-        const int y = steps ? y0 + dy * i / steps : y0;
-        fb.blendPixel(x, y, c, 255);
+        fb.set(x0 + dx * i / steps, y0 + dy * i / steps, c);
     }
 }
 

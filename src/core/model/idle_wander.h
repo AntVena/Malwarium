@@ -89,6 +89,7 @@ public:
     void seed(uint32_t s) { rng_ = s; }
 
 private:
+    void moveAs(Locomotion loco);   // a different way of moving starts from the anchor
     void retarget();
     // Somewhere new on one axis: `reach` px at most from `from`, inside [lo,hi].
     int hop(int from, int reach, int lo, int hi);

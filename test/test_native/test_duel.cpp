@@ -14,8 +14,9 @@ namespace {
 
 // A and B on LINK, each hearing the other. A challenges; having the lower MAC, it hosts.
 struct Duel {
-    Game a{StartMode::Hatched, "paypup"};
-    Game b{StartMode::Hatched, "pingcub"};
+    MemSaveStore storeA, storeB;
+    Game a{StartMode::Hatched, "paypup", &storeA};
+    Game b{StartMode::Hatched, "pingcub", &storeB};
     uint32_t t = 1000;
 
     Duel() {
@@ -325,8 +326,10 @@ void test_duel_is_heard_and_remembered() {
         CHECK(ours.crewName && std::strcmp(ours.crewName, crew(0)->displayName) == 0);
         CHECK(d.a.hasAchievement(ach::kHashCollision) == draw);     // two of one creature
         for (Game* g : {&d.a, &d.b}) {
+            CHECK(g->saveNow());
             playDuelOut(*g);
             const PvpSession& s = *g->linkPlay().session();
+            CHECK(!s.won || g->saveSchedule().dirty());
             const RecordingSound& in = g == &d.a ? inA : inB;
             CHECK(s.drawn == draw);
             CHECK(g->linkPlay().verdict() == (draw    ? DuelVerdict::Draw

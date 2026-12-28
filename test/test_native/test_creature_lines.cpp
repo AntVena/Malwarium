@@ -387,12 +387,31 @@ void test_eggpick_miss_keeps_full_incubation() {
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);         // no bonus, no penalty
 }
 
-// The pick's rules, off any screen: a run asks for at least one round, the first cut
-// halves the columns and the next the rows, aiming at the half already aimed at is no
-// change, a cut that loses the live egg resolves on that turn, and a dismissed reveal
-// leaves no pick behind.
+// Cut down to one egg, a raft has one winning run for each egg on it, and that run ends
+// on the egg: nothing beside the span counts as in it.
+void test_egg_pick_has_one_winning_run_per_egg() {
+    for (int egg = 0; egg < kEggPickCols * kEggPickRows; ++egg) {
+        int wins = 0;
+        for (int run = 0; run < 1 << kEggPickMaxRounds; ++run) {
+            EggPick p = EggPick::started(egg, kEggPickMaxRounds);
+            while (!p.resolved) {
+                p.aim((run >> p.round) & 1 ? EggHalf::Second : EggHalf::First);
+                p.commit();
+            }
+            if (!p.won) continue;
+            ++wins;
+            CHECK(p.colSpan == 1 && p.rowSpan == 1);
+            CHECK(p.row * kEggPickCols + p.col == egg);
+        }
+        CHECK(wins == 1);
+    }
+}
+
+// The pick's rules, off any screen: the first cut halves the columns and the next the
+// rows, aiming at the half already aimed at is no change, a cut that loses the live egg
+// resolves on that turn, and a dismissed reveal leaves no pick behind.
 void test_eggpick_rules_live_on_the_run() {
-    EggPick p = EggPick::started(/*target=*/5, /*rounds=*/0);
+    EggPick p = EggPick::started(/*target=*/5, /*rounds=*/1);
     CHECK(p.rounds == 1 && p.colSpan == kEggPickCols && p.rowSpan == kEggPickRows);
     CHECK(p.targetInSpan() && p.splitsColumns());
     CHECK(!p.aim(EggHalf::First) && p.aim(EggHalf::Second));          // the A half is where it starts

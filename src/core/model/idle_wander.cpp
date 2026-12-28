@@ -53,17 +53,13 @@ constexpr int kLowPassFloor = 2;   // ...and no lower than this off the shelf
 constexpr int kSwimDrift = 6;      // px of depth change one swim trip commits to
 
 // One step toward `delta`, capped at `speed` and never overshooting.
-int approach(int delta, int speed) {
-    if (delta > speed) return speed;
-    if (delta < -speed) return -speed;
-    return delta;
-}
+int approach(int delta, int speed) { return std::clamp(delta, -speed, speed); }
 
 }  // namespace
 
 uint32_t IdleWander::roll(uint32_t span) {
     lcgAdvance(rng_);
-    return span ? (rng_ >> 16) % span : 0;
+    return span ? (rng_ >> 16) % span : 0;   // a Static mover has no distance to roll
 }
 
 int IdleWander::hop(int from, int reach, int lo, int hi) {
@@ -82,6 +78,12 @@ void IdleWander::park() {
     x_ = y_ = 0;
     targetX_ = targetY_ = 0;
     rest_ = 0;
+}
+
+void IdleWander::moveAs(Locomotion loco) {
+    if (loco == loco_) return;
+    loco_ = loco;
+    park();
 }
 
 void IdleWander::retarget() {
@@ -118,10 +120,7 @@ void IdleWander::retarget() {
 void IdleWander::chase(Locomotion loco, int x, int y, Facing toward) {
     constexpr int kChaseStepX = 3;
     constexpr int kChaseStepY = 2;
-    if (loco != loco_) {
-        loco_ = loco;
-        park();
-    }
+    moveAs(loco);
     const bool rises = loco_ == Locomotion::Swim || loco_ == Locomotion::Fly;
     targetX_ = std::clamp(x, -kWanderHalfSpanX, kWanderHalfSpanX);
     targetY_ = rises ? std::clamp(y, 0, kWanderRiseMax) : 0;
@@ -132,10 +131,7 @@ void IdleWander::chase(Locomotion loco, int x, int y, Facing toward) {
 }
 
 void IdleWander::step(Locomotion loco) {
-    if (loco != loco_) {   // a different creature, moving a different way
-        loco_ = loco;
-        park();
-    }
+    moveAs(loco);
     if (rest_ > 0) { --rest_; return; }
 
     const Pace& p = kPaces[static_cast<int>(loco_)];

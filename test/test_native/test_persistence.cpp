@@ -5,6 +5,8 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include <functional>
+
 #include "version.h"
 
 #include "core/content/creatures/creature_lines.h"
@@ -1741,32 +1743,47 @@ void test_idle_harvest_streams_then_holds_for_harvesters_only() {
     CHECK(!otherHeld);
 }
 
-// The mail skim (core/model/idle_feeding.h): after its rest, scraps sink in one at a
-// time; a pet standing where the model says to stand bites each one; an uneaten scrap
-// does not outlive the feed; and the squat and the login follow before it rests again.
-// Driven at the model, with the pet teleported to its stand point, so the gate is about
-// the rules rather than the chase pace.
-void test_idle_feeding_letters_sink_and_get_eaten() {
-    IdleFeeding f;
-    for (int i = 0; i < kIdleFeedRestBeats; ++i) { f.step(true, 0, 0); CHECK(!f.active()); }
-    int petX = 0, petY = 0;
-    bool sawBite = false, sawSquat = false, sawGrant = false;
-    for (int i = 0; i < kIdleFeedMaxBeats + kIdleSquatBeats + kIdleLoginBeats + 10 &&
-                    (f.active() || i == 0);
-         ++i) {
-        f.step(true, petX, petY);
-        if (const Mail* m = f.target()) {
-            petX = IdleFeeding::standX(*m);
-            petY = IdleFeeding::standY(*m);
+// The mail skim (core/model/idle_feeding.h): after its rest one scrap of each kind sinks
+// in, from alternate edges, and the pet's mouth is on every one it bites, however its
+// kind moves; then the squat and the login, and it rests again.
+void test_idle_feeding_catches_every_scrap() {
+    for (const Locomotion loco : {Locomotion::Swim, Locomotion::Ground, Locomotion::Static}) {
+        IdleFeeding f;
+        IdleWander w;
+        const auto beat = [&] {
+            f.step(true, w.offsetX(), w.offsetY());
+            if (const Mail* m = f.target())
+                w.chase(loco, IdleFeeding::standX(*m), IdleFeeding::standY(*m),
+                        IdleFeeding::facing(*m));
+        };
+        for (int skim = 0; skim < 12; ++skim) {
+            for (int i = 0; i < kIdleFeedRestBeats; ++i) { beat(); CHECK(!f.active()); }
+            int bites = 0;
+            bool kinds[kMailKinds] = {};
+            beat();
+            CHECK(f.feeding());
+            for (int i = 0; i < 200 && f.feeding(); ++i) {
+                const int px = w.offsetX(), py = w.offsetY();
+                beat();
+                if (!f.biting()) continue;
+                const Mail& m = f.letter(bites);
+                if (m.state != MailState::Bitten || m.biteBeat > 0) continue;
+                const int mouth = px + (IdleFeeding::facing(m) == Facing::Right ? 1 : -1) *
+                                           kIdleFeedMouthForwardPx;
+                CHECK(std::abs(mouth - m.x) <= kIdleFeedMouthReachPx);
+                CHECK(m.y >= py && m.y <= py + kIdleFeedMouthRisePx);
+                CHECK(bites == 0 || (m.x < 0) != (f.letter(bites - 1).x < 0));
+                kinds[static_cast<int>(m.kind)] = true;
+                ++bites;
+            }
+            CHECK(bites == kIdleFeedLetters);
+            CHECK(kinds[0] && kinds[1] && kinds[2]);
+            CHECK(f.stage() == FeedStage::Squat && !f.squatted());
+            while (f.stage() == FeedStage::Squat) beat();
+            CHECK(f.squatted() && f.loginStep() == LoginStep::User);
+            while (f.stage() == FeedStage::Login) beat();
         }
-        sawBite |= f.biting();
-        sawSquat |= f.squatted();
-        sawGrant |= f.stage() == FeedStage::Login && f.loginStep() == LoginStep::Granted;
     }
-    CHECK(sawBite);
-    CHECK(sawSquat);
-    CHECK(sawGrant);
-    CHECK(!f.active());   // it all ended, so every scrap went somewhere
 
     IdleFeeding none;
     for (int i = 0; i < 1000; ++i) { none.step(false, 0, 0); CHECK(!none.active()); }
@@ -1807,6 +1824,22 @@ void test_idle_lure_takes_turns_with_the_skim() {
     CHECK(lured);
     CHECK(held);
     CHECK(!otherLured);
+}
+
+// The bait is not the same show every time: the cursor goes for each tag, from each edge.
+void test_idle_lure_varies_its_catch() {
+    IdleLure lure;
+    bool tags[kIdleLureTags] = {};
+    bool left = false, right = false;
+    for (int i = 0; i < 20 * kIdleLureRestBeats; ++i) {
+        lure.step(true);
+        if (lure.stage() != LureStage::Click) continue;
+        tags[lure.target()] = true;
+        left |= lure.edge() < 0;
+        right |= lure.edge() > 0;
+    }
+    for (const bool caught : tags) CHECK(caught);
+    CHECK(left && right);
 }
 
 // A shapeshifter's vanish (core/model/idle_vanish.h) and mimic (core/model/idle_mimic.h)
@@ -1887,4 +1920,112 @@ void test_a_pet_lives_through_a_clock_wrap() {
     CHECK(g.model().hunger() < 100);
     g.tick(t += 2u * 60u * 1000u);
     CHECK(!g.backupShieldArmed() && !g.petRecord().armed.backupShield.isSet());
+}
+
+// Whatever the player would hate to lose is marked for saving as it happens, rather than
+// left to the next autosave. A fight is not here: it writes its own save as it ends.
+void test_a_lasting_change_owes_a_save() {
+    using Step = std::function<void(Game&)>;
+    const auto press = [](Button b) { return [b](Game& g) { g.onButton(::press(b)); }; };
+    const auto tap = [](Game& g) { tapB(g); };
+    const auto onHomeNetwork = [](Game& g) { g.setHomeNetwork(0x112233445566ull, "HOME"); };
+    const auto inCrew = [&](Game& g) { onHomeNetwork(g); CHECK(g.joinCrew(0)); };
+    const auto arenaRow = [](Game& g) {
+        g.liveOperator().world.sectorCleared[0] = true;
+        enterSubmenuId(g, SubmenuId::Expl);
+        explPickCategory(g, ExplCat::Arena);
+    };
+    const auto wifiOutcome = [](Game::WifiOutcome want) {
+        return [want](Game& g) {
+            for (int i = 0; i < 50; ++i) {
+                walkToWifiEvent(g);
+                if (g.wifiEvent()->outcome == want) return;
+                resolveWifiEventToIdle(g);
+            }
+        };
+    };
+    const struct {
+        const char* what;
+        Step before, change;
+    } kRows[] = {
+        {"XP", nullptr, [](Game& g) { g.addCombatXp(1); }},
+        {"a species seen", nullptr, [](Game& g) { g.markCreatureSeen("tadpoll"); }},
+        {"a species raised", nullptr, [](Game& g) { g.markCreatureRaised("tadpoll"); }},
+        {"a filled loadout", nullptr, [](Game& g) { g.fillLoadout(); }},
+        {"a title earned", nullptr, [](Game& g) { g.unlockTitle(1); }},
+        {"a title worn",
+         [](Game& g) { g.unlockTitle(1); enterCfgTarget(g, CfgScreen::Titles); },
+         press(Button::B)},
+        {"a tag", nullptr, [](Game& g) { CHECK(g.setHackerTag("ACE")); }},
+        {"a background", nullptr,
+         [](Game& g) { CHECK(g.setBackgroundPick(SceneId::None)); }},
+        {"a home network", nullptr, onHomeNetwork},
+        {"a crew changed", inCrew, [](Game& g) { CHECK(g.joinCrew(1)); }},
+        {"a crew left", inCrew, [](Game& g) { g.leaveCrew(); }},
+        {"a cache opened",
+         [](Game& g) { g.inventory().add("sealed_cache_common", 1); },
+         [](Game& g) { openCache(g, "sealed_cache_common"); }},
+        {"a stack opened",
+         [](Game& g) { g.inventory().add("sealed_cache_common", 3); },
+         [](Game& g) { bulkOpenCaches(g, "sealed_cache_common"); }},
+        {"a ticket spent",
+         [](Game& g) {
+             g.inventory().add("decryptogram", 1);
+             enterHackerSlot(g, HackerSlotId::Vault);
+         },
+         press(Button::B)},
+        {"a mod fitted",
+         [](Game& g) {
+             enterLoadoutTab(g, 0);
+             for (Button b : {Button::A, Button::A, Button::B, Button::B})
+                 g.onButton(::press(b));
+         },
+         press(Button::B)},
+        {"a move taken out", [&](Game& g) { enterLoadoutTab(g, 1); tap(g); }, tap},
+        {"a move put in",
+         [&](Game& g) {
+             g.livePet().moves.unequip(0);
+             enterLoadoutTab(g, 1);
+             tap(g);
+             tapA(g);
+             tap(g);
+         },
+         press(Button::B)},
+        {"an automatic defrag",
+         [](Game& g) {
+             g.liveOperator().bits = 99999;
+             g.buyRigUpgrade(kRigRowDiskMaintenance);
+             g.model().setFragmentation(100);
+         },
+         [](Game& g) { g.returnToExplore(); }},
+        {"a bracket drawn", arenaRow, press(Button::B)},
+        {"a bracket dismissed",
+         [&](Game& g) { arenaRow(g); tap(g); g.eliminateFromTourney(); },
+         press(Button::B)},
+        {"a guardian's loot", wifiOutcome(Game::WifiOutcome::OpenCache), press(Button::B)},
+        {"an ally", wifiOutcome(Game::WifiOutcome::FriendlyVisit), press(Button::B)},
+        {"a shop's sale",
+         [](Game& g) {
+             g.liveOperator().bits = 99999;
+             enterWalk(g);
+             for (int i = 0; i < 2000 && g.nav() != Game::Nav::Shop; ++i) {
+                 if (g.nav() == Game::Nav::Idle) pingExplore(g);
+                 else if (g.nav() == Game::Nav::ModShop) tapC(g);
+                 else if (g.nav() == Game::Nav::Combat) g.tick(g.nowMs() + kHeartbeatMs);
+                 else tapB(g);
+             }
+             CHECK(g.nav() == Game::Nav::Shop);
+         },
+         tap},
+    };
+    for (const auto& row : kRows) {
+        MemSaveStore store;
+        Game g(StartMode::Hatched, "paypup", &store);
+        if (row.before) row.before(g);
+        CHECK(g.saveNow());
+        CHECK(!g.saveSchedule().dirty());
+        row.change(g);
+        if (!g.saveSchedule().dirty()) std::printf("  no save owed for %s\n", row.what);
+        CHECK(g.saveSchedule().dirty());
+    }
 }

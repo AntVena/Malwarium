@@ -35,6 +35,7 @@ struct GoldenStep {
 
 #include "golden_cfg.h"
 #include "golden_chord.h"
+#include "golden_home.h"
 #include "golden_idle.h"
 #include "golden_meeting.h"
 
@@ -515,6 +516,72 @@ void test_golden_cfg_walk() {
         w.beats(g, 2);
     }
     w.settle(kGolden_cfg, "golden_cfg.h");
+}
+
+// The home screen's phisher at every beat of its bait, its skim and the login it types,
+// afloat and on the shelf; a meal, the raft its egg hides in and every tip card.
+void test_golden_home_walk() {
+    Walk w("home");
+    for (const char* pet : {"tadpoll", "clickbait"}) {
+        w.newGame();
+        Game g{StartMode::Hatched, pet};
+        g.setCareAlerts(false);
+        tapA(g);   // the first summon retires the nudge that would hold the caption row
+        tapC(g);
+        const HomeHabitat& home = g.home();
+        for (int i = 0; i < 2 * kIdleFeedRestBeats; ++i) {
+            g.tick(w.clock() += kHeartbeatMs);
+            if (home.lure().active()) w.snap(g, "bait");
+            else if (home.feeding().active()) w.snap(g, "skim");
+            else if (i % 40 == 0) w.snap(g, "wander");
+        }
+    }
+    {
+        w.newGame();
+        Game g{StartMode::Hatched};
+        g.model().setHunger(20);
+        g.inventory().add("ramen", 1);
+        useItem(g, "ramen");
+        w.snap(g, "fed");
+        while (g.nav() == Game::Nav::ModalFeeding) w.beats(g, 1, "eating");
+    }
+    for (const bool wins : {true, false}) {
+        w.newGame();
+        Game g;
+        g.unlockAchievement(ach::kDeepWebDepth8);   // opens the Phishing line
+        g.resetToHatch();
+        g.onButton(::press(Button::A));
+        g.onButton(::press(Button::B));
+        skipHatchBrief(g);
+        w.snap(g, "raft");
+        EggPick kept = EggPick::started(g.eggPickTargetSlot(), kEggPickRounds);
+        while (!g.eggPickResolved()) {
+            EggPick first = kept;
+            first.commit();
+            w.press(g, Button::C, "second half");
+            // A losing pick keeps the egg once, so its second cut is seen too.
+            if (first.targetInSpan() == (wins || kept.round == 0)) {
+                w.press(g, Button::A, "first half");
+                kept = first;
+            } else {
+                kept.aim(EggHalf::Second);
+                kept.commit();
+            }
+            w.press(g, Button::B, "cut");
+        }
+        w.press(g, Button::B, "laid");
+    }
+    {
+        w.newGame();
+        Game g{StartMode::Hatched};
+        enterCfgTarget(g, CfgScreen::Tips);
+        for (size_t i = 0; i < g.replayableTips().size(); ++i) {
+            w.press(g, Button::B, "tip");
+            while (g.nav() == Game::Nav::TipCard) w.press(g, Button::B, "next");
+            w.press(g, Button::A, "tips");
+        }
+    }
+    w.settle(kGolden_home, "golden_home.h");
 }
 
 // How long each screen holds the menu tree untouched, and whether a Lockout crisis
