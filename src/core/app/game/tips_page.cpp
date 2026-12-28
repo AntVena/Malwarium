@@ -16,7 +16,6 @@ CfgMove TipsPage::onButton(TipsHost& host, const ButtonEvent& ev) {
     const int n = static_cast<int>(tips.size());
     if (ev.button == Button::A && n > 0) {
         row_ = stepRow(row_, n, +1);
-        host.markDirty();
     } else if (ev.button == Button::B && n > 0) {
         if (row_ >= n) row_ = 0;
         host.openTip(tips[row_]);

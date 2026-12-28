@@ -8,17 +8,9 @@
 
 namespace mal {
 
-// Persistence ----------------------------------------
-
-// Every collection below is reserved to the exact count before it is filled. The
-// count is always known from the live container, and a vector that grows into place
-// instead allocates a whole doubling ladder, which costs nothing in total but leaves
-// the free heap in pieces, and the size of the largest PIECE is what persistSave's
-// guard reads. Reserving is what keeps building a save from being the thing that
-// makes the save look unaffordable.
-//
-// One section per restore* below, in the same order, so each pair reads side by side.
-// Every capture is a read, so unlike applySave the order carries no dependency.
+// One section per restore* below, in the same order, so each pair reads side by side. Each
+// list is reserved to its exact count first: one that grows leaves the free heap in pieces, and
+// persistSave's guard reads the largest piece.
 SaveData Game::captureSave() const {
     SaveData d;
     d.firmwareCode = kFirmwareVersionCode;
@@ -85,8 +77,6 @@ void Game::captureActivePet(SaveData& d) const {
 void Game::captureSettings(SaveData& d) const { d.settings = settings_.saved(); }
 
 void Game::restoreBag(const SaveData& d) {
-    // Inventory: resolve each saved id to the registry's stable pointer (the
-    // borrowed-id contract); drop ids no longer present in content.
     player_.bag = Inventory{};
     for (const auto& s : d.items) {
         const ItemDef* def = registry_.item(s.id);
@@ -95,25 +85,15 @@ void Game::restoreBag(const SaveData& d) {
 }
 
 void Game::restoreHistory(const SaveData& d) {
-    // Event log: replay oldest-first.
     for (const auto& e : d.log)
         log_.push(static_cast<LogEventType>(e.type), e.text);
 }
 
 void Game::restoreRadio(const SaveData& d) {
-    // The v38 slot is deliberately not read back: it held a standing internet opt-in,
-    // and this device now goes online only for the duration of a job somebody started
-    // (see Game::netConnectWanted). A save carrying the old bit lands off the 'net.
-
-    // Audit-capture toggle (v6). A pre-v6 blob defaults it OFF. Only the
-    // intent persists. The hot/cooldown clock starts fresh (no RTC,
-    // like Lockout): a reboot clears any in-flight PENALTY window. The 5/5 CSF
-    // recovery window is the one exception (Pet::dying).
+    // The v38 slot held a standing internet opt-in, and is not read back: this device goes
+    // online only for a job somebody started (Game::netConnectWanted).
     air_.capture().setEnabled(d.auditCaptureEnabled != 0, nowMs_);
 
-    // Audit SHAKES dedup ledger (v7), so a reboot never re-credits a handshake already
-    // counted. A pre-v7 blob carries an empty ledger (dedup rebuilds from scratch
-    // that session). (v33 dropped the NETS/seenBssids set; see save.h.)
     air_.handshakes().seed(d.seenHandshakeBssids);
 
     // A held flag (v80) cannot resume its window, so the first tick banks it as a seal
@@ -157,37 +137,26 @@ void Game::restoreActivePet(const SaveData& d) {
     if (player_.pet.creature) player_.pet.settleSlots(registry_);
 }
 
-// The device's preferences, through the record's own mapping. Runs after restoreRadio,
-// which arms capture. The theme is applied
-// through setThemePick, which validates it against the collected-items shelf, so this
-// runs after restoreOperator: any earlier, an earned set reads as locked. A set the
-// device has not unlocked leaves the theme in force where it was.
+// Runs after restoreRadio, which arms capture, and after restoreOperator: setThemePick
+// refuses a theme whose items the shelf does not hold.
 void Game::restoreSettings(const SaveData& d) {
     Settings loaded = Settings::loaded(d.settings);
     const int theme = loaded.theme;
     loaded.theme = settings_.theme;
     settings_ = loaded;
     setThemePick(theme);
-    // The escalating-audit invariant, normalized on load against the capture restoreRadio
-    // armed: a save from before the single AuditMode control could hold capture-on with
-    // scan-off. Capture depends on the scan, so pull the scan up to match.
+    // Capture depends on the scan, and an older save could hold the one without the other.
     if (air_.capture().enabled()) settings_.setNetScan(true);
 }
 
-// The chosen background, validated rather than trusted: one the operator does not own is
-// not a state this game should be able to boot into, so it lands on AUTO. Ownership is
-// derived from the raised species, the cleared areas and the bracket tally, and the first
-// of those is rebuilt from the rack, the records and the active pet, so this runs last.
-// Asked any earlier, every earned background would read as unowned.
+// Runs last: what is owned follows from the raised species, and those are only complete once
+// the rack, the records and the active pet are back.
 void Game::settleBackgroundPick() {
     if (!backgroundOwned(player_.op.backgroundPick)) player_.op.backgroundPick = SceneId::None;
 }
 
 // Runs once, from the constructor, so nothing here clears what a running game holds.
 void Game::applySave(const SaveData& d) {
-    // Order matters where a step validates against an earlier one: the collected shelf
-    // folds in the bag, installPet tallies into the raised species, and the settings and
-    // background validate against what everything above restored.
     restoreBag(d);
     restoreHistory(d);
     restoreRadio(d);
@@ -206,45 +175,20 @@ void Game::grantPatchBuff() {
     char line[28];
     std::snprintf(line, sizeof line, "FRESH PATCH +%d%% POWER", kPatchBuffPowerPct);
     log_.push(LogEventType::ItemGained, line);
-    // The save now has to record this build, or the next boot grants it again.
     markSaveDirty();
 }
 
 void Game::persistSave() {
     if (!store_) return;
-    // An explicit persistSave() ASSERTS there is something worth writing, so it says so
-    // before anything below can turn it away. Every guard past this point leaves the
-    // flag set, so the next tick tries again (the contract kSaveHeapFloorBytes
-    // documents). The ten "persist immediately" call sites (a laid egg, a hatch, a
-    // retire) rely on this. The autosave path reaches here only when it already wanted
-    // a write; a landed one clears the flag on the way out regardless.
+    // Marked before anything can turn the write away, so whatever does leaves it owed.
     save_.markDirty();
-    // Defer rather than risk the write. A save fires off a timer, so it can land while
-    // something else holds the heap: on device, the audit capture arming is the
-    // measured case. The write stays owed, so the next tick tries again and the only
-    // cost is that it lands a few seconds later; attempting it without room costs a
-    // device reset (setHeapProbe).
-    //
-    // TWO CHECKS, because the write allocates in two stages. captureSave() builds the
-    // SaveData's own vectors, and those can spend the headroom the first check
-    // approved, so the second check runs after the SaveData exists. It is the one
-    // standing between the allocator and everything below it.
+    // A write attempted without room resets the device (setHeapProbe). Asked again below,
+    // because the capture allocates too.
     if (!saveHasHeadroom()) { save_.noteDeferred(heapHeadroom()); return; }
     const SaveData captured = captureSave();
-    // The second check's firing is otherwise unobservable: the SaveData whose
-    // allocation triggered it is freed on the way out, so a sampler looking at the heap
-    // afterwards sees a healthy number. The count is the evidence the guard works.
     if (!saveHasHeadroom()) { save_.noteDeferred(heapHeadroom()); return; }
-    // buffer() grows the blob only when this save needs more than the last one left,
-    // and is reached only from behind kSaveGrowHeapFloorBytes, which saveHeapFloor()
-    // demands for that case.
     std::vector<uint8_t>& blob = save_.buffer();
     serializeSaveInto(captured, blob);
-    // A store that refused the write leaves the blob on flash older than RAM. After a
-    // reboot the progress is gone, and a pet just hatched is replaced by the one
-    // before it. Treating it as a write that landed is what makes it silent: nothing
-    // would retry, and saveNow() would tell the travel-sleep path it was safe to power
-    // down on a save that never happened. A short write is usually transient.
     if (!store_->save(blob)) {
         save_.noteWriteFailed(nowMs_);
         return;
@@ -254,11 +198,6 @@ void Game::persistSave() {
 
 bool Game::saveNow() {
     if (!store_) return true;   // nothing to lose: no store, no state to strand
-    // Unconditional, because the state is about to leave RAM. Passive decay moves the
-    // model without marking itself, and persistSave's own opening line covers that.
-    // The return value is the dirty flag, which clears ONLY on a write that landed, so
-    // false means the state is still only in RAM, whether the heap guard turned the
-    // write away or the store refused it. Either way the caller must not power down.
     persistSave();
     return !save_.dirty();
 }

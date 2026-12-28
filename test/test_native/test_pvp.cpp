@@ -113,9 +113,45 @@ void test_pvp_commit_hash_catches_divergence() {
     CHECK(pvpCommitHash(42, a, b) == base);          // stable
     CHECK(pvpCommitHash(43, a, b) != base);          // a different seed
     CHECK(pvpCommitHash(42, b, a) != base);          // ...or the fighters seated swapped
-    PvpFighter a2 = a;
-    a2.statPoints[0] = 1;
-    CHECK(pvpCommitHash(42, a2, b) != base);         // ...or one stat point of difference
+
+    using Change = void (*)(PvpFighter&);
+    const Change changes[] = {
+        [](PvpFighter& f) { f.tag[0] = 'X'; },
+        [](PvpFighter& f) { f.creatureId[0] = 'X'; },
+        [](PvpFighter& f) { f.moveIds[kMaxMoveSlots - 1][0] = 'X'; },
+        [](PvpFighter& f) { f.modIds[kModSlots - 1][0] = 'X'; },
+        [](PvpFighter& f) { ++f.level; },
+        [](PvpFighter& f) { ++f.statPoints[0]; },
+        [](PvpFighter& f) { ++f.statPoints[3]; },
+    };
+    for (const Change change : changes) {
+        PvpFighter other = a;
+        change(other);
+        CHECK(pvpCommitHash(42, other, b) != base);
+        other = b;
+        change(other);
+        CHECK(pvpCommitHash(42, a, other) != base);
+    }
+}
+
+// A frame that does not fit is not sent short: nothing is written, and the size says so.
+void test_pvp_frames_refuse_a_short_buffer() {
+    using Encode = size_t (*)(uint8_t*, size_t);
+    const Encode encoders[] = {
+        [](uint8_t* o, size_t n) { return encodePvpInvite(7, PvpFighter{}, 1, {}, o, n); },
+        [](uint8_t* o, size_t n) { return encodePvpAccept(7, PvpFighter{}, 1, o, n); },
+        [](uint8_t* o, size_t n) { return encodePvpDecline(7, PvpDeclineReason::Busy, o, n); },
+        [](uint8_t* o, size_t n) { return encodePvpStart(7, 1, 2, o, n); },
+        [](uint8_t* o, size_t n) { return encodePvpStarted(7, o, n); },
+        [](uint8_t* o, size_t n) { return encodePvpBye(7, o, n); },
+    };
+    for (const Encode encode : encoders) {
+        uint8_t buf[kPvpFrameCap];
+        const size_t size = encode(buf, sizeof(buf));
+        CHECK(size > 0 && encode(buf, size) == size);
+        uint8_t untouched[kPvpFrameCap] = {};
+        CHECK(encode(untouched, size - 1) == 0 && untouched[0] == 0);
+    }
 }
 
 // The lower level is made up in stat points, the same ones on both devices whichever way

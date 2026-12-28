@@ -266,7 +266,7 @@ std::vector<BuffMark> Game::armedMarks() const {
     // The hold comes first, where the row's cut never reaches it: it is why STAT's EVOLVE
     // row reads MAX on a pet that plainly has a successor, so the habitat has to say so.
     if (pet.usb.hold) mark("halt_usb", "[HELD]");
-    if (pet.grants.shieldActive) mark("restore_point", "[SHLD]");
+    if (pet.grants.restorePoint == RestorePoint::Armed) mark("restore_point", "[SHLD]");
     if (pet.armed.trojanDivert) mark("ambig_usb", "[USB]");
     // The rest of the USB port. The branch override is ONE slot, so it draws one
     // marker either way; the soak names the weaker of its two devices, since which

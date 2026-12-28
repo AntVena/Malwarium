@@ -23,7 +23,7 @@ void captureHot(Game& g) {
 // Every device and draught that leaves a mark on the habitat, armed at once.
 void armEverything(Game& g) {
     Pet& p = g.livePet();
-    p.grants.shieldActive = true;
+    p.grants.restorePoint = RestorePoint::Armed;
     p.armed.trojanDivert = true;
     p.usb.branch = BranchOverride::Bad;
     p.usb.soakFactor = 2;
@@ -136,7 +136,7 @@ void test_home_buff_row_keeps_out_of_the_right_column() {
 // --- Gate: each thing armed has a mark of its own, and a crowd of them is counted ---
 void test_home_buff_row_counts_what_it_cannot_hold() {
     using Arm = void (*)(Pet&);
-    const Arm arms[] = {[](Pet& p) { p.grants.shieldActive = true; },
+    const Arm arms[] = {[](Pet& p) { p.grants.restorePoint = RestorePoint::Armed; },
                         [](Pet& p) { p.armed.trojanDivert = true; },
                         [](Pet& p) { p.usb.branch = BranchOverride::Bad; },
                         [](Pet& p) { p.usb.branch = BranchOverride::Good; },
@@ -167,7 +167,8 @@ void test_home_buff_row_counts_what_it_cannot_hold() {
     // Four stand in full. A fifth folds the last of them into a count of two.
     Game g{StartMode::Hatched, "paypup"};
     Pet& p = g.livePet();
-    p.grants.shieldActive = p.armed.trojanDivert = true;
+    p.grants.restorePoint = RestorePoint::Armed;
+    p.armed.trojanDivert = true;
     p.usb.branch = BranchOverride::Bad;
     p.usb.soakFactor = 2;
     const Framebuffer four = rendered(g);

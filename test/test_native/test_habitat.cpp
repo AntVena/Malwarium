@@ -317,9 +317,9 @@ void test_home_login_gag_needs_the_caption_row() {
     };
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(shown());
-    g.livePet().grants.shieldActive = true;
+    g.livePet().grants.restorePoint = RestorePoint::Armed;
     CHECK(!shown());
-    g.livePet().grants.shieldActive = false;
+    g.livePet().grants.restorePoint = RestorePoint::Spent;
     CHECK(shown());
     tapA(g);
     CHECK(g.nav() == Game::Nav::Cursor);

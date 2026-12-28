@@ -916,7 +916,6 @@ struct ScreenHostProbe : virtual ScreenHost {
     void closeDetail() override {}
     void leaveToCarousel() override {}
     void armHoldB() override {}
-    void markDirty() override {}
     void playSound(Sound) override { ++sounds; }
 };
 

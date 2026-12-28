@@ -36,14 +36,6 @@ constexpr size_t kOffStartCoin = kOffBody;
 constexpr size_t kOffCommit = kOffStartCoin + 4;
 static_assert(kOffCommit + 4 == kPvpStartSize, "start map must fill the frame");
 
-// Lay the header down. Callers have already checked `cap`.
-void writeHeader(uint8_t* out, PvpFrameType type, uint32_t session) {
-    std::memcpy(out + kOffMagic, kMagic, sizeof(kMagic));
-    out[kOffVersion] = kPvpProtoVersion;
-    out[kOffType] = static_cast<uint8_t>(type);
-    writeU32(out + kOffSession, session);
-}
-
 // A fighter's fixed-width block. Order here is the ONLY definition of the layout:
 // pvpCommitHash hashes the same bytes, so the two stay in step by construction.
 void writeFighter(uint8_t* out, const PvpFighter& f) {
@@ -97,20 +89,31 @@ size_t frameSize(PvpFrameType type) {
     return 0;
 }
 
-// Encode INVITE and ACCEPT: identical bodies (rules, coin, the flag pair, then a
-// fighter), differing only in which side of the handshake they are. An ACCEPT's flag
-// pair is always zero.
+// Clears `out` to a whole frame of `type` and lays its header down. Its size, or 0 when `cap`
+// cannot hold it, with nothing written.
+size_t beginFrame(PvpFrameType type, uint32_t session, uint8_t* out, size_t cap) {
+    const size_t size = frameSize(type);
+    if (!out || cap < size) return 0;
+    std::memset(out, 0, size);
+    std::memcpy(out + kOffMagic, kMagic, sizeof(kMagic));
+    out[kOffVersion] = kPvpProtoVersion;
+    out[kOffType] = static_cast<uint8_t>(type);
+    writeU32(out + kOffSession, session);
+    return size;
+}
+
+// INVITE and ACCEPT share a body and differ only in which side of the handshake they are. An
+// ACCEPT stakes no flag.
 size_t encodeOffer(PvpFrameType type, uint32_t session, const PvpFighter& f, uint32_t coin,
                    const PvpStake& stake, uint8_t* out, size_t cap) {
-    if (!out || cap < kPvpInviteSize) return 0;
-    std::memset(out, 0, kPvpInviteSize);
-    writeHeader(out, type, session);
+    const size_t size = beginFrame(type, session, out, cap);
+    if (!size) return 0;
     out[kOffRules] = kPvpRulesVersion;
     writeU32(out + kOffOfferCoin, coin);
     writeU32(out + kOffNonce, stake.nonce);
     writeU32(out + kOffProof, stake.any() ? stake.proof : 0);
     writeFighter(out + kOffFighter, f);
-    return kPvpInviteSize;
+    return size;
 }
 
 }  // namespace
@@ -127,33 +130,26 @@ size_t encodePvpAccept(uint32_t session, const PvpFighter& f, uint32_t coin, uin
 
 size_t encodePvpDecline(uint32_t session, PvpDeclineReason reason, uint8_t* out,
                         size_t cap) {
-    if (!out || cap < kPvpDeclineSize) return 0;
-    std::memset(out, 0, kPvpDeclineSize);
-    writeHeader(out, PvpFrameType::Decline, session);
-    out[kOffBody] = static_cast<uint8_t>(reason);
-    return kPvpDeclineSize;
+    const size_t size = beginFrame(PvpFrameType::Decline, session, out, cap);
+    if (size) out[kOffBody] = static_cast<uint8_t>(reason);
+    return size;
 }
 
 size_t encodePvpStart(uint32_t session, uint32_t coin, uint32_t commit, uint8_t* out,
                       size_t cap) {
-    if (!out || cap < kPvpStartSize) return 0;
-    std::memset(out, 0, kPvpStartSize);
-    writeHeader(out, PvpFrameType::Start, session);
+    const size_t size = beginFrame(PvpFrameType::Start, session, out, cap);
+    if (!size) return 0;
     writeU32(out + kOffStartCoin, coin);
     writeU32(out + kOffCommit, commit);
-    return kPvpStartSize;
+    return size;
 }
 
 size_t encodePvpStarted(uint32_t session, uint8_t* out, size_t cap) {
-    if (!out || cap < kPvpStartedSize) return 0;
-    writeHeader(out, PvpFrameType::Started, session);
-    return kPvpStartedSize;
+    return beginFrame(PvpFrameType::Started, session, out, cap);
 }
 
 size_t encodePvpBye(uint32_t session, uint8_t* out, size_t cap) {
-    if (!out || cap < kPvpByeSize) return 0;
-    writeHeader(out, PvpFrameType::Bye, session);
-    return kPvpByeSize;
+    return beginFrame(PvpFrameType::Bye, session, out, cap);
 }
 
 bool isPvpFrame(const uint8_t* in, size_t len) {

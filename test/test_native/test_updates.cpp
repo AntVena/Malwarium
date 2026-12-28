@@ -722,6 +722,42 @@ void test_update_install_takes_two_yeses() {
     CHECK(g.updateJob().install().state == InstallState::Done);
 }
 
+// Leaving a download that is under way loses nothing, and a finished one's report is read once:
+// nothing but C answers it, and it is gone when the page is opened again.
+void test_an_install_report_waits_to_be_read() {
+    Game g{StartMode::Hatched};
+    seedAvailableUpdate(g);
+    openUpdatesScreen(g);
+    g.requestUpdateInstall(UpdateTarget::Firmware);
+    tapC(g);
+    CHECK(g.updateJob().install().state == InstallState::Downloading);
+
+    InstallStatus failed;
+    failed.state = InstallState::Failed;
+    failed.fail = InstallFail::Corrupt;
+    g.setInstallStatus(failed);
+    g.onButton(press(Button::B));                 // back into UPDATES from its row
+    CHECK(says(g, "IT ARRIVED DAMAGED.", Pal::WARN));
+    tapA(g);
+    g.onButton(press(Button::B));
+    CHECK(g.updateJob().install().state == InstallState::Failed && !g.updateJob().live());
+    tapC(g);
+    CHECK(g.updateJob().install().state == InstallState::Idle);
+}
+
+// Each thing a check still needs is named, one at a time, beside the server it would ask.
+void test_updates_says_what_a_check_needs() {
+    Game g{StartMode::Hatched};
+    openUpdatesScreen(g);
+    CHECK(says(g, "NO NETWORK SAVED:", Pal::WARN));
+    g.setNetProvisioned(true);
+    CHECK(says(g, "NO UPDATE SOURCE SET:", Pal::WARN) && says(g, "NOT SET", Pal::INK_DIM));
+    g.setUpdateManifestUrl("https://box.local/manifest.json");
+    CHECK(says(g, "NOT CHECKED YET.", Pal::INK_DIM) && says(g, "box.local", Pal::INK));
+    g.onButton(press(Button::B));
+    CHECK(says(g, "JOINING YOUR NETWORK...", Pal::WARN));
+}
+
 // The USB flasher's address is DERIVED from the manifest one, so a device pointed
 // at a fork or a laptop offers that host's flasher without being told twice.
 void test_flasher_url_follows_the_publish_host() {
@@ -1010,6 +1046,23 @@ const char* kGoodManifest =
 ManifestParse parseOf(UpdateManifest& m, const char* s) {
     return m.parse(s, std::strlen(s));
 }
+
+constexpr const char* kGoodSha =
+    "\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"";
+
+// One good row with the field called `name` given `value` in place of its own, or left out
+// when that is null, and `extra` on the end.
+std::string rowWith(const char* name, const char* value, const char* extra = "") {
+    const std::pair<const char*, const char*> fields[] = {
+        {"id", "\"firmware\""}, {"version", "\"1\""}, {"code", "1"},
+        {"url", "\"https://x/y\""}, {"size", "10"}, {"sha256", kGoodSha}};
+    std::string row;
+    for (const auto& [field, own] : fields) {
+        const char* v = std::strcmp(field, name) == 0 ? value : own;
+        if (v) row += (row.empty() ? "\"" : ",\"") + std::string(field) + "\":" + v;
+    }
+    return "{\"artifacts\":[{" + row + extra + "}]}";
+}
 }  // namespace
 
 // The published shape round-trips, and rows are reachable by what they ARE rather
@@ -1080,42 +1133,29 @@ void test_manifest_rejects_junk_and_unusable_rows() {
     for (const char* bad : {"[\"artifacts\"]", "{\"a\":tru\\", "{artifacts:[]}",
                             "{\"artifacts\":{}}", "{\"artifacts\":[1]}"})
         CHECK(parseOf(m, bad) == ManifestParse::Malformed);
-    // A field of the wrong kind is a broken row, whatever follows it.
-    for (const char* bad : {"\"code\":\"4\"", "\"code\":4294967296", "\"id\":7",
-                            "\"id\":\"fir\\nmware\""}) {
-        const std::string row = std::string("{\"artifacts\":[{\"id\":\"firmware\","
-            "\"version\":\"1\",\"code\":1,\"url\":\"https://x/y\",\"size\":10,"
-            "\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",")
-            + bad + "}]}";
-        CHECK(parseOf(m, row.c_str()) == ManifestParse::Malformed);
-    }
+    // A row missing any field, or holding one of the wrong kind, is broken.
+    CHECK(parseOf(m, rowWith("", nullptr).c_str()) == ManifestParse::Ok);
+    const std::string sha = kGoodSha;
+    const std::string shortSha = sha.substr(0, 63) + "\"", longSha = "\"0" + sha.substr(1);
+    std::string firstBad = sha, lastBad = sha;
+    firstBad[1] = lastBad[64] = 'g';
+    const std::pair<const char*, const char*> broken[] = {
+        {"id", nullptr}, {"id", "7"}, {"id", "\"fir\\nmware\""}, {"version", nullptr},
+        {"url", nullptr}, {"code", nullptr}, {"code", "\"4\""}, {"code", "4294967296"},
+        {"code", ""}, {"size", nullptr}, {"size", "0"}, {"sha256", nullptr},
+        {"sha256", shortSha.c_str()}, {"sha256", longSha.c_str()},
+        {"sha256", firstBad.c_str()}, {"sha256", lastBad.c_str()}};
+    for (const auto& [name, value] : broken)
+        CHECK(parseOf(m, rowWith(name, value).c_str()) == ManifestParse::Malformed);
+    CHECK(parseOf(m, "{\"artifacts\":[{}]}") == ManifestParse::Malformed);
 
     // An empty publish is its own answer, distinct from a broken one.
     CHECK(parseOf(m, "{\"artifacts\":[]}") == ManifestParse::NoArtifacts);
 
-    // Rows that cannot be VERIFIED are not installable: no hash, a short hash, a
-    // non-hex hash, and a zero size each sink the parse rather than yielding a row
-    // the downloader would happily flash without checking.
-    CHECK(parseOf(m, "{\"artifacts\":[{\"id\":\"firmware\",\"version\":\"1\","
-                     "\"code\":1,\"url\":\"https://x/y\",\"size\":10}]}") ==
-          ManifestParse::Malformed);
-    CHECK(parseOf(m, "{\"artifacts\":[{\"id\":\"firmware\",\"version\":\"1\","
-                     "\"code\":1,\"url\":\"https://x/y\",\"size\":10,"
-                     "\"sha256\":\"abcd\"}]}") == ManifestParse::Malformed);
-    CHECK(parseOf(m, "{\"artifacts\":[{\"id\":\"firmware\",\"version\":\"1\","
-                     "\"code\":1,\"url\":\"https://x/y\",\"size\":0,"
-                     "\"sha256\":\"0123456789abcdef0123456789abcdef"
-                     "0123456789abcdef0123456789abcdef\"}]}") ==
-          ManifestParse::Malformed);
-
     // A URL too long for the row's buffer is REJECTED, never truncated: a URL cut
     // at the buffer edge still looks like a good row and would fetch the wrong thing.
-    std::string longUrl = "{\"artifacts\":[{\"id\":\"firmware\",\"version\":\"1\","
-                          "\"code\":1,\"size\":10,\"sha256\":\"0123456789abcdef"
-                          "0123456789abcdef0123456789abcdef0123456789abcdef\","
-                          "\"url\":\"https://example.invalid/";
-    longUrl.append(200, 'a');
-    longUrl += "\"}]}";
+    const std::string longUrl =
+        rowWith("url", ("\"https://example.invalid/" + std::string(200, 'a') + "\"").c_str());
     CHECK(parseOf(m, longUrl.c_str()) == ManifestParse::Malformed);
 }
 
@@ -1138,6 +1178,24 @@ void test_manifest_tolerates_a_newer_publish() {
     CHECK(m.count() == 1);
     const UpdateArtifact* fw = m.byId("firmware");
     CHECK(fw != nullptr && fw->code == 500 && fw->size == 42);
+
+    // Fields this build has no name for are stepped over whole, whatever is in them.
+    for (const char* extra : {"{\"a\":{\"b\":[1,{}]}}", "[1,2]", "[[],[\"]\"]]", "\"}\"", "true",
+                              "-1.5"})
+        CHECK(parseOf(m, rowWith("", nullptr, (std::string(",\"new\":") + extra).c_str())
+                             .c_str()) == ManifestParse::Ok);
+
+    // Laid out for a person to read, and hashed by a tool that shouts.
+    std::string spaced;
+    for (const char c : rowWith("", nullptr)) {
+        if (std::strchr("{}[],", c)) spaced += "\r\n\t ";
+        spaced += c;
+    }
+    CHECK(parseOf(m, spaced.c_str()) == ManifestParse::Ok);
+    std::string shouted = kGoodSha;
+    for (char& c : shouted) c = static_cast<char>(std::toupper(c));
+    CHECK(parseOf(m, rowWith("sha256", shouted.c_str()).c_str()) == ManifestParse::Ok);
+    CHECK(m.byId("firmware")->sha256[0] == 0x01 && m.byId("firmware")->sha256[31] == 0xef);
 
     // More rows than fit: the ones that do are usable, and the caller is told.
     std::string many = "{\"artifacts\":[";

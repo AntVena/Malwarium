@@ -286,8 +286,18 @@ inline bool finds(const Framebuffer& fb, const char* s, Rgb565 c, int* atX = nul
     Framebuffer word(kActiveW, kFontH);
     word.clear(0);
     drawText(word, 0, 0, s, 0xFFFF);
+    // One lit pixel of the word rules out most places before the rest are read.
+    int litX = 0, litY = 0;
+    for (int i = 0; i < w * kFontH; ++i)
+        if (word.get(i / kFontH, i % kFontH) != 0) {
+            litX = i / kFontH;
+            litY = i % kFontH;
+            break;
+        }
+    const bool blank = word.get(litX, litY) == 0;
     for (int y = 0; y + kFontH <= fb.height(); ++y)
         for (int x = 0; x + w <= fb.width(); ++x) {
+            if (!blank && fb.get(x + litX, y + litY) != c) continue;
             bool here = true;
             for (int i = 0; i < w && here; ++i)
                 for (int j = 0; j < kFontH && here; ++j)

@@ -101,7 +101,6 @@ void RigShopScreen::onRows(RigShopHost& host, const ButtonEvent& ev) {
         if (slot_ == kRigSlotServices) {
             view_ = ShopView::Services;   // the head slot opens the board; it is not for sale
             serviceRow_ = 0;
-            host.markDirty();
             return;
         }
         host.buyRigUpgrade(slot_);
@@ -120,13 +119,11 @@ void RigShopScreen::onServices(RigShopHost& host, const ButtonEvent& ev) {
     // walk). An empty board leaves the same way.
     if (ev.button == Button::C || n == 0) {
         view_ = ShopView::Rows;
-        host.markDirty();
         return;
     }
     if (serviceRow_ >= n) serviceRow_ = 0;
     if (ev.button == Button::A) {
         serviceRow_ = (serviceRow_ + 1) % n;
-        host.markDirty();
     } else if (ev.button == Button::B) {
         // B is a tap/hold pair here (the shape the VAULT's bulk-open and the ITEMS filter
         // take): arm on the press; the release flips the switch, the hold opens the info
@@ -174,7 +171,6 @@ void RigShopScreen::openServiceInfo(RigShopHost& host) {
     if (focusedService(host) < 0) return;
     view_ = ShopView::ServiceInfo;
     serviceScroll_ = 0;      // a page always opens at the top of its description
-    host.markDirty();
 }
 
 void RigShopScreen::onServiceInfo(RigShopHost& host, const ButtonEvent& ev) {
@@ -189,12 +185,10 @@ void RigShopScreen::onServiceInfo(RigShopHost& host, const ButtonEvent& ev) {
             if (room > 0 && lines > room)
                 serviceScroll_ = (serviceScroll_ + 1) % (lines - room + 1);
         }
-        host.markDirty();
         return;
     }
     view_ = ShopView::Services;
     serviceScroll_ = 0;
-    host.markDirty();
 }
 
 // --- Rendering -------------------------------------------------------------

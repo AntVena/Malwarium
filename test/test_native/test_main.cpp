@@ -10,6 +10,9 @@
 //                                  (PlatformIO defines PIO_UNIT_TESTING for test builds).
 // So the roster cannot drift from either harness, and a gate defined but never
 // listed here is caught by tools/check_test_roster.py rather than by the linker.
+#include <set>
+#include <string>
+
 #include "test_gates.h"
 
 #ifndef PIO_UNIT_TESTING
@@ -1116,6 +1119,10 @@ int g_failures = 0;
     RUN(test_pvp_frame_round_trip)          \
     RUN(test_pvp_host_election_agrees_on_both_sides) \
     RUN(test_pvp_commit_hash_catches_divergence) \
+    RUN(test_pvp_frames_refuse_a_short_buffer) \
+    RUN(test_an_install_report_waits_to_be_read) \
+    RUN(test_updates_says_what_a_check_needs) \
+    RUN(test_a_press_repaints_by_itself) \
     RUN(test_pvp_levels_the_lower_fighter)  \
     RUN(test_pvp_same_seed_plays_the_same_fight) \
     RUN(test_pvp_seating_order_is_load_bearing) \
@@ -1671,16 +1678,47 @@ int main() {
     return UNITY_END();
 }
 #else
-int main() {
+// mal_tests                  every gate, in roster order
+// mal_tests <gate>...        those gates only
+// mal_tests --stop           stop after the first gate that fails
+namespace {
+
+struct Gate {
+    const char* name;
+    void (*run)();
+};
+
+#define MAL_GATE_ROW(fn) {#fn, fn},
+constexpr Gate kGates[] = {MAL_RUN_ALL_GATES(MAL_GATE_ROW)};
+#undef MAL_GATE_ROW
+
+// Runs `gate` and says whether it passed, naming it if not: a CHECK gives only its line.
+bool passes(const Gate& gate) {
+    const int before = g_failures;
+    gate.run();
+    if (g_failures == before) return true;
+    std::printf("FAILED GATE %s\n", gate.name);
+    return false;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    std::set<std::string> named(argv + 1, argv + argc);
+    const bool stop = named.erase("--stop") > 0;
+    const bool every = named.empty();
     std::puts("running native gates...");
-#define MAL_RUN_GATE(fn) fn();
-    MAL_RUN_ALL_GATES(MAL_RUN_GATE)
-#undef MAL_RUN_GATE
-    if (g_failures == 0) {
-        std::puts("OK: all gates passed");
-        return 0;
+    for (const Gate& g : kGates) {
+        if (!every && named.erase(g.name) == 0) continue;
+        if (!passes(g) && stop) break;
     }
-    std::printf("FAILED: %d check(s)\n", g_failures);
-    return 1;
+    if (g_failures > 0) {
+        std::printf("FAILED: %d check(s)\n", g_failures);
+        return 1;
+    }
+    for (const std::string& name : named) std::printf("no gate is called %s\n", name.c_str());
+    if (!named.empty()) return 2;
+    std::puts("OK: all gates passed");
+    return 0;
 }
 #endif

@@ -52,6 +52,8 @@ public:
     virtual uint32_t drawRandom() = 0;
     virtual void note(LogEventType type, const char* line) = 0;   // the event log
     virtual void markSaveDirty() = 0;
+    // Repaint, for what the radio changed: a press repaints by itself (Game::onButton).
+    virtual void markDirty() = 0;
     virtual bool saveNow() = 0;               // true once it is on flash
 
     virtual void payHeldFlag() = 0;           // the cache for holding one a whole window

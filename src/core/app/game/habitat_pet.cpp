@@ -38,41 +38,20 @@ void HomeHabitat::drawPet(Framebuffer& fb, const HabitatView& v) const {
     const CreatureDef& creature = *v.pet.creature;
     const SpriteData& pet = *v.sprite;
     const int beat = v.beat;
-    // An authored clip plays its full row in order; otherwise fall back to the
-    // breathe/blink heuristic on row 0. A creature that authored a "walk" takes it
-    // for exactly the beats the wander below is actually moving the anchor, so the
-    // legs and the drift are one motion rather than two that happen to overlap;
-    // one that authored none simply keeps breathing while it slides, which is what
-    // every single-row sheet does.
     const AnimClip* clip = nullptr;
     if (feeding_.biting() || lure_.biting()) clip = creature.clip("attack");
     if (!clip && wander_.travelling()) clip = creature.clip("walk");
     if (!clip) clip = creature.clip("idle");
-    // Two motions, and the creature is the only thing on this screen that takes
-    // either. The bob is the pose's own 2px lift on alternate beats, which
-    // animates a single-frame creature. A swimmer skips it, because a bob on top
-    // of a continuous drift reads as jitter. The WANDER moves the whole anchor
-    // around the living box, in logical px (core/model/idle_wander.h): sideways
-    // for every mover, and off the shelf for the ones that don't need the floor.
+    // The bob gives a one-frame creature some life. A swimmer skips it: on top of a continuous
+    // drift it reads as jitter.
     const int bob = (IdleWander::bobs(creature.locomotion) && (beat & 1) == 0) ? 2 : 0;
     const int petW = pet.frameW * kScaleNum / kScaleDen;
     const int petH = pet.h * kScaleNum / kScaleDen;
     const int petX = (kActiveW - petW) / 2 + logicalToActive(wander_.offsetX());
     const int petY = kLivingBottom - petH - bob - logicalToActive(wander_.offsetY());
-    // Turned to the way it is actually going. A sheet with no declared facing is
-    // never mirrored, so this only turns the creatures the wander was walking
-    // backwards: the ones drawn in profile instead of §2's turned-to-the-viewer
-    // pose (assets/CREATURE_VISUAL_RULES.md). The habitat has no seat and no
-    // opponent, so unlike the combat stage the direction comes off the trip
-    // itself.
     const PlacedSprite at{pet, clip ? clip->frameAt(beat) : idleFrame(pet, beat), petX, petY,
                           kScaleNum, kScaleDen, clip ? clip->row : 0,
                           spriteMirrorToFace(pet, wander_.heading())};
-    // Resting colour: a line that wears borrowed colours spends a few seconds now
-    // and then in another family's palette (core/model/idle_camo.h). The level and
-    // the art are the step's; this ranks that art into the ladder the creature is
-    // repainted through, exactly as the combat screen does. Every other pet, and
-    // this one between drifts, takes the plain blit and pays nothing.
     const CamoRamp drift = camoWorn_ ? camoRampFrom(*camoWorn_) : CamoRamp{};
     if (disguise_.showsProp())
         drawDisguiseProp(fb, petX + petW / 2, beat);

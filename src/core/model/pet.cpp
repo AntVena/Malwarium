@@ -103,8 +103,8 @@ SaveStoredPet Pet::stored(uint32_t nowMs) const {
         copyId(id.id, d->id);
         p.foodsEaten.push_back(id);
     }
-    p.shieldActive = grants.shieldActive ? 1 : 0;
-    p.shieldSpent = grants.shieldSpent ? 1 : 0;
+    p.shieldActive = grants.restorePoint == RestorePoint::Armed ? 1 : 0;
+    p.shieldSpent = grants.restorePoint != RestorePoint::Unused ? 1 : 0;
     p.yubiSpent = grants.yubiSpent ? 1 : 0;
     p.usbBranch = static_cast<uint8_t>(usb.branch);
     p.usbSoak = static_cast<uint8_t>(usb.soakFactor);
@@ -156,8 +156,9 @@ Pet Pet::thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t now
     p.upgrades.favouriteFound = s.favouriteFound != 0;
     for (const SaveId& id : s.foodsEaten)
         if (const ItemDef* d = reg.item(id.id)) p.foodsEaten.push_back(d);
-    p.grants.shieldActive = s.shieldActive != 0;
-    p.grants.shieldSpent = s.shieldSpent != 0;
+    p.grants.restorePoint = s.shieldActive  ? RestorePoint::Armed
+                            : s.shieldSpent ? RestorePoint::Spent
+                                            : RestorePoint::Unused;
     p.grants.yubiSpent = s.yubiSpent != 0;
     // A branch number this build has no override for reads as none.
     p.usb.branch = s.usbBranch <= static_cast<uint8_t>(BranchOverride::Bad)

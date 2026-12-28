@@ -290,7 +290,9 @@ public:
     // core/model/pet_upgrades.h). The ITEMS list and detail page read it to draw the
     // once-per-life note beside a row that carries one.
     PetLifetimeGates petLifetimeGates() const override {
-        return {player_.pet.upgrades, player_.pet.grants.yubiSpent, player_.pet.grants.shieldSpent};
+        const PetGrants& grants = player_.pet.grants;
+        return {player_.pet.upgrades, grants.yubiSpent,
+                grants.restorePoint != RestorePoint::Unused};
     }
     // Has THIS pet already spent `d`'s once-per-lifetime effect (defs.h's
     // itemIsOncePerPetLifetime)? The three gates are separate fields because they guard
@@ -1707,7 +1709,9 @@ private:
     void disarmHoldB() override { held_.disarm(Button::B); }
     // ArchHost: the ARCH screen's way back into the game (game_arch.cpp).
     void archStoreActive() override;                  // active pet → rack → new egg
-    void archDeployStored(int storedIdx) override;    // stored pet → active (slot-neutral)
+    // Stored pet → active, the active one into the slot it leaves. With no active pet (a
+    // Store whose line-select was backed out of) the slot is freed.
+    void archDeployStored(int storedIdx) override;
     void archReleaseStored(int storedIdx) override;   // stored pet → gone (no reward)
     // The SELL counter (game_arch_sale.cpp). A stored Daemon is traded for ONE offer and
     // leaves a RETIRED record. archSaleBlocker is the single answer to "can this offer be
@@ -1716,7 +1720,8 @@ private:
     void archSellStored(int storedIdx, SaleOffer offer) override;
     void reimageActivePet();                       // Reimage's effect on the active twin
     bool daemonOnRack() const;                     // anything for the SELL counter to take
-    // two of one species on the shelf → SECOND_INSTANCE
+    // Two of one species on the shelf → SECOND_INSTANCE, for good: releasing one later
+    // keeps the egg line it opened. Asked after each change that can make a pair.
     void noteRackDuplicates();
     // Commit the NEW EGG row: set the active pet aside (if there is one) and hatch.
     void archHatchNewEgg() override;

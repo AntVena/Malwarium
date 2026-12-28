@@ -41,7 +41,6 @@ CfgMove HardwarePages::onTravel(HardwareHost& host, const ButtonEvent& ev) {
         if (pick_ == 1) host.requestTravelSleep();
         else move = CfgMove::leave();
     } else if (ev.button == Button::C) move = CfgMove::leave();
-    host.markDirty();
     return move;
 }
 
@@ -63,7 +62,6 @@ CfgMove HardwarePages::onFormatSd(HardwareHost& host, const ButtonEvent& ev) {
     } else if (ev.button == Button::C) {
         move = CfgMove::leave();
     }
-    host.markDirty();
     return move;
 }
 

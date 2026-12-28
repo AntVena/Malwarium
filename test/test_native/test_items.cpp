@@ -985,21 +985,21 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
     g.inventory().add("ambig_usb", 2);
     useItem(g, "ambig_usb");
     g.livePet().bestDepth[kDarkWebZone] = 7;
-    CHECK(g.petRecord().grants.shieldActive && g.petRecord().grants.shieldSpent);
+    CHECK(g.petRecord().grants.restorePoint == RestorePoint::Armed);
     CHECK(g.backupShieldArmed());
     CHECK(g.petRecord().armed.trojanDivert);
 
     enterArchNewEgg(g);
     pickFirstEggLine(g);
     CHECK(g.petRecord().inEggPhase());
-    CHECK(!g.petRecord().grants.shieldActive && !g.petRecord().grants.shieldSpent);
+    CHECK(g.petRecord().grants.restorePoint == RestorePoint::Unused);
     CHECK(!g.backupShieldArmed());
     CHECK(g.livePet().bestDepth[kDarkWebZone] == 0);
 
     enterArchStoredPet(g, "paypup");
     archConfirmAction(g);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-    CHECK(g.petRecord().grants.shieldActive && g.petRecord().grants.shieldSpent);
+    CHECK(g.petRecord().grants.restorePoint == RestorePoint::Armed);
     CHECK(!g.backupShieldArmed());
     CHECK(!g.petRecord().armed.trojanDivert);
     CHECK(g.livePet().bestDepth[kDarkWebZone] == 7);
@@ -1013,7 +1013,7 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
     archConfirmAction(g);
     CHECK(g.petRecord().inEggPhase());
     CHECK(!g.backupShieldArmed());
-    CHECK(!g.petRecord().grants.shieldActive);
+    CHECK(g.petRecord().grants.restorePoint != RestorePoint::Armed);
 }
 
 // v75: the rack fields Pet::stored keeps round-trip, positionally per stored pet, and an

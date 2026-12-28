@@ -44,6 +44,15 @@ units: combat, save, explore, audit, and so on. Three files carry the machinery:
 - **`tools/check_names.py`**: a ctest entry (`cited_names`). Every name a guide or a C++ comment
   cites (a constant, a member, a call, a path) has to exist in the code.
 
+**What waits for what.** The gates block a release: a build that writes a bad save cannot be
+taken back off a device. They run as three jobs side by side (`gates.yml`), so a release waits
+for the slowest and not for their sum. `rules.yml` runs after the release is out and blocks
+nothing. It breaks each rule the release changed (`tools/break_rules.py`) and files the ones no
+gate noticed as a checklist in one issue; an entry leaves by itself when a gate notices it.
+
+**Running a few gates:** `./build/mal_tests test_idle_habitat` runs only what it is given, and
+`--stop` stops at the first that fails.
+
 **Adding a gate:** write it in the unit whose subject it belongs to, add one `RUN(...)` to
 the roster. A new subject is a new file and no build edit: the sources are globbed. A
 save-`vNN` migration gate sits with the feature whose field it migrates, not in a

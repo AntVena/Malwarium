@@ -191,6 +191,14 @@ void test_update_check_ends_in_one_answer() {
     };
     CHECK(failsWith([](FakeDevice& d) { d.list = UpdateFail::NoAnswer; }) == UpdateFail::NoAnswer);
     CHECK(failsWith([](FakeDevice& d) { d.badList = true; }) == UpdateFail::Malformed);
+
+    // A network that never comes up ends the check too, and gives the radio back.
+    Bench b;
+    CHECK(b.job.startCheck());
+    b.step();
+    b.step(kOnlineWait);
+    CHECK(!b.job.live() && b.dev.trace.empty());
+    CHECK(b.dev.found.state == UpdateState::Failed && b.dev.found.fail == UpdateFail::NoNetwork);
 }
 
 // --- Gate: every byte is staged and proven before any of it goes live ---

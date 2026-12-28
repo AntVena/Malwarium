@@ -364,7 +364,7 @@ void test_save_active_pet_loads_from_a_v75_blob() {
     CHECK(p.mods.equipped(2) && std::strcmp(p.mods.equipped(2), "clock_speed_boost") == 0);
     CHECK(p.defragCount == 12 && p.bestDepth[kDeepWebZone] == 9 && p.bestDepth[kDarkWebZone] == 4);
     CHECK(p.dying.elapsedMs == 5000u && !p.dying.armed());
-    CHECK(p.grants.shieldActive && p.grants.shieldSpent && p.grants.yubiSpent);
+    CHECK(p.grants.restorePoint == RestorePoint::Armed && p.grants.yubiSpent);
     CHECK(p.usb.branch == BranchOverride::Bad && p.usb.soakFactor == 4 && p.usb.hold);
     CHECK(p.upgrades.bandwidthRegenMin == 2 && p.upgrades.xpRatePct == 25);
     CHECK(p.upgrades.statBonus[0] == 1 && p.upgrades.statBonus[3] == 1);
@@ -430,8 +430,8 @@ void test_every_pet_field_is_saved() {
         {"favourite dish", [](Pet& p, R r) { p.upgrades.favouriteFood = r.item("spam"); }},
         {"favourite found", [](Pet& p, R) { p.upgrades.favouriteFound = true; }},
         {"dishes eaten", [](Pet& p, R r) { p.foodsEaten.push_back(r.item("spam")); }},
-        {"shield up", [](Pet& p, R) { p.grants.shieldActive = true; }},
-        {"shield spent", [](Pet& p, R) { p.grants.shieldSpent = true; }},
+        {"shield up", [](Pet& p, R) { p.grants.restorePoint = RestorePoint::Armed; }},
+        {"shield spent", [](Pet& p, R) { p.grants.restorePoint = RestorePoint::Spent; }},
         {"Yubi-Cookie spent", [](Pet& p, R) { p.grants.yubiSpent = true; }},
         {"USB branch", [](Pet& p, R) { p.usb.branch = BranchOverride::Bad; }},
         {"USB soak", [](Pet& p, R) { p.usb.soakFactor = 4; }},
@@ -605,7 +605,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     CHECK(p.upgrades.bandwidthRegenMin == 0 && p.upgrades.xpRatePct == 0);
     CHECK(!p.upgrades.favouriteFood && !p.upgrades.favouriteFound);
     CHECK(p.foodsEaten.empty());
-    CHECK(!p.grants.shieldActive && !p.grants.shieldSpent && !p.grants.yubiSpent);
+    CHECK(p.grants.restorePoint == RestorePoint::Unused && !p.grants.yubiSpent);
     CHECK(p.usb.branch == BranchOverride::None && p.usb.soakFactor == 1 && !p.usb.hold);
     CHECK(!p.armed.trojanDivert && !p.armed.backupShield.isSet());
     CHECK(p.armed.gear[kDeepWebZone].next.depthMultiplier == 1 && !p.armed.lockoutActive);

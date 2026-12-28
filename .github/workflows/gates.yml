@@ -100,9 +100,21 @@ jobs:
         run: python3 tools/gen_assets.py
       - name: Build
         run: pio run -e waveshare_s3_154
-      - name: Native suite via pio test
-        # test_main.cpp's roster compiles into two harnesses, and the native job above
-        # runs only the ctest one. This is the other (PIO_UNIT_TESTING), here because
-        # this job already has PlatformIO: a harness nothing runs can stop building
-        # without anyone seeing it.
+
+  # test_main.cpp's roster compiles into two harnesses, and the native job above runs only the
+  # ctest one. This is the other (PIO_UNIT_TESTING): a harness nothing runs can stop building
+  # without anyone seeing it. A job of its own, so the firmware build does not hold it up.
+  unity:
+    name: native suite via pio test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+      - name: Generate the sprite/palette codegen
+        run: python3 tools/gen_assets.py
+      - name: Test
         run: pio test -e native

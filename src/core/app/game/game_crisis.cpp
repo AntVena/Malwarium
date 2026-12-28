@@ -11,8 +11,8 @@ namespace mal {
 
 void Game::addCareMistakeShielded(int n) {
     markSaveDirty();
-    if (player_.pet.grants.shieldActive) {
-        player_.pet.grants.shieldActive = false;   // the shield takes this one, and is spent
+    if (player_.pet.grants.restorePoint == RestorePoint::Armed) {
+        player_.pet.grants.restorePoint = RestorePoint::Spent;
         return;
     }
     away_.errors += n;

@@ -1,0 +1,58 @@
+# After a release is out, break the rules it changed and file the ones no test noticed.
+#
+# Nothing waits for this. The gates decide whether a release may land; this asks what the
+# gates themselves would have missed, which takes minutes a rule-heavy change and is still
+# worth knowing an hour later. What it finds is kept in one issue, edited in place: an entry
+# leaves by itself when a test notices it or its line goes, and a ticked one is left alone.
+name: rules
+
+on:
+  workflow_run:
+    workflows: [publish]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# One at a time, since each reads the list the last one wrote. One run may be dropped from the
+# queue; the list records the commit it got to, so the next covers both.
+concurrency:
+  group: rules
+
+jobs:
+  break:
+    name: break what changed
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Rules no test notices
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Generate the sprite/palette codegen
+        run: python3 tools/gen_assets.py
+      - name: Read the list
+        # By its author as well as its title: anyone may open an issue here.
+        run: |
+          gh issue list --author 'app/github-actions' --state open --json number,title \
+            --jq '[.[] | select(.title == env.TITLE)][0].number // empty' > number.txt
+          if [ -s number.txt ]; then
+            gh issue view "$(cat number.txt)" --json body --jq .body | tr -d '\r' > rules.md
+          fi
+      - name: Break the rules
+        run: python3 tools/break_rules.py --since HEAD~1 --todo rules.md --copies 2
+      - name: File what no test noticed
+        run: |
+          if [ -s number.txt ]; then
+            gh issue edit "$(cat number.txt)" --body-file rules.md
+          else
+            gh issue create --title "$TITLE" --body-file rules.md
+          fi

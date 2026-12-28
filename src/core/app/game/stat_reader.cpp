@@ -69,7 +69,6 @@ void StatReader::releaseB(StatReaderHost& host) {
     const int next = page_->nextScroll(s, scroll_);
     if (next == scroll_) return;
     scroll_ = next;
-    host.markDirty();
 }
 
 bool StatReader::holdB(const StatSources& s, uint32_t heldMs) {

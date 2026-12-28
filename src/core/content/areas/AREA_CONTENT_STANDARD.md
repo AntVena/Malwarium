@@ -52,7 +52,7 @@ single rung grows.
 ## What a boss TEACHES
 
 `SubBossDef::teaches` names the moves a boss carries on top of the depth spine
-`subBossEnemy` builds, and `AreaDef::areaBossMoveId` does the same for the area banner (on
+`bossAt` builds, and `AreaDef::areaBossMoveId` does the same for the area banner (on
 the gauntlet's final round only, so it costs all five stages). **This list is the only thing
 that makes a move reachable.** A drop is drawn from the defeated enemy's kit
 (`Game::rollEnemyMoveDrop`), so a move no boss names cannot be earned anywhere in the game:

@@ -35,7 +35,6 @@ public:
     virtual void closeDetail() = 0;       // the page -> its list
     virtual void leaveToCarousel() = 0;
     virtual void armHoldB() = 0;          // B pressed; the release or the hold decides
-    virtual void markDirty() = 0;         // repaint
     virtual void playSound(Sound s) = 0;
 
 protected:

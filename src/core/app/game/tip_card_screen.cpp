@@ -71,6 +71,15 @@ constexpr TipRowText kShieldSpentRow = {
     "NO SHIELD LEFT",
     "This pet has used its one Restore Point, so nothing blocks the next error. Keep FED "
     "up above all - an empty stomach is the usual fifth."};
+
+const TipRowText& restorePointRow(RestorePoint state) {
+    switch (state) {
+        case RestorePoint::Unused: break;
+        case RestorePoint::Armed: return kShieldArmedRow;
+        case RestorePoint::Spent: return kShieldSpentRow;
+    }
+    return kNearTheLineRows[1];
+}
 // The first sealed cache (or Decryptogram) is the first thing in the bag that only the
 // Hacker face can use, and that face is reached by a chord nothing else teaches.
 constexpr TipRowText kFirstCacheRows[] = {
@@ -124,9 +133,7 @@ std::vector<ProseRow> TipCardScreen::rows(const TipCardHost& host) const {
         case Tip::NearTheLine: {
             const TipRowText first[] = {kNearTheLineRows[0]};
             appendTipRows(out, first);
-            const TipRowText second[] = {host.petRecord().grants.shieldActive ? kShieldArmedRow
-                                         : host.petRecord().grants.shieldSpent ? kShieldSpentRow
-                                                               : kNearTheLineRows[1]};
+            const TipRowText second[] = {restorePointRow(host.petRecord().grants.restorePoint)};
             appendTipRows(out, second);
             break;
         }

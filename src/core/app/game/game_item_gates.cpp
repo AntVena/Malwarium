@@ -111,7 +111,8 @@ const char* Game::effectRefusal(const ItemEffect& e) const {
         case ItemEffect::Kind::ArmEvolveHold:
             return nullptr;
         case ItemEffect::Kind::ClearMistakeShieldOnce:
-            return unless(player_.pet.grants.shieldSpent, "ALREADY SPENT THIS LIFE");
+            return unless(player_.pet.grants.restorePoint != RestorePoint::Unused,
+                          "ALREADY SPENT THIS LIFE");
         case ItemEffect::Kind::ForceTrojanDivert:
             return unless(player_.pet.armed.trojanDivert, "DIVERT ALREADY ARMED");
         // The branch-override pair shares ONE slot, so a second device pointing the way

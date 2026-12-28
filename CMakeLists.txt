@@ -13,6 +13,16 @@ file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS
      ${CMAKE_SOURCE_DIR}/src/core/*.c)
 set(GENERATED_SOURCES ${CMAKE_SOURCE_DIR}/src/generated/assets.cpp)
 
+# The native suite spends its time drawing, and runs five times as fast lightly optimised.
+# A build type, or a toolchain's own flags, says otherwise.
+if(NOT EMSCRIPTEN AND NOT CMAKE_BUILD_TYPE)
+    add_compile_options(-O1)
+    # Cutting text to its field is what the screens' snprintf calls are for.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        add_compile_options(-Wno-format-truncation -Wno-stringop-overflow)
+    endif()
+endif()
+
 add_library(malcore STATIC ${CORE_SOURCES} ${GENERATED_SOURCES})
 target_include_directories(malcore PUBLIC
     ${CMAKE_SOURCE_DIR}/src
@@ -189,6 +199,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME release_tools
              COMMAND ${Python3_EXECUTABLE}
                      ${CMAKE_SOURCE_DIR}/tools/test_release_tools.py)
+    # What tools/break_rules.py breaks, and the list rules.yml keeps from one release to the next.
+    add_test(NAME break_rules
+             COMMAND ${Python3_EXECUTABLE}
+                     ${CMAKE_SOURCE_DIR}/tools/test_break_rules.py)
     # The Worm line's sheets are generated, and the generator owns them: a hand edit
     # to a committed PNG is a change nothing can reproduce, so the next run of the
     # tool silently reverts it. This fails instead, and names the command that fixes

@@ -28,7 +28,6 @@ CfgMove UpdatesPage::onButton(UpdatesHost& host, const ButtonEvent& ev) {
 CfgMove UpdatesPage::onConfirm(UpdatesHost& host, const ButtonEvent& ev) {
     // The second yes, and the only path to a write.
     if (confirm_.onButton(ev) == InlineConfirm::Answer::Yes) host.requestUpdateInstall(asked_);
-    host.markDirty();
     return CfgMove::stay();
 }
 
@@ -40,23 +39,19 @@ CfgMove UpdatesPage::onRows(UpdatesHost& host, const ButtonEvent& ev) {
     const UpdateStatus& status = host.updateJob().status();
     if (ev.button == Button::A) {
         row_ = stepRow(cursor(status), updateCheckRows(status), +1);
-        host.markDirty();
     } else if (ev.button == Button::B) {
         switch (updateCheckRowKind(status, cursor(status))) {
             case UpdateRowKind::Check:
                 host.requestUpdateCheck();      // no-ops unless ready
-                row_ = 0;                       // a fresh check invalidates the rows
                 break;
             case UpdateRowKind::Install:
                 asked_ = updateCheckRowTarget(status, row_);
                 confirm_.open();                // ask before anything is written, on NO
-                host.markDirty();
                 break;
             case UpdateRowKind::FlashQr:
                 // Needs no radio and no network: the code is drawn from an address this
                 // device already holds, so it opens even when a check cannot run.
                 if (host.updateJob().sourceKnown()) {
-                    host.markDirty();
                     return CfgMove::show(CfgScreen::UpdateQr);
                 }
                 break;
@@ -85,20 +80,15 @@ void UpdatesPage::draw(Framebuffer& fb, const UpdatesHost& host) const {
     checkView.firmwareVersion = host.deviceStatus().firmwareVersion();
     checkView.manifestUrl = job.manifestUrl();
     checkView.row = cursor(status);
-    // The input handler's three faces, in its order: a live or just-finished job outranks
-    // the confirm, which outranks the list.
-    if (job.live() || install.state != InstallState::Idle) {
-        if (job.target() == UpdateTarget::None && install.state == InstallState::Idle)
-            drawUpdateCheck(fb, status, host.updateJob().net(), checkView);
-        else
-            drawUpdateProgress(fb, install, host.updateJob().net());
+    if (install.state != InstallState::Idle) {
+        drawUpdateProgress(fb, install, job.net());
     } else if (confirm_.isOpen()) {
         const bool fw = asked_ == UpdateTarget::Firmware;
         const DeviceStatus& device = host.deviceStatus();
         drawUpdateConfirm(fb, asked_, fw ? device.firmwareVersion() : device.webBundleVersion(),
                           fw ? status.firmwareVersion : status.webVersion, confirm_.choice());
     } else {
-        drawUpdateCheck(fb, status, host.updateJob().net(), checkView);
+        drawUpdateCheck(fb, status, job.net(), checkView);
     }
 }
 

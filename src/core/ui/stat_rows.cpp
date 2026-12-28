@@ -221,7 +221,7 @@ std::vector<ProseRow> buildBuffRows(const ContentRegistry& reg, const Pet& pet,
                                     const BuffReadings& now) {
     BuffPage page(reg);
     page.under("ARMED");
-    if (pet.grants.shieldActive) page.addItem("restore_point");
+    if (pet.grants.restorePoint == RestorePoint::Armed) page.addItem("restore_point");
     if (pet.armed.trojanDivert) page.addItem("ambig_usb");
     addTimedBuffs(page, now);
     addGearBuffs(page, pet.armed, now);

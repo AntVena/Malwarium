@@ -92,7 +92,12 @@ that showed it. Run `python3 tools/smells.py` for the finders; the judgement is 
   lists every `bool` parameter; one that carries a value (`won`, `ok`, a setter's `on`) is fine.
 - **Comments holding up the code.** `smells.py comments` lists the files with the most comment
   lines inside functions for their code. Read each one asking what name, type or table would
-  let the comments go, and make that change. Deleting the comments alone is not the fix.
+  let the comments go, and make that change. The three code readers want different things
+  from a comment, and together they place every one: it repeats the code (delete it), it
+  promises a rule (Feathers: a gate or a `static_assert` says it and is checked), it explains an
+  arrangement (Hickey: untangle the arrangement), or it tells a caller what they need
+  (Ousterhout: keep it, once, on the declaration). What is left in a function body is a reason
+  from outside the program.
 - **Two of something, spelled out.** A pair of fields or branches named for their case
   (`firmwareNewer`, `webNewer`) where a third is plausible wants to be a row or an enum value.
   `smells.py twins` lists `bool` fields that share a word, which is how most of them look.
@@ -146,9 +151,11 @@ catch some of those.
 - **Michael Feathers: what would notice if this broke?** Which behaviour does no gate hold? Where
   can a gate reach it without building the world first?
 
-**Break the rules on purpose.** List what the section promises, one rule per line of code that
-keeps it. In a copy of the tree, break one at a time, build, and run the native gates. Check first
-that the untouched copy passes, or every result is noise. Sort what nothing noticed:
+**Break the rules on purpose.** `python3 tools/break_rules.py <file>...` breaks every rule in the
+section's files one at a time, on copies of the tree, and runs the whole native suite against each.
+It ends with the rules nothing noticed. `rules.yml` does the same after each release for the
+lines it changed, and keeps what no test noticed in one GitHub issue, *Rules no test notices*:
+start from that list, then break a whole section's files here. Sort them:
 
 - **It matters to a player:** write the gate, then break the rule again and watch it go red.
 - **Breaking it changes nothing:** the line is dead or repeats another. Delete it, or leave it when

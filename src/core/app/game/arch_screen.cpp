@@ -37,11 +37,11 @@ ArchRow focusedRow(const ArchHost& host, ArchGroup group, int row) {
     return rows[row];
 }
 
-bool rackFull(const ArchHost& host) {
-    return static_cast<int>(host.operatorRecord().arch.rack.size()) >= host.rackSlots();
-}
-
 }  // namespace
+
+bool ArchHost::rackFull() const {
+    return static_cast<int>(operatorRecord().arch.rack.size()) >= rackSlots();
+}
 
 int ArchScreen::pickRowCount(const ArchHost& host) const {
     return static_cast<int>(pickerRows(host).size());
@@ -132,7 +132,7 @@ void ArchScreen::onNewEgg(ArchHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::B) {
         // Laying an egg sets the active pet aside first, so a full rack blocks it (the
         // page shows the gate).
-        if (host.petRecord().creature && rackFull(host)) return;
+        if (host.petRecord().creature && host.rackFull()) return;
         confirm_.open();
     } else if (ev.button == Button::C) {
         host.closeDetail();
@@ -161,7 +161,7 @@ void ArchScreen::onRecord(ArchHost& host, const ButtonEvent& ev) {
         if (row.kind != ArchRow::Kind::Active)
             action_ = action_ == ArchAction::Deploy ? ArchAction::Release : ArchAction::Deploy;
     } else if (ev.button == Button::B) {
-        if (action_ == ArchAction::Store && rackFull(host)) return;   // the page shows the gate
+        if (action_ == ArchAction::Store && host.rackFull()) return;   // the page shows the gate
         confirm_.open();
     } else if (ev.button == Button::C) {
         host.closeDetail();
@@ -264,7 +264,7 @@ void ArchScreen::drawDetail(Framebuffer& fb, const ArchHost& host) const {
     // that says what laying an egg costs before it is laid.
     if (group_.kind == ArchGroup::Kind::NewEgg) {
         v.pet = active;
-        v.rackFull = active && rackFull(host);
+        v.rackFull = active && host.rackFull();
         drawArchNewEgg(fb, v);
         return;
     }
@@ -281,7 +281,7 @@ void ArchScreen::drawDetail(Framebuffer& fb, const ArchHost& host) const {
     v.pet = row.def;
     v.isActive = row.kind == ArchRow::Kind::Active;
     v.generation = row.generation;
-    v.rackFull = rackFull(host);
+    v.rackFull = host.rackFull();
     drawArchRecord(fb, action_, v);
 }
 

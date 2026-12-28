@@ -346,3 +346,21 @@ void test_inline_confirm_answers() {
     c.open();
     CHECK(c.choice() == 0);   // reopening forgets the last answer
 }
+
+// A press repaints, and so does the release that makes C a tap. No screen has to ask.
+void test_a_press_repaints_by_itself() {
+    Game g{StartMode::Hatched, "paypup"};
+    enterSubmenuId(g, SubmenuId::Cfg);
+    const uint32_t now = g.nowMs();
+    const auto settled = [&] {
+        g.tick(now);
+        return !g.tick(now);
+    };
+    CHECK(settled());
+    g.onButton(press(Button::A));
+    CHECK(g.tick(now) && settled());
+    g.onButton(press(Button::C));
+    CHECK(settled());
+    g.onButton(lift(Button::C));
+    CHECK(g.nav() == Game::Nav::Cursor && g.tick(now));
+}

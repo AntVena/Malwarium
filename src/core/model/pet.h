@@ -50,10 +50,12 @@ struct UsbPatch {
     bool hold = false;
 };
 
-// Once-per-life item grants, and the shield one of them arms (save v21).
+// The one Restore Point of a pet's life: while Armed it takes the next care mistake.
+enum class RestorePoint : uint8_t { Unused, Armed, Spent };
+
+// Once-per-life item grants (save v21).
 struct PetGrants {
-    bool shieldActive = false;   // Restore Point: blocks the next care mistake (addCareMistake)
-    bool shieldSpent = false;    // the Restore Point has been used on this pet
+    RestorePoint restorePoint = RestorePoint::Unused;
     bool yubiSpent = false;      // the Yubi-Cookie has been used on this pet
 };
 

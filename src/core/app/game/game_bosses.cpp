@@ -16,20 +16,11 @@
 namespace mal {
 
 bool Game::moveIsTeachable(const MoveDef* m) const {
-    // The innate is in the owned set like anything else, so one check covers it: every
-    // tier-1 wild swings it and every gauntlet opens with it, and none of that is a
-    // move to be "learned" by a pet that already has it.
     if (!m || player_.pet.moves.owns(m->id)) return false;
-    // A move exclusive to ANOTHER line is skipped rather than dropped: the equip gate
-    // would refuse it anyway (MoveDef::line), so granting it would be a reward the pet
-    // can never field. Generic moves (line == nullptr) drop to everyone, which is what
-    // makes an area's apex rider worth hunting whatever you hatched.
     return moveAllowedForLine(*m, player_.pet.creature ? player_.pet.creature->line : nullptr);
 }
 
 int Game::movesToLearnIn(const std::vector<const char*>& pool) const {
-    // No pet, nothing to teach: an empty rack must not advertise a zone as holding
-    // anything, and moveIsTeachable already refuses a line-exclusive move without one.
     if (!player_.pet.creature) return 0;
     int n = 0;
     for (const char* id : pool)
@@ -49,16 +40,6 @@ int Game::subAreaMovesToLearn(int area, int sub) const {
 int Game::endlessMovesToLearn(int zone) const { return movesToLearnIn(endlessMovePool(zone)); }
 
 bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
-    // You learn a move by BEATING something that knows it. The pool is the defeated
-    // enemy's whole KIT (every move it could have used), so a win teaches the same set
-    // however the fight went. What a given enemy is worth farming is therefore a
-    // property of the enemy, legible before the first swing.
-    //
-    // It also means a move becomes findable purely by giving it to something that uses
-    // it, with no drop table to keep in step with the roster. Filters to not-yet-owned
-    // rather than reroll-looping, so "it knew nothing I don't" is a legitimate no-drop,
-    // and that is also what keeps a re-run self-limiting without a decay curve: an enemy
-    // you have learned out stops paying on its own.
     if (rollD100() >= dropPct) return false;
     std::vector<const char*> candidates;
     auto consider = [&](const MoveDef* m) {
@@ -68,10 +49,8 @@ bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
         candidates.push_back(m->id);
     };
     for (const MoveDef* m : from.moves) consider(m);
-    // Own-line catch-up. A FALLBACK rather than a peer of the main pool: a pet raised
-    // before one of its line moves existed still fills the gap in, on a win the enemy
-    // taught nothing new. A fresh hatch owns its whole line kit already
-    // (MoveLoadout::startingForLine), so this is normally a no-op.
+    // A pet raised before one of its line's moves existed picks it up here, when the enemy had
+    // nothing new to teach.
     if (candidates.empty() && player_.pet.creature && player_.pet.creature->line)
         for (const MoveDef* m : registry_.allMoves())
             if (m->line && std::strcmp(m->line, player_.pet.creature->line) == 0) consider(m);
@@ -90,22 +69,14 @@ bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
 // Boss ladder ----------------------------------------------------
 
 void Game::startSubAreaBoss(int area, int sub) {
-    // A sub-area boss: a single strong malbeast, manually triggered from EXPL
-    // once a 10-win streak unlocked it. A full clear marks the SUB-AREA cleared.
     if (!player_.pet.creature) return;
     gauntlet_ = GauntletRun::started(area, sub, subAreaBoss(area, sub));
     startBossRound(/*carryHealth=*/-1);             // round 0 starts at full Health
 }
 
 void Game::startAreaBoss(int area) {
-    // The area boss: the 5 sub-area bosses fought back-to-back with carried
-    // Health (no heal). Reachable once all 5 sub-areas are cleared; a full clear
-    // clears the AREA (→ next area) + grants its Title.
     if (!player_.pet.creature) return;
-    // ...and the THRESHOLD chapter goes in front of it, the same way the arrival one
-    // goes in front of the first encounter (game_story.cpp). Its `then` carries the
-    // area, because by the time the reader hands back nothing else remembers which
-    // gauntlet was being opened.
+    // The chapter goes in front, and opens the gauntlet itself once read.
     if (fireStory(area, StoryBeat::BossIntro, StoryThen::AreaBoss, area)) return;
     gauntlet_ = GauntletRun::started(area, /*sub=*/-1, areaBoss(area));
     startBossRound(/*carryHealth=*/-1);
@@ -121,70 +92,45 @@ void Game::startBossRound(int carryHealth) {
     CombatEnemy banded = *foe;
     applyLevelBand(banded, player_.pet.level, nullptr);
     Combatant e = makeEnemyCombatant(registry_, banded);
-    // Live stakes; carryHealth < 0 on round 0 (full), else the wounded Health the
-    // pet limped out of the previous round with (no heal between).
     openFight(FightCaller::Boss, p, e,
               {Combat::Stakes::Live, lcgAdvance(rng_), Combat::Opener::BySpeed, carryHealth});
     playSound(Sound::BossStart);
 }
 
 void Game::finishBossRound() {
-    // Whether this call cleared the whole area. The tail needs only this from the
-    // branches below, and it is the one beat with two chapters (game_story.cpp's
-    // fireStoryPair). A re-run of a cleared gauntlet is not a first clear and reads
-    // nothing, which the read-set already enforces; this is what keeps a sub-area clear
-    // and a LOSS from asking in the first place.
     bool clearedArea = false;
-    // Settled every round, not once at the end: a gauntlet rebuilds the player Combatant
-    // (buildPlayerCombatant) between rounds, so a drive spent in one round must neither
-    // re-arm for the next nor lose the achievement it earned.
+    // Every round, because each builds the pet's fighter anew: a drive spent in one must not
+    // be armed for the next.
     settleBackupDrive();
-    // A boss fight is only ever opened by startBossRound, which holds a gauntlet.
     GauntletRun& run = *gauntlet_;
-    const int sector = run.sector;                  // the outro chapters read it after the run ends
+    const int sector = run.sector;
     if (fight_.won()) {
-        // Bank this round's boss roll (a gauntlet pays the lump at the end).
         run.bitsAccrued += bossBitsReward(run.gauntlet.stageRank, rng_);
-        // ...and roll THIS round's boss for a move off its own kit, before the gauntlet
-        // advances and replaces the combatant. Per round rather than once at the clear,
-        // because each round is a different boss with a different kit: the signature
-        // (sub 4) round is the only one carrying its area's apexThreatMoveId, so rolling
-        // once at the end would make the marquee move the rarest thing in the game by
-        // accident. It also means a 5-round area gauntlet pays five chances against a
-        // sub-boss's one, which is the right proportion to what each costs to reach.
-        // The not-yet-owned filter stops a boss paying once it has taught everything it knows.
+        // Per round, since each boss has a kit of its own and only the last carries the
+        // area's apexThreatMoveId.
         rollEnemyMoveDrop(fight_.combat.enemy(), kBossMoveDropPct);
         const int surviving = fight_.combat.player().health;
         ++run.round;
-        // per ROUND, so a three-boss gauntlet counts as three bosses beaten
         ++player_.op.tallies.bossWins;
         if (!run.cleared()) {
             startBossRound(surviving);              // next round, no heal: stays in Combat
             return;
         }
-        // Gauntlet beaten: pay the lump, then record the clear.
         earnFightBits(run.bitsAccrued);
         addFightXp(kWildWinXpReward);
         clearedArea = run.clearsArea();
         if (clearedArea) clearArea(sector);
         else clearSubArea(sector, run.sub);
     } else {
-        // Any non-win ends the whole gauntlet, and the walk with it. The boss-unlock
-        // persists, so the player can retry without grinding a streak again. A loss (a draw
-        // is one) also takes the standard live-stakes Frag hit once; a flee does not.
+        // The boss stays unlocked, so a retry needs no new streak.
         if (fight_.combat.lostOrDrawn()) {
             applyLossFrag();
             log_.push(LogEventType::CombatLost, "GAUNTLET FAILED");
         }
         walk_.end();
     }
-    // Cleared, lost or fled, the gauntlet is over.
     gauntlet_.reset();
-    // A cleared area's two OUTRO chapters, read back to back: what was just beaten,
-    // then the place closing behind the pet. They fire AFTER the clear bookkeeping (and
-    // after auto-progress has re-aimed the walk at the next area), so the reader hands
-    // back to a walk already aimed at its next stop: StoryThen::Walk is the
-    // returnToExplore below, deferred until the chapters are done.
+    // After the clear is recorded, which has re-aimed the walk the chapters hand back to.
     if (!(clearedArea && fireStoryPair(sector, StoryBeat::BossOutro,
                                        StoryBeat::AreaOutro, StoryThen::Walk)))
         returnToExplore();                           // back to the idle habitat
@@ -213,9 +159,7 @@ void Game::clearArea(int sector) {
     if (!hadPlace) announceBackground(placeWon);
     log_.push(LogEventType::CombatWon, "AREA CLEARED");
     if (firstClear) grantAreaMod(sector);
-    // autoProgressStep cannot tell whether the gauntlet is next or just finished (the
-    // armed sub-area is the area's last either way), so auto-progress re-aims here.
-    // Re-aiming resets the streak, so the shared hook finds nothing to do.
+    // autoProgressStep can't tell a gauntlet just finished from one about to start.
     if (player_.op.autoProgress) startExplore(player_.op.world.nextOpenArea(sector), 0);
 }
 

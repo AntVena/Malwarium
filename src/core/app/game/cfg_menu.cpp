@@ -74,7 +74,6 @@ void CfgMenu::leavePage(CfgHost& host) {
     if (parent == page_) { host.closeDetail(); return; }
     page_ = parent;   // a group's cursor still stands on the row that opened this page
     host.disarmHoldB();
-    host.markDirty();
 }
 
 void CfgMenu::stepGroup(int dir) {

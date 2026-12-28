@@ -80,7 +80,6 @@ CfgMove RadioPages::onHomeNet(RadioHost& host, const ButtonEvent& ev) {
 CfgMove RadioPages::onPediaQr(RadioHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         qrPage_ = stepRow(qrPage_, pediaQrPages(homeNetwork(host)), +1);
-        host.markDirty();
     } else if (ev.button == Button::C) {
         return CfgMove::leave();
     }

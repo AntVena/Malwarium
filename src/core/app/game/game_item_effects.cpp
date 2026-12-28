@@ -54,10 +54,7 @@ void Game::applyEffect(const ItemEffect& e) {
             player_.pet.grants.yubiSpent = true;
             break;
         case ItemEffect::Kind::ClearMistakeShieldOnce:
-            // Restore Point: arm the next-mistake shield. Nothing else is on the row, so a
-            // second one is refused before it gets here (effectRefusal).
-            player_.pet.grants.shieldActive = true;
-            player_.pet.grants.shieldSpent = true;
+            player_.pet.grants.restorePoint = RestorePoint::Armed;
             break;
         case ItemEffect::Kind::ForceTrojanDivert:
         case ItemEffect::Kind::ForceEvolveBranchGood:
