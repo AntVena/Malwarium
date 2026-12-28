@@ -133,6 +133,8 @@ void test_crew_net_neutrality_resets_then_floors_the_leans() {
     CHECK(cb.player().defense == def0);
     CHECK(cb.player().speed == spd0);
 
+    CHECK(cb.player().crewExploit.live());       // it shows, though it has no count to run down
+
     // ...and it stays there through every hit that follows, with nothing crossing over.
     for (int i = 0; i < 40 && guard++ < 400; ++i) cb.step();
     CHECK(cb.player().powerMultPct == pow0);
@@ -212,6 +214,7 @@ void test_crew_backup_plan_b_clock_runs_out() {
 
     cb.step();
     CHECK(cb.player().crewExploit.turns == 2);   // one enemy turn, one off the clock
+    CHECK(cb.player().crewExploit.live());
     int guard = 0;
     while (cb.player().crewExploit.turns > 0 && guard++ < 400) cb.step();
     CHECK(!cb.player().crewExploit.live());      // expired, unfired

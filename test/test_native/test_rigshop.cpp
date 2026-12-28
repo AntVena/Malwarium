@@ -599,6 +599,7 @@ void test_hacker_shop_scraping_and_datamining_bonus() {
     CHECK(g.rig().level[kRigRowScraping] == 3);
     CHECK(g.rig().combatBitsBonusPct() == 3 * kScrapingClusterPctPerLevel);
     CHECK(g.rig().applyCombatBitsBonus(100) == 100 + 100 * g.rig().combatBitsBonusPct() / 100);
+    CHECK(g.rig().applyCombatBitsBonus(0) == 0);                  // a bonus on nothing is nothing
     CHECK(g.rig().cacheBitsBonusPct() == 0);                      // untouched by the other track
     // Regression: on-device, buying 1-2 DataMining levels looked inert on a Common
     // cache (10 Bits). `bits * pct / 100` truncates to 0 below the 100-Bits-worth-of-

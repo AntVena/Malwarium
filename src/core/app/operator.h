@@ -308,10 +308,7 @@ struct OperatorCant {
     // At the cap, the one that expires soonest makes room.
     void lockFlag(uint64_t bssid, uint32_t forMs, uint32_t nowMs);
 
-    int shakesUnspent() const {
-        const int n = handshakesSeen - shakesSpent;
-        return n > 0 ? n : 0;
-    }
+    int shakesUnspent() const { return handshakesSeen - shakesSpent; }
     // In a fixed order, so "four sigils" names the same four letters wherever they were learned.
     void learnNextSigil() { sigils = learnSigil(sigils); }
 };

@@ -151,9 +151,8 @@ void Game::plugIntoUsbPort(const ItemEffect& e) {
     }
 }
 
-// What waits for a run of the item's zone, or lands on the one in progress (depthArming). An arming overwrites
-// the one before it and clears the pay bonus that rode with it; the row's own bonus, if it
-// has one, is the effect after.
+// What waits for a run of the item's zone, or lands on the one in progress (depthArming). An arming
+// overwrites the one before it and its pay bonus. The row's own bonus is the effect after.
 void Game::armGear(const ItemEffect& e) {
     switch (e.kind) {
         case ItemEffect::Kind::ArmDepthMultiplier:

@@ -1928,8 +1928,8 @@ void test_deadline_holds_across_a_clock_wrap() {
     CHECK(!d.isSet() && !d.pending(before));
 }
 
-// The same wrap, lived through by a whole game: the pet goes on getting hungry, and its
-// Backup Drive lasts its hour and no longer.
+// The same wrap, lived through by a whole game: the pet goes on getting hungry, and what is
+// armed on it lasts its hour and no longer.
 void test_a_pet_lives_through_a_clock_wrap() {
     Game g{StartMode::Hatched, "paypup"};
     uint32_t t = 0u - 10u * 60u * 1000u;               // ten minutes short of the wrap
@@ -1937,6 +1937,7 @@ void test_a_pet_lives_through_a_clock_wrap() {
     g.tick(t);
     g.model().setHunger(100);
     g.livePet().armed.backupShield = Deadline::in(g.lifetimeUptimeMs(), 60u * 60u * 1000u);
+    g.livePet().armed.patchBuff = g.livePet().armed.backupShield;
     for (int m = 1; m < 60; ++m) {
         g.tick(t += 60u * 1000u);
         if (m < 59) CHECK(g.backupShieldArmed());
@@ -1944,6 +1945,7 @@ void test_a_pet_lives_through_a_clock_wrap() {
     CHECK(g.model().hunger() < 100);
     g.tick(t += 2u * 60u * 1000u);
     CHECK(!g.backupShieldArmed() && !g.petRecord().armed.backupShield.isSet());
+    CHECK(!g.petRecord().armed.patchBuff.isSet());
 }
 
 // Whatever the player would hate to lose is marked for saving as it happens, rather than

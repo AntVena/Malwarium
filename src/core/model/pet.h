@@ -156,15 +156,13 @@ struct Pet {
         return {upgrades, grants.yubiSpent, grants.restorePoint != RestorePoint::Unused};
     }
 
-    // Points granted by a dish and not earned: they are never shed, and count toward no level.
+    // By LevelStat. Points granted by a dish and not earned: they are never shed, and count toward
+    // no level.
     int statBonusPoint(int i) const {
-        if (!isIndex(i, kLevelStatCount)) return 0;
         return upgrades.statBonus[i] + (upgrades.favouriteFound ? kFavouriteFoodStatBonus : 0);
     }
     // Earned and granted: what combat fights with.
-    int totalStatPoint(int i) const {
-        return (isIndex(i, kLevelStatCount) ? statPoints[i] : 0) + statBonusPoint(i);
-    }
+    int totalStatPoint(int i) const { return statPoints[i] + statBonusPoint(i); }
     // The equipped mods' sum for one effect, line affinity folded in.
     int modTotal(const ContentRegistry& reg, ModEffect kind) const;
 

@@ -933,6 +933,14 @@ void test_eject_usb_pulls_whatever_is_armed() {
     CHECK(g.petRecord().usb.branch == BranchOverride::None);
     CHECK(g.inventory().count("eject_usb") == 3);
 
+    // Over an Ambig-USB, which arms the pet and not the port's own patch.
+    g.inventory().add("ambig_usb", 1);
+    g.inventory().add("eject_usb", 1);
+    useItem(g, "ambig_usb");
+    CHECK(g.petRecord().usbPortOccupied());
+    useItem(g, "eject_usb");
+    CHECK(!g.petRecord().usbPortOccupied());
+
     // Over a LOCKING device: the case that makes it more than a convenience, since a
     // soak refuses every other USB in the family while it runs.
     g.inventory().add("sandbox_usb", 2);
