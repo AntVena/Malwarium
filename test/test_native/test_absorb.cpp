@@ -294,7 +294,7 @@ void test_combat_kit_page_holds_the_widest_boss() {
 
 // --- Gate: the Wi-Fi event's discovery beat reports which of the four it was ---
 //
-// The screen turns Game::NetDiscovery into how far the pet eats the network glyph, so
+// The screen turns NetDiscovery into how far the pet eats the network glyph, so
 // the VALUE has to track the same four outcomes the flavour sentence does, otherwise
 // a player could be told one thing in words and shown another.
 void test_wifi_discovery_kind() {
@@ -304,13 +304,13 @@ void test_wifi_discovery_kind() {
     // A BSSID the ledger has never held is genuinely new: the one that pays, and the
     // one the pet eats whole.
     queueAndReachWifiEvent(g, bssid, "THE_PROMISED_LAN");
-    CHECK(g.wifiEvent()->discovery == Game::NetDiscovery::New);
+    CHECK(g.wifiEvent()->discovery == NetDiscovery::New);
     resolveWifiEventToIdle(g);
 
     // Seen again while it sits at the head of the favourites: home turf, no reward,
     // and a glyph the pet leaves standing.
     queueAndReachWifiEvent(g, bssid, "THE_PROMISED_LAN");
-    CHECK(g.wifiEvent()->discovery == Game::NetDiscovery::HomeTurf);
+    CHECK(g.wifiEvent()->discovery == NetDiscovery::HomeTurf);
     resolveWifiEventToIdle(g);
 
     // Crowded out of the top favourites by networks it has seen far more of, the same
@@ -319,11 +319,11 @@ void test_wifi_discovery_kind() {
     for (int i = 0; i < kNetDiscoveryTopFavoritesCount + 2; ++i)
         g.airwaves().rememberNetwork(key + 0x100ull * (i + 1), "NEIGHBOUR", 20 + i);
     queueAndReachWifiEvent(g, bssid, "THE_PROMISED_LAN");
-    CHECK(g.wifiEvent()->discovery == Game::NetDiscovery::Fond);
+    CHECK(g.wifiEvent()->discovery == NetDiscovery::Fond);
     resolveWifiEventToIdle(g);
 
     // With the queue drained, the next event has nothing to find and shows no glyph.
     walkToWifiEvent(g);
     CHECK(g.nav() == Game::Nav::Wifi);
-    CHECK(g.wifiEvent()->discovery == Game::NetDiscovery::None);
+    CHECK(g.wifiEvent()->discovery == NetDiscovery::None);
 }

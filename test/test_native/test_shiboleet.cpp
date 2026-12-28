@@ -203,7 +203,7 @@ void test_shiboleet_is_reachable_from_zero_sigils() {
     CHECK(g.sigilsKnown() == 0);
     CHECK(reachRiddle(g));
     CHECK(g.nav() == Game::Nav::Shiboleet);
-    CHECK(g.shiboleetMeeting().welcome == Game::ShiboleetWelcome::Riddle);
+    CHECK(g.shiboleetMeeting().welcome == ShiboleetWelcome::Riddle);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
@@ -224,7 +224,7 @@ void test_shiboleet_win_pays_without_a_shake_but_buys_no_sigil() {
     const int frag0 = g.model().fragmentation();
     focusTrueReply(g);
     g.onButton(press(Button::B));
-    CHECK(g.shiboleetMeeting().reply == Game::ShiboleetReply::Answered);
+    CHECK(g.shiboleetMeeting().reply == ShiboleetReply::Answered);
     CHECK(g.model().happiness() == happy0 + kShiboleetWinHappy);
     CHECK(g.model().fragmentation() == frag0 - kShiboleetWinFragCut);
     CHECK(g.sigilsKnown() == 0);                 // nothing to trade: no sigil
@@ -278,8 +278,8 @@ void test_shiboleet_wrong_and_silent_both_cost_and_fight() {
                 g.onButton(press(Button::A));
             g.onButton(press(Button::B));
         }
-        CHECK(g.shiboleetMeeting().reply == (silent ? Game::ShiboleetReply::Unanswered
-                                             : Game::ShiboleetReply::Wrong));
+        CHECK(g.shiboleetMeeting().reply == (silent ? ShiboleetReply::Unanswered
+                                             : ShiboleetReply::Wrong));
         CHECK(g.model().happiness() == happy0 - kShiboleetLoseHappy);
         CHECK(g.model().fragmentation() == frag0 + kShiboleetLoseFrag);
         // THE point of the verdict: the fight is something the guardian DID about the
@@ -323,7 +323,7 @@ void test_shiboleet_verdict_says_what_the_gauges_did() {
 
 namespace {
 // Meet guardians until one gives the pet `band`, left on its hail.
-bool meetBand(Game& g, Game::ShiboleetWelcome band) {
+bool meetBand(Game& g, ShiboleetWelcome band) {
     for (int i = 0; i < 400; ++i) {
         g.startShiboleet();
         if (g.shiboleetMeeting().welcome == band) return true;
@@ -348,7 +348,7 @@ void test_shiboleet_pages_say_the_meeting() {
     Game g{StartMode::Hatched};
     enterWalk(g);
     learnTheCant(g);
-    CHECK(meetBand(g, Game::ShiboleetWelcome::Riddle));
+    CHECK(meetBand(g, ShiboleetWelcome::Riddle));
     const ShiboleetMeeting& m = g.shiboleetMeeting();
     char greeting[80], riddle[160], reply[40], speech[80];
     m.greeting(greeting, sizeof(greeting));
@@ -390,7 +390,7 @@ void test_shiboleet_hail_prices_a_sigil() {
 void test_shiboleet_affront_says_why_and_fights() {
     Game g{StartMode::Hatched};
     enterWalk(g);
-    CHECK(meetBand(g, Game::ShiboleetWelcome::Affront));
+    CHECK(meetBand(g, ShiboleetWelcome::Affront));
     g.onButton(press(Button::B));
     CHECK(says(g, "IT REFUSES TO ASK", Pal::WARN) && shows(g, "IT SETTLES THIS ITSELF"));
     CHECK(says(g, "YOU READ 0 OF 26 SIGILS", Pal::WARN) && hints(g, "B FACE IT", Pal::INK));
@@ -406,7 +406,7 @@ void test_shiboleet_boon_pays_what_it_says() {
     learnTheCant(g);
     bool escorted = false, soothed = false;
     for (int i = 0; i < 60 && !(escorted && soothed); ++i) {
-        CHECK(meetBand(g, Game::ShiboleetWelcome::Boon));
+        CHECK(meetBand(g, ShiboleetWelcome::Boon));
         g.model().setHappiness(20);
         g.model().setFragmentation(80);
         const int before = g.exploreWalk().escortBattles;
@@ -474,7 +474,7 @@ void test_shiboleet_boon_is_saved() {
     learnTheCant(g);
     uint32_t t = 0;
     do {
-        CHECK(meetBand(g, Game::ShiboleetWelcome::Boon));
+        CHECK(meetBand(g, ShiboleetWelcome::Boon));
         g.model().setHappiness(20);
         t = savedAt(g);
         g.onButton(press(Button::B));
@@ -496,7 +496,7 @@ void test_shiboleet_a_press_keeps_the_page_up() {
         for (int i = 0; i < hold - 2; ++i) g.tick(t += kHeartbeatMs);
         return g.nav() == page;
     };
-    CHECK(meetBand(g, Game::ShiboleetWelcome::Affront));
+    CHECK(meetBand(g, ShiboleetWelcome::Affront));
     CHECK(staysUp(kShiboleetHailHoldBeats));
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::ShiboleetVerdict && staysUp(kShiboleetVerdictHoldBeats));
@@ -547,7 +547,7 @@ void test_a_complete_cant_earns_boons() {
         if (g.nav() != Game::Nav::ShiboleetHail) break;
         g.onButton(press(Button::B));             // the hail -> whichever band it was
         if (g.nav() == Game::Nav::ShiboleetVerdict &&
-            g.shiboleetMeeting().welcome == Game::ShiboleetWelcome::Boon) {
+            g.shiboleetMeeting().welcome == ShiboleetWelcome::Boon) {
             sawBoon = true;
             // A boon is one of two shapes and always pays ONE of them.
             CHECK(g.model().happiness() > happy0 ||
@@ -602,7 +602,7 @@ void test_guardian_fights_at_the_pets_level() {
         Game g{StartMode::Hatched};
         enterWalk(g);
         g.livePet().level = level;
-        CHECK(meetBand(g, Game::ShiboleetWelcome::Affront));
+        CHECK(meetBand(g, ShiboleetWelcome::Affront));
         g.onButton(press(Button::B));
         g.onButton(press(Button::B));
         CHECK(g.nav() == Game::Nav::Combat);
@@ -738,9 +738,9 @@ void test_every_welcome_band_is_met_on_the_hail() {
         CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
         CHECK(g.shiboleetMeeting().demeanour()[0] != '\0');
 
-        const Game::ShiboleetWelcome band = g.shiboleetMeeting().welcome;
+        const ShiboleetWelcome band = g.shiboleetMeeting().welcome;
         g.onButton(press(Button::B));
-        if (band == Game::ShiboleetWelcome::Affront) {
+        if (band == ShiboleetWelcome::Affront) {
             sawAffront = true;
             // A refusal is a VERDICT, not a fight: the guardian says it will not ask, and
             // the button says where pressing it goes.
@@ -751,7 +751,7 @@ void test_every_welcome_band_is_met_on_the_hail() {
             CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
             g.onButton(press(Button::B));
             CHECK(g.nav() == Game::Nav::Combat);   // ...and only THEN the fight
-        } else if (band == Game::ShiboleetWelcome::Riddle) {
+        } else if (band == ShiboleetWelcome::Riddle) {
             sawRiddle = true;
             CHECK(g.nav() == Game::Nav::Shiboleet);
             g.onButton(press(Button::B));          // answer it however it lands

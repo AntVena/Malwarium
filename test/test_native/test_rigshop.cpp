@@ -329,7 +329,7 @@ void openServices(Game& g) {
         g.onButton(press(Button::A));
     CHECK(g.rigShopScreen().slot() == kRigSlotServices);
     tapB(g);
-    CHECK(g.rigShopScreen().view() == Game::ShopView::Services);
+    CHECK(g.rigShopScreen().view() == ShopView::Services);
 }
 }  // namespace
 
@@ -345,7 +345,7 @@ void test_rig_services_switchboard() {
         // of the whole storefront never lands on one.
         CHECK(!g.operatorRecord().rig.servicesOffered());
         enterHackerSlot(g, HackerSlotId::Shop);
-        CHECK(g.nav() == Game::Nav::Submenu && g.rigShopScreen().view() == Game::ShopView::Rows);
+        CHECK(g.nav() == Game::Nav::Submenu && g.rigShopScreen().view() == ShopView::Rows);
         for (int i = 0; i <= kRigUpgradeCount; ++i) {
             CHECK(g.rigShopScreen().slot() != kRigSlotServices);
             g.onButton(press(Button::A));
@@ -396,7 +396,7 @@ void test_rig_services_switchboard() {
         tapB(g);
         CHECK(!g.operatorRecord().rig.featureActive(kRigRowDiskMaintenance));
         tapC(g);                                    // C backs to the storefront, not out
-        CHECK(g.rigShopScreen().view() == Game::ShopView::Rows && g.nav() == Game::Nav::Submenu);
+        CHECK(g.rigShopScreen().view() == ShopView::Rows && g.nav() == Game::Nav::Submenu);
 
         g.liveOperator().bits = 9999;
         g.model().setFragmentation(100);
@@ -426,9 +426,9 @@ void test_rig_service_info_on_hold_b() {
 
     // Held past the threshold: the info page opens and the service is untouched.
     g.onButton(press(Button::B));                       // arm: nothing flips yet
-    CHECK(g.rigShopScreen().view() == Game::ShopView::Services);
+    CHECK(g.rigShopScreen().view() == ShopView::Services);
     g.tick(t += kServiceInfoHoldMs + kHeartbeatMs);
-    CHECK(g.rigShopScreen().view() == Game::ShopView::ServiceInfo);
+    CHECK(g.rigShopScreen().view() == ShopView::ServiceInfo);
     CHECK(g.operatorRecord().rig.featureActive(kRigRowAutoBackup));       // ...still running
     g.onButton(lift(Button::B));                        // release after the fire: no-op
     CHECK(g.operatorRecord().rig.featureActive(kRigRowAutoBackup));
@@ -444,11 +444,11 @@ void test_rig_service_info_on_hold_b() {
     // C returns to the board on the press, since the page is no list, and there a short tap
     // of B still flips the switch.
     g.onButton(press(Button::C));
-    CHECK(g.rigShopScreen().view() == Game::ShopView::Services);
+    CHECK(g.rigShopScreen().view() == ShopView::Services);
     g.onButton(press(Button::B));
     g.tick(t += kServiceInfoHoldMs / 2);                // well under the threshold
     g.onButton(lift(Button::B));
-    CHECK(g.rigShopScreen().view() == Game::ShopView::Services);    // no page opened...
+    CHECK(g.rigShopScreen().view() == ShopView::Services);    // no page opened...
     CHECK(!g.operatorRecord().rig.featureActive(kRigRowAutoBackup));      // ...the tap switched it off
 
     // The page reads out the service under the cursor, whichever that is: step to
@@ -458,12 +458,12 @@ void test_rig_service_info_on_hold_b() {
     CHECK(g.rigShopScreen().serviceRow() == 1);
     g.onButton(press(Button::B));
     g.tick(t += kServiceInfoHoldMs + kHeartbeatMs);
-    CHECK(g.rigShopScreen().view() == Game::ShopView::ServiceInfo);
+    CHECK(g.rigShopScreen().view() == ShopView::ServiceInfo);
     g.onButton(lift(Button::B));
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
     tapB(g);                                            // B leaves the reader too
-    CHECK(g.rigShopScreen().view() == Game::ShopView::Services);
+    CHECK(g.rigShopScreen().view() == ShopView::Services);
     CHECK(g.operatorRecord().rig.featureActive(kRigRowDiskMaintenance));  // and left the switch alone
 }
 

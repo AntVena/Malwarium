@@ -590,3 +590,30 @@ void test_camo_wears_a_line_at_its_own_tier() {
                   reg.creatureSprite(*want));
         }
 }
+
+// --- Gate: a creature's own colours fill its ramp, as many as there are rungs for ---
+void test_camo_ramp_holds_as_many_real_colours_as_fit() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    int worn = 0;
+    for (const CreatureDef* c : reg.allCreatures()) {
+        const SpriteData* art = reg.creatureSprite(*c);
+        if (!art || spriteIsMask(*art)) continue;
+        std::vector<Rgb565> real;
+        for (int y = 0; y < art->h; ++y)
+            for (int x = 0; x < art->frameW; ++x) {
+                if (spriteAlphaAt(*art, x, y) < kSpriteSolid) continue;
+                const Rgb565 t = spriteColorAt(*art, x, y);
+                if (std::find(real.begin(), real.end(), t) == real.end()) real.push_back(t);
+            }
+        const CamoRamp r = camoRampFrom(*art);
+        std::vector<Rgb565> held;
+        for (int i = 0; i < r.count; ++i)
+            if (std::find(real.begin(), real.end(), r.tone[i]) != real.end() &&
+                std::find(held.begin(), held.end(), r.tone[i]) == held.end())
+                held.push_back(r.tone[i]);
+        CHECK(static_cast<int>(held.size()) >= std::min<int>(kCamoRampMax, real.size()));
+        ++worn;
+        CHECK(camoRampFrom(*art, 99).empty());
+    }
+    CHECK(worn > 0);
+}

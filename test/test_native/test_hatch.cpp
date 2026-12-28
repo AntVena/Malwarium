@@ -50,8 +50,8 @@ void test_hatch_briefing_opens_once_per_line() {
         if (g.inLineSelect()) g.onButton(press(Button::B));   // lay the Ransomware egg
         CHECK(g.nav() == Game::Nav::Decryption);
         CHECK(g.gameBriefOpen() && g.gameBrief().intro());
-        CHECK(g.tipSeen(Game::Tip::HatchDecrypt));
-        CHECK(!g.tipSeen(Game::Tip::HatchClutch));          // per LINE, not per hatch
+        CHECK(g.tipSeen(Tip::HatchDecrypt));
+        CHECK(!g.tipSeen(Tip::HatchClutch));          // per LINE, not per hatch
         const std::vector<ProseRow> rows = g.gameBriefRows();
         CHECK(rows.size() > 1 && std::strcmp(rows[0].label, "A NEW EGG") == 0);
 
@@ -79,7 +79,7 @@ void test_hatch_briefing_opens_once_per_line() {
         g.tick(kSaveAutosaveMs + kHeartbeatMs);              // autosave the tip set
     }
     Game g2{StartMode::FreshHatch, "paypup", &store};        // boots the saved egg
-    CHECK(g2.tipSeen(Game::Tip::HatchDecrypt));
+    CHECK(g2.tipSeen(Tip::HatchDecrypt));
     g2.resetToHatch();                                        // a second Ransomware egg
     if (g2.inLineSelect()) g2.onButton(press(Button::B));
     CHECK(g2.nav() == Game::Nav::Decryption);

@@ -1494,8 +1494,8 @@ void test_lockout_tells_the_truth_when_failing() {
 // on the first press after a long quiet (that press is spent on the summary), and only
 // then. A short quiet, or a long one in which nothing happened, opens nothing.
 void test_away_summary_reports_what_was_missed() {
-    const auto hasRow = [](const std::vector<Game::AwayRow>& rows, const char* label) {
-        for (const Game::AwayRow& r : rows)
+    const auto hasRow = [](const std::vector<AwayRow>& rows, const char* label) {
+        for (const AwayRow& r : rows)
             if (std::strcmp(r.label, label) == 0) return true;
         return false;
     };
@@ -1510,10 +1510,10 @@ void test_away_summary_reports_what_was_missed() {
     g.tick(t += kAwayDigestMs);                         // a long, quiet absence
     g.onButton(press(Button::A));
     CHECK(g.nav() == Game::Nav::AwayDigest);            // the press went to the summary
-    const std::vector<Game::AwayRow> rows = g.awayRows();
+    const std::vector<AwayRow> rows = g.awayRows();
     CHECK(hasRow(rows, "WENT HUNGRY") && hasRow(rows, "LOCKOUTS MISSED") &&
           hasRow(rows, "ERRORS"));
-    for (const Game::AwayRow& r : rows)
+    for (const AwayRow& r : rows)
         CHECK(textWidth(r.label) + textWidth(r.value) + 8 <= kActiveW - 2 * kMargin);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
@@ -1631,11 +1631,11 @@ void test_caches_listed_and_first_cache_card() {
     CHECK(g.inventory().count(cache->id) == 2);
 
     g.liveOperator().reveals.tipsSeen = {};
-    for (Game::Tip k : {Game::Tip::CareFed, Game::Tip::CareFrag, Game::Tip::CareHappy,
-                        Game::Tip::FirstError, Game::Tip::NearTheLine})
+    for (Tip k : {Tip::CareFed, Tip::CareFrag, Tip::CareHappy,
+                        Tip::FirstError, Tip::NearTheLine})
         g.markTipSeen(k);
     g.onButton(press(Button::A));
-    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Game::Tip::FirstCache);
+    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Tip::FirstCache);
     for (const ProseRow& r : g.tipCardRows()) CHECK(!r.body.atCap());
     CHECK(textWidth("CACHES - OPEN IN VAULT") <= kActiveW - 2 * kMargin);
 }

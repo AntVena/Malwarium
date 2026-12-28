@@ -223,7 +223,7 @@ inline bool reachGuardianFight(Game& g) {
         g.startShiboleet();
         if (g.nav() != Game::Nav::ShiboleetHail) return false;
         const bool affront =
-            g.shiboleetMeeting().welcome == Game::ShiboleetWelcome::Affront;
+            g.shiboleetMeeting().welcome == ShiboleetWelcome::Affront;
         g.onButton(press(Button::B));                 // the hail -> the band's screen
         if (affront) {
             g.onButton(press(Button::B));             // the verdict -> its fight

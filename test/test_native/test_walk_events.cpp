@@ -11,7 +11,7 @@
 // B, or riding out+dismissing an awakened-guardian fight) until the specific
 // sub-outcome `want` comes up, leaving the game AT Nav::Wifi with it unresolved,
 // so a test can then press B itself and assert the resolution.
-static void walkToWifiOutcome(Game& g, Game::WifiOutcome want) {
+static void walkToWifiOutcome(Game& g, WifiOutcome want) {
     for (int tries = 0; tries < 50 && g.nav() != Game::Nav::Wifi; ++tries) {
         walkToWifiEvent(g);
         if (g.nav() != Game::Nav::Wifi) return;   // search exhausted (shouldn't happen)
@@ -79,9 +79,9 @@ void test_wifi_networks_seen_counter() {
 // (Bits, same path as a loot cache) with no fight and no Fragmentation risk.
 void test_wifi_sleeping_guardian_grants_loot() {
     Game g{StartMode::Hatched};
-    walkToWifiOutcome(g, Game::WifiOutcome::SleepingGuardian);
+    walkToWifiOutcome(g, WifiOutcome::SleepingGuardian);
     CHECK(g.nav() == Game::Nav::Wifi);
-    CHECK(g.wifiEvent()->outcome == Game::WifiOutcome::SleepingGuardian);
+    CHECK(g.wifiEvent()->outcome == WifiOutcome::SleepingGuardian);
     const int bits0 = g.operatorRecord().bits;
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
@@ -91,7 +91,7 @@ void test_wifi_sleeping_guardian_grants_loot() {
 // Open cache -> the same straight reward-pool draw, no guardian at all.
 void test_wifi_open_cache_grants_loot() {
     Game g{StartMode::Hatched};
-    walkToWifiOutcome(g, Game::WifiOutcome::OpenCache);
+    walkToWifiOutcome(g, WifiOutcome::OpenCache);
     const int bits0 = g.operatorRecord().bits;
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
@@ -101,7 +101,7 @@ void test_wifi_open_cache_grants_loot() {
     Game rig{StartMode::Hatched};
     rig.liveOperator().bits = 1000000;
     rig.buyRigUpgrade(kRigRowDataMining);
-    walkToWifiOutcome(rig, Game::WifiOutcome::OpenCache);
+    walkToWifiOutcome(rig, WifiOutcome::OpenCache);
     const int before = rig.operatorRecord().bits;
     rig.onButton(press(Button::B));
     const int paid = rig.operatorRecord().bits - before;
@@ -128,10 +128,10 @@ static void makeHot(Game& g) {
 void test_wifi_awakened_guardian_enters_combat() {
     Game g{StartMode::Hatched};
     makeHot(g);
-    walkToWifiOutcome(g, Game::WifiOutcome::AwakenedGuardian);
+    walkToWifiOutcome(g, WifiOutcome::AwakenedGuardian);
     CHECK(g.airwaves().capture().broadcasting());          // still hot at the decision point
     CHECK(g.nav() == Game::Nav::Wifi);
-    CHECK(g.wifiEvent()->outcome == Game::WifiOutcome::AwakenedGuardian);
+    CHECK(g.wifiEvent()->outcome == WifiOutcome::AwakenedGuardian);
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Combat);
     CHECK(g.combat().stakes() == Combat::Stakes::Live);
@@ -176,7 +176,7 @@ void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
     uint32_t t = 0;
     for (int i = 0; i < 4000 && !met && g.exploreWalk().zone() == &kDarkWebCrawl; ++i) {
         if (g.nav() == Game::Nav::Wifi &&
-            g.wifiEvent()->outcome == Game::WifiOutcome::AwakenedGuardian) {
+            g.wifiEvent()->outcome == WifiOutcome::AwakenedGuardian) {
             g.onButton(press(Button::B));
             CHECK(g.nav() == Game::Nav::Combat);
             const char* name = g.combat().enemy().name;
@@ -214,7 +214,7 @@ void test_wifi_never_awakens_when_not_hot() {
         walkToWifiEvent(g);                          // robust: reaches a Wi-Fi screen
         if (g.nav() != Game::Nav::Wifi) break;       // search exhausted (shouldn't happen)
         CHECK(!g.airwaves().capture().broadcasting());     // still not hot
-        CHECK(g.wifiEvent()->outcome != Game::WifiOutcome::AwakenedGuardian);
+        CHECK(g.wifiEvent()->outcome != WifiOutcome::AwakenedGuardian);
         ++wifiEvents;
         g.onButton(press(Button::B));                // a peaceful outcome -> back to idle
         CHECK(g.nav() != Game::Nav::Combat);         // never a fight from a Wi-Fi event
@@ -226,7 +226,7 @@ void test_wifi_never_awakens_when_not_hot() {
 // bonus, spent one fight at a time regardless of outcome.
 void test_wifi_friendly_visit_grants_ally_buff() {
     Game g{StartMode::Hatched};
-    walkToWifiOutcome(g, Game::WifiOutcome::FriendlyVisit);
+    walkToWifiOutcome(g, WifiOutcome::FriendlyVisit);
     CHECK(g.exploreWalk().escortBattles == 0);
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
@@ -242,7 +242,7 @@ void test_wifi_friendly_visit_grants_ally_buff() {
 void test_escort_belongs_to_the_walk() {
     {
         Game g{StartMode::Hatched};
-        walkToWifiOutcome(g, Game::WifiOutcome::FriendlyVisit);
+        walkToWifiOutcome(g, WifiOutcome::FriendlyVisit);
         g.onButton(press(Button::B));
         CHECK(g.exploreWalk().active && g.exploreWalk().escortBattles == kAllyBuffBattles);
         Game plain{StartMode::Hatched};                     // the same pet with no escort
@@ -254,7 +254,7 @@ void test_escort_belongs_to_the_walk() {
         CHECK(g.exploreWalk().escortBattles == kAllyBuffBattles);
     }
     Game g{StartMode::Hatched};
-    walkToWifiOutcome(g, Game::WifiOutcome::FriendlyVisit);
+    walkToWifiOutcome(g, WifiOutcome::FriendlyVisit);
     g.onButton(press(Button::B));
     CHECK(g.exploreWalk().escortBattles == kAllyBuffBattles);
     stopExplore(g);
@@ -266,7 +266,7 @@ void test_escort_belongs_to_the_walk() {
 // hands back to the idle habitat so exploration keeps running. Zero presses.
 void test_wifi_auto_plays_out_after_hold() {
     Game g{StartMode::Hatched};
-    walkToWifiOutcome(g, Game::WifiOutcome::SleepingGuardian);
+    walkToWifiOutcome(g, WifiOutcome::SleepingGuardian);
     CHECK(g.nav() == Game::Nav::Wifi);
     const int bits0 = g.operatorRecord().bits;
     uint32_t t = g.lifetimeUptimeMs();                   // continue from the game's clock

@@ -213,8 +213,8 @@ namespace {
 void summonGuardian(Session& session) {
     Game& game = session.game;
     const bool silent = session.on("refused") || session.on("boon");
-    const auto want = session.on("refused") ? Game::ShiboleetWelcome::Affront
-                                          : Game::ShiboleetWelcome::Boon;
+    const auto want = session.on("refused") ? ShiboleetWelcome::Affront
+                                          : ShiboleetWelcome::Boon;
     for (int i = 0; i < kGuardianMaxTries && game.nav() != Game::Nav::Shiboleet; ++i) {
         game.startShiboleet();
         if (session.on("hail")) return;

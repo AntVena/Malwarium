@@ -36,7 +36,7 @@ void pickBell(Game& g, int times) {
 }
 
 // Put AUTO DIVE GEAR in the rig and turn it to `mode`.
-void gearService(Game& g, Game::ServiceMode mode) {
+void gearService(Game& g, ServiceMode mode) {
     g.liveOperator().bits = kRigAutoDiveGearCost;
     g.buyRigUpgrade(kRigRowAutoDiveGear);
     for (int i = 0; i < 3 && g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) != mode; ++i)
@@ -219,7 +219,7 @@ void test_a_crisis_over_repartition_starts_it_afresh() {
 void test_the_best_dive_gear_is_the_deepest_held() {
     Game g = diver();
     give(g, {"kernel_bell", "backdoor_bell"});
-    gearService(g, Game::ServiceMode::On);
+    gearService(g, ServiceMode::On);
     g.enterEndlessZone(kDeepWebZone);
     CHECK(g.exploreWalk().streak == 64);
     CHECK(g.inventory().count("kernel_bell") == 1 && g.inventory().count("backdoor_bell") == 2);
@@ -231,7 +231,7 @@ void test_a_checkpoint_bids_the_pets_own_record() {
         Game g = diver();
         g.livePet().bestDepth[kDeepWebZone] = record;
         give(g, {"zeroday_bell", "kernel_bell"});
-        gearService(g, Game::ServiceMode::On);
+        gearService(g, ServiceMode::On);
         g.enterEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().streak == std::max(record, 64));
         CHECK(g.inventory().count("zeroday_bell") == (record > 64 ? 1 : 2));
@@ -259,7 +259,7 @@ void test_no_dive_gear_means_none() {
     Game g = diver();
     give(g, {"kernel_bell"});
     g.liveOperator().gear[kDeepWebZone].start = {GearPickKind::Best, nullptr};
-    gearService(g, Game::ServiceMode::Off);
+    gearService(g, ServiceMode::Off);
     g.enterEndlessZone(kDeepWebZone);
     CHECK(g.exploreWalk().inDive() && g.exploreWalk().streak == 0);
     CHECK(g.inventory().count("kernel_bell") == 2);
@@ -268,7 +268,7 @@ void test_no_dive_gear_means_none() {
 void test_a_sealed_dive_spends_no_gear() {
     Game g{StartMode::Hatched, "bruinforce"};
     give(g, {"kernel_bell"});
-    gearService(g, Game::ServiceMode::On);
+    gearService(g, ServiceMode::On);
     g.enterEndlessZone(kDeepWebZone);
     CHECK(!g.exploreWalk().active && g.inventory().count("kernel_bell") == 2);
 }

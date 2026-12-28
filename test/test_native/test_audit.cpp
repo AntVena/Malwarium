@@ -976,15 +976,15 @@ void test_audit_capture_toggle_persists() {
 void test_audit_mode_enforces_scan_dependency() {
     MemSaveStore store;
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.auditMode() == Game::AuditMode::Off);
+    CHECK(g.auditMode() == AuditMode::Off);
     CHECK(!g.settingsRecord().netScan);
     CHECK(!g.captureEnabled());
 
     // ScanCapture arms both; Scan keeps scan but disarms capture.
-    g.setAuditMode(Game::AuditMode::ScanCapture);
-    CHECK(g.auditMode() == Game::AuditMode::ScanCapture);
+    g.setAuditMode(AuditMode::ScanCapture);
+    CHECK(g.auditMode() == AuditMode::ScanCapture);
     CHECK(g.settingsRecord().netScan && g.captureEnabled());
-    g.setAuditMode(Game::AuditMode::Scan);
+    g.setAuditMode(AuditMode::Scan);
     CHECK(g.settingsRecord().netScan && !g.captureEnabled());
 
     // Straight from the top of the dial to the bottom takes both off at once.
@@ -1051,7 +1051,7 @@ void test_audit_legacy_capture_without_scan_normalizes_on_load() {
     Game g(StartMode::Hatched, "paypup", &store);
     CHECK(g.settingsRecord().netScan);               // pulled up to match capture
     CHECK(g.captureEnabled());
-    CHECK(g.auditMode() == Game::AuditMode::ScanCapture);
+    CHECK(g.auditMode() == AuditMode::ScanCapture);
 }
 
 // RF half: pure EAPOL classifier + handshake tracker -------------

@@ -199,7 +199,7 @@ void test_an_escort_fights_beside_the_pet() {
     leaveEvent(g);
     for (int i = 0; i < 50 && g.exploreWalk().escortBattles == 0; ++i) {
         stepTo(g, Game::Nav::Wifi, [] {});
-        const bool friendly = g.wifiEvent()->outcome == Game::WifiOutcome::FriendlyVisit;
+        const bool friendly = g.wifiEvent()->outcome == WifiOutcome::FriendlyVisit;
         tapB(g);
         CHECK(g.wifiEvent() == nullptr);
         if (friendly) CHECK(std::strncmp(g.exploreWalk().flavor, "ALLY BUFF X", 11) == 0);

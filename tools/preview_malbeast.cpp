@@ -60,8 +60,8 @@ static bool writePpm(const Framebuffer& fb, const char* path) {
 static int record(Game& game, const char* dir, int beats);
 
 static void skipHatchTips(Game& game) {
-    for (Game::Tip t : {Game::Tip::HatchDecrypt, Game::Tip::HatchClutch,
-                        Game::Tip::HatchIsolation, Game::Tip::HatchChroma})
+    for (Tip t : {Tip::HatchDecrypt, Tip::HatchClutch,
+                        Tip::HatchIsolation, Tip::HatchChroma})
         game.markTipSeen(t);
 }
 

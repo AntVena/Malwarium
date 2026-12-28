@@ -631,6 +631,7 @@ int g_failures = 0;
     RUN(test_strike_count_advances_over_a_real_fight) \
     RUN(test_fight_status_glyphs_animate_by_sheet) \
     RUN(test_cued_gestures_wait_for_the_habitat) \
+    RUN(test_a_gesture_finds_room_beside_the_pet) \
     RUN(test_camo_ramp_is_a_value_scale)          \
     RUN(test_camo_rich_palette_is_mostly_the_real_thing) \
     RUN(test_camo_level_holds_and_releases)       \
@@ -641,6 +642,7 @@ int g_failures = 0;
     RUN(test_borrowed_line_is_worn_against_a_rival_that_has_nothing_to_do_with_it) \
     RUN(test_camo_copies_the_rival_before_the_line) \
     RUN(test_camo_ramp_keeps_a_colour_whose_rung_is_taken) \
+    RUN(test_camo_ramp_holds_as_many_real_colours_as_fit) \
     RUN(test_camo_same_creature_across_casts_is_not_a_change) \
     RUN(test_idle_camo_drifts_rarely_and_whole) \
     RUN(test_idle_camo_reaches_for_another_family) \

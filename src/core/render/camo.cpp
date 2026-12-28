@@ -11,24 +11,16 @@ namespace mal {
 
 namespace {
 
-// How far ahead of the dissolve front the burn edge reaches, in hash units. Wide enough
-// to be seen at ~4fps: a one-step edge on a 4-frame sweep would land on at most one
-// drawn frame and might land on none.
+// How far ahead of the dissolve front the burn edge reaches, in hash units: wide enough to land on
+// several frames of a sweep at ~4fps.
 constexpr uint8_t kEdgeSpan = 26;
 
-// How far the ENDS of a derived ramp (camoRampFromTone) are pulled off the colour it was
-// built from: three quarters of the way down toward black and up toward white. That is
-// a ramp with real shading in it and still recognisably the colour that was asked for;
-// pulled the whole way, every skin would end at the same two tones and the ramps would
-// only differ in the middle.
+// How far the ENDS of a derived ramp are pulled off its colour, toward black and toward white.
+// Pulled the whole way, every skin would end at the same two tones.
 constexpr int kCamoToneEndPct = 75;
 
-// The ends themselves, derived from the colour rather than from two palette tokens. An
-// anchored ladder (PAPER at the bottom, INK at the top) reads well for a UI colour, but
-// it INVERTS for any tone outside that band: a near-white sprite ink pulled "up" toward
-// INK comes out darker than it started, and the ramp stops being a value scale, which is
-// the one property everything downstream depends on. Scaling the colour's own channels
-// cannot do that whatever it is handed.
+// Scaled off the colour's own channels, so a ramp cannot come out INVERTED whatever it is built
+// from: anchored to PAPER and INK, a near-white pulled "up" would come out darker.
 Rgb565 shadeDown(Rgb565 c, int pct) {
     return rgb565(static_cast<uint8_t>(r8(c) * (100 - pct) / 100),
                   static_cast<uint8_t>(g8(c) * (100 - pct) / 100),
@@ -40,9 +32,8 @@ Rgb565 liftUp(Rgb565 c, int pct) {
                   static_cast<uint8_t>(b8(c) + (255 - b8(c)) * pct / 100));
 }
 
-// A colour's place in a ramp, by luminance. This is the whole trick: the worn palette
-// is indexed by the value of the pixel being replaced, so a lit crown stays lit and a
-// core shadow stays a shadow. Nothing here knows which creature is being painted.
+// A colour's place in a ramp, by luminance: the worn palette is indexed by the value of the pixel
+// it replaces, so a lit crown stays lit and a core shadow stays a shadow, whoever is being painted.
 Rgb565 wornTone(Rgb565 src, const CamoRamp& ramp) {
     int i = static_cast<int>(luminance(src) * ramp.count);
     if (i < 0) i = 0;
@@ -50,10 +41,8 @@ Rgb565 wornTone(Rgb565 src, const CamoRamp& ramp) {
     return ramp.tone[i];
 }
 
-// The colours one frame uses, and how often. A fixed table: no allocation, and a sprite that
-// overflows it is one whose rarest tones we can afford to miss. Kept deliberately larger than
-// kCamoRampMax so the ranking chooses from a real distribution rather than from whatever
-// happened to appear first.
+// The colours one frame uses, and how often. Larger than kCamoRampMax, so the ranking picks from a
+// real distribution; one that overflows it only misses its rarest.
 struct ToneTally {
     static constexpr int kSeen = 32;
     Rgb565 tone[kSeen] = {};
@@ -94,14 +83,9 @@ int nearestFreeRung(const bool (&claimed)[kCamoRampMax], int rung) {
     return -1;
 }
 
-// The real colours, most-used first, each landing on the rung its own luminance belongs to.
-// Where that rung is already taken the colour moves to the nearest free one rather than
-// being dropped: a rung holding a derived tone is a rung wearing a colour the other creature
-// does not have, so filling it with a real one (even a rung off its own value) carries more
-// of that creature than inventing a shade does. A palette with several tones packed into one
-// value band is exactly where this pays, and it is common: two-tone creatures put both hues
-// at the same lightness on purpose. Every rung still unclaimed at the end keeps the derived
-// tone underneath.
+// The real colours, most-used first, each on the rung its own luminance belongs to, or the nearest
+// free one: a real tone off its own rung carries more of the creature than an invented shade does.
+// Two-tone creatures put both hues at the same lightness on purpose.
 void placeRealTones(ToneTally& tones, CamoRamp& ramp) {
     bool claimed[kCamoRampMax] = {false};
     for (int pick = tones.mostUsed(); pick >= 0; pick = tones.mostUsed()) {
@@ -116,8 +100,6 @@ void placeRealTones(ToneTally& tones, CamoRamp& ramp) {
 }
 
 // A VALUE SCALE above all else, which a colour moved off its own rung can put out of order.
-// Sorting is nearly a no-op, and it is what guarantees the one property the remap depends on:
-// a lit crown can never be repainted with a core shadow.
 void sortByLuminance(CamoRamp& ramp) {
     for (int i = 0; i < ramp.count; ++i)
         for (int j = i + 1; j < ramp.count; ++j)
@@ -129,18 +111,15 @@ void sortByLuminance(CamoRamp& ramp) {
 
 CamoRamp camoRampFrom(const SpriteData& s, int frame, int row) {
     if (!spriteHasCell(s, frame, row)) return {};
-    // A 1-bit mask has exactly one colour by construction, so there is nothing to rank:
-    // its ink is both the main colour and the whole palette, and the ladder derived from
-    // it is what turns a pet camouflaged as a Worm GREYSCALE rather than flat white.
+    // A 1-bit mask's ink is its whole palette: a pet camouflaged as a Worm goes GREYSCALE rather
+    // than flat white.
     if (spriteIsMask(s)) return camoRampFromTone(s.ink, kCamoRampMax);
 
     ToneTally tones = tallyTones(s, frame, row);
     if (tones.used == 0) return {};
 
-    // THE BASELINE. The most-used tone is what the creature reads AS, and a ladder
-    // derived from it fills every rung before a single real colour is placed, so the
-    // ramp is complete whatever the sprite turns out to have, and the pet is never left
-    // half-painted or flattened.
+    // The most-used tone is what the creature reads AS. A ladder off it fills every rung before a
+    // real colour is placed, so no pet is left half-painted.
     CamoRamp out = camoRampFromTone(tones.tone[tones.mostUsed()], kCamoRampMax);
     placeRealTones(tones, out);
     sortByLuminance(out);
@@ -152,18 +131,14 @@ CamoRamp camoRampFromTone(Rgb565 base, int steps) {
     if (steps < 2) steps = 2;
     if (steps > kCamoRampMax) steps = kCamoRampMax;
     out.count = steps;
-    // `base` sits in the MIDDLE of its own ramp rather than at one end, so the colour
-    // the caller named is the one the eye reads as the skin: a ladder that only ever
-    // darkened it would wear as a different, muddier colour than the swatch beside it.
-    // Below it the tones sink into shadow and above they lift toward the light, both
-    // derived from the colour itself (shadeDown / liftUp) so the scale can never invert.
+    // `base` sits in the MIDDLE of its own ramp, so the colour the caller named is the one the eye
+    // reads as the skin.
     const Rgb565 floorTone = shadeDown(base, kCamoToneEndPct);
     const Rgb565 ceilTone = liftUp(base, kCamoToneEndPct);
     const int mid = (steps - 1) / 2;
     for (int i = 0; i < steps; ++i) {
         if (i == mid) { out.tone[i] = base; continue; }
         if (i < mid) {
-            // 0 is the deepest shadow; the step just under `base` barely moves it.
             out.tone[i] = blend(floorTone, base, static_cast<uint8_t>(255 * i / mid));
         } else {
             const int span = steps - 1 - mid;
@@ -180,10 +155,8 @@ void drawSpriteCamo(Framebuffer& fb, const PlacedSprite& at, const CamoWear& wea
     const CamoRamp& ramp = wear.ramp;
     const uint8_t level = wear.level;
     const CamoRamp* const from = wear.from && !wear.from->empty() ? wear.from : nullptr;
-    // Not camouflaged at all is the ordinary draw: still carrying the caller's flash,
-    // which is its own cue and nothing to do with this one. With a palette to fall back
-    // TO, the same case is that palette fully worn, which is where a dissolve between
-    // two skins starts and finishes.
+    // Not camouflaged is the ordinary draw, flash and all, or the palette it is dissolving from,
+    // fully worn.
     if (ramp.empty() || level == 0) {
         if (from)
             drawSpriteCamo(fb, at, {*from, 255}, flash);
@@ -198,21 +171,16 @@ void drawSpriteCamo(Framebuffer& fb, const PlacedSprite& at, const CamoWear& wea
         for (int ox = 0; ox < dw; ++ox) {
             const int px = at.srcX(ox);
             const Rgb565 own = spriteColorAt(at.s, px, py);
-            // Hashed on the SOURCE pixel, not the destination one, so the grain is a
-            // property of the sprite and does not crawl when the scale changes, and,
-            // for the same reason, turns with the creature rather than staying put
-            // underneath it when the draw is mirrored.
+            // Hashed on the SOURCE pixel, so the grain belongs to the sprite: it does not crawl
+            // with the scale, and it turns with a mirrored draw.
             const uint8_t h = dissolveHash(px, py) & 0xFF;
             Rgb565 c = from ? wornTone(own, *from) : own;
-            // Inclusive, so a settled 255 leaves nothing behind: the front has to be
-            // able to pass the last hash value, or full camouflage keeps a speckle of
-            // burn edge forever and the creature never actually settles.
+            // Inclusive, so a settled 255 leaves no speckle of burn edge behind.
             if (h <= level)
                 c = wornTone(own, ramp);
             else if (h < static_cast<int>(level) + kEdgeSpan)
                 c = burn;
-            // The flash lands on whatever colour the pixel ended up, so a hit taken in
-            // borrowed colours flashes the camouflaged creature instead of undressing it.
+            // On whatever colour the pixel ended up, so a hit does not undress the pet.
             if (flash.amt > 0) c = blend(c, flash.color, flash.amt);
             fb.blendPixel(at.x + ox, at.y + oy, c, spriteAlphaAt(at.s, px, py));
         }

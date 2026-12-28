@@ -1373,7 +1373,7 @@ void test_arch_sell_reimages_an_active_twin_back_to_its_script() {
     CHECK(std::strcmp(g.petRecord().moves.equipped(0), "payload_drop") == 0);
     CHECK(g.petRecord().level == lvl);
     CHECK(g.petRecord().moves.equipped(MoveLoadout::slotsForStage(Stage::Script)) == nullptr);
-    CHECK(g.slotKind(MoveLoadout::slotsForStage(Stage::Script)) == Game::SlotKind::Unset);
+    CHECK(g.slotKind(MoveLoadout::slotsForStage(Stage::Script)) == SlotKind::Unset);
     CHECK(g.hasNextEvolution());
     CHECK(g.rackCount() == 0 && g.operatorRecord().arch.records.size() == 1);
     CHECK(g.nav() == Game::Nav::Idle);
@@ -1957,7 +1957,7 @@ void test_a_lasting_change_owes_a_save() {
         enterSubmenuId(g, SubmenuId::Expl);
         explPickCategory(g, ExplCat::Arena);
     };
-    const auto wifiOutcome = [](Game::WifiOutcome want) {
+    const auto wifiOutcome = [](WifiOutcome want) {
         return [want](Game& g) {
             for (int i = 0; i < 50; ++i) {
                 walkToWifiEvent(g);
@@ -2024,8 +2024,8 @@ void test_a_lasting_change_owes_a_save() {
         {"a bracket dismissed",
          [&](Game& g) { arenaRow(g); tap(g); g.eliminateFromTourney(); },
          press(Button::B)},
-        {"a guardian's loot", wifiOutcome(Game::WifiOutcome::OpenCache), press(Button::B)},
-        {"an ally", wifiOutcome(Game::WifiOutcome::FriendlyVisit), press(Button::B)},
+        {"a guardian's loot", wifiOutcome(WifiOutcome::OpenCache), press(Button::B)},
+        {"an ally", wifiOutcome(WifiOutcome::FriendlyVisit), press(Button::B)},
         {"a shop's sale",
          [](Game& g) {
              g.liveOperator().bits = 99999;

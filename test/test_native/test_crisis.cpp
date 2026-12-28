@@ -8,7 +8,7 @@
 
 using namespace mal;
 using Nav = Game::Nav;
-using Tip = Game::Tip;
+using Tip = Tip;
 
 namespace {
 

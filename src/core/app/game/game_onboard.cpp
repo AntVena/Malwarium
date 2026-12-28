@@ -147,15 +147,15 @@ bool Game::openCareTipIfDue() {
 
 namespace {
 // The replayable cards, in the order a raise tends to meet them.
-constexpr Game::Tip kReplayable[] = {
-    Game::Tip::CareFrag, Game::Tip::CareFed, Game::Tip::CareHappy, Game::Tip::FirstWalk,
-    Game::Tip::FirstCache, Game::Tip::FirstError, Game::Tip::NearTheLine,
+constexpr Tip kReplayable[] = {
+    Tip::CareFrag, Tip::CareFed, Tip::CareHappy, Tip::FirstWalk,
+    Tip::FirstCache, Tip::FirstError, Tip::NearTheLine,
 };
 }  // namespace
 
 const char* Game::tipTitle(Tip t) { return TipCardScreen::title(t); }
 
-std::vector<Game::Tip> Game::replayableTips() const {
+std::vector<Tip> Game::replayableTips() const {
     std::vector<Tip> out;
     for (Tip t : kReplayable)
         if (tipSeen(t)) out.push_back(t);

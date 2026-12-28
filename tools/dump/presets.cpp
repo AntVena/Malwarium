@@ -179,8 +179,8 @@ void dressDevice(Session& session) {
     // The one-time hatch briefing (game_onboard.cpp) would otherwise stand in front of
     // every hatch-game scene; "intro" keeps it, to draw the briefing itself.
     if (!session.on("intro"))
-        for (Game::Tip t : {Game::Tip::HatchDecrypt, Game::Tip::HatchClutch,
-                            Game::Tip::HatchIsolation, Game::Tip::HatchChroma})
+        for (Tip t : {Tip::HatchDecrypt, Tip::HatchClutch,
+                            Tip::HatchIsolation, Tip::HatchChroma})
             game.markTipSeen(t);
     setVitals(session);
     if (session.on("homeflag")) raiseHomeFlag(game);

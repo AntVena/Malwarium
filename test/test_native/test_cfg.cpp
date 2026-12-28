@@ -540,9 +540,9 @@ void test_cfg_tips_replay() {
     Game g{StartMode::Hatched};                        // the seam counts them all as seen
     enterCfgTarget(g, CfgScreen::Tips);
     CHECK(g.nav() == Game::Nav::Detail && g.cfgScreen() == CfgScreen::Tips);
-    const std::vector<Game::Tip> tips = g.replayableTips();
+    const std::vector<Tip> tips = g.replayableTips();
     CHECK(tips.size() == 7);
-    for (Game::Tip t : tips) CHECK(textWidth(Game::tipTitle(t)) <= kActiveW - 30);
+    for (Tip t : tips) CHECK(textWidth(Game::tipTitle(t)) <= kActiveW - 30);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
@@ -559,7 +559,7 @@ void test_cfg_tips_replay() {
     Game fresh{StartMode::Hatched};
     fresh.liveOperator().reveals.tipsSeen = {};
     CHECK(fresh.replayableTips().empty());
-    fresh.markTipSeen(Game::Tip::FirstWalk);
+    fresh.markTipSeen(Tip::FirstWalk);
     CHECK(fresh.replayableTips().size() == 1);
 }
 

@@ -225,9 +225,9 @@ void test_idle_menu_nudge_until_first_summon() {
         Game told;                                     // the same first boot, already told
         pickFirstEggLine(g);
         pickFirstEggLine(told);
-        told.markTipSeen(Game::Tip::MenuOpened);
+        told.markTipSeen(Tip::MenuOpened);
         CHECK(g.nav() == Game::Nav::Idle);
-        CHECK(!g.tipSeen(Game::Tip::MenuOpened));
+        CHECK(!g.tipSeen(Tip::MenuOpened));
         Framebuffer a(kActiveW, kActiveH), b(kActiveW, kActiveH);
         g.render(a);
         told.render(b);
@@ -237,21 +237,21 @@ void test_idle_menu_nudge_until_first_summon() {
 
         g.onButton(press(Button::A));                  // summon the carousel
         CHECK(g.nav() == Game::Nav::Cursor);
-        CHECK(g.tipSeen(Game::Tip::MenuOpened));
+        CHECK(g.tipSeen(Tip::MenuOpened));
         g.tick(kSaveAutosaveMs + kHeartbeatMs);        // autosave the tip set
     }
     Game again{StartMode::FreshHatch, "paypup", &store};
-    CHECK(again.tipSeen(Game::Tip::MenuOpened));       // a reboot does not re-teach it
+    CHECK(again.tipSeen(Tip::MenuOpened));       // a reboot does not re-teach it
 
     Game seam{StartMode::Hatched};                     // a raised pet has found the menu
-    CHECK(seam.tipSeen(Game::Tip::MenuOpened));
+    CHECK(seam.tipSeen(Tip::MenuOpened));
 
     MemSaveStore old;                                  // a save with no tip set at all
     old.save(serializeSave(SaveData{}));
     Game upgraded{StartMode::FreshHatch, "paypup", &old};
-    CHECK(upgraded.tipSeen(Game::Tip::MenuOpened));
-    CHECK(upgraded.tipSeen(Game::Tip::HatchDecrypt));  // every device's first egg
-    CHECK(!upgraded.tipSeen(Game::Tip::HatchClutch));  // ...but not a line it never laid
+    CHECK(upgraded.tipSeen(Tip::MenuOpened));
+    CHECK(upgraded.tipSeen(Tip::HatchDecrypt));  // every device's first egg
+    CHECK(!upgraded.tipSeen(Tip::HatchClutch));  // ...but not a line it never laid
 }
 
 // The first time the player reaches for the menu while a need's "!" is up, a card says
@@ -276,8 +276,8 @@ void test_care_cards_show_once_each() {
 
     g.onButton(press(Button::A));
     CHECK(g.nav() == Game::Nav::TipCard);
-    CHECK(g.tipCardScreen().tip() == Game::Tip::CareFrag);
-    CHECK(g.tipSeen(Game::Tip::CareFrag));
+    CHECK(g.tipCardScreen().tip() == Tip::CareFrag);
+    CHECK(g.tipSeen(Tip::CareFrag));
     std::vector<ProseRow> rows = g.tipCardRows();
     CHECK(hasRow(rows, "GLITCHY") && hasRow(rows, "THE ! MARK"));
     for (const ProseRow& r : rows) CHECK(!r.body.atCap());   // no sentence cut short
@@ -292,7 +292,7 @@ void test_care_cards_show_once_each() {
     toIdle(g, t);
     g.model().setHappiness(kHappyCautionMin - 1);
     g.onButton(press(Button::A));
-    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Game::Tip::CareHappy);
+    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Tip::CareHappy);
     CHECK(!hasRow(g.tipCardRows(), "THE ! MARK"));     // the "!" was explained already
     g.onButton(press(Button::C));                      // C skips straight to the menu
     CHECK(g.nav() == Game::Nav::Cursor);
@@ -300,7 +300,7 @@ void test_care_cards_show_once_each() {
     toIdle(g, t);
     g.model().setHunger(kHungerCautionMax);
     g.onButton(press(Button::A));
-    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Game::Tip::CareFed);
+    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Tip::CareFed);
     for (const ProseRow& r : g.tipCardRows()) CHECK(!r.body.atCap());
 
     Game seam{StartMode::Hatched};                     // a raised pet's operator: no cards
@@ -322,13 +322,13 @@ void test_error_warnings_before_failing() {
     uint32_t t = 0;
     Game g{StartMode::Hatched};
     g.liveOperator().reveals.tipsSeen = {};
-    for (Game::Tip k : {Game::Tip::CareFed, Game::Tip::CareFrag, Game::Tip::CareHappy})
+    for (Tip k : {Tip::CareFed, Tip::CareFrag, Tip::CareHappy})
         g.markTipSeen(k);
     g.model().setFragmentation(10);
 
     g.model().setCareMistakes(1);
     g.onButton(press(Button::A));
-    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Game::Tip::FirstError);
+    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Tip::FirstError);
     for (const ProseRow& r : g.tipCardRows()) CHECK(!r.body.atCap());
     g.onButton(press(Button::C));
     g.tick(t += kAutoDefocusMs + 1);
@@ -342,7 +342,7 @@ void test_error_warnings_before_failing() {
     g.careAttention(att, urg);
     CHECK((urg & bitOf(SubmenuId::Stat)) != 0);        // one short: STAT, urgent
     g.onButton(press(Button::A));
-    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Game::Tip::NearTheLine);
+    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Tip::NearTheLine);
     for (const ProseRow& r : g.tipCardRows()) CHECK(!r.body.atCap());
     g.onButton(press(Button::C));
     g.tick(t += kAutoDefocusMs + 1);
@@ -362,19 +362,19 @@ void test_error_warnings_before_failing() {
     // A pet seeded straight to 4 errors gets the one card that covers both.
     Game h{StartMode::Hatched};
     h.liveOperator().reveals.tipsSeen = {};
-    for (Game::Tip k : {Game::Tip::CareFed, Game::Tip::CareFrag, Game::Tip::CareHappy})
+    for (Tip k : {Tip::CareFed, Tip::CareFrag, Tip::CareHappy})
         h.markTipSeen(k);
     h.model().setFragmentation(10);
     h.model().setCareMistakes(kCareDying - 1);
     h.onButton(press(Button::A));
-    CHECK(h.tipCardScreen().tip() == Game::Tip::NearTheLine);
-    CHECK(h.tipSeen(Game::Tip::FirstError));    CHECK(h.tipCardRows().size() == 2 &&
+    CHECK(h.tipCardScreen().tip() == Tip::NearTheLine);
+    CHECK(h.tipSeen(Tip::FirstError));    CHECK(h.tipCardRows().size() == 2 &&
           std::strcmp(h.tipCardRows()[1].label, "BLOCK THE NEXT ONE") == 0);
 
     // The card's advice follows the shield: armed, it says so rather than asking for it.
     Game armed{StartMode::Hatched};
     armed.liveOperator().reveals.tipsSeen = {};
-    for (Game::Tip k : {Game::Tip::CareFed, Game::Tip::CareFrag, Game::Tip::CareHappy})
+    for (Tip k : {Tip::CareFed, Tip::CareFrag, Tip::CareHappy})
         armed.markTipSeen(k);
     armed.model().setFragmentation(10);
     useItem(armed, "restore_point");
@@ -386,7 +386,7 @@ void test_error_warnings_before_failing() {
     CHECK(armed.nav() == Game::Nav::Idle);
     armed.model().setCareMistakes(kCareDying - 1);
     armed.onButton(press(Button::A));
-    CHECK(armed.tipCardScreen().tip() == Game::Tip::NearTheLine);
+    CHECK(armed.tipCardScreen().tip() == Tip::NearTheLine);
     CHECK(armed.tipCardRows().size() == 2 &&
           std::strcmp(armed.tipCardRows()[1].label, "YOUR SHIELD IS UP") == 0);
     for (const ProseRow& r : armed.tipCardRows()) CHECK(!r.body.atCap());
@@ -397,15 +397,15 @@ void test_error_warnings_before_failing() {
 void test_first_walk_card() {
     Game g{StartMode::Hatched};
     g.liveOperator().reveals.tipsSeen = {};
-    g.markTipSeen(Game::Tip::CareFrag);                // keep the menu summon card-free
-    g.markTipSeen(Game::Tip::CareFed);
-    g.markTipSeen(Game::Tip::CareHappy);
+    g.markTipSeen(Tip::CareFrag);                // keep the menu summon card-free
+    g.markTipSeen(Tip::CareFed);
+    g.markTipSeen(Tip::CareHappy);
     enterSubmenuId(g, SubmenuId::Expl);
     g.onButton(press(Button::B));                      // STORY -> the area list
     g.onButton(press(Button::B));                      // drill into the area
     g.onButton(press(Button::B));                      // arm its first sub-area
     CHECK(g.exploreWalk().active);
-    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Game::Tip::FirstWalk);
+    CHECK(g.nav() == Game::Nav::TipCard && g.tipCardScreen().tip() == Tip::FirstWalk);
     const std::vector<ProseRow> rows = g.tipCardRows();
     CHECK(rows.size() >= 3);
     for (const ProseRow& r : rows) CHECK(!r.body.atCap());
@@ -415,7 +415,7 @@ void test_first_walk_card() {
     for (int i = 0; i < 8 && g.nav() == Game::Nav::TipCard; ++i)
         g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);                 // ...and the walk is home's again
-    CHECK(g.tipSeen(Game::Tip::FirstWalk));
+    CHECK(g.tipSeen(Tip::FirstWalk));
 }
 
 void test_carousel_marks_what_the_pet_needs() {

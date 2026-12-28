@@ -76,7 +76,7 @@ void seedRadio(Session& session) {
         game.setRadioOwner(RadioOwner::Ap);
         return;
     }
-    game.setAuditMode(Game::AuditMode::ScanCapture);
+    game.setAuditMode(AuditMode::ScanCapture);
     game.setLinkMode(LinkMode::On);
     provisionUpdates(game);
     game.requestUpdateCheck();          // the job that takes the radio

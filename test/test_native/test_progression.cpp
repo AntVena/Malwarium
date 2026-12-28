@@ -1299,9 +1299,9 @@ void test_move_pool_per_slot_fallback() {
 // balance tweak can't break it.)
 void test_move_slot_type_lock() {
     Game g{StartMode::Hatched, "malbear"};
-    CHECK(g.slotKind(0) == Game::SlotKind::Attack);
-    CHECK(g.slotKind(1) == Game::SlotKind::Attack);
-    CHECK(g.slotKind(2) == Game::SlotKind::Defend);
+    CHECK(g.slotKind(0) == SlotKind::Attack);
+    CHECK(g.slotKind(1) == SlotKind::Attack);
+    CHECK(g.slotKind(2) == SlotKind::Defend);
     CHECK(g.slotRequiredKind(0) == MoveDef::Kind::Attack);
     CHECK(g.slotRequiredKind(2) == MoveDef::Kind::Defend);
 
@@ -1338,13 +1338,13 @@ void test_move_slot_type_lock() {
     CHECK(std::strcmp(g.petRecord().moves.equipped(2), "aes_lockbox") == 0);
 }
 
-// A creature's declared seed for one slot, as Game::SlotKind: what
+// A creature's declared seed for one slot, as SlotKind: what
 // Pet::settleSlots is expected to copy onto the pet when that slot unlocks.
-static Game::SlotKind seedKind(const ContentRegistry& r, const char* id, int slot) {
+static SlotKind seedKind(const ContentRegistry& r, const char* id, int slot) {
     const CreatureDef* c = r.creature(id);
     CHECK(c != nullptr);
-    return c->slotKinds[slot] == MoveDef::Kind::Attack ? Game::SlotKind::Attack
-                                                        : Game::SlotKind::Defend;
+    return c->slotKinds[slot] == MoveDef::Kind::Attack ? SlotKind::Attack
+                                                        : SlotKind::Defend;
 }
 
 // Stamping: a slot's kind is fixed the instant it first unlocks, from
@@ -1363,16 +1363,16 @@ void test_move_slot_stamping_locks_at_unlock() {
     // Good branch: raise through the linear chain, capturing slot kinds at each
     // stage, and confirm slots 0-2 never change once stamped.
     { Game g{StartMode::Hatched, "cryptoshell"};       // Boot: only slot 0 unlocked
-      const Game::SlotKind boot0 = g.slotKind(0);
+      const SlotKind boot0 = g.slotKind(0);
       CHECK(boot0 == seedKind(r, "cryptoshell", 0));   // cryptoshell's own seed
-      CHECK(g.slotKind(1) == Game::SlotKind::Unset);   // not yet unlocked
+      CHECK(g.slotKind(1) == SlotKind::Unset);   // not yet unlocked
 
       g.forceEvolution();                       // -> paypup (Process, 2 slots)
       uint32_t t = 0; advanceToReveal(g, t);
       g.onButton(press(Button::B));
       CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
       CHECK(g.slotKind(0) == boot0);                   // untouched by the evolve
-      const Game::SlotKind slot1 = g.slotKind(1);
+      const SlotKind slot1 = g.slotKind(1);
       CHECK(slot1 == seedKind(r, "paypup", 1));         // paypup's seed, freshly stamped
 
       g.forceEvolution();                       // -> barkmail (Script, 3 slots)
@@ -1380,7 +1380,7 @@ void test_move_slot_stamping_locks_at_unlock() {
       g.onButton(press(Button::B));
       CHECK(g.pet() && std::strcmp(g.pet()->id, "barkmail") == 0);
       CHECK(g.slotKind(0) == boot0);                   // still untouched
-      const Game::SlotKind slot2 = g.slotKind(2);
+      const SlotKind slot2 = g.slotKind(2);
       CHECK(slot2 == seedKind(r, "barkmail", 2));       // barkmail's seed, freshly stamped
 
       g.model().setCareMistakes(0);                     // 0-2 -> Good branch
@@ -1402,7 +1402,7 @@ void test_move_slot_stamping_locks_at_unlock() {
     { Game g{StartMode::Hatched, "malbear"};
       g.model().setCareMistakes(kCareGoodMax + 1);      // 3-4 -> Bad branch
       CHECK(g.model().careBranch() == CareBranch::Bad);
-      const Game::SlotKind slot2 = g.slotKind(2);
+      const SlotKind slot2 = g.slotKind(2);
       CHECK(slot2 == seedKind(r, "malbear", 2));        // stamped on install
       g.forceEvolution();
       uint32_t t = 0; advanceToReveal(g, t);
@@ -1431,14 +1431,14 @@ void test_save_v24_slot_kinds_roundtrip() {
     MemSaveStore rtStore;
     {
         Game rt(StartMode::Hatched, "malbear", &rtStore);
-        CHECK(rt.slotKind(2) == Game::SlotKind::Defend);
+        CHECK(rt.slotKind(2) == SlotKind::Defend);
         rt.tick(kSaveAutosaveMs + kHeartbeatMs);            // autosave
     }
     Game rt2(StartMode::Hatched, "paypup", &rtStore);       // hatchedCreature ignored: store wins
     CHECK(rt2.pet() && std::strcmp(rt2.pet()->id, "malbear") == 0);
-    CHECK(rt2.slotKind(0) == Game::SlotKind::Attack);
-    CHECK(rt2.slotKind(1) == Game::SlotKind::Attack);
-    CHECK(rt2.slotKind(2) == Game::SlotKind::Defend);
+    CHECK(rt2.slotKind(0) == SlotKind::Attack);
+    CHECK(rt2.slotKind(1) == SlotKind::Attack);
+    CHECK(rt2.slotKind(2) == SlotKind::Defend);
 }
 
 // The A+C override is live in combat (the one pet-side place): the chord opens the
