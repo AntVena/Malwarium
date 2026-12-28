@@ -26,7 +26,7 @@ void Game::endEveryRun() {
 void Game::startHatch() {
     endEveryRun();
     // With one line there is nothing to choose, so its egg is laid at once.
-    const auto lines = availableEggLines();
+    const auto lines = player_.op.eggLines(registry_);
     if (lines.size() > 1) {
         installPet(nullptr);         // empty save while choosing (no egg laid yet)
         player_.pet.line = nullptr;
@@ -106,7 +106,7 @@ const CreatureDef* Game::rollHatchProcess() {
     std::vector<const CreatureDef*> pool;
     for (const CreatureDef* c : registry_.allCreatures())
         if (c->stage == Stage::Process && c->line && player_.pet.line &&
-            std::strcmp(c->line, player_.pet.line->id) == 0 && hatchProcessUnlocked(c))
+            std::strcmp(c->line, player_.pet.line->id) == 0 && player_.op.reveals.opens(c->gatedBy))
             pool.push_back(c);
     if (pool.empty()) return nullptr;
     return pool[(lcgAdvance(rng_) >> 16) % pool.size()];

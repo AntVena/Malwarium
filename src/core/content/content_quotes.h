@@ -37,7 +37,8 @@ struct QuoteDef {
     const char* text;
     // Shown once solved, never guessed: it is the reward for finishing.
     const char* attribution;
-    // An `ach::` id that must be EARNED before the quote is offered, or null (Game::quoteEligible).
+    // An `ach::` id that must be EARNED before the quote is offered (Operator::quoteOffered), or
+    // null.
     const char* requiresAch = nullptr;
 };
 

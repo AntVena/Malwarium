@@ -58,7 +58,8 @@ void test_a_hatch_verdict_is_kept_from_the_moment_it_shows() {
         for (const char* id : {ach::kFirstBruteForce, ach::kWormWhisperer, ach::kNeverSeen})
             g.unlockAchievement(id);   // earned before, so only the clock asks for the save
         g.resetToHatch();
-        while (g.availableEggLines()[g.lineSelectScreen().row()] != line) tapA(g);
+        const auto offered = g.operatorRecord().eggLines(g.content());
+        while (offered[g.lineSelectScreen().row()] != line) tapA(g);
         tapB(g);
         skipHatchBrief(g);
         const uint32_t whole = g.petRecord().bootHatchRemainMs;

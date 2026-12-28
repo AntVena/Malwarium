@@ -1016,7 +1016,7 @@ void test_favourite_food_is_found_by_feeding_it() {
     CHECK(fav != nullptr);
     if (!fav) return;
     CHECK(g.petRecord().foundFavouriteFood() == fav);
-    CHECK(g.hasAchievement(ach::kFavouriteFood));
+    CHECK(earned(g, ach::kFavouriteFood));
     for (int i = 0; i < kLevelStatCount; ++i)
         CHECK(g.petRecord().totalStatPoint(i) == before[i] + kFavouriteFoodStatBonus);
     // Not an Epic-dish grant: the once-per-life gates still read the dishes alone.

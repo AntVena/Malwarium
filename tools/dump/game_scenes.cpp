@@ -204,7 +204,7 @@ void chromaScene(Session& session) {
     game.unlockAchievement(ach::kHashCollision);   // unlocks the Metamorphic line
     game.resetToHatch();
     for (int i = 0; i < 8; ++i) {
-        const auto lines = game.availableEggLines();
+        const auto lines = game.operatorRecord().eggLines(game.content());
         if (!lines.empty() &&
             std::strcmp(lines[game.lineSelectScreen().row() % lines.size()]->id,
                         "metamorphic") == 0)

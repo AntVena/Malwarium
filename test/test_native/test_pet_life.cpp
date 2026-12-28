@@ -197,7 +197,7 @@ void test_evolution_keeps_the_kit_and_is_saved() {
     Game rogue{StartMode::Hatched, "malbear"};
     rogue.livePet().usb.branch = BranchOverride::Bad;
     evolveNow(rogue, t);
-    CHECK(is(rogue.pet(), "berserkernel") && rogue.hasAchievement(ach::kGoneRogue));
+    CHECK(is(rogue.pet(), "berserkernel") && earned(rogue, ach::kGoneRogue));
 }
 
 // --- Gate: what hatches is a whole new Process, on its own clock, told and saved ---

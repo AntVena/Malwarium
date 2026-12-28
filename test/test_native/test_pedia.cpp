@@ -491,7 +491,7 @@ void test_save_v25_roundtrip() {
     }
     Game g2(StartMode::Hatched, "paypup", &store);   // hatchedCreature ignored: store wins
     CHECK(facedInCombat(g2, "berserkernel"));
-    CHECK(g2.hasAchievement("BIT_BARON"));
+    CHECK(earned(g2, "BIT_BARON"));
 }
 
 // v27: the rig-upgrade levels round-trip.

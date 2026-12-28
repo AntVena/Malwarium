@@ -318,7 +318,7 @@ void test_dock_ladder_counts_brackets_and_pays() {
     Game g{StartMode::Hatched, "bruinforce"};
     g.addCombatXp(600000);
     CHECK(g.operatorRecord().tallies.tourneyWins == 0);
-    CHECK(!g.hasAchievement("DOCK_FIRST"));
+    CHECK(!earned(g, "DOCK_FIRST"));
 
     const int before = g.operatorRecord().bits;
     uint32_t t = 0;
@@ -328,14 +328,14 @@ void test_dock_ladder_counts_brackets_and_pays() {
     // The purse is immediate; the LADDER row is not. DOCK_FIRST is a counted row, so it
     // is the achievement SWEEP that notices the tally moved: one tick, exactly as the
     // boss and arcade ladders are earned.
-    CHECK(!g.hasAchievement("DOCK_FIRST"));
+    CHECK(!earned(g, "DOCK_FIRST"));
     g.tick(t += kHeartbeatMs);
-    CHECK(g.hasAchievement("DOCK_FIRST"));
+    CHECK(earned(g, "DOCK_FIRST"));
     // The purse AND the achievement's own Bits both landed, so the row is paying on top
     // of the arena rather than instead of it.
     CHECK(g.operatorRecord().bits > before + kTourneyWinBits);
     // ...and the next rung is not handed over with the first.
-    CHECK(!g.hasAchievement("DOCK_5"));
+    CHECK(!earned(g, "DOCK_5"));
 
     // An eliminated run is not a bracket taken. This is the whole reason the tally
     // counts brackets rather than matches. The champion banner has to be DISMISSED
@@ -491,10 +491,10 @@ void test_dock_shape_rows_read_the_final() {
     const int ownLevel = low.petRecord().level;
     low.crownTourneyChampion();
     // PUNCHING UP is unconditional here: a just-hatched pet has not reached Daemon.
-    CHECK(low.hasAchievement("DOCK_PUNCHING_UP"));
+    CHECK(earned(low, "DOCK_PUNCHING_UP"));
     // UNDERDOG follows the levels the seed actually rolled, asserted both ways so the
     // gate reads the condition rather than assuming the draw.
-    CHECK(low.hasAchievement("DOCK_UNDERDOG") == (oppLevel > ownLevel));
+    CHECK(earned(low, "DOCK_UNDERDOG") == (oppLevel > ownLevel));
 
     // ...and the other side of PUNCHING UP: a pet that IS a Daemon takes the same
     // bracket and does not earn the row for arriving underqualified.
@@ -504,7 +504,7 @@ void test_dock_shape_rows_read_the_final() {
         openBracket(high);
         high.crownTourneyChampion();
         CHECK(high.operatorRecord().tallies.tourneyWins == 1);  // it still counts as taken
-        CHECK(!high.hasAchievement("DOCK_PUNCHING_UP"));
+        CHECK(!earned(high, "DOCK_PUNCHING_UP"));
     }
 }
 

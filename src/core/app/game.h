@@ -190,10 +190,6 @@ public:
 
     using Nav = mal::Nav;   // core/app/nav.h
 
-    // Which slice of the DECRYPTOGRAM pool a roll may land in. The VAULT wants an unsolved quote
-    // or, once there are none, a solved one to re-run; the arcade cabinet only ever a solved one.
-    enum class QuotePick : uint8_t { Unsolved, SolvedOnly, Any };
-
     bool tick(uint32_t nowMs);
     void onButton(const ButtonEvent& ev);
     void render(Framebuffer& fb) const;
@@ -587,18 +583,7 @@ public:
     const CryptogramRun* cryptogramRun() const override {
         return cryptogramRun_ ? &*cryptogramRun_ : nullptr;
     }
-    // An unsolved quote is left whose gate is met. Without one a cashed Decryptogram replays a
-    // solved quote for Bits only.
-    bool quotesLeftToWin() const;
-    // The achievement gate and the solved standing together, so the VAULT and the cabinet agree
-    // about the pool.
-    bool quoteEligible(int i, QuotePick pick) const;
     bool inLineSelect() const { return nav_ == Nav::ModalLineSelect; }
-    // What line-select may offer (EggLineDef::gatedBy)...
-    std::vector<const EggLineDef*> availableEggLines() const override;
-    bool eggLineUnlocked(const EggLineDef* line) const;
-    // ...and which Process pets are in an egg's random hatch pool (CreatureDef::gatedBy).
-    bool hatchProcessUnlocked(const CreatureDef* proc) const;
     // The last stretch of any incubation, where the chord cracks the shell so the player sees it
     // hatch.
     bool hatchRevealReady() const {
@@ -622,11 +607,6 @@ public:
     ArcadeGameKind maintPlayedGame(MaintKind k) const override {
         return k == MaintKind::Defrag ? seams_.defragPlayedGame : seams_.avPlayedGame;
     }
-    // A locked cabinet is absent from the GAMES list, not greyed.
-    bool arcadeCabinetOffered(int i) const override;
-    // The offered cabinets, in table order. Returns the count.
-    int arcadeOfferedRows(int (&out)[kArcadeMaxCabinets]) const override;
-
     const Isolation& isolation() const override { return isolation_; }
 
     const Chromatophore& chroma() const override { return chroma_; }
@@ -655,11 +635,7 @@ public:
     // unlocked.
     const char* themeName() const override;
     bool setThemePick(int index) override;
-    // Whether a row of kThemes is unlocked. Derived, never stored (content_themes.h).
-    bool themeRowUnlocked(int row) const;
     int themeRow() const override;
-    // One bit per kThemes row.
-    uint32_t themesUnlockedMask() const override;
     // STAT's countdown to the next boundary (Pet::nextStageInMs).
     bool hasNextEvolution() const { return player_.pet.hasNextStage(registry_); }
     uint32_t evolveRemainMs() const { return player_.pet.nextStageInMs(registry_, nowMs_); }
@@ -702,10 +678,6 @@ public:
     void unlockAchievement(const char* id);
     // The MIRROR: the pet facing its own species, over the LINK or in the arena.
     void noteMirrorMatch(const char* opponentCreatureId);
-    bool hasAchievement(const char* id) const;
-    bool hasAchievement(const AchievementDef& d) const {
-        return player_.op.reveals.achEarned.has(d.wire);
-    }
     // The player's live progress toward `d`. Its goal is achievementGoal (app/achievement_goals.h).
     int achValue(const AchievementDef& d) const;
 
@@ -722,8 +694,6 @@ public:
     AchPlateCopy achBannerCopy() const;
     // Marks only what it spoke for as announced: anything earned since has a banner coming.
     void dismissAchievementBanner();
-    // The rows earned but not yet announced, by wire.
-    WireSet<kAchievementWireCap> achUnannounced() const;
     // FACED IN COMBAT and never raised: a duel opponent or an arena rival. Wilds and bosses are
     // OperatorReveals::malbeastsSeen.
     void markCreatureSeen(const char* id);

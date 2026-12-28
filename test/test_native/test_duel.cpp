@@ -334,11 +334,11 @@ void test_duel_is_heard_and_remembered() {
         d.toB();
         d.toA();
         CHECK(inA.count(Sound::Versus) == 1 && inB.count(Sound::Versus) == 1);
-        CHECK(d.a.hasAchievement(ach::kFirstDuel) && d.b.hasAchievement(ach::kFirstDuel));
+        CHECK(earned(d.a, ach::kFirstDuel) && earned(d.b, ach::kFirstDuel));
         DuelCardSide ours, theirs;
         d.a.linkPlay().sides(d.a, &ours, &theirs);
         CHECK(ours.crewName && std::strcmp(ours.crewName, crew(0)->displayName) == 0);
-        CHECK(d.a.hasAchievement(ach::kHashCollision) == draw);     // two of one creature
+        CHECK(earned(d.a, ach::kHashCollision) == draw);     // two of one creature
         for (Game* g : {&d.a, &d.b}) {
             CHECK(g->saveNow());
             playDuelOut(*g);

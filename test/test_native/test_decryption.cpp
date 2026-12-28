@@ -191,14 +191,14 @@ void test_decryption_hatch_pays_the_clock() {
       CHECK(g.nav() == Game::Nav::Idle);
       CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs / 2);
       CHECK(g.petRecord().inEggPhase());                       // halved, not hatched
-      CHECK(g.hasAchievement(ach::kFirstBruteForce)); }
+      CHECK(earned(g, ach::kFirstBruteForce)); }
 
     { Game g;
       if (g.inLineSelect()) g.onButton(press(Button::B));
       settleDecryption(g);
       CHECK(g.nav() == Game::Nav::Idle);
       CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);   // a lost board costs nothing
-      CHECK(!g.hasAchievement(ach::kFirstBruteForce)); }
+      CHECK(!earned(g, ach::kFirstBruteForce)); }
 }
 
 // The hatch board always plays by the standard rules, whatever the arcade was last set
@@ -233,7 +233,7 @@ void test_decryption_arcade_pays_on_score() {
       CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
       CHECK(arcadeTally(g, row).wins == 1);
       // The arcade never fires the hatch's achievement: there was no egg in it.
-      CHECK(!g.hasAchievement(ach::kFirstBruteForce)); }
+      CHECK(!earned(g, ach::kFirstBruteForce)); }
 
     { Game g{StartMode::Hatched};
       const int bits = g.operatorRecord().bits;

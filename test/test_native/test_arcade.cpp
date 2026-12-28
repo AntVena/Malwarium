@@ -90,7 +90,7 @@ void test_arcade_stacker_leaves_the_disk_alone() {
     CHECK(g.model().fragmentation() == 60);       // the disk is untouched
     CHECK(g.model().hasGhost());                  // ...and so is the process table
     CHECK(g.operatorRecord().tallies.stackerWins == wins);  // the by-hand ladder isn't this one
-    CHECK(!g.hasAchievement(ach::kPerfectDefrag));
+    CHECK(!earned(g, ach::kPerfectDefrag));
 }
 
 // The dial actually moves the paced games: the same elapsed time yields strictly more
@@ -182,7 +182,7 @@ void test_arcade_isolation_is_off_the_clock() {
     CHECK(g.nav() == Game::Nav::ArcadeResult);
     CHECK(g.operatorRecord().bits >= bits + kArcadePlayBits);
     CHECK(arcadeTally(g, row).plays == 1);
-    CHECK(!g.hasAchievement(ach::kWormWhisperer));
+    CHECK(!earned(g, ach::kWormWhisperer));
 }
 
 // The three ladders read off the same two tallies, so the gate that matters is that
@@ -190,7 +190,7 @@ void test_arcade_isolation_is_off_the_clock() {
 void test_arcade_ladders_split_plays_wins_losses() {
     Game g{StartMode::Hatched};
     const int row = arcadeRowOf("stacker");
-    CHECK(!g.hasAchievement("ARCADE_FIRST"));
+    CHECK(!earned(g, "ARCADE_FIRST"));
 
     // A run abandoned on the first row: a play and a loss, and not a win.
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
@@ -198,8 +198,8 @@ void test_arcade_ladders_split_plays_wins_losses() {
     tapC(g);
     g.onButton(press(Button::B));                 // dismiss the payout
     g.tick(kAchSweepIntervalMs + 1);
-    CHECK(g.hasAchievement("ARCADE_FIRST"));      // the plays ladder moved
-    CHECK(!g.hasAchievement("TOWER_OF_FRAGGLE")); // the cabinet's win row did not
+    CHECK(earned(g, "ARCADE_FIRST"));      // the plays ladder moved
+    CHECK(!earned(g, "TOWER_OF_FRAGGLE")); // the cabinet's win row did not
 
     // A cleared board on the same cabinet is the win that row is waiting for.
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
@@ -207,7 +207,7 @@ void test_arcade_ladders_split_plays_wins_losses() {
     CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
     g.onButton(press(Button::B));
     g.tick(2 * kAchSweepIntervalMs + 2);
-    CHECK(g.hasAchievement("TOWER_OF_FRAGGLE"));
+    CHECK(earned(g, "TOWER_OF_FRAGGLE"));
 }
 
 // The board's own joke, and the one arcade row that is a SHAPE rather than a tally:
@@ -221,7 +221,7 @@ void test_stack_overflow_fires_on_the_second_row() {
     CHECK(playStackerBoard(g, [](int k) { return k == 0 ? 0 : -1; }));
     CHECK(g.stacker().breached() && g.stacker().row() == 1);
     g.onButton(press(Button::B));
-    CHECK(g.hasAchievement(ach::kStackOverflow));
+    CHECK(earned(g, ach::kStackOverflow));
 
     // A board built higher does not earn it: the course is the first one, exactly.
     Game n{StartMode::Hatched};
@@ -230,7 +230,7 @@ void test_stack_overflow_fires_on_the_second_row() {
     CHECK(playStackerBoard(n, [](int k) { return k < 2 ? 0 : -1; }));
     CHECK(n.stacker().breached() && n.stacker().row() == 2);
     n.onButton(press(Button::B));
-    CHECK(!n.hasAchievement(ach::kStackOverflow));
+    CHECK(!earned(n, ach::kStackOverflow));
 }
 
 // v47: the per-cabinet tallies survive a reboot, and they are keyed by the cabinet's
@@ -497,7 +497,7 @@ void test_chroma_screen_shows_the_water_the_skin_and_the_sweep() {
 void test_a_locked_cabinet_does_not_start() {
     Game g{StartMode::Hatched};
     const int row = arcadeRowOf("cryptogram");
-    CHECK(row >= 0 && !g.arcadeCabinetOffered(row));
+    CHECK(row >= 0 && !g.operatorRecord().tallies.cabinetOffered(row));
     const auto before = g.nav();
     // Solved quotes to play, but not yet the number that opens it.
     for (int i = 0; i < kQuoteArcadeUnlockWins - 1; ++i) g.setQuoteTier(i, CryptogramTier::Solved);

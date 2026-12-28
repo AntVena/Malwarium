@@ -183,7 +183,7 @@ void test_cfg_theme_picker_applies() {
 
     // Row 1 is the other set every device has, so it is the one a fresh save can apply.
     const int row = 1;
-    CHECK(g.themeRowUnlocked(row));
+    CHECK(g.operatorRecord().shelves.themeUnlocked(row));
     const int palette = palThemeByName(kThemes[row].palette);
 
     enterCfgTarget(g, CfgScreen::Theme);           // CFG -> DEVICE -> THEME
@@ -222,7 +222,7 @@ void test_cfg_theme_picker_refuses_a_locked_set() {
     Game g{StartMode::Hatched};
     int locked = -1;
     for (int i = 0; i < kThemeCount && locked < 0; ++i)
-        if (!g.themeRowUnlocked(i)) locked = i;
+        if (!g.operatorRecord().shelves.themeUnlocked(i)) locked = i;
     CHECK(locked > 0);                             // a fresh device has some to earn
 
     enterCfgTarget(g, CfgScreen::Theme);
@@ -248,14 +248,14 @@ void test_theme_chip_unlocks_its_set() {
         if (kThemes[i].source == ThemeSource::Chip) chipRow = i;
     CHECK(chipRow >= 0);
     const ThemeDef& t = kThemes[chipRow];
-    CHECK(!g.themeRowUnlocked(chipRow));
-    CHECK((g.themesUnlockedMask() & (1u << chipRow)) == 0);
+    CHECK(!g.operatorRecord().shelves.themeUnlocked(chipRow));
+    CHECK((g.operatorRecord().shelves.themesUnlocked() & (1u << chipRow)) == 0);
 
     g.inventory().add(t.earnedById, 1);
     g.tick(kHeartbeatMs);                          // the sweep folds the bag into the shelf
     CHECK(g.operatorRecord().shelves.itemCollected(t.earnedById));
-    CHECK(g.themeRowUnlocked(chipRow));
-    CHECK((g.themesUnlockedMask() & (1u << chipRow)) != 0);
+    CHECK(g.operatorRecord().shelves.themeUnlocked(chipRow));
+    CHECK((g.operatorRecord().shelves.themesUnlocked() & (1u << chipRow)) != 0);
 
     // ...and now it applies.
     const int palette = palThemeByName(t.palette);
@@ -265,7 +265,7 @@ void test_theme_chip_unlocks_its_set() {
     // Spend the chip and the set stays: the unlock is the ever-held shelf, not the bag.
     g.inventory().remove(t.earnedById, 1);
     CHECK(g.inventory().count(t.earnedById) == 0);
-    CHECK(g.themeRowUnlocked(chipRow));
+    CHECK(g.operatorRecord().shelves.themeUnlocked(chipRow));
     setPalTheme(0);
 }
 

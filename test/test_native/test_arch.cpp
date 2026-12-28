@@ -51,10 +51,10 @@ void test_a_swap_that_makes_a_pair_counts_as_one() {
     Game g{StartMode::Hatched, "paypup"};
     g.stockRack("paypup");
     g.stockRack("goliauth");
-    CHECK(!g.hasAchievement(ach::kSecondInstance));
+    CHECK(!earned(g, ach::kSecondInstance));
     enterArchStoredPet(g, "goliauth");
     archConfirmAction(g);
-    CHECK(g.rackCount() == 2 && g.hasAchievement(ach::kSecondInstance));
+    CHECK(g.rackCount() == 2 && earned(g, ach::kSecondInstance));
 }
 
 // The Script a Reimage hands back starts its stage over, with nothing left in the port to

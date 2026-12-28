@@ -35,6 +35,7 @@ namespace mal {
 
 class ContentRegistry;
 struct CreatureDef;
+struct EggLineDef;
 struct ItemDef;
 
 // The one-time onboarding tips. The value is its bit in OperatorReveals::tipsSeen: append, never
@@ -185,6 +186,11 @@ struct OperatorTallies {
     CryptogramTier quoteTier(int quoteIndex) const;   // by quotes() row
     void setQuoteTier(int quoteIndex, CryptogramTier t);
     int quotesSolved() const;
+
+    // A cabinet still locked is absent from GAMES, not greyed.
+    bool cabinetOffered(int row) const;
+    // The offered ones, in table order. Returns the count.
+    int cabinetsOffered(int (&out)[kArcadeMaxCabinets]) const;
 };
 
 struct OperatorReveals {
@@ -197,6 +203,12 @@ struct OperatorReveals {
     // that awards a back catalogue announces every row.
     WireSet<kAchievementWireCap> achEarned;
     WireSet<kAchievementWireCap> achNotified;
+    bool earned(const AchievementDef& d) const { return achEarned.has(d.wire); }
+    bool earned(const char* achievementId) const;
+    // Whether a row this achievement gates is open. A row with no gate always is.
+    bool opens(const char* gatedBy) const { return !gatedBy || earned(gatedBy); }
+    // The rows earned with no banner shown yet.
+    WireSet<kAchievementWireCap> unannounced() const;
     // By StoryChapterDef::wire. A chapter fires once on this device, however many pets walk past
     // it.
     WireSet<kStoryWireCap> storyRead;
@@ -276,6 +288,9 @@ struct OperatorShelves {
     bool creatureRaised(const char* id) const;
     int deepestDive(const char* creatureId) const;   // 0 = never dived
     int deepestDiveEver() const;
+    // Held at some point, not held NOW: selling the chip cannot take the set back.
+    bool themeUnlocked(int row) const;    // a kThemes row
+    uint32_t themesUnlocked() const;      // one bit per row
     // True when it beat that species' standing record.
     bool recordDive(const CreatureDef* c, int depth);
 };
@@ -306,6 +321,10 @@ struct OperatorArch {
     std::vector<SaveStoredPet> rack;
     std::vector<SaveRecord> records;
 };
+
+// Which quotes to draw from. The VAULT wants an unsolved one, or a solved one to re-run once there
+// are none; the arcade cabinet only ever a solved one.
+enum class QuotePick : uint8_t { Unsolved, Solved };
 
 struct Operator {
     // --- Who they are on the 'net -----------------------------------------------
@@ -350,6 +369,13 @@ struct Operator {
     // them.
     bool useEncounterBypass = true;
     GearLoadout gear[kEndlessZoneCount];
+
+    // In every mode a quote's own gate comes first: the arcade may not replay one never earned.
+    bool quoteOffered(int quoteIndex, QuotePick pick) const;
+    // Without one, a cashed Decryptogram replays a solved quote for Bits only.
+    bool quotesLeftToWin() const;
+    // The lines a new egg may be laid from (EggLineDef::gatedBy).
+    std::vector<const EggLineDef*> eggLines(const ContentRegistry& reg) const;
 
     // At game-ms `nowMs`. A spare mod the running content no longer defines is dropped.
     SaveOperator saved(const ContentRegistry& reg, uint32_t nowMs) const;

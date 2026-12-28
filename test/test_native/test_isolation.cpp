@@ -225,23 +225,23 @@ static void archStore(Game& g) {
 void test_worm_line_gated_on_second_instance() {
     Game g;
     pickFirstEggLine(g);
-    CHECK(!g.hasAchievement(ach::kSecondInstance));
-    for (const EggLineDef* line : g.availableEggLines())
+    CHECK(!earned(g, ach::kSecondInstance));
+    for (const EggLineDef* line : g.operatorRecord().eggLines(g.content()))
         CHECK(std::strcmp(line->id, "worm") != 0);
 
     archStore(g);                      // one CryptoShell on the shelf
     pickFirstEggLine(g);               // still no Worm row to cycle to
     CHECK(g.rackCount() == 1);
-    CHECK(!g.hasAchievement(ach::kSecondInstance));
+    CHECK(!earned(g, ach::kSecondInstance));
 
     archStore(g);                      // a SECOND CryptoShell: two of one species
     CHECK(g.rackCount() == 2);
-    CHECK(g.hasAchievement(ach::kSecondInstance));
+    CHECK(earned(g, ach::kSecondInstance));
     // Earned before the line-select it triggered, so the very freeze that unlocks the
     // line is the one whose menu already offers it.
     CHECK(g.inLineSelect());
     bool worm = false;
-    for (const EggLineDef* line : g.availableEggLines())
+    for (const EggLineDef* line : g.operatorRecord().eggLines(g.content()))
         if (std::strcmp(line->id, "worm") == 0) worm = true;
     CHECK(worm);
 }
@@ -329,14 +329,14 @@ void test_isolation_crash_banks_a_minute_per_byte() {
     CHECK(g.petRecord().inEggPhase());
     CHECK(g.petRecord().bootHatchRemainMs ==
           kBootHatchMs - static_cast<uint32_t>(dots) * kIsolationDotMs);
-    CHECK(!g.hasAchievement(ach::kWormWhisperer));
+    CHECK(!earned(g, ach::kWormWhisperer));
 }
 
 // A CLEAN protocol eats the whole clock: the egg hatches out of the minigame rather
 // than waiting one out, and WORM_WHISPERER (which asks for exactly this run) fires.
 void test_isolation_clean_run_hatches_and_unlocks() {
     Game g = wormEgg();
-    CHECK(!g.hasAchievement(ach::kWormWhisperer));
+    CHECK(!earned(g, ach::kWormWhisperer));
     RecordingSound snd;
     g.setSoundOut(&snd);
     g.setSoundMode(SoundMode::All);
@@ -357,7 +357,7 @@ void test_isolation_clean_run_hatches_and_unlocks() {
     g.tick(t += kHeartbeatMs);
     CHECK(!g.highFrameRate());
     g.onButton(press(Button::B));
-    CHECK(g.hasAchievement(ach::kWormWhisperer));
+    CHECK(earned(g, ach::kWormWhisperer));
     CHECK(g.petRecord().bootHatchRemainMs == 0);
     CHECK(!g.petRecord().inEggPhase());
     CHECK(g.nav() == Game::Nav::Idle);

@@ -536,7 +536,7 @@ void test_flag_tallies_count_and_persist() {
         g.tick(1000 + kAuditHotBroadcastMs + kHeartbeatMs);
         CHECK(!g.linkPlay().flag() && g.operatorRecord().tallies.flagsHeld == 1);
         g.tick(1000 + kAuditHotBroadcastMs + kHeartbeatMs + kAchSweepIntervalMs);
-        CHECK(g.hasAchievement("FLAG_HOLD_1") && !g.hasAchievement("FLAG_HOLD_10"));
+        CHECK(earned(g, "FLAG_HOLD_1") && !earned(g, "FLAG_HOLD_10"));
         g.liveOperator().tallies.flagsTaken = 3;
         g.liveOperator().tallies.flagsDefended = 5;
         g.saveNow();

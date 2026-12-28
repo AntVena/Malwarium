@@ -14,11 +14,6 @@
 
 namespace mal {
 
-bool Game::hasAchievement(const char* id) const {
-    const AchievementDef* d = achievementById(id);
-    return d && player_.op.reveals.achEarned.has(d->wire);
-}
-
 void Game::unlockAchievement(const char* id) {
     const AchievementDef* d = achievementById(id);
     if (!d || player_.op.reveals.achEarned.has(d->wire)) return;
@@ -75,17 +70,6 @@ void Game::sweepAchievements() {
     }
 }
 
-WireSet<kAchievementWireCap> Game::achUnannounced() const {
-    // Off the catalogue: a number no row has any more has nothing to announce.
-    WireSet<kAchievementWireCap> out;
-    for (int i = 0; i < kAchievementCount; ++i) {
-        const int wire = kAchievements[i].wire;
-        if (player_.op.reveals.achEarned.has(wire) && !player_.op.reveals.achNotified.has(wire))
-            out.add(wire);
-    }
-    return out;
-}
-
 const AchievementDef* Game::achBanner() const {
     if (!achBanner_.showing()) return nullptr;
     for (int i = 0; i < kAchievementCount; ++i)
@@ -120,7 +104,7 @@ void Game::tickAchievementBanner() {
     if (achBanner_.showing()) return;                     // one at a time
     // Anywhere but the idle home screen the player is in the middle of something.
     if (face_ != Face::Pet || nav_ != Nav::Idle) return;
-    const WireSet<kAchievementWireCap> due = achUnannounced();
+    const WireSet<kAchievementWireCap> due = player_.op.reveals.unannounced();
     // More than a few, as after an update, share one "N UNLOCKED" banner naming the first.
     const AchievementDef* first = nullptr;
     for (int i = 0; i < kAchievementCount && !first; ++i)

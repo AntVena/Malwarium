@@ -217,7 +217,7 @@ static Game metaEgg() {
     Game g;
     g.unlockAchievement(ach::kHashCollision);   // unlocks the Metamorphic line
     g.resetToHatch();
-    const auto lines = g.availableEggLines();
+    const auto lines = g.operatorRecord().eggLines(g.content());
     for (int i = 0; i < static_cast<int>(lines.size()); ++i) {
         if (std::strcmp(lines[g.lineSelectScreen().row()]->id, "metamorphic") == 0) break;
         g.onButton(press(Button::A));           // cycle the highlighted line
@@ -297,7 +297,7 @@ void test_chroma_clean_hatch_pops_the_egg_and_unlocks() {
     CHECK(g.chroma().clean() && g.chroma().passes() == kChromaRounds);
     CHECK(snd.count(Sound::Point) == kChromaRounds - 1);
     CHECK(snd.count(Sound::Clear) == 1 && snd.count(Sound::Crash) == 0);
-    CHECK(g.hasAchievement(ach::kNeverSeen));   // banked with the verdict
+    CHECK(earned(g, ach::kNeverSeen));   // banked with the verdict
     CHECK(g.petRecord().inEggPhase());           // ...which is read before anything hatches
     g.onButton(press(Button::B));
     CHECK(g.petRecord().bootHatchRemainMs == 0);

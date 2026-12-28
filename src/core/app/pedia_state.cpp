@@ -148,7 +148,7 @@ void writeAchievements(JsonWriter& w, const Game& g) {
     w.beginObject();
     for (int i = 0; i < kAchievementCount; ++i) {
         const AchievementDef& d = kAchievements[i];
-        w.field(d.id, g.hasAchievement(d) ? "complete" : "incomplete");
+        w.field(d.id, g.operatorRecord().reveals.earned(d) ? "complete" : "incomplete");
     }
     w.endObject();
 

@@ -100,7 +100,7 @@ CfgMove LooksPages::onHackerTag(LooksHost& host, const ButtonEvent& ev) {
 }
 
 void LooksPages::drawTheme(Framebuffer& fb, const LooksHost& host) const {
-    drawThemePicker(fb, pick_, host.themeRow(), host.themesUnlockedMask());
+    drawThemePicker(fb, pick_, host.themeRow(), host.operatorRecord().shelves.themesUnlocked());
 }
 
 // Ownership is derived, so the mask is built for the draw rather than held: one bit per

@@ -44,22 +44,8 @@ static int themeRowOf(int index) {
 
 int Game::themeRow() const { return themeRowOf(settings_.theme); }
 
-bool Game::themeRowUnlocked(int row) const {
-    const ThemeDef& t = kThemes[row];
-    if (t.source == ThemeSource::Start) return true;
-    // Held at some point, not held NOW: selling the chip cannot take the set back.
-    return t.earnedById && player_.op.shelves.itemCollected(t.earnedById);
-}
-
-uint32_t Game::themesUnlockedMask() const {
-    uint32_t m = 0;
-    for (int i = 0; i < kThemeCount; ++i)
-        if (themeRowUnlocked(i)) m |= 1u << i;
-    return m;
-}
-
 bool Game::setThemePick(int index) {
-    if (!themeRowUnlocked(themeRowOf(index))) return false;
+    if (!player_.op.shelves.themeUnlocked(themeRowOf(index))) return false;
     setPalTheme(index);            // even when unchanged: a load applies through here
     if (index == settings_.theme) return true;
     settings_.theme = index;
@@ -110,7 +96,7 @@ bool Game::backgroundOwned(SceneId s) const {
         case BackgroundSource::Bracket:
             return player_.op.tallies.tourneyWins >= b->rung;
         case BackgroundSource::Achieve:
-            return b->earnedById && hasAchievement(b->earnedById);
+            return b->earnedById && player_.op.reveals.earned(b->earnedById);
     }
     return false;
 }

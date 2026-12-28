@@ -585,14 +585,13 @@ void test_cryptogram_gated_quotes_wait_for_their_achievement() {
     for (int i = 0; i < quoteCount(); ++i)
         if (quotes()[i].requiresAch) { gated = i; break; }
     CHECK(gated >= 0);                             // the table exercises the gate
-    CHECK(!g.hasAchievement(quotes()[gated].requiresAch));
-    CHECK(!g.quoteEligible(gated, Game::QuotePick::Unsolved));
-    CHECK(!g.quoteEligible(gated, Game::QuotePick::Any));
+    CHECK(!earned(g, quotes()[gated].requiresAch));
+    CHECK(!g.operatorRecord().quoteOffered(gated, QuotePick::Unsolved));
 
     g.unlockAchievement(quotes()[gated].requiresAch);
-    CHECK(g.quoteEligible(gated, Game::QuotePick::Unsolved));
+    CHECK(g.operatorRecord().quoteOffered(gated, QuotePick::Unsolved));
     // Earned but unsolved is still not something the arcade may replay.
-    CHECK(!g.quoteEligible(gated, Game::QuotePick::SolvedOnly));
+    CHECK(!g.operatorRecord().quoteOffered(gated, QuotePick::Solved));
 }
 
 // save v48: the tier ladder is the save's whole record of a quote, and it survives a
@@ -631,10 +630,10 @@ void test_cryptogram_arcade_cabinet_waits_for_eight_wins() {
     Game g{StartMode::Hatched};
     const int row = arcadeGameIndexById("cryptogram");
     CHECK(row >= 0);
-    CHECK(!g.arcadeCabinetOffered(row));
+    CHECK(!g.operatorRecord().tallies.cabinetOffered(row));
 
     int rows[kArcadeMaxCabinets] = {0};
-    int n = g.arcadeOfferedRows(rows);
+    int n = g.operatorRecord().tallies.cabinetsOffered(rows);
     CHECK(n == arcadeGameCount() - 1);
     for (int i = 0; i < n; ++i) CHECK(rows[i] != row);
 
@@ -650,8 +649,8 @@ void test_cryptogram_arcade_cabinet_waits_for_eight_wins() {
     for (int i = 0; i < kQuoteArcadeUnlockWins; ++i)
         g.setQuoteTier(i, CryptogramTier::Solved);
     CHECK(g.operatorRecord().tallies.quotesSolved() == kQuoteArcadeUnlockWins);
-    CHECK(g.arcadeCabinetOffered(row));
-    n = g.arcadeOfferedRows(rows);
+    CHECK(g.operatorRecord().tallies.cabinetOffered(row));
+    n = g.operatorRecord().tallies.cabinetsOffered(rows);
     CHECK(n == arcadeGameCount());
 }
 

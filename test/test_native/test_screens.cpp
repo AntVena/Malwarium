@@ -51,9 +51,10 @@ void openExplCategory(Game& g, ExplCat cat) {
 void layEgg(Game& g, const char* id) {
     earnEveryLine(g);
     g.resetToHatch();
-    const int lines = static_cast<int>(g.availableEggLines().size());
+    const auto offered = g.operatorRecord().eggLines(g.content());
+    const int lines = static_cast<int>(offered.size());
     for (int i = 0; i < lines; ++i) {
-        if (std::strcmp(g.availableEggLines()[g.lineSelectScreen().row()]->id, id) == 0) break;
+        if (std::strcmp(offered[g.lineSelectScreen().row()]->id, id) == 0) break;
         tapA(g);
     }
     tapB(g);

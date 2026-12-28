@@ -36,7 +36,7 @@ void test_hatch_opens_the_decryption_board() {
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.petRecord().inEggPhase());                    // still an egg, on its full clock
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
-    CHECK(!g.hasAchievement(ach::kFirstBruteForce));   // a key that was never broken
+    CHECK(!earned(g, ach::kFirstBruteForce));   // a key that was never broken
 }
 
 // The first egg of a line lays onto its board PAUSED under that board's RULES page, led

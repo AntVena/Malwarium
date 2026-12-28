@@ -109,7 +109,7 @@ void test_a_flawless_daemon_took_no_error() {
         advanceToReveal(g, t);
         tapB(g);
         CHECK(g.pet()->stage == Stage::Daemon);
-        CHECK(g.hasAchievement(ach::kFlawlessRun) == (errors == 0));
+        CHECK(earned(g, ach::kFlawlessRun) == (errors == 0));
     }
 }
 
@@ -259,7 +259,7 @@ void test_a_played_scan_says_what_it_took() {
     tapC(g);
     CHECK(g.nav() == Nav::Process && g.maintRun()->fragRemoved == 1);
     CHECK(shows(g, "PARTIAL SCAN  -1 FRAG") && g.model().hasGhost());
-    CHECK(!g.hasAchievement(ach::kStackOverflow));
+    CHECK(!earned(g, ach::kStackOverflow));
     tapB(g);
     startPlayedMaint(g, MaintKind::Av, ArcadeGameKind::Stacker);
     tapB(g);

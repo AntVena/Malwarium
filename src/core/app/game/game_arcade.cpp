@@ -73,27 +73,6 @@ void Game::drawGameBrief(Framebuffer& fb) const {
     gameBrief_.draw(fb, def ? def->displayName : "RULES", gameBriefRows(), beat_);
 }
 
-// --- The cabinet list (L2) -------------------------------------------------
-//
-// A locked cabinet is ABSENT, as in the Rig Shop (RigAccount::offered): a menu does not advertise a
-// door the player has no key to. The cursor stays a ROSTER index (ArcadeScreen::row).
-
-bool Game::arcadeCabinetOffered(int i) const {
-    switch (arcadeGames()[i].unlock) {
-        case ArcadeUnlock::Always: return true;
-        case ArcadeUnlock::QuotesSolved: return player_.op.tallies.quotesSolved() >=
-            kQuoteArcadeUnlockWins;
-    }
-    return true;
-}
-
-int Game::arcadeOfferedRows(int (&out)[kArcadeMaxCabinets]) const {
-    int n = 0;
-    for (int i = 0; i < arcadeGameCount(); ++i)
-        if (arcadeCabinetOffered(i)) out[n++] = i;
-    return n;
-}
-
 // --- One cabinet (L3) ------------------------------------------------------
 
 int Game::playStepMs(int baseMs) const {
@@ -108,7 +87,7 @@ void Game::openDetail() { show(Nav::Detail); }
 void Game::closeDetail() { show(Nav::Submenu); }
 
 void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
-    if (!arcadeCabinetOffered(cabinet)) return;
+    if (!player_.op.tallies.cabinetOffered(cabinet)) return;
     arcade_ = ArcadeRun::started(cabinet, dial);
     const ArcadeGameKind kind = arcadeGames()[arcade_->cabinet].kind;
     switch (kind) {
@@ -137,7 +116,7 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
             break;
         case ArcadeGameKind::Cryptogram: {
             // Only a SOLVED quote: the cabinet is a re-run, never a free way through the pool.
-            const int quote = pickQuote(QuotePick::SolvedOnly);
+            const int quote = pickQuote(QuotePick::Solved);
             if (quote < 0) {
                 arcade_.reset();
                 return;

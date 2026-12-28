@@ -9,14 +9,14 @@ namespace mal {
 
 void ArcadeScreen::stepList(const ArcadeHost& host, int dir) {
     row_ = stepRow(row_, arcadeGameCount(), dir,
-                   [&host](int r) { return host.arcadeCabinetOffered(r); });
+                   [&host](int r) { return host.operatorRecord().tallies.cabinetOffered(r); });
 }
 
 void ArcadeScreen::onList(ArcadeHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
-        if (host.arcadeCabinetOffered(row_)) host.openDetail();
+        if (host.operatorRecord().tallies.cabinetOffered(row_)) host.openDetail();
     } else if (ev.button == Button::C) {
         host.leaveToCarousel();
     }
@@ -37,7 +37,7 @@ void ArcadeScreen::drawList(Framebuffer& fb, const ArcadeHost& host) const {
     int rows[kArcadeMaxCabinets] = {0};
     ArcadeListView v;
     v.rows = rows;
-    v.n = host.arcadeOfferedRows(rows);
+    v.n = host.operatorRecord().tallies.cabinetsOffered(rows);
     v.tallies = host.operatorRecord().tallies.arcade;
     v.cursor = row_;
     v.beat = host.screenBeat();

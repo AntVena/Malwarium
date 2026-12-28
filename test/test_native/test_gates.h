@@ -623,6 +623,11 @@ inline MoveLoadout sampleMoves() {
     l.equip(0, "packet_storm");
     return l;
 }
+// `which` is an ach:: id or a kAchievements row.
+template <class T>
+bool earned(const Game& g, const T& which) {
+    return g.operatorRecord().reveals.earned(which);
+}
 // Moves in `pool` (core/model/move_pools.h) this pet could still learn.
 inline int toLearn(const Game& g, const std::vector<const char*>& pool) {
     return movesLeftToLearn(pool, g.petRecord(), g.content());

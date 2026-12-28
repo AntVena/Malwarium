@@ -22,12 +22,6 @@ class Framebuffer;
 // What GAMES needs from the game. Game implements it; a test can too.
 class ArcadeHost : public virtual ScreenHost {
 public:
-    // Is cabinet `i` in the list right now (ArcadeUnlock)? A locked cabinet is absent,
-    // not greyed, so a menu never advertises a door the player has no key to.
-    virtual bool arcadeCabinetOffered(int i) const = 0;
-    // The roster indices of every offered cabinet, in table order. Returns the count.
-    virtual int arcadeOfferedRows(int (&out)[kArcadeMaxCabinets]) const = 0;
-
     virtual void startArcadeRun(int cabinet, ArcadeDifficulty dial) = 0;
 
 protected:

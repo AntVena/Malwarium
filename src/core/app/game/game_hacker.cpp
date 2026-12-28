@@ -64,8 +64,8 @@ void Game::cashVaultRow(const ItemDef& d) {
     if (d.use != ItemDef::Use::PlayCryptogram) { openSealedCache(d); return; }
     if (player_.bag.count(d.id) <= 0) return;
     // With every quote won, the board replays one for Bits, as the arcade cabinet does.
-    const int quote = pickQuote(quotesLeftToWin() ? QuotePick::Unsolved
-                                                  : QuotePick::SolvedOnly);
+    const int quote = pickQuote(player_.op.quotesLeftToWin() ? QuotePick::Unsolved
+                                                  : QuotePick::Solved);
     if (quote < 0) return;   // an empty pool: keep the ticket rather than eat it
     // Spent before the board opens, so a reboot mid-quote costs the ticket and never doubles it.
     spendItem(d);

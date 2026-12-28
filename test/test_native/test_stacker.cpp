@@ -324,8 +324,8 @@ void test_stacker_win_credits_the_tally_and_the_shape_rows() {
     CHECK(g.stacker().width() == kStackerStartWidth);
     g.onButton(press(Button::B));                   // park -> finish
     CHECK(g.operatorRecord().tallies.stackerWins == 1);
-    CHECK(g.hasAchievement(ach::kPerfectDefrag));
-    CHECK(!g.hasAchievement(ach::kHangingByABit));
+    CHECK(earned(g, ach::kPerfectDefrag));
+    CHECK(!earned(g, ach::kHangingByABit));
 
     // Down to a single block early, then held a column at a time: a win, but the
     // narrowest one there is. The tally belongs to the BOARD, so the same win counts on
@@ -338,8 +338,8 @@ void test_stacker_win_credits_the_tally_and_the_shape_rows() {
     CHECK(n.stacker().width() == 1);
     n.onButton(press(Button::B));
     CHECK(n.operatorRecord().tallies.stackerWins == 1);
-    CHECK(n.hasAchievement(ach::kHangingByABit));
-    CHECK(!n.hasAchievement(ach::kPerfectDefrag));
+    CHECK(earned(n, ach::kHangingByABit));
+    CHECK(!earned(n, ach::kPerfectDefrag));
 }
 
 // What `blocks` are worth off an AV scan at the dial's current setting: per block, up to
@@ -577,9 +577,9 @@ void test_stacker_wins_ladder_sweeps_and_persists() {
     uint32_t t = 0;
     g.liveOperator().tallies.stackerWins += 10;
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.hasAchievement("DEFRAG_BY_HAND"));
-    CHECK(g.hasAchievement("STACK_10"));
-    CHECK(!g.hasAchievement("STACK_50"));
+    CHECK(earned(g, "DEFRAG_BY_HAND"));
+    CHECK(earned(g, "STACK_10"));
+    CHECK(!earned(g, "STACK_50"));
 
     // v44 on the wire, and back into a Game: the tally is the operator's, so it has to
     // come back on a device that has been power-cycled since.
@@ -685,7 +685,7 @@ void test_unlinkguine_cures_the_ghost_and_unlocks() {
     g.model().setHunger(20);
     useItem(g, "unlinkguine");
     CHECK(g.model().hunger() > 20);                 // still an ordinary dish
-    CHECK(!g.hasAchievement(ach::kAirGapped));
+    CHECK(!earned(g, ach::kAirGapped));
 
     // Raise a ghost the only way there is. The everyday snack does not touch it.
     g.model().setFragmentation(kFragCriticalMin);
@@ -694,12 +694,12 @@ void test_unlinkguine_cures_the_ghost_and_unlocks() {
     g.inventory().add("dyno_nuggets", 1);
     useItem(g, "dyno_nuggets");
     CHECK(g.model().hasGhost());                    // still there: nuggets only feed
-    CHECK(!g.hasAchievement(ach::kAirGapped));
+    CHECK(!earned(g, ach::kAirGapped));
 
     // ...and the dish that names the cure is the one that lands it.
     useItem(g, "unlinkguine");
     CHECK(!g.model().hasGhost());
-    CHECK(g.hasAchievement(ach::kAirGapped));
+    CHECK(earned(g, ach::kAirGapped));
 }
 
 // The AV scan is the other cure, and the two are deliberately the same shape as the
@@ -714,7 +714,7 @@ void test_ghost_also_clears_through_a_successful_av_scan() {
     g.model().applyAntivirus();
     CHECK(!g.model().hasGhost());
     // Curing it this way is NOT the Air-Gapped achievement: that row names Unlinkguine.
-    CHECK(!g.hasAchievement(ach::kAirGapped));
+    CHECK(!earned(g, ach::kAirGapped));
 }
 
 // The last of a perishable is gone once eaten: there is none left to spoil, so no feeding
@@ -879,7 +879,7 @@ void test_full_pedia_achievement_reads_the_raised_tally() {
         }
     MemSaveStore store; store.save(serializeSave(a));
     Game g(StartMode::Hatched, "pingcub", &store);
-    CHECK(!g.hasAchievement("FULL_PEDIA_L1"));
+    CHECK(!earned(g, "FULL_PEDIA_L1"));
     CHECK(!g.operatorRecord().shelves.creatureRaised("malbear"));
 
     g.forceEvolution();                         // pingcub -> malbear: the last one
@@ -887,7 +887,7 @@ void test_full_pedia_achievement_reads_the_raised_tally() {
     g.onButton(press(Button::B));
     CHECK(g.operatorRecord().shelves.creatureRaised("malbear"));
     g.tick(t += kAchSweepIntervalMs);      // the sweep is what unlocks it
-    CHECK(g.hasAchievement("FULL_PEDIA_L1"));
+    CHECK(earned(g, "FULL_PEDIA_L1"));
 }
 
 // The foot of the board: what is left to do it with while the line is running, and how it went

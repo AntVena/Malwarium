@@ -12,34 +12,15 @@
 
 namespace mal {
 
-bool Game::quoteEligible(int i, QuotePick pick) const {
-    const QuoteDef& q = quotes()[i];
-    // In every mode: the arcade may not replay what the player has not earned.
-    if (q.requiresAch && !hasAchievement(q.requiresAch)) return false;
-    const bool solved = player_.op.tallies.quoteTier(i) == CryptogramTier::Solved;
-    switch (pick) {
-        case QuotePick::Unsolved:   return !solved;
-        case QuotePick::SolvedOnly: return solved;
-        case QuotePick::Any:        break;
-    }
-    return true;
-}
-
-bool Game::quotesLeftToWin() const {
-    for (int i = 0; i < quoteCount(); ++i)
-        if (quoteEligible(i, QuotePick::Unsolved)) return true;
-    return false;
-}
-
 int Game::pickQuote(QuotePick pick) {
     int n = 0;
     for (int i = 0; i < quoteCount(); ++i)
-        if (quoteEligible(i, pick)) ++n;
+        if (player_.op.quoteOffered(i, pick)) ++n;
     if (n == 0) return -1;
     lcgAdvance(rng_);
     int nth = static_cast<int>((rng_ >> 16) % static_cast<uint32_t>(n));
     for (int i = 0; i < quoteCount(); ++i) {
-        if (!quoteEligible(i, pick)) continue;
+        if (!player_.op.quoteOffered(i, pick)) continue;
         if (nth-- == 0) return i;
     }
     return -1;

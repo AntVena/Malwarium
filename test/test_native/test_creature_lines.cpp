@@ -19,7 +19,7 @@ void test_hatch_pool_ransomware() {
     for (const CreatureDef* c : r.allCreatures())
         if (c->stage == Stage::Process && c->line &&
             std::strcmp(c->line, "ransomware") == 0) {
-            CHECK(g.hatchProcessUnlocked(c));   // ungated: in the pool from the start
+            CHECK(g.operatorRecord().reveals.opens(c->gatedBy));   // ungated: always in the pool
             if (std::strcmp(c->id, "paypup") == 0) paypup = true;
             else if (std::strcmp(c->id, "conkittenate") == 0) conk = true;
             else if (std::strcmp(c->id, "pingcub") == 0) pingcub = true;
@@ -111,7 +111,7 @@ void test_frog_line_linear() {
 
 // Anglerfish line (Phishing) is the DEEP-DIVE catch: Phishlet only joins the Phrogspawn
 // egg's hatch pool once DEEPWEB_DEPTH_64 (the 2nd DeepWeb-depth milestone) is earned;
-// Tadpoll is always in the pool. hatchProcessUnlocked is the granular gate the pool loop
+// Tadpoll is always in the pool. OperatorReveals::opens is the granular gate the pool loop
 // consults, so assert it directly (an rng-driven full hatch would be flaky on the 50/50).
 void test_anglerfish_deepdive_hatch_gate() {
     ContentRegistry r = ContentRegistry::embedded();
@@ -122,11 +122,11 @@ void test_anglerfish_deepdive_hatch_gate() {
     CHECK(std::strcmp(phishlet->line, "phishing") == 0);
     CHECK(r.creatureSprite(*phishlet) == &ASSET_SPR_PET_PHISHLET);  // the anglerfish art
     Game g;                                                 // no achievements yet
-    CHECK(!g.hasAchievement(ach::kDeepWebDepth64));
-    CHECK(!g.hatchProcessUnlocked(phishlet));               // gated out of the pool
-    CHECK(g.hatchProcessUnlocked(tadpoll));                 // always in the pool
+    CHECK(!earned(g, ach::kDeepWebDepth64));
+    CHECK(!g.operatorRecord().reveals.opens(phishlet->gatedBy));   // gated out of the pool
+    CHECK(g.operatorRecord().reveals.opens(tadpoll->gatedBy));                 // always in the pool
     g.unlockAchievement(ach::kDeepWebDepth64);
-    CHECK(g.hatchProcessUnlocked(phishlet));                // now a 50/50 pool member
+    CHECK(g.operatorRecord().reveals.opens(phishlet->gatedBy));   // now a 50/50 pool member
 }
 
 // Anglerfish line (Phishing): Phishlet (Process) -> ClickBait (Script) -> a Good/Bad
@@ -211,7 +211,7 @@ void test_worm_script_divert_branch() {
         CHECK(g.pet() && std::strcmp(g.pet()->id, "coaxeel") == 0);
         CHECK(std::strcmp(g.pet()->line, "trojan") == 0);
         CHECK(g.petRecord().moves.owns("backdoor_breach"));      // re-seeded to the Trojan kit
-        CHECK(g.hasAchievement(ach::kTrojanUnleashed));
+        CHECK(earned(g, ach::kTrojanUnleashed));
     }
     {   // Bad care + the same divert seed: the branch still resolves off the raise.
         Game g{StartMode::Hatched, "rootgrub"};
@@ -228,7 +228,7 @@ void test_worm_script_divert_branch() {
         uint32_t t = 0;
         g.forceEvolution(); advanceToReveal(g, t); g.onButton(press(Button::B));
         CHECK(g.pet() && std::strcmp(g.pet()->id, "shenloop") == 0);
-        CHECK(!g.hasAchievement(ach::kTrojanUnleashed));
+        CHECK(!earned(g, ach::kTrojanUnleashed));
     }
 }
 
@@ -239,7 +239,7 @@ void test_trojan_cross_line_divert() {
     {   // divert seed: Phishlet -> Keyloggerhead, loadout re-seeded, family unlocked
         Game g{StartMode::Hatched, "phishlet"};
         CHECK(g.petRecord().moves.owns("smish_hook"));            // starts with Phishing moves
-        CHECK(!g.hasAchievement(ach::kTrojanUnleashed));
+        CHECK(!earned(g, ach::kTrojanUnleashed));
         g.seedRng(13);                                  // rolls < kTrojanDivertPct
         uint32_t t = 0;
         g.forceEvolution(); advanceToReveal(g, t); g.onButton(press(Button::B));
@@ -247,7 +247,7 @@ void test_trojan_cross_line_divert() {
         CHECK(std::strcmp(g.pet()->line, "trojan") == 0);
         CHECK(g.petRecord().moves.owns("backdoor_breach"));      // gained the Trojan kit
         CHECK(!g.petRecord().moves.owns("smish_hook"));          // dropped the Phishing kit
-        CHECK(g.hasAchievement(ach::kTrojanUnleashed));
+        CHECK(earned(g, ach::kTrojanUnleashed));
     }
     {   // no-divert seed: the normal Phishing chain is unaffected
         Game g{StartMode::Hatched, "phishlet"};
@@ -255,7 +255,7 @@ void test_trojan_cross_line_divert() {
         uint32_t t = 0;
         g.forceEvolution(); advanceToReveal(g, t); g.onButton(press(Button::B));
         CHECK(g.pet() && std::strcmp(g.pet()->id, "clickbait") == 0);
-        CHECK(!g.hasAchievement(ach::kTrojanUnleashed));
+        CHECK(!earned(g, ach::kTrojanUnleashed));
     }
 }
 
@@ -599,26 +599,26 @@ void test_eggpick_grayscale() {
 void test_mirror_gates_metamorphic_line() {
     Game g;
     CHECK(g.pet() != nullptr);
-    CHECK(!g.hasAchievement(ach::kHashCollision));
+    CHECK(!earned(g, ach::kHashCollision));
 
     auto offers = [](Game& game, const char* id) {
-        for (const EggLineDef* l : game.availableEggLines())
+        for (const EggLineDef* l : game.operatorRecord().eggLines(game.content()))
             if (l->id && std::strcmp(l->id, id) == 0) return true;
         return false;
     };
     CHECK(!offers(g, "metamorphic"));           // gated: absent from line-select
 
     g.noteMirrorMatch("cryptoshell_not_a_real_id");
-    CHECK(!g.hasAchievement(ach::kHashCollision));   // a DIFFERENT species is not a mirror
+    CHECK(!earned(g, ach::kHashCollision));   // a DIFFERENT species is not a mirror
     g.noteMirrorMatch(nullptr);                      // and an absent opponent is not one
-    CHECK(!g.hasAchievement(ach::kHashCollision));
+    CHECK(!earned(g, ach::kHashCollision));
 
     g.noteMirrorMatch(g.pet()->id);                  // the pet's own species IS
-    CHECK(g.hasAchievement(ach::kHashCollision));
+    CHECK(earned(g, ach::kHashCollision));
     CHECK(offers(g, "metamorphic"));                 // ...and that puts the line on offer
 
     // The line it gates lays the egg this session drew, through the ordinary row.
-    for (const EggLineDef* l : g.availableEggLines())
+    for (const EggLineDef* l : g.operatorRecord().eggLines(g.content()))
         if (l->id && std::strcmp(l->id, "metamorphic") == 0)
             CHECK(std::strcmp(l->eggCreatureId, "polystaria") == 0);
 }

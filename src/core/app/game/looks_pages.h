@@ -23,7 +23,6 @@ class Framebuffer;
 class LooksHost : public virtual ScreenHost {
 public:
     virtual int themeRow() const = 0;
-    virtual uint32_t themesUnlockedMask() const = 0;
     virtual bool setThemePick(int paletteIndex) = 0;
     virtual bool backgroundOwned(SceneId s) const = 0;
     virtual bool setBackgroundPick(SceneId s) = 0;

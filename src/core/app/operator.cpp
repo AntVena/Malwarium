@@ -4,7 +4,9 @@
 #include <cstring>
 
 #include "core/content/content_recipes.h"  // kMergeRecipes
+#include "core/content/content_themes.h"
 #include "core/content/defs.h"
+#include "core/content/registry.h"
 
 namespace mal {
 
@@ -58,6 +60,21 @@ int OperatorTallies::quotesSolved() const {
     int n = 0;
     for (int i = 0; i < quoteCount(); ++i)
         n += quoteTier(i) == CryptogramTier::Solved ? 1 : 0;
+    return n;
+}
+
+bool OperatorTallies::cabinetOffered(int row) const {
+    switch (arcadeGames()[row].unlock) {
+        case ArcadeUnlock::Always: break;
+        case ArcadeUnlock::QuotesSolved: return quotesSolved() >= kQuoteArcadeUnlockWins;
+    }
+    return true;
+}
+
+int OperatorTallies::cabinetsOffered(int (&out)[kArcadeMaxCabinets]) const {
+    int n = 0;
+    for (int i = 0; i < arcadeGameCount(); ++i)
+        if (cabinetOffered(i)) out[n++] = i;
     return n;
 }
 
@@ -142,6 +159,21 @@ bool OperatorShelves::collect(const ItemDef& d) {
     return true;
 }
 
+bool OperatorReveals::earned(const char* achievementId) const {
+    const AchievementDef* d = achievementById(achievementId);
+    return d && earned(*d);
+}
+
+WireSet<kAchievementWireCap> OperatorReveals::unannounced() const {
+    // Off the catalogue: a number no row has any more has nothing to announce.
+    WireSet<kAchievementWireCap> out;
+    for (int i = 0; i < kAchievementCount; ++i) {
+        const AchievementDef& d = kAchievements[i];
+        if (earned(d) && !achNotified.has(d.wire)) out.add(d.wire);
+    }
+    return out;
+}
+
 int OperatorReveals::chaptersRead() const {
     int n = 0;
     for (int i = 0, total = storyEntryCount(); i < total; ++i)
@@ -186,6 +218,37 @@ bool OperatorShelves::recordDive(const CreatureDef* c, int depth) {
     }
     speciesDives.push_back({c, depth});
     return true;
+}
+
+bool OperatorShelves::themeUnlocked(int row) const {
+    const ThemeDef& t = kThemes[row];
+    return t.source == ThemeSource::Start || (t.earnedById && itemCollected(t.earnedById));
+}
+
+uint32_t OperatorShelves::themesUnlocked() const {
+    uint32_t m = 0;
+    for (int i = 0; i < kThemeCount; ++i)
+        if (themeUnlocked(i)) m |= 1u << i;
+    return m;
+}
+
+bool Operator::quoteOffered(int quoteIndex, QuotePick pick) const {
+    if (!reveals.opens(quotes()[quoteIndex].requiresAch)) return false;
+    const bool solved = tallies.quoteTier(quoteIndex) == CryptogramTier::Solved;
+    return solved == (pick == QuotePick::Solved);
+}
+
+bool Operator::quotesLeftToWin() const {
+    for (int i = 0; i < quoteCount(); ++i)
+        if (quoteOffered(i, QuotePick::Unsolved)) return true;
+    return false;
+}
+
+std::vector<const EggLineDef*> Operator::eggLines(const ContentRegistry& reg) const {
+    std::vector<const EggLineDef*> out;
+    for (const EggLineDef* line : reg.allEggLines())
+        if (reveals.opens(line->gatedBy)) out.push_back(line);
+    return out;
 }
 
 }  // namespace mal

@@ -69,21 +69,4 @@ void Game::sweepCollectedItems() {
             if (player_.op.shelves.collect(*d)) markSaveDirty();
 }
 
-bool Game::hatchProcessUnlocked(const CreatureDef* proc) const {
-    // This mirrors eggLineUnlocked one tier down: there the achievement earns a whole LINE, here a
-    // rarer species within one.
-    return !proc->gatedBy || hasAchievement(proc->gatedBy);
-}
-
-bool Game::eggLineUnlocked(const EggLineDef* line) const {
-    return !line->gatedBy || hasAchievement(line->gatedBy);
-}
-
-std::vector<const EggLineDef*> Game::availableEggLines() const {
-    std::vector<const EggLineDef*> out;
-    for (const EggLineDef* line : registry_.allEggLines())
-        if (eggLineUnlocked(line)) out.push_back(line);
-    return out;
-}
-
 }  // namespace mal

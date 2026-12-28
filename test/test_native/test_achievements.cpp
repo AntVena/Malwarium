@@ -199,13 +199,13 @@ void test_achievement_ladder_unlocks_and_pays() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;
     g.tick(t += kHeartbeatMs);
-    CHECK(!g.hasAchievement("BOSS_FIRST"));
+    CHECK(!earned(g, "BOSS_FIRST"));
     const int bits0 = g.operatorRecord().bits;
     g.liveOperator().tallies.bossWins += 1;
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.hasAchievement("BOSS_FIRST"));
+    CHECK(earned(g, "BOSS_FIRST"));
     CHECK(g.operatorRecord().bits == bits0 + achBitsReward("BOSS_FIRST"));
-    CHECK(!g.hasAchievement("BOSS_10"));            // the next rung is still open
+    CHECK(!earned(g, "BOSS_10"));            // the next rung is still open
 
     // Idempotent: neither a trigger site nor the sweep re-pays it.
     const int bits1 = g.operatorRecord().bits;
@@ -218,7 +218,7 @@ void test_achievement_ladder_unlocks_and_pays() {
     const int caches0 = g.inventory().count("sealed_cache_common");
     g.liveOperator().tallies.bossWins += 9;
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.hasAchievement("BOSS_10"));
+    CHECK(earned(g, "BOSS_10"));
     CHECK(g.inventory().count("sealed_cache_common") == caches0 + 1);
 }
 
@@ -269,8 +269,8 @@ void test_achievement_sweep_asks_each_row_its_own_question() {
             if (d.rarity == held) g.inventory().add(d.id, 1);
         });
         g.tick(kAchSweepIntervalMs);
-        CHECK(g.hasAchievement(*rares) == (held == ItemDef::Rarity::Rare));
-        CHECK(g.hasAchievement(*epics) == (held == ItemDef::Rarity::Epic));
+        CHECK(earned(g, *rares) == (held == ItemDef::Rarity::Rare));
+        CHECK(earned(g, *epics) == (held == ItemDef::Rarity::Epic));
     }
 }
 
@@ -281,22 +281,22 @@ void test_recipes_known_counts_methods_not_dishes() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;
     g.tick(t += kHeartbeatMs);
-    CHECK(!g.hasAchievement("RECIPES_1"));
+    CHECK(!earned(g, "RECIPES_1"));
 
     // Holding the dish is not knowing the method: put a cooked plate in the bag and the
     // rung stays shut.
     g.inventory().add("pwnzu_patched_noodles", 1);
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(!g.hasAchievement("RECIPES_1"));
+    CHECK(!earned(g, "RECIPES_1"));
 
     g.grantRecipe(0);
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.hasAchievement("RECIPES_1"));
-    CHECK(!g.hasAchievement("RECIPES_10"));
+    CHECK(earned(g, "RECIPES_1"));
+    CHECK(!earned(g, "RECIPES_10"));
 
     for (int i = 1; i < 10; ++i) g.grantRecipe(i);
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.hasAchievement("RECIPES_10"));
+    CHECK(earned(g, "RECIPES_10"));
 }
 
 // kGoalAll is the sentinel that makes "all of them" an ordinary row: it resolves against
@@ -332,9 +332,9 @@ void test_achievement_rack_zoology_counts_species_not_heads() {
     g.tick(t += kAchSweepIntervalMs);
     const AchievementDef* zoo5 = achievementById("ZOO_5");
     CHECK(zoo5 != nullptr);
-    CHECK(g.hasAchievement("RACK_3"));            // four heads
-    CHECK(g.hasAchievement("TWINS_3"));           // ...three of them the same species
-    CHECK(!g.hasAchievement("ZOO_5"));            // ...but one species between them
+    CHECK(earned(g, "RACK_3"));            // four heads
+    CHECK(earned(g, "TWINS_3"));           // ...three of them the same species
+    CHECK(!earned(g, "ZOO_5"));            // ...but one species between them
     CHECK(g.achValue(*zoo5) == 1);
 
     // Five more, one of them from each of the four families the shelf is missing: the
@@ -343,10 +343,10 @@ void test_achievement_rack_zoology_counts_species_not_heads() {
         g.stockRack(id);
     g.tick(t += kAchSweepIntervalMs);
     CHECK(g.achValue(*zoo5) == 6);                // six species over nine slots
-    CHECK(g.hasAchievement("ZOO_5"));
-    CHECK(g.hasAchievement("ZOO_FAMILIES"));
-    CHECK(!g.hasAchievement("ZOO_12"));           // the next rung is still open
-    CHECK(!g.hasAchievement("TWINS_8"));          // ...and so is the deeper stack
+    CHECK(earned(g, "ZOO_5"));
+    CHECK(earned(g, "ZOO_FAMILIES"));
+    CHECK(!earned(g, "ZOO_12"));           // the next rung is still open
+    CHECK(!earned(g, "TWINS_8"));          // ...and so is the deeper stack
 }
 
 // A WING is one family's whole roster, alive at the same time: kGoalAll over that
@@ -367,11 +367,11 @@ void test_achievement_rack_wing_holds_a_whole_line_at_once() {
     for (const char* id : {"keyloggerhead", "leatherbackdoor", "coaxeel"})
         g.stockRack(id);
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(!g.hasAchievement("WING_TROJAN"));      // three quarters of a family is none
-    CHECK(!g.hasAchievement("WING_WORM"));        // ...and a wing is per-line, not per-shelf
+    CHECK(!earned(g, "WING_TROJAN"));      // three quarters of a family is none
+    CHECK(!earned(g, "WING_WORM"));        // ...and a wing is per-line, not per-shelf
     g.stockRack("usbasilisk");
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.hasAchievement("WING_TROJAN"));
+    CHECK(earned(g, "WING_TROJAN"));
     CHECK(g.achValue(*wing) == line->count);
 
     // Release one (Deploy -> Release on the stored pet's record), and the count drops
@@ -381,7 +381,7 @@ void test_achievement_rack_wing_holds_a_whole_line_at_once() {
     archConfirmAction(g);
     CHECK(g.rackCount() == line->count - 1);
     CHECK(g.achValue(*wing) == line->count - 1);
-    CHECK(g.hasAchievement("WING_TROJAN"));
+    CHECK(earned(g, "WING_TROJAN"));
 }
 
 // NO_VACANCY is the one rack row that cannot be a rung: "full" is measured against a
@@ -397,10 +397,10 @@ void test_achievement_no_vacancy_fires_on_the_last_free_slot() {
     // ARCH's NEW EGG row IS the Store, so this is the freeze a player actually performs.
     enterArchNewEgg(g);
     pickFirstEggLine(g);
-    CHECK(!g.hasAchievement(ach::kNoVacancy));    // one slot still free
+    CHECK(!earned(g, ach::kNoVacancy));    // one slot still free
     enterArchNewEgg(g);
     CHECK(g.rackCount() == g.rig().rackSlots());
-    CHECK(g.hasAchievement(ach::kNoVacancy));
+    CHECK(earned(g, ach::kNoVacancy));
 }
 
 // The banner is the only way an unlock reaches the player, so the rules around it matter:
@@ -418,7 +418,7 @@ void test_achievement_banner_announces_on_the_home_screen() {
     g.setSoundOut(&out);
     g.setSoundMode(SoundMode::All);
     g.unlockAchievement(ach::kSurvivedLockout);
-    CHECK(g.achUnannounced().size() == 1);
+    CHECK(g.operatorRecord().reveals.unannounced().size() == 1);
     CHECK(g.achBanner() == nullptr);              // not until a tick raises it
     CHECK(out.count(Sound::Achievement) == 0);
 
@@ -428,12 +428,12 @@ void test_achievement_banner_announces_on_the_home_screen() {
     CHECK(shown && std::strcmp(shown->id, ach::kSurvivedLockout) == 0);
     CHECK(g.tick(t += 1));                        // the plate asks for a repaint
     CHECK(g.achievementBanner().count() == 1);
-    CHECK(g.achUnannounced().size() == 1);             // still pending until it retires
+    CHECK(g.operatorRecord().reveals.unannounced().size() == 1);   // still pending until it retires
 
     passBanner(g, t);
     CHECK(g.achBanner() == nullptr);
     CHECK(g.achievementBanner().count() == 0);
-    CHECK(g.achUnannounced().size() == 0);             // shown, so now it counts as announced
+    CHECK(g.operatorRecord().reveals.unannounced().size() == 0);   // shown, so announced
     CHECK(g.tick(t += 1));                        // ...and so does its going
     CHECK(!g.tick(t += 1));
 }
@@ -459,7 +459,7 @@ void test_achievement_plate_says_what_was_won() {
         const AchievementDef& d = kAchievements[i];
         uint32_t t = 0;
         Game g{StartMode::Hatched};
-        if (g.achEggLineUnlocked(d) || g.hasAchievement(d)) continue;
+        if (g.achEggLineUnlocked(d) || earned(g, d)) continue;
         const Framebuffer fb = raised(g, {d.id}, t);
         if (g.achievementBanner().count() != 1 || g.achBanner() != &d) continue;
         int bits = 0;
@@ -492,7 +492,7 @@ void test_achievement_plate_says_what_was_won() {
         g.tick(t += kHeartbeatMs);
         while (g.achBanner()) { passBanner(g, t); g.tick(t += kHeartbeatMs); }
         for (int i = 0; i < kAchievementCount; ++i)
-            if (!g.hasAchievement(kAchievements[i]) &&
+            if (!earned(g, kAchievements[i]) &&
                 ids.size() < static_cast<size_t>(kAchBannerBurstMax) + 3)
                 ids.push_back(kAchievements[i].id);
         for (const char* id : ids) g.unlockAchievement(id);
@@ -528,7 +528,7 @@ void test_achievement_banner_waits_for_the_home_screen() {
     g.unlockAchievement(ach::kFlawlessRun);
     g.tick(t += kHeartbeatMs);
     CHECK(g.achBanner() == nullptr);              // held back
-    CHECK(g.achUnannounced().size() == 1);
+    CHECK(g.operatorRecord().reveals.unannounced().size() == 1);
     tapC(g);                 // back out to the habitat
     while (g.nav() != Game::Nav::Idle) g.tick(t += kHeartbeatMs);
     g.tick(t += kHeartbeatMs);
@@ -556,21 +556,22 @@ void test_achievement_banner_collapses_a_burst() {
     int unlocked = 0;
     for (int i = 0; i < kAchievementCount && unlocked <= kAchBannerBurstMax; ++i) {
         const AchievementDef& d = kAchievements[i];
-        if (g.hasAchievement(d)) continue;
+        if (earned(g, d)) continue;
         g.unlockAchievement(d.id);
         ++unlocked;
     }
-    CHECK(g.achUnannounced().size() > kAchBannerBurstMax);
+    CHECK(g.operatorRecord().reveals.unannounced().size() > kAchBannerBurstMax);
     g.tick(t += kHeartbeatMs);
     CHECK(g.achievementBanner().count() > 1);                // one banner speaking for the lot
     // One earned while it is up is not one of them, and is told by name straight after.
     const AchievementDef* late = nullptr;
     for (int i = 0; i < kAchievementCount && !late; ++i)
-        if (!g.hasAchievement(kAchievements[i])) late = &kAchievements[i];
+        if (!earned(g, kAchievements[i])) late = &kAchievements[i];
     CHECK(late && g.achievementBanner().count() == unlocked);
     g.unlockAchievement(late->id);
     passBanner(g, t);
-    CHECK(g.achUnannounced().size() == 1 && g.achUnannounced().has(late->wire));
+    CHECK(g.operatorRecord().reveals.unannounced().size() == 1);
+    CHECK(g.operatorRecord().reveals.unannounced().has(late->wire));
     g.tick(t += kHeartbeatMs);
     CHECK(g.achBanner() == late && g.achievementBanner().count() == 1);
 }
@@ -583,7 +584,7 @@ void test_achievement_banner_burst_starts_past_its_limit() {
         g.tick(t += kHeartbeatMs);
         while (g.achBanner()) { passBanner(g, t); g.tick(t += kHeartbeatMs); }
         for (int i = 0, n = 0; i < kAchievementCount && n < kAchBannerBurstMax + extra; ++i) {
-            if (g.hasAchievement(kAchievements[i])) continue;
+            if (earned(g, kAchievements[i])) continue;
             g.unlockAchievement(kAchievements[i].id);
             ++n;
         }
@@ -604,7 +605,7 @@ void test_achievement_burst_never_holds() {
     int after = 0;
     for (int i = static_cast<int>(egg - kAchievements) + 1;
          i < kAchievementCount && after < kAchBannerBurstMax; ++i) {
-        if (g.hasAchievement(kAchievements[i])) continue;
+        if (earned(g, kAchievements[i])) continue;
         g.unlockAchievement(kAchievements[i].id);
         ++after;
     }
@@ -612,7 +613,7 @@ void test_achievement_burst_never_holds() {
     g.tick(t += kHeartbeatMs);
     CHECK(g.achBanner() == egg && !g.achBannerHeld() && !g.achBannerCopy().held);
     passBanner(g, t);
-    CHECK(g.achUnannounced().size() == 0);
+    CHECK(g.operatorRecord().reveals.unannounced().size() == 0);
 }
 
 // v40 round-trip of all four achievement fields.
@@ -675,12 +676,12 @@ void test_species_dive_records_feed_the_depth_rows() {
 
     uint32_t t = 0;
     g.tick(t += kAchSweepIntervalMs);
-    CHECK(g.hasAchievement("DEEPWEB_DEPTH_256"));
-    CHECK(!g.hasAchievement("DEEPWEB_DEPTH_512"));
+    CHECK(earned(g, "DEEPWEB_DEPTH_256"));
+    CHECK(!earned(g, "DEEPWEB_DEPTH_512"));
     // Both are ransomware-line species, so the line record follows the deeper of them.
-    CHECK(g.hasAchievement("DEEP_LINE_RANSOMWARE"));
+    CHECK(earned(g, "DEEP_LINE_RANSOMWARE"));
     // Two species past depth 64 is not yet three.
-    CHECK(!g.hasAchievement("DEEP_BENCH_3"));
+    CHECK(!earned(g, "DEEP_BENCH_3"));
 }
 
 // The collection ladders count what has EVER been held, not what is in the bag now:
@@ -753,9 +754,9 @@ void test_pedia_first_brute_force_achievement() {
     { Game g(StartMode::FreshHatch);
       if (g.inLineSelect()) g.onButton(press(Button::B));
       CHECK(g.inDecryption());
-      CHECK(!g.hasAchievement(ach::kFirstBruteForce));
+      CHECK(!earned(g, ach::kFirstBruteForce));
       crackDecryption(g);
-      CHECK(g.hasAchievement(ach::kFirstBruteForce)); }
+      CHECK(earned(g, ach::kFirstBruteForce)); }
 
     { Game g(StartMode::FreshHatch);
       pickFirstEggLine(g);                        // settles the board WITHOUT cracking it
@@ -763,7 +764,7 @@ void test_pedia_first_brute_force_achievement() {
       g.tick(t);
       g.tick(t += kBootHatchMs + kHeartbeatMs);   // wait out incubation -> hatch to Process
       CHECK(g.pet() && g.pet()->stage != Stage::BootSector);
-      CHECK(!g.hasAchievement(ach::kFirstBruteForce)); }
+      CHECK(!earned(g, ach::kFirstBruteForce)); }
 }
 
 // End-to-end trigger, the second: a real Good-branch and a real Bad-branch Daemon
@@ -781,8 +782,8 @@ void test_pedia_evolution_achievements_leave_the_sibling_locked() {
         advanceToReveal(g, t);
         g.onButton(press(Button::B));
         CHECK(g.pet() && std::strcmp(g.pet()->id, "bruinforce") == 0);
-        CHECK(g.hasAchievement(ach::kFlawlessRun));
-        CHECK(!g.hasAchievement(ach::kGoneRogue));
+        CHECK(earned(g, ach::kFlawlessRun));
+        CHECK(!earned(g, ach::kGoneRogue));
         CHECK(!facedInCombat(g, "berserkernel"));
     }
     { // Bad branch (3+ mistakes): GONE_ROGUE fires, FLAWLESS_RUN does not, and the
@@ -795,8 +796,8 @@ void test_pedia_evolution_achievements_leave_the_sibling_locked() {
         advanceToReveal(g, t);
         g.onButton(press(Button::B));
         CHECK(g.pet() && std::strcmp(g.pet()->id, "berserkernel") == 0);
-        CHECK(g.hasAchievement(ach::kGoneRogue));
-        CHECK(!g.hasAchievement(ach::kFlawlessRun));
+        CHECK(earned(g, ach::kGoneRogue));
+        CHECK(!earned(g, ach::kFlawlessRun));
         CHECK(!facedInCombat(g, "bruinforce"));
     }
 }
@@ -826,7 +827,7 @@ void test_new_egg_line_banner_holds_until_a_press() {
     // Time alone does nothing to it, however much of it passes.
     for (int i = 0; i < 20; ++i) passBanner(g, t);
     CHECK(g.achBanner() != nullptr);
-    CHECK(g.achUnannounced().size() == 1);             // still unannounced, still waiting
+    CHECK(g.operatorRecord().reveals.unannounced().size() == 1);   // still waiting
 
     CHECK(g.saveNow() && !g.saveSchedule().dirty());
 
@@ -834,7 +835,7 @@ void test_new_egg_line_banner_holds_until_a_press() {
     // the banner was dismissed by a gesture that was aimed at something else.
     g.onButton(press(Button::A));
     CHECK(g.achBanner() == nullptr);
-    CHECK(g.achUnannounced().size() == 0);
+    CHECK(g.operatorRecord().reveals.unannounced().size() == 0);
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.saveSchedule().dirty());                   // that it was told is worth a save
     // ...and the next press is the player's own again.

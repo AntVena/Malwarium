@@ -18,7 +18,7 @@ void LineSelectScreen::onButton(LineSelectHost& host, const ButtonEvent& ev) {
     // reaching this modal from an ARCH Store makes that false: the pet is right there on
     // the shelf, frozen, one Deploy away. Cancelling into a habitat with nothing living
     // in it is not offered, so a device with an empty rack cannot back out at all.
-    const auto lines = host.availableEggLines();   // only UNLOCKED lines (matches the draw)
+    const auto lines = host.operatorRecord().eggLines(host.content());
     const int n = static_cast<int>(lines.size());
     if (ev.button == Button::A) stepList(host, +1);
     else if (ev.button == Button::B) host.layEgg(lines[row_ % n]);
@@ -27,7 +27,7 @@ void LineSelectScreen::onButton(LineSelectHost& host, const ButtonEvent& ev) {
 }
 
 void LineSelectScreen::stepList(const LineSelectHost& host, int dir) {
-    const int n = static_cast<int>(host.availableEggLines().size());
+    const int n = static_cast<int>(host.operatorRecord().eggLines(host.content()).size());
     row_ = stepRow(row_ % n, n, dir);
 }
 
@@ -41,7 +41,7 @@ void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
     const char* sub = "CHOOSE A LINE TO DECRYPT";
     drawTextCentered(fb, 46 + kFontH + 5, sub, palColor(Pal::INK_DIM));
 
-    const auto lines = host.availableEggLines();
+    const auto lines = host.operatorRecord().eggLines(host.content());
     const int n = static_cast<int>(lines.size());
     const int sel = row_ % n;
     const int rowH = 24;

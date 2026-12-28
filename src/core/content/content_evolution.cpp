@@ -10,14 +10,14 @@ namespace mal {
 const EggLineDef kEggLines[] = {
     {"ransomware", "Ransomware", "cryptoshell", HatchGame::Decrypt},
     // A second line with its own Boot-Sector egg, so line-select offers Ransomware
-    // vs Phishing, but only once it is EARNED: Game::eggLineUnlocked hides it until
+    // vs Phishing, but only once it is EARNED: Operator::eggLines hides it until
     // the first DeepWeb-depth milestone, so a fresh save sees one line and the modal
     // auto-skips straight into CryptoShell. Its egg is laid into a clutch of decoys,
     // so the hatch is a Clutch Pick played once at lay-time rather than a decrypt
     // grind against the incubation clock.
     {"phishing", "Phishing", "phrogspawn", HatchGame::Clutch, ach::kDeepWebDepth8},
     // The third egg line, and the one that has to be EARNED by replicating rather than
-    // by diving: Game::eggLineUnlocked hides it until the archive holds two of the same
+    // by diving: Operator::eggLines hides it until the archive holds two of the same
     // species at once (ach::kSecondInstance). Its hatch is the Isolation Protocol, played
     // once at lay-time like the Clutch: a worm loose in a quarantine buffer, eating the
     // incubation clock a minute at a time.

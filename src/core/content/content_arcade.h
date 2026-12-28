@@ -22,8 +22,8 @@ enum class ArcadeGameKind : uint8_t {
     Chroma,      // the Metamorphic line's CHROMATOPHORE (core/model/chromatophore.h)
 };
 
-// When a cabinet is in the list at all (Game::arcadeCabinetOffered). ABSENT and not greyed: a list
-// never advertises what the player has no route to.
+// When a cabinet is in the list at all (OperatorTallies::cabinetOffered). ABSENT and not greyed: a
+// list never advertises what the player has no route to.
 enum class ArcadeUnlock : uint8_t {
     Always,
     // kQuoteArcadeUnlockWins of them: it replays SOLVED quotes.

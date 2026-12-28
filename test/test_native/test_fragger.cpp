@@ -326,7 +326,7 @@ void test_fragger_safe_hands() {
     catchFiles(g, ach::kSafeHandsMinHits + 1);
     crashRun(g);
     g.onButton(press(Button::B));
-    CHECK(g.hasAchievement(ach::kSafeHands));
+    CHECK(earned(g, ach::kSafeHands));
 
     Game few{StartMode::Hatched};
     few.model().setFragmentation(80);
@@ -335,7 +335,7 @@ void test_fragger_safe_hands() {
     catchFiles(few, ach::kSafeHandsMinHits);
     crashRun(few);
     few.onButton(press(Button::B));
-    CHECK(!few.hasAchievement(ach::kSafeHands));
+    CHECK(!earned(few, ach::kSafeHands));
 }
 
 // A played DEFRAG reads CLEANED only for a disk it left clean, and a scan pays no Bits for

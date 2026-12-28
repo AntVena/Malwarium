@@ -20,7 +20,6 @@ struct EggLineDef;
 // What the modal needs from the game. Game implements it; a test can too.
 class LineSelectHost : public virtual ScreenHost {
 public:
-    virtual std::vector<const EggLineDef*> availableEggLines() const = 0;
     virtual void layEgg(const EggLineDef* line) = 0;
     virtual void archReturnFromLineSelect() = 0;
 
