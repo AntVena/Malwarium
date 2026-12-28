@@ -21,6 +21,7 @@ void test_arcade_pays_the_attempt() {
     Game g{StartMode::Hatched};
     g.model().setHappiness(40);
     const int bits = g.operatorRecord().bits;
+    const int bond = g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Games)];
     const int row = arcadeRowOf("stacker");
     CHECK(row >= 0);
     CHECK(g.arcadePlays(row) == 0);
@@ -36,6 +37,8 @@ void test_arcade_pays_the_attempt() {
     // the score bonus is zero, the flat isn't
     CHECK(g.operatorRecord().bits == bits + kArcadePlayBits);
     CHECK(g.model().happiness() == 50);
+    CHECK(g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Games)] ==
+          bond + kBondGameBp);
     CHECK(g.arcadePlays(row) == 1);
     CHECK(g.arcadeWins(row) == 0);
 
@@ -428,8 +431,20 @@ void test_the_payout_screen_shows_the_run_that_ended() {
         CHECK(r.newBest == (passes > best));           // matching the best is not beating it
         best = std::max(best, passes);
         CHECK(r.bits == kArcadePlayBits + kArcadeScoreBits * passes / kArcadeChromaWinPasses);
+        Framebuffer fb(kActiveW, kActiveH);
+        g.render(fb);
+        char line[32];
+        std::snprintf(line, sizeof(line), "SCORE %d / %d", passes, kArcadeChromaWinPasses);
+        CHECK(finds(fb, line, palColor(Pal::INK_DIM)));
+        std::snprintf(line, sizeof(line), "+%d HAPPINESS", kArcadePlayHappy);
+        CHECK(finds(fb, line, palColor(Pal::INK)));
         g.onButton(press(Button::B));
     }
+    // The cabinet's own page keeps the record: three runs, none of them won.
+    enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
+    Framebuffer fb(kActiveW, kActiveH);
+    g.render(fb);
+    CHECK(finds(fb, "BEST 3   0-3", palColor(Pal::INK_DIM)));
 }
 
 // Reaching the win line is a win: the score that lands exactly on it counts.
@@ -449,6 +464,12 @@ void test_a_score_on_the_line_wins() {
     g.onButton(press(Button::B));
     CHECK(g.arcadeWins(row) == 1);
     CHECK(g.arcadeScreen().result().won);
+    // From the line up the score is told against the best and not the line.
+    char line[32];
+    std::snprintf(line, sizeof(line), "SCORE %d - NEW BEST", kArcadeChromaWinPasses);
+    Framebuffer fb(kActiveW, kActiveH);
+    g.render(fb);
+    CHECK(finds(fb, line, palColor(Pal::INK_DIM)));
 }
 
 // The RULES page over the stacker takes the presses: nothing is dropped underneath it.

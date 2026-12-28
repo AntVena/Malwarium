@@ -895,6 +895,7 @@ int g_failures = 0;
     RUN(test_duel_challenge_needs_a_rival_and_a_pet) \
     RUN(test_duel_ignores_frames_that_are_not_its_own) \
     RUN(test_duel_frames_count_once_and_in_turn) \
+    RUN(test_c_refuses_a_challenge_on_the_press) \
     RUN(test_duel_start_must_match_what_was_promised) \
     RUN(test_duel_leaving_tells_the_other_side) \
     RUN(test_duel_repeats_at_its_interval) \

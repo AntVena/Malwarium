@@ -132,11 +132,8 @@ void seedUpdates(Session& session) {
         !session.on("failed"))
         return;
     UpdateStatus found;
-    found.state = UpdateState::Available;
-    found.firmwareNewer = true;
-    std::strcpy(found.firmwareVersion, "0.4.2");
-    found.webNewer = true;
-    std::strcpy(found.webVersion, "0.4.0");
+    found.offer(UpdateTarget::Firmware, "0.4.2");
+    found.offer(UpdateTarget::Web, "0.4.0");
     session.game.requestUpdateCheck();
     session.game.setUpdateStatus(found);
 }

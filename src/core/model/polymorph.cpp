@@ -24,14 +24,8 @@ bool polymorphAbsorb(Combatant& c, const MoveDef* m) {
 
 void polymorphPay(Combatant& c, MoveKind kind, int points) {
     if (points <= 0) return;
-    // One stat point's worth each, in applyLevelStatPoints' vocabulary. The KIND picks
-    // which pair is paid, so a varied kit shapes what the pet becomes.
-    //
-    // Magnitudes only: this never advances the investment ladder, on purpose. A rung is
-    // bought with points a pet earned or was granted and carries between fights; this is
-    // a transient payment for a move absorbed mid- fight, and a Metamorphic that could
-    // climb to BACKSCATTER by eating enough Defend rows would be buying a
-    // permanent-feeling mechanic with something nobody invested.
+    // A stat point's worth each, and magnitudes only: the investment ladder is bought with points
+    // a pet earned and carries between fights, which nothing it eats in one can climb.
     if (kind == MoveKind::Attack) {
         c.powerMultPct += kLevelPowerPctPerPoint * points;
         c.speed += static_cast<float>(kLevelSpeedPerPoint * points);
@@ -40,10 +34,7 @@ void polymorphPay(Combatant& c, MoveKind kind, int points) {
         const int body = healthBody(c);
         int gain = body * kLevelHealthPctPerPoint * points / 100;
         c.defenseMultPct += kLevelDefenseBracePctPerPoint * points;
-        // The brace ceiling, which absorb answers to exactly as levelling does: an
-        // unbounded absorb is the failure kLevelDefenseBraceCapPct was written for. The
-        // cap is the multiplier's BONUS half, so the field's neutral 100 sits under it
-        // (tunables.h), and what it refuses becomes Health (capOverflowHealth, level_curves.h).
+        // What the brace ceiling refuses becomes Health, as in levelling (capOverflowHealth).
         const int braceCeilPct = 100 + kLevelDefenseBraceCapPct;
         if (c.defenseMultPct > braceCeilPct) {
             gain += capOverflowHealth(c.defenseMultPct - braceCeilPct,

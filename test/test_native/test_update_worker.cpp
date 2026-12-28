@@ -178,7 +178,8 @@ void test_update_check_ends_in_one_answer() {
         b.net(NetState::Online);
         b.step();
         CHECK(!b.job.live() && b.dev.trace == "L" && b.dev.found.state == state);
-        CHECK(b.dev.found.firmwareNewer == (fw == 1) && b.dev.found.webNewer == (web == 1));
+        CHECK(b.dev.found.offers(UpdateTarget::Firmware) == (fw == 1));
+        CHECK(b.dev.found.offers(UpdateTarget::Web) == (web == 1));
     }
     const auto failsWith = [](auto prepare) {
         Bench b;

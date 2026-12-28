@@ -32,9 +32,8 @@ UpdateStatus status(UpdateState state) {
 
 UpdateStatus bothNewer() {
     UpdateStatus s = status(UpdateState::Available);
-    s.firmwareNewer = s.webNewer = true;
-    std::strcpy(s.firmwareVersion, "0.4.2");
-    std::strcpy(s.webVersion, "0.9.9");
+    s.offer(UpdateTarget::Firmware, "0.4.2");
+    s.offer(UpdateTarget::Web, "0.9.9");
     return s;
 }
 

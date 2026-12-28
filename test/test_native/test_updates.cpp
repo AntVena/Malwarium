@@ -446,9 +446,10 @@ void test_an_installed_update_is_not_offered_again() {
         CHECK(!g.updateJob().live());
     };
     end(UpdateTarget::Web, InstallState::Failed);
-    CHECK(g.updateJob().status().webNewer);                  // to be tried again
+    CHECK(g.updateJob().status().offers(UpdateTarget::Web));   // to be tried again
     end(UpdateTarget::Web, InstallState::Done);
-    CHECK(!g.updateJob().status().webNewer && g.updateJob().status().firmwareNewer);
+    CHECK(!g.updateJob().status().offers(UpdateTarget::Web));
+    CHECK(g.updateJob().status().offers(UpdateTarget::Firmware));
     CHECK(g.updateJob().status().state == UpdateState::Available);
     g.requestUpdateInstall(UpdateTarget::Web);
     CHECK(!g.updateJob().live());
@@ -523,16 +524,15 @@ void test_update_job_holds_the_radio_past_the_screen() {
     // A terminal outcome ends the job and releases the radio: the only thing that
     // does, since no screen is watching it.
     UpdateStatus done;
-    done.state = UpdateState::Available;
-    done.firmwareNewer = true;
-    std::strcpy(done.firmwareVersion, "0.4.2");
+    done.offer(UpdateTarget::Firmware, "0.4.2");
     g.setUpdateStatus(done);
     CHECK(!g.updateJob().live());
     CHECK(!g.netConnectWanted());
 
     // The verdict survives being walked away from: it is waiting on the way back.
     CHECK(g.updateJob().status().state == UpdateState::Available);
-    CHECK(g.updateJob().status().firmwareNewer && !g.updateJob().status().webNewer);
+    CHECK(g.updateJob().status().offers(UpdateTarget::Firmware));
+    CHECK(!g.updateJob().status().offers(UpdateTarget::Web));
 
     // "Still working" is not terminal: that one keeps the radio.
     UpdateStatus busy;
@@ -562,9 +562,7 @@ void test_updates_screen_outlives_the_menu_idle_timer() {
     CHECK(g.cfgPageUp(CfgScreen::Update));        // the screen is still there to report to
 
     UpdateStatus done;
-    done.state = UpdateState::Available;
-    done.firmwareNewer = true;
-    std::strcpy(done.firmwareVersion, "0.4.2");
+    done.offer(UpdateTarget::Firmware, "0.4.2");
     g.setUpdateStatus(done);
     CHECK(!g.updateJob().live());
 
@@ -615,11 +613,8 @@ static void seedAvailableUpdate(Game& g) {
     g.setNetProvisioned(true);
     g.setUpdateSourceKnown(true);
     UpdateStatus found;
-    found.state = UpdateState::Available;
-    found.firmwareNewer = true;
-    std::strcpy(found.firmwareVersion, "0.4.2");
-    found.webNewer = true;
-    std::strcpy(found.webVersion, "0.4.0");
+    found.offer(UpdateTarget::Firmware, "0.4.2");
+    found.offer(UpdateTarget::Web, "0.4.0");
     g.requestUpdateCheck();
     g.setUpdateStatus(found);
 }
@@ -643,9 +638,7 @@ void test_update_install_needs_a_confirmed_finding() {
 
     // A check that found only the firmware doesn't authorise the web bundle.
     UpdateStatus fwOnly;
-    fwOnly.state = UpdateState::Available;
-    fwOnly.firmwareNewer = true;
-    std::strcpy(fwOnly.firmwareVersion, "0.4.2");
+    fwOnly.offer(UpdateTarget::Firmware, "0.4.2");
     g.requestUpdateCheck();
     g.setUpdateStatus(fwOnly);
     // CHECK NOW + the one it found + FLASH OVER USB, which is always last.
@@ -1095,12 +1088,13 @@ void test_manifest_parses_published_shape() {
 
     // The two artifacts are offered apart, each against what is installed.
     UpdateStatus st = updatesOffered(m, 402, 400);
-    CHECK(st.state == UpdateState::UpToDate && !st.firmwareNewer && !st.webNewer);
+    CHECK(st.state == UpdateState::UpToDate);
+    CHECK(!st.offers(UpdateTarget::Firmware) && !st.offers(UpdateTarget::Web));
     st = updatesOffered(m, 401, 400);
-    CHECK(st.state == UpdateState::Available && st.firmwareNewer && !st.webNewer);
-    CHECK(std::strcmp(st.firmwareVersion, "0.4.2") == 0 && st.webVersion[0] == '\0');
+    CHECK(st.state == UpdateState::Available && !st.offers(UpdateTarget::Web));
+    CHECK(std::strcmp(st.offered(UpdateTarget::Firmware), "0.4.2") == 0);
     st = updatesOffered(m, 402, 0);                 // a card with no marker is offered one
-    CHECK(!st.firmwareNewer && st.webNewer);
+    CHECK(!st.offers(UpdateTarget::Firmware) && st.offers(UpdateTarget::Web));
     CHECK(updatesOffered(UpdateManifest{}, 0, 0).state == UpdateState::UpToDate);
 }
 

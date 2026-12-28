@@ -210,6 +210,19 @@ void test_duel_frames_count_once_and_in_turn() {
     CHECK(!hear(d.b, kMacA, bye(id)) && d.b.linkPlay().phase() == PvpPhase::Result);
 }
 
+// --- Gate: C answers a challenge as it goes down, and is nobody's step or cancel ---
+void test_c_refuses_a_challenge_on_the_press() {
+    Duel d;
+    d.invite();
+    d.toB();
+    CHECK(d.b.linkPlay().phase() == PvpPhase::Invited);
+    d.b.onButton(press(Button::A));                      // no stray press answers
+    CHECK(d.b.linkPlay().phase() == PvpPhase::Invited && sent(d.b).empty());
+    d.b.onButton(press(Button::C));
+    CHECK(d.b.linkPlay().phase() == PvpPhase::Idle && d.b.linkScreenOpen());
+    CHECK(declined(d.b, PvpDeclineReason::Refused));
+}
+
 // --- Gate: a START must reveal the coin it was promised with, and the same fight ---
 void test_duel_start_must_match_what_was_promised() {
     for (const bool swapsCoin : {true, false}) {

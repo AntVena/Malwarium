@@ -106,11 +106,16 @@ void sceneSpecks(Framebuffer& fb, const uint8_t (*pts)[2], int n, const SceneGro
     for (int i = 0; i < n; ++i) fb.fillRect(pts[i][0], sceneSkyY(g, pts[i][1]), 1, 1, c);
 }
 
+int sceneDiscReach(int r, int off) {
+    int w = 0;
+    while ((w + 1) * (w + 1) + off * off <= r * r) ++w;
+    return w;
+}
+
 void sceneDisc(Framebuffer& fb, int cx, int cy, int r, uint8_t tone, Pal anchor) {
     const Rgb565 c = sceneTint(tone, anchor);
     for (int dy = -r + 1; dy < r; ++dy) {
-        int w = 0;
-        while ((w + 1) * (w + 1) + dy * dy <= r * r) ++w;
+        const int w = sceneDiscReach(r, dy);
         fb.fillRect(cx - w, cy + dy, w * 2 + 1, 1, c);
     }
 }

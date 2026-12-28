@@ -6,17 +6,13 @@ namespace mal {
 
 namespace {
 
-// The combine contract for every ModEffect that keeps per-fight state. A kind absent
-// from this table keeps none: the stat kinds land straight on the Combatant's base
-// stats at build time, and the post-battle kinds are read by the Game off ModDef.
+// How the copies of each ModEffect that keeps per-fight state combine. A kind that is not here
+// keeps none: a stat kind lands on the Combatant when it is built, and the Game reads a
+// post-battle kind off ModDef.
 //
-// The comparison rules are what stop two copies of a guarantee from cancelling each
-// other out: the TIGHTEST cap wins (LowestMag) so stacking a second ECC Memory or
-// Watchdog Timer can never loosen the ceiling the first one bought, and the STRONGEST
-// cut wins (HighestMag) so a weaker Faraday Cage or Canary Trap can never dilute a
-// better one. `mag2` rides along with whichever copy won, because a threshold and its
-// payload belong together: pairing Meltdown Core's 30% threshold with another copy's
-// 40% power bonus would invent a mod neither row declares.
+// Mostly the BEST copy wins (LowestMag for a cap, HighestMag for a cut), so a second never loosens
+// the first, and its mag2 comes with it, since a threshold belongs with its payload. A bonus to a
+// roll or a count Sums, and one to a percent roll stops at 100.
 constexpr ModRule kModRules[] = {
     {ModEffect::RaidMirror,           ModCombine::Arm,         0,   true},
     {ModEffect::Thorns,               ModCombine::Sum,         0,   false},
@@ -25,46 +21,23 @@ constexpr ModRule kModRules[] = {
     {ModEffect::LoadBalance,          ModCombine::LowestMag,   0,   false},
     {ModEffect::WatchdogClamp,        ModCombine::LowestMag,   0,   false},
     {ModEffect::FaradayCut,           ModCombine::HighestMag,  100, false},
-    // Regen takes the STRONGEST trickle rather than the sum, which is the rule every
-    // other standing mitigation here follows. Summing would be the one shape that lets
-    // two slots buy a heal per turn large enough to outrun the damage a fight deals in
-    // one, and a fight nobody can end is worse than a fight either side can lose.
+    // Not summed: two could out-heal the damage a fight deals, and then nobody can end it.
     {ModEffect::RegenPerTurn,         ModCombine::HighestMag,  0,   false},
-    // The STRONGEST pierce wins rather than the sum, and that is the rule that keeps the
-    // intended build honest: the pair this row exists for is power + pierce, not pierce +
-    // pierce. Summing would let two slots buy a bypass no third slot could answer, which
-    // is the one thing a defender must always be able to spend points against.
+    // Not summed: a defender must always have something to spend points against.
     {ModEffect::ArmorPiercePct,       ModCombine::HighestMag,  0,   false},
     {ModEffect::FirstStrikeRankMult,  ModCombine::Arm,         0,   true},
     {ModEffect::FirstHitCutPct,       ModCombine::HighestMag,  0,   true},
     {ModEffect::LowHealthPowerPct,    ModCombine::HighestMag,  0,   false},
-    // Race Condition has no better chance/payout pair to choose (a higher chance may pay
-    // less), so the last slot walked defines it instead of a comparison inventing a
-    // preference.
+    // Race Condition's chance and payout have no better pair, so the last slot walked has it.
     {ModEffect::GambleBattlePowerPct, ModCombine::Replace,     0,   false},
-    // Tripwire's threshold is its mag2, so the widest window wins and brings its own
-    // reflect magnitude with it.
+    // Tripwire's threshold is its mag2, so the widest window wins.
     {ModEffect::ConditionalThorns,    ModCombine::HighestMag2, 0,   false},
-    // Binary: you either brought the crib or you did not, so a second copy buys nothing
-    // and the highest magnitude is just "one of them is equipped".
     {ModEffect::ScrambleWard,         ModCombine::HighestMag,  0,   false},
     {ModEffect::StealAmplifyPct,      ModCombine::Sum,         0,   false},
-    // Both line build-arounds add percentage POINTS to a passive's own roll, so they sum
-    // the way any other bonus to the same roll would, and both cap at 100: the roll they
-    // feed is a percent chance, and a mod that could push one past certainty would turn a
-    // passive the whole line is balanced around into a guarantee.
     {ModEffect::ExecOverridePct,      ModCombine::Sum,         100, false},
     {ModEffect::ReplicaSpawnPct,      ModCombine::Sum,         100, false},
-    // Mutation Engine multiplies a COUNT rather than feeding a roll, so it takes no cap of
-    // its own: what it scales is how many different effect kinds a fighter reached for, and
-    // that is already bounded by the vocabulary moveEffectMask can report.
     {ModEffect::PolymorphEffectPct,   ModCombine::Sum,         0,   false},
-    // Both scale a quantity rather than feeding a percent roll, so neither takes the 100
-    // cap that the two above do.
-    //
-    // The ledger carries TWO magnitudes (standing, and again while holding a seizure), and
-    // Sum only ever accumulates the first, so it takes HighestMag, which is what every
-    // other two-magnitude row here uses (LowHealthPowerPct is the shape).
+    // Two magnitudes, standing and while holding a seizure, and Sum only adds the first.
     {ModEffect::ExtortionLedger,       ModCombine::HighestMag,  0,   false},
     {ModEffect::ReplicaWorthPct,      ModCombine::Sum,         0,   false},
 };
@@ -136,8 +109,7 @@ namespace {
 bool replacesHeld(ModCombine rule, const ModState* held, int magnitude, int magnitude2) {
     switch (rule) {
         case ModCombine::HighestMag: return magnitude > 0 && (!held || magnitude > held->mag);
-        case ModCombine::LowestMag:
-            return magnitude > 0 && (!held || magnitude < held->mag);
+        case ModCombine::LowestMag: return magnitude > 0 && (!held || magnitude < held->mag);
         case ModCombine::HighestMag2:
             return magnitude2 > 0 && (!held || magnitude2 > held->mag2);
         case ModCombine::Replace: return true;

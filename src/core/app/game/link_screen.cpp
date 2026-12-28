@@ -39,8 +39,7 @@ int challengeable(const LinkHost& host, PeerRow* rows) {
 }  // namespace
 
 void LinkScreen::onButton(LinkHost& host, const ButtonEvent& ev) {
-    const PvpSession* s = host.linkPlay().session();
-    switch (s ? s->phase : PvpPhase::Idle) {
+    switch (host.linkPlay().phase()) {
         case PvpPhase::Invited:
             // The consent gate. B accepts, C refuses; A is inert so a stray cycle press
             // can never answer for the human.
@@ -73,10 +72,7 @@ void LinkScreen::onList(LinkHost& host, const ButtonEvent& ev) {
     else if (ev.button == Button::B) host.linkPlay().challenge(host, rows[row_].key);
 }
 
-bool LinkScreen::listUp(const LinkHost& host) const {
-    const PvpSession* s = host.linkPlay().session();
-    return !s || s->phase == PvpPhase::Idle;
-}
+bool LinkScreen::listUp(const LinkHost& host) const { return !host.linkPlay().session(); }
 
 void LinkScreen::stepList(const LinkHost& host, int dir) {
     PeerRow rows[kMaxRows];

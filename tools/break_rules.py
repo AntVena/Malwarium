@@ -21,6 +21,7 @@ line goes; a ticked one was looked at and is left alone.
 import argparse
 import collections
 import concurrent.futures
+import fcntl
 import pathlib
 import queue
 import re
@@ -29,6 +30,9 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Pictures, judged by eye: a test that a backdrop still has its bubbles would only repeat the code.
+# Name one of these files to break it anyway.
+ART = "src/core/render/scenes/"
 COPIES = ROOT / "build" / "break_rules"
 HANG_SECONDS = 30
 
@@ -215,7 +219,7 @@ def main():
 
     rules, live = [], set()
     for f in sorted({*a.files, *changed, *(k[0] for k in still_open | settled)}):
-        if not (ROOT / f).is_file():
+        if not (ROOT / f).is_file() or (f.startswith(ART) and f not in a.files):
             continue
         for r in rules_in(f):
             live.add(key(r))
@@ -229,7 +233,14 @@ def main():
             print(f"{r.label}  {r.before.strip()}  =>  {r.after.strip()}")
         return 0
 
-    missed = run_rules(rules, a.copies) if rules else []
+    COPIES.mkdir(parents=True, exist_ok=True)
+    with open(COPIES / "lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("another run is using the copies; wait for it")
+            return 1
+        missed = run_rules(rules, a.copies) if rules else []
     if missed is None:
         return 1
     for r in missed:

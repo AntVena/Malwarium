@@ -8,154 +8,118 @@ namespace mal {
 
 namespace {
 
-// UNDERGROUND, where a Ground mover is at home. The worms, the grubs and the things
-// that slink are all down here, and what is around them is not scenery, it is MATERIAL:
-// packed layers with cable running through them and a tunnel already dug.
+// UNDERGROUND, where a Ground mover is at home. No silhouette against a field here: the banded
+// strata ARE the picture, and the tunnel is the one hole in them.
 //
-// Its identity is horizontal banding, which nothing else in the set uses as a subject.
-// Every other place spends its detail on a silhouette against a field; this one has no
-// field at all: the strata ARE the picture, and the tunnel is the one hole in them.
-// The layers have to be far enough apart in value to read AS layers. A section drawn in
-// four neighbouring greys is a grey slab with lines in it, which is the failure mode a
-// gate cannot see.
+// The layers have to stand well apart in value, or a section is a grey slab with lines in it.
 constexpr uint8_t kToneTopsoil = 26;
 constexpr uint8_t kToneStrataA = 58;
 constexpr uint8_t kToneStrataB = 20;
 constexpr uint8_t kToneGrit = 78;
 constexpr uint8_t kToneCable = 88;
 constexpr uint8_t kToneCableCore = 150;
-constexpr uint8_t kToneTunnel = 10;    // the dug-out dark, and the darkest thing here
+constexpr uint8_t kToneTunnel = 10;    // the darkest thing here
 constexpr uint8_t kToneRim = 74;
 constexpr uint8_t kToneRoot = 70;
 constexpr uint8_t kToneBedFill = 56;
 constexpr uint8_t kToneBedLip = 116;
 
-// The layers, as a share of the ground above the floor and how each one is packed. A
-// band is `t` deep out of 64, so the table reads as a section drawing: thin crust, a
-// thick clay, a grit line, a deep bed. `grit` is whether that layer is speckled: the
-// only texture here, and it is what tells a loose layer from a set one.
-struct Layer { uint8_t depth; uint8_t tone; bool grit; };
-constexpr Layer kLayers[] = {{6, kToneTopsoil, false}, {17, kToneStrataA, false},
-                             {5, kToneGrit, true},     {20, kToneStrataB, false},
-                             {8, kToneStrataA, true},  {8, kToneStrataB, false}};
+// The layers from the top, each `depth` of the 64 between there and the floor.
+enum class Pack : uint8_t { Set, Loose };   // loose is speckled
+struct Layer { uint8_t depth; uint8_t tone; Pack pack; };
+constexpr Layer kLayers[] = {{6, kToneTopsoil, Pack::Set}, {17, kToneStrataA, Pack::Set},
+                             {5, kToneGrit, Pack::Loose},  {20, kToneStrataB, Pack::Set},
+                             {8, kToneStrataA, Pack::Loose}, {8, kToneStrataB, Pack::Set}};
 constexpr int kLayerScale = 64;
 
-// The buried cable, running along one bedding plane the whole width. A live core inside
-// a sheath, which is why it is two tones, and the brightest thing down here, because
-// it is the only thing that is not dirt.
-constexpr uint8_t kCableUp = 128;
-constexpr int kCableH = 5;
-constexpr int kCableSagPitch = 56, kCableSag = 2;
+constexpr uint8_t kSpeckles[] = {7, 19, 33, 41, 58, 66, 79, 91, 103, 118,
+                                 131, 144, 157, 169, 182, 195, 207, 217};
 
-// The tunnel, off-centre and running back into the wall: a mouth and the throat behind
-// it, which is two discs and a run. It is where the pet came from, and putting it out
-// of the middle columns is what keeps it out of the way of everything a screen draws.
-constexpr int kTunnelX = 42;
-constexpr uint8_t kTunnelUp = 52;
-constexpr int kTunnelR = 21;
-
-// How far a bedding plane wanders off level, walked per column and wrapped. Ground does
-// not settle in rules: a section drawn with straight boundaries is a stacked bar chart,
-// and the wobble is the single thing that turns it back into geology. Authored rather
-// than rolled, like every other table here: this is drawn behind text that has to stay
-// still between repaints.
+// How far a bedding plane wanders off level: straight ones make a stacked bar chart. Each layer
+// reads it from its own place, or the whole section looks folded.
 constexpr int8_t kBedding[] = {0, 1, 1, 2, 2, 1, 0, 0, -1, -2, -2, -1, 0, 1,
                                2, 3, 2, 1, 0, -1, -1, -2, -1, 0, 1, 1, 0, -1};
+int bedding(int layer, int x) {
+    return kBedding[(x / 4 + layer * 7) % static_cast<int>(sizeof(kBedding))];
+}
 
-// Roots working down through the upper layers: the only vertical thing in a scene made
-// entirely of horizontals, which is what stops the section reading as a gradient. Each
-// wanders as it descends and thins to nothing.
+// Roots, the only verticals, which stop the section reading as a gradient.
 struct Root { int x, top, len, lean; };
 constexpr Root kRoots[] = {{22, 4, 62, 1}, {88, 2, 44, -1}, {148, 6, 74, 1},
                            {198, 3, 52, -1}, {120, 8, 34, 1}};
 
-// The tunnel's throat: how far back it runs from the mouth, and which way. A dark disc
-// on a wall is a hole painted on it; a hole with somewhere to go is a burrow.
-constexpr int kThroatLen = 54, kThroatDir = 1;
+constexpr uint8_t kCableUp = 128;
+constexpr int kCableH = 5;
+constexpr int kCableSagPitch = 56, kCableSag = 2;
 
-// Grit, as fixed specks rather than a roll: the same rule every scene's tables follow.
-constexpr uint8_t kSpeckles[] = {7, 19, 33, 41, 58, 66, 79, 91, 103, 118,
-                                 131, 144, 157, 169, 182, 195, 207, 217};
+// Out of the middle columns, which are where a screen draws.
+constexpr int kTunnelX = 42;
+constexpr uint8_t kTunnelUp = 52;
+constexpr int kTunnelR = 21;
+constexpr int kThroatLen = 54;
 
-}  // namespace
-
-void drawStrataBurrowScene(Framebuffer& fb, int beat, const SceneGround& g) {
-    // Cleared first like every other place: a column this leaves unpainted is black,
-    // which is invisible on a dark set and a hole in the picture on a light one.
-    fb.clear(palColor(Pal::PAPER));
-    // The layers, stacked down from the top of the frame. Each takes its share of the
-    // whole ground column, so the section holds its proportions at either floor.
-    const int beds = static_cast<int>(sizeof(kBedding) / sizeof(kBedding[0]));
-    int y = 0, li = 0;
+void drawLayers(Framebuffer& fb, const SceneGround& g) {
+    int y = 0, layer = 0;
     for (const Layer& l : kLayers) {
         const int h = g.floorY * l.depth / kLayerScale;
-        // Each column takes the layer down to its own wandering boundary, and each
-        // layer reads the table from a different place so two planes never wobble in
-        // step, which is what would make the whole section look folded rather than laid.
         const Rgb565 c = sceneTone(l.tone);
-        for (int x = 0; x < kActiveW; ++x) {
-            const int w = kBedding[(x / 4 + li * 7) % beds];
-            fb.fillRect(x, y + w, 1, h + 4, c);
-        }
-        if (l.grit) {
-            const Rgb565 grit = sceneTone(kToneGrit + 30);
+        for (int x = 0; x < kActiveW; ++x) fb.fillRect(x, y + bedding(layer, x), 1, h + 4, c);
+        if (l.pack == Pack::Loose)
             for (uint8_t x : kSpeckles)
-                fb.fillRect(x, y + h / 2 + kBedding[(x / 4 + li * 7) % beds], 1, 1, grit);
-        }
+                fb.fillRect(x, y + h / 2 + bedding(layer, x), 1, 1, sceneTone(kToneGrit + 30));
         y += h;
-        ++li;
+        ++layer;
     }
-    // Whatever the layers did not reach, in the deepest of them: the table states a
-    // section, not a total, so the last layer simply runs on to the floor.
+    // The shares round down, so the last layer runs on to the floor.
     if (y < g.floorY) fb.fillRect(0, y, kActiveW, g.floorY - y, sceneTone(kToneStrataB));
+}
 
-    // The roots, working down out of the crust.
-    const Rgb565 root = sceneTone(kToneRoot);
-    for (const Root& r : kRoots)
-        for (int k = 0; k < r.len; ++k)
-            fb.fillRect(r.x + r.lean * k / 12, g.floorY * r.top / kLayerScale + k,
-                        k < r.len / 2 ? 2 : 1, 1, root);
+void drawRoot(Framebuffer& fb, const SceneGround& g, const Root& r) {
+    const int top = g.floorY * r.top / kLayerScale;
+    for (int k = 0; k < r.len; ++k)
+        fb.fillRect(r.x + r.lean * k / 12, top + k, k < r.len / 2 ? 2 : 1, 1,
+                    sceneTone(kToneRoot));
+}
 
-    // The cable, sagging between whatever is holding it up.
-    const int cableY = sceneSkyY(g, kCableUp);
-    const Rgb565 sheath = sceneTone(kToneCable);
-    const Rgb565 core = sceneTone(kToneCableCore);
+// A live core in a sheath, sagging, and the brightest thing down here.
+void drawCable(Framebuffer& fb, const SceneGround& g) {
+    const int top = sceneSkyY(g, kCableUp);
     for (int x = 0; x < kActiveW; ++x) {
         const int p = x % kCableSagPitch;
         const int sag = kCableSag * p * (kCableSagPitch - p) * 4 /
                         (kCableSagPitch * kCableSagPitch);
-        fb.fillRect(x, cableY + sag, 1, kCableH, sheath);
-        fb.fillRect(x, cableY + sag + kCableH / 2, 1, 1, core);
+        fb.fillRect(x, top + sag, 1, kCableH, sceneTone(kToneCable));
+        fb.fillRect(x, top + sag + kCableH / 2, 1, 1, sceneTone(kToneCableCore));
     }
+}
 
-    // The tunnel: the mouth, then a smaller disc set back inside it, so the hole has a
-    // depth rather than being a dark circle painted on a wall.
-    const int tunnelY = sceneSkyY(g, kTunnelUp);
-    // The throat first, tapering back from the mouth: what makes the mouth a way in
-    // rather than a circle somebody painted on the wall.
+// The throat running back into the wall and the lit upper lip are what make the disc a hole and
+// not a circle painted on it.
+void drawTunnel(Framebuffer& fb, int cy, int beat) {
     for (int k = 0; k < kThroatLen; ++k) {
-        // Quadratic rather than linear: a throat that narrows fast and then trails off
-        // reads as receding, where a straight taper reads as an arrow.
+        // Quadratic: a straight taper reads as an arrow.
         const int rem = kThroatLen - k;
         const int h = (kTunnelR - 4) * rem * rem / (kThroatLen * kThroatLen);
-        fb.fillRect(kTunnelX + kThroatDir * (kTunnelR + k), tunnelY - h, 1, h * 2,
-                    sceneTone(kToneTunnel + k / 6));
+        fb.fillRect(kTunnelX + kTunnelR + k, cy - h, 1, h * 2, sceneTone(kToneTunnel + k / 6));
     }
-    sceneDisc(fb, kTunnelX, tunnelY, kTunnelR, kToneRim);
-    sceneDisc(fb, kTunnelX, tunnelY, kTunnelR - 3, kToneTunnel);
-    // A lit crescent on the upper lip, which is what makes the dark disc a HOLE rather
-    // than a circle painted on the wall: the light in here comes from above, so the
-    // top of the rim catches it and the bottom does not.
-    for (int dx = -kTunnelR + 4; dx < kTunnelR - 3; ++dx) {
-        int dy = 0;
-        while ((dy + 1) * (dy + 1) + dx * dx <= (kTunnelR - 1) * (kTunnelR - 1)) ++dy;
-        fb.fillRect(kTunnelX + dx, tunnelY - dy, 1, 2, sceneTone(kToneRim + 44));
-    }
-    // ...and one loose clod falling through it, which is the whole of the motion. A
-    // burrow is not a place where much happens.
-    fb.fillRect(kTunnelX + 6, tunnelY - kTunnelR + 4 + (beat * 5) % (kTunnelR * 2 - 8),
-                2, 2, sceneTone(kToneGrit));
+    sceneDisc(fb, kTunnelX, cy, kTunnelR, kToneRim);
+    sceneDisc(fb, kTunnelX, cy, kTunnelR - 3, kToneTunnel);
+    for (int dx = -kTunnelR + 4; dx < kTunnelR - 3; ++dx)
+        fb.fillRect(kTunnelX + dx, cy - sceneDiscReach(kTunnelR - 1, dx), 1, 2,
+                    sceneTone(kToneRim + 44));
+    // One loose clod falling through it, which is all the motion there is.
+    fb.fillRect(kTunnelX + 6, cy - kTunnelR + 4 + (beat * 5) % (kTunnelR * 2 - 8), 2, 2,
+                sceneTone(kToneGrit));
+}
 
+}  // namespace
+
+void drawStrataBurrowScene(Framebuffer& fb, int beat, const SceneGround& g) {
+    fb.clear(palColor(Pal::PAPER));
+    drawLayers(fb, g);
+    for (const Root& r : kRoots) drawRoot(fb, g, r);
+    drawCable(fb, g);
+    drawTunnel(fb, sceneSkyY(g, kTunnelUp), beat);
     sceneFloor(fb, g, kToneBedFill, kToneBedLip);
 }
 

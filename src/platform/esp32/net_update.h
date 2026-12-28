@@ -266,8 +266,9 @@ private:
             Serial.printf("[upd] check failed (%d)\n", static_cast<int>(s.fail));
         else
             Serial.printf("[upd] checked: fw=%s web=%s\n",
-                          s.firmwareNewer ? s.firmwareVersion : "current",
-                          s.webNewer ? s.webVersion : "current");
+                          s.offers(UpdateTarget::Firmware) ? s.offered(UpdateTarget::Firmware)
+                                                           : "current",
+                          s.offers(UpdateTarget::Web) ? s.offered(UpdateTarget::Web) : "current");
         game_->setUpdateStatus(s);
     }
     void report(const InstallStatus& s) override {

@@ -98,8 +98,9 @@ that showed it. Run `python3 tools/smells.py` for the finders; the judgement is 
   arrangement (Hickey: untangle the arrangement), or it tells a caller what they need
   (Ousterhout: keep it, once, on the declaration). What is left in a function body is a reason
   from outside the program.
-- **Two of something, spelled out.** A pair of fields or branches named for their case
-  (`firmwareNewer`, `webNewer`) where a third is plausible wants to be a row or an enum value.
+- **Two of something, spelled out.** A pair of fields or branches named for their case (a
+  "newer" flag for the firmware, another for the site) where a third is plausible wants to be a
+  row or an enum value.
   `smells.py twins` lists `bool` fields that share a word, which is how most of them look.
 - **Feature envy.** `Game` reaching into several of one record's fields to run a rule (the
   dying window) means the rule belongs on the record.

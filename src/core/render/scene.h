@@ -114,9 +114,10 @@ void sceneGlow(Framebuffer& fb, const SceneGround& g, uint8_t up, uint8_t tone,
 void sceneSpecks(Framebuffer& fb, const uint8_t (*pts)[2], int n, const SceneGround& g,
                  uint8_t tone, Pal anchor = Pal::INK_DIM);
 
-// A filled disc, walked out from the radius rather than tabled: a moon, a sun, a
-// distant dish. At backdrop sizes a circle is nine or so rows, and nine rows of
-// hand-placed pixels is a table nobody can check against the radius it claims.
+// How far a disc of radius `r` reaches either side of its middle, `off` rows from it.
+int sceneDiscReach(int r, int off);
+
+// A filled disc: a moon, a sun, a distant dish.
 void sceneDisc(Framebuffer& fb, int cx, int cy, int r, uint8_t tone,
                Pal anchor = Pal::INK_DIM);
 

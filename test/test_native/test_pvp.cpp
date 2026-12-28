@@ -395,10 +395,19 @@ void test_pvp_two_devices_duel_end_to_end() {
     // still needs the air does that.
     CHECK(a.linkPlay().session() && !a.linkPlay().live());
 
+    // The verdict's strip lands late, in the winner's colour or the loser's.
+    Framebuffer fb(kActiveW, kActiveH);
+    const auto strip = [&fb](Game& g) {
+        g.render(fb);
+        return fb.get(2, kActiveH / 2);
+    };
+    CHECK(strip(a) != palColor(Pal::CALM) && strip(a) != palColor(Pal::HOT));
+
     // The first key finishes the verdict card, the next clears it back to the challengeable
     // list; left alone the card finishes by itself.
     a.onButton(press(Button::A));
     CHECK(a.linkPlay().phase() == PvpPhase::Result);
+    CHECK(strip(a) == palColor(a.linkPlay().session()->won ? Pal::CALM : Pal::HOT));
     a.onButton(press(Button::A));
     b.tick(t += kDuelVerdictSteps * kCombatAnimMs);
     CHECK(b.linkPlay().session()->verdictStep == kDuelVerdictSteps);

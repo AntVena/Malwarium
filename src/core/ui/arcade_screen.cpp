@@ -18,16 +18,13 @@ namespace mal {
 
 namespace {
 
-// The cabinet page's bands, top to bottom: the game's own copy, then the dial, then
-// what a run pays. Fixed rather than flowed: every cabinet carries the
-// same three things, so the page reads identically whichever one is open, and a longer
-// blurb wraps inside its band instead of pushing the payout around.
+// The cabinet page's bands, fixed so that every cabinet's page reads alike: its copy, the dial, and
+// what a run pays.
 constexpr int kCabIconY = 28;
 constexpr int kCabBlurbY = 30;
 constexpr int kCabBlurbBottom = 74;
 constexpr int kCabDialY = 84;
 constexpr int kCabDialBlurbY = kCabDialY + kLineH;
-// What the dial blurb may wrap to before it runs into the payout block below.
 constexpr int kCabDialBlurbLines = 2;
 constexpr int kCabPaysY = 128;
 constexpr int kCabBonusY = kCabPaysY + kLineH;
@@ -39,9 +36,6 @@ void drawArcadeList(Framebuffer& fb, const ContentRegistry& reg, const ArcadeLis
     for (int slot = 0; slot < v.n; ++slot) {
         const int i = v.rows[slot];
         const ArcadeGameDef& d = arcadeGames()[i];
-        // The play tally owns the right end: it is the row's one changing fact. Kept
-        // to three glyphs because the NAME is what the row is for, and an untouched
-        // cabinet says so in a word rather than with a zero the eye slides off.
         char tally[16];
         if (v.plays[i] > 0) std::snprintf(tally, sizeof(tally), "x%d", v.plays[i]);
         else std::snprintf(tally, sizeof(tally), "NEW");
@@ -57,10 +51,7 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
                        const ArcadeTally& tally) {
     const int plays = tally.plays, wins = tally.wins, best = tally.best;
 
-    // The record sits up in the header's own row, right-aligned: it belongs to the
-    // cabinet's identity rather than to any of the four bands below. A cabinet that
-    // keeps a SCORE puts its best beside the record, because on a run with no finish
-    // line that number is the only thing there is to come back for.
+    // A cabinet that keeps a SCORE has no finish line, so its best is what there is to beat.
     char rec[28];
     if (best > 0 && def.scoring == ArcadeScoring::Incremental)
         std::snprintf(rec, sizeof(rec), "BEST %d   %d-%d", best, wins, plays - wins);
@@ -76,26 +67,16 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
     drawSpecSheet(fb, blurbX, kCabBlurbY, kActiveW - kMargin - blurbX,
                   kCabBlurbBottom, sheet);
 
-    // The dial. Arrows around the word say it cycles without spending a hint-band
-    // slot on it, and the word itself is the setting (grayscale-safe).
     char dial[24];
     std::snprintf(dial, sizeof(dial), "< %s >", arcadeDifficultyName(difficulty));
     drawText(fb, kMargin, kCabDialY, "DIFFICULTY:", palColor(Pal::INK_DIM));
     drawText(fb, kMargin + textWidth("DIFFICULTY:") + 8, kCabDialY, dial,
              palColor(Pal::ACCENT));
-    // WRAPPED, not clipped. The field invites a sentence (it is the only line on the
-    // page that has to explain what a dial does in this particular game's terms), and a
-    // plain drawText silently cut the longer ones mid-word at the right margin. Two
-    // lines is what the gap to the payout block below can spare, and every cabinet's
-    // copy fits inside it.
     drawTextWrapped(fb,
                     {kMargin, kCabDialBlurbY, kActiveW - 2 * kMargin, kLineH,
                      /*maxLines=*/kCabDialBlurbLines},
                     {def.difficultyBlurb, palColor(Pal::INK_DIM)});
 
-    // What a run is worth, stated before it starts: the arcade's whole pitch is that
-    // finishing pays whatever happens, so the flat half leads and the skill half
-    // qualifies itself.
     char pays[36];
     std::snprintf(pays, sizeof(pays), "PAYS %d BITS + %d HAPPY", kArcadePlayBits,
                   kArcadePlayHappy);
@@ -111,29 +92,22 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
 }
 
 void drawArcadeResult(Framebuffer& fb, const ArcadeGameDef& def, const ArcadeResultView& v) {
-    const bool won = v.won;
-    const int score = v.score, scoreMax = v.scoreMax;
     fb.clear(palColor(Pal::PAPER));
     drawHeaderBand(fb, def.displayName);
 
-    // The verdict is a WORD, and the payout below it is the number, so the outcome
-    // and the reward are two channels rather than one, and a losing run still has
-    // something to read that isn't zero.
-    const char* verdict = won ? "CLEARED" : "RUN ENDED";
-    drawTextCentered(fb, 48, verdict, won ? palColor(Pal::ACCENT) : palColor(Pal::INK),
-                     2);
+    drawTextCentered(fb, 48, v.won ? "CLEARED" : "RUN ENDED",
+                     palColor(v.won ? Pal::ACCENT : Pal::INK), 2);
 
-    if (scoreMax > 0) {
-        // The denominator is only interesting while the run is UNDER it. Past the line
-        // a cabinet is endless and "24 / 10" would read as a bug, so what replaces it
-        // is the thing that is actually still in play: the score to beat.
+    if (v.scoreMax > 0) {
+        // Past the line "24 / 10" would read as a bug, and the score to beat is what is left.
+        const bool past = v.score >= v.scoreMax;
         char line[32];
-        if (score >= scoreMax && v.newBest)
-            std::snprintf(line, sizeof(line), "SCORE %d - NEW BEST", score);
-        else if (score >= scoreMax && v.best > 0)
-            std::snprintf(line, sizeof(line), "SCORE %d   BEST %d", score, v.best);
+        if (past && v.newBest)
+            std::snprintf(line, sizeof(line), "SCORE %d - NEW BEST", v.score);
+        else if (past && v.best > 0)
+            std::snprintf(line, sizeof(line), "SCORE %d   BEST %d", v.score, v.best);
         else
-            std::snprintf(line, sizeof(line), "SCORE %d / %d", score, scoreMax);
+            std::snprintf(line, sizeof(line), "SCORE %d / %d", v.score, v.scoreMax);
         drawTextCentered(fb, 84, line, palColor(Pal::INK_DIM));
     }
 

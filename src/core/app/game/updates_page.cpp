@@ -83,10 +83,11 @@ void UpdatesPage::draw(Framebuffer& fb, const UpdatesHost& host) const {
     if (install.state != InstallState::Idle) {
         drawUpdateProgress(fb, install, job.net());
     } else if (confirm_.isOpen()) {
-        const bool fw = asked_ == UpdateTarget::Firmware;
         const DeviceStatus& device = host.deviceStatus();
-        drawUpdateConfirm(fb, asked_, fw ? device.firmwareVersion() : device.webBundleVersion(),
-                          fw ? status.firmwareVersion : status.webVersion, confirm_.choice());
+        drawUpdateConfirm(fb, asked_,
+                          asked_ == UpdateTarget::Firmware ? device.firmwareVersion()
+                                                           : device.webBundleVersion(),
+                          status.offered(asked_), confirm_.choice());
     } else {
         drawUpdateCheck(fb, status, job.net(), checkView);
     }

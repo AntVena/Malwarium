@@ -15,7 +15,7 @@ verdict: the review decides, by the rules in CONTRIBUTING's *Structure*.
             an enum the call site names.
   comments  the .cpp files with the most comment lines inside functions for their code.
             Each comment may be standing in for a name, a type or a table row.
-  twins     groups of bool fields in one type that share a word (firmwareNewer, webNewer).
+  twins     groups of bool fields in one type that share a word.
             One field per case makes a third case an edit to every reader.
 
   python3 tools/smells.py [long|repeated|flags|comments|twins] [--lines N] [--files N]

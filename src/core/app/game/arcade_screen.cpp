@@ -34,8 +34,7 @@ void ArcadeScreen::onCabinet(ArcadeHost& host, const ButtonEvent& ev) {
 
 void ArcadeScreen::drawList(Framebuffer& fb, const ArcadeHost& host) const {
     int plays[kArcadeMaxCabinets] = {0};
-    for (int i = 0; i < arcadeGameCount() && i < kArcadeMaxCabinets; ++i)
-        plays[i] = host.arcadePlays(i);
+    for (int i = 0; i < arcadeGameCount(); ++i) plays[i] = host.arcadePlays(i);
     int rows[kArcadeMaxCabinets] = {0};
     ArcadeListView v;
     v.rows = rows;
@@ -47,7 +46,6 @@ void ArcadeScreen::drawList(Framebuffer& fb, const ArcadeHost& host) const {
 }
 
 void ArcadeScreen::drawCabinet(Framebuffer& fb, const ArcadeHost& host) const {
-    if (row_ < 0 || row_ >= arcadeGameCount()) return;
     ArcadeTally tally;
     tally.plays = host.arcadePlays(row_);
     tally.wins = host.arcadeWins(row_);
@@ -57,7 +55,6 @@ void ArcadeScreen::drawCabinet(Framebuffer& fb, const ArcadeHost& host) const {
 
 void ArcadeScreen::drawResult(Framebuffer& fb, const ArcadeHost& host) const {
     const ArcadeResult& r = result_;
-    if (r.cabinet < 0 || r.cabinet >= arcadeGameCount()) return;
     ArcadeResultView v;
     v.won = r.won;
     v.score = r.score;

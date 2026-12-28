@@ -336,11 +336,8 @@ void test_golden_cfg_walk() {
         g.setNetProvisioned(true);
         g.setUpdateSourceKnown(true);
         UpdateStatus f;
-        f.state = UpdateState::Available;
-        f.firmwareNewer = true;
-        std::strcpy(f.firmwareVersion, "0.4.2");
-        f.webNewer = true;
-        std::strcpy(f.webVersion, "0.4.0");
+        f.offer(UpdateTarget::Firmware, "0.4.2");
+        f.offer(UpdateTarget::Web, "0.4.0");
         g.requestUpdateCheck();
         w.snap(g, "checking");
         g.setUpdateStatus(f);

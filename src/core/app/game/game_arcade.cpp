@@ -7,17 +7,9 @@
 #include "core/content/content_quotes.h"
 #include "core/ui/prose_page.h"
 
-// game_arcade.cpp (GAMES): the arcade cabinets.
-//
-// The whole unit is a menu and a till. It starts a minigame that already exists, waits
-// for that game to end the way it always ends, and pays for the attempt, so there is
-// no arcade copy of any game to keep in step with the original, and changing a hatch
-// game changes what the cabinet plays in the same commit.
-//
-// Two things a run needs that its own context normally supplies, and which the arcade
-// therefore has to hand it instead: a GOAL (the Isolation run prices its clean off the
-// incubation clock, which a cabinet doesn't have) and a PACE (the difficulty dial). Both
-// are parameters at the start call; nothing inside a game knows the arcade exists.
+// game_arcade.cpp (GAMES): the arcade cabinets, a menu and a till. A cabinet starts a minigame that
+// exists elsewhere, waits for it to end as it always ends, and pays. No game knows the arcade is
+// there: the goal and the pace a run needs are handed to it at the start call.
 //
 // The payout is mostly flat; kArcadePlayBits in tunables.h says why.
 
@@ -42,10 +34,7 @@ std::vector<ProseRow> Game::gameBriefRows() const {
     std::vector<ProseRow> out;
     const ArcadeGameDef* def = gameBriefDef();
     if (!def) return out;
-    out.reserve(static_cast<size_t>(def->briefCount) + 1);
-    // The engine's own rows say nothing about what a run pays (content_arcade.cpp), so
-    // a hatch adds the one thing a first-time player most needs before the mechanics:
-    // what the egg stakes on this board, which is less than the board makes it look.
+    // A hatch says first what the egg stakes on the board, which is less than it looks.
     if (hatchGameLive()) out.push_back(hatchBriefLeadRow());
     for (int i = 0; i < def->briefCount; ++i) {
         ProseRow r;
@@ -72,10 +61,7 @@ void Game::toggleGameBrief() {
     else openGameBrief();
 }
 
-// Called first by every game engine's input handler. Consumes every press while the
-// overlay is up, so the caller returns at once instead of also feeding it to the paused
-// game underneath; false the moment the overlay isn't open, so a normal press falls
-// through untouched.
+// Called first by every minigame's input handler: true when the overlay took the press.
 bool Game::onGameBriefInput(const ButtonEvent& ev) {
     if (!gameBrief_.isOpen()) return false;
     if (gameBrief_.onButton(gameBriefRows(), ev)) dirty_ = true;
@@ -89,9 +75,8 @@ void Game::drawGameBrief(Framebuffer& fb) const {
 
 // --- The cabinet list (L2) -------------------------------------------------
 //
-// A locked cabinet is ABSENT from the list, not greyed in it. The Rig Shop's rule
-// (RigAccount::offered), and for the same reason: a menu should not advertise a door the
-// player has no key to. The cursor stays a ROSTER index throughout (ArcadeScreen::row).
+// A locked cabinet is ABSENT, as in the Rig Shop (RigAccount::offered): a menu does not advertise a
+// door the player has no key to. The cursor stays a ROSTER index (ArcadeScreen::row).
 
 bool Game::arcadeCabinetOffered(int i) const {
     if (i < 0 || i >= arcadeGameCount()) return false;
@@ -124,15 +109,13 @@ void Game::openDetail() { show(Nav::Detail); }
 void Game::closeDetail() { show(Nav::Submenu); }
 
 void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
-    if (!arcadeCabinetOffered(cabinet)) return;   // range + the unlock, in one ask
+    if (!arcadeCabinetOffered(cabinet)) return;
     arcade_ = ArcadeRun::started(cabinet, dial);
     const ArcadeGameKind kind = arcadeGames()[arcade_->cabinet].kind;
     switch (kind) {
         case ArcadeGameKind::Stacker:
         case ArcadeGameKind::Fragger:
-            // The two engines a MAINT process can also play, so they start the way MAINT
-            // starts them. FRAGGER is ENDLESS, like the buffer below: kFraggerWinScore is
-            // the line the till pays and scores against.
+            // As MAINT starts them. FRAGGER is ENDLESS: kFraggerWinScore is the till's line.
             beginPlayedGame(kind);
             break;
         case ArcadeGameKind::Clutch:
@@ -141,29 +124,23 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
                                       kArcadeClutchRoundsHard));
             break;
         case ArcadeGameKind::Isolation:
-            // ENDLESS off a cabinet: no byte count ends the run, so it goes until the
-            // worm crashes (or fills the buffer). kArcadeIsolationWinBytes is the win
-            // line the till pays and scores against, not a finish the board stops at.
+            // ENDLESS: kArcadeIsolationWinBytes is the till's line.
             startIsolation(/*goalDots=*/0);
             break;
         case ArcadeGameKind::Decryption:
-            startDecryption(dial);   // one of the two cabinets whose dial moves the RULES
+            startDecryption(dial);
             break;
         case ArcadeGameKind::Chroma:
-            // ENDLESS, like the buffer above: the board runs until the sweep finds it.
-            // The dial is the WINDOW, which is the paced games' knob (playStepMs), and
-            // HARD also turns switching on, the only rule a cabinet adds.
+            // ENDLESS. The dial is the window's pace, and HARD also turns switching on.
             startChroma(/*rounds=*/0, playStepMs(kChromaWindowMs),
                         dial == ArcadeDifficulty::Hard ? ChromaWater::Switching
                                                        : ChromaWater::Steady);
             break;
         case ArcadeGameKind::Cryptogram: {
-            // The dial is the quote's difficulty ladder, so the cabinet opens the board
-            // as the VAULT would and MEDIUM means one thing. Only a SOLVED quote is
-            // offered: the cabinet is a re-run, never a free route through the pool.
+            // Only a SOLVED quote: the cabinet is a re-run, never a free way through the pool.
             const int quote = pickQuote(QuotePick::SolvedOnly);
             if (quote < 0) {
-                arcade_.reset();      // nothing to re-run: leave the cabinet page up
+                arcade_.reset();
                 return;
             }
             startCryptogram(quote, cryptogramExtraReveals(
@@ -185,14 +162,11 @@ void Game::finishArcadeRun(bool won, int score, int scoreMax) {
     const ArcadeResult result = run.settled(won, score, scoreMax, arcadeBest(run.cabinet));
     arcadeScreen_.showResult(result);
     player_.op.bits += result.bits;
-    // clamps at the cap
     player_.pet.model.setHappiness(player_.pet.model.happiness() + kArcadePlayHappy);
 
-    if (run.cabinet >= 0 && run.cabinet < kArcadeMaxCabinets) {
-        ++player_.op.tallies.arcadePlays[run.cabinet];
-        if (won) ++player_.op.tallies.arcadeWins[run.cabinet];
-        if (result.newBest) player_.op.tallies.arcadeBest[run.cabinet] = score;
-    }
+    ++player_.op.tallies.arcadePlays[run.cabinet];
+    if (won) ++player_.op.tallies.arcadeWins[run.cabinet];
+    if (result.newBest) player_.op.tallies.arcadeBest[run.cabinet] = score;
     if (won) cueEmote(Emote::Tune);
     gainBond(BondSource::Games, kBondGameBp);
     markSaveDirty();

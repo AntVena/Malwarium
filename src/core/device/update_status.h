@@ -1,22 +1,13 @@
-// update_status.h: portable shape of an update CHECK's outcome.
+// update_status.h: what an update check or install came to, filled in by the device tier
+// (platform/esp32/net_update.h) and read by the UPDATES screen and the native tests.
 //
-// Fetching the published artifact list is device-tier work
-// (platform/esp32/net_update.h drives the HTTP GET), but what the answer LOOKS
-// like lives here so the UPDATES screen and the native tests can read it
-// without a radio: the same split as net_status.h. The device layer fills one of
-// these and hands it to Game::setUpdateStatus().
-//
-// PER-ARTIFACT, never one verdict. The firmware and the SD 'Pedia bundle version
-// independently, so "there is an update" is two questions with two answers; a
-// single bool would force the prompt to lie about one of them.
-//
-// A CHECK NEVER INSTALLS. Looking and installing are two acts with two separate
-// yeses: the check fills in an UpdateStatus, the operator reads it, and only then
-// does an InstallStatus job start. The version strings exist so that second prompt
-// can name what it is about to replace.
+// A CHECK NEVER INSTALLS: it fills in an UpdateStatus, the operator reads it, and a second yes
+// starts an InstallStatus job. The firmware and the SD 'Pedia version apart, so each is offered on
+// its own.
 #pragma once
 
 #include <cstdint>
+#include <cstdio>
 
 namespace mal {
 
@@ -28,9 +19,7 @@ enum class UpdateState : unsigned char {
     Failed,    // see UpdateFail for which step gave up
 };
 
-// Why a check ended without an answer. Distinct reasons because they need
-// distinct fixes: one is a setup problem, one is a network problem, and one means
-// whatever answered was not a manifest.
+// Why a check ended without an answer, apart because each has its own fix.
 enum class UpdateFail : unsigned char {
     None,
     NoSource,    // this device has no manifest URL: nowhere to look
@@ -40,22 +29,35 @@ enum class UpdateFail : unsigned char {
     Malformed,   // it parsed as far as "not the shape we publish"
 };
 
-struct UpdateStatus {
+// What a job is working on: one of the artifacts, or None for a CHECK.
+enum class UpdateTarget : unsigned char { None, Firmware, Web };
+constexpr UpdateTarget kUpdateArtifacts[] = {UpdateTarget::Firmware, UpdateTarget::Web};
+
+class UpdateStatus {
+public:
     UpdateState state = UpdateState::Idle;
     UpdateFail fail = UpdateFail::None;
 
-    // Per artifact: is the published one strictly newer, and what does it call
-    // itself. The version strings are DISPLAY ONLY: every decision is made on the
-    // packed codes, device-side, before one of these is ever filled in.
-    bool firmwareNewer = false;
-    bool webNewer = false;
-    char firmwareVersion[16] = {0};
-    char webVersion[16] = {0};
-};
+    // The published version of an artifact newer than the one here, or "" when there is none. For
+    // showing: which is newer was decided on the packed codes.
+    const char* offered(UpdateTarget t) const { return versions_[static_cast<int>(t)]; }
+    bool offers(UpdateTarget t) const { return offered(t)[0] != '\0'; }
 
-// Which artifact a job is working on. `None` means the job is a CHECK: one job
-// runs at a time, so this is also how the screen knows what it is watching.
-enum class UpdateTarget : unsigned char { None, Firmware, Web };
+    void offer(UpdateTarget t, const char* version) {
+        std::snprintf(versions_[static_cast<int>(t)], sizeof(versions_[0]), "%s", version);
+        state = UpdateState::Available;
+    }
+    // `t` is on the device now.
+    void withdraw(UpdateTarget t) {
+        versions_[static_cast<int>(t)][0] = '\0';
+        for (const UpdateTarget left : kUpdateArtifacts)
+            if (offers(left)) return;
+        state = UpdateState::UpToDate;
+    }
+
+private:
+    char versions_[1 + sizeof(kUpdateArtifacts) / sizeof(kUpdateArtifacts[0])][16] = {};
+};
 
 enum class InstallState : unsigned char {
     Idle,
@@ -66,8 +68,7 @@ enum class InstallState : unsigned char {
     Failed,
 };
 
-// Why an install stopped. Each one is a different thing to tell the operator, and
-// two of them are the reason the SHA-256 exists at all.
+// Why an install stopped.
 enum class InstallFail : unsigned char {
     None,
     NoNetwork,    // the association dropped, or the host stopped answering
@@ -85,8 +86,7 @@ struct InstallStatus {
     uint32_t received = 0;   // bytes written so far
     uint32_t total = 0;      // the manifest's declared size; 0 until known
 
-    // Whether finishing this one needs the device to restart to take effect. Set
-    // by the device tier, because only it knows what it just wrote.
+    // Set by the device tier, which knows what it wrote.
     bool restartNeeded = false;
 };
 

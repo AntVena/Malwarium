@@ -45,7 +45,7 @@ int cappedRigLevels(const RigAccount& rig) {
 
 int cabinetTotal(const int (&tally)[kArcadeMaxCabinets]) {
     int n = 0;
-    for (int i = 0; i < arcadeGameCount() && i < kArcadeMaxCabinets; ++i) n += tally[i];
+    for (int i = 0; i < arcadeGameCount(); ++i) n += tally[i];
     return n;
 }
 int cabinetTally(const int (&tally)[kArcadeMaxCabinets], const char* id) {
