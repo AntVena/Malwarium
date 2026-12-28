@@ -18,6 +18,8 @@ uint32_t Combat::rng() {
     return lcgAdvance(rng_) >> 16;
 }
 
+bool Combat::rolls(int pct) { return pct > 0 && static_cast<int>(rng() % 100) < pct; }
+
 void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms& terms) {
     player_ = player;
     enemy_ = enemy;
@@ -32,8 +34,6 @@ void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms&
     exploitsLeft_ = terms.exploitUses;
     exploitsTotal_ = exploitsLeft_;
     settleOpening();
-    // Speed picks the opening actor. Opener::Enemy overrides that
-    // once; speed scheduling resumes after.
     playerTurn_ = terms.opener == Opener::Enemy ? false : pickNextActor();
     playerFirst_ = playerTurn_;
 }
@@ -47,8 +47,7 @@ void Combat::callBeforeFirstBlow(Outcome outcome) {
 void Combat::resetTurnState() {
     plGauge_ = 0;
     enGauge_ = 0;
-    firstHitLanded_ = false;    // Speed T1 is waiting for the fight's opening blow
-    turnsTaken_ = 0;
+    firstHitLanded_ = false;
     streakCount_ = 0;
     streakIsPlayer_ = true;
     picker_.close();
@@ -63,32 +62,24 @@ void Combat::resetTurnState() {
     lastSeizure_ = {};
 }
 
-// What both fighters settle at the opening bell, once the seed is in and before anyone acts.
-// Each step runs for the player first, since the ones that roll share one rng() stream.
+// What both fighters settle at the opening bell. Each step runs for the player first, since the
+// ones that roll share one rng() stream.
 void Combat::settleOpening() {
     Combatant* const both[] = {&player_, &enemy_};
-    // The frenzy ratchet is "the most bubble this pet has held", so a carried-in shield
-    // arms the lean on the same terms a cast would.
+    // A bubble carried in arms the frenzy lean as a cast would.
     for (Combatant* c : both) c->raiseShield(0);
-    // Race Condition (mod): rolled here rather than in makePlayerCombatant because it needs
-    // the fight's seeded RNG. In PVE the enemy's magnitude is 0 and draws nothing, but a
-    // linked duel (core/model/pvp_battle.h) has a real pet in the enemy_ slot.
+    // Race Condition (mod): here, because it needs the fight's seed.
     for (Combatant* c : both) {
-        const int pct = c->mods.mag(ModEffect::GambleBattlePowerPct);
-        if (pct > 0 && static_cast<int>(rng() % 100) < pct)
+        if (rolls(c->mods.mag(ModEffect::GambleBattlePowerPct)))
             c->powerMultPct += c->mods.mag2(ModEffect::GambleBattlePowerPct);
     }
-    // Ransom Note (Ransomware): the window is armed from the opening bell, not from the
-    // ransomer's first turn. `||` so a caller-supplied armed window is never rolled away.
+    // Ransom Note: open from the bell. A window the caller opened is never rolled away.
     for (Combatant* c : both) c->ransomArmed = c->ransomArmed || ransomArmRolls(*c);
-    // Speed T2 (the underdog rate), the one tier that needs BOTH fighters to resolve.
-    // Ahead of syncWormSpeed so a Worm copying its opponent's speed copies the settled
-    // number, and ahead of the baselines so the rate reads as this fighter's stat rather
-    // than as mid-fight movement the screen should flag.
+    // Speed T2 needs both fighters. Before the Worm copies its opponent's speed, and before the
+    // baselines, so neither it nor the copy reads as movement during the fight.
     applySpeedRivalry(player_, enemy_);
     syncWormSpeed();
-    // The three stat baselines the combat screen shows deltas against, and that Net
-    // Neutrality resets to: only genuine mid-fight movement reads as a delta.
+    // What the screen shows changes against, and what Net Neutrality resets to.
     for (Combatant* c : both) {
         c->basePowerMultPct = c->powerMultPct;
         c->baseSpeed = c->speed;
@@ -101,14 +92,10 @@ void Combat::setLast(const char* name, int dmg, Side side, TurnKind kind) {
     lastDamage_ = dmg;
     lastByPlayer_ = side == Side::Player;
     lastKind_ = kind;
-    // Every resolved turn funnels through here, so the strike count lives here rather
-    // than at each call site that can swing.
     if (lastWasStrike()) strikeCount_++;
 }
 
-// Uniform pick over `self`'s slots. AnyButLast skips lastMoveIdx (no consecutive
-// repeat); AnyAttack allows the repeat and skips every Defend slot. Draws exactly one
-// rng() when it has a choice.
+// Uniform over the slots `pool` allows. One rng() when there is a choice, and -1 when none.
 int Combat::pickSlot(const Combatant& self, SlotPool pool) {
     const int n = static_cast<int>(self.moves.size());
     const bool attacksOnly = pool == SlotPool::AnyAttack;
@@ -145,8 +132,7 @@ void Combat::releaseRansomSeizure(Combatant& c) {
 }
 
 bool braceOnlyDefend(const MoveDef& m) {
-    // A wildcard declares none of the fields below but is not a pure brace: what it
-    // rolls may be a pool, a trap or a spawn.
+    // What a wildcard rolls may be a pool, a trap or a spawn.
     if (moveIsWildcard(m)) return false;
     return m.kind == MoveDef::Kind::Defend && m.stackDefensePct == 0 && m.shieldPool == 0 &&
            m.trapArm == 0 && m.replicaSpawnPct == 0;
@@ -155,22 +141,16 @@ bool braceOnlyDefend(const MoveDef& m) {
 int Combat::chooseMove(Combatant& self) {
     const int n = static_cast<int>(self.moves.size());
     if (n <= 1) return 0;
-    // Uniform over the moves != lastMoveIdx. The attack/defend lean then emerges from the
-    // slot mix itself (more attack slots, more attack rolls) with no separate dial.
+    // How much a pet attacks comes from how many attacks it carries: there is no other dial.
     int idx = pickSlot(self, SlotPool::AnyButLast);
     if (idx < 0) return 0;
-    // Two exceptions re-roll a Defend into an Attack. Both allow a repeat, so a kit with
-    // one attack can still act on them; both leave the original standing if no attack
-    // qualifies. First: a bubble stacked past max Health has bought more wall than the
-    // fight can spend, at a chance ramping with the stack (phishFrenzyLeanPct).
-    const int leanPct = phishFrenzyLeanPct(self);
-    if (leanPct > 0 && self.moves[idx]->kind != MoveDef::Kind::Attack &&
-        static_cast<int>(rng() % 100) < leanPct) {
+    // Two Defends are swung for instead, if the kit has any attack, even the last one. The first:
+    // a bubble past max Health is already more wall than the fight can spend.
+    if (self.moves[idx]->kind != MoveDef::Kind::Attack && rolls(phishFrenzyLeanPct(self))) {
         const int atk = pickSlot(self, SlotPool::AnyAttack);
         if (atk >= 0) idx = atk;
     }
-    // Second: a pure brace re-cast while this fighter's brace is still up buys nothing but
-    // overkill. Unconditional: re-bracing is never the better turn.
+    // The second: bracing again under a brace that still stands.
     if (self.guard > 0 && braceOnlyDefend(*self.moves[idx])) {
         const int atk = pickSlot(self, SlotPool::AnyAttack);
         if (atk >= 0) idx = atk;
@@ -178,8 +158,7 @@ int Combat::chooseMove(Combatant& self) {
     return idx;
 }
 
-// Plants a DoT unless the one already running has more damage left in it. Never stacks,
-// and never downgrades: a weak plant landing on a strong DoT does not wash it out.
+// The stronger of the two DoTs stays: these never stack and never wash each other out.
 static void plantDot(Combatant& c, int per, int turns) {
     if (per <= 0 || turns <= 0) return;
     if (per * turns < c.dotPerTurn * c.dotTurnsLeft) return;
@@ -187,43 +166,32 @@ static void plantDot(Combatant& c, int per, int turns) {
     c.dotTurnsLeft = turns;
 }
 
-// A DoT RIDER stacks instead: its per-turn damage adds to whatever is already ticking and
-// the clock runs to the longer of the two. An attack slot is scarce, so a DoT move is a
-// ramp the caster builds cast by cast, and a recast is never a wasted turn.
+// A rider's DoT stacks, on the longer clock, so recasting one is never a wasted turn.
 static void stackDot(Combatant& c, int per, int turns) {
     if (per <= 0 || turns <= 0) return;
     c.dotPerTurn = (c.dotTurnsLeft > 0 ? c.dotPerTurn : 0) + per;
     if (turns > c.dotTurnsLeft) c.dotTurnsLeft = turns;
 }
 
-// Net Neutrality's floor (crew Exploit): whether `c`'s stat LEANS are locked against being
-// lowered. Every site that would reduce power / defence / speed / maxHealth asks this
-// first. Health is not covered, because it is what the fight is over.
+// Net Neutrality (crew Exploit): this fighter's Power, Defense, Speed and max Health cannot be
+// lowered. Every site that would asks. Health itself is not covered.
 static bool statsFloored(const Combatant& c) {
     return c.crewExploit.holds(CrewExploitKind::ResetStatsAndFloor);
 }
 
-// Whether a side replicates: the Worm line's passive family. Several hooks ask, from
-// applyEffect down.
 static bool replicates(const Combatant& c) {
     return hasLinePassive(c.linePassives, LinePassive::Replication);
 }
 
-// THE HIT PIPELINE. An attack is not a choice between effects, it is ONE damage value
-// carried through a fixed sequence of stages, most of which are individually optional,
-// which is why this is a run of named phases and not a dispatch. Read the attack branch
-// below as the running order; each phase's own contract is on its declaration in combat.h.
-//
-// The ORDER is load-bearing and several phases are only correct in their current slot.
-// Those constraints are gates now (test_combat.cpp's hit-pipeline order block), so the
-// prose here says what a phase is FOR and the gate says where it has to sit.
+// THE HIT PIPELINE: one damage value carried through named phases, most of them optional. Their
+// order is what makes several of them right, and the gates hold it (test_pipeline_* in
+// test_combat.cpp).
 void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
                          Side side, int moveIdx) {
     target.mirrorFired = false;
     target.poolAbsorbedHit = false;
     if (mv->armsRansom && hasLinePassive(actor.linePassives, LinePassive::RansomNote)) {
         actor.ransomArmed = true;
-        // A pure rider spends the turn the way a brace does, and works the pet up the same.
         if (moveIsPureRider(*mv)) workUp(actor);
     }
     if (mv->kind != MoveDef::Kind::Attack) {
@@ -232,41 +200,31 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     }
 
     trackFrenzyStreak(actor, *mv);
-    // A SEIZED move swung by its captor hits for the wall behind it (kRansomSeizedWallPct).
-    // Asked before scaling so the bonus rides the same multipliers. The seized move IS
-    // that slot while the ransom runs, so `moveIdx` alone identifies it.
+    // The captor swinging what it seized: the move is in that slot while the ransom runs.
     const bool swingingSeized = actor.ransomSeizure.holding() && moveIdx >= 0 &&
                                 moveIdx == actor.ransomSeizure.slot;
 
     int dmg = swingDamage(actor, *mv, side, swingingSeized);
-    // A replica takes the whole hit and the turn ends there: no mitigation, no riders on
-    // the worm. The caster's own payout still stands: it dealt damage, just not to Health.
+    // A replica that takes the hit ends the turn. The caster is still paid: it dealt damage.
     if (replicaAte(actor, target, *mv, dmg, side)) {
         payCaster(actor, target, *mv, {/*dealt=*/dmg, /*reachedHealth=*/false});
         return;
     }
 
-    // Health T2: the pool, spent. A share of this fighter's own max Health rides every
-    // damaging hit into the mitigation chain like the rest of the swing, which lets a
-    // heavy body get through another heavy body's sustain. A pure rider (power 0) carries
-    // none.
+    // Health T2: a share of its own max Health rides every hit. A pure rider is not one.
     if (actor.ownHealthDamagePct > 0 && mv->power > 0)
         dmg += actor.maxHealth * actor.ownHealthDamagePct / 100;
-    const int baseDmg = dmg;          // pre-mitigation: the trap rebound and the floor read it
-    int wallAbsorbed = 0;             // what the WALL swallowed; Defence T3 pays out of it
+    const int baseDmg = dmg;   // before mitigation
+    int wallAbsorbed = 0;
     dmg = mitigate(actor, target, *mv, dmg, baseDmg, wallAbsorbed);
     dmg = capAndSplit(actor, target, dmg, moveIdx);
     const int dealt = dmg;
     dmg = soakShieldPool(actor, target, dmg);
     dmg = springTrojanTrap(actor, target, dmg, baseDmg);
-    // The Ransomware pair, last in the chain so the pool holds exactly what would have
-    // reached Health: the armed window banks the damage instead of taking it, and a
-    // full Cipher wall seizes the move that hit it. `ransomed` is what was banked, owed
-    // back to Health below.
+    // Last, so the pool holds exactly what would have reached Health.
     const int ransomed = bankRansomAndSeize(target, *mv, dmg);
-    // Health is left UNCLAMPED here and at every site below that spends it:
-    // Combat::checkOutcome owns the floor, because how far past 0 a hit buried the pet
-    // is what the Backup Drive's death-save weighs before that floor erases it.
+    // Below 0 is allowed, here and wherever Health is spent: a death-save weighs how far
+    // (checkOutcome, which owns the floor).
     target.health -= dmg - ransomed;
 
     applyRetaliation(actor, target, dmg, wallAbsorbed);
@@ -277,41 +235,33 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     applyOnHitRiders(target, *mv);
 }
 
-// WORKED UP (kRansomBracePowerPctByStage): a turn spent bracing turns the held pool into
-// Power. Read off the pool, never spent from it.
+// A turn spent bracing turns the held ransom into Power, without spending it.
 void Combat::workUp(Combatant& actor) {
     if (actor.ransomPool <= 0) return;
     actor.powerMultPct +=
         actor.ransomPool * kRansomBracePowerPctByStage[stageIndex(actor.stage)] / 100;
 }
 
-// Malbeast In The Middle (crew Exploit): while `watcher` holds it, every SELF-BUFF the
-// other side casts is copied onto it as it lands, on top of whatever it already had. Read
-// off whichever side holds it: a tournament opponent arms its own Exploits
-// (Combatant::autoExploit). Self-buffs only: copying a siphon's gain half would refund the
-// holder its own stat rather than copy someone else's advantage.
+// Malbeast In The Middle (crew Exploit): whoever holds it also gets each buff the other side casts
+// on itself. Not a siphon's gain, which would only hand the holder back its own stat.
 static bool copiesBuffs(const Combatant& watcher) {
     return watcher.crewExploit.holds(CrewExploitKind::MirrorEnemyBuffs);
 }
 
-// What a cast adds to a stack standing at `held`: its gain, or what is left under the
-// move's own cap. The cap is measured against the caster's pile, so it bounds what there is
-// to copy rather than what a buff copier may hold.
+// What a cast adds to a stack at `held`: its gain, up to the move's own cap.
 static int stackRoom(int held, int gain, int cap) {
     return std::max(0, std::min(gain, cap - held));
 }
 
-// What a siphon can take from a stat standing at `have`: the share it asks for, or as much
-// as there is above the floor. A steal is a transfer, so what the floor keeps back is not
-// paid to the thief either.
+// What a siphon takes from a stat at `have`: what it asked for, or all there is above the floor.
+// The thief is paid only what was taken.
 template <typename T>
 static T siphonable(T have, T asked, T floor) {
     const T spare = have > floor ? have - floor : T(0);
     return asked < spare ? asked : spare;
 }
 
-// A power siphon: `pct` of the target's Power leaves it, down to kStealPowerFloorPct, and
-// the thief gains kStealPowerGainPct of what left. True when anything moved.
+// The thief gains kStealPowerGainPct of what left. True when anything moved.
 bool Combat::siphonPower(Combatant& actor, Combatant& target, int pct) {
     const int stolen = siphonable(target.powerMultPct, target.powerMultPct * pct / 100,
                                   kStealPowerFloorPct);
@@ -321,10 +271,8 @@ bool Combat::siphonPower(Combatant& actor, Combatant& target, int pct) {
     return true;
 }
 
-// SELF-BUFFS PAY ON DAMAGE IN ANY FORM. A status rider has to reach Health to land
-// (applyOnHitRiders), but the swing's payout to its caster only needs damage dealt to
-// something: Health, a bubble, a worm copy, a trap that bounced it back. So a ramping kit
-// keeps ramping into a defence that is eating its hits, and eventually out-hits it.
+// What a swing pays its caster. It needs only to have dealt damage to something (Health, a bubble,
+// a worm copy, a trap), so a kit that ramps goes on ramping into a wall and in time out-hits it.
 void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv,
                        const SwingResult& swing) {
     if (swing.dealt <= 0) return;
@@ -338,67 +286,42 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv,
     stackLockoutPower(actor, target, mv);
 }
 
-// The feeding-frenzy combo: this actor's run of steal-attack casts made with the bubble up.
-// A continuing run permanently banks (run length - 1) flat damage into phishComboBonus,
-// paid on every later steal-attack hit this fight; it never decays.
-//
-// Advancing keys on the field (stealPowerPct), which is why the generic boss pool
-// leaves stealPowerPct at zero and shreds Defense instead. Breaking keys on ANY attack
-// swung while exposed, so a mixed kit cannot swing generics through the exposed
-// stretch with its run intact. A Defend cast leaves the run standing, which is why
-// this is only reached on the attack branch.
+// The feeding frenzy: a run of steal-attacks swung with the bubble up. Each after the first banks
+// one more flat damage than the last, for the rest of the fight. Any attack swung without the
+// bubble breaks the run. A Defend does not.
 void Combat::trackFrenzyStreak(Combatant& actor, const MoveDef& mv) {
     if (actor.shieldHp <= 0) {
-        actor.phishStreak = 0;    // caught out with the bubble down
+        actor.phishStreak = 0;
     } else if (mv.stealPowerPct > 0) {
-        actor.phishComboBonus += actor.phishStreak;   // the first bite of a run banks nothing
+        actor.phishComboBonus += actor.phishStreak;
         actor.phishStreak++;
     }
 }
 
-// What this swing is worth BEFORE anything on the far side has a say: the actor's leans,
-// its mods, its banked pools and the fight's opening blow. Nothing here reads the target,
-// which is what makes it the first phase rather than part of mitigation.
+// What the swing is worth before the far side has any say, so nothing here reads the target.
 int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
                         bool swingingSeized) {
-    // Base damage scaled by the actor's branch attack-power lean plus any Lockout-track
-    // Power stacked this fight. Meltdown Core (mod) adds a comeback bonus while low.
     int mult = actor.powerMultPct + actor.stackPowerBonus;
-    // Extortion Ledger (mod), the POWER half: keyed on an unpaid ransom pool, because
-    // most fights never reach a seizure. Scaled by what is owed, so the pool is worth
-    // carrying rather than merely worth opening.
+    // Extortion Ledger (mod): more, the more ransom is still owed.
     if (actor.ransomPool > 0) {
         const int owed = actor.mods.mag2(ModEffect::ExtortionLedger);
         mult += owed * (100 + ledgerGrudgePct(actor)) / 100;
     }
-    const int meltdownPct = actor.mods.mag(ModEffect::LowHealthPowerPct);
-    if (meltdownPct > 0 && actor.maxHealth > 0) {
-        const int healthPct = actor.health * 100 / actor.maxHealth;
-        if (healthPct <= meltdownPct)
-            mult += actor.mods.mag2(ModEffect::LowHealthPowerPct);
-    }
+    // Meltdown Core (mod): a comeback while low.
+    if (actor.maxHealth > 0 && actor.health * 100 / actor.maxHealth <=
+                                   actor.mods.mag(ModEffect::LowHealthPowerPct))
+        mult += actor.mods.mag2(ModEffect::LowHealthPowerPct);
     int dmg = mv.power * mult / 100;
     if (mv.ransomCashPct > 0) dmg += actor.ransomPool * mv.ransomCashPct / 100;
-    // Steal-attacks are deliberately low-power and lean on the min-1 penetration floor,
-    // so the banked flat bonus is what makes a sustained frenzy dangerous.
+    // Steal-attacks hit for little, so the bank is what makes a long frenzy dangerous.
     if (mv.stealPowerPct > 0) dmg += actor.phishComboBonus;
-    // The wall, spent. Ransomware's one currency it could never cash in. Paid as the cut
-    // the stack alone would make, so the bonus reads in the same % the swing is scaled by.
+    // A seized move swings the wall that took it, by the cut that wall would have made.
     if (swingingSeized && actor.stackDefenseBonus > 0)
         dmg = dmg * (100 + defenseCutPct(actor.stackDefenseBonus) * kRansomSeizedWallPct /
                                100) / 100;
-    // Worm attacker replicas pile onto the parent's swing before mitigation, so it goes
-    // through the target's defence like any other damage. The parent's own attacks are
-    // weak, so the line's threat scales with the board rather than the move rolled.
     dmg += wormReplicaDamage(actor);
-    // Wild-encounter challenge buff. enemyDamageMultPct is 100 for the player, bosses
-    // and Sim dummies, so this is a no-op off the wild path.
     if (side == Side::Enemy) dmg = dmg * actor.enemyDamageMultPct / 100;
-    // Speed T1 (first strike): the fight's opening blow, multiplied for whoever lands
-    // it. Claimed here (before mitigation, before the replica branch), so the full
-    // attack is doubled before any wall, and a hit a replica takes still counts as
-    // the fight's first. `firstHitLanded_` is set whether or not this side had the
-    // tier: the opening is spent by happening.
+    // Speed T1. The fight has one opening blow, whoever lands it and whatever it hits.
     if (dmg > 0 && !firstHitLanded_) {
         firstHitLanded_ = true;
         dmg *= actor.firstStrikeMult;
@@ -406,21 +329,14 @@ int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
     return dmg;
 }
 
-// Worm replication (target side): the hit picks a victim among the parent and every live
-// replica, weighted so a defender draws hardest (wormTargetPick). A replica takes all of
-// it (no mitigation, riders or overflow) and dies if overrun. Replication makes the worm
-// harder to BE the one hit, not tougher. True when a replica took it and the turn is
-// over.
+// A worm is harder to BE the one hit, and not tougher: the hit picks among the parent and its
+// replicas, defenders drawing hardest, and a replica takes all of it. True when one did.
 bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
                         Side side) {
     if (target.wormReplicaCount <= 0) return false;
-    // A replica is a BODY: it can stand in front of damage, and there is nothing for it to
-    // stand in front of when a cast deals none. A pure rider goes past the swarm to the pet
-    // that owns it: the PURE RIDER rule (defs.h). Without this guard a worm three
-    // defenders deep is ~93% rider-immune, which would make the whole low-economy answer
-    // useless against exactly the line it most needs to reach.
+    // There is nothing to stand in front of when a cast deals no damage, so a pure rider
+    // (defs.h) goes past the swarm to the pet that owns it.
     if (dmg <= 0) return false;
-    // One rng() draw, only when replicas are out, so no other line perturbs the stream.
     const int victim = wormTargetPick(target, rng());
     if (victim < 0) return false;
     WormReplica& r = target.wormReplicas[victim];
@@ -431,9 +347,7 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
             dealt * kWormDefenderBitePctByStage[stageIndex(target.stage)] / 100,
             actor.defense);
     }
-    if (r.health <= 0) {   // packed: the last replica fills the freed slot
-        // Recorded before the pack erases it, so the screen can show the kill
-        // (WormKill).
+    if (r.health <= 0) {   // the last replica fills the freed slot
         lastWormKill_ = {/*happened=*/true, /*onPlayer=*/side == Side::Enemy, r.defender};
         target.wormReplicas[victim] = target.wormReplicas[target.wormReplicaCount - 1];
         target.wormReplicas[--target.wormReplicaCount] = WormReplica{};
@@ -444,13 +358,9 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
 
 namespace {
 
-// A hit's armour pierce: the move's own, the mod's, then Power T2's innate one (ring zero).
-// Each is applied multiplicatively, so any stack leaves the defender some defence: two 50%
-// pierces are 75%, and a stat tier that stacked ADDITIVELY here would be the one pierce the
-// wall could not argue with. It only ever shaves a POSITIVE rating toward zero: shredded
-// armour is already below what pierce would ignore. Defence T1 cuts each pierce back before
-// it lands, so the rating already earned stops being routed around
-// (levelDefensePierceResistPct).
+// A hit's armour pierce: the move's, the mod's and Power T2's, one after another, so no stack of
+// them reaches the whole wall. Only a rating above zero has anything to pierce, and Defence T1 cuts
+// each of them back first.
 class Pierce {
 public:
     Pierce(const Combatant& actor, const Combatant& target, const MoveDef& mv)
@@ -471,9 +381,7 @@ private:
     int resistPct_;
 };
 
-// A crew Exploit charge or RAID Mirror negates the whole hit, whatever its size. Crew charges
-// absorb first: the player spent an Exploit use to arm them, so the passive one-shot stays
-// held for after they run out. False when the target has neither.
+// The crew's charges go before RAID Mirror: those cost an Exploit. False when it has neither.
 bool negateHit(Combatant& target) {
     if (target.crewExploit.armed(CrewExploitKind::NegateNextHits)) --target.crewExploit.charges;
     else if (!target.mods.spend(ModEffect::RaidMirror)) return false;
@@ -481,8 +389,7 @@ bool negateHit(Combatant& target) {
     return true;
 }
 
-// Canary Trap (mod): an extra cut on the first hit, outside the Defence curve and never
-// pierced. Consumed only when a hit actually lands (dmg > 0).
+// Canary Trap (mod): a cut on the first hit to land, which nothing pierces.
 int springCanary(Combatant& target, int dmg) {
     ModState* canary = target.mods.find(ModEffect::FirstHitCutPct);
     if (dmg <= 0 || !canary || canary->mag <= 0 || canary->pending <= 0) return dmg;
@@ -490,89 +397,66 @@ int springCanary(Combatant& target, int dmg) {
     return std::max(0, dmg * (100 - canary->mag) / 100);
 }
 
-// A defend brace (one-shot) against one hit. A row that ignores a wall ignores a brace too
-// (defs.h), so the same pierce goes through it. Returns what is left of the hit.
+// A brace takes one hit. Returns what is left of the hit.
 int spendBrace(const Combatant& actor, Combatant& target, const Pierce& pierce, int dmg) {
     int brace = pierce.through(target.guard);
-    // Power T3 (guard smash): the brace's own rung. Pierce resist does not blunt this,
-    // because it is a hit too heavy for the guard. Defence answers it by bracing again.
-    // Applied after the pierces so a fighter holding both does not get the same reduction
-    // charged twice.
+    // Power T3. After the pierces, which Defence can resist and this it cannot.
     if (actor.guardSmashPct > 0) brace = brace * (100 - actor.guardSmashPct) / 100;
-    // Defence T2: an over-sized brace's remainder carries over (levelDefenseBraceRetainPct).
-    // The wall buys efficiency, not a bigger number. Measured against the pre-pierce
-    // remainder, so pierce-resist and retention pay once, not twice.
+    // Defence T2: some of what the hit did not use stays up.
     target.guard = std::max(0, brace - dmg) * target.braceRetainPct / 100;
     return std::max(0, dmg - brace);
 }
 
 }  // namespace
 
-// THE MITIGATION CHAIN: negate the hit outright, or put it through the rating, the canary, the
-// brace and the floor in that order. `wallAbsorbed` comes back out because Defence T3 pays
-// out of it and only the wall's own share counts.
+// The hit negated outright, or put through the rating, the canary, the brace and the floor.
+// `wallAbsorbed` is what the wall ate, which Defence T3 pays out of.
 int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
                      int baseDmg, int& wallAbsorbed) {
     wallAbsorbed = 0;
     if (dmg > 0 && negateHit(target)) {
         dmg = 0;
     } else {
-        // Effective rating = passive Defense + stacked Cipher-track Defense, put through
-        // the Defence curve (defendedDamage), which never reaches immunity.
         const Pierce pierce(actor, target, mv);
         dmg = defendedDamage(dmg, pierce.through(target.defense + target.stackDefenseBonus));
         dmg = springCanary(target, dmg);
         // A pure rider has no hit for the brace to spend itself on, so it stays up whole.
         if (target.guard > 0 && baseDmg > 0) dmg = spendBrace(actor, target, pierce, dmg);
-        // Minimum penetration: an attack always lands at least 1 through pure
-        // mitigation, so no pet becomes a wall a weak attacker can never chip. Scoped
-        // to this branch so RAID Mirror's deliberate negation still zeroes a hit; the
-        // shield pool below still absorbs this 1, being a consumable pool not a wall.
+        // At least 1 always gets through, so no wall is past chipping.
         if (baseDmg > 0 && dmg < 1) dmg = 1;
         wallAbsorbed = std::max(0, baseDmg - dmg);
     }
     return dmg > 0 ? dmg : 0;
 }
 
-// The three ceilings that act on a hit AFTER mitigation has had its say, in the order they
-// compose: a rank multiplier, then a hard cap, then a split that defers part of what is
-// left. Each is a mod, and each is inert on a fighter not carrying it.
+// Three mods on what mitigation left, in the order they compose.
 int Combat::capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveIdx) {
-    // Prowlware (mod): the first landed damaging hit is multiplied by the move's
-    // attackPowerRank. Consumed after mitigation, so a mirrored hit doesn't burn it.
+    // Prowlware: the first to land is multiplied by how its move ranks in the kit.
     if (dmg > 0 && actor.mods.spend(ModEffect::FirstStrikeRankMult)) {
         const int rank = attackPowerRank(actor.moves, moveIdx);
         if (rank > 1) dmg *= rank;
     }
-    // ECC Memory (mod): a last-resort ceiling on any single hit, after all mitigation.
-    // Thorns/Deadman below read the capped value.
+    // ECC Memory: a ceiling on any one hit.
     const int hitCap = target.mods.mag(ModEffect::MaxHitCapPct);
     if (hitCap > 0 && dmg > hitCap) dmg = hitCap;
-    // Load Balancer (mod): a hit at or over the threshold is split; splitPct% deferred
-    // to the victim's next turn-start (resolveTurn), the rest lands now. It spreads
-    // damage rather than reducing it, buying a turn to heal or land a KO. After the ECC
-    // cap so the two compose. Thorns/Deadman read only the immediate portion.
+    // Load Balancer: part of a big hit waits for the victim's next turn (payTurnStartDebts).
     if (ModState* lb = target.mods.find(ModEffect::LoadBalance);
         lb && lb->mag > 0 && dmg >= lb->mag && lb->mag2 > 0) {
         const int deferred = dmg * lb->mag2 / 100;
         if (deferred > 0) {
-            lb->pending += deferred;       // comes due at the victim's next turn-start
+            lb->pending += deferred;
             dmg -= deferred;
         }
     }
     return dmg;
 }
 
-// The Obfuscation shield pool (Phishing): a second health bar, last in the mitigation
-// chain. Only the overflow reaches Health, and a hit the pool covers ENTIRELY also lands
-// none of its riders (poolAbsorbedHit, read by applyOnHitRiders). The designed counter is
-// a pure rider, which never reaches this phase with damage to soak.
-// Popping the pool (not merely chewing it down) releases the frenzy ratchet, so the way
-// out of a frenzy is "break the bubble", not "wait".
+// The Obfuscation pool (Phishing): a second Health bar. A hit it covers whole lands no riders
+// either, and the counter to that is a pure rider, which has no damage to soak. Popping it ends a
+// frenzy.
 int Combat::soakShieldPool(Combatant& actor, Combatant& target, int dmg) {
     if (dmg <= 0 || target.shieldHp <= 0) return dmg;
-    // Poisoned data (MoveDef::poolRetaliateDot): planted on the attacker before the pool is
-    // chewed, so a hit that POPS the bubble still poisons.
+    // Poisoned data, planted first so the hit that pops the bubble is poisoned too.
     if (target.poolDotDamage > 0 && target.poolDotTurns > 0) {
         const int cut = actor.mods.mag(ModEffect::FaradayCut);
         plantDot(actor, target.poolDotDamage * (100 - cut) / 100, target.poolDotTurns);
@@ -580,17 +464,13 @@ int Combat::soakShieldPool(Combatant& actor, Combatant& target, int dmg) {
     if (target.shieldHp >= dmg) {
         target.shieldHp -= dmg;
         dmg = 0;
-        // Nothing reached Health, so the impact was stopped: the concussive riders go
-        // with it (applyOnHitRiders). A pool that only PARTLY covers the hit stops none
-        // of them: some of it landed, and a rider is not a thing you take a share of.
         target.poolAbsorbedHit = true;
     } else { dmg -= target.shieldHp; target.shieldHp = 0; }
     if (target.shieldHp == 0) target.phishShieldPeak = 0;
     return dmg;
 }
 
-// Deadman Switch (mod): a hit that KO'd the pet deals a parting blast. A mutual KO resolves
-// as a Win (enemy-death priority, checkOutcome). One shot per fight.
+// Deadman Switch (mod), once a fight. If both go down it is a Win (checkOutcome).
 void Combat::applyDeathBlast(Combatant& actor, Combatant& target) {
     if (ModState* dead = target.mods.find(ModEffect::DeathBlast);
         target.health <= 0 && dead && dead->mag > 0 && dead->pending > 0) {
@@ -599,46 +479,31 @@ void Combat::applyDeathBlast(Combatant& actor, Combatant& target) {
     }
 }
 
-// What a LANDED hit pays its own caster, from the two crew Exploits that read one:
-// Escalation banks the hit's final damage as Power for the rest of the fight, and
-// Protection Racket rakes part of it back as Health.
 void Combat::applyCrewOnHit(Combatant& actor, int dmg) {
     if (dmg <= 0) return;
-    // Escalation is charge-metered, so it spends on hits that connected, and unlike the
-    // Lockout track it has no cap. Each charge pays for the bigger swing the next one
-    // banks.
+    // Escalation: the damage becomes Power, without a cap, a charge for each hit.
     if (actor.crewExploit.armed(CrewExploitKind::PowerByDamageDealt)) {
         actor.stackPowerBonus += dmg;
         --actor.crewExploit.charges;
     }
-    // Protection Racket: turn-metered rather than charge-metered. The clock is the
-    // holder's own turns (tickCrewExploitClocks), so a turn that lands nothing still costs
-    // one, which is what makes arming it early a decision.
+    // Protection Racket: by the holder's turns and not its hits, so arming it early is a gamble.
     if (actor.crewExploit.ticking(CrewExploitKind::LeechOnHit)) {
         const int rake = dmg * kCrewRakePct / 100;
         actor.heal(rake > 0 ? rake : 1);   // a hit that landed always pays something
     }
 }
 
-// Lockout track: landing the hit stacks the caster's Power for the rest of the fight.
-// Additive, never reset, capped per move.
 void Combat::stackLockoutPower(Combatant& actor, Combatant& target, const MoveDef& mv) {
     const int gain = stackRoom(actor.stackPowerBonus, mv.stackPowerPct, mv.stackPowerCap);
     actor.stackPowerBonus += gain;
     if (copiesBuffs(target)) target.stackPowerBonus += gain;
 }
 
-// The three riders a landed hit plants on its TARGET. None reads the damage (only what
-// the move carries and what the target can refuse), so they sit at the end of the
-// pipeline. A fully mirrored hit carries none.
+// The stun, the scramble and the DoT a hit leaves. A rider rides on damage, so whatever ate all the
+// damage ate these too. The way through is a cast that is nothing but the rider (defs.h).
 void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
-    if (target.mirrorFired) return;          // the hit did not happen at all
-    // ECONOMY, not keyword: a rider rides on DAMAGE, so a defence that ate the damage ate
-    // the rider with it. A hit an Obfuscation pool swallowed whole lands none of the three.
-    // The way through is a turn spent wholly on the effect with no damage (the pure rider
-    // rule, defs.h). Such a cast never reaches this guard.
-    const bool landed = !target.poolAbsorbedHit;
-    if (landed && mv.lockTurns > 0 && target.lockedTurnsLeft == 0) {
+    if (target.mirrorFired || target.poolAbsorbedHit) return;
+    if (mv.lockTurns > 0 && target.lockedTurnsLeft == 0) {
         int k = mv.lockTurns;
         const int watchdog = target.mods.mag(ModEffect::WatchdogClamp);
         if (watchdog > 0 && k > watchdog) k = watchdog;
@@ -647,26 +512,19 @@ void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
             target.lockResist += k;
         }
     }
-    // SCRAMBLE rider: a landed hit reorders and enciphers the target's A+C picker for its
-    // next scrambleTurns turns. Refreshes rather than stacks, and never shortens one
-    // already running. Crib Sheet (ModEffect::ScrambleWard) refuses the scramble outright,
-    // because a list cannot be half scrambled.
-    if (landed && mv.scrambleTurns > 0 &&
+    // It never shortens one already running. Crib Sheet refuses it whole: a list cannot be half
+    // scrambled.
+    if (mv.scrambleTurns > 0 &&
         target.mods.mag(ModEffect::ScrambleWard) <= 0 &&
         mv.scrambleTurns > target.scrambleTurns) {
         target.scrambleTurns = mv.scrambleTurns;
     }
-    // DoT rider (Faraday-pass THREAT): a landed hit plants corruption; dotDamage/turn for
-    // dotTurns of the target's upcoming turn-starts. The target's Faraday Cage (mod) cuts
-    // the magnitude (100 = immune → nothing planted).
-    if (landed && mv.dotDamage > 0 && mv.dotTurns > 0) {
+    if (mv.dotDamage > 0 && mv.dotTurns > 0) {
         const int faradayCut = target.mods.mag(ModEffect::FaradayCut);
         stackDot(target, mv.dotDamage * (100 - faradayCut) / 100, mv.dotTurns);
     }
 }
 
-// The DEFEND branch, whole. It shares nothing with the attack pipeline above except the
-// buff copy and the slot a seizure would claim.
 void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
                          int moveIdx, Side side) {
     brace(actor, target, mv);
@@ -677,16 +535,12 @@ void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
     setLast(mv.displayName, 0, side, TurnKind::Plain);
 }
 
-// Brace against the next hit, scaled by the caster's Defense stat (defenseMultPct),
-// symmetric to Power on an attack. An Obfuscation row (MoveDef::shieldPool) pools
-// additively into shieldHp instead: a second health bar that recasting stacks.
+// An Obfuscation row adds to a pool instead, which recasting stacks.
 void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
     const int braced = mv.power * actor.defenseMultPct / 100;
     if (mv.shieldPool > 0) {
         actor.raiseShield(braced);
-        // Poisoned data: a pool row may arm a retaliation against whoever strikes the
-        // bubble (soakShieldPool). Rides the pool rather than the brace, so a defend-heavy
-        // pet can hold it without spending its one attack slot.
+        // Poisoned data, against whoever strikes the bubble (soakShieldPool).
         if (mv.poolRetaliateDot > 0 && mv.poolRetaliateTurns > 0) {
             actor.poolDotDamage = mv.poolRetaliateDot;
             actor.poolDotTurns = mv.poolRetaliateTurns;
@@ -694,24 +548,17 @@ void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
         if (copiesBuffs(target)) target.raiseShield(braced);
         return;
     }
-    // A Worm's defend does not brace: the body it puts on the board (rollWormSpawn, after
-    // this resolves) IS the move, and a Defend row that spawns does so at 100%, so a free
-    // slot is the whole of the question. The row's `power` exists only so the turn still
-    // does something when every replication slot is full.
+    // A Worm's defend is the body it puts on the board (rollWormSpawn). It braces only when every
+    // slot is full, so the turn still does something.
     if (mv.replicaSpawnPct > 0 && replicates(actor) && actor.wormReplicaCount < kWormReplicaSlots)
         return;
     actor.guard += braced;
     if (copiesBuffs(target)) target.guard += braced;
 }
 
-// Cipher track: the cast stacks the caster's DEF rating for the fight, capped per move; the
-// Defence curve keeps the total from ever reaching immunity.
-//
-// Once that wall is FULL, the next thing to hit it is seized rather than absorbed
-// (RansomSeizure). The full wall is the only condition: the seizure starts the ransom clock
-// itself, so no second event has to coincide. Asked after the stack, so the cast that fills
-// the cap is the one that arms. `moveIdx < 0` is a hijacked cast (Execution-Override), which
-// owns no slot to seize into.
+// Cipher: Defense for the rest of the fight, up to the move's cap. Once the wall is full, the next
+// attack to hit it is seized (bankRansomAndSeize), starting with the cast that fills it. A hijacked
+// cast (moveIdx < 0) has no slot to seize into.
 void Combat::raiseCipherWall(Combatant& actor, Combatant& target, const MoveDef& mv, int moveIdx) {
     const int gain = stackRoom(actor.stackDefenseBonus, mv.stackDefensePct, mv.stackDefenseCap);
     actor.stackDefenseBonus += gain;
@@ -723,8 +570,7 @@ void Combat::raiseCipherWall(Combatant& actor, Combatant& target, const MoveDef&
     actor.ransomSeizure.slot = moveIdx;
 }
 
-// Trojan trap: stacks up to kTrojanTrapCap, the oldest dropping when the pile is full, and
-// springs on the enemy's next hit (springTrojanTrap).
+// Over the cap, the oldest drops.
 void Combat::layTrojanTrap(Combatant& actor, const MoveDef& mv) {
     if (actor.trojanTrapCount >= kTrojanTrapCap) {
         for (int i = 1; i < kTrojanTrapCap; ++i) actor.trojanTraps[i - 1] = actor.trojanTraps[i];
@@ -733,29 +579,17 @@ void Combat::layTrojanTrap(Combatant& actor, const MoveDef& mv) {
     actor.trojanTraps[actor.trojanTrapCount++] = &mv;
 }
 
-// Everything the TARGET deals back for having been hit, in the order a fighter holding all of
-// it is answered: the wall's backscatter first, then the two thorns mods. Called once the hit
-// has been spent on Health: `dmg` is what landed and `wallAbsorbed` what the mitigation
-// chain's wall ate, and a fighter carrying both is paid for each. Every payout chips
-// `actor.health` and nothing else; the Deadman Switch is not here because it fires on the KO
-// rather than on the hit. Uses no rng().
+// What the target deals back for being hit. `dmg` is what landed and `wallAbsorbed` what its wall
+// ate, and it is paid for each.
 void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int wallAbsorbed) {
-    // Defence T3 (backscatter): a share of what the wall just ate is dealt back to whoever
-    // swung. Out of `wallAbsorbed` rather than out of the attack, so the rung pays for
-    // absorbing and cannot pay a fighter nothing reached.
+    // Defence T3 (backscatter).
     if (wallAbsorbed > 0 && target.backscatterPct > 0) {
         const int back = wallAbsorbed * target.backscatterPct / 100;
         if (back > 0) actor.health -= back;
     }
     if (dmg <= 0) return;
-    // Honeytoken (mod): a landed hit chips the attacker back, a flat number for landing it
-    // at all. Mods are player-side, so it only ever reflects onto an enemy that hit the pet.
-    const int thorns = target.mods.mag(ModEffect::Thorns);
-    if (thorns > 0) {
-        actor.health -= thorns;
-    }
-    // Tripwire (mod): Honeytoken's shape, but only while the pet is critically low. Its own
-    // ModEffect kind so it never pools with an always-on Thorns alongside it.
+    actor.health -= std::max(0, target.mods.mag(ModEffect::Thorns));   // Honeytoken
+    // Tripwire: the same, while critically low, on top of any Honeytoken.
     const int condThorns = target.mods.mag(ModEffect::ConditionalThorns);
     if (condThorns > 0 && target.maxHealth > 0) {
         const int hpPct = target.health * 100 / target.maxHealth;
@@ -765,45 +599,32 @@ void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int 
     }
 }
 
-// A Trojan trap spends itself on an incoming attack: delete trapEvasionPct% of the hit,
-// reflect trapReboundPct% of everything the trap avoided through the attacker's CURRENT
-// (rotting) defense, then strip trapArmorRot flat % Defense for the rest of the fight, so
-// rebound grows as the armor rots. `baseDmg` is the pre-mitigation hit, which is what the
-// rebound is measured against; the return is what still reaches the target. Only the top
-// trap springs, and a target holding none returns `dmg` untouched. Uses no rng().
+// The top trap spends itself on the hit: some of it is deleted, some of what the pet avoided is
+// sent back, and the attacker's Defense rots for the rest of the fight, so the next one sends back
+// more. Returns what still reaches the target.
 int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg) {
     if (baseDmg <= 0 || target.trojanTrapCount <= 0) return dmg;
     const MoveDef* trap = target.trojanTraps[--target.trojanTrapCount];
     target.trojanTraps[target.trojanTrapCount] = nullptr;
     if (trap->trapEvasionPct > 0) dmg = dmg * (100 - trap->trapEvasionPct) / 100;
     if (dmg < 0) dmg = 0;
-    const int mitigated = baseDmg - dmg;          // total the Trojan avoided
+    const int mitigated = baseDmg - dmg;
     if (trap->trapReboundPct > 0 && mitigated > 0) {
-        int rebound = mitigated * trap->trapReboundPct / 100;
-        rebound = defendedDamage(rebound, actor.defense);   // through the attacker's defense
-        if (rebound > 0) {
-            actor.health -= rebound;
-        }
+        const int rebound = mitigated * trap->trapReboundPct / 100;
+        actor.health -= std::max(0, defendedDamage(rebound, actor.defense));
     }
-    // Rot armor for next time. Flat and unfloored, so it is the only thing that can
-    // push a rating below zero, which a deep wall cannot out-invest (tunables.h).
+    // The one thing that takes a rating below zero, so no wall can out-invest it (tunables.h).
     if (trap->trapArmorRot > 0 && !statsFloored(actor))
         actor.defense -= trap->trapArmorRot;
     return dmg;
 }
 
-// The Ransomware line's pair, both keyed on a hit that already got through everything else.
+// Ransomware's pair, on a hit that got through everything else.
 //
-// Ransom Note (the passive): with the window armed, `dmg` is banked into ransomPool instead
-// of taken and the countdown resets to kRansomHoldTurns. The returned number is what was
-// banked, which the caller pays back to Health. Only the number is deferred, so every rider
-// still fires on impact and the KO check sees Health that hasn't moved.
-//
-// The SEIZURE: a full Cipher wall takes the attack that hit it and swings
-// it from the brace's own slot until the ransom settles. Only a landed attack, and never an
-// unresolved wildcard row: the ransomer has no pool to resolve one with, so it would swing
-// an empty slot. The slot written is the target's (the one its own brace armed), independent
-// of the caster's index for `mv`. Uses no rng().
+// Ransom Note, with its window open, banks the hit's damage to be paid later (settleRansom). Only
+// the number waits: the riders still land. A SEIZURE, armed by a full Cipher wall, takes the attack
+// itself and swings it from the brace's own slot until the ransom settles. Not a wildcard, which
+// the ransomer has no pool to roll. Returns what was banked.
 int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
     if (dmg <= 0) return 0;
     int ransomed = 0;
@@ -811,7 +632,7 @@ int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
         ransomed = dmg;
         target.ransomPool += dmg;
         target.ransomTurnsLeft = kRansomHoldTurns;
-        target.ransomArmed = false;   // the window closes on the hit it catches
+        target.ransomArmed = false;
     }
     if (target.ransomSeizure.armed && mv.kind == MoveDef::Kind::Attack && !moveIsWildcard(mv)) {
         RansomSeizure& seize = target.ransomSeizure;
@@ -823,9 +644,8 @@ int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
                                    : nullptr;
             target.moves[slot] = &mv;
             if (slot < static_cast<int>(target.chainFollow.size()))
-                target.chainFollow[slot] = nullptr;   // the payload, not the toolkit
-            // The seizure runs the ransom clock, which is also its release: a pet that
-            // keeps diverting hits keeps the move, one that stops hands it back.
+                target.chainFollow[slot] = nullptr;
+            // Its release is the ransom's clock: a pet that keeps catching hits keeps the move.
             target.ransomTurnsLeft = kRansomHoldTurns;
             lastSeizure_ = {/*happened=*/true, /*onPlayer=*/&target == &player_};
         }
@@ -834,15 +654,8 @@ int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
     return ransomed;
 }
 
-// The steal track, and the frenzy heal that hangs off it: every line below is a swing that
-// dealt damage paying out. Every non-zero steal* field fires, independently, so a move
-// setting more than one steals more than one. The Power and Defence steals are
-// unconditional; the Speed and current-Health ones also need the caster's Obfuscation
-// bubble up, so going aggressive with the volatile pair costs bubble uptime. Per-field
-// detail is on MoveDef (defs.h).
-//
-// Every steal is a TRANSFER, so a floored target (Net Neutrality) pays the thief nothing.
-// Health is not one of the floored leans, so the drain never asks.
+// Every steal* field a move carries pays out by itself. Speed and Health need the caster's bubble
+// up too. A steal is a transfer, so a floored target (statsFloored) pays the thief nothing.
 void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv,
                              bool reachedHealth) {
     const bool floored = statsFloored(target);
@@ -852,24 +665,17 @@ void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef&
     if (actor.shieldHp > 0) {
         const BubbleSteals steals = rollBubbleSteals(actor, mv);
         if (steals.speedPct > 0 && !floored) siphonSpeed(actor, target, steals.speedPct);
-        // The drain is the only steal that takes the target's Health, so like a status
-        // rider it needs the hit to reach Health. Otherwise it would drain through a
-        // bubble.
+        // Or it would drain through the target's own bubble.
         if (steals.healthPct > 0 && reachedHealth) drainHealth(actor, target, steals.healthPct);
     }
     if (mv.stealMaxHpPct > 0 && !floored) siphonMaxHealth(actor, target, mv.stealMaxHpPct);
-    // Feed-frenzy: a landed POWER siphon from inside the bubble devours a sliver of the
-    // shield as healing (kFrenzyHealPermille, at least 1), so a stacked shield both tanks
-    // and sustains.
+    // Feeding frenzy: a sliver of the bubble as healing, for a Power siphon from inside it.
     if (powerSiphoned && actor.shieldHp > 0)
         actor.heal(std::max(1, actor.shieldHp * kFrenzyHealPermille / 1000));
 }
 
-// What the two bubble-gated steals take this hit. Each is the move's base, plus the pool
-// bonus (the bubble enables these two and sets their size), plus a Perfect Bite's doubling
-// when it lands on that one. The bite is rolled once per hit, only for a move carrying a
-// gated field, so a fight without the track draws no rng(). A move setting both takes a
-// second roll for which one doubles.
+// The move's base, more for a bigger bubble, and one of the two doubled on a Perfect Bite, which is
+// rolled once a hit.
 Combat::BubbleSteals Combat::rollBubbleSteals(const Combatant& actor, const MoveDef& mv) {
     if (mv.stealSpeedPct <= 0 && mv.stealCurrentHpPct <= 0) return {};
     const bool bite = bubbleBiteRolls(actor.stage);
@@ -885,16 +691,14 @@ Combat::BubbleSteals Combat::rollBubbleSteals(const Combatant& actor, const Move
             size(mv.stealCurrentHpPct, bite && !biteHitsSpeed)};
 }
 
-// A share of what is THERE: a rating already shredded below zero has nothing to give, and
-// the siphon never pushes one past it.
+// A rating already below zero has nothing to give.
 void Combat::siphonDefense(Combatant& actor, Combatant& target, int pct) {
     const int stolen = std::max(0, target.defense * pct / 100);
     actor.defense += stolen;
     target.defense -= stolen;
 }
 
-// FLOAT: a percentage of the target's already-siphoned speed truncates to 0 in int
-// arithmetic once speed nears the floor, killing repeat steals.
+// In float: near the floor a percentage of an int speed would truncate to nothing.
 void Combat::siphonSpeed(Combatant& actor, Combatant& target, int pct) {
     const float stolen = siphonable(target.speed, target.speed * pct / 100.0f,
                                     static_cast<float>(kStealSpeedFloor));
@@ -903,7 +707,6 @@ void Combat::siphonSpeed(Combatant& actor, Combatant& target, int pct) {
     target.speed -= stolen;
 }
 
-// Lifesteal: a share of the target's CURRENT Health, straight to the caster.
 void Combat::drainHealth(Combatant& actor, Combatant& target, int pct) {
     const int stolen = target.health * pct / 100;
     if (stolen <= 0) return;
@@ -911,9 +714,7 @@ void Combat::drainHealth(Combatant& actor, Combatant& target, int pct) {
     actor.heal(stolen);
 }
 
-// Permanent for the fight. The pool MOVES: ceiling and the Health inside it both cross.
-// A raised ceiling alone would be a pure debuff on the victim: a caster with nothing to heal
-// it could never climb into the room.
+// The Health inside the ceiling crosses with it, or the thief gains room it cannot fill.
 void Combat::siphonMaxHealth(Combatant& actor, Combatant& target, int pct) {
     const int stolen = target.maxHealth * pct / 100;
     if (stolen <= 0 || target.maxHealth - stolen < 1) return;
@@ -924,67 +725,47 @@ void Combat::siphonMaxHealth(Combatant& actor, Combatant& target, int pct) {
 }
 
 bool Combat::ransomArmRolls(const Combatant& c) {
-    // Scaled by the ransomer's stage. The passive check short-circuits before any rng()
-    // draw, so a side without it never perturbs the deterministic stream.
-    if (!hasLinePassive(c.linePassives, LinePassive::RansomNote)) return false;
-    const int pct = kRansomArmPctByStage[stageIndex(c.stage)];
-    if (pct <= 0) return false;
-    return static_cast<int>(rng() % 100) < pct;
+    return hasLinePassive(c.linePassives, LinePassive::RansomNote) &&
+           rolls(kRansomArmPctByStage[stageIndex(c.stage)]);
 }
 
 bool Combat::bubbleBiteRolls(Stage stage) {
-    // applyEffect has already checked the bubble and the gated field, so this is purely the
-    // stage-scaled chance. Short-circuits before the draw at 0% (Boot).
-    const int pct = kPhishingBiteChancePctByStage[stageIndex(stage)];
-    if (pct <= 0) return false;
-    return static_cast<int>(rng() % 100) < pct;
+    return rolls(kPhishingBiteChancePctByStage[stageIndex(stage)]);
 }
 
 bool Combat::stunLands(const Combatant& target) {
-    // No roll needed: a target with no resistance of either kind (banked or standing
-    // from max-Health points) is always frozen, and never draws here.
     const int pct = stunLandPct(target);
-    if (pct >= 100) return true;
-    return static_cast<int>(rng() % 100) < pct;
+    return pct >= 100 || rolls(pct);   // no resistance, no roll
 }
 
 void Combat::syncWormSpeed() {
-    // Shared Resources: the worm's speed IS the opponent's, so pickNextActor always deals
-    // actions 1:1 and nothing out-actions a worm. Only with exactly one worm. Two are
-    // already in lockstep, and matching each to the other would swap forever.
+    // Shared Resources: a worm has its opponent's speed, so nothing out-acts it. Two worms are
+    // already level, and copying each other would swap forever.
     const bool pw = replicates(player_), ew = replicates(enemy_);
     if (pw == ew) return;
     if (pw) player_.speed = enemy_.speed;
     else    enemy_.speed = player_.speed;
 }
 
-void Combat::rollWormSpawn(Combatant& actor, const MoveDef* mv) {
-    // Slots are the hard cap; a full board doesn't roll, so it draws no rng.
-    if (actor.wormReplicaCount >= kWormReplicaSlots) return;
-    // Replication Bus (mod) raises the rate and leaves the cap: the slot check above
-    // still runs first, so an equipped mod never changes the rng draw count.
-    const int spawnPct = mv->replicaSpawnPct + actor.mods.mag(ModEffect::ReplicaSpawnPct);
-    if (static_cast<int>(rng() % 100) >= spawnPct) return;
-    spawnReplica(actor, *mv);
+void Combat::rollWormSpawn(Combatant& actor, const MoveDef& mv) {
+    if (mv.replicaSpawnPct <= 0 || !replicates(actor) ||
+        actor.wormReplicaCount >= kWormReplicaSlots)
+        return;
+    if (rolls(mv.replicaSpawnPct + actor.mods.mag(ModEffect::ReplicaSpawnPct)))
+        spawnReplica(actor, mv);
 }
 
 int Combat::execOverrideChance(const Combatant& trojan) const {
-    // Returns 0 before any rng() draw at the call site, so a pet without the passive never
-    // perturbs the stream. Base chance is low; each armed trap adds its
-    // trapPassiveBonusPct, so holding all three traps makes the hijack likely.
+    // Low by itself, and likely with all three traps armed.
     if (!hasLinePassive(trojan.linePassives, LinePassive::ExecOverride)) return 0;
     int pct = kExecOverrideBasePct;
     for (int i = 0; i < trojan.trojanTrapCount; ++i)
         if (trojan.trojanTraps[i]) pct += trojan.trojanTraps[i]->trapPassiveBonusPct;
-    // Ring-0 Shim (mod) adds to the same sum the traps do, so it rewards a trap build
-    // rather than substituting for one.
     pct += trojan.mods.mag(ModEffect::ExecOverridePct);
     return pct;
 }
 
-// One fighter's turn, in the order the phases are gated on (test_pipeline_* in
-// test_combat.cpp): the turn-start ticks, the stun, the move pick, a hijack, a wind-up,
-// the cast, and a FAILOVER repeat. Each phase that can end the turn says so.
+// One fighter's turn, in the order the gates hold (test_pipeline_* in test_combat.cpp).
 void Combat::resolveTurn(Combatant& actor, Combatant& target, Side side) {
     if (payTurnStartDebts(actor, side)) return;
     healAtTurnStart(actor);
@@ -999,23 +780,18 @@ void Combat::resolveTurn(Combatant& actor, Combatant& target, Side side) {
 }
 
 bool Combat::payTurnStartDebts(Combatant& actor, Side side) {
-    // Load Balancer (mod): the deferred half of an earlier big hit comes due at the start of
-    // the victim's turn, before anything else, so a fatal debt ends the turn without the
-    // actor getting to act; checkOutcome() after step() then reads the KO.
+    // Load Balancer's share of an earlier hit. A fatal one ends the turn.
     if (ModState* lb = actor.mods.find(ModEffect::LoadBalance); lb && lb->pending > 0) {
         const int due = lb->pending;
         lb->pending = 0;
         actor.health -= due;
-        if (actor.health <= 0) {                          // the debt came due, fatally
+        if (actor.health <= 0) {
             setLast("OVERLOAD", due, side, TurnKind::Plain);
             return true;
         }
     }
 
-    // DoT: corruption an earlier hit planted bites at the start of every one of the
-    // victim's turns, independent of any lock. A frozen process still rots. Ticks before
-    // the lock burn so a fatal DoT ends the turn even while stunned. Faraday Cage (mod)
-    // already cut the magnitude when the DoT was applied (applyEffect).
+    // The DoT, stunned or not.
     if (actor.dotTurnsLeft > 0 && actor.dotPerTurn > 0) {
         actor.dotTurnsLeft--;
         actor.health -= actor.dotPerTurn;
@@ -1028,22 +804,12 @@ bool Combat::payTurnStartDebts(Combatant& actor, Side side) {
 }
 
 void Combat::healAtTurnStart(Combatant& actor) {
-    // Regen (mod): last of the three turn-start ticks, and only on a fighter that survived
-    // the other two. A heal running first would cancel the rot before it bites, which only
-    // Faraday Cage may do. Coming last, regen cannot undo the tick currently killing the
-    // fighter. No popup of its own; the climbing Health bar is the feedback, and this
-    // turn's move would overwrite the slot anyway.
+    // After the debts, so healing recovers from the fight and never from the tick that kills.
     if (const int regen = actor.mods.mag(ModEffect::RegenPerTurn); regen > 0) {
         actor.heal(regen);
     }
 
-    // Health T3 (scrubbing): the stat's own regen, on the same footing and in the same
-    // slot as the mod above. Last of the turn-start ticks, and only on a fighter that
-    // survived the other two, so it recovers from the fight and never from the tick
-    // currently killing you. A share of BASE Health (healthBody) rather than max: a heal
-    // that grew with every Health point bought it compounded into a pet nothing could
-    // out-damage. Always at least 1 on a fighter that earned it, so a rung never looks
-    // broken on a small pet.
+    // Health T3. Of base Health: a heal that grew with the Health it bought ran away.
     if (actor.scrubPct > 0) {
         const int heal = healthBody(actor) * actor.scrubPct / 100;
         actor.heal(heal > 0 ? heal : 1);
@@ -1051,21 +817,14 @@ void Combat::healAtTurnStart(Combatant& actor) {
 }
 
 bool Combat::settleRansom(Combatant& actor, Side side) {
-    // Ransom Note, the WINDOW half. Rolled per TURN rather than per incoming hit, so a
-    // linked duel stays in step: the window is fixed by the seed before the turn plays out
-    // and can't depend on how the opponent's speed deals actions inside it. An armed window
-    // stays open until a hit lands in it (applyEffect closes it), so the chance sets how
-    // often a hit is ransomed.
+    // The window is rolled by turn and not by hit, so two devices playing one duel agree on it. It
+    // stays open until a hit lands.
     if (!actor.ransomArmed) actor.ransomArmed = ransomArmRolls(actor);
 
-    // ...and the BILL half. The countdown burns one of the RANSOMER's own turns per tick,
-    // not one per incoming action, so a fast opponent buys more hits inside the window
-    // rather than a faster payout. At zero the whole pool lands in one blow, which can kill.
-    // Paying costs the turn (unlike the ticks above, which fold into it): the pool's point
-    // is arriving as one legible blow. Ahead of the stun, so a frozen pet still pays.
+    // The bill, on the ransomer's own turns: one blow, which can kill and costs the turn. Ahead
+    // of the stun, so a frozen pet still pays.
     if (actor.ransomTurnsLeft > 0 && --actor.ransomTurnsLeft == 0) {
-        // Outside the pool check: a ransom that caught no damage still ends here, and a
-        // seizure must not outlive the hold that justified it.
+        // Even with nothing banked: a seizure never outlives its ransom.
         releaseRansomSeizure(actor);
         if (actor.ransomPool > 0) {
             const int due = actor.ransomPool;
@@ -1079,19 +838,13 @@ bool Combat::settleRansom(Combatant& actor, Side side) {
 }
 
 bool Combat::spendStun(Combatant& actor, Side side) {
-    // STUN: a landed hit's lockTurns rider freezes `actor` for a few of its own turns.
-    // A pure skip, no delayed fire.
     if (actor.lockedTurnsLeft > 0) {
         actor.lockedTurnsLeft--;
         setLast("STUN LOCK", 0, side, TurnKind::Stunned);
         return true;
     }
-    // The scramble is measured in the victim's OWN turns, like the stun above, but it
-    // never skips one, so it is shed here, where a turn is taken, and not in the
-    // freeze branch that returns early.
+    // Past here the turn is really taken, and only those wear a scramble or a resistance down.
     if (actor.scrambleTurns > 0) actor.scrambleTurns--;   // the sentinel never counts down
-    // Only a turn spent fighting sheds a resist point (one burned to the lock or a ransom
-    // bill returned above), so resistance grows through a chain and drains once it breaks.
     if (actor.lockResist > actor.lockResistFloor) actor.lockResist--;
     return false;
 }
@@ -1100,22 +853,19 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
     TurnCast cast;
     if (side == Side::Player && forcedMoveIdx_ >= 0 &&
         forcedMoveIdx_ < static_cast<int>(actor.moves.size())) {
-        // A committed override ignores the lean and the no-consecutive rule, so it can
-        // chain the same move twice, and it resets any in-progress channel.
+        // It may repeat the last move, and it breaks a wind-up or a chain.
         cast.moveIdx = forcedMoveIdx_;
         forcedMoveIdx_ = -1;
         actor.channelMoveIdx = -1;
         actor.channelLeft = 0;
-        actor.chainSlot = -1;    // commanding a move breaks a chain mid-flight
+        actor.chainSlot = -1;
     } else if (actor.channelMoveIdx >= 0) {
         cast.moveIdx = actor.channelMoveIdx;          // committed mid-channel
     } else {
         cast.moveIdx = chooseMove(actor);
     }
-    // A chained move's follow-up step, committed by last turn's entry cast. Overrides the
-    // roll so the step lands on the very next turn: the entry already spent its turn on a
-    // real move, which separates a chain from a wind-up. `moveIdx` stays the ENTRY's slot, so
-    // everything keying off the cast slot still points at what was equipped.
+    // The step an entry cast left for this turn, whatever was rolled. `moveIdx` is still the
+    // entry's slot, so what keys off the slot finds the move that was equipped.
     if (actor.chainSlot >= 0 && actor.chainSlot < static_cast<int>(actor.chainFollow.size())) {
         cast.chained = actor.chainFollow[actor.chainSlot];
         if (cast.chained) cast.moveIdx = actor.chainSlot;
@@ -1123,17 +873,14 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
     }
     cast.mv = cast.chained ? cast.chained : actor.moves[cast.moveIdx];
 
-    // METAMORPHIC: a wildcard row does not cast itself. It rolls one of the moves this pet
-    // could have been. One branch, not a loop, so a nested wildcard resolves as an ordinary
-    // move; an empty pool leaves `mv` as the row itself. Unreachable from `chained`, which
-    // is a payload rather than a slot and has no pool.
+    // METAMORPHIC: a wildcard casts one of the moves this pet could have been. Once and not in a
+    // loop, so a wildcard drawn by a wildcard is an ordinary move.
     if (!cast.chained && moveIsWildcard(*cast.mv) && cast.moveIdx >= 0 &&
         cast.moveIdx < static_cast<int>(actor.wildPools.size())) {
         cast.wild = &actor.wildPools[cast.moveIdx];
         if (const MoveDef* drawn = wildPick(*cast.wild, rng())) {
             cast.mv = drawn;
-            // What the picker's LOCK band offers. Written on the roll, because an
-            // operator locks the move they saw come up.
+            // The picker's LOCK band offers what the player last saw come up.
             actor.wildPools[cast.moveIdx].lastRolled = drawn;
         }
     }
@@ -1142,15 +889,12 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
 
 bool Combat::hijackCast(Combatant& actor, Combatant& target, const TurnCast& cast,
                         Side side) {
-    // Execution-Override (Trojan passive): `target`, the side NOT acting, hijacks the
-    // actor's freshly-picked move and runs it back at them, consuming their turn.
-    // execOverrideChance is 0 for a non-Trojan target, so rng() is only drawn when the
-    // passive is live. moveIdx = -1 keeps the hijacked cast out of the Trojan's mod state.
+    // Execution-Override (Trojan): the side not acting runs the actor's move back at it. With no
+    // slot (-1), so the cast touches none of the Trojan's own.
     if (actor.channelMoveIdx >= 0) return false;
-    const int hijackPct = execOverrideChance(target);
-    if (hijackPct <= 0 || static_cast<int>(rng() % 100) >= hijackPct) return false;
+    if (!rolls(execOverrideChance(target))) return false;
     applyEffect(target, actor, cast.mv, opposite(side), /*moveIdx=*/-1);
-    actor.lastMoveIdx = cast.moveIdx;             // the actor still "used" it
+    actor.lastMoveIdx = cast.moveIdx;
     return true;
 }
 
@@ -1175,19 +919,13 @@ bool Combat::windUpChannel(Combatant& actor, const TurnCast& cast, Side side) {
 }
 
 void Combat::absorbCast(Combatant& actor, const TurnCast& cast) {
-    // POLYMORPH, and the identity a borrowed row brings with it. Both run BEFORE the cast
-    // resolves, so this move swings with the stats absorbing it just paid, and a Worm row
-    // spawns on the same turn it grants Replication.
+    // POLYMORPH, before the cast resolves: the move swings with what absorbing it just paid.
     if (cast.wild) actor.linePassives |= wildBorrowedPassives(*cast.wild, cast.mv);
     polymorphAbsorb(actor, cast.mv);
-    // Mutation Engine's axis, recorded on the CAST rather than on whichever riders survived
-    // the target's defences: what it reads is the range of things this fighter reached for.
     if (!actor.polymorphic) return;
     const uint32_t before = actor.effectsSeen;
     actor.effectsSeen |= moveEffectMask(*cast.mv);
-    // Mutation Engine (mod): a rider KIND this fighter has not reached for before pays the
-    // passive's own stat point, the same way an unlearned move does. An amplifier of
-    // Polymorph rather than a flat bonus beside it.
+    // Mutation Engine (mod): pays for each kind of rider cast for the first time, landed or not.
     if (const int per = actor.mods.mag(ModEffect::PolymorphEffectPct); per > 0)
         polymorphPay(actor, cast.mv->kind, per * effectKindCount(actor.effectsSeen & ~before));
 }
@@ -1196,80 +934,57 @@ void Combat::landCast(Combatant& actor, Combatant& target, const TurnCast& cast,
                       Side side) {
     const MoveDef* mv = cast.mv;
     applyEffect(actor, target, mv, side, cast.moveIdx);
-    // Tempo refund (MoveDef::speedRefundPct): part of an action's gauge back to whoever
-    // just spent a turn bracing. Here and not in applyEffect, because the refund is the
-    // turn, which belongs to `actor`: an Execution-Override hijack calls applyEffect
-    // directly and must not pay tempo to a fighter that spent nothing.
+    // Tempo refund. Not in applyEffect, which a hijack calls for a side that spent no turn.
     if (mv->kind == MoveDef::Kind::Defend && mv->speedRefundPct > 0) {
         float& gauge = side == Side::Player ? plGauge_ : enGauge_;
         gauge += kSpeedActionThreshold * mv->speedRefundPct / 100.0f;
-        // A refund shortens the wait, never grants an action outright.
+        // It shortens the wait and never grants an action.
         if (gauge >= kSpeedActionThreshold) gauge = kSpeedActionThreshold - 1;
     }
-    // Hand the slot to this move's follow-up step. Set after the entry RESOLVED, so a cast
-    // that killed the target commits nothing. `chained` guards the loop: a step never
-    // chains onward, so a pair is two turns and not a track a fighter can't get off.
+    // Commit the follow-up, unless this cast ended the fight. A step never chains onward.
     if (!cast.chained && cast.moveIdx >= 0 &&
         cast.moveIdx < static_cast<int>(actor.chainFollow.size()) &&
         actor.chainFollow[cast.moveIdx] && outcome_ == Outcome::Ongoing)
         actor.chainSlot = cast.moveIdx;
-    // Replication: a cast carrying replicaSpawnPct rolls for a copy once RESOLVED, so a
-    // fresh replica joins the next swing rather than the one that spawned it. One site for
-    // both kinds: the move's `kind` picks which appears. Guarded on the field AND the
-    // line, so no other line draws rng here.
-    if (mv->replicaSpawnPct > 0 && replicates(actor)) rollWormSpawn(actor, mv);
+    // Once resolved, so a fresh replica joins the next swing and not this one.
+    rollWormSpawn(actor, *mv);
     actor.lastMoveIdx = cast.moveIdx;
 }
 
 void Combat::repeatOnFailover(Combatant& actor, Combatant& target, const TurnCast& cast,
                               Side side) {
-    // FAILOVER (crew Exploit): one charge runs THIS cast a second time against the same
-    // target, on the spot. This wraps the cast, not the turn, so the turn-start ticks,
-    // the tempo refund and the chain hand-off run once and holding a spare never costs
-    // a second DoT tick. What repeats is the swing and the roll hanging off it,
-    // rollWormSpawn included.
-    //
-    // Every early return in resolveTurn (stunned, mid-channel, hijacked) leaves the charge
-    // unspent, there having been no cast to stand in for. One extra pass, never a loop.
+    // FAILOVER (crew Exploit): the cast again, and not the turn, so nothing else is paid twice. A
+    // turn that never reached its cast keeps the charge.
     if (!actor.crewExploit.armed(CrewExploitKind::SpareFailover) || target.health <= 0 ||
         outcome_ != Outcome::Ongoing)
         return;
     --actor.crewExploit.charges;
     applyEffect(actor, target, cast.mv, side, cast.moveIdx);
-    if (cast.mv->replicaSpawnPct > 0 && replicates(actor)) rollWormSpawn(actor, cast.mv);
+    rollWormSpawn(actor, *cast.mv);
 }
 
 void Combat::checkOutcome() {
-    // The one place a pet is judged overwhelmed, and so the one place a death-save runs.
-    // Everything that spends Health leaves it unclamped and lands here, so a save reads the
-    // pet's STATE rather than the thing that got it there.
-    //
-    // Backup Plan B (crew Exploit) checks the hole first: the player spent an Exploit use
-    // on it, so a granted one-shot stays held for a later hole. It restores TO half of max
-    // (the Backup Drive below ADDS half to wherever the pet ended up) and pays the
-    // overkill back as Power, multiplied by the turns still on its clock: a bigger blow
-    // rallies harder. One shot. Asked of both sides, since a tournament opponent arms its
-    // own Exploits.
+    // The one place a fighter is judged down, so the one place a death-save runs. Backup Plan B
+    // goes before the Backup Drive, since it cost an Exploit. It restores to half, and pays the
+    // overkill back as Power, times the turns it had left.
     auto rallySave = [](Combatant& c) {
         if (c.health > 0 || !c.crewExploit.ticking(CrewExploitKind::DeathSaveRally))
             return;
         const int overkill = -c.health;
         c.health = c.maxHealth / 2;
-        if (c.health < 1) c.health = 1;              // a 1-HP fighter still gets back up
+        if (c.health < 1) c.health = 1;
         c.stackPowerBonus += overkill * c.crewExploit.turns;
         c.crewExploit = CrewExploitState{};
     };
     rallySave(player_);
     rallySave(enemy_);
     if (player_.health <= 0) player_.restoreFromBackup();
-    // ...and the floor, after the save has had its look at how deep the hole is.
     if (player_.health < 0) player_.health = 0;
     if (enemy_.health < 0) enemy_.health = 0;
     if (enemy_.health <= 0) outcome_ = Outcome::Win;        // win takes priority
     else if (player_.health <= 0) outcome_ = Outcome::Lose;
     else if (turnsTaken_ >= kCombatTurnCap) {
-        // The turn limit: CALLED on each side's share of its own max Health, cross-
-        // multiplied so no rounding decides it, and a Draw only on an exact tie.
+        // Called on each side's share of its own max Health, cross-multiplied so nothing rounds.
         const int64_t pl = int64_t{player_.health} * (enemy_.maxHealth > 0 ? enemy_.maxHealth : 1);
         const int64_t en = int64_t{enemy_.health} * (player_.maxHealth > 0 ? player_.maxHealth : 1);
         outcome_ = pl > en ? Outcome::Win : en > pl ? Outcome::Lose : Outcome::Draw;
@@ -1277,16 +992,10 @@ void Combat::checkOutcome() {
 }
 
 bool Combat::pickNextActor() {
-    // Re-matched at EVERY scheduling tick, so a mid-fight speed change on either side is
-    // matched the instant it lands.
     syncWormSpeed();
-    // Fill both gauges by live speed (min 1, so a fully-siphoned pet still acts and the
-    // loop terminates) until one reaches the threshold; that side acts and spends one
-    // threshold's worth, leaving the other's carry to build. Ties go to the player.
-    // Actions are therefore dealt in proportion to relative speed. effectiveSpeed, not
-    // `speed`: Speed T3 pays on Health already lost, so the bonus is re-read at every
-    // scheduling tick, which is also why this function re-matches instead of fixing the
-    // order at the start.
+    // Both gauges fill by speed until one crosses, so turns are dealt in proportion to it, and a
+    // speed of 1 at least means everyone acts in the end. Speed is read afresh each time, since
+    // Speed T3 grows with Health lost. Ties go to the player.
     const float pls = effectiveSpeed(player_);
     const float ens = effectiveSpeed(enemy_);
     const float ps = pls < 1 ? 1 : pls;
@@ -1313,19 +1022,15 @@ bool Combat::step() {
     return true;
 }
 
-// One whole turn by `side`, scheduled or handed over by a failed escape: everything a turn
-// spends or resets happens here, so the two can never differ in what they count.
+// Scheduled, or handed over by a failed escape: either way it counts the same.
 void Combat::takeTurn(Side side) {
-    // One-turn lifetime, like lastDamage_ and friends.
     lastWormKill_ = {};
     lastSeizure_ = {};
     // How many turns this side has now taken in a row: a longer run plays quicker (fight.h).
     const bool byPlayer = side == Side::Player;
     if (streakCount_ > 0 && byPlayer == streakIsPlayer_) ++streakCount_;
     else { streakCount_ = 1; streakIsPlayer_ = byPlayer; }
-    // An Exploit a side fires itself SPENDS the turn (Combatant::autoExploit), so it is
-    // asked before the move roll and short-circuits it. The clocks below still run,
-    // and so does step's scheduler: a turn spent arming is still a turn taken.
+    // Firing an Exploit by itself (Combatant::autoExploit) is a turn taken.
     Combatant& actor = seat(side);
     if (!fireAutoExploit(actor, side)) resolveTurn(actor, seat(opposite(side)), side);
     ++turnsTaken_;
@@ -1337,8 +1042,7 @@ bool Combat::fireAutoExploit(Combatant& actor, Side side) {
     if (actor.autoExploitFired || !actor.autoExploit.label ||
         actor.autoExploit.kind == CrewExploitKind::None)
         return false;
-    // A fraction of this fighter's OWN max, so the wait is the same number of proportional
-    // hits whatever its Health pool. A 100% threshold means "open with it".
+    // At 100% it opens with it.
     const auto reached = [&](const Combatant& c) {
         const int maxH = c.maxHealth > 0 ? c.maxHealth : 1;
         return c.health * 100 <= actor.autoExploitAtHealthPct * maxH;
@@ -1351,13 +1055,8 @@ bool Combat::fireAutoExploit(Combatant& actor, Side side) {
 }
 
 void Combat::tickCrewExploitClocks(Side acted) {
-    // Two turn-metered kinds on opposite clocks. Backup Plan B is a death-save, so its
-    // clock is the INCOMING turns it covers: three turns means the opponent's next three.
-    // Protection Racket rides the holder's own swings, so it burns a turn when the holder
-    // acts: three of yours is a promise about a number of swings.
-    //
-    // A turn spent stunned, rotting or paying still counts on either clock: the caller
-    // ticks after the whole turn resolved, so resolveTurn's early returns count as swings.
+    // Protection Racket is about the holder's own swings and Backup Plan B about the blows it
+    // covers, so they tick on opposite turns. A turn lost to a stun or a bill still counts.
     seat(acted).crewExploit.spendTurn(CrewExploitKind::LeechOnHit);
     seat(opposite(acted)).crewExploit.spendTurn(CrewExploitKind::DeathSaveRally);
 }
@@ -1387,9 +1086,6 @@ void Combat::openPicker(std::vector<ExploitItem> items, CrewExploit crew, SigilS
 }
 
 void Combat::armCrewExploit(Combatant& self, const CrewExploit& x, Side side) {
-    // Each kind meters itself out of the shared CrewExploitState counters; re-arming
-    // the same kind stacks. Adding an ability is a case here plus its crewExploitTag().
-    // A fighter carries one Exploit, so `kind` is only ever set to what it already is.
     if (x.kind == CrewExploitKind::None) return;
     self.crewExploit.kind = x.kind;
     switch (x.kind) {
@@ -1403,34 +1099,25 @@ void Combat::armCrewExploit(Combatant& self, const CrewExploit& x, Side side) {
             self.crewExploit.turns += x.magnitude;
             break;
         case CrewExploitKind::ResetStatsAndFloor:
-            // Snap the three live stat LEANS back to the walk-in values, in both
-            // directions (a drained stat is restored, a buffed one is reduced), then
-            // statsFloored holds them there. The earned line-stack tracks (Lockout
-            // Power, Cipher Defense) are progress, not leans, and nothing erodes them;
-            // maxHealth already drunk from by a steal is not given back either.
+            // Back to how it walked in, up or down. What it stacked by fighting stays.
             self.powerMultPct = self.basePowerMultPct;
             self.speed = self.baseSpeed;
             self.defense = self.baseDefense;
             break;
         case CrewExploitKind::MirrorEnemyBuffs:
-            break;      // sticky: being armed IS the effect (copiesBuffs)
+            break;      // being armed is the effect (copiesBuffs)
         case CrewExploitKind::None:
             return;
     }
-    // "<TAG> xN" popup: bare "<TAG>" for a sticky kind. dmg=0 keeps the red damage number
-    // hidden; the readout rides in the move-name slot. `side` puts it over the right
-    // fighter, so an opponent's Exploit announces itself on its own row.
+    // Over whoever fired it, in the move's place. No damage, so no number shows.
     crewExploitLabel(itemPopup_, sizeof(itemPopup_), x.kind, x.magnitude);
     setLast(itemPopup_, 0, side, TurnKind::Plain);
 }
 
-// The slot stops drawing and keeps what it last rolled. Replacing the row in `moves` rather
-// than flagging it makes the slot ordinary, so every reader sees the committed move with
-// nothing new taught to it. The chain step is not committed: a substituted move hands nothing
-// on, and resolving one would need the registry.
+// The slot becomes an ordinary one holding what it last rolled. The follow-up is not kept.
 void Combat::freezeWildSlot(int slot) {
     player_.moves[slot] = player_.wildPools[slot].lastRolled;
-    player_.wildPools[slot] = WildPool{};   // drawing stops; nothing left to offer
+    player_.wildPools[slot] = WildPool{};
     player_.chainFollow[slot] = nullptr;
 }
 
@@ -1439,16 +1126,14 @@ bool Combat::commitPick() {
     if (!pick) return false;
     switch (pick->band) {
         case ExploitBand::Move:
-            forcedMoveIdx_ = pick->index;         // forces the player's next move
+            forcedMoveIdx_ = pick->index;
             break;
         case ExploitBand::Item: {
-            // Patch transient Health here (combat state); the Game consumes the stack +
-            // applies the item's own effect off takeCommittedItem().
+            // The Health is the fight's. The item and the rest of it are the Game's
+            // (takeCommittedItem).
             const ExploitItem& it = exploitItem(pick->index);
             player_.heal(it.heal);
             committedItemId_ = it.id;
-            // "PATCH +N" popup. dmg=0 keeps the red damage number hidden. lastMoveName_
-            // borrows this member buffer, which is why it lives on the Combat object.
             std::snprintf(itemPopup_, sizeof(itemPopup_), "PATCH +%d", it.heal);
             setLast(itemPopup_, 0, Side::Player, TurnKind::Plain);
             break;
@@ -1460,7 +1145,7 @@ bool Combat::commitPick() {
             armCrewExploit(player_, crewExploit_, Side::Player);
             break;
     }
-    --exploitsLeft_;   // spent (a pip greys out)
+    --exploitsLeft_;
     picker_.close();
     return true;
 }
@@ -1473,12 +1158,12 @@ const char* Combat::takeCommittedItem() {
 
 void Combat::flee() {
     if (outcome_ != Outcome::Ongoing) return;
-    if (stakes_ == Stakes::Safe) {                  // Sim-Battle C = quit, always
+    if (stakes_ == Stakes::Safe) {
         outcome_ = Outcome::Fled;
         return;
     }
-    // Wild: an escape roll; a fail gives the enemy a free turn (retreat isn't free).
-    if (static_cast<int>(rng() % 100) < kFleeChancePct) {
+    // Failing to get away costs a turn.
+    if (rolls(kFleeChancePct)) {
         outcome_ = Outcome::Fled;
     } else {
         takeTurn(Side::Enemy);
