@@ -1,12 +1,8 @@
-// egg_pick.h: one Clutch Pick, a run (CONTRIBUTING, "Where state lives"). From the
-// moment a Phishing egg is laid (or the Clutch cabinet starts) until B dismisses its
-// reveal. The live egg hides among decoys in a kEggPickCols x kEggPickRows raft, and the
-// player halves the raft `rounds` times; finishing with the live egg still in the span
-// wins. Runtime-only and never saved: the whole game is played in the seconds after the
-// egg is laid, so a reboot mid-pick forfeits the bonus and leaves a normal egg.
+// egg_pick.h: one Clutch Pick, a run (CONTRIBUTING, "Where state lives"). The live egg hides among
+// decoys, and the player halves the raft `rounds` times. Ending with it still in the span wins.
 //
-// Game holds it only while the pick is on screen, reveal included. The raft's geometry
-// and its draw are the modal's (game_eggpick.cpp): this is the rules.
+// Game holds it while the pick is on screen, reveal included. Never saved: a reboot mid-pick
+// forfeits the bonus and leaves a normal egg. The raft's drawing is egg_pick_screen's.
 #pragma once
 
 #include <cstdint>
@@ -18,7 +14,7 @@ constexpr int kEggPickCols = 8;     // the clutch grid BG_EGG_CLUTCH bakes
 constexpr int kEggPickRows = 4;
 constexpr int kEggPickMaxRounds = 5;   // halvings that bring that grid down to one egg
 
-// Which half of the span the pick is aimed at: A aims the first, C the second.
+// A aims the first, C the second.
 enum class EggHalf : uint8_t { First, Second };
 
 struct EggPick {
@@ -46,12 +42,10 @@ struct EggPick {
         return c >= col && c < col + colSpan && r >= row && r < row + rowSpan;
     }
 
-    // Which axis this round halves. Rounds alternate columns and rows, columns first, so
-    // the surviving span stays as square as it can.
+    // Alternating, so the surviving span stays as square as it can.
     bool splitsColumns() const { return round % 2 == 0; }
 
-    // A/C. False when nothing changed: the same half again, or a reveal, which is a
-    // read-only screen that only B leaves.
+    // False when nothing changed: the same half again, or a reveal, which only B leaves.
     bool aim(EggHalf half) {
         const bool second = half == EggHalf::Second;
         if (resolved || secondHalf == second) return false;
@@ -59,9 +53,8 @@ struct EggPick {
         return true;
     }
 
-    // B on a running pick: keep the aimed half. The pick resolves on the turn the live egg
-    // falls outside the span, rather than playing out the rounds it has left, or at the
-    // last round with the egg still inside.
+    // Keep the aimed half. It resolves on the turn the live egg falls outside the span, and not
+    // after the rounds it has left.
     void commit() {
         if (splitsColumns()) {
             const uint8_t half = colSpan / 2;

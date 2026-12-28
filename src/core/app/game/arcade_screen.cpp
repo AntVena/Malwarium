@@ -37,7 +37,7 @@ void ArcadeScreen::drawList(Framebuffer& fb, const ArcadeHost& host) const {
     int rows[kArcadeMaxCabinets] = {0};
     ArcadeListView v;
     v.rows = rows;
-    v.n = host.arcadeOfferedRows(rows, kArcadeMaxCabinets);
+    v.n = host.arcadeOfferedRows(rows);
     v.tallies = host.operatorRecord().tallies.arcade;
     v.cursor = row_;
     v.beat = host.screenBeat();

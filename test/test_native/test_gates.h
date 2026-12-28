@@ -318,6 +318,20 @@ inline bool shows(const Game& g, const char* words) {
     return false;
 }
 
+// shows(), for a line drawn at twice the size: every other pixel of it is the plain word.
+inline bool showsBig(const Game& g, const char* words) {
+    const Framebuffer fb = rendered(g);
+    for (int odd = 0; odd < 4; ++odd) {
+        Framebuffer half(fb.width() / 2, fb.height() / 2);
+        for (int y = 0; y < half.height(); ++y)
+            for (int x = 0; x < half.width(); ++x)
+                half.set(x, y, fb.get(2 * x + (odd & 1), 2 * y + (odd >> 1)));
+        for (const Pal ink : {Pal::INK, Pal::ACCENT})
+            if (finds(half, words, palColor(ink))) return true;
+    }
+    return false;
+}
+
 // Every egg line earned, so an egg is a choice.
 inline void earnEveryLine(Game& g) {
     for (const EggLineDef* line : g.content().allEggLines())

@@ -26,7 +26,7 @@ public:
     // not greyed, so a menu never advertises a door the player has no key to.
     virtual bool arcadeCabinetOffered(int i) const = 0;
     // The roster indices of every offered cabinet, in table order. Returns the count.
-    virtual int arcadeOfferedRows(int* out, int max) const = 0;
+    virtual int arcadeOfferedRows(int (&out)[kArcadeMaxCabinets]) const = 0;
 
     virtual void startArcadeRun(int cabinet, ArcadeDifficulty dial) = 0;
 

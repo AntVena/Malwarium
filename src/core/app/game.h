@@ -664,7 +664,7 @@ public:
     // A locked cabinet is absent from the GAMES list, not greyed.
     bool arcadeCabinetOffered(int i) const override;
     // The offered cabinets, in table order. Returns the count.
-    int arcadeOfferedRows(int* out, int max) const override;
+    int arcadeOfferedRows(int (&out)[kArcadeMaxCabinets]) const override;
 
     const Isolation& isolation() const override { return isolation_; }
 

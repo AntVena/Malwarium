@@ -295,40 +295,48 @@ static Button chromaSkinButton(int skin) {
 void test_arcade_endless_chroma_records_a_high_score() {
     Game g{StartMode::Hatched};
     const int row = arcadeRowOf("chroma");
-    CHECK(arcadeTally(g, row).best == 0);
     uint32_t t = 0;
+    // `passes` played perfectly, then a miss on purpose, up to the payout screen. What it paid.
+    const auto runOf = [&](int passes) {
+        enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
+        g.onButton(press(Button::B));                 // START
+        CHECK(g.nav() == Game::Nav::Chroma);
+        CHECK(g.chroma().endless() && g.chroma().goal() == 0);
+        CHECK(shows(g, fmt("PASS 1   GOAL %d", kArcadeChromaWinPasses).c_str()));
+        while (g.chroma().running() && g.chroma().passes() < passes) {
+            g.onButton(press(chromaSkinButton(g.chroma().plate())));
+            g.tick(t += kFxAnimMs);
+        }
+        g.onButton(press(chromaSkinButton((g.chroma().plate() + 1) % kChromaSkins)));
+        while (g.chroma().running()) g.tick(t += kFxAnimMs);
+        CHECK(g.chroma().passes() == passes);
+        const int held = g.operatorRecord().bits;
+        g.onButton(press(Button::B));                 // bank it
+        CHECK(g.nav() == Game::Nav::ArcadeResult);
+        return g.operatorRecord().bits - held;
+    };
 
-    // A short run: miss the very first pass on purpose.
-    enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
-    g.onButton(press(Button::B));                     // START
-    CHECK(g.nav() == Game::Nav::Chroma);
-    CHECK(g.chroma().endless() && g.chroma().goal() == 0);
-    CHECK(shows(g, fmt("PASS 1   GOAL %d", kArcadeChromaWinPasses).c_str()));
-    g.onButton(press(chromaSkinButton((g.chroma().plate() + 1) % kChromaSkins)));
-    while (g.chroma().running()) g.tick(t += kFxAnimMs);
-    CHECK(g.chroma().passes() == 0);
-    g.onButton(press(Button::B));                     // bank it
-    CHECK(g.nav() == Game::Nav::ArcadeResult);
-    CHECK(arcadeTally(g, row).plays == 1);
-    CHECK(arcadeTally(g, row).wins == 0);   // nowhere near the line
+    CHECK(runOf(0) == kArcadePlayBits);
+    CHECK(arcadeTally(g, row).plays == 1 && arcadeTally(g, row).wins == 0);
     CHECK(arcadeTally(g, row).best == 0);
-
-    // A real one: play perfectly PAST the win line, then miss.
+    CHECK(showsBig(g, "RUN ENDED"));
+    CHECK(shows(g, fmt("SCORE 0 / %d", kArcadeChromaWinPasses).c_str()));
+    CHECK(showsBig(g, fmt("+%d BITS", kArcadePlayBits).c_str()));
     g.onButton(press(Button::B));                     // dismiss the payout
-    enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
+    CHECK(g.nav() == Game::Nav::Submenu);
+
+    // Past the line is a win, the best is uncapped, and the payout says what was banked.
+    const int best = kArcadeChromaWinPasses + 2;
+    CHECK(runOf(best) == kArcadePlayBits + kArcadeScoreBits);
+    CHECK(arcadeTally(g, row).wins == 1 && arcadeTally(g, row).best == best);
+    CHECK(showsBig(g, "CLEARED") && shows(g, fmt("SCORE %d - NEW BEST", best).c_str()));
+    CHECK(showsBig(g, fmt("+%d BITS", kArcadePlayBits + kArcadeScoreBits).c_str()));
     g.onButton(press(Button::B));
-    while (g.chroma().running() && g.chroma().passes() <= kArcadeChromaWinPasses) {
-        g.onButton(press(chromaSkinButton(g.chroma().plate())));
-        g.tick(t += kFxAnimMs);
-    }
-    const int scored = g.chroma().passes();
-    CHECK(scored > kArcadeChromaWinPasses);           // it did not stop at the line
-    g.onButton(press(chromaSkinButton((g.chroma().plate() + 1) % kChromaSkins)));
-    while (g.chroma().running()) g.tick(t += kFxAnimMs);
-    g.onButton(press(Button::B));
-    CHECK(arcadeTally(g, row).wins == 1);   // past the line = a win
-    CHECK(arcadeTally(g, row).best == scored);   // ...and the best is uncapped
-    CHECK(arcadeTally(g, arcadeGameIndexById("chroma")).best == scored);
+
+    // A win short of it is measured against it.
+    runOf(best - 1);
+    CHECK(arcadeTally(g, row).wins == 2 && arcadeTally(g, row).best == best);
+    CHECK(shows(g, fmt("SCORE %d   BEST %d", best - 1, best).c_str()));
 }
 
 // The high score is player-level and survives a power cycle (save v55): a run with no

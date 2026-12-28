@@ -634,7 +634,7 @@ void test_cryptogram_arcade_cabinet_waits_for_eight_wins() {
     CHECK(!g.arcadeCabinetOffered(row));
 
     int rows[kArcadeMaxCabinets] = {0};
-    int n = g.arcadeOfferedRows(rows, kArcadeMaxCabinets);
+    int n = g.arcadeOfferedRows(rows);
     CHECK(n == arcadeGameCount() - 1);
     for (int i = 0; i < n; ++i) CHECK(rows[i] != row);
 
@@ -651,7 +651,7 @@ void test_cryptogram_arcade_cabinet_waits_for_eight_wins() {
         g.setQuoteTier(i, CryptogramTier::Solved);
     CHECK(g.operatorRecord().tallies.quotesSolved() == kQuoteArcadeUnlockWins);
     CHECK(g.arcadeCabinetOffered(row));
-    n = g.arcadeOfferedRows(rows, kArcadeMaxCabinets);
+    n = g.arcadeOfferedRows(rows);
     CHECK(n == arcadeGameCount());
 }
 

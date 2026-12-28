@@ -64,9 +64,10 @@ class DiskDecryption {
         }
     }
 
-    // A locked slot is settled: step off it first.
+    // The cursor is never on a locked slot: lockIn moves off one, and stepBack opens the one it
+    // lands on.
     void cycleColour() {
-        if (state_ != State::Running || locked_[cursor_]) return;
+        if (state_ != State::Running) return;
         guess_[cursor_] = static_cast<uint8_t>((guess_[cursor_] + 1) % kDecryptionColours);
     }
 

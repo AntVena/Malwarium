@@ -79,7 +79,6 @@ void Game::drawGameBrief(Framebuffer& fb) const {
 // door the player has no key to. The cursor stays a ROSTER index (ArcadeScreen::row).
 
 bool Game::arcadeCabinetOffered(int i) const {
-    if (i < 0 || i >= arcadeGameCount()) return false;
     switch (arcadeGames()[i].unlock) {
         case ArcadeUnlock::Always: return true;
         case ArcadeUnlock::QuotesSolved: return player_.op.tallies.quotesSolved() >=
@@ -88,9 +87,9 @@ bool Game::arcadeCabinetOffered(int i) const {
     return true;
 }
 
-int Game::arcadeOfferedRows(int* out, int max) const {
+int Game::arcadeOfferedRows(int (&out)[kArcadeMaxCabinets]) const {
     int n = 0;
-    for (int i = 0; i < arcadeGameCount() && n < max; ++i)
+    for (int i = 0; i < arcadeGameCount(); ++i)
         if (arcadeCabinetOffered(i)) out[n++] = i;
     return n;
 }
