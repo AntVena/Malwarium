@@ -39,8 +39,7 @@ constexpr int kSvcInfoProseBottom = kActiveH - kHintBandH;
 
 // A storefront row's readout: the shared aligned grid, under the row's name.
 void drawRowSpec(Framebuffer& fb, int rowY, const SpecRows& spec) {
-    drawSpecGrid(fb, {kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin}, spec.rows, spec.count,
-                 kFontH + 3);
+    drawSpecGrid(fb, {kMargin, rowY + kFontH + 5, kActiveW - 2 * kMargin}, spec, kFontH + 3);
 }
 
 // Every slot the SHOP list shows, in list order: the SERVICES head slot (once the
@@ -153,9 +152,8 @@ SpecRows RigShopScreen::serviceSpec(const RigShopHost& host, int row) {
 }
 
 int RigShopScreen::serviceProseLines(const RigShopHost& host, int row) {
-    const int top = kSvcInfoTop + serviceSpec(host, row).count * kLineH + kSpecBlockGap;
-    const int room = (kSvcInfoProseBottom - top) / kLineH;
-    return room > 0 ? room : 0;
+    return specProseRoom(kActiveW - 2 * kMargin, kSvcInfoTop, kSvcInfoProseBottom,
+                         serviceSpec(host, row));
 }
 
 bool RigShopScreen::holdB(RigShopHost& host, uint32_t heldMs) {
@@ -216,14 +214,8 @@ void RigShopScreen::drawServiceInfo(Framebuffer& fb, const RigShopHost& host) co
     drawHeaderBand(fb, def.displayName, host.rig().serviceWord(row),
                    on ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
-    const SpecRows spec = serviceSpec(host, row);
-    SpecSheet sheet;
-    sheet.rows = spec.rows;
-    sheet.rowCount = spec.count;
-    sheet.prose = def.serviceInfo;
-    sheet.proseScroll = serviceScroll_;
-    drawSpecSheet(fb, kMargin, kSvcInfoTop, kActiveW - 2 * kMargin,
-                  kSvcInfoProseBottom, sheet);
+    drawSpecSheet(fb, {kMargin, kSvcInfoTop, kActiveW - 2 * kMargin}, kSvcInfoProseBottom,
+                  serviceSpec(host, row), def.serviceInfo, serviceScroll_);
     // A pages a description that doesn't fit; with nothing more to show, the band offers
     // only the way out.
     const int room = serviceProseLines(host, row);

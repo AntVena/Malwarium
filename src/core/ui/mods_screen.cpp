@@ -26,31 +26,16 @@ namespace mal {
 
 namespace {
 
-// Ceiling on the mod picker's list, not its fixed height (mirrors train_screen's
-// kMovePickerMaxRows): the list draws only the rows it has and scrolls past this cap,
-// so the slack goes to the spec panel below instead of being reserved empty.
+// The most rows. A shorter list leaves the room to the panel below it.
 constexpr int kModPickerMaxRows = 6;
 
-// ICON_MOD_<UPPER ID>: the per-mod glyph naming convention.
 const SpriteData* modIcon(const ContentRegistry& reg, const char* id) {
     return reg.derivedSprite("ICON_MOD_", id);
 }
 
-// Detail-page prose reserve: the prose starts under the name/readout block and has to
-// leave room for the slot readout + gate rows below it. modDetailProseLines() is what
-// the prose ACTUALLY gets: this reserve minus the gap the readout leaves behind it.
 constexpr int kDetailProseLines = 5;
-// The footer under the panel. SLOT/HAVE, the gate rows and the verdict line answer ONE
-// question between them (can this go on, and where), so they stack at a single pitch,
-// tighter than the prose pitch above them, with the panel's unfilled reserve as the gap
-// that fences the group off. Spacing them unevenly is what made the dim SLOT/HAVE row
-// read as a tail of the block above rather than the head of this one. Same footer pitch
-// drawItemDetail stacks its HAVE/action pair on, so the two detail pages agree.
-//
-// And the same flow (VISUAL_LANGUAGE §4.1): the group follows what the panel drew by
-// kDetailFooterGap, clamped at kDetailSlotY, so a short description leaves no dead band
-// between the block and its own verdict. The clamp also keeps a line-gated mod's fourth footer row
-// clear of the C BACK band.
+// The footer says whether this can go on, and where, so its lines keep one pitch. It follows the
+// end of the panel, but never so low that a fourth line would reach the hint band.
 constexpr int kDetailFooterPitch = kFontH + 4;
 constexpr int kDetailFooterGap = 14;
 constexpr int kDetailSlotY = 160;
@@ -62,9 +47,8 @@ std::vector<const ModDef*> ownedModList(const ContentRegistry& reg, const ModHol
     std::vector<const ModDef*> out;
     for (const ModDef* m : reg.allMods())
         if (load.pool.owns(m->id)) out.push_back(m);
-    // Fittable first. std::stable_sort, not sort: registry order is the mod table's own
-    // order and is what keeps a pool that grows by one from reshuffling everything the
-    // player had learned the position of, so the two halves each keep it.
+    // Those that fit come first, and each half keeps the table's order, so one more mod does not
+    // move the rest.
     const auto locked = [&](const ModDef* m) {
         return modFit(*m, petLevel, petLine, load.slots, slot).locked();
     };
@@ -86,10 +70,7 @@ void drawLoadoutHub(Framebuffer& fb, const ModHoldings& load, const MoveLoadout&
     const int moveSlots = MoveLoadout::slotsForStage(v.stage);
     const int movesOn = moves.equippedCount(moveSlots);
 
-    // Each row's readout answers "how much of this is filled in", so the hub is a
-    // status page as well as a menu: the two counted rows show n/total and PRACTISE,
-    // which counts nothing, names its stakes instead (the one thing worth knowing
-    // before entering it).
+    // PRACTISE has nothing to count, so it says what is at stake.
     char status[kLoadoutHubRows][16];
     std::snprintf(status[0], sizeof(status[0]), "%d/%d", modsOn, kModSlots);
     std::snprintf(status[1], sizeof(status[1]), "%d/%d", movesOn, moveSlots);
@@ -104,9 +85,6 @@ void drawLoadoutHub(Framebuffer& fb, const ModHoldings& load, const MoveLoadout&
 void drawModsList(Framebuffer& fb, const ContentRegistry& reg,
                   const ModHoldings& load, int cursor, int beat) {
     drawHeaderBand(fb, "MODS");
-    // One line per slot, the MOVES list's shape: the slot number in a one-cell column,
-    // the mod's icon, then its name with the effect tag opposite. A second "SLOT n" line
-    // under each name cost the row its height and said only the number.
     constexpr int kNumX = 20;   // clear of the row cursor at the margin
     constexpr int kIconX = 32;
     constexpr int kNameX = kIconX + kRowIcon + 6;
@@ -121,8 +99,6 @@ void drawModsList(Framebuffer& fb, const ContentRegistry& reg,
         if (const char* id = load.slots.equipped(i)) {
             const ModDef* m = reg.mod(id);
             if (const SpriteData* icon = modIcon(reg, id)) drawSprite(fb, *icon, 0, kIconX, iconY);
-            // The effect tag owns the right end; the name yields to it and scrolls when
-            // focused, so a long mod name can't print through its own tag.
             drawLabelValue(fb, kNameX, textY, {m ? m->displayName : id, palColor(Pal::INK)},
                            {m ? m->effectTag : nullptr, palColor(Pal::ACCENT)}, beat,
                            scrollWhen(i == cursor));
@@ -136,12 +112,8 @@ void drawModsList(Framebuffer& fb, const ContentRegistry& reg,
 
 namespace {
 
-// A picker row. The right column is whichever fact the row cannot lose: why it is
-// locked, or what it does. The name yields to it and scrolls within what is left
-// (drawLabelValue), because a long mod name drawn at full width runs straight under that
-// column and the two print on top of each other. A mod the pet is too low-level to field
-// shows its required level ("L n") in place of the effect tag and dims: a number channel
-// that reads without colour.
+// The right column is what the row cannot lose: why it is locked, or what it does. The name scrolls
+// in what is left.
 void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
                       const ModPickerView& v, int y, RowFocus focus) {
     const ModFit fit = modFit(m, v.petLevel, v.petLine, load.slots, v.slot);
@@ -162,8 +134,6 @@ void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
         tag = rl;
         tagCol = palColor(Pal::HOT);
     } else if (load.slots.slotOf(m.id) == v.slot) {
-        // The mod already in this slot, marked the way the MOVES picker marks its own:
-        // ON in front of the tag, one right-hand column.
         std::snprintf(rl, sizeof(rl), "ON %s", m.effectTag ? m.effectTag : "");
         tag = rl;
         tagCol = palColor(Pal::CALM);
@@ -172,13 +142,11 @@ void drawModPickerRow(Framebuffer& fb, const ModDef& m, const ModHoldings& load,
                    {tag, tagCol}, v.beat, scrollWhen(focus));
 }
 
-// The focused mod's spec panel from `y`, plus its equip gate on its own row at the
-// bottom of the panel band, above the hint band rather than into it.
+// Its panel from `y`, and what fitting it takes on a line at the foot.
 void drawModPickerPanel(Framebuffer& fb, const ContentRegistry& reg, const ModDef& fm,
                         const ModHoldings& load, const ModPickerView& v, int y) {
-    // A mod that would replace a different one reads as the swap: what it discards (an
-    // install is permanent) and every number that changes as NOW -> NEXT, the same
-    // shape the MOVES picker draws.
+    // A swap shows what it discards, which is for good, and every number that changes as NOW ->
+    // NEXT.
     const char* inSlot = load.slots.equipped(v.slot);
     const ModDef* current = inSlot ? reg.mod(inSlot) : nullptr;
     const ModFit fit = modFit(fm, v.petLevel, v.petLine, load.slots, v.slot);
@@ -190,14 +158,8 @@ void drawModPickerPanel(Framebuffer& fb, const ContentRegistry& reg, const ModDe
         y += 12;
     }
     const SpecRows spec = swap ? specRowsVersus(specRows(*current), specRows(fm)) : specRows(fm);
-    const EffectText prose = effectText(fm);   // must outlive the draw
-    SpecSheet sheet;
-    sheet.rows = spec.rows;
-    sheet.rowCount = spec.count;
-    sheet.prose = prose.c_str();
-    const int afterProse =
-        drawSpecSheet(fb, kMargin, y, kActiveW - 2 * kMargin,
-                      kActiveH - kHintBandH - 2, sheet);
+    const int afterProse = drawSpecSheet(fb, {kMargin, y, kActiveW - 2 * kMargin},
+                                         kActiveH - kHintBandH - 2, spec, effectText(fm).c_str());
     const int req = modEquipLevel(fm);
     char rl[40];
     if (fit.otherSlot >= 0) {
@@ -215,9 +177,7 @@ void drawModPickerPanel(Framebuffer& fb, const ContentRegistry& reg, const ModDe
              palColor(fit.locked() ? Pal::HOT : Pal::INK_DIM));
 }
 
-// Inline overwrite confirm: shown only when the slot already holds a DIFFERENT mod. The
-// overwrite is IRREVERSIBLE (it discards the current mod for good), so the warning names
-// it and stamps PERMANENT (a grayscale-safe word, not a colour). Default focus is Cancel.
+// Only over a DIFFERENT mod. The one there is lost for good, so it is named.
 void drawModReplaceConfirm(Framebuffer& fb, const ContentRegistry& reg, const ModHoldings& load,
                            const ModPickerView& v) {
     fb.fillRect(4, 88, kActiveW - 8, 64, palColor(Pal::TRACK));
@@ -244,21 +204,11 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
         ownedModList(reg, load, v.petLevel, v.petLine, v.slot);
     const int rows = static_cast<int>(owned.size());       // available spares to install
 
-    // Position indicator (mirrors drawMovePicker's header) once the list scrolls: lets
-    // the player see how far into the held-mod pool they are.
     char position[24] = "";
     if (rows > kModPickerMaxRows)
         std::snprintf(position, sizeof(position), "%d/%d", v.pick + 1, rows);
     drawHeaderBand(fb, title, position);
 
-    // List the available (un-equipped) mods. Mods are permanent, so there is no unequip
-    // option; equipping consumes the mod into the slot. Compact rows so the effect text
-    // fits.
-    //
-    // ADAPTIVE window (mirrors drawMovePicker, train_screen.cpp): the list takes only
-    // the height it needs, capped at kModPickerMaxRows and scrolled past that, so an
-    // early-game pool of one or two mods hands its slack to the panel below instead of
-    // reserving it empty.
     const int rowH = 18;
     if (rows == 0)
         drawText(fb, 22, kRowTop + 4, "- NO MODS HELD -", palColor(Pal::INK_DIM));
@@ -272,7 +222,6 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     }
     drawScrollbar(fb, kRowTop, kModPickerMaxRows * rowH, rows, scrollTop, kModPickerMaxRows);
 
-    // The spec panel sits below a divider that follows the list rather than a fixed y.
     const int listEnd = kRowTop + visibleRows * rowH;
     fb.fillRect(kMargin, listEnd + 4, kActiveW - 2 * kMargin, 1, palColor(Pal::TRACK));
     if (rows > 0 && v.pick >= 0 && v.pick < rows)
@@ -284,16 +233,11 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
 }
 
 int modDetailProseLines() {
-    // The band between where the grid ends (grid lines + kBlockGap) and proseFloor.
-    // Both move with the grid, so the difference is fixed.
     return (kDetailProseLines * kLineH - kSpecBlockGap) / kLineH;
 }
 
 namespace {
 
-// Icon + name + the effect TAG (the stat-delta shorthand, e.g. "+DEF"). The tag owns
-// the right end and the name yields, exactly as drawItemDetail's rarity tag does:
-// this page's name has an icon's width less to work with than the picker row's.
 void drawModHeading(Framebuffer& fb, const ContentRegistry& reg, const ModDef& mod, int beat) {
     const SpriteData* icon = modIcon(reg, mod.id);
     if (icon) drawSprite(fb, *icon, 0, kMargin, 30);
@@ -302,44 +246,28 @@ void drawModHeading(Framebuffer& fb, const ContentRegistry& reg, const ModDef& m
                    {mod.effectTag, palColor(Pal::ACCENT)}, beat, Overflow::Scroll);
 }
 
-// The readout as an aligned grid, then the prose under it (spec_sheet.h): every
-// magnitude the row hands combat is reserved room and drawn, and the prose takes
-// what's left, so a retune can never outrun the description, and a long
-// description can never push a magnitude off the screen.
-// Returns the y the content ends at.
+// Returns the y it ends at.
 int drawModSheet(Framebuffer& fb, const ModDef& mod) {
     const SpecRows spec = specRows(mod);
-    const EffectText prose = effectText(mod);   // must outlive the draw
-    SpecSheet sheet;
-    sheet.rows = spec.rows;
-    sheet.rowCount = spec.count;
-    sheet.prose = prose.c_str();
-    const int proseFloor = 56 + kDetailProseLines * kLineH +
-                           gridLines(kActiveW - 2 * kMargin, spec.rows, spec.count) * kLineH;
+    constexpr int kTop = 56, kW = kActiveW - 2 * kMargin;
+    const int bottom = kTop + (gridLines(kW, spec) + kDetailProseLines) * kLineH;
     const int afterStats =
-        drawSpecSheet(fb, kMargin, 56, kActiveW - 2 * kMargin, proseFloor, sheet);
+        drawSpecSheet(fb, {kMargin, kTop, kW}, bottom, spec, effectText(mod).c_str());
 
-    // ONE-SHOT flag: a caveat ON the description, so it is drawn as prose (ink) and
-    // hangs directly under it, and the footer measures from it. The word is the
-    // channel. HOT stays free for the gate below that is actually stopping you.
+    // Part of the description and so in plain ink. HOT is for the gate that is stopping you.
     if (!mod.oneShot) return afterStats;
     drawText(fb, kMargin, afterStats + 4, "ONE-SHOT: CONSUMED ON USE", palColor(Pal::INK));
     return afterStats + 4 + kFontH;
 }
 
-// What is in the target slot now, since that is what EQUIP discards, against the spares of
-// this mod held.
+// What EQUIP would discard, against the spares held.
 void drawModSlotLine(Framebuffer& fb, const ContentRegistry& reg, const ModHoldings& load,
                      const ModDef& mod, const ModDetailView& v, int y) {
-    // Held spares against the cap that bounds them. ITEMS says "HAVE xN" because an
-    // inventory stack has no ceiling; a mod pool does, and a player at it needs to see
-    // that the number stopped climbing on purpose: that is the MOD STORAGE row's whole
-    // pitch, and the only place it gets made.
+    // Out of the cap, so a player who has reached it can see why the count stopped (MOD STORAGE).
     const bool equippedHere = load.slots.slotOf(mod.id) == v.slot;
     char have[16];
     const int held = load.pool.countOf(mod.id);
     std::snprintf(have, sizeof(have), "HAVE %d/%d", held, v.storageCap);
-    // HAVE owns the right end and the slot line yields and scrolls.
     const char* inSlot = equippedHere ? nullptr : load.slots.equipped(v.slot);
     const ModDef* current = inSlot ? reg.mod(inSlot) : nullptr;
     char slotLbl[48];
@@ -356,8 +284,7 @@ void drawModSlotLine(Framebuffer& fb, const ContentRegistry& reg, const ModHoldi
                    v.beat, Overflow::Scroll);
 }
 
-// The gates (mod_fit.h). REQUIRES LVL n is a number channel; a mod with requiresLine adds a
-// second REQUIRES <LINE> LINE row. Returns the y under them.
+// Returns the y under them.
 int drawModGates(Framebuffer& fb, const ModDef& mod, const ModFit& fit, int y) {
     char req[24];
     std::snprintf(req, sizeof(req), "REQUIRES LVL %d", modEquipLevel(mod));
@@ -375,11 +302,8 @@ int drawModGates(Framebuffer& fb, const ModDef& mod, const ModFit& fit, int y) {
     return y;
 }
 
-// Why B has nothing to do: EQUIPPED HERE, or LOCKED (level, line, or already installed
-// elsewhere on this pet). An open mod gets no line, the band names EQUIP. A level or line lock says
-// only LOCKED: the gate row directly above has already turned HOT and named the
-// number, and restating it stacked the same fact twice in red. Only the
-// other-slot lock has no row of its own, so only it carries its reason here.
+// Why B does nothing. A level or a line lock says only LOCKED, since its row above is already lit,
+// and the mod being in another slot has no row to light.
 void drawModGateReason(Framebuffer& fb, const ModFit& fit, bool equippedHere, int y) {
     if (equippedHere) {
         drawText(fb, kMargin, y, "EQUIPPED HERE", palColor(Pal::INK_DIM));
@@ -401,7 +325,6 @@ void drawModDetail(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     const int slotY = std::min(kDetailSlotY, drawModSheet(fb, mod) + kDetailFooterGap);
     drawModSlotLine(fb, reg, load, mod, v, slotY);
 
-    // Any gate failing says LOCKED under the gates and takes EQUIP off the band.
     const ModFit fit = modFit(mod, v.petLevel, v.petLine, load.slots, v.slot);
     const bool equippedHere = load.slots.slotOf(mod.id) == v.slot;
     const int reasonY = drawModGates(fb, mod, fit, slotY + kDetailFooterPitch);

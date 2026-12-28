@@ -25,9 +25,7 @@ namespace mal {
 
 namespace {
 
-// Ceiling on the move picker's list, not its fixed height: the list draws only the
-// rows it has (drawMovePicker's `visibleRows`) and scrolls past this cap, so the
-// slack goes to the description panel below instead of being reserved empty.
+// The most rows. A shorter list leaves the room to the panel below it.
 constexpr int kMovePickerMaxRows = 5;
 
 const SpriteData& familyIcon(MoveFamily f) {
@@ -43,9 +41,7 @@ const SpriteData& familyIcon(MoveFamily f) {
 
 } // namespace
 
-// The move's own ICON_MOVE_<ID> where one is drawn (like ICON_MOD_*); else a line move's
-// ICON_LINE_<LINE>, so a loadout can pick its line's moves out at a glance; else the
-// generic move's family glyph. Every row carries an icon.
+// The move's own, else its line's, else its family's.
 const SpriteData* moveIcon(const ContentRegistry& reg, const char* id) {
     if (const SpriteData* own = reg.derivedSprite("ICON_MOVE_", id)) return own;
     const MoveDef* m = reg.move(id);
@@ -59,9 +55,7 @@ namespace {
 
 constexpr int kSlotGlyphX = 36;
 
-// One equipped-move row: glyph, name, and the move's own kind tag at the right edge.
-// The tag is enforced to match the slot, so it is the fact the row cannot lose:
-// the name yields to it and scrolls when `focused` (widgets.h).
+// The kind tag is what the row cannot lose, so the name yields to it.
 void moveRowText(Framebuffer& fb, const ContentRegistry& reg, const char* id, int y,
                  int beat, RowFocus focus) {
     const MoveDef* m = reg.move(id);
@@ -82,9 +76,8 @@ std::vector<const MoveDef*> ownedMoveList(const ContentRegistry& reg,
     const auto [requiredKind, petStage, petLine, slot, scope] = q;
     std::vector<const MoveDef*> out;
     for (const MoveDef* m : reg.allMoves()) {
-        // The innate is owned but not slottable (MoveLoadout::isInnate): offering it
-        // would be offering to spend a slot on what an empty slot already falls back to.
-        // Wrong-kind moves never list here.
+        // An empty slot already falls back to the innate move, so offering it would be offering to
+        // waste a slot.
         if (!load.owns(m->id) || load.isInnate(m->id) || m->kind != requiredKind) continue;
         if (scope == MoveListScope::Fitting) {
             if (!moveUnlockedAtStage(*m, petStage)) continue;
@@ -102,13 +95,6 @@ void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout&
     drawHeaderBand(fb, "MOVES");
     const int unlocked = MoveLoadout::slotsForStage(v.stage);
 
-    // No standalone "default" row: Quick Jab is a per-slot FALLBACK, not a
-    // fixture. It's shown inside an empty slot below, never as a slot of its own.
-    // Row columns: the slot label on the margin, the state glyph, then the content,
-    // with the accepted-kind tag right-aligned opposite. The focused band starts 7px
-    // above its row's baseline, so `top` keeps it clear of the header rule.
-    // The slot number is a single digit under the MOVES header, so the label column is
-    // one cell wide and the move name gets the room "SLOT n" used to take.
     const int rowH = 20, top = kRowTop + 8;
     constexpr int kSlotLabelX = 20;   // clear of the row cursor at the margin
     constexpr int kSlotTextX = 60;
@@ -120,30 +106,22 @@ void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout&
         std::snprintf(slotLbl, sizeof(slotLbl), "%d", i + 1);
         drawText(fb, kSlotLabelX, y, slotLbl, palColor(Pal::INK_DIM));
         if (!unlockedSlot) {
-            // Locked slot: the path-ahead affordance. The glyph says "shut" and the
-            // line says what opens it: "AT SCRIPT" alone read as a property of the
-            // slot rather than as the way out of it.
+            // What opens it: "AT SCRIPT" alone read as something about the slot.
             drawSprite(fb, ASSET_ICON_MOVE_SLOT_LOCKED, 0, kSlotGlyphX, y - 6);
             char lk[28];
             std::snprintf(lk, sizeof(lk), "UNLOCK: %s",
                           stageName(MoveLoadout::stageUnlockingSlot(i)));
             drawText(fb, kSlotTextX, y, lk, palColor(Pal::INK_DIM));
         } else if (const char* id = load.equipped(i)) {
-            // The equipped move's own kind tag (moveRowText, right edge) already
-            // reads as this slot's type: it's enforced to match.
             moveRowText(fb, reg, id, y, v.beat, rowFocus(i, v.cursor));
         } else {
-            // An EMPTY unlocked slot falls back to the innate default (Quick Jab) in
-            // combat (per-slot fallback), so show it here IN the slot. Two non-colour
-            // channels say it is a stand-in rather than a choice: the empty-slot glyph
-            // (distinct from the locked one beside it) and the dimmed name. This is the
-            // ONLY place Quick Jab surfaces; there is no dedicated default row.
+            // It fights with the innate move, so that is named here, dimmed and under the empty
+            // glyph because nobody chose it.
             drawSprite(fb, ASSET_ICON_MOVE_SLOT_EMPTY, 0, kSlotGlyphX, y - 6);
             const MoveDef* def = reg.move(load.defaultMove());
             drawText(fb, kSlotTextX, y, def ? def->displayName : "QUICK JAB",
                      palColor(Pal::INK_DIM));
-            // Keep the slot's accepted-kind tag at the right edge: tells the
-            // player what they can equip to replace the fallback.
+            // The kind it takes.
             const char* tag = moveKindTag(v.slotKinds[i]);
             drawTextRight(fb, y, tag, palColor(Pal::ACCENT));
         }
@@ -153,10 +131,7 @@ void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout&
 
 namespace {
 
-// Why a picker row cannot be equipped from here. Only reachable when showAll reveals a
-// row the filtered default view would have dropped: above the pet's stage, or already
-// equipped in a different slot (a mod-style SLOT n tag, mirroring drawModPicker's IN
-// SLOT n gate).
+// Why a row cannot be equipped from here. Only the list of ALL owned moves has such rows.
 struct MoveRowLock {
     int elsewhere = -1;   // the other slot holding it, or -1
     bool inOtherSlot = false;
@@ -174,11 +149,8 @@ void drawMovePickerRow(Framebuffer& fb, const ContentRegistry& reg, const MoveDe
                        const MoveLoadout& load, const MovePickerView& v, int y, RowFocus focus) {
     const MoveRowLock lock = moveRowLock(m, load, v);
     const char* equippedHere = load.equipped(v.slot);
-    // Whatever the row's right column is (the reason it is locked, or the kind tag with
-    // an ON marker when it is the move already in this slot) is what the row cannot
-    // lose. The name yields to it and scrolls (drawLabelValue): a move name drawn at full
-    // width runs straight under a tag as wide as "EVO SCRIPT". A locked row dims its name
-    // and swaps the ATK/DEF tag for the reason (non-colour channel).
+    // The right column is what the row cannot lose: why it is locked, or its kind. The name scrolls
+    // in what is left.
     char lk[20];
     Rgb565 tagCol = palColor(Pal::INK_DIM);
     const char* tag = lk;
@@ -190,15 +162,11 @@ void drawMovePickerRow(Framebuffer& fb, const ContentRegistry& reg, const MoveDe
         tagCol = palColor(Pal::ACCENT);
         tag = moveKindTag(m.kind);
         if (equippedHere && std::strcmp(equippedHere, m.id) == 0) {
-            // ON rides in front of the kind tag rather than beside it, so the pair is
-            // one right-hand column the name can measure against.
             std::snprintf(lk, sizeof(lk), "ON %s", moveKindTag(m.kind));
             tag = lk;
             tagCol = palColor(Pal::CALM);
         }
     }
-    // The glyph leads the row, as on the slot list, so a pet's own line's moves stand
-    // out while choosing (moveIcon).
     if (const SpriteData* ic = moveIcon(reg, m.id)) drawSprite(fb, *ic, 0, 22, y - 2);
     drawLabelValue(fb, 46, y + 5,
                    {m.displayName,
@@ -206,25 +174,22 @@ void drawMovePickerRow(Framebuffer& fb, const ContentRegistry& reg, const MoveDe
                    {tag, tagCol}, v.beat, scrollWhen(focus));
 }
 
-// The focused move's readout + prose, from `y` down to `bottom`.
-// What the focused move's panel holds, worked out before anything draws so the list
-// above it can give up rows when the readout needs them (drawMovePicker).
+// Worked out before anything draws, so the list can give up rows when the readout needs the room.
 struct MovePanel {
     MoveRowLock lock;
     const MoveDef* swapOut;   // the move the pick would replace, or null
     SpecRows spec;
-    // The lead lines and the readout grid: what must fit. The prose takes what is left.
+    // What has to fit. The prose takes what is left.
     int fixedHeight() const {
         return (lock.any() ? 12 : 0) + (swapOut ? 12 : 0) +
-               gridLines(kActiveW - 2 * kMargin, spec.rows, spec.count) * kLineH;
+               gridLines(kActiveW - 2 * kMargin, spec) * kLineH;
     }
 };
 
 MovePanel movePanel(const ContentRegistry& reg, const MoveDef& m, const MoveLoadout& load,
                     const MovePickerView& v) {
     const MoveRowLock lock = moveRowLock(m, load, v);
-    // A move that would replace a different one reads as the SWAP: what it takes out,
-    // and every number that changes as NOW -> NEXT against the move in the slot.
+    // A swap shows every number that changes as NOW -> NEXT.
     const char* equippedHere = load.equipped(v.slot);
     const MoveDef* current = equippedHere ? reg.move(equippedHere) : nullptr;
     const MoveDef* swapOut = current && current != &m && !lock.any() ? current : nullptr;
@@ -235,8 +200,7 @@ MovePanel movePanel(const ContentRegistry& reg, const MoveDef& m, const MoveLoad
 void drawMovePickerPanel(Framebuffer& fb, const MoveDef& m, const MovePanel& panel, int y,
                          int bottom) {
     const MoveRowLock& lock = panel.lock;
-    // A locked focus leads with WHY, then still shows the spec: knowing what a move
-    // does is exactly what makes an evolution gate worth waiting for.
+    // Why, and then still what it does: that is what makes evolving worth waiting for.
     if (lock.any()) {
         char buf[36];
         if (lock.inOtherSlot)
@@ -252,17 +216,11 @@ void drawMovePickerPanel(Framebuffer& fb, const MoveDef& m, const MovePanel& pan
         drawText(fb, kMargin, y, vs, palColor(Pal::INK_DIM));
         y += 12;
     }
-    const SpecRows& spec = panel.spec;
-    const EffectText prose = effectText(m);   // outlives the draw below
-    SpecSheet sheet;
-    sheet.rows = spec.rows;
-    sheet.rowCount = spec.count;
-    sheet.prose = prose.c_str();
-    drawSpecSheet(fb, kMargin, y, kActiveW - 2 * kMargin, bottom, sheet);
+    drawSpecSheet(fb, {kMargin, y, kActiveW - 2 * kMargin}, bottom, panel.spec,
+                  effectText(m).c_str());
 }
 
-// Row 0: take the slot's move out. It names the move it removes, since "unequip" alone
-// leaves the player to remember what is in the slot they opened.
+// Row 0. It names the move, so nobody has to remember what was in the slot.
 void drawRemoveRow(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout& load,
                    const MovePickerView& v, int y, RowFocus focus) {
     const char* id = load.equipped(v.slot);
@@ -274,7 +232,6 @@ void drawRemoveRow(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadou
                     scrollWhen(focus));
 }
 
-// What removing does: an empty slot fights with the innate default.
 void drawRemovePanel(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout& load,
                      const MovePickerView& v, int y) {
     const MoveDef* def = reg.move(load.defaultMove());
@@ -300,9 +257,7 @@ void drawMoveReplaceConfirm(Framebuffer& fb, const ContentRegistry& reg,
 
 void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout& load,
                     const MovePickerView& v) {
-    // The slot's type-lock is right in the header ("SLOT 2 - DEF"), so the player knows
-    // why the list only shows one kind before they even scroll it. showAll (hold B)
-    // appends " ALL": the word is the channel, grayscale-safe.
+    // The kind is in the header, since it is why the list shows only one.
     char title[20];
     std::snprintf(title, sizeof(title), "SLOT %d - %s%s", v.slot + 1,
                   moveKindTag(v.requiredKind), v.showAll ? " ALL" : "");
@@ -312,25 +267,18 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
         reg, load, {v.requiredKind, v.petStage, v.petLine, v.slot, scope});
     const int rows = 1 + static_cast<int>(owned.size());   // [0] = unequip
 
-    // Position indicator (mirrors items_screen's header) once the list scrolls: lets
-    // the player see how far into the roster they are.
     char position[24] = "";
     if (rows > kMovePickerMaxRows)
         std::snprintf(position, sizeof(position), "%d/%d", v.pick + 1, rows);
     drawHeaderBand(fb, title, position);
 
-    // ADAPTIVE window: the list takes only the height it actually needs, capped at
-    // kMovePickerMaxRows and scrolled past that. A pet owns 2 rows at Process and 4 at
-    // Daemon, so reserving the cap unconditionally would leave 36-72px of dead screen
-    // directly above a description that had nowhere to go.
     const int rowH = 20, rowTop = 26;
     const int panelBottom = kActiveH - kHintBandH - 2;
     const MoveDef* focus =
         v.pick > 0 && v.pick - 1 < static_cast<int>(owned.size()) ? owned[v.pick - 1] : nullptr;
     const MovePanel panel = focus ? movePanel(reg, *focus, load, v) : MovePanel{};
-    // A swap's NOW -> NEXT readout can be taller than the room under a full list, and the
-    // readout is the reason the panel is there, so the list gives up rows to it (down to
-    // three, one each side of the cursor) and scrolls instead.
+    // A swap's readout can be taller than a full list leaves room for, so the list gives up rows to
+    // it, down to three: one each side of the cursor.
     const int roomForList = panelBottom - 10 - panel.fixedHeight() - rowTop;
     const int listCap = std::max(3, std::min(kMovePickerMaxRows, roomForList / rowH));
     const int visibleRows = std::min(rows, listCap);
@@ -345,8 +293,6 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
     }
     drawScrollbar(fb, rowTop, listCap * rowH, rows, scrollTop, listCap);
 
-    // The panel sits below a divider that follows the list rather than a fixed y, and
-    // leaves the bottom band for the hold-B hint.
     const int listEnd = rowTop + visibleRows * rowH;
     fb.fillRect(kMargin, listEnd + 4, kActiveW - 2 * kMargin, 1, palColor(Pal::TRACK));
     const int panelY = listEnd + 10;
@@ -355,24 +301,19 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
         drawRemovePanel(fb, reg, load, v, panelY);
 
     if (v.confirmActive) drawMoveReplaceConfirm(fb, reg, v);
-    // The hold (every owned move of the kind, or only the ones that fit) takes C's place,
-    // as on the MOVES slots: C is BACK everywhere, and the hold is found nowhere else.
+    // The hold takes C's place, as on the MOVES slots: C is BACK everywhere, and the hold is found
+    // nowhere else.
     drawHintBand(fb, v.confirmActive ? "A TOGGLE  B CONFIRM  C BACK"
                                      : "A NEXT  B OPEN  HOLD B ALL");
 }
 
 namespace {
-// The detail page's panel band: the readout starts here and the prose flows under it,
-// down to the last line above the hint band.
 constexpr int kDetailPanelTop = 66;
 constexpr int kDetailPanelBottom = kActiveH - 34;
 }  // namespace
 
 int moveDetailProseLines(const MoveDef& m) {
-    const SpecRows spec = specRows(m);
-    const int grid = gridLines(kActiveW - 2 * kMargin, spec.rows, spec.count);
-    const int top = kDetailPanelTop + (grid > 0 ? grid * kLineH + kSpecBlockGap : 0);
-    return (kDetailPanelBottom - top) / kLineH;
+    return specProseRoom(kActiveW - 2 * kMargin, kDetailPanelTop, kDetailPanelBottom, specRows(m));
 }
 
 void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& m,
@@ -380,26 +321,16 @@ void drawMoveDetail(Framebuffer& fb, const ContentRegistry& reg, const MoveDef& 
     const bool equippedHere = v.equippedHere;
     drawHeaderBand(fb, "MOVE");
 
-    // Icon + name + kind tag. Most moves have no glyph yet, so the name only indents
-    // when there is actually art to indent past (mirrors drawModDetail's nameX). The
-    // kind tag owns the right end and the name yields to it, as on every other detail
-    // page: the longest shipped move name is wider than what is left beside it.
     const SpriteData* ic = moveIcon(reg, m.id);
     if (ic) drawSprite(fb, *ic, 0, kMargin, 30);
     drawLabelValue(fb, ic ? kMargin + 26 : kMargin, 36, {m.displayName, palColor(Pal::INK)},
                    {moveKindTag(m.kind), palColor(Pal::ACCENT)}, v.beat, Overflow::Scroll);
     const bool locked = !moveUnlockedAtStage(m, v.petStage);
 
-    const SpecRows spec = specRows(m);
-    const EffectText prose = effectText(m);   // must outlive drawSpecSheet
-    SpecSheet sheet;
-    sheet.rows = spec.rows;
-    sheet.rowCount = spec.count;
-    sheet.prose = prose.c_str();
-    drawSpecSheet(fb, kMargin, kDetailPanelTop, kActiveW - 2 * kMargin, kDetailPanelBottom,
-                  sheet);
+    drawSpecSheet(fb, {kMargin, kDetailPanelTop, kActiveW - 2 * kMargin}, kDetailPanelBottom,
+                  specRows(m), effectText(m).c_str());
 
-    // The page's last line: why B has nothing to do here, or what EQUIP would take out.
+    // Why B does nothing here, or what EQUIP would take out.
     const int footY = kActiveH - 30;
     char foot[48] = "";
     Pal footInk = Pal::INK_DIM;

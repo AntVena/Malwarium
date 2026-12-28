@@ -208,15 +208,9 @@ void drawItemDetail(Framebuffer& fb, const ItemDef& def, const ItemDetailView& v
                    {rarityName(def.rarity), rarityColor(def.rarity)}, v.beat,
                    Overflow::Scroll);
 
-    const SpecRows spec = specRows(def);
-    const EffectText prose = effectText(def);   // must outlive the draw
-    SpecSheet sheet;
-    sheet.rows = spec.rows;
-    sheet.rowCount = spec.count;
-    sheet.prose = prose.c_str();
-    const int panelEnd = drawSpecSheet(fb, kMargin, kDetailPanelTop,
-                                       kActiveW - 2 * kMargin, kDetailPanelBottom,
-                                       sheet);
+    const int panelEnd =
+        drawSpecSheet(fb, {kMargin, kDetailPanelTop, kActiveW - 2 * kMargin}, kDetailPanelBottom,
+                      specRows(def), effectText(def).c_str());
 
     const int haveY = std::min(kDetailHaveMaxY, panelEnd + kDetailFooterGap);
     // The once-per-life note has a line between the two, on the rows that carry a grant.

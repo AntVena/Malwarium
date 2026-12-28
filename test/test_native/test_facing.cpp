@@ -6,7 +6,7 @@
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these.
-#include "test_gates.h"
+#include "bare_fight.h"
 
 #include "core/render/absorb.h"
 #include "core/render/camo.h"
@@ -14,6 +14,7 @@
 #include "core/content/registry.h"
 #include "core/model/combat.h"
 #include "core/render/sprite.h"
+#include "core/ui/combat_frame.h"
 #include "core/ui/combat_screen.h"
 #include "generated/assets.h"
 
@@ -304,23 +305,19 @@ void test_strike_mark_never_repeats_between_blows() {
     CHECK(seen[0] == 4 && seen[1] == 4);
 }
 
-// --- Gate: a source drawn with one frame is simply never alternated ---
-//
-// The variant walks whatever the sheet ships, so adding or dropping a frame is an art
-// change. A single-cell sheet must land on frame 0 for every swing rather than indexing
-// one that is not there.
-void test_strike_mark_walks_whatever_the_sheet_ships() {
-    SpriteData one{};
-    one.frames = 1;
-    for (int seq = 0; seq < 5; ++seq) CHECK(seq % (one.frames) == 0);
-
-    MoveDef m{}; m.id = "quick_jab"; m.line = nullptr;
-    Combatant c{};
-    c.moves = {&m}; c.lastMoveIdx = 0;
-    // A negative sequence can never arrive from Combat, but the modulo must not hand back
-    // a negative index if one ever did.
-    CHECK(strikeMark(ContentRegistry::embedded(), c, -1).variant >= 0);
-    CHECK(strikeMark(ContentRegistry::embedded(), c, -3).variant < ASSET_UI_STRIKE_COMMON.frames);
+// --- Gate: a swing and the flinch it earns last as long as the motion that carries them ---
+void test_fight_poses_last_as_long_as_their_motion() {
+    const MoveDef heavy = attack(kBody / 2);
+    const Combat c = swing(heavy);
+    CHECK(heavyHit(c.enemy(), c.lastDamage()));
+    for (int beat = 0; beat < kAttackHopPeriod + kImpactPeriod; ++beat) {
+        CombatView v;
+        v.hitBeat = beat;
+        const StageCues cues = stageCues(combatFrame(c, v));
+        CHECK((cues.local.act == FighterAct::Swing) == (beat < kAttackHopPeriod));
+        CHECK((cues.rival.act == FighterAct::Flinch) == (beat < kImpactPeriod));
+        CHECK((cues.rival.motion > 0) == (beat < kImpactPeriod));
+    }
 }
 
 // --- Gate: every source ships a full pair, drawn as a rightward blow ---

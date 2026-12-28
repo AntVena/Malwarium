@@ -19,10 +19,8 @@ namespace mal {
 
 namespace {
 
-// A simple key/value info line for the read-only viewers. The value starts at a fixed
-// column so the whole page reads as one grid, and is held to what is left of the line:
-// RANK's title and the Hacker Rank number it carries both grow without a ceiling, and
-// an unclipped value would walk off the margin rather than stop at it.
+// A line of a read-only page. The values share a column, and are cut at the margin: RANK's grows
+// without a limit.
 void infoLine(Framebuffer& fb, int y, const char* key, const char* val,
               Rgb565 valColor) {
     constexpr int kValX = kMargin + 48;
@@ -30,9 +28,7 @@ void infoLine(Framebuffer& fb, int y, const char* key, const char* val,
     drawTextMarquee(fb, {kValX, y, kActiveW - kMargin - kValX}, {val, valColor}, 0, Overflow::Clip);
 }
 
-// A settings list: the rows `cursor` is among, scrolled to follow it, with the bar that
-// says there are more. `valueOf(row)` is the row's preview, or null for none. Every CFG row
-// is selectable, so there are no headers to skip.
+// `valueOf(row)` is the row's preview, or null for none.
 template <typename ValueOf>
 void settingsList(Framebuffer& fb, const CfgRows& rows, int cursor, int beat, ValueOf valueOf) {
     const int scrollTop = listScrollTop(cursor, rows.n, kVisibleRows);
@@ -44,14 +40,10 @@ void settingsList(Framebuffer& fb, const CfgRows& rows, int cursor, int beat, Va
     drawScrollbar(fb, kRowTop, kVisibleRows * kRowH, rows.n, scrollTop, kVisibleRows);
 }
 
-// A radio row's standing: OFF sits outside the group, and a row switched on is either on
-// the air or waiting behind a row above it.
+// A row switched on is on the air, or waiting for one that ranks above it.
 enum class RadioRowState : uint8_t { Off, Waiting, OnAir };
 
-// A 7x7 radio button. Filled = this one is on the air; hollow = switched on and
-// waiting behind something above it. Two shapes, not two colours: the pair has to
-// read apart in a grayscale screenshot, which a filled/unfilled disc does and an
-// accent/ink disc would not.
+// Filled is on the air and hollow is waiting, so the two read apart in grayscale.
 void drawRadioMark(Framebuffer& fb, int x, int y, RadioRowState state, Rgb565 c) {
     const bool filled = state == RadioRowState::OnAir;
     static const int kInset[7] = {2, 1, 0, 0, 0, 1, 2};
@@ -67,15 +59,8 @@ void drawRadioMark(Framebuffer& fb, int x, int y, RadioRowState state, Rgb565 c)
     }
 }
 
-// One RADIO row. A row that is switched ON is INDENTED under a radio mark, so the
-// rows in contention read as one group and the filled mark inside that group says
-// which of them actually has the radio. A row that is off sits flush left with no
-// mark: it is outside the group, not a member of it that happens to be losing.
-// `val` is what the operator set the row to; the mark is what the arbiter did with
-// it, and the two never restate each other.
-//
-// No row icon, unlike every other CFG list: the mark IS this screen's glyph and it wants
-// the gutter.
+// A row that is ON is indented under a mark, so those competing for the radio read as a group.
+// `val` is what the operator chose, and the mark is what came of it.
 void radioRow(Framebuffer& fb, int y, const CfgRow& row, RowFocus focus,
               RadioRowState state, const char* val) {
     const bool on = state != RadioRowState::Off;
@@ -106,8 +91,7 @@ void drawCfgList(Framebuffer& fb, int cursor, const char* hackerTag,
 
 namespace {
 
-// What a DEVICE row previews. The two actions (TRAVEL MODE, FORMAT SD) have no value.
-// `brightBuf`/`volumeBuf` hold the formatted percentages the row can point at.
+// TRAVEL MODE and FORMAT SD are actions, with no value.
 const char* deviceRowValue(CfgScreen target, const CfgDeviceView& v, const char* brightBuf,
                            const char* volumeBuf) {
     switch (target) {
@@ -135,7 +119,7 @@ void drawCfgDevice(Framebuffer& fb, const CfgDeviceView& v) {
     settingsList(fb, rows, v.cursor, v.beat, [&](const CfgRow& row) {
         return deviceRowValue(row.target, v, brightBuf, volumeBuf);
     });
-    // The switch row flips where it stands, so its verb is not OPEN.
+    // This one flips where it is, so its verb is not OPEN.
     const bool onSwitch = v.cursor == rows.indexOf(CfgScreen::CareAlerts);
     drawHintBand(fb, onSwitch ? "A NEXT  B SWITCH  C BACK" : "A NEXT  B OPEN  C BACK");
 }
@@ -143,17 +127,13 @@ void drawCfgDevice(Framebuffer& fb, const CfgDeviceView& v) {
 void drawTravelConfirm(Framebuffer& fb, int pick) {
     drawHeaderBand(fb, "TRAVEL MODE?");
 
-    // What it costs and what it buys, in that order. That the pet waits too is the whole
-    // point of the mode and the reason it is not the same as switching the device
-    // off mid-lifecycle, so it leads.
     drawText(fb, kMargin, 30, "THE DEVICE SLEEPS UNTIL", palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 42, "YOU WAKE IT.", palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 60, "YOUR PET WAITS WITH IT:", palColor(Pal::INK));
     drawText(fb, kMargin, 72, "NO HUNGER, NO DECAY,", palColor(Pal::INK));
     drawText(fb, kMargin, 84, "NO GROWTH.", palColor(Pal::INK));
 
-    // The one instruction a dark device cannot give, so it is given here and
-    // repeated on the frame that follows (drawTravelSleeping).
+    // A dark device cannot say this, so it is said here and again as it goes to sleep.
     drawText(fb, kMargin, 104, "WAKE: HOLD B+C TOGETHER", palColor(Pal::ACCENT));
 
     drawConfirmRows(fb, pick, "YES, SLEEP", VerbState::Ready);
@@ -170,8 +150,7 @@ void drawSdFormatConfirm(Framebuffer& fb, int pick, const SdStatus& sd, SdCardUs
     const bool blocked = use == SdCardUse::Busy;
     drawHeaderBand(fb, "FORMAT SD?");
 
-    // What is lost leads, then what is gained, then what to do next: the reason
-    // anyone formats a card here is to get the 'Pedia onto it.
+    // What is lost, what is gained, and what to do next.
     drawText(fb, kMargin, 30, "ERASES EVERYTHING ON THE", palColor(Pal::WARN));
     drawText(fb, kMargin, 42, "CARD AND MAKES IT FAT32.", palColor(Pal::WARN));
     char card[32];
@@ -181,9 +160,7 @@ void drawSdFormatConfirm(Framebuffer& fb, int pick, const SdStatus& sd, SdCardUs
     drawText(fb, kMargin, 78, "THEN CFG > UPDATES CAN", palColor(Pal::INK_DIM));
     drawText(fb, kMargin, 90, "INSTALL THE 'PEDIA.", palColor(Pal::INK_DIM));
 
-    // An update job writes the 'Pedia onto this card, so a format under it would
-    // wreck the install and the card at once. Said in words, with the YES row
-    // refused under it.
+    // It writes to this card, so a format now would ruin both.
     if (blocked) drawText(fb, kMargin, 106, "WAIT: AN UPDATE IS RUNNING", palColor(Pal::ACCENT));
 
     drawConfirmRows(fb, pick, "YES, ERASE IT",
@@ -218,7 +195,6 @@ void drawSdFormatStatus(Framebuffer& fb, SdFormatState state, const SdStatus& sd
 
 namespace {
 
-// What the operator set a RADIO row to, and what the arbiter did with it.
 struct RadioReading {
     const char* val;
     RadioRowState state;
@@ -238,8 +214,7 @@ RadioReading radioReading(CfgScreen target, const CfgRadioView& v) {
                            : v.link == LinkMode::Responsive ? "RESPONSIVE"
                                                             : "OFF",
                            v.link != LinkMode::Off, owner == RadioOwner::Link);
-        // One row, two arbiter owners: the ladder's top rung runs as Capture and its lower
-        // one as Scan, and either of them means this row is the one holding the radio.
+        // The ladder's two rungs are two owners.
         case CfgScreen::Audit:
             return reading(v.audit == AuditMode::ScanCapture ? "SCAN+CAP"
                            : v.audit == AuditMode::Scan      ? "SCAN"
@@ -257,21 +232,16 @@ void drawCfgRadio(Framebuffer& fb, const CfgRadioView& v) {
     drawHeaderBand(fb, "RADIO");
     const CfgRows rows = cfgGroupRows(CfgScreen::Radio);
 
-    // The line the group exists for. Several rows can be switched on at once while
-    // exactly one of them is on the air, so the screen names that one in words
-    // before any mark has to be decoded, and names it even when it is nobody,
-    // because "the radio is doing nothing" is a state the operator asked for too.
+    // Several can be switched on and only one is on the air, so it is named in words, NOBODY
+    // included.
     char now[40];
     std::snprintf(now, sizeof(now), "ON AIR: %s",
                   owner == RadioOwner::None ? "NOBODY" : radioOwnerName(owner));
     drawText(fb, kMargin, 30, now,
              palColor(owner == RadioOwner::None ? Pal::INK_DIM : Pal::ACCENT));
 
-    // A running update job outranks every toggle below, so it is drawn where its
-    // priority puts it: above them, in the group, marked like them. It appears only
-    // while it holds the radio and it is not a row the cursor can reach: there is
-    // nothing to open, because nothing about it was set in advance. Without it the
-    // screen would show three rows waiting on a winner it never named.
+    // An update ranks above every row, so it is drawn above them while it lasts. There is nothing
+    // to open, so the cursor does not reach it.
     int top = 44;
     if (v.updateLive) {
         static const CfgRow kJob = {"UPDATE", nullptr, CfgScreen::Update};
@@ -286,9 +256,6 @@ void drawCfgRadio(Framebuffer& fb, const CfgRadioView& v) {
         radioRow(fb, top + i * kRowH, rows[i], rowFocus(i, v.cursor), r.state, r.val);
     }
 
-    // What the indent and the two marks mean. An operator who switched two rows on
-    // is not looking at a bug, and this is where the screen says so: once, rather
-    // than on each of the three screens the rows open.
     drawRadioMark(fb, kMargin, 158, RadioRowState::OnAir, palColor(Pal::ACCENT));
     drawText(fb, kMargin + 11, 158, "ON AIR", palColor(Pal::INK_DIM));
     drawRadioMark(fb, 76, 158, RadioRowState::Waiting, palColor(Pal::INK));
@@ -299,9 +266,7 @@ void drawCfgRadio(Framebuffer& fb, const CfgRadioView& v) {
 
 namespace {
 
-// SD is live: the device tier feeds a real mount reading. Present -> capacity ("nnMB",
-// the number is the non-colour channel), or "OK" if size is unknown; absent (host / no
-// card / bad card) -> dual-coded "ABSENT".
+// The capacity, or OK when that is unknown.
 void drawSdLine(Framebuffer& fb, int y, const SdStatus& sd) {
     if (!sd.present) {
         infoLine(fb, y, "SD", "ABSENT", palColor(Pal::INK_DIM));
@@ -316,9 +281,6 @@ void drawSdLine(Framebuffer& fb, int y, const SdStatus& sd) {
     infoLine(fb, y, "SD", val, palColor(Pal::INK));
 }
 
-// BATT: live once the device tier feeds a reading. "CHG nn%" while charging (external
-// power in), "nn%" on battery, "-" when absent (host / no monitor). The number is the
-// non-colour channel; a low pack just adds HOT emphasis.
 void drawBattLine(Framebuffer& fb, int y, const PowerStatus& power) {
     if (!power.present || power.percent < 0) {
         infoLine(fb, y, "BATT", "-", palColor(Pal::INK_DIM));
@@ -340,9 +302,6 @@ void drawBattLine(Framebuffer& fb, int y, const PowerStatus& power) {
 void drawSysInfo(Framebuffer& fb, const SysInfoView& v) {
     drawHeaderBand(fb, "SYSTEM INFO");
 
-    // RADIO: which contender the arbiter has actually granted, named in words. Four
-    // toggles resolve to one owner, and this is the only screen that reports the
-    // resolution rather than an intent.
     infoLine(fb, 34, "RADIO", radioOwnerName(v.owner),
              v.owner == RadioOwner::None ? palColor(Pal::INK_DIM) : palColor(Pal::INK));
     drawSdLine(fb, 50, v.sd);
@@ -356,27 +315,21 @@ void drawSysInfo(Framebuffer& fb, const SysInfoView& v) {
     infoLine(fb, 98, "FW", v.fwVersion, palColor(Pal::INK));
     infoLine(fb, 114, "UI", uiModeName(v.uiMode), palColor(Pal::INK));
 
-    // Hacker Rank: the "User Registry" progression tier, beside the HackerTag list row.
     infoLine(fb, 130, "RANK", v.rankTitle, palColor(Pal::INK));
     char nets[16];
     std::snprintf(nets, sizeof(nets), "%d", v.networksSeen);
     infoLine(fb, 146, "NETS", nets, palColor(Pal::INK));
 
-    // TITLE: the equipped zone-completion Title, part of the User Registry beside RANK.
-    // "NONE" when nothing is equipped: dual-coded (text), grayscale-safe.
     infoLine(fb, 162, "TITLE", v.equippedTitle, palColor(Pal::INK));
 
-    // SHAKES: lifetime unique WPA handshakes captured, deduped by BSSID engine-side so
-    // revisiting a known network never re-credits.
+    // Lifetime unique handshakes. A network already met never counts again.
     if (v.captureEnabled) {
         char shakes[16];
         std::snprintf(shakes, sizeof(shakes), "%d", v.handshakesSeen);
         infoLine(fb, 178, "SHAKES", shakes, palColor(Pal::INK));
     }
 
-    // The hidden Factory-Reset reveal: holding B fills a bar, on a plate over the last
-    // lines of the page. Drawn only while held so the gesture stays undocumented on a
-    // resting screen.
+    // The hidden Factory Reset. Drawn only while B is held, so nothing gives it away.
     if (v.holdFrac > 0.0f) {
         constexpr int kPlateTop = 158;
         fb.fillRect(0, kPlateTop, kActiveW, kActiveH - kHintBandH - kPlateTop,
@@ -386,18 +339,15 @@ void drawSysInfo(Framebuffer& fb, const SysInfoView& v) {
                         palColor(Pal::HOT));
     }
 
-    // A re-checks the card (it lives here rather than on a list row because the SD
-    // line above IS its result: insert a card, press A, watch the line change) and
-    // C backs out. B is deliberately unnamed: it arms the hidden reveal above, and
-    // naming it in the band would be the same as writing it on the screen.
+    // A is here and not on a row of its own because the SD line above is its answer. B is left out
+    // on purpose: naming it would give away the reset.
     drawHintBand(fb, "A RECHECKS SD  C BACK");
 }
 
 void drawHackerTag(Framebuffer& fb, const char* tag, int caret) {
     drawHeaderBand(fb, "HACKERTAG");
 
-    // Arcade entry grid: one cell per character, caret highlighted, a trailing ⏎
-    // confirm cell. A/B/C carry editor meanings, so a hint band is shown.
+    // A cell to a character, then OK.
     const int n = kHackerTagMax;
     const int cellW = 16, cellH = 22, gap = 1;
     const int gridW = (n + 1) * cellW + n * gap;      // +1 for the confirm cell
@@ -412,24 +362,18 @@ void drawHackerTag(Framebuffer& fb, const char* tag, int caret) {
         drawText(fb, cx + (cellW - textWidth(ch)) / 2, y + (cellH - kFontH) / 2, ch,
                  focus ? palColor(Pal::PAPER) : palColor(Pal::INK));
     }
-    // The confirm cell (caret == kHackerTagMax).
     const int cx = x0 + n * (cellW + gap);
     const bool okFocus = (caret >= n);
     if (okFocus) fb.fillRect(cx, y, cellW, cellH, palColor(Pal::ACCENT));
     drawText(fb, cx + (cellW - textWidth("OK")) / 2, y + (cellH - kFontH) / 2, "OK",
              okFocus ? palColor(Pal::PAPER) : palColor(Pal::INK_DIM));
 
-    // Live preview of the tag.
     drawText(fb, kMargin, 110, tag, palColor(Pal::INK));
-    // B's meaning changes at the confirm cell (advance vs. save), so the band
-    // reads that back rather than a caveat printed above it.
     drawHintBand(fb, caret >= n ? "A CYCLE  B SAVE  C DELETE"
                                : "A CYCLE  B NEXT  C DELETE");
 }
 
-// What each scope loses, then what else it does, in that order: the loss is the decision
-// being made. RESET PET's first line says ONLY, because the rack's stored pets are a
-// player's too and an operator should not have to guess whether they go with it.
+// The loss first. The pets on the rack are the player's too, so RESET PET says ONLY.
 namespace {
 const char* const kFactoryResetLines[2][kFactoryResetLineCount] = {
     {"LOSES THIS PET ONLY.", "STORED PETS STAY RACKED.", "KEEPS BITS, RANK, PEDIA."},
@@ -449,13 +393,9 @@ void drawFactoryReset(Framebuffer& fb, int scope, float holdFrac) {
         drawText(fb, kMargin, 56 + i * 12, factoryResetLine(scope, i),
                  palColor(i == 0 ? Pal::INK : Pal::INK_DIM));
 
-    // Hold-B to commit; the fill bar IS the affordance (a screen that repurposes
-    // B surfaces its own hint). Releasing early aborts.
     drawText(fb, kMargin, 150, "HOLD B TO WIPE", palColor(Pal::HOT));
     drawProgressBar(fb, {kMargin, 164, kActiveW - 2 * kMargin, 12}, holdFrac, palColor(Pal::HOT));
-    // B is deliberately absent from the band: it is a HOLD, not a tap, and the
-    // HOT line + fill bar above are its affordance. Naming it here in the same
-    // voice as every tap in the app would invite one.
+    // Not in the band, where every verb is a tap and this is a hold.
     drawHintBand(fb, "A SCOPE  C BACK");
 }
 

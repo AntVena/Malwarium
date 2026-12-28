@@ -118,9 +118,9 @@ void drawCaptionedIconRow(Framebuffer& fb, int y, RowFocus focus, const SpriteDa
 // effect_text.h's specRows as a grid, two cells to a line where both fit; a wide pair or a flag
 // takes a whole one. Returns the y past the last line. Never truncates, so reserve gridLines() of
 // room.
-int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int lineH);
+int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRows& spec, int lineH);
 
 // The lines drawSpecGrid will take.
-int gridLines(int w, const SpecRow* rows, int n);
+int gridLines(int w, const SpecRows& spec);
 
 } // namespace mal

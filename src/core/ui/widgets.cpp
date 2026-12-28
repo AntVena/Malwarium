@@ -199,17 +199,18 @@ bool fitsHalf(const SpecRow& r, int colW) {
 // Lays the rows out in a `w`-wide grid, handing each one its line, its x from the grid's
 // left edge and its width. Returns how many lines that took.
 template <typename Cell>
-int packGrid(int w, const SpecRow* rows, int n, Cell cell) {
+int packGrid(int w, const SpecRows& spec, Cell cell) {
     const int colW = (w - kGridGutter) / 2;
     int lines = 0;
     bool rightOpen = false;   // the last line's right half is still free
-    for (int i = 0; i < n; ++i) {
-        const bool half = fitsHalf(rows[i], colW);
+    for (int i = 0; i < spec.count; ++i) {
+        const SpecRow& row = spec.rows[i];
+        const bool half = fitsHalf(row, colW);
         if (half && rightOpen) {
-            cell(rows[i], lines - 1, colW + kGridGutter, colW);
+            cell(row, lines - 1, colW + kGridGutter, colW);
             rightOpen = false;
         } else {
-            cell(rows[i], lines++, 0, half ? colW : w);
+            cell(row, lines++, 0, half ? colW : w);
             rightOpen = half;
         }
     }
@@ -218,14 +219,14 @@ int packGrid(int w, const SpecRow* rows, int n, Cell cell) {
 
 }  // namespace
 
-int gridLines(int w, const SpecRow* rows, int n) {
-    return packGrid(w, rows, n, [](const SpecRow&, int, int, int) {});
+int gridLines(int w, const SpecRows& spec) {
+    return packGrid(w, spec, [](const SpecRow&, int, int, int) {});
 }
 
-int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRow* rows, int n, int lineH) {
+int drawSpecGrid(Framebuffer& fb, TextLine at, const SpecRows& spec, int lineH) {
     // Label at the cell's left edge, value pushed to its right, so the digits of successive
     // rows line up under each other.
-    const int lines = packGrid(at.w, rows, n, [&](const SpecRow& r, int line, int dx, int w) {
+    const int lines = packGrid(at.w, spec, [&](const SpecRow& r, int line, int dx, int w) {
         const int x = at.x + dx, y = at.y + line * lineH;
         drawText(fb, x, y, r.label, palColor(Pal::INK_DIM));
         if (!r.flag())

@@ -302,7 +302,7 @@ void test_effect_text_fits_its_screen_budget() {
     };
     auto panelFits = [&](const SpecRows& s, const EffectText& prose) {
         return labelsIntact(s) &&
-               gridLines(kMaxW, s.rows, s.count) + proseLines(prose) <= kDetailPanelLines;
+               gridLines(kMaxW, s) + proseLines(prose) <= kDetailPanelLines;
     };
     forEachItem([&](const ItemDef& d) { CHECK(panelFits(specRows(d), effectText(d))); });
     // MODS budgets its panel differently: its floor grows with the readout, so the
@@ -337,7 +337,7 @@ void test_effect_text_fits_its_screen_budget() {
         for (int lvl = 0; lvl <= top; ++lvl) {
             const SpecRows s = rigSpec(d, lvl);
             CHECK(labelsIntact(s));
-            CHECK(gridLines(kMaxW, s.rows, s.count) <= kRigRowGridLines);
+            CHECK(gridLines(kMaxW, s) <= kRigRowGridLines);
         }
     }
 

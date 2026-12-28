@@ -10,7 +10,6 @@
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
-#include "core/ui/spec_sheet.h"
 #include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
@@ -62,10 +61,10 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
     const SpriteData* ic = reg.sprite(def.iconName);
     if (ic) drawSprite(fb, *ic, 0, kMargin, kCabIconY);
     const int blurbX = ic ? kMargin + kRowIcon + 6 : kMargin;
-    SpecSheet sheet;
-    sheet.prose = def.blurb;
-    drawSpecSheet(fb, blurbX, kCabBlurbY, kActiveW - kMargin - blurbX,
-                  kCabBlurbBottom, sheet);
+    drawTextWrapped(fb,
+                    {blurbX, kCabBlurbY, kActiveW - kMargin - blurbX, kLineH,
+                     (kCabBlurbBottom - kCabBlurbY) / kLineH},
+                    {def.blurb, palColor(Pal::INK)});
 
     char dial[24];
     std::snprintf(dial, sizeof(dial), "< %s >", arcadeDifficultyName(difficulty));

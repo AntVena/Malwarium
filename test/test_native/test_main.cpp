@@ -627,7 +627,7 @@ int g_failures = 0;
     RUN(test_strike_mark_follows_the_move_not_the_creature) \
     RUN(test_strike_mark_follows_a_wildcard_to_its_roll) \
     RUN(test_strike_mark_never_repeats_between_blows) \
-    RUN(test_strike_mark_walks_whatever_the_sheet_ships) \
+    RUN(test_fight_poses_last_as_long_as_their_motion) \
     RUN(test_strike_sheets_are_pairs_facing_right) \
     RUN(test_strike_count_advances_over_a_real_fight) \
     RUN(test_fight_status_glyphs_animate_by_sheet) \

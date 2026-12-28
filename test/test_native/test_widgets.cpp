@@ -264,21 +264,21 @@ void test_centred_text_is_centred_at_any_scale() {
 // --- Gate: the readout grid takes the lines it says it will, one row to a cell ---
 void test_spec_grid_rows_never_share_a_cell() {
     const SpecRow half{"ATK", "+5"}, wide{"LABEL PAST HALF A LINE", "+12"}, flag{"PIERCES", ""};
-    const SpecRow sets[][4] = {{half, half, half, half}, {half, wide, half, half},
-                               {half, flag, half, wide}, {flag, half, half, half},
-                               {wide, half, flag, half}};
+    const SpecRows sets[] = {{{half, half, half, half}, 4}, {{half, wide, half, half}, 4},
+                             {{half, flag, half, wide}, 4}, {{flag, half, half, half}, 4},
+                             {{wide, half, flag, half}, 4}};
     const int lines[] = {2, 3, 4, 3, 4};
     const int w = kActiveW - 2 * kMargin;
     for (int s = 0; s < 5; ++s) {
-        CHECK(gridLines(w, sets[s], 4) == lines[s]);
+        CHECK(gridLines(w, sets[s]) == lines[s]);
         Framebuffer together = blank();
-        CHECK(drawSpecGrid(together, {kMargin, 20, w}, sets[s], 4, kLineH) ==
+        CHECK(drawSpecGrid(together, {kMargin, 20, w}, sets[s], kLineH) ==
               20 + lines[s] * kLineH);
         // Were two rows on top of one another, the page would hold less ink than the rows do.
         int apart = 0;
-        for (const SpecRow& r : sets[s]) {
+        for (int i = 0; i < sets[s].count; ++i) {
             Framebuffer one = blank();
-            drawSpecGrid(one, {kMargin, 20, w}, &r, 1, kLineH);
+            drawSpecGrid(one, {kMargin, 20, w}, {{sets[s].rows[i]}, 1}, kLineH);
             apart += inked(one);
         }
         CHECK(inked(together) == apart);
@@ -328,13 +328,13 @@ void test_prose_suffix_follows_what_was_drawn_of_the_name() {
 
 // --- Gate: a description stays inside its room, and a scroll past its end stops ---
 void test_spec_sheet_keeps_its_prose_in_its_room() {
-    SpecSheet s;
-    s.prose = "FOUR WORDS TO A LINE AND A GOOD MANY LINES OF THEM TO READ";
-    const int w = 100, total = proseLineCount(w, s.prose);
+    const char* prose = "FOUR WORDS TO A LINE AND A GOOD MANY LINES OF THEM TO READ";
+    const int w = 100, total = proseLineCount(w, prose);
     CHECK(total > 3);
-    const auto draw = [&](int linesOfRoom) {
+    const auto draw = [&](int linesOfRoom, int scroll = 0) {
         Framebuffer fb = blank();
-        const int end = drawSpecSheet(fb, 10, 20, w, 20 + linesOfRoom * kLineH, s);
+        const int end =
+            drawSpecSheet(fb, {10, 20, w}, 20 + linesOfRoom * kLineH, SpecRows{}, prose, scroll);
         CHECK(end <= 20 + linesOfRoom * kLineH);
         return fb;
     };
@@ -342,11 +342,16 @@ void test_spec_sheet_keeps_its_prose_in_its_room() {
     CHECK(inked(draw(total - 1)) < inked(draw(total)));
     CHECK(inked(draw(0)) == 0);
 
-    s.proseScroll = total - 1;
-    const Framebuffer last = draw(2);
+    const Framebuffer last = draw(2, total - 1);
     CHECK(inked(last) > 0);
-    s.proseScroll = total + 5;
-    CHECK(same(draw(2), last));
+    CHECK(same(draw(2, total + 5), last));
+
+    // The room a page scrolls by is the room the draw gives it, two short rows to a line.
+    const SpecRow half{"ATK", "+5"};
+    CHECK(specProseRoom(kActiveW, 20, 200, {{half, half}, 2}) ==
+          specProseRoom(kActiveW, 20, 200, {{half}, 1}));
+    CHECK(specProseRoom(kActiveW, 20, 200, {{half}, 1}) == (180 - kLineH - kSpecBlockGap) / kLineH);
+    CHECK(specProseRoom(kActiveW, 20, 10, {}) == 0);
 }
 
 // --- Gate: a pair keeps its two halves apart, and an absent half takes no room ---
