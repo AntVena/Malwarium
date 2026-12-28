@@ -39,17 +39,17 @@ void Game::setCareAlerts(bool on) {
 
 const char* Game::themeName() const { return kPalThemeNames[settings_.theme]; }
 
-// Which kThemes ROW the applied set is, for the picker's ACTIVE tag and its opening
-// focus. The table and the palette are separately ordered on purpose (content_themes.h),
-// so this is a lookup and not a cast.
-int Game::themeRow() const {
+// The kThemes row that offers palette `index`. The table and the palette are separately
+// ordered on purpose (content_themes.h), so this is a lookup and not a cast.
+static int themeRowOf(int index) {
     for (int i = 0; i < kThemeCount; ++i)
-        if (palThemeByName(kThemes[i].palette) == settings_.theme) return i;
-    return 0;
+        if (palThemeByName(kThemes[i].palette) == index) return i;
+    return 0;   // unreached: every palette has its row
 }
 
+int Game::themeRow() const { return themeRowOf(settings_.theme); }
+
 bool Game::themeRowUnlocked(int row) const {
-    if (row < 0 || row >= kThemeCount) return false;
     const ThemeDef& t = kThemes[row];
     if (t.source == ThemeSource::Start) return true;
     // Held at some point, not held NOW. The chip is a ROM that was read, so selling or
@@ -65,17 +65,7 @@ uint32_t Game::themesUnlockedMask() const {
 }
 
 bool Game::setThemePick(int index) {
-    if (index < 0 || index >= kPalThemeCount) index = 0;
-    // A set nobody has unlocked is not applied, and index 0 always is, so a save
-    // naming a set this device has not earned (a chip removed from the tables, a blob
-    // from another device) falls back to base.
-    int row = -1;
-    for (int i = 0; i < kThemeCount; ++i)
-        if (palThemeByName(kThemes[i].palette) == index) { row = i; break; }
-    if (row < 0 || !themeRowUnlocked(row)) {
-        if (index == 0) { setPalTheme(0); settings_.theme = 0; return true; }
-        return false;
-    }
+    if (!themeRowUnlocked(themeRowOf(index))) return false;
     setPalTheme(index);            // even when unchanged: a load applies through here
     if (index == settings_.theme) return true;
     settings_.theme = index;

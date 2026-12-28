@@ -5,8 +5,6 @@
 // and what is left"), and both are per-PET: the device's
 // own lifetime tallies (every item ever held, every species raised) live on the Hacker
 // PROFILE and in the web 'Pedia, and they say nothing about the creature in front of you.
-// A pet is raised one plate and one drop at a time, and until now the only place that
-// showed was a website you had to be on the same Wi-Fi to read.
 //
 //   FOODS   a grid of every dish in the game, in rarity sections, with the ones THIS pet
 //           has eaten drawn bright and the rest dimmed. The shapes are already familiar
@@ -64,7 +62,7 @@ std::vector<FoodRow> buildFoodRows(const ContentRegistry& reg,
                                    const ItemDef* favourite = nullptr);
 
 // STAT's MOVES page row model: every move `petLine` can hold, its own line's section
-// first and the generic pool second, tagged KNOWN where `owned` says the pet has it.
+// first and the generic pool second, tagged KNOWN where `moves` says the pet has it.
 // Moves gated to a later stage are still listed (a move you cannot field yet is exactly
 // the kind of thing this page exists to point at), and carry the stage as their tag
 // instead, so the page never promises one the pet could field today.

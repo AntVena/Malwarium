@@ -6,6 +6,7 @@
 #include "core/app/achievement_goals.h"
 #include "core/app/achievement_progress.h"
 #include "core/ui/achievement_plate.h"
+#include "core/ui/collect_screen.h"
 
 namespace {
 
@@ -132,14 +133,17 @@ void test_achievement_progress_counts_items() {
     c.pet.foodsEaten.push_back(food);
     CHECK(c.of(S::PetFoodsEaten) == 1);
 
-    // The innate move is known without being learned.
+    // The innate move is one of the moves known, and counts once: the row reads the same
+    // number STAT's MOVES page heads itself with.
     const int before = c.of(S::PetMovesKnown);
     c.pet.moves.grant(reg().allMoves().front()->id);
     CHECK(c.of(S::PetMovesKnown) == before + 1);
     const Game g{StartMode::Hatched, "paypup"};
-    CHECK(g.petRecord().moves.defaultMove());
-    CHECK(g.achValue(*achievementById("REPERTOIRE_10")) ==
-          static_cast<int>(g.petRecord().moves.owned().size()) + 1);
+    int known = 0;
+    for (const ProseRow& r : buildMoveDexRows(g.content(), g.petRecord().moves,
+                                              g.pet()->line, g.pet()->stage))
+        if (!isHeading(r.kind) && r.tag[0]) ++known;
+    CHECK(g.achValue(*achievementById("REPERTOIRE_10")) == known);
 }
 
 // The capped rig rows: a level past its cap and a row with no cap both count for nothing

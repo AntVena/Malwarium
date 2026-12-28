@@ -228,11 +228,13 @@ int g_failures = 0;
     RUN(test_golden_chord_walk) \
     RUN(test_golden_cfg_walk) \
     RUN(test_golden_home_walk) \
+    RUN(test_golden_lists_walk) \
     RUN(test_golden_idle_walk) \
     RUN(test_golden_meeting_walk) \
     RUN(test_screens_name_the_running_firmware) \
     RUN(test_travel_sleep_credits_nothing_to_the_gap) \
     RUN(test_cfg_group_back_resumes_row)    \
+    RUN(test_cfg_device_previews_the_live_settings) \
     RUN(test_cfg_radio_reports_owner)       \
     RUN(test_cfg_radio_rows_follow_arbiter_priority) \
     RUN(test_cfg_sysinfo_sd_recheck)        \
@@ -1050,6 +1052,7 @@ int g_failures = 0;
     RUN(test_dive_prep_says_what_it_would_arm) \
     RUN(test_a_held_list_never_tucks_away) \
     RUN(test_c_waits_only_on_lists) \
+    RUN(test_every_list_walks_back) \
     RUN(test_cryptogram_holds_walk_both_ways) \
     RUN(test_a_hatch_verdict_is_kept_from_the_moment_it_shows) \
     RUN(test_the_event_log_survives_a_restart) \
@@ -1443,6 +1446,7 @@ int g_failures = 0;
     RUN(test_pedia_state_json_shape)              \
     RUN(test_pedia_state_publishes_the_pets_learnable_kit) \
     RUN(test_pedia_state_publishes_the_pets_one_shot_items) \
+    RUN(test_pedia_state_measures_every_ladder) \
     RUN(test_pedia_state_json_fresh_hatch_egg)    \
     RUN(test_pedia_state_kitchen_axes)            \
     RUN(test_wild_malbeast_index_mapping)              \

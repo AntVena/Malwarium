@@ -72,9 +72,7 @@ void CfgMenu::openPage(CfgHost& host, CfgScreen target) {
 void CfgMenu::leavePage(CfgHost& host) {
     const CfgScreen parent = cfgParentGroup(page_);
     if (parent == page_) { host.closeDetail(); return; }
-    // The group's cursor lands on the row just left, so a return trip resumes there.
-    if (const int row = cfgGroupRows(parent).indexOf(page_); row >= 0) groupRow_ = row;
-    page_ = parent;
+    page_ = parent;   // a group's cursor still stands on the row that opened this page
     host.disarmHoldB();
     host.markDirty();
 }
@@ -87,8 +85,6 @@ void CfgMenu::stepGroup(int dir) {
 // stands; every other row opens its own page.
 void CfgMenu::onGroup(CfgHost& host, const ButtonEvent& ev) {
     const CfgRows rows = cfgGroupRows(page_);
-    if (rows.n <= 0) { leavePage(host); return; }
-    if (groupRow_ >= rows.n) groupRow_ = 0;
     if (ev.button == Button::A) {
         groupRow_ = stepRow(groupRow_, rows.n, +1);
     } else if (ev.button == Button::B) {

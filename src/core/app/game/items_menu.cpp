@@ -49,7 +49,6 @@ void ItemsMenu::onButton(ItemsHost& host, const ButtonEvent& ev) {
 }
 
 void ItemsMenu::onPicker(ItemsHost& host, const ButtonEvent& ev) {
-    if (pickRow_ < 0 || pickRow_ >= kItemPickerTileCount) pickRow_ = 0;
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {

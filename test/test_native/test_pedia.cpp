@@ -4,6 +4,7 @@
 // test_main.cpp for the roster that runs these. A save-vNN gate sits with the
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
+#include "core/app/achievement_goals.h"
 #include "core/app/device_pages.h"
 #include "core/net/update_source.h"
 #include "core/model/boss_roster.h"
@@ -679,4 +680,19 @@ void test_update_source_takes_only_an_address_it_can_fetch() {
     for (const char* bad : {"", "box.local", "ftp://a/", "HTTPS://a/", "http://a/b c",
                             "https://a/\n"})
         CHECK(!ok(bad));
+}
+
+// Each ladder reaches the site as how far along it is out of how far it goes, and a one-off
+// moment, which has nothing between not done and done, is left out.
+void test_pedia_state_measures_every_ladder() {
+    Game g{StartMode::Hatched, "paypup"};
+    const std::string json = buildPediaStateJson(g);
+    const std::string ladders = json.substr(json.find("\"achievement_progress\":{"));
+    for (int i = 0; i < kAchievementCount; ++i) {
+        const AchievementDef& d = kAchievements[i];
+        const std::string id = fmt("\"%s\":", d.id);
+        if (d.series == AchSeries::Event) CHECK(ladders.find(id) == std::string::npos);
+        else CHECK(ladders.find(id + fmt("{\"value\":%d,\"goal\":%d}", g.achValue(d),
+                                         achievementGoal(d))) != std::string::npos);
+    }
 }

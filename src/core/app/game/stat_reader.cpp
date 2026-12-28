@@ -7,7 +7,6 @@
 #include "core/ui/layout.h"
 #include "core/ui/stat_pages.h"
 #include "core/ui/stat_index.h"
-#include "core/ui/stat_pages.h"
 
 namespace mal {
 

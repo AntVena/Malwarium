@@ -246,6 +246,15 @@ void test_cfg_group_back_resumes_row() {
     CHECK(g.nav() == Game::Nav::Submenu);
 }
 
+// The DEVICE page previews the settings as they stand, not as they shipped.
+void test_cfg_device_previews_the_live_settings() {
+    Game g{StartMode::Hatched};
+    g.setUiMode(UiMode::TextOnly);
+    g.setSoundMode(SoundMode::AlertsOnly);
+    enterCfgTarget(g, CfgScreen::Device);
+    CHECK(says(g, "TEXT ONLY", Pal::INK_DIM) && says(g, "ALERTS ONLY", Pal::INK_DIM));
+}
+
 // The RADIO group reports the arbiter's resolved owner, not each toggle's intent:
 // two consents can read ON while exactly one holds the radio.
 void test_cfg_radio_reports_owner() {

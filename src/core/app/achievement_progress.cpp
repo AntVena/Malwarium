@@ -135,11 +135,8 @@ int achievementProgress(const AchievementDef& d, const AchievementFacts& f) {
 
         // The active pet's own two collections, counted off the very state the pages draw,
         // so a row can never claim a dish or a move the FOODS/MOVES grid does not light.
-        // The innate move is owned without being in the pool (MoveLoadout::isInnate).
         case AchSeries::PetFoodsEaten: return static_cast<int>(f.pet.foodsEaten.size());
-        case AchSeries::PetMovesKnown:
-            return static_cast<int>(f.pet.moves.owned().size()) +
-                   (f.pet.moves.defaultMove() ? 1 : 0);
+        case AchSeries::PetMovesKnown: return static_cast<int>(f.pet.moves.owned().size());
 
         // Everything ever held.
         case AchSeries::FoodsCollected:

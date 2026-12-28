@@ -91,11 +91,17 @@ std::vector<FoodRow> buildFoodRows(const ContentRegistry& reg,
 
 namespace {
 
+// Dishes eaten or moves known, of how many: counted off the rows the page draws, so the
+// number heading a page and its index row cannot disagree with the page.
+struct Score {
+    int have = 0;
+    int total = 0;
+};
+
 // Where a collection page stands: its scroll, and the score heading it.
 struct CollectionPage {
     int scrollTop = 0;
-    int have = 0;                    // dishes eaten, or moves known...
-    int total = 0;                   // ...of how many
+    Score score;
     int beat = 0;
 };
 
@@ -136,7 +142,7 @@ void drawFoodsScreen(Framebuffer& fb, const ContentRegistry& reg,
     // The score rides the header band, because it is the one number the page is for and
     // the reader should not have to add the sections up to get it.
     char score[16];
-    std::snprintf(score, sizeof(score), "%d/%d", page.have, page.total);
+    std::snprintf(score, sizeof(score), "%d/%d", page.score.have, page.score.total);
     drawHeaderBand(fb, "FOODS", score);
 
     if (rows.empty()) {
@@ -213,9 +219,6 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
     // creature at all, where the generic pool below is earned one wild win at a time,
     // and a page that mixed them would say nothing about which of the two you are short
     // on. A lineless pet simply has no first section.
-    const auto isKnown = [&](const MoveDef& m) {
-        return moves.owns(m.id) || moves.isInnate(m.id);
-    };
     enum class Half : uint8_t { Line, Common };
     auto section = [&](const char* label, Half half) {
         std::vector<const MoveDef*> group;
@@ -227,7 +230,7 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
 
         int known = 0;
         for (const MoveDef* m : group)
-            if (isKnown(*m)) ++known;
+            if (moves.owns(m->id)) ++known;
 
         ProseRow head{};
         head.kind = RowKind::Header;
@@ -242,7 +245,7 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
             // grayscale screen can read a state off: held, held but not yet fieldable at
             // this stage, or a gap. A gap says nothing rather than "LOCKED": it is not
             // locked, it is simply not found yet, and that is the whole invitation.
-            if (isKnown(*m))
+            if (moves.owns(m->id))
                 setProseTag(row, moveUnlockedAtStage(*m, stage) ? "KNOWN" : "AT %s",
                             stageName(m->minStage));
             out.push_back(row);
@@ -267,7 +270,7 @@ namespace {
 void drawMoveDexScreen(Framebuffer& fb, const std::vector<ProseRow>& rows,
                        const CollectionPage& page) {
     char score[16];
-    std::snprintf(score, sizeof(score), "%d/%d", page.have, page.total);
+    std::snprintf(score, sizeof(score), "%d/%d", page.score.have, page.score.total);
     drawHeaderBand(fb, "MOVES", score);
     drawProseRows(fb, {rows, page.scrollTop, kGridTop, page.beat, nullptr});
     drawStatHintBand(fb, proseWindowIndex(rows, page.scrollTop, kGridTop) + 1,
@@ -284,14 +287,23 @@ std::vector<ProseRow> moveDexRows(const StatSources& s) {
                             c ? c->stage : Stage::BootSector);
 }
 
-// Moves known of moves learnable, off the rows the page draws.
-void moveDexScore(const std::vector<ProseRow>& rows, int& have, int& total) {
-    have = total = 0;
+Score scoreOf(const std::vector<ProseRow>& rows) {
+    Score n;
     for (const ProseRow& r : rows) {
         if (isHeading(r.kind)) continue;
-        ++total;
-        if (r.tag[0]) ++have;   // a gap carries no tag (buildMoveDexRows)
+        ++n.total;
+        if (r.tag[0]) ++n.have;   // a gap carries no tag (buildMoveDexRows)
     }
+    return n;
+}
+
+Score scoreOf(const std::vector<FoodRow>& rows) {
+    Score n;
+    for (const FoodRow& r : rows) {   // only a heading row carries a tally
+        n.have += r.have;
+        n.total += r.total;
+    }
+    return n;
 }
 
 class MovesPage final : public StatPage {
@@ -300,11 +312,7 @@ public:
     void draw(Framebuffer& fb, const StatSources& s, StatPager /*pager*/, int scrollTop,
               int beat) const override {
         const std::vector<ProseRow> rows = moveDexRows(s);
-        CollectionPage page;
-        page.scrollTop = scrollTop;
-        page.beat = beat;
-        moveDexScore(rows, page.have, page.total);
-        drawMoveDexScreen(fb, rows, page);
+        drawMoveDexScreen(fb, rows, {scrollTop, scoreOf(rows), beat});
     }
     int nextScroll(const StatSources& s, int scrollTop) const override {
         const std::vector<ProseRow> rows = moveDexRows(s);
@@ -315,20 +323,13 @@ public:
         // The two COLLECTION pages read as scores, which is the only thing worth saying
         // about them in a list: a row that says 41/195 has already told the reader
         // whether opening it is a plan or a formality.
-        int have = 0, total = 0;
-        moveDexScore(moveDexRows(s), have, total);
-        out.push_back(pageIndexRow(*this, "%d/%d", have, total));
+        const Score n = scoreOf(moveDexRows(s));
+        out.push_back(pageIndexRow(*this, "%d/%d", n.have, n.total));
     }
 };
 
 std::vector<FoodRow> foodRows(const StatSources& s) {
     return buildFoodRows(s.reg, s.pet.foodsEaten, s.pet.foundFavouriteFood());
-}
-
-int dishTotal(const std::vector<FoodRow>& rows) {
-    int n = 0;
-    for (const FoodRow& r : rows) n += r.section ? r.total : 0;
-    return n;
 }
 
 class FoodsPage final : public StatPage {
@@ -337,12 +338,7 @@ public:
     void draw(Framebuffer& fb, const StatSources& s, StatPager /*pager*/, int scrollTop,
               int beat) const override {
         const std::vector<FoodRow> rows = foodRows(s);
-        CollectionPage page;
-        page.scrollTop = scrollTop;
-        page.have = static_cast<int>(s.pet.foodsEaten.size());
-        page.total = dishTotal(rows);
-        page.beat = beat;
-        drawFoodsScreen(fb, s.reg, rows, page);
+        drawFoodsScreen(fb, s.reg, rows, {scrollTop, scoreOf(rows), beat});
     }
     int nextScroll(const StatSources& s, int scrollTop) const override {
         const std::vector<FoodRow> rows = foodRows(s);
@@ -350,8 +346,8 @@ public:
                              static_cast<int>(rows.size()));
     }
     void indexRows(const StatSources& s, std::vector<StatIndexRow>& out) const override {
-        out.push_back(pageIndexRow(*this, "%d/%d", static_cast<int>(s.pet.foodsEaten.size()),
-                                   dishTotal(foodRows(s))));
+        const Score n = scoreOf(foodRows(s));
+        out.push_back(pageIndexRow(*this, "%d/%d", n.have, n.total));
     }
 };
 

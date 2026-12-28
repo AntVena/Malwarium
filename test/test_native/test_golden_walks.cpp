@@ -37,6 +37,7 @@ struct GoldenStep {
 #include "golden_chord.h"
 #include "golden_home.h"
 #include "golden_idle.h"
+#include "golden_lists.h"
 #include "golden_meeting.h"
 
 namespace {
@@ -582,6 +583,96 @@ void test_golden_home_walk() {
         }
     }
     w.settle(kGolden_home, "golden_home.h");
+}
+
+// The lists and the page behind each row: ITEMS bare, with the type tabs and with the
+// picker, from the bag and from a Lockout; every STAT page through all its windows, on a
+// new pet and a well-fed one; and the prep screen before each endless zone.
+void test_golden_lists_walk() {
+    Walk w("lists");
+    const auto stock = [](Game& g) {
+        int n = 0;
+        for (const ItemDef* d : g.content().allItems())
+            if (++n % 9 == 0) g.inventory().add(d->id, 1 + n % 3);
+    };
+    const auto everyRow = [&](Game& g, int rows) {
+        for (int i = 0; i < rows; ++i) {
+            w.press(g, Button::B, "open");
+            if (g.nav() == Game::Nav::Detail) w.press(g, Button::C, "back");
+            w.press(g, Button::A, "row");
+        }
+    };
+    for (const int upgrades : {0, 1, 2}) {
+        w.newGame();
+        Game g{StartMode::Hatched, "paypup"};
+        g.tick(w.clock());
+        stock(g);
+        if (upgrades > 0) g.liveOperator().rig.level[kRigRowItemTabs] = 1;
+        if (upgrades > 1) g.liveOperator().rig.level[kRigRowItemPicker] = 1;
+        enterSubmenuId(g, SubmenuId::Items);
+        g.onButton(lift(Button::B));
+        w.snap(g, "items");
+        const int tiles = upgrades > 1 ? kItemPickerTileCount : 1;
+        for (int tile = 0; tile < tiles; ++tile) {
+            if (upgrades > 1) w.press(g, Button::B, "tile");
+            everyRow(g, 12);
+            for (int i = 0; upgrades > 0 && i < 6; ++i) {
+                g.onButton(::press(Button::B));
+                w.beats(g, 1 + kItemFilterHoldMs / kHeartbeatMs, "filter");
+                g.onButton(lift(Button::B));
+            }
+            if (upgrades > 1) {
+                w.press(g, Button::C, "types");
+                w.press(g, Button::A, "tile");
+            }
+        }
+        g.model().setHunger(0);
+        for (int i = 0; i < 20 && g.nav() != Game::Nav::ModalLockout; ++i) {
+            tapC(g);
+            g.tick(w.clock() += kHeartbeatMs);
+        }
+        w.press(g, Button::B, "lockout");
+        everyRow(g, 6);
+        w.press(g, Button::C, "crisis");
+    }
+    for (const int dishes : {0, 60}) {
+        w.newGame();
+        Game g{StartMode::Hatched, dishes ? "tadpoll" : "paypup"};
+        g.tasteFoods(dishes);
+        for (const MoveDef* m : g.content().allMoves())
+            if (dishes && !m->line && m->id[0] < 'm') g.livePet().moves.grant(m->id);
+        enterSubmenuId(g, SubmenuId::Stat);
+        w.snap(g, "stat");
+        for (int page = 0; page < 9; ++page) {
+            for (int i = 0; i < 12; ++i) w.press(g, Button::B, "window");
+            w.press(g, Button::A, "page");
+        }
+        for (int row = 0; row < 20; ++row) {
+            g.onButton(::press(Button::B));
+            w.beats(g, 1 + kStatIndexHoldMs / kHeartbeatMs, "index");
+            g.onButton(lift(Button::B));
+            w.press(g, Button::A, "row");
+            w.press(g, Button::B, "jump");
+        }
+    }
+    for (int zone = 0; zone < kEndlessZoneCount; ++zone) {
+        w.newGame();
+        Game g{StartMode::Hatched, "bruinforce"};
+        for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
+        for (const bool stocked : {false, true}) {
+            if (stocked)
+                for (const ItemDef* d : g.content().allItems()) g.inventory().add(d->id, 1);
+            g.enterEndlessZone(zone);
+            w.snap(g, "prep");
+            for (int row = 1; row < kGearPrepRows; ++row) {
+                w.press(g, Button::A, "row");
+                for (int i = 0; i < 4; ++i) w.press(g, Button::B, "step");
+            }
+            w.press(g, Button::A, "go");
+            w.press(g, Button::C, "back");
+        }
+    }
+    w.settle(kGolden_lists, "golden_lists.h");
 }
 
 // How long each screen holds the menu tree untouched, and whether a Lockout crisis

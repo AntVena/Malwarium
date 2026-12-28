@@ -130,7 +130,7 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
     }
     w.endObject();
 
-    // Owned = in the owned pool OR the innate default move.
+    // What this pet knows, its innate move included (MoveLoadout::owns).
     w.key("moves");
     w.beginObject();
     for (const MoveDef* mv : g.content().allMoves())

@@ -8,6 +8,8 @@
 // long it stays down, and a gate that only ever sends press edges cannot see that.
 #include "test_gates.h"
 
+#include <functional>
+
 #include "core/ui/layout.h"   // kMargin: the row budget these gates mirror
 
 // A held A on a scrolling list steps once on the press and then REPEATS, so crossing a
@@ -138,6 +140,47 @@ void test_a_held_list_never_tucks_away() {
         g.onButton(lift(b));
         g.tick(t += 1);
         CHECK(g.nav() == Game::Nav::Submenu);
+    }
+}
+
+// Every list walks back the way it came: a step on and a held C leave the screen as it was
+// before either. Two games run side by side, since the clock moves what a screen draws.
+void test_every_list_walks_back() {
+    std::vector<std::function<void(Game&)>> lists;
+    for (const SubmenuId id : {SubmenuId::Items, SubmenuId::Games, SubmenuId::Expl,
+                               SubmenuId::Maint, SubmenuId::Mods, SubmenuId::Arch,
+                               SubmenuId::Cfg})
+        lists.push_back([id](Game& g) { enterSubmenuId(g, id); });
+    for (const HackerSlotId id : {HackerSlotId::Crew, HackerSlotId::Shop, HackerSlotId::Vault})
+        lists.push_back([id](Game& g) { enterHackerSlot(g, id); });
+    for (const CfgScreen group : {CfgScreen::Device, CfgScreen::Radio})
+        lists.push_back([group](Game& g) { enterCfgTarget(g, group); });
+    for (int tab = 0; tab < 2; ++tab)
+        lists.push_back([tab](Game& g) { enterLoadoutTab(g, tab); });
+    lists.push_back([](Game& g) {
+        g.liveOperator().rig.level[kRigRowItemPicker] = 1;
+        enterSubmenuId(g, SubmenuId::Items);
+    });
+    for (int zone = 0; zone < kEndlessZoneCount; ++zone)
+        lists.push_back([zone](Game& g) { g.enterEndlessZone(zone); });
+
+    for (const auto& open : lists) {
+        Game still{StartMode::Hatched}, walked{StartMode::Hatched};
+        for (Game* g : {&still, &walked}) {
+            for (const ItemDef* d : g->content().allItems()) g->inventory().add(d->id, 1);
+            for (bool& cleared : g->liveOperator().world.sectorCleared) cleared = true;
+            g->tick(0);
+            open(*g);
+            g->onButton(lift(Button::A));
+            g->onButton(lift(Button::B));
+        }
+        CHECK(fbEqual(rendered(still), rendered(walked)));
+        tapA(walked);
+        CHECK(!fbEqual(rendered(still), rendered(walked)));
+        walked.onButton(press(Button::C));
+        for (Game* g : {&still, &walked}) g->tick(kListRepeatDelayMs);
+        walked.onButton(lift(Button::C));
+        CHECK(fbEqual(rendered(still), rendered(walked)));
     }
 }
 
