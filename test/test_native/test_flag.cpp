@@ -448,7 +448,7 @@ void test_responsive_link_guards_the_home_network() {
     b.tick(t += 100);
     CHECK(b.linkPlay().homeFlag() && b.linkPlay().homeFlag()->holder == packPeerKey(kMacA));
     CHECK(b.linkWanted());                           // awake: it can be seen now
-    CHECK(!b.airwaves().capture().enabled() && !b.settingsRecord().netScan);
+    CHECK(!b.airwaves().capture().enabled() && b.settingsRecord().audit == AuditMode::Off);
     {
         // The home screen says whose it is, how long is left, and the way to it. A dying pet
         // is said first.

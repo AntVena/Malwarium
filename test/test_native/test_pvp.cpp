@@ -319,7 +319,7 @@ void test_pvp_two_devices_duel_end_to_end() {
     // the screen arms the radio,
     CHECK(a.linkWanted() && a.settingsRecord().link == LinkMode::Off);
     CHECK(a.radioScreenOpen());                          // holds the panel awake,
-    CHECK(!a.settingsRecord().netScan);                          // and never arms the audit scan
+    CHECK(a.settingsRecord().audit == AuditMode::Off);   // and never arms the audit scan
 
     hearBeacon(a, macB, "OPERATOR_B");
     hearBeacon(b, macA, "OPERATOR_A");

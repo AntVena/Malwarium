@@ -39,7 +39,7 @@ bool Settings::setVolume(int level) { return change(volume, clampLevel(level, kV
 
 bool Settings::setExploreSound(bool on) { return change(exploreSound, on); }
 
-bool Settings::setNetScan(bool on) { return change(netScan, on); }
+bool Settings::setAudit(AuditMode m) { return change(audit, m); }
 
 bool Settings::setAp(bool on) { return change(ap, on); }
 
@@ -53,7 +53,8 @@ SaveSettings Settings::saved() const {
     s.soundMode = static_cast<uint8_t>(soundMode);
     s.volume = static_cast<uint8_t>(volume);
     s.exploreSound = exploreSound ? 1 : 0;
-    s.netScanEnabled = netScan ? 1 : 0;
+    s.netScanEnabled = audit != AuditMode::Off ? 1 : 0;
+    s.auditCaptureEnabled = audit == AuditMode::ScanCapture ? 1 : 0;
     s.apEnabled = ap ? 1 : 0;
     s.linkMode = static_cast<uint8_t>(link);
     std::snprintf(s.theme, sizeof(s.theme), "%s", kPalThemeNames[theme]);
@@ -70,7 +71,10 @@ Settings Settings::loaded(const SaveSettings& s) {
                                                 : SoundMode::Off;
     v.volume = s.volume < kVolumeLevels ? s.volume : kVolumeLevels - 1;
     v.exploreSound = s.exploreSound != 0;
-    v.netScan = s.netScanEnabled != 0;
+    // An older save could hold capture without the scan it needs.
+    v.audit = s.auditCaptureEnabled ? AuditMode::ScanCapture
+            : s.netScanEnabled      ? AuditMode::Scan
+                                    : AuditMode::Off;
     v.ap = s.apEnabled != 0;
     v.link = s.linkMode < kLinkModeCount ? static_cast<LinkMode>(s.linkMode) : LinkMode::Off;
     // An empty name (every pre-v64 blob) and a name this build ships no set for both

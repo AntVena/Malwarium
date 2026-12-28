@@ -46,11 +46,7 @@ void Game::captureHistory(SaveData& d) const {
     }
 }
 
-// The radio consents are the Settings record's (captureSettings). Capture persists as
-// intent only: hot/cooldown timers are runtime-only (no RTC).
 void Game::captureRadio(SaveData& d) const {
-    d.auditCaptureEnabled = air_.capture().enabled() ? 1 : 0;
-
     // The newest at the back: the card holds the whole rotating history (SaveData).
     const std::vector<uint64_t>& shakeKeys = air_.handshakes().keys();
     const size_t keep = shakeKeys.size() < static_cast<size_t>(kHandshakeDedupSaveCap)
@@ -87,8 +83,6 @@ void Game::restoreHistory(const SaveData& d) {
 }
 
 void Game::restoreRadio(const SaveData& d) {
-    air_.capture().setEnabled(d.auditCaptureEnabled != 0, nowMs_);
-
     air_.handshakes().seed(d.seenHandshakeBssids);
 
     // Its window cannot resume, so the first tick banks it as a seal would (LinkPlay::tickFlags).
@@ -120,16 +114,14 @@ void Game::restoreActivePet(const SaveData& d) {
     if (player_.pet.creature) player_.pet.settleSlots(registry_);
 }
 
-// Runs after restoreRadio, which arms capture, and after restoreOperator: setThemePick
-// refuses a theme whose items the shelf does not hold.
+// Runs after restoreOperator: setThemePick refuses a theme whose items the shelf does not hold.
 void Game::restoreSettings(const SaveData& d) {
     Settings loaded = Settings::loaded(d.settings);
     const int theme = loaded.theme;
     loaded.theme = settings_.theme;
     settings_ = loaded;
     setThemePick(theme);
-    // Capture depends on the scan, and an older save could hold the one without the other.
-    if (air_.capture().enabled()) settings_.setNetScan(true);
+    air_.capture().setEnabled(settings_.audit == AuditMode::ScanCapture, nowMs_);
 }
 
 // Runs last: what is owned follows from the raised species, and those are only complete once

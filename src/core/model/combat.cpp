@@ -121,7 +121,6 @@ int Combat::chooseMove(Combatant& self) {
     if (n <= 1) return 0;
     // How much a pet attacks comes from how many attacks it carries: there is no other dial.
     int idx = pickSlot(self, SlotPool::AnyButLast);
-    if (idx < 0) return 0;
     // Two Defends are swung for instead, if the kit has any attack, even the last one. The first:
     // a bubble past max Health is already more wall than the fight can spend.
     if (self.moves[idx]->kind != MoveDef::Kind::Attack && rolls(phishFrenzyLeanPct(self))) {
@@ -138,8 +137,7 @@ int Combat::chooseMove(Combatant& self) {
 
 // The stronger of the two DoTs stays: these never stack and never wash each other out.
 static void plantDot(Combatant& c, int per, int turns) {
-    if (per <= 0) return;
-    if (per * turns < c.dotPerTurn * c.dotTurnsLeft) return;
+    if (per * turns <= c.dotPerTurn * c.dotTurnsLeft) return;
     c.dotPerTurn = per;
     c.dotTurnsLeft = turns;
 }

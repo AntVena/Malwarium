@@ -24,7 +24,6 @@ class Framebuffer;
 // the air, the update job's claim on it, and whether a home network is stored.
 class RadioHost : public HomeNetHost {
 public:
-    virtual AuditMode auditMode() const = 0;
     virtual void setAuditMode(AuditMode m) = 0;
     virtual void setApEnabled(bool on) = 0;
     virtual void setLinkMode(LinkMode m) = 0;

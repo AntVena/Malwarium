@@ -86,11 +86,8 @@ void Game::applyPendingRankUp() {
 }
 
 void Game::setAuditMode(AuditMode m) {
-    // One dial over the two opt-ins, so capture is never on without the scan it feeds off.
-    const bool capture = m == AuditMode::ScanCapture;
-    const bool scanMoved = settings_.setNetScan(m != AuditMode::Off);
-    if (!scanMoved && air_.capture().enabled() == capture) return;
-    air_.capture().setEnabled(capture, nowMs_);
+    if (!settings_.setAudit(m)) return;
+    air_.capture().setEnabled(m == AuditMode::ScanCapture, nowMs_);
     markSaveDirty();
 }
 

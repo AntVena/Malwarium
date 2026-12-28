@@ -330,7 +330,7 @@ void codec(IO& io, D& d) {
     io.i32(op.hackerRank);
     // v5, v6: the audit scan and capture toggles.
     io.u8(d.settings.netScanEnabled);
-    io.u8(d.auditCaptureEnabled);
+    io.u8(d.settings.auditCaptureEnabled);
     // v7: the SHAKES ledger's save-blob fallback and the lifetime handshake count. Each
     // BSSID is a 48-bit key.
     io.i32(op.handshakesSeen);

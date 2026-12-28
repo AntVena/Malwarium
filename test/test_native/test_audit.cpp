@@ -639,13 +639,13 @@ void test_audit_scan_toggle_persists() {
     MemSaveStore store;
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(!g.settingsRecord().netScan);          // default OFF (authorized-use opt-in)
+        CHECK(g.settingsRecord().audit == AuditMode::Off);   // default OFF (authorized-use opt-in)
         g.setAuditMode(AuditMode::Scan);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // flush the debounced write
     }
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(g.settingsRecord().netScan);           // survived the reboot
+        CHECK(g.settingsRecord().audit != AuditMode::Off);   // survived the reboot
     }
 }
 
@@ -961,13 +961,13 @@ void test_audit_capture_toggle_persists() {
     MemSaveStore store;
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(!g.captureEnabled());     // default OFF (authorized-use opt-in)
+        CHECK(!g.airwaves().capture().enabled());     // default OFF (authorized-use opt-in)
         g.setAuditMode(AuditMode::ScanCapture);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // flush the debounced write
     }
     {
         Game g(StartMode::Hatched, "paypup", &store);
-        CHECK(g.captureEnabled());      // survived the reboot
+        CHECK(g.airwaves().capture().enabled());   // survived the reboot
     }
 }
 
@@ -976,21 +976,18 @@ void test_audit_capture_toggle_persists() {
 void test_audit_mode_enforces_scan_dependency() {
     MemSaveStore store;
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.auditMode() == AuditMode::Off);
-    CHECK(!g.settingsRecord().netScan);
-    CHECK(!g.captureEnabled());
+    CHECK(!g.radioScanWanted() && !g.airwaves().capture().enabled());
 
     // ScanCapture arms both; Scan keeps scan but disarms capture.
     g.setAuditMode(AuditMode::ScanCapture);
-    CHECK(g.auditMode() == AuditMode::ScanCapture);
-    CHECK(g.settingsRecord().netScan && g.captureEnabled());
+    CHECK(g.radioScanWanted() && g.airwaves().capture().enabled());
     g.setAuditMode(AuditMode::Scan);
-    CHECK(g.settingsRecord().netScan && !g.captureEnabled());
+    CHECK(g.radioScanWanted() && !g.airwaves().capture().enabled());
 
     // Straight from the top of the dial to the bottom takes both off at once.
     g.setAuditMode(AuditMode::ScanCapture);
     g.setAuditMode(AuditMode::Off);
-    CHECK(!g.settingsRecord().netScan && !g.captureEnabled());
+    CHECK(!g.radioScanWanted() && !g.airwaves().capture().enabled());
 }
 
 // Each notch of the dial is an opt-in, so it is written without waiting for the next autosave.
@@ -1010,7 +1007,7 @@ void test_audit_mode_is_saved_soon() {
             h.tick(1000);
             h.tick(1000 + kSaveAutosaveMs);
             h.setAuditMode(to);
-            CHECK(h.auditMode() == to && h.saveSchedule().dirty());
+            CHECK(h.settingsRecord().audit == to && h.saveSchedule().dirty());
         }
     }
 }
@@ -1045,13 +1042,11 @@ void test_audit_legacy_capture_without_scan_normalizes_on_load() {
     SaveData a;
     std::strcpy(a.active.id, "paypup");
     a.settings.netScanEnabled = 0;
-    a.auditCaptureEnabled = 1;               // the inconsistent legacy state
+    a.settings.auditCaptureEnabled = 1;               // the inconsistent legacy state
     MemSaveStore store;
     store.save(serializeSave(a));
     Game g(StartMode::Hatched, "paypup", &store);
-    CHECK(g.settingsRecord().netScan);               // pulled up to match capture
-    CHECK(g.captureEnabled());
-    CHECK(g.auditMode() == AuditMode::ScanCapture);
+    CHECK(g.radioScanWanted() && g.airwaves().capture().enabled());
 }
 
 // RF half: pure EAPOL classifier + handshake tracker -------------

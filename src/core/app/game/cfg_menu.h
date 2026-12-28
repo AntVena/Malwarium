@@ -30,15 +30,12 @@ namespace mal {
 class Framebuffer;
 
 // What CFG needs from the game. Game implements it; a test can too. It extends every
-// page's host, so the menu can hand each page its own. What the menu calls itself is
-// declared here, even where a page's host declares it too, so a call through CfgHost
-// names one function; Game's one override serves every host that declares it.
+// page's host, so the menu can hand each page its own.
 class CfgHost : public UpdatesHost, public RadioHost, public HardwareHost,
                 public LooksHost, public SettingsHost, public TipsHost,
                 public FactoryResetHost {
 public:
-    // What the CFG list and the DEVICE group page summarise.
-    virtual const char* equippedTitleName() const = 0;
+    // What the CFG list and the DEVICE group page summarise, with equippedTitleName.
     virtual const char* themeName() const = 0;
 
     // The list's RESET TO HATCH row, and the moves between the menu's levels.

@@ -409,7 +409,7 @@ void test_cfg_factory_reset_scopes_differ() {
       CHECK(g.operatorRecord().world.equippedTitle == 0 && facedInCombat(g, "berserkernel"));
       commitWipe(g, /*scope=*/0);
       CHECK(g.pet() != nullptr && g.petRecord().inEggPhase()); // ...a fresh egg all the same
-      CHECK(g.settingsRecord().netScan && g.settingsRecord().ap);
+      CHECK(g.settingsRecord().audit != AuditMode::Off && g.settingsRecord().ap);
       g.saveNow();
       Game r{StartMode::FreshHatch, "paypup", &store};
       for (const Game* x : {&g, &r}) {
@@ -428,7 +428,7 @@ void test_cfg_factory_reset_scopes_differ() {
       CHECK(g.pet() != nullptr && g.petRecord().inEggPhase());
       CHECK(g.operatorRecord().world.equippedTitle == -1);
       CHECK(!facedInCombat(g, "berserkernel"));
-      CHECK(!g.settingsRecord().netScan);                  // consents back to out-of-box OFF
+      CHECK(g.settingsRecord().audit == AuditMode::Off);   // consents back to out-of-box OFF
       CHECK(!g.settingsRecord().ap && g.settingsRecord().link == LinkMode::Off);
       const Operator fresh;
       CHECK(std::strcmp(g.operatorRecord().hackerTag, fresh.hackerTag) == 0);

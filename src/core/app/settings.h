@@ -13,7 +13,8 @@
 #include "tunables.h"   // kBrightnessDefault, kVolumeDefault
 #include "core/audio/sound.h"
 #include "core/model/save.h"
-#include "core/net/link_watch.h"   // LinkMode
+#include "core/net/audit_capture.h"   // AuditMode
+#include "core/net/link_watch.h"      // LinkMode
 #include "core/ui/ui_state.h"
 
 namespace mal {
@@ -29,11 +30,10 @@ struct Settings {
     // still loads the set the operator chose. Game::setThemePick is its only writer,
     // because a set must be unlocked to be applied.
     int theme = 0;
-    // The radio consents, each off out of the box. Game's setters keep the audit ladder
-    // (capture implies the scan) and the arbiter reads them through Game.
-    bool netScan = false;   // the passive audit scan
-    bool ap = false;        // the 'Pedia access point
-    LinkMode link = LinkMode::Off;   // the pet-to-pet LINK
+    // The radio consents, each off out of the box.
+    AuditMode audit = AuditMode::Off;   // the passive scan, and the capture that feeds off it
+    bool ap = false;                    // the 'Pedia access point
+    LinkMode link = LinkMode::Off;      // the pet-to-pet LINK
 
     // Each setter clamps out-of-range input and answers whether the value changed, so
     // the caller repaints and saves only on a real change.
@@ -43,7 +43,7 @@ struct Settings {
     bool setSoundMode(SoundMode m);
     bool setVolume(int level);
     bool setExploreSound(bool on);
-    bool setNetScan(bool on);
+    bool setAudit(AuditMode m);
     bool setAp(bool on);
     bool setLink(LinkMode m);
 

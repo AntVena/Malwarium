@@ -82,7 +82,7 @@ void HardwarePages::drawSysInfo(Framebuffer& fb, const HardwareHost& host) const
     v.rankTitle = rankLine;
     v.networksSeen = op.networksSeen;
     v.equippedTitle = host.equippedTitleName();
-    v.captureEnabled = host.captureEnabled();
+    v.captureEnabled = host.settingsRecord().audit == AuditMode::ScanCapture;
     v.handshakesSeen = op.cant.handshakesSeen;
     if (const int32_t held = host.heldBMs(); held >= 0)
         v.holdFrac = static_cast<float>(held) / kFactoryRevealMs;

@@ -305,7 +305,7 @@ void test_idle_status_icons_grayscale() {
     CHECK(anyLitGray(noSd, bx0, by0, bx1, by1));           // badge still shown
 }
 
-// Runtime SD re-check engine seam (mirrors the netScan one-shot). CFG sets it;
+// Runtime SD re-check engine seam (one-shot). CFG sets it;
 // the device tier reads + clears it after re-mounting.
 void test_sd_recheck_request_seam() {
     Game g{StartMode::Hatched};

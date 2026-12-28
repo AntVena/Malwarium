@@ -512,7 +512,7 @@ void test_settings_survive_power_loss_and_updates() {
         const Settings& s = g.settingsRecord();
         return s.link == LinkMode::Responsive && s.uiMode == UiMode::IconsOnly &&
                !s.careAlerts && s.brightness == 1 && s.soundMode == SoundMode::AlertsOnly &&
-               s.volume == 1 && s.netScan && s.ap;
+               s.volume == 1 && s.audit == AuditMode::Scan && s.ap;
     };
     CHECK(kept());
     SaveData d;
@@ -1008,7 +1008,8 @@ void test_every_setting_is_saved() {
         {"volume", [](Settings& s, R) { s.volume = 1; }},
         {"walk sound", [](Settings& s, R) { s.exploreSound = false; }},
         {"theme", [](Settings& s, R) { s.theme = palThemeByName("high-contrast"); }},
-        {"scan", [](Settings& s, R) { s.netScan = true; }},
+        {"scan", [](Settings& s, R) { s.audit = AuditMode::Scan; }},
+        {"capture", [](Settings& s, R) { s.audit = AuditMode::ScanCapture; }},
         {"access point", [](Settings& s, R) { s.ap = true; }},
         {"link", [](Settings& s, R) { s.link = LinkMode::Responsive; }},
     };

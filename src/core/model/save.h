@@ -307,6 +307,7 @@ struct SaveSettings {
     // The radio consents, each its own: listening, serving the 'Pedia, and BROADCASTING who the
     // operator is are not the same thing to agree to.
     uint8_t netScanEnabled = 0;
+    uint8_t auditCaptureEnabled = 0;   // written after the log, where it has always been
     uint8_t apEnabled = 0;
     uint8_t linkMode = 0;      // LinkMode (core/net/link_watch.h)
 };
@@ -335,10 +336,8 @@ struct SaveData {
     std::vector<SaveStack> items;
     std::vector<SaveLogEntry> log;    // chronological, oldest first
 
-    // The handshake-capture consent, and the newest kHandshakeDedupSaveCap of the 48-bit BSSIDs
-    // SHAKES has already counted: the fallback for a device with no card, which holds them all
-    // (core/net/handshake_ledger.h).
-    uint8_t auditCaptureEnabled = 0;
+    // The newest kHandshakeDedupSaveCap of the 48-bit BSSIDs SHAKES has already counted: the
+    // fallback for a device with no card, which holds them all (core/net/handshake_ledger.h).
     std::vector<uint64_t> seenHandshakeBssids;
 
     SaveTourney tourney;

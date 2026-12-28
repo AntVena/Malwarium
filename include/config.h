@@ -255,7 +255,7 @@
 //  NET_SNIFF_ENABLED is only a BOARD-CAPABILITY gate: "is a Wi-Fi radio
 //  present / compile the audit scan path in." The actual on/off is a RUNTIME
 //  toggle the player flips in CFG ("AUDIT SCAN"), persisted in the save blob
-//  (Settings::netScan, default OFF). With the toggle OFF the radio
+//  (Settings::audit, default OFF). With the toggle OFF the radio
 //  is powered down (no activity); ON, it rescans every NET_SNIFF_SCAN_INTERVAL_MS
 //  and each newly-heard BSSID bumps NETS. (Set NET_SNIFF_ENABLED 0 on a radio-
 //  less board to compile the whole path out.)

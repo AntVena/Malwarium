@@ -27,7 +27,6 @@ public:
     virtual void clearSdFormatResult() = 0;
     virtual void requestSdRecheck() = 0;
     virtual uint32_t uptimeMs() const = 0;
-    virtual bool captureEnabled() const = 0;
     virtual void requestTravelSleep() = 0;
     // SYSTEM INFO's B arms the hold that reveals the Factory Reset; the page shows how
     // far along it is.

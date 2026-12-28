@@ -397,14 +397,17 @@ public:
     }
     // The player's opt-in, or a picker that needs live results. The handshake CAPTURE opt-in stays
     // strictly explicit.
-    bool radioScanWanted() const { return settings_.netScan || netPickerOpen(); }
+    bool radioScanWanted() const { return settings_.audit != AuditMode::Off || netPickerOpen(); }
 
     bool linkScreenOpen() const override { return hackerPageUp(HackerSlotId::Link); }
+    // The operator is looking at, or playing with, whoever is in range.
+    bool linkInUse() const {
+        return hackerPageUp(HackerSlotId::Peers) || linkScreenOpen() || linkPlay_.live();
+    }
     // The opt-in, or something open that needs the air. Consenting to the scan is consenting to
     // listen; this BROADCASTS the operator's tag, pet and crew.
     bool linkWanted() const {
-        return linkOn() || hackerPageUp(HackerSlotId::Peers) || linkScreenOpen() ||
-               linkPlay_.live() || linkPlay_.catchable(*this);
+        return linkOn() || linkInUse() || linkPlay_.catchable(*this);
     }
     // LINK announcing in the background: switched on, or a RESPONSIVE watch that has woken.
     bool linkOn() const {
@@ -414,14 +417,12 @@ public:
     // Whether something is waiting on frames right now, and LINK cannot just ride the scan's
     // ambient window. A RESPONSIVE listen counts, and stays silent: linkWanted is false.
     bool linkForegroundWanted() const {
-        return hackerPageUp(HackerSlotId::Peers) || linkScreenOpen() || linkPlay_.live() ||
-               linkPlay_.catchable(*this) || air_.watch().listening();
+        return linkInUse() || linkPlay_.catchable(*this) || air_.watch().listening();
     }
     // The menu's idle collapse and the panel's sleep both wait on this, or they would power down
     // the radio the operator is watching.
     bool radioScreenOpen() const {
-        return netPickerOpen() || hackerPageUp(HackerSlotId::Peers) || linkScreenOpen() ||
-               linkPlay_.live() || netConnectWanted();
+        return netPickerOpen() || linkInUse() || netConnectWanted();
     }
     void setLinkMode(LinkMode m) override;
 
@@ -492,7 +493,9 @@ public:
 
     // LINK is on with no ambient airtime, since it borrows the scan's. REPORTED and never silently
     // fixed: arming the scan would grant a consent the operator did not give.
-    bool linkAmbientStarved() const override { return linkOn() && !settings_.netScan; }
+    bool linkAmbientStarved() const override {
+        return linkOn() && settings_.audit == AuditMode::Off;
+    }
 
     // What this device broadcasts about itself.
     PeerHello peerHello() const;
@@ -520,14 +523,6 @@ public:
     // The 'Pedia's Access Point: while on it is the radio's TOP owner.
     void setApEnabled(bool on) override;
 
-    bool captureEnabled() const override { return air_.capture().enabled(); }
-
-    // The audit dial, off the two persisted opt-ins and the only way to move either.
-    AuditMode auditMode() const override {
-        return air_.capture().enabled() ? AuditMode::ScanCapture
-             : settings_.netScan       ? AuditMode::Scan
-                                       : AuditMode::Off;
-    }
     void setAuditMode(AuditMode m) override;
     // Refreshes what is in range, and queues a reward that only the walk's Wi-Fi event pays. One
     // newly ARRIVING also nudges an egg's hatch clock, since an egg cannot explore.

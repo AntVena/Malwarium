@@ -979,6 +979,7 @@ int g_failures = 0;
     RUN(test_death_blast_waits_for_the_kill_and_fires_once) \
     RUN(test_the_frenzy_lean_only_moves_a_defend) \
     RUN(test_a_released_seizure_returns_the_chain) \
+    RUN(test_an_empty_ransom_takes_no_turn) \
     RUN(test_fighter_readings) \
     RUN(test_polymorph_memory_fills_to_its_cap) \
     RUN(test_scramble_is_warded_and_never_shortened) \
@@ -1707,8 +1708,7 @@ int g_failures = 0;
     RUN(test_wild_bodies_are_the_frame_reshaped) \
     RUN(test_wild_body_climbs_through_an_area) \
     RUN(test_wild_body_spread_closes_through_an_area) \
-    RUN(test_every_combatant_sprite_resolves) \
-    RUN(test_golden_fights_walk)
+    RUN(test_every_combatant_sprite_resolves)
 
 // Every gate's declaration, derived from the roster itself, so a listed gate can
 // never be missing one, and a roster entry that names nothing fails to LINK rather

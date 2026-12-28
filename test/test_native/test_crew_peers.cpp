@@ -684,7 +684,7 @@ void test_peers_screen_raises_link_without_touching_config() {
     CHECK(g.linkWanted());                                // the screen wants the radio
     CHECK(g.settingsRecord().link == LinkMode::Off);  // ...but the opt-in is untouched
     CHECK(!g.radioScanWanted());                          // ...and the audit scan is NOT
-    CHECK(g.auditMode() == AuditMode::Off);         //     dragged along with it
+    CHECK(g.settingsRecord().audit == AuditMode::Off);   //     dragged along with it
 
     tapC(g);                         // leave PEERS
     CHECK(!g.linkWanted());                               // config-dictated mode restored
@@ -806,7 +806,7 @@ void test_link_lists_are_blocked_by_the_ap_alone() {
 // without ever touching the persisted CFG opt-in, and without arming capture.
 void test_crew_screen_raises_scan_without_touching_config() {
     Game g{StartMode::Hatched};
-    CHECK(!g.settingsRecord().netScan && !g.radioScanWanted());   // CFG default: AUDIT off
+    CHECK(!g.radioScanWanted());   // CFG default: AUDIT off
 
     while (g.nav() != Game::Nav::Idle) tapC(g);
     g.onButton({Button::A, true, true});                  // A+C -> hacker face
@@ -817,8 +817,7 @@ void test_crew_screen_raises_scan_without_touching_config() {
     g.onButton(press(Button::B));                         // enter CREW
 
     CHECK(g.radioScanWanted());                           // the screen wants the radio
-    CHECK(!g.settingsRecord().netScan);                           // ...but the opt-in is untouched
-    CHECK(g.auditMode() == AuditMode::Off);         // ...and capture stays off
+    CHECK(g.settingsRecord().audit == AuditMode::Off);   // ...but the opt-in is untouched
 
     tapC(g);                         // leave CREW
     CHECK(!g.radioScanWanted());                          // config-dictated mode restored
@@ -827,9 +826,9 @@ void test_crew_screen_raises_scan_without_touching_config() {
     g.setAuditMode(AuditMode::Scan);
     CHECK(g.radioScanWanted());
     g.onButton(press(Button::B));
-    CHECK(g.radioScanWanted() && g.settingsRecord().netScan);
+    CHECK(g.radioScanWanted() && g.settingsRecord().audit != AuditMode::Off);
     tapC(g);
-    CHECK(g.radioScanWanted() && g.settingsRecord().netScan);
+    CHECK(g.radioScanWanted() && g.settingsRecord().audit != AuditMode::Off);
 }
 
 // The CREW screen outlives the global 5s menu-idle collapse. It has to: holding the

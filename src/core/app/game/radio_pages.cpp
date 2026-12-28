@@ -26,7 +26,7 @@ int linkRow(LinkMode m) {
 
 void RadioPages::open(const RadioHost& host, CfgScreen page) {
     switch (page) {
-        case CfgScreen::Audit: pick_ = static_cast<int>(host.auditMode()); break;
+        case CfgScreen::Audit: pick_ = static_cast<int>(host.settingsRecord().audit); break;
         case CfgScreen::PediaAp: pick_ = host.settingsRecord().ap ? 1 : 0; break;
         case CfgScreen::Link: pick_ = linkRow(host.settingsRecord().link); break;
         default: break;
@@ -90,7 +90,7 @@ void RadioPages::drawGroup(Framebuffer& fb, const RadioHost& host, int cursor) c
     CfgRadioView v;
     v.cursor = cursor;
     v.owner = host.deviceStatus().radioOwner();
-    v.audit = host.auditMode();
+    v.audit = host.settingsRecord().audit;
     v.link = host.settingsRecord().link;
     v.apOn = host.settingsRecord().ap;
     v.updateLive = host.netConnectWanted();
@@ -98,7 +98,7 @@ void RadioPages::drawGroup(Framebuffer& fb, const RadioHost& host, int cursor) c
 }
 
 void RadioPages::drawAudit(Framebuffer& fb, const RadioHost& host) const {
-    drawAuditMode(fb, pick_, static_cast<int>(host.auditMode()));
+    drawAuditMode(fb, pick_, static_cast<int>(host.settingsRecord().audit));
 }
 
 void RadioPages::drawAp(Framebuffer& fb, const RadioHost& host) const {

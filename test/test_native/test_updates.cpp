@@ -326,12 +326,12 @@ void test_radio_consents_are_independent() {
     Game g{StartMode::Hatched};
     // default OFF
     CHECK(g.settingsRecord().link == LinkMode::Off && !g.settingsRecord().ap &&
-          !g.settingsRecord().netScan);
+          g.settingsRecord().audit == AuditMode::Off);
 
     g.setLinkMode(LinkMode::On);
     CHECK(g.settingsRecord().link == LinkMode::On);
     CHECK(!g.settingsRecord().ap);        // announcing never implies hosting
-    CHECK(!g.settingsRecord().netScan);   // nor listening
+    CHECK(g.settingsRecord().audit == AuditMode::Off);   // nor listening
 
     g.setApEnabled(true);
     CHECK(g.settingsRecord().link == LinkMode::On);       // and hosting never revokes announcing

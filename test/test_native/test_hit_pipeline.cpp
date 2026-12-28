@@ -14,7 +14,11 @@ constexpr LinePassives kLure = linePassives(LinePassive::Lure);
 void test_swing_strength_reads_every_pool_it_owns() {
     const MoveDef hit = attack(100);
     CHECK(damage(hit) == 100);
-    // Extortion Ledger: its power half, doubled by a pool as deep as the stage's own body.
+    // Extortion Ledger pays nothing with no ransom owed.
+    CHECK(damage(hit, [](Combatant& a, Combatant&) {
+        a.mods.arm(ModEffect::ExtortionLedger, 0, 20);
+    }) == 100);
+    // Its power half, doubled by a pool as deep as the stage's own body.
     CHECK(damage(hit, [](Combatant& a, Combatant&) {
         a.mods.arm(ModEffect::ExtortionLedger, 0, 20);
         a.ransomPool = kMaxHealthByStage[stageIndex(a.stage)];
@@ -111,6 +115,17 @@ void test_mitigation_reads_every_wall_it_meets() {
         a.dotPerTurn = 20;
         a.dotTurnsLeft = 5;
     }).player().dotPerTurn == 20);
+    // Cut to nothing, it leaves no rot at all.
+    CHECK(swing(hit, [](Combatant& a, Combatant& t) {
+        t.raiseShield(500);
+        t.poolDotDamage = 10;
+        t.poolDotTurns = 2;
+        a.mods.arm(ModEffect::FaradayCut, 100);
+    }).player().dotTurnsLeft == 0);
+    // Canary Trap waits for a hit that does damage.
+    CHECK(swing(attack(0), [](Combatant&, Combatant& t) {
+        t.mods.arm(ModEffect::FirstHitCutPct, 50);
+    }).enemy().mods.armed(ModEffect::FirstHitCutPct));
     // A rider cut to nothing buys the rot already there no extra turns.
     MoveDef rot = hit;
     rot.dotDamage = 10;
@@ -241,6 +256,12 @@ void test_the_frenzy_lean_only_moves_a_defend() {
     MoveDef wild = kIdle;
     wild.drawLineA = "worm";
     CHECK(!braceOnlyDefend(wild));
+}
+
+// A ransom that runs out with nothing banked costs its holder no turn.
+void test_an_empty_ransom_takes_no_turn() {
+    const Combat c = swing(attack(100), [](Combatant& a, Combatant&) { a.ransomTurnsLeft = 1; });
+    CHECK(c.enemy().health == kBody - 100);
 }
 
 // A settled ransom hands the slot back whole: the move and the step it leads into.

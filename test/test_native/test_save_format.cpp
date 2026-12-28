@@ -31,7 +31,7 @@ public:
             text(e.text);
             d.log.push_back(e);
         }
-        d.auditCaptureEnabled = u8();
+        d.settings.auditCaptureEnabled = u8();
         d.seenHandshakeBssids = {0x0A0000000001ull, 0x0B0000000002ull};
         d.tourney = {u32(), u8(), u8(), u8()};
         d.heldFlag = 0x0C0000000003ull;
