@@ -172,6 +172,7 @@ int g_failures = 0;
     /* DISK DECRYPTION: the Ransomware line's board */ \
     RUN(test_decryption_three_locks_play_a_row) \
     RUN(test_decryption_counts_exact_and_elsewhere) \
+    RUN(test_decryption_counts_a_repeated_colour_once_a_guess) \
     RUN(test_decryption_scores_the_attempts_it_saved) \
     RUN(test_decryption_duplicate_rule_is_the_key) \
     RUN(test_decryption_hatch_pays_the_clock) \
@@ -1609,6 +1610,8 @@ int g_failures = 0;
     RUN(test_isolation_wall_ends_the_run)         \
     RUN(test_isolation_self_collision_ends_the_run) \
     RUN(test_isolation_cycle_run_finishes_clean)  \
+    RUN(test_isolation_filling_the_buffer_is_clean) \
+    RUN(test_isolation_reset_forgets_the_last_run) \
     RUN(test_worm_line_gated_on_second_instance)  \
     RUN(test_isolation_opens_on_a_laid_worm_egg)  \
     RUN(test_isolation_steps_on_its_own_cadence)  \

@@ -74,6 +74,8 @@ a board row for what is not. The smallest patch that makes the symptom go away i
   `audio` and `device`. A header includes from its own layer or a lower one. An interface
   belongs to the layer that calls it, and the platform implements it: `core/device/platform.h`
   is the interface, and `src/platform/<target>/` holds the implementations.
+  A type `Game` holds keeps its longer bodies in a `.cpp`: in the header, one edit rebuilds
+  the tree.
 - **A dispatcher only dispatches.** It is a `switch` over the vocabulary whose cases call the
   code that owns each case. Headers, layout constants and per-screen state live in that code.
 - **Route input by state.** Behaviour that differs per screen reaches the screen through the

@@ -11,7 +11,6 @@
 #include <cstdint>
 
 #include "core/model/run_clock.h"
-#include "core/model/lcg.h"
 
 namespace mal {
 
@@ -51,49 +50,12 @@ class Chromatophore {
 
     Chromatophore() { reset(1, {/*rounds=*/1, /*windowMs=*/3000, /*windowStepMs=*/0}); }
 
-    void reset(uint32_t seed, const ChromaRules& rules) {
-        rng_ = seed ? seed : 1u;
-        goal_ = rules.rounds < 1 ? 0 : rules.rounds;
-        window0_ = rules.windowMs;
-        windowStep_ = rules.windowStepMs;
-        switching_ = rules.water == ChromaWater::Switching;
-        passes_ = 0;
-        round_ = 0;
-        state_ = State::Running;
-        // Settled in skin 0, so the opening round is a real change.
-        worn_ = 0;
-        leaving_ = 0;
-        wearMs_ = kChromaSettleMs;   // settled in what it already is
-        beginRound();
-    }
+    void reset(uint32_t seed, const ChromaRules& rules);
 
     // The skin already worn does nothing, so a double press cannot undo a settled disguise.
-    void wear(int s) {
-        if (state_ != State::Running) return;
-        if (s < 0 || s >= kChromaSkins || s == worn_) return;
-        leaving_ = worn_;
-        worn_ = static_cast<uint8_t>(s);
-        wearMs_ = 0;
-    }
+    void wear(int s);
 
-    void tick(uint32_t dtMs) {
-        if (state_ != State::Running) return;
-        wearMs_ += dtMs;
-        if (wearMs_ > kChromaSettleMs) wearMs_ = kChromaSettleMs;
-        elapsed_ += dtMs;
-        if (switching_ && !switched_ &&
-            elapsed_ >= window_ * static_cast<uint32_t>(kChromaSwitchAtPct) / 100u) {
-            switched_ = true;
-            plate_ = pickSkin(plate_);
-        }
-        if (elapsed_ < window_) return;
-        // It scores what is on the pet RIGHT NOW, so a half-finished change fails.
-        if (!hidden()) { state_ = State::Spotted; return; }
-        ++passes_;
-        ++round_;
-        if (goal_ > 0 && round_ >= goal_) { state_ = State::Clean; return; }
-        beginRound();
-    }
+    void tick(uint32_t dtMs);
 
     int plate() const { return plate_; }
     int worn() const { return worn_; }
@@ -123,24 +85,10 @@ class Chromatophore {
     const RunClock& clock() const { return clock_; }
 
   private:
-    void beginRound() {
-        elapsed_ = 0;
-        switched_ = false;
-        // Never the colour the pet is in, so no round plays itself.
-        plate_ = pickSkin(worn_);
-        // An endless run settles at the floor, where high scores are played.
-        const uint32_t shed = windowStep_ * static_cast<uint32_t>(round_);
-        window_ = window0_ > shed + kChromaWindowFloorMs ? window0_ - shed
-                                                         : kChromaWindowFloorMs;
-    }
+    void beginRound();
 
     // Drawn and not cycled, so a run has no rhythm to learn.
-    uint8_t pickSkin(int avoid) {
-        lcgAdvance(rng_);
-        int pick = static_cast<int>((rng_ >> 16) % (kChromaSkins - 1));
-        if (pick >= avoid) ++pick;
-        return static_cast<uint8_t>(pick);
-    }
+    uint8_t pickSkin(int avoid);
 
     uint32_t rng_ = 1;
     RunClock clock_;

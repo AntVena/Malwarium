@@ -72,15 +72,20 @@ void test_isolation_double_turn_is_one_quarter() {
     CHECK(flat.dir() == 0);                         // cancelled out: still heading right
 }
 
-// The buffer wall is lethal, and the run banks whatever it had already eaten.
+// Every buffer wall is lethal, and the worm stops in the last cell before it.
 void test_isolation_wall_ends_the_run() {
-    Isolation iso;
-    iso.reset(7u, 30);
-    iso.turnLeft();                                 // face up, five rows below the wall
-    for (int i = 0; i < kIsolationRows; ++i) iso.step();
-    CHECK(!iso.running());
-    CHECK(iso.state() == Isolation::State::Crashed);
-    CHECK(!iso.clean());
+    for (int dir = 0; dir < 4; ++dir) {
+        Isolation iso;
+        iso.reset(7u, 0);
+        CHECK(isoFace(iso, dir));
+        const int row0 = iso.head() / kIsolationCols, col0 = iso.head() % kIsolationCols;
+        for (int i = 0; i < kIsolationCells && iso.running(); ++i) iso.step();
+        CHECK(iso.state() == Isolation::State::Crashed && !iso.clean());
+        const int col = iso.head() % kIsolationCols, row = iso.head() / kIsolationCols;
+        const int lastCol = dir == 0 ? kIsolationCols - 1 : dir == 2 ? 0 : col0;
+        const int lastRow = dir == 1 ? kIsolationRows - 1 : dir == 3 ? 0 : row0;
+        CHECK(col == lastCol && row == lastRow);   // in its own lane, never wrapped into another
+    }
 }
 
 // The successor of `cell` on a Hamiltonian cycle over the whole buffer: row 0 is the
@@ -177,6 +182,35 @@ void test_isolation_cycle_run_finishes_clean() {
     // A third of the buffer, which is the difficulty the economy in tunables.h claims:
     // a clean protocol is an arcade run, not a formality.
     CHECK(iso.length() > kIsolationCells / 3);
+}
+
+// ENDLESS: a worm that fills the buffer has nothing left to eat, which is clean. On the way no byte
+// lands under it.
+void test_isolation_filling_the_buffer_is_clean() {
+    Isolation iso;
+    iso.reset(5u, 0);
+    for (int guard = 0; guard < 20000 && iso.running(); ++guard) {
+        CHECK(!iso.bodyAt(iso.dot()));
+        const int turn = isoCycleTurn(iso.head(), iso.dir());
+        if (turn < 0) iso.turnLeft();
+        else if (turn > 0) iso.turnRight();
+        iso.step();
+    }
+    CHECK(iso.clean() && iso.length() == kIsolationCells);
+    // Growth still owed when the last cell goes is never walked out.
+    CHECK(iso.dots() * kIsolationGrowth >= kIsolationCells - kIsolationStartLength);
+}
+
+// The next run starts from nothing: no turn left banked, and the worm where it is drawn.
+void test_isolation_reset_forgets_the_last_run() {
+    Isolation iso;
+    iso.reset(7u, 1);
+    CHECK(iso.goal() == 1 && !iso.endless());
+    iso.turnLeft();
+    iso.reset(7u, 0);
+    for (int i = 0; i < iso.length(); ++i) CHECK(iso.bodyAt(iso.segment(i)));
+    iso.step();
+    CHECK(iso.dir() == 0);
 }
 
 // --- The line gate (SECOND_INSTANCE) ---------------------------------------

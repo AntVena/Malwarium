@@ -87,10 +87,14 @@ void test_fragger_landing_fragment_ends_the_run() {
     f.step();
     CHECK(!f.running());
     CHECK(f.crashLane() == kFraggerMaxLanes - 1);
+    CHECK(f.cell(kFraggerRows - 1, f.crashLane()) == Fragger::Cell::Fragment);   // left to be seen
     // A crashed run is frozen: nothing moves, and nothing more can be scored.
     f.place(kFraggerRows - 1, f.lane(), Fragger::Cell::Fragment);
     CHECK(f.fire() == Fragger::Shot::Nothing);
     CHECK(f.hits() == 0);
+    f.place(kFraggerRows - 1, 2, Fragger::Cell::File);
+    f.step();
+    CHECK(f.written() == 1 && f.cell(kFraggerRows - 1, 2) == Fragger::Cell::File);
 }
 
 // The head stops at the walls rather than wrapping.

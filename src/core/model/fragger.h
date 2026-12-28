@@ -14,7 +14,6 @@
 #include <cstdint>
 
 #include "core/model/run_clock.h"
-#include "core/model/lcg.h"
 
 namespace mal {
 
@@ -43,39 +42,9 @@ class Fragger {
 
     Fragger() { reset(1, kFraggerMinLanes); }
 
-    void reset(uint32_t seed, int lanes) {
-        lanes_ = lanes < kFraggerMinLanes ? kFraggerMinLanes
-               : lanes > kFraggerMaxLanes ? kFraggerMaxLanes : lanes;
-        for (int r = 0; r < kFraggerRows; ++r)
-            for (int l = 0; l < kFraggerMaxLanes; ++l) cells_[r][l] = Cell::Empty;
-        rng_ = seed ? seed : 1;
-        lane_ = lanes_ / 2;
-        hits_ = 0;
-        written_ = 0;
-        caught_ = 0;
-        crashLane_ = -1;
-        state_ = State::Running;
-    }
+    void reset(uint32_t seed, int lanes);
 
-    void step() {
-        if (state_ != State::Running) return;
-        for (int l = 0; l < lanes_; ++l) {
-            const Cell landing = cells_[kFraggerRows - 1][l];
-            if (landing == Cell::File) {
-                ++written_;
-                if (l == lane_) ++caught_;
-            }
-            else if (landing == Cell::Fragment && crashLane_ < 0) crashLane_ = l;
-        }
-        if (crashLane_ >= 0) {
-            state_ = State::Crashed;
-            return;
-        }
-        for (int r = kFraggerRows - 1; r > 0; --r)
-            for (int l = 0; l < lanes_; ++l) cells_[r][l] = cells_[r - 1][l];
-        for (int l = 0; l < lanes_; ++l) cells_[0][l] = Cell::Empty;
-        spawn();
-    }
+    void step();
 
     // The walls stop the head: a wrap would make the far lane the nearest.
     void moveLeft() {
@@ -86,20 +55,7 @@ class Fragger {
     }
 
     // Meets the LOWEST block in the head's lane. `row` is where the shot stopped, -1 for a miss.
-    Shot fire(int* row = nullptr) {
-        if (row) *row = -1;
-        if (state_ != State::Running) return Shot::Nothing;
-        for (int r = kFraggerRows - 1; r >= 0; --r) {
-            Cell& c = cells_[r][lane_];
-            if (c == Cell::Empty) continue;
-            if (row) *row = r;
-            if (c == Cell::File) return Shot::Blocked;
-            c = Cell::Empty;
-            ++hits_;
-            return Shot::Hit;
-        }
-        return Shot::Nothing;
-    }
+    Shot fire(int* row = nullptr);
 
     // For a test that needs a lane in a known state.
     void place(int row, int lane, Cell c) {
@@ -123,30 +79,17 @@ class Fragger {
     int score() const { return hits_ + caught_; }
     bool won() const { return score() >= kFraggerWinScore; }
     int crashLane() const { return crashLane_; } // where the run ended, -1 while running
-    Cell cell(int row, int lane) const {
-        if (row < 0 || row >= kFraggerRows || lane < 0 || lane >= lanes_)
-            return Cell::Empty;
-        return cells_[row][lane];
-    }
+    Cell cell(int row, int lane) const { return cells_[row][lane]; }
 
     RunClock& clock() { return clock_; }
     const RunClock& clock() const { return clock_; }
 
   private:
-    uint32_t next() {
-        lcgAdvance(rng_);
-        return rng_ >> 8;
-    }
+    uint32_t next();
 
     // One block a row at most, and never on top of one still in row 1. That gap keeps the file rule
     // fair: a fragment behind a file is at least two rows from the head when the file lands.
-    void spawn() {
-        if (static_cast<int>(next() % 100) >= kFraggerSpawnPct) return;
-        const int lane = static_cast<int>(next() % lanes_);
-        if (cells_[1][lane] != Cell::Empty) return;
-        cells_[0][lane] = static_cast<int>(next() % 100) < kFraggerFilePct ? Cell::File
-                                                                           : Cell::Fragment;
-    }
+    void spawn();
 
     Cell cells_[kFraggerRows][kFraggerMaxLanes];
     uint32_t rng_ = 1;

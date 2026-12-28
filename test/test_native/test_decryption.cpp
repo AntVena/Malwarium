@@ -95,6 +95,32 @@ void test_decryption_counts_exact_and_elsewhere() {
     CHECK(d.row(0).colour == 0);
 }
 
+// The HARD key, which may hold a colour twice. One of them guessed in place leaves the other
+// uncredited, and one guess is never credited for both.
+void test_decryption_counts_a_repeated_colour_once_a_guess() {
+    DiskDecryption d;
+    int twice = 0;
+    for (uint32_t seed = 1; seed < 200; ++seed) {
+        for (int s = 0; s < kDecryptionSlots; ++s) {
+            d.reset(seed, DecryptKey::MayRepeat);
+            const int a = d.codeAt((s + 1) % 3), b = d.codeAt((s + 2) % 3), own = d.codeAt(s);
+            if (a != b || own == a) continue;
+            ++twice;
+            int absent = 0;
+            while (absent == a || absent == own) ++absent;
+            int guess[kDecryptionSlots] = {absent, absent, absent};
+            guess[s] = a;                 // the repeated colour, in the one slot it is not
+            guessRow(d, guess);
+            CHECK(d.row(0).exact == 0 && d.row(0).colour == 1);
+            guess[s] = absent;
+            guess[(s + 1) % 3] = a;       // in one of the two it is
+            guessRow(d, guess);
+            CHECK(d.row(1).exact == 1 && d.row(1).colour == 0);
+        }
+    }
+    CHECK(twice > 0);
+}
+
 // A crack is worth the attempts it did NOT need, but the two opening PROBES are
 // floored out of that, so cracking on guess one, two or three all pay the ceiling and
 // only the rows past them cost anything. Five wrong attempts lock the board out, and a

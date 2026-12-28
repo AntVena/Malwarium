@@ -152,6 +152,9 @@ void test_stacker_one_wall_is_a_breach() {
     for (int i = 0; i < 4 * kStackerThreatBeats * kStackerRows && s.running(); ++i) s.step();
     CHECK(s.breached() && !s.won());
     CHECK(s.score() > 0 && s.score() < kStackerHeldFloor);  // built, and still under any hold
+    const int left = s.left();
+    s.step();
+    CHECK(s.left() == left);   // a finished board holds still
 }
 
 // A held line is scored on what holding it cost: the losses every board takes are free,
@@ -195,6 +198,14 @@ void test_stacker_ground_calls_follow_the_setting() {
         CHECK(s.threatCount() == kStackerDealtThreats + calls);
         CHECK(s.freeLosses() == kStackerDealtThreats * (1 + calls));
     }
+    // Drawn one by one: a lock that calls several can call them over different columns.
+    bool spread = false;
+    for (uint32_t seed = 0; seed < 20; ++seed) {
+        Stacker s(seed, 3);
+        CHECK(stackerDropAt(s, 0));
+        spread |= s.threatCol(kStackerDealtThreats) != s.threatCol(kStackerDealtThreats + 1);
+    }
+    CHECK(spread);
     // The dial is what picks it: a HARD cabinet calls the most.
     Game g{StartMode::Hatched};
     enterArcadeCabinet(g, arcadeGameIndexById("stacker"), ArcadeDifficulty::Hard);
@@ -233,6 +244,9 @@ void test_stacker_fast_run_reaches_every_column() {
         CHECK(s.width() == (narrow ? 2 : kStackerStartWidth));
         const int span = kStackerCols - s.width();
         bool seen[kStackerCols] = {};
+        s.step();
+        CHECK(s.left() == kStackerFastStep);
+        seen[s.left()] = true;
         for (int i = 0; i < 4 * kStackerCols; ++i) {
             s.step();
             seen[s.left()] = true;
