@@ -90,8 +90,7 @@ FlockMood Game::guardianFlockMood() const {
         // FX_CAMO), so a mood keyed to it would flicker with the exchange instead of
         // describing the creature. This holds until the fight actually changes it.
         if (fight_.over())
-            return fight_.won() ? FlockMood::Scattering
-                                                             : FlockMood::Watching;
+            return fight_.won() ? FlockMood::Scattering : FlockMood::Watching;
         const int max = fight_.combat.enemy().maxHealth;
         const int pct = max > 0 ? fight_.combat.enemy().health * 100 / max : 100;
         if (pct <= kGuardianSwarmFailingPct) return FlockMood::Withdrawn;
@@ -144,22 +143,19 @@ void Game::settleShiboleet(ShiboleetReply reply) {
         // The cost of getting it wrong, which is the same cost as not trying: a guardian
         // does not distinguish between an insult and a silence. The fight that follows
         // carries the rest of it, and the verdict screen is where the two are joined up.
-        player_.pet.model.setHappiness(player_.pet.model.happiness() - kShiboleetLoseHappy);
-        player_.pet.model.setFragmentation(player_.pet.model.fragmentation() + kShiboleetLoseFrag);
+        movePetMood(-kShiboleetLoseHappy, kShiboleetLoseFrag);
         // Names WHICH silence this was. The guardian's own reaction is the same either
         // way (GuardianOutcome::Displeased): this line says what the pet did, which the
         // player can act on next time.
         std::snprintf(shib_.flavor, sizeof(shib_.flavor), "%s",
                       reply == ShiboleetReply::Wrong ? "YOU ANSWERED WRONG" : "YOU SAID NOTHING");
-        std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "-%d HAPPY  +%d FRAG",
-                      kShiboleetLoseHappy, kShiboleetLoseFrag);
         markSaveDirty();
         enterShiboleetVerdict();
         return;
     }
 
     shib_.reply = ShiboleetReply::Answered;
-    soothePet(kShiboleetWinHappy, kShiboleetWinFragCut);
+    movePetMood(kShiboleetWinHappy, -kShiboleetWinFragCut);
 
     // The sigil is the SEPARATE half, and the only part a shake buys. A pet that answered
     // correctly with an empty purse still keeps everything above: it only lacked a SHAKE
@@ -197,19 +193,19 @@ bool Game::buySigil() {
     ++player_.op.cant.shakesSpent;
     player_.op.cant.learnNextSigil();
     log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
-    markSaveDirty();
     return true;
 }
 
-int Game::soothePet(int happy, int fragCut) {
-    const int happyBefore = player_.pet.model.happiness();
-    const int fragBefore = player_.pet.model.fragmentation();
-    player_.pet.model.setHappiness(happyBefore + happy);
-    player_.pet.model.setFragmentation(fragBefore - fragCut);
-    const int cut = fragBefore - player_.pet.model.fragmentation();
-    std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "+%d HAPPY  -%d FRAG",
-                  player_.pet.model.happiness() - happyBefore, cut);
-    return cut;
+int Game::movePetMood(int happy, int frag) {
+    PetModel& pet = player_.pet.model;
+    const int happyBefore = pet.happiness();
+    const int fragBefore = pet.fragmentation();
+    pet.setHappiness(happyBefore + happy);
+    pet.setFragmentation(fragBefore + frag);
+    const int fragMoved = pet.fragmentation() - fragBefore;
+    std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "%+d HAPPY  %+d FRAG",
+                  pet.happiness() - happyBefore, fragMoved);
+    return fragMoved;
 }
 
 void Game::grantBoon() {
@@ -227,8 +223,8 @@ void Game::grantBoon() {
         std::snprintf(shib_.verdictLine, sizeof(shib_.verdictLine), "%d BATTLES AT YOUR SIDE",
                       kShiboleetEscortBattles);
     } else {
-        const int fragCut = soothePet(kShiboleetBoonHappy, kShiboleetBoonFragCut);
-        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "A QUIET WORD (-%d FRAG)", fragCut);
+        const int frag = movePetMood(kShiboleetBoonHappy, -kShiboleetBoonFragCut);
+        std::snprintf(shib_.flavor, sizeof(shib_.flavor), "A QUIET WORD (%+d FRAG)", frag);
     }
     markSaveDirty();
 }

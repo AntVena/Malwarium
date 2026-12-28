@@ -9,25 +9,11 @@
 #include "core/render/ascii.h"
 
 #include <algorithm>
-#include <cstring>
 
 namespace mal {
 
 bool Cryptogram::reset(const char* text, int extraReveals) {
-    len_ = 0;
-    rowCount_ = 0;
-    poolSize_ = 0;
-    poolCursor_ = 0;
-    cellCursor_ = 0;
-    toOpen_ = 0;
-    playerOpens_ = 0;
-    stage_ = Stage::PickLetter;
-    state_ = State::Running;
-    wrongLetter_ = '\0';
-    wrongCell_ = -1;
-    for (bool& b : letterOpen_) b = false;
-    std::memset(text_, 0, sizeof(text_));
-
+    *this = {};
     if (!text) { state_ = State::Failed; return false; }
     // The face folds case at the glyph lookup, but the RULES cannot: 'e' and 'E' have to
     // be one letter in the pool and one bit in letterOpen_, so the fold happens here.
@@ -61,7 +47,6 @@ bool Cryptogram::reset(const char* text, int extraReveals) {
             if (freq[c] == 0 || letterOpen_[c]) continue;
             if (best < 0 || freq[c] > freq[best]) best = c;
         }
-        if (best < 0) break;
         letterOpen_[best] = true;
     }
 
@@ -112,13 +97,9 @@ void Cryptogram::layout() {
 }
 
 int Cryptogram::openingReveals(int distinct, int extra) {
-    int n = kCryptogramMinReveal;
-    if (distinct - n > kCryptogramPoolMax) n = distinct - kCryptogramPoolMax;
-    n += extra > 0 ? extra : 0;
     // Always leave one letter to guess. Without this an easy board on a three-letter
     // quote would open itself and hand over the prize on entry.
-    if (n > distinct - 1) n = distinct - 1;
-    return n < 0 ? 0 : n;
+    return std::min(kCryptogramMinReveal + extra, distinct - 1);
 }
 
 void Cryptogram::rebuildPool() {
@@ -139,7 +120,6 @@ int Cryptogram::cellsLeft() const {
 }
 
 void Cryptogram::openLetter(char c) {
-    if (!isLetter(c) || letterOpen_[c - 'A']) return;
     letterOpen_[c - 'A'] = true;
     ++playerOpens_;
     rebuildPool();
@@ -154,7 +134,6 @@ void Cryptogram::step(int dir) {
         if (poolSize_ > 0) poolCursor_ = (poolCursor_ + poolSize_ + dir) % poolSize_;
         return;
     }
-    if (len_ <= 0) return;
     // Walk to the next CLOSED cell, wrapping. Bounded by len_ so a board with nothing
     // closed (which Solved would already have caught) cannot spin.
     for (int n = 1; n <= len_; ++n) {
@@ -167,12 +146,9 @@ void Cryptogram::cycle() { step(1); }
 void Cryptogram::cycleBack() { step(-1); }
 
 void Cryptogram::accept() {
-    if (!running() || poolSize_ == 0) return;
+    if (!running()) return;
     if (stage_ == Stage::PickLetter) {
         stage_ = Stage::PickCell;
-        // Land on a closed cell rather than wherever the last placement left it.
-        if (cellCursor_ < 0 || cellCursor_ >= len_ || isOpen(cellCursor_))
-            cellCursor_ = firstClosedCell();
         return;
     }
     const char want = at(cellCursor_);
@@ -191,7 +167,6 @@ void Cryptogram::accept() {
 }
 
 void Cryptogram::dropLetter() {
-    if (!running()) return;
     if (stage_ == Stage::PickCell) stage_ = Stage::PickLetter;
 }
 

@@ -197,12 +197,12 @@ void drawMeetingChrome(Framebuffer& fb, const GuardianView& g, const char* banne
 // The banner word per outcome. A WORD and not a colour, because the colour is the second
 // channel here and not the first: a grayscale shot still has to say whether the pet was
 // believed, and "IT IS SATISFIED" against "IT IS DISPLEASED" is what says it.
-const char* verdictBanner(ShiboleetVerdictKind kind) {
-    switch (kind) {
-        case ShiboleetVerdictKind::Pleased:    return "IT IS SATISFIED";
-        case ShiboleetVerdictKind::Displeased: return "IT IS DISPLEASED";
-        case ShiboleetVerdictKind::Refused:    return "IT REFUSES TO ASK";
-        case ShiboleetVerdictKind::Boon:       return "IT SPEAKS FREELY";
+const char* verdictBanner(GuardianOutcome outcome) {
+    switch (outcome) {
+        case GuardianOutcome::Pleased:    return "IT IS SATISFIED";
+        case GuardianOutcome::Displeased: return "IT IS DISPLEASED";
+        case GuardianOutcome::Affront:    return "IT REFUSES TO ASK";
+        case GuardianOutcome::Boon:       return "IT SPEAKS FREELY";
     }
     return "";
 }
@@ -244,17 +244,15 @@ void drawShiboleetHail(Framebuffer& fb, const GuardianView& g, const char* greet
 }
 
 void drawShiboleetVerdict(Framebuffer& fb, const GuardianView& g, const VerdictView& v) {
-    const bool bad = v.kind == ShiboleetVerdictKind::Displeased ||
-                     v.kind == ShiboleetVerdictKind::Refused;
     // WARN on a bad answer is honest rather than decorative: it IS an alarm now, and the
     // fight is one button away. The scatter says it in grayscale either way.
-    drawMeetingChrome(fb, g, verdictBanner(v.kind), palColor(bad ? Pal::WARN : Pal::ACCENT),
-                      v.speech);
+    const Rgb565 tone = palColor(v.fights ? Pal::WARN : Pal::ACCENT);
+    drawMeetingChrome(fb, g, verdictBanner(v.outcome), tone, v.speech);
 
     // Below the rule: what it cost or paid, then what that leaves the pet with. The
     // ledger is the numbers and the flavor is the sentence: kept apart because a player
     // who only reads one of the two should still come away with the outcome.
-    drawTextCentered(fb, kMeetNoteY, v.ledger, palColor(bad ? Pal::WARN : Pal::ACCENT));
+    drawTextCentered(fb, kMeetNoteY, v.ledger, tone);
     drawTextCentered(fb, kMeetNote2Y, v.flavor, palColor(Pal::INK));
 
     // The strip last, because a sigil bought by this answer is lit in it: the payout and
@@ -263,7 +261,7 @@ void drawShiboleetVerdict(Framebuffer& fb, const GuardianView& g, const VerdictV
 
     // Named for what the button actually does. A displeased guardian answers for itself,
     // and "B CONTINUE" over a boss would be a lie about where the press leads.
-    drawHintBand(fb, v.next == VerdictNext::Fight ? "B FACE IT" : "B CONTINUE");
+    drawHintBand(fb, v.fights ? "B FACE IT" : "B CONTINUE");
 }
 
 }  // namespace mal

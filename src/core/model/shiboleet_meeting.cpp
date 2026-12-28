@@ -1,5 +1,7 @@
 #include "core/model/shiboleet_meeting.h"
 
+#include <utility>
+
 #include "tunables.h"
 #include "core/model/lcg.h"
 
@@ -11,28 +13,6 @@ namespace {
 // everything after reads it.
 uint32_t cipherSeed(uint32_t rng, int area, int steps) {
     return rng ^ (static_cast<uint32_t>(area) << 24) ^ static_cast<uint32_t>(steps);
-}
-
-// The guardian's line pair for this meeting, bounds-safe. A row that authored fewer than
-// kGuardianLines leaves null cells, and a null `cant`/`seen` would be a blank line rather
-// than a crash, but the content gate rejects an under-filled row, so this is only a
-// defensive floor.
-const GuardianLine& guardianLine(const AreaDef& a, int i) {
-    static const GuardianLine kNone{"", ""};
-    if (i < 0 || i >= kGuardianLines) return kNone;
-    const GuardianLine& l = a.guardian.lines[i];
-    return (l.cant && l.seen) ? l : kNone;
-}
-
-// The same pair for how the meeting ENDED (GuardianOutcome, area_defs.h), and bounds-safe
-// for the same reason: the content gate rejects an under-filled row, so an empty cell here
-// draws a blank verdict rather than reading off the end of an area that shipped short.
-const GuardianLine& guardianOutcomeLine(const AreaDef& a, GuardianOutcome o) {
-    static const GuardianLine kNone{"", ""};
-    const int i = static_cast<int>(o);
-    if (i < 0 || i >= kGuardianOutcomes) return kNone;
-    const GuardianLine& l = a.guardian.outcomes[i];
-    return (l.cant && l.seen) ? l : kNone;
 }
 
 uint32_t step(uint32_t& rng) { return lcgAdvance(rng); }
@@ -66,23 +46,16 @@ void ShiboleetMeeting::begin(uint32_t& rng, SigilSet sigils, int sector, int ste
     line = static_cast<int>((step(rng) >> 16) % kGuardianLines);
 
     if (welcome == ShiboleetWelcome::Riddle) {
-        const int n = riddleCount();
-        if (n <= 0) {
-            // An empty pool has nothing to ask, so the meeting becomes a refusal,
-            // which needs no content beyond the guardian.
-            welcome = ShiboleetWelcome::Affront;
-        } else {
-            riddle = static_cast<int>((step(rng) >> 16) % static_cast<unsigned>(n));
+        riddle = static_cast<int>((step(rng) >> 16) % static_cast<unsigned>(riddleCount()));
 
-            // Shuffle which authored reply sits on which shown row. The pool always
-            // authors the true reply first (content_riddles.h), so without this the
-            // answer would be row 0 every time, and with it, authoring position carries
-            // no information at all.
-            for (int i = 0; i < kRiddleReplies; ++i) order[i] = static_cast<uint8_t>(i);
-            for (int i = kRiddleReplies - 1; i > 0; --i) {
-                const int j = static_cast<int>((step(rng) >> 16) % static_cast<unsigned>(i + 1));
-                const uint8_t t = order[i]; order[i] = order[j]; order[j] = t;
-            }
+        // Shuffle which authored reply sits on which shown row. The pool always
+        // authors the true reply first (content_riddles.h), so without this the
+        // answer would be row 0 every time, and with it, authoring position carries
+        // no information at all.
+        for (int i = 0; i < kRiddleReplies; ++i) order[i] = static_cast<uint8_t>(i);
+        for (int i = kRiddleReplies - 1; i > 0; --i) {
+            const int j = static_cast<int>((step(rng) >> 16) % static_cast<unsigned>(i + 1));
+            std::swap(order[i], order[j]);
         }
     }
 
@@ -121,43 +94,32 @@ int ShiboleetMeeting::trueRow() const {
 const char* ShiboleetMeeting::guardianName() const { return mal::area(area).guardian.name; }
 
 void ShiboleetMeeting::greeting(char* out, int cap) const {
-    if (!out || cap <= 0) return;
-    out[0] = '\0';
     // The SAME cipher the riddle is drawn in, deliberately: a letter the pet cannot read
     // has to be unreadable everywhere on the screen, or the greeting would quietly leak
     // the mapping the riddle is asking it to work without.
-    cipher.applyTo(guardianLine(mal::area(area), line).cant, out, cap);
+    cipher.applyTo(mal::area(area).guardian.lines[line].cant, out, cap);
 }
 
 const char* ShiboleetMeeting::demeanour() const {
-    return guardianLine(mal::area(area), line).seen;
+    return mal::area(area).guardian.lines[line].seen;
 }
 
 void ShiboleetMeeting::riddleText(char* out, int cap) const {
-    if (!out || cap <= 0) return;
-    out[0] = '\0';
-    if (riddle < 0 || riddle >= riddleCount()) return;
     cipher.applyTo(riddles()[riddle].text, out, cap);
 }
 
 void ShiboleetMeeting::replyText(int row, char* out, int cap) const {
-    if (!out || cap <= 0) return;
-    out[0] = '\0';
-    if (row < 0 || row >= kRiddleReplies) return;
-    if (riddle < 0 || riddle >= riddleCount()) return;
     cipher.applyTo(riddles()[riddle].replies[order[row]], out, cap);
 }
 
 void ShiboleetMeeting::outcomeSpeech(char* out, int cap) const {
-    if (!out || cap <= 0) return;
-    out[0] = '\0';
     // The SAME cipher as the greeting and the riddle. The verdict stays in the Cant, so
     // it is exactly as legible as the question was.
-    cipher.applyTo(guardianOutcomeLine(mal::area(area), outcome()).cant, out, cap);
+    cipher.applyTo(mal::area(area).guardian.outcomes[static_cast<int>(outcome())].cant, out, cap);
 }
 
 const char* ShiboleetMeeting::outcomeSeen() const {
-    return guardianOutcomeLine(mal::area(area), outcome()).seen;
+    return mal::area(area).guardian.outcomes[static_cast<int>(outcome())].seen;
 }
 
 }  // namespace mal

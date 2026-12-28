@@ -92,7 +92,7 @@ void drawSwarm(Framebuffer& fb, const SwarmView& v, const Rect& cell, SwarmInk i
     // a swarm that has collapsed to a point would otherwise divide by nothing and draw
     // every mark as fringe, which is the opposite of what it is doing.
     const int bodyR = (v.spread > 1 ? v.spread : 1) * 2;
-    const int n = v.n < kSwarmMarksMax ? v.n : kSwarmMarksMax;
+    const int n = v.n;
     // How far out of the body a mark is, 0 at the centre and bodyR at the edge.
     const auto outOf = [&v](const SwarmMark& m) { return chebyshev(m.x - v.cx, m.y - v.cy); };
     const auto inside = [&](const SwarmMark& m) { return outOf(m) * 2 < bodyR; };

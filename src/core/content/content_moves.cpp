@@ -159,7 +159,8 @@ const MoveDef kMoves[] = {
      "{pierce}% armor.",
      Stage::Script, nullptr, 0, 0, 0, 0, /*armorPiercePct=*/30},
     // The Deepweb Dive's strays (kStrayIds), any of which any nameless thing down there may
-    // carry, so the words describe the move and never a body. Leaves out the plain armour strip the dive's wild attack already carries (exit_node).
+    // carry, so the words describe the move and never a body. Leaves out the plain armour
+    // strip the dive's wild attack already carries (exit_node).
     // Dangling Hook chains into use_after_free (content_chain_steps.cpp).
     {"out_of_bounds", "Out Of Bounds", MoveDef::Kind::Attack, 6, 1,
      "Lands one past the end - bleeds {dot} a turn for {dotTurns} turns and "
@@ -900,7 +901,7 @@ const MoveDef kMoves[] = {
     // The ATTACK carries its zone's family rider (the Bayou pierces, the Moors just swings,
     // the crossing freezes) and the DEFEND is a plain brace, because a brace IS its power:
     // every rider fires on the Attack branch only (Combat::applyEffect), and the defensive
-    // tracks (shieldPool, trapArm, replica*) each belong to a LINE. So the six braces are
+    // tracks (shieldPool, trapArm, replica*) each belong to a LINE. So the braces are
     // a ladder of one number, deepest zone highest.
     //
     // Same field discipline as the boss pool: stack*/shieldPool/trap*/replica* and
@@ -963,7 +964,7 @@ const MoveDef kMoves[] = {
              "waits {refund}% less.",
              Stage::Script, /*speedRefundPct=*/35),
 
-    // --- DeepWeb Dive: the deepest pair there is ------------------------------------
+    // --- DeepWeb Dive: everything you send, somebody else handles -------------------
     {"exit_node", "Exit Node", MoveDef::Kind::Attack, 10, 1,
      "Everything you sent, read on the way out - strips {stealDef}% of the target's armor.",
      Stage::Daemon, nullptr, 0, 0, 0, 0, 0, 0, 0, 0, /*stealPower=*/0,
@@ -972,6 +973,16 @@ const MoveDef kMoves[] = {
              "One more hop, one more layer - braces {power}; your next move "
              "waits {refund}% less.",
              Stage::Daemon, /*speedRefundPct=*/30),
+
+    // --- DarkWeb Crawl: nobody down here has a name, and it would like yours --------
+    // The bleed is sized so a crawl runs as deep as it does against the Dive's pair.
+    {"doxxed", "Doxxed", MoveDef::Kind::Attack, 10, 1,
+     "Your name, posted where everyone can use it - {dot} damage/turn for {dotTurns} turns.",
+     Stage::Daemon, nullptr, 0, 0, 0, 0, 0, 0, /*dotDamage=*/5, /*dotTurns=*/5},
+    braceRow("burner_account", "Burner Account", 52,
+             "Used once and thrown away - braces {power}; your next move "
+             "waits {refund}% less.",
+             Stage::Daemon, /*speedRefundPct=*/28),
 };
 const int kMovesCount = sizeof(kMoves) / sizeof(kMoves[0]);
 

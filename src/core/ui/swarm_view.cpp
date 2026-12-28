@@ -4,7 +4,8 @@ namespace mal {
 
 SwarmView swarmViewOf(const Flock& f) {
     SwarmView v;
-    v.n = f.count() < kSwarmMarksMax ? f.count() : kSwarmMarksMax;
+    static_assert(kFlockMax <= kSwarmMarksMax, "every mark of a flock has a place in the view");
+    v.n = f.count();
     for (int i = 0; i < v.n; ++i) {
         v.marks[i].x = static_cast<int16_t>(f.x(i));
         v.marks[i].y = static_cast<int16_t>(f.y(i));

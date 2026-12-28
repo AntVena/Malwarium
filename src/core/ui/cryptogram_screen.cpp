@@ -39,7 +39,7 @@ constexpr int kPrizeY = 130;
 constexpr int kPrizeY2 = 142;
 
 // Two rows of 13 tiles across the same margin, which holds the whole alphabet
-// (kCryptogramPoolMax). A tile is 14 wide on a 16 pitch, so the 2px gutter is what
+// A tile is 14 wide on a 16 pitch, so the 2px gutter is what
 // separates one letter's box from the next.
 constexpr int kPoolCols = 13;
 constexpr int kPoolX = kMargin;
@@ -98,10 +98,7 @@ void drawGrid(Framebuffer& fb, const Cryptogram& c) {
 // rule it sits on and a grayscale screenshot has to tell them apart.
 void drawCellCursor(Framebuffer& fb, const Cryptogram& c, int beat) {
     const int i = c.cellCursor();
-    if (i < 0 || i >= c.length()) return;
-    const uint8_t col = c.col(i);
-    if (col == kCryptogramHiddenCol) return;
-    const int x = cellX(col), y = cellY(c.row(i));
+    const int x = cellX(c.col(i)), y = cellY(c.row(i));
     fb.fillRect(x + 1, y + kRuleDY, kRuleW, 2, palColor(Pal::ACCENT));
     if (beat & 1) fb.fillRect(x + 3, y + kRuleDY + 3, 2, 2, palColor(Pal::ACCENT));
 }
@@ -114,7 +111,7 @@ void drawCellCursor(Framebuffer& fb, const Cryptogram& c, int beat) {
 // channel, so which of the two picks is live survives the grayscale gate.
 void drawPool(Framebuffer& fb, const Cryptogram& c) {
     const bool inHand = c.stage() == Cryptogram::Stage::PickCell;
-    for (int i = 0; i < c.poolSize() && i < kCryptogramPoolMax; ++i) {
+    for (int i = 0; i < c.poolSize(); ++i) {
         const int x = kPoolX + (i % kPoolCols) * kTilePitchX;
         const int y = kPoolY + (i / kPoolCols) * kTilePitchY;
         const bool focused = c.running() && i == c.poolCursor();

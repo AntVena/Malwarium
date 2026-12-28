@@ -182,7 +182,7 @@ const EndlessZoneDef kDeepWebDive = {
     arrLen(kWords),
     kStrayIds,
     arrLen(kStrayIds),
-    // Exit Node strips armor and Onion Layer is the deepest brace anywhere: the zone's answer
+    // Exit Node strips armor and Onion Layer outweighs any brace on the ladder: the zone's answer
     // to "what is down here that is not up there", handed out by the most ordinary thing in it.
     // With the drawn kit they make three or four moves, what a grown pet's own slots hold.
     "exit_node",

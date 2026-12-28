@@ -23,7 +23,6 @@ struct ShiboleetMeeting;
 class ShiboleetHost : public virtual ScreenHost {
 public:
     virtual const ShiboleetMeeting& shiboleetMeeting() const = 0;
-    // The pet's standing in the Cant, which the hail shows beside the guardian.
     virtual int eventHoldBeat() const = 0;   // how far the page's hands-off hold has run
 
     // Each page moves on by itself after a hold; a press starts that hold again so a

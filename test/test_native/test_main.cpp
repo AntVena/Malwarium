@@ -501,6 +501,7 @@ int g_failures = 0;
     RUN(test_area_boss_gauntlet_composition)      \
     RUN(test_sub_boss_rounds_and_escorts)         \
     RUN(test_every_generic_move_is_carried)       \
+    RUN(test_every_place_has_its_own_wild_pair)   \
     RUN(test_boss_threat_moves_area_adjacent)     \
     RUN(test_boss_teaches_its_own_apex_move)      \
     RUN(test_expl_move_leads_count_what_a_zone_can_teach) \
@@ -547,6 +548,7 @@ int g_failures = 0;
     RUN(test_shiboleet_win_pays_without_a_shake_but_buys_no_sigil) \
     RUN(test_shiboleet_win_spends_one_shake_for_one_sigil) \
     RUN(test_shiboleet_wrong_and_silent_both_cost_and_fight) \
+    RUN(test_shiboleet_verdict_says_what_the_gauges_did) \
     RUN(test_shiboleet_stepping_the_cursor_restarts_the_clock) \
     RUN(test_a_complete_cant_earns_boons)         \
     RUN(test_guardian_outclasses_the_rung_it_is_met_on) \

@@ -44,11 +44,6 @@ constexpr int kCryptogramRows = 5;
 // that fits the grid can still be that many characters longer than the grid is wide.)
 constexpr int kCryptogramMaxChars = kCryptogramRows * kCryptogramCols + kCryptogramRows;
 
-// Pool tiles, as two rows of 13 across the same margin. The whole alphabet fits, so the
-// pool never actually forces an extra opening reveal today: openingReveals() keeps the
-// clamp anyway, because a narrower pool is a layout change and not a rules change.
-constexpr int kCryptogramPoolMax = 26;
-
 // Never fewer than this many letters open at the start, whatever the quote.
 constexpr int kCryptogramMinReveal = 3;
 
@@ -105,8 +100,6 @@ class Cryptogram {
         PickLetter,   // A/C walk the pool, B takes the focused letter
         PickCell,     // A/C walk the closed cells, B places, A+C hands the letter back
     };
-
-    Cryptogram() { reset("", 0); }
 
     // Load `text` and open the starting letters. `extraReveals` is the difficulty
     // ratchet's gift on top of the baseline (0 hard / 1 medium / 3 easy).
@@ -193,8 +186,8 @@ class Cryptogram {
     void rebuildPool();
     int firstClosedCell() const;   // where the cell cursor parks; 0 if nothing is closed
     void step(int dir);            // one move of the live cursor; dir is +1 or -1
-    // How many letters open before the first press: kCryptogramMinReveal, raised if the
-    // pool would otherwise overflow, plus the difficulty's `extra`, and always at least
+    // How many letters open before the first press: kCryptogramMinReveal, plus the
+    // difficulty's `extra`, and always at least
     // one letter short of the whole alphabet the quote uses, because a board that opens
     // itself is not a board.
     static int openingReveals(int distinct, int extra);

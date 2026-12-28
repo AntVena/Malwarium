@@ -8057,6 +8057,30 @@ window.PEDIA_DATA = {
       "stats": "DEF 48 / TEMPO 30%",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
+    },
+    {
+      "id": "doxxed",
+      "name": "Doxxed",
+      "kind": "ATK",
+      "power": 10,
+      "turns": 1,
+      "minStage": "Daemon",
+      "desc": "Your name, posted where everyone can use it - 5 damage/turn for 5 turns.",
+      "stats": "ATK 10 / DOT 5x5",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_DOT.png"
+    },
+    {
+      "id": "burner_account",
+      "name": "Burner Account",
+      "kind": "DEF",
+      "power": 52,
+      "turns": 1,
+      "minStage": "Daemon",
+      "desc": "Used once and thrown away - braces 52; your next move waits 28% less.",
+      "stats": "DEF 52 / TEMPO 28%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
     }
   ],
   "moveGroups": {

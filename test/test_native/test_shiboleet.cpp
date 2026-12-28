@@ -295,6 +295,31 @@ void test_shiboleet_wrong_and_silent_both_cost_and_fight() {
     }
 }
 
+// The verdict's numbers are what the pet's gauges did, at either end of them: a sad pet is
+// not told it lost Happiness it never had.
+void test_shiboleet_verdict_says_what_the_gauges_did() {
+    Game sad{StartMode::Hatched};
+    enterWalk(sad);
+    CHECK(reachRiddle(sad));
+    sad.model().setHappiness(1);
+    sad.model().setFragmentation(20);
+    sad.onButton(press(Button::C));
+    CHECK(sad.nav() == Game::Nav::ShiboleetVerdict && sad.model().happiness() == 0);
+    CHECK(says(sad, "IT IS DISPLEASED", Pal::WARN) && shows(sad, "YOU SAID NOTHING"));
+    CHECK(says(sad, fmt("-1 HAPPY  +%d FRAG", kShiboleetLoseFrag).c_str(), Pal::WARN));
+    CHECK(hints(sad, "B FACE IT", Pal::INK));
+
+    Game full{StartMode::Hatched};
+    enterWalk(full);
+    CHECK(reachRiddle(full));
+    full.model().setHappiness(99);
+    full.model().setFragmentation(1);
+    focusTrueReply(full);
+    full.onButton(press(Button::B));
+    CHECK(says(full, "+1 HAPPY  -1 FRAG", Pal::ACCENT) && shows(full, "IT IS SATISFIED"));
+    CHECK(hints(full, "B CONTINUE", Pal::INK));
+}
+
 // Pressing A while reading restarts the answer clock, so a player who is genuinely
 // working through a half-legible riddle is never timed out mid-sentence.
 void test_shiboleet_stepping_the_cursor_restarts_the_clock() {

@@ -70,9 +70,7 @@ static_assert(static_cast<int>(FlockMood::Scattering) + 1 ==
               "one MoodRow per FlockMood");
 
 const Flock::MoodRow& moodRow(FlockMood m) {
-    const int i = static_cast<int>(m);
-    return kMoods[(i < 0 || i >= static_cast<int>(sizeof(kMoods) / sizeof(kMoods[0])))
-                      ? 0 : i];
+    return kMoods[static_cast<int>(m)];
 }
 
 // How far a mark can SENSE, in 1/16 px. Fixed rather than per-mood, unlike the separation
@@ -101,10 +99,9 @@ void capTo(int& x, int& y, int limit) {
 
 // Integer sine via a triangle wave, which is enough for a drift.
 int triangle(int t, int period) {
-    const int p = period > 0 ? period : 1;
-    const int u = ((t % p) + p) % p;                 // 0..p-1
-    const int half = p / 2;
-    return (u < half ? u : p - u) * 512 / (half ? half : 1) - 256;   // -256..256
+    const int u = t % period;
+    const int half = period / 2;
+    return (u < half ? u : period - u) * 512 / half - 256;   // -256..256
 }
 
 }  // namespace

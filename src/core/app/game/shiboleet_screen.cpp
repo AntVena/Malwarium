@@ -75,24 +75,14 @@ void ShiboleetScreen::drawRiddle(Framebuffer& fb, const ShiboleetHost& host) con
 
 void ShiboleetScreen::drawVerdict(Framebuffer& fb, const ShiboleetHost& host) const {
     const ShiboleetMeeting& m = host.shiboleetMeeting();
-    // The content layer's outcome mapped onto the screen's own four. The two enums
-    // stay separate: an area row is authored against GuardianOutcome, and the renderer
-    // needs only the banner word and whether it is bad news.
-    ShiboleetVerdictKind kind = ShiboleetVerdictKind::Pleased;
-    switch (m.outcome()) {
-        case GuardianOutcome::Pleased:    kind = ShiboleetVerdictKind::Pleased; break;
-        case GuardianOutcome::Displeased: kind = ShiboleetVerdictKind::Displeased; break;
-        case GuardianOutcome::Affront:    kind = ShiboleetVerdictKind::Refused; break;
-        case GuardianOutcome::Boon:       kind = ShiboleetVerdictKind::Boon; break;
-    }
     char speech[kRiddleBodyCols * 2 + 8];
     m.outcomeSpeech(speech, sizeof(speech));
     VerdictView v;
-    v.kind = kind;
+    v.outcome = m.outcome();
+    v.fights = m.verdictFights();
     v.speech = speech;
     v.ledger = m.verdictLine;
     v.flavor = m.flavor;
-    v.next = m.verdictFights() ? VerdictNext::Fight : VerdictNext::Continue;
     // The verdict shows what the guardian made of the answer, not its standing demeanour.
     const SwarmView swarm = swarmViewOf(m.flock);
     GuardianView g;

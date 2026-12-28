@@ -1237,6 +1237,22 @@ void test_every_generic_move_is_carried() {
     }
 }
 
+// A place's wild pair is its own: no other place hands out either half, so where a move was
+// learned says where the pet has been.
+void test_every_place_has_its_own_wild_pair() {
+    std::vector<const char*> pairs;
+    for (int a = 0; a < kAreaCount; ++a) {
+        pairs.push_back(area(a).wildAttackMoveId);
+        pairs.push_back(area(a).wildDefendMoveId);
+    }
+    for (const EndlessZoneDef* z : kEndlessZones) {
+        pairs.push_back(z->wildAttackMoveId);
+        pairs.push_back(z->wildDefendMoveId);
+    }
+    for (size_t i = 0; i < pairs.size(); ++i)
+        for (size_t j = 0; j < i; ++j) CHECK(std::strcmp(pairs[i], pairs[j]) != 0);
+}
+
 // A THREAT rider is declared on the area's OWN row (AreaDef::apexThreatMoveId) and
 // reaches a player on exactly one enemy: that area's SIGNATURE sub-boss (sub 4), where it
 // is telegraphed and matched by the counter-mod that area's loot table pays out. Walked
@@ -1331,8 +1347,11 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
             CHECK(within(subAreaMovePool(a, sub), areaMovePool(a)));
     }
     CHECK(static_cast<int>(endlessMovePool(kDeepWebZone).size()) <= 99);
-    // The crawl fights the deep pool: past its own wilds' signatures, nothing in it is new.
+    // The crawl fights the deep pool: past its own pair and its wilds' signatures, nothing in
+    // it is new.
     std::vector<const char*> shared = endlessMovePool(kDeepWebZone);
+    shared.push_back(kDarkWebCrawl.wildAttackMoveId);
+    shared.push_back(kDarkWebCrawl.wildDefendMoveId);
     for (const EndlessZoneDef* z : kEndlessZones)
         for (uint32_t roll = 0; roll < 4096; ++roll) {
             const char* sig = endlessWild(*z, kDeepWebBossMoveDepth, roll).signatureMoveId;

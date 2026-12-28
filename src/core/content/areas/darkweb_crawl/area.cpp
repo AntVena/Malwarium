@@ -104,8 +104,10 @@ const EndlessZoneDef kDarkWebCrawl = {
     arrLen(kWords),
     kStrayIds,
     arrLen(kStrayIds),
-    "exit_node",
-    "onion_layer",
+    // Doxxed bleeds a name out over the turns the player cannot read, and Burner Account is
+    // the thickest brace a wild teaches: what the end of the map has to hand out.
+    "doxxed",
+    "burner_account",
     /*wildDefendDepth=*/0,
     {kDarkWebEnemyLevelOffset, kDarkWebDepthLevelPerLog2, /*foothold=*/0, kDarkWebBudgetPct,
      kDarkWebDepthPointsPerN, /*kitDepth=*/kDeepWebBossMoveDepth},

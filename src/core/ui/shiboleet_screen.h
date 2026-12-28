@@ -26,6 +26,7 @@
 
 #include <cstdint>
 
+#include "core/content/areas/area_defs.h"   // GuardianOutcome
 #include "core/content/content_riddles.h"   // kRiddleReplies: the row count is content's
 #include "core/render/swarm.h"              // SwarmView: the guardian's body is a flock
 
@@ -98,30 +99,22 @@ void drawShiboleet(Framebuffer& fb, const GuardianView& g, const RiddleView& r);
 void drawShiboleetHail(Framebuffer& fb, const GuardianView& g, const char* greeting,
                        int shakes);
 
-// How a meeting came out, as the verdict screen announces it. The engine folds the
-// fluency band and the reply onto this (ShiboleetMeeting::outcome); the screen needs only
-// the WORD to put at the top and whether it is good news, so it keeps its own four rather
-// than reaching into the content layer's area rows for them.
-enum class ShiboleetVerdictKind { Pleased, Displeased, Refused, Boon };
-
-// Where B leads from the verdict. A displeased guardian answers for itself, and a player
-// is never told "B CONTINUE" and handed a boss.
-enum class VerdictNext : uint8_t { Continue, Fight };
-
 // The VERDICT: what the guardian made of it. The guardian's body stays on screen, now
 // flying under the mood the answer put it in, which is what turns "it was displeased"
 // from a line of text into something the player watched happen. The strip is drawn once
 // more, which is where a sigil just earned lights its own cell.
 struct VerdictView {
     // Picks the banner word (the dual-coding channel: a distinct WORD per outcome, so a
-    // grayscale shot still separates being believed from being refused) and its colour.
-    ShiboleetVerdictKind kind = ShiboleetVerdictKind::Pleased;
+    // grayscale shot still separates being believed from being refused).
+    GuardianOutcome outcome = GuardianOutcome::Pleased;
+    // The guardian answers for itself: the colour warns and B is named for the fight, since
+    // a player is never told "B CONTINUE" and handed a boss.
+    bool fights = false;
     const char* speech = "";         // what it SAYS, enciphered like every screen here
     // The engine's plain stat line ("+6 HAPPY  -4 FRAG") and the consequence in words
     // ("LEARNED A SIGIL - 3/26", "YOU ANSWERED WRONG"); either may be empty.
     const char* ledger = "";
     const char* flavor = "";
-    VerdictNext next = VerdictNext::Continue;
 };
 void drawShiboleetVerdict(Framebuffer& fb, const GuardianView& g, const VerdictView& v);
 

@@ -1954,10 +1954,10 @@ private:
     void finishShiboleet() override;
     int eventHoldBeat() const override { return walk_.eventBeat; }
     void grantBoon();
-    // Raises Happiness and cuts Fragmentation, and writes shib_.verdictLine from what
-    // actually moved, so a pet already full or already clean is never told it gained more
-    // than it had room for. Returns the Fragmentation cut.
-    int soothePet(int happy, int fragCut);
+    // Moves Happiness and Fragmentation by what a meeting did to the pet, and writes
+    // shib_.verdictLine from what actually moved, so a pet at either end of a gauge is
+    // never told it gained or lost more than it had room for. Returns the Fragmentation move.
+    int movePetMood(int happy, int frag);
     void startGuardianCombat();
     // Pay one unspent SHAKE for the next sigil of the Cant. Returns whether it bought
     // one: false when the purse is empty (the riddle's other rewards are paid anyway,
