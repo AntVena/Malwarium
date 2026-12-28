@@ -256,7 +256,7 @@ void test_a_boss_pays_its_mod_once() {
     CHECK(modsHeld(g) == before + 1);
 }
 
-// The endless zones drop a mod now and then. No other wild win does.
+// The endless zones drop a mod and their own gear now and then. No other wild win does.
 void test_only_an_endless_zone_drops_mods_in_the_wild() {
     constexpr int kWins = 200;
     for (const bool dive : {true, false}) {
@@ -264,6 +264,13 @@ void test_only_an_endless_zone_drops_mods_in_the_wild() {
         for (bool& s : g.liveOperator().world.sectorCleared) s = true;
         if (dive) g.startEndlessZone(kDeepWebZone);
         else g.startExplore(0, 0);
+        const auto gearHeld = [&] {
+            int n = 0;
+            for (int i = 0; i < kDeepWebDive.gearLootCount; ++i)
+                n += g.inventory().count(kDeepWebDive.gearLoot[i].id);
+            return n;
+        };
+        const int gearBefore = gearHeld();
         int mods = 0;
         for (int i = 1; i <= kWins; ++i) {
             g.liveOperator().modPool = {};               // always room for one more
@@ -274,6 +281,7 @@ void test_only_an_endless_zone_drops_mods_in_the_wild() {
             mods += modsHeld(g);
         }
         CHECK(dive ? mods > 0 && mods < kWins * 3 * kModDeepWebDropPct / 100 : mods == 0);
+        CHECK(dive == (gearHeld() > gearBefore));
     }
 }
 

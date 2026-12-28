@@ -161,6 +161,7 @@ void test_crew_mitm_copies_enemy_buffs() {
     cb.picker().enterBand();
     cb.commitPick();
     CHECK(cb.player().guard == 0);               // firing copies nothing already cast
+    CHECK(cb.lastByPlayer() && cb.lastMoveName()[0]);   // and it is named, as any turn is
 
     int guard = 0;
     while (cb.player().guard == 0 && guard++ < 400) cb.step();

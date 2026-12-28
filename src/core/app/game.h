@@ -322,7 +322,7 @@ public:
     // f (Rig Shop, save v31): the Merge Hub one-time unlock. Makes the MRG
     // carousel slot accessible (game_merge.cpp). Doesn't grant any recipe by
     // itself; each recipe is won off a Decryptogram (recipeOwned).
-    bool mergeHubUnlocked() const override { return player_.op.rig.level[kRigRowMergeHub] > 0; }
+    bool mergeHubUnlocked() const { return player_.op.rig.level[kRigRowMergeHub] > 0; }
 
     // --- SERVICES: the owned rows that run on their own, and their switches ---------
     // RigAccount (core/app/operator.h) answers which are owned, running and at ASK.

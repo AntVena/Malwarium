@@ -89,12 +89,6 @@ bool alreadyPicked(const char (*cells)[kPvpIdCap], int count, const char* id) {
     return false;
 }
 
-int healthPctOf(const Combatant& c) {
-    const int maxH = c.maxHealth > 0 ? c.maxHealth : 1;
-    const int h = c.health > 0 ? c.health : 0;
-    return h * 100 / maxH;
-}
-
 }  // namespace
 
 int tourneyPlayerSlot(uint32_t seed) {
@@ -208,7 +202,7 @@ bool tourneyResolveMatch(const ContentRegistry& reg, const TourneyFighter& a,
     if (c.outcome() == Combat::Outcome::Lose) return false;
     // A Draw (the engine's own turn limit, level on Health) or a match still open at the
     // bracket's cap is called on Health, and a dead tie goes to `a`.
-    return healthPctOf(c.player()) >= healthPctOf(c.enemy());
+    return healthPct(c.player()) >= healthPct(c.enemy());
 }
 
 int tourneyOpponentSlot(uint8_t alive, int slot, int round) {

@@ -10,11 +10,6 @@
 
 namespace mal {
 
-int healthPct(const Combatant& c) {
-    if (c.maxHealth <= 0 || c.health <= 0) return 0;
-    return std::max(1, c.health * 100 / c.maxHealth);
-}
-
 Zone healthZone(const Combatant& c) {
     const int pct = healthPct(c);
     if (pct <= 20) return Zone::Critical;

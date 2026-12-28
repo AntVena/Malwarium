@@ -34,7 +34,7 @@ namespace {
 // which either fighter may have struck: a mood on that would flicker with the exchange.
 FlockMood fightingMood(const Fight& fight) {
     if (fight.over()) return fight.won() ? FlockMood::Scattering : FlockMood::Watching;
-    const int pct = fight.combat.enemy().health * 100 / fight.combat.enemy().maxHealth;
+    const int pct = healthPct(fight.combat.enemy());
     if (pct <= kGuardianSwarmFailingPct) return FlockMood::Withdrawn;
     if (pct <= kGuardianSwarmPressedPct) return FlockMood::Agitated;
     return FlockMood::Watching;

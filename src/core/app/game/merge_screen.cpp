@@ -1,5 +1,6 @@
 #include "core/app/game/merge_screen.h"
 
+#include <algorithm>
 #include <cstdio>
 
 #include "core/app/game_internal.h"   // kMergeRecipes, kMergeVisibleRows
@@ -18,7 +19,6 @@ namespace mal {
 
 void MergeScreen::onButton(MergeHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::C) { host.leaveToCarousel(); return; }
-    if (!host.mergeHubUnlocked()) return;   // defensive; the carousel already gates entry
     if (ev.button == Button::A) stepList(host, +1);
     else if (ev.button == Button::B) host.craftRecipe(row_);
 }
@@ -28,27 +28,18 @@ void MergeScreen::stepList(const MergeHost&, int dir) {
 }
 
 void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
-    // The count, once the list scrolls.
     char pos[12];
-    pos[0] = '\0';
-    if (kMergeRecipeCount > kMergeVisibleRows)
-        std::snprintf(pos, sizeof(pos), "%d/%d", row_ + 1, kMergeRecipeCount);
+    std::snprintf(pos, sizeof(pos), "%d/%d", row_ + 1, kMergeRecipeCount);
     drawHeaderBand(fb, "MERGE HUB", pos);
 
     constexpr int kIndent = kMargin + 6;         // ingredient lines nest under the title
     constexpr int kRowGap = 6;                   // breathing room between recipes
 
-    if (!host.mergeHubUnlocked()) {   // defensive; the carousel already gates entry
-        drawText(fb, kMargin, 40, "LOCKED - BUY IN SHOP", palColor(Pal::INK_DIM));
-        return;
-    }
-
     // Only the focused recipe unfolds: between one and kMaxRecipeInputs lines of it.
     const int scrollTop = listScrollTop(row_, kMergeRecipeCount, kMergeVisibleRows);
 
     int rowY = 28;
-    for (int v = 0; v < kMergeVisibleRows && scrollTop + v < kMergeRecipeCount; ++v) {
-        const int i = scrollTop + v;
+    for (int i = scrollTop; i < std::min(scrollTop + kMergeVisibleRows, kMergeRecipeCount); ++i) {
         const MergeRecipe& r = kMergeRecipes[i];
         const bool sel = row_ == i;
         if (sel) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));

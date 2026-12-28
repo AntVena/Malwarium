@@ -308,8 +308,7 @@ int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
         mult += owed * (100 + ledgerGrudgePct(actor)) / 100;
     }
     // Meltdown Core (mod): a comeback while low.
-    if (actor.maxHealth > 0 && actor.health * 100 / actor.maxHealth <=
-                                   actor.mods.mag(ModEffect::LowHealthPowerPct))
+    if (healthPct(actor) <= actor.mods.mag(ModEffect::LowHealthPowerPct))
         mult += actor.mods.mag2(ModEffect::LowHealthPowerPct);
     int dmg = mv.power * mult / 100;
     if (mv.ransomCashPct > 0) dmg += actor.ransomPool * mv.ransomCashPct / 100;
@@ -503,7 +502,7 @@ void Combat::stackLockoutPower(Combatant& actor, Combatant& target, const MoveDe
 // damage ate these too. The way through is a cast that is nothing but the rider (defs.h).
 void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
     if (target.mirrorFired || target.poolAbsorbedHit) return;
-    if (mv.lockTurns > 0 && target.lockedTurnsLeft == 0) {
+    if (target.lockedTurnsLeft == 0) {
         int k = mv.lockTurns;
         const int watchdog = target.mods.mag(ModEffect::WatchdogClamp);
         if (watchdog > 0 && k > watchdog) k = watchdog;
@@ -514,15 +513,10 @@ void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
     }
     // It never shortens one already running. Crib Sheet refuses it whole: a list cannot be half
     // scrambled.
-    if (mv.scrambleTurns > 0 &&
-        target.mods.mag(ModEffect::ScrambleWard) <= 0 &&
-        mv.scrambleTurns > target.scrambleTurns) {
-        target.scrambleTurns = mv.scrambleTurns;
-    }
-    if (mv.dotDamage > 0 && mv.dotTurns > 0) {
-        const int faradayCut = target.mods.mag(ModEffect::FaradayCut);
-        stackDot(target, mv.dotDamage * (100 - faradayCut) / 100, mv.dotTurns);
-    }
+    if (target.mods.mag(ModEffect::ScrambleWard) <= 0)
+        target.scrambleTurns = std::max(target.scrambleTurns, mv.scrambleTurns);
+    const int faradayCut = target.mods.mag(ModEffect::FaradayCut);
+    stackDot(target, mv.dotDamage * (100 - faradayCut) / 100, mv.dotTurns);
 }
 
 void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
@@ -590,13 +584,8 @@ void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int 
     if (dmg <= 0) return;
     actor.health -= std::max(0, target.mods.mag(ModEffect::Thorns));   // Honeytoken
     // Tripwire: the same, while critically low, on top of any Honeytoken.
-    const int condThorns = target.mods.mag(ModEffect::ConditionalThorns);
-    if (condThorns > 0 && target.maxHealth > 0) {
-        const int hpPct = target.health * 100 / target.maxHealth;
-        if (hpPct <= target.mods.mag2(ModEffect::ConditionalThorns)) {
-            actor.health -= condThorns;
-        }
-    }
+    if (healthPct(target) <= target.mods.mag2(ModEffect::ConditionalThorns))
+        actor.health -= target.mods.mag(ModEffect::ConditionalThorns);
 }
 
 // The top trap spends itself on the hit: some of it is deleted, some of what the pet avoided is
@@ -844,7 +833,7 @@ bool Combat::spendStun(Combatant& actor, Side side) {
         return true;
     }
     // Past here the turn is really taken, and only those wear a scramble or a resistance down.
-    if (actor.scrambleTurns > 0) actor.scrambleTurns--;   // the sentinel never counts down
+    if (actor.scrambleTurns > 0) actor.scrambleTurns--;
     if (actor.lockResist > actor.lockResistFloor) actor.lockResist--;
     return false;
 }
@@ -971,8 +960,7 @@ void Combat::checkOutcome() {
         if (c.health > 0 || !c.crewExploit.ticking(CrewExploitKind::DeathSaveRally))
             return;
         const int overkill = -c.health;
-        c.health = c.maxHealth / 2;
-        if (c.health < 1) c.health = 1;
+        c.health = std::max(1, c.maxHealth / 2);
         c.stackPowerBonus += overkill * c.crewExploit.turns;
         c.crewExploit = CrewExploitState{};
     };
@@ -1044,8 +1032,7 @@ bool Combat::fireAutoExploit(Combatant& actor, Side side) {
         return false;
     // At 100% it opens with it.
     const auto reached = [&](const Combatant& c) {
-        const int maxH = c.maxHealth > 0 ? c.maxHealth : 1;
-        return c.health * 100 <= actor.autoExploitAtHealthPct * maxH;
+        return healthPct(c) <= actor.autoExploitAtHealthPct;
     };
     const Combatant& opponent = seat(opposite(side));
     if (!reached(actor) && !(actor.autoExploitEitherSide && reached(opponent))) return false;
@@ -1081,7 +1068,7 @@ void Combat::openPicker(std::vector<ExploitItem> items, CrewExploit crew, SigilS
     if (!exploitReady() || outcome_ != Outcome::Ongoing) return;
     exploitItems_ = std::move(items);
     crewExploit_ = crew;
-    if (player_.scrambleTurns != 0) picker_.openScrambled(pickerRows(), sigils, rng_);
+    if (player_.scrambleTurns > 0) picker_.openScrambled(pickerRows(), sigils, rng_);
     else picker_.open(pickerRows());
 }
 

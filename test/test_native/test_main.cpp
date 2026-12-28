@@ -480,6 +480,7 @@ int g_failures = 0;
     RUN(test_hacker_shop_hunger_xp_farming)       \
     RUN(test_hacker_shop_combat_xp_boost)         \
     RUN(test_cache_not_openable_from_items)       \
+    RUN(test_merge_hub_walks_and_cooks) \
     RUN(test_merge_hub_windows_its_roster)        \
     RUN(test_battle_fatigue_guard) \
     RUN(test_battle_fatigue)                      \

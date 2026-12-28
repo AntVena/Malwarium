@@ -377,6 +377,9 @@ int phishFrenzyLeanPct(const Combatant& c);
 // body, so it says how DEEP the pool is rather than how levelled the pet is.
 int ledgerGrudgePct(const Combatant& c);
 
+// How much of its Health a fighter has left, 0..100. Only a fighter that is down reads 0.
+int healthPct(const Combatant& c);
+
 // What a max-Health percentage is measured against: the fighter's stage body, or (on one
 // not built from a pet) its whole max Health.
 int healthBody(const Combatant& c);

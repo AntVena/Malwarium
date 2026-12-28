@@ -13,15 +13,9 @@ namespace mal {
 
 namespace {
 
-// A sheet seated so its drawing starts at the seat's band, bottom-anchored on the shelf.
-// The FRAME is placed from there, so a sprite padded inside its cell hangs its padding
-// outside the band.
-//
-// The sheet's declared Facing (core/render/sprite.h) decides whether looking the seat's way
-// costs a mirror. A sheet with no declared facing (the three-quarter pose most of the roster
-// is drawn in) is never turned. Seating reads the MIRRORED content band, or a creature
-// padded to one side of its cell would step that padding's width off its seat the moment
-// it turns.
+// A sheet seated so its DRAWING, not its cell, starts at the seat's band, feet on the shelf.
+// The band is read mirrored, or a creature padded to one side would step off its seat as it
+// turned.
 PlacedSprite seated(const SpriteData& s, const CombatStage& stage, StageSeat seat) {
     const SeatBand band = bandOf(stage, seat);
     const Mirror mirror = spriteMirrorToFace(s, band.looks);
@@ -42,22 +36,14 @@ void drawFighter(Framebuffer& fb, const PlacedSprite& seat, const FighterLook& l
                  const CamoWear* camo = nullptr) {
     PlacedSprite at = seat;
     at.x += look.xNudge;
-    // An authored pose plays its own sheet row in order; without one the breathe
-    // heuristic runs on row 0, which is the whole of a single-row sheet.
+    // Without an authored pose it breathes, on row 0.
     at.row = look.pose ? look.pose->row : 0;
     at.frame = look.pose ? look.pose->frameAt(look.animBeat) : idleFrame(at.s, look.animBeat);
-    // The camouflage is what colour the creature IS while it wears it, so the flash goes
-    // OVER it rather than instead of it: a fighter struck mid-disguise flashes in the
-    // borrowed colours, and a hit stays legible on a disguised fighter without reading as
-    // stripping the disguise off.
+    // The flash goes over the disguise and the tear gives way to it, so a hit always reads.
     if (camo && camo->level > 0 && !camo->ramp.empty())
         drawSpriteCamo(fb, at, *camo, look.flash);
     else if (look.flash.amt > 0)
         drawSpriteFlash(fb, at, look.flash);
-    // A wild malbeast tears in short bursts (glitchBurst) and draws clean between them; the
-    // hit flash wins over both so an impact still reads. Inside a burst the tear re-rolls on
-    // every beat (one of the shader's eight clock states each), so it flickers rather than
-    // freezing in one shape.
     else if (look.glitch && glitchBurst(look.animBeat))
         drawSpriteGlitch(fb, at, palColor(Pal::INK), palColor(Pal::HOT),
                          static_cast<uint8_t>(look.animBeat * 32));
@@ -65,26 +51,22 @@ void drawFighter(Framebuffer& fb, const PlacedSprite& seat, const FighterLook& l
         drawSpriteUpscaled(fb, at);
 }
 
-// Does this fighter wear FX_GLITCH? The malbeasts do. The wilds (SPR_MALBEAST_) and the
-// bosses drawn in their style (SPR_BOSS_). The Sim dummy and an undrawn boss borrow other
-// sheets and stay clean.
+// The malbeasts and the bosses drawn in their style tear (FX_GLITCH). A Sim dummy or an undrawn
+// boss, on a borrowed sheet, does not.
 bool wearsGlitch(const Combatant& c) {
     return c.spriteName &&
            (std::strncmp(c.spriteName, "SPR_MALBEAST_", 13) == 0 ||
             std::strncmp(c.spriteName, "SPR_BOSS_", 9) == 0);
 }
 
-// Where a sheet column lands in active px at `num`/`den`, as the BLITTER puts it: the first
-// destination column whose source sample has reached `x`. A plain x*num/den truncates its two
-// ends independently, which can bracket a band one pixel wider than the band itself.
+// Where the BLITTER puts a sheet column at `num`/`den`: x*num/den truncates, and could bracket a
+// band one pixel wider than it is.
 constexpr int scaleUp(int x, int num, int den) {
     return (x * num + den - 1) / den;
 }
 
-// WORKED UP: a ransomer that has just seized a move goes to silhouette, then flares white
-// and green as it swells to twice its size over one turn. Drawn as a flat outline, so the
-// upscale has no detail to lose. Anchored on its feet at the middle of its own band, and
-// held on canvas as it grows.
+// WORKED UP: a ransomer that has just seized a move goes to silhouette, then flares white and
+// green as it swells to twice its size, held on canvas as it grows.
 constexpr int kWorkedUpPeriod = 6;
 
 bool workedUp(int beat) { return beat >= 0 && beat < kWorkedUpPeriod; }
@@ -106,55 +88,49 @@ void drawWorkedUp(Framebuffer& fb, const SpriteData& s, const CombatStage& stage
     drawSpriteFlash(fb, {s, 0, x, y, n, d, 0, mirror}, {palColor(tone), 255});
 }
 
-// The rival's seat: its live sprite, its flock, or its outro dissolve, which IS the
-// rival for those beats so nothing else has to know the fight ended.
-void drawRivalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
-    const CombatView& v = f.v;
-    const CombatStage& stage = f.stage;
-    const SpriteData* rivalSprite = f.rivalSprite;
-    if (v.rivalSwarm && !rivalSprite) {
-        // A rival with NO SHEET that is nonetheless a creature: an area guardian, drawn as
-        // its flock into the seat the stage already reserved for it (FX_SWARM,
-        // core/render/swarm.h). It takes the same outward nudge every struck fighter does,
-        // so a blow moves the whole body: a creature that cannot be knocked back reads as
-        // scenery rather than as the thing you are fighting.
-        //
-        // No sprite branch below can run for it, and none has to: the flock's own MOOD is
-        // what a hit and a defeat look like here (Game::guardianFlockMood), which is why
-        // there is nothing for the outro's dissolve to take apart.
-        const SpriteFlash flash = c.rival.flash();
-        drawSwarm(fb, *v.rivalSwarm,
-                  {stage.rivalX + c.rival.motion, kCombatSpriteShelf - kSwarmSeatH, kSwarmSeatW,
-                   kSwarmSeatH},
-                  {flash.amt > 0 ? flash.color : palColor(Pal::ACCENT), palColor(Pal::INK_DIM)});
-    } else if (v.outro.kind == CombatOutro::Kind::None && rivalSprite &&
-               workedUp(c.rival.workedUp)) {
-        drawWorkedUp(fb, *rivalSprite, stage, StageSeat::Rival, c.rival.workedUp);
-    } else if (v.outro.kind == CombatOutro::Kind::None) {
-        if (!rivalSprite) return;
-        FighterLook look;
-        look.animBeat = v.animBeat;
-        look.flash = c.rival.flash();
-        look.xNudge = c.rival.motion;
-        look.pose = fightPose(f.en, c.rival.act, rivalSprite);
-        look.glitch = wearsGlitch(f.en);
-        drawFighter(fb, seated(*rivalSprite, stage, StageSeat::Rival), look);
-    } else if (rivalSprite) {
-        // Same turn the live draw above takes: a rival that spun round on the beat it
-        // died would read as the outro doing it, not as the fight ending.
-        const PlacedSprite rival = seated(*rivalSprite, stage, StageSeat::Rival);
-        if (c.absorbing) {
-            // Into the middle of the local pet's DRAWING, so it is eaten by the body
-            // rather than by a corner of an empty cell.
-            const int localH = f.localSprite ? f.localSprite->h : 0;
-            drawAbsorb(fb, rival,
-                       {bandOf(stage, StageSeat::Local).midX(),
-                        kCombatSpriteShelf - localH + localH / 2, palColor(Pal::ACCENT),
-                        c.outroPhase.progress, /*bite=*/255});
-        } else {
-            drawShred(fb, rival, palColor(Pal::INK), c.outroPhase.progress);
-        }
+// An area guardian has no sheet: its flock is its body (FX_SWARM), and the flock's own mood is
+// how it takes a hit or a defeat (Game::guardianFlockMood), so it has no outro.
+void drawFlockSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
+    const SpriteFlash flash = c.rival.flash();
+    drawSwarm(fb, *f.v.rivalSwarm,
+              {f.stage.rivalX + c.rival.motion, kCombatSpriteShelf - kSwarmSeatH, kSwarmSeatW,
+               kSwarmSeatH},
+              {flash.amt > 0 ? flash.color : palColor(Pal::ACCENT), palColor(Pal::INK_DIM)});
+}
+
+// The beaten rival coming apart, or streaming into the middle of the pet's own drawing.
+void drawRivalOutro(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
+    const PlacedSprite rival = seated(*f.rivalSprite, f.stage, StageSeat::Rival);
+    if (!c.absorbing) {
+        drawShred(fb, rival, palColor(Pal::INK), c.outroPhase.progress);
+        return;
     }
+    const int localH = f.localSprite ? f.localSprite->h : 0;
+    drawAbsorb(fb, rival,
+               {bandOf(f.stage, StageSeat::Local).midX(), kCombatSpriteShelf - localH + localH / 2,
+                palColor(Pal::ACCENT), c.outroPhase.progress, /*bite=*/255});
+}
+
+void drawRivalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
+    if (!f.rivalSprite) {
+        if (f.v.rivalSwarm) drawFlockSeat(fb, f, c);
+        return;
+    }
+    if (f.v.outro.kind != CombatOutro::Kind::None) {
+        drawRivalOutro(fb, f, c);
+        return;
+    }
+    if (workedUp(c.rival.workedUp)) {
+        drawWorkedUp(fb, *f.rivalSprite, f.stage, StageSeat::Rival, c.rival.workedUp);
+        return;
+    }
+    FighterLook look;
+    look.animBeat = f.v.animBeat;
+    look.flash = c.rival.flash();
+    look.xNudge = c.rival.motion;
+    look.pose = fightPose(f.en, c.rival.act, f.rivalSprite);
+    look.glitch = wearsGlitch(f.en);
+    drawFighter(fb, seated(*f.rivalSprite, f.stage, StageSeat::Rival), look);
 }
 
 void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
@@ -165,14 +141,6 @@ void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
         drawWorkedUp(fb, *f.localSprite, stage, StageSeat::Local, c.local.workedUp);
         return;
     }
-    // FX_CAMO. A pet holding a move borrowed from another line wears the colours of
-    // whoever that move belongs to for as long as it holds it. Both halves are the
-    // caller's (CombatCamo) and read straight: the level rather than derived from any
-    // beat on this screen, so nothing between the pet's own casts can move it, and the
-    // palette rather than sampled here, because which sprite to sample is a question
-    // about the fight (camoTarget) that only the caller can answer. The palette a swap is
-    // leaving goes with it, so one borrowed set dissolves into the next instead of
-    // detouring through the pet's own.
     const CamoWear camo{v.camo.ramp, v.camo.level, &v.camo.leaving};
     const SpriteFlash cue = c.local.flash();
     const bool eating = c.absorbing && c.outroPhase.flash >= cue.amt;
@@ -188,9 +156,7 @@ void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
 }  // namespace
 
 void drawFighters(Framebuffer& fb, const CombatFrame& f, const StageCues& cues) {
-    // Rival first: where two Daemon cells run right to their band edges, the local pet
-    // reads on top of its opponent, and an absorbed rival must pass BEHIND the pet
-    // eating it, which is the same ordering.
+    // Rival first, so an absorbed one passes behind the pet eating it.
     drawRivalSeat(fb, f, cues);
     drawLocalSeat(fb, f, cues);
 }

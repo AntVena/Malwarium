@@ -1870,12 +1870,12 @@ void test_mod_load_balancer_split() {
     c2.step();  CHECK(c2.player().health == 80);                           // full 20 now
     c2.step();  CHECK(c2.player().health == 80);                           // no deferred tick
     // The deferred debt can KO ON ITS OWN at turn-start, and the actor then doesn't act.
-    Combatant weak = mkCombatant(r, "P", 12, 5, {"quick_jab"});
+    Combatant weak = mkCombatant(r, "P", 20, 5, {"quick_jab"});
     weak.mods.arm(ModEffect::LoadBalance, 10, 50);
     Combat d; d.begin(weak, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
-    d.step();                                                              // 20 → 10 now (12→2), 10 deferred
-    CHECK(d.player().health == 2 && d.outcome() == Combat::Outcome::Ongoing);
-    d.step();                                                              // turn-start debt: 2 - 10 → KO
+    d.step();                                                              // 20 → 10 now (20→10), 10 deferred
+    CHECK(d.player().health == 10 && d.outcome() == Combat::Outcome::Ongoing);
+    d.step();                                                              // turn-start debt: 10 - 10 → KO
     CHECK(d.player().health == 0);
     CHECK(d.outcome() == Combat::Outcome::Lose);
     CHECK(d.enemy().health == 100);                                        // pet never got to swing
@@ -2034,13 +2034,13 @@ void test_mod_faraday_cage() {
     CHECK(dotAfterHit(50) == 2);                                          // 50% cut: 5*50/100
     CHECK(dotAfterHit(100) == 0);                                         // immune: nothing planted
     // The DoT can KO on its own at a turn-start (and the pet then doesn't act).
-    Combatant weak = mkCombatant(r, "P", 8, 12, {"quick_jab"});
+    Combatant weak = mkCombatant(r, "P", 10, 12, {"quick_jab"});
     weak.dotPerTurn = 5; weak.dotTurnsLeft = 3;
     Combatant tank = mkCombatant(r, "E", 200, 5, {"checksum_guard"});
     Combat d; d.begin(weak, tank, {Combat::Stakes::Safe, 5});
-    d.step();  CHECK(d.player().health == 3 && d.outcome() == Combat::Outcome::Ongoing);
+    d.step();  CHECK(d.player().health == 5 && d.outcome() == Combat::Outcome::Ongoing);
     d.step();                                                             // enemy defends
-    d.step();  CHECK(d.player().health == 0);                             // 3 - 5 → KO
+    d.step();  CHECK(d.player().health == 0);                             // 5 - 5 → KO
     CHECK(d.outcome() == Combat::Outcome::Lose);
     CHECK(std::strcmp(d.lastMoveName(), "CORRUPTED") == 0);
     // Data-driven wiring: equipping faraday_cage sets the cut to its own magnitude. Read
@@ -3589,6 +3589,9 @@ void test_first_strike_doubles_only_the_opening_hit() {
         Combatant e = mkCombatant(r, "E", 4000, 1, {"quick_jab"});
         p.firstStrikeMult = mult;
         Combat cb;
+        // The same Combat runs one fight after another, and each has its own opening.
+        cb.begin(p, e, {Combat::Stakes::Safe, 1});
+        cb.step();
         cb.begin(p, e, {Combat::Stakes::Safe, 90210});
         for (int i = 0; i < 12 && cb.outcome() == Combat::Outcome::Ongoing &&
                         static_cast<int>(hits->size()) < 3; ++i) {

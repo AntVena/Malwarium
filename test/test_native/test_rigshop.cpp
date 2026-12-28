@@ -1163,16 +1163,6 @@ void test_merge_hub_windows_its_roster() {
     g.buyRigUpgrade(kRigRowMergeHub);
     enterHackerSlot(g, HackerSlotId::Merge);
 
-    // A folded row's stock line stands clear of the title under it.
-    g.grantRecipe(1);
-    int stockY = 0, titleY = 0;
-    const RecipeStock have = recipeStock(g.inventory(), kMergeRecipes[1]);
-    const Framebuffer folded = rendered(g);
-    CHECK(finds(folded, fmt("HAVE %d OF %d INGREDIENTS", have.covered, have.needed).c_str(),
-                palColor(Pal::WARN), nullptr, &stockY));
-    CHECK(finds(folded, kMergeRecipes[2].displayName, palColor(Pal::INK_DIM), nullptr, &titleY));
-    CHECK(titleY > stockY + kFontH);
-
     // Every row in turn, including the last: the clamp's own edge.
     for (int i = 0; i < kMergeRecipeCount; ++i) {
         Framebuffer fb(kActiveW, kActiveH);
@@ -1181,6 +1171,59 @@ void test_merge_hub_windows_its_roster() {
         CHECK(anyNonPaper(fb, 0, kRowTop - 4, 6, kActiveH - 26));
         g.onButton(press(Button::A));
     }
+}
+
+// The MERGE HUB from its own buttons: A walks the recipes, and B cooks the one unfolded.
+void test_merge_hub_walks_and_cooks() {
+    Game g{StartMode::Hatched};
+    g.liveOperator().bits = 99999;
+    g.buyRigUpgrade(kRigRowMergeHub);
+    enterHackerSlot(g, HackerSlotId::Merge);
+    g.grantRecipe(1);
+    const MergeRecipe& r = kMergeRecipes[1];
+    for (const RecipeInput& in : r.inputs)
+        if (in.id) g.inventory().remove(in.id, g.inventory().count(in.id));
+    CHECK(says(g, fmt("1/%d", kMergeRecipeCount).c_str(), Pal::INK_DIM));
+
+    // Folded, a row counts what the bag holds of it, clear of the row above and the row below.
+    const auto at = [&](const std::string& words, Pal ink) {
+        int y = -1;
+        finds(rendered(g), words.c_str(), palColor(ink), nullptr, &y);
+        return y;
+    };
+    const auto stock = [&](int covered) {
+        return fmt("HAVE %d OF %d INGREDIENTS", covered, recipeStock(g.inventory(), r).needed);
+    };
+    const int title = at(r.displayName, Pal::INK_DIM), count = at(stock(0), Pal::WARN);
+    CHECK(title >= 0 && count >= title + kLineH);
+    CHECK(at(kMergeRecipes[2].displayName, Pal::INK_DIM) > count + kFontH);
+
+    g.onButton(press(Button::A));
+    CHECK(says(g, fmt("2/%d", kMergeRecipeCount).c_str(), Pal::INK_DIM));
+    int below = at(r.displayName, Pal::INK);
+    for (const RecipeInput& in : r.inputs) {
+        if (!in.id) continue;
+        const std::string name = g.content().item(in.id)->displayName;
+        const int y = at(name.substr(0, 6), Pal::INK_DIM);     // a long one scrolls
+        CHECK(y >= below + kLineH);
+        CHECK(at(fmt("NEED %d HAVE 0", in.qty), Pal::WARN) >= 0);
+        below = y;
+    }
+    CHECK(at(kMergeRecipes[2].displayName, Pal::INK_DIM) > below + kLineH);
+
+    const int had = g.inventory().count(r.outputId);
+    g.onButton(press(Button::B));
+    CHECK(g.inventory().count(r.outputId) == had);
+    for (const RecipeInput& in : r.inputs)
+        if (in.id) g.inventory().add(in.id, in.qty);
+    CHECK(says(g, fmt("NEED %d HAVE %d", r.inputs[0].qty, r.inputs[0].qty).c_str(), Pal::INK));
+    g.onButton(press(Button::B));
+    CHECK(g.inventory().count(r.outputId) == had + r.outputQty);
+
+    for (int i = 0; i < kMergeRecipeCount - 1; ++i) g.onButton(press(Button::A));
+    CHECK(says(g, fmt("1/%d", kMergeRecipeCount).c_str(), Pal::INK_DIM));   // and round
+    tapC(g);
+    CHECK(g.nav() == Nav::Cursor);
 }
 
 // What a row says it is worth at a level is what the game pays there, at the ends of its

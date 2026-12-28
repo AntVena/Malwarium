@@ -88,6 +88,11 @@ int stunLandPct(const Combatant& c) {
     return pct < 1 ? 1 : pct;
 }
 
+int healthPct(const Combatant& c) {
+    if (c.maxHealth <= 0 || c.health <= 0) return 0;
+    return std::max(1, c.health * 100 / c.maxHealth);
+}
+
 int healthBody(const Combatant& c) {
     return c.bodyHealth > 0 ? c.bodyHealth : c.maxHealth;
 }

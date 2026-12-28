@@ -15,7 +15,6 @@ class Framebuffer;
 // What MERGE needs from the game. Game implements it; a test can too.
 class MergeHost : public virtual ScreenHost {
 public:
-    virtual bool mergeHubUnlocked() const = 0;
     virtual bool recipeCraftable(int recipeIndex) const = 0;  // owned, ingredients in the bag
 
     virtual void craftRecipe(int recipeIndex) = 0;

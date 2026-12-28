@@ -41,6 +41,11 @@ void test_scramble_is_warded_and_never_shortened() {
     }).enemy().scrambleTurns == 0);
     CHECK(swing(mv, [](Combatant&, Combatant& t) { t.scrambleTurns = 5; })
               .enemy().scrambleTurns == 5);
+    CHECK(swing(mv, [](Combatant&, Combatant& t) { t.scrambleTurns = kScrambleWholeFight; })
+              .enemy().scrambleTurns == kScrambleWholeFight);
+    // One comes off each turn its wearer takes.
+    CHECK(swing(kIdle, [](Combatant& a, Combatant&) { a.scrambleTurns = 3; }, 2)
+              .player().scrambleTurns == 1);
 }
 
 // What a Defend puts up, for the caster and for a rival copying its buffs.
@@ -67,7 +72,11 @@ void test_a_defend_lays_down_what_it_says() {
     CHECK(crowded.player().wormReplicaCount == kWormReplicaSlots);
     CHECK(crowded.player().guard == 10);
 
-    // Replication Bus raises the odds: a row with none of its own spawns on the bus alone.
+    // Replication Bus raises the odds of a row that spawns, and gives none to one that does not.
+    CHECK(swing(defend(10), [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Replication);
+        a.mods.arm(ModEffect::ReplicaSpawnPct, 100);
+    }).player().wormReplicaCount == 0);
     MoveDef rare = squat;
     rare.replicaSpawnPct = 1;
     CHECK(swing(rare, [](Combatant& a, Combatant&) {

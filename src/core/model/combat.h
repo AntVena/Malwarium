@@ -15,6 +15,7 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 #include "core/content/defs.h"
@@ -41,11 +42,9 @@ struct ExploitItem {
     int heal;            // transient combat Health restored on use
 };
 
-// Combatant::scrambleTurns' "for the whole fight" sentinel: what the DARKWEB CRAWL sets,
-// where the scramble is part of the zone instead of a landed rider. A sentinel and not a
-// large count, because a large count is a guess about how long a fight runs and this is
-// not a guess.
-constexpr int kScrambleWholeFight = -1;
+// A scramble longer than any fight, so no rider outlasts it: what the DARKWEB CRAWL sets, where
+// the scramble is part of the zone.
+constexpr int kScrambleWholeFight = std::numeric_limits<int>::max();
 
 // A Worm replica destroyed by the turn that just resolved. Replicas are packed out of
 // Combatant::wormReplicas the instant they die, so without this trace the death would leave

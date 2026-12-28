@@ -12,9 +12,6 @@ namespace mal {
 struct SpriteData;
 struct Combatant;
 
-// How much of its Health a fighter has left, 0..100. Only a fighter that is down reads 0.
-int healthPct(const Combatant& c);
-
 // A fighter's Health as a danger zone (vitality polarity): cool, then warn, then hot as it
 // empties, the same language as a Critical vital.
 Zone healthZone(const Combatant& c);
