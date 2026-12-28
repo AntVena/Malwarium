@@ -454,7 +454,10 @@ void test_shelf_cache_reveal_names_what_it_paid() {
     CHECK(finds(plain, bare.def->displayName, ink(), &plainX));
     CHECK(finds(icon, bare.def->displayName, ink(), &iconX));
     CHECK(iconX >= plainX + kRowIcon);
-    CHECK(regionDiffers(canvas(), icon, plainX, 84, iconX, 110));
+    const YieldItem other = {bare.def, itemIcon(content(), "java")};
+    Framebuffer swapped = canvas();
+    drawCacheYield(swapped, cache, 64, &other, 1);
+    CHECK(regionDiffers(swapped, icon, plainX, 84, iconX, 110));
     drawCacheYield(fb, cache, 64, items, 0);
     CHECK(finds(fb, "- NO ITEMS -", dim()));
 }

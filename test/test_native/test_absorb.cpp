@@ -58,6 +58,14 @@ void test_absorb_sweep_endpoints() {
                {dstX, dstY, ink, /*progress=*/255, /*bite=*/255});
     CHECK(inkCount(eaten, palColor(Pal::PAPER)) == kActiveW * kActiveH);
 
+    // Just short of the end, what is still in the air is a scatter of fading single pixels.
+    Framebuffer landing(kActiveW, kActiveH);
+    landing.clear(palColor(Pal::PAPER));
+    drawAbsorb(landing, {g.s, 0, srcX, srcY, 8, 1},
+               {dstX, dstY, ink, /*progress=*/245, /*bite=*/255});
+    const int fading = kActiveW * kActiveH - inkCount(landing, palColor(Pal::PAPER));
+    CHECK(fading > 0 && fading <= 16 && inkCount(landing, ink) == 0);
+
     // A half bite, run to the end of its sweep: some of the glyph is gone, some is
     // still standing, and the count is stable. Nothing is still travelling.
     Framebuffer bitten(kActiveW, kActiveH);

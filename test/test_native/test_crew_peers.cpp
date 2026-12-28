@@ -304,6 +304,8 @@ void test_crew_screen_pick_home_then_enlist() {
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 
     // B is the page's one verb: enlist, then resign.
+    g.onButton(press(Button::A));
+    CHECK(g.operatorRecord().crewIndex == -1 && g.crewScreen().view() == CrewView::Detail);
     g.onButton(press(Button::B));
     CHECK(g.operatorRecord().crewIndex == 0);
     g.render(fb);                                  // ...and the page redraws as JOINED
@@ -1321,6 +1323,25 @@ void test_a_hacker_slot_reopens_at_the_top() {
     CHECK(g.crewScreen().view() == CrewView::Picker);
 }
 
+bool inkIn(const Framebuffer& fb, Rgb565 ink, int x0, int y0, int x1, int y1) {
+    for (int y = y0; y < y1; ++y)
+        for (int x = x0; x < x1; ++x)
+            if (fb.get(x, y) == ink) return true;
+    return false;
+}
+
+// The Hub's card wears your side's badge, ahead of the crew's name.
+void test_the_crew_card_wears_its_badge() {
+    Game g{StartMode::Hatched};
+    g.liveOperator().crewIndex = 0;
+    enterHackerSlot(g, HackerSlotId::Crew);
+    const Framebuffer fb = rendered(g);
+    const Rgb565 side = teamColor(kCrews[0].team);
+    int x = 0, y = 0;
+    CHECK(finds(fb, crewTeamName(kCrews[0].team), side, &x, &y));
+    CHECK(x > kMargin && inkIn(fb, side, 0, y - kLineH, x - 2, y + kLineH));
+}
+
 // The roster marks the one crew you are in, beside what each one's Exploit meters.
 void test_the_roster_marks_your_own_crew() {
     Game g{StartMode::Hatched};
@@ -1333,6 +1354,8 @@ void test_the_roster_marks_your_own_crew() {
         g.onButton(press(Button::A));
         g.onButton(press(Button::B));
         g.render(fb);
+        CHECK(inkIn(fb, joined, 0, 28, kMargin + 8, 60));   // the cursor, on the first row
+        CHECK(finds(fb, "B OPEN", joined));
         int x = 0, y = 0;
         CHECK(finds(fb, "JOINED", joined, &x, &y) == (row == side));
         if (row == side) {

@@ -409,6 +409,21 @@ void test_every_paid_game_saves_what_it_settled() {
     settlesOwed(m, "a played scan");
 }
 
+// A cabinet starts nothing while it is locked, and leaves no run behind.
+void test_a_locked_cabinet_does_not_start() {
+    Game g{StartMode::Hatched};
+    const int row = arcadeRowOf("cryptogram");
+    CHECK(row >= 0 && !g.arcadeCabinetOffered(row));
+    const auto before = g.nav();
+    // Solved quotes to play, but not yet the number that opens it.
+    for (int i = 0; i < kQuoteArcadeUnlockWins - 1; ++i) g.setQuoteTier(i, CryptogramTier::Solved);
+    g.startArcadeRun(row, ArcadeDifficulty::Easy);
+    CHECK(!g.inArcadeRun() && g.nav() == before);
+    g.setQuoteTier(kQuoteArcadeUnlockWins - 1, CryptogramTier::Solved);
+    g.startArcadeRun(row, ArcadeDifficulty::Easy);
+    CHECK(g.inArcadeRun() && g.nav() != before);
+}
+
 // The payout screen is about the run that just ended, not the one before it or none.
 void test_the_payout_screen_shows_the_run_that_ended() {
     Game g{StartMode::Hatched};

@@ -727,6 +727,7 @@ int g_failures = 0;
     RUN(test_shelf_rig_shop_scrolls_only_the_focused_name) \
     RUN(test_link_list_stops_above_the_ambient_note) \
     RUN(test_a_hacker_slot_reopens_at_the_top) \
+    RUN(test_the_crew_card_wears_its_badge) \
     RUN(test_the_roster_marks_your_own_crew) \
     RUN(test_crew_screen_says_where_you_stand) \
     RUN(test_crew_side_scrolls_to_its_last_crew) \
@@ -1642,6 +1643,7 @@ int g_failures = 0;
     RUN(test_stacker_intruders_never_share_a_cell) \
     RUN(test_decryption_rows_remember_what_was_guessed) \
     RUN(test_every_paid_game_saves_what_it_settled) \
+    RUN(test_a_locked_cabinet_does_not_start) \
     RUN(test_the_payout_screen_shows_the_run_that_ended) \
     RUN(test_a_score_on_the_line_wins) \
     RUN(test_the_rules_page_holds_the_stacker) \
