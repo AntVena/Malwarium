@@ -439,12 +439,12 @@ void test_expl_list_shows_the_running_game() {
         enterSubmenuId(g, SubmenuId::Expl);
         CHECK(says(g, fmt("WINS 1/%d", kExploreStreakToBoss).c_str(), Pal::INK_DIM));
         g.liveOperator().world.sectorCleared[0] = true;
-        CHECK(g.areaGauntletMovesToLearn(0) > 0);
+        CHECK(toLearn(g, areaGauntletMovePool(0)) > 0);
         // On the gauntlet's own row, above every sub-area's.
         Framebuffer fb(kActiveW, kActiveH);
         g.render(fb);
         int countY = kActiveH, subY = 0;
-        const std::string count = fmt("?%d", g.areaGauntletMovesToLearn(0));
+        const std::string count = fmt("?%d", toLearn(g, areaGauntletMovePool(0)));
         CHECK(finds(fb, count.c_str(), palColor(Pal::CALM), nullptr, &countY));
         CHECK(finds(fb, area(0).subAreas[0], palColor(Pal::INK), nullptr, &subY));
         CHECK(countY < subY);
@@ -457,8 +457,8 @@ void test_expl_list_shows_the_running_game() {
         explPickCategory(g, ExplCat::Endless);
         tapB(g);
         while (g.explScreen().row() != z) tapA(g);
-        CHECK(g.endlessMovesToLearn(z) > 0);
-        CHECK(says(g, fmt("?%d", g.endlessMovesToLearn(z)).c_str(), Pal::CALM));
+        CHECK(toLearn(g, endlessMovePool(z)) > 0);
+        CHECK(says(g, fmt("?%d", toLearn(g, endlessMovePool(z))).c_str(), Pal::CALM));
         tapB(g);
         CHECK(g.nav() == Game::Nav::GearPrep && !g.exploreWalk().active);
         tapB(g);

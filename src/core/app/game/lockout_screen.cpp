@@ -1,6 +1,7 @@
 #include "core/app/game/lockout_screen.h"
 
 #include "tunables.h"
+#include "core/model/pet.h"
 #include "core/ui/modals.h"
 
 namespace mal {
@@ -24,7 +25,7 @@ void LockoutScreen::draw(Framebuffer& fb, const LockoutHost& host) const {
     v.bitsCost = kLockoutBitsCost;
     v.canPay = host.canPayLockout();
     v.hasFood = host.lockoutFoodHeld();
-    v.failingLeftMs = host.failingLeftMs();
+    v.failingLeftMs = host.petRecord().failingLeftMs();
     v.yubiReady = host.yubiReady();
     v.beat = host.screenBeat();
     drawLockoutModal(fb, v);

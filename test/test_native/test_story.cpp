@@ -103,12 +103,12 @@ void test_story_arrival_fires_once_and_hands_back() {
     Game g{StartMode::Hatched, "bruinforce"};
     g.inventory().add("sinkhole_trap", 60);          // a cheap way out of the fight
     const StoryChapterDef* ch = storyChapter(0, StoryBeat::AreaIntro);
-    CHECK(ch && !g.storyRead(ch));
+    CHECK(ch && !g.operatorRecord().reveals.chapterRead(ch));
     g.startExplore(0, 0);
     setAutoProgress(g, false);
     CHECK(walkToStory(g));
     CHECK(g.currentStoryChapter() == ch);
-    CHECK(g.storyRead(ch));                          // spent on OPEN, not on finish
+    CHECK(g.operatorRecord().reveals.chapterRead(ch));   // spent on OPEN, not on finish
     CHECK(StoryReader::window(*g.storyRun()) == 0 && StoryReader::windows(*g.storyRun()) >= 1);
 
     // B pages it, and the last B hands back the encounter the chapter stood in front of.
@@ -191,7 +191,7 @@ void test_story_archive_collects_what_the_walk_fired() {
     MemSaveStore store;
     {
         Game g{StartMode::Hatched, "bruinforce", &store};
-        CHECK(g.storyChapterCount() == 0);
+        CHECK(g.operatorRecord().reveals.chaptersRead() == 0);
         // Nothing written yet -> the category is a "??????" the cursor skips, so the
         // picker's first landable row is still STORY.
         enterSubmenuId(g, SubmenuId::Expl);
@@ -204,7 +204,7 @@ void test_story_archive_collects_what_the_walk_fired() {
         setAutoProgress(g, false);
         CHECK(walkToStory(g));
         tapC(g);                                     // skipped, and still archived
-        CHECK(g.storyChapterCount() == 1);
+        CHECK(g.operatorRecord().reveals.chaptersRead() == 1);
 
         // The category is a place to go now, and B on it opens the list. The walk is put
         // down first: EXPL RESUMES a running one inside its area, which is the level
@@ -246,8 +246,8 @@ void test_story_archive_collects_what_the_walk_fired() {
     // The read-set is PLAYER-level and persisted: a reboot still knows the chapter was
     // shown, so it is not told again and the archive still holds it.
     Game g2{StartMode::Hatched, "bruinforce", &store};
-    CHECK(g2.storyRead(storyChapter(0, StoryBeat::AreaIntro)));
-    CHECK(g2.storyChapterCount() == 1);
+    CHECK(g2.operatorRecord().reveals.chapterRead(storyChapter(0, StoryBeat::AreaIntro)));
+    CHECK(g2.operatorRecord().reveals.chaptersRead() == 1);
 }
 
 // THE GAUNTLET'S OWN BEATS, end to end on a real fight: the threshold chapter stands in
@@ -290,8 +290,8 @@ void test_story_brackets_the_area_gauntlet() {
     // Three of the zone's four beats are spent and archived: the ARRIVAL one is not,
     // because this gate never walked the area, it went straight to its gauntlet. The
     // read-set follows what actually happened, not how far into the zone the player is.
-    CHECK(g.storyChapterCount() == kStoryBeats - 1);
-    CHECK(!g.storyRead(storyChapter(0, StoryBeat::AreaIntro)));
+    CHECK(g.operatorRecord().reveals.chaptersRead() == kStoryBeats - 1);
+    CHECK(!g.operatorRecord().reveals.chapterRead(storyChapter(0, StoryBeat::AreaIntro)));
 }
 
 // EXPL's ACTIVITY PICKER: four rows, one per kind of thing to do, with STORY the one
@@ -418,7 +418,7 @@ void test_story_read_alone_is_saved() {
         g.tick(kSaveAutosaveMs + kHeartbeatMs + kSaveDebounceMs);
     }
     Game back{StartMode::Hatched, "bruinforce", &store};
-    CHECK(back.storyRead(ch));
+    CHECK(back.operatorRecord().reveals.chapterRead(ch));
 }
 
 // CHAPTERS lists what was fired in journey order, scrolls to keep the cursor on screen, and

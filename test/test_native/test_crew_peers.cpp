@@ -680,7 +680,7 @@ void test_peers_screen_raises_link_without_touching_config() {
     CHECK(!g.linkWanted());                               // still just the carousel
     g.onButton(press(Button::B));                         // enter PEERS
 
-    CHECK(g.peersScreenOpen());
+    CHECK(g.hackerPageUp(HackerSlotId::Peers));
     CHECK(g.linkWanted());                                // the screen wants the radio
     CHECK(g.settingsRecord().link == LinkMode::Off);  // ...but the opt-in is untouched
     CHECK(!g.radioScanWanted());                          // ...and the audit scan is NOT
@@ -845,16 +845,16 @@ void test_crew_screen_outlives_the_menu_idle_timer() {
     while (hackerCarouselSlots()[g.cursor()].id != HackerSlotId::Crew)
         g.onButton(press(Button::A));
     g.onButton(press(Button::B));                         // enter CREW
-    CHECK(g.crewScreenOpen() && g.radioScanWanted());
+    CHECK(g.hackerPageUp(HackerSlotId::Crew) && g.radioScanWanted());
 
     // Well past the point any other submenu would have collapsed, with no input.
     for (int i = 0; i < 8; ++i) g.tick(t += kAutoDefocusMs);
-    CHECK(g.crewScreenOpen());                            // still open
+    CHECK(g.hackerPageUp(HackerSlotId::Crew));                            // still open
     CHECK(g.radioScanWanted());                           // ...so the radio stays armed
 
     // But not forever: the longer budget still expires.
     g.tick(t += kRadioScreenDefocusMs);
-    CHECK(!g.crewScreenOpen());
+    CHECK(!g.hackerPageUp(HackerSlotId::Crew));
     CHECK(!g.radioScanWanted());                          // radio handed back on collapse
 }
 
@@ -923,19 +923,19 @@ void test_peers_screen_outlives_the_menu_idle_timer() {
     while (hackerCarouselSlots()[g.cursor()].id != HackerSlotId::Peers)
         g.onButton(press(Button::A));
     g.onButton(press(Button::B));                         // enter PEERS
-    CHECK(g.peersScreenOpen() && g.linkWanted());
+    CHECK(g.hackerPageUp(HackerSlotId::Peers) && g.linkWanted());
     CHECK(g.radioScreenOpen());                           // ...and holds the panel awake
 
     // Well past the point any other submenu would have collapsed, with no input.
     // This is the case that bit on hardware: reading a peer's row takes longer than
     // five seconds.
     for (int i = 0; i < 8; ++i) g.tick(t += kAutoDefocusMs);
-    CHECK(g.peersScreenOpen());                           // still open
+    CHECK(g.hackerPageUp(HackerSlotId::Peers));                           // still open
     CHECK(g.linkWanted());                                // ...so the radio stays armed
 
     // But not forever: the longer budget still expires and hands the radio back.
     g.tick(t += kRadioScreenDefocusMs);
-    CHECK(!g.peersScreenOpen());
+    CHECK(!g.hackerPageUp(HackerSlotId::Peers));
     CHECK(!g.linkWanted());
     CHECK(!g.radioScreenOpen());                          // panel sleep resumes too
 }

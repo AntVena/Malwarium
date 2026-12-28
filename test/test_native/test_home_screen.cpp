@@ -290,14 +290,14 @@ void test_home_failing_plate_names_the_rescue() {
     const auto dying = [](Game& g) {
         g.model().addCareMistake(kCareDying);
         g.tick(kHeartbeatMs);
-        CHECK(g.failingLeftMs() >= 0);
+        CHECK(g.petRecord().failingLeftMs() >= 0);
     };
     {
         Game g{StartMode::Hatched, "paypup"};
         dying(g);
         CHECK(finds(rendered(g), "ONLY A YUBI-COOKIE SAVES IT", ink()));
         char head[24];
-        const unsigned s = static_cast<unsigned>(g.failingLeftMs()) / 1000u;
+        const unsigned s = static_cast<unsigned>(g.petRecord().failingLeftMs()) / 1000u;
         std::snprintf(head, sizeof(head), "FAILING - %u:%02u LEFT", s / 60u, s % 60u);
         const Framebuffer fb = rendered(g);
         int y = -1;

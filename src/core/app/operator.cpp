@@ -142,6 +142,13 @@ bool OperatorShelves::collect(const ItemDef& d) {
     return true;
 }
 
+int OperatorReveals::chaptersRead() const {
+    int n = 0;
+    for (int i = 0, total = storyEntryCount(); i < total; ++i)
+        if (chapterRead(storyEntryAt(i).chapter)) ++n;
+    return n;
+}
+
 bool OperatorReveals::creatureSeen(const char* id) const {
     for (const CreatureDef* c : seenCreatures)
         if (std::strcmp(c->id, id) == 0) return true;

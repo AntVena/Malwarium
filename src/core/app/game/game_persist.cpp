@@ -165,11 +165,10 @@ void Game::persistSave() {
     if (!store_) return;
     // Marked before anything can turn the write away, so whatever does leaves it owed.
     save_.markDirty();
-    // A write attempted without room resets the device (setHeapProbe). Asked again below,
-    // because the capture allocates too.
-    if (!saveHasHeadroom()) { save_.noteDeferred(heapHeadroom()); return; }
+    // Asked again below, because the capture allocates too.
+    if (!save_.roomToWrite()) return;
     const SaveData captured = captureSave();
-    if (!saveHasHeadroom()) { save_.noteDeferred(heapHeadroom()); return; }
+    if (!save_.roomToWrite()) return;
     std::vector<uint8_t>& blob = save_.buffer();
     serializeSaveInto(captured, blob);
     if (!store_->save(blob)) {

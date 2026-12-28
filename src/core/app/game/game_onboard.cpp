@@ -162,11 +162,6 @@ std::vector<Tip> Game::replayableTips() const {
     return out;
 }
 
-int32_t Game::failingLeftMs() const {
-    if (!player_.pet.hatched() || player_.pet.model.careBranch() != CareBranch::Dying) return -1;
-    return static_cast<int32_t>(player_.pet.dying.leftMs());
-}
-
 bool Game::yubiReady() const {
     return !player_.pet.grants.yubiSpent && player_.bag.count("yubi_cookie") > 0;
 }
@@ -184,7 +179,7 @@ bool Game::openAwayDigestIfDue(uint32_t quietMs) {
     // at something, and a summary would take it out from under them.
     // A failing pet comes first: the press may be the one that feeds it the cookie, and
     // the summary keeps until the next press after the crisis.
-    if (failingLeftMs() >= 0) return false;
+    if (player_.pet.failingLeftMs() >= 0) return false;
     const bool due = seams_.awayDigestOn && quietMs >= kAwayDigestMs && player_.pet.creature &&
                      face_ == Face::Pet && nav_ == Nav::Idle && !awayRows().empty();
     if (!due) {

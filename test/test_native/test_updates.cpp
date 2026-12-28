@@ -115,6 +115,10 @@ void test_save_v37_link_roundtrip() {
     CHECK(out.settings.linkMode == 1);
 }
 
+static bool saveFits(const Game& g) {
+    return g.saveSchedule().fits(g.saveSchedule().heapHeadroom());
+}
+
 // A save is the engine's biggest allocation and it fires off a timer, so it can land
 // while something else holds the heap. On the device that is not a failed save: the
 // Arduino build has exceptions off, so a bad_alloc resets the board and loses the very
@@ -122,17 +126,17 @@ void test_save_v37_link_roundtrip() {
 // yes where nothing reports heap at all, or the host build would never save.
 void test_save_defers_when_the_heap_is_too_low() {
     Game g{StartMode::Hatched};
-    CHECK(g.heapHeadroom() == 0);          // no probe wired
-    CHECK(g.saveHasHeadroom());            // ...so nothing is ever held back
+    CHECK(g.saveSchedule().heapHeadroom() == 0);          // no probe wired
+    CHECK(saveFits(g));            // ...so nothing is ever held back
 
     // A Game that has never written still owes the blob buffer its one allocation, so
     // until that is paid every save is measured against the higher of the two bars.
-    CHECK(g.saveHeapFloor() == kSaveGrowHeapFloorBytes);
+    CHECK(g.saveSchedule().heapFloor() == kSaveGrowHeapFloorBytes);
     g.setHeapProbe([]() -> uint32_t { return kSaveGrowHeapFloorBytes - 1; });
-    CHECK(!g.saveHasHeadroom());           // one byte under is under
+    CHECK(!saveFits(g));           // one byte under is under
 
     g.setHeapProbe([]() -> uint32_t { return kSaveGrowHeapFloorBytes; });
-    CHECK(g.saveHasHeadroom());            // the floor itself is enough
+    CHECK(saveFits(g));            // the floor itself is enough
 
     // That bar has to clear the reservation with room to spare, because building the
     // SaveData allocates BEFORE the buffer is sized: a floor that only covered the
@@ -170,9 +174,9 @@ void test_save_defers_when_the_heap_is_too_low() {
     // lets a save land while the radio owns the heap: the SAME reading that turned the
     // first one away is now enough, and the write still has to actually LAND, because
     // a guard that quietly stopped saving would pass every did-it-crash check there is.
-    CHECK(low.saveHeapFloor() == kSaveHeapFloorBytes);
+    CHECK(low.saveSchedule().heapFloor() == kSaveHeapFloorBytes);
     low.setHeapProbe([]() -> uint32_t { return kSaveHeapFloorBytes; });
-    CHECK(low.saveHasHeadroom());
+    CHECK(saveFits(low));
     low.setLinkMode(LinkMode::On);
     for (int i = 51; i <= 90; ++i) low.tick(i * 1000);
     CHECK(low.saveSchedule().deferred() == 0);

@@ -1364,18 +1364,18 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
     // A fresh pet owns its own line's kit and none of the generic pool, so the first area
     // (whose wilds, bosses and guardian all carry generic rows) has something to teach
     // from the shallowest rung up.
-    CHECK(g.subAreaMovesToLearn(0, 0) > 0);
-    CHECK(g.areaMovesToLearn(0) >= g.subAreaMovesToLearn(0, 0));
-    CHECK(g.areaMovesToLearn(0) >= g.areaGauntletMovesToLearn(0));
+    CHECK(toLearn(g, subAreaMovePool(0, 0)) > 0);
+    CHECK(toLearn(g, areaMovePool(0)) >= toLearn(g, subAreaMovePool(0, 0)));
+    CHECK(toLearn(g, areaMovePool(0)) >= toLearn(g, areaGauntletMovePool(0)));
 
     // Learn a rung out and its lead goes: that is the state this exists to show, since a
     // CLEARED tag says nothing about whether the rung still owes the pet a move.
     for (const char* id : subAreaMovePool(0, 0)) g.livePet().moves.grant(id);
-    CHECK(g.subAreaMovesToLearn(0, 0) == 0);
+    CHECK(toLearn(g, subAreaMovePool(0, 0)) == 0);
     // ...and only that rung's. The deep end of the same area keeps its own kits, which is
     // what stops the lead collapsing into one number per area.
-    CHECK(g.subAreaMovesToLearn(0, kExplSubAreas - 1) > 0);
-    CHECK(g.areaMovesToLearn(0) > 0);
+    CHECK(toLearn(g, subAreaMovePool(0, kExplSubAreas - 1)) > 0);
+    CHECK(toLearn(g, areaMovePool(0)) > 0);
 
     // The AREA GAUNTLET is its own fight and not the area: the banner's move rides the
     // final round and nowhere else (areaBoss), so a player who has learned every rung of
@@ -1384,9 +1384,9 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
         Game h{StartMode::Hatched};
         for (int sub = 0; sub < kExplSubAreas; ++sub)
             for (const char* id : subAreaMovePool(0, sub)) h.livePet().moves.grant(id);
-        CHECK(h.subAreaMovesToLearn(0, kExplSubAreas - 1) == 0);
-        CHECK(h.areaGauntletMovesToLearn(0) > 0);
-        CHECK(h.areaMovesToLearn(0) > 0);              // the area still owes it too
+        CHECK(toLearn(h, subAreaMovePool(0, kExplSubAreas - 1)) == 0);
+        CHECK(toLearn(h, areaGauntletMovePool(0)) > 0);
+        CHECK(toLearn(h, areaMovePool(0)) > 0);              // the area still owes it too
     }
 
     // Learn the lot and every lead in the game goes out: nothing keeps counting a move
@@ -1396,13 +1396,13 @@ void test_expl_move_leads_count_what_a_zone_can_teach() {
     for (int zone = 0; zone < kEndlessZoneCount; ++zone)
         for (const char* id : endlessMovePool(zone)) g.livePet().moves.grant(id);
     for (int a = 0; a < kExplSectors; ++a) {
-        CHECK(g.areaMovesToLearn(a) == 0);
-        CHECK(g.areaGauntletMovesToLearn(a) == 0);
+        CHECK(toLearn(g, areaMovePool(a)) == 0);
+        CHECK(toLearn(g, areaGauntletMovePool(a)) == 0);
         for (int sub = 0; sub < kExplSubAreas; ++sub)
-            CHECK(g.subAreaMovesToLearn(a, sub) == 0);
+            CHECK(toLearn(g, subAreaMovePool(a, sub)) == 0);
     }
-    CHECK(g.endlessMovesToLearn(kDeepWebZone) == 0);
-    CHECK(g.endlessMovesToLearn(kDarkWebZone) == 0);
+    CHECK(toLearn(g, endlessMovePool(kDeepWebZone)) == 0);
+    CHECK(toLearn(g, endlessMovePool(kDarkWebZone)) == 0);
 }
 
 // A beaten zone is DONE only when it has nothing left to teach the pet standing in front
@@ -1428,11 +1428,11 @@ void test_expl_beaten_is_not_done_until_learned_out() {
     // learned none of it, and the row reads BEAT; teach it out and the same row reads
     // DONE without anything about the save changing.
     Game g{StartMode::Hatched};
-    const int learn = g.subAreaMovesToLearn(0, 0);
+    const int learn = toLearn(g, subAreaMovePool(0, 0));
     CHECK(learn > 0);
     CHECK(std::strcmp(word(ExplRowState::SubCleared, learn), "BEAT") == 0);
     for (const char* id : subAreaMovePool(0, 0)) g.livePet().moves.grant(id);
-    CHECK(std::strcmp(word(ExplRowState::SubCleared, g.subAreaMovesToLearn(0, 0)),
+    CHECK(std::strcmp(word(ExplRowState::SubCleared, toLearn(g, subAreaMovePool(0, 0))),
                       "DONE") == 0);
 }
 
@@ -2148,7 +2148,7 @@ void test_failing_plate_clears_the_explore_readout() {
     enterWalk(g);
     g.setWalkFlavor("FOUND DYNO NUGGETS");
     g.model().setCareMistakes(kCareDying);
-    CHECK(g.failingLeftMs() >= 0);
+    CHECK(g.petRecord().failingLeftMs() >= 0);
     CHECK(g.exploreStatusLines() == 3);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);

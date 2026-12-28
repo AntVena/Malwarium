@@ -14,28 +14,17 @@ namespace mal {
 
 // --- The read-set ------------------------------------------------------------
 
-bool Game::storyRead(const StoryChapterDef* chapter) const {
-    return chapter && player_.op.reveals.storyRead.has(chapter->wire);
-}
-
 void Game::markStoryRead(const StoryChapterDef* chapter) {
     if (!chapter) return;
     player_.op.reveals.storyRead.add(chapter->wire);
     markSaveDirty();
 }
 
-int Game::storyChapterCount() const {
-    int n = 0;
-    for (int i = 0, total = storyEntryCount(); i < total; ++i)
-        if (storyRead(storyEntryAt(i).chapter)) ++n;
-    return n;
-}
-
 // --- Firing ------------------------------------------------------------------
 
 bool Game::fireStory(int sector, StoryBeat beat, StoryThen then, int thenArea) {
     const StoryChapterDef* c = storyChapter(sector, beat);
-    if (!c || storyRead(c)) return false;
+    if (!c || player_.op.reveals.chapterRead(c)) return false;
     openStoryChapter(c, nullptr, then, thenArea);
     return true;
 }
@@ -44,8 +33,8 @@ bool Game::fireStoryPair(int sector, StoryBeat first, StoryBeat second,
                          StoryThen then) {
     const StoryChapterDef* a = storyChapter(sector, first);
     const StoryChapterDef* b = storyChapter(sector, second);
-    if (a && storyRead(a)) a = nullptr;
-    if (b && storyRead(b)) b = nullptr;
+    if (a && player_.op.reveals.chapterRead(a)) a = nullptr;
+    if (b && player_.op.reveals.chapterRead(b)) b = nullptr;
     if (!a && !b) return false;
     if (!a) { a = b; b = nullptr; }
     if (b) markStoryRead(b);        // queued, so it is spent the moment the pair opens
@@ -110,7 +99,7 @@ std::vector<StoryEntry> Game::storyArchiveEntries() const {
     std::vector<StoryEntry> out;
     for (int i = 0, total = storyEntryCount(); i < total; ++i) {
         const StoryEntry e = storyEntryAt(i);
-        if (storyRead(e.chapter)) out.push_back(e);
+        if (player_.op.reveals.chapterRead(e.chapter)) out.push_back(e);
     }
     return out;
 }

@@ -16,19 +16,6 @@
 
 namespace mal {
 
-int Game::areaMovesToLearn(int area) const {
-    return movesLeftToLearn(areaMovePool(area), player_.pet, registry_);
-}
-int Game::areaGauntletMovesToLearn(int area) const {
-    return movesLeftToLearn(areaGauntletMovePool(area), player_.pet, registry_);
-}
-int Game::subAreaMovesToLearn(int area, int sub) const {
-    return movesLeftToLearn(subAreaMovePool(area, sub), player_.pet, registry_);
-}
-int Game::endlessMovesToLearn(int zone) const {
-    return movesLeftToLearn(endlessMovePool(zone), player_.pet, registry_);
-}
-
 bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
     if (!chance(dropPct)) return false;
     const std::vector<const MoveDef*> taught = movesTaughtBy(from.moves, player_.pet, registry_);

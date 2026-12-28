@@ -200,6 +200,8 @@ struct OperatorReveals {
     // By StoryChapterDef::wire. A chapter fires once on this device, however many pets walk past
     // it.
     WireSet<kStoryWireCap> storyRead;
+    bool chapterRead(const StoryChapterDef* c) const { return c && storyRead.has(c->wire); }
+    int chaptersRead() const;
     WireSet<kTipWireCap> tipsSeen;      // one bit per Tip
 
     bool creatureSeen(const char* id) const;

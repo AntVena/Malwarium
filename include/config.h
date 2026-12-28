@@ -197,7 +197,7 @@
 
 // Heap trace ----------------------------------------
 //  A periodic free/largest-block line on serial, plus whether a save would be
-//  allowed to run right now (Game::saveHasHeadroom). LARGEST is the number that
+//  allowed to run right now (SaveSchedule::fits). LARGEST is the number that
 //  matters: the save wants its blob in one piece, so a fragmented heap refuses it
 //  long before free memory runs out, which is exactly how a save landing during a
 //  radio hand-off used to reset the device. Chatty by design, so it is its own flag

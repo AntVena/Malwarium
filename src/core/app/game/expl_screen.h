@@ -27,11 +27,6 @@ class ExplHost : public virtual ScreenHost {
 public:
     virtual const ExploreWalk& exploreWalk() const = 0;   // the walk armed, if any
     virtual const TourneyRun* tourneyRun() const = 0;   // the bracket in play, or null
-    virtual int storyChapterCount() const = 0;
-    virtual int areaMovesToLearn(int area) const = 0;
-    virtual int areaGauntletMovesToLearn(int area) const = 0;
-    virtual int subAreaMovesToLearn(int area, int sub) const = 0;
-    virtual int endlessMovesToLearn(int zone) const = 0;
 
     virtual void startExplore(int sector, int sub) = 0;
     virtual void explainFirstWalk() = 0;   // the walk's tip card, the first time one is armed

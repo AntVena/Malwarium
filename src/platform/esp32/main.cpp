@@ -437,7 +437,7 @@ void bootGame() {
     // attempt. Largest free BLOCK, not total free: the save wants its blob in one
     // piece, so a fragmented heap refuses it long before it runs out. Wired here and
     // never again: it is a probe the engine calls, not a reading pushed at it, so it
-    // is always answering about now (Game::setHeapProbe).
+    // is always answering about now (SaveSchedule::HeapProbe).
     g.setHeapProbe([]() -> uint32_t { return ESP.getMaxAllocHeap(); });
     // Persistence confirmation: a reflash wipes RAM but NOT the NVS partition, so
     // a "loaded NVS" line reporting an edited tag proves the save survived in flash
@@ -802,8 +802,8 @@ void traceHeap() {
                       "wfail=%d\n",
                       millis() / 1000,
                       (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap(),
-                      game->saveHasHeadroom() ? "ok" : "DEFERRED",
-                      (unsigned)game->saveHeapFloor(),
+                      game->saveSchedule().fits(ESP.getMaxAllocHeap()) ? "ok" : "DEFERRED",
+                      (unsigned)game->saveSchedule().heapFloor(),
                       game->saveSchedule().deferred(),
                       (unsigned)game->saveSchedule().deferredLowMark(),
                       game->saveSchedule().writesFailed());

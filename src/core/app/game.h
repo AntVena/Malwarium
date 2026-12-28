@@ -274,14 +274,11 @@ public:
     void careAttention(unsigned& attention, unsigned& urgent) const;
     // Does the bag hold anything that resolves a Lockout (itemResolvesLockout)?
     bool lockoutFoodHeld() const override;
-    // How much of a failing pet's kCsfDyingGraceMs window is left, or -1 when it is not failing
-    // (5/5 errors).
-    int32_t failingLeftMs() const override;
     // Is there a Yubi-Cookie in the bag this pet can still eat (once per pet)?
     bool yubiReady() const override;
     // Would eating it SAVE this pet right now? Offered only then: anywhere else the one cookie a
     // pet gets would be spent on an error it can live with.
-    bool yubiWouldSave() const { return failingLeftMs() >= 0 && yubiReady(); }
+    bool yubiWouldSave() const { return player_.pet.failingLeftMs() >= 0 && yubiReady(); }
     // Feed it, through the real Use path. Callers ask yubiWouldSave first.
     void feedYubiToSave();
     std::vector<ProseRow> tipCardRows() const;
@@ -307,23 +304,12 @@ public:
     }
     // The chapter being read (core/model/story_run.h), or null with none open.
     const StoryRun* storyRun() const override { return story_ ? &*story_ : nullptr; }
-    // Kept per device, so a new egg does not replay the premise.
-    bool storyRead(const StoryChapterDef* chapter) const;
-    // How many chapters the walk has written so far.
-    int storyChapterCount() const override;
     // Which of the rival's moves beating it could teach this pet, a bit per index into its kit: the
     // KIT page's marks and the outro both read it. Empty in any fight that cannot teach.
     uint32_t rivalTeachableMoveMask() const;
     bool rivalFieldsUnknownMove() const { return rivalTeachableMoveMask() != 0; }
     // Whether the fight on screen closes with a dissolve over the beaten rival (CombatOutro).
     bool combatOutroEligible() const override;
-    // How many moves this pet could still learn in a zone (movesLeftToLearn). The EXPL list shows
-    // it, or a cleared area would look like one with nothing left to give.
-    int areaMovesToLearn(int area) const override;
-    // What the GAUNTLET can teach, not its area: five boss rounds and the area boss's own move.
-    int areaGauntletMovesToLearn(int area) const override;
-    int subAreaMovesToLearn(int area, int sub) const override;
-    int endlessMovesToLearn(int zone) const override;
     // The open Wi-Fi event (core/model/wifi_event.h), or null with none.
     const WifiEvent* wifiEvent() const override { return wifi_ ? &*wifi_ : nullptr; }
     const NetworkSightings& networkSightings() const override { return air_.networks(); }
@@ -344,26 +330,7 @@ public:
         if (device_.setPower(p, nowMs_)) dirty_ = true;
     }
 
-    // The largest single allocation the platform could make right now. 0 means nobody said, and
-    // never blocks a save.
-    // A save is the engine's biggest allocation and fires off a timer, so it can land while a
-    // capture holds ~70KB, and with exceptions off a bad_alloc RESETS THE DEVICE. A probe and not a
-    // pushed reading, because a save allocates twice and a sample is stale by the second.
-    using HeapProbe = uint32_t (*)();
-    void setHeapProbe(HeapProbe p) { heapProbe_ = p; }
-    uint32_t heapHeadroom() const { return heapProbe_ ? heapProbe_() : 0; }
-
-    bool saveHasHeadroom() const {
-        const uint32_t h = heapHeadroom();
-        return h == 0 || h >= saveHeapFloor();
-    }
-
-    // Into a buffer Game already owns, a save needs only working room. Sizing one needs the whole
-    // reservation in one piece.
-    uint32_t saveHeapFloor() const {
-        return save_.bufferReady() ? kSaveHeapFloorBytes : kSaveGrowHeapFloorBytes;
-    }
-
+    void setHeapProbe(SaveSchedule::HeapProbe p) { save_.setHeapProbe(p); }
     const SaveSchedule& saveSchedule() const { return save_; }
 
     // Pushed at boot and after a re-check or a format.
@@ -425,29 +392,23 @@ public:
     }
 
     // Derived from nav and never latched, so no screen can leave a radio on.
-    bool crewScreenOpen() const {
-        return face_ == Face::Hacker && nav_ == Nav::Submenu &&
-               enteredHackerId() == HackerSlotId::Crew;
+    bool hackerPageUp(HackerSlotId id) const {
+        return face_ == Face::Hacker && nav_ == Nav::Submenu && enteredHackerId() == id;
     }
     // Either home for the home-network picker: CREW, or CFG's LINK MODE.
-    bool netPickerOpen() const { return crewScreenOpen() || cfgPageUp(CfgScreen::HomeNet); }
+    bool netPickerOpen() const {
+        return hackerPageUp(HackerSlotId::Crew) || cfgPageUp(CfgScreen::HomeNet);
+    }
     // The player's opt-in, or a picker that needs live results. The handshake CAPTURE opt-in stays
     // strictly explicit.
     bool radioScanWanted() const { return settings_.netScan || netPickerOpen(); }
 
-    bool peersScreenOpen() const {
-        return face_ == Face::Hacker && nav_ == Nav::Submenu &&
-               enteredHackerId() == HackerSlotId::Peers;
-    }
-    bool linkScreenOpen() const override {
-        return face_ == Face::Hacker && nav_ == Nav::Submenu &&
-               enteredHackerId() == HackerSlotId::Link;
-    }
+    bool linkScreenOpen() const override { return hackerPageUp(HackerSlotId::Link); }
     // The opt-in, or something open that needs the air. Consenting to the scan is consenting to
     // listen; this BROADCASTS the operator's tag, pet and crew.
     bool linkWanted() const {
-        return linkOn() || peersScreenOpen() || linkScreenOpen() || linkPlay_.live() ||
-               linkPlay_.catchable(*this);
+        return linkOn() || hackerPageUp(HackerSlotId::Peers) || linkScreenOpen() ||
+               linkPlay_.live() || linkPlay_.catchable(*this);
     }
     // LINK announcing in the background: switched on, or a RESPONSIVE watch that has woken.
     bool linkOn() const {
@@ -457,13 +418,13 @@ public:
     // Whether something is waiting on frames right now, and LINK cannot just ride the scan's
     // ambient window. A RESPONSIVE listen counts, and stays silent: linkWanted is false.
     bool linkForegroundWanted() const {
-        return peersScreenOpen() || linkScreenOpen() || linkPlay_.live() ||
+        return hackerPageUp(HackerSlotId::Peers) || linkScreenOpen() || linkPlay_.live() ||
                linkPlay_.catchable(*this) || air_.watch().listening();
     }
     // The menu's idle collapse and the panel's sleep both wait on this, or they would power down
     // the radio the operator is watching.
     bool radioScreenOpen() const {
-        return netPickerOpen() || peersScreenOpen() || linkScreenOpen() ||
+        return netPickerOpen() || hackerPageUp(HackerSlotId::Peers) || linkScreenOpen() ||
                linkPlay_.live() || netConnectWanted();
     }
     void setLinkMode(LinkMode m) override;
@@ -1682,7 +1643,6 @@ private:
     ShiboleetScreen shiboleet_;
 
     Airwaves air_;
-    HeapProbe heapProbe_ = nullptr;
     ISoundOut* soundOut_ = nullptr;
     UpdateJob update_;
 

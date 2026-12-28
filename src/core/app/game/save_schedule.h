@@ -32,8 +32,28 @@ public:
         lastSaveMs_ = nowMs;
     }
 
-    // Whether the buffer already holds room for the next save. One that does not still
-    // has to allocate it in a single piece, which is why Game::saveHeapFloor asks.
+    // The largest single allocation the platform could make right now. 0 means nobody said, and
+    // never blocks a save.
+    // A save is the engine's biggest allocation and fires off a timer, so it can land while a
+    // capture holds ~70KB, and with exceptions off a bad_alloc RESETS THE DEVICE. A probe and not a
+    // pushed reading, because a save allocates twice and a sample is stale by the second.
+    using HeapProbe = uint32_t (*)();
+    void setHeapProbe(HeapProbe p) { heapProbe_ = p; }
+    uint32_t heapHeadroom() const { return heapProbe_ ? heapProbe_() : 0; }
+    // Into the buffer already owned, a save needs only working room. Sizing one needs the whole
+    // reservation in one piece.
+    uint32_t heapFloor() const {
+        return bufferReady() ? kSaveHeapFloorBytes : kSaveGrowHeapFloorBytes;
+    }
+    bool fits(uint32_t headroom) const { return headroom == 0 || headroom >= heapFloor(); }
+    // Whether a write can go ahead now. One that cannot is counted, and stays owed.
+    bool roomToWrite() {
+        const uint32_t headroom = heapHeadroom();
+        if (!fits(headroom)) noteDeferred(headroom);
+        return fits(headroom);
+    }
+
+    // Whether the buffer already holds room for the next save.
     bool bufferReady() const { return blob_.capacity() >= targetBytes(); }
 
     // The buffer, grown first when this save needs more of it than the last one left.
@@ -44,12 +64,6 @@ public:
             blob_.reserve(targetBytes());
         }
         return blob_;
-    }
-
-    // The heap guard turned a write away with `headroom` bytes free.
-    void noteDeferred(uint32_t headroom) {
-        if (deferred_ == 0 || headroom < deferredLow_) deferredLow_ = headroom;
-        ++deferred_;
     }
 
     // The store refused the blob in buffer(). The write stays owed; the clock still
@@ -78,6 +92,11 @@ public:
     int writesFailed() const { return writesFailed_; }
 
 private:
+    void noteDeferred(uint32_t headroom) {
+        if (deferred_ == 0 || headroom < deferredLow_) deferredLow_ = headroom;
+        ++deferred_;
+    }
+
     // The last blob plus the growth state can put on between saves, never below the
     // reservation. The margin keeps a pet gaining a row off the allocating path.
     size_t targetBytes() const {
@@ -89,6 +108,7 @@ private:
     // higher floor, and reused, so a save landing while the radio holds the heap has
     // nothing large left to ask for.
     std::vector<uint8_t> blob_;
+    HeapProbe heapProbe_ = nullptr;
     size_t lastBlobSize_ = 0;
     bool dirty_ = false;
     uint32_t lastSaveMs_ = 0;

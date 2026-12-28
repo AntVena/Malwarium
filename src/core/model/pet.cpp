@@ -40,6 +40,11 @@ bool Pet::hasEaten(const char* foodId) const {
     return false;
 }
 
+int32_t Pet::failingLeftMs() const {
+    if (!hatched() || model.careBranch() != CareBranch::Dying) return -1;
+    return static_cast<int32_t>(dying.leftMs());
+}
+
 int Pet::xpWorth(int award) const {
     // The soak is the other half of the trade its device makes: the stage dwells this many
     // times longer (stageDwellMs). It multiplies the raw award, before the rates.

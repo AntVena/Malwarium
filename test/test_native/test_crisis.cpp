@@ -187,7 +187,7 @@ void test_nobody_out_is_nobody_failing() {
     for (int i = 0; i < kCsfHoldBeats; ++i) g.tick(t += kHeartbeatMs);
     tapB(g);
     CHECK(g.nav() == Nav::ModalLineSelect && !g.pet());
-    CHECK(g.failingLeftMs() < 0 && g.idleCompanionCount() == 0);
+    CHECK(g.petRecord().failingLeftMs() < 0 && g.idleCompanionCount() == 0);
 }
 
 // Set aside for an egg not chosen yet, the save holds no pet, and a boot asks again.

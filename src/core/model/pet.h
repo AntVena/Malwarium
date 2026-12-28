@@ -138,6 +138,8 @@ struct Pet {
     PetArmed armed;
 
     bool hasEaten(const char* foodId) const;
+    // What is left of a failing pet's kCsfDyingGraceMs window, or -1 when it is not at 5/5 errors.
+    int32_t failingLeftMs() const;
 
     // --- The USB port, which an Ambig-USB's divert is in too ------------------
     bool usbPortOccupied() const {

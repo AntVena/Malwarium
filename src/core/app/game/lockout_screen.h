@@ -22,7 +22,6 @@ public:
     virtual uint32_t lockoutMsLeft() const = 0;   // 0 once the deadline has passed
     virtual bool canPayLockout() const = 0;       // the wallet covers the Bits
     virtual bool lockoutFoodHeld() const = 0;     // the bag holds something that resolves it
-    virtual int32_t failingLeftMs() const = 0;    // -1 unless the pet is already failing
     virtual bool yubiReady() const = 0;
     virtual void payLockout() = 0;    // spend the Bits and resolve it, when they cover it
     virtual void feedLockout() = 0;   // the Yubi-Cookie when it saves the pet, else ITEMS

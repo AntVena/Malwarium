@@ -30,7 +30,9 @@
 #include "core/model/combat_factory.h"
 #include "core/model/loadout.h"
 #include "core/model/mod_fit.h"
+#include "core/model/move_learning.h"
 #include "core/model/move_loadout.h"
+#include "core/model/move_pools.h"
 #include "core/model/pet_model.h"
 #include "core/model/save.h"
 #include "core/model/stacker.h"
@@ -613,6 +615,10 @@ inline void enterArchSale(Game& g, const char* creatureId) {
     CHECK(false);                                 // not on the counter
 }
 
+// Moves in `pool` (core/model/move_pools.h) this pet could still learn.
+inline int toLearn(const Game& g, const std::vector<const char*>& pool) {
+    return movesLeftToLearn(pool, g.petRecord(), g.content());
+}
 inline const ArcadeTally& arcadeTally(const Game& g, int row) {
     return g.operatorRecord().tallies.arcade[row];
 }

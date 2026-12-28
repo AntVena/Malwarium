@@ -39,7 +39,7 @@ struct ExplListView {
     int winsToBoss = 0;
     int bestDepth[kEndlessZoneCount] = {};   // each endless row's own progress (0 = none)
     // HOW MANY MOVES ARE LEFT HERE, per row: the count of moves the current pet could
-    // still learn in each zone (Game::areaMovesToLearn and friends). Drawn as a "?n"
+    // still learn in each zone (movesLeftToLearn and friends). Drawn as a "?n"
     // lead just left of the state tag: n things in this place the pet does not know yet.
     // A question mark marks it, because locked rows already draw as "??????" and the
     // glyph means "not seen yet" across the list. A plus would read as a modifier, which

@@ -148,7 +148,7 @@ void Game::drawUrgentPlate(Framebuffer& fb, const char* head, const char* act) c
 
 void Game::drawFailingBanner(Framebuffer& fb) const {
     // How long is left, and the best rescue still open.
-    if (const int32_t leftMs = failingLeftMs(); leftMs >= 0) {
+    if (const int32_t leftMs = player_.pet.failingLeftMs(); leftMs >= 0) {
         const uint32_t left = static_cast<uint32_t>(leftMs);
         char head[24];
         std::snprintf(head, sizeof head, "FAILING - %u:%02u LEFT",

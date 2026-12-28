@@ -1441,7 +1441,8 @@ void test_lockout_tells_the_truth_when_failing() {
     CHECK(g.nav() == Game::Nav::ModalLockout);
     g.tick(t += kHeartbeatMs);                        // ...and the failing window arms
     CHECK(g.model().careBranch() == CareBranch::Dying);
-    CHECK(g.failingLeftMs() > 0 && g.failingLeftMs() <= static_cast<int32_t>(kCsfDyingGraceMs));
+    const int32_t left = g.petRecord().failingLeftMs();
+    CHECK(left > 0 && left <= static_cast<int32_t>(kCsfDyingGraceMs));
     CHECK(!g.yubiReady());
     Framebuffer plain(kActiveW, kActiveH), failing(kActiveW, kActiveH);
     LockoutView lv;
@@ -1466,7 +1467,7 @@ void test_lockout_tells_the_truth_when_failing() {
     CHECK(g.inventory().count("yubi_cookie") == 0);
     g.onButton(press(Button::B));                     // dismiss the feeding modal
     g.tick(t += kHeartbeatMs);
-    CHECK(g.nav() == Game::Nav::Idle && g.failingLeftMs() == -1);
+    CHECK(g.nav() == Game::Nav::Idle && g.petRecord().failingLeftMs() == -1);
 
     // The habitat offers it too: a failing pet at idle, B feeds the cookie.
     Game h{StartMode::Hatched};
@@ -1481,7 +1482,7 @@ void test_lockout_tells_the_truth_when_failing() {
 
     // ...and only when it saves the pet: one short of failing, B does nothing to the bag.
     Game ok{StartMode::Hatched};
-    CHECK(ok.failingLeftMs() == -1);                  // not failing: no clock
+    CHECK(ok.petRecord().failingLeftMs() == -1);                  // not failing: no clock
     ok.model().setCareMistakes(kCareDying - 1);
     ok.inventory().add("yubi_cookie", 1);
     CHECK(!ok.yubiWouldSave());

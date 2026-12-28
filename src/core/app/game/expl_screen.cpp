@@ -3,6 +3,8 @@
 #include "tunables.h"
 #include "core/app/operator.h"
 #include "core/model/explore_walk.h"
+#include "core/model/move_learning.h"
+#include "core/model/move_pools.h"
 #include "core/model/pet.h"
 #include "core/model/tourney_run.h"
 #include "core/ui/expl_picker.h"
@@ -54,7 +56,7 @@ ExplPickerView pickerView(const ExplHost& host) {
         v.tourneyAlive = tourneyAliveCount(run->alive);
         v.tourneyRound = run->round;
     }
-    v.storyChapters = host.storyChapterCount();
+    v.storyChapters = host.operatorRecord().reveals.chaptersRead();
     return v;
 }
 }  // namespace
@@ -207,18 +209,21 @@ void ExplScreen::drawLevel(Framebuffer& fb, const ExplHost& host) const {
     // Only the rows this level draws are counted: STORY's zone list pays for the area pools, an
     // open area for its own five rungs, and ENDLESS for its zones. Everything else stays 0,
     // which is what a row nobody is looking at is worth.
+    const auto toLearn = [&](const std::vector<const char*>& pool) {
+        return movesLeftToLearn(pool, host.petRecord(), host.content());
+    };
     int areaLearn[kExplSectors] = {};
     int gauntletLearn[kExplSectors] = {};
     int subLearn[kSubFlags] = {};
     if (cat_ == ExplCat::Story && navArea_ >= 0 && navArea_ < kExplSectors) {
-        gauntletLearn[navArea_] = host.areaGauntletMovesToLearn(navArea_);
+        gauntletLearn[navArea_] = toLearn(areaGauntletMovePool(navArea_));
         for (int sub = 0; sub < kExplSubAreas; ++sub)
-            subLearn[navArea_ * kExplSubAreas + sub] = host.subAreaMovesToLearn(navArea_, sub);
+            subLearn[navArea_ * kExplSubAreas + sub] = toLearn(subAreaMovePool(navArea_, sub));
     } else if (cat_ == ExplCat::Story) {
-        for (int a = 0; a < kExplSectors; ++a) areaLearn[a] = host.areaMovesToLearn(a);
+        for (int a = 0; a < kExplSectors; ++a) areaLearn[a] = toLearn(areaMovePool(a));
     } else if (cat_ == ExplCat::Endless) {
         for (int z = 0; z < kEndlessZoneCount; ++z)
-            v.endlessMovesToLearn[z] = host.endlessMovesToLearn(z);
+            v.endlessMovesToLearn[z] = toLearn(endlessMovePool(z));
     }
     v.areaMovesToLearn = areaLearn;
     v.gauntletMovesToLearn = gauntletLearn;

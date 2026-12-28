@@ -108,8 +108,10 @@ MenuIdle Game::screenIdle() const {
 // beacon lands.
 MenuIdle Game::slotIdle() const {
     if (nav_ == Nav::Submenu)
-        return crewScreenOpen() || peersScreenOpen() || linkScreenOpen() ? MenuIdle::Lingers
-                                                                         : MenuIdle::Collapses;
+        return hackerPageUp(HackerSlotId::Crew) || hackerPageUp(HackerSlotId::Peers) ||
+                       hackerPageUp(HackerSlotId::Link)
+                   ? MenuIdle::Lingers
+                   : MenuIdle::Collapses;
     return enteredId() == SubmenuId::Cfg ? cfg_.idle() : MenuIdle::Collapses;
 }
 
