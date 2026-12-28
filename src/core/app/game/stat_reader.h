@@ -57,7 +57,7 @@ public:
     void onButton(StatReaderHost& host, const ButtonEvent& ev);
     // B released on a page before the hold landed: advance the page's window.
     void releaseB(StatReaderHost& host);
-    // B held `heldMs` so far. On a page, past kStatIndexHoldMs, it opens the INDEX with
+    // B held `heldMs` so far. On a page, past kScreenHoldMs, it opens the INDEX with
     // the cursor on the page and window being read, so the index opens as a map of where
     // the reader IS and backing straight out is a no-op. True once the hold has landed,
     // so the release that follows is not also a tap.

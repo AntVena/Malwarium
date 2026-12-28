@@ -47,7 +47,7 @@ public:
     void open(int ownSlot);
 
     void onButton(ArenaHost& host, const ButtonEvent& ev);
-    // B on the bracket is a tap/hold pair: held past kTourneyScoutHoldMs it opens the
+    // B on the bracket is a tap/hold pair: held past kScreenHoldMs it opens the
     // focused entrant's sheet, and the tap under it fights the operator's own bout, so
     // both engage the fighter under the cursor.
     bool holdB(ArenaHost& host, uint32_t heldMs);

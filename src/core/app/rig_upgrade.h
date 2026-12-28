@@ -8,7 +8,7 @@
 #include <cstdio>
 
 #include "core/content/effect_text.h"   // SpecRows/SpecBuilder: the shared readout
-#include "tunables.h"                   // RigCostCurve
+#include "core/model/price_curve.h"
 
 namespace mal {
 

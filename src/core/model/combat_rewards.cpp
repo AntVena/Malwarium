@@ -4,6 +4,7 @@
 
 #include "tunables.h"
 #include "core/model/lcg.h"
+#include "core/model/price_curve.h"
 
 namespace mal {
 

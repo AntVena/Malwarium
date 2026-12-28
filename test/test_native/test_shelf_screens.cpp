@@ -597,7 +597,7 @@ void test_shelf_services_board_says_what_b_does() {
         // Held, B opens the page.
         g.tick(now += 1);
         g.onButton(press(Button::B));
-        g.tick(now += kServiceInfoHoldMs + kHeartbeatMs);
+        g.tick(now += kScreenHoldMs + kHeartbeatMs);
         g.onButton(lift(Button::B));
         CHECK(g.rigShopScreen().view() == ShopView::ServiceInfo);
         if (row == kRigRowDiskMaintenance) CHECK(finds(rendered(g), "PER RUN", dim()));

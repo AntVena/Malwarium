@@ -178,11 +178,11 @@ void test_loadout_move_picker_tap_and_hold() {
     openTab(g, 1);
     tapB(g);
     tapA(g);
-    holdB(g, kMoveFilterHoldMs / 2);                          // a slow tap: the move's page
+    holdB(g, kScreenHoldMs / 2);                          // a slow tap: the move's page
     CHECK(!g.loadoutScreen().moveShowAll() && !g.loadoutScreen().movePickerUp());
     tapC(g);
     CHECK(g.loadoutScreen().movePickerUp());
-    holdB(g, kMoveFilterHoldMs + kHeartbeatMs);
+    holdB(g, kScreenHoldMs + kHeartbeatMs);
     CHECK(g.loadoutScreen().moveShowAll() && g.loadoutScreen().movePickerUp());
     tapA(g);
     tapC(g);
@@ -191,7 +191,7 @@ void test_loadout_move_picker_tap_and_hold() {
     tapB(g);
     CHECK(!g.loadoutScreen().moveShowAll());
     tapA(g);
-    holdB(g, kMoveFilterHoldMs + kHeartbeatMs);
+    holdB(g, kScreenHoldMs + kHeartbeatMs);
     CHECK(g.petRecord().moves.equipped(0) != nullptr);
     tapB(g);                                                  // the first row removes
     CHECK(onSlots(g, LoadoutTab::Moves));
@@ -216,17 +216,17 @@ void test_loadout_move_page_reads_its_own_move() {
     CHECK(worn != nullptr);
     openTab(g, 1);
     tapA(g);
-    holdB(g, kMoveFilterHoldMs / 2);
+    holdB(g, kScreenHoldMs / 2);
     CHECK(g.loadoutScreen().movePickerUp());
     tapC(g);
-    holdB(g, kMoveFilterHoldMs + kHeartbeatMs);
+    holdB(g, kScreenHoldMs + kHeartbeatMs);
     CHECK(g.nav() == Game::Nav::Detail && !g.loadoutScreen().movePickerUp());
     CHECK(says(g, g.content().move(worn)->displayName, Pal::INK));
     tapC(g);
     CHECK(onSlots(g, LoadoutTab::Moves));
 
     g.livePet().moves.unequip(1);
-    holdB(g, kMoveFilterHoldMs + kHeartbeatMs);
+    holdB(g, kScreenHoldMs + kHeartbeatMs);
     CHECK(g.nav() == Game::Nav::Detail && g.loadoutScreen().movePickerUp());
 }
 
@@ -243,7 +243,7 @@ void test_loadout_pages_speak_of_their_own_slot() {
     openTab(m, 1);
     tapA(m);
     tapA(m);
-    holdB(m, kMoveFilterHoldMs + kHeartbeatMs);
+    holdB(m, kScreenHoldMs + kHeartbeatMs);
     CHECK(says(m, "EQUIPPED", Pal::CALM) && hints(m, "C BACK", Pal::INK));
     tapC(m);
     tapB(m);
@@ -329,7 +329,7 @@ void test_loadout_move_picker_names_what_it_changes() {
     tapB(p);
     const std::string gate = fmt("EVO %s", stageName(ahead->minStage));
     CHECK(!says(p, gate.c_str(), Pal::INK_DIM));
-    holdB(p, kMoveFilterHoldMs + kHeartbeatMs);
+    holdB(p, kScreenHoldMs + kHeartbeatMs);
     CHECK(says(p, gate.c_str(), Pal::INK_DIM));
 }
 

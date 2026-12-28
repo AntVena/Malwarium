@@ -437,7 +437,7 @@ void test_dock_tap_fights_and_hold_reads() {
         g.onButton(press(Button::B));
         g.tick(t += ms);
     };
-    hold(kTourneyScoutHoldMs + kHeartbeatMs);
+    hold(kScreenHoldMs + kHeartbeatMs);
     CHECK(g.arenaScreen().view() == TourneyView::Scout);
     CHECK(!g.arenaScreen().bracketIsList(g));
     g.onButton(lift(Button::B));                    // the release of a hold is not a tap
@@ -453,7 +453,7 @@ void test_dock_tap_fights_and_hold_reads() {
     tapB(g);
     CHECK(g.arenaScreen().view() == TourneyView::Brief && g.arenaScreen().scroll() > 0);
     tapC(g);
-    hold(kTourneyScoutHoldMs + kHeartbeatMs);
+    hold(kScreenHoldMs + kHeartbeatMs);
     g.onButton(lift(Button::B));
     CHECK(g.arenaScreen().view() == TourneyView::Scout && g.arenaScreen().scroll() == 0);
     g.onButton(chordAC());                          // the chord closes a reader too
@@ -463,13 +463,13 @@ void test_dock_tap_fights_and_hold_reads() {
     // hold, no bout on the release.
     g.onButton(press(Button::B));
     g.onButton(chordAC());
-    g.tick(t += kTourneyScoutHoldMs + kHeartbeatMs);
+    g.tick(t += kScreenHoldMs + kHeartbeatMs);
     g.onButton(lift(Button::B));
     CHECK(g.nav() == Game::Nav::Tourney && g.arenaScreen().view() == TourneyView::Brief);
     tapC(g);
 
-    CHECK(kTourneyScoutHoldMs > 2);
-    hold(kTourneyScoutHoldMs / 2);                  // short of the hold: nothing yet
+    CHECK(kScreenHoldMs > 2);
+    hold(kScreenHoldMs / 2);                  // short of the hold: nothing yet
     CHECK(g.nav() == Game::Nav::Tourney && g.arenaScreen().view() == TourneyView::Bracket);
     g.onButton(lift(Button::B));
     CHECK(g.nav() == Game::Nav::Combat);
@@ -667,7 +667,7 @@ void test_dock_sheet_says_where_an_entrant_stands() {
     for (int i = 0; i < kTourneySlots; ++i, tapA(g)) {
         const int slot = g.arenaScreen().cursor();
         g.onButton(press(Button::B));
-        g.tick(g.nowMs() + kTourneyScoutHoldMs + kHeartbeatMs);
+        g.tick(g.nowMs() + kScreenHoldMs + kHeartbeatMs);
         g.onButton(lift(Button::B));
         const bool own = slot == run.playerSlot();
         const char* stands = !(run.alive & (1u << slot)) ? "OUT OF"
@@ -775,7 +775,7 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
     const int scouted = g.arenaScreen().cursor();
     uint32_t t = 0;
     g.onButton(press(Button::B));
-    g.tick(t += kTourneyScoutHoldMs + kHeartbeatMs);
+    g.tick(t += kScreenHoldMs + kHeartbeatMs);
     g.onButton(lift(Button::B));
     CHECK(g.arenaScreen().view() == TourneyView::Scout);
     CHECK(g.nav() == Game::Nav::Tourney);          // a reader, not a bout
@@ -842,7 +842,7 @@ void test_tourney_scout_of_the_own_row_is_the_own_pet() {
 
     const auto scoutSelf = [&g] {
         g.onButton(press(Button::B));
-        g.tick(g.nowMs() + kTourneyScoutHoldMs + kHeartbeatMs);
+        g.tick(g.nowMs() + kScreenHoldMs + kHeartbeatMs);
         g.onButton(lift(Button::B));
         CHECK(g.arenaScreen().view() == TourneyView::Scout);
         CHECK(g.arenaScreen().cursor() == g.tourneyRun()->playerSlot());

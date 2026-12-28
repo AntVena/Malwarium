@@ -829,14 +829,14 @@ void test_stat_index_jumps_to_a_page_and_a_section() {
     uint32_t t = 0;
     g.tick(t);
     g.onButton(press(Button::B));
-    g.tick(t += kStatIndexHoldMs / 2);
+    g.tick(t += kScreenHoldMs / 2);
     g.onButton(lift(Button::B));
     CHECK(reader.screen() == StatScreen::Page);
 
     // Held past the dwell, it opens the index: with the cursor already on what was
     // being read, so backing straight out is a no-op rather than a jump.
     g.onButton(press(Button::B));
-    g.tick(t += kStatIndexHoldMs + kHeartbeatMs);
+    g.tick(t += kScreenHoldMs + kHeartbeatMs);
     CHECK(reader.screen() == StatScreen::Index);
     g.onButton(lift(Button::B));
     auto rows = reader.indexRows(g.statSources());
@@ -871,7 +871,7 @@ void test_stat_index_jumps_to_a_page_and_a_section() {
     const int anchor = rows[target].anchor;
 
     g.onButton(press(Button::B));
-    g.tick(t += kStatIndexHoldMs + kHeartbeatMs);
+    g.tick(t += kScreenHoldMs + kHeartbeatMs);
     g.onButton(lift(Button::B));
     CHECK(reader.screen() == StatScreen::Index);
     while (reader.indexRow() != target) g.onButton(press(Button::A));

@@ -100,7 +100,7 @@ void openServices(Session& session) {
     // readout with a live price on it.
     session.tap(Button::A);
     session.press(Button::B);
-    session.run(1, kServiceInfoHoldMs + kHeartbeatMs);
+    session.run(1, kScreenHoldMs + kHeartbeatMs);
     session.release(Button::B);
 }
 void workShop(Session& session) {
@@ -146,7 +146,7 @@ void holdBulkOpen(Session& session) {
     if (!session.on("bulk")) return;
     session.tap(Button::A);
     session.press(Button::B);
-    session.run(1, kBulkOpenHoldMs + kHeartbeatMs);
+    session.run(1, kScreenHoldMs + kHeartbeatMs);
 }
 
 // CREW: known networks (ledger history) plus a live scan sighting, so the home-network

@@ -78,7 +78,7 @@ void VaultScreen::onButton(VaultHost& host, const ButtonEvent& ev) {
 }
 
 bool VaultScreen::holdB(VaultHost& host, uint32_t heldMs) {
-    if (!host.rig().owned(kRigRowBulkOpen) || heldMs < kBulkOpenHoldMs) return false;
+    if (!host.rig().owned(kRigRowBulkOpen) || heldMs < kScreenHoldMs) return false;
     // Caches only: the row can move under a held B, and a Decryptogram cannot be
     // bulk-opened.
     if (const ItemDef* d = focused(host); d && d->use == ItemDef::Use::OpenContainer)

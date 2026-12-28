@@ -159,7 +159,7 @@ int RigShopScreen::serviceProseLines(const RigShopHost& host, int row) {
 }
 
 bool RigShopScreen::holdB(RigShopHost& host, uint32_t heldMs) {
-    if (view_ != ShopView::Services || heldMs < kServiceInfoHoldMs) return false;
+    if (view_ != ShopView::Services || heldMs < kScreenHoldMs) return false;
     openServiceInfo(host);
     return true;
 }

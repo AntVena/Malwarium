@@ -123,6 +123,7 @@
 #include "core/model/shiboleet_meeting.h"
 #include "core/model/pet_model.h"
 #include "core/model/pet_upgrades.h"
+#include "core/model/price_curve.h"
 #include "core/model/save.h"
 #include "core/model/shop.h"
 #include "core/model/chromatophore.h"

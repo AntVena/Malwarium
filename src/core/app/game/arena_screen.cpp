@@ -376,12 +376,12 @@ void ArenaScreen::openScout(const ArenaHost& host) {
 
 // --- Input -------------------------------------------------------------------
 
-// Held on the bracket past kTourneyScoutHoldMs, B opens the focused entrant's SCOUT
+// Held on the bracket past kScreenHoldMs, B opens the focused entrant's SCOUT
 // sheet: its full kit, read on the very page the operator reads their own kit on. The
 // tap underneath (tourneyReleaseB) fights the operator's own bout, so both engage with
 // the fighter under the cursor, which is what keeps the hold related to the tap.
 bool ArenaScreen::holdB(ArenaHost& host, uint32_t heldMs) {
-    if (view_ != TourneyView::Bracket || heldMs < kTourneyScoutHoldMs) return false;
+    if (view_ != TourneyView::Bracket || heldMs < kScreenHoldMs) return false;
     openScout(host);
     return true;
 }

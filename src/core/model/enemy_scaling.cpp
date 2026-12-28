@@ -9,6 +9,7 @@
 #include "core/content/areas/deepweb_dive/area.h"
 #include "core/model/lcg.h"
 #include "core/model/level_curves.h"
+#include "core/model/price_curve.h"
 
 namespace mal {
 

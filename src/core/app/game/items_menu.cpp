@@ -102,7 +102,7 @@ void ItemsMenu::releaseB(ItemsHost& host) {
 
 bool ItemsMenu::holdB(const ItemsHost& host, uint32_t heldMs) {
     if (view_ != ItemsView::List || !host.rig().owned(kRigRowItemTabs) ||
-        heldMs < kItemFilterHoldMs)
+        heldMs < kScreenHoldMs)
         return false;
     cycleFilter(host);
     return true;

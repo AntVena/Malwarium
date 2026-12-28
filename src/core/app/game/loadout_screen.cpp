@@ -122,7 +122,7 @@ void LoadoutScreen::onMoveSlots(LoadoutHost& host, const ButtonEvent& ev) {
 
 // An empty slot has nothing to read, so there the hold waits for the release instead.
 bool LoadoutScreen::moveSlotsHoldB(LoadoutHost& host, uint32_t heldMs) {
-    if (!host.petRecord().moves.equipped(moveRow_) || heldMs < kMoveFilterHoldMs) return false;
+    if (!host.petRecord().moves.equipped(moveRow_) || heldMs < kScreenHoldMs) return false;
     moveSlot_ = moveRow_;
     movePage_ = MovePage::Equipped;
     host.openDetail();
@@ -234,7 +234,7 @@ void LoadoutScreen::onMovePicker(LoadoutHost& host, const ButtonEvent& ev) {
         movePick_ = stepRow(movePick_, movePickerRows(host), +1);
     } else if (ev.button == Button::B) {
         // The ITEMS list's tap/hold pair: the release unequips or reads the focused move
-        // (movePickerReleaseB), a hold past kMoveFilterHoldMs shows the full roster.
+        // (movePickerReleaseB), a hold past kScreenHoldMs shows the full roster.
         host.armHoldB();
     } else if (ev.button == Button::C) {
         host.closeDetail();
@@ -243,7 +243,7 @@ void LoadoutScreen::onMovePicker(LoadoutHost& host, const ButtonEvent& ev) {
 
 // The row set changes size with the roster, so the cursor re-parks at row 0.
 bool LoadoutScreen::movePickerHoldB(uint32_t heldMs) {
-    if (heldMs < kMoveFilterHoldMs) return false;
+    if (heldMs < kScreenHoldMs) return false;
     moveShowAll_ = !moveShowAll_;
     movePick_ = 0;
     return true;

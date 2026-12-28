@@ -73,7 +73,7 @@ void StatReader::releaseB(StatReaderHost& host) {
 }
 
 bool StatReader::holdB(const StatSources& s, uint32_t heldMs) {
-    if (screen_ != StatScreen::Page || heldMs < kStatIndexHoldMs) return false;
+    if (screen_ != StatScreen::Page || heldMs < kScreenHoldMs) return false;
     openIndex(s);
     return true;
 }

@@ -1,9 +1,5 @@
-// tunables.h: engine balance constants (decay rates, thresholds, budgets).
-//
-// These are deliberately named constants, not magic numbers, so balance can be
-// tuned without touching logic, and tests assert against the constants rather
-// than hard-coded numbers. They are board-agnostic, so they live here rather
-// than in the board-specific config.h.
+// tunables.h: the balance numbers more than one system reads. A number only one entity uses is
+// on that entity's row (src/core/content/CONTENT_STANDARD.md), and a board's are in config.h.
 #pragma once
 
 #include <algorithm>
@@ -11,1298 +7,536 @@
 
 namespace mal {
 
-// Starting vitals -------------------------------------
+// --- Vitals ----------------------------------------------------------------
 constexpr int kStartHunger = 80;
-constexpr int kStartFragmentation = 50;  // a fresh pet boots half-fragmented (Caution)
+constexpr int kStartFragmentation = 50;
 constexpr int kStartHappiness = 70;
 
-// Decay (Process stage). Stored as game-minutes per point;
-//     Fragmentation does not decay passively. ---------------------------------
-constexpr int kHungerMinutesPerPoint = 15;     // -1 Hunger / 15 min
-constexpr int kHappinessMinutesPerPoint = 30;  // -1 Happiness / 30 min
+// Fragmentation never drifts on its own.
+constexpr int kHungerMinutesPerPoint = 15;
+constexpr int kHappinessMinutesPerPoint = 30;
 
-// Zone thresholds (spec defaults). Vitality: more is healthier;
-//     Hazard: more is worse. -------------------------------------------------
-constexpr int kHungerCautionMax = 30;   // OK > 30
-constexpr int kHungerCriticalMax = 15;  // Critical <= 15 (also idle hunger alert)
-constexpr int kFragCautionMin = 40;     // OK < 40
-constexpr int kFragCriticalMin = 75;    // Critical >= 75
-constexpr int kHappyCautionMin = 30;    // OK >= 30
-constexpr int kHappyCriticalMax = 9;    // Critical < 10
+// Hunger and Happiness are healthier high, Fragmentation healthier low.
+constexpr int kHungerCautionMax = 30;
+constexpr int kHungerCriticalMax = 15;
+constexpr int kFragCautionMin = 40;
+constexpr int kFragCriticalMin = 75;
+constexpr int kHappyCautionMin = 30;
+constexpr int kHappyCriticalMax = 9;
 
-// --- Care-mistake budget (5-step) ------------------------------------------
-constexpr int kCareGoodMax = 2;   // 0..2 Good (calm); everything above it is Bad (hot)
-constexpr int kCareDying = 5;     // 5/5 dying (hot, pulses)
+constexpr int kCareGoodMax = 2;   // care mistakes up to here are Good, and past it Bad
+constexpr int kCareDying = 5;
 
-// Maintenance (MAINT) -------------------------------
-constexpr int kDefragReduction = 20;   // -20 Fragmentation on a successful Defrag
-constexpr int kAvReduction = 10;       // -10 Fragmentation on a successful AV scan
-constexpr int kMaintFailPenalty = 15;  // +15 Fragmentation on a failed run
-// A Defrag costs Bits, and the price grows with how many defrags this pet has had:
-// cost(n) = start * 2^floor(log2(n)) over Game::defragCount(), which is
-// rigUpgradeCost's kLogStep. The softest ladder anything on the device is priced on.
-// Flat for the first two runs, then a doubling each time the tally passes a power of
-// two: the 8th defrag of a creature costs 64, the 100th 512, the 1000th 4096. Charged
-// per attempt regardless of pass/fail.
-//
-// The shape is the point. A young pet's defrags are cheap and a long-kept pet's grow
-// expensive. The Rig Shop's auto-defrag charges a multiple of this, and its runs
-// count toward the same tally. A Boot-Sector egg pays nothing: there is nothing in it
-// to defragment yet.
+// --- MAINT -----------------------------------------------------------------
+constexpr int kDefragReduction = 20;
+constexpr int kAvReduction = 10;
+constexpr int kMaintFailPenalty = 15;
+// The opening price of a defrag, which climbs on RigCostCurve::kLogStep over the pet's own tally
+// (Game::defragCount): cheap on a young pet, dear on a long-kept one. Charged pass or fail.
 constexpr int kDefragCostStart = 8;
-// The defrag methods (core/model/maint_rules.h) share the stage-scaled Bits cost above,
-// differing only in what ELSE they ask for: QUICK nothing (it rolls), TOOL one Defrag
-// Tool item (kDefragToolId), PLAYED a minigame. The per-pet
-// `defragCount_` tallies successful defrags and persists through ARCH freeze/thaw (save
-// v16); it's surfaced on the defrag screen and has no other effect.
 
-// Lockout Timer. Durations are defaults still
-//     open for balance (frequency is the primary lifecycle-difficulty lever). --
-constexpr uint32_t kLockoutDurationMs = 30u * 1000u;  // on-device countdown window
-// A fully-failed Lockout still nets 2 total care mistakes (the budget lever), now
-// SPLIT: +1 fires the moment Hunger hits 0 ("went hungry"), the other +1 on expiry.
-constexpr int kWentHungryMistakes    = 1;   // charged when Hunger reaches 0 (Lockout arms)
-constexpr int kLockoutExpiryMistakes = 1;   // charged additionally if the Lockout EXPIRES
-constexpr int kLockoutHappyPenalty = 10;    // Happiness hit on expiry ("Happy -10")
-constexpr int kLockoutRecoveryHunger = 30;  // survive at a low recovery Hunger
-constexpr int kLockoutBitsCost = 50;        // Pay-Bits resolution cost (sketch)
-constexpr int kStartBits = 100;             // wallet seed
+// --- Lockout ---------------------------------------------------------------
+constexpr uint32_t kLockoutDurationMs = 30u * 1000u;
+constexpr int kWentHungryMistakes    = 1;   // as Hunger reaches 0
+constexpr int kLockoutExpiryMistakes = 1;   // and again if the Lockout runs out
+constexpr int kLockoutHappyPenalty = 10;
+constexpr int kLockoutRecoveryHunger = 30;
+constexpr int kLockoutBitsCost = 50;
+constexpr int kStartBits = 100;
 
-// Achievements ----------------------------- Per-achievement thresholds are
-// each row's `goal` in content/content_achievements.cpp, next to the prose that quotes
-// it. How long a banner holds the home screen comes from its own copy (achPlateDwellMs).
-// What's left is the cross-cutting machinery every row shares.
-// Above this many announcements waiting at once, they collapse into one summary banner.
-// A firmware update that awards 40 at once would otherwise tie up the home screen.
+// --- Achievements ----------------------------------------------------------
+// More waiting than this and they share one banner: a firmware update can award 40 at once.
 constexpr int kAchBannerBurstMax = 6;
-// How often the countable rows are re-checked. An achievement landing a fraction of a
-// second late is unnoticeable, and this keeps the sweep off the ~4fps repaint path.
-constexpr uint32_t kAchSweepIntervalMs = 500;
+constexpr uint32_t kAchSweepIntervalMs = 500;   // so the sweep stays off the repaint path
 
-// --- Boot-Sector incubation. The freshly laid egg
-//     sits at IDLE as the Boot-Sector creature (CryptoShell) (inert but on-screen
-//     and interactable) for kBootHatchMs before it can be decrypted. The
-//     line's hatch minigame is played the instant it is laid, and its prize is spent
-//     against this clock; the clock reaching 0 hatches straight to Process on its own.
-//     The player can rush that window by carrying the egg
-//     around: each newly-seen NETWORK shaves kBootHatchNetworkAccelMs off the
-//     incubation clock. An incubating egg cannot explore, so this and the hatch
-//     minigame's prize are its only accelerators (Game::registerNetwork). Vitals
-//     are FROZEN
-//     while an egg.
-// Timer is game-ms, persisted (v9).
-constexpr uint32_t kBootHatchMs           = 30u * 60u * 1000u;  // full incubation (~30 min)
-constexpr uint32_t kBootHatchNetworkAccelMs = 60u * 1000u;     // -1 min per new network
+// --- Eggs ------------------------------------------------------------------
+// An egg cannot explore, so a new network and its hatch minigame are all that shorten this.
+constexpr uint32_t kBootHatchMs           = 30u * 60u * 1000u;
+constexpr uint32_t kBootHatchNetworkAccelMs = 60u * 1000u;
 
-// --- Hatch reveal. The home stretch of ANY incubation: with this
-//     little left on the clock the egg is ready to crack, and the Exploit chord plays
-//     the shell's full hatch one-shot and hatches on the spot. Every line's minigame
-//     is played when the egg is laid, so this is what lets the player see the hatch
-//     animation.
-constexpr uint32_t kHatchRevealMs = 5u * 60u * 1000u;    // last 5 min: crackable on demand
-constexpr int kHatchRevealHoldBeats = 2;                 // beats to hold the final frame
+// With this little left, any egg cracks on demand.
+constexpr uint32_t kHatchRevealMs = 5u * 60u * 1000u;
+constexpr int kHatchRevealHoldBeats = 2;
 
-// --- Isolation Protocol: the Worm egg's hatch minigame, played once at lay-time
-//     (core/model/isolation.h for the rules, game_isolation.cpp for the screen). The
-//     worm inside the shell is turned loose in a quarantine buffer and eats; every byte
-//     it swallows is kIsolationDotMs off the incubation clock, and grows it by
-//     kIsolationGrowth cells. Crash into a wall or into itself and the run ends with
-//     whatever it has already earned. A bad run costs nothing beyond a smaller prize,
-//     as in the Stacker.
-//
-//     The economy is set by one identity: kBootHatchMs / kIsolationDotMs = 30 bytes eats
-//     the WHOLE clock, which is the clean run WORM_WHISPERER pays for. Thirty of them at
-//     kIsolationGrowth apiece leaves the worm 63 cells long in a 176-cell buffer (about
-//     a third of the board), so a clean protocol is a real arcade run rather than a
-//     formality, and the growing body IS the difficulty ramp (which is why the cadence
-//     below is flat: nothing needs to speed up when the room is disappearing).
-constexpr uint32_t kIsolationDotMs = 60u * 1000u;   // -1 min of incubation per byte eaten
-// The worm's step cadence, on its own real-ms clock (as kStackerStepMs is) instead of
-// the shared 4fps heartbeat. At 250ms a turn there is no game here; this is quick
-// enough to demand attention and slow enough to steer with two buttons.
+// Isolation Protocol. Thirty bytes eat the whole clock and leave the worm filling a third of the
+// buffer. Its body is the difficulty ramp, so the step is flat.
+constexpr uint32_t kIsolationDotMs = 60u * 1000u;
 constexpr int kIsolationStepMs = 220;
 
-// --- CHROMATOPHORE: the Metamorphic egg's hatch minigame, played once at lay-time
-//     (core/model/chromatophore.h for the rules, game_chroma.cpp for the screen). The
-//     water under the bell takes one of three colours, one button wears each, and a
-//     sweep crosses on a shrinking clock; every pass made in the right skin is
-//     kChromaPassMs off the incubation clock, and being caught in the wrong one (or
-//     mid-change) ends the run with what it already earned.
-//
-//     The economy is one identity, the Isolation Protocol's: kChromaRounds passes at
-//     kChromaPassMs is the WHOLE of kBootHatchMs. So a clean run hatches the egg on the
-//     spot and is worth playing perfectly, while a run that falls over at pass seven has
-//     still bought most of the wait.
-constexpr int kChromaRounds = 10;                    // passes in a full run
-constexpr uint32_t kChromaPassMs = 180u * 1000u;     // -3 min of incubation per pass
-// The opening window, and how much each later round takes off it. This is the board's
-// only difficulty ramp. Ten rounds takes 4s down to 1.75s, which the model's own
-// kChromaWindowFloorMs catches on the last rung, so the ramp is felt across the whole
-// run rather than bottoming out halfway. The arcade's dial scales the OPENING
-// (arcadeStepMs) rather than re-cutting the ramp.
+// Chromatophore. A full run of passes is the whole of kBootHatchMs. The window shrinks from 4s to
+// 1.75s over the ten, so the ramp lasts the run.
+constexpr int kChromaRounds = 10;
+constexpr uint32_t kChromaPassMs = 180u * 1000u;
 constexpr int kChromaWindowMs = 4000;
 constexpr int kChromaWindowStepMs = 250;
 
-// Idle-screen status icons (canvas). Transient reveals in the living
-//     area, dual-coded by icon shape and position: the SD-present icon
-//     flashes up for kSdIconRevealMs whenever the card becomes present (boot, or a
-//     runtime CFG re-check), then hides; the hot/broadcasting icon shows for the
-//     whole Audit hot window (no timer of its own. It tracks broadcasting()). ----
-constexpr uint32_t kSdIconRevealMs = 4000;   // SD-present icon dwell after a mount
+// --- Device settings -------------------------------------------------------
+constexpr uint32_t kSdIconRevealMs = 4000;
 
-// Screen brightness. A CFG-adjustable, persisted backlight
-//     level as a discrete 0-based index (kBrightnessLevels steps). The device tier
-//     maps a level to a PWM duty; percent(level) = (level+1) * (100/kBrightnessLevels)
-//     so the top level is a full 100%. Default = brightest (no surprise on first boot).
-//     NOTE: real PWM dimming is device-tier + needs on-device verification. The
-//     shipped backlight stays plain on/off until HAS_BACKLIGHT_PWM is validated. ----
-constexpr int kBrightnessLevels  = 5;                       // 20/40/60/80/100 %
-// One notch down from the top. The backlight is the largest single draw on a lit panel
-// and its current is roughly linear in duty, so this level saves a fifth of it and
-// still does not read as dim indoors. A fresh device would otherwise run at the top
-// level. A stored level always wins; only a fresh save takes this.
-constexpr int kBrightnessDefault = kBrightnessLevels - 2;   // 80%
-constexpr inline int brightnessPercent(int level) {
-    if (level < 0) level = 0;
-    if (level >= kBrightnessLevels) level = kBrightnessLevels - 1;
-    return (level + 1) * (100 / kBrightnessLevels);
+// A setting picked as a level, 0 the lowest. The top one is the full 100%.
+constexpr int levelPercent(int level, int levels) {
+    return (std::clamp(level, 0, levels - 1) + 1) * (100 / levels);
 }
+constexpr int kBrightnessLevels  = 5;
+// One down from the top. The backlight is the largest draw on a lit panel, and this saves a fifth
+// of it without reading as dim indoors.
+constexpr int kBrightnessDefault = kBrightnessLevels - 2;
+constexpr int brightnessPercent(int level) { return levelPercent(level, kBrightnessLevels); }
 
 constexpr int kVolumeLevels  = 5;
 constexpr int kVolumeDefault = 2;
-constexpr inline int volumePercent(int level) {
-    if (level < 0) level = 0;
-    if (level >= kVolumeLevels) level = kVolumeLevels - 1;
-    return (level + 1) * (100 / kVolumeLevels);
-}
-constexpr uint32_t kLockoutReminderMs   = 10u * 1000u;   // before the Lockout deadline
+constexpr int volumePercent(int level) { return levelPercent(level, kVolumeLevels); }
+
+constexpr uint32_t kLockoutReminderMs   = 10u * 1000u;   // before the Lockout runs out
 constexpr uint32_t kFailingAlertEveryMs = 5u * 60u * 1000u;
 
-// Evolution boundary: a per-stage time-in-stage gate, plus the care budget out of Dying
-// (5/5 routes to Critical System Failure, not evolution). The clock counts real elapsed
-// time, screen-sleep included, so a short pocket nap must NOT tip a stage over. Each stage
-// asks a longer raise than the last: Process->Script clears the Egg->Process hatch
-// (kBootHatchMs) by a wide margin, and Script->Daemon steps up again. The modal is a
-// beat-paced cinematic: hold the current sprite, white-out flash, reveal. Dev/test forces
-// the boundary via debugTriggerEvolution.
-constexpr uint32_t kEvolveProcessToScriptMs = 16u * 60u * 60u * 1000u;   // min dwell, 16 h
-constexpr uint32_t kEvolveScriptToDaemonMs  = 32u * 60u * 60u * 1000u;   // min dwell, 32 h
-constexpr int kEvoHoldBeats = 4;    // hold on the current sprite before the flash
-constexpr int kEvoFlashBeats = 2;   // FX_EVO_FLASH white-out, then the reveal
+// --- Evolution -------------------------------------------------------------
+// The least time in a stage, in real elapsed time with the screen asleep or not.
+constexpr uint32_t kEvolveProcessToScriptMs = 16u * 60u * 60u * 1000u;
+constexpr uint32_t kEvolveScriptToDaemonMs  = 32u * 60u * 60u * 1000u;
+constexpr int kEvoHoldBeats = 4;
+constexpr int kEvoFlashBeats = 2;
 
-// Evolution branch. At the Script->Daemon hop the care budget splits the line: 0-2 mistakes
-// -> Good (durable), 3-4 -> Bad (glass cannon), 5/5 never evolves. The engine reads the
-// branch as three combat multipliers off the successor CreatureDef: attack-power lean,
-// max-Health lean and loss-Frag. Slot COUNT is identical at Daemon (both at the
-// kMaxMoveSlots cap), so the aggressive-vs-durable lean is carried entirely by these.
-// Neutral = 100.
-//
-// THE TWO BRANCHES ARE PRICED TO TRADE EVENLY, in opposite currencies. At Daemon the stage
-// scale puts a neutral pet at 230% power and kMaxHealthByStage at a 100 body, so Bad swings
-// 310 against Good's 184: it deals 1.68x the damage. Good's body is scaled by the same 1.68
-// (rounded to a whole ten), which is what makes "durable" a real answer to "glass cannon"
-// rather than a label: neither branch wins a mirror, they just take different numbers of
-// turns to get there, and the loss-Frag lean below is what the raise is actually choosing
-// between. The lean applies to the pet's own body only. The two line mechanics that measure
-// a pool against a body (ledgerGrudgePct, phishPoolSiphonBonusPct) read the stage
-// body, so neither a branch nor a levelled Health point moves them.
-constexpr int kBranchGoodPowerPct = 80;    // Good: lower attack power (durable)
-constexpr int kBranchGoodHealthPct = 145;  // ...and the body that pays for it back,
-constexpr int kBranchGoodDefense = 30;     // ...half of it as standing DEF rating: at the
-                                           // starting Firewall's 67, 145% x (167+30)/167
-                                           // is the 170% body it replaced, and the armour
-                                           // half is the part pierce and rot can argue with
-constexpr int kBranchGoodFragPct = 70;     // Good: takes less loss-Frag
-constexpr int kBranchBadPowerPct = 135;    // Bad: higher attack power (glass cannon)
-constexpr int kBranchBadHealthPct = 100;   // ...on a stage-standard body, so the power IS
-                                           // the whole of what the branch buys
-constexpr int kBranchBadFragPct = 160;     // Bad: takes MORE loss-Frag (fragile after)
+// The two Daemon branches trade evenly, in opposite currencies: Bad deals about 1.7x the damage,
+// and Good outlasts by as much. What the raise chooses between is the Fragmentation a loss costs.
+// Good is paid partly in DEF and not all in Health, because pierce and rot can argue with DEF.
+constexpr int kBranchGoodPowerPct = 80;
+constexpr int kBranchGoodHealthPct = 145;
+constexpr int kBranchGoodDefense = 30;
+constexpr int kBranchGoodFragPct = 70;
+constexpr int kBranchBadPowerPct = 135;
+constexpr int kBranchBadHealthPct = 100;
+constexpr int kBranchBadFragPct = 160;
 
-// Critical System Failure (the ONLY death path). The 5/5 dying state
-//     (care budget maxed) is recoverable by dropping below 5, which only a
-// Yubi-Cookie does (-1 mistake, once per pet). Within a grace window of powered-on
-//     time; once it expires the pet is permanently lost -> a [CORRUPTED] ARCH record +
-// a new-egg Hatch. Combat loss NEVER kills (Health is transient).
-//     The window is half an hour so that a pet checked on a few times a day can be
-// reached inside it: long enough to notice the habitat's FAILING countdown and act
-// (or open a cache for a cookie), short enough that failing is still a crisis. ------
-constexpr uint32_t kCsfDyingGraceMs = 30u * 60u * 1000u;  // 5/5 recovery window
+// Critical System Failure is the only way a pet is lost. Half an hour, awake, is long enough to be
+// caught by somebody checking in a few times a day.
+constexpr uint32_t kCsfDyingGraceMs = 30u * 60u * 1000u;
 
-// WHILE YOU WERE AWAY: the powered-on quiet (no button pressed) after which the first
-// press opens a summary of what happened meanwhile, if anything did. An hour: long
-// enough that checking in on the pet through the day isn't interrupted every time, short
-// enough that a missed Lockout is reported the same session it happened in.
+// WHILE YOU WERE AWAY: no press for this long and the next one opens the summary. Long enough that
+// checking in through the day is not interrupted each time.
 constexpr uint32_t kAwayDigestMs = 60u * 60u * 1000u;
-constexpr int kCsfHoldBeats = 3;   // FX_CRITICAL_FAIL crash hold before B acknowledges
+constexpr int kCsfHoldBeats = 3;
 
-// CFG / Factory Reset. The hidden Factory Reset is reached only by a
-//     deliberate hold-B gesture: ~5s on System Info to reveal it, then ~5s on the
-//     reset screen to commit (releasing early aborts). Two holds make an
-// accidental wipe effectively impossible. -------------------------------
-constexpr uint32_t kFactoryRevealMs = 5000;  // hold-B on System Info -> Factory Reset
-constexpr uint32_t kFactoryCommitMs = 5000;  // hold-B on Factory Reset -> wipe
+// Two long holds, one to reveal the Factory Reset and one to commit it, so no wipe is an accident.
+constexpr uint32_t kFactoryRevealMs = 5000;
+constexpr uint32_t kFactoryCommitMs = 5000;
 
-// Equip slots / rack slots (config-tunable counts) -------------
-constexpr int kModSlots = 3;    // MODS equip slots (default; v1)
-constexpr int kRackSlots = 4;   // ARCH cold-storage rack slots (default)
-
-// Move slots. N grows with each evolution, so raising a pet earns slots.
-//     kMaxMoveSlots is the Daemon cap; the
-//     per-Stage array (Boot,Process,Script,Daemon) gives how many are UNLOCKED.
-//     A pet always has an innate DEFAULT move outside the slots, so it's never
-//     actionless even at Boot with no filled slot. --------------------------------
+constexpr int kModSlots = 3;
+constexpr int kRackSlots = 4;
 constexpr int kMaxMoveSlots = 4;
-constexpr int kMoveSlotsByStage[4] = {1, 2, 3, 4};
+constexpr int kMoveSlotsByStage[4] = {1, 2, 3, 4};   // Boot, Process, Script, Daemon
 
-// Combat. Transient Health resets to full each fight and
-//     is NEVER persisted; max scales with Stage. Damage = per-move power; defend
-//     mitigation = per-move power. Mod passives: Firewall cuts incoming damage,
-//     Clock-Speed adds initiative speed, RAID Mirror negates one hit, Packet
-// Sniffer boosts post-battle Bits. Flee escape chance is wild-only. ------
+// --- Combat ----------------------------------------------------------------
 constexpr int kMaxHealthByStage[4] = {40, 60, 80, 100};
-// Offensive complement to kMaxHealthByStage (combat-length pass). An
-// evolved pet hits harder. Without it, per-move power stays flat while enemy Health
-// climbs with sector tier, so higher-stage fights drag well past the 4–8-exchange
-// target (measured: Script ~9–10, Daemon ~19–20 exchanges before this scale). This
-// per-stage % multiplies the branch power lean in makePlayerCombatant, so it
-// composes cleanly with Good/Bad. Boot/Process unscaled (already in-band); Script/
-// Daemon lifted to pull medians back into 4–8. Indexed by stageIndex().
+// Enemy Health climbs with the area and a move's power does not, so the later stages hit harder to
+// keep a fight at 4 to 8 exchanges.
 constexpr int kStagePowerScalePct[4] = {100, 100, 150, 230};
-constexpr int kCombatBaseSpeed = 10;       // a pet's base initiative speed
-// Speed action economy: each combatant accrues its speed into a gauge; crossing this
-// threshold spends it on one action. Actions are dealt in proportion to relative speed
-// (equal speed alternates strictly). Sized so base-speed pets act every few gauge ticks
-// and a per-point speed edge shifts the action share smoothly.
+constexpr int kCombatBaseSpeed = 10;
+// A fighter banks its speed until it reaches this, which buys one action.
 constexpr int kSpeedActionThreshold = 100;
-// THE TURN LIMIT. A fight still going after this many turns (one actor's action each) is CALLED:
-// the fighter holding the larger share of its own max Health wins, and an exact tie is a Draw,
-// which every result path counts as a LOSS (Combat::lostOrDrawn), so nobody earns a win by
-// surviving to the clock. Two sides that cannot out-damage each other's sustain end on this clock.
-// A few hundred turns is several times a long fight, so only a genuine stalemate ever reaches it.
+// Turns, one actor's action each. A fight that reaches it goes to whoever holds the larger share
+// of their Health, and a tie counts as a loss, so outlasting the clock never wins.
 constexpr int kCombatTurnCap = 300;
-constexpr int kFleeChancePct = 50;         // wild flee success (Sim quits free)
-// The A+C Exploit override allowance per fight. One use per battle in v1. A
-// rare reward item can raise it, and the knob is wired so that item needs only
-// data. begin() resets it every fight, so each gauntlet round gets its own
-// fresh allowance.
+constexpr int kFleeChancePct = 50;
 constexpr int kExploitUsesPerBattle = 1;
-// STUN chaining (Combat::stunLands). A landed stun (MoveDef::lockTurns) ratchets the
-// victim's lock resistance by the turns it actually froze, and every turn the victim
-// spends acting sheds one of them back; the next stun rolls against what is left. So the
-// first lock is free, the one that comes straight back onto it is a coin flip, and later
-// ones mostly land as plain hits, so a chain-stunned fighter always gets free.
-//
-// The odds run on the DEFENCE CURVE (defendedDamage), each banked point worth this much
-// rating: 1 point lands half of stuns, 2 a third, 3 a quarter. The curve approaches zero
-// without reaching it, so a stun can always land and every further point still helps. No
-// floor is needed.
-constexpr int kLockResistRatingPerPoint = 100;  // Defence-curve rating per resist point
-// A BOSS starts every fight on this much lock resistance and never sheds below it
-// (Combatant::lockResistFloor). A boss has no mod to clamp a freeze and no Exploit to buy
-// out of one, so without this cap a long lock gives a free turn to re-cast it the moment
-// it lifts, and an early-area gauntlet falls to whichever cub carries the longest one.
+// A stun banks a point of resistance for every turn it froze, and each turn spent acting sheds
+// one. Read as rating on the DEFENCE curve: 1 point lands half of stuns, 2 a third, 3 a quarter.
+constexpr int kLockResistRatingPerPoint = 100;
+// A boss opens with this and never sheds below it, or a long lock could hold it for a whole fight.
 constexpr int kBossLockResist = 1;
-// Wild-encounter difficulty (challenge pass). Flat base stats would leave the pet at
-// ~80–86% Health after a wild win, so EXPL fights would carry no risk. These buff EXPL
-// malbeasts only (isWild-gated in makeEnemyCombatant; bosses/gauntlets and Sim dummies
-// are untouched) so a win costs real Health. The ≥99.7% win rate this was tuned to
-// holds only for sub-area 0 of a sector. The per-sub-area ramp (applyWildSubAreaRamp,
-// combat.cpp) makes the later sub-areas losable. This flat buff stays the sub-0 floor
-// those rungs build on.
-constexpr int kWildEnemyHealthPct = 120;   // +20% Health on wild (EXPL) encounters
-constexpr int kWildEnemyDamagePct = 175;   // +75% damage dealt by wild enemies
-// Auto-battle pacing: heartbeats between autonomous turns. At the ~4fps
-// heartbeat, 1 = a turn every ~250ms (too fast to read the move/damage popups); this
-// spaces autonomous turns out so each exchange is legible. The A "SKIP" fast-forward
-// bypasses the wait (steps immediately), so this only governs the hands-off pace.
-constexpr int kCombatBeatsPerTurn = 3;     // ~0.75s per autonomous turn
-// Floor for the feeding-frenzy streak ramp (beatsForTurn(), core/model/fight.h): each
-// consecutive same-actor turn subtracts a beat from kCombatBeatsPerTurn, clamped
-// here so the fastest pace stays legible at kHeartbeatMs (~0.25s/turn).
+// EXPLORE's wilds alone, so that winning costs Health. The sub-area ramp climbs from here.
+constexpr int kWildEnemyHealthPct = 120;
+constexpr int kWildEnemyDamagePct = 175;
+// Heartbeats between turns. Each turn in a row by one side takes a beat off, down to the least.
+constexpr int kCombatBeatsPerTurn = 3;
 constexpr int kCombatMinBeatsPerTurn = 1;
-// Hands-off auto-explore event holds. While explore-mode runs in the
-// background nobody is pressing buttons, so each full-screen event auto-continues:
-//   - a REVEAL (a wild fight's result, a Wi-Fi roll outcome) holds ~3s so it's
-//     readable, then dismisses/plays out on its own;
-//   - a DECISION (a Shop's buy/leave) holds ~10s so the player CAN act if watching,
-//     then auto-continues (leaves) only if no button was pressed.
-// Any button press restarts the hold (the counter resets on input). At the ~4fps
-// heartbeat, 12 beats ≈ 3s and 40 ≈ 10s. Boss/Sim fights are player-driven and never
-// auto-dismiss.
-constexpr int kExploreRevealHoldBeats   = 12;   // ~3s
-constexpr int kExploreDecisionHoldBeats = 40;   // ~10s
 
-// Post-encounter status readout. After an EXPLORE wild fight resolves (win or
-// loss, never a flee, and never Sim-Battle/boss), briefly show the persistent
-// BANDWIDTH spend + FRAGMENTATION change it caused before returning to the
-// habitat, so the player knows whether to keep exploring or go defrag. A real-ms
-// deadline, like kSdIconRevealMs. Any button press dismisses it early.
-constexpr uint32_t kPostEncounterMs = 2000;   // ~2s auto-dismiss window
+// How long an unwatched EXPLORE screen waits before it answers itself. Any press restarts it.
+constexpr int kExploreRevealHoldBeats   = 12;   // ~3s, something to read
+constexpr int kExploreDecisionHoldBeats = 40;   // ~10s, something to choose
 
-// The STORY reader's auto-advance, so a hands-off walk is never parked on a page. A full
-// window is ~90 words (prose_page.h's flow at the 8px font); 30s reads it twice over.
+constexpr uint32_t kPostEncounterMs = 2000;
+
+// A full page is about 90 words, and this reads it twice over.
 constexpr uint32_t kStoryPanelMs = 30000;
 
-// Sim-Battle reward. A fixed small FLAT payout: a few Bits
-//     (enough for food), a little combat XP, a small Happiness bump. Flat against
-//     Stage-scaling XP needs, so it's self-limiting (meaningful only early). ------
+// Flat, against XP needs that grow, so Sim-Battle only matters early.
 constexpr int kSimBitsReward = 12;
 constexpr int kSimXpReward = 5;
 constexpr int kSimHappyReward = 4;
-constexpr int kWildLossFrag = 18;          // +Frag on a wild (live-stakes) loss
+constexpr int kWildLossFrag = 18;
 
-// --- MODS, the permanent hardware-passive layer, and how one enters play ----------- Three
-// independent axes on ModDef (defs.h): `rarity` = DROP WEIGHT within an area's loot table;
-// `powerTier` (1..kModPowerTiers) = ladder DEPTH, which picks the area a mod lives in;
-// `equipLevel` = the pet level it needs, authored on the row. One level per mod, shared by
-// every copy, because the picker lists mods by type and a player could not see or pick
-// between copies. The depth count is kModPowerTiers (areas/area_defs.h), the ladder's own
-// length, so adding an area opens a rank rather than overflowing a table.
-//
-// Gates are authored per row against this ceiling, NOT derived from the tier: deriving
-// gives one gate per area, so every mod in an area unlocks on the same level and the
-// stretch between two areas has nothing new to slot.
-//
-// 100 is the ceiling, NOT the reachable top. The XP curve is geometric at
-// kLevelXpGrowthPct, so cumulative cost roughly triples every ten levels: level 60 is
-// ~301k XP, level 100 ~13.8M. The shipped roster fills 0..60, deep enough that a sixth area
-// extends the ladder rather than forcing a re-band, and leaves the rest as headroom. A row
-// gated above where a pet can reach is a content mistake this bound cannot catch, which is
-// what test_mod_equip_ladder_is_ordered_and_dense is for.
+// --- Mods ------------------------------------------------------------------
+// The most a row's equipLevel may ask. The roster fills 0 to 60. XP costs nearly triple every ten
+// levels, so no pet gets near 100, and the rest is room for more areas.
 constexpr int kModEquipLevelMax = 100;
-// How many spare copies of ONE mod the pool will hold. Without a cap, copies
-// accumulate for the life of the device: mods drop from milestones and the only sink
-// is equipping one. The measured save had 424 spares of 24 mods, 132 of them the same
-// one, which is the save's single largest section and a number no player has ever had
-// a use for. Raised by the Rig Shop's MOD STORAGE row.
-//
-// The ceiling is the SAVE's, not the shop's: the pool ships as a nibble per mod
-// (content_tables.h kModWireCap), so 15 is what a count can say. Tiers may grow toward
-// it freely; past it needs a wider cell and a save version.
+// Spare copies of one mod the pool holds. Equipping is the only sink, so without a cap they pile up
+// for the life of the device. 15 is all the save's four bits can count.
 constexpr int kModCopyCapBase = 2;
-constexpr int kModCopyCapMax = 15;                // 4 bits per mod on the wire
-constexpr int kModStorageMaxTier = 3;             // shop tiers above the base cap
+constexpr int kModCopyCapMax = 15;
+constexpr int kModStorageMaxTier = 3;
 constexpr int kModStorageCapByTier[kModStorageMaxTier] = {4, 6, 8};
-constexpr int kModStorageStart = 512;             // doubling ladder
-// The cap in force at a MOD STORAGE purchase level (0 = never bought).
+constexpr int kModStorageStart = 512;
+// The cap at a MOD STORAGE purchase level, 0 being never bought.
 constexpr int modCopyCap(int tier) {
     if (tier <= 0) return kModCopyCapBase;
     const int t = tier < kModStorageMaxTier ? tier : kModStorageMaxTier;
     return kModStorageCapByTier[t - 1];
 }
-// Drop cadence (sub-boss roll + area-boss guaranteed + DeepWeb rare + Epic caches).
-// A mod earned is permanent, so sources are milestone/rare, never common wild drops.
-constexpr int kModSubBossDropPct = 35;            // sub-area boss FIRST clear: mod-drop chance
-constexpr int kModDeepWebDropPct = 4;             // DeepWeb wild win: rare tier-4 mod roll
-// A container's own chance to also yield a mod is on its row (ItemDef::cache.modChancePct):
-// it belongs to that cache alone. Rarity → relative draw weight when
-// rolling an area's mod loot table. Rarer = scarcer.
+// A mod is kept for good, so an ordinary wild win never drops one.
+constexpr int kModSubBossDropPct = 35;   // on the first clear
+constexpr int kModDeepWebDropPct = 4;    // a Dive win, for a tier-4 mod
 constexpr int kModRarityWeight[4] = {50, 30, 15, 5};  // Common, Uncommon, Rare, Epic
 
-// --- Battle fatigue: NOT a separate meter. "fatigue" IS a
-//     small per-fight FRAGMENTATION tax: every resolved WILD NON-BOSS fight has a
-//     chance to fragment the pet a little, so endless auto-farming steadily degrades it
-//     and forces a defrag (the anti-farm lever). Hands-off auto-explore ALSO pauses once
-//     frag climbs into the danger band, so the mode farms "a long time but not forever"
-//     and can't spiral an unattended pet into Critical/CSF. Boss + safe Sim fights are
-//     exempt. The chance/magnitude are isolated here so a future PURCHASABLE upgrade can
-//     buy them down (deductions to max accrual / chance as purchasable upgrades).
-constexpr int kBattleFatigueChancePct = 90;    // chance a wild non-boss fight frags
-constexpr int kBattleFatigueFragMin   = 1;     // ...min frag added on a hit (inclusive)
-constexpr int kBattleFatigueFragMax   = 5;     // ...max frag added on a hit (inclusive)
-constexpr int kBattleFatigueAutoPauseFrag = 80; // hands-off auto-explore pauses at/above
+// --- Battle fatigue --------------------------------------------------------
+// The brake on farming: a wild fight may fragment the pet, and a hands-off walk stops itself before
+// that turns Critical. Bosses and Sim are exempt.
+constexpr int kBattleFatigueChancePct = 90;
+constexpr int kBattleFatigueFragMin   = 1;
+constexpr int kBattleFatigueFragMax   = 5;
+constexpr int kBattleFatigueAutoPauseFrag = 80;
+constexpr int kFragTriggerReducedPct[6] = {80,70,60,50,45,40};   // the chance at shop tiers 1..6
 
-// Creature levels & the XP curve. A per-pet build layer:
-//     combat XP raises a LEVEL (starts at 0); each level-up grants +1 to ONE
-//     randomly-chosen combat stat (power / defense / speed / max-Health). XP-to-
-//     next is GEOMETRIC; round(kLevelXpBase * (kLevelXpGrowthPct/100)^level).
-//     ~10% dearer each level (base + growth stay tunable). The per-point magnitudes map
-//     an earned point into the combat maths: power = +% attack lean, defense = +DEF
-//     rating (hits land at 100/(100+DEF), so no amount of it nulls a hit), speed =
-//     +initiative, max-Health = +% of the pet's body. Level == the sum of earned points
-//     (an invariant Rollback preserves: −1 point ⇒ −1 level). -------------------------
-constexpr int kLevelXpBase = 100;          // XP to reach level 1 (round(100*1.1^0))
-constexpr int kLevelXpGrowthPct = 110;     // each level costs 1.1x the previous
-constexpr int kLevelStatCount = 4;         // power / defense / speed / max-Health
-constexpr int kBondSources = 3;            // food / games / adventure (PetUpgrades::bondBp)
+// --- Levels ----------------------------------------------------------------
+// Each level gives one point to a stat picked at random, and costs a tenth more XP than the last.
+constexpr int kLevelXpBase = 100;
+constexpr int kLevelXpGrowthPct = 110;
+constexpr int kLevelStatCount = 4;         // power, defense, speed, max-Health
+constexpr int kBondSources = 3;            // food, games, adventure
 
-// --- The investment LADDER: one set of rungs, the same on all four stats -------------
-// Every stat pays out continuously per point AND unlocks three discrete TIERS, and the
-// tiers sit at the same three point counts whatever stat they are on. That uniformity is
-// the whole feature: before it, Defence's two thresholds were at 12 and 18 and nothing
-// else had any, so "how far am I from the next thing" was a question only the source code
-// could answer. One ladder means the STAT screen can draw one grid, and a player who has
-// learned where Speed's rungs are has learned where every stat's are.
-//
-// 8 / 16 / 32 doubles each tier (T2 costs what T1 did, T3 what both did together) and
-// matches the binary counts used across the device. The ladder is also what the
-// continuous curves bend at: T1 opens Power's and max-Health's accelerating band and
-// starts Defence's diminishing one, so a rung is one fact rather than two coincidences.
-//
-// The top rung is deliberately past what a random raise hands out: the level-up grant
-// picks its stat at random and the ladder runs to level 60, so ~15 points in a stat is
-// the unremarkable outcome. T3 is for a pet that was BUILT, by luck, a Rollback or an
-// Epic dish's off-level points (PetUpgrades::statBonus points count here too).
+// The investment ladder. All four stats have their tiers at the same points, so a player who has
+// learned one has learned them all. Around 15 points in a stat is an ordinary raise, and the top
+// rung is for a pet that was built.
 constexpr int kStatTierCount = 3;
 constexpr int kStatTier1Points = 8;
 constexpr int kStatTier2Points = 16;
 constexpr int kStatTier3Points = 32;
-constexpr int kLevelPowerPctPerPoint = 4;      // +4% attack power per power point
-// DEFENCE is a RATING, not a percentage. A hit lands at dmg * 100 / (100 + DEF). The
-// whole curve is defendedDamage (level_curves.h), so each DEF point is worth +1% effective
-// Health however many came before it, while the share of a hit it removes approaches
-// 100% and never reaches it (100 DEF = half, 300 = a quarter). That asymptote is what
-// makes the stat safe to leave UNCAPPED: there is no ceiling to clamp at, no bend to
-// slow the approach to one, and nothing refused to pay back as Health.
-//
-// Below zero the curve mirrors: a hit lands at dmg * (2 - 100 / (100 - DEF)), so -100
-// DEF takes 1.5x and the multiplier approaches 2x. Negative Defence is reachable only
-// through FLAT reductions (a Trojan trap's armor rot): percentage pierce and siphons
-// scale with what is there and stop at zero. It is the counter to a wall that stacked
-// Health and Defence into quadratic effective Health: shred subtracts from the rating,
-// so it keeps paying however much was invested.
-//
-// 7, because below it a point past the first rung is worth less than spreading it into
-// the other three stats, which makes Defence the stat a raise is disappointed to land on.
-// 32 points is 224 DEF: a 69% cut from levels alone.
-constexpr int kLevelDefensePerPoint = 7;       // +7 DEF per defense point
-constexpr int kLevelSpeedPerPoint = 1;         // +1 initiative per speed point
-                                               // (kLevelSpeedUnderdogPerPoint replaces this
-                                               // rate outright while Speed T2 is paying)
-// Max-Health is a PERCENTAGE of the pet's own base Health (the stage body leaned by the
-// care branch: Combatant::bodyHealth), the Health mirror of Power's % of output. A flat
-// add was worth 7.5% of a Process body and 3% of a Daemon's, so the stat decayed across
-// the stretch a player spends earning it, exactly as a flat Power add did.
-constexpr int kLevelHealthPctPerPoint = 3;     // +3% of body per max-Health point
-// Defense stat ALSO scales DEFEND-move brace magnitude.
-// Symmetric to Power→attack. +3% brace per Defense point via
-// Combatant::defenseMultPct: leveling Defense visibly thickens the Cipher wall's
-// absorb, on top of the always-on DEF rating above. Braces are one-shot, cost a turn and
-// are FLAT, so unlike the rating they need the ceiling below.
+
+constexpr int kLevelPowerPctPerPoint = 4;
+// Defence is a rating: a hit lands at 100 / (100 + DEF), so a point is always worth 1% more
+// effective Health and the stat needs no cap. Below zero, which only a flat reduction reaches, the
+// curve mirrors and approaches double damage. At less than 7 a point past the first rung is worth
+// less than spreading it.
+constexpr int kLevelDefensePerPoint = 7;
+constexpr int kLevelSpeedPerPoint = 1;
+// Of the pet's own body. A flat amount would be worth less at every stage.
+constexpr int kLevelHealthPctPerPoint = 3;
+// What Defence adds to a Defend move's brace, a flat amount and so capped: uncapped, a turtle in an
+// endless zone could spend each turn becoming unkillable for the next.
 constexpr int kLevelDefenseBracePctPerPoint = 3;
-// ...and that brace scaling now has a ceiling of its own. "One-shot and costs a turn" is
-// a real cost in a short fight, but the endless zone is not a short fight: a turtle with
-// unbounded absorb takes a whole turn to become unkillable for the next one, forever. The
-// cap is the multiplier's BONUS half (defenseMultPct starts at 100), so +200 = a brace
-// that absorbs at most three times its printed power from Defense alone.
 constexpr int kLevelDefenseBraceCapPct = 200;
 
-// --- Specialisation: what the SECOND half of an investment is worth ------------------
-// Power and max-Health bend UPWARD, where Defence's rating is linear in effective Health
-// and already diminishing in the share of a hit it removes. A flat rate on these two makes
-// one point in everything the usual outcome of a raise, and that is the weakest build: the
-// level-up grant picks the stat at random, so a long raise averages out. Past the
-// specialisation point a point is worth MORE, so committing to a stat is what pays and a
-// pet that got lucky in one column has something to show for it. UNCAPPED, like the Defence
-// rating they are measured against: past the band both are straight lines, so a point is
-// worth the same forever and nothing runs away. What they buy lands on the far side's
-// curves (a hit through defendedDamage, a pool against the same), which is where the
-// diminishing half of every exchange lives.
-constexpr int kLevelPowerSpecPoints = kStatTier1Points;  // points before the accelerating band
-constexpr int kLevelPowerPctPerSpecPoint = 10;   // ...and the rate past it (base is 4)
+// Past the first rung a point of Power or Health is worth more. A level picks its stat at random,
+// so at a flat rate every raise would average out into the weakest build.
+constexpr int kLevelPowerSpecPoints = kStatTier1Points;
+constexpr int kLevelPowerPctPerSpecPoint = 10;
 constexpr int kLevelHealthSpecPoints = kStatTier1Points;
-constexpr int kLevelHealthPctPerSpecPoint = 10;  // ...vs kLevelHealthPctPerPoint's 3
+constexpr int kLevelHealthPctPerSpecPoint = 10;
 
-// Defence's investment TIERS. More rating is always worth the same +1% effective Health,
-// so past each threshold the stat also buys a new effect, each one countering a way
-// around the stat:
-//   pierce resist; armorPiercePct exists to make a wall irrelevant; a committed wall
-//                   makes the pierce partly irrelevant back.
-//   brace retain:  a one-shot `guard` discards whatever the hit did not use, so without
-//                   this an over-sized brace is wasted. Past this
-//                   threshold the unspent remainder CARRIES to the next hit instead.
-//   backscatter, the last rung: a wall this committed starts dealing damage back. A
-//                   share of what it absorbed this hit is
-//                   dealt back to whoever swung, so the turtle finally has a win condition
-//                   that is not "outlast everything". Deliberately small. The share a
-//                   wall absorbs has no ceiling, so this approaches its full % of EVERY
-//                   hit as the rating climbs, and it is priced for that, and deliberately a
-//                   fraction of damage ALREADY eaten rather than of the attack: it can only
-//                   pay when something actually hit the wall, which is what keeps it from
-//                   competing with Ransomware's line (kRansomSeizedWallPct), whose whole
-//                   identity is converting a wall into offence on purpose.
+// Each tier below answers a way its stat gets routed around, and is never just more of the number.
+
+// Defence: T1 blunts pierce, T2 carries more of an unspent brace over (kBraceRetainBasePct), and T3
+// deals back a share of what the wall absorbed. That share is of damage already eaten, so it stays
+// clear of Ransomware, whose line turns a wall into offence on purpose.
 constexpr int kLevelDefensePierceResistPoints = kStatTier1Points;
-constexpr int kLevelDefensePierceResistPct = 40;   // cuts an attack's effective pierce
+constexpr int kLevelDefensePierceResistPct = 40;
 constexpr int kLevelDefenseBraceRetainPoints = kStatTier2Points;
-constexpr int kLevelDefenseBraceRetainPct = 25;    // ...ADDED to the baseline below
+constexpr int kLevelDefenseBraceRetainPct = 25;
 constexpr int kLevelDefenseBackscatterPoints = kStatTier3Points;
-constexpr int kLevelDefenseBackscatterPct = 8;     // % of absorbed damage dealt back
+constexpr int kLevelDefenseBackscatterPct = 8;
 
-// The share of an unspent one-shot brace that carries to the next hit for ANY fighter,
-// before Defence investment adds to it. A baseline exists because over-sizing is the
-// normal case rather than the exceptional one: measured across legal loadouts, most braces
-// swallow the whole hit they meet, so most of a brace's magnitude was being authored, paid
-// for with a turn, and then thrown away. Retaining part of it improves a brace without
-// enlarging it, which matters because brace magnitude gains almost nothing per point.
+// Any fighter's. Most braces outsize the hit they meet, and the rest would be wasted.
 constexpr int kBraceRetainBasePct = 25;
 
-// --- The other three stats' tiers (Defence's two are above, with the curve they bend) ---
-// Each rung answers a way its stat was being ROUTED AROUND rather than out-scaled, which
-// is why none of them is simply "more of the same number". Power and max-Health already
-// buy a bigger number per point and their T1 is that acceleration turning on; T2 and T3
-// have to be a different kind of thing or the rung is invisible.
-//
-// POWER. Its whole output is deleted by a wall (at 300 DEF a hit arrives at a quarter of
-// itself), so committed Power buys two ways through a wall. T2 is innate pierce, the same
-// currency the PIERCE mod family deals in and the same currency Defence's own T1 blunts:
-// a Power build and a Defence build now argue with each other on one axis instead of
-// talking past each other. T3 is the brace's turn: a one-shot `guard` is the other half
-// of what a defender spends a turn on, and pierce alone left it untouched. Pierce shaves
-// a RATING, and on the Defence curve a rating's last points are worth the least, so a
-// pierce % buys roughly half the damage it would off a flat % cut. 40 is what keeps this
-// rung level with the other stats' second rungs.
-constexpr int kLevelPowerPiercePct = 40;       // T2: hits ignore this much of a wall...
-constexpr int kLevelPowerGuardSmashPct = 50;   // T3: ...and this much of a brace
+// Power: two ways through a wall, T2 its rating and T3 its brace. Pierce comes off a rating whose
+// last points are worth least, so it buys about half what its number says.
+constexpr int kLevelPowerPiercePct = 40;
+constexpr int kLevelPowerGuardSmashPct = 50;
 
-// SPEED. The one stat that was flat in both directions and had nothing but initiative to
-// sell, which made it the stat a raise was disappointed to land on. Its three rungs are
-// all TEMPO rather than magnitude, and each is worth something in a different fight. T1
-// pays for winning the opening roll, which otherwise only decides who acts first. T2 is
-// the catch-up rung, and deliberately the odd one out: it pays only while this fighter's
-// Speed points TRAIL the opponent's, so a pet that invested and still got out-sped is
-// not simply beaten on the axis it bought. T3 pays as the fight goes badly, which is the
-// one stretch initiative is worth most and the pet has least.
-constexpr int kLevelSpeedFirstStrikeMult = 2;      // T1: the fight's first landed hit, doubled
-constexpr int kLevelSpeedUnderdogPerPoint = 2;     // T2: initiative/pt while behind (base 1)
-constexpr int kLevelSpeedAdrenalineStepPct = 10;   // T3: per this much max Health missing...
-constexpr int kLevelSpeedAdrenalinePerStep = 1;    // ...this much initiative, live
+// Speed: tempo, each rung for a different fight. T1 multiplies the first hit landed, T2 raises
+// initiative per point while behind the rival's, and T3 adds more as Health runs out.
+constexpr int kLevelSpeedFirstStrikeMult = 2;
+constexpr int kLevelSpeedUnderdogPerPoint = 2;     // in place of kLevelSpeedPerPoint
+constexpr int kLevelSpeedAdrenalineStepPct = 10;   // for each this much of max Health missing...
+constexpr int kLevelSpeedAdrenalinePerStep = 1;    // ...this much initiative
 
-// MAX-HEALTH. A pool is worth only the damage it outlasts, so past its accelerating band T2 turns
-// pool into damage. Every hit adds a share of this fighter's OWN max Health, so a heavy body always
-// has a way through another heavy body's sustain, and T3 recovers from the fight (never from the
-// tick currently killing you. It rides the same turn-start ordering the Regen mod does). The heal
-// is a share of BASE Health, not max, so it does not compound with the points that bought it; the
-// damage is a share of MAX, so it does. Priced together in the duel harness against SPECIALIST
-// builds (24 points in Power, Defence, Speed or Health), not just even spreads, since those are
-// what a Health build actually meets. At 7% / 7% a Good-branch Health build beats Speed and trades
-// with Power, Neutral and Bad Health builds still trail Speed and Power, and no pairing stalls.
-// Damage keyed to the TARGET's Health would be an attack stat's answer to tanks, and belongs with
-// Power if it is ever wanted.
-constexpr int kLevelHealthOwnDamagePct = 7;    // T2: % of own max Health added to each hit
-constexpr int kLevelHealthScrubPct = 7;        // T3: % of base Health healed each turn
-// ...and underneath all three rungs, a flat stun-resist rating per max-Health point, on the
-// same curve banked lock resistance rolls against (stunLandPct). A big body shrugs off a
-// freeze a little: 16 points is 48 rating (a stun lands 68%), 32 is 96 (51%). About one
-// banked point's worth, standing from the first cast of the fight.
+// Health: T2 adds a share of max Health to each hit, so one heavy body can get through another's
+// healing. T3 heals a share of BASE Health each turn, so it does not compound with the points that
+// bought it. Priced against builds with 24 points in one stat, which is what a Health build meets.
+constexpr int kLevelHealthOwnDamagePct = 7;
+constexpr int kLevelHealthScrubPct = 7;
+// Rating against stuns, on kLockResistRatingPerPoint's curve: 32 points turns away half.
 constexpr int kLevelHealthStunResistPerPoint = 3;
-                                               // T3 (failover) is a flag, not a magnitude
 
-// Per-line combat PASSIVE constants (Ransom Lock, the Phishing steal-track floors +
-// Feed-Frenzy + Perfect Bite, Execution-Override + the Trojan trap cap) live beside
-// their line's moves in content_passives.h, because they are tuned together with
-// that line's move magnitudes in content_moves.cpp.
-//
-// The cross-line infiltration roll: chance a Process pet with an evolvesToTrojanId
-// diverts into the Trojan family instead of its normal Script successor.
-constexpr int kTrojanDivertPct     = 10;
+constexpr int kTrojanDivertPct     = 10;   // a pet whose row names a Trojan becomes it
 
-// Explore-mode. Arming a
-//     sector in EXPL starts a background mode that runs on the IDLE habitat: the
-//     game auto-STEPS on a timer (kWalkAutoStepBeats heartbeats, ~3s at the ~4fps
-// beat) with no cap, and each step resolves a guaranteed event. Network Ping (A+C ->
-//     A) forces the next step now, bypassing the
-//     timer. --------------------------------------------------------------------
-constexpr int kWalkAutoStepBeats = 12;  // heartbeats between auto-steps (~3s @ ~4fps)
-// Bandwidth is the per-fight FRAGMENTATION SHIELD for exploration. Any resolved wild fight:
-// win or loss, first clear, re-farm or dive; bosses and Sim excluded. Spends 1 Bandwidth
-// to SKIP the battle-fatigue frag tax entirely, so a stocked pool lets the pet explore
-// longer with less risk and the Hacker SHOP's "Increase Bandwidth" upgrade buys real
-// safety. At 0 the tax bites again: the "defrag or come home" signal. It never hard-stops
-// stepping, and loot, Bits and XP always stay full. Regenerates over real elapsed time, and
-// is not persisted across a reboot.
-//
-// The BASE pool, not the cap: what an unupgraded rig starts with. Every read of the live
-// ceiling goes through Game::bandwidthMax(), which adds the upgrades, so this is the floor
-// that ramp is measured from (game_rig_shop.h anchors its curve to it).
-constexpr int kBandwidthMax = 10;       // shielded fights before fragmentation resumes
-constexpr uint32_t kBandwidthRegenMinutesPerPoint = 2;  // regen +1 / 2 min real time
-// The floor that interval can be shaved to. A pet that has eaten a Tiramisudo carries a
-// permanent -1 minute (ItemEffect::BandwidthRegenBonusMin, a magnitude on that item's
-// own row); this shared limit lives here because it protects the regen LOOP
-// (Game::tick) rather than describing any one food, and a second such dish would be
-// held to the same floor without touching it.
-constexpr uint32_t kBandwidthRegenMinutesFloor = 1;
-// The three screen-level hold gestures, all on B: a tap resolves the focused row as usual
-// and the hold does the thing the SCREEN can do. They share one threshold so a player who
-// learns the dwell on one knows it on all three. A is never a hold-to-act button; it is
-// the step, and holding it repeats that step (kListRepeatMs below), which is what keeps
-// the vocabulary uniform.
-constexpr uint32_t kItemFilterHoldMs = 800;   // ITEMS list: cycles the type filter
-                                              // (the Rig Shop's Items Type-Tabs unlock gates this)
-// TRAIN move picker: holding B past kMoveFilterHoldMs toggles moveShowAll_ (the
-// full roster, including moves the pet can't equip into the focused slot right
-// now); a shorter tap still drills into the focused move's detail. No unlock gate,
-// unlike the ITEMS/VAULT hold gestures beside it.
-constexpr uint32_t kMoveFilterHoldMs = 800;
-// ROCK THE DOCK bracket: holding B past this opens the focused entrant's SCOUT sheet
-// instead of starting a bout. The same 800ms as its three siblings, so the hold feels
-// the same on every screen.
-constexpr uint32_t kTourneyScoutHoldMs = 800;
-// Hacker SHOP > SERVICES: holding B past this opens the focused service's info page
-// (what it does, and what a run of it costs) instead of switching it. Same 800ms as
-// every other hold on the device, so it feels like the others.
-constexpr uint32_t kServiceInfoHoldMs = 800;
-constexpr uint32_t kBulkOpenHoldMs = 800;     // Hacker VAULT: bulk-opens the focused
-                                              // row's rarity (the Rig Shop's Bulk-Open unlock gates this)
-// STAT: holding B past this opens the INDEX (the jump list over the reader's six pages
-// and their sections), instead of advancing the open page by a window. Same 800ms, and
-// the same relationship to its tap as the rest: the tap moves you through what is on
-// screen, the hold moves you anywhere.
-constexpr uint32_t kStatIndexHoldMs = 800;
-// The list step's repeat. A is "next" on every list on the device, and a list long
-// enough to scroll is a list you should not have to tap thirty times to cross, so
-// holding A past the delay keeps stepping until it is released, on every list whose A
-// is a plain step (Game::listTarget). Slower than the DECRYPTOGRAM's cadence
-// below on purpose: a board cell is one glyph and a list row is a whole line of text
-// that has to be read as it goes past, so this is set to about nine rows a second.
-// Fast enough to cross a full bag in a couple of seconds, slow enough to stop on the
-// row you meant. Ticks on its own cadence (Game::tick), not the 4fps heartbeat.
+// --- Walking ---------------------------------------------------------------
+constexpr int kWalkAutoStepBeats = 12;  // ~3s
+// Bandwidth: a wild fight spends one to skip its fatigue. Running out stops nothing, it only lets
+// Fragmentation start. This is the unupgraded pool; Game::bandwidthMax is the live one.
+constexpr int kBandwidthMax = 10;
+constexpr uint32_t kBandwidthRegenMinutesPerPoint = 2;
+constexpr uint32_t kBandwidthRegenMinutesFloor = 1;   // however many dishes shorten it
+
+// --- Held buttons ----------------------------------------------------------
+// B held does what the SCREEN can do, where a tap acts on the row. One dwell for all of them.
+constexpr uint32_t kScreenHoldMs = 800;
+// A held steps on down a list and C held steps back up it, at about nine rows a second: fast enough
+// to cross a full bag, slow enough to stop on the row you meant.
 constexpr uint32_t kListRepeatDelayMs = 400;
 constexpr uint32_t kListRepeatMs = 110;
-// C keeps its tap everywhere (Cancel is the one button whose meaning never bends), so a
-// LIST puts its step BACKWARD on the hold: hold C and the cursor walks back up the rows at
-// the same cadence A walks down them. It starts at kListRepeatDelayMs, the dwell that
-// starts A's repeat, so the two directions feel like one gesture. A press that never
-// reaches it is an ordinary tap and cancels on release; one that does has stepped, and its
-// release cancels nothing.
-//
-// THE DECRYPTOGRAM's cursor repeat is the faster of the two, this being the only place a
-// cursor has thirty-odd stops to walk, each a single letter. Sized so a full lap of the
-// longest quote takes a couple of seconds rather than the ten a 4fps heartbeat would cost,
-// which is why it ticks on its own cadence (Game::tick) like combat's sprites and the
-// Stacker's slide. The interval sits just inside kStackerStepMs, the fastest repaint the
-// panel is known to sustain; with the cursor running both ways the worst case is half a
-// lap, so there is no reason to push it further.
+// The DECRYPTOGRAM steps one letter at a time over thirty-odd, so it goes faster. Just inside
+// kStackerStepMs, the fastest repaint the panel is known to sustain.
 constexpr uint32_t kCryptogramRepeatDelayMs = 350;
 constexpr uint32_t kCryptogramRepeatMs = 80;
-// The Reduce-Explore-Frag-TRIGGER Rig Shop upgrade's effective chance per tier (tier
-// 0 = the unchanged kBattleFatigueChancePct baseline). Dual-consumed: the Rig Shop's row
-// text AND Game::applyBattleFatigue's combat calc both read this ladder, so it stays here
-// rather than on the upgrade's own row (src/core/content/CONTENT_STANDARD.md rule 2).
-constexpr int kFragTriggerReducedPct[6] = {80,70,60,50,45,40};   // effective chance, tiers 1..6
 
-// The Rig Shop's (Hacker-face SHOP) reusable upgrade-cost engine. Every purchasable
-// tiered/one-time row prices its NEXT purchase from two knobs. A starting price and n
-// (purchases already made, 0-indexed). Run through one of a small set of named curves.
-// The row (game_rig_shop.h) carries `start`/`step`/the curve; this is just the shape.
-// floor(log2(m)) for m >= 1 (m < 1 clamps to 1, returning 0): the shared building block
-// for the two log-stepped curves below.
-inline int floorLog2(int m) {
-    if (m < 1) m = 1;
-    int e = 0;
-    while ((m >>= 1) != 0) ++e;
-    return e;
-}
-enum class RigCostCurve : uint8_t {
-    kFixed,       // Cost(n) = start:                       one-time unlocks (n is always 0)
-    kLinear,      // Cost(n) = start + step*n:               arithmetic ladder
-    kDoubling,    // Cost(n) = start * 2^n:                  doubles every single purchase
-    kHalving,     // Cost(n) = start / 2^n, floored at 1:     halves every single purchase
-    kLogStep,     // Cost(n) = start * 2^floor(log2(n)):      doubles every power-of-2 tier
-    kLogStepHalf, // Cost(n) = start * 2^(floor(log2(n+1))-1): same shape, offset a tier down
-};
-// The price of purchase n+1 (n = purchases already made). `step` is only read by
-// kLinear. Every curve resolves to a value at n=0 derived purely from `start`, so a
-// fresh upgrade always opens near its tunable sticker price.
-inline int rigUpgradeCost(int start, int n, RigCostCurve curve, int step = 0) {
-    if (n < 0) n = 0;
-    switch (curve) {
-        case RigCostCurve::kFixed:
-            return start;
-        case RigCostCurve::kLinear:
-            return start + step * n;
-        case RigCostCurve::kDoubling:
-            return start << n;
-        case RigCostCurve::kHalving: {
-            const int v = start >> n;
-            return v > 0 ? v : 1;
-        }
-        case RigCostCurve::kLogStep:
-            return start << floorLog2(n);
-        case RigCostCurve::kLogStepHalf: {
-            const int e = floorLog2(n + 1) - 1;
-            return e >= 0 ? (start << e) : std::max(1, start >> -e);
-        }
-    }
-    return start;
-}
-
-// What a Daemon fetches when ARCH's SELL counter cashes it for Bits (game_arch_sale.cpp).
-// Flat up to the par level, so any Daemon is worth the sticker however it got there and
-// no level is a gate on selling one; past par it climbs on the Rig Shop's own kLogStep
-// shape, measured in levels over par: x2 at par+2, x4 at par+4, x32 at par+32. A level
-// past par costs ~10% more XP than the last (kLevelXpGrowthPct), so the price outruns
-// the levels without outrunning the work in them. Par is a Daemon fresh off its Script:
-// a little above kEndlessParLevel, which is where a Script stands at the Dive.
+// What SELL pays for a Daemon up to the par level (daemonSaleBits). Past it the price climbs.
 constexpr int kDaemonSaleBits = 512;
 constexpr int kDaemonSaleParLevel = 20;
-inline int daemonSaleBits(int level) {
-    return rigUpgradeCost(kDaemonSaleBits, level - kDaemonSaleParLevel,
-                          RigCostCurve::kLogStep);
-}
 
-// Guaranteed-event weights (balance). Every step is a real event:
-// wild encounters DOMINATE (the streak needs wins), the rest are the breather +
-// reward beats. They sum to 100.
-constexpr int kExploreLootPct  = 12;   // guaranteed-event roll: loot cache (in place)
-constexpr int kExploreWifiPct  = 8;    // guaranteed-event roll: Wi-Fi network (kept low so the
-                                        // real-network sighting queue, kPendingNetworkQueueCap,
-                                        // has time to refill between triggers instead of
-                                        // running dry on a fast walk)
-constexpr int kExploreShopPct  = 8;    // guaranteed-event roll: item storefront shop
-constexpr int kExploreModShopPct = 6;  // guaranteed-event roll: mod storefront shop
-constexpr int kExploreCachePct = 8;    // guaranteed-event roll: Sealed Cache (
-                                        // collected non-interrupting, opens later)
-constexpr int kExploreKeyPct   = 6;    // guaranteed-event roll: Key-item find (
-                                        // drops a random warp key, non-interrupting)
+// --- What a step finds -----------------------------------------------------
+constexpr int kExploreLootPct  = 12;
+constexpr int kExploreWifiPct  = 8;    // low, so the sighting queue can refill between them
+constexpr int kExploreShopPct  = 8;
+constexpr int kExploreModShopPct = 6;
+constexpr int kExploreCachePct = 8;
+constexpr int kExploreKeyPct   = 6;
 constexpr int kExploreEncounterPct = 100 - kExploreLootPct - kExploreWifiPct -
                                      kExploreShopPct - kExploreModShopPct -
                                      kExploreCachePct - kExploreKeyPct;
-// Win-streak -> boss unlock. Each wild-encounter WIN increments the
-// active sector's streak; this many wins IN A ROW unlocks its boss (a durable flag,
-// manually triggered from EXPL). A loss cancels the mode and resets the streak.
-constexpr int kExploreStreakToBoss = 10;
-constexpr int kLootBitsReward = 10;    // flat Bits on a loot-cache event
-// How deep a Safe-Mode Key's rest de-frags is NOT here: it belongs to that one key,
-// so it is a negative Frag effect on its own row (items/rare_kit.h), applied by
-// Game::resolveSafeRestEvent.
-constexpr int kLootItemChancePct = 30; // chance a loot cache also drops an item
+constexpr int kExploreStreakToBoss = 10;   // wins in a row
+constexpr int kLootBitsReward = 10;
+constexpr int kLootItemChancePct = 30;
 
-// Sealed caches. A cache find rolls one of the findable containers,
-//     weighted; each Opens for a draw from its own pool. Everything about a cache
-//     (its purse, its draw count, its pool, how often the walk drops it, whether it
-//     also yields a mod) is on its own item row (ItemDef::cache),
-//     so none of it is here.
-// Wild-win Bits are the formula normalBitsReward(R), keyed to the opponent's
-// stage-rank R (game.cpp), not a flat number here.
-constexpr int kWildWinXpReward = 15;   // BASE wild-win XP (scaled by level diff)
-// The wild-win XP base is scaled by the ENEMY-vs-PET level
-// difference (applyLevelBand stamps a ladder enemy's level; combatLevel_ is the pet's).
-// The two directions are priced apart, because they answer different questions: a level
-// OVER the pet is the reward for taking a fight it is not comfortable in, a level UNDER
-// is only the tax for grinding a rung it has outgrown. So punching up pays more per level
-// than farming shallow costs, and the tax bottoms out early: a cleared sub-area stays a
-// usable training ground for the next pet, which is what re-farm is for (game_combat.cpp).
-// At parity (diff 0) → 100% → the flat base. Enemy +4 → 180%; enemy −4 → 60%; enemy −6 and
-// deeper → the floor. Both ends clamp to [kWildXpDiffMinPct, kWildXpDiffMaxPct].
-constexpr int kWildXpOverLevelPct  = 20;  // X% XP GAINED per level of (enemy − pet) above 0
-constexpr int kWildXpUnderLevelPct = 10;  // X% XP LOST per level below it: the gentler half
-constexpr int kWildXpDiffMinPct    = 40;  // floor: farming under-level still pays a share
-constexpr int kWildXpDiffMaxPct    = 1024; // ceiling: cap the punching-up bonus
-// LEVEL BANDS. A ladder enemy (wild, sub-area boss, guardian) is authored at a band
-// CENTRE, the pet level the mod equip ladder expects at that depth: kBandLevelsPerArea an
-// area, spread evenly over its sub-areas, a boss on the rung past its own. Its effective
-// level then follows the pet's at kBandTrackPct of the gap, clamped to kBandHalfWidth
-// either side and never below 0, so levelling past a wall still eases it and an
-// under-levelled pet still meets a fight above its own level. Each level off the centre
-// is one stat point, spent through the same spendStatBudget the endless zones use.
+constexpr int kWildWinXpReward = 15;   // against a wild of the pet's own level
+// Per level between them. Fighting up pays more than fighting down costs, and the cost bottoms out
+// early, so a cleared sub-area still trains the next pet.
+constexpr int kWildXpOverLevelPct  = 20;
+constexpr int kWildXpUnderLevelPct = 10;
+constexpr int kWildXpDiffMinPct    = 40;
+constexpr int kWildXpDiffMaxPct    = 1024;
+
+// --- Enemies ---------------------------------------------------------------
+// Level bands. A rung is authored at the level a pet is expected to reach it, kBandLevelsPerArea to
+// an area. An enemy closes kBandTrackPct of the gap to the pet's own, by kBandHalfWidth at most, so
+// levelling past a wall still eases it.
 constexpr int kBandLevelsPerArea = 12;
 constexpr int kBandTrackPct = 50;
 constexpr int kBandHalfWidth = 5;
-// The stat half of the per-sub-area LEVEL bump. Across an area's sub-areas every stat a
-// wild has grows evenly to kWildClimbLastPct more by the last one (wildBodyClimbPct), and
-// each meeting reweights how the body is shared between its stats by up to the spread,
-// which starts at kWildSpreadFirstPct and closes by kWildSpreadStepPct a sub-area
-// (wildBodySpreadPct). So the first sub-area's wilds are loose builds of the creature and
-// the last one's are bigger and close to how it was authored.
+// Across an area a wild's stats grow by kWildClimbLastPct, and how far one meeting may reshape them
+// shrinks: the first sub-area's are loose builds of the creature, the last's bigger and closer to
+// how it was authored.
 constexpr int kWildClimbLastPct = 40;
 constexpr int kWildSpreadFirstPct = 30;
 constexpr int kWildSpreadStepPct = 5;
-// A wild's BODY from the top roster tier on. Every row there is this frame reshaped
-// zero-sum: points moved between the four stats at the pet's own per-point rates, with
-// Health at kWildBodyHealthPerPoint. So a soaker and a glass cannon cost the same, and the
-// shape says what the creature is (test_combat.cpp holds each row to zero).
+// The frame every wild of the top roster tier is a zero-sum reshaping of, at the pet's own rates
+// per point. A soaker and a glass cannon cost the same.
 constexpr int kWildBodyFrameHealth = 82;
 constexpr int kWildBodyFrameSpeed = 13;
 constexpr int kWildBodyHealthPerPoint = 6;
-// The sub-area rung from which a wild also fields its AREA's Defend (AreaDef::
-// wildDefendMoveId) on top of its Attack, which it carries at every rung. Cross-cutting
-// because it is the shared SHAPE of the ramp. An area declares which two moves are its
-// own and this one rule decides how deep the player has to walk for the second, so it
-// sits beside the ramp's other steps rather than being restated on five rows.
-//
-// This rung and not a shallower one for two reasons that agree. The ladder's own kit
-// THINS as it deepens (its last two rungs are two moves where the middle one is three),
-// so the pair lands where there is room for it. And an area's brace is a thing a player
-// wants, so putting it on the two meanest rungs makes the wall worth walking to.
+// The sub-area from which a wild also carries its area's Defend. The ladder's own kits thin out
+// here, so there is room for it, and it makes the deep end worth walking to.
 constexpr int kWildAreaDefendSub = 3;
-// The most moves a wild ever fights with. Its depth RUNG plus three riders: the area's
-// Attack, the area's Defend at the rung above, and the creature's own signature
-// (CombatEnemy::signatureMoveId).
-//
-// One more than a fully-evolved pet holds, deliberately. The pet's slot count is a budget
-// the player SPENDS; this is how many things one encounter has to say, and a wild already
-// answers to kWildEnemyHealthPct/kWildEnemyDamagePct either side of it. Fitting the third
-// rider inside four would mean taking a slot off the depth ladder, whose rungs are ordered
-// by effective per-turn damage: thinning the deep ones inverts that order, where appending
-// the same rider to every rung alike cannot.
-//
-// The dilution runs the safe way: Combat::chooseMove is uniform, so a fifth move takes each
-// of the others from a quarter of the turns to a fifth, the apex's hardest hitter included.
-// The sharp rule is unchanged: at most ONE brace in a kit, or a wild spends half the fight
-// holding.
+// The depth ladder's moves, the area's two and the creature's own. One more than a pet holds, since
+// making room would thin the deep kits, which are ordered by damage. At most one brace in a kit, or
+// a wild spends half the fight holding.
 constexpr int kWildKitMax = kMaxMoveSlots + 1;
-constexpr int kWildItemDropPct = 35;   // chance a wild win also drops an item
-constexpr int kWildMoveDropPct = 20;   // chance a wild win teaches a move off the
-                                        // DEFEATED ENEMY'S kit. Independent roll,
-                                        // filtered against already-owned moves
-                                        // (Game::rollEnemyMoveDrop)
-// The same roll on a BOSS round, which gets its own rate for two reasons: a boss is
-// reached deliberately rather than wandered into, and it is the only thing carrying its
-// area's apexThreatMoveId, so the rate has to be generous enough that the marquee move
-// is actually gettable. Rolled PER ROUND, so a 5-round area gauntlet is five chances and
-// a sub-area boss is one.
+constexpr int kWildItemDropPct = 35;
+constexpr int kWildMoveDropPct = 20;   // a move the pet lacks, off the loser's kit
+// The same for each round of a boss, the only thing that carries its area's marquee move.
 constexpr int kBossMoveDropPct = 35;
 
-// The DEEPWEB DIVE's endless-scaling constants + mod pool live in their own area
-// folder (src/core/content/areas/deepweb_dive/) rather than here, since nothing
-// outside the dive reads them: see that folder for the grind-rate tuning knobs.
+constexpr int kSimDummyHealthPerLevel = 8;
+constexpr int kSimDummySpeedPerNLevels = 8;  // one speed for every this many levels
 
-// Sim-Battle dummy: the same "scale to the pet's level" trick as DeepWeb (reuses
-// its linear bump, just gentler), so the still-hand-tuned Basic/Hardened tiers stay
-// a fair practice target as the pet grows. It matches the pet outright rather than
-// riding a level band: a practice target has no depth for a band to be centred on.
-constexpr int kSimDummyHealthPerLevel = 8;   // +Health per pet level
-constexpr int kSimDummySpeedPerNLevels = 8;  // +1 speed every N pet levels (gentler)
+// A sub-area boss, before its area's tier is added.
+constexpr int kSubBossHealthBase = 40;
+constexpr int kSubBossHealthStep = 8;    // for each sub-area in
+constexpr int kSubBossSpeedBase  = 8;
 
-// --- Sub-area + area bosses -------------------------------------------------------
-//     The unit of progress is the SUB-AREA: a 10-win streak (kExploreStreakToBoss) unlocks
-//     that sub-area's boss as a durable per-sub flag, a MANUAL FIGHT BOSS from the EXPL row
-//     launches it, and beating it marks the sub-area CLEARED. Clearing all five unlocks the
-//     AREA boss (a 5-stage gauntlet of those sub-bosses with carried Health), and beating
-//     that sets sectorCleared[] and grants the Title. Sub-boss stats scale with the area
-//     tier plus the sub index, sub 5 being the signature apex.
-// A sub-area boss's Health = base(area tier) + sub*step, so sub 1 opens easy and the
-// signature sub 5 is the wall. The area gauntlet then fights those five back-to-back.
-constexpr int kSubBossHealthBase = 40;   // + areaTier*8 → area 0 (t1)=48, area 1 (t2)=56
-constexpr int kSubBossHealthStep = 8;    // per sub-index climb within an area
-constexpr int kSubBossSpeedBase  = 8;    // + areaTier (+2 for the signature sub 5)
+constexpr int kShopStock = 5;   // of each listing, refilled every visit
 
-// --- Shops as explore events A storefront is a self-contained walk event: each
-//     listing (ShopListingDef, src/core/content/areas/) carries its OWN stock count and
-//     price. Restocked to that count each visit and never persisted (come back, it's
-//     refilled). kShopStock is the shared default every listing is written with;
-//     changing one area's stock is a one-line edit on that area's own file. --------
-constexpr int kShopStock = 5;              // default units in stock per storefront visit
+// --- The Wi-Fi event -------------------------------------------------------
+// What a sighted network turns out to be beside. The rest is a friendly visit, an ally buff.
+constexpr int kWifiSleepingPct = 30;    // a sleeping guardian, for free loot
+constexpr int kWifiAwakenedPct = 25;    // an awake one, for a fight
+constexpr int kWifiOpenCachePct = 25;
+constexpr int kAllyBuffBattles = 3;
+constexpr int kAllyBuffPowerPct = 20;
 
-// Wi-Fi network explore event. The event is ROUTED by what the radio actually
-//     queued rather than rolled independently of it: a sighting to resolve makes this
-//     the discovery beat (the pet takes the network in), and an EMPTY queue is what
-//     summons the area's guardian instead. So the two halves of the screen can never
-//     contradict each other, and a walk through a dead zone reaches new content rather
-//     than only a Happiness tax. game_net.cpp routes it; game_shiboleet.cpp owns the
-//     guardian half. --------------------------------------------------------------
-//
-// The weights below are the SIGHTING branch only: what a resolved network turns out to
-// have been standing next to. Friendly-visit is a v1 substitute for the doc-07 Met-Pets
-// Roster (out of pet-side scope): a generic ally-buff rather than a named remembered
-// pet.
-constexpr int kWifiSleepingPct = 30;    // sleeping guardian -> free loot
-constexpr int kWifiAwakenedPct = 25;    // awakened guardian -> wild combat
-constexpr int kWifiOpenCachePct = 25;   // open cache -> straight loot
-                                         // (remainder = friendly visit -> ally buff)
-constexpr int kAllyBuffBattles = 3;     // friendly-visit buff duration
-constexpr int kAllyBuffPowerPct = 20;   // +power for the buffed battles
-
-// FRESH PATCH: the power bonus the pet carries for a while after booting on newer firmware
-//     (Game::grantPatchBuff). An update reboots the device and ends any walk, and with it
-//     an escort or a dive's arming, so the bonus matches the escort's and outlasts a walk.
+// FRESH PATCH. Updating restarts the device and ends any walk, and the escort or dive arming with
+// it, so this gives the escort's bonus back for longer than a walk.
 constexpr int kPatchBuffPowerPct = kAllyBuffPowerPct;
-constexpr uint32_t kPatchBuffMs = 30u * 60u * 1000u;   // of awake time (lifetimeUptimeMs)
+constexpr uint32_t kPatchBuffMs = 30u * 60u * 1000u;
 
-// THE SHIBOLEET: the guardian encounter an empty sighting queue routes to
-//     (game_shiboleet.cpp, core/model/cant.h). A guardian grades its welcome on how
-//     much of the CANT the pet can read, so these three bands are read against
-//     cantFluencyPct: below the first it is turned away outright, above the second it is
-//     simply received, and the stretch between is where it is TESTED. ------------------
-// The bands are a LIKELIHOOD ladder and deliberately not a threshold one. Thresholds
-// deadlock: a pet is refused until it is fluent, and the only way to become fluent is to
-// be asked, so the whole system would be unreachable from a fresh save. As chances, every
-// fluency can reach every band: what climbing the Cant buys is that the good one gets
-// commoner and the bad one gets rarer, which is also what "the more they know, the more
-// likely a quiet word" actually means.
-constexpr int kShiboleetAffrontBasePct = 25;  // AFFRONT chance at ZERO fluency: a
-                                              // guardian turns an illiterate pet away a
-                                              // quarter of the time and hears it out the
-                                              // rest. Scaled DOWN by fluency, to nothing
-                                              // at a complete Cant
-constexpr int kShiboleetBoonMaxPct = 60;     // BOON chance at a COMPLETE Cant: no
-                                              // riddle at all, the two simply talk.
-                                              // Scaled UP from nothing at zero fluency.
-                                              // Under 100 on purpose: a guardian that
-                                              // never asked again would retire the
-                                              // riddles the moment they stopped being
-                                              // needed, and the pool is the content
-constexpr int kShiboleetHailHoldBeats = 20;  // ~5s on the guardian's HAIL: the beat
-                                              // before the question, where the thing
-                                              // that stopped the walk gets to be a
-                                              // character instead of a puzzle prompt. A
-                                              // REVEAL rather than a decision, so it is
-                                              // the short hold the Wi-Fi event uses and
-                                              // not the shop's
-constexpr int kShiboleetVerdictHoldBeats = 24; // ~6s on the VERDICT: what the guardian
-                                              // made of the answer, and the only place
-                                              // a wrong reply is ever explained before
-                                              // the fight it causes. Longer than the
-                                              // hail because it carries the ledger of
-                                              // what the meeting cost or paid
-constexpr int kShiboleetReplyHoldBeats = 60; // ~15s to answer, then the guardian takes
-                                              // the silence as an answer and the reply
-                                              // resolves as a wrong one. Longer than the
-                                              // shop's kExploreDecisionHoldBeats because
-                                              // there is genuinely something to READ here
-                                              // before there is anything to decide
-constexpr int kShiboleetWinHappy = 6;        // Happiness for answering correctly: paid
-                                              // whether or not a shake was there to buy
-                                              // the sigil with
-constexpr int kShiboleetWinFragCut = 4;      // ...and Fragmentation shed with it
-constexpr int kShiboleetLoseHappy = 4;       // Happiness lost on a wrong or unanswered
-                                              // reply. Deliberately under the win, since
-                                              // the fight that follows carries the rest
-                                              // of the cost
-constexpr int kShiboleetLoseFrag = 5;        // ...and Fragmentation taken with it
-constexpr int kShiboleetBoonHappy = 10;      // a BOON's Happiness: the largest single
-                                              // lump the walk pays, and the reason to
-                                              // learn the Cant at all
-constexpr int kShiboleetBoonFragCut = 12;    // ...and the Fragmentation it clears, which
-                                              // is a free defrag in all but name
-constexpr int kShiboleetBoonEscortPct = 34;  // ...and how often it instead sends the pet
-                                              // on with an escort (the friendly-visit
-                                              // ally buff, at kShiboleetEscortBattles)
-constexpr int kShiboleetEscortBattles = 5;   // a guardian's escort outlasts a friendly
-                                              // visit's: it is owed to a pet that can
-                                              // ASK, not one that happened to be passed
+// THE SHIBOLEET. Both ends are chances, scaled by how much of the Cant the pet reads: a threshold
+// would refuse a pet until it was fluent, and being asked is how it gets fluent.
+constexpr int kShiboleetAffrontBasePct = 25;   // turned away, at no fluency; none at full
+constexpr int kShiboleetBoonMaxPct = 60;       // received unasked, at full fluency. Under 100, so
+                                               // the riddles never retire
+constexpr int kShiboleetHailHoldBeats = 20;
+constexpr int kShiboleetVerdictHoldBeats = 24;   // the one place a wrong reply is explained
+constexpr int kShiboleetReplyHoldBeats = 60;     // ~15s: there is a riddle to read. Then silence is
+                                                 // a wrong answer
+constexpr int kShiboleetWinHappy = 6;
+constexpr int kShiboleetWinFragCut = 4;
+constexpr int kShiboleetLoseHappy = 4;           // under the win, since a fight follows
+constexpr int kShiboleetLoseFrag = 5;
+constexpr int kShiboleetBoonHappy = 10;
+constexpr int kShiboleetBoonFragCut = 12;
+constexpr int kShiboleetBoonEscortPct = 34;      // an escort in place of the two above
+constexpr int kShiboleetEscortBattles = 5;
 
-// A guardian's SWARM in a fight (FX_SWARM, core/render/swarm.h): the two Health bands its
-//     body reads off, as percentages of its own maximum. The flock's mood is the second
-//     channel on the rival's Health gauge (the creature is visibly holding together while
-//     it is winning and visibly coming apart when it is not), so these are stated here
-//     beside the rest of the guardian's fight rather than inside the renderer.
-constexpr int kGuardianSwarmPressedPct = 60;  // ...below this it stops appraising and fights
-constexpr int kGuardianSwarmFailingPct = 25;  // ...and below this it draws into a knot
+// The Health, as a share of its own, at which a guardian's swarm stops appraising and fights, and
+// at which it draws into a knot.
+constexpr int kGuardianSwarmPressedPct = 60;
+constexpr int kGuardianSwarmFailingPct = 25;
 
-// The GUARDIAN itself, as a fight. Built off the same depth spine every boss uses
-//     (boss_roster.h's guardianEnemy) at its area's deepest rung, then stepped up:
-//     it is the thing that has been watching the whole area, so it out-classes the
-//     gauntlet's last stage rather than matching it. Shared, not per-area, per
-//     src/core/content/CONTENT_STANDARD.md rule 2: every area's guardian is its own
-//     ladder plus the SAME step.
-constexpr int kGuardianHealthBonusPct = 25;   // Health over the area's deepest sub-boss
-constexpr int kGuardianPowerMultPct = 125;    // attack lean: what "stronger mods
-                                              // equipped" actually is on an enemy, which
-                                              // fields stat leans rather than a mod rack
-constexpr int kGuardianDefense = 18;          // ...and the DEF rating on the other side
-constexpr int kGuardianSpeedBonus = 2;        // and it moves first more often than not
+// A guardian over its area's deepest sub-boss, the same step in every area.
+constexpr int kGuardianHealthBonusPct = 25;
+constexpr int kGuardianPowerMultPct = 125;
+constexpr int kGuardianDefense = 18;
+constexpr int kGuardianSpeedBonus = 2;
 
-// Real-network discovery (game_net.cpp: Game::registerNetwork / resolveNetworkDiscovery,
-// core/net/network_ledger.h). The device-tier passive scan only QUEUES a sighting
-// (BSSID + display name) into a small RAM-only pending list: dedup and crediting
-// (unique-check against the SD-backed NetworkLedger, XP, rewards, flavor) happen
-// only when the EXPL Wi-Fi event actually resolves one, never at scan time.
-constexpr int kPendingNetworkQueueCap = 64;  // pending real-sighting queue; a dup sighting
-                                              // is ignored, and a full queue evicts its
-                                              // OLDEST entry to admit the new one (an
-                                              // unwalked backlog must never make the radio
-                                              // deaf to what it can hear now)
+// --- Networks and peers ----------------------------------------------------
+// Sightings waiting for the Wi-Fi event. A full queue drops its oldest, so a backlog never leaves
+// the radio deaf.
+constexpr int kPendingNetworkQueueCap = 64;
 
-// The in-range snapshot the CREW home-network picker reads (game_net.cpp:
-// Game::registerNetwork -> visibleNetworks_, game_crew.cpp: crewNetworkRows).
-// Deliberately SEPARATE from the pending queue above: that one is a reward backlog
-// drained a sighting at a time by the EXPL Wi-Fi event, this one answers only "what
-// can the radio hear right now", so its size and drain rate can never influence the
-// picker. kNetVisibleFreshMs must stay comfortably above the platform sweep cadence
-// (NET_SNIFF_SCAN_INTERVAL_MS, config.h) so one missed sweep doesn't drop a network
-// that never actually left.
-constexpr int kNetVisibleCap = 48;                     // in-range snapshot size; a full
-                                                        // snapshot evicts its STALEST entry
-constexpr uint32_t kNetVisibleFreshMs = 90u * 1000u;   // a sighting counts as in-range for
-                                                        // this long after it was last heard
-// The in-range snapshot of OTHER MALWARIUM DEVICES (Game::registerPeer -> livePeers_), the
-// pet-to-pet twin of the network snapshot above: which operators can I hear right now,
-// which is what separates a LIVE row on the PEERS screen from a remembered one in the
-// SD-backed PeerLedger.
-//
-// The cap is small on purpose (this counts people in one room, not access points), and a
-// full snapshot evicts its stalest entry. The freshness window must stay comfortably above
-// the beacon cadence (PEER_BEACON_INTERVAL_MS, config.h) so a dropped frame doesn't blink
-// someone out of the room, and it doubles as the meeting boundary.
+// What is in range now, for the home-network picker. Fresh for longer than a sweep takes to come
+// round (NET_SNIFF_SCAN_INTERVAL_MS), so one missed sweep loses nothing.
+constexpr int kNetVisibleCap = 48;
+constexpr uint32_t kNetVisibleFreshMs = 90u * 1000u;
+// The same for other devices, against PEER_BEACON_INTERVAL_MS. The cap counts people in a room.
+// Out of range for this long, and the next frame is a new meeting.
 constexpr int kPeerVisibleCap = 12;
 constexpr uint32_t kPeerVisibleFreshMs = 20u * 1000u;
 
-// The 1v1 duel handshake (game_pvp.cpp, core/net/pvp_link.h). ESP-NOW unicast is
-// fire-and-forget at this layer, so the sender simply repeats the frame that is holding
-// the session open until the reply that supersedes it arrives: cheap ARQ for a
-// short exchange between two devices in the same room. Every frame is idempotent
-// (the receiver dedupes on session id), so a repeat that wasn't needed costs nothing.
-constexpr uint32_t kPvpRetryMs = 400;              // gap between repeats of the pending frame
-// How long an unanswered stage of the handshake keeps trying before it fails out. Long,
-// because it can be waiting on a HUMAN pressing accept, or on a flag holder whose radio is
-// mid-sweep, and not only on a lost frame.
+// The duel handshake. A frame may be lost, so the one holding the session open repeats until its
+// answer comes. The wait is long because it can be on a person pressing accept.
+constexpr uint32_t kPvpRetryMs = 400;
 constexpr uint32_t kPvpInviteTimeoutMs = 20u * 1000u;
-// Outbound frame slots the device tier drains each loop: the frame holding the session
-// open, plus the odd unrelated one (a BUSY decline to a third operator who challenges
-// mid-fight, or a BYE closing an old session), or those get dropped on a full outbox.
+// Frames waiting to go: the session's own, and room for a BUSY or a BYE to somebody else.
 constexpr int kPvpOutboxCap = 4;
 
-constexpr int kNetDiscoveryTopFavoritesCount = 8;  // NetworkLedger::inTopN threshold: a
-                                              // repeat inside your top-8 by sighting count
-                                              // reads as "home turf" (flat, unrewarded);
-                                              // outside it still feeds the pet (see below)
-constexpr int kNetDiscoveryFoundHappyBonus = 1;    // small Happiness bump whenever the
-                                              // queue had something to resolve (new or an
-                                              // outside-top-8 repeat): the inverse of the
-                                              // empty-queue penalty below
-constexpr int kNetDiscoveryFondXpAmount = 8; // pet combat-XP lump for an outside-top-8
-                                              // repeat sighting (Game::addCombatXp)
-constexpr int kNetDiscoveryEmptyGuardianStrikes = 3;  // an empty queue summons the area's
-                                              // GUARDIAN every Nth miss (streak 3,6,9…),
-                                              // never the 1st: arming a walk resets the
-                                              // streak, so a 1st-miss trigger would head
-                                              // every fresh walk with a guardian and make
-                                              // re-arming a way to farm them. The beat
-                                              // puts something in front of the pet rather
-                                              // than taxing it: walking somewhere with
-                                              // no new networks costs no Happiness at all
-                                              // and leads to the Cant instead
-                                              // (game_shiboleet.cpp). The dry events
-                                              // BETWEEN still resolve their ordinary
-                                              // sub-outcome, so the walk's event density
-                                              // is unchanged either way
+constexpr int kNetDiscoveryTopFavoritesCount = 8;   // home turf, whose repeats pay nothing
+constexpr int kNetDiscoveryFoundHappyBonus = 1;
+constexpr int kNetDiscoveryFondXpAmount = 8;        // for a repeat from anywhere else
+// A guardian every Nth empty queue in a row. Never the first: a walk starts the count again, so
+// re-arming one would farm them.
+constexpr int kNetDiscoveryEmptyGuardianStrikes = 3;
 
-// The SHAKES handshake-dedup cap and its save-blob fallback are a property of that
-// one ledger, so they live with it: kHandshakeDedupCap / kHandshakeDedupSaveCap in
-// core/net/handshake_ledger.h (registerHandshake reads them).
+constexpr int kHackerRankXpPerNetwork = 10;
+constexpr int kHackerRankXpPerRank    = 100;
+constexpr int kHackerRankUpBitsReward = 128;
 
-//     Hacker Rank: player/device-level progression tier driven by lifetime unique networks
-//     seen.
-constexpr int kHackerRankXpPerNetwork = 10;   // XP granted per newly-seen network
-constexpr int kHackerRankXpPerRank    = 100;  // XP needed to climb one rank
-constexpr int kHackerRankUpBitsReward = 128;   // flat Bits per rank gained
-
-// Audit-mode handshake capture (AUTHORIZED USE, PASSIVE only).
-//     Distinct from the AUDIT SCAN discovery toggle: this is the WPA
-//     4-way-handshake -> .pcap-on-SD capture path (net_capture.h device tier), gated
-//     by the audit_capture.h policy SM. After a fresh capture the device is "hot &
-//     broadcasting" for kAuditHotBroadcastMs (~2 min); turning the toggle off (or
-//     the hot window expiring) SEALS and starts kAuditRearmCooldownMs before it
-//     can arm/capture again.
-//     Timers are game-ms and reset on reboot (no RTC), so only the toggle persists. --
-constexpr uint32_t kAuditHotBroadcastMs   = 2u * 60u * 1000u;   // "hot" broadcast window
-constexpr uint32_t kAuditRearmCooldownMs  = 15u * 1000u;        // seal -> re-arm cooldown 
-
-// The versus card a duel opens on (core/ui/duel_card.h), in kCombatAnimMs ticks. A press
-//     skips it, but a caught holder's only after kDuelIntroCaughtSteps: theirs was meant
-//     for the screen the fight cut into.
+// The versus card a duel opens on, in kCombatAnimMs ticks. A press skips it, but a caught holder's
+// only after kDuelIntroCaughtSteps: theirs was meant for the screen the fight cut into.
 constexpr int kDuelIntroSteps = 24;
 constexpr int kDuelIntroCaughtSteps = 12;
-// The verdict card it closes on. It animates this long, then holds until a press; an earlier
-//     press finishes the animation.
 constexpr int kDuelVerdictSteps = 8;
 
-// The handshake CTF (game_flag.cpp). A hot capture is a flag other operators can duel
-//     for. A loser is locked out of that flag for kFlagLockoutMs of awake time, longer
-//     than any window it could still be held in, so each loss takes one operator out of
-//     the contest. The holder banks early (no hold bonus) once kFlagLostSightSweeps
-//     sweeps in a row miss the network. Locks beyond kFlagLockCap drop the soonest to
-//     expire.
+// The handshake flag. A loser is locked out for longer than any flag can still be held, so each
+// loss takes one operator out of the contest.
 constexpr uint32_t kFlagLockoutMs = 10u * 60u * 1000u;
-constexpr int kFlagLostSightSweeps = 2;
+constexpr int kFlagLostSightSweeps = 2;   // missed in a row, and the holder banks early
 constexpr int kFlagLockCap = 8;
-// A held flag parks the radio on LINK so a chaser can reach it, and steps off this often
-// for the sweep that proves the holder is still in range of the network.
-constexpr uint32_t kFlagSweepMs = 30u * 1000u;
-constexpr uint32_t kFlagVerdictHoldMs = 6000;   // the verdict, then back to what was up
+constexpr uint32_t kFlagSweepMs = 30u * 1000u;   // off LINK this often, to prove still in range
+constexpr uint32_t kFlagVerdictHoldMs = 6000;
 
-// LINK's RESPONSIVE mode (core/net/link_watch.h). The listen has to outlast one beacon
-//     (PEER_BEACON_INTERVAL_MS) plus the radio coming up, and the period has to fit several
-//     times into kAuditHotBroadcastMs or a flag could come and go unheard.
+// LINK's RESPONSIVE mode. The listen outlasts one beacon (PEER_BEACON_INTERVAL_MS) and the radio
+// coming up. The period fits several times into kAuditHotBroadcastMs, or a flag could go unheard.
 constexpr uint32_t kLinkWatchListenMs = 1500;
-constexpr uint32_t kLinkWatchPeriodMs = 30u * 1000u;        // guarding: 5% radio time
-constexpr uint32_t kLinkWatchAwakePeriodMs = 10u * 1000u;   // somebody is playing
-constexpr uint32_t kLinkWatchAwakeMs = 10u * 60u * 1000u;   // quiet this long, back to guarding
+constexpr uint32_t kLinkWatchPeriodMs = 30u * 1000u;
+constexpr uint32_t kLinkWatchAwakePeriodMs = 10u * 1000u;   // while somebody is playing
+constexpr uint32_t kLinkWatchAwakeMs = 10u * 60u * 1000u;   // quiet this long, and nobody is
 
-// Audit capture RF power budget. The radio is the dominant draw. Promiscuous RX plus
-//     channel hopping keeps it hot continuously, unlike the passive scan's periodic bursts,
-//     so every bound here exists to stop it draining the pack.
-//   • Arm window: Armed-but-never-captures would otherwise keep the radio hot
-//     forever. After kAuditArmWindowMs of listening with NO handshake the SM
-//     self-seals down the normal seal->cooldown path (toggle intent stays on, so
-//     it re-arms after the cooldown): a bounded listen/sleep duty cycle instead
-//     of an open-ended drain. A real capture (-> Hot) cancels the window.
-//   • Channel hop: a handshake lands on the AP's channel, so we must hop; every
-//     hop is time-on-air. Dwell + the channel set are the coverage/battery lever.
-//     Limiting to the 2.4GHz non-overlapping trio 1/6/11 skips time sitting on
-//     empty channels (COVERAGE TRADE-OFF: 5GHz APs and 2.4GHz channels 2-5/7-10
-//     are not heard).
-//   • Low-battery guard: below kAuditMinBatteryPct SoC the device refuses to arm
-//     and seals any live capture (device tier reads DeviceStatus::powerStatus()).
-constexpr uint32_t kAuditArmWindowMs      = 10u * 60u * 1000u;  // listen cap w/o a capture
-constexpr uint32_t kAuditChannelDwellMs   = 300;               // per-channel time-on-air
-constexpr int kAuditChannels[] = {1, 6, 11};                   // 2.4GHz non-overlapping trio
+// --- Audit capture ---------------------------------------------------------
+// Passive listening for handshakes. The radio stays hot throughout, so each number here also limits
+// what it can drain.
+constexpr uint32_t kAuditHotBroadcastMs   = 2u * 60u * 1000u;
+constexpr uint32_t kAuditRearmCooldownMs  = 15u * 1000u;
+constexpr uint32_t kAuditArmWindowMs      = 10u * 60u * 1000u;  // none heard, and it rests
+constexpr uint32_t kAuditChannelDwellMs   = 300;
+// The three channels that do not overlap. A network on any other is not heard.
+constexpr int kAuditChannels[] = {1, 6, 11};
 constexpr int kAuditChannelCount = 3;
-constexpr int kAuditMinBatteryPct = 20;                        // refuse-to-arm SoC floor
-// Channel-lock on EAPOL activity: a 4-way handshake bursts in ~100ms on the AP's
-// channel, faster than a full hop cycle, so hopping alone misses most of them.
-// When we hear ANY EAPOL frame we park on its channel for this long to catch the
-// rest of the exchange (M1..M4) before resuming the hop. The dominant lever for
-// real-world capture success.
-constexpr uint32_t kAuditEapolHoldMs      = 3000;              // dwell-lock after EAPOL seen
+constexpr int kAuditMinBatteryPct = 20;
+// A handshake is over in ~100ms, faster than the hop, so hearing any part of one parks the radio on
+// its channel for the rest.
+constexpr uint32_t kAuditEapolHoldMs      = 3000;
 
-// Real-radio discovery rewards (pcap-blowup fix). registerNetwork/
-//     registerHandshake() (game_net.cpp) are the REAL BSSID-deduped ledgers (v7
-//     save tail): each fires its reward exactly once per genuinely-new BSSID, the
-//     same guard that already stops SHAKES/NETS from re-crediting a repeat. A
-//     network freshly heard grants a lightly-weighted Sealed Cache (mostly
-//     Common); a genuinely NEW captured handshake (the rarer, harder event)
-//     grants a richer one (no Common). Percent pairs/triples below must each sum
-//     to 100; rolled with the shared LCG (rng_ >> 16) % 100, matching every other
-//     weighted roll.
-constexpr int kNetDiscoveryCacheCommonPct     = 70;  // new network: 70% common
-constexpr int kNetDiscoveryCacheUncommonPct   = 30;  //              30% uncommon
-constexpr int kHandshakeCaptureCacheUncommonPct = 50; // new handshake: 50% uncommon
-constexpr int kHandshakeCaptureCacheRarePct     = 30; //                30% rare
-constexpr int kHandshakeCaptureCacheEpicPct     = 20; //                20% epic
-// game_net.cpp rolls the LAST share of each set as the fall-through, so nothing reads
-// it: these asserts are what keep retuning one number from silently moving another.
+// The cache a new network or handshake pays. The last share of each is what is left over, so
+// nothing reads it: the asserts keep retuning one from silently moving it.
+constexpr int kNetDiscoveryCacheCommonPct     = 70;
+constexpr int kNetDiscoveryCacheUncommonPct   = 30;
+constexpr int kHandshakeCaptureCacheUncommonPct = 50;
+constexpr int kHandshakeCaptureCacheRarePct     = 30;
+constexpr int kHandshakeCaptureCacheEpicPct     = 20;
 static_assert(kNetDiscoveryCacheCommonPct + kNetDiscoveryCacheUncommonPct == 100,
               "new-network cache weights must sum to 100");
 static_assert(kHandshakeCaptureCacheUncommonPct + kHandshakeCaptureCacheRarePct +
                   kHandshakeCaptureCacheEpicPct == 100,
               "new-handshake cache weights must sum to 100");
 
-// Persistence (the save survives a reboot). Saves are
-//     debounced after a meaningful change and capped by a periodic autosave so
-//     passive decay is captured without thrashing NVS flash. Structural changes
-//     (hatch / evolve / Store / Deploy / reset) persist immediately. ----------
-constexpr uint32_t kSaveDebounceMs = 2000;    // coalesce rapid changes into one write
-constexpr uint32_t kSaveAutosaveMs = 30000;   // periodic write (captures slow decay)
-//     The smallest a serialize buffer is ever sized to, so a save is ONE allocation
-//     instead of a doubling ladder that peaks at ~1.5x the blob (see save.cpp for why
-//     that peak is dangerous). Sized well above a real populated save: a measured
-//     device (generation 10, full rack, 51 items met, every 'Pedia tally) writes
-//     ~6.6KB at v45. The same device read 18.5KB at v44, and 64% of that was the
-//     owned-mod pool, which spent a 24-byte id cell per COPY held, uncapped, growing 28
-//     bytes a drop forever. v45 made it a nibble per mod (save.h), so what is left grows
-//     with the SIZE of the content tables rather than with how long a device has been
-//     played. A floor, not a cap: overrunning it costs one realloc, not a failure.
-//     Game owns a buffer of at least this size and writes every save into it
-//     (game_persist.cpp), so the allocation is paid once rather than at each write.
-constexpr size_t kSaveReserveBytes = 24576;   // 24KB
-//     Room that owned buffer keeps above the last blob it wrote. A save whose blob
-//     could come within this of the capacity counts as one that has to RESIZE, which
-//     puts it back on the allocating path and behind kSaveGrowHeapFloorBytes: sized
-//     so many saves' worth of growth lands inside it and a resize stays rare.
-constexpr size_t kSaveBlobHeadroomBytes = 4096;   // 4KB
-//     The largest-free-block an ordinary save needs before it will be attempted. The
-//     blob goes into the buffer Game already owns, so what is left to allocate is
-//     captureSave's own exact-sized vectors: ~15KB in total and none of them large.
-//     Below this the write is DEFERRED, not failed: the dirty flag stays set and the
-//     next tick retries, so the save lands as soon as whatever was eating the heap
-//     (the audit capture arming is the measured case) gives it back. Deferring costs
-//     at most a few seconds of pet state; attempting and failing costs a device
-//     reset, because the Arduino build cannot catch bad_alloc.
-constexpr uint32_t kSaveHeapFloorBytes = 12288;   // 12KB
-//     The bar for the one save that must SIZE that buffer: the first after boot, and
-//     any later one whose blob outgrew what it has. That save still wants
-//     kSaveReserveBytes in a single piece, so it is held above the reservation, with
-//     the margin covering the SaveData built alongside it.
-constexpr uint32_t kSaveGrowHeapFloorBytes = 32768;   // 32KB
+// --- Saving ----------------------------------------------------------------
+constexpr uint32_t kSaveDebounceMs = 2000;    // several changes, one write
+constexpr uint32_t kSaveAutosaveMs = 30000;   // for what drifts without a press
+// The buffer Game keeps to write every save into, so its one large allocation is made once. A
+// well-played save is about 6.6KB. A bigger one costs a resize and not a failure.
+constexpr size_t kSaveReserveBytes = 24576;
+// Room kept above the last save. Coming within it counts as a resize.
+constexpr size_t kSaveBlobHeadroomBytes = 4096;
+// The largest free block a save needs, and the more it needs when it must size that buffer. With
+// less, it waits for the next tick: the device build cannot catch bad_alloc, so trying and failing
+// is a reset.
+constexpr uint32_t kSaveHeapFloorBytes = 12288;
+constexpr uint32_t kSaveGrowHeapFloorBytes = 32768;
 
-// HackerTag on-device editor. Fixed-cell arcade entry; the
-//     default tag "NETRUNNER_99" fills exactly kHackerTagMax cells. ----------
-constexpr int kHackerTagMax = 12;   // editable cells (also the buffer length)
+constexpr int kHackerTagMax = 12;
 
-// --- Modal / process pacing (event-driven, in ~4fps beats) -----------------
-// FX_ABSORB / FX_SHRED dissolve length, in the FX clock's own beats (kFxAnimMs, ~16fps)
-// rather than heartbeats: every screen that plays a dissolve drives it off Game::fxBeat(),
-// so one number is the sweep length everywhere. ~2s: long enough to watch a glyph come
-// apart rather than register that it went.
-//
-// The sweep fits inside each host's own hold (feedingHoldBeats, kExploreRevealHoldBeats), so
-// it costs a player no extra waiting anywhere; the beats after it are the afterglow.
+// --- Pacing ----------------------------------------------------------------
+// The absorb and shred dissolve, in Game::fxBeat's beats (kFxAnimMs). The glyph stands whole for
+// the lead, then comes apart. It fits inside every host screen's own hold.
 constexpr int kAbsorbBeats = 32;
-// The pause before a dissolve starts, in the same beats: the thing being eaten stands
-// whole long enough to be identified first.
 constexpr int kAbsorbLeadBeats = 4;
-// Lead-in plus sweep: how long a dissolve OCCUPIES its screen. The combat outro reads
-// this to keep the verdict banner off the effect: a screen that has to wait for a
-// dissolve waits on one number, not on a sum re-derived at each site.
 constexpr int kAbsorbTotalBeats = kAbsorbLeadBeats + kAbsorbBeats;
-constexpr int kProcessBeats = 8;  // MAINT process run length before the outcome
-// The chance a rolled defrag or scan fails: this base, plus a point for every
-// kMaintFailFragPerPct of Fragmentation, so 15% on a clean disk and 40% on a full one.
+constexpr int kProcessBeats = 8;
+// A rolled defrag or scan fails this often, and one point more for every kMaintFailFragPerPct of
+// Fragmentation.
 constexpr int kMaintFailBasePct = 15;
 constexpr int kMaintFailFragPerPct = 4;
-// A played run is priced per UNIT its game reports, of two kinds, the same for either
-// process and either game, times the difficulty's reward multiplier (arcadeRewardMult:
-// doubling per step of the dial). A CLEANING unit (a STACKER block landed, a FRAGGER
-// fragment shot) takes this much Fragmentation off the disk while it has any; a BITS unit
-// (a FRAGGER file caught) pays this many Bits, on a DEFRAG only: AV is free and pays
-// none. A game with no Bits unit simply earns none. A WON run on an AV scan also clears
-// the processes a Quick scan would. There is
-// no fail penalty and no care mistake down this path: a played run can come up short,
-// never fail, because its outcome was played rather than gambled.
+// A played one cannot fail. It is paid for each block or fragment, and in Bits for each file caught
+// on a defrag, times the difficulty's own multiplier (arcadeRewardMult).
 constexpr int kPlayFragPerUnit = 1;
 constexpr int kPlayBitsPerUnit = 2;
-// The Stacker's run slides on its own faster cadence rather than the shared 4fps
-// heartbeat (the kCombatAnimMs precedent): at 250ms a step the timing is trivial, and
-// the whole variant is a timing test. Only ticks while the board is on screen.
-constexpr int kStackerStepMs = 110;
+constexpr int kStackerStepMs = 110;   // at the heartbeat's pace the timing is trivial
 
-// The arcade (GAMES) --------------------------------------------
-// The same minigames, off their stakes. A cabinet run touches no egg and no disk, so
-// what it pays has to come from somewhere else, and the answer is deliberately flat:
-// the ATTEMPT is what earns, because the arcade's job is to be a thing worth doing on a
-// pet that has nothing else to do right now, not a Bits farm that outpaces exploring.
-constexpr int kArcadePlayBits = 32;    // paid for finishing a run, however it went
-constexpr int kArcadePlayHappy = 10;   // ...and the pet enjoyed itself either way
-// The skill half, on top of the flat one. An incremental game is paid this in
-// proportion to its score; a win-or-lose game takes all of it or none. Capped equal to
-// the participation payout so a perfect run is worth exactly twice a bad one: enough
-// to be worth playing well, not enough to make losing feel wasted.
+// --- The arcade ------------------------------------------------------------
+// Half for playing and half for playing well, so a perfect run is worth twice a bad one and neither
+// is worth more than exploring.
+constexpr int kArcadePlayBits = 32;
+constexpr int kArcadePlayHappy = 10;
 constexpr int kArcadeScoreBits = 32;
-// What the difficulty dial does to a PACED game (the Stacker's slide, the worm's step),
-// as a percentage of its shipped cadence: in a cabinet and in a played MAINT run alike.
-// Medium is the game exactly as its own context plays it: 100 here is load-bearing, not
-// a placeholder.
+// The step of a paced game, as a share of its own. Medium has to be 100: it is the hatch's board.
 constexpr int kArcadeSpeedPctEasy = 160;
 constexpr int kArcadeSpeedPctMedium = 100;
 constexpr int kArcadeSpeedPctHard = 65;
-// The Clutch's dial instead moves how many times the raft halves: a narrower survivor
-// means the tell has to be found earlier. Medium matches the hatch's own three rounds.
+// The Clutch's dial is how often the raft halves, and Medium is again the hatch's.
 constexpr int kArcadeClutchRoundsEasy = 2;
 constexpr int kArcadeClutchRoundsMedium = 3;
 constexpr int kArcadeClutchRoundsHard = 4;
-// The ENDLESS cabinets' win lines (FRAGGER's is its own model's, kFraggerWinScore). Neither
-// run has a finish (the worm eats until it crashes and the bell wears skins until it is spotted), so these are not
-// goals the game stops at but the score a run is PAID in full for, and the line its win
-// tally is drawn at. A player can and should go past them; the payout simply stops
-// growing (finishArcadeRun clamps), because past this point the reward is the high score
-// itself and the achievements hanging off it.
-//
-// Both sit at the length of a COMPLETE board rather than anywhere on the score curve, so
-// "a good run" is a whole sitting a player can feel (the worm's 30 bytes and the bell's
-// 10 passes are each a board's worth of play), and not a number read off a distribution.
+// The endless games are paid in full, and count as won, at a complete board's worth. Past it the
+// score is the reward. FRAGGER's is kFraggerWinScore.
 constexpr int kArcadeIsolationWinBytes = 30;
 constexpr int kArcadeChromaWinPasses = kChromaRounds;
 
-// Menu navigation ------------------------------------------------
-// One global idle timer governs the whole menu tree: silence collapses every
-// layer back to idle. Suspended inside modal events / minigames. Sized for the
-// text-heavy screens (detail panels, the event log): a plain row reads in a third
-// of this, but a shorter timer collapses the tree under an operator still reading.
+// --- Idle ------------------------------------------------------------------
+// No press for this long closes every menu. Three times what a list row needs, for the pages of
+// text.
 constexpr uint32_t kAutoDefocusMs = 15000;
-// A RADIO SCREEN (Game::radioScreenOpen: CREW's home-network picker, PEERS)
-// gets its own, far longer budget. Both are HANDS-OFF screens the way the Pedia QR
-// page is: the operator walks toward the network they mean to claim, or holds the
-// device next to someone else's, and watches the list fill in.
-//
-// The shared reason they can't take the standard 5s is that on these screens the
-// screen being open is WHAT ARMS THE RADIO (radioScanWanted / linkWanted), so
-// collapsing the menu powers the radio down before it can produce the very result
-// the operator is waiting for: the screen starves itself. Five seconds is shorter
-// than a Wi-Fi sweep takes, and far shorter than two devices need to hear each
-// other's beacons.
-constexpr uint32_t kRadioScreenDefocusMs = 600u * 1000u;  // 10 min of hands-off watching
+// A screen that listens (Game::radioScreenOpen) is watched and not pressed, and being open is what
+// arms its radio, so closing it early would starve it.
+constexpr uint32_t kRadioScreenDefocusMs = 600u * 1000u;
 
 } // namespace mal

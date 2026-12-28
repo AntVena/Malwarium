@@ -76,7 +76,7 @@ void statScene(Session& session) {
     // whichever page the flags above landed on.
     if (session.on("index")) {
         session.press(Button::B);
-        session.run(1, kStatIndexHoldMs + kHeartbeatMs);
+        session.run(1, kScreenHoldMs + kHeartbeatMs);
     }
 }
 

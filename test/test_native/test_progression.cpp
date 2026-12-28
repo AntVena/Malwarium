@@ -1177,7 +1177,7 @@ void test_move_evolution_gating() {
 
     tapB(g);                                      // re-open slot 0 picker (resets moveShowAll_)
     g.onButton(press(Button::B));                 // hold B: reveal the locked row
-    g.tick(kMoveFilterHoldMs + kHeartbeatMs);
+    g.tick(kScreenHoldMs + kHeartbeatMs);
     g.onButton(lift(Button::B));
     CHECK(g.loadoutScreen().moveShowAll());
     const int locked = lockedRow(MoveListScope::AllOwned);
@@ -1197,7 +1197,7 @@ void test_move_slot_hold_b_reads_the_equipped_move() {
     uint32_t t = 1000;
     g.tick(t);
     g.onButton(press(Button::B));
-    g.tick(t += kMoveFilterHoldMs + kHeartbeatMs);
+    g.tick(t += kScreenHoldMs + kHeartbeatMs);
     g.onButton(lift(Button::B));
     CHECK(g.nav() == Game::Nav::Detail);
     g.onButton(press(Button::B));                 // nothing to equip from the reader

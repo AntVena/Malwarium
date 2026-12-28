@@ -427,7 +427,7 @@ void test_rig_service_info_on_hold_b() {
     // Held past the threshold: the info page opens and the service is untouched.
     g.onButton(press(Button::B));                       // arm: nothing flips yet
     CHECK(g.rigShopScreen().view() == ShopView::Services);
-    g.tick(t += kServiceInfoHoldMs + kHeartbeatMs);
+    g.tick(t += kScreenHoldMs + kHeartbeatMs);
     CHECK(g.rigShopScreen().view() == ShopView::ServiceInfo);
     CHECK(g.rig().featureActive(kRigRowAutoBackup));       // ...still running
     g.onButton(lift(Button::B));                        // release after the fire: no-op
@@ -446,7 +446,7 @@ void test_rig_service_info_on_hold_b() {
     g.onButton(press(Button::C));
     CHECK(g.rigShopScreen().view() == ShopView::Services);
     g.onButton(press(Button::B));
-    g.tick(t += kServiceInfoHoldMs / 2);                // well under the threshold
+    g.tick(t += kScreenHoldMs / 2);                // well under the threshold
     g.onButton(lift(Button::B));
     CHECK(g.rigShopScreen().view() == ShopView::Services);    // no page opened...
     CHECK(!g.rig().featureActive(kRigRowAutoBackup));      // ...the tap switched it off
@@ -457,7 +457,7 @@ void test_rig_service_info_on_hold_b() {
     g.onButton(press(Button::A));
     CHECK(g.rigShopScreen().serviceRow() == 1);
     g.onButton(press(Button::B));
-    g.tick(t += kServiceInfoHoldMs + kHeartbeatMs);
+    g.tick(t += kScreenHoldMs + kHeartbeatMs);
     CHECK(g.rigShopScreen().view() == ShopView::ServiceInfo);
     g.onButton(lift(Button::B));
     g.render(fb);
@@ -832,7 +832,7 @@ void test_item_filter_narrows_rows() {
 
 // The ITEMS hold-B gesture. Unowned: B opens the focused row's detail immediately on
 // PRESS (zero regression. No hold, no release wait). Owned: a short tap (release
-// before kItemFilterHoldMs) still opens it, on the release edge; holding past the
+// before kScreenHoldMs) still opens it, on the release edge; holding past the
 // threshold cycles the filter instead (ALL -> FOOD), narrowing the list, and the
 // eventual release is a no-op (B's hold already consumed by the hold-fire). A is the
 // plain step throughout: the gesture never touches it.
@@ -862,7 +862,7 @@ void test_item_hold_b_cycles_filter_tap_opens() {
         g.onButton(lift(Button::A));
         const int tc0 = g.inventory().count("tortilla_chip");
         g.onButton(press(Button::B));                 // arm the hold: nothing opens yet
-        g.tick(t += kItemFilterHoldMs / 2);           // well under the threshold
+        g.tick(t += kScreenHoldMs / 2);           // well under the threshold
         g.onButton(lift(Button::B));                  // release -> short tap -> opens
         CHECK(g.itemsMenu().filter() == ItemFilter::All);     // a tap never touches the filter
         g.onButton(press(Button::B));                 // Use
@@ -877,7 +877,7 @@ void test_item_hold_b_cycles_filter_tap_opens() {
         uint32_t t = 0;
         g.tick(t);
         g.onButton(press(Button::B));                  // arm the hold
-        g.tick(t += kItemFilterHoldMs + kHeartbeatMs);  // cross the threshold -> cycles
+        g.tick(t += kScreenHoldMs + kHeartbeatMs);  // cross the threshold -> cycles
         CHECK(g.itemsMenu().filter() == ItemFilter::Food);      // ALL -> FOOD
         CHECK(g.nav() == Game::Nav::Submenu);           // and never opened a detail
         g.onButton(lift(Button::B));                    // release AFTER the fire -> no-op
@@ -1025,7 +1025,7 @@ void test_item_picker_skipped_in_lockout() {
 void test_item_hold_b_follows_picker_axis() {
     auto holdB = [](Game& g, uint32_t& t) {
         g.onButton(press(Button::B));
-        g.tick(t += kItemFilterHoldMs + kHeartbeatMs);
+        g.tick(t += kScreenHoldMs + kHeartbeatMs);
         g.onButton(lift(Button::B));
     };
     {   // (a) Type-Tabs only: ALL -> FOOD -> BUFFS -> TOOLS -> QUEST. TOOLS is a band
@@ -1096,7 +1096,7 @@ void test_vault_bulk_open_consumes_the_whole_stack() {
 
 // e. The VAULT hold-B gesture, end to end through the real Hacker-face
 // navigation: a short tap still opens just the focused cache (unchanged, single-open
-// reveal); holding past kBulkOpenHoldMs opens every copy of it in
+// reveal); holding past kScreenHoldMs opens every copy of it in
 // one action (the aggregate reveal), and the eventual release after the fire is a
 // no-op (B's hold already consumed).
 void test_vault_hold_b_bulk_opens_tap_opens_one() {
@@ -1117,7 +1117,7 @@ void test_vault_hold_b_bulk_opens_tap_opens_one() {
     uint32_t t = 0;
     g.tick(t);
     g.onButton(press(Button::B));                        // arm the hold
-    g.tick(t += kBulkOpenHoldMs / 2);                     // well under the threshold
+    g.tick(t += kScreenHoldMs / 2);                     // well under the threshold
     g.onButton({Button::B, false, false});                // release -> short tap -> open one
     CHECK(g.inventory().count("sealed_cache_common") == 2);   // exactly one consumed
     CHECK(g.nav() == Game::Nav::CacheYield);                  // single-open reveal
@@ -1126,7 +1126,7 @@ void test_vault_hold_b_bulk_opens_tap_opens_one() {
 
     // Holding past the threshold bulk-opens the rest in one action.
     g.onButton(press(Button::B));                         // arm the hold again
-    g.tick(t += kBulkOpenHoldMs + kHeartbeatMs);           // cross the threshold -> bulk
+    g.tick(t += kScreenHoldMs + kHeartbeatMs);           // cross the threshold -> bulk
     CHECK(g.inventory().count("sealed_cache_common") == 0);    // the remaining 2, together
     CHECK(g.vaultScreen().bulkReveal()->cachesOpened == 2);
     CHECK(g.nav() == Game::Nav::BulkYield);

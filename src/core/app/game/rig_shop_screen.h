@@ -41,7 +41,7 @@ public:
     void onButton(RigShopHost& host, const ButtonEvent& ev);
     // B released on the SERVICES board before the hold landed: flip the focused service.
     void releaseB(RigShopHost& host);
-    // B held `heldMs` so far. On the SERVICES board, past kServiceInfoHoldMs, it opens the
+    // B held `heldMs` so far. On the SERVICES board, past kScreenHoldMs, it opens the
     // focused service's info page and leaves the service switched as it was. True once
     // the hold has landed, so the release that follows is not also a tap.
     bool holdB(RigShopHost& host, uint32_t heldMs);

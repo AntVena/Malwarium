@@ -615,7 +615,7 @@ void test_golden_lists_walk() {
             everyRow(g, 12);
             for (int i = 0; upgrades > 0 && i < 6; ++i) {
                 g.onButton(::press(Button::B));
-                w.beats(g, 1 + kItemFilterHoldMs / kHeartbeatMs, "filter");
+                w.beats(g, 1 + kScreenHoldMs / kHeartbeatMs, "filter");
                 g.onButton(lift(Button::B));
             }
             if (upgrades > 1) {
@@ -646,7 +646,7 @@ void test_golden_lists_walk() {
         }
         for (int row = 0; row < 20; ++row) {
             g.onButton(::press(Button::B));
-            w.beats(g, 1 + kStatIndexHoldMs / kHeartbeatMs, "index");
+            w.beats(g, 1 + kScreenHoldMs / kHeartbeatMs, "index");
             g.onButton(lift(Button::B));
             w.press(g, Button::A, "row");
             w.press(g, Button::B, "jump");

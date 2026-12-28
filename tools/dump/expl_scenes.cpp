@@ -152,7 +152,7 @@ void dockScene(Session& session) {
         while (game.arenaScreen().cursor() == game.tourneyRun()->playerSlot())
             session.tap(Button::A);
         session.press(Button::B);   // arm the hold...
-        session.run(1, kHeartbeatMs + kTourneyScoutHoldMs);
+        session.run(1, kHeartbeatMs + kScreenHoldMs);
         session.release(Button::B);
     } else if (session.on("brief")) {
         session.chord();    // the A+C chord

@@ -65,7 +65,7 @@ public:
     // B released on the list before the filter hold landed: open the focused item.
     void releaseB(ItemsHost& host);
     // B held `heldMs` so far. On the list, once the type tabs are owned, past
-    // kItemFilterHoldMs it moves to the next filter and re-parks the cursor on the new
+    // kScreenHoldMs it moves to the next filter and re-parks the cursor on the new
     // list's first row. True once the hold has landed, so the release that follows is
     // not also a tap.
     bool holdB(const ItemsHost& host, uint32_t heldMs);
