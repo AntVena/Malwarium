@@ -351,6 +351,15 @@ void test_a_channel_winds_up_every_time() {
         s.channelLeft = 1;
     });
     CHECK(midway.enemy().health == kBody - 100);
+    // A wind-up holds the turns after it, though the kit has another move to play.
+    MoveDef other = attack(1);
+    Combatant winding = fighter(slow, 1000);
+    winding.moves = {&slow, &other};
+    winding.channelMoveIdx = 0;
+    winding.channelLeft = 1;
+    c.begin(winding, fighter(kIdle, 1), {Combat::Stakes::Safe, 1});
+    c.step();
+    CHECK(c.enemy().health == kBody - 100);
     // A move taken at the roll counts as used, so the next turn plays the other one.
     MoveDef first = attack(1), second = attack(1);
     Combatant robbed = fighter(first, 1000), trojan = fighter(kIdle, 1);

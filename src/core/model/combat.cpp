@@ -365,7 +365,7 @@ bool negateHit(Combatant& target) {
 // Canary Trap (mod): a cut on the first hit to land, which nothing pierces.
 int springCanary(Combatant& target, int dmg) {
     ModState* canary = target.mods.find(ModEffect::FirstHitCutPct);
-    if (dmg <= 0 || !canary || canary->mag <= 0 || canary->pending <= 0) return dmg;
+    if (dmg <= 0 || !canary || canary->pending <= 0) return dmg;
     --canary->pending;
     return std::max(0, dmg * (100 - canary->mag) / 100);
 }
@@ -399,7 +399,7 @@ int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int
         if (baseDmg > 0 && dmg < 1) dmg = 1;
         wallAbsorbed = std::max(0, baseDmg - dmg);
     }
-    return dmg > 0 ? dmg : 0;
+    return dmg;
 }
 
 // Three mods on what mitigation left, in the order they compose.
@@ -790,7 +790,6 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
         cast.moveIdx = forcedMoveIdx_;
         forcedMoveIdx_ = -1;
         actor.channelMoveIdx = -1;
-        actor.channelLeft = 0;
         actor.chainSlot = -1;
     } else if (actor.channelMoveIdx >= 0) {
         cast.moveIdx = actor.channelMoveIdx;          // committed mid-channel
@@ -840,12 +839,9 @@ bool Combat::windUpChannel(Combatant& actor, const TurnCast& cast, Side side) {
         setLast(cast.mv->displayName, 0, side, TurnKind::WindUp);
         return true;
     }
-    if (actor.channelLeft > 0) {                  // still charging
-        actor.channelLeft--;
-        if (actor.channelLeft > 0) {
-            setLast(cast.mv->displayName, 0, side, TurnKind::WindUp);
-            return true;
-        }
+    if (--actor.channelLeft > 0) {                // still charging
+        setLast(cast.mv->displayName, 0, side, TurnKind::WindUp);
+        return true;
     }
     actor.channelMoveIdx = -1;                    // detonate this turn
     return false;
@@ -934,7 +930,7 @@ bool Combat::pickNextActor() {
         const bool pr = plGauge_ >= kSpeedActionThreshold;
         const bool er = enGauge_ >= kSpeedActionThreshold;
         if (pr || er) {
-            const bool playerActs = (pr && er) ? plGauge_ >= enGauge_ : pr;
+            const bool playerActs = pr && plGauge_ >= enGauge_;
             if (playerActs) plGauge_ -= kSpeedActionThreshold;
             else            enGauge_ -= kSpeedActionThreshold;
             return playerActs;

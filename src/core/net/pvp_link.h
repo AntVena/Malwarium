@@ -40,7 +40,7 @@ constexpr uint8_t kPvpProtoVersion = 3;
 // Bump it when a change to combat maths or to the content a fighter names would resolve the SAME
 // spec and seed differently. A mismatch declines the duel: better a refusal than two screens that
 // disagree about who won.
-constexpr uint8_t kPvpRulesVersion = 10;
+constexpr uint8_t kPvpRulesVersion = 11;
 
 // With the terminator.
 constexpr int kPvpTagCap = kHackerTagMax + 1;
