@@ -1384,3 +1384,28 @@ void test_pvp_crossed_challenges_become_one_duel() {
         CHECK(a.linkPlay().session()->seed == b.linkPlay().session()->seed);
     }
 }
+
+// --- Gate: no length a caller or the air can hand over reads or writes past a buffer ---
+void test_pvp_lengths_never_overrun() {
+    // The magic alone, and one byte short of a header, are not frames.
+    uint8_t frame[kPvpFrameCap + 1] = {};
+    CHECK(encodePvpBye(7, frame, sizeof(frame)) == kPvpByeSize);
+    CHECK(isPvpFrame(frame, kPvpHeaderSize));
+    CHECK(!isPvpFrame(frame, 4) && !isPvpFrame(frame, kPvpHeaderSize - 1));
+    CHECK(!isPvpFrame(nullptr, kPvpHeaderSize));
+
+    // The queue takes the largest frame there is, and nothing larger or empty.
+    const uint8_t mac[6] = {1, 2, 3, 4, 5, 6};
+    uint8_t gotMac[6] = {}, got[kPvpFrameCap] = {};
+    size_t len = 0;
+    PvpOutbox box;
+    box.push(mac, frame, kPvpFrameCap + 1);
+    box.push(mac, frame, 0);
+    box.push(mac, nullptr, kPvpByeSize);
+    box.push(nullptr, frame, kPvpByeSize);
+    box.push(mac, frame, kPvpFrameCap);   // so the first one out
+    CHECK(!box.take(gotMac, nullptr, sizeof(got), &len));
+    CHECK(!box.take(gotMac, got, sizeof(got), nullptr));
+    CHECK(box.take(gotMac, got, sizeof(got), &len) && len == kPvpFrameCap);
+    CHECK(std::memcmp(gotMac, mac, 6) == 0 && std::memcmp(got, frame, kPvpFrameCap) == 0);
+}

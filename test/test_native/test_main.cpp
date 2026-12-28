@@ -911,6 +911,7 @@ int g_failures = 0;
     RUN(test_duel_repeats_at_its_interval) \
     RUN(test_duel_names_the_rival) \
     RUN(test_duel_is_heard_and_remembered) \
+    RUN(test_pvp_lengths_never_overrun) \
     RUN(test_the_duel_card_names_both_sides_and_moves_the_flag) \
     RUN(test_duel_verdict_waits_to_be_read) \
     RUN(test_duel_verdict_is_no_place_to_hide) \
