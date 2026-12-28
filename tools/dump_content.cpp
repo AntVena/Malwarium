@@ -258,7 +258,7 @@ void dumpMalbeasts() {
     for (int i = 0; i < kWildMalbeastCount; ++i) {
         const CombatEnemy e = wildMalbeastAt(i);
         std::fputs("  {", stdout);
-        field("id", kWildMalbeastIds[i]);
+        field("id", wildMalbeastId(i));
         field("name", e.name);
         field("sprite", e.spriteName);
         fieldInt("tier", e.diffPips);

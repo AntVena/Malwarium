@@ -134,7 +134,7 @@ void test_every_area_fields_a_resolving_pair() {
             CHECK(idx[v] >= 0);
             if (idx[v] >= 0) fielded[idx[v]] = true;
             if (const char* id = def.wilds[v]) {
-                CHECK(idx[v] >= 0 && std::strcmp(kWildMalbeastIds[idx[v]], id) == 0);
+                CHECK(idx[v] >= 0 && std::strcmp(wildMalbeastId(idx[v]), id) == 0);
                 for (const char* prev : claimed) CHECK(std::strcmp(prev, id) != 0);
                 claimed.push_back(id);
             }
@@ -145,7 +145,7 @@ void test_every_area_fields_a_resolving_pair() {
         for (int i = 0; i < z->wildCount; ++i) {
             const char* id = z->wildIds[i];
             const int row = wildMalbeastIndex(endlessWild(*z, 0, static_cast<uint32_t>(i)).name);
-            CHECK(row >= 0 && std::strcmp(kWildMalbeastIds[row], id) == 0);
+            CHECK(row >= 0 && std::strcmp(wildMalbeastId(row), id) == 0);
             if (row >= 0) fielded[row] = true;
             for (const char* prev : claimed) CHECK(std::strcmp(prev, id) != 0);
             claimed.push_back(id);

@@ -467,8 +467,8 @@ render-time FX_GLITCH pass (`core/render/glitch.h`), drawn in short bursts, not 
 is a recipe there: the generator reads every `SPR_MALBEAST_*` sheet as two rows.
 
 The roster is not listed here either: each wild is a row in `kWildRoster`
-(`src/core/model/wild_roster.cpp`), which is the only place a wild's sprite is chosen and whose display
-names are also the source of truth for `kWildMalbeastIds`, the 'Pedia's seen/defeated masks. A
+(`src/core/model/wild_roster.cpp`), which is the only place a wild's sprite is chosen and whose
+order numbers the 'Pedia's seen/defeated masks. A
 native test asserts every wild's sprite both resolves AND is distinct from its siblings: sprites
 resolve by string at draw time, so a wrong name draws nothing rather than erroring, and that test
 is what makes the omission of a table here safe.

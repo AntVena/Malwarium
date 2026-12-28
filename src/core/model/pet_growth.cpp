@@ -20,8 +20,6 @@ CareBranch Pet::pathBranch() const {
 const CreatureDef* Pet::successor(const ContentRegistry& reg) const {
     if (!creature) return nullptr;
     const bool bad = pathBranch() == CareBranch::Bad;
-    // A care branch when the row defines both successors, otherwise the linear hop (null at
-    // a terminus).
     if (creature->evolvesToGoodId && creature->evolvesToBadId)
         return reg.creature(bad ? creature->evolvesToBadId : creature->evolvesToGoodId);
     return creature->evolvesToId ? reg.creature(creature->evolvesToId) : nullptr;
@@ -29,21 +27,15 @@ const CreatureDef* Pet::successor(const ContentRegistry& reg) const {
 
 const CreatureDef* Pet::trojanDivert(const ContentRegistry& reg) const {
     if (!creature) return nullptr;
-    // A divert that lands on a Daemon is a branch, read off the same care the normal hop
-    // reads. It takes the pet's line away, not what the player spent the stage deciding.
+    // The divert takes the pet's line away, and not the care the player spent the stage on.
     const bool bad = creature->evolvesToTrojanBadId && pathBranch() == CareBranch::Bad;
     return reg.creature(bad ? creature->evolvesToTrojanBadId : creature->evolvesToTrojanId);
 }
 
 uint32_t Pet::stageDwellMs() const {
-    // The soak multiplies the WAIT; xpWorth multiplies the other half of the trade. On a
-    // Script the wait costs double what the XP pays: a Script's boundary is the branch the
-    // whole raise was aimed at, so stretching it is the more expensive thing to do. A soak
-    // is spent at the boundary it stretched, so the stage cannot change while it is in.
-    //
-    // Nothing overflows: the longest stage is 32h, the deepest soak x8 (the Hypervisor-USB,
-    // items/rare_kit.h), doubled on a Script = x16, so 512h in ms. Under half of what a
-    // u32 holds.
+    // The soak multiplies the WAIT, against the XP it also multiplies (xpWorth). A Script waits
+    // double, because its boundary is the branch the whole raise was aimed at.
+    // The longest, 32h by a x8 soak doubled, is 512h in ms: under half of what a u32 holds.
     const bool script = creature && creature->stage == Stage::Script;
     const uint32_t base = script ? kEvolveScriptToDaemonMs : kEvolveProcessToScriptMs;
     if (usb.soakFactor <= 1) return base;
@@ -102,8 +94,7 @@ void Pet::settleSlots(const ContentRegistry& reg) {
         const MoveDef* held = reg.move(moves.equipped(i));
         if (held && held->kind != slotTakes(i)) moves.unequip(i);
     }
-    // Filled only once every misfit is out, so a move pulled from one slot can go to the
-    // slot it does fit.
+    // Only once every misfit is out, so a move pulled from one slot can go to one it fits.
     for (int i = 0; i < open; ++i)
         if (!moves.equipped(i))
             if (const MoveDef* m = moveForSlot(*this, reg, i)) moves.equip(i, m->id);

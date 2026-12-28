@@ -76,7 +76,7 @@ struct EndlessZoneDef {
     // the zone, or clearing it does where `opensOnClear` is set.
     const char* unlockAreaId;
     bool opensOnClear;
-    // The roster's own that live here, by id (kWildMalbeastIds, wild_roster.h), at any depth.
+    // The roster's own that live here, by id (wildMalbeastId, wild_roster.h), at any depth.
     const char* const* wildIds;
     int wildCount;
     // The nameless ones, shallowest first. A body stays in the draw below the depth it joins

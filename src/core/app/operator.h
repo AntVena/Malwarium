@@ -173,7 +173,7 @@ struct OperatorTallies {
 struct OperatorReveals {
     // Creatures faced in combat but never raised: stable registry pointers.
     std::vector<const CreatureDef*> seenCreatures;
-    // Which of the wild-malbeast roster, by row (wild_roster.h's kWildMalbeastIds).
+    // Which of the wild-malbeast roster, by row (wild_roster.h's wildMalbeastId).
     WireSet<kWildMalbeastCap> malbeastsSeen;
     WireSet<kWildMalbeastCap> malbeastsDefeated;
     // Indexed by AchievementDef::wire, never by table position, so the catalogue can be

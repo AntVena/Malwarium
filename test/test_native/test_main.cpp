@@ -208,6 +208,9 @@ int g_failures = 0;
     RUN(test_cfg_uimode_toggle)             \
     RUN(test_cfg_care_alerts_switch) \
     RUN(test_cfg_sound_and_volume_persist) \
+    RUN(test_the_result_card_measures_a_score_against_what_is_left) \
+    RUN(test_the_cabinet_list_counts_your_plays) \
+    RUN(test_a_scan_won_by_hand_is_a_full_scan) \
     RUN(test_an_evolution_keeps_its_secret_until_the_reveal) \
     RUN(test_a_lost_pet_is_told_before_it_can_be_dismissed) \
     RUN(test_a_meal_says_which_way_each_stat_moved) \
@@ -1519,6 +1522,8 @@ int g_failures = 0;
     RUN(test_save_v39_raised_tally_roundtrip) \
     RUN(test_renamed_ids_table_invariants)  \
     RUN(test_ladder_inserts_table_invariants) \
+    RUN(test_a_spliced_area_opens_a_blank_rung) \
+    RUN(test_a_board_says_what_it_is_worth_here) \
     RUN(test_every_area_has_its_sector_glyph) \
     RUN(test_stacker_overhang_falls_and_leaves_the_hand) \
     RUN(test_stacker_complete_miss_starts_a_second_wall) \

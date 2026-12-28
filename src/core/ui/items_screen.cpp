@@ -165,7 +165,6 @@ void drawItemRow(Framebuffer& fb, const InvRow& r, int y, RowFocus focus,
 }  // namespace
 
 void drawItemsList(Framebuffer& fb, const std::vector<InvRow>& rows, const ItemsListView& v) {
-    fb.clear(palColor(Pal::PAPER));
     drawItemsChrome(fb, rows, v);
 
     if (rows.empty()) {

@@ -1291,6 +1291,31 @@ void test_ladder_inserts_table_invariants() {
     }
 }
 
+// What a splice row does to an old save: everything from the new rung on moves up one, the new
+// rung is uncleared, and nothing below it changes.
+void test_a_spliced_area_opens_a_blank_rung() {
+    SaveData d;
+    std::vector<uint8_t>* const fields[] = {&d.op.sectorCleared, &d.op.bossUnlocked,
+                                            &d.op.subCleared, &d.op.subBossUnlocked};
+    for (auto* f : fields) *f = {1, 2, 3};
+    d.op.titlesUnlocked = 0b110;
+    d.op.equippedTitle = 1;
+    openLadderRung(d, 1);
+    for (auto* f : fields) CHECK((*f == std::vector<uint8_t>{1, 0, 2, 3}));
+    CHECK(d.op.titlesUnlocked == 0b1100u);
+    CHECK(d.op.equippedTitle == 2);
+
+    openLadderRung(d, 4);                             // just past what was recorded
+    for (auto* f : fields) CHECK((*f == std::vector<uint8_t>{1, 0, 2, 3, 0}));
+    openLadderRung(d, 9);                             // well past it: nothing to move
+    for (auto* f : fields) CHECK(f->size() == 5);
+    CHECK(d.op.titlesUnlocked == 0b1100u && d.op.equippedTitle == 2);
+
+    d.op.equippedTitle = -1;                          // no Title worn
+    openLadderRung(d, 0);
+    CHECK(d.op.equippedTitle == -1 && d.op.titlesUnlocked == 0b11000u);
+}
+
 // An area's sector glyph is found by its id alone, so an id with no drawing behind it shows
 // an empty frame on the zone list with nothing else to say so.
 void test_every_area_has_its_sector_glyph() {

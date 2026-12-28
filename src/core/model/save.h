@@ -91,7 +91,7 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 // v25 APPEND the web-'Pedia reveal state, all player-level: `seenCreatures` (species faced
 //     in combat but never raised. "hatched" still wins over "seen"), and the
 //     `malbeastSeen`/`malbeastDefeated` bitmasks over the append-only wild roster
-//     (wild_roster.h kWildMalbeastIds). Bosses and Sim dummies never touch those bits. Also
+//     (wild_roster.h wildMalbeastId). Bosses and Sim dummies never touch those bits. Also
 //     `achievementsMask`, superseded by v40.
 // v26 PARALLEL TAIL of per-stored-pet combatLevel/combatXp/statPoints/slotKinds. Before
 //     it, only the active pet's level lived anywhere, so a rack swap dropped it, or the
@@ -422,6 +422,11 @@ struct LadderInsert {
 };
 const LadderInsert* ladderInserts(int& count);
 
+struct SaveData;
+// What a row does: open one blank rung at `at` (0 or more) in every ladder-indexed field. A vector
+// shorter than `at` never recorded that far, and stays as it is.
+void openLadderRung(SaveData& d, int at);
+
 // Max home-network display-name length incl. the NUL: matches the ledger's own
 // Entry::name cell (core/net/network_ledger.h) and NetworkSightings::Sighting::name.
 constexpr int kSaveNetNameCap = 33;
@@ -621,7 +626,7 @@ struct SaveOperator {
     // --- v25: web-'Pedia reveal-state bookkeeping ---------------------------
     // Creature ids glimpsed-but-not-hatched (Game::markCreatureSeen). Pre-v25 → empty.
     std::vector<SaveId> seenCreatures;
-    // Sets over the append-only wild-malbeast roster (wild_roster.h::kWildMalbeastIds), a
+    // Sets over the append-only wild-malbeast roster (wild_roster.h::wildMalbeastId), a
     // bit per row, whole at v83. Before that the first 16 rows are at v25 and the next 16 at
     // v82. Pre-v25 → both empty (nothing seen/defeated).
     std::vector<uint8_t> malbeastSeen;

@@ -6,6 +6,8 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include "core/ui/arcade_screen.h"
+
 namespace {
 
 // Roster positions the gates below drive. Read from the table rather than typed, so a
@@ -481,4 +483,60 @@ void test_the_rules_page_holds_the_stacker() {
     g.onButton(press(Button::B));
     CHECK(g.stacker().row() == 0 && g.stacker().running());
     CHECK(g.nav() == Game::Nav::Stacker);
+}
+
+// The result card shows a score against its line until the line is passed, then against the best.
+void test_the_result_card_measures_a_score_against_what_is_left() {
+    const ArcadeGameDef& def = arcadeGames()[0];
+    const struct { int score, scoreMax, best; bool newBest; const char* says; } kRuns[] = {
+        {4, 10, 4, true, "SCORE 4 / 10"},
+        {10, 10, 10, true, "SCORE 10 - NEW BEST"},
+        {12, 10, 30, false, "SCORE 12   BEST 30"},
+        {12, 10, 0, false, "SCORE 12 / 10"},          // no best kept: nothing else to show
+    };
+    for (const auto& r : kRuns) {
+        ArcadeResultView v;
+        v.score = r.score;
+        v.scoreMax = r.scoreMax;
+        v.best = r.best;
+        v.newBest = r.newBest;
+        Framebuffer fb(kActiveW, kActiveH);
+        drawArcadeResult(fb, def, v);
+        CHECK(finds(fb, r.says, palColor(Pal::INK_DIM)));
+    }
+    Framebuffer fb(kActiveW, kActiveH);
+    drawArcadeResult(fb, def, ArcadeResultView{});    // win or lose: a verdict and no score
+    CHECK(!finds(fb, "SCORE 0 / 0", palColor(Pal::INK_DIM)));
+}
+
+// The cabinet list says how often each one has been played.
+void test_the_cabinet_list_counts_your_plays() {
+    Game g{StartMode::Hatched, "paypup"};
+    g.liveOperator().tallies.arcadePlays[arcadeRowOf("stacker")] = 7;
+    enterSubmenuId(g, SubmenuId::Games);
+    CHECK(shows(g, "x7") && shows(g, "NEW"));
+}
+
+// A board's footer is its context's: a score at a cabinet, Fragmentation in MAINT, and Bits only
+// where a DEFRAG plays a game that has a Bits unit.
+void test_a_board_says_what_it_is_worth_here() {
+    Game a{StartMode::Hatched, "paypup"};
+    a.startArcadeRun(arcadeRowOf("stacker"), ArcadeDifficulty::Easy);
+    CHECK(shows(a, "SCORE 0") && !shows(a, "-0 FRAG"));
+    tapB(a);                                          // one course up, and worth something
+    CHECK(a.stacker().score() > 0);
+    char line[24];
+    std::snprintf(line, sizeof(line), "SCORE %d", a.stacker().score());
+    CHECK(shows(a, line));
+
+    for (const MaintKind kind : {MaintKind::Defrag, MaintKind::Av}) {
+        for (const ArcadeGameKind game : {ArcadeGameKind::Stacker, ArcadeGameKind::Fragger}) {
+            Game g{StartMode::Hatched, "paypup"};
+            g.model().setFragmentation(60);
+            startPlayedMaint(g, kind, game);
+            const bool bits = kind == MaintKind::Defrag && arcadeGameByKind(game)->bitsUnitName;
+            CHECK(shows(g, "FRAG 60"));
+            CHECK(shows(g, "+0 B") == bits && shows(g, "-0 FRAG") == !bits);
+        }
+    }
 }

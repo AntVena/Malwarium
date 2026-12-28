@@ -7,10 +7,8 @@ namespace mal {
 
 namespace {
 
-// 4-byte magic ('M','A','L','1'): identifies a Malwarium save blob.
 constexpr uint8_t kMagic[4] = {'M', 'A', 'L', '1'};
 
-// --- The two directions of one stream ---------------------------------------
 // codec() below names every field once, in wire order, and runs over either of these.
 // Both offer the same verbs; a Writer emits the field it is handed, a Reader fills it.
 // `since(v)` asks whether the stream carries the tail a version added: always, when
@@ -151,26 +149,11 @@ struct Reader {
 };
 
 // The retired-id table. Adding, flattening and retiring a row: save.h's `renamedIds`.
-// std::array rather than a plain C array so a zero-row table is still well-formed.
 constexpr std::array<RenamedId, 3> kRenamedIds{{
-    // v54: the everyday snack lost the ghost cure to Unlinkguine and was renamed with
-    // it, so the id stopped describing the row (items/kit.h). The FIRST item id
-    // to be renamed: every row before this one was a creature.
     {"airgap_snack", "dyno_nuggets", 54},
-    // v70: the dish is a bruschetta (a Buguette under oil, garlic and tomato), and its
-    // old name's tech half, ChromeOS's Linux container, was too obscure to land.
     {"crostini", "brusshetta", 70},
-    // v73: the Trojan Daemon shipped under a stand-in id before it had a name.
     {"placeholder_daemon", "leatherbackdoor", 73},
 }};
-
-// The newest version any row still rewrites: a blob at or above it needs no pass.
-constexpr uint16_t newestRenameVersion() {
-    uint16_t v = 0;
-    for (const RenamedId& r : kRenamedIds)
-        if (r.sinceVersion > v) v = r.sinceVersion;
-    return v;
-}
 
 void renameId(char* id, uint16_t version) {
     for (const RenamedId& r : kRenamedIds)
@@ -180,14 +163,9 @@ void renameId(char* id, uint16_t version) {
         }
 }
 
-// Every field that stores a creature or item id, which is what a row might rewrite. One
-// missed here loses what it named without a word: a stack the operator is holding, an item
-// they had already met, or a dish a pet had tasted. A new field of either kind joins this
-// list with the version that adds it.
-//
-// Mod and move ids have their own fields and are untouched, since none has been
-// renamed. The table is flattened (no `to` is ever a `from`), so one pass over each
-// is enough.
+// Every field that stores a creature or item id: a new one joins this list with the version that
+// adds it, since one missed here loses what it named without a word. No mod or move id has been
+// renamed, so their fields are not here.
 void renameRetiredIds(SaveData& d, uint16_t version) {
     renameId(d.active.id, version);
     for (SaveStoredPet& p : d.op.rack) {
@@ -209,42 +187,9 @@ void renameRetiredIds(SaveData& d, uint16_t version) {
     for (SaveId& s : d.active.foodsEaten) renameId(s.id, version);
 }
 
-// The mid-ladder splice table. Adding and retiring a row: save.h's `ladderInserts`.
-// Empty since kOldestAcceptedVersion passed 43: the NET-SEA CROSSING row retired the
-// moment no blob the codec still opens could predate the splice. std::array rather
-// than a plain C array so a zero-row table is still well-formed.
+// The mid-ladder splice table. Adding and retiring a row: save.h's `ladderInserts`. A std::array,
+// because a plain one cannot have no rows.
 constexpr std::array<LadderInsert, 0> kLadderInserts{};
-
-// The newest version any row still shifts: a blob at or above it needs no pass.
-constexpr uint16_t newestLadderInsertVersion() {
-    uint16_t v = 0;
-    for (const LadderInsert& l : kLadderInserts)
-        if (l.sinceVersion > v) v = l.sinceVersion;
-    return v;
-}
-
-// Open one blank rung at `at` in every ladder-indexed field. A vector shorter than `at`
-// is left alone rather than padded: it simply never recorded that far, and the loaders
-// already read a short vector as "nothing cleared past its end".
-void openLadderRung(SaveData& d, int at) {
-    if (at < 0) return;
-    auto openByte = [at](std::vector<uint8_t>& v) {
-        if (at <= static_cast<int>(v.size())) v.insert(v.begin() + at, 0);
-    };
-    openByte(d.op.sectorCleared);
-    openByte(d.op.bossUnlocked);
-    openByte(d.op.subCleared);        // one bitmask byte per area, so still one cell
-    openByte(d.op.subBossUnlocked);
-    // titlesUnlocked is a bitmask indexed by rung: everything at or above `at` moves up
-    // one bit, leaving the new rung's Title correctly unearned.
-    if (at < 32) {
-        const uint32_t below = d.op.titlesUnlocked & ((1u << at) - 1u);
-        const uint32_t atOrAbove = d.op.titlesUnlocked & ~((1u << at) - 1u);
-        d.op.titlesUnlocked = below | (atOrAbove << 1);
-    }
-    // equippedTitle is a rung index (or -1 for none), so it moves with the Title it names.
-    if (d.op.equippedTitle >= at) ++d.op.equippedTitle;
-}
 
 void applyLadderInserts(SaveData& d, uint16_t version) {
     // Oldest-first, so each row's atIndex reads against the ladder its predecessors built.
@@ -252,11 +197,23 @@ void applyLadderInserts(SaveData& d, uint16_t version) {
         if (version < l.sinceVersion) openLadderRung(d, l.atIndex);
 }
 
-// migrateRecipeRows (the v49 cooking-leaves-the-Rig-Shop migration, folding the two
-// mid-table Browns rig rows into the recipe bitset) retired along with
-// kOldestAcceptedVersion passing 49: see save.h's v49 note for what it used to do.
-
 }  // namespace
+
+void openLadderRung(SaveData& d, int at) {
+    auto openByte = [at](std::vector<uint8_t>& v) {
+        if (at <= static_cast<int>(v.size())) v.insert(v.begin() + at, 0);
+    };
+    openByte(d.op.sectorCleared);
+    openByte(d.op.bossUnlocked);
+    openByte(d.op.subCleared);        // one bitmask byte per area, so still one cell
+    openByte(d.op.subBossUnlocked);
+    if (at < 32) {
+        const uint32_t below = d.op.titlesUnlocked & ((1u << at) - 1u);
+        const uint32_t atOrAbove = d.op.titlesUnlocked & ~((1u << at) - 1u);
+        d.op.titlesUnlocked = below | (atOrAbove << 1);
+    }
+    if (d.op.equippedTitle >= at) ++d.op.equippedTitle;
+}
 
 const RenamedId* renamedIds(int& count) {
     count = static_cast<int>(kRenamedIds.size());
@@ -313,7 +270,6 @@ void palates(Reader& r, std::vector<SaveStoredPet>& rack) {
     }
 }
 
-// --- The format ---------------------------------------------------------------
 // One function, so each tail's fields are written and read by the same lines and the two
 // directions cannot drift. `D` is `const SaveData` when writing and `SaveData` when
 // reading; the few places the directions genuinely differ say so with `IO::kReading`.
@@ -619,17 +575,10 @@ void codec(IO& io, D& d) {
 }  // namespace
 
 void serializeSaveInto(const SaveData& d, std::vector<uint8_t>& out) {
-    // Empty the buffer without giving its memory back: a caller that hands the same
-    // buffer to every save (Game::persistSave) then writes each one into an allocation
-    // it already holds. Reserve the whole blob up front for a caller that doesn't. A
-    // 256-byte start reaches a real ~15KB save by doubling seven times, and every step
-    // allocates the new block while the old one is still live, so the peak demand is
-    // ~1.5x the blob in ONE contiguous piece, paid at whatever moment the autosave
-    // timer happens to fire. On the device that moment can land while the radio is
-    // handing ownership over (the audit capture claims ~95KB as it arms), and an
-    // allocation that fails there does not fail softly: the Arduino build has
-    // exceptions off, so operator new's bad_alloc goes straight to std::terminate and
-    // resets the device. Growth past the reservation still works: floor, not cap.
+    // One allocation, kept between saves, for a caller that hands the same buffer to each. Growing
+    // by doubling instead would hold the old block beside the new one, and the autosave can fire
+    // while the audit capture is claiming its ~95KB: an allocation that fails there resets the
+    // device, since the Arduino build has exceptions off.
     out.clear();
     if (out.capacity() < kSaveReserveBytes) out.reserve(kSaveReserveBytes);
     Writer w{out};
@@ -649,32 +598,22 @@ bool deserializeSave(const std::vector<uint8_t>& blob, SaveData& out) {
     if (blob.size() < 6) return false;
     if (std::memcmp(blob.data(), kMagic, 4) != 0) return false;
     const uint16_t version = static_cast<uint16_t>(blob[4] | (blob[5] << 8));
-    // Accept every version still in support, in BOTH directions.
+    // An older blob lacks the newer tails, which load with defaults. A NEWER one is read too, as
+    // the prefix this build knows. A bootloader that reverts an update leaves the old firmware
+    // under a save the new one wrote, and refusing it would load as empty: a fresh hatch, with the
+    // pet, the rack and the records gone.
     //
-    // Older is the easy half (forward-compat): a v(N-1) blob simply lacks the newer
-    // appended tails, which load with defaults.
-    //
-    // NEWER is the half that matters on a device. An OTA image boots once on trial and
-    // the bootloader reverts it if the device resets before it commits, so the previous
-    // firmware can find itself underneath a save the newer one already rewrote. Refusing
-    // that blob does not fail safe: it deserializes as empty, and an empty save is a
-    // fresh hatch with the pet, the rack and the records gone. Reading the prefix we
-    // understand and ignoring a tail we don't loses only what the newer build added,
-    // which is the worst a rollback should ever cost.
-    //
-    // What that rests on is codec()'s append-only rule. A version that inserts or drops
-    // a field mid-stream breaks it and must raise kOldestAcceptedVersion instead. `ok` is
-    // the backstop either way: a stream that desyncs runs short and is rejected below.
+    // Both rest on codec()'s append-only rule. A version that breaks it must raise
+    // kOldestAcceptedVersion; `ok` catches a stream that runs short either way.
     if (version < kOldestAcceptedVersion) return false;
 
     SaveData d;
     Reader r{blob.data() + 6, blob.size() - 6, version};
     codec(r, d);
     if (!r.ok) return false;  // truncated -> empty
-    if (version < newestRenameVersion()) renameRetiredIds(d, version);
-    // After every tail is read, never between them: the shift moves whole ladder-indexed
-    // vectors, so it has to see them at their final lengths.
-    if (version < newestLadderInsertVersion()) applyLadderInserts(d, version);
+    renameRetiredIds(d, version);
+    // Last, since a splice has to see each ladder-indexed vector at its final length.
+    applyLadderInserts(d, version);
     out = std::move(d);
     return true;
 }

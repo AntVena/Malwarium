@@ -159,7 +159,6 @@ void TipCardScreen::onButton(TipCardHost& host, const ButtonEvent& ev) {
 }
 
 void TipCardScreen::draw(Framebuffer& fb, const TipCardHost& host) const {
-    fb.clear(palColor(Pal::PAPER));
     drawHeaderBand(fb, tip_ == Tip::FirstWalk    ? "THE WALK"
                        : tip_ == Tip::FirstCache ? "A CACHE"
                                                      : "YOUR PET",

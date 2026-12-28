@@ -39,7 +39,6 @@ void AwayDigestScreen::onButton(AwayDigestHost& host, const ButtonEvent& ev) {
 }
 
 void AwayDigestScreen::draw(Framebuffer& fb, const AwayDigestHost& host) const {
-    fb.clear(palColor(Pal::PAPER));
     drawHeaderBand(fb, "WHILE YOU WERE AWAY");
     char quiet[28];
     std::snprintf(quiet, sizeof quiet, "%u:%02u AWAY (DEVICE ON)",

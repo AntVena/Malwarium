@@ -436,7 +436,7 @@ void test_pedia_state_kitchen_axes() {
 
 // Save v25: web-'Pedia reveal-state bookkeeping -----
 
-// wildMalbeastIndex: name -> roster index via slugging; anything outside the
+// wildMalbeastIndex: name -> roster index; anything outside the
 // wild roster (a boss/Sim-dummy/unknown name) misses.
 void test_wild_malbeast_index_mapping() {
     CHECK(wildMalbeastIndex("GlitchHog") == 0);

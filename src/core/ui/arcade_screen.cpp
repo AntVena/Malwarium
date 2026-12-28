@@ -92,7 +92,6 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
 }
 
 void drawArcadeResult(Framebuffer& fb, const ArcadeGameDef& def, const ArcadeResultView& v) {
-    fb.clear(palColor(Pal::PAPER));
     drawHeaderBand(fb, def.displayName);
 
     drawTextCentered(fb, 48, v.won ? "CLEARED" : "RUN ENDED",

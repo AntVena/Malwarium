@@ -79,7 +79,6 @@ void Game::settleMaintPlay(const PlayOutcome& o) {
     MaintRun& run = *maint_;
     const int fragBefore = player_.pet.model.fragmentation();
     if (run.kind == MaintKind::Av && o.won) {
-        run.bitsEarned = 0;
         player_.pet.model.applyAntivirus();
         run.success = true;
     } else {
@@ -92,7 +91,6 @@ void Game::settleMaintPlay(const PlayOutcome& o) {
     run.fragRemoved = fragBefore - player_.pet.model.fragmentation();
     if (run.kind == MaintKind::Defrag && run.fragRemoved > 0) ++player_.pet.defragCount;
     markSaveDirty();
-    run.beat = kProcessBeats;
     run.resolved = true;
     show(Nav::Process);
 }

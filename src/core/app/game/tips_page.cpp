@@ -26,7 +26,6 @@ CfgMove TipsPage::onButton(TipsHost& host, const ButtonEvent& ev) {
 }
 
 void TipsPage::draw(Framebuffer& fb, const TipsHost& host) const {
-    fb.clear(palColor(Pal::PAPER));
     drawHeaderBand(fb, "TIPS");
     const std::vector<Tip> tips = host.replayableTips();
     const int n = static_cast<int>(tips.size());

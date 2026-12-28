@@ -267,6 +267,19 @@ void test_a_played_scan_says_what_it_took() {
     CHECK(shows(g, "SCAN CUT SHORT.  NO CHANGE."));
 }
 
+// A scan won on the board is a full one: it cleans the ghost and says so, and pays no Bits.
+void test_a_scan_won_by_hand_is_a_full_scan() {
+    Game g{StartMode::Hatched, "paypup"};
+    g.model().setGhost(true);
+    g.model().setFragmentation(60);
+    startPlayedMaint(g, MaintKind::Av, ArcadeGameKind::Stacker);
+    CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
+    if (g.nav() == Nav::Stacker) tapB(g);
+    CHECK(g.nav() == Nav::Process && g.maintRun()->success);
+    CHECK(!g.model().hasGhost() && g.model().fragmentation() == 60 - kAvReduction);
+    CHECK(g.maintRun()->bitsEarned == 0);
+}
+
 // "THE ! MARK" leads the first care card and no other card, and never where no "!" is drawn.
 void test_the_mark_is_explained_once_and_only_where_it_shows() {
     const auto cardFor = [](std::initializer_list<Tip> met, bool alerts, int errors) {
