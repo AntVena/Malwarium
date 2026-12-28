@@ -116,7 +116,7 @@ void test_dive_loadout_stands() {
         CHECK(g.gearPayPct() == 100 + 50);
         stopExplore(g);
 
-        g.enterEndlessZone(kDeepWebZone);                         // the module is gone: the bell alone
+        g.enterEndlessZone(kDeepWebZone);  // the module is gone: the bell alone
         tapB(g);
         CHECK(g.inventory().count("kernel_bell") == 0);
         CHECK(g.gearPayPct() == 100);
@@ -260,8 +260,8 @@ void test_auto_dive_gear_modes() {
         Game g = divingReadyGame(&store);
         g.liveOperator().bits = kRigAutoDiveGearCost;
         g.buyRigUpgrade(kRigRowAutoDiveGear);
-        CHECK(g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == ServiceMode::On);
-        CHECK(std::strcmp(g.operatorRecord().rig.serviceWord(kRigRowAutoDiveGear), "YES") == 0);
+        CHECK(g.rig().serviceMode(kRigRowAutoDiveGear) == ServiceMode::On);
+        CHECK(std::strcmp(g.rig().serviceWord(kRigRowAutoDiveGear), "YES") == 0);
         g.inventory().add("backdoor_bell", 1);
         g.inventory().add("kernel_bell", 1);
         g.inventory().add("deep_learning_module", 1);
@@ -275,13 +275,13 @@ void test_auto_dive_gear_modes() {
         stopExplore(g);
 
         g.toggleRigService(kRigRowAutoDiveGear);   // -> ASK
-        CHECK(g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == ServiceMode::Ask);
+        CHECK(g.rig().serviceMode(kRigRowAutoDiveGear) == ServiceMode::Ask);
         g.enterEndlessZone(kDeepWebZone);
         CHECK(g.nav() == Game::Nav::GearPrep);
         tapC(g);
 
         g.toggleRigService(kRigRowAutoDiveGear);   // -> NO
-        CHECK(g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == ServiceMode::Off);
+        CHECK(g.rig().serviceMode(kRigRowAutoDiveGear) == ServiceMode::Off);
         g.enterEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().inDive());
         CHECK(g.inventory().count("backdoor_bell") == 1);
@@ -289,12 +289,12 @@ void test_auto_dive_gear_modes() {
         stopExplore(g);
 
         g.toggleRigService(kRigRowAutoDiveGear);   // NO -> YES
-        CHECK(g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == ServiceMode::On);
+        CHECK(g.rig().serviceMode(kRigRowAutoDiveGear) == ServiceMode::On);
         g.toggleRigService(kRigRowAutoDiveGear);   // -> ASK, and keep it there
         g.tick(kSaveAutosaveMs + kHeartbeatMs);
     }
     Game g2(StartMode::Hatched, "bruinforce", &store);
-    CHECK(g2.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == ServiceMode::Ask);
+    CHECK(g2.rig().serviceMode(kRigRowAutoDiveGear) == ServiceMode::Ask);
 }
 
 // An egg at rest offers the Boot Accelerator once: B spends it and cuts the row's own
@@ -380,7 +380,7 @@ void test_auto_gear_is_bought_per_zone() {
         g.liveOperator().bits = kRigAutoDiveGearCost + kRigAutoCrawlGearCost;
         g.buyRigUpgrade(kAutoGearRows[owned]);
         const int other = owned == kDeepWebZone ? kDarkWebZone : kDeepWebZone;
-        CHECK(!g.operatorRecord().rig.serviceOwned(kAutoGearRows[other]));
+        CHECK(!g.rig().serviceOwned(kAutoGearRows[other]));
         g.enterEndlessZone(other);
         CHECK(g.nav() == Game::Nav::GearPrep);
         tapC(g);

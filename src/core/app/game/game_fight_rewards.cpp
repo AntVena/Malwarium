@@ -23,7 +23,7 @@ int Game::addFightXp(int xp) {
 }
 
 int Game::earnFightBits(int bits) {
-    const int paid = applyCombatBitsBonus(bits);
+    const int paid = rig().applyCombatBitsBonus(bits);
     player_.op.bits += paid;
     return paid;
 }
@@ -47,7 +47,7 @@ void Game::addCombatXp(int xp) {
 // Fighting fragments the pet, and MAINT's defrag repairs it: there is no separate meter.
 void Game::applyBattleFatigue() {
     const int frag = battleFatigueFrag(
-        {fragTriggerTier(), fragAmountTier(),
+        {rig().level[kRigRowFragTrigger], rig().level[kRigRowFragReduce],
          player_.pet.modTotal(registry_, ModEffect::FatigueFragCut)},
         rng_);
     if (frag <= 0) return;

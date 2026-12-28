@@ -21,8 +21,6 @@ namespace mal {
 
 namespace {
 
-const RigAccount& account(const RigShopHost& host) { return host.operatorRecord().rig; }
-
 // Append one row to a readout rigSpec has already built. The info page states what a
 // run COSTS right now, a live number off the pet's defrag tally that a static content
 // table cannot carry, beside the magnitudes the row itself declares.
@@ -49,16 +47,16 @@ void drawRowSpec(Framebuffer& fb, int rowY, const SpecRows& spec) {
 // player owns a service to switch), then every row with something left to buy.
 int shopSlots(const RigShopHost& host, int* out, int max) {
     int n = 0;
-    if (account(host).servicesOffered() && n < max) out[n++] = kRigSlotServices;
+    if (host.rig().servicesOffered() && n < max) out[n++] = kRigSlotServices;
     for (int i = 0; i < kRigUpgradeCount && n < max; ++i)
-        if (account(host).offered(i)) out[n++] = i;
+        if (host.rig().offered(i)) out[n++] = i;
     return n;
 }
 }  // namespace
 
 void RigShopScreen::enter(const RigShopHost& host) {
     view_ = ShopView::Rows;
-    slot_ = account(host).offered(0) ? 0 : nextSlot(host, 0, +1);
+    slot_ = host.rig().offered(0) ? 0 : nextSlot(host, 0, +1);
     serviceRow_ = 0;
     serviceScroll_ = 0;
 }
@@ -71,8 +69,8 @@ int RigShopScreen::nextSlot(const RigShopHost& host, int cur, int dir) const {
     // to its neighbour.
     const auto offered = [&host](int idx) {
         const int slot = idx - 1;
-        return slot == kRigSlotServices ? account(host).servicesOffered()
-                                        : account(host).offered(slot);
+        return slot == kRigSlotServices ? host.rig().servicesOffered()
+                                        : host.rig().offered(slot);
     };
     return stepRow(cur + 1, kRigUpgradeCount + 1, dir, offered) - 1;
 }
@@ -82,7 +80,7 @@ void RigShopScreen::stepList(const RigShopHost& host, int dir) {
         slot_ = nextSlot(host, slot_, dir);
     } else if (view_ == ShopView::Services) {
         int rows[kRigUpgradeCount];
-        serviceRow_ = stepRow(serviceRow_, account(host).serviceRows(rows), dir);
+        serviceRow_ = stepRow(serviceRow_, host.rig().serviceRows(rows), dir);
     }
 }
 
@@ -106,7 +104,7 @@ void RigShopScreen::onRows(RigShopHost& host, const ButtonEvent& ev) {
         host.buyRigUpgrade(slot_);
         // The purchase may have taken the focused row out of the list. Hop to the next
         // offered one so the cursor never rests on a row nobody drew.
-        if (!account(host).offered(slot_)) slot_ = nextSlot(host, slot_, +1);
+        if (!host.rig().offered(slot_)) slot_ = nextSlot(host, slot_, +1);
     } else if (ev.button == Button::C) {
         host.leaveToCarousel();
     }
@@ -114,7 +112,7 @@ void RigShopScreen::onRows(RigShopHost& host, const ButtonEvent& ev) {
 
 void RigShopScreen::onServices(RigShopHost& host, const ButtonEvent& ev) {
     int rows[kRigUpgradeCount];
-    const int n = account(host).serviceRows(rows);
+    const int n = host.rig().serviceRows(rows);
     // C backs up ONE view, to the storefront that opened this (the stack CREW's views
     // walk). An empty board leaves the same way.
     if (ev.button == Button::C || n == 0) {
@@ -134,7 +132,7 @@ void RigShopScreen::onServices(RigShopHost& host, const ButtonEvent& ev) {
 
 int RigShopScreen::focusedService(const RigShopHost& host) const {
     int rows[kRigUpgradeCount];
-    const int n = account(host).serviceRows(rows);
+    const int n = host.rig().serviceRows(rows);
     return n > 0 ? rows[serviceRow_ < n ? serviceRow_ : 0] : -1;
 }
 
@@ -144,10 +142,10 @@ void RigShopScreen::releaseB(RigShopHost& host) {
 }
 
 SpecRows RigShopScreen::serviceSpec(const RigShopHost& host, int row) {
-    SpecRows spec = rigSpec(kRigUpgrades[row], account(host).level[row]);
+    SpecRows spec = rigSpec(kRigUpgrades[row], host.rig().level[row]);
     // Disk Maintenance's UPKEEP multiple is half a price: a run costs that multiple of
     // THIS pet's defrag price, which climbs with every defrag the pet has had.
-    const int dm = account(host).level[kRigRowDiskMaintenance];
+    const int dm = host.rig().level[kRigRowDiskMaintenance];
     if (row == kRigRowDiskMaintenance && dm > 0)
         appendSpecRow(spec, "PER RUN", "%d BITS",
                       host.defragCost() * kDiskMaintenanceCostMult[dm - 1]);
@@ -212,10 +210,10 @@ void RigShopScreen::drawServiceInfo(Framebuffer& fb, const RigShopHost& host) co
         return;
     }
     const RigUpgradeDef& def = kRigUpgrades[row];
-    const bool on = account(host).featureActive(row);
+    const bool on = host.rig().featureActive(row);
     // The header names the service and states the switch, so the panel underneath is
     // all description: the page is opened to read it.
-    drawHeaderBand(fb, def.displayName, account(host).serviceWord(row),
+    drawHeaderBand(fb, def.displayName, host.rig().serviceWord(row),
                    on ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
     const SpecRows spec = serviceSpec(host, row);
@@ -240,7 +238,7 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
     drawHeaderBand(fb, "SERVICES");
 
     int rows[kRigUpgradeCount];
-    const int n = account(host).serviceRows(rows);
+    const int n = host.rig().serviceRows(rows);
     if (n == 0) {
         drawText(fb, kMargin, 40, "NO SERVICES OWNED", palColor(Pal::INK_DIM));
         return;
@@ -256,11 +254,11 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
         if (cur) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
         // A stopped service is stated twice, by the word OFF and by the dim ink, so the
         // list reads right in grayscale.
-        const bool on = account(host).featureActive(row);
+        const bool on = host.rig().featureActive(row);
         drawLabelValue(fb, kMargin, rowY,
                        {kRigUpgrades[row].displayName,
                         cur ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
-                       {account(host).serviceWord(row),
+                       {host.rig().serviceWord(row),
                         on ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM)}, beat,
                        scrollWhen(cur));
     }
@@ -268,9 +266,9 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
                   kHackerListRows);
     // An askable row's B steps to its next position, so the label names that one.
     const int selRow = rows[sel];
-    const ServiceMode mode = account(host).serviceMode(selRow);
+    const ServiceMode mode = host.rig().serviceMode(selRow);
     const char* bLabel = !kRigUpgrades[selRow].askable
-                             ? (account(host).featureActive(selRow) ? "B STOP" : "B START")
+                             ? (host.rig().featureActive(selRow) ? "B STOP" : "B START")
                          : mode == ServiceMode::On  ? "B SET ASK"
                          : mode == ServiceMode::Ask ? "B SET NO"
                                                     : "B SET YES";
@@ -311,7 +309,7 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
     // the other verbs were, beside the dimmed one it explains.
     const bool opens = slot_ == kRigSlotServices;
     const bool works =
-        opens || host.operatorRecord().canAfford(account(host).costFor(slot_));
+        opens || host.operatorRecord().canAfford(host.rig().costFor(slot_));
     drawHackerHint(fb, works ? "A NEXT  C BACK" : "NOT ENOUGH BITS", opens ? "B OPEN" : "B BUY",
                    works ? VerbState::Ready : VerbState::Unavailable);
 
@@ -325,8 +323,8 @@ void RigShopScreen::drawServicesHead(Framebuffer& fb, const RigShopHost& host, i
                                      int beat) const {
     int rows[kRigUpgradeCount];
     char svc[16];
-    std::snprintf(svc, sizeof(svc), "%d/%d ON", account(host).servicesRunning(),
-                  account(host).serviceRows(rows));
+    std::snprintf(svc, sizeof(svc), "%d/%d ON", host.rig().servicesRunning(),
+                  host.rig().serviceRows(rows));
     const Pal ink = slot_ == kRigSlotServices ? Pal::INK : Pal::INK_DIM;
     drawLabelValue(fb, kMargin, rowY, {"SERVICES", palColor(ink)}, {svc, palColor(Pal::INK)},
                    beat, scrollWhen(slot_ == kRigSlotServices));
@@ -341,7 +339,7 @@ void RigShopScreen::drawServicesHead(Framebuffer& fb, const RigShopHost& host, i
 void RigShopScreen::drawUpgradeRow(Framebuffer& fb, const RigShopHost& host, int row, int rowY,
                                    int beat) const {
     const RigUpgradeDef& def = kRigUpgrades[row];
-    const int cost = account(host).costFor(row);
+    const int cost = host.rig().costFor(row);
     char price[16];
     std::snprintf(price, sizeof(price), "%d BITS", cost);
     const bool focused = slot_ == row;
@@ -349,7 +347,7 @@ void RigShopScreen::drawUpgradeRow(Framebuffer& fb, const RigShopHost& host, int
     const Pal priceInk = host.operatorRecord().canAfford(cost) ? Pal::INK : Pal::INK_DIM;
     drawLabelValue(fb, kMargin, rowY, {def.displayName, palColor(ink)},
                    {price, palColor(priceInk)}, beat, scrollWhen(focused));
-    drawRowSpec(fb, rowY, rigSpec(def, account(host).level[row]));
+    drawRowSpec(fb, rowY, rigSpec(def, host.rig().level[row]));
 }
 
 }  // namespace mal

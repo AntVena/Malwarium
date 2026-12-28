@@ -752,12 +752,12 @@ void test_auto_progress_badge_counts_down() {
       g.liveOperator().world.subCleared[0][0] = true;
       setAutoProgress(g, true);
       g.startExplore(0, 0);
-      g.setBandwidth(g.bandwidthMax());
+      g.setBandwidth(g.rig().bandwidthMax());
       g.setWalkStreak(3); g.render(a);
       g.setWalkStreak(4); g.render(b);
       CHECK(regionDiffers(a, b, 0, kBadgeY0, kActiveW, kBadgeY1));
       g.setWalkStreak(4);
-      g.setBandwidth(g.bandwidthMax() - 1); g.render(a);
+      g.setBandwidth(g.rig().bandwidthMax() - 1); g.render(a);
       CHECK(!regionDiffers(a, b, 0, kBadgeY0, kActiveW, kBadgeY1)); }
 
     // OFF: exactly the reverse. The pool is the readout, the streak is not.
@@ -765,11 +765,11 @@ void test_auto_progress_badge_counts_down() {
       g.liveOperator().world.subCleared[0][0] = true;
       setAutoProgress(g, false);
       g.startExplore(0, 0);
-      g.setBandwidth(g.bandwidthMax());
+      g.setBandwidth(g.rig().bandwidthMax());
       g.setWalkStreak(3); g.render(a);
       g.setWalkStreak(4); g.render(b);
       CHECK(!regionDiffers(a, b, 0, kBadgeY0, kActiveW, kBadgeY1));
-      g.setBandwidth(g.bandwidthMax() - 1); g.render(a);
+      g.setBandwidth(g.rig().bandwidthMax() - 1); g.render(a);
       CHECK(regionDiffers(a, b, 0, kBadgeY0, kActiveW, kBadgeY1)); }
 
     // The countdown is the streak's complement, floored: it never reads past the step.
@@ -1487,7 +1487,7 @@ void test_expl_nested_list_nav() {
     // the area-0 header to the area-1 header (a whole area), and drilling+arming lands in
     // area 1. Proving A skipped area 0's five sub-rows.
     { Game g{StartMode::Hatched, "bruinforce"};
-      g.liveOperator().world.sectorCleared[0] = true;             // area 0 cleared → area 1 now open
+      g.liveOperator().world.sectorCleared[0] = true;  // area 0 cleared → area 1 now open
       enterStoryLadder(g);
       g.onButton(press(Button::A));                 // STORY: area-0 header → area-1 header
       g.onButton(press(Button::B));                 // drill into area 1
@@ -1667,7 +1667,7 @@ void test_darkweb_crawl() {
         Game g{StartMode::Hatched, "bruinforce"};
         CHECK(g.livePet().bestDepth[kDarkWebZone] == 0);
         g.livePet().bestDepth[kDeepWebZone] = 40;
-        CHECK(g.livePet().bestDepth[kDarkWebZone] == 0);          // the dive's record is not the crawl's
+        CHECK(g.livePet().bestDepth[kDarkWebZone] == 0);  // the dive's record is not the crawl's
     }
     // (5) What it PAYS, which is the other half of being the end of the map. The crawl
     //     opens four areas past the dive to a pet whose next level costs the most it ever
@@ -1698,7 +1698,8 @@ void test_darkweb_crawl() {
         // whose constants exist but reach no payout would look identical to.
         CHECK(endlessBitsPct(kDarkWebCrawl, 0) == 100);               // a fresh crawl: unchanged
         CHECK(endlessBitsPct(kDarkWebCrawl, -9) == 100);              // clamps at 0
-        CHECK(endlessBitsPct(kDarkWebCrawl, 7) == 100 + 3 * kDarkWebDepthBitsPctPerLog2);  // log2(8)=3
+        // log2(8)=3
+        CHECK(endlessBitsPct(kDarkWebCrawl, 7) == 100 + 3 * kDarkWebDepthBitsPctPerLog2);
         CHECK(endlessBitsPct(kDarkWebCrawl, 1 << 30) == kDarkWebDepthBitsMaxPct);   // ceiling holds
         CHECK(endlessBitsPct(kDarkWebCrawl, 7) > endlessBitsPct(kDeepWebDive, 7));
     }
@@ -1862,7 +1863,8 @@ void test_deepweb_dive() {
     {
         CHECK(endlessBitsPct(kDeepWebDive, 0) == 100);              // fresh dive: unchanged
         CHECK(endlessBitsPct(kDeepWebDive, -9) == 100);              // clamps at 0
-        CHECK(endlessBitsPct(kDeepWebDive, 7) == 100 + 3 * kDeepWebDepthBitsPctPerLog2);  // log2(8)=3
+        // log2(8)=3
+        CHECK(endlessBitsPct(kDeepWebDive, 7) == 100 + 3 * kDeepWebDepthBitsPctPerLog2);
         CHECK(endlessBitsPct(kDeepWebDive, 1 << 30) == kDeepWebDepthBitsMaxPct);  // ceiling holds
     }
     // (2) Unlock gating: the dive opens when the ladder REACHES kDeepWebDive.unlockAreaId, and
@@ -1934,16 +1936,18 @@ void test_deepweb_dive() {
     {
         Game g{StartMode::Hatched, "bruinforce"};
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
-        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);            // nothing armed
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);  // nothing armed
 
         g.inventory().add("deep_learning_core", 1);
         useItem(g, "deep_learning_core");
-        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 4);            // armed, before the dive
+        // armed, before the dive
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 4);
 
         g.startEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().inDive());
         CHECK(g.exploreWalk().arming.depthMultiplier == 4);                    // the dive has it
-        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);            // ...and the pet doesn't
+        // ...and the pet doesn't
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);
 
         // Stopping the dive ends it.
         stopExplore(g);
@@ -1974,9 +1978,11 @@ void test_deepweb_dive() {
 
         g.startExplore(0, 0);
         CHECK(g.exploreWalk().active && !g.exploreWalk().inDive());
-        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);              // survives entering a walk
+        // survives entering a walk
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);
         stopExplore(g);
-        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);              // ...and leaving one
+        // ...and leaving one
+        CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);
     }
 }
 

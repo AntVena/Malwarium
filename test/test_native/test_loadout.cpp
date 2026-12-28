@@ -263,7 +263,7 @@ void test_loadout_pages_speak_of_their_own_slot() {
     tapB(g);
     tapB(g);
     CHECK(says(g, "SLOT 3: EMPTY", Pal::INK_DIM));
-    const int cap = g.modStorageCap();
+    const int cap = g.rig().modStorageCap();
     CHECK(says(g, fmt("HAVE 1/%d", cap).c_str(), cap > 1 ? Pal::INK_DIM : Pal::WARN));
     CHECK(gate > g.petRecord().level && says(g, fmt("REQUIRES LVL %d", gate).c_str(), Pal::HOT));
     g.livePet().level = gate;

@@ -69,6 +69,21 @@ void test_chroma_caught_midchange_is_spotted() {
     CHECK(!c.running());
     CHECK(c.state() == Chromatophore::State::Spotted);
     CHECK(c.passes() == 0);            // nothing banked from a round it lost
+    const int caughtIn = c.worn();
+    c.wear((caughtIn + 1) % kChromaSkins);
+    CHECK(c.worn() == caughtIn);       // the verdict shows what the sweep saw
+}
+
+// One round is a run with an end, and only 0 is endless.
+void test_chroma_one_round_is_a_whole_run() {
+    Chromatophore c;
+    c.reset(3u, {1, 4000, 400});
+    CHECK(!c.endless() && c.goal() == 1);
+    c.wear(kChromaSkins);
+    CHECK(c.worn() == 0);              // no such skin
+    chromaSettle(c, c.plate());
+    chromaRunOutWindow(c);
+    CHECK(c.clean() && c.passes() == 1);
 }
 
 // Wearing the wrong skin, however settled, is just being visible in a different colour.

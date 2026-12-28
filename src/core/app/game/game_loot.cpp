@@ -33,7 +33,7 @@ void Game::takeFoundCache(const char* cacheId) {
 }
 
 void Game::grantLootReward() {
-    const int bits = applyCacheBitsBonus(kLootBitsReward);   // Enhanced DataMining
+    const int bits = rig().applyCacheBitsBonus(kLootBitsReward);   // Enhanced DataMining
     player_.op.bits += bits;
     if (chance(kLootItemChancePct)) {
         takeDrawn(kLootPool, kLootPoolCount);
@@ -51,10 +51,10 @@ bool Game::grantMod(const char* id) {
     const ModDef* m = id ? registry_.mod(id) : nullptr;
     if (!m) return false;
     char buf[kSaveTextCap];
-    // A pool already holding modStorageCap() of this mod takes no more. The drop is
+    // A pool already holding RigAccount::modStorageCap() of this mod takes no more. The drop is
     // reported, because a milestone reward that vanishes silently looks like a bug. The
     // line names the Rig Shop row that would have kept it.
-    if (!player_.op.modPool.grant(id, modStorageCap())) {
+    if (!player_.op.modPool.grant(id, rig().modStorageCap())) {
         std::snprintf(buf, sizeof(buf), "%s: NO ROOM", m->displayName);
         log_.push(LogEventType::ItemGained, buf);
         return false;

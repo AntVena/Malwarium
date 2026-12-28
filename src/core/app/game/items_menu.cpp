@@ -1,5 +1,6 @@
 #include "core/app/game/items_menu.h"
 
+#include "core/app/operator.h"
 #include "core/model/inventory.h"
 #include "core/model/pet.h"
 #include "core/ui/items_screen.h"
@@ -36,7 +37,7 @@ void ItemsMenu::parkOnFirstRow(const ItemsHost& host) {
 void ItemsMenu::enter(const ItemsHost& host, ItemUseFrom from) {
     from_ = from;
     filter_ = ItemFilter::All;
-    const bool picker = from != ItemUseFrom::Lockout && host.itemPickerUnlocked();
+    const bool picker = from != ItemUseFrom::Lockout && host.rig().owned(kRigRowItemPicker);
     view_ = picker ? ItemsView::Picker : ItemsView::List;
     pickRow_ = 0;
     detail_ = nullptr;
@@ -68,11 +69,11 @@ void ItemsMenu::onList(ItemsHost& host, const ButtonEvent& ev) {
     } else if (ev.button == Button::B) {
         // With the type-tabs upgrade, B is a tap/hold pair settled on the release
         // (releaseB) or on the hold (holdB). Without it B opens on the press.
-        if (host.itemTabsUnlocked()) host.armHoldB();
+        if (host.rig().owned(kRigRowItemTabs)) host.armHoldB();
         else openFocused(host);
     } else if (ev.button == Button::C) {
         if (from_ == ItemUseFrom::Lockout) host.returnToLockout();
-        else if (host.itemPickerUnlocked()) view_ = ItemsView::Picker;
+        else if (host.rig().owned(kRigRowItemPicker)) view_ = ItemsView::Picker;
         else host.leaveToCarousel();
     }
 }
@@ -95,19 +96,20 @@ void ItemsMenu::openFocused(ItemsHost& host) {
 }
 
 void ItemsMenu::releaseB(ItemsHost& host) {
-    if (view_ != ItemsView::List || !host.itemTabsUnlocked()) return;
+    if (view_ != ItemsView::List || !host.rig().owned(kRigRowItemTabs)) return;
     openFocused(host);
 }
 
 bool ItemsMenu::holdB(const ItemsHost& host, uint32_t heldMs) {
-    if (view_ != ItemsView::List || !host.itemTabsUnlocked() || heldMs < kItemFilterHoldMs)
+    if (view_ != ItemsView::List || !host.rig().owned(kRigRowItemTabs) ||
+        heldMs < kItemFilterHoldMs)
         return false;
     cycleFilter(host);
     return true;
 }
 
 void ItemsMenu::cycleFilter(const ItemsHost& host) {
-    filter_ = nextItemFilter(filter_, host.itemPickerUnlocked() ? ItemFilterAxis::Category
+    filter_ = nextItemFilter(filter_, host.rig().owned(kRigRowItemPicker) ? ItemFilterAxis::Category
                                                                 : ItemFilterAxis::Tabs);
     parkOnFirstRow(host);
 }
@@ -123,8 +125,8 @@ void ItemsMenu::draw(Framebuffer& fb, const ItemsHost& host, int beat) const {
     v.cursor = cursor(host);
     v.lockout = from_ == ItemUseFrom::Lockout;
     v.filter = filter_;
-    v.tabsOwned = host.itemTabsUnlocked();
-    v.pickerOwned = host.itemPickerUnlocked();
+    v.tabsOwned = host.rig().owned(kRigRowItemTabs);
+    v.pickerOwned = host.rig().owned(kRigRowItemPicker);
     v.gates = &gates;
     v.palate = &palate;
     v.beat = beat;

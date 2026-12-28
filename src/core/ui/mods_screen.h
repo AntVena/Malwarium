@@ -98,7 +98,7 @@ struct ModDetailView {
     int slot = 0;
     int petLevel = 0;
     const char* petLine = nullptr;   // gates ModDef::requiresLine the same way
-    // What the held count is measured against (Game::modStorageCap), so a full pool
+    // What the held count is measured against (RigAccount::modStorageCap), so a full pool
     // reads as full rather than as a number with no ceiling.
     int storageCap = 0;
     int beat = 0;

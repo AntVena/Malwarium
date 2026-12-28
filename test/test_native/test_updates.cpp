@@ -37,7 +37,7 @@ void test_mod_storage_cap_bounds_the_pool_and_the_shop_raises_it() {
 
     // A drop into a full pool leaves the pool alone, and the count doesn't creep.
     Game g{StartMode::Hatched};
-    const int cap = g.modStorageCap();
+    const int cap = g.rig().modStorageCap();
     CHECK(cap == kModCopyCapBase);                  // nothing bought yet
     for (int i = 0; i < cap + 5; ++i) g.grantMod("heat_sink");
     CHECK(g.operatorRecord().modPool.countOf("heat_sink") == cap);
@@ -45,8 +45,8 @@ void test_mod_storage_cap_bounds_the_pool_and_the_shop_raises_it() {
     // Buying MOD STORAGE raises what the same call will accept.
     g.liveOperator().bits = kModStorageStart;
     g.buyRigUpgrade(kRigRowModStorage);                         // through the real till
-    CHECK(g.modStorageCap() == modCopyCap(1));
-    CHECK(g.modStorageCap() > cap);
+    CHECK(g.rig().modStorageCap() == modCopyCap(1));
+    CHECK(g.rig().modStorageCap() > cap);
     g.grantMod("heat_sink");
     CHECK(g.operatorRecord().modPool.countOf("heat_sink") == cap + 1);
 }
@@ -253,7 +253,7 @@ void test_a_refused_write_is_not_a_save() {
     CHECK(g.saveSchedule().writesFailed() > 0);
     SaveData stale;
     CHECK(deserializeSave(store.bytes(), stale));
-    CHECK(stale.settings.linkMode == 0);                           // flash is behind RAM: the revert
+    CHECK(stale.settings.linkMode == 0);  // flash is behind RAM: the revert
 
     // It keeps trying rather than giving up, and NOT once per beat. A store that just
     // said no is not one to hammer, so the retries are paced by the same debounce every

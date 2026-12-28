@@ -1114,7 +1114,7 @@ void test_recipes_are_not_for_sale_at_any_price() {
         CHECK(std::strncmp(kRigUpgrades[i].id, "recipe_", 7) != 0);
     // Buy out the whole storefront; the kitchen stays empty.
     for (int i = 0; i < kRigUpgradeCount; ++i) g.buyRigUpgrade(i);
-    CHECK(g.mergeHubUnlocked());
+    CHECK(g.rig().owned(kRigRowMergeHub));
     for (int i = 0; i < kMergeRecipeCount; ++i) CHECK(!g.recipeOwned(i));
 }
 
@@ -1123,11 +1123,11 @@ void test_recipes_are_not_for_sale_at_any_price() {
 void test_recipes_wait_on_the_merge_hub() {
     Game g{StartMode::Hatched};
     for (int i = 0; i < kMergeRecipeCount; ++i) CHECK(!g.recipeGrantable(i));
-    CHECK(!g.mergeHubUnlocked());
+    CHECK(!g.rig().owned(kRigRowMergeHub));
 
     g.liveOperator().bits = 99999;
     g.buyRigUpgrade(kRigRowMergeHub);
-    CHECK(g.mergeHubUnlocked());
+    CHECK(g.rig().owned(kRigRowMergeHub));
     CHECK(g.recipeGrantable(0));   // the hub is what it was waiting on
 }
 
@@ -1700,7 +1700,7 @@ void test_tiramisudo_regen_actually_runs_faster() {
     Game g{StartMode::Hatched};
     g.setBandwidth(g.bandwidth() - 1);
     const int low = g.bandwidth();
-    CHECK(low < g.bandwidthMax());
+    CHECK(low < g.rig().bandwidthMax());
 
     g.inventory().add("tiramisudo", 1);
     useItem(g, "tiramisudo");
@@ -1711,7 +1711,7 @@ void test_tiramisudo_regen_actually_runs_faster() {
     const uint32_t upgraded = g.bandwidthRegenMinutes() * 60u * 1000u;
     CHECK(upgraded < kBandwidthRegenMinutesPerPoint * 60u * 1000u);
     g.tick(upgraded + 1000);
-    CHECK(g.bandwidth() > before || before == g.bandwidthMax());
+    CHECK(g.bandwidth() > before || before == g.rig().bandwidthMax());
 }
 
 // The upgrade belongs to the CREATURE, so the rack keeps it: a pet stored and deployed

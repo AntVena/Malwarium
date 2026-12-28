@@ -29,7 +29,6 @@ class Framebuffer;
 class LoadoutHost : public virtual ScreenHost {
 public:
     virtual ModHoldings modHoldings() const = 0;
-    virtual int modStorageCap() const = 0;
     virtual MoveDef::Kind slotRequiredKind(int slot) const = 0;
 
     // Whether `id` can go in mod `slot` now (core/model/mod_fit.h). installMod checks the

@@ -411,12 +411,12 @@ void test_quote_prize_pays_the_next_recipe() {
 // a Decryptogram used to pay always. Nothing is ever won dead.
 void test_quote_prize_falls_back_without_a_kitchen() {
     Game g{StartMode::Hatched};
-    CHECK(!g.mergeHubUnlocked());
-    const int bought = g.operatorRecord().rig.level[kRigRowBandwidth];
+    CHECK(!g.rig().owned(kRigRowMergeHub));
+    const int bought = g.rig().level[kRigRowBandwidth];
 
     cashADecryptogram(g);
     solveBoard(g);
-    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == bought + 1);
+    CHECK(g.rig().level[kRigRowBandwidth] == bought + 1);
     for (int i = 0; i < kMergeRecipeCount; ++i) CHECK(!g.recipeOwned(i));
 }
 
@@ -426,8 +426,8 @@ void test_quote_prize_falls_back_without_a_kitchen() {
 void test_cryptogram_vault_ticket_pays_bits_and_an_upgrade() {
     Game g{StartMode::Hatched};
     const int bits = g.operatorRecord().bits;
-    const int pool = g.bandwidthMax();
-    const int bought = g.operatorRecord().rig.level[kRigRowBandwidth];
+    const int pool = g.rig().bandwidthMax();
+    const int bought = g.rig().level[kRigRowBandwidth];
     CHECK(g.operatorRecord().tallies.quotesSolved() == 0);
 
     cashADecryptogram(g, 2);
@@ -445,8 +445,8 @@ void test_cryptogram_vault_ticket_pays_bits_and_an_upgrade() {
     CHECK(g.operatorRecord().bits == bits + kQuoteWinBits);
     // The unlock is a free Rig Shop level, and a granted one lands exactly like a
     // bought one: the cap moves AND the live pool is topped up with it.
-    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == bought + 1);
-    CHECK(g.bandwidthMax() == pool + kBandwidthUpgradeStep);
+    CHECK(g.rig().level[kRigRowBandwidth] == bought + 1);
+    CHECK(g.rig().bandwidthMax() == pool + kBandwidthUpgradeStep);
 
     // B leaves the verdict for the VAULT it was cashed at, and cannot bank twice.
     g.onButton(press(Button::B));
@@ -459,7 +459,7 @@ void test_cryptogram_vault_ticket_pays_bits_and_an_upgrade() {
 void test_cryptogram_losing_ratchets_the_quote_easier() {
     Game g{StartMode::Hatched};
     const int bits = g.operatorRecord().bits;
-    const int bought = g.operatorRecord().rig.level[kRigRowBandwidth];
+    const int bought = g.rig().level[kRigRowBandwidth];
 
     cashADecryptogram(g, 4);
     const int quote = g.cryptogramRun()->quote;
@@ -467,7 +467,7 @@ void test_cryptogram_losing_ratchets_the_quote_easier() {
     missOnce(g);
     CHECK(!g.cryptogramRun()->board.running() && !g.cryptogramRun()->board.solved());
     CHECK(g.operatorRecord().bits == bits);                       // nothing at all
-    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == bought);
+    CHECK(g.rig().level[kRigRowBandwidth] == bought);
     CHECK(g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Medium);
     g.onButton(press(Button::B));
 
@@ -499,7 +499,7 @@ void test_cryptogram_run_holds_its_stake_until_the_verdict_is_left() {
     CHECK(quote >= 0 && g.cryptogramRun()->board.running());
     CHECK(g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Hard);
     missOnce(g);
-    CHECK(!g.cryptogramRun()->board.running() && g.cryptogramRun()->quote == quote);   // the verdict
+    CHECK(!g.cryptogramRun()->board.running() && g.cryptogramRun()->quote == quote);  // the verdict
     g.onButton(press(Button::B));                 // leave it
     CHECK(g.nav() == Game::Nav::Submenu);
     CHECK(!g.cryptogramRun());
@@ -663,7 +663,7 @@ void test_cryptogram_arcade_replays_a_solved_quote_for_bits() {
     for (int i = 0; i < kQuoteArcadeUnlockWins; ++i)
         g.setQuoteTier(i, CryptogramTier::Solved);
     const int bits = g.operatorRecord().bits;
-    const int bought = g.operatorRecord().rig.level[kRigRowBandwidth];
+    const int bought = g.rig().level[kRigRowBandwidth];
 
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
     g.onButton(press(Button::B));                  // START
@@ -679,7 +679,7 @@ void test_cryptogram_arcade_replays_a_solved_quote_for_bits() {
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::ArcadeResult);
     CHECK(g.operatorRecord().bits > bits);
-    CHECK(g.operatorRecord().rig.level[kRigRowBandwidth] == bought);  // never a second unlock
+    CHECK(g.rig().level[kRigRowBandwidth] == bought);  // never a second unlock
     // and never a new solve
     CHECK(g.operatorRecord().tallies.quotesSolved() == kQuoteArcadeUnlockWins);
     CHECK(g.arcadeWins(row) == 1);

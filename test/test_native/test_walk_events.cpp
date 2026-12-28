@@ -398,7 +398,8 @@ void test_shop_sold_out_after_stock() {
     const char* id = g.shop()->listing(row)->id;
     CHECK(id != nullptr);
     const int stock0 = g.shop()->stock(row);
-    g.liveOperator().bits = g.shop()->listing(row)->bitsPrice * (stock0 + 5);  // plenty to clear the shelf
+    // plenty to clear the shelf
+    g.liveOperator().bits = g.shop()->listing(row)->bitsPrice * (stock0 + 5);
     for (int i = 0; i < stock0; ++i) g.onButton(press(Button::B));
     CHECK(g.shop()->stock(row) == 0);
     const int bits0 = g.operatorRecord().bits;
@@ -466,7 +467,7 @@ void test_mod_shop_buy_gated_by_item_cost() {
 }
 
 // A mod's STORAGE CAP is a buy gate, not just a drop gate: a pool already holding
-// modStorageCap() copies of the listed mod refuses the purchase outright instead of
+// RigAccount::modStorageCap() copies of the listed mod refuses the purchase outright instead of
 // taking the Bits and the item costs for a mod ModSlots::grant would then drop on the
 // floor. The row says so before the press (HAVE n/cap + STORAGE FULL), and raising the
 // cap through the Rig Shop's MOD STORAGE row re-opens the same buy.
@@ -476,8 +477,8 @@ void test_mod_shop_buy_gated_when_storage_full() {
     CHECK(g.nav() == Game::Nav::ModShop);
     const int row = g.shopScreen().row();
     const char* id = g.shop()->listing(row)->id;
-    const int cap = g.modStorageCap();
-    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == cap);          // a mod row carries the ceiling
+    const int cap = g.rig().modStorageCap();
+    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == cap);  // a mod row carries the ceiling
     CHECK(g.shop()->held(row, g.shopperHoldings()) == g.operatorRecord().modPool.countOf(id));
 
     // Fill the pool for THIS listing's mod, then stand at the till with everything else
@@ -501,8 +502,8 @@ void test_mod_shop_buy_gated_when_storage_full() {
     // Room is what was missing: buying a MOD STORAGE tier makes the same row buyable.
     g.liveOperator().bits = bits0 + kModStorageStart;
     g.buyRigUpgrade(kRigRowModStorage);
-    CHECK(g.modStorageCap() > cap);
-    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == g.modStorageCap());
+    CHECK(g.rig().modStorageCap() > cap);
+    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == g.rig().modStorageCap());
     CHECK(g.shop()->answer(row, g.shopperHoldings()) == ShopAnswer::CanBuy);
     CHECK(std::strcmp(g.shopStatusLine(), "CAN BUY") == 0);
     g.onButton(press(Button::B));
@@ -513,14 +514,14 @@ void test_mod_shop_buy_gated_when_storage_full() {
 // The storefront reports what the shopper already HOLDS of a row, so "do I need this"
 // is answerable at the shelf. An ITEM row reads the inventory stack and is uncapped
 // (heldCap 0: the screen prints a bare count); a MOD row reads the un-equipped spare
-// pool, which is what modStorageCap() bounds.
+// pool, which is what RigAccount::modStorageCap() bounds.
 void test_shop_rows_report_what_is_already_held() {
     Game g{StartMode::Hatched};
     walkToShop(g);
     CHECK(g.nav() == Game::Nav::Shop);
     const int row = g.shopScreen().row();
     const char* id = g.shop()->listing(row)->id;
-    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == 0);            // an item stack has no ceiling
+    CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == 0);  // an item stack has no ceiling
     const int held0 = g.shop()->held(row, g.shopperHoldings());
     CHECK(held0 == g.inventory().count(id));
     g.inventory().add(id, 3);
@@ -890,7 +891,9 @@ void test_cache_yield_reveal_and_dismiss() {
     openCache(g, "sealed_cache_epic");            // decrypt (VAULT path)
     CHECK(g.nav() == Game::Nav::CacheYield);          // reveal is up
     CHECK(g.vaultScreen().reveal()->itemCount == 2);              // epic yielded two items
-    CHECK(g.vaultScreen().reveal()->bits == ContentRegistry::embedded().item("sealed_cache_epic")->cache.bits);  // and the Bits it paid
+    // and the Bits it paid
+    CHECK(g.vaultScreen().reveal()->bits ==
+          ContentRegistry::embedded().item("sealed_cache_epic")->cache.bits);
     g.onButton(press(Button::B));                     // OK dismisses...
     CHECK(g.nav() == Game::Nav::Submenu);             // ...back to the submenu (VAULT list)
 }

@@ -1623,6 +1623,7 @@ int g_failures = 0;
     RUN(test_chroma_opens_on_a_change)            \
     RUN(test_chroma_settled_match_survives_the_sweep) \
     RUN(test_chroma_caught_midchange_is_spotted)  \
+    RUN(test_chroma_one_round_is_a_whole_run)  \
     RUN(test_chroma_wrong_skin_is_spotted)        \
     RUN(test_chroma_pressing_the_worn_skin_is_inert) \
     RUN(test_chroma_window_shrinks_to_a_floor)    \

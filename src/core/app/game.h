@@ -229,9 +229,6 @@ public:
         return (i >= 0 && i < kLevelStatCount) ? player_.pet.statPoints[i] : 0;
     }
     int bandwidth() const override { return bandwidth_.level(); }   // core/model/bandwidth_pool.h
-    int bandwidthMax() const override {
-        return kBandwidthMax + player_.op.rig.level[kRigRowBandwidth] * kBandwidthUpgradeStep;
-    }
     // Minutes awake per +1 Bandwidth: the shared interval less what this pet has been fed
     // (Tiramisudo).
     uint32_t bandwidthRegenMinutes() const {
@@ -239,11 +236,6 @@ public:
         return bonus >= kBandwidthRegenMinutesPerPoint - kBandwidthRegenMinutesFloor
                    ? kBandwidthRegenMinutesFloor
                    : kBandwidthRegenMinutesPerPoint - bonus;
-    }
-    // The Link Aggregator: a regen tick pays a PERCENTAGE of the hole instead of a flat point
-    // (BandwidthPool::tickAmount).
-    bool linkAggregatorUnlocked() const {
-        return player_.op.rig.level[kRigRowLinkAggregator] > 0;
     }
     PetLifetimeGates petLifetimeGates() const override {
         const PetGrants& grants = player_.pet.grants;
@@ -253,70 +245,23 @@ public:
     // Has THIS pet already spent `d`'s once-per-lifetime effect (itemIsOncePerPetLifetime)? False
     // for a row that has none.
     bool lifetimeItemSpent(const ItemDef& d) const;
-    // Shaves the most a fight can add in fatigue (Game::applyBattleFatigue)...
-    uint8_t fragAmountTier() const {
-        return static_cast<uint8_t>(player_.op.rig.level[kRigRowFragReduce]);
-    }
-    // ...and this one, the chance that it adds any.
-    uint8_t fragTriggerTier() const {
-        return static_cast<uint8_t>(player_.op.rig.level[kRigRowFragTrigger]);
-    }
-    // The ITEMS hold-B filter cycle, and the VAULT's hold-B bulk open.
-    bool itemTabsUnlocked() const override { return player_.op.rig.level[kRigRowItemTabs] > 0; }
-    bool bulkOpenUnlocked() const override { return player_.op.rig.level[kRigRowBulkOpen] > 0; }
-    // ITEMS opens on the category tiles (ItemsView::Picker), and hold-B's cycle steps up to the
-    // finer category axis.
-    bool itemPickerUnlocked() const override { return player_.op.rig.level[kRigRowItemPicker] > 0; }
-    // The MRG carousel slot. Each recipe is still won off a Decryptogram.
-    bool mergeHubUnlocked() const { return player_.op.rig.level[kRigRowMergeHub] > 0; }
-
     // --- SERVICES: the owned rows that run on their own, and their switches ---------
     // Which are owned, running and at ASK is RigAccount's to say (core/app/operator.h).
     // Flip one owned service, or step an askable one YES -> ASK -> NO -> YES. Inert on any other
     // row.
     void toggleRigService(int row) override;
-    // How many spare copies of ONE mod the pool holds. Every grant runs through it.
-    int modStorageCap() const override {
-        return modCopyCap(player_.op.rig.level[kRigRowModStorage]);
-    }
     const Operator& operatorRecord() const override { return player_.op; }
+    using ScreenHost::rig;
     // The two records, mutable, for a gate or a dump staging what play reaches only over many
     // sessions. Game's own code writes player_ directly.
     Operator& liveOperator() { return player_.op; }
     Pet& livePet() { return player_.pet; }
     const Settings& settingsRecord() const override { return settings_; }
-    int rackSlots() const override { return kRackSlots + player_.op.rig.level[kRigRowRackSlot]; }
-    int combatBitsBonusPct() const {
-        return player_.op.rig.level[kRigRowScraping] * kScrapingClusterPctPerLevel;
-    }
-    int cacheBitsBonusPct() const {
-        return player_.op.rig.level[kRigRowDataMining] * kDataMiningPctPerLevel;
-    }
-    int applyCombatBitsBonus(int bits) const {
-        return applyBonusPct(bits, combatBitsBonusPct());
-    }
-    int applyCacheBitsBonus(int bits) const {
-        return applyBonusPct(bits, cacheBitsBonusPct());
-    }
-    // The Hunger that Passive XP Farming still counts above.
-    int hungerXpThreshold() const {
-        return kHungerXpBaseThreshold -
-            player_.op.rig.level[kRigRowHungerXpWindow] * kHungerXpWindowStepPct;
-    }
-    // Well-Fed XP Boost: a fed pet fights sharper. 0 below combatXpWindowThreshold().
+    // Well-Fed XP Boost, for real fights only: a Sinkhole and a Wi-Fi discovery pay without it.
     int combatXpBonusPct() const {
-        if (!player_.pet.creature || player_.pet.model.hunger() < combatXpWindowThreshold())
-            return 0;
-        return player_.op.rig.level[kRigRowCombatXpPct] * kCombatXpPctPerLevel;
+        return player_.pet.creature ? rig().combatXpBonusPct(player_.pet.model.hunger()) : 0;
     }
-    int combatXpWindowThreshold() const {
-        return kCombatXpBaseThreshold -
-            player_.op.rig.level[kRigRowCombatXpWindow] * kCombatXpWindowStepPct;
-    }
-    // For real fights only: a Sinkhole bypass and a Wi-Fi discovery pay their XP without it.
-    int applyCombatXpBonus(int xp) const {
-        return applyBonusPct(xp, combatXpBonusPct());
-    }
+    int applyCombatXpBonus(int xp) const { return applyBonusPct(xp, combatXpBonusPct()); }
     // Which top-level face is showing. A+C flips them.
     enum class Face { Pet, Hacker };
     Face face() const { return face_; }
@@ -405,7 +350,7 @@ public:
     // The shop the player is in (core/model/shop.h), or null with none.
     const Shop* shop() const override { return openShop_.get(); }
     ShopperHoldings shopperHoldings() const override {
-        return {player_.op.bits, player_.bag, player_.op.modPool, modStorageCap()};
+        return {player_.op.bits, player_.bag, player_.op.modPool, rig().modStorageCap()};
     }
     // The shop's answer for the SELECTED row, in the words the screen prints.
     const char* shopStatusLine() const { return shop_.statusLine(*this); }
@@ -419,12 +364,11 @@ public:
         if (device_.setPower(p, nowMs_)) dirty_ = true;
     }
 
-    // The largest single allocation the platform could satisfy right now; 0 means nobody said, and
+    // The largest single allocation the platform could make right now. 0 means nobody said, and
     // never blocks a save.
-    // A save is the biggest allocation the engine makes and fires off a timer, so it can land while
-    // the audit capture holds ~70KB. With exceptions off, a bad_alloc RESETS THE DEVICE, so it can
-    // only be avoided. A probe rather than a pushed reading because a save allocates in two stages,
-    // and a sample is stale by the second.
+    // A save is the engine's biggest allocation and fires off a timer, so it can land while a
+    // capture holds ~70KB, and with exceptions off a bad_alloc RESETS THE DEVICE. A probe and not a
+    // pushed reading, because a save allocates twice and a sample is stale by the second.
     using HeapProbe = uint32_t (*)();
     void setHeapProbe(HeapProbe p) { heapProbe_ = p; }
     uint32_t heapHeadroom() const { return heapProbe_ ? heapProbe_() : 0; }
@@ -434,8 +378,8 @@ public:
         return h == 0 || h >= saveHeapFloor();
     }
 
-    // A save into the buffer Game already owns only needs working room for the SaveData; one that
-    // still has to size it needs the whole reservation in one piece.
+    // Into a buffer Game already owns, a save needs only working room. Sizing one needs the whole
+    // reservation in one piece.
     uint32_t saveHeapFloor() const {
         return save_.bufferReady() ? kSaveHeapFloorBytes : kSaveGrowHeapFloorBytes;
     }
@@ -454,8 +398,7 @@ public:
     // (the broadcast window), "COOL <s>s" (the re-arm cooldown, radio off).
     bool captureBadge(char* out, unsigned n) const;
 
-    // How many text lines the explore status takes in the idle screen's top-left corner. Not a
-    // fixed three: a flavor line that names an item can need a second line. The SD flash and the
+    // Not fixed: a flavor line that names an item can need a second. The SD flash and the
     // armed-buff row start below it.
     int exploreStatusLines() const;
     int habitatStatusTop() const;
@@ -464,9 +407,8 @@ public:
     void requestSdRecheck() override { device_.requestSdRecheck(); }
     void clearSdRecheck() { device_.clearSdRecheck(); }
 
-    // FORMAT SD: the device tier stands down everything with a file open, formats the card FAT32,
-    // remounts it, pushes setSdStatus() and answers finishSdFormat(). A tier with no card answers
-    // false. Refused here while something writes to the card, whoever asks.
+    // The device tier closes everything open on the card, formats and remounts it, then answers
+    // setSdStatus() and finishSdFormat(). Refused while something writes to the card.
     void requestSdFormat() override {
         if (sdCardUse() == SdCardUse::Busy) return;
         device_.requestSdFormat();
@@ -481,10 +423,8 @@ public:
         dirty_ = true;
     }
 
-    // TRAVEL MODE: the device tier powers the radio down, lands a save and deep-sleeps until the
-    // wake chord. That wake is a reset, and every engine clock is reboot-safe already: rebased on
-    // load, kept as a REMAINING count, or anchored on lifetimeUptimeMs(), so time asleep is never
-    // credited.
+    // TRAVEL MODE: radio down, a save, and a deep sleep until the wake chord. The wake is a reset,
+    // and no engine clock credits the time asleep.
     // Latched, since the device tier may have to hold it: an OTA image on trial commits first.
     void requestTravelSleep() override {
         device_.requestTravelSleep();
@@ -495,9 +435,8 @@ public:
         dirty_ = true;
     }
 
-    // Write the current state now, dirty or not: passive decay moves the model without marking it,
-    // and this is asked when RAM is about to go (a deep sleep is a reset). False means the write
-    // did not land, and the caller must stay awake and ask again.
+    // Dirty or not: passive decay moves the model without marking it, and this is asked when RAM is
+    // about to go. False means the write did not land, so the caller must stay awake and ask again.
     bool saveNow() override;
 
     // Which consent holds the radio, from the arbiter.
@@ -505,18 +444,15 @@ public:
         if (device_.setRadioOwner(o)) dirty_ = true;
     }
 
-    // The screens that arm a radio by being open. Derived from nav rather than latched, so none can
-    // be left stuck on.
+    // Derived from nav and never latched, so no screen can leave a radio on.
     bool crewScreenOpen() const {
         return face_ == Face::Hacker && nav_ == Nav::Submenu &&
                enteredHackerId() == HackerSlotId::Crew;
     }
     // Either home for the home-network picker: CREW, or CFG's LINK MODE.
     bool netPickerOpen() const { return crewScreenOpen() || cfgPageUp(CfgScreen::HomeNet); }
-    // What the scan should do right now, as opposed to the player's persisted opt-in: it also runs
-    // while the picker is up, so choosing a network needs no detour to arm it. The handshake
-    // CAPTURE opt-in stays strictly explicit, and the RadioArbiter still decides who owns the
-    // radio.
+    // The player's opt-in, or a picker that needs live results. The handshake CAPTURE opt-in stays
+    // strictly explicit.
     bool radioScanWanted() const { return settings_.netScan || netPickerOpen(); }
 
     bool peersScreenOpen() const {
@@ -527,9 +463,7 @@ public:
         return face_ == Face::Hacker && nav_ == Nav::Submenu &&
                enteredHackerId() == HackerSlotId::Link;
     }
-    // What LINK should do right now, as opposed to its persisted opt-in: PEERS and LINK announce
-    // while open, since two people are holding their devices together, and so does a duel in
-    // flight, whose handshake and BYE both need the air. Consenting to the scan is consenting to
+    // The opt-in, or something open that needs the air. Consenting to the scan is consenting to
     // listen; this BROADCASTS the operator's tag, pet and crew.
     bool linkWanted() const {
         return linkOn() || peersScreenOpen() || linkScreenOpen() || linkPlay_.live() ||
@@ -540,38 +474,34 @@ public:
         return settings_.link == LinkMode::On ||
                (settings_.link == LinkMode::Responsive && air_.watch().awake());
     }
-    // Whether LINK should hold the radio in the FOREGROUND (the arbiter's Link owner) rather than
-    // ride the scan's ambient window: something is waiting on frames right now, or RESPONSIVE is
-    // taking a listen (silent: linkWanted stays false).
+    // Whether something is waiting on frames right now, and LINK cannot just ride the scan's
+    // ambient window. A RESPONSIVE listen counts, and stays silent: linkWanted is false.
     bool linkForegroundWanted() const {
         return peersScreenOpen() || linkScreenOpen() || linkPlay_.live() ||
                linkPlay_.catchable(*this) || air_.watch().listening();
     }
-    // The menu's idle collapse and the device's panel sleep both wait on this: on these the usual
-    // timers would power down the radio the operator is watching. A live duel counts, since neither
-    // screen may sleep mid-round, and so does a running update job.
+    // The menu's idle collapse and the panel's sleep both wait on this, or they would power down
+    // the radio the operator is watching.
     bool radioScreenOpen() const {
         return netPickerOpen() || peersScreenOpen() || linkScreenOpen() ||
                linkPlay_.live() || netConnectWanted();
     }
     void setLinkMode(LinkMode m) override;
 
-    // Whether a home network is STORED. Just a bool: the engine must never hold, render or
-    // serialise the credentials (platform/esp32/net_credentials.h).
+    // Just a bool: the engine must never hold, render or serialise the credentials
+    // (platform/esp32/net_credentials.h).
     void setNetProvisioned(bool on) {
         if (device_.setNetProvisioned(on)) dirty_ = true;
     }
 
-    // The setup portal has just stored a network. The portal goes on presenting itself
-    // while the last join stands as failed (setupWanted), and that one was the old network's.
+    // The last join's failure was the old network's, so it is forgotten with it.
     void networkStored() {
         update_.forgetNet();
         setNetProvisioned(true);
     }
 
-    // The device joins a network for exactly as long as an operator-started job needs it, with no
-    // permission that outlives the job. Latched rather than derived from nav: a fetch that died
-    // when the menu collapsed could never finish.
+    // Joined for exactly as long as a job the operator started. Latched and not derived from nav,
+    // or a fetch would die when the menu collapsed.
     bool netConnectWanted() const override { return device_.netProvisioned() && update_.live(); }
     void setNetStatus(const NetStatus& s) {
         update_.reportNet(s);
@@ -594,8 +524,7 @@ public:
         if (device_.setWebBundleVersion(v)) dirty_ = true;
     }
 
-    // A network to reach through and somewhere to look. Pressing the button is the consent, so
-    // there is no other to arm first.
+    // Pressing the button is the consent, so there is no other to arm first.
     bool updateCheckReady() const override {
         return device_.netProvisioned() && update_.sourceKnown();
     }
@@ -606,8 +535,7 @@ public:
         dirty_ = true;
     }
 
-    // THE SECOND YES. A check only fills in what is available; this is the separate, explicit act
-    // that writes something.
+    // THE SECOND YES: a check only says what is available, and this writes something.
     void requestUpdateInstall(UpdateTarget t) override {
         if (!updateCheckReady() || !update_.startInstall(t)) return;
         dirty_ = true;
@@ -625,17 +553,15 @@ public:
         dirty_ = true;
     }
 
-    // LINK is on with no ambient airtime to use: it borrows the scan's radio-up window
-    // (platform/esp32/net_link.h). REPORTED, never silently fixed: arming the scan from here would
-    // grant a listening consent the operator didn't give.
+    // LINK is on with no ambient airtime, since it borrows the scan's. REPORTED and never silently
+    // fixed: arming the scan would grant a consent the operator did not give.
     bool linkAmbientStarved() const override { return linkOn() && !settings_.netScan; }
 
     // What this device broadcasts about itself.
     PeerHello peerHello() const;
 
-    // Note a HELLO heard from `mac`; a malformed one is dropped. A meeting is counted only where a
-    // peer ARRIVES, so an hour beside someone is one meeting. True when a genuinely NEW operator
-    // was met.
+    // A meeting is counted only where a peer ARRIVES, so an hour beside someone is one. True when a
+    // genuinely NEW operator was met.
     bool registerPeer(const uint8_t* mac, const uint8_t* payload, size_t len);
 
     // Every known operator, the live ones first. Returns how many were written.
@@ -666,14 +592,11 @@ public:
                                        : AuditMode::Off;
     }
     void setAuditMode(AuditMode m) override;
-    // Note a network the passive scan heard (every one, every sweep). It refreshes what is in range
-    // and queues a reward for the walk's Wi-Fi event: nothing is credited until that pops it. One
+    // Refreshes what is in range, and queues a reward that only the walk's Wi-Fi event pays. One
     // newly ARRIVING also nudges an egg's hatch clock, since an egg cannot explore.
-    // True if newly queued. `bssid` is 6 bytes, and an empty `ssid` falls back to a label made from
-    // it.
+    // True if newly queued. `bssid` is 6 bytes, and an empty `ssid` gets a label made from it.
     bool registerNetwork(const uint8_t* bssid, const char* ssid);
-    // What the radio has heard, and who and what it knows (core/net/airwaves.h). Anything heard
-    // comes in through the register* calls, which are what it is worth.
+    // Anything heard comes in through the register* calls, which decide what it is worth.
     Airwaves& airwaves() override { return air_; }
     const Airwaves& airwaves() const override { return air_; }
     // How many letters of the Cant this device can read (core/model/cant.h).
@@ -683,20 +606,18 @@ public:
     // What the guardian's body (FX_SWARM, core/render/swarm.h) is DOING, folded from where the
     // meeting has got to and how it came out.
     FlockMood guardianFlockMood() const;
-    // Register a handshake the PASSIVE capture just wrote to the .pcap (no deauth, no inject). It
-    // counts once per distinct BSSID: true if newly credited.
+    // Once per distinct BSSID: true if newly credited.
     bool registerHandshake(const uint8_t* bssid);
     Nav nav() const { return nav_; }
     CfgScreen cfgScreen() const { return cfg_.page(); }  // active CFG L3 (tests/inspection)
 
-    // True while either QR page is up. A phone takes longer to read a code than the idle window, so
-    // the panel's sleep and the menu's auto-defocus both wait.
+    // A phone takes longer to read a code than the idle window, so the panel's sleep and the menu's
+    // collapse wait.
     bool qrScreenActive() const {
         return cfgPageUp(CfgScreen::PediaQr) || cfgPageUp(CfgScreen::UpdateQr);
     }
-    // True while the current screen animates FASTER than the ~4fps heartbeat, for which the device
-    // raises the CPU clock. tickAnimClocks sets it from the gates that drive those cadences, so
-    // there is no list of screens to keep in step.
+    // Faster than the ~4fps heartbeat, for which the device raises the CPU clock. Set by the gates
+    // that drive those cadences (tickAnimClocks), so there is no list of screens to keep.
     bool highFrameRate() const { return fastCadenceActive_; }
     // The CFG slot must be the one entered: CfgMenu keeps the page it last showed after the slot is
     // left.
@@ -717,13 +638,11 @@ public:
     // everything else. Display only.
     int idleCompanionCount() const;
     // The hatch minigames, one per egg line, each played once as the egg is laid for a bonus off
-    // its incubation clock: DISK DECRYPTION (Ransomware), the Clutch Pick (Phishing), the Isolation
-    // Protocol (Worm) and the CHROMATOPHORE (Metamorphic). The rules are core/model's, the payouts
-    // game_<name>.cpp's. None is saved: a reboot forfeits the bonus and leaves a normal egg.
+    // its clock. None is saved: a reboot forfeits the bonus and leaves a normal egg.
     bool inDecryption() const { return nav_ == Nav::Decryption; }
     const DiskDecryption& decryption() const override { return decryption_; }
-    // THE DECRYPTOGRAM (game_cryptogram.cpp): the quote board, launched by cashing one in at the
-    // VAULT or, after kQuoteArcadeUnlockWins solves, from its own cabinet. Null with none in play.
+    // Null with none in play. Launched from the VAULT, or from its own cabinet after
+    // kQuoteArcadeUnlockWins solves.
     const CryptogramRun* cryptogramRun() const override {
         return cryptogramRun_ ? &*cryptogramRun_ : nullptr;
     }
@@ -807,9 +726,9 @@ public:
     void playSound(Sound s) override;
     // Ignores the SOUND mode on purpose: the VOLUME picker's sample.
     void previewVolume(int level) override;
-    // The PAL_CORE colour set the interface is drawn in: an index into the generated theme table (0
-    // = base), saved by NAME. setThemePick is the ONLY caller of setPalTheme, so the applied theme
-    // and the stored one move together. It refuses a set this device has not unlocked.
+    // An index into the generated theme table, saved by NAME. setThemePick is the ONLY caller of
+    // setPalTheme, so the applied theme and the stored one move together. It refuses one not
+    // unlocked.
     const char* themeName() const override;
     bool setThemePick(int index) override;
     // Whether a row of kThemes is unlocked. Derived, never stored (content_themes.h).
@@ -854,10 +773,8 @@ public:
     }
 
     // --- Achievements (game_achievements.cpp) ---
-    // The catalogue is data (content_achievements.cpp), and a per-tick sweep compares each row's
-    // progress against its goal. Only AchSeries::Event rows, whose event leaves no counter behind,
-    // are fired by hand, through the `ach::` constants. Idempotent. Unlocking pays the row's
-    // `rewards` and queues the home-screen banner.
+    // The catalogue is data, and a per-tick sweep compares each row with its goal. Only
+    // AchSeries::Event rows are fired by hand. Idempotent.
     void unlockAchievement(const char* id);
     // The MIRROR: the pet facing its own species, over the LINK or in the arena.
     void noteMirrorMatch(const char* opponentCreatureId);
@@ -872,25 +789,22 @@ public:
     // idle, so an announcement counts as seen only on the home screen.
     const AchievementDef* achBanner() const;
     const AchievementBanner& achievementBanner() const { return achBanner_; }
-    // The egg line `d` unlocks, or nullptr. Asked of the roster (EggLineDef::gatedBy), so no
-    // achievement row can be marked wrong. A new kind of egg is the one announcement with something
-    // for the player to go and DO...
+    // Asked of the roster (EggLineDef::gatedBy), so no achievement row can be marked wrong. It is
+    // the one announcement with something to go and DO...
     const EggLineDef* achEggLineUnlocked(const AchievementDef& d) const;
     // ...so its banner holds until a button clears it, where any other retires itself.
     bool achBannerHeld() const;
     // The draw and the dwell both read the copy: how long it stays up depends on what it says.
     AchPlateCopy achBannerCopy() const;
-    // Take the banner down and mark what it spoke for announced, and nothing earned since: that has
-    // a banner of its own coming.
+    // Marks only what it spoke for as announced: anything earned since has a banner coming.
     void dismissAchievementBanner();
     // The rows earned but not yet announced, by wire.
     WireSet<kAchievementWireCap> achUnannounced() const;
-    // A creature FACED IN COMBAT and never raised: a duel opponent or an arena rival. Wilds and
-    // bosses are not on this roster (OperatorReveals::malbeastsSeen).
+    // FACED IN COMBAT and never raised: a duel opponent or an arena rival. Wilds and bosses are
+    // OperatorReveals::malbeastsSeen.
     void markCreatureSeen(const char* id);
     bool creatureSeen(const char* id) const;
-    // A species RAISED, at every point a creature becomes this device's pet, and for good: one
-    // evolved past leaves nothing holding it.
+    // For good: one evolved past leaves nothing else holding it.
     void markCreatureRaised(const char* id);
     int speciesRaised() const {
         return static_cast<int>(player_.op.shelves.raisedCreatures.size());
@@ -944,9 +858,8 @@ public:
         return player_.pet.armed.backupShield.pending(lifetimeUptimeMs());
     }
 
-    // A LOCKING device is in the port: a soak stretches the evolution boundary and a hold refuses
-    // to reach it, and either takes nothing but an Eject-USB. The rest of the family never locks,
-    // so there the most recently plugged in wins.
+    // A soak or a hold takes nothing but an Eject-USB. The rest of the family never locks: the last
+    // one plugged in wins.
     bool usbPortLocked() const { return player_.pet.usb.soakFactor > 1 || player_.pet.usb.hold; }
 
     // An Eject-USB is refused on an empty port rather than thrown away.
@@ -976,9 +889,7 @@ public:
 
     // --- Test seams: what play cannot reach in test time ---
     // A gate takes every other step the way play does, and stages a record through liveOperator() /
-    // livePet(). These stand in for a world event, a roll or a clock a gate cannot wait out. The
-    // host build's dev keys use them too.
-    // Rolls: the shared LCG, a Stacker deal, a walk's flavor line and its win streak.
+    // livePet(). These stand in for a world event, a roll or a clock it cannot wait out.
     void seedRng(uint32_t seed) { rng_ = seed; }
     // Re-deal at the dial's ground calls, so a gate can aim at known intruders.
     void dealStacker(uint32_t seed) { stacker_.reset(seed, stacker_.calls()); }
@@ -1013,7 +924,7 @@ public:
     void fillLoadout();
     // The Bandwidth pool, clamped to [0, bandwidthMax()]; it otherwise moves by fights
     // and regeneration.
-    void setBandwidth(int n) { bandwidth_.set(n, bandwidthMax()); }
+    void setBandwidth(int n) { bandwidth_.set(n, rig().bandwidthMax()); }
     // `k`'s played run at difficulty `d`, unpaid and before it is due. onButton drives
     // the real board from here, and a finished run settles in settlePlayedRun.
     void startPlayedMaint(MaintKind k, ArcadeDifficulty d) {
@@ -1067,8 +978,8 @@ public:
     int gearPayPct() const {
         return walk_.zone() ? walk_.startBonusPct + walk_.arming.stepBonusPct : 0;
     }
-    // The arming a depth item reaches right now: the run's own while one is under way in
-    // `zone`, so a device used mid-run applies at once, else the pet's, for its next run.
+    // The run's own while one is under way in `zone`, so a device used mid-run applies at once,
+    // else the pet's for its next run.
     const DepthArming& depthArming(int zone) const {
         return inZone(zone) ? walk_.arming : player_.pet.armed.gear[zone].next;
     }
@@ -1076,9 +987,8 @@ public:
         return inZone(zone) ? walk_.arming : player_.pet.armed.gear[zone].next;
     }
     bool inZone(int zone) const { return walk_.zone() == kEndlessZones[zone]; }
-    // The depth a run of `zone` would START at right now (-1 = nothing armed). Anything COMPARING
-    // start gear reads this: the best-depth sentinel is negative, so a raw compare lets a shallower
-    // item overwrite it.
+    // What a run of `zone` would START at now (-1: nothing armed). COMPARE start gear through this:
+    // the best-depth sentinel is negative, so a raw compare lets a shallower item overwrite it.
     int armedStartDepth(int zone) const {
         const int depth = player_.pet.armed.gear[zone].startDepth;
         return depth == ZoneGear::kUseBest ? player_.pet.bestDepth[zone] : depth;
@@ -1102,9 +1012,8 @@ public:
     void openSealedCache(const ItemDef& d);
     // ...or every held copy at once, behind one tallied reveal.
     void openWholeStack(const ItemDef& cache) override;
-    // Why `d` cannot be used from `from` right now, or nullptr when it can (game_item_gates.cpp).
-    // Asked of the row's Use and effects, never of an id: a new arming mechanic adds its case to
-    // effectRefusal.
+    // Null when it can (game_item_gates.cpp). Asked of the row's Use and effects and never of an
+    // id.
     const char* itemGate(const ItemDef& d, ItemUseFrom from) const override;
     void useItem(const ItemDef& d, ItemUseFrom from) override;
     void openStoryChapter(const StoryChapterDef* chapter, const StoryChapterDef* next,
@@ -1183,10 +1092,8 @@ private:
     bool slotLocked(SubmenuId id) const;
 
     // --- List navigation (game_listnav.cpp) ---
-    // Every list on the device takes the same gestures: A steps forward (held, it repeats) and C
-    // steps BACK (held, it leaves). ListTarget is what they drive: how the cursor steps by `dir`,
-    // wrapping and skipping the unselectable, and what leaving means. A screen with an empty one
-    // keeps the plain contract, where C cancels at once.
+    // A steps forward (held, it repeats) and C steps BACK (held, it leaves). Without a target, C
+    // cancels at once.
     struct ListTarget {
         void (*step)(Game&, int dir) = nullptr;
         void (*leave)(Game&) = nullptr;
@@ -1208,8 +1115,7 @@ private:
     void listBackRelease();
 
     // --- Hold-B (game_holds.cpp) ---
-    // Routed the way the lists are: a screen's second action, true once its own dwell has passed
-    // and it landed, and the tap under a hold that never did.
+    // A screen's second action, and the tap under a hold that never landed.
     struct HoldTarget {
         bool (*hold)(Game&, uint32_t heldMs) = nullptr;
         void (*release)(Game&) = nullptr;
@@ -1335,6 +1241,7 @@ private:
     void applyBattleFatigue();                      // per-wild-fight frag tax
     // A fought WILD battle parks on its readout first, until a press or kPostEncounterMs.
     const FightResult& lastFightResult() const override { return fight_.result; }
+    int bandwidthMax() const override { return rig().bandwidthMax(); }
     void dismissPostEncounter() override;
     PostEncounterScreen postEncounter_;
     int exploitUsesPerBattle() const { return kExploitUsesPerBattle; }
@@ -1385,10 +1292,9 @@ private:
     void finishBossRound();
 
     // --- THE STORY (game_story.cpp) ---
-    // A chapter fires ONCE, on the walk's own milestone, and is re-read from EXPL's CHAPTERS list.
-    // Every beat goes through these. False when the beat is unauthored or already read, and the
-    // caller carries straight on; true when they took the screen, and `then` is what happens once
-    // the reader is done.
+    // A chapter fires ONCE, on the walk's own milestone. True when it took the screen, and `then`
+    // is what follows; false when the beat is unauthored or already read, and the caller carries
+    // on.
     bool fireStory(int sector, StoryBeat beat, StoryThen then, int thenArea = -1);
     bool fireStoryPair(int sector, StoryBeat first, StoryBeat second, StoryThen then);
     void turnStoryPage() override;
@@ -1401,10 +1307,9 @@ private:
     void leaveChapters() override;
 
     // --- THE SHIBOLEET (game_shiboleet.cpp) ---
-    // startShiboleet() is reached from the Wi-Fi event when nothing real was heard and a guardian
-    // is due. It grades the pet's fluency: an AFFRONT goes into the guardian's fight, a BOON back
-    // to the walk, and otherwise it asks a riddle. Silence is an answer to one, by C or by the hold
-    // running out.
+    // Reached from the Wi-Fi event when nothing real was heard. It grades the pet's fluency: an
+    // AFFRONT is a fight, a BOON goes back to the walk, and otherwise it asks a riddle, to which
+    // silence is an answer.
     void openShiboleetWelcome() override;
     void answerShiboleet(int row) override;
     void leaveShiboleetUnanswered() override { settleShiboleet(ShiboleetReply::Unanswered); }
@@ -1448,9 +1353,8 @@ private:
     void resolveSafeRestEvent(const ItemDef& d);
 
     // --- The ITEM OFFER and gear (game_offer.cpp) ---
-    // An item that only matters at one rare moment is put in front of the player AT that moment: an
-    // egg that starts incubating offers the Boot Accelerator. With nothing held that would help,
-    // the moment passes unasked.
+    // An item that only matters at one rare moment is offered AT that moment. With nothing held
+    // that would help, it passes unasked.
     std::vector<const ItemDef*> usableHeldItems() const;   // what ITEMS would let a pet use now
     std::vector<const ItemDef*> eggOfferItems() const override;
     void openItemOffer();
@@ -1556,14 +1460,6 @@ private:
     bool captureHoldsRadio() const override { return air_.capture().armed(); }
     // A null label when the player belongs to no crew.
     CrewExploit crewExploitOption() const;
-    // Floored at +1 while active: a small value at a low percentage would truncate to nothing and
-    // make the purchase look inert.
-    static int applyBonusPct(int value, int pct) {
-        if (pct <= 0 || value <= 0) return value;
-        int bonus = value * pct / 100;
-        if (bonus < 1) bonus = 1;
-        return value + bonus;
-    }
     void drawHackerSubmenu(Framebuffer& fb) const;  // L2 dispatch, one case per HackerSlotId
     // The one place a VAULT row resolves, for the tap and the bulk hold alike.
     void cashVaultRow(const ItemDef& d) override;

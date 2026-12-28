@@ -512,7 +512,7 @@ void test_tourney_screen_grayscale() {
     auto renderRun = [](bool eliminate, Framebuffer& fb) {
         Game g{StartMode::Hatched, "bruinforce"};
         g.addCombatXp(600000);
-        g.liveOperator().world.sectorCleared[0] = true;          // reach the Bayou → the arena opens
+        g.liveOperator().world.sectorCleared[0] = true;  // reach the Bayou → the arena opens
         enterSubmenuId(g, SubmenuId::Expl);
         explPickCategory(g, ExplCat::Arena);
         tapB(g);              // draw a bracket
@@ -631,11 +631,11 @@ void test_dock_receipt_is_what_landed() {
     g.liveOperator().rig.level[kRigRowScraping] = 3;
     g.livePet().usb.soakFactor = 2;
     for (const ModDef* m : g.content().allMods())
-        while (g.liveOperator().modPool.grant(m->id, g.modStorageCap())) {}
+        while (g.liveOperator().modPool.grant(m->id, g.rig().modStorageCap())) {}
     openBracket(g);
     const int xp = everEarned(g);
     g.crownTourneyChampion();
-    const int paid = g.applyCombatBitsBonus(kTourneyWinBits);
+    const int paid = g.rig().applyCombatBitsBonus(kTourneyWinBits);
     CHECK(paid > kTourneyWinBits && everEarned(g) - xp >= 2 * kTourneyWinXp);
     CHECK(says(g, fmt("+%d BITS", paid).c_str(), Pal::INK_DIM));
     CHECK(says(g, fmt("+%d XP", everEarned(g) - xp).c_str(), Pal::INK_DIM));

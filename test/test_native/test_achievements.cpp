@@ -326,7 +326,7 @@ void test_achievement_rack_zoology_counts_species_not_heads() {
     g.tick(t += kHeartbeatMs);
     g.liveOperator().bits = 100000000;
     for (int i = 0; i < 12; ++i) g.buyRigUpgrade(kRigRowRackSlot);   // room for a collection
-    CHECK(g.rackSlots() >= 16);
+    CHECK(g.rig().rackSlots() >= 16);
 
     for (int i = 0; i < 4; ++i) g.stockRack("cryptoshell");
     g.tick(t += kAchSweepIntervalMs);
@@ -391,7 +391,7 @@ void test_achievement_no_vacancy_fires_on_the_last_free_slot() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;
     g.tick(t += kHeartbeatMs);
-    CHECK(g.rackSlots() == kRackSlots);           // the default shelf, unupgraded
+    CHECK(g.rig().rackSlots() == kRackSlots);           // the default shelf, unupgraded
     for (int i = 0; i < kRackSlots - 2; ++i) g.stockRack("cryptoshell");
 
     // ARCH's NEW EGG row IS the Store, so this is the freeze a player actually performs.
@@ -399,7 +399,7 @@ void test_achievement_no_vacancy_fires_on_the_last_free_slot() {
     pickFirstEggLine(g);
     CHECK(!g.hasAchievement(ach::kNoVacancy));    // one slot still free
     enterArchNewEgg(g);
-    CHECK(g.rackCount() == g.rackSlots());
+    CHECK(g.rackCount() == g.rig().rackSlots());
     CHECK(g.hasAchievement(ach::kNoVacancy));
 }
 
@@ -669,7 +669,8 @@ void test_species_dive_records_feed_the_depth_rows() {
     g.liveOperator().shelves.recordDive(g.content().creature("pingcub"), 70);
     CHECK(g.operatorRecord().shelves.deepestDive("malbear") == 300);
     CHECK(g.operatorRecord().shelves.deepestDiveEver() == 300);
-    g.liveOperator().shelves.recordDive(g.content().creature("malbear"), 120);          // a shallower run never demotes it
+    // a shallower run never demotes it
+    g.liveOperator().shelves.recordDive(g.content().creature("malbear"), 120);
     CHECK(g.operatorRecord().shelves.deepestDive("malbear") == 300);
 
     uint32_t t = 0;

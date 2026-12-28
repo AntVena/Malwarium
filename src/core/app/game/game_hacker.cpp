@@ -22,7 +22,7 @@ HackerSlotId Game::enteredHackerId() const {
 
 bool Game::hackerSlotAccessible(int slot) const {
     const HackerCarouselSlot& s = hackerCarouselSlots()[slot];
-    if (s.id == HackerSlotId::Merge) return mergeHubUnlocked();
+    if (s.id == HackerSlotId::Merge) return rig().owned(kRigRowMergeHub);
 #ifdef MALWARIUM_DEMO
     // The radio, which a browser has not got (demo_config.h).
     if (s.id == HackerSlotId::Scan || s.id == HackerSlotId::Link ||

@@ -112,7 +112,7 @@ void test_a_find_is_taken_whole() {
     openCache(g, cache.id);
     const CacheReveal& r = *g.vaultScreen().reveal();
     CHECK(g.operatorRecord().bits == bits + r.bits);
-    CHECK(r.bits == g.applyCacheBitsBonus(cache.cache.bits) && r.bits > cache.cache.bits);
+    CHECK(r.bits == g.rig().applyCacheBitsBonus(cache.cache.bits) && r.bits > cache.cache.bits);
     CHECK(r.cache == &cache && r.itemCount == 1);
     CHECK(g.inventory().count(r.items[0]->id) > 0);
     CHECK(g.operatorRecord().shelves.itemCollected(r.items[0]->id));
@@ -168,13 +168,13 @@ void test_a_granted_mod_says_whether_it_fit() {
     g.grantMod(nullptr);
     g.grantMod("no_such_mod");
     CHECK(!g.saveSchedule().dirty());
-    while (g.operatorRecord().modPool.countOf(m.id) < g.modStorageCap()) g.grantMod(m.id);
+    while (g.operatorRecord().modPool.countOf(m.id) < g.rig().modStorageCap()) g.grantMod(m.id);
     CHECK(g.saveSchedule().dirty());
     CHECK(logged(g, "MOD " + std::string(m.displayName) + " L" +
                         std::to_string(modEquipLevel(m))));
     CHECK(!logged(g, std::string(m.displayName) + ": NO ROOM"));
     g.grantMod(m.id);
-    CHECK(g.operatorRecord().modPool.countOf(m.id) == g.modStorageCap());
+    CHECK(g.operatorRecord().modPool.countOf(m.id) == g.rig().modStorageCap());
     CHECK(logged(g, std::string(m.displayName) + ": NO ROOM"));
 }
 

@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "tunables.h"
+#include "core/app/operator.h"
 #include "core/content/registry.h"
 #include "core/model/combat.h"   // kSimDummyTiers
 #include "core/model/sim_dummy.h"
@@ -340,7 +341,7 @@ void LoadoutScreen::drawModPage(Framebuffer& fb, const LoadoutHost& host) const 
         dv.slot = modSlot_;
         dv.petLevel = pet.level;
         dv.petLine = petLine(pet);
-        dv.storageCap = host.modStorageCap();
+        dv.storageCap = host.rig().modStorageCap();
         dv.beat = host.screenBeat();
         drawModDetail(fb, host.content(), host.modHoldings(), *md, dv);
         return;

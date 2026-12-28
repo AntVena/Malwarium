@@ -33,7 +33,7 @@ void Game::startModShopEvent() {
 }
 
 void Game::buyShopItem(int i) {
-    const Shopper shopper{player_.op.bits, player_.bag, player_.op.modPool, modStorageCap()};
+    const Shopper shopper{player_.op.bits, player_.bag, player_.op.modPool, rig().modStorageCap()};
     if (!openShop_ || !openShop_->buy(i, shopper)) return;   // the sign says why
 
     char buf[28];

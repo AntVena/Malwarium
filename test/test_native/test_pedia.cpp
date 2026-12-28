@@ -516,9 +516,9 @@ void test_save_v27_roundtrip() {
         g.tick(kSaveAutosaveMs + kHeartbeatMs);   // autosave
     }
     Game g2(StartMode::Hatched, "paypup", &store);
-    CHECK(g2.operatorRecord().rig.level[kRigRowRackSlot] == 1);
-    CHECK(g2.operatorRecord().rig.level[kRigRowScraping] == 1);
-    CHECK(g2.operatorRecord().rig.level[kRigRowDataMining] == 1);
+    CHECK(g2.rig().level[kRigRowRackSlot] == 1);
+    CHECK(g2.rig().level[kRigRowScraping] == 1);
+    CHECK(g2.rig().level[kRigRowDataMining] == 1);
 }
 
 // v32: rigLevelsExt (Rig Shop rows beyond the legacy 11) round-trips.

@@ -3,7 +3,7 @@
 // item or a Rig Shop level tops it up. Session-level: neither a pet's nor saved, so a boot
 // starts it full.
 //
-// The cap and the refill interval are the rig's and the pet's (Game::bandwidthMax,
+// The cap and the refill interval are the rig's and the pet's (RigAccount::bandwidthMax,
 // Game::bandwidthRegenMinutes), so each call that can cross the cap is handed it.
 #pragma once
 

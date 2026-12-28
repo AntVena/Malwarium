@@ -113,7 +113,10 @@ void test_shelf_storefront_follows_the_wallet() {
     uint32_t now = 0;
     for (int i = 0; i < 20000 && g.nav() != Game::Nav::Shop; ++i) {
         if (g.nav() == Game::Nav::Idle && !g.exploreWalk().active) enterWalk(g);
-        else if (g.nav() == Game::Nav::Idle) { g.setBandwidth(g.bandwidthMax()); pingExplore(g); }
+        else if (g.nav() == Game::Nav::Idle) {
+            g.setBandwidth(g.rig().bandwidthMax());
+            pingExplore(g);
+        }
         else if (g.nav() == Game::Nav::Combat) g.tick(now += kHeartbeatMs);
         else if (i % 2) tapC(g);
         else tapB(g);
@@ -562,7 +565,7 @@ void test_shelf_services_board_says_what_b_does() {
     for (int i = 0; i < kRigUpgradeCount; ++i)
         if (kRigUpgrades[i].serviceInfo) g.liveOperator().rig.level[i] = kRigUpgrades[i].maxLevel;
     int owned[kRigUpgradeCount];
-    const int n = g.operatorRecord().rig.serviceRows(owned);
+    const int n = g.rig().serviceRows(owned);
     CHECK(n >= 2);
     enterHackerSlot(g, HackerSlotId::Shop);
     for (int i = 0; i <= kRigUpgradeCount && g.rigShopScreen().slot() != kRigSlotServices; ++i)
@@ -615,8 +618,8 @@ void test_shelf_rig_shop_steps_off_a_bought_out_row() {
     while (once < kRigUpgradeCount && kRigUpgrades[once].maxLevel != 1) ++once;
     for (int i = 0; i < kRigUpgradeCount && g.rigShopScreen().slot() != once; ++i) tapA(g);
     tapB(g);
-    CHECK(!g.operatorRecord().rig.offered(once));
-    CHECK(g.operatorRecord().rig.offered(g.rigShopScreen().slot()));
+    CHECK(!g.rig().offered(once));
+    CHECK(g.rig().offered(g.rigShopScreen().slot()));
     CHECK(cursorY(rendered(g), 2) >= 0);
 }
 

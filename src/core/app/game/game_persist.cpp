@@ -103,7 +103,7 @@ void Game::restoreOperator(const SaveData& d) {
     for (const SaveRecord& r : player_.op.arch.records) markCreatureRaised(r.id);
     // Bandwidth isn't persisted (it refills on reboot), so re-seed the live pool to the
     // restored cap and a loaded save boots with a full farm pool.
-    bandwidth_.set(bandwidthMax(), bandwidthMax());
+    bandwidth_.set(rig().bandwidthMax(), rig().bandwidthMax());
 }
 
 void Game::restoreTourneyRun(const SaveData& d) { tourney_ = TourneyRun::loaded(d.tourney); }

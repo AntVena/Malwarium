@@ -113,7 +113,7 @@ void test_every_arch_page_opens_on_its_safe_action() {
 // offers a confirm. With no active pet nothing needs setting aside, and the egg is laid.
 void test_a_full_rack_opens_no_confirm_it_cannot_keep() {
     Game g{StartMode::Hatched, "paypup"};
-    while (g.rackCount() < g.rackSlots()) g.stockRack("cryptoshell");
+    while (g.rackCount() < g.rig().rackSlots()) g.stockRack("cryptoshell");
     Framebuffer before(kActiveW, kActiveH), after(kActiveW, kActiveH);
     const auto refuses = [&] {
         g.render(before);
@@ -131,10 +131,10 @@ void test_a_full_rack_opens_no_confirm_it_cannot_keep() {
 
     Game parked{StartMode::Hatched, "paypup"};
     parked.unlockAchievement(ach::kDeepWebDepth8);   // a choice of line, so C can back out
-    while (parked.rackCount() < parked.rackSlots() - 1) parked.stockRack("cryptoshell");
+    while (parked.rackCount() < parked.rig().rackSlots() - 1) parked.stockRack("cryptoshell");
     enterArchNewEgg(parked);
     tapC(parked);
-    CHECK(!parked.pet() && parked.rackCount() == parked.rackSlots());
+    CHECK(!parked.pet() && parked.rackCount() == parked.rig().rackSlots());
     tapB(parked);
     archConfirmAction(parked);
     CHECK(parked.inLineSelect());

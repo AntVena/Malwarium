@@ -39,9 +39,9 @@ void pickBell(Game& g, int times) {
 void gearService(Game& g, ServiceMode mode) {
     g.liveOperator().bits = kRigAutoDiveGearCost;
     g.buyRigUpgrade(kRigRowAutoDiveGear);
-    for (int i = 0; i < 3 && g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) != mode; ++i)
+    for (int i = 0; i < 3 && g.rig().serviceMode(kRigRowAutoDiveGear) != mode; ++i)
         g.toggleRigService(kRigRowAutoDiveGear);
-    CHECK(g.operatorRecord().rig.serviceMode(kRigRowAutoDiveGear) == mode);
+    CHECK(g.rig().serviceMode(kRigRowAutoDiveGear) == mode);
 }
 
 }  // namespace
@@ -128,10 +128,10 @@ void test_what_an_item_did_is_told() {
 
 void test_a_pudding_never_overfills_the_pool() {
     Game g{StartMode::Hatched};
-    g.setBandwidth(g.bandwidthMax());
+    g.setBandwidth(g.rig().bandwidthMax());
     give(g, {"tiramisudo"});
     useItem(g, "tiramisudo");
-    CHECK(g.bandwidth() == g.bandwidthMax());
+    CHECK(g.bandwidth() == g.rig().bandwidthMax());
 }
 
 // A crisis is no time for an item that leaves the pet locked out.

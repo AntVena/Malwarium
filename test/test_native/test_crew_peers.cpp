@@ -1261,7 +1261,7 @@ void test_operator_screens_print_the_record() {
     CHECK(says(g, "17/29", Pal::INK) && says(g, "8642", Pal::INK) && says(g, "HOME_AP", Pal::INK));
     CHECK(says(g, fmt("3/%d", kPendingNetworkQueueCap).c_str(), Pal::INK));
     CHECK(says(g, kCrews[0].displayName, Pal::INK) && says(g, g.equippedTitleName(), Pal::ACCENT));
-    CHECK(says(g, fmt("%d/%d", g.bandwidth(), g.bandwidthMax()).c_str(), Pal::INK));
+    CHECK(says(g, fmt("%d/%d", g.bandwidth(), g.rig().bandwidthMax()).c_str(), Pal::INK));
 
     // The whole Cant lights up.
     const std::string whole = fmt("%d/%d", kCantSigils, kCantSigils);

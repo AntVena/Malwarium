@@ -13,7 +13,7 @@ CacheReveal Game::payCache(const ItemDef& d) {
     const CacheDef& c = d.cache;
     CacheReveal r;
     r.cache = &d;                          // in the static registry: a stable pointer
-    r.bits = applyCacheBitsBonus(c.bits);   // Enhanced DataMining
+    r.bits = rig().applyCacheBitsBonus(c.bits);   // Enhanced DataMining
     player_.op.bits += r.bits;
     for (int i = 0; i < c.draws; ++i) {
         if (!chance(c.drawChancePct)) continue;

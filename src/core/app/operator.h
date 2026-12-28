@@ -12,6 +12,7 @@
 // (game_rig_shop.h) is an app-layer header.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
@@ -58,6 +59,13 @@ enum class Tip : uint8_t {
 };
 inline constexpr int kTipWireCap = 32;   // bits in the persisted set
 
+// Floored at +1 while there is a bonus: a small value at a low percentage would otherwise
+// truncate to nothing and make the purchase look inert.
+inline int applyBonusPct(int value, int pct) {
+    if (pct <= 0 || value <= 0) return value;
+    return value + std::max(1, value * pct / 100);
+}
+
 // Everything bought on the Rig Shop, and the switches over its SERVICES. A row's level
 // is its purchase count, or 0/1 for a one-time unlock; rows are indexed by RigRow.
 struct RigAccount {
@@ -75,6 +83,33 @@ struct RigAccount {
     bool grantRecipe(int recipeIndex);         // true when it was not already known
 
     bool owned(int row) const { return level[row] > 0; }
+
+    // What the counted rows come to.
+    int bandwidthMax() const {
+        return kBandwidthMax + level[kRigRowBandwidth] * kBandwidthUpgradeStep;
+    }
+    int modStorageCap() const { return modCopyCap(level[kRigRowModStorage]); }   // of ONE mod
+    int rackSlots() const { return kRackSlots + level[kRigRowRackSlot]; }
+    int combatBitsBonusPct() const {
+        return level[kRigRowScraping] * kScrapingClusterPctPerLevel;
+    }
+    int cacheBitsBonusPct() const { return level[kRigRowDataMining] * kDataMiningPctPerLevel; }
+    int applyCombatBitsBonus(int bits) const { return applyBonusPct(bits, combatBitsBonusPct()); }
+    int applyCacheBitsBonus(int bits) const { return applyBonusPct(bits, cacheBitsBonusPct()); }
+    // The Hunger that Passive XP Farming still counts above.
+    int hungerXpThreshold() const {
+        return kHungerXpBaseThreshold - level[kRigRowHungerXpWindow] * kHungerXpWindowStepPct;
+    }
+    // A pet at this Hunger or above fights for more XP.
+    int combatXpWindowThreshold() const {
+        return kCombatXpBaseThreshold - level[kRigRowCombatXpWindow] * kCombatXpWindowStepPct;
+    }
+    int combatXpBonusPct(int hunger) const {
+        return hunger < combatXpWindowThreshold()
+                   ? 0
+                   : level[kRigRowCombatXpPct] * kCombatXpPctPerLevel;
+    }
+
     // Anything left to buy on `row`. The SHOP's A-cycle, its render loop and
     // Game::buyRigUpgrade all defer to it, so the list can't show a row the cursor skips.
     bool offered(int row) const {

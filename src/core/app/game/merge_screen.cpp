@@ -44,7 +44,7 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
         const bool sel = row_ == i;
         if (sel) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
 
-        const bool owned = host.operatorRecord().rig.recipeOwned(i);
+        const bool owned = host.rig().recipeOwned(i);
 
         // LOCKED is not having won the recipe, which is not the same as lacking ingredients.
         drawLabelValue(fb, kMargin, rowY,

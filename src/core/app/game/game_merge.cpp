@@ -38,7 +38,7 @@ void Game::grantRecipe(int recipeIndex) {
 bool Game::recipeGrantable(int recipeIndex) const {
     if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
     if (recipeOwned(recipeIndex)) return false;
-    if (!mergeHubUnlocked()) return false;
+    if (!rig().owned(kRigRowMergeHub)) return false;
     for (const char* need : kMergeRecipes[recipeIndex].requiresItems)
         if (need && !player_.op.shelves.itemCollected(need)) return false;
     return true;

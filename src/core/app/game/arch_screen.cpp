@@ -40,7 +40,7 @@ ArchRow focusedRow(const ArchHost& host, ArchGroup group, int row) {
 }  // namespace
 
 bool ArchHost::rackFull() const {
-    return static_cast<int>(operatorRecord().arch.rack.size()) >= rackSlots();
+    return static_cast<int>(operatorRecord().arch.rack.size()) >= rig().rackSlots();
 }
 
 int ArchScreen::pickRowCount(const ArchHost& host) const {
@@ -236,7 +236,7 @@ void ArchScreen::draw(Framebuffer& fb, const ArchHost& host) const {
     const int used = static_cast<int>(op.arch.rack.size());
     const auto tiles = pickerRows(host);
     if (view_ == ArchView::Picker) {
-        drawArchPicker(fb, tiles, pickRow_, used, host.rackSlots());
+        drawArchPicker(fb, tiles, pickRow_, used, host.rig().rackSlots());
         return;
     }
     // The group's own name is the list's title, which is the whole reason the picker
@@ -246,7 +246,7 @@ void ArchScreen::draw(Framebuffer& fb, const ArchHost& host) const {
         if (t.group == group_) { v.title = t.label; break; }
     v.cursor = row_;
     v.used = used;
-    v.maxSlots = host.rackSlots();
+    v.maxSlots = host.rig().rackSlots();
     v.beat = host.screenBeat();
     if (group_.kind == ArchGroup::Kind::Sell) v.status = ArchStatusColumn::Level;
     drawArchList(fb, groupRows(host, group_), v);

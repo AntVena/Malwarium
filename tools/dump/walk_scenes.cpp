@@ -286,14 +286,14 @@ void rankScene(Session& session) {
 
 void shopScene(Session& session) { walkToStorefront(session, Game::Nav::Shop); }
 
-// "full" fills the mod pool to modStorageCap(), which is the state the HAVE n/cap column and
+// "full" fills the mod pool to its storage cap, which is the state the HAVE n/cap column and
 // the STORAGE FULL buy reason exist for.
 void modShopScene(Session& session) {
     Game& game = session.game;
     walkToStorefront(session, Game::Nav::ModShop);
     if (!session.on("full")) return;
     for (int i = 0; i < game.shop()->listingCount(); ++i)
-        for (int k = 0; k < game.modStorageCap(); ++k)
+        for (int k = 0; k < game.rig().modStorageCap(); ++k)
             game.grantMod(game.shop()->listing(i)->id);
 }
 

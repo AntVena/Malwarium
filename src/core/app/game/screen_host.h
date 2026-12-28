@@ -15,6 +15,7 @@ class DeviceStatus;
 class Inventory;
 struct Operator;
 struct Pet;
+struct RigAccount;
 struct Settings;
 struct SpriteData;
 
@@ -22,6 +23,7 @@ class ScreenHost {
 public:
     virtual const ContentRegistry& content() const = 0;
     virtual const Operator& operatorRecord() const = 0;
+    const RigAccount& rig() const;   // the operator's Rig Shop account
     virtual const Pet& petRecord() const = 0;
     virtual const Settings& settingsRecord() const = 0;
     virtual const Inventory& inventory() const = 0;

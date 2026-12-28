@@ -278,7 +278,7 @@ void Game::drawExploreStatus(Framebuffer& fb) const {
     // in a shield the operator is not spending by hand.
     int badgeCount = walk_.streak, badgeMax = kExploreStreakToBoss;
     if (mode == ExploreBadgeMode::Farming) {
-        badgeCount = bandwidth_.level(); badgeMax = bandwidthMax();
+        badgeCount = bandwidth_.level(); badgeMax = rig().bandwidthMax();
     }
     drawExploreBadge(fb, label, badgeCount, badgeMax, mode);
     // Bandwidth is the per-fight fragmentation shield, so it drains on every
@@ -288,7 +288,7 @@ void Game::drawExploreStatus(Framebuffer& fb) const {
     // counts; anything else that wants this corner starts below the whole block.
     const bool dry = bandwidth_.level() <= 0;
     char bw[20];
-    std::snprintf(bw, sizeof bw, "BW %d/%d%s", bandwidth_.level(), bandwidthMax(),
+    std::snprintf(bw, sizeof bw, "BW %d/%d%s", bandwidth_.level(), rig().bandwidthMax(),
                   dry ? " LOW" : "");
     drawText(fb, kExploreStatusX, kBandwidthLineY, bw, palColor(dry ? Pal::WARN : Pal::CALM));
     // Wrapped, not clipped: a flavor line names the item it found, and the

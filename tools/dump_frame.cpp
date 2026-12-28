@@ -25,7 +25,7 @@
 //             deepest the combat picker's ITEMS band gets)
 //        shop | modshop [full] (an area's two storefronts. The ITEM shop and the MOD
 //             shop, one screen either way. "full" tops the mod pool up to
-//             modStorageCap() first, which is the state the row's HAVE n/cap column and
+//             the storage cap first, which is the state the row's HAVE n/cap column and
 //             the STORAGE FULL buy reason exist for)
 //        story [area:<n>] [beat:<n>] [scroll:<n>] | story archive (a STORY chapter in the
 //             reader, and the CHAPTERS list it lands in afterwards. "beat" is StoryBeat

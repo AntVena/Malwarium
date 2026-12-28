@@ -94,8 +94,8 @@ bool Game::tickModelClocks() {
         const uint32_t elapsed = nowMs_ - lastModelMs_;
         if (player_.pet.hatched())
             tickHungerAndAwardXp(elapsed);
-        bandwidth_.refill(elapsed, bandwidthRegenMinutes() * 60u * 1000u, bandwidthMax(),
-                          linkAggregatorUnlocked(), kLinkAggregatorPct);
+        bandwidth_.refill(elapsed, bandwidthRegenMinutes() * 60u * 1000u, rig().bandwidthMax(),
+                          rig().owned(kRigRowLinkAggregator), kLinkAggregatorPct);
         // Held on every screen that is part of the hatch (Incubation::Holds).
         if (player_.pet.inEggPhase() && screenRow(nav_).incubation == Incubation::Runs) {
             accelerateEggHatch(elapsed);
@@ -175,10 +175,10 @@ void Game::tickHungerAndAwardXp(uint32_t elapsedMs) {
     player_.pet.model.tick(elapsedMs);
     // Going hungry at all ends a run of stacking food (ItemEffect::Kind::HungerStacking).
     if (player_.pet.model.hunger() < hungerBefore) player_.pet.armed.stackingFoodRun = 0;
-    const int rate = player_.op.rig.level[kRigRowHungerXpRate];
+    const int rate = rig().level[kRigRowHungerXpRate];
     if (rate <= 0) return;
     const int pointsAboveThreshold =
-        hungerBefore - std::max(player_.pet.model.hunger(), hungerXpThreshold());
+        hungerBefore - std::max(player_.pet.model.hunger(), rig().hungerXpThreshold());
     if (pointsAboveThreshold > 0) addCombatXp(pointsAboveThreshold * rate);
 }
 

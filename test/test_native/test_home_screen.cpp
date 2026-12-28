@@ -80,7 +80,7 @@ void test_home_walk_readout_is_never_drawn_over() {
                 CHECK(finds(fb, "WINS 0/10", dim()));
                 CHECK(finds(fb, found, dim()) && finds(fb, "IN VAULT (A+C)", dim()));
                 char bw[20];
-                std::snprintf(bw, sizeof(bw), "BW %d/%d", g.bandwidth(), g.bandwidthMax());
+                std::snprintf(bw, sizeof(bw), "BW %d/%d", g.bandwidth(), g.rig().bandwidthMax());
                 CHECK(finds(fb, bw, palColor(Pal::CALM)));
                 char badge[16];
                 CHECK(g.captureBadge(badge, sizeof(badge)) == hot);
@@ -102,7 +102,7 @@ void test_home_walk_readout_is_never_drawn_over() {
     enterWalk(g);
     g.setBandwidth(0);
     char dry[20];
-    std::snprintf(dry, sizeof(dry), "BW 0/%d LOW", g.bandwidthMax());
+    std::snprintf(dry, sizeof(dry), "BW 0/%d LOW", g.rig().bandwidthMax());
     CHECK(finds(rendered(g), dry, palColor(Pal::WARN)));
 }
 

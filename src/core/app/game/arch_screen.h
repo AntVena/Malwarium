@@ -29,7 +29,6 @@ enum class ArchView : uint8_t { Picker, List };
 // What ARCH needs from the game. Game implements it; a test can too.
 class ArchHost : public virtual ScreenHost {
 public:
-    virtual int rackSlots() const = 0;
     bool rackFull() const;
     virtual const TourneyRun* tourneyRun() const = 0;   // the bracket in play, or null
     // The SELL counter's rules: nullptr when `offer` can be taken for `sold`, else the

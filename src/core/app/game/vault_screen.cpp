@@ -71,13 +71,14 @@ void VaultScreen::onButton(VaultHost& host, const ButtonEvent& ev) {
         // The hold opens a whole stack of caches, so it is armed only on cache rows. On
         // a Decryptogram it would swallow the tap that starts a board. A ticket row
         // therefore always resolves on the press.
-        if (host.bulkOpenUnlocked() && d->use == ItemDef::Use::OpenContainer) host.armHoldB();
+        if (host.rig().owned(kRigRowBulkOpen) && d->use == ItemDef::Use::OpenContainer)
+            host.armHoldB();
         else host.cashVaultRow(*d);                           // a reward draw, or a board
     }
 }
 
 bool VaultScreen::holdB(VaultHost& host, uint32_t heldMs) {
-    if (!host.bulkOpenUnlocked() || heldMs < kBulkOpenHoldMs) return false;
+    if (!host.rig().owned(kRigRowBulkOpen) || heldMs < kBulkOpenHoldMs) return false;
     // Caches only: the row can move under a held B, and a Decryptogram cannot be
     // bulk-opened.
     if (const ItemDef* d = focused(host); d && d->use == ItemDef::Use::OpenContainer)
@@ -86,7 +87,7 @@ bool VaultScreen::holdB(VaultHost& host, uint32_t heldMs) {
 }
 
 void VaultScreen::releaseB(VaultHost& host) {
-    if (!host.bulkOpenUnlocked()) return;
+    if (!host.rig().owned(kRigRowBulkOpen)) return;
     if (const ItemDef* d = focused(host)) host.cashVaultRow(*d);
 }
 
@@ -125,7 +126,7 @@ void VaultScreen::draw(Framebuffer& fb, const VaultHost& host) const {
     // The bulk-open hint (exception rule, VISUAL_LANGUAGE §4.2), only once owned, so
     // an unowned player is never shown a gesture they don't have. Never on a ticket
     // row, which has no bulk gesture to advertise.
-    const bool bulk = host.bulkOpenUnlocked() && !ticket;
+    const bool bulk = host.rig().owned(kRigRowBulkOpen) && !ticket;
     drawHackerHint(fb, bulk ? "HOLD - OPEN ALL" : "A NEXT  C BACK",
                    ticket ? "B PLAY" : "B DECRYPT");
 }

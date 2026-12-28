@@ -28,7 +28,6 @@ public:
     virtual const char* equippedTitleName() const = 0;
     virtual const NetworkSightings& networkSightings() const = 0;   // the QUEUED readout
     virtual int bandwidth() const = 0;
-    virtual int bandwidthMax() const = 0;
     virtual bool hackerSlotAccessible(int slot) const = 0;  // the same answer B is given
 
 protected:

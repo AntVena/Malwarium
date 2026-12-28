@@ -36,8 +36,6 @@ enum class ItemUseFrom : uint8_t { Bag, Lockout };
 // What ITEMS needs from the game. Game implements it; a test can too.
 class ItemsHost : public virtual ScreenHost {
 public:
-    virtual bool itemTabsUnlocked() const = 0;
-    virtual bool itemPickerUnlocked() const = 0;
     virtual PetLifetimeGates petLifetimeGates() const = 0;
     // Why `d` cannot be used from `from` right now, in the words the page shows, or
     // nullptr when it can.

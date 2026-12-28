@@ -93,7 +93,7 @@ void Game::applyEffect(const ItemEffect& e) {
         case ItemEffect::Kind::Bandwidth:
             // Capped at the ceiling the rig has bought: overfilling would give shielded
             // fights the operator has not paid for.
-            bandwidth_.add(e.magnitude, bandwidthMax());
+            bandwidth_.add(e.magnitude, rig().bandwidthMax());
             break;
         case ItemEffect::Kind::ArmDepthMultiplier:
         case ItemEffect::Kind::SetStartDepth:

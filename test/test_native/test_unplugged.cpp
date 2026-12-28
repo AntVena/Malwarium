@@ -107,9 +107,9 @@ void test_a_restart_fills_the_bandwidth_the_rig_holds() {
     MemSaveStore store;
     Game g(StartMode::Hatched, "paypup", &store);
     g.liveOperator().rig.level[kRigRowBandwidth] = 3;
-    CHECK(g.bandwidthMax() > kBandwidthMax && g.saveNow());
+    CHECK(g.rig().bandwidthMax() > kBandwidthMax && g.saveNow());
     const Game after(StartMode::FreshHatch, "paypup", &store);
-    CHECK(after.bandwidth() == g.bandwidthMax());
+    CHECK(after.bandwidth() == g.rig().bandwidthMax());
 }
 
 // The same boards on a cabinet pay the till and never the egg at home.

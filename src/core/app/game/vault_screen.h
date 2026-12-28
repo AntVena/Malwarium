@@ -61,7 +61,6 @@ private:
 class VaultHost : public virtual ScreenHost {
 public:
     // Bulk Open (a Rig Shop row): a held B opens the focused cache's whole stack.
-    virtual bool bulkOpenUnlocked() const = 0;
 
     // A cache opens for a reward draw, a Decryptogram rolls a quote and starts a board.
     virtual void cashVaultRow(const ItemDef& d) = 0;

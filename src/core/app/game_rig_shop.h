@@ -121,7 +121,7 @@ inline constexpr RigUpgradeDef kRigRackSlot{
     {{"SLOTS", RigValueCurve::Ramp, kRackSlots, 1}}};
 
 // --- Scraping Cluster Expansion ----------------------------------------------
-// Bits from COMBAT (Game::applyCombatBitsBonus).
+// Bits from COMBAT (RigAccount::applyCombatBitsBonus).
 inline constexpr int kScrapingClusterStart = 128;
 inline constexpr int kScrapingClusterMax = 128;
 inline constexpr int kScrapingClusterPctPerLevel = 1;
@@ -133,7 +133,7 @@ inline constexpr RigUpgradeDef kRigScraping{
       "+%d%%", "+0%"}}};
 
 // --- Enhanced DataMining -----------------------------------------------------
-// Bits from CACHES (Game::applyCacheBitsBonus).
+// Bits from CACHES (RigAccount::applyCacheBitsBonus).
 inline constexpr int kDataMiningStart = 128;
 inline constexpr int kDataMiningMax = 256;
 inline constexpr int kDataMiningPctPerLevel = 4;
