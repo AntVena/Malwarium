@@ -88,11 +88,11 @@ void test_stat_paging_loadout_xp() {
     CHECK(fbEqual(p0, wrap));                          // cycle wraps to VITALS
 }
 
-// buildLoadoutRows(): the STAT LOADOUT page's row model. Every UNLOCKED slot yields exactly one row carrying BOTH the name
-// AND the effect text: the equipped move, or (when the slot is EMPTY) the innate
-// Quick Jab fallback tagged isDefault. There is NO standalone default row (Quick Jab is
-// not a dedicated fixture; it surfaces only inside an empty slot). An empty MODS loadout
-// still gets its section (a "- NONE -" row); an egg collapses to one "- no loadout -" line.
+// buildLoadoutRows(): the STAT LOADOUT page's row model. Every UNLOCKED slot yields exactly one
+// row carrying BOTH the name AND the effect text: the equipped move, or (when the slot is EMPTY)
+// the innate Quick Jab fallback tagged isDefault. There is NO standalone default row (Quick Jab is
+// not a dedicated fixture; it surfaces only inside an empty slot). An empty MODS loadout still
+// gets its section (a "- NONE -" row); an egg collapses to one "- no loadout -" line.
 void test_loadout_rows_model() {
     ContentRegistry r = ContentRegistry::embedded();
     MoveLoadout ml = MoveLoadout::starting();   // owns 3, equips packet_storm (slot 0 only)
@@ -718,6 +718,53 @@ void test_buffs_page_lists_the_permanent_upgrades() {
     const ItemDef* xp = dishFor(ItemEffect::Kind::XpRateBonusPct);
     CHECK(xp && std::strcmp(entries(all)[1 + kLevelStatCount]->label,
                             xp->displayName) == 0);
+}
+
+// Everything a pet can have armed is on the page, once each, named by the item that arms it. The
+// two that run out say how long is left, and each zone's gear is read off that zone alone.
+void test_buffs_page_lists_everything_armed() {
+    const ContentRegistry r = ContentRegistry::embedded();
+    using Kind = ItemEffect::Kind;
+    const auto rowOf = [](const std::vector<ProseRow>& rows, const char* label) {
+        const ProseRow* found = nullptr;
+        for (const ProseRow& row : rows)
+            if (std::strcmp(row.label, label) == 0) {
+                CHECK(!found);
+                found = &row;
+            }
+        return found;
+    };
+    Pet pet;
+    pet.armed.trojanDivert = true;
+    BuffReadings now;
+    now.backupRemainMs = 90 * 1000;
+    now.patchRemainMs = 61 * 60 * 1000;
+    const std::vector<ProseRow> timed = buildBuffRows(r, pet, now);
+    CHECK(timed.size() == 4 && isHeading(timed[0].kind) && !rowOf(timed, "PERMANENT"));
+    const ProseRow* backup = rowOf(timed, r.item("backup_drive")->displayName);
+    const ProseRow* patch = rowOf(timed, "FRESH PATCH");
+    const ProseRow* usb = rowOf(timed, r.item("ambig_usb")->displayName);
+    CHECK(backup && std::strcmp(backup->suffix, "1:30 LEFT") == 0);
+    CHECK(patch && std::strcmp(patch->suffix, "61:00 LEFT") == 0);
+    CHECK(usb && !usb->suffix[0] && usb->body.buf[0]);
+
+    for (const ItemDef* d : r.allItems())
+        for (const ItemEffect& e : d->effects) {
+            if (e.kind != Kind::ArmDepthMultiplier && e.kind != Kind::SetStartDepth) continue;
+            Pet dressed;
+            BuffReadings worn;
+            if (e.kind == Kind::SetStartDepth) dressed.armed.gear[e.zone].startDepth = e.magnitude;
+            else worn.arming[e.zone].depthMultiplier = e.magnitude;
+            const std::vector<ProseRow> rows = buildBuffRows(r, dressed, worn);
+            CHECK(rows.size() == 2);
+            // Two items may arm the same thing, so what has to match is the effect.
+            bool same = false;
+            for (const ItemDef* named : r.allItems())
+                if (std::strcmp(named->displayName, rows[1].label) == 0)
+                    for (const ItemEffect& n : named->effects)
+                        same |= n.kind == e.kind && n.zone == e.zone && n.magnitude == e.magnitude;
+            CHECK(same);
+        }
 }
 
 // STAT's landing page and its SPECIES page each open with a header that packs a

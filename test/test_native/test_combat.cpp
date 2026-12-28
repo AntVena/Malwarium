@@ -2451,6 +2451,7 @@ void test_mod_botnet_swarm_and_airgap_ward() {
     // stays additive: defense is a RATING the Defence curve reads, not a multiplier.
     const int swarm = r.mod("botnet_swarm")->magnitude;
     CHECK(sw.powerMultPct == base.powerMultPct * (100 + swarm * 2) / 100);  // 2 Attack moves
+    CHECK(sw.defense == base.defense);
 
     ModSlots withWard; withWard.setEquipped(0, "airgap_ward");
     Combatant wd = makePlayerCombatant(r, *pet, ml, withWard);

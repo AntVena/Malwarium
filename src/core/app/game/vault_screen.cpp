@@ -154,11 +154,9 @@ void VaultScreen::stepBulkReveal(int dir) {
 void VaultScreen::drawReveal(Framebuffer& fb, const VaultHost& host) const {
     if (!reveal_ || !reveal_->cache) return;
     const CacheReveal& r = *reveal_;
-    YieldItem items[2];
-    for (int i = 0; i < r.itemCount && i < 2; ++i) {
-        items[i].def = r.items[i];
-        items[i].icon = items[i].def ? itemIcon(host.content(), items[i].def->id) : nullptr;
-    }
+    YieldItem items[kMaxCacheDraws];
+    for (int i = 0; i < r.itemCount; ++i)
+        items[i] = {r.items[i], itemIcon(host.content(), r.items[i]->id)};
     drawCacheYield(fb, *r.cache, r.bits, items, r.itemCount);
 }
 

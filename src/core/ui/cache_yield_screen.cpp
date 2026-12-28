@@ -16,15 +16,12 @@ namespace mal {
 
 void drawCacheYield(Framebuffer& fb, const ItemDef& cache, int bits, const YieldItem* items,
                     int count) {
-    // Header: the decoded container + its rarity word (colour is emphasis only).
     drawHeaderBand(fb, "CACHE DECODED", rarityName(cache.rarity),
                    rarityColor(cache.rarity));
 
-    // Which container it was.
     drawText(fb, kMargin, 30, cache.displayName, palColor(Pal::INK_DIM));
 
-    // "YIELD:" then the Bits line + one row per item (icon + name). Bits always
-    // appear (every open pays Bits); items are 0–2.
+    // Every open pays Bits, so their line is always there.
     drawText(fb, kMargin, 52, "YIELD", palColor(Pal::INK_DIM));
     int y = 70;
     char bitsStr[20];
@@ -32,31 +29,43 @@ void drawCacheYield(Framebuffer& fb, const ItemDef& cache, int bits, const Yield
     drawText(fb, kMargin + 4, y, bitsStr, palColor(Pal::ACCENT));
     y += 22;
 
-    if (count <= 0) {
-        drawText(fb, kMargin + 4, y, "- NO ITEMS -", palColor(Pal::INK_DIM));
-    } else {
-        for (int i = 0; i < count; ++i) {
-            const ItemDef* def = items[i].def;
-            const SpriteData* icon = items[i].icon;
-            if (icon) drawSprite(fb, *icon, 0, kMargin + 4, y - 6);
-            const int nx = icon ? kMargin + 4 + kRowIcon + 6 : kMargin + 4;
-            // The rarity word owns the right end and the name yields to it. Nothing on
-            // this page is focused (it is a reveal, not a list), so no row scrolls;
-            // a name too long for the room is clipped rather than drawn through the
-            // word that says what came out.
-            drawLabelValue(fb, nx, y, {def ? def->displayName : "?", palColor(Pal::INK)},
-                           {def ? rarityName(def->rarity) : nullptr,
-                            def ? rarityColor(def->rarity) : palColor(Pal::INK_DIM)},
-                           /*beat=*/0, Overflow::Clip);
-            y += 24;
-        }
+    if (count <= 0) drawText(fb, kMargin + 4, y, "- NO ITEMS -", palColor(Pal::INK_DIM));
+    for (int i = 0; i < count; ++i, y += 24) {
+        const ItemDef& def = *items[i].def;
+        const SpriteData* icon = items[i].icon;
+        if (icon) drawSprite(fb, *icon, 0, kMargin + 4, y - 6);
+        const int nx = icon ? kMargin + 4 + kRowIcon + 6 : kMargin + 4;
+        // A reveal has no focused row, so a name too long for its room is clipped, not scrolled.
+        drawLabelValue(fb, nx, y, {def.displayName, palColor(Pal::INK)},
+                       {rarityName(def.rarity), rarityColor(def.rarity)}, /*beat=*/0,
+                       Overflow::Clip);
     }
 
-    drawHackerHint(fb, nullptr, "B CONTINUE");   // a VAULT reveal: the Hacker face's line
+    drawHackerHint(fb, nullptr, "B CONTINUE");
 }
 
+namespace {
+
+constexpr int kBulkVisibleRows = 6;
+constexpr int kBulkTop = 50;
+constexpr int kBulkRowH = 22;
+
+// The bar, with the icon and the line of text each centred down it.
+void drawTallyRow(Framebuffer& fb, const BulkYieldRow& r, int slot, RowFocus focus, int beat) {
+    const int barY = kBulkTop - 2 + slot * kBulkRowH;
+    const int barH = kBulkRowH - 2;
+    const int y = barY + (barH - kFontH) / 2;
+    if (focus == RowFocus::Focused) drawFocusPlate(fb, barY, barH, y);
+    if (r.icon) drawSprite(fb, *r.icon, 0, 20, barY + (barH - kRowIcon) / 2);
+    char count[8];
+    std::snprintf(count, sizeof(count), "x%d", r.count);
+    drawLabelValue(fb, 46, y, {r.def->displayName, palColor(Pal::INK)},
+                   {count, palColor(Pal::INK)}, beat, scrollWhen(focus));
+}
+
+}  // namespace
+
 void drawBulkYield(Framebuffer& fb, const ItemDef& cache, const BulkYieldView& v) {
-    // Header: how many of the rarity group were opened + the rarity word.
     char hdr[36];
     std::snprintf(hdr, sizeof(hdr), "OPENED %d %s", v.cachesOpened,
                   rarityName(cache.rarity));
@@ -66,37 +75,12 @@ void drawBulkYield(Framebuffer& fb, const ItemDef& cache, const BulkYieldView& v
     std::snprintf(bitsStr, sizeof(bitsStr), "+%d BITS", v.bits);
     drawText(fb, kMargin, 30, bitsStr, palColor(Pal::ACCENT));
 
-    // Windowed tally list (mirrors drawItemsList/drawMovePicker): capped
-    // + scrolled so an arbitrarily long tally never overruns the screen.
-    constexpr int kBulkVisibleRows = 6;
-    const int rowTop = 50, rowH = 22;
-    if (v.count <= 0) {
-        drawText(fb, kMargin, rowTop, "- NO ITEMS -", palColor(Pal::INK_DIM));
-    } else {
-        const int cur = (v.cursor >= 0 && v.cursor < v.count) ? v.cursor : 0;
-        const int scrollTop = listScrollTop(cur, v.count, kBulkVisibleRows);
-        for (int slot = 0; slot < kBulkVisibleRows && scrollTop + slot < v.count; ++slot) {
-            const int i = scrollTop + slot;
-            // The bar, with the icon and the line of text each centred down it.
-            const int barY = rowTop - 2 + slot * rowH;
-            const int barH = rowH - 2;
-            const int y = barY + (barH - kFontH) / 2;
-            const BulkYieldRow& r = v.rows[i];
-            if (i == cur) drawFocusPlate(fb, barY, barH, y);
-            if (r.icon) drawSprite(fb, *r.icon, 0, 20, barY + (barH - kRowIcon) / 2);
-            // The count is what this tally exists to report, so it owns the right end
-            // and the name measures against it (drawLabelValue) rather than running
-            // under it: the same rule the ITEMS list rows follow.
-            char cnt[8];
-            std::snprintf(cnt, sizeof(cnt), "x%d", r.count);
-            drawLabelValue(fb, 46, y,
-                           {r.def ? r.def->displayName : "?", palColor(Pal::INK)},
-                           {cnt, palColor(Pal::INK)}, v.beat, scrollWhen(i == cur));
-        }
-        drawScrollbar(fb, rowTop, kBulkVisibleRows * rowH, v.count, scrollTop, kBulkVisibleRows);
-    }
+    if (v.count <= 0) drawText(fb, kMargin, kBulkTop, "- NO ITEMS -", palColor(Pal::INK_DIM));
+    const int scrollTop = listScrollTop(v.cursor, v.count, kBulkVisibleRows);
+    for (int i = scrollTop; i < v.count && i < scrollTop + kBulkVisibleRows; ++i)
+        drawTallyRow(fb, v.rows[i], i - scrollTop, rowFocus(i, v.cursor), v.beat);
+    drawScrollbar(fb, kBulkTop, kBulkVisibleRows * kBulkRowH, v.count, scrollTop, kBulkVisibleRows);
 
-    // Opened from the Hacker VAULT, so it speaks that face's hint line.
     drawHackerHint(fb, v.count > 1 ? "A NEXT  C BACK" : "C BACK", "B CONTINUE");
 }
 

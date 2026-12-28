@@ -152,6 +152,7 @@ int g_failures = 0;
     RUN(test_every_permanent_grant_is_one_epic_dish) \
     RUN(test_lifetime_mark_says_whether_this_pet_has_had_it) \
     RUN(test_buffs_page_lists_the_permanent_upgrades) \
+    RUN(test_buffs_page_lists_everything_armed) \
     RUN(test_four_ingredient_recipe_consumes_all_inputs) \
     RUN(test_stacking_food_run_climbs_then_resets_on_decay) \
     RUN(test_loot_pools_resolve_and_carry_weight) \
