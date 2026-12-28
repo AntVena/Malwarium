@@ -10,11 +10,10 @@
 namespace mal {
 
 void Game::markCreatureRaised(const char* id) {
-    if (!id || player_.op.shelves.creatureRaised(id)) return;   // already tallied: idempotent
+    if (player_.op.shelves.creatureRaised(id)) return;
     if (const CreatureDef* def = registry_.creature(id)) {
-        // Raising a creature is also how its HOME becomes a background the operator may
-        // choose (content/content_backgrounds.h). Ownership is derived from this very
-        // list, so whether it is new has to be asked before the push.
+        // Its home becomes a background too. That is derived from this very list, so whether it is
+        // new has to be asked before the push.
         const SceneId home = sceneForCreature(*def);
         const bool had = backgroundOwned(home);
         player_.op.shelves.raisedCreatures.push_back(def);
@@ -25,9 +24,7 @@ void Game::markCreatureRaised(const char* id) {
 
 void Game::markCreatureSeen(const char* id) {
     // "raised" always wins over "seen"
-    if (!id || player_.op.shelves.creatureRaised(id)) return;
-    for (const CreatureDef* c : player_.op.reveals.seenCreatures)
-        if (std::strcmp(c->id, id) == 0) return;    // already glimpsed: idempotent
+    if (player_.op.shelves.creatureRaised(id) || creatureSeen(id)) return;
     if (const CreatureDef* def = registry_.creature(id)) {
         player_.op.reveals.seenCreatures.push_back(def);
         cueEmote(Emote::Question);
@@ -36,14 +33,12 @@ void Game::markCreatureSeen(const char* id) {
 }
 
 bool Game::creatureSeen(const char* id) const {
-    if (!id) return false;
     for (const CreatureDef* c : player_.op.reveals.seenCreatures)
         if (std::strcmp(c->id, id) == 0) return true;
     return false;
 }
 
 bool Game::petAteFood(const char* id) const {
-    if (!id) return false;
     for (const ItemDef* d : player_.pet.foodsEaten)
         if (std::strcmp(d->id, id) == 0) return true;
     return false;
@@ -73,7 +68,7 @@ void Game::ensureFavouriteFood() {
 void Game::tasteFoods(int n) {
     for (const ItemDef* d : registry_.allItems()) {
         if (n <= 0) break;
-        if (!d || itemCategory(*d) != ItemDef::Category::Food) continue;
+        if (itemCategory(*d) != ItemDef::Category::Food) continue;
         if (petAteFood(d->id)) continue;
         markFoodEaten(*d);
         --n;
@@ -86,27 +81,13 @@ void Game::sweepCollectedItems() {
             if (player_.op.shelves.collect(*d)) markSaveDirty();
 }
 
-// --- Achievements ----------------------------------------------------------------
-
 bool Game::hatchProcessUnlocked(const CreatureDef* proc) const {
-    if (!proc) return false;
-    // A Process row states its own gate (CreatureDef::gatedBy); an ungated row is always
-    // in its line's random hatch pool (rollHatchProcess). Phishlet is the one gated row
-    // today (the deep-dive reward catch on the Phishing line), so a fresh Phishing egg
-    // hatches Tadpoll until the player has dived deep, then Tadpoll-or-Phishlet at 50/50
-    // (two equal-weight Process members). This mirrors eggLineUnlocked one tier down:
-    // there the achievement earns a whole LINE, here the rarer species within one.
+    // This mirrors eggLineUnlocked one tier down: there the achievement earns a whole LINE, here a
+    // rarer species within one.
     return !proc->gatedBy || hasAchievement(proc->gatedBy);
 }
 
 bool Game::eggLineUnlocked(const EggLineDef* line) const {
-    if (!line) return false;
-    // A line states its own gate (EggLineDef::gatedBy); an ungated row is always on
-    // line-select. Three of the four are earned today, and each asks for the kind of
-    // play it is about: Phishing for the endless zone (the first DeepWeb-depth
-    // milestone), Worm for REPLICATING (the archive holding two of one species at once,
-    // fired from archStoreActive), Metamorphic for the MIRROR. The pet meeting its own
-    // species over the LINK or in the arena. Ransomware, the default, is given.
     return !line->gatedBy || hasAchievement(line->gatedBy);
 }
 

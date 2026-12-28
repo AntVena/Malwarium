@@ -84,7 +84,6 @@ void test_save_roundtrip() {
     a.op.lifetimeUptimeMs = 99999; a.op.lifetimeSteps = 12; a.op.petsRaised = 4;
     a.items.push_back(SaveStack{"dyno_nuggets", 3});
     a.items.push_back(SaveStack{"yubi_cookie", 1});
-    a.op.ownedMods.push_back(SaveId{"firewall_patch"});
     a.active.equippedMods[0] = SaveId{"firewall_patch"};
     SaveLogEntry le; le.type = static_cast<uint8_t>(LogEventType::ItemUsed);
     std::strcpy(le.text, "USED YUBI-COOKIE"); a.log.push_back(le);
@@ -116,9 +115,7 @@ void test_save_roundtrip() {
     CHECK(b.op.lifetimeUptimeMs == 99999u && b.op.lifetimeSteps == 12u && b.op.petsRaised == 4);
     CHECK(b.items.size() == 2 && std::strcmp(b.items[0].id, "dyno_nuggets") == 0 &&
           b.items[0].qty == 3);
-    CHECK(b.op.ownedMods.size() == 1);
     CHECK(std::strcmp(b.active.equippedMods[0].id, "firewall_patch") == 0 && b.active.equippedMods[1].id[0] == '\0');
-    CHECK(b.op.hasPermanentModData);   // v17: the permanent-mod semantics marker
     CHECK(b.log.size() == 1 && std::strcmp(b.log[0].text, "USED YUBI-COOKIE") == 0);
     CHECK(b.op.rack.size() == 1 && std::strcmp(b.op.rack[0].id, "cryptoshell") == 0 &&
           b.op.rack[0].generation == 2);
@@ -668,7 +665,6 @@ void test_save_operator_reads_from_a_v75_blob() {
     CHECK(o.networksSeen == 77 && o.hackerRank == 4);
     CHECK(o.ownedMods.size() == 1 && std::strcmp(o.ownedMods[0].id, "firewall_patch") == 0);
     CHECK(o.ownedModReqLevels.size() == 1 && o.ownedModReqLevels[0] == 3);
-    CHECK(o.hasModCountData && o.hasPermanentModData);
     CHECK(saveModCount(o.ownedModCounts, 0) == 2 && saveModCount(o.ownedModCounts, 1) == 4);
     CHECK(saveModCount(o.ownedModCounts, 3) == 5);
     CHECK(o.bwUpgradeCount == 7 && o.fragAmountTier == 2 && o.fragTriggerTier == 3);
@@ -837,8 +833,6 @@ void test_save_operator_world_loads_from_a_v75_blob() {
     CHECK(o.world.subBossUnlocked[1][1] && o.world.subBossUnlocked[1][3]);
     CHECK(!o.world.subBossUnlocked[1][0]);
     CHECK(o.world.titlesUnlocked == 0x5u && o.world.equippedTitle == 2);
-    // Two cleared areas and twelve cleared sub-areas.
-    CHECK(o.tallies.bossWins == 14);
     CHECK(o.shelves.collectedItems.size() == 2 && o.shelves.itemCollected("rollback"));
     CHECK(o.shelves.deepestDive("phishlet") == 12 && o.shelves.deepestDive("conkittenate") == 5);
     const char* raised[] = {"conkittenate", "phishlet", "kalico", "malbear", "bruinforce",
@@ -934,7 +928,7 @@ void test_every_operator_field_is_saved() {
         return d;
     };
     const auto read = [](const SaveData& d, R r) {
-        return Operator::loaded(d.op, d.active.equippedMods, r);
+        return Operator::loaded(d.op, r);
     };
     checkEveryFieldIsSaved(Operator{}, fields, write, read);
 

@@ -615,14 +615,13 @@ void test_cryptogram_states_persist() {
         for (int i = 2; i < quoteCount(); ++i)
             CHECK(g.operatorRecord().tallies.quoteTier(i) == CryptogramTier::Hard);
     }
-    // A pre-v48 blob has no tail at all, and must load as a device that never had a
-    // board rather than as a corrupt stream.
+    // An empty tail is a device that never had a board, not a corrupt stream.
     SaveData d;
     CHECK(deserializeSave(store.bytes(), d));
     d.op.quoteStates.clear();
-    MemSaveStore older;
-    older.save(serializeSave(d));
-    Game g(StartMode::Hatched, "malbear", &older);
+    MemSaveStore empty;
+    empty.save(serializeSave(d));
+    Game g(StartMode::Hatched, "malbear", &empty);
     CHECK(g.operatorRecord().tallies.quotesSolved() == 0);
 }
 

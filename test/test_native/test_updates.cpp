@@ -9,22 +9,6 @@
 
 #include "platform/esp32/web_bundle.h"
 
-// save v18: the per-spare equip gate round-trips.
-void test_save_v18_mod_reqlevel() {
-    SaveData a;
-    std::strcpy(a.active.id, "paypup");
-    a.op.ownedMods.resize(2);
-    std::strcpy(a.op.ownedMods[0].id, "crypto_coprocessor");
-    std::strcpy(a.op.ownedMods[1].id, "overclock_chip");
-    a.op.ownedModReqLevels = {3, 22};
-    auto full = serializeSave(a);
-
-    SaveData out;
-    CHECK(deserializeSave(full, out));
-    CHECK(out.op.hasModEquipLevelData);
-    CHECK(out.op.ownedModReqLevels == a.op.ownedModReqLevels);
-}
-
 // The pool has a ceiling now, and the Rig Shop row is what moves it. Both halves matter:
 // a cap with no way to raise it is a nerf, and a shop row that doesn't actually change
 // what a grant does is a Bits sink that sells nothing.
@@ -129,31 +113,6 @@ void test_save_v37_link_roundtrip() {
     SaveData out;
     CHECK(deserializeSave(blob, out));
     CHECK(out.settings.linkMode == 1);
-}
-
-// The v38 byte is RESERVED: it held a standing internet opt-in and no longer means
-// anything, so a blob written with it set must come back with this device off the
-// 'net. The byte itself has to stay (v39..v42 sit behind it and the tail is read
-// positionally), which is what the second half checks.
-void test_save_v38_net_slot_is_reserved() {
-    SaveData a; std::strcpy(a.active.id, "paypup"); a.active.generation = 1;
-    a.netReserved = true;                       // whatever a caller puts here...
-    a.settings.linkMode = 1;
-    auto blob = serializeSave(a);
-    SaveData out;
-    CHECK(deserializeSave(blob, out));
-    CHECK(!out.netReserved);                    // ...never survives the round trip
-    CHECK(out.settings.linkMode == 1);                     // the v37 field ahead of it still does
-
-    // The slot still occupies its byte, so everything appended behind it lands where
-    // the reader expects. A v39 field is the nearest one to prove that with.
-    SaveId sp; std::strcpy(sp.id, "malbear");
-    a.op.raisedCreatures.push_back(sp);
-    blob = serializeSave(a);
-    SaveData out2;
-    CHECK(deserializeSave(blob, out2));
-    CHECK(out2.op.raisedCreatures.size() == 1);
-    CHECK(std::strcmp(out2.op.raisedCreatures[0].id, "malbear") == 0);
 }
 
 // A save is the engine's biggest allocation and it fires off a timer, so it can land
@@ -389,14 +348,6 @@ void test_net_access_needs_a_live_job() {
     UpdateStatus done; done.state = UpdateState::UpToDate;
     g.setUpdateStatus(done);
     CHECK(!g.netConnectWanted());         // and it goes back the moment that ends
-
-    // A fresh device carrying a save written when the standing opt-in still existed
-    // reads that slot as reserved, so it lands off the 'net like any other.
-    SaveData d; std::strcpy(d.active.id, "paypup"); d.active.generation = 1;
-    d.netReserved = true;
-    SaveData out;
-    CHECK(deserializeSave(serializeSave(d), out));
-    CHECK(!out.netReserved);
 }
 
 // Walk the CFG list to the UPDATES row and open it.

@@ -306,8 +306,6 @@ void codec(IO& io, D& d) {
     io.u32(op.lifetimeSteps);
     io.i32(op.petsRaised);
     io.list(d.items, [&](auto& s) { io.id(s.id); io.i32(s.qty); });
-    // The pre-v45 spare pool, one id cell per COPY. Game::captureSave leaves it empty
-    // (the pool ships as ownedModCounts in the v45 tail), but the run keeps its place.
     io.list(op.ownedMods, idCell);
     io.row(a.equippedMods, idCell);
     io.list(d.log, [&](auto& e) { io.u8(e.type); io.id(e.text); });
@@ -359,11 +357,8 @@ void codec(IO& io, D& d) {
     // v16: the defrag tally, the active pet's then the rack's.
     io.i32(a.defragCount);
     io.rack(op.rack, [&](auto& p) { io.i32(p.defragCount); });
-    // v17 carries no bytes: the version alone says `ownedMods` excludes the equipped mods.
-    if constexpr (IO::kReading) op.hasPermanentModData = true;
-    // v18: the per-spare equip-level gates, parallel to ownedMods. Empty from v45 on.
+    // v18: the gate each of v1's spares was rolled. Empty, as they are, since v45.
     io.list(op.ownedModReqLevels, i32);
-    if constexpr (IO::kReading) op.hasModEquipLevelData = io.ok;
     // v19 to v23: the SHOP's account upgrades, the AP toggle, the per-pet shield and
     // once-per-life gates, and the SHOP's one-time unlocks.
     io.i32(op.bwUpgradeCount);
@@ -378,8 +373,7 @@ void codec(IO& io, D& d) {
     // v24: the per-slot Attack/Defend typing. Unset slots are re-derived on load
     // (Pet::settleSlots).
     io.row(a.slotKinds, u8);
-    // v25: the 'Pedia reveal state. The u32 achievements mask is superseded by the v40
-    // bitset; Game::applySave reads it only when that is absent.
+    // v25: the 'Pedia reveal state. The achievements mask is v40's to keep, and written 0.
     io.list(op.seenCreatures, idCell);
     io.pairAt(op.malbeastSeen, 0);
     io.pairAt(op.malbeastDefeated, 0);
@@ -424,11 +418,10 @@ void codec(IO& io, D& d) {
     // v38: reserved. Read and never acted on: a save that still carries the old internet
     // opt-in must not put this device back on the 'net.
     io.reserved8();
-    // v39: the raised-species tally. Game::applySave unions in every species the rest of
-    // the save points at.
+    // v39: the raised-species tally.
     io.list(op.raisedCreatures, idCell);
     // v40: the achievement bitsets and counters, and the per-species dive depths as
-    // parallel id and depth runs. Game::applySave migrates a blob without them.
+    // parallel id and depth runs.
     io.list(op.achievementEarned, u8);
     io.list(op.achievementNotified, u8);
     io.i32(op.bossWins);
@@ -443,10 +436,8 @@ void codec(IO& io, D& d) {
     io.rack(op.rack, [&](auto& p) { io.u32(p.dyingElapsedMs); });
     // v44: Stacker boards cleared by hand.
     io.i32(op.stackerWins);
-    // v45: the counted mod pool, a nibble per ModDef::wire. Without it the loader tallies
-    // the flat v1 `ownedMods` list instead.
+    // v45: the counted mod pool, a nibble per ModDef::wire, in place of the flat v1 list.
     io.list(op.ownedModCounts, u8);
-    if constexpr (IO::kReading) op.hasModCountData = io.ok;
     // v47: the arcade's per-cabinet tallies, as parallel id, plays and wins runs.
     {
         const uint16_t n = io.count(op.arcadeIds.size());

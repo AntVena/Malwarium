@@ -49,18 +49,15 @@ void Game::captureHistory(SaveData& d) const {
 // The radio consents are the Settings record's (captureSettings). Capture persists as
 // intent only: hot/cooldown timers are runtime-only (no RTC).
 void Game::captureRadio(SaveData& d) const {
-    d.auditCaptureEnabled = air_.capture().enabled() ? 1 : 0;   // v6
+    d.auditCaptureEnabled = air_.capture().enabled() ? 1 : 0;
 
-    // v7: the real-radio SHAKES dedup ledger + the lifetime handshake count, so
-    // unique-credit survives a reboot (never re-count on return). The card holds the
-    // full rotating history; the save stores only the most-recent
-    // kHandshakeDedupSaveCap keys as the card-less fallback (newest at the back).
+    // The newest at the back: the card holds the whole rotating history (SaveData).
     const std::vector<uint64_t>& shakeKeys = air_.handshakes().keys();
     const size_t keep = shakeKeys.size() < static_cast<size_t>(kHandshakeDedupSaveCap)
                             ? shakeKeys.size()
                             : static_cast<size_t>(kHandshakeDedupSaveCap);
     d.seenHandshakeBssids.assign(shakeKeys.end() - keep, shakeKeys.end());
-    d.heldFlag = linkPlay_.savedFlag();   // v80
+    d.heldFlag = linkPlay_.savedFlag();
 }
 
 void Game::captureOperator(SaveData& d) const { d.op = player_.op.saved(registry_, nowMs_); }
@@ -90,31 +87,18 @@ void Game::restoreHistory(const SaveData& d) {
 }
 
 void Game::restoreRadio(const SaveData& d) {
-    // The v38 slot held a standing internet opt-in, and is not read back: this device goes
-    // online only for a job somebody started (Game::netConnectWanted).
     air_.capture().setEnabled(d.auditCaptureEnabled != 0, nowMs_);
 
     air_.handshakes().seed(d.seenHandshakeBssids);
 
-    // A held flag (v80) cannot resume its window, so the first tick banks it as a seal
-    // would (LinkPlay::tickFlags).
+    // Its window cannot resume, so the first tick banks it as a seal would (LinkPlay::tickFlags).
     linkPlay_.restoreFlag(d.heldFlag);
 }
 
-// The player across every pet, through the record's own mapping. A Store-vacated save (no
-// active pet) still carries all of it. What follows the load reads state outside the
-// record: the bag, the active pet's save, and the background a raised species brings.
+// The player across every pet. A Store-vacated save (no active pet) still carries all of it.
 void Game::restoreOperator(const SaveData& d) {
-    player_.op = Operator::loaded(d.op, d.active.equippedMods, registry_);
-    sweepCollectedItems();     // fold in whatever the bag holds: seeds a pre-v40 save
-    if (d.op.speciesDiveIds.empty() && d.active.bestDeepWebDepth > 0)
-        // Pre-v40: one pet's own record is the only dive history that was ever kept, so
-        // credit it to that pet's species. Deeper dives by earlier pets were never
-        // recorded, so they cannot be recovered.
-        player_.op.shelves.recordDive(registry_.creature(d.active.id), d.active.bestDeepWebDepth);
-    // Every species the rack or the records still point at was raised to get there, so
-    // it belongs in the tally whatever the blob says. That rebuilds a pre-v39 save, which
-    // carries no tally at all. The active pet is covered by installPet.
+    player_.op = Operator::loaded(d.op, registry_);
+    // Whatever the shelf holds was raised to get there. installPet says so for the active pet.
     for (const SaveStoredPet& p : player_.op.arch.rack) markCreatureRaised(p.id);
     for (const SaveRecord& r : player_.op.arch.records) markCreatureRaised(r.id);
     // Bandwidth isn't persisted (it refills on reboot), so re-seed the live pool to the
@@ -132,8 +116,7 @@ void Game::restoreActivePet(const SaveData& d) {
     player_.pet.armed = PetArmed::loaded(d.activeArmed);
     player_.pet.armed.hungerCharged = player_.pet.model.isStarving();
     installPet(player_.pet.creature);   // a Store-vacated save has none
-    // A save from before slot kinds leaves them all Unset, with moves in them that may
-    // not suit what they are stamped as.
+    // The content may have changed what a slot takes since the save was written.
     if (player_.pet.creature) player_.pet.settleSlots(registry_);
 }
 

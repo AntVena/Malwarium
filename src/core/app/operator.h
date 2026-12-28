@@ -371,10 +371,8 @@ struct Operator {
     // content no longer defines has no wire to write to and is dropped.
     SaveOperator saved(const ContentRegistry& reg, uint32_t nowMs) const;
     // The record a save holds. Ids the running content no longer defines are dropped (a
-    // record keeps its id, since the shelf resolves an unknown one to "?"), and an older
-    // blob's layouts are migrated. `activeMods` is the active pet's installed mods, which
-    // a pre-v17 save still listed among the spares.
-    static Operator loaded(const SaveOperator& s, const SaveId (&activeMods)[kModSlots],
+    // record keeps its id, since the shelf resolves an unknown one to "?").
+    static Operator loaded(const SaveOperator& s,
                            const ContentRegistry& reg);
 };
 

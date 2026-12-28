@@ -23,11 +23,7 @@ SaveId sid(const char* id) {
 // What a save of this build holds before anything is done: the blob each gate then ages or
 // damages.
 SaveOperator fresh() { return Operator{}.saved(reg(), 0); }
-Operator loaded(const SaveOperator& s, const char* installed = "") {
-    SaveId active[kModSlots];
-    active[0] = sid(installed);
-    return Operator::loaded(s, active, reg());
-}
+Operator loaded(const SaveOperator& s) { return Operator::loaded(s, reg()); }
 SaveStoredPet stored(const char* id) {
     SaveStoredPet p;
     std::strcpy(p.id, id);
@@ -35,48 +31,6 @@ SaveStoredPet stored(const char* id) {
 }
 
 }  // namespace
-
-// --- Gate: a save from before mod counts brings back each spare, but not the installed ones ---
-void test_operator_loads_spares_from_before_counts() {
-    const char* a = reg().modByWire(1)->id;
-    const char* b = reg().modByWire(3)->id;
-    SaveOperator s = fresh();
-    s.hasModCountData = false;
-    s.ownedMods = {sid(a), sid(b), sid(b), sid("no_such_mod")};
-    s.hasPermanentModData = true;
-    const Operator later = loaded(s, a);
-    CHECK(later.modPool.countOf(a) == 1 && later.modPool.countOf(b) == 2);
-    CHECK(later.modPool.owned().size() == 2);
-    s.hasPermanentModData = false;   // this one still listed the installed mod as a spare
-    const Operator earliest = loaded(s, a);
-    CHECK(earliest.modPool.countOf(a) == 0 && earliest.modPool.countOf(b) == 2);
-}
-
-// --- Gate: a save from before the achievement bitset keeps them, and has them all to tell ---
-void test_operator_loads_achievements_from_the_first_mask() {
-    SaveOperator s = fresh();
-    s.achievementsMask = 0x80402010u;
-    CHECK(loaded(s).reveals.achEarned.size() == 0);   // the bitset is there: the mask is history
-    s.achievementEarned.clear();
-    s.achievementNotified.clear();
-    const OperatorReveals v = loaded(s).reveals;
-    CHECK(v.achEarned.size() == 4 && v.achNotified.size() == 0);
-    for (const int wire : {4, 13, 22, 31}) CHECK(v.achEarned.has(wire));
-}
-
-// --- Gate: a save from before sub-areas had flags reads a cleared area as cleared through ---
-void test_operator_loads_a_world_without_sub_areas() {
-    SaveOperator s = fresh();
-    s.sectorCleared = {1};
-    s.bossUnlocked = {1, 1};
-    s.subCleared.clear();
-    s.subBossUnlocked.clear();
-    const OperatorWorld w = loaded(s).world;
-    for (int sub = 0; sub < kSubAreasPerArea; ++sub) {
-        CHECK(w.subAreaCleared(0, sub) && w.subBossReady(0, sub));
-        CHECK(!w.subAreaCleared(1, sub) && !w.subBossReady(1, sub));
-    }
-}
 
 // --- Gate: a damaged save hands out nothing that was not earned ---
 void test_operator_loads_damage_as_nothing() {

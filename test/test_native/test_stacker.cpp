@@ -6,6 +6,8 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include "core/ui/stacker_board.h"
+
 // How many blocks are locked in a row.
 int stackerRowCount(const Stacker& s, int r) {
     int n = 0;
@@ -872,4 +874,33 @@ void test_full_pedia_achievement_reads_the_raised_tally() {
     CHECK(g.operatorRecord().shelves.creatureRaised("malbear"));
     g.tick(t += kAchSweepIntervalMs);      // the sweep is what unlocks it
     CHECK(g.hasAchievement("FULL_PEDIA_L1"));
+}
+
+// The foot of the board: what is left to do it with while the line is running, and how it went
+// once it is over.
+void test_stacker_board_says_how_it_stands() {
+    PlayHud hud;
+    const auto board = [&](const Stacker& s) {
+        return drawn([&](Framebuffer& fb) { drawStackerBoard(fb, s, hud); });
+    };
+    const Rgb565 dim = palColor(Pal::INK_DIM);
+    Stacker s(kStackerGateSeed);
+    CHECK(finds(board(s), fmt("DROPS %d  FOES %d", kStackerDrops, s.threatCount()).c_str(), dim));
+    CHECK(hints(board(s), "B DROP    C STOP", Pal::INK));
+
+    // Every lock spent with an intruder still falling leaves only the wait.
+    Stacker spent(kStackerGateSeed);
+    for (int i = 0; i < kStackerDrops; ++i) CHECK(stackerDropAt(spent, i % 2 ? 4 : 0));
+    CHECK(spent.running() && spent.dropsLeft() == 0);
+    CHECK(hints(board(spent), "WAIT      C STOP", Pal::INK));
+
+    Stacker held(kStackerGateSeed);
+    stackerHoldTheLine(held);
+    CHECK(held.won() && finds(board(held), "LINE HELD.", palColor(Pal::CALM)));
+    CHECK(finds(board(held), "ANY BUTTON", palColor(Pal::ACCENT)));
+
+    Stacker lost(kStackerGateSeed);
+    for (int i = 0; i < 4 * kStackerThreatBeats * kStackerRows; ++i) lost.step();
+    CHECK(lost.breached() && finds(board(lost), "BREACH!", palColor(Pal::HOT)));
+    CHECK(finds(board(lost), "ANY BUTTON", palColor(Pal::ACCENT)));
 }

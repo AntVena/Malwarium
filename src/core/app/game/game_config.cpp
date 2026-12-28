@@ -15,12 +15,8 @@
 namespace mal {
 
 void Game::executeFactoryReset(FactoryScope scope) {
-    // The two scopes differ in exactly what the screen promises. RESET PET lays a
-    // fresh egg over the same operator: resetToHatch() keeps every player-level
-    // tally, which is how 'Pedia progress survives. WIPE EVERYTHING clears that
-    // standing state first, so the reset that follows lands on a device with no
-    // history. Order matters: the wipe runs BEFORE resetToHatch, so the fresh egg it
-    // lays is tallied as raised (a wiped device still knows its own current pet).
+    // The wipe runs first, so the egg resetToHatch lays is counted as raised: a wiped device still
+    // knows its own pet.
     if (scope == FactoryScope::WipeEverything) wipeDeviceProgress();
     resetToHatch();
 }
@@ -39,8 +35,7 @@ void Game::setCareAlerts(bool on) {
 
 const char* Game::themeName() const { return kPalThemeNames[settings_.theme]; }
 
-// The kThemes row that offers palette `index`. The table and the palette are separately
-// ordered on purpose (content_themes.h), so this is a lookup and not a cast.
+// The kThemes row that offers palette `index`: the two are ordered separately (content_themes.h).
 static int themeRowOf(int index) {
     for (int i = 0; i < kThemeCount; ++i)
         if (palThemeByName(kThemes[i].palette) == index) return i;
@@ -52,8 +47,7 @@ int Game::themeRow() const { return themeRowOf(settings_.theme); }
 bool Game::themeRowUnlocked(int row) const {
     const ThemeDef& t = kThemes[row];
     if (t.source == ThemeSource::Start) return true;
-    // Held at some point, not held NOW. The chip is a ROM that was read, so selling or
-    // losing it cannot take the set back; see content_themes.h.
+    // Held at some point, not held NOW: selling the chip cannot take the set back.
     return t.earnedById && player_.op.shelves.itemCollected(t.earnedById);
 }
 
@@ -69,7 +63,7 @@ bool Game::setThemePick(int index) {
     setPalTheme(index);            // even when unchanged: a load applies through here
     if (index == settings_.theme) return true;
     settings_.theme = index;
-    settingChanged();              // nothing else changed, but every pixel of it did
+    settingChanged();
     return true;
 }
 
@@ -85,7 +79,6 @@ void Game::equipTitle(int sector) {
 // The one safe write of the tag, from the web 'Pedia's rename and the CFG editor alike:
 // the editor's own charset, validated up front so a bad value never mutates the live tag.
 bool Game::setHackerTag(const char* s) {
-    if (!s) return false;
     const size_t len = std::strlen(s);
     if (len == 0 || len > static_cast<size_t>(kHackerTagMax)) return false;
     for (size_t i = 0; i < len; ++i) {
@@ -93,12 +86,10 @@ bool Game::setHackerTag(const char* s) {
         const bool ok = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
         if (!ok) return false;
     }
-    std::strncpy(player_.op.hackerTag, s, sizeof(player_.op.hackerTag) - 1);
-    player_.op.hackerTag[sizeof(player_.op.hackerTag) - 1] = '\0';
+    std::memcpy(player_.op.hackerTag, s, len + 1);
     markSaveDirty();
     return true;
 }
-
 
 bool Game::backgroundOwned(SceneId s) const {
     const BackgroundDef* b = backgroundFor(s);
@@ -107,10 +98,8 @@ bool Game::backgroundOwned(SceneId s) const {
         case BackgroundSource::Start:
             return true;
         case BackgroundSource::Raise:
-            // Owned once a creature that actually LIVES here has been raised. Asked of
-            // the roster rather than recorded on the way past, so the answer keeps up
-            // with the homes table: move a line's place and every operator who raised
-            // that line already owns the new one.
+            // Asked of the roster rather than recorded, so moving a line's home gives its new place
+            // to everyone who already raised that line.
             for (const CreatureDef* c : player_.op.shelves.raisedCreatures)
                 if (sceneForCreature(*c) == s) return true;
             return false;
@@ -121,28 +110,22 @@ bool Game::backgroundOwned(SceneId s) const {
         case BackgroundSource::Bracket:
             return player_.op.tallies.tourneyWins >= b->rung;
         case BackgroundSource::Achieve:
-            // The achievement bitset is already saved, so this is derived the same
-            // way as the other three.
             return b->earnedById && hasAchievement(b->earnedById);
     }
     return false;
 }
 
 bool Game::setBackgroundPick(SceneId s) {
-    // AUTO always takes, and nothing else does unless it has been earned. A pick is
-    // refused rather than clamped: quietly landing on a neighbouring background would
-    // be the screen deciding where the operator lives.
+    // Refused rather than clamped: landing on a neighbour would be the screen deciding where the
+    // operator lives.
     if (s != SceneId::None && !backgroundOwned(s)) return false;
     player_.op.backgroundPick = s;
-    markSaveDirty();
-    dirty_ = true;
+    settingChanged();
     return true;
 }
 
 void Game::announceBackground(SceneId s) {
-    // Ownership is derived, so nothing stores "just earned". It is found by asking
-    // before and after the grant. Each of the three callers does that; this is only the
-    // saying-so.
+    // Nothing stores "just earned": each caller asks who owns it before and after the grant.
     const BackgroundDef* b = backgroundFor(s);
     if (!b) return;
     char line[28];

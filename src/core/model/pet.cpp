@@ -171,9 +171,8 @@ Pet Pet::thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t now
     p.xp = s.combatXp;
     for (int i = 0; i < kLevelStatCount; ++i) p.statPoints[i] = s.statPoints[i];
     for (int i = 0; i < kMaxMoveSlots; ++i) p.slotKinds[i] = static_cast<SlotKind>(s.slotKinds[i]);
-    // An empty owned list marks a record with no move state (a pre-v29 rack pet), which
-    // seeds its line's starting kit. Otherwise the innate move is granted first, since an
-    // older record may not list it and every pet owns it.
+    // A record with no moves seeds its line's starting kit. Otherwise the innate move is granted
+    // first: every pet owns it, listed or not.
     if (!s.ownedMoves.empty()) {
         p.moves.grant(p.moves.defaultMove());
         for (const SaveId& mv : s.ownedMoves)

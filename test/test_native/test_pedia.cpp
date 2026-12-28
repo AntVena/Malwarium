@@ -696,3 +696,15 @@ void test_pedia_state_measures_every_ladder() {
                                          achievementGoal(d))) != std::string::npos);
     }
 }
+
+// A creature is met once: a second sighting adds nothing, and neither does one already raised.
+void test_pedia_a_creature_is_met_once() {
+    Game g{StartMode::Hatched, "paypup"};
+    const auto& seen = g.operatorRecord().reveals.seenCreatures;
+    g.markCreatureSeen("tadpoll");
+    g.markCreatureSeen("berserkernel");
+    g.markCreatureSeen("tadpoll");
+    CHECK(seen.size() == 2);
+    g.markCreatureSeen("paypup");
+    CHECK(seen.size() == 2 && !g.creatureSeen("paypup"));
+}

@@ -181,6 +181,24 @@ void test_pvp_levels_the_lower_fighter() {
     CHECK(lo.level == 0xFFFF && lo.statPoints[1] == 255);
 }
 
+// ...and the fight itself is held to it: both sides open at the higher level, with the points it
+// brought, and the screen reads both.
+void test_pvp_a_duel_is_fought_level() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    PvpFighter lo, hi;
+    std::strcpy(lo.creatureId, "paypup");
+    hi = lo;
+    lo.level = 1;
+    hi.level = 40;
+    Combat c, alone;
+    beginPvpBattle(c, reg, lo, hi, 7);
+    beginPvpBattle(alone, reg, lo, lo, 7);
+    CHECK(c.player().hasLevel && c.player().level == 40);
+    CHECK(c.enemy().hasLevel && c.enemy().level == 40);
+    CHECK(alone.player().level == 1);
+    CHECK(c.player().maxHealth > alone.player().maxHealth);
+}
+
 // An egg is beaten before a blow lands, whichever seat it takes and however strong its line
 // has made it, and two of them draw. Both devices read that off the specs alone.
 void test_pvp_an_egg_loses_without_a_blow() {

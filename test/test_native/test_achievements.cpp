@@ -142,8 +142,7 @@ void test_achievement_table_is_well_formed() {
         if (!achievementById(id)) std::printf("  MISSING ACHIEVEMENT ID: %s\n", id);
         CHECK(achievementById(id) != nullptr);
     }
-    // The legacy fourteen keep wire numbers 0-13 in their original enum order: that is
-    // what makes the pre-v40 u32 mask a straight byte copy rather than a mapping table.
+    // The first fourteen keep the wire numbers saves already hold them under.
     const char* kLegacyWireOrder[] = {
         "FIRST_BRUTE_FORCE", "SURVIVED_LOCKOUT", "FLAWLESS_RUN", "GONE_ROGUE",
         "WORM_WHISPERER", "FULL_PEDIA_L1", "BIT_BARON", "AIR_GAPPED", "GENERATION_X",

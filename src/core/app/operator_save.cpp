@@ -37,10 +37,8 @@ SaveGear savedGear(const GearLoadout& d) {
     return s;
 }
 
-// One byte per area for the v8 clears, and a bitmask byte per area (bit s = sub-area s)
-// for the v13 sub-area flags. The v12 per-area boss byte is still written because the
-// stream is version-layered, derived as "any sub-area boss unlocked" so it stays
-// consistent with the flags that replaced it.
+// A byte per area, and in the sub-area flags bit s is sub-area s. bossUnlocked is written for the
+// stream's sake alone, as "any of them".
 void saveWorld(const OperatorWorld& w, SaveOperator& s) {
     s.sectorCleared.assign(kAreaCount, 0);
     s.bossUnlocked.assign(kAreaCount, 0);
@@ -98,8 +96,6 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
         s.rigLevelsExt.push_back(static_cast<uint16_t>(rig.level[i]));
     s.rigServicesOff = rig.servicesOff;
     s.rigServicesAsk = rig.servicesAsk;
-    // The whole recipe set goes out as the v51 bitset, and its first four bytes also as
-    // the v31 u32, which is all a reader older than the bitset can hold.
     s.recipeOwned = rig.recipesOwned.saved();
     for (int i = 0; i < 4; ++i)
         s.recipesUnlocked |= static_cast<uint32_t>(s.recipeOwned[i]) << (i * 8);
@@ -189,34 +185,14 @@ GearLoadout loadedGear(const SaveGear& s, const ContentRegistry& reg) {
     return d;
 }
 
-// The spare pool. A v45+ save keeps a count per mod wire; its counts were capped when
-// written, so each is its own ceiling here (modStorageCap would take copies from a player
-// whose MOD STORAGE purchase was lost). An older save keeps one id per copy and is tallied
-// up to the base cap, which is right because no migrating save owns MOD STORAGE. A pre-v17
-// one still listed the installed mods among the spares, so those are skipped.
-ModPool loadedModPool(const SaveOperator& s, const SaveId (&activeMods)[kModSlots],
-                      const ContentRegistry& reg) {
+// The counts were capped when written, so each is its own ceiling here: modStorageCap would take
+// copies from a player whose MOD STORAGE purchase was lost.
+ModPool loadedModPool(const SaveOperator& s, const ContentRegistry& reg) {
     ModPool pool;
-    if (s.hasModCountData) {
-        for (int wire = 0; wire < kModWireCap; ++wire) {
-            const int n = saveModCount(s.ownedModCounts, wire);
-            if (n <= 0) continue;
-            const ModDef* def = reg.modByWire(wire);
-            if (!def) continue;
-            for (int i = 0; i < n; ++i) pool.grant(def->id, n);
-        }
-        return pool;
-    }
-    for (const SaveId& m : s.ownedMods) {
-        const ModDef* def = reg.mod(m.id);
-        if (!def) continue;
-        if (!s.hasPermanentModData) {
-            bool inSlot = false;
-            for (const SaveId& e : activeMods)
-                if (std::strcmp(e.id, m.id) == 0) { inSlot = true; break; }
-            if (inSlot) continue;
-        }
-        pool.grant(def->id, kModCopyCapBase);   // surplus copies simply don't fit
+    for (int wire = 0; wire < kModWireCap; ++wire) {
+        const int n = saveModCount(s.ownedModCounts, wire);
+        const ModDef* def = n > 0 ? reg.modByWire(wire) : nullptr;
+        for (int i = 0; def && i < n; ++i) pool.grant(def->id, n);
     }
     return pool;
 }
@@ -242,8 +218,6 @@ RigAccount loadedRig(const SaveOperator& s) {
         r.level[i] = std::clamp(r.level[i], 0, kRigUpgrades[i].maxLevel);
     r.servicesOff = s.rigServicesOff;
     r.servicesAsk = s.rigServicesAsk;
-    // The bitset is authoritative: save.cpp seeds it from the v31 u32 for a blob older
-    // than v51, so this reads one field however old the save is.
     r.recipesOwned.load(s.recipeOwned);
     return r;
 }
@@ -272,12 +246,6 @@ OperatorReveals loadedReveals(const SaveOperator& s, const ContentRegistry& reg)
     v.malbeastsDefeated = rosterRows(s.malbeastDefeated);
     v.achEarned.load(s.achievementEarned);
     v.achNotified.load(s.achievementNotified);
-    if (s.achievementEarned.empty() && s.achievementsMask != 0) {
-        // Pre-v40: the legacy u32, whose bit i is wire number i. `notified` stays clear,
-        // so an upgraded device announces everything it has earned.
-        for (int wire = 0; wire < 32; ++wire)
-            if (s.achievementsMask & (1u << wire)) v.achEarned.add(wire);
-    }
     v.storyRead.load(s.storyRead);
     v.tipsSeen.load(s.tipsSeen);
     // A v66+ save always writes the tips at full width, so an empty set is an older
@@ -315,24 +283,18 @@ OperatorTallies loadedTallies(const SaveOperator& s) {
     return t;
 }
 
-// Extra entries from a build with more areas are ignored, and a short list reads as not
-// cleared. A pre-v13 blob has no sub-area flags: a cleared area had every sub-area
-// beaten, so all five read as cleared and unlocked. Its v12 per-area boss byte names no
-// sub-area, so an unlock in flight is dropped rather than credited to the wrong one.
+// Extra entries from a build with more areas are ignored, and a short list reads as not cleared.
 OperatorWorld loadedWorld(const SaveOperator& s) {
     OperatorWorld w;
     const auto at = [](const std::vector<uint8_t>& v, int i) -> uint8_t {
         return i < static_cast<int>(v.size()) ? v[i] : 0;
     };
-    const bool haveSub = !s.subCleared.empty() || !s.subBossUnlocked.empty();
     for (int a = 0; a < kAreaCount; ++a) {
         w.sectorCleared[a] = at(s.sectorCleared, a) != 0;
         for (int sub = 0; sub < kSubAreasPerArea; ++sub) {
             const uint8_t bit = static_cast<uint8_t>(1u << sub);
-            w.subCleared[a][sub] = haveSub ? (at(s.subCleared, a) & bit) != 0
-                                           : w.sectorCleared[a];
-            w.subBossUnlocked[a][sub] = haveSub ? (at(s.subBossUnlocked, a) & bit) != 0
-                                                : w.sectorCleared[a];
+            w.subCleared[a][sub] = (at(s.subCleared, a) & bit) != 0;
+            w.subBossUnlocked[a][sub] = (at(s.subBossUnlocked, a) & bit) != 0;
         }
     }
     // Bits past the live area count, and an equip naming a Title that is not unlocked,
@@ -342,23 +304,7 @@ OperatorWorld loadedWorld(const SaveOperator& s) {
     return w;
 }
 
-// Pre-v40 nothing counted boss rounds, but the clear flags prove a floor: every cleared
-// sub-area and area had its boss beaten at least once. Seeding from them spares an
-// established device re-beating finished content for the early rungs, and can only
-// undercount.
-int seededBossWins(const OperatorWorld& w) {
-    int n = 0;
-    for (int a = 0; a < kAreaCount; ++a) {
-        if (w.sectorCleared[a]) ++n;
-        for (int sub = 0; sub < kSubAreasPerArea; ++sub)
-            if (w.subCleared[a][sub]) ++n;
-    }
-    return n;
-}
-
-// Deduplicated for the reason loadedReveals gives. The rack and records are not folded
-// into the raised species here: Game does that through markCreatureRaised, which also
-// announces a background the blob's tally missed.
+// Deduplicated for the reason loadedReveals gives.
 OperatorShelves loadedShelves(const SaveOperator& s, const ContentRegistry& reg) {
     OperatorShelves v;
     for (const SaveId& id : s.collectedItems)
@@ -400,8 +346,7 @@ OperatorArch loadedArch(const SaveOperator& s, const ContentRegistry& reg) {
 
 }  // namespace
 
-Operator Operator::loaded(const SaveOperator& s, const SaveId (&activeMods)[kModSlots],
-                          const ContentRegistry& reg) {
+Operator Operator::loaded(const SaveOperator& s, const ContentRegistry& reg) {
     Operator o;
     std::strncpy(o.hackerTag, s.hackerTag, sizeof(o.hackerTag) - 1);
     o.hackerTag[sizeof(o.hackerTag) - 1] = '\0';
@@ -418,12 +363,11 @@ Operator Operator::loaded(const SaveOperator& s, const SaveId (&activeMods)[kMod
     o.lifetimeSteps = s.lifetimeSteps;
 
     o.bits = s.bits;
-    o.modPool = loadedModPool(s, activeMods, reg);
+    o.modPool = loadedModPool(s, reg);
     o.rig = loadedRig(s);
     o.reveals = loadedReveals(s, reg);
     o.tallies = loadedTallies(s);
     o.world = loadedWorld(s);
-    if (o.tallies.bossWins == 0) o.tallies.bossWins = seededBossWins(o.world);
     o.shelves = loadedShelves(s, reg);
     o.cant = loadedCant(s);
     o.arch = loadedArch(s, reg);

@@ -851,9 +851,6 @@ int g_failures = 0;
     RUN(test_stage_no_mark_without_a_swing) \
     RUN(test_stage_damage_stays_on_the_screen) \
     RUN(test_stage_conditions_line_up_in_their_inks) \
-    RUN(test_operator_loads_spares_from_before_counts) \
-    RUN(test_operator_loads_achievements_from_the_first_mask) \
-    RUN(test_operator_loads_a_world_without_sub_areas) \
     RUN(test_operator_loads_damage_as_nothing) \
     RUN(test_operator_loads_what_the_content_still_has) \
     RUN(test_operator_saves_what_an_older_build_reads) \
@@ -1153,6 +1150,7 @@ int g_failures = 0;
     RUN(test_updates_says_what_a_check_needs) \
     RUN(test_a_press_repaints_by_itself) \
     RUN(test_pvp_levels_the_lower_fighter)  \
+    RUN(test_pvp_a_duel_is_fought_level) \
     RUN(test_pvp_same_seed_plays_the_same_fight) \
     RUN(test_pvp_seating_order_is_load_bearing) \
     RUN(test_pvp_two_devices_duel_end_to_end) \
@@ -1248,7 +1246,6 @@ int g_failures = 0;
     RUN(test_combat_panel_reports_every_live_state) \
     RUN(test_combat_panel_pages_cycle)      \
     RUN(test_save_v37_link_roundtrip)             \
-    RUN(test_save_v38_net_slot_is_reserved)              \
     RUN(test_radio_consents_are_independent)      \
     RUN(test_save_defers_when_the_heap_is_too_low) \
     RUN(test_a_refused_write_is_not_a_save) \
@@ -1331,6 +1328,7 @@ int g_failures = 0;
     RUN(test_handshake_capture_reward_rarity_ratio) \
     /* Move drop tables + malbeast roster depth */ \
     RUN(test_move_loadout_grant_no_duplicate)     \
+    RUN(test_pedia_a_creature_is_met_once) \
     RUN(test_wild_win_can_drop_a_move)            \
     /* Mods into combat (data-driven effects, earn path, equip-level gate) */ \
     RUN(test_mod_effects_data_driven)             \
@@ -1393,7 +1391,6 @@ int g_failures = 0;
     RUN(test_mod_fit_names_every_reason)          \
     RUN(test_mod_equip_level_gate)                \
     RUN(test_mod_picker_windows_large_pool)       \
-    RUN(test_save_v18_mod_reqlevel)               \
     RUN(test_mod_storage_cap_bounds_the_pool_and_the_shop_raises_it) \
     RUN(test_save_mod_count_nibbles_pack_two_mods_per_byte) \
     RUN(test_save_mod_count_for_a_retired_wire_is_dropped) \
@@ -1531,6 +1528,7 @@ int g_failures = 0;
     RUN(test_stacker_the_ground_calls_an_intruder) \
     RUN(test_stacker_an_intruder_takes_the_block_it_hits) \
     RUN(test_stacker_stopping_every_intruder_holds_the_line) \
+    RUN(test_stacker_board_says_how_it_stands) \
     RUN(test_stacker_one_wall_is_a_breach) \
     RUN(test_stacker_a_costly_hold_scores_less) \
     RUN(test_stacker_called_intruders_land_after_the_opening_ones) \
