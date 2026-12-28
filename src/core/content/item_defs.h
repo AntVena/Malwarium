@@ -235,8 +235,7 @@ inline bool itemIsOncePerPetLifetime(const ItemDef& d) {
 
 inline int itemDropWeight(const ItemDef& d) {
     if (d.dropWeight > 0) return d.dropWeight;
-    const int r = static_cast<int>(d.rarity);
-    return (r >= 0 && r < 4) ? kItemRarityDropWeight[r] : 1;
+    return kItemRarityDropWeight[static_cast<int>(d.rarity)];
 }
 
 // The inventory's order, by how often a band is reached for.

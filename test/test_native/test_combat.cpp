@@ -3877,3 +3877,74 @@ void test_unreadable_exploit_row_stays_silent() {
     screen.onButton(host, press(Button::B));
     CHECK(!host.run.combat.picker().isOpen() && host.sounds == 1);
 }
+
+// What a row IS, read off its own numbers. Each of these steers a fight, a price or a glyph for
+// whoever carries it, so the table is asked and not one example.
+void test_rows_are_read_by_their_numbers() {
+    // A mod's bonus is for its own line, and nobody else's.
+    ModDef mod{};
+    mod.magnitude = 10;
+    mod.affinityBonus = 5;
+    CHECK(modMagnitudeFor(mod, "worm") == 10);
+    mod.line = "worm";
+    CHECK(modMagnitudeFor(mod, "worm") == 15);
+    CHECK(modMagnitudeFor(mod, "trojan") == 10 && modMagnitudeFor(mod, nullptr) == 10);
+
+    // An attack that only rides: no power, a rider to carry, and not a wildcard.
+    using M = MoveDef;
+    const auto move = [](M::Kind kind, int power, auto... set) {
+        M m{};
+        m.kind = kind;
+        m.power = power;
+        (set(m), ...);
+        return m;
+    };
+    const auto locks = [](M& m) { m.lockTurns = 1; };
+    const auto ticks = [](M& m) { m.dotDamage = 3; };
+    const auto wildA = [](M& m) { m.drawLineA = "worm"; };
+    const auto wildB = [](M& m) { m.drawLineB = "worm"; };
+    CHECK(moveIsPureRider(move(M::Kind::Attack, 0, locks)));
+    CHECK(moveIsPureRider(move(M::Kind::Attack, 0, ticks)));
+    CHECK(!moveIsPureRider(move(M::Kind::Attack, 0)));
+    CHECK(!moveIsPureRider(move(M::Kind::Attack, 4, ticks)));
+    CHECK(!moveIsPureRider(move(M::Kind::Defend, 0, ticks)));
+    CHECK(!moveIsPureRider(move(M::Kind::Attack, 0, ticks, wildA)));
+    CHECK(!moveIsPureRider(move(M::Kind::Attack, 0, ticks, wildB)));
+
+    // The glyph family: any theft is a drain, and with nothing special a move is its kind.
+    int M::*const thefts[] = {&M::stealPowerPct, &M::stealDefensePct, &M::stealSpeedPct,
+                              &M::stealCurrentHpPct, &M::stealMaxHpPct};
+    for (int M::*theft : thefts)
+        CHECK(moveFamily(move(M::Kind::Attack, 4, [theft](M& m) { m.*theft = 5; })) ==
+              MoveFamily::Drain);
+    CHECK(moveFamily(move(M::Kind::Attack, 4)) == MoveFamily::Strike);
+    CHECK(moveFamily(move(M::Kind::Defend, 4)) == MoveFamily::Guard);
+
+    // A Worm attack that spawns says how often and how hard, or its copies would never come.
+    int spawners = 0;
+    for (const M* m : ContentRegistry::embedded().allMoves())
+        if (m->kind == M::Kind::Attack && (m->replicaSpawnPct || m->replicaPowerPct)) {
+            CHECK(m->replicaSpawnPct > 0 && m->replicaPowerPct > 0);
+            ++spawners;
+        }
+    CHECK(spawners >= 3);
+
+    // A clip with no frames, or no hold, is a still and not a division by zero.
+    CHECK((AnimClip{}.frameAt(7) == 0));
+    CHECK((AnimClip{"idle", 0, 4, 0}.frameAt(6) == 2 && AnimClip{"idle", 0, 4, 2}.frameAt(6) == 3));
+
+    // A branch is BOTH its numbers, on a Daemon.
+    CreatureDef d{};
+    const auto branch = [&d](Stage stage, int power, int frag) {
+        d.stage = stage;
+        d.powerMultPct = power;
+        d.fragMultPct = frag;
+        return creatureBranch(d);
+    };
+    using B = CreatureBranch;
+    CHECK(branch(Stage::Daemon, kBranchGoodPowerPct, kBranchGoodFragPct) == B::Good);
+    CHECK(branch(Stage::Daemon, kBranchBadPowerPct, kBranchBadFragPct) == B::Bad);
+    CHECK(branch(Stage::Daemon, kBranchGoodPowerPct, kBranchBadFragPct) == B::None);
+    CHECK(branch(Stage::Daemon, kBranchBadPowerPct, kBranchGoodFragPct) == B::None);
+    CHECK(branch(Stage::Script, kBranchGoodPowerPct, kBranchGoodFragPct) == B::None);
+}

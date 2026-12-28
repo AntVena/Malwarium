@@ -191,7 +191,7 @@ ModPool loadedModPool(const SaveOperator& s, const ContentRegistry& reg) {
     ModPool pool;
     for (int wire = 0; wire < kModWireCap; ++wire) {
         const int n = saveModCount(s.ownedModCounts, wire);
-        const ModDef* def = n > 0 ? reg.modByWire(wire) : nullptr;
+        const ModDef* def = reg.modByWire(wire);
         for (int i = 0; def && i < n; ++i) pool.grant(def->id, n);
     }
     return pool;

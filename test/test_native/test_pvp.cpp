@@ -1332,6 +1332,19 @@ void test_a_spliced_area_opens_a_blank_rung() {
     d.op.equippedTitle = -1;                          // no Title worn
     openLadderRung(d, 0);
     CHECK(d.op.equippedTitle == -1 && d.op.titlesUnlocked == 0b11000u);
+
+    // A blob opens the rungs it is older than and no other, oldest first: the second row's 2 is
+    // counted on the ladder the first one built.
+    const LadderInsert rows[] = {{1, 90}, {2, 95}};
+    const auto opened = [&rows](uint16_t version) {
+        SaveData old;
+        old.op.sectorCleared = {1, 2, 3};
+        applyLadderInserts(old, version, rows, 2);
+        return old.op.sectorCleared;
+    };
+    CHECK((opened(89) == std::vector<uint8_t>{1, 0, 0, 2, 3}));
+    CHECK((opened(90) == std::vector<uint8_t>{1, 2, 0, 3}));
+    CHECK((opened(95) == std::vector<uint8_t>{1, 2, 3}));
 }
 
 // An area's sector glyph is found by its id alone, so an id with no drawing behind it shows

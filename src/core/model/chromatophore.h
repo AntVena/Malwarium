@@ -1,33 +1,11 @@
 // chromatophore.h: the rules of the CHROMATOPHORE, with no rendering and no Game.
-//
-// The Metamorphic egg's hatch minigame. The bell is a translucent bag with nothing of
-// its own to hide behind, so before it hatches it rehearses the only defence the line
-// has: wearing somebody else's colours. The water it is drifting over takes one of
-// kChromaSkins colours, one button per skin repaints the pet, and a sweep crosses the
-// panel on a clock. Be wearing the water when the sweep arrives and the pass is
-// HIDDEN; be wearing anything else (or be caught halfway through the change), and the
-// run is SPOTTED and over, keeping whatever it already earned. That last-clause deal is
-// the same one the Isolation buffer and the Defrag board offer: a bad run costs the
-// bonus, never the pet.
-//
-// A change of skin takes time, and the game is about timing: the pet wears a skin only
-// kChromaSettleMs after the press, so the question each round asks is whether you
-// committed early enough, and a late press is caught visibly mid-repaint rather than by
-// an invisible rule. The settle is therefore a rule of the board and lives here, not a
-// render magnitude: the screen draws the same number as FX_CAMO's level
-// (core/render/camo.h), so what the player sees scattering across the creature IS what
-// the sweep is about to score.
-//
-// The plate never repeats what the pet is already wearing, so no round is free.
-//
-// SEEDED, not deterministic: the Isolation precedent. A fixed sequence of skins would
-// be memorised into a rhythm by the second egg, so the caller passes a seed (Game hands
-// it one off the shared LCG) and a test can still pin a run exactly.
-//
-// Kept a plain model (core/model, like stacker/isolation/disk_decryption) so the rules
-// can be tested a press at a time without a framebuffer or a Game. It deals in skin
-// INDEXES and milliseconds only; which colour a skin is, and what a pass is worth, are
-// both the caller's business (game_chroma.cpp, and tunables.h's kChromaPassMs).
+// The water takes a colour, a button per skin repaints the pet, and a sweep crosses on a clock. Be
+// wearing the water when it arrives and the pass is HIDDEN; anything else, a change still settling
+// included, is SPOTTED and ends the run with what it earned.
+// The game is timing, so the settle is a rule of the board: the screen draws this same number as
+// FX_CAMO's level, and what the player sees scattering IS what the sweep scores.
+// It deals in skin INDEXES and milliseconds. What colour a skin is and what a pass pays are the
+// caller's.
 #pragma once
 
 #include <cstdint>
@@ -37,42 +15,27 @@
 
 namespace mal {
 
-// Three skins, three buttons: the board's size is the device's. A fourth would have
-// nowhere to live: A/B/C is the whole input surface, and a game whose choices outnumber
-// the buttons has to add a cursor, which is exactly the deliberation this game exists
-// not to allow time for.
+// Three buttons, so three skins. A fourth would need a cursor, and the time to use it.
 constexpr int kChromaSkins = 3;
 
-// How long a repaint takes to settle, from the press to fully worn. Four ~4fps frames,
-// which is FX_CAMO's own kCamoFadeStep sweep (255 in four steps) expressed as time: the
-// scatter has to be legible AS a scatter, or "caught halfway" reads as the board
-// cheating rather than as the player being late.
+// From the press to fully worn: four ~4fps frames, FX_CAMO's own sweep (kCamoFadeStep). Shorter,
+// and being caught halfway would look like the board cheating.
 constexpr uint32_t kChromaSettleMs = 1000;
 
-// The tightest a window may get, however many rounds a run asks for. Below about this
-// there is no time to read the plate and commit, and the run stops being a game about
-// choosing early and becomes one about reflexes.
+// The tightest a window gets. Below this it is reflexes and not a choice.
 constexpr uint32_t kChromaWindowFloorMs = 1800;
 
-// Where in the window a SWITCHING round changes the water under the pet: late enough
-// that the first disguise had to be real, early enough that the second one can still be
-// finished inside kChromaSettleMs.
+// Where a SWITCHING round changes the water: late enough that the first disguise had to be real,
+// and early enough to finish a second.
 constexpr int kChromaSwitchAtPct = 40;
 
-// Whether the water can change a second time inside one window.
 enum class ChromaWater : uint8_t { Steady, Switching };
 
 // A run's rules.
 struct ChromaRules {
-    // 0 or less is ENDLESS: there is no round the run finishes on, so it ends the only other
-    // way it can, by being spotted. That is for the arcade. A hatch buys a fixed number of
-    // minutes and needs a finish line, while a cabinet plays for a high score with no
-    // ceiling. An endless run has no clean(), which is the honest answer: nothing was
-    // completed.
+    // 0 or less is ENDLESS, for the arcade: it ends only by being spotted, and is never clean().
     int rounds;
-    // How long the first round gives between the water changing and the sweep arriving, and
-    // how much of that each later round takes away: the pace dial, and the only difference
-    // between the hatch and an arcade cabinet's EASY.
+    // The first round's window, and what each later one sheds.
     uint32_t windowMs;
     uint32_t windowStepMs;
     ChromaWater water = ChromaWater::Steady;   // Switching is the HARD cabinet's alone
@@ -97,17 +60,14 @@ class Chromatophore {
         passes_ = 0;
         round_ = 0;
         state_ = State::Running;
-        // The pet opens already wearing skin 0, settled. A run starts from a known
-        // skin, so the first plate can differ and the opening round is a real
-        // change.
+        // Settled in skin 0, so the opening round is a real change.
         worn_ = 0;
         leaving_ = 0;
         wearMs_ = kChromaSettleMs;   // settled in what it already is
         beginRound();
     }
 
-    // A button press: wear skin `s`. Pressing the skin the pet already wears does
-    // nothing, so a double-press cannot undo a settled disguise.
+    // The skin already worn does nothing, so a double press cannot undo a settled disguise.
     void wear(int s) {
         if (state_ != State::Running) return;
         if (s < 0 || s >= kChromaSkins || s == worn_) return;
@@ -116,8 +76,6 @@ class Chromatophore {
         wearMs_ = 0;
     }
 
-    // Advance the run by `dtMs` of real time: the repaint settles, the sweep travels,
-    // and a round that runs out of window resolves. Inert once the run is over.
     void tick(uint32_t dtMs) {
         if (state_ != State::Running) return;
         wearMs_ += dtMs;
@@ -129,8 +87,7 @@ class Chromatophore {
             plate_ = pickSkin(plate_);
         }
         if (elapsed_ < window_) return;
-        // The sweep is here. It scores what is on the creature RIGHT NOW, which is why
-        // a half-finished change fails: the state it reads is the state it can see.
+        // It scores what is on the pet RIGHT NOW, so a half-finished change fails.
         if (!hidden()) { state_ = State::Spotted; return; }
         ++passes_;
         ++round_;
@@ -140,25 +97,21 @@ class Chromatophore {
 
     int plate() const { return plate_; }
     int worn() const { return worn_; }
-    // The skin being left behind. Meaningless once wearPct() reaches 100 (nothing is
-    // being left any more), and there only so the screen can draw the repaint as a
-    // dissolve between two skins rather than through the creature's own colours.
+    // So the screen can dissolve between two skins. Meaningless once wearPct() is 100.
     int leaving() const { return leaving_; }
-    // How far the repaint has settled, 0..100: the screen's FX_CAMO level, and the
-    // half of `hidden` the player can see.
+    // 0..100.
     int wearPct() const {
         return static_cast<int>(wearMs_ * 100u / kChromaSettleMs);
     }
-    // Where the sweep is across the panel, 0..100.
+    // 0..100 across the panel.
     int sweepPct() const {
         return window_ ? static_cast<int>(elapsed_ * 100u / window_) : 100;
     }
-    // Wearing the water, and finished doing it. What the sweep asks.
+    // Wearing the water, and finished changing.
     bool hidden() const { return worn_ == plate_ && wearMs_ >= kChromaSettleMs; }
 
     int passes() const { return passes_; }
-    // Passes that would finish the run, or 0 for an endless one, so a caller printing a
-    // "3 / 10" has to ask whether there is a denominator at all.
+    // Or 0 for an endless run.
     int goal() const { return goal_; }
     bool endless() const { return goal_ <= 0; }
     int round() const { return round_; }     // rounds already survived, 0..goal
@@ -166,7 +119,6 @@ class Chromatophore {
     bool running() const { return state_ == State::Running; }
     bool clean() const { return state_ == State::Clean; }
 
-    // The run's step cadence (core/model/run_clock.h).
     RunClock& clock() { return clock_; }
     const RunClock& clock() const { return clock_; }
 
@@ -174,18 +126,15 @@ class Chromatophore {
     void beginRound() {
         elapsed_ = 0;
         switched_ = false;
-        // Every round is a real change: the water never takes the colour the pet is
-        // already standing in, so there is no round that plays itself.
+        // Never the colour the pet is in, so no round plays itself.
         plate_ = pickSkin(worn_);
-        // The ramp keeps shedding on an endless run too: it settles at the floor once
-        // the window runs out, which is where high scores are played.
+        // An endless run settles at the floor, where high scores are played.
         const uint32_t shed = windowStep_ * static_cast<uint32_t>(round_);
         window_ = window0_ > shed + kChromaWindowFloorMs ? window0_ - shed
                                                          : kChromaWindowFloorMs;
     }
 
-    // A skin that is not `avoid`. Drawn rather than cycled, so a run has no rhythm to
-    // learn, and never the one to avoid, so a round always demands a repaint.
+    // Drawn and not cycled, so a run has no rhythm to learn.
     uint8_t pickSkin(int avoid) {
         lcgAdvance(rng_);
         int pick = static_cast<int>((rng_ >> 16) % (kChromaSkins - 1));

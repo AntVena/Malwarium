@@ -95,7 +95,6 @@ struct CreatureDef {
     const char* gatedBy = nullptr;
 
     const AnimClip* clip(const char* clipName) const {
-        if (!clipName) return nullptr;
         for (const AnimClip& c : clips)
             if (c.name && std::strcmp(c.name, clipName) == 0) return &c;
         return nullptr;

@@ -191,13 +191,12 @@ void renameRetiredIds(SaveData& d, uint16_t version) {
 // because a plain one cannot have no rows.
 constexpr std::array<LadderInsert, 0> kLadderInserts{};
 
-void applyLadderInserts(SaveData& d, uint16_t version) {
-    // Oldest-first, so each row's atIndex reads against the ladder its predecessors built.
-    for (const LadderInsert& l : kLadderInserts)
-        if (version < l.sinceVersion) openLadderRung(d, l.atIndex);
-}
-
 }  // namespace
+
+void applyLadderInserts(SaveData& d, uint16_t version, const LadderInsert* rows, int count) {
+    for (int i = 0; i < count; ++i)
+        if (version < rows[i].sinceVersion) openLadderRung(d, rows[i].atIndex);
+}
 
 void openLadderRung(SaveData& d, int at) {
     auto openByte = [at](std::vector<uint8_t>& v) {
@@ -604,7 +603,7 @@ bool deserializeSave(const std::vector<uint8_t>& blob, SaveData& out) {
     if (!r.ok) return false;  // truncated -> empty
     renameRetiredIds(d, version);
     // Last, since a splice has to see each ladder-indexed vector at its final length.
-    applyLadderInserts(d, version);
+    applyLadderInserts(d, version, kLadderInserts.data(), static_cast<int>(kLadderInserts.size()));
     out = std::move(d);
     return true;
 }

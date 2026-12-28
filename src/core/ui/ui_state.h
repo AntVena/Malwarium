@@ -1,20 +1,6 @@
-// ui_state.h (the UI's own state vocabulary): which submenu, which L3, which
-// filter, which mode. What `Game` HOLDS, as opposed to what a screen DRAWS.
-//
-// These types live here rather than beside the renderers that consume them for one
-// structural reason: `Game` stores every one of them as a member, so putting them in
-// a screen header makes core/app/game.h include nine renderers to declare a handful
-// of enums, and then every TU that includes game.h gets the whole UI layer whether
-// it draws or not. The split is by what the type IS: an id naming where the player
-// currently is is engine state, and a `draw*` signature is not.
-//
-// Each renderer still owns its own drawing vocabulary (expl_rows' ExplRowState,
-// cfg_screen's CfgRow, item_rows' InvRow) and includes this header for the ids
-// its signatures name. Anything only a screen and its caller pass between themselves
-// belongs there, not here: this file grows only when `Game` gains a member.
-//
-// Consumers: core/app/game.h and the game_*.cpp units, plus every core/ui screen
-// header whose signatures name one of these.
+// ui_state.h: where the player is and which mode they chose. These are here and not beside their
+// renderers because `Game` stores them: game.h would otherwise include nine screens for a handful
+// of enums. What only a screen and its caller pass belongs with the screen.
 #pragma once
 
 #include <cstdint>
@@ -25,110 +11,69 @@
 
 namespace mal {
 
-// Which submenu an L1 carousel slot routes to on B. The engine dispatches on this
-// id; adding a real submenu later is a new case, not a rewire (registration seam).
-// The slot table that maps cursor position to one of these is carousel.h's.
+// The submenu a carousel slot opens. carousel.h maps a cursor to one.
 enum class SubmenuId { Stat, Items, Games, Expl, Maint, Mods, Arch, Cfg };
 
-// WHAT KIND OF THING EXPL IS OFFERING. The EXPL submenu opens on a picker of these
-// rather than on the ladder, because EXPL is not one activity: a story ladder you walk
-// once, two endless zones you farm forever, an eight-operator bracket, and the chapters
-// the walk has written so far are four different reasons to be there. A single flat
-// list of all of it puts the arena as many presses from the entry as the list is long,
-// and the list only grows. A category costs one press and never moves, so every
-// activity stays two presses from EXPL however many areas the ladder gains.
-//
-// None is the picker ITSELF: the level where no category is open yet.
+// EXPL opens on a picker of these, so every activity stays two presses away however long the ladder
+// grows. None is the picker ITSELF.
 enum class ExplCat : uint8_t { None, Story, Endless, Arena, Chapters };
-// The picker's rows, in order. None is not one of them, which is why the mapping is an
-// offset rather than a cast: the enum's first value is a state, not a row.
+// None is a state and not a row, hence the offset.
 constexpr int kExplCatRows = 4;
 inline ExplCat explCatAt(int row) { return static_cast<ExplCat>(row + 1); }
 inline int explCatRow(ExplCat c) { return static_cast<int>(c) - 1; }
-// ARENA and CHAPTERS act on B rather than opening a level of rows: there is exactly
-// one thing behind each, so a list of one would be a press spent saying nothing. STORY
-// and ENDLESS have levels; this is what says which.
+// ARENA and CHAPTERS act on B, having one thing behind each.
 inline bool explCatHasRows(ExplCat c) {
     return c == ExplCat::Story || c == ExplCat::Endless;
 }
 
-// Which page of the MODS submenu is open. MODS is the pet's whole combat LOADOUT:
-// the hub (L2) is a three-row menu, and each row hands the same L2/L3 pair to a
-// different half of it. The mod slot list, the move slot list, or the Sim-Battle
-// tier pick. Practise never rests at the hub level: it opens straight into its L3,
-// so `Hub` is where C from any of the three returns to.
+// MODS' three pages, and the hub C returns to from any. Practise opens straight into its L3.
 enum class LoadoutTab { Hub, Mods, Moves, Practise };
 
-// Which owned moves a slot's picker lists (ownedMoveList, train_screen.h): only those
-// that fit the slot now, or every one of its kind (the picker's hold-B toggle).
+// What a slot's picker lists (ownedMoveList, train_screen.h): what fits it now, or every one of its
+// kind.
 enum class MoveListScope : uint8_t { Fitting, AllOwned };
 
-// Hacker-face slot ids. CREW/PROFILE/SHOP/VAULT/MERGE/PEERS are the designed slots;
-// SCAN/LINK render the inaccessible marker until designed. PROFILE, CREW, SHOP,
-// VAULT, and PEERS are live from the static table; MERGE starts statically
-// inaccessible but flips accessible at runtime once mergeHubUnlocked() is bought in
-// SHOP (Game::hackerSlotAccessible, which builds drawHackerCarousel's accessible mask:
-// the static table alone can't express "locked until purchased").
+// The Hacker face's slots. Which can be opened is Game::hackerSlotAccessible's: MERGE has to be
+// bought first.
 enum class HackerSlotId { Crew, Profile, Shop, Vault, Merge, Scan, Link, Peers };
 
-// Carousel / label presentation (CFG cycles these).
 enum class UiMode { IconsLabel, IconsOnly, TextOnly };
 
-// L3 destinations a CFG row can open. Device and Radio are the two GROUP screens
-// (their own children follow them here). ResetHatch is the DEV-only quick reset (an
-// immediate action, no L3 screen). FactoryReset is reached only via the hidden
-// hold-B gesture, never a list row.
-// How long the menu tree may sit untouched on a screen before the idle timer collapses it
-// back to the habitat. A screen the operator reads, plays, decides on or waits in front
-// of holds; one that arms a radio or waits on a network lingers for the long budget;
-// BySlot is a level of the menu tree whose entered slot answers for itself.
+// How long a screen may sit untouched before the menu collapses to the habitat. One that is read,
+// played or decided on holds; one waiting on a network lingers; BySlot leaves it to the entered
+// slot.
 enum class MenuIdle : uint8_t { Collapses, Lingers, Holds, BySlot };
 
+// The screens behind CFG. ResetHatch acts at once and has none; FactoryReset is only reached by
+// the hold of B on System Info.
 enum class CfgScreen { SysInfo, HackerTag, Titles,
                        Device, UiMode, CareAlerts, Brightness, Sound, Volume, Theme, Background, Tips, Travel, FormatSd,
                        Radio, Audit, Link, HomeNet, PediaAp, PediaQr,
                        Update, UpdateQr, ResetHatch, FactoryReset };
 
-// The ITEMS list's active tab. Two axes share the field: the base cycle walks the
-// TYPE axis (ALL/FOOD/BUFFS/TOOLS/QUEST), and owning the type-picker upgrade widens the
-// hold-B gesture to the finer CATEGORY axis (ALL/FOOD/INGREDIENTS/BUFFS/KEYS/TOOLS). See
-// item_rows.h's nextItemFilter for the cycle order and which axis is live.
+// The ITEMS tab. The base cycle is by TYPE, and the type-picker upgrade opens the finer CATEGORY
+// one (nextItemFilter, item_rows.h).
 enum class ItemFilter { All, Food, Buffs, Quest, Keys, Tools, Ingredients };
 
-// How the ITEMS list orders its groups. LockoutFirst floats every Lockout-resolving
-// item into a RESOLVE group at the top, for ITEMS opened from the Lockout modal.
+// LockoutFirst floats what resolves a Lockout to the top, for ITEMS opened from that modal.
 enum class ItemOrder { ByGroup, LockoutFirst };
 
 
-// The ARCH record actions, cycled by A in the L3 record: active → Store; stored →
-// Deploy + Release. Selling is not one of them: it is the SELL group's own counter
-// (ArchGroup::Kind::Sell), because what a sale pays depends on the pet you are raising
-// as much as on the one being sold, and a pet's own record only knows about itself.
+// What a record offers. Selling is the SELL group's, since what it pays depends on the pet being
+// raised too.
 enum class ArchAction { Store, Deploy, Release };
 
-// What a Daemon sold at ARCH's SELL counter pays, one per sale (game_arch_sale.cpp).
-// Bits always; the two patches spend the Daemon on the ACTIVE pet instead: Reimage
-// rolls an active twin of the same species back to its Script with a clean error log,
-// so the ending can be raised again; Hotfix clears the active pet's care errors.
+// What a sold Daemon pays (game_arch_sale.cpp): Bits, or a patch on the ACTIVE pet. Reimage rolls
+// an active twin back to its Script with a clean error log; Hotfix clears its care errors.
 enum class SaleOffer : uint8_t { Bits, Reimage, Hotfix };
 constexpr int kSaleOfferCount = 3;
 
-// Which GROUP of ARCH rows the rack list is showing. The archive outgrew one flat list
-// the moment its ceiling went to 64 slots: walking to the last shelf past a record tail
-// that only ever grows is not navigation, it is a chore. So ARCH opens on a picker, the
-// same shape ITEMS already uses for its type tabs, and the rack is grouped by CREATURE
-// LINE, which is how a player who keeps one of everything thinks about the shelf.
-//
-// NewEgg is a row on that picker rather than an action buried in the active pet's
-// record: laying an egg is the thing people came to ARCH to do and could not find.
-// Sell is the same kind of row: every stored Daemon across the families, behind one
-// counter, sitting just above the RECORDS a sale leaves behind.
+// ARCH opens on a picker of these, by CREATURE LINE, because one flat list outgrew walking. NewEgg
+// and Sell are rows on it, being what people come here to do.
 struct ArchGroup {
     enum class Kind : uint8_t { NewEgg, Active, Line, Sell, Records };
     Kind kind = Kind::Active;
-    // Kind::Line only: an index into kCreatureLines (creatures/creature_lines.h).
-    // -1 everywhere else. An INDEX rather than the line id, because the picker's rows
-    // are built from that table in its order and nothing else needs to name a family.
+    // Into kCreatureLines, for Kind::Line. -1 elsewhere.
     int lineIndex = -1;
 
     bool operator==(const ArchGroup& o) const {

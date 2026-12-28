@@ -81,6 +81,8 @@ struct SaveData;
 // What a row does: open one blank rung at `at` (0 or more) in every ladder-indexed field. A vector
 // shorter than `at` never recorded that far, and stays as it is.
 void openLadderRung(SaveData& d, int at);
+// Every row a blob written at `version` is older than, in table order.
+void applyLadderInserts(SaveData& d, uint16_t version, const LadderInsert* rows, int count);
 
 // Max home-network display-name length incl. the NUL: matches the ledger's own
 // Entry::name cell (core/net/network_ledger.h) and NetworkSightings::Sighting::name.
