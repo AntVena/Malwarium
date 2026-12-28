@@ -4,36 +4,17 @@
 #include "core/content/content_recipes.h"   // kMergeRecipes: the prize ladder names a recipe
 #include "core/model/lcg.h"
 
-// game_cryptogram.cpp: THE DECRYPTOGRAM, the quote board.
+// game_cryptogram.cpp: THE DECRYPTOGRAM, which quote comes up and what cracking it pays.
 //
-// A Decryptogram is a found item with one use: cash it in at the Hacker VAULT and a
-// quote comes up struck out. Open every letter without a single wrong placement and it
-// pays Bits plus one account unlock; place one letter wrong and the ticket is gone and
-// the quote keeps its secret. There is no partial credit and no leaving: C does not
-// exit a board, as it does not exit a hatch.
-//
-// What makes losing survivable is that the QUOTE remembers. Every quote starts Hard;
-// each loss ratchets it down a rung (Medium opens one more letter at the start, Easy
-// three), and it stops at Easy. So a quote that has beaten you twice is a quote you
-// will eventually crack, and the pool drains.
-//
-// Three files, and the split is the usual one: the rules are core/model/cryptogram.h
-// (no Game, no framebuffer), the pool is core/content/content_quotes.h (no rules), and
-// this file is the lifecycle, the eligibility roll and the payout. The board's input is
-// CryptogramScreen (game/cryptogram_screen.h) and its draw core/ui/cryptogram_screen.cpp.
-//
-// Entered by cashing a Decryptogram in the VAULT (game_hacker.cpp), and from the GAMES
-// arcade's own cabinet once kQuoteArcadeUnlockWins quotes are solved. Leaves to
-// the VAULT, or to the arcade's till.
+// A found ticket buys one board. Finish it without a wrong letter and it pays; one wrong letter
+// and the ticket is gone. The quote remembers: each loss opens it a rung easier, down to Easy, so
+// one that keeps winning is cracked in the end. The rules are core/model/cryptogram.h.
 
 namespace mal {
 
-// --- Which quote comes up ---------------------------------------------------
-
 bool Game::quoteEligible(int i, QuotePick pick) const {
     const QuoteDef& q = quotes()[i];
-    // The achievement gate applies to every pick mode: a quote you have not earned the
-    // right to see is not one the arcade may replay either.
+    // In every mode: the arcade may not replay what the player has not earned.
     if (q.requiresAch && !hasAchievement(q.requiresAch)) return false;
     const bool solved = player_.op.tallies.quoteTier(i) == CryptogramTier::Solved;
     switch (pick) {
@@ -51,9 +32,6 @@ bool Game::quotesLeftToWin() const {
 }
 
 int Game::pickQuote(QuotePick pick) {
-    // Two-pass draw: count what qualifies, then take the nth. One LCG step whatever the
-    // pool size, so the roll costs the same on a device with four quotes and one with
-    // four hundred.
     int n = 0;
     for (int i = 0; i < quoteCount(); ++i)
         if (quoteEligible(i, pick)) ++n;
@@ -67,52 +45,38 @@ int Game::pickQuote(QuotePick pick) {
     return -1;
 }
 
-// --- What a first solve is playing for --------------------------------------
-
 QuoteReward Game::quoteFirstSolvePrize() const {
-    // The ladder in payout order (content_quotes.h): the first dish the operator can't
-    // already cook and is ready to be taught. A recipe with no MERGE HUB to cook it in,
-    // or for a dish never met, is skipped and comes back on a later board once it can
-    // be cooked.
+    // The first dish on the ladder the operator is ready to be taught. One passed over comes back
+    // on a later board.
     const char* const* ladder = quotePrizeLadder();
     for (int i = 0; i < quotePrizeLadderCount(); ++i) {
         if (recipeGrantable(recipeIndexByOutput(ladder[i])))
             return {QuoteReward::Kind::Recipe, 0, ladder[i]};
     }
-    // Nothing left to teach. Bandwidth is uncapped, so this can't come up empty.
+    // Bandwidth is uncapped, so there is always this.
     return quoteFallbackReward();
 }
 
-// --- Lifecycle --------------------------------------------------------------
-
 void Game::startCryptogram(int quote, int extraReveals) {
-    // The stake is decided at the START, not at the payout, so the board can state what
-    // is riding on the next placement while the player is still deciding to make it.
-    // A cabinet run has no stake of its own (the arcade's till prices it on the way out),
-    // and a quote already solved has no first-solve prize left to win twice.
+    // The stake is fixed now, so the board can say what the next letter risks. The arcade's till
+    // prices its own run.
     const bool firstSolve = !inArcadeRun() &&
         player_.op.tallies.quoteTier(quote) != CryptogramTier::Solved;
     cryptogramRun_ = CryptogramRun::started(
         quote, inArcadeRun() ? 0 : (firstSolve ? kQuoteWinBits : kQuoteReplayBits),
         firstSolve ? quoteFirstSolvePrize() : QuoteReward{});
-    // A quote the content gate has passed always fits, so the return is ignored here
-    // and asserted by the gate. A board that failed to load at runtime would waste a
-    // spent ticket.
+    // Every quote fits a board, which a gate holds them to.
     cryptogramRun_->board.reset(quotes()[quote].text, extraReveals);
     openBoard(Nav::Cryptogram);
 }
 
 void Game::settleCryptogram() {
-    // An arcade run is played off a solved quote for Bits; it has no standing to move
-    // and no first-solve prize to pay. Its till is finishArcadeRun, on the way out.
+    // The arcade's till pays, and a solved quote has no rung to move.
     if (inArcadeRun()) return;
     const int quote = cryptogramRun_->quote;
 
     const CryptogramTier before = player_.op.tallies.quoteTier(quote);
     if (cryptogramRun_->board.solved()) {
-        // Both halves of the stake were fixed at the start; this only banks them. A
-        // replay (the whole pool already won) carries Bits and a None unlock, so the
-        // same two lines pay it.
         setQuoteTier(quote, CryptogramTier::Solved);
         applyQuoteReward();
     } else if (before == CryptogramTier::Hard) {
@@ -120,24 +84,17 @@ void Game::settleCryptogram() {
     } else if (before == CryptogramTier::Medium) {
         setQuoteTier(quote, CryptogramTier::Easy);
     }
-    // Easy is the floor and Solved never moves: both fall through untouched.
     markSaveDirty();
 }
 
 void Game::applyQuoteReward() {
-    // Only settleCryptogram calls this, on a solved board.
     const QuoteReward& prize = cryptogramRun_->prize;
     player_.op.bits += cryptogramRun_->prizeBits;
     switch (prize.kind) {
         case QuoteReward::Kind::RigGrant:
-            // Free, but otherwise a purchase: grantRigLevel is the same call
-            // buyRigUpgrade makes once it has taken the Bits, so a granted Bandwidth
-            // level tops the live pool up the way a bought one does.
             grantRigLevel(rigRowIndexById(prize.id), prize.magnitude);
             break;
         case QuoteReward::Kind::Recipe:
-            // The prize was picked at board start; the kitchen can't have changed under
-            // it mid-board, and grantRecipe is idempotent besides.
             grantRecipe(recipeIndexByOutput(prize.id));
             break;
         case QuoteReward::Kind::None:
@@ -147,7 +104,6 @@ void Game::applyQuoteReward() {
 }
 
 void Game::finishCryptogram() {
-    // The board is done with: its verdict is banked, and the till or the VAULT is next.
     const Cryptogram& b = cryptogramRun_->board;
     const bool solved = b.solved();
     const int score = b.score(), maxScore = b.maxScore();
@@ -156,16 +112,11 @@ void Game::finishCryptogram() {
         finishArcadeRun(solved, score, maxScore);
         return;
     }
-    // Back to the VAULT the ticket was cashed at, which shows whether another
-    // Decryptogram is left.
+    // The VAULT it was cashed at, which shows whether there is another.
     show(Nav::Submenu);
 }
 
-// --- Render -----------------------------------------------------------------
-
-// The unlock half of the stake, as the words the board prints. Resolved HERE rather
-// than on the screen because it is a lookup across two content tables (the Rig Shop's
-// rows, the MERGE HUB's recipes) and core/ui has no business knowing either.
+// The prize in words. Here, because the screens know neither the rig rows nor the recipes.
 const char* Game::cryptogramPrizeLabel() const {
     if (!cryptogramRun_) return nullptr;
     const QuoteReward& prize = cryptogramRun_->prize;
@@ -173,8 +124,6 @@ const char* Game::cryptogramPrizeLabel() const {
         case QuoteReward::Kind::RigGrant:
             return kRigUpgrades[rigRowIndexById(prize.id)].displayName;
         case QuoteReward::Kind::Recipe:
-            // The recipe's name, because the prize is the method, and the board names
-            // it while the run is live.
             return kMergeRecipes[recipeIndexByOutput(prize.id)].displayName;
         case QuoteReward::Kind::None:
             break;

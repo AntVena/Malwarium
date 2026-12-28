@@ -11,10 +11,7 @@
 namespace mal {
 
 namespace {
-// Weighted Sealed-Cache rarity picks for the real-radio discovery rewards
-// (pcap-blowup fix follow-on). `roll` is 0..99 from the shared LCG,
-// matching every other weighted roll. Local to this unit,
-// only resolveNetworkDiscovery()/registerHandshake() below use them.
+// `roll` is 0 to 99, here and below.
 const char* rollNetworkDiscoveryCacheId(int roll) {
     return roll < kNetDiscoveryCacheCommonPct ? "sealed_cache_common"
                                                : "sealed_cache_uncommon";
@@ -28,26 +25,13 @@ const char* rollHandshakeCaptureCacheId(int roll) {
     return "sealed_cache_epic";
 }
 
-// Wi-Fi network event ------------------------------------------
-
 void Game::startWifiEvent() {
-    // Real-network discovery resolves FIRST, and what it found is what ROUTES the rest of
-    // this event. The two halves of this screen come from one roll. Separate rolls could
-    // announce a new network, say the pet wanted one, and then have a friend stop by.
-    // Three sentences about three different things. The sighting queue decides instead:
-    // something to resolve makes this the discovery beat, and an empty queue is what puts
-    // the area's GUARDIAN in front of the pet.
+    // What was found decides the rest, so the screen never tells two stories at once.
     WifiEvent ev;
     resolveNetworkDiscovery(ev);
 
-    // A dry queue on the cadence beat: the guardian is standing there
-    // (game_shiboleet.cpp). Every Nth dry event, never the first: arming a walk resets
-    // the streak (game_explore.cpp's startExplore), so summoning on the first miss would
-    // put a guardian at the head of every fresh walk and let re-arming farm them.
-    // Counting to N first also means a walk has to actually BE somewhere dry for a while
-    // before anything comes out to look at it, which is the fiction. The dry events
-    // between fall through to the ordinary sub-outcome below, so the walk's event
-    // density is the same either way.
+    // Nothing found, every so often, brings the area's guardian out. Arming a walk starts the
+    // count over (armWalk), so re-arming cannot farm them.
     const EndlessZoneDef* z = walk_.zone();
     const int guardianEvery = z ? z->guardianEvery : kNetDiscoveryEmptyGuardianStrikes;
     if (ev.discovery == NetDiscovery::None &&
@@ -56,8 +40,7 @@ void Game::startWifiEvent() {
         return;
     }
 
-    // broadcasting() is the only path into AuditPhase::Hot (registerHandshake →
-    // noteHandshake), so a pcap is the sole thing that can wake a guardian.
+    // Only a captured handshake can wake a sleeping one.
     ev.rollOutcome(rollD100(), air_.capture().broadcasting());
     wifi_ = ev;
     show(Nav::Wifi);
@@ -69,42 +52,30 @@ const char* Game::walkSectorName() const {
 }
 
 void Game::resolveWifiOutcome() {
-    // Playing the outcome out is the event's end, whatever comes after it.
     const WifiOutcome outcome = wifi_ ? wifi_->outcome : WifiOutcome::SleepingGuardian;
     wifi_.reset();
     switch (outcome) {
         case WifiOutcome::SleepingGuardian:
         case WifiOutcome::OpenCache:
-            // Sneak the cache / it's just sitting open: same reward pool as a
-            // loot cache ("no new ones").
             grantLootReward();
             returnToExplore();
             break;
         case WifiOutcome::AwakenedGuardian:
-            // Straight into the shared wild-combat path ("reuse
-            // startWildCombat/Nav::Combat"). Any rank-up celebration waits for
-            // finishCombat to return here.
             startWildCombat(rollWild());
             break;
         case WifiOutcome::FriendlyVisit:
-            // v1 substitute for the doc-07 Met-Pets Roster (out of scope):
-            // a generic ally buff rather than a named remembered pet.
             walk_.escortBattles = kAllyBuffBattles;
-            walk_.say("ALLY BUFF X%d",
-                         kAllyBuffBattles);
+            walk_.say("ALLY BUFF X%d", kAllyBuffBattles);
             markSaveDirty();
             returnToExplore();
             break;
     }
 }
 
-// Hacker Rank -----------------------------------------
-
 void Game::checkHackerRankUp() {
     const int newRank = hackerRankForNetworksSeen(player_.op.networksSeen);
     if (newRank <= player_.op.hackerRank) return;
-    // Reward-only: this gates nothing, it's just a celebration. Deliberately NOT logged
-    // (rank-up is one of the few beats the closed Hacker-Log vocabulary excludes).
+    // It pays and gates nothing, and is one of the few things the Hacker Log leaves out.
     player_.op.hackerRank = newRank;
     player_.op.bits += kHackerRankUpBitsReward;
     rankUp_.hold(player_.op.hackerRank, kHackerRankUpBitsReward);
@@ -114,20 +85,18 @@ void Game::applyPendingRankUp() {
     rankUp_.take(walk_.flavor, sizeof(walk_.flavor));
 }
 
-// Audit-mode passive discovery scan ----------------------
-
 void Game::setAuditMode(AuditMode m) {
     // One dial over the two opt-ins, so capture is never on without the scan it feeds off.
     const bool capture = m == AuditMode::ScanCapture;
     const bool scanMoved = settings_.setNetScan(m != AuditMode::Off);
     if (!scanMoved && air_.capture().enabled() == capture) return;
     air_.capture().setEnabled(capture, nowMs_);
-    markSaveDirty();   // an authorized-use choice
+    markSaveDirty();
 }
 
 void Game::setApEnabled(bool on) {
     if (!settings_.setAp(on)) return;
-    markSaveDirty();   // a persisted CFG opt-in: survives a reboot (save v20)
+    markSaveDirty();
 }
 
 bool Game::registerNetwork(const uint8_t* bssid, const char* ssid) {
@@ -171,22 +140,16 @@ void Game::resolveNetworkDiscovery(WifiEvent& ev) {
 }
 
 bool Game::registerHandshake(const uint8_t* bssid) {
-    // A capture DID occur, so drive the policy SM hot/broadcast regardless of
-    // whether it's a new network (noteHandshake self-guards on phase). Then dedup
-    // the *credit* by BSSID: SHAKES counts distinct handshakes, so re-capturing a
-    // known network (walking home past the same AP) never re-credits. At the ledger
-    // cap the oldest BSSID rotates out (handshake_ledger.h), so a long walk keeps
-    // crediting fresh captures instead of going dead.
+    // Every capture opens the hot window. The credit is once per network, by the ledger, whose
+    // oldest entry rotates out (handshake_ledger.h).
     const bool opensFlag = air_.capture().armed() && !linkPlay_.flag();
     air_.capture().noteHandshake(nowMs_);
     const uint64_t key = packBssid(bssid);
-    if (!air_.handshakes().insert(key)) return false;  // already credited this AP
+    if (!air_.handshakes().insert(key)) return false;
     // The SHAKE waits for the flag to bank (LinkPlay). The ledger entry does not,
     // so a flag lost in a duel can never be captured again for credit.
     if (opensFlag) linkPlay_.openFlag(*this, key, FlagSource::Capture);
     else ++player_.op.cant.handshakesSeen;
-    // A new captured handshake is rarer and harder to earn, so it pays a richer
-    // Sealed Cache than the plain-discovery reward above (no Common tier).
     takeFoundCache(rollHandshakeCaptureCacheId(rollD100()));
     return true;
 }

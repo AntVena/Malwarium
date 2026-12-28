@@ -16,12 +16,7 @@
 
 namespace mal {
 
-// The combat activity ---------------------------
-
-// The rule for what a MIRROR is, in the one place both seams can reach it. Compared by
-// species id rather than by anything the fight computed: two pets of one species are the
-// mirror whatever their levels, kits or branches did, and that is what the operator sees.
-// Cheap and idempotent, so a caller fires it on every bout without guarding.
+// A mirror is two pets of one species, whatever their levels or kits. Safe to call every bout.
 void Game::noteMirrorMatch(const char* opponentCreatureId) {
     if (!opponentCreatureId || !player_.pet.creature || !player_.pet.creature->id) return;
     if (std::strcmp(player_.pet.creature->id, opponentCreatureId) == 0)
@@ -29,20 +24,17 @@ void Game::noteMirrorMatch(const char* opponentCreatureId) {
 }
 
 const char* backupDriveAchievement(Combatant::BackupUse used, Combat::Outcome outcome) {
-    // Overwhelmed is read FIRST because a mutual KO resolves as a Win: the pet still
-    // didn't get up, and what the player watched was the restore failing.
+    // Overwhelmed before the outcome: a mutual KO is a Win, and the pet still did not get up.
     if (used == Combatant::BackupUse::None) return nullptr;
     if (used == Combatant::BackupUse::Overwhelmed) return ach::kShatteredPlatter;
     if (outcome == Combat::Outcome::Lose || outcome == Combat::Outcome::Draw)
-        return ach::kNeededMoreBackup;               // a draw is a loss
+        return ach::kNeededMoreBackup;
     if (outcome == Combat::Outcome::Win) return ach::kBackUpAndDriven;
-    return nullptr;   // Fled: the run isn't over, so neither is the story
+    return nullptr;   // fled, so the story is not over
 }
 
 void Game::settleBackupDrive() {
-    // Every path out of a fight lands here (applyCombatResult for wild/Sim, and every
-    // boss round), so a spent drive is settled in exactly one place. It is spent for the
-    // rest of its 1h window, win or lose.
+    // Every way out of a fight comes through here. One use ends the arm, win or lose.
     if (fight_.combat.player().backupUse == Combatant::BackupUse::None) return;
     player_.pet.armed.backupShield.clear();
     if (const char* id = backupDriveAchievement(fight_.combat.player().backupUse,
@@ -51,33 +43,18 @@ void Game::settleBackupDrive() {
 }
 
 Combatant Game::buildPlayerCombatant() {
-    // In the DARKWEB CRAWL the Silk Lode's apex rider is simply the weather: every fight
-    // runs with the A+C picker reordered and drawn in the Cant, so what the pet can still
-    // use is exactly what the device can still read. -1 is the "for the whole fight"
-    // sentinel (Combatant::scrambleTurns) rather than a big number, because a big number
-    // is an assumption about how long a fight lasts and this is not one.
-    // Crib Sheet still answers it, which is why the ward is checked here and not only in
-    // applyEffect: a mod that refused a three-turn rider but not the zone built out of it
-    // would be selling half of what it says.
-    // debugStartCombat is the dev/test hook and stays raw/deterministic.
     Combatant p = makePlayerCombatant(registry_, *player_.pet.creature, player_.pet.moves,
                                       player_.pet.mods);
-    // Backup Drive's timed death-save (save v30). settleBackupDrive() reads
-    // Combatant::backupUse back after the fight and clears the arm early when it was spent.
     if (backupShieldArmed()) p.itemShield = true;
+    // A scrambled zone leaves the pet only the moves it can read, for the whole fight. Crib Sheet
+    // answers that as it does a rider.
     if (const EndlessZoneDef* z = walk_.zone();
         z && z->scrambled && p.mods.mag(ModEffect::ScrambleWard) <= 0)
         p.scrambleTurns = kScrambleWholeFight;
-    // Per-pet stat points: additive into the combat maths, stacking with the branch
-    // multipliers and mods. Shared with the duel path's remote-fighter rebuild
-    // (applyLevelStatPoints, combat_factory.h) so the two can't drift apart. Earned
-    // and granted points go in as one total. An Epic dish's off-level point counts
-    // fully in a fight; only the level and the Rollback picker tell them apart.
+    // Granted points count with the earned ones. Duels rebuild a rival the same way.
     int points[kLevelStatCount];
     for (int i = 0; i < kLevelStatCount; ++i) points[i] = player_.pet.totalStatPoint(i);
     applyLevelStatPoints(p, points);
-    // FRESH PATCH: timed on awake time, so every fight inside the window has it and none
-    // spends it.
     if (patchBuffArmed()) p.powerMultPct += kPatchBuffPowerPct;
     return p;
 }
@@ -98,9 +75,7 @@ void Game::showFight() {
 void Game::startSimBattle(int tier) {
     if (!player_.pet.creature) return;
     Combatant p = buildPlayerCombatant();
-    // A Sim Battle has no stakes (losing costs nothing), so there is no death to save
-    // the pet from and no reason to spend a Rare item's shield on training. Stripped
-    // here rather than in buildPlayerCombatant, which doesn't know the stakes.
+    // Nothing is lost here, so it spends no shield.
     p.itemShield = false;
     CombatEnemy dummy = simDummy(tier);
     applySimDummyLevelScale(dummy, player_.pet.level);
@@ -109,16 +84,12 @@ void Game::startSimBattle(int tier) {
     playSound(Sound::CombatStart);
 }
 
-// --- FightScreenHost: the Combat screen's way back into the game --------------
-
 const SpriteData* Game::petSprite() const {
     return player_.pet.creature ? registry_.creatureSprite(*player_.pet.creature) : nullptr;
 }
 
 void Game::openExploitPicker() {
-    // The pet's Cant goes in with the picker, because it decides how much of a
-    // scrambled move the pet can read (MoveDef::scrambleTurns) and Combat has no
-    // other source for it. The sigils are the device's, not the fight's.
+    // The sigils decide how much of a scrambled move the pet can read.
     fight_.combat.openPicker(combatItemOptions(), crewExploitOption(), player_.op.cant.sigils);
 }
 
@@ -135,8 +106,6 @@ bool Game::verdictHandsOff() const {
 }
 
 std::vector<ExploitItem> Game::combatItemOptions() const {
-    // The Exploit picker's USE-ITEM section: every owned stack whose ItemDef
-    // marks a combatHeal. Order follows the inventory so it's stable/testable.
     std::vector<ExploitItem> out;
     for (const auto& s : player_.bag.stacks()) {
         const ItemDef* d = registry_.item(s.id);
@@ -205,15 +174,12 @@ void Game::noteMalbeast(WireSet<kWildMalbeastCap>& set, const char* name) {
 
 void Game::advanceWalkStreak() {
     walk_.win();
-    // In an endless zone the streak IS the DEPTH, and the pet keeps its best in each.
     if (walk_.zone()) {
         player_.pet.noteDepth(walk_.zoneIndex(), walk_.streak);
     } else if (walk_.winsToBoss() == 0) {
         player_.op.world.openSubBoss(walk_.sector, walk_.sub);
     }
-    // The dive's depth is its species' record too, which outlives the pet and
-    // feeds the depth achievements (device best, best per line, and how many
-    // species have been taken deep).
+    // And the species' own record, which outlives the pet and feeds the depth achievements.
     if (walk_.inDive()) recordSpeciesDive(player_.pet.creature, walk_.streak);
 }
 
@@ -223,18 +189,11 @@ bool Game::combatOutroEligible() const {
 }
 
 uint32_t Game::rivalTeachableMoveMask() const {
-    // This is the roll's own filter (moveIsTeachable), because a mark here promises that
-    // winning could teach the move. Anything the filter rejects (an owned move, the
-    // innate jab, another line's exclusive) stays unmarked. A rival whose whole kit is
-    // rejected returns 0, and shreds, which is the truth.
+    // By the roll's own test, because a mark here promises that winning could teach the move.
     if (!fight_.againstTheWorld()) return 0;
-    // The rival BY ROLE is Combat's enemy_ in every fight that reaches here: the one
-    // seating that differs (a duel guest, core/ui/combat_screen.h's CombatSides) is a
-    // duel, which has already been refused.
     uint32_t mask = 0;
     const std::vector<const MoveDef*>& kit = fight_.combat.enemy().moves;
-    // 32 is far above any kit the game builds (a boss carries the depth spine, its
-    // area's rider and at most kMaxBossTeaches), so the bound only guards the shift.
+    // The bound is the mask's width, far above any kit.
     for (size_t i = 0; i < kit.size() && i < 32; ++i)
         if (moveIsTeachable(kit[i])) mask |= 1u << i;
     return mask;
@@ -273,9 +232,7 @@ void Game::beginStagedFight(const Combatant& p, const CombatEnemy& spec, Combat:
 
 void Game::fillLoadout() {
     if (!player_.pet.creature) return;
-    // Moves: the first owned move that matches the slot's stamped kind and isn't
-    // already sitting in an earlier slot (equipping a move MOVES it, so reusing one
-    // would empty the slot behind us and leave the page shorter than it should be).
+    // Equipping a move moves it, so one already in a slot is passed over.
     const int slots = MoveLoadout::slotsForStage(player_.pet.creature->stage);
     for (int s = 0; s < slots; ++s)
         for (const char* id : player_.pet.moves.owned()) {
@@ -285,7 +242,6 @@ void Game::fillLoadout() {
             player_.pet.moves.equip(s, m->id);
             break;
         }
-    // Mods: any three distinct rows, placed directly (setEquipped, no spare consumed).
     int filled = 0;
     for (const ModDef* d : registry_.allMods()) {
         if (filled >= kModSlots) break;
@@ -295,12 +251,10 @@ void Game::fillLoadout() {
     markSaveDirty();
 }
 
-// The wild a walk meets here, at full strength for where it was met: the zone's own wilds
-// and its scaling. The Wi-Fi guardian (game_net.cpp) rolls through this too, so it is the
-// same creature a walk in the same place would meet.
+// The wild a walk meets here, at full strength for the place. Also what a woken guardian is.
 CombatEnemy Game::rollWild() {
     CombatEnemy wild;
-    lcgAdvance(rng_);                    // roster variant roll
+    lcgAdvance(rng_);
     if (const EndlessZoneDef* z = walk_.zone()) {
         wild = endlessWild(*z, walk_.streak, rng_ >> 16);
         lcgAdvance(rng_);                // the zone's stat/kit roll
@@ -313,25 +267,17 @@ CombatEnemy Game::rollWild() {
         lcgAdvance(rng_);                // where in its band
         applyLevelBand(wild, player_.pet.level, &rng_);
     }
-    // 'Pedia malbeast "seen": the wild roll itself is the
-    // glimpse, regardless of what happens next (fight/flee/sinkhole/auto-resolve).
+    // Meeting one is seeing it, however it ends.
     noteMalbeast(player_.op.reveals.malbeastsSeen, wild.name);
     return wild;
 }
 
 void Game::startEncounter() {
-    // THE FIRST ENCOUNTER IN A ZONE IS WHERE ITS CHAPTER FIRES (game_story.cpp). Before
-    // the roll, because the chapter is about arriving and has to come before the first
-    // malbeast. fireStory answers false for a zone with nothing authored or a chapter
-    // already read, in which case this is an ordinary encounter and nothing here knows a
-    // story exists; when it answers true the reader has the screen and calls back into
-    // this function once it is done, by which time the chapter is marked read and the
-    // gate falls straight through.
+    // Arriving comes before the first malbeast, so a zone's chapter goes first. The reader calls
+    // back here when it is done.
     if (fireStory(walk_.sector, StoryBeat::AreaIntro, StoryThen::Encounter)) return;
     const CombatEnemy wild = rollWild();
-    // Nobody is at the button on a walk, so the wild resolves itself: a held Sinkhole Trap
-    // buys past it for XP while the overlay's SINKHOLES switch is on
-    // (Operator::useEncounterBypass), and otherwise the fight starts.
+    // Nobody is at the button on a walk, so a trap the operator left on is spent by itself.
     const ItemDef* bypass = player_.op.useEncounterBypass ? heldEncounterBypass() : nullptr;
     if (bypass) resolveSinkhole(*bypass);
     else startWildCombat(wild);
@@ -355,9 +301,7 @@ void Game::resolveSinkhole(const ItemDef& d) {
     spendItem(d);
     addCombatXp(xp);
     walk_.say("%s +%d XP", d.displayName, xp);
-    // Persist now: the debounced autosave can lose a level-up to a reboot. Every other XP
-    // grant (finishCombat, finishBossRound) does the same, and this source skips combat,
-    // so it needs its own call.
+    // As after a fight: the autosave could lose a level-up to a reboot.
     persistSave();
     returnToExplore();
 }
@@ -365,9 +309,7 @@ void Game::resolveSinkhole(const ItemDef& d) {
 void Game::startWildCombat(const CombatEnemy& wild) {
     if (!player_.pet.creature) return;
     Combatant p = buildPlayerCombatant();
-    // A friend's visit or a guardian's escort walks with the pet, so it fights the walk's
-    // own fights and is spent one per fight; a Sim Battle or a bout away from the walk
-    // never draws on it.
+    // An escort is spent one to a fight, and only on the walk it joined.
     if (walk_.escortBattles > 0) {
         p.powerMultPct += kAllyBuffPowerPct;
         --walk_.escortBattles;

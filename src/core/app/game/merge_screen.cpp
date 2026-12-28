@@ -28,9 +28,7 @@ void MergeScreen::stepList(const MergeHost&, int dir) {
 }
 
 void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
-    // The roster outgrew the panel, so the body windows it and the band carries the n/N
-    // the scroll would otherwise hide (the note drawItemsList's header prints, and only
-    // when it scrolls).
+    // The count, once the list scrolls.
     char pos[12];
     pos[0] = '\0';
     if (kMergeRecipeCount > kMergeVisibleRows)
@@ -41,20 +39,11 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
     constexpr int kRowGap = 6;                   // breathing room between recipes
 
     if (!host.mergeHubUnlocked()) {   // defensive; the carousel already gates entry
-        // The HUB is the part that's for sale: the recipes inside it never are.
         drawText(fb, kMargin, 40, "LOCKED - BUY IN SHOP", palColor(Pal::INK_DIM));
         return;
     }
 
-    // An accordion, not a flat list: every recipe shows its title, but only the
-    // FOCUSED one unfolds its ingredients. Recipes carry between one and
-    // kMaxRecipeInputs of them, so a flat layout would either overflow the panel or
-    // have to be sized for the longest recipe and waste the space on every other one.
-    //
-    // Folded rows are cheap but not free, so the roster is also WINDOWED to
-    // kMergeVisibleRows, scrolling as every list does (listScrollTop): a fully-stocked
-    // kitchen is more titles than the panel has lines, and a list that ran off the bottom
-    // would hide the recipe the cursor is on.
+    // Only the focused recipe unfolds: between one and kMaxRecipeInputs lines of it.
     const int scrollTop = listScrollTop(row_, kMergeRecipeCount, kMergeVisibleRows);
 
     int rowY = 28;
@@ -66,9 +55,7 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
 
         const bool owned = host.operatorRecord().rig.recipeOwned(i);
 
-        // Title. LOCKED (the recipe hasn't been won off a Decryptogram yet) is a
-        // separate state from missing ingredients and always shows: the dish name
-        // yields to it and scrolls when focused.
+        // LOCKED is not having won the recipe, which is not the same as lacking ingredients.
         drawLabelValue(fb, kMargin, rowY,
                        {r.displayName, sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
                        {owned ? "" : "LOCKED", palColor(Pal::INK_DIM)}, host.screenBeat(),
@@ -76,10 +63,7 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
         rowY += kLineH;
 
         if (sel) {
-            // One line per ingredient: name, then what the recipe needs and what the bag
-            // holds, each named. A bare "4/1" read as a fraction with the halves the wrong
-            // way round. Craftability reads without colour too: NEED above HAVE is the
-            // shortfall.
+            // Both numbers named: a bare "4/1" was read the wrong way round.
             for (const RecipeInput& in : r.inputs) {
                 if (!in.id) continue;
                 const ItemDef* def = host.content().item(in.id);
@@ -94,22 +78,17 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
                 rowY += kLineH;
             }
         } else if (owned) {
-            // Folded rows still carry a second, dimmer line: a stocked count rather
-            // than the full ingredient breakdown, so the row keeps the shop's
-            // bold-title/dim-detail shape without overflowing.
             const RecipeStock have = recipeStock(host.inventory(), r);
             char stock[32];
             std::snprintf(stock, sizeof(stock), "HAVE %d OF %d INGREDIENTS", have.covered,
                           have.needed);
             drawText(fb, kIndent, rowY, stock,
                      have.complete() ? palColor(Pal::INK_DIM) : palColor(Pal::WARN));
-            rowY += kFontH + 3;   // tighter pitch than kLineH: a summary line, not a title
+            rowY += kFontH + 3;
         }
         rowY += kRowGap;
     }
 
-    // B MERGE dims when the selected recipe can't be crafted right now (locked,
-    // or an ingredient line above is reading WARN).
     drawHackerHint(fb, "A NEXT  C BACK", "B MERGE",
                    host.recipeCraftable(row_) ? VerbState::Ready : VerbState::Unavailable);
 }

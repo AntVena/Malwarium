@@ -2072,14 +2072,6 @@ private:
     void onHomeChord();                             // A+C on Idle or Cursor
     void onSubmenu(const ButtonEvent& ev);          // L2 dispatch, one case per slot
     void onDetail(const ButtonEvent& ev);           // L3 dispatch, likewise
-    // THE PER-SCREEN TABLE (game_screens.cpp): one row per Nav, in Nav's order. What a
-    // press does on the screen that is up, what render draws for it, what it steps on the
-    // heartbeat (null for nothing), and what the A+C chord means there. The cadences faster than
-    // the heartbeat keep their own entry point (tickAnimClocks): each must also run on every tick
-    // its screen is NOT up, to prime its clock, and two of them share the Combat screen. Two
-    // facts the tick reads off the screen that is up close the row, defaulted to what
-    // most screens are.
-    //
     // Which effect the dissolve clock steps while the screen is up (tickFxSweep).
     enum class FxSweep : uint8_t {
         None,
@@ -2095,30 +2087,50 @@ private:
     // (LinkPlay::tickCaught), which hands it back afterwards. Waits where the pet cannot fight or
     // the egg's clock is held for the screen: the fight then follows it.
     enum class Caught : uint8_t { Interrupts, Waits };
+    // THE PER-SCREEN TABLE (game_screens.cpp): one row per Nav, in its order. A row is its screen,
+    // its press and its draw, then what is unusual about it, by name:
+    //     page<&Game::shop_>(Nav::Shop).steps(...).walksList(...)
     struct ScreenRow {
         Nav nav;
         void (*press)(Game& g, const ButtonEvent& ev);
         void (*draw)(const Game& g, Framebuffer& fb);
-        void (*beat)(Game& g);
-        void (*chord)(Game& g, const ButtonEvent& ev);   // null: the chord means nothing
+        // On the heartbeat. What runs faster has its own way in (tickAnimClocks), because it must
+        // also be told when its screen is not up.
+        void (*beat)(Game& g) = nullptr;
+        void (*chord)(Game& g, const ButtonEvent& ev) = nullptr;
         FxSweep fx = FxSweep::None;
         Incubation incubation = Incubation::Runs;
-        MenuIdle idle = MenuIdle::Holds;   // tickIdleDefocus; most screens are read or played
+        MenuIdle idle = MenuIdle::Holds;   // most screens are read or played
         LockoutCrisis crisis = LockoutCrisis::Fires;
-        // The list gestures and the B tap/hold on this screen (listTarget, holdTarget);
-        // null where it has none. The menu tree's two levels answer by the entered slot.
         ListTarget (*list)(const Game& g) = nullptr;
         HoldTarget (*hold)(const Game& g) = nullptr;
         Caught caught = Caught::Interrupts;
+
+        constexpr ScreenRow& steps(void (*f)(Game&)) { beat = f; return *this; }
+        constexpr ScreenRow& onChord(void (*f)(Game&, const ButtonEvent&)) {
+            chord = f;
+            return *this;
+        }
+        constexpr ScreenRow& sweeps(FxSweep f) { fx = f; return *this; }
+        constexpr ScreenRow& holdsEgg() { incubation = Incubation::Holds; return *this; }
+        constexpr ScreenRow& idles(MenuIdle i) { idle = i; return *this; }
+        constexpr ScreenRow& keepsLockoutOut() { crisis = LockoutCrisis::Waits; return *this; }
+        constexpr ScreenRow& walksList(ListTarget (*f)(const Game&)) { list = f; return *this; }
+        constexpr ScreenRow& holdsB(HoldTarget (*f)(const Game&)) { hold = f; return *this; }
+        constexpr ScreenRow& keepsChaserOut() { caught = Caught::Waits; return *this; }
     };
     static const ScreenRow& screenRow(Nav n);
     MenuIdle screenIdle() const;   // the idle budget of the screen that is up
     MenuIdle slotIdle() const;     // ...answered by the entered slot (MenuIdle::BySlot)
-    // A row for a screen type that owns its whole page: onButton(host, ev), draw(fb, host).
+    // For a screen type that owns its whole page: onButton(host, ev), draw(fb, host).
+    template <auto Screen>
+    static constexpr ScreenRow page(Nav nav);
     template <auto Screen>
     static void pressScreen(Game& g, const ButtonEvent& ev);
     template <auto Screen>
     static void drawScreen(const Game& g, Framebuffer& fb);
+    template <auto Screen>
+    static ListTarget screenListOf(const Game&);
     // The OWNING half of that, with no till in it: bump the row `levels` times, apply
     // its RigEffectKind each time, log and persist. Split out because a rig level can
     // now also be WON (a solved Decryptogram's prize, game_cryptogram.cpp): a granted
@@ -2244,6 +2256,7 @@ private:
     void beginFraggerRun();     // the same, for FRAGGER
     void finishFragger() override;
     void resolveMaint();
+    void payForFailedMaint(MaintKind kind, int fragBefore);
     bool rollMaintSuccess();
 
     // Charge `n` care mistakes. An armed Restore Point takes the charge instead and is
