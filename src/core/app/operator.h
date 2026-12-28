@@ -26,6 +26,7 @@
 #include "core/model/cant.h"                     // SigilSet
 #include "core/model/cryptogram.h"               // CryptogramTier
 #include "core/model/flag_run.h"                 // FlagLock
+#include "core/model/gear_loadout.h"
 #include "core/model/loadout.h"
 #include "core/model/save.h"
 #include "core/model/wild_roster.h"              // kWildMalbeastCount
@@ -296,27 +297,6 @@ struct OperatorCant {
 struct OperatorArch {
     std::vector<SaveStoredPet> rack;
     std::vector<SaveRecord> records;
-};
-
-// What a gear slot arms as an endless run starts: nothing, the best the bag holds for the
-// slot (Game::bestGearItem), or one item. An Item pick whose item has run out arms nothing.
-enum class GearPickKind : uint8_t { None, Best, Item };
-struct GearPick {
-    GearPickKind kind = GearPickKind::None;
-    const ItemDef* item = nullptr;   // set only for Item
-};
-// The two things a run arms ahead of its first fight: a start depth (a bell, a spool) and a
-// depth multiplier (a Deep-Learning device, a harness). A run uses at most one of each.
-enum class GearSlot : uint8_t { Start, Device };
-
-// One endless zone's loadout: what every run there arms as it starts, and whether a lost run
-// starts the next by itself. How this player likes to run it, whichever pet goes.
-struct GearLoadout {
-    GearPick start;
-    GearPick device;
-    bool autoRestart = false;
-    GearPick& pick(GearSlot s) { return s == GearSlot::Start ? start : device; }
-    const GearPick& pick(GearSlot s) const { return s == GearSlot::Start ? start : device; }
 };
 
 struct Operator {

@@ -5,16 +5,9 @@
 
 #include "core/app/game_rig_shop.h"
 
-// game_offer.cpp (the ITEM OFFER): a rare-moment item, put in front of the player at
-// the moment it matters.
-//
-// Some items do nothing for days and then matter for one press: the depth gear only at the
-// top of an endless run (the prep screen), the Boot Accelerator only while an egg incubates
-// (the ITEM OFFER). Left in the bag they are forgotten at exactly that press, so the game
-// asks instead. What is offered is decided by the item's own row (its effect kinds, its Use)
-// and by itemGate, the same gate the ITEMS screen uses, so an item that would be refused
-// there (a shallower bell over a deeper one, an accelerator on a shell that is already
-// cracking) is never offered here either.
+// game_offer.cpp: gear for an endless run and the egg's accelerator, put in front of the player at
+// the one press they matter, since left in the bag they are forgotten. What is offered passes the
+// ITEMS screen's own itemGate, so nothing shown here would be refused there.
 
 namespace mal {
 
@@ -58,8 +51,8 @@ void Game::startGeared(int zone) {
     if (player_.op.rig.serviceOwned(autoGear)) {
         switch (player_.op.rig.serviceMode(autoGear)) {
             case ServiceMode::On:
-                armGearItem(bestGearItem(zone, GearSlot::Start));
-                armGearItem(bestGearItem(zone, GearSlot::Device));
+                armGearItem(gearChoices(zone, GearSlot::Start).best());
+                armGearItem(gearChoices(zone, GearSlot::Device).best());
                 startEndlessZone(zone);
                 return;
             case ServiceMode::Off: startEndlessZone(zone); return;
@@ -75,8 +68,8 @@ void Game::openGearPrep(int zone) {
 }
 
 void Game::goWithLoadout(int zone) {
-    armGearItem(resolveGearPick(zone, GearSlot::Start));
-    armGearItem(resolveGearPick(zone, GearSlot::Device));
+    armGearItem(gearPickItem(zone, GearSlot::Start));
+    armGearItem(gearPickItem(zone, GearSlot::Device));
     startEndlessZone(zone);
 }
 
@@ -85,65 +78,9 @@ void Game::leaveGearPrep(Nav backTo) {
     show(backTo);
 }
 
-int Game::gearValue(const ItemEffect& e, int zone, GearSlot s) const {
-    if (e.zone != zone) return 0;
-    switch (s) {
-        case GearSlot::Start:
-            if (e.kind == ItemEffect::Kind::SetStartDepth) return e.magnitude;
-            // Nothing on a pet that has never been in: its run would start at 0, the item
-            // spent for no depth.
-            if (e.kind == ItemEffect::Kind::SetStartDepthToBest)
-                return player_.pet.bestDepth[zone];
-            return 0;
-        case GearSlot::Device:
-            return e.kind == ItemEffect::Kind::ArmDepthMultiplier ? e.magnitude : 0;
-    }
-    return 0;
-}
-
-std::vector<const ItemDef*> Game::gearItems(int zone, GearSlot s) const {
-    std::vector<const ItemDef*> out;
-    for (const ItemDef* d : usableHeldItems())
-        for (const ItemEffect& e : d->effects)
-            if (gearValue(e, zone, s) > 0) { out.push_back(d); break; }
-    return out;
-}
-
-const ItemDef* Game::bestGearItem(int zone, GearSlot s) const {
-    // The deepest start or the strongest multiplier the bag holds. gearItems has already
-    // dropped anything that would be refused, such as a start shallower than the one
-    // already armed.
-    const ItemDef* best = nullptr;
-    int top = 0;
-    for (const ItemDef* d : gearItems(zone, s))
-        for (const ItemEffect& e : d->effects)
-            if (const int v = gearValue(e, zone, s); v > top) { top = v; best = d; }
-    return best;
-}
-
-const ItemDef* Game::resolveGearPick(int zone, GearSlot s) const {
-    const GearPick& p = player_.op.gear[zone].pick(s);
-    switch (p.kind) {
-        case GearPickKind::None: return nullptr;
-        case GearPickKind::Best: return bestGearItem(zone, s);
-        case GearPickKind::Item:
-            for (const ItemDef* d : gearItems(zone, s))
-                if (d == p.item) return d;
-            return nullptr;
-    }
-    return nullptr;
-}
-
 void Game::cycleGearPick(int zone, GearSlot s) {
-    // NONE, BEST, then each item the bag holds for the slot, in inventory order. A pick
-    // whose item has run out is off the cycle, so it steps back to NONE.
-    std::vector<GearPick> cycle = {{GearPickKind::None, nullptr}, {GearPickKind::Best, nullptr}};
-    for (const ItemDef* d : gearItems(zone, s)) cycle.push_back({GearPickKind::Item, d});
-    GearPick& cur = player_.op.gear[zone].pick(s);
-    size_t at = cycle.size() - 1;
-    for (size_t i = 0; i < cycle.size(); ++i)
-        if (cycle[i].kind == cur.kind && cycle[i].item == cur.item) at = i;
-    cur = cycle[(at + 1) % cycle.size()];
+    GearPick& pick = player_.op.gear[zone].pick(s);
+    pick = gearChoices(zone, s).after(pick);
     markSaveDirty();
 }
 

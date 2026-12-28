@@ -1,43 +1,23 @@
-// content_quotes.h (the DECRYPTOGRAM quote pool): what the board can ask you to crack.
-//
-// A row is a quote, who said it, and what has to be true before the pool will offer it.
-// The rules of the board are core/model/cryptogram.h; this table is only the material,
-// and nothing here knows how a letter opens.
-//
-// ADDING ONE IS ONE ROW. That is the design goal. This table is expected to grow into
-// the hundreds, and a quote must never cost more than a line to add:
+// content_quotes.h: the DECRYPTOGRAM's quotes. The board's rules are core/model/cryptogram.h.
+// ADDING ONE IS ONE ROW:
 //
 //     {35, "TALK IS CHEAP. SHOW ME THE CODE.", "LINUS TORVALDS"},
 //
-// TWO RULES A NEW ROW MUST PASS, both checked by the native content gate rather than by
-// eye (test/test_native/test_cryptogram.cpp):
-//   * It WRAPS into kCryptogramRows rows of kCryptogramCols cells. A character count is
-//     the wrong check: wrapping wastes the tail of most lines, so a punctuation-heavy
-//     96 can fail where a well-broken 100 passes. Write it, then run the gate.
-//   * Its text is A-Z, digits, spaces and plain ASCII punctuation. Curly quotes and
-//     dashes have no glyph in the face and would render as holes; normalise them.
-//     Case is folded by the model, so authoring in caps is a convention, not a rule.
+// The gate (test_cryptogram.cpp) checks that it WRAPS into the board, which a character count
+// cannot tell you, and that it is plain ASCII: curly quotes and dashes have no glyph.
 //
-// WIRE NUMBERS: read before editing. The save stores each quote's state as a 2-bit
-// field indexed by `wire`, not by row position, so rows may be reordered, regrouped by
-// author, or removed without invalidating a save. In exchange: **assign the next unused
-// number and never reuse or renumber one.** A retired quote's number stays burned. The
-// gate asserts uniqueness and that every number is under kQuoteWireCap.
-//
-// Compiled-in and index-addressed, like the crews (content_crews.h) and the arcade
-// cabinets: every call site is "the quote on row i".
+// WIRE NUMBERS. The save keeps a quote's state by `wire`, so rows may move or go. **Assign the next
+// unused number and never reuse or renumber one**, a retired quote's included.
 //
 // The starting rows come from the CC0 "Awesome IT Quotes" collection
-// (github.com/victorlaerte/awesome-it-quotes), filtered to what fits the panel.
+// (github.com/victorlaerte/awesome-it-quotes).
 #pragma once
 
 #include <cstdint>
 
 namespace mal {
 
-// What a solved board hands over besides Bits. A structured kind+magnitude+id triple
-// rather than named fields, so the second and third kinds of prize are a new Kind and
-// one applier case: the same shape AchievementReward uses, and for the same reason.
+// What a solved board pays besides Bits.
 struct QuoteReward {
     enum class Kind : uint8_t {
         None = 0,
@@ -52,76 +32,41 @@ struct QuoteReward {
 };
 
 struct QuoteDef {
-    // Stable save identity: the 2-bit state field's index. Never reused, never
-    // renumbered; see the banner above.
+    // Never reused, never renumbered.
     int wire;
     const char* text;
-    // Always shown once the board is solved, never guessed: the attribution is the
-    // reward for finishing, not another row of blanks.
+    // Shown once solved, never guessed: it is the reward for finishing.
     const char* attribution;
-    // An achievement id (content_achievements.h's `ach::` namespace) that must be
-    // EARNED before this quote enters the pool, or nullptr for one that is always
-    // offered. The second eligibility axis alongside "have you already solved it";
-    // both are answered in one place, Game::quoteEligible.
+    // An `ach::` id that must be EARNED before the quote is offered, or null (Game::quoteEligible).
     const char* requiresAch = nullptr;
 };
 
-// Capacity for the save's per-quote state, in wire numbers: two bits each, so the
-// array costs a quarter of this in bytes and every save carries all of it. Raise it (in
-// multiples of 4, with a save-version note) as the table approaches it; the array is
-// length-prefixed, so a longer one loads into an older build's shorter view harmlessly
-// and a shorter one reads back as "never played".
+// In wire numbers, and every save carries all of it. Raise it in multiples of 4: the array is
+// length-prefixed, so both older and newer builds read the other's.
 inline constexpr int kQuoteWireCap = 512;
 inline constexpr int kQuoteStateBytes = kQuoteWireCap / 4;
 
 // --- What a board pays -------------------------------------------------------
-//
-// One answer for every quote, because a first solve is a first solve: the prize is the
-// GAME's, not the row's. When a quote wants its own (a marquee one worth a rack slot,
-// a throwaway worth half the Bits) QuoteDef grows an optional reward and these two
-// resolve it off the row instead of ignoring it. That is the growth point; until a row
-// actually wants a different prize, a per-row field would be 300 copies of the same
-// literal for whoever is pasting the table in.
+// The same for every quote. If one ever wants its own prize, QuoteDef grows an optional reward and
+// these resolve it.
 inline constexpr int kQuoteWinBits = 256;
 
-// THE PRIZE LADDER: what a first solve hands over, in payout order. Each entry is a
-// DISH, naming the MERGE HUB recipe that cooks it (game_internal.h's kMergeRecipes).
-//
-// A recipe is the one thing in the game Bits cannot buy: no shop lists one at any
-// price. That is the deal the board is offering: the pantry drops staples for free all
-// day, the hub is on the shelf for anyone who saves up, and the METHOD only ever comes
-// off a quote nobody has cracked yet. It is also the only prize a rich player cannot
-// already have: a Bandwidth level is buyable, and a method is not.
-//
-// A solve pays the first dish on this list the operator can't already cook, skipping
-// any the kitchen isn't ready for: no hub to cook in, or a dish they've never met
-// (Game::recipeGrantable). Order is therefore the difficulty curve of the kitchen, not
-// a ranking: plain fry-ups first, then the dishes that heal mid-combat, then the biggest
-// plates the pantry can make.
-//
-// The six EPIC dishes. The ones that permanently upgrade the pet eating them
-// (core/model/pet_upgrades.h), which is the one thing nothing else in the game sells.
-// Are SPREAD down the list roughly fifteen rungs apart rather than stacked at the end.
-// Bunched, they would make ninety solves pay ordinary methods and the last six pay
-// everything, which is the wrong shape for a board an operator comes back to now and
-// then: what keeps someone solving is knowing the next real prize is a handful of
-// quotes away, not eventually. Spread, every stretch of the ladder has one in it.
-//
-// Run out of recipes and the fallback takes over. Bandwidth is what it falls back TO
-// because it is the one Rig Shop row with no purchase cap, so the last quote of the
-// pool can never pay out nothing.
+// THE PRIZE LADDER: the dishes whose MERGE HUB recipes a first solve hands over, in order. A recipe
+// is the one thing Bits cannot buy.
+// A solve pays the first one the operator cannot cook, skipping any the kitchen is not ready for
+// (Game::recipeGrantable), so the order is the kitchen's difficulty curve. The six EPIC dishes,
+// which upgrade a pet for good, are SPREAD about fifteen rungs apart: what keeps someone solving is
+// a real prize a handful of quotes away.
+// When the recipes run out it falls back to Bandwidth, the one Rig Shop row with no cap, so the
+// last quote cannot pay nothing.
 const char* const* quotePrizeLadder();
 int quotePrizeLadderCount();
 QuoteReward quoteFallbackReward();
 
-// A quote already solved has no first-solve prize left, so re-playing one (from the
-// VAULT once the whole pool is won, or from the arcade cabinet) pays only Bits. The
-// arcade prices its own runs (kArcadePlayBits); this is the VAULT's figure.
+// Replaying a solved quote from the VAULT. The arcade prices its own (kArcadePlayBits).
 inline constexpr int kQuoteReplayBits = 48;
 
-// How many quotes must be solved before the GAMES arcade offers the cabinet at all.
-// The arcade is where a solved quote goes to be played again for Bits, so it has
-// nothing to show until there is a back catalogue to show it from.
+// Solved before the arcade offers the cabinet, which replays them.
 inline constexpr int kQuoteArcadeUnlockWins = 8;
 
 const QuoteDef* quotes();

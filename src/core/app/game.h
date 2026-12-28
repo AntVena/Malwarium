@@ -1467,13 +1467,11 @@ private:
     // prep screen in front of it is geared by startGeared.
     void openGearPrep(int zone);
     const ItemDef* gearPickItem(int zone, GearSlot s) const override {
-        return resolveGearPick(zone, s);
+        return gearChoices(zone, s).resolve(player_.op.gear[zone].pick(s));
     }
-    const ItemDef* resolveGearPick(int zone, GearSlot s) const;
-    const ItemDef* bestGearItem(int zone, GearSlot s) const;   // deepest start, strongest device
-    // What `e` is worth to `zone`'s slot `s`: a start depth, a multiplier, else 0.
-    int gearValue(const ItemEffect& e, int zone, GearSlot s) const;
-    std::vector<const ItemDef*> gearItems(int zone, GearSlot s) const;
+    GearChoices gearChoices(int zone, GearSlot s) const {
+        return {usableHeldItems(), {zone, s, player_.pet.bestDepth[zone]}};
+    }
     void cycleGearPick(int zone, GearSlot s) override;
     void goWithLoadout(int zone) override;
     void leaveGearPrep(Nav backTo) override;

@@ -388,3 +388,16 @@ void test_auto_gear_is_bought_per_zone() {
         CHECK(g.exploreWalk().zone() == kEndlessZones[owned] && g.exploreWalk().streak == 16);
     }
 }
+
+// A pet whose record is exactly the bell's depth has two starts worth the same, and BEST must
+// not flicker between them: the first in the bag is the one spent.
+void test_two_equal_starts_arm_the_first_held() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    const ItemDef* bell = reg.item("kernel_bell");         // starts at 64
+    const ItemDef* checkpoint = reg.item("zeroday_bell");  // starts at the record
+    CHECK(bell && checkpoint);
+    if (!bell || !checkpoint) return;
+    const GearChoices::For start{kDeepWebZone, GearSlot::Start, 64};
+    CHECK(GearChoices({bell, checkpoint}, start).best() == bell);
+    CHECK(GearChoices({checkpoint, bell}, start).best() == checkpoint);
+}
