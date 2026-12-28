@@ -1,5 +1,6 @@
 #include "core/app/game/expl_screen.h"
 
+#include "core/is_index.h"
 #include "tunables.h"
 #include "core/app/operator.h"
 #include "core/model/explore_walk.h"
@@ -71,14 +72,14 @@ bool ExplScreen::rowLandable(const ExplHost& host, int row) const {
 }
 
 bool ExplScreen::catLandable(const ExplHost& host, int catRow) const {
-    if (catRow < 0 || catRow >= kExplCatRows) return false;
+    if (!isIndex(catRow, kExplCatRows)) return false;
     return explCatOpen(explCatAt(catRow), pickerView(host));
 }
 
 void ExplScreen::open(const ExplHost& host) {
     const ExploreWalk& walk = host.exploreWalk();
     if (walk.active) {
-        if (walk.sector >= 0 && walk.sector < kExplSectors) {
+        if (isIndex(walk.sector, kExplSectors)) {
             cat_ = ExplCat::Story;
             navArea_ = walk.sector;
             row_ = areaHeaderRow(walk.sector) + 1 + walk.sub;
@@ -149,7 +150,7 @@ void ExplScreen::onRows(ExplHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
-        if (row_ < 0 || row_ >= explRowCount() || !rowLandable(host, row_)) return;
+        if (!isIndex(row_, explRowCount()) || !rowLandable(host, row_)) return;
         // STORY's own level, on an area header: drill in to the area's first landable
         // row. ENDLESS's rows have nothing to drill into and act directly.
         if (cat_ == ExplCat::Story && navArea_ < 0) {
@@ -215,7 +216,7 @@ void ExplScreen::drawLevel(Framebuffer& fb, const ExplHost& host) const {
     int areaLearn[kExplSectors] = {};
     int gauntletLearn[kExplSectors] = {};
     int subLearn[kSubFlags] = {};
-    if (cat_ == ExplCat::Story && navArea_ >= 0 && navArea_ < kExplSectors) {
+    if (cat_ == ExplCat::Story && isIndex(navArea_, kExplSectors)) {
         gauntletLearn[navArea_] = toLearn(areaGauntletMovePool(navArea_));
         for (int sub = 0; sub < kExplSubAreas; ++sub)
             subLearn[navArea_ * kExplSubAreas + sub] = toLearn(subAreaMovePool(navArea_, sub));

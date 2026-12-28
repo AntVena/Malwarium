@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include "core/is_index.h"
 #include "tunables.h"
 #include "core/model/pet.h"
 #include "core/ui/layout.h"
@@ -99,7 +100,7 @@ void StatReader::onIndex(const StatSources& s, const ButtonEvent& ev) {
         stepIndex(s, +1);
     } else if (ev.button == Button::B) {
         const std::vector<StatIndexRow> rows = indexRows(s);
-        if (indexRow_ >= 0 && indexRow_ < static_cast<int>(rows.size())) {
+        if (isIndex(indexRow_, static_cast<int>(rows.size()))) {
             const StatIndexRow& r = rows[indexRow_];
             page_ = r.page;
             // The anchor is a ROW of the page being opened, which is what makes a section

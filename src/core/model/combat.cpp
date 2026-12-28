@@ -1,4 +1,5 @@
 #include "core/model/combat.h"
+#include "core/is_index.h"
 #include "core/model/level_curves.h"
 
 #include <algorithm>
@@ -82,7 +83,7 @@ int Combat::pickSlot(const Combatant& self, SlotPool pool) {
     const int n = static_cast<int>(self.moves.size());
     const bool attacksOnly = pool == SlotPool::AnyAttack;
     const bool excludeLast =
-        pool == SlotPool::AnyButLast && self.lastMoveIdx >= 0 && self.lastMoveIdx < n;
+        pool == SlotPool::AnyButLast && isIndex(self.lastMoveIdx, n);
     auto eligible = [&](int i) {
         if (excludeLast && i == self.lastMoveIdx) return false;
         return !attacksOnly || self.moves[i]->kind == MoveDef::Kind::Attack;

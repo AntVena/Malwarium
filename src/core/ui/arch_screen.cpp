@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "core/is_index.h"
 #include "tunables.h"
 #include "core/content/registry.h"
 #include "core/render/ascii.h"
@@ -124,7 +125,7 @@ std::vector<ArchRow> buildArchRows(const ContentRegistry& reg, ArchGroup group,
             break;
         case ArchGroup::Kind::Line: {
             const auto lines = reg.allCreatureLines();
-            if (group.lineIndex < 0 || group.lineIndex >= static_cast<int>(lines.size()))
+            if (!isIndex(group.lineIndex, static_cast<int>(lines.size())))
                 break;
             const CreatureLine& line = *lines[group.lineIndex];
             storedRows([&](const CreatureDef* c) { return ofLine(c, line); });

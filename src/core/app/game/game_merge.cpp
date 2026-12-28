@@ -1,4 +1,5 @@
 #include "core/app/game.h"
+#include "core/is_index.h"
 
 #include "core/model/recipe_stock.h"
 
@@ -36,7 +37,7 @@ void Game::grantRecipe(int recipeIndex) {
 // here beside the ownership bit rather than in the board's file, because what makes a
 // recipe grantable is a fact about cooking.
 bool Game::recipeGrantable(int recipeIndex) const {
-    if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
+    if (!isIndex(recipeIndex, kMergeRecipeCount)) return false;
     if (recipeOwned(recipeIndex)) return false;
     if (!rig().owned(kRigRowMergeHub)) return false;
     for (const char* need : kMergeRecipes[recipeIndex].requiresItems)
@@ -45,7 +46,7 @@ bool Game::recipeGrantable(int recipeIndex) const {
 }
 
 bool Game::recipeCraftable(int recipeIndex) const {
-    if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
+    if (!isIndex(recipeIndex, kMergeRecipeCount)) return false;
     return recipeOwned(recipeIndex) &&
            recipeStock(player_.bag, kMergeRecipes[recipeIndex]).complete();
 }

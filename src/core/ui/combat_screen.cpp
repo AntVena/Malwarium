@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "core/is_index.h"
 #include "core/model/combat.h"
 #include "core/render/absorb.h"
 #include "core/render/canvas.h"
@@ -222,7 +223,7 @@ void drawRivalGauge(Framebuffer& fb, const CombatFrame& f) {
     // UI_MOVE_CHANNEL cue, read off the RIVAL rather than Combat's enemy accessor, so the
     // wind-up warning still describes the pet you're looking at when the roles are swapped.
     const MoveDef* topChannel =
-        (en.channelMoveIdx >= 0 && en.channelMoveIdx < static_cast<int>(en.moves.size()))
+        (isIndex(en.channelMoveIdx, static_cast<int>(en.moves.size())))
             ? en.moves[en.channelMoveIdx] : nullptr;
     if (topChannel) {
         char buf[28];

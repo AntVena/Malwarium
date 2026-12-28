@@ -1,5 +1,6 @@
 #include "core/model/isolation.h"
 
+#include "core/is_index.h"
 #include "core/model/lcg.h"
 
 namespace mal {
@@ -71,7 +72,7 @@ int Isolation::cellAhead() const {
         case 2: --col; break;
         case 3: --row; break;
     }
-    const bool inside = col >= 0 && col < kIsolationCols && row >= 0 && row < kIsolationRows;
+    const bool inside = isIndex(col, kIsolationCols) && isIndex(row, kIsolationRows);
     return inside ? row * kIsolationCols + col : -1;
 }
 

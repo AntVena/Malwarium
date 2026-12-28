@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "core/is_index.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
@@ -70,7 +71,7 @@ int fighterHeadY(const SpriteData* s) {
 // always has one, and a meter with no total falls back to the turns still to run.
 int channelTurns(const Combatant& c) {
     const int i = c.channelMoveIdx;
-    return (i >= 0 && i < static_cast<int>(c.moves.size()) && c.moves[i])
+    return (isIndex(i, static_cast<int>(c.moves.size())) && c.moves[i])
                ? c.moves[i]->channelTurns : 0;
 }
 

@@ -72,6 +72,7 @@
 #include "core/app/game/update_job.h"
 #include "core/app/game/vault_screen.h"
 #include "core/device/net_status.h"
+#include "core/is_index.h"
 #include "core/net/airwaves.h"
 #include "core/device/update_status.h"
 #include "core/device/power_status.h"
@@ -211,7 +212,7 @@ public:
     ModHoldings modHoldings() const override { return {player_.pet.mods, player_.op.modPool}; }
     // The kind this slot was stamped with when it unlocked (Pet::settleSlots), or Unset.
     SlotKind slotKind(int slot) const {
-        return (slot >= 0 && slot < kMaxMoveSlots) ? player_.pet.slotKinds[slot] : SlotKind::Unset;
+        return isIndex(slot, kMaxMoveSlots) ? player_.pet.slotKinds[slot] : SlotKind::Unset;
     }
     MoveDef::Kind slotRequiredKind(int slot) const override { return player_.pet.slotTakes(slot); }
     const ContentRegistry& content() const override { return registry_; }

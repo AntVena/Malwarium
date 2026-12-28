@@ -29,6 +29,7 @@
 #include <cstdint>
 
 #include "core/device/update_status.h"
+#include "core/is_index.h"
 #include "core/net/update_source.h"   // kUpdateUrlCap
 
 namespace mal {
@@ -66,7 +67,7 @@ public:
 
     int count() const { return count_; }
     const UpdateArtifact* artifact(int i) const {
-        return (i >= 0 && i < count_) ? &items_[i] : nullptr;
+        return isIndex(i, count_) ? &items_[i] : nullptr;
     }
     // Look a row up by what it is. The only way callers should reach an artifact.
     const UpdateArtifact* byId(const char* id) const;

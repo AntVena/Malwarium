@@ -1,5 +1,6 @@
 #include "core/app/game/chapters_screen.h"
 
+#include "core/is_index.h"
 #include "core/ui/layout.h"
 #include "core/ui/story_screen.h"
 
@@ -19,7 +20,7 @@ void ChaptersScreen::onButton(ChaptersHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         row_ = stepRow(row_, n, +1);
     } else if (ev.button == Button::B) {
-        if (row_ >= 0 && row_ < n) host.rereadChapter(rows[row_].chapter);
+        if (isIndex(row_, n)) host.rereadChapter(rows[row_].chapter);
     } else if (ev.button == Button::C) {
         host.leaveChapters();
     }

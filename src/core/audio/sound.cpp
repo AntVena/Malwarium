@@ -1,5 +1,7 @@
 #include "core/audio/sound.h"
 
+#include "core/is_index.h"
+
 namespace mal {
 
 namespace {
@@ -129,7 +131,7 @@ static_assert(kSoundRows == static_cast<int>(Sound::Count) - 1,
 
 const SoundDef* soundDef(Sound s) {
     const int i = static_cast<int>(s) - 1;
-    if (i < 0 || i >= kSoundRows) return nullptr;
+    if (!isIndex(i, kSoundRows)) return nullptr;
     return &kSounds[i];
 }
 

@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "core/is_index.h"
 #include "core/render/canvas.h"
 #include "core/render/color.h"
 
@@ -56,7 +57,7 @@ struct SpriteData {
 
 // Every blitter and pass asks before it reads one.
 inline bool spriteHasCell(const SpriteData& s, int frame, int row) {
-    return frame >= 0 && frame < s.frames && row >= 0 && row < s.rows;
+    return isIndex(frame, s.frames) && isIndex(row, s.rows);
 }
 
 inline bool spriteIsMask(const SpriteData& s) { return s.bits && !s.pal; }

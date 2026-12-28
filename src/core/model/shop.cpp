@@ -1,6 +1,7 @@
 #include "core/model/shop.h"
 
 #include "core/content/registry.h"
+#include "core/is_index.h"
 
 namespace mal {
 
@@ -10,7 +11,7 @@ Shop::Shop(const AreaStorefrontDef& front) : front_(front) {
 }
 
 const ShopListingDef* Shop::listing(int i) const {
-    return i >= 0 && i < front_.listingCount ? &front_.listings[i] : nullptr;
+    return isIndex(i, front_.listingCount) ? &front_.listings[i] : nullptr;
 }
 
 int Shop::stock(int i) const { return listing(i) ? stock_[i] : 0; }

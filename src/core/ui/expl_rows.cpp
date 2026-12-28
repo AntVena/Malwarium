@@ -1,5 +1,6 @@
 #include "core/ui/expl_rows.h"
 
+#include "core/is_index.h"
 namespace mal {
 
 // explSectorTier/explSectorName/sectorTitle/explSubAreaName all return an EMPTY
@@ -7,29 +8,29 @@ namespace mal {
 // place is not area 0. So these bounds-check explicitly rather than relying on mal::area()'s
 // clamp.
 int explSectorTier(int idx) {
-    return (idx >= 0 && idx < kExplSectors) ? areaTier(idx) : 1;
+    return isIndex(idx, kExplSectors) ? areaTier(idx) : 1;
 }
 const char* explSectorName(int idx) {
-    return (idx >= 0 && idx < kExplSectors) ? area(idx).name : "";
+    return isIndex(idx, kExplSectors) ? area(idx).name : "";
 }
 const char* explSectorBadge(int idx) {
-    if (idx < 0 || idx >= kExplSectors) return "";
+    if (!isIndex(idx, kExplSectors)) return "";
     const AreaDef& a = area(idx);
     return a.badge ? a.badge : a.name;   // no short name authored: the display name, whole
 }
 const char* sectorTitle(int idx) {
-    return (idx >= 0 && idx < kExplSectors) ? area(idx).title : "";
+    return isIndex(idx, kExplSectors) ? area(idx).title : "";
 }
 const char* explSubAreaName(int sector, int idx) {
-    if (sector < 0 || sector >= kExplSectors) return "";
-    if (idx < 0 || idx >= kExplSubAreas) return "";
+    if (!isIndex(sector, kExplSectors)) return "";
+    if (!isIndex(idx, kExplSubAreas)) return "";
     return area(sector).subAreas[idx];
 }
 
 namespace {
 // Row-major flag lookup into a [kExplSectors * kExplSubAreas] block (may be null).
 bool subFlag(const bool* block, int area, int sub) {
-    return block && area >= 0 && area < kExplSectors && sub >= 0 &&
+    return block && isIndex(area, kExplSectors) && sub >= 0 &&
            sub < kExplSubAreas && block[area * kExplSubAreas + sub];
 }
 } // namespace

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "core/is_index.h"
 #include "core/content/content_recipes.h"  // kMergeRecipes
 #include "core/content/content_themes.h"
 #include "core/content/defs.h"
@@ -27,29 +28,29 @@ bool RigAccount::toggleService(int row) {
 }
 
 bool RigAccount::recipeOwned(int recipeIndex) const {
-    if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
+    if (!isIndex(recipeIndex, kMergeRecipeCount)) return false;
     return recipesOwned.has(kMergeRecipes[recipeIndex].wire);
 }
 
 bool RigAccount::grantRecipe(int recipeIndex) {
-    if (recipeIndex < 0 || recipeIndex >= kMergeRecipeCount) return false;
+    if (!isIndex(recipeIndex, kMergeRecipeCount)) return false;
     const int wire = kMergeRecipes[recipeIndex].wire;
-    if (wire < 0 || wire >= kMergeRecipeWireCap || recipeOwned(recipeIndex)) return false;
+    if (!isIndex(wire, kMergeRecipeWireCap) || recipeOwned(recipeIndex)) return false;
     recipesOwned.add(wire);
     return true;
 }
 
 CryptogramTier OperatorTallies::quoteTier(int quoteIndex) const {
-    if (quoteIndex < 0 || quoteIndex >= quoteCount()) return CryptogramTier::Hard;
+    if (!isIndex(quoteIndex, quoteCount())) return CryptogramTier::Hard;
     const int wire = quotes()[quoteIndex].wire;
-    if (wire < 0 || wire >= kQuoteWireCap) return CryptogramTier::Hard;
+    if (!isIndex(wire, kQuoteWireCap)) return CryptogramTier::Hard;
     return static_cast<CryptogramTier>((quoteStates[wire / 4] >> (2 * (wire % 4))) & 0x3);
 }
 
 void OperatorTallies::setQuoteTier(int quoteIndex, CryptogramTier t) {
-    if (quoteIndex < 0 || quoteIndex >= quoteCount()) return;
+    if (!isIndex(quoteIndex, quoteCount())) return;
     const int wire = quotes()[quoteIndex].wire;
-    if (wire < 0 || wire >= kQuoteWireCap) return;
+    if (!isIndex(wire, kQuoteWireCap)) return;
     const int shift = 2 * (wire % 4);
     uint8_t& cell = quoteStates[wire / 4];
     cell = static_cast<uint8_t>((cell & ~(0x3u << shift)) |

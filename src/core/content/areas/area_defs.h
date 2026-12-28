@@ -10,6 +10,7 @@
 #include "core/content/areas/endless_zone.h"
 #include "core/content/defs.h"
 #include "core/content/story.h"
+#include "core/is_index.h"
 #include "core/render/scene_id.h"
 
 namespace mal {
@@ -78,7 +79,7 @@ struct SubBossDef {
         return n > 0 ? n : 1;
     }
     SubBossRound round(int i) const {
-        if (i < 0 || i >= kMaxSubBossRounds || !rounds[i].name) return {name, 0, nullptr};
+        if (!isIndex(i, kMaxSubBossRounds) || !rounds[i].name) return {name, 0, nullptr};
         return rounds[i];
     }
 };
@@ -177,7 +178,7 @@ constexpr int kModPowerTiers = kAreaCount;
 
 // Out of range reads area 0.
 inline const AreaDef& area(int idx) {
-    if (idx < 0 || idx >= kAreaCount) idx = 0;
+    if (!isIndex(idx, kAreaCount)) idx = 0;
     return *kAreaList[idx];
 }
 
@@ -225,7 +226,7 @@ constexpr int kDarkWebSector = kAreaCount + kDarkWebZone;
 // The endless zone at `sector`, or nullptr for a ladder area and anything out of range.
 inline const EndlessZoneDef* endlessZone(int sector) {
     const int i = sector - kAreaCount;
-    return i >= 0 && i < kEndlessZoneCount ? kEndlessZones[i] : nullptr;
+    return isIndex(i, kEndlessZoneCount) ? kEndlessZones[i] : nullptr;
 }
 
 // The pet level both endless zones are FRAMED at: where the tier-3 body they roll is a fair fight
@@ -240,7 +241,7 @@ inline AreaLootTable areaWildLootTable(int areaIdx) {
     if (const EndlessZoneDef* z = endlessZone(areaIdx))
         return {z->wildLootPool, z->wildLootPoolCount};
     // Not area()'s clamp: area 0's drops for a bad sector would be a silent wrong answer.
-    if (areaIdx < 0 || areaIdx >= kAreaCount) return {nullptr, 0};
+    if (!isIndex(areaIdx, kAreaCount)) return {nullptr, 0};
     const AreaDef& a = area(areaIdx);
     return {a.wildLootPool, a.wildLootPoolCount};
 }

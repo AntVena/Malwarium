@@ -1,6 +1,7 @@
 // game_titles.cpp: the zone-completion Titles the operator earns and equips in CFG.
 
 #include "core/app/game.h"
+#include "core/is_index.h"
 
 #include "core/ui/expl_rows.h"
 
@@ -10,7 +11,7 @@ void Game::unlockTitle(int sector) {
     // Grant the sector's Title (player-level). Idempotent: re-clearing a sector
     // (or a migrated save that already had it) never double-logs. Auto-equip the
     // first Title earned so the reward is visible without a trip to CFG.
-    if (sector < 0 || sector >= kAreaCount) return;
+    if (!isIndex(sector, kAreaCount)) return;
     if (player_.op.world.titlesUnlocked & (1u << sector)) return;      // already earned
     player_.op.world.titlesUnlocked |= (1u << sector);
     // first Title auto-equips

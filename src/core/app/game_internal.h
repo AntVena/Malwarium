@@ -11,6 +11,7 @@
 #include "core/app/game.h"
 #include "core/app/game_rig_shop.h"   // kRigVisibleRows/kRigRowPitch: the SHOP list's geometry
 #include "core/content/content_recipes.h"  // kMergeRecipes: the MRG list's rows
+#include "core/is_index.h"
 #include "core/model/combat.h"        // Combatant::BackupUse / Combat::Outcome
 #include "core/render/canvas.h"       // kActiveW: the bar hangs off the right edge
 #include "core/render/framebuffer.h"
@@ -60,7 +61,7 @@ const char* rollHandshakeCaptureCacheId(int roll);
 // Combat-stat labels ---------------------------------------------
 // Indexed by LevelStat, as Pet::statPoints and Pet::lastLevelUpStat are.
 inline const char* levelStatName(int i) {
-    return (i >= 0 && i < kLevelStatCount) ? levelStatWord(i) : "?";
+    return isIndex(i, kLevelStatCount) ? levelStatWord(i) : "?";
 }
 
 // Rig Shop list layout ---------------------------------------

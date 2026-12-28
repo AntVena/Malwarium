@@ -10,6 +10,8 @@
 
 #include <cstdint>
 
+#include "core/is_index.h"
+
 namespace mal {
 
 // How a played row's fragmentation damage lands. Exact spends it PER CELL, so a cell that was right
@@ -73,13 +75,13 @@ class DiskDecryption {
     int attemptsLeft() const { return kDecryptionAttempts - played_; }
     const Row& row(int i) const {
         static const Row kEmpty;
-        return (i >= 0 && i < played_) ? rows_[i] : kEmpty;
+        return isIndex(i, played_) ? rows_[i] : kEmpty;
     }
 
     // The easy setting's hint, and nothing else may read it. Answered here because it needs the
     // code.
     bool exactAt(int i, int s) const {
-        if (i < 0 || i >= played_ || !inSlot(s)) return false;
+        if (!isIndex(i, played_) || !inSlot(s)) return false;
         return rows_[i].slots[s] == code_[s];
     }
 
@@ -99,7 +101,7 @@ class DiskDecryption {
     int corruption(int i) const;
 
   private:
-    static bool inSlot(int s) { return s >= 0 && s < kDecryptionSlots; }
+    static bool inSlot(int s) { return isIndex(s, kDecryptionSlots); }
 
     uint32_t next();
 

@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "core/is_index.h"
 #include "tunables.h"
 #include "core/app/operator.h"
 #include "core/content/areas/area_defs.h"
@@ -26,7 +27,7 @@ struct AreaMods {
 // 0's pool for a sector that names nothing.
 AreaMods modsOf(int areaIdx) {
     if (const EndlessZoneDef* z = endlessZone(areaIdx)) return {z->modPoolIds, z->modPoolCount};
-    if (areaIdx < 0 || areaIdx >= kAreaCount) return {nullptr, 0};
+    if (!isIndex(areaIdx, kAreaCount)) return {nullptr, 0};
     const AreaDef& a = area(areaIdx);
     return {a.modPoolIds, a.modPoolCount};
 }

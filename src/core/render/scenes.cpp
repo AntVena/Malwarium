@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include "core/is_index.h"
 #include "core/render/framebuffer.h"
 #include "core/render/scenes/draws.h"
 
@@ -52,7 +53,7 @@ static_assert(sizeof(kScenes) / sizeof(kScenes[0]) == static_cast<int>(SceneId::
 
 const SceneRow& row(SceneId id) {
     const int i = static_cast<int>(id);
-    return kScenes[(i < 0 || i >= static_cast<int>(SceneId::Count)) ? 0 : i];
+    return kScenes[!isIndex(i, static_cast<int>(SceneId::Count)) ? 0 : i];
 }
 
 }  // namespace

@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/is_index.h"
+
 namespace mal {
 
 template <int Cap>
@@ -16,10 +18,10 @@ class WireSet {
 public:
     // A number the set has no bit for is never a member and never becomes one.
     bool has(int wire) const {
-        return wire >= 0 && wire < Cap && (bytes_[wire / 8] & (1u << (wire % 8))) != 0;
+        return isIndex(wire, Cap) && (bytes_[wire / 8] & (1u << (wire % 8))) != 0;
     }
     void add(int wire) {
-        if (wire >= 0 && wire < Cap) bytes_[wire / 8] |= static_cast<uint8_t>(1u << (wire % 8));
+        if (isIndex(wire, Cap)) bytes_[wire / 8] |= static_cast<uint8_t>(1u << (wire % 8));
     }
     void addAll(const WireSet& other) {
         for (size_t i = 0; i < kBytes; ++i) bytes_[i] |= other.bytes_[i];

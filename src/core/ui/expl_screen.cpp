@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "core/is_index.h"
 #include "core/content/registry.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
@@ -76,7 +77,7 @@ int rowMovesToLearn(int row, ExplRowState st, const ExplListView& v) {
     }
     if (const int zone = explRowZone(row); zone >= 0) return v.endlessMovesToLearn[zone];
     const int areaIdx = explRowArea(row);
-    if (areaIdx < 0 || areaIdx >= kExplSectors) return 0;
+    if (!isIndex(areaIdx, kExplSectors)) return 0;
     const int sub = explRowSub(row);
     // A header row is TWO different things by level: the zone itself at the top (what
     // the whole area still owes this pet) and the AREA GAUNTLET inside it (what those

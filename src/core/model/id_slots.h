@@ -5,12 +5,14 @@
 #include <array>
 #include <cstring>
 
+#include "core/is_index.h"
+
 namespace mal {
 
 template <int N>
 class IdSlots {
 public:
-    static bool has(int slot) { return slot >= 0 && slot < N; }
+    static bool has(int slot) { return isIndex(slot, N); }
 
     // The id in `slot`, or nullptr: empty, or no such slot.
     const char* at(int slot) const { return has(slot) ? ids_[slot] : nullptr; }

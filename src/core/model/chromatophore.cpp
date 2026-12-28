@@ -1,5 +1,6 @@
 #include "core/model/chromatophore.h"
 
+#include "core/is_index.h"
 #include "core/model/lcg.h"
 
 namespace mal {
@@ -22,7 +23,7 @@ void Chromatophore::reset(uint32_t seed, const ChromaRules& rules) {
 
 void Chromatophore::wear(int s) {
     if (state_ != State::Running) return;
-    if (s < 0 || s >= kChromaSkins || s == worn_) return;
+    if (!isIndex(s, kChromaSkins) || s == worn_) return;
     leaving_ = worn_;
     worn_ = static_cast<uint8_t>(s);
     wearMs_ = 0;

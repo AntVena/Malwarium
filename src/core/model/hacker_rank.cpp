@@ -1,5 +1,6 @@
 #include "core/model/hacker_rank.h"
 
+#include "core/is_index.h"
 #include "tunables.h"
 
 namespace mal {
@@ -63,7 +64,7 @@ constexpr int kRankTierCount =
 int hackerRankTierCount() { return kRankTierCount; }
 
 int hackerRankTierUnlock(int tier) {
-    return (tier >= 0 && tier < kRankTierCount) ? kRankTiers[tier].unlockRank : -1;
+    return isIndex(tier, kRankTierCount) ? kRankTiers[tier].unlockRank : -1;
 }
 
 const char* hackerRankTitle(int rank) {

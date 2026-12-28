@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <vector>
 
+#include "core/is_index.h"
 #include "tunables.h"
 #include "core/app/operator.h"
 #include "core/model/pet.h"
@@ -33,7 +34,7 @@ std::vector<ArchRow> groupRows(const ArchHost& host, ArchGroup group) {
 // every caller checks `def`, so an empty group reads as nothing to act on.
 ArchRow focusedRow(const ArchHost& host, ArchGroup group, int row) {
     const auto rows = groupRows(host, group);
-    if (row < 0 || row >= static_cast<int>(rows.size())) return ArchRow{};
+    if (!isIndex(row, static_cast<int>(rows.size()))) return ArchRow{};
     return rows[row];
 }
 
@@ -274,7 +275,7 @@ void ArchScreen::drawDetail(Framebuffer& fb, const ArchHost& host) const {
     }
     const ArchRow row = focusedRow(host, group_, row_);
     if (row.kind == ArchRow::Kind::Record) {
-        if (row.index >= 0 && row.index < static_cast<int>(op.arch.records.size()))
+        if (isIndex(row.index, static_cast<int>(op.arch.records.size())))
             drawArchRecordDetail(fb, host.content(), op.arch.records[row.index]);
         return;
     }

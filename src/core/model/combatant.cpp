@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <set>
 
+#include "core/is_index.h"
 #include "core/model/level_curves.h"
 #include "tunables.h"
 
@@ -17,7 +18,7 @@ void Combatant::restoreFromBackup() {
 }
 
 int attackPowerRank(const std::vector<const MoveDef*>& moves, int moveIdx) {
-    if (moveIdx < 0 || moveIdx >= static_cast<int>(moves.size())) return 0;
+    if (!isIndex(moveIdx, static_cast<int>(moves.size()))) return 0;
     const MoveDef& cast = *moves[moveIdx];
     if (cast.kind != MoveDef::Kind::Attack) return 0;
     std::set<int> lighter;

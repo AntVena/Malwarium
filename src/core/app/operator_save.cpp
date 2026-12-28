@@ -8,6 +8,7 @@
 #include "core/content/content_tables.h"   // kModWireCap
 #include "core/content/defs.h"
 #include "core/content/registry.h"
+#include "core/is_index.h"
 
 namespace mal {
 
@@ -274,7 +275,7 @@ OperatorTallies loadedTallies(const SaveOperator& s) {
     // older save, or one from a build with fewer cabinets) reads 0.
     for (size_t i = 0; i < s.arcadeIds.size(); ++i) {
         const int row = arcadeGameIndexById(s.arcadeIds[i].id);
-        if (row < 0 || row >= kArcadeMaxCabinets) continue;
+        if (!isIndex(row, kArcadeMaxCabinets)) continue;
         t.arcade[row].plays = i < s.arcadePlays.size() ? s.arcadePlays[i] : 0;
         t.arcade[row].wins = i < s.arcadeWins.size() ? s.arcadeWins[i] : 0;
         t.arcade[row].best = i < s.arcadeBest.size() ? s.arcadeBest[i] : 0;

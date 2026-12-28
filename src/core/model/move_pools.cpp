@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include "core/is_index.h"
 #include "core/content/areas/area_defs.h"
 #include "core/content/areas/deepweb_dive/area.h"
 #include "core/content/areas/endless_zone.h"
@@ -120,7 +121,7 @@ const std::vector<const char*>& areaMovePool(int areaIdx) {
 }
 
 const std::vector<const char*>& endlessMovePool(int zone) {
-    if (zone < 0 || zone >= kEndlessZoneCount) zone = 0;
+    if (!isIndex(zone, kEndlessZoneCount)) zone = 0;
     return poolOf(kEndlessPools[zone],
                   [&] { return buildEndlessMovePool(*kEndlessZones[zone]); });
 }

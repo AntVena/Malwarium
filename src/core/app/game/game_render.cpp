@@ -1,5 +1,6 @@
 #include "core/app/game.h"
 #include "core/app/game/camo_art.h"
+#include "core/is_index.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -44,7 +45,7 @@ SceneId Game::habitatScene() const {
 SceneId Game::stageScene() const {
     // Where the walk is, whatever the operator chose for home: a picked background there would
     // hide the one thing that says which area this is.
-    if (walk_.active && walk_.sector >= 0 && walk_.sector < kAreaCount) {
+    if (walk_.active && isIndex(walk_.sector, kAreaCount)) {
         const SceneId s = area(walk_.sector).scene;
         if (s != SceneId::None) return s;
     }

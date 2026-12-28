@@ -33,6 +33,8 @@
 
 #include <cstdint>
 
+#include "core/is_index.h"
+
 namespace mal {
 
 // Positions and velocities are in 1/16 px. Small enough that a boid can drift slower than
@@ -118,7 +120,7 @@ private:
         int x, y;
     };
 
-    int idx(int i) const { return (i < 0 || i >= n_) ? 0 : i; }
+    int idx(int i) const { return !isIndex(i, n_) ? 0 : i; }
     uint32_t roll(uint32_t span);
     void driftLure(const MoodRow& m);
     Shove steer(const MoodRow& m, int i) const;

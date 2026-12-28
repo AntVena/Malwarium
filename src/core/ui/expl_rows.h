@@ -7,6 +7,7 @@
 #pragma once
 
 #include "core/content/areas/area_defs.h"
+#include "core/is_index.h"
 #include "core/ui/ui_state.h"   // ExplCat: the activity the list is showing
 
 namespace mal {
@@ -38,7 +39,7 @@ constexpr int kExplRowsPerArea = 1 + kExplSubAreas;      // header + 5 sub rows
 constexpr int kExplLeadRows = kEndlessZoneCount;
 inline int explRowCount() { return kExplLeadRows + kExplSectors * kExplRowsPerArea; }
 // The endless zone a row stands for, as an index into kEndlessZones, or -1.
-inline int explRowZone(int row) { return row >= 0 && row < kExplLeadRows ? row : -1; }
+inline int explRowZone(int row) { return isIndex(row, kExplLeadRows) ? row : -1; }
 // Area/sub decode is offset by the leading row. Only meaningful for a LADDER row
 // (callers gate on explRowZone first); a zone row returns a harmless sentinel.
 inline int explRowArea(int row) { return (row - kExplLeadRows) / kExplRowsPerArea; }

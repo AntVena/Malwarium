@@ -4,6 +4,7 @@
 
 #include "core/content/content_tournament.h"
 
+#include "core/is_index.h"
 namespace mal {
 
 const char* const kTourneyName = "ROCK THE DOCK";
@@ -67,7 +68,7 @@ const int kTourneyHandleCount =
     static_cast<int>(sizeof(kTourneyHandles) / sizeof(kTourneyHandles[0]));
 
 const char* tourneyHandleName(int index) {
-    return (index >= 0 && index < kTourneyHandleCount) ? kTourneyHandles[index] : "";
+    return isIndex(index, kTourneyHandleCount) ? kTourneyHandles[index] : "";
 }
 
 }  // namespace mal

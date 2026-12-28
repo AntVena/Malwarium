@@ -11,6 +11,7 @@
 
 #include <cstdint>
 
+#include "core/is_index.h"
 #include "core/model/run_clock.h"
 
 namespace mal {
@@ -100,7 +101,7 @@ class Stacker {
     int destroyed() const { return destroyed_; }
 
     int rowWidth(int r) const {
-        if (r < 0 || r >= kStackerRows) return 0;
+        if (!isIndex(r, kStackerRows)) return 0;
         return popcount(locked_[r]);
     }
 
@@ -113,7 +114,7 @@ class Stacker {
 
     // The run in hand is not on the board until it drops.
     bool locked(int r, int c) const {
-        if (r < 0 || r >= kStackerRows || c < 0 || c >= kStackerCols) return false;
+        if (!isIndex(r, kStackerRows) || !isIndex(c, kStackerCols)) return false;
         return (locked_[r] & colBit(c)) != 0;
     }
 

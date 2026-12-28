@@ -16,6 +16,8 @@
 
 #include <cstdint>
 
+#include "core/is_index.h"
+
 namespace mal {
 
 struct PowerStatus {
@@ -80,7 +82,7 @@ inline int batteryLevel(int percent) {
 // hysteresis margin, so a reading hovering on a band edge holds the fill it has.
 inline int batteryLevelStable(int percent, int shown) {
     const int fresh = batteryLevel(percent);
-    if (shown < 0 || shown >= kBatteryLevels) return fresh;
+    if (!isIndex(shown, kBatteryLevels)) return fresh;
     if (fresh == shown) return shown;
     if (fresh > shown)  // rising: clear the floor of the level above by the margin
         return percent >= kBatteryLevelFloorPct[shown + 1] + kBatteryLevelHysteresisPct

@@ -12,6 +12,7 @@
 #include "core/content/areas/endless_zone.h"
 #include "core/content/defs.h"
 #include "core/deadline.h"
+#include "core/is_index.h"
 #include "core/model/dying_window.h"
 #include "core/model/explore_walk.h"   // DepthArming
 #include "core/model/loadout.h"
@@ -157,12 +158,12 @@ struct Pet {
 
     // Points granted by a dish and not earned: they are never shed, and count toward no level.
     int statBonusPoint(int i) const {
-        if (i < 0 || i >= kLevelStatCount) return 0;
+        if (!isIndex(i, kLevelStatCount)) return 0;
         return upgrades.statBonus[i] + (upgrades.favouriteFound ? kFavouriteFoodStatBonus : 0);
     }
     // Earned and granted: what combat fights with.
     int totalStatPoint(int i) const {
-        return ((i >= 0 && i < kLevelStatCount) ? statPoints[i] : 0) + statBonusPoint(i);
+        return (isIndex(i, kLevelStatCount) ? statPoints[i] : 0) + statBonusPoint(i);
     }
     // The equipped mods' sum for one effect, line affinity folded in.
     int modTotal(const ContentRegistry& reg, ModEffect kind) const;
@@ -175,7 +176,7 @@ struct Pet {
     int gainXp(int award, uint32_t& rng);
     // Only an earned point can go.
     bool canGiveUpPoint(int stat) const {
-        return stat >= 0 && stat < kLevelStatCount && statPoints[stat] > 0;
+        return isIndex(stat, kLevelStatCount) && statPoints[stat] > 0;
     }
     // Banked XP keeps its share of the way up the shorter rung below, so exactly the level shed is
     // ground again.
@@ -199,7 +200,7 @@ struct Pet {
 
     // An unstamped or missing slot reads as Attack.
     MoveDef::Kind slotTakes(int slot) const {
-        const bool defend = slot >= 0 && slot < kMaxMoveSlots &&
+        const bool defend = isIndex(slot, kMaxMoveSlots) &&
                             slotKinds[slot] == SlotKind::Defend;
         return defend ? MoveDef::Kind::Defend : MoveDef::Kind::Attack;
     }

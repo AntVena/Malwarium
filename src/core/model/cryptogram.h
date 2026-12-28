@@ -8,6 +8,8 @@
 
 #include <cstdint>
 
+#include "core/is_index.h"
+
 namespace mal {
 
 // --- The board's shape, which is the panel's shape -------------------------
@@ -78,10 +80,10 @@ class Cryptogram {
     // --- The text ----------------------------------------------------------
     int length() const { return len_; }
     // The answer, open or not. A SCREEN asks isOpen(i) first.
-    char at(int i) const { return (i >= 0 && i < len_) ? text_[i] : '\0'; }
-    int row(int i) const { return (i >= 0 && i < len_) ? rows_[i] : 0; }
+    char at(int i) const { return isIndex(i, len_) ? text_[i] : '\0'; }
+    int row(int i) const { return isIndex(i, len_) ? rows_[i] : 0; }
     uint8_t col(int i) const {
-        return (i >= 0 && i < len_) ? cols_[i] : kCryptogramHiddenCol;
+        return isIndex(i, len_) ? cols_[i] : kCryptogramHiddenCol;
     }
     int rowCount() const { return rowCount_; }
 
@@ -97,7 +99,7 @@ class Cryptogram {
     // Alphabetical, and only the letters still owed.
     int poolSize() const { return poolSize_; }
     char poolLetter(int i) const {
-        return (i >= 0 && i < poolSize_) ? pool_[i] : '\0';
+        return isIndex(i, poolSize_) ? pool_[i] : '\0';
     }
     int poolCursor() const { return poolCursor_; }
 

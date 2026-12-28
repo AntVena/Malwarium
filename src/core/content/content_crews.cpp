@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "core/is_index.h"
 namespace mal {
 
 const CrewDef kCrews[] = {
@@ -107,7 +108,7 @@ void crewExploitLabel(char* out, int cap, CrewExploitKind kind, int count) {
 }
 
 const CrewDef* crew(int index) {
-    return (index >= 0 && index < kCrewCount) ? &kCrews[index] : nullptr;
+    return isIndex(index, kCrewCount) ? &kCrews[index] : nullptr;
 }
 
 int crewIndexById(const char* id) {

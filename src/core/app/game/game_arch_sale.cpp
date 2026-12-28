@@ -14,6 +14,7 @@
 // Whichever it pays, the Daemon leaves a RETIRED record, the headstone a corrupted pet
 // leaves too; Release (game_arch.cpp) is the only way off the rack that leaves none.
 #include "core/app/game.h"
+#include "core/is_index.h"
 
 #include <cstdio>
 #include <cstring>
@@ -111,7 +112,7 @@ void Game::reimageActivePet() {
 }
 
 void Game::archSellStored(int storedIdx, SaleOffer offer) {
-    if (storedIdx < 0 || storedIdx >= static_cast<int>(player_.op.arch.rack.size())) return;
+    if (!isIndex(storedIdx, static_cast<int>(player_.op.arch.rack.size()))) return;
     const SaveStoredPet sold = player_.op.arch.rack[storedIdx];
     const CreatureDef* d = registry_.creature(sold.id);
     if (!d || d->stage != Stage::Daemon || archSaleBlocker(offer, sold)) return;

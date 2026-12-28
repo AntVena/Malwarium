@@ -5,6 +5,7 @@
 // a rack slot keeps is the Pet record's decision (Pet::stored / Pet::thawed). The
 // RECORD rows below are read-only entries for pets that retired or corrupted.
 #include "core/app/game.h"
+#include "core/is_index.h"
 
 #include <cstring>
 #include <vector>
@@ -43,7 +44,7 @@ void Game::archStoreActive() {
 }
 
 void Game::archDeployStored(int storedIdx) {
-    if (storedIdx < 0 || storedIdx >= static_cast<int>(player_.op.arch.rack.size())) return;
+    if (!isIndex(storedIdx, static_cast<int>(player_.op.arch.rack.size()))) return;
     const SaveStoredPet incoming = player_.op.arch.rack[storedIdx];
     const CreatureDef* next = registry_.creature(incoming.id);
     if (!next) return;
@@ -60,7 +61,7 @@ void Game::archDeployStored(int storedIdx) {
 }
 
 void Game::archReleaseStored(int storedIdx) {
-    if (storedIdx < 0 || storedIdx >= static_cast<int>(player_.op.arch.rack.size())) return;
+    if (!isIndex(storedIdx, static_cast<int>(player_.op.arch.rack.size()))) return;
     player_.op.arch.rack.erase(player_.op.arch.rack.begin() + storedIdx);
     show(Nav::Submenu);
     persistSave();

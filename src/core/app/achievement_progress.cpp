@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "core/is_index.h"
 #include "core/content/content_recipes.h"            // kMergeRecipeCount
 #include "core/content/creatures/creature_lines.h"   // kCreatureLines
 #include "core/model/wild_roster.h"
@@ -50,7 +51,7 @@ int cabinetTotal(const OperatorTallies& t, int ArcadeTally::*of) {
 }
 int cabinetTally(const OperatorTallies& t, int ArcadeTally::*of, const char* id) {
     const int row = arcadeGameIndexById(id);
-    return row >= 0 && row < kArcadeMaxCabinets ? t.arcade[row].*of : 0;
+    return isIndex(row, kArcadeMaxCabinets) ? t.arcade[row].*of : 0;
 }
 
 // The COLLECTION reads of the ARCH shelf. Each walks the rack rather than a tally, because

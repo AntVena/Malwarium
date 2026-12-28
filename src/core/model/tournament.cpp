@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include "core/is_index.h"
 #include "core/content/content_crews.h"
 #include "core/content/defs.h"
 #include "core/content/registry.h"
@@ -104,7 +105,7 @@ int tourneyPlayerSlot(uint32_t seed) {
 }
 
 TourneyCard tourneyCard(uint32_t seed, int slot) {
-    if (slot < 0 || slot >= kTourneySlots) return {};
+    if (!isIndex(slot, kTourneySlots)) return {};
     uint32_t s = slotSeed(seed, slot);
     return dealCard(seed, slot, s);
 }
@@ -199,7 +200,7 @@ bool tourneyResolveMatch(const ContentRegistry& reg, const TourneyFighter& a,
 }
 
 int tourneyOpponentSlot(uint8_t alive, int slot, int round) {
-    if (slot < 0 || slot >= kTourneySlots || round < 0 || round >= kTourneyRounds)
+    if (!isIndex(slot, kTourneySlots) || !isIndex(round, kTourneyRounds))
         return -1;
     const int start = tourneyBlockStart(slot, round);
     const int size = tourneyBlockSize(round);
@@ -218,7 +219,7 @@ uint32_t tourneyMatchSeed(uint32_t seed, int round, int blockStart) {
 
 void tourneyResolveRound(const ContentRegistry& reg, uint32_t seed, int round,
                          int playerSlot, uint8_t& alive) {
-    if (round < 0 || round >= kTourneyRounds) return;
+    if (!isIndex(round, kTourneyRounds)) return;
     const int size = tourneyBlockSize(round);
     const int playerBlock = tourneyBlockStart(playerSlot, round);
     for (int start = 0; start < kTourneySlots; start += size) {

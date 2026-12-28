@@ -40,7 +40,7 @@ void drawFighter(Framebuffer& fb, const PlacedSprite& seat, const FighterLook& l
     at.row = look.pose ? look.pose->row : 0;
     at.frame = look.pose ? look.pose->frameAt(look.animBeat) : idleFrame(at.s, look.animBeat);
     // The flash goes over the disguise and the tear gives way to it, so a hit always reads.
-    if (camo && camo->level > 0 && !camo->ramp.empty())
+    if (camo)
         drawSpriteCamo(fb, at, *camo, look.flash);
     else if (look.flash.amt > 0)
         drawSpriteFlash(fb, at, look.flash);
@@ -149,7 +149,6 @@ void drawLocalSeat(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     look.flash = eating ? SpriteFlash{palColor(Pal::ACCENT), c.outroPhase.flash} : cue;
     look.xNudge = c.local.motion;
     look.pose = fightPose(f.pl, c.local.act, f.localSprite);
-    look.glitch = wearsGlitch(f.pl);
     drawFighter(fb, seated(*f.localSprite, stage, StageSeat::Local), look, &camo);
 }
 

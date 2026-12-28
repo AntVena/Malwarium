@@ -13,6 +13,7 @@
 
 #include <cstdint>
 
+#include "core/is_index.h"
 #include "core/model/run_clock.h"
 
 namespace mal {
@@ -59,7 +60,7 @@ class Fragger {
 
     // For a test that needs a lane in a known state.
     void place(int row, int lane, Cell c) {
-        if (row >= 0 && row < kFraggerRows && lane >= 0 && lane < lanes_)
+        if (isIndex(row, kFraggerRows) && isIndex(lane, lanes_))
             cells_[row][lane] = c;
     }
 

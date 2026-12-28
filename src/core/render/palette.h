@@ -3,6 +3,7 @@
 
 #include <cstring>
 
+#include "core/is_index.h"
 #include "core/render/color.h"
 #include "generated/pal_core.h"
 
@@ -28,7 +29,7 @@ inline int& palThemeIndex() {
 }
 
 inline void setPalTheme(int i) {
-    palThemeIndex() = (i < 0 || i >= kPalThemeCount) ? 0 : i;
+    palThemeIndex() = !isIndex(i, kPalThemeCount) ? 0 : i;
 }
 
 inline const char* palThemeName() { return kPalThemeNames[palThemeIndex()]; }
@@ -54,7 +55,7 @@ inline float palLum(Pal p) { return kPalLum[palThemeIndex()][static_cast<int>(p)
 // screen still goes through palColor() above: a screen that reached for a theme index
 // would be a screen with a colour opinion, which is the thing this file exists to stop.
 inline Rgb565 palColorIn(int theme, Pal p) {
-    if (theme < 0 || theme >= kPalThemeCount) theme = 0;
+    if (!isIndex(theme, kPalThemeCount)) theme = 0;
     return kPalRgb565[theme][static_cast<int>(p)];
 }
 

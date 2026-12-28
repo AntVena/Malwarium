@@ -20,6 +20,7 @@
 #include "core/content/areas/area_defs.h"        // kAreaCount, kSubAreasPerArea
 #include "core/content/recipe_wire.h"            // kMergeRecipeWireCap
 #include "core/content/story.h"                  // kStoryWireCap
+#include "core/is_index.h"
 #include "core/model/arcade_run.h"               // ArcadeTally
 #include "core/model/cant.h"                     // SigilSet
 #include "core/model/cryptogram.h"               // CryptogramTier
@@ -108,7 +109,7 @@ struct RigAccount {
     // Anything left to buy on `row`. The cursor, the render loop and Game::buyRigUpgrade all defer
     // to it.
     bool offered(int row) const {
-        return row >= 0 && row < kRigUpgradeCount &&
+        return isIndex(row, kRigUpgradeCount) &&
                level[row] < kRigUpgrades[row].maxLevel;
     }
     // Of the next purchase.
@@ -121,13 +122,13 @@ struct RigAccount {
     // switch, because it spends the player's Bits or a decision they might want back: an effect
     // asks featureActive and never the level.
     bool serviceOwned(int row) const {
-        return row >= 0 && row < kRigUpgradeCount && kRigUpgrades[row].service &&
+        return isIndex(row, kRigUpgradeCount) && kRigUpgrades[row].service &&
                level[row] > 0;
     }
     // Owned, and not switched off. A row that is no service has no switch. ASK counts as live: it
     // runs and hands the decision back.
     bool featureActive(int row) const {
-        if (row < 0 || row >= kRigUpgradeCount || level[row] <= 0) return false;
+        if (!isIndex(row, kRigUpgradeCount) || level[row] <= 0) return false;
         if (!kRigUpgrades[row].service) return true;
         return (servicesOff & (1u << row)) == 0;
     }
@@ -238,30 +239,30 @@ struct OperatorWorld {
     uint32_t titlesUnlocked = 0;   // bit i = area i's Title
     int equippedTitle = -1;        // the shown Title's area, or -1 for none
 
-    bool areaCleared(int a) const { return a >= 0 && a < kAreaCount && sectorCleared[a]; }
+    bool areaCleared(int a) const { return isIndex(a, kAreaCount) && sectorCleared[a]; }
     bool subAreaCleared(int a, int s) const {
-        return a >= 0 && a < kAreaCount && s >= 0 && s < kSubAreasPerArea && subCleared[a][s];
+        return isIndex(a, kAreaCount) && isIndex(s, kSubAreasPerArea) && subCleared[a][s];
     }
     bool subBossReady(int a, int s) const {
-        return a >= 0 && a < kAreaCount && s >= 0 && s < kSubAreasPerArea &&
+        return isIndex(a, kAreaCount) && isIndex(s, kSubAreasPerArea) &&
                subBossUnlocked[a][s];
     }
     bool titleUnlocked(int a) const {
-        return a >= 0 && a < kAreaCount && (titlesUnlocked & (1u << a)) != 0;
+        return isIndex(a, kAreaCount) && (titlesUnlocked & (1u << a)) != 0;
     }
     int areasCleared() const;
     int subAreasCleared() const;
 
     bool areaOpen(int a) const { return ladderAreaOpen(a, sectorCleared); }
     bool zoneOpen(int zone) const {   // an index into kEndlessZones
-        return zone >= 0 && zone < kEndlessZoneCount &&
+        return isIndex(zone, kEndlessZoneCount) &&
                ladderZoneOpen(*kEndlessZones[zone], sectorCleared);
     }
     // Every sub-area cleared, and the area itself not yet.
     bool areaBossReady(int a) const;
     // One already cleared never re-arms its boss.
     void openSubBoss(int a, int s) {
-        if (a >= 0 && a < kAreaCount && s >= 0 && s < kSubAreasPerArea && !subCleared[a][s])
+        if (isIndex(a, kAreaCount) && isIndex(s, kSubAreasPerArea) && !subCleared[a][s])
             subBossUnlocked[a][s] = true;
     }
     // Wrapping to the front. `a` when it is the only one.

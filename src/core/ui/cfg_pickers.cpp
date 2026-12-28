@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "core/is_index.h"
 #include "tunables.h"
 #include "core/content/content_backgrounds.h"   // the rows the BACKGROUND picker lists
 #include "core/content/content_themes.h"        // ...and the rows the THEME picker does
@@ -90,7 +91,7 @@ void drawSwatches(Framebuffer& fb, int x, int y, int theme, Standing standing) {
 
 void drawThemePicker(Framebuffer& fb, int pick, int equipped, uint32_t unlockedMask) {
     drawHeaderBand(fb, "THEME");
-    if (pick < 0 || pick >= kThemeCount) pick = 0;
+    if (!isIndex(pick, kThemeCount)) pick = 0;
     // One line of copy, belonging to whichever row is FOCUSED: the same shape the
     // BACKGROUND picker uses, and what makes walking the locked rows worth doing.
     drawText(fb, kMargin, 30, kThemes[pick].earnedBy, palColor(Pal::INK_DIM));
@@ -199,7 +200,7 @@ void drawVolume(Framebuffer& fb, int pick, int current) {
 
 void drawSoundMode(Framebuffer& fb, int pick, SoundMode current) {
     drawHeaderBand(fb, "SOUND");
-    if (pick < 0 || pick >= kSoundModeCount) pick = 0;
+    if (!isIndex(pick, kSoundModeCount)) pick = 0;
     static const char* const kWhat[kSoundModeCount] = {
         "CLICKS, JINGLES, ALERTS.",
         "LOCKOUT + FAILING ONLY.",

@@ -1,5 +1,6 @@
 #include "core/ui/expl_layout.h"
 
+#include "core/is_index.h"
 #include "core/content/areas/area_defs.h"
 #include "core/content/registry.h"
 #include "core/render/framebuffer.h"
@@ -30,7 +31,7 @@ void drawExplIconSlot(Framebuffer& fb, const SpriteData* icon, int rowY, int pit
 }
 
 const SpriteData* explSectorIcon(const ContentRegistry& reg, int areaIdx) {
-    if (areaIdx < 0 || areaIdx >= kAreaCount) return nullptr;
+    if (!isIndex(areaIdx, kAreaCount)) return nullptr;
     return reg.derivedSprite("ICON_SECTOR_", area(areaIdx).id);
 }
 

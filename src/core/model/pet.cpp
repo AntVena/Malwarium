@@ -4,6 +4,7 @@
 #include <cstring>
 #include <utility>
 
+#include "core/is_index.h"
 #include "core/content/registry.h"
 #include "core/model/lcg.h"
 #include "core/model/save.h"
@@ -79,7 +80,7 @@ bool Pet::shedLevel(int stat) {
 }
 
 bool Pet::movePoint(int from, int to) {
-    if (!canGiveUpPoint(from) || to == from || to < 0 || to >= kLevelStatCount) return false;
+    if (!canGiveUpPoint(from) || to == from || !isIndex(to, kLevelStatCount)) return false;
     --statPoints[from];
     ++statPoints[to];
     return true;
