@@ -17,7 +17,7 @@
 // Radio ownership: like NetSniff/NetCapture this is a RadioArbiter owner, and it
 // outranks everything except an on-the-spot connect request (net_sta.h): the
 // player explicitly turned on a user-facing service, so it preempts the audit
-// scan/capture. wants() reads the persisted CFG opt-in (Settings::ap, save v20);
+// scan/capture. wants() reads the persisted CFG opt-in (Settings::ap);
 // the arbiter services this owner while it wants the radio and stands it down
 // (handing the radio back to a still-enabled audit toggle) the moment the player
 // switches the AP off. SoftAP and promiscuous capture cannot coexist, so this
@@ -304,7 +304,7 @@ private:
 #endif
 
     // POST /api/achievement/DEVTOOLS_INTRUDER: the DevTools honeytoken callback,
-    // persisted (save v25) via the real achievement
+    // persisted via the real achievement
     // seam, so a later /pedia_state.json fetch reports it "complete".
     void handleDevToolsAchievement() {
         if (game_) game_->unlockAchievement(ach::kDevtoolsIntruder);

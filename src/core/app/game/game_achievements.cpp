@@ -1,4 +1,4 @@
-// game_achievements.cpp: earning achievements (save v40): the sweep that unlocks every countable
+// game_achievements.cpp: earning achievements: the sweep that unlocks every countable
 // row, the payout, and the home-screen banner, the only way the device tells a player. The
 // uncountable rows (AchSeries::Event) are fired from wherever they happen.
 //

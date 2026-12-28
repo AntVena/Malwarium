@@ -93,7 +93,7 @@ void writeRevealMaps(JsonWriter& w, const Game& g) {
                                                  : "locked");
     w.endObject();
 
-    // The append-only wild roster (wildMalbeastId, save v25). Bosses and Sim dummies
+    // The append-only wild roster (wildMalbeastId). Bosses and Sim dummies
     // never set either bit.
     w.key("malbeasts");
     w.beginObject();

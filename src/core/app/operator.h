@@ -40,7 +40,7 @@ struct ItemDef;
 
 // The one-time onboarding tips: the briefing in front of each egg line's hatch game, and
 // the idle nudge that says which button opens the menu. A Tip's value is its bit in
-// OperatorReveals::tipsSeen (save v66): append, never renumber or reuse.
+// OperatorReveals::tipsSeen: append, never renumber or reuse.
 enum class Tip : uint8_t {
     HatchDecrypt = 0,     // the Ransomware egg's DISK DECRYPTION
     HatchClutch = 1,      // the Phishing egg's Clutch Pick
@@ -159,7 +159,7 @@ struct OperatorTallies {
     int arcadePlays[kArcadeMaxCabinets] = {0};
     int arcadeWins[kArcadeMaxCabinets] = {0};
     int arcadeBest[kArcadeMaxCabinets] = {0};   // high score
-    // How each quote stands, two bits per QuoteDef::wire, four to a byte (save v48), read
+    // How each quote stands, two bits per QuoteDef::wire, four to a byte, read
     // and written only through the pair below. Out-of-range, and any row whose wire is
     // past kQuoteWireCap, reads Hard, never played.
     uint8_t quoteStates[kQuoteStateBytes] = {0};

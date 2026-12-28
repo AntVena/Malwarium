@@ -68,7 +68,7 @@ constexpr int kLockoutRecoveryHunger = 30;  // survive at a low recovery Hunger
 constexpr int kLockoutBitsCost = 50;        // Pay-Bits resolution cost (sketch)
 constexpr int kStartBits = 100;             // wallet seed
 
-// Achievements (save v40) ----------------------------- Per-achievement thresholds are
+// Achievements ----------------------------- Per-achievement thresholds are
 // each row's `goal` in content/content_achievements.cpp, next to the prose that quotes
 // it. How long a banner holds the home screen comes from its own copy (achPlateDwellMs).
 // What's left is the cross-cutting machinery every row shares.
@@ -150,7 +150,7 @@ constexpr int kChromaWindowStepMs = 250;
 //     whole Audit hot window (no timer of its own. It tracks broadcasting()). ----
 constexpr uint32_t kSdIconRevealMs = 4000;   // SD-present icon dwell after a mount
 
-// Screen brightness. A CFG-adjustable, persisted (save v14) backlight
+// Screen brightness. A CFG-adjustable, persisted backlight
 //     level as a discrete 0-based index (kBrightnessLevels steps). The device tier
 //     maps a level to a PWM duty; percent(level) = (level+1) * (100/kBrightnessLevels)
 //     so the top level is a full 100%. Default = brightest (no surprise on first boot).

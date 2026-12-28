@@ -33,7 +33,7 @@ namespace mal {
 // owes such a run is a WIN LINE (kArcadeIsolationWinBytes and kArcadeChromaWinPasses in
 // tunables.h, kFraggerWinScore in its model): the score a run is paid in full for and
 // counted as a win at, never a wall the board stops at. The score itself is
-// kept per cabinet (Game::arcadeBest, save v55), because on a run with no finish line
+// kept per cabinet (Game::arcadeBest), because on a run with no finish line
 // the number IS the game.
 //
 // Which minigame a cabinet starts. One entry per game; the applier is

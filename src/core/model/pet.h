@@ -53,7 +53,7 @@ struct UsbPatch {
 // The one Restore Point of a pet's life: while Armed it takes the next care mistake.
 enum class RestorePoint : uint8_t { Unused, Armed, Spent };
 
-// Once-per-life item grants (save v21).
+// Once-per-life item grants.
 struct PetGrants {
     RestorePoint restorePoint = RestorePoint::Unused;
     bool yubiSpent = false;      // the Yubi-Cookie has been used on this pet
@@ -76,10 +76,10 @@ struct ZoneGear {
 
 // Effects armed on the pet for now, by items a player can use again.
 struct PetArmed {
-    // Ambig-USB (save v28): guarantees the next Process->Script Trojan divert
+    // Ambig-USB: guarantees the next Process->Script Trojan divert
     // (fireEvolution), and is spent when the pet changes, whether or not it had a target.
     bool trojanDivert = false;
-    // Backup Drive (save v30): how long the death-save stays armed, on the
+    // Backup Drive: how long the death-save stays armed, on the
     // lifetimeUptimeMs() clock. A fight that spends it clears it early; using the item again
     // overwrites it. A Sim Battle fights without it.
     Deadline backupShield;
@@ -123,7 +123,7 @@ struct Pet {
 
     // --- Kept for life ----------------------------------------------------------
     PetUpgrades upgrades;
-    // Every distinct food it has been fed (save v62), written where a dish is eaten
+    // Every distinct food it has been fed, written where a dish is eaten
     // (a feeding or a fight, via markFoodEaten): holding a dish is not tasting it.
     std::vector<const ItemDef*> foodsEaten;
     PetGrants grants;
@@ -132,13 +132,13 @@ struct Pet {
     // depth in one is not worth a depth in another. The Checkpoint Bell targets the dive's.
     int bestDepth[kEndlessZoneCount] = {};
     int generation = 0;    // its ordinal among every egg laid
-    int defragCount = 0;   // successful defrags (save v16)
+    int defragCount = 0;   // successful defrags
 
     // --- Progress through this life ---------------------------------------------
     int level = 0;   // always the sum of statPoints: food's points are upgrades.statBonus
     int xp = 0;      // banked toward the next level
     // Earned combat-stat points, indexed by LevelStat. A level-up
-    // adds one at random; Rollback sheds one and Repartition moves one (save v11).
+    // adds one at random; Rollback sheds one and Repartition moves one.
     int statPoints[kLevelStatCount] = {0};
     // The LevelStat index the most recent level-up raised, -1 before the first. Not saved.
     int lastLevelUpStat = -1;
@@ -147,9 +147,9 @@ struct Pet {
     MoveLoadout moves;
     ModSlots mods;
     uint32_t stageEnteredMs = 0;      // game-ms the current stage began
-    uint32_t bootHatchRemainMs = 0;   // the egg's incubation clock (save v9)
+    uint32_t bootHatchRemainMs = 0;   // the egg's incubation clock
     bool eggOfferMade = false;        // the egg was offered an accelerator; not saved
-    DyingWindow dying;                // the 5/5 recovery window (save v42)
+    DyingWindow dying;                // the 5/5 recovery window
 
     // --- Armed for now -----------------------------------------------------------
     PetArmed armed;

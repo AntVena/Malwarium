@@ -5,9 +5,8 @@
 
 namespace mal {
 
-// The level half is the dive's, so a pet meets one curve on both zones; what differs is
-// that there is no foothold and the linear depth term runs twice as fast. Both halves are
-// measured against the crawl's OWN population and its own scramble: see area.h.
+// One level curve on both zones, with no foothold here and a linear depth term twice as fast.
+// Measured against the crawl's OWN population: see area.h.
 const int kDarkWebEnemyLevelOffset = 0;
 const int kDarkWebDepthLevelPerLog2 = 2;
 const int kDarkWebBudgetPct = 100;
@@ -19,9 +18,7 @@ const int kDarkWebDepthBitsMaxPct = 768;
 const int kDarkWebGuardianEvery = 2;
 const int kDarkWebGearDropPct = 12;
 
-// The Crawl's CHAPTERS (core/content/story.h), wire 26, the arrival only, as the Dive's.
-// The Crawl opens once the Silk Lode is cleared, which ends with the operator plugged
-// into the mainframe, so it starts inside it, with the program the logbook described.
+// The Crawl's CHAPTERS (core/content/story.h): the arrival only, as the Dive's.
 namespace {
 const StoryPanelDef kCrawlIntroPanels[] = {
     {"INSIDE",
@@ -35,9 +32,8 @@ const StoryPanelDef kCrawlIntroPanels[] = {
      "pet's Exploits come out in it too, and unless you can read it, you choose them blind."},
 };
 
-// What walks the threads: the two the 'Pedia knows, and a pile of things that come out at
-// night. The arrivals come faster than the Dive's because the runs are a third as long
-// (area.h): the last one is past the median run and well inside a good one.
+// Things that come out at night. They arrive faster than the Dive's, since a run is a third as long
+// (area.h).
 const char* const kWildIds[] = {"anonymouse", "vulnture"};
 const EndlessBody kBodies[] = {
     // noun, sheet, from depth, Health, speed, power%, DEF
@@ -62,18 +58,16 @@ const char* const kStrayIds[] = {
     "audit_trail", "exit_scam",
 };
 
-// The terminal zone's shelf: the Lode's own rank-6 set, plus the Dive's hard-gated line
-// build-arounds. Reaching it opens the deep end of every line at once, which is what the
-// last zone on the map owes a player who got here without being able to read the menu.
+// The Lode's rank-6 set and the Dive's line build-arounds: the last zone opens every line's deep
+// end at once.
 const char* const kModPool[] = {
     "crib_sheet",     "vault_door",       "spoof_relay",    "fork_farm",
     "false_flag",     "recompiler",       "phishing_rod",   "extortion_ledger",
     "ring_zero_shim", "replication_bus",  "mutation_engine",
 };
 
-// The staple set, plus the five unbuyable USBs, which drop here and nowhere else. They
-// ride with the TERMINAL slot on the map rather than with a particular zone: the price of
-// overruling how a pet was raised is a trip to the end of the map, and this is that end.
+// The staple set, and the five USBs nobody sells, which drop here and nowhere else: the price of
+// overruling how a pet was raised is a trip to the end of the map.
 const LootEntry kWildLoot[] = {
     {"dyno_nuggets"}, {"tortilla_chip"}, {"backup_drive"}, {"disk_scrubber"},
     {"pwnzu_sauce"},

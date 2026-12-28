@@ -49,7 +49,7 @@ Inventory Inventory::starting() {
     // three), so the first food they find is the first thing they earn.
     inv.add("dyno_nuggets", 3);
     inv.add("tortilla_chip", 2);
-    inv.add("restore_point", 1);  // care-mistake shield (save v21)
+    inv.add("restore_point", 1);  // care-mistake shield
     inv.add("decrypt_key", 1);
     inv.add("backup_drive", 1);
     inv.add("boot_accelerator", 1);   // egg decrypt accelerator

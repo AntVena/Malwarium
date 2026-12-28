@@ -9,7 +9,7 @@
 // natively with a fake clock.
 //
 // AUTHORIZED USE / PASSIVE ONLY. Arming is an affirmative opt-in (Game persists the
-// toggle, save v6). Turning the toggle off *seals* immediately and starts a long
+// toggle). Turning the toggle off *seals* immediately and starts a long
 // re-arm cooldown; the hot window also seals when it expires. There is deliberate
 // friction (the cooldown) so the capture path can't be left continuously armed.
 //
@@ -98,7 +98,7 @@ private:
     void seal(uint32_t nowMs, SealCause cause);   // -> Cooldown, latch the cooldown clock
 
     AuditPhase phase_ = AuditPhase::Disarmed;
-    bool enabled_ = false;       // toggle intent (Game persists this, save v6)
+    bool enabled_ = false;       // toggle intent (Game persists this)
     bool sealed_ = false;        // has ever sealed -> the cooldown clock is valid
     Deadline hot_;               // when Hot expires
     uint32_t sealMs_ = 0;        // when the last seal happened (cooldown origin)

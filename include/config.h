@@ -56,7 +56,7 @@
 #define PIN_LCD_BL             46    // VERIFIED (demo): HIGH = on; dimmed by HAS_BACKLIGHT_PWM below
 
 // Backlight brightness PWM ------------------------------------
-//  The CFG "BRIGHTNESS" level is persisted engine-side (save v14) and mapped to a 0..255
+//  The CFG "BRIGHTNESS" level is persisted engine-side and mapped to a 0..255
 //  duty by main.cpp's applyBrightness(). With this at 0 the duty degrades to plain on/off
 //  GPIO, so every level renders full brightness, which also makes the backlight, the
 //  largest single draw on a lit panel, unmanageable. The LEDC path is in display_esp32.h,
@@ -255,7 +255,7 @@
 //  NET_SNIFF_ENABLED is only a BOARD-CAPABILITY gate: "is a Wi-Fi radio
 //  present / compile the audit scan path in." The actual on/off is a RUNTIME
 //  toggle the player flips in CFG ("AUDIT SCAN"), persisted in the save blob
-//  (Settings::netScan, save v5, default OFF). With the toggle OFF the radio
+//  (Settings::netScan, default OFF). With the toggle OFF the radio
 //  is powered down (no activity); ON, it rescans every NET_SNIFF_SCAN_INTERVAL_MS
 //  and each newly-heard BSSID bumps NETS. (Set NET_SNIFF_ENABLED 0 on a radio-
 //  less board to compile the whole path out.)
@@ -281,8 +281,8 @@
 //  Connectionless: no pairing, no association, no peer-table entry for anyone merely
 //  heard, so the met-list is bounded by storage rather than by ESP-NOW's 20-peer limit,
 //  which only binds a UNICAST conversation. LINK_ENABLED is the BOARD-CAPABILITY gate;
-//  the runtime on/off is Game::linkWanted(): the persisted CFG "LINK" toggle (save v37,
-//  default OFF) plus the stretch the PEERS screen raises it itself. OFF => nothing is sent.
+//  the runtime on/off is Game::linkWanted(): the persisted CFG "LINK" toggle
+//  (default OFF) plus the stretch the PEERS screen raises it itself. OFF => nothing is sent.
 //
 //  ANNOUNCING IS ITS OWN CONSENT. This transmits the operator's HackerTag, pet and
 //  crew to anyone in range, which is a different act from the audit scan's passive
@@ -312,7 +312,7 @@
 //  page (no internet needed). AP_ENABLED is only a BOARD-CAPABILITY gate: "is a
 //  Wi-Fi radio present / compile the AP path in." The actual on/off is a RUNTIME
 //  toggle the player flips in CFG ("PEDIA AP"), persisted in the save blob
-//  (Settings::ap, save v20, default OFF). While ON the AP is the radio's TOP
+//  (Settings::ap, default OFF). While ON the AP is the radio's TOP
 //  owner (the RadioArbiter stands the audit scan/capture down) and hands the radio
 //  back to whichever of those is still toggled ON the moment the AP is switched
 //  off. Open network (no password) so the QR-scan-then-connect flow is one step;

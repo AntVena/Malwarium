@@ -911,6 +911,7 @@ int g_failures = 0;
     RUN(test_duel_repeats_at_its_interval) \
     RUN(test_duel_names_the_rival) \
     RUN(test_duel_is_heard_and_remembered) \
+    RUN(test_the_duel_card_names_both_sides_and_moves_the_flag) \
     RUN(test_duel_verdict_waits_to_be_read) \
     RUN(test_duel_verdict_is_no_place_to_hide) \
     RUN(test_duel_ends_when_its_screen_is_taken) \
@@ -1643,6 +1644,7 @@ int g_failures = 0;
     RUN(test_stacker_intruders_never_share_a_cell) \
     RUN(test_decryption_rows_remember_what_was_guessed) \
     RUN(test_every_paid_game_saves_what_it_settled) \
+    RUN(test_chroma_screen_shows_the_water_the_skin_and_the_sweep) \
     RUN(test_a_locked_cabinet_does_not_start) \
     RUN(test_the_payout_screen_shows_the_run_that_ended) \
     RUN(test_a_score_on_the_line_wins) \

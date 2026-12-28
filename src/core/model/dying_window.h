@@ -2,7 +2,7 @@
 //
 // It is the one timed window a reboot keeps: refunding it would make the only death path
 // optional. The anchor is in game-ms and means nothing across a boot, so only the
-// accumulated `elapsedMs` is saved (save v42), and a thawed window is unarmed until the
+// accumulated `elapsedMs` is saved, and a thawed window is unarmed until the
 // next tick re-anchors it. What it counts is time AWAKE at 5/5: with no RTC the device
 // cannot see how long it was off.
 #pragma once

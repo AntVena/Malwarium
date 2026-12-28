@@ -16,7 +16,7 @@ struct StoryPanelDef {
 enum class StoryBeat : uint8_t { AreaIntro, BossIntro, BossOutro, AreaOutro };
 constexpr int kStoryBeats = 4;
 
-// Raising this widens a persisted bitset (save.h v65).
+// Raising this widens a persisted bitset.
 constexpr int kStoryWireCap = 128;
 constexpr uint8_t kStoryWireNone = 0;   // wires are 1-based
 

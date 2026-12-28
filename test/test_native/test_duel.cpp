@@ -9,6 +9,7 @@
 #include "core/net/flag_wire.h"
 #include "core/net/pvp_coin.h"
 #include "core/ui/duel_card.h"
+#include "core/ui/theme.h"  // teamColor
 
 namespace {
 
@@ -356,6 +357,93 @@ void test_duel_is_heard_and_remembered() {
             CHECK(g->operatorRecord().tallies.pvpWins == (s.won ? 1 : 0));
         }
         CHECK(draw || d.a.linkPlay().session()->won != d.b.linkPlay().session()->won);
+    }
+}
+
+// --- Gate: the card says who each side is, and ends with the loser gone and the flag kept ---
+void test_the_duel_card_names_both_sides_and_moves_the_flag() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    const DuelCardSide local{reg.creatureSprite(*reg.creature("paypup")), "ADA", "Paypup",
+                             "NEAR", CrewTeam::Blue};
+    const DuelCardSide rival{reg.creatureSprite(*reg.creature("phishlet")), "BEA", "Phishlet",
+                             "FAR", CrewTeam::Red};
+    const auto captions = [](const Framebuffer& fb, const DuelCardSide& s, int y0, int y1) {
+        int x = 0, y = 0;
+        const bool name = finds(fb, s.petName, palColor(Pal::INK_DIM), &x, &y) && y >= y0 && y < y1;
+        const bool crewed = finds(fb, s.crewName, teamColor(s.team), &x, &y) && y >= y0 && y < y1;
+        // The side's badge, just ahead of the crew.
+        bool badge = false;
+        for (int gy = y - 3; gy < y + kLineH; ++gy)
+            for (int gx = x - 16; gx < x - 2; ++gx) badge |= fb.get(gx, gy) == teamColor(s.team);
+        return name && crewed && badge;
+    };
+    const auto intro = [&](int step, bool flag, bool caught) {
+        DuelIntroView v{local, rival};
+        v.level = 7;
+        v.flag = flag;
+        v.caught = caught;
+        v.step = step;
+        return drawn([&](Framebuffer& fb) { drawDuelIntro(fb, v); });
+    };
+    // The rival over you, and the strip only once both have slid in.
+    const Framebuffer in = intro(20, false, false);
+    CHECK(captions(in, rival, 0, 99) && captions(in, local, 125, kActiveH));
+    CHECK(in.get(1, 100) == palColor(Pal::ACCENT));
+    CHECK(intro(20, true, false).get(1, 100) == palColor(Pal::WARN));
+    CHECK(intro(20, true, true).get(1, 100) == palColor(Pal::HOT));
+    CHECK(intro(1, false, false).get(1, 100) != palColor(Pal::ACCENT));
+
+    // The operator's tag leads, and a side with no crew leaves that line out, badge and all.
+    DuelIntroView alone{local, rival};
+    alone.step = 20;
+    alone.rival.crewName = "";
+    const Framebuffer crewless = drawn([&](Framebuffer& fb) { drawDuelIntro(fb, alone); });
+    CHECK(!finds(crewless, rival.crewName, teamColor(rival.team)));
+    for (int y = 0; y < 99; ++y)
+        for (int x = 0; x < 100; ++x) CHECK(crewless.get(x, y) != teamColor(rival.team));
+    alone.rival.tag = "";
+    const Framebuffer tagless = drawn([&](Framebuffer& fb) { drawDuelIntro(fb, alone); });
+    int nameX = 0, nameY = 0;
+    CHECK(finds(crewless, rival.petName, palColor(Pal::INK_DIM), &nameX, &nameY));
+    CHECK(regionDiffers(crewless, tagless, 0, nameY - kLineH, 60, nameY - 2));
+
+    // Pets stand on opposite edges: the rival's right of its captions, yours left.
+    const auto standing = [](const Framebuffer& fb, bool rivals) {
+        const int x0 = rivals ? 140 : 8, y0 = rivals ? 20 : 150;
+        return regionDiffers(fb, drawn([](Framebuffer&) {}), x0, y0, x0 + 70, y0 + 60);
+    };
+    const auto flagAt = [](const Framebuffer& fb, bool rivals) {
+        const int x = rivals ? 16 : kActiveW - 46, y = rivals ? 55 : 133;
+        int cloth = 0;
+        for (int fy = y; fy < y + 36; ++fy)
+            for (int fx = x; fx < x + 30; ++fx) cloth += fb.get(fx, fy) == palColor(Pal::WARN);
+        return cloth > 60;
+    };
+    const struct { DuelVerdict verdict; int winner; int flagFrom, flagTo; bool locked; } kEnds[] = {
+        {DuelVerdict::Won, +1, 0, 0, false},           {DuelVerdict::Lost, -1, 0, 0, false},
+        {DuelVerdict::Draw, 0, 0, 0, false},           {DuelVerdict::FlagTaken, +1, -1, +1, false},
+        {DuelVerdict::FlagMissed, -1, -1, -1, true},   {DuelVerdict::FlagLost, -1, +1, -1, true},
+        {DuelVerdict::FlagDefended, +1, +1, +1, false},
+    };
+    for (const auto& e : kEnds) {
+        const auto at = [&](int step) {
+            DuelVerdictView v{local, rival};
+            v.verdict = e.verdict;
+            v.step = step;
+            return drawn([&](Framebuffer& fb) { drawDuelVerdict(fb, v); });
+        };
+        const Framebuffer first = at(0), last = at(kDuelVerdictSteps);
+        CHECK(standing(first, true) && standing(first, false));
+        CHECK(standing(last, true) == (e.winner <= 0));
+        CHECK(standing(last, false) == (e.winner >= 0));
+        CHECK(captions(last, rival, 0, 99) && captions(last, local, 125, kActiveH));
+        for (const bool rivals : {true, false}) {
+            const int side = rivals ? -1 : +1;
+            CHECK(flagAt(first, rivals) == (e.flagFrom == side));
+            CHECK(flagAt(last, rivals) == (e.flagTo == side));
+        }
+        CHECK(finds(last, "LOCKED OUT", palColor(Pal::WARN)) == e.locked);
+        CHECK(!finds(first, "LOCKED OUT", palColor(Pal::WARN)));
     }
 }
 

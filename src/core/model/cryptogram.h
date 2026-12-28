@@ -53,7 +53,7 @@ constexpr int kCryptogramMinReveal = 3;
 constexpr uint8_t kCryptogramHiddenCol = 0xFF;
 
 // A quote's standing with this device, and the whole of what the save keeps about it
-// (two bits, save v48). The loss ratchet and the win are ONE axis on purpose: losing a
+// (two bits). The loss ratchet and the win are ONE axis on purpose: losing a
 // board is how a quote gets easier, so "how many times have I lost this" and "have I
 // beaten it" are the same question asked twice.
 //

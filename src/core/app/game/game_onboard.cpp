@@ -5,7 +5,7 @@
 // an egg's first minigame is staking, which button opens the menu, which part of the
 // menu the pet needs right now, and, the first time each need comes up and the first
 // time a walk is armed, WHY. Everything but the "!" marks is a one-time TIP, a
-// player-level persisted set (save v66) so a new egg does not re-teach the buttons;
+// player-level persisted set so a new egg does not re-teach the buttons;
 // the marks are a standing readout and are never "seen".
 #include "core/app/game.h"
 

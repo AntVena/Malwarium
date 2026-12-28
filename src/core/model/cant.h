@@ -35,7 +35,7 @@ namespace mal {
 constexpr int kCantSigils = 26;
 
 // A set of learned sigils: bit i = the letter 'A'+i reads plain. One uint32_t, which
-// is the whole of what the save keeps about the Cant (save v59).
+// is the whole of what the save keeps about the Cant.
 using SigilSet = uint32_t;
 
 // The ORDER sigils are learned in: frequency-descending over the riddle pool's own

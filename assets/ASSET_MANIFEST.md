@@ -389,7 +389,7 @@ which is why gameplay ships first and the drawing follows.
 - **Not every returned frame is a clip frame.** An eight-frame return is a loop through one motion,
   so its ends sit near the rest pose and only its middle is the thing asked for: a strike row is
   the columns where the arms are already out, and the two or three that read as gathering are
-  wind-up, which `frameAt` cannot show in order (`src/core/content/defs.h`). Pick for the phase,
+  wind-up, which `frameAt` cannot show in order (`src/core/content/creature_defs.h`). Pick for the phase,
   then order the picks so the row still closes into a cycle. Anything the pick leaves behind is a
   frame the row is better without, not a column to be filled later.
 - **Fragments are a fault by definition on a single-mass creature.** The redraw resolves

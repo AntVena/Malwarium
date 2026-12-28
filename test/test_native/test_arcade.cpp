@@ -6,6 +6,8 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
+#include <set>
+
 #include "core/ui/arcade_screen.h"
 
 namespace {
@@ -301,6 +303,7 @@ void test_arcade_endless_chroma_records_a_high_score() {
     g.onButton(press(Button::B));                     // START
     CHECK(g.nav() == Game::Nav::Chroma);
     CHECK(g.chroma().endless() && g.chroma().goal() == 0);
+    CHECK(shows(g, fmt("PASS 1   GOAL %d", kArcadeChromaWinPasses).c_str()));
     g.onButton(press(chromaSkinButton((g.chroma().plate() + 1) % kChromaSkins)));
     while (g.chroma().running()) g.tick(t += kFxAnimMs);
     CHECK(g.chroma().passes() == 0);
@@ -407,6 +410,79 @@ void test_every_paid_game_saves_what_it_settled() {
     m.model().setFragmentation(60);
     startPlayedMaint(m, MaintKind::Av, ArcadeGameKind::Stacker);
     settlesOwed(m, "a played scan");
+}
+
+// What the CHROMATOPHORE draws is the whole game: the water to match, the skin worn, how long
+// is left, and whether it is hidden yet.
+void test_chroma_screen_shows_the_water_the_skin_and_the_sweep() {
+    constexpr int kWaterX = 16, kWaterY = 46, kWaterW = kActiveW - 32, kWaterH = 96;
+    constexpr int kChipY = 150, kChipStep = 66, kChipW = 60;
+    const Rgb565 ink = palColor(Pal::INK);
+    Game g{StartMode::Hatched};
+    enterArcadeCabinet(g, arcadeRowOf("chroma"), ArcadeDifficulty::Medium);
+    g.onButton(press(Button::B));
+    CHECK(shows(g, "CHROMATOPHORE"));
+
+    // The water, in a corner the creature and an early sweep are clear of. Three tones each, and a
+    // pattern of its own: weed runs down, a bloom runs across, silt does neither.
+    bool seen[kChromaSkins] = {};
+    uint32_t t = 0;
+    const auto seenAll = [&] { return seen[0] && seen[1] && seen[2]; };
+    for (int guard = 0; !seenAll() && guard < 4000; ++guard) {
+        const int plate = g.chroma().plate();
+        g.onButton(press(chromaSkinButton(plate)));
+        const Framebuffer fb = rendered(g);
+        const int sweepX = kWaterX + (kWaterW - 3) * g.chroma().sweepPct() / 100;
+        for (int y = 0; y < kWaterH; ++y) CHECK(fb.get(sweepX + 1, kWaterY + y) == ink);
+        if (g.chroma().sweepPct() < 40) {
+            seen[plate] = true;
+            std::set<uint16_t> tones;
+            bool down = true, across = true;
+            for (int y = kWaterY + 8; y < kWaterY + 24; ++y)
+                for (int x = 170; x < 206; ++x) {
+                    tones.insert(fb.get(x, y));
+                    down = down && fb.get(x, y) == fb.get(x, kWaterY + 8);
+                    across = across && fb.get(x, y) == fb.get(170, y);
+                }
+            CHECK(tones.size() == 3 && !tones.count(palColor(Pal::PAPER)));
+            CHECK(down == (plate == 0) && across == (plate == 2));
+        }
+        CHECK(g.chroma().running());
+        g.tick(t += kFxAnimMs);
+    }
+    CHECK(seenAll());
+
+    // The frame is on the worn chip only, and the words say whether it hides you.
+    for (int skin = 0; skin < kChromaSkins; ++skin) {
+        g.onButton(press(chromaSkinButton(skin)));
+        const Framebuffer fb = rendered(g);
+        for (int i = 0; i < kChromaSkins; ++i) {
+            const int x = kWaterX + i * kChipStep;
+            CHECK((fb.get(x, kChipY) == ink) == (i == skin));
+            CHECK(fb.get(x + kChipW / 2, kChipY + 3) != palColor(Pal::PAPER));
+        }
+        CHECK(shows(g, g.chroma().hidden() ? "HIDDEN" : "SHOWING"));
+    }
+    CHECK(hints(rendered(g), "A KELP  B SILT  C BLOOM", Pal::INK_DIM));
+
+    // The creature is there, and repaints into what it was told to wear.
+    g.onButton(press(chromaSkinButton(g.chroma().plate())));
+    const Framebuffer changing = rendered(g);
+    g.tick(t += kChromaSettleMs);
+    CHECK(regionDiffers(changing, rendered(g), 100, 80, 124, 110));
+
+    // Spotted: the sweep stands at the far edge, and nothing spills out of the water.
+    g.onButton(press(chromaSkinButton((g.chroma().plate() + 1) % kChromaSkins)));
+    while (g.chroma().running()) g.tick(t += kFxAnimMs);
+    const Framebuffer over = rendered(g);
+    for (int y = kWaterY; y < kWaterY + kWaterH; ++y)
+        for (int x = 0; x < kActiveW; ++x)
+            CHECK((x >= kWaterX && x < kWaterX + kWaterW) ||
+                  over.get(x, y) == palColor(Pal::PAPER));
+    CHECK(shows(g, "SPOTTED - RUN ENDED") && hints(over, "B CONTINUE", Pal::INK_DIM));
+    const int n = g.chroma().passes();
+    const char* es = n == 1 ? "" : "ES";
+    CHECK(shows(g, fmt("%d PASS%s   GOAL %d", n, es, kArcadeChromaWinPasses).c_str()));
 }
 
 // A cabinet starts nothing while it is locked, and leaves no run behind.
