@@ -1,25 +1,11 @@
-// The Ransomware family: Boot->Script is LINEAR, then Script->Daemon BRANCHES.
-//
-// The CryptoShell egg hatches one of three Process pets, each heading a chain of
-// its own: the CANINE chain (Paypup -> Barkmail -> { Wire Heir | Extorgi }), the
-// URSINE chain (Pingcub -> Malbear -> { Bruinforce | Berserkernel }), and the
-// FELINE chain (Conkittenate -> Kalico -> { Pwnther | Breecheetah }). Each
-// `evolvesToId` is the linear hop; a BRANCH node leaves it null and defines the two
-// successors instead, picked by the care budget at evolution time. A branch's pair
-// carries DISTINCT art on a SHARED palette (SPR_PET_BRUINFORCE squares up,
-// SPR_PET_BERSERKERNEL rears and roars), so which branch a player got reads at a
-// glance while both still read as the same animal. They also differ mechanically
-// via the power/Frag multipliers.
-//
-// Every row carries line = "ransomware", which gates the line-specific
-// Lockout/Cipher moves + the Ransom Lock passive to these pets.
-//
-// The braced array before `locomotion` is CreatureDef::slotKinds (PLACEHOLDER
-// layout. See the field comment in creature_defs.h): slot0/1 lean Attack at Process; slot2
-// Defend from the Script on; slot3 splits at the Daemon branch (Good -> Defend
-// durable, Bad -> Attack glass cannon), mirroring the power/Frag lean. CryptoShell
-// (egg) never reaches a real slot before hatching, so it carries an all-Attack
-// default.
+// The Ransomware family: the CryptoShell egg hatches one of three Process pets, each heading a
+// chain whose Script BRANCHES on the care budget.
+// CANINE: Paypup, Barkmail, then Wire Heir or Extorgi.
+// URSINE: Pingcub, Malbear, then Bruinforce or Berserkernel.
+// FELINE: Conkittenate, Kalico, then Pwnther or Breecheetah.
+// A branch's pair shares a palette and not a silhouette, so which one a player got reads at a
+// glance and both are still the same animal. Slot 3 follows the branch: Defend on the good one,
+// Attack on the bad.
 #pragma once
 
 #include "core/content/defs.h"
@@ -40,8 +26,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      "Software payloads / tracking cookies",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Defend, MoveKind::Defend},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk,
-     // The idle row spells out idleFrame()'s breathe-and-blink beat by beat, with a
-     // tail wag in one slot, because a clip plays its columns in order.
+     // The row spells out idleFrame()'s breathe and blink, with a tail wag in one slot.
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/12, /*holdBeats=*/1},
                 {"attack", /*row=*/1, /*frames=*/2, /*holdBeats=*/1},
                 {"hurt", /*row=*/2, /*frames=*/2, /*holdBeats=*/1},
@@ -52,17 +37,14 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      "Blackmail / the ransom note that follows encryption",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Defend, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
-    // Barkmail's two Daemons: the noble line and the one that took it.
-    // Wire Heir's sheet is four rows of 96x64 Daemon cells, so gen_assets.py's CELLS
-    // names its cell.
+    // Wire Heir's 96x64 Daemon cell is named in gen_assets.py's CELLS.
     {"wire_heir", "Wire Heir", Stage::Daemon, "SPR_PET_WIRE_HEIR",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "ransomware",
      "Roaming the Napstorrent Moors and decrypting hard drives in need, it bears a suspicious resemblance to Prince Sauspionage, the exiled heir to the throne of the Lockshund kingdom.",
      "Wire transfers - a ransom paid down, a debt taken up",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Defend, MoveKind::Defend},
-     // Ground rather than Walk: its sheet already breathes on its own frames, and the
-     // shelf bob on top of that lands on a different beat and reads as a bounce. The
-     // slower Ground pace suits a long dog on short legs anyway.
+     // Ground, not Walk: the sheet breathes on its own frames, and the shelf bob would land on a
+     // different beat.
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Ground,
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/8, /*holdBeats=*/2},
                 {"walk", /*row=*/1, /*frames=*/6, /*holdBeats=*/1},
@@ -74,9 +56,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      "Extortion / double-extortion ransomware",
      {MoveKind::Attack, MoveKind::Defend, MoveKind::Defend, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
-    // Malbear's sheet is one row of 8 columns (56x48 each): the first 3 are the
-    // resting loop, and the full 8 are the swing. Both clips therefore play row 0,
-    // which columns the attack actually wants is an art call, not a code one.
+    // One row of 8 columns, which the two clips share: the resting loop is the first 3.
     {"malbear", "Malbear", Stage::Script, "SPR_PET_MALBEAR", nullptr,
      /*good=*/"bruinforce", /*bad=*/"berserkernel", 100, 100, "ransomware",
      "A moody, oversized adolescent that sits directly on your user interface and refuses to move.",
@@ -85,9 +65,7 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk,
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/3, /*holdBeats=*/4},
                 {"attack", /*row=*/0, /*frames=*/8, /*holdBeats=*/2}}},
-    // Malbear's two Daemons: the same bear either way. One holds the line, the other
-    // has stopped caring whether it survives the fight, which is what the branch
-    // multipliers below say too.
+    // One holds the line, and the other has stopped caring whether it survives.
     {"bruinforce", "Bruinforce", Stage::Daemon, "SPR_PET_BRUINFORCE",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "ransomware",
      "A colossal, corrupted grizzly of a process that leans on your save files until they let it in, then sits in the doorway so no other process can.",
@@ -101,7 +79,6 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
 
-    // --- Ursine cub ---------------------
     {"pingcub", "Pingcub", Stage::Process, "SPR_PET_PINGCUB", "malbear",
      nullptr, nullptr, 100, 100, "ransomware",
      "A round little cub that pings every address on the network to see who answers, and remembers every single one that does.",
@@ -109,60 +86,40 @@ inline constexpr CreatureDef kRansomwareCreatures[] = {
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
 
-    // --- Cat line ----
-    // Conkittenate's sheet is a single 448x48 row of 8 columns, all of it one idle
-    // loop: the cub has one thing to do and spends its whole row doing it, where
-    // Kalico below splits four rows across four poses.
     {"conkittenate", "Conkittenate", Stage::Process, "SPR_PET_CONKITTENATE", "kalico",
      nullptr, nullptr, 100, 100, "ransomware",
      "A sly kitten that concatenates your files into one encrypted hairball and demands tuna to undo it.",
      "String concatenation / ransomware payloads",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
-     // Ground, not Walk: a sheet that breathes on its own frames does not also want
-     // the shelf bob under it (Locomotion, creature_defs.h).
+     // Ground, not Walk: it breathes on its own frames.
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Ground,
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/8, /*holdBeats=*/2}}},
-    // Kalico's sheet is four rows of 8 columns (56x48 each), one row per clip, so
-    // unlike Malbear above it spends a row rather than a column range on each. All four
-    // play: "idle" and "walk" split the habitat on whether the wander is moving the
-    // anchor (drawHabitat, game_render.cpp), and "attack"/"hurt" pose the fight on the
-    // swing and the recoil (fightPose, combat_cues.cpp). The clip names are the
-    // contract: a creature that declares none of them draws its row 0 and nothing
-    // else changes, which is what every single-row sheet in this file relies on.
     {"kalico", "Kalico", Stage::Script, "SPR_PET_KALICO", nullptr,
      /*good=*/"pwnther", /*bad=*/"breecheetah", 100, 100, "ransomware",
      "A patchy calico that longs for dank hacks. The cat has got all of the tools but not yet the knack.",
      "Ransomware payload staging",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
-     // Ground, not Walk: all four of its rows are drawn motion, so the shelf bob
-     // would land a second rise on top of them (Locomotion, creature_defs.h).
+     // Ground, not Walk: its rows are drawn motion.
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Ground,
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/8, /*holdBeats=*/2},
                 {"walk", /*row=*/1, /*frames=*/8, /*holdBeats=*/2},
                 {"attack", /*row=*/2, /*frames=*/8, /*holdBeats=*/1},
                 {"hurt", /*row=*/3, /*frames=*/8, /*holdBeats=*/1}}},
-    // Pwnther spends the 96x64 Daemon cell (CREATURE_VISUAL_RULES §7) rather than the
-    // 56x48 the Script rows above take: the stage's payoff is read as scale, and one
-    // oversized frame is what gen_assets cuts a pet sheet into when its width is not a
-    // whole number of 56px cells.
+    // The 96x64 Daemon cell: the stage's payoff is read as scale (CREATURE_VISUAL_RULES §7).
     {"pwnther", "Pwnther", Stage::Daemon, "SPR_PET_PWNTHER",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "ransomware",
      "Small signature. Big cat. Massive data loss.",
      "System pwnage / privilege takeover",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Defend},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Walk},
-    // Breecheetah takes the same palette as its Good sibling above and spends it
-    // differently: where Pwnther is bulk under grey plate, this is a bare green
-    // sprinter wearing its shell as glowing pips and flat decal tiles. Same line, same branch
-    // signature, opposite silhouettes: which one a player got reads across the room
-    // (CREATURE_VISUAL_RULES §4).
+    // A bare green sprinter where Pwnther is bulk under grey plate (CREATURE_VISUAL_RULES §4).
     {"breecheetah", "Breecheetah", Stage::Daemon, "SPR_PET_BREECHEETAH",
      nullptr, nullptr, nullptr, kBranchBadPowerPct, kBranchBadFragPct, "ransomware",
      "The fastest cat on the wire - breaches the perimeter then bails before alerts even fire.",
      "Data breach / exfiltration",
      {MoveKind::Attack, MoveKind::Attack, MoveKind::Defend, MoveKind::Attack},
      /*evolvesToTrojanId=*/nullptr, /*evolvesToTrojanBadId=*/nullptr, Locomotion::Ground,
-     // Ground for the reason Kalico is: the walk row is drawn motion.
+     // Ground, not Walk: the walk row is drawn motion.
      /*clips=*/{{"idle", /*row=*/0, /*frames=*/4, /*holdBeats=*/2},
                 {"walk", /*row=*/1, /*frames=*/8, /*holdBeats=*/1}}},
 };

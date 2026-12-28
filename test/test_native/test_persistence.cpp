@@ -11,6 +11,7 @@
 
 #include "core/content/creatures/creature_lines.h"
 #include "core/content/content_backgrounds.h"   // kBackgrounds: a pick the round trip can name
+#include "core/content/content_themes.h"
 #include "core/render/palette.h"                // palThemeByName: the settings gates name a set
 
 // The LOADOUT hub's back-out chain, and EXPL's nested list.
@@ -1981,6 +1982,19 @@ void test_a_lasting_change_owes_a_save() {
         {"a tag", nullptr, [](Game& g) { CHECK(g.setHackerTag("ACE")); }},
         {"a background", nullptr,
          [](Game& g) { CHECK(g.setBackgroundPick(SceneId::None)); }},
+        {"a theme",
+         [](Game& g) {
+             for (const ThemeDef& t : kThemes)
+                 if (t.earnedById) g.inventory().add(t.earnedById, 1);
+             g.tick(kHeartbeatMs);   // the sweep folds the bag into the shelf
+         },
+         [](Game& g) {
+             const int worn = g.settingsRecord().theme;
+             for (int p = 0; g.settingsRecord().theme == worn && p < kThemeCount; ++p)
+                 g.setThemePick(p);
+             CHECK(g.settingsRecord().theme != worn);
+             setPalTheme(worn);
+         }},
         {"a home network", nullptr, onHomeNetwork},
         {"a crew changed", inCrew, [](Game& g) { CHECK(g.joinCrew(1)); }},
         {"a crew left", inCrew, [](Game& g) { g.leaveCrew(); }},

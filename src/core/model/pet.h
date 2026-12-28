@@ -1,12 +1,8 @@
-// pet.h: the Pet record (CONTRIBUTING, "Where state lives"). Everything about one
-// creature, grouped by how long it lasts. Game holds the active pet as Player::pet; ARCH's
-// rack holds stored pets as SaveStoredPet.
-//
-// The part a field sits in decides what moving the pet does to it: storing a pet on the
-// rack keeps the lifetime and current-life parts and clears PetArmed, since everything in
-// it can be armed again. Pet::stored and Pet::thawed are that move, and the only mapping
-// between a Pet and its save record: the save writes the active pet through them too, with
-// PetArmed::saved beside it. A new egg is a new Pet (Pet::laid).
+// pet.h: everything about one creature (CONTRIBUTING, "Where state lives"), grouped by how long it
+// lasts. That decides what a move to ARCH's rack does: the lifetime and current-life parts are
+// kept, and PetArmed is cleared, since all of it can be armed again.
+// Pet::stored and Pet::thawed are the only mapping between a Pet and its save record, the active
+// pet's included.
 #pragma once
 
 #include <cstdint>
@@ -29,28 +25,23 @@ class ContentRegistry;
 struct SaveArmedPet;
 struct SaveStoredPet;
 
-// A move slot's stamped kind: Unset until Pet::settleSlots first fills it, then
-// locked for the pet's life.
+// Unset until Pet::settleSlots first fills it, then locked for the pet's life.
 enum class SlotKind : uint8_t { Unset, Attack, Defend };
 
-// The USB port. A device is applied to the pet like an injection, so its patch is the
-// pet's, and only an Eject-USB or a new egg removes it.
+// The USB port. The patch is the pet's, and only an Eject-USB or a new egg removes it.
 struct UsbPatch {
-    // Bad-USB and Signed-USB write the same field, so the most recent one fires. Read
-    // through Pet::pathBranch wherever the care budget would pick a branch, and
-    // consumed at the evolution it steers (completeEvolution).
+    // Bad-USB and Signed-USB both write this, so the latest fires. Read it through Pet::pathBranch.
+    // Spent at the evolution it steers.
     BranchOverride branch = BranchOverride::None;
-    // Sandbox/Hypervisor-USB: 1 = none; 2 or 4 stretches this stage's evolution dwell
-    // (stageDwellMs) and multiplies every XP award (xpWorth) by that much. Armable at
-    // Process only and spent at the evolution it stretched. While above 1 the port is
-    // full and no USB item is usable (Game::usbPortGate).
+    // Sandbox/Hypervisor-USB: 1 is none; 2 or 4 stretches this stage and multiplies its XP. Armed
+    // at Process only, and spent at the evolution it stretched. Above 1, the port is full
+    // (Game::usbPortGate).
     int soakFactor = 1;
-    // Halt-USB: hasNextStage() is false while it is in. Never consumed at a boundary,
-    // because none arrives while it holds.
+    // Halt-USB: no next stage while it is in.
     bool hold = false;
 };
 
-// The one Restore Point of a pet's life: while Armed it takes the next care mistake.
+// One a life. While Armed it takes the next care mistake.
 enum class RestorePoint : uint8_t { Unused, Armed, Spent };
 
 // Once-per-life item grants.
@@ -59,9 +50,8 @@ struct PetGrants {
     bool yubiSpent = false;      // the Yubi-Cookie has been used on this pet
 };
 
-// What waits for the pet's next run of one endless zone (kEndlessZones), handed to the run as
-// it starts (Game::startEndlessZone). What a run in progress spends is the walk's
-// (ExploreWalk::arming).
+// What waits for the pet's next run of one endless zone (Game::startEndlessZone). A run in progress
+// spends the walk's own (ExploreWalk::arming).
 struct ZoneGear {
     static constexpr int kNoStart = -1;
     static constexpr int kUseBest = -2;   // this pet's best depth, read as the run starts
@@ -74,45 +64,37 @@ struct ZoneGear {
     }
 };
 
-// Effects armed on the pet for now, by items a player can use again.
 struct PetArmed {
-    // Ambig-USB: guarantees the next Process->Script Trojan divert
-    // (fireEvolution), and is spent when the pet changes, whether or not it had a target.
+    // Ambig-USB: the next Process to Script evolution takes its Trojan divert. Spent when the pet
+    // changes, whether or not it had one to take.
     bool trojanDivert = false;
-    // Backup Drive: how long the death-save stays armed, on the
-    // lifetimeUptimeMs() clock. A fight that spends it clears it early; using the item again
-    // overwrites it. A Sim Battle fights without it.
+    // Backup Drive: when the death-save lapses, on the lifetimeUptimeMs() clock. A Sim Battle
+    // fights without it.
     Deadline backupShield;
     ZoneGear gear[kEndlessZoneCount];
-    // The FRESH PATCH buff: the power bonus a boot on newer firmware grants
-    // (Game::grantPatchBuff), on the lifetimeUptimeMs() clock. Saved (v76), so a reboot
-    // inside the window keeps what is left of it.
+    // FRESH PATCH: the power a boot on newer firmware grants (Game::grantPatchBuff), on the same
+    // clock. Saved, so a reboot keeps what is left.
     Deadline patchBuff;
-    // Stacking foods (Polltatoes) eaten since the pet last lost a Hunger point to decay.
-    // The next decay tick ends the run, so it is not saved.
+    // Stacking foods (Polltatoes) eaten since the last decay tick, which ends the run. Not saved.
     int stackingFoodRun = 0;
-    // The Lockout: Hunger hit zero and the modal is counting down.
+    // Hunger hit zero, and the modal is counting down.
     bool lockoutActive = false;
     Deadline lockout;
     bool lockoutReminded = false;
-    // This hunger's error is already on the pet: it was starving in the save it came back
-    // from, and the Lockout that save was written under had charged it.
+    // This hunger's care error was already charged by the save it came back from.
     bool hungerCharged = false;
 
-    // Drop the timed buffs that have run out, as the clock runs.
     void lapseBuffs(uint32_t uptimeMs) {
         backupShield.lapse(uptimeMs);
         patchBuff.lapse(uptimeMs);
     }
 
-    // What the active pet's save keeps of this part: the Backup Drive and FRESH PATCH
-    // deadlines and the Ambig-USB divert. Everything else comes back as a reboot
-    // leaves it, with no gear armed and no Lockout running.
+    // The Backup Drive, FRESH PATCH and Ambig-USB. The rest comes back as a reboot leaves it.
     SaveArmedPet saved() const;
     static PetArmed loaded(const SaveArmedPet& s);
 };
 
-// XP to climb from `level` to the next: kLevelXpBase grown by kLevelXpGrowthPct a level.
+// kLevelXpBase, grown by kLevelXpGrowthPct a level.
 int xpForLevel(int level);
 
 struct Pet {
@@ -123,13 +105,12 @@ struct Pet {
 
     // --- Kept for life ----------------------------------------------------------
     PetUpgrades upgrades;
-    // Every distinct food it has been fed, written where a dish is eaten
-    // (a feeding or a fight, via markFoodEaten): holding a dish is not tasting it.
+    // Written where a dish is EATEN (markFoodEaten): holding one is not tasting it.
     std::vector<const ItemDef*> foodsEaten;
     PetGrants grants;
     UsbPatch usb;
-    // Its deepest run in each endless zone, in kEndlessZones order, kept apart because a
-    // depth in one is not worth a depth in another. The Checkpoint Bell targets the dive's.
+    // Its deepest run in each of kEndlessZones. Kept apart, since depths in two zones do not
+    // compare.
     int bestDepth[kEndlessZoneCount] = {};
     int generation = 0;    // its ordinal among every egg laid
     int defragCount = 0;   // successful defrags
@@ -137,10 +118,9 @@ struct Pet {
     // --- Progress through this life ---------------------------------------------
     int level = 0;   // always the sum of statPoints: food's points are upgrades.statBonus
     int xp = 0;      // banked toward the next level
-    // Earned combat-stat points, indexed by LevelStat. A level-up
-    // adds one at random; Rollback sheds one and Repartition moves one.
+    // Earned points by LevelStat. Rollback sheds one and Repartition moves one.
     int statPoints[kLevelStatCount] = {0};
-    // The LevelStat index the most recent level-up raised, -1 before the first. Not saved.
+    // What the last level-up raised, or -1. Not saved.
     int lastLevelUpStat = -1;
     SlotKind slotKinds[kMaxMoveSlots] = {SlotKind::Unset, SlotKind::Unset, SlotKind::Unset,
                                          SlotKind::Unset};
@@ -154,97 +134,82 @@ struct Pet {
     // --- Armed for now -----------------------------------------------------------
     PetArmed armed;
 
-    // OFF-LEVEL points in combat stat `i` (a LevelStat), granted by an Epic dish or a
-    // found favourite dish rather than earned: neither sheddable nor counted toward the level.
-    // Out-of-range → 0.
+    // Points granted by a dish and not earned: they are never shed, and count toward no level.
     int statBonusPoint(int i) const {
         if (i < 0 || i >= kLevelStatCount) return 0;
         return upgrades.statBonus[i] + (upgrades.favouriteFound ? kFavouriteFoodStatBonus : 0);
     }
-    // What combat actually fights with: earned + granted. The single answer to "how many
-    // points does this pet have in stat `i`", so no fighter is built from half of it.
+    // Earned and granted: what combat fights with.
     int totalStatPoint(int i) const {
         return ((i >= 0 && i < kLevelStatCount) ? statPoints[i] : 0) + statBonusPoint(i);
     }
-    // What an equipped kit adds up to for one mod effect, line affinity folded in.
+    // The equipped mods' sum for one effect, line affinity folded in.
     int modTotal(const ContentRegistry& reg, ModEffect kind) const;
 
     // --- Growing. The level always equals the earned points --------------------
     int xpToNextLevel() const { return xpForLevel(level); }
-    // What this pet banks from a raw award.
     int xpWorth(int award) const;
-    // Bank an award and climb as many levels as it covers, each a point in a stat `rng`
-    // picks. Returns the levels gained.
+    // Climbs as many levels as the award covers, each a point in a stat `rng` picks. Returns how
+    // many.
     int gainXp(int award, uint32_t& rng);
-    // A stat can give up only an earned point.
+    // Only an earned point can go.
     bool canGiveUpPoint(int stat) const {
         return stat >= 0 && stat < kLevelStatCount && statPoints[stat] > 0;
     }
-    // Give up a point and its level. Banked XP keeps its share of the way up the shorter rung
-    // below, so exactly the level shed is ground again. False if the stat has none.
+    // Banked XP keeps its share of the way up the shorter rung below, so exactly the level shed is
+    // ground again.
     bool shedLevel(int stat);
-    // Move an earned point between two stats; the level and XP stand.
+    // The level and XP stand.
     bool movePoint(int from, int to);
 
     // --- Growing up (pet_growth.cpp) -------------------------------------------
-    // The branch the next branching evolution takes: what care has earned, unless a Bad-USB
-    // or Signed-USB is in the port. A Dying pet is Dying whatever is plugged in.
+    // What care has earned, unless a USB steers it. A Dying pet is Dying whatever is plugged in.
     CareBranch pathBranch() const;
-    // What this pet becomes next, or nullptr at the end of its chain.
+    // Null at the end of its chain.
     const CreatureDef* successor(const ContentRegistry& reg) const;
-    // The Trojan that can cut in on that evolution, or nullptr when none does.
+    // What can cut in on that evolution, or null.
     const CreatureDef* trojanDivert(const ContentRegistry& reg) const;
-    // How long the current stage lasts, an armed soak included.
+    // An armed soak included.
     uint32_t stageDwellMs() const;
-    // Is there a boundary ahead? An egg's is its hatch. A Halt-USB leaves none.
+    // An egg's is its hatch. A Halt-USB leaves none.
     bool hasNextStage(const ContentRegistry& reg) const;
     uint32_t nextStageInMs(const ContentRegistry& reg, uint32_t nowMs) const;   // 0 = due, or none
     bool readyToEvolve(const ContentRegistry& reg, uint32_t nowMs) const;
 
-    // The kind of move slot `slot` holds. An unstamped or missing slot reads as Attack.
+    // An unstamped or missing slot reads as Attack.
     MoveDef::Kind slotTakes(int slot) const {
         const bool defend = slot >= 0 && slot < kMaxMoveSlots &&
                             slotKinds[slot] == SlotKind::Defend;
         return defend ? MoveDef::Kind::Defend : MoveDef::Kind::Attack;
     }
-    // Every install ends here. Stamps each slot the stage opens with the creature's kind for
-    // it, once and for good, so whoever the pet is when a slot opens decides it. Then puts
-    // back any move its slot does not take, and fills what is empty from the moves the pet
-    // knows, in roster order, so no slot idles on the innate while something could sit there.
+    // Every install ends here. A slot takes its kind from whoever the pet is when the stage opens
+    // it, for good. Then any move its slot does not take goes back, and empty slots fill from the
+    // moves known, in roster order.
     void settleSlots(const ContentRegistry& reg);
-    // Start over on this creature's line: its opening moves, and slots typed afresh.
+    // Its opening moves, and slots typed afresh.
     void learnLine(const ContentRegistry& reg);
 
     void noteDepth(int zone, int depth) {
         if (depth > bestDepth[zone]) bestDepth[zone] = depth;
     }
 
-    // The favourite dish, or nullptr while it is still a secret, so the FOODS grid and
-    // the 'Pedia cannot give it away.
+    // Null while it is a secret, so the FOODS grid and 'Pedia cannot give it away.
     const ItemDef* foundFavouriteFood() const {
         return upgrades.favouriteFound ? upgrades.favouriteFood : nullptr;
     }
-    // Still an unhatched egg, up to the moment it hatches: a clock cut to nothing is an egg
-    // that hatches next, not a pet.
+    // Until the moment it hatches: a clock cut to nothing is still an egg.
     bool inEggPhase() const { return creature && creature->stage == Stage::BootSector; }
-    // A creature out of its egg: there is a pet to care for, fight and evolve.
     bool hatched() const { return creature && !inEggPhase(); }
 
-    // Take an item's `ms` off the incubation clock, down to the reveal window and no
-    // further: the last stretch is where the player cracks the shell by hand, so a cut
-    // that skipped past it would take that away rather than hand it over.
+    // Down to the reveal window and no further: the last stretch is the player's to crack by hand.
     void cutIncubation(uint32_t ms);
 
-    // This pet as a save record, at game-ms `nowMs`: a rack slot, or the active pet in
-    // the save. PetArmed is left behind (PetArmed::saved keeps the active pet's).
+    // PetArmed is left behind; PetArmed::saved keeps the active pet's.
     SaveStoredPet stored(uint32_t nowMs) const;
-    // The pet a save record thaws into, at game-ms `nowMs`, with nothing armed. Ids the
-    // running content no longer defines are dropped.
+    // With nothing armed. Ids the content no longer defines are dropped.
     static Pet thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t nowMs);
-    // A newly laid egg of `line`, incubating from game-ms `nowMs`, with nothing of any
-    // earlier pet. The moves and mods are the caller's: the starting kit is the line's,
-    // and a device's first egg keeps the sample mods. Game::installPet seats the
-    // creature, and Game numbers the generation.
+    // With nothing of any earlier pet. Game::installPet seats the creature, and Game numbers the
+    // generation.
     static Pet laid(const EggLineDef* line, MoveLoadout moves, ModSlots mods, uint32_t nowMs);
 };
 

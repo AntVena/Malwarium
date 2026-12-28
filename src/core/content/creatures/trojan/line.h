@@ -1,26 +1,13 @@
-// The Trojan family, NOT hatched from an egg (it has no EggLineDef), reached only
-// by the cross-line infiltration divert: a pet whose `evolvesToTrojanId` is set has a
-// ~kTrojanDivertPct chance of landing here instead of its own successor
-// (Game::fireEvolution). The first divert unlocks the family.
-//
-// The family has no chain of its own, and that is the shape rather than a gap. Every row
-// here is a substitution for one row of some OTHER line, so a Trojan is always read
-// against the creature the player was expecting, which is the only way a disguise can
-// be a disguise. What it inherits is decided by WHERE it was substituted in:
-//
-//   Phishlet (Phishing, Process)   -> Keyloggerhead, a Script, blue like its origin,
-//                                     which grows into Leatherbackdoor, a Daemon
-//   Rootgrub (Worm,     Script)    -> Coaxeel / USBasilisk, Daemons, 1-bit like theirs
-//
-// so the two arms of the family look nothing alike on purpose. CREATURE_VISUAL_RULES §4
-// says a Trojan wears the line it diverted from; the Worm line's signature is a STYLE
-// rather than a hue, so wearing it means being drawn by tools/gen_worm_art.py in the
-// same one ink as the Daemons these two were substituted for.
-//
-// Keyloggerhead is the first Trojan Script: a Phishlet that "went wrong". It keeps a
-// Phishing-blue read but is on line = "trojan", so on divert it drops the Phishing
-// kit for the Trojan moves (pierce attacks + trap defends), hence the Defend-leaning
-// slotKinds, which make the trap strategy available.
+// The Trojan family has no egg. A pet with an `evolvesToTrojanId` has a kTrojanDivertPct chance of
+// landing here instead of on its own successor (Game::fireEvolution), and the first divert unlocks
+// the family.
+// Every row stands in for a row of some OTHER line and wears that line, because a disguise is only
+// one beside what the player was expecting (CREATURE_VISUAL_RULES §4). So the two arms look nothing
+// alike on purpose:
+// Phishlet diverts to Keyloggerhead, Phishing blue, which grows into Leatherbackdoor.
+// Rootgrub diverts to Coaxeel or USBasilisk, drawn in the Worm line's one ink by
+// tools/gen_worm_art.py.
+// The slot kinds lean Defend for the family's trap moves.
 #pragma once
 
 #include "core/content/defs.h"
@@ -29,8 +16,6 @@
 namespace mal {
 
 inline constexpr CreatureDef kTrojanCreatures[] = {
-    // Its sheet is two rows of 8 columns, so the resting loop plays row 0 in full and
-    // the swing has row 1 to itself.
     {"keyloggerhead", "Keyloggerhead", Stage::Script, "SPR_PET_KEYLOGGERHEAD",
      "leatherbackdoor", nullptr, nullptr, 100, 100, "trojan",
      "A slow, stubborn turtle in a keyboard shell - it passes for one of your fish, but it's logging every key you press.",
@@ -50,19 +35,11 @@ inline constexpr CreatureDef kTrojanCreatures[] = {
                 {"attack", /*row=*/2, /*frames=*/3, /*holdBeats=*/1},
                 {"hurt", /*row=*/3, /*frames=*/3, /*holdBeats=*/1}}},
 
-    // --- The Worm arm: what Rootgrub's Script->Daemon hop diverts into ---------------
-    //
-    // These two are a BRANCH, resolved from the same care budget that would have picked
-    // between Shenloop and Threadbore (Game::fireEvolution reads evolvesToTrojanBadId).
-    // The divert costs the player the line, not the raise: a Rootgrub brought up well
-    // still gets the durable Daemon, it is simply wearing a connector now.
-    //
-    // Both CRAWL, and they are the only Daemons of that shape in the roster. Leaving the
-    // floor is the Worm line's one payoff: the whole family crawls up to and including
-    // its Script, and both its real Daemons earn a mover (Swim, Fly) at the last hop.
-    // A Trojan is what happens when that hop is spent on a disguise instead, so it does
-    // not get the payoff: the divert is the trade, and the locomotion is where the
-    // player can see it without reading a stat.
+    // --- The Worm arm: what Rootgrub diverts into ---
+    // A BRANCH on the same care budget that would have picked Shenloop or Threadbore, so a divert
+    // costs the line and not the raise.
+    // Both CRAWL, the only Daemons that do. Leaving the floor is the Worm line's payoff for its
+    // last hop, and these spent that hop on a disguise.
     {"coaxeel", "Coaxeel", Stage::Daemon, "SPR_PET_COAXEEL",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "trojan",
      "Coiled in the rack like one more run of coax, except this one has three ends.",

@@ -1522,6 +1522,13 @@ void test_mod_thorns_and_deathblast() {
     d2.step();
     CHECK(d2.enemy().health == 28);                                    // 40 - 12
     CHECK(d2.outcome() == Combat::Outcome::Lose);
+    // A blow that takes exactly the last of its Health is a KO too.
+    Combatant exact = mkCombatant(r, "P", d2.lastDamage(), 5, {"quick_jab"});
+    exact.mods.arm(ModEffect::DeathBlast, 12);
+    Combat d3; d3.begin(exact, tank, {Combat::Stakes::Safe, 5});
+    d3.step();
+    CHECK(d3.lastDamage() == exact.maxHealth);
+    CHECK(d3.enemy().health == 28);
 }
 
 // --- THE HIT PIPELINE'S ORDER ---------------------------------------------------------

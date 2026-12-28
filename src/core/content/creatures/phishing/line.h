@@ -1,41 +1,16 @@
-// The Phishing family: two chains off one egg, both about bait.
+// The Phishing family: two chains off one egg, both bait. The victim comes to it, so nothing here
+// reaches: every row is planted.
+// FROG: Phrogspawn, Tadpoll, Croaken, Goliauth, linear all the way.
+// ANGLERFISH: Phishlet, ClickBait, then Spamwhale or Baitracuda. Phishlet joins the egg's hatch
+// pool once its achievement is earned (gatedBy), and may divert to Keyloggerhead
+// (creatures/trojan/line.h).
 //
-// The FROG chain (Phrogspawn -> Tadpoll -> Croaken -> Goliauth) is linear the whole
-// way. The ANGLERFISH chain (Phishlet -> ClickBait -> { Spamwhale | Baitracuda })
-// is a SECOND hatch outcome for the same Phrogspawn egg: Phishlet is a Process pet
-// on this line, so it joins Tadpoll in the egg's random hatch pool
-// (rollHatchProcess draws by line), BUT it is DEEP-DIVE-GATED, entering the pool
-// only once the 2nd DeepWeb-depth achievement milestone is earned.
-//
-// Phishlet is also the one row in this family with an `evolvesToTrojanId`: the
-// cross-line infiltration divert that can turn it into a Keyloggerhead instead of a
-// ClickBait (see creatures/trojan/line.h).
-//
-// WHAT THE TWO CHAINS ARGUE, and why they cannot be drawn alike. Both halves of this family
-// are bait, and bait works by making the victim come to it, so nothing here reaches, and
-// every row is a planted mass with its weight on the floor. What separates the chains is the
-// SENSE the bait is aimed at: the anglerfish chain SHOWS you something, the frog chain TELLS
-// you something. That is why the anglers carry a lure and the frogs carry a throat, and it is
-// the whole reason Goliauth's concept is a voice rather than a light.
-//
-// Each chain inherits ONE organ down its whole length, and that organ is the slot the pun gets
-// drawn in. ASSET_MANIFEST's rule is that a punned creature has to draw BOTH halves of its pun;
-// an organ is where the interface half goes. The anglers spend theirs on the widget they bait
-// with: a notification panel, a popup, a dialog. The frogs spend theirs on the credential the
-// row is named for, and the frog names are a ladder up that credential: Tad-POLL is a survey,
-// Croa-KEN is a token, Goli-AUTH is the whole authentication. So the throat carries a
-// one-time-passcode display on the Script and a permission prompt on the Daemon.
-//
-// The frog chain is also the roster's one LITERAL metamorphosis, and is drawn as one: a
-// tadpole, then a froglet whose tail has not finished reabsorbing, then the finished adult
-// with no tail at all. THE TAIL LEAVING IS THE STAGE READ, which is what lets the three share
-// a skeleton without sharing an envelope.
-//
-// Nothing on this chain is a cephalopod, and that is a rule rather than a preference: a teal
-// octopus standing beside the Metamorphic line's coral one fails CREATURE_VISUAL_RULES §5,
-// whose silhouette test is run against the rest of the roster rather than on its own. A frog's
-// eyes break the TOP of its outline and a cephalopod's do not: that one difference survives
-// being filled black, and it is the cheapest thing holding the two lines apart.
+// HOW THE TWO ARE DRAWN APART. The anglers SHOW you something, on a lure that is a widget: a
+// notification, a popup, a dialog. The frogs TELL you something, from a throat that carries the
+// credential each is named for: Tad-POLL, Croa-KEN, Goli-AUTH. On the frogs THE TAIL LEAVING IS THE
+// STAGE READ.
+// Nothing here may look like a cephalopod, or it fails CREATURE_VISUAL_RULES §5 beside the
+// Metamorphic octopus. A frog's eyes break the TOP of its outline.
 #pragma once
 
 #include "core/content/content_achievements.h"
@@ -45,11 +20,8 @@
 namespace mal {
 
 inline constexpr CreatureDef kPhishingCreatures[] = {
-    // The 8-frame sheet is both the resting loop and the hatch one-shot (0-7, walked
-    // by Game::hatchRevealFrame on the HATCHING modal). Frames 0-2 all have to read as
-    // a sealed egg, not just 0-1: sprite.h's idleFrame() breathes between 0 and 1 and
-    // blinks to frame 2 every twelfth beat, so a shell that has visibly opened by then
-    // plays that opening while the egg is only sitting there. The cracking starts at 3.
+    // The sheet is the resting loop and the hatch one-shot both, so frames 0-2 must all read as
+    // sealed: idleFrame() blinks to frame 2 at rest. The cracking starts at 3.
     {"phrogspawn", "Phrogspawn", Stage::BootSector, "SPR_PET_EGG_PHISH_HATCH", "tadpoll",
      nullptr, nullptr, 100, 100, "phishing",
      "A raft of identical eggs, and only one is really yours - the rest are decoys waiting for a careless click.",
@@ -78,9 +50,7 @@ inline constexpr CreatureDef kPhishingCreatures[] = {
                 {"walk", /*row=*/1, /*frames=*/8, /*holdBeats=*/1},
                 {"hurt", /*row=*/2, /*frames=*/3, /*holdBeats=*/1},
                 {"attack", /*row=*/3, /*frames=*/3, /*holdBeats=*/1}}},
-    // Its cell is the 96x64 Daemon box rather than the 56x48 Script one, declared in
-    // gen_assets.py's CELLS. The extra room is the stage
-    // read: a Daemon held to the Script cell cannot pay off CREATURE_VISUAL_RULES §0's arrival.
+    // The 96x64 Daemon cell, named in gen_assets.py's CELLS.
     {"goliauth", "Goliauth", Stage::Daemon, "SPR_PET_GOLIAUTH", nullptr,
      nullptr, nullptr, 100, 100, "phishing",
      "A croak deep enough to pass for the helpdesk, calling back every hour on the hour. All it needs is one tired yes.",
