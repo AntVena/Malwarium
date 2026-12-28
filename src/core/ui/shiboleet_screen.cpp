@@ -101,29 +101,26 @@ void drawShiboleet(Framebuffer& fb, const GuardianView& g, const RiddleView& r) 
     // encounter's WARN: this is not an alarm. Something is talking to the pet.
     char count[12];
     std::snprintf(count, sizeof(count), "%d/%d", sigilCount(g.sigils), kCantSigils);
-    drawHeaderBand(fb, g.name ? g.name : "", count, palColor(Pal::INK_DIM),
+    drawHeaderBand(fb, g.name, count, palColor(Pal::INK_DIM),
                    palColor(Pal::ACCENT));
 
     // What the pet can SEE. The only plain-language thing on the screen, and drawn dim
     // and unquoted so it never reads as speech: it is what the guardian is doing, not
     // what it is saying. Clipped rather than wrapped: the gate holds it to one line.
-    if (g.demeanour && g.demeanour[0])
-        drawTextMarquee(fb, {kMargin, kDemeanourY, kRiddleBodyW},
-                        {g.demeanour, palColor(Pal::INK_DIM)}, /*beat=*/0, Overflow::Clip);
+    drawTextMarquee(fb, {kMargin, kDemeanourY, kRiddleBodyW},
+                    {g.demeanour, palColor(Pal::INK_DIM)}, /*beat=*/0, Overflow::Clip);
 
     // What it SAYS, then what it ASKS. Both in the Cant and both in INK, because to the
     // pet they are one utterance: the greeting is not a friendlier register it could
     // have chosen, it is the same language doing the same thing.
-    if (r.greeting && r.greeting[0])
-        drawTextWrapped(fb, {kMargin, kGreetingY, kRiddleBodyW, kRiddleLineH, kGreetingLines},
-                        {r.greeting, palColor(Pal::INK)});
+    drawTextWrapped(fb, {kMargin, kGreetingY, kRiddleBodyW, kRiddleLineH, kGreetingLines},
+                    {r.greeting, palColor(Pal::INK)});
 
     // The question, flowed. Enciphered upstream, so a letter the pet can read arrives
     // here already reading. Nothing on this screen distinguishes the two, which is
     // exactly right: to the pet they are one sentence with holes in it.
-    if (r.riddle && r.riddle[0])
-        drawTextWrapped(fb, {kMargin, kRiddleTop, kRiddleBodyW, kRiddleLineH, kRiddleBodyLines},
-                        {r.riddle, palColor(Pal::INK)});
+    drawTextWrapped(fb, {kMargin, kRiddleTop, kRiddleBodyW, kRiddleLineH, kRiddleBodyLines},
+                    {r.riddle, palColor(Pal::INK)});
 
     for (int i = 0; i < kRiddleReplies; ++i) {
         const int y = kReplyTop + i * kReplyPitch;
@@ -133,15 +130,13 @@ void drawShiboleet(Framebuffer& fb, const GuardianView& g, const RiddleView& r) 
         // line, so a travelling row here would only ever mean a row that should have
         // failed the gate.
         drawTextMarquee(fb, {kMargin + kRiddleReplyIndent, y, kRiddleReplyW},
-                        {r.replies && r.replies[i] ? r.replies[i] : "",
-                         on ? palColor(Pal::ACCENT) : palColor(Pal::INK)},
+                        {r.replies[i], on ? palColor(Pal::ACCENT) : palColor(Pal::INK)},
                         /*beat=*/0, Overflow::Clip);
     }
 
     // The patience bar. It empties rather than fills: what is draining is the time the
     // guardian is willing to wait, and a bar that grew would read as progress.
-    const float held = r.holdFrac < 0.0f ? 0.0f : (r.holdFrac > 1.0f ? 1.0f : r.holdFrac);
-    const float left = 1.0f - held;
+    const float left = 1.0f - r.holdFrac;
     drawProgressBar(fb, {kMargin, kClockY, kActiveW - 2 * kMargin, 3}, left,
                     palColor(left < 0.25f ? Pal::WARN : Pal::INK_DIM));
 
@@ -166,7 +161,7 @@ void drawMeetingChrome(Framebuffer& fb, const GuardianView& g, const char* banne
                        Rgb565 tone, const char* speech) {
     char count[12];
     std::snprintf(count, sizeof(count), "%d/%d", sigilCount(g.sigils), kCantSigils);
-    drawHeaderBand(fb, g.name ? g.name : "", count, palColor(Pal::INK_DIM),
+    drawHeaderBand(fb, g.name, count, palColor(Pal::INK_DIM),
                    palColor(Pal::ACCENT));
 
     drawTextCentered(fb, kMeetBannerY, banner, tone);
@@ -181,15 +176,13 @@ void drawMeetingChrome(Framebuffer& fb, const GuardianView& g, const char* banne
 
     // What the pet can SEE, and the only plain-language thing above the rule. Dim and
     // unquoted, so it never reads as speech: it is what the guardian is doing.
-    if (g.demeanour && g.demeanour[0])
-        drawTextWrapped(fb, {kMargin, kMeetSeenY, kRiddleBodyW, kRiddleLineH, kMeetLines},
-                        {g.demeanour, palColor(Pal::INK_DIM)});
+    drawTextWrapped(fb, {kMargin, kMeetSeenY, kRiddleBodyW, kRiddleLineH, kMeetLines},
+                    {g.demeanour, palColor(Pal::INK_DIM)});
 
     // What it SAYS, in the Cant. Gibberish at no sigils and plain speech at a full set,
     // which is the whole ladder stated on the screen a player sees most often.
-    if (speech && speech[0])
-        drawTextWrapped(fb, {kMargin, kMeetSaidY, kRiddleBodyW, kRiddleLineH, kMeetLines},
-                        {speech, palColor(Pal::INK)});
+    drawTextWrapped(fb, {kMargin, kMeetSaidY, kRiddleBodyW, kRiddleLineH, kMeetLines},
+                    {speech, palColor(Pal::INK)});
 
     fb.fillRect(kMargin, kMeetRuleY, kActiveW - 2 * kMargin, 1, palColor(Pal::TRACK));
 }

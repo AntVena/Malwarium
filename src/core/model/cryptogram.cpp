@@ -22,7 +22,6 @@ bool Cryptogram::reset(const char* text, int extraReveals) {
         if (n >= kCryptogramMaxChars) { state_ = State::Failed; return false; }
         text_[n++] = asciiUpper(*p);
     }
-    text_[n] = '\0';
     len_ = n;
 
     layout();

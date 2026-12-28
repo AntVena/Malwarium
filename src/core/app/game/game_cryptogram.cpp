@@ -31,7 +31,6 @@ namespace mal {
 // --- Which quote comes up ---------------------------------------------------
 
 bool Game::quoteEligible(int i, QuotePick pick) const {
-    if (i < 0 || i >= quoteCount()) return false;
     const QuoteDef& q = quotes()[i];
     // The achievement gate applies to every pick mode: a quote you have not earned the
     // right to see is not one the arcade may replay either.
@@ -87,7 +86,6 @@ QuoteReward Game::quoteFirstSolvePrize() const {
 // --- Lifecycle --------------------------------------------------------------
 
 void Game::startCryptogram(int quote, int extraReveals) {
-    if (quote < 0 || quote >= quoteCount()) return;
     // The stake is decided at the START, not at the payout, so the board can state what
     // is riding on the next placement while the player is still deciding to make it.
     // A cabinet run has no stake of its own (the arcade's till prices it on the way out),
@@ -107,7 +105,7 @@ void Game::startCryptogram(int quote, int extraReveals) {
 void Game::settleCryptogram() {
     // An arcade run is played off a solved quote for Bits; it has no standing to move
     // and no first-solve prize to pay. Its till is finishArcadeRun, on the way out.
-    if (inArcadeRun() || !cryptogramRun_ || cryptogramRun_->quote < 0) return;
+    if (inArcadeRun()) return;
     const int quote = cryptogramRun_->quote;
 
     const CryptogramTier before = player_.op.tallies.quoteTier(quote);
@@ -131,16 +129,11 @@ void Game::applyQuoteReward() {
     const QuoteReward& prize = cryptogramRun_->prize;
     player_.op.bits += cryptogramRun_->prizeBits;
     switch (prize.kind) {
-        case QuoteReward::Kind::RigGrant: {
+        case QuoteReward::Kind::RigGrant:
             // Free, but otherwise a purchase: grantRigLevel is the same call
             // buyRigUpgrade makes once it has taken the Bits, so a granted Bandwidth
             // level tops the live pool up the way a bought one does.
-            const int row = rigRowIndexById(prize.id);
-            if (row >= 0) grantRigLevel(row, prize.magnitude);
-            break;
-        }
-        case QuoteReward::Kind::Item:
-            if (prize.id && registry_.item(prize.id)) player_.bag.add(prize.id, prize.magnitude);
+            grantRigLevel(rigRowIndexById(prize.id), prize.magnitude);
             break;
         case QuoteReward::Kind::Recipe:
             // The prize was picked at board start; the kitchen can't have changed under
@@ -172,25 +165,17 @@ void Game::finishCryptogram() {
 
 // The unlock half of the stake, as the words the board prints. Resolved HERE rather
 // than on the screen because it is a lookup across two content tables (the Rig Shop's
-// rows, the item registry) and core/ui has no business knowing either.
+// rows, the MERGE HUB's recipes) and core/ui has no business knowing either.
 const char* Game::cryptogramPrizeLabel() const {
     if (!cryptogramRun_) return nullptr;
     const QuoteReward& prize = cryptogramRun_->prize;
     switch (prize.kind) {
-        case QuoteReward::Kind::RigGrant: {
-            const int row = rigRowIndexById(prize.id);
-            return row >= 0 ? kRigUpgrades[row].displayName : nullptr;
-        }
-        case QuoteReward::Kind::Item: {
-            const ItemDef* d = prize.id ? registry_.item(prize.id) : nullptr;
-            return d ? d->displayName : nullptr;
-        }
-        case QuoteReward::Kind::Recipe: {
+        case QuoteReward::Kind::RigGrant:
+            return kRigUpgrades[rigRowIndexById(prize.id)].displayName;
+        case QuoteReward::Kind::Recipe:
             // The recipe's name, because the prize is the method, and the board names
             // it while the run is live.
-            const int i = recipeIndexByOutput(prize.id);
-            return i >= 0 ? kMergeRecipes[i].displayName : nullptr;
-        }
+            return kMergeRecipes[recipeIndexByOutput(prize.id)].displayName;
         case QuoteReward::Kind::None:
             break;
     }

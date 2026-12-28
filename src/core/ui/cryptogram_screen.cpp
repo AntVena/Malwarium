@@ -69,9 +69,7 @@ void drawChar(Framebuffer& fb, int x, int y, char ch, Rgb565 c) {
 //     solved off, and hiding a comma would only make the board a word count.
 void drawGrid(Framebuffer& fb, const Cryptogram& c) {
     for (int i = 0; i < c.length(); ++i) {
-        const uint8_t col = c.col(i);
-        if (col == kCryptogramHiddenCol) continue;   // a space the wrap swallowed
-        const int x = cellX(col), y = cellY(c.row(i));
+        const int x = cellX(c.col(i)), y = cellY(c.row(i));
         const char ch = c.at(i);
         if (!Cryptogram::isLetter(ch)) {
             if (ch != ' ') drawChar(fb, x, y, ch, palColor(Pal::INK_DIM));
@@ -133,7 +131,7 @@ void drawPool(Framebuffer& fb, const Cryptogram& c) {
 // quote should not float above a hole. Solved boards only: never guessed, and never
 // given away by a loss either.
 void drawAttribution(Framebuffer& fb, const Cryptogram& c, const CryptogramView& v) {
-    if (!c.solved() || !v.attribution || !v.attribution[0]) return;
+    if (!c.solved()) return;
     char line[40];
     std::snprintf(line, sizeof(line), "- %s", v.attribution);
     const int w = textWidth(line);
@@ -182,10 +180,10 @@ void drawStake(Framebuffer& fb, const Cryptogram& c, const CryptogramView& v) {
 
     char line2[36] = {0};
     Rgb565 line2Col = lineCol;
-    if (c.failed() && !v.arcade && v.tier != CryptogramTier::Solved) {
+    if (c.failed() && v.tier != CryptogramTier::Solved) {
         std::snprintf(line2, sizeof(line2), "COMES BACK %s", cryptogramTierName(v.tier));
         line2Col = palColor(Pal::ACCENT);
-    } else if (!c.failed() && !v.arcade && v.prizeLabel && v.prizeLabel[0]) {
+    } else if (!c.failed() && v.prizeLabel) {
         std::snprintf(line2, sizeof(line2), "+ %s", v.prizeLabel);
     }
     if (line2[0])

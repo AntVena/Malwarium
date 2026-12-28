@@ -42,7 +42,6 @@ struct QuoteReward {
     enum class Kind : uint8_t {
         None = 0,
         RigGrant,   // +magnitude levels on the Rig Shop row `id`, free (game_rig_shop.h)
-        Item,       // +magnitude copies of item `id`
         Recipe,     // the MERGE HUB recipe that COOKS item `id` (magnitude unused):
                     // named by the dish, because that is what the board prints and what
                     // the player is actually winning

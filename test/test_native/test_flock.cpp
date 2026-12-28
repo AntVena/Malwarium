@@ -23,7 +23,7 @@ constexpr int kW = mal::kGuardianCellW;
 constexpr int kH = mal::kGuardianCellH;
 
 mal::FlockMood kAllMoods[] = {
-    mal::FlockMood::Watching, mal::FlockMood::Attending, mal::FlockMood::Pleased,
+    mal::FlockMood::Watching, mal::FlockMood::Pleased,
     mal::FlockMood::Agitated, mal::FlockMood::Withdrawn, mal::FlockMood::Open,
 };
 
@@ -167,8 +167,7 @@ void test_a_degenerate_flock_is_harmless() {
     fb.clear(palColor(mal::Pal::PAPER));
     drawSwarm(fb, mal::swarmViewOf(f), {10, 10, kW, kH},
               {palColor(mal::Pal::ACCENT), palColor(mal::Pal::INK_DIM)});
-    mal::SwarmView empty;
-    drawSwarm(fb, empty, {10, 10, kW, kH},
+    drawSwarm(fb, mal::swarmViewOf(mal::Flock{}), {10, 10, kW, kH},
               {palColor(mal::Pal::ACCENT), palColor(mal::Pal::INK_DIM)});
 }
 

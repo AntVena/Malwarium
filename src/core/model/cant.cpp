@@ -87,7 +87,6 @@ char CantCipher::apply(char c) const {
 }
 
 void CantCipher::applyTo(const char* text, char* out, int cap) const {
-    if (!out || cap <= 0) return;
     int n = 0;
     if (text)
         for (const char* p = text; *p && n < cap - 1; ++p) out[n++] = apply(*p);

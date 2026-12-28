@@ -52,9 +52,7 @@ int absv(int v) { return v < 0 ? -v : v; }
 int chebyshev(int dx, int dy) { const int a = absv(dx), b = absv(dy); return a > b ? a : b; }
 
 uint8_t lerpAlpha(uint8_t from, uint8_t to, int num, int den) {
-    if (den <= 0) return from;
     if (num >= den) return to;
-    if (num <= 0) return from;
     return static_cast<uint8_t>(from + (to - from) * num / den);
 }
 
@@ -80,7 +78,6 @@ void blendLine(Framebuffer& fb, int x0, int y0, int x1, int y1, Rgb565 c, uint8_
 void drawSwarm(Framebuffer& fb, const SwarmView& v, const Rect& cell, SwarmInk ink) {
     const auto [x, y, w, h] = cell;
     const auto [core, fringe] = ink;
-    if (v.n <= 0 || w <= 0 || h <= 0) return;
 
     // The cell is a hard edge. The model bounces its boids off its own walls, but a
     // streak reaches PAST a mark, so the clip is what actually guarantees a swarm cannot

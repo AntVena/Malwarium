@@ -228,6 +228,7 @@ int g_failures = 0;
     RUN(test_golden_chord_walk) \
     RUN(test_golden_cfg_walk) \
     RUN(test_golden_idle_walk) \
+    RUN(test_golden_meeting_walk) \
     RUN(test_screens_name_the_running_firmware) \
     RUN(test_travel_sleep_credits_nothing_to_the_gap) \
     RUN(test_cfg_group_back_resumes_row)    \
@@ -548,10 +549,26 @@ int g_failures = 0;
     RUN(test_shiboleet_win_pays_without_a_shake_but_buys_no_sigil) \
     RUN(test_shiboleet_win_spends_one_shake_for_one_sigil) \
     RUN(test_shiboleet_wrong_and_silent_both_cost_and_fight) \
+    RUN(test_shiboleet_pages_say_the_meeting) \
+    RUN(test_shiboleet_hail_prices_a_sigil) \
+    RUN(test_shiboleet_affront_says_why_and_fights) \
+    RUN(test_shiboleet_boon_pays_what_it_says) \
+    RUN(test_shiboleet_sigil_is_bought_only_while_one_is_left) \
+    RUN(test_shiboleet_payout_is_saved) \
+    RUN(test_shiboleet_boon_is_saved) \
+    RUN(test_shiboleet_a_press_keeps_the_page_up) \
+    RUN(test_shiboleet_riddle_opens_on_its_first_reply) \
+    RUN(test_cryptogram_solve_is_signed_saved_and_logged) \
+    RUN(test_cryptogram_always_leaves_a_letter) \
+    RUN(test_cryptogram_replay_stakes_only_bits) \
+    RUN(test_cryptogram_loss_is_saved) \
+    RUN(test_cryptogram_a_point_is_for_a_letter_opened) \
+    RUN(test_cryptogram_cursor_stays_in_the_pool) \
     RUN(test_shiboleet_verdict_says_what_the_gauges_did) \
     RUN(test_shiboleet_stepping_the_cursor_restarts_the_clock) \
     RUN(test_a_complete_cant_earns_boons)         \
     RUN(test_guardian_outclasses_the_rung_it_is_met_on) \
+    RUN(test_guardian_fights_at_the_pets_level) \
     RUN(test_every_area_has_a_guardian_with_its_own_move) \
     RUN(test_every_guardian_speaks_and_fits_the_panel) \
     RUN(test_guardian_greeting_rides_the_riddles_cipher) \

@@ -6,6 +6,7 @@
 // test_main.cpp for the roster that runs these. The save-v48 gate sits here, with the
 // feature whose field it stores, not in a migrations pile of its own.
 #include "test_gates.h"
+#include "duel_pair.h"
 
 #include "core/content/content_quotes.h"
 #include "core/model/cryptogram.h"
@@ -487,7 +488,7 @@ void test_cryptogram_losing_ratchets_the_quote_easier() {
 // A board is a run: cashing a ticket opens one with its quote and its stake already
 // fixed, and leaving the verdict drops it, so nothing of the quote is left to read.
 void test_cryptogram_run_holds_its_stake_until_the_verdict_is_left() {
-    const QuoteReward prize{QuoteReward::Kind::Item, 2, "dyno_nuggets"};
+    const QuoteReward prize{QuoteReward::Kind::Recipe, 2, "dyno_nuggets"};
     const CryptogramRun r = CryptogramRun::started(7, kQuoteWinBits, prize);
     CHECK(r.quote == 7 && r.prizeBits == kQuoteWinBits && r.prize.magnitude == 2);
 
@@ -502,6 +503,78 @@ void test_cryptogram_run_holds_its_stake_until_the_verdict_is_left() {
     g.onButton(press(Button::B));                 // leave it
     CHECK(g.nav() == Game::Nav::Submenu);
     CHECK(!g.cryptogramRun());
+}
+
+// A solved board gives up who said it, and the solve is saved and logged.
+void test_cryptogram_solve_is_signed_saved_and_logged() {
+    MemSaveStore store;
+    Game g(StartMode::Hatched, "malbear", &store);
+    cashADecryptogram(g);
+    const int quote = g.cryptogramRun()->quote;
+    const std::string by = fmt("- %s", quotes()[quote].attribution);
+    CHECK(!shows(g, by.c_str()));
+    const uint32_t t = savedAt(g);
+    solveBoard(g);
+    CHECK(shows(g, by.c_str()) && logged(g, "CRACKED A QUOTE"));
+    g.tick(t + kSaveDebounceMs);
+    const Game again(StartMode::Hatched, "malbear", &store);
+    CHECK(again.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Solved);
+}
+
+// A lost board's easier rung is saved, so a restart cannot take it back.
+void test_cryptogram_loss_is_saved() {
+    MemSaveStore store;
+    Game g(StartMode::Hatched, "malbear", &store);
+    cashADecryptogram(g);
+    const int quote = g.cryptogramRun()->quote;
+    const uint32_t t = savedAt(g);
+    missOnce(g);
+    g.tick(t + kSaveDebounceMs);
+    const Game again(StartMode::Hatched, "malbear", &store);
+    CHECK(again.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Medium);
+}
+
+// A replay wins Bits alone, and losing one drops no standing, so the board names neither.
+void test_cryptogram_replay_stakes_only_bits() {
+    Game g{StartMode::Hatched};
+    for (int i = 0; i < quoteCount(); ++i) g.setQuoteTier(i, CryptogramTier::Solved);
+    cashADecryptogram(g);
+    CHECK(shows(g, fmt("PRIZE %d BITS", kQuoteReplayBits).c_str()));
+    missOnce(g);
+    CHECK(shows(g, "NOTHING BANKED") && !says(g, "COMES BACK SOLVED", Pal::ACCENT));
+}
+
+// Only a letter that opens makes the point sound: taking one up is silent.
+void test_cryptogram_a_point_is_for_a_letter_opened() {
+    Game g{StartMode::Hatched};
+    cashADecryptogram(g);
+    RecordingSound snd;
+    g.setSoundOut(&snd);
+    g.setSoundMode(SoundMode::All);
+    solveBoard(g);
+    const int letters = g.cryptogramRun()->board.maxScore();
+    CHECK(snd.count(Sound::Point) == letters - 1 && snd.count(Sound::Clear) == 1);
+}
+
+// However much the difficulty opens, one letter is left to guess, and only letters count.
+void test_cryptogram_always_leaves_a_letter() {
+    Cryptogram c;
+    CHECK(c.reset("A, B - C! 1 2 3", 9));
+    CHECK(c.running() && c.poolSize() == 1);
+}
+
+// Placing the pool's last letter leaves the cursor on a letter that is still there.
+void test_cryptogram_cursor_stays_in_the_pool() {
+    Cryptogram c;
+    CHECK(c.reset("ZEBRA ZEBRA QUIZ", 0));
+    c.cycleBack();
+    const char last = c.poolLetter(c.poolCursor());
+    CHECK(c.poolCursor() == c.poolSize() - 1);
+    c.accept();
+    while (c.at(c.cellCursor()) != last) c.cycle();
+    c.accept();
+    CHECK(c.running() && c.poolCursor() == 0 && c.score() == 1);
+    CHECK(c.maxScore() == c.poolSize() + 1);
 }
 
 // An achievement-gated quote is not in the pool until it is earned: the second
@@ -596,12 +669,13 @@ void test_cryptogram_arcade_replays_a_solved_quote_for_bits() {
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
     g.onButton(press(Button::B));                  // START
     CHECK(g.nav() == Game::Nav::Cryptogram);
-    CHECK(g.inArcadeRun());
+    CHECK(g.inArcadeRun() && shows(g, "CABINET PAYS ON EXIT"));
     const int quote = g.cryptogramRun()->quote;
     CHECK(quote >= 0 && g.operatorRecord().tallies.quoteTier(quote) == CryptogramTier::Solved);
 
+    CHECK(!shows(g, "+ (null)"));                                 // no prize beside the Bits
     solveBoard(g);
-    CHECK(g.cryptogramRun()->board.solved());
+    CHECK(g.cryptogramRun()->board.solved() && !logged(g, "CRACKED A QUOTE"));
     CHECK(g.operatorRecord().bits == bits);                       // the till pays on the way out
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::ArcadeResult);

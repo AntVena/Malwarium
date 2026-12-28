@@ -762,6 +762,16 @@ inline void enterSimBattle(Game& g) {
     g.onButton(press(Button::B));                 // Start -> combat
 }
 
+// Saves `g` with nothing left owed and returns the time it did, so that only a change made
+// after it is written kSaveDebounceMs later. The tick first, past any clock a gate has run,
+// settles what a tick itself earns (an achievement marks the save).
+inline uint32_t savedAt(Game& g) {
+    constexpr uint32_t kPastAnyGate = 10000000;
+    g.tick(kPastAnyGate);
+    CHECK(g.saveNow());
+    return kPastAnyGate;
+}
+
 // Arm explore-mode on the open starter sector: EXPL -> B drops back to the
 // IDLE habitat with explore-mode running (there is no walk screen).
 inline void enterWalk(Game& g) {

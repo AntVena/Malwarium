@@ -67,17 +67,15 @@ void Game::startShiboleet() {
     // The flock's box is the screen's (shiboleet_screen.h): a flock knows how big the
     // box is and nothing about where the box is.
     shib_.flock.reset(kGuardianSwarmMarks, kGuardianCellW, kGuardianCellH);
-    shiboleet_.open();
 
     show(Nav::ShiboleetHail);
 }
 
 FlockMood Game::guardianFlockMood() const {
     // What the swarm is doing, which is the same question as what the guardian is doing.
-    // Read from the nav, not a timer: deciding on the hail, waiting on the riddle board,
-    // settled on the verdict. Each mood holds until the meeting moves on.
+    // Read from the nav, not a timer: deciding on the hail, settled on the verdict (the
+    // riddle board has no room for the body). Each mood holds until the meeting moves on.
     if (nav_ == Nav::ShiboleetHail) return FlockMood::Watching;
-    if (nav_ == Nav::Shiboleet) return FlockMood::Attending;
     if (nav_ == Nav::Combat) {
         // THE FIGHT, where the mood is the one readout the screen does not otherwise
         // have: a guardian has a Health gauge like any rival, and the swarm says the same
@@ -137,7 +135,6 @@ void Game::answerShiboleet(int row) {
 }
 
 void Game::settleShiboleet(ShiboleetReply reply) {
-    if (shib_.reply != ShiboleetReply::Pending || reply == ShiboleetReply::Pending) return;
     if (reply != ShiboleetReply::Answered) {
         shib_.reply = reply;
         // The cost of getting it wrong, which is the same cost as not trying: a guardian
@@ -183,7 +180,7 @@ void Game::finishShiboleet() {
     // guardian answers for itself; anything else hands back to the walk carrying the
     // consequence on the flavor line, so the encounter is still legible one screen later.
     if (shib_.verdictFights()) { startGuardianCombat(); return; }
-    if (shib_.flavor[0]) walk_.say("%s", shib_.flavor);
+    walk_.say("%s", shib_.flavor);
     returnToExplore();
 }
 

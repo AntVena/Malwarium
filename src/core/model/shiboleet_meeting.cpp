@@ -39,8 +39,6 @@ void ShiboleetMeeting::begin(uint32_t& rng, SigilSet sigils, int sector, int ste
             : (roll >= 100 - boon)   ? ShiboleetWelcome::Boon
                                      : ShiboleetWelcome::Riddle;
     reply = ShiboleetReply::Pending;
-    flavor[0] = '\0';
-    verdictLine[0] = '\0';
 
     // Which of this guardian's greeting/demeanour pairs it meets the pet with.
     line = static_cast<int>((step(rng) >> 16) % kGuardianLines);
@@ -52,7 +50,6 @@ void ShiboleetMeeting::begin(uint32_t& rng, SigilSet sigils, int sector, int ste
         // authors the true reply first (content_riddles.h), so without this the
         // answer would be row 0 every time, and with it, authoring position carries
         // no information at all.
-        for (int i = 0; i < kRiddleReplies; ++i) order[i] = static_cast<uint8_t>(i);
         for (int i = kRiddleReplies - 1; i > 0; --i) {
             const int j = static_cast<int>((step(rng) >> 16) % static_cast<unsigned>(i + 1));
             std::swap(order[i], order[j]);

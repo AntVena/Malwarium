@@ -58,7 +58,6 @@ constexpr int kW = 64;
 // watching you and something that has decided about you.
 constexpr Flock::MoodRow kMoods[] = {
     /* Watching  */ {30,  8,  7,  5, 40,  84, 13,  8},
-    /* Attending */ {26, 10, 13,  9, 34,  30, 10,  9},
     /* Pleased   */ {24,  9, 14,  8, 30,  56, 12, 10},
     /* Agitated  */ {44,  4,  6, 11, 82, 110, 16, 14},
     /* Withdrawn */ {20, 11, 22, 16, 36,  22,  8,  9},
@@ -92,7 +91,7 @@ int dist(int dx, int dy) { const int a = absv(dx), b = absv(dy); return a > b ? 
 // component, which is the same approximation the distance above already commits to.
 void capTo(int& x, int& y, int limit) {
     const int d = dist(x, y);
-    if (d <= limit || d == 0) return;
+    if (d <= limit) return;
     x = x * limit / d;
     y = y * limit / d;
 }
@@ -114,11 +113,9 @@ uint32_t Flock::roll(uint32_t span) {
 
 void Flock::reset(int n, int w, int h) {
     n_ = std::clamp(n, 0, kFlockMax);
-    w_ = (w > 1 ? w : 1) << kFlockShift;
-    h_ = (h > 1 ? h : 1) << kFlockShift;
+    w_ = w << kFlockShift;
+    h_ = h << kFlockShift;
     step_ = 0;
-    lureX_ = w_ / 2;
-    lureY_ = h_ / 2;
     for (int i = 0; i < n_; ++i) {
         // Scattered over the middle of the cell rather than the whole of it, so a swarm
         // ARRIVES as a body and spreads into its shape under the rules: starting it
@@ -215,7 +212,6 @@ void Flock::move(const MoodRow& m, int i, Shove a) {
 }
 
 void Flock::step(FlockMood mood) {
-    if (n_ <= 0) return;
     const MoodRow& m = moodRow(mood);
     ++step_;
     driftLure(m);

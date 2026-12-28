@@ -55,7 +55,6 @@ constexpr int kFlockMax = 28;
 // consists only of its weights.
 enum class FlockMood : uint8_t {
     Watching,    // met, and deciding: a loose body holding station, turning over
-    Attending,   // it has been answered and is considering the answer: drawn in tight
     Pleased,     // settled: slow, close, orbiting its own centre
     Agitated,    // it did not like that: fast, flying apart and snapping back
     Withdrawn,   // it is not interested: pulled away, tight and receding

@@ -36,6 +36,7 @@ struct GoldenStep {
 #include "golden_cfg.h"
 #include "golden_chord.h"
 #include "golden_idle.h"
+#include "golden_meeting.h"
 
 namespace {
 
@@ -687,6 +688,72 @@ void test_golden_idle_walk() {
         starve(g, "crisis-fight");
     }
     w.settle(kGolden_idle, "golden_idle.h");
+}
+
+// A guardian's pages and its body, in each way it can receive the pet: at no sigils, half
+// the Cant and all of it, down to the seat it fights from. Then the DECRYPTOGRAM's solved
+// board, which the chord walk's guesses never reach.
+void test_golden_meeting_walk() {
+    Walk w("meeting");
+    // A new game standing in front of a guardian that receives it as `welcome`.
+    const auto meet = [&w](Game& g, int sigils, ShiboleetWelcome welcome) {
+        w.newGame();
+        enterWalk(g);
+        for (int i = 0; i < sigils; ++i) g.liveOperator().cant.learnNextSigil();
+        do g.startShiboleet();
+        while (g.shiboleetMeeting().welcome != welcome);
+        w.snap(g, "hail");
+    };
+    // Long enough for the swarm to take the shape its mood gives it.
+    const auto watch = [&w](Game& g) {
+        for (int i = 0; i < 24; ++i) {
+            g.tick(w.clock() += kFxAnimMs);
+            if (i % 6 == 5) w.snap(g, "swarm");
+        }
+    };
+    for (const int sigils : {0, kCantSigils / 2}) {
+        for (const bool right : {true, false}) {
+            Game g{StartMode::Hatched};
+            meet(g, sigils, ShiboleetWelcome::Riddle);
+            watch(g);
+            w.press(g, Button::B, "riddle");
+            w.press(g, Button::A, "next reply");
+            w.beats(g, kShiboleetReplyHoldBeats * 9 / 10, "patience");
+            while ((g.shiboleetScreen().row() == g.shiboleetMeeting().trueRow()) != right)
+                g.onButton(::press(Button::A));
+            w.press(g, Button::B, "verdict");
+            watch(g);
+        }
+    }
+    {
+        Game g{StartMode::Hatched};
+        meet(g, 0, ShiboleetWelcome::Affront);
+        w.press(g, Button::B, "refused");
+        watch(g);
+        w.press(g, Button::B, "fight");
+    }
+    {
+        Game g{StartMode::Hatched};
+        meet(g, kCantSigils, ShiboleetWelcome::Boon);
+        w.press(g, Button::B, "boon");
+        watch(g);
+    }
+    {
+        w.newGame();
+        Game g{StartMode::Hatched};
+        g.inventory().add("decryptogram", 1);
+        enterHackerSlot(g, HackerSlotId::Vault);
+        w.press(g, Button::B, "quote");
+        while (g.cryptogramRun()->board.running()) {
+            const Cryptogram& c = g.cryptogramRun()->board;
+            while (c.poolLetter(c.poolCursor()) != c.at(c.cellCursor()))
+                g.onButton(::press(Button::A));
+            g.onButton(::press(Button::B));
+            g.onButton(::press(Button::B));
+        }
+        w.snap(g, "solved");
+    }
+    w.settle(kGolden_meeting, "golden_meeting.h");
 }
 
 // The walks draw a fixed version, so this holds what they cannot: SYSTEM INFO and UPDATES

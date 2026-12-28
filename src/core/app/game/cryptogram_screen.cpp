@@ -57,10 +57,8 @@ void CryptogramScreen::draw(Framebuffer& fb, const CryptogramHost& host) const {
     const CryptogramRun* open = host.cryptogramRun();
     if (!open) return;
     const CryptogramRun& run = *open;
-    const QuoteDef* q = (run.quote >= 0 && run.quote < quoteCount()) ? &quotes()[run.quote]
-                                                                     : nullptr;
     CryptogramView v;
-    v.attribution = q ? q->attribution : "";
+    v.attribution = quotes()[run.quote].attribution;
     v.tier = host.operatorRecord().tallies.quoteTier(run.quote);
     v.prizeBits = run.prizeBits;
     v.prizeLabel = host.cryptogramPrizeLabel();

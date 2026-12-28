@@ -7,6 +7,7 @@
 // than in a content unit for the same reason the Decryptogram's are with its board:
 // "does it fit" is a question about the panel, and the panel is what this tests.
 #include "test_gates.h"
+#include "duel_pair.h"
 
 #include "core/content/content_riddles.h"
 #include "core/model/cant.h"
@@ -320,6 +321,200 @@ void test_shiboleet_verdict_says_what_the_gauges_did() {
     CHECK(hints(full, "B CONTINUE", Pal::INK));
 }
 
+namespace {
+// Meet guardians until one gives the pet `band`, left on its hail.
+bool meetBand(Game& g, Game::ShiboleetWelcome band) {
+    for (int i = 0; i < 400; ++i) {
+        g.startShiboleet();
+        if (g.shiboleetMeeting().welcome == band) return true;
+        while (g.nav() != Game::Nav::Combat && g.nav() != Game::Nav::Idle)
+            g.onButton(press(Button::B));
+        clearGuardianAftermath(g);
+    }
+    return false;
+}
+void learnTheCant(Game& g) {
+    for (int i = 0; i < kCantSigils; ++i) g.liveOperator().cant.learnNextSigil();
+}
+// The first line a screen kRiddleBodyCols wide breaks `text` to.
+std::string firstLine(std::string text) {
+    if (static_cast<int>(text.size()) <= kRiddleBodyCols) return text;
+    return text.substr(0, text.rfind(' ', kRiddleBodyCols));
+}
+}  // namespace
+
+// Every page says what the meeting holds, to a pet that can read it.
+void test_shiboleet_pages_say_the_meeting() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    learnTheCant(g);
+    CHECK(meetBand(g, Game::ShiboleetWelcome::Riddle));
+    const ShiboleetMeeting& m = g.shiboleetMeeting();
+    char greeting[80], riddle[160], reply[40], speech[80];
+    m.greeting(greeting, sizeof(greeting));
+    m.riddleText(riddle, sizeof(riddle));
+    const auto introduced = [&] {
+        return shows(g, m.demeanour()) && shows(g, firstLine(greeting).c_str());
+    };
+    CHECK(introduced() && shows(g, "IT SPEAKS THE CANT") && hints(g, "B LISTEN", Pal::INK));
+    CHECK(shows(g, "YOU READ 26 OF 26 SIGILS") && shows(g, "NOTHING LEFT TO LEARN"));
+
+    g.onButton(press(Button::B));
+    CHECK(introduced() && shows(g, firstLine(riddle).c_str()));
+    for (int row = 0; row < kRiddleReplies; ++row) {
+        CHECK(g.shiboleetScreen().row() == row);
+        for (int i = 0; i < kRiddleReplies; ++i) {
+            m.replyText(i, reply, sizeof(reply));
+            CHECK(says(g, reply, i == row ? Pal::ACCENT : Pal::INK));
+        }
+        g.onButton(press(Button::A));
+    }
+    focusTrueReply(g);
+    g.onButton(press(Button::B));
+    m.outcomeSpeech(speech, sizeof(speech));
+    CHECK(shows(g, m.outcomeSeen()) && shows(g, firstLine(speech).c_str()));
+}
+
+// The hail says what learning costs, from what the purse holds.
+void test_shiboleet_hail_prices_a_sigil() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    g.startShiboleet();
+    CHECK(shows(g, "YOU READ 0 OF 26 SIGILS") && shows(g, "NO SHAKE TO TRADE"));
+    g.liveOperator().cant.handshakesSeen = 3;
+    g.liveOperator().cant.learnNextSigil();
+    CHECK(shows(g, "YOU READ 1 OF 26 SIGILS") && shows(g, "SHAKES 3 - ONE PER SIGIL"));
+}
+
+// A refusal gives its reason and then its fight, at the level of the rung it is met on.
+void test_shiboleet_affront_says_why_and_fights() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    CHECK(meetBand(g, Game::ShiboleetWelcome::Affront));
+    g.onButton(press(Button::B));
+    CHECK(says(g, "IT REFUSES TO ASK", Pal::WARN) && shows(g, "IT SETTLES THIS ITSELF"));
+    CHECK(says(g, "YOU READ 0 OF 26 SIGILS", Pal::WARN) && hints(g, "B FACE IT", Pal::INK));
+    g.onButton(press(Button::B));
+    CHECK(g.nav() == Game::Nav::Combat && g.combat().enemy().isSwarm);
+    CHECK(g.combat().enemy().level > 0);
+}
+
+// Both shapes of a boon: an escort for the next battles, or a quiet word that soothes.
+void test_shiboleet_boon_pays_what_it_says() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    learnTheCant(g);
+    bool escorted = false, soothed = false;
+    for (int i = 0; i < 60 && !(escorted && soothed); ++i) {
+        CHECK(meetBand(g, Game::ShiboleetWelcome::Boon));
+        g.model().setHappiness(20);
+        g.model().setFragmentation(80);
+        const int before = g.exploreWalk().escortBattles;
+        g.onButton(press(Button::B));
+        CHECK(shows(g, "IT SPEAKS FREELY") && hints(g, "B CONTINUE", Pal::INK));
+        if (g.model().happiness() == 20) {
+            escorted = true;
+            CHECK(g.exploreWalk().escortBattles == kShiboleetEscortBattles);
+            CHECK(shows(g, fmt("ESCORTED X%d", kShiboleetEscortBattles).c_str()));
+            CHECK(shows(g, fmt("%d BATTLES AT YOUR SIDE", kShiboleetEscortBattles).c_str()));
+        } else {
+            soothed = true;
+            CHECK(g.exploreWalk().escortBattles == before);
+            CHECK(shows(g, fmt("A QUIET WORD (-%d FRAG)", kShiboleetBoonFragCut).c_str()));
+            CHECK(shows(g, fmt("+%d HAPPY  -%d FRAG", kShiboleetBoonHappy,
+                               kShiboleetBoonFragCut).c_str()));
+        }
+        g.onButton(press(Button::B));
+    }
+    CHECK(escorted && soothed);
+}
+
+// A pet with nothing left to learn keeps its shakes, and one that learns has it logged.
+void test_shiboleet_sigil_is_bought_only_while_one_is_left() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    g.liveOperator().cant.handshakesSeen = 40;
+    CHECK(reachRiddle(g));
+    focusTrueReply(g);
+    g.onButton(press(Button::B));
+    CHECK(shows(g, "LEARNED A SIGIL - 1/26") && logged(g, "LEARNED A SIGIL"));
+    learnTheCant(g);
+    const int purse = g.operatorRecord().cant.shakesUnspent();
+    g.onButton(press(Button::B));
+    CHECK(reachRiddle(g));
+    focusTrueReply(g);
+    g.onButton(press(Button::B));
+    CHECK(shows(g, "SPEAKS THE WHOLE CANT"));
+    CHECK(g.operatorRecord().cant.shakesUnspent() == purse);
+}
+
+// What a meeting did to the pet is on the device before the next one.
+void test_shiboleet_payout_is_saved() {
+    for (const bool right : {true, false}) {
+        MemSaveStore store;
+        Game g(StartMode::Hatched, "paypup", &store);
+        enterWalk(g);
+        CHECK(reachRiddle(g));
+        g.model().setHappiness(50);
+        const uint32_t t = savedAt(g);
+        if (right) focusTrueReply(g);
+        g.onButton(press(right ? Button::B : Button::C));
+        const int happy = g.model().happiness();
+        CHECK(happy != 50);
+        g.tick(t + kSaveDebounceMs);
+        CHECK(Game(StartMode::Hatched, "paypup", &store).model().happiness() == happy);
+    }
+}
+
+// A quiet word is saved too.
+void test_shiboleet_boon_is_saved() {
+    MemSaveStore store;
+    Game g(StartMode::Hatched, "paypup", &store);
+    enterWalk(g);
+    learnTheCant(g);
+    uint32_t t = 0;
+    do {
+        CHECK(meetBand(g, Game::ShiboleetWelcome::Boon));
+        g.model().setHappiness(20);
+        t = savedAt(g);
+        g.onButton(press(Button::B));
+    } while (g.model().happiness() == 20);
+    const int happy = g.model().happiness();
+    g.tick(t + kSaveDebounceMs);
+    CHECK(Game(StartMode::Hatched, "paypup", &store).model().happiness() == happy);
+}
+
+// Any press on a page that plays itself starts its hold again.
+void test_shiboleet_a_press_keeps_the_page_up() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    uint32_t t = 0;
+    const auto staysUp = [&](int hold) {
+        const Game::Nav page = g.nav();
+        for (int i = 0; i < hold - 2; ++i) g.tick(t += kHeartbeatMs);
+        g.onButton(press(Button::A));
+        for (int i = 0; i < hold - 2; ++i) g.tick(t += kHeartbeatMs);
+        return g.nav() == page;
+    };
+    CHECK(meetBand(g, Game::ShiboleetWelcome::Affront));
+    CHECK(staysUp(kShiboleetHailHoldBeats));
+    g.onButton(press(Button::B));
+    CHECK(g.nav() == Game::Nav::ShiboleetVerdict && staysUp(kShiboleetVerdictHoldBeats));
+}
+
+// A second riddle starts on its own first reply.
+void test_shiboleet_riddle_opens_on_its_first_reply() {
+    Game g{StartMode::Hatched};
+    enterWalk(g);
+    CHECK(reachRiddle(g));
+    g.onButton(press(Button::A));
+    CHECK(g.shiboleetScreen().row() == 1);
+    g.onButton(press(Button::B));
+    g.onButton(press(Button::B));
+    clearGuardianAftermath(g);
+    CHECK(reachRiddle(g) && g.shiboleetScreen().row() == 0);
+}
+
 // Pressing A while reading restarts the answer clock, so a player who is genuinely
 // working through a half-legible riddle is never timed out mid-sentence.
 void test_shiboleet_stepping_the_cursor_restarts_the_clock() {
@@ -399,6 +594,21 @@ void test_guardian_outclasses_the_rung_it_is_met_on() {
         // "met where you stand" is a real scaling and not a constant.
         CHECK(guardianEnemy(a, kExplSubAreas - 1).maxHealth > guardianEnemy(a, 0).maxHealth);
     }
+}
+
+// A guardian met by a high-level pet fights at that pet's band, as any wild does.
+void test_guardian_fights_at_the_pets_level() {
+    const auto metBy = [](int level) {
+        Game g{StartMode::Hatched};
+        enterWalk(g);
+        g.livePet().level = level;
+        CHECK(meetBand(g, Game::ShiboleetWelcome::Affront));
+        g.onButton(press(Button::B));
+        g.onButton(press(Button::B));
+        CHECK(g.nav() == Game::Nav::Combat);
+        return g.combat().enemy().maxHealth;
+    };
+    CHECK(metBy(60) > metBy(1));
 }
 
 // Every area names a guardian, and each one's taught move is UNIQUE to it: a guardian
@@ -500,6 +710,12 @@ void test_a_fluent_pet_hears_the_guardian_plainly() {
         for (const GuardianLine& l : area(a).guardian.lines)
             if (l.cant && std::strcmp(greet, l.cant) == 0) authored = true;
     CHECK(authored);
+
+    // The reply that pays is the one the pool authors as true, wherever it is shown.
+    const ShiboleetMeeting& m = g.shiboleetMeeting();
+    char reply[80];
+    m.replyText(m.trueRow(), reply, sizeof(reply));
+    CHECK(std::strcmp(reply, riddles()[m.riddle].replies[0]) == 0);
 }
 
 // --- The bracketing screens ------------------------------------------------
