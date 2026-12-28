@@ -484,6 +484,12 @@ void test_brace_only_defend_is_not_recast() {
         }
     }
     CHECK(braces > 2);                      // the kit really did brace, repeatedly
+
+    // With no attack to swing for instead, it braces.
+    cb.begin(mkCombatant(r, "P", 200, 30, {"checksum_guard", "null_route"}), e,
+             {Combat::Stakes::Safe, 4242});
+    for (int i = 0; i < 20; ++i) cb.step();
+    CHECK(cb.player().guard > 0);
 }
 
 // stealMaxHpPct MOVES a Health pool: the caster gains the ceiling and the Health inside

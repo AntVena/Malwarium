@@ -89,6 +89,13 @@ bool alreadyPicked(const char (*cells)[kPvpIdCap], int count, const char* id) {
     return false;
 }
 
+// The handle, and the FIRST roll off the slot's stream, so the fighter that goes on rolling from
+// `s` is the one the card named.
+TourneyCard dealCard(uint32_t seed, int slot, uint32_t& s) {
+    return {tourneyHandleName(handleIndexFor(seed, slot)),
+            rollRange(s, kTourneyMinLevel, kTourneyMaxLevel)};
+}
+
 }  // namespace
 
 int tourneyPlayerSlot(uint32_t seed) {
@@ -97,26 +104,18 @@ int tourneyPlayerSlot(uint32_t seed) {
 }
 
 TourneyCard tourneyCard(uint32_t seed, int slot) {
-    TourneyCard c;
-    if (slot < 0 || slot >= kTourneySlots) return c;
-    c.handle = tourneyHandleName(handleIndexFor(seed, slot));
+    if (slot < 0 || slot >= kTourneySlots) return {};
     uint32_t s = slotSeed(seed, slot);
-    c.level = rollRange(s, kTourneyMinLevel, kTourneyMaxLevel);
-    return c;
+    return dealCard(seed, slot, s);
 }
 
 TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slot) {
     TourneyFighter f;
-    if (slot < 0 || slot >= kTourneySlots) return f;
-
-    // The level is drawn FIRST, off the same stream tourneyCard reads, so the cheap
-    // card and the full fighter agree by construction rather than by both being
-    // careful. Everything after it draws from the stream that roll left behind.
     uint32_t s = slotSeed(seed, slot);
-    const int level = rollRange(s, kTourneyMinLevel, kTourneyMaxLevel);
+    const TourneyCard card = dealCard(seed, slot, s);
+    const int level = card.level;
     f.spec.level = static_cast<uint16_t>(level);
-    std::strncpy(f.spec.tag, tourneyHandleName(handleIndexFor(seed, slot)),
-                 sizeof(f.spec.tag) - 1);
+    std::strncpy(f.spec.tag, card.handle, sizeof(f.spec.tag) - 1);
 
     // Species: any creature the roster can field at this level's stage. Filtered on
     // `line` as well as stage, because a lineless row is a bare frame rather than
@@ -135,7 +134,7 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
     // above kTourneyMaxLevel.
     int points[kLevelStatCount] = {0, 0, 0, 0};
     for (int i = 0; i < level; ++i) ++points[lcg(s) % kLevelStatCount];
-    for (int i = 0; i < kLevelStatCount && i < 4; ++i)
+    for (int i = 0; i < kLevelStatCount; ++i)
         f.spec.statPoints[i] = static_cast<uint8_t>(points[i] > 255 ? 255 : points[i]);
 
     // Moves: one per slot this stage has unlocked, each matching that slot's stamped
@@ -145,7 +144,7 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
     // raised Worm could.
     const auto moves = reg.allMoves();
     const int slots = MoveLoadout::slotsForStage(stage);
-    for (int i = 0; i < slots && i < kMaxMoveSlots; ++i) {
+    for (int i = 0; i < slots; ++i) {
         const MoveKind want = pet->slotKinds[i];
         const MoveDef* m = reservoirPick(moves, s, [&](const MoveDef& d) {
             return d.kind == want && moveAllowedForLine(d, pet->line) &&
@@ -195,14 +194,8 @@ bool tourneyResolveMatch(const ContentRegistry& reg, const TourneyFighter& a,
     c.begin(makeTourneyCombatant(reg, a), makeTourneyCombatant(reg, b),
             {Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
             /*carryPlayerHealth=*/-1, /*exploitUses=*/0});
-    for (int i = 0; i < kTourneyMatchTurnCap && c.outcome() == Combat::Outcome::Ongoing;
-         ++i)
-        c.step();
-    if (c.outcome() == Combat::Outcome::Win) return true;
-    if (c.outcome() == Combat::Outcome::Lose) return false;
-    // A Draw (the engine's own turn limit, level on Health) or a match still open at the
-    // bracket's cap is called on Health, and a dead tie goes to `a`.
-    return healthPct(c.player()) >= healthPct(c.enemy());
+    while (c.outcome() == Combat::Outcome::Ongoing) c.step();   // kCombatTurnCap ends it
+    return c.outcome() != Combat::Outcome::Lose;
 }
 
 int tourneyOpponentSlot(uint8_t alive, int slot, int round) {
@@ -210,7 +203,7 @@ int tourneyOpponentSlot(uint8_t alive, int slot, int round) {
         return -1;
     const int start = tourneyBlockStart(slot, round);
     const int size = tourneyBlockSize(round);
-    for (int i = start; i < start + size && i < kTourneySlots; ++i)
+    for (int i = start; i < start + size; ++i)
         if (i != slot && (alive & (1u << i))) return i;
     return -1;
 }

@@ -127,6 +127,14 @@ void test_a_seizure_takes_the_payload_and_starts_the_clock() {
     CHECK(c.enemy().moves[0] == &hit && !c.enemy().chainFollow[0]);
     CHECK(c.enemy().ransomSeizure.heldFollow == &kStep);
     CHECK(c.enemy().ransomTurnsLeft == kRansomHoldTurns);
+    // An attack that does no damage takes neither: the seizure and the ransom window both wait.
+    const Combat spared = swing(attack(0), [](Combatant&, Combatant& t) {
+        t.ransomSeizure.armed = true;
+        t.ransomSeizure.slot = 0;
+        t.ransomArmed = true;
+    });
+    CHECK(spared.enemy().ransomSeizure.armed && spared.enemy().ransomArmed);
+    CHECK(spared.enemy().moves[0] == &kIdle && spared.enemy().ransomTurnsLeft == 0);
     // Announced on the turn it happened and no later one.
     CHECK(c.lastSeizure().happened && !swing(hit, armed, 2).lastSeizure().happened);
     // An unresolved wildcard is no payload: there is no pool on this side to roll it from.
@@ -259,11 +267,25 @@ void test_perfect_bite_is_the_half_the_rod_scales() {
 
     // One that steals only Health bites too.
     bite.stealSpeedPct = 0;
+    const auto bitten = [&bite](uint32_t seed) {
+        return swing(bite, [](Combatant& a, Combatant& t) {
+            a.raiseShield(1);
+            t.speed = 100;
+        }, 1, seed).enemy();
+    };
     std::set<int> drained;
-    for (uint32_t seed = 1; seed <= 30; ++seed)
-        drained.insert(swing(bite, [](Combatant& a, Combatant&) { a.raiseShield(1); }, 1, seed)
-                           .enemy().health);
+    std::vector<bool> healthBites, speedBites;
+    for (uint32_t seed = 1; seed <= 30; ++seed) {
+        drained.insert(bitten(seed).health);
+        healthBites.push_back(bitten(seed).health == hit - hit / 5);
+    }
     CHECK((drained == std::set<int>{hit - hit / 10, hit - hit / 5}));
+    // With one steal to double there is nothing to choose, so no bite goes to the one it lacks.
+    bite.stealCurrentHpPct = 0;
+    bite.stealSpeedPct = 10;
+    for (uint32_t seed = 1; seed <= 30; ++seed)
+        speedBites.push_back(bitten(seed).speed == 80);
+    CHECK(speedBites == healthBites);
 
     const auto order = [](int shield) {
         MoveDef rows[3] = {attack(1), attack(1), attack(1)};

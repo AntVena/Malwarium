@@ -111,6 +111,15 @@ void test_mitigation_reads_every_wall_it_meets() {
         a.dotPerTurn = 20;
         a.dotTurnsLeft = 5;
     }).player().dotPerTurn == 20);
+    // A rider cut to nothing buys the rot already there no extra turns.
+    MoveDef rot = hit;
+    rot.dotDamage = 10;
+    rot.dotTurns = 9;
+    CHECK(swing(rot, [](Combatant&, Combatant& t) {
+        t.dotPerTurn = 1;
+        t.dotTurnsLeft = 5;
+        t.mods.arm(ModEffect::FaradayCut, 100);
+    }).enemy().dotTurnsLeft == 5);
 }
 
 // A worm copy that eats the hit: what it takes, what it gives back and who is left.

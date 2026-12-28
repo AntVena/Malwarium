@@ -28,8 +28,7 @@ class ContentRegistry;
 
 // What the bracket list can show without touching the registry: an entrant's handle
 // and the level it was rolled at. Derived from the same stream the full fighter is, so
-// they always agree on who each slot is: the builder below calls this for its first
-// two fields.
+// they always agree on who each slot is.
 struct TourneyCard {
     const char* handle = "";
     int level = 0;
@@ -74,10 +73,8 @@ Combatant makeTourneyCombatant(const ContentRegistry& reg, const TourneyFighter&
 // `a` won. Neither side gets an override allowance (there is no human to open a
 // picker), but both still fire their own Exploits on their own triggers.
 //
-// A match that has not resolved by kTourneyMatchTurnCap is CALLED on the Health
-// fraction, and a dead tie goes to `a`. Two brace-heavy kits can genuinely stalemate
-// and the bracket owes the operator an opponent either way, so this always
-// terminates, whatever the kits.
+// It always ends: two brace-heavy kits can stalemate, and kCombatTurnCap calls that on Health. A
+// dead tie goes to `a`, since the bracket owes the operator an opponent.
 bool tourneyResolveMatch(const ContentRegistry& reg, const TourneyFighter& a,
                          const TourneyFighter& b, uint32_t seed);
 

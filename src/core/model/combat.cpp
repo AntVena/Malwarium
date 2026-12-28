@@ -24,6 +24,7 @@ void Combat::begin(const Combatant& player, const Combatant& enemy, const Terms&
     *this = Combat{};   // nothing of the last fight
     player_ = player;
     enemy_ = enemy;
+    for (Combatant* c : {&player_, &enemy_}) c->chainFollow.resize(c->moves.size());
     player_.health = player_.maxHealth;
     if (terms.carryHealth >= 0)
         player_.health = std::max(1, std::min(terms.carryHealth, player_.maxHealth));
@@ -103,12 +104,8 @@ int Combat::pickSlot(const Combatant& self, SlotPool pool) {
 void Combat::releaseRansomSeizure(Combatant& c) {
     RansomSeizure& seize = c.ransomSeizure;
     if (!seize.holding()) return;
-    const int slot = seize.slot;
-    if (slot >= 0 && slot < static_cast<int>(c.moves.size())) {
-        c.moves[slot] = seize.heldMove;
-        if (slot < static_cast<int>(c.chainFollow.size()))
-            c.chainFollow[slot] = seize.heldFollow;
-    }
+    c.moves[seize.slot] = seize.heldMove;
+    c.chainFollow[seize.slot] = seize.heldFollow;
     seize = RansomSeizure{};
 }
 
@@ -141,7 +138,7 @@ int Combat::chooseMove(Combatant& self) {
 
 // The stronger of the two DoTs stays: these never stack and never wash each other out.
 static void plantDot(Combatant& c, int per, int turns) {
-    if (per <= 0 || turns <= 0) return;
+    if (per <= 0) return;
     if (per * turns < c.dotPerTurn * c.dotTurnsLeft) return;
     c.dotPerTurn = per;
     c.dotTurnsLeft = turns;
@@ -149,9 +146,9 @@ static void plantDot(Combatant& c, int per, int turns) {
 
 // A rider's DoT stacks, on the longer clock, so recasting one is never a wasted turn.
 static void stackDot(Combatant& c, int per, int turns) {
-    if (per <= 0 || turns <= 0) return;
+    if (per <= 0) return;   // a rider cut to nothing buys no extra turns
     c.dotPerTurn = (c.dotTurnsLeft > 0 ? c.dotPerTurn : 0) + per;
-    if (turns > c.dotTurnsLeft) c.dotTurnsLeft = turns;
+    c.dotTurnsLeft = std::max(c.dotTurnsLeft, turns);
 }
 
 // Net Neutrality (crew Exploit): this fighter's Power, Defense, Speed and max Health cannot be
@@ -182,8 +179,8 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
 
     trackFrenzyStreak(actor, *mv);
     // The captor swinging what it seized: the move is in that slot while the ransom runs.
-    const bool swingingSeized = actor.ransomSeizure.holding() && moveIdx >= 0 &&
-                                moveIdx == actor.ransomSeizure.slot;
+    const bool swingingSeized =
+        actor.ransomSeizure.holding() && moveIdx == actor.ransomSeizure.slot;
 
     int dmg = swingDamage(actor, *mv, side, swingingSeized);
     // A replica that takes the hit ends the turn. The caster is still paid: it dealt damage.
@@ -431,10 +428,8 @@ int Combat::capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveId
 int Combat::soakShieldPool(Combatant& actor, Combatant& target, int dmg) {
     if (dmg <= 0 || target.shieldHp <= 0) return dmg;
     // Poisoned data, planted first so the hit that pops the bubble is poisoned too.
-    if (target.poolDotDamage > 0 && target.poolDotTurns > 0) {
-        const int cut = actor.mods.mag(ModEffect::FaradayCut);
-        plantDot(actor, target.poolDotDamage * (100 - cut) / 100, target.poolDotTurns);
-    }
+    const int cut = actor.mods.mag(ModEffect::FaradayCut);
+    plantDot(actor, target.poolDotDamage * (100 - cut) / 100, target.poolDotTurns);
     if (target.shieldHp >= dmg) {
         target.shieldHp -= dmg;
         dmg = 0;
@@ -507,7 +502,7 @@ void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
     if (mv.shieldPool > 0) {
         actor.raiseShield(braced);
         // Poisoned data, against whoever strikes the bubble (soakShieldPool).
-        if (mv.poolRetaliateDot > 0 && mv.poolRetaliateTurns > 0) {
+        if (mv.poolRetaliateDot > 0) {
             actor.poolDotDamage = mv.poolRetaliateDot;
             actor.poolDotTurns = mv.poolRetaliateTurns;
         }
@@ -579,7 +574,7 @@ int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int b
 // itself and swings it from the brace's own slot until the ransom settles. Not a wildcard, which
 // the ransomer has no pool to roll. Returns what was banked.
 int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
-    if (dmg <= 0) return 0;
+    if (dmg <= 0) return 0;   // a hit something else took whole leaves both waiting
     int ransomed = 0;
     if (target.ransomArmed) {
         ransomed = dmg;
@@ -589,19 +584,13 @@ int Combat::bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg) {
     }
     if (target.ransomSeizure.armed && !moveIsWildcard(mv)) {
         RansomSeizure& seize = target.ransomSeizure;
-        const int slot = seize.slot;
-        if (slot >= 0 && slot < static_cast<int>(target.moves.size())) {
-            seize.heldMove = target.moves[slot];
-            seize.heldFollow = slot < static_cast<int>(target.chainFollow.size())
-                                   ? target.chainFollow[slot]
-                                   : nullptr;
-            target.moves[slot] = &mv;
-            if (slot < static_cast<int>(target.chainFollow.size()))
-                target.chainFollow[slot] = nullptr;
-            // Its release is the ransom's clock: a pet that keeps catching hits keeps the move.
-            target.ransomTurnsLeft = kRansomHoldTurns;
-            lastSeizure_ = {/*happened=*/true, /*onPlayer=*/&target == &player_};
-        }
+        seize.heldMove = target.moves[seize.slot];
+        seize.heldFollow = target.chainFollow[seize.slot];
+        target.moves[seize.slot] = &mv;
+        target.chainFollow[seize.slot] = nullptr;
+        // Its release is the ransom's clock: a pet that keeps catching hits keeps the move.
+        target.ransomTurnsLeft = kRansomHoldTurns;
+        lastSeizure_ = {/*happened=*/true, /*onPlayer=*/&target == &player_};
         seize.armed = false;
     }
     return ransomed;
@@ -798,8 +787,7 @@ bool Combat::spendStun(Combatant& actor, Side side) {
 
 Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
     TurnCast cast;
-    if (side == Side::Player && forcedMoveIdx_ >= 0 &&
-        forcedMoveIdx_ < static_cast<int>(actor.moves.size())) {
+    if (side == Side::Player && forcedMoveIdx_ >= 0) {
         // It may repeat the last move, and it breaks a wind-up or a chain.
         cast.moveIdx = forcedMoveIdx_;
         forcedMoveIdx_ = -1;
@@ -813,7 +801,7 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
     }
     // The step an entry cast left for this turn, whatever was rolled. `moveIdx` is still the
     // entry's slot, so what keys off the slot finds the move that was equipped.
-    if (actor.chainSlot >= 0 && actor.chainSlot < static_cast<int>(actor.chainFollow.size())) {
+    if (actor.chainSlot >= 0) {
         cast.chained = actor.chainFollow[actor.chainSlot];
         if (cast.chained) cast.moveIdx = actor.chainSlot;
         actor.chainSlot = -1;
@@ -822,7 +810,7 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
 
     // METAMORPHIC: a wildcard casts one of the moves this pet could have been. Once and not in a
     // loop, so a wildcard drawn by a wildcard is an ordinary move.
-    if (!cast.chained && moveIsWildcard(*cast.mv) && cast.moveIdx >= 0 &&
+    if (!cast.chained && moveIsWildcard(*cast.mv) &&
         cast.moveIdx < static_cast<int>(actor.wildPools.size())) {
         cast.wild = &actor.wildPools[cast.moveIdx];
         if (const MoveDef* drawn = wildPick(*cast.wild, rng())) {
@@ -888,11 +876,8 @@ void Combat::landCast(Combatant& actor, Combatant& target, const TurnCast& cast,
         // It shortens the wait and never grants an action.
         if (gauge >= kSpeedActionThreshold) gauge = kSpeedActionThreshold - 1;
     }
-    // Commit the follow-up, unless this cast ended the fight. A step never chains onward.
-    if (!cast.chained && cast.moveIdx >= 0 &&
-        cast.moveIdx < static_cast<int>(actor.chainFollow.size()) &&
-        actor.chainFollow[cast.moveIdx] && outcome_ == Outcome::Ongoing)
-        actor.chainSlot = cast.moveIdx;
+    // Commit the follow-up. A step never chains onward.
+    if (!cast.chained && actor.chainFollow[cast.moveIdx]) actor.chainSlot = cast.moveIdx;
     // Once resolved, so a fresh replica joins the next swing and not this one.
     rollWormSpawn(actor, *mv);
     actor.lastMoveIdx = cast.moveIdx;
@@ -902,8 +887,7 @@ void Combat::repeatOnFailover(Combatant& actor, Combatant& target, const TurnCas
                               Side side) {
     // FAILOVER (crew Exploit): the cast again, and not the turn, so nothing else is paid twice. A
     // turn that never reached its cast keeps the charge.
-    if (!actor.crewExploit.armed(CrewExploitKind::SpareFailover) || target.health <= 0 ||
-        outcome_ != Outcome::Ongoing)
+    if (!actor.crewExploit.armed(CrewExploitKind::SpareFailover) || target.health <= 0)
         return;
     --actor.crewExploit.charges;
     applyEffect(actor, target, cast.mv, side, cast.moveIdx);
@@ -925,8 +909,8 @@ void Combat::checkOutcome() {
     rallySave(player_);
     rallySave(enemy_);
     if (player_.health <= 0) player_.restoreFromBackup();
-    if (player_.health < 0) player_.health = 0;
-    if (enemy_.health < 0) enemy_.health = 0;
+    player_.health = std::max(0, player_.health);
+    enemy_.health = std::max(0, enemy_.health);
     if (enemy_.health <= 0) outcome_ = Outcome::Win;        // win takes priority
     else if (player_.health <= 0) outcome_ = Outcome::Lose;
     else if (turnsTaken_ >= kCombatTurnCap) {

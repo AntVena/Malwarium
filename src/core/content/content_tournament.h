@@ -73,13 +73,6 @@ constexpr ExploitTrigger exploitTrigger(CrewExploitKind k) {
     }
 }
 
-// How many turns a headless AI-vs-AI match is stepped before it is called on Health
-// (core/model/tournament.h). Two brace-heavy kits can genuinely stalemate, and the
-// bracket has to produce a winner for the operator to face either way, so this is a
-// termination guarantee, not a balance number, and it is set far above any fight the
-// engine actually resolves.
-constexpr int kTourneyMatchTurnCap = 400;
-
 // --- The purse ---------------------------------------------------------------
 // Nothing pays until the whole bracket is taken. A won match is worth the next match,
 // and the arena's whole reward is the title plus one lump, which is what keeps it a
