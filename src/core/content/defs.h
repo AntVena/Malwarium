@@ -846,16 +846,11 @@ struct ModDef {
                              // a template over this row: {mag}/{mag2}/{bonus}/
                              // {magBonus} (effect_text.h)
     bool oneShot;            // consumed when it triggers in play (UI just flags it)
-    // mods-into-combat pass ---
     ItemDef::Rarity rarity = ItemDef::Rarity::Common;  // drop WEIGHT in an area table
     int powerTier = 1;                 // 1..N ladder depth → which area's pool drops it
-    // The pet level this mod needs before it can be EQUIPPED: authored here, one level
-    // per mod, the same for every copy the player holds (the picker lists mods by TYPE
-    // and has never had a way to offer one copy over another). Legal range is
-    // [0, kModEquipLevelMax]. Deliberately NOT derived from `powerTier`: a rank is a
-    // ladder DEPTH, and a ladder has only as many rungs as there are areas, which is too
-    // few gates to spread mods across a level range that keeps growing. What does hold is
-    // that the two agree in ORDER: a deeper tier never gates lower than a shallower one
+    // The pet level this mod needs before it can be EQUIPPED, 0 to kModEquipLevelMax, and the
+    // same for every copy. Authored and not read off `powerTier`: there are only as many tiers
+    // as areas, too few gates for a level range that keeps growing. The two do agree in order
     // (test_mod_equip_ladder_is_ordered_and_dense).
     int equipLevel = 0;
     ModEffect effectKind = ModEffect::None;  // structured combat effect (data-driven)
@@ -863,11 +858,8 @@ struct ModDef {
     int magnitude2 = 0;                // secondary knob (Overclock's power cost, ...)
     const char* line = nullptr;        // optional line AFFINITY (bonus on match; not a lock)
     int affinityBonus = 0;             // +magnitude added when the pet's line == `line`
-    // A HARD equip gate (niche-flavour pass), distinct from `line`/`affinityBonus` above:
-    // when set, the mod can only be EQUIPPED by a pet whose CreatureDef::line matches this
-    // exactly. Checked at equip time (modFit(), core/model/mod_fit.h), not a drop-time
-    // filter, so it can still drop for anyone and sit in inventory until they raise the
-    // matching line. nullptr = no hard gate (every existing/line-agnostic mod).
+    // Only a pet of this line may EQUIP it (modFit(), core/model/mod_fit.h). It still drops for
+    // anyone, and waits in storage. nullptr = no gate.
     const char* requiresLine = nullptr;
 };
 
@@ -916,24 +908,17 @@ struct MoveDef {
     int armorPiercePct = 0;       // this hit ignores this % of the target's guard +
                                   //   DEF rating (MBR Wipe: the wall doesn't matter)
 
-    // --- Deferred-mod pass · the two THREATS the last two mods counter ------------
-    // Both ride on a landed Attack (a rider on the hit, not a standalone move kind), so
-    // they stay data-driven and any move/roster can carry them. Countered by MODS:
-    // lockTurns by Watchdog Timer (clamps the lock), dot* by Faraday Cage (cuts the DoT).
+    // --- Riders: each lands with any hit, whatever the damage ---------------------
+    // Countered by the Watchdog Timer (the lock) and the Faraday Cage (the DoT).
     int lockTurns = 0;            // STUN: on a landed hit, freeze the target's next N turns
     int dotDamage = 0;            // DoT: on a landed hit, apply this much damage per turn...
     int dotTurns = 0;             //   ...for this many of the target's upcoming turn-starts
 
-    // --- Steal track (generic. Any line's Attack move may set these) -------------
-    // On a landed Attack hit, each non-zero field below steals that % of the TARGET's
-    // CURRENT stat. Added to the caster, subtracted from the target, permanent for
-    // the rest of the fight (Combat::applyEffect). A move can set more than one; every
-    // non-zero field fires on the same hit (deterministic, no random pick). 0 = no
-    // steal on that stat (every non-Phishing move today, the only line using the
-    // track). stealPowerPct/stealDefensePct fire unconditionally; stealSpeedPct/
-    // stealCurrentHpPct additionally require the caster's Obfuscation shield to be up
-    // (shieldHp > 0): see the "Perfect Bite" bonus in Combat::applyEffect and
-    // content_passives.h's Phishing section.
+    // --- Steals ------------------------------------------------------------------
+    // On a hit that deals damage, take this % of the target's current stat for the rest of the
+    // fight. A move may set several, and all of them land. Speed and current Health also need
+    // the caster's pool up (shieldHp > 0), and may be doubled by Perfect Bite
+    // (content_passives.h).
     int stealPowerPct = 0;       // target's powerMultPct (floored, kStealPowerFloorPct)
     int stealDefensePct = 0;     // target's DEF rating (only a positive one gives)
     int stealSpeedPct = 0;       // target's CURRENT speed (floored, kStealSpeedFloor);
@@ -969,243 +954,136 @@ struct MoveDef {
     int trapPassiveBonusPct = 0;  // this armed trap's bump to the Execution-Override chance
 
     // --- Worm replication track (Worm line) --------------------------------------
-    // A worm move that carries replicaSpawnPct may SPAWN a replica into one of the
-    // caster's free replication slots (kWormReplicaSlots): an Attack row spawns an
-    // ATTACKER, a Defend row a DEFENDER, so the move's own `kind` decides which and no
-    // row ever has to say it twice. 0 = no replication (every non-Worm move, and any
-    // Worm row that is purely a swing).
-    //
-    // The two magnitudes below are each read by ONE kind, and each is a percentage of
-    // the PARENT, so a replica is always a fraction of the worm that made it:
-    //   replicaPowerPct:  an ATTACKER's base damage, as % of this move's own power.
-    //   replicaHealthPct: a DEFENDER's base Health, as % of the parent's maxHealth.
-    // Their multipliers (the live count of the OTHER kind) are the passive's half and
-    // live in content_passives.h, not here.
+    // The chance a cast leaves a copy in one of the caster's free slots
+    // (kWormReplicaSlots): an Attack leaves an attacker, a Defend a defender. Each is worth a
+    // share of the parent: an attacker's damage of this move's power, a defender's Health of
+    // the parent's maxHealth. The passive multiplies both (content_passives.h).
     int replicaSpawnPct = 0;
     int replicaPowerPct = 0;
     int replicaHealthPct = 0;
 
     // --- Chained moves -----------------------------------------------------------
-    // A move that hands its slot to a FOLLOW-UP step: casting this row resolves it
-    // normally and commits the caster's next turn to the step named here
-    // (Combat::resolveTurn, via Combatant::chainFollow). So one slot alternates between
-    // two rows: the pattern a wind-up wanted and could not express, because a wind-up
-    // spends its first turn doing nothing at all while both halves of a chain are real
-    // casts. The action-economy tax a channel pays is the turn it wastes, and a chain
-    // wastes none.
-    //
-    // The step is resolved against the registry when the Combatant is BUILT (never
-    // mid-fight, so Combat stays registry-free) and is looked up in the chain-step table
-    // rather than the move roster: a follow-up is reached only by casting its entry, so
-    // it is deliberately not something a pet can own, equip, be taught or be rolled.
-    // nullptr = an ordinary move. See content_chain_steps.cpp.
+    // The step the caster's next turn is spent on (Combat::resolveTurn), out of a table of its
+    // own (content_chain_steps.cpp). Unlike a wind-up, both turns are real casts. Resolved
+    // when the Combatant is built, so a fight never needs the registry.
     const char* chainNextId = nullptr;
 
     // --- Tempo refund (Defend rows) ----------------------------------------------
-    // The % of one action's worth of speed gauge handed back to the caster the turn this
-    // move resolves (kSpeedActionThreshold, Combat::resolveTurn). It exists because a
-    // brace's real cost was never its magnitude: bracing spends a turn NOT swinging, and
-    // measured against attacks competing for the same slot every pure brace in the roster
-    // came out behind, while brace magnitude itself turned out to be worth almost nothing
-    // per point, so no amount of bigger numbers could have closed it.
-    //
-    // A refund shortens the wait for the next action; it can never GRANT one outright. Per
-    // ROW rather than a blanket rule on the kind, so it doubles as the lever that tells a
-    // cheap quick block apart from a heavy wall: the small braces hand back most of the
-    // tempo, the big ones stay a real commitment. 0 on every Attack, and on every Defend
-    // that already does something besides brace (a pool, a trap, a spawn, a Cipher stack):
-    // those were never the rows paying this cost.
+    // How much sooner the next action comes, as a % of a full wait (kSpeedActionThreshold). A
+    // brace costs the turn it does not swing, and no size of brace was worth that. The small
+    // ones hand back most of it; one that also pools, traps, spawns or stacks gets none.
     int speedRefundPct = 0;
 
     // --- Poisoned data (Obfuscation pool rows) -----------------------------------
-    // A pool row may also POISON whoever strikes it: an enemy attack landing on the live
-    // bubble plants this DoT on the attacker (Combat::applyEffect). It is the Obfuscation
-    // track's conversion from defence into damage, and it sits on the POOL rows on purpose:
-    // the line's steals ride its ATTACK moves, which a defend-heavy pet with a single attack
-    // slot almost never equips, so a conversion routed through those never reaches the pets
-    // that need one. 0 on a pool row that only banks Health.
-    //
-    // Appended at the END of the struct, like every field before it: the rows are positional
-    // initializers, so a field inserted mid-struct silently re-aims every magnitude after it.
+    // The DoT planted on whoever strikes the live pool. On the pool and not on an attack, so
+    // a pet with one attack slot still deals damage by defending.
     int poolRetaliateDot = 0;
     int poolRetaliateTurns = 0;
 
     // --- Metamorphic wildcard rows ------------------------------------------------
-    // A row that does not cast ITSELF: it rolls one of the moves its pet could have been
-    // (the generic roster of this row's own `kind`, plus the two lines named here), and
-    // casts that instead (Combat::resolveTurn). Naming two of the four other lines rather
-    // than all of them is what keeps a wildcard a CHOICE, since which pair a row reaches is
-    // the only thing an operator tailors about it.
-    //
-    // Both null = an ordinary move, which is every row but the metamorphic track. The ids
-    // resolve against the registry once, when the Combatant is built (buildWildPools),
-    // never mid-fight: the rule `chainNextId` answers to as well. A wildcard row still
-    // needs a real `power`, `kind` and `effect`: the kind decides which half of the roster
-    // it draws from, and the rest is what the loadout and picker read off it.
-    //
-    // Appended at the END of the struct, like every field before it: the rows are
-    // positional initializers, so a field inserted mid-struct re-aims every magnitude after it.
+    // A row that casts a random move in place of itself: a generic one of its own `kind`, or
+    // one of these two lines'. Both null = an ordinary move. The pool is built with the
+    // Combatant (buildWildPools).
     const char* drawLineA = nullptr;
     const char* drawLineB = nullptr;
 
     // --- Severance (The Silk Lode) -----------------------------------------------
-    // On a landed hit, SCRAMBLE the target's A+C Exploit picker for this many of its
-    // turns: the row order is permuted and every label is drawn in the Cant, so a row
-    // the pet cannot read is a row it cannot pick (ExploitPicker::legible).
-    //
-    // What it takes is the player's HAND, not the pet's turn: the auto-battle carries
-    // on regardless, so this is the one rider that costs interventions instead of
-    // actions. A pet with no sigils loses the override outright while it holds, which is
-    // the intended floor and not an oversight: fluency is the counterplay, and
-    // ModEffect::ScrambleWard is the other half of it.
-    //
-    // Appended at the END, like every field before it: the rows are positional
-    // initializers, so a field inserted mid-struct re-aims every magnitude after it.
+    // For this many of the target's turns its A+C Exploit picker is shuffled and spelled in
+    // the Cant, so a row the pet cannot read cannot be picked (ExploitPicker::legible). It
+    // costs the player's hand and not the pet's turn. ModEffect::ScrambleWard answers it.
     int scrambleTurns = 0;
 
-    // --- Ransom arming (Ransomware Cipher track) -----------------------------------
-    // Casting this row ARMS the caster's ransom window outright, where Ransom Note would
-    // otherwise roll for it at turn start, so the next hit is a promise to be held, and
-    // the pool it feeds is what works the pet up. Inert without the passive. Read on both
-    // branches: a Cipher brace and Screen Locker's freeze each carry it.
-    //
-    // Appended at the END, like every field before it: the rows are positional
-    // initializers, so a field inserted mid-struct re-aims every magnitude after it.
+    // --- The held ransom (Ransomware) ---------------------------------------------
+    // Whether casting this holds the next hit outright, where Ransom Note would roll for it.
+    // Nothing without the passive.
     bool armsRansom = false;
 
-    // --- Cashing the ransom (Ransomware Lockout track) ------------------------------
-    // This % of the caster's live ransom pool, turned on the opponent. On an Attack it rides
-    // the swing on top of its power; on a Defend it is the DEMAND, dealt straight to the
-    // opponent as the brace goes up: what gives a defend-heavy Ransomware body damage on
-    // the turns it spends bracing. Read, never spent: the bill still lands whole.
-    //
-    // Appended at the END, like every field before it: the rows are positional
-    // initializers, so a field inserted mid-struct re-aims every magnitude after it.
+    // The % of the held pool this deals the opponent: on top of an Attack's power, or as a
+    // Defend goes up. Read, never spent, so the bill still lands whole.
     int ransomCashPct = 0;
+
+    // --- Saying what a move does --------------------------------------------------
+    // A content row names each thing its move does and leaves out the rest:
+    //     attackMove("unwrite", "Unwrite", 15, Stage::Script, "...").pierces(40).rots(7, 4)
+    struct Trap { int evasionPct, reboundPct, armorRot, overridePct; };
+
+    constexpr MoveDef& forLine(const char* id) { line = id; return *this; }
+    constexpr MoveDef& windsUp(int turns) { channelTurns = turns; return *this; }
+    constexpr MoveDef& pierces(int pct) { armorPiercePct = pct; return *this; }
+    constexpr MoveDef& locks(int turns) { lockTurns = turns; return *this; }
+    constexpr MoveDef& scrambles(int turns) { scrambleTurns = turns; return *this; }
+    constexpr MoveDef& rots(int damage, int turns) {
+        dotDamage = damage;
+        dotTurns = turns;
+        return *this;
+    }
+    constexpr MoveDef& stealsPower(int pct) { stealPowerPct = pct; return *this; }
+    constexpr MoveDef& stealsDefense(int pct) { stealDefensePct = pct; return *this; }
+    constexpr MoveDef& stealsSpeed(int pct) { stealSpeedPct = pct; return *this; }
+    constexpr MoveDef& stealsHealth(int pct) { stealCurrentHpPct = pct; return *this; }
+    constexpr MoveDef& stealsMaxHealth(int pct) { stealMaxHpPct = pct; return *this; }
+    constexpr MoveDef& stacksPower(int pct, int cap) {
+        stackPowerPct = pct;
+        stackPowerCap = cap;
+        return *this;
+    }
+    constexpr MoveDef& stacksDefense(int def, int cap) {
+        stackDefensePct = def;
+        stackDefenseCap = cap;
+        return *this;
+    }
+    constexpr MoveDef& refunds(int pct) { speedRefundPct = pct; return *this; }
+    constexpr MoveDef& chainsTo(const char* stepId) { chainNextId = stepId; return *this; }
+    constexpr MoveDef& pools(int poisonDot = 0, int poisonTurns = 0) {
+        shieldPool = 1;
+        poolRetaliateDot = poisonDot;
+        poolRetaliateTurns = poisonTurns;
+        return *this;
+    }
+    constexpr MoveDef& armsTrap(Trap t) {
+        trapArm = 1;
+        trapEvasionPct = t.evasionPct;
+        trapReboundPct = t.reboundPct;
+        trapArmorRot = t.armorRot;
+        trapPassiveBonusPct = t.overridePct;
+        return *this;
+    }
+    constexpr MoveDef& spawnsAttacker(int chancePct, int powerPct) {
+        replicaSpawnPct = chancePct;
+        replicaPowerPct = powerPct;
+        return *this;
+    }
+    // Certain, because the copy is the move; the brace is what is left when there is no room.
+    constexpr MoveDef& spawnsDefender(int healthPct) {
+        replicaSpawnPct = 100;
+        replicaHealthPct = healthPct;
+        return *this;
+    }
+    constexpr MoveDef& armsTheRansom() { armsRansom = true; return *this; }
+    constexpr MoveDef& cashesRansom(int pct) { ransomCashPct = pct; return *this; }
+    constexpr MoveDef& drawsFrom(const char* lineA, const char* lineB) {
+        drawLineA = lineA;
+        drawLineB = lineB;
+        return *this;
+    }
 };
+
+constexpr MoveDef attackMove(const char* id, const char* displayName, int power, Stage minStage,
+                             const char* effect) {
+    return {id, displayName, MoveKind::Attack, power, /*channelTurns=*/1, effect, minStage};
+}
+constexpr MoveDef braceMove(const char* id, const char* displayName, int power, Stage minStage,
+                            const char* effect) {
+    return {id, displayName, MoveKind::Defend, power, /*channelTurns=*/1, effect, minStage};
+}
 
 // Whether `m` rolls its cast out of a pool instead of being one (MoveDef::drawLineA).
 inline bool moveIsWildcard(const MoveDef& m) { return m.drawLineA || m.drawLineB; }
 
-// The fields every named-shape row below states: a one-turn move of `line` (null for the
-// generic pool). Each shape adds only what makes it that shape.
-constexpr MoveDef moveRow(const char* id, const char* displayName, MoveKind kind, int power,
-                          const char* effect, Stage minStage, const char* line = nullptr) {
-    MoveDef m{};
-    m.id = id;
-    m.displayName = displayName;
-    m.kind = kind;
-    m.power = power;
-    m.channelTurns = 1;
-    m.effect = effect;
-    m.minStage = minStage;
-    m.line = line;
-    return m;
-}
-
-// A PURE BRACE row: it mitigates and does nothing else, so the only fields that vary
-// across the eleven of them are power, the stage they unlock at, and the tempo they hand
-// back. Spelled out positionally each row would carry twenty-three zeros between minStage
-// and speedRefundPct: a shape where the one number that matters is the hardest to see, and
-// where a miscount silently assigns a magnitude to the wrong mechanic. The shape gets a
-// name instead. Every other Defend row does something besides brace and stays positional,
-// because for those the intermediate fields are the point.
-constexpr MoveDef braceRow(const char* id, const char* displayName, int power,
-                           const char* effect, Stage minStage, int speedRefundPct) {
-    MoveDef m = moveRow(id, displayName, MoveKind::Defend, power, effect, minStage);
-    m.speedRefundPct = speedRefundPct;
-    return m;
-}
-
-// An Obfuscation POOL row (Phishing): it banks a second Health bar and, from the second
-// rung up, poisons whoever reads the decoy. Same reason braceRow exists: the fields that
-// vary sit at opposite ends of a long positional tail, and a miscount there arms the wrong
-// mechanic silently.
-constexpr MoveDef poolRow(const char* id, const char* displayName, int power,
-                          const char* effect, Stage minStage, int retaliateDot,
-                          int retaliateTurns) {
-    MoveDef m = moveRow(id, displayName, MoveKind::Defend, power, effect, minStage, "phishing");
-    m.shieldPool = 1;
-    m.poolRetaliateDot = retaliateDot;
-    m.poolRetaliateTurns = retaliateTurns;
-    return m;
-}
-
-// A SEVERANCE row: an ordinary attack carried by its scramble rider, which
-// sits at the very end of the positional tail with thirty-odd fields between it and
-// `power`. Same reason braceRow exists: spelled out positionally the one number that
-// matters would be the hardest one to see, and a miscount would arm a different mechanic
-// in silence.
-constexpr MoveDef severRow(const char* id, const char* displayName, int power,
-                           const char* effect, Stage minStage, int scrambleTurns,
-                           int armorPiercePct = 0, int lockTurns = 0) {
-    MoveDef m = moveRow(id, displayName, MoveKind::Attack, power, effect, minStage);
-    m.armorPiercePct = armorPiercePct;
-    m.lockTurns = lockTurns;
-    m.scrambleTurns = scrambleTurns;
-    return m;
-}
-
-// A LOCKOUT row (Ransomware): an attack that stacks the caster's Power on landing, and may
-// pierce or cash the ransom pool. The last of those sits at the very end of the positional
-// tail, which is the same reason braceRow exists.
-constexpr MoveDef lockoutRow(const char* id, const char* displayName, int power,
-                             const char* effect, Stage minStage, int stackPowerPct,
-                             int stackPowerCap, int armorPiercePct, int ransomCashPct) {
-    MoveDef m = moveRow(id, displayName, MoveKind::Attack, power, effect, minStage, "ransomware");
-    m.stackPowerPct = stackPowerPct;
-    m.stackPowerCap = stackPowerCap;
-    m.armorPiercePct = armorPiercePct;
-    m.ransomCashPct = ransomCashPct;
-    return m;
-}
-
-// A CIPHER row (Ransomware): a brace that stacks the caster's Defense and arms its ransom
-// window. The arming flag sits at the very end of the positional tail, which is the same
-// reason braceRow exists.
-constexpr MoveDef cipherRow(const char* id, const char* displayName, int power,
-                            const char* effect, Stage minStage, int stackDefensePct,
-                            int stackDefenseCap, int ransomCashPct) {
-    MoveDef m = moveRow(id, displayName, MoveKind::Defend, power, effect, minStage, "ransomware");
-    m.stackDefensePct = stackDefensePct;
-    m.stackDefenseCap = stackDefenseCap;
-    m.armsRansom = true;
-    m.ransomCashPct = ransomCashPct;
-    return m;
-}
-
-// A PURE RIDER row: an attack that deals no damage and spends the whole turn on its effect,
-// so no defence has anything to absorb and the effect lands on the pet directly (the PURE
-// RIDER rule, combat.h). `power` is 0 on every one of them because that is what the rule
-// keys on: a number here would quietly turn the row back into a hit a shield can eat.
-constexpr MoveDef riderRow(const char* id, const char* displayName, const char* effect,
-                           Stage minStage, const char* line, int lockTurns, int dotDamage,
-                           int dotTurns, bool armsRansom = false) {
-    MoveDef m = moveRow(id, displayName, MoveKind::Attack, 0, effect, minStage, line);
-    m.lockTurns = lockTurns;
-    m.dotDamage = dotDamage;
-    m.dotTurns = dotTurns;
-    m.armsRansom = armsRansom;
-    return m;
-}
-
+// An attack that deals no damage, so no defence has anything to absorb (combat.h).
 inline bool moveIsPureRider(const MoveDef& m) {
     return m.kind == MoveKind::Attack && m.power == 0 && !moveIsWildcard(m) &&
            (m.lockTurns > 0 || m.dotDamage > 0);
-}
-
-// A METAMORPHIC WILDCARD row: it casts nothing of its own, so the fields that would carry
-// a mechanic are exactly the ones it leaves empty, and the two that matter (the lines it
-// reaches) sit at the very end of the positional tail. Same reason braceRow and poolRow
-// exist. `power` stays 0 on every one of them: a wildcard becomes whatever it rolls, so a
-// number here would be a figure no cast ever uses.
-constexpr MoveDef wildRow(const char* id, const char* displayName, MoveKind kind,
-                          const char* effect, Stage minStage, const char* drawA,
-                          const char* drawB) {
-    MoveDef m = moveRow(id, displayName, kind, 0, effect, minStage, "metamorphic");
-    m.drawLineA = drawA;
-    m.drawLineB = drawB;
-    return m;
 }
 
 inline const char* moveKindTag(MoveDef::Kind k) {

@@ -1471,11 +1471,8 @@ void test_pipeline_a_soaked_hit_lands_no_rider() {
 // rather than in one fight that happens to meet none of them.
 void test_pure_rider_reaches_the_pet_through_every_defence() {
     ContentRegistry r = ContentRegistry::embedded();
-    // No such move ships yet (the band is a board item), so the gate builds one. That is
-    // the point: the RULE holds before the content does, and the content lands against it.
-    static const MoveDef kPureStun{"t_pure_stun", "Pure Stun", MoveDef::Kind::Attack,
-                                   /*power=*/0, 1, "", Stage::BootSector, nullptr,
-                                   0, 0, 0, 0, /*armorPiercePct=*/0, /*lockTurns=*/2};
+    static const MoveDef kPureStun =
+        attackMove("t_pure_stun", "Pure Stun", 0, Stage::BootSector, "").locks(2);
     auto cast = [&](void (*arm)(Combatant&)) {
         Combatant pc = mkCombatant(r, "P", 200, 5, {"quick_jab"});
         arm(pc);
@@ -1503,9 +1500,8 @@ void test_pure_rider_reaches_the_pet_through_every_defence() {
 // stun, so the cast goes past it to the worm that owns it.
 void test_pure_rider_goes_past_the_swarm_to_the_worm() {
     ContentRegistry r = ContentRegistry::embedded();
-    static const MoveDef kPureStun{"t_pure_stun2", "Pure Stun", MoveDef::Kind::Attack,
-                                   /*power=*/0, 1, "", Stage::BootSector, nullptr,
-                                   0, 0, 0, 0, /*armorPiercePct=*/0, /*lockTurns=*/2};
+    static const MoveDef kPureStun =
+        attackMove("t_pure_stun2", "Pure Stun", 0, Stage::BootSector, "").locks(2);
     // Every seed, not one: interception is a weighted draw, so a single fight could miss
     // the replica branch and pass while telling us nothing.
     for (uint32_t seed = 1; seed <= 40; ++seed) {

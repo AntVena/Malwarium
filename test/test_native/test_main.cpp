@@ -404,6 +404,7 @@ int g_failures = 0;
     RUN(test_explore_subarea_ramp)          \
     RUN(test_wild_signature_is_the_creatures_own) \
     RUN(test_line_move_gating)              \
+    RUN(test_no_move_says_what_it_cannot_do) \
     RUN(test_ransomware_stacking)           \
     RUN(test_ransom_note)                   \
     RUN(test_ransom_note_shows_up_in_pve)   \

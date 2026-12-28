@@ -59,7 +59,9 @@ jobs:
             python3 tools/check_release.py origin/main "$RELEASE_SHA"
             git push origin "$RELEASE_SHA:refs/heads/main"
           fi
-      - name: Publish
+      - name: Publish, and break the rules it changed
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run publish.yml --ref main --repo "${{ github.repository }}"
+        run: |
+          gh workflow run publish.yml --ref main --repo "${{ github.repository }}"
+          gh workflow run rules.yml --ref main --repo "${{ github.repository }}"

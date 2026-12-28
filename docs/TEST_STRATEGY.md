@@ -46,7 +46,7 @@ units: combat, save, explore, audit, and so on. Three files carry the machinery:
 
 **What waits for what.** The gates block a release: a build that writes a bad save cannot be
 taken back off a device. They run as three jobs side by side (`gates.yml`), so a release waits
-for the slowest and not for their sum. `rules.yml` runs after the release is out and blocks
+for the slowest and not for their sum. `rules.yml` runs once the release has landed and blocks
 nothing. It breaks each rule the release changed (`tools/break_rules.py`) and files the ones no
 gate noticed as a checklist in one issue; an entry leaves by itself when a gate notices it.
 

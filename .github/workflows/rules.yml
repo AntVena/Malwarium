@@ -1,4 +1,4 @@
-# After a release is out, break the rules it changed and file the ones no test noticed.
+# Once a release lands, break the rules it changed and file the ones no test noticed.
 #
 # Nothing waits for this. The gates decide whether a release may land; this asks what the
 # gates themselves would have missed, which takes minutes a rule-heavy change and is still
@@ -6,11 +6,9 @@
 # leaves by itself when a test notices it or its line goes, and a ticked one is left alone.
 name: rules
 
+# release-merge.yml starts this beside publish.yml. A `workflow_run` on publish would never fire:
+# GitHub starts nothing off a run its own token began, bar a dispatch.
 on:
-  workflow_run:
-    workflows: [publish]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,7 +23,6 @@ concurrency:
 jobs:
   break:
     name: break what changed
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:

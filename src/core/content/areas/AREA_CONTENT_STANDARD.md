@@ -67,9 +67,9 @@ bracing half the time instead of fighting; the same gate checks it). Give a boss
 that is worth beating it for, rather than a grab-bag.
 
 Author moves themselves to `src/core/content/CONTENT_STANDARD.md`; note that several
-`MoveDef` fields look generic but carry a LINE's identity (`stackPower*` is Ransomware's,
-`stealPowerPct` feeds the Phishing frenzy on any row that sets it): the boss pool's header
-comment in `content_moves.cpp` lists what a generic row may safely use.
+`MoveDef` fields look generic but carry a LINE's identity (`stealPowerPct` feeds the Phishing
+frenzy on any row that sets it): `test_no_move_says_what_it_cannot_do` lists the ones a generic
+row may not use.
 
 **One `area.cpp` per area is enough**: each area's data is a few dozen lines. If one area's
 file grows past the point of comfortable skimming (the same ~600-line instinct as the

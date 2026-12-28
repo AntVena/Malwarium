@@ -776,6 +776,30 @@ void test_line_move_gating() {
                                                     "ransomware") == 0);
 }
 
+// What a move may not say. An attack of 1 or 2 rounds to nothing off a pet with a softened
+// multiplier, and its steals go with it; and a generic move borrows no line's own mechanic.
+void test_no_move_says_what_it_cannot_do() {
+    const ContentRegistry r = ContentRegistry::embedded();
+    for (const MoveDef* m : r.allMoves()) {
+        const bool generic = !m->line;
+        const bool ofALine = m->shieldPool || m->trapArm || m->replicaSpawnPct || m->armsRansom ||
+                             m->ransomCashPct || m->stackDefensePct || m->stealSpeedPct ||
+                             m->stealCurrentHpPct || moveIsWildcard(*m);
+        const bool tooSmall = m->kind == MoveKind::Attack && (m->power == 1 || m->power == 2);
+        if (tooSmall || (generic && ofALine)) std::printf("  %s\n", m->id);
+        CHECK(!tooSmall);
+        CHECK(!(generic && ofALine));
+    }
+    // A zone's brace is only its number, so the ladder of them has to climb.
+    int last = 0;
+    for (int a = 0; a < kExplSectors; ++a) {
+        const MoveDef* brace = r.move(area(a).wildDefendMoveId);
+        CHECK(brace && brace->power > last);
+        if (brace) last = brace->power;
+    }
+    for (const EndlessZoneDef* z : kEndlessZones) CHECK(r.move(z->wildDefendMoveId)->power > last);
+}
+
 // Ransomware Lockout track stacks the caster's Power on each landed hit (capped), and
 // Cipher track stacks Defense on each cast; the defend brace also scales with the
 // caster's Defense-derived defenseMultPct. All transient (wiped every Combat::begin).
