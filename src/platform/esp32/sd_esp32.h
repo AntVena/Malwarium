@@ -1,28 +1,10 @@
-// sd_esp32.h: device-tier microSD bring-up (SD_MMC, 4-bit SDIO).
+// sd_esp32.h: device-tier microSD over 4-bit SDIO. Every method is safe with no card in: the card
+// is optional, and a board without the SDIO slot gets an inert stub.
 //
-// Mounts the card over the 4-bit SDIO bus using the pins in
-// config.h, and offers a write/read round-trip self-test. This is the
-// prerequisite for the Audit.pcap capture slice and, later, the SD-
-// backed 'Pedia store, but it stands alone: a clean mount + round-trip at boot
-// is the whole acceptance for this step.
-//
-// Config-gated: the whole SDIO path compiles only when SD_ENABLED && SD_USE_SDMMC
-// (the reference Waveshare S3). A card-less or SPI-SD board (one whose block
-// sets SD_USE_SDMMC 0) gets an inert stub, so it still builds. Every method is safe to
-// call whether or not a card is present: begin() returns false and boot stays
-// clean (no crash loop) when the slot is empty or the pins are wrong.
-//
-// WHY THE IDF DRIVER, NOT Arduino SD_MMC: this board's TF slot has NO external
-// pull-ups on CMD/DAT: it relies on the SoC's INTERNAL pull-ups (the vendor
-// 07_sd_card_test demo mounts it with nothing external, on Arduino core 3.x).
-// Arduino-ESP32 2.0.x's SD_MMC.begin() wrapper builds its slot_config with
-// flags=0 and NEVER sets SDMMC_SLOT_FLAG_INTERNAL_PULLUP (only core 3.x does),
-// and the IDF SDMMC driver then actively *disables* the pin pull-ups, so card
-// init never completes and cardType()==CARD_NONE even though the pins (CLK16/
-// CMD15/D0-17/D1-18/D2-13/D3-14, identical to the vendor demo) are correct. We
-// pin core 2.0.x for the rest of the device tier, so rather than bump the whole
-// core we mount through esp_vfs_fat_sdmmc_mount() directly with the pull-up flag
-// set: exactly what core 3.x does. File I/O then uses POSIX stdio on /sdcard.
+// WHY THE IDF DRIVER, NOT Arduino SD_MMC: this board's slot has NO external pull-ups on CMD/DAT.
+// Arduino core 2.0.x never asks for the SoC's internal ones, and the IDF driver then turns them
+// off, so card init never completes with the right pins. Mounting through esp_vfs_fat_sdmmc_mount()
+// lets us set the flag, as core 3.x does. Files are then plain stdio on /sdcard.
 #pragma once
 
 #include <cstdint>
@@ -33,11 +15,8 @@
 #  include <sdkconfig.h>          // CONFIG_IDF_TARGET_* (device build only)
 #endif
 
-// The 4-bit SDIO path drives the ESP32-S3's GPIO-matrix SDMMC host directly, so
-// it only compiles on that SoC. Any other target (the classic ESP32, which has no GPIO-
-// matrix SDMMC fields, or a SPI-SD board) gets the inert stub. Gate
-// on the actual build TARGET, not the board macro, so it stays correct even where
-// board selection is overridden by build flags.
+// The GPIO-matrix SDMMC host is the ESP32-S3's alone. Gated on the build TARGET and not the board
+// macro, which build flags can override.
 #if SD_ENABLED && SD_USE_SDMMC && defined(CONFIG_IDF_TARGET_ESP32S3)
 #  define MAL_SD_SDMMC 1
 #else
@@ -60,36 +39,22 @@ namespace mal {
 class SdCard {
 public:
 #if MAL_SD_SDMMC
-    // Mount the card over SDIO with internal pull-ups enabled. Returns true on a
-    // successful mount. false = no card / wrong pins / bad card: caller logs and
-    // continues (SD is optional for the core game).
+    // False: no card, wrong pins or a bad card.
     bool begin() { return mount(Unreadable::Report); }
 
-    // Erase the card and lay down a fresh FAT32 filesystem: one MBR partition over
-    // the whole card, kFormatAllocUnit clusters: what the boot mount, the 'Pedia
-    // installer and the .pcap writer all expect. Works on a card begin() refused
-    // (exFAT, unformatted, a dead filesystem) as well as a mounted one; the card
-    // only has to answer the SDIO bus. Ends remounted the ordinary way, so a true
-    // return means the same thing begin() returning true does.
+    // Erase the card and lay down FAT32, one partition over the whole of it. Works on a card
+    // begin() refused (exFAT, unformatted). Ends remounted, so true means what begin() returning
+    // true does. Blocks for a few seconds on a large card.
     //
-    // ONLY ON AN OPERATOR'S EXPLICIT ASK (CFG -> DEVICE -> FORMAT SD, or the
-    // browser flasher's checkbox over serial). The caller must guarantee no open
-    // file handle survives, exactly as for recheck(). Blocks for the length of
-    // the write: a few seconds on a large card.
+    // ONLY ON AN OPERATOR'S EXPLICIT ASK (CFG, or the browser flasher's checkbox). No open file
+    // handle may survive into it.
     bool format() {
-        if (card_) {
-            esp_vfs_fat_sdcard_unmount(kMount, card_);
-            card_ = nullptr;
-            mounted_ = false;
-        }
-        // Mounting with format-if-unmountable is what gets an unreadable card
-        // registered with FatFs at all: the IDF formats it on the way in. A card
-        // that mounted without needing that still holds its old files, so the
-        // explicit pass below runs either way: the same bytes on every card.
+        unmount();
+        // This is what registers an unreadable card with FatFs at all: the IDF formats it on the
+        // way in. A card that mounted still holds its files, so the pass below runs either way.
         if (!mount(Unreadable::Format)) return false;
 
-        // The same two calls, in the same order, the IDF's own format-on-mount
-        // makes (vfs_fat_sdmmc.c), only the cluster size differs.
+        // What the IDF's own format-on-mount does (vfs_fat_sdmmc.c), but for the cluster size.
         const BYTE pdrv = ff_diskio_get_pdrv_card(card_);
         const char drv[3] = {static_cast<char>('0' + pdrv), ':', '\0'};
         constexpr size_t kWork = 4096;
@@ -101,22 +66,18 @@ public:
             fr = f_fdisk(pdrv, plist, work);
         }
         if (fr == FR_OK) {
-            // FAT32 for any card past 2GB; FatFs falls back to FAT16 below that,
-            // where FAT32 at this cluster size would be too few clusters to be legal.
-            // Arduino core 2.0.x ships FatFs R0.13, whose f_mkfs takes the format and
-            // cluster size as arguments (R0.14 moved them into a MKFS_PARM).
+            // FatFs falls back to FAT16 under 2GB, where FAT32 would have too few clusters to be
+            // legal. Core 2.0.x ships FatFs R0.13, whose f_mkfs takes these as arguments and not an
+            // MKFS_PARM.
             fr = f_mkfs(drv, static_cast<BYTE>(FM_FAT | FM_FAT32),
                         static_cast<DWORD>(kFormatAllocUnit), work, kWork);
         }
         std::free(work);
         Serial.printf("[sd] format: f_fdisk/f_mkfs -> %d\n", static_cast<int>(fr));
 
-        // f_mkfs invalidated the volume the VFS had open, so drop that mount and
-        // come back through the ordinary path, which also proves the new
-        // filesystem is one begin() accepts.
-        esp_vfs_fat_sdcard_unmount(kMount, card_);
-        card_ = nullptr;
-        mounted_ = false;
+        // f_mkfs invalidated the open volume. Coming back the ordinary way also proves begin()
+        // accepts the new one.
+        unmount();
         if (fr != FR_OK) {
             lastErr_ = ESP_FAIL;
             return false;
@@ -125,11 +86,16 @@ public:
     }
 
 private:
-    // What to do about a card that won't mount: it is reported, never erased, on every path
-    // but format(), where the operator asked for exactly that.
+    // An unreadable card is reported and never erased, but for format().
     enum class Unreadable : uint8_t { Report, Format };
 
-    // The one mount routine behind begin() and format().
+    void unmount() {
+        if (!card_) return;
+        esp_vfs_fat_sdcard_unmount(kMount, card_);
+        card_ = nullptr;
+        mounted_ = false;
+    }
+
     bool mount(Unreadable policy) {
         if (card_) return true;  // already mounted
 
@@ -145,8 +111,7 @@ private:
         slot.d2 = static_cast<gpio_num_t>(PIN_SD_D2);
         slot.d3 = static_cast<gpio_num_t>(PIN_SD_D3);
         slot.width = SD_BUS_WIDTH;  // 4
-        // The one line the Arduino 2.0.x SD_MMC wrapper omits (see header note):
-        // without it card init never even starts on this pull-up-less TF slot.
+        // Without it card init never starts on this slot (see the header).
         slot.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
 
         const esp_vfs_fat_mount_config_t mnt = {
@@ -159,8 +124,7 @@ private:
         lastErr_ = esp_vfs_fat_sdmmc_mount(kMount, &host, &slot, &mnt, &card_);
         if (lastErr_ != ESP_OK) {
             card_ = nullptr;
-            // Retry 1-bit (uses only CLK/CMD/D0): some slots/cards are fussy in
-            // 4-bit but come up in 1-bit.
+            // Some slots and cards are fussy in 4-bit and come up in 1-bit.
             host.flags = SDMMC_HOST_FLAG_1BIT;
             slot.width = 1;
             lastErr_ = esp_vfs_fat_sdmmc_mount(kMount, &host, &slot, &mnt, &card_);
@@ -171,29 +135,20 @@ private:
     }
 
 public:
-
-    // Runtime re-check: unmount (if mounted) then mount again, so a card inserted
-    // AFTER boot is picked up without a reboot (CFG "SD RECHECK" -> Game seam ->
-    // main.cpp). Returns the new mounted state. The caller must guarantee no open
-    // file handle survives (main.cpp seals a live .pcap capture first): unmounting
-    // with the sink still open would corrupt it.
+    // Picks up a card put in after boot. No open file handle may survive into it: unmounting under
+    // a live capture would corrupt it, so main.cpp seals that first.
     bool recheck() {
-        if (card_) {
-            esp_vfs_fat_sdcard_unmount(kMount, card_);  // pairs with the mount below
-            card_ = nullptr;
-            mounted_ = false;
-        }
+        unmount();
         return begin();
     }
 
-    // esp_err_t of the last begin() (for the boot log). ESP_FAIL after a card is
-    // seated == the card initialised but its filesystem isn't FAT-mountable
-    // (exFAT / unformatted): reformat FAT32; the pins/pull-ups are fine.
+    // Of the last begin(). ESP_FAIL with a card in means its filesystem is not FAT, and the pins
+    // are fine.
     const char* lastError() const { return esp_err_to_name(lastErr_); }
 
     bool mounted() const { return mounted_; }
 
-    // Card capacity in MB (0 if unmounted). Handy for a one-line boot report.
+    // 0 if unmounted.
     uint32_t sizeMB() const {
         if (!mounted_ || !card_) return 0;
         const uint64_t bytes = static_cast<uint64_t>(card_->csd.capacity) *
@@ -201,9 +156,7 @@ public:
         return static_cast<uint32_t>(bytes / (1024ULL * 1024ULL));
     }
 
-    // Write a marker file, read it back, and compare: the round-trip that proves
-    // the filesystem is actually usable (not just mounted). Leaves the file behind
-    // as a visible artifact. Returns true only on a byte-exact match.
+    // Proves the filesystem is usable and not just mounted. Leaves the file behind.
     bool selfTest(const char* path = "/sdcard/malwarium_sd_test.txt") {
         if (!mounted_) return false;
         static const char kPayload[] = "malwarium-sd-ok";
@@ -229,12 +182,10 @@ private:
     bool mounted_ = false;
     esp_err_t lastErr_ = ESP_OK;
     static constexpr const char* kMount = "/sdcard";
-    // Cluster size a format writes. 32KB keeps the FAT small enough to lay down in
-    // seconds even on a 128GB card; the IDF's 0 would mean one 512B sector per
-    // cluster, a FAT hundreds of MB long, and a format measured in minutes.
+    // 32KB lays the FAT down in seconds on a 128GB card. The IDF's 0 is one sector a cluster, and
+    // minutes.
     static constexpr size_t kFormatAllocUnit = 32 * 1024;
 #else
-    // Inert stub for boards without a 4-bit SDIO card (keeps main.cpp uniform).
     bool begin() { return false; }
     bool recheck() { return false; }
     bool format() { return false; }

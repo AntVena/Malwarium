@@ -1,38 +1,17 @@
-// net_link.h: device-tier pet-to-pet discovery (ESP-NOW broadcast).
+// net_link.h: device-tier ESP-NOW, and only the radio. It carries the HELLO beacon
+// (core/net/peer_link.h), broadcast, and the 1v1 duel (core/net/pvp_link.h), unicast. Received
+// frames wait for the main loop and go to the engine undecoded.
 //
-// Carries two formats over one radio: the HELLO beacon (core/net/peer_link.h), which
-// is broadcast and announces this device, and the 1v1 duel handshake
-// (core/net/pvp_link.h), which is unicast to one operator. Every received frame
-// waits for the main loop, which hands it to the engine: Game::registerPeer for a beacon,
-// LinkPlay::onFrame for a duel frame, which owns the decoding, the snapshot, the roster and the
-// session state. Nothing here parses a payload or decides what a meeting or a duel is; this file is
-// the radio and nothing else. The two formats are told apart by their magic, so the
-// engine seam that rejects one simply gets offered the other.
+// CONNECTIONLESS: the people we merely HEAR never enter the 20-entry ESP-NOW peer table.
 //
-// CONNECTIONLESS. Broadcast frames need no pairing and no association, and the
-// people we merely HEAR never enter the ESP-NOW peer table, so the met-list is
-// bounded by storage rather than by the 20-peer limit. Only the broadcast address
-// itself is registered, because sending requires a peer entry even for broadcast.
+// SAME CHANNEL OR NOTHING: frames ride whatever channel the radio is parked on, and two
+// unassociated devices cannot agree on one. So PEER_LINK_CHANNEL is a constant.
 //
-// SAME CHANNEL OR NOTHING. ESP-NOW frames ride whatever channel the radio is parked
-// on, and two unassociated devices have no way to converge on one. PEER_LINK_CHANNEL
-// (config.h) is the fixed meeting point; a device parked elsewhere is simply
-// inaudible, which is why the channel is a config constant rather than a scan.
-//
-// TWO WAYS TO GET AIRTIME, because an unassociated listener cannot use Wi-Fi modem
-// sleep (that needs an AP's DTIM beacons). Its receiver is on continuously, so
-// there is no cheap always-on mode:
-//   * service(): this tier OWNS the radio, beaconing, listening, and sending queued
-//     duel frames continuously. The arbiter grants that only for the stretch a PEERS
-//     or LINK screen is open, a duel is in flight or a flag is held
-//     (Game::linkForegroundWanted), where the exchange has to be immediate. All are
-//     short: a flag lasts one hot window.
-//   * piggyback(): the audit SCAN has just finished a sweep and its radio is already
-//     hot. Holding it for PEER_BURST_MS more costs that window, not a whole power cycle.
-//     This is the ambient path, and it exists only while the scan runs
-//     (Game::linkAmbientStarved is how the UI says so when it doesn't).
-//
-// Device-only; compiled only into the esp32 build behind LINK_ENABLED.
+// TWO WAYS TO GET AIRTIME, because an unassociated listener cannot use modem sleep, so there is no
+// cheap always-on mode:
+// service(): this tier OWNS the radio, only while something cannot wait (wants()).
+// piggyback(): a scan's sweep has left the radio hot, and PEER_BURST_MS more of it costs far less
+// than a power cycle. The ambient path, so it exists only while the scan runs.
 #pragma once
 
 #include <cstdint>
@@ -55,29 +34,21 @@ namespace mal {
 
 class NetLink {
 public:
-    // Wire the engine seam. Does NOT power the radio: the RadioArbiter decides when
-    // this owner may run (service) vs must stand down (ensureDown).
+    // Does NOT power the radio: the RadioArbiter decides when.
     void begin(Game* game) {
         game_ = game;
 #if LINK_ENABLED
         instance_ = this;
-        // Hand the engine this device's own radio MAC. Duels need it to decide which
-        // side hosts (pvpHostIsLocal, core/net/pvp_link.h), and esp_read_mac returns
-        // the burned-in address without the radio being powered, so the identity is
-        // known from boot rather than only once LINK first wins the arbiter. A build
-        // without LINK never calls this, leaving the key 0 and duels inert.
+        // Duels need the MAC to decide who hosts (pvpHostIsLocal). esp_read_mac needs no radio, so
+        // it is known from boot.
         uint8_t mac[6] = {0};
         if (esp_read_mac(mac, ESP_MAC_WIFI_STA) == ESP_OK && game_)
             game_->setLocalRadioMac(mac);
 #endif
     }
 
-    // Whether this tier should OWN the radio right now. Only the foreground cases
-    // (Game::linkForegroundWanted): the PEERS or LINK screen is open and wants
-    // discovery inside a second, a duel session is mid-handshake, this device holds a flag a
-    // chaser must be able to reach, or RESPONSIVE is taking a listen. None can wait on the
-    // scan. Ambient LINK deliberately does not claim ownership: it rides the scan's window
-    // instead, so LINK ON never powers the radio up on a schedule of its own.
+    // Whether to OWN the radio now (Game::linkForegroundWanted). Ambient LINK never does: it rides
+    // the scan's window.
     bool wants() const {
 #if LINK_ENABLED
         return game_ && game_->linkForegroundWanted();
@@ -86,10 +57,7 @@ public:
 #endif
     }
 
-    // Run one step ASSUMING the arbiter has granted this owner the radio: bring it
-    // up in STA (never associating), park it on the rendezvous channel, and beacon
-    // on PEER_BEACON_INTERVAL_MS. Receiving is interrupt-driven, so listening costs
-    // nothing here beyond the radio already being on. Non-blocking.
+    // One step, once the arbiter has granted the radio. Non-blocking.
     void service(uint32_t nowMs) {
 #if LINK_ENABLED
         if (!game_) return;
@@ -108,9 +76,8 @@ public:
 #endif
     }
 
-    // Whether ambient LINK still wants the hot radio a sweep left behind. The arbiter keeps
-    // the SCAN owner up while this holds, so a window lasts PEER_BURST_MS rather than the
-    // one loop the sweep harvested on.
+    // The arbiter keeps the SCAN owner up while this holds, so a window lasts PEER_BURST_MS and not
+    // one loop.
     bool windowOpen(uint32_t nowMs) const {
 #if LINK_ENABLED
         return windowOpen_ && game_ && game_->linkWanted() &&
@@ -121,11 +88,9 @@ public:
 #endif
     }
 
-    // Announce and listen on a radio the SCAN owner has hot. Call only while the scan is
-    // idle between sweeps; this parks the channel and beacons, and does not touch the
-    // radio's power state: the scan still owns that, and its next sweep covers every
-    // channel regardless of where this left it parked. The first call opens the window,
-    // and ensureDown() ends it.
+    // Announce and listen on the scan's hot radio, only between sweeps. The scan still owns its
+    // power, and its next sweep covers every channel wherever this parked it. ensureDown() ends the
+    // window.
     void piggyback(uint32_t nowMs) {
 #if LINK_ENABLED
         if (!game_ || !game_->linkWanted()) return;
@@ -142,8 +107,7 @@ public:
 #endif
     }
 
-    // Fully release the radio (the arbiter handed it to another owner, or nobody
-    // wants it). Idempotent; safe to call every loop.
+    // Idempotent; safe to call every loop.
     void ensureDown() {
 #if LINK_ENABLED
         if (espNowUp_) drainInbox();   // whoever was heard since the last pass still counts
@@ -158,7 +122,6 @@ public:
 
 private:
 #if LINK_ENABLED
-    // One step of beaconing, hearing and answering on a radio already up and parked.
     void converse(uint32_t nowMs) {
         // A RESPONSIVE listen holds the radio without the consent to speak.
         if (game_->linkWanted() && nowMs - lastBeaconMs_ >= PEER_BEACON_INTERVAL_MS) {
@@ -173,8 +136,7 @@ private:
         if (espNowUp_) return true;
         if (esp_now_init() != ESP_OK) return false;
         esp_now_register_recv_cb(&NetLink::onRecv);
-        // Sending needs a peer entry even for broadcast; RECEIVING does not, which
-        // is what keeps the met-list off the 20-peer table entirely.
+        // Sending needs a peer entry even for broadcast. Receiving does not.
         esp_now_peer_info_t peer = {};
         std::memset(peer.peer_addr, 0xFF, ESP_NOW_ETH_ALEN);
         peer.channel = PEER_LINK_CHANNEL;
@@ -201,16 +163,10 @@ private:
         esp_now_send(kBroadcast, frame, kPeerHelloSize);
     }
 
-    // Send every duel frame the engine has queued (LinkPlay::takeOut). UNICAST, which is
-    // where the ESP-NOW peer table finally binds: broadcast needs no addressee but a
-    // directed frame does.
-    //
-    // The addressee STAYS registered. esp_now_send() is asynchronous: it queues the
-    // frame and returns long before the radio has actually transmitted it, so removing
-    // the peer straight after the call can pull the entry out from under the pending
-    // TX. A duel talks to exactly one operator, and stopEspNow()'s deinit drops the
-    // whole table anyway, so holding one slot for the length of a session costs nothing
-    // and is the only version that reliably transmits.
+    // Send every duel frame the engine has queued (LinkPlay::takeOut).
+    // The addressee STAYS registered: esp_now_send() returns long before the radio transmits, so
+    // removing the peer after it can lose the frame. A duel has one, and stopEspNow() drops the
+    // table.
     void drainDuelFrames() {
         if (!espNowUp_ || !game_) return;
         uint8_t mac[6];
@@ -230,13 +186,8 @@ private:
         }
     }
 
-    // Hand the engine every frame the radio buffered since the last loop.
-    //
-    // THE DEFERRAL IS THE POINT. onRecv runs in the WiFi task, and what a frame leads to
-    // belongs to the main loop: a beacon can grow the roster the PEERS screen is walking
-    // and write it to the card, and a duel frame allocates combatants, switches the nav
-    // state and fills the outbox the main loop is draining. So the callback only copies
-    // bytes, and every decision happens here, exactly like button input.
+    // THE DEFERRAL IS THE POINT. onRecv runs in the WiFi task, and what a frame leads to (a roster
+    // the PEERS screen is walking, a card write, a fight) belongs to the main loop.
     void drainInbox() {
         if (!game_) return;
         HelloInbox::Frame hello;
@@ -248,8 +199,7 @@ private:
                           static_cast<unsigned>(r.len), r.mac[4], r.mac[5]);
             game_->linkPlay().onFrame(*game_, r.mac, r.buf, r.len);
         }
-        // One line per transition, so a stalled handshake says which stage it died at
-        // rather than going quiet.
+        // So a stalled handshake says which stage it died at.
         const PvpSession* duel = game_->linkPlay().session();
         const uint8_t phase = static_cast<uint8_t>(game_->linkPlay().phase());
         if (phase != lastPhase_) {
@@ -264,13 +214,9 @@ private:
         }
     }
 
-    // ESP-NOW hands frames to a plain C callback with no user pointer, so the single
-    // live instance is routed through here. Runs in the WiFi task and only copies the
-    // frame for the main loop to deal with (drainInbox).
-    //
-    // The two formats wait in two inboxes: beacons vastly outnumber duel frames, and a
-    // handshake must not be crowded out by them. Only our own duel magic or a beacon's
-    // exact size is worth a slot; the engine's decoders decide what a frame really is.
+    // A plain C callback in the WiFi task, so the one live instance is routed through here.
+    // Two inboxes, because beacons vastly outnumber duel frames and must not crowd out a handshake.
+    // The engine's decoders decide what a frame really is.
     static void onRecv(const uint8_t* mac, const uint8_t* data, int len) {
         if (!instance_ || len <= 0) return;
         const size_t n = static_cast<size_t>(len);
@@ -288,9 +234,8 @@ private:
         return got;
     }
 
-    // Deep enough for a whole handshake arriving inside one loop (a retrying peer can
-    // land an ACCEPT and a START back to back), and for a table of operators beaconing
-    // while one frame is painted.
+    // A whole handshake inside one loop, and a table of operators beaconing while one frame is
+    // painted.
     using DuelInbox = FrameInbox<kPvpFrameCap, 4>;
     using HelloInbox = FrameInbox<kPeerHelloSize, 8>;
     DuelInbox duels_;

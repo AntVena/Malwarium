@@ -1,55 +1,18 @@
-// radio_arbiter.h: the single owner of the Wi-Fi radio (RF arbitration).
+// radio_arbiter.h: the single owner of the Wi-Fi radio. The scan, the capture, LINK, the 'Pedia AP
+// and the home-network association need it in modes that CANNOT run at once. Each loop this picks
+// ONE owner or none, forces every other fully down, and only then services it.
 //
-// AUDIT SCAN (net_sniff.h, passive discovery), AUDIT CAPTURE (net_capture.h,
-// promiscuous EAPOL sniff), pet-to-pet LINK (net_link.h, ESP-NOW broadcast), the
-// 'Pedia AP (ap_server.h) and the home-network association (net_sta.h) all want the
-// radio and CANNOT run at once: they variously drive the Arduino WiFi scan stack,
-// raw esp_wifi promiscuous mode, a channel-parked ESP-NOW session, a SoftAP, and a
-// station association. This is the arbiter that guarantees they never both power it:
-// each loop it picks ONE owner (or none), forces every non-owner fully down
-// (WIFI_OFF), then services the owner. Nobody wanting the radio ⇒ fully powered down.
+// Priority: UPDATE > AP > LINK > CAPTURE > SCAN (core/net/radio_choice.h).
+// UPDATE outranks the AP because somebody is waiting on it, and it has no toggle to leave on: the
+// job ends and the radio comes back. So checking for updates drops a phone browsing the 'Pedia
+// until it finishes.
+// LINK's claims are short, and never made while a capture is armed. CAPTURE outranks SCAN because a
+// handshake will not wait.
 //
-// Priority: UPDATE > AP > LINK > CAPTURE > SCAN.
+// AMBIENT LINK IS NOT AN OWNER. The scan lends it a radio that is already hot (NetLink::piggyback),
+// and stays the owner until that window closes.
 //
-// UPDATE (the STA association) sits ABOVE the AP, which is the one place a lower
-// layer outranks a user-facing service, and it is deliberate: an association is only
-// ever wanted while an update job the operator just started is running
-// (Game::netConnectWanted), and a job somebody is waiting on outranks a toggle
-// somebody left on. It also cannot become a standing claim: there is no permission
-// to leave switched on, so the job ending is the radio coming back, and whichever
-// toggle was already on takes it again with no bookkeeping. The visible consequence:
-// checking for updates while the 'Pedia AP is up drops the AP, so a phone browsing
-// the 'Pedia loses its connection until the check finishes.
-//
-// AP and STA want the Wi-Fi stack in incompatible modes, so they can never be
-// co-resident: the stand-down-then-service ordering below is what enforces that.
-// Provisioning has the opposite requirement (the AP must be up before there are any
-// credentials to use), which is why the setup portal scans in WIFI_AP_STA inside the
-// AP owner and never associates: storing credentials and using them are two separate
-// flows, and only the second one comes through here as the Update owner.
-//
-// Below the AP: LINK only asks while PEERS or LINK is open, a duel is live, a flag is
-// held, or RESPONSIVE takes one of its listens (Game::linkForegroundWanted). The screens are
-// live, seconds-long, user-present acts, a held flag lasts one hot window, during which no
-// capture is armed, and a listen is never taken while one is. Below that, CAPTURE outranks
-// SCAN (a live/armed handshake session is the
-// higher-intent, time-sensitive activity; discovery resumes when it seals).
-//
-// AMBIENT LINK IS NOT AN OWNER. Leaving the LINK toggle on never claims the radio:
-// an unassociated ESP-NOW listener cannot use modem sleep, so an always-on ambient
-// mode would simply hold the receiver open. Instead the arbiter lends it the SCAN
-// owner's hot radio the instant a sweep harvests (piggyback below) and keeps the scan its
-// owner until the window closes (NetLink::windowOpen, PEER_BURST_MS), which costs that
-// window rather than a whole power cycle. Then the radio powers down until the next sweep
-// (net_sniff.h duty-cycling), so the SoC sleeps through the rest of the gap.
-//
-// A low-battery guard sits in front of capture: below kAuditMinBatteryPct SoC on
-// battery, capture is refused and any live session is sealed (SM sealActive keeps
-// the toggle intent, so it re-arms once charged): the radio is the dominant
-// draw, so we don't let a headless capture flatten the pack.
-//
-// Device-only (references the esp32 net_sniff / net_capture tiers); compiled only
-// into the esp32 build, so no native stub is needed.
+// A capture is refused on a low battery, and a live one sealed: the radio is the dominant draw.
 #pragma once
 
 #include <algorithm>
@@ -85,8 +48,7 @@ public:
         sta_ = sta;
     }
 
-    // Call every loop(). Enforces the battery guard, resolves the single owner,
-    // stands the others down, and services the owner. Non-blocking.
+    // Call every loop(). Non-blocking.
     void poll(uint32_t nowMs) {
         if (!game_ || !sniff_ || !capture_ || !ap_ || !link_ || !sta_) return;
 
@@ -99,24 +61,17 @@ public:
 
     Owner owner() const { return owner_; }
 
-    // ms until a dormant consumer next needs the radio, for sizing the main loop's idle
-    // light-sleep (platform/esp32/main.cpp). Two keep a schedule and power the radio down
-    // between turns: the passive scan's sweeps (net_sniff.h) and LINK's RESPONSIVE listens
-    // (core/net/link_watch.h). Every other consumer either wants the radio continuously (and
-    // is then the owner, so the loop never light-sleeps) or not at all. UINT32_MAX means
-    // "nothing scheduled, use the default fallback".
+    // For sizing the main loop's light-sleep. Only the scan's sweeps and LINK's RESPONSIVE listens
+    // power down between turns; any other consumer owns the radio or wants nothing. UINT32_MAX:
+    // nothing is scheduled.
     uint32_t msUntilRadioWake(uint32_t nowMs) const {
         if (!sniff_ || !game_) return UINT32_MAX;
         return std::min(sniff_->msUntilNextSweep(nowMs),
                         game_->airwaves().watch().msUntilListen(nowMs));
     }
 
-    // Take the radio off the air regardless of what any consumer wants, sealing a
-    // live capture so its .pcap sink is flushed and closed rather than truncated.
-    // poll() would put straight back whatever the persisted opt-ins ask for, so this
-    // is for the one caller that is about to stop calling poll() at all: travel sleep
-    // (platform/esp32/main.cpp), on its way into a deep sleep the association would
-    // not survive anyway. The opt-ins are untouched: a wake resolves them afresh.
+    // Off the air whatever is wanted, sealing a live capture so its .pcap is closed whole. For the
+    // caller about to stop calling poll() (travel sleep): poll() would put it straight back.
     void standDown(uint32_t nowMs) {
         if (!game_ || !sniff_ || !capture_ || !ap_ || !link_ || !sta_) return;
         game_->airwaves().capture().sealActive(nowMs);
@@ -130,9 +85,7 @@ public:
     }
 
 private:
-    // Low-battery guard (event-driven read of the last PowerStatus, no new
-    // timer). Seal a live/armed capture before it drains the pack; keeps the
-    // toggle intent so it re-arms when charged.
+    // The toggle's intent is kept, so a capture re-arms once charged.
     void guardBattery(uint32_t nowMs) {
         if (!batteryOkForCapture() && game_->airwaves().capture().capturing()) {
             game_->airwaves().capture().sealActive(nowMs);
@@ -154,21 +107,15 @@ private:
                       (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
 #endif
         owner_ = want;
-        // Report the hand-off up to the engine, so the CFG RADIO group and
-        // System Info can say which of the contenders is actually live
-        // rather than each screen claiming its own toggle is running.
+        // So a screen can say which contender is live, and not that its own toggle is.
         game_->setRadioOwner(want);
     }
 
-    // Every non-owner fully down BEFORE the owner is serviced, so the radio is never
-    // double-owned across the hand-off. This ordering is what makes the mutually-exclusive
-    // AP/STA modes safe: the AP is torn all the way down (WIFI_OFF) before the association
-    // is ever attempted, and vice versa.
+    // BEFORE the owner is serviced: AP and STA are only safe because the other is fully down first.
     void standDownOthers(Owner want) {
         if (want != Owner::Update) sta_->ensureDown();
         if (want != Owner::Ap) ap_->ensureDown();
-        // LINK also speaks on the scan's radio, but never mid-sweep: parking the channel
-        // would corrupt the results the scan is in the middle of collecting.
+        // Never mid-sweep: parking the channel would corrupt the results being collected.
         const bool lent = want == Owner::Scan && sniff_->idleBetweenSweeps();
         if (want != Owner::Link && !lent) link_->ensureDown();
         if (want != Owner::Capture) capture_->ensureDown();
