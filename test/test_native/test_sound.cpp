@@ -370,6 +370,7 @@ void test_sound_explore_fights_are_quiet() {
     m.onButton(press(Button::B));                 // dismiss: the jingle is muted too
     for (const RecordingSound::Cue& c : muted.cues)
         CHECK(soundTier(c.sound) != SoundTier::Event);
+    CHECK(!muted.cues.empty());                   // the keys still sound
 
     // The switch is about the walk alone: a practice fight still sounds every swing.
     muted.cues.clear();

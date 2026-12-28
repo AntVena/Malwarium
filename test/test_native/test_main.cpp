@@ -208,6 +208,10 @@ int g_failures = 0;
     RUN(test_cfg_uimode_toggle)             \
     RUN(test_cfg_care_alerts_switch) \
     RUN(test_cfg_sound_and_volume_persist) \
+    RUN(test_an_evolution_keeps_its_secret_until_the_reveal) \
+    RUN(test_a_lost_pet_is_told_before_it_can_be_dismissed) \
+    RUN(test_a_meal_says_which_way_each_stat_moved) \
+    RUN(test_a_failing_pet_shows_its_clock_to_the_end) \
     RUN(test_sound_table_is_indexed) \
     RUN(test_sound_mode_filters_tiers) \
     RUN(test_sound_each_button_has_its_tone) \
