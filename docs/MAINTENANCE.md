@@ -243,7 +243,7 @@ was, and leave the date alone unless somebody played.
 **With two boards to hand**, also play what one cannot show: a duel, a flag, an update installing,
 and the screen sleeping and waking.
 
-### Design consistency pass. Last run: 2026-12-23
+### Design consistency pass. Last run: 2026-12-29
 Spot-check shipped screens against the system they're authored to (`assets/VISUAL_LANGUAGE.md`,
 `assets/CREATURE_VISUAL_RULES.md`) and against each other. Look for a screen that solves a
 problem differently from its siblings. Fix the standard to match reality, or if the drift looks
@@ -254,7 +254,7 @@ written rule the same way and read clearer for it (A SWITCH on the action picker
 the text editor), the rule was too narrow: write the case into the standard. Change the screens
 only where the departure is the less clear of the two.
 
-### Screen separation pass. Last run: 2026-12-23
+### Screen separation pass. Last run: 2026-12-29
 Take the contact sheet (`./tools/screens.sh`) and go screen by screen through every one that
 stacks **multiple distinct row groups**, asking one question: can a reader tell where one group
 ends and the next begins, without reading the words?
@@ -336,7 +336,7 @@ non-debug `Game` method with no caller under `src/`. Most are read-only accessor
 produces, and those are fine. The ones that matter carry LOGIC nothing in play runs,
 which the tests then hold in place.
 
-### Content/tunables standard drift. Last run: 2026-12-23
+### Content/tunables standard drift. Last run: 2026-12-29
 Check new content against `src/core/content/CONTENT_STANDARD.md`: structured effect vocabulary (no new
 scalar-field sprawl or `if (id == "...")` branches), one-file-per-type under
 `src/core/content/content_*.cpp`, and (the easy grep) no single-entity magnitude in
@@ -380,7 +380,7 @@ worth the same trust as the host's; a file lighting up whole means the database 
 wrong: an include a unit uses DIRECTLY stays even when some other header happens to supply it, and
 the trap in a mechanical scan is a symbol that only appears in a comment.
 
-### Asset manifest accuracy audit. Last run: 2026-12-23
+### Asset manifest accuracy audit. Last run: 2026-12-29
 Cross-check `assets/ASSET_MANIFEST.md` status markers (☑/▨/☐) against what's actually in
 `assets/` and wired into `embedded_content.cpp`. Flag mismatches in either direction
 (claimed-delivered-but-missing, or shipped-but-still-marked-TODO). Audit the **File** column

@@ -25,7 +25,6 @@ namespace {
 // half a cell so the raft doesn't read as a grid. The last odd-row cell wraps round to the left
 // (slotWraps).
 constexpr int kClutchW = 112;
-constexpr int kClutchH = 56;
 constexpr int kCell = 14;
 constexpr int kOddRowShift = kCell / 2;
 

@@ -88,8 +88,7 @@ void drawSwatches(Framebuffer& fb, int x, int y, int theme, Standing standing) {
 
 void drawThemePicker(Framebuffer& fb, int pick, int equipped, uint32_t unlockedMask) {
     drawHeaderBand(fb, "THEME");
-    // One line of copy for whichever row is FOCUSED: AUTO's says what AUTO does, and any other's is
-    // its `earnedBy`, which makes the locked ones worth walking.
+    // Where the focused set comes from, which makes the locked ones worth walking.
     drawText(fb, kMargin, 30, kThemes[pick].earnedBy, palColor(Pal::INK_DIM));
 
     // Taller rows than a settings list because each carries two lines: what the set is

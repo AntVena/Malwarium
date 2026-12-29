@@ -164,7 +164,7 @@ void test_cfg_theme_picker_applies() {
     CHECK(g.settingsRecord().theme == 0);                     // a fresh device is the base set
     CHECK(palThemeIndex() == 0);
     CHECK(g.themeRow() == 0);
-    CHECK(std::strcmp(g.themeName(), kPalThemeNames[0]) == 0);
+    CHECK(std::strcmp(g.themeName(), kThemes[0].name) == 0);
 
     // Row 1 is the other set every device has, so it is the one a fresh save can apply.
     const int row = 1;
@@ -183,7 +183,7 @@ void test_cfg_theme_picker_applies() {
     CHECK(g.settingsRecord().theme == palette);
     CHECK(palThemeIndex() == palette);             // the whole interface, restyled
     CHECK(g.themeRow() == row);
-    CHECK(std::strcmp(g.themeName(), kThemes[row].palette) == 0);
+    CHECK(shows(g, kThemes[row].name));            // DEVICE calls it what the picker does
 
     // C leaves the pick where it was, like every other CFG picker.
     enterCfgTarget(g, CfgScreen::Theme);

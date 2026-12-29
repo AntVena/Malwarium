@@ -81,7 +81,7 @@ void wearTheme(Game& game, const char* want) {
             game.tick(0);           // the sweep folds the bag into the ever-held shelf
         }
     game.setThemePick(t);
-    if (t == 0 && std::strcmp(want, game.themeName()) != 0)
+    if (t == 0 && std::strcmp(want, kPalThemeNames[0]) != 0)
         std::fprintf(stderr, "dump_frame: no theme '%s', drawing in %s\n", want,
                      game.themeName());
 }

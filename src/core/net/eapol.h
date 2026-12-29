@@ -34,8 +34,8 @@ EapolKeyInfo parseEapolKey(const uint8_t* mpdu, uint32_t len);
 // session owns one and resets it when the radio powers down.
 class HandshakeTracker {
 public:
-    // Bounded so a busy channel can't grow this unboundedly (v1: extra APs past
-    // the cap are ignored. A breadth counter, not an exhaustive audit).
+    // Bounded so a busy channel can't grow this unboundedly (extra APs past
+    // the cap are ignored: a breadth counter, not an exhaustive audit).
     static constexpr int kMaxAps = 16;
 
     // 4-way message bit flags (msg 1..4 -> bit 1..4).

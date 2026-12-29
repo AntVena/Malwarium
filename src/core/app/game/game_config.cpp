@@ -32,7 +32,7 @@ void Game::setCareAlerts(bool on) {
     if (settings_.setCareAlerts(on)) settingChanged();
 }
 
-const char* Game::themeName() const { return kPalThemeNames[settings_.theme]; }
+const char* Game::themeName() const { return kThemes[themeRow()].name; }
 
 // The kThemes row that offers palette `index`: the two are ordered separately (content_themes.h).
 static int themeRowOf(int index) {

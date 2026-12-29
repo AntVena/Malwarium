@@ -64,7 +64,6 @@ Btn buttons[] = {
     {PIN_BTN_B, Button::B, false},
     {PIN_BTN_C, Button::C, false},
 };
-constexpr int kBtnCount = sizeof(buttons) / sizeof(buttons[0]);
 
 bool aDown = false, cDown = false;
 
