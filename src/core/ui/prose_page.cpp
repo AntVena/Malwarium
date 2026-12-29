@@ -67,18 +67,10 @@ int proseRowsFitting(const std::vector<ProseRow>& rows, int top, int rowTop) {
     int y = rowTop;
     int n = 0;
     for (int i = top; i < static_cast<int>(heights.size()); ++i) {
-        // A SECTION WANTS A WINDOW OF ITS OWN. The heading is what says which group the
-        // rows under it belong to, so a window that opens midway through a section has
-        // thrown that away, and one that ends ON a heading has stranded it from its own
-        // rows. Stopping the fit at the next heading fixes both, and is what makes each
-        // press of the scroll key land on the next GROUP.
-        //
-        // Unless it would buy that with an almost empty screen. A section longer than
-        // one window leaves a short tail behind it, and breaking after a tail of one row
-        // spends a whole screen saying very little, so the break is taken only once the
-        // window already holds a screen's worth to break AFTER. Half the body is the
-        // line: above it the window reads as full and the heading below reads as the
-        // next thing; under it the heading is better off packed in behind the tail.
+        // Stop at the next heading, so a window neither opens midway through a section nor strands
+        // a heading from its rows, and each press of the scroll key lands on the next GROUP. Only
+        // once the window is half full: breaking after a one-row tail would spend a whole screen on
+        // it.
         if (n > 0 && isHeading(rows[i].kind) && y - rowTop >= (kProseBottom - rowTop) / 2) break;
         if (n > 0 && y + heights[i] > kProseBottom) break;
         y += heights[i];

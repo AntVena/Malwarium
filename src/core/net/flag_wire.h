@@ -1,16 +1,12 @@
-// flag_wire.h: the hashes the handshake CTF puts on the air.
+// flag_wire.h: the hashes the handshake flag puts on the air. Pure.
 //
-// PURE + HOST-TESTABLE. A held flag is advertised on the HELLO beacon as a digest of
-// its BSSID under a nonce, never the BSSID itself. A device that can hash a network
-// from its OWN live scan to the same digest is standing where the holder is: that match
-// is the co-visibility test a flag challenge needs (ORIENTATION, "Radio, sensing and
-// pet-to-pet"). The challenge then carries a proof bound to its duel session, so the
-// holder can check the challenger named the same network.
+// A held flag is advertised as a digest of its BSSID under a nonce. A device that gets the same
+// digest from its OWN live scan is standing where the holder is, which is what a challenge needs.
+// The challenge carries a proof bound to its duel session, so the holder can check it.
 //
-// THE BOUND. These are 32-bit mixes and the BSSID space is small enough to search, so a
-// device running modified firmware can recover a BSSID from a digest. That only buys it
-// what standing in range would have, and the prize is one SHAKE. Anything worth more
-// needs real signing first.
+// THE BOUND. These are 32-bit mixes over a small space, so modified firmware can recover a BSSID
+// from a digest. That buys what standing in range would, and the prize is one SHAKE. Anything worth
+// more needs real signing.
 #pragma once
 
 #include <cstdint>

@@ -7,23 +7,14 @@ namespace mal {
 
 namespace {
 
-// THE MOOR AT NIGHT, FROM THE CAUSEWAY. Wet, flat, empty country with no proper network:
-// a handful of farms on the skyline, each talking only to whichever neighbour is in
-// range, and the old stone causeway the cable crosses on. No stars and no moon: a moor
-// is overcast, and the mist is what the sky is made of here.
+// THE MOOR AT NIGHT, FROM THE CAUSEWAY. Overcast, so no stars or moon, and the mist is the sky.
 //
-// THE THREADS ARE THE AREA. Peer to peer means the traffic hangs between the houses
-// themselves, so the one figure worth authoring is the run of threads strung from a
-// pole beside the causeway out to the farms and on from farm to farm, and the one
-// motion is a worm going down it: a copy crosses each thread in turn, and every window
-// it reaches lights and stays lit until the whole moor has it. Then the moor goes dark
-// and it starts again, which is the headcount Morris never stopped taking.
+// THE THREADS ARE THE AREA. Peer to peer means the traffic hangs between the houses, so the one
+// figure is the run of threads from farm to farm, and the one motion a worm going down it: each
+// window it reaches lights and stays lit until the whole moor has it, and then it starts again.
 //
-// WHERE THINGS STAND IS DECIDED BY WHO COVERS THEM. A fighter stands on each side of
-// the middle and a resting pet in the middle itself, so the only columns no sprite ever
-// covers are the two margins, and the only rows are the sky above their heads. The
-// scene's two landmarks go there: the near pole on the left, tall enough that its
-// thread crosses open sky, and the keep on the right at the edge of the canvas.
+// WHERE THINGS STAND IS DECIDED BY WHO COVERS THEM. Two fighters and a resting pet leave only the
+// margins and the sky, so the near pole is on the left and the keep on the right.
 constexpr uint8_t kToneGlow = 14;
 constexpr uint8_t kToneMoor = 36;
 constexpr uint8_t kToneHouse = 44;

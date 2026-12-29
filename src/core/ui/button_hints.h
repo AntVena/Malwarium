@@ -12,19 +12,11 @@ class Framebuffer;
 // Whether a verb the screen names can fire right now.
 enum class VerbState : uint8_t { Ready, Unavailable };
 
-// UI_HINT_BAND: the control hint, centred in a filled strip pinned to the foot of
-// the canvas. The fill sets the band apart from the list. Bare text a row-pitch
-// under a list reads as another entry even when dimmed, because readers scan shape
-// first.
+// UI_HINT_BAND: the control hint in a filled strip at the foot of the canvas. Filled, since bare
+// text under a list reads as another entry, and pinned, so it lands in one place however full the
+// list is.
 //
-// Pinned to the bottom rather than following the content, so it lands in the same
-// place whether the list above it is full or half empty. Consumers: the list and
-// picker screens that end in one (EXPL, SHOP, TITLE).
-//
-// The height is named because a screen that FLOWS its content (STAT's prose pages
-// size each row to the text it holds) must subtract the band's height before
-// laying anything out. The band is drawn last, so a page that ignores it
-// overprints its strip.
+// A screen that FLOWS its content must subtract this height first: the band is drawn last, over it.
 constexpr int kHintBandH = 16;
 
 // One line of button hints from `x`: the buttons (A, A+C, HOLD) in the accent and what they do

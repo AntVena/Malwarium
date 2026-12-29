@@ -7,19 +7,12 @@ namespace mal {
 
 namespace {
 
-// GROUND STATION: a ridge of dishes under a night sky, and the prize the radio's
-// wardriving ladder pays out. The one place in the set that is genuinely OUTDOORS and
-// genuinely EMPTY: no skyline, no corridor, no room. A mast, three dishes, a fence of
-// guy wires, and a lot of sky.
+// GROUND STATION, the prize of the wardriving ladder: a ridge of dishes under a night sky.
 //
-// That emptiness is the point rather than a shortfall. Every other prize backdrop is
-// somewhere crowded, and a screen that has a long caption band or a full unlock banner
-// on it needs one place in the roster whose upper two-thirds is nearly nothing. So the
-// silhouette is a PART-WIDTH one (SceneSpan) sitting to the right, the specks are
-// sparse, and the middle of the panel is left as sky.
-//
-// It reads in pure value, like the yard: a station at night is lit by its own beacon
-// and by nothing else.
+// EMPTY on purpose. Every other prize backdrop is crowded, and a screen with a long caption or a
+// full banner needs one whose upper two-thirds is nearly nothing. So the silhouette is PART-WIDTH
+// (SceneSpan), to the right, and the specks are sparse. Pure value: a station at night is lit by
+// its own beacon.
 constexpr uint8_t kToneSky = 16;         // the lift toward the horizon
 constexpr uint8_t kToneStar = 92;
 constexpr uint8_t kToneRidge = 34;       // the far ground behind the station

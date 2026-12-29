@@ -1,20 +1,8 @@
-// main_web.cpp: the browser target (the firmware engine, a 2D canvas and the
-// three buttons).
+// main_web.cpp: the browser target: the firmware engine, a 2D canvas and three buttons. One
+// putImageData a repaint, so it needs no graphics library.
 //
-// The engine renders in software into an RGB565 Framebuffer and hands it over the
-// IDisplay boundary (platform/platform.h), so a target only has to get those bytes
-// onto a screen. Here that is one putImageData per repaint, which is why this build
-// pulls in NO graphics library at all: the desktop preview's SDL2 (platform/host)
-// buys a window, a texture and a key handler, and a browser already has all three.
-// The wasm is the engine and nothing else.
-//
-// Input is the page's job for the same reason: a touchscreen has no keys, so the
-// shell drives presses through the mal_button entry point below and binds the
-// keyboard itself. One input path, not two that can disagree.
-//
-// The panel is composed exactly as the device composes it: the 224 active canvas
-// centred in the 240 panel with the 8px bezel, so a visitor sees the screen the
-// hardware would show.
+// The page sends presses through mal_button and binds the keyboard itself: one input path. The
+// panel is composed as the device's is, the 224 canvas centred in 240 with the 8px bezel.
 #include <emscripten.h>
 
 #include <cstdint>

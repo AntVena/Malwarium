@@ -1,16 +1,9 @@
-// pcap.h: classic libpcap (pcap) file writer for the Audit capture slice.
+// pcap.h: the classic libpcap byte stream: a 24-byte global header, then a 16-byte record header
+// and the frame per packet, little-endian. Pure: the sink is a file on the card, or memory in a
+// gate.
 //
-// PURE + HOST-TESTABLE. This knows nothing about the radio or SD: it turns
-// captured 802.11 frames into the on-disk libpcap byte stream (a 24-byte global
-// header once, then a 16-byte record header + the frame bytes per packet). The
-// device tier drives it with real EAPOL frames from promiscuous mode and points
-// its sink at a file on SD; the native gates drive it with a memory sink and
-// assert the exact bytes. Byte order is little-endian (the classic "a1b2c3d4"
-// magic: a reader auto-detects endianness from it).
-//
-// AUTHORIZED USE / PASSIVE ONLY: the writer is a sink for frames the device
-// already heard; it neither transmits nor injects. The capture policy (when it is
-// allowed to run) lives in audit_capture.h.
+// AUTHORIZED USE, PASSIVE ONLY: it writes frames the device already heard. When capture may run is
+// audit_capture.h's.
 #pragma once
 
 #include <cstddef>

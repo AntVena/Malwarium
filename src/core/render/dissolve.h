@@ -1,15 +1,9 @@
-// dissolve.h: the scatter every "a sprite comes apart" effect is derived from.
+// dissolve.h: the scatter every "a sprite comes apart" effect uses (absorb.h, shred.h): a stable
+// pseudo-random value per pixel or row.
 //
-// FX_ABSORB (absorb.h) and FX_SHRED (shred.h) both need a stable pseudo-random value
-// per source pixel or per source row: it is what makes a departure order, a slide
-// direction or a flight arc a fixed property of the thing coming apart rather than
-// state someone has to store. Sharing it also means the two effects scatter the same
-// way, so a screen that can play either does not look like it swapped renderers.
-//
-// The property to protect: an effect built on this is a pure function of the source
-// pixel and the sweep position. It allocates nothing, stores nothing, and draws the
-// same frame twice for the same progress, which is what lets a ~4fps event-driven
-// repaint run it and lets the frame gates dump it.
+// THE PROPERTY TO PROTECT: such an effect is a pure function of the pixel and the sweep position.
+// It stores nothing and draws the same frame twice for the same progress, which is what lets a
+// ~4fps repaint run it and the frame gates dump it.
 #pragma once
 
 #include <cstdint>

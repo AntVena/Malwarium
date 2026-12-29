@@ -1,15 +1,7 @@
-// ssid_cache.h: device-tier BSSID→SSID map for naming audit .pcap files.
+// ssid_cache.h: the network names the passive scan has seen (net_sniff.h), by BSSID, for naming a
+// capture: the capture path (net_capture.h) only hears frames that carry none.
 //
-// The audit capture path (net_capture.h) hears only DATA/EAPOL frames, which
-// carry a BSSID but never the human-readable SSID, so on its own it can only
-// name a capture after the raw BSSID hex. The passive scan (net_sniff.h) DOES
-// see SSIDs (WiFi.scanNetworks reports both), and the two owners are radio-
-// arbitrated (never live at once), so the scan populates this small RAM cache
-// and the capture reads it when opening a session file.
-//
-// Pure C++ (no Arduino) so it compiles on host + both boards. RAM-only: the
-// mapping is a naming convenience, not persisted state. Fixed capacity with a
-// round-robin victim; a full table just recycles the oldest slot.
+// RAM only and a fixed size, recycling the oldest slot. No Arduino, so a host compiles it.
 #pragma once
 
 #include <cstdint>

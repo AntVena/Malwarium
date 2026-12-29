@@ -1,16 +1,9 @@
-// save_store_web.h: browser ISaveStore. The save blob lives in localStorage, and
-// one that is missing or unreadable falls back to the baked demo seed.
+// save_store_web.h: the browser's ISaveStore. The same blob the device writes, in localStorage; one
+// that is missing or unreadable falls back to the baked demo seed (generated/demo_save.h, built by
+// tools/gen_demo_save.cpp).
 //
-// The storage boundary is the only thing the web target changes about persistence:
-// the engine serializes the same versioned blob it writes to NVS on the device
-// (core/model/save.h), and this puts the bytes somewhere a browser keeps them. A
-// returning visitor resumes their own pet; a first-time one gets the seeded start
-// state from generated/demo_save.h (built by tools/gen_demo_save.cpp).
-//
-// Bytes are held as hex rather than raw: localStorage stores DOMStrings, so a blob
-// with embedded NULs and non-UTF-8 bytes cannot go in verbatim. Hex doubles the
-// length: a ~1.5KB save becomes ~3KB of string, against a multi-megabyte quota,
-// and costs nothing to get right, which base64 does not.
+// Held as hex, since localStorage stores strings and the blob has NULs. Twice the length, against a
+// multi-megabyte quota.
 #pragma once
 
 #include <emscripten.h>

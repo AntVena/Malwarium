@@ -1,23 +1,11 @@
 #pragma once
 
-// achievement_goals.h: how big is the set an achievement counts over?
+// achievement_goals.h: how big is the set an achievement counts over? Progress is player state
+// (achievement_progress.h), but the TOTAL is a fact about the build: how many areas ship, how many
+// rig levels exist. One definition for the unlock check, `kGoalAll` and the 'Pedia's prose, and
+// Game-free so tools/dump_content.cpp can print it.
 //
-// The split this file exists for: an achievement row's PROGRESS is player state and lives
-// elsewhere (achievement_progress.h), but the TOTAL it is measured against is a
-// static property of the build. How many areas ship, how many creatures a line has, how
-// many rig levels exist. That total is what `kGoalAll` compares to, and keeping it here,
-// pure and Game-free, means:
-//
-//   * one definition of "all of them", shared by the unlock check and the 'Pedia's prose,
-//     so a row that says "all {n} sub-areas" can never disagree with the row that unlocks
-//     when you have cleared them;
-//   * tools/dump_content.cpp can publish the expanded trigger text without an engine.
-//
-// Adding a countable series: add its case to achievementSeriesTotal below (0 if the series
-// is unbounded, e.g. a Bits or depth ladder: kGoalAll is meaningless for those, and the
-// native gate fails a row that tries).
-//
-// Header-only and inline, sibling to game_internal.h / game_rig_shop.h.
+// A new countable series adds its case to achievementSeriesTotal, 0 if it is unbounded.
 
 #include "core/app/game_rig_shop.h"            // kRigUpgrades: the rig row/level totals
 #include "core/content/areas/area_defs.h"      // kAreaCount / kSubAreasPerArea

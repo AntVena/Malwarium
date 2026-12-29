@@ -1,27 +1,12 @@
-// peer_ledger.h: persistent roster of the operators this device has met.
+// peer_ledger.h: the operators this device has met, keyed by radio MAC (packPeerKey). File-backed
+// as NetworkLedger is, and RAM-only with no card.
 //
-// PURE + HOST-TESTABLE, and file-backed the same way NetworkLedger is: plain POSIX
-// stdio, which is the real filesystem on host and the mounted /sdcard VFS on-device.
-// A missing file is not an error: the index starts empty and every mutator still
-// works, so a device with no SD card degrades to a session-only roster instead of
-// failing. Fed by decoded HELLO beacons (peer_link.h) via Game::registerPeer; read
-// by the Hacker-face PEERS screen (game_link.cpp).
+// The DEVICE's and not a pet's, so no hatch, death or rack swap clears it. record() refreshes the
+// pet, crew and rank to the latest broadcast, while the key, the first-met marker and the tally
+// accumulate.
 //
-// DEVICE-level, not pet-level: a met operator outlives any one pet, like the
-// HackerTag and the earned Titles, so this file is never cleared by a hatch, a
-// death, or a rack swap. The key is the peer's radio MAC (packPeerKey), which is
-// what makes "the same person again" recognisable across all of that.
-//
-// The mutable/immutable split is the interesting part, and it is the opposite of
-// NetworkLedger's. A network's name is essentially fixed, so that ledger only ever
-// upgrades an empty one. An operator's PET, CREW and RANK all change between
-// meetings (that churn IS the content of the roster), so record() refreshes them
-// to the latest broadcast every time, while the key, the first-met marker, and the
-// meeting tally accumulate.
-//
-// Entries are UNAUTHENTICATED: everything but `key` and `timesMet` is whatever a
-// device in range claimed about itself (see peer_link.h). Sanitized to printable
-// ASCII at decode, but never verified.
+// UNAUTHENTICATED: everything but `key` and `timesMet` is what a device in range claimed about
+// itself (peer_link.h), printable but never verified.
 #pragma once
 
 #include <cstdint>

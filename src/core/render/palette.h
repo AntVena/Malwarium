@@ -9,20 +9,12 @@
 
 namespace mal {
 
-// The active theme: one index into the generated [theme][token] tables.
+// The active theme: one index into the generated [theme][token] tables. Every colour is fetched
+// through palColor(), so this int is the whole switch. A new theme is a block in
+// assets/PAL_CORE.json, never a sweep through the screens.
 //
-// Every colour on the device is fetched through palColor() below, so this single
-// int is the whole theme switch: point it at another row and the entire interface
-// restyles on the next repaint, with no drawing call anywhere aware it happened.
-// That is the property to protect. A new theme (a colourblind-friendly set, a
-// high-contrast set) is a block in assets/PAL_CORE.json naming only the tokens it
-// changes, plus whatever chooses this index, never a sweep through the screens.
-//
-// What chooses it is CFG · DEVICE · THEME, which stores the pick by NAME (save
-// v64) rather than by this index: the index is the JSON's row order, so a theme
-// inserted above another would silently restyle every device that had chosen the
-// one below it. Game::setThemePick is the only caller: nothing else moves the
-// index, so the applied theme and the saved one cannot drift apart.
+// Game::setThemePick is the only caller, and saves the pick by NAME: the index is the JSON's row
+// order, so a theme inserted above another would restyle every device that chose the one below.
 inline int& palThemeIndex() {
     static int idx = 0;
     return idx;

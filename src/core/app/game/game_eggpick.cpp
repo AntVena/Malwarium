@@ -4,21 +4,14 @@
 
 #include "core/model/lcg.h"
 
-// game_eggpick.cpp: the Clutch Pick, the Phishing line's hatch minigame.
+// game_eggpick.cpp: the Clutch Pick, the Phishing line's hatch minigame, and the HATCH REVEAL.
 //
-// A Phishing or Metamorphic egg is laid into a raft of identical decoys, one of which is
-// the live egg; the raft and its draw are EggPickScreen (game/egg_pick_screen.h).
+// The egg is laid in a raft of decoys, and the player halves it kEggPickRounds times, on alternate
+// axes. Finish with the live egg still inside and the incubation clock halves; a miss costs only
+// that. The raft is EggPickScreen (game/egg_pick_screen.h).
 //
-// The player then halves the clutch kEggPickRounds times: A aims at the first half
-// (left / top), C at the second (right / bottom), B commits. The split alternates axis
-// each round, so 8x4 slots narrow 8x4 -> 4x4 -> 4x2 -> 2x2. Finish with the live egg
-// still inside and the incubation clock halves (Game::startEggPick's caller keeps the
-// full clock otherwise): a miss costs only the bonus, never the pet.
-//
-// Entered from Game::startHatchGame the instant the egg is laid; leaves to idle.
-//
-// The unit also opens the HATCH REVEAL (game/hatch_reveal_screen.h): the on-demand
-// crack that lets a line without a decrypt show its shell opening.
+// The reveal (game/hatch_reveal_screen.h) is the on-demand crack, for a line whose own game does
+// not end in a hatch.
 
 namespace mal {
 

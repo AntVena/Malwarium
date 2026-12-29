@@ -1,16 +1,9 @@
-// net_status.h: portable home-network association state the platform tier feeds in.
+// net_status.h: how a join of the home network is going, pushed by the platform tier
+// (platform/esp32/net_sta.h) to Game::setNetStatus. A host build never pushes one, so it stays
+// Idle.
 //
-// Joining a network is device-tier work (platform/esp32/net_sta.h drives
-// WiFi.begin), but the *shape* of the reading lives here so the UPDATES screen and
-// the native tests can read it without a radio. The device layer fills a NetStatus
-// as the attempt progresses and hands it to Game::setNetStatus(). It is the first
-// step a job reports (CONNECTING → CHECKING → the verdict), because the job is the
-// only thing that ever asks for an association. Host builds never push one, so it
-// stays Idle.
-//
-// The stored credentials are NEVER represented here: this carries the association
-// OUTCOME only (state + the address we were given), so nothing that renders it or
-// serialises it can leak a passphrase.
+// The OUTCOME only, and never the credentials, so nothing that draws or stores it can leak a
+// passphrase.
 #pragma once
 
 namespace mal {

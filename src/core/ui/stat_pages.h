@@ -1,13 +1,7 @@
-// stat_pages.h (STAT): the reader's pages, each an object that draws itself, steps its
-// own scroll window and lists its own INDEX rows.
+// stat_pages.h (STAT): the reader's pages, each an object that draws itself, steps its own scroll
+// window and lists its own INDEX rows. A page never knows its position: StatReader
+// (core/app/game/stat_reader.h) owns the order. What is not the pet's own comes in StatSources.
 //
-// The pages read the pet through `const Pet&` and the registry for names. What is not the
-// pet's (the audit log, the level curve, the evolution and Backup Drive clocks) arrives in
-// StatSources from the game. The reader that pages through them (StatReader,
-// core/app/game/stat_reader.h) holds the one ordered table of them, so a page never knows
-// its own position: the reader hands it a StatPager to draw the header's dots from.
-//
-// In the order StatReader pages through them, each defined beside its draw:
 //   VITALS     the pet: gauges, care, level and XP, time to evolve     stat_vitals.cpp
 //   BOND       its XP bonus and a bar per source                       stat_bond.cpp
 //   TIERS      each combat stat's points and the rungs they reach      stat_flowed.cpp
@@ -17,7 +11,6 @@
 //   BUFFS      what is armed, and what an Epic dish left for good      stat_flowed.cpp
 //   SPECIES    the creature's lore                                     stat_species.cpp
 //   AUDIT LOG  the last events                                         stat_log.cpp
-// STAT is the pet's alone: the device's own tallies live on the Hacker PROFILE slot.
 #pragma once
 
 #include <cstdint>

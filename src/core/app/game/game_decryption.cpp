@@ -1,20 +1,12 @@
 #include "core/app/game.h"
 #include "core/model/lcg.h"
 
-// game_decryption.cpp: DISK DECRYPTION, the Ransomware line's hatch minigame.
+// game_decryption.cpp: DISK DECRYPTION, the Ransomware line's hatch minigame, and an arcade
+// cabinet. Five colours, three slots, five attempts, and two anonymous counts a row to deduce from.
+// Crack the key and the incubation clock halves; run out and only that bonus is lost.
 //
-// A Cryptoshell egg is laid and the payload that came with it is already holding the
-// disk: five colours, three slots, five attempts, and two anonymous counts per row to
-// deduce from. Crack the key and the incubation clock halves; run out of attempts and
-// you lose only that bonus. The Clutch Pick and the Isolation Protocol work the same
-// way, so none of the three can lose a pet.
-//
-// The rules are core/model/disk_decryption.h, with no framebuffer and no Game in them.
-// This file is the lifecycle and the payout; the board's input is DecryptionScreen
-// (game/decryption_screen.h) and its draw is core/ui/decryption_screen.cpp.
-//
-// Entered from Game::startHatchGame the instant the egg is laid, and from the GAMES
-// arcade's own cabinet. Leaves to idle, or to the arcade's till.
+// Rules in core/model/disk_decryption.h, board in game/decryption_screen.h. Here: the lifecycle and
+// the payout.
 
 namespace mal {
 

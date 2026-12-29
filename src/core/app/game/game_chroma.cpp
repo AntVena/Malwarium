@@ -6,38 +6,17 @@
 #include "core/content/creatures/creature_lines.h"
 #include "core/model/lcg.h"
 
-// game_chroma.cpp: the CHROMATOPHORE, the Metamorphic line's hatch minigame.
+// game_chroma.cpp: the CHROMATOPHORE, the Metamorphic line's hatch minigame. The water takes one of
+// three colours, each button wears one, and a sweep crosses on a shrinking clock: be wearing the
+// water when it arrives. Every other hatch game is about finding something, and this one about
+// BECOMING it.
 //
-// A Polystaria egg is a translucent bell with nothing of its own to hide behind, so the
-// moment it is laid it rehearses the only defence its line has. The water under it takes
-// one of three colours, A/B/C wear one skin each, and a sweep crosses the panel on a
-// shrinking clock: be wearing the water when it arrives and the pass is HIDDEN, be
-// caught in the wrong skin (or halfway through the change), and the run is over with
-// whatever it already earned.
+// One PAL_CORE token drives both halves of the match, the water's tones and the ramp FX_CAMO paints
+// the pet in, so a retuned hue cannot part them. The water is also TEXTURED per skin, and the chips
+// name all three, so colour is never the only channel.
 //
-// It is the line's own argument played as a game. Every other hatch minigame is about
-// finding something (the live egg, the key, the byte); this one is about BECOMING
-// something, in time, which is the only thing this family does that the others don't.
-//
-// THE SAME COLOUR TWICE. A skin is one PAL_CORE token used for both halves of the
-// match: camoRampFromTone builds the water's tones AND the palette FX_CAMO repaints the
-// creature in, so "wearing it" is literally the same ramp on both, and a retune of the
-// hue can never desynchronise the two. It costs one call: the pet is drawn with
-// drawSpriteCamo instead of drawSpriteUpscaled, and the level it is drawn at is the
-// model's own settle (Chromatophore::wearPct) rather than a second animation clock, so
-// the scatter crawling across the creature IS the thing the sweep is about to score.
-//
-// GRAYSCALE. The three skins are a luminance ladder (assets/PAL_CORE.json's camo block)
-// and the water is TEXTURED per skin besides (streaks, stipple, bands), so which skin
-// is down there survives the colour being taken away, and the chips below name all
-// three in words. Colour is the fast channel here, never the only one.
-//
-// The rules are core/model/chromatophore.h, with no framebuffer and no Game in them,
-// and the board's input and draw are ChromaScreen (game/chroma_screen.h). This file is
-// who stands on the board, the start and the payout.
-//
-// Entered from Game::startHatchGame the instant the egg is laid; leaves to idle, or
-// straight into the hatch when the passes finish the clock.
+// Rules in core/model/chromatophore.h, board in game/chroma_screen.h. Here: who stands on it, the
+// start and the payout.
 
 namespace mal {
 

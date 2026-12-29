@@ -1,15 +1,10 @@
-// network_sightings.h: the networks the passive scan has heard this boot, held two ways
-// for two questions, plus the streak of EXPL Wi-Fi events that found nothing to resolve.
+// network_sightings.h: the networks the passive scan has heard this boot, held two ways.
 //
-//   In range. What the radio can hear right now: a snapshot of kNetVisibleCap aged out
-//     by kNetVisibleFreshMs. Feeds the CREW picker and nothing else, so no reward
-//     bookkeeping can shape what the picker offers.
-//   Pending. What still owes the player a reward: a FIFO of kPendingNetworkQueueCap
-//     drained one entry per EXPL Wi-Fi event (Game::resolveNetworkDiscovery). Evicts
-//     oldest-first when full, so an unwalked backlog goes stale rather than deaf.
+//   In range: a snapshot aged out by kNetVisibleFreshMs, for the CREW picker.
+//   Pending: what still owes a reward, one paid per EXPL Wi-Fi event
+//     (Game::resolveNetworkDiscovery). Full, it drops its oldest.
 //
-// RAM only: the SD-backed history of what a pet has actually walked past is NetworkLedger.
-// Game::registerNetwork feeds it; nothing here grants a reward.
+// RAM only: the history is NetworkLedger's. Nothing here grants a reward.
 #pragma once
 
 #include <cstdint>

@@ -1,19 +1,10 @@
-// arch_screen.h (ARCH submenu): the server rack. Cold storage for the device's pets, the
-// per-pet actions (Deploy / Store / Release), the NEW EGG row that lays one, and the SELL
-// counter that trades a finished Daemon in.
+// arch_screen.h (ARCH submenu): the server rack. Cold storage for the device's pets, what can be
+// done with one, the NEW EGG row, and the SELL counter.
 //
-// THREE SCREENS, not one list. The shelf reaches 64 slots (game_rig_shop.h's
-// kRackSlotUpgradeMax) (one of every species on the roster with room over), and the
-// RETIRED/CORRUPTED record tail only ever grows, so a single flat list is a walk rather
-// than a menu. So: an L2 GROUP PICKER (NEW EGG · ACTIVE · one row per creature family ·
-// SELL · RECORDS), the rows behind whichever group it opened, and the L3 that acts on one
-// of them. Grouping by FAMILY is the axis because it is the one a player keeping a set
-// thinks in, and because it is the only grouping the content already declares
-// (CreatureDef::line).
-//
-// SELL is a group rather than a pet action because its L3 is a different screen: what a
-// sale can pay depends on the ACTIVE pet (the two patches spend the Daemon on it), so the
-// sheet is read across two pets where a record only ever describes one.
+// THREE SCREENS, since the shelf reaches 64 slots and the records only grow: a GROUP PICKER (NEW
+// EGG, ACTIVE, a row per family, SELL, RECORDS), the rows behind the group it opened, and the L3
+// that acts on one. SELL is its own group because what it can pay depends on the ACTIVE pet, so its
+// sheet is read across two pets.
 #pragma once
 
 #include <vector>

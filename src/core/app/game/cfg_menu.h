@@ -1,14 +1,8 @@
-// cfg_menu.h: the CFG slot's menu: the CFG list (L2), its two group pages (DEVICE,
-// RADIO), and which page behind them is up.
+// cfg_menu.h: the CFG slot's menu: the list (L2), its two group pages (DEVICE, RADIO), and which
+// page behind them is up. Each of those is a type of its own with its own host; the menu dispatches
+// to the one that is up and makes the move it asks for (CfgMove).
 //
-// Each page behind the list is a type of its own, holding its focus and owning its input
-// and draw (UpdatesPage, RadioPages, HardwarePages, LooksPages, SettingsPages, TipsPage,
-// FactoryResetPage), handed only its own host. The menu holds the list and group
-// cursors and which page is open, dispatches to the page that is up, and makes the move
-// a page asks of it (CfgMove). The settings, the radios and the jobs are the game's.
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold a CfgMenu by
-// value.
+// Names no core/ui type beyond ui_state.h, so game.h can hold a CfgMenu by value.
 #pragma once
 
 #include <cstdint>

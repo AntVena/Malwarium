@@ -9,20 +9,12 @@ namespace mal {
 
 const char* const kTourneyName = "ROCK THE DOCK";
 
-// The briefing, in the order it is read. It answers the four questions the arena's own
-// row cannot: where am I, who are these people, what is different about fighting them,
-// and what am I risking. Written to be read once and then skipped forever, so it leads
-// with the thing that is actually novel (the opponents are real pets), rather than
-// with the rules.
+// The briefing, read once and then skipped, so it leads with what is novel: the opponents are real
+// pets. Second person, present tense.
 //
-// Second person and present tense, like every other authored string on the device.
-// Sections are kept SHORT on purpose: the page flows whole rows only (prose_page.h),
-// so a section that runs past half the panel leaves the rest of the screen empty
-// rather than seating a second one. Four short sections read as a briefing; two long
-// ones read as a wall with a scrollbar.
-// Two of these sections quote the bracket's own numbers in words. Prose can't take a
-// {token} the way a content row's effect text does, so the asserts are what make a
-// retune of either one stop the build here instead of shipping a briefing that lies.
+// Four SHORT sections: the page flows whole rows (prose_page.h), so one past half the panel leaves
+// the rest of the screen empty. Two quote the bracket's numbers in words, which can't be a {token},
+// so the asserts stop a retune from shipping a briefing that lies.
 static_assert(kTourneySlots == 8, "THE DOCK says \"Eight operators\"; reword it to match");
 static_assert(kTourneyMaxLevel == 60, "THE FIELD says \"any level up to 60\"; reword it to match");
 

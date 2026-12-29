@@ -1,21 +1,11 @@
-// net_credentials.h: device-tier home-network credentials, backed by NVS.
+// net_credentials.h: the home network's SSID and passphrase, in NVS. Written by the setup page the
+// SoftAP serves (ap_server.h) and read on each connect attempt (net_sta.h).
 //
-// The SSID + passphrase the device associates with (platform/esp32/net_sta.h),
-// written by the phone-driven setup page the SoftAP serves (ap_server.h) and read
-// back on every connect attempt. Opens NVS_WIFI_NAMESPACE in NVS_SAVE_PARTITION
-// per call, exactly like NvsSaveStore (save_store_esp32.h): cheap, and no handle
-// is left dangling across the long idle stretches between attempts.
+// NOT IN THE SAVE, which goes through the rack and is described to the web 'Pedia. Its own
+// namespace also means a Factory Reset leaves the network standing.
 //
-// DELIBERATELY NOT IN THE SAVE BLOB. The save round-trips through the ARCH rack
-// and is described to the web 'Pedia, and src/core is platform-agnostic: a
-// passphrase belongs in neither. Its own namespace also means a Factory Reset of
-// the save leaves the network provisioning intact.
-//
-// The passphrase is stored in PLAINTEXT: stock ESP32 NVS is not encrypted, so
-// anyone who can read the flash can read it back. NVS encryption is a separate
-// feature and is not enabled here. Nothing in this codebase prints a stored
-// passphrase to serial or serialises it into pedia_state.json: keep it that way:
-// provisioned() is the only thing the UI ever needs to know.
+// PLAINTEXT: stock ESP32 NVS is not encrypted, so whoever can read the flash can read it. Never
+// print a passphrase or put one in pedia_state.json: provisioned() is all the UI needs.
 #pragma once
 
 #include <cstddef>

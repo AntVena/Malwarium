@@ -1,21 +1,16 @@
-// link_play.h: what two operators in range do with each other, which is duels and the
-// handshake flag they are fought over.
+// link_play.h: what two operators in range do with each other: duels, and the handshake flag they
+// are fought over.
 //
-// A DUEL is a four-frame handshake and then silence. The challenger sends its fighter and a
-// commitment to its coin; the target accepts with its own; the challenger, holding both
-// coins, sends START; the target answers STARTED. Both devices then step the same seeded
-// fight locally (core/model/pvp_battle.h), so it plays out on both screens with one result
-// and no turn crosses the air. Whichever has the lower radio MAC is the HOST and sits in
-// Combat's player_ seat on BOTH, so a guest's own pet is the enemy_ row.
+// A DUEL is a handshake (core/net/pvp_link.h) and then silence: both devices step the same seeded
+// fight (core/model/pvp_battle.h). The lower radio MAC is the HOST and sits in Combat's player_
+// seat on BOTH, so a guest's own pet is the enemy_ row.
 //
 // A FLAG opens on a newly captured handshake and rides the HELLO beacon as a digest
-// (core/net/flag_wire.h) while the capture is Hot. Anyone in capture mode whose own scan
-// matches it, or whose home network it is, can duel for it. The holder does not get to
-// refuse: it is CAUGHT on whatever screen it is on. The winner takes the flag; the loser is
-// locked out of that network for a while. A flag BANKS its SHAKE when the window runs out
-// (with a bonus) or is cut short (without one), and never while a duel is deciding it.
-//
-// The wire is unsigned; pvp_link.h says what that does and does not protect.
+// (core/net/flag_wire.h) while the capture is Hot. Anyone in capture mode whose scan matches it, or
+// whose home network it is, can duel for it, and the holder does not get to refuse: it is CAUGHT on
+// whatever screen it is on. The winner takes the flag, and the loser is locked out of that network
+// for a while. A flag BANKS its SHAKE when its window runs out (with a bonus) or is cut short
+// (without), and never while a duel is deciding it.
 #pragma once
 
 #include <cstdint>

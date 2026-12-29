@@ -1,16 +1,10 @@
-// wire_field.h: the field encodings the radio wire formats share: fixed-width ASCII string
-// slots, and little-endian integers written byte by byte.
+// wire_field.h: the encodings the radio formats share (peer_link.h, pvp_link.h): fixed-width
+// NUL-padded ASCII slots, and little-endian integers. Byte by byte and never a memcpy, so two
+// compilers cannot disagree about padding.
 //
-// Both peer_link.h (the HELLO beacon) and pvp_link.h (the duel handshake) lay their
-// strings out the same way: a fixed-width slot, NUL-padded, written and read byte by
-// byte so host and device compilers can never disagree about struct padding. These
-// helpers are that shared convention; use them for any new frame rather than a
-// memcpy, so the trust boundary below stays in one place.
-//
-// UNTRUSTED INPUT. readWireField is where bytes off the radio become a C string
-// destined for the framebuffer and for SD files, so it keeps ONLY printable ASCII.
-// Dropping offending bytes (rather than rejecting the frame) means a mangled name
-// still yields a usable, if shorter, value instead of losing an otherwise-good frame.
+// UNTRUSTED INPUT. readWireField is where bytes off the radio become a string for the screen and
+// the card, so it keeps ONLY printable ASCII. A mangled name comes out shorter, and the frame still
+// counts.
 #pragma once
 
 #include <cstddef>

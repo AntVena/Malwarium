@@ -1,15 +1,8 @@
-// item_families.h: the item table, one entry per item FAMILY.
+// item_families.h: the item table, one entry per item FAMILY. The ONE place the families and their
+// order are declared: adding one is its header and a line here (ITEM_CONTENT_STANDARD.md).
 //
-// kItemFamilies is the ONE place the item families and their order are declared:
-// kItemCount is derived from it, so adding a family is "write its header, add one line
-// here". `embedded_content.cpp` hands this list to the registry, which reads items
-// family by family (ContentRegistry::item / allItems).
-//
-// Order is presentation only: the registry and the save address items by id. What a
-// reorder changes is the order allItems() returns, which is the order the COLLECT shelf
-// and the 'Pedia list items in.
-//
-// See ITEM_CONTENT_STANDARD.md for the folder shape and how to add a family.
+// Order is presentation only, the COLLECT shelf's and the 'Pedia's. The registry and the save
+// address items by id.
 #pragma once
 
 #include "core/content/defs.h"

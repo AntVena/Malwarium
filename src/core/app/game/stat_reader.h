@@ -1,19 +1,10 @@
-// stat_reader.h: the pet face's STAT slot, as a screen that owns its own state.
+// stat_reader.h: the pet face's STAT slot. READ-ONLY, so every key is for getting around: A cycles
+// the pages, B advances a flowed one, HOLD B opens the INDEX, and C leaves.
 //
-// STAT is READ-ONLY, which is what shapes its whole button contract. Nothing here is
-// selected or committed, so the three keys are spent entirely on getting to the part of
-// the pet you asked about: A cycles the pages, B advances the flowed ones a window at a
-// time, HOLD B opens the INDEX, and C leaves.
+// It opens on VITALS and never on the INDEX: that is what the slot is entered for, several times a
+// session, and a menu in front would charge each visit a press.
 //
-// STAT opens on its first page (VITALS) and never on the INDEX. Hunger, frag and the
-// evolve clock are what the slot is entered for, several times a session; a menu in front
-// of them would charge every one of those visits a press to pay for the occasional long
-// jump. The index replaces that walk: one hold, from any page, landing on any page or on
-// any SECTION of one (StatIndexRow::anchor, core/ui/stat_pages.h).
-//
-// The reader holds the one ordered table of pages (pages()): its order is the A order and
-// the INDEX order, and its length is the pager's dot count. The pages read the game
-// through StatSources; the reader reaches it through StatReaderHost.
+// pages() is the one ordered table, and so the A order, the INDEX order and the pager's dots.
 #pragma once
 
 #include <cstdint>

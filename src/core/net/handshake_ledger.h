@@ -1,16 +1,9 @@
-// handshake_ledger.h: bounded, FIFO-rotating set of captured-handshake BSSID keys.
+// handshake_ledger.h: the networks a handshake has been credited for, so a repeat capture pays
+// nothing (Game::registerHandshake). File-backed as network_ledger.h is, and RAM-only with no card.
 //
-// PURE + HOST-TESTABLE, file-backed the same way network_ledger.h is: plain POSIX
-// stdio, which resolves to the real filesystem on host and the mounted /sdcard VFS
-// on-device. A missing file (no card) leaves the set empty and RAM-only, so capture
-// still works for the session; it just does not persist through this file.
-//
-// Backs SHAKES dedup (Game::registerHandshake): credit is per distinct BSSID, so a
-// repeat capture of a known AP never re-credits. At the cap the OLDEST key is
-// evicted and the new one still credited, so a long-lived device keeps rewarding
-// fresh captures. The SD file holds the full rotating history (kHandshakeDedupCap);
-// the save blob carries only a smaller fallback mirror (kHandshakeDedupSaveCap, via
-// Game::captureRadio) so a card-less reboot still remembers recent captures.
+// At the cap the OLDEST key goes and the new one is still credited. The card holds
+// kHandshakeDedupCap of them, and the save a smaller mirror (kHandshakeDedupSaveCap) for a device
+// with no card.
 #pragma once
 
 #include <cstdint>

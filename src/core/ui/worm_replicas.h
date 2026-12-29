@@ -1,16 +1,9 @@
-// worm_replicas.h: the two glyphs the Worm line's copies are drawn with, and how
-// one of them is seated on a shelf.
+// worm_replicas.h: the two glyphs the Worm line's copies are drawn with, and how one is seated on a
+// shelf. One pair for every worm (assets/CREATURE_VISUAL_RULES.md): a 6-frame strip in idle, attack
+// and death pairs, `+ (beat & 1)` flipping within one.
 //
-// The line shares ONE pair of glyphs (SPR_WORM_REPLICA_ATTACK/_DEFEND) across every
-// worm, rather than every worm sprite carrying a shrunken self: see
-// assets/CREATURE_VISUAL_RULES.md for why. Each is a 6-frame strip in idle/attack/
-// death pairs; the base frame says which pair, and `+ (beat & 1)` flips within it.
-//
-// This sits in its own header because two screens draw copies now and they must
-// agree: combat_copies.cpp seats the fighting board between a worm and its enemy,
-// and the idle habitat (game_render.cpp) walks a few ambient ones beside their
-// parent. A copy that looked like one thing in a fight and another at home would
-// stop reading as the same creature.
+// Shared, since the fight (combat_copies.cpp) and the habitat (game_render.cpp) both draw copies,
+// and one must look the same in each.
 #pragma once
 
 #include "core/render/canvas.h"   // kScaleNum, kScaleDen: the habitat's sprite scale

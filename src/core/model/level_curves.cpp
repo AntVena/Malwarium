@@ -62,17 +62,11 @@ int levelSpeedAdrenalinePerStep(int points) {
     return points >= kStatTier3Points ? kLevelSpeedAdrenalinePerStep : 0;
 }
 
-// Speed T2, as the extra initiative it actually hands over. The rung is earned at
-// kStatTier2Points but only PAYS while this fighter's Speed points trail the opponent's:
-// strictly, so two pets with identical investment get no catch-up.
+// Speed T2, paid only while this fighter's Speed points trail the opponent's.
 //
-// CLAMPED AT PARITY, which is the whole difference between a catch-up rung and a broken
-// stat. At the raw doubled rate a pet with 16 points out-runs one with 20, and investing
-// more in Speed would make a pet slower against that rival. So the bonus stops the moment
-// the two are level: the rung is worth up to double, and never worth passing them.
-// Against an opponent far ahead it still falls short (16 points close to 32, not to 100),
-// so committing to Speed is not made pointless by the rung that exists to forgive not
-// committing to it.
+// CLAMPED AT PARITY. At the raw doubled rate a pet with 16 points out-runs one with 20, so
+// investing in Speed could make a pet slower against that rival. Far behind it still falls short
+// (16 points close to 32, and not to 100), so committing to Speed is still worth it.
 int levelSpeedUnderdogBonus(int points, int enemyPoints) {
     if (points < kStatTier2Points || points >= enemyPoints) return 0;
     const int doubled = points * (kLevelSpeedUnderdogPerPoint - kLevelSpeedPerPoint);

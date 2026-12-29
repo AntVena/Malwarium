@@ -8,18 +8,12 @@ namespace mal {
 
 namespace {
 
-// THE DEEP WEB, TAKEN AT ITS WORD. The dive goes down under the Net-Sea to where the
-// cable the walk has followed since the Bayou lies on the bottom, carrying everything
-// nobody indexed, so this is the seabed, with the cable across it and the data
-// running along it as light. The sea is inverted from every sky on the ladder: what
-// light there is comes from ABOVE and fades going down, so the top of the canvas is
-// the lightest water and the bottom is dark.
+// THE DEEP WEB, TAKEN AT ITS WORD: the seabed, where the cable the walk has followed since the
+// Bayou lies, with everything nobody indexed running along it as light. The light comes from ABOVE,
+// so the top is the lightest water.
 //
-// WHERE THINGS STAND IS DECIDED BY WHO COVERS THEM. A fighter stands on each side of
-// the middle and a resting pet in the middle itself, and the habitat's bottom bar hides
-// the floor; so the cable runs through the MIDDLE band, where it is seen either side
-// of any sprite, and the two landmarks are in the margins: a rock spire carrying a
-// repeater on the left, a vent breathing bubbles up the whole height on the right.
+// WHERE THINGS STAND IS DECIDED BY WHO COVERS THEM. Two fighters, a resting pet and the bottom bar
+// leave the MIDDLE band for the cable and the margins for a rock spire with a repeater and a vent.
 constexpr uint8_t kToneSurface = 40;   // the water just under the surface
 constexpr uint8_t kToneShaft = 10;     // how much a light shaft adds to the water
 constexpr uint8_t kToneSnow = 54;

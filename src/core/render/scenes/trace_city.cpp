@@ -8,18 +8,12 @@ namespace mal {
 
 namespace {
 
-// TRACE CITY: a board read as a skyline, and the prize a hundred thousand steps pays
-// out. Chip packages and capacitor towers standing on a horizon, their pin rows lit
-// like windows, and copper routed across the ground in front of them.
+// TRACE CITY, the prize for a hundred thousand steps: a circuit board read as a skyline, its pin
+// rows lit like windows.
 //
-// WHY IT IS NOT A GRID. The other place made of circuitry (grid_horizon.cpp) is a
-// receding grid under a sunset, and a second one of those would be the same picture
-// twice. What makes a BOARD look like a board is not perspective, it is the ROUTING:
-// right angles, chamfered corners, and a via wherever a run stops. So the ground here
-// is orthogonal rather than convergent, and the identity is in the silhouette above it.
-//
-// Pure value, and it has to be: a board's own copper is a colour the palette has no
-// token for, and faking one with `warn` is exactly what sceneTint refuses.
+// NOT A GRID, which grid_horizon.cpp already is. What makes a BOARD is its ROUTING: right angles,
+// chamfered corners, and a via wherever a run stops. Pure value, since the palette has no token for
+// copper and faking it with `warn` is what sceneTint refuses.
 constexpr uint8_t kToneHaze = 28;        // the lift off the city, such as it is
 constexpr uint8_t kToneDust = 74;        // specks: a board's flux haze, not stars
 constexpr uint8_t kToneFar = 42;         // the back rank of packages

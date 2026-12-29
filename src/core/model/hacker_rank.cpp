@@ -11,19 +11,11 @@ int hackerRankForNetworksSeen(int networksSeen) {
 }
 
 namespace {
-// The growable rank-title ladder. {unlockRank, title}, ordered by unlockRank
-// ASCENDING. APPEND freely at the end to add higher titles: the count is derived
-// (kRankTierCount) and hackerRankTitle() returns the highest tier at or beneath the
-// numeric rank, so a longer list just raises the ceiling. The unlock ranks ARE the
-// tunable spacing: sequential today (one new title per rank), but widen them (e.g.
-// {0,3,7,12,…}) to gate the higher titles behind more exploration without touching
-// any logic. Nothing outside this table assumes a fixed length.
+// The rank-title ladder, ascending. The highest title at or beneath the rank is the one shown, so
+// APPEND to raise the ceiling, and widen the ranks to space the titles out.
 //
-// The ladder is a skill progression. Grey/white/black hats describe a hacker's
-// stance, so they do not appear here as tiers. SCRIPT KIDDIE also left the ladder
-// (it becomes an achievement). PACKET RAT anchors rank 0; DEEPWEB DEITY caps the
-// climb (ties to the endless DeepWeb Dive endgame). Titles are ≤16 chars to
-// match the on-screen ceiling ("R{n} {title}").
+// A SKILL progression: grey, white and black hats are a stance, so they are not tiers. At most 16
+// characters ("R{n} {title}").
 struct RankTier { int unlockRank; const char* title; };
 constexpr RankTier kRankTiers[] = {
     {0,  "PACKET RAT"},

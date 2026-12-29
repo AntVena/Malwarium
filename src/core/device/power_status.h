@@ -1,17 +1,9 @@
-// power_status.h: portable power/battery status the platform tier feeds in.
+// power_status.h: the battery, pushed by the platform tier to Game::setPowerStatus. The ADC is the
+// device's; the maths is here, where a gate can reach it. With no battery `present` stays false.
 //
-// Reading the battery ADC and charge-status pin is device-tier work (only the
-// ESP32 layer can touch GPIO), but the *shape* of the reading and the SoC math
-// live here so they're shared and unit-testable on the native host. The device
-// layer fills a PowerStatus and hands it to Game::setPowerStatus(); the CFG
-// "BATT" line and the Hacker face's battery glyph render it. Host/no-battery
-// builds leave present=false → "-" (and no glyph).
-//
-// Two of the three helpers below exist because a raw ADC reading is noisier than
-// the thing it measures: the pack sags while the radio transmits, so consecutive
-// samples of an unchanged battery differ by several points. smoothBatteryPercent
-// settles that into one number, and batteryLevelStable keeps the glyph from
-// flickering between two fills when that number sits on a band edge.
+// The pack sags while the radio transmits, so readings of an unchanged battery differ by several
+// points. smoothBatteryPercent settles them into one number, and batteryLevelStable keeps the glyph
+// from flickering when that sits on a band edge.
 #pragma once
 
 #include <cstdint>

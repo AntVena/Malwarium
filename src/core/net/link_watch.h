@@ -1,14 +1,9 @@
-// link_watch.h: LINK's RESPONSIVE mode, which guards the home network without holding the
-// radio on for it.
+// link_watch.h: LINK's RESPONSIVE mode, which guards the home network without holding the radio on.
+// A flag holder beacons every second for its whole window, so a guard only listens for a little
+// over one beacon in each period, and sends nothing. Hearing one, it is AWAKE: it announces itself
+// as LINK ON does and listens more often, until nobody has played for kLinkWatchAwakeMs.
 //
-// It works because of who pays. A flag holder has the radio on for its whole window and
-// beacons every second (net_link.h), so a guard only has to listen for a little over one
-// beacon in every period to hear it. The guard sends nothing until it has heard one. Then it
-// is AWAKE: it announces itself as LINK ON does and listens more often, until nobody has
-// played for kLinkWatchAwakeMs.
-//
-// PURE: LinkPlay ticks it and reads it; the radio is the device
-// tier's.
+// Pure: LinkPlay ticks it, and the radio is the device tier's.
 #pragma once
 
 #include <cstdint>

@@ -1,16 +1,8 @@
-// shred.h (FX_SHRED): a sprite coming apart into sliding scanlines.
+// shred.h (FX_SHRED): a sprite coming apart into sliding scanlines (scatter: dissolve.h).
 //
-// The other half of the dissolve vocabulary. Where FX_ABSORB (absorb.h) carries a
-// glyph SOMEWHERE (into the pet) this one carries it nowhere: the subject shears
-// into horizontal slivers that slide apart, stretch into streaks and thin out where
-// they stood. Same scatter (dissolve.h), same stateless contract, opposite meaning.
-//
-// That opposition is the point, and it is the whole reason two effects exist rather
-// than one with a flag. A defeated malbeast that SHREDS is gone and gave nothing; one
-// that is ABSORBED had something the pet wanted. A player learns which is which once
-// and can then read a fight's worth from its last beat.
-//
-// Consumed by the combat screen's outro (core/ui/combat_fighters.cpp).
+// FX_ABSORB carries a glyph INTO the pet, and this one nowhere. A defeated malbeast that SHREDS
+// gave nothing, and one that is ABSORBED had something the pet wanted, so a player reads a fight's
+// worth from its last beat.
 #pragma once
 
 #include <cstdint>

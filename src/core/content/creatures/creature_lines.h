@@ -1,20 +1,9 @@
-// creature_lines.h: the roster, one entry per creature FAMILY.
+// creature_lines.h: the roster, one entry per creature FAMILY. The ONE place the families and their
+// order are declared: adding one is its line.h and a line here
+// (CREATURE_CONTENT_STANDARD.md).
 //
-// kCreatureLines is the ONE place the roster's families and their order are
-// declared: kCreatureLineCount and kCreatureCount are both derived from it, so
-// adding a family is "write its line.h, add one line here" and there is no second
-// count anywhere to fall out of sync with. `embedded_content.cpp` hands this list
-// to the registry, which reads creatures family-by-family
-// (ContentRegistry::creature / allCreatures).
-//
-// Order is presentation only. Unlike the EXPL ladder (areas/area_defs.h), nothing
-// is keyed by a creature's POSITION: the registry addresses creatures by id, and a
-// save records them by id too (save.h's `seenCreatures`). So a family may be
-// spliced in anywhere, or reordered, with no save-version concern: what a reorder
-// does change is the order the 'Pedia lists species in, since tools/dump_content.cpp
-// walks this list.
-//
-// See CREATURE_CONTENT_STANDARD.md for the folder shape and how to add a family.
+// Order is presentation only, the 'Pedia's list. The registry and the save address creatures by id,
+// so a family may go in anywhere.
 #pragma once
 
 #include "core/content/creatures/metamorphic/line.h"

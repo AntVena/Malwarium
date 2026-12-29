@@ -55,24 +55,10 @@ Rgb565 colourOf(int c) {
     }
 }
 
-// Corrupt a cell the way the STAT page corrupts the Fragmentation gauge. The same
-// dither, through the same call (gauges.h): the cell is a 3x3 sub-grid, and damage is
-// sub-blocks that AREN'T THERE, punched back to paper rather than tinted. Rolls are
-// allowed to collide, so the damage clumps instead of spreading evenly, and a colour
-// eaten down to two blocks reads as a colour under attack rather than as a different
-// colour.
-//
-// This is the board's one piece of ambient feedback: a row's answer is two numbers the
-// player has to hold in their head, and the holes turn the same fact into something the
-// eye reads without counting. It never says WHICH cell is wrong (that is the easy
-// setting's job, below): a whole row is eaten together.
-//
-// The roll is RE-DRAWN EVERY BEAT, which is what makes it honest. `rolls` collisions
-// mean one frame's holes are a sample of the damage rather than a measure of it: three
-// rolls can land as three holes or as one. Holding a single sample still would show the
-// player one draw and let them read it as the number. Re-rolling averages the samples
-// out over the frames they watch, so the hole count converges on the damage, and the
-// motion is the point besides, since fragmentation is something the disk is DOING.
+// Damage as sub-blocks that AREN'T THERE, through the Fragmentation gauge's own dither (gauges.h),
+// which also says why it is re-drawn every beat. A row's answer is two numbers to hold in the head,
+// and the holes say the same to the eye. A whole row is eaten together, so it never says WHICH cell
+// is wrong.
 void punchCorruption(Framebuffer& fb, int x, int y, int rolls, uint32_t seed) {
     if (rolls <= 0) return;
     bool holes[9];

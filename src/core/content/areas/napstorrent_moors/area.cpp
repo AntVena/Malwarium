@@ -35,18 +35,14 @@ const char* const kModPool[] = {"overclock_chip", "heat_sink", "honeytoken",
                                  "whale_hook", "logic_bomb", "reseed_loop",
                                  "signature_churn"};
 
-// MOOR-TO-MOOR. The item storefront: this area's own stock/price per item, same
-// pattern as the mod storefront below.
-// Both Browns are stocked here and nowhere else: meeting a dish is what a
-// Decryptogram asks for before its prize ladder will teach the recipe for it
-// (game_internal.h's MergeRecipe::requiresItems), so this counter is the front door to
-// cooking them.
+// MOOR-TO-MOOR, the item storefront.
 //
-// The Hypervisor-USB is the one device in its family anyone sells, and it is priced in
-// its own family rather than in Bits alone: four Sandbox-USBs, which drop nowhere but the
-// DeepWeb Dive. So the deep end of the soak ladder is reached by diving for the rare one
-// four times over: the counter is where the four are ASSEMBLED, not where the ladder is
-// skipped. Stocked one per visit for the same reason.
+// Both Browns are stocked nowhere else, and a dish has to be MET before a Decryptogram will teach
+// it (MergeRecipe::requiresItems), so this counter is the way to cooking them.
+//
+// The Hypervisor-USB is the one of its family anyone sells, priced in four Sandbox-USBs, which drop
+// only in the DeepWeb Dive. The counter is where the four are ASSEMBLED, and not where the ladder
+// is skipped, so it holds one a visit.
 const ShopListingDef kShopListings[] = {
     {"disk_scrubber", 8, 14},
     {"ambig_usb", 2, 1024},

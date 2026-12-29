@@ -1,15 +1,8 @@
-// loadout_screen.h: the LOADOUT slot (MODS on the carousel), as a feature that owns its
-// own state.
+// loadout_screen.h: the LOADOUT slot (MODS on the carousel): a hub over the mod slots, the move
+// slots, each with a picker and a detail, and PRACTISE's Sim-Battle tier. The two pickers share a
+// shape. The equip rules and the loadout are the pet's (LoadoutHost).
 //
-// A three-row hub over three pages: the mod slots with their picker and a mod's detail,
-// the move slots with their picker and a move's detail, and PRACTISE's Sim-Battle tier.
-// The two pickers share a shape (slot, pick, an overwrite confirm and the id it would
-// write), and live together because they sit behind the same hub. The screen holds the
-// cursors, the open slot, the confirms and what a detail page reads. The equip rules and
-// the loadout itself are the pet's, reached through LoadoutHost.
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold a
-// LoadoutScreen by value.
+// Names no core/ui type beyond ui_state.h, so game.h can hold a LoadoutScreen by value.
 #pragma once
 
 #include <cstdint>

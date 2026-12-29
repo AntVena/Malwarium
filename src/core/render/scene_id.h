@@ -1,21 +1,8 @@
-// scene_id.h: the name of a place, on its own, so a row can hold one without holding
-// the code that draws it.
+// scene_id.h: the name of a place, so a row can hold one without the code that draws it
+// (render/scenes.h). An enum, since a scene is CODE and a name that does not resolve should be a
+// compile error. An area or a prize can own one.
 //
-// A backdrop is NAMED the way an area's glyph is found (off AreaDef::id) and for the same
-// reasons: keyed off identity rather than off a ladder position, so splicing an area
-// into the middle of kAreaList cannot silently re-point a place at its neighbour's
-// picture. What it is not is an asset id, because a scene is CODE (a table and a
-// handful of primitive calls), and a name that does not resolve should therefore be a
-// compile error rather than a blank screen. Hence an enum, and one lookup
-// (render/scenes.h) rather than a function pointer sitting on a content row.
-//
-// It also cannot hang off AreaDef alone: a prize backdrop belongs to no area at all,
-// and half the roster below is exactly that. The id is the seam both kinds of owner
-// name, and the catalogue is where a name meets its drawing.
-//
-// `None` is a real answer: a place whose backdrop is not authored yet draws nothing
-// and the screen keeps its `paper` field, which is what every screen showed before any
-// of this existed.
+// `None` is a real answer: the screen keeps its `paper` field.
 #pragma once
 
 #include <cstdint>

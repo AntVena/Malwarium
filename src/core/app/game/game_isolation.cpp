@@ -3,22 +3,13 @@
 #include "tunables.h"
 #include "core/model/lcg.h"
 
-// game_isolation.cpp: the Isolation Protocol, the Worm line's hatch minigame.
+// game_isolation.cpp: the Isolation Protocol, the Worm line's hatch minigame. A worm that never
+// stops moving, steered by A and C, eats kIsolationDotMs off the clock a byte. A crash banks what
+// it earned and costs only the rest; swallowing the whole clock hatches the egg there and fires
+// WORM_WHISPERER.
 //
-// A Vermicell egg is laid and the worm inside it is turned straight loose in a
-// quarantine buffer: it never stops moving, A steers it left, C steers it right, and
-// every byte it swallows is kIsolationDotMs off the incubation clock. Crash into a wall
-// or into its own body and the run banks what it earned; swallow the whole clock and the
-// protocol finished CLEAN: the egg hatches out of the minigame and WORM_WHISPERER
-// fires. A bad run costs only the bonus, never the pet, which is the same deal the
-// Clutch Pick and the defrag Stacker both offer.
-//
-// The rules are core/model/isolation.h, with no framebuffer and no Game in them, and the
-// buffer's input and draw are IsolationScreen (game/isolation_screen.h). This file is
-// the start and the payout.
-//
-// Entered from Game::startHatchGame the instant the egg is laid; leaves to idle, or
-// straight into the hatch when the clock is gone.
+// Rules in core/model/isolation.h, board in game/isolation_screen.h. Here: the start and the
+// payout.
 
 namespace mal {
 

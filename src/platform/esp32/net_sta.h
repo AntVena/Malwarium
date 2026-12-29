@@ -1,30 +1,13 @@
-// net_sta.h: device-tier association with the operator's own home network.
+// net_sta.h: joining the operator's own home network. The only WiFi.begin(ssid, pass) in the
+// firmware.
 //
-// The only place in the firmware that calls WiFi.begin(ssid, pass): everything
-// else that touches the radio either listens (net_sniff.h / net_capture.h),
-// broadcasts to whoever is in range (net_link.h), or is its own access point
-// (ap_server.h). This one JOINS someone else's network, which is what an update
-// check needs and the one thing that leaves the room.
+// The radio's TOP owner (radio_arbiter.h), and only while an update job the operator started is
+// running (Game::netConnectWanted), so there is no switch to leave on.
 //
-// Radio ownership: a RadioArbiter owner, and the TOP one, above the AP. That is
-// deliberate and the opposite of a standing toggle winning: this owner only ever
-// wants the radio while an update job the operator just started is running
-// (Game::netConnectWanted: a stored network AND a live job, nothing else). A job
-// somebody is waiting on outranks a toggle somebody left on, and it cannot linger,
-// because there is no permission to leave switched on: the job ending is the radio
-// going back. The practical consequence is worth knowing: checking for updates
-// while the 'Pedia AP is up will drop the AP, so a phone browsing the 'Pedia loses
-// its connection until the check finishes.
+// Storing credentials and using them are two flows: the AP must be up before there are any, so the
+// setup page scans inside the AP owner (WIFI_AP_STA, ap_server.h) and never connects.
 //
-// AP and STA want the Wi-Fi stack in incompatible modes and cannot be co-resident
-// here, which is exactly what the arbiter's stand-down-then-service ordering
-// guarantees. Provisioning has the opposite need: the AP must be up before there
-// are any credentials to use, so it does its scanning inside the AP owner in
-// WIFI_AP_STA (ap_server.h) and NEVER auto-connects; joining is a separate, later
-// act that only an update job performs. That is why storing credentials and using
-// them are two different flows rather than one.
-//
-// Credentials come from net_credentials.h. Nothing here prints the passphrase.
+// Nothing here prints the passphrase.
 #pragma once
 
 #include <cstdint>

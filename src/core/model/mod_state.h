@@ -1,14 +1,9 @@
-// mod_state.h: the live per-fight state of a pet's equipped MOD passives.
+// mod_state.h: the per-fight state of a pet's equipped mods, an entry per ModEffect kind that needs
+// one (a cap, a threshold pair, uses left). A hook reads its own kind, `mods.mag(...)` or
+// `mods.spend(...)`, so a mod's state is named as content names it.
 //
-// A Combatant carries one ModStateSet holding an entry per ModEffect kind that needs
-// state for the duration of a fight (a cap, a threshold pair, a one-shot's remaining
-// use). Hooks in the damage pipeline read their own kind out of it. `mods.mag(
-// ModEffect::MaxHitCapPct)`, `mods.spend(ModEffect::RaidMirror)`, so a mod's per-fight
-// state lives under the same vocabulary content declares it with (ModDef::effectKind,
-// core/content/mod_defs.h) instead of a bespoke Combatant member per passive.
-//
-// Adding a passive mod is therefore: a content row, a ModRule row in mod_state.cpp
-// saying how duplicate copies fold together, and the one hook that reads it.
+// Adding a passive mod: a content row, a ModRule row in mod_state.cpp for how copies fold together,
+// and the hook that reads it.
 #pragma once
 
 #include <cstdint>

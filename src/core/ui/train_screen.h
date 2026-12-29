@@ -52,18 +52,12 @@ struct LoadoutView {
 void drawLoadout(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout& load,
                  const LoadoutView& v);
 
-// L3 move picker for `slot` (mirrors drawModPicker): ". Empty (unequip). " + the
-// moves the pet can equip here right now (ownedMoveList), the focused move's
-// spec panel (spec_sheet.h), and the inline overwrite confirm. `showAll` (hold B to
-// toggle) reveals the rest too: a move above `petStage` dims with an EVO-{stage} tag,
-// and a move already equipped in a different slot dims with a SLOT n tag. Neither is
-// selectable, mirroring the MODS picker's IN SLOT n gate.
+// The moves the pet can equip in `slot` right now (ownedMoveList), led by "Empty", with the focused
+// one's spec panel (spec_sheet.h) and the overwrite confirm. `showAll` (hold B) adds the rest,
+// dimmed and not selectable: one above `petStage` tagged EVO, one in another slot tagged SLOT n.
 //
-// The list is ADAPTIVE: it draws only the rows it has (capped + scrolled at
-// kMovePickerMaxRows), so a Process pet's 2-move roster hands its slack to the spec
-// panel rather than reserving it empty. A tap of B on a move row drills into
-// drawMoveDetail below rather than equipping from the list. `beat` scrolls the focused
-// row's name inside the room its right-hand tag leaves it.
+// It draws only the rows it has (to kMovePickerMaxRows), so a short roster leaves its room to the
+// spec panel. B opens drawMoveDetail and never equips from here.
 struct MovePickerView {
     int slot = 0;
     MoveDef::Kind requiredKind = MoveDef::Kind::Attack;   // the slot's stamped type-lock

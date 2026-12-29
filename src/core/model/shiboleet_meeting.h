@@ -1,16 +1,10 @@
-// shiboleet_meeting.h: one guardian meeting (THE SHIBOLEET), as a run.
+// shiboleet_meeting.h: one guardian meeting (THE SHIBOLEET), as a run: the band the fluency roll
+// landed in, the riddle, the cipher, the reply, what that paid, and the flock that is the
+// guardian's body. None of it is saved: a cipher that survived a reboot would be worth memorising
+// and not learning.
 //
-// A meeting is rolled when a guardian speaks and holds everything about that one
-// encounter: the band the fluency roll landed in, the riddle and the order its replies
-// are shown in, the cipher every line of it is drawn in, how the pet replied, what that
-// paid or cost in words, and the flock that is the guardian's body. The next guardian
-// rolls it all again, which is why none of it is persisted: a cipher that survived a
-// reboot would be a mapping worth memorising instead of learning.
-//
-// The rules of the tongue are core/model/cant.h and the words are content
-// (content_riddles.h, the area's GuardianDef). The payout lands on the pet and the
-// operator, so it is the game's (game_shiboleet.cpp), which writes what it paid here
-// for the verdict to read.
+// The tongue is core/model/cant.h, the words are content (content_riddles.h, GuardianDef), and the
+// payout is the game's (game_shiboleet.cpp).
 #pragma once
 
 #include <cstdint>

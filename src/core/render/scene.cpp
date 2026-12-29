@@ -48,20 +48,12 @@ Rgb565 sceneCeiling() {
     return top;
 }
 
-// The anchor a ramp actually ends on, which is not always the token that was asked for.
+// The anchor a ramp really ends on, at most kSceneAnchorReach of the way from `paper` to `ink`.
 //
-// A scene is read UNDER TEXT, so what the ramp may never do is arrive near `ink`. The
-// tones alone cannot promise that: they are fractions of the distance from `paper` to a
-// token, and how far that is depends on the theme. On a set with a dim ink (`amber`'s is
-// 0.80 against base's 0.94) a mid tone lands much closer to the text than the same tone
-// does here, and on a set with a LIGHT paper every anchor sits on the same side as the
-// page, so the ramp barely moves and a backdrop comes out as a bright wash.
-//
-// So the anchor is pulled to at most kSceneAnchorReach of the way from `paper` to `ink`:
-// scaled down on a dark page, lifted toward white on a light one, where scaling up would
-// run a saturated channel past its top. Both faults fall out of the one rule, in both
-// polarities: the far end of every ramp is a known distance from the text, whichever end
-// of the range the page is.
+// A scene is read UNDER TEXT, so the ramp must never arrive near `ink`, and the tones cannot
+// promise that: they are fractions of the distance to a token, which depends on the theme. On a
+// dark page the anchor is scaled down, and on a light one lifted toward white, where scaling up
+// would run a saturated channel past its top.
 constexpr int kSceneAnchorReach = 70;   // percent of the paper-to-ink span
 
 Rgb565 sceneTint(uint8_t t, Pal anchor) {

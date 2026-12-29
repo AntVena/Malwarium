@@ -8,18 +8,13 @@ namespace mal {
 
 namespace {
 
-// UNDER THE PIER: the Phishing line's own place, and the reason a line gets to override
-// how its creatures move. Half this line walks and half swims, so "a swimmer's water"
-// would have been the wrong fact about it. What is true of all of it is the OTHER END OF
-// THE LINE: something up there is fishing, and the whole scene is drawn from the point
-// of view of the thing being fished for.
+// UNDER THE PIER: the Phishing line's own place. Half of it walks and half swims, and what is true
+// of all of it is the OTHER END OF THE LINE: something up there is fishing, seen from where the
+// bait is.
 //
-// It shares the underwater inversion with the open water beside it (the column darkens
-// downward, so up is where the light is), and then puts a ceiling on it. The pier deck
-// is the horizon, seen from beneath, and the pilings come down through the frame.
-// As with the open water beside it, the deep never reaches `paper`: the pet stands at
-// the bed, and a creature silhouetted against the darkest band on the panel has lost
-// its own read.
+// The column darkens downward, as open water does, with the pier deck for a ceiling and its pilings
+// coming down through the frame. The deep never reaches `paper`, or the pet at the bed would lose
+// its silhouette.
 constexpr uint8_t kToneShallow = 54;
 constexpr uint8_t kToneDeep = 28;
 constexpr uint8_t kToneUnderside = 26;   // the deck seen from below: darker than water

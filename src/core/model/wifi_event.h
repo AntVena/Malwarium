@@ -1,14 +1,6 @@
-// wifi_event.h: one Wi-Fi network event on a walk, as a run.
-//
-// The event has two halves that one screen shows together: what the radio's sighting
-// queue turned up (the discovery beat) and what the pet then met there (the rolled
-// outcome, which B plays out). Both are this event's result and nothing else's, so they
-// live here from the roll until the outcome is played out, and the next event starts
-// from a fresh one.
-//
-// The discovery is resolved by the game, which owns the sighting queue and the ledger it
-// is checked against; the event is handed to it to fill in. The outcome roll is the
-// event's own rule, given the draw and whether the operator is broadcasting.
+// wifi_event.h: one Wi-Fi event on a walk, as a run: what the radio's queue turned up, and what the
+// pet met there, which B plays out. The game resolves the first, since it owns the queue and the
+// ledger. The roll of the second is this event's own rule.
 #pragma once
 
 #include <cstdint>

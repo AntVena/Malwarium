@@ -1,14 +1,9 @@
-// scenes.h (the backdrop CATALOGUE): which SceneId is drawn by which function.
+// scenes.h (the backdrop CATALOGUE): which SceneId is drawn by which function. The table
+// (scenes.cpp) is indexed by the enum, so an id with no drawing fails the build. scenes/draws.h
+// says how to add one.
 //
-// One table, in scenes.cpp, is the whole dispatch. A new place is a file under
-// render/scenes/, a row on SceneId (render/scene_id.h) and a row here, and because the
-// table is indexed by the enum, an id with no drawing is a build failure rather than a
-// screen that comes up empty.
-//
-// WHO NAMES ONE. An area names its own on AreaDef::scene, beside the sector glyph it
-// already names, and an endless zone its own on EndlessZoneDef::scene. A prize background names one
-// from wherever prizes are held. Neither owner knows anything about drawing; both hold an id and
-// hand it here with the ground their screen composes on (core/render/scene.h).
+// Areas, endless zones and prizes each hold an id, and the screen passes the ground it composes on
+// (core/render/scene.h).
 #pragma once
 
 #include "core/render/scene.h"

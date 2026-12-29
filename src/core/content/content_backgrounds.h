@@ -1,24 +1,11 @@
-// content_backgrounds.h: the backgrounds an operator can OWN and choose between, and
-// what each one is earned by.
+// content_backgrounds.h: the backgrounds an operator can OWN (core/render/scenes.h draws them): the
+// order they are listed in, what each is called, and how it is come by.
 //
-// A background is a place (core/render/scenes.h) offered as a possession. This table is
-// the half of that which is content: the order they are listed in, what each is CALLED
-// where a person reads it, and the one line that says how it is come by. Which pixels
-// it is made of stays in the render layer, and the rule that decides whether it is
-// owned yet stays in Game, because that rule is a question about a save.
+// OWNERSHIP IS NOT STORED. Each is earned by something the save already records: a creature raised,
+// an area cleared, brackets taken, an achievement. Game::backgroundOwned derives it.
 //
-// OWNERSHIP IS NOT STORED. Every background is earned by something the save already
-// records: raising a creature that lives there, clearing the area it is, taking
-// brackets at ROCK THE DOCK, or holding an achievement. A parallel bitmask would be a
-// second copy of facts that are already on the blob, and the failure mode of a second
-// copy is that it disagrees with the first. Game::backgroundOwned derives it, so it
-// cannot.
-//
-// `wire` IS THE SAVE. Only the operator's CHOICE persists, and it persists as this
-// number rather than as a position in the list or a SceneId ordinal: either of which
-// would re-point somebody's chosen background at its neighbour the moment a row was
-// added in the middle. A wire number is never reused and never renumbered, the same
-// contract ModDef and QuoteDef hold theirs to.
+// `wire` IS THE SAVE: only the CHOICE persists, as this number and never a list position. Never
+// reused, never renumbered.
 #pragma once
 
 #include <cstdint>

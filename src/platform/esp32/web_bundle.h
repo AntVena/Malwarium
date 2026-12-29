@@ -1,18 +1,8 @@
-// web_bundle.h: which web 'Pedia bundle is on the card.
+// web_bundle.h: which web 'Pedia bundle is on the card, off a marker file beside the /web folder
+// the AP serves (format: core/net/version_marker.h).
 //
-// The SD /web folder the AP serves (ap_server.h) is stamped by a marker file
-// sitting beside it, so an update check can tell "a bundle is published" apart
-// from "yours is older than it". This is the device tier of that stamp: the file
-// I/O against the SD mount (sd_esp32.h mounts it at /sdcard). The format, and the
-// reasoning behind it, live in core/net/version_marker.h.
-//
-// TWO WRITERS, ONE SHAPE. The on-device installer writes the marker for the bundle
-// it just downloaded; the repo's `make pedia-sd` target copies the committed
-// web/VERSION onto a card populated by hand. Both lay down the same two lines, so
-// a hand-staged card and an OTA-updated one are indistinguishable at check time.
-//
-// Plain POSIX stdio, exactly like ApServer's file streaming: no card, no folder
-// or no marker all land as "unknown" (code 0), which is the safe direction.
+// Two writers, one shape: the on-device installer, and the repo's `make pedia-sd`. No card, no
+// folder or no marker is "unknown" (code 0), the safe direction.
 #pragma once
 
 #include <cstdio>

@@ -1,18 +1,11 @@
-// game_arch_sale.cpp (ARCH's SELL counter): trading a finished Daemon off the rack for
-// Bits or for a patch on the pet being raised (part of the Game unit split,
-// core/app/game.h).
+// game_arch_sale.cpp (ARCH's SELL counter): what a finished Daemon on the rack trades for.
 //
-// A Daemon is the end of a raise, and once there is nothing left for it to become a
-// rack slot holding one is a trophy shelf. The counter turns a finished pet into one
-// of three things:
-//   BITS:     priced on its level (tunables.h's daemonSaleBits).
-//   REIMAGE:  the active pet, if it is the same species, goes back to its Script with a
-//              clean error log and keeps everything else it has earned. This is what a
-//              duplicate is for: a second copy of the Daemon you did not want buys
-//              another try at the one you did, without raising a third from an egg.
+//   BITS:     priced on its level (daemonSaleBits).
+//   REIMAGE:  the active pet, of the same species, goes back to its Script with a clean error log,
+//             keeping the rest of what it earned. What a duplicate is for.
 //   HOTFIX:   the active pet's care errors are cleared, whatever it is.
-// Whichever it pays, the Daemon leaves a RETIRED record, the headstone a corrupted pet
-// leaves too; Release (game_arch.cpp) is the only way off the rack that leaves none.
+//
+// Each leaves a RETIRED record. Release (game_arch.cpp) is the only way off the rack that does not.
 #include "core/app/game.h"
 #include "core/is_index.h"
 

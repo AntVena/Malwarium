@@ -8,31 +8,9 @@ namespace mal {
 
 namespace {
 
-// A guardian is a thing that watches a network and has done so for a very long time. It
-// asks the way the old riddles ask (a door, a mirror, a shadow, a candle burning down),
-// and it does not know it is a program.
-//
-// TWO RULES, AND THE SECOND IS THE ONE THAT KEEPS GETTING BROKEN.
-//
-// 1. IT MUST BE A RIDDLE, not a definition. A riddle MISDIRECTS: the imagery points at a
-//    person, a place, an animal, and every line turns out to have been literally true
-//    only once you hold the answer. A row that describes its answer in its answer's own
-//    terms is trivia in a riddle's clothes. If a row can be answered without re-reading
-//    it, it is not finished.
-//
-// 2. THE ANSWER MUST BE A WORD ANYONE KNOWS. A door, an echo, a name, nothing. NOT a
-//    nonce, an off-by-one, a passive scan. A player who solves the riddle and still
-//    cannot answer it has been beaten by vocabulary rather than by the puzzle, and that
-//    is the worst outcome this screen has: learning the CANT is meant to be what wins
-//    it. The strangeness belongs in the guardian's
-//    VOICE, never in the word it wants back.
-//
-// So the machine shows up as flavour and not as jargon. A stale record is a ghost that
-// still answers to a name; the 'net is a web of nothing but lines and gaps. Anyone can
-// answer those, and they still sound like something a watching thing would ask.
-//
-// THE DECOYS carry the rest. Each is a plain word the imagery could honestly have been
-// pointing at, so a fluent pet still has to choose, and a blind pick stays a real gamble.
+// The VOICE: something that has watched a network for
+// a very long time and does not know it is a program, so the machine shows up as flavour and never
+// as jargon. A stale record is a ghost that still answers to a name.
 const RiddleDef kRiddles[] = {
     // --- Things that copy you ----------------------------------------------
     {"I COPY YOU EXACTLY AND I HAVE LEARNED NOTHING. LOOK AWAY AND I FORGET YOU.",

@@ -1,16 +1,9 @@
-// draws.h: one declaration per authored place, for the catalogue that indexes them.
+// draws.h: one declaration per authored place, for the catalogue.
 //
-// ADDING A PLACE is four lines and one file: a row on SceneId (render/scene_id.h), a
-// declaration here, a row in the catalogue table (render/scenes.cpp), and the file
-// beside this one that draws it. The table is length-checked against SceneId::Count, so
-// the third of those cannot be forgotten.
-//
-// WHAT A SCENE FILE LOOKS LIKE. An anonymous namespace of art-direction tables (the
-// tones, the silhouette, where the light is), and then a draw function that is mostly
-// primitive calls in back-to-front order: specks, disc, glow, silhouette, middle, drift,
-// floor, posts. A reader should be able to name the place from the tables alone, before
-// reading a single call. The machinery is core/render/scene.h and the house style is
-// pirate_bayou.cpp beside this file.
+// ADDING A PLACE: a row on SceneId (render/scene_id.h), a declaration here, a row in the table
+// (render/scenes.cpp, length-checked against SceneId::Count), and the file that draws it:
+// art-direction tables from which a reader could name the place, then primitive calls back to
+// front. The machinery is core/render/scene.h, and the house style is pirate_bayou.cpp.
 #pragma once
 
 #include "core/render/scene.h"

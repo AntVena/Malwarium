@@ -1,18 +1,8 @@
-// layout.h (the UI layout grid): the insets and vertical zones every screen
-// lays out against.
+// layout.h: the insets and vertical zones every screen lays out against, which VISUAL_LANGUAGE.md
+// §4 describes for whoever draws art.
 //
-// assets/VISUAL_LANGUAGE.md §4 describes this grid in prose for whoever is
-// drawing art against it; this header is what the code reads. They are one
-// decision written twice, and these numbers are the ones that ship.
-//
-// A screen that needs a different value gives it its own name (items_screen's
-// kPickRowH), so the grid stays one set of values
-// and every deviation is visible. Redeclaring one at namespace scope inside
-// `mal` is an ambiguity the compiler catches. Beware the one hole it does not: a
-// `constexpr int kMargin` declared inside a FUNCTION shadows silently.
-//
-// Consumers: every src/core/ui/*_screen.cpp and every game_*.cpp unit that draws
-// a list. The band itself is drawn by widgets.h's drawHeaderBand.
+// A screen that needs another value gives it its own name, so every deviation is visible. The
+// compiler catches a redeclaration at namespace scope, but one inside a FUNCTION shadows silently.
 #pragma once
 
 #include "core/render/font.h"  // kFontH: kLineH is derived from it

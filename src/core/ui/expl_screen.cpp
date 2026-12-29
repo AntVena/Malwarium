@@ -218,20 +218,12 @@ void fillSubAreaRow(Framebuffer& fb, ZoneRow& r) {
     }
 }
 
-// The title line every row kind shares, and the detail line under it.
+// The title line every row kind shares, and the detail line under it, each held to the room this
+// row's tag and lead leave. The focused one scrolls and the rest clip.
 //
-// The "?n" LEAD sits between the name and the state tag: how many moves this zone can
-// still teach THIS pet. N things down there it has not seen. The QUESTION MARK is the
-// list's own word for that, since "??????" is what it draws a zone the player has not
-// reached as; a plus would read as a modifier, which is what a signed number means
-// everywhere else on the device. CALM is only emphasis: it says the unknown is a prize
-// rather than a lock, the way the combat KIT page's prize gutter does (RivalPrizes,
-// core/ui/combat_screen.h). The number is the non-colour channel: a zone with nothing
-// left draws no lead at all, which is the state a player is scanning for.
-//
-// Title and detail are both held to the room their row actually leaves: the tag's and the
-// lead's widths both vary by state, so the budget is computed here rather than assumed.
-// The focused row scrolls what doesn't fit; the rest clip (widgets.h).
+// The "?n" LEAD is how many moves this zone can still teach THIS pet. A QUESTION MARK, since
+// "??????" is the list's word for the unseen and a plus would read as a modifier. CALM says a prize
+// and not a lock, as the KIT page's gutter does (RivalPrizes). A zone with nothing left draws none.
 void drawZoneRowText(Framebuffer& fb, const ZoneRow& r) {
     const int titleY = r.y + 5;
     char lead[8];

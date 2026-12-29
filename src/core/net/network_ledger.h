@@ -1,18 +1,9 @@
-// network_ledger.h: persistent ledger of real Wi-Fi networks a pet has walked past.
+// network_ledger.h: the real Wi-Fi networks a pet has walked past, by BSSID, each with a name and
+// how many times it was credited. That tells a new network from a familiar one, and the most-seen
+// are the player's "home turf" (Game::resolveNetworkDiscovery).
 //
-// PURE + HOST-TESTABLE, like eapol.h/pcap.h. Backs the EXPL Wi-Fi event's real-
-// network discovery (Game::resolveNetworkDiscovery, game_net.cpp): for each real
-// BSSID sighted, tracks a display name and how many times it's been credited, so
-// the event can tell a genuinely-new network from a familiar one and infer a
-// player's "home turf" from sighting counts (the most-seen networks).
-//
-// Uses plain POSIX stdio (fopen/fread/fwrite), which resolves to the regular
-// filesystem on host and to the mounted /sdcard VFS on-device (the same calls
-// SdCard::selfTest() already uses there), so this class needs no Arduino/ESP-IDF
-// dependency and no device-only stub. A missing/unset file is not an error: the
-// in-RAM index just starts empty and every mutator still works, so on a device
-// with no SD card this degrades to a session-only (RAM-only) tracker rather than
-// failing outright.
+// Plain stdio, which is the card on the device and the filesystem in a gate. With no file it works
+// on, in RAM, for the session.
 #pragma once
 
 #include <cstdint>

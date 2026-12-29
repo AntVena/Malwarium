@@ -1,14 +1,11 @@
-// The Silk Lode: Silk Road punned Road → Lode (AREA_NAMING.md), the seam the Castle's
-// COMMENT CATACOMBS bottom out onto. A lode is a vein running through rock; this one is
-// not ore. Every word this hobby uses for the 'net is already arachnid (a web, a
-// crawler, a spider that walks it), and thirty years of calling them dead metaphors is
-// what this area is about being wrong.
+// The Silk Lode: Silk Road punned Road to Lode (AREA_NAMING.md), the seam the Castle's COMMENT
+// CATACOMBS bottom out onto. Every word for the 'net is arachnid, a web, a crawler, and this area
+// is about those not being metaphors.
 //
-// The five stretches are ordered as a DESCENT rather than as a terrain family: a stair
-// (built), a funnel and a fissure (not), a gullet (a passage something HAS), and then a
-// shrine, which is the reveal that somebody put a building down here and it was not us.
-// Its court is hacker groups and botnets, two of them fought as more than one round
-// because a plural banner has to deliver a crowd (AREA_NAMING.md §3.2).
+// The stretches are a DESCENT: a stair (built), a funnel and a fissure (not), a gullet (a passage
+// something HAS), and a shrine somebody built, and it was not us. Its court is hacker groups and
+// botnets, two of them more than one round because a plural banner has to deliver a crowd
+// (AREA_NAMING.md §3.2).
 #include "core/content/areas/area_defs.h"
 
 #include "tunables.h"

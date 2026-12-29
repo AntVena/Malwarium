@@ -18,19 +18,12 @@ void CryptogramScreen::onButton(CryptogramHost& host, const ButtonEvent& ev) {
         if (ev.button == Button::B) host.finishCryptogram();
         return;
     }
-    // A and C are the live cursor's two DIRECTIONS: forward and back through the pool,
-    // or through the closed cells once a letter is in hand. Bidirectional because a
-    // board opens with thirty-odd gaps, and overshooting by one on a forward-only
-    // cursor costs a full lap of the quote.
+    // A and C are the cursor's two DIRECTIONS: a board opens with thirty-odd gaps, and overshooting
+    // by one on a forward-only cursor costs a lap. That leaves no cancel, so the A+C chord hands
+    // the letter back, and there is no way off a board at all: the deal every ticket is bought on.
     //
-    // That uses both buttons a cancel would need, so the A+C chord hands the letter
-    // back. C is therefore not "cancel" here and there is no way off a board at all,
-    // which is the deal every ticket is bought on.
-    //
-    // dropLetter() is inert with nothing held (PickLetter), which is exactly when the
-    // chord is free to mean something else instead: the RULES page. A player mid-place
-    // (PickCell) still gets the drop, never the page, so the chord can never strand a
-    // held letter behind an overlay.
+    // With nothing held the chord opens the RULES page. A held letter is always dropped first, so
+    // it is never stranded behind an overlay.
     if (ev.chordAC) {
         if (board.stage() == Cryptogram::Stage::PickCell) board.dropLetter();
         else host.openGameBrief();

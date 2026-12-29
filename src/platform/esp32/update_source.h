@@ -1,28 +1,12 @@
-// update_source.h: where this device looks for the published artifact list.
+// update_source.h: what URL an update check fetches. A stored override if there is one, else the
+// compiled-in UPDATE_MANIFEST_URL (config.h).
 //
-// One question, answered in one place: what URL does an update check fetch? A
-// stored override wins if there is one, otherwise the compiled-in
-// UPDATE_MANIFEST_URL (config.h). Opens NVS_UPDATE_NAMESPACE in
-// NVS_SAVE_PARTITION per call, exactly like NetCredentials (net_credentials.h):
-// cheap, and no handle is left open across the long stretches between checks.
+// WHY AN OVERRIDE. The default only changes by the very mechanism it points at, so a device whose
+// publish host moved could never be told. The setup page (ap_server.h) is where an operator types
+// one, and clear() falls back. In NVS and not the save, so a Factory Reset cannot strand a device.
 //
-// WHY AN OVERRIDE AT ALL, when a default is compiled in. That default is baked
-// into a firmware image which, by definition, only changes via the very mechanism
-// it points at, so a device whose publish host moved could never be told where
-// the new one is. The override is the way out of that circle, and it is ADDITIVE:
-// it never replaces the default, it just takes precedence while it is set, and
-// clear() falls back. The setup page the SoftAP serves (ap_server.h) is where an
-// operator types one, and a shipped device is already using it.
-//
-// It is stored in NVS, not the save blob, for the same reasons the credentials
-// are: the save is portable and src/core is platform-agnostic, and a Factory
-// Reset must not strand a device on a dead publish host.
-//
-// NO SOURCE AT ALL IS STILL A LEGITIMATE STATE. With UPDATE_MANIFEST_URL empty
-// (a board that names no host, or a fork that cleared it) and nothing stored,
-// url() reports false and a check has nowhere to look, which is the honest
-// answer, and far better than fetching a placeholder and reporting a network
-// error the operator can do nothing about.
+// NO SOURCE AT ALL is legitimate, with an empty default and nothing stored: url() is false, which
+// beats fetching a placeholder and reporting a network error.
 #pragma once
 
 #include <cstddef>

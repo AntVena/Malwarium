@@ -13,10 +13,9 @@
 #include "core/render/sprite.h"
 #include "generated/assets.h"
 
-// A Phishing or Metamorphic egg is laid into a raft of identical decoys (BG_EGG_CLUTCH),
-// one of which is quietly swapped for the live egg (SPR_EGG_PHISH_MICRO). Every decoy is
-// baked into the backdrop and dead still; only the live tile animates, so MOTION is the
-// only tell and the puzzle reads with the colour stripped out.
+// The raft of decoys is baked into the backdrop (BG_EGG_CLUTCH) and dead still, with the live egg
+// (SPR_EGG_PHISH_MICRO) drawn over one of them. MOTION is the only tell, so the puzzle reads with
+// the colour stripped out.
 
 namespace mal {
 

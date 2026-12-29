@@ -1,15 +1,10 @@
-// items_menu.h: the pet face's ITEMS slot, as a feature that owns its own state.
+// items_menu.h: the pet face's ITEMS slot: the category tile picker (once the Rig Shop's
+// Type-Picker is owned), the grouped list behind it, and the item page's subject. The rows are
+// rebuilt only when the bag, the filter or the order changes. What using an item does is the game's
+// (ItemsHost).
 //
-// ITEMS is two screens behind one slot: the category tile picker (when the Rig Shop's
-// Type-Picker is owned) and the grouped list behind it. ItemsMenu holds which screen is
-// up, both cursors, the active filter and the list's rows. The rows are rebuilt only
-// when the bag, the filter or the order changes, so stepping and redrawing reuse them.
-// It also holds the item detail page's subject. What using an item does is the game's,
-// which ItemsMenu reaches through ItemsHost.
-//
-// This header names no core/ui type, so game.h can hold an ItemsMenu by value: the
-// rows' element type is only declared here, and every member that needs it complete is
-// defined in items_menu.cpp.
+// Names no core/ui type, so game.h can hold an ItemsMenu by value; members that need the rows'
+// element type complete are in items_menu.cpp.
 #pragma once
 
 #include <cstdint>

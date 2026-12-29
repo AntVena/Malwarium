@@ -1,28 +1,15 @@
-// update_manifest.h: the published list of downloadable artifacts, parsed.
+// update_manifest.h: the published list of downloadable artifacts, parsed. Pure.
 //
-// PURE + HOST-TESTABLE, like eapol.h/pcap.h/network_ledger.h: no radio, no HTTP,
-// no Arduino. Hand it the bytes of a fetched manifest and it hands back a small
-// fixed list of artifacts; fetching them is the device tier's job.
+// A LIST, since the web bundle goes stale apart from the firmware: each row has its own version,
+// and is matched by `id` and never by position, so a new kind of artifact shifts nothing on an
+// older device.
 //
-// A LIST, not a firmware entry. The SD-hosted web 'Pedia bundle goes stale
-// independently of the firmware, so "is there an update" is a per-artifact
-// question: each row carries its own version, so the check can offer one, both,
-// or neither. Artifacts are matched by `id` ("firmware", "web"), never by
-// position, so publishing a new kind of artifact can't shift the meaning of the
-// existing ones on a device that predates it.
+// WHAT THE HASH IS. It catches a corrupted or truncated DOWNLOAD. There is NO code signing, so it
+// does not stop a hostile network: whoever can rewrite an artifact can rewrite the manifest. An
+// accepted trade.
 //
-// WHAT THE HASH IS AND ISN'T. Each row carries a SHA-256, and there is
-// deliberately NO code signing. That means the hash protects against a corrupted
-// or truncated DOWNLOAD: the realistic failure on a flaky home network, and the
-// one that would otherwise brick a device mid-flash. It does NOT protect against
-// a hostile network: the manifest travels the same unauthenticated channel as the
-// artifacts, so anyone who can rewrite one can rewrite both. That is an accepted
-// trade here, not an oversight.
-//
-// The parser is strict on purpose. This input arrives over somebody else's
-// network, where a captive portal answering with an HTML login page instead of
-// the manifest is an ordinary Tuesday, so anything that isn't the expected shape
-// is rejected outright rather than half-read into a plausible-looking artifact.
+// Strict on purpose: a captive portal answers with a login page, and anything of the wrong shape is
+// rejected whole.
 #pragma once
 
 #include <cstddef>

@@ -1,19 +1,10 @@
-// tar_reader.h: read one entry header out of an uncompressed tar stream.
+// tar_reader.h: one entry's header out of an uncompressed tar, from a 512-byte block. Pure: writing
+// the files is tar_extract.h's. Tar, since it is the one container a device unpacks with no
+// decompressor.
 //
-// PURE + HOST-TESTABLE, like update_manifest.h: no filesystem. Hand it a
-// 512-byte block and it tells you what the next entry is; creating directories
-// and writing bytes is tar_extract.h's job.
-//
-// WHY TAR. The web 'Pedia bundle is ~50 small files, so it has to travel as one
-// artifact, and uncompressed tar is the only container a device can unpack with no
-// decompressor at all: the whole reader is a fixed-offset header parse.
-//
-// THE PART THAT MATTERS IS parseTarHeader's PATH CHECK. An archive names its own
-// destinations, so an entry called "../../boot/whatever" would let a bad (or
-// merely corrupt) bundle write anywhere the device can reach. Every name is
-// therefore validated against escaping the extraction root BEFORE the caller ever
-// opens a file, and an entry that fails is rejected outright rather than
-// sanitised: a name we had to rewrite is not a name we understood.
+// THE PATH CHECK IS THE PART THAT MATTERS. An archive names its own destinations, so an entry
+// called "../../boot/whatever" could write anywhere. A name that could escape the root is rejected,
+// and never sanitised: a name we had to rewrite is not one we understood.
 #pragma once
 
 #include <cstddef>

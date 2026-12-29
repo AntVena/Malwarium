@@ -1,15 +1,5 @@
-// content_recipes.h: the MERGE HUB recipe table.
-//
-// One content table (see content_tables.h): the rows are in content_recipes.cpp and
-// nothing outside this pair knows how they are stored. Read by game_merge.cpp
-// (craft/render), game_cryptogram.cpp (a solved board's prize), achievement_goals.h
-// (the AchSeries::RecipesKnown total) and the native item earn-path test: a recipe's
-// OUTPUT is earnable by being crafted, which the generic starting-shelf, cache-pool,
-// shop, container and warp checks cannot see on their own.
-//
-// It is content rather than engine for the reason every other table here is: adding a
-// dish is a row, and tools/dump_content.cpp has to be able to publish it without
-// linking an engine.
+// content_recipes.h: the MERGE HUB recipe table (rows in content_recipes.cpp). Adding a dish is a
+// row. A recipe's OUTPUT is earned by being crafted, which the item earn-path test reads here.
 #pragma once
 
 #include <cstring>

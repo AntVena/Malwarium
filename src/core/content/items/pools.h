@@ -1,19 +1,10 @@
-// pools.h: the reward pools the item table's caches and the walk's loot event draw from.
+// pools.h: the pools the item table's caches draw from, and the walk's own loot event (kLootPool).
+// The common tiers hand over consumables, and the higher ones add the scarce utility items. An item
+// that isn't shop-stocked, starting kit or a walk find has to appear in one of these (a gate
+// asserts it).
 //
-// The item sets a container draws from, and the one the walk's own loot-cache event
-// pays out of (kLootPool, drawn by drawLoot). Pools live beside the rows they name,
-// so a cache's whole definition (purse, draw count, pool, find weight) reads off one
-// place: its own row's CacheDef.
-//
-// Pools are rarity-graded: the common tiers hand over consumables, the higher ones add
-// the scarce utility items. Every understood item needs a live earn path (the native
-// gate asserts it), so an item that isn't shop-stocked, starting kit, or a walk find
-// has to appear in one of these.
-//
-// A pool row is a LootEntry (item_defs.h): an id, plus a weight ONLY when this pool wants
-// that item at a different frequency from everywhere else. A bare `{"id"}` draws at
-// the item's own ItemDef::dropWeight, which in turn falls back to its rarity, so read
-// the weights on the rows here as exceptions, and the item table as the rule.
+// A bare `{"id"}` draws at the item's own ItemDef::dropWeight, and that falls back to its rarity. A
+// weight here is the exception, for a pool that wants it at another frequency.
 #pragma once
 
 #include "core/content/defs.h"
@@ -96,17 +87,12 @@ inline constexpr LootEntry kCachePoolEpic[]     = {{"rollback"}, {"repartition"}
 // this one pool's balance, not a cross-cutting one.
 inline constexpr int kChipDrawWeight = 6;
 
-// The Commendation Cache's own pool: what an achievement pays out. Deliberately not
-// the Epic pool: a commendation is earned by playing a whole ladder out, so it hands
-// over the scarce per-lifetime shields rather than
-// re-rolling the same walk consumables a found cache already gives.
-// ...plus the PALETTE CHIPS, the one thing in here that is not a consumable: each
-// unlocks a colour set for good (content_themes.h), so a chip is worth a draw exactly
-// once and then stops being loot at all; drawLoot drops one whose set is already
-// unlocked to weight 0 rather than letting it cost a commendation a real prize. At
-// kChipDrawWeight they are a bit under half the pool while any remain and none of it
-// once they are all in, which is the shape a finite set of unlocks should have: a
-// reason to open the next one, and never a tax on the twentieth.
+// What an achievement pays out, which is earned by a whole ladder and so hands over the scarce
+// per-lifetime shields, and not what a found cache already gives.
+//
+// The PALETTE CHIPS each unlock a colour set for good (content_themes.h). drawLoot weighs one whose
+// set is already unlocked at 0, so at kChipDrawWeight they are a bit under half the pool while any
+// remain and none of it after.
 inline constexpr LootEntry kCachePoolCommend[]  = {{"restore_point"}, {"yubi_cookie"},
                                                    {"ambig_usb"}, {"rollback"},
                                                    {"repartition"},

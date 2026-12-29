@@ -1,17 +1,10 @@
-// fight.h: one fight, a run (CONTRIBUTING, "Where state lives"). From the moment a fight
-// opens (a wild encounter, a gauntlet round, PRACTISE, an arena bout, a linked duel) until
-// finishCombat hands it back to whoever opened it. Combat is the turn engine; this adds
-// the clocks the device paces it with and the result the post-encounter readout shows.
-// Runtime-only: a reboot ends it, and the save keeps nothing of it.
+// fight.h: one fight as a run (CONTRIBUTING, "Where state lives"), from opening until finishCombat
+// hands it back. Combat is the turn engine; this adds the clocks the device paces it with and the
+// result the readout shows. Never saved: a reboot ends it.
 //
-// Game holds the last fight after it ends: the post-encounter readout draws its result
-// once finishCombat has moved on (after a loss has already ended the walk), and
-// Game::combat() still answers for the verdict a caller just dismissed. The next start
-// replaces it whole, so no fight inherits a clock or a result from the one before.
-//
-// The combat stage's own motion (the sprite anim clock and the FX_CAMO disguise) is not
-// here: it lives while the Combat screen is up, which spans a gauntlet's rounds, and it
-// clears when the screen closes.
+// Game keeps the last one after it ends, for the readout and Game::combat(). The next start
+// replaces it whole, so no fight inherits a clock or a result. The stage's own motion is not here,
+// since it spans a gauntlet's rounds.
 #pragma once
 
 #include <cstdint>

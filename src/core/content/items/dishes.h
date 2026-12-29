@@ -46,26 +46,13 @@ inline constexpr ItemDef kDishItems[] = {
      /*combatHeal=*/0, /*preEncounterXp=*/0, /*bits=*/512},
 
     //
-    // COOKED DISHES --------------------------
-    // What the pantry is FOR. Every row below is a MERGE HUB output and nothing else:
-    // no shop stocks one, no pool drops one, so the only way to hold a plate is to own
-    // the recipe (game_rig_shop.h) and have the raw staples in the bag. They are filed
-    // together rather than under their rarity headings for the same reason the staples
-    // are: what defines one is being COOKED, and the tier only says how much of a step
-    // up from its own ingredients it is.
+    // COOKED DISHES -------------------------- MERGE HUB outputs and nothing else: no shop stocks
+    // one and no pool drops one. So they are filed together and not under their rarities. Each does
+    // something its ingredients can't, and three heal in combat.
     //
-    // Each one earns its keep by doing something its ingredients can't. A staple eaten
-    // raw moves one number by a handful; a dish moves the numbers a pet actually cares
-    // about, and three of them heal in combat, which no staple does at all.
-    //
-    // At the top of the tier ladder sit the six EPIC dishes, and they are the reason to
-    // cook at all: each grants the pet eating it something PERMANENT, once in that pet's
-    // life (core/model/pet_upgrades.h). Tiramisudo shaves its Bandwidth regen; Privilege
-    // Escalope, Spare RIBs, Racelette and Buffer Overfloat each hand it an off-level
-    // point of Power / Defence / Speed / max-Health that no Rollback can take back; and
-    // Profilerole raises what every XP source pays it. Six, not sixty: the whole weight
-    // of the mechanic is that a pet can only ever be handed these once, so a second
-    // helping of any of them is simply a very good meal.
+    // The six EPIC ones are the reason to cook: each grants the pet eating it something PERMANENT,
+    // once in its life (core/model/pet_upgrades.h). Six and not sixty, since a second helping is
+    // only a very good meal.
     {"cracquettes", "Cracquettes", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Keep trying and eventually you'll get the outside just right.",

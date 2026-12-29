@@ -8,18 +8,12 @@ namespace mal {
 
 namespace {
 
-// THE CRT BENCH: the workshop the rig is actually built on, and the prize the Hacker
-// SHOP's upgrade ladder pays out. A pegboard of tools behind, a rank of tube monitors
-// along the back of the bench, and the bench top itself underfoot.
+// THE CRT BENCH, the prize of the Hacker SHOP's upgrade ladder: a pegboard of tools, a rank of tube
+// monitors, and the bench top underfoot. An interior, so the horizon is where bench meets wall.
 //
-// THE PHOSPHOR IS THE ONE TINT. A CRT's light is not a value, it is a colour thrown
-// into a dark room, so the tubes are anchored on FRAG_LO (the violet the palette
-// already carries that no interface state has claimed), and everything the room is
-// MADE of stays on the plain ramp. Two tubes carry a live trace; the rest hold a
-// resting scanline, so the bench reads as running rather than as switched on.
-//
-// Like the kitchen, it is an interior: there is no distance, so the band above the
-// horizon is the pegboard wall and the horizon is where the bench meets it.
+// THE PHOSPHOR IS THE ONE TINT, on FRAG_LO, a violet no interface state has claimed. The room stays
+// on the plain ramp. Two tubes carry a live trace and the rest a resting scanline, so the bench
+// reads as running.
 constexpr uint8_t kToneWall = 24;        // the pegboard
 constexpr uint8_t kTonePeg = 88;         // its hole pattern: a single pixel, so it can carry
 constexpr uint8_t kToneTool = 80;        // what is hung on it

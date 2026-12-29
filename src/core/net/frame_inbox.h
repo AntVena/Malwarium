@@ -1,13 +1,8 @@
-// frame_inbox.h: radio frames waiting for the main loop.
+// frame_inbox.h: radio frames waiting for the main loop. The receive callback runs in the Wi-Fi
+// task and only copies bytes in; everything a frame leads to belongs to the main loop.
 //
-// The radio's receive callback runs in the Wi-Fi task, and everything a frame leads to
-// (the peer snapshot, the roster and its file on the card, a duel's state machine) belongs
-// to the main loop. The callback only copies bytes in here; the main loop takes them out
-// and acts on them.
-//
-// A full inbox drops its OLDEST frame: every frame this carries is repeated on a timer, so
-// the newest is the one worth having. Dropping moves the reader's end as well as the
-// writer's, so NOTHING HERE IS SAFE TO CALL FROM TWO TASKS AT ONCE: the owner holds one
+// A full inbox drops its OLDEST, since every frame it carries is repeated. Dropping moves the
+// reader's end too, so NOTHING HERE IS SAFE TO CALL FROM TWO TASKS AT ONCE: the owner holds one
 // lock across push and take (platform/esp32/net_link.h).
 #pragma once
 

@@ -1,19 +1,9 @@
-// eapol.h: pure 802.11 EAPOL / WPA 4-way-handshake classifier (RF half).
+// eapol.h: which WPA 4-way-handshake message a raw 802.11 frame is (DLT_IEEE802_11, no radiotap),
+// and for which BSSID. Pure. A small tracker then reports when a CRACKABLE handshake has first been
+// observed, so the device registers each access point once.
 //
-// PURE + HOST-TESTABLE. This is the *brain* the device-tier promiscuous sniffer
-// (platform/esp32/net_capture.h) feeds every captured 802.11 MPDU into. It knows
-// nothing about the radio, channels, SD, or timing. It takes a raw frame buffer
-// (DLT_IEEE802_11, no radiotap. Exactly what goes into pcap.h) and answers two
-// questions: "is this an EAPOL-Key frame, and if so which of the WPA 4-way
-// messages (1..4) is it?", and "which BSSID is it for?". A tiny stateful tracker
-// then accumulates the per-BSSID messages and reports when a *crackable* handshake
-// has first been observed, so the device only calls Game::registerHandshake() once
-// per AP. All of that is deterministic byte-parsing, so it's unit-tested natively
-// with synthesized frames: the device file stays thin RF+SD glue on top.
-//
-// AUTHORIZED USE / PASSIVE ONLY: this only *classifies* frames the radio already
-// heard. Nothing here transmits, injects, deauths, or forces a handshake: it
-// waits for one that happens on its own and recognises it.
+// AUTHORIZED USE, PASSIVE ONLY: it classifies frames the radio already heard. Nothing transmits,
+// injects, deauths or forces a handshake.
 #pragma once
 
 #include <cstddef>

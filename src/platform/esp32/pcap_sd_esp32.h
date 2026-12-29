@@ -1,14 +1,5 @@
-// pcap_sd_esp32.h: device-tier SD sink for the Audit.pcap writer.
-//
-// The concrete PcapSink that lands captured frames on the mounted microSD: a thin
-// stdio wrapper (the card is mounted via esp_vfs_fat at /sdcard, so POSIX file I/O
-// works). Pairs the portable, host-tested PcapWriter (core/net/pcap.h) with real
-// hardware: the writer builds the bytes, this sink flushes them to a file.
-//
-// This is the write half of the capture path; net_capture.h is the radio half that
-// feeds it. Requires SD mounted (sd_esp32.h) first.
-//
-// AUTHORIZED USE / PASSIVE ONLY: this only records frames already heard.
+// pcap_sd_esp32.h: the PcapSink that writes a capture (core/net/pcap.h) to the mounted card.
+// net_capture.h feeds it.
 #pragma once
 
 #include "config.h"
@@ -21,15 +12,9 @@
 
 namespace mal {
 
-// A PcapSink backed by an open stdio FILE on the mounted SD card. A .pcap has ONE
-// global header followed by records, so each session gets its OWN fresh file and
-// is opened WRITE (truncate): never append. Appending to an existing .pcap (e.g.
-// reusing a filename across reboots) concatenates a second global header mid-
-// stream, which is an invalid capture; the caller derives the path from the
-// network being captured (net_capture.h names it after the SSID/BSSID, opened
-// lazily once per session into a temp file; see its drain()/openSessionFor()/
-// placeSession()), so a re-capture attempt for the SAME network keeps whichever
-// capture is larger rather than accumulating or clobbering the better one.
+// Opened to TRUNCATE and never append: a .pcap has ONE global header, so a second one midway is an
+// invalid capture. The caller writes to a temp file and keeps the larger of it and what the card
+// has (net_capture.h's placeSession).
 class SdPcapSink : public PcapSink {
 public:
     // Create/truncate `path` on the card. Returns false if the card isn't mounted
