@@ -23,20 +23,17 @@ bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
     const MoveDef* m = taught[(rng_ >> 16) % taught.size()];
     player_.pet.moves.grant(m->id);
     log_.pushf(LogEventType::ItemGained, "LEARNT %s", m->displayName);
-    markSaveDirty();
     return true;
 }
 
 // Boss ladder ----------------------------------------------------
 
 void Game::startSubAreaBoss(int area, int sub) {
-    if (!player_.pet.creature) return;
     gauntlet_ = GauntletRun::started(area, sub, subAreaBoss(area, sub));
     startBossRound(/*carryHealth=*/-1);             // round 0 starts at full Health
 }
 
 void Game::startAreaBoss(int area) {
-    if (!player_.pet.creature) return;
     // The chapter goes in front, and opens the gauntlet itself once read.
     if (fireStory(area, StoryBeat::BossIntro, StoryThen::AreaBoss, area)) return;
     gauntlet_ = GauntletRun::started(area, /*sub=*/-1, areaBoss(area));
@@ -44,13 +41,8 @@ void Game::startAreaBoss(int area) {
 }
 
 void Game::startBossRound(int carryHealth) {
-    const CombatEnemy* foe = gauntlet_ ? gauntlet_->foe() : nullptr;
-    if (!foe) {
-        gauntlet_.reset();                          // a gauntlet with no rounds never ran
-        return;
-    }
     Combatant p = buildPlayerCombatant();
-    CombatEnemy banded = *foe;
+    CombatEnemy banded = gauntlet_->foe();
     applyLevelBand(banded, player_.pet.level, nullptr);
     Combatant e = makeEnemyCombatant(registry_, banded);
     openFight(FightCaller::Boss, p, e,

@@ -1557,6 +1557,7 @@ void test_csf_fires_and_archives() {
     CHECK(g.recordCount() == 1);
     CHECK(static_cast<RecordStatus>(g.operatorRecord().arch.records[0].status) ==
           RecordStatus::Corrupted);
+    CHECK(std::strcmp(g.operatorRecord().arch.records[0].id, "bruinforce") == 0);
 }
 
 // Each stage is waited out in full: evolving restarts the in-stage clock.

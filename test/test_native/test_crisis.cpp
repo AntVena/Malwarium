@@ -309,6 +309,9 @@ void test_a_card_for_each_need_that_is_there() {
     Game lost = newcomer({Tip::FirstError});         // past the line, "one more" is no advice
     lost.model().setCareMistakes(kCareDying);
     CHECK(!summons(lost));
+    Game bored = newcomer({});
+    bored.model().setHappiness(0);
+    CHECK(summons(bored) == Tip::CareHappy && explainsTheMark(bored));
     Game found = newcomer({});
     found.inventory().add("decryptogram", 1);
     CHECK(summons(found) == Tip::FirstCache);
@@ -338,6 +341,7 @@ void test_the_summary_waits_its_turn() {
         g.tick(t += kAwayDigestMs);
         tapA(g);
         CHECK(g.nav() == Nav::AwayDigest);
+        CHECK(shows(g, fmt("%u:%02u AWAY (DEVICE ON)", t / 3600000u, t / 60000u % 60u).c_str()));
         tapB(g);
         CHECK(g.nav() == Nav::Idle && g.awayRows().empty());
     }

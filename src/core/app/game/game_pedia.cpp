@@ -46,7 +46,6 @@ void Game::ensureFavouriteFood() {
     std::vector<const ItemDef*> pool;
     for (const ItemDef* d : registry_.allItems())
         if (favouriteFoodEligible(*d)) pool.push_back(d);
-    if (pool.empty()) return;
     player_.pet.upgrades.favouriteFood = pool[(lcgAdvance(rng_) >> 16) % pool.size()];
 }
 
@@ -54,7 +53,6 @@ void Game::tasteFoods(int n) {
     for (const ItemDef* d : registry_.allItems()) {
         if (n <= 0) break;
         if (itemCategory(*d) != ItemDef::Category::Food) continue;
-        if (player_.pet.hasEaten(d->id)) continue;
         markFoodEaten(*d);
         --n;
     }

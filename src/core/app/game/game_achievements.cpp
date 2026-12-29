@@ -35,7 +35,7 @@ void Game::applyAchievementRewards(const AchievementDef& d) {
                 player_.op.bits += r.magnitude;
                 break;
             case AchievementReward::Kind::Item:
-                if (r.id && registry_.item(r.id)) player_.bag.add(r.id, r.magnitude);
+                player_.bag.add(r.id, r.magnitude);
                 break;
         }
     }
@@ -68,7 +68,6 @@ void Game::sweepAchievements() {
 }
 
 const AchievementDef* Game::achBanner() const {
-    if (!achBanner_.showing()) return nullptr;
     for (int i = 0; i < kAchievementCount; ++i)
         if (kAchievements[i].wire == achBanner_.wire()) return &kAchievements[i];
     return nullptr;
@@ -117,7 +116,6 @@ void Game::tickAchievementBanner() {
 
 AchPlateCopy Game::achBannerCopy() const {
     const AchievementDef* d = achBanner();
-    if (!d) return {};
     return achPlateCopy(*d, achEggLineUnlocked(*d), achBanner_.count(), registry_);
 }
 

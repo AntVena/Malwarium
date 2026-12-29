@@ -126,6 +126,16 @@ void test_what_an_item_did_is_told() {
     CHECK(logged(g, "FAV Dyno Nuggets"));
 }
 
+// A favourite already found stays found when its dish has left the game: no second is rolled.
+void test_a_found_favourite_is_not_rolled_again() {
+    Game g{StartMode::Hatched, "paypup"};
+    g.livePet().upgrades.favouriteFound = true;
+    g.livePet().upgrades.favouriteFood = nullptr;
+    give(g, {"dyno_nuggets"});
+    useItem(g, "dyno_nuggets");
+    CHECK(g.petRecord().upgrades.favouriteFood == nullptr);
+}
+
 // An Epic dish's grant is told once, with what it came to.
 void test_a_grant_for_life_is_told_once() {
     Game g{StartMode::Hatched, "paypup"};

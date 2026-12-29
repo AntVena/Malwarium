@@ -20,7 +20,6 @@ namespace mal {
 bool Game::tipSeen(Tip t) const { return player_.op.reveals.tipSeen(t); }
 
 void Game::markTipSeen(Tip t) {
-    if (tipSeen(t)) return;
     player_.op.reveals.setTipSeen(t);
     markSaveDirty();
 }
@@ -28,7 +27,7 @@ void Game::markTipSeen(Tip t) {
 // --- The hatch briefing --------------------------------------------------------
 
 bool Game::hatchGameLive() const {
-    if (inArcadeRun() || !player_.pet.inEggPhase()) return false;
+    if (inArcadeRun()) return false;
     switch (nav_) {
         case Nav::Decryption:
         case Nav::ModalEggPick:
@@ -170,7 +169,7 @@ bool Game::openAwayDigestIfDue(uint32_t quietMs) {
     // Only over the habitat, or it would take a screen out from under the player. A failing pet
     // comes first: the press may be the one that saves it, and the summary keeps.
     if (player_.pet.failingLeftMs() >= 0) return false;
-    const bool due = seams_.awayDigestOn && quietMs >= kAwayDigestMs && player_.pet.creature &&
+    const bool due = seams_.awayDigestOn && quietMs >= kAwayDigestMs &&
                      face_ == Face::Pet && nav_ == Nav::Idle && !awayRows().empty();
     if (!due) {
         resetAwayTally();   // the player is here: what they missed starts again from now

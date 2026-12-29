@@ -463,6 +463,7 @@ int g_failures = 0;
     RUN(test_dive_prep_offer)                     \
     RUN(test_dive_loadout_stands)                 \
     RUN(test_a_lockout_ends_a_cabinets_run) \
+    RUN(test_a_lockout_leaves_an_open_raft_uncalled) \
     RUN(test_a_lockout_settles_the_maint_run_it_cuts_into) \
     RUN(test_a_failed_scan_is_a_care_mistake) \
     RUN(test_evolving_restarts_the_stage_clock) \
@@ -491,6 +492,7 @@ int g_failures = 0;
     RUN(test_post_encounter_reports_frag_rise_when_unshielded) \
     RUN(test_a_fight_shows_on_the_pet_afterwards) \
     RUN(test_a_full_bond_is_not_felt_growing) \
+    RUN(test_a_first_glimpse_puzzles_the_pet) \
     RUN(test_a_level_up_is_heard) \
     RUN(test_post_encounter_level_line_renders) \
     RUN(test_post_encounter_never_for_sim_battle) \
@@ -1022,6 +1024,7 @@ int g_failures = 0;
     RUN(test_a_find_is_taken_whole) \
     RUN(test_a_stack_of_caches_keeps_its_odds) \
     RUN(test_a_granted_mod_says_whether_it_fit) \
+    RUN(test_an_area_cleared_is_told) \
     RUN(test_a_walks_finds_say_what_they_were) \
     RUN(test_a_boss_pays_its_mod_once) \
     RUN(test_a_boss_pays_and_a_lost_gauntlet_costs) \
@@ -1048,6 +1051,7 @@ int g_failures = 0;
     RUN(test_a_soak_always_stretches) \
     RUN(test_what_an_item_did_is_told) \
     RUN(test_a_grant_for_life_is_told_once) \
+    RUN(test_a_found_favourite_is_not_rolled_again) \
     RUN(test_every_name_fits_its_log_line) \
     RUN(test_a_pudding_never_overfills_the_pool) \
     RUN(test_a_lockout_only_takes_what_ends_it) \

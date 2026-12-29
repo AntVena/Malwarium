@@ -401,6 +401,21 @@ void test_a_lockout_ends_a_cabinets_run() {
     CHECK(g.model().fragmentation() == 60 - kAvReduction);
 }
 
+// A raft with halvings left is not cashed: the Lockout takes it as it stands, and nothing sounds
+// as if the player had called it.
+void test_a_lockout_leaves_an_open_raft_uncalled() {
+    RecordingSound out;
+    Game g{StartMode::Hatched};
+    g.setSoundOut(&out);
+    g.setSoundMode(SoundMode::All);
+    uint32_t t = 0;
+    g.startArcadeRun(arcadeGameIndexById("clutch"), ArcadeDifficulty::Easy);
+    CHECK(g.eggPick() && !g.eggPick()->resolved);
+    out.cues.clear();
+    cutInAndSurvive(g, t);
+    CHECK(out.count(Sound::Point) == 0 && out.count(Sound::Crash) == 0);
+}
+
 // A Lockout over a paid MAINT run settles it there: the Tool's clean lands though the bar
 // never filled, and a board pays for what was played on it, as one that ended there does.
 void test_a_lockout_settles_the_maint_run_it_cuts_into() {
@@ -417,6 +432,19 @@ void test_a_lockout_settles_the_maint_run_it_cuts_into() {
     cutInAndSurvive(g, t);
     CHECK(g.model().fragmentation() == 60 - kDefragReduction);
     CHECK(g.petRecord().defragCount == 1);
+
+    // One already on its result has nothing left to settle.
+    g.model().setFragmentation(60);
+    g.inventory().add("disk_scrubber", 1);
+    g.inventory().add("decrypt_key", 1);
+    enterSlot(g, SubmenuId::Maint);
+    g.onButton(press(Button::B));
+    g.onButton(press(Button::A));
+    g.onButton(press(Button::B));
+    for (int i = 0; i < kProcessBeats; ++i) g.tick(t += kHeartbeatMs);
+    CHECK(g.nav() == Game::Nav::Process && g.petRecord().defragCount == 2);
+    cutInAndSurvive(g, t);
+    CHECK(g.petRecord().defragCount == 2);
 
     for (const ArcadeGameKind engine : {ArcadeGameKind::Stacker, ArcadeGameKind::Fragger}) {
         const auto fragAfter = [engine](bool lockout) {

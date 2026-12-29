@@ -3,6 +3,8 @@
 // game_caches.cpp). What each area's pool may hold is test_combat.cpp's.
 #include "test_gates.h"
 
+#include "core/content/content_backgrounds.h"
+
 #include <map>
 
 #include "core/app/loot.h"
@@ -339,6 +341,23 @@ void test_a_boss_pays_and_a_lost_gauntlet_costs() {
     lost.onButton(press(Button::B));
     CHECK(lost.model().fragmentation() > frag && lost.operatorRecord().bits == had);
     CHECK(logged(lost, "GAUNTLET FAILED") && !lost.gauntlet());
+}
+
+// An area's gauntlet opens on its own sound, and taking it is told: the area, and the place it
+// wins as a background.
+void test_an_area_cleared_is_told() {
+    RecordingSound out;
+    Game g = strongPet();
+    g.setSoundOut(&out);
+    g.setSoundMode(SoundMode::All);
+    markEveryStoryRead(g);
+    CHECK(!g.backgroundOwned(area(0).scene));
+    g.startAreaBoss(0);
+    CHECK(out.count(Sound::BossStart) == 1);
+    for (int round = 0; round < 8 && g.nav() == Game::Nav::Combat; ++round) winOn(g, 5);
+    CHECK(g.operatorRecord().world.sectorCleared[0]);
+    CHECK(logged(g, "AREA CLEARED"));
+    CHECK(logged(g, std::string("BG: ") + backgroundFor(area(0).scene)->name));
 }
 
 // What one wild fight leaves behind: the level it earned is on the readout, and a Backup Drive

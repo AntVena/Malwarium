@@ -29,8 +29,8 @@ struct GauntletRun {
     // Which clear a full win records: the area's (and its Title), or one sub-area's.
     bool clearsArea() const { return sub < 0; }
     bool cleared() const { return static_cast<size_t>(round) >= gauntlet.rounds.size(); }
-    // The boss of the round being fought; nullptr once every round is won.
-    const CombatEnemy* foe() const { return cleared() ? nullptr : &gauntlet.rounds[round]; }
+    // The boss of the round being fought, so never asked once every round is won.
+    const CombatEnemy& foe() const { return gauntlet.rounds[round]; }
 };
 
 }  // namespace mal

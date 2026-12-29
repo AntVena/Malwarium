@@ -531,6 +531,7 @@ void test_fresh_patch_after_an_update() {
     {
         Game g(StartMode::FreshHatch, "malbear", &store);
         CHECK(!g.patchBuffArmed());                      // the same build: no update
+        CHECK(!g.saveSchedule().dirty());                // and reading a save owes no write
     }
     // The same blob, as the build before this one wrote it.
     SaveData d;
@@ -553,6 +554,14 @@ void test_fresh_patch_after_an_update() {
               plain.combat().player().powerMultPct + kPatchBuffPowerPct);
         CHECK(g.saveNow());
     }
+    d.active = {};                                       // stored, and the next egg not yet laid
+    MemSaveStore vacated;
+    CHECK(vacated.save(serializeSave(d)));
+    Game between(StartMode::FreshHatch, "malbear", &vacated);
+    CHECK(!between.patchBuffArmed());
+    for (int i = 0; i < between.log().size(); ++i)
+        CHECK(!std::strstr(between.log().at(i).text, "FRESH PATCH"));
+
     Game g(StartMode::FreshHatch, "malbear", &store);
     CHECK(g.petRecord().armed.patchBuff.saved() == deadline);   // kept, not granted again
     CHECK(g.patchBuffArmed());

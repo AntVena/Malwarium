@@ -25,13 +25,6 @@ public:
         return (dirty_ && since >= kSaveDebounceMs) || since >= kSaveAutosaveMs;
     }
 
-    // The state in RAM matches what is on flash (a save was just loaded, or the store
-    // was just wiped), so nothing is owed and the autosave clock starts over.
-    void settle(uint32_t nowMs) {
-        dirty_ = false;
-        lastSaveMs_ = nowMs;
-    }
-
     // The largest single allocation the platform could make right now. 0 means nobody said, and
     // never blocks a save. A save is the engine's biggest allocation and fires off a timer, so it
     // can land while a capture holds the heap, and with exceptions off a bad_alloc RESETS THE
@@ -79,7 +72,8 @@ public:
         lastBlobSize_ = blob_.size();
         deferred_ = 0;
         writesFailed_ = 0;
-        settle(nowMs);
+        dirty_ = false;
+        lastSaveMs_ = nowMs;
     }
 
     // Consecutive heap-guard refusals and the smallest headroom seen doing it; both reset

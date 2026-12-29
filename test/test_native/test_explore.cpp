@@ -262,6 +262,15 @@ void test_a_fight_shows_on_the_pet_afterwards() {
     CHECK(taxed && spared);
 }
 
+// A species glimpsed for the first time puzzles the pet, and only the first time.
+void test_a_first_glimpse_puzzles_the_pet() {
+    Game g{StartMode::Hatched};
+    g.markCreatureSeen("tadpoll");
+    CHECK(gesturesAtHome(g).count(Emote::Question) == 1);
+    g.markCreatureSeen("tadpoll");
+    CHECK(gesturesAtHome(g).count(Emote::Question) == 0);
+}
+
 // A heart over the pet is Bond going up, and a source at its cap moves nothing.
 void test_a_full_bond_is_not_felt_growing() {
     Game g{StartMode::Hatched};
@@ -2184,9 +2193,9 @@ void test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends() {
     GauntletRun r =
         GauntletRun::started(2, -1, BossGauntlet{"G", 3, {CombatEnemy{}, CombatEnemy{}}});
     CHECK(r.sector == 2 && r.clearsArea() && r.round == 0 && r.bitsAccrued == 0);
-    CHECK(r.foe() == &r.gauntlet.rounds[0] && !r.cleared());
+    CHECK(&r.foe() == &r.gauntlet.rounds[0] && !r.cleared());
     r.round = 2;
-    CHECK(r.cleared() && r.foe() == nullptr);
+    CHECK(r.cleared());
 
     const int area = 4;
     Game g{StartMode::Hatched, "phishlet"};

@@ -1,5 +1,4 @@
 #include "core/app/game.h"
-#include "core/is_index.h"
 
 #include "core/app/game_rig_shop.h"
 
@@ -42,7 +41,6 @@ void Game::buyRigUpgrade(int row) {
 }
 
 void Game::grantRigLevel(int row, int levels) {
-    if (!isIndex(row, kRigUpgradeCount) || levels <= 0) return;
     const RigUpgradeDef& def = kRigUpgrades[row];
     for (int i = 0; i < levels; ++i) {
         ++player_.op.rig.level[row];

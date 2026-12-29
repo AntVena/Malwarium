@@ -810,6 +810,7 @@ public:
     void returnToExplore() override;                // event/fight → back to idle, mode continues
     void toggleAutoRestart(int zone) override;
     void startSubAreaBoss(int area, int sub) override;
+    void startAreaBoss(int area) override;
     // The armed area's first word and the sub number, e.g. "CITRUS 3".
     void exploreBadgeLabel(char* out, size_t n) const;
     // What an endless win pays on top for its gear, in percent. Zero on the ladder.
@@ -1125,7 +1126,6 @@ private:
     // A SUB-AREA boss is one malbeast, unlocked by a win streak; the AREA boss is a gauntlet of the
     // area's five, reachable once all are cleared, with no heal between rounds. A full clear marks
     // the ladder, and the area's grants its Title.
-    void startAreaBoss(int area) override;
     void startBossRound(int carryHealth);
     void finishBossRound();
 

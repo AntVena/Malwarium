@@ -72,7 +72,7 @@ void Game::restoreBag(const SaveData& d) {
     player_.bag = Inventory{};
     for (const auto& s : d.items) {
         const ItemDef* def = registry_.item(s.id);
-        if (def && s.qty > 0) player_.bag.add(def->id, s.qty);
+        if (def) player_.bag.add(def->id, s.qty);
     }
 }
 
@@ -139,7 +139,6 @@ void Game::applySave(const SaveData& d) {
     restoreActivePet(d);
     restoreSettings(d);
     settleBackgroundPick();
-    save_.settle(nowMs_);
 }
 
 void Game::grantPatchBuff() {
