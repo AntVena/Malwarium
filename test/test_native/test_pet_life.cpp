@@ -298,7 +298,7 @@ void test_lockout_costs_and_record() {
     uint32_t t = 0;
     g.livePet().armed.gear[kDeepWebZone].next.depthMultiplier = 2;
     starve(g, t);
-    CHECK(g.nav() == Game::Nav::ModalLockout && logged(g, "went hungry"));
+    CHECK(g.nav() == Game::Nav::ModalLockout);
     CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == DepthArming{}.depthMultiplier);
     g.model().setHappiness(80);
     // One reminder, near the end.
@@ -311,10 +311,10 @@ void test_lockout_costs_and_record() {
     g.tick(t += kHeartbeatMs);
     CHECK(g.home().playingEmote() == Emote::Cross);
     CHECK(g.model().happiness() <= happy - kLockoutHappyPenalty);
-    CHECK(logged(g, fmt("HAPPY -%d EXPIRED", kLockoutHappyPenalty).c_str()));
+    CHECK(logged(g, fmt("WENT HUNGRY, HAPPY -%d", kLockoutHappyPenalty).c_str()));
     g.tick(t += kSaveDebounceMs);                     // the cost is written down soon after
     CHECK(Game(StartMode::Hatched, "tadpoll", &store).model().careMistakes() ==
-          kWentHungryMistakes + kLockoutExpiryMistakes);
+          kLockoutExpiryMistakes);
     // The next one reminds again.
     starve(g, t);
     snd.cues.clear();
@@ -322,7 +322,7 @@ void test_lockout_costs_and_record() {
     CHECK(snd.count(Sound::Lockout) == 1);
 }
 
-// --- Gate: going hungry is one error, however often the device is switched off over it ---
+// --- Gate: a Lockout survives being switched off, and is one error however often that is ---
 void test_a_reboot_never_charges_a_hunger_twice() {
     MemSaveStore store;
     {
@@ -331,7 +331,7 @@ void test_a_reboot_never_charges_a_hunger_twice() {
         g.tick(t += kHeartbeatMs);
         CHECK(g.saveNow());
         starve(g, t);
-        CHECK(g.model().careMistakes() == kWentHungryMistakes && g.saveSchedule().dirty());
+        CHECK(g.model().careMistakes() == 0 && g.saveSchedule().dirty());
         CHECK(g.saveNow());
     }
     for (int boot = 0; boot < 2; ++boot) {
@@ -340,14 +340,33 @@ void test_a_reboot_never_charges_a_hunger_twice() {
         g.tick(t += kHeartbeatMs);
         CHECK(g.nav() == Game::Nav::ModalLockout);    // still hungry, with the window anew
         CHECK(g.petRecord().armed.lockout.leftMs(t) == kLockoutDurationMs);
-        CHECK(g.model().careMistakes() == kWentHungryMistakes);
+        CHECK(g.model().careMistakes() == 0);
         CHECK(g.saveNow());
         if (boot == 0) continue;
-        g.tick(t += kLockoutDurationMs);              // missing it costs what it always does
-        CHECK(g.model().careMistakes() == kWentHungryMistakes + kLockoutExpiryMistakes);
+        g.tick(t += kLockoutDurationMs);
+        CHECK(g.model().careMistakes() == kLockoutExpiryMistakes);
         starve(g, t);                                 // and the next hunger is a new error
-        CHECK(g.model().careMistakes() == 2 * kWentHungryMistakes + kLockoutExpiryMistakes);
+        g.tick(t += kLockoutDurationMs);
+        CHECK(g.model().careMistakes() == 2 * kLockoutExpiryMistakes);
     }
+}
+
+// --- Gate: a full pet nobody touches lasts about 40 hours, one error to a missed Lockout ---
+void test_a_pet_left_alone_fails_about_forty_hours_in() {
+    Game g{StartMode::Hatched, "spamwhale"};          // grown, so no evolution waits on a press
+    g.model().setHunger(100);
+    constexpr uint32_t kMinute = 60u * 1000u, kHour = 60u * kMinute;
+    uint32_t t = 0;
+    int missed = 0;
+    while (g.nav() != Game::Nav::ModalCSF && t < 60 * kHour) {
+        const int errors = g.model().careMistakes();
+        g.tick(t += kMinute);
+        if (g.model().careMistakes() == errors) continue;
+        CHECK(g.model().careMistakes() == errors + 1);
+        ++missed;
+    }
+    CHECK(missed == kCareDying);
+    CHECK(t > 39 * kHour && t < 42 * kHour);
 }
 
 // --- Gate: paying a Lockout off keeps what the pet ate, and is written down every time ---

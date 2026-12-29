@@ -43,15 +43,10 @@ void Game::settleCutRun() {
 
 void Game::fireLockout() {
     settleCutRun();
-    // Hunger hit 0: one care mistake, half of what a failed Lockout costs, the other landing as it
-    // expires. Shielded like any, and charged once for one hunger however often the device restarts
-    // over it.
-    if (!player_.pet.armed.hungerCharged) {
-        addCareMistakeShielded(kWentHungryMistakes);
-        log_.push(LogEventType::CareMistake, "went hungry");
-    }
-    player_.pet.armed.hungerCharged = false;
+    // Only running out costs an error (expireLockout), so a restart over one gives the whole
+    // countdown again and charges nothing.
     ++away_.hungry;
+    markSaveDirty();   // the walk and the gear below end here
     // A crisis modal preempts AND cancels explore-mode: the streak resets. It also drops
     // the depth devices the pet armed for its next runs.
     walk_.end();
@@ -68,8 +63,8 @@ void Game::expireLockout() {
     ++away_.missed;
     addCareMistakeShielded(kLockoutExpiryMistakes);
     player_.pet.model.setHappiness(player_.pet.model.happiness() - kLockoutHappyPenalty);
-    player_.pet.model.setHunger(kLockoutRecoveryHunger);
-    log_.pushf(LogEventType::CareMistake, "HAPPY -%d EXPIRED", kLockoutHappyPenalty);
+    player_.pet.model.setHunger(kLockoutMissedHunger);
+    log_.pushf(LogEventType::CareMistake, "WENT HUNGRY, HAPPY -%d", kLockoutHappyPenalty);
     player_.pet.armed.lockoutActive = false;
     show(Nav::Idle);
 }

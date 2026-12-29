@@ -88,7 +88,7 @@ void test_the_lockout_screen_says_what_would_end_it() {
     CHECK(shows(g, "FEED IT"));
     // The countdown rounds up, so it never reads zero with time still on it.
     g.tick(t += kHeartbeatMs);
-    CHECK(finds(rendered(g), "00:30", palColor(Pal::PAPER)));
+    CHECK(finds(rendered(g), "02:00", palColor(Pal::PAPER)));
 
     emptyBag(g);
     CHECK(shows(g, "NO FOOD - FIND IN EXPL"));

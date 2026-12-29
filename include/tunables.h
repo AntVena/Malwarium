@@ -36,11 +36,13 @@ constexpr int kMaintFailPenalty = 15;
 constexpr int kDefragCostStart = 8;
 
 // --- Lockout ---------------------------------------------------------------
-constexpr uint32_t kLockoutDurationMs = 30u * 1000u;
-constexpr int kWentHungryMistakes    = 1;   // as Hunger reaches 0
-constexpr int kLockoutExpiryMistakes = 1;   // and again if the Lockout runs out
+constexpr uint32_t kLockoutDurationMs = 2u * 60u * 1000u;
+constexpr int kLockoutExpiryMistakes = 1;   // answered in time, going hungry costs none
 constexpr int kLockoutHappyPenalty = 10;
-constexpr int kLockoutRecoveryHunger = 30;
+constexpr int kLockoutRecoveryHunger = 30;   // paid off
+// Run out. Half the above, so a pet nobody feeds is hungry again in under four hours: from full, it
+// fails about 40 hours in.
+constexpr int kLockoutMissedHunger = 15;
 constexpr int kLockoutBitsCost = 50;
 constexpr int kStartBits = 100;
 
@@ -87,7 +89,7 @@ constexpr int kVolumeLevels  = 5;
 constexpr int kVolumeDefault = 2;
 constexpr int volumePercent(int level) { return levelPercent(level, kVolumeLevels); }
 
-constexpr uint32_t kLockoutReminderMs   = 10u * 1000u;   // before the Lockout runs out
+constexpr uint32_t kLockoutReminderMs   = 30u * 1000u;   // before the Lockout runs out
 constexpr uint32_t kFailingAlertEveryMs = 5u * 60u * 1000u;
 
 // --- Evolution -------------------------------------------------------------

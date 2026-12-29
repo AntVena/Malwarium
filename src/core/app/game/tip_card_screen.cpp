@@ -24,10 +24,12 @@ constexpr TipRowText kMarkRow = {
     "A ! beside a menu means something there needs doing. A blinking red one is urgent. "
     "Cards like this one show once each."};
 
+static_assert(kLockoutDurationMs == 2 * 60 * 1000, "the hunger card says 2 minutes");
 constexpr TipRowText kCareFedRows[] = {
     {"HUNGRY",
      "FED drops a little every few minutes the device is on. Open ITEMS and FEED it a "
-     "meal. At zero it locks up and costs an error. More food turns up on the walk."},
+     "meal. At zero it locks up: feed it within 2 minutes or it costs an error. Find food "
+     "on the walk."},
 };
 constexpr TipRowText kCareFragRows[] = {
     {"GLITCHY",

@@ -235,8 +235,9 @@ drives the glitch passes), **Happiness**, and **Stage**. Balance numbers are nam
 | 5 | **Dying**: `kCsfDyingGraceMs` of powered-on time to recover it before Critical System Failure |
 
 **Lockout.** Hunger reaching zero takes over the UI with a flashing countdown; the player resolves it by
-feeding or by spending Bits. Failing costs 2 mistakes instead of 1, which lands a clean pet exactly
-at the Good ceiling, one slip from Bad.
+feeding or by spending Bits. Doing so in time costs no mistake, and letting it run out costs one:
+going hungry is one slip, so it is charged once. The board's screen stays lit for the whole
+countdown, sound on or off. A full pet left switched on and never fed fails about 40 hours in.
 
 **Bond rewards raising over farming.** Each pet carries a Bond score that adds to every XP award,
 built from three sources each capped at +100%: +1% per meal given below full, +0.5% per arcade

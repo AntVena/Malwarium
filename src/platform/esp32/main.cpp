@@ -701,6 +701,8 @@ void loop() {
         if (noteActivity()) Serial.println("[screen] wake: alert");
         dirty = true;
     }
+    // Lit for the whole of a Lockout, whether or not its alert is allowed a sound.
+    if (game->petRecord().armed.lockoutActive && noteActivity()) dirty = true;
     if (dirty && !panel.dark()) repaint();
 
     serviceTravelSleep();

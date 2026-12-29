@@ -897,6 +897,7 @@ int g_failures = 0;
     RUN(test_eggs_hatch_across_their_line) \
     RUN(test_each_line_briefs_its_own_board) \
     RUN(test_lockout_costs_and_record) \
+    RUN(test_a_pet_left_alone_fails_about_forty_hours_in) \
     RUN(test_paying_off_a_lockout) \
     RUN(test_the_death_screen_is_final) \
     RUN(test_a_new_egg_ends_every_run) \

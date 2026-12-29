@@ -1,5 +1,6 @@
 #include "core/ui/modals.h"
 
+#include <algorithm>
 #include <cstdio>
 
 #include "tunables.h"
@@ -171,7 +172,8 @@ void drawLockoutModal(Framebuffer& fb, const LockoutView& v) {
     fb.fillRect(0, 0, kActiveW, 22, band);
     drawText(fb, kMargin, 8, "SYSTEM LOCKOUT", palColor(Pal::PAPER));
     char cd[16];
-    std::snprintf(cd, sizeof(cd), "00:%02d", v.secondsLeft < 0 ? 0 : v.secondsLeft);
+    const int left = std::max(0, v.secondsLeft);
+    std::snprintf(cd, sizeof(cd), "%02d:%02d", left / 60, left % 60);
     drawTextRight(fb, 8, cd, palColor(Pal::PAPER));
 
     drawProgressBar(fb, {kMargin, 28, kActiveW - 2 * kMargin, 8}, v.remainFrac, palColor(Pal::HOT));

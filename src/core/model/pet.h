@@ -89,8 +89,6 @@ struct PetArmed {
     bool lockoutActive = false;
     Deadline lockout;
     bool lockoutReminded = false;
-    // This hunger's care error was already charged by the save it came back from.
-    bool hungerCharged = false;
 
     void lapseBuffs(uint32_t uptimeMs) {
         backupShield.lapse(uptimeMs);

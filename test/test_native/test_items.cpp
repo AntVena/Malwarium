@@ -357,20 +357,18 @@ void test_arch_release_stored_frees_slot() {
     CHECK(g.nav() == Game::Nav::Submenu);              // back to the (empty) rack list
 }
 
-// Lockout fires at Hunger 0; an unresolved expiry costs 2 care mistakes.
+// Lockout fires at Hunger 0 and costs nothing until it runs out, which is one care mistake.
 void test_lockout_expire_mistakes() {
     Game g{StartMode::Hatched};
     g.model().setHunger(0);
     g.tick(kHeartbeatMs);
     CHECK(g.petRecord().armed.lockoutActive && g.nav() == Game::Nav::ModalLockout);
+    CHECK(g.model().careMistakes() == 0);
 
     g.tick(kLockoutDurationMs + 2 * kHeartbeatMs);   // past the deadline
     CHECK(!g.petRecord().armed.lockoutActive && g.nav() == Game::Nav::Idle);
-    // A fully-failed Lockout still nets 2 total: +1 "went hungry" when Hunger hit 0
-    // (fireLockout) + kLockoutExpiryMistakes on expiry (the split budget invariant).
-    CHECK(g.model().careMistakes() == kWentHungryMistakes + kLockoutExpiryMistakes);
-    CHECK(g.model().careMistakes() == 2);            // the invariant holds numerically
-    CHECK(g.model().hunger() == kLockoutRecoveryHunger);
+    CHECK(g.model().careMistakes() == 1);
+    CHECK(g.model().hunger() == kLockoutMissedHunger);
     CHECK(g.log().size() >= 1 && g.log().at(0).type == LogEventType::CareMistake);
 }
 
@@ -511,20 +509,17 @@ void test_restore_point_shield_blocks_next_mistake() {
     CHECK(g.inventory().count("restore_point") == 0);
     CHECK(g.model().careMistakes() == 0);
 
-    // First failed Lockout: the "went hungry" +1 is BLOCKED by the shield; expiry +1
-    // lands (shield already spent). Net = kLockoutExpiryMistakes, not 2.
+    // The first missed Lockout is blocked.
     g.model().setHunger(0);
     g.tick(kHeartbeatMs);
     g.tick(kLockoutDurationMs + 2 * kHeartbeatMs);
-    CHECK(g.model().careMistakes() == kLockoutExpiryMistakes);   // one mistake shielded
+    CHECK(g.model().careMistakes() == 0);
 
-    // Second failed Lockout: shield is gone, so both halves land (2 more).
-    const int before = g.model().careMistakes();
+    // The shield is gone for the second.
     g.model().setHunger(0);
     g.tick(kHeartbeatMs);
     g.tick(kLockoutDurationMs + 2 * kHeartbeatMs);
-    CHECK(g.model().careMistakes() ==
-          before + kWentHungryMistakes + kLockoutExpiryMistakes);
+    CHECK(g.model().careMistakes() == kLockoutExpiryMistakes);
 }
 
 // Restore Point is once-per-lifetime: after its shield is spent, a second Use never
@@ -532,19 +527,20 @@ void test_restore_point_shield_blocks_next_mistake() {
 void test_restore_point_once_per_lifetime() {
     Game g{StartMode::Hatched};
     useItem(g, "restore_point");                 // arm + spend the once-per-life gate
-    // Spend the shield on a went-hungry mistake (blocked; net 0 from this half).
-    g.model().setHunger(0);
-    g.tick(kHeartbeatMs);
-    CHECK(g.model().careMistakes() == 0);            // shielded: the went-hungry blocked
-    g.tick(kLockoutDurationMs + 2 * kHeartbeatMs);   // let the Lockout expire cleanly
-    const int after = g.model().careMistakes();      // expiry mistake stands (shield gone)
+    uint32_t t = kHeartbeatMs;
+    const auto missLockout = [&] {
+        g.model().setHunger(0);
+        g.tick(t += kHeartbeatMs);
+        g.tick(t += kLockoutDurationMs);
+    };
+    missLockout();
+    CHECK(g.model().careMistakes() == 0);            // blocked, and the shield is spent
 
     // Grant + Use another copy: the gate is spent, so no shield re-arms.
     g.inventory().add("restore_point", 1);
     useItem(g, "restore_point");                 // consumed as a buff, but NO re-arm
-    g.model().setHunger(0);
-    g.tick(kHeartbeatMs);
-    CHECK(g.model().careMistakes() == after + kWentHungryMistakes);  // not re-shielded
+    missLockout();
+    CHECK(g.model().careMistakes() == kLockoutExpiryMistakes);   // not re-shielded
 }
 
 // The Restore Point shield covers the +1 care mistake from a FAILED Defrag/AV
@@ -1444,27 +1440,26 @@ void test_lockout_resolve_feed() {
     g.onButton(press(Button::B));                    // Use food -> feeding modal
     CHECK(g.nav() == Game::Nav::ModalFeeding);
     CHECK(!g.petRecord().armed.lockoutActive);                        // the crisis is already off
-    // The deadline is disarmed: ticking well past it adds NO further mistake. The one
-    // "went hungry" +1 (charged when Hunger hit 0) stands: the intended new cost.
+    // The deadline is disarmed, and an answer in time costs nothing.
     g.tick(kLockoutDurationMs + 10000);
-    CHECK(g.model().careMistakes() == kWentHungryMistakes);
+    CHECK(g.model().careMistakes() == 0);
     g.onButton(press(Button::B));                    // dismiss -> resolves lockout
     CHECK(!g.petRecord().armed.lockoutActive && g.nav() == Game::Nav::Idle);
     CHECK(g.model().hunger() > 0);
 }
 
-// A fifth error that lands as the Lockout fires leaves a pet the Lockout cannot save:
+// A pet already failing that goes hungry as well is one the Lockout cannot save:
 // feeding clears the crisis, not the failing. The screen leads with the failing clock
 // instead of FEED IT NOW, and its feed row says which feeding would help (the
 // Yubi-Cookie), or that none will.
 void test_lockout_tells_the_truth_when_failing() {
     Game g{StartMode::Hatched};
-    g.model().setCareMistakes(kCareDying - 1);
+    g.model().setCareMistakes(kCareDying);
     g.model().setHunger(0);
     uint32_t t = 0;
-    g.tick(t += kHeartbeatMs);                        // Lockout fires: "went hungry" is the fifth
+    g.tick(t += kHeartbeatMs);                        // Lockout fires
     CHECK(g.nav() == Game::Nav::ModalLockout);
-    g.tick(t += kHeartbeatMs);                        // ...and the failing window arms
+    g.tick(t += kHeartbeatMs);                        // ...and the failing window is armed
     CHECK(g.model().careBranch() == CareBranch::Dying);
     const int32_t left = g.petRecord().failingLeftMs();
     CHECK(left > 0 && left <= static_cast<int32_t>(kCsfDyingGraceMs));

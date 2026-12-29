@@ -107,7 +107,6 @@ void Game::restoreTourneyRun(const SaveData& d) { tourney_ = TourneyRun::loaded(
 void Game::restoreActivePet(const SaveData& d) {
     player_.pet = Pet::thawed(d.active, registry_, nowMs_);
     player_.pet.armed = PetArmed::loaded(d.activeArmed);
-    player_.pet.armed.hungerCharged = player_.pet.model.isStarving();
     installPet(player_.pet.creature);   // a Store-vacated save has none
     // The content may have changed what a slot takes since the save was written.
     if (player_.pet.creature) player_.pet.settleSlots(registry_);
