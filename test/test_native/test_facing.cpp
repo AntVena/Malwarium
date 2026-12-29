@@ -1,8 +1,6 @@
-// test_facing.cpp. Native gates for how a fighter is POSED on the combat stage: which
-// way its drawing is turned (the sheet's declared Facing, core/render/sprite.h, and the
-// mirror every blitter takes off it), and when it wears its authored flinch rather than
-// its idle (hurtPoseEarned, core/ui/combat_cues.h). Both answer the same question from
-// opposite ends: what a fighter looks like it is doing on any given beat.
+// test_facing.cpp: how a fighter is POSED on the combat stage. Which way its drawing is turned
+// (Facing, core/render/sprite.h), and when it wears its flinch and not its idle (hurtPoseEarned,
+// core/ui/combat_cues.h).
 #include "bare_fight.h"
 
 #include "core/render/absorb.h"
@@ -339,9 +337,8 @@ void test_strike_count_advances_over_a_real_fight() {
 }
 
 // --- Gate: a status glyph animates only if its sheet has the frames ---
-//
-// The two conditions worth watching tick got a second frame; the rest of the family did
-// not, and must keep drawing frame 0 rather than indexing one that is not there.
+// The conditions worth watching tick have a second frame. The rest draw frame 0, never one that is
+// not there.
 void test_fight_status_glyphs_animate_by_sheet() {
     CHECK(ASSET_ICON_FIGHT_DOT.frames == 2);     // the skull, rocking
     CHECK(ASSET_ICON_FIGHT_STUN.frames == 2);    // stars going round

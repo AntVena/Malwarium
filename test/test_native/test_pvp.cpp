@@ -1204,11 +1204,8 @@ void test_save_v36_crew_roundtrip() {
     CHECK(g2.operatorRecord().crewIndex == -1 && g2.operatorRecord().hasHomeNetwork());
 }
 
-// buildPediaStateJson: pets{} distinguishes "seen" from "hatched"/"locked";
-// malbeasts{} reflects defeated > seen > locked; achievements{} reflects the
-// unlocked bits. Seeded via a v25 save load (applySave) rather than the runtime
-// triggers, so this isolates the JSON-shape half from the trigger-wiring half
-// (covered separately below).
+// The payload tells "seen" from "hatched" and "locked", a malbeast's defeated from seen, and the
+// unlocked achievements. Seeded through a save, so only the JSON is under test.
 void test_pedia_state_json_reveal_states() {
     SaveData a; std::strcpy(a.active.id, "pingcub"); a.active.generation = 1;
     a.op.seenCreatures.push_back(SaveId{"malbear"});   // glimpsed, not hatched
@@ -1231,10 +1228,8 @@ void test_pedia_state_json_reveal_states() {
     CHECK(json2.find("\"WORM_WHISPERER\":\"incomplete\"") != std::string::npos);
 }
 
-// The raised tally is what the 'Pedia reveals from, so a species stays revealed
-// after the pet stops being it. Raise a line by real evolutions and every rung
-// behind the live pet must still read "hatched": the possession-only test this
-// replaced re-encrypted each one the moment its successor stamped over it.
+// A species stays revealed after the pet stops being it. Raise a line by real evolutions, and every
+// rung behind the live pet still reads "hatched".
 void test_pedia_raised_tally_survives_evolution() {
     Game g{StartMode::Hatched, "pingcub"};
     CHECK(g.operatorRecord().shelves.creatureRaised("pingcub"));

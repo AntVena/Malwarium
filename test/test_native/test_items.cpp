@@ -671,10 +671,8 @@ void test_diving_bells_refuse_a_shallower_start() {
 }
 
 // --- The USB port: the branch overrides and the soak pair ---------------------
-//
-// Four devices that all steer the pet's next evolution, and the rules they share are
-// what these gates hold: ONE branch at a time, most recently plugged in wins, and a soak
-// locks the port against the whole family until the boundary it stretched arrives.
+// ONE branch at a time, the most recently plugged in wins, and a soak locks the port against the
+// whole family until the boundary it stretched arrives.
 
 // Bad-USB overrules a spotless care record; Signed-USB overrules a ruined one. The
 // branch is what the item says, not what the raise earned, which is the whole item.
@@ -1069,11 +1067,8 @@ void test_save_v60_usb_port_roundtrip() {
     CHECK(fresh.active.usbBranch == 0);
     CHECK(fresh.active.usbSoak == 1);
 
-    // ...and the round trip through the live game, over a real store: an armed port
-    // survives a power cycle, because a soak the player is halfway through paying for
-    // must not be handed back by a reboot. The factor is read off the ITEM ROW, unlike
-    // the wire value above: that one is an arbitrary number chosen to prove the field
-    // survives serialisation, this one is whatever the device actually arms.
+    // ...and through the live game: an armed port survives a power cycle. The factor is read off
+    // the ITEM ROW, where the wire value above is an arbitrary number.
     const int deepSoak = itemEvolveSoakFactor(*ContentRegistry::embedded().item("hypervisor_usb"));
     CHECK(deepSoak > 1);
     MemSaveStore store;
@@ -1121,11 +1116,9 @@ void test_recipes_wait_on_the_merge_hub() {
     CHECK(g.recipeGrantable(0));   // the hub is what it was waiting on
 }
 
-// The second gate (MergeRecipe::requiresItems): the Browns recipes want the operator
-// to have HELD both dishes, not just to own the hub. Moor-to-Moor stocks them, so the
-// ladder won't teach the method for a dish nobody has met. It's an ever-held record
-// (OperatorShelves::itemCollected), so meeting a dish and then eating it still counts, which is
-// the whole reason the gate reads that and not the current bag.
+// The Browns recipes want the operator to have HELD both dishes (MergeRecipe::requiresItems), so
+// the ladder teaches no method for a dish nobody has met. It is an ever-held record, so one met and
+// eaten still counts.
 void test_browns_recipes_wait_on_meeting_both_dishes() {
     Game g{StartMode::Hatched};
     g.liveOperator().bits = 99999;
@@ -1654,26 +1647,17 @@ void test_items_grayscale() {
     ItemsListView v;
     v.cursor = cur;
     drawItemsList(fb, rows, v);
-    // The claim is that the MARKER reads against the selection band it sits on, with
-    // no colour: probe the cursor triangle at x=9 against the bare band two columns
-    // left of it, on the same row. Comparing against a different ROW is what a probe
-    // must not do: a group header draws its label from the left margin too, so the
-    // "empty" row is only empty until the inventory shifts under it.
-    int drawnRow = 0;
-    for (int i = 0, v = 0; i < static_cast<int>(rows.size()); ++i) {
-        if (i == cur) { drawnRow = v; break; }
-        ++v;
-    }
-    const int rowY = kItemsRowTop + drawnRow * 28 + 13;
+    // The MARKER reads against its own selection band without colour: the cursor triangle at x=9
+    // against the bare band beside it. Another row is no comparison, since a group header draws
+    // from the left margin too.
+    const int rowY = kItemsRowTop + cur * 28 + 13;
     CHECK(luminance(fb.get(9, rowY)) - luminance(fb.get(5, rowY)) > 0.3f);
 }
 
 // Decryption Hatch (egg-at-idle) ------------------------------
 
-// TIRAMISUDO IS THE ONE FOOD THAT UPGRADES THE PET EATING IT. The first helping
-// permanently shortens this pet's Bandwidth regen; every helping after it is an
-// ordinary (very good) pudding that tops the pool up instead. Both halves are asserted
-// here because the second is what stops the upgrade from being farmable.
+// The first Tiramisudo shortens this pet's Bandwidth regen for good, and every one after it tops
+// the pool up instead, which is what stops the upgrade being farmed.
 void test_tiramisudo_upgrades_once_then_feeds() {
     Game g{StartMode::Hatched};
     CHECK(g.petRecord().upgrades.bandwidthRegenMinutes() == kBandwidthRegenMinutesPerPoint);
@@ -2050,11 +2034,9 @@ void test_every_permanent_grant_is_one_epic_dish() {
     }
 }
 
-// A row that grants something once per pet has to SAY whether this pet has had it:
-// nothing else on the ITEMS screens does. The Epic dishes stay perfectly usable once
-// spent (they are still food), so there is no gate message to read it off, and the BUFFS
-// page only lists what a pet HAS, never what a plate in the bag would still give it.
-// lifetimeMark is the one answer both surfaces draw from, so it is what this holds.
+// A row that grants something once per pet SAYS whether this pet has had it. A spent Epic dish is
+// still food, so no gate message says so, and BUFFS lists only what a pet HAS. Both ITEMS screens
+// draw lifetimeMark.
 void test_lifetime_mark_says_whether_this_pet_has_had_it() {
     Game g{StartMode::Hatched, "paypup"};
     const ContentRegistry& r = ContentRegistry::embedded();

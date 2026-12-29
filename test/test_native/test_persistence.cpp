@@ -1079,10 +1079,7 @@ void test_boot_from_save_vs_hatch() {
     }
 }
 
-// A plain reboot (a fresh Game over the same store: the ARCH rack never enters
-// it) round-trips the ACTIVE pet's creature level, not just its care stats.
-// test_arch_store_deploy_preserves_creature_level covers the rack path; this
-// covers the simpler power-cycle/reflash path, since NVS survives both.
+// A reboot brings back the ACTIVE pet's level, and not only its care stats.
 void test_reboot_preserves_active_creature_level() {
     MemSaveStore store;
     int lvl = 0, xp = 0;

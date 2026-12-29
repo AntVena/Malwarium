@@ -174,11 +174,9 @@ void test_save_defers_when_the_heap_is_too_low() {
     CHECK(deserializeSave(store.bytes(), back));
     CHECK(back.settings.apEnabled);
 
-    // That write bought the blob buffer, so every save after it writes into memory the
-    // engine already holds and is judged on the everyday floor instead. This is what
-    // lets a save land while the radio owns the heap: the SAME reading that turned the
-    // first one away is now enough, and the write still has to actually LAND, because
-    // a guard that quietly stopped saving would pass every did-it-crash check there is.
+    // That write bought the blob buffer, so later saves are judged on the everyday floor, which is
+    // what lets one land while the radio holds the heap. The SAME reading that turned the first
+    // away is now enough, and the write really LANDS.
     CHECK(low.saveSchedule().heapFloor() == kSaveHeapFloorBytes);
     low.setHeapProbe([]() -> uint32_t { return kSaveHeapFloorBytes; });
     CHECK(saveFits(low));
@@ -239,11 +237,8 @@ void test_the_save_buffer_stays_a_save_ahead() {
     }
 }
 
-// A write the STORE refused is not a write. Counting it as one is what makes the
-// failure silent: the flag clears, nothing retries, and a reboot later the blob on
-// flash is older than the state that produced it, which is the one symptom that has no
-// other explanation, a pet replaced by the one before it with nothing in between having
-// looked wrong. So the refusal has to survive as an obligation.
+// A write the STORE refused is not a save. Counted as one, nothing retries it, and a reboot brings
+// back the pet before this one with nothing having looked wrong.
 void test_a_refused_write_is_not_a_save() {
     RefusingSaveStore store;
     Game g(StartMode::Hatched, "paypup", &store);

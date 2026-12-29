@@ -69,30 +69,12 @@ void test_battle_fatigue() {
         const int frag0 = g.model().fragmentation();
         walkToEncounter(g);
         g.setBandwidth(0);
-        int wilds = 0, guard = 0;
-        uint32_t t = 0;
-        while (wilds < 4 && guard++ < 400) {
+        int wilds = 0;
+        walkUntil(g, [&] {
             g.setBandwidth(0);                          // no shield → fatigue applies
-            switch (g.nav()) {
-                case Game::Nav::Combat: {
-                    for (int i = 0; i < 400 &&
-                         g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-                        g.tick(t += kHeartbeatMs);
-                    if (g.combat().outcome() == Combat::Outcome::Win) ++wilds;
-                    for (int i = 0; i < 40 && g.nav() == Game::Nav::Combat; ++i)
-                        g.tick(t += kHeartbeatMs);       // auto-dismiss the result hold
-                    break;
-                }
-                case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-                case Game::Nav::Shop: tapC(g); break;
-                case Game::Nav::ModShop: tapC(g); break;
-                case Game::Nav::Idle:
-                    if (g.exploreWalk().active) pingExplore(g);   // fire the next event
-                    else guard = 400;                        // explore ended (a loss) → stop
-                    break;
-                default: tapC(g); break;  // dismiss in-place events
-            }
-        }
+            wilds = std::max(wilds, g.exploreWalk().streak);
+            return wilds >= 4;
+        });
         CHECK(wilds >= 3);                               // actually fought several wilds
         CHECK(g.model().fragmentation() > frag0);        // battle fatigue accrued frag
     }
@@ -114,16 +96,13 @@ void test_explore_autosteps_hands_free() {
     CHECK(g.exploreWalk().steps >= 1);
 }
 
-// every step is a guaranteed event: pinging from the idle habitat NEVER
-// leaves you resting on a "quiet" beat. Each ping resolves a real event (an
-// in-place one keeps you at Idle, a full-screen one moves nav). Over many pings the
-// step counter climbs one-for-one and at least one full-screen event is reached.
+// Every step is an event: each ping counts one step and resolves something, in place or on a screen
+// of its own.
 void test_explore_every_step_is_an_event() {
     Game g{StartMode::Hatched};
     enterWalk(g);
     int before = g.exploreWalk().steps;
     bool sawScreenEvent = false;
-    uint32_t t = 0;
     for (int i = 0; i < 60; ++i) {
         if (g.nav() == Game::Nav::Idle) {
             pingExplore(g);
@@ -131,19 +110,7 @@ void test_explore_every_step_is_an_event() {
             before = g.exploreWalk().steps;
             if (g.nav() != Game::Nav::Idle) sawScreenEvent = true;
         } else {
-            // Dismiss whatever full-screen event we landed on, back to Idle.
-            switch (g.nav()) {
-                case Game::Nav::Wifi:      g.onButton(press(Button::B)); break;
-                case Game::Nav::Shop:      tapC(g); break;
-                case Game::Nav::ModShop:      tapC(g); break;
-                case Game::Nav::Combat:
-                    for (int j = 0; j < 400 &&
-                            g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                        g.tick(t += kHeartbeatMs);
-                    g.onButton(press(Button::B));
-                    break;
-                default: g.onButton(press(Button::B)); break;
-            }
+            passWalkScreen(g);
         }
     }
     CHECK(sawScreenEvent);                               // wild dominates the table
@@ -503,40 +470,17 @@ void test_bits_reward_bounds() {
     }
 }
 
-// Grind wild WINS on the currently-armed frontier sub-area until its boss unlocks,
-// then trigger the boss MANUALLY from EXPL and beat it so the sub-area is CLEARED
-// (Re)arms the frontier first, so calling it in order clears sub-areas
-// 0..4 one by one. Assumes a pet strong enough to win reliably (a leveled Daemon).
+// Clear one sub-area: win on it until its boss unlocks, then launch the boss and beat it. The pet
+// has to be strong enough to win reliably.
 static void clearSubArea(Game& g, int area, int sub) {
     uint32_t t = 0;
-    // This helper drives the sub-boss (startSubAreaBoss) and the area boss (the
-    // caller's own loop) by hand, one fight at a time: auto-progress defaulting ON
-    // would otherwise auto-launch each boss itself the instant a streak/clear crosses
-    // its threshold, out from under the manual trigger this helper is mid-sequencing.
-    setAutoProgress(g, false);
+    setAutoProgress(g, false);                  // the bosses here are launched by hand
     g.startExplore(area, sub);                  // (re)arm THIS sub-area (cleared subs
                                                    // are now selectable → "first row" is
                                                    // ambiguous; arm the target directly)
     CHECK(g.exploreWalk().sector == area && g.exploreWalk().sub == sub);
-    // Grind to the boss unlock. The boss never rolls as an event (manual trigger), so
-    // the loop reaches it only via a 10-win streak; a stray loss re-arms defensively.
-    for (int i = 0; i < 60000 && !g.operatorRecord().world.subBossReady(area, sub); ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Idle:
-                if (g.exploreWalk().active) pingExplore(g); else g.startExplore(area, sub);
-                break;
-            case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-            case Game::Nav::Shop: tapC(g); break;
-            case Game::Nav::ModShop: tapC(g); break;
-            case Game::Nav::Combat:
-                for (int j = 0; j < 800 &&
-                        g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                    g.tick(t += kHeartbeatMs);
-                g.onButton(press(Button::B));
-                break;
-            default: g.onButton(press(Button::B)); break;
-        }
-    }
+    walkOnUntil(g, [&] { g.startExplore(area, sub); },
+                [&] { return g.operatorRecord().world.subBossReady(area, sub); });
     // 10-win streak unlocked its boss
     CHECK(g.operatorRecord().world.subBossReady(area, sub));
     // Trigger THIS sub's boss directly: cleared subs are re-farmable (selectable),
@@ -631,27 +575,6 @@ void test_expl_opens_on_the_zone_being_walked() {
 // Run the armed walk (auto-fighting whatever it rolls, declining storefronts), until
 // `done`, or a bound. The walk stopping (a loss cancels explore-mode) ends it too, so a
 // caller's CHECK reports the real outcome instead of the loop spinning to its bound.
-template <typename F>
-static void runWalkUntil(Game& g, F done) {
-    uint32_t t = 0;
-    for (int i = 0; i < 60000 && !done(); ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Idle:
-                if (!g.exploreWalk().active) return;    // the walk ended: stop, don't re-arm
-                pingExplore(g);
-                break;
-            case Game::Nav::Combat:
-                for (int j = 0; j < 800 &&
-                        g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                    g.tick(t += kHeartbeatMs);
-                g.onButton(press(Button::B));
-                break;
-            case Game::Nav::Shop:
-            case Game::Nav::ModShop: tapC(g); break;
-            default: g.onButton(press(Button::B)); break;
-        }
-    }
-}
 
 // AUTO-PROGRESS steps the ladder POSITIONALLY: the next rung by index, never "the next
 // unbeaten one". That is what lets a finished ladder keep rotating, and it means an area
@@ -666,7 +589,7 @@ void test_auto_progress_steps_positionally() {
       setAutoProgress(g, true);
       g.startExplore(0, 1);
       g.setWalkStreak(kExploreStreakToBoss);   // the step condition, met
-      runWalkUntil(g, [&] { return g.exploreWalk().sub != 1; });
+      walkUntil(g, [&] { return g.exploreWalk().sub != 1; });
       CHECK(g.exploreWalk().active && g.exploreWalk().sector == 0 && g.exploreWalk().sub == 2);
       CHECK(g.exploreWalk().streak < kExploreStreakToBoss); }  // re-armed → streak reset
 
@@ -681,7 +604,7 @@ void test_auto_progress_steps_positionally() {
       setAutoProgress(g, true);
       g.startExplore(0, last);
       g.setWalkStreak(kExploreStreakToBoss);
-      runWalkUntil(g, [&] { return g.exploreWalk().sub != last; });
+      walkUntil(g, [&] { return g.exploreWalk().sub != last; });
       CHECK(g.exploreWalk().active && g.exploreWalk().sector == 0 && g.exploreWalk().sub == 0); }
 }
 
@@ -698,7 +621,7 @@ void test_auto_progress_gauntlet_rolls_to_next_area() {
     g.startExplore(0, kExplSubAreas - 1);       // the last rung before the gauntlet
     g.setWalkStreak(kExploreStreakToBoss);
     const int bits0 = g.operatorRecord().bits;
-    runWalkUntil(g, [&] { return g.exploreWalk().sector != 0; });
+    walkUntil(g, [&] { return g.exploreWalk().sector != 0; });
     CHECK(g.exploreWalk().active);
     CHECK(g.exploreWalk().sector == 1 && g.exploreWalk().sub == 0);   // rolled on, didn't repeat
     CHECK(g.operatorRecord().bits > bits0);                       // the re-run paid its Bits lump
@@ -832,11 +755,8 @@ void test_explore_xp_efficiency_reads_the_rung() {
       CHECK(pct > 0 && pct < 100);
       CHECK(far.exploreXpEfficiencyPct() == pct); }
 
-    // The dive has no rung to read, so its own scale is the answer: parity at depth 0
-    // (the flat base) and rising with the streak, which is what makes the endless zone
-    // the one place a levelled pet is not taxed for being there. Its FOOTHOLD is part of
-    // that scale: inside it every dive is the same parity fight, so a readout that
-    // ramped there would be advertising a rate the walk is not paying.
+    // The dive has no rung to read, so its scale is the answer: parity through its FOOTHOLD, then
+    // rising with the streak.
     { Game g{StartMode::Hatched};
       for (int a2 = 0; a2 < kExplSectors; ++a2) g.liveOperator().world.sectorCleared[a2] = true;
       g.startEndlessZone(kDeepWebZone);                  // the dive unlocks on a cleared ladder
@@ -848,11 +768,8 @@ void test_explore_xp_efficiency_reads_the_rung() {
       g.setWalkStreak(64);
       CHECK(g.exploreXpEfficiencyPct() > 100); }
 
-    // ...and the CRAWL is read as its own zone rather than decoded as a ladder rung. It
-    // pays a multiple of the flat base from its very first win (kDarkWebXpPct) because the
-    // pet that reaches it has a level bar an order of magnitude longer than the one the
-    // dive opens for, so the terminal zone reads as the best XP on the device by a wide
-    // margin at every depth the two share, not by the sliver a shared base would leave.
+    // ...and the CRAWL pays a multiple of the flat base from its first win (kDarkWebXpPct), so it
+    // reads as the better rate at every depth it shares with the dive.
     { Game crawl{StartMode::Hatched}, dive{StartMode::Hatched};
       for (int a2 = 0; a2 < kExplSectors; ++a2) {
           crawl.liveOperator().world.sectorCleared[a2] = true;
@@ -889,11 +806,9 @@ void test_explore_xp_efficiency_reads_the_rung() {
       CHECK(!regionDiffers(shallow, deep, 0, 46, kActiveW, 158)); } // ...and only it
 }
 
-// End-to-end: clear all 5 sub-areas of an area (each = a 10-win streak →
-// FIGHT BOSS), which unlocks the AREA boss = a 5-stage gauntlet of those sub-area
-// bosses; beating that sets sectorCleared[0], unlocks area 1, pays a Bits lump, and
-// grants the Title. Uses a heavily-leveled Daemon so the ladder + no-heal gauntlet
-// are winnable deterministically (a fresh Process pet is not meant to clear a finale).
+// Clear all 5 sub-areas (a 10-win streak, then the boss), which opens the area's gauntlet of those
+// five. Beating that clears the area, opens the next one, pays Bits and grants the Title. A
+// levelled Daemon, since a fresh pet is not meant to clear a finale.
 void test_explore_streak_unlocks_boss_then_clears() {
     Game g{StartMode::Hatched, "bruinforce"};
     g.addCombatXp(600000);                    // level hard: enough stat points to clear
@@ -1042,11 +957,9 @@ void test_area_boss_gauntlet_composition() {
     }
 }
 
-// A SUB-AREA boss is fought as the rounds its own row spells out. The default is one
-// round carrying the banner, and that round must stay identical to what a boss was
-// before rounds existed, since every unauthored rung is balanced around it. A row that
-// DOES author rounds gets them in order, with SubBossRound::rung read as a depth delta:
-// an escort is the same fight a rung shallower, so it is strictly the weaker enemy.
+// A SUB-AREA boss is fought as the rounds its row spells out. The default is one round carrying the
+// banner. Authored rounds come in order, and SubBossRound::rung is a depth delta, so an escort is
+// the same fight a rung shallower.
 void test_sub_boss_rounds_and_escorts() {
     int plain = 0, gauntlets = 0;
     for (int a = 0; a < kExplSectors; ++a)
@@ -1382,10 +1295,8 @@ void test_expl_beaten_is_not_done_until_learned_out() {
                       "DONE") == 0);
 }
 
-// Two-level nested-list nav: the TOP level lands on the DeepWeb
-// row + area HEADERS; B on an area DRILLS in; INSIDE, A cycles that area's subs (+ the
-// boss-ready header) and B acts (arm / FIGHT BOSS / AREA BOSS); C pops back to the area
-// list. The rendered page is unchanged, only the traversal is two-level.
+// The TOP level holds the area HEADERS, and B on one DRILLS in. Inside, A cycles that area's subs
+// and its boss row, B acts on one, and C pops back.
 void test_expl_nested_list_nav() {
     // Drill into area 0, then A-cycle its subs: sub 0 cleared (FARMABLE), sub 1 boss-ready,
     // subs 2-4 open. Inside, firstLandable = sub 0; two A's reach sub 2; B arms it.
@@ -1650,10 +1561,8 @@ void test_darkweb_crawl() {
 // THE DEEPWEB DIVE: opened by clearing every area, and its wilds scale to the PET's level, so a
 // fight there keeps paying full XP.
 void test_deepweb_dive() {
-    // (1) The pure scaler: enemy level = pet level (parity, so wildWinXp pays the FULL
-    //     base forever), and a BUDGET of points spent at random across the same four
-    //     stats a pet levels, not the old fixed Health+speed split. The budget is what
-    //     is pinned here; where any one roll puts it is the feature.
+    // (1) The enemy's level is the pet's, and a BUDGET of points is spent at random across the four
+    // stats a pet levels. The budget is what is pinned here.
     {
         CombatEnemy e = wildMalbeast(3, 0);
         applyEndlessScale(e, kDeepWebDive, 10);
@@ -1834,10 +1743,8 @@ void test_deepweb_dive() {
         CHECK(g.exploreWalk().inDive());
         CHECK(g.exploreWalk().active && g.exploreWalk().sector == kDeepWebSector);
     }
-    // (2a) ...and it STAYS open as the ladder grows. The old gate walked every rung, so
-    //      each area added re-locked the zone for every save that had it; this is the
-    //      regression test for that, expressed as "a deeper area being unbeaten is not an
-    //      answer to whether the dive is open".
+    // (2a) ...and it STAYS open as the ladder grows: a deeper area being unbeaten is no answer to
+    // whether the dive is open.
     {
         Game g{StartMode::Hatched, "bruinforce"};
         const int gate = areaIndexById(kDeepWebDive.unlockAreaId);
@@ -1857,18 +1764,7 @@ void test_deepweb_dive() {
         const int L = g.petRecord().level;
         CHECK(L > 3);
         g.startEndlessZone(kDeepWebZone);
-        uint32_t t = 0; int guard = 0;
-        while (g.nav() != Game::Nav::Combat && guard++ < 400) {
-            switch (g.nav()) {
-                case Game::Nav::Idle:
-                    if (g.exploreWalk().inDive()) pingExplore(g); else guard = 400; break;
-                case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-                case Game::Nav::Shop: tapC(g); break;
-                case Game::Nav::ModShop: tapC(g); break;
-                default: tapC(g); break;
-            }
-            (void)t;
-        }
+        walkUntil(g, [&] { return g.nav() == Game::Nav::Combat; });
         CHECK(g.nav() == Game::Nav::Combat);          // a wild dive fight started
         CHECK(g.combat().enemy().level == L + kDeepWebEnemyLevelOffset);  // scaled to pet
     }
@@ -1951,28 +1847,8 @@ void test_encounter_sinkhole_bypass() {
     Game g{StartMode::Hatched};
     g.inventory().add("sinkhole_trap", 1);
     const int xp0 = g.petRecord().xp;
-    enterWalk(g);
-    uint32_t t = 0;
-    bool bypassed = false;
-    for (int i = 0; i < 400 && !bypassed; ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Idle:
-                if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-                break;
-            case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-            case Game::Nav::Shop: tapC(g); break;
-            case Game::Nav::ModShop: tapC(g); break;
-            case Game::Nav::Combat:
-                for (int j = 0; j < 400 &&
-                        g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                    g.tick(t += kHeartbeatMs);
-                g.onButton(press(Button::B));
-                break;
-            default: g.onButton(press(Button::B)); break;
-        }
-        if (g.inventory().count("sinkhole_trap") == 0) bypassed = true;
-    }
-    CHECK(bypassed);                                      // the wild auto-bypassed
+    walkOnUntil(g, [&] { return g.inventory().count("sinkhole_trap") == 0; });
+    CHECK(g.inventory().count("sinkhole_trap") == 0);      // the wild auto-bypassed
     CHECK(g.nav() == Game::Nav::Idle);                    // no fight, back to the habitat
     CHECK(g.petRecord().xp ==                                 // converted to an XP lump
           xp0 + ContentRegistry::embedded().item("sinkhole_trap")->preEncounterXp);
@@ -1999,25 +1875,10 @@ void test_sinkhole_switch_keeps_traps() {
         CHECK(!g.operatorRecord().useEncounterBypass);
         CHECK(g.nav() == Game::Nav::ExploreControl);      // a mode leaves the list open
         tapC(g);
-        uint32_t t = 0;
-        bool fought = false;
-        for (int i = 0; i < 400 && !fought; ++i) {
-            switch (g.nav()) {
-                case Game::Nav::Idle:
-                    if (g.exploreWalk().active) pingExplore(g); else g.startExplore(0, 0);
-                    break;
-                case Game::Nav::Combat:
-                    fought = true;
-                    for (int j = 0; j < 400 &&
-                            g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                        g.tick(t += kHeartbeatMs);
-                    g.onButton(press(Button::B));
-                    break;
-                case Game::Nav::Shop:
-                case Game::Nav::ModShop: tapC(g); break;
-                default: g.onButton(press(Button::B)); break;
-            }
-        }
+        walkOnUntil(g, [&] { g.startExplore(0, 0); },
+                    [&] { return g.nav() == Game::Nav::Combat; });
+        const bool fought = g.nav() == Game::Nav::Combat;
+        passWalkScreen(g);
         CHECK(fought);                                    // the wild was fought...
         CHECK(g.inventory().count("sinkhole_trap") == 1); // ...and the trap kept
         g.saveNow();
@@ -2034,28 +1895,8 @@ void test_sinkhole_xp_persists_immediately() {
     {
         Game g{StartMode::Hatched, "paypup", &store};
         g.inventory().add("sinkhole_trap", 1);
-        enterWalk(g);
-        uint32_t t = 0;
-        bool bypassed = false;
-        for (int i = 0; i < 400 && !bypassed; ++i) {
-            switch (g.nav()) {
-                case Game::Nav::Idle:
-                    if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-                    break;
-                case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-                case Game::Nav::Shop: tapC(g); break;
-                case Game::Nav::ModShop: tapC(g); break;
-                case Game::Nav::Combat:
-                    for (int j = 0; j < 400 &&
-                            g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                        g.tick(t += kHeartbeatMs);
-                    g.onButton(press(Button::B));
-                    break;
-                default: g.onButton(press(Button::B)); break;
-            }
-            if (g.inventory().count("sinkhole_trap") == 0) bypassed = true;
-        }
-        CHECK(bypassed);
+        walkOnUntil(g, [&] { return g.inventory().count("sinkhole_trap") == 0; });
+        CHECK(g.inventory().count("sinkhole_trap") == 0);
         xp = g.petRecord().xp;
         lvl = g.petRecord().level;
         // No tick() here: a real reboot moments after the item resolves would land
@@ -2141,23 +1982,9 @@ void test_explore_flavor_lines_fit() {
     }
 }
 
-// Back to the idle habitat from whatever full-screen event a step landed on, the same
-// way test_explore_every_step_is_an_event clears one. BOUNDED: a gate that cannot get
-// back to Idle must fail saying so, not spin.
-static void clearExploreEvent(Game& g, uint32_t& t) {
-    for (int i = 0; i < 200 && g.nav() != Game::Nav::Idle; ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Shop:      tapC(g); break;
-            case Game::Nav::ModShop:   tapC(g); break;
-            case Game::Nav::Combat:
-                for (int j = 0; j < 400 &&
-                        g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                    g.tick(t += kHeartbeatMs);
-                g.onButton(press(Button::B));
-                break;
-            default: g.onButton(press(Button::B)); break;
-        }
-    }
+// Back to the habitat from whatever a step landed on.
+static void clearExploreEvent(Game& g) {
+    for (int i = 0; i < 200 && g.nav() != Game::Nav::Idle; ++i) passWalkScreen(g);
 }
 
 // Steps are tallied for the LIFETIME of the device as well as for the run. The two
@@ -2171,7 +1998,7 @@ void test_lifetime_steps_accumulate() {
     uint32_t t = 0;
     int stepped = 0;
     for (int i = 0; i < 12; ++i) {
-        clearExploreEvent(g, t);
+        clearExploreEvent(g);
         CHECK(g.nav() == Game::Nav::Idle);
         const uint32_t before = g.operatorRecord().lifetimeSteps;
         pingExplore(g);
@@ -2182,7 +2009,7 @@ void test_lifetime_steps_accumulate() {
 
     // Arming a fresh sub-area zeroes the RUN counter and leaves the lifetime tally
     // where it was: the whole reason the two are separate fields.
-    clearExploreEvent(g, t);
+    clearExploreEvent(g);
     CHECK(g.nav() == Game::Nav::Idle);
     const uint32_t lifetime = g.operatorRecord().lifetimeSteps;
     CHECK(g.exploreWalk().steps > 0);
@@ -2203,7 +2030,7 @@ void test_steps_achievement_tracks_the_walk() {
     enterWalk(g);
     uint32_t t = 0;
     for (int i = 0; i < 12; ++i) {
-        clearExploreEvent(g, t);
+        clearExploreEvent(g);
         if (g.nav() != Game::Nav::Idle) break;
         pingExplore(g);
     }

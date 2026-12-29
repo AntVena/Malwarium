@@ -154,19 +154,7 @@ void test_bandwidth_farming_resource() {
         g.startEndlessZone(kDeepWebZone);
         CHECK(g.exploreWalk().inDive());
         const int bw0 = g.bandwidth();
-        uint32_t t = 0; int guard = 0;
-        while (g.nav() != Game::Nav::Combat && guard++ < 400) {
-            switch (g.nav()) {
-                case Game::Nav::Idle:
-                    if (g.exploreWalk().inDive()) pingExplore(g); else guard = 400;
-                    break;
-                case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-                case Game::Nav::Shop: tapC(g); break;
-                case Game::Nav::ModShop: tapC(g); break;
-                default: tapC(g); break;
-            }
-            (void)t;
-        }
+        walkUntil(g, [&] { return g.nav() == Game::Nav::Combat; });
         CHECK(g.nav() == Game::Nav::Combat);
         winAutoExploreFight(g);
         CHECK(g.bandwidth() == bw0 - 1);               // DeepWeb spends the shield too
@@ -919,10 +907,8 @@ void test_item_picker_grayscale() {
     CHECK(luminance(fb.get(9, focusY)) - luminance(fb.get(9, plainY)) > 0.3f);
 }
 
-// The picker's nav contract. Unowned: ITEMS opens straight on the list, exactly as
-// before. Owned: ITEMS opens on the picker, A steps the tile, B commits that tile's
-// filter and drills into its list, C on the list walks BACK to the picker, and C on
-// the picker leaves ITEMS entirely.
+// Without the picker ITEMS opens on the list. With it, ITEMS opens on the tiles: A steps, B drills
+// into that tile's list, C on the list goes BACK to the tiles, and C there leaves.
 void test_item_picker_nav_drills_in_and_back() {
     {   // (a) Unowned: no picker layer anywhere.
         Game g{StartMode::Hatched};
@@ -1066,11 +1052,8 @@ void test_vault_bulk_open_consumes_the_whole_stack() {
     CHECK(tallied == 4);
 }
 
-// The VAULT hold-B gesture, end to end through the real Hacker-face
-// navigation: a short tap still opens just the focused cache (unchanged, single-open
-// reveal); holding past kScreenHoldMs opens every copy of it in
-// one action (the aggregate reveal), and the eventual release after the fire is a
-// no-op (B's hold already consumed).
+// The VAULT hold-B gesture on real buttons: a tap opens the focused cache, a hold opens every copy
+// of it, and the release after a hold does nothing.
 void test_vault_hold_b_bulk_opens_tap_opens_one() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_common", 3);
@@ -1122,11 +1105,9 @@ void test_cache_not_openable_from_items() {
     CHECK(g.nav() == Game::Nav::CacheYield);
 }
 
-// THE MERGE HUB'S ROSTER OUTGREW ITS PANEL, which is why the list windows
-// (kMergeVisibleRows). Two things have to hold whatever the recipe table grows to: the
-// tallest screen the window can produce still clears the A NEXT / B MERGE footer, and
-// the focused row is always one of the rows drawn. A cursor the player can't see is
-// worse than a list that runs off the bottom, because it moves invisibly.
+// THE MERGE HUB lists more recipes than its panel holds, so it windows them (kMergeVisibleRows).
+// Whatever the table grows to, the tallest screen clears the footer and the focused row is one of
+// the rows drawn.
 void test_merge_hub_windows_its_roster() {
     // Mirrors MergeScreen::draw's own layout: rows start at 28, each folded row costs a
     // title line, its stock line and the gap, and the focused one unfolds up to kMaxRecipeInputs

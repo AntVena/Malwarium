@@ -84,11 +84,9 @@ void test_stat_paging_loadout_xp() {
     CHECK(fbEqual(p0, wrap));                          // cycle wraps to VITALS
 }
 
-// buildLoadoutRows(): the STAT LOADOUT page's row model. Every UNLOCKED slot yields exactly one
-// row carrying BOTH the name AND the effect text: the equipped move, or (when the slot is EMPTY)
-// the innate Quick Jab fallback tagged isDefault. There is NO standalone default row (Quick Jab is
-// not a dedicated fixture; it surfaces only inside an empty slot). An empty MODS loadout still
-// gets its section (a "- NONE -" row); an egg collapses to one "- no loadout -" line.
+// One row per UNLOCKED slot, with the name and the effect text: the equipped move, or in an EMPTY
+// slot the innate Quick Jab, tagged isDefault. An empty MODS section still shows a "- NONE -" row,
+// and an egg is one "- no loadout -" line.
 void test_loadout_rows_model() {
     ContentRegistry r = ContentRegistry::embedded();
     MoveLoadout ml = sampleMoves();   // owns 3, equips packet_storm (slot 0 only)

@@ -394,10 +394,8 @@ void test_crew_detail_gates_enlist_on_the_home_net() {
     CHECK(g.crewScreen().view() == CrewView::Detail);   // ...and doesn't bounce you out
 }
 
-// Every crew's page has a description and it resolves its template: the same gate
-// test_effect_text_templates_resolve holds the other content types to, extended to the
-// one table that now authors prose of its own.
-// The page draws the whole description at once, so a row past its lines would be cut.
+// Every crew's page has a description that resolves its template and fits: the page draws the whole
+// of it at once, so a row past its lines would be cut.
 void test_crew_exploit_descriptions_resolve_and_fit() {
     for (int i = 0; i < kCrewCount; ++i) {
         const EffectText prose = effectText(kCrews[i].exploit);
@@ -615,11 +613,8 @@ void test_peer_rows_live_first_and_deduped() {
     CHECK(std::strcmp(rows[1].tag, "ABSENT") == 0);
 }
 
-// Release gate: a grayscale screenshot of PEERS must stay fully readable. The one
-// status meaning on this screen is "is this operator here right now", and it is
-// carried by a WORD (LIVE) against a count (x2) (never by colour), so a live and a
-// remembered row must differ in lit pixels with the hue thrown away. Rendering both
-// states and diffing the state column is what actually proves that.
+// PEERS stays readable in grayscale. Whether an operator is here now is carried by a WORD (LIVE)
+// against a count (x2), so the two rows differ in lit pixels with the hue thrown away.
 void test_peers_screen_grayscale_live_vs_remembered() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;
@@ -830,10 +825,8 @@ void test_crew_screen_raises_scan_without_touching_config() {
     CHECK(g.radioScanWanted() && g.settingsRecord().audit != AuditMode::Off);
 }
 
-// The CREW screen outlives the global 5s menu-idle collapse. It has to: holding the
-// screen open is what arms the scan, so defocusing on the standard budget powered the
-// radio down before a sweep could finish. The picker starved itself and stayed empty
-// forever. It still collapses eventually, on the kRadioScreenDefocusMs budget.
+// The CREW screen outlives the menu's 5s budget, since holding it open is what arms the scan and a
+// sweep takes longer than that. It still collapses on kRadioScreenDefocusMs.
 void test_crew_screen_outlives_the_menu_idle_timer() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;
@@ -907,11 +900,8 @@ void test_link_page_sets_the_mode_it_shows() {
     }
 }
 
-// PEERS needs the same reprieve as CREW, and for a sharper reason: two devices only
-// discover each other while BOTH have their radios up, so a screen that collapses on
-// the standard 5s budget can leave an operator reading a list on a device that has
-// quietly stopped looking. The device tier holds the panel awake off the same
-// predicate (radioScreenOpen), so the screen doesn't go dark underneath them either.
+// PEERS outlives the menu's 5s budget: two devices only discover each other while BOTH radios are
+// up. The device keeps the panel awake off the same answer (radioScreenOpen).
 void test_peers_screen_outlives_the_menu_idle_timer() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;

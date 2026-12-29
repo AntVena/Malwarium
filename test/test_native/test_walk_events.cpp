@@ -4,23 +4,12 @@
 #include "core/content/items/pools.h"
 #include "core/model/wild_roster.h"
 
-// Same search, but keeps re-rolling (resolving each non-matching outcome via
-// B, or riding out+dismissing an awakened-guardian fight) until the specific
-// sub-outcome `want` comes up, leaving the game AT Nav::Wifi with it unresolved,
-// so a test can then press B itself and assert the resolution.
+// Walk until a Wi-Fi event rolls `want`, leaving it on screen unresolved.
 static void walkToWifiOutcome(Game& g, WifiOutcome want) {
-    for (int tries = 0; tries < 50 && g.nav() != Game::Nav::Wifi; ++tries) {
-        walkToWifiEvent(g);
-        if (g.nav() != Game::Nav::Wifi) return;   // search exhausted (shouldn't happen)
-        if (g.wifiEvent()->outcome == want) return;
-        g.onButton(press(Button::B));             // wrong outcome: resolve, keep looking
-        if (g.nav() == Game::Nav::Combat) {        // an awakened-guardian miss
-            uint32_t t = 0;
-            for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-                g.tick(t += kHeartbeatMs);
-            g.onButton(press(Button::B));          // dismiss -> back to the Walk
-        }
-    }
+    g.inventory().add("sinkhole_trap", 20);
+    walkOnUntil(g, [&] {
+        return g.nav() == Game::Nav::Wifi && g.wifiEvent()->outcome == want;
+    });
 }
 
 // The periodic roll can type a Wi-Fi network event (not just Quiet/Loot/Wild)
@@ -107,9 +96,7 @@ void test_wifi_open_cache_grants_loot() {
     CHECK(std::sscanf(rig.exploreWalk().flavor, "+%d BITS", &named) == 1 && named == paid);
 }
 
-// Drive the audit-capture SM to Hot ("broadcasting"): the only signal that
-// flags the player as a target. Toggle on (-> Armed) then a captured
-// handshake (-> Hot).
+// Capture a handshake, which is what makes the player HOT and so a target.
 static void makeHot(Game& g) {
     g.setAuditMode(AuditMode::ScanCapture);                  // -> Armed
     const uint8_t bssid[6] = {0xde, 0xad, 0xbe, 0xef, 0x00, 0x01};
@@ -117,15 +104,17 @@ static void makeHot(Game& g) {
     CHECK(g.airwaves().capture().broadcasting());
 }
 
-// Awakened guardian routes straight into the shared wild-combat path with LIVE
-// stakes ("reuse startWildCombat/Nav::Combat"). A guardian only wakes when the player
-// is HOT: drive the SM hot up front, then search. The walk helpers keep
-// the game clock low (each resets a local tick base at 0), so nowMs stays well
-// under the ~2-min hot window and broadcasting() persists across the whole search.
+// An awakened guardian is a wild fight at LIVE stakes. One only wakes while the player is HOT, so
+// the search captures again whenever that window runs out.
 void test_wifi_awakened_guardian_enters_combat() {
     Game g{StartMode::Hatched};
     makeHot(g);
-    walkToWifiOutcome(g, WifiOutcome::AwakenedGuardian);
+    g.inventory().add("sinkhole_trap", 200);
+    walkOnUntil(g, [&] {
+        if (g.airwaves().capture().armed()) makeHot(g);
+        return g.nav() == Game::Nav::Wifi &&
+               g.wifiEvent()->outcome == WifiOutcome::AwakenedGuardian;
+    });
     CHECK(g.airwaves().capture().broadcasting());          // still hot at the decision point
     CHECK(g.nav() == Game::Nav::Wifi);
     CHECK(g.wifiEvent()->outcome == WifiOutcome::AwakenedGuardian);
@@ -229,7 +218,7 @@ void test_wifi_friendly_visit_grants_ally_buff() {
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.exploreWalk().escortBattles == kAllyBuffBattles);
 
-    walkToAnyCombat(g);                                  // a REAL battle entry
+    walkToEncounter(g);                                  // a REAL battle entry
     CHECK(g.nav() == Game::Nav::Combat);
     CHECK(g.exploreWalk().escortBattles == kAllyBuffBattles - 1);
 }
@@ -284,34 +273,10 @@ void test_wifi_auto_plays_out_after_hold() {
 
 // --- Storefronts, and the two things they sell that break "+Hunger = fills" ---
 
-// Walk until a storefront opens, leaving the game on it, and dismiss everything else on the way.
-// `stopAt` is Shop or ModShop, and the OTHER kind is left with C.
+// Walk to a storefront, `stopAt` being Shop or ModShop, and leave the game on it.
 static void walkToShopNav(Game& g, Game::Nav stopAt) {
     g.inventory().add("sinkhole_trap", 60);   // bypass Wild encounters, free
-    enterWalk(g);
-    uint32_t t = 0;
-    for (int i = 0; i < 800 && g.nav() != stopAt; ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Idle:
-                if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-                break;
-            case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-            case Game::Nav::Shop:
-            case Game::Nav::ModShop:
-                tapC(g);   // the OTHER shop kind -> leave, keep stepping
-                break;
-            case Game::Nav::Combat:
-                for (int j = 0; j < 800 &&
-                        g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                    g.tick(t += kHeartbeatMs);
-                g.onButton(press(Button::B));
-                break;
-            case Game::Nav::PostEncounter:
-                g.onButton(press(Button::B));   // that fight's status readout -> dismiss
-                break;
-            default: break;
-        }
-    }
+    walkOnUntil(g, [&] { return g.nav() == stopAt; });
 }
 static void walkToShop(Game& g) { walkToShopNav(g, Game::Nav::Shop); }
 static void walkToModShop(Game& g) { walkToShopNav(g, Game::Nav::ModShop); }
@@ -453,11 +418,9 @@ void test_mod_shop_buy_gated_by_item_cost() {
     CHECK(g.operatorRecord().modPool.owns(id) == ownedBefore);
 }
 
-// A mod's STORAGE CAP is a buy gate, not just a drop gate: a pool already holding
-// RigAccount::modStorageCap() copies of the listed mod refuses the purchase outright instead of
-// taking the Bits and the item costs for a mod ModSlots::grant would then drop on the
-// floor. The row says so before the press (HAVE n/cap + STORAGE FULL), and raising the
-// cap through the Rig Shop's MOD STORAGE row re-opens the same buy.
+// A mod's STORAGE CAP gates the buy and not only the drop: a pool already full of the listed mod
+// refuses the purchase, since the Bits would go on a mod ModSlots::grant then drops. The row says
+// so first, and the Rig Shop's MOD STORAGE re-opens it.
 void test_mod_shop_buy_gated_when_storage_full() {
     Game g{StartMode::Hatched};
     walkToModShop(g);
@@ -597,11 +560,8 @@ void test_shop_auto_leaves_after_hold() {
     CHECK(g.exploreWalk().active);                            // explore keeps running
 }
 
-// Sealed Cache ----------------------------------------
-// A container collected NON-INTERRUPTING on the walk (the walk keeps going, no
-// sub-screen), then ALWAYS openable from ITEMS for a rarity-tiered reward draw.
-// a find rolls one of four rarity tiers (sealed_cache_<rarity>), so the
-// test counts the whole family, not a single base id.
+// --- Sealed caches ---
+// A find rolls one of four rarities, so the whole family is counted.
 static const char* const kCacheIds[] = {"sealed_cache_common",
                                         "sealed_cache_uncommon",
                                         "sealed_cache_rare", "sealed_cache_epic"};
@@ -610,32 +570,9 @@ static int cacheCount(const Game& g) {
     for (const char* id : kCacheIds) n += g.inventory().count(id);
     return n;
 }
-// walkToCache bounded-searches to a find, bypassing Wilds with Sinkhole Traps (like
-// walkToShop) and fighting the sector boss out if it forces (combat returns to Walk).
 static void walkToCache(Game& g) {
     g.inventory().add("sinkhole_trap", 200);   // bypass Wild encounters, free
-    enterWalk(g);
-    uint32_t t = 0;
-    for (int i = 0; i < 2000 && cacheCount(g) == 0; ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Idle:
-                if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-                break;
-            case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-            case Game::Nav::Shop: tapC(g); break;
-            case Game::Nav::ModShop: tapC(g); break;
-            case Game::Nav::Combat:
-                for (int j = 0; j < 800 &&
-                        g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                    g.tick(t += kHeartbeatMs);
-                g.onButton(press(Button::B));
-                break;
-            case Game::Nav::PostEncounter:
-                g.onButton(press(Button::B));   // that fight's status readout -> dismiss
-                break;
-            default: break;
-        }
-    }
+    walkOnUntil(g, [&] { return cacheCount(g) > 0; });
 }
 
 // The cache find is non-interrupting: it lands a (rarity-tiered) cache in the
@@ -647,10 +584,8 @@ void test_sealed_cache_walk_find() {
     CHECK(g.nav() == Game::Nav::Idle);             // explore was NOT interrupted
 }
 
-// Decrypting a Sealed Cache now happens in the Hacker VAULT, NOT pet-side
-// ITEMS. (a) pet-side Use is inert (gated "OPEN IN VAULT (A+C)". Nothing consumed);
-// (b) VAULT B decrypts: consumes one container, draws the reward pool (>= flat Bits),
-// logs it, reveals the yield (Nav::CacheYield).
+// A cache opens in the Hacker VAULT and not from the pet's ITEMS: there (a) Use consumes nothing,
+// and in the VAULT (b) B spends one, draws its reward pool and reveals the yield.
 void test_sealed_cache_open_grants_reward() {
     // (a) pet-side ITEMS does not open caches: Use is inert.
     {
@@ -861,9 +796,8 @@ void test_item_earn_coverage() {
     CHECK(r.item("commend_cache")->cache.findWeight == 0);
 }
 
-// opening a cache surfaces a yield reveal (Nav::CacheYield) naming the
-// container + what came out; B dismisses it back to the ITEMS list. The reveal's
-// item count matches the tier's multi-drop (2 for epic).
+// The yield reveal shows what came out, as many items as the tier drops (2 for epic), and B
+// dismisses it back to the VAULT.
 void test_cache_yield_reveal_and_dismiss() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_epic", 1);
@@ -877,11 +811,9 @@ void test_cache_yield_reveal_and_dismiss() {
     CHECK(g.nav() == Game::Nav::Submenu);             // ...back to the submenu (VAULT list)
 }
 
-// Key warp items -------------------------------------------------
-// Two explore-use keys: Access Token warps to the nearest shop, Safe-Mode Key to a
-// safe rest. Both are Quest-typed (egg gate skips them), priceless (found, not
-// bought), carry no vitals, and are spent ON the walk (walkWarp != None), never
-// from the ITEMS use path.
+// --- Warp keys ---
+// Access Token warps to the nearest shop and Safe-Mode Key to a safe rest. Both are found and not
+// bought, and are spent ON the walk and never from ITEMS.
 void test_warp_item_shape() {
     ContentRegistry r = ContentRegistry::embedded();
     const ItemDef* tok = r.item("access_token");
@@ -980,47 +912,15 @@ void test_explore_warp_no_keys_is_noop() {
     CHECK(g.nav() == Game::Nav::ExploreControl);     // no picker opened
 }
 
-// The Key-item find walk event is NON-INTERRUPTING: it lands a warp
-// key in the inventory while the walk stays live. A bounded walk to the first key
-// find (bypassing wilds with Sinkhole Traps, fighting a boss out if it forces).
+// A warp key is found without interrupting the walk.
 void test_warp_key_walk_find() {
     Game g{StartMode::Hatched};
     g.inventory().add("sinkhole_trap", 200);         // bypass Wild encounters, free
-    enterWalk(g);
-    uint32_t t = 0;
     auto keysHeld = [&] {
         return g.inventory().count("access_token") +
                g.inventory().count("safe_mode_key");
     };
-    for (int i = 0; i < 4000 && keysHeld() == 0; ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Idle:
-                if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-                break;
-            case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-            case Game::Nav::Shop: tapC(g); break;
-            case Game::Nav::ModShop: tapC(g); break;
-            case Game::Nav::Combat:
-                for (int j = 0; j < 800 &&
-                        g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                    g.tick(t += kHeartbeatMs);
-                g.onButton(press(Button::B));
-                break;
-            case Game::Nav::PostEncounter:
-                g.onButton(press(Button::B));   // that fight's status readout -> dismiss
-                break;
-            case Game::Nav::ShiboleetHail:
-            case Game::Nav::Shiboleet:
-            case Game::Nav::ShiboleetVerdict:
-                // The area guardian a dry sighting queue routes to (game_net.cpp), in its
-                // three screens. Step through and move on: it is not what this gate is
-                // hunting, but a screen this loop does not press is a screen it spins on
-                // forever.
-                g.onButton(press(Button::B));
-                break;
-            default: break;
-        }
-    }
+    walkOnUntil(g, [&] { return keysHeld() > 0; });
     CHECK(keysHeld() >= 1);                           // a key was found
     CHECK(g.nav() == Game::Nav::Idle);               // explore was NOT interrupted
 }

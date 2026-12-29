@@ -239,7 +239,7 @@ void test_golden_chord_walk() {
     {
         w.newGame();
         Game g{StartMode::Hatched};
-        walkToAnyCombat(g);
+        walkToEncounter(g);
         w.snap(g, "fight");
         w.chord(g);
         for (int i = 0; i < 30; ++i) {

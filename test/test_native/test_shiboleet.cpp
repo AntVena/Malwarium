@@ -641,11 +641,9 @@ void test_every_guardian_speaks_and_fits_the_panel() {
             CHECK(said.insert(l.cant).second);
             CHECK(said.insert(l.seen).second);
         }
-        // ...and it has something to say about how the meeting WENT, for every way it
-        // can go (GuardianOutcome). A missing row here is the failure this whole bracket
-        // exists to remove: a fight that starts with the guardian saying nothing about
-        // why. Held to the same one-line/two-line budget, since the verdict screen draws
-        // the pair in the same places the hail does.
+        // ...and it has something to say about how the meeting WENT, for every GuardianOutcome, or
+        // a fight starts with no reason given. The same line budget: the verdict draws the pair
+        // where the hail does.
         for (const GuardianLine& l : area(a).guardian.outcomes) {
             CHECK(l.cant != nullptr && l.cant[0] != '\0');
             CHECK(l.seen != nullptr && l.seen[0] != '\0');

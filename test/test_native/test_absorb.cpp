@@ -146,7 +146,7 @@ void test_combat_outro_kind() {
     // fields a move outside the default and owned sets: its area hands every malbeast its own
     // Attack.
     Game w{StartMode::Hatched};
-    walkToAnyCombat(w);
+    walkToEncounter(w);
     CHECK(w.nav() == Game::Nav::Combat);      // the rest reads the fight it reached
     CHECK(w.rivalFieldsUnknownMove());
     const MoveLoadout& wild = w.petRecord().moves;
@@ -171,7 +171,7 @@ void test_combat_outro_kind() {
 // read one predicate (canLearn). The outro's dissolve is the same mask asked for a yes or no.
 void test_rival_prize_mask_matches_the_drop_filter() {
     Game g{StartMode::Hatched};
-    walkToAnyCombat(g);
+    walkToEncounter(g);
     CHECK(g.nav() == Game::Nav::Combat);
 
     // Derived from the pet's own public state rather than by calling the filter the mask

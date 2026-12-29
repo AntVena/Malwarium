@@ -301,10 +301,8 @@ void test_achievement_goal_all_tracks_the_set_size() {
 
 // --- The ARCH shelf as a collection ---------------------------------------------
 
-// The rack is read by two ladders at once and they must not be able to stand in for one
-// another: RACK_* counts HEADS, ZOO_* counts SPECIES, and TWINS_* counts the deepest
-// stack of ONE species. A shelf of four identical pets is a full-ish rack, a collection
-// of one, and a respectable pile of clones: all three at the same time.
+// Three ladders read the rack, and none may stand in for another: RACK_* counts HEADS, ZOO_* counts
+// SPECIES, and TWINS_* the deepest stack of ONE species.
 void test_achievement_rack_zoology_counts_species_not_heads() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;

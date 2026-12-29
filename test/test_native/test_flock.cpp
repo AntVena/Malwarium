@@ -211,9 +211,8 @@ void test_the_swarm_is_visible_in_every_mood() {
 
 namespace {
 
-// Put the pet in front of a guardian and refuse its way into the fight. The AFFRONT band
-// is the one that reaches combat without answering anything, so it is the shortest road
-// to the screen these gates are about; the welcome is a roll, so this searches for it.
+// Reach a guardian's own fight. An AFFRONT gets there without an answer, and the welcome is a roll,
+// so this searches for one.
 inline bool reachGuardianFight(Game& g) {
     for (int i = 0; i < 300; ++i) {
         g.startShiboleet();
@@ -235,10 +234,8 @@ inline bool reachGuardianFight(Game& g) {
 
 }  // namespace
 
-// A guardian brings NO SHEET to its own fight, and says so. Before this it borrowed
-// SPR_PET_CACHEMUTT, so the thing that had just been speaking the Cant to the pet turned
-// up in the rival seat as somebody's dog: the swarm is only reachable because the row
-// stopped naming a sprite, and isSwarm is what keeps that from reading as missing art.
+// A guardian brings NO SHEET to its own fight, and says so: it fights as the swarm that spoke, and
+// isSwarm keeps that from reading as missing art.
 void test_a_guardian_fights_as_a_swarm_and_nothing_else_does() {
     for (int a = 0; a < kExplSectors; ++a)
         for (int s = 0; s < kExplSubAreas; ++s) {
@@ -287,10 +284,9 @@ void test_the_guardians_body_moves_into_the_fighters_seat() {
     }
 }
 
-// The mood is the rival Health gauge said in the body: a guardian holding its own appraises
-// the pet, a pressed one fights, and a failing one draws into a knot. Read off the HEALTH
-// BAND and not the hit clock, so it describes the creature rather than flickering with the
-// exchange: the mistake RENDER_PIPELINE.md records FX_CAMO making.
+// The mood says the rival's Health in the body: a guardian holding its own appraises the pet, a
+// pressed one fights, and a failing one draws into a knot. Read off the HEALTH BAND, or it would
+// flicker with each hit.
 void test_a_guardians_body_reads_its_own_health() {
     Game g{StartMode::Hatched};
     // The innate jab in every slot: small, even steps, so no single blow can carry the

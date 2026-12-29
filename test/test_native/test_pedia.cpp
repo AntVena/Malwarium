@@ -51,7 +51,7 @@ static bool farmForAMove(Game& g, int area, int sub, int tries) {
     setAutoProgress(g, false);
     for (int i = 0; i < tries; ++i) {
         g.startExplore(area, sub);
-        walkToAnyCombat(g);
+        walkToEncounter(g);
         if (g.nav() != Game::Nav::Combat) continue;
         uint32_t t = 0;
         for (int j = 0; j < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++j)

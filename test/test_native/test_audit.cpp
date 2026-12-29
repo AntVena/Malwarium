@@ -42,11 +42,8 @@ void test_hacker_rank_xp_model() {
     CHECK(std::strcmp(hackerRankTitle(9999), top) == 0);
 }
 
-// registerNetwork is the scan-time seam: dedup a sighting against the pending
-// queue ONLY (never the full ledger, never a credit) and hold it for the EXPL
-// Wi-Fi event to resolve; networksSeen stays 0 through all of this; crediting
-// is resolveNetworkDiscovery's job, exercised via walkAndCreditNetwork in the
-// tests below.
+// A scan only QUEUES a sighting, once per network. The EXPL Wi-Fi event credits it
+// (resolveNetworkDiscovery), so networksSeen stays 0 throughout.
 void test_register_network_queue_dedup() {
     Game g{StartMode::Hatched};
     CHECK(g.operatorRecord().networksSeen == 0);
@@ -143,11 +140,8 @@ void test_hacker_rank_up_grants_reward() {
     CHECK(totalRankUpBits >= kHackerRankUpBitsReward * gained);   // see the >= note above
 }
 
-// NetworkLedger (core/net/network_ledger.h): pure logic, no file I/O exercised
-// here (native tests don't touch real SD/file access, matching net_capture.h's
-// own documented host/device testing boundary). recordNew seeds count 1;
-// recordSeenAgain bumps it and can upgrade a name from empty (e.g. a hidden
-// network scanned before its SSID was ever known) once a real one arrives.
+// NetworkLedger's rules, with no file behind them. A new network counts 1, meeting it again adds
+// one, and a name first heard empty is filled in once a real one arrives.
 void test_network_ledger_new_and_repeat() {
     NetworkLedger ledger;
     NetworkLedger::Entry e;
@@ -596,43 +590,14 @@ void test_network_discovery_empty_queue_costs_nothing_and_summons_a_guardian() {
     g.model().setHappiness(80);   // headroom: a penalty would be visible rather than
                                    // clamped, so its ABSENCE is a real observation
     g.inventory().add("sinkhole_trap", 20);   // bypass any Wild roll along the way, free
-    enterWalk(g);   // ONCE: walkToWifiEvent re-enters via enterWalk on every call, which
-                     // re-arms the sub-area and resets the empty-queue streak
-                     // (game_explore.cpp's startExplore), defeating the purpose of
-                     // this test (observing the streak persist ACROSS misses).
-                     // Step with pingExplore instead, staying in the same session.
-    bool sawGuardian = false;
+    enterWalk(g);
     int happyDrops = 0;
     const int before = g.model().happiness();
-    for (int i = 0; i < 400; ++i) {
-        if (g.nav() == Game::Nav::Shiboleet) {
-            // The guardian, standing there because nothing was queued. Answer it and
-            // move on, which of the three replies is right is not this test's business.
-            sawGuardian = true;
-            g.onButton(press(Button::B));
-        } else if (g.nav() == Game::Nav::Wifi) {
-            // A dry Wi-Fi beat BETWEEN guardians. Its sub-outcome still pays out, so the
-            // only thing asserted here is that nothing was taken for the empty queue.
-            if (g.model().happiness() < before) ++happyDrops;
-            g.onButton(press(Button::B));
-        } else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {
-            tapC(g);   // leave the shop -> back to idle
-        } else if (g.nav() == Game::Nav::Combat) {
-            uint32_t t = 0;
-            for (int j = 0; j < 800 &&
-                            g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                g.tick(t += kHeartbeatMs);
-            g.onButton(press(Button::B));
-        } else if (g.nav() == Game::Nav::PostEncounter) {
-            g.onButton(press(Button::B));
-        } else if (g.nav() == Game::Nav::Idle) {
-            if (!g.exploreWalk().active) break;   // a lost fight ended the walk: done looking
-            pingExplore(g);
-        } else {
-            g.onButton(press(Button::B));
-        }
-        if (sawGuardian) break;
-    }
+    // One walk throughout, since arming another would start the count of dry beats again.
+    const bool sawGuardian = walkUntil(g, [&] {
+        if (g.nav() == Game::Nav::Wifi && g.model().happiness() < before) ++happyDrops;
+        return g.nav() == Game::Nav::ShiboleetHail;
+    });
     CHECK(sawGuardian);        // a dry queue DOES reach the Cant
     CHECK(happyDrops == 0);    // ...and never charged the pet for the drought
 }

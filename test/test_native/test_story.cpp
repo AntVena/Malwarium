@@ -9,22 +9,10 @@
 
 namespace {
 
-// Step the walk until the zone's ARRIVAL chapter opens, dismissing whatever else the
-// event table rolls on the way. A wild encounter is the majority slot and the chapter
-// sits at the top of it, so this lands on Nav::Story rather than in the fight,
-// which is the thing being asserted.
+// Walk until the zone's ARRIVAL chapter opens. It sits at the top of an encounter, so a fight that
+// got there first is a miss.
 bool walkToStory(Game& g) {
-    for (int i = 0; i < 400 && g.nav() != Game::Nav::Story; ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Idle: pingExplore(g); break;
-            case Game::Nav::Wifi: g.onButton(press(Button::B)); break;
-            case Game::Nav::Shop:
-            case Game::Nav::ModShop: tapC(g); break;
-            case Game::Nav::CacheYield:
-            case Game::Nav::BulkYield: g.onButton(press(Button::B)); break;
-            default: return false;         // anything else got in front of the chapter
-        }
-    }
+    walkUntil(g, [&] { return g.nav() == Game::Nav::Story || g.nav() == Game::Nav::Combat; });
     return g.nav() == Game::Nav::Story;
 }
 

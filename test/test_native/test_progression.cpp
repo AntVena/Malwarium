@@ -275,11 +275,8 @@ void test_rollback_item() {
       CHECK(g.inventory().count("rollback") == 1); }
 }
 
-// The bill for a Rollback is ONE level, and the XP banked toward the next one is not
-// part of it: a pet most of the way up its rung lands the same fraction up the rung
-// below rather than back at zero, so the shed costs exactly the level it sheds. Carried
-// as the fraction because the lower rung is SHORTER: banking the raw count could leave
-// the pet over that rung's need and hand the level straight back.
+// A Rollback costs exactly ONE level. The XP banked toward the next is carried down as a fraction,
+// since the lower rung is shorter and the raw count could hand the level straight back.
 void test_rollback_carries_level_progress_down() {
     Game g{StartMode::Hatched, "paypup"};
     g.addCombatXp(g.petRecord().xpToNextLevel());              // -> level 1, bucket empty
@@ -526,11 +523,8 @@ void test_combat_length_in_band() {
     CHECK(mb1 >= 4 && mb1 <= 12);
 }
 
-// Wild-encounter challenge buff (kWildEnemy*Pct). Two contracts: (1) the buff is
-// wild-only. A wild spec builds with boosted Health + a >100 damage mult, an
-// otherwise-identical non-wild spec (bosses/Sim reuse the shape) stays neutral;
-// (2) it bites. A Process pet still wins the sector-0 wild, but ends visibly
-// wounded (well under the near-untouched ~86% the flat base stats produced).
+// A wild is built with more Health and a damage multiplier, and the same spec not marked wild is
+// not. It bites: a Process pet still wins the first area's wild, and ends visibly wounded.
 void test_wild_encounter_challenge_buff() {
     ContentRegistry r = ContentRegistry::embedded();
     // (1) Build the same base spec wild vs non-wild and compare.
@@ -1684,11 +1678,9 @@ void test_csf_record_persists() {
           RecordStatus::Corrupted);
 }
 
-// The 5/5 window is the ONE timed window that survives a reboot (save v42). Every
-// other one resets on boot by the rule in core/net/audit_capture.h, but those are
-// penalties: refunding THIS one makes the game's only death path opt-out for anyone
-// who notices the pulse and power-cycles. What persists is time AWAKE at 5/5, so a
-// device that is off neither kills the pet nor buys it a reprieve.
+// The 5/5 window survives a reboot, where every other timed penalty is refunded by one
+// (core/net/audit_capture.h): a power cycle would otherwise undo the game's only death. It counts
+// time AWAKE at 5/5, so a device that is off neither kills the pet nor buys it a reprieve.
 void test_csf_window_survives_reboot() {
     MemSaveStore store;
     {

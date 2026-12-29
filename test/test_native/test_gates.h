@@ -798,16 +798,10 @@ inline void enterWalk(Game& g) {
     g.onButton(press(Button::B));                    // STORY -> the area list
     g.onButton(press(Button::B));                    // drill into the focused area
     g.onButton(press(Button::B));                    // arm its first open sub-area
-    // Auto-progress defaults ON, but this is the shared entry point for tests that drive
-    // the walk fight-by-fight by hand: a streak/clear crossing its threshold mid-test
-    // would otherwise auto-launch a boss (or re-arm the next sub-area, resetting
-    // exploreSteps_) out from under whatever the test is mid-asserting. Tests exercising
-    // auto-progress itself opt back in (setAutoProgress(g, true)).
+    // Off, or a streak could launch a boss or re-arm the next sub-area mid-test. A test about
+    // auto-progress turns it back on.
     setAutoProgress(g, false);
-    // ...and the same for the STORY chapters the walk fires (game_story.cpp): the first
-    // encounter in an area opens one, which a gate measuring loot, Wi-Fi or a streak
-    // would otherwise have to page through before its walk started. The chapters have
-    // gates of their own, which drive them rather than skipping them.
+    // Read already, or an area's first encounter opens its STORY chapter first (test_story.cpp).
     markEveryStoryRead(g);
 }
 
@@ -847,55 +841,52 @@ inline void stopExplore(Game& g) {
     g.onButton(press(Button::B));
 }
 
-// Steps explore-mode until a guaranteed step types a WILD encounter. A wild
-// encounter starts the fight by itself, so this lands the game IN live wild combat,
-// bounded-searching past any other typed event (Wi-Fi / shop) along the way. (An
-// awakened-guardian Wi-Fi outcome also enters live wild combat: either is a valid stop.)
-inline void walkToEncounter(Game& g) {
-    enterWalk(g);
-    for (int i = 0; i < 400 && g.nav() != Game::Nav::Combat; ++i) {
-        switch (g.nav()) {
-            case Game::Nav::Idle: pingExplore(g); break;
-            case Game::Nav::Wifi: g.onButton(press(Button::B)); break;  // may enter combat
-            case Game::Nav::Shop: tapC(g); break;
-            case Game::Nav::ModShop: tapC(g); break;
-            default: g.onButton(press(Button::B)); break;
-        }
-    }
+// Tick the fight on screen to its verdict.
+inline void fightOut(Game& g) {
+    uint32_t t = g.nowMs();
+    for (int i = 0; i < 800 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
+        g.tick(t += kHeartbeatMs);
 }
 
-// Walks with a stack of Sinkhole Traps in hand (so any Wild encounter rolled
-// along the way bypasses for free, no rng/steps cost) until the periodic roll
-// types a Wi-Fi network event. A bounded search rather than hand-tracing the
-// fixed-seed roll sequence (robust to any later rebalance of the event-type
-// weights) mirroring dump_frame's own "wifi" flag.
+// One press past whatever screen a step put up: a shop is declined, a fight is fought out first,
+// and anything else is accepted. The ONE place that knows how the walk's screens are dismissed.
+inline void passWalkScreen(Game& g) {
+    if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) return tapC(g);
+    if (g.nav() == Game::Nav::Combat) fightOut(g);
+    g.onButton(press(Button::B));
+}
+
+// Step the armed walk until `done`, passing every screen on the way. False when the walk ended
+// first (a loss stops it), or at the bound.
+template <typename Done>
+inline bool walkUntil(Game& g, Done done) {
+    for (int i = 0; i < 3000 && !done(); ++i) {
+        if (g.nav() != Game::Nav::Idle) { passWalkScreen(g); continue; }
+        if (!g.exploreWalk().active) return false;
+        pingExplore(g);
+    }
+    return done();
+}
+
+// The same, putting a walk up with `arm` when there is none and whenever a loss ends it.
+template <typename Arm, typename Done>
+inline void walkOnUntil(Game& g, Arm arm, Done done) {
+    if (!g.exploreWalk().active) arm();
+    for (int i = 0; i < 10 && !walkUntil(g, done) && !g.exploreWalk().active; ++i) arm();
+}
+template <typename Done>
+inline void walkOnUntil(Game& g, Done done) { walkOnUntil(g, [&] { enterWalk(g); }, done); }
+
+// Walk into a REAL fight, a wild's or an awakened guardian's. Both build the pet with
+// buildPlayerCombatant, which debugStartCombat does not.
+inline void walkToEncounter(Game& g) {
+    walkOnUntil(g, [&] { return g.nav() == Game::Nav::Combat; });
+}
+
+// Walk to a Wi-Fi event. The Sinkhole Traps pass the wilds on the way for free.
 inline void walkToWifiEvent(Game& g) {
     g.inventory().add("sinkhole_trap", 20);
-    enterWalk(g);
-    uint32_t t = 0;
-    for (int i = 0; i < 400 && g.nav() != Game::Nav::Wifi; ++i) {
-        if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {
-            tapC(g);   // leave the shop -> back to idle
-        } else if (g.nav() == Game::Nav::Combat) {
-            // An awakened-guardian fight: ride it out + dismiss so the Wi-Fi
-            // search keeps going.
-            for (int j = 0; j < 800 &&
-                            g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                g.tick(t += kHeartbeatMs);
-            g.onButton(press(Button::B));
-        } else if (g.nav() == Game::Nav::PostEncounter) {
-            g.onButton(press(Button::B));   // that fight's status readout -> dismiss
-        } else if (g.nav() == Game::Nav::ShiboleetHail ||
-                   g.nav() == Game::Nav::Shiboleet ||
-                   g.nav() == Game::Nav::ShiboleetVerdict) {
-            // A guardian, which a DRY sighting queue brings on its cadence beat, and a native run's
-            // queue is always dry. THREE screens (game_shiboleet.cpp): the hail, the riddle, the
-            // verdict. B steps each, and the loop above handles wherever the last one lands.
-            g.onButton(press(Button::B));
-        } else if (g.nav() == Game::Nav::Idle) {
-            if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-        }
-    }
+    walkOnUntil(g, [&] { return g.nav() == Game::Nav::Wifi; });
 }
 
 // Queue `bssid` and walk to the next Wi-Fi event. resolveNetworkDiscovery's effects are ALREADY
@@ -907,44 +898,14 @@ inline void queueAndReachWifiEvent(Game& g, const uint8_t* bssid, const char* ss
     CHECK(g.nav() == Game::Nav::Wifi);
 }
 
-// Resolves whatever guardian/cache/friendly outcome the current Wi-Fi event
-// rolled (riding out combat if awakened) back to Idle.
+// Resolve the Wi-Fi event on screen, through the guardian's fight if it woke one.
 inline void resolveWifiEventToIdle(Game& g) {
-    g.onButton(press(Button::B));
-    if (g.nav() == Game::Nav::Combat) {
-        uint32_t t = 0;
-        for (int j = 0; j < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-            g.tick(t += kHeartbeatMs);
-        g.onButton(press(Button::B));
-    }
+    passWalkScreen(g);
+    if (g.nav() == Game::Nav::Combat) passWalkScreen(g);
 }
 
-// Queues + walks + resolves in one step: for tests that don't need to isolate
-// the moment between resolveNetworkDiscovery's own effects and the guardian/
-// cache/friendly roll's (see queueAndReachWifiEvent's comment for why that
-// moment sometimes matters).
+// Both at once, for a test with nothing to ask in between.
 inline void walkAndCreditNetwork(Game& g, const uint8_t* bssid, const char* ssid) {
     queueAndReachWifiEvent(g, bssid, ssid);
     resolveWifiEventToIdle(g);
-}
-
-// Walks until a REAL fight opens, taking a Wild's Fight and pressing on through any Wi-Fi event.
-// Both ways in build the pet with buildPlayerCombatant, which debugStartCombat does not.
-inline void walkToAnyCombat(Game& g) {
-    uint32_t t = 0;
-    for (int i = 0; i < 2000 && g.nav() != Game::Nav::Combat; ++i) {
-        if (g.nav() == Game::Nav::Idle) {
-            if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
-        } else if (g.nav() == Game::Nav::Wifi) {
-            g.onButton(press(Button::B));   // resolve whatever it is
-        } else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {
-            tapC(g);   // leave the shop -> back to idle
-        } else if (g.nav() == Game::Nav::PostEncounter) {
-            g.onButton(press(Button::B));   // a prior fight's status readout -> dismiss
-        } else if (g.nav() == Game::Nav::ShiboleetHail ||
-                   g.nav() == Game::Nav::Shiboleet ||
-                   g.nav() == Game::Nav::ShiboleetVerdict) {
-            g.onButton(press(Button::B));   // step the guardian; see walkToWifiEvent
-        }
-    }
 }

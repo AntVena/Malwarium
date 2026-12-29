@@ -358,11 +358,9 @@ void test_arcade_high_score_survives_a_reboot() {
     CHECK(arcadeTally(back, row).plays == 1);
 }
 
-// SAVE v55, THE ROLLBACK DIRECTION. A trial-boot that fails puts the PREVIOUS firmware
-// back underneath a save the new one has already rewritten, so a v55 blob has to load on
-// a build that has never heard of v55. It does, because the tail is written last and read
-// behind its own version gate: rewriting the version stamp in place is exactly what an
-// older reader sees. Every field before the tail intact, and the tail simply not read.
+// A failed trial boot puts the PREVIOUS firmware back under a save the new one has rewritten, so a
+// blob loads on a build that has never heard of its tail. Stamping the older version in place is
+// what that build sees: every field before the tail intact, and the tail not read.
 void test_arcade_high_score_tail_is_rollback_safe() {
     MemSaveStore store;
     Game g{StartMode::Hatched, "paypup", &store};

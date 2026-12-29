@@ -192,11 +192,8 @@ void test_trojan_content() {
     }
 }
 
-// The Worm line's divert, which is the SAME hook one boundary later: Rootgrub trades its
-// Daemon rather than its Script, and the pair it lands on is care-branched exactly like
-// the Shenloop/Threadbore pair it replaced. Guards the two things that would break
-// quietly: the stage gate in Game::fireEvolution having been dropped, and the Bad half
-// being read from the care budget rather than the divert always taking the Good one.
+// The Worm line's divert comes one boundary later: Rootgrub trades its Daemon and not its Script,
+// and the pair it lands on branches on care like the pair it left.
 void test_worm_script_divert_branch() {
     {   // Good care + divert seed: Rootgrub -> Coaxeel, NOT Shenloop.
         Game g{StartMode::Hatched, "rootgrub"};
@@ -574,10 +571,8 @@ void test_eggpick_grayscale() {
         CHECK(meanLum(kActiveW - 4, kActiveW, top, bot) > meanLum(0, 4, top, bot));
     }
     {   // Committing round 1 halves the columns, so the surviving crop is strictly
-        // narrower than the full raft and recentres on it: the panel's own outer edge,
-        // which round 1 still covered in backdrop art, is now bare background rather
-        // than a decoy. A stand-in for "eliminated cells aren't drawn at all" that
-        // doesn't hardcode the crop's own zoom/centring arithmetic.
+        // ...narrower than the full raft and centred, so the panel's outer edge is bare background
+        // and not a decoy.
         Game g = phishingEgg();
         g.onButton(press(Button::B));
         g.render(fb);
@@ -705,11 +700,9 @@ void test_firmware_version_ordering() {
     CHECK(packVersion(0, 100, 0) > 0 * 100000u + 99 * 1000u + 999);
 }
 
-// A clip names a row and a column count on the creature's OWN sheet, and nothing at
-// draw time re-checks that the row exists: drawSpriteUpscaled indexes it. So the gate
-// is here, across the whole roster rather than the cat line alone: a sheet re-cut to
-// fewer rows, or a clip row typed one too high, reads off the end of the pixel array
-// and lands as garbage on the panel rather than as a build failure.
+// A clip names a row and a column count on the creature's OWN sheet, and nothing at draw time
+// checks the row exists. A sheet re-cut to fewer rows, or a clip row typed one too high, would read
+// off the end of the pixels.
 void test_creature_clips_fit_their_sheets() {
     ContentRegistry r = ContentRegistry::embedded();
     int declared = 0;
