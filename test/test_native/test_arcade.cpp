@@ -12,11 +12,20 @@ namespace {
 // reordered roster moves the tests with it instead of quietly testing the wrong game.
 int arcadeRowOf(const char* id) { return arcadeGameIndexById(id); }
 
+// A STACKER run played badly: every drop let go where it is, and the board left once none remain.
+void playOutTheDrops(Game& g) {
+    while (g.stacker().running() && g.stacker().dropsLeft() > 0) {
+        g.onButton(press(Button::B));
+        g.stepStacker();
+    }
+    if (g.stacker().running()) tapC(g);           // nothing left to do but watch
+    else tapB(g);
+}
+
 }  // namespace
 
-// The flat half of the payout is for FINISHING, not for winning: a run abandoned on the
-// first row still banks it. This is the whole pitch of the arcade, so it is asserted
-// against the worst possible run rather than a good one.
+// The flat half of the payout is for a run that was PLAYED, not for winning it: ten drops let fall
+// wherever they were bank it, however little they held.
 void test_arcade_pays_the_attempt() {
     Game g{StartMode::Hatched};
     g.model().setHappiness(40);
@@ -30,12 +39,13 @@ void test_arcade_pays_the_attempt() {
     g.onButton(press(Button::B));                 // START
     CHECK(g.nav() == Game::Nav::Stacker);
     CHECK(g.inArcadeRun());
-    tapC(g);                 // stop on row 0: nothing banked
+    playOutTheDrops(g);
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
     CHECK(!g.inArcadeRun());
-    // the score bonus is zero, the flat isn't
-    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits);
+    const int paid = g.arcadeScreen().result().bits;
+    CHECK(paid >= kArcadePlayBits);
+    CHECK(g.operatorRecord().bits == bits + paid);
     CHECK(g.model().happiness() == 50);
     CHECK(g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Games)] ==
           bond + kBondGameBp);
@@ -46,7 +56,36 @@ void test_arcade_pays_the_attempt() {
     // the run cannot be banked twice by pressing again.
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Submenu);
-    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits);
+    CHECK(g.operatorRecord().bits == bits + paid);
+}
+
+// Quitting is not playing: back to the cabinet with nothing paid, raised or counted, whether or
+// not a block was dropped first.
+void test_arcade_quitting_pays_nothing() {
+    for (const int drops : {0, 3}) {
+        Game g{StartMode::Hatched};
+        g.model().setHappiness(40);
+        const int bits = g.operatorRecord().bits;
+        const auto bond = [&] {
+            return g.petRecord().upgrades.bondBp[static_cast<int>(BondSource::Games)];
+        };
+        const int bondBefore = bond();
+        const int row = arcadeRowOf("stacker");
+        enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
+        tapB(g);                                  // START
+        for (int i = 0; i < drops; ++i) tapB(g);
+        CHECK(g.stacker().running() && g.stacker().dropsLeft() > 0);
+        CHECK(hints(g, "B DROP    C QUIT", Pal::INK));
+        tapC(g);
+
+        CHECK(g.nav() == Game::Nav::Detail && !g.inArcadeRun());
+        CHECK(g.operatorRecord().bits == bits);
+        CHECK(g.model().happiness() == 40);
+        CHECK(bond() == bondBefore);
+        CHECK(arcadeTally(g, row).plays == 0);
+        tapB(g);                                  // and START opens a fresh board
+        CHECK(g.inArcadeRun() && g.stacker().dropsLeft() == kStackerDrops);
+    }
 }
 
 // A cleared board takes the whole bonus, and a won run counts on the cabinet's record.
@@ -184,10 +223,10 @@ void test_arcade_ladders_split_plays_wins_losses() {
     const int row = arcadeRowOf("stacker");
     CHECK(!earned(g, "ARCADE_FIRST"));
 
-    // A run abandoned on the first row: a play and a loss, and not a win.
+    // Dropped anywhere: a play and a loss, and not a win.
     enterArcadeCabinet(g, row, ArcadeDifficulty::Medium);
     g.onButton(press(Button::B));
-    tapC(g);
+    playOutTheDrops(g);
     g.onButton(press(Button::B));                 // dismiss the payout
     g.tick(kAchSweepIntervalMs + 1);
     CHECK(earned(g, "ARCADE_FIRST"));      // the plays ladder moved

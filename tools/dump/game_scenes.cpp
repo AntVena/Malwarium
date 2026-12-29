@@ -73,8 +73,14 @@ void arcadeScene(Session& session) {
             session.press(Button::B);
             if (game.inDecryption()) playDecryption(session, 3);
             session.run(6);
-            // result → stop the run there and land on the payout screen.
-            if (session.on("result")) session.tap(Button::C);
+            // result → drop the rest of a FIREWALL board and land on the payout screen.
+            if (session.on("result")) {
+                for (int i = 0; i < 40 && game.stacker().dropsLeft() > 0; ++i) {
+                    session.press(Button::B);
+                    session.run(2);
+                }
+                session.tap(Button::C);
+            }
         }
     }
 }

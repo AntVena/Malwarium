@@ -1664,6 +1664,7 @@ int g_failures = 0;
     RUN(test_stacker_wins_ladder_sweeps_and_persists) \
     /* GAMES. The arcade: the till, the dial, and the stakes it must not touch */ \
     RUN(test_arcade_pays_the_attempt)             \
+    RUN(test_arcade_quitting_pays_nothing)        \
     RUN(test_arcade_perfect_board_pays_the_bonus) \
     RUN(test_arcade_stacker_leaves_the_disk_alone) \
     RUN(test_arcade_difficulty_paces_the_run)     \

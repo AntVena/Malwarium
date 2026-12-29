@@ -31,9 +31,10 @@ void StackerScreen::onButton(StackerHost& host, const ButtonEvent& ev) {
         else if (s.threatCount() > threats) host.playSound(Sound::Probe);
         else host.playSound(Sound::Point);
     } else if (ev.button == Button::C) {
-        // Stop early and bank the board. A run that ends mid-air keeps what it locked, so
-        // quitting keeps it too and C never throws away earned blocks.
-        host.finishStacker();
+        // A MAINT run was paid for, so stopping it banks what it locked. A cabinet pays for a run
+        // that was played, which one with drops still in hand was not.
+        if (host.inArcadeRun() && s.dropsLeft() > 0) host.quitArcadeRun();
+        else host.finishStacker();
     }
 }
 

@@ -2,8 +2,8 @@
 // cabinet, over the Stacker run (core/model/stacker.h).
 //
 // The run holds the rules. The screen holds nothing of its own: B drops the block in
-// hand, C stops and banks the board, and a press on the parked result moves on. What a
-// run buys is the game's (StackerHost::finishStacker).
+// hand, C stops and banks the board (or quits a cabinet's, which banks nothing), and a press on
+// the parked result moves on. What a run buys is the game's (StackerHost::finishStacker).
 #pragma once
 
 #include "core/app/game/board_host.h"
@@ -17,6 +17,7 @@ public:
     virtual Stacker& liveStacker() = 0;
     virtual const Stacker& stacker() const = 0;
     virtual void finishStacker() = 0;
+    virtual void quitArcadeRun() = 0;   // back to the cabinet: no pay, no bond, no tally
 
 protected:
     ~StackerHost() = default;

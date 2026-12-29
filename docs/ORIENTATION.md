@@ -294,6 +294,10 @@ The combat payout scales to the opponent's stage-rank **R** (Process 2, Script 3
 Sector is never fought). A normal opponent pays a random integer in **[R, R²]**; a **boss** rolls
 that range **R times and sums**; a **gauntlet** accrues and pays one lump at the end.
 
+**The arcade pays for a run that was played, won or lost.** Quitting FIREWALL with drops still in
+hand pays no Bits, happiness or bond and is not counted. Otherwise starting and quitting would earn
+more than any fight.
+
 ---
 
 ## Achievements

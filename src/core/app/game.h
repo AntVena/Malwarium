@@ -1385,6 +1385,7 @@ private:
     PlayHud playHud(const PlayOutcome& sofar) const override;
     void beginStackerBoard();   // reset the board + enter it, whoever is paying for it
     void finishStacker() override;
+    void quitArcadeRun() override;
     Stacker& liveStacker() override { return stacker_; }
     Fragger& liveFragger() override { return fragger_; }
     void beginFraggerRun();     // the same, for FRAGGER

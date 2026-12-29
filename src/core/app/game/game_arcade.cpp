@@ -118,6 +118,11 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
     playSound(Sound::ArcadeStart);
 }
 
+void Game::quitArcadeRun() {
+    arcade_.reset();
+    show(Nav::Detail);
+}
+
 // --- The till --------------------------------------------------------------
 
 void Game::finishArcadeRun(bool won, int score, int scoreMax) {
