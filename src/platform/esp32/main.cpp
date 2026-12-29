@@ -615,25 +615,31 @@ void traceHeap() {
 #endif
 
 void serviceTravelSleep() {
-    // The request stays up, so any check below can decline and be asked again next pass.
-    if (game->deviceStatus().travelSleepRequested()) {
-        static Deadline travelDarken;
-        // A reset during a new image's trial would roll it back without a word.
-        const bool otaOnTrial = otaCommit.isSet();
-        // Saved when the notice goes up and again as the panel goes off, never every pass: each
-        // is a flash write. A save turned away means stay up.
-        const bool waiting = travelDarken.isSet();
-        if (waiting && travelDarken.pending(millis())) return;
-        if (!otaOnTrial && game->saveNow()) {
-            if (!waiting) {
-                travelDarken = Deadline::in(millis(), 1500);
-            } else {
-                radio.standDown(millis());   // seals a live capture; closes the .pcap
-                display.sleep();
-                travelDeepSleep();           // does not return
-            }
-        }
+    static Deadline next;             // the panel going off, or another try at the save
+    static bool noticeSaved = false;  // the save that went with the notice landed
+    // A reset during a new image's trial would roll it back without a word, so the request waits.
+    if (!game->deviceStatus().travelSleepRequested() || otaCommit.isSet()) {
+        next.clear();
+        noticeSaved = false;
+        return;
     }
+    if (next.pending(millis())) return;
+    // Seals a live capture and closes the .pcap. Before the save, because the memory the radio
+    // holds is what gets one turned away.
+    radio.standDown(millis());
+    // Saved when the notice goes up and again as the panel goes off, never every pass: each is a
+    // flash write.
+    if (!game->saveForTravel()) {
+        next = Deadline::in(millis(), 1000);
+        return;
+    }
+    if (!noticeSaved) {
+        noticeSaved = true;
+        next = Deadline::in(millis(), 1500);
+        return;
+    }
+    display.sleep();
+    travelDeepSleep();                // does not return
 }
 
 #ifdef BRINGUP_PINSCAN

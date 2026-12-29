@@ -21,6 +21,7 @@ public:
     virtual void requestSdRecheck() = 0;
     virtual uint32_t uptimeMs() const = 0;
     virtual void requestTravelSleep() = 0;
+    virtual void clearTravelSleep() = 0;
     // SYSTEM INFO's B arms the hold that reveals the Factory Reset; the page shows how
     // far along it is.
     virtual int32_t heldBMs() const = 0;
@@ -33,7 +34,7 @@ protected:
 
 class HardwarePages {
 public:
-    // Both confirms open on NO, and FORMAT SD spends a result left on screen.
+    // Both confirms open on NO, and spend a result left on screen.
     void open(HardwareHost& host, CfgScreen page);
 
     CfgMove onSysInfo(HardwareHost& host, const ButtonEvent& ev);

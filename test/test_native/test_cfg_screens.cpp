@@ -411,11 +411,19 @@ void test_travel_screens_say_how_to_wake() {
         CHECK(onPlate(fb, lineAt(fb, "NO", Pal::INK)) == (pick == 0));
         CHECK(onPlate(fb, lineAt(fb, "YES, SLEEP", Pal::WARN)) == (pick == 1));
     }
-    const Framebuffer off = drawn([](Framebuffer& f) { drawTravelSleeping(f); });
+    const Framebuffer off =
+        drawn([](Framebuffer& f) { drawTravelStatus(f, TravelSleepState::Requested); });
     CHECK(titled(off, "TRAVEL MODE"));
     CHECK(finds(off, "GOING TO SLEEP...", palColor(Pal::INK)));
     CHECK(finds(off, "HOLD B+C TOGETHER", palColor(Pal::ACCENT)));
     CHECK(finds(off, "TO WAKE ME UP.", palColor(Pal::ACCENT)));
+    const Framebuffer awake =
+        drawn([](Framebuffer& f) { drawTravelStatus(f, TravelSleepState::NotSaved); });
+    CHECK(titled(awake, "TRAVEL MODE"));
+    CHECK(finds(awake, "STILL AWAKE - YOUR", palColor(Pal::WARN)));
+    CHECK(finds(awake, "PROGRESS DID NOT SAVE.", palColor(Pal::WARN)));
+    CHECK(finds(awake, "TRY AGAIN IN A MINUTE.", palColor(Pal::INK_DIM)));
+    CHECK(hints(awake, "ANY BUTTON", Pal::INK));
 }
 
 // FORMAT SD names the card it would erase, and strikes its yes through while an update is

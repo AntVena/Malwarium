@@ -170,7 +170,7 @@ either.
 **Speed, memory or battery trouble gets a fourth reader, Mike Acton:** what data does this touch,
 how often, and what does the hardware really do with it? Call on him for a measured complaint.
 
-### Failing halfway. Last run: 2026-12-27
+### Failing halfway. Last run: 2026-12-29
 What is left if this stops partway through? Look hardest wherever the game **waits**, because that
 is where power is lost: a line to choose, a death to acknowledge, a reveal, an open run.
 

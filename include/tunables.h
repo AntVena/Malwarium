@@ -483,6 +483,7 @@ static_assert(kHandshakeCaptureCacheUncommonPct + kHandshakeCaptureCacheRarePct 
 
 // --- Saving ----------------------------------------------------------------
 constexpr uint32_t kSaveDebounceMs = 2000;    // several changes, one write
+constexpr int kTravelSaveTries = 5;           // refusals before travel sleep is given up
 constexpr uint32_t kSaveAutosaveMs = 30000;   // for what drifts without a press
 // The buffer Game keeps to write every save into, so its one large allocation is made once. A
 // well-played save is about 6.6KB. A bigger one costs a resize and not a failure.

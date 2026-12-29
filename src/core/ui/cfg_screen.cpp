@@ -139,8 +139,15 @@ void drawTravelConfirm(Framebuffer& fb, int pick) {
     drawConfirmRows(fb, pick, "YES, SLEEP", VerbState::Ready);
 }
 
-void drawTravelSleeping(Framebuffer& fb) {
+void drawTravelStatus(Framebuffer& fb, TravelSleepState state) {
     drawHeaderBand(fb, "TRAVEL MODE");
+    if (state == TravelSleepState::NotSaved) {
+        drawText(fb, kMargin, 70, "STILL AWAKE - YOUR", palColor(Pal::WARN));
+        drawText(fb, kMargin, 82, "PROGRESS DID NOT SAVE.", palColor(Pal::WARN));
+        drawText(fb, kMargin, 106, "TRY AGAIN IN A MINUTE.", palColor(Pal::INK_DIM));
+        drawHintBand(fb, "ANY BUTTON");
+        return;
+    }
     drawText(fb, kMargin, 80, "GOING TO SLEEP...", palColor(Pal::INK));
     drawText(fb, kMargin, 104, "HOLD B+C TOGETHER", palColor(Pal::ACCENT));
     drawText(fb, kMargin, 116, "TO WAKE ME UP.", palColor(Pal::ACCENT));

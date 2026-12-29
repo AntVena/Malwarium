@@ -99,9 +99,10 @@ bool Game::exploreFightLive() const {
 }
 
 bool Game::verdictHandsOff() const {
-    // A walk's fight has nobody at the button. Nor may a flag duel: the holder never asked
-    // for it, and the flag cannot bank until it closes.
-    return exploreFightLive() || (fight_.isDuel() && linkPlay_.session()->staked());
+    // A fight that pays or costs banks as it closes, so its verdict never waits on a press: power
+    // lost there would take back what the screen says. A Sim and a friendly duel bank nothing.
+    if (fight_.isDuel()) return linkPlay_.session()->staked();
+    return fight_.caller != FightCaller::Sim;
 }
 
 std::vector<ExploitItem> Game::combatItemOptions() const {

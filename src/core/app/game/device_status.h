@@ -77,10 +77,18 @@ public:
 
     // Travel sleep. Latched: the device tier may hold it a moment (an OTA image on trial
     // must commit before a reset is safe). A device that woke from one is not still
-    // asking, since the sleep is a reset.
-    void requestTravelSleep() { travelSleep_ = true; }
-    void clearTravelSleep() { travelSleep_ = false; }
-    bool travelSleepRequested() const { return travelSleep_; }
+    // asking, since the sleep is a reset. One whose save keeps being refused gives up, or its
+    // notice would hold every button until the battery died.
+    void requestTravelSleep() {
+        travelSleep_ = TravelSleepState::Requested;
+        travelRefusals_ = 0;
+    }
+    void noteTravelSaveRefused() {
+        if (++travelRefusals_ >= kTravelSaveTries) travelSleep_ = TravelSleepState::NotSaved;
+    }
+    void clearTravelSleep() { travelSleep_ = TravelSleepState::Idle; }
+    TravelSleepState travelSleepState() const { return travelSleep_; }
+    bool travelSleepRequested() const { return travelSleep_ == TravelSleepState::Requested; }
 
     // Which consent holds the radio, pushed by the arbiter (platform/esp32/radio_arbiter.h)
     // whenever it hands ownership over. None on host.
@@ -130,7 +138,8 @@ private:
     bool sdRevealArmed_ = false;
     bool sdRecheck_ = false;
     SdFormatState sdFormat_ = SdFormatState::Idle;
-    bool travelSleep_ = false;
+    TravelSleepState travelSleep_ = TravelSleepState::Idle;
+    int travelRefusals_ = 0;
     RadioOwner radioOwner_ = RadioOwner::None;
     const char* firmware_ = kFirmwareVersion;
     char webBundle_[16] = "UNKNOWN";

@@ -152,6 +152,84 @@ void test_an_ambig_usb_is_not_lost_with_the_power() {
     CHECK(after.petRecord().usb.empty());
 }
 
+// Travel sleep goes down on a save. One that keeps being refused gives the buttons back and says
+// so, and any of them leaves; one that lands keeps the notice up until the device is off.
+void test_travel_sleep_gives_up_on_a_save_that_will_not_land() {
+    for (const Button leave : {Button::A, Button::B, Button::C}) {
+        RefusingSaveStore store;
+        Game g(StartMode::Hatched, "paypup", &store);
+        const auto sayYes = [&g] {
+            enterCfgTarget(g, CfgScreen::Travel);
+            tapA(g);
+            tapB(g);
+        };
+        sayYes();
+        CHECK(g.saveForTravel() && g.deviceStatus().travelSleepRequested());
+        store.refuse = true;
+        for (int i = 1; i < kTravelSaveTries; ++i) {
+            CHECK(!g.saveForTravel() && g.deviceStatus().travelSleepRequested());
+        }
+        CHECK(says(g, "GOING TO SLEEP...", Pal::INK));
+        CHECK(!g.saveForTravel() && !g.deviceStatus().travelSleepRequested());
+        CHECK(says(g, "STILL AWAKE - YOUR", Pal::WARN));
+        g.onButton(press(leave));
+        CHECK(g.cfgScreen() == CfgScreen::Device);
+        CHECK(g.deviceStatus().travelSleepState() == TravelSleepState::Idle);
+    }
+    // One a Lockout covered is spent by coming back, and the next yes has all its tries again.
+    RefusingSaveStore store;
+    Game g(StartMode::Hatched, "paypup", &store);
+    enterCfgTarget(g, CfgScreen::Travel);
+    store.refuse = true;
+    g.requestTravelSleep();
+    for (int i = 0; i < kTravelSaveTries; ++i) g.saveForTravel();
+    uint32_t t = 0;
+    g.model().setHunger(0);
+    g.tick(t += kHeartbeatMs);
+    g.tick(t += kLockoutDurationMs);
+    CHECK(g.nav() == Nav::Idle);
+    enterCfgTarget(g, CfgScreen::Travel);
+    CHECK(says(g, "YOUR PET WAITS WITH IT:", Pal::INK));
+    g.requestTravelSleep();
+    CHECK(!g.saveForTravel() && g.deviceStatus().travelSleepRequested());
+}
+
+// A fight that pays or costs closes its own verdict and is saved as it does, with nobody at the
+// button; a PRACTISE bout, which does neither, stays up to be read.
+void test_a_verdict_that_counts_does_not_wait_to_be_saved() {
+    {
+        MemSaveStore store;
+        Game g(StartMode::Hatched, "bruinforce", &store);
+        g.addCombatXp(600000);
+        g.startSubAreaBoss(0, 0);
+        CHECK(!g.exploreWalk().active);
+        for (int round = 0; round < 9 && g.nav() == Nav::Combat; ++round) leaveFightToEnd(g);
+        CHECK(g.operatorRecord().world.subCleared[0][0]);
+        const Game after(StartMode::FreshHatch, "paypup", &store);
+        CHECK(after.operatorRecord().world.subCleared[0][0]);
+        CHECK(after.operatorRecord().bits == g.operatorRecord().bits);
+    }
+    {
+        MemSaveStore store;
+        Game g(StartMode::Hatched, "bruinforce", &store);
+        g.liveOperator().world.sectorCleared[0] = true;
+        enterSubmenuId(g, SubmenuId::Expl);
+        explPickCategory(g, ExplCat::Arena);
+        tapB(g);   // the bracket, on the own row
+        tapB(g);
+        const uint8_t field = g.tourneyRun()->alive;
+        leaveFightToEnd(g);
+        CHECK(g.nav() == Nav::Tourney);
+        const Game after(StartMode::FreshHatch, "paypup", &store);
+        CHECK(after.tourneyRun()->alive != field);
+        CHECK(after.tourneyRun()->alive == g.tourneyRun()->alive);
+    }
+    Game g(StartMode::Hatched, "bruinforce");
+    g.startDummyFight(Combat::Stakes::Safe);
+    leaveFightToEnd(g);
+    CHECK(g.nav() == Nav::Combat);
+}
+
 // A cabinet's run that has reached its verdict is paid even when hunger takes the screen
 // before B does. One still being played is not.
 void test_a_lockout_pays_a_cabinet_already_decided() {

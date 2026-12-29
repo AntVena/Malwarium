@@ -12,9 +12,12 @@ namespace mal {
 
 void HardwarePages::open(HardwareHost& host, CfgScreen page) {
     switch (page) {
-        case CfgScreen::Travel: pick_ = 0; break;              // always opens on NO
-        case CfgScreen::FormatSd:                              // ...likewise, and a result
-            pick_ = 0;                                         // left on screen is spent
+        case CfgScreen::Travel:
+            pick_ = 0;
+            if (!host.deviceStatus().travelSleepRequested()) host.clearTravelSleep();
+            break;
+        case CfgScreen::FormatSd:
+            pick_ = 0;
             if (host.deviceStatus().sdFormatState() != SdFormatState::Working) host.clearSdFormatResult();
             break;
         default: break;
@@ -32,11 +35,15 @@ CfgMove HardwarePages::onSysInfo(HardwareHost& host, const ButtonEvent& ev) {
 
 // Once the request is latched every button is inert: the device tier is already landing
 // a save and powering the panel down, and a press that half-cancelled that would leave
-// the operator guessing which state they are in.
+// the operator guessing which state they are in. A refusal is read, then any button leaves.
 CfgMove HardwarePages::onTravel(HardwareHost& host, const ButtonEvent& ev) {
-    if (host.deviceStatus().travelSleepRequested()) return CfgMove::stay();
+    const TravelSleepState st = host.deviceStatus().travelSleepState();
+    if (st == TravelSleepState::Requested) return CfgMove::stay();
     CfgMove move = CfgMove::stay();
-    if (ev.button == Button::A) pick_ ^= 1;
+    if (st == TravelSleepState::NotSaved) {
+        host.clearTravelSleep();
+        move = CfgMove::leave();
+    } else if (ev.button == Button::A) pick_ ^= 1;
     else if (ev.button == Button::B) {
         if (pick_ == 1) host.requestTravelSleep();
         else move = CfgMove::leave();
@@ -89,11 +96,11 @@ void HardwarePages::drawSysInfo(Framebuffer& fb, const HardwareHost& host) const
     mal::drawSysInfo(fb, v);
 }
 
-// Two faces, like UPDATES: the question, then the notice that replaces it for as long as
-// the device is still on its way down.
+// The question, then what became of the yes.
 void HardwarePages::drawTravel(Framebuffer& fb, const HardwareHost& host) const {
-    if (host.deviceStatus().travelSleepRequested()) drawTravelSleeping(fb);
-    else drawTravelConfirm(fb, pick_);
+    const TravelSleepState st = host.deviceStatus().travelSleepState();
+    if (st == TravelSleepState::Idle) drawTravelConfirm(fb, pick_);
+    else drawTravelStatus(fb, st);
 }
 
 void HardwarePages::drawFormatSd(Framebuffer& fb, const HardwareHost& host) const {

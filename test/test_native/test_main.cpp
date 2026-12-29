@@ -1167,6 +1167,8 @@ int g_failures = 0;
     RUN(test_a_restart_fills_the_bandwidth_the_rig_holds) \
     RUN(test_a_cabinet_leaves_the_incubating_egg_alone) \
     RUN(test_an_ambig_usb_is_not_lost_with_the_power) \
+    RUN(test_travel_sleep_gives_up_on_a_save_that_will_not_land) \
+    RUN(test_a_verdict_that_counts_does_not_wait_to_be_saved) \
     RUN(test_a_lockout_pays_a_cabinet_already_decided) \
     RUN(test_the_plug_can_be_pulled_anywhere) \
     RUN(test_shred_sweep_endpoints)         \

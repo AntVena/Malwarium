@@ -147,7 +147,7 @@ void frame() {
     // Travel sleep has no browser equivalent: there is no SoC to park, so the
     // request is landed as a save and cleared, which is the half of it that matters
     // to the visitor's progress.
-    if (g.game->deviceStatus().travelSleepRequested() && g.game->saveNow())
+    if (g.game->deviceStatus().travelSleepRequested() && g.game->saveForTravel())
         g.game->clearTravelSleep();
 
     // No card slot in a browser, so a FORMAT SD yes is answered as the device

@@ -389,6 +389,10 @@ void test_pvp_two_devices_duel_end_to_end() {
     CHECK(steps < 500);
     CHECK(a.combat().outcome() == b.combat().outcome());
 
+    // A friendly result settles nothing, so it waits to be read.
+    leaveFightToEnd(a);
+    CHECK(a.nav() == Game::Nav::Combat);
+
     const int bitsBefore = a.operatorRecord().bits;
     const int fragBefore = a.model().fragmentation();
     const int levelBefore = a.petRecord().level;

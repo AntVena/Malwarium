@@ -44,8 +44,9 @@ void drawCfgDevice(Framebuffer& fb, const CfgDeviceView& v);
 // it starts.
 void drawTravelConfirm(Framebuffer& fb, int pick);
 
-// The last thing on the panel before it goes dark, so it says the wake gesture.
-void drawTravelSleeping(Framebuffer& fb);
+// Requested is the last thing on the panel before it goes dark, so it says the wake gesture and
+// takes no button. Any button leaves NotSaved.
+void drawTravelStatus(Framebuffer& fb, TravelSleepState state);
 
 // Leads with what is lost and names the card, which may be one the boot mount refused. Starts on
 // NO. A busy card (SdCardUse) has its YES struck through and says why.

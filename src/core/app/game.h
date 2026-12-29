@@ -351,9 +351,17 @@ public:
         device_.requestTravelSleep();
         dirty_ = true;
     }
-    void clearTravelSleep() {
+    void clearTravelSleep() override {
         device_.clearTravelSleep();
         dirty_ = true;
+    }
+    // The save travel sleep goes down on. False means stay awake: ask again while the request
+    // stands, which kTravelSaveTries refusals end.
+    bool saveForTravel() {
+        if (saveNow()) return true;
+        device_.noteTravelSaveRefused();
+        dirty_ = true;
+        return false;
     }
 
     // Dirty or not: passive decay moves the model without marking it, and this is asked when RAM is

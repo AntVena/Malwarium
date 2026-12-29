@@ -146,7 +146,7 @@ int main(int, char**) {
         }
         // There is no SoC to park, so the request lands as the save the device would have made, and
         // is cleared.
-        if (game.deviceStatus().travelSleepRequested() && game.saveNow()) {
+        if (game.deviceStatus().travelSleepRequested() && game.saveForTravel()) {
             std::puts("[travel] would deep-sleep here; save landed");
             game.clearTravelSleep();
         }

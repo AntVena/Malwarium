@@ -86,4 +86,9 @@ inline int smoothBatteryPercent(int prev, int sample) {
     return blended;
 }
 
+// Where a CFG > DEVICE > TRAVEL MODE job stands. Idle is the confirm question; Requested is latched
+// from the yes until the device sleeps, which is a reset; NotSaved is a yes that no save would land
+// for, so the device stayed awake.
+enum class TravelSleepState : uint8_t { Idle, Requested, NotSaved };
+
 } // namespace mal

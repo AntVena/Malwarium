@@ -42,8 +42,8 @@ struct Fight {
     FightCaller caller = FightCaller::Sim;
     // Heartbeats since the last autonomous turn: paces auto-battle (beatsForTurn).
     int turnBeat = 0;
-    // Heartbeats the verdict has been held, which is what auto-dismisses a hands-off
-    // walk's fight (kExploreRevealHoldBeats).
+    // Heartbeats the verdict has been held, after which one that counts closes by itself
+    // (kExploreRevealHoldBeats).
     int resultBeat = 0;
     // Anim ticks (kCombatAnimMs) since the last Combat::step: drawCombat's impact punch,
     // flash and damage pop decay off it.
@@ -54,7 +54,7 @@ struct Fight {
     FightResult result;
 
     // Against something the world owns, rather than another operator's pet or a dummy: it
-    // rolls drops, it may show one to be won, and a walk dismisses its verdict by itself.
+    // rolls drops, and it may show one to be won.
     bool againstTheWorld() const {
         return caller == FightCaller::Wild || caller == FightCaller::Boss;
     }
