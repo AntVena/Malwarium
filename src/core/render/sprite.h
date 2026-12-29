@@ -112,6 +112,26 @@ inline int spriteSrcX(const SpriteData& s, int frame, int col, Mirror mirror) {
     return frame * s.frameW + (mirror == Mirror::Flipped ? s.frameW - 1 - col : col);
 }
 
+// At sheet coordinates, and the same two values whatever the form.
+inline uint8_t spriteAlphaAt(const SpriteData& s, int px, int py) {
+    if (s.tiles) return s.palA[spriteTileIndexAt(s, px, py)];
+    if (s.pal) return s.palA[spriteIndexAt(s, px, py)];
+    if (!s.bits) return s.a[py * s.sheetW + px];
+    const uint8_t byte = s.bits[py * spriteMaskStride(s) + (px >> 3)];
+    return (byte >> (7 - (px & 7))) & 1 ? 255 : 0;
+}
+inline Rgb565 spriteColorAt(const SpriteData& s, int px, int py) {
+    if (s.tiles) return s.pal[spriteTileIndexAt(s, px, py)];
+    if (s.pal) return s.pal[spriteIndexAt(s, px, py)];
+    return s.bits ? s.ink : s.rgb[py * s.sheetW + px];
+}
+
+// Coverage at or past this is body, and under it open space, for the block effects.
+constexpr uint8_t kSpriteSolid = 128;
+inline bool spriteSolidAt(const SpriteData& s, int px, int py) {
+    return spriteAlphaAt(s, px, py) >= kSpriteSolid;
+}
+
 // One cell of a sheet, placed: its top-left at (x, y) in active space, scaled num/den, and turned
 // inside its own cell by `mirror`.
 struct PlacedSprite {
@@ -132,30 +152,25 @@ struct PlacedSprite {
         return {x + x0, y + y0, scaledUp(px + 1) - x0, scaledUp(py + 1) - y0};
     }
     bool drawable() const { return num > 0 && den > 0 && spriteHasCell(s, frame, row); }
-    // The sheet pixel behind the destination pixel (ox, oy) in from the top-left.
-    int srcX(int ox) const { return spriteSrcX(s, frame, ox * den / num, mirror); }
-    int srcY(int oy) const { return row * s.h + oy * den / num; }
+    // The sheet pixel behind the cell's pixel (px, py)...
+    int cellX(int px) const { return spriteSrcX(s, frame, px, mirror); }
+    int cellY(int py) const { return row * s.h + py; }
+    // ...and behind the destination pixel (ox, oy) in from the top-left.
+    int srcX(int ox) const { return cellX(ox * den / num); }
+    int srcY(int oy) const { return cellY(oy * den / num); }
+    // Whether the destination pixel (ox, oy) is on the body, and whether it is on its edge: body
+    // with open space on any of its four sides.
+    bool inside(int ox, int oy) const {
+        return isIndex(ox, w()) && isIndex(oy, h()) && spriteSolidAt(s, srcX(ox), srcY(oy));
+    }
+    bool rim(int ox, int oy) const {
+        return inside(ox, oy) && !(inside(ox - 1, oy) && inside(ox + 1, oy) &&
+                                   inside(ox, oy - 1) && inside(ox, oy + 1));
+    }
 
 private:
     int scaledUp(int v) const { return (v * num + den - 1) / den; }
 };
-
-// At sheet coordinates, and the same two values whatever the form.
-inline uint8_t spriteAlphaAt(const SpriteData& s, int px, int py) {
-    if (s.tiles) return s.palA[spriteTileIndexAt(s, px, py)];
-    if (s.pal) return s.palA[spriteIndexAt(s, px, py)];
-    if (!s.bits) return s.a[py * s.sheetW + px];
-    const uint8_t byte = s.bits[py * spriteMaskStride(s) + (px >> 3)];
-    return (byte >> (7 - (px & 7))) & 1 ? 255 : 0;
-}
-inline Rgb565 spriteColorAt(const SpriteData& s, int px, int py) {
-    if (s.tiles) return s.pal[spriteTileIndexAt(s, px, py)];
-    if (s.pal) return s.pal[spriteIndexAt(s, px, py)];
-    return s.bits ? s.ink : s.rgb[py * s.sheetW + px];
-}
-
-// Coverage at or past this is body, and under it open space, for the block effects.
-constexpr uint8_t kSpriteSolid = 128;
 
 // For an effect that breaks a sprite up: a mask takes `tint`, and a creature comes apart in its own
 // colours.

@@ -61,13 +61,13 @@ void drawShred(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t pro
         }
 
         for (int px = 0; px < cellW; ++px) {
-            const int sx = spriteSrcX(s, at.frame, px, at.mirror);
-            if (spriteAlphaAt(s, sx, at.row * cellH + py) < kSpriteSolid) continue;
+            const int sx = at.cellX(px), sy = at.cellY(py);
+            if (!spriteSolidAt(s, sx, sy)) continue;
             // A frayed row drops the pixels its own scatter picks, so the sliver comes
             // apart along its length rather than dimming as a bar.
             if (fraying && (dissolveHash(px, py) & 1u)) continue;
 
-            const Rgb565 col = spriteTintedColorAt(s, sx, at.row * cellH + py, tint);
+            const Rgb565 col = spriteTintedColorAt(s, sx, sy, tint);
             const Rect rest = at.block(px, py);
 
             // The head, then the streak behind it: drawn back toward the rest position

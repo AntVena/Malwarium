@@ -4,7 +4,6 @@
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/sprite.h"
-#include "core/render/sprite_seat.h"
 
 namespace mal {
 
@@ -35,13 +34,12 @@ int rainDepth(int col, int gr, int rows, int phase) {
 void drawSpriteRain(Framebuffer& fb, const PlacedSprite& at, Rgb565 body, Rgb565 lit,
                     int phase) {
     if (!at.drawable()) return;
-    const SpriteSeat seat{at};
-    const int rows = (seat.dh() + kFontH - 1) / kFontH;
-    for (int oy = 0; oy < seat.dh(); ++oy) {
-        for (int ox = 0; ox < seat.dw(); ++ox) {
-            if (!seat.inside(ox, oy)) continue;
+    const int rows = (at.h() + kFontH - 1) / kFontH;
+    for (int oy = 0; oy < at.h(); ++oy) {
+        for (int ox = 0; ox < at.w(); ++ox) {
+            if (!at.inside(ox, oy)) continue;
             const int x = at.x + ox, y = at.y + oy;
-            if (seat.rim(ox, oy)) {
+            if (at.rim(ox, oy)) {
                 fb.blendPixel(x, y, lit, 255);
                 continue;
             }

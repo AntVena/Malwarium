@@ -581,7 +581,7 @@ void test_camo_ramp_holds_as_many_real_colours_as_fit() {
         std::vector<Rgb565> real;
         for (int y = 0; y < art->h; ++y)
             for (int x = 0; x < art->frameW; ++x) {
-                if (spriteAlphaAt(*art, x, y) < kSpriteSolid) continue;
+                if (!spriteSolidAt(*art, x, y)) continue;
                 const Rgb565 t = spriteColorAt(*art, x, y);
                 if (std::find(real.begin(), real.end(), t) == real.end()) real.push_back(t);
             }

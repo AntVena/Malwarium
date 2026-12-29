@@ -91,8 +91,8 @@ void drawAbsorb(Framebuffer& fb, const PlacedSprite& at, const AbsorbStream& str
                     stream.toY - (at.y + at.h() / 2)};
     for (int py = 0; py < s.h; ++py) {
         for (int px = 0; px < s.frameW; ++px) {
-            const int sx = spriteSrcX(s, at.frame, px, at.mirror), sy = at.row * s.h + py;
-            if (spriteAlphaAt(s, sx, sy) < kSpriteSolid) continue;
+            const int sx = at.cellX(px), sy = at.cellY(py);
+            if (!spriteSolidAt(s, sx, sy)) continue;
             const Block b{at.block(px, py), spriteTintedColorAt(s, sx, sy, stream.tint),
                           dissolveHash(px, py)};
 

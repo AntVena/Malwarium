@@ -49,8 +49,7 @@ bool openBeside(const PlacedSprite& at, int px, int py, int dir) {
     for (int k = 1; k <= kBlock; ++k) {
         const int col = px + dir * k;
         if (col < 0 || col >= at.s.frameW) return true;
-        const int sx = spriteSrcX(at.s, at.frame, col, at.mirror);
-        if (spriteAlphaAt(at.s, sx, at.row * at.s.h + py) >= kSpriteSolid) return false;
+        if (spriteSolidAt(at.s, at.cellX(col), at.cellY(py))) return false;
     }
     return true;
 }
@@ -73,8 +72,8 @@ void drawSpriteGlitch(Framebuffer& fb, const PlacedSprite& at, Rgb565 base, Rgb5
         const int ghostDir = tear > 0 ? 1 : (tear < 0 ? -1 : 0);
 
         for (int px = 0; px < cellW; ++px) {
-            const int sx = spriteSrcX(s, at.frame, px, at.mirror);
-            if (spriteAlphaAt(s, sx, at.row * cellH + py) < kSpriteSolid) continue;
+            const int sx = at.cellX(px), sy = at.cellY(py);
+            if (!spriteSolidAt(s, sx, sy)) continue;
 
             const int bx = px / kBlock, by = py / kBlock;
             const uint32_t bh = dissolveHash(bx * 131 + by,
@@ -85,8 +84,7 @@ void drawSpriteGlitch(Framebuffer& fb, const PlacedSprite& at, Rgb565 base, Rgb5
             if ((bh & 0xFFu) < kDropChance) continue;
 
             const bool corrupt = ((bh >> 8) & 0xFFu) < kHotChance;
-            const Rgb565 col =
-                corrupt ? hot : spriteTintedColorAt(s, sx, at.row * cellH + py, base);
+            const Rgb565 col = corrupt ? hot : spriteTintedColorAt(s, sx, sy, base);
 
             auto [dx, dy, dw, dh] = at.block(px, py);
             dx += tear;

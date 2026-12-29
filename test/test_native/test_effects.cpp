@@ -8,7 +8,6 @@
 #include "core/render/glitch.h"
 #include "core/render/rain.h"
 #include "core/render/shred.h"
-#include "core/render/sprite_seat.h"
 
 namespace {
 
@@ -53,14 +52,35 @@ void test_absorb_starts_from_the_plain_draw() {
           }) == 0);
 }
 
+// --- Gate: a body starts at half coverage, and its rim is what has open space on any side ---
+void test_a_body_knows_its_rim() {
+    // A 5x4 cell: a solid 4x3 block at its top-left with one corner under half covered.
+    const uint16_t ink[20] = {0};
+    const uint8_t cover[20] = {255, 255, 255, 127, 0,   //
+                               128, 255, 255, 255, 0,   //
+                               255, 255, 255, 255, 0,   //
+                               0,   0,   0,   0,   0};
+    SpriteData s{5, 4, 5, 1};
+    s.rgb = ink;
+    s.a = cover;
+    const PlacedSprite at{s, 0, 60, 60, 1, 1};
+    CHECK(at.inside(0, 0) && at.inside(0, 1) && !at.inside(3, 0));
+    CHECK(!at.inside(-1, 1) && !at.inside(5, 1) && !at.inside(1, -1) && !at.inside(1, 4));
+    // Its two pixels closed in on all four sides; a gap at a corner alone opens nothing.
+    for (int y = 0; y < 4; ++y)
+        for (int x = 0; x < 5; ++x) {
+            const bool closedIn = y == 1 && (x == 1 || x == 2);
+            CHECK(at.rim(x, y) == (at.inside(x, y) && !closedIn));
+        }
+}
+
 // --- Gate: a shred starts as the sprite, falls apart both ways, and leaves nothing ---
 void test_shred_sweep_endpoints() {
     const PlacedSprite at = creature();
-    const SpriteSeat seat{at};
     Framebuffer whole = cleared();
     drawShred(whole, at, kLit, 0);
     CHECK(countWhere(whole, at, [&](int ox, int oy, Rgb565 c) {
-              return c != (seat.inside(ox, oy)
+              return c != (at.inside(ox, oy)
                                ? spriteColorAt(at.s, at.srcX(ox), at.srcY(oy))
                                : kBack);
           }) == 0);
@@ -91,11 +111,10 @@ void test_shred_sweep_endpoints() {
 // --- Gate: a cloak is the sprite at 0, and at 255 the scene but for its glints ---
 void test_cloak_ends_on_the_scene() {
     const PlacedSprite at = creature();
-    const SpriteSeat seat{at};
     Framebuffer plain = cleared();
     drawSpriteCloak(plain, at, 0, kLit, 0);
     CHECK(countWhere(plain, at, [&](int ox, int oy, Rgb565 c) {
-              return c != (seat.inside(ox, oy)
+              return c != (at.inside(ox, oy)
                                ? spriteColorAt(at.s, at.srcX(ox), at.srcY(oy))
                                : kBack);
           }) == 0);
@@ -103,12 +122,12 @@ void test_cloak_ends_on_the_scene() {
     Framebuffer gone = cleared();
     drawSpriteCloak(gone, at, 255, kLit, 0);
     CHECK(countWhere(gone, at, [&](int ox, int oy, Rgb565 c) {
-              return c != kBack && !(seat.inside(ox, oy) && seat.rim(ox, oy));
+              return c != kBack && !at.rim(ox, oy);
           }) == 0);
     // One rim pixel in three, more or less, catches the light.
     const int glints = countWhere(gone, at, [](int, int, Rgb565 c) { return c != kBack; });
     const int rim = countWhere(gone, at, [&](int ox, int oy, Rgb565) {
-        return seat.inside(ox, oy) && seat.rim(ox, oy);
+        return at.rim(ox, oy);
     });
     CHECK(glints > rim / 5 && glints < rim / 2);
 
@@ -120,7 +139,7 @@ void test_cloak_ends_on_the_scene() {
         for (int x = 0; x < kActiveW; ++x) striped.set(x, y, stripe(x));
     drawSpriteCloak(striped, at, 255, kLit, 0);
     CHECK(countWhere(striped, at, [&](int ox, int oy, Rgb565 c) {
-              if (!seat.inside(ox, oy) || seat.rim(ox, oy)) return false;
+              if (!at.inside(ox, oy) || at.rim(ox, oy)) return false;
               const int x = at.x + ox;
               return c != stripe(x - 2) && c != stripe(x + 2);
           }) == 0);
@@ -129,13 +148,12 @@ void test_cloak_ends_on_the_scene() {
 // --- Gate: the rain stays in the creature's shape, rims it, and falls ---
 void test_rain_fills_the_shape_and_falls() {
     const PlacedSprite at = creature();
-    const SpriteSeat seat{at};
     const Rgb565 body = rgb565(40, 40, 40);
     Framebuffer fb = cleared();
     drawSpriteRain(fb, at, body, kLit, 0);
     CHECK(countWhere(fb, at, [&](int ox, int oy, Rgb565 c) {
-              if (!seat.inside(ox, oy)) return c != kBack;
-              return seat.rim(ox, oy) ? c != kLit : c == kBack;
+              if (!at.inside(ox, oy)) return c != kBack;
+              return at.rim(ox, oy) ? c != kLit : c == kBack;
           }) == 0);
 
     // A column's leading digit is the only thing inside the rim at full `lit`, so the row
@@ -145,7 +163,7 @@ void test_rain_fills_the_shape_and_falls() {
         drawSpriteRain(f, at, body, kLit, phase);
         for (int oy = 0; oy < at.h(); ++oy)
             for (int ox = col * kFontW; ox < (col + 1) * kFontW; ++ox)
-                if (seat.inside(ox, oy) && !seat.rim(ox, oy) &&
+                if (at.inside(ox, oy) && !at.rim(ox, oy) &&
                     f.get(at.x + ox, at.y + oy) == kLit)
                     return oy / kFontH;
         return -1;

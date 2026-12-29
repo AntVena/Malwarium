@@ -1171,6 +1171,7 @@ int g_failures = 0;
     RUN(test_a_verdict_that_counts_does_not_wait_to_be_saved) \
     RUN(test_a_lockout_pays_a_cabinet_already_decided) \
     RUN(test_the_plug_can_be_pulled_anywhere) \
+    RUN(test_a_body_knows_its_rim)         \
     RUN(test_shred_sweep_endpoints)         \
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\

@@ -3,7 +3,6 @@
 #include "core/render/dissolve.h"
 #include "core/render/framebuffer.h"
 #include "core/render/sprite.h"
-#include "core/render/sprite_seat.h"
 
 namespace mal {
 
@@ -20,21 +19,20 @@ constexpr int kGlintEvery = 3;
 void drawSpriteCloak(Framebuffer& fb, const PlacedSprite& at, uint8_t amount, Rgb565 glint,
                      int phase) {
     if (!at.drawable()) return;
-    const SpriteSeat seat{at};
-    for (int oy = 0; oy < seat.dh(); ++oy) {
+    for (int oy = 0; oy < at.h(); ++oy) {
         const int band = oy / kBandPx + phase;
         const int bend = (band & 1 ? kBendPx : -kBendPx) * amount / 255;
         // Walk away from the side being read, so every read is of the scene and never of
         // a pixel this pass already wrote.
         const int step = bend > 0 ? 1 : -1;
-        const int ox0 = step > 0 ? 0 : seat.dw() - 1;
-        for (int ox = ox0; ox >= 0 && ox < seat.dw(); ox += step) {
-            if (!seat.inside(ox, oy)) continue;
+        const int ox0 = step > 0 ? 0 : at.w() - 1;
+        for (int ox = ox0; ox >= 0 && ox < at.w(); ox += step) {
+            if (!at.inside(ox, oy)) continue;
             const int x = at.x + ox, y = at.y + oy;
             const Rgb565 own = spriteColorAt(at.s, at.srcX(ox), at.srcY(oy));
             const Rgb565 behind = fb.get(x + bend, y);
             Rgb565 out = blend(own, behind, amount);
-            if (seat.rim(ox, oy) && dissolveHash(ox * 7 + oy, phase) % kGlintEvery == 0)
+            if (at.rim(ox, oy) && dissolveHash(ox * 7 + oy, phase) % kGlintEvery == 0)
                 out = blend(out, glint, amount / 2);
             fb.set(x, y, out);
         }

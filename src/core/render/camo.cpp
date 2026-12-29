@@ -67,7 +67,7 @@ ToneTally tallyTones(const SpriteData& s, int frame, int row) {
     const int fx0 = frame * s.frameW, fy0 = row * s.h;
     for (int y = 0; y < s.h; ++y)
         for (int x = 0; x < s.frameW; ++x)
-            if (spriteAlphaAt(s, fx0 + x, fy0 + y) >= kSpriteSolid)
+            if (spriteSolidAt(s, fx0 + x, fy0 + y))
                 t.add(spriteColorAt(s, fx0 + x, fy0 + y));
     return t;
 }
