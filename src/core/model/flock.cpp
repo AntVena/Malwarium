@@ -61,11 +61,17 @@ void capTo(int& x, int& y, int limit) {
     y = y * limit / d;
 }
 
-// Integer sine via a triangle wave, which is enough for a drift.
+// A sine as near as a drift needs, -256 to 256.
 int triangle(int t, int period) {
     const int u = t % period;
     const int half = period / 2;
-    return (u < half ? u : period - u) * 512 / half - 256;   // -256..256
+    return (u < half ? u : period - u) * 512 / half - 256;
+}
+
+int mean(const int* v, int n) {
+    int sum = 0;
+    for (int i = 0; i < n; ++i) sum += v[i];
+    return n > 0 ? sum / n : 0;
 }
 
 }  // namespace
@@ -167,19 +173,8 @@ void Flock::step(FlockMood mood) {
     for (int i = 0; i < n_; ++i) move(m, i, steer(m, i));
 }
 
-int Flock::centreX() const {
-    if (n_ <= 0) return 0;
-    int s = 0;
-    for (int i = 0; i < n_; ++i) s += px_[i];
-    return (s / n_) >> kFlockShift;
-}
-
-int Flock::centreY() const {
-    if (n_ <= 0) return 0;
-    int s = 0;
-    for (int i = 0; i < n_; ++i) s += py_[i];
-    return (s / n_) >> kFlockShift;
-}
+int Flock::centreX() const { return mean(px_, n_) >> kFlockShift; }
+int Flock::centreY() const { return mean(py_, n_) >> kFlockShift; }
 
 int Flock::spread() const {
     if (n_ <= 0) return 0;

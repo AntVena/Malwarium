@@ -5,8 +5,10 @@
 // feature whose field it migrates, not in a migrations pile of its own.
 #include <array>
 #include <cstring>
+#include <iterator>
 
 #include "test_gates.h"
+
 #include "core/content/creatures/creature_lines.h"
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"
@@ -1211,27 +1213,22 @@ void test_move_slot_hold_b_reads_the_equipped_move() {
 // The picker's swap readout: every changed number reads NOW -> NEXT, a matching one is
 // kept as it is, and a row or flag only one side carries says so.
 void test_move_swap_readout_versus() {
-    ContentRegistry r = ContentRegistry::embedded();
-    const SpecRows v = specRowsVersus(specRows(*r.move("system_hang")),     // ATK 10, FREEZE 2
-                                      specRows(*r.move("screen_locker")));  // ATK 0, FREEZE 4, flag
-    auto row = [&](const char* label) -> const SpecRow* {
-        for (int i = 0; i < v.count; ++i)
-            if (std::strcmp(v.rows[i].label, label) == 0) return &v.rows[i];
-        return nullptr;
-    };
-    CHECK(row("ATK") && std::strcmp(row("ATK")->value, "10 -> 0") == 0);
-    CHECK(row("FREEZE") && std::strcmp(row("FREEZE")->value, "2 -> 4") == 0);
-    CHECK(row("PASSES SHIELDS") && std::strcmp(row("PASSES SHIELDS")->value, "NEW") == 0);
-    const SpecRows back = specRowsVersus(specRows(*r.move("screen_locker")),
-                                         specRows(*r.move("packet_storm")));   // ATK 12
-    bool lostFreeze = false, lostFlag = false;
-    for (int i = 0; i < back.count; ++i) {
-        if (std::strcmp(back.rows[i].label, "FREEZE") == 0)
-            lostFreeze = std::strcmp(back.rows[i].value, "4 -> -") == 0;
-        if (std::strcmp(back.rows[i].label, "PASSES SHIELDS") == 0)
-            lostFlag = std::strcmp(back.rows[i].value, "LOST") == 0;
+    const SpecRows now{{{"PASSES SHIELDS", ""}, {"ATK", "10"}, {"POWER", "+5%"}, {"UP TO", "+20%"},
+                        {"DEF", "+2"}, {"UP TO", "+8"}, {"ARMS RANSOM", ""}}, 7};
+    const SpecRows next{{{"PASSES SHIELDS", ""}, {"ATK", "12"}, {"POWER", "+5%"}, {"UP TO", "+30%"},
+                         {"UP TO", "+8"}, {"FREEZE", "2"}, {"NO SCRAMBLE", ""}}, 7};
+    // UP TO comes twice, and each pairs with its own.
+    const SpecRow want[] = {{"PASSES SHIELDS", ""}, {"ATK", "10 -> 12"}, {"POWER", "+5%"},
+                            {"UP TO", "+20% -> +30%"}, {"UP TO", "+8"}, {"FREEZE", "- -> 2"},
+                            {"NO SCRAMBLE", "NEW"}, {"DEF", "+2 -> -"}, {"ARMS RANSOM", "LOST"}};
+    const SpecRows v = specRowsVersus(now, next);
+    CHECK(v.count == static_cast<int>(std::size(want)));
+    for (int i = 0; i < v.count; ++i) {
+        CHECK(std::strcmp(v.rows[i].label, want[i].label) == 0);
+        CHECK(std::strcmp(v.rows[i].value, want[i].value) == 0);
     }
-    CHECK(lostFreeze && lostFlag);
+    const SpecRows one = specRowsVersus({{{"ATK", "1"}}, 1}, {{{"ATK", "2"}}, 1});
+    CHECK(one.count == 1 && std::strcmp(one.rows[0].value, "1 -> 2") == 0);
 }
 
 // A hatched pet fills EVERY unlocked slot from its own kit. The innate Quick Jab is the
