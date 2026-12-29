@@ -172,8 +172,7 @@ void drawProfileStanding(Framebuffer& fb, const HackerHost& host) {
     row(172, "QUEUED", host.networkSightings().pendingFull() ? Pal::WARN : Pal::INK, "%d/%d",
         host.networkSightings().pendingCount(), kPendingNetworkQueueCap);
     row(188, "BANDWIDTH", Pal::INK, "%d/%d", host.bandwidth(), host.rig().bandwidthMax());
-    const float t = host.rig().bandwidthMax() > 0
-                        ? static_cast<float>(host.bandwidth()) / host.rig().bandwidthMax() : 0.f;
+    const float t = static_cast<float>(host.bandwidth()) / host.rig().bandwidthMax();
     drawProgressBar(fb, {kMargin, 198, kActiveW - 2 * kMargin, 7}, t, palColor(Pal::ACCENT));
     drawLabelLongValue(fb, kMargin, 210, {"HOME NET", palColor(Pal::INK_DIM)},
                        {op.hasHomeNetwork() ? op.homeNetworkName : "NOT SET",

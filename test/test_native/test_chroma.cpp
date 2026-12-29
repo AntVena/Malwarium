@@ -367,6 +367,50 @@ void test_chroma_grayscale() {
     CHECK(anyNonPaper(fb, 20, 152, 200, 168));   // the chips
 }
 
+// The verdict says what the run did for the egg, in the colour of whether it did anything. It is
+// drawn over whatever stood there before it.
+void test_chroma_verdict_prices_the_run_in_minutes() {
+    const Rgb565 ink = palColor(Pal::INK);
+    for (const int rounds : {0, 1, 2}) {
+        Game g = metaEgg();
+        uint32_t t = 0;
+        while (g.chroma().running()) {
+            // Right until the round it is to be caught on, and wrong from there.
+            const int skin = (g.chroma().plate() + (g.chroma().passes() < rounds ? 0 : 1)) %
+                             kChromaSkins;
+            if (g.chroma().worn() != skin) g.onButton(press(chromaButton(skin)));
+            g.tick(t += kFxAnimMs);
+        }
+        CHECK(g.chroma().passes() == rounds);
+        const Framebuffer fb = rendered(g);
+        CHECK(finds(fb, "SPOTTED - RUN ENDED", ink) && !finds(fb, "NEVER SEEN", ink));
+        const unsigned mins = rounds * kChromaPassMs / 60000u;
+        CHECK(finds(fb, "HATCHES ON ITS OWN CLOCK", palColor(Pal::INK_DIM)) == (rounds == 0));
+        CHECK(finds(fb, fmt("HATCHES %u MIN SOONER", mins).c_str(), palColor(Pal::ACCENT)) ==
+              (rounds > 0));
+        Framebuffer over(kActiveW, kActiveH);
+        over.clear(palColor(Pal::HOT));
+        g.render(over);
+        CHECK(sameFrame(over, fb));
+    }
+}
+
+// A creature taller than the water is cropped by it: nothing of it reaches the words above.
+void test_chroma_creature_stays_in_the_water() {
+    Game g{StartMode::Hatched, "morphopus"};
+    int row = 0;
+    while (arcadeGames()[row].kind != ArcadeGameKind::Chroma) ++row;
+    enterArcadeCabinet(g, row, ArcadeDifficulty::Easy);
+    g.onButton(press(Button::B));
+    if (g.gameBriefOpen()) g.onButton(press(Button::B));
+    CHECK(g.nav() == Game::Nav::Chroma && g.chromaSubject() == g.pet());
+    const int tall = g.content().creatureSprite(*g.pet())->h * kScaleNum / kScaleDen;
+    CHECK(tall > 96);
+    const Framebuffer fb = rendered(g);
+    for (int x = 0; x < kActiveW; ++x)
+        for (const int y : {40, 45, 142, 148}) CHECK(fb.get(x, y) == palColor(Pal::PAPER));
+}
+
 // --- Egg locomotion (the reason the jellyfish egg exists) ------------------
 
 // An egg moves the way its ROW says, not the way its stage does. Almost every egg is

@@ -3,6 +3,7 @@
 #include "test_gates.h"
 
 #include "core/model/disk_decryption.h"
+#include "core/ui/decryption_screen.h"
 
 namespace {
 
@@ -276,4 +277,112 @@ void test_decryption_grayscale() {
         }
     g.render(fb);
     CHECK(anyNonPaper(fb, 12, 30, 12 + 26, 30 + 22));   // the opening row is drawn
+}
+
+namespace {
+
+constexpr int kCellW = 26, kCellH = 22;
+int cellX(int slot) { return 12 + slot * 31; }
+int cellY(int row) { return 30 + row * 29; }
+
+// How much of a cell of a played row the damage has eaten.
+int eaten(const Framebuffer& fb, int row, int slot) {
+    int n = 0;
+    for (int y = 0; y < kCellH; ++y)
+        for (int x = 0; x < kCellW; ++x)
+            n += fb.get(cellX(slot) + x, cellY(row) + y) == palColor(Pal::PAPER);
+    return n;
+}
+
+// A row against the key: one slot right, the other two holding each other's colours.
+struct NearMiss {
+    DiskDecryption d;
+    int key[kDecryptionSlots];
+    NearMiss() {
+        d.reset(9001, DecryptKey::Distinct);
+        for (int s = 0; s < kDecryptionSlots; ++s) key[s] = d.codeAt(s);
+        const int guess[kDecryptionSlots] = {key[0], key[2], key[1]};
+        guessRow(d, guess);
+    }
+    // A colour the key does not hold.
+    int absent() const {
+        for (int c = 0;; ++c)
+            if (c != key[0] && c != key[1] && c != key[2]) return c;
+    }
+};
+
+Framebuffer board(const DiskDecryption& d, DecryptHints hints = DecryptHints::Anonymous,
+                  DecryptStakes stakes = DecryptStakes::Hatch, int beat = 0) {
+    return drawn([&](Framebuffer& f) { drawDiskDecryption(f, d, hints, stakes, beat); });
+}
+
+}  // namespace
+
+// Each played row gives its two counts in words, a count of nothing dimmed.
+void test_decryption_rows_read_back_their_answer() {
+    NearMiss n;
+    Framebuffer fb = board(n.d);
+    CHECK(finds(fb, "1 POSITION", palColor(Pal::CALM)));
+    CHECK(!finds(fb, "1 POSITIONS", palColor(Pal::CALM)));
+    CHECK(finds(fb, "2 COLOURS", palColor(Pal::INK)));
+    const int wrong[kDecryptionSlots] = {n.absent(), n.absent(), n.absent()};
+    guessRow(n.d, wrong);
+    fb = board(n.d);
+    CHECK(finds(fb, "0 POSITIONS", palColor(Pal::INK_DIM)));
+    CHECK(finds(fb, "0 COLOURS", palColor(Pal::INK_DIM)));
+    const int one[kDecryptionSlots] = {n.absent(), n.key[0], n.absent()};
+    guessRow(n.d, one);
+    fb = board(n.d);
+    CHECK(finds(fb, "1 COLOUR", palColor(Pal::INK)) && !finds(fb, "1 COLOURS", palColor(Pal::INK)));
+}
+
+// A row's damage is spread over all of it, so it never says WHICH cell is wrong. Only the easy
+// cabinet's leaves the right one whole.
+void test_decryption_damage_tells_only_the_easy_board() {
+    const NearMiss n;
+    int spread[kDecryptionSlots] = {}, exact[kDecryptionSlots] = {};
+    for (int beat = 0; beat < 40; ++beat)
+        for (int s = 0; s < kDecryptionSlots; ++s) {
+            const auto damage = [&](DecryptHints h) {
+                return eaten(board(n.d, h, DecryptStakes::Hatch, beat), 0, s);
+            };
+            spread[s] += damage(DecryptHints::Anonymous);
+            exact[s] += damage(DecryptHints::Exact);
+        }
+    CHECK(spread[0] > 0 && spread[1] > 0 && spread[2] > 0);
+    CHECK(exact[0] == 0 && exact[1] > 0 && exact[2] > 0);
+}
+
+// The end of a run says how it went and what it was worth, and a lost one shows the key.
+void test_decryption_verdict_shows_the_key_it_missed() {
+    const Rgb565 ink = palColor(Pal::INK), accent = palColor(Pal::ACCENT);
+    NearMiss lost;
+    const int wrong[kDecryptionSlots] = {lost.absent(), lost.absent(), lost.absent()};
+    while (lost.d.running()) guessRow(lost.d, wrong);
+    Framebuffer fb = board(lost.d);
+    CHECK(finds(fb, "KEY NOT FOUND", ink) && !finds(fb, "KEY RECOVERED", accent));
+    CHECK(finds(fb, "HATCHES ON ITS OWN CLOCK", palColor(Pal::INK_DIM)));
+    CHECK(hints(fb, "B CONTINUE", Pal::INK_DIM));
+    // The key is in the colours the board plays it in, beside its name.
+    int x = 0, y = 0;
+    CHECK(finds(fb, "KEY", palColor(Pal::INK_DIM), &x, &y));
+    for (int s = 0; s < kDecryptionSlots; ++s) {
+        DiskDecryption swatch;
+        swatch.reset(1, DecryptKey::Distinct);
+        while (swatch.guess(0) != lost.key[s]) swatch.cycleColour();
+        const Rgb565 want = board(swatch).get(cellX(0) + kCellW / 2, cellY(0) + kCellH / 2);
+        CHECK(fb.get(x + textWidth("KEY") + 4 + 17 * s + 7, y + 3) == want);
+    }
+
+    NearMiss won;
+    guessRow(won.d, won.key);
+    fb = board(won.d);
+    CHECK(finds(fb, "KEY RECOVERED", accent) && finds(fb, "HATCHES TWICE AS FAST", accent));
+    CHECK(!finds(fb, "KEY", palColor(Pal::INK_DIM)));
+    // The row after the last is one never reached, not one being built.
+    CHECK(eaten(fb, 2, 0) == (kCellW - 2) * (kCellH - 2));
+    fb = board(won.d, DecryptHints::Anonymous, DecryptStakes::Arcade);
+    CHECK(finds(fb, fmt("SCORE %d / %d", won.d.score(), DiskDecryption::maxScore()).c_str(),
+                accent));
+    CHECK(!finds(fb, "HATCHES TWICE AS FAST", accent));
 }

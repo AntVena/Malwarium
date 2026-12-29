@@ -77,7 +77,7 @@ void drawGauge(Framebuffer& fb, const Rect& box, const GaugeReading& reading, in
     // it, and a roll collision "debt" can punch a few holes in the previous
     // solid cell so the corruption edge bleeds backward.
     bool frontierLit[9] = {};
-    bool bleedHoles[9] = {};
+    bool bleedKept[9] = {true, true, true, true, true, true, true, true, true};
     bool hasFrontier = false;
     bool hasBleed = false;
     if (ink == GaugeInk::FragRamp) {
@@ -88,12 +88,12 @@ void drawGauge(Framebuffer& fb, const Rect& box, const GaugeReading& reading, in
             const uint32_t s1 = static_cast<uint32_t>(beat) * 977u + 101u +
                                 static_cast<uint32_t>(value) * 7u + 1u;
             const int debt = fragDitherPattern(frontierLit, draws, s1);
-            if (debt > 0 && full - 1 >= 0) {
+            if (debt > 0) {
                 hasBleed = true;
                 uint32_t s2 = static_cast<uint32_t>(beat) * 131u + 202u +
                               static_cast<uint32_t>(value) * 13u + 1u;
                 for (int k = 0; k < debt; ++k)
-                    bleedHoles[lcgAdvance(s2) % 9u] = true;
+                    bleedKept[lcgAdvance(s2) % 9u] = false;
             }
         }
     }
@@ -107,9 +107,7 @@ void drawGauge(Framebuffer& fb, const Rect& box, const GaugeReading& reading, in
         if (pulseDown) c = dim(c, 45);
 
         if (hasBleed && i == full - 1) {
-            bool keep[9];
-            for (int j = 0; j < 9; ++j) keep[j] = !bleedHoles[j];
-            drawSubGrid(fb, cx, y, iw, h, keep, c);
+            drawSubGrid(fb, cx, y, iw, h, bleedKept, c);
         } else if (hasFrontier && i == full) {
             drawSubGrid(fb, cx, y, iw, h, frontierLit, c);
         } else if (i < full) {
@@ -205,7 +203,7 @@ void drawDifficultyPips(Framebuffer& fb, int x, int y, int filled, int total) {
         for (int r = 0; r < 5; ++r) {
             const int half = r < 3 ? r : 4 - r;
             fb.fillRect(cx - half, y + r, 2 * half + 1, 1, ink);
-            if (!lit && half > 0)
+            if (!lit)
                 fb.fillRect(cx - half + 1, y + r, 2 * half - 1, 1, palColor(Pal::PAPER));
         }
     }

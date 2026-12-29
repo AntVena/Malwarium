@@ -27,7 +27,6 @@ constexpr int kPipStripW = kPipCells * (kPipW + kPipGap) - kPipGap;
 constexpr int kLifeMarkW = kPipW + 2;
 
 void drawLifetimeMark(Framebuffer& fb, int x, int y, LifetimeMark m) {
-    if (m == LifetimeMark::None) return;
     const int w = kLifeMarkW, h = kLifeMarkW;
     const int top = y + (kFontH - h) / 2;
     if (m == LifetimeMark::Unspent) {

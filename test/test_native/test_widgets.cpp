@@ -159,9 +159,16 @@ void test_gauge_pulse_and_fragmented_edge() {
     // Rolls that land on one another are owed back as holes in the solid cell behind.
     const Rect behind{edge.x - 10, edge.y, edge.w, edge.h};
     bool bled = false, solid = false;
-    for (int beat = 0; beat < 50; ++beat)
-        (countIn(draw({45, Zone::Ok, GaugeInk::FragRamp}, beat), behind, 0) ? bled : solid) = true;
+    for (int beat = 0; beat < 50; ++beat) {
+        const int holes = countIn(draw({45, Zone::Ok, GaugeInk::FragRamp}, beat), behind, 0);
+        (holes ? bled : solid) = true;
+        CHECK(holes < whole / 2);          // a few, out of a cell that is still there
+    }
     CHECK(bled && solid);
+
+    // No rolls light nothing, whatever the pattern held before.
+    bool lit[9] = {true, true, true, true, true, true, true, true, true};
+    CHECK(fragDitherPattern(lit, 0, 7) == 0 && std::count(lit, lit + 9, true) == 0);
 
     // Every ninth of a box that does not divide by three, lit, is the box.
     const bool all[9] = {true, true, true, true, true, true, true, true, true};

@@ -174,6 +174,9 @@ int g_failures = 0;
     RUN(test_decryption_hatch_ignores_the_arcade_dial) \
     RUN(test_decryption_arcade_pays_on_score) \
     RUN(test_decryption_grayscale)            \
+    RUN(test_decryption_rows_read_back_their_answer) \
+    RUN(test_decryption_damage_tells_only_the_easy_board) \
+    RUN(test_decryption_verdict_shows_the_key_it_missed) \
     RUN(test_hatch_waits_out)               \
     RUN(test_first_hatch_grants_a_defrag_tool) \
     RUN(test_evolution_reveal_says_what_changed) \
@@ -211,6 +214,7 @@ int g_failures = 0;
     RUN(test_an_evolution_keeps_its_secret_until_the_reveal) \
     RUN(test_a_lost_pet_is_told_before_it_can_be_dismissed) \
     RUN(test_a_meal_says_which_way_each_stat_moved) \
+    RUN(test_a_modal_leaves_nothing_of_the_screen_under_it) \
     RUN(test_a_failing_pet_shows_its_clock_to_the_end) \
     RUN(test_sound_table_is_indexed) \
     RUN(test_sound_mode_filters_tiers) \
@@ -1698,6 +1702,8 @@ int g_failures = 0;
     RUN(test_chroma_three_buttons_are_three_skins) \
     RUN(test_chroma_subject_falls_back_to_the_egg) \
     RUN(test_chroma_grayscale)                    \
+    RUN(test_chroma_verdict_prices_the_run_in_minutes) \
+    RUN(test_chroma_creature_stays_in_the_water) \
     RUN(test_chroma_egg_drifts_because_its_row_says_so) \
     RUN(test_camo_ramp_from_a_named_tone_is_a_value_scale) \
     RUN(test_chroma_endless_run_has_no_finish)    \

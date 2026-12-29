@@ -56,7 +56,6 @@ Rgb565 colourOf(int c) {
 // and the holes say the same to the eye. A whole row is eaten together, so it never says WHICH cell
 // is wrong.
 void punchCorruption(Framebuffer& fb, int x, int y, int rolls, uint32_t seed) {
-    if (rolls <= 0) return;
     bool holes[9];
     fragDitherPattern(holes, rolls, seed);
     drawSubGrid(fb, x, y, kCellW, kCellH, holes, palColor(Pal::PAPER));

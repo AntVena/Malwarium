@@ -74,6 +74,23 @@ void test_a_lost_pet_is_told_before_it_can_be_dismissed() {
     CHECK(inkCount(nobody, Pal::HOT) > kActiveW);    // the bands, over anybody
 }
 
+// A modal covers whatever screen it interrupted, all of it.
+void test_a_modal_leaves_nothing_of_the_screen_under_it() {
+    const auto covers = [](auto draw) {
+        Framebuffer clean = blank(), dirty = blank();
+        clean.clear(palColor(Pal::PAPER));
+        dirty.clear(palColor(Pal::CALM));
+        draw(clean);
+        draw(dirty);
+        return sameFrame(clean, dirty);
+    };
+    const PetModel m;
+    CHECK(covers([](Framebuffer& f) { drawEvolveModal(f, {}); }));
+    CHECK(covers([](Framebuffer& f) { drawCSFModal(f, nullptr, CsfPhase::Held, 0); }));
+    CHECK(covers([&](Framebuffer& f) { drawFeedingModal(f, m, {}); }));
+    CHECK(covers([](Framebuffer& f) { drawLockoutModal(f, {}); }));
+}
+
 // The stat a meal is about says which way it moved and whether that was good: Fragmentation is the
 // one to bring down. One that did not move, or that the meal is not about, says nothing.
 void test_a_meal_says_which_way_each_stat_moved() {

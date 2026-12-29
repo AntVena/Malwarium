@@ -323,8 +323,9 @@ void test_shelf_items_chrome_names_the_filter() {
     const auto band = [&](const std::vector<InvRow>& r, const char* hint) {
         return hints(draw(r, v), hint, Pal::INK);
     };
-    CHECK(band(rows, "A NEXT  B OPEN  C BACK"));
+    CHECK(band(rows, "A NEXT  B OPEN  C BACK") && titled(draw(rows, v), "ITEMS"));
     v.pickerOwned = true;
+    CHECK(titled(draw(rows, v), "ITEMS - FOOD"));
     CHECK(band(rows, "A NEXT  B OPEN  C TYPES") && band({}, "C TYPES") && !band({}, "B OPEN"));
     v.tabsOwned = true;
     CHECK(band(rows, "B OPEN  HOLD FILTER  C TYPES") && band({}, "HOLD B FILTER  C TYPES"));
