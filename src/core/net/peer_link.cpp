@@ -43,7 +43,6 @@ size_t encodePeerHello(const PeerHello& in, uint8_t* out, size_t cap) {
     out[kOffFlags] = in.team == CrewTeam::Red ? kFlagCrewRed : 0;
     out[kOffStage] = in.stage;
     out[kOffRank] = in.rank;
-    out[kOffReserved] = 0;
 
     writeWireField(out + kOffTag, in.tag, kPeerTagCap);
     writeWireField(out + kOffPet, in.petName, kPeerPetCap);

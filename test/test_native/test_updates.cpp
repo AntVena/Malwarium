@@ -827,7 +827,7 @@ void test_tar_rejects_escaping_names() {
         CHECK(!tarPathSafe(bad));
     }
     for (const char* good : {"index.html", "assets/ICON_STAT.png", "data/pedia_data.js",
-                             "a..b/c", "...", "deep/nested/path/file.txt"}) {
+                             "a..b/c", "...", "a./b", ".a/b", "deep/nested/path/file.txt"}) {
         CHECK(tarPathSafe(good));
     }
 
@@ -871,6 +871,27 @@ void test_tar_reads_entries() {
     std::memcpy(block + 124, "99999999999", 11);  // 8 and 9 are not octal digits
     CHECK(parseTarHeader(block, sizeof(block), &e));
     CHECK(e.kind == TarEntryKind::Invalid);
+
+    // The size field in the other shapes a tar writes it, and in none it could mean.
+    const auto sized = [&](const char* field) {
+        tarHeader(block, "f.bin", 0, '0');
+        std::memset(block + 124, 0, 12);
+        std::memcpy(block + 124, field, std::strlen(field));
+        CHECK(parseTarHeader(block, sizeof(block), &e));
+        return e.kind == TarEntryKind::File ? static_cast<int64_t>(e.size) : -1;
+    };
+    CHECK(sized("   1750 ") == 1000);
+    CHECK(sized("00000001750 ") == 1000);
+    CHECK(sized("37777777777") == 0xFFFFFFFFll);
+    CHECK(sized("40000000000") == -1);            // more than a size can hold
+    CHECK(sized("            ") == -1);
+    CHECK(sized("") == -1);
+    CHECK(sized("17:0") == -1 && sized("17/0") == -1);
+
+    // A directory's own size field means nothing.
+    tarHeader(block, "assets/", 700, '5');
+    CHECK(parseTarHeader(block, sizeof(block), &e));
+    CHECK(e.kind == TarEntryKind::Directory && e.size == 0);
 
     // Real tar output is not always the tidy form `make pedia-tar` produces: a
     // bundle built with `tar -C dir .` prefixes every name with "./", and that has
@@ -1229,6 +1250,13 @@ void test_version_marker_tolerates_real_files() {
     // A final line with no newline is still a line.
     CHECK(markerOf(v, "version=9.9.9\ncode=90909"));
     CHECK(v.code == 90909 && std::strcmp(v.version, "9.9.9") == 0);
+
+    // Tabs are spacing, a commented-out key says nothing, and nor does a word that is only as
+    // long as a key, or a key with no value. The last of two answers is the whole answer.
+    CHECK(markerOf(v, "\tcode\t=\t8\n  # code=9\n#code=9\nmode=9\ncode\n"));
+    CHECK(v.code == 8);
+    CHECK(markerOf(v, "code=1\nversion=1.22.333\nversion=2.0\n"));
+    CHECK(std::strcmp(v.version, "2.0") == 0);
 
     // A version too long to hold is dropped rather than clipped, so the prompt
     // says nothing instead of naming a version nobody published. The code (the

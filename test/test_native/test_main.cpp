@@ -370,6 +370,7 @@ int g_failures = 0;
     /* Single-frame creatures */            \
     RUN(test_idle_frame_single_frame_safe)  \
     RUN(test_idle_wander_stays_inside_the_living_box) \
+    RUN(test_idle_wander_chases_in_its_own_way) \
     RUN(test_idle_wander_reads_differently_per_locomotion) \
     RUN(test_idle_wander_crawler_never_leaves_the_floor) \
     RUN(test_idle_wander_rehomes_when_the_mover_changes) \
@@ -1291,6 +1292,7 @@ int g_failures = 0;
     RUN(test_a_pet_is_stood_up_whole) \
     RUN(test_an_enemy_shows_the_level_it_stands_at) \
     RUN(test_a_wilds_level_points_are_rolled) \
+    RUN(test_off_the_ladder_reads_its_nearest_rung) \
     RUN(test_a_boss_kit_thickens_with_its_rung) \
     RUN(test_a_dive_kit_comes_from_its_rung) \
     RUN(test_a_places_pool_is_what_its_enemies_carry) \
@@ -1379,6 +1381,8 @@ int g_failures = 0;
     RUN(test_a_capture_leaves_a_flag_already_up_alone) \
     RUN(test_audit_legacy_capture_without_scan_normalizes_on_load) \
     RUN(test_eapol_parse_classifies_messages)     \
+    RUN(test_eapol_only_the_four_messages_count) \
+    RUN(test_eapol_reads_past_a_longer_header) \
     RUN(test_eapol_parse_rejects_non_eapol)       \
     RUN(test_handshake_tracker_first_crackable)   \
     RUN(test_audit_capture_arm_window_self_seals) \

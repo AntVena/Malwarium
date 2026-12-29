@@ -94,6 +94,22 @@ void test_an_enemy_shows_the_level_it_stands_at() {
     }
 }
 
+// An area or sub-area past either end of the ladder is its first or its last.
+void test_off_the_ladder_reads_its_nearest_rung() {
+    const int top = kAreaCount - 1, last = kSubAreasPerArea - 1;
+    for (const auto& [area, sub, a, s] :
+         {std::tuple{-1, -1, 0, 0}, {kAreaCount + 3, kSubAreasPerArea + 3, top, last}}) {
+        CHECK(std::strcmp(subAreaBoss(area, sub).name, subAreaBoss(a, s).name) == 0);
+        CHECK(std::strcmp(areaBoss(area).name, areaBoss(a).name) == 0);
+        CHECK(std::strcmp(guardianEnemy(area, sub).name, guardianEnemy(a, s).name) == 0);
+        CHECK(guardianEnemy(area, sub).maxHealth == guardianEnemy(a, s).maxHealth);
+        CHECK(std::strcmp(wildMalbeastIn(area).name, wildMalbeastIn(a).name) == 0);
+        CHECK(&subAreaMovePool(area, sub) == &subAreaMovePool(a, s));
+        CHECK(&areaGauntletMovePool(area) == &areaGauntletMovePool(a));
+        CHECK(&areaMovePool(area) == &areaMovePool(a));
+    }
+}
+
 // A wild's points are rolled, so two meetings at one level are not one fight twice. An
 // authored boss is handed no roll and is the same wall every time.
 void test_a_wilds_level_points_are_rolled() {

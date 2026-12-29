@@ -1522,6 +1522,21 @@ static WanderTrace traceWander(Locomotion loco, int beats) {
     return t;
 }
 
+// A chase moves the way the creature does from its first beat: what flies or swims climbs to what
+// it is after, and a floor mover stays on the shelf.
+void test_idle_wander_chases_in_its_own_way() {
+    for (Locomotion loco : {Locomotion::Walk, Locomotion::Fly, Locomotion::Swim,
+                            Locomotion::Ground, Locomotion::Static}) {
+        const bool rises = loco == Locomotion::Fly || loco == Locomotion::Swim;
+        IdleWander w;
+        for (int i = 0; i < 40; ++i) w.chase(loco, 6, 9, Facing::Left);
+        CHECK(w.offsetX() == 6 && w.offsetY() == (rises ? 9 : 0));
+        CHECK(w.heading() == Facing::Left);
+        w.chase(Locomotion::Walk, 6, 9, Facing::Left);   // grown into something that walks
+        CHECK(w.offsetY() == 0);
+    }
+}
+
 // The box is the whole safety contract: the sprite is drawn from this offset, so a
 // mover that walks out of it walks off the canvas. Every locomotion is bounded by
 // the same box no matter how long it runs, and none of them ever go BELOW the shelf.

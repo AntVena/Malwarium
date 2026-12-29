@@ -56,8 +56,6 @@ void mergeEntry(std::vector<PeerLedger::Entry>& all, const PeerLedger::Entry& e)
 }
 
 void copyField(char* dst, const char* src, size_t cap) {
-    std::memset(dst, 0, cap);
-    if (!src) return;
     std::strncpy(dst, src, cap - 1);
     dst[cap - 1] = '\0';
 }

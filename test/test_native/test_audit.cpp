@@ -162,6 +162,13 @@ void test_network_ledger_new_and_repeat() {
     ledger.recordSeenAgain(2, "NowKnown");   // its SSID resolves on a later scan
     CHECK(ledger.lookup(2, &e));
     CHECK(std::strcmp(e.name, "NowKnown") == 0);
+    ledger.recordSeenAgain(2, "Renamed");    // the name it was first known by stands
+    CHECK(ledger.lookup(2, &e) && e.count == 3 && std::strcmp(e.name, "NowKnown") == 0);
+
+    ledger.recordNew(3, std::string(60, 'n').c_str());   // longer than any network's name can be
+    CHECK(ledger.lookup(3, &e) && std::strlen(e.name) == sizeof(e.name) - 1);
+    CHECK(ledger.inTopN(2, 1) && !ledger.inTopN(1, 1) && ledger.inTopN(1, 2));
+    CHECK(!ledger.inTopN(99, 100));          // never met
 }
 
 // HandshakeLedger (core/net/handshake_ledger.h): pure logic, no file I/O here
@@ -255,6 +262,23 @@ void test_ledgers_join_the_card_to_the_session() {
         CHECK(nets.lookup(9, &e) && e.count == 1);
     }
 
+    // The longer tally counts whichever side it is on, and a name fills in one the card lacks.
+    file.wipe();
+    {
+        NetworkLedger card;
+        card.load(file.path);
+        card.recordNew(1, "");
+        card.recordNew(2, "HOME");
+    }
+    NetworkLedger busy;
+    busy.recordNew(1, "LAB");
+    busy.recordNew(2, "WORK");
+    for (int i = 0; i < 2; ++i) busy.recordSeenAgain(1, "LAB");
+    CHECK(busy.load(file.path) && busy.size() == 2);
+    NetworkLedger::Entry e;
+    CHECK(busy.lookup(1, &e) && e.count == 3 && std::strcmp(e.name, "LAB") == 0);
+    CHECK(busy.lookup(2, &e) && e.count == 1 && std::strcmp(e.name, "HOME") == 0);
+
     file.wipe();
     PeerHello hello;
     std::strcpy(hello.tag, "GHOSTBYTE");
@@ -294,7 +318,9 @@ void test_an_operator_met_is_on_the_card() {
     PeerLedger away;
     hello.rank = 6;
     for (int i = 0; i < 3; ++i) away.record(7, hello);
+    for (int i = 0; i < 2; ++i) away.record(9, hello);
     CHECK(away.load(file.path) && away.lookup(7, &e) && e.rank == 6 && e.timesMet == 3);
+    CHECK(away.size() == 2 && away.lookup(9, &e) && e.rank == 6 && e.timesMet == 2);
 }
 
 // A card that mounts brings back every list, and each sighting after that is kept on it.
@@ -388,6 +414,14 @@ void test_peer_hello_round_trip() {
     CHECK(encodePeerHello(solo, frame, sizeof(frame)) == kPeerHelloSize);
     CHECK(decodePeerHello(frame, kPeerHelloSize, &in));
     CHECK(in.crewName[0] == '\0');
+
+    // Every byte that goes out is the frame's own, never what the buffer held before.
+    uint8_t clean[kPeerHelloSize], used[kPeerHelloSize];
+    std::memset(clean, 0, sizeof(clean));
+    std::memset(used, 0xEE, sizeof(used));
+    encodePeerHello(solo, clean, sizeof(clean));
+    encodePeerHello(solo, used, sizeof(used));
+    CHECK(std::memcmp(clean, used, sizeof(clean)) == 0);
 }
 
 // Everything a decode accepts gets rendered and written to SD, so the frame is a
@@ -1094,6 +1128,47 @@ void test_eapol_parse_classifies_messages() {
     CHECK(grp.isEapolKey && grp.msg == 0);
 }
 
+// Only the four messages' own flag combinations are messages: any other is a frame nobody sends,
+// and none of them counts towards a capture.
+void test_eapol_only_the_four_messages_count() {
+    uint8_t buf[64];
+    const uint8_t ap[6] = {0x02, 0, 0, 0, 0, 1};
+    constexpr uint16_t kPairwise = 0x08, kInstall = 0x40, kAck = 0x80, kMic = 0x100,
+                       kSecure = 0x200;
+    for (uint16_t flags = 0; flags < 16; ++flags) {
+        const bool install = flags & 1, ack = flags & 2, mic = flags & 4, secure = flags & 8;
+        const uint16_t ki = (install ? kInstall : 0) | (ack ? kAck : 0) | (mic ? kMic : 0) |
+                            (secure ? kSecure : 0);
+        const int want = ack && !mic && !install ? 1
+                         : ack && mic && install ? 3
+                         : mic && !ack && !install ? (secure ? 4 : 2) : 0;
+        const uint32_t n = buildEapolKey(buf, true, ap, ki | kPairwise);
+        CHECK(parseEapolKey(buf, n).msg == want);
+        CHECK(parseEapolKey(buf, buildEapolKey(buf, true, ap, ki)).msg == 0);   // a group rekey
+    }
+}
+
+// The header grows by 2 for QoS, which is what most access points send, and by 6 between two of
+// them. The network named is still the one the DS bits say.
+void test_eapol_reads_past_a_longer_header() {
+    const uint8_t ap[6] = {0x02, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE};
+    const auto grown = [&](uint8_t subtype, uint8_t ds, uint32_t extra) {
+        uint8_t plain[64], buf[80] = {};
+        const uint32_t n = buildEapolKey(plain, true, ap, kKiM1);
+        std::memcpy(buf, plain, 24);
+        std::memcpy(buf + 24 + extra, plain + 24, n - 24);
+        buf[0] |= subtype;
+        buf[1] = ds;
+        return parseEapolKey(buf, n + extra);
+    };
+    const EapolKeyInfo qos = grown(0x80, 0x02, 2);
+    CHECK(qos.msg == 1 && std::memcmp(qos.bssid, ap, 6) == 0);
+    const EapolKeyInfo relay = grown(0x00, 0x03, 6);
+    CHECK(relay.msg == 1 && std::memcmp(relay.bssid, ap, 6) == 0);
+    CHECK(grown(0x80, 0x03, 8).msg == 1);
+    CHECK(!grown(0x40, 0x02, 0).isEapolKey);       // a Null frame carries nothing
+}
+
 // Frames that must NOT classify as EAPOL: a non-EAPOL ethertype, a management
 // frame, and a buffer truncated before the EAPOL header. None may overrun `len`.
 void test_eapol_parse_rejects_non_eapol() {
@@ -1107,6 +1182,11 @@ void test_eapol_parse_rejects_non_eapol() {
     // Management frame (type 0) is never EAPOL.
     n = buildEapolKey(buf, true, ap, kKiM1);
     buf[0] = 0x00;                        // type/subtype -> mgmt beacon-ish
+    CHECK(!parseEapolKey(buf, n).isEapolKey);
+
+    // 802.1X, but the login ahead of the handshake and not a key.
+    n = buildEapolKey(buf, true, ap, kKiM1);
+    buf[24 + 8 + 1] = 0x00;
     CHECK(!parseEapolKey(buf, n).isEapolKey);
 
     // Not LLC/SNAP: an encrypted payload that happens to have the ethertype's bytes.
@@ -1150,6 +1230,16 @@ void test_handshake_tracker_first_crackable() {
     CHECK(t.trackedAps() == 0);
     CHECK(!t.observe(a, 2));              // fresh state: M2 alone not crackable
     CHECK(t.observe(a, 1));               // now crackable again
+
+    // A full table goes on without the ones it has no room for.
+    t.reset();
+    uint8_t many[6] = {0x02, 0, 0, 0, 0, 0};
+    for (int i = 0; i < HandshakeTracker::kMaxAps + 1; ++i) {
+        many[5] = static_cast<uint8_t>(i);
+        CHECK(!t.observe(many, 1));
+        CHECK(t.observe(many, 2) == (i < HandshakeTracker::kMaxAps));
+    }
+    CHECK(t.trackedAps() == HandshakeTracker::kMaxAps);
 }
 
 // Bounded arming (RF power budget): an Armed session that never captures

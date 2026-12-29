@@ -88,8 +88,7 @@ void IdleWander::retarget() {
         case Locomotion::Walk:
         case Locomotion::Ground:
         case Locomotion::Static:
-            targetY_ = 0;   // the shelf is the whole of a floor-mover's world
-            break;
+            break;   // the shelf is the whole of a floor-mover's world
         case Locomotion::Fly:
             targetY_ = roll(kLowPassOdds) == 0
                            ? kLowPassFloor + static_cast<int>(roll(kCruiseFloor))

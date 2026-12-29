@@ -20,10 +20,7 @@ constexpr size_t kLenSize = 12;
 bool readOctal(const uint8_t* p, size_t len, uint32_t* out) {
     uint64_t v = 0;
     size_t i = 0;
-    while (i < len && (p[i] == ' ' || p[i] == '0')) {
-        if (p[i] == '0') break;      // leading zeros are digits, leading spaces are not
-        ++i;
-    }
+    while (i < len && p[i] == ' ') ++i;
     size_t digits = 0;
     for (; i < len; ++i) {
         const uint8_t c = p[i];

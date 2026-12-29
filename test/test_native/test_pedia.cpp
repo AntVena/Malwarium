@@ -599,7 +599,7 @@ void test_pedia_state_publishes_the_pets_one_shot_items() {
 void test_pedia_serves_only_the_bundle() {
     for (const char* entry : {"", "/", "/pedia", "/pedia/", "/?x=1", "/pedia?from=qr"})
         CHECK(bundleFile(entry) == kPediaIndex);
-    CHECK(bundleFile("/style.css?v=2") == "style.css");
+    CHECK(bundleFile("/style.css?v=2") == "style.css" && bundleFile("style.css") == "style.css");
     CHECK(bundleFile("/assets/ICON_STAT.png") == "assets/ICON_STAT.png");
     for (const char* out : {"/../network_ledger.bin", "/assets/../../audit_a.pcap", "//etc",
                             "/..\\x"})
@@ -630,6 +630,7 @@ void test_setup_requests_read_and_answer() {
     CHECK(jsonStringField("{ \"tag\" : \"NEW_1\" }", "tag") == "NEW_1");
     for (const char* bad : {"", "{}", "{\"tag\"}", "{\"tag\":", "{\"tag\":\"NEW", "{\"tag\":7}"})
         CHECK(jsonStringField(bad, "tag").empty());
+    CHECK(jsonStringField("{\"other\":\"x\"}", "tag").empty());
     CHECK(htmlEscape("<a href='x'>&\"") == "&lt;a href=&#39;x&#39;&gt;&amp;&quot;");
     CHECK(setupWanted(false, NetState::Idle) && setupWanted(true, NetState::Failed));
     CHECK(!setupWanted(true, NetState::Idle) && !setupWanted(true, NetState::Online));

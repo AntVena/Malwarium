@@ -9,14 +9,12 @@ namespace mal {
 // The accelerating pair. Counted in whole points, one multiply per band, so neither
 // rounds a band away.
 int levelPowerPct(int points) {
-    if (points <= 0) return 0;
     const int base = points < kLevelPowerSpecPoints ? points : kLevelPowerSpecPoints;
     const int spec = points - base;
     return base * kLevelPowerPctPerPoint + spec * kLevelPowerPctPerSpecPoint;
 }
 
 int levelHealthPct(int points) {
-    if (points <= 0) return 0;
     const int base = points < kLevelHealthSpecPoints ? points : kLevelHealthSpecPoints;
     const int spec = points - base;
     return base * kLevelHealthPctPerPoint + spec * kLevelHealthPctPerSpecPoint;

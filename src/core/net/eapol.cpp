@@ -67,8 +67,9 @@ EapolKeyInfo parseEapolKey(const uint8_t* mpdu, uint32_t len) {
     else if (toDs && !fromDs)  bssid = mpdu + 4;    // addr1 (to the AP)
     else                       bssid = mpdu + 10;   // WDS: transmitter addr2
 
-    // Need the LLC/SNAP (8) + EAPOL header (4) after the MAC header.
-    if (len < hdr + 8 + 4) return info;
+    // What follows is read as far as the Key Information: LLC/SNAP (8), the EAPOL header (4), and
+    // the body's descriptor type (1) and Key Information (2).
+    if (len < hdr + 8 + 4 + 3) return info;
     const uint8_t* llc = mpdu + hdr;
     // LLC/SNAP for EtherType-encapsulated payload: AA AA 03 00 00 00 <ethertype>.
     static const uint8_t kSnap[6] = {0xAA, 0xAA, 0x03, 0x00, 0x00, 0x00};
@@ -80,8 +81,6 @@ EapolKeyInfo parseEapolKey(const uint8_t* mpdu, uint32_t len) {
     // eapol[0]=version, eapol[1]=packet type, eapol[2..3]=body length (big-endian).
     if (eapol[1] != kEapolTypeKey) return info;     // only EAPOL-Key (the 4-way)
 
-    // EAPOL-Key body: [descriptor type:1][key information:2]... Need 3 bytes.
-    if (len < hdr + 8 + 4 + 3) return info;
     const uint8_t* body = eapol + 4;
     const uint16_t keyInfo = (static_cast<uint16_t>(body[1]) << 8) | body[2];
 
@@ -102,9 +101,8 @@ bool HandshakeTracker::observe(const uint8_t* bssid, int msg) {
     if (!ap) {
         if (count_ >= kMaxAps) return false;        // table full: ignore new APs
         ap = &aps_[count_++];
+        *ap = Ap{};
         std::memcpy(ap->bssid, bssid, 6);
-        ap->mask = 0;
-        ap->credited = false;
     }
     ap->mask |= bit;
     if (!ap->credited && crackable(ap->mask)) {
@@ -114,9 +112,6 @@ bool HandshakeTracker::observe(const uint8_t* bssid, int msg) {
     return false;
 }
 
-void HandshakeTracker::reset() {
-    count_ = 0;
-    std::memset(aps_, 0, sizeof(aps_));
-}
+void HandshakeTracker::reset() { count_ = 0; }
 
 } // namespace mal

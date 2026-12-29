@@ -37,9 +37,7 @@ bool readUint(const char* b, const char* e, uint32_t* out) {
 }  // namespace
 
 bool parseVersionMarker(const char* text, size_t len, VersionMarker* out) {
-    if (!out) return false;
     *out = VersionMarker{};
-    if (!text || len == 0) return false;
 
     bool haveCode = false;
     const char* p = text;
@@ -52,12 +50,9 @@ bool parseVersionMarker(const char* text, size_t len, VersionMarker* out) {
         const char* e = nl;
         p = (nl < end) ? nl + 1 : end;
 
-        trim(b, e);
-        if (b == e || *b == '#') continue;
-
         const char* eq = b;
         while (eq < e && *eq != '=') ++eq;
-        if (eq == e) continue;              // not key=value, not a line of ours
+        if (eq == e) continue;              // blank, or prose: no key=value
 
         const char* kb = b;
         const char* ke = eq;
@@ -77,7 +72,7 @@ bool parseVersionMarker(const char* text, size_t len, VersionMarker* out) {
                 out->version[n] = '\0';
             }
         }
-        // Any other key belongs to a publish this firmware predates: skip it.
+        // Any other key is a comment's, or a later publish's: skip it.
     }
 
     if (!haveCode) {
@@ -88,7 +83,6 @@ bool parseVersionMarker(const char* text, size_t len, VersionMarker* out) {
 }
 
 size_t formatVersionMarker(const VersionMarker& m, char* out, size_t cap) {
-    if (!out || cap == 0) return 0;
     const int n = std::snprintf(out, cap, "code=%u\nversion=%s\n",
                                 static_cast<unsigned>(m.code), m.version);
     if (n < 0 || static_cast<size_t>(n) >= cap) {

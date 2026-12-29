@@ -24,7 +24,6 @@ bool readEntry(FILE* f, NetworkLedger::Entry& e) {
     if (std::fread(&e.count, sizeof(e.count), 1, f) != 1) return false;
     uint8_t nameLen = 0;
     if (std::fread(&nameLen, sizeof(nameLen), 1, f) != 1) return false;
-    std::memset(e.name, 0, sizeof(e.name));
     if (nameLen > 0) {
         const uint8_t cap = static_cast<uint8_t>(sizeof(e.name) - 1);
         const uint8_t toRead = nameLen < cap ? nameLen : cap;
@@ -67,10 +66,7 @@ void NetworkLedger::recordNew(uint64_t key, const char* name) {
     Entry e;
     e.key = key;
     e.count = 1;
-    if (name) {
-        std::strncpy(e.name, name, sizeof(e.name) - 1);
-        e.name[sizeof(e.name) - 1] = '\0';
-    }
+    std::strncpy(e.name, name, sizeof(e.name) - 1);
     entries_.push_back(e);
     writeThrough();
 }
@@ -79,10 +75,7 @@ void NetworkLedger::recordSeenAgain(uint64_t key, const char* name) {
     for (auto& e : entries_) {
         if (e.key != key) continue;
         ++e.count;
-        if (name && name[0] != '\0' && e.name[0] == '\0') {
-            std::strncpy(e.name, name, sizeof(e.name) - 1);
-            e.name[sizeof(e.name) - 1] = '\0';
-        }
+        if (e.name[0] == '\0') std::strncpy(e.name, name, sizeof(e.name) - 1);
         writeThrough();
         return;
     }
