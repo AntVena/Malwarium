@@ -13,10 +13,8 @@ class ContentRegistry;
 class ModSlots;       // MODS: combat passives
 class MoveLoadout;    // equipped moves
 
-// Fill `c.chainFollow` from each equipped move's MoveDef::chainNextId, resolved against
-// the chain-step table. Called by every Combatant builder (the player's pet, a PVE
-// enemy and a duel/arena fighter), because a chain belongs to the move and so to
-// whoever holds it. Idempotent; safe to call after `moves` is final.
+// Fill `c.chainFollow` from each equipped move's chainNextId. Every Combatant builder calls it once
+// `moves` is final, since a chain belongs to the move and so to whoever holds it.
 void resolveChains(const ContentRegistry& reg, Combatant& c);
 
 // Build the wildcard draw pools for every slot of `c` holding a metamorphic row, resolved

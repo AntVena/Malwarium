@@ -25,10 +25,8 @@ inline constexpr ItemDef kKitItems[] = {
      /*preEncounterXp=*/0, /*bits=*/0, /*walkWarp=*/ItemDef::WalkWarp::None,
      /*use=*/ItemDef::Use::Consume, /*category=*/ItemDef::Category::Keys},
     
-     // the Defrag Tool: a common consumable spent by a TOOL DEFRAG in MAINT
-    // for a GUARANTEED clean (no fail roll). Never used from the ITEMS path (gated in
-    // itemGate); sold at the shop + drops from wild loot so it's obtainable. No new
-    // glyph: reuses the MAINT defrag icon (itemIcon fallback).
+     // Spent by a TOOL DEFRAG in MAINT for a GUARANTEED clean, and never used from ITEMS
+     // (itemGate).
     {"disk_scrubber", "Defrag Tool", ItemDef::Type::Quest,
      ItemDef::Rarity::Common, "Puts scattered pieces back right next to their neighbours.",
      ItemDef::Context::Anytime, /*effects=*/{}, /*combatHeal=*/0,
@@ -84,10 +82,8 @@ inline constexpr ItemDef kKitItems[] = {
      ItemDef::Rarity::Common, "A hidden way in that never bothers with the usual checks.",
      ItemDef::Context::Anytime, {{IE::Kind::SetStartDepth, 16}, {IE::Kind::StartDepthPayPct, 25}}},
 
-    // The spools and harnesses are the DarkWeb Crawl's own set, matching the Dive's bells
-    // and Deep-Learning devices step for step. A spool pays its thread out to a depth, so
-    // the crawl starts at the far end of it; a harness holds several threads at once, so a
-    // win moves along all of them.
+    // The Crawl's own set, matching the Dive's bells and Deep-Learning devices step for step: a
+    // spool starts the crawl at a depth, and a harness makes a win worth several.
     {"proxy_spool", "Proxy Spool", ItemDef::Type::Tool,
      ItemDef::Rarity::Common, "Somebody else has already paid this thread out.",
      ItemDef::Context::Anytime,
@@ -145,10 +141,8 @@ inline constexpr ItemDef kKitItems[] = {
      {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 25}, {IE::Kind::Frag, 5}},
      /*combatHeal=*/0, /*preEncounterXp=*/0, /*bits=*/5},
     
-    // The untiered Sealed Cache: no findWeight, so the walk's cache roll
-    // (game_explore.cpp) never picks it. It
-    // exists so a save written before the rarity tiers still has an openable container,
-    // and it pays out of the shared walk-loot pool at that event's own rate.
+    // The untiered Sealed Cache, for a save written before the rarity tiers. No findWeight, so the
+    // walk never rolls it, and it pays out of the shared walk-loot pool.
     {"sealed_cache", "Sealed Cache", ItemDef::Type::Quest,
      ItemDef::Rarity::Uncommon,
      "Stashed away so long ago it's probably gone stale.",

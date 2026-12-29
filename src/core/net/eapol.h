@@ -25,10 +25,8 @@ constexpr uint16_t kEtherTypeEapol = 0x888E;
 // 802.1X packet type for an EAPOL-Key frame (the 4-way handshake rides these).
 constexpr uint8_t kEapolTypeKey = 0x03;
 
-// Parse a raw 802.11 MPDU (no radiotap) and classify it. Returns a zeroed
-// (isEapolKey=false) result for anything that isn't a pairwise EAPOL-Key data
-// frame: management/control frames, non-EAPOL data, group-key rekeys, or a buffer
-// too short to hold the headers. Never reads past `len`.
+// Classify a raw 802.11 MPDU (no radiotap). Zeroed (isEapolKey=false) for anything but a pairwise
+// EAPOL-Key data frame, or a buffer too short for the headers. Never reads past `len`.
 EapolKeyInfo parseEapolKey(const uint8_t* mpdu, uint32_t len);
 
 // Collects 4-way handshake messages per BSSID, and reports the first moment an AP's are crackable:

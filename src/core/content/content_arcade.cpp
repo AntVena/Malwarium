@@ -125,10 +125,9 @@ const ArcadeGameDef kArcadeGames[] = {
      kIsolationBrief,
      static_cast<int>(sizeof(kIsolationBrief) / sizeof(kIsolationBrief[0]))},
 
-    // The Ransomware hatch, with no egg to unlock. Its dial is the only one that moves
-    // the RULES rather than the pace: easy shows which cells a row got exactly right,
-    // and hard lets the key repeat a colour, which kills the deduction that every
-    // colour ruled out narrows the rest.
+    // The Ransomware hatch. Its dial moves the RULES and not the pace: EASY shows which cells a row
+    // got right, and HARD lets the key repeat a colour, so a colour ruled out no longer narrows the
+    // rest.
     {"decryption", "DISK DECRYPTION",
      "FIVE COLOURS, THREE SLOTS, FIVE GUESSES.",
      "ICON_LINE_RANSOMWARE", "WHAT THE BOARD WILL TELL YOU.",
@@ -136,10 +135,9 @@ const ArcadeGameDef kArcadeGames[] = {
      kDecryptionBrief,
      static_cast<int>(sizeof(kDecryptionBrief) / sizeof(kDecryptionBrief[0]))},
 
-    // The VAULT's quote board, with no ticket spent and no prize but Bits, and only
-    // over quotes already solved, so the cabinet is a re-run rather than a way to farm
-    // the pool for free. That is also why it is the one gated row: there is nothing to
-    // re-run until kQuoteArcadeUnlockWins quotes have been cracked the honest way.
+    // The VAULT's quote board, with no ticket spent and no prize but Bits, over quotes already
+    // solved. So it is the one gated row: there is nothing to replay until kQuoteArcadeUnlockWins
+    // have been cracked.
     {"cryptogram", "DECRYPTOGRAM",
      "OPEN THE QUOTE. ONE WRONG LETTER ENDS IT.",
      "ICON_ITEM_DECRYPTOGRAM", "HOW MANY LETTERS ARE OPEN.",

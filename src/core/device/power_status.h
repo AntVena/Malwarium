@@ -29,10 +29,8 @@ inline int batteryPercentFromMilliVolts(int packMilliVolts) {
     return pct;
 }
 
-// The reading at or below which a battery is worth doing something about. Shared so
-// the CFG "BATT" line and the Hacker face's glyph raise the alarm at the same number
-// rather than each picking one: the emphasis is decoration either way, repeating what
-// the empty shell and the printed percentage already say.
+// At or below this a battery is worth doing something about. Shared, so the BATT line and the
+// Hacker face's glyph raise the alarm together.
 inline constexpr int kBatteryLowPct = 15;
 
 // --- The glyph's fill levels ------------------------------------------------
@@ -41,10 +39,8 @@ inline constexpr int kBatteryLowPct = 15;
 // non-colour channel, so a tint may only repeat what the fill and the percentage already say.
 inline constexpr int kBatteryLevels = 5;
 
-// The lowest percentage that still reads as each level. The bands are deliberately
-// uneven: the bottom one is narrow because "nearly flat" is the reading a player
-// acts on, and the top one is wide because the difference between 90% and 100% is
-// not a thing anybody does anything about.
+// The lowest percentage that reads as each level. Uneven: "nearly flat" is the reading a player
+// acts on, and nobody acts on 90% against 100%.
 inline constexpr int kBatteryLevelFloorPct[kBatteryLevels] = {0, 10, 35, 60, 85};
 
 // How far past a band edge the percentage must travel before the glyph follows it.

@@ -64,10 +64,9 @@ void UpdateWorker::check() {
     io_.report(st);
 }
 
-// The list is read again rather than trusting a row kept from the check: the address, size
-// and digest used are then ones published together. The host may hold something else by now,
-// so the row must still be newer than what is installed: a yes to an update never puts an
-// older build on.
+// The list is read again, so the address, size and digest used were published together. The host
+// may hold something else by now, so the row must still be newer than what is installed: a yes to
+// an update never puts an older build on.
 void UpdateWorker::beginInstall(uint32_t nowMs) {
     UpdateManifest man;
     const UpdateFail unread = readList(man);

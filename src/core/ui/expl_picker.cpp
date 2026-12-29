@@ -28,10 +28,8 @@ const char* explCatName(ExplCat c) {
 }
 
 const char* explCatBlurb(ExplCat c) {
-    // What the category IS, in one line under its name: the answer to "why would I go
-    // in here" for a player who has never pressed it. Static, unlike the detail line
-    // beside it, because what an activity is does not change with how far into it you
-    // are.
+    // What the category IS, for a player who has never pressed it. Static, where the detail beside
+    // it is not.
     switch (c) {
         case ExplCat::Story:    return "THE AREA LADDER";
         case ExplCat::Endless:  return "NO END - JUST DEPTH";

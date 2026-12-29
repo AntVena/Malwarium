@@ -13,10 +13,8 @@
 
 namespace mal {
 
-// Built from the enemy builders, so a kit that changes shape (a rung of the wild ladder, an
-// escort round, a guardian's list) changes what its zone is advertised as teaching in the
-// same edit. A parallel table would be the one thing this must never be: a promise the drop
-// roll does not keep.
+// Built from the enemy builders, so a kit that changes changes what its zone is advertised as
+// teaching in the same edit. A table of its own could promise what the drop roll does not keep.
 
 namespace {
 void poolAdd(std::vector<const char*>& out, const char* id) {

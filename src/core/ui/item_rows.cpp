@@ -62,10 +62,8 @@ bool filterMatches(ItemFilter f, const ItemDef& d) {
 
 }  // namespace
 
-// ICON_ITEM_<UPPER ID>: the per-item inventory glyph naming convention.
-// Every shipped item has its own ICON_ITEM_<ID>, so the name IS the lookup and there is
-// no borrowed-glyph table to keep in step. A null here means a row was added without
-// art, which the row shows as a blank: add the PNG rather than an exception.
+// Every item has its own ICON_ITEM_<ID>, so the name IS the lookup. Null means a row was added
+// without art, and draws a blank: add the PNG.
 const SpriteData* itemIcon(const ContentRegistry& reg, const char* id) {
     return reg.derivedSprite("ICON_ITEM_", id);
 }
@@ -128,10 +126,8 @@ struct OwnedStack {
     ItemGroup group;
 };
 
-// Sealed caches open in the Hacker VAULT only (itemGate's "OPEN IN VAULT (A+C)"
-// gate), but the ALL list still shows them, in a group of their own that says where
-// they go: a reward the bag hides is a reward the player never learns they have. Every
-// narrower filter leaves them out, so no tile holds them.
+// Sealed caches open in the Hacker VAULT only, but the ALL list still shows them, in a group that
+// says so: a reward the bag hides is one the player never learns they have.
 bool listShows(ItemFilter filter, const ItemDef& d) {
     if (d.use == ItemDef::Use::OpenContainer && filter != ItemFilter::All) return false;
     return filterMatches(filter, d);

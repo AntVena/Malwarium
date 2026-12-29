@@ -21,10 +21,9 @@ namespace mal {
 
 namespace {
 
-// The clutch panel's own geometry, baked into BG_EGG_CLUTCH: a 112x56 field of 14px
-// cells, 8 across and 4 down, with odd rows shifted half a cell so the raft doesn't
-// read as a grid. That shift pushes the last odd-row cell off the right edge, where it
-// wraps around to the left: see slotWraps below.
+// Baked into BG_EGG_CLUTCH: a 112x56 field of 14px cells, 8 across and 4 down, odd rows shifted
+// half a cell so the raft doesn't read as a grid. The last odd-row cell wraps round to the left
+// (slotWraps).
 constexpr int kClutchW = 112;
 constexpr int kClutchH = 56;
 constexpr int kCell = 14;
@@ -53,10 +52,8 @@ bool EggPickScreen::slotCanHideEgg(int slot) {
 }
 
 void EggPickScreen::onButton(EggPickHost& host, const ButtonEvent& ev) {
-    // A and C AIM at the first/second half of the clutch (left/top vs right/bottom,
-    // whichever way this round cuts) and B commits that half. C is not back here, and
-    // the modal cannot be cancelled. The RULES overlay is the one exception: while it's
-    // up, B/C read as its scroll/close instead, same as every other engine.
+    // A and C AIM at the first or second half, whichever way this round cuts, and B commits it. The
+    // modal cannot be cancelled, so C is not back. Under the RULES page the keys are the page's.
     if (host.onGameBriefInput(ev)) return;
     if (ev.button == Button::A) host.eggPickAim(EggHalf::First);
     else if (ev.button == Button::C) host.eggPickAim(EggHalf::Second);
@@ -67,10 +64,8 @@ void EggPickScreen::onButton(EggPickHost& host, const ButtonEvent& ev) {
 
 namespace {
 
-// A solid triangle on the 5x7 text grid, so an arrow can sit inline with a button
-// letter. The built-in font has no arrow glyphs (the same gap drawRowCursor fills for
-// the focused-row marker), and the direction is the information: it shows which half
-// the button claims.
+// A solid triangle on the 5x7 text grid, since the font has no arrows and the direction is the
+// information: which half the button claims.
 enum class Arrow { Left, Right, Up, Down };
 
 void drawArrow(Framebuffer& fb, int x, int y, Arrow dir, Rgb565 c) {
@@ -91,10 +86,8 @@ void drawArrow(Framebuffer& fb, int x, int y, Arrow dir, Rgb565 c) {
     }
 }
 
-// How big a crop of `colSpan` x `rowSpan` CELLS reads at, in whole-pixel zoom. Shrinks
-// less than one pass in from the full raft (there's nowhere smaller to grow into yet)
-// and grows as the span narrows, so the surviving batch keeps filling roughly the same
-// stage instead of shrinking to a speck in the middle of an empty panel.
+// The whole-pixel zoom for a crop of `colSpan` x `rowSpan` CELLS. It grows as the span narrows, so
+// the surviving batch fills about the same stage.
 int cropZoom(int colSpan, int rowSpan) {
     constexpr int kAvailW = 200, kAvailH = 120;
     const int zw = kAvailW / (colSpan * kCell);
@@ -103,10 +96,8 @@ int cropZoom(int colSpan, int rowSpan) {
     return z < 2 ? 2 : z;
 }
 
-// Blit a SHEET-space rectangle of the clutch backdrop, upscaled by `zoom`. The x axis
-// samples modulo the sheet width, the same wrap slotX() itself uses: a crop that
-// includes an odd row's half-cell shift needs it (see kOddRowShift), and it costs
-// nothing when the crop never reaches the wrap.
+// Blit a SHEET-space rectangle of the backdrop, upscaled by `zoom`. The x axis wraps at the sheet
+// width as slotX() does, for a crop that takes in an odd row's shift.
 void drawClutchCrop(Framebuffer& fb, const Rect& src, int destX, int destY, int zoom) {
     const SpriteData& s = ASSET_BG_EGG_CLUTCH;
     for (int oy = 0; oy < src.h * zoom; ++oy) {
@@ -190,10 +181,8 @@ void drawAimBar(Framebuffer& fb, const EggPick& p, const ClutchCrop& crop) {
                     crop.w(), kEdge, aim);
 }
 
-// UI_HINT_BAND. A and C aim here instead of stepping and cancelling, so the band
-// spells that out, laid out like the buttons: A left, B middle, C right, each arrow
-// pointing at the half that button claims. The aimed one is lit and the other dim,
-// so the band shows the choice a second way.
+// UI_HINT_BAND, laid out like the buttons, each arrow pointing at the half its button claims. The
+// aimed one is lit, so the band shows the choice a second way.
 void drawAimBand(Framebuffer& fb, const EggPick& p) {
     constexpr int kHintY = 204;
     constexpr int kPad = 10;

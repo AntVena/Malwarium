@@ -195,10 +195,9 @@ void LoadoutScreen::onModPicker(LoadoutHost& host, const ButtonEvent& ev) {
     }
 }
 
-// The mod detail (the ITEMS list -> detail -> use shape): B equips, C backs to the
-// picker. An empty slot installs straight away; a slot holding a different mod hands off
-// to the picker's overwrite confirm, since the overwrite cannot be taken back; a slot
-// already holding this mod is a no-op, so no spare is burned for no change.
+// B equips, C backs to the picker. An empty slot installs straight away. One holding a different
+// mod asks first, since the overwrite cannot be taken back, and one already holding this mod is
+// left alone, so no spare is burned.
 void LoadoutScreen::onModDetail(LoadoutHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::C) { modDetailId_ = nullptr; return; }
     if (ev.button != Button::B) return;

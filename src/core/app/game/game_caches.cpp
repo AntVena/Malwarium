@@ -19,10 +19,8 @@ CacheReveal Game::payCache(const ItemDef& d) {
         if (!chance(c.drawChancePct)) continue;
         if (const ItemDef* got = takeDrawn(c.pool, c.poolSize)) r.items[r.itemCount++] = got;
     }
-    // A rich cache is also a second, non-boss MOD source: rolled globally rarity-weighted
-    // (even a tier-4 mod can surface; its equip-level gate holds it until the pet
-    // is deep enough). Granted + logged here: the yield reveal shows the items/Bits, the
-    // mod lands in MODS.
+    // A rich cache may hold a MOD too, weighted by rarity over all of them: a deep one waits on its
+    // equip level. The yield page shows the items and Bits, and the mod lands in MODS.
     if (chance(c.modChancePct)) grantMod(drawAnyMod(registry_, rng_));
     return r;
 }
@@ -42,9 +40,8 @@ void Game::openSealedCache(const ItemDef& d) {
 }
 
 void Game::openWholeStack(const ItemDef& cache) {
-    // The one stack, never everything of its rarity: two containers may share a rarity
-    // while paying out of completely different pools (an earned Commendation Cache and a
-    // found Epic one), and a hold should never quietly spend a prize alongside ordinary
+    // The one stack, never everything of its rarity: a Commendation Cache and a found Epic one
+    // share a rarity and pay out of different pools, and a hold must not spend a prize with the
     // loot.
     BulkReveal r;
     r.cache = &cache;

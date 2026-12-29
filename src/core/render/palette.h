@@ -26,10 +26,8 @@ inline void setPalTheme(int i) {
 
 inline const char* palThemeName() { return kPalThemeNames[palThemeIndex()]; }
 
-// A named theme's index, or 0 (base) for a name no set answers to, which is what
-// a save written by a firmware that shipped a theme this one doesn't have carries.
-// Falling back to base is the honest read of it: the device knows the pick is not
-// available, and base is the set every build has.
+// A named theme's index, or 0 (base) for one this build does not have, as a newer build's save may
+// name.
 inline int palThemeByName(const char* name) {
     if (!name) return 0;
     for (int i = 0; i < kPalThemeCount; ++i)

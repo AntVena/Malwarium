@@ -23,9 +23,7 @@ constexpr int kSlidePx = 40;
 // grows as the row picks up speed and is what separates this from a plain slide.
 constexpr int kTrailMax = 7;
 
-// A row thins before it goes, dropping alternate pixels once it is most of the way
-// out. The gap pattern is the row's own scatter, so it frays instead of dimming
-// uniformly, which is what survives at this palette's contrast, where a fade to 30%
+// A row thins before it goes, dropping pixels by its own scatter, so it frays. A fade to 30%
 // against PAPER is nearly a fade to nothing.
 constexpr uint8_t kFrayFrom = 140;
 

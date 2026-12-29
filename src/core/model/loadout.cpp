@@ -38,10 +38,8 @@ bool ModPool::take(const char* id) {
 }
 
 ModPool ModPool::starting() {
-    // One spare each. Packet Sniffer is the one mod authored at equipLevel 0
-    // (content_mods.cpp): a fresh pet has to be able to install SOMETHING the moment it
-    // hatches, so retuning that row's gate upward breaks the first thing a player does
-    // with this screen. RAID Mirror is a deep row shown early, to be grown into.
+    // One spare each. A fresh pet has to be able to install SOMETHING as it hatches, so Packet
+    // Sniffer's equipLevel stays 0. RAID Mirror is a deep row shown early, to be grown into.
     ModPool p;
     p.owned_ = {{"packet_sniffer", 1}, {"raid_mirror", 1}};
     return p;

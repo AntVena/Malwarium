@@ -23,6 +23,10 @@ protected:
     ~MergeHost() = default;
 };
 
+// Four rows is the panel's worst case: three folded, and the focused one unfolding kMaxRecipeInputs
+// ingredient lines above the footer rule.
+constexpr int kMergeVisibleRows = 4;
+
 class MergeScreen {
 public:
     void enter() { row_ = 0; }

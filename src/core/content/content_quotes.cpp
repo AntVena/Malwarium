@@ -362,10 +362,8 @@ const char* const kQuotePrizeLadder[] = {
     "macrol_fry_up",
     "vanilla_java_roast",
     "gnulash",
-    // EPIC, and the first of six spaced roughly fifteen rungs apart down the rest of
-    // this list (the banner in the header says why they are spread rather than stacked
-    // at the end). Tiramisudo leads them because its inputs are the four commonest
-    // staples in the pantry, so it is the one an early kitchen can actually cook.
+    // EPIC, the first of six spread about fifteen rungs apart (content_quotes.h). It leads because
+    // three of its four inputs are ordinary staples.
     "tiramisudo",
     // The second service. RISCotto and LANsagne are the two dishes whose ingredients
     // tell the same joke as their names, so they lead it; Cacherole wants a dish already
@@ -395,10 +393,7 @@ const char* const kQuotePrizeLadder[] = {
     "semaphreddo",
     "peking_duck_typing",
     "recursive_turducken",
-    // The fourth service, ordered the same way: the cheap methods a new kitchen can
-    // use first, the plates that want another dish already cooked last. The
-    // ladder is far longer than the quote pool, so its tail is what the pool grows
-    // INTO: a solve never pays nothing, because the Bandwidth fallback is uncapped.
+    // The fourth service, ordered the same way.
     "scrambled_regeggs",
     "bashed_potatoes",
     "onion_rings",

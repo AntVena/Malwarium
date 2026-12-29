@@ -44,10 +44,8 @@ const TourneyBriefDef kTourneyBrief[] = {
 const int kTourneyBriefCount =
     static_cast<int>(sizeof(kTourneyBrief) / sizeof(kTourneyBrief[0]));
 
-// Warez/demoscene nicknames: the register another operator would actually pick for
-// themselves, which is what makes an entrant read as a person rather than as a rolled
-// stat block. None names a real handle; each is a joke about the scene's own plumbing
-// (a nuked release, a bad CRC, a ratio nobody can hold).
+// Warez and demoscene nicknames, which make an entrant read as a person. None names a real handle:
+// each is a joke about the scene's own plumbing.
 const char* const kTourneyHandles[] = {
     "KEYGEN_KID",   "NFO_PRIEST",   "RAR_BARON",    "SPLIT_VOLUME",
     "CRC_MISMATCH", "NUKED_TWICE",  "DUPE_HUNTER",  "RATIO_WIDOW",

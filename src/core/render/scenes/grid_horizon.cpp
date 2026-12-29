@@ -29,10 +29,8 @@ constexpr uint8_t kToneGrid = 120;
 constexpr int kSunR = 34;
 constexpr int kSunGap = 6;     // solid rows between two of them
 
-// Three palms, two left and one right, well clear of the columns a screen keeps for
-// fighters and copy. A palm at this size is a stick with a splash on it, and the splash
-// is the whole of the read: the fronds have to ARC DOWN, because a crown of straight
-// bars is a street lamp and a street lamp is the wrong decade.
+// Three palms, clear of the columns a screen keeps for fighters and copy. The fronds have to ARC
+// DOWN: a crown of straight bars is a street lamp.
 struct Palm { int x, h, frond; };
 constexpr Palm kPalms[] = {{20, 48, 15}, {48, 36, 12}, {198, 44, 14}};
 constexpr int kFronds = 4;
@@ -40,10 +38,8 @@ constexpr int kFronds = 4;
 // length. Half is the whole difference between a palm and an umbrella.
 constexpr int kFrondFallDiv = 2;
 
-// The grid. Nine verticals is wide enough that the fan reaches the canvas edges well
-// before the foot and few enough that they do not collapse into a smear where they meet
-// the vanishing point. The phase is the beat itself: one sub-step per heartbeat pulls
-// the horizontals toward the viewer at about the speed the pet breathes.
+// Nine verticals reach the canvas edges well before the foot, and don't smear where they meet. The
+// phase is the beat, one sub-step a heartbeat.
 constexpr int kGridCols = 9;
 
 }  // namespace
@@ -51,10 +47,8 @@ constexpr int kGridCols = 9;
 void drawGridHorizonScene(Framebuffer& fb, int beat, const SceneGround& g) {
     fb.clear(palColor(Pal::PAPER));
 
-    // The sun, sitting ON the horizon: drawn whole, then everything below the world cut
-    // back to `paper`, so what is left is the half a sun at dusk actually shows. The
-    // bites are horizontal and WIDEN downward, even bites would be a striped circle,
-    // and a striped circle is a beach ball.
+    // The sun ON the horizon: drawn whole, then everything below cut back to `paper`. The bites
+    // WIDEN downward, since a circle with even ones is a beach ball.
     sceneSunset(fb, g, {kActiveW / 2, g.horizonY, kSunR, kSunGap}, kToneSun, kNear);
     sceneGlow(fb, g, /*up=*/40, kToneHaze, kFar);
 

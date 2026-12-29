@@ -75,10 +75,8 @@ int rowMovesToLearn(int row, ExplRowState st, const ExplListView& v) {
     const int areaIdx = explRowArea(row);
     if (!isIndex(areaIdx, kExplSectors)) return 0;
     const int sub = explRowSub(row);
-    // A header row is TWO different things by level: the zone itself at the top (what
-    // the whole area still owes this pet) and the AREA GAUNTLET inside it (what those
-    // five boss rounds pay). Reading one block for both would have the gauntlet row
-    // advertising drops that are out on the walk.
+    // A header row is TWO things by level: at the top the zone and all it still owes this pet, and
+    // inside it the AREA GAUNTLET and what those five rounds pay.
     if (sub < 0)
         return v.navArea < 0 ? learnAt(v.areaMovesToLearn, areaIdx)
                              : learnAt(v.gauntletMovesToLearn, areaIdx);
@@ -96,10 +94,8 @@ const char* explRowTagWord(ExplRowState s, int movesToLearn) {
 
 namespace {
 
-// Breadcrumb header: the nav level, spelled out on the band's title. ONE crumb, always:
-// the open category, or, once inside an area, that area's NAME (which is why the row
-// beneath it is the area's boss and not its name again). The separator is a '>', since the row
-// cursor's triangle means a selection.
+// One crumb, always: the open category, or inside an area its NAME. The separator is a '>', since
+// the row cursor's triangle means a selection.
 void drawExplCrumb(Framebuffer& fb, const ExplListView& v) {
     drawHeaderBand(fb, "EXPL");
     const char* crumb = v.navArea >= 0 ? explSectorName(v.navArea) : explCatName(v.cat);
@@ -171,10 +167,8 @@ void fillGauntletRow(Framebuffer& fb, ZoneRow& r) {
     r.titleInk = named ? r.zoneInk : palColor(Pal::INK_DIM);
     fb.fillRect(8, r.y + kRowPitch - 1, kActiveW - 16, 1, palColor(Pal::TRACK));
     if (r.st == ExplRowState::AreaCleared) {
-        // A cleared gauntlet stays RE-RUNNABLE, the same way a cleared sub-area stays
-        // re-farmable, so inside the area this row is an action, not a verdict, and its
-        // tag has to say so. At the TOP level the identical state means "this zone is
-        // done" and keeps rowTag's BEAT or DONE.
+        // A cleared gauntlet stays RE-RUNNABLE, so inside the area this row is an action. At the
+        // TOP level the same state means "this zone is done", and keeps rowTag's word.
         r.tag = {"> RERUN", palColor(Pal::ACCENT)};
         std::snprintf(r.detail, sizeof(r.detail), "TITLE: %s", sectorTitle(r.areaIdx));
     } else if (r.st == ExplRowState::AreaBossReady) {
@@ -263,10 +257,8 @@ void drawZoneRow(Framebuffer& fb, const ContentRegistry& reg, const ExplListView
     drawZoneRowText(fb, r);
 }
 
-// The footer names what B does HERE. A category's own level: A cycles the zones; B
-// DIVEs/CRAWLs an endless row or ENTERs an area's sub-areas, and C pops back to the
-// activity picker. INSIDE an area: B acts on the focused sub/boss and C pops back out to
-// the area list.
+// What B does HERE: on a category's own level it enters a zone, and inside an area it acts on the
+// focused sub or boss. C pops one level.
 const char* explListHint(const ExplListView& v) {
     const ExplRowState focus =
         (v.cursor >= 0 && v.cursor < explRowCount())

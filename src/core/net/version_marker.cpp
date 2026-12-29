@@ -69,10 +69,8 @@ bool parseVersionMarker(const char* text, size_t len, VersionMarker* out) {
         if (spanIs(kb, ke, "code")) {
             if (readUint(vb, ve, &out->code)) haveCode = true;
         } else if (spanIs(kb, ke, "version")) {
-            // A version too long to hold is DROPPED, not clipped: an empty
-            // display string reads as "unknown", which is true, where a clipped
-            // one reads as a real version that was never published. Nothing is
-            // decided on this field, so losing it costs only the prompt's wording.
+            // A version too long to hold is DROPPED: empty reads as "unknown", which is true, where
+            // a clipped one reads as a version that was never published. Nothing is decided on it.
             const size_t n = static_cast<size_t>(ve - vb);
             if (n < sizeof(out->version)) {
                 std::memcpy(out->version, vb, n);

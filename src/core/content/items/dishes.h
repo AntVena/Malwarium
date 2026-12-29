@@ -88,10 +88,9 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Context::Anytime,
      {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 45}, {IE::Kind::Frag, -30}}},
 
-    // The pantry's second service. Three of these are the ingredient's own joke
-    // finished: RISCotto is cooked in Boolean Cubes, which is what a risotto's stock
-    // is; LANsagne is built on OSI Dip, whose seven layers are the dish; RAMen wants
-    // exactly the noodles, egg and leek a bowl of it is made of.
+    // The second service, where the ingredients finish the joke: RISCotto's stock is Boolean Cubes,
+    // LANsagne is built on OSI Dip's seven layers, and RAMen wants the noodles, egg and leek of a
+    // real bowl.
     {"riscotto", "RISCotto", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "Fewer ingredients done well. It even cooks faster.",
@@ -110,10 +109,8 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Context::Anytime,
      {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 15}, {IE::Kind::Frag, -10}}},
 
-    // EPIC. The upgrade that is not a stat: a permanently shorter Bandwidth regen.
-    // First helping only, like every grant in the tier; after that the pet already has
-    // root and this is simply a very good pudding that tops the pool up, which is what
-    // its second effect is for.
+    // EPIC. A permanently shorter Bandwidth regen, from the first helping only. After that its
+    // second effect, topping the pool up, is what it is for.
     {"tiramisudo", "Tiramisudo", ItemDef::Type::Food,
      ItemDef::Rarity::Epic,
      "Guaranteed lasting pep in your step. Whether it\'s on the menu depends "

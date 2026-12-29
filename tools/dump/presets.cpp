@@ -3,9 +3,10 @@
 #include <cstdio>
 #include <cstring>
 
-#include "core/app/game_internal.h"
+#include "core/app/game_rig_shop.h"
 #include "core/content/content_themes.h"
 #include "core/net/flag_wire.h"
+#include "core/render/palette.h"
 
 namespace mal::dump {
 

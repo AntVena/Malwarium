@@ -35,10 +35,8 @@ bool updateFlasherUrl(const char* manifestUrl, char* out, size_t cap) {
     const size_t len = std::strlen(s);
     if (len == 0) return false;
 
-    // Replace the manifest's own filename with the flasher's directory. The last
-    // '/' AFTER the scheme separator is what divides the two: searching from the
-    // host start rather than from the beginning is what stops "https://host" (no
-    // path at all) from being cut at the "//".
+    // Replace the manifest's filename with the flasher's directory. The last '/' is looked for
+    // AFTER the scheme, or "https://host" would be cut at its "//".
     const char* sep = std::strstr(s, "//");
     const size_t hostStart = sep ? static_cast<size_t>(sep - s) + 2 : 0;
     size_t keep = 0;                       // bytes of `s` to copy, slash included

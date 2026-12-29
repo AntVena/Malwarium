@@ -70,10 +70,8 @@ constexpr int kStandRows = 2;   // how far up the moor a house's foot is set
 // The chain is the pole and then every farm: one more node than there are farms.
 constexpr int kNodeCount = kFarmCount + 1;
 
-// How far each thread sags at its middle. A slack line is a line strung by hand, which
-// is the whole of what peer to peer looks like from outside; a taut one would be
-// infrastructure, and the moor has none. The pole's thread is the long one, falling
-// from high over the causeway to the first roof, and sags the most.
+// How far each thread sags at its middle: a slack line is one strung by hand, and the moor has no
+// infrastructure. The pole's is the long one, over the causeway to the first roof.
 constexpr int kPoleSag = 12;
 constexpr int kThreadSag = 4;
 

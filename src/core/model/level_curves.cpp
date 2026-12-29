@@ -34,10 +34,8 @@ int levelDefenseBackscatterPct(int points) {
     return points >= kLevelDefenseBackscatterPoints ? kLevelDefenseBackscatterPct : 0;
 }
 
-// The rest of the ladder, all cut to the same pattern: one threshold, one magnitude, a
-// total function of the point count and 0 below the rung. Written out one per tier rather
-// than folded into a table lookup because each names the tunable it pays in, and a table
-// of (threshold, magnitude) pairs would hide exactly the thing a reader came here for.
+// The rest of the ladder: one threshold, one magnitude, 0 below the rung. One function a tier,
+// since each names the tunable it pays in.
 int levelPowerPiercePct(int points) {
     return points >= kStatTier2Points ? kLevelPowerPiercePct : 0;
 }

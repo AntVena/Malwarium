@@ -27,10 +27,8 @@ bool Cryptogram::reset(const char* text, int extraReveals) {
     layout();
     if (rowCount_ > kCryptogramRows) { state_ = State::Failed; len_ = 0; return false; }
 
-    // Frequency-descending, ties alphabetical: the commonest letters buy the most
-    // scaffolding per reveal, which is what makes three of them a fair opening rather
-    // than three arbitrary holes. Ties broken alphabetically so the opening is one
-    // answer, not an artefact of the sort.
+    // Frequency-descending, since the commonest letters open the most board. Ties go
+    // alphabetically, so the opening is one answer.
     int freq[26] = {0};
     int distinct = 0;
     for (int i = 0; i < len_; ++i) {
@@ -69,10 +67,8 @@ int Cryptogram::runLength(int from) const {
 }
 
 void Cryptogram::layout() {
-    // Word-wrapped into kCryptogramCols cells. A space that lands on a break is marked
-    // hidden rather than placed: it costs a column otherwise, and the one column at the
-    // end of a line is the difference between a quote that fits in five rows and one
-    // that doesn't.
+    // Word-wrapped into kCryptogramCols cells. A space that lands on a break is hidden and not
+    // placed: the column it would cost decides whether some quotes fit in five rows.
     int r = 0, c = 0;
     for (int i = 0; i < len_;) {
         const bool space = text_[i] == ' ';

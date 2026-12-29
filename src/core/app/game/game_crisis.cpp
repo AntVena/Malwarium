@@ -44,10 +44,9 @@ void Game::settleCutRun() {
 
 void Game::fireLockout() {
     settleCutRun();
-    // Hunger hit 0: charge the "went hungry" care mistake (split budget). One
-    // half of a fully-failed Lockout's 2-mistake cost; the other +1 lands on expiry.
-    // Shielded like every Game-level positive mistake, and charged once for one hunger
-    // however often the device restarts over it.
+    // Hunger hit 0: one care mistake, half of what a failed Lockout costs, the other landing as it
+    // expires. Shielded like any, and charged once for one hunger however often the device restarts
+    // over it.
     if (!player_.pet.armed.hungerCharged) {
         addCareMistakeShielded(kWentHungryMistakes);
         log_.push(LogEventType::CareMistake, "went hungry");

@@ -21,10 +21,8 @@ public:
     void setAssets(const AssetSource& assets) { assets_ = &assets; }
 
     const CreatureDef* creature(const char* id) const;
-    // The FAMILY carrying `lineId` (CreatureDef::line), or nullptr. This is how the
-    // line-level facts (the combat passives it carries, the achievement for arriving
-    // on it) are read, so neither the turn engine nor the evolution seam has to know a
-    // line by name.
+    // The FAMILY carrying `lineId`, or nullptr. Line-level facts are read here (its passives, the
+    // achievement for arriving), so the turn engine and the evolution seam never name a line.
     const CreatureLine* creatureLine(const char* lineId) const;
     const EggLineDef* eggLine(const char* id) const;
     // Reverse lookup: the line whose eggCreatureId matches a Boot-Sector creature id
@@ -34,10 +32,8 @@ public:
     const ItemDef* item(const char* id) const;
     const ModDef* mod(const char* id) const;
     const MoveDef* move(const char* id) const;
-    // A chained move's FOLLOW-UP step by id, or nullptr. Kept apart from move() on
-    // purpose: a step is not a move a pet can hold, so nothing that enumerates the
-    // roster (allMoves, the equip picker, the drop roll) should ever see one. The only
-    // caller is the Combatant builder, resolving MoveDef::chainNextId once at build time.
+    // A chained move's FOLLOW-UP step by id, or nullptr. Apart from move(), since a step is not a
+    // move a pet can hold, and nothing that walks the roster may see one.
     const MoveDef* chainStep(const char* id) const;
 
     // The all*() lists return a copy in merge order (source order, first id wins). A
@@ -49,10 +45,8 @@ public:
     std::vector<const ItemDef*> allItems() const { return items_.rows(); }
     // Every known mod def (the MODS picker builds off this, same rationale).
     std::vector<const ModDef*> allMods() const { return mods_.rows(); }
-    // The mod carrying save wire number `wire` (ModDef::wire), or nullptr: the lookup
-    // the save's owned-mod pool needs, since a blob names a mod by number and not by id.
-    // A number belonging to a RETIRED row resolves to nullptr, which is exactly what
-    // should happen: its copies are dropped on load rather than resurrected.
+    // The mod with save wire number `wire`, or nullptr. A RETIRED row's number resolves to nullptr,
+    // so its copies are dropped on load.
     const ModDef* modByWire(int wire) const;
     // Every known move def (the MOVES picker builds off this, same rationale).
     std::vector<const MoveDef*> allMoves() const { return moves_.rows(); }

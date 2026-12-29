@@ -29,10 +29,9 @@ public:
     const std::vector<OwnedMod>& owned() const { return owned_; }
     int countOf(const char* id) const;
 
-    // Add one spare of `id`, up to `cap` copies of that mod. Returns false when the pool
-    // was already at the cap and nothing was added: the caller decides what the drop is
-    // worth, because the pool knows nothing of Bits. `cap` is the player's MOD STORAGE
-    // allowance (modCopyCap, tunables); a cap below 1 grants nothing.
+    // Add one spare of `id`. False when the pool already held `cap` of it
+    // (RigAccount::modStorageCap), and nothing was added: what the drop is then worth is the
+    // caller's to say.
     bool grant(const char* id, int cap);
 
     // Spend one spare of `id`. False, and nothing changes, if none is held.
@@ -56,10 +55,9 @@ public:
     // The slot holding `id`, or -1 if it isn't installed (combat reads passives here).
     int slotOf(const char* id) const { return slots_.find(id); }
 
-    // Install `id` into `slot`, spending one spare from `pool`. Whatever was in `slot` is
-    // DISCARDED. Inert if `pool` holds no copy, or if `id` is already installed
-    // (a mod holds one slot per pet, so a passive never stacks). The equip-LEVEL gate
-    // is the caller's (Game, which knows the pet level).
+    // Install `id` into `slot`, spending one spare from `pool`. What was there is DISCARDED. Inert
+    // if `pool` holds none, or if `id` is already installed, since a passive never stacks. The
+    // level gate is the caller's.
     void install(int slot, const char* id, ModPool& pool);
 
     // Place `id` into `slot` without spending a spare: the restore path, since a save

@@ -66,10 +66,9 @@ public:
     bool sdRecheckRequested() const { return sdRecheck_; }
     void clearSdRecheck() { sdRecheck_ = false; }
 
-    // FORMAT SD. The operator's yes latches Working; the device tier formats, remounts and
-    // reports Done or Failed. Latched rather than pulsed: the device tier may decline a
-    // pass (an update job is writing to the card) and be asked again. A reboot mid-format
-    // leaves the card for the boot mount to report on.
+    // FORMAT SD. The operator's yes latches Working; the device tier formats, remounts and reports
+    // Done or Failed. Latched, since the tier may decline a pass while an update is writing to the
+    // card, and be asked again.
     void requestSdFormat() { sdFormat_ = SdFormatState::Working; }
     bool sdFormatRequested() const { return sdFormat_ == SdFormatState::Working; }
     void finishSdFormat(bool ok) { sdFormat_ = ok ? SdFormatState::Done : SdFormatState::Failed; }
@@ -97,10 +96,8 @@ public:
     void setFirmwareVersion(const char* v) { firmware_ = v; }
     const char* firmwareVersion() const { return firmware_; }
 
-    // The web 'Pedia bundle on the card, read off its marker by the platform tier
-    // (platform/esp32/web_bundle.h) and refreshed after an install. Display only: every
-    // "is it newer" comparison is made device-side. Empty or null reads as UNKNOWN (no
-    // card, or no marker).
+    // The web 'Pedia bundle on the card, off its marker (platform/esp32/web_bundle.h). Display
+    // only: whether one is newer is decided device-side. Empty or null reads as UNKNOWN.
     bool setWebBundleVersion(const char* v) {
         const char* src = (v && v[0]) ? v : "UNKNOWN";
         if (std::strcmp(webBundle_, src) == 0) return false;

@@ -22,10 +22,8 @@ constexpr int kPanelH = 240;
 constexpr int kBezel = 8;        // hardware-ignored guard band per edge
 
 constexpr int kHeartbeatMs = 250;  // ~4fps event-driven repaint budget
-// Combat sprite motion (game_cadence.cpp) ticks on this faster, LOCAL cadence instead of
-// kHeartbeatMs while a fight is on screen: precedented by CORRUPTION ticking faster
-// only while active. Doesn't touch kHeartbeatMs itself, so turn pacing / idle / battery
-// cost everywhere else is unaffected; only combat's own redraw rate doubles.
+// Combat sprite motion (game_cadence.cpp), twice the heartbeat and only while a fight is on screen.
+// Turn pacing stays on kHeartbeatMs.
 constexpr int kCombatAnimMs = kHeartbeatMs / 2;        // ~8fps while Nav::Combat is up
 // A dissolve (FX_ABSORB, FX_SHRED) ticks faster, and only for the ~2s it sweeps. It is a pure
 // function of the pixel and the sweep position, so smoothness costs CPU and SPI and never flash: a

@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "core/app/game_internal.h"    // kRigRowItemPicker
+#include "core/app/game_rig_shop.h"    // kRigRowItemPicker
 #include "core/ui/items_screen.h"
 
 namespace mal::dump {

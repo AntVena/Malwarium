@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "core/app/game_internal.h"   // kMergeRecipes, kMergeVisibleRows
+#include "core/content/content_recipes.h"
 #include "core/app/operator.h"
 #include "core/content/registry.h"
 #include "core/model/inventory.h"

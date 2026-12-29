@@ -49,10 +49,8 @@ void washIcon(Framebuffer& fb, int x, int y, int washes) {
             for (int xx = x; xx < x + kIcon; ++xx) fb.blendPixel(xx, yy, paper, kDimAlpha);
 }
 
-// A slot rendered as its WORD instead of its icon, centred in the slot's column.
-// Both faces draw it through here so the two rosters cannot drift apart on where a
-// label sits, which is how one of them came to be measured against a box the other
-// had already outgrown.
+// A slot's WORD in place of its icon, centred in its column. Both faces draw through here, so they
+// agree on where a label sits.
 void drawSlotLabel(Framebuffer& fb, int cursor, const char* label, Rgb565 c) {
     drawSlotText(fb, cursor, slotTrackTop(cursor) + (kTrackH - kFontH) / 2, label, c);
 }
@@ -86,10 +84,8 @@ void drawTracks(Framebuffer& fb) {
     fb.fillRect(0, kLivingBottom, kActiveW, kTrackH, palColor(Pal::TRACK));
 }
 
-// The word slot `i` shows in place of its icon, or null for the icon. IconsLabel swaps the
-// focused slot's own icon for its text label instead of floating a caption over the living
-// area (which collided with whatever draws there: pet sprite, event overlays, …). TextOnly
-// does this for every slot, not just the focused one.
+// The word slot `i` shows in place of its icon, or null for the icon: the focused one's in
+// IconsLabel, where a caption would collide with the living area, and every one's in TextOnly.
 const char* slotWord(UiMode mode, int i, int cursor, const char* label) {
     const bool asText =
         mode == UiMode::TextOnly || (mode == UiMode::IconsLabel && i == cursor);
@@ -142,10 +138,8 @@ void drawAttentionMark(Framebuffer& fb, int i, const SlotMood& m, int beat) {
     fb.fillRect(x, y + kAttnMarkH - kAttnMarkW, kAttnMarkW, kAttnMarkW, c);
 }
 
-// The Hacker face's icon. An inaccessible slot's washes toward paper (like a locked pet slot)
-// so it reads dim, with the inaccessible marker composited centred over it, or drawn alone for
-// an undesigned slot with no base icon. Dual-coded: a distinct glyph, not just a dim, so the
-// lock survives the grayscale test.
+// The Hacker face's icon. An inaccessible slot washes toward paper with the marker over it, or the
+// marker alone where there is no icon: a glyph of its own, so the lock survives grayscale.
 void drawConsoleIcon(Framebuffer& fb, int i, const SpriteData* icon, const SlotMood& m) {
     const int ix = slotIconX(i), iy = slotIconY(i);
     if (icon) {

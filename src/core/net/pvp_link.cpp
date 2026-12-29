@@ -206,10 +206,8 @@ bool pvpHostIsLocal(uint64_t localKey, uint64_t remoteKey) {
 }
 
 uint32_t pvpCommitHash(uint32_t seed, const PvpFighter& host, const PvpFighter& guest) {
-    // FNV-1a over the seed then both fighters' WIRE bytes. Hashing the encoded form
-    // (rather than the struct) is what makes this comparable across the link at all:
-    // it is the only representation both devices provably agree on, and it reuses
-    // writeFighter so the hash can never drift from the layout it is guarding.
+    // FNV-1a over the seed and both fighters' WIRE bytes, the one form both devices provably agree
+    // on. Off writeFighter, so the hash cannot drift from the layout.
     uint32_t h = 2166136261u;
     auto feed = [&h](const uint8_t* p, size_t n) {
         for (size_t i = 0; i < n; ++i) {

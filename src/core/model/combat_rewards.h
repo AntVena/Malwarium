@@ -12,10 +12,9 @@ namespace mal {
 // kWildXpDiffMaxPct]. At least 1.
 int wildWinXp(int baseXp, int enemyLevel, int petLevel);
 
-// The depth ramp's Bits half. normalBitsReward is keyed to diffPips/stage-rank and cannot
-// see the level bonus applyEndlessScale grants XP through, so a deep run would otherwise
-// pay flat Bits forever. The same logarithmic curve as a percentage (100 = unchanged) the
-// caller multiplies the rolled Bits by, clamped to the row's ceiling. `depth` clamps at 0.
+// The depth ramp's Bits half, as a percentage of the rolled Bits (100 = unchanged), clamped to the
+// row's ceiling. normalBitsReward cannot see the level bonus a deep run's XP rides on, so without
+// it the Bits stay flat.
 int endlessBitsPct(const EndlessZoneDef& z, int depth);
 
 // Combat Bits payout, keyed to the opponent's stage-rank R. A NORMAL opponent pays a random

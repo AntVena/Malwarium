@@ -8,10 +8,8 @@
 
 namespace mal {
 
-// In the arbiter's own priority order, lowest first. `Update` is the home-network
-// association: the arbiter's top owner, and named for the job that raises it,
-// because a running check or install is the only thing that ever does. There is no
-// standing toggle behind it to name it after.
+// In the arbiter's own priority order, lowest first. `Update` is the home-network association,
+// which only a running check or install ever raises, so there is no toggle to name it after.
 enum class RadioOwner : uint8_t { None, Scan, Capture, Link, Ap, Update };
 
 // The player-facing name. Words, not colour: the System Info line reads the same

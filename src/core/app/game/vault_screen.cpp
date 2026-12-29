@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "tunables.h"
-#include "core/app/game_internal.h"
+#include "core/app/operator.h"
 #include "core/content/registry.h"
 #include "core/model/inventory.h"
 #include "core/render/font.h"

@@ -14,7 +14,7 @@
 #include <vector>
 
 #include "core/app/game.h"
-#include "core/app/game_internal.h"   // kMergeRecipes: item earn-path coverage guard
+#include "core/content/content_recipes.h"   // kMergeRecipes: item earn-path coverage guard
 #include "core/app/pedia_requests.h"
 #include "core/app/pedia_state.h"
 #include "core/content/areas/darkweb_crawl/area.h"
@@ -83,7 +83,7 @@
 #include "core/ui/modals.h"
 #include "core/ui/train_screen.h"
 #include "core/app/game_rig_shop.h"  // rigSpec: the Rig Shop shares the readout rails
-#include "core/app/game_internal.h"  // kRigRowPitch: the SHOP row geometry
+#include "core/app/game_internal.h"
 #include "core/ui/button_hints.h"
 #include "core/ui/cache_yield_screen.h"
 #include "core/ui/items_screen.h"

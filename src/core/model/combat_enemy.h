@@ -13,8 +13,8 @@ struct CombatEnemy {
     int maxHealth;
     int speed;
     std::vector<const char*> moveIds;   // resolved against the registry
-    bool isWild = false;                // EXPL wild malbeast → the challenge buff
-                                        // (kWildEnemy*Pct) applies; bosses/Sim don't
+    // What being wild adds (kWildEnemy*Pct), which a boss and the dummy go without.
+    bool isWild = false;
     // The move that is THIS creature's at any depth. Beside moveIds, which the depth ladder
     // REPLACES (applyWildSubAreaRamp). A win teaches it (movesTaughtBy), so it is the reason to
     // hunt one creature over another.

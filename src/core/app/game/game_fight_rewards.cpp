@@ -68,10 +68,9 @@ void Game::applyCombatResult() {
     int statBefore[kLevelStatCount];
     for (int i = 0; i < kLevelStatCount; ++i) statBefore[i] = player_.pet.statPoints[i];
 
-    // Bandwidth is a per-fight FRAGMENTATION SHIELD: any resolved live fight (a flee is
-    // not one, and Sim is exempt) spends a charge to skip the battle-fatigue tax, so
-    // Bits sunk into the SHOP's Bandwidth upgrade buy a longer farm. A dry pool is the
-    // "defrag or come home" signal. Bosses resolve in finishBossRound and never get here.
+    // Bandwidth is a per-fight FRAGMENTATION SHIELD: a live fight that was fought out spends a
+    // charge to skip the fatigue tax. A flee is not one, the Sim is exempt, and bosses resolve in
+    // finishBossRound.
     const bool shielded = !safe && fought && bandwidth_.spendOne();
     fight_.result.shielded = shielded;
     if (shielded && bandwidth_.level() == 0) cueEmote(Emote::Sleepy);

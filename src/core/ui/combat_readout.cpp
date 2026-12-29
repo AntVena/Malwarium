@@ -114,10 +114,8 @@ VsText speedCell(const Combatant& c) {
     return vsWithDelta(combatVitals(c).speed,
                        static_cast<int>(std::lround(c.speed - c.baseSpeed)));
 }
-// Frozen: how many turns are left in the lock. Free but still carrying resistance from one:
-// the odds the NEXT stun sticks (stunLandPct). Which of the two a fighter needs is exactly
-// which one it is showing: the number flips the moment the lock lifts, and a fighter that
-// has shaken the whole pile off drops out of the row.
+// Frozen: the turns left in the lock. Free but still resisting from one: the odds the NEXT stun
+// sticks (stunLandPct). Shaken off: nothing.
 VsText stunCell(const Combatant& c) {
     if (c.lockedTurnsLeft > 0) return vsText("%d", c.lockedTurnsLeft);
     if (stunLandPct(c) < 100) return vsText("%d%%", stunLandPct(c));
@@ -165,10 +163,8 @@ CombatVsGrid combatVsGrid(const Combatant& local, const Combatant& rival) {
     add(CombatVsKind::Guard, "GRD", guardCell(local), {});
     both(CombatVsKind::Ransom, "RNSM", ransomCell);
 
-    // A carried drive, a trap pile and the worm copies are NOT rows here. Each is a
-    // presence or a small count, which the fighter's own status strip says by showing
-    // (and repeating) its glyph, and the copies are bodies on the shelf already. A row
-    // would be a second, worse copy of something the screen is not hiding.
+    // A carried drive, a trap pile and worm copies are NOT rows: the fighter's status strip shows
+    // the first two, and the copies are bodies on the shelf.
     return g;
 }
 

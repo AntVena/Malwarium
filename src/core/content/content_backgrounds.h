@@ -34,10 +34,7 @@ struct BackgroundDef {
     const char* earnedBy;
     BackgroundSource source;
     int rung = 0;              // Bracket: how many brackets it takes. Others: unused.
-    // Achieve: the achievement id that pays it (content_achievements.h's `id`, which is
-    // what every engine call site names one by). Others: unused. The gate checks the id
-    // resolves, so a renamed achievement is a build failure rather than a background
-    // nobody can ever earn.
+    // Achieve: the `id` of the achievement that pays it, which the gate resolves. Others: unused.
     const char* earnedById = nullptr;
 };
 
@@ -86,10 +83,8 @@ inline constexpr BackgroundDef kBackgrounds[] = {
      BackgroundSource::Achieve, /*rung=*/0, "RECIPES_10"},
     {SceneId::CrtBench, 13, "THE CRT BENCH", "BUILD A FULL RIG",
      BackgroundSource::Achieve, /*rung=*/0, "RIG_ALL"},
-    // The one prize behind an opt-in: the radio ladders need AUDIT turned on, so an
-    // operator who never consents cannot reach this row. That is the correct shape
-    // (a place earned by wardriving should be earned by wardriving), and it is why the
-    // other three are all reachable with the radio dark.
+    // The one prize behind an opt-in: the radio ladders need AUDIT on, so an operator who never
+    // consents cannot reach it. The rest are all reachable with the radio dark.
     {SceneId::GroundStation, 14, "GROUND STATION", "MAP THE SPECTRUM",
      BackgroundSource::Achieve, /*rung=*/0, "NETS_100"},
     {SceneId::TraceCity, 15, "TRACE CITY", "WALK A MARATHON",
@@ -110,10 +105,8 @@ inline constexpr BackgroundDef kBackgrounds[] = {
     // farm and starts being somewhere you have been.
     {SceneId::DeepWebDive, 22, "THE DEEPWEB DIVE", "DIVE DEEP INTO THE DEEPWEB",
      BackgroundSource::Achieve, /*rung=*/0, "DEEPWEB_DEPTH_64"},
-    // Three ladders that paid Bits and a cache and nothing you could stand in, each
-    // given the room it is about. The peers row asks for TEN met rather than the
-    // ladder's top: meeting operators needs other operators in range, and a household
-    // with two devices should not find the room the radio pays for out of reach.
+    // The peers row asks for TEN met and not the ladder's top: that needs other operators in range,
+    // and a household with two devices should not find the room out of reach.
     {SceneId::CipherHut, 23, "THE CIPHER HUT", "CRACK THE DECRYPTOGRAMS",
      BackgroundSource::Achieve, /*rung=*/0, "QUOTES_50"},
     {SceneId::SpecimenHall, 24, "THE SPECIMEN HALL", "DEFEAT EVERY MALBEAST",
@@ -133,10 +126,8 @@ inline const BackgroundDef* backgroundFor(SceneId s) {
     return nullptr;
 }
 
-// The row a save's stored choice names, or nullptr for 0 (AUTO: the pet decides) and
-// for a number this build has no row for, which is what an older build reads when a
-// newer one has chosen a background it does not have. Falling back to AUTO there is the
-// right answer: the operator gets the place their pet lives in rather than nothing.
+// The row a save's choice names, or nullptr for 0 (AUTO: the pet decides) and for one only a newer
+// build has.
 inline const BackgroundDef* backgroundByWire(uint8_t wire) {
     if (wire == 0) return nullptr;
     for (const BackgroundDef& b : kBackgrounds)

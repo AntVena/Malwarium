@@ -124,10 +124,8 @@ inline int achievementSeriesTotal(AchSeries series, const char* key, int param) 
     return 0;
 }
 
-// The threshold a row is actually held to: its own `goal`, or the size of the set it
-// counts over when the row says kGoalAll. A kGoalAll row on an unbounded series resolves
-// to 0, which never unlocks: the native gate rejects that pairing at build time rather
-// than letting it ship as an unearnable badge.
+// The threshold a row is held to: its own `goal`, or the size of the set it counts over (kGoalAll).
+// On a series with no set that is 0, which never unlocks, and the gate rejects the pairing.
 inline int achievementGoal(const AchievementDef& d) {
     return d.goal == kGoalAll ? achievementSeriesTotal(d.series, d.key, d.param) : d.goal;
 }

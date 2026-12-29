@@ -15,10 +15,8 @@ class Framebuffer;
 //
 struct CryptogramView {
     const char* attribution = "";
-    // The quote's standing, which the header states as the difficulty word: it is also
-    // the promise that a lost board comes back easier, and that promise is worth more on
-    // screen than off. Ignored for an arcade run, where the cabinet's own dial set the
-    // opening and the quote's standing is not what is being played.
+    // The quote's standing, which the header names as the difficulty: it is also the promise that a
+    // lost board comes back easier. Ignored on a cabinet, whose dial set the opening.
     CryptogramTier tier{};
     // What THIS board is playing for, on screen throughout. `prizeLabel` names the account unlock
     // beside the Bits, or is null for a replay, which pays Bits alone.

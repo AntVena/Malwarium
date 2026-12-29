@@ -20,10 +20,9 @@ public:
         uint32_t count = 0;     // times this network has been credited (>=1)
     };
 
-    // Bring the ledger file into the in-RAM index, beside what this session has already
-    // met (ledger_file.h). Remembers `path` for later write-throughs. A missing file (no
-    // SD, first boot) returns false, not an error; every mutator below still works in-RAM
-    // regardless of whether this ever succeeds.
+    // Bring the file in beside what this session has met (ledger_file.h), remembering `path` for
+    // later writes. False with no file, which is no error: everything below works in RAM
+    // regardless.
     bool load(const char* path);
 
     bool lookup(uint64_t key, Entry* out) const;

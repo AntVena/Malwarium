@@ -32,10 +32,9 @@ bool scriptReaches(const CreatureDef& script, const char* daemonId) {
 
 const CreatureDef* Game::reimageScript(const CreatureDef* daemon) const {
     if (!daemon || daemon->stage != Stage::Daemon) return nullptr;
-    // A Daemon one family reached by a Trojan divert has a Script on another family
-    // (Rootgrub's Coaxeel). Its own family's Script is preferred where both exist, and
-    // the divert's otherwise: reimaging a diverted pet hands it back the line it was
-    // diverted off, which re-rolls the divert along with the branch.
+    // A Daemon reached by a Trojan divert has a Script on another family (Rootgrub's Coaxeel). Its
+    // own family's is preferred where both exist. Otherwise reimaging hands the pet back the line
+    // it was diverted off, and re-rolls the divert along with the branch.
     const CreatureDef* other = nullptr;
     for (const CreatureDef* c : registry_.allCreatures()) {
         if (c->stage != Stage::Script || !scriptReaches(*c, daemon->id)) continue;

@@ -10,17 +10,12 @@ namespace mal {
 
 void PostEncounterScreen::draw(Framebuffer& fb, const PostEncounterHost& host) const {
     const FightResult& r = host.lastFightResult();
-    // Frag state, dual-coded (a distinct WORD per state). The ACTUAL delta wins:
-    // if fragmentation rose we say so honestly (a Bandwidth-shielded LOSS still takes the
-    // separate loss penalty, so it can be both shielded AND up). Only a genuinely-clean
-    // fight where a charge was spent reads SHIELDED; no charge + no rise reads None.
+    // The ACTUAL change wins: a Bandwidth-shielded LOSS still takes the loss penalty, so a fight
+    // can be shielded AND up. SHIELDED is a charge spent and nothing lost.
     const PostEncounterFragState st =
         (r.fragAfter > r.fragBefore) ? PostEncounterFragState::Rose
         : (r.shielded ? PostEncounterFragState::Shielded : PostEncounterFragState::None);
-    // Compose the level-up line (nullptr if this fight didn't level up): "LVL n" +
-    // one "STAT +k" chip per stat that gained (usually one. A wild win grants a
-    // single level → a single random stat). The stat labels are the game's
-    // (levelStatName), so drawPostEncounter stays label-agnostic.
+    // "LVL n" and a "STAT +k" for each stat that gained, or null if the fight levelled nothing.
     char lvlBuf[64];   // "LVL n" + up to kLevelStatCount " STAT +k" chips (multi-level lump)
     const char* lvlLine = nullptr;
     int gained = 0;

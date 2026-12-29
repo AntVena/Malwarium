@@ -24,16 +24,12 @@ struct ItemsListView {
     // because that context never routes through the picker.
     bool lockout = false;
     ItemFilter filter = ItemFilter::All;
-    // The two Rig Shop filter rows. EITHER puts the active-tab chip in the header (you
-    // always know which category you're looking at), and each contributes its own word
-    // to the bottom hint band: HOLD FILTER for the gesture, C TYPES for the walk back to
-    // the tiles.
+    // The two Rig Shop filter rows. EITHER puts the active tab in the header, and each adds its own
+    // word to the hint band: HOLD FILTER, and C TYPES.
     bool tabsOwned = false;
     bool pickerOwned = false;
-    // Pet::lifetimeGates: marks the rows carrying a once-per-pet grant with a solid
-    // pip for one this pet can still take and a hollow one for a grant already spent, so
-    // "which of these still upgrades my pet" is answerable while scrolling. Null leaves
-    // every row unmarked, which is what a caller with no pet wants.
+    // Pet::lifetimeGates: a once-per-pet grant gets a solid pip while this pet can still take it,
+    // and a hollow one once spent. Null marks nothing.
     const PetLifetimeGates* gates = nullptr;
     // The pet's palate: tags a food row "?" until this pet has eaten it, and FAV on its
     // found favourite. Null leaves every row untagged.
@@ -42,10 +38,8 @@ struct ItemsListView {
 };
 void drawItemsList(Framebuffer& fb, const std::vector<InvRow>& rows, const ItemsListView& v);
 
-// Lines the ITEMS detail panel holds: the name, the readout grid and the prose all
-// share this band. Published because the content tests hold every item's readout +
-// description to it, and a copy of the number in the test is a copy that goes stale
-// the first time the band or the line height moves.
+// Lines the ITEMS detail panel holds: name, readout grid and prose. Published so the gates hold
+// every item's text to it.
 int itemDetailPanelLines();
 
 // L3 item detail.
@@ -53,10 +47,8 @@ struct ItemDetailView {
     const SpriteData* icon = nullptr;
     int qty = 0;
     const char* gate = nullptr;      // why the Use action is shut, or nullptr for open
-    // Adds the once-per-pet line under HAVE, stating in words whether THIS pet has
-    // already taken what the row grants. The detail page is where a player goes to ask
-    // before spending one, and nothing else on it says so (the row is still perfectly
-    // usable once spent: an Epic dish that has paid out is still a very good meal).
+    // The once-per-pet line under HAVE: whether THIS pet has taken what the row grants. Spent, it
+    // is still a very good meal, so nothing else on the page would say.
     LifetimeMark lifetime = LifetimeMark::None;
     // Spelled out at the right end of the HAVE line, on a food only.
     TasteMark taste = TasteMark::None;

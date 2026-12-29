@@ -225,10 +225,8 @@ inline constexpr ItemDef kPantryItems[] = {
      /*walkWarp=*/ItemDef::WalkWarp::None, /*use=*/ItemDef::Use::Consume,
      /*category=*/ItemDef::Category::Derive, /*dropWeight=*/40},
 
-    // Bootmeal cooks into Portridge, which is the same bowl at the same tier for the
-    // same numbers: the one recipe in the kitchen that changes nothing but where it
-    // runs. The pair only reads as a joke because these effects and this rarity are
-    // literally the ones on that dish's row.
+    // Bootmeal cooks into Portridge, the same bowl at the same tier for the same numbers. The joke
+    // only lands while these effects and this rarity are that dish's.
     {"bootmeal", "Bootmeal", ItemDef::Type::Food, ItemDef::Rarity::Common,
      "Breakfast comes first. The rest of the day can wait till it's done.",
      ItemDef::Context::Anytime, {{IE::Kind::Hunger, 10}, {IE::Kind::Happy, -5}},
@@ -306,10 +304,8 @@ inline constexpr ItemDef kPantryItems[] = {
      /*walkWarp=*/ItemDef::WalkWarp::None, /*use=*/ItemDef::Use::Consume,
      /*category=*/ItemDef::Category::Derive, /*dropWeight=*/12},
 
-    // Honeypot Yogurt is stocked so that its ABSENCE reads: Lossy Lassi is the one
-    // drink it belongs in and the one recipe that never lists it, and a pot sitting on
-    // the shelf is what makes that a joke rather than an oversight. Quicksortbet is
-    // where it actually gets cooked.
+    // Stocked so that its ABSENCE reads: Lossy Lassi is the one drink it belongs in, and never
+    // lists it.
     {"honeypot_yogurt", "Honeypot Yogurt", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "Left out on purpose to see who helps themselves.",
@@ -319,10 +315,8 @@ inline constexpr ItemDef kPantryItems[] = {
      /*walkWarp=*/ItemDef::WalkWarp::None, /*use=*/ItemDef::Use::Consume,
      /*category=*/ItemDef::Category::Derive, /*dropWeight=*/0},
 
-    // The pantry's third shelf: the produce, dry goods, protein and sweets the rest of
-    // the kitchen reaches for. Same rule as the shelves above: the tier says how little
-    // a pet gets out of eating one raw, and every row here is an ingredient in at least
-    // one recipe, so no shelf is only ever chewed on.
+    // The third shelf: produce, dry goods, protein and sweets. The tier says how little a pet gets
+    // out of one raw, and every row is an ingredient somewhere.
     {"parsenips", "Parsenips", ItemDef::Type::Food, ItemDef::Rarity::Common,
      "You have to work through them bit by bit before they make sense.",
      ItemDef::Context::Anytime, {{IE::Kind::Hunger, 4}, {IE::Kind::Happy, -3}},

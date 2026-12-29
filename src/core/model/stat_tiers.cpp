@@ -49,10 +49,8 @@ const StatTierDef kTiers[kLevelStatCount][kStatTierCount] = {
       "any damage-over-time has landed."}},
 };
 
-// Substitute this table's two tokens. Deliberately NOT effect_text.cpp's expander: that
-// one is keyed to the content-row types (ItemDef/ModDef/MoveDef) and lives a layer up,
-// and reaching for it would point core/model at a table it has no other business in. Two
-// tokens is the whole vocabulary here, so the cost of its own is a dozen lines.
+// Substitute this table's two tokens. Not effect_text.cpp's expander, which is keyed to the content
+// rows and a layer up.
 void expandTier(EffectText& out, const StatTierDef& d) {
     int w = 0;
     for (const char* p = d.effect; *p && w < EffectText::kMaxProse;) {

@@ -59,10 +59,9 @@ void Game::careAttention(unsigned& attention, unsigned& urgent) const {
     attention = 0;
     urgent = 0;
     if (!player_.pet.hatched()) return;
-    // Each vital names the ONE slot that fixes it, so the shelf points at the remedy
-    // rather than at a readout: food is in ITEMS, a defrag or AV scan in MAINT, and the
-    // arcade is the one place Happiness can be bought back on demand. With no meal in
-    // the bag, ITEMS cannot fix hunger, so the mark goes to EXPL, where food is found.
+    // Each vital names the ONE slot that fixes it. For Happiness that is GAMES, which always works
+    // and spends nothing. With no meal in the bag ITEMS cannot fix hunger, so the mark goes to
+    // EXPL, where food is found.
     const auto mark = [&](SubmenuId id, Zone zone) {
         if (zone == Zone::Ok) return;
         const unsigned slot = 1u << carouselSlotOf(id);
@@ -170,10 +169,8 @@ bool Game::yubiReady() const {
 void Game::resetAwayTally() { away_ = AwayTally{}; }
 
 bool Game::openAwayDigestIfDue(uint32_t quietMs) {
-    // Only over the habitat: a press on any other screen is the player already looking
-    // at something, and a summary would take it out from under them.
-    // A failing pet comes first: the press may be the one that feeds it the cookie, and
-    // the summary keeps until the next press after the crisis.
+    // Only over the habitat, or it would take a screen out from under the player. A failing pet
+    // comes first: the press may be the one that saves it, and the summary keeps.
     if (player_.pet.failingLeftMs() >= 0) return false;
     const bool due = seams_.awayDigestOn && quietMs >= kAwayDigestMs && player_.pet.creature &&
                      face_ == Face::Pet && nav_ == Nav::Idle && !awayRows().empty();

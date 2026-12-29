@@ -79,10 +79,8 @@ void drawDefragMap(Framebuffer& fb, float t) {
     if (k < n) drawSolidCell(fb, k, palColor(Pal::ACCENT));
 }
 
-// Scan-sweep: a beam walks the columns left to right. Files ahead of it are unchecked
-// (hollow); behind it they are clean (solid), and an infected one is quarantined: its
-// cell emptied and crossed out, which is the one mark the scan leaves that a solid or
-// hollow cell cannot be mistaken for.
+// A beam walks the columns left to right. Files ahead of it are unchecked (hollow), behind it clean
+// (solid), and an infected one is quarantined: its cell emptied and crossed out.
 void drawAvMap(Framebuffer& fb, float t) {
     const int beamCol = static_cast<int>(t * kMapCols);
     for (int i = 0; i < kMapCells; ++i) {
@@ -219,10 +217,8 @@ void drawDefragAction(Framebuffer& fb, const PetModel& m, const MaintActionView&
     char line[40];
     const int mult = arcadeRewardMult(v.played.difficulty);
     drawHeaderBand(fb, "DEFRAGMENTATION");
-    // The headline effect is the FOCUSED method's, because the three don't pay the
-    // same: two take a fixed bite, and the played one is paid per unit its game
-    // reports. Naming the fixed number on a screen where it can be wrong would be
-    // worse than naming nothing.
+    // The FOCUSED method's effect: two take a fixed bite, and the played one is paid per unit its
+    // game reports.
     if (v.method == MaintMethod::Played) {
         if (v.played.bitsUnit)
             std::snprintf(line, sizeof(line), "%s -%d FRAG, %s +%d B", v.played.unit,
@@ -245,17 +241,13 @@ void drawDefragAction(Framebuffer& fb, const PetModel& m, const MaintActionView&
     // surfaced here and nowhere else.
     std::snprintf(line, sizeof(line), "DEFRAGS DONE: %d", v.defragCount);
     drawText(fb, kMargin, 62, line, palColor(Pal::INK_DIM));
-    // stage-scaled Bits cost + the wallet, both spelled out so the affordability
-    // reads in grayscale (COST N B / HAVE N B). It goes WARN when the wallet is
-    // short, which is how a FAILING gate reads on MODS too: dim while it passes,
-    // lit the moment it is the thing stopping you.
+    // The cost and the wallet, both spelled out. WARN when the wallet is short, as a FAILING gate
+    // reads on MODS.
     std::snprintf(line, sizeof(line), "COST %d B   HAVE %d B", v.cost, v.walletBits);
     drawText(fb, kMargin, 78, line,
              palColor(v.walletBits >= v.cost ? Pal::INK_DIM : Pal::WARN));
-    // The tool count is a WALLET line, not a pick: it belongs beside HAVE %d B at
-    // the readout pitch, above the list, rather than trailing the list at the list's
-    // own pitch, where a dim unindented row still reads as a fourth thing to land
-    // the cursor on.
+    // The tool count is a WALLET line, so it sits beside HAVE at the readout pitch: under the list
+    // it read as a fourth thing to land on.
     constexpr int kLastReadoutY = 90;
     std::snprintf(line, sizeof(line), "HELD DEFRAG TOOLS: %d", v.toolCount);
     drawText(fb, kMargin, kLastReadoutY, line, palColor(Pal::INK_DIM));

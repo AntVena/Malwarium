@@ -68,10 +68,7 @@ private:
     void drawIntro(Framebuffer& fb, const FightScreenHost& host) const;
     void stepCamo(const FightScreenHost& host);
 
-    // Which page of the mid-combat panel is showing: 0 closed, else 1..kCombatStatPages
-    // (core/ui/combat_screen.h). B CYCLES it: the panel grew a second page when opponents
-    // started arriving with real loadouts, and a second key to reach it would have had
-    // to come out of the three combat already spends.
+    // The panel's page: 0 closed, else 1..kCombatStatPages (core/ui/combat_screen.h). B cycles it.
     int statsPage_ = 0;
     // Sprite motion runs on its own faster clock (kCombatAnimMs) instead of the shared
     // heartbeat, so a feeding-frenzy streak's accelerated turns still show real motion.

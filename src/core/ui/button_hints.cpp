@@ -39,10 +39,8 @@ void drawButtonHint(Framebuffer& fb, int x, int y, const char* hint, Rgb565 verb
 }
 
 void drawButtonHintCentered(Framebuffer& fb, int y, const char* hint, Rgb565 verbs) {
-    // Centred, but never started left of the canvas: a hint wider than 224px would
-    // otherwise be cut at BOTH ends, and the leading character is a button letter.
-    // The one part of the line a player cannot infer. Clamping trades that for a lost
-    // tail. tools/check_hint_bands.py is what keeps it from coming up.
+    // Centred, but never started left of the canvas: the leading character is a button letter, so a
+    // hint too wide loses its tail. tools/check_hint_bands.py keeps one from shipping.
     drawButtonHint(fb, std::max(0, (kActiveW - textWidth(hint)) / 2), y, hint, verbs);
 }
 

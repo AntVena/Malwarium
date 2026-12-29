@@ -39,10 +39,8 @@ struct IDisplay {
     virtual void present(const Rgb565* active, int w, int h) = 0;
 };
 
-// Persistent save store: the storage boundary, mirroring IDisplay. The
-// engine serializes a versioned save blob (see core/model/save.h); each target
-// persists the opaque bytes its own way: ESP32 = NVS (Preferences), host = a
-// file in the cwd, tests = in-memory. The core never names a partition or a path.
+// Where the save is kept. The engine serializes a versioned blob (core/model/save.h) and each
+// target persists the bytes its own way: ESP32 in NVS, the host in a file, tests in memory.
 struct ISaveStore {
     virtual ~ISaveStore() = default;
     // Read the persisted blob; returns an empty vector when no save exists.

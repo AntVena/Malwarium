@@ -47,10 +47,8 @@ constexpr int kShelfH = 4;
 // vocabulary of "somewhere the resistors live".
 constexpr int kBinPitch = 18, kBinW = 13, kBinH = 8;
 
-// The monitors, standing on the bench line. Each is a case with a tube inset in it;
-// widths differ because a bench is what somebody accumulated rather than what somebody
-// bought, and the tall one is deliberately off-centre so the middle of the panel (where
-// a screen stands its sprite) is the gap between two of them.
+// The monitors on the bench line, each a case with a tube inset. Widths differ, since a bench is
+// accumulated, and the middle, where a screen stands its sprite, is a gap.
 struct Tube { uint8_t x, w, h; bool live; };
 constexpr Tube kTubes[] = {
     {6, 52, 42, false}, {62, 40, 34, true}, {150, 46, 38, true}, {200, 22, 26, false},
@@ -62,10 +60,8 @@ constexpr int kInset = 5;                // how far the glass sits inside the ca
 // of a few hundred pixels each.
 constexpr int kTracePeriod = 16;
 
-// The iron, resting in its stand at the near edge of the bench, in the gap the tubes
-// leave between the third and the fourth. A stand at this size is two uprights and a
-// cradle; what makes it an IRON is the one hot pixel pair on the end of the barrel, and
-// it is the brightest thing in the scene precisely because it is four pixels.
+// The iron in its stand at the near edge, in the gap between the third and fourth tubes: two
+// uprights, a cradle, and one hot pixel pair, the brightest thing in the scene.
 constexpr int kIronX = 136;
 constexpr int kIronH = 14;
 
@@ -120,10 +116,8 @@ void drawCrtBenchScene(Framebuffer& fb, int beat, const SceneGround& g) {
         }
     }
 
-    // The bench top. No middle band worth the name (a bench meets its wall), so the
-    // horizon and the floor are close enough that this is one surface with a lit lip.
-    // The front takes its own tone rather than the shells': a monitor has to stand out
-    // from the wall behind it AND from the bench under it, and one number cannot do both.
+    // The bench top: a bench meets its wall, so this is one surface with a lit lip. The front has
+    // its own tone, since a monitor must stand out from the wall AND the bench.
     sceneMiddle(fb, g, kToneFront);
     sceneFloor(fb, g, kToneBench, kToneLip);
     sceneFloorSeams(fb, g, /*seamPitch=*/52, kToneSeam);

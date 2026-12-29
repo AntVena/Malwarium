@@ -58,10 +58,8 @@ constexpr SceneSpan kShipSmallAt = {94, 30};
 struct Bridge { int x, w, up; };
 constexpr Bridge kBridges[] = {{52, 10, 16}, {115, 4, 8}};
 
-// The sea-net, far to near and left to right: each buoy sits `dy` rows below the
-// horizon on the water and carries its lamp `h` rows above that. The near ones are
-// wider and taller, which is the whole of the perspective: the middle band is ten
-// rows deep and has no room for anything cleverer.
+// The sea-net, far to near and left to right: each buoy is `dy` rows below the horizon with its
+// lamp `h` rows above that. The near ones are wider and taller, which is all the perspective.
 struct Buoy { int x, dy, w, h; };
 constexpr Buoy kBuoys[] = {{84, 1, 1, 4}, {124, 3, 2, 6}, {164, 6, 2, 9}};
 constexpr int kBuoyCount = static_cast<int>(sizeof(kBuoys) / sizeof(kBuoys[0]));

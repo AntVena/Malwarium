@@ -23,10 +23,8 @@ constexpr uint8_t kToneEdge = 150;
 constexpr uint8_t kToneMoon = 132;
 constexpr uint8_t kToneMoonMaria = 96;
 
-// The treeline: one column of cypress per step. A 224px screen holding a list of eight,
-// a 96px creature and four lines of copy has no room for a landscape, so there is not
-// one: the far shore is a ragged strip at the waterline, and everything else the scene
-// spends is spent on the dock itself, which is the part the operator is standing on.
+// The treeline, one column of cypress per step: a ragged strip at the waterline, so what the scene
+// spends goes on the dock the operator stands on.
 constexpr uint8_t kTreeline[] = {3, 6, 2, 5, 4, 3, 2, 6, 3, 5, 2, 4, 6, 3,
                                  2, 5, 3, 6, 4, 2, 5, 3, 6, 2, 4, 3, 5, 2};
 
@@ -48,10 +46,8 @@ constexpr int kMoonR = 8;
 // Where the lift toward the treeline starts, as its own share of the sky.
 constexpr uint8_t kGlowUp = 36;
 
-// The light coming off the water. Six strokes, drifting on the heartbeat, kept to the
-// two outer thirds: the middle of this band is where a screen's copy is read, and a
-// moving line under a word is a word that has to be read twice. `y` counts rows DOWN
-// from the waterline, which is a band of fixed depth wherever the ground is put.
+// The light off the water: six strokes drifting on the heartbeat, in the outer thirds, clear of a
+// screen's copy. `y` counts rows DOWN from the waterline.
 struct Glint { int x, y, w; };
 constexpr Glint kGlints[] = {{4, 2, 16},  {26, 5, 22}, {150, 7, 20},
                              {186, 3, 26}, {60, 6, 12}, {96, 8, 24}};

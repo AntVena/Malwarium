@@ -39,10 +39,8 @@ constexpr uint8_t kHeads[] = {4, 9, 19, 27, 21, 11, 5, 3, 7, 5, 3, 8,
 // to say so at this size.
 constexpr int kDeckBands = 3;
 
-// The billows along the lip: discs sunk into the deck so only their crowns rise above
-// it, spaced closer than they are wide so the tops OVERLAP into one lumpy mass. That
-// overlap is the whole trick: spaced apart they are a row of beads on a shelf, and a
-// row of beads is not a cloud.
+// The billows along the lip: discs sunk into the deck, closer than they are wide so the crowns
+// OVERLAP into one mass. Apart, they are beads on a shelf.
 struct Billow { int x, r; };
 constexpr Billow kBillows[] = {{6, 15}, {30, 11}, {52, 17}, {78, 12}, {104, 19},
                                {134, 13}, {158, 18}, {186, 12}, {210, 16}};
@@ -72,10 +70,8 @@ void drawCirrusDeckScene(Framebuffer& fb, int beat, const SceneGround& g) {
 
     sceneSilhouette(fb, kHeads, g.horizonY, kToneThunder);
 
-    // The billows go down FIRST and the deck is banded over them, so all that survives
-    // of each disc is the crown standing above the lip. Painted the other way round, a
-    // disc's lower half sits on top of the deck's darker bands and hangs under it as a
-    // pale scallop: a cloud with the light coming from inside it.
+    // The billows go down FIRST and the deck is banded over them, so only the crowns show. The
+    // other way round a disc's lower half hangs under the lip as a pale scallop.
     for (int i = 0; i < static_cast<int>(sizeof(kBillows) / sizeof(kBillows[0])); ++i) {
         const Billow& b = kBillows[i];
         sceneDisc(fb, b.x + sceneDrift(beat, i, kBillowSpan),

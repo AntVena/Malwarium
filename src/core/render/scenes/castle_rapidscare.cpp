@@ -72,10 +72,8 @@ void drawCastleRapidscareScene(Framebuffer& fb, int, const SceneGround& g) {
         fb.fillRect(s.x, faceY + s.drop, kSlitW, kSlitH,
                     sceneTone(s.lit ? kToneSlitLit : kToneSlit));
 
-    // The gate, cut through everything above, and the portcullis hanging into its head.
-    // The teeth are the one place this scene is allowed a ragged edge, and they point
-    // the wrong way round from every silhouette beside them, which is what says the
-    // thing overhead is holding itself up rather than standing on something.
+    // The gate, cut through everything above, and the portcullis hanging into its head. Its teeth
+    // point down, against every silhouette beside them.
     const int gateY = g.floorY - kGateH;
     fb.fillRect(kGateX, gateY, kGateW, kGateH, sceneTone(kToneGate));
     sceneOverhang(fb, kTeeth, gateY, kTonePortcullis, {kGateX, kGateW});

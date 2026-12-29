@@ -212,10 +212,8 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
     std::vector<ProseRow> out;
     const std::vector<const MoveDef*> all = reg.allMoves();
 
-    // The pet's OWN line first. It is the half a player can complete by raising this
-    // creature at all, where the generic pool below is earned one wild win at a time,
-    // and a page that mixed them would say nothing about which of the two you are short
-    // on. A lineless pet simply has no first section.
+    // The pet's OWN line first: a player completes it by raising this creature, where the pool
+    // below is earned one wild win at a time. A pet with no line has no first section.
     enum class Half : uint8_t { Line, Common };
     auto section = [&](const char* label, Half half) {
         std::vector<const MoveDef*> group;
@@ -238,10 +236,9 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
         for (const MoveDef* m : group) {
             ProseRow row{};
             row.label = m->displayName;
-            // Three states, all in the tag, because the tag is the only channel a
-            // grayscale screen can read a state off: held, held but not yet fieldable at
-            // this stage, or a gap. A gap says nothing rather than "LOCKED": it is not
-            // locked, it is simply not found yet, and that is the whole invitation.
+            // Three states, all in the tag, which grayscale can read: held, held but not fieldable
+            // at this stage, or a gap. A gap says nothing, since it is not LOCKED, only not found
+            // yet.
             if (moves.owns(m->id))
                 setProseTag(row, moveUnlockedAtStage(*m, stage) ? "KNOWN" : "AT %s",
                             stageName(m->minStage));

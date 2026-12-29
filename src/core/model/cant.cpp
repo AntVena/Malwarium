@@ -15,10 +15,8 @@ bool isLetter(char c) { return c >= 'A' && c <= 'Z'; }
 }  // namespace
 
 const char* cantRevealOrder() {
-    // Frequency-descending over the riddle pool (content_riddles.cpp), which is close
-    // enough to plain English that the usual ETAOIN order is what falls out. The tail
-    // is where the two differ and it hardly matters: by the time a pet is owed its
-    // twentieth sigil the riddle already reads.
+    // Frequency-descending over the riddle pool (content_riddles.cpp), near enough plain English.
+    // By the time a pet is owed its twentieth sigil the riddle already reads.
     return "ETAOINSRHLDCUMFPGWYBVKXJQZ";
 }
 
@@ -68,10 +66,9 @@ void CantCipher::build(SigilSet learned, uint32_t seed) {
         const int t = perm[i]; perm[i] = perm[j]; perm[j] = t;
     }
 
-    // Derange: a letter that landed on itself is swapped with its neighbour. One sweep
-    // is enough because a swap can only introduce a fixed point at the index it came
-    // FROM, which the sweep has already passed, except at the last index, which is
-    // why that one swaps backward instead.
+    // Derange: a letter that landed on itself is swapped with its neighbour. One sweep is enough,
+    // since a swap can only leave a fixed point behind it, but for the last index, which swaps
+    // backward.
     for (int i = 0; i < n; ++i) {
         if (perm[i] != unlearned[i]) continue;
         const int j = (i + 1 < n) ? i + 1 : i - 1;

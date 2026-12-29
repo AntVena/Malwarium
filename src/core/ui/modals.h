@@ -34,10 +34,9 @@ struct EvolveView {
 };
 void drawEvolveModal(Framebuffer& fb, const EvolveView& v);
 
-// Critical System Failure: the terminal death modal. The dying `pet`
-// corrupts out under a FX_CRITICAL_FAIL crash overlay (glitch bands = the
-// grayscale-safe channel). The B-acknowledge hint waits for Held, once the crash has
-// held; C is disabled (death is not cancellable). Grayscale-safe.
+// Critical System Failure: the pet corrupts out under a FX_CRITICAL_FAIL crash overlay, whose
+// glitch bands carry it in grayscale. The B hint waits for Held. C is disabled: death is not
+// cancellable.
 enum class CsfPhase : uint8_t { Crashing, Held };
 void drawCSFModal(Framebuffer& fb, const SpriteData* pet, CsfPhase phase, int beat);
 
@@ -47,10 +46,8 @@ void drawCSFModal(Framebuffer& fb, const SpriteData* pet, CsfPhase phase, int be
 struct FeedingView {
     const SpriteData* pet = nullptr;
     const ItemDef* food = nullptr;
-    // The item's own ICON_ITEM_* glyph (item_rows.h's itemIcon), which the pet visibly
-    // eats: it comes apart into blocks and streams in over kAbsorbBeats (FX_ABSORB,
-    // core/render/absorb.h) while the gauges settle underneath. Null draws the beat
-    // without it: the modal does not depend on the picture.
+    // The item's own glyph (itemIcon), which the pet visibly eats: it comes apart and streams in
+    // over kAbsorbBeats (core/render/absorb.h). Null draws the beat without it.
     const SpriteData* foodIcon = nullptr;
     FeedVitals before;
     // The heartbeat (the pet's breathe), and the faster dissolve clock (FxClock)

@@ -19,10 +19,8 @@ const LootEntry kWildLoot[] = {
     {"dyno_nuggets"}, {"tortilla_chip"}, {"backup_drive"}, {"disk_scrubber"},
 };
 
-// Rank 6. Crib Sheet is the one the area OWES: an area debuts a threat and pays out its
-// counter in the same table (the Bayou's stun and its Watchdog Timer), and this area's
-// threat is the one that takes the picker. The rest is the deep end of the workhorse
-// families, which is what the last named area owes a player who walked the whole map.
+// Rank 6. Crib Sheet counters this area's own threat, the one that takes the picker. The rest is
+// the deep end of the workhorse families.
 const char* const kModPool[] = {"crib_sheet",     "vault_door",    "spoof_relay",
                                 "fork_farm",      "false_flag",    "recompiler",
                                 "ghost_process",  "deadman_switch", "raid_mirror",
@@ -142,10 +140,9 @@ const AreaDef kAreaSilkLode = {
      {"NECURS THE RAISER", "SPR_BOSS_NECURS_THE_RAISER",
       {"raise_host"},
       {{"THE FIRST HOST", -1}, {"NECURS THE RAISER"}}},
-     // The signature is a SINGLE round on purpose: subBossEnemy hands the apex rider to
-     // sub 4 only, and an escort is that boss drawn a rung shallower, so a gauntlet here
-     // would put the area's tell on a doorway instead of on the wall. A hierophant is the
-     // one who shows the sacred, and is singular, which a coven is not.
+     // A SINGLE round on purpose: only sub 4 gets the apex rider (subBossEnemy), and an escort is
+     // that boss drawn a rung shallower. A hierophant is the one who shows the sacred, and is
+     // singular, which a coven is not.
      {"THE 29A HIEROPHANT", "SPR_BOSS_29A_HIEROPHANT", {"polymorph"}}},
     "MIRAI THE MANY-LEGGED",
     /*areaBossSprite=*/"SPR_BOSS_MIRAI",

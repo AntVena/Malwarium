@@ -22,10 +22,9 @@ public:
         uint32_t lastSeenMs = 0;
     };
 
-    // Record or refresh one sighting. Returns true when the peer ARRIVED (absent, or
-    // present but aged out) rather than being re-heard. A live row always shows the latest
-    // HELLO. Full, it evicts the stalest entry, so a room that has churned through more
-    // than kPeerVisibleCap devices still tracks whoever is present now.
+    // Record or refresh one sighting, with the latest HELLO. True when the peer ARRIVED (absent, or
+    // aged out). Full, it evicts the stalest, so a churning room still tracks whoever is present
+    // now.
     bool note(uint64_t key, const PeerHello& hello, uint32_t nowMs) {
         int stalest = -1;
         for (int i = 0; i < count_; ++i) {

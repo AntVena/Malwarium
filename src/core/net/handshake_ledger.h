@@ -20,10 +20,9 @@ constexpr int kHandshakeDedupSaveCap = 256;
 
 class HandshakeLedger {
 public:
-    // Bring the file into the in-RAM set, remembering `path` for later write-throughs.
-    // What was seeded or captured without the card joins the card's own as its newest keys
-    // (ledger_file.h), so an AP credited either way is never credited again. A missing or
-    // unopenable file returns false.
+    // Bring the file into the in-RAM set (ledger_file.h), remembering `path` for later writes. What
+    // was captured without the card joins as its newest keys, so an AP is never credited twice.
+    // False with no file.
     bool load(const char* path);
 
     bool contains(uint64_t key) const;

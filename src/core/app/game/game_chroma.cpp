@@ -24,10 +24,8 @@ namespace mal {
 // --- Who is standing on the board ------------------------------------------
 
 const CreatureDef* Game::chromaSubject() const {
-    // The pet, whenever the pet is something that plausibly does this. Every hatch route
-    // in lands here (the egg on the shelf IS the pet, and it is on the family that
-    // wears borrowed colours), so the fallback below only ever answers for an arcade
-    // cabinet played by somebody else's pet.
+    // The pet, if it plausibly does this. A hatch always lands here, since the egg IS the pet, so
+    // the fallback is only for a cabinet played by somebody else's.
     if (player_.pet.creature) {
         const CreatureLine* fam = creatureLine(player_.pet.creature->line);
         if (fam && fam->wearsBorrowedColours) return player_.pet.creature;

@@ -4176,6 +4176,10 @@ window.PEDIA_DATA = {
         {
           "id": "bytesteak_tomatoes",
           "qty": 1
+        },
+        {
+          "id": "raidicchio",
+          "qty": 1
         }
       ],
       "requires": []

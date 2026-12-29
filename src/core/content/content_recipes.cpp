@@ -26,10 +26,9 @@ const MergeRecipe kMergeRecipes[] = {
     {"Salted&Hashed Browns", {{"c_salt", 1}, {"hashed_browns", 1}},
      "salted_hashed_browns", 1, /*wire=*/3, "MERGED SALTED BROWNS",
      {"hashed_browns", "salted_hashed_browns"}},
-    // The rest of the pantry, cooked. Between them these use every staple but Spoiled
-    // Macrol (which is Pier-to-Peer's currency, not an ingredient), so no shelf of the
-    // pantry is only ever eaten raw. Quantities are the point of each row as much as the
-    // ids are: a dish that wants four Spam is a dish that clears the folder.
+    // The rest of the pantry, cooked. Every staple is in some recipe but Spoiled Macrol, which is
+    // Pier-to-Peer's currency. Quantities matter as much as ids: a dish that wants four Spam clears
+    // the folder.
     {"Cracquettes",
      {{"spam", 4}, {"breadcrumbs", 2}, {"regeggs", 1}, {"grepsed_oil", 1}},
      "cracquettes", 1, /*wire=*/4, "MERGED CRACQUETTES"},
@@ -84,10 +83,9 @@ const MergeRecipe kMergeRecipes[] = {
     {"Cacherole",
      {{"hashed_browns", 1}, {"spam", 2}, {"boolean_cubes", 1}, {"grepsed_oil", 1}},
      "cacherole", 1, /*wire=*/17, "MERGED CACHEROLE"},
-    // The third service, which spends the last of kMergeRecipeWireCap. Two rows are
-    // the method itself rather than an upgrade: Portridge cooks one Bootmeal into the
-    // same bowl at the same tier, and Recursive Turducken is three of one bird. An
-    // input QUANTITY, not three ingredients, so the base case is the ingredient.
+    // The third service. Two rows are a method and not an upgrade: Portridge cooks one Bootmeal
+    // into the same bowl, and Recursive Turducken is three of one bird, so the base case is the
+    // ingredient.
     {"Portridge", {{"bootmeal", 1}},
      "portridge", 1, /*wire=*/18, "MERGED PORTRIDGE"},
     {"Halloumi, World", {{"cruds", 2}, {"c_salt", 1}},
@@ -203,7 +201,7 @@ const MergeRecipe kMergeRecipes[] = {
       {"cinnamon", 1}},
      "kafkofta", 1, /*wire=*/51, "MERGED KAFKOFTA"},
     {"Kernel Panini",
-     {{"buguette", 1}, {"mozillarella", 2}, {"bytesteak_tomatoes", 1}},
+     {{"buguette", 1}, {"mozillarella", 2}, {"bytesteak_tomatoes", 1}, {"raidicchio", 1}},
      "kernel_panini", 1, /*wire=*/52, "MERGED KERNEL PANINI"},
     // EPIC. A second cheese takes the potatoes' slot, which is the joke as well as the
     // gate: two of them scraping at the same pan. The Kaliflower stays because this is

@@ -21,11 +21,8 @@ struct MoveDef {
     const char* effect;      // concrete effect text for the picker (not a hint);
                              // a template over this row's own fields: {power},
                              // {pierce}, {evade}, {dot}, ... (effect_text.h)
-    Stage minStage = Stage::BootSector;  // evolution stage a move UNLOCKS at.
-                                         // A move may be OWNED earlier but can't be
-                                         // equipped/used until the pet reaches minStage
-                                         // (mirrors slotsForStage gating SLOTS: this
-                                         // gates the MOVES). Default = always available.
+    // The stage a pet can equip it from. It may be OWNED earlier.
+    Stage minStage = Stage::BootSector;
 
     const char* line = nullptr;   // nullptr = generic; else exclusive line id
     int stackPowerPct = 0;        // Lockout track: +% to the CASTER's Power on landing

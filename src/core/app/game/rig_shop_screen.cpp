@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "core/app/game_internal.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/palette.h"
@@ -12,10 +11,8 @@
 #include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 
-// The SHOP list is the Rig Shop (game_rig_shop.h): each row is a one-time or tiered
-// account upgrade bought with Bits, described by a RigUpgradeDef. The input and the
-// render loop are generic over the whole table, so adding a row is a table entry. The
-// list overflows its kRigVisibleRows window, so A-cycling past the bottom scrolls.
+// Each row is an account upgrade bought with Bits (RigUpgradeDef, game_rig_shop.h), and input and
+// drawing are generic over the table, so adding one is a table entry.
 
 namespace mal {
 

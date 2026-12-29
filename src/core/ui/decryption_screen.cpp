@@ -16,10 +16,8 @@ namespace mal {
 
 namespace {
 
-// The board's geometry, in ACTIVE pixels and drawn at x1: the Clutch/Isolation
-// precedent. Nothing here is art, and whole-pixel cells keep the three columns aligned
-// down all five rows, which is the only thing that makes the history readable as a
-// table rather than as five separate answers.
+// In ACTIVE pixels at x1. Whole-pixel cells keep the columns aligned down all five rows, which is
+// what makes the history read as a table.
 constexpr int kCellW = 26;
 constexpr int kCellH = 22;
 constexpr int kCellGap = 5;
@@ -27,10 +25,8 @@ constexpr int kBoardX = 12;
 constexpr int kBoardY = 30;
 constexpr int kRowPitch = 29;
 constexpr int kFeedbackX = kBoardX + kDecryptionSlots * (kCellW + kCellGap) + 6;
-// The rule under the opening row, sat in the gap between rows 0 and 1. The first
-// attempt is a PROBE. It cannot be deduced, only guessed, and it is one of the two
-// the score floors out (kDecryptionFreeAttempts), so the board says so by drawing a
-// line under it rather than by explaining itself in words it has no room for.
+// The rule under the opening row. The first attempt is a PROBE, guessed and not deduced, and one of
+// those the score forgives (kDecryptionFreeAttempts), and the line says so.
 constexpr int kProbeRuleY = kBoardY + kCellH + 4;
 
 constexpr int kHeadingY = 10;

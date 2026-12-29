@@ -543,10 +543,8 @@ void codec(IO& io, D& d) {
 }  // namespace
 
 void serializeSaveInto(const SaveData& d, std::vector<uint8_t>& out) {
-    // One allocation, kept between saves, for a caller that hands the same buffer to each. Growing
-    // by doubling instead would hold the old block beside the new one, and the autosave can fire
-    // while the audit capture is claiming its ~95KB: an allocation that fails there resets the
-    // device, since the Arduino build has exceptions off.
+    // One allocation, kept between saves. Growing by doubling would hold the old block beside the
+    // new one, and an autosave can fire while a capture is armed (save_schedule.h).
     out.clear();
     if (out.capacity() < kSaveReserveBytes) out.reserve(kSaveReserveBytes);
     Writer w{out};

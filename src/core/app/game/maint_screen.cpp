@@ -28,10 +28,9 @@ void MaintScreen::draw(Framebuffer& fb, const MaintHost& host) const {
 }
 
 void MaintScreen::onDetail(MaintHost& host, const ButtonEvent& ev) {
-    // A cycles the payment METHOD, and on the PLAYED row it walks the difficulty dial
-    // first, EASY up to HARD, before wrapping back to Quick (and the dial back to EASY).
-    // One button for both, the way the arcade cabinet page cycles its dial, so the
-    // screen never needs a second gesture to set the stakes. B runs the focused one.
+    // A cycles the payment METHOD, and on the PLAYED row walks the difficulty dial, EASY up to
+    // HARD, before wrapping. One button for both, as on the arcade cabinet page. B runs the focused
+    // one.
     if (ev.button == Button::A) {
         const bool played = method() == MaintMethod::Played;
         if (played && difficulty_ != ArcadeDifficulty::Hard) {

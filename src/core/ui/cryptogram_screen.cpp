@@ -26,10 +26,8 @@ constexpr int kRowPitch = 15;          // glyph (8) + the rule under it + leadin
 constexpr int kRuleDY = 10;            // the empty rule's offset below the cell top
 constexpr int kRuleW = 6;              // inset a pixel each side, so cells stay separate
 
-// The verdict/prompt line, then the stake on two lines under it: the Bits, and the
-// account unlock beside them. Two lines rather than one because a Rig Shop row's name
-// is a phrase, and "256 BITS + INCREASE BANDWIDTH" does not fit a 26-cell row: a
-// marquee would put the half that matters most in permanent motion.
+// The verdict or prompt, then the stake on two lines: a Rig Shop row's name is a phrase, and it and
+// the Bits do not fit one 26-cell row.
 constexpr int kStatusY = 116;
 constexpr int kPrizeY = 130;
 constexpr int kPrizeY2 = 142;

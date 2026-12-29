@@ -34,6 +34,11 @@ protected:
     ~RigShopHost() = default;
 };
 
+// The SHOP list, under the header band.
+constexpr int kRigRowTop = 34;
+constexpr int kRigVisibleRows = 3;
+constexpr int kRigRowPitch = 54;
+
 class RigShopScreen {
 public:
     // Every entry opens on the storefront, cursor on the first purchasable row.

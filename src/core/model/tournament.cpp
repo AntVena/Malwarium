@@ -25,10 +25,8 @@ inline uint32_t lcg(uint32_t& s) {
     return s >> 16;               // the high half, like every other consumer
 }
 
-// A slot's own stream. Mixed from the run seed and the slot index so that two slots of
-// one bracket, and the same slot of two brackets, are uncorrelated: a plain
-// `seed + slot` would roll neighbouring slots into near-identical entrants under an
-// LCG whose low bits move slowly.
+// A slot's own stream, mixed so neighbouring slots and brackets are uncorrelated: under an LCG a
+// plain `seed + slot` rolls near-identical entrants.
 inline uint32_t slotSeed(uint32_t seed, int slot) {
     uint32_t s = seed ^ (static_cast<uint32_t>(slot + 1) * 0x9E3779B9u);
     lcgAdvance(s);
@@ -49,10 +47,8 @@ Stage tourneyStage(int level) {
     return Stage::Daemon;
 }
 
-// Uniform pick over the rows of `all` that pass `keep`, in ONE pass and constant
-// memory (reservoir sampling): the nth candidate replaces the held pick with
-// probability 1/n. Used for the species, each move slot and each mod, so none of them
-// needs a filtered copy of a content table on an embedded heap.
+// A uniform pick over the rows of `all` that pass `keep`, in one pass and constant memory: the nth
+// candidate replaces the held one with probability 1/n.
 template <typename T, typename Pred>
 const T* reservoirPick(const std::vector<const T*>& all, uint32_t& s, Pred keep) {
     const T* pick = nullptr;
@@ -129,10 +125,8 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
     if (!pet) return f;                       // an empty creatureId reads as "unbuildable"
     std::strncpy(f.spec.creatureId, pet->id, sizeof(f.spec.creatureId) - 1);
 
-    // Stat points, one per level into a random stat: the same grant the player's
-    // level-ups make (Game::addCombatXp), so an entrant's stats are ones a raised pet
-    // could have. Clamped per stat to the wire cell, which only bites at a level far
-    // above kTourneyMaxLevel.
+    // One stat point per level, into a random stat, as the player's level-ups grant them
+    // (Game::addCombatXp). Clamped to the wire cell, which only bites far above kTourneyMaxLevel.
     int points[kLevelStatCount] = {0, 0, 0, 0};
     for (int i = 0; i < level; ++i) ++points[lcg(s) % kLevelStatCount];
     for (int i = 0; i < kLevelStatCount; ++i)
@@ -153,10 +147,7 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
         if (m) std::strncpy(f.spec.moveIds[i], m->id, kPvpIdCap - 1);
     }
 
-    // Mods: any three distinct rows this pet could actually field. The gate is the
-    // player's own (modFit), so an entrant is held to the shelf a raised pet of its level
-    // and line is: no endgame passives to make it interesting, and none that only another
-    // line can use.
+    // Any three distinct mods this pet could field, by the player's own gate (modFit).
     const auto mods = reg.allMods();
     const ModSlots bare;
     for (int i = 0; i < kModSlots; ++i) {

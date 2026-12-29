@@ -85,10 +85,8 @@ void ArchScreen::onPicker(ArchHost& host, const ButtonEvent& ev) {
             row_ = 0;
         }
     } else if (ev.button == Button::C) {
-        // With no active pet there is no carousel: the player is between a Store and the
-        // next egg, and C returns to line-select rather than out to an empty habitat.
-        // Line-select can only have been backed out of with two or more lines, so this
-        // cannot lay an egg by surprise.
+        // With no active pet there is no carousel: the player is between a Store and the next egg,
+        // so C returns to line-select.
         if (!host.petRecord().creature && !host.operatorRecord().arch.rack.empty())
             host.reopenLineSelect();
         else

@@ -5,18 +5,10 @@
 // game.h. Anything used by only a single unit belongs in that unit's own
 // anonymous namespace, not here.
 
-#include <algorithm>
-#include <cstring>
-
 #include "core/app/game.h"
-#include "core/app/game_rig_shop.h"   // kRigVisibleRows/kRigRowPitch: the SHOP list's geometry
-#include "core/content/content_recipes.h"  // kMergeRecipes: the MRG list's rows
+#include "core/content/level_stat.h"  // levelStatWord
 #include "core/is_index.h"
 #include "core/model/combat.h"        // Combatant::BackupUse / Combat::Outcome
-#include "core/render/canvas.h"       // kActiveW: the bar hangs off the right edge
-#include "core/render/framebuffer.h"
-#include "core/render/palette.h"
-#include "tunables.h"
 
 namespace mal {
 
@@ -52,23 +44,5 @@ const char* rollHandshakeCaptureCacheId(int roll);
 inline const char* levelStatName(int i) {
     return isIndex(i, kLevelStatCount) ? levelStatWord(i) : "?";
 }
-
-// Rig Shop list layout ---------------------------------------
-// Row indices/data live in game_rig_shop.h (RigRow/kRigUpgrades): these are pure
-// render-layout constants for game_rigshop.cpp's SHOP list (kept here, not there,
-// since they're presentation, not rig data; test_stat.cpp sizes a row's grid by them).
-constexpr int kRigRowTop = 34;       // first row, under the header band
-constexpr int kRigVisibleRows = 3;   // rows on screen at once
-constexpr int kRigRowPitch = 54;
-
-// The Hacker face's one-line-per-row list, shared by the VAULT (game_hacker.cpp) and
-// SHOP > SERVICES (game_rigshop.cpp) so the two read as the same kind of list.
-constexpr int kHackerListTop = 34;
-constexpr int kHackerListRowH = 22;
-constexpr int kHackerListRows = 7;
-
-// The Merge Hub's list: four rows is the panel's worst case, three folded and the focused one
-// unfolding kMaxRecipeInputs ingredient lines above the footer rule.
-constexpr int kMergeVisibleRows = 4;
 
 }  // namespace mal

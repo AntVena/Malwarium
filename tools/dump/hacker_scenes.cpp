@@ -1,8 +1,8 @@
 #include "scenes.h"
 
-#include "core/app/game_internal.h"      // kMergeRecipeCount: the MERGE HUB dump wins them all
 #include "core/app/game_rig_shop.h"      // kRigSlotServices: the SHOP's SERVICES head slot
 #include "core/content/content_crews.h"
+#include "core/content/content_recipes.h"
 #include "core/model/hacker_rank.h"
 #include "core/render/font.h"            // textWidth: picking the widest of a table
 

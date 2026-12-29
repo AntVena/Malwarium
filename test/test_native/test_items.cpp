@@ -1283,6 +1283,20 @@ void test_recipes_past_the_legacy_mask_persist() {
     CHECK((d.op.recipeOwned[highWire / 8] & (1u << (highWire % 8))) != 0);
 }
 
+// Every staple the walk hands over is an ingredient of something, or the bag would file it with the
+// cooked meals (itemIsMeal). All but Spoiled Macrol, which is a shop's currency.
+void test_every_staple_is_cooked_with() {
+    int staples = 0;
+    for (const LootEntry& e : item_table::kLootPool) {
+        if (e.weight != item_table::kStapleWalkWeight &&
+            e.weight != item_table::kRareStapleWalkWeight)
+            continue;
+        CHECK(itemIsRecipeIngredient(e.id) == (std::strcmp(e.id, "spoiled_macrol") != 0));
+        ++staples;
+    }
+    CHECK(staples > 0);
+}
+
 // A recipe consumes every ingredient it names, not just the first two: Hashed Browns
 // takes four. The craft is gated on ALL of them, so being short on the last one is
 // refused exactly like being short on the first.

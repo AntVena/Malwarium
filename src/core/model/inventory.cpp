@@ -43,10 +43,8 @@ bool Inventory::remove(const char* id, int n) {
 
 Inventory Inventory::starting() {
     Inventory inv;
-    // The sample shelf: enough to exercise FOOD / INGREDIENTS / BUFFS / QUEST groups,
-    // and no more. Two distinct foods is deliberate: it leaves the operator one short of
-    // the Taste Tester rung (content_achievements.cpp's FoodsCollected ladder starts at
-    // three), so the first food they find is the first thing they earn.
+    // Enough to show each group. Two foods and no more, one short of the first Taste Tester rung
+    // (content_achievements.cpp), so the first food an operator finds is the first thing they earn.
     inv.add("dyno_nuggets", 3);
     inv.add("tortilla_chip", 2);
     inv.add("restore_point", 1);  // care-mistake shield

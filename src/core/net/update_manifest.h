@@ -62,10 +62,8 @@ private:
     int count_ = 0;
 };
 
-// Whether `a` is worth offering, given what's installed. One comparison point, so
-// the firmware check and the web-bundle check can't drift apart, and so "newer"
-// always means strictly newer (re-offering an equal build is how an update prompt
-// becomes noise the operator learns to dismiss).
+// Whether `a` is worth offering. The firmware and the web bundle both ask here, and "newer" is
+// strictly newer.
 bool artifactIsNewer(const UpdateArtifact& a, uint32_t installedCode);
 
 // What a check has to say about a list it read: which artifacts are newer than the ones

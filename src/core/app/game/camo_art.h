@@ -17,10 +17,8 @@ struct SpriteData;
 const SpriteData* camoTargetSprite(const ContentRegistry& reg, const CamoTarget& t,
                                    const char* rivalSprite, Stage wearer);
 
-// The family a resting `pet`'s `slot`-th drift reaches for (core/model/idle_camo.h), at the
-// pet's own tier. The rotation is every family except the pet's, in roster order and wrapping
-// both ways, so a pet works through the whole 'net without repeating colours back to back. A
-// family added to the roster joins automatically.
+// The family a resting `pet`'s `slot`-th drift reaches for (core/model/idle_camo.h), at the pet's
+// own tier: every family but its own, in roster order, so no two in a row wear the same colours.
 const SpriteData* restingCamoSprite(const ContentRegistry& reg, const CreatureDef* pet, int slot);
 
 }  // namespace mal

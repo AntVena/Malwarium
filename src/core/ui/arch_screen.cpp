@@ -246,10 +246,8 @@ void drawArchNewEgg(Framebuffer& fb, const ArchConfirmView& v) {
     const CreatureDef* active = v.pet;
     drawHeaderBand(fb, "NEW EGG", v.rackFull ? "RACK FULL" : "READY");
 
-    // Laying an egg has a COST, and the cost is
-    // the pet you are raising: it goes to the rack first, which is why a full rack is
-    // what stops you. Said plainly here rather than discovered by pressing Store on a
-    // pet record and reading the prompt.
+    // Laying an egg sends the pet you are raising to the rack first, which is why a full rack stops
+    // you. Said here, before a Store prompt has to.
     if (active) {
         drawText(fb, kMargin, 34, active->displayName, palColor(Pal::INK));
         drawText(fb, kMargin, 44, "IS STORED FIRST.", palColor(Pal::INK));

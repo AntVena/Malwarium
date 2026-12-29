@@ -29,10 +29,9 @@ struct Scan {
     }
 };
 
-// Walk one JSON string, keeping what fits of it in `out` (null to keep nothing), and say
-// through `fits` whether that was all of it. Handles the three escapes our own fields can
-// legitimately contain and REJECTS every other one: an unknown escape means this isn't our
-// manifest, and guessing at it is how a login page gets read as an artifact.
+// Walk one JSON string, keeping what fits of it in `out` (null for nothing), with `fits` saying
+// whether that was all. Only the three escapes our own fields use: any other means this isn't our
+// manifest, and guessing is how a login page gets read as an artifact.
 bool walkString(Scan& s, char* out, size_t cap, bool* fits) {
     if (!s.eat('"')) return false;
     size_t n = 0;
@@ -214,10 +213,8 @@ ManifestParse UpdateManifest::parse(const char* json, size_t len) {
     } while (s.eat(','));
     if (!s.eat(']')) return ManifestParse::Malformed;
 
-    // The closing brace is REQUIRED, not decoration. Without it a download cut at
-    // its very last byte parses as a complete manifest: the one truncation the
-    // artifact loop can't notice on its own, because every row it did read was
-    // whole.
+    // The closing brace is REQUIRED: without it a download cut at its last byte parses as complete,
+    // since every row it read was whole.
     if (!s.eat('}')) return ManifestParse::Malformed;
 
     if (count_ == 0) return ManifestParse::NoArtifacts;

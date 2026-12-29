@@ -34,10 +34,8 @@ struct WildPool {
 // both devices of a duel drawing the same number land on the same row.
 const MoveDef* wildPick(const WildPool& pool, uint32_t roll);
 
-// The passives a cast of `m` grants, given the pool of the slot that cast it: line A's
-// flags if `m` belongs to line A, line B's if it belongs to line B, and none otherwise.
-// A string compare against two ids rather than a registry lookup, which is what keeps the
-// grant on the cast path without Combat learning what a registry is.
+// The passives a cast of `m` grants, given the pool of the slot that cast it: the flags of
+// whichever of the two lines `m` belongs to, or none.
 LinePassives wildBorrowedPassives(const WildPool& pool, const MoveDef* m);
 
 } // namespace mal

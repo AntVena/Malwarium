@@ -35,10 +35,8 @@ constexpr int kRowIcon = 20;  // the 20x20 icon tier (VISUAL_LANGUAGE §3.1)
 // arch/items/mods/cfg is all derived from it.
 constexpr int kVisibleRows = 6;
 
-// The first visible row when a `n`-row list is focused on `cursor`: it holds the
-// cursor inside the window and clamps to a window that exists. A scrolling list
-// derives both the rows it draws AND its scrollbar thumb from this one number, so
-// the two cannot disagree about where the list is.
+// The first visible row of an `n`-row list focused on `cursor`. A list takes both its rows AND its
+// scrollbar thumb from this one number.
 constexpr int listScrollTop(int cursor, int n, int visible) {
     if (n <= visible) return 0;
     const int top = cursor >= visible ? cursor - visible + 1 : 0;
@@ -106,5 +104,10 @@ constexpr int kLineH = kFontH + 5;
 
 constexpr int kContextY = 28;
 constexpr int kContextRule = 44;
+
+// The Hacker face's one-line-per-row list, so the VAULT and SHOP > SERVICES read as one kind.
+constexpr int kHackerListTop = 34;
+constexpr int kHackerListRowH = 22;
+constexpr int kHackerListRows = 7;
 
 }  // namespace mal

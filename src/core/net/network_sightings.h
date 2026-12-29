@@ -22,10 +22,9 @@ public:
         uint32_t lastSeenMs = 0;   // in-range snapshot only
     };
 
-    // Record or refresh one sighting in the in-range snapshot. Returns true when the
-    // network ARRIVED (absent, or present but aged out) rather than being re-heard, so
-    // a network that stays in range counts once. The label refreshes too: a hidden
-    // network that later broadcasts its SSID stops reading as NET-xxxxxx.
+    // Record or refresh one sighting. True when the network ARRIVED (absent, or aged out), so one
+    // that stays in range counts once. The label refreshes too, for a hidden network that later
+    // broadcasts its SSID.
     bool noteInRange(uint64_t key, const char* name, uint32_t nowMs) {
         for (int i = 0; i < inRangeCount_; ++i) {
             Sighting& v = inRange_[i];

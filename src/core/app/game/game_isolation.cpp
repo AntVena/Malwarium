@@ -24,10 +24,9 @@ void Game::startIsolation(int goalDots) {
 }
 
 void Game::finishIsolation() {
-    // An arcade run has no clock to spend the bytes on, and no achievement riding on a
-    // clean one: the till takes the score and that is the whole settlement. The cabinet
-    // run is endless, so `clean` means a run that filled the whole buffer. A win is
-    // reaching kArcadeIsolationWinBytes, and the score can go past it.
+    // The till takes the score, and that is the whole settlement. The cabinet run is endless, so
+    // `clean` would mean the whole buffer filled: a win is reaching kArcadeIsolationWinBytes, and
+    // the score can go past it.
     if (inArcadeRun()) {
         finishArcadeRun(isolation_.dots() >= kArcadeIsolationWinBytes, isolation_.dots(),
                         kArcadeIsolationWinBytes);

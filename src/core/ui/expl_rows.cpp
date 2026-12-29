@@ -3,10 +3,8 @@
 #include "core/is_index.h"
 namespace mal {
 
-// explSectorTier/explSectorName/sectorTitle/explSubAreaName all return an EMPTY
-// default ("" / tier 1) for an out-of-range index: no
-// place is not area 0. So these bounds-check explicitly rather than relying on mal::area()'s
-// clamp.
+// These answer "" or tier 1 for an out-of-range index, since no place is not area 0, which is what
+// mal::area() clamps to.
 int explSectorTier(int idx) {
     return isIndex(idx, kExplSectors) ? areaTier(idx) : 1;
 }
@@ -61,10 +59,8 @@ ExplRowState explRowState(int row, const ExplProgress& at) {
     // SUB-AREA row. A sub-area is LOCKED only when its AREA is locked; every sub-area
     // of an OPEN area is reachable (you explore them in any order, one at a time).
     if (!areaOpen) return ExplRowState::SubLocked;
-    // A CLEARED sub-area stays re-farmable: its boss is done, so it never
-    // shows > BOSS again (cleared wins over boss-unlocked), but the row is still
-    // selectable to re-arm. While it's the armed sub it reads EXPLORING (so "which one
-    // am I farming" shows); otherwise CLEARED.
+    // A CLEARED sub-area stays re-farmable, so it is still selectable but never shows > BOSS. While
+    // armed it reads EXPLORING, so "which one am I farming" shows.
     if (subFlag(subCleared, area, sub)) {
         if (area == exploringSector && sub == exploringSub)
             return ExplRowState::SubExploring;

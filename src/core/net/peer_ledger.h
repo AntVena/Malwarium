@@ -30,10 +30,9 @@ public:
         uint32_t timesMet = 0;              // distinct meetings (>=1)
     };
 
-    // Bring the roster file into the in-RAM index, beside anyone this session has already
-    // met (ledger_file.h), remembering `path` for later write-throughs. Returns false for a
-    // missing/unset file, not an error; the mutators below work in-RAM regardless of whether this
-    // ever succeeds.
+    // Bring the file in beside whom this session has met (ledger_file.h), remembering `path` for
+    // later writes. False with no file, which is no error: everything below works in RAM
+    // regardless.
     bool load(const char* path);
 
     bool lookup(uint64_t key, Entry* out) const;

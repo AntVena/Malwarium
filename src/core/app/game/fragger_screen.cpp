@@ -22,10 +22,8 @@ void FraggerScreen::onButton(FraggerHost& host, const ButtonEvent& ev) {
         host.finishFragger();
         return;
     }
-    // A and C move the head (the outer buttons, left to left), departing from the
-    // standard contract as the Isolation Protocol does. B fires. There is no stop: the
-    // run ends when a fragment lands, and everything shot before that is already
-    // banked, so a quit button would only be a slower way to the same toast.
+    // A and C move the head, being the outer buttons, and B fires. There is no stop: the run ends
+    // when a fragment lands, and everything shot before that is banked.
     if (ev.button == Button::A) {
         f.moveLeft();
     } else if (ev.button == Button::C) {
