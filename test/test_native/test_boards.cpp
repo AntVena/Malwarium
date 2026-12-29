@@ -1,9 +1,6 @@
 // test_boards.cpp: what every minigame board owes whichever screen or till it is played
 // for. A Game holds one of each and deals it again for every run, so a second run has to
 // start as clean as the first.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/model/chromatophore.h"

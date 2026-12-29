@@ -1,8 +1,4 @@
 // test_pedia.cpp: native gates for the web 'Pedia state JSON and the roster it reads.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 #include "core/app/achievement_goals.h"
 #include "core/app/device_pages.h"
@@ -25,17 +21,7 @@ void test_move_loadout_grant_no_duplicate() {
     CHECK(static_cast<int>(mv.owned().size()) == n);
 }
 
-// The wild-win reward path (game.cpp applyCombatResult) wires an independent
-// move-drop roll (kWildMoveDropPct) right next to the existing item-drop roll, and the
-// pool is the DEFEATED ENEMY'S WHOLE KIT: you learn a move by beating something that
-// knows it, whether or not it got round to using it on you.
-//
-// Asserted as a CONTRAST rather than a bare "something dropped", because that is what
-// tells the enemy's kit apart from any fixed table: at sub 0 an area-0 wild swings only
-// the innate jab, so a hundred wins teach nothing at all; at sub 2 the ladder is
-// {quick_jab, packet_storm, buffer_overflow} and NOTHING outside those two teachable
-// names may ever be learned there. The old fixed pool carried rootkit_strike and
-// null_route, so it would fail the second half even while passing the first.
+// Did a win teach the move called `displayName`? Null asks whether one taught anything.
 static bool learnedMoveNamed(Game& g, const char* displayName) {
     for (int k = 0; k < g.log().size(); ++k) {
         const LogEntry& e = g.log().at(k);

@@ -1,8 +1,4 @@
 // test_achievements.cpp: native gates for the achievement catalogue and its ladder.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 #include "core/app/achievement_goals.h"
 #include "core/content/content_backgrounds.h"
@@ -153,28 +149,20 @@ void test_achievement_table_is_well_formed() {
     }
 }
 
-// The three Backup Drive achievements are cut from one mapping (backupDriveAchievement):
-// what the drive did, crossed with how the fight ended. Asserted directly rather than by
-// staging three fights, because the mapping IS the thing that can be wrong.
-//
-// Compared by std::strcmp, not `==`: the two sides are `inline constexpr const char*`
-// string-literal pointers read from DIFFERENT translation units (this file and
-// game_combat.cpp). The variable itself is one address (C++17 guarantees that), but
-// nothing guarantees the LITERAL each TU's copy of that address points at is the same
-// object across TUs, only linkers that happen to fold identical string constants make
-// raw `==` pass. That held on macOS/ld64 (folds by default) and failed on Linux/GCC's
-// default linker, which doesn't: the same cross-TU hazard achievementById() already
-// avoids by looking up ids with strcmp instead of pointer identity.
-// Retire whatever banner is up by advancing past ITS OWN dwell, which is derived from
-// the copy it carries (achPlateDwellMs). A test that advanced by a flat constant would pass or
-// fail on how long the achievement it happened to pick is called.
+// Retire whatever banner is up by advancing past ITS OWN dwell, which its copy sets
+// (achPlateDwellMs).
 static void passBanner(Game& g, uint32_t& t) {
     if (g.achBanner()) g.tick(t += achPlateDwellMs(g.achBannerCopy()));
 }
 
+// By std::strcmp: the two sides are string literals from DIFFERENT translation units, and only some
+// linkers fold those into one address.
 static bool sameAchId(const char* got, const char* want) {
     return got && want && std::strcmp(got, want) == 0;
 }
+
+// What the drive did, crossed with how the fight ended. Asserted directly, because the mapping IS
+// the thing that can be wrong.
 void test_backup_drive_achievement_mapping() {
     using BU = Combatant::BackupUse;
     using O = Combat::Outcome;
@@ -894,18 +882,9 @@ void test_ordinary_banner_still_retires_on_its_own() {
     CHECK(g.achBanner() == nullptr);
 }
 
-// The unlock banner is three centred lines on a 38px plate over the habitat, and all
-// three are content: an achievement name, an egg-line name, and a reward that names an
-// item. Centred text that outgrows the canvas is cut at BOTH ends, which reads as a
-// rendering fault rather than as long copy, so the banner centres only while a line
-// fits and scrolls it in the margins otherwise (achievement_plate.cpp).
-//
-// Scrolling is the safety net, and the timer does not force it. A
-// banner's dwell is one full marquee cycle of its own longest line
-// (achPlateDwellMs), so a traveling line does get to finish, but a line the
-// player must READ IN ONE PIECE is better than one they must watch, and a table that
-// keeps every line inside the plate never spends a banner on the difference. So this
-// stays a gate on the CONTENT, through the same composition the screen does.
+// Every line of the unlock banner is content, and one wider than the plate scrolls. The dwell lets
+// it finish (achPlateDwellMs), and a line the player can READ IN ONE PIECE is still better, so the
+// table keeps every line inside, measured through the composition the screen does.
 void test_achievement_banner_lines_fit() {
     // The plate is full-bleed, so the room is the canvas.
     constexpr int kRoom = kActiveW;

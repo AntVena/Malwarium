@@ -1,8 +1,5 @@
-// test_creature_lines.cpp: native gates for the creature lines, the Trojan divert and the Clutch Pick.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
+// test_creature_lines.cpp: native gates for the creature lines, the Trojan divert and the Clutch
+// Pick.
 #include "test_gates.h"
 #include "core/model/combat_factory.h"
 

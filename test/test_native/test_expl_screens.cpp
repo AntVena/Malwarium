@@ -1,9 +1,6 @@
 // test_expl_screens.cpp: native gates for what EXPL's picker and list (core/ui/expl_picker.h,
 // core/ui/expl_screen.h) and the screens a walk puts up (core/ui/walk_screens.h) say, looked
 // for in the drawn frame.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include <algorithm>

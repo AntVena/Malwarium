@@ -1,8 +1,4 @@
 // test_crew_peers.cpp: native gates for the Hacker CREW and the PEERS ledger.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include "core/content/effect_text.h"   // effectText: a crew Exploit's page prose
@@ -1062,17 +1058,9 @@ void test_crew_failover_survives_a_turn_with_no_cast() {
 
 // --- The operator PROFILE's own layout budget ----------------------------------
 
-// PROFILE is the read-only operator viewer, and every line on it is content that grows:
-// a crew name, a zone Title, and a Hacker Rank title off a ladder that is meant to be
-// appended to. The screen draws each of them through the shared pair widget or a
-// full-width marquee, so nothing can print through anything else, but a value that
-// needs more room than the line has still costs the LABEL its letters, and that is a
-// loss no frame reports. This is the budget stated as an arithmetic fact.
-//
-// Two shapes, both taken from the screen rather than assumed:
-//   * a label/value ROW (drawLabelValue at kMargin) leaves the label
-//     kActiveW - 3*kMargin - valueWidth, one margin of gap included;
-//   * an identity LINE runs the full width between the margins.
+// Every line of PROFILE is content that grows. A value too wide for its line costs the LABEL its
+// letters, which no frame reports, so the budget is stated here: a label/value ROW leaves the label
+// kActiveW - 3*kMargin - valueWidth, and an identity LINE runs the full width between the margins.
 void test_operator_profile_rows_pack() {
     constexpr int kPairRoom = kActiveW - 3 * kMargin;   // label + value, gap included
     constexpr int kLineRoom = kActiveW - 2 * kMargin;   // one line, margin to margin

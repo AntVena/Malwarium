@@ -228,16 +228,9 @@ inline int achBitsReward(const char* id) {
     return n;
 }
 
-// Dual-mode gate runner. The gate bodies in the units beside this header are the
-// single source of truth; they run under two harnesses depending on how the file is
-// compiled:
-//   * ctest (CMake `mal_tests`):  the counting CHECK + hand-rolled main().
-//   * `pio test -e native`:       PlatformIO's runner, on the Unity C test framework
-//                                  it bundles (not the game engine): CHECK maps to a
-//                                  Unity assertion and each gate is a RUN_TEST
-//                                  (PlatformIO defines PIO_UNIT_TESTING for test builds).
-// The gate roster lives once in test_main.cpp's MAL_RUN_ALL_GATES so the two
-// harnesses can never drift out of sync.
+// The gate runner's two harnesses: ctest (CMake `mal_tests`), with the counting CHECK and a
+// hand-rolled main(), and `pio test -e native`, on the Unity C test framework, which defines
+// PIO_UNIT_TESTING. The roster is test_main.cpp's MAL_RUN_ALL_GATES for both.
 #ifdef PIO_UNIT_TESTING
 #include <unity.h>
 #define CHECK(cond) TEST_ASSERT_TRUE(cond)
@@ -456,21 +449,14 @@ inline void enterSlot(Game& g, SubmenuId id) {
     g.onButton(press(Button::B));                     // B -> enter the submenu
 }
 
-// Fresh boot now opens the line-select modal when >1 egg line is unlocked
-// (Ransomware + Phishing). These gates predate line-select, so pick the first line
-// (Ransomware) to lay its egg and match the historical straight-to-egg behaviour. A
-// no-op when the modal isn't up (e.g. a save-store boot that loaded a live pet).
-// Play out a DISK DECRYPTION board without cracking it, and dismiss the verdict: the
-// egg keeps its full clock and the run costs nothing. Deterministic by construction:
-// B alone never cycles a colour, so every row is locked in as GGG, and the hatch board
-// bars duplicate colours in the key, so GGG is a code it cannot have drawn.
-// The first egg of a line lays onto its board paused under the one-time hatch
-// briefing (game_onboard.cpp). C skips it, which is what every helper that plays a
-// hatch board does first, so a gate about the board is not a gate about the briefing.
+// The first egg of a line lays onto its board paused under the hatch briefing (game_onboard.cpp). C
+// skips it, so a gate about the board is not one about the briefing.
 inline void skipHatchBrief(Game& g) {
     if (g.gameBrief().intro()) g.onButton(press(Button::C));
 }
 
+// Play out a DISK DECRYPTION board without cracking it, and dismiss the verdict. B alone never
+// cycles a colour, so every row is GGG, and the hatch board bars duplicate colours in the key.
 inline void settleDecryption(Game& g) {
     skipHatchBrief(g);
     if (!g.inDecryption()) return;
@@ -494,12 +480,9 @@ inline void crackDecryption(Game& g) {
     g.onButton(press(Button::B));   // the verdict -> idle
 }
 
-// Commit line-select onto the first unlocked line and settle whatever hatch minigame
-// that line opens, leaving the egg incubating at idle. Every line plays one at
-// lay-time now, so getting to "an egg is sitting there" always costs this.
-// ...and answers the Boot Accelerator offer the egg makes at rest (game_offer.cpp)
-// with "not now" up front, so a gate about egg-phase idle starts AT idle. The offer
-// itself is gated on its own (test_items.cpp).
+// Pick the first unlocked line if the modal is up, and settle the hatch game it opens, leaving the
+// egg incubating at idle. The Boot Accelerator offer (game_offer.cpp) is answered "not now" up
+// front; it has its own gate (test_items.cpp).
 inline void pickFirstEggLine(Game& g) {
     if (g.inLineSelect()) g.onButton(press(Button::B));
     settleDecryption(g);
@@ -936,15 +919,9 @@ inline void walkToWifiEvent(Game& g) {
     }
 }
 
-// Queues `bssid` and walks to the next Wi-Fi EXPL event (asserting it's
-// reached), leaving the game AT Nav::Wifi with resolveNetworkDiscovery's own
-// effects (credit / XP / Happiness / reward) ALREADY applied but the
-// UNRELATED guardian/cache/friendly roll (startWifiEvent's other half, see
-// game.h's comment on it) still unresolved. A test that cares about isolating
-// resolveNetworkDiscovery's effects from that roll's own possible Bits/combat-
-// XP side effects (an awakened-guardian win grants combat XP; a loot outcome
-// can grant Bits) should snapshot state here, BEFORE calling
-// resolveWifiEventToIdle below.
+// Queue `bssid` and walk to the next Wi-Fi event. resolveNetworkDiscovery's effects are ALREADY
+// applied, and the guardian, cache or friendly roll is not. A test isolating the first should read
+// state here: the second can pay Bits and combat XP of its own (resolveWifiEventToIdle).
 inline void queueAndReachWifiEvent(Game& g, const uint8_t* bssid, const char* ssid) {
     CHECK(g.registerNetwork(bssid, ssid));
     walkToWifiEvent(g);

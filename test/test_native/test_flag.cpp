@@ -1,7 +1,4 @@
 // test_flag.cpp: native gates for the handshake CTF (link_play.h, core/net/flag_wire.h).
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "duel_pair.h"
 
 #include "core/ui/duel_card.h"

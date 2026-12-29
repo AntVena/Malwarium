@@ -1,19 +1,11 @@
-// test_scene.cpp: what a gate can hold about an engine-drawn BACKDROP.
+// test_scene.cpp: what a gate can hold about an engine-drawn BACKDROP. Whether a place READS is for
+// tools/dump_frame.cpp's `scene:<name>` and a pair of eyes. What is checkable:
 //
-// Neither tier can see composition. Whether a place READS is a question for
-// tools/dump_frame.cpp's `scene:<name>` and a pair of eyes, and a scene that passes
-// everything here and looks like a grey slab has still failed. What is checkable is the
-// three properties the design rests on, none of which a person reviewing a picture
-// notices:
-//
-//   * PORTABILITY. A backdrop serves screens whose floors are 44 rows apart, so every
-//     scene is rendered at BOTH and has to compose at both: nothing off the canvas,
-//     nothing collapsed onto the ground.
-//   * CONTRAST. A screen's own rows are drawn at `ink` straight over this, so the
-//     brightest thing a scene paints has to stay a long way under it.
-//   * THE ANCHOR RAIL. `accent` means focus and a status hue means a state; a backdrop
-//     wearing either is lying about the screen. sceneTint refuses, and this is what
-//     says it still does.
+//   * PORTABILITY. Screens' floors are 44 rows apart, so every scene has to compose at BOTH.
+//   * CONTRAST. A screen's rows are drawn at `ink` straight over this, so the brightest
+//     thing a scene paints stays a long way under it.
+//   * THE ANCHOR RAIL. `accent` means focus and a status hue means a state, so
+//     sceneTint refuses both.
 #include "test_gates.h"
 
 #include "core/content/areas/area_defs.h"
@@ -48,19 +40,12 @@ int sceneCount() { return static_cast<int>(SceneId::Count); }
 
 }  // namespace
 
-// Every authored place renders at both floors, paints something, and stays under the
-// tone ceiling except for a small budget of accents: IN EVERY THEME.
+// Every place at both floors, IN EVERY THEME: it paints something, and stays under the tone ceiling
+// but for a small budget of accents. A theme with a dim ink crowds the text, and a LIGHT paper puts
+// every anchor on the page's side of it (core/render/scene.cpp).
 //
-// The theme loop is the half of this that was missing while there was only one set to
-// run in. A backdrop is built out of `paper` and an anchor and read under `ink`, and a
-// theme moves all three: one with a dim ink leaves a mid tone crowding the text, and one
-// with a LIGHT paper puts every anchor on the same side as the page. Neither is visible
-// from the base set, and both were live until sceneTint started pulling its anchor to a
-// fixed reach of the paper-to-ink span (core/render/scene.cpp).
-//
-// Every measure below is therefore a DISTANCE and never a direction, the same way the
-// palette ladders are (test_theme.cpp): the brightest pixel is not the one nearest the
-// text on a light theme, and the brightest tint is not the one furthest off the page.
+// So every measure is a DISTANCE and never a direction, as the palette ladders are
+// (test_theme.cpp).
 void test_scene_composes_at_both_floors() {
     for (int t = 0; t < kPalThemeCount; ++t) {
         setPalTheme(t);

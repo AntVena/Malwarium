@@ -1,9 +1,6 @@
 // test_update_worker.cpp: native gates for the order an update runs in (app/update_worker.h),
 // against a stand-in for the network, the hash, the flash slot and the card. What they hold
 // is that nothing goes live unproven and nothing is left open, whatever stops the job.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and test_main.cpp
-// for the roster that runs these.
 #include "test_gates.h"
 #include "core/app/update_worker.h"
 

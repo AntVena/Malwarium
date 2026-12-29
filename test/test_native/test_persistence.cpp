@@ -1,8 +1,4 @@
 // test_persistence.cpp: native gates for the save format, its migrations and ARCH.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include <functional>
@@ -1543,18 +1539,12 @@ void test_idle_wander_stays_inside_the_living_box() {
     }
 }
 
-// The three read as three different creatures, which is the point of the field:
-// a walker is a floor animal that ambles and then stands still, a flier is almost
-// always in the air, and a swimmer is neither pulled down nor holding a height.
-// It drifts on both axes at once, and then holds station.
+// A walker ambles and then stands still, a flier is almost always in the air, and a swimmer drifts
+// on both axes and then holds station.
 //
-// That last clause is load-bearing rather than descriptive. The habitat swaps a
-// creature's "walk" clip in for as long as the wander is travelling, so a mover that
-// retargets the beat it arrives never shows its idle at all, whatever is authored on
-// row 0 is simply never reached. A swimmer's rest is therefore sized against the clip
-// it has to make room for, which is why longestStill is asserted and not just the
-// moving share: the question is not "does it pause" but "does it pause for long
-// enough to play something through".
+// The habitat plays a creature's "walk" clip while the wander travels, so a mover that retargets
+// the beat it arrives never shows its idle. longestStill asks whether it pauses for long enough to
+// play one through.
 void test_idle_wander_reads_differently_per_locomotion() {
     const int beats = 4000;
 

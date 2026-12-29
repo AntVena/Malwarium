@@ -1,8 +1,5 @@
 // test_absorb.cpp: native gates for FX_ABSORB, the dissolve that carries a glyph into
 // the pet (core/render/absorb.h), and for the Wi-Fi discovery beat it pictures.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"
@@ -126,14 +123,9 @@ void test_absorb_phase_clock() {
 
 // --- Gate: a rival's kit picks which dissolve closes the fight ---
 //
-// The combat outro's whole claim is "this one had something you haven't got", so the
-// INNATE default has to be on the owned side of that question: every tier-1 malbeast
-// swings it, and a pet that already has it is not being offered anything.
-//
-// Ownership and SLOTTABILITY are separate for it, and that split is the thing most
-// likely to be undone by accident: a pet owns its innate (so the 'Pedia and the drop
-// filter both count it) but can never spend an equip slot on what an empty slot
-// already falls back to.
+// The outro says "this one had something you haven't got", so the INNATE move, which every tier-1
+// malbeast swings, counts as owned. Owned and SLOTTABLE are separate for it: the 'Pedia and the
+// drop filter count it, and no equip slot can be spent on what an empty one falls back to.
 void test_combat_outro_kind() {
     Game g{StartMode::Hatched};
 
@@ -239,13 +231,9 @@ void test_rival_prize_mask_matches_the_drop_filter() {
 
 // --- Gate: a KIT row fits the panel it is drawn in ---
 //
-// The panel is 24 characters wide and a KIT row spends them on four things: the prize
-// gutter, the kind tag, the move's name and its power. Marquee catches an overrun at
-// runtime by scrolling, which means a row that does not fit still LOOKS drawn: the name
-// simply stops mid-word against the number. So the budget is asserted here instead, over
-// the generic pool, which is what a wild or a boss fields and therefore what the rival
-// block is actually read on. (A line move can be longer and scroll; it only ever reaches
-// this page on another operator's pet.)
+// A row that overruns scrolls, so it still LOOKS drawn: the name stops mid-word against the number.
+// So the budget is asserted over the generic pool, which is what a wild or a boss fields. A line
+// move can be longer, and only reaches this page on another operator's pet.
 void test_combat_kit_row_fits_the_panel() {
     // The row's own geometry, from drawCombat's stat panel: text runs from textX to
     // textR, a move row carries no indent of its own (its gutter is the indent), and
@@ -269,14 +257,9 @@ void test_combat_kit_row_fits_the_panel() {
 
 // --- Gate: the KIT page holds the widest kit the game can put in front of a player ---
 //
-// The panel's box is a fixed rectangle and a row that would overrun it DECLINES to draw,
-// which is the right failure (it must never overprint the fight underneath) and an
-// invisible one: the rows lost are the last ones, and on this page the last rows are the
-// boss's own signature moves. Exactly what the page was opened to read.
-//
-// So the capacity is asserted against the deepest thing the ladder can field. This is
-// what a boss growing a third `teaches`, or an area declaring a wild pair the rival also
-// carries, has to come past.
+// A row that would overrun the panel's box DECLINES to draw, and the rows lost are the last ones,
+// the boss's own signature moves. So this has to be passed by a boss growing a third `teaches`, or
+// an area declaring a wild pair the rival also carries.
 void test_combat_kit_page_holds_the_widest_boss() {
     int widest = 0;
     const char* worst = "";

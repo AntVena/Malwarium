@@ -1,9 +1,6 @@
 // test_fight_screen.cpp: native gates for what the fight screen (core/ui/combat_screen.h)
 // says and points at: the words are looked for in the drawn frame, since a readout that is
 // built right and drawn cut is the failure these are here for.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "fight_bout.h"
 #include "test_gates.h"
 

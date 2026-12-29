@@ -1,9 +1,5 @@
 // test_isolation.cpp: native gates for the Isolation Protocol, the Worm egg's hatch
 // minigame, and the SECOND_INSTANCE gate that puts the line on the menu at all.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include "core/model/isolation.h"

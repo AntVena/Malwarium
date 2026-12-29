@@ -1,9 +1,6 @@
 // test_widgets.cpp: native gates for the drawing pieces every screen is built from
 // (core/ui/widgets.h, gauges.h, button_hints.h, prose_page.h, spec_sheet.h), held to what a
 // reader has to be able to tell from them.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/ui/gauges.h"

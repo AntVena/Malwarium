@@ -1,8 +1,4 @@
 // test_rigshop.cpp: native gates for the Hacker SHOP rig upgrades and the ITEMS type-tabs/picker.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include "core/content/content_recipes.h"   // itemIsRecipeIngredient: FOOD lists meals only
@@ -105,15 +101,9 @@ static void winAutoExploreFight(Game& g) {   // resolve + auto-dismiss the wild 
         g.tick(t += kHeartbeatMs);
 }
 
-// Bandwidth is a per-fight FRAGMENTATION SHIELD:
-// ANY resolved exploration fight (first-clear, re-farm, or DeepWeb) spends 1 charge to
-// skip the corruption tax; when the pool is dry the tax bites. Contracts:
-//   (1) a cleared-sub farm win SPENDS 1 charge;
-//   (2) with Bandwidth at 0 the pool stays empty and the win costs fragmentation;
-//   (3) Bandwidth REGENERATES over real elapsed time on the heartbeat;
-//   (4) a FIRST-CLEAR (uncleared-sub) win now ALSO spends a charge (the shield covers
-//       every fight, not just farming);
-//   (5) a DeepWeb Dive win ALSO spends a charge (it's prime farming: protect the pet).
+// Bandwidth is a per-fight FRAGMENTATION SHIELD: any resolved exploration fight, a first clear, a
+// farm or a DeepWeb Dive, spends one charge to skip the corruption tax. Dry, the tax bites and the
+// pool stays empty. It regenerates over real elapsed time.
 void test_bandwidth_farming_resource() {
     // (1) A charge is spent, on a cleared sub as anywhere.
     {
@@ -546,15 +536,9 @@ void test_rig_cost_curve_formulas() {
     CHECK(rigUpgradeCost(128, 3, RigCostCurve::kLogStepHalf) == 256);
 }
 
-// Containment Rack Slot: broke → inert, an affordable buy raises rackSlots by 1 and
-// gates ARCH Store at the new capacity, the price climbs on the log-stepped ladder, and
-// buy-to-cap MAXES out (inert past kRackSlotUpgradeMax).
-//
-// The ladder is LOG-STEPPED, not doubling. That matters enough to assert: the shelf now
-// reaches 64 slots (one of every species on the roster, with room over), and a doubling
-// ladder over that many rows prices the last one past a trillion Bits, which is a wall
-// rather than a sink. Prices are read off rigUpgradeCost rather than restated, so a
-// retune of the curve or the sticker is a one-line edit there and not a test rewrite.
+// Containment Rack Slot: inert when broke, a buy adds a slot and ARCH Store follows it, and it
+// MAXES out at kRackSlotUpgradeMax. The ladder is LOG-STEPPED, since doubling over that many rows
+// would price the last past a trillion Bits. Prices are read off rigUpgradeCost.
 void test_hacker_shop_rack_slot_upgrade() {
     Game g{StartMode::Hatched};
     const int base = g.rig().rackSlots();

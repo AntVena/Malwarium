@@ -1,9 +1,6 @@
 // test_fight_readouts.cpp: native gates for the fight screen's readouts, the words and
 // numbers around the stage: the gauges, the header, the last-move line, the verdict, and the
 // two boxes B and A+C open (core/ui/combat_screen.h). Each is looked for in the drawn frame.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "fight_bout.h"
 #include "test_gates.h"
 

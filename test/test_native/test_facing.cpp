@@ -3,9 +3,6 @@
 // mirror every blitter takes off it), and when it wears its authored flinch rather than
 // its idle (hurtPoseEarned, core/ui/combat_cues.h). Both answer the same question from
 // opposite ends: what a fighter looks like it is doing on any given beat.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "bare_fight.h"
 
 #include "core/render/absorb.h"

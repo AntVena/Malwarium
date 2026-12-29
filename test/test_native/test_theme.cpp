@@ -1,14 +1,6 @@
-// test_theme.cpp (native gates for the PAL_CORE themes): the ladders every set has to
-// hold, the table that offers them, and what unlocks each.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the feature
-// whose field it migrates, not in a migrations pile of its own.
-//
-// Why this file exists at all: every other grayscale gate renders in whatever theme
-// happens to be active, which is the base set, so it says nothing about the other rows
-// of the table. A theme that broke a ladder would ship green, and the screens it broke
-// would be exactly the ones with no words on them to fall back on.
+// test_theme.cpp: the PAL_CORE themes: the ladders every set has to hold, the table that offers
+// them, and what unlocks each. Every other grayscale gate renders in the base set only, so a theme
+// that broke a ladder would ship green.
 #include "test_gates.h"
 
 #include "core/content/content_themes.h"  // kThemes: the sets offered, and their unlocks
@@ -19,18 +11,11 @@
 
 namespace {
 
-// Every ladder below is stated WITHOUT A POLARITY, and that is the point of this file
-// rather than an accident of how it is written. A light theme (`daylight`, `dot-matrix`)
-// runs every one of them the other way up: its paper is the bright end, its status tints
-// are dark because they are read on white, and its decryption five descend from a rung
-// just off the page instead of climbing to one. None of that is a different KIND of
-// legibility (the separations are identical), so a gate phrased as "ascending, and the
-// top clears 0.8" would fail a set that is exactly as readable as the base one, and go
-// on to reject the whole idea of a light theme on a technicality about which end is up.
+// Every ladder below is stated WITHOUT A POLARITY: a light theme (`daylight`, `dot-matrix`) runs
+// each the other way up with the same separations, and is exactly as readable.
 //
-// Luminance is read off the RGB565 the panel is actually sent, not the authored hex,
-// because that quantisation is what a player sees, and 5 bits of blue is enough to
-// close a margin an author measured in 8.
+// Luminance is read off the RGB565 the panel is sent, since 5 bits of blue can close a margin an
+// author measured in 8.
 float themeLum(int theme, Pal p) { return luminance(palColorIn(theme, p)); }
 
 }  // namespace

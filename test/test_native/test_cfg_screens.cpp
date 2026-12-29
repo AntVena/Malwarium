@@ -1,9 +1,6 @@
 // test_cfg_screens.cpp: native gates for what the settings screens say: which choice is in
 // force, which is focused, which is locked, and the readings beside the rows
 // (core/ui/cfg_screen.h, core/ui/cfg_pickers.h). Each is looked for in the drawn frame.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include <functional>
 
 #include "test_gates.h"

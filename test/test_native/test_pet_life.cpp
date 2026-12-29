@@ -2,8 +2,6 @@
 // the move slots it fills on the way, what comes out of its egg, and what neglect costs.
 //
 // The growth rules are asked of the Pet record (core/model/pet.h), with no game around it.
-// One slice of the native suite; see test_gates.h for the shared fixtures and test_main.cpp
-// for the roster that runs these.
 #include "test_gates.h"
 
 #include <algorithm>

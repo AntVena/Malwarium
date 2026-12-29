@@ -1,8 +1,5 @@
 // test_emote.cpp: native gates for the pet's gestures (core/ui/emote.h) and the queue the
 // habitat holds them in until it is on screen (HomeHabitat::cue).
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/app/game/home_habitat.h"

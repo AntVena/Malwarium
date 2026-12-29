@@ -1,13 +1,7 @@
-// test_story.cpp (the STORY chapters): what they say, when they fire, and where they
-// go afterwards.
-//
-// Four things are worth holding. That an authored chapter FITS the page it is drawn on
-// (prose past the cap is silently lost, and a panel taller than the flow can never be
-// scrolled past). That a beat fires ONCE, in front of the thing it introduces, and
-// hands that thing back when it is done. That a panel turns itself over on the clock,
-// because a hands-off walk has no thumb to press B. And that everything fired lands in
-// the ARCHIVE, which is the only way back to a chapter an auto-progress walk paged
-// through while nobody was watching.
+// test_story.cpp (the STORY chapters): that an authored chapter FITS its page, where prose past the
+// cap is silently lost. That a beat fires ONCE, in front of the thing it introduces, and hands that
+// back. That a panel turns itself, since a hands-off walk has no thumb to press B. And that
+// everything fired lands in the ARCHIVE, the only way back to one nobody was watching.
 #include "test_gates.h"
 
 #include "core/content/story.h"

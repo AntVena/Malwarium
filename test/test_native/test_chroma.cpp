@@ -1,8 +1,5 @@
 // test_chroma.cpp: native gates for the CHROMATOPHORE, the Metamorphic egg's hatch
 // minigame, and the egg-locomotion rule its jellyfish egg is the reason for.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/model/chromatophore.h"
@@ -56,7 +53,8 @@ void test_chroma_settled_match_survives_the_sweep() {
     CHECK(c.plate() != c.worn());      // and the next round asks for another change
 }
 
-// The settle: pressing the right button is not the same as wearing it. A change started too late is caught halfway and scores as caught.
+// The settle: pressing the right button is not the same as wearing it. A change started too late is
+// caught halfway and scores as caught.
 void test_chroma_caught_midchange_is_spotted() {
     Chromatophore c;
     c.reset(3u, {6, 4000, 400});

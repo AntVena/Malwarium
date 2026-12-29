@@ -1,8 +1,4 @@
 // test_cfg.cpp: native gates for the CFG tree.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include "core/content/content_backgrounds.h"

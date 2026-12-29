@@ -1,9 +1,6 @@
 // test_duel.cpp: native gates for a duel that does not go to plan (link_play_duel.cpp): frames
 // that repeat, arrive late or are nobody's, a side that leaves, and a screen that is taken
 // away. test_pvp.cpp has the duel that goes well and test_flag.cpp the flag it is fought for.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and test_main.cpp
-// for the roster that runs these.
 #include "duel_pair.h"
 
 #include "core/net/flag_wire.h"

@@ -1,8 +1,4 @@
 // test_items.cpp: native gates for ITEMS, feeding, MAINT/defrag and the Lockout.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include "core/content/content_recipes.h"   // itemIsRecipeIngredient
@@ -823,15 +819,11 @@ void test_soak_usb_locks_the_port_until_the_boundary() {
     CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
 }
 
-// The Epic soak reaches one stage further than the Rare one, and pays for the reach at
-// the till rather than in the benefit: on a Script the XP is the factor the row promises
-// and the clock is DOUBLE that. A Script's boundary is the branch a whole raise was aimed
-// at, so stretching the last stage before an ending is the expensive thing to do.
+// The Epic soak reaches one stage further than the Rare one and pays for it: on a Script the XP is
+// the factor the row promises and the clock is DOUBLE that.
 //
-// Every figure below is read off the ITEM ROW rather than typed, so retuning the soak
-// retunes the gate with it: the contract here is the SHAPE (clock and XP move together
-// on a Process, the clock alone doubles on a Script), which is what a retune must not
-// break, and a hand-typed 4 would fail the moment the magnitude moved.
+// Every figure is read off the ITEM ROW. The contract is the SHAPE, which a retune must not break:
+// clock and XP move together on a Process, and the clock alone doubles on a Script.
 void test_late_soak_reaches_script_at_double_the_clock() {
     const ContentRegistry reg = ContentRegistry::embedded();
     const ItemDef* hyper = reg.item("hypervisor_usb");

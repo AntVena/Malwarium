@@ -1,9 +1,6 @@
 // test_screens.cpp: native gates for what each screen asks of the clocks around it
 // (game_screens.cpp): how long it is left alone, whether the egg under it keeps counting,
 // what the chord opens there, and whether a flag chaser may cut in.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and test_main.cpp
-// for the roster that runs these.
 #include "duel_pair.h"
 
 #include <functional>

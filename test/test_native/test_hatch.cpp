@@ -1,9 +1,5 @@
 // test_hatch.cpp: native gates for the egg's hatch, its menu gates and the evolution
 // boundary. DISK DECRYPTION's own rules live in test_decryption.cpp.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 // Fresh save LAYS THE EGG at idle (not a blocking modal): the Boot-Sector creature

@@ -1,8 +1,5 @@
 // test_camo.cpp: native gates for FX_CAMO, the sweep that repaints the pet in another
 // line's colours while it swings a move borrowed from that line (core/render/camo.h).
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include <algorithm>

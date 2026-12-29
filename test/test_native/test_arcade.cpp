@@ -1,9 +1,5 @@
 // test_arcade.cpp (native gates for the GAMES arcade): the till, the difficulty dial,
 // and the promise that a cabinet run never touches what the game's own context owns.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include <set>

@@ -1,9 +1,6 @@
 // test_flag_watch.cpp: native gates for the clocks around a handshake flag
 // (link_play_flag.cpp, flag_run.h, link_watch.h): when one banks, when its holder looks for
 // the network, who may chase it, and how a guard hears of one on the home network.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and test_main.cpp
-// for the roster that runs these.
 #include "duel_pair.h"
 
 #include "core/net/flag_wire.h"

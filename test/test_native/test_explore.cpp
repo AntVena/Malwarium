@@ -1,8 +1,4 @@
 // test_explore.cpp (native gates for EXPL): the nested ladder, walking, encounters and boss rounds.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include "core/ui/expl_layout.h"
@@ -392,19 +388,8 @@ void test_expl_sector_linear_gating() {
     CHECK(keep == moors + 1);
 }
 
-// Every EXPL name and storefront banner is drawn through drawTextMarquee (widgets.h),
-// so one that outgrows the column beside its right-aligned tag SCROLLS rather than
-// drawing over it. That is what lets the world keep names like UNINSTALL UNDERTOW at
-// FONT_UI's 8px advance instead of renaming the ladder to fit a font.
-//
-// What still has to hold is that the overflow stays scrollable. A line more than twice
-// its column takes a cycle longer than anyone will watch it for, and a name that long
-// is a naming problem the marquee would only be hiding. Budgets are measured through
-// the renderers' own metrics so they can't drift from what ships.
-// A hint band is the one line on a screen that CANNOT yield: it is drawn centred in a
-// full-width strip, nothing scrolls it, and a band wider than the canvas loses whichever
-// control sits at the ends. Silently, and only in the state that draws that band. So
-// every band's copy is measured here rather than discovered on the panel.
+// A hint band is the one line that CANNOT yield: it is centred, nothing scrolls it, and one wider
+// than the canvas loses whichever control sits at the ends.
 void test_hint_bands_fit_the_canvas() {
     static const char* const kBands[] = {
         "B CONTINUE", "A NEXT B USE C CANCEL", "A+C CMD B STAT C RUN A SKIP",
@@ -415,6 +400,8 @@ void test_hint_bands_fit_the_canvas() {
     for (const char* b : kBands) CHECK(textWidth(b) <= kActiveW);
 }
 
+// A name wider than its column scrolls (drawTextMarquee), so the ladder keeps names like UNINSTALL
+// UNDERTOW. One more than twice its column takes longer than anyone will watch it for.
 void test_expl_names_stay_scrollable() {
     // Every EXPL row is a TITLE line. Name at kExplTextX, then the "?n" move-to-learn lead
     // and the state tag right-aligned against the 8px margin with a margin's gap each.
@@ -1141,17 +1128,12 @@ void test_every_generic_move_is_carried() {
         // family there is.
         for (const char* m : guardianEnemy(a, 0).moveIds) kits.push_back(m);
     }
-    // The wild pool, both variants, and at every RUNG, because applyWildSubAreaRamp
-    // REPLACES a wild's kit with the depth ladder rather than adding to it. Two moves
-    // (buffer_overflow, rootkit_strike) live only on that ladder's deep rungs, so walking
-    // the unramped base kit alone would call them orphans.
+    // Every wild at every RUNG, because applyWildSubAreaRamp REPLACES the kit: buffer_overflow and
+    // rootkit_strike live only on its deep rungs.
     //
-    // The same walk is where a wild's KIT SIZE is held to the budget, since it builds
-    // every one there is. THREE riders sit on top of the ladder's own rung (the area's
-    // pair and the creature's signature), and both the ceiling (kWildKitMax) and the
-    // single brace matter for the same reason a boss is capped at kMaxBossTeaches:
-    // Combat::chooseMove is uniform, so each extra move is a share of the turns, and a
-    // second brace would be a wild spending half the fight holding.
+    // The KIT SIZE is held here too. Combat::chooseMove is uniform, so each extra move is a share
+    // of the turns (kWildKitMax), and a second brace would be a wild spending half the fight
+    // holding.
     auto sweepWild = [&](const CombatEnemy& e) {
         int braces = 0;
         for (const char* m : e.moveIds) {
@@ -1286,15 +1268,9 @@ void test_boss_threat_moves_area_adjacent() {
     CHECK(riders >= 3);
 }
 
-// The apex riders are the only thing a boss knows that nothing else does, and until the
-// move drop reached the boss path they were unobtainable: a boss round returns via
-// finishBossRound() before applyCombatResult's drop block ever runs. Beating Pirate
-// Bayou's signature sub-boss (the one carrying `system_hang`) enough times must
-// eventually teach it, which is the re-run incentive the mode was missing.
-//
-// Re-fought rather than cleared once: the roll is kBossMoveDropPct and its kit holds
-// three moves a Ransomware pet lacks, so any single win is a minority chance. It
-// converges fast because learning one narrows the pool for the next.
+// A boss teaches what nothing else knows: beating the sub-boss that carries `system_hang` enough
+// times must teach it. A boss round has its own drop path (finishBossRound). Re-fought, since one
+// win is a minority chance (kBossMoveDropPct), and learning one move narrows the pool for the next.
 void test_boss_teaches_its_own_apex_move() {
     const int sig = kExplSubAreas - 1;
     const char* rider = area(1).apexThreatMoveId;      // Pirate Bayou -> system_hang
@@ -2162,16 +2138,9 @@ void test_failing_plate_clears_the_explore_readout() {
     CHECK(top >= g.habitatStatusTop());
 }
 
-// The explore-mode flavor line is the walk's only running commentary: what the last
-// step gave you and, when that matters, where it went. It sits in a fixed column in the
-// idle habitat's top-left corner (game_render.cpp's kExploreStatusW), and it is the one
-// piece of copy on the device composed from an ITEM NAME at runtime: "Uncommon Cache"
-// is four characters wider than "Rare Cache", and that was the difference between a
-// line that fit and a line whose tail (the half naming the screen to go to) was gone.
-//
-// It wraps to two lines now, so the ceiling is two, not one. Held here rather than left
-// to the renderer because the third line would run into the achievement plate, and the
-// buffer would truncate before the wrap ever saw the string.
+// The flavor line is composed from an ITEM NAME at runtime, in a fixed column (kExploreStatusW).
+// Two lines is the ceiling: a third would run into the achievement plate, and one cut short loses
+// the half that names the screen to go to.
 void test_explore_flavor_lines_fit() {
     // game_render.cpp's own column, and the buffer the resolvers compose into.
     constexpr int kCol = kActiveW - 16;

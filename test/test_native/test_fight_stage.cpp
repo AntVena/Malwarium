@@ -1,9 +1,8 @@
 // test_fight_stage.cpp: native gates for the bodies on the fight's stage and what is drawn
 // round them (core/ui/combat_stage.h): who stands where, in which pose, wearing what.
 //
-// A body is checked against the same sprite drawn by hand at the seat the gate names, so a
-// wrong frame, mirror, offset or ink fails as itself. One slice of the native suite; see
-// test_gates.h for the shared fixtures and test_main.cpp for the roster that runs these.
+// A body is checked against the same sprite drawn by hand at the seat the gate names, so a wrong
+// frame, mirror, offset or ink fails as itself.
 #include "fight_bout.h"
 
 #include "core/render/absorb.h"

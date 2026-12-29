@@ -2,24 +2,15 @@
 //
 //   ./check_manifest <manifest.json> [artifact-dir]
 //
-// A published manifest that the device rejects is indistinguishable, from the
-// operator's side, from a dead network, so the generator that writes one
-// (`make manifest`) is checked against core/net/update_manifest.h rather than
-// against a human reading JSON. Exits non-zero on anything the device would
-// refuse, which is what makes it usable as a publish gate.
+// A published manifest the device rejects looks, to the operator, like a dead network. So `make
+// manifest` runs what it wrote through core/net/update_manifest.h, and this exits non-zero on
+// anything the device would refuse. Each row's code has to be its version packed as the firmware
+// packs its own (include/version.h).
 //
-// Given an artifact directory it also re-derives each row's size on disk, because
-// the other half of a broken publish is a manifest that parses perfectly and
-// describes a file that has since been rebuilt. (The SHA-256 is not re-derived
-// here: the generator computes it from the same file in the same run, and adding
-// a second implementation of it to disagree with is how that check rots.)
-//
-// Each row's code has to be its version packed the way the firmware packs its own
-// (include/version.h): a mismatch offers an update the device already has, or hides one.
-//
-// The web bundle is also walked with the reader the device unpacks it with
-// (core/net/tar_reader.h): every entry has to be one it would write, and VERSION has to
-// come last, since a card whose unpack died part-way must not claim the new bundle.
+// Given a directory it also checks each row's size on disk, and walks the web bundle with the
+// device's reader (core/net/tar_reader.h): every entry has to be one it would write, and VERSION
+// has to come last, since a card whose unpack died part-way must not claim the new bundle. The
+// SHA-256 is the generator's, from the same file in the same run.
 #include <cstdio>
 #include <cstring>
 #include <string>

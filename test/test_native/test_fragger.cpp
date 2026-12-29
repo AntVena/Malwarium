@@ -1,7 +1,4 @@
 // test_fragger.cpp: native gates for FRAGGER, as a played MAINT run and a cabinet.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 namespace {

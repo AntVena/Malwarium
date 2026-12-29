@@ -1,8 +1,5 @@
 // test_stat_pages.cpp: native gates for what each STAT page draws and what it reports to the
 // INDEX (core/ui/stat_pages.h).
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/model/event_log.h"

@@ -1,9 +1,6 @@
 // test_achievement_plate.cpp: native gates for the unlock announcement
 // (core/ui/achievement_plate.h): what its three lines say, how long they need, and how the
 // plate arrives.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/ui/achievement_plate.h"

@@ -1,9 +1,6 @@
 // test_effects.cpp: native gates for the effects that stand in for a creature's own draw
 // (core/render/shred.h, cloak.h, rain.h, glitch.h). Each is held to what it is at the two
 // ends of its sweep and to the shape it was handed.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/render/cloak.h"

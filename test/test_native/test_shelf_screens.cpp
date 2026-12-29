@@ -1,9 +1,6 @@
 // test_shelf_screens.cpp: native gates for the screens that list things to use, buy or open
 // (core/ui/items_screen.h, core/ui/storefront_screen.h, walk_screens.h's SHORTCUT picker, and
 // the Hacker face's SHOP): what a row says is looked for in the drawn frame.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/ui/item_rows.h"

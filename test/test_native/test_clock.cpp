@@ -1,9 +1,6 @@
 // test_clock.cpp: native gates for what time does with nobody pressing anything (Game::tick):
 // which screens close by themselves, which clocks an egg is spared, how long a process bar
 // and a meal stay up, and when the device is asked to draw fast.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and test_main.cpp
-// for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/render/canvas.h"

@@ -1,8 +1,4 @@
 // test_pvp.cpp: native gates for 1v1 duels over LINK.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "duel_pair.h"
 
 #include "core/ui/duel_card.h"
@@ -920,15 +916,11 @@ void test_combat_stage_draws_authored_pixels() {
     CHECK(checked > 8);                                   // the sweep found a roster
 }
 
-// Release gate: A CREATURE'S DRAWN SIZE IS ITS OWN. The stage holds one scale, so how
-// big a creature looks says what the creature IS and never who it happened to draw as an
-// opponent, which is the property a camera that changed scale per pairing gave up, and
-// gave up expensively: it drew a Daemon at 73px and a Process at 70.
+// A CREATURE'S DRAWN SIZE IS ITS OWN. The stage holds one scale, so how big a creature looks never
+// depends on its opponent.
 //
-// Stated as invariance rather than as "a Daemon is wider than a Process", which the art
-// does not owe and does not keep: a thin Daemon (USBasilisk, Coaxeel) is narrower than a
-// wide Process (Cuttlefork), and that is creature design rather than a layout fault.
-// What the stage is answerable for is not moving either of them.
+// Stated as invariance and not as "a Daemon is wider than a Process": a thin Daemon (USBasilisk) is
+// narrower than a wide Process (Cuttlefork), and that is creature design.
 void test_combat_stage_size_is_intrinsic() {
     ContentRegistry reg = ContentRegistry::embedded();
     std::vector<const SpriteData*> sprites;

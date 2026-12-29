@@ -1,9 +1,6 @@
 // test_page_verbs.cpp: native gates for the device-wide verb rule (VISUAL_LANGUAGE §4.1): the
 // button bar names what B does, the row cursor marks only what is selected, and a page where B
 // can do nothing drops it from the bar and says why.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/content/content_arcade.h"

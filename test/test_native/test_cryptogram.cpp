@@ -2,9 +2,8 @@
 // quote pool's fit, the per-quote difficulty ratchet, and the two doors into it (the
 // VAULT ticket and the arcade cabinet).
 //
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. The save-v48 gate sits here, with the
-// feature whose field it stores, not in a migrations pile of its own.
+// The save-v48 gate sits here, with the feature whose field it stores, not in a migrations pile of
+// its own.
 #include "test_gates.h"
 #include "duel_pair.h"
 

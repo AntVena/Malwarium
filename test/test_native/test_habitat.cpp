@@ -1,9 +1,6 @@
 // test_habitat.cpp: native gates for what the resting pet's tricks draw
 // (core/app/game/home_habitat.h and its habitat_<trick>.cpp files). When each trick comes
 // round is held beside its clock in test_persistence.cpp.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include <algorithm>

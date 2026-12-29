@@ -1,9 +1,6 @@
 // test_update_screens.cpp: native gates for what UPDATES and the QR pages say: what is
 // installed and from where, why a check can't run, what an install would replace, and whether
 // the codes can be scanned (core/ui/update_screen.h, core/ui/qr_screen.h).
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/render/qrcodegen.h"

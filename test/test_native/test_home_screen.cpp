@@ -1,9 +1,6 @@
 // test_home_screen.cpp: native gates for the home screen (core/app/game/game_render.cpp) and
 // its shelf (core/ui/carousel.h): the readouts that share the habitat's corners each keep
 // their own room, and the shelf says which slot is focused, shut or needed.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/ui/carousel.h"

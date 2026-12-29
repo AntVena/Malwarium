@@ -1,10 +1,7 @@
+//
 #include <set>
 #include <string>
 // test_combat.cpp: native gates for the combat engine and MODS.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 #include "core/app/loot.h"
 #include "core/app/game/camo_art.h"
@@ -129,13 +126,9 @@ void test_move_loadout() {
 
 // --- Gate: every area's wild pair resolves, and every wild lives somewhere ---
 //
-// An area names its pair by roster id (AreaDef::wilds), and wildMalbeastIn falls back to
-// the TIER's pair when an id is missing, which is also what a TYPO would do, silently.
-// So the ids are checked against the roster here rather than trusted to the fallback, a
-// pair is both slots or neither, and no wild is claimed by two areas (an area's wilds are
-// its own). The reverse holds too: every row of the roster is fielded by some place, an
-// area or an endless zone (EndlessZoneDef::wildIds), so nothing on the roster is a 'Pedia
-// entry no walk can ever meet.
+// A TYPO in AreaDef::wilds falls back to the TIER's pair, silently. So every id is checked, a pair
+// is both slots or neither, and no wild is claimed by two areas. And every row of the roster is
+// fielded by some area or endless zone, so none is a 'Pedia entry no walk can meet.
 void test_every_area_fields_a_resolving_pair() {
     std::vector<bool> fielded(kWildMalbeastCount, false);
     std::vector<const char*> claimed;
@@ -236,9 +229,9 @@ static void wildBodyPoints(const CombatEnemy& e, int (&out)[kLevelStatCount]) {
 
 // --- Gate: a wild past the top tier is the frame reshaped ---
 //
-// Every area pair from the top roster tier on (and each endless zone's own) is authored as the tier-3
-// frame with points moved between stats, so the pair costs what the frame does and the
-// shape is the creature.
+// Every area pair from the top roster tier on (and each endless zone's own) is authored as the
+// tier-3 frame with points moved between stats, so the pair costs what the frame does and the shape
+// is the creature.
 void test_wild_bodies_are_the_frame_reshaped() {
     std::vector<CombatEnemy> rows;
     for (int a = 0; a < kAreaCount; ++a)
@@ -1554,13 +1547,9 @@ void test_mod_thorns_and_deathblast() {
 
 // --- THE HIT PIPELINE'S ORDER ---------------------------------------------------------
 //
-// applyEffect carries one damage value through a fixed run of phases (combat.h names them
-// in running order). Several are only CORRECT in their current slot, and nothing about the
-// code says so: reordering two of them still compiles and still passes every gate that
-// only checks a final number. These pin the orderings that would otherwise be prose.
-//
-// Each is one short fight with the phases in question armed, arranged so the two possible
-// orders give DIFFERENT answers. A gate that both orders satisfy would be worthless here.
+// applyEffect carries one damage value through a fixed run of phases (combat.h). Several are only
+// CORRECT in their slot, and reordering two still compiles. Each of these is one short fight
+// arranged so the two possible orders give DIFFERENT answers.
 
 // FIRST STRIKE is claimed in swingDamage, before anything on the far side has a say, so
 // the opening blow is doubled and then capped, not capped and then doubled.
@@ -2429,17 +2418,11 @@ void test_mod_niche_flavour_data_driven() {
     CHECK(cs.speed == base.speed - 2);
     CHECK(build("scratch_disk_buffer").defense == base.defense + 9);
     CHECK(build("phishing_rod").mods.mag(ModEffect::StealAmplifyPct) == 75);
-    // Extortion Ledger's requiresLine gate is an EQUIP-time check (core/model/mod_fit.h),
-    // not a combat-engine one: makePlayerCombatant applies whatever is already
-    // installed, so it correctly still wires up here even off-line (see
-    // test_mod_hard_line_gate for the actual gate enforcement).
+    // requiresLine is an EQUIP-time check (core/model/mod_fit.h), so this wires up off-line too
+    // (test_mod_hard_line_gate).
     //
-    // It parks its two magnitudes rather than moving powerMultPct at build time: the
-    // second one only pays while a seizure is being held, which is a state a fight
-    // reaches and loses again, so the damage path reads both live.
-    // The STANDING half is DEF rating and lands on the base; only the seizure window is
-    // parked live, because it opens and closes mid-fight. Power is deliberately not the
-    // standing currency: a flat attack bonus measured worth nothing at this tier.
+    // The STANDING half is DEF rating and lands on the base. The seizure half only pays while one
+    // is held, which opens and closes mid-fight, so it is parked for the damage path to read live.
     const Combatant el = build("extortion_ledger");
     CHECK(el.defense == base.defense + 54);
     CHECK(el.powerMultPct == base.powerMultPct);
@@ -2717,18 +2700,12 @@ void test_mod_tripwire() {
     CHECK(c3.enemy().health == 100 - 4);                          // only Honeytoken fires
 }
 
-// Bubble-gated half of the steal track: stealSpeedPct/stealCurrentHpPct only fire while
-// the caster's Obfuscation shield is up (shieldHp > 0). The interplay the line is built
-// around (the volatile bonus costs the defensive pool's uptime). Both combatants sit at
-// speed 50 (not the usual 10) so 6% of it (smish_hook's stealSpeedPct) lands on an
-// exact float (3.0) instead of a repeating binary fraction. Stage stays at its BootSector
-// default so the Perfect-Bite chance is a guaranteed 0% (kPhishingBiteChancePctByStage[0]),
-// isolating the BASE bubble-gated amounts from the chance-based bonus (see
-// test_phishing_perfect_bite). Feed-frenzy also lives here, since a landed power siphon
-// while the bubble's up triggers it.
+// stealSpeedPct and stealCurrentHpPct fire only while the caster's Obfuscation shield is up: the
+// bonus costs the defensive pool's uptime. Both fighters have speed 50, so 6% of it is an exact
+// 3.0, and the BootSector stage makes the Perfect-Bite chance 0% (test_phishing_perfect_bite has
+// the bonus).
 //
-// The track is CHAINED, not channelled: order is P(lure), E(quick_jab), P(strike), and
-// every one of those turns resolves something. The lure carries the siphons; the strike
+// The order is P(lure), E(quick_jab), P(strike). The lure carries the siphons, and the strike
 // (smish_strike, content_chain_steps.cpp) is the damage half and steals nothing.
 void test_phishing_bubble_steal() {
     ContentRegistry r = ContentRegistry::embedded();

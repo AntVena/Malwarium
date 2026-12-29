@@ -1,8 +1,4 @@
 // test_stat.cpp: native gates for STAT paging, the loadout readout and the effect-text budget.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include <cctype>
 #include <cstdio>
 
@@ -169,15 +165,9 @@ void test_loadout_rows_model() {
     CHECK(std::strcmp(eggRows[0].label, "- NO LOADOUT -") == 0);
 }
 
-// Descriptions are TEMPLATES over their own row (core/content/effect_text.h): a
-// description writes `{mag}` and the value is substituted from the same row, so a
-// balance retune can never leave the prose quoting the old number. That only holds
-// while every token a row names actually resolves: an unknown or misspelt token is
-// passed through braces and all, which is exactly what this asserts against, across
-// every item / mod / move in the shipped tables. It also catches the reverse mistake:
-// a bare digit typed into prose that a {token} should have supplied is invisible to
-// the expander, so the stat line is checked to be carrying the row's magnitudes
-// independently of whatever the prose says.
+// Every token a shipped item, mod or move names resolves: a misspelt one would print, braces and
+// all. A bare digit typed where a {token} belongs is invisible to the expander, so the stat line is
+// checked to carry the row's magnitudes on its own.
 void test_effect_text_templates_resolve() {
     auto clean = [](const EffectText& t) {
         return std::strchr(t.c_str(), '{') == nullptr &&
@@ -262,24 +252,16 @@ void test_every_move_rider_is_in_its_readout() {
         }
 }
 
-// A content row's panel is the readout GRID plus the prose (ui/spec_sheet.h), and the
-// two share one band. The grid is reserved first and never cut, so the prose is what
-// overruns, and it loses its tail with no ellipsis and no
-// warning. This gates the three bands where that can happen, measured through the
-// renderers' own wrap + grid packing so it can't drift from what ships:
-//   * ITEMS / MODS detail. Grid + prose must fit the band above their footer rows.
-//   * an area STOREFRONT: kShopDescLines, much tighter, and only binding on the rows
-//     an area actually stocks (a full shop's worst case; a short list gets more).
-//   * MOVE detail. The prose must fit what the page leaves under that move's own grid.
-//   * every RIG SHOP row's readout, swept across its whole tier ladder, must fit the
-//     space under its name in a kRigRowPitch row (rig_upgrade.h's rigSpec).
-// STAT's LOADOUT and BUFFS pages are deliberately NOT on this list: they budget no
-// lines at all, sizing each row to the prose it holds and scrolling what is left
-// over (stat_flowed.cpp), so there is no number for content to outgrow there.
-// Prose is also checked against EffectText's own buffer, which caps it before any
-// screen is involved.
-// It also catches a readout LABEL that outgrew SpecRow's buffer, which truncates
-// silently (a 20-char flag losing its last letter is invisible in review).
+// A row's panel is the readout GRID plus the prose (ui/spec_sheet.h). The grid is never cut, so
+// prose that overruns loses its tail with no warning. Measured through the renderers' own wrap and
+// packing:
+//   * ITEMS and MODS detail: above their footer rows.
+//   * an area STOREFRONT: kShopDescLines, on the rows an area stocks.
+//   * MOVE detail: under that move's own grid.
+//   * every RIG SHOP row, across its tiers: under its name in a kRigRowPitch row (rigSpec).
+// STAT's LOADOUT and BUFFS are not here, since they size each row to its prose and scroll.
+//
+// Also EffectText's own buffer, and SpecRow's label, which truncates silently.
 void test_effect_text_fits_its_screen_budget() {
     constexpr int kMaxW = kActiveW - 2 * 8;   // both margins, every panel screen
     // Both taken from the screens themselves (layout.h's kLineH, items_screen's own
@@ -644,15 +626,11 @@ void test_sprite_grayscale_legibility() {
 // Carousel submenus (CFG · ARCH · MODS · TRAIN · EXPL)
 // ===========================================================================
 
-// A permanent upgrade has to be READABLE, or a player has no way to know a pet carries
-// one: nothing else reports them. No home-screen icon (they never lapse and ask nothing
-// of the operator), no shop row, no timer. The BUFFS page is the whole surface, and it
-// has to hold ALL of them, since a well-fed pet can be carrying every grant at once.
+// The BUFFS page is the only place a permanent upgrade is reported, so it has to hold ALL of them
+// at once.
 //
-// They also have to READ as permanent, which is what the PERMANENT heading is for: a
-// standing grant listed among the things counting down is a standing grant the player
-// will expect to lose. The heading is emitted by the first row under it and never over
-// an empty section, so this gate reads the rows THROUGH it rather than by index.
+// They also have to READ as permanent, under a PERMANENT heading, or the player expects to lose
+// them. The first row under it draws it, so the rows are read THROUGH it and not by index.
 void test_buffs_page_lists_the_permanent_upgrades() {
     ContentRegistry r = ContentRegistry::embedded();
     // Nothing armed, and nothing granted: the page is empty.
@@ -767,20 +745,11 @@ void test_buffs_page_lists_everything_armed() {
         }
 }
 
-// STAT's landing page and its SPECIES page each open with a header that packs a
-// creature's NAME against fixed chrome on the right: GEN + stage on one, the line tag
-// on the other. Both halves are content: a twelve-letter creature beside METAMORPHIC
-// LINE fills the line exactly, and one letter more prints through it.
-//
-// Both rows now lay the right-hand chrome out first and give the name what is left, so
-// a name that outgrows its column scrolls instead of overprinting. That is the safety
-// net; this is the budget. A name held to the room its own worst chrome leaves is one a
-// player reads at a glance instead of waiting out a marquee for.
-//
-// Measured through the same arithmetic the two rows use, so it cannot drift from them:
-//   * SPECIES is a drawLabelValue pair at kMargin. Name + tag <= kActiveW - 3*kMargin.
-//   * STAT lays out stage, then GEN beside it with a 6px gap, and the name takes the
-//     rest between the margins.
+// A creature's NAME shares its header line with fixed chrome: GEN and stage on STAT's landing page,
+// the line tag on SPECIES. One that outgrows what is left scrolls, and one that fits is read at a
+// glance, so each is held to the room its own worst chrome leaves:
+//   * SPECIES: name + tag <= kActiveW - 3*kMargin.
+//   * STAT: the stage, then GEN with a 6px gap, and the name takes the rest between the margins.
 void test_creature_name_headers_pack() {
     const ContentRegistry reg = ContentRegistry::embedded();
     constexpr int kPairRoom = kActiveW - 3 * kMargin;

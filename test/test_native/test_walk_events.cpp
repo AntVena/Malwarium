@@ -1,8 +1,5 @@
-// test_walk_events.cpp (native gates for the walk's non-combat events) Wi-Fi, shops, caches and warp keys.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
+// test_walk_events.cpp (native gates for the walk's non-combat events) Wi-Fi, shops, caches and
+// warp keys.
 #include "test_gates.h"
 #include "core/content/items/pools.h"
 #include "core/model/wild_roster.h"
@@ -767,19 +764,12 @@ void test_cache_common_pool_single_drop() {
     CHECK(commonPool() - pool0 == 1);                // exactly one common item
 }
 
-// Earn-path coverage: EVERY understood item must be obtainable in play, not just
-// listed in the registry. An item is earnable if it is on the one-time starting
-// shelf, in some container's reward pool (ItemDef::cache.pool), in the walk loot-cache
-// pool (kLootPool), in some AREA's own wild-win drop table (areaWildLootTable. The
-// ladder's rows plus the DeepWeb Dive's standalone pool, which is the only source of the
-// three unbuyable USBs), shop-buyable (bitsPrice), a container the walk can FIND
-// (cache.findWeight > 0) or a warp key, the OUTPUT of a Hacker MERGE HUB recipe
-// (game_internal.h kMergeRecipes. Its two INPUT ingredients still need their own
-// earn path, same as any other item), or handed over by an ACHIEVEMENT reward.
+// EVERY understood item must be obtainable in play: the starting shelf, a container's reward pool,
+// the walk's pool (kLootPool), an AREA's or zone's drop table, a shop price, a container the walk
+// can FIND, a warp key, a MERGE HUB recipe's output, or an ACHIEVEMENT.
 //
-// Note the container rule is findWeight, not "is a container": a cache that is only ever
-// granted (the Commendation Cache) has to justify itself through the achievement table
-// like anything else, so adding an unreachable container fails here.
+// The container rule is findWeight and not "is a container": one that is only ever granted has to
+// justify itself through the achievement table.
 void test_item_earn_coverage() {
     ContentRegistry r = ContentRegistry::embedded();
     Inventory starting = Inventory::starting();

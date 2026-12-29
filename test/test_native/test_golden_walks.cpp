@@ -1,19 +1,10 @@
-// test_golden_walks.cpp (native gates): scripted walks through the game, held to a
-// recording.
+// test_golden_walks.cpp: scripted walks through the game, held to a recording (golden_<walk>.h).
+// Each drives Game through its public input and records, for every step, the screen, the face and a
+// hash of the frame, so a refactor that means to change nothing is checked on every run. One that
+// drifts names the first step that differs.
 //
-// A refactor that means to change nothing is checked by playing the same presses and
-// ticks before and after and comparing every frame. These gates keep that check in the
-// suite: each walk drives Game through its public input (onButton, tick) and records,
-// for every step, the screen and face it lands on and an FNV-1a hash of the frame.
-// golden_<walk>.h holds the recording. A walk that drifts from it fails, naming the
-// first step that differs, so a change nobody meant shows up in the next run rather
-// than on a device.
-//
-// A change that MEANS to alter what a walk shows is recorded again with
-// tools/golden_walks.sh --record, which rewrites the headers of the walks that drifted;
-// the diff then shows which steps moved. Each game starts its own clock at zero, since a
-// clock carried across games jumps on the first tick and hides how long a screen really
-// held.
+// A change that MEANS to alter a walk is recorded again with tools/golden_walks.sh --record. Each
+// game starts its own clock at zero, since one carried across games jumps on the first tick.
 #include "test_gates.h"
 
 #include <cstdint>

@@ -2,9 +2,6 @@
 // every version's fields sit, and what a damaged or an older blob reads back as. Writing a
 // save and reading it back cannot see a field that moved, because both directions move
 // together; the bytes pinned here can.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and test_main.cpp
-// for the roster that runs these.
 #include "test_gates.h"
 
 namespace {

@@ -1,9 +1,6 @@
 // test_item_pages.cpp: native gates for the ITEMS list's groups and chrome, the item page, the
 // cache reveals and the stat-point pages (core/ui/item_rows.h, core/ui/items_screen.h,
 // core/ui/cache_yield_screen.h, core/ui/stat_points_screen.h).
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/content/content_recipes.h"

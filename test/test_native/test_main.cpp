@@ -1,15 +1,6 @@
-// test_main.cpp: the native gate ROSTER and the two harnesses that run it.
-//
-// The gate bodies live in test_<subject>.cpp beside this file; this one holds the
-// single list of what runs. MAL_RUN_ALL_GATES is expanded three times: once to
-// declare every gate, and once by each harness to call them;
-//   * ctest (CMake `mal_tests`):  the counting CHECK + the hand-rolled main().
-//   * `pio test -e native`:       PlatformIO's runner, on the Unity C test framework
-//                                  it bundles (not the game engine): CHECK maps to a
-//                                  Unity assertion and each gate is a RUN_TEST
-//                                  (PlatformIO defines PIO_UNIT_TESTING for test builds).
-// So the roster cannot drift from either harness, and a gate defined but never
-// listed here is caught by tools/check_test_roster.py rather than by the linker.
+// test_main.cpp: the gate ROSTER, and the two harnesses that run it (test_gates.h).
+// MAL_RUN_ALL_GATES is expanded once to declare every gate and once by each harness. A gate defined
+// and never listed is caught by tools/check_test_roster.py.
 #include <set>
 #include <string>
 
@@ -1294,6 +1285,7 @@ int g_failures = 0;
     RUN(test_version_marker_absent_reads_as_unknown) \
     RUN(test_peer_hello_rejects_malformed)        \
     RUN(test_peer_hello_sanitizes_hostile_fields) \
+    RUN(test_wire_field_stays_inside_its_slot) \
     RUN(test_peer_ledger_new_and_refresh)         \
     RUN(test_network_ledger_new_and_repeat)       \
     RUN(test_handshake_ledger_dedup_and_rotation) \

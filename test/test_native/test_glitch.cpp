@@ -1,8 +1,5 @@
 // test_glitch.cpp: native gates for FX_GLITCH, the wild-malbeast corruption shader
 // (core/render/glitch.h), and the burst schedule the combat screen drives it on.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these.
 #include "test_gates.h"
 
 #include "core/render/glitch.h"

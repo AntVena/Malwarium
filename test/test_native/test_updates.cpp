@@ -1,9 +1,5 @@
 // test_updates.cpp: native gates for over-the-air updates, the manifest/tar readers and the radio
 // consents.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 #include <string>

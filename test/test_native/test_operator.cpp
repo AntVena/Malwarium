@@ -2,8 +2,7 @@
 // or damaged save loads as, what an older build can still read, and the flag locks.
 //
 // That every field survives a round trip is test_every_operator_field_is_saved
-// (test_persistence.cpp). One slice of the native suite; see test_gates.h for the shared
-// fixtures and test_main.cpp for the roster that runs these.
+// (test_persistence.cpp).
 #include "test_gates.h"
 
 #include "core/app/operator.h"

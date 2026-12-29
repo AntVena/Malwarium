@@ -1,8 +1,5 @@
 // test_audit.cpp: native gates for Hacker Rank, the ledgers and the audit/pcap capture path.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
+#include "core/net/wire_field.h"
 #include "test_gates.h"
 
 // Hacker Rank XP model: every network = kHackerRankXpPerNetwork
@@ -89,16 +86,8 @@ void test_hacker_rank_up_grants_reward() {
     Game g{StartMode::Hatched};
     CHECK(g.operatorRecord().hackerRank == 0);
 
-    // Credit exactly one rank's worth of distinct networks -> one rank up.
-    // Each walkToWifiEvent search can pass through OTHER incidental bits-
-    // granting explore events on the way to landing on Wifi (loot/cache steps,
-    // sinkholed wild encounters): noise unrelated to the rank-up reward, and it
-    // accumulates across iterations, so comparing a running total against a
-    // pre-loop baseline would be unreliable. Instead isolate the reward at its
-    // source: track the Bits delta across ONLY the specific credit call where
-    // Operator::hackerRank actually changes (before vs. right when that event is
-    // reached: resolveNetworkDiscovery's own effects only, still before the
-    // unrelated guardian/cache/friendly roll that always follows resolves).
+    // One rank's worth of distinct networks, one rank up. The walk to each Wi-Fi event passes OTHER
+    // events that pay Bits, so the reward is measured across the one credit that changes the rank.
     int rankUpBitsGrant = 0;
     int prevRank = g.operatorRecord().hackerRank;
     for (int i = 0; i < perRank; ++i) {
@@ -468,6 +457,37 @@ void test_peer_hello_sanitizes_hostile_fields() {
     CHECK(out.petName[kPeerPetCap - 1] == '\0');  // terminated regardless of the wire
 }
 
+// The slots both radio formats are written in (core/net/wire_field.h). Whatever follows a name in
+// memory never goes on the air, and whatever is on the air never overruns the reader.
+void test_wire_field_stays_inside_its_slot() {
+    constexpr size_t kCap = 6;
+    uint8_t slot[kCap + 1];
+    const auto put = [&](const char* src) {
+        std::memset(slot, 0xEE, sizeof(slot));
+        writeWireField(slot, src, kCap);
+        CHECK(slot[kCap] == 0xEE);
+    };
+    const auto holds = [&](const char (&want)[kCap + 1]) {
+        return std::memcmp(slot, want, kCap) == 0;
+    };
+    put("AB\0SECRET");
+    CHECK(holds("AB\0\0\0\0"));
+    put("ABCDEFGH");
+    CHECK(holds("ABCDE\0"));
+    put(nullptr);
+    CHECK(holds("\0\0\0\0\0\0"));
+
+    char out[kCap + 1];
+    const auto reads = [&](const char (&wire)[kCap + 1], const char* want) {
+        std::memset(out, 'x', sizeof(out));
+        readWireField(reinterpret_cast<const uint8_t*>(wire), out, kCap);
+        return std::strcmp(out, want) == 0 && out[kCap] == 'x';
+    };
+    CHECK(reads("AB\0CD\0", "AB"));       // nothing after the terminator is the name
+    CHECK(reads("ABCDEF", "ABCDE"));      // a slot with no terminator
+    CHECK(reads(" ~\x7F\x1FZ\0", " ~Z")); // the first and last printable, and their neighbours
+}
+
 // PeerLedger (core/net/peer_ledger.h): pure logic, no file I/O exercised here
 // (native tests don't touch real SD, matching the NetworkLedger tests above). The
 // distinction from that ledger is the point: an operator's pet/crew/rank CHANGE
@@ -553,16 +573,10 @@ void test_network_discovery_repeat_familiar_vs_home_turf() {
     for (int i = 0; i < 8; ++i) walkAndCreditNetwork(g, common[i], "Common");
     CHECK(g.operatorRecord().networksSeen == 9);   // still just the 9 originals: no new credit
 
-    // Now `rare` (count 1) sits strictly below all 8 "common" networks (count 2).
-    // A repeat resolves it as familiar-but-occasional: pet XP + Happiness, no
-    // Hacker Rank XP. Verified via netDiscoveryFlavor_ (set exclusively by
-    // resolveNetworkDiscovery) rather than combatXp/combatLevel deltas: a
-    // walkToWifiEvent search can incidentally pass through an UNRELATED sinkholed
-    // wild encounter (walkToWifiEvent stocks Sinkhole Traps so any Wild roll
-    // along the way auto-resolves via resolveSinkhole, which grants its OWN
-    // combat XP), so a raw XP delta can't reliably isolate MY grant across a
-    // real walk. Same reasoning for hackerRank/networksSeen: those two ARE
-    // exclusively mine (nothing else touches them), so they stay precise checks.
+    // `rare` (count 1) is now strictly below all 8 "common" networks (count 2), so a repeat is
+    // familiar-but-occasional: pet XP and Happiness, no Hacker Rank XP. Read off
+    // netDiscoveryFlavor_, since a sinkholed wild on the way pays combat XP of its own. Nothing
+    // else touches hackerRank or networksSeen.
     const int rank0 = g.operatorRecord().hackerRank;
     queueAndReachWifiEvent(g, rare, "Rare");
     CHECK(g.operatorRecord().networksSeen == 9);                 // no Hacker Rank credit
@@ -1333,7 +1347,8 @@ void test_pcap_naming_sanitizes_and_falls_back_to_bssid() {
     buildPcapFilename(path, sizeof(path), "/sdcard/audit_", bssid, nullptr);
     CHECK(std::strcmp(path, "/sdcard/audit_aabbcc001122.pcap") == 0);
 
-    // A different BSSID -> a different filename (named by network, not a counter, so distinct networks never collide/overwrite).
+    // A different BSSID -> a different filename (named by network, not a counter, so distinct
+    // networks never collide/overwrite).
     uint8_t bssid2[6] = {0xAA, 0xBB, 0xCC, 0x00, 0x11, 0x23};
     char path2[48];
     buildPcapFilename(path2, sizeof(path2), "/sdcard/audit_", bssid2, nullptr);
@@ -1393,17 +1408,9 @@ void test_handshake_already_captured_query() {
           g.inventory().count("sealed_cache_epic") == cacheBefore);
 }
 
-// A genuinely new network reward fires EXACTLY ONCE per BSSID (the ledger's
-// new-vs-repeat split gates it, resolveNetworkDiscovery), never on a repeat
-// sighting. Verified via netDiscoveryFlavor_ (set ONLY by resolveNetworkDiscovery,
-// so it's immune to a confound every other numeric signal here has: a
-// walkToWifiEvent search can incidentally pass through OTHER explore steps
-// that grant the SAME item ids. A "Sealed Cache find" EXPL event
-// (resolveCacheEvent, unrelated to network discovery) also drops
-// sealed_cache_common/uncommon via its own weighted roll, so a raw inventory
-// count can't reliably isolate MY reward across a real walk. The cache-count
-// check below is intentionally a lower bound (>=), not exact, for the same
-// reason: it still catches a reward that never fires at all.
+// A new network's reward fires EXACTLY ONCE per BSSID. Read off netDiscoveryFlavor_, which only
+// resolveNetworkDiscovery sets. The cache count is a lower bound, since a "Sealed Cache find" on
+// the way grants the same items.
 void test_network_discovery_reward_fires_once_per_network() {
     Game g{StartMode::Hatched};
     auto cacheTotal = [&]() {
@@ -1438,16 +1445,9 @@ void test_network_discovery_reward_fires_once_per_network() {
     resolveWifiEventToIdle(g);
 }
 
-// The network-discovery reward rolls 70% common / 30% uncommon
-// (kNetDiscoveryCacheCommonPct/…UncommonPct): both tiers must actually be
-// reachable (catches a wiring bug that always picks one tier). A precise
-// percentage check isn't reliable here: a walkToWifiEvent search can
-// incidentally pass through the unrelated "Sealed Cache find" EXPL event
-// (resolveCacheEvent), which grants the SAME sealed_cache_common/uncommon ids
-// via its own weighted roll, skewing any raw inventory-count ratio measured
-// across many real walks (see test_network_discovery_reward_fires_once_per_network's
-// comment for the same confound). Classify each sample by its flavor line
-// instead: set exclusively by resolveNetworkDiscovery, immune to that noise.
+// The reward rolls common or uncommon (kNetDiscoveryCacheCommonPct), and both must be reachable.
+// Each sample is classed by its flavor line, since the walk's own cache finds would skew an item
+// count.
 void test_network_discovery_reward_rarity_ratio() {
     Game g{StartMode::Hatched};
     const int kSamples = 60;

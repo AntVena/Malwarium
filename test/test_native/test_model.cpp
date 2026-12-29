@@ -1,8 +1,4 @@
 // test_model.cpp: native gates for the pet model, the content registry seam and the L1 carousel.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
 #include "test_gates.h"
 
 // --- T2: stat model logic --------------------------------------------------
@@ -201,23 +197,9 @@ void test_carousel_autodefocus() {
     CHECK(r.nav() == Game::Nav::Idle);
 }
 
-// Every carousel label fits INSIDE the focus box that marks it, on both faces.
-//
-// The box is the focus cue's shape channel, so a label wider than it does not merely
-// look tight: the box's side strokes draw straight through the glyphs, and a label
-// wider than the 56px column runs into its neighbour. This is the first screen a player
-// sees, in the default UI mode, so it is a gate rather than a looking-tool finding.
-//
-// Rendered rather than measured from the string, because the property is about the BOX:
-// a padding change could bust it with every label the same length it always was. Both
-// rosters go through the same two helpers (drawSlotLabel / drawSlotFocusBox), and this
-// is what holds them to it.
-// The shelf points at the REMEDY for whichever vital has left its OK zone: food is in
-// ITEMS, a defrag or AV scan in MAINT, and Happiness is bought back at GAMES. Nobody is
-// beside a first-time player to say which menu fixes what, so the slot says it.
-// A fresh device says which button opens the menu, on the row a summoned menu's name
-// would take, until the menu has been opened once; then never again on that device. A
-// save from before the tip set existed is a device already in use, and reads as told.
+// A fresh device says which button opens the menu, on the row a summoned menu's name would take,
+// until the menu has been opened once. A save with no tip set is a device already in use, and reads
+// as told.
 void test_idle_menu_nudge_until_first_summon() {
     MemSaveStore store;
     {
@@ -485,6 +467,8 @@ void test_carousel_marks_what_the_pet_needs() {
     CHECK(!regionDiffers(calm, off, x0, y0, x1, y1));   // the blink's off phase
 }
 
+// The box is the focus cue's shape, so on a label wider than it the side strokes draw straight
+// through the letters. Rendered and not measured, since a padding change could break it too.
 void test_carousel_labels_fit_their_box() {
     const Rgb565 accent = palColor(Pal::ACCENT);
 

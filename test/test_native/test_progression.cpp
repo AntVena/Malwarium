@@ -1,8 +1,5 @@
-// test_progression.cpp: native gates for creature level, move slots, evolution branching and Critical System Failure.
-//
-// One slice of the native suite; see test_gates.h for the shared fixtures and
-// test_main.cpp for the roster that runs these. A save-vNN gate sits with the
-// feature whose field it migrates, not in a migrations pile of its own.
+// test_progression.cpp: native gates for creature level, move slots, evolution branching and
+// Critical System Failure.
 #include <array>
 #include <cstring>
 #include <iterator>
@@ -599,19 +596,7 @@ static int wildWinPct(const Combatant& player, const CombatEnemy& spec,
     return 100 * wins / N;
 }
 
-// The (area, sub) difficulty ramp: auto-explore must get HARDER through a sector's
-// sub-areas, so a fresh Process pet clears the early ones easily and meets a real gate at
-// the apex. Three contracts:
-//   (1) the ramp mutates the moveset for sub>0, and at sub 0 leaves the roster kit
-//       alone apart from this area's own Attack (which every rung fields);
-//   (2) a fresh Paypup's win-rate is monotonic non-increasing across sub 0..4;
-//   (3) it clears sub 0 near-certainly, and the apex is a GATE rather than a wall: a
-//       coin-flip-ish fight the pet mostly wins by levelling or gearing, not a formality.
-// The pet is built from the kit a hatch actually owns (MoveLoadout::startingForLine):
-// a pet with no line moves measures a pet nobody plays, and read the apex as a wall
-// while a real starter walked through it.
-// Does this spec's kit name `id`? Compares by VALUE, unlike the whole-kit checks below
-// which compare the borrowed pointers a spec actually carries.
+// Does this kit name `id`? By VALUE, where the whole-kit checks below compare borrowed pointers.
 static bool holdsMove(const CombatEnemy& e, const char* id) {
     if (!id) return false;
     for (const char* m : e.moveIds)
@@ -715,6 +700,12 @@ void test_wild_signature_is_the_creatures_own() {
         }
 }
 
+// The difficulty ramp across a sector's sub-areas:
+//   (1) it changes the moveset for sub > 0, and at sub 0 only adds this area's own Attack;
+//   (2) a fresh Paypup's win rate never rises across sub 0..4;
+//   (3) it clears sub 0 nearly always, and the apex is a GATE and not a wall.
+// Built from the kit a hatch owns (MoveLoadout::startingForLine), or it measures a pet nobody
+// plays.
 void test_explore_subarea_ramp() {
     ContentRegistry r = ContentRegistry::embedded();
     // (1) Shape: sub 0 keeps the roster moves; each later sub swaps in a distinct,
@@ -1070,15 +1061,11 @@ void test_wild_subarea_level_and_xp_scaling() {
     CHECK(wildWinXp(1, 0, 99) >= 1);                    // floored trickle, never zero
 }
 
-// The care branch is a TRADE, not a winner. Bad leans attack power and Good leans the
-// body, and the two are priced against each other so neither takes the mirror: what the
-// raise is actually choosing between is the loss-Frag lean and the slot typing, not "the
-// strong one or the weak one". Three contracts:
-//   (1) creatureBranch reads the branch off the multiplier pair the row already carries,
-//       and only a DAEMON row branches at all;
-//   (2) a Good Daemon fields a bigger body than a Bad one, off the same stage base;
-//   (3) they trade evenly. The damage ratio Bad wins by is the health ratio Good wins by,
-//       so a mirror comes down to turns rather than to which branch was rolled.
+// The care branch is a TRADE: Bad leans attack power, Good leans the body, and neither takes the
+// mirror.
+//   (1) creatureBranch reads the branch off the row's multiplier pair, and only a DAEMON branches;
+//   (2) a Good Daemon has a bigger body than a Bad one, off the same stage base;
+//   (3) the damage ratio Bad wins by is the health ratio Good wins by.
 void test_care_branch_trades_power_for_body() {
     const ContentRegistry reg = ContentRegistry::embedded();
     MoveLoadout moves; ModSlots mods;
@@ -1287,16 +1274,10 @@ void test_move_pool_per_slot_fallback() {
     }
 }
 
-// Type-lock: each move slot is permanently typed Attack/Defend (stamped by
-// Pet::settleSlots from CreatureDef::slotKinds); ownedMoveList (exactly what
-// onMovePicker/drawMovePicker read) is filtered to that kind, so a mismatched
-// move is structurally UNREACHABLE through the UI (not merely dimmed), while a
-// matching one equips normally. Malbear's seed stamps slot0/1 Attack and slot2
-// Defend: asserted as literals here because the scenario NEEDS one slot of each
-// kind on the same pet; if that stops holding, this test has nothing left to
-// exercise and should fail rather than quietly test one kind twice. (Contrast
-// test_move_slot_stamping_locks_at_unlock, which reads seeds from the row so a
-// balance tweak can't break it.)
+// Each move slot is typed Attack or Defend for good (Pet::settleSlots, from
+// CreatureDef::slotKinds), and the picker's list is filtered to it, so a mismatched move is
+// UNREACHABLE and not only dimmed. Malbear's kinds are literals here because the scenario NEEDS one
+// slot of each on one pet.
 void test_move_slot_type_lock() {
     Game g{StartMode::Hatched, "malbear"};
     CHECK(g.slotKind(0) == SlotKind::Attack);
@@ -1347,16 +1328,9 @@ static SlotKind seedKind(const ContentRegistry& r, const char* id, int slot) {
                                                         : SlotKind::Defend;
 }
 
-// Stamping: a slot's kind is fixed the instant it first unlocks, from
-// whichever creature is installed at that moment, and never changes again.
-// Evolving further never rewrites an already-stamped slot.
-//
-// Expectations are read from each creature's OWN slotKinds seed rather than
-// written out as Attack/Defend literals. The mechanism under test is "slot N
-// takes the kind of whoever is installed when N unlocks, and earlier slots are
-// immutable", WHICH kind any shipped creature seeds is a balance number
-// (creature_defs.h calls the current layout a placeholder), and a test that pins it turns
-// every balance tweak into a false failure.
+// A slot takes the kind of whoever is installed when it unlocks, and never changes again.
+// Expectations are read from each creature's OWN slotKinds, since WHICH kind it seeds is a balance
+// number.
 void test_move_slot_stamping_locks_at_unlock() {
     ContentRegistry r = ContentRegistry::embedded();
 
@@ -1501,15 +1475,9 @@ void test_combat_screen_grayscale() {
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 }
 
-// The move loadout survives a reboot (save v2): equip a different move via the
-// TRAIN picker, autosave, and confirm a fresh Game over the store restores it.
-// Uses malbear (Script) rather than Paypup (Process): a pet now owns its whole
-// line's kit from hatch AND auto-fills every unlocked slot with the strongest
-// owned+unlocked move it can hold (the backfill). Both Attack slots are already
-// spoken for (payload_drop/double_extortion) the instant the pet is installed, so
-// slot 2 (Defend) is the one with a real second option to switch to: it opens on
-// aes_lockbox (Process-tier, unlocked before the slot itself existed) and Script
-// has since unlocked a second Defend (rsa_vault) to switch it to.
+// The move loadout survives a reboot. On malbear (Script), whose slot 2 (Defend) is the one with a
+// second option: it opens on aes_lockbox, and Script has since unlocked rsa_vault. Every other slot
+// is already filled by the backfill.
 void test_move_loadout_persist() {
     MemSaveStore store;
     {
