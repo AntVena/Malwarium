@@ -93,9 +93,8 @@ const WildRow kWildRoster[kWildMalbeastCount] = {
 const char* wildMalbeastId(int rosterIdx) { return kWildRoster[rosterIdx].id; }
 
 namespace {
-// The row a roster id names, or -1 for null and for anything not on the roster.
+// The row a roster id names, or -1 for one that is not on it.
 int rowOfId(const char* id) {
-    if (!id) return -1;
     for (int i = 0; i < kWildMalbeastCount; ++i)
         if (std::strcmp(kWildRoster[i].id, id) == 0) return i;
     return -1;
@@ -119,10 +118,8 @@ static_assert(sizeof(AreaDef::wilds) / sizeof(AreaDef::wilds[0]) == kWildMalbeas
               "AreaDef::wilds must hold one id per wild variant");
 
 CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll) {
-    areaIdx = clampArea(areaIdx);
-    const int row = rowOfId(area(areaIdx).wilds[variantRoll % kWildMalbeastVariants]);
-    if (row >= 0) return kWildRoster[row].body;
-    return wildMalbeast(areaTier(areaIdx), variantRoll);
+    const char* const id = area(clampArea(areaIdx)).wilds[variantRoll % kWildMalbeastVariants];
+    return wildMalbeastAt(rowOfId(id));
 }
 
 int wildMalbeastIndex(const char* enemyName) {

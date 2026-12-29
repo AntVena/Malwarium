@@ -126,26 +126,24 @@ void test_move_loadout() {
 
 // --- Gate: every area's wild pair resolves, and every wild lives somewhere ---
 //
-// A TYPO in AreaDef::wilds falls back to the TIER's pair, silently. So every id is checked, a pair
-// is both slots or neither, and no wild is claimed by two areas. And every row of the roster is
+// A TYPO in AreaDef::wilds fields the roster's first wild, silently. So every id is checked, and no
+// wild is claimed by two areas. And every row of the roster is
 // fielded by some area or endless zone, so none is a 'Pedia entry no walk can meet.
 void test_every_area_fields_a_resolving_pair() {
     std::vector<bool> fielded(kWildMalbeastCount, false);
     std::vector<const char*> claimed;
     for (int a = 0; a < kAreaCount; ++a) {
         const AreaDef& def = area(a);
-        CHECK((def.wilds[0] == nullptr) == (def.wilds[1] == nullptr));
         int idx[2] = {-1, -1};
         for (uint32_t v = 0; v < kWildMalbeastVariants; ++v) {
             const CombatEnemy e = wildMalbeastIn(a, v);
             idx[v] = wildMalbeastIndex(e.name);
             CHECK(idx[v] >= 0);
             if (idx[v] >= 0) fielded[idx[v]] = true;
-            if (const char* id = def.wilds[v]) {
-                CHECK(idx[v] >= 0 && std::strcmp(wildMalbeastId(idx[v]), id) == 0);
-                for (const char* prev : claimed) CHECK(std::strcmp(prev, id) != 0);
-                claimed.push_back(id);
-            }
+            const char* id = def.wilds[v];
+            CHECK(idx[v] >= 0 && std::strcmp(wildMalbeastId(idx[v]), id) == 0);
+            for (const char* prev : claimed) CHECK(std::strcmp(prev, id) != 0);
+            claimed.push_back(id);
         }
         CHECK(idx[0] != idx[1]);                       // a pair is two creatures
     }

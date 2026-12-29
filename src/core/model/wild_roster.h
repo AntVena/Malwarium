@@ -30,11 +30,11 @@ constexpr int kWildTopTier = 3;
 
 // A TIER's pair (1..kWildTopTier, deeper clamps), rolled among kWildMalbeastVariants.
 // `variantRoll` is caller-owned (the shared Game LCG) so the pick is deterministic under a
-// fixed seed; 0 picks the first variant. What an area that names no pair fields.
+// fixed seed; 0 picks the first variant.
 CombatEnemy wildMalbeast(int sectorTier, uint32_t variantRoll = 0);
 
-// An AREA's pair: the two wilds its row names (AreaDef::wilds), or its tier's pair when it
-// names none. This is what a walk in ladder area `areaIdx` meets.
+// An AREA's pair: the two wilds its row names (AreaDef::wilds). This is what a walk in ladder
+// area `areaIdx` meets.
 CombatEnemy wildMalbeastIn(int areaIdx, uint32_t variantRoll = 0);
 
 // The roster number of the wild called `enemyName`, or -1 for a boss, a dummy or a nameless wild,

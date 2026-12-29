@@ -1551,6 +1551,7 @@ int g_failures = 0;
     RUN(test_pedia_state_publishes_the_pets_learnable_kit) \
     RUN(test_pedia_state_publishes_the_pets_one_shot_items) \
     RUN(test_pedia_state_measures_every_ladder) \
+    RUN(test_pedia_state_reads_the_live_pet_and_the_archive) \
     RUN(test_pedia_state_json_fresh_hatch_egg)    \
     RUN(test_pedia_state_kitchen_axes)            \
     RUN(test_wild_malbeast_index_mapping)              \

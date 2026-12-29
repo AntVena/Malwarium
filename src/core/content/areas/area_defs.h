@@ -140,7 +140,7 @@ struct AreaDef {
     // kit.
     const char* wildAttackMoveId;
     const char* wildDefendMoveId;
-    // By roster id (wild_roster.cpp), rolled between. Both nullptr fields its TIER's pair.
+    // By roster id (wild_roster.cpp), rolled between.
     const char* wilds[2];
     GuardianDef guardian;
     AreaStorefrontDef shop;     // item storefront: listings resolve via ContentRegistry::item

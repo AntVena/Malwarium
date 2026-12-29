@@ -106,7 +106,6 @@ void rollWildBody(CombatEnemy& e, int sub, uint32_t roll) {
         total += weight[i];
         ++shares;
     }
-    if (total == 0) return;
     for (int i = 0; i < kLevelStatCount; ++i)
         if (weight[i] > 0) *body.stat[i] = scaledStat(*body.stat[i], weight[i] * shares, total);
 }

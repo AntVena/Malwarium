@@ -148,7 +148,6 @@ void OperatorCant::lockFlag(uint64_t bssid, uint32_t forMs, uint32_t nowMs) {
 }
 
 bool OperatorShelves::itemCollected(const char* id) const {
-    if (!id) return false;
     for (const ItemDef* d : collectedItems)
         if (std::strcmp(d->id, id) == 0) return true;
     return false;
@@ -189,14 +188,12 @@ bool OperatorReveals::creatureSeen(const char* id) const {
 }
 
 bool OperatorShelves::creatureRaised(const char* id) const {
-    if (!id) return false;
     for (const CreatureDef* c : raisedCreatures)
         if (std::strcmp(c->id, id) == 0) return true;
     return false;
 }
 
 int OperatorShelves::deepestDive(const char* creatureId) const {
-    if (!creatureId) return 0;
     for (const SpeciesDive& s : speciesDives)
         if (s.def && std::strcmp(s.def->id, creatureId) == 0) return s.depth;
     return 0;

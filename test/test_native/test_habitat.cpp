@@ -314,6 +314,11 @@ void test_home_login_gag_needs_the_caption_row() {
     };
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(shown());
+    // On a device whose menu was never opened the row says how to open it.
+    const auto seen = g.operatorRecord().reveals.tipsSeen;
+    g.liveOperator().reveals.tipsSeen = {};
+    CHECK(!shown() && shows(g, "PRESS A FOR MENU"));
+    g.liveOperator().reveals.tipsSeen = seen;
     g.livePet().grants.restorePoint = RestorePoint::Armed;
     CHECK(!shown());
     g.livePet().grants.restorePoint = RestorePoint::Spent;

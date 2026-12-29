@@ -354,6 +354,28 @@ void test_pedia_state_json_shape() {
     CHECK(json.find("\"DEVTOOLS_INTRUDER\":\"incomplete\"") != std::string::npos);
 }
 
+// The pet's own readings and the operator's rank are what the game holds, and a pet that has gone
+// is listed by its name.
+void test_pedia_state_reads_the_live_pet_and_the_archive() {
+    Game g{StartMode::Hatched, "paypup"};
+    g.livePet().model.setFragmentation(37);
+    g.liveOperator().hackerRank = 12;
+    SaveRecord gone;
+    std::snprintf(gone.id, sizeof gone.id, "kalico");
+    gone.status = static_cast<uint8_t>(RecordStatus::Retired);
+    gone.generation = 4;
+    g.liveOperator().arch.records = {gone};
+    const std::string json = buildPediaStateJson(g);
+    const auto has = [&](const std::string& s) { return json.find(s) != std::string::npos; };
+    CHECK(has("\"frag_pct\":37,"));
+    CHECK(has(fmt("\"mistakes\":%d,", g.model().careMistakes())));
+    CHECK(has("\"hacker_rank\":12,"));
+    CHECK(has(fmt("\"line\":\"%s\"", g.pet()->line)));
+    CHECK(has(fmt("\"archive\":[{\"name\":\"%s\",", g.content().creature("kalico")->displayName) +
+              "\"species\":\"kalico\","));
+    CHECK(has("\"cause\":\"retired\",\"record\":\"generation 4\"}]"));
+}
+
 // An empty save lays the Boot-Sector egg at once, so a new device reports an unhatched egg and not
 // a null pet.
 void test_pedia_state_json_fresh_hatch_egg() {

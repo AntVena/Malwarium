@@ -24,7 +24,7 @@ int countBelow(int n, Pred&& counts) {
 }
 
 bool onLine(const CreatureDef* c, const char* line) {
-    return c && c->line && line && std::strcmp(c->line, line) == 0;
+    return c && c->line && std::strcmp(c->line, line) == 0;
 }
 
 int deepestDiveOnLine(const OperatorShelves& shelves, const char* line) {

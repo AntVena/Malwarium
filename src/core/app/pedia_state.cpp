@@ -157,12 +157,10 @@ void writeAchievements(JsonWriter& w, const Game& g) {
     for (int i = 0; i < kAchievementCount; ++i) {
         const AchievementDef& d = kAchievements[i];
         if (d.series == AchSeries::Event) continue;
-        const int goal = achievementGoal(d);
-        if (goal <= 0) continue;
         w.key(d.id);
         w.beginObject();
         w.fieldNum("value", g.achValue(d));
-        w.fieldNum("goal", goal);
+        w.fieldNum("goal", achievementGoal(d));
         w.endObject();
     }
     w.endObject();

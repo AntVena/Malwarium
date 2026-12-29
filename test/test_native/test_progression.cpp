@@ -991,6 +991,13 @@ void test_level_band_follows_the_pet_inside_its_width() {
     CHECK(down.level == c - kBandHalfWidth);
     CHECK(down.maxHealth < e.maxHealth && down.powerMultPct < e.powerMultPct);
     CHECK(down.defense == 0 && down.speed >= 1);
+    // A body with nothing to give still stands, moves and swings.
+    CombatEnemy frail{"E", "", 1, 1, 1, {}};
+    frail.level = c;
+    frail.powerMultPct = 1;
+    applyLevelBand(frail, 0, nullptr);
+    CHECK(frail.maxHealth == 1 && frail.powerMultPct == 1);
+    CHECK(frail.defense == 0 && frail.speed == 1);
 }
 
 void test_wild_subarea_level_and_xp_scaling() {
