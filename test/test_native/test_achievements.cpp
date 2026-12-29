@@ -224,7 +224,7 @@ void test_achievement_unlock_is_logged_and_saved() {
     CHECK(g.saveSchedule().dirty());
     const std::string line = std::string("* ") +
                              achievementById(ach::kSurvivedLockout)->displayName;
-    CHECK(line.compare(0, sizeof(LogEntry::text) - 1, g.log().at(0).text) == 0);
+    CHECK(line == g.log().at(0).text);
     CHECK(places().empty());
 
     const BackgroundDef* place = nullptr;

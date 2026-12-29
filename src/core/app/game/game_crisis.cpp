@@ -2,7 +2,6 @@
 // Lockout a starving pet sets off, and the Critical System Failure that ends a raise.
 #include "core/app/game.h"
 
-#include <cstdio>
 #include <cstring>
 
 #include "tunables.h"
@@ -70,9 +69,7 @@ void Game::expireLockout() {
     addCareMistakeShielded(kLockoutExpiryMistakes);
     player_.pet.model.setHappiness(player_.pet.model.happiness() - kLockoutHappyPenalty);
     player_.pet.model.setHunger(kLockoutRecoveryHunger);
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "HAPPY -%d EXPIRED", kLockoutHappyPenalty);
-    log_.push(LogEventType::CareMistake, buf);
+    log_.pushf(LogEventType::CareMistake, "HAPPY -%d EXPIRED", kLockoutHappyPenalty);
     player_.pet.armed.lockoutActive = false;
     show(Nav::Idle);
 }

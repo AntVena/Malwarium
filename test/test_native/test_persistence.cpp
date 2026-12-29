@@ -1941,6 +1941,12 @@ void test_a_lasting_change_owes_a_save() {
         enterSubmenuId(g, SubmenuId::Expl);
         explPickCategory(g, ExplCat::Arena);
     };
+    constexpr uint32_t kBitsOnlySeed = 1;   // an untiered cache's one draw misses
+    const auto itemsHeld = [](const Game& g) {
+        int n = 0;
+        for (const Inventory::Stack& s : g.inventory().stacks()) n += s.qty;
+        return n;
+    };
     const auto wifiOutcome = [](WifiOutcome want) {
         return [want](Game& g) {
             for (int i = 0; i < 50; ++i) {
@@ -1987,6 +1993,16 @@ void test_a_lasting_change_owes_a_save() {
         {"a stack opened",
          [](Game& g) { g.inventory().add("sealed_cache_common", 3); },
          [](Game& g) { bulkOpenCaches(g, "sealed_cache_common"); }},
+        {"a cache holding only Bits",
+         [](Game& g) {
+             g.inventory().add("sealed_cache", 1);
+             g.seedRng(kBitsOnlySeed);
+         },
+         [&](Game& g) {
+             const int held = itemsHeld(g);
+             openCache(g, "sealed_cache");
+             CHECK(itemsHeld(g) == held - 1);
+         }},
         {"a ticket spent",
          [](Game& g) {
              g.inventory().add("decryptogram", 1);

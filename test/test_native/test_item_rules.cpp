@@ -123,7 +123,25 @@ void test_what_an_item_did_is_told() {
     CHECK(logged(g, "USB PORT CLEARED"));
     g.livePet().upgrades.favouriteFood = g.content().item("dyno_nuggets");
     useItem(g, "dyno_nuggets");
-    CHECK(logged(g, "FAVOURITE: Dyno Nuggets"));
+    CHECK(logged(g, "FAV Dyno Nuggets"));
+}
+
+// A log line is cut at its buffer, so each name leaves room for the longest words told with it.
+void test_every_name_fits_its_log_line() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    const auto fits = [](const std::string& words, const char* name) {
+        CHECK((words + name).size() < sizeof(LogEntry::text));
+    };
+    for (const ItemDef* d : reg.allItems()) {
+        fits("GOT ", d->displayName);
+        if (!itemIsMeal(*d)) fits("USED ", d->displayName);
+        if (d->use == ItemDef::Use::OpenContainer) fits("OPENED ", d->displayName);
+        if (d->spoil.into) fits(" SPOILED", d->displayName);
+    }
+    for (const ModDef* m : reg.allMods()) fits("NO ROOM ", m->displayName);
+    for (const MoveDef* m : reg.allMoves()) fits("LEARNT ", m->displayName);
+    for (int i = 0; i < kMergeRecipeCount; ++i) fits("GOT ", kMergeRecipes[i].displayName);
+    for (int i = 0; i < kAchievementCount; ++i) fits("* ", kAchievements[i].displayName);
 }
 
 void test_a_pudding_never_overfills_the_pool() {

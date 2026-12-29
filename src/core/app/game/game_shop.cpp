@@ -3,7 +3,6 @@
 // be bought and the buying are the Shop's (core/model/shop.h).
 #include "core/app/game.h"
 
-#include <cstdio>
 #include <memory>
 #include <utility>
 
@@ -30,9 +29,7 @@ void Game::buyShopItem(int i) {
     const Shopper shopper{player_.op.bits, player_.bag, player_.op.modPool, rig().modStorageCap()};
     if (!openShop_ || !openShop_->buy(i, shopper)) return;   // the sign says why
 
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "BOUGHT %s", openShop_->name(i, registry_));
-    log_.push(LogEventType::ItemGained, buf);
+    logGot(openShop_->name(i, registry_));
     markSaveDirty();
 }
 

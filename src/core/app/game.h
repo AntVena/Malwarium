@@ -1360,6 +1360,7 @@ private:
     // One item drawn out of a pool (drawLoot, core/app/loot.h) and taken, or nullptr.
     const ItemDef* takeDrawn(const LootEntry* pool, int poolSize);
     void takeFound(const ItemDef& d);   // into the bag, onto the shelf, and logged
+    void logGot(const char* name);              // the log line for whatever joins the bag
     void takeFoundCache(const char* cacheId);   // the same for a rolled Sealed Cache
     void spendAndApply(const ItemDef& d);   // one off the stack, its effects on the pet
     // ROLLBACK and REPARTITION (game_stat_pickers.cpp): a stat can give up a point only if it has

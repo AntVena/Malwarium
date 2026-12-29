@@ -51,7 +51,7 @@ void Game::craftRecipe(int recipeIndex) {
     player_.bag.add(r.outputId, r.outputQty);
     sweepCollectedItems();   // a crafted dish counts as met right away, not next tick
     ++player_.op.tallies.mergesCooked;         // the lifetime stove tally
-    log_.push(LogEventType::ItemUsed, r.logText);
+    logGot(r.displayName);
     markSaveDirty();
     dirty_ = true;
 }

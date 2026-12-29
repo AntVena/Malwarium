@@ -1313,7 +1313,7 @@ void test_four_ingredient_recipe_consumes_all_inputs() {
     const int cooked = g.operatorRecord().tallies.mergesCooked;
     g.craftRecipe(idx);
     CHECK(g.operatorRecord().tallies.mergesCooked == cooked + 1);
-    CHECK(std::strncmp(g.log().at(0).text, r.logText, sizeof(LogEntry::text) - 1) == 0);
+    CHECK(std::string("GOT ") + r.displayName == g.log().at(0).text);
     CHECK(g.inventory().count("hashed_browns") == before + r.outputQty);
     for (const RecipeInput& in : r.inputs)
         if (in.id) CHECK(g.inventory().count(in.id) == 0);   // all four spent

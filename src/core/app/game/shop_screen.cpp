@@ -58,18 +58,15 @@ void ShopScreen::onButton(ShopHost& host, const ButtonEvent& ev) {
 
 void ShopScreen::stepList(ShopHost& host, int dir) {
     host.holdShopOpen();
-    const Shop* shop = host.shop();
-    row_ = stepRow(row_, shop ? shop->listingCount() : 0, dir);
+    row_ = stepRow(row_, host.shop()->listingCount(), dir);
 }
 
 const char* ShopScreen::statusLine(const ShopHost& host) const {
-    const Shop* shop = host.shop();
-    return shop ? answerWords(shop->answer(row_, host.shopperHoldings())) : "";
+    return answerWords(host.shop()->answer(row_, host.shopperHoldings()));
 }
 
 void ShopScreen::draw(Framebuffer& fb, const ShopHost& host) const {
     const Shop* shop = host.shop();
-    if (!shop) return;
     // Plain rows, so storefront_screen.cpp's drawShop stays registry-agnostic.
     const ShopperHoldings who = host.shopperHoldings();
     std::vector<ShopRowView> rows;

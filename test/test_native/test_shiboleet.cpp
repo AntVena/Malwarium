@@ -424,7 +424,7 @@ void test_shiboleet_sigil_is_bought_only_while_one_is_left() {
     CHECK(reachRiddle(g));
     focusTrueReply(g);
     g.onButton(press(Button::B));
-    CHECK(shows(g, "LEARNED A SIGIL - 1/26") && logged(g, "LEARNED A SIGIL"));
+    CHECK(shows(g, "LEARNT A SIGIL - 1/26") && logged(g, "LEARNT A SIGIL"));
     learnTheCant(g);
     const int purse = g.operatorRecord().cant.shakesUnspent();
     g.onButton(press(Button::B));

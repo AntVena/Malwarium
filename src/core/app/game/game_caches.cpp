@@ -1,7 +1,5 @@
 #include "core/app/game.h"
 
-#include <cstdio>
-
 #include "core/app/loot.h"
 
 namespace mal {
@@ -15,6 +13,7 @@ CacheReveal Game::payCache(const ItemDef& d) {
     r.cache = &d;                          // in the static registry: a stable pointer
     r.bits = rig().applyCacheBitsBonus(c.bits);   // Enhanced DataMining
     player_.op.bits += r.bits;
+    markSaveDirty();
     for (int i = 0; i < c.draws; ++i) {
         if (!chance(c.drawChancePct)) continue;
         if (const ItemDef* got = takeDrawn(c.pool, c.poolSize)) r.items[r.itemCount++] = got;
@@ -29,13 +28,9 @@ void Game::openSealedCache(const ItemDef& d) {
     // opening a container consumes it and draws its reward.
     // the yield (Bits + item names) is stashed and surfaced on Nav::CacheYield.
     player_.bag.remove(d.id, 1);
-    char opened[36];
-    std::snprintf(opened, sizeof(opened), "OPENED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, opened);
+    log_.pushf(LogEventType::ItemUsed, "OPENED %s", d.displayName);
 
     vault_.showReveal(payCache(d));
-
-    markSaveDirty();
     show(Nav::CacheYield);   // show what came out
 }
 
@@ -51,12 +46,9 @@ void Game::openWholeStack(const ItemDef& cache) {
         r.add(payCache(cache));
     }
 
-    char opened[40];
-    std::snprintf(opened, sizeof(opened), "BULK OPENED %d %s", r.cachesOpened,
-                  rarityName(cache.rarity));
-    log_.push(LogEventType::ItemUsed, opened);
+    log_.pushf(LogEventType::ItemUsed, "BULK OPENED %d %s", r.cachesOpened,
+               rarityName(cache.rarity));
     vault_.showBulkReveal(std::move(r));
-    markSaveDirty();
     show(Nav::BulkYield);
 }
 

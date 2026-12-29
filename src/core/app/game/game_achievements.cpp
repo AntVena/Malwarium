@@ -9,7 +9,6 @@
 #include "core/app/game.h"
 #include "core/content/content_backgrounds.h"  // the places an achievement pays out
 
-#include <cstdio>
 #include <cstring>
 
 namespace mal {
@@ -20,9 +19,7 @@ void Game::unlockAchievement(const char* id) {
     player_.op.reveals.achEarned.add(d->wire);
     cueEmote(Emote::Sparkle);
     applyAchievementRewards(*d);
-    char line[kSaveTextCap];
-    std::snprintf(line, sizeof(line), "* %s", d->displayName);
-    log_.push(LogEventType::ItemGained, line);
+    log_.pushf(LogEventType::ItemGained, "* %s", d->displayName);
     // It was not earned a moment ago, so a place it pays for is new.
     for (const BackgroundDef& b : kBackgrounds)
         if (b.earnedById && std::strcmp(b.earnedById, id) == 0) announceBackground(b.scene);

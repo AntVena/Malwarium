@@ -4,8 +4,6 @@
 // (game_bosses.cpp) and an opened cache (game_caches.cpp).
 #include "core/app/game.h"
 
-#include <cstdio>
-
 #include "tunables.h"
 #include "core/app/loot.h"
 #include "core/content/items/pools.h"
@@ -22,11 +20,11 @@ void Game::takeFound(const ItemDef& d) {
     player_.bag.add(d.id, 1);
     player_.op.shelves.collect(d);   // at once: the next draw of the same haul asks
     if (d.use == ItemDef::Use::OpenContainer) ++away_.caches;
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "FOUND %s", d.displayName);
-    log_.push(LogEventType::ItemGained, buf);
+    logGot(d.displayName);
     markSaveDirty();
 }
+
+void Game::logGot(const char* name) { log_.pushf(LogEventType::ItemGained, "GOT %s", name); }
 
 void Game::takeFoundCache(const char* cacheId) {
     if (const ItemDef* d = registry_.item(cacheId)) takeFound(*d);
@@ -50,17 +48,13 @@ bool Game::grantAreaMod(int area) { return grantMod(drawAreaMod(area, registry_,
 bool Game::grantMod(const char* id) {
     const ModDef* m = id ? registry_.mod(id) : nullptr;
     if (!m) return false;
-    char buf[kSaveTextCap];
     // A pool already holding RigAccount::modStorageCap() of this mod takes no more. The drop is
-    // reported, because a milestone reward that vanishes silently looks like a bug. The
-    // line names the Rig Shop row that would have kept it.
+    // reported, because a milestone reward that vanishes silently looks like a bug.
     if (!player_.op.modPool.grant(id, rig().modStorageCap())) {
-        std::snprintf(buf, sizeof(buf), "%s: NO ROOM", m->displayName);
-        log_.push(LogEventType::ItemGained, buf);
+        log_.pushf(LogEventType::ItemGained, "NO ROOM %s", m->displayName);
         return false;
     }
-    std::snprintf(buf, sizeof(buf), "MOD %s L%d", m->displayName, modEquipLevel(*m));
-    log_.push(LogEventType::ItemGained, buf);
+    log_.pushf(LogEventType::ItemGained, "MOD %s L%d", m->displayName, modEquipLevel(*m));
     markSaveDirty();
     return true;
 }

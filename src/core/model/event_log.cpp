@@ -1,16 +1,25 @@
 #include "core/model/event_log.h"
 
-#include <cstring>
+#include <cstdarg>
+#include <cstdio>
 
 namespace mal {
 
 void EventLog::push(LogEventType type, const char* text) {
     LogEntry& e = entries_[head_];
     e.type = type;
-    std::strncpy(e.text, text ? text : "", sizeof(e.text) - 1);
-    e.text[sizeof(e.text) - 1] = '\0';
+    std::snprintf(e.text, sizeof(e.text), "%s", text ? text : "");
     head_ = (head_ + 1) % kCapacity;
     if (count_ < kCapacity) ++count_;
+}
+
+void EventLog::pushf(LogEventType type, const char* fmt, ...) {
+    char line[sizeof(LogEntry::text)];
+    va_list args;
+    va_start(args, fmt);
+    std::vsnprintf(line, sizeof(line), fmt, args);
+    va_end(args);
+    push(type, line);
 }
 
 const LogEntry& EventLog::at(int i) const {

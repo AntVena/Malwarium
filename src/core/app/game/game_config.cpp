@@ -6,7 +6,6 @@
 #include "core/content/content_themes.h"        // the colour sets offered, and what unlocks each
 #include "core/app/game.h"
 
-#include <cstdio>
 #include <cstring>
 
 #include "tunables.h"
@@ -114,9 +113,7 @@ void Game::announceBackground(SceneId s) {
     // Nothing stores "just earned": each caller asks who owns it before and after the grant.
     const BackgroundDef* b = backgroundFor(s);
     if (!b) return;
-    char line[28];
-    std::snprintf(line, sizeof(line), "BG: %s", b->name);
-    log_.push(LogEventType::ItemGained, line);
+    log_.pushf(LogEventType::ItemGained, "BG: %s", b->name);
     dirty_ = true;
 }
 

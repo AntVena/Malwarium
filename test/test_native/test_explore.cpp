@@ -1,4 +1,6 @@
 // test_explore.cpp (native gates for EXPL): the nested ladder, walking, encounters and boss rounds.
+#include <set>
+
 #include "test_gates.h"
 
 #include "core/ui/expl_layout.h"
@@ -222,6 +224,62 @@ void test_post_encounter_reports_frag_rise_when_unshielded() {
         if (g.nav() != Game::Nav::Combat) break;   // landed on a non-combat event; stop
     }
     CHECK(sawRise);                                // the tax landed at least once
+}
+
+// What the pet plays over the next minute at home.
+static std::set<Emote> gesturesAtHome(Game& g) {
+    std::set<Emote> seen;
+    uint32_t t = g.nowMs();
+    for (int i = 0; i < 60 && g.nav() == Game::Nav::Idle; ++i) {
+        g.tick(t += kHeartbeatMs);
+        seen.insert(g.home().playingEmote());
+    }
+    return seen;
+}
+
+// Home from a won fight the pet sings, yawns when that spent the last charge, and sweats only
+// when the fight fragmented it.
+void test_a_fight_shows_on_the_pet_afterwards() {
+    bool taxed = false, spared = false;
+    for (uint32_t seed = 1; seed <= 40 && !(taxed && spared); ++seed) {
+        const int charges = seed == 1 ? 1 : 0;
+        Game g{StartMode::Hatched};
+        walkToEncounter(g);
+        fightOut(g);
+        CHECK(g.combat().outcome() == Combat::Outcome::Win);
+        g.setBandwidth(charges);
+        g.seedRng(seed * 2654435761u);
+        g.onButton(press(Button::B));
+        CHECK(g.nav() == Game::Nav::PostEncounter);
+        const bool rose = g.fight().result.fragAfter > g.fight().result.fragBefore;
+        g.onButton(press(Button::B));
+        const std::set<Emote> seen = gesturesAtHome(g);
+        CHECK(seen.count(Emote::Tune) == 1);
+        CHECK(seen.count(Emote::Sleepy) == (charges == 1 ? 1u : 0u));
+        CHECK(seen.count(Emote::Sweat) == (rose ? 1u : 0u));
+        if (charges == 0) (rose ? taxed : spared) = true;
+    }
+    CHECK(taxed && spared);
+}
+
+// A heart over the pet is Bond going up, and a source at its cap moves nothing.
+void test_a_full_bond_is_not_felt_growing() {
+    Game g{StartMode::Hatched};
+    g.gainBond(BondSource::Adventure, kBondSourceCapBp);
+    CHECK(gesturesAtHome(g).count(Emote::Love) == 1);
+    g.gainBond(BondSource::Adventure, 1);
+    CHECK(gesturesAtHome(g).count(Emote::Love) == 0);
+}
+
+void test_a_level_up_is_heard() {
+    RecordingSound out;
+    Game g{StartMode::Hatched};
+    g.setSoundOut(&out);
+    g.setSoundMode(SoundMode::All);
+    g.addCombatXp(kLevelXpBase - 1);
+    CHECK(out.count(Sound::LevelUp) == 0);
+    g.addCombatXp(1);
+    CHECK(out.count(Sound::LevelUp) == 1);
 }
 
 // Sim-Battle (TRAIN's safe-stakes practice fight) never touches Bandwidth or the

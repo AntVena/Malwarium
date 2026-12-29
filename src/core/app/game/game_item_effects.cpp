@@ -172,9 +172,7 @@ void Game::grantForLife(int& upgrade, int magnitude, const LifetimeGrantWords& w
     // be able to find again.
     char value[12];
     std::snprintf(value, sizeof(value), words.valueFmt, magnitude);
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "%s %s FOR LIFE", words.what, value);
-    log_.push(LogEventType::ItemUsed, buf);
+    log_.pushf(LogEventType::ItemUsed, "%s %s FOR LIFE", words.what, value);
 }
 
 }  // namespace mal

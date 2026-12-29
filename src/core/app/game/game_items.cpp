@@ -1,6 +1,5 @@
 #include "core/app/game.h"
 
-#include <cstdio>
 
 #include "tunables.h"
 #include "core/ui/item_rows.h"
@@ -27,9 +26,7 @@ void Game::useItem(const ItemDef& d, ItemUseFrom from) {
 
 void Game::spendItem(const ItemDef& d) {
     player_.bag.remove(d.id, 1);
-    char buf[sizeof(LogEntry::text)];
-    std::snprintf(buf, sizeof(buf), "USED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, buf);
+    log_.pushf(LogEventType::ItemUsed, "USED %s", d.displayName);
     markSaveDirty();
 }
 
@@ -49,9 +46,7 @@ void Game::rollPantrySpoilage() {
     for (const ItemDef* d : turned) {
         player_.bag.remove(d->id, 1);
         player_.bag.add(d->spoil.into, 1);
-        char buf[28];
-        std::snprintf(buf, sizeof(buf), "%s SPOILED", d->displayName);
-        log_.push(LogEventType::CareMistake, buf);
+        log_.pushf(LogEventType::CareMistake, "%s SPOILED", d->displayName);
     }
 }
 
@@ -66,9 +61,7 @@ void Game::startFeeding(const ItemDef& d, ItemUseFrom from) {
     if (before.hunger < 100) gainBond(BondSource::Food, kBondFoodBp);
     // The deadline must not land mid-bite; endFeeding resolves the rest.
     if (fromLockout) player_.pet.armed.lockoutActive = false;
-    char buf[28];
-    std::snprintf(buf, sizeof(buf), "FED %s", d.displayName);
-    log_.push(LogEventType::ItemUsed, buf);
+    log_.pushf(LogEventType::ItemUsed, "FED %s", d.displayName);
     markFoodEaten(d);          // may log a favourite, so after the line above
     feeding_ = Feeding::started(d, before, fromLockout);
     rollPantrySpoilage();          // opening the bag is what disturbs the rest of it

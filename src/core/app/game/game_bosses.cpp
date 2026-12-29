@@ -1,6 +1,5 @@
 #include "core/app/game.h"
 
-#include <cstdio>
 #include <cstring>
 
 #include "tunables.h"
@@ -23,9 +22,7 @@ bool Game::rollEnemyMoveDrop(const Combatant& from, int dropPct) {
     lcgAdvance(rng_);
     const MoveDef* m = taught[(rng_ >> 16) % taught.size()];
     player_.pet.moves.grant(m->id);
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "LEARNED %s", m->displayName);
-    log_.push(LogEventType::ItemGained, buf);
+    log_.pushf(LogEventType::ItemGained, "LEARNT %s", m->displayName);
     markSaveDirty();
     return true;
 }

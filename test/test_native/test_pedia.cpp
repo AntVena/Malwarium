@@ -26,8 +26,8 @@ static bool learnedMoveNamed(Game& g, const char* displayName) {
     for (int k = 0; k < g.log().size(); ++k) {
         const LogEntry& e = g.log().at(k);
         if (e.type != LogEventType::ItemGained) continue;
-        if (std::strncmp(e.text, "LEARNED ", 8) != 0) continue;
-        if (!displayName || std::strcmp(e.text + 8, displayName) == 0) return true;
+        if (std::strncmp(e.text, "LEARNT ", 7) != 0) continue;
+        if (!displayName || std::strcmp(e.text + 7, displayName) == 0) return true;
     }
     return false;
 }
@@ -37,10 +37,10 @@ static bool learnedOnlyFrom(Game& g, std::vector<const char*> allowed) {
     for (int k = 0; k < g.log().size(); ++k) {
         const LogEntry& e = g.log().at(k);
         if (e.type != LogEventType::ItemGained) continue;
-        if (std::strncmp(e.text, "LEARNED ", 8) != 0) continue;
+        if (std::strncmp(e.text, "LEARNT ", 7) != 0) continue;
         bool ok = false;
         for (const char* a : allowed)
-            if (std::strcmp(e.text + 8, a) == 0) { ok = true; break; }
+            if (std::strcmp(e.text + 7, a) == 0) { ok = true; break; }
         if (!ok) return false;
     }
     return true;

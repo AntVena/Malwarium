@@ -22,6 +22,8 @@ public:
 
     // Append an event; oldest falls off once full.
     void push(LogEventType type, const char* text);
+    // The same, composed: room for 27 characters, and an item's name runs to 23.
+    __attribute__((format(printf, 3, 4))) void pushf(LogEventType type, const char* fmt, ...);
 
     int size() const { return count_; }
     // Newest-first indexing: at(0) is the most recent event.

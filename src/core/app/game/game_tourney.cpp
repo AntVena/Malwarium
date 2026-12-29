@@ -1,6 +1,5 @@
 #include "core/app/game.h"
 
-#include <cstdio>
 #include <cstring>
 
 #include "core/content/content_backgrounds.h"
@@ -24,9 +23,7 @@ namespace mal {
 void Game::openTourney() {
     if (!tourney_) {
         tourney_ = TourneyRun::drawn(registry_, lcgAdvance(rng_));
-        char entered[28];
-        std::snprintf(entered, sizeof(entered), "ENTERED %s", kTourneyName);
-        log_.push(LogEventType::CombatWon, entered);
+        log_.pushf(LogEventType::CombatWon, "ENTERED %s", kTourneyName);
         markSaveDirty();
     }
     arena_.open(tourney_->playerSlot());
@@ -61,10 +58,8 @@ void Game::finishTourneyMatch() {
 void Game::settleTourneyBout(bool won) {
     TourneyRun& run = *tourney_;
     const int rivalLevel = run.opponent.spec.level;
-    char line[28];
-    std::snprintf(line, sizeof(line), "%s %s", won ? "BEAT" : "OUT TO",
-                  tourneyCard(run.seed, run.opponentSlot()).handle);
-    log_.push(won ? LogEventType::CombatWon : LogEventType::CombatLost, line);
+    log_.pushf(won ? LogEventType::CombatWon : LogEventType::CombatLost, "%s %s",
+               won ? "BEAT" : "OUT TO", tourneyCard(run.seed, run.opponentSlot()).handle);
     run.settleBout(registry_, won);
     if (run.phase == TourneyPhase::Champion) awardTourneyPurse(rivalLevel);
 }
@@ -82,9 +77,7 @@ void Game::awardTourneyPurse(int finalistLevel) {
     if (finalistLevel > player_.pet.level) unlockAchievement(ach::kDockUnderdog);
     if (player_.pet.creature && player_.pet.creature->stage != Stage::Daemon)
         unlockAchievement(ach::kDockPunchingUp);
-    char took[28];
-    std::snprintf(took, sizeof(took), "TOOK %s", kTourneyName);
-    log_.push(LogEventType::CombatWon, took);
+    log_.pushf(LogEventType::CombatWon, "TOOK %s", kTourneyName);
     markSaveDirty();
 }
 

@@ -29,7 +29,6 @@ struct MergeRecipe {
     // Its bit in SaveOperator::recipeOwned. Rows may be reordered or retired freely, but a number
     // is NEVER reused or renumbered. The gate holds each unique and under kMergeRecipeWireCap.
     int wire;
-    const char* logText;       // Hacker-Log line written on a successful craft
     // What the operator must have COLLECTED (ever held, OperatorShelves::itemCollected) before the
     // prize ladder hands this recipe over: for a dish sold somewhere, meet it first. Null ends the
     // list, and most rows have none.

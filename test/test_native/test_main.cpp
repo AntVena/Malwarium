@@ -489,6 +489,9 @@ int g_failures = 0;
     RUN(test_explore_auto_continues_after_fight)  \
     RUN(test_post_encounter_reports_bandwidth_shield) \
     RUN(test_post_encounter_reports_frag_rise_when_unshielded) \
+    RUN(test_a_fight_shows_on_the_pet_afterwards) \
+    RUN(test_a_full_bond_is_not_felt_growing) \
+    RUN(test_a_level_up_is_heard) \
     RUN(test_post_encounter_level_line_renders) \
     RUN(test_post_encounter_never_for_sim_battle) \
     RUN(test_expl_sector_linear_gating)           \
@@ -1044,6 +1047,7 @@ int g_failures = 0;
     RUN(test_every_healing_item_is_food) \
     RUN(test_a_soak_always_stretches) \
     RUN(test_what_an_item_did_is_told) \
+    RUN(test_every_name_fits_its_log_line) \
     RUN(test_a_pudding_never_overfills_the_pool) \
     RUN(test_a_lockout_only_takes_what_ends_it) \
     RUN(test_the_last_helping_returns_to_the_list) \
@@ -1121,6 +1125,8 @@ int g_failures = 0;
     RUN(test_shop_kinds_refuse_and_hand_over)     \
     RUN(test_shop_grayscale)                      \
     RUN(test_shop_auto_leaves_after_hold)         \
+    RUN(test_a_shop_opens_on_its_first_row_and_tells_the_purchase) \
+    RUN(test_a_shop_stays_open_while_it_is_used)  \
     RUN(test_sealed_cache_walk_find)              \
     RUN(test_sealed_cache_open_grants_reward)     \
     RUN(test_sealed_cache_item_shape)             \

@@ -43,7 +43,7 @@ struct ShiboleetMeeting {
     int line = 0;     // which greeting/demeanour pair it used (GuardianLine, area_defs.h)
     CantCipher cipher;
     // What the meeting came to, for the VERDICT and the walk's line after it: the consequence
-    // ("LEARNED A SIGIL - 3/26") and what it moved ("+6 HAPPY  -4 FRAG").
+    // ("LEARNT A SIGIL - 3/26") and what it moved ("+6 HAPPY  -4 FRAG").
     char flavor[40] = "";
     char verdictLine[40] = "";
     __attribute__((format(printf, 2, 3))) void say(const char* fmt, ...);

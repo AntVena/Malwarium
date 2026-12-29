@@ -82,7 +82,7 @@ void Game::settleShiboleet(ShiboleetReply reply) {
     if (reply == ShiboleetReply::Answered) {
         movePetMood(kShiboleetWinHappy, -kShiboleetWinFragCut);
         if (buySigil())
-            shib_.say("LEARNED A SIGIL - %d/%d", sigilsKnown(), kCantSigils);
+            shib_.say("LEARNT A SIGIL - %d/%d", sigilsKnown(), kCantSigils);
         else if (sigilsKnown() >= kCantSigils)
             shib_.say("SPEAKS THE WHOLE CANT");
         else
@@ -106,7 +106,7 @@ bool Game::buySigil() {
     if (sigilsKnown() >= kCantSigils || player_.op.cant.shakesUnspent() <= 0) return false;
     ++player_.op.cant.shakesSpent;
     player_.op.cant.learnNextSigil();
-    log_.push(LogEventType::ItemGained, "LEARNED A SIGIL");
+    log_.push(LogEventType::ItemGained, "LEARNT A SIGIL");
     return true;
 }
 

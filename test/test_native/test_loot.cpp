@@ -23,7 +23,7 @@ int modsHeld(const Game& g) {
 }
 bool logged(const Game& g, const std::string& line) {
     for (int i = 0; i < g.log().size(); ++i)
-        if (line.compare(0, sizeof(LogEntry::text) - 1, g.log().at(i).text) == 0) return true;
+        if (line == g.log().at(i).text) return true;
     return false;
 }
 // Fight whatever is up to its verdict, then dismiss it on `seed`'s rolls.
@@ -115,7 +115,7 @@ void test_a_find_is_taken_whole() {
     CHECK(r.cache == &cache && r.itemCount == 1);
     CHECK(g.inventory().count(r.items[0]->id) > 0);
     CHECK(g.operatorRecord().shelves.itemCollected(r.items[0]->id));
-    CHECK(logged(g, std::string("FOUND ") + r.items[0]->displayName));
+    CHECK(logged(g, std::string("GOT ") + r.items[0]->displayName));
     CHECK(logged(g, std::string("OPENED ") + cache.displayName));
 }
 
@@ -171,10 +171,10 @@ void test_a_granted_mod_says_whether_it_fit() {
     CHECK(g.saveSchedule().dirty());
     CHECK(logged(g, "MOD " + std::string(m.displayName) + " L" +
                         std::to_string(modEquipLevel(m))));
-    CHECK(!logged(g, std::string(m.displayName) + ": NO ROOM"));
+    CHECK(!logged(g, std::string("NO ROOM ") + m.displayName));
     g.grantMod(m.id);
     CHECK(g.operatorRecord().modPool.countOf(m.id) == g.rig().modStorageCap());
-    CHECK(logged(g, std::string(m.displayName) + ": NO ROOM"));
+    CHECK(logged(g, std::string("NO ROOM ") + m.displayName));
 }
 
 // A walk's finds say what they were: Bits with or without an item, or a key by name.
@@ -193,7 +193,7 @@ void test_a_walks_finds_say_what_they_were() {
             CHECK(logged(g, "+BITS FROM CACHE"));
         } else if (said == bits + " + ITEM") {
             ++withItem;
-            CHECK(std::strncmp(g.log().at(0).text, "FOUND ", 6) == 0);
+            CHECK(std::strncmp(g.log().at(0).text, "GOT ", 4) == 0);
         }
         int caches = 0;
         for (const ItemDef* d : reg().allItems())
@@ -203,7 +203,7 @@ void test_a_walks_finds_say_what_they_were() {
             if (d->walkWarp != ItemDef::WalkWarp::None && g.inventory().count(d->id) > 0) {
                 ++keys[d->id];
                 CHECK(said == std::string(d->displayName) + " - SHORTCUT (A+C)");
-                CHECK(logged(g, std::string("FOUND ") + d->displayName));
+                CHECK(logged(g, std::string("GOT ") + d->displayName));
             }
     }
     CHECK(withItem > 0 && bare > withItem && keys.size() > 1);

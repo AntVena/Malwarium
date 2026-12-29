@@ -301,6 +301,8 @@ void test_shop_event_buy_decrements() {
     CHECK(id != nullptr && id[0] != '\0');
     const int price = g.shop()->listing(row)->bitsPrice;
     CHECK(price > 0);
+    CHECK(itemCosts(g, row).empty());
+    CHECK(shows(g, fmt("PAY %dB", price).c_str()) && !shows(g, fmt("PAY %dB,", price).c_str()));
     const int stock0 = g.shop()->stock(row);       // refilled for this visit
     CHECK(stock0 > 0);
     const int bits0 = g.operatorRecord().bits;
@@ -526,6 +528,46 @@ void test_shop_grayscale() {
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
+}
+
+// The next shop opens on its first row, wherever the last one was left, and what is bought there
+// is told by name.
+void test_a_shop_opens_on_its_first_row_and_tells_the_purchase() {
+    Game g{StartMode::Hatched};
+    walkToModShop(g);
+    CHECK(g.shop()->listingCount() > 1);
+    g.onButton(press(Button::A));
+    g.onButton(lift(Button::A));
+    CHECK(g.shopScreen().row() == 1);
+    tapC(g);
+    CHECK(g.shop() == nullptr);
+    walkToModShop(g);
+    CHECK(g.shopScreen().row() == 0);
+
+    g.liveOperator().bits = 100000;
+    bagItemCosts(g, 0);
+    const std::string name = g.shop()->name(0, g.content());
+    g.onButton(press(Button::B));
+    CHECK("GOT " + name == g.log().at(0).text);
+}
+
+// Any key keeps the shop open, a refused buy and a held NEXT included.
+void test_a_shop_stays_open_while_it_is_used() {
+    Game g{StartMode::Hatched};
+    walkToShop(g);
+    g.liveOperator().bits = 0;
+    uint32_t t = g.nowMs();
+    const auto wait = [&](int beats) {
+        for (int i = 0; i < beats; ++i) g.tick(t += kHeartbeatMs);
+    };
+    wait(kExploreDecisionHoldBeats - 2);
+    g.onButton(press(Button::B));
+    g.onButton(lift(Button::B));
+    wait(kExploreDecisionHoldBeats - 2);
+    CHECK(g.nav() == Game::Nav::Shop);
+    g.onButton(press(Button::A));
+    wait(2 * kExploreDecisionHoldBeats);
+    CHECK(g.nav() == Game::Nav::Shop);
 }
 
 // Hands-off shop DECISION: a shop is a real buy/leave choice, so the auto-

@@ -6,7 +6,6 @@
 namespace mal {
 
 Shop::Shop(const AreaStorefrontDef& front) : front_(front) {
-    stock_.reserve(static_cast<size_t>(front.listingCount));
     for (int i = 0; i < front.listingCount; ++i) stock_.push_back(front.listings[i].stock);
 }
 

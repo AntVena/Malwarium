@@ -4,7 +4,6 @@
 #include "core/content/content_homes.h"   // sceneForCreature: a raised creature brings its place
 #include "core/app/game.h"
 
-#include <cstdio>
 #include <cstring>
 
 namespace mal {
@@ -36,9 +35,7 @@ void Game::markFoodEaten(const ItemDef& d) {
     ensureFavouriteFood();
     if (!player_.pet.upgrades.favouriteFound && player_.pet.upgrades.favouriteFood == &d) {
         player_.pet.upgrades.favouriteFound = true;
-        char buf[28];
-        std::snprintf(buf, sizeof(buf), "FAVOURITE: %s", d.displayName);
-        log_.push(LogEventType::ItemUsed, buf);
+        log_.pushf(LogEventType::ItemUsed, "FAV %s", d.displayName);
         unlockAchievement(ach::kFavouriteFood);
     }
     if (!player_.pet.hasEaten(d.id)) player_.pet.foodsEaten.push_back(&d);

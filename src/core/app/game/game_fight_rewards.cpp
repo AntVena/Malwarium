@@ -13,7 +13,6 @@
 namespace mal {
 
 int Game::addFightXp(int xp) {
-    if (xp <= 0) return 0;
     xp = applyCombatXpBonus(xp);
     // Bond counts the award before the pet's own rates, so Bond never feeds on itself.
     gainBond(BondSource::Adventure, xp * kBondAdventureBpPerXp);
@@ -35,14 +34,12 @@ void Game::gainBond(BondSource s, int bp) {
 }
 
 void Game::addCombatXp(int xp) {
-    if (xp <= 0) return;
     if (player_.pet.gainXp(xp, rng_) > 0) {
         playSound(Sound::LevelUp);
         cueEmote(Emote::Excited);
     }
     markSaveDirty();
 }
-
 
 // Fighting fragments the pet, and MAINT's defrag repairs it: there is no separate meter.
 void Game::applyBattleFatigue() {
@@ -95,8 +92,7 @@ void Game::applyCombatResult() {
     fight_.result.fragAfter = player_.pet.model.fragmentation();
     for (int i = 0; i < kLevelStatCount; ++i)
         fight_.result.statGain[i] = player_.pet.statPoints[i] - statBefore[i];
-    fight_.result.levelAfter = player_.pet.level;
-    markSaveDirty();
+    fight_.result.levelAfter = player_.pet.level;   // saved as the fight closes (finishCombat)
 }
 
 // Sim-Battle is a drill: a small flat payout, and nothing logged.

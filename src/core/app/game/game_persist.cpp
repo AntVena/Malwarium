@@ -1,6 +1,5 @@
 #include "core/app/game.h"
 
-#include <cstdio>
 #include <cstring>
 
 #include "tunables.h"
@@ -147,9 +146,7 @@ void Game::grantPatchBuff() {
     // An empty save has no pet to carry it, and a vacated one gets its next egg fresh.
     if (!player_.pet.creature) return;
     player_.pet.armed.patchBuff = Deadline::in(lifetimeUptimeMs(), kPatchBuffMs);
-    char line[28];
-    std::snprintf(line, sizeof line, "FRESH PATCH +%d%% POWER", kPatchBuffPowerPct);
-    log_.push(LogEventType::ItemGained, line);
+    log_.pushf(LogEventType::ItemGained, "FRESH PATCH +%d%% POWER", kPatchBuffPowerPct);
     markSaveDirty();
 }
 
