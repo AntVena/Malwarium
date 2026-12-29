@@ -3247,8 +3247,10 @@ void test_combat_panel_reports_every_live_state() {
         for (int i = 0; i < st.n; ++i) if (st.k[i] == k) return true;
         return false;
     };
-    CHECK(onStrip(CombatVsKind::Backup));
-    CHECK(onStrip(CombatVsKind::Trap));
+    for (const CombatVsKind k :
+         {CombatVsKind::Stun, CombatVsKind::Dot, CombatVsKind::Shield, CombatVsKind::Guard,
+          CombatVsKind::Ransom, CombatVsKind::Backup, CombatVsKind::Trap})
+        CHECK(onStrip(k));
     // A countable one repeats its glyph rather than printing a digit, so the count IS the
     // representation and a strip that showed one trap for a pile of two would be wrong.
     int traps = 0;

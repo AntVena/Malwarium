@@ -309,6 +309,10 @@ void test_background_pick_survives_a_reboot() {
     {
         Game g{StartMode::FreshHatch, "paypup", &store};
         CHECK(g.operatorRecord().backgroundPick == SceneId::ServerYard);
+        // The picker opens on the row in use, so B alone keeps it.
+        enterCfgTarget(g, CfgScreen::Background);
+        tapB(g);
+        CHECK(g.operatorRecord().backgroundPick == SceneId::ServerYard);
     }
     // A pick is VALIDATED on the way in, not trusted. Ownership is derived from the rest
     // of the blob, so a save naming a background this device has not earned (an edited

@@ -13,7 +13,7 @@ namespace mal {
 namespace {
 
 int proseBodyH(const char* body) {
-    const int lines = (body && body[0]) ? textWrapLines(body, kProseW) : 0;
+    const int lines = textWrapLines(body, kProseW);
     return kFontH + (lines > 0 ? kProseNameGap + lines * kProseLineH : 0) + kProseRowGap;
 }
 
@@ -40,12 +40,7 @@ void drawProseName(Framebuffer& fb, int y, const ProseRow& r, int beat) {
                        {r.tag, palColor(Pal::INK_DIM)}, beat, Overflow::Clip);
         return;
     }
-    int nameRight = kActiveW - kMargin;
-    if (r.tag[0]) {
-        nameRight = drawTextRight(fb, y, r.tag, palColor(Pal::INK_DIM)) - kMargin;
-    }
-    const int room = nameRight - kFontAdvance - textWidth(r.suffix) - kMargin;
-    if (room <= 0) return;
+    const int room = kActiveW - 2 * kMargin - kFontAdvance - textWidth(r.suffix);
     drawTextMarquee(fb, {kMargin, y, room}, {r.label, palColor(Pal::INK)}, beat, Overflow::Clip);
     drawText(fb, kMargin + std::min(textWidth(r.label), room) + kFontAdvance, y, r.suffix,
              palColor(Pal::ACCENT));
@@ -92,7 +87,6 @@ int proseWindowIndex(const std::vector<ProseRow>& rows, int scrollTop, int rowTo
 void drawProseRows(Framebuffer& fb, const ProseView& v) {
     const std::vector<ProseRow>& rows = v.rows;
     const int rowTop = v.rowTop;
-    if (rows.empty()) return;
     const int total = static_cast<int>(rows.size());
     const bool overflow = proseRowsFitting(rows, 0, rowTop) < total;
     const int top = overflow ? std::max(0, std::min(v.scrollTop, total - 1)) : 0;

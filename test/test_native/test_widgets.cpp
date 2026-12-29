@@ -322,12 +322,12 @@ void test_prose_page_windows() {
 void test_prose_suffix_follows_what_was_drawn_of_the_name() {
     ProseRow r = proseRow("A NAME THAT IS MUCH TOO LONG FOR ONE LINE", "BODY.");
     std::snprintf(r.suffix, sizeof(r.suffix), "4:59");
-    setProseTag(r, "TAG");
     Framebuffer fb = blank(), readout = blank();
     drawProseRows(fb, {{r}, 0, kRowTop});
     drawText(readout, 0, 0, r.suffix, palColor(Pal::ACCENT));
     const Rect all{0, 0, kActiveW, kActiveH};
     CHECK(countIn(fb, all, palColor(Pal::ACCENT)) == countIn(readout, all, palColor(Pal::ACCENT)));
+    CHECK(finds(fb, "A NAME THAT IS", palColor(Pal::INK)));
 }
 
 // --- Gate: a description stays inside its room, and a scroll past its end stops ---

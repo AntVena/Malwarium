@@ -18,11 +18,7 @@ constexpr const char* kTagAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
 // The kBackgrounds row a scene is, as the picker counts them: 0 for AUTO, else 1 + row.
 int backgroundRow(SceneId s) {
     const BackgroundDef* b = backgroundFor(s);
-    int row = 0;
-    if (b)
-        for (int i = 0; i < kBackgroundCount; ++i)
-            if (kBackgrounds[i].wire == b->wire) row = i + 1;
-    return row;
+    return b ? static_cast<int>(b - kBackgrounds) + 1 : 0;
 }
 
 // A locked choice is refused, and the page stays on it.
@@ -40,7 +36,6 @@ void LooksPages::open(const LooksHost& host, CfgScreen page) {
             // The tag padded to the fixed cell count with '_', a valid alphabet char.
             const char* live = host.operatorRecord().hackerTag;
             for (int i = 0; i < kHackerTagMax; ++i) tag_[i] = live[i] == '\0' ? '_' : live[i];
-            tag_[kHackerTagMax] = '\0';
             caret_ = 0;
             break;
         }

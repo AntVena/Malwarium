@@ -20,8 +20,8 @@ namespace mal {
 class Framebuffer;
 
 // `label` is borrowed, from a content row or a literal. `tag` sits right-aligned beside it, on a
-// heading too, and `suffix` in the accent straight after it, never on a heading. Any but `label`
-// may be empty.
+// heading too. `suffix` goes in the accent straight after it, never on a heading or beside a tag.
+// Any but `label` may be empty.
 struct ProseRow {
     RowKind kind = RowKind::Item;   // Header: a section heading (MOVES/MODS), dim, no prose
     const char* label = "";

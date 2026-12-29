@@ -462,6 +462,25 @@ void test_the_duel_card_names_both_sides_and_moves_the_flag() {
     CHECK(finds(crewless, rival.petName, palColor(Pal::INK_DIM), &nameX, &nameY));
     CHECK(regionDiffers(crewless, tagless, 0, nameY - kLineH, 60, nameY - 2));
 
+    // A name long enough to reach a big pet is not lost against it.
+    for (const CreatureDef* c : reg.allCreatures()) {
+        DuelIntroView wide{local, rival};
+        wide.step = 20;
+        wide.rival.sprite = wide.local.sprite = reg.creatureSprite(*c);
+        wide.rival.petName = "SIXTEEN LETTERS.";
+        wide.local.petName = "THE LONGEST NAME";
+        const Framebuffer fb = drawn([&](Framebuffer& f) { drawDuelIntro(f, wide); });
+        for (const char* name : {wide.rival.petName, wide.local.petName}) {
+            int x = 0, y = 0;
+            CHECK(finds(fb, name, palColor(Pal::INK_DIM), &x, &y));
+            for (int j = 0; j < kFontH; ++j)
+                for (int i = 0; i < textWidth(name); ++i) {
+                    const Rgb565 px = fb.get(x + i, y + j);
+                    CHECK(px == palColor(Pal::INK_DIM) || px == palColor(Pal::PAPER));
+                }
+        }
+    }
+
     // Pets stand on opposite edges: the rival's right of its captions, yours left.
     const auto standing = [](const Framebuffer& fb, bool rivals) {
         const int x0 = rivals ? 140 : 8, y0 = rivals ? 20 : 150;
@@ -472,7 +491,7 @@ void test_the_duel_card_names_both_sides_and_moves_the_flag() {
         int cloth = 0;
         for (int fy = y; fy < y + 36; ++fy)
             for (int fx = x; fx < x + 30; ++fx) cloth += fb.get(fx, fy) == palColor(Pal::WARN);
-        return cloth > 60;
+        return cloth > 60 && fb.get(x, y + 35) == palColor(Pal::INK);   // ...and its pole
     };
     const struct { DuelVerdict verdict; int winner; int flagFrom, flagTo; bool locked; } kEnds[] = {
         {DuelVerdict::Won, +1, 0, 0, false},           {DuelVerdict::Lost, -1, 0, 0, false},
@@ -497,6 +516,13 @@ void test_the_duel_card_names_both_sides_and_moves_the_flag() {
             CHECK(flagAt(first, rivals) == (e.flagFrom == side));
             CHECK(flagAt(last, rivals) == (e.flagTo == side));
         }
+        // The screen it opens over leaves nothing behind.
+        Framebuffer over(kActiveW, kActiveH);
+        over.clear(palColor(Pal::HOT));
+        DuelVerdictView v{local, rival};
+        v.verdict = e.verdict;
+        drawDuelVerdict(over, v);
+        CHECK(sameFrame(over, first));
         CHECK(finds(last, "LOCKED OUT", palColor(Pal::WARN)) == e.locked);
         CHECK(!finds(first, "LOCKED OUT", palColor(Pal::WARN)));
     }

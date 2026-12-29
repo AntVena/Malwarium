@@ -953,6 +953,13 @@ void test_stat_index_jumps_to_a_page_and_a_section() {
     CHECK(onStatPage(g, "VITALS"));
     CHECK(reader.scroll() == 0);
     CHECK(reader.screen() == StatScreen::Page);
+
+    // ...nor on an index something else took the screen from.
+    StatReader interrupted;
+    CHECK(interrupted.holdB(g.statSources(), kScreenHoldMs));
+    CHECK(interrupted.screen() == StatScreen::Index);
+    interrupted.reset();
+    CHECK(interrupted.screen() == StatScreen::Page);
 }
 
 // A flowed page is read a SECTION at a time. A heading ends the window before it once that is at

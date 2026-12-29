@@ -894,10 +894,20 @@ void test_stacker_board_says_how_it_stands() {
     CHECK(spent.running() && spent.dropsLeft() == 0);
     CHECK(hints(board(spent), "WAIT      C STOP", Pal::INK));
 
+    // The run in hand is outlined only while there is one to drop.
+    const auto outlined = [&](const Stacker& st) {
+        const Framebuffer fb = board(st);
+        for (int y = 30; y < 176; ++y)
+            for (int x = 0; x < kActiveW; ++x)
+                if (fb.get(x, y) == palColor(Pal::INK)) return true;
+        return false;
+    };
+    CHECK(outlined(s) && !outlined(spent));
+
     Stacker held(kStackerGateSeed);
     stackerHoldTheLine(held);
     CHECK(held.won() && finds(board(held), "LINE HELD.", palColor(Pal::CALM)));
-    CHECK(finds(board(held), "ANY BUTTON", palColor(Pal::ACCENT)));
+    CHECK(finds(board(held), "ANY BUTTON", palColor(Pal::ACCENT)) && !outlined(held));
 
     Stacker lost(kStackerGateSeed);
     for (int i = 0; i < 4 * kStackerThreatBeats * kStackerRows; ++i) lost.step();

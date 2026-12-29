@@ -33,8 +33,12 @@ const char* fighterLine(const Combatant& c) {
 // By id, since a fighter built from a spec need not share pointers with one built from a loadout.
 bool kitHolds(const Combatant& c, const MoveDef* m) {
     for (const MoveDef* r : c.moves)
-        if (r && r->id && m->id && std::strcmp(r->id, m->id) == 0) return true;
+        if (r && std::strcmp(r->id, m->id) == 0) return true;
     return false;
+}
+
+bool ofLine(const MoveDef* m, const char* line) {
+    return m->line && line && std::strcmp(m->line, line) == 0;
 }
 
 // A channelling fighter's silhouette CLIMBS toward white and drops back. A hit does the opposite,
@@ -85,14 +89,9 @@ int damagePopRise(int hitBeat) {
 CamoTarget camoTarget(const Combatant& c, const Combatant& rival) {
     const MoveDef* m = borrowedMove(c);
     if (!m) return {};
-    const char* rivalLine = fighterLine(rival);
-    const bool theirs =
-        kitHolds(rival, m) ||
-        (rivalLine && m->line && std::strcmp(m->line, rivalLine) == 0);
-    if (theirs) return {CamoTarget::Source::Rival, nullptr};
-    const char* own = fighterLine(c);
-    if (m->line && own && std::strcmp(m->line, own) != 0)
-        return {CamoTarget::Source::Line, m->line};
+    if (kitHolds(rival, m) || ofLine(m, fighterLine(rival)))
+        return {CamoTarget::Source::Rival, nullptr};
+    if (m->line && !ofLine(m, fighterLine(c))) return {CamoTarget::Source::Line, m->line};
     return {};
 }
 

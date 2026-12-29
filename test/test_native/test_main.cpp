@@ -249,6 +249,7 @@ int g_failures = 0;
     RUN(test_cfg_radio_reports_owner)       \
     RUN(test_cfg_radio_rows_follow_arbiter_priority) \
     RUN(test_cfg_sysinfo_sd_recheck)        \
+    RUN(test_sysinfo_reads_the_live_record) \
     RUN(test_cfg_list_scroll_offset)        \
     RUN(test_cfg_brightness_apply)          \
     RUN(test_cfg_dev_reset_row)             \
@@ -730,6 +731,9 @@ int g_failures = 0;
     RUN(test_home_login_gag_needs_the_caption_row) \
     RUN(test_home_buff_row_counts_what_it_cannot_hold) \
     RUN(test_habitat_byte_flies_between_the_copies) \
+    RUN(test_habitat_copy_chomps_what_it_catches) \
+    RUN(test_habitat_byte_is_a_block_with_a_trail) \
+    RUN(test_habitat_extras_crawl_out_from_the_pet) \
     RUN(test_habitat_copies_walk_their_own_ways) \
     RUN(test_habitat_pet_bites_what_it_reels_in) \
     RUN(test_habitat_pet_faces_the_way_it_walked) \
@@ -1585,6 +1589,9 @@ int g_failures = 0;
     RUN(test_crew_screen_raises_scan_without_touching_config) \
     RUN(test_crew_screen_outlives_the_menu_idle_timer)   \
     RUN(test_link_mode_picks_its_own_home_network) \
+    RUN(test_home_net_picker_opens_at_the_top) \
+    RUN(test_link_modes_without_a_home_network) \
+    RUN(test_radio_pages_read_the_live_settings) \
     RUN(test_link_page_sets_the_mode_it_shows)   \
     RUN(test_crew_exploit_in_combat_picker)             \
     RUN(test_save_v36_crew_roundtrip)                   \
@@ -1728,6 +1735,7 @@ int g_failures = 0;
     RUN(test_a_score_on_the_line_wins) \
     RUN(test_the_rules_page_holds_the_stacker) \
     RUN(test_isolation_wins_on_the_line) \
+    RUN(test_isolation_covers_the_screen_before_it) \
     RUN(test_fragger_settles_by_the_process_it_was_played_for) \
     RUN(test_arcade_high_score_survives_a_reboot) \
     RUN(test_arcade_high_score_tail_is_rollback_safe) \

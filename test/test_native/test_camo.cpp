@@ -390,6 +390,7 @@ void test_camo_copies_the_rival_before_the_line() {
     p.wildPools[slot].lastRolled = generic;
     Combatant stranger = mkCombatant(reg, "S", 4000, 25, {"quick_jab"});
     CHECK(camoTarget(p, stranger).source == CamoTarget::Source::Own);
+    CHECK(camoTarget(p, lineMate).source == CamoTarget::Source::Own);
     Combatant sharer = mkCombatant(reg, "H", 4000, 25, {"quick_jab"});
     sharer.moves.push_back(generic);
     CHECK(camoTarget(p, sharer).source == CamoTarget::Source::Rival);

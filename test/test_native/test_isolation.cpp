@@ -420,3 +420,15 @@ void test_isolation_wins_on_the_line() {
     }
     CHECK(onTheLine);
 }
+
+// The board leaves nothing of the screen it opens over.
+void test_isolation_covers_the_screen_before_it() {
+    Game g{StartMode::Hatched};
+    g.startArcadeRun(arcadeGameIndexById("isolation"), ArcadeDifficulty::Medium);
+    if (g.gameBriefOpen()) tapB(g);
+    CHECK(g.nav() == Game::Nav::Isolation && !g.gameBriefOpen());
+    Framebuffer over(kActiveW, kActiveH);
+    over.clear(palColor(Pal::HOT));
+    g.render(over);
+    CHECK(sameFrame(over, rendered(g)));
+}

@@ -38,7 +38,6 @@ void StatReader::reset() {
     page_ = pages().front();
     scroll_ = 0;
     screen_ = StatScreen::Page;
-    indexRow_ = 0;
 }
 
 void StatReader::onButton(StatReaderHost& host, const ButtonEvent& ev) {
@@ -54,7 +53,6 @@ void StatReader::onPage(StatReaderHost& host, const ButtonEvent& ev) {
         scroll_ = 0;   // a fresh page opens at its top
     } else if (ev.button == Button::C) {
         host.leaveToCarousel();
-        reset();
     } else if (ev.button == Button::B) {
         // B is a tap/hold pair here (the ITEMS filter's shape): the hold opens the INDEX,
         // so the window advance waits for the RELEASE and runs only if the hold never
@@ -64,12 +62,7 @@ void StatReader::onPage(StatReaderHost& host, const ButtonEvent& ev) {
 }
 
 void StatReader::releaseB(StatReaderHost& host) {
-    if (screen_ != StatScreen::Page) return;
-    const StatSources s = host.statSources();
-    if (!s.pet.creature) return;
-    const int next = page_->nextScroll(s, scroll_);
-    if (next == scroll_) return;
-    scroll_ = next;
+    scroll_ = page_->nextScroll(host.statSources(), scroll_);
 }
 
 bool StatReader::holdB(const StatSources& s, uint32_t heldMs) {
@@ -121,7 +114,6 @@ std::vector<StatIndexRow> StatReader::indexRows(const StatSources& s) const {
 }
 
 void StatReader::draw(Framebuffer& fb, const StatSources& s, int beat) const {
-    if (!s.pet.creature) return;
     if (screen_ == StatScreen::Index) drawStatIndex(fb, indexRows(s), indexRow_, beat);
     else page_->draw(fb, s, pager(), scroll_, beat);
 }

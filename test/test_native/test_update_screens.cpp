@@ -316,5 +316,7 @@ void test_qr_pages_say_what_the_code_is_for() {
     CHECK(finds(flash, "OPEN IN CHROME ON A PC", palColor(Pal::INK)));
     CHECK(finds(flash, "HOLD A WHILE PLUGGING IN", palColor(Pal::INK)));
     const Framebuffer none = drawn([](Framebuffer& f) { drawUpdateQr(f, ""); });
-    CHECK(finds(none, "NO UPDATE SOURCE SET:", palColor(Pal::WARN)));
+    CHECK(finds(none, "NO ADDRESS TO SHOW", palColor(Pal::WARN)));
+    CHECK(!finds(none, "OPEN IN CHROME ON A PC", palColor(Pal::INK)));
+    CHECK(hints(none, "C EXIT", Pal::INK));
 }

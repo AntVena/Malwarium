@@ -112,6 +112,17 @@ void test_cfg_format_sd_confirm() {
         CHECK(g.cfgScreen() == CfgScreen::Device);
         enterCfgTarget(g, CfgScreen::FormatSd);
         CHECK(g.deviceStatus().sdFormatState() == SdFormatState::Idle);
+
+        // It was left on YES and is back on NO, so B backs out.
+        g.onButton(press(Button::B));
+        CHECK(!g.deviceStatus().sdFormatRequested() && g.cfgScreen() == CfgScreen::Device);
+    }
+    {   // A result nobody stayed to read is spent by the next look.
+        Game g{StartMode::Hatched};
+        g.finishSdFormat(true);
+        CHECK(g.deviceStatus().sdFormatState() == SdFormatState::Done);
+        enterCfgTarget(g, CfgScreen::FormatSd);
+        CHECK(g.deviceStatus().sdFormatState() == SdFormatState::Idle);
     }
 }
 
@@ -572,6 +583,25 @@ void test_cfg_sysinfo_sd_recheck() {
     g.clearSdRecheck();                            // (the device tier's half)
     tapC(g);
     CHECK(g.nav() == Game::Nav::Submenu);
+}
+
+// SYSTEM INFO reports the device and the player as they stand.
+void test_sysinfo_reads_the_live_record() {
+    Game g{StartMode::Hatched};
+    enterCfgTarget(g, CfgScreen::SysInfo);
+    CHECK(!shows(g, "SHAKES"));
+    g.setRadioOwner(RadioOwner::Link);
+    g.setPowerStatus({/*present=*/true, /*charging=*/true, /*percent=*/57});
+    g.setUiMode(UiMode::TextOnly);
+    g.setAuditMode(AuditMode::ScanCapture);
+    g.liveOperator().networksSeen = 123;
+    g.liveOperator().cant.handshakesSeen = 45;
+    const Framebuffer fb = rendered(g);
+    const std::pair<const char*, const char*> lines[] = {
+        {"RADIO", radioOwnerName(RadioOwner::Link)}, {"BATT", "CHG 57%"}, {"UI", "TEXT ONLY"},
+        {"NETS", "123"}, {"SHAKES", "45"}};
+    for (const auto& [label, value] : lines)
+        CHECK(beside(fb, label, Pal::INK_DIM, value, Pal::INK));
 }
 
 // SYSTEM INFO's hidden reveal covers the lines it lands on, so what they say cannot show

@@ -40,8 +40,8 @@ public:
     // The page called `title`, or nullptr.
     static const StatPage* findPage(const char* title);
 
-    // Back to the front door: the first page, unscrolled, no index open. Every route out of STAT
-    // goes through this.
+    // Back to the front door: the first page, unscrolled, no index open. Entering STAT goes
+    // through this, so it does not matter how it was last left.
     void reset();
     void onButton(StatReaderHost& host, const ButtonEvent& ev);
     // B released on a page before the hold landed: advance the page's window.

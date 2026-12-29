@@ -7,6 +7,7 @@
 #include <functional>
 
 #include "core/app/game/home_habitat.h"
+#include "core/ui/worm_replicas.h"
 
 namespace {
 
@@ -264,6 +265,78 @@ void test_habitat_byte_flies_between_the_copies() {
         return h.relay().hop() == 1 && h.relay().chomping() < 0;
     }));
     CHECK(!sameFrame(s.frame(), still));
+}
+
+// The copy that catches the byte chomps with its attack frames, and the rest go on idling.
+void test_habitat_copy_chomps_what_it_catches() {
+    Shelf s(RestingTrick::None);
+    s.sheet = nullptr;
+    s.pet.companions = 2;
+    CHECK(s.runTo([](const HomeHabitat& h) {
+        return h.relay().hop() < 0 && h.relay().chomping() == 1;   // the last to catch it
+    }));
+    for (int beat : {0, 1}) {
+        Framebuffer want(kActiveW, kActiveH);
+        want.clear(palColor(Pal::PAPER));
+        const int seat = kReplicaSlotW, mid = kActiveW / 2;
+        drawReplica(want, {ASSET_SPR_WORM_REPLICA_ATTACK, kReplicaIdleFrame + beat, mid + seat,
+                           kLivingBottom});
+        drawReplica(want, {ASSET_SPR_WORM_REPLICA_DEFEND, kReplicaAttackFrame + beat, mid - seat,
+                           kLivingBottom});
+        CHECK(sameFrame(s.frame(beat), want));
+    }
+}
+
+// The byte is a block on an arc over the shelf, with smaller dots behind it, and it is not drawn
+// flying to a copy that has gone.
+void test_habitat_byte_is_a_block_with_a_trail() {
+    const auto inkOver = [](const Framebuffer& fb) {
+        const int top = kLivingBottom - ASSET_SPR_WORM_REPLICA_ATTACK.h * kScaleNum / kScaleDen;
+        int n = 0;
+        for (int y = kLivingTop; y < top - 6; ++y)
+            for (int x = 0; x < kActiveW; ++x) n += fb.get(x, y) == palColor(Pal::INK);
+        return n;
+    };
+    for (int hop : {0, 1}) {
+        Shelf s(RestingTrick::None);
+        s.sheet = nullptr;
+        s.pet.companions = 2;
+        CHECK(s.runTo([&](const HomeHabitat& h) {
+            return h.relay().hop() == hop && h.relay().beatInHop() == 1;   // the top of the arc
+        }));
+        const int block = 6 * 6, dot = 2 * 2;
+        CHECK(inkOver(s.frame()) >= block && inkOver(s.frame()) <= block + 3 * dot);
+        s.pet.companions = hop;
+        CHECK(inkOver(s.frame()) == 0);
+    }
+}
+
+// A burst's extras crawl out from the pet to seats either side of it.
+void test_habitat_extras_crawl_out_from_the_pet() {
+    Shelf s(RestingTrick::None);
+    s.sheet = nullptr;
+    s.pet.replicates = true;
+    CHECK(blankRows(s.frame(), kLivingTop, kLivingBottom));
+    const auto spread = [&] {
+        const Framebuffer fb = s.frame();
+        int x0 = kActiveW, x1 = 0;
+        for (int y = kLivingTop; y < kLivingBottom; ++y)
+            for (int x = 0; x < kActiveW; ++x)
+                if (fb.get(x, y) != palColor(Pal::PAPER)) {
+                    x0 = std::min(x0, x);
+                    x1 = std::max(x1, x);
+                }
+        return x1 - x0;
+    };
+    CHECK(s.runTo([](const HomeHabitat& h) { return h.fork().stage() == ForkStage::Spawn; }));
+    const int early = spread();
+    CHECK(early > 0);
+    int late = 0;
+    while (s.habitat.fork().stage() == ForkStage::Spawn) {
+        late = spread();
+        s.habitat.step(s.pet, s.host);
+    }
+    CHECK(late > early);
 }
 
 // Two copies wander apart rather than marching in step.

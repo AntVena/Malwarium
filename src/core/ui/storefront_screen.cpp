@@ -22,9 +22,9 @@ constexpr int kShopMaxRows = 3;
 // The row's full price as one line: Bits, then every item it costs. It opens on PAY and counts
 // "20x", because a "+20" read as something the shop gives.
 void formatShopPrice(char* buf, size_t n, const ShopRowView& row) {
-    const bool bits = row.bitsPrice > 0 || row.costCount == 0;
+    const bool bits = row.bitsPrice > 0;
     int off = bits ? std::snprintf(buf, n, "PAY %dB", row.bitsPrice) : std::snprintf(buf, n, "PAY");
-    for (int i = 0; i < row.costCount && off > 0 && static_cast<size_t>(off) < n; ++i)
+    for (int i = 0; i < row.costCount && static_cast<size_t>(off) < n; ++i)
         off += std::snprintf(buf + off, n - off, "%s %dx %s", bits || i > 0 ? "," : "",
                              row.costQty[i], row.costName[i]);
 }
@@ -47,7 +47,7 @@ void drawShopRow(Framebuffer& fb, int rowY, const ShopRowView& row, RowFocus foc
     fb.fillRect(4, rowY - 2, kActiveW - 8, kShopRowPitch - 6, palColor(Pal::TRACK));
     if (focus == RowFocus::Focused) drawRowCursor(fb, 10, rowY + 4, palColor(Pal::ACCENT));
     char haveStr[16] = {0};
-    const bool full = row.heldCap > 0 && row.held >= row.heldCap;
+    const bool full = row.held >= row.heldCap;
     if (row.heldCap > 0)
         std::snprintf(haveStr, sizeof(haveStr), "HAVE %d/%d", row.held, row.heldCap);
     drawLabelValue(fb, 24, rowY + 2, {row.name, palColor(Pal::INK)},
@@ -73,9 +73,9 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
                     {v.storeName, palColor(Pal::INK), FontFace::Bold}, v.beat, Overflow::Scroll);
 
     // Only the rows there are, which leaves the room under a short list to the description.
-    const int visibleRows = std::max(1, std::min(v.rowCount, kShopMaxRows));
+    const int visibleRows = std::min(v.rowCount, kShopMaxRows);
     const int scrollTop = listScrollTop(v.cursor, v.rowCount, kShopMaxRows);
-    for (int slot = 0; slot < visibleRows && scrollTop + slot < v.rowCount; ++slot) {
+    for (int slot = 0; slot < visibleRows; ++slot) {
         const int row = scrollTop + slot;
         drawShopRow(fb, kShopRowTop + slot * kShopRowPitch, v.rows[row],
                     rowFocus(row, v.cursor), v.beat);
@@ -84,13 +84,11 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
                   kShopMaxRows);
 
     const int descY = kShopRowTop + visibleRows * kShopRowPitch + 2;
-    if (v.selectedDescription && v.selectedDescription[0])
-        drawTextWrapped(fb,
-                        {kMargin, descY, kActiveW - 2 * kMargin, kFontH + 3,
-                         shopDescLines(visibleRows)},
-                        {v.selectedDescription, palColor(Pal::INK_DIM)});
-    if (v.statusLine && v.statusLine[0])
-        drawTextCentered(fb, kShopStatusY, v.statusLine, palColor(Pal::INK_DIM));
+    drawTextWrapped(fb,
+                    {kMargin, descY, kActiveW - 2 * kMargin, kFontH + 3,
+                     shopDescLines(visibleRows)},
+                    {v.selectedDescription, palColor(Pal::INK_DIM)});
+    drawTextCentered(fb, kShopStatusY, v.statusLine, palColor(Pal::INK_DIM));
 
     const bool steps = v.rowCount > 1;
     drawHintBand(fb, v.canBuy ? (steps ? "A NEXT  B BUY  C LEAVE" : "B BUY  C LEAVE")

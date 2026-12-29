@@ -901,6 +901,63 @@ void test_link_mode_picks_its_own_home_network() {
     CHECK(g.cfgScreen() == CfgScreen::Link);
 }
 
+// The picker opens on its first row however it was left.
+void test_home_net_picker_opens_at_the_top() {
+    const uint8_t a[6] = {2, 0, 0, 0, 0, 1}, b[6] = {2, 0, 0, 0, 0, 2};
+    Game g{StartMode::Hatched};
+    g.tick(1000);
+    enterCfgTarget(g, CfgScreen::Link);
+    for (int i = 0; i < 3; ++i) g.onButton(press(Button::A));   // HOME NET
+    tapB(g);
+    g.registerNetwork(a, "ONE");
+    g.registerNetwork(b, "TWO");
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet && says(g, "ONE", Pal::INK));
+    const Framebuffer top = rendered(g);
+    g.onButton(press(Button::A));
+    CHECK(!sameFrame(rendered(g), top));
+    tapC(g);
+    tapB(g);
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet && sameFrame(rendered(g), top));
+}
+
+// OFF and ON need no network, so with none stored they are taken as picked.
+void test_link_modes_without_a_home_network() {
+    for (const auto& [presses, want] : {std::pair{0, LinkMode::Off}, {2, LinkMode::On}}) {
+        Game g{StartMode::Hatched};
+        enterCfgTarget(g, CfgScreen::Link);
+        for (int i = 0; i < presses; ++i) g.onButton(press(Button::A));
+        tapB(g);
+        CHECK(g.cfgScreen() == CfgScreen::Radio && g.settingsRecord().link == want);
+    }
+}
+
+// The RADIO rows and the LINK page read the live settings, and LINK names the network it guards.
+void test_radio_pages_read_the_live_settings() {
+    Game g{StartMode::Hatched};
+    enterCfgTarget(g, CfgScreen::Link);
+    CHECK(says(g, "PICK ONE", Pal::WARN) && !says(g, "SCAN OFF: MEETS ON PEERS", Pal::WARN));
+    g.setHomeNetwork(0x0102030405ull, "A NETWORK WITH A LONG NAME");
+    g.setLinkMode(LinkMode::On);
+    CHECK(!says(g, "PICK ONE", Pal::WARN) && says(g, "SCAN OFF: MEETS ON PEERS", Pal::WARN));
+
+    // Its name scrolls while its row is under the cursor.
+    for (int i = 0; i < 3; ++i) g.onButton(press(Button::A));
+    const Framebuffer still = rendered(g);
+    bool moved = false;
+    uint32_t t = 0;
+    for (int i = 0; i < 40; ++i) {
+        g.tick(t += kHeartbeatMs);
+        moved |= !sameFrame(rendered(g), still);
+    }
+    CHECK(moved);
+
+    tapC(g);
+    g.setRadioOwner(RadioOwner::Link);
+    CHECK(g.cfgScreen() == CfgScreen::Radio);
+    CHECK(says(g, fmt("ON AIR: %s", radioOwnerName(RadioOwner::Link)).c_str(), Pal::ACCENT));
+    CHECK(beside(rendered(g), "LINK", Pal::INK, "ON", Pal::INK));
+}
+
 // With a network to guard, a pick on the LINK page is the choice.
 void test_link_page_sets_the_mode_it_shows() {
     for (int row = 0; row < 3; ++row) {

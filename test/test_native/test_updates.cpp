@@ -749,6 +749,7 @@ void test_flasher_row_is_last_and_needs_no_network() {
     g.onButton(press(Button::A));                             // onto the flasher row
     g.onButton(press(Button::B));
     CHECK(g.cfgScreen() == CfgScreen::UpdateQr);
+    CHECK(says(g, "OPEN IN CHROME ON A PC", Pal::INK));
     CHECK(g.qrScreenActive());                                // holds the panel awake
     CHECK(!g.updateJob().live());                                // and asks for no radio
 
@@ -1325,6 +1326,13 @@ void test_qr_setup_step_appears_only_until_provisioned() {
     g.onButton(press(Button::A)); CHECK(g.cfgMenu().radioPages().pediaQrPage() == 1);   // set up
     g.onButton(press(Button::A)); CHECK(g.cfgMenu().radioPages().pediaQrPage() == 2);   // 'Pedia
     g.onButton(press(Button::A)); CHECK(g.cfgMenu().radioPages().pediaQrPage() == 0);
+
+    // Left partway through, it starts over at the join code.
+    g.onButton(press(Button::A));
+    tapC(g);
+    tapB(g);
+    tapB(g);
+    CHECK(g.cfgScreen() == CfgScreen::PediaQr && g.cfgMenu().radioPages().pediaQrPage() == 0);
 
     // Once a network is stored the setup step drops out, and the cursor can't be
     // left pointing past the end of the shorter carousel.

@@ -30,7 +30,7 @@ QrInks qrInks() {
 }
 
 // Encode `text` and draw it as a real QR code (Nayuki qrcodegen, MIT), as large as the room
-// allows. False only if it would not encode, which no caller's address is long enough for.
+// allows. False with nothing to encode, or for more than the largest code here holds.
 bool drawQrCode(Framebuffer& fb, const char* text) {
     // Stack buffers, sized for the longest payload any caller can hand over: a stored
     // update source is capped at 160 characters and the flasher address is derived from
@@ -38,7 +38,7 @@ bool drawQrCode(Framebuffer& fb, const char* text) {
     constexpr int kMaxVer = 10;
     uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(kMaxVer)];
     uint8_t tmp[qrcodegen_BUFFER_LEN_FOR_VERSION(kMaxVer)];
-    if (!qrcodegen_encodeText(text, tmp, qr, qrcodegen_Ecc_MEDIUM,
+    if (!text[0] || !qrcodegen_encodeText(text, tmp, qr, qrcodegen_Ecc_MEDIUM,
                               qrcodegen_VERSION_MIN, kMaxVer,
                               qrcodegen_Mask_AUTO, /*boostEcl=*/true))
         return false;
@@ -72,7 +72,7 @@ void drawQrPage(Framebuffer& fb, const QrPage& page, const char* hint) {
         drawTextCentered(fb, kQrTop + kQrRoom + 6, page.does, palColor(Pal::INK));
         drawTextCentered(fb, kQrTop + kQrRoom + 18, page.note, palColor(page.noteInk));
     } else {
-        drawTextCentered(fb, kQrTop + 60, "QR ENCODE FAILED", palColor(Pal::WARN));
+        drawTextCentered(fb, kQrTop + 60, "NO ADDRESS TO SHOW", palColor(Pal::WARN));
     }
     drawButtonHintCentered(fb, kQrTop + kQrRoom + 32, hint, palColor(Pal::INK));
 }
@@ -102,16 +102,7 @@ void drawPediaQr(Framebuffer& fb, int page, HomeNetwork home) {
 
 void drawUpdateQr(Framebuffer& fb, const char* manifestUrl) {
     char url[192];
-    if (!updateFlasherUrl(manifestUrl, url, sizeof(url))) {
-        // Reachable only defensively (the row that opens this screen is dead
-        // without a source), but a blank panel would be the worst way to say so.
-        drawHeaderBand(fb, "QR: FLASH BY USB");
-        drawText(fb, kMargin, 40, "NO UPDATE SOURCE SET:", palColor(Pal::WARN));
-        drawText(fb, kMargin, 52, "THIS DEVICE KNOWS NO", palColor(Pal::WARN));
-        drawText(fb, kMargin, 64, "HOST TO POINT YOU AT.", palColor(Pal::WARN));
-        drawHintBand(fb, "C BACK");
-        return;
-    }
+    if (!updateFlasherUrl(manifestUrl, url, sizeof(url))) url[0] = '\0';
     // The two things a scanned page cannot tell someone standing here with the device in one
     // hand: which browser it needs, and what to do to the device before the cable goes in.
     // The phone that scans this is not the machine that flashes.
