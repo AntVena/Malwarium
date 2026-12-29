@@ -1055,7 +1055,7 @@ private:
     // Every fight but a duel opens here; a duel seats its own (beginPvpBattle). The cue is the
     // caller's.
     void openFight(FightCaller caller, const Combatant& p, const Combatant& e,
-                   Combat::Terms terms);
+                   const Combat::Terms& terms);
     void showFight();
     void settleWildFight();
     // One more win in a row: the armed boss, and an endless zone's depth and sigils.
@@ -1083,7 +1083,6 @@ private:
     int bandwidthMax() const override { return rig().bandwidthMax(); }
     void dismissPostEncounter() override;
     PostEncounterScreen postEncounter_;
-    int exploitUsesPerBattle() const { return kExploitUsesPerBattle; }
     std::vector<ExploitItem> combatItemOptions() const;
     void consumeCombatItem(const char* id) override;   // decrement + out-of-combat effect
 

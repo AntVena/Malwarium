@@ -1533,6 +1533,22 @@ void test_darkweb_crawl() {
             return n;
         };
         CHECK(readable(0) == 0 && readable(~SigilSet{0}) > 0);
+        // Not for a pet wearing Crib Sheet, nor in the dive.
+        const auto scrambleIn = [](int zone, bool warded) {
+            Game in{StartMode::Hatched, "bruinforce"};
+            for (bool& cleared : in.liveOperator().world.sectorCleared) cleared = true;
+            if (warded) in.livePet().mods.setEquipped(0, "crib_sheet");
+            in.startEndlessZone(zone);
+            for (int i = 0; i < 400 && in.nav() != Game::Nav::Combat; ++i) {
+                if (in.nav() == Game::Nav::Idle) pingExplore(in);
+                else in.onButton(press(Button::B));
+            }
+            CHECK(in.nav() == Game::Nav::Combat && in.exploreWalk().zone());
+            return in.combat().player().scrambleTurns;
+        };
+        CHECK(scrambleIn(kDarkWebZone, false) == kScrambleWholeFight);
+        CHECK(scrambleIn(kDarkWebZone, true) == 0);
+        CHECK(scrambleIn(kDeepWebZone, false) == 0);
     }
     // (3) The two virtual sectors are distinct and both sit past every real area, so the
     //     `0 <= idx < kAreaCount` test that guards every ladder-indexed array still

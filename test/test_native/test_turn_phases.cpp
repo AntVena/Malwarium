@@ -72,6 +72,9 @@ void test_a_defend_lays_down_what_it_says() {
     MoveDef pool = defend(10);
     pool.shieldPool = 1;
     CHECK(swing(pool, copied).enemy().shieldHp == 10);
+    // A plain bubble laid over a poisoned one leaves the poison in it.
+    CHECK(swing(pool, [](Combatant& a, Combatant&) { a.poolDotDamage = 7; })
+              .player().poolDotDamage == 7);
 
     // A row that spawns braces only when no body comes of it: off the line, or a full board.
     MoveDef squat = defend(10);
@@ -83,6 +86,7 @@ void test_a_defend_lays_down_what_it_says() {
         a.linePassives = linePassives(LinePassive::Replication);
     };
     CHECK(swing(squat, worm).player().guard == 0);
+    CHECK(swing(defend(10), worm).player().guard == 10);   // an ordinary brace is still one
     const Combat crowded = swing(squat, worm, 2 * kWormReplicaSlots + 1);   // turn about
     CHECK(crowded.player().wormReplicaCount == kWormReplicaSlots);
     CHECK(crowded.player().guard == 10);
@@ -141,6 +145,20 @@ void test_a_seizure_takes_the_payload_and_starts_the_clock() {
     MoveDef wild = hit;
     wild.drawLineA = "worm";
     CHECK(!swing(wild, armed).enemy().ransomSeizure.holding());
+}
+
+// A seized move has no follow-up, so the turn its ransom settles opens the brace it gave back
+// and not the step that brace leads to.
+void test_a_seized_cast_starts_no_chain() {
+    static const MoveDef taken = attack(1), step = attack(500);
+    const Combat c = swing(taken, [](Combatant& a, Combatant&) {
+        a.ransomSeizure.slot = 0;
+        a.ransomSeizure.heldMove = &kIdle;
+        a.ransomSeizure.heldFollow = &step;
+        a.ransomTurnsLeft = 2;
+    }, 2);
+    CHECK(!c.player().ransomSeizure.holding() && c.player().chainFollow[0] == &step);
+    CHECK(std::strcmp(c.lastMoveName(), kIdle.displayName) == 0);
 }
 
 // The pile of traps: three at most, the oldest giving way, the newest springing first.
@@ -357,6 +375,7 @@ void test_a_channel_winds_up_every_time() {
     Combatant winding = fighter(slow, 1000);
     winding.moves = {&slow, &other};
     winding.channelMoveIdx = 0;
+    winding.lastMoveIdx = 0;       // so a roll could only give the other
     winding.channelLeft = 1;
     c.begin(winding, fighter(kIdle, 1), {Combat::Stakes::Safe, 1});
     c.step();

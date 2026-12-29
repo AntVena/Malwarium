@@ -14,22 +14,17 @@ int wildWinXp(int baseXp, int enemyLevel, int petLevel) {
     // worth more than a level of farming shallow costs, so the same pet reads the ladder
     // as "go deeper" rather than "the rung you cleared is worthless now".
     const int rate = diff >= 0 ? kWildXpOverLevelPct : kWildXpUnderLevelPct;
-    int pct = 100 + diff * rate;
-    if (pct < kWildXpDiffMinPct) pct = kWildXpDiffMinPct; // floor (never zero)
-    if (pct > kWildXpDiffMaxPct) pct = kWildXpDiffMaxPct; // ceiling (cap the bonus)
-    int xp = baseXp * pct / 100;
-    return xp < 1 ? 1 : xp;                              // always at least a trickle
+    const int pct = std::clamp(100 + diff * rate, kWildXpDiffMinPct, kWildXpDiffMaxPct);
+    return std::max(1, baseXp * pct / 100);              // always at least a trickle
 }
 
 int endlessBitsPct(const EndlessZoneDef& z, int depth) {
-    if (depth < 0) depth = 0;
-    const int pct = 100 + floorLog2(depth + 1) * z.pay.bitsPctPerLog2;
-    return pct > z.pay.bitsMaxPct ? z.pay.bitsMaxPct : pct;
+    return std::min(100 + floorLog2(depth + 1) * z.pay.bitsPctPerLog2, z.pay.bitsMaxPct);
 }
 
 // Bits payout. randInt(R, R²): one uniform draw in the inclusive range.
 int normalBitsReward(int stageRank, uint32_t& rng) {
-    const int R = stageRank < 1 ? 1 : stageRank;
+    const int R = std::max(1, stageRank);
     const int lo = R, hi = R * R;                 // Process 2..4, Script 3..9, ...
     const int span = hi - lo + 1;                 // ≥1 (hi≥lo since R≥1)
     lcgAdvance(rng);
@@ -40,7 +35,7 @@ int normalBitsReward(int stageRank, uint32_t& rng) {
 // 9..27, Daemon boss 16..64). A gauntlet calls this once per round and banks the
 // lump for the end (game orchestration).
 int bossBitsReward(int stageRank, uint32_t& rng) {
-    const int R = stageRank < 1 ? 1 : stageRank;
+    const int R = std::max(1, stageRank);
     int total = 0;
     for (int i = 0; i < R; ++i) total += normalBitsReward(R, rng);
     return total;

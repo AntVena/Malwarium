@@ -373,6 +373,9 @@ void test_sound_explore_fights_are_quiet() {
     for (const RecordingSound::Cue& c : muted.cues)
         CHECK(soundTier(c.sound) != SoundTier::Event);
     CHECK(!muted.cues.empty());                   // the keys still sound
+    CHECK(m.exploreWalk().active && m.nav() != Game::Nav::Combat);
+    m.playSound(Sound::LevelUp);                  // out of the fight, the walk is not muted
+    CHECK(muted.count(Sound::LevelUp) == 1);
 
     // The switch is about the walk alone: a practice fight still sounds every swing.
     muted.cues.clear();

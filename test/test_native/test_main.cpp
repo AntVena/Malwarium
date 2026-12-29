@@ -991,6 +991,7 @@ int g_failures = 0;
     RUN(test_a_defend_lays_down_what_it_says) \
     RUN(test_a_full_wall_arms_one_seizure) \
     RUN(test_a_seizure_takes_the_payload_and_starts_the_clock) \
+    RUN(test_a_seized_cast_starts_no_chain) \
     RUN(test_trojan_traps_stack_and_spring) \
     RUN(test_thorns_wait_for_a_landed_hit) \
     RUN(test_steals_stop_at_what_is_there) \

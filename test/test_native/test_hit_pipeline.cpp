@@ -115,6 +115,11 @@ void test_mitigation_reads_every_wall_it_meets() {
         a.dotPerTurn = 20;
         a.dotTurnsLeft = 5;
     }).player().dotPerTurn == 20);
+    // A popped bubble has no more to give.
+    CHECK(swing(hit, [](Combatant&, Combatant& t) {
+        t.poolDotDamage = 10;
+        t.poolDotTurns = 2;
+    }).player().dotTurnsLeft == 0);
     // Cut to nothing, it leaves no rot at all.
     CHECK(swing(hit, [](Combatant& a, Combatant& t) {
         t.raiseShield(500);

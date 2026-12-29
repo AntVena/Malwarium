@@ -1,5 +1,4 @@
 #include "core/model/combat.h"
-#include "core/is_index.h"
 #include "core/model/level_curves.h"
 
 #include <algorithm>
@@ -82,10 +81,8 @@ void Combat::setLast(const char* name, int dmg, Side side, TurnKind kind) {
 int Combat::pickSlot(const Combatant& self, SlotPool pool) {
     const int n = static_cast<int>(self.moves.size());
     const bool attacksOnly = pool == SlotPool::AnyAttack;
-    const bool excludeLast =
-        pool == SlotPool::AnyButLast && isIndex(self.lastMoveIdx, n);
     auto eligible = [&](int i) {
-        if (excludeLast && i == self.lastMoveIdx) return false;
+        if (pool == SlotPool::AnyButLast && i == self.lastMoveIdx) return false;
         return !attacksOnly || self.moves[i]->kind == MoveDef::Kind::Attack;
     };
     int span = 0;
@@ -233,8 +230,7 @@ static int stackRoom(int held, int gain, int cap) {
 // The thief is paid only what was taken.
 template <typename T>
 static T siphonable(T have, T asked, T floor) {
-    const T spare = have > floor ? have - floor : T(0);
-    return asked < spare ? asked : spare;
+    return std::min(asked, std::max(T(0), have - floor));
 }
 
 // The thief gains kStealPowerGainPct of what left. True when anything moved.
@@ -290,7 +286,7 @@ int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
     // Steal-attacks hit for little, so the bank is what makes a long frenzy dangerous.
     if (mv.stealPowerPct > 0) dmg += actor.phishComboBonus;
     // A seized move swings the wall that took it, by the cut that wall would have made.
-    if (swingingSeized && actor.stackDefenseBonus > 0)
+    if (swingingSeized)
         dmg = dmg * (100 + defenseCutPct(actor.stackDefenseBonus) * kRansomSeizedWallPct /
                                100) / 100;
     dmg += wormReplicaDamage(actor);
@@ -314,7 +310,7 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
     const int victim = wormTargetPick(target, rng());
     if (victim < 0) return false;
     WormReplica& r = target.wormReplicas[victim];
-    const int dealt = dmg < r.health ? dmg : r.health;
+    const int dealt = std::min(dmg, r.health);
     r.health -= dealt;
     if (r.defender) {
         actor.health -= defendedDamage(
@@ -342,11 +338,8 @@ public:
           resistPct_(target.pierceResistPct) {}
 
     int through(int value) const {
-        for (int pct : pct_) {
-            if (pct <= 0 || value <= 0) continue;
-            const int p = pct * (100 - resistPct_) / 100;
-            if (p > 0) value = value * (100 - p) / 100;
-        }
+        if (value <= 0) return value;
+        for (int pct : pct_) value = value * (100 - pct * (100 - resistPct_) / 100) / 100;
         return value;
     }
 
@@ -387,7 +380,6 @@ int spendBrace(const Combatant& actor, Combatant& target, const Pierce& pierce, 
 // `wallAbsorbed` is what the wall ate, which Defence T3 pays out of.
 int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
                      int baseDmg, int& wallAbsorbed) {
-    wallAbsorbed = 0;
     if (dmg > 0 && negateHit(target)) {
         dmg = 0;
     } else {
@@ -397,7 +389,7 @@ int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int
         // A pure rider has no hit for the brace to spend itself on, so it stays up whole.
         if (target.guard > 0 && baseDmg > 0) dmg = spendBrace(actor, target, pierce, dmg);
         // At least 1 always gets through, so no wall is past chipping.
-        if (baseDmg > 0 && dmg < 1) dmg = 1;
+        if (baseDmg > 0) dmg = std::max(1, dmg);
         wallAbsorbed = std::max(0, baseDmg - dmg);
     }
     return dmg;
@@ -445,7 +437,6 @@ void Combat::applyDeathBlast(Combatant& actor, Combatant& target) {
 }
 
 void Combat::applyCrewOnHit(Combatant& actor, int dmg) {
-    if (dmg <= 0) return;
     // Escalation: the damage becomes Power, without a cap, a charge for each hit.
     if (actor.crewExploit.armed(CrewExploitKind::PowerByDamageDealt)) {
         actor.stackPowerBonus += dmg;
@@ -730,7 +721,7 @@ bool Combat::payTurnStartDebts(Combatant& actor, Side side) {
     }
 
     // The DoT, stunned or not.
-    if (actor.dotTurnsLeft > 0 && actor.dotPerTurn > 0) {
+    if (actor.dotTurnsLeft > 0) {
         actor.dotTurnsLeft--;
         actor.health -= actor.dotPerTurn;
         if (actor.health <= 0) {
@@ -910,8 +901,8 @@ void Combat::checkOutcome() {
     else if (player_.health <= 0) outcome_ = Outcome::Lose;
     else if (turnsTaken_ >= kCombatTurnCap) {
         // Called on each side's share of its own max Health, cross-multiplied so nothing rounds.
-        const int64_t pl = int64_t{player_.health} * (enemy_.maxHealth > 0 ? enemy_.maxHealth : 1);
-        const int64_t en = int64_t{enemy_.health} * (player_.maxHealth > 0 ? player_.maxHealth : 1);
+        const int64_t pl = int64_t{player_.health} * enemy_.maxHealth;
+        const int64_t en = int64_t{enemy_.health} * player_.maxHealth;
         outcome_ = pl > en ? Outcome::Win : en > pl ? Outcome::Lose : Outcome::Draw;
     }
 }
@@ -921,10 +912,8 @@ bool Combat::pickNextActor() {
     // Both gauges fill by speed until one crosses, so turns are dealt in proportion to it, and a
     // speed of 1 at least means everyone acts in the end. Speed is read afresh each time, since
     // Speed T3 grows with Health lost. Ties go to the player.
-    const float pls = effectiveSpeed(player_);
-    const float ens = effectiveSpeed(enemy_);
-    const float ps = pls < 1 ? 1 : pls;
-    const float es = ens < 1 ? 1 : ens;
+    const float ps = std::max(1.0f, effectiveSpeed(player_));
+    const float es = std::max(1.0f, effectiveSpeed(enemy_));
     for (int i = 0; i <= kSpeedActionThreshold; ++i) {
         plGauge_ += ps;
         enGauge_ += es;
@@ -953,7 +942,7 @@ void Combat::takeTurn(Side side) {
     lastSeizure_ = {};
     // How many turns this side has now taken in a row: a longer run plays quicker (fight.h).
     const bool byPlayer = side == Side::Player;
-    if (streakCount_ > 0 && byPlayer == streakIsPlayer_) ++streakCount_;
+    if (byPlayer == streakIsPlayer_) ++streakCount_;
     else { streakCount_ = 1; streakIsPlayer_ = byPlayer; }
     // Firing an Exploit by itself (Combatant::autoExploit) is a turn taken.
     Combatant& actor = seat(side);
@@ -964,9 +953,7 @@ void Combat::takeTurn(Side side) {
 }
 
 bool Combat::fireAutoExploit(Combatant& actor, Side side) {
-    if (actor.autoExploitFired || !actor.autoExploit.label ||
-        actor.autoExploit.kind == CrewExploitKind::None)
-        return false;
+    if (actor.autoExploitFired || actor.autoExploit.kind == CrewExploitKind::None) return false;
     const ExploitCue& cue = actor.autoExploitCue;
     const auto reached = [&](const Combatant& c) { return healthPct(c) <= cue.atHealthPct; };
     if (!reached(actor) &&
@@ -1009,7 +996,6 @@ void Combat::openPicker(std::vector<ExploitItem> items, CrewExploit crew, SigilS
 }
 
 void Combat::armCrewExploit(Combatant& self, const CrewExploit& x, Side side) {
-    if (x.kind == CrewExploitKind::None) return;
     self.crewExploit.kind = x.kind;
     switch (x.kind) {
         case CrewExploitKind::NegateNextHits:

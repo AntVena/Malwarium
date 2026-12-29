@@ -19,7 +19,7 @@ namespace mal {
 
 // A mirror is two pets of one species, whatever their levels or kits. Safe to call every bout.
 void Game::noteMirrorMatch(const char* opponentCreatureId) {
-    if (!opponentCreatureId || !player_.pet.creature || !player_.pet.creature->id) return;
+    if (!opponentCreatureId || !player_.pet.creature) return;
     if (std::strcmp(player_.pet.creature->id, opponentCreatureId) == 0)
         unlockAchievement(ach::kHashCollision);
 }
@@ -61,9 +61,8 @@ Combatant Game::buildPlayerCombatant() {
 }
 
 void Game::openFight(FightCaller caller, const Combatant& p, const Combatant& e,
-                     Combat::Terms terms) {
+                     const Combat::Terms& terms) {
     fight_ = Fight::started(caller);
-    terms.exploitUses = exploitUsesPerBattle();
     fight_.combat.begin(p, e, terms);
     showFight();
 }

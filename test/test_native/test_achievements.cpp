@@ -170,6 +170,7 @@ void test_backup_drive_achievement_mapping() {
     // Saved and went on to win / to lose anyway.
     CHECK(sameAchId(backupDriveAchievement(BU::Restored, O::Win), ach::kBackUpAndDriven));
     CHECK(sameAchId(backupDriveAchievement(BU::Restored, O::Lose), ach::kNeededMoreBackup));
+    CHECK(sameAchId(backupDriveAchievement(BU::Restored, O::Draw), ach::kNeededMoreBackup));
     // Fleeing settles nothing: the pet is alive and the story isn't over.
     CHECK(backupDriveAchievement(BU::Restored, O::Fled) == nullptr);
     // The restore that wasn't enough, including on a mutual KO, which resolves as a Win

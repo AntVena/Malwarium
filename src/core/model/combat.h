@@ -13,6 +13,7 @@
 #include "core/model/cant.h"                // SigilSet: what the pet can read
 #include "core/model/combatant.h"
 #include "core/model/exploit_picker.h"
+#include "tunables.h"
 
 namespace mal {
 
@@ -64,7 +65,7 @@ public:
         Opener opener = Opener::BySpeed;
         int carryHealth = -1;   // Health the player limps in with, as a gauntlet's
                                 // rounds run with no heal between; < 0 is full
-        int exploitUses = 1;    // crew Exploits the player may commit
+        int exploitUses = kExploitUsesPerBattle;   // crew Exploits the player may commit
     };
     // The enemy always starts at full Health.
     void begin(const Combatant& player, const Combatant& enemy, const Terms& terms);
