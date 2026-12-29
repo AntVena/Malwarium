@@ -205,8 +205,7 @@ void LinkPlay::tickCaught(LinkPlayHost& host) {
     switch (host.duelRoom()) {
         case DuelRoom::Waits: return;
         case DuelRoom::NoPet:
-            settleFlagDuel(host);
-            end(host, "DUEL INTERRUPTED", Notice::Silent);
+            endUnwatched(host);
             return;
         case DuelRoom::Open: break;
     }
@@ -231,17 +230,20 @@ void LinkPlay::payFlagLoss(LinkPlayHost& host) {
 }
 
 void LinkPlay::settleFlagDuel(LinkPlayHost& host) {
-    const PvpSession& s = *session_;
     OperatorTallies& tallies = host.player().op.tallies;
-    if (s.challenger && s.won) {
-        host.airwaves().capture().takeHot(host.nowMs());
-        openFlag(host, s.flagBssid, FlagSource::Elsewhere);
-        ++tallies.flagsTaken;
-        host.note(LogEventType::ItemGained, "TOOK THE FLAG");
-    } else if (!s.challenger && (s.won || s.drawn)) {   // a draw left it where it was
-        ++tallies.flagsDefended;
-    } else if (!s.challenger) {
-        host.note(LogEventType::ItemUsed, "LOST THE FLAG");
+    switch (session_->verdict()) {
+        case DuelVerdict::Won:
+        case DuelVerdict::Lost:
+        case DuelVerdict::Draw: return;   // a friendly duel
+        case DuelVerdict::FlagTaken:
+            host.airwaves().capture().takeHot(host.nowMs());
+            openFlag(host, session_->flagBssid, FlagSource::Elsewhere);
+            ++tallies.flagsTaken;
+            host.note(LogEventType::ItemGained, "TOOK THE FLAG");
+            break;
+        case DuelVerdict::FlagDefended: ++tallies.flagsDefended; break;
+        case DuelVerdict::FlagLost: host.note(LogEventType::ItemUsed, "LOST THE FLAG"); break;
+        case DuelVerdict::FlagMissed: break;
     }
     host.markSaveDirty();
 }

@@ -258,12 +258,12 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         }
         CHECK(c.a.linkPlay().phase() == PvpPhase::Result);
         CHECK(c.b.linkPlay().phase() == PvpPhase::Result);
-        CHECK(c.b.linkPlay().session()->won == challengerWins);
-        CHECK(c.a.linkPlay().session()->won != challengerWins);
+        CHECK(c.b.linkPlay().session()->won() == challengerWins);
+        CHECK(c.a.linkPlay().session()->won() != challengerWins);
         // Each side is told its own half, whichever of them hosts the fight.
-        CHECK(c.b.linkPlay().verdict() ==
+        CHECK(c.b.linkPlay().session()->verdict() ==
               (challengerWins ? DuelVerdict::FlagTaken : DuelVerdict::FlagMissed));
-        CHECK(c.a.linkPlay().verdict() ==
+        CHECK(c.a.linkPlay().session()->verdict() ==
               (challengerWins ? DuelVerdict::FlagLost : DuelVerdict::FlagDefended));
 
         Game& winner = challengerWins ? c.b : c.a;
@@ -301,8 +301,8 @@ void test_flag_held_by_an_egg_is_lost_on_the_spot() {
     c.b.onButton(press(Button::A));                  // past the versus card
     playOut(c.a);
     playOut(c.b);
-    CHECK(c.a.linkPlay().verdict() == DuelVerdict::FlagLost);
-    CHECK(c.b.linkPlay().verdict() == DuelVerdict::FlagTaken);
+    CHECK(c.a.linkPlay().session()->verdict() == DuelVerdict::FlagLost);
+    CHECK(c.b.linkPlay().session()->verdict() == DuelVerdict::FlagTaken);
     CHECK(!c.a.linkPlay().flag() && c.b.linkPlay().flag());
     CHECK(c.a.operatorRecord().cant.flagLocked(apKey(), c.a.lifetimeUptimeMs()));
 }
@@ -398,7 +398,7 @@ void test_flag_fight_queues_behind_a_modal() {
     CHECK(c.a.linkPlay().fighting());
     for (int i = 0; i < kDuelIntroSteps; ++i) c.a.tick(c.t += kCombatAnimMs);
     playOut(c.a);
-    CHECK(c.a.linkPlay().phase() == PvpPhase::Result && !c.a.linkPlay().session()->won);
+    CHECK(c.a.linkPlay().phase() == PvpPhase::Result && !c.a.linkPlay().session()->won());
 }
 
 // A pet mid-evolution is shown what it became before it is shown the fight.
@@ -497,6 +497,24 @@ void test_flag_holder_stays_reachable() {
     CHECK(g.linkForegroundWanted() && !g.airwaves().networks().sweepAsked());
     g.tick(1000 + kFlagSweepMs);
     CHECK(g.airwaves().networks().sweepAsked());
+}
+
+// A flag keeps this device announcing and reachable from any screen while LINK consents to it,
+// and an open challenge does once something takes the LINK screen: its answer has yet to land.
+void test_link_keeps_the_air_it_needs() {
+    Game a{StartMode::Hatched, "paypup"}, b{StartMode::Hatched, "pingcub"};
+    a.setLinkMode(LinkMode::Responsive);
+    CHECK(!a.linkWanted());
+    captureFlag(a, 1000);
+    CHECK(a.linkPlay().catchable(a) && !a.airwaves().watch().awake() && a.linkWanted());
+
+    Game c{StartMode::Hatched, "paypup"};
+    stageContest(c, b, 1000);
+    CHECK(b.linkPlay().challenge(b, packPeerKey(kMacA)));
+    lockOut(b, 1000 + kHeartbeatMs);
+    b.setLinkMode(LinkMode::Off);
+    CHECK(!b.linkScreenOpen() && b.linkPlay().live());
+    CHECK(b.linkInUse() && b.linkForegroundWanted() && b.radioScreenOpen());
 }
 
 // A flag challenge for a flag the holder no longer has, or with a proof for another

@@ -83,7 +83,7 @@ void LinkScreen::draw(Framebuffer& fb, const LinkHost& host) const {
     if (const PvpSession* s = host.linkPlay().session(); s && s->phase == PvpPhase::Result) {
         DuelVerdictView v;
         host.linkPlay().sides(host, &v.local, &v.rival);
-        v.verdict = host.linkPlay().verdict();
+        v.verdict = host.linkPlay().session()->verdict();
         v.step = s->verdictStep;
         v.beat = host.screenBeat();
         drawDuelVerdict(fb, v);

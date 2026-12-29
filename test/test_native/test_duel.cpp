@@ -398,20 +398,20 @@ void test_duel_is_heard_and_remembered() {
             CHECK(g->saveNow());
             playDuelOut(*g);
             const PvpSession& s = *g->linkPlay().session();
-            CHECK(!s.won || g->saveSchedule().dirty());
+            CHECK(!s.won() || g->saveSchedule().dirty());
             const RecordingSound& in = g == &d.a ? inA : inB;
-            CHECK(s.drawn == draw);
-            CHECK(g->linkPlay().verdict() == (draw    ? DuelVerdict::Draw
-                                              : s.won ? DuelVerdict::Won
+            CHECK((s.end == DuelEnd::Drawn) == draw);
+            CHECK(g->linkPlay().session()->verdict() == (draw    ? DuelVerdict::Draw
+                                              : s.won() ? DuelVerdict::Won
                                                       : DuelVerdict::Lost));
-            CHECK(in.count(Sound::BattleWin) == (s.won ? 1 : 0));
-            CHECK(in.count(Sound::BattleLose) == (s.won ? 0 : 1));
-            CHECK(newestLogIs(*g, s.won ? LogEventType::CombatWon : LogEventType::CombatLost,
-                              fmt("%s %s", draw ? "DREW WITH" : s.won ? "BEAT" : "LOST TO",
+            CHECK(in.count(Sound::BattleWin) == (s.won() ? 1 : 0));
+            CHECK(in.count(Sound::BattleLose) == (s.won() ? 0 : 1));
+            CHECK(newestLogIs(*g, s.won() ? LogEventType::CombatWon : LogEventType::CombatLost,
+                              fmt("%s %s", draw ? "DREW WITH" : s.won() ? "BEAT" : "LOST TO",
                                   g == &d.a ? "BEA" : "ADA").c_str()));
-            CHECK(g->operatorRecord().tallies.pvpWins == (s.won ? 1 : 0));
+            CHECK(g->operatorRecord().tallies.pvpWins == (s.won() ? 1 : 0));
         }
-        CHECK(draw || d.a.linkPlay().session()->won != d.b.linkPlay().session()->won);
+        CHECK(draw || d.a.linkPlay().session()->won() != d.b.linkPlay().session()->won());
     }
 }
 
@@ -545,7 +545,7 @@ void test_duel_verdict_waits_to_be_read() {
     CHECK(was == kDuelVerdictSteps);
     playDuelOut(d.b);                             // each side reads its own end of it
     for (int i = 0; i <= kDuelVerdictSteps; ++i) d.b.tick(d.t += kHeartbeatMs);
-    CHECK(d.a.linkPlay().verdict() != d.b.linkPlay().verdict());
+    CHECK(d.a.linkPlay().session()->verdict() != d.b.linkPlay().session()->verdict());
     CHECK(rendered(d.a).get(1, 100) != rendered(d.b).get(1, 100));
     d.a.tick(d.t += kFlagVerdictHoldMs);          // nobody was cut in on: it stays
     CHECK(d.a.linkPlay().phase() == PvpPhase::Result && d.a.linkScreenOpen());
@@ -669,18 +669,18 @@ void test_flag_drawn_stays_put() {
     relayPvp(b, kMacB, a, kMacA);
     relayPvp(a, kMacA, b, kMacB);
     relayPvp(b, kMacB, a, kMacA);
-    CHECK(a.linkPlay().fighting() && a.linkPlay().session()->drawn);
+    CHECK(a.linkPlay().fighting() && a.linkPlay().session()->end == DuelEnd::Drawn);
     CHECK(snd.count(Sound::Caught) == 1 && snd.count(Sound::Versus) == 0);
     CHECK(a.linkPlay().flag() &&
           !a.operatorRecord().cant.flagLocked(apKey(), a.lifetimeUptimeMs()));
-    CHECK(a.linkPlay().verdict() == DuelVerdict::FlagDefended);
+    CHECK(a.linkPlay().session()->verdict() == DuelVerdict::FlagDefended);
     CHECK(a.linkPlay().takeScreenWake() && logged(a, fmt("CAUGHT BY %s",
                                                          b.operatorRecord().hackerTag).c_str()));
     a.onButton(press(Button::A));
     for (int i = 0; i < 400 && a.linkPlay().fighting(); ++i) a.tick(1000 + i * kHeartbeatMs);
     CHECK(a.operatorRecord().tallies.flagsDefended == 1);
     relayPvp(a, kMacA, b, kMacB);
-    CHECK(b.linkPlay().verdict() == DuelVerdict::FlagMissed);
+    CHECK(b.linkPlay().session()->verdict() == DuelVerdict::FlagMissed);
 }
 
 // --- Gate: a caught holder gets back the menu it was in, with its time to read it ---

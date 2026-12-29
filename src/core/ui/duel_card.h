@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "core/content/content_crews.h"
+#include "core/model/pvp_session.h"
 
 namespace mal {
 
@@ -33,9 +34,6 @@ struct DuelIntroView {
     int beat = 0;
 };
 void drawDuelIntro(Framebuffer& fb, const DuelIntroView& v);
-
-// The verdict in words, which the card shows and the sound follows.
-enum class DuelVerdict : uint8_t { Won, Lost, Draw, FlagTaken, FlagMissed, FlagDefended, FlagLost };
 
 struct DuelVerdictView {
     DuelCardSide local;

@@ -127,6 +127,11 @@ void LinkPlay::end(LinkPlayHost& host, const char* why, Notice notice) {
     host.markDirty();
 }
 
+void LinkPlay::endUnwatched(LinkPlayHost& host) {
+    settleFlagDuel(host);
+    end(host, "DUEL INTERRUPTED", Notice::Silent);
+}
+
 void LinkPlay::clearVerdict(LinkPlayHost& host) { end(host, "", Notice::Silent); }
 
 void LinkPlay::dismissVerdict(LinkPlayHost& host) {
@@ -157,8 +162,7 @@ void LinkPlay::tickDuel(LinkPlayHost& host) {
             // Failure) that took the screen from it loses only the watching: the opponent
             // plays its copy out, and a flag was decided with the seed.
             if (host.fightOnScreen()) return;
-            if (session_->staked()) settleFlagDuel(host);
-            end(host, "DUEL INTERRUPTED", Notice::Silent);
+            endUnwatched(host);
             return;
         case PvpPhase::Inviting:
         case PvpPhase::Invited:
@@ -359,11 +363,10 @@ bool LinkPlay::onStart(LinkPlayHost& host, const PvpFrame& f) {
 bool LinkPlay::onStarted(LinkPlayHost& host) {
     PvpSession& s = *session_;
     if (!s.challenger || s.phase != PvpPhase::Arming) return false;
-    if (s.staked() && !s.won) payFlagLoss(host);
+    if (s.verdict() == DuelVerdict::FlagMissed) payFlagLoss(host);
     // A modal took the LINK screen: the duel still counts, unwatched.
     if (!host.linkScreenOpen()) {
-        if (s.staked()) settleFlagDuel(host);
-        end(host, "DUEL INTERRUPTED", Notice::Silent);
+        endUnwatched(host);
         return true;
     }
     startFight(host);
@@ -389,10 +392,10 @@ void LinkPlay::decide(LinkPlayHost& host, uint32_t seed) {
     PvpSession& s = *session_;
     s.seed = seed;
     // The outcome is framed around the host's seat, so a guest reads it inverted. A Draw
-    // (the turn limit, level on Health) is a loss for both, so neither inverts it.
+    // (the turn limit, level on Health) reads the same from both.
     const Combat::Outcome o = pvpOutcome(host.content(), hostSeat(s), guestSeat(s), seed);
-    s.drawn = o == Combat::Outcome::Draw;
-    s.won = !s.drawn && s.host == (o == Combat::Outcome::Win);
+    if (o == Combat::Outcome::Draw) s.end = DuelEnd::Drawn;
+    else s.end = s.host == (o == Combat::Outcome::Win) ? DuelEnd::Won : DuelEnd::Lost;
 }
 
 void LinkPlay::startFight(LinkPlayHost& host) {
@@ -404,15 +407,6 @@ void LinkPlay::startFight(LinkPlayHost& host) {
     s.enter(PvpPhase::Fighting, host.nowMs());
     host.showDuel(s);
     host.playSound(s.caught() ? Sound::Caught : Sound::Versus);
-}
-
-DuelVerdict LinkPlay::verdict() const {
-    const PvpSession& s = *session_;
-    if (!s.staked())
-        return s.won ? DuelVerdict::Won : s.drawn ? DuelVerdict::Draw : DuelVerdict::Lost;
-    if (s.challenger) return s.won ? DuelVerdict::FlagTaken : DuelVerdict::FlagMissed;
-    // A draw leaves the flag where it was, so it is the holder's defence.
-    return s.won || s.drawn ? DuelVerdict::FlagDefended : DuelVerdict::FlagLost;
 }
 
 void LinkPlay::sides(const ScreenHost& host, DuelCardSide* local, DuelCardSide* rival) const {
@@ -448,14 +442,14 @@ constexpr Sound kVerdictSounds[] = {
 void LinkPlay::fightFinished(LinkPlayHost& host) {
     PvpSession& s = *session_;
     s.enter(PvpPhase::Result, host.nowMs());
-    if (s.staked()) settleFlagDuel(host);
-    host.playSound(kVerdictSounds[static_cast<int>(verdict())]);
+    settleFlagDuel(host);
+    host.playSound(kVerdictSounds[static_cast<int>(s.verdict())]);
 
     char line[28];
     std::snprintf(line, sizeof(line), "%s %s",
-                  s.won ? "BEAT" : s.drawn ? "DREW WITH" : "LOST TO", s.peerTag);
-    host.note(s.won ? LogEventType::CombatWon : LogEventType::CombatLost, line);
-    if (s.won) {
+                  s.won() ? "BEAT" : s.end == DuelEnd::Drawn ? "DREW WITH" : "LOST TO", s.peerTag);
+    host.note(s.won() ? LogEventType::CombatWon : LogEventType::CombatLost, line);
+    if (s.won()) {
         ++host.player().op.tallies.pvpWins;
         host.markSaveDirty();
     }

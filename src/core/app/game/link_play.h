@@ -27,7 +27,6 @@
 namespace mal {
 
 struct DuelCardSide;
-enum class DuelVerdict : uint8_t;
 struct Player;
 
 // What a flag duel waiting to be shown finds on this device's screen.
@@ -77,7 +76,6 @@ public:
     bool localIsEnemySide() const { return fighting() && !session_->host; }
     // Why the last session ended without a fight; empty when it did not.
     const char* status() const { return status_; }
-    DuelVerdict verdict() const;
     void sides(const ScreenHost& host, DuelCardSide* local, DuelCardSide* rival) const;
 
     // Challenge the operator at `key`, for their flag when it is open to this device. False,
@@ -135,6 +133,7 @@ private:
     void sendAcceptance(LinkPlayHost& host);
     void answerStart(LinkPlayHost& host);
     void end(LinkPlayHost& host, const char* why, Notice notice);
+    void endUnwatched(LinkPlayHost& host);      // decided, with no screen to show it on
     void clearVerdict(LinkPlayHost& host);
     void tickVerdict(LinkPlayHost& host);
     bool onInvite(LinkPlayHost& host, const PvpFrame& f, uint64_t key, const uint8_t* mac);

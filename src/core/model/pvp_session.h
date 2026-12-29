@@ -1,7 +1,7 @@
 // pvp_session.h: one duel session, a run (CONTRIBUTING, "Where state lives"), from a challenge
 // until it is cancelled, refused, times out, or its verdict is dismissed. The Fight is its own;
-// this holds the handshake around it. Never saved: a reboot ends it, and a flag stays wherever it
-// was.
+// this holds the handshake around it. Never saved: a reboot ends it, and a flag already lost in it
+// stays lost.
 //
 // LinkPlay holds one only while it is open. The outbound frame queue is LinkPlay's, since it
 // carries the BYE that ends one, and so is the LINK line saying why the last one ended.
@@ -28,6 +28,12 @@ enum class PvpPhase : uint8_t {
     Result,      // it finished; the LINK screen is showing who won
 };
 
+// How the fight ended for this side.
+enum class DuelEnd : uint8_t { Won, Drawn, Lost };
+
+// ...and what that came to, which the card shows, the sound follows and a flag moves by.
+enum class DuelVerdict : uint8_t { Won, Lost, Draw, FlagTaken, FlagMissed, FlagDefended, FlagLost };
+
 struct PvpSession {
     PvpPhase phase = PvpPhase::Inviting;
     // The id every frame of this duel carries: what makes a stale or foreign frame
@@ -44,9 +50,7 @@ struct PvpSession {
     bool challenger = false;            // we opened the session, so we already sent our
                                         // fighter inside the INVITE and owe no ACCEPT
     bool host = false;                  // we hold the player_ slot
-    // The verdict, locally framed. Known once the seed is (pvpOutcome), shown at the end.
-    bool won = false;
-    bool drawn = false;                 // ...and whether it ran out level
+    DuelEnd end = DuelEnd::Lost;        // known once the seed is, shown when the fight is over
     uint32_t coin = 0;                  // our half of the seed (pvp_link.h)
     // Theirs: the challenger's commitment until START reveals it, or the target's coin.
     uint32_t remoteCoin = 0;
@@ -84,8 +88,21 @@ struct PvpSession {
     bool staked() const { return stake.any(); }
     // The flag is ours to defend, and the fight was not our choice.
     bool caught() const { return staked() && !challenger; }
+    bool won() const { return end == DuelEnd::Won; }
+    // A flag moves only to a challenger that wins it, so a draw is the holder's defence.
+    DuelVerdict verdict() const {
+        if (caught())
+            return end == DuelEnd::Lost ? DuelVerdict::FlagLost : DuelVerdict::FlagDefended;
+        if (staked()) return won() ? DuelVerdict::FlagTaken : DuelVerdict::FlagMissed;
+        switch (end) {
+            case DuelEnd::Won:   return DuelVerdict::Won;
+            case DuelEnd::Drawn: return DuelVerdict::Draw;
+            case DuelEnd::Lost:  break;
+        }
+        return DuelVerdict::Lost;
+    }
     // Ours was lost here, and that has yet to reach flash.
-    bool owesFlag() const { return caught() && !won && !drawn && !lossSaved; }
+    bool owesFlag() const { return verdict() == DuelVerdict::FlagLost && !lossSaved; }
     // A new phase restarts its timeout.
     void enter(PvpPhase p, uint32_t nowMs) {
         phase = p;

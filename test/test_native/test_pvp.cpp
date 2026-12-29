@@ -402,11 +402,11 @@ void test_pvp_two_devices_duel_end_to_end() {
     CHECK(a.linkPlay().phase() == PvpPhase::Result);
     CHECK(b.linkPlay().phase() == PvpPhase::Result);
     // Exactly one of them won, and each was told so from its own side.
-    CHECK(a.linkPlay().session()->won != b.linkPlay().session()->won);
+    CHECK(a.linkPlay().session()->won() != b.linkPlay().session()->won());
 
     // It goes in each log as that side saw it.
     CHECK(a.log().at(0).type != b.log().at(0).type);
-    CHECK(a.log().at(0).type == (a.linkPlay().session()->won ? LogEventType::CombatWon
+    CHECK(a.log().at(0).type == (a.linkPlay().session()->won() ? LogEventType::CombatWon
                                                              : LogEventType::CombatLost));
 
     // No stakes: nothing was earned, lost, or corrupted by fighting.
@@ -430,10 +430,11 @@ void test_pvp_two_devices_duel_end_to_end() {
     // list; left alone the card finishes by itself.
     a.onButton(press(Button::A));
     CHECK(a.linkPlay().phase() == PvpPhase::Result);
-    CHECK(strip(a) == palColor(a.linkPlay().session()->won ? Pal::CALM : Pal::HOT));
+    CHECK(strip(a) == palColor(a.linkPlay().session()->won() ? Pal::CALM : Pal::HOT));
     a.onButton(press(Button::A));
     b.tick(t += kDuelVerdictSteps * kCombatAnimMs);
     CHECK(b.linkPlay().session()->verdictStep == kDuelVerdictSteps);
+    CHECK(strip(b) == palColor(b.linkPlay().session()->won() ? Pal::CALM : Pal::HOT));
     CHECK(a.linkPlay().phase() == PvpPhase::Idle);
     CHECK(a.linkScreenOpen());
 }
@@ -1136,8 +1137,8 @@ void test_pvp_link_screen_verdict_grayscale() {
         a.onButton(press(Button::B));
         b.onButton(press(Button::B));
         // Whichever engine holds the outcome we were asked for renders the panel.
-        Game& shown = a.linkPlay().session()->won == asWinner ? a : b;
-        CHECK(shown.linkPlay().session()->won == asWinner);
+        Game& shown = a.linkPlay().session()->won() == asWinner ? a : b;
+        CHECK(shown.linkPlay().session()->won() == asWinner);
         shown.render(fb);
     };
 

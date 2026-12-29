@@ -1252,6 +1252,7 @@ int g_failures = 0;
     RUN(test_flag_is_never_duplicated) \
     RUN(test_pvp_bye_mid_fight_plays_out) \
     RUN(test_flag_holder_stays_reachable) \
+    RUN(test_link_keeps_the_air_it_needs) \
     RUN(test_flag_challenge_with_a_bad_proof_is_declined) \
     RUN(test_save_v80_flag_and_lockouts)    \
     RUN(test_flag_tallies_count_and_persist) \
