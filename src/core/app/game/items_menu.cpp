@@ -13,11 +13,6 @@ namespace {
 PetPalate palateOf(const Pet& pet) { return {&pet.foodsEaten, pet.foundFavouriteFood()}; }
 }  // namespace
 
-ItemsMenu::ItemsMenu() = default;
-ItemsMenu::~ItemsMenu() = default;
-ItemsMenu::ItemsMenu(const ItemsMenu&) = default;
-ItemsMenu& ItemsMenu::operator=(const ItemsMenu&) = default;
-
 const std::vector<InvRow>& ItemsMenu::rows(const ItemsHost& host) const {
     const ItemOrder order =
         from_ == ItemUseFrom::Lockout ? ItemOrder::LockoutFirst : ItemOrder::ByGroup;

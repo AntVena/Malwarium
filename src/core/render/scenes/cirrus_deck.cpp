@@ -8,14 +8,9 @@ namespace mal {
 
 namespace {
 
-// ABOVE THE CLOUD DECK, where a flier is at home, and the only place in the set whose
-// FLOOR is not solid. A creature that holds an altitude is not standing on anything, so
-// the surface under it is a cloud top: soft-edged, drifting, and the one floor here a
-// sprite is allowed to look like it is above rather than on.
-//
-// The composition is the opposite of the underwater pair beside it. There the light is
-// overhead and the value falls away downward; here the light is BELOW, on the deck, and
-// the sky above it is the emptiest field in the set, which is what altitude looks like.
+// ABOVE THE CLOUD DECK, where a flier is at home, and the one place whose FLOOR is not solid: a
+// soft, drifting cloud top a sprite may look like it is above. The light is BELOW, on the deck, and
+// the sky is the emptiest field in the set, which is what altitude looks like.
 constexpr uint8_t kToneHighSky = 8;
 constexpr uint8_t kToneStar = 84;      // the ones that survive at this height
 constexpr uint8_t kToneThunder = 46;   // heads standing above the deck, far off

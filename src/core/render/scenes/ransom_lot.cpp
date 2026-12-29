@@ -8,15 +8,9 @@ namespace mal {
 
 namespace {
 
-// THE LOCKED LOT: the Ransomware line's own place. Its creatures mostly walk, so the
-// yard would have answered; what the yard cannot say is the only thing this line is
-// about, which is that everything worth having is behind a shutter and somebody else
-// has the key.
-//
-// The composition is a run of roller doors, all closed but one. The open one is the
-// subject: it is the darkest hole in the picture, it is off-centre, and it is what the
-// eye finds after it has read the row of identical shut ones. A line whose whole
-// business is denying access gets a scene that denies it too.
+// THE LOCKED LOT, the Ransomware line's own place: everything worth having is behind a shutter, and
+// somebody else has the key. A run of roller doors, all closed but one, which is off-centre and the
+// darkest hole in the picture.
 constexpr uint8_t kToneSky = 12;
 constexpr uint8_t kToneFacade = 40;
 constexpr uint8_t kToneShutter = 58;

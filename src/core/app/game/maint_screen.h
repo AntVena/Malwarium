@@ -1,13 +1,6 @@
-// maint_screen.h: the MAINT slot's three screens, as a feature that owns its own state.
-//
-// The process list (L2: DEFRAG, AV) and one process's action page (L3): which process is
-// open, the focused payment method (core/model/maint_rules.h),
-// and the PLAYED row's difficulty dial. A run started from the page takes a copy of all
-// three (MaintRun); the price, the wallet and the roll are the game's, reached through
-// MaintHost. The process screen (Nav::Process) draws that run's bar and then its outcome,
-// and holds nothing: the run is the game's until the outcome is dismissed.
-//
-// This header names no core/ui type, so game.h can hold a MaintScreen by value.
+// maint_screen.h: the MAINT slot: the process list (L2), one process's page with its payment method
+// and the PLAYED row's dial (L3), and the running process. A run takes a copy of all three
+// (MaintRun). The price, the wallet and the roll are the game's (MaintHost).
 #pragma once
 
 #include "core/content/content_arcade.h"   // ArcadeDifficulty, ArcadeGameKind

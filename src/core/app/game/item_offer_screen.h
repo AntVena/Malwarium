@@ -1,12 +1,6 @@
-// item_offer_screen.h: the ITEM OFFER (Nav::ItemOffer), a rare-moment item put in front of
-// the player at the moment it matters.
-//
-// The moment is an egg that has started incubating (the Boot Accelerator); a dive's gear
-// has a screen of its own (gear_prep_screen.h). A list of the held items that would do
-// something right now, plus a NOT NOW row. B on an item uses it and keeps the list open
-// while another would still help; B on the last row and C leave. The screen holds its
-// cursor. Which items qualify and using one are the game's (game_offer.cpp), through
-// ItemOfferHost.
+// item_offer_screen.h: the ITEM OFFER (Nav::ItemOffer): the held items that would help right now,
+// put in front of the player as an egg starts incubating, and a NOT NOW row. B uses one and keeps
+// the list open while another would still help. Which qualify is the game's (game_offer.cpp).
 #pragma once
 
 #include <vector>

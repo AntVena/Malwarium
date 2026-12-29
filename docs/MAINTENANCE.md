@@ -350,8 +350,8 @@ The clangd "included header X is not used directly" warnings are noise to read p
 **What a scan can test.** `game.h` takes `core/ui/ui_state.h` for the screen ids `Game` holds and
 no screen header, so stripping a screen header is a real test of whether a unit draws through it.
 `game_render.cpp` is the render dispatcher and keeps every screen header; every other unit keeps
-only the screens it enters. Nothing `game.h` includes pulls `canvas.h`, `font.h`, `palette.h`,
-`sprite.h` or `generated/assets.h`, so those are testable in every unit.
+only the screens it enters. Nothing `game.h` includes pulls `widgets.h`, `layout.h`, `font.h`,
+`palette.h` or `generated/assets.h`, so those are testable in every unit.
 Re-run the sweep when a unit is split or a header moves.
 
 **What a scan cannot test** is the `core/model` half: `game.h` hands every TU `combat.h`,

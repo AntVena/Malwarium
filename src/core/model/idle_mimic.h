@@ -1,13 +1,10 @@
-// idle_mimic.h: one of a shapeshifting line's resting flourishes
-// (RestingTrick::Shapeshift). Every so often a scanline wipes down the pet and leaves
-// another family's creature standing in its place; it holds the form, and a second wipe
-// gives the pet back. Not the Trojan's disguise: that is malware passing as something
-// harmless, and this is malware passing as other malware.
+// idle_mimic.h: a resting trick of a shapeshifting line (RestingTrick::Shapeshift). A scanline
+// wipes down the pet and leaves another family's creature in its place, and a second gives it back.
+// The Trojan passes as something harmless, and this as other malware.
 //
-// Same split as IdleCamo: this half decides when, how far the wipe is, and which slot of
-// the rotation is up; the habitat resolves the slot to a creature (restingCamoSprite)
-// and draws the wipe. It takes turns with the vanish (core/model/idle_vanish.h) and the
-// colour drift, and starts its clock half a rest ahead so it falls between vanishes.
+// This half decides when, how far and which slot; the habitat resolves the slot to a creature
+// (restingCamoSprite). It takes turns with the vanish and the colour drift, starting half a rest
+// ahead.
 #pragma once
 
 #include <cstdint>

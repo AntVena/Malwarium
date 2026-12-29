@@ -42,16 +42,12 @@ Game::Cadence Game::tickCombatAnim() {
     return fightScreen_.tick(*this, nowMs_) ? Cadence::Fired : Cadence::Open;
 }
 
-// The dissolve clock (FxClock). Fastest tick on the device, and the only one gated on a
-// specific effect being on screen: it runs for the ~2s a sweep takes and costs nothing the
-// rest of the time. The screens whose row names a sweep (FxSweep) are its hosts, and every
-// screen opens with it at zero (show), so this only has to decide when to ADVANCE.
+// The dissolve clock (FxClock), the fastest tick on the device. It runs only while a screen whose
+// row names a sweep (FxSweep) is up, so it costs nothing the rest of the time.
 //
-// The guardian's SWARM rides the same clock, and is the one thing on it that is not a
-// dissolve: a flock is redrawn every frame it is up for the reason a sweep is, and at
-// 4fps a boid moving a pixel a step reads as a blink rather than as flight. It runs on
-// the two screens that DRAW the body (game_render.cpp) and skips the riddle board between
-// them, where only the patience bar moves and a 16fps repaint would be wasted.
+// The guardian's SWARM rides it too, since at 4fps a boid moving a pixel a step reads as a blink.
+// It runs on the two screens that DRAW the body and skips the riddle between them, where a 16fps
+// repaint would move only the patience bar.
 Game::Cadence Game::tickFxSweep() {
     const FxSweep fx = screenRow(nav_).fx;
     const bool sweeping = fx == FxSweep::FightOutro

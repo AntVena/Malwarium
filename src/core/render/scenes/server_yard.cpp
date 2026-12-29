@@ -8,15 +8,12 @@ namespace mal {
 
 namespace {
 
-// THE YARD BEHIND THE BUILDING, where a walker is at home, and where an egg sits until
-// whatever is in it can stand. It is the fallback the whole chain rests on, so it is
-// deliberately the PLAINEST place in the set: a fence, a low plant on the horizon, a
-// dish on the roof, hardstanding underfoot. Nothing here competes for attention,
-// because this is the backdrop most pets will spend most of their life in front of.
+// THE YARD BEHIND THE BUILDING, where a walker is at home, and an egg. The fallback the whole chain
+// rests on, and what most pets spend their life in front of, so it is the PLAINEST place in the
+// set.
 //
-// It is also the one place that has to survive being drawn behind absolutely anything
-// (the caption band, the hunger alert, an unlock banner, an incubation readout), so its
-// whole range sits low and the only bright pixels are three lit windows.
+// It has to survive being drawn behind anything, so its range sits low, and the only bright pixels
+// are three lit windows.
 constexpr uint8_t kToneSky = 14;
 constexpr uint8_t kToneBuilding = 44;
 constexpr uint8_t kToneWindow = 168;

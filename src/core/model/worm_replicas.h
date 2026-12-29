@@ -12,14 +12,10 @@ namespace mal {
 
 struct Combatant;
 
-// One live copy a Worm has replicated into a replication slot (Combatant::wormReplicas).
-// Not a Combatant: a replica never takes a turn, rolls a move or enters the speed
-// scheduler. It is a piece of its parent's state that happens to be drawn separately. A
-// third actor with its own initiative would be a third thing for a linked duel's two RNG
-// streams to disagree about (core/model/pvp_battle.h).
-//
-// So a replica does two things: it SOAKS an attack aimed at it (wormTargetWeights) and, if
-// an attacker, PILES onto its parent's swings (wormReplicaDamage). Transient, per-fight.
+// One live copy a Worm has made (Combatant::wormReplicas). A piece of its parent and not a
+// Combatant: it never takes a turn, and a third actor would be a third thing for a duel's two RNG
+// streams to disagree about. It SOAKS an attack aimed at it (wormTargetWeights) and, if an
+// attacker, PILES onto its parent's swings (wormReplicaDamage).
 struct WormReplica {
     bool defender = false;  // spawned by a Defend move (soaks); else an attacker (piles on)
     int health = 0;

@@ -31,15 +31,12 @@ int replicaSpan(int bandW) {
 
 }  // namespace
 
-// One side's worm replicas, on its parent's shelf, plus the dissolve of a copy this turn
-// destroyed. Drawn over both fighters so they read in front of the worm that made them.
-// Nothing is drawn for any other line: wormReplicaCount is 0 and the row returns.
+// One side's worm replicas, and the dissolve of a copy this turn destroyed. Over both fighters, so
+// they read in front of the worm that made them.
 //
-// The board stands BETWEEN its parent and the enemy, which is what a copy is for: slot 0 is
-// the front rank, at the parent's own drawn edge facing the other fighter, and later copies
-// fall in behind it. Anchoring at the front keeps the line stable: gaining or losing a copy
-// changes the BACK rather than sliding every copy sideways. The side that just acted plays
-// the chomp pair, so the whole board swings with its parent.
+// They stand BETWEEN the parent and the enemy, which is what a copy is for. Slot 0 is the front
+// rank, at the parent's drawn edge, and later ones fall in behind, so gaining or losing one changes
+// the BACK and slides nothing. The side that just acted plays the chomp pair.
 void drawReplicaRow(Framebuffer& fb, const CombatFrame& f, const StageCues& cues,
                     StageSeat seat) {
     const bool local = seat == StageSeat::Local;

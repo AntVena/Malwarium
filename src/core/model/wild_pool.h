@@ -8,15 +8,13 @@
 
 namespace mal {
 
-// One wildcard slot's draw pool (MoveDef::drawLineA/B), resolved when the Combatant is
-// built so the turn engine never needs a registry.
+// One wildcard slot's draw pool (MoveDef::drawLineA/B), resolved when the Combatant is built, so
+// the turn engine needs no registry.
 //
-// Three bands in one vector: `rows` holds the generic entries first, then line A's, then
-// line B's, cut by the two indices below. Two integers per slot instead of three
-// allocations. The roll picks a band by weight, then an index inside it
-// (content_passives.h). Each line's passive flags ride along from the same registry read,
-// which is what lets a cast GRANT them without Combat looking a line id up. An unknown line
-// contributes no rows and its weight falls back to generic.
+// `rows` holds three bands, generic, line A's, then line B's, cut by the two indices below. The
+// roll picks a band by weight, then a row in it (content_passives.h). Each line's passive flags
+// ride along, so a cast can GRANT them. An unknown line has no rows, and its weight falls back to
+// generic.
 struct WildPool {
     std::vector<const MoveDef*> rows;
     int genericEnd = 0;              // rows[0, genericEnd):        the shared roster

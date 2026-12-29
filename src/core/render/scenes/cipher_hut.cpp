@@ -8,16 +8,11 @@ namespace mal {
 
 namespace {
 
-// THE CIPHER HUT. The prize for cracking the Decryptogram board, and the room the board
-// is about: a wartime codebreakers' hut, timber walls and a plank floor, with a BOMBE
-// along the back wall. The machine that cracked the day's key by spinning drums
-// through every setting until one fitted. Its drums turn on the heartbeat, each at its
-// own rate, which is the scene's one motion and the whole of what the board asks the
-// player to do by hand.
+// THE CIPHER HUT, the prize for cracking the Decryptogram board: a wartime codebreakers' hut with a
+// BOMBE along the back wall. Its drums turn on the heartbeat, each at its own rate, which is the
+// scene's one motion.
 //
-// The drums sit high on the cabinet, in the band above any sprite's head, because they
-// are the picture; the plugboard below them is texture, and a sprite standing in front
-// of it costs the scene nothing.
+// The drums are the picture, so they sit above any sprite's head. The plugboard below is texture.
 constexpr Pal kBrass = Pal::FRAG_LO;   // the drum faces and the patch cables
 constexpr Pal kLit = Pal::FRAG_HI;     // the mark on each drum
 constexpr uint8_t kToneWall = 20;

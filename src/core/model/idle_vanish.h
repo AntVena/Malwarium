@@ -1,12 +1,8 @@
-// idle_vanish.h: one of a shapeshifting line's resting flourishes
-// (RestingTrick::Shapeshift). Every so often the pet takes on the habitat behind it until
-// all that is left is a ripple where it stands and a glint along its edge, holds there,
-// and comes back: code that matches its surroundings is code nothing flags.
+// idle_vanish.h: a resting trick of a shapeshifting line (RestingTrick::Shapeshift). The pet takes
+// on the habitat behind it until only a ripple and a glint are left, holds, and comes back.
 //
-// Same split as IdleCamo: this half decides when and how far gone, and the habitat
-// draws it (FX_CLOAK, core/render/cloak.h). It takes turns with the mimic
-// (core/model/idle_mimic.h) and the colour drift (core/model/idle_camo.h): the tick steps
-// each only while the others are at rest.
+// This half decides when and how far gone, and the habitat draws it (FX_CLOAK,
+// core/render/cloak.h). It steps only while the mimic and the colour drift are at rest.
 #pragma once
 
 #include <cstdint>

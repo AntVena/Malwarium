@@ -1,11 +1,5 @@
-// sd_status.h: portable microSD presence the platform tier feeds in.
-//
-// Mounting the card is device-tier work (SD_MMC/SDIO GPIO, sd_esp32.h), but the
-// *shape* of the reading lives here so the CFG "SD" line and any tests can read it
-// on the native host. The device layer fills an SdStatus at boot from SdCard and
-// hands it to Game::setSdStatus(); the CFG System Info "SD" line renders it.
-// Host/card-less builds leave present=false → "ABSENT" (dual-coded, same as the
-// BATT "-" absent state).
+// sd_status.h: whether a microSD card is in, pushed by the platform tier (sd_esp32.h) to
+// Game::setSdStatus. A host leaves it absent.
 #pragma once
 
 #include <cstdint>

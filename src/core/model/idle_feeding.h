@@ -1,13 +1,10 @@
-// idle_feeding.h: the resting flourish of a line that skims mail (RestingTrick::Skim).
-// Every so often scraps of somebody's identity (a letter, an address, a password) sink
-// into the habitat like fish food and the pet goes after each in turn and eats it. Then
-// it puts them to use: it squats a lookalike of its own name and logs in with what it
-// took.
+// idle_feeding.h: a resting trick of a line that skims mail (RestingTrick::Skim). Scraps of
+// somebody's identity sink into the habitat like fish food, the pet eats each in turn, and then
+// squats a lookalike of its own name and logs in with what it took.
 //
-// Unlike the clock-only flourishes this one reads the pet's position: it decides which
-// scrap the pet is after and where to stand to bite it, and the habitat steers the
-// wander there (IdleWander::chase). Positions are the wander's: logical px, x off the
-// shelf anchor, y up off the shelf.
+// It reads the pet's position, decides which scrap it is after, and the habitat steers the wander
+// there (IdleWander::chase). Positions are the wander's: x off the shelf anchor, y up off the
+// shelf.
 #pragma once
 
 #include <algorithm>

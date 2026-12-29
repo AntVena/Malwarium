@@ -1,12 +1,9 @@
-// endless_zone.h: the ENDLESS ZONES, the parts of the map with no ladder in them. A zone
-// here has no sub-areas, no boss and no shop, so an AreaDef does not fit it: it is one
-// walk whose win streak is its depth, against enemies built to the pet's own level, and a
-// loss ends the run.
+// endless_zone.h: the ENDLESS ZONES: one walk whose win streak is its depth, against enemies built
+// to the pet's own level, ended by a loss. No sub-areas, no boss and no shop, so an AreaDef does
+// not fit.
 //
-// A zone is a row, authored in its own folder (deepweb_dive/, darkweb_crawl/), and what
-// two zones do differently is a field on it. The walk, the fight builder, the payouts, the
-// story archive and the EXPL list all read the row, so adding a zone is a folder and an
-// entry in kEndlessZones.
+// A zone is a row, authored in its own folder, and what two do differently is a field on it. Adding
+// one is a folder and an entry in kEndlessZones.
 #pragma once
 
 #include "core/content/defs.h"     // LootEntry

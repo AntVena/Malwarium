@@ -1,12 +1,7 @@
-// stat_picker_screen.h: the ROLLBACK and REPARTITION pickers (Nav::RollbackPicker,
-// Nav::RepartitionPicker), opened by using either item from ITEMS.
-//
-// Both are the pet's four earned stat points as a table. ROLLBACK sheds one point (and
-// the level it bought); REPARTITION moves one, in two steps: the stat to take it FROM,
-// then the stat to move it TO. They are never open together, so they are one screen
-// holding one cursor, the source step's pick and the item the commit spends. Nothing
-// is spent until the commit, which is the game's (StatPickerHost), since it changes the
-// pet.
+// stat_picker_screen.h: the ROLLBACK and REPARTITION pickers, opened by using either item. Both are
+// the pet's four earned stats as a table: ROLLBACK sheds one point and its level, and REPARTITION
+// moves one, FROM and then TO. Nothing is spent until the commit, which is the game's
+// (StatPickerHost).
 #pragma once
 
 #include "core/app/game/screen_host.h"

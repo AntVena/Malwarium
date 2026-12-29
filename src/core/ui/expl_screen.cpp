@@ -22,16 +22,12 @@ namespace {
 // The right-anchored tag + its emphasis colour for a row state (the WORD carries the
 // meaning; colour is only emphasis, so a grayscale screenshot stays readable).
 struct RowTag { const char* text; Rgb565 col; };
-// `learn` is the row's "?n" count: 0 when this zone has nothing left to teach THIS pet.
-// A BEATEN zone is only DONE when that holds. Putting the boss down is BEAT, which
-// claims the fight and nothing else; DONE is reserved for the row that owes the pet
-// nothing at all, which is the only reading under which the word is true and the only
-// one that makes it worth chasing. The tag therefore moves with the PET rather than with
-// the save, on purpose: a fresh hatch walks back into a ladder of BEAT rows, and that is
-// the honest answer to where to take it.
+// `learn` is the row's "?n" count. A zone whose boss is down is BEAT, which claims the fight and
+// nothing else, and DONE only once it has nothing left to teach THIS pet. So the tag moves with the
+// PET: a fresh hatch walks back into a ladder of BEAT rows, which is the honest answer to where to
+// take it.
 //
-// BEAT is dim and DONE is CALM for the same reason: on a beaten row the bright thing
-// should be the "?n" still standing beside it, not the fight that is already over.
+// BEAT is dim, since the bright thing on that row should be the "?n" beside it.
 RowTag rowTag(ExplRowState s, int learn) {
     switch (s) {
         case ExplRowState::AreaLocked:   return {"LOCKED",  palColor(Pal::INK_DIM)};

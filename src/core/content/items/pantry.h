@@ -1,13 +1,7 @@
-// The pantry: the raw staples the MERGE HUB cooks with. Filed as their own family
-// rather than under the kit's rarity headings because what makes one of these findable
-// is being a STAPLE, not its tier: the tier only says how much a pet gets out of eating
-// one raw, which is generally "not much, and sometimes less than nothing". Most carry an
-// explicit dropWeight so the pantry isn't a flat shelf: what every kitchen is full of
-// (Spam, Breadcrumbs) turns up far more often than the scarce things (Root Veg, Fresh
-// Macrol).
-//
-// One of the item families listed in item_families.h; ITEM_CONTENT_STANDARD.md says how
-// a family is laid out and how a row reads.
+// The pantry: the raw staples the MERGE HUB cooks with. A family of their own, since what makes one
+// findable is being a STAPLE. The tier only says how much a pet gets from eating it raw, which is
+// usually little and sometimes less than nothing. Most carry a dropWeight: Spam and Breadcrumbs
+// turn up far more often than Root Veg.
 #pragma once
 
 #include "core/content/defs.h"

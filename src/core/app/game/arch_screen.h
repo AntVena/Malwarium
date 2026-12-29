@@ -1,13 +1,7 @@
-// arch_screen.h: the ARCH slot's screens, as a feature that owns its own state.
-//
-// The group picker and the rows behind one group (L2), and the page that acts on one row
-// (L3): a pet's record with its Store / Deploy / Release, the SELL sheet, the NEW EGG
-// confirm, or a read-only headstone. The screen holds its two cursors, the open group,
-// the focused action or offer and the inline confirm. The rack, the records and what a
-// commit does to them are the game's, reached through ArchHost.
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold an ArchScreen
-// by value.
+// arch_screen.h: the ARCH slot: the group picker and the rows behind one group (L2), and the page
+// that acts on one row (L3): a pet's record with Store, Deploy and Release, the SELL sheet, the NEW
+// EGG confirm, or a headstone. The rack, the records and what a commit does are the game's
+// (ArchHost).
 #pragma once
 
 #include "core/app/game/screen_host.h"

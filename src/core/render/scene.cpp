@@ -10,14 +10,10 @@ namespace mal {
 
 namespace {
 
-// Which tokens a backdrop may be anchored to, as a list of what is ALLOWED rather than
-// a list of what is not. A blacklist decides the question for tokens that exist today
-// and quietly admits every one added afterwards; this way a new PAL_CORE role has to be
-// let in on purpose. `ink-dim` is the value ramp every scene that reads in grey uses,
-// the fragmentation pair is the purple-to-pink no interface state has claimed, `track`
-// is the chrome grey (dim enough to sit under text by construction), and the `neon`
-// pair exists for this list alone: a blue and a green kept deliberately off `accent`
-// and `calm` so a backdrop can be either colour without wearing a focus or a state.
+// Which tokens a backdrop may be anchored to: what is ALLOWED, so a new PAL_CORE role has to be let
+// in on purpose. `ink-dim` is the grey ramp, the fragmentation pair a purple-to-pink no interface
+// state has claimed, `track` the chrome grey, and the `neon` pair a blue and a green kept off
+// `accent` and `calm` for this list alone.
 constexpr Pal kSceneAnchors[] = {Pal::INK_DIM, Pal::FRAG_LO, Pal::FRAG_HI, Pal::TRACK,
                                  Pal::NEON_LO, Pal::NEON_HI};
 

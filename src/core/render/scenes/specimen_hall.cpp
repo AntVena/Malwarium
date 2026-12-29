@@ -8,15 +8,9 @@ namespace mal {
 
 namespace {
 
-// THE SPECIMEN HALL. The prize for a full bestiary: a natural-history hall after
-// closing, where everything the operator has beaten ends up. The landmark is the one
-// every such hall has (a great skeleton hung from the ceiling by wires), and here it
-// is a WORM's, a long serpent of vertebrae and ribs, since the oldest thing on the 'net
-// is a worm. Display cases stand in the two margins with their specimens in them,
-// which is where nothing ever stands in front of them; the floor is the hall's own
-// chequered stone.
-//
-// Nothing moves. A museum after hours is the one place that should not.
+// THE SPECIMEN HALL, the prize for a full bestiary: a natural-history hall after closing. The
+// skeleton hung from its ceiling is a WORM's, the oldest thing on the 'net, and the cases stand in
+// the margins, where nothing covers them. Nothing moves.
 constexpr Pal kGlass = Pal::FRAG_LO;   // the cases' glass, and the light it catches
 constexpr uint8_t kToneWall = 18;
 constexpr uint8_t kTonePilaster = 28;

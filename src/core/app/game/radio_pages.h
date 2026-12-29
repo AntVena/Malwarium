@@ -1,13 +1,6 @@
-// radio_pages.h: CFG's RADIO pages: AUDIT, PEDIA AP, LINK MODE and its
-// home-network picker, the PEDIA QR behind
-// the AP, and what the RADIO group page shows above its rows.
-//
-// The pages hold the focused choice (seeded from what is live as each opens) and which
-// QR step is up. The toggles, the arbiter that decides which radio is on the air and the
-// stored home network are the game's, reached through RadioHost.
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold the pages
-// (inside CfgMenu) by value.
+// radio_pages.h: CFG's RADIO pages: AUDIT, PEDIA AP and its QR, LINK MODE and its home-network
+// picker, and what the group page shows above its rows. Holds the focused choice, seeded from what
+// is live, and which QR step is up. RadioHost has the rest.
 #pragma once
 
 #include "core/app/game/cfg_page.h"

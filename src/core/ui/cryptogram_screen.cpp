@@ -14,15 +14,11 @@ namespace mal {
 
 namespace {
 
-// The board's geometry, in ACTIVE pixels and drawn at x1: the Clutch/Isolation/Disk
-// Decryption precedent. Nothing here is art.
+// The board's geometry, in ACTIVE pixels at x1. A cell is one font cell, on the margin every screen
+// uses, which is where kCryptogramCols comes from.
 //
-// The quote grid is the panel: a cell is one font cell wide and sits on the same margin
-// every other screen uses, which is where kCryptogramCols' 26 comes from. Everything
-// below it is placed against the FIXED five-row grid rather than against the quote's
-// own height, so the pool does not move between a two-row quote and a five-row one:
-// the pool is where the player's thumb lives, and it moving would be a worse cost than
-// the whitespace over a short quote.
+// Everything below is placed against the FIXED five-row grid and not the quote's own height, so the
+// pool, where the player's thumb lives, never moves.
 constexpr int kGridX = kMargin;
 constexpr int kGridY = 30;
 constexpr int kCellW = kFontAdvance;   // 8: the grid IS the font's advance

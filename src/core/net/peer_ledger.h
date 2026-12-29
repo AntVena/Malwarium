@@ -38,15 +38,12 @@ public:
 
     bool lookup(uint64_t key, Entry* out) const;
 
-    // Record a sighting. A key that is new is appended at timesMet 1; a known key
-    // has its tally bumped and its pet/crew/rank/tag overwritten from `hello`:
-    // the roster always shows who someone is NOW, not who they were the first time.
-    // Returns true only for a genuinely new operator, which is what the caller
-    // turns into the "new peer" log line and reward.
+    // Record a sighting. A new key is appended at timesMet 1, and a known one has its tally bumped
+    // and the rest overwritten from `hello`: the roster shows who someone is NOW. True only for a
+    // new operator.
     //
-    // Callers are expected to rate-limit: this counts every call as a meeting, and
-    // a beacon repeats for as long as two devices sit next to each other. Game
-    // holds the live-sighting set that collapses a continuous encounter into one.
+    // Callers rate-limit, since a beacon repeats for as long as two devices sit together. Game
+    // holds the live set that makes a continuous encounter one meeting.
     bool record(uint64_t key, const PeerHello& hello);
 
     // Every known operator, in first-met order. The PEERS screen enumerates this,

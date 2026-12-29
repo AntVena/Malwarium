@@ -1,13 +1,6 @@
-// hacker_screen.h: the Hacker face's own screens, its home (Nav::Idle and Nav::Cursor
-// on that face) and its PROFILE slot.
-//
-// The home is the terminal-reskin centre canvas over the hacker carousel; PROFILE is the
-// read-only operator viewer behind one slot. Neither holds anything: what they show is
-// the Operator record and what the game works out from it, reached through HackerHost.
-// The carousel's cursor and the walk between slots are the face-agnostic carousel
-// contract, which stays the game's, and each other hacker slot has a screen of its own.
-//
-// This header names no core/ui type, so game.h can hold a HackerScreen by value.
+// hacker_screen.h: the Hacker face's home (Nav::Idle and Nav::Cursor on that face) and its
+// read-only PROFILE. Holds nothing: both show the Operator (HackerHost). The carousel's cursor is
+// the game's.
 #pragma once
 
 #include "core/app/game/device_status.h"

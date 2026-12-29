@@ -1,13 +1,7 @@
-// radio_status.h: which single consumer currently owns the Wi-Fi radio.
-//
-// Three toggles can be switched on at once (AUDIT listens, LINK transmits, the
-// 'Pedia AP hosts) and an update job can outrank all of them, but only ONE of them
-// can hold the radio: platform/esp32/radio_arbiter.h resolves them against a fixed
-// priority and stands the rest down. Without this reading the CFG screens would each
-// report their own toggle as live while the arbiter had quietly parked it, so the
-// arbiter pushes the resolved owner in (Game::setRadioOwner) and the RADIO group +
-// System Info report it. Device-only in practice: a host build never mounts an
-// arbiter, so it reads None ("IDLE"), the same way SD and BATT read absent there.
+// radio_status.h: which consumer owns the Wi-Fi radio. Several toggles can be on at once and only
+// one of them can hold it, so the arbiter (platform/esp32/radio_arbiter.h) pushes the owner in
+// (Game::setRadioOwner). Without it each CFG screen would report its own toggle as live. A host has
+// no arbiter and reads None.
 #pragma once
 
 #include <cstdint>

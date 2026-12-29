@@ -1,12 +1,6 @@
-// warp_picker_screen.h: the walk's warp picker (Nav::WarpPicker), opened from the
-// explore control overlay's WARP row.
-//
-// A list of the places a warp key can jump to in the armed area: its item shop, its mod
-// shop, a safe rest. Each row names the key it spends, and a destination whose key the
-// bag lacks stays on the list, dimmed, so the player sees what a key would open. A steps
-// to the next destination a held key reaches, B jumps there, C backs out to the habitat
-// with the walk still running. The screen holds its cursor; the destinations and
-// spending a key are the game's, through WarpPickerHost.
+// warp_picker_screen.h: the walk's warp picker (Nav::WarpPicker): the armed area's item shop, its
+// mod shop, a safe rest. Each row names the key it spends, and one the bag lacks stays, dimmed, so
+// the player sees what a key would open. The walk keeps running behind it.
 #pragma once
 
 #include <cstdint>

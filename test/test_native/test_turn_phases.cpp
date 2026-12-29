@@ -328,7 +328,8 @@ void test_turn_start_debts_and_heals() {
     }).player().health == 507);
 
     const Combat frozen = swing(kIdle, [](Combatant& s, Combatant&) { s.lockedTurnsLeft = 1; });
-    CHECK(frozen.lastWasStunned() && frozen.player().lockedTurnsLeft == 0);
+    CHECK(frozen.lastWasStunned() && frozen.lastWasCharge());
+    CHECK(frozen.player().lockedTurnsLeft == 0);
 }
 
 // A channel charges, lands and starts over; nothing hijacks it halfway.

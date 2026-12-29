@@ -1,11 +1,7 @@
-// explore_control_screen.h: the walk's A+C control overlay (Nav::ExploreControl), as a
-// feature that owns its own state.
-//
-// A cursor list over the habitat, the shape of combat's Exploit picker: ping the next
-// event now, spend a warp key, toggle auto-progress (an endless zone's auto-restart there), whether a
-// held Sinkhole Trap is spent, and the walk's sound, or stop the walk. The screen holds
-// its cursor. The walk and its settings are the game's, reached
-// through ExploreControlHost.
+// explore_control_screen.h: the walk's A+C overlay (Nav::ExploreControl): ping the next event,
+// spend a warp key, toggle auto-progress (auto-restart in an endless zone), whether a held Sinkhole
+// Trap is spent, the walk's sound, or stop. The walk and its settings are the game's
+// (ExploreControlHost).
 #pragma once
 
 #include "core/audio/sound.h"   // SoundMode

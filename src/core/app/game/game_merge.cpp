@@ -3,16 +3,10 @@
 
 #include "core/model/recipe_stock.h"
 
-// game_merge.cpp. The Hacker-face MERGE HUB (MRG) slot: combines owned ingredient
-// items into a rarer one. The HUB is a one-time Rig Shop purchase (kRigRowMergeHub,
-// game_rig_shop.h) that flips the MRG carousel slot accessible
-// (Game::hackerSlotAccessible, which drawHackerCarousel's accessible mask is built from).
-//
-// Its recipes cannot be bought. Each is won by a first solve on the DECRYPTOGRAM
-// (game_cryptogram.cpp's prize ladder), and crafting also needs the ingredients in the bag.
-// Which are won is the RigAccount's (recipeOwned); this file owns the craft mechanic over
-// MergeRecipe (core/content/content_recipes.h). The screen is MergeScreen
-// (game/merge_screen.h).
+// game_merge.cpp: the MERGE HUB slot (MRG), bought once at the Rig Shop: combining owned
+// ingredients into a rarer item (MergeRecipe, core/content/content_recipes.h). Its recipes cannot
+// be bought. A first solve on the DECRYPTOGRAM wins one (game_cryptogram.cpp), which
+// RigAccount::recipeOwned records.
 
 namespace mal {
 

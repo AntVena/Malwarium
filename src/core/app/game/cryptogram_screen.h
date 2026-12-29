@@ -1,11 +1,7 @@
-// cryptogram_screen.h: THE DECRYPTOGRAM board (Nav::Cryptogram), over a CryptogramRun
-// (core/model/cryptogram_run.h).
-//
-// The run holds the board and its stake. The screen holds nothing of its own: A and C
-// are the cursor's two directions (and repeat while held), B accepts, and the A+C chord
-// hands a held letter back or, with nothing held, opens the RULES page. The verdict is
-// banked the moment the board stops running, and B on it leaves; both are the game's
-// (CryptogramHost), since they move the quote's standing and pay its prize.
+// cryptogram_screen.h: the DECRYPTOGRAM board (Nav::Cryptogram) over a CryptogramRun, which holds
+// everything. A and C are the cursor's two directions, B accepts, and the A+C chord hands a held
+// letter back or opens the RULES page. The verdict is banked as the board stops, and B leaves; both
+// are the game's (CryptogramHost).
 #pragma once
 
 #include "core/app/game/board_host.h"

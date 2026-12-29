@@ -7,16 +7,11 @@ namespace mal {
 
 namespace {
 
-// LANDFALL AT FIRST LIGHT. A week of open water, and the walk comes ashore at SANDBOX
-// BEACH with the dawn behind the convoys it crossed among. The Bayou is the same sea
-// by moonlight from a dock, so this one is everything that harbour is not: no far
-// shore, no moon, a sky lifting rather than starred, and sand underfoot instead of
-// planks.
+// LANDFALL AT FIRST LIGHT: ashore at SANDBOX BEACH after a week of open water. The Bayou is the
+// same sea by moonlight from a dock, so this has no far shore, no moon, and sand underfoot.
 //
-// THE BUOYS ARE THE AREA. The sea-net is a chain of relay buoys, and the one moving
-// thing here worth watching is a packet hopping lamp to lamp along that chain toward
-// the beach: the cable it rides is the thread the story follows ashore, so the cable
-// is drawn too, coming up out of the surf and running off across the sand.
+// THE BUOYS ARE THE AREA: a chain of relays, with a packet hopping lamp to lamp toward the beach.
+// The cable it rides is the thread the story follows, so it is drawn coming up out of the surf.
 constexpr uint8_t kToneStar = 64;
 constexpr uint8_t kToneGlow = 52;
 constexpr uint8_t kToneShip = 14;
@@ -45,15 +40,12 @@ constexpr uint8_t kStars[][2] = {{21, 228}, {58, 242}, {94, 214}, {137, 236},
 // middle of the sky, which is where a screen's copy sits.
 constexpr uint8_t kGlowUp = 64;
 
-// The convoys: container ships hull-down on the horizon, a dark profile against the
-// lift. Each column is two pixels; the stacks come in threes because nothing on the
-// sea-net arrives alone, and the tall block at the stern is the bridge. The gaps
-// between stacks drop all the way to the deck: a shallower notch reads as a
-// battlement, and the Castle is two rungs further on.
+// The convoys, hull-down on the horizon, two pixels a column, stacks in threes and the bridge at
+// the stern. The gaps between stacks drop all the way to the deck: a shallower notch reads as a
+// battlement.
 //
-// The big one sits hard left, in the columns no fighter and no resting pet ever stands
-// in, and it is big on purpose: at this panel's scale a ship has to be a shape before
-// it can be a ship, and a dozen rows of profile is what that costs.
+// The big one sits hard left, where no sprite stands, and is big because at this scale a ship has
+// to be a shape first.
 constexpr uint8_t kShipBig[] = {9, 8, 7, 6, 13, 13, 13, 6, 13, 13, 13, 6,
                                 13, 13, 13, 6, 6, 20, 20, 20, 17, 6, 5, 4};
 constexpr uint8_t kShipSmall[] = {5, 4, 3, 7, 7, 3, 7, 7, 3, 11, 11, 3, 2};

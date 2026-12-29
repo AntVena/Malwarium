@@ -1,11 +1,7 @@
-// story_run.h: one sitting of the STORY reader, as a run.
-//
-// A chapter fires in front of something (the encounter that triggered it, the gauntlet
-// it introduces), so the run carries what it interrupted and hands back to it when the
-// chapter runs out. It also carries the second chapter of a paired beat, read in the
-// same sitting, and its own page clock: a window turns itself over once kStoryPanelMs
-// passes unread, so a hands-off walk is never stopped dead by a page. How many rows a
-// window shows is the reader screen's layout, so a turn is told it.
+// story_run.h: one sitting of the STORY reader, a run. A chapter fires in front of something, so
+// this carries what it interrupted and hands back to it. It also carries the second chapter of a
+// paired beat, and a page clock: a window turns itself after kStoryPanelMs, so a hands-off walk is
+// never stopped by one. How many rows a window shows is the screen's, so a turn is told it.
 #pragma once
 
 #include <cstdint>

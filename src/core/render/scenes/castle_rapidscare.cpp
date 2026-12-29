@@ -8,15 +8,8 @@ namespace mal {
 
 namespace {
 
-// THE KEEP, FROM UNDER THE GATE, and the scene that inverts everything the others do.
-// There is no distance here and no horizon to put it on: a wall fills the whole band,
-// and the only sky is the strip left above its crenellation. That is the claustrophobia,
-// and it is also the proof that the primitives are general rather than a set of calls
-// that only make horizon pictures. sceneMiddle is deliberately never called: a flat
-// fill between the horizon and the floor is exactly the band this place does not have.
-//
-// Nothing moves. A keep is the one place on the ladder that should be completely still,
-// so the draw takes no beat at all.
+// THE KEEP, FROM UNDER THE GATE. No distance and no horizon: a wall fills the whole band, and the
+// only sky is the strip above its crenellation. So sceneMiddle is never called, and nothing moves.
 constexpr uint8_t kToneWall = 46;
 constexpr uint8_t kToneMerlon = 62;
 constexpr uint8_t kToneCourse = 34;    // the mortar lines across the face

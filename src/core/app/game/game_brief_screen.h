@@ -1,12 +1,7 @@
-// game_brief_screen.h: the mid-play RULES overlay, a paged explainer of one game engine's
-// own rules drawn over that engine while it is paused.
-//
-// A+C on any engine opens it (Game::openGameBrief), and the first egg of a line opens it
-// as the hatch's briefing. One overlay serves every engine: the active board is one Nav
-// at a time, so two can never be open together, and the rows are keyed by ArcadeGameKind
-// so they read the same from a cabinet, a MAINT played variant or a hatch. Which engine
-// is up and the rows it reads are the game's (Game::gameBriefRows); the screen holds
-// whether it is open, the window it is scrolled to, and who opened it.
+// game_brief_screen.h: the RULES overlay, over whichever game is up and paused. A+C opens it, and
+// so does the first egg of a line. One serves every game, with rows keyed by ArcadeGameKind, so
+// they read the same from a cabinet, MAINT or a hatch. The rows are the game's
+// (Game::gameBriefRows).
 #pragma once
 
 #include <vector>

@@ -1,13 +1,7 @@
-// arcade_screen.h: the GAMES slot's three screens, as a feature that owns its own state.
-//
-// The cabinet list (L2), one cabinet's page with its difficulty dial (L3), and the payout
-// after a run. The screen holds the list cursor, the dial and the payout's frozen
-// result. A run started from the page takes a copy of the cabinet and the dial
-// (ArcadeRun), so the list stays where the player left it while the game plays. Which
-// cabinets are offered and what they have been played to are the game's, read through
-// ArcadeHost.
-//
-// This header names no core/ui type, so game.h can hold an ArcadeScreen by value.
+// arcade_screen.h: the GAMES slot: the cabinet list (L2), one cabinet's page with its difficulty
+// dial (L3), and the payout after a run. A run takes a copy of the cabinet and the dial
+// (ArcadeRun), so the list stays where the player left it. Which cabinets are offered, and what
+// they have been played to, are the game's (ArcadeHost).
 #pragma once
 
 #include "core/content/content_arcade.h"   // ArcadeDifficulty

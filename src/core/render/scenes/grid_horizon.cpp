@@ -8,16 +8,11 @@ namespace mal {
 
 namespace {
 
-// THE VAPORWAVE PRIMARY: a prize backdrop, and the one scene here that is not painted
-// in pure value. Magenta, cyan and sunset are what the look is made of and the palette
-// law forbids all three as authored hues, so the place is built the only legal way: the
-// same ramp every other scene uses, anchored on a PAL_CORE token instead of `ink-dim`.
+// THE VAPORWAVE PRIMARY, the one scene not in pure value. The palette law forbids authoring magenta
+// or sunset, so it uses the same ramp as every scene, anchored on a token other than `ink-dim`.
 //
-// TWO ANCHORS, WHICH IS THE RAMP. `frag-lo` to `frag-hi` is already a purple-to-pink
-// spectrum in the palette and no interface state has claimed it, so the far half of the
-// picture takes the violet end and the near half the pink: the gradient is expressed
-// by WHICH element gets which token rather than by a second colour being invented for
-// it. Neither is `accent`, which means focus, and neither is a status hue.
+// TWO ANCHORS, WHICH IS THE GRADIENT. `frag-lo` to `frag-hi` is already purple to pink and no
+// interface state has claimed it, so the far half takes the violet end and the near half the pink.
 constexpr Pal kFar = Pal::FRAG_LO;
 constexpr Pal kNear = Pal::FRAG_HI;
 

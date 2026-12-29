@@ -8,14 +8,10 @@ namespace mal {
 
 namespace {
 
-// THE HARBOUR'S ART DIRECTION. The machinery is core/render/scene.h: the ramp every
-// colour comes from, the silhouette, the floor, the drift. What is here is only what
-// makes this place THIS place: which tones, which skyline, where the moon is.
+// THE HARBOUR: which tones, which skyline, where the moon is. The machinery is core/render/scene.h.
 //
-// The tones are deliberately bunched near the dark end. Eight rows of list text sit on
-// this sky wherever ROCK THE DOCK draws it, and the picture is not allowed to cost them
-// contrast, so the harbour is built out of what is left BELOW the text, where the
-// separation between water and plank is the whole of the effect.
+// The tones are bunched near the dark end, since ROCK THE DOCK draws eight rows of text on this
+// sky. The harbour is built from what is left BELOW it, on the separation between water and plank.
 constexpr uint8_t kToneStar = 92;
 constexpr uint8_t kToneGlow = 16;
 constexpr uint8_t kToneShore = 52;

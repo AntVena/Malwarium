@@ -22,6 +22,7 @@
 #include "core/ui/stat_pages.h"    // StatSources: what the STAT reader draws from
 #include "core/ui/button_hints.h"
 #include "core/ui/gauges.h"
+#include "core/ui/layout.h"
 #include "core/ui/widgets.h"
 #include "generated/assets.h"
 

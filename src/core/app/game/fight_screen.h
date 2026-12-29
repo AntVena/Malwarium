@@ -1,13 +1,6 @@
-// fight_screen.h: the Combat screen (Nav::Combat), as a feature that owns its own state.
-//
-// The screen over a Fight run (core/model/fight.h): its input, its draw, and the stage's
-// own motion. It holds the stats panel's page, the sprite anim clock, and the FX_CAMO
-// disguise the pet is wearing. All of that lives while the screen is up, which spans every
-// round of a boss gauntlet, and the motion clears when the screen closes. The fight itself
-// is the run's, which the screen reads through FightScreenHost and drives with its verbs.
-//
-// This header names no core/ui type, so game.h can hold a FightScreen by value: the
-// combat renderer's vocabulary stays in fight_screen.cpp.
+// fight_screen.h: the Combat screen (Nav::Combat) over a Fight run (core/model/fight.h). Holds the
+// stats panel's page and the stage's own motion, the sprite clock and the FX_CAMO disguise, which
+// spans every round of a gauntlet and clears when the screen closes.
 #pragma once
 
 #include <cstdint>

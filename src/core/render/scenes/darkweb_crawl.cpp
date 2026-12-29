@@ -12,14 +12,11 @@ namespace mal {
 
 namespace {
 
-// THE DARK WEB, TAKEN AT ITS WORD. Every thread the program followed is still open and
-// leads out of one place, the machine room, so the place is a web with a lit doorway at its
-// hub and nothing but dark between the threads. The dive's light falls from above; here it
-// all comes from that one door behind the pet, and the threads fade as they leave it.
+// THE DARK WEB, TAKEN AT ITS WORD: every thread is still open and leads out of one place, so it is
+// a web with a lit doorway at its hub and dark between the threads, which fade as they leave it.
 //
-// The hub sits high and central, over a resting pet's head and between two fighters. What
-// is worth looking at besides is in the margins: the signs hung on the outer threads, and
-// whatever is watching.
+// The hub sits high and central, over a resting pet's head and between two fighters. The signs, and
+// whatever is watching, are in the margins.
 constexpr uint8_t kToneFar = 14;        // the glow the door throws into the dark
 constexpr uint8_t kToneNear = 8;
 constexpr uint8_t kToneThreadIn = 104;  // a thread at the door...

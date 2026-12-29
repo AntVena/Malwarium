@@ -21,15 +21,9 @@ public:
 
     bool inBounds(int x, int y) const { return x >= 0 && y >= 0 && x < w_ && y < h_; }
 
-    // The clip window: while one is set, every WRITE outside it is dropped, so a
-    // primitive that would overrun the column it was given stops at the edge
-    // instead. Reads are unaffected: get() reports what is on the canvas, which
-    // is what the grayscale gates inspect.
-    //
-    // It exists for text that is longer than its column (widgets.h's
-    // drawTextMarquee): the alternative is every caller measuring and truncating,
-    // which puts the same rule in a dozen places and drops whole glyphs where a
-    // clip drops columns.
+    // The clip window: while one is set, every WRITE outside it is dropped, and reads are
+    // unaffected. For text longer than its column (drawTextMarquee), where measuring and truncating
+    // would drop whole glyphs.
     void setClip(int x, int y, int w, int h) {
         cx0_ = x; cy0_ = y; cx1_ = x + w; cy1_ = y + h;
     }

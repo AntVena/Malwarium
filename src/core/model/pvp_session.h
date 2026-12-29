@@ -1,13 +1,10 @@
-// pvp_session.h: one 1v1 duel session, a run (CONTRIBUTING, "Where state lives"). From a
-// challenge sent or received until it is cancelled, refused, times out, or its verdict is
-// dismissed. The fight itself is a Fight; this holds the handshake around it and the
-// verdict after it. Runtime-only and never saved: a reboot mid-duel ends it, and a flag
-// duel's flag stays wherever it was.
+// pvp_session.h: one duel session, a run (CONTRIBUTING, "Where state lives"), from a challenge
+// until it is cancelled, refused, times out, or its verdict is dismissed. The Fight is its own;
+// this holds the handshake around it. Never saved: a reboot ends it, and a flag stays wherever it
+// was.
 //
-// LinkPlay holds it only while a session is open, verdict included, so PvpPhase::Idle is
-// "no session". What outlives a session stays there: the outbound frame queue (it
-// carries the BYE that ends one, and BUSY replies when there is none) and the LINK
-// screen's line saying why the last one ended.
+// LinkPlay holds one only while it is open. The outbound frame queue is LinkPlay's, since it
+// carries the BYE that ends one, and so is the LINK line saying why the last one ended.
 #pragma once
 
 #include <cstdint>

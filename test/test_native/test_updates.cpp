@@ -1,4 +1,5 @@
-// test_updates.cpp: native gates for over-the-air updates, the manifest/tar readers and the radio consents.
+// test_updates.cpp: native gates for over-the-air updates, the manifest/tar readers and the radio
+// consents.
 //
 // One slice of the native suite; see test_gates.h for the shared fixtures and
 // test_main.cpp for the roster that runs these. A save-vNN gate sits with the
@@ -80,6 +81,14 @@ void test_save_mod_count_nibbles_pack_two_mods_per_byte() {
     saveSetModCount(packed, 5, 99);
     CHECK(saveModCount(packed, 5) == kModCopyCapMax);
     CHECK(saveModCount(packed, 4) == 1);
+
+    // Nothing held and no such mod both write nothing, not even an empty byte. Mod 0 is a mod.
+    std::vector<uint8_t> untouched;
+    saveSetModCount(untouched, 9, 0);
+    saveSetModCount(untouched, -1, 3);
+    CHECK(untouched.empty());
+    saveSetModCount(untouched, 0, 2);
+    CHECK(saveModCount(untouched, 0) == 2);
 }
 
 // A count stored against a wire the running content no longer defines is dropped rather

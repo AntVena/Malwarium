@@ -1,13 +1,6 @@
-// expl_screen.h: the EXPL slot's list, as a feature that owns its own state.
-//
-// Three levels behind one list: the ACTIVITY PICKER (STORY, ENDLESS, the arena, the
-// chapters), a category's own rows, and the inside of one STORY area. The screen holds
-// the cursor, the open category and the open area, and decides which rows the cursor
-// stops on. The world it reads (what is cleared, the walk, the bracket) and what a row
-// starts are the game's, reached through ExplHost.
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold an ExplScreen
-// by value.
+// expl_screen.h: the EXPL slot, three levels behind one list: the ACTIVITY PICKER, a category's
+// rows, and the inside of one STORY area. It decides which rows the cursor stops on. The world it
+// reads and what a row starts are the game's (ExplHost).
 #pragma once
 
 #include <cstdint>

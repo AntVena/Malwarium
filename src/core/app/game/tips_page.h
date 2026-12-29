@@ -1,10 +1,5 @@
-// tips_page.h: CFG's TIPS page, the tips the operator has been shown, to read again.
-//
-// The page holds the focused row. Which tips have been seen is the Operator's, and
-// reading one opens the tip card, both reached through TipsHost.
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold the page
-// (inside CfgMenu) by value.
+// tips_page.h: CFG's TIPS page: the tips the operator has been shown, to read again on the tip
+// card.
 #pragma once
 
 #include <vector>

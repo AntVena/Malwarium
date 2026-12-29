@@ -21,14 +21,9 @@ const char* updateUrlProblem(const char* url);
 // `out` is always NUL-terminated.
 void updateHost(const char* manifestUrl, char* out, size_t cap);
 
-// Where the USB flasher lives, derived from the manifest address this device
-// already checks: the publish host serves both, so `.../manifest.json` becomes
-// `.../flash/` and nobody has to configure the same host twice. A device pointed
-// at a fork, or at a laptop, gets that host's flasher for free.
-//
-// False (and an empty `out`) when there is no source to derive from, or the
-// result wouldn't fit: a device with nowhere to look has no page to offer, and
-// the UPDATES screen already says so.
+// Where the USB flasher lives, derived from the manifest address, since the publish host serves
+// both: `.../manifest.json` becomes `.../flash/`. A device pointed at a fork or a laptop gets that
+// host's. False, with `out` empty, when there is no source or it would not fit.
 bool updateFlasherUrl(const char* manifestUrl, char* out, size_t cap);
 
 }  // namespace mal

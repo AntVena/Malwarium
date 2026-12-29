@@ -1,11 +1,6 @@
-// pedia_state.h: builds the web 'Pedia state JSON payload from
-// LIVE Game state. Portable (host + device, no ESP32 dependency): the AP server
-// (src/platform/esp32/ap_server.h) calls this to answer GET /pedia_state.json, and
-// the native gates call it directly so the shape is verifiable without a device.
-//
-// Shape target: web/fixtures/pedia_state.js (the design-QA sample fixture the
-// front end falls back to when there's no live device). Blocks the save does not
-// track yet are filled from what it does (the archive's records, in pedia_state.cpp).
+// pedia_state.h: the web 'Pedia's state, as JSON, from the LIVE game, for the AP server's GET
+// /pedia_state.json (platform/esp32/ap_server.h). Portable, so a gate can check the shape:
+// web/fixtures/pedia_state.js, which the front end falls back to with no device.
 #pragma once
 
 #include <string>

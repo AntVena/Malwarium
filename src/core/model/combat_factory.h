@@ -27,15 +27,11 @@ void buildWildPools(const ContentRegistry& reg, Combatant& c, Stage stage);
 Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet,
                               const MoveLoadout& moves, const ModSlots& mods);
 
-// Fold a pet's earned per-level stat points into an already-built Combatant, in the
-// order power / defense / speed / maxHealth. Additive on top of the branch multipliers
-// and mods, and it refills Health so the raised maximum starts full.
+// Add a pet's earned stat points (power, defense, speed, maxHealth) to a built Combatant, on top of
+// the branch multipliers and mods, and refill Health to the raised maximum.
 //
-// A free function rather than part of makePlayerCombatant because two callers must
-// produce byte-identical results from it: the Game building its own pet
-// (game_combat.cpp) and makePvpCombatant rebuilding a REMOTE pet from its wire spec
-// (core/model/pvp_battle.h). A duel's two devices resolve the same seeded fight only
-// while both sides' stats agree exactly, so this arithmetic lives in exactly one place.
+// One place, since makePvpCombatant (core/model/pvp_battle.h) rebuilds a REMOTE pet through it: a
+// duel's two devices see the same fight only while both sides' stats agree exactly.
 void applyLevelStatPoints(Combatant& c, const int statPoints[kLevelStatCount]);
 
 // Build an enemy Combatant from a spec.

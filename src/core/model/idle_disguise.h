@@ -1,11 +1,9 @@
-// idle_disguise.h: the resting flourish of a line that disguises itself
-// (RestingTrick::Disguise). Every so often the pet glitches into a harmless prop
-// on the shelf, sits still, wobbles, gives itself away with a pair of eyes, and glitches
-// back. The props are shared by the whole line (SPR_DISGUISE_*); which one is up turns
-// over each time, like IdleCamo's slot.
+// idle_disguise.h: the resting trick of a line that disguises itself (RestingTrick::Disguise). Now
+// and then the pet glitches into a harmless prop (SPR_DISGUISE_*, a different one each time), sits
+// still, gives itself away with a pair of eyes, and glitches back.
 //
-// Same split as IdleCamo: this half decides when and which frame, and the habitat
-// decides which prop a slot names and where it sits.
+// This half decides when and which frame, as IdleCamo does. The habitat decides which prop and
+// where.
 #pragma once
 
 #include <cstdint>

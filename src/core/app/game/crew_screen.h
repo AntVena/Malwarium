@@ -1,12 +1,6 @@
-// crew_screen.h: the Hacker face's CREW slot, as a feature that owns its own state.
-//
-// Four views over one slot (CrewView): the Hub (who you are, and the two sides), a side's
-// Team roster, one crew's Detail page, and the home-network Picker, a modal over the Hub.
-// The screen holds which view is up and the cursor inside each. Membership and the home
-// network are the Operator record's, which the screen reads by const reference and changes
-// only through CrewHost.
-//
-// This header names no core/ui type, so game.h can hold a CrewScreen by value.
+// crew_screen.h: the Hacker face's CREW slot, in four views (CrewView): the Hub, a side's Team
+// roster, one crew's Detail, and the home-network Picker over the Hub. Membership and the home
+// network are the Operator's, changed only through CrewHost.
 #pragma once
 
 #include <cstdint>

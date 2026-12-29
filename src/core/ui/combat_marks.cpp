@@ -36,15 +36,12 @@ void drawWindupMark(Framebuffer& fb, int midX, int headY, int turnsLeft, int tur
                     2 * (kWindupCaret - i) - 1, 1, palColor(Pal::WARN));
 }
 
-// The strike mark: WHO is hitting WHOM, WITH WHAT, drawn in the clash lane for the swing
-// window. It TRAVELS in the direction of the blow, fading as it goes, and is mirrored for
-// a blow going left (SpriteData::facing) so a frozen frame answers "which way" too.
+// The strike mark: WHO is hitting WHOM, WITH WHAT, in the clash lane at torso height. It TRAVELS
+// the way of the blow, fading, and is mirrored for one going left, so a frozen frame answers "which
+// way" too.
 //
-// WHAT is the source of the cast (its line, or the common pool), and each source owns a
-// PAIR, walked on the fight's swing count (strikeMark, combat_cues.h): one mark per
-// source reads as wallpaper within a few turns. The art is tools/gen_fight_art.py.
-//
-// It cuts across torso height.
+// WHAT is the cast's source, its line or the common pool. Each owns a PAIR, walked on the fight's
+// swing count (strikeMark, combat_cues.h), since one mark reads as wallpaper within a few turns.
 constexpr int kStrikeY = kCombatSpriteShelf - 26;
 
 void drawStrikeMark(Framebuffer& fb, const CombatStage& stage, int dir, int beat,
@@ -86,14 +83,12 @@ int glyphFrame(const SpriteData& s, int animBeat) {
 
 }  // namespace
 
-// A fighter's STATUS STRIP, on the shelf under its feet: every condition it is under, as
-// the same glyph the panel's VS grid names that row with, so the two say one thing in one
-// vocabulary. This is what lets the panel leave out a drive, a trap pile or the worm
-// copies: none of them is hidden, and a row spelling out what the screen is already
-// showing is a row spent twice.
+// A fighter's STATUS STRIP, on the shelf under its feet: every condition it is under, as the glyph
+// the panel's VS grid names that row with. So the panel can leave out what the screen already
+// shows.
 //
-// Seated at the fighter's own band and clipped to it: a strip that ran past its owner's
-// width would read as belonging to whoever it reached.
+// Clipped to the fighter's own band: one that ran past would read as belonging to whoever it
+// reached.
 void drawStatusStrip(Framebuffer& fb, const CombatStatusStrip& st, const SeatBand& band,
                      int animBeat) {
     const int cell = kFontAdvance;
@@ -128,14 +123,11 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     }
 }
 
-// The damage popup, over whoever just took it. Floated off the TARGET's own head, on the
-// same hit beat as the flash and the knock-back, so the three cues are one event and a
-// glance answers which side is losing. A number right-aligned on the last-move line would
-// sit in the same corner whoever was hit, and carry no answer to that.
+// The damage popup, floated off the TARGET's own head on the same beat as the flash and the
+// knock-back, so a glance answers which side is losing.
 //
-// A ransomed hit landed in full but moved no Health (combatant.h ransomPool), so it gets
-// the word HELD and the pool's green rather than damage red: the tag, not the colour,
-// is what makes the two readable apart in grayscale.
+// A ransomed hit landed in full but moved no Health (Combatant::ransomPool), so it says HELD, in
+// the pool's green. The word is what tells the two apart in grayscale.
 void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     const int popRise = damagePopRise(c.at(f.target()).hitBeat);
     if (popRise < 0) return;

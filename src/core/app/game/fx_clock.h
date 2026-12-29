@@ -1,13 +1,9 @@
-// fx_clock.h: THE dissolve clock (FX_ABSORB / FX_SHRED), on the fast kFxAnimMs tick rather
-// than the heartbeat: a sweep is redrawn every frame it is up, and stepped at 4fps it reads
-// as jumping rather than moving. One clock serves every host because only one dissolve is
-// ever on screen (the feeding modal, the Wi-Fi event, a beaten rival's combat outro, the
-// guardian's swarm). It restarts with every screen (Game::show), so beat() counts beats since
-// THIS one opened.
+// fx_clock.h: THE dissolve clock (FX_ABSORB, FX_SHRED), on the fast kFxAnimMs tick: at the
+// heartbeat's 4fps a sweep reads as jumping. One serves every host, since only one dissolve is ever
+// on screen, and it restarts with every screen (Game::show).
 //
-// Kept apart from ExploreWalk::eventBeat and Fight::resultBeat: a press restarts those, and
-// a dissolve animates something already resolved, so replaying it under a player leaning on
-// A would show a second helping that never happened.
+// Not ExploreWalk::eventBeat or Fight::resultBeat, which a press restarts: replaying a dissolve
+// under a player leaning on A would show a second helping that never happened.
 #pragma once
 
 #include <cstdint>

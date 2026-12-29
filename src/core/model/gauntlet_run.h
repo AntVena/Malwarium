@@ -1,11 +1,6 @@
-// gauntlet_run.h: one boss gauntlet, a run (CONTRIBUTING, "Where state lives"). From a
-// boss trigger (a sub-area boss, or an area's five-round gauntlet) until its last round is
-// won, or any round is lost or fled. Each round is its own Fight; this holds what carries
-// between them. Runtime-only: a reboot ends it, and the save keeps only what a clear
-// records on the Operator.
-//
-// Game drops it the moment it ends: nothing reads a gauntlet after its last round, so
-// unlike the walk and the fight there is no reason to keep it.
+// gauntlet_run.h: one boss gauntlet, a run (CONTRIBUTING, "Where state lives"), from a boss trigger
+// until its last round is won or any is lost or fled. Each round is its own Fight; this holds what
+// carries between them. The save keeps only what a clear records on the Operator.
 #pragma once
 
 #include <cstddef>

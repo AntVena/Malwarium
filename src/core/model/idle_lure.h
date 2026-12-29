@@ -1,13 +1,8 @@
-// idle_lure.h: the other half of a skimming line's rest (RestingTrick::Skim): it sets
-// bait. A few prize tags go out on lines from the pet like an angler's lures and bob
-// there; a cursor comes in from the edge of the screen, clicks one, and is reeled in
-// with it and eaten.
+// idle_lure.h: the other resting trick of a skimming line (RestingTrick::Skim). Prize tags bob on
+// lines like an angler's lures; a cursor comes in, clicks one, and is reeled in and eaten.
 //
-// Same split as IdleCamo: this half decides when, which tag and which edge, and the
-// habitat decides where the tags hang and how each piece is drawn. It runs between the
-// mail skims (core/model/idle_feeding.h), never alongside one: the tick steps each only
-// while the other is at rest, and this one starts its clock half a rest ahead so the two
-// take turns.
+// This half decides when, which tag and which edge. It takes turns with the mail skims
+// (idle_feeding.h): each steps only while the other rests, and this one starts half a rest ahead.
 #pragma once
 
 #include <cstdint>

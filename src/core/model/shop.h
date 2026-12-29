@@ -1,12 +1,9 @@
-// shop.h: a shop open to the player, as a run.
+// shop.h: a shop open to the player, a run that lasts one visit: stocked afresh from
+// ShopListingDef::stock, spent down, and gone when the player leaves.
 //
-// An area owns two storefronts (AreaStorefrontDef), and which kind each is decides what a
-// row's id names, what the player already holds of it and where a purchase lands. A kind is
-// a type here: ItemShop and ModShop are Shops. What every shop does alike (the stock, the
-// price, the order a buy is refused in) is Shop's.
-//
-// A Shop lasts one visit: every row is stocked afresh from ShopListingDef::stock, spent
-// down by what is bought, and gone when the player leaves.
+// A kind is a type here: ItemShop and ModShop decide what a row's id names, what the player already
+// holds and where a purchase lands. The stock, the price and the order a buy is refused in are
+// Shop's.
 #pragma once
 
 #include <cstdint>

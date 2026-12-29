@@ -17,14 +17,9 @@ namespace {
 
 // --- The INDEX's own grid ---------------------------------------------------
 //
-// Tighter than the list grid's kRowH: the index earns its keep by showing as much of
-// the reader's map at once as it can, and a row here is a name and a number rather than
-// the icon-plus-label a carousel row carries.
-//
-// It still WINDOWS rather than shrinking to fit: the roster grows with the page count
-// and with each page's sections, and a pitch chased down to hold all of it would end up
-// unreadable to buy an ability the list contract already provides (the cursor drives the
-// window, listScrollTop, and A/hold-C walk it).
+// Tighter than the list grid's kRowH, to show as much of the map at once as it can. It still
+// WINDOWS: the roster grows with the pages, and a pitch chased down to hold it all would be
+// unreadable.
 constexpr int kIndexRowTop = kRowTop;
 constexpr int kIndexRowH = 15;
 constexpr int kIndexLabelX = 20;   // clear of the cursor marker at the left margin

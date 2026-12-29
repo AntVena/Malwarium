@@ -1,13 +1,6 @@
-// battery_esp32.h: device-tier battery/charge reader for the CFG "BATT" line.
-//
-// Reads the pack voltage off BAT_ADC (PIN_BATTERY_ADC = GPIO1, behind the
-// board's 3:1 divider) and the ETA6098 charge-status pin (PIN_CHARGE_STAT =
-// GPIO3, open-drain: LOW = actively charging). Produces a portable PowerStatus
-// the engine renders. All the SoC math lives in core/device/power_status.h so it's
-// unit-tested on the host; this file is just the GPIO glue.
-//
-// Compiles to an absent reading (present=false → "-") when the battery monitor
-// is disabled or the ADC pin is unset, so it's safe on any board.
+// battery_esp32.h: the battery and charge reader: the pack voltage off BAT_ADC (behind a 3:1
+// divider) and the ETA6098 charge pin (open-drain, LOW while charging). The maths is
+// core/device/power_status.h's. An absent reading on a board without either.
 #pragma once
 
 #include <Arduino.h>

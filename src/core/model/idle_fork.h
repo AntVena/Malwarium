@@ -1,12 +1,9 @@
-// idle_fork.h: the resting flourish of a line that replicates (LinePassive::Replication).
+// idle_fork.h: the resting trick of a line that replicates (LinePassive::Replication). Now and then
+// copies crawl out past the cap, look around, and all die on one beat, which is what makes it read
+// as the cap enforcing itself.
 //
-// Every so often the pet replicates past its cap: a copy crawls out every couple of
-// seconds into the seats past the last slot, the overflow looks around, and then every
-// extra dies on the same beat with the dissolve a copy killed in a fight plays. Ending all
-// at once is what makes it read as the cap enforcing itself.
-//
-// Same split as IdleCamo: this half decides when and how far through, and the habitat
-// decides where and with which glyph.
+// This half decides when and how far through, as IdleCamo does. The habitat decides where and with
+// which glyph.
 #pragma once
 
 #include <cstdint>

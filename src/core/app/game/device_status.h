@@ -1,11 +1,7 @@
-// device_status.h: what the device tier last reported about the hardware (battery, card,
-// radio owner, the web bundle on the card, whether a network is stored, the radio's own
-// MAC) and the one-shot requests the CFG pages leave for it (re-mount the card,
-// format it, travel sleep). Runtime only: each is a reading of the hardware now or a
-// request a reboot answers, so none of it is saved.
-//
-// Game owns one, feeds it from its set* entry points and repaints when one reports a
-// change. Screens and the platform tiers read it through Game::deviceStatus().
+// device_status.h: what the device tier last reported about the hardware, and the one-shot requests
+// the CFG pages leave for it (re-mount or format the card, travel sleep). Never saved: each is a
+// reading of now, or a request a reboot answers. Game feeds it from its set* entry points, and
+// everything else reads Game::deviceStatus().
 #pragma once
 
 #include <cstdint>

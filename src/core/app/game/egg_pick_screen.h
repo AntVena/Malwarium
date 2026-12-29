@@ -1,11 +1,7 @@
-// egg_pick_screen.h: the Clutch Pick's modal (Nav::ModalEggPick), the screen over an
-// EggPick run (core/model/egg_pick.h).
-//
-// The run holds the rules: where the live egg hides, the span still in play, which half
-// is aimed at and the verdict. The screen holds nothing of its own. It owns the raft's
-// geometry and its draw, and turns A and C into aiming at the first or second half and
-// B into a commit. The game carries those out, because a pick's result halves the
-// egg's clock or pays a cabinet.
+// egg_pick_screen.h: the Clutch Pick (Nav::ModalEggPick), over an EggPick run
+// (core/model/egg_pick.h), which holds the rules. This owns the raft's geometry and draw. A and C
+// aim at a half and B commits, which the game carries out, since a pick halves the egg's clock or
+// pays a cabinet.
 #pragma once
 
 #include "core/app/game/board_host.h"

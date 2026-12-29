@@ -1,11 +1,7 @@
-// cryptogram_run.h: one Decryptogram board, a run (CONTRIBUTING, "Where state lives").
-// From a ticket cashed at the VAULT (or the quote cabinet's START) until B leaves the
-// verdict. Cryptogram is the board's rules; this adds which quote is being played and
-// the stake it is played for. Runtime-only and never saved: a reboot mid-quote forfeits
-// the ticket. What does persist is each quote's standing (OperatorTallies::quoteStates).
-//
-// Game holds it only while the board is up, verdict included, and drops it on the way
-// out to the VAULT or the arcade's till.
+// cryptogram_run.h: one Decryptogram board, a run (CONTRIBUTING, "Where state lives"), from a
+// ticket cashed until B leaves the verdict. Cryptogram is the rules; this adds the quote and the
+// stake. Never saved: a reboot forfeits the ticket. Each quote's standing is
+// (OperatorTallies::quoteStates).
 #pragma once
 
 #include "core/content/content_quotes.h"

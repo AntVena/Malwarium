@@ -8,16 +8,12 @@ namespace mal {
 
 namespace {
 
-// THE LAN PARTY. The prize for meeting other operators over the LINK, and the room
-// where meeting other operators used to happen: a hired hall at night, one long row of
-// trestle tables down the back wall, every seat with its own screen, and bunting
-// strung overhead. The motion is traffic: an activity light hopping screen to screen
-// along the row, which is what a room full of peers talking to each other looks like
-// from the door.
+// THE LAN PARTY, the prize for meeting operators over the LINK: a hired hall at night, a long row
+// of trestle tables, every seat with its own screen, and bunting overhead. The motion is traffic,
+// an activity light hopping screen to screen.
 //
-// The bunting is in the sky band, where no sprite stands, and it is the picture's
-// landmark; the screens run the whole row, so a sprite in front of some of them still
-// leaves a party going on either side.
+// The bunting is the landmark, up where no sprite stands. The screens run the whole row, so a
+// sprite in front of some leaves a party on either side.
 constexpr Pal kWarm = Pal::FRAG_HI;    // half the pennants, and the activity light
 constexpr Pal kCool = Pal::FRAG_LO;    // the other half, and the screens' glow
 constexpr uint8_t kToneWall = 16;

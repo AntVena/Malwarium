@@ -135,7 +135,6 @@ public:
 
 private:
     Combatant& seat(Side s) { return s == Side::Player ? player_ : enemy_; }
-    const Combatant& seat(Side s) const { return s == Side::Player ? player_ : enemy_; }
     uint32_t rng();
     // 0 and below draw nothing from the stream.
     bool rolls(int pct);

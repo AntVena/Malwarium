@@ -1,13 +1,6 @@
-// tip_card_screen.h: the one-time TIP CARD (Nav::TipCard), as a feature that owns its own
-// state.
-//
-// A short page of prose shown once, at a moment the player is certainly looking. The
-// screen holds which tip it is showing, the window it is scrolled to, whether it
-// leads with the "!" explainer and where dismissing it returns. Which tips are due and
-// marking them seen are the game's (game_onboard.cpp), reached through TipCardHost.
-//
-// This header names no core/ui type beyond the prose row it returns, so game.h can hold
-// a TipCardScreen by value.
+// tip_card_screen.h: the one-time TIP CARD (Nav::TipCard): a short page of prose, shown at a moment
+// the player is certainly looking. Which tips are due, and marking them seen, are the game's
+// (game_onboard.cpp).
 #pragma once
 
 #include <vector>

@@ -1,11 +1,6 @@
-// idle_relay.h: the replicating line's second resting flourish. The pet spits a byte
-// that hops copy to copy in the order the copies were made, each one chomping as it
-// catches it, and the last keeps it. It shows the family as a network passing something
-// along.
-//
-// It runs only inside the fork's rest (core/model/idle_fork.h): the habitat steps it
-// with 0 copies whenever a fork is out, which resets it, so the two never share the
-// shelf.
+// idle_relay.h: the replicating line's second resting trick: a byte hops copy to copy, each
+// chomping as it catches it, and the last keeps it. It runs only inside the fork's rest
+// (idle_fork.h): the habitat steps it with 0 copies while a fork is out, which resets it.
 #pragma once
 
 

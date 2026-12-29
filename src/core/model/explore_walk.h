@@ -1,11 +1,8 @@
-// explore_walk.h: the explore walk, a run (CONTRIBUTING, "Where state lives"). One walk on
-// the idle habitat, from arming an area (or an endless zone) until a stop, a loss or a
-// crisis ends it. Runtime-only: a reboot ends it, and the save keeps nothing of it, so
-// what rides along with it (an escort, a run's arming) ends there too.
+// explore_walk.h: the explore walk, a run (CONTRIBUTING, "Where state lives"), from arming a place
+// until a stop, a loss or a crisis. Never saved, so an escort or an arming ends with it.
 //
-// Game holds the last walk after it ends, inactive: EXPL opens with its cursor on the area
-// last walked, and the screens that report on a walk that just ended (the post-encounter
-// readout, a Wi-Fi event's banner) still name its area. The next start replaces it whole.
+// Game keeps the last one after it ends, inactive: EXPL opens on the area last walked, and the
+// screens that report on it still name it.
 #pragma once
 
 #include <cstdarg>

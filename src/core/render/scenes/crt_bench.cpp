@@ -34,15 +34,9 @@ constexpr uint8_t kToneIron = 176;       // the soldering iron's tip, the room's
 // noise at 224 columns.
 constexpr int kPegPitch = 10;
 
-// What is hung on it, as columns of depth hanging DOWN from the shelf: a rack of
-// screwdrivers, then a pair of pliers, then a coil of wire, then a spanner or two.
-// Authored as a silhouette table because that is what a wall of hanging tools is: a
-// ragged strip, the same shape a treeline is, read upside down (sceneOverhang).
-//
-// The GAPS carry it. A run of similar depths merges into one bar at this size, so no
-// tool is next to another of its own length and every group is fenced off by empty
-// columns. Read the table: four thin ones, a stubby pair, nothing, a long thin one,
-// nothing, a short block, nothing, two more.
+// What is hung on it, as columns of depth hanging DOWN from the shelf (sceneOverhang): four
+// screwdrivers, a pair of pliers, a coil of wire, a spanner or two. The GAPS carry it: a run of
+// similar depths merges into one bar at this size.
 constexpr uint8_t kTools[] = {0, 26, 0, 20, 0, 30, 0, 24, 0, 0, 12, 14, 0, 0,
                               0, 0, 34, 0, 0, 0, 16, 16, 0, 0, 0, 22, 0, 28,
                               0, 0, 18, 0};

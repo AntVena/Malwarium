@@ -53,15 +53,10 @@ struct StatPager {
     int count = 0;
 };
 
-// One INDEX destination: a page, and the row of that page to open it AT.
-//
-// `anchor` is what makes a section reachable in one selection rather than in a page open
-// plus n scroll steps: it is an index into the flowed page's own rows, so choosing MAX
-// HEALTH opens TIERS with MAX HEALTH's heading at the top of the window. 0 on a page's own
-// row. `sub` rows are the sections INSIDE a page (a stat's rungs, the MOVES half of a
-// loadout) and draw indented under the row that names their page.
-// `label` is borrowed (a page title or a row label that outlives the frame), and `value`
-// is formatted, so it is stored.
+// One INDEX destination: a page, and the row of it to open AT. `anchor` indexes the flowed page's
+// own rows, so choosing MAX HEALTH opens TIERS with that heading at the top; 0 is the page itself.
+// `sub` rows are the sections INSIDE a page, drawn indented. `label` is borrowed, and `value` is
+// formatted, so it is stored.
 struct StatIndexRow {
     const char* label = "";
     char value[14] = {0};

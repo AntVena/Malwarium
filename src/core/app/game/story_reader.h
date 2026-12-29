@@ -1,13 +1,6 @@
-// story_reader.h: the STORY reader, the thin screen over a StoryRun.
-//
-// The run (core/model/story_run.h) holds the sitting: the chapter, the one queued behind
-// it, the window up, the page clock and what to hand back to. The reader holds nothing
-// of its own. It lays the chapter out in windows, draws the one up, and turns B and C
-// into a page turn or a skip, which the game carries out because the end of a sitting
-// re-enters the walk, the encounter or the boss.
-//
-// This header names no core/ui type beyond the prose row it returns, so game.h can hold
-// a StoryReader by value.
+// story_reader.h: the STORY reader over a StoryRun (core/model/story_run.h), which holds the
+// sitting. It lays the chapter out in windows and turns B and C into a page turn or a skip. The
+// game carries those out, since the end of a sitting re-enters the walk, the encounter or the boss.
 #pragma once
 
 #include <cstdint>

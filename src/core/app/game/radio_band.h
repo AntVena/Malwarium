@@ -1,11 +1,9 @@
-// radio_band.h: what the Hacker face's radio lists (LINK, PEERS, HOME NET) say about the
-// radio they fill from: the context line under the title, and the two lines an empty list
-// shows. An empty list means one thing when something else holds the radio and another when
-// nobody is around, so both name the holder.
+// radio_band.h: what LINK, PEERS and HOME NET say about the radio they fill from: the line under
+// the title, and the two an empty list shows. Empty means one thing when something else holds the
+// radio and another when nobody is around, so both name the holder.
 //
-// Each screen passes what can hold the radio against ITS consumer (RadioArbiter's
-// priority): the AP outranks all three, and an armed capture outranks only the scan that
-// fills HOME NET, because LINK preempts it.
+// Each screen passes what can hold the radio against ITS consumer (RadioArbiter's priority): the AP
+// outranks all three, and an armed capture only HOME NET's scan.
 #pragma once
 
 #include <cstdint>

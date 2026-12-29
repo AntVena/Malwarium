@@ -1,13 +1,6 @@
-// hardware_pages.h: CFG's pages over the device itself: SYSTEM INFO, TRAVEL MODE and
-// FORMAT SD.
-//
-// The pages hold the focused NO/YES of the two confirms. The card, the battery and the
-// sleep the device tier lands are the game's, reached through HardwareHost. SYSTEM INFO
-// is also the device's summary page, so its host carries the few reads it shows from the
-// rest of the device (the rank, the title, what the radio is doing).
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold the pages
-// (inside CfgMenu) by value.
+// hardware_pages.h: CFG's SYSTEM INFO, TRAVEL MODE and FORMAT SD. Holds the NO/YES of the two
+// confirms. SYSTEM INFO is the device's summary, so HardwareHost also carries a few reads from
+// elsewhere.
 #pragma once
 
 #include <cstdint>

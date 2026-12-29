@@ -84,15 +84,12 @@ inline int batteryLevelStable(int percent, int shown) {
                ? fresh : shown;
 }
 
-// Fold a fresh sample into the running reading: a quarter-weight EMA, so a lone
-// noisy sample moves the displayed percentage by a few points rather than all the
-// way, and a real change still settles within a handful of samples. `prev` is the
-// last smoothed value, or -1 for no history (the first sample, or the first in
-// kBatteryHistoryMs, lands as-is: there is nothing recent for it to be noise against).
+// Fold a fresh sample into the running reading, a quarter at a time, so one noisy sample moves it a
+// few points and a real change settles within a handful. `prev` is -1 with no history: the first
+// sample, or the first in kBatteryHistoryMs, lands as it is.
 //
-// The rounding guard is load-bearing, not a nicety: a plain integer EMA cannot
-// close the last point of a gap. (50*3 + 51)/4 truncates back to 50 forever, so
-// a reading one point away from the truth would never arrive at it.
+// The rounding guard is needed: (50*3 + 51)/4 truncates to 50 forever, so a reading one point from
+// the truth would never arrive.
 inline constexpr uint32_t kBatteryHistoryMs = 5u * 60 * 1000;
 inline int smoothBatteryPercent(int prev, int sample) {
     if (prev < 0 || prev > 100) return sample;

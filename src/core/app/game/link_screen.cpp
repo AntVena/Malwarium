@@ -2,7 +2,6 @@
 
 #include <cstdio>
 
-#include "core/app/game/peers_screen.h"   // PeerRow, drawPeerBlock
 #include "core/app/game/radio_band.h"
 #include "core/app/settings.h"
 #include "core/model/pet.h"
@@ -14,6 +13,7 @@
 #include "core/render/sprite.h"
 #include "core/ui/duel_card.h"
 #include "core/ui/layout.h"
+#include "core/ui/peer_block.h"
 #include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 

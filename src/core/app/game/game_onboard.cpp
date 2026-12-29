@@ -1,12 +1,9 @@
-// game_onboard.cpp: what the device teaches a first-time player, and how it knows it
-// already has.
+// game_onboard.cpp: what the device teaches a first-time player, and how it knows it already has.
+// No one is there to explain it, so it says what the hint bands cannot, each the first time it
+// comes up.
 //
-// No one is there to explain the device, so it says what the hint bands cannot: what
-// an egg's first minigame is staking, which button opens the menu, which part of the
-// menu the pet needs right now, and, the first time each need comes up and the first
-// time a walk is armed, WHY. Everything but the "!" marks is a one-time TIP, a
-// player-level persisted set so a new egg does not re-teach the buttons;
-// the marks are a standing readout and are never "seen".
+// Everything but the "!" marks is a one-time TIP, saved for the PLAYER, so a new egg does not
+// re-teach the buttons. The marks are a standing readout and never "seen".
 #include "core/app/game.h"
 
 #include <cstdio>

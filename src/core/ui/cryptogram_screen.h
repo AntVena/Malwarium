@@ -1,11 +1,6 @@
-// cryptogram_screen.h: THE DECRYPTOGRAM, the quote board.
-//
-// One screen for the whole game: the struck-out quote, the letter pool under it, and
-// the verdict. Everything the player needs is on it at once, because the deduction is
-// "which letter fits that gap" and both halves of that have to be visible together.
-//
-// The rules are core/model/cryptogram.h; the pool is core/content/content_quotes.h.
-// This file is the board and the copy.
+// cryptogram_screen.h: THE DECRYPTOGRAM's board and copy: the struck-out quote, the letter pool
+// under it and the verdict, all visible at once, since the deduction needs both halves. Rules in
+// core/model/cryptogram.h, quotes in core/content/content_quotes.h.
 #pragma once
 
 #include "core/model/cryptogram.h"

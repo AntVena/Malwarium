@@ -1,12 +1,9 @@
-// held_buttons.h: which of A, B and C is held and since when, and the repeat clocks the
-// held gestures fire on. Game::onButton arms and disarms; the tick reads it to fire A's
-// list repeat and C's backward walk (Game::tickListNav), B's second action
-// (Game::tickHoldB) and the DECRYPTOGRAM's cursor repeat (Game::tickCryptogramRepeat).
+// held_buttons.h: which of A, B and C is held and since when, and the clocks the held gestures fire
+// on. Game::onButton arms and disarms; the tick fires tickListNav, tickHoldB and
+// tickCryptogramRepeat.
 //
-// One flag per button because the three are independent physical buttons: a step can be
-// repeating under one thumb while the other starts a screen gesture. Every screen-level
-// B hold shares B's flag: the screens that hold B are never up together, and the release
-// edge offers the press to the one that is.
+// A flag per button, since one thumb can repeat a step while the other starts a gesture. Every
+// screen's B hold shares B's: they are never up together.
 #pragma once
 
 #include <cstdint>

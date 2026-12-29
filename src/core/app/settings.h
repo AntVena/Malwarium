@@ -1,13 +1,10 @@
-// settings.h: the Settings record (CONTRIBUTING, "Where state lives"). The hardware's
-// preferences: what the device looks and sounds like and which radios it may use, which
-// belongs to no pet and no operator. Kept through a pet's death and through both factory
-// resets, which reset progress rather than preferences, except the radio consents: WIPE
-// EVERYTHING turns those off (Game::wipeDeviceProgress), so a wiped device is silent. Game holds it
-// as Game::settings_ and reads it through Game::settingsRecord().
+// settings.h: the Settings record (CONTRIBUTING, "Where state lives"): what the device looks and
+// sounds like, and which radios it may use. It survives a pet's death and both factory resets,
+// except that WIPE EVERYTHING turns the radio consents off (Game::wipeDeviceProgress), so a wiped
+// device is silent.
 //
-// Settings::saved and Settings::loaded are its only mapping to the save.
-//
-// It sits in app/ rather than model/ because UiMode is a ui-layer type (ui_state.h).
+// Settings::saved and Settings::loaded are its only mapping to the save. In app/ and not model/,
+// since UiMode is a ui-layer type.
 #pragma once
 
 #include "tunables.h"   // kBrightnessDefault, kVolumeDefault

@@ -1,13 +1,6 @@
-// arena_screen.h: ROCK THE DOCK's screen, as a feature that owns its own state.
-//
-// One screen, three reads (TourneyView): the BRACKET is the field, a held B opens the
-// focused entrant's SCOUT sheet, and the chord opens the BRIEFING. The screen holds which
-// read is up, the bracket's read cursor, the open reader's scroll, and the entrant the
-// scout sheet is showing. The bracket itself is the run's (TourneyRun), which the screen
-// reads through ArenaHost; the bout it starts and the verdict it clears are the game's.
-//
-// This header names no core/ui type beyond the prose row the readers return, so game.h
-// can hold an ArenaScreen by value.
+// arena_screen.h: ROCK THE DOCK, one screen with three reads (TourneyView): the BRACKET, a held B
+// for the focused entrant's SCOUT sheet, and the chord for the BRIEFING. The bracket is the run's
+// (TourneyRun), and the bout it starts and the verdict it clears are the game's (ArenaHost).
 #pragma once
 
 #include <cstdint>

@@ -6,14 +6,10 @@
 namespace mal {
 
 void Game::wipeDeviceProgress() {
-    // Everything the device knows that OUTLIVES a pet is the Operator record, and every
-    // radio consent (out of the box, all three are off). resetToHatch() clears the
-    // per-pet half; together they are a device with no history. Not cleared: the device
-    // preferences (brightness, UI mode, sound), which are settings rather than progress,
-    // and the SD-backed network and peer ledgers (core/net/network_ledger.h,
-    // peer_ledger.h), which are files on a card the operator can remove. The SHAKES
-    // handshake ledger is cleared, truncating its card file, because it is the dedup set
-    // for the record's handshake count.
+    // What OUTLIVES a pet is the Operator and the radio consents, all off out of the box;
+    // resetToHatch() clears the per-pet half. Kept: the device preferences, which are not progress,
+    // and the network and peer ledgers, files on a card the operator can remove. The handshake
+    // ledger goes, with its file: it is the dedup set for the record's handshake count.
     player_.op = Operator{};
     air_.handshakes().clear();
     linkPlay_.forgetFlags();

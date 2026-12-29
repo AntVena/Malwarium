@@ -30,15 +30,11 @@ inline Rgb565 teamColor(CrewTeam team) {
     return palColor(team == CrewTeam::Red ? Pal::TEAM_RED : Pal::TEAM_BLUE);
 }
 
-// The combat VS grid's rows. Every one of these is a token that ALREADY carries this
-// meaning somewhere on this screen or in the palette's own notes, which is why the set
-// adds no colour of its own: the team pair is authored as offense/defense and dual-coded
-// with a sword and a shield (PAL_CORE's `team` block), the shield-pool bar on the combat
-// screen already draws in TEAM_BLUE and the ransom strip in CALM.
+// The combat VS grid's rows. Each token ALREADY carries this meaning on this screen or in the
+// palette's notes: the team pair is authored as offense and defense, the shield bar draws in
+// TEAM_BLUE, and the ransom strip in CALM.
 //
-// Hues repeat across the set on purpose: speed and a stun are both WARN, a wall and a
-// bubble are both TEAM_BLUE. The glyph is what separates them, per the tinting rule
-// above: colour may only repeat a meaning the shape already carries.
+// Hues repeat on purpose (speed and a stun are both WARN), and the glyph separates them.
 inline Rgb565 combatVsColor(CombatVsKind k) {
     switch (k) {
         case CombatVsKind::Health:  return palColor(Pal::CALM);

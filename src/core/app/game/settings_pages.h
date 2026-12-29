@@ -1,12 +1,6 @@
-// settings_pages.h: CFG's pages over the device Settings record: UI MODE, BRIGHTNESS,
-// SOUND and VOLUME, and the CARE ALERTS switch the DEVICE group flips in place.
-//
-// The pages hold the focused value, seeded from the record as each opens. The record is
-// the game's, read by const reference and changed through SettingsHost, so a setting
-// lands once (applied, persisted) whichever page changes it.
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold the pages
-// (inside CfgMenu) by value.
+// settings_pages.h: CFG's pages over the Settings record: UI MODE, BRIGHTNESS, SOUND and VOLUME,
+// and the CARE ALERTS switch. Changed only through SettingsHost, so a setting lands once, applied
+// and saved, whichever page changes it.
 #pragma once
 
 #include "core/app/game/cfg_page.h"

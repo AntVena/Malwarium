@@ -8,15 +8,11 @@ namespace mal {
 
 namespace {
 
-// One record, written field by field (never a raw struct dump) so host/device
-// padding never matters: the same shape NetworkLedger uses. Strings are written
-// at their full field capacity rather than length-prefixed, because those caps are
-// already the wire's fixed slots: a record is one constant size, so a truncated
-// tail is detectable as a short read instead of silently reinterpreting bytes.
+// One record, field by field, so padding never matters. Strings are at their full capacity, the
+// wire's own fixed slots, so a record is one size and a truncated tail reads short.
 //
-// Not a versioned save format. This file only round-trips with itself on one
-// device, and it rebuilds by meeting people again, so a layout change means
-// "delete and re-collect" rather than a migration.
+// Not versioned: it rebuilds by meeting people again, so a layout change means delete and
+// re-collect.
 bool writeEntry(FILE* f, const PeerLedger::Entry& e) {
     if (std::fwrite(&e.key, sizeof(e.key), 1, f) != 1) return false;
     if (std::fwrite(&e.timesMet, sizeof(e.timesMet), 1, f) != 1) return false;

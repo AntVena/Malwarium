@@ -8,11 +8,9 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <utility>
 #include <vector>
 
 #include "tunables.h"
-#include "core/app/game_rig_shop.h"
 #include "core/app/nav.h"
 #include "core/app/operator.h"
 #include "core/app/player.h"
@@ -44,7 +42,6 @@
 #include "core/app/game/hatch_reveal_screen.h"
 #include "core/app/game/held_buttons.h"
 #include "core/app/game/home_habitat.h"
-#include "core/app/game/inline_confirm.h"
 #include "core/app/game/gear_prep_screen.h"
 #include "core/app/game/item_offer_screen.h"
 #include "core/app/game/isolation_screen.h"
@@ -78,13 +75,8 @@
 #include "core/device/power_status.h"
 #include "core/device/radio_status.h"
 #include "core/device/sd_status.h"
-#include "core/content/areas/area_defs.h"
 #include "core/content/content_arcade.h"    // kArcadeMaxCabinets bounds the arcade tallies
-#include "core/content/content_passives.h"
 #include "core/content/content_quotes.h"    // QuoteReward: the Decryptogram prize
-#include "core/content/content_riddles.h"   // kRiddleReplies sizes the shown reply order
-#include "core/content/defs.h"
-#include "core/content/effect_text.h"
 #include "core/content/registry.h"
 #include "core/model/cant.h"                // SigilSet / CantCipher: the guardian's tongue
 #include "core/model/combat.h"
@@ -104,17 +96,6 @@
 #include "core/model/disk_decryption.h"
 #include "core/model/event_log.h"
 #include "core/model/flock.h"          // the guardian's body: a boids swarm, not a sheet
-#include "core/model/hacker_rank.h"
-#include "core/model/idle_camo.h"
-#include "core/model/idle_disguise.h"
-#include "core/model/idle_feeding.h"
-#include "core/model/idle_lure.h"
-#include "core/model/idle_mimic.h"
-#include "core/model/idle_vanish.h"
-#include "core/model/idle_fork.h"
-#include "core/model/idle_harvest.h"
-#include "core/model/idle_relay.h"
-#include "core/model/idle_wander.h"
 #include "core/model/inventory.h"
 #include "core/model/lcg.h"
 #include "core/model/loadout.h"
@@ -134,13 +115,8 @@
 #include "core/model/tournament.h"
 #include "core/model/wifi_event.h"
 #include "core/net/audit_capture.h"
-#include "core/net/handshake_ledger.h"
-#include "core/net/network_ledger.h"
 #include "core/net/link_watch.h"
 #include "core/net/network_sightings.h"
-#include "core/net/peer_sightings.h"
-#include "core/net/peer_ledger.h"
-#include "core/net/pvp_link.h"
 #include "core/render/scene_id.h"
 #include "core/render/camo.h"          // CamoTarget: the FX_CAMO state the tick keeps
 #include "core/render/framebuffer.h"

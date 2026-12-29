@@ -1,12 +1,5 @@
-// updates_page.h: CFG's UPDATES page and the flash QR behind it.
-//
-// Three faces on one page: a job's progress, the yes/no confirm an install row opens,
-// and the row list. The page holds the focused row and the target sitting at its
-// confirm. The job, what it reports and the radio it holds are the game's, reached
-// through UpdatesHost. A press answers with the move it asks of the menu (CfgMove).
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold the page
-// (inside CfgMenu) by value.
+// updates_page.h: CFG's UPDATES page and the flash QR behind it. Three faces: a job's progress, the
+// confirm an install row opens, and the row list. The job is the game's (UpdatesHost).
 #pragma once
 
 #include <cstdint>

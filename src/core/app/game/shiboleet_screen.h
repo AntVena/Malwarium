@@ -1,12 +1,6 @@
-// shiboleet_screen.h: THE SHIBOLEET's three pages (Nav::ShiboleetHail, Nav::Shiboleet,
-// Nav::ShiboleetVerdict), as one screen type.
-//
-// A guardian meeting is a hail, then a riddle when the fluency roll called for one, then
-// a verdict. The pages are never open together and are one meeting, so they are one
-// screen. It holds the riddle's cursor, owns the three pages' input and draw, and reads
-// the meeting (core/model/shiboleet_meeting.h: the welcome band, the cipher, the reply
-// and what it paid) through ShiboleetHost. Moving the meeting on is the game's
-// (game_shiboleet.cpp), because its consequences land on the pet and the walk.
+// shiboleet_screen.h: THE SHIBOLEET: a hail, a riddle when the fluency roll called for one, and a
+// verdict. Three pages and one meeting (core/model/shiboleet_meeting.h), so one screen, which holds
+// the riddle's cursor. Moving the meeting on is the game's (game_shiboleet.cpp).
 #pragma once
 
 #include <cstdint>

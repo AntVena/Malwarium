@@ -1,12 +1,7 @@
-// maint_run.h: one MAINT process, a run (CONTRIBUTING, "Where state lives"). From B on
-// the MAINT action page until its outcome is dismissed. A QUICK or TOOL run fills the
-// process bar and then resolves its roll (or its guarantee); a PLAYED run hands off to the
-// process's minigame board and settles from what the board was worth. Runtime-only and
-// never saved: a run interrupted by a power cycle forfeits its entry, board and all.
-//
-// Game holds it only while the board or the process screen is up. The action page's
-// selection (which process, which method, the dial) is the page's, and a run copies what
-// it needs when it starts.
+// maint_run.h: one MAINT process, a run (CONTRIBUTING, "Where state lives"), from B on the page
+// until its outcome is dismissed. QUICK and TOOL fill the bar and resolve their roll or guarantee;
+// PLAYED goes to the process's minigame and settles from its score. Never saved: a power cycle
+// forfeits the entry.
 #pragma once
 
 #include "core/content/content_arcade.h"

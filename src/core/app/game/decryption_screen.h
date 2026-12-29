@@ -1,11 +1,7 @@
-// decryption_screen.h: the DISK DECRYPTION board (Nav::Decryption), the Ransomware
-// line's hatch game and a GAMES cabinet, over the DiskDecryption run
-// (core/model/disk_decryption.h).
-//
-// The run holds the rules. The screen holds how much the board discloses (the arcade's
-// easy cabinet spends the damage per cell) and turns A into cycling the focused slot's
-// colour, B into settling it and C into stepping back. B on the parked verdict banks
-// and leaves. What a run buys is the game's (DecryptionHost::finishDecryption).
+// decryption_screen.h: the DISK DECRYPTION board (Nav::Decryption), over a DiskDecryption run
+// (core/model/disk_decryption.h). Holds how much the board discloses: the arcade's easy cabinet
+// shows the damage per cell. A cycles the slot's colour, B settles it and C steps back. What a run
+// buys is the game's (DecryptionHost).
 #pragma once
 
 #include "core/app/game/board_host.h"

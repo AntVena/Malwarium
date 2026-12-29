@@ -1,12 +1,5 @@
-// looks_pages.h: CFG's pages over how the operator presents: THEME, BACKGROUND, TITLE and
-// the HACKERTAG editor.
-//
-// The pages hold the focused row (seeded from what is applied as each opens) and the tag
-// being typed with its caret. What is unlocked, what is owned and what is applied are
-// the game's, reached through LooksHost, whose setters refuse a locked choice.
-//
-// This header names no core/ui type beyond ui_state.h, so game.h can hold the pages
-// (inside CfgMenu) by value.
+// looks_pages.h: CFG's THEME, BACKGROUND, TITLE and HACKERTAG. Holds the focused row, seeded from
+// what is applied, and the tag being typed. LooksHost's setters refuse a locked choice.
 #pragma once
 
 #include <cstdint>

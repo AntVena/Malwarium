@@ -1,12 +1,5 @@
-// hacker_rank.h: the player/device-level Hacker Rank progression. Driven purely
-// by lifetime unique networks seen. "breadth, not grind": revisiting a known
-// network never advances rank. Rank is separate from the Red/Blue crew
-// identity: it measures exploration progress only.
-//
-// XP MODEL:
-// every newly-discovered distinct network grants kHackerRankXpPerNetwork XP;
-// kHackerRankXpPerRank XP = one rank (defaults ⇒ a rank every 10 networks),
-// UNBOUNDED. Rank is a REWARD-ONLY track: it gates nothing (see core/ui/expl_rows.h).
+// hacker_rank.h: Hacker Rank, from lifetime unique networks seen. Breadth and not grind: revisiting
+// one never advances it. Unbounded, separate from the crews, and it gates nothing.
 #pragma once
 
 namespace mal {

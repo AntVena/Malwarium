@@ -37,16 +37,11 @@ const char* groupLabel(int key) {
     }
 }
 
-// Does an item pass the active filter? All = everything. Buffs/Quest read the TYPE
-// axis; Keys/Tools read the finer CATEGORY axis. Food and Ingredients split Type::Food
-// by itemIsRecipeIngredient (derived from the recipe table, not the row's category
-// field), so the FOOD tab lists meals only and the ingredients live under their own
-// tab and under ALL.
+// Does an item pass the filter? Buffs and Quest read its TYPE, and Keys and Tools its CATEGORY.
+// Type::Food splits by itemIsRecipeIngredient, from the recipe table, so FOOD lists meals only.
 //
-// TOOLS is the one filter that is not a band: it reads the category axis, so it
-// answers "what can I reach for" across both Type::Tool and the Quest rows that are
-// really tools. That is the question the filter is for: a Defrag Tool and a Rollback
-// belong in one list whatever their group heading says.
+// TOOLS is the one filter that is not a band: "what can I reach for" covers Type::Tool and the
+// Quest rows that are really tools.
 bool filterMatches(ItemFilter f, const ItemDef& d) {
     switch (f) {
         case ItemFilter::All: return true;

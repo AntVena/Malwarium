@@ -141,7 +141,9 @@ to one of the three and goes there instead.
 - **A screen** is the UI over records and runs: its cursor, scroll, confirm state, input
   handlers and draw. It holds nothing that must outlive it, so leaving a screen loses no
   progress. It reads records by const reference and reaches the game through a narrow host
-  interface. `ItemsMenu` and `RigShopScreen` are screens.
+  interface. `ItemsMenu` and `RigShopScreen` are screens. `game.h` holds each by value, and
+  nearly every file includes `game.h`, so a screen's header includes nothing that draws
+  (`widgets.h`, `layout.h`, `font.h`, `palette.h`): those go in its `.cpp`.
 
 To place a new field, ask whose it is:
 

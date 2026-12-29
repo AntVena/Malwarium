@@ -19,7 +19,6 @@
 namespace mal {
 
 class Framebuffer;
-struct InvRow;
 struct ItemDef;
 
 enum class ItemsView : uint8_t { Picker, List };
@@ -44,11 +43,6 @@ protected:
 
 class ItemsMenu {
 public:
-    ItemsMenu();
-    ~ItemsMenu();
-    ItemsMenu(const ItemsMenu&);
-    ItemsMenu& operator=(const ItemsMenu&);
-
     // Every entry resets the filter and cursors. A Lockout entry lands on the list, since
     // a crisis gets no extra screen; otherwise an owned picker comes first. Opened from
     // the Lockout, the list floats the resolving items to the top and C goes back to it.

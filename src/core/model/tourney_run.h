@@ -1,12 +1,7 @@
-// tourney_run.h: one ROCK THE DOCK bracket, a run (CONTRIBUTING, "Where state lives").
-// From the draw on the EXPL arena row until the operator dismisses its verdict. Each
-// bout is its own Fight; this holds the bracket between them. Every entrant is derived
-// from the seed (core/model/tournament.h), so the run is four bytes plus the opponent it
-// has seated. It survives a reboot, so it maps itself to the save (SaveTourney) the way
-// a record does.
-//
-// Game holds it only while a bracket is in play, verdict included: dismissing the
-// verdict drops it.
+// tourney_run.h: one ROCK THE DOCK bracket, a run (CONTRIBUTING, "Where state lives"), from the
+// draw until its verdict is dismissed. Each bout is its own Fight. Every entrant is derived from
+// the seed (core/model/tournament.h), so it is four bytes plus the seated opponent. It survives a
+// reboot, so it maps itself to the save (SaveTourney).
 #pragma once
 
 #include <cstdint>

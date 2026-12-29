@@ -28,14 +28,11 @@ void HomeHabitat::cue(Emote e) {
     cued_[cuedCount_++] = e;
 }
 
-// Resting motion: the pet drifts a little way around the shelf anchor, the way its
-// species moves (core/model/idle_wander.h). An egg moves the way its row says too, which
-// for almost every egg is Locomotion::Static, so it sits where it was laid under its
-// incubation readout; an egg adrift in water says Swim and drifts. An empty save parks.
-// A worm's copies walk the same shelf on the same beat, each off its own stream; the ones
-// past the live count park, so a shrinking family leaves nothing mid-stride to walk back
-// in. A pet passing itself off as a prop holds still, as does an angler with its bait
-// out, and a skimming mail goes where the scrap it is after is.
+// Resting motion: the pet drifts around the shelf anchor as its species moves (idle_wander.h), and
+// so does an egg, which for nearly all is not at all. A worm's copies walk the same shelf, each off
+// its own stream, and the ones past the live count park, so a shrinking family leaves nothing
+// mid-stride. A disguised pet and an angler with its bait out hold still, and a skimming one goes
+// where its scrap is.
 void HomeHabitat::stepMotion(const HabitatBeat& beat) {
     // The skim and the lure take turns: each runs only while the other rests.
     const bool skims = beat.trick == RestingTrick::Skim;

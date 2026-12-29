@@ -1,11 +1,9 @@
-// home_habitat.h: what the home habitat (the Idle and Cursor screens) animates around the
-// resting pet: where it and its ambient copies are standing, and the line's resting
-// tricks (a disguise, a harvest, a skim and its lure, a shapeshifter's drift, vanish and
-// mimic, a worm's fork and relay). Purely presentational, so none of it is saved.
+// home_habitat.h: what the habitat (the Idle and Cursor screens) animates around the resting pet:
+// where it and its copies stand, and the line's resting tricks. Only for show, so none of it is
+// saved.
 //
-// Stepped once per heartbeat (Game::tickHeartbeat), which hands it what this beat's pet
-// is and does, and drawn by the habitat screen (Game::drawHabitat) between the backdrop
-// and the status overlay. Each trick's draw is in its own habitat_<trick>.cpp.
+// Stepped once a heartbeat (Game::tickHeartbeat) and drawn by Game::drawHabitat between the
+// backdrop and the status overlay. Each trick's draw is in its own habitat_<trick>.cpp.
 #pragma once
 
 #include <cstdint>
