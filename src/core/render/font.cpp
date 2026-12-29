@@ -54,11 +54,10 @@ int wrapWalk(const char* s, int maxW, OnWord onWord) {
             lineW = 0;
             cx = 0;
         }
-        const bool trailingSpace = p[n] == ' ';
-        if (!onWord(line, cx, word, trailingSpace)) return line + 1;
+        if (!onWord(line, cx, word)) return line + 1;
         lineW += ww;
         cx += ww;
-        if (trailingSpace) {
+        if (p[n] == ' ') {
             lineW += kFontAdvance;
             cx += kFontAdvance;
             ++n;
@@ -71,14 +70,13 @@ int wrapWalk(const char* s, int maxW, OnWord onWord) {
 
 int drawTextWrapped(Framebuffer& fb, const TextBlock& at, InkedText s) {
     int drawn = 0;
-    wrapWalk(s.text, at.maxW, [&](int line, int cx, const char* word, bool space) {
+    wrapWalk(s.text, at.maxW, [&](int line, int cx, const char* word) {
         const int rel = line - at.firstLine;
         if (rel < 0) return true;              // above the scroll window
         if (rel >= at.maxLines) return false;     // past the room we were given
         const int wy = at.y + rel * at.lineH;
-        int px = drawText(fb, at.x + cx, wy, word, s.color, 1, s.face);
-        if (space) drawText(fb, px, wy, " ", s.color, 1, s.face);
-        if (rel + 1 > drawn) drawn = rel + 1;
+        drawText(fb, at.x + cx, wy, word, s.color, 1, s.face);
+        drawn = rel + 1;
         return true;
     });
     return at.y + (drawn > 0 ? drawn : 1) * at.lineH;
@@ -86,7 +84,7 @@ int drawTextWrapped(Framebuffer& fb, const TextBlock& at, InkedText s) {
 
 int textWrapLines(const char* s, int maxW) {
     if (!s || !s[0]) return 0;
-    return wrapWalk(s, maxW, [](int, int, const char*, bool) { return true; });
+    return wrapWalk(s, maxW, [](int, int, const char*) { return true; });
 }
 
 } // namespace mal

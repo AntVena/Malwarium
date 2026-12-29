@@ -8,6 +8,7 @@
 #include "core/model/cant.h"
 #include "core/model/boss_roster.h"
 #include "core/model/combat_enemy.h"
+#include "core/render/ascii.h"
 
 // --- The Cant --------------------------------------------------------------
 
@@ -60,6 +61,16 @@ void test_cant_cipher_is_width_preserving() {
             if (letter) CHECK(out[i] >= 'A' && out[i] <= 'Z');
             else        CHECK(out[i] == src[i]);
         }
+        // Every mark either side of the alphabet is left alone, and its last letter is not.
+        for (int m = ' '; m <= '~'; ++m) {
+            const char mark = static_cast<char>(m), u = asciiUpper(mark);
+            const bool letter = u >= 'A' && u <= 'Z';
+            CHECK(c.apply(mark) == (letter ? c.map[u - 'A'] : mark));
+        }
+        // A short buffer cuts the text and stays inside itself.
+        char cut[8] = {0, 0, 0, 0, 0, '#', '#', '#'};
+        c.applyTo(src, cut, 5);
+        CHECK(std::strncmp(cut, out, 4) == 0 && cut[4] == '\0' && cut[5] == '#');
     }
 }
 

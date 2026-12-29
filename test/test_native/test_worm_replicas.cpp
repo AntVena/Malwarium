@@ -189,6 +189,27 @@ void test_worm_replication_in_combat() {
     CHECK(sawCopyKilled && sawParentHit);
 }
 
+// A copy is whole when it is made: a defender a body with no swing, an attacker a swing that one
+// hit takes.
+void test_worm_copies_arrive_whole() {
+    const ContentRegistry r = ContentRegistry::embedded();
+    MoveDef defend = *r.move("host_squat");
+    MoveDef attack = defend;
+    attack.kind = MoveDef::Kind::Attack;
+    attack.power = 20;
+    attack.replicaPowerPct = 50;
+    Combatant w = mkCombatant(r, "W", 100, 10, {"quick_jab"});
+    spawnReplica(w, defend);
+    const int swing = wormAttackerDamage(w, attack.power, attack.replicaPowerPct);
+    spawnReplica(w, attack);
+    CHECK(w.wormReplicaCount == 2);
+    const WormReplica& body = w.wormReplicas[0];
+    const WormReplica& arm = w.wormReplicas[1];
+    CHECK(body.defender && body.health > 1 && body.health == body.maxHealth && body.attack == 0);
+    CHECK(!arm.defender && arm.health == 1 && arm.maxHealth == 1 && arm.attack == swing);
+    CHECK(swing > 1);
+}
+
 // A DEFENDER that eats a hit bites back at whoever swung, by the worm's stage; an ATTACKER
 // copy that eats one does not. Every seed, because which body takes the hit is a draw.
 void test_worm_defender_bites_back() {

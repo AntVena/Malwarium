@@ -1,7 +1,7 @@
 #include "test_gates.h"
 
 void test_sound_table_is_indexed() {
-    CHECK(soundDef(Sound::None) == nullptr);
+    CHECK(soundDef(Sound::None) == nullptr && soundDurationMs(Sound::None) == 0);
     CHECK(soundDef(Sound::Count) == nullptr);
     for (int i = 1; i < static_cast<int>(Sound::Count); ++i) {
         const Sound s = static_cast<Sound>(i);

@@ -48,7 +48,6 @@ int wormDefenderHealth(const Combatant& parent, int pct) {
 
 std::vector<int> wormTargetWeights(const Combatant& c) {
     std::vector<int> w;
-    w.reserve(1 + c.wormReplicaCount);
     w.push_back(kWormTargetWeightParent);
     for (int i = 0; i < c.wormReplicaCount; ++i)
         w.push_back(c.wormReplicas[i].defender ? kWormTargetWeightDefender
@@ -60,7 +59,6 @@ int wormTargetPick(const Combatant& c, uint32_t roll) {
     const std::vector<int> w = wormTargetWeights(c);
     int total = 0;
     for (int x : w) total += x;
-    if (total <= 0) return -1;
     int cursor = static_cast<int>(roll % static_cast<uint32_t>(total));
     for (int i = 0; i < static_cast<int>(w.size()); ++i) {
         cursor -= w[i];

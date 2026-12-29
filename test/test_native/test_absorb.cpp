@@ -118,6 +118,20 @@ void test_absorb_phase_clock() {
         CHECK(absorbPhase(b, 3, kAbsorbBeats, 0).flash == 0);
 }
 
+// --- Gate: a glyph resting right on the mouth still goes ---
+void test_absorb_from_on_the_mouth() {
+    const SpriteData& s = ASSET_SPR_PET_TADPOLL;
+    const PlacedSprite at{s, 0, 60, 60, 1, 1};
+    const auto sweep = [&](uint8_t progress) {
+        return drawn([&](Framebuffer& fb) {
+            drawAbsorb(fb, at, {at.x + at.w() / 2, at.y + at.h() / 2, palColor(Pal::INK),
+                                progress, /*bite=*/255});
+        });
+    };
+    CHECK(!sameFrame(sweep(0), sweep(120)));
+    CHECK(sameFrame(sweep(255), drawn([](Framebuffer&) {})));
+}
+
 // --- Gate: a rival's kit picks which dissolve closes the fight ---
 //
 // The outro says "this one had something you haven't got", so the INNATE move, which every tier-1

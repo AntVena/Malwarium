@@ -153,6 +153,64 @@ void test_scene_perspective_is_a_straight_line() {
     CHECK(sceneConverge(g, 0, kActiveH) == 0);
 }
 
+// The dusk sun is cut in rows, each deeper than the last, and stops at the horizon.
+void test_scene_sun_is_cut_deeper_going_down() {
+    const SceneGround g = sceneGround(kLivingBottom);
+    const int cx = 100, r = 40, gap = 6;
+    const Framebuffer fb = drawn([&](Framebuffer& f) {
+        sceneSunset(f, g, {cx, g.horizonY, r, gap}, 200, Pal::FRAG_HI);
+    });
+    const Rgb565 sun = sceneTint(200, Pal::FRAG_HI), paper = palColor(Pal::PAPER);
+    std::vector<int> cuts;
+    int depth = 0;
+    for (int y = g.horizonY - r + 1; y < g.horizonY; ++y) {
+        const Rgb565 c = fb.get(cx, y);
+        CHECK(c == sun || c == paper);
+        if (c == paper) ++depth;
+        else if (depth) { cuts.push_back(depth); depth = 0; }
+    }
+    CHECK(cuts == (std::vector<int>{1, 2, 3, 4}));
+    for (int y = g.horizonY; y < kActiveH; ++y) CHECK(fb.get(cx, y) == paper);
+}
+
+// What hangs reaches down by its own column's depth, and what stands reaches up.
+void test_scene_strips_hang_and_stand() {
+    static const uint8_t rows[] = {4, 9};
+    const Rgb565 tone = sceneTone(150);
+    const Framebuffer hung =
+        drawn([&](Framebuffer& f) { sceneOverhang(f, rows, 50, 150); });
+    const Framebuffer stood =
+        drawn([&](Framebuffer& f) { sceneSilhouette(f, rows, 50, 150); });
+    for (int i = 0; i < 2; ++i) {
+        const int x = kActiveW / 4 + i * kActiveW / 2;
+        for (int y = 30; y < 70; ++y) {
+            CHECK((hung.get(x, y) == tone) == (y >= 50 && y < 50 + rows[i]));
+            CHECK((stood.get(x, y) == tone) == (y < 50 && y >= 50 - rows[i]));
+        }
+    }
+}
+
+// The floor grid fans out from the vanishing point, its rows tightening toward the horizon.
+void test_scene_grid_fans_and_tightens() {
+    const SceneGround g = sceneGround(kLivingBottom);
+    const Rgb565 tone = sceneTone(150);
+    const Framebuffer fb = drawn([&](Framebuffer& f) { sceneGrid(f, g, 3, 0, 150); });
+    std::vector<int> rows;
+    for (int y = g.horizonY; y < kActiveH; ++y) {
+        CHECK(fb.get(kActiveW / 2, y) == tone);           // the middle line falls straight
+        bool across = true;
+        for (int x = 0; x < kActiveW; ++x) across &= fb.get(x, y) == tone;
+        if (across) rows.push_back(y);
+    }
+    CHECK(rows.size() > 3 && rows.front() == g.horizonY);
+    for (std::size_t i = 2; i < rows.size(); ++i)
+        CHECK(rows[i] - rows[i - 1] >= rows[i - 1] - rows[i - 2]);
+    const int below = rows[1] + 1;
+    int fan = 0;
+    for (int x = 0; x < kActiveW; ++x) fan += fb.get(x, below) == tone;
+    CHECK(fan >= 3 && fan < kActiveW);                    // ...and the outer two run aside
+}
+
 // Every area either names a place that exists or says it has none. This is what makes
 // AreaDef::scene a fact the build checks rather than a field somebody remembers to set.
 void test_every_area_names_a_real_scene() {

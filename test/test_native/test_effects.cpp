@@ -3,6 +3,7 @@
 // ends of its sweep and to the shape it was handed.
 #include "test_gates.h"
 
+#include "core/render/camo.h"
 #include "core/render/cloak.h"
 #include "core/render/glitch.h"
 #include "core/render/rain.h"
@@ -71,6 +72,17 @@ void test_shred_sweep_endpoints() {
               return ox >= at.w() && c != kBack;
           }) > 0);
 
+    // The body thins and dims away: less than half its light is left well before the end.
+    const auto light = [&](uint8_t progress) {
+        Framebuffer fb = cleared();
+        drawShred(fb, at, kLit, progress);
+        long sum = 0;
+        for (int y = 0; y < kActiveH; ++y)
+            for (int x = 0; x < kActiveW; ++x) sum += r8(fb.get(x, y)) + g8(fb.get(x, y));
+        return sum;
+    };
+    CHECK(light(230) * 2 < light(150));
+
     Framebuffer gone = cleared();
     drawShred(gone, at, kLit, 255);
     CHECK(countWhere(gone, at, [](int, int, Rgb565 c) { return c != kBack; }) == 0);
@@ -93,7 +105,12 @@ void test_cloak_ends_on_the_scene() {
     CHECK(countWhere(gone, at, [&](int ox, int oy, Rgb565 c) {
               return c != kBack && !(seat.inside(ox, oy) && seat.rim(ox, oy));
           }) == 0);
-    CHECK(countWhere(gone, at, [](int, int, Rgb565 c) { return c != kBack; }) > 0);
+    // One rim pixel in three, more or less, catches the light.
+    const int glints = countWhere(gone, at, [](int, int, Rgb565 c) { return c != kBack; });
+    const int rim = countWhere(gone, at, [&](int ox, int oy, Rgb565) {
+        return seat.inside(ox, oy) && seat.rim(ox, oy);
+    });
+    CHECK(glints > rim / 5 && glints < rim / 2);
 
     // Over stripes one pixel wide, what shows through is the scene bent by a whole step:
     // every read is of a stripe, never of a pixel the pass has already written.
@@ -174,4 +191,28 @@ void test_glitch_fringes_open_space_only() {
     }
     CHECK(leftFringes > 0);
     CHECK(rightFringes > 0);
+}
+
+// --- Gate: a cell the sheet does not have, or a scale of nothing, draws nothing ---
+void test_effects_refuse_a_cell_that_is_not_there() {
+    const SpriteData& s = ASSET_SPR_PET_TADPOLL;
+    const PlacedSprite bad[] = {{s, s.frames, 60, 60, 1, 1},
+                                {s, -1, 60, 60, 1, 1},
+                                {s, 0, 60, 60, 1, 1, s.rows},
+                                {s, 0, 60, 60, 0, 1}};
+    const CamoRamp ramp = camoRampFromTone(kLit, kCamoRampMax);
+    for (const PlacedSprite& at : bad) {
+        Framebuffer fb = cleared();
+        drawSpriteUpscaled(fb, at);
+        drawSpriteTinted(fb, at, kLit, 255);
+        drawSpriteFlash(fb, at, {kLit, 128});
+        drawSpriteCamo(fb, at, {ramp, 255}, {kLit, 0});
+        drawSpriteCloak(fb, at, 128, kLit, 0);
+        drawSpriteRain(fb, at, kHotInk, kLit, 0);
+        drawSpriteGlitch(fb, at, kLit, kHotInk, 0);
+        drawShred(fb, at, kLit, 128);
+        drawAbsorb(fb, at, {10, 10, kLit, 128, 255});
+        if (at.num) drawSprite(fb, s, at.frame, at.x, at.y, at.row);
+        CHECK(sameFrame(fb, cleared()));
+    }
 }

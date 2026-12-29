@@ -63,7 +63,6 @@ SceneDraw sceneFor(SceneId id) { return row(id).draw; }
 const char* sceneName(SceneId id) { return row(id).name; }
 
 SceneId sceneByName(const char* name) {
-    if (!name || !*name) return SceneId::None;
     for (int i = 1; i < static_cast<int>(SceneId::Count); ++i)
         if (std::strcmp(kScenes[i].name, name) == 0) return static_cast<SceneId>(i);
     return SceneId::None;

@@ -45,6 +45,13 @@ void test_decryption_three_locks_play_a_row() {
     d.lockIn();
     CHECK(d.played() == 1);               // the third settle IS the submit
     CHECK(d.attemptsLeft() == kDecryptionAttempts - 1);
+
+    // A board that is over takes no more rows.
+    for (int i = 0; i < kDecryptionAttempts * kDecryptionSlots && d.running(); ++i) d.lockIn();
+    CHECK(!d.running());
+    const int played = d.played();
+    for (int i = 0; i < kDecryptionSlots; ++i) d.lockIn();
+    CHECK(d.played() == played);
 }
 
 // The two counts, and the multiplicity rule that is the only subtle part of them: a

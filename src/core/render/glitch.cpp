@@ -105,7 +105,6 @@ void drawSpriteGlitch(Framebuffer& fb, const PlacedSprite& at, Rgb565 base, Rgb5
 }
 
 bool glitchBurst(int beat) {
-    if (beat < 0) return false;
     const int window = beat / kGlitchBurstPeriod;
     const int at = beat % kGlitchBurstPeriod;
     const int start = static_cast<int>(dissolveHash(window, 0x6117) %

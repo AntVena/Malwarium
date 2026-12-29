@@ -31,7 +31,6 @@ constexpr uint8_t kFrayFrom = 140;
 
 void drawShred(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t progress) {
     if (!at.drawable()) return;
-    if (progress >= 255) return;                      // nothing left of it
 
     const SpriteData& s = at.s;
     const int cellW = s.frameW, cellH = s.h;
@@ -51,7 +50,7 @@ void drawShred(Framebuffer& fb, const PlacedSprite& at, Rgb565 tint, uint8_t pro
         bool fraying = false;
         if (progress > depart) {
             const int room = 255 - depart;
-            const int q = room > 0 ? (progress - depart) * 255 / room : 255;
+            const int q = (progress - depart) * 255 / room;
             slide = dir * q * speed * kSlidePx / (4 * 255);
             trail = 1 + q * kTrailMax / 255;
             // Fray and fade together over the same tail. The fray is what reads at this

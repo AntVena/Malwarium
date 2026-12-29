@@ -60,6 +60,12 @@ void test_story_chapters_fit_their_page() {
     }
     CHECK(authored > 0);                    // something is written, or this gate is inert
 
+    // An endless zone tells its own story, and a sector that is neither tells none.
+    for (int z = 0; z < kEndlessZoneCount; ++z)
+        CHECK(storyZone(kAreaCount + z) == &kEndlessZones[z]->story);
+    CHECK(storyZone(storyZoneCount()) == nullptr && storyZone(-1) == nullptr);
+    CHECK(storyChapter(-1, StoryBeat::AreaIntro) == nullptr);
+
     // ...and the built rows are the chapter, in order, with nothing clipped on the way
     // in, plus every panel fits a window of its own, so the flow can always advance.
     Game g{StartMode::Hatched, "bruinforce"};

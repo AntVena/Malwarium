@@ -556,6 +556,21 @@ void test_camo_wears_a_line_at_its_own_tier() {
         }
 }
 
+// --- Gate: a ramp is laddered off the commonest tone, and a frame with no pixels has none ---
+void test_camo_ramp_is_built_on_the_commonest_tone() {
+    // The rarer colour comes first, so taking the first one met shows.
+    Steps few;
+    for (int i = 1; i < 4; ++i) few.rgb[i] = rgb565(170, 60, 60);
+    few.rgb[0] = rgb565(20, 20, 90);
+    const CamoRamp want = camoRampFromTone(few.rgb[1], kCamoRampMax), r = camoRampFrom(few.s);
+    int shared = 0;
+    for (int i = 0; i < r.count; ++i)
+        for (int j = 0; j < want.count; ++j) shared += r.tone[i] == want.tone[j];
+    CHECK(shared >= kCamoRampMax - 2);
+    for (uint8_t& a : few.a) a = 0;
+    CHECK(camoRampFrom(few.s).empty());
+}
+
 // --- Gate: a creature's own colours fill its ramp, as many as there are rungs for ---
 void test_camo_ramp_holds_as_many_real_colours_as_fit() {
     const ContentRegistry reg = ContentRegistry::embedded();

@@ -36,7 +36,6 @@ Rgb565 liftUp(Rgb565 c, int pct) {
 // it replaces, so a lit crown stays lit and a core shadow stays a shadow, whoever is being painted.
 Rgb565 wornTone(Rgb565 src, const CamoRamp& ramp) {
     int i = static_cast<int>(luminance(src) * ramp.count);
-    if (i < 0) i = 0;
     if (i >= ramp.count) i = ramp.count - 1;
     return ramp.tone[i];
 }
@@ -73,14 +72,14 @@ ToneTally tallyTones(const SpriteData& s, int frame, int row) {
     return t;
 }
 
-// The nearest rung to `rung` with no real colour on it, or -1. Outward from its own rung,
-// darker side first at equal distance so the same sprite always ranks the same way.
+// The nearest rung to `rung` with no real colour on it, of which there is one. Outward
+// from its own rung, darker side first at equal distance so the same sprite always ranks the same
+// way.
 int nearestFreeRung(const bool (&claimed)[kCamoRampMax], int rung) {
-    for (int d = 0; d < kCamoRampMax; ++d) {
+    for (int d = 0;; ++d) {
         if (rung - d >= 0 && !claimed[rung - d]) return rung - d;
         if (rung + d < kCamoRampMax && !claimed[rung + d]) return rung + d;
     }
-    return -1;
 }
 
 // The real colours, most-used first, each on the rung its own luminance belongs to, or the nearest
@@ -88,12 +87,13 @@ int nearestFreeRung(const bool (&claimed)[kCamoRampMax], int rung) {
 // Two-tone creatures put both hues at the same lightness on purpose.
 void placeRealTones(ToneTally& tones, CamoRamp& ramp) {
     bool claimed[kCamoRampMax] = {false};
-    for (int pick = tones.mostUsed(); pick >= 0; pick = tones.mostUsed()) {
+    for (int placed = 0; placed < kCamoRampMax; ++placed) {
+        const int pick = tones.mostUsed();
+        if (pick < 0) return;
         tones.count[pick] = 0;
         const int own = std::clamp(
             static_cast<int>(luminance(tones.tone[pick]) * kCamoRampMax), 0, kCamoRampMax - 1);
         const int rung = nearestFreeRung(claimed, own);
-        if (rung < 0) return;   // every rung wears a real colour already
         claimed[rung] = true;
         ramp.tone[rung] = tones.tone[pick];
     }

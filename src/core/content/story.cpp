@@ -16,16 +16,13 @@ const AreaStoryDef* storyZone(int sector) {
 const StoryChapterDef* storyChapter(int sector, StoryBeat beat) {
     const AreaStoryDef* z = storyZone(sector);
     if (!z) return nullptr;
-    const int i = static_cast<int>(beat);
-    if (!isIndex(i, kStoryBeats)) return nullptr;
-    const StoryChapterDef& c = z->chapters[i];
+    const StoryChapterDef& c = z->chapters[static_cast<int>(beat)];
     return c.authored() ? &c : nullptr;
 }
 
 int storyEntryCount() { return storyZoneCount() * kStoryBeats; }
 
 StoryEntry storyEntryAt(int index) {
-    if (!isIndex(index, storyEntryCount())) return {};
     StoryEntry e;
     e.sector = index / kStoryBeats;
     e.beat = static_cast<StoryBeat>(index % kStoryBeats);

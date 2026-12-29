@@ -148,7 +148,6 @@ void drawPetAbsorbing(Framebuffer& fb, const SeatedEater& eater, const AbsorbedG
 }
 
 AbsorbPhase absorbPhase(int beat, int startBeat, int beats, uint8_t bite) {
-    if (beats <= 0) return {255, bite, 0};
     const int b = beat - startBeat;
     if (b <= 0) return {0, bite, 0};
 

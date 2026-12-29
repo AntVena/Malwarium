@@ -126,11 +126,11 @@ void scenePost(Framebuffer& fb, int x, int h, const SceneGround& g, uint8_t tone
                Pal anchor = Pal::INK_DIM);
 
 // ONE-POINT PERSPECTIVE, vanishing at the centre of the canvas on the horizon: where a line that
-// leaves the floor at `floorX` has got to by row `y`.
+// leaves the floor at `floorX` has got to by row `y`, on the horizon or under it.
 int sceneConverge(const SceneGround& g, int floorX, int y);
 
-// `cols` verticals to the vanishing point, and horizontals that tighten toward it. `phase` walks
-// them at the viewer: the beat to travel, a constant to hold still.
+// `cols` verticals, at least two, to the vanishing point, and horizontals that tighten
+// toward it. `phase` walks them at the viewer: the beat to travel, a constant to hold still.
 void sceneGrid(Framebuffer& fb, const SceneGround& g, int cols, int phase, uint8_t tone,
                Pal anchor = Pal::INK_DIM);
 

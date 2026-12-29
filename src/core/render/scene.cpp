@@ -74,14 +74,12 @@ Rgb565 sceneTint(uint8_t t, Pal anchor) {
 }
 
 int sceneSkyY(const SceneGround& g, uint8_t up) {
-    if (g.horizonY <= 0) return 0;
     return g.horizonY - g.horizonY * up / 256;
 }
 
 void sceneGlow(Framebuffer& fb, const SceneGround& g, uint8_t up, uint8_t tone,
                Pal anchor) {
     const int h = (g.horizonY - sceneSkyY(g, up)) / 4;
-    if (h <= 0) return;
     const int top = g.horizonY - h * 4;
     for (int i = 0; i < 4; ++i)
         fb.fillRect(0, top + i * h, kActiveW, h,
@@ -183,8 +181,6 @@ void scenePost(Framebuffer& fb, int x, int h, const SceneGround& g, uint8_t tone
 int sceneConverge(const SceneGround& g, int floorX, int y) {
     const int vanishX = kActiveW / 2;
     const int span = kActiveH - g.horizonY;
-    if (span <= 0) return vanishX;
-    if (y <= g.horizonY) return vanishX;
     // Straight lines to a single point: the fan is linear in the row, which is what
     // one-point perspective actually is once the picture plane is the panel.
     return vanishX + (floorX - vanishX) * (y - g.horizonY) / span;
@@ -194,7 +190,6 @@ void sceneGrid(Framebuffer& fb, const SceneGround& g, int cols, int phase, uint8
                Pal anchor) {
     const Rgb565 c = sceneTint(tone, anchor);
     const int span = kActiveH - g.horizonY;
-    if (span <= 0 || cols < 2) return;
 
     // The verticals leave the foot across twice its width, so the fan reads as wider than the
     // screen. Each row draws the RUN to where the line is one row down, since an outer line crosses
@@ -221,7 +216,6 @@ void sceneGrid(Framebuffer& fb, const SceneGround& g, int cols, int phase, uint8
 }
 
 int sceneDrift(int beat, int i, int span) {
-    if (span <= 0) return 0;
     // Alternating direction by index, so a field of drifting elements reads as a
     // surface moving rather than as a row of bars all sliding the same way. The phase
     // offset keeps neighbours from arriving at the same mark on the same beat.

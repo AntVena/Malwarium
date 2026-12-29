@@ -139,6 +139,21 @@ void test_wrapped_text_fills_its_column() {
     CHECK(textWrapLines("AB CD EF GH", 5 * kFontAdvance) == 2);
 }
 
+// --- Gate: a wrapped block scrolled down stays inside itself, and an endless word splits ---
+void test_wrapped_text_scrolls_inside_its_block() {
+    const Rgb565 ink = palColor(Pal::INK);
+    const auto block = [&](const char* s, int first) {
+        return drawn([&](Framebuffer& fb) {
+            drawTextWrapped(fb, {8, 60, 5 * kFontAdvance, 12, 9, first}, {s, ink});
+        });
+    };
+    int y = 0;
+    const Framebuffer down = block("AB CD EF GH", 1);
+    CHECK(finds(down, "EF GH", ink, nullptr, &y) && y == 60);
+    CHECK(!finds(down, "AB", ink) && !finds(down, "CD", ink));
+    CHECK(textWrapLines("ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP", 5 * kFontAdvance) == 2);
+}
+
 // --- Gate: PAL_CORE zones are luminance-ordered (grayscale survives) -------
 void test_palette_luminance_ordered() {
     // calm < warn < hot must be monotonic so status reads without colour.

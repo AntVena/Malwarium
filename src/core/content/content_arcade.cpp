@@ -169,7 +169,6 @@ int arcadeGameCount() {
 }
 
 int arcadeGameIndexById(const char* id) {
-    if (!id) return -1;
     for (int i = 0; i < arcadeGameCount(); ++i)
         if (std::strcmp(kArcadeGames[i].id, id) == 0) return i;
     return -1;

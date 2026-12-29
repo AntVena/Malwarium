@@ -654,6 +654,7 @@ int g_failures = 0;
     RUN(test_camo_copies_the_rival_before_the_line) \
     RUN(test_camo_ramp_keeps_a_colour_whose_rung_is_taken) \
     RUN(test_camo_ramp_holds_as_many_real_colours_as_fit) \
+    RUN(test_camo_ramp_is_built_on_the_commonest_tone) \
     RUN(test_camo_same_creature_across_casts_is_not_a_change) \
     RUN(test_idle_camo_drifts_rarely_and_whole) \
     RUN(test_idle_camo_reaches_for_another_family) \
@@ -1161,10 +1162,13 @@ int g_failures = 0;
     RUN(test_cloak_ends_on_the_scene)       \
     RUN(test_rain_fills_the_shape_and_falls)\
     RUN(test_glitch_fringes_open_space_only)\
+    RUN(test_effects_refuse_a_cell_that_is_not_there) \
     RUN(test_wrapped_text_fills_its_column) \
+    RUN(test_wrapped_text_scrolls_inside_its_block) \
     RUN(test_glitch_bursts_once_per_window)       \
     RUN(test_glitch_keeps_a_two_tone_sheet_s_colours) \
     RUN(test_absorb_phase_clock)                  \
+    RUN(test_absorb_from_on_the_mouth) \
     RUN(test_combat_outro_kind)                   \
     RUN(test_rival_prize_mask_matches_the_drop_filter) \
     RUN(test_combat_kit_row_fits_the_panel)       \
@@ -1258,6 +1262,9 @@ int g_failures = 0;
     RUN(test_scene_keeps_ink_legible) \
     RUN(test_scene_tint_refuses_interface_colours) \
     RUN(test_scene_perspective_is_a_straight_line) \
+    RUN(test_scene_sun_is_cut_deeper_going_down) \
+    RUN(test_scene_strips_hang_and_stand) \
+    RUN(test_scene_grid_fans_and_tightens) \
     RUN(test_every_area_names_a_real_scene) \
     RUN(test_every_creature_has_a_home) \
     RUN(test_screens_choose_a_place) \
@@ -1460,6 +1467,7 @@ int g_failures = 0;
     RUN(test_worm_shared_resources_speed)         \
     RUN(test_worm_replica_arithmetic)             \
     RUN(test_worm_replication_in_combat)          \
+    RUN(test_worm_copies_arrive_whole) \
     RUN(test_speed_action_economy)                \
     RUN(test_min_damage_penetration)              \
     RUN(test_negative_defense_from_armor_rot)     \

@@ -47,7 +47,7 @@ int DiskDecryption::score() const {
 int DiskDecryption::corruption(int i) const {
     const int wrongPlace = kDecryptionSlots - rows_[i].exact;
     const int wrongColour = wrongPlace - rows_[i].colour;
-    return wrongPlace + (wrongColour > 0 ? wrongColour : 0);
+    return wrongPlace + wrongColour;
 }
 
 void DiskDecryption::commit() {

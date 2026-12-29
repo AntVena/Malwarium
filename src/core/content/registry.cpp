@@ -36,7 +36,6 @@ const EggLineDef* ContentRegistry::eggLine(const char* id) const {
 }
 
 const EggLineDef* ContentRegistry::eggLineForCreature(const char* creatureId) const {
-    if (!creatureId) return nullptr;
     for (const EggLineDef* e : eggLines_.rows())
         if (std::strcmp(e->eggCreatureId, creatureId) == 0) return e;
     return nullptr;
@@ -59,7 +58,7 @@ const MoveDef* ContentRegistry::chainStep(const char* id) const {
 }
 
 const SpriteData* ContentRegistry::derivedSprite(const char* prefix, const char* id) const {
-    if (!prefix || !id) return nullptr;
+    if (!id) return nullptr;
     char name[48];
     std::snprintf(name, sizeof(name), "%s%s", prefix, id);
     asciiUpperCopy(name, sizeof(name), name);
