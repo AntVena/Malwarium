@@ -13,11 +13,8 @@
 namespace mal {
 
 void LineSelectScreen::onButton(LineSelectHost& host, const ButtonEvent& ev) {
-    // C BACKS OUT TO ARCH, but only with something on the rack. The rule is not "the
-    // hatch can't be cancelled", it is "an empty save has no pet to return to", and
-    // reaching this modal from an ARCH Store makes that false: the pet is right there on
-    // the shelf, frozen, one Deploy away. Cancelling into a habitat with nothing living
-    // in it is not offered, so a device with an empty rack cannot back out at all.
+    // C BACKS OUT TO ARCH, but only with something on the rack: an empty save has no pet to return
+    // to, and after an ARCH Store the pet is on the shelf, one Deploy away.
     const auto lines = host.operatorRecord().eggLines(host.content());
     const int n = static_cast<int>(lines.size());
     if (ev.button == Button::A) stepList(host, +1);

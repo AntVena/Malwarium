@@ -8,11 +8,8 @@
 namespace mal {
 
 namespace {
-// A fixed record: u64 key, u32 count, u8 nameLen, then nameLen name bytes
-// (explicit field writes, not a raw struct dump, so host/device compiler padding
-// never matters). Not a versioned save format: this file only ever round-trips
-// with itself on one device, so a format change just means "delete and re-scan"
-// (the ledger rebuilds through walking, unlike the save blob).
+// A fixed record: u64 key, u32 count, u8 nameLen, then the name, field by field, so padding never
+// matters. Not versioned: it rebuilds by walking, so a layout change means delete and re-scan.
 bool writeEntry(FILE* f, const NetworkLedger::Entry& e) {
     if (std::fwrite(&e.key, sizeof(e.key), 1, f) != 1) return false;
     if (std::fwrite(&e.count, sizeof(e.count), 1, f) != 1) return false;

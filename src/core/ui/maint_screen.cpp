@@ -135,11 +135,9 @@ void formatPlayTag(char* out, size_t cap, ArcadeDifficulty d) {
     std::snprintf(out, cap, "%s x%d", arcadeDifficultyName(d), arcadeRewardMult(d));
 }
 
-// The payment picker's fences (VISUAL_LANGUAGE §4.1), shared by DEFRAG and AV so the two
-// pages agree however many readout lines and methods each has: the first row sits
-// kPickGapAbove under the last readout, rows keep kPickPitch, and the verdict sits
-// kPickGapBelow under the last row. Both gaps are wider than the pitch, which is what
-// fences the pick off.
+// The payment picker's fences (VISUAL_LANGUAGE §4.1), shared by DEFRAG and AV so the two agree
+// however many lines each has. Both gaps are wider than the pitch, which is what fences the pick
+// off.
 constexpr int kPickGapAbove = 22;
 constexpr int kPickPitch = 18;
 constexpr int kPickGapBelow = 28;

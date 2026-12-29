@@ -27,11 +27,8 @@ struct ShopRowView {
 // area's stock can be held to it: anything longer is truncated when the shop is full.
 constexpr int kShopDescLines = 3;
 
-// Shop event: a storefront explore event (item shop OR mod shop, same chrome): the
-// storefront banner, an arbitrary-length list of rows (windowed + scrollable past
-// kShopMaxRows, mirroring the Rig Shop's list, game_rig_shop.h), the player's
-// wallet, the selected row's description, and a hint band naming the keys that do something.
-// Dual-coded (counts + text), grayscale-safe. No new art; reuses the event chrome.
+// A storefront on a walk, item shop or mod shop: the banner, the rows (windowed past kShopMaxRows),
+// the wallet, the focused row's description, and the keys that do something.
 struct StorefrontView {
     const char* storeName = "";
     int walletBits = 0;

@@ -219,12 +219,11 @@ int restingRow(const std::vector<InvRow>& rows, int at) {
 
 int stepSelectableRow(const std::vector<InvRow>& rows, int cur, int dir) {
     const int n = static_cast<int>(rows.size());
-    if (n == 0) return -1;
     for (int step = 0; step < n; ++step) {
         cur = (cur + dir + n) % n;
         if (!isHeading(rows[cur].kind)) return cur;
     }
-    return cur;  // all headers (shouldn't happen)
+    return -1;
 }
 
 }  // namespace mal

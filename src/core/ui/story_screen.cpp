@@ -30,11 +30,8 @@ void drawStoryPage(Framebuffer& fb, const std::vector<ProseRow>& rows,
     char counter[24];
     std::snprintf(counter, sizeof(counter), "%d/%d", v.window + 1, v.windows);
     drawHeaderBand(fb, "STORY", counter);
-    // The chapter title, under the band and above the flow. ACCENT rather than INK
-    // because it is the one line on the page that is not the chapter's prose, and a
-    // reader coming back to this screen from the archive is looking for exactly it.
-    // Marqueed on the same clock everything else on the device travels on, so a long
-    // title costs legibility rather than costing the layout.
+    // The one line on the page that is not the chapter's prose, and what a reader coming back from
+    // the archive looks for, so it is in ACCENT.
     drawTextMarquee(fb, {kMargin, kStoryTitleY, kActiveW - 2 * kMargin},
                     {v.title, palColor(Pal::ACCENT)}, v.beat, Overflow::Scroll);
 

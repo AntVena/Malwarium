@@ -19,11 +19,9 @@ class DeviceStatus {
 public:
     // Each setter and request returns whether anything a screen draws changed.
 
-    // The percentage is smoothed and the glyph's fill resolved here, so the CFG BATT
-    // line and the Hacker face's glyph never disagree about one battery, and a platform
-    // that samples faster than a screen repaints pays for it once. A sample landing on
-    // the same number changes nothing, so a free-running sampler cannot drive the ~4fps
-    // event-driven redraw.
+    // The percentage is smoothed and the fill resolved here, so the BATT line and the glyph agree
+    // about one battery. A sample landing on the same number changes nothing, so a fast sampler
+    // cannot drive the redraw.
     bool setPower(const PowerStatus& p, uint32_t nowMs) {
         PowerStatus next = p;
         const bool readable = p.present && p.percent >= 0;

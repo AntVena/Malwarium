@@ -38,11 +38,9 @@ Game::HoldTarget Game::screenHold() {
             [](Game& g) { (g.*Screen).releaseB(g); }};
 }
 
-// Which of the three Backup Drive achievements a finished fight earned, or nullptr for
-// none: the drive unused, or a Fled fight that settled nothing. Pure over the only two
-// facts the answer depends on (what the drive did, how the fight ended), so the whole
-// mapping is assertable without staging three fights to reach it. Defined in
-// game_combat.cpp, which is also its only caller (Game::settleBackupDrive).
+// Which of the three Backup Drive achievements a finished fight earned, or nullptr: the drive
+// unused, or a Fled fight that settled nothing. Declared here for the gates;
+// Game::settleBackupDrive is its one caller.
 const char* backupDriveAchievement(Combatant::BackupUse used, Combat::Outcome outcome);
 
 // The Sealed Cache a new handshake capture drops, and the one a flag held for its whole

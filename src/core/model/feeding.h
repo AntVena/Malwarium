@@ -10,11 +10,9 @@
 
 namespace mal {
 
-// The pet's vitals as they stood BEFORE the food was applied. The feeding modal
-// reports the change that actually happened, which is the only way a pull TOWARD
-// 50% Happiness, or a top-up onto an already-full stat, can state its own
-// direction: the magnitude on the row doesn't know either. Game::startFeeding
-// snapshots this the instant before Game::applyItemEffects.
+// The pet's vitals BEFORE the food (Game::startFeeding), for the modal to report the change that
+// happened: the row's own magnitude cannot say which way a pull toward 50% Happiness went, or that
+// a stat was full.
 struct FeedVitals {
     int hunger = 0;
     int frag = 0;

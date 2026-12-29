@@ -7,11 +7,9 @@
 
 namespace mal {
 
-// Level-difference XP scaling: a wild win's flat base scaled by how the ENEMY's level
-// compares to the PET's; kWildXpOverLevelPct% per level above it and the gentler
-// kWildXpUnderLevelPct% per level below, clamped to [kWildXpDiffMinPct,
-// kWildXpDiffMaxPct]. Rewards punching up more than it taxes farming a shallow sub-area,
-// and never pays zero. Result is at least 1.
+// A wild win's flat base, scaled by the ENEMY's level against the PET's: kWildXpOverLevelPct per
+// level above, the gentler kWildXpUnderLevelPct per level below, inside [kWildXpDiffMinPct,
+// kWildXpDiffMaxPct]. At least 1.
 int wildWinXp(int baseXp, int enemyLevel, int petLevel);
 
 // The depth ramp's Bits half. normalBitsReward is keyed to diffPips/stage-rank and cannot

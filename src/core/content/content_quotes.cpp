@@ -79,11 +79,8 @@ const QuoteDef kQuotes[] = {
     {55, "THERE ARE ONLY TWO HARD THINGS IN COMPUTER SCIENCE: CACHE INVALIDATION AND NAMING THINGS.",
      "PHIL KARLTON"},
     {56, "DEBUGGING IS TWICE AS HARD AS WRITING THE CODE IN THE FIRST PLACE.", "BRIAN KERNIGHAN"},
-    // The pool the ladder grows into. Grouped loosely by who is speaking rather
-    // than by subject, because a run of one voice is what makes a solved board feel
-    // like it came from somewhere. Every attribution here is one the row can stand
-    // behind: a quote whose speaker is disputed is worse than one that isn't in the
-    // pool, since the attribution IS the prize a first solve pays.
+    // The pool the ladder grows into, grouped loosely by who is speaking. Every attribution is one
+    // the row can stand behind, since the attribution IS the prize a first solve pays.
     {57, "SIMPLICITY IS PREREQUISITE FOR RELIABILITY.", "EDSGER DIJKSTRA"},
     {58, "PROGRAM TESTING CAN BE USED TO SHOW THE PRESENCE OF BUGS, BUT NEVER TO SHOW THEIR ABSENCE.",
      "EDSGER DIJKSTRA"},
@@ -379,11 +376,8 @@ const char* const kQuotePrizeLadder[] = {
     "core_dumplings",
     "lansagne",
     "cacherole",
-    // The third service. Portridge leads it because it is the cheapest method in the
-    // kitchen (one Bootmeal, one bowl), and Halloumi, World is the one anybody can
-    // cook the moment they own it. The two that want a dish already cooked (Chrootons)
-    // or the scarcest shelf (Semaphreddo) sit at the back, and the last three are the
-    // biggest plates the pantry can make.
+    // The third service, from the cheapest method in the kitchen to the biggest plates the pantry
+    // makes. The two that want a dish already cooked, or the scarcest shelf, sit near the back.
     "portridge",
     "halloumi_world",
     "nan_bread",

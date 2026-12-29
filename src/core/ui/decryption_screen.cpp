@@ -94,11 +94,8 @@ void drawPlayedRow(Framebuffer& fb, const DiskDecryption& d, int r, DecryptHints
     for (int s = 0; s < kDecryptionSlots; ++s) {
         const uint32_t seed = rowSeed + static_cast<uint32_t>(s) * 6151u;
         fb.fillRect(cellX(s), y, kCellW, kCellH, colourOf(row.slots[s]));
-        // EASY spends the corruption PER CELL, which is what gives the setting
-        // away: a cell that was exactly right stays clean, so the overlay stops
-        // being ambient damage and starts being an answer. Every other setting
-        // spreads the same total across the whole row and tells you nothing
-        // about where it came from.
+        // EASY spends the corruption PER CELL, so a cell that was exactly right stays clean and the
+        // overlay is an answer. Every other setting spreads the same total across the row.
         if (hints == DecryptHints::Exact)
             punchCorruption(fb, cellX(s), y, d.exactAt(r, s) ? 0 : 3, seed);
         else
@@ -120,11 +117,8 @@ void drawGuessRow(Framebuffer& fb, const DiskDecryption& d, int r) {
     const int y = rowY(r);
     for (int s = 0; s < kDecryptionSlots; ++s) {
         fb.fillRect(cellX(s), y, kCellW, kCellH, colourOf(d.guess(s)));
-        // Two states worth telling apart, both by SHAPE: the focused slot
-        // carries the cursor box, and a settled one carries a bar under it.
-        // The box does NOT blink: a cursor that is invisible half the time is
-        // the one piece of state this screen can least afford to hide, since
-        // A and C both act on wherever it happens to be.
+        // Both by SHAPE: the focused slot has the cursor box, and a settled one a bar under it. The
+        // box does NOT blink, since A and C both act on wherever it is.
         if (d.locked(s))
             fb.fillRect(cellX(s), y + kCellH + 1, kCellW, 2, palColor(Pal::INK));
         if (s == d.cursor())

@@ -3269,6 +3269,7 @@ void test_combat_panel_reports_every_live_state() {
     c.stackPowerBonus = 8;
     c.stackDefenseBonus = 6;
     c.defense = 20;
+    c.baseDefense = 35;                     // a rot took fifteen
     c.speed = 14;
     c.baseSpeed = 17;                       // a siphon took three ticks
     c.powerMultPct = 88;
@@ -3327,6 +3328,8 @@ void test_combat_panel_reports_every_live_state() {
     for (int i = 0; i < g.n; ++i) {
         if (std::strcmp(g.r[i].tag, "PWR") == 0)
             CHECK(std::strcmp(g.r[i].local, "96-4") == 0);   // 88+8 effective, -12+8 moved
+        if (std::strcmp(g.r[i].tag, "DEF") == 0)
+            CHECK(std::strcmp(g.r[i].local, "26-9") == 0);   // 20+6 effective, -15+6 moved
         if (std::strcmp(g.r[i].tag, "SPD") == 0)
             CHECK(std::strcmp(g.r[i].local, "14-3") == 0);   // a siphon took three ticks
     }

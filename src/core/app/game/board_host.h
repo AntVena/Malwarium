@@ -16,11 +16,9 @@ namespace mal {
 class Framebuffer;
 struct PlayHud;
 
-// What every played game reports when it ends, whoever was paying for it. `units`
-// and `bitsUnits` are what a MAINT process prices (ArcadeGameDef::unitName /
-// bitsUnitName: cleaning, and Bits); `score` / `scoreMax` are what the arcade till
-// prices. One shape for every engine is what lets any of them stand behind either
-// MAINT process.
+// What every played game reports when it ends, whoever was paying: `units` and `bitsUnits` for a
+// MAINT process to price, `score` / `scoreMax` for the arcade till. One shape, so any engine can
+// stand behind either.
 struct PlayOutcome {
     int units = 0;
     int bitsUnits = 0;

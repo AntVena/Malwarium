@@ -79,11 +79,9 @@ struct TourneyRun {
         s.phase = static_cast<uint8_t>(phase);
         return s;
     }
-    // A zero seed is no run. A round past the last is held on the last, and a phase byte
-    // this build does not have reads as Ready, so a stale save resumes a fightable run
-    // rather than a screen stuck on a verdict it cannot dismiss. A Ready run with nobody
-    // left to face could never end, so it is no run either. The opponent is not seated
-    // here: the bracket screen seats it on entry.
+    // A zero seed is no run, and nor is a Ready one with nobody left to face, which could never
+    // end. A round past the last is held on it, and a phase this build does not have reads as
+    // Ready. The bracket screen seats the opponent.
     static std::optional<TourneyRun> loaded(const SaveTourney& s) {
         if (s.seed == 0) return std::nullopt;
         TourneyRun r;

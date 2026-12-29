@@ -58,11 +58,9 @@ public:
     void releaseB(CfgHost&) {}
 
     CfgScreen page() const { return page_; }
-    // The idle budget of the open page. Every CFG page holds the menu tree (a setting is
-    // being chosen, a QR scanned, a tag composed) except UPDATES and the home-network picker,
-    // which linger: they are screens you wait in front of, and five seconds is shorter than
-    // a fetch or a sweep, but an abandoned one must still collapse, or a forgotten screen
-    // pins the radio open forever.
+    // The idle budget of the open page. Every CFG page holds the menu tree but UPDATES and the
+    // home-network picker, which linger for a fetch or a sweep. They still collapse, or a forgotten
+    // screen would pin the radio open.
     MenuIdle idle() const {
         return page_ == CfgScreen::Update || page_ == CfgScreen::HomeNet ? MenuIdle::Lingers : MenuIdle::Holds;
     }

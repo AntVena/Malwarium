@@ -18,11 +18,8 @@ struct PowerStatus {
     int  percent = -1;      // 0..100 estimate, or -1 when unknown/absent
 };
 
-// Rough 1S Li-ion state-of-charge from pack millivolts: 3.30 V ≈ empty,
-// 4.20 V ≈ full, linear + clamped. Deliberately simple for v1: a proper
-// non-linear discharge curve is a later refinement; this is monotonic and
-// good enough to read "how full" at a glance. Pure + portable so it's tested
-// natively (test_battery_percent_from_mv), then reused by the device reader.
+// Rough charge from a 1S Li-ion pack's millivolts: a straight line from 3.30 V empty to 4.20 V
+// full, which is good enough to read "how full" at a glance.
 inline int batteryPercentFromMilliVolts(int packMilliVolts) {
     constexpr int kEmptyMv = 3300;
     constexpr int kFullMv  = 4200;
@@ -64,11 +61,9 @@ inline int batteryLevel(int percent) {
     return lvl;
 }
 
-// Which fill to DRAW, given what is drawn now. `shown` is the level currently on
-// screen, or -1 when nothing is (first reading, or the glyph was absent), then the
-// fresh level lands as-is, since there is nothing to flicker against. Otherwise a
-// move only happens once the percentage clears the edge it would cross by the
-// hysteresis margin, so a reading hovering on a band edge holds the fill it has.
+// Which fill to DRAW. `shown` is the level on screen, or -1 for none, when the fresh one lands as
+// it is. Otherwise it moves only once the percentage clears the edge by the hysteresis margin, so a
+// reading hovering on an edge does not flicker.
 inline int batteryLevelStable(int percent, int shown) {
     const int fresh = batteryLevel(percent);
     if (!isIndex(shown, kBatteryLevels)) return fresh;

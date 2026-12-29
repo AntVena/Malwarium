@@ -34,11 +34,9 @@ void spawnReplica(Combatant& parent, const MoveDef& mv);
 enum class ReplicaRole : uint8_t { Attacker, Defender };
 int wormReplicaCount(const Combatant& c, ReplicaRole role);
 
-// What one ATTACKER is worth at the moment it spawns: its share of the move that made it,
-// times the parent's attack lean, times the defenders already standing (floored at
-// kWormReplicaMultFloor). The cross-multiplier is read only here, so spawn order matters:
-// defenders first makes later attackers stronger, and attackers first keep their base
-// value.
+// What one ATTACKER is worth as it spawns: its share of the move that made it, times the parent's
+// lean, times the defenders standing (floored at kWormReplicaMultFloor). Read only here, so
+// defenders first makes later attackers stronger.
 int wormAttackerDamage(const Combatant& parent, int movePower, int pct);
 
 // The damage `c`'s ATTACKER replicas add to one of its parent's swings: the sum of what

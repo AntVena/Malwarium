@@ -11,11 +11,8 @@
 
 namespace mal {
 
-// The right column of a played board's footer: what the run is FOR, the one thing its
-// contexts don't share. A cabinet banks a score against its line; a MAINT run counts
-// the disk down live, and either the Bits it is earning or the Fragmentation it is worth
-// below that. It climbs as the run goes rather than arriving afterwards: that is the
-// whole reason to keep playing.
+// What the run is FOR, the one thing its contexts don't share: a cabinet banks a score against its
+// line, and a MAINT run counts the disk down live over the Bits, or the Fragmentation, it is worth.
 void drawPlayHudWorth(Framebuffer& fb, const PlayHud& hud) {
     char line[24];
     auto right = [&](int y, Rgb565 c) {

@@ -28,11 +28,9 @@ struct ExplPickerView {
 };
 void drawExplPicker(Framebuffer& fb, const ContentRegistry& reg, const ExplPickerView& v);
 
-// Is category `c` reachable at all? LOCKED categories still draw (as a "??????" row,
-// the same promise a locked zone makes) but the cursor skips them. STORY is never
-// locked (area 0 is always open), and CHAPTERS opens the moment the walk has written
-// its first chapter. Derived from the same flag blocks a row state is, so the picker
-// and the level behind it can never disagree about whether there is anything there.
+// Is category `c` reachable? A LOCKED one still draws, as "??????", but the cursor skips it. STORY
+// is never locked, and CHAPTERS opens with the first chapter. Off the same flags as a row's state,
+// so the picker and the level behind it agree.
 bool explCatOpen(ExplCat c, const ExplPickerView& v);
 
 // The width a category row's own two dim lines are held to: the gap from the glyph

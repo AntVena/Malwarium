@@ -65,11 +65,9 @@ const char* uiModeName(UiMode m) {
 
 namespace {
 
-// A theme painted in itself: its own paper as the plate, then the five values that decide
-// what a screen looks like on top of it. Ink, the focus accent, and the calm/warn/hot
-// ladder in its order. The plate is ruled in the LIVE theme's ink-dim so its edge reads
-// even when the row being offered is the one already applied and its paper matches the
-// screen it is drawn on.
+// A theme painted in itself: its paper as the plate, then ink, the focus accent, and the
+// calm/warn/hot ladder. Ruled in the LIVE theme's ink-dim, so the plate's edge shows even when the
+// papers match.
 void drawSwatches(Framebuffer& fb, int x, int y, int theme, Standing standing) {
     constexpr Pal kSwatch[] = {Pal::INK, Pal::ACCENT, Pal::CALM, Pal::WARN, Pal::HOT};
     constexpr int kSwatchW = 8, kSwatchGap = 2, kPad = 4;

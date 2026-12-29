@@ -28,11 +28,9 @@ void drawButtonHintCentered(Framebuffer& fb, int y, const char* hint, Rgb565 ver
 
 void drawHintBand(Framebuffer& fb, const char* hint);
 
-// The Hacker face's hint line (VISUAL_LANGUAGE §4.2): a rule with the secondary verbs
-// left, words in ink-dim, and the one verb the screen exists for right-aligned in the accent.
-// `secondary` may be null or empty. Unavailable dims the primary verb when it cannot
-// fire right now. Its rule sits at kHackerHintRuleY, which is where a Hacker-face list
-// has to stop.
+// The Hacker face's hint line (VISUAL_LANGUAGE §4.2): the secondary verbs left, in ink-dim, and the
+// verb the screen exists for right, in the accent, dimmed when it cannot fire. `secondary` may be
+// null. A list stops at its rule.
 constexpr int kHackerHintRuleY = kActiveH - 26;
 void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
                     VerbState state = VerbState::Ready);

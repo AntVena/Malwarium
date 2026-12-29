@@ -20,11 +20,8 @@ struct CryptogramView {
     // screen than off. Ignored for an arcade run, where the cabinet's own dial set the
     // opening and the quote's standing is not what is being played.
     CryptogramTier tier{};
-    // What THIS board is playing for, set when it starts so the stake is on screen
-    // throughout and not just once it is won. `prizeLabel` is the account unlock beside
-    // the Bits, already resolved to its display name (nullptr for a replay, which pays
-    // Bits alone). Resolving it is the caller's job precisely so this screen needs to
-    // know nothing about the Rig Shop.
+    // What THIS board is playing for, on screen throughout. `prizeLabel` names the account unlock
+    // beside the Bits, or is null for a replay, which pays Bits alone.
     int prizeBits = 0;
     const char* prizeLabel = nullptr;
     // A cabinet run: the prize line becomes the cabinet's, which the till pays on the way

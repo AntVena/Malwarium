@@ -174,11 +174,8 @@ void drawChurningBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c, int be
 }
 
 void drawStageIndicator(Framebuffer& fb, int x, int y, int w, Stage current) {
-    // The current node's label is the stage SPELLED OUT, in the accent: this is where
-    // STAT names the stage, so the header row above it doesn't have to and the pet's
-    // own name gets that column back. Only the current node is labelled, so the four
-    // words never have to fit side by side; the widest of them ("BOOT SECTOR", under
-    // the leftmost node) clears the row on its own.
+    // Only the current node is labelled, so the four words never have to fit side by side, and this
+    // is where STAT names the stage.
     const int cur = stageIndex(current);
     const int node = 7;
     const int step = w / 4;

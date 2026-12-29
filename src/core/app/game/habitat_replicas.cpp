@@ -9,11 +9,10 @@
 #include "core/ui/worm_replicas.h"
 #include "generated/assets.h"
 
-// habitat_replicas.cpp: a replicating line's copies in the idle habitat. In a fight the
-// board is Combatant::wormReplicas, standing in rank between parent and enemy; at home
-// there is no combat state, so the copies mill about on their own wanders, and now and
-// then a burst of extras past the line's slots crawls out and dies (core/model/idle_fork.h).
-// Between bursts the copies pass a byte along (core/model/idle_relay.h).
+// habitat_replicas.cpp: a replicating line's copies in the idle habitat. With no fight to stand in
+// rank for, they mill about on their own wanders. Now and then a burst of extras crawls out and
+// dies (core/model/idle_fork.h), and between bursts they pass a byte along
+// (core/model/idle_relay.h).
 
 namespace mal {
 

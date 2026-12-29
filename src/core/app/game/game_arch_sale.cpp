@@ -75,11 +75,9 @@ void Game::reimageActivePet() {
     if (!script) return;
     const char* oldLine = player_.pet.creature->line;
     installPet(script);
-    // Back across a line (a diverted Daemon going home) is a new kit, the same re-seed
-    // completeEvolution does going the other way. Within a line the pet keeps what it
-    // learned, and gives up only what a Script cannot hold: the Daemon's slot, and any
-    // move locked above the Script stage. The Daemon slot is unstamped too, because the
-    // Daemon the retry reaches is the one that gets to type it.
+    // Back across a line (a diverted Daemon going home) is a new kit, as completeEvolution makes it
+    // going the other way. Within a line the pet keeps what it learned, less what a Script cannot
+    // hold. The Daemon's slot is unstamped too, for the Daemon the retry reaches to type.
     if (!sameId(oldLine, script->line)) {
         player_.pet.learnLine(registry_);
     } else {

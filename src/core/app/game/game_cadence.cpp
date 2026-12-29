@@ -7,11 +7,8 @@
 
 namespace mal {
 
-// The cadences faster than the heartbeat, each gated on the one screen that needs it and
-// each starting from now when that screen opens, so arriving on one never
-// burst-catches-up: combat sprite motion (and the FX_CAMO it drives), the dissolve sweep,
-// the Decryptogram cursor repeat, and the arcade boards that move on their own clock.
-// Zero cost off those screens.
+// The cadences faster than the heartbeat, each gated on the one screen that needs it, and each
+// starting from now when that screen opens, so arriving never catches up in a burst.
 bool Game::tickAnimClocks() {
     // Evaluated left to right: a braced list fixes the order.
     const Cadence cadences[] = {
@@ -62,11 +59,8 @@ Game::Cadence Game::tickFxSweep() {
     return Cadence::Fired;
 }
 
-// THE DECRYPTOGRAM's cursor repeats while A or C is held, on its own cadence for the same
-// reason the boards below have one: a board opens with thirty-odd closed cells, and
-// stepping those on the shared 4fps heartbeat would take ten seconds to lap. Exactly one
-// of the two held. Both held is the drop chord, which has already fired and must not move
-// the cursor.
+// THE DECRYPTOGRAM's cursor repeats while exactly one of A and C is held (held_buttons.h). Both
+// held is the drop chord, which has already fired and must not move the cursor.
 Game::Cadence Game::tickCryptogramRepeat() {
     const bool aHeld = held_.held(Button::A);
     if (nav_ != Nav::Cryptogram || !cryptogramRun_ || !cryptogramRun_->board.running() ||
@@ -78,11 +72,9 @@ Game::Cadence Game::tickCryptogramRepeat() {
     return Cadence::Fired;
 }
 
-// A played board's own clock, faster than the shared 4fps heartbeat, which is legible for a
-// progress bar and far too slow for a timing test. It is live only while there is a run to
-// move: under the RULES page the board waits, and a finished one holds still under its
-// verdict, where the heartbeat is all it needs. Fired once `stepMs` has passed, for the
-// board's own tick to step it.
+// A played board's own clock, since the 4fps heartbeat is far too slow for a timing test. Live only
+// while there is a run to move: under the RULES page the board waits, and a finished one holds
+// still. True once `stepMs` has passed.
 Game::Cadence Game::boardCadence(Nav board, bool running, RunClock& clock, int stepMs) {
     if (nav_ != board || !running || gameBrief_.isOpen()) {
         clock.restart(nowMs_);
@@ -124,11 +116,9 @@ Game::Cadence Game::tickIsolationCrawl() {
     return c;
 }
 
-// The CHROMATOPHORE's sweep runs on real time because it measures time: how much of the
-// window a repaint had left to finish in. It ticks at the dissolve cadence (kFxAnimMs)
-// for the reason a dissolve does: the scatter crossing the creature is the readout, and
-// at the 4fps heartbeat a kChromaSettleMs change would land on four frames total. Deltas,
-// not a fixed step, so the model always sees the time that actually passed.
+// The CHROMATOPHORE's sweep measures how much of the window a repaint had left, so it is stepped by
+// the time that actually passed. At the dissolve's cadence, since the scatter crossing the creature
+// IS the readout, and at 4fps a whole change would be four frames.
 Game::Cadence Game::tickChromaSweep() {
     const uint32_t elapsed = chroma_.clock().since(nowMs_);
     const Cadence c = boardCadence(Nav::Chroma, chroma_.running(), chroma_.clock(), kFxAnimMs);

@@ -17,11 +17,9 @@ void drawFraggerBoard(Framebuffer& fb, const Fragger& f, const PlayHud& hud, int
                       int shotRow) {
     drawHeaderBand(fb, hud.title);
 
-    // The lanes of wide, short disk blocks over a scan head, the Stacker well's cell
-    // shape turned into a fall. Lanes are as wide as the run's count allows, so fewer
-    // of them means bigger targets rather than a narrow strip in the middle. Every state
-    // differs by SHAPE so the board reads in grayscale: an empty slot is plain track, a
-    // file a solid block, a fragment the threat block.
+    // Lanes over a scan head, as wide as the run's count allows, so fewer of them means bigger
+    // targets. Every state differs by SHAPE: an empty slot is plain track, a file a solid block, a
+    // fragment the threat block.
     constexpr int kMaxLaneW = 48;
     constexpr int kRowH = 13;
     constexpr int kInset = 2;

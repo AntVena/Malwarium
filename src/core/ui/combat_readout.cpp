@@ -58,15 +58,8 @@ CombatVitals combatVitals(const Combatant& c) {
     CombatVitals v;
     v.health = c.health > 0 ? c.health : 0;
     v.maxHealth = c.maxHealth;
-    // Attack power is the EFFECTIVE figure. Two different mechanics push on the same
-    // number from different fields: a siphon shifts powerMultPct while a Lockout stack
-    // accumulates in stackPowerBonus, and combat multiplies by the SUM (combat.cpp's
-    // applyEffect). Reading only one of them makes a stacked pet look like it is purely
-    // losing ground to a drain it is in fact out-earning.
-    v.power = c.powerMultPct + c.stackPowerBonus;
-    // The DEF rating the attack path mitigates with: the fighter's own plus the Cipher
-    // track feeding it. Uncapped, and negative once armour rot has shredded it.
-    v.defense = c.defense + c.stackDefenseBonus;
+    v.power = c.livePower();
+    v.defense = c.liveDefense();
     // Speed is float (a Phishing siphon steals fractional amounts); round to the nearest
     // whole tick: a decimal point would break the tabular-digit convention every other
     // numeric on the device follows.
@@ -111,15 +104,11 @@ VsText healthCell(const Combatant& c) {
     const CombatVitals v = combatVitals(c);
     return vsText("%d/%d", v.health, v.maxHealth);
 }
-// Power's delta is everything pushing on it at once: a Phishing siphon moving powerMultPct
-// and a Ransomware Lockout stack accumulating in stackPowerBonus, which combat multiplies by
-// the SUM.
 VsText powerCell(const Combatant& c) {
-    return vsWithDelta(combatVitals(c).power,
-                       (c.powerMultPct - c.basePowerMultPct) + c.stackPowerBonus);
+    return vsWithDelta(c.livePower(), c.livePower() - c.basePowerMultPct);
 }
 VsText defenseCell(const Combatant& c) {
-    return vsWithDelta(combatVitals(c).defense, c.stackDefenseBonus);
+    return vsWithDelta(c.liveDefense(), c.liveDefense() - c.baseDefense);
 }
 VsText speedCell(const Combatant& c) {
     return vsWithDelta(combatVitals(c).speed,

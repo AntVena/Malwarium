@@ -31,11 +31,9 @@ constexpr uint8_t kEapolTypeKey = 0x03;
 // too short to hold the headers. Never reads past `len`.
 EapolKeyInfo parseEapolKey(const uint8_t* mpdu, uint32_t len);
 
-// Accumulates 4-way handshake messages per BSSID and reports the first moment a
-// *crackable* pairing has been seen for an AP. Crackable here = we have M2 plus
-// one of its neighbours (M1 or M3): enough for an offline dictionary attack
-// (ANonce+SNonce+MIC). Stateful but pure: no clock, no radio. The device tier
-// owns one of these per capture session and resets it when the radio powers down.
+// Collects 4-way handshake messages per BSSID, and reports the first moment an AP's are crackable:
+// M2 plus M1 or M3, enough for an offline dictionary attack. No clock and no radio. A capture
+// session owns one and resets it when the radio powers down.
 class HandshakeTracker {
 public:
     // Bounded so a busy channel can't grow this unboundedly (v1: extra APs past

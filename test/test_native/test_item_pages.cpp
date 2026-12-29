@@ -77,14 +77,26 @@ void test_no_meal_notice_is_on_the_lists_that_miss_it() {
     }
 }
 
+// An id this build has no item for is left off the list, and its neighbours keep their rows.
+void test_items_list_skips_an_unknown_id() {
+    Inventory bag;
+    bag.add("dyno_nuggets", 1);
+    const size_t known = buildInventoryRows(reg(), bag).size();
+    bag.add("no_such_item", 1);
+    CHECK(buildInventoryRows(reg(), bag).size() == known);
+}
+
 // Only what is eaten has a taste: a key never reads as a dish the pet has yet to try.
 void test_only_food_carries_a_taste() {
     const std::vector<const ItemDef*> eaten;
     const PetPalate palate{&eaten, nullptr};
+    const ItemDef* loved = reg().item("dyno_nuggets");
+    const PetPalate fussy{&eaten, loved};
     int others = 0;
     for (const ItemDef* d : reg().allItems()) {
         const bool food = itemCategory(*d) == ItemDef::Category::Food;
         CHECK((tasteMark(*d, palate) == TasteMark::Untasted) == food);
+        CHECK((tasteMark(*d, fussy) == TasteMark::Favourite) == (d == loved));
         others += !food;
     }
     CHECK(others > 0);

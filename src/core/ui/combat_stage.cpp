@@ -10,11 +10,8 @@ namespace mal {
 
 namespace {
 
-// The cap on the clash lane. The lane is where a fight HAPPENS (the strike mark, the ground a
-// lunge closes and a recoil gives up), so it takes the room the two bodies leave rather than
-// a token gap. Two Process-stage creatures are 54px of the stage's 220; spending the other
-// 166 on margin would huddle them mid-screen. What is left after the cap goes to the margins,
-// so a pair is centred.
+// The cap on the clash lane, where a fight HAPPENS. It takes the room the two bodies leave, up to
+// this, and the rest goes to the margins, so a pair is centred.
 constexpr int kLaneMax = 84;
 
 // A fighter with no sprite holds a standard cell, so the stage keeps its shape rather than
@@ -50,11 +47,9 @@ SeatBand bandOf(const CombatStage& stage, StageSeat seat) {
                                     : SeatBand{stage.rivalX, stage.rivalW, Facing::Left};
 }
 
-// Both combatants (reused SPR_PET_* idle frames) and everything seated around them. The
-// LOCAL pet holds the LEFT seat and its rival the RIGHT, so a fight reads left-to-right as
-// "mine, then theirs". A seat also states which way its occupant LOOKS, and a sheet drawn
-// the other way is mirrored into it (drawFighter). Bottom-anchored on the shelf; a taller
-// sprite extends upward rather than clipping.
+// Both combatants and everything seated around them. The LOCAL pet holds the LEFT seat, so a fight
+// reads "mine, then theirs", and a sheet drawn facing the other way is mirrored (drawFighter).
+// Bottom-anchored, so a taller sprite extends upward.
 void drawStage(Framebuffer& fb, const CombatFrame& f) {
     const StageCues cues = stageCues(f);
     drawFighters(fb, f, cues);

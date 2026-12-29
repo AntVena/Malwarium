@@ -15,11 +15,9 @@ namespace mal {
 
 namespace {
 
-// Drawn bottom-up: row 0 is the base, so it sits at the FOOT of the well and the run
-// climbs toward the header. Cells are WIDE and short (a disk block, not a tile), and
-// their size is derived from the grid rather than typed twice, so changing
-// kStackerCols/kStackerRows can't desync the drawing from the rules. One row more
-// than the grid is laid out: the open row above the well the intruder starts in.
+// Drawn bottom-up, so the run climbs toward the header. Cells are WIDE and short, a disk block and
+// not a tile, and sized off the grid. One row more than the grid is laid out: the open row the
+// intruder starts in.
 constexpr int kWellTop = 30;
 constexpr int kWellBottom = 176;
 constexpr int kCellH = (kWellBottom - kWellTop) / (kStackerRows + 1);
@@ -48,11 +46,9 @@ void drawWell(Framebuffer& fb, const Stacker& s) {
         }
 }
 
-// Each intruder's drop line: a dotted guide down its column to the top of the wall
-// there, so where it will hit is read off the board rather than worked out. Dotted
-// rather than solid so it never reads as a block in grayscale. An intruder still
-// queued above the open row is a small down-pointing wedge over its column, in the
-// gap under the header: where the next one comes from, not yet when.
+// Each intruder's drop line, down its column to the top of the wall, so where it will hit is read
+// and not worked out. Dotted, so it never reads as a block. One still queued is a wedge over its
+// column.
 void drawIntruders(Framebuffer& fb, const Stacker& s) {
     for (int i = 0; i < s.threatCount(); ++i) {
         const int col = s.threatCol(i), row = s.threatRow(i);

@@ -82,11 +82,9 @@ void drawGroundStationScene(Framebuffer& fb, int beat, const SceneGround& g) {
         }
     }
 
-    // The dishes. TWO DISCS, not one: the body, and a second one offset up and left
-    // drawn in the mouth's tone. What is left of the body is a crescent along the lower
-    // right, and a crescent is the only thing that reads as "a bowl turned toward you"
-    // at nine pixels across: a flat disc is the moon, and this scene already has a sky
-    // for that to be mistaken in.
+    // TWO DISCS: the body, and one offset up and left in the mouth's tone. The crescent left along
+    // the lower right is what reads as a bowl turned toward you at nine pixels. A flat disc is the
+    // moon.
     const Rgb565 dish = sceneTone(kToneDish);
     for (const Dish& d : kDishes) {
         const int cy = g.horizonY - d.lift - d.r;

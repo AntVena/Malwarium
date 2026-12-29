@@ -38,11 +38,9 @@ public:
         }
         const size_t wrote = p.putBytes(NVS_SAVE_KEY, data.data(), data.size());
         p.end();
-        // A short write (or 0) means the on-flash blob is now STALE relative to RAM:
-        // the very failure mode that reads as "progress silently reverted" after the
-        // next reboot/reflash (NVS is untouched by reflashing; only a failed write
-        // here can desync it from live state). Surfaced on the same boot-line tier as
-        // the "[save] loaded NVS" confirmation, so it's visible without a debugger.
+        // A short write means the save on flash is now STALE: what a player sees as "progress
+        // silently reverted" at the next boot. On the same boot-line tier as "[save] loaded NVS",
+        // so it shows without a debugger.
         if (wrote != data.size())
             Serial.printf("[save] NVS write FAILED: wrote %u/%u bytes\n",
                           (unsigned)wrote, (unsigned)data.size());

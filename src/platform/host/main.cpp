@@ -144,11 +144,8 @@ int main(int, char**) {
                 }
             }
         }
-        // Travel sleep has no host equivalent: there is no SoC to park and no
-        // battery to save, so the request is landed as a save and cleared, which
-        // leaves the window sitting on the screen the device would have gone dark
-        // from. That is the honest host behaviour: the seam is exercised, and the
-        // one thing the device tier does that matters to the SAVE still happens.
+        // There is no SoC to park, so the request lands as the save the device would have made, and
+        // is cleared.
         if (game.deviceStatus().travelSleepRequested() && game.saveNow()) {
             std::puts("[travel] would deep-sleep here; save landed");
             game.clearTravelSleep();

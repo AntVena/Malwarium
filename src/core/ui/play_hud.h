@@ -6,11 +6,10 @@ namespace mal {
 
 class Framebuffer;
 
-// The live readout a played board's footer shows, filled in by Game so neither board
-// knows which context it is being played in. `title` heads the board (the cabinet's
-// name, or the MAINT process's). A cabinet reads `score` against `scoreMax`; a MAINT run
-// reads the disk as it will stand (`fragNow`), what the run has taken off it so far
-// (`fragOff`) and what it has earned (`bits`, shown whenever the process `paysBits`).
+// A played board's footer, filled in by Game so no board knows which context it is in. A cabinet
+// reads `score` against `scoreMax`. A MAINT run reads the disk as it will stand (`fragNow`), what
+// the run has taken off it (`fragOff`), and what it has earned (`bits`, when the process
+// `paysBits`).
 struct PlayHud {
     const char* title = "";
     bool arcade = false;

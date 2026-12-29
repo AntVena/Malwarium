@@ -30,21 +30,17 @@ constexpr uint8_t kToneMoonMaria = 96;
 constexpr uint8_t kTreeline[] = {3, 6, 2, 5, 4, 3, 2, 6, 3, 5, 2, 4, 6, 3,
                                  2, 5, 3, 6, 4, 2, 5, 3, 6, 2, 4, 3, 5, 2};
 
-// The night sky, as (x, height up the sky): the second number a 256th of whatever sky
-// the ground leaves, so the field spreads over 174 rows above a resting pet and packs
-// into 130 above a fighter without losing a star off the top. Sparse and authored for
-// the reason the treeline is authored: rows of text are drawn straight over it. Kept
-// well under the brightness of `ink` so a star can never be mistaken for a glyph pixel.
+// The night sky, as (x, height up it in 256ths), so no star is lost off the top where a fight
+// leaves less sky. Sparse, and well under the brightness of `ink`, since text is drawn straight
+// over it.
 constexpr uint8_t kStars[][2] = {{18, 206},  {47, 230}, {73, 180},  {96, 217},
                                  {119, 196}, {141, 233}, {158, 168}, {177, 211},
                                  {203, 187}, {212, 224}, {31, 159},  {62, 127},
                                  {129, 148}, {186, 133}, {88, 109},  {166, 103}};
 
-// The moon, low over the water: high enough up the sky to clear the copy a screen puts
-// on it, low enough that its reflection has water to lie on. On ROCK THE DOCK it lands
-// in the gap between the foot of the field and the top of the opponent's card, and it
-// is therefore MORE of it the further the bracket goes: every entrant knocked out
-// shortens the field above it, which is the collapse paying for something twice.
+// The moon, low over the water: clear of a screen's copy, with water left to lie on. On ROCK THE
+// DOCK it sits between the foot of the field and the opponent's card, so more of it shows as
+// entrants are knocked out.
 constexpr int kMoonX = 100;
 constexpr uint8_t kMoonUp = 98;
 constexpr int kMoonR = 8;

@@ -61,11 +61,9 @@ void RigShopScreen::enter(const RigShopHost& host) {
 }
 
 int RigShopScreen::nextSlot(const RigShopHost& host, int cur, int dir) const {
-    // One index space for both kinds of slot: index 0 is the SERVICES head
-    // (kRigSlotServices, -1) and index i+1 is row i, so `slot + 1` is the index of any
-    // slot and the walk is the same arithmetic for both. A cursor on a slot that has
-    // just left the list steps from where it was, so a bought-out row hands the cursor
-    // to its neighbour.
+    // One index space: 0 is the SERVICES head (kRigSlotServices, -1) and i+1 is row i. A cursor on
+    // a slot that has just left the list steps from where it was, so a bought-out row hands it to
+    // its neighbour.
     const auto offered = [&host](int idx) {
         const int slot = idx - 1;
         return slot == kRigSlotServices ? host.rig().servicesOffered()

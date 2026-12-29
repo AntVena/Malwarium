@@ -148,11 +148,10 @@ const ArcadeGameDef kArcadeGames[] = {
      kCryptogramBrief,
      static_cast<int>(sizeof(kCryptogramBrief) / sizeof(kCryptogramBrief[0]))},
 
-    // The Metamorphic hatch, with no egg riding on it, and the one cabinet whose
-    // SUBJECT can change: a pet on the family that wears borrowed colours rehearses on
-    // the board itself, and anybody else's pet watches the egg do it (Game::chromaSubject).
-    // Its dial moves the window like the paced games, and HARD adds the rule the hatch
-    // never plays with: the water can change under you once you have committed.
+    // The Metamorphic hatch, and the one cabinet whose SUBJECT can change: a pet that wears
+    // borrowed colours rehearses on the board itself, and any other watches the egg do it
+    // (Game::chromaSubject). HARD adds a rule the hatch never plays with: the water can change once
+    // you have committed.
     {"chroma", "CHROMATOPHORE",
      "WEAR THE WATER BEFORE THE SWEEP.",
      "ICON_ARCADE_CHROMA", "HOW LONG YOU GET, AND IF THE WATER MOVES.",

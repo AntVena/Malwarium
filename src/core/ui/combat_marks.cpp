@@ -69,11 +69,9 @@ int channelTurns(const Combatant& c) {
                ? c.moves[i]->channelTurns : 0;
 }
 
-// Which frame of a status glyph is up. A sheet with one cell holds still and one with
-// more walks them, so giving a condition an animation is an art change and not a code
-// change: the same bargain idleFrame makes for creatures (core/render/sprite.h). Halved
-// off the anim beat because the strip sits under a fighter's feet: at the full rate a
-// rocking skull competes with the fight it is describing.
+// Which frame of a status glyph is up. A sheet with one cell holds still, so animating a condition
+// is an art change. Halved off the anim beat: at the full rate a rocking skull competes with the
+// fight.
 int glyphFrame(const SpriteData& s, int animBeat) {
     return s.frames > 1 ? (animBeat / 2) % s.frames : 0;
 }

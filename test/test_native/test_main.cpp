@@ -794,6 +794,7 @@ int g_failures = 0;
     RUN(test_food_and_ingredients_split_the_pantry) \
     RUN(test_lockout_group_keeps_its_name_under_a_tab) \
     RUN(test_no_meal_notice_is_on_the_lists_that_miss_it) \
+    RUN(test_items_list_skips_an_unknown_id) \
     RUN(test_only_food_carries_a_taste) \
     RUN(test_items_header_names_the_lockout) \
     RUN(test_only_the_focused_item_name_travels) \

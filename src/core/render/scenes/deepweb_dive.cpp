@@ -80,11 +80,8 @@ constexpr int kPulseGap = 56;
 constexpr int kPulseSpeed = 5;
 constexpr int kPulseW = 5, kPulseTail = 12;
 
-// A school of fish crossing the mid-water, dark against the light coming down: what
-// says "under the sea" before anything else on the canvas does. Each is (x, row as a
-// 256th of the way down to the horizon), and the school drifts right a column a beat
-// and wraps. Spaced wide because each one is a shape, not a speck: at a few pixels a
-// fish was a dash of noise, and at this size it is the thing a glance names first.
+// A school crossing the mid-water: (x, row as a 256th of the way down to the horizon), drifting
+// right a column a beat and wrapping. Spaced wide, since each is a shape and not a speck.
 constexpr uint8_t kFish[][2] = {{8, 66}, {28, 82}, {22, 100}, {46, 92},
                                 {150, 72}, {170, 88}};
 

@@ -78,11 +78,9 @@ int levelDefenseRating(int points) {
     return points > 0 ? points * kLevelDefensePerPoint : 0;
 }
 
-// The curve and why it is this one are on the declaration (level_curves.h). Rounded to the
-// nearest point rather than truncated: the hits here are small, and truncating a curve
-// whose ratings are rarely exact percentages would quietly add a point of cut to most of
-// them. 64-bit in the middle because neither side is bounded: a deep wall and a big hit
-// multiply.
+// The curve is argued on its declaration. Rounded and not truncated, since the hits are small and
+// truncating would add a point of cut to most of them. 64-bit in the middle: neither side is
+// bounded.
 int defendedDamage(int dmg, int defense) {
     if (dmg <= 0) return dmg;
     const int64_t d = dmg;

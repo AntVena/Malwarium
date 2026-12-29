@@ -185,11 +185,9 @@ inline constexpr ItemDef kPantryItems[] = {
      /*walkWarp=*/ItemDef::WalkWarp::None, /*use=*/ItemDef::Use::Consume,
      /*category=*/ItemDef::Category::Derive, /*dropWeight=*/55},
 
-    // A jail is the isolation primitive a process gets put in when it can't be trusted
-    // loose, which is what makes this the thing you fold into Linkguine to sever it.
-    // Eaten raw it is a staple like any other; its reason to exist is the recipe.
-    // ASCII only: the font is 32..126 (font_glyphs.cpp), so an "ñ" would draw as a
-    // blank cell and mis-measure textWidth, which counts bytes.
+    // A jail isolates a process that can't be trusted loose, which is why this goes into Linkguine
+    // to sever one. ASCII only: the font is 32..126, and an "n" with a tilde would draw as a blank
+    // cell.
     {"jailapeno", "Jailapeno", ItemDef::Type::Food, ItemDef::Rarity::Common,
      "Hot enough to keep you locked in your seat.",
      ItemDef::Context::Anytime, {{IE::Kind::Hunger, 3}, {IE::Kind::Happy, 4}},

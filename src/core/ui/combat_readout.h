@@ -62,8 +62,8 @@ const SpriteData* combatVsGlyph(CombatVsKind kind);
 // the next exchange will use.
 struct CombatVitals {
     int health = 0, maxHealth = 0;
-    int power = 0;     // powerMultPct + stackPowerBonus, the SUM combat multiplies by
-    int defense = 0;   // DEF rating + the Cipher stack; may be negative
+    int power = 0;     // Combatant::livePower
+    int defense = 0;   // Combatant::liveDefense; may be negative
     int speed = 0;     // rounded to whole ticks (a siphon steals fractions)
 };
 CombatVitals combatVitals(const Combatant& c);

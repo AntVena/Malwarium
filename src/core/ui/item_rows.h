@@ -57,7 +57,7 @@ int firstSelectableRow(const std::vector<InvRow>& rows);
 // Where a cursor left at `at` rests in rows that may have changed under it: there if it is an item,
 // else the next one down, else the last. -1 with no items.
 int restingRow(const std::vector<InvRow>& rows, int at);
-// By `dir` (+1/-1), skipping headings and wrapping.
+// By `dir` (+1/-1), skipping headings and wrapping. -1 with no items.
 int stepSelectableRow(const std::vector<InvRow>& rows, int cur, int dir);
 
 // --- The type-picker: a tile screen the submenu opens on once the upgrade is owned ---

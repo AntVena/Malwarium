@@ -138,11 +138,9 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
     for (int i = 0; i < kLevelStatCount; ++i)
         f.spec.statPoints[i] = static_cast<uint8_t>(points[i] > 255 ? 255 : points[i]);
 
-    // Moves: one per slot this stage has unlocked, each matching that slot's stamped
-    // Attack/Defend kind on THIS creature. Line-exclusive moves stay inside their
-    // line automatically: moveAllowedForLine is the same predicate the player's own
-    // picker filters on, so a Worm entrant can no more field a Phishing move than a
-    // raised Worm could.
+    // One move per slot this stage has unlocked, of the slot's stamped kind on THIS creature.
+    // moveAllowedForLine is the predicate the player's own picker filters on, so an entrant fields
+    // nothing a raised pet couldn't.
     const auto moves = reg.allMoves();
     const int slots = MoveLoadout::slotsForStage(stage);
     for (int i = 0; i < slots; ++i) {

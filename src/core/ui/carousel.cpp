@@ -57,11 +57,8 @@ void drawSlotLabel(Framebuffer& fb, int cursor, const char* label, Rgb565 c) {
     drawSlotText(fb, cursor, slotTrackTop(cursor) + (kTrackH - kFontH) / 2, label, c);
 }
 
-// The focus box, and the one thing it must always do: FIT WHAT IT MARKS. Around an
-// icon that is the icon's own 28px cell; around a WORD it is the word, because a box
-// sized to the icon is narrower than any label past four characters and its side
-// strokes land on top of the glyphs (kCarouselLabelMaxChars, carousel.h, is the budget
-// that keeps a label inside the column at all).
+// The focus box FITS WHAT IT MARKS: an icon's 28px cell, or the word, since a box sized to the icon
+// puts its strokes through any label past four characters.
 void drawWordFocusBox(Framebuffer& fb, int cursor, const char* label, Rgb565 c) {
     const int bw = textWidth(label) + 2 * kLabelBoxPad + 2 * kBoxThick;
     const int bh = kFontH + 2 * kLabelBoxPad + 2 * kBoxThick;

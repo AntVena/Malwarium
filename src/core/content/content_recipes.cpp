@@ -65,11 +65,9 @@ const MergeRecipe kMergeRecipes[] = {
     {"RAMen",
      {{"null_noodles", 2}, {"regeggs", 1}, {"data_leek", 1}, {"kernel_oil", 1}},
      "ramen", 1, /*wire=*/13, "MERGED RAMEN"},
-    // The first of the six EPIC methods, and every one of them wants a staple off the
-    // scarce shelf (items/pools.h's kRareStapleWalkWeight): a dish that hands a pet
-    // something for life must be limited by an INGREDIENT rather than by a cooldown,
-    // because the recipe is permanent once won and nothing else throttles it. Honeypot
-    // Yogurt is the mascarpone this was missing.
+    // The six EPIC methods each want a staple off the scarce shelf (items/pools.h): a dish that
+    // gives a pet something for life is limited by an INGREDIENT, since the recipe is permanent and
+    // nothing else throttles it.
     {"Tiramisudo",
      {{"java", 2}, {"honeypot_yogurt", 1}, {"breadcrumbs", 2},
       {"vanilla_extract", 1}},
@@ -135,11 +133,9 @@ const MergeRecipe kMergeRecipes[] = {
     {"Quicksortbet",
      {{"grepefruit", 2}, {"honeypot_yogurt", 1}, {"syntactic_sugar", 1}},
      "quicksortbet", 1, /*wire=*/31, "MERGED QUICKSORTBET"},
-    // The fourth service: the rest of the kitchen, grouped the way the item table
-    // groups it. Every staple on the pantry's three shelves is named by at least one
-    // row here, so nothing is only ever eaten raw. Four rows are second-order (their
-    // lead ingredient is another dish): BruSSHetta and Kernel Panini want a Buguette,
-    // Payloaf wants a NaN Bread, and Disk Platter wants a BruSSHetta.
+    // The fourth service, grouped as the item table is. Between them the rows name every pantry
+    // staple, so nothing is only ever eaten raw. Four lead with another dish: BruSSHetta, Kernel
+    // Panini, Payloaf and Disk Platter.
     {"Buguette", {{"self_signed_flour", 3}, {"c_salt", 1}},
      "buguette", 1, /*wire=*/32, "MERGED BUGUETTE"},
     {"CHAPati",

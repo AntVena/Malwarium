@@ -44,11 +44,9 @@ inline constexpr ItemDef kKitItems[] = {
      {{IE::Kind::Hunger, -15}, {IE::Kind::Frag, -15}, {IE::Kind::HappyToward50, 20}},
      /*combatHeal=*/0, /*preEncounterXp=*/0, /*bits=*/5},
 
-    // Boot Accelerator: the egg accelerator, in the starting kit and stocked at
-    // Pier-to-Peer. Use on a Boot-Sector egg takes its CutIncubationMin off the
-    // incubation, floored at the crackable window: every line's hatch minigame is
-    // played at lay-time, so there is nothing left for an item to open. Quest-typed
-    // (falls through the egg-phase ITEMS gate), no vitals, egg-only.
+    // Takes its CutIncubationMin off an egg's incubation, floored at the crackable window: the
+    // hatch minigame is played when the egg is laid, so there is nothing left to open. Quest-typed,
+    // which is what an egg may use.
     {"boot_accelerator", "Boot Accelerator", ItemDef::Type::Quest,
      ItemDef::Rarity::Common,
      "Skips the slow start-up so you can say hello sooner.",
@@ -79,11 +77,9 @@ inline constexpr ItemDef kKitItems[] = {
      /*dropWeight=*/0, /*cache=*/{/*bits=*/10, /*draws=*/1, /*drawChancePct=*/100,
                 kCachePoolCommon, poolN(kCachePoolCommon), /*findWeight=*/50}},
 
-    // Backdoor/Rootkit/Kernel/Checkpoint Bell: a diving bell lowers you straight to a
-    // depth instead of swimming down. These arm the NEXT DeepWeb Dive to skip
-    // straight to a given depth (SetStartDepth(ToBest)), consumed the moment
-    // that dive starts, so a pet re-earns its way back to a genuine struggle
-    // without re-walking every shallow depth first.
+    // The diving bells arm the NEXT DeepWeb Dive to start at a depth (SetStartDepth,
+    // SetStartDepthToBest), and are consumed when it does, so a pet gets back to a real struggle
+    // without the shallows.
     {"backdoor_bell", "Backdoor Bell", ItemDef::Type::Tool,
      ItemDef::Rarity::Common, "A hidden way in that never bothers with the usual checks.",
      ItemDef::Context::Anytime, {{IE::Kind::SetStartDepth, 16}, {IE::Kind::StartDepthPayPct, 25}}},

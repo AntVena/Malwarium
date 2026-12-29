@@ -78,11 +78,8 @@ inline constexpr LootEntry kCachePoolRare[]     = {{"backup_drive"}, {"sinkhole_
                                                    {"marshalled_mallows"}};
 inline constexpr LootEntry kCachePoolEpic[]     = {{"rollback"}, {"repartition"}, {"yubi_cookie"},
                                                    {"backup_drive"}, {"restore_point"}};
-// The share of the commendation pool one PALETTE CHIP draws at. Six of them against
-// five consumables, so a first commendation is about as
-// likely to pay a colour set as a prize and a device that has them all is back to the
-// pool it started with. Lives here rather than in tunables.h because it is a fact about
-// this one pool's balance, not a cross-cutting one.
+// What one PALETTE CHIP draws at: the six are about as likely as the consumables beside them, and a
+// device that has them all is back to those.
 inline constexpr int kChipDrawWeight = 6;
 
 // What an achievement pays out, which is earned by a whole ladder and so hands over the scarce
@@ -102,17 +99,12 @@ inline constexpr LootEntry kCachePoolCommend[]  = {{"restore_point"}, {"yubi_coo
                                                    {"redshift_lens", kChipDrawWeight}};
 template <int N>
 constexpr int poolN(const LootEntry (&)[N]) { return N; }
-// The share of a staple's own dropWeight it draws at in kLootPool below. The pantry
-// is meant to be the bulk of what a CACHE hands over, but the walk's loot event is the
-// surest source of the scarce utility items: at full weight the staples would crowd
-// those out, so every pantry row
-// there carries this override instead.
+// What a staple draws at in kLootPool, in place of its own dropWeight: at full weight the pantry
+// would crowd the scarce utility items out of the walk, their surest source.
 inline constexpr int kStapleWalkWeight = 8;
-// ...and the share the six SCARCE staples draw at: the ones the Epic dishes are gated
-// on (kCachePoolRare above). A quarter of an ordinary staple's, so a walk still turns
-// one up now and then and an Epic dish stays cookable without a cache, just slowly.
-// This is the one number that decides how fast a player can hand a pet a permanent
-// upgrade, so it lives beside the weight it is a fraction of rather than in tunables.
+// ...and what the six SCARCE staples draw at (kCachePoolRare), a quarter of an ordinary one: an
+// Epic dish stays cookable without a cache, just slowly. This decides how fast a player can hand a
+// pet a permanent upgrade.
 inline constexpr int kRareStapleWalkWeight = 2;
 
 // The walk loot-cache event's own pool (Game::grantLootReward + the Wi-Fi sleeping-

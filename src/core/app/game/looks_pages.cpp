@@ -48,11 +48,9 @@ void LooksPages::open(const LooksHost& host, CfgScreen page) {
     }
 }
 
-// A walks every row, locked ones included, as BACKGROUND does: the line under the header
-// says where the focused set comes from, which is how an operator learns there is more
-// to find. A locked row refuses and the page stays, its LOCKED tag being the answer.
-// Applying is instant and total, so the page the operator lands back on is the
-// confirmation.
+// A walks every row, locked ones included, since the line under the header says where the focused
+// set comes from. A locked row refuses, its LOCKED tag being the answer. Applying is instant, so
+// the page is its own confirmation.
 CfgMove LooksPages::onTheme(LooksHost& host, const ButtonEvent& ev) {
     return pickerPress(ev, [&] { pick_ = stepRow(pick_, kThemeCount, +1); }, [&] {
         return leaveIfApplied(host.setThemePick(palThemeByName(kThemes[pick_].palette)));

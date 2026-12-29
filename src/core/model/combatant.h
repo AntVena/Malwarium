@@ -162,6 +162,9 @@ struct Combatant {
 
     int stackPowerBonus = 0;    // banked by Lockout-track hits, into the attack mult
     int stackDefenseBonus = 0;  // banked by Cipher-track casts, into the DEF rating
+    // What the next exchange uses: what a siphon or a rot left, and what the stack has banked.
+    int livePower() const { return powerMultPct + stackPowerBonus; }
+    int liveDefense() const { return defense + stackDefenseBonus; }
 
     // Feeding frenzy: the run of steal casts made with the bubble up, and the flat, uncapped damage
     // it has banked. Casting the bubble holds the run; swinging while exposed breaks it.

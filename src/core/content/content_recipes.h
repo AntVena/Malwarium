@@ -26,11 +26,8 @@ struct MergeRecipe {
     const char* displayName;
     RecipeInput inputs[kMaxRecipeInputs];
     const char* outputId; int outputQty;
-    // Stable save identity. The owned-recipe bitmask's bit index (SaveData::
-    // recipesUnlocked). NEVER reused, never renumbered: rows may be reordered or
-    // retired freely, but a retired recipe's number stays burned, exactly as a quote's
-    // wire does. The gate asserts uniqueness and that every number is under
-    // kMergeRecipeWireCap.
+    // Its bit in SaveOperator::recipeOwned. Rows may be reordered or retired freely, but a number
+    // is NEVER reused or renumbered. The gate holds each unique and under kMergeRecipeWireCap.
     int wire;
     const char* logText;       // Hacker-Log line written on a successful craft
     // Item ids the operator must have COLLECTED (ever held: OperatorShelves::itemCollected, not

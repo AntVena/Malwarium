@@ -25,11 +25,9 @@ void Game::grantRecipe(int recipeIndex) {
     dirty_ = true;
 }
 
-// Is this recipe one the operator is ALLOWED to be handed right now? Not owned yet,
-// somewhere to cook it, and (for a dish a storefront stocks) proof they have met the
-// dish. The Decryptogram's prize ladder asks this and nothing else does, but it lives
-// here beside the ownership bit rather than in the board's file, because what makes a
-// recipe grantable is a fact about cooking.
+// May the operator be handed this recipe now: not owned, somewhere to cook it, and, for a dish a
+// storefront stocks, proof they have met it. Only the Decryptogram's prize ladder asks, but what
+// makes a recipe grantable is a fact about cooking.
 bool Game::recipeGrantable(int recipeIndex) const {
     if (!isIndex(recipeIndex, kMergeRecipeCount)) return false;
     if (recipeOwned(recipeIndex)) return false;

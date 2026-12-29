@@ -63,9 +63,8 @@ bool readString(Scan& s, char* out, size_t cap) {
     return walkString(s, out, cap, &fits) && fits;
 }
 
-// Consume a string we don't need to keep. Length-agnostic on purpose: skipping a
-// field this firmware doesn't know about must never fail just because the value
-// is long, or a later publish adding a field would strand older devices.
+// Consume a string we don't keep, however long: a later publish adding a field must not strand
+// older devices.
 bool skipString(Scan& s) {
     bool fits = false;
     return walkString(s, nullptr, 0, &fits);
@@ -120,9 +119,7 @@ bool readSha256(Scan& s, uint8_t out[32]) {
     return true;
 }
 
-// Skip one JSON value of any type, so a row carrying a field this firmware
-// doesn't know about is still readable. Forward compatibility is the point: a
-// later publish must be able to add a field without stranding older devices.
+// Skip one JSON value of any type, so a row with a field this build doesn't know still reads.
 bool skipValue(Scan& s) {
     s.skipWs();
     if (s.done()) return false;

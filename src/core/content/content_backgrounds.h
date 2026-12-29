@@ -14,11 +14,8 @@
 
 namespace mal {
 
-// How the picker says a background is come by, and how Game decides whether it is.
-// Four kinds, because there are four kinds of thing an operator does: they raise
-// creatures, they clear areas, they fight in the arena, and they climb the achievement
-// ladders, which is the one that scales, since a ladder already exists for every
-// system on the device and none of them paid out a place before.
+// What earns a background: raising creatures, clearing areas, fighting in the arena, or climbing
+// the achievement ladders. The picker says it and Game decides by it.
 enum class BackgroundSource : uint8_t {
     Start,     // owned from the first boot
     Raise,     // a creature that lives here has been raised
@@ -83,11 +80,8 @@ inline constexpr BackgroundDef kBackgrounds[] = {
     {SceneId::MainframeRow, 11, "MAINFRAME ROW", "TAKE THE DOCK TWICE",
      BackgroundSource::Bracket, /*rung=*/2},
 
-    // The achievement prizes. Each one is the ROOM its ladder is about. The kitchen
-    // the recipes are cooked in, the bench the rig is built on, the mast the spectrum
-    // is mapped from, the city the steps add up to, so the reward for climbing a
-    // ladder is somewhere to stand that says which one you climbed. Four families that
-    // paid Bits and a cache and nothing you could look at, until now.
+    // The achievement prizes, each the ROOM its ladder is about, so the reward for climbing one is
+    // somewhere to stand that says which.
     {SceneId::TheLine, 12, "THE LINE", "RUN A WORKING KITCHEN",
      BackgroundSource::Achieve, /*rung=*/0, "RECIPES_10"},
     {SceneId::CrtBench, 13, "THE CRT BENCH", "BUILD A FULL RIG",

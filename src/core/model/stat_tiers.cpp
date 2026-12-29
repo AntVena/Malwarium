@@ -7,11 +7,8 @@ namespace mal {
 
 namespace {
 
-// The grid, [stat][tier]. Rows are written in the order the STAT page lists them, and
-// the page walks this table rather than carrying a layout of its own.
-//
-// Every threshold reads kStatTier*Points rather than a literal: the ladder being uniform
-// is the feature, and a row that could name its own number is a row that could break it.
+// The grid, [stat][tier], in the order the STAT page lists it, which walks this table. Every
+// threshold is a kStatTier*Points, since the ladder being uniform is the feature.
 const StatTierDef kTiers[kLevelStatCount][kStatTierCount] = {
     // POWER: the accelerating band, then the two ways past a defence.
     {{"OVERCLOCK", kStatTier1Points, kLevelPowerPctPerSpecPoint, kLevelPowerPctPerPoint,

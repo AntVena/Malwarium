@@ -148,8 +148,10 @@ struct AreaDef {
     AreaStorefrontDef modShop;  // mod storefront: listings resolve via ContentRegistry::mod
     const char* const* modPoolIds;  // this area's mod-loot table (drop weighted by rarity)
     int modPoolCount;
-    // What a won wild encounter can hand over, written out in full rather than as a delta on a
-    // shared base.
+    // What a won wild encounter can hand over, each row at its item's own dropWeight unless it
+    // names one (items/pools.h). Written out in full, and led by the four staples every area
+    // shares: two snacks, the combat shield, and the cleaner, since fighting is what fragments a
+    // pet.
     const LootEntry* wildLootPool;
     int wildLootPoolCount;
     // Its chapters (content/story.h). Zeroed is an area not written yet, and fires nothing.

@@ -14,13 +14,11 @@ struct Combatant;
 // `absorbed` is a list rather than a counter.
 bool polymorphHasAbsorbed(const Combatant& c, const MoveDef* m);
 
-// Record `m` as cast and pay for it, if it is new to `c` and `c` plays this game at all.
-// Returns true when it actually paid, which the combat screen's popup reads.
+// Record `m` as cast and pay for it, if it is new to `c` and `c` plays this game at all. True when
+// it paid, which the combat screen's popup reads.
 //
-// The payout MUTATES the fighter's live stats rather than being derived on read: begin()
-// captures basePowerMultPct/baseSpeed/baseDefense and the stat panel draws
-// live-against-base, so moving the real field is what makes an absorbed stack visible.
-// max-Health could not be derived in any case: a pool being chipped cannot be restated.
+// It moves the live stats, and the stat panel draws those against what the fight started with,
+// which is what makes an absorbed stack visible.
 bool polymorphAbsorb(Combatant& c, const MoveDef* m);
 
 // Pay `points` stat points' worth in `kind`'s currency: Attack buys Power and Speed,

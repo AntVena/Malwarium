@@ -34,11 +34,8 @@ int VaultScreen::rows(const VaultHost& host, const ItemDef** out, int max) {
         const ItemDef* d = host.content().item(s.id);
         if (d && vaultCashable(*d) && n < max) out[n++] = d;
     }
-    // Tickets above caches, then richest draw first: a cache's rarity IS its payout
-    // tier (its row grades bits/draws/pool by it), so the top cache row is
-    // always the best thing to open, and a Decryptogram outranks all of them because it
-    // is the only row here that is a GAME rather than a draw. Inventory order is
-    // insertion order, which says nothing a player cares about.
+    // Tickets above caches, being the only row that is a GAME, then the richest draw first, since a
+    // cache's rarity IS its payout tier. Inventory order says nothing a player cares about.
     std::stable_sort(out, out + n, [](const ItemDef* a, const ItemDef* b) {
         const bool at = a->use == ItemDef::Use::PlayCryptogram;
         const bool bt = b->use == ItemDef::Use::PlayCryptogram;

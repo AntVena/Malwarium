@@ -276,7 +276,7 @@ void Combat::trackFrenzyStreak(Combatant& actor, const MoveDef& mv) {
 // What the swing is worth before the far side has any say, so nothing here reads the target.
 int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
                         bool swingingSeized) {
-    int mult = actor.powerMultPct + actor.stackPowerBonus;
+    int mult = actor.livePower();
     // Extortion Ledger (mod): more, the more ransom is still owed.
     if (actor.ransomPool > 0) {
         const int owed = actor.mods.mag2(ModEffect::ExtortionLedger);
@@ -392,7 +392,7 @@ int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int
         dmg = 0;
     } else {
         const Pierce pierce(actor, target, mv);
-        dmg = defendedDamage(dmg, pierce.through(target.defense + target.stackDefenseBonus));
+        dmg = defendedDamage(dmg, pierce.through(target.liveDefense()));
         dmg = springCanary(target, dmg);
         // A pure rider has no hit for the brace to spend itself on, so it stays up whole.
         if (target.guard > 0 && baseDmg > 0) dmg = spendBrace(actor, target, pierce, dmg);

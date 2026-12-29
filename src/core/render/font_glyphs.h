@@ -10,11 +10,8 @@
 
 namespace mal {
 
-// Which cut to read. A face is a table, never a metric: Bold is the regular
-// table smeared a column right, so it shares kFontW / kFontH / kFontAdvance and
-// costs a layout nothing to switch to. Reserve it for the one thing on a screen
-// that outranks the rest: emphasis stops meaning anything once two things claim
-// it. Order matches the generated face lookup.
+// Bold is the regular table smeared a column right, so switching costs a layout nothing. Keep it
+// for the one thing on a screen that outranks the rest. Order matches the generated face lookup.
 enum class FontFace { Regular, Bold };
 
 // The kFontH rows of `c` in `face`, bit(kFontW-1) = leftmost column; nullptr for

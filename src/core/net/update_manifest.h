@@ -45,11 +45,9 @@ public:
     // later firmware keeps the rows it understands rather than failing the check.
     static constexpr int kMaxArtifacts = 4;
 
-    // Parse `len` bytes at `json` (need not be NUL-terminated). Any row missing a
-    // field, carrying a malformed SHA-256, or claiming a zero size is REJECTED:
-    // without signing the hash is the only integrity check there is, so a row that
-    // can't be verified is not installable and must never reach the caller.
-    // Leaves the previous contents cleared regardless of outcome.
+    // Parse `len` bytes at `json`, NUL-terminated or not, replacing what was held. A row missing a
+    // field, with a malformed SHA-256 or a zero size is REJECTED: nothing is signed, so the hash is
+    // the only integrity check there is.
     ManifestParse parse(const char* json, size_t len);
 
     int count() const { return count_; }

@@ -31,11 +31,9 @@ void drawExplRowFocus(Framebuffer& fb, int y, int pitch);
 // still the non-colour channel; the pulse only draws the eye to it.
 Rgb565 explNameInk(RowFocus focus, int beat);
 
-// The 20x20 glyph column, for a zone the player can actually see. A zone whose
-// ICON_SECTOR_<AREA_ID> hasn't been drawn yet gets an empty frame rather than nothing,
-// so the frame means exactly one thing (art pending), and the text beside it sits at
-// the same x either way. A LOCKED row draws no glyph at all: it has nothing to show
-// yet, and a column of identical frames would drown the one zone that does.
+// The 20x20 glyph column. A zone whose ICON_SECTOR_<AREA_ID> isn't drawn yet gets an empty frame,
+// and a LOCKED row gets nothing, so the frame means one thing and doesn't drown the zones that have
+// art.
 void drawExplIconSlot(Framebuffer& fb, const SpriteData* icon, int rowY, int pitch);
 
 // An area's sector glyph, by the ICON_SECTOR_<AREA_ID> convention (the same

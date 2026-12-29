@@ -171,11 +171,8 @@ void drawFoodsScreen(Framebuffer& fb, const ContentRegistry& reg,
                 const SpriteData* icon = itemIcon(reg, r.cells[c]->id);
                 if (!icon) continue;
                 const int cx = kGridX + c * kCellPitch;
-                // The one channel this page reports on, and it is a VALUE difference
-                // rather than a hue: a tasted dish is drawn in ink, an untasted one in
-                // the dim, at a coverage low enough that the grid reads as a plate half
-                // filled in from across the room. Both survive the grayscale gate,
-                // which nothing built on colour alone would.
+                // A VALUE difference and not a hue: a tasted dish is in ink and an untasted one
+                // dim, so the grid reads as a plate part filled in.
                 if (r.eaten[c])
                     drawSpriteTinted(fb, *icon, 0, cx, y, palColor(Pal::INK));
                 else

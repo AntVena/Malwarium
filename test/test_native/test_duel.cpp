@@ -128,6 +128,26 @@ void test_duel_turns_down_what_it_cannot_fight() {
         CHECK(!hear(d.a, kMacB, inviteOf(6, rival)));
         CHECK(d.a.linkPlay().phase() == PvpPhase::Arming && d.id() != 6);
     }
+    {   // Nor of one still waiting on its answer: only the operator being asked can cross it.
+        Duel d;
+        d.invite();
+        sent(d.a);
+        const uint32_t asked = d.id();
+        CHECK(!hear(d.a, kMacC, inviteOf(5, rival)) && declined(d.a, PvpDeclineReason::Busy));
+        CHECK(d.a.linkPlay().phase() == PvpPhase::Inviting && d.id() == asked);
+    }
+    {   // Not even a chase for a flag, while the fight is still on.
+        Duel d;
+        d.fight();
+        sent(d.a);
+        const uint32_t fought = d.id();
+        captureFlag(d.a, d.t);
+        const uint32_t nonce = d.a.linkPlay().flag()->nonce;
+        const PvpStake stake{nonce, flagProof(apKey(), nonce, 6)};
+        CHECK(!hear(d.a, kMacC, inviteOf(6, rival, stake)));
+        CHECK(declined(d.a, PvpDeclineReason::Busy));
+        CHECK(d.a.linkPlay().fighting() && d.id() == fought);
+    }
 }
 
 // --- Gate: what a challenge needs before anything is sent ---

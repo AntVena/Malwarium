@@ -492,8 +492,8 @@ void test_shelf_stat_pickers_show_the_trade() {
 void test_shelf_shortcut_says_its_key() {
     const WarpPickerRow rows[] = {{"HERE", "ITEMS", "SHOP KEY", true},
                                   {"THERE", "MODS", "MOD KEY", false}};
-    Framebuffer fb = canvas();
-    drawWarpPicker(fb, rows, 2, 0);
+    const Framebuffer fb = drawn([&](Framebuffer& f) { drawWarpPicker(f, rows, 2, 0); });
+    CHECK(anyNonPaper(fb, 0, 0, kActiveW / 2, kHeaderRule));   // titled
     CHECK(beside(fb, "HERE", ink(), "ITEMS", accent()) && finds(fb, "SPENDS SHOP KEY", dim()));
     CHECK(beside(fb, "THERE", dim(), "MODS", dim()) && finds(fb, "NO MOD KEY", dim()));
     CHECK(hints(fb, "A NEXT  B GO  C BACK", Pal::INK));

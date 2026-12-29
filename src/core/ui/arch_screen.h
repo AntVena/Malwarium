@@ -23,11 +23,8 @@ class ContentRegistry;
 // SELL and RECORDS), so a family added to kCreatureLines shows up here without an edit.
 struct ArchPickRow {
     ArchGroup group;
-    // Held BY VALUE, not as a pointer: a family's label is derived from its id rather
-    // than authored (CreatureLine carries no display name), so there is no string in the
-    // content tables to point at and a shared scratch buffer would be one more thing
-    // whose lifetime a caller has to know about. Sized to kCarouselLabelMaxChars' order
-    // of magnitude: the longest label on it is METAMORPHIC.
+    // Held BY VALUE: a family's label is derived from its id, so there is no content string to
+    // point at. The longest is METAMORPHIC.
     char label[20];
     int count;          // rows behind this group (the NEW EGG row carries 0)
 };

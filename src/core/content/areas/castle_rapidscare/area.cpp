@@ -12,20 +12,13 @@
 namespace mal {
 
 namespace {
-// This area's WILD-win drop table: what a won wild encounter here hands over.
-// Rows draw at each item's own dropWeight (a bare id is the rule; see
-// items/pools.h). The first four are the staple set every area shares: two
-// snacks, the combat shield, and the cleaner. Fighting fragments the pet, so a
-// wild win is where you top the cleaner up.
 const LootEntry kWildLoot[] = {
     {"dyno_nuggets"}, {"tortilla_chip"}, {"backup_drive"}, {"disk_scrubber"},
 };
 
-// The endgame pool: the keep's own set, the DeepWeb's classic Epics, and a SECOND source
-// of Watchdog Timer + Faraday Cage. Earlier areas debut one threat each and pay out its
-// counter in the same loot table; the keep's apex wields BOTH riders at once (nag_screen,
-// below), so it re-stocks both counters for a player whose Bayou/Moors rolls never turned
-// one up.
+// The endgame pool: the keep's own set, the DeepWeb's classic Epics, and a SECOND source of
+// Watchdog Timer and Faraday Cage, since the keep's apex wields both riders at once (nag_screen,
+// below).
 const char* const kModPool[] = {"ghost_process",  "deadman_switch", "raid_mirror",
                                 "backup_uplink",  "watchdog_timer", "faraday_cage",
                                 // The keep's OWN set: the deep rungs of the four

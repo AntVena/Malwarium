@@ -85,11 +85,8 @@ void VitalsPage::draw(Framebuffer& fb, const StatSources& s, StatPager pager, in
     const PulsePhase pulse = pulseAt(beat);
     drawStatHeader(fb, "STAT", pager);
 
-    // Name · generation. The stage is NOT here: it is spelled out under its own node on
-    // the indicator below, which is where the reader is already looking to see how far
-    // along the pet is. Naming it twice cost the header 94px, and a pet's name is
-    // eleven or twelve characters often enough that the row would cut it (the first
-    // Ransomware egg hatches as CryptoShell, into exactly that).
+    // Name and generation. The stage is under its own node on the indicator below: naming it here
+    // too cost 94px, and cut a name like CryptoShell.
     char gen[12];
     std::snprintf(gen, sizeof(gen), "GEN %d", pet.generation);
     drawLabelValue(fb, kMargin, kRowTop, {pet.creature->displayName, palColor(Pal::INK)},
