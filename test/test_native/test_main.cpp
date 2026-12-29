@@ -255,6 +255,7 @@ int g_failures = 0;
     RUN(test_cfg_dev_reset_row)             \
     RUN(test_cfg_factory_reset_hold)        \
     RUN(test_cfg_factory_reset_scopes_differ) \
+    RUN(test_cfg_a_title_is_won_once) \
     RUN(test_cfg_screens_grayscale)         \
     /* PAL_CORE themes (the CFG row + every set the table holds) */ \
     RUN(test_theme_invariants)              \
@@ -501,6 +502,7 @@ int g_failures = 0;
     RUN(test_battle_fatigue)                      \
     RUN(test_explore_auto_continues_after_fight)  \
     RUN(test_post_encounter_reports_bandwidth_shield) \
+    RUN(test_post_encounter_names_what_a_level_raised) \
     RUN(test_post_encounter_reports_frag_rise_when_unshielded) \
     RUN(test_a_fight_shows_on_the_pet_afterwards) \
     RUN(test_a_full_bond_is_not_felt_growing) \
@@ -704,6 +706,7 @@ int g_failures = 0;
     RUN(test_shelf_vault_row_says_what_b_does) \
     RUN(test_shelf_shortcut_picker_on_the_walk) \
     RUN(test_shelf_egg_offer_says_what_is_held) \
+    RUN(test_shelf_rollback_walks_the_stats_that_can_pay) \
     RUN(test_shelf_stat_picker_cursor_starts_where_it_can_act) \
     RUN(test_shelf_type_tile_opens_on_its_first_item) \
     RUN(test_home_walk_readout_is_never_drawn_over) \
@@ -871,6 +874,7 @@ int g_failures = 0;
     RUN(test_stage_outro_takes_the_rival_apart) \
     RUN(test_stage_copies_rank_up_before_their_worm) \
     RUN(test_stage_lost_copy_dissolves_as_itself) \
+    RUN(test_stage_lost_copy_leaves_the_rest_standing) \
     RUN(test_stage_strike_mark_crosses_and_fades) \
     RUN(test_stage_no_mark_without_a_swing) \
     RUN(test_stage_damage_stays_on_the_screen) \
@@ -1106,6 +1110,7 @@ int g_failures = 0;
     RUN(test_the_mark_is_explained_once_and_only_where_it_shows) \
     RUN(test_a_card_for_each_need_that_is_there) \
     RUN(test_the_summary_waits_its_turn) \
+    RUN(test_the_summary_has_a_row_for_everything) \
     RUN(test_a_spent_cookie_saves_nothing) \
     RUN(test_the_recovery_window_forgets_once_and_rings_in_time) \
     RUN(test_happiness_keeps_its_part_minute) \
@@ -1114,6 +1119,8 @@ int g_failures = 0;
     RUN(test_a_saved_egg_keeps_its_line) \
     RUN(test_the_line_choice_names_the_way_back) \
     RUN(test_each_egg_starts_its_screens_afresh) \
+    RUN(test_line_picker_marks_one_line) \
+    RUN(test_egg_offer_lists_what_is_held) \
     RUN(test_an_offer_outlived_by_its_egg_still_leaves) \
     RUN(test_the_first_hatch_says_what_it_gave) \
     RUN(test_a_reset_puts_the_dial_back) \
@@ -1132,6 +1139,7 @@ int g_failures = 0;
     RUN(test_move_rows_say_where_each_one_stands) \
     RUN(test_move_slots_show_what_is_in_them) \
     RUN(test_move_page_and_practise_name_their_subject) \
+    RUN(test_practice_dummy_grows_with_the_pet) \
     RUN(test_a_list_that_shrank_starts_at_its_top) \
     RUN(test_a_held_a_walks_lists_and_not_pages) \
     RUN(test_shelf_long_lines_travel) \

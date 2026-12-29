@@ -20,7 +20,6 @@ const MoveDef* wildPick(const WildPool& pool, uint32_t roll) {
     if (lineAN == 0) wGeneric += kWildSourceLineAPct;
     if (lineBN == 0) wGeneric += kWildSourceLineBPct;
     const int sum = wGeneric + wA + wB;
-    if (sum <= 0) return pool.rows[roll % total];   // no weights: fall back to a flat draw
     // ONE draw does both halves: low bits pick the band, high bits the row. A second
     // draw would desync a duel's two devices, which only stay in step on equal draw counts.
     int band = static_cast<int>(roll % static_cast<uint32_t>(sum));
@@ -28,18 +27,16 @@ const MoveDef* wildPick(const WildPool& pool, uint32_t roll) {
     if (band < wGeneric && genericN > 0) return pool.rows[within % genericN];
     band -= wGeneric;
     if (band < wA && lineAN > 0) return pool.rows[pool.genericEnd + (within % lineAN)];
-    if (lineBN > 0) return pool.rows[pool.lineAEnd + (within % lineBN)];
-    if (genericN > 0) return pool.rows[within % genericN];
-    return pool.rows[within % total];
+    return pool.rows[pool.lineAEnd + (within % lineBN)];
 }
 
 LinePassives wildBorrowedPassives(const WildPool& pool, const MoveDef* m) {
     if (!m || !m->line) return 0;
     for (int i = pool.genericEnd; i < pool.lineAEnd; ++i)
-        if (pool.rows[i]->line && std::strcmp(pool.rows[i]->line, m->line) == 0)
+        if (std::strcmp(pool.rows[i]->line, m->line) == 0)
             return pool.passivesA;
     for (size_t i = static_cast<size_t>(pool.lineAEnd); i < pool.rows.size(); ++i)
-        if (pool.rows[i]->line && std::strcmp(pool.rows[i]->line, m->line) == 0)
+        if (std::strcmp(pool.rows[i]->line, m->line) == 0)
             return pool.passivesB;
     return 0;
 }

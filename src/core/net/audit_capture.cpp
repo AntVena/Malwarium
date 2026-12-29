@@ -5,13 +5,11 @@ namespace mal {
 void AuditCapture::seal(uint32_t nowMs, SealCause cause) {
     lastSeal_ = cause;
     phase_ = AuditPhase::Cooldown;
-    sealed_ = true;
     sealMs_ = nowMs;
 }
 
 bool AuditCapture::canArm(uint32_t nowMs) const {
-    if (!sealed_) return true;
-    return (nowMs - sealMs_) >= kAuditRearmCooldownMs;
+    return phase_ != AuditPhase::Cooldown || nowMs - sealMs_ >= kAuditRearmCooldownMs;
 }
 
 void AuditCapture::setEnabled(bool on, uint32_t nowMs) {
@@ -20,7 +18,7 @@ void AuditCapture::setEnabled(bool on, uint32_t nowMs) {
     if (on) {
         // Arm now if allowed; otherwise stay in Cooldown and let tick() re-arm
         // once the cooldown clears.
-        if (phase_ == AuditPhase::Disarmed && canArm(nowMs)) {
+        if (phase_ == AuditPhase::Disarmed) {
             phase_ = AuditPhase::Armed;
             armedAtMs_ = nowMs;         // start the bounded-arming listen window
         }
@@ -74,7 +72,7 @@ uint32_t AuditCapture::hotRemainingMs(uint32_t nowMs) const {
 }
 
 uint32_t AuditCapture::cooldownRemainingMs(uint32_t nowMs) const {
-    if (phase_ != AuditPhase::Cooldown || !sealed_) return 0;
+    if (phase_ != AuditPhase::Cooldown) return 0;
     const uint32_t elapsed = nowMs - sealMs_;
     return (elapsed < kAuditRearmCooldownMs) ? (kAuditRearmCooldownMs - elapsed) : 0;
 }

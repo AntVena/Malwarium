@@ -77,7 +77,6 @@ bool extractAll(FILE* tar, const char* root) {
 bool extractTar(const char* tarPath, const char* root) {
     FILE* tar = std::fopen(tarPath, "rb");
     if (!tar) return false;
-    mkdir(root, 0777);
     const bool ok = extractAll(tar, root);
     std::fclose(tar);
     return ok;

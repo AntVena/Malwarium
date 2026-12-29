@@ -35,7 +35,7 @@ UpdateStatus bothNewer() {
 }
 
 std::string hostOf(const char* url, size_t cap = 24) {
-    std::vector<char> out(cap);
+    std::vector<char> out(cap, '#');
     updateHost(url, out.data(), cap);
     return out.data();
 }

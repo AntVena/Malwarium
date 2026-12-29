@@ -11,7 +11,7 @@ constexpr int kGameBriefReaderTop = 46;
 
 bool GameBriefScreen::onButton(const std::vector<ProseRow>& rows, const ButtonEvent& ev) {
     const int total = static_cast<int>(rows.size());
-    if (ev.button == Button::B && total > 0) {
+    if (ev.button == Button::B) {
         scroll_ += proseRowsFitting(rows, scroll_, kGameBriefReaderTop);
         // The chord's reader wraps, since it is something to re-read; the hatch's
         // briefing is something to get through, so B off its last page starts play.

@@ -122,6 +122,14 @@ void test_habitat_mimic_wipes_into_the_borrowed_creature() {
     CHECK(!sameFrame(wiping, borrowed));
     CHECK(!regionDiffers(wiping, borrowed, 0, kLivingTop, kActiveW,
                          kLivingBottom - ASSET_SPR_PET_KALICO.h * kScaleNum / kScaleDen / 2 - 2));
+    // The bright line stands between them, with the pet itself still below it.
+    int line = -1;
+    for (int y = 0; y < kLivingBottom && line < 0; ++y)
+        if (wiping.get(kActiveW / 2, y) == palColor(Pal::ACCENT)) line = y;
+    CHECK(line > 0);
+    CHECK(!regionDiffers(wiping, borrowed, 0, 0, kActiveW, line));
+    CHECK(!regionDiffers(wiping, Shelf(RestingTrick::None).frame(1), 0, line + 2, kActiveW,
+                         kLivingBottom));
     CHECK(s.runTo([](const HomeHabitat& h) { return h.mimic().stage() == MimicStage::Hold; }));
     CHECK(sameFrame(s.frame(1), borrowed));
 }

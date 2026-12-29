@@ -18,7 +18,7 @@ const SpriteData* camoTargetSprite(const ContentRegistry& reg, const CamoTarget&
             break;
     }
     const CreatureLine* cl = t.line ? reg.creatureLine(t.line) : nullptr;
-    if (!cl || cl->count <= 0) return nullptr;
+    if (!cl) return nullptr;
     // The highest row that has not passed the wearer's stage, falling back to the lowest row
     // for a line whose ladder starts above it. The first row of a tie wins, so a branching
     // line answers with the same creature every time it is asked.
@@ -36,7 +36,6 @@ const SpriteData* restingCamoSprite(const ContentRegistry& reg, const CreatureDe
     std::vector<const CreatureLine*> others;
     for (const CreatureLine* l : reg.allCreatureLines())
         if (!pet->line || std::strcmp(l->id, pet->line) != 0) others.push_back(l);
-    if (others.empty()) return nullptr;      // a roster of one family has nobody to be
     const int n = static_cast<int>(others.size());
     const CreatureLine* reach = others[((slot % n) + n) % n];
     return camoTargetSprite(reg, {CamoTarget::Source::Line, reach->id}, /*rivalSprite=*/nullptr,

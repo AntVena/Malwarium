@@ -29,7 +29,6 @@ void updateHost(const char* manifestUrl, char* out, size_t cap) {
 }
 
 bool updateFlasherUrl(const char* manifestUrl, char* out, size_t cap) {
-    if (!out || cap == 0) return false;
     out[0] = '\0';
     const char* s = manifestUrl ? manifestUrl : "";
     const size_t len = std::strlen(s);

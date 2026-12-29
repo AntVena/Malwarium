@@ -369,6 +369,11 @@ inline bool hints(const Game& g, const char* s, Pal verbs) {
     return hints(fb, s, verbs);
 }
 
+inline bool newestLogIs(const Game& g, LogEventType type, const char* text) {
+    return g.log().size() > 0 && g.log().at(0).type == type &&
+           std::strcmp(g.log().at(0).text, text) == 0;
+}
+
 // snprintf into a string, for the words a screen builds out of numbers.
 template <typename... Args>
 std::string fmt(const char* format, Args... args) {

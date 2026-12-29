@@ -2,6 +2,8 @@
 // boundary. DISK DECRYPTION's own rules live in test_decryption.cpp.
 #include "test_gates.h"
 
+#include "core/ui/gauges.h"
+
 // Fresh save LAYS THE EGG at idle (not a blocking modal): the Boot-Sector creature
 // is on-screen and interactable, incubating over kBootHatchMs. Line-select
 // auto-skips with one line unlocked. The egg counts as generation 1 at once.
@@ -178,7 +180,16 @@ void test_evolution_reveal_says_what_changed() {
     CHECK(g.nav() == Game::Nav::ModalEvolve);
     Framebuffer fb(kActiveW, kActiveH);
     g.render(fb);
-    CHECK(hasDarkInk(fb, 0, 164, kActiveW, 190));     // the two lines are on screen
+    CHECK(finds(fb, "+1 MOVE SLOT - SEE MODS", palColor(Pal::ACCENT)));
+    CHECK(finds(fb, "GOOD PATH - 0 ERRORS", palColor(Pal::INK_DIM)));
+    const CreatureDef* was = g.petRecord().creature;
+    tapB(g);
+    const CreatureDef* now = g.petRecord().creature;
+    CHECK(now != was && now->stage == Stage::Script);
+    CHECK(finds(fb, now->displayName, palColor(Pal::INK)));
+    CHECK(painted(fb, [&](Framebuffer& f) {
+        drawStageIndicator(f, (kActiveW - 130) / 2, 146, 130, now->stage);
+    }));
 }
 
 // A newly-seen NETWORK shaves kBootHatchNetworkAccelMs off the incubation clock.

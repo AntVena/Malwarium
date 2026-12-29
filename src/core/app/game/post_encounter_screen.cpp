@@ -22,7 +22,7 @@ void PostEncounterScreen::draw(Framebuffer& fb, const PostEncounterHost& host) c
     for (int i = 0; i < kLevelStatCount; ++i) gained += r.statGain[i];
     if (gained > 0) {
         int off = std::snprintf(lvlBuf, sizeof(lvlBuf), "LVL %d", r.levelAfter);
-        for (int i = 0; i < kLevelStatCount && off > 0 && off < (int)sizeof(lvlBuf); ++i)
+        for (int i = 0; i < kLevelStatCount && off < (int)sizeof(lvlBuf); ++i)
             if (r.statGain[i] > 0)
                 off += std::snprintf(lvlBuf + off, sizeof(lvlBuf) - off, "  %s +%d",
                                      levelStatName(i), r.statGain[i]);

@@ -18,13 +18,9 @@ namespace mal {
 
 void Game::setHomeNetwork(uint64_t key, const char* name) {
     player_.op.homeNetworkKey = key;
-    std::strncpy(player_.op.homeNetworkName, name ? name : "",
-                 sizeof(player_.op.homeNetworkName) - 1);
-    player_.op.homeNetworkName[sizeof(player_.op.homeNetworkName) - 1] = '\0';
-    if (key == 0) {
-        player_.op.homeNetworkName[0] = '\0';
-        player_.op.crewIndex = -1;   // membership can't outlive the network it defends
-    }
+    std::snprintf(player_.op.homeNetworkName, sizeof(player_.op.homeNetworkName), "%s",
+                  key && name ? name : "");
+    if (key == 0) player_.op.crewIndex = -1;   // membership can't outlive the network it defends
     markSaveDirty();
     dirty_ = true;
 }
@@ -44,7 +40,6 @@ bool Game::joinCrew(int index) {
 }
 
 void Game::leaveCrew() {
-    if (player_.op.crewIndex < 0) return;
     player_.op.crewIndex = -1;
     markSaveDirty();
     dirty_ = true;

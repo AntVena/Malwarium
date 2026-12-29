@@ -356,6 +356,7 @@ void test_story_page_says_where_the_reader_is() {
     const auto place = [&](int window) { return fmt("%d/%d", window, windows); };
     CHECK(says(g, ch->title, Pal::ACCENT) && says(g, place(1).c_str(), Pal::INK_DIM));
     CHECK(hints(g, "B NEXT   C SKIP", Pal::INK));
+    CHECK(shows(g, ch->panels[0].heading));
 
     const auto clockRunsTo = [&] {
         Framebuffer fb(kActiveW, kActiveH);
@@ -367,6 +368,7 @@ void test_story_page_says_where_the_reader_is() {
     CHECK(clockRunsTo() == kActiveW - kMargin);
     g.tick(kStoryPanelMs / 2);
     CHECK(std::abs(clockRunsTo() - kActiveW / 2) <= 2);
+    CHECK(rendered(g).get(kActiveW - kMargin - 1, kStoryClockY) == palColor(Pal::TRACK));
 
     tapA(g);
     CHECK(StoryReader::window(*g.storyRun()) == 0);
@@ -432,7 +434,10 @@ void test_story_archive_opens_the_row_it_points_at() {
         int x = 0, y = 0;
         if (!finds(fb, where.c_str(), palColor(Pal::INK_DIM), &x, &y)) return false;
         const auto strip = [&](int at) { return fb.get(3, at) == palColor(Pal::TRACK); };
-        return strip(y - 1) && strip(y + kFontH);
+        return strip(y - 1) && strip(y + kFontH) &&
+               painted(fb, [&](Framebuffer& f) {
+                   drawRowCursor(f, 3, y - kFontH - 2, palColor(Pal::ACCENT));
+               });
     };
     CHECK(pointsAt(0));
     Framebuffer top(kActiveW, kActiveH), end(kActiveW, kActiveH);

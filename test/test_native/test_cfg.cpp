@@ -369,6 +369,20 @@ void test_cfg_factory_reset_hold() {
     CHECK(g.pet() != nullptr && g.petRecord().inEggPhase());
 }
 
+// A Title is won once: the first is worn at once, a later one waits to be picked, and a sector
+// cleared again says nothing more.
+void test_cfg_a_title_is_won_once() {
+    Game g{StartMode::Hatched, "paypup"};
+    const int before = g.log().size();
+    g.unlockTitle(2);
+    CHECK(g.operatorRecord().world.equippedTitle == 2 && g.log().size() == before + 1);
+    CHECK(newestLogIs(g, LogEventType::CombatWon, "TITLE UNLOCKED"));
+    g.unlockTitle(0);
+    CHECK(g.operatorRecord().world.equippedTitle == 2 && g.log().size() == before + 2);
+    g.unlockTitle(0);
+    CHECK(g.log().size() == before + 2);
+}
+
 // The Factory Reset's two scopes differ, and each does exactly what its screen
 // says: RESET PET lays a fresh egg and leaves the operator's history standing,
 // WIPE EVERYTHING clears that history too (and returns the radio consents to their

@@ -68,7 +68,6 @@ private:
 
     AuditPhase phase_ = AuditPhase::Disarmed;
     bool enabled_ = false;       // toggle intent (Game persists this)
-    bool sealed_ = false;        // has ever sealed -> the cooldown clock is valid
     Deadline hot_;               // when Hot expires
     uint32_t sealMs_ = 0;        // when the last seal happened (cooldown origin)
     uint32_t armedAtMs_ = 0;     // when the current Armed window began (arm-window)

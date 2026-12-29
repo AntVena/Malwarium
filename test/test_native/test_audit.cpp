@@ -243,6 +243,18 @@ void test_ledgers_join_the_card_to_the_session() {
     CHECK(!shakes.insert(3));
     HandshakeLedger later;                                      // and the card has them all
     CHECK(later.load(file.path) && later.size() == 3);
+    later.clear();                                              // a reset reaches the card too
+    HandshakeLedger wiped;
+    wiped.load(file.path);
+    CHECK(wiped.size() == 0);
+
+    // A full session joining a card that holds others stays inside the cap.
+    std::vector<uint64_t> full;
+    for (int i = 0; i < kHandshakeDedupCap; ++i) full.push_back(0x3000 + i);
+    CHECK(wiped.insert(1) && wiped.insert(2));
+    HandshakeLedger crowded;
+    crowded.seed(full);
+    CHECK(crowded.load(file.path) && static_cast<int>(crowded.size()) == kHandshakeDedupCap);
 
     file.wipe();
     {
@@ -678,6 +690,7 @@ static uint32_t leU32(const std::vector<uint8_t>& b, size_t off) {
 // version 2.4, snaplen, DLT_IEEE802_11=105). A reader keys off these exactly.
 void test_pcap_global_header() {
     uint8_t h[kPcapGlobalHeaderLen];
+    std::memset(h, 0xAA, sizeof(h));
     writePcapGlobalHeader(h);
     // Magic bytes are little-endian a1b2c3d4 -> d4 c3 b2 a1 on disk.
     CHECK(h[0] == 0xd4 && h[1] == 0xc3 && h[2] == 0xb2 && h[3] == 0xa1);
@@ -825,13 +838,16 @@ void test_capture_hops_until_something_is_heard() {
     CHECK(h.channel() == kAuditChannels[0]);
     CHECK(!h.hop(t + kAuditChannelDwellMs - 1));
     CHECK(h.hop(t += kAuditChannelDwellMs));
-    CHECK(h.channel() == kAuditChannels[1]);
+    CHECK(h.channel() == kAuditChannels[1] && !h.hop(t));
     CHECK(!h.holdOn(0, t) && !h.holdOn(15, t));
     CHECK(h.holdOn(6, t));
     CHECK(!h.hop(t + kAuditEapolHoldMs - 1));
     CHECK(h.hop(t + kAuditEapolHoldMs));
-    h.start(t);
+    // Starting over forgets the exchange it was waiting out, and dwells from there.
+    CHECK(h.holdOn(6, t));
+    h.start(t += 1);
     CHECK(h.channel() == kAuditChannels[0]);
+    CHECK(!h.hop(t + kAuditChannelDwellMs - 1) && h.hop(t + kAuditChannelDwellMs));
 }
 
 // A sealed capture replaces the one on the card only when it is the more complete.
@@ -914,6 +930,8 @@ void test_audit_capture_state_machine() {
     // Cooling: still can't arm; a handshake is ignored.
     ac.noteHandshake(sealAt + 5000);
     CHECK(ac.phase() == AuditPhase::Cooldown);
+    ac.tick(sealAt + kAuditRearmCooldownMs - 1);
+    CHECK(ac.phase() == AuditPhase::Cooldown);
 
     // Cooldown elapses with the toggle still on -> auto re-arm.
     const uint32_t rearmAt = sealAt + kAuditRearmCooldownMs;
@@ -955,8 +973,14 @@ void test_audit_capture_seal_paths() {
     AuditCapture won;
     won.takeHot(500);
     CHECK(won.broadcasting() && won.hotRemainingMs(500) == kAuditHotBroadcastMs);
+    won.setEnabled(false, 600);              // off already, so nothing was turned off
+    CHECK(won.broadcasting());
     won.tick(500 + kAuditHotBroadcastMs - 1);
     CHECK(won.broadcasting());
+    won.tick(500 + kAuditHotBroadcastMs);
+    CHECK(won.lastSealWasExpiry());
+    won.takeHot(600 + kAuditHotBroadcastMs);  // a new flag has not run out yet
+    CHECK(!won.lastSealWasExpiry());
 }
 
 // The Audit-CAPTURE toggle (save v6) persists across a reboot, default OFF.
@@ -1412,6 +1436,14 @@ void test_pcap_naming_sanitizes_and_falls_back_to_bssid() {
     char ssidName[24];
     CHECK(sanitizeForFilename("My Home AP!", ssidName, sizeof(ssidName), 16) > 0);
     CHECK(std::strcmp(ssidName, "My_Home_AP_") == 0);
+    // Only what every card takes is kept.
+    for (int c = 1; c < 256; ++c) {
+        const char raw[2] = {static_cast<char>(c), '\0'};
+        const bool kept = c < 128 && (std::isalnum(c) || c == '_' || c == '-');
+        char one[4] = {'#', '#', '#', '#'};
+        CHECK(sanitizeForFilename(raw, one, sizeof(one), 16) == 1);
+        CHECK(one[0] == (kept ? raw[0] : '_') && one[1] == '\0');
+    }
     char ssidPath[48];
     buildPcapFilename(ssidPath, sizeof(ssidPath), "/sdcard/audit_", bssid, "My Home AP!");
     CHECK(std::strcmp(ssidPath, "/sdcard/audit_My_Home_AP__001122.pcap") == 0);
@@ -1427,6 +1459,8 @@ void test_pcap_naming_sanitizes_and_falls_back_to_bssid() {
     const size_t n = sanitizeForFilename("ThisIsWayTooLongForTheBuffer", longName,
                                          sizeof(longName), 16);
     CHECK(n == sizeof(longName) - 1);      // clamped by outCap, not maxLen
+    char roomy[32];
+    CHECK(sanitizeForFilename("ThisIsWayTooLongForTheBuffer", roomy, sizeof(roomy), 16) == 16);
     CHECK(std::strlen(longName) == n);
 }
 

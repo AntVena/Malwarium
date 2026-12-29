@@ -6,7 +6,6 @@
 namespace mal {
 
 size_t sanitizeForFilename(const char* raw, char* out, size_t outCap, size_t maxLen) {
-    if (!out || outCap == 0) return 0;
     size_t n = 0;
     if (raw) {
         for (size_t i = 0; raw[i] != '\0' && n < maxLen && n + 1 < outCap; ++i) {
@@ -22,7 +21,6 @@ size_t sanitizeForFilename(const char* raw, char* out, size_t outCap, size_t max
 
 void buildPcapFilename(char* out, size_t outCap, const char* prefix,
                         const uint8_t bssid[6], const char* ssid) {
-    if (!out || outCap == 0) return;
     char name[32] = {0};
     const size_t n = sanitizeForFilename(ssid, name, sizeof(name), 16);
     if (n == 0) {
@@ -36,8 +34,6 @@ void buildPcapFilename(char* out, size_t outCap, const char* prefix,
         char suffix[8];
         std::snprintf(suffix, sizeof(suffix), "_%02x%02x%02x", bssid[3], bssid[4],
                       bssid[5]);
-        const size_t room = sizeof(name) - std::strlen(suffix) - 1;
-        if (std::strlen(name) > room) name[room] = '\0';  // keep the suffix intact
         std::strncat(name, suffix, sizeof(name) - std::strlen(name) - 1);
     }
     std::snprintf(out, outCap, "%s%s.pcap", prefix ? prefix : "", name);

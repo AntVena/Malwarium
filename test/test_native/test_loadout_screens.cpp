@@ -270,6 +270,16 @@ void test_move_slots_show_what_is_in_them() {
     CHECK(onRow(slots(), moveKindTag(longest->kind), Pal::ACCENT, top));
 }
 
+// --- Gate: the practice dummy keeps up with the pet it is for ---
+void test_practice_dummy_grows_with_the_pet() {
+    const CombatEnemy base = simDummy(0);
+    CombatEnemy grown = base;
+    applySimDummyLevelScale(grown, 12);
+    CHECK(grown.hasLevel && grown.level == 12);
+    CHECK(grown.maxHealth == base.maxHealth + 12 * kSimDummyHealthPerLevel);
+    CHECK(grown.speed == base.speed + 12 / kSimDummySpeedPerNLevels);
+}
+
 // --- Gate: a move's own page and the PRACTISE dial name what they are about ---
 void test_move_page_and_practise_name_their_subject() {
     const MoveDef& m = *plainAttacks().front();

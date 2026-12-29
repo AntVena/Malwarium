@@ -122,6 +122,74 @@ void test_each_egg_starts_its_screens_afresh() {
     }
 }
 
+// The line picker names every line, one under another, with the marked one in the brighter ink
+// behind a cursor.
+void test_line_picker_marks_one_line() {
+    Game g{StartMode::Hatched, "paypup"};
+    earnEveryLine(g);
+    g.resetToHatch();
+    const auto lines = g.operatorRecord().eggLines(g.content());
+    CHECK(lines.size() > 1);
+    for (std::size_t on = 0; on < lines.size(); ++on, tapA(g)) {
+        const Framebuffer fb = rendered(g);
+        CHECK(finds(fb, "NEW SPECIMEN", palColor(Pal::INK)));
+        CHECK(finds(fb, "CHOOSE A LINE TO DECRYPT", palColor(Pal::INK_DIM)));
+        int last = 0;
+        for (std::size_t i = 0; i < lines.size(); ++i) {
+            int y = 0;
+            CHECK(finds(fb, lines[i]->displayName, palColor(i == on ? Pal::INK : Pal::INK_DIM),
+                        nullptr, &y));
+            CHECK(y > last && onRow(fb, ">", Pal::ACCENT, y) == (i == on));
+            last = y;
+        }
+    }
+    // It has the panel to itself, whatever was on it.
+    Framebuffer over(kActiveW, kActiveH);
+    over.clear(palColor(Pal::HOT));
+    g.render(over);
+    CHECK(sameFrame(over, rendered(g)));
+}
+
+// Every accelerator held is a row, the cursor's on its own strip, and using one goes back to
+// the top of what is left.
+void test_egg_offer_lists_what_is_held() {
+    Game g;
+    uint32_t t = 0;
+    settleDecryption(g);
+    std::vector<const ItemDef*> items;
+    for (const ItemDef* d : g.content().allItems()) {
+        g.inventory().add(d->id, 2);
+        if (d->use == ItemDef::Use::DecryptEgg) items.push_back(d);
+    }
+    g.tick(t += 1);
+    CHECK(g.nav() == Nav::ItemOffer);
+    CHECK(!items.empty());
+    const auto marked = [&](const std::string& row) {
+        const Framebuffer fb = rendered(g);
+        int y = 0;
+        return finds(fb, row.c_str(), palColor(Pal::INK), nullptr, &y) &&
+               fb.get(5, y - 2) == palColor(Pal::TRACK) &&
+               fb.get(5, y - 5) == palColor(Pal::PAPER) &&
+               painted(fb, [&](Framebuffer& f) {
+                   drawRowCursor(f, kMargin, y, palColor(Pal::ACCENT));
+               });
+    };
+    const auto rowOf = [&](const ItemDef* d) {
+        return fmt("%s x%d", d->displayName, g.inventory().count(d->id));
+    };
+    CHECK(titled(rendered(g), "EGG") && says(g, "SPEED UP THE EGG?", Pal::INK_DIM));
+    for (const ItemDef* d : items) {
+        CHECK(marked(rowOf(d)));
+        tapA(g);
+    }
+    CHECK(marked("NOT NOW"));
+    tapA(g);
+    CHECK(marked(rowOf(items[0])));
+    for (std::size_t i = 1; i < items.size(); ++i) tapA(g);
+    tapB(g);
+    if (g.nav() == Nav::ItemOffer) CHECK(marked(rowOf(items[0])));
+}
+
 // The shell can reach its last stretch with the offer still up, where no accelerator is any
 // use: the list shrinks to its way out, under a cursor that was past it.
 void test_an_offer_outlived_by_its_egg_still_leaves() {

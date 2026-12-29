@@ -293,18 +293,26 @@ void test_combat_kit_page_holds_the_widest_boss() {
 // a player could be told one thing in words and shown another.
 void test_wifi_discovery_kind() {
     Game g{StartMode::Hatched};
+    const auto announces = [&](const char* banner) {
+        const WifiEvent& ev = *g.wifiEvent();
+        return titled(rendered(g), kAreaList[g.exploreWalk().sector]->name) &&
+               says(g, banner, Pal::ACCENT) && says(g, ev.outcomeLine(), Pal::INK_DIM);
+    };
     const uint8_t bssid[6] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01};
 
     // A BSSID the ledger has never held is genuinely new: the one that pays, and the
     // one the pet eats whole.
     queueAndReachWifiEvent(g, bssid, "THE_PROMISED_LAN");
     CHECK(g.wifiEvent()->discovery == NetDiscovery::New);
+    CHECK(announces("NEW WI-FI NETWORK"));
+    CHECK(anyNonPaper(rendered(g), kMargin, 32, kActiveW - kMargin, 32 + kFontH));
     resolveWifiEventToIdle(g);
 
     // Seen again while it sits at the head of the favourites: home turf, no reward,
     // and a glyph the pet leaves standing.
     queueAndReachWifiEvent(g, bssid, "THE_PROMISED_LAN");
     CHECK(g.wifiEvent()->discovery == NetDiscovery::HomeTurf);
+    CHECK(announces("HOME TURF"));
     resolveWifiEventToIdle(g);
 
     // Crowded out of the top favourites by networks it has seen far more of, the same
@@ -314,10 +322,22 @@ void test_wifi_discovery_kind() {
         g.airwaves().rememberNetwork(key + 0x100ull * (i + 1), "NEIGHBOUR", 20 + i);
     queueAndReachWifiEvent(g, bssid, "THE_PROMISED_LAN");
     CHECK(g.wifiEvent()->discovery == NetDiscovery::Fond);
+    CHECK(announces("A KNOWN NETWORK"));
     resolveWifiEventToIdle(g);
 
     // With the queue drained, the next event has nothing to find and shows no glyph.
     walkToWifiEvent(g);
     CHECK(g.nav() == Game::Nav::Wifi);
     CHECK(g.wifiEvent()->discovery == NetDiscovery::None);
+    CHECK(announces("QUIET AIR"));
+
+    // It plays itself out, and a press starts that wait again.
+    uint32_t t = 0;
+    for (const bool pressed : {true, false}) {
+        for (int i = 1; i < kExploreRevealHoldBeats; ++i) g.tick(t += kHeartbeatMs);
+        CHECK(g.nav() == Game::Nav::Wifi);
+        if (pressed) tapA(g);
+    }
+    for (int i = 0; i < 4; ++i) g.tick(t += kHeartbeatMs);
+    CHECK(g.nav() != Game::Nav::Wifi);
 }

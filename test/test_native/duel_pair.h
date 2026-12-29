@@ -129,10 +129,6 @@ inline bool said(const Game& g, const char* status) {
     return g.linkPlay().phase() == PvpPhase::Idle &&
            std::strcmp(g.linkPlay().status(), status) == 0;
 }
-inline bool newestLogIs(const Game& g, LogEventType type, const char* text) {
-    return g.log().size() > 0 && g.log().at(0).type == type &&
-           std::strcmp(g.log().at(0).text, text) == 0;
-}
 
 inline void playDuelOut(Game& g) {
     g.onButton(press(Button::A));                 // past the versus card

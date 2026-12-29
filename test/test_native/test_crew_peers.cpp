@@ -3,6 +3,7 @@
 
 #include "core/content/effect_text.h"   // effectText: a crew Exploit's page prose
 #include "core/ui/layout.h"             // kMargin: the width that prose is wrapped to
+#include "core/ui/peer_block.h"
 #include "core/ui/theme.h"
 
 // --- Hacker CREW: membership, the home-network gate, and the crew Exploit -------
@@ -234,6 +235,10 @@ void test_crew_requires_home_network() {
     CHECK(g.operatorRecord().hasHomeNetwork() && std::strcmp(g.operatorRecord().homeNetworkName,
                                                              "HOME_AP") == 0);
     CHECK(g.joinCrew(0));
+    const int told = g.log().size();
+    CHECK(newestLogIs(g, LogEventType::ItemGained, g.activeCrew()->displayName));
+    CHECK(earned(g, ach::kCrewEnlisted));
+    CHECK(g.joinCrew(0) && g.log().size() == told);   // already in: nothing to say twice
     CHECK(g.operatorRecord().crewIndex == 0);
     CHECK(std::strcmp(g.activeCrew()->id, "deniers_of_service") == 0);
     CHECK(!g.joinCrew(kCrewCount));               // out of range -> refused, no change
@@ -243,6 +248,14 @@ void test_crew_requires_home_network() {
     // defender.
     g.setHomeNetwork(0, "");
     CHECK(!g.operatorRecord().hasHomeNetwork() && g.operatorRecord().crewIndex == -1);
+    g.setHomeNetwork(0, "NOWHERE");
+    CHECK(g.operatorRecord().homeNetworkName[0] == '\0');
+
+    // A name longer than the record keeps is cut and still ends.
+    const std::string lengthy(80, 'N');
+    g.setHomeNetwork(1, lengthy.c_str());
+    CHECK(std::strlen(g.operatorRecord().homeNetworkName) ==
+          sizeof(g.operatorRecord().homeNetworkName) - 1);
 }
 
 // The CREW screen end-to-end on buttons, all four views: claim a home network from the
@@ -779,8 +792,19 @@ void test_peers_rows_say_what_is_known() {
 
     for (uint8_t i = 2; i <= 4; ++i) hear(i, "SOMEBODY");
     CHECK(!says(g, "UNKNOWN OP", Pal::INK) && !says(g, "UNKNOWN OP", Pal::INK_DIM));
+    int y = 0;
+    CHECK(finds(rendered(g), "SOMEBODY", palColor(Pal::INK), nullptr, &y));
+    CHECK(painted(rendered(g), [&](Framebuffer& f) {
+        drawRowCursor(f, 2, y + 1, palColor(Pal::ACCENT));
+    }));
     for (int i = 0; i < 3; ++i) tapA(g);                  // the one met before is last
     CHECK(says(g, "UNKNOWN OP", Pal::INK));
+
+    PeerRow row;
+    row.crewName = "DENIERS";
+    row.team = CrewTeam::Red;
+    CHECK(finds(drawn([&](Framebuffer& f) { drawPeerBlock(f, row, 40, RowFocus::Resting); }),
+                row.crewName, teamColor(row.team)));
 
     CHECK(!says(g, "AMBIENT NEEDS AUDIT SCAN", Pal::WARN));
     g.setLinkMode(LinkMode::On);

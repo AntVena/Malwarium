@@ -718,6 +718,7 @@ void test_flasher_url_follows_the_publish_host() {
 
     // A bare host has no filename to replace, and earns the slash it lacks. The
     // "//" of the scheme is not a path separator, which is what this pins.
+    std::memset(out, '#', sizeof(out));
     CHECK(updateFlasherUrl("https://box.local", out, sizeof(out)));
     CHECK(std::strcmp(out, "https://box.local/flash/") == 0);
 
@@ -951,11 +952,29 @@ std::string fileText(const char* path) {
 
 // The bundle lands whole, folders and all, or the caller is told it did not.
 void test_tar_extracts_a_bundle() {
+    const auto wipe = [] {
+        for (const char* p : {"test_bundle/data/deep/a.js", "test_bundle/index.html",
+                              "test_bundle/data/deep", "test_bundle/data", "test_bundle/empty",
+                              "test_bundle"})
+            std::remove(p);
+    };
+    wipe();                        // what a run cut short left behind
     const std::string big(kTarBlock + 1, 'x');   // more than a block, so its padding counts
     const std::string good = tarOf({{"data/deep/a.js", big}, {"index.html", "hello"}});
     CHECK(extracts(good + kTarEnd));
     CHECK(fileText("test_bundle/data/deep/a.js") == big);
     CHECK(fileText("test_bundle/index.html") == "hello");
+
+    // A folder of its own is made, and an entry of another kind is stepped over, data and all.
+    uint8_t head[kTarBlock];
+    const auto entry = [&](const char* name, uint32_t size, char type) {
+        tarHeader(head, name, size, type);
+        return std::string(reinterpret_cast<const char*>(head), sizeof(head));
+    };
+    CHECK(extracts(entry("empty", 0, '5') + entry("note", 9, 'g') + std::string(kTarBlock, 'n') +
+                   tarOf({{"index.html", "again"}}) + kTarEnd));
+    CHECK(fileText("test_bundle/index.html") == "again");
+    CHECK(std::remove("test_bundle/empty") == 0);
 
     CHECK(!extracts(good));                                   // no end block: cut short
     CHECK(!extracts(good.substr(0, kTarBlock + 100)));        // cut inside a file
@@ -964,9 +983,7 @@ void test_tar_extracts_a_bundle() {
     std::remove("test_escaped");   // one that did escape must not fail the next run as well
     CHECK(!extractTar("test_no_such.tar", "test_bundle"));
 
-    for (const char* p : {"test_bundle/data/deep/a.js", "test_bundle/index.html",
-                          "test_bundle/data/deep", "test_bundle/data", "test_bundle"})
-        std::remove(p);
+    wipe();
 }
 
 // A download is done when every declared byte is here, and dead when the rest are not coming.

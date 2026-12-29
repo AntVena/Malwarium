@@ -337,14 +337,24 @@ void test_the_summary_waits_its_turn() {
         CHECK(g.nav() == Nav::Idle && !g.awayRows().empty());
         return g;
     };
-    {
+    for (const Button out : {Button::B, Button::C}) {
         uint32_t t = 0;
         Game g = absent(t);
         g.tick(t += kAwayDigestMs);
         tapA(g);
         CHECK(g.nav() == Nav::AwayDigest);
         CHECK(shows(g, fmt("%u:%02u AWAY (DEVICE ON)", t / 3600000u, t / 60000u % 60u).c_str()));
-        tapB(g);
+        const Framebuffer fb = rendered(g);
+        CHECK(titled(fb, "WHILE YOU WERE AWAY") && hints(g, "B CONTINUE", Pal::INK));
+        int last = 0;
+        for (const AwayRow& r : g.awayRows()) {
+            int y = 0;
+            CHECK(finds(fb, r.label, palColor(Pal::INK), nullptr, &y) && y > last + kFontH);
+            CHECK(onRow(fb, r.value, r.tone == AwayRowTone::Cost ? Pal::WARN : Pal::INK_DIM, y));
+            last = y;
+        }
+        g.onButton(press(out));
+        g.onButton(lift(out));
         CHECK(g.nav() == Nav::Idle && g.awayRows().empty());
     }
     {
@@ -378,6 +388,32 @@ void test_the_summary_waits_its_turn() {
             CHECK(g.nav() != Nav::AwayDigest);
         }
     }
+}
+
+// Everything that can happen while nobody is there has its row, and what cost the pet
+// something is inked as a warning.
+void test_the_summary_has_a_row_for_everything() {
+    AwayTally t;
+    CHECK(AwayDigestScreen::rows(t, 0).empty());
+    t.hungry = 3; t.missed = 2; t.errors = 1; t.won = 9; t.lost = 4; t.caches = 5;
+    const ContentRegistry reg = ContentRegistry::embedded();
+    t.hatched = reg.creature("tadpoll");
+    t.evolved = reg.creature("paypup");
+    const struct { const char* label; std::string value; AwayRowTone tone; } want[] = {
+        {"HATCHED INTO", t.hatched->displayName, AwayRowTone::Plain},
+        {"EVOLVED INTO", t.evolved->displayName, AwayRowTone::Plain},
+        {"WENT HUNGRY", "3X", AwayRowTone::Cost},
+        {"LOCKOUTS MISSED", "2", AwayRowTone::Cost},
+        {"ERRORS", "+1, NOW 6", AwayRowTone::Cost},
+        {"FIGHTS WON", "9", AwayRowTone::Plain},
+        {"FIGHTS LOST", "4", AwayRowTone::Plain},
+        {"CACHES FOUND", "5", AwayRowTone::Plain},
+    };
+    const std::vector<AwayRow> rows = AwayDigestScreen::rows(t, 6);
+    CHECK(rows.size() == std::size(want));
+    for (std::size_t i = 0; i < rows.size() && i < std::size(want); ++i)
+        CHECK(want[i].value == rows[i].value && std::strcmp(rows[i].label, want[i].label) == 0 &&
+              rows[i].tone == want[i].tone);
 }
 
 void test_a_spent_cookie_saves_nothing() {

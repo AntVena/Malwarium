@@ -351,6 +351,32 @@ void test_stage_lost_copy_dissolves_as_itself() {
     }
 }
 
+// --- Gate: a copy lost beside another dissolves at the back of the rank, and only it ---
+void test_stage_lost_copy_leaves_the_rest_standing() {
+    Bout b = pairOf("", "");
+    b.player = mkCombatant(content(), "PET", 4000, 10, {"checksum_guard"});
+    b.player.stage = Stage::Daemon;
+    b.player.wormReplicas[0] = {true, 9000, 9000, 0};
+    b.player.wormReplicas[1] = {false, 1, 1, 4};
+    b.player.wormReplicaCount = 2;
+    b.enemy = mkCombatant(content(), "RIVAL", 400, 13, {"buffer_overflow"});
+    Combat c = b.fight();
+    for (int i = 0; i < 200 && !c.lastWormKill().happened; ++i) c.step();
+    CHECK(c.lastWormKill().happened && c.player().wormReplicaCount == 1);
+    CHECK(c.player().wormReplicas[0].defender);
+    const CombatStage st = stageOf(b);
+    const Framebuffer rank = drawn([&](Framebuffer& f) {
+        drawReplica(f, {ASSET_SPR_WORM_REPLICA_DEFEND, kReplicaIdleFrame + 1, st.laneX - 7, kShelf,
+                        1, 1});
+    });
+    b.v.animBeat = 1;
+    b.v.hitBeat = -1;                               // the blow has been shown
+    CHECK(alike(b.draw(c), rank, st.laneX - 26, st.laneX, kShelf - 8));
+    b.v.hitBeat = 1;                                // ...and while it is, the one behind goes
+    CHECK(alike(b.draw(c), rank, st.laneX - 14, st.laneX, kShelf - 8));
+    CHECK(!alike(b.draw(c), rank, st.laneX - 26, st.laneX - 14, kShelf - 8));
+}
+
 // --- Gate: the strike mark crosses the lane, fading, turned the way the blow goes ---
 void test_stage_strike_mark_crosses_and_fades() {
     for (const bool byPet : {true, false}) {

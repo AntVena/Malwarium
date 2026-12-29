@@ -709,6 +709,38 @@ void test_shelf_egg_offer_says_what_is_held() {
     CHECK(finds(rendered(g), "NOT NOW", ink()) && hints(rendered(g), "B GO", Pal::INK));
 }
 
+// --- Gate: Rollback walks only the stats with a point to give, and C keeps the item ---
+void test_shelf_rollback_walks_the_stats_that_can_pay() {
+    Game g{StartMode::Hatched, "paypup"};
+    g.livePet().level = 3;
+    g.livePet().statPoints[0] = 2;
+    g.livePet().statPoints[2] = 1;
+    g.inventory().add("rollback", 1);
+    const auto on = [&](int row) {
+        return sameFrame(rendered(g), drawn([&](Framebuffer& f) {
+            drawRollbackPicker(f, g.petRecord().statPoints, row);
+        }));
+    };
+    useItem(g, "rollback");
+    CHECK(g.nav() == Game::Nav::RollbackPicker && on(0));
+    tapA(g);
+    CHECK(on(2));
+    tapA(g);
+    CHECK(on(0));
+    tapC(g);
+    CHECK(g.nav() == Game::Nav::Detail && g.inventory().count("rollback") == 1);
+    CHECK(g.petRecord().level == 3);
+
+    // Moving a point leaves by the same door, from its first question.
+    g.inventory().add("repartition", 1);
+    useItem(g, "repartition");
+    tapB(g);
+    tapC(g);
+    CHECK(g.nav() == Game::Nav::RepartitionPicker);
+    tapC(g);
+    CHECK(g.nav() == Game::Nav::Detail && g.inventory().count("repartition") == 1);
+}
+
 // --- Gate: a stat picker opens on a stat that can pay, and C goes back to the one that did ---
 void test_shelf_stat_picker_cursor_starts_where_it_can_act() {
     Game g{StartMode::Hatched, "paypup"};

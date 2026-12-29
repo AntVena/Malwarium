@@ -197,6 +197,29 @@ void test_post_encounter_reports_bandwidth_shield() {
     CHECK(g.exploreWalk().active);
 }
 
+// A fight that levelled the pet says so: the level, and each stat with what it gained.
+void test_post_encounter_names_what_a_level_raised() {
+    struct Host : PostEncounterHost {
+        FightResult r;
+        const FightResult& lastFightResult() const override { return r; }
+        int bandwidthMax() const override { return 5; }
+        void dismissPostEncounter() override {}
+    } host;
+    const auto page = [&] {
+        return drawn([&](Framebuffer& f) { PostEncounterScreen{}.draw(f, host); });
+    };
+    host.r.levelAfter = 7;
+    CHECK(!finds(page(), "LVL 7", palColor(Pal::CALM)));
+    host.r.statGain[1] = 2;
+    host.r.statGain[2] = 1;
+    const std::string line =
+        fmt("LVL 7  %s +2  %s +1", levelStatName(1), levelStatName(2));
+    CHECK(finds(page(), line.c_str(), palColor(Pal::CALM)));
+    host.r.fragBefore = 10;
+    host.r.fragAfter = 14;
+    CHECK(finds(page(), "FRAG +4", palColor(Pal::HOT)));
+}
+
 // With Bandwidth drained to 0, a farm win is UNSHIELDED: the fatigue tax
 // can land (it's a chance roll, so this samples several fights). When it lands the
 // overlay reports the exact +n rise; the shield flag stays off throughout, and
