@@ -142,7 +142,7 @@ void test_endless_walks_read_as_their_zone() {
         for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
         g.startEndlessZone(zone);
         CHECK(g.exploreWalk().zone() == kEndlessZones[zone] && g.exploreWalk().zone());
-        CHECK(g.exploreBadgeMode() == ExploreBadgeMode::Depth);
+        CHECK(g.exploreBadge().mode == ExploreBadgeMode::Depth);
         CHECK(std::strcmp(g.walkSectorName(), kEndlessZones[zone]->name) == 0);
         char badge[20];
         g.exploreBadgeLabel(badge, sizeof(badge));
@@ -155,7 +155,7 @@ void test_endless_walks_read_as_their_zone() {
     }
     Game ladder{StartMode::Hatched};
     ladder.startExplore(0, 0);
-    CHECK(!ladder.exploreWalk().zone() && ladder.exploreBadgeMode() == ExploreBadgeMode::Wins);
+    CHECK(!ladder.exploreWalk().zone() && ladder.exploreBadge().mode == ExploreBadgeMode::Wins);
 }
 
 // In an endless zone the guardian is one of the ZONE's wilds, scaled the way the zone

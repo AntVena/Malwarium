@@ -44,12 +44,8 @@ struct PcapSink {
     virtual ~PcapSink() = default;
 };
 
-// Streams a .pcap to a sink: the global header once (begin), then one record per
-// captured frame (writeFrame). Frames longer than the snaplen are stored
-// truncated to snaplen with origLen recording the true length (standard libpcap
-// semantics), so a reader still sees the real frame size.
-// A frame as it was kept. A capture's buffer may hold only the start of a long one, so what
-// may be read and how long it was in the air are two figures.
+// A frame as it was kept. A capture's buffer may hold only the start of a long one, so what may be
+// read and how long it was in the air are two figures.
 struct CapturedFrame {
     const uint8_t* bytes = nullptr;
     uint32_t held = 0;

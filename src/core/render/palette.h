@@ -40,12 +40,8 @@ inline int palThemeByName(const char* name) {
 inline Rgb565 palColor(Pal p) { return kPalRgb565[palThemeIndex()][static_cast<int>(p)]; }
 inline float palLum(Pal p) { return kPalLum[palThemeIndex()][static_cast<int>(p)]; }
 
-// The same two lookups against a theme that is NOT the active one. Only two kinds of
-// caller want this and both are about themes themselves: the CFG picker, which paints
-// a row of swatches in the set it is offering rather than describing it in words, and
-// the gate that walks every theme asserting the ladders hold in all of them. Drawing a
-// screen still goes through palColor() above: a screen that reached for a theme index
-// would be a screen with a colour opinion, which is the thing this file exists to stop.
+// The same two lookups in a theme that is NOT the active one, for the CFG picker's swatches and the
+// gate that walks every theme. A screen goes through palColor().
 inline Rgb565 palColorIn(int theme, Pal p) {
     if (!isIndex(theme, kPalThemeCount)) theme = 0;
     return kPalRgb565[theme][static_cast<int>(p)];

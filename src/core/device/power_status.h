@@ -40,11 +40,8 @@ inline constexpr int kBatteryLowPct = 15;
 
 // --- The glyph's fill levels ------------------------------------------------
 //
-// ICON_SYS_BATTERY is a sheet of this many frames, frame index == fill level:
-// 0 is an empty shell and kBatteryLevels-1 is a full one. The level IS the
-// non-colour channel the dual-coding gate asks for (a grayscale shot still
-// counts the bars), so the tint a screen picks may only repeat what the fill and
-// the printed percentage already say.
+// ICON_SYS_BATTERY has this many frames, from an empty shell to a full one. The level IS the
+// non-colour channel, so a tint may only repeat what the fill and the percentage already say.
 inline constexpr int kBatteryLevels = 5;
 
 // The lowest percentage that still reads as each level. The bands are deliberately

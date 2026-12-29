@@ -9,12 +9,9 @@ namespace mal {
 
 namespace {
 
-// Each engine's RULES page (GameBriefDef, content_arcade.h): what A+C opens mid-play,
-// on top of the run, whichever door the player came in through (cabinet, a MAINT
-// played variant, or an egg's hatch). Kept to the mechanic itself: none of these
-// mentions Bits, an incubation clock, or a clean streak, because what a run PAYS is the
-// caller's business (arcade till vs. hatch clock vs. Fragmentation) and would be wrong
-// copy in two of the three doors it can be read through.
+// Each engine's RULES page (GameBriefDef), which A+C opens mid-play. The mechanic only, and never
+// what a run PAYS: a cabinet, a MAINT run and a hatch each pay differently, and all three read this
+// copy.
 const GameBriefDef kStackerBrief[] = {
     {"THE INTRUDERS", "Intruders drop down the well over their columns. Raise walls under "
                       "them: B locks the sliding run, and every block falls until it "

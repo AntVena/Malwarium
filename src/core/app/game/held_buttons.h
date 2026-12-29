@@ -53,12 +53,9 @@ public:
         return true;
     }
 
-    // The DECRYPTOGRAM's cursor repeat, on its own faster cadence: a board opens with
-    // thirty-odd closed cells, and stepping those on the 4fps heartbeat would take ten
-    // seconds to lap.
-    //
-    // Whether the step under whichever of A or C is held is due, stamping it when it is.
-    // The caller has already checked that exactly one of the two is held.
+    // The DECRYPTOGRAM's cursor repeat, on a faster cadence: at 4fps its thirty-odd closed cells
+    // would take ten seconds to lap. True, and stamped, when a step is due. The caller has checked
+    // that exactly one of A and C is held.
     bool boardRepeatDue(uint32_t nowMs) {
         const Hold& h = a_.held ? a_ : c_;
         if (nowMs - h.downMs < kCryptogramRepeatDelayMs ||

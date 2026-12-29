@@ -136,13 +136,10 @@ ClutchCrop centredCrop(const Rect& src, int zoom) {
     return {src, kActiveW / 2 - (src.w * zoom) / 2, kActiveH / 2 - (src.h * zoom) / 2, zoom};
 }
 
-// Crop to the batch the player can still actually pick: eliminated cells aren't
-// drawn at all, so the buttons' effect is never hidden under a wash over the
-// whole raft. Running, that's the surviving span (both row parities' half-shift
-// included, because that is the real shape of those cells: see kOddRowShift).
-// Resolved, it narrows to the live egg's own cell alone, blown up as large as
-// the panel allows, so a miss shows the actual tile that got away rather than
-// asking the player to spot it in the full raft.
+// Crop to what the player can still pick: the surviving span, both row parities' half-shift
+// included (kOddRowShift). Eliminated cells aren't drawn, so a press is never hidden under a wash.
+// Resolved, it is the live egg's own cell, as large as the panel allows, so a miss shows which one
+// got away.
 ClutchCrop clutchCrop(const EggPick& p) {
     if (p.resolved)
         return centredCrop({slotX(p.target), slotY(p.target), kCell, kCell}, cropZoom(1, 1));
@@ -154,10 +151,8 @@ ClutchCrop clutchCrop(const EggPick& p) {
                        cropZoom(p.colSpan, p.rowSpan));
 }
 
-// The live egg, in that same cropped/zoomed space. It's always inside the crop.
-// Running, because EggPick::commit resolves the pick the instant it isn't; resolved,
-// because the crop IS its cell, so its offset from the crop's own origin is what
-// places it.
+// The live egg, which is always inside the crop: running, because a pick resolves the instant it
+// isn't, and resolved, because the crop IS its cell.
 void drawLiveEgg(Framebuffer& fb, const EggPick& p, const ClutchCrop& crop, int beat) {
     const int tx = slotX(p.target), ty = slotY(p.target);
     const int dx = tx - crop.src.x;

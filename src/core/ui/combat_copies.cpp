@@ -18,13 +18,9 @@ namespace {
 // so the pop and the recoil that caused it read as one beat.
 constexpr int kReplicaDeathPeriod = kImpactPeriod;
 
-// The slot pitch is cut from the PARENT'S OWN WIDTH, so a full board occupies the ground
-// its parent stands on instead of sprawling off the back of it. A fixed pitch cannot do
-// this: three copies at kReplicaSlotW step 90px back from a worm whose drawing is 56.
-//
-// Derived from the seat rather than the sprite, the seat being what the fighter visibly
-// occupies. Floored so a very small parent still spreads its copies far enough to be
-// counted.
+// The slot pitch is cut from the PARENT'S OWN WIDTH, so a full board stands on the ground its
+// parent does: at a fixed kReplicaSlotW three copies step 90px back from a worm drawn 56 wide.
+// Floored, so a small parent's copies can still be counted.
 int replicaSpan(int bandW) {
     return std::max(bandW / (kWormReplicaSlots + 1), kReplicaSlotW / 2);
 }

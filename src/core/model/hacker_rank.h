@@ -4,29 +4,17 @@
 
 namespace mal {
 
-// The rank TITLES are a growable, threshold-keyed ladder: every tier unlocks at a
-// specific numeric rank, and the DISPLAYED title is the nearest tier at or beneath
-// the current rank. New titles are appended to the end of the table (higher unlock
-// ranks), and nothing assumes a fixed count, so the list can grow indefinitely while
-// the numeric rank keeps climbing past the top title. rank 0 ("Script Kiddie") is
-// the start, held at zero networks seen.
-
-// The (unbounded) rank at `networksSeen`: monotonic, never decreases as
-// networksSeen grows. = totalXp / XP-per-rank.
+// The rank at `networksSeen`, which never falls and has no top.
 int hackerRankForNetworksSeen(int networksSeen);
 
-// The number of named rank tiers currently defined: derived from the title table,
-// so appending a title needs no other edit. Callers must never hardcode the
-// ladder length.
+// How many titles there are, off the table (hacker_rank.cpp).
 int hackerRankTierCount();
 
-// The numeric rank at which tier `i` (0-based) unlocks, or -1 if out of range:
-// exposed so UI/tests can reason about thresholds without duplicating the table.
+// The rank tier `i` unlocks at, or -1 out of range.
 int hackerRankTierUnlock(int tier);
 
-// Punny rank title for a numeric `rank`: the nearest tier at or beneath it (the
-// highest tier whose unlock rank ≤ `rank`). Never null: a rank below the first
-// tier returns the first title; a rank past the last keeps the top title.
+// The title of the highest tier at or beneath `rank`. Never null: past the last tier, the last
+// title.
 const char* hackerRankTitle(int rank);
 
 } // namespace mal

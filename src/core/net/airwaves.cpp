@@ -111,8 +111,10 @@ int Airwaves::peerRows(PeerRow* rows, int max, uint32_t nowMs) const {
         rows[n] = {live[n]->key, h.tag, h.petName, h.crewName, h.stage, h.rank, h.team,
                    /*live=*/true, h.hasFlag(), met};
     }
-    for (const PeerLedger::Entry& e : roster_.entries()) {
-        if (n >= max) break;
+    // Newest-met first, so a full list drops whoever was met longest ago.
+    const std::vector<PeerLedger::Entry>& known = roster_.entries();
+    for (auto it = known.rbegin(); it != known.rend() && n < max; ++it) {
+        const PeerLedger::Entry& e = *it;
         // One row each: a live operator's roster entry is only an older copy of them.
         const bool shown = std::any_of(rows, rows + liveN,
                                        [&e](const PeerRow& r) { return r.key == e.key; });

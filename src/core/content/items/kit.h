@@ -57,12 +57,9 @@ inline constexpr ItemDef kKitItems[] = {
      /*bits=*/0, /*walkWarp=*/ItemDef::WalkWarp::None, /*use=*/ItemDef::Use::DecryptEgg,
      /*category=*/ItemDef::Category::Keys},
 
-    // Decryptogram: a found ticket to one DECRYPTOGRAM board (content_quotes.h). Cashed
-    // in at the Hacker VAULT, never from ITEMS: the prize is a player-level account
-    // unlock, so it is spent where the other things you cash in are, and itemGate
-    // gates the pet path with "CASH IN AT VAULT (A+C)" the way it does a sealed cache.
-    // Priceless on purpose: no storefront sells one, so the pool only drains as fast as
-    // the walk hands them over.
+    // A found ticket to one DECRYPTOGRAM board (content_quotes.h), cashed in at the Hacker VAULT
+    // and refused from ITEMS (itemGate), since the prize is the player's and not the pet's.
+    // Priceless on purpose: the quotes only drain as fast as the walk hands these over.
     {"decryptogram", "Decryptogram", ItemDef::Type::Quest,
      ItemDef::Rarity::Uncommon,
      "Each letter is standing in for a different one. Work out which.",
@@ -115,13 +112,9 @@ inline constexpr ItemDef kKitItems[] = {
      ItemDef::Context::Anytime,
      {{IE::Kind::Hunger, 40}}, /*combatHeal=*/30},
 
-    // The ghost cure, and the counterpart to Linkguine ("every strand joined to the
-    // last one"): unlink() severs the reference to a copy, which is exactly a
-    // Replication Ghost's problem. The phantom process a failed defrag leaves behind
-    // on a Critical disk (Worm-line only, game_maint.cpp's resolveMaint). Cooked rather
-    // than found: the Merge Hub row folds a Jailapeño into Linkguine, so curing a ghost
-    // is something you learn to make instead of something you happen to hold.
-    // A no-op on a pet with no ghost (any non-Worm pet, always).
+    // The ghost cure, a no-op on a pet with none. Cooked and never found (content_recipes.cpp). A
+    // ghost is what a failed defrag leaves on a Worm's Critical disk (game_maint.cpp's
+    // resolveMaint).
     {"unlinkguine", "Unlinkguine", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Cuts the strands loose so they stop clinging to each other.",

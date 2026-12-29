@@ -196,13 +196,9 @@ void sceneGrid(Framebuffer& fb, const SceneGround& g, int cols, int phase, uint8
     const int span = kActiveH - g.horizonY;
     if (span <= 0 || cols < 2) return;
 
-    // The verticals leave the foot of the canvas across twice its width, so the outer
-    // few run off the sides on the way down and the fan reads as wider than the screen
-    // rather than as a wedge that happens to fit in it.
-    //
-    // Each row draws the RUN between where the line is and where it will be one row
-    // down, not a single pixel: an outer line crosses several columns per row by the
-    // time it reaches the foot, and a pixel per row would leave it a dotted trail.
+    // The verticals leave the foot across twice its width, so the fan reads as wider than the
+    // screen. Each row draws the RUN to where the line is one row down, since an outer line crosses
+    // several columns a row and would otherwise be a dotted trail.
     for (int i = 0; i < cols; ++i) {
         const int floorX = -kActiveW / 2 + i * (kActiveW * 2) / (cols - 1);
         for (int y = g.horizonY; y < kActiveH; ++y) {

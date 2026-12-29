@@ -14,11 +14,10 @@ namespace mal {
 struct StoryChapterDef;
 
 // What the reader hands back to when the sitting ends.
-//   Walk:      the idle habitat, explore-mode still running. What every outro hands
-//              back to, since the thing it followed is already over.
-//   Encounter: the wild encounter whose first-in-this-zone roll opened the chapter.
-//   AreaBoss:  the area gauntlet the chapter was the threshold of (thenArea).
-//   Archive:   opened from the CHAPTERS list; back to the list.
+//   Walk:      the idle habitat, the walk still running.
+//   Encounter: the wild encounter whose first roll in this zone opened the chapter.
+//   AreaBoss:  the area gauntlet the chapter introduced (thenArea).
+//   Archive:   the CHAPTERS list it was opened from.
 enum class StoryThen : uint8_t { Walk, Encounter, AreaBoss, Archive };
 
 struct StoryRun {

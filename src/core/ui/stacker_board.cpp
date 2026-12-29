@@ -74,12 +74,9 @@ void drawIntruders(Framebuffer& fb, const Stacker& s) {
     }
 }
 
-// The two budgets, as pip bars in the gutters either side of the well, filled from
-// the floor up: locks left on the LEFT, one solid pip each (a spent one is an empty
-// slot, so the bar reads as a supply running down), and intruders still to stop on
-// the RIGHT, one hollow pip each. The shape, not the side's colour, is what says
-// which bar is the threat. Drops share the cells' row pitch; intruders run at half
-// of it, since a ground lock can call several.
+// The two budgets, as pip bars filled from the floor up in the gutters: locks left on the LEFT,
+// solid, and intruders still to stop on the RIGHT, hollow, so the shape says which is the threat.
+// Intruders run at half the cells' pitch, since a ground lock can call several.
 void drawBudgets(Framebuffer& fb, const Stacker& s) {
     constexpr int kPipW = 6;
     const int lx = (kX0 - kPipW) / 2;

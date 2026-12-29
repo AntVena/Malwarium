@@ -100,11 +100,9 @@ constexpr int kLineH = kFontH + 5;
 
 // --- The Hacker face's second band ----------------------------------------
 //
-// The Hacker sub-screens (CREW, PEERS, LINK, PROFILE) carry a context line under
-// the title (who owns the radio, which network is home), and rule it off before
-// their own content starts. It is a real second band rather than a first row:
-// the state it reports changes what the rows below it MEAN, so it reads as
-// chrome. The pet submenus have no equivalent and start straight at kRowTop.
+// CREW, PEERS, LINK and PROFILE carry a context line under the title (who owns the radio, which
+// network is home), ruled off from their rows, since it changes what those rows MEAN. The pet
+// submenus have none and start at kRowTop.
 
 constexpr int kContextY = 28;
 constexpr int kContextRule = 44;

@@ -30,13 +30,9 @@ public:
         return std::fwrite(data, 1, n, f_) == n;
     }
 
-    // Make the file durable, not just buffered. fflush() only pushes the stdio
-    // buffer into FatFS; FatFS defers the directory-entry (file-size) + data
-    // commit until f_sync/f_close, so WITHOUT the fsync a card-pull or power loss
-    // mid-session leaves the .pcap at 0 bytes on disk. fsync() maps to f_sync and
-    // commits it. Called only on the coarse (~5s) flush + on seal, so the extra
-    // cost is bounded and the worst-case loss on an unexpected removal is the last
-    // flush interval, not the whole session.
+    // Make the file durable. fflush() only reaches FatFS, which defers the file size and data until
+    // f_sync, so WITHOUT the fsync a card pulled mid-session is left with a 0-byte .pcap. Called on
+    // the coarse (~5s) flush and on seal, so that is the most an unexpected removal loses.
     void flush() {
         if (!f_) return;
         std::fflush(f_);

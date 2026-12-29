@@ -20,13 +20,9 @@ class DiskDecryption;
 // incubation a cabinet run doesn't have.
 enum class DecryptStakes : uint8_t { Hatch, Arcade };
 
-// The board.
-//
-// `beat` re-rolls the corruption dither on every repaint. A played row's damage is
-// drawn as rolls into a 3x3 grid that may collide, so any ONE frame is a sample of the
-// damage and not a reading of it; animating it lets the eye average the samples back
-// into the real number. It shares the dither with the FRAG gauge (gauges.h), because
-// both are drawing the same stat.
+// The board. `beat` re-rolls the corruption dither on every repaint: a played row's damage is rolls
+// into a 3x3 grid that may collide, so ONE frame is a sample, and animating it lets the eye average
+// them back into the number. The FRAG gauge (gauges.h) draws the same stat the same way.
 void drawDiskDecryption(Framebuffer& fb, const DiskDecryption& d, DecryptHints hints,
                         DecryptStakes stakes, int beat);
 

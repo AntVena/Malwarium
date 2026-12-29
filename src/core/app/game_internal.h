@@ -20,15 +20,6 @@
 
 namespace mal {
 
-// The two Hacker-face roster caps. Each sizes the stack buffer its screen fills, and
-// each is a real ceiling rather than a window: the list is longer than what the screen
-// shows, so a truncation here would silently lose peers or networks the radio heard.
-// Shared because game_listnav.cpp walks the same rows the screens draw, and a cursor
-// stepping past a buffer the drawing code sized differently is the one way these two
-// numbers could ever disagree.
-constexpr int kPeerMaxRows = 64;
-constexpr int kNetMaxRows = kNetVisibleCap;
-
 // A C tap, as handed to a screen's own onButton when a list's C settles as a cancel.
 constexpr ButtonEvent kTapC{Button::C, true, false};
 
@@ -78,12 +69,8 @@ constexpr int kHackerListTop = 34;
 constexpr int kHackerListRowH = 22;
 constexpr int kHackerListRows = 7;
 
-// Merge Hub list layout (Hacker MRG) -----------------------------
-// The recipe TABLE is content and lives with the other content tables
-// (core/content/content_recipes.h, included above); what stays here is the geometry it
-// is drawn through. Four rows is what the panel holds in the worst case: three folded
-// rows (title + a dim "stocked" summary line each) plus the focused row unfolding
-// kMaxRecipeInputs ingredient lines, all above the A NEXT / B MERGE footer rule.
+// The Merge Hub's list: four rows is the panel's worst case, three folded and the focused one
+// unfolding kMaxRecipeInputs ingredient lines above the footer rule.
 constexpr int kMergeVisibleRows = 4;
 
 }  // namespace mal

@@ -149,13 +149,9 @@ void drawArchPicker(Framebuffer& fb, const std::vector<ArchPickRow>& tiles, int 
     std::snprintf(slots, sizeof(slots), "SLOTS %d/%d", used, maxSlots);
     drawHeaderBand(fb, "ARCH", slots);
 
-    // Pitch is set by the tile COUNT against the hint band, the same arithmetic the
-    // ITEMS type-picker does: the picker never scrolls, so every row has to fit between
-    // kRowTop and the band. The rows are three groups. This pet (NEW EGG, ACTIVE), the
-    // shelf (one per family) and the way out of it (SELL, RECORDS), and a gap opens
-    // where the group changes, so SELL doesn't read as a sixth family and the shelf
-    // doesn't read as ACTIVE's children, which is what indenting it would say. The pitch
-    // gives way to the count rather than the gaps: nine rows land at 18.
+    // The picker never scrolls, so its pitch is what fits every tile between kRowTop and the hint
+    // band. A gap opens where the group changes, this pet, the shelf, the way out of it, so SELL
+    // doesn't read as another family. The pitch gives way to the count, and the gaps don't.
     constexpr int kPickRowMaxH = 20;
     constexpr int kGroupGap = 8;
     const int n = static_cast<int>(tiles.size());

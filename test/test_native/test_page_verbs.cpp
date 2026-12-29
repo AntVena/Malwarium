@@ -213,7 +213,7 @@ void test_verb_rule_on_arch_pages() {
 // --- Gate: a status line and a title are not selections ---
 void test_verb_rule_off_the_menus() {
     const Framebuffer badge = drawn([](Framebuffer& f) {
-        drawExploreBadge(f, "CITRUS 1", 0, 10, ExploreBadgeMode::Wins);
+        drawExploreBadge(f, "CITRUS 1", {ExploreBadgeMode::Wins, 0, 10});
     });
     CHECK(cursors(badge) == 0 && finds(badge, "EXPL CITRUS 1", palColor(Pal::INK)));
 

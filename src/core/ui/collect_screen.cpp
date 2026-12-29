@@ -252,12 +252,8 @@ std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
         }
     };
 
-    // A LITERAL, not the line id upper-cased into a buffer: a ProseRow's label is
-    // BORROWED (prose_page.h) and would outlive any local this builder could uppercase
-    // into. Which line it is, is not in doubt on a page about this pet (SPECIES and the
-    // index both name it), and what the heading has to say here is which HALF of the
-    // roster follows: the moves a pet gets for being what it is, or the pool anyone can
-    // win off a wild.
+    // A LITERAL, since a ProseRow's label is BORROWED (prose_page.h). It says which HALF of the
+    // roster follows, and SPECIES and the index already name the line.
     section("LINE MOVES", Half::Line);
     section("COMMON POOL", Half::Common);
     return out;

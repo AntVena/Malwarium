@@ -23,12 +23,10 @@ Stage petStage(const Pet& pet) {
     return pet.creature ? pet.creature->stage : Stage::BootSector;
 }
 
-// TIERS, LOADOUT and BUFFS: name + prose rows from `rows`, flowed down from `rowTop` (the
-// flow itself is core/ui/prose_page.h), B stepping a window at a time. The draw and the
-// window advance both measure the window off the same rows at the same row top, which is
-// what keeps B from skipping or repeating a row. `index` lists the page's INDEX rows off
-// those rows; `emptyText` stands in for an empty page (null on a page that always has
-// rows).
+// TIERS, LOADOUT and BUFFS: rows from `rows`, flowed from `rowTop` (core/ui/prose_page.h), B
+// stepping a window. The draw and the step measure the window off the same rows, so B neither skips
+// nor repeats one. `index` lists the page's INDEX rows, and `emptyText` stands in for an empty
+// page.
 class ProseStatPage final : public StatPage {
 public:
     using Rows = std::vector<ProseRow> (*)(const StatSources&);

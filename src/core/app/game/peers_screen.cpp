@@ -3,7 +3,6 @@
 #include <cstdio>
 
 #include "core/app/game/radio_band.h"
-#include "core/app/game_internal.h"   // kPeerMaxRows
 #include "core/app/settings.h"
 #include "core/render/canvas.h"
 #include "core/render/font.h"
@@ -21,6 +20,8 @@ namespace mal {
 namespace {
 // Three blocks clear the body under the header rule, leaving room for the hint band.
 constexpr int kPeerVisibleRows = 3;
+// The newest this many are listed (Airwaves::peerRows). The card keeps everyone.
+constexpr int kPeerMaxRows = 64;
 }  // namespace
 
 void PeersScreen::stepList(const PeersHost& host, int dir) {

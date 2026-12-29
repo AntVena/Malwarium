@@ -98,7 +98,7 @@ public:
                        PeerHello* hello);
     // `key` is in range and has been met. Returns true the first time ever.
     bool meetPeer(uint64_t key, const PeerHello& hello, uint32_t nowMs);
-    // Everyone known, live ones first. Returns the count.
+    // Everyone known: live ones first, then the newest met, up to `max`. Returns the count.
     int peerRows(PeerRow* rows, int max, uint32_t nowMs) const;
     const PeerSightings& peers() const { return peers_; }
     const PeerLedger& roster() const { return roster_; }

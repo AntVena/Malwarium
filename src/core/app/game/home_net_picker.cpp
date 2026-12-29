@@ -3,7 +3,6 @@
 #include <cstdio>
 
 #include "core/app/game/radio_band.h"
-#include "core/app/game_internal.h"   // kNetMaxRows
 #include "core/app/operator.h"
 #include "core/app/settings.h"
 #include "core/render/font.h"
@@ -23,13 +22,13 @@ constexpr int kNetVisibleRows = 6;
 }  // namespace
 
 void HomeNetPicker::step(const HomeNetHost& host, int dir) {
-    CrewNetRow rows[kNetMaxRows];
-    row_ = stepRow(row_, host.crewNetworkRows(rows, kNetMaxRows), dir);
+    CrewNetRow rows[kNetVisibleCap];
+    row_ = stepRow(row_, host.crewNetworkRows(rows, kNetVisibleCap), dir);
 }
 
 bool HomeNetPicker::choose(HomeNetHost& host) {
-    CrewNetRow rows[kNetMaxRows];
-    const int n = host.crewNetworkRows(rows, kNetMaxRows);
+    CrewNetRow rows[kNetVisibleCap];
+    const int n = host.crewNetworkRows(rows, kNetVisibleCap);
     if (n == 0) return false;
     if (row_ >= n) row_ = 0;
     host.setHomeNetwork(rows[row_].key, rows[row_].name);
@@ -38,8 +37,8 @@ bool HomeNetPicker::choose(HomeNetHost& host) {
 
 void HomeNetPicker::draw(Framebuffer& fb, const HomeNetHost& host) const {
     drawHeaderBand(fb, "HOME NET");
-    CrewNetRow rows[kNetMaxRows];
-    const int n = host.crewNetworkRows(rows, kNetMaxRows);
+    CrewNetRow rows[kNetVisibleCap];
+    const int n = host.crewNetworkRows(rows, kNetVisibleCap);
     // Entering this screen arms the scan by itself, so the band is also the notice that
     // the radio is live for a player who keeps AUDIT off.
     const RadioBlock block = host.settingsRecord().ap           ? RadioBlock::Ap

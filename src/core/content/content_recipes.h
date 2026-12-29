@@ -53,13 +53,9 @@ inline int recipeIndexByOutput(const char* outputId) {
     return -1;
 }
 
-// Does any recipe consume `itemId`? Read off the rows rather than a second,
-// hand-authored "is this an ingredient" flag on the item itself: a food row
-// already says everything a recipe needs to know about it by appearing in one
-// (or more) `inputs[]` list, and a dish that is ALSO an input further down the
-// chain (Hashed Browns, folded into Salted&Hashed Browns) is correctly both. The ITEMS
-// list asks this of every food row on every build, so the input ids are collected
-// once, sorted, and binary-searched.
+// Does any recipe consume `itemId`? Read off the rows, so no food carries a flag for it, and a dish
+// that is ALSO an input (Hashed Browns) is both. The ITEMS list asks this of every food on every
+// build, so the ids are collected once, sorted and binary-searched.
 bool itemIsRecipeIngredient(const char* itemId);
 
 // A MEAL is a food that is not an ingredient: a cooked dish, as the FOOD tab lists it. An

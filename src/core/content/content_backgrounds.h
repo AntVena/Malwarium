@@ -31,13 +31,9 @@ struct BackgroundDef {
     SceneId scene;
     uint8_t wire;              // the save's name for it, never reused, never renumbered
     const char* name;          // what a person reads on the picker
-    // The one line under the header while this row is focused. It names the DEED, never
-    // the THRESHOLD: an Achieve row says "RUN A WORKING KITCHEN" beside an achievement
-    // called Working Kitchen and leaves the count to that achievement's own row, which
-    // is the only place it lives. A picker line repeating the number would be a second
-    // copy free to go stale, the same reason the achievement triggers template theirs.
-    // It matters most here: the device has no achievement browser to send a reader to,
-    // so this line is the whole of what the player is told to go and do.
+    // The line under the header while this row is focused, and all the player is told to go and do,
+    // since the device has no achievement browser. It names the DEED and never the THRESHOLD, which
+    // lives on the achievement's own row.
     const char* earnedBy;
     BackgroundSource source;
     int rung = 0;              // Bracket: how many brackets it takes. Others: unused.

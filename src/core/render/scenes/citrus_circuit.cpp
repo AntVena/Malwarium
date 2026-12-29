@@ -7,13 +7,9 @@ namespace mal {
 
 namespace {
 
-// DIAL-UP SUBURBIA AT 3AM. The entry area, and the one an operator sees more than any
-// other, so it is built out of the plainest thing on the ladder: a flat residential
-// street with a phone line over it. No trees, no hills, no distance: the whole place
-// is a roofline, four poles and the wire between them.
-//
-// THE SAG IS THE AREA. Everything else here is furniture; the catenary across the long
-// middle span is the one figure worth authoring, and it is the only curve in the set.
+// DIAL-UP SUBURBIA AT 3AM. The entry area, and the one an operator sees most, so it is the
+// plainest: a roofline, four poles and the wire between them. THE SAG IS THE AREA: the catenary
+// across the long middle span is the one figure worth authoring, and the only curve in the set.
 constexpr uint8_t kToneRoof = 54;
 constexpr uint8_t kToneStreet = 34;
 constexpr uint8_t kTonePole = 70;

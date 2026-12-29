@@ -253,41 +253,27 @@ void Game::drawAuditBadge(Framebuffer& fb) const {
     drawSprite(fb, hot, 0, bx - hot.frameW - 2, by - (hot.h - kFontH) / 2);
 }
 
-ExploreBadgeMode Game::exploreBadgeMode() const {
-    // An endless zone shows DEPTH; a re-armed CLEARED sub counts down to the next rung while
-    // auto-progress is armed (NEXT IN n) and otherwise shows FARMING (its boss is done); an
-    // unlocked sub-boss shows BOSS READY; otherwise WINS n/10 progress.
-    if (walk_.zone()) return ExploreBadgeMode::Depth;
-    if (player_.op.world.subAreaCleared(walk_.sector, walk_.sub))
-        return player_.op.autoProgress ? ExploreBadgeMode::AutoNext : ExploreBadgeMode::Farming;
-    if (player_.op.world.subBossReady(walk_.sector, walk_.sub)) return ExploreBadgeMode::BossReady;
-    return ExploreBadgeMode::Wins;
+ExploreBadge Game::exploreBadge() const {
+    const int streak = walk_.streak;
+    if (walk_.zone()) return {ExploreBadgeMode::Depth, streak};
+    const OperatorWorld& world = player_.op.world;
+    if (world.subAreaCleared(walk_.sector, walk_.sub)) {
+        // Its boss is done, so no win count: a hands-off walk says when it moves on, and one the
+        // operator is stepping says what is left of the shield they are spending.
+        if (player_.op.autoProgress)
+            return {ExploreBadgeMode::AutoNext, kExploreStreakToBoss - streak};
+        return {ExploreBadgeMode::Farming, bandwidth_.level(), rig().bandwidthMax()};
+    }
+    if (world.subBossReady(walk_.sector, walk_.sub)) return {ExploreBadgeMode::BossReady};
+    return {ExploreBadgeMode::Wins, streak, kExploreStreakToBoss};
 }
 
 void Game::drawExploreStatus(Framebuffer& fb) const {
-    // Explore-mode badge: a status line under the top track while the mode
-    // runs. The armed sub-area + WINS n/10 (or BOSS READY). Dual-coded, grayscale-safe.
-    // A brief event-flavor tick sits just below it. The badge label is the area's short
-    // name + the 1-based sub number (e.g. "CITRUS 3"): compact + collision-free.
-    const ExploreBadgeMode mode = exploreBadgeMode();
     char label[20];
     exploreBadgeLabel(label, sizeof(label));
-    // the FARMING badge shows Bandwidth (the farming pool) in place of the streak:
-    // "FARM n/max" while it lasts (full loot), "FARM LOW" once depleted (decayed).
-    // AUTO-NEXT takes the same slot when the walk is stepping itself, and takes the
-    // streak instead: the pool is spelled out on the status line right below, and
-    // the question a hands-off run leaves open is when it moves on, not what is left
-    // in a shield the operator is not spending by hand.
-    int badgeCount = walk_.streak, badgeMax = kExploreStreakToBoss;
-    if (mode == ExploreBadgeMode::Farming) {
-        badgeCount = bandwidth_.level(); badgeMax = rig().bandwidthMax();
-    }
-    drawExploreBadge(fb, label, badgeCount, badgeMax, mode);
-    // Bandwidth is the per-fight fragmentation shield, so it drains on every
-    // explore fight. It shows all the time, beyond the Farming badge, so the player
-    // can watch it and decide when to defrag or come home. CALM while it lasts,
-    // WARN + "LOW" once dry (dual-coded). Line 2 of the block exploreStatusLines()
-    // counts; anything else that wants this corner starts below the whole block.
+    drawExploreBadge(fb, label, exploreBadge());
+    // Bandwidth drains on every explore fight, so it shows on every walk, for the player to decide
+    // when to defrag or come home. Line 2 of the block exploreStatusLines() counts.
     const bool dry = bandwidth_.level() <= 0;
     char bw[20];
     std::snprintf(bw, sizeof bw, "BW %d/%d%s", bandwidth_.level(), rig().bandwidthMax(),

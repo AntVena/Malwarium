@@ -21,13 +21,9 @@ struct SpriteData;
 // else its family's (moveFamily, move_defs.h). Null only for an id the registry does not know.
 const SpriteData* moveIcon(const ContentRegistry& reg, const char* id);
 
-// Owned moves of `requiredKind` in registry order (excludes the innate default:
-// it isn't slottable). Every slot is type-locked to one
-// MoveDef::Kind, so the picker/pool never even lists a wrong-kind move. `Fitting` also
-// drops every move the pet can't equip into `slot` right now: not yet unlocked at
-// `petStage`, wrong-line (defensive; owned() is already line-scoped), or already
-// occupying a DIFFERENT slot on this pet. `AllOwned` (the picker's hold-B toggle) keeps
-// them, so a move can still be moved between slots or previewed ahead of its unlock.
+// The owned moves a slot can list, in registry order: its own kind, and never the innate move.
+// `Fitting` also drops what the pet can't equip into `slot` now: above `petStage`, off its line, or
+// in ANOTHER slot. `AllOwned` (the picker's hold-B) keeps those, to look at.
 struct MoveListQuery {
     MoveDef::Kind requiredKind;
     Stage petStage;

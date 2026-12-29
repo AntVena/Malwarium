@@ -29,12 +29,9 @@ bool polymorphAbsorb(Combatant& c, const MoveDef* m);
 // itself pays.
 void polymorphPay(Combatant& c, MoveKind kind, int points);
 
-// Which distinct EFFECT KINDS `m` carries, as a bitmask: one bit per rider a row can
-// declare, so two plain-damage moves share a mask of 0 while one loaded row sets several
-// bits. The axis Mutation Engine pays on, deliberately not the one Polymorph counts: a kit
-// of plain swings feeds the passive and feeds the mod nothing. Derived from fields a row
-// already declares, so no table has to be kept in step with the roster. The steal track
-// spends a bit per STAT, a Speed siphon and a max-Health siphon being different things.
+// Which EFFECT KINDS `m` carries, a bit per rider a row can declare, off the fields it already has.
+// What Mutation Engine pays on, and not what Polymorph counts: a kit of plain swings feeds the
+// passive and nothing of the mod. The steal track spends a bit per STAT.
 uint32_t moveEffectMask(const MoveDef& m);
 
 // How many effect kinds a moveEffectMask names.

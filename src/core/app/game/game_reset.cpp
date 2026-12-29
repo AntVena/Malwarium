@@ -22,12 +22,10 @@ void Game::wipeDeviceProgress() {
 }
 
 void Game::resetToHatch() {
-    // RESET PET (also the dev shortcut: host key / device gesture / tests): replace the
-    // Pet record with a fresh egg and leave the Operator alone. A new pet, same player:
-    // the tag, the wallet, the spare mods, the ARCH rack, the tallies, the 'Pedia and the
-    // rank all stand. WIPE EVERYTHING replaces the Operator first (wipeDeviceProgress).
-    // The sample mods are the device's first-egg kit, which layEgg keeps. Screens
-    // start afresh when they are entered, all but the cabinets, whose dial keeps its setting.
+    // RESET PET: a fresh egg, same player. WIPE EVERYTHING replaces the Operator first
+    // (wipeDeviceProgress). The sample mods are the device's first-egg kit, which layEgg keeps.
+    // Screens start afresh when they are entered, all but the cabinets, whose dial keeps its
+    // setting.
     player_.pet = Pet{};
     player_.pet.mods = ModSlots::starting();
     player_.bag = Inventory::starting();

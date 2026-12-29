@@ -113,8 +113,6 @@ void test_buff_band_acts_on_the_pet() {
 
     // And the band reaches the screen: TOOLS groups and filters like any other.
     CHECK(std::strcmp(itemTypeName(ItemDef::Type::Tool), "TOOLS") == 0);
-    CHECK(itemTypeOrder(ItemDef::Type::Tool) > itemTypeOrder(ItemDef::Type::Buff));
-    CHECK(itemTypeOrder(ItemDef::Type::Tool) < itemTypeOrder(ItemDef::Type::Quest));
     // The TOOLS filter is the reach-for-it question, so it spans both bands that hold
     // one: a Type::Tool row and a Quest row that is really a tool.
     const ItemDef* rollback = r.item("rollback");

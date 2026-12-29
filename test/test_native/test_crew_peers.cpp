@@ -1221,6 +1221,13 @@ void test_airwaves_remembers_what_it_hears() {
     CHECK(air.peerRows(rows, 3, 1000 + 2 * kPeerVisibleFreshMs) == 1);
     CHECK(rows[0].live && rows[0].timesMet == 2);
     CHECK(air.peerRows(rows, 3, 1000 + 4 * kPeerVisibleFreshMs) == 1 && !rows[0].live);
+
+    // More people met than a list holds: the one left off is whoever was met longest ago.
+    const uint32_t later = 1000 + 4 * kPeerVisibleFreshMs;
+    for (uint64_t key = 8; key <= 10; ++key) air.meetPeer(key, hello, later);
+    const uint32_t gone = later + 2 * kPeerVisibleFreshMs;
+    CHECK(air.peerRows(rows, 3, gone) == 3);
+    CHECK(rows[0].key == 10 && rows[1].key == 9 && rows[2].key == 8);
     PeerHello junk;
     CHECK(air.hearPeer(ap, reinterpret_cast<const uint8_t*>("junk"), 4, 0, &junk) ==
           PeerHeard::NotAPeer);

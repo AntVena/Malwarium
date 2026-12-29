@@ -13,13 +13,9 @@ enum class Zone { Ok, Caution, Critical };
 // Care-budget branch derived from the mistake count.
 enum class CareBranch { Good, Bad, Dying };
 
-// Which way a plugged-in branch-override USB (Signed-USB / Bad-USB) points the pet's next
-// BRANCHING evolution, ignoring the care budget CareBranch above would have read
-// (Pet::pathBranch). ONE slot: arming either replaces whatever was in it, so the
-// most recently plugged in is the one that fires. `None` is the ordinary state and the
-// value a save written before the pair existed comes back as, so the wire numbers are
-// pinned rather than positional. It lives beside CareBranch because it only overrides
-// CareBranch; it is not a fourth branch.
+// Which way a plugged-in USB (Signed or Bad) points the pet's next BRANCHING evolution, in place of
+// the care budget (Pet::pathBranch). ONE slot, so the last one plugged in is the one that fires.
+// The numbers are the save's.
 enum class BranchOverride : uint8_t { None = 0, Good = 1, Bad = 2 };
 
 class PetModel {

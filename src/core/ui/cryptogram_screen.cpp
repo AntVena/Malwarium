@@ -57,12 +57,9 @@ void drawChar(Framebuffer& fb, int x, int y, char ch, Rgb565 c) {
 
 // --- The quote grid ---------------------------------------------------------
 //
-// Three kinds of cell, and the difference between them is the whole read:
-//   * an OPEN letter is ink, and is the answer;
-//   * a CLOSED letter is an empty rule, and is the question;
-//   * everything else (punctuation, digits, the spaces between words) is dim ink and
-//     is neither. It is never hidden: the rhythm of the sentence is what a cryptogram is
-//     solved off, and hiding a comma would only make the board a word count.
+// An OPEN letter is ink, and the answer. A CLOSED one is an empty rule, and the question.
+// Everything else is dim, and never hidden: the rhythm of the sentence is what a cryptogram is
+// solved off.
 void drawGrid(Framebuffer& fb, const Cryptogram& c) {
     for (int i = 0; i < c.length(); ++i) {
         const int x = cellX(c.col(i)), y = cellY(c.row(i));
@@ -99,10 +96,9 @@ void drawCellCursor(Framebuffer& fb, const Cryptogram& c, int beat) {
 
 // --- The pool ---------------------------------------------------------------
 //
-// The letters still owed, and only those: a letter leaves the moment it opens, so the
-// pool shrinking IS the progress bar. The focused tile is FILLED while the player is
-// choosing and merely OUTLINED once they have taken it: fill versus outline is a shape
-// channel, so which of the two picks is live survives the grayscale gate.
+// The letters still owed: one leaves the moment it opens, so the pool shrinking IS the progress
+// bar. The focused tile is FILLED while choosing and OUTLINED once taken, a shape that survives
+// grayscale.
 void drawPool(Framebuffer& fb, const Cryptogram& c) {
     const bool inHand = c.stage() == Cryptogram::Stage::PickCell;
     for (int i = 0; i < c.poolSize(); ++i) {
@@ -155,12 +151,8 @@ void drawStatus(Framebuffer& fb, const Cryptogram& c) {
     drawText(fb, kMargin, kStatusY, status, statusCol, 1, FontFace::Bold);
 }
 
-// The stake, stated the whole way through.
-//
-// A player deciding whether to risk a placement is deciding against a number, so
-// the number is on screen before the risk and not only after it. A LOST board
-// states the consolation in its place: the run bought nothing except the rung the
-// quote just dropped to, which is the only reason losing is survivable.
+// The stake, on screen before the risk and not only after it. A LOST board says what losing bought:
+// the easier rung the quote comes back at.
 void drawStake(Framebuffer& fb, const Cryptogram& c, const CryptogramView& v) {
     char line1[36];
     Rgb565 lineCol = palColor(Pal::INK_DIM);

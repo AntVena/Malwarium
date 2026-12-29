@@ -61,12 +61,9 @@ constexpr uint8_t kDust[][2] = {
     {143, 96}, {166, 34}, {188, 72}, {206, 50}, {13, 76},
 };
 
-// The routing on the near ground: a run goes out from the FOOT of the canvas, turns
-// once, and ends in a via. Each entry is where it starts, how far up it goes before the
-// corner, and how far across it then runs: a positive width turning right, a negative
-// one left. Measured from the foot rather than from the floor line so the runs stay in
-// the near band on both grounds, where 40 rows of floor is the tighter of the two.
-// Authored, because routing is authored.
+// The routing on the near ground: a run goes up from the FOOT of the canvas, turns once (positive
+// is right), and ends in a via. Measured from the foot and not the floor line, so the runs stay in
+// the near band on both grounds.
 struct Run { int16_t x; uint8_t up; int16_t across; };
 constexpr Run kRuns[] = {
     {18, 14, 34}, {52, 26, -22}, {88, 9, 40}, {130, 22, 26},

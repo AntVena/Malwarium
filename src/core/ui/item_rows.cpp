@@ -11,30 +11,34 @@ namespace mal {
 
 namespace {
 
-// Group key orders the list; lower sorts first. -1 == the Lockout RESOLVE group.
-// FOOD's own slot splits into two (cooked dishes, then recipe ingredients), rather
-// than the type-order cast used for Buffs/Quest: eating an ingredient directly is
-// rare, and interleaved by rarity among the actual meals it was the thing a player
-// had to scroll past to find dinner. Derived off content_recipes' own inputs
-// (itemIsRecipeIngredient), not a second hand-authored flag on the item row.
-// The CACHES group sorts after every type group, wherever the type order goes.
-constexpr int kCacheGroupKey = 1000;
+// The list's headings, in the order they are listed. Raw ingredients sit under the meals, since
+// interleaved by rarity they were what a player scrolled past to find dinner.
+enum class ItemGroup : uint8_t { Resolve, Food, Ingredients, Buffs, Tools, Quest, Caches };
 
-int groupKey(const ItemDef& d, ItemOrder order) {
-    if (d.use == ItemDef::Use::OpenContainer) return kCacheGroupKey;
-    if (order == ItemOrder::LockoutFirst && itemResolvesLockout(d)) return -1;
-    if (d.type == ItemDef::Type::Food)
-        return itemIsRecipeIngredient(d.id) ? 1 : 0;
-    return itemTypeOrder(d.type) + 1;
-}
-const char* groupLabel(int key) {
-    switch (key) {
-        case -1: return "RESOLVE";
-        case 0: return "FOOD";
-        case 1: return "INGREDIENTS";
-        case kCacheGroupKey: return "CACHES - OPEN IN VAULT";
-        default: return itemTypeName(static_cast<ItemDef::Type>(key - 1));
+ItemGroup groupOf(const ItemDef& d, ItemOrder order) {
+    if (d.use == ItemDef::Use::OpenContainer) return ItemGroup::Caches;
+    if (order == ItemOrder::LockoutFirst && itemResolvesLockout(d)) return ItemGroup::Resolve;
+    switch (d.type) {
+        case ItemDef::Type::Food:
+            return itemIsRecipeIngredient(d.id) ? ItemGroup::Ingredients : ItemGroup::Food;
+        case ItemDef::Type::Buff: return ItemGroup::Buffs;
+        case ItemDef::Type::Tool: return ItemGroup::Tools;
+        case ItemDef::Type::Quest: return ItemGroup::Quest;
     }
+    return ItemGroup::Quest;
+}
+
+const char* groupLabel(ItemGroup g) {
+    switch (g) {
+        case ItemGroup::Resolve: return "RESOLVE";
+        case ItemGroup::Food: return "FOOD";
+        case ItemGroup::Ingredients: return "INGREDIENTS";
+        case ItemGroup::Buffs: return "BUFFS";
+        case ItemGroup::Tools: return "TOOLS";
+        case ItemGroup::Quest: return "QUEST";
+        case ItemGroup::Caches: return "CACHES - OPEN IN VAULT";
+    }
+    return "";
 }
 
 // Does an item pass the filter? Buffs and Quest read its TYPE, and Keys and Tools its CATEGORY.
@@ -121,7 +125,7 @@ namespace {
 struct OwnedStack {
     const ItemDef* def;
     int qty;
-    int key;
+    ItemGroup group;
 };
 
 // Sealed caches open in the Hacker VAULT only (itemGate's "OPEN IN VAULT (A+C)"
@@ -137,27 +141,26 @@ bool listShows(ItemFilter filter, const ItemDef& d) {
 // is the closest thing an item row has to "how much this hands you", so the top of
 // every block is the strongest thing the bag holds of that type.
 bool listsBefore(const OwnedStack& a, const OwnedStack& b) {
-    if (a.key != b.key) return a.key < b.key;
+    if (a.group != b.group) return a.group < b.group;
     if (a.def->rarity != b.def->rarity) return a.def->rarity > b.def->rarity;
     return std::strcmp(a.def->displayName, b.def->displayName) < 0;
 }
 
 // A category filter narrows WITHIN the Quest type, so its one group header names the
-// category (KEYS/TOOLS) rather than the type it happens to live under. The Lockout
-// RESOLVE group (key -1) always keeps its own label.
-const char* headerLabel(int key, ItemFilter filter) {
+// category (KEYS/TOOLS) rather than the type it happens to live under. The Lockout's
+// RESOLVE group keeps its own label.
+const char* headerLabel(ItemGroup group, ItemFilter filter) {
     const bool namesCategory = filter == ItemFilter::Keys || filter == ItemFilter::Tools;
-    return (namesCategory && key >= 0) ? itemFilterLabel(filter) : groupLabel(key);
+    return (namesCategory && group != ItemGroup::Resolve) ? itemFilterLabel(filter)
+                                                          : groupLabel(group);
 }
 
 void appendGrouped(std::vector<InvRow>& rows, const ContentRegistry& reg,
                    const std::vector<OwnedStack>& owned, ItemFilter filter) {
-    int curKey = 0x7fffffff;
-    for (const OwnedStack& o : owned) {
-        if (o.key != curKey) {
-            curKey = o.key;
-            rows.push_back({RowKind::Header, headerLabel(o.key, filter), nullptr, 0, nullptr});
-        }
+    for (size_t i = 0; i < owned.size(); ++i) {
+        const OwnedStack& o = owned[i];
+        if (i == 0 || o.group != owned[i - 1].group)
+            rows.push_back({RowKind::Header, headerLabel(o.group, filter), nullptr, 0, nullptr});
         rows.push_back({RowKind::Item, o.def->displayName, o.def, o.qty, itemIcon(reg, o.def->id)});
     }
 }
@@ -183,7 +186,7 @@ std::vector<InvRow> buildInventoryRows(const ContentRegistry& reg,
         const ItemDef* d = reg.item(s.id);
         if (!d) continue;
         holdsMeal = holdsMeal || itemIsMeal(*d);
-        if (listShows(filter, *d)) owned.push_back({d, s.qty, groupKey(*d, order)});
+        if (listShows(filter, *d)) owned.push_back({d, s.qty, groupOf(*d, order)});
     }
     std::sort(owned.begin(), owned.end(), listsBefore);
 

@@ -67,12 +67,9 @@ constexpr Buoy kBuoys[] = {{84, 1, 1, 4}, {124, 3, 2, 6}, {164, 6, 2, 9}};
 constexpr int kBuoyCount = static_cast<int>(sizeof(kBuoys) / sizeof(kBuoys[0]));
 constexpr int kHopBeats = 2;   // how long the packet rests on each lamp
 
-// The last buoy in the chain, standing in the surf: the station the packet is
-// arriving at. It is the scene's landmark, so it stands in the right-hand margin
-// (the one strip a fighter and a resting pet both leave clear), and it is tall enough
-// to reach well above any sprite's head, which is where it is seen on every screen.
-// A lattice tower: two legs closing from `kTowerBase` wide at the float to
-// `kTowerTop` at the lamp, braced every `kBracePitch` rows.
+// The last buoy in the chain, where the packet arrives, and the scene's landmark. It stands in the
+// right-hand margin, tall enough to reach above any sprite's head: two legs closing from
+// `kTowerBase` to `kTowerTop`, braced every `kBracePitch` rows.
 constexpr int kTowerX = 212;          // its centre column
 constexpr int kTowerH = 52;           // floor to lamp housing
 constexpr int kTowerBase = 9, kTowerTop = 3;

@@ -33,12 +33,9 @@ struct TarEntry {
 // kTarBlock; anything shorter is Invalid (a truncated archive, not a short entry).
 bool parseTarHeader(const uint8_t* block, size_t len, TarEntry* out);
 
-// Whether `name` may be joined to an extraction root and written. Rejects absolute
-// paths, any "..' component, backslashes (a path separator on the machine that
-// built the archive is not one here, and treating it as a plain character is how a
-// name sneaks past a check that only looks for '/'), and empty names. This is the
-// rule parseTarHeader enforces; it is exposed so a caller can re-check a path it
-// assembled itself.
+// Whether `name` may be joined to an extraction root and written: no absolute path, no ".."
+// component, no empty name, and no backslash, which a check looking only for '/' would let past.
+// parseTarHeader enforces it; exposed so a caller can re-check a path it assembled.
 bool tarPathSafe(const char* name);
 
 // Bytes to advance past an entry's data: its size rounded up to a whole block.

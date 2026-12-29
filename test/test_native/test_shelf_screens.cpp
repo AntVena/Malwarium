@@ -525,6 +525,15 @@ void test_shelf_long_lists_follow_the_cursor() {
     drawItemsList(bare, rows, v);
     CHECK(regionDiffers(chip, bare, 0, 0, kActiveW / 2, kHeaderRule));
 
+    // One of everything is grouped by how often it is reached for, each heading once.
+    Inventory all;
+    for (const ItemDef* d : content().allItems()) all.add(d->id, 1);
+    std::vector<std::string> headings;
+    for (const InvRow& r : buildInventoryRows(content(), all))
+        if (r.kind == RowKind::Header) headings.push_back(r.label);
+    CHECK((headings == std::vector<std::string>{"FOOD", "INGREDIENTS", "BUFFS", "TOOLS", "QUEST",
+                                                "CACHES - OPEN IN VAULT"}));
+
     // In a crisis the rows that end it come first, whatever group they sit in otherwise.
     Inventory crisis;
     crisis.add("dyno_nuggets", 1);

@@ -26,12 +26,9 @@ inline constexpr ItemDef kDishItems[] = {
      "Chip to topping and you made each layer yourself.",
      ItemDef::Context::Anytime, {{IE::Kind::Hunger, 100}, {IE::Kind::Frag, -100}, {IE::Kind::Happy, 100}}, /*combatHeal=*/0},
 
-    // Hashed Browns + Salted&Hashed Browns: the pantry's first cooked dish and its
-    // second pass through the pan. Both are MERGE HUB outputs (game_internal.h's
-    // kMergeRecipes) AND stocked at Moor-to-Moor: buying one is how a player MEETS
-    // the dish, which is what a Decryptogram asks for before it will teach either
-    // recipe (game_internal.h's MergeRecipe::requiresItems). They are also the only
-    // cooked dishes a storefront carries: every other one is the recipe or nothing.
+    // The two Browns are the only cooked dishes a storefront carries (Moor-to-Moor): buying one is
+    // how a player MEETS it, which a Decryptogram asks for before it will teach either recipe
+    // (MergeRecipe::requiresItems).
     {"hashed_browns", "Hashed Browns", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon, "Shredded so fine you could never put the potato back together.",
      ItemDef::Context::Anytime,

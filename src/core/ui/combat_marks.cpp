@@ -16,12 +16,9 @@ namespace mal {
 
 namespace {
 
-// The wind-up's countable half: a segment meter over the head of the charging fighter,
-// with a caret under it pointing at its owner. One cell per turn of the move's whole
-// wind-up (MoveDef::channelTurns), lit down to the turns still to run, so the meter says
-// how long the charge IS as well as how much is left. Both fighters get one, from the same
-// code. Over the head rather than at the feet because the shelf is already spoken for: a
-// Worm's replica board stands on it.
+// A segment meter over the head of a charging fighter, with a caret pointing at its owner: a cell
+// per turn of the whole wind-up (MoveDef::channelTurns), lit for the turns still to run. Over the
+// head, since a Worm's replicas stand on the shelf.
 constexpr int kWindupSeg = 7, kWindupSegH = 8, kWindupCaret = 4;
 void drawWindupMark(Framebuffer& fb, int midX, int headY, int turnsLeft, int turnsTotal) {
     const int n = std::max(turnsLeft, std::max(1, turnsTotal));

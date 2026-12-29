@@ -13,13 +13,8 @@ void WifiScreen::onButton(WifiHost& host, const ButtonEvent& ev) {
 
 void WifiScreen::draw(Framebuffer& fb, const WifiHost& host) const {
     const WifiEvent* ev = host.wifiEvent();
-    // The discovery beat's reward, as the thing the pet does to the network glyph.
-    // Untouched means the pet declined its own home turf, which the TIRED OF line
-    // says.
-    //
-    // The banner states the same fact in words, so it is derived here from the
-    // event's discovery. A fixed "NEW WI-FI NETWORK" over a repeat sighting or an empty
-    // queue would contradict the two flavor lines.
+    // What the pet does to the network glyph IS the discovery's reward: untouched means it declined
+    // its own home turf. The banner is read off the same discovery, so the two cannot disagree.
     WifiEventView v;
     v.banner = "QUIET AIR";
     switch (ev ? ev->discovery : NetDiscovery::None) {

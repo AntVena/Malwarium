@@ -41,13 +41,9 @@ void drawEvolveModal(Framebuffer& fb, const EvolveView& v);
 enum class CsfPhase : uint8_t { Crashing, Held };
 void drawCSFModal(Framebuffer& fb, const SpriteData* pet, CsfPhase phase, int beat);
 
-// Feeding beat: the pet eats, and a gauge reads back each stat the food
-// touched. The rows are derived from `food`'s own ItemEffect list
-// (core/content/item_defs.h), so a morsel that only lifts Happiness never shows a
-// Hunger bar it never touched, and the arrow comes from `before` vs. the live
-// model: a stat the food had no room left to move says so by having no arrow.
-// `food` may be null (nothing to report).
-//
+// The pet eats, and a gauge reads back each stat the food touched, off `food`'s own effects, so a
+// morsel that only lifts Happiness never shows Hunger. A stat with no room left to move has no
+// arrow. `food` may be null.
 struct FeedingView {
     const SpriteData* pet = nullptr;
     const ItemDef* food = nullptr;

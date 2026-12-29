@@ -238,12 +238,8 @@ void drawDefragAction(Framebuffer& fb, const PetModel& m, const MaintActionView&
         std::snprintf(line, sizeof(line), "-%d FRAGMENTATION.", kDefragReduction);
         drawText(fb, kMargin, 34, line, palColor(Pal::INK));
     }
-    // Everything under the headline is a READOUT, and dim is what says so: the
-    // same job it does on ITEMS and MODS, where the magnitude grid under the name is
-    // dim and the prose above it is INK. Colouring these by row instead made dim
-    // alternate down the page and mark no group at all, which spent the one
-    // separation channel that survives grayscale on texture. The two pairs are
-    // fenced by pitch instead: frag facts, then what you have to spend, 16px apart
+    // Everything under the headline is a READOUT, and dim says so, as it does on ITEMS and MODS.
+    // The two pairs, the frag facts and what you have to spend, are fenced by pitch: 16px apart,
     // where each pair keeps 12.
     std::snprintf(line, sizeof(line), "CURRENT FRAG: %d", m.fragmentation());
     drawText(fb, kMargin, 50, line, palColor(Pal::INK_DIM));

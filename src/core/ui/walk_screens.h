@@ -11,13 +11,20 @@ class Framebuffer;
 struct SpriteData;
 
 // The badge over the habitat on a walk: "EXPL <label>", and on the right one WORD per mode, so it
-// reads in grayscale:
-// Wins "WINS count/countMax", toward the sub-boss. BossReady "BOSS READY". AutoNext "NEXT IN n" (or
-// "NEXT NOW"), a cleared rung with auto-progress on, where the question is when the walk moves on.
-// Farming "FARM count/countMax", the Bandwidth left. Depth "DEPTH count".
-enum class ExploreBadgeMode { Wins, BossReady, AutoNext, Farming, Depth };
-void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMax,
-                      ExploreBadgeMode mode);
+// reads in grayscale.
+enum class ExploreBadgeMode {
+    Wins,       // "WINS count/of", toward the sub-boss
+    BossReady,  // "BOSS READY"
+    AutoNext,   // "NEXT IN count", the wins until the walk moves on, or "NEXT NOW" at 0
+    Farming,    // "FARM count/of", the Bandwidth left, or "FARM LOW" at 0
+    Depth,      // "DEPTH count"
+};
+struct ExploreBadge {
+    ExploreBadgeMode mode = ExploreBadgeMode::Wins;
+    int count = 0;
+    int of = 0;
+};
+void drawExploreBadge(Framebuffer& fb, const char* label, const ExploreBadge& badge);
 
 // The walk's action list, opened by A+C and then driven by plain A/B/C. STOP stays last, where a
 // thumb looks for the way out.

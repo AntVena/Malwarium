@@ -238,9 +238,6 @@ inline int itemDropWeight(const ItemDef& d) {
     return kItemRarityDropWeight[static_cast<int>(d.rarity)];
 }
 
-// The inventory's order, by how often a band is reached for.
-inline int itemTypeOrder(ItemDef::Type t) { return static_cast<int>(t); }
-
 inline const char* itemTypeName(ItemDef::Type t) {
     switch (t) {
         case ItemDef::Type::Food: return "FOOD";

@@ -17,57 +17,41 @@
 
 namespace mal {
 
-// Explore-mode idle badge: a thin status line under the top track.
-// "EXPL <label>" (the armed sub-area) on the left, and on the right the
-// mode's own field: "WINS n/N" or "NEXT IN n" (fractions/counts), "BOSS READY" (a tag).
-// Dual-coded (glyph + text + fraction), so the running state, which sub-area, and the
-// streak all read in grayscale. Drawn over the idle habitat while explore-mode is
-// active.
-void drawExploreBadge(Framebuffer& fb, const char* label, int count, int countMax,
-                      ExploreBadgeMode mode) {
+void drawExploreBadge(Framebuffer& fb, const char* label, const ExploreBadge& badge) {
     const int y = kLivingTop + 4;
     char left[28];
     std::snprintf(left, sizeof(left), "EXPL %s", label ? label : "");
     drawText(fb, kMargin, y, left, palColor(Pal::INK));
-    // Right field, dual-coded (a distinct WORD per mode so it reads in grayscale).
     char right[16];
-    Rgb565 rc = palColor(Pal::INK_DIM);
-    switch (mode) {
+    Pal ink = Pal::ACCENT;
+    switch (badge.mode) {
+        case ExploreBadgeMode::Wins:
+            std::snprintf(right, sizeof(right), "WINS %d/%d", badge.count, badge.of);
+            ink = Pal::INK_DIM;
+            break;
         case ExploreBadgeMode::BossReady:
             std::snprintf(right, sizeof(right), "BOSS READY");
-            rc = palColor(Pal::ACCENT); break;
+            break;
+        case ExploreBadgeMode::AutoNext:
+            if (badge.count > 0)
+                std::snprintf(right, sizeof(right), "NEXT IN %d", badge.count);
+            else
+                std::snprintf(right, sizeof(right), "NEXT NOW");
+            break;
         case ExploreBadgeMode::Farming:
-            // count = Bandwidth remaining, countMax = pool. Full loot while it
-            // lasts ("FARM n/N", CALM); once depleted the decay applies
-            // ("FARM LOW", WARN). Dual-coded: distinct WORD + a fraction/absence.
-            if (count > 0) {
-                std::snprintf(right, sizeof(right), "FARM %d/%d", count, countMax);
-                rc = palColor(Pal::CALM);
+            if (badge.count > 0) {
+                std::snprintf(right, sizeof(right), "FARM %d/%d", badge.count, badge.of);
+                ink = Pal::CALM;
             } else {
                 std::snprintf(right, sizeof(right), "FARM LOW");
-                rc = palColor(Pal::WARN);
+                ink = Pal::WARN;
             }
             break;
-        case ExploreBadgeMode::AutoNext: {
-            // count = the streak, countMax = the target auto-progress steps at, so the
-            // field counts DOWN to the next rung instead of up toward a boss this
-            // cleared sub-area no longer has. Zero is drawn as a word rather than
-            // "NEXT IN 0": the step happens on the next hand-back to the walk, so the
-            // number is already spent by the time it would read.
-            const int remain = countMax - count;
-            if (remain > 0) std::snprintf(right, sizeof(right), "NEXT IN %d", remain);
-            else            std::snprintf(right, sizeof(right), "NEXT NOW");
-            rc = palColor(Pal::ACCENT);
-            break;
-        }
         case ExploreBadgeMode::Depth:
-            std::snprintf(right, sizeof(right), "DEPTH %d", count);
-            rc = palColor(Pal::ACCENT); break;
-        case ExploreBadgeMode::Wins:
-        default:
-            std::snprintf(right, sizeof(right), "WINS %d/%d", count, countMax); break;
+            std::snprintf(right, sizeof(right), "DEPTH %d", badge.count);
+            break;
     }
-    drawTextRight(fb, y, right, rc);
+    drawTextRight(fb, y, right, palColor(ink));
 }
 
 namespace {
@@ -137,12 +121,9 @@ void drawControlRows(Framebuffer& fb, const ExploreControlView& v) {
     }
 }
 
-// The footer, under a rule: what this rung is actually paying. Below the rows and
-// outside the cursor's reach, because it is a reading and not a thing to press:
-// the same separation the panel's title keeps above them. 100% is the flat base a
-// level-matched wild pays; under it the pet has outgrown the rung (WARN), over it
-// the walk is punching up or a bonus is live (CALM). Dual-coded: the percentage is
-// the channel, colour only the emphasis.
+// The footer, under a rule and out of the cursor's reach, since it is a reading: what this rung
+// pays. 100% is what a level-matched wild pays. Under it the pet has outgrown the rung (WARN), and
+// over it the walk is punching up or a bonus is live (CALM).
 void drawControlYield(Framebuffer& fb, int xpEfficiencyPct) {
     const int footY = kControlY + kControlH - 32;
     fb.fillRect(kControlX + 8, footY - 8, kControlW - 16, 1, palColor(Pal::TRACK));
@@ -157,10 +138,7 @@ void drawControlYield(Framebuffer& fb, int xpEfficiencyPct) {
 
 }  // namespace
 
-// Explore-control overlay: the A+C chord opens this short list over the habitat.
-// Network Ping (force the next step) · Warp (if a key is held) · the AUTO-PROGRESS and
-// SOUND switches · Stop. Standard A/B/C returns, spelled out (grayscale-safe). A bordered
-// PAPER panel (TRACK outline via a 2px inset) centered over the living area.
+// The A+C list over the habitat: a bordered PAPER panel, centred in the living area.
 void drawExploreControl(Framebuffer& fb, const ExploreControlView& v) {
     fb.fillRect(kControlX - 2, kControlY - 2, kControlW + 4, kControlH + 4, palColor(Pal::TRACK));
     fb.fillRect(kControlX, kControlY, kControlW, kControlH, palColor(Pal::PAPER));
@@ -198,13 +176,9 @@ uint8_t wifiAbsorbBite(WifiAbsorb a) {
 void drawWifiEvent(Framebuffer& fb, const WifiEventView& v) {
     drawHeaderBand(fb, v.sectorName);
 
-    // The three lines stack immediately under the header rule so the whole lower half
-    // of the canvas belongs to the pet and the glyph it is working on. The
-    // real-network-discovery beat (new / familiar / home-turf / empty-queue) is an
-    // independent line from the guardian/cache/friendly one, drawn only when
-    // resolveNetworkDiscovery() actually set it.
-    // The discovery line carries a real SSID, so it is the one that can outrun the
-    // canvas: it scrolls inside the margins rather than being centred off both edges.
+    // The three lines stack under the header rule, so the lower half belongs to the pet and the
+    // glyph. The discovery line is drawn only when there was one, and scrolls, since it carries a
+    // real SSID.
     if (v.discoveryLine && v.discoveryLine[0])
         drawTextMarquee(fb, {kMargin, 32, kActiveW - 2 * kMargin},
                         {v.discoveryLine, palColor(Pal::INK_DIM)}, v.beat, Overflow::Scroll);

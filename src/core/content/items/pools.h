@@ -67,13 +67,11 @@ inline constexpr LootEntry kCachePoolUncommon[] = {{"dyno_nuggets"}, {"r007_b33r
 inline constexpr LootEntry kCachePoolRare[]     = {{"backup_drive"}, {"sinkhole_trap"},
                                                    {"rollback"}, {"decryptogram"},
                                                    // THE SCARCE SHELF: the six staples the EPIC
-                                                   // dishes want, one apiece (content_recipes.cpp).
-                                                   // They are here rather than on the Uncommon pool
-                                                   // because they are the throttle on how many
-                                                   // permanent upgrades a player can cook: an Epic
-                                                   // dish is only as makeable as its scarcest
-                                                   // ingredient, and this pool plus a thinned walk
-                                                   // drop is the whole supply.
+                                                   // dishes want, one apiece. An Epic dish is only
+                                                   // as makeable as its scarcest ingredient, so
+                                                   // this pool and a thinned walk drop are the
+                                                   // throttle on how many permanent upgrades a
+                                                   // player can cook.
                                                    {"honeypot_yogurt"}, {"lambda_chops"},
                                                    {"file_mignon"}, {"paramesan"},
                                                    {"silicon_wafers"},

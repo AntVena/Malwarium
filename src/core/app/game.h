@@ -129,7 +129,7 @@
 
 namespace mal {
 
-enum class ExploreBadgeMode;   // core/ui/walk_screens.h
+struct ExploreBadge;   // core/ui/walk_screens.h
 
 struct SpriteData;
 struct ProseRow;
@@ -230,7 +230,7 @@ public:
     static int wildWinXpBase(int sector);
     // The name of the area or zone last walked: a Wi-Fi event's banner.
     const char* walkSectorName() const override;
-    ExploreBadgeMode exploreBadgeMode() const;
+    ExploreBadge exploreBadge() const;
     // The ROCK THE DOCK bracket in play (core/model/tourney_run.h), verdict included, or null.
     const TourneyRun* tourneyRun() const override { return tourney_ ? &*tourney_ : nullptr; }
     // Is a game's mid-play RULES overlay open?

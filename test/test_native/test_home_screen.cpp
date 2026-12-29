@@ -319,18 +319,18 @@ void test_home_failing_plate_names_the_rescue() {
 
 // --- Gate: the walk's badge says what the count beside it counts ---
 void test_home_explore_badge_names_its_count() {
-    struct Case { ExploreBadgeMode mode; int count; const char* says; Pal ink; };
-    const Case cases[] = {{ExploreBadgeMode::Wins, 3, "WINS 3/10", Pal::INK_DIM},
-                          {ExploreBadgeMode::BossReady, 10, "BOSS READY", Pal::ACCENT},
-                          {ExploreBadgeMode::Farming, 4, "FARM 4/10", Pal::CALM},
-                          {ExploreBadgeMode::Farming, 0, "FARM LOW", Pal::WARN},
-                          {ExploreBadgeMode::AutoNext, 7, "NEXT IN 3", Pal::ACCENT},
-                          {ExploreBadgeMode::AutoNext, 10, "NEXT NOW", Pal::ACCENT},
-                          {ExploreBadgeMode::Depth, 12, "DEPTH 12", Pal::ACCENT}};
+    struct Case { ExploreBadge badge; const char* says; Pal ink; };
+    const Case cases[] = {{{ExploreBadgeMode::Wins, 3, 10}, "WINS 3/10", Pal::INK_DIM},
+                          {{ExploreBadgeMode::BossReady}, "BOSS READY", Pal::ACCENT},
+                          {{ExploreBadgeMode::Farming, 4, 10}, "FARM 4/10", Pal::CALM},
+                          {{ExploreBadgeMode::Farming, 0, 10}, "FARM LOW", Pal::WARN},
+                          {{ExploreBadgeMode::AutoNext, 3}, "NEXT IN 3", Pal::ACCENT},
+                          {{ExploreBadgeMode::AutoNext, 0}, "NEXT NOW", Pal::ACCENT},
+                          {{ExploreBadgeMode::Depth, 12}, "DEPTH 12", Pal::ACCENT}};
     for (const Case& c : cases) {
         Framebuffer fb(kActiveW, kActiveH);
         fb.clear(palColor(Pal::PAPER));
-        drawExploreBadge(fb, "CITRUS 3", c.count, 10, c.mode);
+        drawExploreBadge(fb, "CITRUS 3", c.badge);
         CHECK(finds(fb, "EXPL CITRUS 3", ink()) && finds(fb, c.says, palColor(c.ink)));
     }
 }

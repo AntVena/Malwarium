@@ -29,13 +29,10 @@ SeatBand bandOf(const CombatStage& stage, StageSeat seat);
 // Which way a blow by the fighter in `seat` travels: at the other one.
 inline int strikeDir(StageSeat seat) { return seat == StageSeat::Local ? +1 : -1; }
 
-// One frame of the fight, read from the LOCAL operator's seat. LOCAL and RIVAL are ROLES,
-// not Combat's player/enemy slots. Everything the screen says and seats is bound to the
-// role: the local pet gets the bottom, zoned Health gauge with its Critical pulse (the "my
-// pet is in trouble" read) and the left-hand stage seat, in every fight. In a duel the
-// guest holds Combat's enemy_ slot (core/model/pvp_battle.h), so the two are swapped for
-// DISPLAY only. Resolution is untouched: mirroring the fight itself would desync the two
-// devices, which is exactly why this is a render-side rebinding.
+// One frame of the fight, from the LOCAL operator's seat. LOCAL and RIVAL are ROLES and not
+// Combat's player/enemy slots: the local pet has the bottom gauge and the left-hand seat in every
+// fight. In a duel the guest holds Combat's enemy_ slot (core/model/pvp_battle.h), so the two are
+// swapped for DISPLAY only: mirroring the fight itself would desync the devices.
 struct CombatFrame {
     const Combat& combat;
     const CombatView& v;

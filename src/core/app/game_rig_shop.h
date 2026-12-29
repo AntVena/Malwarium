@@ -179,10 +179,8 @@ inline constexpr RigUpgradeDef kRigContinuousBackup{
 // --- Disk Maintenance --------------------------------------------------------
 // A guaranteed-clean defrag between explore events, once Fragmentation reaches the tier's threshold
 // (Game::maybeAutoDefrag). A deeper tier steps in EARLIER and bills MORE per run, as a multiple of
-// defragCost().
-// The whole ladder sits inside the CRITICAL band: Fragmentation is a pressure the player answers,
-// so this buys a backstop against the cliff and not a pet that is never dirty. The upkeep is steep
-// so that switching the service off is a real decision.
+// defragCost(). The whole ladder is inside the CRITICAL band, so it buys a backstop and not a pet
+// that is never dirty, and the steep upkeep makes switching it off a real decision.
 inline constexpr int kDiskMaintenanceMaxTier = 4;
 inline constexpr int kDiskMaintenanceBuyStart = 8192;
 inline constexpr int kDiskMaintenanceThreshold[kDiskMaintenanceMaxTier] = {95, 90, 85, 80};

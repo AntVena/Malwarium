@@ -83,11 +83,9 @@ void Game::careAttention(unsigned& attention, unsigned& urgent) const {
 
 // --- The tip cards -------------------------------------------------------------
 //
-// A card is a short page of prose shown once, at a moment the player is certainly
-// looking: a CARE card when they reach for the menu while that need's "!" is up, and the
-// WALK card when they arm their first walk (which then runs hands-off, so this is the
-// last moment anyone is guaranteed to be there). Nothing runs on under a card: the walk
-// only steps from the idle habitat (Game::tickHeartbeat), and a card is not that.
+// A short page of prose shown once: a CARE card when the player reaches for the menu while that
+// need's "!" is up, and the WALK card when they arm their first walk, the last moment anyone is
+// sure to be there. The walk only steps from the idle habitat, so nothing runs on under a card.
 
 std::vector<ProseRow> Game::tipCardRows() const { return tipCardScreen_.rows(*this); }
 

@@ -71,12 +71,9 @@ bool skipString(Scan& s) {
     return walkString(s, nullptr, 0, &fits);
 }
 
-// Read an object KEY. Unlike a value, an over-long key is not an error: it just
-// can't be one of ours (they're all short), so it reads back empty and the caller
-// routes it to skipValue like any other unknown field. Failing here instead would mean a
-// later publish adding a long field name strands every device already in the field, which
-// is the exact opposite of what a manifest is for. Reading back empty matters: a long key
-// sharing our first N characters must not be mistaken for the real thing.
+// Read an object KEY. One too long to be ours reads back empty and is skipped as unknown: failing
+// would let a later publish with a long field name strand every device in the field. Empty and not
+// cut, since a long key sharing our first N characters must not pass for the real one.
 bool readKey(Scan& s, char* out, size_t cap) {
     bool fits = false;
     if (!walkString(s, out, cap, &fits)) return false;
