@@ -2,7 +2,6 @@
 
 #include <cstdio>
 
-#include "core/is_index.h"
 #include "tunables.h"
 #include "core/content/content_backgrounds.h"   // the rows the BACKGROUND picker lists
 #include "core/content/content_themes.h"        // ...and the rows the THEME picker does

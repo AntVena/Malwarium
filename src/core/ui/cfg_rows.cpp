@@ -3,7 +3,6 @@
 #include <iterator>
 
 // DEV_CFG_RESET_ROW, read only by #ifdef, which the include scan does not count.
-#include "dev_config.h"
 #include "core/ui/layout.h"   // kVisibleRows
 #include "generated/assets.h"
 

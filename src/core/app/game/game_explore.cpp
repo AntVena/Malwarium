@@ -9,7 +9,6 @@
 #include "core/content/content_tables.h"
 #include "core/ui/expl_rows.h"
 #include "core/model/weighted_pick.h"
-#include "core/model/combat_rewards.h"
 #include "core/model/enemy_scaling.h"
 
 namespace mal {

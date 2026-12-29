@@ -9,7 +9,6 @@
 #include <cstdio>
 #include <cstring>
 
-#include "core/ui/carousel.h"
 #include "core/ui/item_rows.h"
 #include "core/ui/prose_page.h"
 

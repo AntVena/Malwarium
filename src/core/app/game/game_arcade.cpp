@@ -4,7 +4,6 @@
 
 #include "tunables.h"
 #include "core/content/content_arcade.h"
-#include "core/content/content_quotes.h"
 #include "core/ui/prose_page.h"
 
 // game_arcade.cpp (GAMES): the arcade cabinets, a menu and a till. A cabinet starts a minigame that

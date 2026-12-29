@@ -11,7 +11,6 @@
 #include "core/model/combat_rewards.h"
 #include "core/model/enemy_scaling.h"
 #include "core/model/move_learning.h"
-#include "core/model/move_pools.h"
 
 namespace mal {
 

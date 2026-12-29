@@ -5,7 +5,6 @@
 #include "core/content/content_backgrounds.h"
 #include "core/content/content_tournament.h"
 #include "core/model/tournament.h"
-#include "core/ui/prose_page.h"
 #include "core/model/lcg.h"
 
 // game_tourney.cpp: ROCK THE DOCK, a bracket of eight operators in The Pirate Bayou.

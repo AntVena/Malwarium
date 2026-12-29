@@ -24,8 +24,6 @@ inline void setPalTheme(int i) {
     palThemeIndex() = !isIndex(i, kPalThemeCount) ? 0 : i;
 }
 
-inline const char* palThemeName() { return kPalThemeNames[palThemeIndex()]; }
-
 // A named theme's index, or 0 (base) for one this build does not have, as a newer build's save may
 // name.
 inline int palThemeByName(const char* name) {

@@ -4,7 +4,6 @@
 #include <cstring>
 
 #include "tunables.h"
-#include "core/content/areas/darkweb_crawl/area.h"
 #include "core/app/game_internal.h"   // backupDriveAchievement: declared, defined here
 #include "core/ui/combat_screen.h"
 #include "core/model/lcg.h"

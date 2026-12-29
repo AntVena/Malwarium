@@ -1,6 +1,5 @@
 #include "core/ui/combat_readout.h"
 
-#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>

@@ -4,14 +4,12 @@
 
 #include "core/app/game/radio_band.h"
 #include "core/app/settings.h"
-#include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/render/sprite.h"
 #include "core/ui/layout.h"
 #include "core/ui/peer_block.h"
-#include "core/ui/theme.h"
 #include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
 

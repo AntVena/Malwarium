@@ -4,7 +4,6 @@
 #include <vector>
 
 #include "core/is_index.h"
-#include "tunables.h"
 #include "core/app/operator.h"
 #include "core/model/pet.h"
 #include "core/model/tourney_run.h"

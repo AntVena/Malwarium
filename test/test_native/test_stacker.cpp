@@ -801,7 +801,6 @@ void test_icon_tint_and_theme_indirection() {
     CHECK(palThemeIndex() == 0);
     setPalTheme(-1);
     CHECK(palThemeIndex() == 0);
-    CHECK(palThemeName() != nullptr);
 }
 
 // The rename table's own invariants, so the rules in save.h are enforced rather than

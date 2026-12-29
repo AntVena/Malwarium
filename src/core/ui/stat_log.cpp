@@ -1,6 +1,5 @@
 // stat_log.cpp: STAT's AUDIT LOG page (stat_pages.h).
 #include "core/model/event_log.h"
-#include "core/render/canvas.h"
 #include "core/render/font.h"
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"

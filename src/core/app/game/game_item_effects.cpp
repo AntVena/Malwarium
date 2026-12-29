@@ -4,8 +4,6 @@
 
 #include <cstdio>
 
-#include "tunables.h"
-
 namespace mal {
 
 void Game::applyItemEffects(const ItemDef& d) {

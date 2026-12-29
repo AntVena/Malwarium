@@ -284,7 +284,7 @@ row is `drawTextMarquee` caught mid-scroll; every other row stops on a whole cha
 three dots. And a band that ends short of the screen is only a defect if the group BELOW it has
 nothing separating it; empty canvas under the last group is just empty canvas.
 
-### Stale cross-reference sweep. Last run: 2026-12-23
+### Stale cross-reference sweep. Last run: 2026-12-29
 Grep for links/citations across the docs (file paths, line numbers, `D#`/`S#`/`C#`/`FB-*` row
 IDs), and verify they still resolve to something real. Fix or remove dangling references.
 
@@ -317,7 +317,7 @@ Also check that a doc which ROUTES to another for a process actually finds it th
 line and the section it points at are two places one process is described, and only one of them
 gets updated.
 
-### Test/gate health check. Last run: 2026-12-23
+### Test/gate health check. Last run: 2026-12-29
 Run the gates. Confirm native gates and the S3 build are actually green, not assumed green from
 a doc. Look for test debt: tests asserting behaviour that no longer occurs in
 real play.
@@ -343,7 +343,7 @@ scalar-field sprawl or `if (id == "...")` branches), one-file-per-type under
 `tunables.h`. Sweep: `grep -nE 'constexpr .* k\w+ *=' include/tunables.h` and flag any whose
 comment names ONE item/mod/move/creature. Inline it onto that row. Verify claims against code.
 
-### Unused-include sweep. Last run: 2026-12-23
+### Unused-include sweep. Last run: 2026-12-29
 The clangd "included header X is not used directly" warnings are noise to read past. The
 `game_*.cpp` units collect the most, because a new unit copies its sibling's include block.
 

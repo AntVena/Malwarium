@@ -10,7 +10,6 @@
 #include "core/model/lcg.h"
 #include "core/model/polymorph.h"
 #include "core/model/worm_replicas.h"
-#include "core/render/ascii.h"
 
 namespace mal {
 

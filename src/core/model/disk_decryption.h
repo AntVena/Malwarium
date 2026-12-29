@@ -72,7 +72,6 @@ class DiskDecryption {
     bool locked(int slot) const { return inSlot(slot) && locked_[slot]; }
 
     int played() const { return played_; }                    // rows on the board
-    int attemptsLeft() const { return kDecryptionAttempts - played_; }
     const Row& row(int i) const {
         static const Row kEmpty;
         return isIndex(i, played_) ? rows_[i] : kEmpty;
