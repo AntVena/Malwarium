@@ -37,7 +37,7 @@ void Game::completeEvolution(const CreatureDef* to) {
     away_.evolved = to;
     if (to->stage == Stage::Daemon) awardDaemon();
     const char* from = player_.pet.creature->line;
-    const bool newLine = !from || !to->line || std::strcmp(from, to->line) != 0;
+    const bool newLine = std::strcmp(from, to->line) != 0;
     installPet(to);
     if (newLine) {
         // The old line's moves no longer apply, so the pet learns the new line's kit.

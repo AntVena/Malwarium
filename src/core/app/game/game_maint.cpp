@@ -44,7 +44,6 @@ void Game::dismissMaint() {
 void Game::beginStackerBoard() {
     // MAINT and the arcade both open it. The dial sets what the ground costs.
     stacker_.reset(lcgAdvance(rng_) >> 8, kStackerGroundCalls[static_cast<int>(runDifficulty())]);
-    stacker_.clock().restart(nowMs_);
     openBoard(Nav::Stacker);
 }
 
@@ -103,7 +102,6 @@ void Game::payForFailedMaint(MaintKind kind, int fragBefore) {
 void Game::maybeAutoDefrag() {
     // A deeper tier runs sooner and costs more each time. One that cannot pay is skipped.
     const int lvl = player_.op.rig.level[kRigRowDiskMaintenance];
-    if (lvl <= 0) return;
     if (!player_.op.rig.featureActive(kRigRowDiskMaintenance)) return;
     if (player_.pet.model.fragmentation() < kDiskMaintenanceThreshold[lvl - 1]) return;
     const int cost = defragCost() * kDiskMaintenanceCostMult[lvl - 1];

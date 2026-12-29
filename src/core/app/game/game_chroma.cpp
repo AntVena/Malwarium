@@ -43,10 +43,8 @@ const CreatureDef* Game::chromaSubject() const {
 // --- Lifecycle -------------------------------------------------------------
 
 void Game::startChroma(int rounds, int windowMs, ChromaWater water) {
-    lcgAdvance(rng_);   // the shared LCG seeds the skin sequence
-    chroma_.reset(rng_, {rounds, static_cast<uint32_t>(windowMs),
+    chroma_.reset(lcgAdvance(rng_), {rounds, static_cast<uint32_t>(windowMs),
                          static_cast<uint32_t>(kChromaWindowStepMs), water});
-    chroma_.clock().restart(nowMs_);
     openBoard(Nav::Chroma);
 }
 

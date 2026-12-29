@@ -60,15 +60,14 @@ PlayHud Game::playHud(const PlayOutcome& sofar) const {
         return h;
     }
     // Neither context: a played board is only ever opened by a cabinet or a MAINT run.
-    if (!maint_) return h;
     const MaintKind kind = maint_->kind;
     h.title = kind == MaintKind::Defrag ? "DEFRAGMENTING" : "SCANNING";
     h.fragOff = playedFragWorth(sofar.units);
     h.fragNow = player_.pet.model.fragmentation() - h.fragOff;
     h.bits = playedBitsWorth(sofar.bitsUnits);
     // The Bits readout only where Bits can be earned: a DEFRAG, by a game with a Bits unit.
-    const ArcadeGameDef* g = arcadeGameByKind(maintPlayedGame(kind));
-    h.paysBits = kind == MaintKind::Defrag && g && g->bitsUnitName;
+    h.paysBits = kind == MaintKind::Defrag &&
+                 arcadeGameByKind(maintPlayedGame(kind))->bitsUnitName;
     return h;
 }
 

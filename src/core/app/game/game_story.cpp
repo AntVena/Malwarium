@@ -44,7 +44,6 @@ bool Game::fireStoryPair(int sector, StoryBeat first, StoryBeat second,
 
 void Game::openStoryChapter(const StoryChapterDef* chapter, const StoryChapterDef* next,
                             StoryThen then, int thenArea) {
-    if (!chapter || chapter->wire == kStoryWireNone) return;
     story_ = StoryRun::opened(chapter, next, then, thenArea, nowMs_);
     // Read on OPEN: re-firing a skipped chapter would make skipping impossible.
     markStoryRead(chapter);
@@ -56,27 +55,22 @@ void Game::openStoryChapter(const StoryChapterDef* chapter, const StoryChapterDe
 void Game::turnStoryPage() {
     // One window on, by exactly the rows that were shown, so the next window starts
     // right after what the reader saw. Past the last window the chapter is over.
-    if (!story_ || !story_->chapter) { finishStoryChapter(); return; }
     const int total = static_cast<int>(StoryReader::rows(*story_).size());
-    if (!story_->turn(StoryReader::rowsShown(*story_), total, nowMs_)) {
+    if (!story_->turn(StoryReader::rowsShown(*story_), total, nowMs_))
         finishStoryChapter();
-        return;
-    }
-    dirty_ = true;
 }
 
 void Game::skipStory() {
-    if (story_) story_->next = nullptr;
+    story_->next = nullptr;
     finishStoryChapter();
 }
 
 void Game::finishStoryChapter() {
-    dirty_ = true;
     // The queued second half of a paired beat first: it is the same sitting, so it
     // opens in place.
-    if (story_ && story_->openNext(nowMs_)) return;
-    const StoryThen then = story_ ? story_->then : StoryThen::Walk;
-    const int area = story_ ? story_->thenArea : -1;
+    if (story_->openNext(nowMs_)) return;
+    const StoryThen then = story_->then;
+    const int area = story_->thenArea;
     story_.reset();
     switch (then) {
         // The thing the chapter stood in front of, now that it is done. Each of these

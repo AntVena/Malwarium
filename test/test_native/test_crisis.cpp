@@ -201,6 +201,8 @@ void test_a_vacated_save_comes_back_to_the_egg_line() {
     }
     Game g(StartMode::Hatched, "paypup", &store);
     CHECK(g.nav() == Nav::ModalLineSelect && !g.pet() && g.rackCount() == 1);
+    tapC(g);                                      // back out to the pet on the shelf
+    CHECK(g.nav() == Nav::Submenu && carouselSlots()[g.cursor()].id == SubmenuId::Arch);
 }
 
 void test_a_botched_process_costs_and_says_so() {

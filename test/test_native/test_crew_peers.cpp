@@ -1352,3 +1352,31 @@ void test_the_roster_marks_your_own_crew() {
         tapC(g);
     }
 }
+
+// A list left halfway down opens at its top the next time, on every page of the hacker face.
+void test_every_hacker_list_opens_at_its_top() {
+    for (const HackerSlotId slot : {HackerSlotId::Vault, HackerSlotId::Merge, HackerSlotId::Peers,
+                                    HackerSlotId::Link}) {
+        Game g{StartMode::Hatched};
+        g.liveOperator().bits = 100000;
+        g.buyRigUpgrade(kRigRowMergeHub);
+        g.inventory().add("decryptogram", 1);
+        g.inventory().add("sealed_cache_common", 1);
+        g.tick(1000);
+        for (uint8_t id : {1, 2}) {
+            const uint8_t mac[6] = {0x02, 0, 0, 0, 3, id};
+            PeerHello h;
+            std::snprintf(h.tag, sizeof(h.tag), "OP_%d", id);
+            uint8_t frame[kPeerHelloSize];
+            encodePeerHello(h, frame, sizeof(frame));
+            g.registerPeer(mac, frame, kPeerHelloSize);
+        }
+        enterHackerSlot(g, slot);
+        const Framebuffer top = rendered(g);
+        tapA(g);
+        CHECK(regionDiffers(top, rendered(g), 0, 0, kActiveW, kActiveH));
+        tapC(g);
+        tapB(g);
+        CHECK(!regionDiffers(top, rendered(g), 0, 0, kActiveW, kActiveH));
+    }
+}

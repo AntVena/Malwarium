@@ -272,6 +272,8 @@ void test_sound_arcade_stacker_cues() {
     out.cues.clear();
     g.onButton(press(Button::B));                 // START
     CHECK(out.count(Sound::ArcadeStart) == 1);
+    g.stepStacker();
+    CHECK(out.count(Sound::Blocked) == 0);                    // a step that took no block
     CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
     CHECK(g.stacker().won());
     CHECK(out.count(Sound::Probe) == 2);                      // the two ground locks

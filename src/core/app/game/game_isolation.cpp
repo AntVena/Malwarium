@@ -19,7 +19,6 @@ namespace mal {
 void Game::startIsolation(int goalDots) {
     lcgAdvance(rng_);   // the shared LCG seeds the byte sequence
     isolation_.reset(rng_, goalDots);
-    isolation_.clock().restart(nowMs_);
     openBoard(Nav::Isolation);
 }
 

@@ -194,3 +194,42 @@ void test_c_backs_out_of_every_arch_page() {
     for (int i = 0; i < g.archPickRowCount(); ++i) pages += leaves(i);
     CHECK(pages == 3);                              // NEW EGG, ACTIVE, RECORDS
 }
+
+// Whichever Daemon is active, its twin can be spent to take it back to a Script it grew from.
+void test_every_daemon_has_a_script_to_go_back_to() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    for (const CreatureDef* d : reg.allCreatures()) {
+        if (d->stage != Stage::Daemon) continue;
+        Game g{StartMode::Hatched, d->id};
+        g.stockRack(d->id);
+        enterArchSale(g, d->id);
+        tapA(g);
+        CHECK(g.archSaleSheet().focus == SaleOffer::Reimage);
+        archConfirmAction(g);
+        CHECK(g.pet()->stage == Stage::Script);
+    }
+}
+
+// Within its line a reimaged pet keeps a move a Script may still hold, where the player put it.
+void test_a_reimaged_pet_keeps_the_moves_it_can_hold() {
+    Game g{StartMode::Hatched, "extorgi"};
+    g.livePet().moves.grant("double_extortion");
+    g.livePet().moves.equip(0, "double_extortion");
+    g.stockRack("extorgi");
+    enterArchSale(g, "extorgi");
+    tapA(g);
+    archConfirmAction(g);
+    CHECK(g.pet()->stage == Stage::Script);
+    CHECK(std::strcmp(g.petRecord().moves.equipped(0), "double_extortion") == 0);
+}
+
+// An egg has no care errors to clear, and the counter says that is why.
+void test_a_hotfix_needs_a_pet_and_not_an_egg() {
+    Game g{StartMode::Hatched, "goliauth"};
+    enterArchNewEgg(g);
+    pickFirstEggLine(g);
+    CHECK(g.petRecord().inEggPhase());
+    enterArchSale(g, "goliauth");
+    const auto offer = g.archSaleSheet().offers[static_cast<int>(SaleOffer::Hotfix)];
+    CHECK(!offer.available && std::strcmp(offer.value, "NO ACTIVE PET") == 0);
+}

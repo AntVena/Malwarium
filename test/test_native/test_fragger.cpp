@@ -360,3 +360,17 @@ void test_fragger_settles_by_the_process_it_was_played_for() {
         CHECK((g.operatorRecord().bits > bits) == (kind == MaintKind::Defrag));
     }
 }
+
+// The board counts the Bits a Defrag has earned so far, and the end pays that many.
+void test_a_defrag_board_shows_the_bits_it_pays() {
+    Game g{StartMode::Hatched};
+    g.model().setFragmentation(90);
+    startPlayedMaint(g, MaintKind::Defrag, ArcadeGameKind::Fragger, ArcadeDifficulty::Easy);
+    const int before = g.operatorRecord().bits;
+    catchFiles(g, 2);
+    const Framebuffer board = rendered(g);
+    crashRun(g);
+    tapB(g);
+    const int paid = g.operatorRecord().bits - before;
+    CHECK(paid > 0 && finds(board, fmt("+%d B", paid).c_str(), palColor(Pal::CALM)));
+}

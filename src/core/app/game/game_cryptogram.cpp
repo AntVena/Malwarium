@@ -99,7 +99,6 @@ void Game::finishCryptogram() {
 
 // The prize in words. Here, because the screens know neither the rig rows nor the recipes.
 const char* Game::cryptogramPrizeLabel() const {
-    if (!cryptogramRun_) return nullptr;
     const QuoteReward& prize = cryptogramRun_->prize;
     switch (prize.kind) {
         case QuoteReward::Kind::RigGrant:

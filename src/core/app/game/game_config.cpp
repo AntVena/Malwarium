@@ -112,9 +112,7 @@ bool Game::setBackgroundPick(SceneId s) {
 void Game::announceBackground(SceneId s) {
     // Nothing stores "just earned": each caller asks who owns it before and after the grant.
     const BackgroundDef* b = backgroundFor(s);
-    if (!b) return;
     log_.pushf(LogEventType::ItemGained, "BG: %s", b->name);
-    dirty_ = true;
 }
 
 }  // namespace mal

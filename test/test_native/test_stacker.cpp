@@ -904,3 +904,30 @@ void test_stacker_board_says_how_it_stands() {
     CHECK(lost.breached() && finds(board(lost), "BREACH!", palColor(Pal::HOT)));
     CHECK(finds(board(lost), "ANY BUTTON", palColor(Pal::ACCENT)));
 }
+
+// A Defrag costs Bits and a scan is free, so an empty wallet closes one page and not the other.
+void test_an_empty_wallet_stops_a_defrag_and_not_a_scan() {
+    Game g{StartMode::Hatched};
+    g.liveOperator().bits = 0;
+    g.model().setFragmentation(40);
+    CHECK(g.maintAnswer(MaintKind::Defrag, MaintMethod::Quick) == MaintAnswer::NotEnoughBits);
+    CHECK(g.maintAnswer(MaintKind::Av, MaintMethod::Quick) == MaintAnswer::CanRun);
+}
+
+// AUTO is a roll that can go either way.
+void test_an_auto_defrag_can_work_or_fail() {
+    int worked = 0;
+    const int runs = 40;
+    for (int seed = 1; seed <= runs; ++seed) {
+        Game g{StartMode::Hatched};
+        g.seedRng(seed);
+        g.liveOperator().bits = 1000;
+        g.model().setFragmentation(80);
+        enterSubmenuId(g, SubmenuId::Maint);
+        tapB(g);
+        tapB(g);
+        CHECK(g.maintRun() != nullptr);
+        worked += g.maintRun()->success ? 1 : 0;
+    }
+    CHECK(worked > 0 && worked < runs);
+}

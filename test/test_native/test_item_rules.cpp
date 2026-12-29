@@ -72,6 +72,7 @@ void test_every_refusal_says_why() {
     CHECK(refusal(g, "deep_learning_module") == "STRONGER ONE ARMED");
     useItem(g, "kernel_bell");
     CHECK(refusal(g, "backdoor_bell") == "DEEPER START ARMED");
+    CHECK(refusal(g, "kernel_bell") == "DEEPER START ARMED");
 
     // A soak locks the port against its own family and nothing else.
     useItem(g, "sandbox_usb");

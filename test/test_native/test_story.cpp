@@ -464,3 +464,21 @@ void test_story_archive_opens_the_row_it_points_at() {
     tapB(g);
     CHECK(pointsAt(0));
 }
+
+// With the boss's half already read, a clear still tells the area's half.
+void test_a_clear_tells_the_half_not_read_yet() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    g.liveOperator().reveals.storyRead.add(storyChapter(0, StoryBeat::BossOutro)->wire);
+    g.addCombatXp(600000);                      // a pet that can take the gauntlet
+    for (int s = 0; s < kExplSubAreas; ++s) g.liveOperator().world.subCleared[0][s] = true;
+    g.startAreaBoss(0);
+    readChapterOut(g);
+    for (int i = 0; i < 80000 && g.nav() == Game::Nav::Combat; ++i) {
+        fightOut(g);
+        g.onButton(press(Button::B));
+    }
+    CHECK(g.operatorRecord().world.areaCleared(0));
+    CHECK(g.currentStoryChapter() == storyChapter(0, StoryBeat::AreaOutro));
+    readChapterOut(g);
+    CHECK(g.nav() == Game::Nav::Idle);
+}

@@ -27,7 +27,7 @@ bool Game::tickReaders() {
     }
 
     // A chapter can fire on a hands-off walk, which a page waiting for a thumb would stop dead.
-    if (nav_ == Nav::Story && story_ && !story_->turnsOver.pending(nowMs_)) {
+    if (nav_ == Nav::Story && !story_->turnsOver.pending(nowMs_)) {
         turnStoryPage();
         changed = true;
     }

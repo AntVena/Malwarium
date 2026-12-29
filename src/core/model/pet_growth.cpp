@@ -92,7 +92,12 @@ void Pet::settleSlots(const ContentRegistry& reg) {
             slotKinds[i] = creature->slotKinds[i] == MoveKind::Defend ? SlotKind::Defend
                                                                       : SlotKind::Attack;
         const MoveDef* held = reg.move(moves.equipped(i));
-        if (held && held->kind != slotTakes(i)) moves.unequip(i);
+        if (held && (held->kind != slotTakes(i) || !moveUnlockedAtStage(*held, creature->stage)))
+            moves.unequip(i);
+    }
+    for (int i = open; i < kMaxMoveSlots; ++i) {
+        moves.unequip(i);
+        slotKinds[i] = SlotKind::Unset;
     }
     // Only once every misfit is out, so a move pulled from one slot can go to one it fits.
     for (int i = 0; i < open; ++i)

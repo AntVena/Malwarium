@@ -5,7 +5,6 @@
 // a rack slot keeps is the Pet record's decision (Pet::stored / Pet::thawed). The
 // RECORD rows below are read-only entries for pets that retired or corrupted.
 #include "core/app/game.h"
-#include "core/is_index.h"
 
 #include <cstring>
 #include <vector>
@@ -44,16 +43,12 @@ void Game::archStoreActive() {
 }
 
 void Game::archDeployStored(int storedIdx) {
-    if (!isIndex(storedIdx, static_cast<int>(player_.op.arch.rack.size()))) return;
     const SaveStoredPet incoming = player_.op.arch.rack[storedIdx];
-    const CreatureDef* next = registry_.creature(incoming.id);
-    if (!next) return;
     if (player_.pet.creature) player_.op.arch.rack[storedIdx] = player_.pet.stored(nowMs_);
     else player_.op.arch.rack.erase(player_.op.arch.rack.begin() + storedIdx);
 
     endEveryRun();   // a run belongs to the pet that began it
     player_.pet = Pet::thawed(incoming, registry_, nowMs_);
-    installPet(next);
     player_.pet.settleSlots(registry_);
     noteRackDuplicates();
     show(Nav::Idle);
@@ -61,7 +56,6 @@ void Game::archDeployStored(int storedIdx) {
 }
 
 void Game::archReleaseStored(int storedIdx) {
-    if (!isIndex(storedIdx, static_cast<int>(player_.op.arch.rack.size()))) return;
     player_.op.arch.rack.erase(player_.op.arch.rack.begin() + storedIdx);
     show(Nav::Submenu);
     persistSave();
@@ -73,7 +67,6 @@ void Game::stockRack(const char* creatureId, int combatLevel) {
     SaveStoredPet p;
     std::strncpy(p.id, c->id, kSaveIdCap - 1);
     p.hunger = 60; p.frag = 10; p.happy = 70; p.mistakes = 1;
-    p.debuffs = 0; p.ghost = 0; p.generation = 1;
     p.combatLevel = combatLevel;
     p.statPoints[statIndex(LevelStat::Power)] = combatLevel;
     player_.op.arch.rack.push_back(p);

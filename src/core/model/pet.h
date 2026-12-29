@@ -26,7 +26,7 @@ class ContentRegistry;
 struct SaveArmedPet;
 struct SaveStoredPet;
 
-// Unset until Pet::settleSlots first fills it, then locked for the pet's life.
+// Unset until Pet::settleSlots first fills it, then fixed for as long as the slot is open.
 enum class SlotKind : uint8_t { Unset, Attack, Defend };
 
 // What is in the USB port. The first four are the save's numbers.
@@ -198,8 +198,8 @@ struct Pet {
         return defend ? MoveDef::Kind::Defend : MoveDef::Kind::Attack;
     }
     // Every install ends here. A slot takes its kind from whoever the pet is when the stage opens
-    // it, for good. Then any move its slot does not take goes back, and empty slots fill from the
-    // moves known, in roster order.
+    // it, and gives it up if a Reimage closes it again. Then any move its slot or stage does not
+    // take goes back, and empty slots fill from the moves known, in roster order.
     void settleSlots(const ContentRegistry& reg);
     // Its opening moves, and slots typed afresh.
     void learnLine(const ContentRegistry& reg);

@@ -348,6 +348,10 @@ int g_failures = 0;
     RUN(test_moving_a_pet_off_the_rack_is_saved_at_once) \
     RUN(test_a_swap_that_makes_a_pair_counts_as_one) \
     RUN(test_a_reimaged_pet_starts_its_script_over) \
+    RUN(test_every_daemon_has_a_script_to_go_back_to) \
+    RUN(test_a_reimaged_pet_keeps_the_moves_it_can_hold) \
+    RUN(test_a_hotfix_needs_a_pet_and_not_an_egg) \
+    RUN(test_the_ui_key_steps_through_every_mode) \
     RUN(test_a_sold_daemons_record_keeps_its_generation) \
     RUN(test_every_arch_page_opens_on_its_safe_action) \
     RUN(test_a_full_rack_opens_no_confirm_it_cannot_keep) \
@@ -738,6 +742,7 @@ int g_failures = 0;
     RUN(test_row_strip_holds_its_caption) \
     RUN(test_story_page_says_where_the_reader_is) \
     RUN(test_story_skip_takes_the_queued_half_too) \
+    RUN(test_a_clear_tells_the_half_not_read_yet) \
     RUN(test_story_hands_back_its_own_gauntlet) \
     RUN(test_story_read_alone_is_saved) \
     RUN(test_story_archive_opens_the_row_it_points_at) \
@@ -926,6 +931,7 @@ int g_failures = 0;
     RUN(test_link_choice_is_saved_soon) \
     RUN(test_a_finished_sweep_is_not_asked_for_again) \
     RUN(test_opening_link_asks_for_a_sweep) \
+    RUN(test_every_hacker_list_opens_at_its_top) \
     RUN(test_flag_fight_ends_with_its_pet) \
     RUN(test_flag_alert_lands_on_its_holder) \
     RUN(test_flag_alert_leaves_other_chords_alone) \
@@ -1093,6 +1099,7 @@ int g_failures = 0;
     RUN(test_the_first_hatch_says_what_it_gave) \
     RUN(test_a_reset_puts_the_dial_back) \
     RUN(test_a_cabinets_clutch_goes_to_the_till) \
+    RUN(test_the_clutch_sounds_its_halvings_and_its_end) \
     RUN(test_a_redive_spends_only_what_the_loadout_says) \
     RUN(test_dive_prep_says_what_it_would_arm) \
     RUN(test_a_held_list_never_tucks_away) \
@@ -1567,6 +1574,9 @@ int g_failures = 0;
     RUN(test_maint_played_variant_walks_the_dial) \
     RUN(test_maint_answers_refusals_in_order) \
     RUN(test_maint_run_lives_from_the_run_to_the_dismissed_outcome) \
+    RUN(test_an_empty_wallet_stops_a_defrag_and_not_a_scan) \
+    RUN(test_an_auto_defrag_can_work_or_fail) \
+    RUN(test_a_defrag_board_shows_the_bits_it_pays) \
     RUN(test_played_maint_engines_are_interchangeable) \
     RUN(test_fragger_lanes_follow_the_dial) \
     RUN(test_fragger_catch_needs_the_head_under_it) \

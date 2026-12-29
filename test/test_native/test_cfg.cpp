@@ -1,6 +1,8 @@
 // test_cfg.cpp: native gates for the CFG tree.
 #include "test_gates.h"
 
+#include <set>
+
 #include "core/content/content_backgrounds.h"
 
 #include "dev_config.h"   // DEV_CFG_RESET_ROW
@@ -709,4 +711,16 @@ void test_serial_format_ask_is_exact_and_brief() {
     SerialFormatAsk late;
     CHECK(!late.allowed(SerialFormatAsk::kWindowMs + 1));
     CHECK(!late.allowed(5));                                 // the boot clock wrapped
+}
+
+// The host build's UI key steps through all three carousel looks and comes back round.
+void test_the_ui_key_steps_through_every_mode() {
+    Game g{StartMode::Hatched};
+    const UiMode first = g.settingsRecord().uiMode;
+    std::set<UiMode> seen;
+    for (int i = 0; i < 3; ++i) {
+        g.cycleUiMode();
+        seen.insert(g.settingsRecord().uiMode);
+    }
+    CHECK(seen.size() == 3 && g.settingsRecord().uiMode == first);
 }

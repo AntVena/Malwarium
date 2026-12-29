@@ -337,6 +337,9 @@ void test_chroma_subject_falls_back_to_the_egg() {
     if (r.inLineSelect()) r.onButton(press(Button::B));
     CHECK(r.pet() && std::strcmp(r.pet()->line, "ransomware") == 0);
     CHECK(r.chromaSubject() && std::strcmp(r.chromaSubject()->id, "polystaria") == 0);
+
+    const Game grown{StartMode::Hatched, "cuttlefork"};
+    CHECK(grown.chromaSubject() == grown.pet());
 }
 
 // GRAYSCALE. The three skins are a luminance ladder, so which skin the water is (and

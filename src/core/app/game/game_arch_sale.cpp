@@ -7,7 +7,6 @@
 //
 // Each leaves a RETIRED record. Release (game_arch.cpp) is the only way off the rack that does not.
 #include "core/app/game.h"
-#include "core/is_index.h"
 
 #include <cstdio>
 #include <cstring>
@@ -31,17 +30,12 @@ bool scriptReaches(const CreatureDef& script, const char* daemonId) {
 }  // namespace
 
 const CreatureDef* Game::reimageScript(const CreatureDef* daemon) const {
-    if (!daemon || daemon->stage != Stage::Daemon) return nullptr;
-    // A Daemon reached by a Trojan divert has a Script on another family (Rootgrub's Coaxeel). Its
-    // own family's is preferred where both exist. Otherwise reimaging hands the pet back the line
-    // it was diverted off, and re-rolls the divert along with the branch.
-    const CreatureDef* other = nullptr;
-    for (const CreatureDef* c : registry_.allCreatures()) {
-        if (c->stage != Stage::Script || !scriptReaches(*c, daemon->id)) continue;
-        if (sameId(c->line, daemon->line)) return c;
-        if (!other) other = c;
-    }
-    return other;
+    // A Daemon reached by a Trojan divert has its Script on another family (Rootgrub's Coaxeel), so
+    // reimaging hands the pet back the line it was diverted off, and re-rolls the divert along with
+    // the branch.
+    for (const CreatureDef* c : registry_.allCreatures())
+        if (c->stage == Stage::Script && scriptReaches(*c, daemon->id)) return c;
+    return nullptr;
 }
 
 const char* Game::archSaleBlocker(SaleOffer offer, const SaveStoredPet& sold) const {
@@ -51,7 +45,6 @@ const char* Game::archSaleBlocker(SaleOffer offer, const SaveStoredPet& sold) co
         case SaleOffer::Reimage:
             if (!player_.pet.hatched() || !sameId(player_.pet.creature->id,
                                                   sold.id)) return "NEED TWIN ACTIVE";
-            if (!reimageScript(player_.pet.creature)) return "NO SCRIPT FORM";
             return nullptr;
         case SaleOffer::Hotfix:
             if (!player_.pet.hatched()) return "NO ACTIVE PET";
@@ -71,28 +64,12 @@ bool Game::daemonOnRack() const {
 
 void Game::reimageActivePet() {
     const CreatureDef* script = reimageScript(player_.pet.creature);
-    if (!script) return;
     const char* oldLine = player_.pet.creature->line;
     installPet(script);
     // Back across a line (a diverted Daemon going home) is a new kit, as completeEvolution makes it
-    // going the other way. Within a line the pet keeps what it learned, less what a Script cannot
-    // hold. The Daemon's slot is unstamped too, for the Daemon the retry reaches to type.
-    if (!sameId(oldLine, script->line)) {
-        player_.pet.learnLine(registry_);
-    } else {
-        const int unlocked = MoveLoadout::slotsForStage(script->stage);
-        for (int i = 0; i < kMaxMoveSlots; ++i) {
-            if (i >= unlocked) {
-                player_.pet.moves.unequip(i);
-                player_.pet.slotKinds[i] = SlotKind::Unset;
-                continue;
-            }
-            const char* id = player_.pet.moves.equipped(i);
-            const MoveDef* m = id ? registry_.move(id) : nullptr;
-            if (m && !moveUnlockedAtStage(*m, script->stage)) player_.pet.moves.unequip(i);
-        }
-        player_.pet.settleSlots(registry_);
-    }
+    // going the other way. Within a line the pet keeps what a Script can still hold.
+    if (!sameId(oldLine, script->line)) player_.pet.learnLine(registry_);
+    else player_.pet.settleSlots(registry_);
     // The clean error log is what makes the retry a retry: errors are what pick the
     // branch, and nothing else takes more than one of them away.
     player_.pet.model.setCareMistakes(0);
@@ -102,10 +79,7 @@ void Game::reimageActivePet() {
 }
 
 void Game::archSellStored(int storedIdx, SaleOffer offer) {
-    if (!isIndex(storedIdx, static_cast<int>(player_.op.arch.rack.size()))) return;
     const SaveStoredPet sold = player_.op.arch.rack[storedIdx];
-    const CreatureDef* d = registry_.creature(sold.id);
-    if (!d || d->stage != Stage::Daemon || archSaleBlocker(offer, sold)) return;
 
     switch (offer) {
         case SaleOffer::Bits:    player_.op.bits += daemonSaleBits(sold.combatLevel); break;

@@ -1,7 +1,5 @@
 #include "core/app/game.h"
 
-#include <cstdio>
-
 #include "core/ui/carousel.h"
 
 // game_hacker.cpp: the Hacker face, which A+C at the top level flips to and from. It shares the pet
@@ -62,14 +60,11 @@ void Game::onHackerSubmenu(const ButtonEvent& ev) {
 
 void Game::cashVaultRow(const ItemDef& d) {
     if (d.use != ItemDef::Use::PlayCryptogram) { openSealedCache(d); return; }
-    if (player_.bag.count(d.id) <= 0) return;
     // With every quote won, the board replays one for Bits, as the arcade cabinet does.
     const int quote = pickQuote(player_.op.quotesLeftToWin() ? QuotePick::Unsolved
                                                   : QuotePick::Solved);
-    if (quote < 0) return;   // an empty pool: keep the ticket rather than eat it
     // Spent before the board opens, so a reboot mid-quote costs the ticket and never doubles it.
     spendItem(d);
-    markSaveDirty();
     startCryptogram(quote, cryptogramExtraReveals(player_.op.tallies.quoteTier(quote)));
 }
 

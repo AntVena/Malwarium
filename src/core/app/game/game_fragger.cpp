@@ -17,7 +17,6 @@ void Game::beginFraggerRun() {
     // from EASY's minimum.
     lcgAdvance(rng_);   // the shared LCG seeds the fall
     fragger_.reset(rng_, kFraggerMinLanes + static_cast<int>(runDifficulty()));
-    fragger_.clock().restart(nowMs_);
     fraggerScreen_.clearShot();
     openBoard(Nav::Fragger);
 }

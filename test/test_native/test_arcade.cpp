@@ -628,3 +628,23 @@ void test_a_board_says_what_it_is_worth_here() {
         }
     }
 }
+
+// Each halving of the raft that keeps the egg sounds, and the last says which way it went.
+void test_the_clutch_sounds_its_halvings_and_its_end() {
+    bool won = false, lost = false;
+    for (int seed = 1; seed <= 40 && !(won && lost); ++seed) {
+        Game g{StartMode::Hatched, "paypup"};
+        g.seedRng(seed);
+        g.startArcadeRun(arcadeGameIndexById("clutch"), ArcadeDifficulty::Easy);
+        RecordingSound out;
+        g.setSoundOut(&out);
+        g.setSoundMode(SoundMode::All);
+        int halvings = 0;
+        for (; !g.eggPick()->resolved; ++halvings) tapB(g);
+        (g.eggPick()->won ? won : lost) = true;
+        CHECK(out.count(Sound::Point) == halvings - 1);
+        CHECK(out.count(Sound::Clear) == (g.eggPick()->won ? 1 : 0));
+        CHECK(out.count(Sound::Crash) == (g.eggPick()->won ? 0 : 1));
+    }
+    CHECK(won && lost);
+}

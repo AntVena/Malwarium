@@ -29,11 +29,10 @@ void Game::startEggPick(int rounds) {
 }
 
 void Game::eggPickAim(EggHalf half) {
-    if (eggPick_) eggPick_->aim(half);
+    eggPick_->aim(half);
 }
 
 void Game::eggPickCommit() {
-    if (!eggPick_) return;
     if (eggPick_->resolved) {
         const bool won = eggPick_->won;
         eggPick_.reset();
