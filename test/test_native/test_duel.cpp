@@ -782,3 +782,26 @@ void test_opening_link_asks_for_a_sweep() {
         }
     }
 }
+
+// --- Gate: LINK says what went wrong last time, and a held A walks who can be challenged ---
+void test_link_says_how_the_last_challenge_ended() {
+    Duel d;
+    d.accept();
+    CHECK(says(d.a, "SYNCING FIGHT", Pal::INK) && says(d.a, "C CANCEL", Pal::ACCENT));
+    tapC(d.a);
+    d.invite();
+    d.toB();
+    d.b.linkPlay().decline(d.b);
+    d.toA();
+    CHECK(d.a.linkPlay().status()[0] && says(d.a, d.a.linkPlay().status(), Pal::WARN));
+
+    static const uint8_t kMacC[6] = {0x02, 0, 0, 0, 0, 0x0C};
+    hearBeacon(d.a, kMacC, "OPERATOR_C");
+    const Framebuffer top = rendered(d.a);
+    d.a.onButton(press(Button::A));
+    const Framebuffer second = rendered(d.a);
+    CHECK(!sameFrame(top, second));
+    d.a.tick(d.t += kListRepeatDelayMs);
+    d.a.onButton(lift(Button::A));
+    CHECK(!sameFrame(second, rendered(d.a)));
+}

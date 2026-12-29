@@ -576,3 +576,33 @@ void test_post_encounter_words_what_a_fight_cost() {
     fb = draw(0, 0, PostEncounterFragState::Shielded, 0);
     CHECK(reads(fb, "BANDWIDTH 0/20  LOW", Pal::WARN) && reads(fb, "FRAG SHIELDED", Pal::CALM));
 }
+
+// --- Gate: the running game's own depth, bracket and unlearned moves reach EXPL's rows ---
+void test_expl_shows_the_running_games_progress() {
+    Game g{StartMode::Hatched, "bruinforce"};
+    OperatorWorld& world = g.liveOperator().world;
+    for (bool& cleared : world.sectorCleared) cleared = true;
+    g.livePet().bestDepth[0] = 23;
+    enterSubmenuId(g, SubmenuId::Expl);
+    CHECK(says(g, "BEST DEPTH 23", Pal::INK_DIM));
+    explPickCategory(g, ExplCat::Endless);
+    tapB(g);
+    CHECK(shows(g, "23"));
+    tapC(g);
+    explPickCategory(g, ExplCat::Arena);
+    tapB(g);
+    TourneyRun* run = const_cast<TourneyRun*>(g.tourneyRun());
+    CHECK(run != nullptr);
+    run->round = 1;
+    g.onButton(lift(Button::B));
+    tapC(g);
+    CHECK(shows(g, "ROUND 2"));
+
+    // Inside an area, a rung is marked while it has a move the pet has not learned.
+    explPickCategory(g, ExplCat::Story);
+    tapB(g);
+    tapB(g);
+    const Framebuffer unlearned = rendered(g);
+    for (const MoveDef* m : g.content().allMoves()) g.livePet().moves.grant(m->id);
+    CHECK(!sameFrame(unlearned, rendered(g)));
+}

@@ -26,16 +26,13 @@ constexpr int kPeerMaxRows = 64;
 
 void PeersScreen::stepList(const PeersHost& host, int dir) {
     PeerRow rows[kPeerMaxRows];
-    row_ = stepRow(row_, host.peerRows(rows, kPeerMaxRows), dir);
+    const int n = host.peerRows(rows, kPeerMaxRows);
+    row_ = stepRow(rowInList(row_, n), n, dir);
 }
 
 void PeersScreen::onButton(PeersHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::C) { host.leaveToCarousel(); return; }
-    PeerRow rows[kPeerMaxRows];
-    const int n = host.peerRows(rows, kPeerMaxRows);
-    if (n == 0) return;                        // empty state: A inert
-    if (row_ >= n) row_ = 0;                   // the roster shrank under the cursor
-    if (ev.button == Button::A) row_ = stepRow(row_, n, +1);
+    if (ev.button == Button::A) stepList(host, +1);
 }
 
 void PeersScreen::draw(Framebuffer& fb, const PeersHost& host) const {
@@ -51,7 +48,7 @@ void PeersScreen::draw(Framebuffer& fb, const PeersHost& host) const {
     if (n == 0) {
         drawRadioEmpty(fb, 54, block, {"LINK CANT RUN", "NOBODY MET YET"});
     } else {
-        const int sel = row_ < n ? row_ : 0;
+        const int sel = rowInList(row_, n);
         const int scrollTop = listScrollTop(sel, n, kPeerVisibleRows);
         for (int v = 0; v < kPeerVisibleRows && scrollTop + v < n; ++v) {
             const PeerRow& row = rows[scrollTop + v];

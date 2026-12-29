@@ -49,7 +49,6 @@ struct ArchRow {
 struct ArchSaleSheet {
     const CreatureDef* daemon = nullptr;
     int level = 0;
-    int generation = 0;
     struct Offer {
         bool available = false;
         char value[20] = {0};

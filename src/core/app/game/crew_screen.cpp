@@ -251,10 +251,8 @@ void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
                                                          : Membership::Outside,
                     host.screenBeat());
     }
-    if (n > kTeamVisibleRows) {
-        const int trackH = std::min(kTeamVisibleRows * kTeamRowH, kHackerHintRuleY - 2 - kRowTop);
-        drawScrollbar(fb, kRowTop, trackH, n, scrollTop, kTeamVisibleRows);
-    }
+    const int trackH = std::min(kTeamVisibleRows * kTeamRowH, kHackerHintRuleY - 2 - kRowTop);
+    drawScrollbar(fb, kRowTop, trackH, n, scrollTop, kTeamVisibleRows);
     drawHackerHint(fb, "A NEXT  C BACK", "B OPEN");
 }
 

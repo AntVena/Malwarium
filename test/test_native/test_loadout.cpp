@@ -363,3 +363,17 @@ void test_loadout_mod_picker_names_what_it_discards() {
     CHECK(onSlots(g, LoadoutTab::Mods));
     CHECK(std::strcmp(g.petRecord().mods.equipped(0), rows[1]->id) == 0);
 }
+
+// A held B reads the slot under the cursor, whichever was opened last.
+void test_loadout_hold_reads_the_slot_under_the_cursor() {
+    Game g{StartMode::Hatched, "malbear"};
+    openTab(g, 1);
+    tapB(g);                                              // slot 1's picker, and out
+    tapC(g);
+    for (int slot = 0; slot < 3; ++slot) {
+        holdB(g, kScreenHoldMs + kHeartbeatMs);
+        CHECK(says(g, g.content().move(g.petRecord().moves.equipped(slot))->displayName, Pal::INK));
+        tapC(g);
+        tapA(g);
+    }
+}

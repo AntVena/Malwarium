@@ -49,7 +49,7 @@ const ItemDef* VaultScreen::focused(const VaultHost& host) {
     const ItemDef* r[kMaxRows];
     const int n = rows(host, r, kMaxRows);
     if (n == 0) return nullptr;
-    if (row_ >= n) row_ = 0;
+    row_ = rowInList(row_, n);
     return r[row_];
 }
 
@@ -84,7 +84,6 @@ bool VaultScreen::holdB(VaultHost& host, uint32_t heldMs) {
 }
 
 void VaultScreen::releaseB(VaultHost& host) {
-    if (!host.rig().owned(kRigRowBulkOpen)) return;
     if (const ItemDef* d = focused(host)) host.cashVaultRow(*d);
 }
 
@@ -97,7 +96,7 @@ void VaultScreen::draw(Framebuffer& fb, const VaultHost& host) const {
         drawText(fb, kMargin, 40, "NOTHING TO CASH IN", palColor(Pal::INK_DIM));
         return;
     }
-    const int sel = row_ < n ? row_ : 0;
+    const int sel = rowInList(row_, n);
     const int scrollTop = listScrollTop(sel, n, kHackerListRows);
     for (int v = 0; v < kHackerListRows && scrollTop + v < n; ++v) {
         const int i = scrollTop + v;
@@ -136,7 +135,6 @@ void VaultScreen::onReveal(VaultHost& host, const ButtonEvent& ev) {
 }
 
 void VaultScreen::onBulkReveal(VaultHost& host, const ButtonEvent& ev) {
-    if (!bulk_) return;
     if (ev.button == Button::A) {
         stepBulkReveal(+1);
     } else if (ev.button == Button::B || ev.button == Button::C) {
@@ -150,7 +148,7 @@ void VaultScreen::stepBulkReveal(int dir) {
 }
 
 void VaultScreen::drawReveal(Framebuffer& fb, const VaultHost& host) const {
-    if (!reveal_ || !reveal_->cache) return;
+    if (!reveal_) return;
     const CacheReveal& r = *reveal_;
     YieldItem items[kMaxCacheDraws];
     for (int i = 0; i < r.itemCount; ++i)
@@ -159,7 +157,7 @@ void VaultScreen::drawReveal(Framebuffer& fb, const VaultHost& host) const {
 }
 
 void VaultScreen::drawBulkReveal(Framebuffer& fb, const VaultHost& host) const {
-    if (!bulk_ || !bulk_->cache) return;
+    if (!bulk_) return;
     const BulkReveal& r = *bulk_;
     // Every distinct item drawn: a deep stack of Common Caches turns up dozens.
     std::vector<BulkYieldRow> rows;

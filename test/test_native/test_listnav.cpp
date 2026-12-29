@@ -415,3 +415,53 @@ void test_a_let_go_b_repaints() {
     g.onButton(lift(Button::B));                  // the row's own page
     CHECK(regionDiffers(picker, rendered(g), 0, 0, kActiveW, kActiveH) && g.tick(1001));
 }
+
+// A list can shrink while the cursor is far down it, and then it starts again at the top.
+void test_a_list_that_shrank_starts_at_its_top() {
+    CHECK(rowInList(2, 3) == 2 && rowInList(3, 3) == 0 && rowInList(9, 3) == 0);
+    CHECK(rowInList(0, 0) == 0);
+
+    Game g{StartMode::Hatched};
+    g.inventory().add("sealed_cache_common", 1);
+    g.inventory().add("sealed_cache_epic", 1);
+    enterHackerSlot(g, HackerSlotId::Vault);
+    g.onButton(lift(Button::A));
+    tapA(g);                                      // Common, the last row
+    tapB(g);
+    tapC(g);
+    CHECK(g.inventory().count("sealed_cache_common") == 0);
+    tapB(g);
+    CHECK(g.inventory().count("sealed_cache_epic") == 0);
+}
+
+// A held A walks what is a list, and leaves the pages that are none alone.
+void test_a_held_a_walks_lists_and_not_pages() {
+    const auto holdA = [](Game& g) {
+        g.tick(g.nowMs() + 1);
+        g.onButton(press(Button::A));
+        g.tick(g.nowMs() + kListRepeatDelayMs);
+        g.tick(g.nowMs() + 1);
+        g.onButton(lift(Button::A));
+    };
+    Game m{StartMode::Hatched, "malbear"};
+    enterLoadoutTab(m, 1);
+    tapB(m);
+    tapA(m);
+    tapB(m);                                      // the first move's own page
+    CHECK(!m.loadoutScreen().movePickerUp());
+    const Framebuffer page = rendered(m);
+    holdA(m);
+    CHECK(sameFrame(page, rendered(m)));
+
+    Game s{StartMode::Hatched};
+    for (const int row : {kRigRowAutoBackup, kRigRowDiskMaintenance, kRigRowContinuousBackup})
+        s.liveOperator().rig.level[row] = 1;
+    enterHackerSlot(s, HackerSlotId::Shop);
+    while (s.rigShopScreen().slot() != kRigSlotServices) tapA(s);
+    tapB(s);
+    holdA(s);
+    CHECK(s.rigShopScreen().serviceRow() == 2);
+    tapC(s);
+    tapB(s);                                      // and the board opens at its top again
+    CHECK(s.rigShopScreen().serviceRow() == 0);
+}

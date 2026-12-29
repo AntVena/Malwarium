@@ -708,3 +708,59 @@ void test_passing_time_alone_owes_no_save() {
         CHECK(g.saveSchedule().dirty() == (row == 1));
     }
 }
+
+// MAINT's page reads the pet, the bag and the game it is paid in, and its dial starts at EASY
+// each time round.
+void test_maint_page_reads_the_pet_and_the_bag() {
+    Game g{StartMode::Hatched};
+    g.model().setFragmentation(60);
+    g.livePet().defragCount = 7;
+    g.inventory().add(kDefragToolId, 3);
+    g.setMaintPlayedGame(MaintKind::Defrag, ArcadeGameKind::Fragger);
+    g.setMaintPlayedGame(MaintKind::Av, ArcadeGameKind::Stacker);
+    enterSubmenuId(g, SubmenuId::Maint);
+    tapB(g);
+    CHECK(says(g, "DEFRAGS DONE: 7", Pal::INK_DIM));
+    CHECK(says(g, "HELD DEFRAG TOOLS: 3", Pal::INK_DIM));
+    const auto toPlayed = [&](ArcadeDifficulty d) {
+        const std::string dial = fmt("%s x%d", arcadeDifficultyName(d), arcadeRewardMult(d));
+        for (int i = 0; i < 9 && !says(g, dial.c_str(), Pal::INK_DIM); ++i) tapA(g);
+        CHECK(says(g, dial.c_str(), Pal::INK_DIM));
+    };
+    const ArcadeGameDef& fragger = *arcadeGameByKind(ArcadeGameKind::Fragger);
+    toPlayed(ArcadeDifficulty::Hard);
+    CHECK(shows(g, fragger.unitName) && shows(g, fragger.bitsUnitName));
+    tapA(g);                                      // off the row, and round to it again
+    CHECK(g.maintScreen().difficulty() == ArcadeDifficulty::Easy);
+    CHECK(!shows(g, fragger.unitName));
+
+    tapC(g);
+    g.model().setFragmentation(0);
+    tapB(g);
+    CHECK(says(g, "- NOTHING TO DEFRAGMENT -", Pal::INK_DIM));
+    tapC(g);
+    tapA(g);
+    tapB(g);
+    CHECK(says(g, "REMOVES ROGUE PROCESSES.", Pal::INK));
+}
+
+// A MAINT process fills its bar as it runs, and either way out dismisses the result.
+void test_a_maint_process_is_seen_to_run() {
+    for (const Button out : {Button::B, Button::C}) {
+        Game g{StartMode::Hatched};
+        g.model().setFragmentation(60);
+        g.liveOperator().bits = 9999;
+        enterSubmenuId(g, SubmenuId::Maint);
+        tapB(g);
+        tapB(g);
+        CHECK(shows(g, "DEFRAGMENTING..."));
+        const Framebuffer start = rendered(g);
+        g.tick(g.nowMs() + kHeartbeatMs);
+        g.tick(g.nowMs() + kHeartbeatMs);
+        g.tick(g.nowMs() + kHeartbeatMs);
+        CHECK(!sameFrame(start, rendered(g)));
+        for (int i = 0; i < 100 && !g.maintRun()->resolved; ++i) g.tick(g.nowMs() + kHeartbeatMs);
+        g.onButton(press(out));
+        CHECK(!g.maintRun());
+    }
+}

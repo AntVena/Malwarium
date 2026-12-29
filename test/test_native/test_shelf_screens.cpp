@@ -734,3 +734,48 @@ void test_shelf_type_tile_opens_on_its_first_item() {
         tapA(g);
     }
 }
+
+// --- Gate: the pages whose lines can outgrow their room carry them past the reader ---
+void test_shelf_long_lines_travel() {
+    struct Page { const char* name; void (*open)(Game&); };
+    static const Page kPages[] = {
+        {"the MODS slots", [](Game& g) { enterLoadoutTab(g, 0); tapA(g); }},
+        {"a mod's page", [](Game& g) {
+             g.liveOperator().modPool = ModPool{};
+             g.grantMod("recompiler");
+             enterLoadoutTab(g, 0);
+             tapB(g);
+             tapB(g);
+         }},
+    };
+    for (const Page& p : kPages) {
+        Game g{StartMode::Hatched, "bruinforce"};
+        p.open(g);
+        const Framebuffer before = rendered(g);
+        bool moved = false;
+        for (int beat = 0; beat < 30 && !moved; ++beat) {
+            g.tick(g.nowMs() + kHeartbeatMs);
+            moved = !sameFrame(before, rendered(g));
+        }
+        if (!moved) std::printf("  %s stands still\n", p.name);
+        CHECK(moved);
+    }
+}
+
+// --- Gate: opening a cache puts what it paid on the screen, one at a time or by the stack ---
+void test_shelf_opened_caches_say_what_landed() {
+    Game g{StartMode::Hatched, "paypup"};
+    g.inventory().add("sealed_cache_common", 5);
+    const int each = content().item("sealed_cache_common")->cache.bits;
+    openCache(g, "sealed_cache_common");
+    CHECK(says(g, fmt("+%d BITS", each).c_str(), Pal::ACCENT));
+    tapC(g);
+    bulkOpenCaches(g, "sealed_cache_common");
+    CHECK(says(g, fmt("+%d BITS", 4 * each).c_str(), Pal::ACCENT));
+    CHECK(says(g, g.vaultScreen().bulkReveal()->tally[0].def->displayName, Pal::INK));
+    const Framebuffer four = rendered(g);
+    tapC(g);
+    g.inventory().add("sealed_cache_common", 5);
+    bulkOpenCaches(g, "sealed_cache_common");     // the header counts them
+    CHECK(regionDiffers(four, rendered(g), 0, 0, kActiveW, kHeaderRule));
+}

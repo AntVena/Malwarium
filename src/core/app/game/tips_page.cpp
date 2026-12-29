@@ -17,7 +17,7 @@ CfgMove TipsPage::onButton(TipsHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A && n > 0) {
         row_ = stepRow(row_, n, +1);
     } else if (ev.button == Button::B && n > 0) {
-        if (row_ >= n) row_ = 0;
+        row_ = rowInList(row_, n);
         host.openTip(tips[row_]);
     } else if (ev.button == Button::C) {
         return CfgMove::leave();
@@ -35,7 +35,7 @@ void TipsPage::draw(Framebuffer& fb, const TipsHost& host) const {
         drawHintBand(fb, "C BACK");
         return;
     }
-    const int cursor = row_ < n ? row_ : 0;
+    const int cursor = rowInList(row_, n);
     const int scrollTop = listScrollTop(cursor, n, kVisibleRows);
     for (int v = 0; v < kVisibleRows && scrollTop + v < n; ++v) {
         const int i = scrollTop + v;

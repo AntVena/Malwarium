@@ -66,9 +66,9 @@ void LinkScreen::onList(LinkHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::C) { host.leaveToCarousel(); return; }
     PeerRow rows[kMaxRows];
     const int n = challengeable(host, rows);
-    if (n == 0) return;                                     // empty state: A/B inert
-    if (row_ >= n) row_ = 0;
-    if (ev.button == Button::A) row_ = stepRow(row_, n, +1);
+    if (n == 0) return;                                     // nobody to challenge
+    row_ = rowInList(row_, n);
+    if (ev.button == Button::A) stepList(host, +1);
     else if (ev.button == Button::B) host.linkPlay().challenge(host, rows[row_].key);
 }
 
@@ -77,7 +77,7 @@ bool LinkScreen::listUp(const LinkHost& host) const { return !host.linkPlay().se
 void LinkScreen::stepList(const LinkHost& host, int dir) {
     PeerRow rows[kMaxRows];
     const int n = challengeable(host, rows);
-    row_ = stepRow(n > 0 ? row_ % n : row_, n, dir);
+    row_ = stepRow(rowInList(row_, n), n, dir);
 }
 
 void LinkScreen::draw(Framebuffer& fb, const LinkHost& host) const {
@@ -118,17 +118,15 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
             head = "SYNCING FIGHT"; sub = "AGREEING ON THE SEED";
             if (!flag) hint = "C CANCEL";
             break;
-        case PvpPhase::Fighting:
-            head = "DUEL IN PROGRESS";
-            break;
         case PvpPhase::Result:      // the verdict card (draw)
+        case PvpPhase::Fighting:    // the fight's own screen is up
         case PvpPhase::Caught:      // never here: this screen is one the fight cuts into
         case PvpPhase::Idle:
             break;
     }
     drawText(fb, kMargin, 56, head, palColor(Pal::INK));
     drawText(fb, kMargin, 56 + kLineH, s.peerTag, palColor(Pal::ACCENT));
-    if (sub[0]) drawText(fb, kMargin, 56 + kLineH * 2, sub, palColor(Pal::INK_DIM));
+    drawText(fb, kMargin, 56 + kLineH * 2, sub, palColor(Pal::INK_DIM));
     drawHackerHint(fb, secondary, hint);
 }
 
@@ -157,7 +155,7 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
         drawRadioEmpty(fb, listTop, host.settingsRecord().ap ? RadioBlock::Ap : RadioBlock::None,
                        {"LINK CANT RUN", "NOBODY IN RANGE", "LISTENING..."});
     } else {
-        const int sel = row_ < n ? row_ : 0;
+        const int sel = rowInList(row_, n);
         const int scrollTop = listScrollTop(sel, n, visible);
         for (int v = 0; v < visible && scrollTop + v < n; ++v) {
             const PeerRow& r = rows[scrollTop + v];
@@ -180,7 +178,7 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
 
     // FIGHT is what this screen is for, so it takes the accent verb (VISUAL_LANGUAGE
     // §4.2) whenever there is someone to fight; with nobody listed, BACK is all there is.
-    const bool contest = n > 0 && host.linkPlay().peerFlagOpen(host, rows[row_ < n ? row_ : 0].key,
+    const bool contest = n > 0 && host.linkPlay().peerFlagOpen(host, rows[rowInList(row_, n)].key,
                                                                nullptr);
     drawHackerHint(fb, n > 0 ? "A NEXT  C BACK" : "",
                    n == 0 ? "C BACK" : contest ? "B CONTEST" : "B FIGHT");

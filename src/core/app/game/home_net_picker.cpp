@@ -30,7 +30,7 @@ bool HomeNetPicker::choose(HomeNetHost& host) {
     CrewNetRow rows[kNetVisibleCap];
     const int n = host.crewNetworkRows(rows, kNetVisibleCap);
     if (n == 0) return false;
-    if (row_ >= n) row_ = 0;
+    row_ = rowInList(row_, n);
     host.setHomeNetwork(rows[row_].key, rows[row_].name);
     return true;
 }
@@ -49,7 +49,7 @@ void HomeNetPicker::draw(Framebuffer& fb, const HomeNetHost& host) const {
     if (n == 0) {
         drawRadioEmpty(fb, 56, block, {"SCAN CANT RUN", "NO NETWORKS IN RANGE"});
     } else {
-        const int sel = row_ < n ? row_ : 0;
+        const int sel = rowInList(row_, n);
         const int scrollTop = listScrollTop(sel, n, kNetVisibleRows);
         for (int v = 0; v < kNetVisibleRows && scrollTop + v < n; ++v) {
             const CrewNetRow& row = rows[scrollTop + v];

@@ -91,7 +91,6 @@ void ItemsMenu::openFocused(ItemsHost& host) {
 }
 
 void ItemsMenu::releaseB(ItemsHost& host) {
-    if (view_ != ItemsView::List || !host.rig().owned(kRigRowItemTabs)) return;
     openFocused(host);
 }
 

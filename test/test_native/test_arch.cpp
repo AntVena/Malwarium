@@ -233,3 +233,36 @@ void test_a_hotfix_needs_a_pet_and_not_an_egg() {
     const auto offer = g.archSaleSheet().offers[static_cast<int>(SaleOffer::Hotfix)];
     CHECK(!offer.available && std::strcmp(offer.value, "NO ACTIVE PET") == 0);
 }
+
+// A shelf says how full the rack is and which row it is on, and the SELL page what each trade
+// pays, who gets the patch, and which answer the confirm is standing on.
+void test_arch_pages_say_what_is_on_the_table() {
+    Game g{StartMode::Hatched, "paypup"};
+    for (const int level : {11, 12}) g.stockRack("goliauth", level);
+    g.model().addCareMistake();
+    enterArchSellList(g);
+    CHECK(shows(g, fmt("SLOTS 2/%d", g.rig().rackSlots()).c_str()));
+    CHECK(shows(g, "LV 11") && shows(g, "LV 12") && !shows(g, "FROZEN"));
+    const Framebuffer first = rendered(g);
+    tapA(g);
+    CHECK(!sameFrame(first, rendered(g)));
+    tapB(g);
+    CHECK(shows(g, "LV 12"));
+    CHECK(says(g, fmt("+%d B", daemonSaleBits(12)).c_str(), Pal::INK_DIM));
+    CHECK(says(g, fmt("FOR %s", g.pet()->displayName).c_str(), Pal::INK_DIM));
+    tapB(g);
+    CHECK(says(g, "FOR BITS?", Pal::INK));
+    const Framebuffer cancel = rendered(g);
+    tapA(g);
+    CHECK(!sameFrame(cancel, rendered(g)));
+
+    openShelfOf(g, "goliauth");
+    CHECK(shows(g, "FROZEN") && !shows(g, "LV 11"));
+    g.livePet().generation = 7;
+    enterArchActivePet(g);
+    CHECK(shows(g, "GEN 7"));
+    tapB(g);
+    const Framebuffer keep = rendered(g);
+    tapA(g);
+    CHECK(!sameFrame(keep, rendered(g)));
+}

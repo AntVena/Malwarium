@@ -28,7 +28,7 @@ void WarpPickerScreen::open(const WarpPickerHost& host) {
 void WarpPickerScreen::onButton(WarpPickerHost& host, const ButtonEvent& ev) {
     const auto dests = host.warpDestinations();
     const int n = static_cast<int>(dests.size());
-    if (row_ >= n) row_ = 0;
+    row_ = rowInList(row_, n);
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
@@ -64,7 +64,7 @@ void WarpPickerScreen::draw(Framebuffer& fb, const WarpPickerHost& host) const {
         r.keyName = d.key ? d.key->displayName : "";
         r.held = d.held;
     }
-    drawWarpPicker(fb, rows, n, row_ < n ? row_ : 0);
+    drawWarpPicker(fb, rows, n, rowInList(row_, n));
 }
 
 }  // namespace mal

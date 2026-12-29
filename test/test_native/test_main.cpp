@@ -1105,6 +1105,16 @@ int g_failures = 0;
     RUN(test_a_let_go_b_repaints) \
     RUN(test_a_hold_outlived_by_its_screen_lets_go_quietly) \
     RUN(test_passing_time_alone_owes_no_save) \
+    RUN(test_a_list_that_shrank_starts_at_its_top) \
+    RUN(test_a_held_a_walks_lists_and_not_pages) \
+    RUN(test_shelf_long_lines_travel) \
+    RUN(test_shelf_opened_caches_say_what_landed) \
+    RUN(test_expl_shows_the_running_games_progress) \
+    RUN(test_arch_pages_say_what_is_on_the_table) \
+    RUN(test_link_says_how_the_last_challenge_ended) \
+    RUN(test_maint_page_reads_the_pet_and_the_bag) \
+    RUN(test_a_maint_process_is_seen_to_run) \
+    RUN(test_loadout_hold_reads_the_slot_under_the_cursor) \
     RUN(test_a_maint_board_runs_at_its_dials_pace) \
     RUN(test_the_home_screen_runs_the_lines_own_tricks) \
     RUN(test_every_egg_can_hatch_on_a_new_save) \

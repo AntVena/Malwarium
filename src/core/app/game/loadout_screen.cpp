@@ -186,10 +186,7 @@ void LoadoutScreen::onModPicker(LoadoutHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         modPick_ = stepRow(modPick_, rows, +1);
     } else if (ev.button == Button::B) {
-        if (rows > 0) {                                   // inspect before equipping
-            if (modPick_ >= rows) modPick_ = rows - 1;
-            modDetailId_ = owned[modPick_]->id;
-        }
+        if (rows > 0) modDetailId_ = owned[modPick_]->id;   // inspect before equipping
     } else if (ev.button == Button::C) {
         host.closeDetail();
     }

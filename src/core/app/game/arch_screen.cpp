@@ -169,7 +169,7 @@ void ArchScreen::onRecord(ArchHost& host, const ButtonEvent& ev) {
 
 void ArchScreen::onSale(ArchHost& host, const ButtonEvent& ev) {
     const ArchRow row = focusedRow(host, group_, row_);
-    if (!row.def || row.kind != ArchRow::Kind::Stored) {
+    if (!row.def) {
         if (ev.button == Button::C) host.closeDetail();
         return;
     }
@@ -198,14 +198,11 @@ ArchSaleSheet ArchScreen::saleSheet(const ArchHost& host) const {
     ArchSaleSheet sh;
     const auto& rack = host.operatorRecord().arch.rack;
     const ArchRow row = focusedRow(host, group_, row_);
-    if (!row.def || row.kind != ArchRow::Kind::Stored || row.index < 0 ||
-        row.index >= static_cast<int>(rack.size()))
-        return sh;
+    if (!row.def) return sh;
     const SaveStoredPet& sold = rack[row.index];
     const CreatureDef* active = host.petRecord().creature;
     sh.daemon = row.def;
     sh.level = sold.combatLevel;
-    sh.generation = sold.generation;
     for (int i = 0; i < kSaleOfferCount; ++i) {
         const SaleOffer o = static_cast<SaleOffer>(i);
         ArchSaleSheet::Offer& out = sh.offers[i];

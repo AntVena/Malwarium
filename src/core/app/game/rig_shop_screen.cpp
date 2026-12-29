@@ -22,8 +22,6 @@ namespace {
 // run COSTS right now, a live number off the pet's defrag tally that a static content
 // table cannot carry, beside the magnitudes the row itself declares.
 void appendSpecRow(SpecRows& s, const char* label, const char* fmt, int v) {
-    const int cap = static_cast<int>(sizeof(s.rows) / sizeof(s.rows[0]));
-    if (s.count >= cap) return;
     SpecRow& r = s.rows[s.count++];
     std::snprintf(r.label, sizeof(r.label), "%s", label);
     std::snprintf(r.value, sizeof(r.value), fmt, v);
@@ -41,10 +39,10 @@ void drawRowSpec(Framebuffer& fb, int rowY, const SpecRows& spec) {
 
 // Every slot the SHOP list shows, in list order: the SERVICES head slot (once the
 // player owns a service to switch), then every row with something left to buy.
-int shopSlots(const RigShopHost& host, int* out, int max) {
+int shopSlots(const RigShopHost& host, int (&out)[kRigUpgradeCount + 1]) {
     int n = 0;
-    if (host.rig().servicesOffered() && n < max) out[n++] = kRigSlotServices;
-    for (int i = 0; i < kRigUpgradeCount && n < max; ++i)
+    if (host.rig().servicesOffered()) out[n++] = kRigSlotServices;
+    for (int i = 0; i < kRigUpgradeCount; ++i)
         if (host.rig().offered(i)) out[n++] = i;
     return n;
 }
@@ -53,8 +51,6 @@ int shopSlots(const RigShopHost& host, int* out, int max) {
 void RigShopScreen::enter(const RigShopHost& host) {
     view_ = ShopView::Rows;
     slot_ = host.rig().offered(0) ? 0 : nextSlot(host, 0, +1);
-    serviceRow_ = 0;
-    serviceScroll_ = 0;
 }
 
 int RigShopScreen::nextSlot(const RigShopHost& host, int cur, int dir) const {
@@ -105,17 +101,14 @@ void RigShopScreen::onRows(RigShopHost& host, const ButtonEvent& ev) {
 }
 
 void RigShopScreen::onServices(RigShopHost& host, const ButtonEvent& ev) {
-    int rows[kRigUpgradeCount];
-    const int n = host.rig().serviceRows(rows);
     // C backs up ONE view, to the storefront that opened this (the stack CREW's views
-    // walk). An empty board leaves the same way.
-    if (ev.button == Button::C || n == 0) {
+    // walk).
+    if (ev.button == Button::C) {
         view_ = ShopView::Rows;
         return;
     }
-    if (serviceRow_ >= n) serviceRow_ = 0;
     if (ev.button == Button::A) {
-        serviceRow_ = (serviceRow_ + 1) % n;
+        stepList(host, +1);
     } else if (ev.button == Button::B) {
         // B is a tap/hold pair here (the shape the VAULT's bulk-open and the ITEMS filter
         // take): arm on the press; the release flips the switch, the hold opens the info
@@ -126,13 +119,12 @@ void RigShopScreen::onServices(RigShopHost& host, const ButtonEvent& ev) {
 
 int RigShopScreen::focusedService(const RigShopHost& host) const {
     int rows[kRigUpgradeCount];
-    const int n = host.rig().serviceRows(rows);
-    return n > 0 ? rows[serviceRow_ < n ? serviceRow_ : 0] : -1;
+    host.rig().serviceRows(rows);
+    return rows[serviceRow_];
 }
 
 void RigShopScreen::releaseB(RigShopHost& host) {
-    if (view_ != ShopView::Services) return;
-    if (const int row = focusedService(host); row >= 0) host.toggleRigService(row);
+    host.toggleRigService(focusedService(host));
 }
 
 SpecRows RigShopScreen::serviceSpec(const RigShopHost& host, int row) {
@@ -158,8 +150,6 @@ bool RigShopScreen::holdB(RigShopHost& host, uint32_t heldMs) {
 }
 
 void RigShopScreen::openServiceInfo(RigShopHost& host) {
-    if (view_ != ShopView::Services) return;
-    if (focusedService(host) < 0) return;
     view_ = ShopView::ServiceInfo;
     serviceScroll_ = 0;      // a page always opens at the top of its description
 }
@@ -169,17 +159,13 @@ void RigShopScreen::onServiceInfo(RigShopHost& host, const ButtonEvent& ev) {
     // one that fits never moves. The bound is the room the renderer gives it
     // (serviceProseLines), so the two agree about where the last page is.
     if (ev.button == Button::A) {
-        if (const int row = focusedService(host); row >= 0) {
-            const int room = serviceProseLines(host, row);
-            const int lines = proseLineCount(kActiveW - 2 * kMargin,
-                                             kRigUpgrades[row].serviceInfo);
-            if (room > 0 && lines > room)
-                serviceScroll_ = (serviceScroll_ + 1) % (lines - room + 1);
-        }
+        const int row = focusedService(host);
+        const int room = serviceProseLines(host, row);
+        const int lines = proseLineCount(kActiveW - 2 * kMargin, kRigUpgrades[row].serviceInfo);
+        if (lines > room) serviceScroll_ = (serviceScroll_ + 1) % (lines - room + 1);
         return;
     }
     view_ = ShopView::Services;
-    serviceScroll_ = 0;
 }
 
 // --- Rendering -------------------------------------------------------------
@@ -197,11 +183,6 @@ void RigShopScreen::drawServiceInfo(Framebuffer& fb, const RigShopHost& host) co
     // (ui/spec_sheet.h). The row's own readout, bounded and never cut, sits over the
     // authored description of what running it costs.
     const int row = focusedService(host);
-    if (row < 0) {
-        drawHeaderBand(fb, "SERVICE");
-        drawText(fb, kMargin, 40, "NO SERVICES OWNED", palColor(Pal::INK_DIM));
-        return;
-    }
     const RigUpgradeDef& def = kRigUpgrades[row];
     const bool on = host.rig().featureActive(row);
     // The header names the service and states the switch, so the panel underneath is
@@ -214,8 +195,7 @@ void RigShopScreen::drawServiceInfo(Framebuffer& fb, const RigShopHost& host) co
     // A pages a description that doesn't fit; with nothing more to show, the band offers
     // only the way out.
     const int room = serviceProseLines(host, row);
-    const bool pages =
-        room > 0 && proseLineCount(kActiveW - 2 * kMargin, def.serviceInfo) > room;
+    const bool pages = proseLineCount(kActiveW - 2 * kMargin, def.serviceInfo) > room;
     drawHintBand(fb, pages ? "A PAGE  C BACK" : "C BACK");
 }
 
@@ -226,11 +206,7 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
 
     int rows[kRigUpgradeCount];
     const int n = host.rig().serviceRows(rows);
-    if (n == 0) {
-        drawText(fb, kMargin, 40, "NO SERVICES OWNED", palColor(Pal::INK_DIM));
-        return;
-    }
-    const int sel = serviceRow_ < n ? serviceRow_ : 0;
+    const int sel = serviceRow_;
 
     const int scrollTop = listScrollTop(sel, n, kHackerListRows);
     for (int v = 0; v < kHackerListRows && scrollTop + v < n; ++v) {
@@ -272,12 +248,7 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
     // Only purchasable rows are listed, behind the SERVICES head slot that owning a
     // service adds.
     int visRows[kRigUpgradeCount + 1];
-    const int visN = shopSlots(host, visRows, kRigUpgradeCount + 1);
-    if (visN == 0) {
-        drawText(fb, kMargin, kRigRowTop, "ALL UPGRADES OWNED", palColor(Pal::INK_DIM));
-        drawHackerHint(fb, "", "C BACK");
-        return;
-    }
+    const int visN = shopSlots(host, visRows);
 
     int selPos = 0;   // slot_'s position within visRows, for the scroll math
     for (int i = 0; i < visN; ++i) if (visRows[i] == slot_) { selPos = i; break; }

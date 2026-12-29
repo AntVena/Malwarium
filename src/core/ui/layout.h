@@ -50,7 +50,11 @@ constexpr int stepRow(int cur, int n, int dir) {
     return n > 0 ? ((cur + dir) % n + n) % n : cur;
 }
 
-// The same walk, stopping only on a row `ok` accepts. With none acceptable the cursor
+// The row to stand on in a list `n` long: a list that shrank under its cursor starts again at
+// the top.
+constexpr int rowInList(int row, int n) { return row < n ? row : 0; }
+
+// The same walk as stepRow, stopping only on a row `ok` accepts. With none acceptable the cursor
 // stays where the player last saw it rather than snapping to a row that isn't there.
 template <typename Ok>
 int stepRow(int cur, int n, int dir, Ok ok) {

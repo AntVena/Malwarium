@@ -72,7 +72,6 @@ bool ExplScreen::rowLandable(const ExplHost& host, int row) const {
 }
 
 bool ExplScreen::catLandable(const ExplHost& host, int catRow) const {
-    if (!isIndex(catRow, kExplCatRows)) return false;
     return explCatOpen(explCatAt(catRow), pickerView(host));
 }
 
@@ -93,7 +92,6 @@ void ExplScreen::open(const ExplHost& host) {
     }
     // Otherwise the picker opens on STORY, which is never locked.
     cat_ = ExplCat::None;
-    navArea_ = -1;
     parkOnFirstRow(host);
 }
 
@@ -107,7 +105,6 @@ void ExplScreen::parkOnFirstRow(const ExplHost& host) {
 
 void ExplScreen::parkOnCategory(ExplCat cat) {
     cat_ = ExplCat::None;
-    navArea_ = -1;
     row_ = explCatRow(cat);
 }
 
@@ -131,7 +128,6 @@ void ExplScreen::onCategories(ExplHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
-        if (!catLandable(host, row_)) return;
         const ExplCat c = explCatAt(row_);
         if (!explCatHasRows(c)) {
             if (c == ExplCat::Arena) host.openTourney();
@@ -150,7 +146,6 @@ void ExplScreen::onRows(ExplHost& host, const ButtonEvent& ev) {
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
-        if (!isIndex(row_, explRowCount()) || !rowLandable(host, row_)) return;
         // STORY's own level, on an area header: drill in to the area's first landable
         // row. ENDLESS's rows have nothing to drill into and act directly.
         if (cat_ == ExplCat::Story && navArea_ < 0) {
