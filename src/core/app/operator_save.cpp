@@ -327,8 +327,7 @@ OperatorCant loadedCant(const SaveOperator& s) {
     OperatorCant c;
     c.sigils = s.cantSigils;
     c.handshakesSeen = s.handshakesSeen;
-    c.shakesSpent = s.shakesSpent < 0 ? 0
-                  : (s.shakesSpent > s.handshakesSeen ? s.handshakesSeen : s.shakesSpent);
+    c.shakesSpent = std::max<int>(0, std::min(s.shakesSpent, s.handshakesSeen));
     for (const SaveFlagLock& l : s.flagLocks) {
         if (c.flagLocks.size() >= static_cast<size_t>(kFlagLockCap)) break;
         if (l.bssid) c.flagLocks.push_back({l.bssid, Deadline::loaded(l.untilMs)});
@@ -350,14 +349,12 @@ OperatorArch loadedArch(const SaveOperator& s, const ContentRegistry& reg) {
 Operator Operator::loaded(const SaveOperator& s, const ContentRegistry& reg) {
     Operator o;
     std::strncpy(o.hackerTag, s.hackerTag, sizeof(o.hackerTag) - 1);
-    o.hackerTag[sizeof(o.hackerTag) - 1] = '\0';
     o.networksSeen = s.networksSeen;
     o.hackerRank = s.hackerRank;
     // A crew that no longer exists loads as none rather than as whatever now holds its
     // row, and no save loads into a crew without a home network.
     o.homeNetworkKey = s.homeNetworkKey;
     std::strncpy(o.homeNetworkName, s.homeNetworkName, sizeof(o.homeNetworkName) - 1);
-    o.homeNetworkName[sizeof(o.homeNetworkName) - 1] = '\0';
     o.crewIndex = o.homeNetworkKey != 0 ? crewIndexById(s.crewId) : -1;
     o.petsRaised = s.petsRaised;
     o.uptimeBase = s.lifetimeUptimeMs;

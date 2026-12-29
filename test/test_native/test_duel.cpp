@@ -152,6 +152,14 @@ void test_duel_turns_down_what_it_cannot_fight() {
 
 // --- Gate: what a challenge needs before anything is sent ---
 void test_duel_challenge_needs_a_rival_and_a_pet() {
+    Duel own;
+    hearBeacon(own.a, kMacA, "ECHO");             // its own beacon, back off a wall
+    CHECK(!own.a.linkPlay().challenge(own.a, packPeerKey(kMacA)));
+    own.invite();                                 // each side brings a coin of its own
+    own.toB();
+    own.b.linkPlay().accept(own.b);
+    CHECK(sent(own.b).at(0).coin != 0);
+
     Duel d;
     CHECK(!d.a.linkPlay().challenge(d.a, packPeerKey(kMacC)));   // never heard
     CHECK(!d.a.linkPlay().challenge(d.a, 0) && sent(d.a).empty());
@@ -323,6 +331,33 @@ void test_duel_names_the_rival() {
     blank.b.liveOperator().hackerTag[0] = '\0';
     blank.accept();
     CHECK(std::strcmp(blank.a.linkPlay().session()->peerTag, "OPERATOR_B") == 0);
+
+    // The card gives each side its own pet, tag and crew.
+    d.b.liveOperator().crewIndex = 0;
+    DuelCardSide local, rival;
+    d.b.linkPlay().sides(d.b, &local, &rival);
+    CHECK(std::strcmp(local.tag, d.b.operatorRecord().hackerTag) == 0);
+    CHECK(std::strcmp(rival.tag, d.b.linkPlay().session()->peerTag) == 0);
+    CHECK(std::strcmp(local.petName, d.b.petRecord().creature->displayName) == 0);
+    CHECK(std::strcmp(rival.petName, d.a.petRecord().creature->displayName) == 0);
+    CHECK(local.team == crew(0)->team && std::strcmp(local.crewName, crew(0)->displayName) == 0);
+}
+
+// --- Gate: each step of a challenge is on the screen without waiting for a press ---
+void test_duel_steps_are_drawn_as_they_land() {
+    Duel d;
+    const auto drawn = [&](Game& g) { return g.tick(d.t); };
+    drawn(d.a), drawn(d.b);
+    CHECK(!drawn(d.a) && !drawn(d.b));            // settled
+    d.invite();
+    CHECK(drawn(d.a));
+    d.toB();
+    CHECK(drawn(d.b));
+    d.b.linkPlay().accept(d.b);
+    CHECK(drawn(d.b));
+    d.toA();
+    CHECK(drawn(d.a));
+    CHECK(hear(d.b, kMacA, bye(d.b.linkPlay().session()->id)) && drawn(d.b));
 }
 
 // --- Gate: a duel is heard, logged and counted, each side its own way ---

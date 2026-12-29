@@ -915,6 +915,8 @@ int g_failures = 0;
     RUN(test_duel_leaving_tells_the_other_side) \
     RUN(test_duel_repeats_at_its_interval) \
     RUN(test_duel_names_the_rival) \
+    RUN(test_duel_steps_are_drawn_as_they_land) \
+    RUN(test_a_thawed_pet_always_has_its_first_move) \
     RUN(test_duel_is_heard_and_remembered) \
     RUN(test_rows_are_read_by_their_numbers) \
     RUN(test_two_equal_starts_arm_the_first_held) \

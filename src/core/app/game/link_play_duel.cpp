@@ -54,7 +54,6 @@ const char* declineLine(PvpDeclineReason why) {
 // --- Sending --------------------------------------------------------------------
 
 void LinkPlay::sendPending(LinkPlayHost& host) {
-    if (!session_) return;
     PvpSession& s = *session_;
     uint8_t buf[kPvpFrameCap];
     size_t n = 0;
@@ -117,7 +116,7 @@ void LinkPlay::answerStart(LinkPlayHost& host) {
 // --- The session ----------------------------------------------------------------
 
 void LinkPlay::end(LinkPlayHost& host, const char* why, Notice notice) {
-    if (notice == Notice::TellPeer && session_ && session_->id != 0) {
+    if (notice == Notice::TellPeer) {
         uint8_t buf[kPvpFrameCap];
         if (const size_t n = encodePvpBye(session_->id, buf, sizeof(buf)))
             outbox_.push(session_->peerMac, buf, n);
@@ -180,7 +179,7 @@ bool LinkPlay::challenge(LinkPlayHost& host, uint64_t key) {
     // Without a radio address there is no way to pick the host, so a board with none cannot
     // duel. Inert, not broken.
     const uint64_t self = host.deviceStatus().radioKey();
-    if (self == 0 || key == 0 || key == self) return false;
+    if (self == 0 || key == self) return false;
     PvpFighter local;
     if (!petFighter(host.petRecord(), host.operatorRecord().hackerTag, &local)) {
         end(host, "NO PET TO FIGHT", Notice::Silent);
@@ -317,7 +316,6 @@ bool LinkPlay::onAccept(LinkPlayHost& host, const PvpFrame& f) {
         return true;
     }
     s.remote = f.fighter;
-    s.remoteCoin = f.coin;
     if (f.fighter.tag[0]) s.setTag(f.fighter.tag);
     decide(host, pvpSeedFromCoins(s.coin, f.coin));
     s.enter(PvpPhase::Arming, host.nowMs());

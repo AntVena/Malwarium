@@ -1084,7 +1084,7 @@ void test_manifest_rejects_junk_and_unusable_rows() {
     const std::pair<const char*, const char*> broken[] = {
         {"id", nullptr}, {"id", "7"}, {"id", "\"fir\\nmware\""}, {"version", nullptr},
         {"url", nullptr}, {"code", nullptr}, {"code", "\"4\""}, {"code", "4294967296"},
-        {"code", ""}, {"size", nullptr}, {"size", "0"}, {"sha256", nullptr},
+        {"code", ""}, {"code", "4a"}, {"size", nullptr}, {"size", "0"}, {"sha256", nullptr},
         {"sha256", shortSha.c_str()}, {"sha256", longSha.c_str()},
         {"sha256", firstBad.c_str()}, {"sha256", lastBad.c_str()}};
     for (const auto& [name, value] : broken)
@@ -1099,6 +1099,11 @@ void test_manifest_rejects_junk_and_unusable_rows() {
     const std::string longUrl =
         rowWith("url", ("\"https://example.invalid/" + std::string(200, 'a') + "\"").c_str());
     CHECK(parseOf(m, longUrl.c_str()) == ManifestParse::Malformed);
+    const std::string fits(sizeof(UpdateArtifact::url) - 1, 'a');
+    CHECK(parseOf(m, rowWith("url", ('"' + fits + '"').c_str()).c_str()) == ManifestParse::Ok);
+    CHECK(fits == m.byId("firmware")->url);
+    CHECK(parseOf(m, rowWith("url", ("\"a" + fits + '"').c_str()).c_str()) ==
+          ManifestParse::Malformed);
 }
 
 // A device must survive meeting a manifest published by a LATER firmware: unknown
@@ -1126,6 +1131,14 @@ void test_manifest_tolerates_a_newer_publish() {
                               "-1.5"})
         CHECK(parseOf(m, rowWith("", nullptr, (std::string(",\"new\":") + extra).c_str())
                              .c_str()) == ManifestParse::Ok);
+
+    // A value may sit off its colon, be the largest there is, or escape what JSON lets it.
+    for (const auto& [name, value] : {std::pair{"code", " 4"}, {"size", "\n\t4"},
+                                      {"code", "4294967295"}, {"new", " true"}, {"new", " [1]"}})
+        CHECK(parseOf(m, rowWith("", nullptr, (std::string(",\"") + name + "\":" + value).c_str())
+                             .c_str()) == ManifestParse::Ok);
+    CHECK(parseOf(m, rowWith("url", "\"https:\\/\\/x\\\\y\"").c_str()) == ManifestParse::Ok);
+    CHECK(std::strcmp(m.byId("firmware")->url, "https://x\\y") == 0);
 
     // Laid out for a person to read, and hashed by a tool that shouts.
     std::string spaced;

@@ -146,7 +146,12 @@ void test_pvp_frames_refuse_a_short_buffer() {
         const size_t size = encode(buf, sizeof(buf));
         CHECK(size > 0 && encode(buf, size) == size);
         uint8_t untouched[kPvpFrameCap] = {};
-        CHECK(encode(untouched, size - 1) == 0 && untouched[0] == 0);
+        CHECK(encode(untouched, size - 1) == 0);
+        for (const uint8_t b : untouched) CHECK(b == 0);
+        // Nothing of what the buffer held before goes out on the air.
+        uint8_t used[kPvpFrameCap];
+        std::memset(used, 0xFF, sizeof(used));
+        CHECK(encode(used, sizeof(used)) == size && std::memcmp(used, buf, size) == 0);
     }
 }
 

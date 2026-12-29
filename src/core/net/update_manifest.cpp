@@ -138,14 +138,14 @@ bool skipValue(Scan& s) {
         }
         return false;
     }
-    // A bare literal (number, true/false/null): run to the next structural char.
-    while (!s.done() && *s.p != ',' && *s.p != '}' && *s.p != ']') ++s.p;
+    // A bare literal (number, true/false/null): run to the end of the field.
+    while (!s.done() && *s.p != ',' && *s.p != '}') ++s.p;
     return true;
 }
 
 // The required fields that have no empty value of their own to show they were never sent.
 struct FieldsSeen {
-    bool code = false, size = false, sha = false;
+    bool code = false, sha = false;
 };
 
 // One field's value into its place on the artifact. False when the value is unreadable.
@@ -155,7 +155,7 @@ bool readField(Scan& s, const char* key, UpdateArtifact* a, FieldsSeen& seen) {
     if (is("version")) return readString(s, a->version, sizeof(a->version));
     if (is("url")) return readString(s, a->url, sizeof(a->url));
     if (is("code")) return seen.code = readUint(s, &a->code);
-    if (is("size")) return seen.size = readUint(s, &a->size);
+    if (is("size")) return readUint(s, &a->size);
     if (is("sha256")) return seen.sha = readSha256(s, a->sha256);
     return skipValue(s);
 }
@@ -164,7 +164,6 @@ bool readField(Scan& s, const char* key, UpdateArtifact* a, FieldsSeen& seen) {
 // see the header on why a row that can't be verified is dropped rather than kept.
 bool readArtifact(Scan& s, UpdateArtifact* a) {
     if (!s.eat('{')) return false;
-    if (s.eat('}')) return false;   // an empty object is not a usable row
     FieldsSeen seen;
     do {
         char key[24];
@@ -176,7 +175,7 @@ bool readArtifact(Scan& s, UpdateArtifact* a) {
     // A row is only usable if it says what it is, where it lives, how big it is,
     // how to verify it, and which version it claims to be.
     return a->id[0] != '\0' && a->url[0] != '\0' && a->version[0] != '\0' &&
-           seen.code && seen.size && seen.sha && a->size > 0;
+           seen.code && seen.sha && a->size > 0;
 }
 
 // Walk the top-level object to the value of "artifacts", tolerating (and skipping) any other
@@ -196,8 +195,7 @@ bool seekArtifacts(Scan& s) {
 
 ManifestParse UpdateManifest::parse(const char* json, size_t len) {
     count_ = 0;
-    for (auto& a : items_) a = UpdateArtifact{};
-    if (!json || len == 0) return ManifestParse::Malformed;
+    if (!json) return ManifestParse::Malformed;
 
     Scan s{json, json + len};
     if (!seekArtifacts(s)) return ManifestParse::Malformed;
@@ -217,12 +215,10 @@ ManifestParse UpdateManifest::parse(const char* json, size_t len) {
     // since every row it read was whole.
     if (!s.eat('}')) return ManifestParse::Malformed;
 
-    if (count_ == 0) return ManifestParse::NoArtifacts;
     return overflowed ? ManifestParse::TooMany : ManifestParse::Ok;
 }
 
 const UpdateArtifact* UpdateManifest::byId(const char* id) const {
-    if (!id) return nullptr;
     for (int i = 0; i < count_; ++i)
         if (std::strcmp(items_[i].id, id) == 0) return &items_[i];
     return nullptr;

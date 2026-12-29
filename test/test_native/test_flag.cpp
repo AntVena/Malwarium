@@ -272,6 +272,7 @@ void test_flag_duel_moves_the_flag_and_locks_the_loser() {
         CHECK(winner.airwaves().capture().broadcasting());
         CHECK(!loser.linkPlay().flag() && !loser.airwaves().capture().broadcasting());
         CHECK(loser.operatorRecord().cant.flagLocked(apKey(), loser.lifetimeUptimeMs()));
+        CHECK(!winner.operatorRecord().cant.flagLocked(apKey(), winner.lifetimeUptimeMs()));
         CHECK(c.a.operatorRecord().cant.handshakesSeen == 0 &&
               c.b.operatorRecord().cant.handshakesSeen == 0);
         // A network whose flag was won counts as shaken once it is banked.
@@ -325,6 +326,8 @@ void test_flag_holder_is_caught_mid_fight_and_resumes() {
     CHECK(enemy != a.combat().enemy().name);
     while (a.linkPlay().fighting()) a.tick(c.t += kHeartbeatMs);
     CHECK(a.linkPlay().phase() == PvpPhase::Result && a.linkScreenOpen());
+    a.tick(c.t += kFlagVerdictHoldMs / 2);
+    CHECK(a.linkPlay().phase() == PvpPhase::Result);     // long enough to read
     a.tick(c.t += kFlagVerdictHoldMs);
     CHECK(!a.linkPlay().session());
     CHECK(a.nav() == nav && a.face() == face);

@@ -365,6 +365,20 @@ void test_save_retired_ids_are_replaced_everywhere() {
         CHECK(std::strcmp(id, newest.to) == 0);
 }
 
+// --- Gate: a pet owns the innate move whatever its record lists, or its line's kit if nothing ---
+void test_a_thawed_pet_always_has_its_first_move() {
+    const ContentRegistry r = ContentRegistry::embedded();
+    SaveStoredPet s;
+    std::strcpy(s.id, "paypup");
+    const Pet bare = Pet::thawed(s, r, 0);
+    const MoveLoadout kit = MoveLoadout::startingForLine(r, bare.creature->line);
+    CHECK(kit.owned().size() > 1 && bare.moves.owned().size() == kit.owned().size());
+    s.ownedMoves = {SaveId{"packet_storm"}};
+    const Pet listed = Pet::thawed(s, r, 0);
+    CHECK(listed.moves.owned().size() == 2);
+    CHECK(std::strcmp(listed.moves.owned()[0], listed.moves.defaultMove()) == 0);
+}
+
 // --- Gate: a zero that would stop a pet learning is not believed ---
 void test_save_soak_is_never_zero() {
     SaveStoredPet damaged;

@@ -1,5 +1,6 @@
 #include "core/model/tournament.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "core/is_index.h"
@@ -130,7 +131,7 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
     int points[kLevelStatCount] = {0, 0, 0, 0};
     for (int i = 0; i < level; ++i) ++points[lcg(s) % kLevelStatCount];
     for (int i = 0; i < kLevelStatCount; ++i)
-        f.spec.statPoints[i] = static_cast<uint8_t>(points[i] > 255 ? 255 : points[i]);
+        f.spec.statPoints[i] = static_cast<uint8_t>(std::min(points[i], 255));
 
     // One move per slot this stage has unlocked, of the slot's stamped kind on THIS creature.
     // moveAllowedForLine is the predicate the player's own picker filters on, so an entrant fields
