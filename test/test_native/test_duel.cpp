@@ -333,14 +333,17 @@ void test_duel_names_the_rival() {
     CHECK(std::strcmp(blank.a.linkPlay().session()->peerTag, "OPERATOR_B") == 0);
 
     // The card gives each side its own pet, tag and crew.
-    d.b.liveOperator().crewIndex = 0;
+    int row = 0;                                  // any crew off the team a card starts on
+    while (crew(row)->team == DuelCardSide{}.team) ++row;
+    d.b.liveOperator().crewIndex = row;
     DuelCardSide local, rival;
     d.b.linkPlay().sides(d.b, &local, &rival);
     CHECK(std::strcmp(local.tag, d.b.operatorRecord().hackerTag) == 0);
     CHECK(std::strcmp(rival.tag, d.b.linkPlay().session()->peerTag) == 0);
     CHECK(std::strcmp(local.petName, d.b.petRecord().creature->displayName) == 0);
     CHECK(std::strcmp(rival.petName, d.a.petRecord().creature->displayName) == 0);
-    CHECK(local.team == crew(0)->team && std::strcmp(local.crewName, crew(0)->displayName) == 0);
+    CHECK(local.team == crew(row)->team);
+    CHECK(std::strcmp(local.crewName, crew(row)->displayName) == 0);
 }
 
 // --- Gate: each step of a challenge is on the screen without waiting for a press ---

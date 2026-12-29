@@ -1134,7 +1134,7 @@ void test_manifest_tolerates_a_newer_publish() {
 
     // A value may sit off its colon, be the largest there is, or escape what JSON lets it.
     for (const auto& [name, value] : {std::pair{"code", " 4"}, {"size", "\n\t4"},
-                                      {"code", "4294967295"}, {"new", " true"}, {"new", " [1]"}})
+                                      {"code", "4294967295"}, {"new", " true"}, {"new", " [1,2]"}})
         CHECK(parseOf(m, rowWith("", nullptr, (std::string(",\"") + name + "\":" + value).c_str())
                              .c_str()) == ManifestParse::Ok);
     CHECK(parseOf(m, rowWith("url", "\"https:\\/\\/x\\\\y\"").c_str()) == ManifestParse::Ok);

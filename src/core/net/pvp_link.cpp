@@ -89,12 +89,11 @@ size_t frameSize(PvpFrameType type) {
     return 0;
 }
 
-// Clears `out` to a whole frame of `type` and lays its header down. Its size, or 0 when `cap`
-// cannot hold it, with nothing written.
+// Lays the header of a `type` frame down in `out`; the caller writes every byte after it. The
+// frame's size, or 0 when `cap` cannot hold it, with nothing written.
 size_t beginFrame(PvpFrameType type, uint32_t session, uint8_t* out, size_t cap) {
     const size_t size = frameSize(type);
     if (!out || cap < size) return 0;
-    std::memset(out, 0, size);
     std::memcpy(out + kOffMagic, kMagic, sizeof(kMagic));
     out[kOffVersion] = kPvpProtoVersion;
     out[kOffType] = static_cast<uint8_t>(type);
