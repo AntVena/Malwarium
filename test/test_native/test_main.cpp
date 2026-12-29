@@ -1100,6 +1100,13 @@ int g_failures = 0;
     RUN(test_a_reset_puts_the_dial_back) \
     RUN(test_a_cabinets_clutch_goes_to_the_till) \
     RUN(test_the_clutch_sounds_its_halvings_and_its_end) \
+    RUN(test_a_won_cabinet_leaves_the_pet_singing) \
+    RUN(test_what_time_changes_is_drawn_that_tick) \
+    RUN(test_a_let_go_b_repaints) \
+    RUN(test_a_hold_outlived_by_its_screen_lets_go_quietly) \
+    RUN(test_a_held_b_on_mods_opens_no_move) \
+    RUN(test_the_home_screen_runs_the_lines_own_tricks) \
+    RUN(test_every_egg_can_hatch_on_a_new_save) \
     RUN(test_a_redive_spends_only_what_the_loadout_says) \
     RUN(test_dive_prep_says_what_it_would_arm) \
     RUN(test_a_held_list_never_tucks_away) \

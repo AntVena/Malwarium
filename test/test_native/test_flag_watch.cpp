@@ -37,9 +37,10 @@ struct Guard {
         g.tick(t);
         captureFlag(holder, t);
     }
-    void hear() {
+    // True when what it heard has something to show.
+    bool hear() {
         hearHello(g, holder, kMacB);
-        g.tick(t += 1);
+        return g.tick(t += 1);
     }
     bool called() const { return g.linkPlay().homeFlag() != nullptr; }
 };
@@ -184,8 +185,7 @@ void test_home_flag_calls_once() {
     for (const bool named : {true, false}) {
         Guard d;
         std::strcpy(d.holder.liveOperator().hackerTag, named ? "EVE" : "");
-        d.hear();
-        CHECK(d.called() && d.g.tick(d.t));          // the home screen has it to show
+        CHECK(d.hear() && d.called());               // the home screen has it to show
         CHECK(!d.g.tick(d.t));
         for (int i = 0; i < 20; ++i) d.hear();
         CHECK(d.snd.count(Sound::HomeFlag) == 1);
@@ -193,8 +193,8 @@ void test_home_flag_calls_once() {
         // Out of earshot is not over: the window is still running.
         d.g.tick(d.t += kPeerVisibleFreshMs + 1);
         CHECK(d.called());
-        d.g.tick(d.t = 1000 + kAuditHotBroadcastMs + kPeerVisibleFreshMs);
-        CHECK(!d.called() && d.g.tick(d.t) && !d.g.tick(d.t));
+        CHECK(d.g.tick(d.t = 1000 + kAuditHotBroadcastMs + kPeerVisibleFreshMs));
+        CHECK(!d.called() && !d.g.tick(d.t));
     }
 }
 

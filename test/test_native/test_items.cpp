@@ -1367,6 +1367,7 @@ void test_stacking_food_run_climbs_then_resets_on_decay() {
         useItem(g, "polltatoes");
         CHECK(g.model().hunger() - last == expect);   // 1, then 2, then 3
         last = g.model().hunger();
+        g.tick(static_cast<uint32_t>(expect));    // time alone does not end the run
     }
 
     // A Hunger point lost to passive decay ends the run: the next one is worth 1

@@ -945,8 +945,8 @@ private:
     // The menu tree's two levels, answered by the entered slot.
     ListTarget submenuListTarget() const;
     ListTarget detailListTarget() const;
-    // The A-repeat and the C-hold. True if either fired.
-    bool tickListNav();
+    // The A-repeat and the C-hold.
+    void tickListNav();
     // C's press on a list, which waits for its release. False on a screen with no list, where C
     // cancels on the press.
     bool listBackStep(const ButtonEvent& ev);
@@ -967,8 +967,8 @@ private:
     // The menu tree's two levels, answered by the entered slot.
     HoldTarget submenuHoldTarget() const;
     HoldTarget detailHoldTarget() const;
-    // True if it landed, which disarms B.
-    bool tickHoldB();
+    // A hold that lands disarms B.
+    void tickHoldB();
     void releaseHoldB();
 
     uint32_t uptimeMs() const override { return nowMs_; }
@@ -1398,19 +1398,19 @@ private:
     void addCareMistakeShielded(int n);
 
     // --- The parts of Game::tick, in the order it runs them ---
-    // Each returns whether the screen needs a repaint, and all of them run every tick: they are
-    // separate because they run on separate CLOCKS, and the order is load-bearing.
-    bool tickModelClocks();    // decay, bandwidth, the egg clock, sweeps
-    bool tickHeartbeat();      // the shared ~4fps beat and what rides it
-    bool tickAnimClocks();     // the faster per-screen cadences
-    bool tickLifecycle();      // the five below, in modal priority
-    bool tickReaders();
-    bool tickDying();
-    bool tickPetMilestones();
-    bool tickLockout();
+    // What changes the picture sets dirty_ (show() among them). All of them run every tick: they
+    // are separate because they run on separate CLOCKS, and the order is load-bearing.
+    void tickModelClocks();    // decay, bandwidth, the egg clock, sweeps
+    void tickHeartbeat();      // the shared ~4fps beat and what rides it
+    void tickAnimClocks();     // the faster per-screen cadences
+    void tickLifecycle();      // the five below, in modal priority
+    void tickReaders();
+    void tickDying();
+    void tickPetMilestones();
+    void tickLockout();
     void tickAutosave();
-    bool tickHeldGestures();   // every hold-B second action, and A/C repeat
-    bool tickIdleDefocus();    // the menu tree collapsing back to Idle
+    void tickHeldGestures();   // every hold-B second action, and A/C repeat
+    void tickIdleDefocus();    // the menu tree collapsing back to Idle
     // What rides the heartbeat.
     void stepScreenBeat();
     void stepEventHold(int beats, void (Game::*then)());

@@ -79,28 +79,24 @@ bool Game::listBackStep(const ButtonEvent& ev) {
 
 void Game::listBackRelease() {
     if (!held_.held(Button::C)) return;
-    held_.disarm(Button::C);
     if (held_.takeBackStepped()) return;
     if (const ListTarget t = listTarget()) {
         t.leave(*this);
         dirty_ = true;
     }
-    lastInputMs_ = nowMs_;
 }
 
-bool Game::tickListNav() {
-    bool changed = false;
+void Game::tickListNav() {
     const auto repeat = [&](Button held, int dir) {
         // Asked each time: a step may have left the list.
         const ListTarget list = listTarget();
         if (!list || !held_.listRepeatDue(held, nowMs_)) return;
         list.step(*this, dir);
         lastInputMs_ = nowMs_;   // a held step is activity
-        changed = true;
+        dirty_ = true;
     };
     repeat(Button::A, +1);
     repeat(Button::C, -1);
-    return changed;
 }
 
 }  // namespace mal

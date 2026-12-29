@@ -9,73 +9,51 @@ namespace mal {
 
 // The deadlines that end things, ordered by modal priority (CSF > Lockout > Evolution); each
 // gate is written so the one above it wins outright.
-bool Game::tickLifecycle() {
-    bool changed = tickReaders();
-    changed = tickDying() || changed;
-    changed = tickPetMilestones() || changed;
-    changed = tickLockout() || changed;
+void Game::tickLifecycle() {
+    tickReaders();
+    tickDying();
+    tickPetMilestones();
+    tickLockout();
     tickAutosave();
-    return changed;
 }
 
 // The pages that turn or close themselves when nobody presses.
-bool Game::tickReaders() {
-    bool changed = false;
-    if (nav_ == Nav::PostEncounter && !fight_.result.readout.pending(nowMs_)) {
+void Game::tickReaders() {
+    if (nav_ == Nav::PostEncounter && !fight_.result.readout.pending(nowMs_))
         dismissPostEncounter();
-        changed = true;
-    }
 
     // A chapter can fire on a hands-off walk, which a page waiting for a thumb would stop dead.
-    if (nav_ == Nav::Story && !story_->turnsOver.pending(nowMs_)) {
-        turnStoryPage();
-        changed = true;
-    }
-    return changed;
+    if (nav_ == Nav::Story && !story_->turnsOver.pending(nowMs_)) turnStoryPage();
 }
 
 // Critical System Failure: the only death. Dropping below 5/5 inside the window recovers the
 // pet. Only the window's transitions mark the save: marking every tick would write flash for
 // half an hour, and the periodic autosave is close enough.
-bool Game::tickDying() {
-    if (!player_.pet.creature || nav_ == Nav::ModalCSF) return false;
+void Game::tickDying() {
+    if (!player_.pet.creature || nav_ == Nav::ModalCSF) return;
     const DyingWindow::Step step =
         player_.pet.dying.tick(player_.pet.model.careBranch() == CareBranch::Dying, nowMs_);
     if (step.saveNow) markSaveDirty();
     if (step.alert) playSound(Sound::Failing);
     if (step.expired) fireCSF();
-    return step.expired;
 }
 
 // What an egg or a pet at rest is due.
-bool Game::tickPetMilestones() {
-    bool changed = false;
-    if (nav_ == Nav::Idle && player_.pet.readyToEvolve(registry_, nowMs_)) {
-        fireEvolution();
-        changed = true;
-    }
+void Game::tickPetMilestones() {
+    if (nav_ == Nav::Idle && player_.pet.readyToEvolve(registry_, nowMs_)) fireEvolution();
 
     // The only stretch of a pet's life the Boot Accelerator does anything (game_offer.cpp).
-    if (nav_ == Nav::Idle && player_.pet.inEggPhase() && !player_.pet.eggOfferMade) {
+    if (nav_ == Nav::Idle && player_.pet.inEggPhase() && !player_.pet.eggOfferMade)
         openItemOffer();
-        changed = true;
-    }
-    return changed;
 }
 
-bool Game::tickLockout() {
-    bool changed = false;
+void Game::tickLockout() {
     // Waiting for a screen loses nothing: the crisis's own deadline starts when it fires.
     if (player_.pet.creature && !player_.pet.armed.lockoutActive &&
-        screenRow(nav_).crisis == LockoutCrisis::Fires && player_.pet.model.isStarving()) {
+        screenRow(nav_).crisis == LockoutCrisis::Fires && player_.pet.model.isStarving())
         fireLockout();
-        changed = true;
-    }
     // Wherever the player is, ITEMS opened from the modal included.
-    if (player_.pet.armed.lockoutActive && lockoutMsLeft() == 0) {
-        expireLockout();
-        changed = true;
-    }
+    if (player_.pet.armed.lockoutActive && lockoutMsLeft() == 0) expireLockout();
     // Off the modal, a list entered from it is the one that is up: a Lockout leaves only for
     // that list or by ending.
     const bool answering = nav_ != Nav::ModalLockout && items_.from() == ItemUseFrom::Lockout;
@@ -84,7 +62,6 @@ bool Game::tickLockout() {
         player_.pet.armed.lockoutReminded = true;
         playSound(Sound::Lockout);
     }
-    return changed;
 }
 
 void Game::tickAutosave() {
@@ -92,9 +69,9 @@ void Game::tickAutosave() {
 }
 
 // A's list repeat and C's step-back (game_listnav.cpp), then B's second actions (game_holds.cpp).
-bool Game::tickHeldGestures() {
-    const bool listMoved = tickListNav();
-    return tickHoldB() || listMoved;
+void Game::tickHeldGestures() {
+    tickListNav();
+    tickHoldB();
 }
 
 // How long the screen that is up is left alone (its row's MenuIdle).
@@ -120,7 +97,7 @@ MenuIdle Game::slotIdle() const {
 //
 // A button that is merely down does not hold it: one lost release would pin the menu open, and
 // every hold that lands re-stamps lastInputMs_ well inside the budget.
-bool Game::tickIdleDefocus() {
+void Game::tickIdleDefocus() {
     const MenuIdle idle = screenIdle();
     // Travel sleep's notice names the gesture that wakes the device, so it stays up until the
     // panel is off.
@@ -129,9 +106,8 @@ bool Game::tickIdleDefocus() {
     // An update job reports through the panel, so it needs the long budget wherever it is.
     const bool lingers = idle == MenuIdle::Lingers || netConnectWanted();
     const uint32_t defocusMs = lingers ? kRadioScreenDefocusMs : kAutoDefocusMs;
-    if (held || nowMs_ - lastInputMs_ < defocusMs) return false;
+    if (held || nowMs_ - lastInputMs_ < defocusMs) return;
     show(Nav::Idle);
-    return true;
 }
 
 }  // namespace mal

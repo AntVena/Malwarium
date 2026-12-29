@@ -454,3 +454,21 @@ void test_home_walk_badge_calls_the_boss() {
     g.liveOperator().world.subBossUnlocked[walk.sector][walk.sub] = true;
     CHECK(finds(rendered(g), "BOSS READY", palColor(Pal::ACCENT)));
 }
+
+// The home screen knows its line: a worm's copies pass their byte round, and a shapeshifter
+// drifts into borrowed colours.
+void test_the_home_screen_runs_the_lines_own_tricks() {
+    for (const char* id : {"threadbore", "cuttlefork", "paypup"}) {
+        Game g{StartMode::Hatched, id};
+        bool passed = false, drifted = false;
+        uint32_t t = 0;
+        for (int i = 0; i < 1200; ++i) {
+            g.model().setHunger(100);
+            g.tick(t += kHeartbeatMs);
+            passed = passed || g.home().relay().hop() >= 0;
+            drifted = drifted || g.home().camo().level() > 0;
+        }
+        CHECK(passed == (std::strcmp(id, "threadbore") == 0));
+        CHECK(drifted == (std::strcmp(id, "cuttlefork") == 0));
+    }
+}

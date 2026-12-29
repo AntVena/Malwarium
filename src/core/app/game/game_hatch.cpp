@@ -29,7 +29,6 @@ void Game::startHatch() {
     const auto lines = player_.op.eggLines(registry_);
     if (lines.size() > 1) {
         installPet(nullptr);         // empty save while choosing (no egg laid yet)
-        player_.pet.line = nullptr;
         lineSelect_.open();
         show(Nav::ModalLineSelect);
         // Power lost on this screen comes back to it, with the operator as they stand.
@@ -47,7 +46,6 @@ void Game::layEgg(const EggLineDef* line) {
     installPet(registry_.creature(line->eggCreatureId));
     player_.pet.settleSlots(registry_);
     player_.pet.generation = ++player_.op.petsRaised;
-    show(Nav::Idle);
     persistSave();
     startHatchGame(line);
 }
@@ -101,20 +99,18 @@ void Game::accelerateEggHatch(uint32_t ms) {
 }
 
 // An equal-weight draw over the Process creatures of the egg's line that are open to this
-// player, so one egg can hatch different species. nullptr when none is.
+// player, so one egg can hatch different species. Every line has one that is.
 const CreatureDef* Game::rollHatchProcess() {
     std::vector<const CreatureDef*> pool;
     for (const CreatureDef* c : registry_.allCreatures())
-        if (c->stage == Stage::Process && c->line && player_.pet.line &&
+        if (c->stage == Stage::Process &&
             std::strcmp(c->line, player_.pet.line->id) == 0 && player_.op.reveals.opens(c->gatedBy))
             pool.push_back(c);
-    if (pool.empty()) return nullptr;
     return pool[(lcgAdvance(rng_) >> 16) % pool.size()];
 }
 
 void Game::completeHatch() {
     const CreatureDef* next = rollHatchProcess();
-    if (!next) return;            // nothing to hatch into: it stays an egg
     installPet(next);
     player_.pet.model = PetModel();          // a Process starts on full vitals
     player_.pet.settleSlots(registry_);
@@ -133,7 +129,6 @@ void Game::completeHatch() {
 }
 
 const SpriteData* Game::hatchEggSprite() const {
-    if (!player_.pet.line) return nullptr;
     const CreatureDef* egg = registry_.creature(player_.pet.line->eggCreatureId);
     return egg ? registry_.creatureSprite(*egg) : nullptr;
 }

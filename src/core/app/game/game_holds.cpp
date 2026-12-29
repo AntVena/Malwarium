@@ -54,14 +54,13 @@ Game::HoldTarget Game::detailHoldTarget() const {
     }
 }
 
-bool Game::tickHoldB() {
-    if (!held_.held(Button::B)) return false;
+void Game::tickHoldB() {
+    if (!held_.held(Button::B)) return;
     const HoldTarget t = holdTarget();
-    if (!t || !t.hold(*this, held_.heldMs(Button::B, nowMs_))) return false;
+    if (!t || !t.hold(*this, held_.heldMs(Button::B, nowMs_))) return;
     // Disarmed as it lands, so the release resolves as nothing rather than as the tap.
     held_.disarm(Button::B);
-    lastInputMs_ = nowMs_;   // the hold counts as activity (no defocus race)
-    return true;
+    dirty_ = true;
 }
 
 void Game::releaseHoldB() {
@@ -69,7 +68,6 @@ void Game::releaseHoldB() {
     if (!t) return;
     t.release(*this);
     dirty_ = true;
-    lastInputMs_ = nowMs_;
 }
 
 // A board whose A and C step a cursor repeats the step while either is held (the

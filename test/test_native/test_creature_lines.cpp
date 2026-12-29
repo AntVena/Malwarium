@@ -863,3 +863,14 @@ void test_creature_hints_keep_the_voice() {
         }
     }
 }
+
+// Whatever a player has unlocked, an egg has something to hatch into.
+void test_every_egg_can_hatch_on_a_new_save() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    for (const EggLineDef* line : reg.allEggLines()) {
+        int open = 0;
+        for (const CreatureDef* c : reg.allCreatures())
+            open += c->stage == Stage::Process && std::strcmp(c->line, line->id) == 0 && !c->gatedBy;
+        CHECK(open > 0);
+    }
+}

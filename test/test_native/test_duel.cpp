@@ -473,9 +473,9 @@ void test_duel_verdict_waits_to_be_read() {
     int was = d.a.linkPlay().session()->verdictStep;
     CHECK(was == 0);
     for (int ticks = 0; was < kDuelVerdictSteps && ticks < 1000; ++ticks) {
-        d.a.tick(d.t += 5);
+        const bool drawn = d.a.tick(d.t += 5);
         const int step = d.a.linkPlay().session()->verdictStep;
-        CHECK(step == was || (step == was + 1 && d.a.tick(d.t)));
+        CHECK(step == was || (step == was + 1 && drawn));
         was = step;
     }
     CHECK(was == kDuelVerdictSteps);

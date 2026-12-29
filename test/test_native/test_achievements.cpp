@@ -405,19 +405,19 @@ void test_achievement_banner_announces_on_the_home_screen() {
     CHECK(g.achBanner() == nullptr);              // not until a tick raises it
     CHECK(out.count(Sound::Achievement) == 0);
 
-    g.tick(t += kHeartbeatMs);
+    CHECK(g.tick(t += 1));                        // between beats, the plate is drawn at once
     CHECK(out.count(Sound::Achievement) == 1);
     const AchievementDef* shown = g.achBanner();
     CHECK(shown && std::strcmp(shown->id, ach::kSurvivedLockout) == 0);
-    CHECK(g.tick(t += 1));                        // the plate asks for a repaint
     CHECK(g.achievementBanner().count() == 1);
     CHECK(g.operatorRecord().reveals.unannounced().size() == 1);   // still pending until it retires
 
-    passBanner(g, t);
+    g.tick(t += achPlateDwellMs(g.achBannerCopy()) - 2);
+    CHECK(g.achBanner() != nullptr);
+    CHECK(g.tick(t += 2));                        // ...and so is its going
     CHECK(g.achBanner() == nullptr);
     CHECK(g.achievementBanner().count() == 0);
     CHECK(g.operatorRecord().reveals.unannounced().size() == 0);   // shown, so announced
-    CHECK(g.tick(t += 1));                        // ...and so does its going
     CHECK(!g.tick(t += 1));
 }
 

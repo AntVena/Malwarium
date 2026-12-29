@@ -648,3 +648,26 @@ void test_the_clutch_sounds_its_halvings_and_its_end() {
     }
     CHECK(won && lost);
 }
+
+// A won cabinet shows on the pet at home, and a lost one does not.
+void test_a_won_cabinet_leaves_the_pet_singing() {
+    for (const bool win : {true, false}) {
+        for (int seed = 1; seed <= 60; ++seed) {
+            Game g{StartMode::Hatched, "paypup"};
+            g.seedRng(seed);
+            g.startArcadeRun(arcadeGameIndexById("clutch"), ArcadeDifficulty::Easy);
+            while (!g.eggPick()->resolved) tapB(g);
+            if (g.eggPick()->won != win) continue;
+            tapB(g);                              // the till
+            tapC(g);                              // ...and off it
+            std::set<Emote> seen;
+            uint32_t t = g.nowMs();
+            for (uint32_t end = kAutoDefocusMs + 60 * kHeartbeatMs; t < end;) {
+                g.tick(t += kHeartbeatMs);        // the menu tucks away on its own
+                seen.insert(g.home().playingEmote());
+            }
+            CHECK((seen.count(Emote::Tune) == 1) == win);
+            break;
+        }
+    }
+}

@@ -362,3 +362,54 @@ void test_a_press_repaints_by_itself() {
     g.onButton(lift(Button::C));
     CHECK(g.nav() == Game::Nav::Cursor && g.tick(now));
 }
+
+// What time does to the screen is drawn on the tick it happens, not on the next beat.
+void test_what_time_changes_is_drawn_that_tick() {
+    struct Case { const char* name; void (*open)(Game&); uint32_t quietMs; uint32_t watchMs; };
+    static const Case kCases[] = {
+        {"a held B", [](Game& g) {
+             enterLoadoutTab(g, 1);               // MOVES
+             g.onButton(press(Button::B));
+         }, 0, kScreenHoldMs + 100},
+        {"a held A", [](Game& g) {
+             enterSubmenuId(g, SubmenuId::Cfg);
+             g.onButton(press(Button::A));
+         }, 0, 2 * kListRepeatDelayMs},
+        {"a story page", [](Game& g) {
+             g.openStoryChapter(storyChapter(0, StoryBeat::AreaIntro), nullptr, StoryThen::Walk, -1);
+         }, kStoryPanelMs - 5, 10},
+        {"a lockout", [](Game& g) { g.model().setHunger(0); }, 0, 100},
+        {"an idle menu", [](Game& g) { enterSubmenuId(g, SubmenuId::Cfg); },
+         kAutoDefocusMs - 300, 600},
+    };
+    for (const Case& c : kCases) {
+        Game g{StartMode::Hatched};
+        uint32_t t = 1000;
+        g.tick(t);
+        c.open(g);
+        if (c.quietMs > 0) g.tick(t += c.quietMs);
+        const Framebuffer before = rendered(g);
+        bool drawn = false, changed = false;
+        for (const uint32_t end = t + c.watchMs; t < end && !changed;) {
+            drawn = g.tick(t += 10);
+            changed = regionDiffers(before, rendered(g), 0, 0, kActiveW, kActiveH);
+        }
+        if (!drawn) std::printf("  %s was not drawn\n", c.name);
+        CHECK(changed && drawn);
+    }
+}
+
+// Letting go of B is what turns the page, so that is what is drawn.
+void test_a_let_go_b_repaints() {
+    Game g{StartMode::Hatched};
+    g.tick(1000);
+    enterLoadoutTab(g, 1);
+    tapB(g);                                      // MOVES -> the picker
+    tapA(g);
+    g.onButton(press(Button::B));
+    g.tick(1001);
+    CHECK(!g.tick(1001));
+    const Framebuffer picker = rendered(g);
+    g.onButton(lift(Button::B));                  // the row's own page
+    CHECK(regionDiffers(picker, rendered(g), 0, 0, kActiveW, kActiveH) && g.tick(1001));
+}

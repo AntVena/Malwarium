@@ -4,6 +4,7 @@
 #include "core/app/game.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "tunables.h"
 #include "version.h"
@@ -65,21 +66,18 @@ int Game::idleCompanionCount() const {
 
 bool Game::tick(uint32_t nowMs) {
     nowMs_ = nowMs;
-    bool changed = dirty_;
-    dirty_ = false;
     // All six, in this order, every tick: each feeds the next.
-    if (tickModelClocks())  changed = true;
-    if (tickHeartbeat())    changed = true;
-    if (tickAnimClocks())   changed = true;
-    if (tickLifecycle())    changed = true;
-    if (tickHeldGestures()) changed = true;
-    if (tickIdleDefocus())  changed = true;
-    return changed;
+    tickModelClocks();
+    tickHeartbeat();
+    tickAnimClocks();
+    tickLifecycle();
+    tickHeldGestures();
+    tickIdleDefocus();
+    return std::exchange(dirty_, false);
 }
 
 // Everything measured in real elapsed time and not in beats.
-bool Game::tickModelClocks() {
-    bool changed = false;
+void Game::tickModelClocks() {
     // One sweep finds every row that counts something, wherever the count moved.
     if (lastAchSweepMs_ == 0 || nowMs_ - lastAchSweepMs_ >= kAchSweepIntervalMs) {
         lastAchSweepMs_ = nowMs_;
@@ -100,7 +98,7 @@ bool Game::tickModelClocks() {
         // Held on every screen that is part of the hatch (Incubation::Holds).
         if (player_.pet.inEggPhase() && screenRow(nav_).incubation == Incubation::Runs) {
             accelerateEggHatch(elapsed);
-            if (player_.pet.bootHatchRemainMs == 0) { completeHatch(); changed = true; }
+            if (player_.pet.bootHatchRemainMs == 0) completeHatch();
         }
     }
     lastModelMs_ = nowMs_;
@@ -109,17 +107,16 @@ bool Game::tickModelClocks() {
     // The capture's windows; the radio itself is elsewhere.
     air_.capture().tick(nowMs_);
     linkPlay_.tickFlags(*this);   // after the capture, whose window closing banks a flag
-    return changed;
 }
 
 // The shared ~4fps beat, and everything paced by it. Every beat repaints.
-bool Game::tickHeartbeat() {
-    if (nowMs_ - lastBeatMs_ < static_cast<uint32_t>(kHeartbeatMs)) return false;
+void Game::tickHeartbeat() {
+    if (nowMs_ - lastBeatMs_ < static_cast<uint32_t>(kHeartbeatMs)) return;
     lastBeatMs_ = nowMs_;
     beat_++;
     home_.step(habitatBeat(), *this);
     stepScreenBeat();
-    return true;
+    dirty_ = true;
 }
 
 HabitatBeat Game::habitatBeat() const {

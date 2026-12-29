@@ -31,7 +31,6 @@ const ArcadeGameDef* Game::gameBriefDef() const {
 std::vector<ProseRow> Game::gameBriefRows() const {
     std::vector<ProseRow> out;
     const ArcadeGameDef* def = gameBriefDef();
-    if (!def) return out;
     // A hatch says first what the egg stakes on the board, which is less than it looks.
     if (hatchGameLive()) out.push_back(hatchBriefLeadRow());
     for (int i = 0; i < def->briefCount; ++i) {
@@ -44,14 +43,11 @@ std::vector<ProseRow> Game::gameBriefRows() const {
 }
 
 void Game::openGameBrief() {
-    if (!gameBriefDef()) return;
     gameBrief_.open();
-    dirty_ = true;
 }
 
 void Game::closeGameBrief() {
     gameBrief_.close();
-    dirty_ = true;
 }
 
 void Game::toggleGameBrief() {
@@ -62,23 +58,21 @@ void Game::toggleGameBrief() {
 // Called first by every minigame's input handler: true when the overlay took the press.
 bool Game::onGameBriefInput(const ButtonEvent& ev) {
     if (!gameBrief_.isOpen()) return false;
-    if (gameBrief_.onButton(gameBriefRows(), ev)) dirty_ = true;
+    gameBrief_.onButton(gameBriefRows(), ev);
     return true;
 }
 
 void Game::drawGameBrief(Framebuffer& fb) const {
-    const ArcadeGameDef* def = gameBriefDef();
-    gameBrief_.draw(fb, def ? def->displayName : "RULES", gameBriefRows(), beat_);
+    gameBrief_.draw(fb, gameBriefDef()->displayName, gameBriefRows(), beat_);
 }
 
 // --- One cabinet (L3) ------------------------------------------------------
 
 int Game::playStepMs(int baseMs) const {
-    if (!arcade_ && !(maint_ && maint_->boardLive())) return baseMs;
+    if (!arcade_ && !maint_) return baseMs;
     const int pct = atDifficulty(runDifficulty(), kArcadeSpeedPctEasy, kArcadeSpeedPctMedium,
                                  kArcadeSpeedPctHard);
-    const int ms = baseMs * pct / 100;
-    return ms < 1 ? 1 : ms;
+    return baseMs * pct / 100;
 }
 
 void Game::openDetail() { show(Nav::Detail); }
@@ -113,19 +107,15 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
                                                        : ChromaWater::Steady);
             break;
         case ArcadeGameKind::Cryptogram: {
-            // Only a SOLVED quote: the cabinet is a re-run, never a free way through the pool.
+            // Only a SOLVED quote: the cabinet is a re-run, never a free way through the pool. It
+            // is offered once enough are solved (ArcadeUnlock::QuotesSolved).
             const int quote = pickQuote(QuotePick::Solved);
-            if (quote < 0) {
-                arcade_.reset();
-                return;
-            }
             startCryptogram(quote, cryptogramExtraReveals(
                 atDifficulty(dial, CryptogramTier::Easy, CryptogramTier::Medium,
                              CryptogramTier::Hard)));
             break;
         }
     }
-    dirty_ = true;
     playSound(Sound::ArcadeStart);
 }
 

@@ -25,7 +25,6 @@ namespace mal {
 void Game::setLinkMode(LinkMode m) {
     if (!settings_.setLink(m)) return;
     markSaveDirty();
-    dirty_ = true;
 }
 
 void Game::setLocalRadioMac(const uint8_t* mac) { device_.setRadioKey(packPeerKey(mac)); }
@@ -62,7 +61,6 @@ bool Game::registerPeer(const uint8_t* mac, const uint8_t* payload, size_t len) 
 
 void Game::meetPeer(uint64_t key, const PeerHello& hello) {
     air_.meetPeer(key, hello, nowMs_);
-    dirty_ = true;
 }
 
 void Game::noteScanSweepDone() {
@@ -85,9 +83,10 @@ void Game::openLinkScreen(uint64_t focus) {
     while (enteredHackerId() != HackerSlotId::Link) ++cursor_;
     show(Nav::Submenu);
     const PeerSightings::Sighting* near[kPeerVisibleCap];
-    int row = air_.peers().inRange(near, kPeerVisibleCap, nowMs_);   // the list's own order
-    while (row > 0 && near[row - 1]->key != focus) --row;
-    link_.enter(row > 0 ? row - 1 : 0);
+    const int n = air_.peers().inRange(near, kPeerVisibleCap, nowMs_);   // the list's own order
+    int row = 0;
+    while (row < n && near[row]->key != focus) ++row;
+    link_.enter(row < n ? row : 0);
 }
 
 void Game::cutInForDuel() {

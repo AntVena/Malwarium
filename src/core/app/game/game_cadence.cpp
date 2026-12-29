@@ -9,24 +9,22 @@ namespace mal {
 
 // The cadences faster than the heartbeat, each gated on the one screen that needs it, and each
 // starting from now when that screen opens, so arriving never catches up in a burst.
-bool Game::tickAnimClocks() {
+void Game::tickAnimClocks() {
     // Evaluated left to right: a braced list fixes the order.
     const Cadence cadences[] = {
         tickCombatAnim(),     tickFxSweep(),       tickCryptogramRepeat(),
         tickStackerSlide(),   tickFraggerFall(),   tickIsolationCrawl(),
         tickChromaSweep(),
     };
-    bool changed = false;
     // Latched into fastCadenceActive_ for Game::highFrameRate() (device CPU-clock
     // scaling). Each cadence reports its own gate, so this tracks the real fast-frame set
     // with no parallel list.
     bool fast = false;
     for (Cadence c : cadences) {
         fast = fast || c != Cadence::Closed;
-        changed = changed || c == Cadence::Fired;
+        if (c == Cadence::Fired) dirty_ = true;
     }
     fastCadenceActive_ = fast;
-    return changed;
 }
 
 // The Combat screen's stage clock (FightScreen::tick): sprite motion, the hit punch, a
@@ -63,8 +61,7 @@ Game::Cadence Game::tickFxSweep() {
 // held is the drop chord, which has already fired and must not move the cursor.
 Game::Cadence Game::tickCryptogramRepeat() {
     const bool aHeld = held_.held(Button::A);
-    if (nav_ != Nav::Cryptogram || !cryptogramRun_ || !cryptogramRun_->board.running() ||
-        aHeld == held_.held(Button::C) || gameBrief_.isOpen())
+    if (nav_ != Nav::Cryptogram || aHeld == held_.held(Button::C) || gameBrief_.isOpen())
         return Cadence::Closed;
     if (!held_.boardRepeatDue(nowMs_)) return Cadence::Open;
     if (aHeld) cryptogramRun_->board.cycle();

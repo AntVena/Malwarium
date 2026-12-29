@@ -58,6 +58,7 @@ void Game::turnStoryPage() {
     const int total = static_cast<int>(StoryReader::rows(*story_).size());
     if (!story_->turn(StoryReader::rowsShown(*story_), total, nowMs_))
         finishStoryChapter();
+    dirty_ = true;   // it can turn with nobody pressing
 }
 
 void Game::skipStory() {
