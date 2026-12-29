@@ -780,6 +780,7 @@ int g_failures = 0;
     RUN(test_fight_windup_is_named) \
     RUN(test_fight_last_move_names_who_made_it) \
     RUN(test_fight_fled_says_so) \
+    RUN(test_fight_failed_run_says_so) \
     RUN(test_fight_held_hit_reads_as_held) \
     RUN(test_fight_shield_shows_the_frenzy) \
     RUN(test_fight_vs_page_cells_say_what_they_mean) \

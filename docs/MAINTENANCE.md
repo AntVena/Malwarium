@@ -222,6 +222,53 @@ focused name may be caught mid-scroll, and a scene may be a worst case nobody me
 it. A later panel may not reverse a written rule on taste: it brings the owner what has changed.
 Hold the fix with a gate where one can fail, and report the panel's reads in plain words.
 
+### The game design panel. Last run: 2026-12-29
+Three game designers look at the same rules together, and only what survives all three is a change.
+One at a time they pull the game about: the reward one adds for effort is the chore the next takes
+out. `.claude/skills/game-design-panel` runs this at any time, on the whole game or one part of it.
+
+**Look at the numbers, and at what a player would do about them.** The rules are `include/tunables.h`,
+the content tables and ORIENTATION's care and currency sections. For each reward, find the fewest
+presses that earn it. For each choice, ask when each answer is the right one. To compare builds or
+moves, play a few thousand fights from a throwaway program: the arena already makes rivals with
+legal kits (`tourneyEntrant`). That program stays out of the repo.
+
+**Each looks alone first**, so the first opinion does not set the others:
+
+- **Mark Rosewater: the player**
+  ([twenty lessons](https://magic.wizards.com/en/news/making-magic/twenty-years-twenty-lessons-part-1-2016-05-30),
+  [ten things every game needs](https://magic.wizards.com/en/news/making-magic/ten-things-every-game-needs-part-1-part-2-2011-12-19)).
+  Is the fun way to play also the way that pays best? Does the player always have a goal, and a way
+  back after falling behind? What is each part meant to make them feel? What is theirs alone?
+- **Soren Johnson: the choices**
+  ([Water Finds a Crack](https://www.designer-notes.com/game-developer-column-17-water-finds-a-crack/),
+  [Playing the Odds](https://www.designer-notes.com/game-developer-column-9-playing-the-odds-3/)).
+  Where is one answer always right? Which reward comes for no risk and no thought, so that a player
+  grinds it instead of playing? Where luck decides, are the odds shown, and is it ever a nasty
+  surprise?
+- **Daniel Cook: the loop**
+  ([Value Chains](https://lostgarden.com/2021/12/12/value-chains/),
+  [Loops and Arcs](https://lostgarden.com/2012/04/30/loops-and-arcs/),
+  [Cozy Games](https://lostgarden.com/2018/01/24/cozy-games/)).
+  Follow each thing the player earns: what is it spent on, and does that end in something they care
+  about? Does what comes in ever swamp what there is to buy? Which parts repeat, and which are used
+  up once? Does looking after the pet feel like care, or like nagging?
+
+**Then settle it in one conversation.** For each finding, write what the other two would say:
+
+- The game hides a rule or its odds, or a screen and a rule disagree: fix it.
+- It changes what something pays or costs, how hard it is, or how it feels to play: ask the owner,
+  with the numbers and one recommendation. This panel can count presses and wins. It cannot feel
+  whether the game is fun.
+- Two readers pull apart: say so in the question, because that is the choice being made.
+
+**Some answers are already given.** Malwarium is its own thing, so "pet games usually do this" is no
+argument. A pet never ages or grows more fragile. Check ORIENTATION and the comment on a number
+before calling it a mistake.
+
+**A settled argument becomes a rule in ORIENTATION**, with the reason that settled it, and a later
+panel may not reverse it on taste.
+
 ### The new player's play-through. Last run: never
 Every other look at the screens judges one still picture at a time. This one judges the game over
 time: play the first thirty minutes from a wiped save, knowing only what the device says. Use a

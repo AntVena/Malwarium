@@ -200,14 +200,18 @@ void drawLocalGauge(Framebuffer& fb, const CombatFrame& f) {
 void drawLastMove(Framebuffer& fb, const CombatFrame& f) {
     const Combat& combat = f.combat;
     if (!combat.lastMoveName()[0]) return;
+    // A run that failed gives the rival a turn, and only the player ever runs. So the line can say
+    // that in place of whose move it was.
+    const bool cutOff = combat.lastCutOffRun();
     // A long name gives way, so the move is always whole.
-    const char* who = f.lastByLocal ? f.v.sides.localLabel : f.en.name;
+    const char* who = cutOff ? "NO ESCAPE" : f.lastByLocal ? f.v.sides.localLabel : f.en.name;
     char move[40];
     std::snprintf(move, sizeof(move), ": %s%s", combat.lastMoveName(),
                   combat.lastWasCharge() ? "..." : "");
     const int whoW = std::min(textWidth(who), kActiveW - 2 * kMargin - textWidth(move));
     const int y = kCombatLocalGaugeY + 15;
-    drawTextMarquee(fb, {kMargin, y, whoW}, {who, palColor(Pal::INK_DIM)}, 0, Overflow::Clip);
+    drawTextMarquee(fb, {kMargin, y, whoW}, {who, palColor(cutOff ? Pal::WARN : Pal::INK_DIM)}, 0,
+                    Overflow::Clip);
     drawText(fb, kMargin + whoW, y, move, palColor(Pal::INK_DIM));
 }
 

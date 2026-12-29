@@ -123,6 +123,8 @@ public:
         return lastKind_ == TurnKind::Strike || lastKind_ == TurnKind::RansomedStrike;
     }
     bool lastWasStunned() const { return lastKind_ == TurnKind::Stunned; }
+    // The enemy's last turn was the free one a failed flee gave it.
+    bool lastCutOffRun() const { return lastCutOffRun_; }
 
     // Strikes so far, either side. The strike mark alternates on this and never on a clock, so both
     // devices of a duel draw the same frame.
@@ -264,6 +266,7 @@ private:
     int lastDamage_ = 0;
     bool lastByPlayer_ = false;
     TurnKind lastKind_ = TurnKind::Plain;
+    bool lastCutOffRun_ = false;
     int strikeCount_ = 0;
     WormKill lastWormKill_;
     Seizure lastSeizure_;

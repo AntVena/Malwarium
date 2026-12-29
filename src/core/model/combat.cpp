@@ -70,6 +70,7 @@ void Combat::settleOpening() {
 
 void Combat::setLast(const char* name, int dmg, Side side, TurnKind kind) {
     lastMoveName_ = name;
+    lastCutOffRun_ = false;
     lastDamage_ = dmg;
     lastByPlayer_ = side == Side::Player;
     lastKind_ = kind;
@@ -1075,6 +1076,7 @@ void Combat::flee() {
         outcome_ = Outcome::Fled;
     } else {
         takeTurn(Side::Enemy);
+        lastCutOffRun_ = true;
     }
 }
 

@@ -107,6 +107,25 @@ void test_fight_fled_says_so() {
     CHECK(finds(b.draw(c), "DISENGAGED", palColor(Pal::INK)));
 }
 
+// --- Gate: a run that fails says so, until the next turn ---
+void test_fight_failed_run_says_so() {
+    Bout b;
+    b.player.maxHealth = b.enemy.maxHealth = 400;
+    bool sawOne = false;
+    for (uint32_t seed = 1; seed < 40 && !sawOne; ++seed) {
+        Combat c;
+        c.begin(b.player, b.enemy, {Combat::Stakes::Live, seed});
+        c.flee();
+        if (c.outcome() != Combat::Outcome::Ongoing) continue;
+        sawOne = true;
+        CHECK(finds(b.draw(c), "NO ESCAPE", palColor(Pal::WARN)));
+        CHECK(finds(b.draw(c), fmt(": %s", c.lastMoveName()).c_str(), palColor(Pal::INK_DIM)));
+        c.step();
+        CHECK(!finds(b.draw(c), "NO ESCAPE", palColor(Pal::WARN)));
+    }
+    CHECK(sawOne);
+}
+
 // --- Gate: a hit the ransom holds is not told as damage taken ---
 void test_fight_held_hit_reads_as_held() {
     Bout b;

@@ -314,7 +314,7 @@ static const GoldenStep kGolden_home[] = {
     {"next", 3, 0, 0xdb160562ceda0c13ull},
     {"tips", 3, 0, 0xffd7fdb88d7a0999ull},
     {"tip", 36, 0, 0x811ce38dc080bcabull},
-    {"next", 36, 0, 0x2ccf19b4c713088aull},
+    {"next", 36, 0, 0xf5962c3524d10ab6ull},
     {"next", 3, 0, 0xffd7fdb88d7a0999ull},
     {"tips", 3, 0, 0x0e634befb17c51ebull},
     {"tip", 36, 0, 0x1dc5955bb609eb45ull},

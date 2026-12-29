@@ -7,6 +7,7 @@
 #include "core/ui/prose_page.h"
 #include "core/ui/button_hints.h"
 #include "core/ui/widgets.h"
+#include "tunables.h"
 
 namespace mal {
 
@@ -92,6 +93,7 @@ constexpr TipRowText kFirstCacheRows[] = {
      "While a walk is running, A+C opens the walk's controls instead. Stop the walk "
      "there first, then A+C reaches your side."},
 };
+static_assert(kFleeChancePct == 50, "the walk's card says half the time");
 constexpr TipRowText kFirstWalkRows[] = {
     {"IT WALKS ITSELF",
      "Your pet now roams this area on its own, menu open or not. Wild malbeasts pick "
@@ -100,7 +102,8 @@ constexpr TipRowText kFirstWalkRows[] = {
      "A win pays Bits and XP. A loss adds FRAG and ends the walk. Win 10 in a row and "
      "the area's boss opens up."},
     {"IN A FIGHT",
-     "A skips ahead, B shows both sides, C runs. A+C opens your Exploit command."},
+     "A skips ahead, B shows both sides, A+C opens your Exploit command. C runs, which "
+     "works half the time - if not, the enemy gets a free turn."},
     {"ALONG THE WAY",
      "Food, items and Bits turn up as it walks. A+C at home opens the walk's controls - "
      "stop it from there."},
