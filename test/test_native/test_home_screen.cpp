@@ -50,11 +50,9 @@ bool slotDiffers(const Framebuffer& a, const Framebuffer& b, int i) {
 }  // namespace
 
 // --- Gate: a walk's readout stays whole with everything else on screen ---
-//
-// The readout spans the width, so the hunger alert and the capture badge that stand in the
-// right-hand corner at rest have to give it up. The words are looked for in the drawn frame, and
-// the readout's rows are held to the bare walk's own pixels: words alone would still be found
-// with an icon standing behind them.
+// It spans the width, so the hunger alert and the capture badge give up the right-hand corner. Its
+// rows are held to the bare walk's own pixels: the words alone would still be found with an icon
+// behind them.
 void test_home_walk_readout_is_never_drawn_over() {
     const char* const found = "COMMENDATION CACHE - OPEN";
     const auto onWalk = [](Game& g) {

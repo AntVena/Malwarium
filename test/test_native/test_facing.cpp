@@ -69,11 +69,7 @@ void test_facing_mirror_reverses_the_draw() {
 }
 
 // --- Gate: the flash and the camouflage turn with the creature ---
-//
-// Both are per-pixel passes over the same walk, and both had to be threaded separately.
-// A fighter that turned to face its opponent but flashed or camouflaged in its old
-// orientation would come apart the instant it was hit, which is the beat it is most
-// looked at.
+// Each is its own per-pixel pass, so either could keep the old orientation when the fighter turns.
 void test_facing_mirror_reaches_every_creature_blit() {
     Lopsided g;
     const Rgb565 white = rgb565(255, 255, 255);
@@ -116,11 +112,8 @@ void test_facing_mirror_reaches_every_creature_blit() {
 }
 
 // --- Gate: a mirrored drawing's seat is measured from the other cell edge ---
-//
-// Seating is by CONTENT, not by cell (see spriteContentX0), and a sprite padded to one
-// side of its cell moves that padding's width when it turns. Reading the un-mirrored
-// span for a mirrored draw is therefore not a rounding error: it stands the creature
-// visibly off its own seat.
+// Seating is by CONTENT (spriteContentX0), and padding on one side of a cell changes side when the
+// sprite turns. Reading the un-mirrored span stands the creature visibly off its seat.
 void test_facing_content_span_follows_the_mirror() {
     Lopsided g;                                   // drawn band [0, 2) of a 4-wide cell
     CHECK(spriteContentX0(g.s) == 0);
@@ -140,11 +133,8 @@ void test_facing_content_span_follows_the_mirror() {
 }
 
 // --- Gate: only a sheet with a declared side is ever turned ---
-//
-// Facing::None is the floor, and it has to be inert: most of the roster is drawn in the
-// three-quarter turned-to-the-viewer pose assets/CREATURE_VISUAL_RULES.md §2 asks for,
-// and every icon and panel shares the default. Mirroring one of those would flip a
-// reading direction to no purpose.
+// Facing::None is inert: most of the roster is drawn turned to the viewer
+// (assets/CREATURE_VISUAL_RULES.md §2), and every icon and panel shares the default.
 void test_facing_undeclared_is_never_mirrored() {
     SpriteData s{};
     s.facing = Facing::None;
@@ -161,11 +151,9 @@ void test_facing_undeclared_is_never_mirrored() {
 }
 
 // --- Gate: the roster's declared facings survive a regeneration ---
-//
-// FACING lives in tools/gen_assets.py, so it is one table away from being silently
-// dropped, and a dropped table is invisible: every sheet still renders, and half the
-// roster quietly goes back to showing its opponent its tail. These four are the corners
-// of the table: a pet drawn each way, a wild, and one of the many with no side at all.
+// FACING is a table in tools/gen_assets.py, and dropping it is invisible: every sheet still
+// renders, and half the roster shows its opponent its tail. These four are its corners: a pet drawn
+// each way, a wild, and one with no side.
 void test_facing_roster_declarations_hold() {
     // The Metamorphic Process form is drawn head-left, and it holds the LEFT seat, so it
     // is the row that has to mirror for the local pet to look into the fight at all.
@@ -187,11 +175,8 @@ void test_facing_roster_declarations_hold() {
 }
 
 // --- Gate: the body's answer to a hit is reserved for hits that earned it ---
-//
-// The reason this file's other gates matter: a fight the player can read. Fighters
-// alternate, so "was damaged" is true of somebody on nearly every resolved turn: the
-// pose, and the shove that goes with it, have to answer a narrower question than that
-// or they are on screen permanently.
+// Fighters alternate, so "was damaged" is true of somebody nearly every turn. The hurt pose and its
+// shove answer a narrower question, or they would be on screen permanently.
 void test_hurt_pose_is_reserved_for_real_hits() {
     Combatant c{};
     c.maxHealth = 100;
@@ -278,11 +263,8 @@ void test_strike_mark_follows_a_wildcard_to_its_roll() {
 }
 
 // --- Gate: no two blows in a row draw the same frame ---
-//
-// The property the pair exists for, stated the way the player sees it: a sequence of
-// attacks, whoever threw them, in which each differs from the one before. Counting per
-// FIGHTER instead satisfies a different and weaker property and breaks this one outright
-// for two same-line fighters trading blows: see strikeMark's declaration.
+// Whoever threw them. Counting per FIGHTER would break this for two fighters of one line trading
+// blows (strikeMark).
 void test_strike_mark_never_repeats_between_blows() {
     MoveDef m{}; m.id = "payload_drop"; m.line = "ransomware";
     Combatant a{}, b{};
@@ -333,11 +315,8 @@ void test_strike_sheets_are_pairs_facing_right() {
 }
 
 // --- Gate: a real fight actually advances each fighter's own swing count ---
-//
-// The mapping gates above all pass a sequence by hand, which proves the CHOICE and
-// nothing about whether anything ever moves it. This drives a live Combat instead: if
-// the count never advanced, every fighter would show one half of its pair for the whole
-// game and nothing else here would notice.
+// The gates above pass a sequence by hand, which proves the choice and not that anything moves it.
+// This drives a live Combat.
 void test_strike_count_advances_over_a_real_fight() {
     ContentRegistry r = ContentRegistry::embedded();
     Combatant p = mkCombatant(r, "P", 400, 10, {"quick_jab", "packet_storm"});

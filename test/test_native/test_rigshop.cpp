@@ -226,7 +226,7 @@ void test_hacker_face_toggle() {
     CHECK(g.face() == Game::Face::Pet && g.nav() == Game::Nav::Idle);
 }
 
-// a. The Hacker SHOP "Increase Bandwidth" upgrade: a buy spends Bits, raises
+// The Hacker SHOP "Increase Bandwidth" upgrade: a buy spends Bits, raises
 // the farming-pool CAP (bandwidthMax) by one step, persists (bwUpgradeCount), and the
 // price climbs per purchase. A buy is inert when the wallet can't afford it.
 void test_hacker_shop_bandwidth_upgrade() {
@@ -354,8 +354,8 @@ void test_rig_services_switchboard() {
         g.render(fb);
         CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 
-        // Row 0 is AUTO BACKUP (table order). B stops it: owned, but no longer running,
-        // and explore-mode arms nothing for free any more.
+        // Row 0 is AUTO BACKUP. B stops it: owned but not running, so explore-mode arms nothing for
+        // free.
         openServices(g);
         g.render(fb);
         CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
@@ -585,9 +585,8 @@ void test_hacker_shop_scraping_and_datamining_bonus() {
     CHECK(g.rig().applyCombatBitsBonus(100) == 100 + 100 * g.rig().combatBitsBonusPct() / 100);
     CHECK(g.rig().applyCombatBitsBonus(0) == 0);                  // a bonus on nothing is nothing
     CHECK(g.rig().cacheBitsBonusPct() == 0);                      // untouched by the other track
-    // Regression: on-device, buying 1-2 DataMining levels looked inert on a Common
-    // cache (10 Bits). `bits * pct / 100` truncates to 0 below the 100-Bits-worth-of-
-    // percent threshold. Any ACTIVE bonus must add at least 1 Bit, even on a tiny grant.
+    // Any ACTIVE bonus adds at least 1 Bit, even where `bits * pct / 100` truncates to 0 on a small
+    // grant.
     CHECK(g.rig().applyCombatBitsBonus(10) == 10 + 1);  // 10 * 6% = 0.6 -> would floor to 0
 
     for (int i = 0; i < 2; ++i) g.buyRigUpgrade(kRigRowDataMining);
@@ -630,12 +629,8 @@ void test_hacker_shop_frag_reducer() {
     CHECK(kBattleFatigueFragMax - g.rig().level[kRigRowFragReduce] < kBattleFatigueFragMax);
 }
 
-// j/k. Passive XP Farming + its XP Farming Window: buying the rate row pays
-// RigAccount::level XP per hunger point lost while Hunger stays above
-// RigAccount::hungerXpThreshold(), and buying the window row lowers that threshold so more
-// of a decay step counts. Every case below stays well under kLevelXpBase (100)
-// so Pet::xp is a direct, un-rolled-over read. The two tracks are
-// independent Rig Shop rows.
+// Passive XP Farming pays XP for each hunger point lost while Hunger is above the window, and XP
+// Farming Window lowers that window. Each case stays under one level, so Pet::xp reads directly.
 void test_hacker_shop_hunger_xp_farming() {
     Game g{StartMode::Hatched};
     CHECK(g.rig().level[kRigRowHungerXpRate] == 0 &&
@@ -678,7 +673,7 @@ void test_hacker_shop_hunger_xp_farming() {
     CHECK(g4.petRecord().xp == 8 * 1);
 }
 
-// l/m. Well-Fed XP Boost + its XP Boost Window: the %% bonus only applies while
+// Well-Fed XP Boost + its XP Boost Window: the %% bonus only applies while
 // CURRENT Hunger is at or above combatXpWindowThreshold(); buying the window row
 // lowers that bar independently of the hunger-XP-farming window (k) above.
 void test_hacker_shop_combat_xp_boost() {
@@ -726,7 +721,7 @@ void test_hacker_shop_combat_xp_boost() {
     CHECK(g2.petRecord().xp == expectedXp);
 }
 
-// c. The Hacker-SHOP "Reduce Explore Frag TRIGGER %" upgrade: broke → inert,
+// The Hacker-SHOP "Reduce Explore Frag TRIGGER %" upgrade: broke → inert,
 // affording a buy → tier up + Bits deducted, buy to cap → MAXED/inert, and the effective
 // battle-fatigue TRIGGER chance drops below the baseline. Sibling to the AMOUNT reducer.
 void test_hacker_shop_frag_trigger() {
@@ -749,7 +744,7 @@ void test_hacker_shop_frag_trigger() {
     CHECK(1000000 - g.operatorRecord().bits == spent);
 }
 
-// d. The Hacker SHOP "ITEMS Type-Tabs" one-time unlock: a buy spends Bits
+// The Hacker SHOP "ITEMS Type-Tabs" one-time unlock: a buy spends Bits
 // and sets the item tabs (no tiers. A second buy is inert/OWNED, and an
 // unaffordable buy leaves both Bits and the flag untouched).
 void test_hacker_shop_item_tabs_buy() {
@@ -767,7 +762,7 @@ void test_hacker_shop_item_tabs_buy() {
     CHECK(g.operatorRecord().bits == 9999);
 }
 
-// e. The Hacker SHOP "VAULT Bulk-Open" one-time unlock: same shape as
+// The Hacker SHOP "VAULT Bulk-Open" one-time unlock: same shape as
 // d (buy / broke-inert / OWNED-inert), on its own flag + cost.
 void test_hacker_shop_bulk_open_buy() {
     Game g{StartMode::Hatched};
@@ -783,12 +778,8 @@ void test_hacker_shop_bulk_open_buy() {
     CHECK(g.operatorRecord().bits == 9999);
 }
 
-// d; buildInventoryRows(filter) actually narrows the list: Food/Buffs/Quest
-// each return only that type's rows (+ its one header); All matches today's full
-// grouped list. Inventory::starting() carries 2 Food + 3 Buffs + 2 Quest (7 items,
-// 4 headers, per test_inventory_rows_grouped): Tor-Tilla Chip is Food AND a Nachos
-// ingredient (content_recipes.cpp), so it lists under ALL and INGREDIENTS but not FOOD.
-// Backup Drive is a Buff (its combat shield), not a Quest item.
+// A filter shows only its own rows, and All the full grouped list. The Tor-Tilla Chip is Food AND
+// an ingredient, so it lists under ALL and INGREDIENTS and not FOOD.
 void test_item_filter_narrows_rows() {
     ContentRegistry r = ContentRegistry::embedded();
     Inventory inv = Inventory::starting();
@@ -814,12 +805,9 @@ void test_item_filter_narrows_rows() {
     for (const auto& row : quest) if (!isHeading(row.kind)) CHECK(row.def->type == ItemDef::Type::Quest);
 }
 
-// The ITEMS hold-B gesture. Unowned: B opens the focused row's detail immediately on
-// PRESS (zero regression. No hold, no release wait). Owned: a short tap (release
-// before kScreenHoldMs) still opens it, on the release edge; holding past the
-// threshold cycles the filter instead (ALL -> FOOD), narrowing the list, and the
-// eventual release is a no-op (B's hold already consumed by the hold-fire). A is the
-// plain step throughout: the gesture never touches it.
+// The ITEMS hold-B gesture. Unowned, B opens the focused row on the PRESS. Owned, a tap opens it on
+// the release, and a hold cycles the filter, after which the release does nothing. A is a plain
+// step throughout.
 void test_item_hold_b_cycles_filter_tap_opens() {
     // (a) Unowned: B opens the focused row on PRESS alone (no release needed).
     {
@@ -1078,7 +1066,7 @@ void test_vault_bulk_open_consumes_the_whole_stack() {
     CHECK(tallied == 4);
 }
 
-// e. The VAULT hold-B gesture, end to end through the real Hacker-face
+// The VAULT hold-B gesture, end to end through the real Hacker-face
 // navigation: a short tap still opens just the focused cache (unchanged, single-open
 // reveal); holding past kScreenHoldMs opens every copy of it in
 // one action (the aggregate reveal), and the eventual release after the fire is a

@@ -13,13 +13,9 @@
 #include "core/model/move_pools.h"
 #include "core/model/wild_roster.h"
 
-// battle fatigue is a per-fight FRAGMENTATION tax (no separate meter).
-//   (1) hands-off auto-explore PAUSES once frag hits the danger gate, and resumes once
-//       a defrag drops it back below (the mode stays armed throughout);
-//   (2) resolved wild non-boss fights accrue Fragmentation (the pet degrades from
-//       fighting), so endless farming forces a defrag.
-// Each half of the guard does its own job: the trigger tier makes the tax rarer, the amount
-// tier lowers its ceiling and never its floor, and a full Heat Sink cut takes all of it.
+// A wild fight costs Fragmentation, and a hands-off walk PAUSES in the danger zone until a defrag
+// clears it. The two upgrades do a job each: the trigger tier makes the tax rarer, and the amount
+// tier lowers its ceiling and never its floor. A full Heat Sink cut takes all of it.
 void test_battle_fatigue_guard() {
     const auto tax = [](const FatigueGuard& guard, int* most) {
         int hits = 0;
@@ -153,11 +149,9 @@ void test_explore_every_step_is_an_event() {
     CHECK(sawScreenEvent);                               // wild dominates the table
 }
 
-// A wild encounter auto-starts the shared combat core with LIVE stakes:
-// this replaces debugStartCombat as the real entry point. A raised pet beats the
-// sector[0] malbeast; on dismiss it returns to the IDLE habitat with explore-mode
-// STILL running (never the EXPL list or the carousel), advances the win-streak, and
-// logs a COMBAT_WON with wild-win rewards.
+// A wild encounter opens a real fight. A raised pet beats the sector's malbeast, and dismissing it
+// returns to the habitat with explore-mode STILL running, the win streak advanced and the win
+// logged with its rewards.
 void test_encounter_fight_live_combat_win() {
     Game g{StartMode::Hatched};
     walkToEncounter(g);                                 // lands IN the auto-started fight
@@ -188,11 +182,8 @@ void test_encounter_fight_live_combat_win() {
     CHECK(g.log().size() >= 1 && g.log().at(0).type == LogEventType::CombatWon);
 }
 
-// Hands-off end-to-end: a wild fight auto-starts, auto-resolves, then
-// auto-DISMISSES after the result hold (with ZERO button presses), so explore-mode
-// keeps stepping on its own. A raised pet wins, so the streak advances and the mode
-// stays armed. (Without the auto-dismiss the fight would park on the result beat
-// forever, stalling the background loop.)
+// Hands-off: a wild fight starts, resolves and, after the result hold, dismisses itself with no
+// button pressed, so the walk keeps stepping.
 void test_explore_auto_continues_after_fight() {
     Game g{StartMode::Hatched};
     walkToEncounter(g);                                 // lands IN the auto-started fight
@@ -210,12 +201,7 @@ void test_explore_auto_continues_after_fight() {
     CHECK(g.exploreWalk().streak == streak0 + 1);             // the win advanced the streak
 }
 
-// ---------------------------------------------------------------------------
-// Post-encounter status readout: a brief BANDWIDTH/FRAG delta
-// overlay after an EXPLORE wild fight resolves, so the player knows whether to
-// keep exploring or go defrag. Resolve-and-stop-at-the-overlay helper (mirrors
-// winAutoExploreFight, but doesn't assume Win: a Lose also reaches it).
-// ---------------------------------------------------------------------------
+// Fight a wild through to the BANDWIDTH/FRAG readout that follows it, win or lose.
 static void resolveWildFightToPostEncounter(Game& g, uint32_t& t) {
     for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
         g.tick(t += kHeartbeatMs);
@@ -303,10 +289,9 @@ void test_post_encounter_never_for_sim_battle() {
     CHECK(g.nav() == Game::Nav::Submenu);
 }
 
-// The post-encounter readout names the stat a level-up gained (surface the
-// stat delta). Asserted directly on the render function. A non-null level line paints
-// its own band (y~100), a null one leaves it blank, so it's checked without grinding a
-// fight to an organic level-up. The frag state is None so nothing else occupies that band.
+// The post-encounter readout names the stat a level-up gained. Asserted on the render function: a
+// level line paints its own band (y~100) and a null one leaves it blank. The frag state is None, so
+// nothing else is there.
 void test_post_encounter_level_line_renders() {
     Framebuffer withLine(kActiveW, kActiveH), noLine(kActiveW, kActiveH);
     PostEncounterView pv;
@@ -403,12 +388,9 @@ void test_hint_bands_fit_the_canvas() {
 // A name wider than its column scrolls (drawTextMarquee), so the ladder keeps names like UNINSTALL
 // UNDERTOW. One more than twice its column takes longer than anyone will watch it for.
 void test_expl_names_stay_scrollable() {
-    // Every EXPL row is a TITLE line. Name at kExplTextX, then the "?n" move-to-learn lead
-    // and the state tag right-aligned against the 8px margin with a margin's gap each.
-    // Over a DETAIL line running the full width from the same x. Each name is budgeted
-    // against the widest tag ITS OWN row pairs with, plus the widest lead ANY row can
-    // draw (the lead rides every unlocked row, so no row gets to skip it), then allowed
-    // twice that before it counts as unscrollable.
+    // A TITLE line, name at kExplTextX with the "?n" lead and the state tag right-aligned, over a
+    // DETAIL line. Each name is budgeted against the widest tag ITS OWN row pairs with and the
+    // widest lead any row can draw, then allowed twice that before it counts as unscrollable.
     const int titleX = kExplTextX, margin = kMargin;
     const int leadW = textWidth(kExplLearnLeadMax) + margin;
     const int subNameW  = kActiveW - margin - (textWidth("EXPLORING") + margin) - leadW - titleX;
@@ -446,13 +428,12 @@ void test_expl_names_stay_scrollable() {
     }
 }
 
-// THE LEVEL IS THE LIST (explRowInLevel): STORY's own level draws one row per AREA and
-// none of the sub-areas, an opened area draws that area's block and nothing else, and
-// ENDLESS draws its two zones. That is what keeps any drawn list a handful of rows
-// however long the ladder grows, instead of a window over the whole thing.
+// THE LEVEL IS THE LIST (explRowInLevel): STORY draws a row per AREA, an opened area draws its own
+// block, and ENDLESS its zones. So a drawn list stays a handful of rows however long the ladder
+// grows.
 //
-// And the ARENA row is in NO level: the bracket is a category, one press off the
-// picker, so its row address exists only to hold its unlock state (explRowState).
+// The ARENA row is in NO level: the bracket is one press off the picker, so its row address only
+// holds its unlock state (explRowState).
 void test_expl_level_scoped_rows() {
     int top = 0;
     for (int r = 0; r < explRowCount(); ++r) {
@@ -723,13 +704,9 @@ void test_auto_progress_gauntlet_rolls_to_next_area() {
     CHECK(g.operatorRecord().bits > bits0);                       // the re-run paid its Bits lump
 }
 
-// The walk badge on a CLEARED, re-armed sub-area answers the question the mode it is
-// running under actually raises. With auto-progress armed the walk moves itself on at
-// kExploreStreakToBoss wins, so the badge counts those down ("NEXT IN n") and tracks the
-// STREAK; with the mode off nothing steps but the player, so it falls back to the
-// Bandwidth farming pool and tracks THAT. The pool is spelled out on the status line
-// under the badge either way, which is why the hands-off case can spend the slot on
-// something the screen doesn't already say twice.
+// With auto-progress on, the walk moves on at kExploreStreakToBoss wins, so the badge on a cleared
+// sub-area counts those down ("NEXT IN n"). With it off only the player moves, and the badge tracks
+// the Bandwidth pool.
 void test_auto_progress_badge_counts_down() {
     constexpr int kBadgeY0 = kLivingTop + 4, kBadgeY1 = kLivingTop + 4 + kFontH;
     Framebuffer a(kActiveW, kActiveH), b(kActiveW, kActiveH);
@@ -1103,14 +1080,11 @@ void test_sub_boss_rounds_and_escorts() {
     CHECK(gauntlets > 0);
 }
 
-// EVERY GENERIC MOVE IS CARRIED BY SOMEBODY. A drop is drawn from the defeated enemy's
-// KIT (Game::rollEnemyMoveDrop), so a generic move no enemy carries is not "rare": it is
-// unreachable, and nothing about the row says so. Two shipped braces were exactly that
-// until the boss pool placed them. This walks the whole enemy population and fails on the
-// next one, which is the only thing that makes authoring a move safe.
+// EVERY GENERIC MOVE IS CARRIED BY SOMEBODY. A drop comes from the beaten enemy's KIT
+// (Game::rollEnemyMoveDrop), so a generic move no enemy carries is unreachable, and nothing about
+// its row says so.
 //
-// LINE moves are exempt and not accidentally so: a hatch owns its whole line kit
-// (MoveLoadout::startingForLine), so they need no enemy to teach them.
+// LINE moves are exempt: a hatch owns its whole line kit (MoveLoadout::startingForLine).
 void test_every_generic_move_is_carried() {
     ContentRegistry reg = ContentRegistry::embedded();
     std::vector<const char*> kits;
@@ -1128,12 +1102,9 @@ void test_every_generic_move_is_carried() {
         // family there is.
         for (const char* m : guardianEnemy(a, 0).moveIds) kits.push_back(m);
     }
-    // Every wild at every RUNG, because applyWildSubAreaRamp REPLACES the kit: buffer_overflow and
-    // rootkit_strike live only on its deep rungs.
-    //
-    // The KIT SIZE is held here too. Combat::chooseMove is uniform, so each extra move is a share
-    // of the turns (kWildKitMax), and a second brace would be a wild spending half the fight
-    // holding.
+    // Every wild at every RUNG, because applyWildSubAreaRamp REPLACES the kit. Its SIZE is held
+    // too: Combat::chooseMove is uniform, so each extra move is a share of the turns, and a second
+    // brace is a wild spending half the fight holding.
     auto sweepWild = [&](const CombatEnemy& e) {
         int braces = 0;
         for (const char* m : e.moveIds) {
@@ -1144,8 +1115,7 @@ void test_every_generic_move_is_carried() {
         CHECK(braces <= 1);
         CHECK(static_cast<int>(e.moveIds.size()) <= kWildKitMax);
     };
-    // Each area's OWN pair (wildMalbeastIn), at every rung of it: what a walk there
-    // actually meets, now that areas name pairs rather than all reading their tier's.
+    // Each area's OWN pair (wildMalbeastIn), at every rung of it: what a walk there meets.
     for (uint32_t v = 0; v < kWildMalbeastVariants; ++v)
         for (int a = 0; a < kExplSectors; ++a)
             for (int s = 0; s < kExplSubAreas; ++s) {
@@ -1554,13 +1524,9 @@ void test_expl_nested_list_nav() {
       CHECK(g.exploreWalk().active && g.exploreWalk().sector == kDeepWebSector); }
 }
 
-// the DEEPWEB DIVE endless zone: unlocked only by clearing every area,
-// arms an endless explore mode on kDeepWebSector, and scales the wild enemy to the
-// PET's level (parity → full base XP forever; no boss ladder).
-// THE DARKWEB CRAWL: the terminal endless zone, reached through the portal at THE SILK
-// LODE's ZERO DAY SHRINE. It shares the dive's walk and differs in the two things that
-// make it the end of the map rather than a second farm: a harsher curve, and every fight
-// running with the A+C picker scrambled.
+// THE DARKWEB CRAWL, through the portal at THE SILK LODE's ZERO DAY SHRINE. It shares the dive's
+// walk and differs in two things: a harsher curve, and every fight running with the A+C picker
+// scrambled.
 void test_darkweb_crawl() {
     // (1) Its curve has NO foothold, which is the whole difference from the dive's at the
     //     shallow end: the pet that gets here cleared the ladder, and a flat stretch to
@@ -1681,6 +1647,8 @@ void test_darkweb_crawl() {
     }
 }
 
+// THE DEEPWEB DIVE: opened by clearing every area, and its wilds scale to the PET's level, so a
+// fight there keeps paying full XP.
 void test_deepweb_dive() {
     // (1) The pure scaler: enemy level = pet level (parity, so wildWinXp pays the FULL
     //     base forever), and a BUDGET of points spent at random across the same four
@@ -1716,9 +1684,7 @@ void test_deepweb_dive() {
             if (sPts > 0) ++sawSpeed;
             if (hPts > 0) ++sawHealth;
         }
-        // Every stat is reachable: a spread that never rolls Power would be the old bug
-        // wearing a new shape, and one that never rolls Defence is a claim the dive makes
-        // to the player that it doesn't keep.
+        // Every stat is reachable, Power and Defence included.
         CHECK(sawPower > 0 && sawDef > 0 && sawSpeed > 0 && sawHealth > 0);
     }
     // (1a2) PAR: the budget answers the pet's surplus over kEndlessParLevel and nothing
@@ -1979,12 +1945,8 @@ void test_combat_force_enemy_first() {
     CHECK(!c.playerTurnNext());
 }
 
-// A held Sinkhole Trap auto-bypasses a wild encounter in the hands-off auto mode
-// the wild is converted into an XP lump and the trap consumed: no fight,
-// straight back to the idle habitat. A bounded search steps
-// explore until a wild is typed (observed as the trap being spent), dismissing any
-// other event along the way. (An awakened-guardian Wi-Fi fight still fights: the
-// sinkhole only bypasses the explore-table wild.)
+// On a hands-off walk a held Sinkhole Trap turns a wild into XP: no fight, straight back to the
+// habitat. The search ends when the trap is spent. A guardian's fight is not bypassed.
 void test_encounter_sinkhole_bypass() {
     Game g{StartMode::Hatched};
     g.inventory().add("sinkhole_trap", 1);
@@ -2064,11 +2026,8 @@ void test_sinkhole_switch_keeps_traps() {
     CHECK(!r.operatorRecord().useEncounterBypass);  // the switch survives a reboot
 }
 
-// Regression: resolveSinkhole() persists immediately, like every other XP grant
-// (finishCombat/finishBossRound). It's the one XP source that bypasses combat
-// entirely, so nothing else forces a flush. Before the fix it only markSaveDirty()'d,
-// so an XP/level gain (and the trap's consumption) could vanish on a reboot that lands
-// before the next debounced autosave.
+// resolveSinkhole() saves at once. It is the one XP source with no fight, so nothing after it
+// would, and the XP and the spent trap could be lost to a reboot before the next autosave.
 void test_sinkhole_xp_persists_immediately() {
     MemSaveStore store;
     int xp = 0, lvl = 0;
@@ -2107,15 +2066,6 @@ void test_sinkhole_xp_persists_immediately() {
     CHECK(g.petRecord().xp == xp);
     CHECK(g.petRecord().level == lvl);
 }
-
-// ===========================================================================
-// The Wi-Fi network explore event: a self-contained
-// typed event alongside Quiet/Loot/Wild that rolls one of 4 sub-outcomes
-// (sleeping guardian -> loot, awakened guardian -> wild combat, open cache ->
-// loot, friendly visit -> a v1 generic ally-buff substitute for the doc-07
-// Met-Pets Roster) and a lifetime networks-seen counter (dedup'd,.
-// The seed for Hacker Rank, not yet consumed this milestone).
-// ===========================================================================
 
 // A walk goes on under a FAILING pet, so the plate counting it down has to land below the
 // readout the walk keeps in the same corner.

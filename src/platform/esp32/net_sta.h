@@ -99,10 +99,8 @@ public:
 #endif
     }
 
-    // Fully drop the association and power the radio down (arbiter hands the radio
-    // on, or the request ended). Idempotent; safe to call every loop. Deliberately
-    // does NOT push a status: the engine's last reading is what the screen is still
-    // showing the operator, and a tear-down is not new information about the attempt.
+    // Drop the association and power the radio down. Safe to call every loop. It pushes no status:
+    // a tear-down is no news about the attempt, and the screen is still showing how that ended.
     void ensureDown() {
 #if STA_ENABLED
         if (joining_) {

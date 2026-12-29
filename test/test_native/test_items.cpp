@@ -63,14 +63,10 @@ void test_inventory_rows_grouped() {
     CHECK(cur == f);                                 // full wrap returns to start
 }
 
-// The BUFF band holds its rule: a Buff acts on the PET, a Tool is a lever over a
-// system the pet is in (the rule is on ItemDef::Type). Asserted as a property of the
-// table rather than as a row count, because the failure it guards is a new row parked
-// in Buffs for want of somewhere better, which is how the band filled up before.
-//
-// The mechanical proxy for "acts on the pet" is effects[]: a Buff reaches the pet
-// through ItemEffect, which is the vocabulary of things that can be done TO one. A
-// Tool's work happens in the system it steers, so its effects[] name a lever there.
+// A Buff acts on the PET, and a Tool is a lever over a system the pet is in (ItemDef::Type).
+// effects[] is what can be done TO a pet, so a Buff has one and a Tool's name a lever. Held as a
+// property of the table, since the failure is a new row parked in Buffs for want of somewhere
+// better.
 void test_buff_band_acts_on_the_pet() {
     ContentRegistry r = ContentRegistry::embedded();
 
@@ -168,10 +164,8 @@ void test_feed_and_maint_model() {
     m.feed(80, 5);
     CHECK(m.hunger() == 100 && m.happiness() == kStartHappiness + 5);  // clamps
 
-    // NOTE: the +1 care mistake on a maint FAILURE now lands Game-side (via the shielded
-    // path. See test_restore_shield_covers_maint_fail); PetModel only applies
-    // the frag penalty. So these model-level checks assert frag and an untouched mistake
-    // counter.
+    // A failed run's care mistake is the Game's to charge (Game::addCareMistakeShielded), so the
+    // model shows the Fragmentation and an untouched counter.
     PetModel d;
     d.setFragmentation(50);
     d.applyDefrag();
@@ -340,8 +334,8 @@ void test_defrag_count_freeze_thaw() {
     tapC(g);                      // carousel -> idle habitat
 
     g.stockRack("cryptoshell");                    // a stored pet at rack row 1
-    // Deploy by SPECIES, not by row: which family shelf a pet is on is what the ARCH
-    // picker groups by now, so a row number would name a different pet per line.
+    // Deploy by SPECIES and not by row: the picker groups by family, so a row number names a
+    // different pet in each.
     enterArchStoredPet(g, "cryptoshell");
     archConfirmAction(g);                              // cryptoshell in, Paypup frozen
     CHECK(g.petRecord().defragCount == 0);                       // cryptoshell's own (fresh) tally
@@ -632,12 +626,10 @@ void test_boot_accelerator_is_kept_once_the_shell_cracks() {
     CHECK(g.petRecord().inEggPhase() && g.inventory().count("boot_accelerator") == held - 1);
 }
 
-// The diving bells arm ONE start depth for the next dive, and the deeper arming always
-// wins: a shallower bell over it would be a downgrade paid for with an item, which is
-// what the inert gate refuses. The Checkpoint Bell is the case that has to be read
-// carefully: it arms "wherever this pet's record is" as a SENTINEL rather than a number,
-// so every comparison goes through the depth a dive would actually start at
-// (Game::armedStartDepth) instead of the raw field.
+// The bells arm ONE start depth for the next dive, and the deeper arming wins: a shallower one over
+// it would be a downgrade paid for with an item. The Checkpoint Bell arms "this pet's record" as a
+// SENTINEL, so every comparison goes through the depth a dive would really start at
+// (Game::armedStartDepth).
 void test_diving_bells_refuse_a_shallower_start() {
     Game g{StartMode::Hatched};
     CHECK(g.armedStartDepth(kDeepWebZone) == -1);            // nothing armed
@@ -1249,10 +1241,9 @@ void test_a_key_ends_a_lockout() {
     CHECK(g.model().hunger() > 0);
 }
 
-// v51: the owned-recipe set outgrew the u32 it used to be. A recipe whose wire is at
-// or past 32 is exactly the case the old field could not express, so it is the one worth
-// round-tripping; and the u32 still has to carry the low wires, because a device that
-// rolls back to a v31..v50 build must keep the recipes that build can name.
+// A recipe whose wire is 32 or more does not fit the older u32 field, so it is the one worth
+// round-tripping. The u32 still carries the low wires, for a device that rolls back to a build that
+// reads only those.
 void test_recipes_past_the_legacy_mask_persist() {
     int lowIdx = -1, highIdx = -1;
     for (int i = 0; i < kMergeRecipeCount; ++i) {
@@ -1772,12 +1763,10 @@ void test_save_v50_bandwidth_regen_upgrade() {
     CHECK(out.op.rack[1].bandwidthRegenBonusMin == 0);
 }
 
-// THE EPIC TIER: the five dishes beyond Tiramisudo that permanently upgrade the pet
-// eating them (core/model/pet_upgrades.h). What is asserted here is the shape they all
-// share: the grant lands OFF the level, it lands once, and a second helping is a meal.
+// THE EPIC TIER: the dishes that upgrade the pet eating them for good (core/model/pet_upgrades.h).
+// The grant lands OFF the level, it lands once, and a second helping is a meal.
 //
-// The dishes are found BY EFFECT rather than named, so retiring or renaming one is a
-// content edit and not a test edit: what the gate is protecting is the mechanic.
+// Found BY EFFECT and not named, so retiring or renaming one is not a test edit.
 namespace {
 
 // The item whose row carries `k`, or nullptr. Every Epic grant is on exactly one row,
@@ -1960,10 +1949,9 @@ void test_granted_upgrades_survive_the_rack_and_reset_on_a_new_egg() {
     CHECK(g.petRecord().upgrades.xpRatePct == 0);
 }
 
-// v57: the off-level points and the XP rate round-trip for the active pet AND for a
-// pet on the shelf, positionally matched the way the v50 tail beside them is.
-// v72: the favourite dishes and the rack's palates round-trip, and two stored pets that
-// ate the same dish share one dictionary entry rather than each writing the id.
+// The off-level points and the XP rate round-trip for the active pet AND by position for one on the
+// shelf. So do the favourite dishes and the rack's palates, where two pets that ate one dish share
+// a dictionary entry.
 void test_save_v72_rack_palates_and_favourites() {
     SaveData a;
     std::strcpy(a.active.id, "paypup");
@@ -2046,12 +2034,9 @@ void test_every_permanent_grant_is_one_epic_dish() {
             const int r = recipeIndexByOutput(d->id);
             CHECK(r >= 0);
             if (r < 0) continue;
-            // THE THROTTLE. A recipe is permanent once won and has no cooldown, so the
-            // only thing limiting how many permanent upgrades a player can hand out is
-            // what the dish is made OF. Every Epic method must therefore want at least
-            // one ingredient off the scarce shelf (items/pools.h's
-            // kRareStapleWalkWeight): without this a six-Common recipe would make the
-            // whole tier farmable in an afternoon.
+            // THE THROTTLE. A recipe is permanent once won, so only what the dish is made OF limits
+            // how many upgrades a player can hand out. Every Epic method wants at least one
+            // ingredient off the scarce shelf (kRareStapleWalkWeight).
             int scarce = 0;
             for (const RecipeInput& in : kMergeRecipes[r].inputs) {
                 if (!in.id) continue;
@@ -2113,12 +2098,8 @@ void test_lifetime_mark_says_whether_this_pet_has_had_it() {
     CHECK(lifetimeMark(*dish, g.petRecord().lifetimeGates()) == LifetimeMark::Unspent);
 }
 
-// v54: the first ITEM id the rename table ever carried (`renamedIds`, save.cpp).
-// Both id-bearing item fields are swept, and they fail differently if one is missed:
-// `items` is the stack the operator is holding, so a miss there loses the food; and
-// `collectedItems` is the ever-held set the earn-path achievements read, so a miss
-// there silently un-collects an item the player had already met. A pre-v54 blob is
-// rewritten as it is read, which is why the assertions are on what came BACK.
+// A renamed item, in both fields that hold ids. Missed in `items` it loses the food, and missed in
+// `collectedItems` it silently un-collects an item the player has met.
 void test_save_v54_renames_the_snack_item_id() {
     SaveData a;
     std::strcpy(a.active.id, "paypup");
@@ -2185,8 +2166,8 @@ void test_save_rename_sweeps_palates() {
         CHECK(std::strcmp(id, "leatherbackdoor") == 0);
 }
 
-// v70. The second item rename, the same sweep as v54's: a v69 blob's stack and its
-// ever-collected set both come back under the new id, and a current blob is untouched.
+// The same for a second renamed item: the stack and the ever-collected set both come back under the
+// new id, and a current blob is untouched.
 void test_save_v70_renames_crostini() {
     SaveData a;
     std::strcpy(a.active.id, "paypup");

@@ -536,14 +536,9 @@ void test_pvp_duel_marks_the_opponent_species_seen() {
     CHECK(json.find("\"paypup\":\"hatched\"") != std::string::npos);
 }
 
-// A human takes SECONDS to press accept, and the challenger repeats its INVITE every
-// kPvpRetryMs the whole time. So the target sees the same invite many times over while
-// its own prompt is on screen, and must ignore those repeats: answering one with BUSY
-// declines the very challenge it is displaying, and the challenger gives up before its
-// opponent can possibly say yes.
-//
-// This is the case the end-to-end test missed by relaying each frame exactly once:
-// on hardware it failed 100% of the time.
+// A person takes SECONDS to accept, and the challenger repeats its INVITE every kPvpRetryMs. The
+// target must ignore the repeats while its prompt is up: answering one with BUSY declines the very
+// challenge it is showing.
 void test_pvp_invite_retries_do_not_decline_the_pending_challenge() {
     const uint8_t macA[6] = {0x02, 0, 0, 0, 0, 0x01};
     const uint8_t macB[6] = {0x02, 0, 0, 0, 0, 0x02};
@@ -758,12 +753,9 @@ void test_pvp_session_opens_whole_and_is_gone_when_it_ends() {
     CHECK(std::strcmp(a.linkPlay().status(), "DECLINED") == 0);
 }
 
-// The bottom row owns the zoned Health gauge with its Critical pulse (the "my pet is
-// in trouble" read), so each duellist must see their OWN pet there. The guest holds
-// Combat's enemy_ slot, so its screen swaps the rows for display. Rendering one shared
-// fight from both sides and diffing proves the swap is actually wired: without it the
-// two screens would be pixel-identical and the guest would be watching its rival's
-// health pulse at it.
+// The bottom row is "my pet", so each duellist sees their OWN there. The guest holds Combat's
+// enemy_ slot, and its screen swaps the rows. Drawing one fight from both sides and comparing
+// proves the swap is wired.
 void test_pvp_guest_sees_its_own_pet_on_the_bottom_gauge() {
     ContentRegistry reg;
     reg.addSource(embeddedContent());
@@ -856,14 +848,11 @@ void test_combat_seats_local_pet_on_the_left() {
     CHECK(!seatOf(ps, nullptr, true));               // ...so the host's pet is its rival
 }
 
-// Release gate: A STRUCK FIGHTER STAYS ON THE STAGE. The attacker's lunge steps its
-// target away and a heavy hit's recoil shoves it further the same way, so both of the
-// fight's motion cues push their target toward its OWN screen edge, and the pairings
-// with the most body to move are exactly the ones seated hard against that edge. A flat
-// shove walks a Daemon half out of frame on the beat the fight most wants it looked at;
-// heldOnStage (ui/combat_stage.h) is what spends only the room a seat actually has.
+// A STRUCK FIGHTER STAYS ON THE STAGE. The lunge and the recoil both push a target toward its OWN
+// screen edge, and the largest bodies sit hard against it. heldOnStage (ui/combat_stage.h) spends
+// only the room a seat has.
 //
-// Swept over every pairing rather than sampled: the pairs that break it are the rare wide ones.
+// Swept over every pairing: the ones that break it are the rare wide ones.
 void test_combat_stage_holds_a_struck_fighter_on_canvas() {
     ContentRegistry reg = ContentRegistry::embedded();
     std::vector<const SpriteData*> sprites{nullptr};      // a fighter with no art too
@@ -895,13 +884,8 @@ void test_combat_stage_holds_a_struck_fighter_on_canvas() {
     CHECK(full > 0);
 }
 
-// Release gate: the stage draws AUTHORED PIXELS. It is framed at 1/1 (CombatStage), so
-// every creature lands on the panel as the exact pixels its sheet carries and its seat is
-// its own content width: one panel pixel per authored pixel, no resampling anywhere.
-//
-// Swept over the roster rather than sampled, because the value of one scale is that it
-// holds for ALL of them: it is what keeps a Daemon reading bigger than a Process in
-// every fight instead of in the ones that happen to fit.
+// The stage draws AUTHORED PIXELS, at 1/1: one panel pixel for each, no resampling. Swept over the
+// roster, since one scale for ALL of them is what keeps a Daemon reading bigger than a Process.
 void test_combat_stage_draws_authored_pixels() {
     ContentRegistry reg = ContentRegistry::embedded();
     int checked = 0;

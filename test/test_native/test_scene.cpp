@@ -1,11 +1,9 @@
 // test_scene.cpp: what a gate can hold about an engine-drawn BACKDROP. Whether a place READS is for
-// tools/dump_frame.cpp's `scene:<name>` and a pair of eyes. What is checkable:
+// tools/dump_frame.cpp's `scene:<name>` and a pair of eyes.
 //
-//   * PORTABILITY. Screens' floors are 44 rows apart, so every scene has to compose at BOTH.
-//   * CONTRAST. A screen's rows are drawn at `ink` straight over this, so the brightest
-//     thing a scene paints stays a long way under it.
-//   * THE ANCHOR RAIL. `accent` means focus and a status hue means a state, so
-//     sceneTint refuses both.
+// * PORTABILITY. Screens' floors are 44 rows apart, so every scene composes at BOTH.
+// * CONTRAST. Rows are drawn at `ink` straight over this, so a scene stays a long way under it.
+// * THE ANCHOR RAIL. `accent` means focus and a status hue a state, so sceneTint refuses both.
 #include "test_gates.h"
 
 #include "core/content/areas/area_defs.h"
@@ -41,11 +39,8 @@ int sceneCount() { return static_cast<int>(SceneId::Count); }
 }  // namespace
 
 // Every place at both floors, IN EVERY THEME: it paints something, and stays under the tone ceiling
-// but for a small budget of accents. A theme with a dim ink crowds the text, and a LIGHT paper puts
-// every anchor on the page's side of it (core/render/scene.cpp).
-//
-// So every measure is a DISTANCE and never a direction, as the palette ladders are
-// (test_theme.cpp).
+// but for a few accents. A LIGHT paper puts every anchor on the page's side of it, so each measure
+// is a DISTANCE and never a direction.
 void test_scene_composes_at_both_floors() {
     for (int t = 0; t < kPalThemeCount; ++t) {
         setPalTheme(t);

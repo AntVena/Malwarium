@@ -338,14 +338,10 @@ void test_effect_text_fits_its_screen_budget() {
     }
 }
 
-// The STAT LOADOUT page's B-scroll: B is a no-op on the pages that don't flow rows
-// (VITALS / AUDIT LOG), it advances the row window on LOADOUT, and wraps back to
-// the top once it runs past the end. The fresh starting loadout (2 moves + 2 mods +
-// 2 section headers) already outruns one screen, so no extra setup is needed to
-// force a scroll.
+// B does nothing on the pages that don't flow rows. On LOADOUT it advances the window and wraps at
+// the end, and the starting loadout already outruns one screen.
 //
-// B is a tap/hold pair on these pages (the hold opens the INDEX), so the advance
-// settles on the RELEASE: every press here is a complete tapB.
+// The hold opens the INDEX, so the advance settles on the RELEASE.
 void test_stat_loadout_b_scroll() {
     Game g{StartMode::Hatched};
     enterSubmenuId(g, SubmenuId::Stat);
@@ -775,14 +771,11 @@ void test_creature_name_headers_pack() {
     }
 }
 
-// STAT's INDEX: the jump list held-B opens over the six pages. It is the answer to the
-// reader's one real cost (a levelled, kitted pet is a lap of six pages and several
-// windows of each to look at any one thing), so what it has to prove is that a jump
-// LANDS: on the page a row names, and on the SECTION of it the row is anchored to.
+// STAT's INDEX: the jump list held-B opens. A jump has to LAND, on the page a row names and on the
+// SECTION of it the row is anchored to.
 //
-// The landing itself stays free: entering STAT opens VITALS with no menu in front of it,
-// which is what makes hunger and frag a two-press check, and the index is what the rarer
-// long jump costs instead.
+// Entering STAT still opens VITALS with no menu in front, which is what makes hunger a two-press
+// check.
 void test_stat_index_jumps_to_a_page_and_a_section() {
     Game g{StartMode::Hatched};
     g.addCombatXp(400000);              // far enough up the ladder for held rungs
@@ -866,12 +859,9 @@ void test_stat_index_jumps_to_a_page_and_a_section() {
     CHECK(reader.screen() == StatScreen::Page);
 }
 
-// A flowed page is read a SECTION at a time. The window rule (prose_page.cpp) says a
-// heading ends the window before it once that window is at least half full, which is
-// what makes each press of the scroll key land on the next group, and what keeps a
-// heading from being stranded at the foot of a screen with its own rows on the next one.
-// The half-full clause is the other half of it: a section longer than one window leaves
-// a tail behind, and breaking after a one-row tail would spend a whole screen on it.
+// A flowed page is read a SECTION at a time. A heading ends the window before it once that is at
+// least half full, so a press lands on the next group and no heading is stranded at the foot. Under
+// half full it runs on, or a one-row tail would take a whole screen.
 void test_prose_windows_break_on_sections() {
     const int points[kLevelStatCount] = {kStatTier2Points, kStatTier2Points,
                                          kStatTier2Points, kStatTier2Points};
@@ -894,14 +884,8 @@ void test_prose_windows_break_on_sections() {
     CHECK(proseWindowIndex(rows, 0, kTop) == 0);
 }
 
-// STAT's two COLLECTION pages are the device's first per-PET progress readout: what this
-// creature has eaten and what it has learned, against everything it could. The 'Pedia has
-// always been able to say what the DEVICE has met; neither of these numbers was on the
-// device at all, and neither is the same claim.
-//
-// What has to hold is that the palate is the PET's. A dish counts when it is fed, not
-// when it is bought; a second helping is not a second dish; and a new egg starts the
-// plate empty however much its predecessor got through.
+// The palate is the PET's, and not the device's. A dish counts when it is fed and not when it is
+// bought, a second helping is not a second dish, and a new egg starts the plate empty.
 void test_palate_is_per_pet_and_counts_meals() {
     Game g{StartMode::Hatched};
     const ItemDef* dish = nullptr;
@@ -1060,13 +1044,8 @@ void test_rack_keeps_the_palate_and_the_favourite() {
     }
 }
 
-// The MOVES page's row model: every move this pet could ever learn, its own line first
-// and the common pool after, and NOTHING it could not. A page that listed another line's
-// moves would be inviting the player to chase something the equip gate will never let
-// them hold (moveAllowedForLine).
-// Every shipped move draws a glyph. A line move without art of its own draws its line's
-// glyph, so a loadout picks its line's moves out at a glance, and a generic one draws
-// its family's, which matches the mechanic the row carries.
+// Every shipped move draws a glyph. A line move without art of its own draws its line's, so a
+// loadout picks its line's moves out at a glance, and a generic one draws its family's.
 void test_every_move_has_an_icon() {
     const ContentRegistry reg = ContentRegistry::embedded();
     int families[5] = {};

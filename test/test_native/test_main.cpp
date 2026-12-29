@@ -12,7 +12,7 @@ int g_failures = 0;
 
 // The gate roster: listed once, expanded by whichever harness compiles the
 // file. RUN(fn) is supplied per harness (a plain call for ctest, RUN_TEST for
-// pio test). Keep this in milestone order; add new gates here, not in main().
+// pio test). Add new gates here, not in main().
 #define MAL_RUN_ALL_GATES(RUN)              \
     /* T0–T2: pipeline + idle + STAT */    \
     RUN(test_deadline_holds_across_a_clock_wrap) \

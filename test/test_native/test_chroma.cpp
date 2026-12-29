@@ -271,11 +271,8 @@ void test_chroma_passes_pay_the_incubation_clock() {
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs - owed);
 }
 
-// A clean run buys the WHOLE incubation clock, which is the Isolation Protocol's
-// identity and now this board's: play it perfectly and the egg hatches out of the run
-// rather than out of a wait. A run that falls over partway still keeps what it bought,
-// which is the difference between this and the all-or-nothing game the line used to
-// borrow.
+// A clean run buys the WHOLE incubation clock, so the egg hatches out of the run. One that falls
+// over partway keeps what it bought.
 void test_chroma_clean_run_buys_the_whole_clock() {
     CHECK(static_cast<uint32_t>(kChromaRounds) * kChromaPassMs == kBootHatchMs);
 }

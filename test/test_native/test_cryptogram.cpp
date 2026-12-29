@@ -1,9 +1,5 @@
-// test_cryptogram.cpp (native gates for THE DECRYPTOGRAM): the board's rules, the
-// quote pool's fit, the per-quote difficulty ratchet, and the two doors into it (the
-// VAULT ticket and the arcade cabinet).
-//
-// The save-v48 gate sits here, with the feature whose field it stores, not in a migrations pile of
-// its own.
+// test_cryptogram.cpp: THE DECRYPTOGRAM. The board's rules, the quote pool's fit, the per-quote
+// difficulty ratchet, and its two doors: the VAULT ticket and the arcade cabinet.
 #include "test_gates.h"
 #include "duel_pair.h"
 
@@ -405,9 +401,8 @@ void test_quote_prize_pays_the_next_recipe() {
     CHECK(g.recipeOwned(second));
 }
 
-// With no MERGE HUB there is nothing a recipe could be cooked in, so the ladder is
-// stepped over entirely and the board pays the Bandwidth fallback instead: the prize
-// a Decryptogram used to pay always. Nothing is ever won dead.
+// With no MERGE HUB there is nothing to cook in, so the ladder is stepped over and the board pays
+// the Bandwidth fallback.
 void test_quote_prize_falls_back_without_a_kitchen() {
     Game g{StartMode::Hatched};
     CHECK(!g.rig().owned(kRigRowMergeHub));

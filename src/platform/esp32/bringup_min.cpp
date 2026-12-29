@@ -1,10 +1,5 @@
-// bringup_min.cpp: backlight retest (env: waveshare_s3_154_min).
-//
-// Earlier sweep was invalid for GPIO6: lcd.init() attaches LEDC to PIN_LCD_BL,
-// so digitalWrite(6) was overridden. This: (A) tests GPIO6 via LovyanGFX's own
-// setBrightness (the real backlight path), then (B) frees pin6/7 from LEDC and
-// does a clean digitalWrite sweep across candidates. Panel is filled white so a
-// lit backlight is unmistakable.
+// bringup_min.cpp: finds the pin a board's backlight is on (env: waveshare_s3_154_min). It fills
+// the panel white, then drives each candidate pin HIGH and LOW in turn, naming it over serial.
 #include <Arduino.h>
 
 #include "platform/esp32/lgfx_config.h"
@@ -28,23 +23,12 @@ void setup() {
     delay(200);
 
     Serial.println();
-    Serial.println("=== BL RETEST ===");
+    Serial.println("=== BACKLIGHT SWEEP ===");
     Serial.flush();
     lcd.init();
     lcd.fillScreen(lcd.color565(255, 255, 255));
 
-    // Phase A: the real LovyanGFX backlight path (Light_PWM on PIN_LCD_BL=6).
-    Serial.println("[A] lcd.setBrightness(255) on PIN_LCD_BL=6 for 6s -- WATCH");
-    Serial.flush();
-    lcd.setBrightness(255);
-    delay(6000);
-    lcd.setBrightness(0);
-    Serial.println("[A] done");
-
-    // Free pins from LEDC so the manual digitalWrite sweep is valid.
-    ledcDetachPin(6);
-    ledcDetachPin(7);
-    Serial.println("[B] starting clean digitalWrite sweep");
+    Serial.println("Starting sweep");
     Serial.flush();
 }
 
@@ -62,6 +46,6 @@ void loop() {
         delay(3000);
         pinMode(p, INPUT);
     }
-    Serial.println("[B] sweep complete; repeating");
+    Serial.println("Sweep complete; repeating");
     Serial.flush();
 }

@@ -327,11 +327,9 @@ void test_wild_body_spread_closes_through_an_area() {
     }
 }
 
-// Every combatant the game can put on screen must name a sprite the atlas actually
-// carries. Sprites resolve by STRING at draw time, so a name with no PNG behind it
-// is not a compile error and not a crash: it silently draws nothing, which is how
-// the wild roster spent its life wearing the pet dog's frame. Distinctness is half
-// the point: wilds sharing one sprite is the bug this locks out.
+// Every combatant the game can put on screen names a sprite the atlas carries. Sprites resolve by
+// STRING at draw time, so a name with no PNG behind it silently draws nothing. No two wilds share
+// one, either.
 void test_every_combatant_sprite_resolves() {
     ContentRegistry r = ContentRegistry::embedded();
     std::vector<const char*> wildSprites;
@@ -590,9 +588,8 @@ void test_level_stat_curves() {
           kLevelDefenseBraceRetainPct);
 }
 
-// Defence tier 2 in a fight: an over-sized one-shot brace used to bin whatever the hit it
-// ate did not need. A committed wall CARRIES that remainder to the next hit instead:
-// efficiency, which is the thing the % cut's own ceiling stops it being paid in.
+// Defence tier 2: the part of a brace that the hit it ate did not need is CARRIED to the next hit,
+// and not lost.
 void test_defence_tier_retains_an_unspent_brace() {
     ContentRegistry r = ContentRegistry::embedded();
     // Equal speed so the order is exactly P(brace), E(hit): one brace meeting one hit is
@@ -617,10 +614,9 @@ void test_defence_tier_retains_an_unspent_brace() {
     CHECK(spec.player().guard > plain.player().guard);   // investment carries more of it
 }
 
-// The Ransomware seizure (RansomSeizure): a FULL Cipher wall with a ransom already running
-// stops absorbing and takes the attack that hits it, swinging it out of the brace's own slot
-// until the ransom settles, then handing it back. Cipher on its own only ever bought
-// survival, which is why the line's defend-heavy pets measured worst of the four.
+// The Ransomware seizure (RansomSeizure): a FULL Cipher wall with a ransom running stops absorbing
+// and takes the attack that hits it, swinging it out of the brace's own slot until the ransom
+// settles, then handing it back.
 void test_ransom_seizes_the_attack_that_hits_a_full_wall() {
     ContentRegistry r = ContentRegistry::embedded();
     const MoveDef* cipher = r.move("aes_lockbox");
@@ -1836,9 +1832,8 @@ void test_pipeline_every_rider_fires() {
     CHECK(hitBy("c2_hijack").scrambleTurns > 0);         // SCRAMBLE
 }
 
-// Deferred-mod pass. ECC Memory: a max single-hit cap. The primitive clamps any ONE
-// incoming hit to the cap (after all mitigation); makePlayerCombatant resolves the
-// mod's magnitude% of max Health into that flat cap.
+// Load Balancer SPLITS a big hit: part lands, and the rest is owed at the victim's next turn-start.
+// The total is the same.
 void test_mod_ecc_memory_hitcap() {
     ContentRegistry r = ContentRegistry::embedded();
     // Primitive: a 20-power enemy hit is clamped to the cap; without the cap it lands full.
@@ -1853,7 +1848,8 @@ void test_mod_ecc_memory_hitcap() {
     CHECK(oneHit(0) == 80);      // uncapped: 100 - 20
     CHECK(oneHit(15) == 85);     // capped at 15: 100 - 15
     CHECK(oneHit(30) == 80);     // cap above the hit is inert (still 100 - 20)
-    // Data-driven wiring: equipping ecc_memory resolves cap = 35% of the pet's max Health.
+    // A soft-affinity mod pays its line more, and the prose is the only place the operator learns
+    // WHICH line: the stat line's ON LINE row carries the number and not the name.
     const CreatureDef* pet = r.creature("paypup");
     MoveLoadout ml = sampleMoves();
     ModSlots empty;
@@ -2113,13 +2109,8 @@ void test_mod_content_rarity_tier() {
         CHECK(m);
         CHECK(m->rarity == e.rar);
     }
-    // powerTier is NOT restated above, because it is not independent data: a rank IS a
-    // ladder depth, so a mod's rank must equal the tier of the SHALLOWEST area whose pool
-    // drops it. (Shallowest, not only: a deeper area may re-stock an earlier counter (the
-    // keep does it for Watchdog and Faraday, the Net-Sea for Watchdog), and that restock
-    // must not restate the mod as harder than where it first appears.) Checked by walking
-    // the pools, so inserting or reordering an area is caught here as a contradiction
-    // rather than passing on a table nobody re-derived.
+    // A mod's rank IS a ladder depth, so it must equal the tier of the SHALLOWEST area whose pool
+    // drops it. A deeper area may re-stock it without making it harder.
     for (const ModDef* mp : r.allMods()) {
         const ModDef& m = *mp;
         int home = -1;
@@ -2135,12 +2126,8 @@ void test_mod_content_rarity_tier() {
     const ModDef* ca = r.mod("cipher_asic");
     CHECK(ca && ca->line && std::strcmp(ca->line, "ransomware") == 0);
     CHECK(ca->affinityBonus == 40);
-    // Niche-flavour pass: the two hard-gated signatures carry ModDef::requiresLine (a
-    // real EQUIP block, distinct from the soft `line`/`affinityBonus` every other mod
-    // uses. Cipher ASIC above stays fully line-agnostic).
-    // One hard-gated build-around PER LINE, each naming its own line. Walked off
-    // kCreatureLines rather than a list of ids, so a line added without a mod of its own
-    // fails here rather than shipping with nothing that speaks to what it is.
+    // One hard-gated build-around PER LINE, naming its own line. Walked off kCreatureLines, so a
+    // line added without one fails here.
     for (const CreatureLine& cl : kCreatureLines) {
         int gated = 0;
         for (const ModDef* m : r.allMods())
@@ -2198,14 +2185,9 @@ void test_mod_content_rarity_tier() {
         }
 }
 
-// The equip ladder: gates are authored per row (ModDef::equipLevel) rather than derived
-// from the tier, which buys the density this checks. Ordering is checked in the same
-// place because authoring is exactly what makes it possible to break.
-// The SCRAMBLE rider (MoveDef::scrambleTurns, The Silk Lode's apex threat). What it takes
-// is the A+C picker: the rows are reordered and drawn in the Cant, so how much of it the
-// pet can still use is exactly how much of the Cant it can read. The fight itself is
-// untouched, which is the whole shape of the thing: it costs the player their
-// interventions, never the pet its turns.
+// The SCRAMBLE rider (MoveDef::scrambleTurns, The Silk Lode's apex threat) takes the A+C picker:
+// its rows are reordered and drawn in the Cant, so the pet can use as much of it as it can read.
+// The fight itself is untouched.
 void test_override_scramble_holds_the_picker() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.allCreatures()[0];
@@ -2274,11 +2256,12 @@ void test_override_scramble_holds_the_picker() {
     }
 }
 
+// Each row's gate is authored (ModDef::equipLevel) and not derived from its tier, so order is
+// checked as well as density.
 void test_mod_equip_ladder_is_ordered_and_dense() {
     ContentRegistry r = ContentRegistry::embedded();
-    // Every gate is inside the ceiling, and a deeper TIER never gates shallower than a
-    // shallower tier's deepest row. Tier still means ladder depth even though it no
-    // longer computes the level, so the two must not contradict each other.
+    // Every gate is inside the ceiling, and a deeper TIER never gates shallower than a shallower
+    // one's deepest row.
     int lo[kModPowerTiers + 1], hi[kModPowerTiers + 1];
     for (int t = 0; t <= kModPowerTiers; ++t) { lo[t] = kModEquipLevelMax + 1; hi[t] = -1; }
     for (const ModDef* m : r.allMods()) {
@@ -2363,11 +2346,8 @@ void test_mod_earn_tables_and_reqlevel() {
         CHECK(r.mod(dw)->powerTier == kDeepWebModTier);   // the dive's own authored rung
         sampled.insert(dw);
     }
-    // Every pooled mod is actually REACHABLE: the tier check above would pass just as
-    // happily on a pool whose ids never came up, so assert the sample covers the union of
-    // every table. That subsumes the per-id spot-checks (ECC, Load Balancer, Watchdog,
-    // Faraday, Ghost Process, the niche-flavour ids) without naming one of them, and it
-    // keeps covering a new area's pool the day it lands without a line added here.
+    // Every pooled mod is REACHABLE: the sample covers the union of every table, so an id that
+    // never came up fails here.
     for (int a = 0; a < kExplSectors; ++a)
         for (int k = 0; k < area(a).modPoolCount; ++k)
             CHECK(sampled.count(area(a).modPoolIds[k]) == 1);
@@ -2700,10 +2680,8 @@ void test_mod_tripwire() {
     CHECK(c3.enemy().health == 100 - 4);                          // only Honeytoken fires
 }
 
-// stealSpeedPct and stealCurrentHpPct fire only while the caster's Obfuscation shield is up: the
-// bonus costs the defensive pool's uptime. Both fighters have speed 50, so 6% of it is an exact
-// 3.0, and the BootSector stage makes the Perfect-Bite chance 0% (test_phishing_perfect_bite has
-// the bonus).
+// stealSpeedPct and stealCurrentHpPct fire only while the caster's Obfuscation shield is up. Both
+// fighters have speed 50, and the BootSector stage makes the Perfect Bite chance 0%.
 //
 // The order is P(lure), E(quick_jab), P(strike). The lure carries the siphons, and the strike
 // (smish_strike, content_chain_steps.cpp) is the damage half and steals nothing.
@@ -2733,19 +2711,12 @@ void test_phishing_bubble_steal() {
     // chain: the wind-up this replaced spent the fight's first turn doing nothing.
     CHECK(c0.enemy().health == 71);
 
-    // Bubble up: stealSpeedPct/stealCurrentHpPct now fire at their base (6%) amounts on
-    // top of the power siphon, and the landed power siphon feeds Feed-Frenzy. The
-    // player's OWN shieldHp(50) also absorbs quick_jab's 6 damage outright (the
-    // pre-existing Obfuscation absorb, ahead of any steal effect) instead of it
-    // touching Health, so Health only ever moves via this hit's own heals.
+    // Bubble up: both gated steals fire on top of the Power siphon, which feeds Feed-Frenzy. The
+    // pool also absorbs the jab, so Health moves only by this hit's own heals.
     Combat c1; run(50, c1);
-    // The bubble does not merely PERMIT the two gated steals now, it SIZES them
-    // (phishPoolSiphonBonusPct): a 50 pool against a 100 body is +50%, so the authored 6%
-    // siphons at 9%. 9% of 50 = 4.5, exactly representable, which is why both sides sit at
-    // half-points rather than the whole ones the base rate gave.
-    // The scale itself, asserted where it is a pure function of a combatant rather than
-    // off the end of a fight (by then the pool has been chewed and the body has grown, so
-    // the live ratio is no longer the one that sized the siphon).
+    // The bubble SIZES the two gated steals as well (phishPoolSiphonBonusPct): a 50 pool against a
+    // 100 body is +50%, so an authored 6% siphons at 9%. Asserted here as a pure function, since by
+    // the end of a fight the pool has been chewed.
     {
         Combatant probe = mkCombatant(r, "X", 100, 50, {"smish_hook"});
         // Stage set explicitly: the denominator is the STAGE's body (kMaxHealthByStage),
@@ -2771,13 +2742,9 @@ void test_phishing_bubble_steal() {
     CHECK(c1.player().maxHealth == 106 && c1.player().health == 106);
 }
 
-// Perfect Bite: while the bubble's up, a stage-scaled chance (kPhishingBiteChancePctByStage)
-// additionally doubles WHICHEVER of stealSpeedPct/stealCurrentHpPct lands the hit (picked at
-// random when a move sets both, as every Phishing steal-attack does); the Phishing Rod's
-// the Phishing Rod scales that bonus specifically, not the base amount. Daemon (45%) is the
-// easiest stage to observe both a biting and a non-biting roll in a short scan. Stage is
-// set directly on the Combatant purely to select the chance-table row: Combat itself never
-// checks a move's minStage (that gate lives at the picker/equip layer).
+// Perfect Bite: while the bubble is up, a chance by stage doubles one of the two gated steals,
+// picked at random when a move sets both. Daemon has the likeliest bite, so a short scan sees it
+// land and miss. The stage only picks the chance here: Combat never checks a move's minStage.
 void test_phishing_perfect_bite() {
     ContentRegistry r = ContentRegistry::embedded();
     auto run = [&](uint32_t seed, int amplify, Combat& out) {
@@ -2790,14 +2757,10 @@ void test_phishing_perfect_bite() {
                   /*carryPlayerHealth=*/50});
         out.step(); out.step(); out.step();
     };
-    // Baselines (no bite). Both gated steals are sized by the pool as well as gated by it
-    // (phishPoolSiphonBonusPct: a 50 pool on a Daemon body of 100 is +50%), so the 6% siphons
-    // at 9%: speed 50 -> 54.5/45.5. Health: quick_jab is absorbed by the player's OWN
-    // shieldHp(50), not Health (the pre-existing Obfuscation absorb, ahead of any steal
-    // effect), so carryPlayerHealth(50) only ever moves via the lure's own take. +8
-    // lifesteal (9% of 94), +6 for the max-Health pool crossing whole, +1 frenzy = 65.
-    // A bite doubles ONE of the two volatile steals before the pool scales it: speed goes
-    // to 57.5, or Health to 71, never both.
+    // No bite. A 50 pool on a body of 100 makes the 6% siphons 9%: speed 50 becomes 54.5 against
+    // 45.5. The jab is absorbed by the pool, so Health moves only by the lure: 50, +8 lifesteal (9%
+    // of 94), +6 for the max-Health pool crossing whole, +1 frenzy, is 65. A bite doubles ONE of
+    // the two, for speed 57.5 or Health 71.
     constexpr float kBaseSpeed = 54.5f;
     constexpr int kBaseHealth = 65;
 
@@ -2813,12 +2776,8 @@ void test_phishing_perfect_bite() {
     }
     CHECK(biteSpeedSeed && biteHpSeed && noBiteSeed);   // all three outcomes reachable
 
-    // Rod: re-running a biting seed with the Rod equipped scales the hit up further. It
-    // reaches BOTH bubble-gated steals, not only the bitten one: the mod scales the pool
-    // SIPHON that gates them rather than the bite bonus alone, which is what gives it a
-    // floor to stand on (a bite is a roll on top of a condition, and a mod confined to it
-    // paid on a fraction of a fraction). The bite itself stays exclusive: still one stat
-    // doubled per hit, which the loop above is what pins.
+    // The Phishing Rod scales BOTH gated steals and not only the bitten one: confined to a bite, it
+    // would pay on a fraction of a fraction.
     Combat plainSpeed; run(biteSpeedSeed, 0, plainSpeed);
     Combat rodSpeed; run(biteSpeedSeed, 75, rodSpeed);
     CHECK(rodSpeed.player().speed > plainSpeed.player().speed);
@@ -2905,11 +2864,8 @@ void test_phishing_frenzy_lean_ratchets_until_the_bubble_pops() {
     probe.phishShieldPeak = 10000;
     CHECK(phishFrenzyLeanPct(probe) == kPhishFrenzyLeanMaxPct);        // ...and clamped
 
-    // The attack half is quick_jab, not one of the line's own lures: a lure takes max
-    // Health off the target and adds it to the caster, and this pet's maxHealth is the
-    // DENOMINATOR the frenzy lean is measured against (phishFrenzyLeanPct). Fighting with
-    // one would move the very quantity under test, and the ratchet would look unstable
-    // when what actually changed was the pet's size.
+    // The attack half is quick_jab and not a lure: a lure moves max Health to the caster, and that
+    // is the DENOMINATOR the frenzy lean is measured against (phishFrenzyLeanPct).
     auto run = [&](int maxHp, int shield, int enemyPower, Combat& out) {
         Combatant pc = mkCombatant(r, "P", maxHp, 50, {"quick_jab", "spoof_bubble"});
         pc.shieldHp = shield;
@@ -3097,14 +3053,8 @@ void test_min_damage_penetration() {
     CHECK(c2.enemy().health == 100);                     // fully mirrored, 0 damage
 }
 
-// The HARD line gate (ModDef::requiresLine, niche-flavour pass): distinct from every
-// other mod's soft `line`/`affinityBonus` bonus. Driven through the real MODS UI,
-// mirroring test_mod_equip_level_gate's pattern: Paypup's starting owned spares are
-// exactly {packet_sniffer, raid_mirror} (ModSlots::starting()), so granting ONE more
-// mod always lands it at picker row 2 (registry order, filtered to owned).
-// A mod's equip gate: level a test pet to this and that mod is equippable. Derived from
-// the mod's own rank rather than written as a literal, so shifting the ladder moves these
-// tests' targets with it instead of stranding them under a stale level.
+// The level a pet needs for the mod `id`, read off the row so a moved gate moves these tests with
+// it.
 static int modGateCeiling(const char* id) {
     ContentRegistry r = ContentRegistry::embedded();
     return modEquipLevel(*r.mod(id));
@@ -3194,10 +3144,9 @@ void test_mod_fit_names_every_reason() {
     CHECK(ownedModList(r, load, gate - 1, "phishing", 1).front() == &rod);
 }
 
-// drawModPicker windowing (twin of train_screen's drawMovePicker fix): with more
-// than kModPickerMaxRows owned mods, the row list must CAP at the window and
-// SCROLL to follow the cursor, never overrun into the description zone at y=150.
-// Grants every embedded mod (16, well past the 6-row window) as an owned spare.
+// With more than kModPickerMaxRows mods the row list CAPS at the window and SCROLLS to follow the
+// cursor, never running into the description at y=150. Every embedded mod is granted as a spare,
+// well past the window.
 void test_mod_picker_windows_large_pool() {
     ContentRegistry r = ContentRegistry::embedded();
     ModSlots slots;
@@ -3212,10 +3161,7 @@ void test_mod_picker_windows_large_pool() {
     const int lastPick = static_cast<int>(owned.size()) - 1;
     CHECK(lastPick >= 6);
 
-    // (a) The focused row-cursor triangle for the LAST mod must still land inside
-    // the windowed list band (y in [22,150)): the pre-fix math (`kRowTop +
-    // pick*rowH`) would place it at 26 + 15*18 = 296, off the 224-tall panel and
-    // nowhere near the visible list.
+    // (a) The cursor triangle for the LAST mod still lands inside the list band, y in [22,150).
     ModPickerView pv;
     pv.petLevel = 99;
     pv.pick = lastPick;
@@ -3277,12 +3223,10 @@ void test_combat_panel_reports_every_live_state() {
     c.crewExploit.kind = CrewExploitKind::NegateNextHits;
     c.crewExploit.charges = 2;
 
-    // The panel reports a fighter across TWO surfaces, and "the operator cannot see it
-    // mid-fight" is the defect either of them can carry, so both are checked here rather
-    // than only the one that happens to be a list.
+    // The panel reports a fighter on TWO surfaces, and either can hide something mid-fight, so both
+    // are checked.
     //
-    // The four VITALS are the VS page's column of digits, effective: after the siphon
-    // and after the stack.
+    // The four VITALS are the VS page's digits: effective, after the siphon and the stack.
     const CombatVitals v = combatVitals(c);
     CHECK(v.power == 88 + 8);                // powerMultPct + stackPowerBonus, the SUM
     CHECK(v.defense == 20 + 6);              // defense + the Cipher stack
@@ -3487,11 +3431,9 @@ void test_wildcard_lock_freezes_a_slot() {
     CHECK(c.player().absorbedCount == paidBefore);
 }
 
-// EVERY mod must actually reach the fight. Wiring one up takes THREE edits that no
-// compiler ties together. A ModEffect value, the case in makePlayerCombatant that stores
-// or applies it, and a ModRule row without which ModStateSet::apply silently returns,
-// so a mod can ship looking complete, read as 0 at its hook, and cost a slot for nothing.
-// Walked over every row rather than a list, so the next mod is covered by arriving.
+// EVERY mod reaches the fight. Wiring one takes three edits no compiler ties together: a ModEffect
+// value, its case in makePlayerCombatant, and a ModRule row. Miss one and it reads as 0 and costs a
+// slot for nothing.
 void test_every_mod_reaches_the_fight() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("morphopus");
@@ -3576,14 +3518,10 @@ void test_ledger_grudge_scales_with_the_pool() {
     CHECK(ledgerGrudgePct(other) == 0);
 }
 
-// ===========================================================================
-// THE INVESTMENT LADDER, INSIDE A FIGHT. The tier resolvers are gated as pure
-// functions in test_progression.cpp; these are the other half: that the field
-// each one sets actually changes what happens at the table. Every gate here is
-// an A/B on ONE field of an otherwise identical fight: the seed, the kit and
-// the speeds are held fixed so the RNG stream and the turn order cannot move,
-// and the only difference between the two runs is the rung under test.
-// ===========================================================================
+// --- THE INVESTMENT LADDER, INSIDE A FIGHT ---
+// test_progression.cpp gates the resolvers; these gate that each changes a fight. Every one is an
+// A/B on ONE field, with the seed, the kit and the speeds held so the RNG stream and the turn order
+// cannot move.
 
 // Speed T1 (first strike): the fight's opening blow, doubled for whoever lands it.
 // Once, and once only. Also the thing that is easy to get wrong: the multiplier belongs
@@ -3628,12 +3566,8 @@ void test_backscatter_pays_out_of_what_the_wall_absorbed() {
     auto play = [&r](int backscatterPct, int cutPct) {
         Combatant p = mkCombatant(r, "P", 4000, 1, {"quick_jab"});
         Combatant e = mkCombatant(r, "E", 4000, 40, {"quick_jab"});
-        // A HEAVY swing on purpose. Every rung on the ladder is a percentage of a
-        // percentage, and the engine's arithmetic is integer throughout: at Quick Jab's
-        // own 6-point hit a 40% cut and a 40% cut with 20% pierce through it both floor to
-        // the same number, and the gate would read as "the tier does nothing". The lean is
-        // the standard combat magnitude knob (powerMultPct), so this is a bigger fighter
-        // rather than a special case.
+        // A HEAVY swing on purpose: the arithmetic is integer, and at Quick Jab's own size a 40%
+        // cut with and without 20% pierce through it floor to one number.
         e.powerMultPct = 2000;
         p.defense = cutPct;              // the wall the enemy's hits land on
         p.backscatterPct = backscatterPct;

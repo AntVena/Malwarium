@@ -110,12 +110,8 @@ void test_camo_rich_palette_is_mostly_the_real_thing() {
 }
 
 // --- Gate: the level arrives, HOLDS, and releases only when told to ---
-//
-// The promise the whole effect rests on. A colour that says "this pet is channelling
-// another line" has to stay put for as long as that is true: a level that drifted back
-// on its own would be describing a swing that finished rather than a move the pet is
-// still holding. So both ends are fixed points, and the only thing that moves the level
-// is the answer to `worn` changing.
+// The colour says "this pet is channelling another line", so it stays put for as long as that is
+// true. Both ends are fixed points, and only the answer to `worn` changing moves the level.
 void test_camo_level_holds_and_releases() {
     uint8_t l = 0;
     int ticks = 0;
@@ -192,11 +188,8 @@ void test_camo_zero_is_the_plain_draw() {
 }
 
 // --- Gate: a hit taken in borrowed colours flashes the CAMOUFLAGED pet ---
-//
-// The impact flash and the camouflage are both whole-body recolours, and drawn as
-// alternatives the flash won every frame the pet was struck, which read exactly like
-// getting hit cancelled the disguise. Composed, the hit is still legible (it has its own
-// release gate) and the colours underneath it are still the borrowed ones.
+// Both are whole-body recolours. Drawn as alternatives the flash wins, which reads as the hit
+// cancelling the disguise.
 void test_camo_flash_composes_over_it() {
     Steps g;
     const CamoRamp r = camoRampFrom(g.s);
@@ -231,12 +224,8 @@ void test_camo_flash_composes_over_it() {
 }
 
 // --- Gate: the colours hold on the beat the RIVAL is the one striking ---
-//
-// The bug this stands on. Derived from `hitBeat` (the most recent strike by EITHER
-// fighter) the camouflage was taken off the pet the instant the rival hit back, which
-// is the commonest thing that can happen next. The screen now reads a standing level, so
-// this frame, in which the pet is mid-recoil from a hit it just took, is still a
-// camouflaged pet.
+// `hitBeat` is the last strike by EITHER fighter, so a level read off it would drop the camouflage
+// the instant the rival hit back. In this frame the pet is mid-recoil, and still camouflaged.
 void test_camo_holds_through_a_counter_strike() {
     ContentRegistry reg = ContentRegistry::embedded();
     const SpriteData* ps = reg.sprite("SPR_PET_PAYPUP");
@@ -272,13 +261,8 @@ void test_camo_holds_through_a_counter_strike() {
 }
 
 // --- Gate: the state the level is eased toward survives the rival's whole turn ---
-//
-// The input to everything above, asserted in the fight rather than at the draw. What the
-// pet is wearing is a reading of ITS OWN last cast (`Combatant::lastMoveIdx`,
-// `WildPool::lastRolled`), and both are per-fighter and rewritten only when that fighter
-// acts, so a borrowed move is still what the pet is holding while the rival takes its
-// turn, hits it, and hits it again. An effect derived from anything the rival's turn
-// moves comes off the pet at the commonest thing that can happen next.
+// The same, asserted in the fight. What the pet wears is read off ITS OWN last cast
+// (Combatant::lastMoveIdx, WildPool::lastRolled), which only its own turn rewrites.
 void test_borrowed_colours_outlive_the_rivals_turn() {
     ContentRegistry reg = ContentRegistry::embedded();
     const CreatureDef* meta = reg.creature("cuttlefork");
@@ -321,12 +305,8 @@ void test_borrowed_colours_outlive_the_rivals_turn() {
 }
 
 // --- Gate: a borrowed cast is worn even when the rival is nothing to do with it ---
-//
-// The single-player case, and the one the whole effect lives or dies on: a wild malbeast
-// belongs to no line and fields only generic rows, so a rule that asked the fighter
-// opposite to be carrying the rolled move left the pet in its own colours through every
-// fight the game actually offers. What a borrowed cast names then is the LINE it came
-// out of, which is a fact about the cast and needs nothing from the other seat.
+// A wild belongs to no line and fields only generic rows, so a rule that needed the rival to carry
+// the rolled move would never fire in an ordinary fight. The cast names the LINE it came out of.
 void test_borrowed_line_is_worn_against_a_rival_that_has_nothing_to_do_with_it() {
     ContentRegistry reg = ContentRegistry::embedded();
     const CreatureDef* meta = reg.creature("cuttlefork");
@@ -359,12 +339,9 @@ void test_borrowed_line_is_worn_against_a_rival_that_has_nothing_to_do_with_it()
 }
 
 // --- Gate: copying the fighter opposite outranks wearing the line ------------
-//
-// Two ways a cast can be somebody else's, and the pet takes the more specific one. A move
-// sitting in the rival's own kit (or belonging to the rival's line) makes the pet a copy
-// of THAT creature, down to whatever accent it alone carries; a move from a line the
-// rival has nothing to do with makes it the line. The rank matters because both are true
-// at once whenever the rival is on the line the roll came from.
+// A move from the rival's kit or line makes the pet a copy of THAT creature, and any other makes it
+// the line. Both are true when the rival is on the line the roll came from, and the more specific
+// one wins.
 void test_camo_copies_the_rival_before_the_line() {
     ContentRegistry reg = ContentRegistry::embedded();
     const CreatureDef* meta = reg.creature("cuttlefork");
@@ -419,12 +396,8 @@ void test_camo_copies_the_rival_before_the_line() {
 }
 
 // --- Gate: a colour whose rung is taken moves over rather than being lost --------
-//
-// The ladder is indexed by the value of the pixel being replaced, so two hues a creature
-// wears at the SAME lightness (the ordinary shape of a two-tone design) both want one
-// rung. Keeping only the commonest of them spends a rung on an invented shade while a
-// real colour the creature actually has goes unworn, which is the one thing the baseline
-// exists to avoid rather than to cause.
+// The ladder is indexed by value, so two hues at the SAME lightness want one rung. Keeping only the
+// commonest would spend a rung on an invented shade while a real colour goes unworn.
 void test_camo_ramp_keeps_a_colour_whose_rung_is_taken() {
     // Four colours, two of them at the same luminance and differing only in hue: a green
     // and a purple that a value scale alone cannot tell apart.
@@ -456,11 +429,8 @@ void test_camo_ramp_keeps_a_colour_whose_rung_is_taken() {
 }
 
 // --- Gate: casts that name the same creature are one unbroken disguise -----------
-//
-// The dissolve says the pet is changing what it is copying, so it may only run when that
-// is true. A metamorphic pet rolls a fresh move every turn, and a run of them can keep
-// landing on the same creature: the fighter opposite, or the line it belongs to. What
-// the pet is wearing has to sit there across all of them.
+// The dissolve says the pet is changing what it copies. It rolls a fresh move every turn, and a run
+// of them can land on one creature, so the colours have to sit there across all of them.
 void test_camo_same_creature_across_casts_is_not_a_change() {
     ContentRegistry reg = ContentRegistry::embedded();
     const CreatureDef* meta = reg.creature("cuttlefork");
@@ -494,12 +464,9 @@ void test_camo_same_creature_across_casts_is_not_a_change() {
 }
 
 // --- Gate: the resting drift is rare, whole, and never the creature's own family ---
-//
-// The habitat's ambient FX_CAMO (core/model/idle_camo.h) has no cast to read and nothing
-// to interrupt it, so the cadence IS the feature: a drift that ran most of the time would
-// make the borrowed palette read as the creature's own colours, and one that turned its
-// slot over on the way out would spend its fade dissolving into a family the pet was
-// never wearing.
+// Nothing interrupts the habitat's FX_CAMO (core/model/idle_camo.h), so the cadence IS the feature.
+// Run most of the time it would read as the creature's own colours, and a slot that turned over on
+// the way out would fade into a family the pet was never wearing.
 void test_idle_camo_drifts_rarely_and_whole() {
     IdleCamo c;
 

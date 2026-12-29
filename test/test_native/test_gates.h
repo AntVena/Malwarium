@@ -1,10 +1,6 @@
-// test_gates.h (what every native gate unit shares): the includes, the CHECK
-// macro in both its harness flavours, and the fixtures more than one unit drives.
-//
-// The gates themselves live in test_<subject>.cpp beside this file; test_main.cpp
-// holds the roster and main(). A helper belongs HERE only once a second unit needs
-// it: one that drives a single subject stays private to that unit, where a reader
-// looking at the test can see what it does without leaving the file.
+// test_gates.h: what the native gate units share, the includes, the CHECK macro in both its harness
+// flavours, and the fixtures. The gates live in test_<subject>.cpp, and test_main.cpp holds the
+// roster and main(). A helper belongs HERE only once a second unit needs it.
 #pragma once
 #include <cmath>
 #include <cstdio>
@@ -133,12 +129,8 @@ inline void tapA(mal::Game& g) {
     g.onButton(lift(mal::Button::A));
 }
 
-// A COMPLETE B press. Five screens read B as a tap/hold pair. The ITEMS list once
-// Type-Tabs is owned, the MOVES picker, the Hacker VAULT once Bulk-Open is owned, the
-// CFG Factory Reset, and ROCK THE DOCK's bracket (tap starts the bout, hold opens the
-// focused entrant's scout sheet), and on those the press edge only ARMS. Elsewhere the
-// release is inert. Use this wherever a gate means "accept this row"; use a bare
-// press(B) followed by a tick only when the gate is deliberately driving a hold.
+// A COMPLETE B press, for a gate that means "accept this row". Some screens read B as a tap/hold
+// pair, and there the press edge only ARMS. Use a bare press(B) and a tick only to drive a hold.
 inline void tapB(mal::Game& g) {
     g.onButton(press(mal::Button::B));
     g.onButton(lift(mal::Button::B));
@@ -391,12 +383,9 @@ inline bool says(const Game& g, const char* s, Pal c) {
     return finds(fb, s, palColor(c));
 }
 
-// True if any pixel in [x0,x1)×[y0,y1) differs between two framebuffers.
-//
-// This is what "the slot is clear" means when a screen stands in a PLACE
-// (Game::habitatScene). The panel behind an icon is not blank `paper`, so the claim is
-// made against a frame that differs only in the thing under test, which says it about
-// the icon rather than about the whole screen.
+// True if any pixel in [x0,x1)×[y0,y1) differs between two framebuffers. A screen that stands in a
+// PLACE (Game::habitatScene) has no blank `paper` behind an icon, so "the slot is clear" is a claim
+// against a frame that differs only in the thing under test.
 inline bool regionDiffers(const Framebuffer& a, const Framebuffer& b,
                           int x0, int y0, int x1, int y1) {
     for (int y = y0; y < y1; ++y)
@@ -507,14 +496,10 @@ inline void enterSubmenuId(Game& g, SubmenuId id) {
     g.onButton(press(Button::B));                 // enter the submenu
 }
 
-// Walk ARCH to a STORED pet's record, whichever family shelf it happens to be on.
-// The picker's groups and the rows inside them are SCANNED rather than counted: which
-// shelf a pet sits on is a property of its line, and both the family order
-// (kCreatureLines) and the rack's contents are content that moves. Leaves the game in
-// that pet's L3 record with its action set open.
-// Back out of wherever the menu was left, so an ARCH walk always starts from the
-// carousel. The same guard enterArcadeCabinet keeps, and for the same reason: these
-// helpers are called in sequence and each one's commit lands somewhere different.
+// Walk ARCH to a STORED pet's record, whichever family shelf it is on, and leave its action set
+// open. The groups and their rows are SCANNED, since which shelf a pet sits on is content that
+// moves. Backs out of the menu first: these helpers run in sequence, and each one's commit lands
+// somewhere different.
 inline void archBackToIdle(Game& g) {
     for (int i = 0; i < 4 && (g.nav() == Game::Nav::Detail ||
                               g.nav() == Game::Nav::Submenu ||
@@ -726,12 +711,10 @@ inline int stackerHoldNarrow(const Stacker& s, int k) {
     return stackerHoldLine(s, k);
 }
 
-// Play a whole Stacker board through the REAL button path, locking the k-th run at
-// `col(k)` until it returns -1, then letting the intruders drop until the board ends.
-// Leaves the run parked on its result; the caller presses once more to finish it.
-// False if a column turned out unreachable, which would make the test a no-op rather
-// than a failure. The board is re-dealt first from `seed`, so `col` aims at known
-// intruders. Shared by the AV gates and the arcade's.
+// Play a whole Stacker board through the real buttons, locking the k-th run at `col(k)` until it
+// returns -1, then letting the intruders drop until the board ends. The caller presses once more to
+// finish it. False if a column was unreachable. The board is dealt from `seed` first, so `col` aims
+// at known intruders.
 template <typename ColFn>
 bool playStackerBoard(Game& g, ColFn col, uint32_t seed = kStackerGateSeed) {
     g.dealStacker(seed);
@@ -838,9 +821,8 @@ inline void explPickCategory(Game& g, ExplCat cat) {
         g.onButton(press(Button::A));
 }
 
-// EXPL -> STORY's area list, the level the ladder gates used to open straight onto.
-// A gate that is about the LADDER should not have to know that the picker is in front
-// of it; one that is about the picker drives it by hand instead.
+// EXPL -> STORY's area list, for a gate about the LADDER, which should not have to know the picker
+// is in front of it.
 inline void enterStoryLadder(Game& g) {
     enterSubmenuId(g, SubmenuId::Expl);
     explPickCategory(g, ExplCat::Story);
@@ -906,12 +888,9 @@ inline void walkToWifiEvent(Game& g) {
         } else if (g.nav() == Game::Nav::ShiboleetHail ||
                    g.nav() == Game::Nav::Shiboleet ||
                    g.nav() == Game::Nav::ShiboleetVerdict) {
-            // A guardian, which is what a DRY sighting queue routes to on its cadence
-            // beat (game_net.cpp), and a native run's queue is always dry, so every
-            // walk helper meets one. It is THREE screens (game_shiboleet.cpp): the hail,
-            // the riddle, then the verdict. B steps each of them, and whichever way the
-            // last one lands (back to Idle, or into the guardian's fight) the loop above
-            // already handles the next screen.
+            // A guardian, which a DRY sighting queue brings on its cadence beat, and a native run's
+            // queue is always dry. THREE screens (game_shiboleet.cpp): the hail, the riddle, the
+            // verdict. B steps each, and the loop above handles wherever the last one lands.
             g.onButton(press(Button::B));
         } else if (g.nav() == Game::Nav::Idle) {
             if (g.exploreWalk().active) pingExplore(g); else enterWalk(g);
@@ -949,12 +928,8 @@ inline void walkAndCreditNetwork(Game& g, const uint8_t* bssid, const char* ssid
     resolveWifiEventToIdle(g);
 }
 
-// Loops the Walk, auto-resolving whatever the periodic roll types (Fight on
-// any Wild encounter, continue through any Wi-Fi event), until it lands in
-// real combat: either path (a Fight or an awakened Wi-Fi guardian) goes
-// through buildPlayerCombatant, so this is the shared way to reach a REAL
-// battle entry (as opposed to the debugStartCombat dev/test hook, which
-// deliberately stays raw/unbuffed).
+// Walks until a REAL fight opens, taking a Wild's Fight and pressing on through any Wi-Fi event.
+// Both ways in build the pet with buildPlayerCombatant, which debugStartCombat does not.
 inline void walkToAnyCombat(Game& g) {
     uint32_t t = 0;
     for (int i = 0; i < 2000 && g.nav() != Game::Nav::Combat; ++i) {

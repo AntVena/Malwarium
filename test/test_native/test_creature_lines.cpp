@@ -50,8 +50,8 @@ void test_canine_line_evolution_branch() {
     }
 }
 
-// Pingcub is the ursine chain's own head: Malbear and its Daemon pair are reached
-// only through it, now that Paypup heads the canine chain instead.
+// Malbear and its Daemon pair are reached only through Pingcub, since Paypup heads the canine
+// chain.
 void test_pingcub_rejoins_the_bear_line() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pingcub = r.creature("pingcub");
@@ -106,10 +106,9 @@ void test_frog_line_linear() {
     }
 }
 
-// Anglerfish line (Phishing) is the DEEP-DIVE catch: Phishlet only joins the Phrogspawn
-// egg's hatch pool once DEEPWEB_DEPTH_64 (the 2nd DeepWeb-depth milestone) is earned;
-// Tadpoll is always in the pool. OperatorReveals::opens is the granular gate the pool loop
-// consults, so assert it directly (an rng-driven full hatch would be flaky on the 50/50).
+// Phishlet joins the Phrogspawn egg's pool only once DEEPWEB_DEPTH_64 is earned, and Tadpoll is
+// always in it. Asserted on the gate the pool reads (OperatorReveals::opens), since a hatch is a
+// 50/50.
 void test_anglerfish_deepdive_hatch_gate() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* phishlet = r.creature("phishlet");
@@ -535,8 +534,8 @@ void test_hatch_reveal_plays_the_animation() {
     CHECK(!g.petRecord().inEggPhase());
 }
 
-// The reveal is every line's now, the Ransomware one included: its DISK DECRYPTION board
-// was spent at lay-time like everyone else's, so the home stretch belongs to the chord.
+// The reveal is every line's, the Ransomware one included: its board is played as the egg is laid,
+// so the home stretch belongs to the chord.
 void test_hatch_reveal_covers_the_decryption_line() {
     Game g;
     pickFirstEggLine(g);
@@ -620,11 +619,8 @@ void test_mirror_gates_metamorphic_line() {
             CHECK(std::strcmp(l->eggCreatureId, "polystaria") == 0);
 }
 
-// The hatch line-select: the Phishing line is gated behind the first
-// DeepWeb-depth milestone (DEEPWEB_DEPTH_8), so a fresh save offers only Ransomware
-// and line-select auto-skips. Once depth 8 is earned, a fresh hatch presents
-// the choice; A cycles, B lays the chosen line's egg. Choosing Phishing lays
-// Phrogspawn -> hatches to Tadpoll (Phishing).
+// The Phishing line opens at DEEPWEB_DEPTH_8, so until then a fresh save skips the choice. Once it
+// is open, A cycles the lines and B lays the chosen one's egg.
 void test_line_select_phishing_egg() {
     Game g;                                     // FreshHatch: only Ransomware unlocked
     CHECK(!g.inLineSelect());                   // one line -> auto-skip, egg laid

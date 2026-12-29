@@ -13,9 +13,8 @@
 
 namespace mal {
 
-// Concrete LovyanGFX device: ST7789 over the board's hardware SPI bus.
-// Backlight is NOT managed here: the demo drives PIN_LCD_BL as a plain GPIO
-// (digitalWrite HIGH), so Esp32Display owns it directly (no Light_PWM).
+// ST7789 over the board's hardware SPI bus. The backlight is Esp32Display's own (display_esp32.h),
+// so there is no Light_PWM here.
 class LgfxWaveshareS3 : public lgfx::LGFX_Device {
     lgfx::Panel_ST7789 panel_;
     lgfx::Bus_SPI bus_;

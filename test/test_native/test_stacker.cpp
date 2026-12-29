@@ -630,12 +630,8 @@ void test_maint_outcome_says_what_came_off() {
     CHECK(g.maintRun() && g.maintRun()->fragRemoved == 5);
 }
 
-// The Replication Ghost's whole lifecycle, which until now had no way to begin: the
-// model carried a flag, a setter and a save field that nothing ever set true, so the AV
-// screen's GHOST state and the AIR_GAPPED row were both unreachable by play.
-// Worm-line only (game_maint.cpp's resolveMaint): a phantom self-copy is that line's
-// own failure mode, the way Lockout is Ransomware's, so every raising case here hatches
-// "nodeatode" (the Worm line's Process) rather than the default.
+// The Replication Ghost, from the failed defrag that raises it to its cure. Worm-line only
+// (game_maint.cpp's resolveMaint), so every case here that raises one hatches a Nodeatode.
 void test_replication_ghost_is_raised_by_a_failed_defrag_on_a_critical_disk() {
     // A failed defrag on a disk that is NOT yet critical is just a failed defrag, even one
     // whose own penalty takes the disk there.
@@ -822,12 +818,8 @@ void test_renamed_ids_table_invariants() {
         CHECK(rows[i].sinceVersion >= kOldestAcceptedVersion);
         CHECK(rows[i].sinceVersion <= kSaveVersion);
 
-        // The point of the table: `from` is gone from content, `to` is real. A `from`
-        // that still resolves means the id was never actually retired.
-        //
-        // Asked of BOTH id spaces rather than of creatures alone: the table carried
-        // nothing but creatures until v54 renamed an item, and a check that knows only
-        // one kind would call a live item id a dead one.
+        // A row's `from` is gone from content and its `to` is real. Asked of creatures AND items,
+        // since the table renames both.
         auto resolves = [&r](const char* id) {
             return r.creature(id) != nullptr || r.item(id) != nullptr;
         };

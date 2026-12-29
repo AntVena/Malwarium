@@ -22,9 +22,8 @@ using namespace mal;
 
 namespace {
 
-// How often an idle session is written back. The device autosaves on the same
-// cadence (kSaveAutosaveMs) to capture passive decay without thrashing flash; here
-// it is what makes a closed tab cost seconds rather than a session.
+// How often an idle session is written back. Oftener than the device's kSaveAutosaveMs, since there
+// is no flash to wear here and a closed tab costs whatever has not been written.
 constexpr uint32_t kWebAutosaveMs = 5000;
 
 struct App {
@@ -274,9 +273,8 @@ EMSCRIPTEN_KEEPALIVE void mal_dbg_wear(int index) {
 
 int main(int, char**) {
     g.store = new WebSaveStore();
-    // FreshHatch is a fallback the store never reaches: load() returns either the
-    // visitor's own readable save or the baked seed, and either boots the pet it names
-    // regardless of the mode passed here.
+    // FreshHatch is never reached: load() always returns a save, the visitor's own or the baked
+    // seed, and a save boots the pet it names.
     g.game = new Game(StartMode::FreshHatch, "cuttlefork", g.store, std::random_device{}());
     g.game->setSoundOut(&sound);
     g.fb = new Framebuffer(kActiveW, kActiveH);

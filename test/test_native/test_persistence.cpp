@@ -40,13 +40,9 @@ void test_loadout_expl_nav() {
       tapC(g);
       CHECK(g.nav() == Game::Nav::Cursor); }
 
-    // EXPL: the NESTED area/sub-area list. Areas are LINEAR complete-to-
-    // advance; every sub-area of an OPEN area is reachable (explore any, one at a time).
-    // Three-level nav: entering parks on the ACTIVITY PICKER's STORY row; B opens it
-    // onto the area-0 header, B DRILLS into the area, then B arms its first open
-    // sub-area 1 → the IDLE habitat. Re-open and A cycles to sub-area 2. Area 1's subs
-    // stay LOCKED until area 0 clears (its header still isn't enterable-to-arm: a
-    // locked area is inert).
+    // EXPL opens on the picker's STORY row. B opens the area list, B drills into area 0, and B arms
+    // its first sub-area, which returns to the habitat. Any sub-area of an OPEN area can be armed,
+    // and area 1's stay locked until area 0 clears.
     { Game g{StartMode::Hatched}; enterSubmenuId(g, SubmenuId::Expl);
       CHECK(g.nav() == Game::Nav::Submenu);
       g.render(fb); CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
@@ -1390,9 +1386,8 @@ void test_arch_reimage_sends_a_diverted_daemon_home() {
     CHECK(g.petRecord().moves.owns("mass_mailer") && !g.petRecord().moves.owns("logic_bomb"));
 }
 
-// Laying an egg used to LOCK YOU IN: line-select disabled C because "an empty save has no
-// pet to return to". Reaching it from an ARCH Store makes that false (the pet is on the
-// shelf), so C now backs out to ARCH, where deploying it back is one confirm away.
+// Reached from an ARCH Store, line-select lets C back out: the pet is on the shelf, where deploying
+// it again is one confirm away.
 void test_line_select_backs_out_to_arch_when_the_rack_has_a_pet() {
     Game g{StartMode::Hatched, "paypup"};
     // Two unlocked lines, so the hatch actually STOPS on the choice: with one line
@@ -1539,12 +1534,11 @@ void test_idle_wander_stays_inside_the_living_box() {
     }
 }
 
-// A walker ambles and then stands still, a flier is almost always in the air, and a swimmer drifts
-// on both axes and then holds station.
+// A walker ambles and stands still, a flier is almost always in the air, and a swimmer drifts on
+// both axes and holds station.
 //
-// The habitat plays a creature's "walk" clip while the wander travels, so a mover that retargets
-// the beat it arrives never shows its idle. longestStill asks whether it pauses for long enough to
-// play one through.
+// The habitat plays "walk" while the wander travels, so longestStill asks whether a mover rests
+// long enough to play its idle through.
 void test_idle_wander_reads_differently_per_locomotion() {
     const int beats = 4000;
 

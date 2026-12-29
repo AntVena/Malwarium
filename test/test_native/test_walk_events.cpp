@@ -282,20 +282,10 @@ void test_wifi_auto_plays_out_after_hold() {
     CHECK(g.operatorRecord().bits == bits0 + kLootBitsReward);          // the free loot landed
 }
 
-// ===========================================================================
-// Backlog /: shops as explore events + the two shop consumables.
-// A storefront is a self-contained walk event (like the Wi-Fi event): one item,
-// restocked + priced per that area's own shop def (src/core/content/areas/). Byte
-// to Eat (Citrus Circuit -> Null Noodles) and Pier-to-Peer (The Pirate Bayou ->
-// R007_B33R). The two items break "+Hunger = fills" in opposite ways.
-// ===========================================================================
+// --- Storefronts, and the two things they sell that break "+Hunger = fills" ---
 
-// Bounded search: walk until the periodic roll types a storefront shop event,
-// leaving the game AT Nav::Shop. Dismisses any other typed event (Wild via a
-// Sinkhole Trap, Wi-Fi via B, boss via ride-out): robust to the weight mix.
-// `stopAt` is the shop nav (Shop or ModShop) this walk is trying to reach; landing
-// in the OTHER shop kind just leaves it (C) so the walk keeps stepping instead of
-// getting stuck there.
+// Walk until a storefront opens, leaving the game on it, and dismiss everything else on the way.
+// `stopAt` is Shop or ModShop, and the OTHER kind is left with C.
 static void walkToShopNav(Game& g, Game::Nav stopAt) {
     g.inventory().add("sinkhole_trap", 60);   // bypass Wild encounters, free
     enterWalk(g);
@@ -764,12 +754,11 @@ void test_cache_common_pool_single_drop() {
     CHECK(commonPool() - pool0 == 1);                // exactly one common item
 }
 
-// EVERY understood item must be obtainable in play: the starting shelf, a container's reward pool,
-// the walk's pool (kLootPool), an AREA's or zone's drop table, a shop price, a container the walk
-// can FIND, a warp key, a MERGE HUB recipe's output, or an ACHIEVEMENT.
+// EVERY item can be had in play: the starting shelf, a container's pool, the walk's, an area's or
+// zone's drops, a shop, a container the walk can FIND, a warp key, a recipe's output, or an
+// ACHIEVEMENT.
 //
-// The container rule is findWeight and not "is a container": one that is only ever granted has to
-// justify itself through the achievement table.
+// A container the walk never drops has findWeight 0, so it needs another of these paths.
 void test_item_earn_coverage() {
     ContentRegistry r = ContentRegistry::embedded();
     Inventory starting = Inventory::starting();
@@ -866,7 +855,7 @@ void test_item_earn_coverage() {
         CHECK(r.item(usb)->bitsPrice == 0);
     }
     CHECK(r.item("hypervisor_usb")->bitsPrice > 0);
-    // The untiered legacy cache is deliberately unfindable now, and so is the earned-only
+    // The untiered legacy cache is deliberately unfindable, and so is the earned-only
     // Commendation Cache: the walk must never roll either.
     CHECK(r.item("sealed_cache")->cache.findWeight == 0);
     CHECK(r.item("commend_cache")->cache.findWeight == 0);

@@ -117,12 +117,8 @@ void test_hacker_rank_up_grants_reward() {
     // bits-granting step (a loot cache) before landing on Wifi. Noise can only
     // ADD, so a lower bound still proves the reward itself fires.
     CHECK(rankUpBitsGrant >= kHackerRankUpBitsReward);
-    // The rank-up celebration ITSELF still isn't logged, but each of the
-    // `perRank` new-network credits now also grants + logs a discovery Sealed
-    // Cache (the pcap-blowup follow-on reward), so log size DOES grow (capped
-    // at EventLog::kCapacity). Assert the property directly: no entry mentions
-    // the rank-up celebration text, rather than asserting "size didn't move"
-    // (the reward logging writes an entry, so that would be wrong).
+    // The rank-up itself is not logged. The log still grows, by the discovery cache each network
+    // grants.
     for (int i = 0; i < g.log().size(); ++i)
         CHECK(std::strstr(g.log().at(i).text, "RANK") == nullptr);
 
@@ -573,10 +569,9 @@ void test_network_discovery_repeat_familiar_vs_home_turf() {
     for (int i = 0; i < 8; ++i) walkAndCreditNetwork(g, common[i], "Common");
     CHECK(g.operatorRecord().networksSeen == 9);   // still just the 9 originals: no new credit
 
-    // `rare` (count 1) is now strictly below all 8 "common" networks (count 2), so a repeat is
-    // familiar-but-occasional: pet XP and Happiness, no Hacker Rank XP. Read off
-    // netDiscoveryFlavor_, since a sinkholed wild on the way pays combat XP of its own. Nothing
-    // else touches hackerRank or networksSeen.
+    // `rare` (met once) sits below the 8 common networks (met twice), so a repeat is familiar but
+    // occasional: pet XP and Happiness, and no Hacker Rank XP. Read off netDiscoveryFlavor_, since
+    // a sinkholed wild on the way pays combat XP of its own.
     const int rank0 = g.operatorRecord().hackerRank;
     queueAndReachWifiEvent(g, rare, "Rare");
     CHECK(g.operatorRecord().networksSeen == 9);                 // no Hacker Rank credit
@@ -593,14 +588,9 @@ void test_network_discovery_repeat_familiar_vs_home_turf() {
     resolveWifiEventToIdle(g);
 }
 
-// A dry sighting queue costs the pet NOTHING, and on the cadence beat it summons the
-// area's guardian instead (game_net.cpp routes it, game_shiboleet.cpp runs it).
-//
-// Taxing a dead zone would be the inverse of this seam, and is what it exists to avoid:
-// a Happiness penalty on the 1st miss and every Nth after grinds a ten-minute unmonitored
-// walk down by ~30 on a ~37s Wi-Fi cadence, for the crime of being somewhere with no new
-// networks. The streak is counted on exactly that rhythm (it is what paces the guardian),
-// so the beat that could sting is the beat that puts something in front of the pet.
+// A dry sighting queue costs the pet NOTHING, and on the cadence beat it summons the area's
+// guardian (game_net.cpp, game_shiboleet.cpp). Taxing a dead zone would punish a player for being
+// somewhere with no new networks.
 void test_network_discovery_empty_queue_costs_nothing_and_summons_a_guardian() {
     Game g{StartMode::Hatched};
     g.model().setHappiness(80);   // headroom: a penalty would be visible rather than
@@ -1283,13 +1273,8 @@ void test_register_handshake_rotates_at_cap() {
     CHECK(g.operatorRecord().cant.handshakesSeen == kHandshakeDedupCap + 2);
 }
 
-// The core "leave the house and come home" requirement, for SHAKES: the
-// handshake dedup ledger PERSISTS (save v7), so a reboot never re-credits a
-// handshake already captured. (NETS/registerNetwork has no equivalent save-blob
-// guarantee: real-network dedup/history is the SD-backed NetworkLedger; registerNetwork's
-// pending queue is deliberately ephemeral, see game.h's comment on it. Native
-// tests don't exercise real SD file I/O: see forgeLegacyNetworkBytes's sibling
-// note and net_capture.h's own documented host/device testing boundary.)
+// The handshake ledger is in the save, so a reboot never credits a handshake twice. The networks
+// met live in a file on the card (NetworkLedger), which no native test reads.
 void test_audit_ledgers_persist_no_recredit() {
     MemSaveStore store;
     uint8_t shake[6] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x22};
@@ -1329,13 +1314,8 @@ void test_save_v7_ledger_roundtrip() {
 
 // pcap-blowup fix: filename derivation + discovery rewards --------
 
-// buildPcapFilename (pcap_naming.h) is the pure piece net_capture.h uses to name
-// a session after the network it captured, instead of a sequential audit_N
-// counter (the counter scheme is what minted a fresh file every arm/seal radio
-// cycle regardless of whether anything new was heard). A sanitized SSID is
-// preferred; the promiscuous EAPOL-only capture path never actually sees one
-// (DATA frames only, no beacons), so v1 always falls back to the BSSID hex:
-// exercise both paths since the helper supports both.
+// A session is named after its network. A sanitized SSID is preferred, and the BSSID's hex stands
+// in when the name was never heard.
 void test_pcap_naming_sanitizes_and_falls_back_to_bssid() {
     char name[24];
     // No SSID -> BSSID hex fallback, deterministic + collision-free per network.

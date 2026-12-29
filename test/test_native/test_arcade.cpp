@@ -112,12 +112,8 @@ void test_arcade_difficulty_paces_the_run() {
     CHECK(medium < hard);
 }
 
-// The Clutch has no clock to speed up, so its dial is how many times the raft halves:
-// a narrower survivor, found from less information. The run now resolves the instant
-// the live egg falls out of the surviving span (see game_eggpick.cpp), so the dial is
-// a CEILING, not a guaranteed length, only a run that keeps the egg in span the whole
-// way actually spends every round the dial allows. Asserted on that perfect path, which
-// is still the one thing the setting is allowed to change.
+// The Clutch has no clock to speed up, so its dial is how many times the raft halves. A run ends as
+// soon as the egg falls out of the span, so the dial is a ceiling, asserted on the perfect path.
 void test_arcade_clutch_rounds_follow_the_dial() {
     auto roundsToResolvePerfect = [](ArcadeDifficulty d) {
         Game g{StartMode::Hatched};
@@ -229,8 +225,7 @@ void test_stack_overflow_fires_on_the_second_row() {
     CHECK(!earned(n, ach::kStackOverflow));
 }
 
-// v47: the per-cabinet tallies survive a reboot, and they are keyed by the cabinet's
-// id rather than by its row, so the tally that comes back is the one that went out.
+// The per-cabinet tallies survive a reboot, keyed by the cabinet's id and not by its row.
 void test_arcade_tallies_persist() {
     MemSaveStore store;
     const int row = arcadeGameIndexById("stacker");

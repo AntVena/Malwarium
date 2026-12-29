@@ -1,11 +1,9 @@
-// test_listnav.cpp: the list-navigation contract every screen shares
-// (src/core/app/game/game_listnav.cpp): A steps forward and repeats when held, C
-// cancels on a tap and walks BACKWARD when held, and the row set each one walks is
-// whatever the focused screen draws.
+// test_listnav.cpp: how every list is walked (src/core/app/game/game_listnav.cpp). A steps forward
+// and repeats when held, C cancels on a tap and walks BACKWARD when held, over the rows the focused
+// screen draws.
 //
-// The gates here drive the real input path (press edges, ticks, release edges), because
-// the whole contract lives in the gap between them: what a press means is decided by how
-// long it stays down, and a gate that only ever sends press edges cannot see that.
+// Driven through press edges, ticks and release edges, because what a press means is decided by how
+// long it stays down.
 #include "test_gates.h"
 
 #include <functional>

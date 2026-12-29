@@ -31,7 +31,7 @@ public:
         ledcAttachPin(PIN_LCD_BL, BACKLIGHT_LEDC_CHANNEL);
         ledcWrite(BACKLIGHT_LEDC_CHANNEL, duty_);
 #else
-        // Backlight is a plain GPIO on this board (PIN_LCD_BL=46): HIGH = on.
+        // No PWM on this board: the backlight is a plain GPIO, HIGH = on.
         pinMode(PIN_LCD_BL, OUTPUT);
         digitalWrite(PIN_LCD_BL, HIGH);
 #endif
@@ -39,10 +39,8 @@ public:
         lcd_.fillScreen(palColor(Pal::PAPER));
     }
 
-    // Apply a backlight duty (0..255). With PWM this dims; without, it degrades to
-    // on/off (any non-zero duty = full on) so the CFG level still does *something*
-    // and the panel is never left dark by a mid-range level. Remembers the duty so
-    // wake() can restore it after a sleep blanked the backlight.
+    // A backlight duty (0..255), kept so wake() can restore it. Without PWM any non-zero duty is
+    // full on, so no CFG level leaves the panel dark.
     void setBacklight(uint8_t duty) {
         duty_ = duty;
 #if HAS_BACKLIGHT_PWM

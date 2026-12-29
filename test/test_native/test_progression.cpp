@@ -164,11 +164,8 @@ void test_defense_curve_never_caps() {
 }
 
 // --- Gate: a bonus the brace cap refuses is paid, not dropped ---
-//
-// A clamp is a promise about the ceiling. A pet at the brace cap would get nothing from its
-// next Defence point's brace half and no screen would say so, so the discard converts to
-// max-Health at the level table's own exchange (capOverflowHealth), and the cap does not
-// move. The rating itself has no cap, so it never overflows.
+// A Defence point at the brace cap would buy nothing with its brace half, and no screen would say
+// so. The discard becomes max Health at the level table's own exchange (capOverflowHealth).
 void test_brace_cap_overflows_into_health() {
     // The exchange: what the same investment would have bought spent on max-Health, and
     // never more. Overflowing must not be the better outcome.
@@ -400,12 +397,7 @@ void test_creature_level_persist_evolution_reset_egg() {
     CHECK(b.active.statPoints[0] == 1 && b.active.statPoints[1] == 0 && b.active.statPoints[2] == 2);
 }
 
-// Regression: ARCH Store/Deploy round-trips a pet's creature level (combatLevel_/
-// combatXp_/statPoints_/slotKinds_), not just its care stats. Before the fix,
-// SaveStoredPet never carried these fields, so a leveled pet silently reset to
-// level 0 on Store -> Deploy. Levels a pet, stores it, deploys a placeholder in
-// its place, then deploys the leveled pet back out and confirms level/XP/points
-// survived the round-trip through the rack.
+// A pet's level, XP and stat points come back from the rack as they went in.
 void test_arch_store_deploy_preserves_creature_level() {
     Game g{StartMode::Hatched, "paypup"};
     g.addCombatXp(1200);                              // level the active pet up
@@ -487,13 +479,9 @@ void test_combat_auto_pacing() {
       CHECK(g.combat().lastMoveName()[0] != '\0'); }
 }
 
-// Combat-length balance: a typical fight should resolve in ~4–8
-// exchanges (an exchange = both actors act ≈ 2 resolved turns). The per-stage
-// offensive scale (kStagePowerScalePct) keeps player output pacing tier-scaled
-// enemy Health so higher stages don't drag. We sample many seeded fights per
-// representative matchup and assert the MEDIAN exchange count lands in-band:
-// individual seeds spread wider (that variance is intended), so the median is the
-// contract, not any single fight.
+// A typical fight resolves in about 4 to 8 exchanges (one is both actors acting).
+// kStagePowerScalePct keeps the player's output pacing the enemy's Health as stages climb. The
+// MEDIAN over many seeds is the contract, since single fights spread wider.
 static int medianExchanges(const Combatant& player, const CombatEnemy& enemySpec,
                            const ContentRegistry& reg) {
     std::vector<int> ex;
@@ -605,12 +593,8 @@ static bool holdsMove(const CombatEnemy& e, const char* id) {
 }
 
 // --- Gate: a malbeast is its own creature at every depth ---
-//
-// Two bodies sharing a tier used to carry identical kits, so no two wilds were worth
-// farming differently: a win teaches out of the beaten enemy's own kit
-// (rollEnemyMoveDrop), and there was nothing on one that was not on the other. The
-// signature is what a creature says about itself; this holds it to the three things that
-// makes true.
+// A win teaches out of the beaten enemy's kit (rollEnemyMoveDrop), so its signature is what makes
+// one wild worth farming over another on the same tier.
 void test_wild_signature_is_the_creatures_own() {
     ContentRegistry r = ContentRegistry::embedded();
 
@@ -700,12 +684,10 @@ void test_wild_signature_is_the_creatures_own() {
         }
 }
 
-// The difficulty ramp across a sector's sub-areas:
-//   (1) it changes the moveset for sub > 0, and at sub 0 only adds this area's own Attack;
-//   (2) a fresh Paypup's win rate never rises across sub 0..4;
-//   (3) it clears sub 0 nearly always, and the apex is a GATE and not a wall.
-// Built from the kit a hatch owns (MoveLoadout::startingForLine), or it measures a pet nobody
-// plays.
+// Across a sector's sub-areas the ramp changes the moveset past sub 0, and at sub 0 only adds the
+// area's own Attack. A fresh Paypup's win rate never rises with depth: it clears sub 0 nearly
+// always, and the apex is a GATE and not a wall. Built from the kit a hatch owns, or it measures a
+// pet nobody plays.
 void test_explore_subarea_ramp() {
     ContentRegistry r = ContentRegistry::embedded();
     // (1) Shape: sub 0 keeps the roster moves; each later sub swaps in a distinct,
@@ -969,12 +951,9 @@ void test_ransom_note() {
     CHECK(a.player().health == c2.player().health);    // identical replay
 }
 
-// A passive nobody ever sees is a passive that doesn't exist. The mechanic working when
-// armed says nothing about how often a REAL fight arms it: a healthy Process pet against
-// the weakest practice dummy out-speeds it and takes only a couple of hits all fight, so
-// the pool has very few chances to fill. This pins the reachable rate at that worst case,
-// through the same builders the Game uses, so a future tuning pass can't quietly starve
-// the passive back out of sight.
+// A passive nobody sees may as well not exist. A healthy Process pet against the weakest dummy
+// takes only a couple of hits, so the pool has few chances to fill. This pins how often a REAL
+// fight arms it at that worst case.
 void test_ransom_note_shows_up_in_pve() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("paypup");           // Process, ransomware
@@ -995,14 +974,9 @@ void test_ransom_note_shows_up_in_pve() {
     CHECK(fightsWithPool > kFights * 2 / 3);   // seen in most fights, not the odd one
 }
 
-// the per-sub-area enemy LEVEL + the level-difference XP scaling.
-//   (1) applyWildSubAreaRamp stamps the rung's band centre and thickens Health at the
-//       deeper subs (the "rolled level-up stats");
-//   (2) wildWinXp scales the flat base by (enemy − pet): parity = base, punching up
-//       pays more per level than farming under costs, the under side floors early,
-//       both ends clamped, never <1.
-// A band matches the pet only on its centre, follows it at half the gap either side,
-// stops kBandHalfWidth out and never drops below 0. Each level moved is one stat point.
+// The enemy LEVEL of a sub-area. applyWildSubAreaRamp stamps the band's centre and thickens Health
+// with depth. A band matches the pet only on its centre, follows it at half the gap either side,
+// stops kBandHalfWidth out and never drops below 0.
 void test_level_band_follows_the_pet_inside_its_width() {
     const int c = ladderBandCentre(2, 0);
     CHECK(c == 2 * kBandLevelsPerArea);
@@ -1095,13 +1069,10 @@ void test_care_branch_trades_power_for_body() {
     CHECK(cg.maxHealth > cb.maxHealth);             // Good is the durable half...
     CHECK(cb.powerMultPct > cg.powerMultPct);       // ...and Bad the aggressive one
 
-    // (3) The trade, in EFFECTIVE Health: the Good branch pays part of its survival as
-    //     DEF rating (kBranchGoodDefense), and a rating is worth maxHealth * (100 + DEF)
-    //     / 100 on the Defence curve. Measured as the two cross-products rather than as
-    //     a ratio, so no integer division sits between the gate and the thing it is
-    //     claiming; a tenth of tolerance either way, since the leans round to whole units.
-    //     Priced on the STARTING loadout (ModSlots::starting: Firewall Patch installed from
-    //     hatch), because that rating is under every pet the armour half stacks onto.
+    // (3) The trade, in EFFECTIVE Health, maxHealth * (100 + DEF) / 100: the Good branch takes part
+    // of its survival as DEF rating (kBranchGoodDefense). Compared as cross-products, so no
+    // division sits in the way, with a tenth of tolerance for rounding, on the STARTING loadout
+    // every pet has.
     CHECK(cg.defense == cb.defense + kBranchGoodDefense);
     const ModSlots start = ModSlots::starting();
     const Combatant sg = makePlayerCombatant(reg, *good, moves, start);
@@ -1111,13 +1082,9 @@ void test_care_branch_trades_power_for_body() {
     CHECK(badReach * 10 >= goodReach * 9 && badReach * 9 <= goodReach * 10);
 }
 
-// evolution-gating on MOVES (not just slots). A move opens at its
-// minStage; owning it earlier isn't enough. Three contracts:
-//   (1) the pure gate moveUnlockedAtStage();
-//   (2) makePlayerCombatant fields an equipped-but-locked move ONLY once evolved
-//       (always keeps the innate default);
-//   (3) the equip picker refuses a locked move (a pet owns its line's whole kit
-//       from the hatch, and can slot only what its stage has opened).
+// A move opens at its minStage, and owning it earlier is not enough: (1) moveUnlockedAtStage; (2)
+// makePlayerCombatant leaves an equipped but locked move out, and keeps the innate; (3) the picker
+// refuses it.
 void test_move_evolution_gating() {
     ContentRegistry r = ContentRegistry::embedded();
     // (1) The pure stage gate.
@@ -1847,13 +1814,9 @@ void test_arch_record_readonly() {
     CHECK(g.nav() == Game::Nav::Submenu);
 }
 
-// ===========================================================================
-// THE INVESTMENT LADDER: the tiers every combat stat unlocks, and the rungs
-// they sit on. The point of the feature is that the rungs are the SAME on all
-// four stats, so most of what is gated here is that uniformity rather than any
-// one magnitude: a table that drifted would still compile, still fight and
-// still draw, and the only symptom would be a STAT page quietly lying.
-// ===========================================================================
+// --- THE INVESTMENT LADDER ---
+// The rungs are the SAME on all four stats, so most of what is gated is that uniformity: a table
+// that drifted would still fight and draw, and only a STAT page would be wrong.
 
 // One ladder, four stats. Every column carries the identical thresholds, in ascending
 // order, and statTierPoints() reads them off column 0 on exactly that assumption, so

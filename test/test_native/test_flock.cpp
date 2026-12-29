@@ -1,10 +1,6 @@
-// test_flock.cpp (the guardians' bodies): the boids model and the swarm that draws it.
-//
-// Two subjects, one file, for the reason test_shiboleet.cpp gives about its three: the
-// model is only interesting because of what the draw makes of it. What the gates here can
-// actually hold is the part a screenshot cannot: that the sim stays inside its cell, that
-// it never collapses or blows up, and that the moods are DIFFERENT ENOUGH to read. How it
-// looks is `tools/screens.sh`'s job, and no gate is a substitute for it.
+// test_flock.cpp: the guardians' bodies, the boids model and the swarm that draws it. What a gate
+// can hold: the sim stays in its cell, never collapses or blows up, and the moods are DIFFERENT
+// ENOUGH to read. How it looks is for `tools/screens.sh` and a pair of eyes.
 #include "test_gates.h"
 
 #include "core/model/flock.h"

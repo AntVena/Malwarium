@@ -56,13 +56,9 @@ void test_strips_hold_every_frame_drawn() {
 }
 
 // --- Gate: an oversized cell can still hold a row STACK --------------------
-//
-// A cell that is not 56x48 comes from CELLS in tools/gen_assets.py, and losing its HEIGHT
-// is the invisible half. `frame_rows()` falls back to a single row, so the sheet still
-// decodes, still blits, and still plays its idle; the only symptom is that every clip
-// naming a row past the first quietly draws nothing. This sheet stacks the most rows
-// on a cell taller than PET_ROW_H, which makes it the case that proves
-// CELLS is still being read.
+// A cell that is not 56x48 comes from CELLS in tools/gen_assets.py. Losing its HEIGHT is the
+// invisible half: the sheet still plays its idle, and every clip past the first row quietly draws
+// nothing.
 void test_oversized_cell_holds_a_row_stack() {
     const SpriteData& s = ASSET_SPR_PET_SYNCAELIA;
     CHECK(s.frameW == 78);   // CELLS: 624 does not divide by 56
@@ -78,11 +74,8 @@ void test_oversized_cell_holds_a_row_stack() {
 }
 
 // --- Gate: indexed storage decodes at every bit width ----------------------
-// The generated round-trip above reads the sheet through the same accessors it blits
-// with, so a packing error would agree with itself. This plants bytes worked out by hand
-// against widths that straddle byte boundaries (3 bits over a 5px row, 5 bits over a
-// 3px one), which is the case the shift math exists for, and the one a power-of-two-only
-// packer would never reach.
+// The round-trip above reads through the accessors it blits with, so a packing error would agree
+// with itself. These bytes are worked out by hand, at widths that straddle a byte.
 void test_indexed_sprite_decodes_across_byte_boundaries() {
     static const uint16_t pal[] = {0x0000, 0x1111, 0x2222, 0x3333, 0x4444, 0x5555};
     static const uint8_t palA[] = {0, 255, 255, 128, 255, 64};
@@ -313,16 +306,9 @@ void test_sd_recheck_request_seam() {
 }
 
 // --- Gate: the Hacker face's battery readout -------------------------------
-//
-// The glyph is the one part of the readout that has to survive desaturation on its
-// own, so this counts LIT pixels rather than looking at colour: a fuller battery
-// lights more of the shell than a flatter one, which is the dual-coding rule's
-// non-colour channel for this widget.
-//
-// Measured over a column strip the width of the glyph, across the whole living area,
-// rather than at a fixed row: every other line on the face is identical between the
-// two renders, so whatever differs in that strip IS the battery. That keeps the gate
-// about the readout instead of about where the layout happens to put it today.
+// The glyph has to survive desaturation, so this counts LIT pixels: a fuller battery lights more of
+// the shell. Measured over the glyph's column strip for the whole living area, since every other
+// line is the same in both renders, and the gate then says nothing about where the layout puts it.
 static int litInStrip(const Framebuffer& fb) {
     const int x0 = kMargin, x1 = kMargin + ASSET_ICON_SYS_BATTERY.frameW;
     int n = 0;

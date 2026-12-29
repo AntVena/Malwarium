@@ -5,11 +5,8 @@
 #include "core/render/glitch.h"
 
 // --- Gate: the glitch comes in bursts, a fixed length each window ---
-//
-// The schedule is what keeps a wild READABLE: mostly whole, torn for a moment. So every
-// window holds exactly kGlitchBurstLen torn beats in one unbroken run, never none (the
-// corruption would vanish for good), never two runs (a stutter), never more (the body
-// stops reading). Before the clock starts there is nothing to tear.
+// Every window holds exactly kGlitchBurstLen torn beats in one unbroken run, so a wild reads:
+// mostly whole, torn for a moment. Before the clock starts there is nothing to tear.
 void test_glitch_bursts_once_per_window() {
     for (int w = 0; w < 64; ++w) {
         int on = 0, runs = 0;
@@ -27,11 +24,8 @@ void test_glitch_bursts_once_per_window() {
 }
 
 // --- Gate: a two-tone wild keeps its own colours through the shader ---
-//
-// `base` is for a one-ink mask; a malbeast sheet carries a line ink and a body fill of its
-// own, and flattening them to `base` would undo the filled body exactly when it tears. So
-// over a whole burst, every pixel the shader lays is one of the sheet's own colours or the
-// `hot` accent, never `base`.
+// `base` is for a one-ink mask. A malbeast sheet has an ink and a fill of its own, so every pixel
+// the shader lays is one of the sheet's colours or the `hot` accent.
 void test_glitch_keeps_a_two_tone_sheet_s_colours() {
     const SpriteData& s = ASSET_SPR_MALBEAST_GLITCHHOG;
     CHECK(!spriteIsMask(s));

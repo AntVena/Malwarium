@@ -39,12 +39,10 @@ void test_mod_table_wires_are_unique_and_in_range() {
     CHECK(reg.modByWire(-1) == nullptr);
 }
 
-// A name means one thing. An item, a mod, a move and an achievement are four rows a player
-// meets in four different places, and when two of them share a title the 'Pedia, the loot
-// log and the equip picker all read as if they were the same thing ("Zero-Day" was once a
-// shrine, a bell, a mod and a rank at once). Compared case-blind with hyphens as spaces, so
-// "Logic Bomb" and "Logic-Bomb" collide the way a reader hears them. "Zero Day" is the
-// shrine's alone, so no row may carry it even inside a longer name.
+// A name means one thing. When two of an item, a mod, a move and an achievement share a title, the
+// 'Pedia, the loot log and the equip picker read as if they were the same. Compared case-blind with
+// hyphens as spaces. "Zero Day" is the shrine's alone, so no row may carry it even inside a longer
+// name.
 static std::string nameKey(const char* name) {
     std::string k;
     for (const char* c = name; *c; ++c)
@@ -625,10 +623,8 @@ void test_save_v40_achievements_roundtrip() {
     CHECK(out.op.speciesDiveDepths[0] == 312);
 }
 
-// v56's three lifetime tallies survive a round trip, and a blob written without them
-// reads back as zero rather than as garbage. The second half is the half that matters:
-// the tail is appended at the very END of the blob, so a truncation there must degrade
-// to "nothing was counted" instead of dragging an earlier field's bytes into these.
+// The lifetime tallies survive a round trip, and a blob that ends before them reads back as zero,
+// with no earlier field's bytes in them.
 void test_save_v56_lifetime_tallies_roundtrip() {
     SaveData a; std::strcpy(a.active.id, "paypup"); a.active.generation = 1;
     a.op.tourneyWins = 7;
@@ -830,12 +826,8 @@ void test_new_egg_line_banner_holds_until_a_press() {
     CHECK(g.nav() != Game::Nav::Idle);
 }
 
-// An ordinary unlock is untouched by any of that: it still retires on its own clock,
-// which is what keeps the held plate meaning something on the rare occasions it appears.
-// The dwell is DERIVED: the banner stays up for one
-// full marquee cycle of its longest line, so the time a name gets is a function of the
-// name. Measured against marqueeCycleBeats directly rather than against a copied
-// formula, if the two ever disagree, the banner is the one that is wrong.
+// An ordinary unlock retires on its own clock, after one full marquee cycle of its longest line.
+// Measured against marqueeCycleBeats itself and not a copy of the formula.
 void test_achievement_banner_dwell_follows_its_copy() {
     const int room = kActiveW - 2 * kMargin;
 

@@ -1,10 +1,7 @@
-// test_tourney.cpp (ROCK THE DOCK): the derivation, the headless bracket, and the run.
-//
-// The arena's whole correctness claim is that a bracket is a SEED: the same seed must
-// build the same eight operators, the matches nobody watches must be really fought and
-// really deterministic, and a run must reload identical after a reboot. Each of those
-// is asserted directly here rather than through a played tournament, because a gate
-// that can only see the end of a bracket cannot say which half of it went wrong.
+// test_tourney.cpp: ROCK THE DOCK, the derivation, the headless bracket, and the run. A bracket is
+// a SEED: the same one builds the same eight operators, the matches nobody watches are really
+// fought, and a run reloads identical. Each is asserted on its own, since a played tournament
+// cannot say which half went wrong.
 #include "test_gates.h"
 
 #include "core/content/content_backgrounds.h"
@@ -262,12 +259,9 @@ void test_tourney_run_from_the_expl_row() {
     tapC(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Ongoing);   // C did not forfeit
     uint32_t t = 0;
-    // A generous budget, because a bracket opponent that stacks an Obfuscation pool turns
-    // the match into a grind: no rider bypasses a full pool (the PURE RIDER rule,
-    // move_defs.h), so the only way through is to out-damage the pool's growth, and that is a
-    // stat check measured in tens of thousands of beats rather than hundreds. It still
-    // RESOLVES: the assertion below is the difference between slow and stuck, and is why
-    // this is a bound rather than a wait.
+    // A generous budget, since an opponent that stacks an Obfuscation pool turns the match into a
+    // grind of tens of thousands of beats. It still RESOLVES, which the assertion below tells apart
+    // from stuck.
     for (int i = 0; i < 200000 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
         g.tick(t += kHeartbeatMs);
     CHECK(g.combat().outcome() != Combat::Outcome::Ongoing);
@@ -286,14 +280,9 @@ void test_tourney_run_from_the_expl_row() {
     }
 }
 
-// The bracket screen's three ROW states (OUT, NEXT, YOU), and its two terminal
-// banners have to survive the dual-coding gate: desaturate the panel and it must still
-// say which entrants are gone and which fight is next. Colour is the emphasis here, and
-// the word is the meaning.
 // --- What the arena is recognised for ----------------------------------------
-// Three claims, and none of them is "a bracket can be won" (that is
-// test_tourney_run_from_the_expl_row's job): that taking one is COUNTED, that the count
-// feeds the ladder, and that the two shape rows read the final rather than the tally.
+// Taking a bracket is COUNTED, the count feeds the ladder, and the two shape rows read the final
+// and not the tally.
 
 // Walk the OPEN EXPL list to the arena row and enter it. Split from openBracket below
 // because a dismissed run hands the operator straight back to this list: re-entering
@@ -569,12 +558,9 @@ void test_tourney_screen_copy_fits_its_panel() {
                                     textWidth("L60") - 6);
 }
 
-// The field COLLAPSES so that the opponent can have a face, and that trade is only
-// worth making if it always pays: a run reaches the bracket screen with at most five
-// entrants standing (the three pairings the operator is not in resolve the moment a
-// round opens), so every state a player can actually be looking at has to leave room
-// for a fighter, including the tallest cell that may ship, and including the cursor
-// parked on a struck-out row, which stands that row back up.
+// The field COLLAPSES to give the opponent a face. At most five entrants stand when the player
+// reaches the bracket, so every state they can look at leaves room for a fighter: under the tallest
+// cell that may ship, and with the cursor on a struck-out row, which stands it back up.
 void test_dock_field_always_leaves_room_for_the_opponent() {
     for (int mask = 0; mask < (1 << kTourneySlots); ++mask) {
         if (tourneyAliveCount(static_cast<uint8_t>(mask)) > 5) continue;
@@ -805,12 +791,8 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
     }
     // The Exploit it holds, by name. When it fires is the match card's to say.
     CHECK(f.exploit.label && namesRow(f.exploit.label));
-    // ...and the trigger is absent from the row that could state it. Checked on the
-    // EXPLOIT row alone, which is the only one that ever could: every other row is a move
-    // or mod describing itself out of its own content, and those legitimately quote their
-    // own percentages ("ignores 40% of enemy defence"). Scanning all of them made this
-    // assertion a collision test against the roster: it passed until a mod happened to be
-    // authored at the same number as a seed's trigger, which is not what it is here to catch.
+    // ...and the trigger is absent from the EXPLOIT row, the only one that could state it. Every
+    // other row is a move or mod, and may quote the same number about itself.
     char pct[8];
     std::snprintf(pct, sizeof(pct), "%d%%", f.cue.atHealthPct);
     for (const auto& r : rows)

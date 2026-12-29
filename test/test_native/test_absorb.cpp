@@ -30,12 +30,9 @@ int inkCount(const Framebuffer& fb, Rgb565 ink) {
 }  // namespace
 
 // --- Gate: the sweep starts whole, ends empty, and leaves nothing hanging ---
-//
-// The three states that have to hold whatever the scatter rolls: at progress 0 every
-// opaque source pixel is still standing where it was drawn; at 255 the glyph is gone;
-// and a bite that only takes part of it FINISHES. A partial absorb settles on a
-// smaller glyph rather than freezing blocks in mid-air, which is the difference
-// between "the pet ate some of it" and a stalled animation.
+// Whatever the scatter rolls: at progress 0 every opaque pixel stands where it was drawn, at 255
+// the glyph is gone, and a bite that takes part of it settles on a smaller glyph with no block left
+// in mid-air.
 void test_absorb_sweep_endpoints() {
     TinyGlyph g;
     const Rgb565 ink = palColor(Pal::ACCENT);
@@ -145,13 +142,9 @@ void test_combat_outro_kind() {
     // the shape the selector must call KNOWN however the fight goes.
     CHECK(!g.rivalFieldsUnknownMove());
 
-    // The same question asked of a real WILD, on its own Game because the sim fight above
-    // is still the one on screen. A rival fielding a move outside both the default and
-    // the owned set is what earns the absorb, and a wild always is one, at every depth,
-    // because an area hands its own Attack to every malbeast met in it
-    // (AreaDef::wildAttackMoveId). That is what makes the sweep say something about the
-    // individual enemy rather than about the tier it was drawn from: a roster of six
-    // bodies shared across five areas can only speak for its tier.
+    // The same of a real WILD, on its own Game since the sim fight is still up. A wild always
+    // fields a move outside the default and owned sets: its area hands every malbeast its own
+    // Attack.
     Game w{StartMode::Hatched};
     walkToAnyCombat(w);
     CHECK(w.nav() == Game::Nav::Combat);      // the rest reads the fight it reached
@@ -174,12 +167,8 @@ void test_combat_outro_kind() {
 }
 
 // --- Gate: the KIT page's prize marks are the drop roll's own answer ---
-//
-// The panel marks a rival move with a "+" to say beating this could teach it. That is a
-// PROMISE, and the only thing that keeps it honest is that the mark and the roll read one
-// predicate: a mask bit that disagreed with canLearn would be the screen offering
-// a drop that cannot happen. The outro's dissolve is the same mask asked for a yes/no, so
-// checking the two against each other is checking the whole chain.
+// A "+" on a rival's move promises that beating this could teach it, so the mark and the roll must
+// read one predicate (canLearn). The outro's dissolve is the same mask asked for a yes or no.
 void test_rival_prize_mask_matches_the_drop_filter() {
     Game g{StartMode::Hatched};
     walkToAnyCombat(g);

@@ -1,11 +1,6 @@
-// test_shiboleet.cpp: the CANT, the guardian encounter, and the riddle pool's
-// content gate.
-//
-// Three subjects, one file, because they only mean anything together: the cipher is
-// what makes the pool legible-or-not, and the encounter is what pays for the sigils
-// that decide which. The pool's own rules (does it fit, is it ASCII) are here rather
-// than in a content unit for the same reason the Decryptogram's are with its board:
-// "does it fit" is a question about the panel, and the panel is what this tests.
+// test_shiboleet.cpp: the CANT, the guardian encounter, and the riddle pool's content gate.
+// Together, since the cipher decides what of the pool can be read, and the encounter pays for the
+// sigils that decide it.
 #include "test_gates.h"
 #include "duel_pair.h"
 
@@ -161,12 +156,8 @@ inline void clearGuardianAftermath(Game& g) {
     if (!g.exploreWalk().active) enterWalk(g);
 }
 
-// Put a guardian in front of the pet and keep rolling until the welcome lands on a
-// RIDDLE. The welcome is a roll (tunables.h), so a gate about the riddle has to search
-// for one rather than assume it; returns false if the search ran out.
-//
-// Every band opens on the HAIL, so this steps past it before it can tell which band it
-// got, which is exactly what the player does.
+// Put a guardian in front of the pet and roll until the welcome lands on a RIDDLE, stepping past
+// the hail that opens every band. False if the search ran out.
 inline bool reachRiddle(Game& g) {
     for (int i = 0; i < 200; ++i) {
         g.startShiboleet();
@@ -720,10 +711,8 @@ void test_a_fluent_pet_hears_the_guardian_plainly() {
 
 // --- The bracketing screens ------------------------------------------------
 
-// EVERY band opens on the HAIL, and none of them resolves underneath it. This is the
-// regression the bracket exists to prevent: an affront used to put a boss on screen with
-// no stated cause, and a boon used to pay silently. In both cases the pet met something
-// and the player never saw it. The hail is the one screen all three bands share.
+// EVERY band opens on the HAIL, and none resolves underneath it. An affront that put a boss up
+// unannounced, or a boon that paid silently, would be a meeting the player never saw.
 void test_every_welcome_band_is_met_on_the_hail() {
     Game g{StartMode::Hatched};
     enterWalk(g);

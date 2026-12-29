@@ -1,7 +1,6 @@
 // test_golden_walks.cpp: scripted walks through the game, held to a recording (golden_<walk>.h).
-// Each drives Game through its public input and records, for every step, the screen, the face and a
-// hash of the frame, so a refactor that means to change nothing is checked on every run. One that
-// drifts names the first step that differs.
+// Each records the screen, the face and a hash of the frame at every step, so a refactor that means
+// to change nothing is checked, and one that drifts names the first step that differs.
 //
 // A change that MEANS to alter a walk is recorded again with tools/golden_walks.sh --record. Each
 // game starts its own clock at zero, since one carried across games jumps on the first tick.

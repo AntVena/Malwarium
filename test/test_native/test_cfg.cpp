@@ -191,13 +191,9 @@ void test_factory_reset_lines_say_what_each_scope_loses() {
             CHECK(textWidth(factoryResetLine(scope, i)) <= kActiveW - 2 * kMargin);
 }
 
-// The travel-sleep contract, and the reason the mode needs no clock-freeze machinery
-// of its own: the device tier lands a save and then DEEP-sleeps, which on this board
-// is a reset, so a wake re-enters through that save. Whatever the gap was, the state
-// it comes back to must be the state it left.
-//
-// Manufactured at the seam (the save the sleep writes, reloaded the way a wake
-// reloads it), rather than by trying to sleep, which the host tier cannot do.
+// Travel sleep saves and then DEEP-sleeps, which on this board is a reset, so a wake comes back
+// through that save. However long the gap was, the state it returns to is the one it left. Driven
+// at the save, since the host cannot sleep.
 void test_travel_sleep_credits_nothing_to_the_gap() {
     MemSaveStore store;
     Game before(StartMode::Hatched, "paypup", &store);
@@ -266,12 +262,9 @@ void test_cfg_radio_reports_owner() {
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 }
 
-// The RADIO group tells the operator "nearest the top wins", so the row order has
-// to BE the arbiter's priority order, otherwise the screen's one explanation of
-// why a switched-on row isn't running is a lie. RadioOwner is declared lowest
-// priority first (radio_status.h), so the table read top-down must be strictly
-// descending in that enum. AUDIT maps to two owners; it is compared at the higher
-// of them, which is the most the row can ever resolve to.
+// The RADIO group says "nearest the top wins", so its row order has to BE the arbiter's. RadioOwner
+// is declared lowest first, so the table reads strictly descending in it. AUDIT maps to two owners
+// and is compared at the higher.
 void test_cfg_radio_rows_follow_arbiter_priority() {
     const CfgRows rows = cfgGroupRows(CfgScreen::Radio);
     const int n = rows.n;

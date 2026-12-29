@@ -63,12 +63,9 @@ static bool farmForAMove(Game& g, int area, int sub, int tries) {
 }
 
 void test_wild_win_can_drop_a_move() {
-    // The default pet is a Paypup: a Ransomware-LINE pet, so startingForLine gives it
-    // its line kit and nothing generic. Sub 2 of area 0 fields the depth ladder
-    // {quick_jab, packet_storm, buffer_overflow} plus Citrus Circuit's own wild Attack:
-    // its Defend waits for kWildAreaDefendSub. The jab is innate and never taught, so
-    // those three names are the whole of what this rung can hand over, which is also the
-    // proof the drop reads the ENEMY's kit rather than a table.
+    // A Paypup hatches with its line kit and nothing generic. Sub 2 of area 0 fields its depth's
+    // kit and the area's own wild Attack, whose Defend waits for kWildAreaDefendSub. The jab is
+    // innate and never taught, so those are all this rung can hand over.
     Game deep{StartMode::Hatched};
     enterWalk(deep);
     CHECK(farmForAMove(deep, 0, 2, 40));
@@ -95,10 +92,7 @@ void test_wild_win_can_drop_a_move() {
     CHECK(learnedOnlyFrom(shallow, {"Partial Download"}));
 }
 
-// wildMalbeast now rolls among 2 variants per sector tier instead of
-// returning one fixed enemy: a pure-function check, no Game needed. Default
-// variantRoll=0 (used by test_combat_force_enemy_first above) keeps returning
-// the original tier-1 enemy, so that gate is unaffected.
+// wildMalbeast rolls between two wilds on each tier, and a roll of 0 is always the first.
 void test_wild_malbeast_roster_variants() {
     CHECK(std::strcmp(wildMalbeast(1, 0).name, "GlitchHog") == 0);
     CHECK(std::strcmp(wildMalbeast(1, 0).name, wildMalbeast(1, 1).name) != 0);
@@ -362,12 +356,8 @@ void test_pedia_state_json_shape() {
     CHECK(json.find("\"DEVTOOLS_INTRUDER\":\"incomplete\"") != std::string::npos);
 }
 
-// A fresh boot (FreshHatch: the real "empty save" first-boot path,
-// redesign) lays the Boot-Sector egg immediately rather than leaving pet()
-// null, so this exercises the "unhatched egg" shape rather than JSON null.
-// buildPediaStateJson defensively emits `null` if pet() ever IS nullptr (no
-// public path constructs that today, per Game::startHatch's every branch
-// assigning the pet), so this gate covers the realistic case instead.
+// An empty save lays the Boot-Sector egg at once, so a new device reports an unhatched egg and not
+// a null pet.
 void test_pedia_state_json_fresh_hatch_egg() {
     Game g{StartMode::FreshHatch};
     pickFirstEggLine(g);
@@ -389,11 +379,9 @@ static std::string recipesBlock(const std::string& json) {
     return json.substr(k, json.find('}', k) - k);
 }
 
-// The 'Pedia's two KITCHEN axes, which the FOOD tab masks independently: items{} is
-// "ever held" (OperatorShelves::itemCollected, the cuisine ladder's own tally) and recipes{} is
-// whether the METHOD has been won. Holding a dish must not imply knowing how to cook
-// it (several are sold on shelves), and eating one must not un-reveal it, which is
-// exactly what keying items{} on current possession used to do.
+// The 'Pedia's FOOD tab has two axes. items{} is "ever held" (OperatorShelves::itemCollected), so
+// eating a dish does not hide it again, and recipes{} is whether the METHOD has been won, which
+// holding the dish must not imply.
 void test_pedia_state_kitchen_axes() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;
@@ -438,11 +426,8 @@ void test_wild_malbeast_index_mapping() {
     CHECK(wildMalbeastIndex(nullptr) == -1);
 }
 
-// Save v25 round-trip: seenCreatures + both malbeast masks survive a raw
-// serialize/deserialize cycle, and a real Game::captureSave -> persistSave -> reload
-// round-trips the same state through the public API. (The v25 achievements u32 that used
-// to ride here is no longer written: v40 replaced it with a wire-indexed bitset, whose
-// own round-trip and migration are gated separately.)
+// seenCreatures and both malbeast masks survive a raw round trip, and one through captureSave,
+// persistSave and a reload.
 void test_save_v25_roundtrip() {
     SaveData a; std::strcpy(a.active.id, "paypup"); a.active.generation = 1;
     a.op.seenCreatures.push_back(SaveId{"malbear"});
@@ -466,8 +451,7 @@ void test_save_v25_roundtrip() {
         CHECK(g.operatorRecord().reveals.malbeastsDefeated.size() == 1);
     }
 
-    // Game-level round trip through captureSave/persistSave/applySave (mirrors the
-    // v24 gate's "Live round-trip" section).
+    // The same through captureSave, persistSave and applySave.
     MemSaveStore store;
     {
         Game g{StartMode::Hatched, "malbear", &store};
