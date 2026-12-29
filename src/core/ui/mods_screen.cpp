@@ -212,9 +212,9 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     const int rowH = 18;
     if (rows == 0)
         drawText(fb, 22, kRowTop + 4, "- NO MODS HELD -", palColor(Pal::INK_DIM));
-    const int visibleRows = std::max(1, std::min(rows, kModPickerMaxRows));
+    const int visibleRows = std::min(rows, kModPickerMaxRows);
     const int scrollTop = listScrollTop(v.pick, rows, kModPickerMaxRows);
-    for (int slot = 0; slot < visibleRows && scrollTop + slot < rows; ++slot) {
+    for (int slot = 0; slot < visibleRows; ++slot) {
         const int i = scrollTop + slot;
         const int y = kRowTop + slot * rowH;
         if (i == v.pick) drawFocusPlate(fb, y - 1, rowH - 2, y + 4);
@@ -222,9 +222,9 @@ void drawModPicker(Framebuffer& fb, const ContentRegistry& reg, const ModHolding
     }
     drawScrollbar(fb, kRowTop, kModPickerMaxRows * rowH, rows, scrollTop, kModPickerMaxRows);
 
-    const int listEnd = kRowTop + visibleRows * rowH;
+    const int listEnd = kRowTop + std::max(1, visibleRows) * rowH;   // the empty list's line is one
     fb.fillRect(kMargin, listEnd + 4, kActiveW - 2 * kMargin, 1, palColor(Pal::TRACK));
-    if (rows > 0 && v.pick >= 0 && v.pick < rows)
+    if (rows > 0)
         drawModPickerPanel(fb, reg, *owned[v.pick], load, v, listEnd + 10);
 
     if (v.confirmActive) drawModReplaceConfirm(fb, reg, load, v);

@@ -283,7 +283,7 @@ void drawMovePicker(Framebuffer& fb, const ContentRegistry& reg, const MoveLoado
     const int listCap = std::max(3, std::min(kMovePickerMaxRows, roomForList / rowH));
     const int visibleRows = std::min(rows, listCap);
     const int scrollTop = listScrollTop(v.pick, rows, listCap);
-    for (int slot = 0; slot < visibleRows && scrollTop + slot < rows; ++slot) {
+    for (int slot = 0; slot < visibleRows; ++slot) {
         const int i = scrollTop + slot;
         const int y = rowTop + slot * rowH;
         if (i == v.pick) drawFocusPlate(fb, y - 1, rowH - 2, y + 5);

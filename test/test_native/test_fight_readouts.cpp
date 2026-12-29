@@ -170,6 +170,58 @@ void test_fight_vs_page_cells_say_what_they_mean() {
     CHECK(beside(fb, "DOT", Pal::INK_DIM, "-", Pal::INK_DIM));    // a dash, never a gap
 }
 
+// --- Gate: an armed Exploit has a row under the grid, whoever holds it ---
+void test_fight_vs_page_rows_whoever_is_armed() {
+    for (const bool rivals : {false, true}) {
+        Bout b;
+        b.v.statPage = 1;
+        (rivals ? b.enemy : b.player).crewExploit = {CrewExploitKind::NegateNextHits, 2};
+        char armed[16];
+        crewExploitLabel(armed, sizeof(armed), CrewExploitKind::NegateNextHits, 2);
+        const Framebuffer fb = b.draw();
+        int y = 0, last = 0;
+        CHECK(finds(fb, fmt("%s  %s", rivals ? "ENEMY" : "YOU", armed).c_str(),
+                    palColor(Pal::ACCENT), nullptr, &y));
+        CHECK(!finds(fb, rivals ? "YOU  " : "ENEMY  ", palColor(Pal::ACCENT)));
+        // The rule between them has a line to itself.
+        CHECK(finds(fb, "SPD", palColor(Pal::INK_DIM), nullptr, &last));
+        int rules = 0;
+        for (int row = last + kFontH; row < y; ++row) {
+            int run = 0;
+            for (int x = 16; x < kActiveW - 16; ++x)
+                run += fb.get(x, row) == palColor(Pal::PAPER);
+            rules += run == kActiveW - 32;
+        }
+        CHECK(rules == 1);
+    }
+}
+
+// --- Gate: a kit deeper than the box says how many moves are missing ---
+void test_fight_kit_page_counts_the_moves_it_cannot_fit() {
+    Bout b;
+    b.enemy.moves.assign(16, content().move("quick_jab"));
+    b.enemy.chainFollow.assign(16, nullptr);
+    b.v.statPage = 2;
+    const Framebuffer fb = b.draw();
+    const std::string row = fmt("  %s Quick Jab", moveKindTag(MoveDef::Kind::Attack));
+    int drawnRows = 0, last = 0;
+    for (int y = 0; y + kFontH <= kActiveH; ++y)
+        if (onRow(fb, row, Pal::INK_DIM, y)) { ++drawnRows; last = y; }
+    int more = 0;
+    CHECK(drawnRows > 0 && drawnRows < 16);
+    CHECK(finds(fb, fmt("+%d MORE", 16 - drawnRows).c_str(), palColor(Pal::WARN), nullptr, &more));
+    CHECK(more >= last + kFontH);
+}
+
+// --- Gate: the rival's own strip shows what it is holding ---
+void test_fight_rival_gauge_carries_its_strip() {
+    Bout b;
+    const Framebuffer bare = b.draw();
+    b.enemy.shieldHp = 60;
+    const int y = kCombatRivalGaugeY + kCombatGaugeH + 2;
+    CHECK(regionDiffers(bare, b.draw(), kCombatGaugeX, y, kCombatGaugeX + kCombatGaugeW, y + 3));
+}
+
 // --- Gate: a rival in trouble reads as one on both pages ---
 void test_fight_panel_marks_a_failing_rival() {
     Bout b;

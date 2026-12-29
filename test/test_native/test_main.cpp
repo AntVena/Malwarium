@@ -55,6 +55,7 @@ int g_failures = 0;
     RUN(test_loadout_rows_model)            \
     RUN(test_effect_text_templates_resolve) \
     RUN(test_every_move_rider_is_in_its_readout) \
+    RUN(test_every_item_and_mod_number_is_in_its_readout) \
     RUN(test_effect_text_fits_its_screen_budget) \
     RUN(test_creature_name_headers_pack) \
     RUN(test_stat_loadout_b_scroll)         \
@@ -62,6 +63,7 @@ int g_failures = 0;
     RUN(test_prose_windows_break_on_sections) \
     RUN(test_palate_is_per_pet_and_counts_meals) \
     RUN(test_favourite_food_is_found_by_feeding_it) \
+    RUN(test_foods_page_brackets_the_favourite) \
     RUN(test_rack_keeps_the_palate_and_the_favourite) \
     RUN(test_every_move_has_an_icon)              \
     RUN(test_move_dex_lists_only_what_this_pet_could_learn) \
@@ -732,6 +734,7 @@ int g_failures = 0;
     RUN(test_a_hacker_slot_reopens_at_the_top) \
     RUN(test_the_crew_card_wears_its_badge) \
     RUN(test_the_roster_marks_your_own_crew) \
+    RUN(test_a_long_home_network_name_keeps_its_row) \
     RUN(test_crew_screen_says_where_you_stand) \
     RUN(test_crew_side_scrolls_to_its_last_crew) \
     RUN(test_peers_rows_say_what_is_known) \
@@ -766,6 +769,9 @@ int g_failures = 0;
     RUN(test_fight_held_hit_reads_as_held) \
     RUN(test_fight_shield_shows_the_frenzy) \
     RUN(test_fight_vs_page_cells_say_what_they_mean) \
+    RUN(test_fight_vs_page_rows_whoever_is_armed) \
+    RUN(test_fight_kit_page_counts_the_moves_it_cannot_fit) \
+    RUN(test_fight_rival_gauge_carries_its_strip) \
     RUN(test_fight_panel_marks_a_failing_rival) \
     RUN(test_fight_wildcard_has_no_power_to_print) \
     RUN(test_fight_lost_copy_dies_on_its_own_side) \
@@ -1109,6 +1115,13 @@ int g_failures = 0;
     RUN(test_a_hold_outlived_by_its_screen_lets_go_quietly) \
     RUN(test_passing_time_alone_owes_no_save) \
     RUN(test_loadout_pickers_fit_the_pet_they_are_for) \
+    RUN(test_mod_rows_say_where_each_one_stands) \
+    RUN(test_mod_picker_counts_only_a_list_it_cannot_show_whole) \
+    RUN(test_mod_page_states_its_gates) \
+    RUN(test_move_list_leaves_out_what_cannot_go_in) \
+    RUN(test_move_rows_say_where_each_one_stands) \
+    RUN(test_move_slots_show_what_is_in_them) \
+    RUN(test_move_page_and_practise_name_their_subject) \
     RUN(test_a_list_that_shrank_starts_at_its_top) \
     RUN(test_a_held_a_walks_lists_and_not_pages) \
     RUN(test_shelf_long_lines_travel) \

@@ -69,7 +69,7 @@ void drawShieldPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at,
     // Ribs for the frenzy, 1 to 4 with its lean. Not the churn, which only says the pool is large:
     // a frenzy lasts until the pool is gone, so the ribs run on past the end of the fill.
     const int leanPct = phishFrenzyLeanPct(c);
-    if (leanPct <= 0 || bar.h <= 2) return;
+    if (leanPct <= 0) return;
     const int ribs = 1 + leanPct * 3 / kPhishFrenzyLeanMaxPct;
     const int fillEnd = bar.x + 1 + barFillW(bar, fill);
     for (int i = 0; i < ribs; ++i) {
@@ -91,7 +91,7 @@ void drawReplicaPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at
         const Rect p = countPip(at, i);
         const bool live = i < c.wormReplicaCount;
         fb.fillRect(p.x, p.y, p.w, p.h, palColor(live ? Pal::ACCENT : Pal::INK_DIM));
-        if (live && !c.wormReplicas[i].defender && p.w > 2 && p.h > 2)
+        if (live && !c.wormReplicas[i].defender)
             fb.fillRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2, palColor(Pal::PAPER));
     }
 }

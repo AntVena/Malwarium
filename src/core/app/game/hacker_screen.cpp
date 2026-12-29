@@ -175,10 +175,10 @@ void drawProfileStanding(Framebuffer& fb, const HackerHost& host) {
     const float t = host.rig().bandwidthMax() > 0
                         ? static_cast<float>(host.bandwidth()) / host.rig().bandwidthMax() : 0.f;
     drawProgressBar(fb, {kMargin, 198, kActiveW - 2 * kMargin, 7}, t, palColor(Pal::ACCENT));
-    drawLabelValue(fb, kMargin, 210, {"HOME NET", palColor(Pal::INK_DIM)},
-                   {op.hasHomeNetwork() ? op.homeNetworkName : "NOT SET",
-                    palColor(op.hasHomeNetwork() ? Pal::INK : Pal::INK_DIM)},
-                   host.screenBeat(), Overflow::Scroll);
+    drawLabelLongValue(fb, kMargin, 210, {"HOME NET", palColor(Pal::INK_DIM)},
+                       {op.hasHomeNetwork() ? op.homeNetworkName : "NOT SET",
+                        palColor(op.hasHomeNetwork() ? Pal::INK : Pal::INK_DIM)},
+                       host.screenBeat(), Overflow::Scroll);
 }
 
 }  // namespace

@@ -216,10 +216,10 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     const bool homeSel = hubRow_ == 0;
     if (homeSel) drawRowCursor(fb, 2, kContextY + 1, palColor(Pal::ACCENT));
     const char* homeVal = hasNet ? op.homeNetworkName : "NOT SET";
-    drawLabelValue(fb, kMargin + 10, kContextY,
-                   {"HOME NET", homeSel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
-                   {homeVal, hasNet ? palColor(Pal::INK) : palColor(Pal::WARN)},
-                   host.screenBeat(), scrollWhen(homeSel));
+    drawLabelLongValue(fb, kMargin + 10, kContextY,
+                       {"HOME NET", homeSel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                       {homeVal, hasNet ? palColor(Pal::INK) : palColor(Pal::WARN)},
+                       host.screenBeat(), scrollWhen(homeSel));
     fb.fillRect(0, kContextRule, kActiveW, 1, palColor(Pal::TRACK));
 
     fb.fillRect(kMargin, kCardTop, kActiveW - 2 * kMargin, kCardH, palColor(Pal::TRACK));

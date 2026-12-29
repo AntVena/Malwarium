@@ -133,8 +133,8 @@ struct ItemDef {
     const char* displayName;
     Type type;
     Rarity rarity;
-    // The effect itself, not a hint. A TEMPLATE over this row's own numbers: `{hunger}`, `{heal}`,
-    // `{depth}` (effect_text.h).
+    // The effect itself, not a hint. A TEMPLATE over this row's own numbers: `{hunger}`, `{depth}`
+    // (effect_text.h).
     const char* effect;
     Context context;
     ItemEffect effects[kMaxItemEffects] = {};

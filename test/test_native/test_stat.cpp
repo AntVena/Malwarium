@@ -3,6 +3,8 @@
 #include <cstdio>
 
 #include "test_gates.h"
+
+#include "core/content/content_themes.h"
 #include "core/content/items/item_families.h"
 #include "core/model/combat_factory.h"
 #include "core/ui/widgets.h"
@@ -225,10 +227,38 @@ void test_effect_text_templates_resolve() {
     // above a real gate rather than a formality.
     probe.effect = "{nosuchfield}";
     CHECK(std::strcmp(effectText(probe).c_str(), "{nosuchfield}") == 0);
+    // So does a brace nobody closed, with everything after it.
+    probe.effect = "{hunger} and {hunger";
+    CHECK(std::strcmp(effectText(probe).c_str(), "-15 and {hunger") == 0);
+    // Text past the cap is cut there, and is still a string.
+    const std::string endless(2 * EffectText::kMaxProse, 'x');
+    probe.effect = endless.c_str();
+    CHECK(std::strlen(effectText(probe).c_str()) == EffectText::kMaxProse);
+
+    // The one-line form keeps two rows apart, and a readout takes no more than it can hold.
+    probe.effects[1] = {ItemEffect::Kind::Happy, 4};
+    probe.context = ItemDef::Context::Anytime;
+    CHECK(std::strcmp(statLine(probe).c_str(), "FED -15 / HAPPY +4") == 0);
+    SpecBuilder full;
+    for (int i = 0; i < 20; ++i) full.add("ROW", "%d", i);
+    CHECK(full.out.count == 12 && std::strcmp(full.out.rows[11].value, "11") == 0);
+}
+
+template <typename Def>
+static bool sameReadout(const Def& a, const Def& b) {
+    return std::strcmp(statLine(a).c_str(), statLine(b).c_str()) == 0;
+}
+
+template <typename Def>
+static bool readoutHas(const Def& d, const char* label) {
+    const SpecRows s = specRows(d);
+    for (int r = 0; r < s.count; ++r)
+        if (std::strcmp(s.rows[r].label, label) == 0) return true;
+    return false;
 }
 
 // A move's readout is what two moves are compared by, so every magnitude a row sets has to
-// change it. Taken off one field at a time, across the whole roster.
+// change it. Taken off one field at a time, then moved by one, across the whole roster.
 void test_every_move_rider_is_in_its_readout() {
     static constexpr int MoveDef::* const kRiders[] = {
         &MoveDef::stackPowerPct,    &MoveDef::stackPowerCap,       &MoveDef::stackDefensePct,
@@ -246,8 +276,78 @@ void test_every_move_rider_is_in_its_readout() {
             if (kMoves[i].*rider == 0) continue;
             MoveDef without = kMoves[i];
             without.*rider = 0;
-            CHECK(std::strcmp(statLine(kMoves[i]).c_str(), statLine(without).c_str()) != 0);
+            CHECK(!sameReadout(kMoves[i], without));
+            without.*rider = kMoves[i].*rider + 1;
+            // How many there are to say, and not a size.
+            if (rider == &MoveDef::shieldPool || rider == &MoveDef::trapArm) continue;
+            CHECK(!sameReadout(kMoves[i], without));
         }
+    for (int i = 0; i < kMovesCount; ++i) {
+        const MoveDef& m = kMoves[i];
+        const bool defends = m.kind == MoveDef::Kind::Defend;
+        CHECK(readoutHas(m, "ARMS RANSOM") == (m.armsRansom != 0));
+        CHECK(readoutHas(m, "CHANNEL") == (m.channelTurns > 1));
+        CHECK(readoutHas(m, "PASSES SHIELDS") == moveIsPureRider(m));
+        // What one number is called turns on which side of a fight the move is for.
+        CHECK(readoutHas(m, "DEMAND") == (m.ransomCashPct && defends));
+        CHECK(readoutHas(m, "+POOL") == (m.ransomCashPct && !defends));
+        CHECK(readoutHas(m, "SPAWN DEF") == (m.replicaSpawnPct && defends));
+        CHECK(readoutHas(m, "SPAWN ATK") == (m.replicaSpawnPct && !defends));
+    }
+}
+
+// The same for the other two rosters: each effect a row carries is in its readout, and so is
+// every number that goes with it.
+void test_every_item_and_mod_number_is_in_its_readout() {
+    forEachItem([](const ItemDef& d) {
+        for (int e = 0; e < kMaxItemEffects; ++e) {
+            if (d.effects[e].kind == ItemEffect::Kind::None) continue;
+            ItemDef other = d;
+            other.effects[e] = {};
+            CHECK(!sameReadout(d, other));
+            if (d.effects[e].magnitude <= 1 && d.effects[e].magnitude >= 0) continue;   // on or off
+            other.effects[e] = d.effects[e];
+            other.effects[e].magnitude += 1;
+            CHECK(!sameReadout(d, other));
+        }
+        for (int ItemDef::* number : {&ItemDef::combatHeal, &ItemDef::preEncounterXp}) {
+            ItemDef other = d;
+            other.*number += 1;
+            CHECK(!sameReadout(d, other));
+        }
+        CHECK(readoutHas(d, "SKIPS NEXT WILD FIGHT") == (d.preEncounterXp != 0));
+        CHECK(readoutHas(d, "THEME") == (themeForChip(d.id) != nullptr));
+        // A cache says how many draws only when there is more than the one.
+        const bool cache = d.use == ItemDef::Use::OpenContainer;
+        CHECK(readoutHas(d, "OPEN IN VAULT") == cache);
+        CHECK(readoutHas(d, "REWARDS") == (cache && d.cache.draws > 1));
+        CHECK(readoutHas(d, "MOD CHANCE") == (cache && d.cache.modChancePct > 0));
+        // A soak trades one factor for the other, and its port decides who may take it.
+        for (const ItemEffect& e : d.effects) {
+            const bool late = e.kind == ItemEffect::Kind::ArmEvolveSoakLate;
+            if (!late && e.kind != ItemEffect::Kind::ArmEvolveSoak) continue;
+            const std::string both = fmt("XP x%d / EVOLVE TIME x%d", e.magnitude, e.magnitude);
+            const std::string who =
+                late ? fmt(" / ON A SCRIPT x%d / PROCESS OR SCRIPT", 2 * e.magnitude)
+                     : " / PROCESS ONLY";
+            CHECK(both + who == statLine(d).c_str());
+        }
+    });
+    for (int i = 0; i < kModsCount; ++i) {
+        const ModDef& d = kMods[i];
+        if (d.effectKind != ModEffect::None) {
+            ModDef other = d;
+            other.effectKind = ModEffect::None;
+            CHECK(!sameReadout(d, other));
+        }
+        for (int ModDef::* number : {&ModDef::magnitude, &ModDef::magnitude2,
+                                     &ModDef::affinityBonus}) {
+            if (d.*number == 0 || d.effectKind == ModEffect::ScrambleWard) continue;   // on or off
+            ModDef other = d;
+            other.*number += 1;
+            CHECK(!sameReadout(d, other));
+        }
+    }
 }
 
 // A row's panel is the readout GRID plus the prose (ui/spec_sheet.h). The grid is never cut, so
@@ -1051,7 +1151,10 @@ void test_every_move_has_an_icon() {
         char own[48];
         std::snprintf(own, sizeof(own), "ICON_MOVE_%s", m->id);
         for (char* c = own; *c; ++c) *c = static_cast<char>(std::toupper(*c));
-        if (reg.sprite(own)) continue;
+        if (const SpriteData* art = reg.sprite(own)) {
+            CHECK(icon == art);
+            continue;
+        }
         if (m->line) {
             char line[32];
             std::snprintf(line, sizeof(line), "ICON_LINE_%s", m->line);
@@ -1063,6 +1166,7 @@ void test_every_move_has_an_icon() {
         if (m->lockTurns > 0) CHECK(moveFamily(*m) == MoveFamily::Stun);
         if (m->lockTurns == 0 && m->dotDamage > 0) CHECK(moveFamily(*m) == MoveFamily::Dot);
     }
+    CHECK(moveIcon(reg, "no_such_move") == nullptr);
     for (int n : families) CHECK(n > 0);   // no family glyph ships without a move under it
 }
 
@@ -1089,4 +1193,39 @@ void test_move_dex_lists_only_what_this_pet_could_learn() {
     // A freshly hatched pet owns its whole line (MoveLoadout::startingForLine) plus its
     // innate move, and none of the pool it has not gone and won yet.
     CHECK(known > 0 && known < listed);
+
+    // A pet with no line has no first section, rather than an empty one.
+    const auto common = buildMoveDexRows(g.content(), g.petRecord().moves, nullptr,
+                                         g.pet()->stage);
+    CHECK(std::strcmp(common[0].label, "COMMON POOL") == 0 && common.size() > 1);
+}
+
+// FOODS brackets the favourite dish at all four corners, and nothing else on the page moves.
+void test_foods_page_brackets_the_favourite() {
+    Game g{StartMode::Hatched};
+    const ItemDef* fav = nullptr;
+    for (const FoodRow& r : buildFoodRows(g.content(), {}))
+        if (!fav && r.count) fav = r.cells[0];
+    CHECK(fav != nullptr);
+    g.livePet().foodsEaten = {fav};
+    enterSubmenuId(g, SubmenuId::Stat);
+    openStatPage(g, "FOODS");
+    const Framebuffer plain = rendered(g);
+    g.livePet().upgrades.favouriteFood = fav;
+    g.livePet().upgrades.favouriteFound = true;
+    const Framebuffer marked = rendered(g);
+    int x0 = kActiveW, x1 = 0, y0 = kActiveH, y1 = 0, pixels = 0;
+    for (int y = 0; y < kActiveH; ++y)
+        for (int x = 0; x < kActiveW; ++x) {
+            if (plain.get(x, y) == marked.get(x, y)) continue;
+            CHECK(marked.get(x, y) == palColor(Pal::INK));
+            ++pixels;
+            x0 = std::min(x0, x); x1 = std::max(x1, x);
+            y0 = std::min(y0, y); y1 = std::max(y1, y);
+        }
+    CHECK(pixels == 4 * 7);                                 // two strokes to a corner
+    for (int i = 0; i < 4; ++i)
+        for (const int x : {x0 + i, x1 - i})
+            for (const int y : {y0, y1}) CHECK(marked.get(x, y) == palColor(Pal::INK));
+    CHECK(x1 - x0 > 8 && y1 - y0 > 8);
 }

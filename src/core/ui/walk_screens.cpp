@@ -179,13 +179,13 @@ void drawWifiEvent(Framebuffer& fb, const WifiEventView& v) {
     // The three lines stack under the header rule, so the lower half belongs to the pet and the
     // glyph. The discovery line is drawn only when there was one, and scrolls, since it carries a
     // real SSID.
-    if (v.discoveryLine && v.discoveryLine[0])
+    if (v.discoveryLine)
         drawTextMarquee(fb, {kMargin, 32, kActiveW - 2 * kMargin},
                         {v.discoveryLine, palColor(Pal::INK_DIM)}, v.beat, Overflow::Scroll);
 
-    if (v.banner && v.banner[0])
+    if (v.banner)
         drawTextCentered(fb, 50, v.banner, palColor(Pal::ACCENT));
-    if (v.outcomeLine && v.outcomeLine[0])
+    if (v.outcomeLine)
         drawTextCentered(fb, 68, v.outcomeLine, palColor(Pal::INK_DIM));
 
     // The pet, and the network going into it. WifiAbsorb::None had nothing queued to
@@ -261,7 +261,7 @@ void drawPostEncounter(Framebuffer& fb, const PostEncounterView& v) {
     // Level-up line: naming the stat a fight's XP raised so growth isn't
     // silent. A gain is good news → the CALM zone; the stat WORD + "+n" carry the
     // read without colour. Sits below the frag row (which tops out at y=80).
-    if (v.levelLine && v.levelLine[0])
+    if (v.levelLine)
         drawText(fb, kMargin, 100, v.levelLine, palColor(Pal::CALM));
 
     const char* hint = "ANY BUTTON";

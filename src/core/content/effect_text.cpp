@@ -94,7 +94,6 @@ void SpecBuilder::flag(const char* label) { next(label); }
 SpecRow* SpecBuilder::next(const char* label) {
     if (out.count >= static_cast<int>(sizeof(out.rows) / sizeof(out.rows[0]))) return nullptr;
     SpecRow& r = out.rows[out.count++];
-    r = SpecRow{};
     std::snprintf(r.label, sizeof(r.label), "%s", label);
     return &r;
 }
@@ -155,16 +154,10 @@ const char* itemEffectToken(ItemEffect::Kind k) {
 }
 
 EffectText effectText(const ItemDef& d) {
-    // A token for each effect, by its kind, then the item's other numbers.
-    Token toks[kMaxItemEffects + 4];
+    Token toks[kMaxItemEffects];
     int n = 0;
     for (const ItemEffect& e : d.effects)
         if (const char* name = itemEffectToken(e.kind)) toks[n++] = {name, e.magnitude};
-    toks[n++] = {"heal", d.combatHeal};
-    toks[n++] = {"xp", d.preEncounterXp};
-    toks[n++] = {"bits", d.bitsPrice};
-    toks[n++] = {"spoil", d.spoil.pct};
-
     return expand(d.effect, toks, n);
 }
 
@@ -428,7 +421,7 @@ SpecRows specRows(const ModDef& d) {
             s.add("PER EFFECT", "%+d", d.magnitude);
             break;
     }
-    if (d.affinityBonus && d.line) s.add("ON LINE", "%+d", d.affinityBonus);
+    if (d.affinityBonus) s.add("ON LINE", "%+d", d.affinityBonus);
     return s.out;
 }
 

@@ -692,6 +692,19 @@ void test_peers_screen_raises_link_without_touching_config() {
     CHECK(!g.linkWanted());
 }
 
+// A home network's name is as long as whoever owns the network made it. The row still says what
+// it is, and the name opens on its first letter.
+void test_a_long_home_network_name_keeps_its_row() {
+    const auto names = [](HackerSlotId page, Pal label) {
+        Game g{StartMode::Hatched};
+        g.setHomeNetwork(0x001122334455ull, "THIRTY-TWO LETTERS OF WI-FI NAME");
+        enterHackerSlot(g, page);
+        return beside(rendered(g), "HOME NET", label, "THIRTY-TWO", Pal::INK);
+    };
+    CHECK(names(HackerSlotId::Crew, Pal::INK));
+    CHECK(names(HackerSlotId::Profile, Pal::INK_DIM));
+}
+
 // What CREW says about where the player stands: the step that comes first, the side and the
 // crew they belong to, and a verb that is offered only when it will do something.
 void test_crew_screen_says_where_you_stand() {
@@ -1090,10 +1103,6 @@ void test_operator_profile_rows_pack() {
     CHECK(pairFits("SPECIES", "999"));
     CHECK(pairFits("QUEUED", "999/999"));
     CHECK(pairFits("BANDWIDTH", "999/999"));
-
-    // HOME NET's value is an SSID off the air, which arrives at whatever width it
-    // likes: the row is gated on the LABEL still having room for its own letters.
-    CHECK(textWidth("HOME NET") <= kPairRoom / 2);
 
     // The identity lines: crew and Title each own a line, because the widest pair of
     // them does not share one. Each still has to fit the line it was given.

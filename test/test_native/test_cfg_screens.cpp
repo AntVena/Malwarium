@@ -109,6 +109,20 @@ void test_cfg_link_names_the_home_network() {
     CHECK(beside(fb, "HOME NET", Pal::INK, "ATTIC", Pal::INK_DIM));
     CHECK(!onPlate(fb, lineAt(fb, "HOME NET", Pal::INK)));
     CHECK(finds(fb, "SCAN OFF: MEETS ON PEERS", palColor(Pal::WARN)));
+
+    // A long name keeps to its side of the row, and moves only while the row is being read.
+    notes.homeNet = "THE ATTIC ACROSS THE UPPER HALL";
+    const auto at = [&](int pick, int beat) {
+        notes.beat = beat;
+        return drawn([&](Framebuffer& f) { drawLinkMode(f, pick, 0, notes); });
+    };
+    bool moved = false;
+    for (int beat = 1; beat < 40; ++beat) {
+        moved |= !sameFrame(at(kLinkHomeRow, 0), at(kLinkHomeRow, beat));
+        CHECK(sameFrame(at(0, 0), at(0, beat)));
+        CHECK(finds(at(kLinkHomeRow, beat), "HOME NET", palColor(Pal::INK)));
+    }
+    CHECK(moved);
 }
 
 // THEME draws each set in its own colours, locked or not, and strikes a locked one through.
@@ -398,7 +412,10 @@ void test_travel_screens_say_how_to_wake() {
         CHECK(onPlate(fb, lineAt(fb, "YES, SLEEP", Pal::WARN)) == (pick == 1));
     }
     const Framebuffer off = drawn([](Framebuffer& f) { drawTravelSleeping(f); });
+    CHECK(titled(off, "TRAVEL MODE"));
+    CHECK(finds(off, "GOING TO SLEEP...", palColor(Pal::INK)));
     CHECK(finds(off, "HOLD B+C TOGETHER", palColor(Pal::ACCENT)));
+    CHECK(finds(off, "TO WAKE ME UP.", palColor(Pal::ACCENT)));
 }
 
 // FORMAT SD names the card it would erase, and strikes its yes through while an update is
@@ -436,6 +453,9 @@ void test_format_sd_reports_how_it_went() {
     CHECK(hints(done, "ANY BUTTON", Pal::INK));
     const Framebuffer failed = face(SdFormatState::Failed);
     CHECK(finds(failed, "FAILED - CARD NOT", palColor(Pal::WARN)));
+    CHECK(finds(failed, "FORMATTED.", palColor(Pal::WARN)));
+    CHECK(finds(failed, "IS A CARD IN THE SLOT?", palColor(Pal::INK_DIM)));
+    CHECK(finds(failed, "RESEAT IT AND TRY AGAIN.", palColor(Pal::INK_DIM)));
     CHECK(hints(failed, "ANY BUTTON", Pal::INK));
 }
 

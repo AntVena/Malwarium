@@ -83,6 +83,15 @@ void drawLabelValue(Framebuffer& fb, int x, int y, InkedText label, InkedText va
     drawLabelValueIn(fb, {x, y, kActiveW - kMargin - x}, label, value, beat, overflow);
 }
 
+void drawLabelLongValue(Framebuffer& fb, int x, int y, InkedText label, InkedText value, int beat,
+                        Overflow overflow) {
+    drawText(fb, x, y, label.text, label.color, 1, label.face);
+    const int right = kActiveW - kMargin;
+    const int room = right - (x + textWidth(label.text) + kMargin);
+    const int w = std::min(textWidth(value.text), room);
+    drawTextMarquee(fb, {right - w, y, w}, value, beat, overflow);
+}
+
 void drawScrollbar(Framebuffer& fb, int trackTop, int trackH, int total, int scrollTop,
                    int visible) {
     if (total <= visible) return;

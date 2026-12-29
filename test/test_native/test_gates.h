@@ -76,6 +76,7 @@
 #include "core/ui/expl_screen.h"
 #include "core/ui/storefront_screen.h"
 #include "core/ui/walk_screens.h"
+#include "core/ui/widgets.h"
 #include "core/ui/modals.h"
 #include "core/ui/train_screen.h"
 #include "core/app/game_rig_shop.h"  // rigSpec: the Rig Shop shares the readout rails
@@ -397,6 +398,20 @@ inline bool regionDiffers(const Framebuffer& a, const Framebuffer& b,
 // Whether two frames are the same picture.
 inline bool sameFrame(const Framebuffer& a, const Framebuffer& b) {
     return !regionDiffers(a, b, 0, 0, kActiveW, kActiveH);
+}
+
+// Whether what `paint` draws is on the frame already: painting it again changes nothing.
+template <typename Paint>
+bool painted(const Framebuffer& fb, Paint paint) {
+    Framebuffer again = fb;
+    paint(again);
+    return sameFrame(again, fb);
+}
+inline bool titled(const Framebuffer& fb, const char* title, const char* right = nullptr) {
+    return painted(fb, [&](Framebuffer& f) { drawHeaderBandOver(f, title, right); });
+}
+inline bool pictured(const Framebuffer& fb, const SpriteData& icon, int x, int y) {
+    return painted(fb, [&](Framebuffer& f) { drawSprite(f, icon, 0, x, y); });
 }
 
 inline bool anyNonPaper(const Framebuffer& fb, int x0, int y0, int x1, int y1) {

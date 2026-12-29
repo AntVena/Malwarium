@@ -50,7 +50,7 @@ std::vector<FoodRow> buildFoodRows(const ContentRegistry& reg,
                                    const ItemDef* favourite) {
     auto tasted = [&](const ItemDef* d) {
         for (const ItemDef* e : eatenSet)
-            if (e && d && std::strcmp(e->id, d->id) == 0) return true;
+            if (e && std::strcmp(e->id, d->id) == 0) return true;
         return false;
     };
 
@@ -144,12 +144,6 @@ void drawFoodsScreen(Framebuffer& fb, const ContentRegistry& reg,
     char score[16];
     std::snprintf(score, sizeof(score), "%d/%d", page.score.have, page.score.total);
     drawHeaderBand(fb, "FOODS", score);
-
-    if (rows.empty()) {
-        drawText(fb, kMargin, 60, "- NO DISHES -", palColor(Pal::INK_DIM));
-        drawStatHintBand(fb);
-        return;
-    }
 
     const int count = static_cast<int>(rows.size());
     const int top = std::max(0, std::min(page.scrollTop, count - 1));

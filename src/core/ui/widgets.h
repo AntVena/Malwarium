@@ -64,7 +64,11 @@ int marqueeCycleBeats(const char* s, int w);
 // the day the label grows.
 void drawLabelValue(Framebuffer& fb, int x, int y, InkedText label, InkedText value, int beat,
                     Overflow overflow);
-// In a panel whose content stops short of the margin.
+// The other way about: `label` whole, and `value` yielding to it. For a value somebody else chose
+// the length of, as a network's name.
+void drawLabelLongValue(Framebuffer& fb, int x, int y, InkedText label, InkedText value, int beat,
+                        Overflow overflow);
+// drawLabelValue() in a panel whose content stops short of the margin.
 void drawLabelValueIn(Framebuffer& fb, TextLine at, InkedText label, InkedText value, int beat,
                       Overflow overflow);
 

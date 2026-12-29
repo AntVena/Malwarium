@@ -89,7 +89,6 @@ void drawSwatches(Framebuffer& fb, int x, int y, int theme, Standing standing) {
 
 void drawThemePicker(Framebuffer& fb, int pick, int equipped, uint32_t unlockedMask) {
     drawHeaderBand(fb, "THEME");
-    if (!isIndex(pick, kThemeCount)) pick = 0;
     // One line of copy for whichever row is FOCUSED: AUTO's says what AUTO does, and any other's is
     // its `earnedBy`, which makes the locked ones worth walking.
     drawText(fb, kMargin, 30, kThemes[pick].earnedBy, palColor(Pal::INK_DIM));
@@ -127,7 +126,7 @@ void drawBackgrounds(Framebuffer& fb, int pick, uint32_t ownedMask, int equipped
     // walking the locked ones worth doing. AUTO's line says what AUTO does; every other
     // row's is its own `earnedBy`.
     const char* why = "MATCHES YOUR PET";
-    if (pick > 0 && pick <= kBackgroundCount) why = kBackgrounds[pick - 1].earnedBy;
+    if (pick > 0) why = kBackgrounds[pick - 1].earnedBy;
     drawText(fb, kMargin, 30, why, palColor(Pal::INK_DIM));
 
     const int rows = kBackgroundCount + 1;              // AUTO, then the table
@@ -159,8 +158,6 @@ namespace {
 void drawLevelPicker(Framebuffer& fb, const char* title, int pick, int current,
                      int levels, int percent) {
     drawHeaderBand(fb, title);
-    if (pick < 0) pick = 0;
-    if (pick >= levels) pick = levels - 1;
 
     const int barW = 20, gap = 6, maxH = 90;
     const int gridW = levels * barW + (levels - 1) * gap;
@@ -198,7 +195,6 @@ void drawVolume(Framebuffer& fb, int pick, int current) {
 
 void drawSoundMode(Framebuffer& fb, int pick, SoundMode current) {
     drawHeaderBand(fb, "SOUND");
-    if (!isIndex(pick, kSoundModeCount)) pick = 0;
     static const char* const kWhat[kSoundModeCount] = {
         "CLICKS, JINGLES, ALERTS.",
         "LOCKOUT + FAILING ONLY.",
@@ -293,10 +289,10 @@ void drawLinkMode(Framebuffer& fb, int pick, int current, const LinkNotes& notes
     const int y = 162;
     if (pick == kLinkHomeRow) drawFocusPlate(fb, y - 4, 18, y);
     const bool set = notes.homeNet[0] != '\0';
-    drawLabelValue(fb, 24, y, {"HOME NET", palColor(Pal::INK)},
-                   {set ? notes.homeNet : "PICK ONE",
-                    palColor(set ? Pal::INK_DIM : Pal::WARN)}, notes.beat,
-                   scrollWhen(pick == kLinkHomeRow));
+    drawLabelLongValue(fb, 24, y, {"HOME NET", palColor(Pal::INK)},
+                       {set ? notes.homeNet : "PICK ONE",
+                        palColor(set ? Pal::INK_DIM : Pal::WARN)}, notes.beat,
+                       scrollWhen(pick == kLinkHomeRow));
     if (notes.peersOnly)
         drawText(fb, kMargin, 184, "SCAN OFF: MEETS ON PEERS", palColor(Pal::WARN));
 }

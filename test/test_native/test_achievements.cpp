@@ -116,6 +116,7 @@ void test_achievement_table_is_well_formed() {
                 CHECK(rw.id && r.item(rw.id) != nullptr);
         // The trigger template must fully resolve: no stray braces reaching a reader.
         const EffectText txt = achievementTrigger(d);
+        if (std::strstr(d.trigger, "{key}")) CHECK(std::strstr(txt.c_str(), d.key) != nullptr);
         if (std::strchr(txt.c_str(), '{'))
             std::printf("  UNRESOLVED TRIGGER TOKEN: %s -> %s\n", d.id, txt.c_str());
         CHECK(std::strchr(txt.c_str(), '{') == nullptr);
