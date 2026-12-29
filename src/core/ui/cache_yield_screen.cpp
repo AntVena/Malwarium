@@ -15,25 +15,21 @@ namespace mal {
 
 void drawCacheYield(Framebuffer& fb, const ItemDef& cache, int bits, const YieldItem* items,
                     int count) {
-    drawHeaderBand(fb, "CACHE DECODED", rarityName(cache.rarity),
-                   rarityColor(cache.rarity));
-
-    drawText(fb, kMargin, 30, cache.displayName, palColor(Pal::INK_DIM));
+    drawHeaderBand(fb, cache.displayName, "OPENED", rarityColor(cache.rarity));
 
     // Every open pays Bits, so their line is always there.
-    drawText(fb, kMargin, 52, "YIELD", palColor(Pal::INK_DIM));
-    int y = 70;
+    int y = 30;
     char bitsStr[20];
     std::snprintf(bitsStr, sizeof(bitsStr), "+%d BITS", bits);
-    drawText(fb, kMargin + 4, y, bitsStr, palColor(Pal::ACCENT));
-    y += 22;
+    drawText(fb, kMargin, y, bitsStr, palColor(Pal::ACCENT));
+    y += 26;
 
-    if (count <= 0) drawText(fb, kMargin + 4, y, "- NO ITEMS -", palColor(Pal::INK_DIM));
+    if (count <= 0) drawText(fb, kMargin, y, "- NO ITEMS -", palColor(Pal::INK_DIM));
     for (int i = 0; i < count; ++i, y += 24) {
         const ItemDef& def = *items[i].def;
         const SpriteData* icon = items[i].icon;
-        if (icon) drawSprite(fb, *icon, 0, kMargin + 4, y - 6);
-        const int nx = icon ? kMargin + 4 + kRowIcon + 6 : kMargin + 4;
+        if (icon) drawSprite(fb, *icon, 0, kMargin, y - 6);
+        const int nx = icon ? kMargin + kRowIcon + 6 : kMargin;
         // A reveal has no focused row, so a name too long for its room is clipped, not scrolled.
         drawLabelValue(fb, nx, y, {def.displayName, palColor(Pal::INK)},
                        {rarityName(def.rarity), rarityColor(def.rarity)}, /*beat=*/0,

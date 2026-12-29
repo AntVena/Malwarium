@@ -62,7 +62,7 @@ static const GoldenStep kGolden_meeting[] = {
     {"swarm", 33, 0, 0xa0ec9b6f896755fdull},
     {"swarm", 33, 0, 0xa0e8a7db2dcf20f3ull},
     {"swarm", 33, 0, 0x7c222471b2dc2a7bull},
-    {"fight", 12, 0, 0x0ecdb2b91adbe9f7ull},
+    {"fight", 12, 0, 0xf6aab9d07d39b15bull},
     {"hail", 31, 0, 0x048eb9d26e18fc5cull},
     {"boon", 33, 0, 0x7847f8cb48ff0cccull},
     {"swarm", 33, 0, 0x3b0e05d6871a862dull},

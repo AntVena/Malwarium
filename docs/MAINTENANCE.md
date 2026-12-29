@@ -189,7 +189,7 @@ the last run that waits for the player needs a gate that restarts on it. `test_u
 those, with one that pulls the plug at random; what that one cannot see is a screen that says
 something is won before the game has banked it, so read each new verdict for that.
 
-### The design panel. Last run: 2026-12-24
+### The design panel. Last run: 2026-12-29
 Three designers look at the same screens together, and only what survives all three is a change.
 One at a time they undo each other: the label one adds for clarity is the clutter the next removes.
 `.claude/skills/design-panel` runs this at any time, on every screen or on the ones just changed.

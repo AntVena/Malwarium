@@ -267,7 +267,7 @@ const char* explListHint(const ExplListView& v) {
     if (v.navArea < 0) {
         if (focus == ExplRowState::EndlessOpen || focus == ExplRowState::EndlessRunning)
             return kEndlessZones[explRowZone(v.cursor)]->words.hint;
-        return "A ZONE  B OPEN  C BACK";
+        return "A NEXT  B OPEN  C BACK";
     }
     switch (focus) {
         case ExplRowState::SubBossReady:

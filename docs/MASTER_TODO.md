@@ -112,8 +112,8 @@ you look at one.
 
 - **The one place still unauthored** is a prize, Sunset Colonnade, which has no earner picked
   out yet and should not be authored until it does. ~60 lines against the primitives that
-  already exist. Every built one is an ownable background (`content/content_backgrounds.h`), so a
-  new place arrives with a row there and something that earns it. Diff **S**.
+  already exist, plus its row in `content/content_backgrounds.h` and something that earns it.
+  Diff **S**.
 - **Backdrop brightness, and one colour for lights. Once the screens are locked.** Every scene
   is held well under `ink` (`test_scene.cpp`), so on the value ramp a scene's brightest "light"
   is a mid grey: a lit window, a buoy lamp or a worm copy reads by contrast and shape (a dark

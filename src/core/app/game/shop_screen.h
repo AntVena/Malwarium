@@ -37,7 +37,7 @@ public:
     void stepList(ShopHost& host, int dir);
     void draw(Framebuffer& fb, const ShopHost& host) const;
     // The shop's answer for the focused row, spelled out so it survives grayscale:
-    // "SOLD OUT" / "STORAGE FULL" / "NOT ENOUGH BITS" / "NOT ENOUGH ITEMS" / "CAN BUY".
+    // "SOLD OUT" / "STORAGE FULL" / "NOT ENOUGH BITS" / "NOT ENOUGH ITEMS", or empty.
     // A verdict rather than a prompt: the hint band already says B BUY.
     const char* statusLine(const ShopHost& host) const;
 

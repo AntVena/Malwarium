@@ -62,7 +62,7 @@ AchPlateCopy achPlateCopy(const AchievementDef& d, const EggLineDef* eggLine, in
             c.held = true;
             c.kicker = "NEW EGG LINE";
             std::snprintf(c.name, sizeof(c.name), "%s", eggLine->displayName);
-            std::snprintf(c.reward, sizeof(c.reward), "ARCH > NEW EGG - ANY KEY");
+            std::snprintf(c.reward, sizeof(c.reward), "ARCH > NEW EGG - ANY BUTTON");
             break;
     }
     return c;

@@ -127,7 +127,7 @@ const EndlessZoneDef kDeepWebDive = {
     /*badge=*/"DEEPWEB",
     "ICON_SECTOR_DEEPWEB_DIVE",
     SceneId::DeepWebDive,
-    {"> DIVE", "DIVING", "A ZONE  B DIVE  C BACK", "BEST DEPTH %d",
+    {"> DIVE", "DIVING", "A NEXT  B DIVE  C BACK", "BEST DEPTH %d",
      "NO DIVE YET"},
     {"DIVE", "BELL", "DEVICE", "AUTO-REDIVE"},
     // Net-Sea Crossing rather than somewhere deeper because the dive is where a pet goes

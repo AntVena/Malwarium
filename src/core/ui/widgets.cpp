@@ -206,7 +206,8 @@ bool fitsHalf(const SpecRow& r, int colW) {
 }
 
 // Lays the rows out in a `w`-wide grid, handing each one its line, its x from the grid's
-// left edge and its width. Returns how many lines that took.
+// left edge and its width. A row left alone on its line takes all of it, so its value stands
+// under the others and not halfway. Returns how many lines that took.
 template <typename Cell>
 int packGrid(int w, const SpecRows& spec, Cell cell) {
     const int colW = (w - kGridGutter) / 2;
@@ -219,8 +220,8 @@ int packGrid(int w, const SpecRows& spec, Cell cell) {
             cell(row, lines - 1, colW + kGridGutter, colW);
             rightOpen = false;
         } else {
-            cell(row, lines++, 0, half ? colW : w);
-            rightOpen = half;
+            rightOpen = half && i + 1 < spec.count && fitsHalf(spec.rows[i + 1], colW);
+            cell(row, lines++, 0, rightOpen ? colW : w);
         }
     }
     return lines;

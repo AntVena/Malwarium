@@ -453,7 +453,7 @@ void test_mod_shop_buy_gated_when_storage_full() {
     CHECK(g.rig().modStorageCap() > cap);
     CHECK(g.shop()->heldCap(row, g.shopperHoldings()) == g.rig().modStorageCap());
     CHECK(g.shop()->answer(row, g.shopperHoldings()) == ShopAnswer::CanBuy);
-    CHECK(std::strcmp(g.shopStatusLine(), "CAN BUY") == 0);
+    CHECK(!g.shopStatusLine()[0]);
     g.onButton(press(Button::B));
     CHECK(g.operatorRecord().modPool.countOf(id) == cap + 1);
     CHECK(g.shop()->stock(row) == stock0 - 1);

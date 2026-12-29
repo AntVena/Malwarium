@@ -671,6 +671,7 @@ int g_failures = 0;
     RUN(test_cancel_confirm_points_at_the_choice) \
     RUN(test_centred_text_is_centred_at_any_scale) \
     RUN(test_spec_grid_rows_never_share_a_cell) \
+    RUN(test_spec_grid_lone_row_takes_its_line) \
     RUN(test_prose_page_windows) \
     RUN(test_prose_suffix_follows_what_was_drawn_of_the_name) \
     RUN(test_spec_sheet_keeps_its_prose_in_its_room) \

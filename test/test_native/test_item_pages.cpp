@@ -223,8 +223,10 @@ void test_cache_reveals_name_the_cache_and_the_total() {
     const ItemDef& cache = item("sealed_cache_epic");
     const Framebuffer one =
         drawn([&](Framebuffer& f) { drawCacheYield(f, cache, 64, nullptr, 0); });
-    CHECK(finds(one, cache.displayName, palColor(Pal::INK_DIM)));
-    CHECK(finds(one, rarityName(cache.rarity), rarityColor(cache.rarity)));
+    const Framebuffer head = drawn([&](Framebuffer& f) {
+        drawHeaderBand(f, "Epic Cache", "OPENED", rarityColor(cache.rarity));
+    });
+    CHECK(!regionDiffers(one, head, 0, 0, kActiveW, kHeaderRule));
 
     BulkYieldView v;
     v.cachesOpened = 3;

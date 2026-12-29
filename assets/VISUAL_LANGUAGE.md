@@ -274,7 +274,7 @@ mark nothing) spends the page's one free lever.
 moment it is the thing stopping you: MODS' `REQUIRES LVL n`, MAINT's `COST n B`. The word
 carries it in grayscale; the colour is emphasis on top. Nothing else on a detail page takes
 `HOT`: MODS' `ONE-SHOT` caveat is prose and draws in `ink`, so a locked one-shot mod has
-one red line, the gate.
+one red line, the gate. A lit gate is the reason B is gone, so nothing under it says `LOCKED`.
 
 **The verb is in the bar, not on the page.** Three rules, for every page and not only these:
 
@@ -311,8 +311,9 @@ fight's band with one space between words, and the colour is what says where eac
 - **Hacker face: `drawHackerHint`.** A rule at `kActiveH - 26` and the verbs at
   `kActiveH - 20`. No fill; the secondary verbs `ink-dim` at the left, the one verb the
   screen exists for right-aligned, button and word both in `accent` (both dimmed when it can't
-  fire right now). A hold
-  hint (`HOLD - OPEN ALL`) is a secondary verb.
+  fire right now). What a held
+  B does stands in the header's right end (`drawHeaderHold`: `HOLD B OPEN ALL`), because the
+  line is full of what the taps do.
 
 **A's verb is NEXT wherever A walks a list**, a picker or a menu, because every one of
 them steps through the same walk (`game_listnav.cpp`). Two other words cover what NEXT
@@ -321,7 +322,8 @@ would misdescribe:
 - `A SWITCH` moves between the two or three answers to the one question a screen is
   asking, all on screen at once: fight or flee, feed or pay, which way to defrag, which reply
   to a riddle. There is no list to walk, only a choice to change.
-- `A CYCLE` changes a VALUE in place: a setting's level, a HackerTag letter.
+- `A CYCLE` changes a VALUE in place: a HackerTag letter. A page whose answers
+  are rows has a cursor to move, so its word is `A NEXT` however few they are.
 
 A yes/no choice is the two-answer case and moves with `A TOGGLE`, never `A CHOOSE`.
 
@@ -358,7 +360,8 @@ the reason stands beside the dimmed verb (SHOP's `NOT ENOUGH BITS`).
 **The exception rule.** A gesture that an upgrade grants is advertised only once the upgrade
 is owned, so an unowned player's screen is the one where the upgrade never existed. The ITEMS
 list (filter/type hints) and VAULT (bulk open) apply it. The rule is about the upgrade's word
-alone: what the buttons do without it is always on the band.
+alone: what the buttons do without it stays on the band, except on ITEMS, whose header is full: there
+the hold takes `A NEXT`'s place.
 
 ---
 

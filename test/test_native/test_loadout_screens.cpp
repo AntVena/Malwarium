@@ -139,12 +139,12 @@ void test_mod_page_states_its_gates() {
     CHECK(once && lineOnly);
     CHECK(finds(r.page(*once), "ONE-SHOT: CONSUMED ON USE", palColor(Pal::INK)));
 
-    // The line's own row is lit, and the reason stands under it rather than over it.
+    // The line's own row is lit, and nothing under it says so again.
     std::string line = lineOnly->requiresLine;
     for (char& c : line) c = static_cast<char>(std::toupper(c));
     fb = r.page(*lineOnly);
-    const int asks = rowOf(fb, "REQUIRES " + line + " LINE", Pal::HOT);
-    CHECK(rowOf(fb, "LOCKED", Pal::HOT) >= asks + kFontH);
+    CHECK(finds(fb, ("REQUIRES " + line + " LINE").c_str(), palColor(Pal::HOT)));
+    CHECK(!finds(fb, "LOCKED", palColor(Pal::HOT)));
 
     // The count warns at the cap and not before.
     const ModDef& chip = r.spare("tpm_chip", 2);

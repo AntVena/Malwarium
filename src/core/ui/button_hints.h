@@ -35,4 +35,7 @@ constexpr int kHackerHintRuleY = kActiveH - 26;
 void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
                     VerbState state = VerbState::Ready);
 
+// A held B on a Hacker list, in the header's right end: the hint line is full of what a tap does.
+void drawHeaderHold(Framebuffer& fb, const char* hint);
+
 }  // namespace mal

@@ -111,7 +111,7 @@ void test_expl_zone_rows_say_how_far_the_ladder_goes() {
     CHECK(reads(fb, "??????", Pal::INK_DIM) && reads(fb, "LOCKED", Pal::INK_DIM));
     CHECK(reads(fb, fmt("2/%d CLEARED", kExplSubAreas), Pal::INK_DIM));
     CHECK(reads(fb, "?4", Pal::CALM) && reads(fb, "BEAT", Pal::INK_DIM));
-    CHECK(hints(fb, "A ZONE  B OPEN  C BACK", Pal::INK));
+    CHECK(hints(fb, "A NEXT  B OPEN  C BACK", Pal::INK));
 }
 
 // --- Gate: a row's state tag says what the place is, and only what can be acted on is bright ---

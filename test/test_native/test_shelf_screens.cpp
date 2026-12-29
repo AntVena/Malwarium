@@ -124,7 +124,7 @@ void test_shelf_storefront_follows_the_wallet() {
     CHECK(finds(broke, "NOT ENOUGH BITS", dim()) && !hints(broke, "B BUY", Pal::INK));
     g.liveOperator().bits = 1 << 20;
     Framebuffer flush = rendered(g);
-    CHECK(finds(flush, "CAN BUY", dim()) == hints(flush, "B BUY", Pal::INK));
+    CHECK(!finds(flush, "NOT ENOUGH BITS", dim()));
 }
 
 // --- Gate: the SHOP scrolls the name under the cursor and holds the rest still ---
@@ -458,7 +458,7 @@ void test_shelf_cache_reveal_names_what_it_paid() {
     const YieldItem other = {bare.def, itemIcon(content(), "java")};
     Framebuffer swapped = canvas();
     drawCacheYield(swapped, cache, 64, &other, 1);
-    CHECK(regionDiffers(swapped, icon, plainX, 84, iconX, 110));
+    CHECK(regionDiffers(swapped, icon, plainX, 48, iconX, 70));
     drawCacheYield(fb, cache, 64, items, 0);
     CHECK(finds(fb, "- NO ITEMS -", dim()));
 }
@@ -597,6 +597,8 @@ void test_shelf_services_board_says_what_b_does() {
                                : mode == ServiceMode::Ask ? "B SET NO"
                                                           : "B SET YES";
             CHECK(finds(fb, says, accent()));
+            CHECK(hints(fb, "A NEXT  C BACK", Pal::INK_DIM));
+            CHECK(hints(fb, "HOLD B EXPLAIN", Pal::INK_DIM));
             sawAsk = sawAsk || def.askable;
             CHECK(finds(lineAt(fb, y - 1), rig().serviceWord(row),
                         rig().featureActive(row) ? accent() : dim()));
@@ -652,11 +654,12 @@ void test_shelf_vault_row_says_what_b_does() {
     std::snprintf(held, sizeof(held), "%s x2", ticket->displayName);
     Framebuffer fb = rendered(g);
     CHECK(finds(fb, held, ink()) && finds(fb, "B PLAY", accent()));
-    CHECK(!hints(fb, "HOLD - OPEN ALL", Pal::INK_DIM));
+    CHECK(!finds(fb, "OPEN ALL", dim()) && hints(fb, "A NEXT  C BACK", Pal::INK_DIM));
     tapA(g);
     fb = rendered(g);
     CHECK(finds(fb, "Common Cache x3", ink()) && finds(fb, "B DECRYPT", accent()));
-    CHECK(hints(fb, "HOLD - OPEN ALL", Pal::INK_DIM));
+    CHECK(hints(fb, "HOLD B OPEN ALL", Pal::INK_DIM));
+    CHECK(hints(fb, "A NEXT  C BACK", Pal::INK_DIM));
     // A board starts on the press: a hold means nothing there, so there is none to wait out.
     tapA(g);
     g.onButton(press(Button::B));

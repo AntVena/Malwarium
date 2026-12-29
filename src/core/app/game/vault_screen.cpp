@@ -123,8 +123,8 @@ void VaultScreen::draw(Framebuffer& fb, const VaultHost& host) const {
     // an unowned player is never shown a gesture they don't have. Never on a ticket
     // row, which has no bulk gesture to advertise.
     const bool bulk = host.rig().owned(kRigRowBulkOpen) && !ticket;
-    drawHackerHint(fb, bulk ? "HOLD - OPEN ALL" : "A NEXT  C BACK",
-                   ticket ? "B PLAY" : "B DECRYPT");
+    if (bulk) drawHeaderHold(fb, "HOLD B OPEN ALL");
+    drawHackerHint(fb, "A NEXT  C BACK", ticket ? "B PLAY" : "B DECRYPT");
 }
 
 void VaultScreen::onReveal(VaultHost& host, const ButtonEvent& ev) {

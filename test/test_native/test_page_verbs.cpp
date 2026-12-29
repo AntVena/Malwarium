@@ -80,7 +80,7 @@ void test_verb_rule_on_detail_pages() {
     };
     checkPage(mod(), {"B EQUIP  C BACK", nullptr, 0});
     mv.petLevel -= 1;
-    checkPage(mod(), {"C BACK", "LOCKED", 0});
+    checkPage(mod(), {"C BACK", fmt("REQUIRES LVL %d", modEquipLevel(m)).c_str(), 0});
     mv.petLevel += 1;
     slots.install(2, m.id, pool);
     checkPage(mod(), {"C BACK", "LOCKED - IN SLOT 3", 0});

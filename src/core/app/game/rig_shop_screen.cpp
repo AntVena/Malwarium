@@ -210,8 +210,8 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
                          : mode == ServiceMode::On  ? "B SET ASK"
                          : mode == ServiceMode::Ask ? "B SET NO"
                                                     : "B SET YES";
-    // The other half of B, stated beside the tap: a held B reads the service out.
-    drawHackerHint(fb, "HOLD - EXPLAIN", bLabel);
+    drawHeaderHold(fb, "HOLD B EXPLAIN");
+    drawHackerHint(fb, "A NEXT  C BACK", bLabel);
 }
 
 void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat) const {

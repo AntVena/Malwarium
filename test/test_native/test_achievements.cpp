@@ -495,7 +495,7 @@ void test_achievement_plate_says_what_was_won() {
         const Framebuffer fb = raised(g, {ach::kHashCollision}, t);
         const EggLineDef* line = g.achEggLineUnlocked(*g.achBanner());
         CHECK(line && finds(fb, line->displayName, palColor(Pal::PAPER)));
-        CHECK(finds(fb, "ARCH > NEW EGG - ANY KEY", palColor(Pal::PAPER)));
+        CHECK(finds(fb, "ARCH > NEW EGG - ANY BUTTON", palColor(Pal::PAPER)));
         CHECK(fb.get(w, sill) == palColor(Pal::NOTICE_HOLD));
         CHECK(palColor(Pal::NOTICE_HOLD) != palColor(Pal::TRACK));
     }
@@ -884,7 +884,7 @@ void test_achievement_banner_lines_fit() {
 
     CHECK(textWidth("ACHIEVEMENT") <= kRoom);
     CHECK(textWidth("NEW EGG LINE") <= kRoom);
-    CHECK(textWidth("ARCH > NEW EGG - ANY KEY") <= kRoom);   // the held plate
+    CHECK(textWidth("ARCH > NEW EGG - ANY BUTTON") <= kRoom);   // the held plate
 
     char line[40];
     for (int i = 0; i < kAchievementCount; ++i) {

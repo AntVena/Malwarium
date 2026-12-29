@@ -148,7 +148,7 @@ void drawUiModeToggle(Framebuffer& fb, int pick, UiMode current) {
     for (int i = 0; i < 3; ++i)
         if (kModes[i] == current) active = i;
     choiceRows(fb, 40, 3, pick, active, [](int i) { return uiModeName(kModes[i]); });
-    drawHintBand(fb, "A CYCLE  B SET  C BACK");
+    drawHintBand(fb, "A NEXT  B SET  C BACK");
 }
 
 namespace {
@@ -201,7 +201,7 @@ void drawSoundMode(Framebuffer& fb, int pick, SoundMode current) {
     drawText(fb, kMargin, 30, kWhat[pick], palColor(Pal::INK_DIM));
     choiceRows(fb, 52, kSoundModeCount, pick, static_cast<int>(current),
                [](int i) { return soundModeName(static_cast<SoundMode>(i)); });
-    drawHintBand(fb, "A CYCLE  B SET  C BACK");
+    drawHintBand(fb, "A NEXT  B SET  C BACK");
 }
 
 void drawTitles(Framebuffer& fb, int focusSector, uint32_t unlockedMask,
@@ -239,7 +239,7 @@ void drawLadder(Framebuffer& fb, const Rung (&rungs)[3], int pick, int current) 
                        /*beat=*/0, Overflow::Clip);
         drawText(fb, 24, y + 12, rungs[i].hint, palColor(Pal::INK_DIM));
     }
-    drawHintBand(fb, "A CYCLE  B SET  C BACK");
+    drawHintBand(fb, "A NEXT  B SET  C BACK");
 }
 
 }  // namespace

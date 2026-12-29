@@ -22,21 +22,25 @@ void test_fight_last_move_is_whole_beside_a_long_name() {
 
 // --- Gate: the hint band offers the keys that do something ---
 void test_fight_hints_name_only_live_keys() {
-    const Rgb565 ink = palColor(Pal::INK);
     Bout b;
     CHECK(hints(b.draw(), "A+C CMD B STAT C RUN A SKIP", Pal::INK));
     b.v.sides.canRun = false;
     CHECK(hints(b.draw(), "A+C CMD  B STAT  A SKIP", Pal::INK));
-    CHECK(finds(b.draw(), "A+C", palColor(Pal::INK_DIM)));        // the header's chord
+    // B is named for what it does next: open the panel, turn it, shut it.
+    b.v.statPage = 1;
+    CHECK(hints(b.draw(), "A+C CMD  B NEXT  A SKIP", Pal::INK));
+    b.v.statPage = kCombatStatPages;
+    CHECK(hints(b.draw(), "A+C CMD  B HIDE  A SKIP", Pal::INK));
+    b.v.statPage = 0;
 
     // A fight that granted none (a linked duel) names the chord nowhere.
     b.exploits = 0;
     CHECK(hints(b.draw(), "B STAT  A SKIP", Pal::INK));
-    CHECK(!finds(b.draw(), "A+C", ink) && !finds(b.draw(), "A+C", palColor(Pal::INK_DIM)));
+    CHECK(!finds(b.draw(), "A+C", palColor(Pal::ACCENT)));
     b.v.sides.canRun = true;
     CHECK(hints(b.draw(), "B STAT  C RUN  A SKIP", Pal::INK));
 
-    // Spent, the header still shows the allowance that is gone, and the band stops asking.
+    // Spent, the band stops asking, and nothing else names the chord either.
     b.exploits = 1;
     Combat c = b.fight();
     c.openPicker({}, {}, {});
@@ -44,7 +48,7 @@ void test_fight_hints_name_only_live_keys() {
     c.step();
     CHECK(!c.exploitReady() && c.outcome() == Combat::Outcome::Ongoing);
     CHECK(hints(b.draw(c), "B STAT  C RUN  A SKIP", Pal::INK));
-    CHECK(finds(b.draw(c), "A+C", palColor(Pal::INK_DIM)));
+    CHECK(!finds(b.draw(c), "A+C", palColor(Pal::INK_DIM)));
 }
 
 // --- Gate: a panel too deep for its box says how many rows are missing ---

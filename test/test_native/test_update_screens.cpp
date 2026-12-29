@@ -305,11 +305,11 @@ void test_qr_pages_say_what_the_code_is_for() {
     const Framebuffer setup =
         drawn([](Framebuffer& f) { drawPediaQr(f, 1, HomeNetwork::Unsaved); });
     CHECK(finds(setup, "SCAN TO SET UP INTERNET", palColor(Pal::INK)));
-    CHECK(hints(setup, "2/3  A NEXT  C EXIT", Pal::INK));
+    CHECK(hints(setup, "2/3  A NEXT  C BACK", Pal::INK));
     const Framebuffer pedia =
         drawn([](Framebuffer& f) { drawPediaQr(f, 1, HomeNetwork::Saved); });
     CHECK(finds(pedia, "SCAN TO OPEN PEDIA", palColor(Pal::INK)));
-    CHECK(hints(pedia, "2/2  A NEXT  C EXIT", Pal::INK));
+    CHECK(hints(pedia, "2/2  A NEXT  C BACK", Pal::INK));
 
     const Framebuffer flash = drawn(
         [](Framebuffer& f) { drawUpdateQr(f, "https://box.local/manifest.json"); });
@@ -318,5 +318,5 @@ void test_qr_pages_say_what_the_code_is_for() {
     const Framebuffer none = drawn([](Framebuffer& f) { drawUpdateQr(f, ""); });
     CHECK(finds(none, "NO ADDRESS TO SHOW", palColor(Pal::WARN)));
     CHECK(!finds(none, "OPEN IN CHROME ON A PC", palColor(Pal::INK)));
-    CHECK(hints(none, "C EXIT", Pal::INK));
+    CHECK(hints(none, "C BACK", Pal::INK));
 }

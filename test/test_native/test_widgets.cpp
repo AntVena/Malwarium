@@ -291,6 +291,24 @@ void test_spec_grid_rows_never_share_a_cell() {
     }
 }
 
+// --- Gate: a readout's lone value stands under the last line's, at the right edge ---
+void test_spec_grid_lone_row_takes_its_line() {
+    const SpecRow half{"ATK", "+5"}, last{"DEF", "+7"};
+    const int w = kActiveW - 2 * kMargin;
+    const auto valueX = [&](const SpecRows& set) {
+        Framebuffer fb = blank();
+        drawSpecGrid(fb, {kMargin, 20, w}, set, kLineH);
+        int x = -1;
+        CHECK(finds(fb, "+7", palColor(Pal::ACCENT), &x));
+        return x;
+    };
+    const int edge = kMargin + w - textWidth("+7");
+    CHECK(valueX({{last}, 1}) == edge && valueX({{half, half, last}, 3}) == edge);
+    CHECK(valueX({{last, half}, 2}) < edge);
+    // A row past the count is not on the page, whatever it holds.
+    CHECK(valueX({{last, half}, 1}) == edge);
+}
+
 // --- Gate: a prose page always moves on, and one that fits never does ---
 void test_prose_page_windows() {
     // A short column with room for two one-line rows, and not for one row at the prose cap.

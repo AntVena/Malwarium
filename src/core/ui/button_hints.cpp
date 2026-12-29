@@ -49,6 +49,10 @@ void drawHintBand(Framebuffer& fb, const char* hint) {
     drawButtonHintCentered(fb, kActiveH - kHintBandH + 4, hint, palColor(Pal::INK));
 }
 
+void drawHeaderHold(Framebuffer& fb, const char* hint) {
+    drawButtonHint(fb, kActiveW - kMargin - textWidth(hint), kTitleY, hint, palColor(Pal::INK_DIM));
+}
+
 void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
                     VerbState state) {
     const int textY = kHackerHintRuleY + 6;

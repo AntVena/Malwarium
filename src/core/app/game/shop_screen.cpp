@@ -14,7 +14,7 @@ namespace {
 const char* answerWords(ShopAnswer a) {
     switch (a) {
         case ShopAnswer::NoRow: return "";
-        case ShopAnswer::CanBuy: return "CAN BUY";
+        case ShopAnswer::CanBuy: return "";   // the bar says BUY
         case ShopAnswer::SoldOut: return "SOLD OUT";
         case ShopAnswer::StorageFull: return "STORAGE FULL";
         case ShopAnswer::NotEnoughBits: return "NOT ENOUGH BITS";

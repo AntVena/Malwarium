@@ -123,8 +123,8 @@ void drawPassiveStrip(Framebuffer& fb, const Combatant& c, const PassiveStrip& a
     else if (c.ransomPool > 0) drawRansomPool(fb, c, at);
 }
 
-// The Exploits left, and the chord that spends one. Returns where whatever is to the left has to
-// stop.
+// The Exploits left. The bar names the chord that spends one. Returns where whatever is to the left
+// has to stop.
 int drawExploitCount(Framebuffer& fb, const Combat& combat) {
     const SpriteData& pip = combat.exploitReady() ? ASSET_ICON_OVERRIDE_PIP
                                                  : ASSET_ICON_OVERRIDE_PIP_SPENT;
@@ -137,10 +137,7 @@ int drawExploitCount(Framebuffer& fb, const Combat& combat) {
         hintX -= 3 + textWidth(cnt);
         drawText(fb, hintX, 6, cnt, palColor(Pal::INK));
     }
-    const int chordX = hintX - 4 - textWidth("A+C");
-    drawText(fb, chordX, 6, "A+C", palColor(Pal::INK_DIM));
-    // A full cell, or the dim text beside it reads as one with the chord.
-    return chordX - kFontAdvance;
+    return hintX - 6;
 }
 
 // A linked duel has no Exploits, and the level takes that room.
@@ -241,6 +238,11 @@ void drawResultBanner(Framebuffer& fb, const CombatFrame& f) {
     drawTextCentered(fb, bannerY + 7, result, palColor(Pal::INK));
 }
 
+// What B does to the stat panel: opens it, turns its page, and shuts it from the last.
+const char* statVerb(int page) {
+    return page == 0 ? "STAT" : page < kCombatStatPages ? "NEXT" : "HIDE";
+}
+
 // In the picker, B opens a section and then spends its row.
 void drawCombatHints(Framebuffer& fb, const CombatFrame& f) {
     const Combat& combat = f.combat;
@@ -249,10 +251,12 @@ void drawCombatHints(Framebuffer& fb, const CombatFrame& f) {
                                  ? "A NEXT B USE C BACK"
                                  : "A NEXT B USE C CANCEL";
     // A key that would do nothing is not offered.
-    const char* playHint =
-        combat.exploitReady()
-            ? (f.v.sides.canRun ? "A+C CMD B STAT C RUN A SKIP" : "A+C CMD  B STAT  A SKIP")
-            : (f.v.sides.canRun ? "B STAT  C RUN  A SKIP" : "B STAT  A SKIP");
+    char playHint[32];
+    std::snprintf(playHint, sizeof(playHint),
+                  combat.exploitReady()
+                      ? (f.v.sides.canRun ? "A+C CMD B %s C RUN A SKIP" : "A+C CMD  B %s  A SKIP")
+                      : (f.v.sides.canRun ? "B %s  C RUN  A SKIP" : "B %s  A SKIP"),
+                  statVerb(f.v.statPage));
     const char* hint = !f.ongoing             ? "B CONTINUE"
                        : combat.picker().isOpen() ? pickerHint
                                                : playHint;

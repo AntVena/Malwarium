@@ -160,7 +160,7 @@ void drawModPickerPanel(Framebuffer& fb, const ContentRegistry& reg, const ModDe
     const SpecRows spec = swap ? specRowsVersus(specRows(*current), specRows(fm)) : specRows(fm);
     const int afterProse = drawSpecSheet(fb, {kMargin, y, kActiveW - 2 * kMargin},
                                          kActiveH - kHintBandH - 2, spec, effectText(fm).c_str());
-    const int req = modEquipLevel(fm);
+    if (!fit.locked()) return;
     char rl[40];
     if (fit.otherSlot >= 0) {
         std::snprintf(rl, sizeof(rl), "LOCKED - IN SLOT %d", fit.otherSlot + 1);
@@ -168,13 +168,11 @@ void drawModPickerPanel(Framebuffer& fb, const ContentRegistry& reg, const ModDe
         char up[16];
         asciiUpperCopy(up, sizeof(up), fm.requiresLine);
         std::snprintf(rl, sizeof(rl), "LOCKED - REQUIRES %s LINE", up);
-    } else if (fit.underLevel) {
-        std::snprintf(rl, sizeof(rl), "LOCKED - NEEDS LVL %d", req);
     } else {
-        std::snprintf(rl, sizeof(rl), "EQUIP LVL %d - OK", req);
+        std::snprintf(rl, sizeof(rl), "LOCKED - NEEDS LVL %d", modEquipLevel(fm));
     }
     drawText(fb, kMargin, std::min(afterProse + 2, kActiveH - kHintBandH - 8), rl,
-             palColor(fit.locked() ? Pal::HOT : Pal::INK_DIM));
+             palColor(Pal::HOT));
 }
 
 // Only over a DIFFERENT mod. The one there is lost for good, so it is named.
@@ -302,16 +300,13 @@ int drawModGates(Framebuffer& fb, const ModDef& mod, const ModFit& fit, int y) {
     return y;
 }
 
-// Why B does nothing. A level or a line lock says only LOCKED, since its row above is already lit,
-// and the mod being in another slot has no row to light.
+// Why B does nothing, where no gate above is lit to say it.
 void drawModGateReason(Framebuffer& fb, const ModFit& fit, bool equippedHere, int y) {
     if (equippedHere) {
         drawText(fb, kMargin, y, "EQUIPPED HERE", palColor(Pal::INK_DIM));
-    } else if (fit.locked()) {
+    } else if (fit.otherSlot >= 0) {
         char lk[40];
-        if (fit.otherSlot >= 0)
-            std::snprintf(lk, sizeof(lk), "LOCKED - IN SLOT %d", fit.otherSlot + 1);
-        else std::snprintf(lk, sizeof(lk), "LOCKED");
+        std::snprintf(lk, sizeof(lk), "LOCKED - IN SLOT %d", fit.otherSlot + 1);
         drawText(fb, kMargin, y, lk, palColor(Pal::HOT));
     }
 }

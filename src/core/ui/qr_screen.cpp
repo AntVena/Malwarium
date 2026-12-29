@@ -95,7 +95,7 @@ void drawPediaQr(Framebuffer& fb, int page, HomeNetwork home) {
                          : page == 1 && home == HomeNetwork::Unsaved ? kSetUp
                                                                      : kPedia;
     char hint[40];
-    std::snprintf(hint, sizeof(hint), "%d/%d  A NEXT  C EXIT", page + 1, pediaQrPages(home));
+    std::snprintf(hint, sizeof(hint), "%d/%d  A NEXT  C BACK", page + 1, pediaQrPages(home));
     drawQrPage(fb, step, hint);
 }
 
@@ -106,7 +106,7 @@ void drawUpdateQr(Framebuffer& fb, const char* manifestUrl) {
     // hand: which browser it needs, and what to do to the device before the cable goes in.
     // The phone that scans this is not the machine that flashes.
     drawQrPage(fb, {"QR: FLASH BY USB", url, "OPEN IN CHROME ON A PC",
-                    "HOLD A WHILE PLUGGING IN", Pal::INK}, "C EXIT");
+                    "HOLD A WHILE PLUGGING IN", Pal::INK}, "C BACK");
 }
 
 }  // namespace mal

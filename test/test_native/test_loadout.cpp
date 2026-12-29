@@ -342,13 +342,10 @@ void test_loadout_mod_picker_names_what_it_discards() {
     const std::string discards = fmt("DISCARDS %s", g.content().mod(worn)->displayName);
     const auto rows = ownedModList(g.content(), g.modHoldings(), g.petRecord().level,
                                    g.pet()->line, 0);
-    const auto ready = [&g](const ModDef& m) {
-        return fmt("EQUIP LVL %d - OK", modEquipLevel(m));
-    };
     openTab(g, 0);
     tapB(g);
     CHECK(says(g, discards.c_str(), Pal::INK_DIM));
-    CHECK(says(g, ready(*rows[0]).c_str(), Pal::INK_DIM));
+    CHECK(!shows(g, "LOCKED"));   // it fits, so nothing under it says why not
     const Framebuffer firstRow = rendered(g);
     tapA(g);
     CHECK(!sameFrame(firstRow, rendered(g)));
