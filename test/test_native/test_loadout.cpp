@@ -289,7 +289,7 @@ void test_loadout_move_picker_names_what_it_changes() {
     CHECK(!sameFrame(firstRow, rendered(g)));
     tapA(g);
     tapB(g);
-    CHECK(says(g, ("REMOVE " + wornName).c_str(), Pal::INK_DIM));
+    CHECK(says(g, ("REMOVE " + wornName).c_str(), Pal::INK));
     CHECK(says(g, "REMOVE THE EQUIPPED MOVE.", Pal::INK));
     CHECK(hints(g, "A NEXT  B OPEN  HOLD B ALL", Pal::INK));
 

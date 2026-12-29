@@ -13,6 +13,20 @@ whether the reasoning still holds, and it usually carries the *why* for free. Ve
 claims against the code before relying on them. Nothing keeps a doc in sync with the code.
 Maintenance runs keep the docs that way through small, regular passes.
 
+**Take turns.** Several sections often share a date, and a session of many runs would then keep
+going back to one reviewer. The reviews go round in this order, one run each, and the next is the
+one after whichever ran last:
+
+1. The design panel (screens)
+2. The game design panel (rules)
+3. Failing halfway (what an interruption leaves)
+4. The three code readers (one section of the game)
+5. The Robert C. Martin review (one file, by chance)
+
+Run one of the pile's other sections, oldest first, each time the circle comes round. End the
+commit message with `Maintenance: <section>`, which is how the next session finds its place. A
+review with nothing new to look at passes its turn, and an owner who asks for one gets it at once.
+
 ## The pile
 
 ### Docs cleanup / decision-history sweep. Last run: 2026-12-29

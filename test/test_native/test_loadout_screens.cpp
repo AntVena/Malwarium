@@ -198,7 +198,8 @@ void test_move_rows_say_where_each_one_stands() {
     Framebuffer fb = picker();
     CHECK(titled(fb, ("SLOT 2 - " + kind + " ALL").c_str()) && !scrolls(fb));
     CHECK(beside(fb, plain[0]->displayName, Pal::INK_DIM, "SLOT 1", Pal::INK_DIM));
-    CHECK(beside(fb, plain[1]->displayName, Pal::INK, "ON " + kind, Pal::CALM));
+    // From the tag, because the REMOVE row above names the same move.
+    CHECK(beside(fb, "ON " + kind, Pal::CALM, plain[1]->displayName, Pal::INK));
     CHECK(beside(fb, plain[2]->displayName, Pal::INK, kind, Pal::ACCENT));
     for (const Pal ink : {Pal::CALM, Pal::ACCENT})
         CHECK(!beside(fb, plain[2]->displayName, Pal::INK, "ON " + kind, ink));

@@ -57,12 +57,11 @@ RowText slotRow(const GearView& v, GearSlot s) {
                   s == GearSlot::Start ? v.words().startGear : v.words().deviceGear);
     const GearPick& p = v.loadout().pick(s);
     t.setting = pickWord(p.kind);
+    if (p.kind == GearPickKind::None) return t;
     // An Item pick that has run out still names its item, at x0, so the player sees why
     // nothing will arm.
     const ItemDef* d = p.kind == GearPickKind::Item ? p.item : v.item(s);
-    if (p.kind == GearPickKind::None)
-        std::snprintf(t.value, sizeof(t.value), "NOTHING ARMED");
-    else if (d)
+    if (d)
         std::snprintf(t.value, sizeof(t.value), "%s x%d", d->displayName,
                       v.host.inventory().count(d->id));
     else
@@ -162,7 +161,7 @@ void GearPrepScreen::draw(Framebuffer& fb, const GearPrepHost& host) const {
             fb.fillRect(4, y - 3, kActiveW - 8, kPitch - 2, palColor(Pal::TRACK));
             drawRowCursor(fb, kMargin, y, palColor(Pal::ACCENT));
         }
-        drawText(fb, 24, y, t.name, palColor(focused ? Pal::INK : Pal::INK_DIM));
+        drawText(fb, 24, y, t.name, palColor(Pal::INK));
         if (t.setting)
             drawTextRight(fb, y, t.setting, palColor(t.settingOn ? Pal::ACCENT : Pal::INK_DIM));
         drawText(fb, kValueX, y + kLineH, t.value, palColor(Pal::INK_DIM));

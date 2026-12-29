@@ -258,6 +258,11 @@ once point at nothing, and nobody can read one while its neighbours move.
 list lives on a page: the habitat's buff row, with STAT's BUFFS behind it. The mark that explains
 something the player would take for a fault comes first, where the count cannot hide it.
 
+**In a list with a highlight bar, a dim name is one the player can't use.** The bar and `▸` already
+say which row is picked, so every usable row's name is `ink`, focused or not. Dimming the rest too
+makes a full list look shut (SHORTCUT TO's `REST & RESTORE` without its key is dim beside two rows
+that work). The Hacker face's lists have no bar, and dim the rows that are not in focus.
+
 ### 4.1 Detail pages
 
 A DETAIL page is what a list row opens onto: `item_detail`, `mod_detail`, `maint_detail`.

@@ -228,8 +228,8 @@ void drawRemoveRow(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadou
     char lbl[40];
     if (m) std::snprintf(lbl, sizeof(lbl), "REMOVE %s", m->displayName);
     else std::snprintf(lbl, sizeof(lbl), "- SLOT EMPTY -");
-    drawTextMarquee(fb, {22, y + 5, kActiveW - kMargin - 22}, {lbl, palColor(Pal::INK_DIM)}, v.beat,
-                    scrollWhen(focus));
+    drawTextMarquee(fb, {22, y + 5, kActiveW - kMargin - 22},
+                    {lbl, palColor(m ? Pal::INK : Pal::INK_DIM)}, v.beat, scrollWhen(focus));
 }
 
 void drawRemovePanel(Framebuffer& fb, const ContentRegistry& reg, const MoveLoadout& load,

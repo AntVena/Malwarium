@@ -18,7 +18,7 @@
 
 #define FW_VERSION_MAJOR 0
 #define FW_VERSION_MINOR 118
-#define FW_VERSION_PATCH 238
+#define FW_VERSION_PATCH 239
 
 // The outer macro expands its argument to a number before the inner one stringises it.
 #define MAL_VERSION_STR_(x) #x

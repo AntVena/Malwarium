@@ -62,7 +62,7 @@ void ItemOfferScreen::draw(Framebuffer& fb, const ItemOfferHost& host) const {
                           host.inventory().count(items[r]->id));
         else
             std::snprintf(label, sizeof(label), "%s", "NOT NOW");
-        drawText(fb, 24, y, label, palColor(r == cursor ? Pal::INK : Pal::INK_DIM));
+        drawText(fb, 24, y, label, palColor(Pal::INK));
     }
 
     // The focused item's own description (the row says what it is, this says what it

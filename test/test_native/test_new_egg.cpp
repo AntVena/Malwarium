@@ -178,6 +178,7 @@ void test_egg_offer_lists_what_is_held() {
         return fmt("%s x%d", d->displayName, g.inventory().count(d->id));
     };
     CHECK(titled(rendered(g), "EGG") && says(g, "SPEED UP THE EGG?", Pal::INK_DIM));
+    CHECK(says(g, "NOT NOW", Pal::INK));             // usable, so bright before A reaches it
     for (const ItemDef* d : items) {
         CHECK(marked(rowOf(d)));
         tapA(g);

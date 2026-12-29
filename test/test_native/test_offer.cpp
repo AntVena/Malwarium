@@ -226,7 +226,10 @@ void test_dive_prep_says_what_it_would_arm() {
     enterSubmenuId(g, SubmenuId::Expl);
     g.enterEndlessZone(kDeepWebZone);
     CHECK(shows(g, "NOTHING ARMED") && shows(g, "A LOSS ENDS IT"));
+    CHECK(shows(g, "NONE") && !shows(g, "NONE HELD"));   // not asked for, which is not run out
     CHECK(!shows(g, "CHANGE"));
+    // Every row can be used, so none is greyed for not being the one in focus.
+    CHECK(says(g, "DIVE NOW", Pal::INK) && says(g, "DEVICE", Pal::INK));
     g.inventory().add("backdoor_bell", 2);
     tapA(g);
     tapB(g);                                       // BELL: BEST
