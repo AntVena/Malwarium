@@ -137,8 +137,6 @@ void Game::finishArcadeRun(bool won, int score, int scoreMax) {
     if (won) cueEmote(Emote::Tune);
     gainBond(BondSource::Games, kBondGameBp);
     markSaveDirty();
-
-    cursor_ = carouselSlotOf(SubmenuId::Games);
     show(Nav::ArcadeResult);
     playSound(result.newBest ? Sound::NewBest : won ? Sound::GameWin : Sound::GameLose);
 }

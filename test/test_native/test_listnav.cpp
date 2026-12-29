@@ -368,19 +368,21 @@ void test_what_time_changes_is_drawn_that_tick() {
     struct Case { const char* name; void (*open)(Game&); uint32_t quietMs; uint32_t watchMs; };
     static const Case kCases[] = {
         {"a held B", [](Game& g) {
-             enterLoadoutTab(g, 1);               // MOVES
-             g.onButton(press(Button::B));
-         }, 0, kScreenHoldMs + 100},
+             enterLoadoutTab(g, 1);
+             tapB(g);                             // MOVES -> the picker
+             g.onButton(press(Button::B));        // ...held, for the full roster
+         }, kScreenHoldMs - 5, 10},
         {"a held A", [](Game& g) {
              enterSubmenuId(g, SubmenuId::Cfg);
              g.onButton(press(Button::A));
-         }, 0, 2 * kListRepeatDelayMs},
+         }, kListRepeatDelayMs - 5, 10},
         {"a story page", [](Game& g) {
-             g.openStoryChapter(storyChapter(0, StoryBeat::AreaIntro), nullptr, StoryThen::Walk, -1);
+             const StoryChapterDef* chapter = storyChapter(0, StoryBeat::AreaIntro);
+             g.openStoryChapter(chapter, nullptr, StoryThen::Walk, -1);
          }, kStoryPanelMs - 5, 10},
         {"a lockout", [](Game& g) { g.model().setHunger(0); }, 0, 100},
         {"an idle menu", [](Game& g) { enterSubmenuId(g, SubmenuId::Cfg); },
-         kAutoDefocusMs - 300, 600},
+         kAutoDefocusMs - 5, 10},
     };
     for (const Case& c : kCases) {
         Game g{StartMode::Hatched};

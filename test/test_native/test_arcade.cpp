@@ -671,3 +671,40 @@ void test_a_won_cabinet_leaves_the_pet_singing() {
         }
     }
 }
+
+// The dial set on a MAINT page paces its board as it does a cabinet's.
+void test_a_maint_board_runs_at_its_dials_pace() {
+    const auto steps = [](ArcadeDifficulty d) {
+        Game g{StartMode::Hatched};
+        g.model().setFragmentation(60);
+        startPlayedMaint(g, MaintKind::Defrag, ArcadeGameKind::Stacker, d);
+        int moved = 0, last = g.stacker().left();
+        for (uint32_t ms = 1; ms <= 1000; ++ms) {
+            g.tick(ms);
+            if (g.stacker().left() != last) { ++moved; last = g.stacker().left(); }
+        }
+        return moved;
+    };
+    CHECK(steps(ArcadeDifficulty::Easy) < steps(ArcadeDifficulty::Hard));
+}
+
+// Hunger falls every few minutes. That is not worth a write to flash, and it earns XP only
+// with the Rig row that pays for it.
+void test_passing_time_alone_owes_no_save() {
+    for (const int row : {0, 1}) {
+        MemSaveStore store;
+        Game g{StartMode::Hatched, "paypup", &store};
+        g.liveOperator().rig.level[kRigRowHungerXpRate] = row;
+        g.model().setHunger(100);
+        uint32_t t = 1;
+        g.tick(t);
+        CHECK(g.saveNow() && !g.saveSchedule().dirty());
+        g.tick(t += 10);
+        CHECK(!g.saveSchedule().dirty());
+        while (g.model().hunger() == 100) {
+            g.saveNow();                          // so no older debt is due
+            g.tick(t += 250);
+        }
+        CHECK(g.saveSchedule().dirty() == (row == 1));
+    }
+}

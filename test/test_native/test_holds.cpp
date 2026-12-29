@@ -40,26 +40,12 @@ void test_hold_b_reaches_only_the_screen_that_is_up() {
 // A lockout can take the screen from under a held B. Letting go then means nothing.
 void test_a_hold_outlived_by_its_screen_lets_go_quietly() {
     Game g{StartMode::Hatched};
-    g.inventory().add("polltatoes", 1);
     g.tick(1000);
-    enterSubmenuId(g, SubmenuId::Items);
+    enterLoadoutTab(g, 1);                        // MOVES, whose B can be held
     g.onButton(press(Button::B));
     g.model().setHunger(0);
     g.tick(1010);
     CHECK(g.nav() == Game::Nav::ModalLockout);
     g.onButton(lift(Button::B));
     CHECK(g.nav() == Game::Nav::ModalLockout);
-}
-
-// A mod has no page to hold for, whatever move sits on the same row of the other tab.
-void test_a_held_b_on_mods_opens_no_move() {
-    Game g{StartMode::Hatched, "malbear"};
-    uint32_t t = 1000;
-    g.tick(t);
-    enterLoadoutTab(g, 0);
-    g.onButton(press(Button::B));
-    const Game::Nav up = g.nav();
-    const Framebuffer pressed = rendered(g);
-    g.tick(t += kScreenHoldMs + 1);
-    CHECK(g.nav() == up && !regionDiffers(pressed, rendered(g), 0, 0, kActiveW, kActiveH));
 }

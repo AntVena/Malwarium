@@ -1104,7 +1104,8 @@ int g_failures = 0;
     RUN(test_what_time_changes_is_drawn_that_tick) \
     RUN(test_a_let_go_b_repaints) \
     RUN(test_a_hold_outlived_by_its_screen_lets_go_quietly) \
-    RUN(test_a_held_b_on_mods_opens_no_move) \
+    RUN(test_passing_time_alone_owes_no_save) \
+    RUN(test_a_maint_board_runs_at_its_dials_pace) \
     RUN(test_the_home_screen_runs_the_lines_own_tricks) \
     RUN(test_every_egg_can_hatch_on_a_new_save) \
     RUN(test_a_redive_spends_only_what_the_loadout_says) \

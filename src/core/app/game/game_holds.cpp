@@ -33,7 +33,6 @@ Game::HoldTarget Game::submenuHoldTarget() const {
             return {[](Game& g, uint32_t held) { return g.stat_.holdB(g.statSources(), held); },
                     [](Game& g) { g.stat_.releaseB(g); }};
         case SubmenuId::Mods:
-            if (loadout_.tab() != LoadoutTab::Moves) return {};
             return {[](Game& g, uint32_t held) { return g.loadout_.moveSlotsHoldB(g, held); },
                     [](Game& g) { g.loadout_.moveSlotsReleaseB(g); }};
         default: return {};
@@ -47,7 +46,6 @@ Game::HoldTarget Game::detailHoldTarget() const {
         case SubmenuId::Cfg:
             return screenHold<&Game::cfg_>();
         case SubmenuId::Mods:
-            if (!loadout_.movePickerUp()) return {};
             return {[](Game& g, uint32_t held) { return g.loadout_.movePickerHoldB(held); },
                     [](Game& g) { g.loadout_.movePickerReleaseB(g); }};
         default: return {};

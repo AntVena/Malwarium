@@ -55,7 +55,6 @@ bool Game::registerPeer(const uint8_t* mac, const uint8_t* payload, size_t len) 
     const PeerHeard heard = air_.hearPeer(mac, payload, len, nowMs_, &hello);
     if (heard == PeerHeard::NotAPeer || heard == PeerHeard::StillHere) return false;
     log_.push(LogEventType::ItemGained, hello.tag[0] ? hello.tag : "UNKNOWN OP");
-    dirty_ = true;
     return heard == PeerHeard::MetNew;
 }
 
