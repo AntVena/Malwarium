@@ -32,7 +32,6 @@ void Game::openTourney() {
 }
 
 void Game::startTourneyMatch() {
-    if (!player_.pet.creature || !tourney_ || tourney_->opponentSlot() < 0) return;
     const TourneyRun& run = *tourney_;
     Combatant p = buildPlayerCombatant();
     p.itemShield = false;   // no stakes, so nothing to spend it on
@@ -78,7 +77,6 @@ void Game::awardTourneyPurse(int finalistLevel) {
     if (player_.pet.creature && player_.pet.creature->stage != Stage::Daemon)
         unlockAchievement(ach::kDockPunchingUp);
     log_.pushf(LogEventType::CombatWon, "TOOK %s", kTourneyName);
-    markSaveDirty();
 }
 
 void Game::leaveArena() {
@@ -95,12 +93,10 @@ void Game::abandonArena() {
 
 void Game::crownTourneyChampion() {
     while (tourney_->phase == TourneyPhase::Ready) settleTourneyBout(true);
-    dirty_ = true;
 }
 
 void Game::eliminateFromTourney() {
     settleTourneyBout(false);
-    dirty_ = true;
 }
 
 }  // namespace mal

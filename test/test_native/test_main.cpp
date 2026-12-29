@@ -1047,6 +1047,7 @@ int g_failures = 0;
     RUN(test_every_healing_item_is_food) \
     RUN(test_a_soak_always_stretches) \
     RUN(test_what_an_item_did_is_told) \
+    RUN(test_a_grant_for_life_is_told_once) \
     RUN(test_every_name_fits_its_log_line) \
     RUN(test_a_pudding_never_overfills_the_pool) \
     RUN(test_a_lockout_only_takes_what_ends_it) \
@@ -1224,6 +1225,8 @@ int g_failures = 0;
     RUN(test_dock_bout_spends_nothing_and_is_saved) \
     RUN(test_dock_tap_fights_and_hold_reads) \
     RUN(test_dock_shape_rows_read_the_final) \
+    RUN(test_dock_run_is_told_and_heard) \
+    RUN(test_dock_mirror_bout_counts) \
     RUN(test_tourney_screen_grayscale) \
     RUN(test_tourney_screen_copy_fits_its_panel) \
     RUN(test_dock_field_always_leaves_room_for_the_opponent) \

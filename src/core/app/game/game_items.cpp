@@ -1,5 +1,7 @@
 #include "core/app/game.h"
 
+#include <optional>
+#include <utility>
 
 #include "tunables.h"
 #include "core/ui/item_rows.h"
@@ -72,12 +74,10 @@ void Game::startFeeding(const ItemDef& d, ItemUseFrom from) {
 const SpriteData* Game::itemSprite(const char* itemId) const { return itemIcon(registry_, itemId); }
 
 void Game::endFeeding() {
-    const bool fromLockout = feeding_ && feeding_->fromLockout;
-    const ItemDef* fed = feeding_ ? feeding_->item : nullptr;
-    feeding_.reset();
-    if (fromLockout) {
+    const Feeding done = *std::exchange(feeding_, std::nullopt);
+    if (done.fromLockout) {
         resolveLockout();                 // -> idle
-    } else if (fed && fed == items_.detail() && player_.bag.count(fed->id) > 0) {
+    } else if (player_.bag.count(done.item->id) > 0) {
         show(Nav::Detail);               // back to the detail it came from
     } else {
         show(Nav::Submenu);              // item ran out -> back to the list

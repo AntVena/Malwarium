@@ -126,6 +126,23 @@ void test_what_an_item_did_is_told() {
     CHECK(logged(g, "FAV Dyno Nuggets"));
 }
 
+// An Epic dish's grant is told once, with what it came to.
+void test_a_grant_for_life_is_told_once() {
+    Game g{StartMode::Hatched, "paypup"};
+    int told = 0;
+    for (const ItemDef* d : g.content().allItems())
+        for (const ItemEffect& e : d->effects) {
+            if (e.kind != ItemEffect::Kind::BandwidthRegenBonusMin) continue;
+            const std::string line = fmt("BW REGEN -%dMIN FOR LIFE", e.magnitude);
+            for (int bite = 0; bite < 2; ++bite) {
+                give(g, {d->id});
+                useItem(g, d->id);
+            }
+            for (int i = 0; i < g.log().size(); ++i) told += line == g.log().at(i).text;
+        }
+    CHECK(told == 1);
+}
+
 // A log line is cut at its buffer, so each name leaves room for the longest words told with it.
 void test_every_name_fits_its_log_line() {
     const ContentRegistry reg = ContentRegistry::embedded();

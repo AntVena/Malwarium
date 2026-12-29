@@ -298,6 +298,40 @@ static void openBracket(Game& g) {
     armBracket(g);
 }
 
+// A bracket is told as it is entered and as it is taken, and a bout opens on its sound.
+void test_dock_run_is_told_and_heard() {
+    RecordingSound out;
+    Game g{StartMode::Hatched, "bruinforce"};
+    g.setSoundOut(&out);
+    g.setSoundMode(SoundMode::All);
+    openBracket(g);
+    CHECK(std::string("ENTERED ") + kTourneyName == g.log().at(0).text);
+    tapB(g);
+    CHECK(g.nav() == Game::Nav::Combat && out.count(Sound::CombatStart) == 1);
+
+    Game taken{StartMode::Hatched, "bruinforce"};
+    openBracket(taken);
+    taken.crownTourneyChampion();
+    CHECK(std::string("TOOK ") + kTourneyName == taken.log().at(0).text);
+}
+
+// A rival of the pet's own species is a mirror, met in the arena as in a duel.
+void test_dock_mirror_bout_counts() {
+    int mirrors = 0;
+    for (uint32_t seed = 1; seed <= 400 && mirrors == 0; ++seed) {
+        Game g{StartMode::Hatched, "paypup"};
+        g.seedRng(seed * 2654435761u);
+        openBracket(g);
+        const bool mirror =
+            std::strcmp(g.tourneyRun()->opponent.spec.creatureId, g.pet()->id) == 0;
+        if (!mirror && seed > 1) continue;
+        tapB(g);
+        CHECK(earned(g, ach::kHashCollision) == mirror);
+        mirrors += mirror;
+    }
+    CHECK(mirrors == 1);
+}
+
 void test_dock_ladder_counts_brackets_and_pays() {
     Game g{StartMode::Hatched, "bruinforce"};
     g.addCombatXp(600000);
@@ -477,6 +511,15 @@ void test_dock_shape_rows_read_the_final() {
     // UNDERDOG follows the levels the seed actually rolled, asserted both ways so the
     // gate reads the condition rather than assuming the draw.
     CHECK(earned(low, "DOCK_UNDERDOG") == (oppLevel > ownLevel));
+
+    // A final between equals is no upset.
+    Game even{StartMode::Hatched, "paypup"};
+    openBracket(even);
+    TourneyRun ahead = *even.tourneyRun();
+    while (ahead.round < kTourneyRounds - 1) ahead.settleBout(even.content(), true);
+    even.livePet().level = ahead.opponent.spec.level;
+    even.crownTourneyChampion();
+    CHECK(!earned(even, "DOCK_UNDERDOG"));
 
     // ...and the other side of PUNCHING UP: a pet that IS a Daemon takes the same
     // bracket and does not earn the row for arriving underqualified.

@@ -1,5 +1,4 @@
 #include "core/app/game.h"
-#include "core/is_index.h"
 
 #include "core/model/recipe_stock.h"
 
@@ -22,14 +21,12 @@ bool Game::recipeKnown(const char* outputId) const {
 void Game::grantRecipe(int recipeIndex) {
     if (!player_.op.rig.grantRecipe(recipeIndex)) return;   // already known: nothing to write
     markSaveDirty();
-    dirty_ = true;
 }
 
 // May the operator be handed this recipe now: not owned, somewhere to cook it, and, for a dish a
 // storefront stocks, proof they have met it. Only the Decryptogram's prize ladder asks, but what
 // makes a recipe grantable is a fact about cooking.
 bool Game::recipeGrantable(int recipeIndex) const {
-    if (!isIndex(recipeIndex, kMergeRecipeCount)) return false;
     if (recipeOwned(recipeIndex)) return false;
     if (!rig().owned(kRigRowMergeHub)) return false;
     for (const char* need : kMergeRecipes[recipeIndex].requiresItems)
@@ -38,7 +35,6 @@ bool Game::recipeGrantable(int recipeIndex) const {
 }
 
 bool Game::recipeCraftable(int recipeIndex) const {
-    if (!isIndex(recipeIndex, kMergeRecipeCount)) return false;
     return recipeOwned(recipeIndex) &&
            recipeStock(player_.bag, kMergeRecipes[recipeIndex]).complete();
 }
@@ -49,11 +45,9 @@ void Game::craftRecipe(int recipeIndex) {
     for (const RecipeInput& in : r.inputs)
         if (in.id) player_.bag.remove(in.id, in.qty);
     player_.bag.add(r.outputId, r.outputQty);
-    sweepCollectedItems();   // a crafted dish counts as met right away, not next tick
     ++player_.op.tallies.mergesCooked;         // the lifetime stove tally
     logGot(r.displayName);
     markSaveDirty();
-    dirty_ = true;
 }
 
 }  // namespace mal

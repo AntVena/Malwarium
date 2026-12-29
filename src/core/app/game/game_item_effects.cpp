@@ -29,7 +29,7 @@ void Game::applyItemEffects(const ItemDef& d) {
                 applyEffect(e);
         }
     }
-    if (hunger != 0 || happy != 0) player_.pet.model.feed(hunger, happy);
+    player_.pet.model.feed(hunger, happy);
 }
 
 void Game::applyEffect(const ItemEffect& e) {

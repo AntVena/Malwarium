@@ -25,6 +25,11 @@ if(NOT EMSCRIPTEN AND NOT CMAKE_BUILD_TYPE)
     endif()
 endif()
 
+# A case that runs on into the next is a forgotten break unless it says [[fallthrough]].
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Werror=implicit-fallthrough>)
+endif()
+
 add_library(malcore STATIC ${CORE_SOURCES} ${GENERATED_SOURCES})
 target_include_directories(malcore PUBLIC
     ${CMAKE_SOURCE_DIR}/src
