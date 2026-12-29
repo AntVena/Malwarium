@@ -705,7 +705,7 @@ void test_buffs_page_lists_everything_armed() {
         return found;
     };
     Pet pet;
-    pet.armed.trojanDivert = true;
+    pet.usb = {UsbDevice::Ambig};
     BuffReadings now;
     now.backupRemainMs = 90 * 1000;
     now.patchRemainMs = 61 * 60 * 1000;

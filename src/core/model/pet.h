@@ -29,20 +29,27 @@ struct SaveStoredPet;
 // Unset until Pet::settleSlots first fills it, then locked for the pet's life.
 enum class SlotKind : uint8_t { Unset, Attack, Defend };
 
-// The USB port. The patch is the pet's, and only an Eject-USB or a new egg removes it.
-struct UsbPatch {
-    // Bad-USB and Signed-USB both write this, so the latest fires. Read it through Pet::pathBranch.
-    // Spent at the evolution it steers.
-    BranchOverride branch = BranchOverride::None;
-    // Sandbox/Hypervisor-USB: 1 is none; 2 or 4 stretches this stage and multiplies its XP. Armed
-    // at Process only, and spent at the evolution it stretched. Above 1, the port is full
-    // (Game::usbPortGate).
-    int soakFactor = 1;
-    // Halt-USB: no next stage while it is in.
-    bool hold = false;
+// What is in the USB port. The first four are the save's numbers.
+enum class UsbDevice : uint8_t {
+    None = 0,
+    Signed = 1,   // the next branch is the good one, whatever the care record says
+    Bad = 2,      // ...or the bad one (Pet::pathBranch)
+    Ambig = 3,    // the next evolution takes its Trojan divert, if it has one
+    Soak,         // Sandbox/Hypervisor-USB: a longer stage that pays more XP
+    Halt,         // no next stage while it is in
+};
 
-    // A soak or a hold takes nothing but an Eject-USB. The rest never lock: the last one in wins.
-    bool locked() const { return soakFactor > 1 || hold; }
+// The port holds ONE device, and nothing else goes in until it is out (Game::usbPortGate). An
+// Eject-USB pulls it, and the evolution it steered spends it. It stays with the pet on the rack.
+struct UsbPatch {
+    UsbDevice device = UsbDevice::None;
+    // What a Soak stretches the stage by and multiplies its XP by. 1 for every other device.
+    int soakFactor = 1;
+
+    static UsbPatch soak(int factor) { return {UsbDevice::Soak, factor}; }
+    static UsbPatch loaded(const SaveStoredPet& s);
+    bool holds(UsbDevice d) const { return device == d; }
+    bool empty() const { return holds(UsbDevice::None); }
 };
 
 // One a life. While Armed it takes the next care mistake.
@@ -69,9 +76,6 @@ struct ZoneGear {
 };
 
 struct PetArmed {
-    // Ambig-USB: the next Process to Script evolution takes its Trojan divert. Spent when the pet
-    // changes, whether or not it had one to take.
-    bool trojanDivert = false;
     // Backup Drive: when the death-save lapses, on the lifetimeUptimeMs() clock. A Sim Battle
     // fights without it.
     Deadline backupShield;
@@ -93,7 +97,7 @@ struct PetArmed {
         patchBuff.lapse(uptimeMs);
     }
 
-    // The Backup Drive, FRESH PATCH and Ambig-USB. The rest comes back as a reboot leaves it.
+    // The Backup Drive and FRESH PATCH. The rest comes back as a reboot leaves it.
     SaveArmedPet saved() const;
     static PetArmed loaded(const SaveArmedPet& s);
 };
@@ -141,15 +145,6 @@ struct Pet {
     bool hasEaten(const char* foodId) const;
     // What is left of a failing pet's kCsfDyingGraceMs window, or -1 when it is not at 5/5 errors.
     int32_t failingLeftMs() const;
-
-    // --- The USB port, which an Ambig-USB's divert is in too ------------------
-    bool usbPortOccupied() const {
-        return usb.locked() || armed.trojanDivert || usb.branch != BranchOverride::None;
-    }
-    void ejectUsb() {
-        usb = {};
-        armed.trojanDivert = false;
-    }
 
     // What this pet has already taken of the grants it gets once in a life.
     PetLifetimeGates lifetimeGates() const {

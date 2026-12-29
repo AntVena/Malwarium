@@ -54,7 +54,7 @@ void test_pet_path_and_successor() {
     CHECK(is(p.successor(reg()), "bruinforce"));
     p.model.setCareMistakes(kCareGoodMax + 1);
     CHECK(is(p.successor(reg()), "berserkernel"));
-    p.usb.branch = BranchOverride::Good;
+    p.usb = {UsbDevice::Signed};
     CHECK(p.pathBranch() == CareBranch::Good && is(p.successor(reg()), "bruinforce"));
     p.model.setCareMistakes(kCareDying);
     CHECK(p.pathBranch() == CareBranch::Dying);
@@ -64,7 +64,7 @@ void test_pet_path_and_successor() {
     // A divert onto a Daemon reads the same path.
     Pet grub = petOf("rootgrub");
     CHECK(is(grub.trojanDivert(reg()), grub.creature->evolvesToTrojanId));
-    grub.usb.branch = BranchOverride::Bad;
+    grub.usb = {UsbDevice::Bad};
     CHECK(is(grub.trojanDivert(reg()), grub.creature->evolvesToTrojanBadId));
     CHECK(!petOf("paypup").trojanDivert(reg()) && !Pet{}.trojanDivert(reg()));
     Pet fish = petOf("phishlet");                  // one way to divert, whatever the path
@@ -83,13 +83,13 @@ void test_pet_wait_for_the_next_stage() {
     p.model.setCareMistakes(kCareDying);
     CHECK(!p.readyToEvolve(reg(), 500 + kEvolveProcessToScriptMs));
     p.model.setCareMistakes(0);
-    p.usb.hold = true;
+    p.usb = {UsbDevice::Halt};
     CHECK(!p.hasNextStage(reg()) && !p.readyToEvolve(reg(), 500 + kEvolveProcessToScriptMs));
 
     // An egg's boundary is its hatch, on its own clock, and never an evolution.
     Pet egg = petOf("cryptoshell");
     egg.bootHatchRemainMs = 7000;
-    egg.usb.hold = true;
+    egg.usb = {UsbDevice::Halt};
     CHECK(egg.hasNextStage(reg()) && egg.nextStageInMs(reg(), 0) == 7000);
     egg.bootHatchRemainMs = 0;
     CHECK(!egg.readyToEvolve(reg(), 2 * kEvolveScriptToDaemonMs));
@@ -143,7 +143,7 @@ void test_stat_path_reads_the_usb_port() {
     Game g{StartMode::Hatched, "malbear"};
     enterSlot(g, SubmenuId::Stat);
     CHECK(says(g, "GOOD", Pal::CALM));
-    g.livePet().usb.branch = BranchOverride::Bad;
+    g.livePet().usb = {UsbDevice::Bad};
     CHECK(says(g, "BAD", Pal::WARN) && !says(g, "GOOD", Pal::CALM));
 }
 
@@ -159,7 +159,7 @@ void test_ambig_usb_forces_the_divert_once() {
         if (!is(plain.pet(), "clickbait")) continue;
         Game armed{StartMode::Hatched, "phishlet"};
         armed.seedRng(seed);
-        armed.livePet().armed.trojanDivert = true;
+        armed.livePet().usb = {UsbDevice::Ambig};
         evolveNow(armed, u);
         CHECK(is(armed.pet(), "keyloggerhead"));
         forced = true;
@@ -171,9 +171,9 @@ void test_ambig_usb_forces_the_divert_once() {
     CHECK(forced);
     uint32_t t = 0;
     Game g{StartMode::Hatched, "paypup"};         // nowhere to divert to: spent all the same
-    g.livePet().armed.trojanDivert = true;
+    g.livePet().usb = {UsbDevice::Ambig};
     evolveNow(g, t);
-    CHECK(is(g.pet(), "barkmail") && !g.petRecord().armed.trojanDivert);
+    CHECK(is(g.pet(), "barkmail") && g.petRecord().usb.empty());
     enterSlot(g, SubmenuId::Stat);                // only ever from rest
     g.forceEvolution();
     CHECK(g.nav() == Game::Nav::Submenu);
@@ -193,7 +193,7 @@ void test_evolution_keeps_the_kit_and_is_saved() {
 
     // A Bad-USB sent it rogue, whatever its record says.
     Game rogue{StartMode::Hatched, "malbear"};
-    rogue.livePet().usb.branch = BranchOverride::Bad;
+    rogue.livePet().usb = {UsbDevice::Bad};
     evolveNow(rogue, t);
     CHECK(is(rogue.pet(), "berserkernel") && earned(rogue, ach::kGoneRogue));
 }

@@ -373,7 +373,7 @@ void codec(IO& io, D& d) {
     io.i32(op.scrapingClusterLevel);
     io.i32(op.dataMiningLevel);
     // v28: the Ambig-USB divert.
-    io.u8(armed.trojanDivert);
+    io.u8(a.usbDivert);
     // v29: the rack's move and mod loadouts.
     io.rack(op.rack, [&](auto& p) {
         io.list(p.ownedMoves, idCell);

@@ -194,14 +194,17 @@ std::vector<BuffMark> Game::armedMarks() const {
         marks.push_back({icon, icon ? "" : tag});
     };
     const Pet& pet = player_.pet;
-    // First, where the row's cut never reaches: it is why EVOLVE reads MAX on a pet that can.
-    if (pet.usb.hold) mark("halt_usb", "[HELD]");
+    // First, where the row's cut never reaches: a Halt is why EVOLVE reads MAX on a pet that can.
+    switch (pet.usb.device) {
+        case UsbDevice::None: break;
+        case UsbDevice::Signed: mark("signed_usb", "[SGND]"); break;
+        case UsbDevice::Bad: mark("bad_usb", "[BAD]"); break;
+        case UsbDevice::Ambig: mark("ambig_usb", "[USB]"); break;
+        // The factor is kept and not which device set it; both share the family's icon.
+        case UsbDevice::Soak: mark("sandbox_usb", "[SOAK]"); break;
+        case UsbDevice::Halt: mark("halt_usb", "[HELD]"); break;
+    }
     if (pet.grants.restorePoint == RestorePoint::Armed) mark("restore_point", "[SHLD]");
-    if (pet.armed.trojanDivert) mark("ambig_usb", "[USB]");
-    if (pet.usb.branch == BranchOverride::Bad) mark("bad_usb", "[BAD]");
-    else if (pet.usb.branch == BranchOverride::Good) mark("signed_usb", "[SGND]");
-    // The factor is kept and not which device set it; both share the family's icon.
-    if (pet.usb.soakFactor > 1) mark("sandbox_usb", "[SOAK]");
     if (backupShieldArmed()) mark("backup_drive", "[BKUP]");
     // The same for the depth buffs, so each shows the first of its zone's family.
     static constexpr struct { const char *device, *deviceTag, *start, *startTag; } kGearMarks[] = {

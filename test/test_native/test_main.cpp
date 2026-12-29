@@ -110,16 +110,17 @@ int g_failures = 0;
     RUN(test_diving_bells_refuse_a_shallower_start) \
     /* The USB port: branch overrides, the soak pair, and the one-slot rule */ \
     RUN(test_branch_override_usbs_overrule_the_care_record) \
-    RUN(test_branch_override_holds_one_device_at_a_time) \
+    RUN(test_usb_port_holds_one_device_until_it_is_ejected) \
     RUN(test_soak_usb_stretches_the_clock_and_pays_the_xp) \
     RUN(test_soak_usb_locks_the_port_until_the_boundary) \
     RUN(test_soak_usb_is_process_stage_only) \
     RUN(test_usb_patch_travels_with_the_pet) \
     RUN(test_rack_keeps_grants_and_clears_armed_buffs) \
+    RUN(test_usb_port_reads_an_older_save) \
     RUN(test_save_v75_rack_kept_fields) \
     RUN(test_late_soak_reaches_script_at_double_the_clock) \
     RUN(test_halt_usb_stops_evolution_outright) \
-    RUN(test_eject_usb_pulls_whatever_is_armed) \
+    RUN(test_eject_usb_empties_the_port) \
     RUN(test_save_v60_usb_port_roundtrip) \
     RUN(test_recipes_are_not_for_sale_at_any_price) \
     RUN(test_recipes_wait_on_the_merge_hub) \

@@ -12,7 +12,7 @@ public:
     SaveData save() {
         SaveData d;
         pet(d.active);
-        d.activeArmed.trojanDivert = u8();
+        d.active.usbDivert = u8();
         d.activeArmed.backupShieldUntilMs = u32();
         d.activeArmed.patchBuffUntilMs = u32();
         op(d.op);

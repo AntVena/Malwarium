@@ -137,19 +137,19 @@ void test_a_cabinet_leaves_the_incubating_egg_alone() {
 void test_an_ambig_usb_is_not_lost_with_the_power() {
     MemSaveStore store;
     Game g(StartMode::Hatched, "phishlet", &store);
-    g.livePet().armed.trojanDivert = true;
+    g.livePet().usb = {UsbDevice::Ambig};
     g.forceEvolution();
     CHECK(g.nav() == Nav::ModalEvolve && g.saveNow());
 
     Game after(StartMode::FreshHatch, "paypup", &store);
-    CHECK(after.petRecord().armed.trojanDivert);
+    CHECK(after.petRecord().usb.holds(UsbDevice::Ambig));
     CHECK(std::strcmp(after.pet()->id, "phishlet") == 0);
     uint32_t t = 0;
     after.forceEvolution();
     advanceToReveal(after, t);
     tapB(after);
     CHECK(std::strcmp(after.pet()->id, "keyloggerhead") == 0);
-    CHECK(!after.petRecord().armed.trojanDivert);
+    CHECK(after.petRecord().usb.empty());
 }
 
 // A cabinet's run that has reached its verdict is paid even when hunger takes the screen

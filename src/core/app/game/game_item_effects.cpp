@@ -116,34 +116,20 @@ void Game::applyEffect(const ItemEffect& e) {
     }
 }
 
-// The USB family (UsbPatch). The gate has already refused every device but the Eject while
-// a locking one is in, so nothing here overwrites a soak or a hold.
+// The USB family. The gate has already refused every device but the Eject over a port in use.
 void Game::plugIntoUsbPort(const ItemEffect& e) {
+    UsbPatch& usb = player_.pet.usb;
     switch (e.kind) {
-        case ItemEffect::Kind::ForceTrojanDivert:
-            // Ambig-USB: spent at the next Process->Script evolution (fireEvolution).
-            player_.pet.armed.trojanDivert = true;
-            break;
-        // One slot, so the last branch device plugged in is the one that fires
-        // (completeEvolution).
-        case ItemEffect::Kind::ForceEvolveBranchGood:
-            player_.pet.usb.branch = BranchOverride::Good;
-            break;
-        case ItemEffect::Kind::ForceEvolveBranchBad:
-            player_.pet.usb.branch = BranchOverride::Bad;
-            break;
+        case ItemEffect::Kind::ForceTrojanDivert: usb = {UsbDevice::Ambig}; break;
+        case ItemEffect::Kind::ForceEvolveBranchGood: usb = {UsbDevice::Signed}; break;
+        case ItemEffect::Kind::ForceEvolveBranchBad: usb = {UsbDevice::Bad}; break;
         // Which of the two soaks it is decides only WHERE it may go in (usbPortGate); the
         // doubled Script clock comes from the pet's stage.
         case ItemEffect::Kind::ArmEvolveSoak:
-        case ItemEffect::Kind::ArmEvolveSoakLate:
-            player_.pet.usb.soakFactor = e.magnitude;
-            break;
-        case ItemEffect::Kind::ArmEvolveHold:
-            // Halt-USB: no evolution consumes it, because none arrives while it is in.
-            player_.pet.usb.hold = true;
-            break;
+        case ItemEffect::Kind::ArmEvolveSoakLate: usb = UsbPatch::soak(e.magnitude); break;
+        case ItemEffect::Kind::ArmEvolveHold: usb = {UsbDevice::Halt}; break;
         case ItemEffect::Kind::ClearUsbPort:
-            player_.pet.ejectUsb();
+            usb = {};
             log_.push(LogEventType::ItemUsed, "USB PORT CLEARED");
             break;
         default:

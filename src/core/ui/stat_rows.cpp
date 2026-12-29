@@ -181,17 +181,19 @@ void addGearBuffs(BuffPage& page, const PetArmed& armed, const BuffReadings& now
 }
 
 void addUsbPort(BuffPage& page, const Pet& pet) {
-    if (pet.usb.branch == BranchOverride::Good)
-        page.addByEffect(ItemEffect::Kind::ForceEvolveBranchGood);
-    else if (pet.usb.branch == BranchOverride::Bad)
-        page.addByEffect(ItemEffect::Kind::ForceEvolveBranchBad);
-    // Either soak Kind can be the one armed and the pet keeps only the factor, so ask for the
-    // plain one first and fall back to the late one: the magnitude is what tells a Sandbox-USB
-    // from a Hypervisor-USB, and only one row carries each.
-    if (pet.usb.soakFactor > 1 &&
-        !page.addByEffect(ItemEffect::Kind::ArmEvolveSoak, pet.usb.soakFactor))
-        page.addByEffect(ItemEffect::Kind::ArmEvolveSoakLate, pet.usb.soakFactor);
-    if (pet.usb.hold) page.addByEffect(ItemEffect::Kind::ArmEvolveHold);
+    using Kind = ItemEffect::Kind;
+    switch (pet.usb.device) {
+        case UsbDevice::None: break;
+        case UsbDevice::Signed: page.addByEffect(Kind::ForceEvolveBranchGood); break;
+        case UsbDevice::Bad: page.addByEffect(Kind::ForceEvolveBranchBad); break;
+        case UsbDevice::Ambig: page.addByEffect(Kind::ForceTrojanDivert); break;
+        // The pet keeps the factor and not which soak it was, and only one item has each.
+        case UsbDevice::Soak:
+            if (!page.addByEffect(Kind::ArmEvolveSoak, pet.usb.soakFactor))
+                page.addByEffect(Kind::ArmEvolveSoakLate, pet.usb.soakFactor);
+            break;
+        case UsbDevice::Halt: page.addByEffect(Kind::ArmEvolveHold); break;
+    }
 }
 
 // Everything an Epic dish has given this pet for life, in stat order, so a pet carrying
@@ -219,10 +221,9 @@ std::vector<ProseRow> buildBuffRows(const ContentRegistry& reg, const Pet& pet,
     BuffPage page(reg);
     page.under("ARMED");
     if (pet.grants.restorePoint == RestorePoint::Armed) page.addItem("restore_point");
-    if (pet.armed.trojanDivert) page.addItem("ambig_usb");
+    addUsbPort(page, pet);
     addTimedBuffs(page, now);
     addGearBuffs(page, pet.armed, now);
-    addUsbPort(page, pet);
     // Last, because these are the rows that never lapse.
     page.under("PERMANENT");
     addPermanentGrants(page, pet.upgrades);

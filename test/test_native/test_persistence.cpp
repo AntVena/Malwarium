@@ -315,7 +315,7 @@ void test_save_active_pet_reads_from_a_v75_blob() {
     CHECK(a.foodsEaten.size() == 2 && std::strcmp(a.foodsEaten[1].id, "dyno_nuggets") == 0);
     CHECK(std::strcmp(a.favouriteFood, "spam") == 0 && a.favouriteFound == 1);
     CHECK(a.bondBp[0] == 100 && a.bondBp[1] == 50 && a.bondBp[2] == 10000);
-    CHECK(d.activeArmed.trojanDivert == 1);
+    CHECK(a.usbDivert == 1);
     CHECK(d.activeArmed.backupShieldUntilMs == 777000u);
 
     // The v15 list as the blob holds it: ten u16 counts behind their length, after the
@@ -355,14 +355,15 @@ void test_save_active_pet_loads_from_a_v75_blob() {
     CHECK(p.defragCount == 12 && p.bestDepth[kDeepWebZone] == 9 && p.bestDepth[kDarkWebZone] == 4);
     CHECK(p.dying.elapsedMs == 5000u && !p.dying.armed());
     CHECK(p.grants.restorePoint == RestorePoint::Armed && p.grants.yubiSpent);
-    CHECK(p.usb.branch == BranchOverride::Bad && p.usb.soakFactor == 4 && p.usb.hold);
+    // It was saved when the port took several, and keeps the one that would not come out.
+    CHECK(p.usb.holds(UsbDevice::Halt) && p.usb.soakFactor == 1);
     CHECK(p.upgrades.bandwidthRegenMin == 2 && p.upgrades.xpRatePct == 25);
     CHECK(p.upgrades.statBonus[0] == 1 && p.upgrades.statBonus[3] == 1);
     CHECK(p.upgrades.favouriteFood && std::strcmp(p.upgrades.favouriteFood->id, "spam") == 0);
     CHECK(p.upgrades.favouriteFound);
     CHECK(p.upgrades.bondBp[0] == 100 && p.upgrades.bondBp[2] == 10000);
     CHECK(p.foodsEaten.size() == 2);
-    CHECK(p.armed.trojanDivert && p.armed.backupShield.saved() == 777000u);
+    CHECK(p.armed.backupShield.saved() == 777000u);
 }
 
 // One field of a record, and an edit that moves it off its default. The edit may first set
@@ -423,9 +424,9 @@ void test_every_pet_field_is_saved() {
         {"shield up", [](Pet& p, R) { p.grants.restorePoint = RestorePoint::Armed; }},
         {"shield spent", [](Pet& p, R) { p.grants.restorePoint = RestorePoint::Spent; }},
         {"Yubi-Cookie spent", [](Pet& p, R) { p.grants.yubiSpent = true; }},
-        {"USB branch", [](Pet& p, R) { p.usb.branch = BranchOverride::Bad; }},
-        {"USB soak", [](Pet& p, R) { p.usb.soakFactor = 4; }},
-        {"USB hold", [](Pet& p, R) { p.usb.hold = true; }},
+        {"USB branch", [](Pet& p, R) { p.usb = {UsbDevice::Bad}; }},
+        {"USB soak", [](Pet& p, R) { p.usb = UsbPatch::soak(4); }},
+        {"USB hold", [](Pet& p, R) { p.usb = {UsbDevice::Halt}; }},
         {"level", [](Pet& p, R) { p.level = 9; }},
         {"XP", [](Pet& p, R) { p.xp = 21; }},
         {"stat points", [](Pet& p, R) { p.statPoints[2] = 3; }},
@@ -437,7 +438,7 @@ void test_every_pet_field_is_saved() {
         {"time in stage", [](Pet& p, R) { p.stageEnteredMs = 4000; }},
         {"incubation", [](Pet& p, R) { p.bootHatchRemainMs = 9000; }},
         {"dying window", [](Pet& p, R) { p.dying.elapsedMs = 700; }},
-        {"divert", [](Pet& p, R) { p.armed.trojanDivert = true; }},
+        {"divert", [](Pet& p, R) { p.usb = {UsbDevice::Ambig}; }},
         {"Backup Drive", [](Pet& p, R) { p.armed.backupShield = Deadline::loaded(99000); }},
         {"patch buff", [](Pet& p, R) { p.armed.patchBuff = Deadline::loaded(88000); }},
     };
@@ -470,13 +471,13 @@ void test_a_reboot_keeps_the_drive_and_drops_the_dive_arming() {
             g.inventory().add(id, 1);
             useItem(g, id);
         }
-        CHECK(g.backupShieldArmed() && g.petRecord().armed.trojanDivert);
+        CHECK(g.backupShieldArmed() && g.petRecord().usb.holds(UsbDevice::Ambig));
         CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);
         until = g.petRecord().armed.backupShield.saved();
         CHECK(g.saveNow());
     }
     Game g(StartMode::FreshHatch, "malbear", &store);
-    CHECK(g.backupShieldArmed() && g.petRecord().armed.trojanDivert);
+    CHECK(g.backupShieldArmed() && g.petRecord().usb.holds(UsbDevice::Ambig));
     CHECK(g.petRecord().armed.backupShield.saved() == until);
     CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 1);
 }
@@ -596,8 +597,8 @@ void test_new_egg_is_a_fresh_pet_record() {
     CHECK(!p.upgrades.favouriteFood && !p.upgrades.favouriteFound);
     CHECK(p.foodsEaten.empty());
     CHECK(p.grants.restorePoint == RestorePoint::Unused && !p.grants.yubiSpent);
-    CHECK(p.usb.branch == BranchOverride::None && p.usb.soakFactor == 1 && !p.usb.hold);
-    CHECK(!p.armed.trojanDivert && !p.armed.backupShield.isSet());
+    CHECK(p.usb.empty() && p.usb.soakFactor == 1);
+    CHECK(!p.armed.backupShield.isSet());
     CHECK(p.armed.gear[kDeepWebZone].next.depthMultiplier == 1 && !p.armed.lockoutActive);
     CHECK(p.bestDepth[kDeepWebZone] == 0 && p.bestDepth[kDarkWebZone] == 0);
     CHECK(p.defragCount == 0 && p.dying.elapsedMs == 0);

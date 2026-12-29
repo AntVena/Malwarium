@@ -261,7 +261,7 @@ void test_stat_flowed_pages_count_their_windows() {
 void test_stat_index_counts_what_the_pages_show() {
     Reading r;
     CHECK(std::strcmp(r.index(kStatBuffsPage)[0].value, "NONE") == 0);
-    r.pet.usb.hold = true;
+    r.pet.usb = {UsbDevice::Halt};
     CHECK(std::strcmp(r.index(kStatBuffsPage)[0].value, "1") == 0);
     r.pet.level = 12;
     CHECK(std::strcmp(r.index(kStatVitalsPage)[0].value, "LVL 12") == 0);

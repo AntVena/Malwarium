@@ -64,9 +64,9 @@ void test_every_refusal_says_why() {
     CHECK(refusal(g, "eject_usb") == "USB PORT EMPTY");
 
     useItem(g, "signed_usb");
-    CHECK(refusal(g, "signed_usb") == "GOOD BRANCH ARMED" && refusal(g, "bad_usb").empty());
-    useItem(g, "ambig_usb");
-    CHECK(refusal(g, "ambig_usb") == "DIVERT ALREADY ARMED");
+    for (const char* id : {"signed_usb", "bad_usb", "ambig_usb"})
+        CHECK(refusal(g, id) == "USB PORT IN USE");
+    CHECK(refusal(g, "eject_usb").empty());
     // The same module again buys nothing, and neither does a shallower bell.
     useItem(g, "deep_learning_module");
     CHECK(refusal(g, "deep_learning_module") == "STRONGER ONE ARMED");

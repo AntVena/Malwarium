@@ -9,10 +9,10 @@ CareBranch Pet::pathBranch() const {
     // A Dying pet has no branch: 5/5 is Critical System Failure, which no USB overrides.
     const CareBranch earned = model.careBranch();
     if (earned == CareBranch::Dying) return earned;
-    switch (usb.branch) {
-        case BranchOverride::Good: return CareBranch::Good;
-        case BranchOverride::Bad:  return CareBranch::Bad;
-        case BranchOverride::None: break;
+    switch (usb.device) {
+        case UsbDevice::Signed: return CareBranch::Good;
+        case UsbDevice::Bad:    return CareBranch::Bad;
+        default: break;
     }
     return earned;
 }
@@ -44,7 +44,7 @@ uint32_t Pet::stageDwellMs() const {
 
 bool Pet::hasNextStage(const ContentRegistry& reg) const {
     if (inEggPhase()) return true;
-    return !usb.hold && successor(reg);
+    return !usb.holds(UsbDevice::Halt) && successor(reg);
 }
 
 uint32_t Pet::nextStageInMs(const ContentRegistry& reg, uint32_t nowMs) const {

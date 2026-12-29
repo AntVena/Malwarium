@@ -21,10 +21,8 @@ void captureHot(Game& g) {
 void armEverything(Game& g) {
     Pet& p = g.livePet();
     p.grants.restorePoint = RestorePoint::Armed;
-    p.armed.trojanDivert = true;
-    p.usb.branch = BranchOverride::Bad;
-    p.usb.soakFactor = 2;
-    p.usb.hold = true;
+    p.usb = {UsbDevice::Halt};
+    p.armed.backupShield = Deadline::loaded(5000);
     p.armed.gear[kDeepWebZone].startDepth = 50;
     p.armed.gear[kDeepWebZone].next.depthMultiplier = 2;
 }
@@ -132,11 +130,11 @@ void test_home_buff_row_keeps_out_of_the_right_column() {
 void test_home_buff_row_counts_what_it_cannot_hold() {
     using Arm = void (*)(Pet&);
     const Arm arms[] = {[](Pet& p) { p.grants.restorePoint = RestorePoint::Armed; },
-                        [](Pet& p) { p.armed.trojanDivert = true; },
-                        [](Pet& p) { p.usb.branch = BranchOverride::Bad; },
-                        [](Pet& p) { p.usb.branch = BranchOverride::Good; },
-                        [](Pet& p) { p.usb.soakFactor = 2; },
-                        [](Pet& p) { p.usb.hold = true; },
+                        [](Pet& p) { p.usb = {UsbDevice::Ambig}; },
+                        [](Pet& p) { p.usb = {UsbDevice::Bad}; },
+                        [](Pet& p) { p.usb = {UsbDevice::Signed}; },
+                        [](Pet& p) { p.usb = UsbPatch::soak(2); },
+                        [](Pet& p) { p.usb = {UsbDevice::Halt}; },
                         [](Pet& p) { p.armed.backupShield = Deadline::loaded(5000); },
                         [](Pet& p) { p.armed.patchBuff = Deadline::loaded(5000); },
                         [](Pet& p) { p.armed.gear[kDeepWebZone].startDepth = 50; },
@@ -163,9 +161,9 @@ void test_home_buff_row_counts_what_it_cannot_hold() {
     Game g{StartMode::Hatched, "paypup"};
     Pet& p = g.livePet();
     p.grants.restorePoint = RestorePoint::Armed;
-    p.armed.trojanDivert = true;
-    p.usb.branch = BranchOverride::Bad;
-    p.usb.soakFactor = 2;
+    p.armed.backupShield = Deadline::loaded(5000);
+    p.armed.gear[kDeepWebZone].next.depthMultiplier = 2;
+    p.armed.gear[kDarkWebZone].next.depthMultiplier = 2;
     const Framebuffer four = rendered(g);
     for (const char* n : {"+1", "+2"}) CHECK(!finds(four, n, ink()));
     CHECK(row(four, bare, 78, 98) && !row(four, bare, 102, 130));
@@ -173,7 +171,7 @@ void test_home_buff_row_counts_what_it_cannot_hold() {
     CHECK(finds(rendered(g), "+2", ink()));
     // The hold is never among the ones counted: it explains a pet that will not evolve.
     const Framebuffer five = rendered(g);
-    p.usb.hold = true;
+    p.usb = {UsbDevice::Halt};
     CHECK(finds(rendered(g), "+3", ink()) && row(five, rendered(g), 0, 24));
 }
 

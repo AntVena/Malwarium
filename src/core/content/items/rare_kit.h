@@ -195,7 +195,7 @@ inline constexpr ItemDef kRareKitItems[] = {
      /*walkWarp=*/ItemDef::WalkWarp::None, /*use=*/ItemDef::Use::Consume,
      /*category=*/ItemDef::Category::Derive, /*dropWeight=*/1},
 
-    // The inverse, and the half that rescues a badly raised pet. The two share one slot.
+    // The inverse, and the half that rescues a badly raised pet.
     {"signed_usb", "Signed-USB", ItemDef::Type::Tool,
      ItemDef::Rarity::Epic,
      "Comes with a manufacturer's seal and a clean conscience.",

@@ -97,7 +97,7 @@ void Game::reimageActivePet() {
     // branch, and nothing else takes more than one of them away.
     player_.pet.model.setCareMistakes(0);
     // Whatever was steering the boundary the pet already crossed is spent with it.
-    player_.pet.ejectUsb();
+    player_.pet.usb = {};
     player_.pet.stageEnteredMs = nowMs_;
 }
 

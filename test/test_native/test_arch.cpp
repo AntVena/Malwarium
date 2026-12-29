@@ -66,14 +66,14 @@ void test_a_reimaged_pet_starts_its_script_over() {
         g.model().setHunger(100);
         g.tick(t += 60000);
     }
-    g.livePet().usb.hold = true;
+    g.livePet().usb = {UsbDevice::Halt};
     g.stockRack("extorgi");
     enterArchSale(g, "extorgi");
     tapA(g);
     archConfirmAction(g);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "barkmail") == 0);
     CHECK(g.petRecord().stageEnteredMs == t);
-    CHECK(!g.petRecord().usbPortOccupied());
+    CHECK(g.petRecord().usb.empty());
 }
 
 // The headstone a sale leaves carries the pet's own generation.

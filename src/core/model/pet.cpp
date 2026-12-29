@@ -118,9 +118,10 @@ SaveStoredPet Pet::stored(uint32_t nowMs) const {
     p.shieldActive = grants.restorePoint == RestorePoint::Armed ? 1 : 0;
     p.shieldSpent = grants.restorePoint != RestorePoint::Unused ? 1 : 0;
     p.yubiSpent = grants.yubiSpent ? 1 : 0;
-    p.usbBranch = static_cast<uint8_t>(usb.branch);
+    p.usbDivert = usb.holds(UsbDevice::Ambig) ? 1 : 0;
+    p.usbHold = usb.holds(UsbDevice::Halt) ? 1 : 0;
     p.usbSoak = static_cast<uint8_t>(usb.soakFactor);
-    p.usbHold = usb.hold ? 1 : 0;
+    if (usb.device <= UsbDevice::Ambig) p.usbBranch = static_cast<uint8_t>(usb.device);
 
     p.combatLevel = level;
     p.combatXp = xp;
@@ -138,6 +139,17 @@ SaveStoredPet Pet::stored(uint32_t nowMs) const {
     p.bootHatchRemainMs = bootHatchRemainMs;
     p.dyingElapsedMs = dying.elapsedMs;
     return p;
+}
+
+UsbPatch UsbPatch::loaded(const SaveStoredPet& s) {
+    // A save from when the port took two devices keeps the one that would not come out.
+    if (s.usbHold) return {UsbDevice::Halt};
+    if (s.usbSoak > 1) return soak(s.usbSoak);
+    if (s.usbDivert) return {UsbDevice::Ambig};
+    // A number this build has no device for reads as an empty port.
+    if (s.usbBranch <= static_cast<uint8_t>(UsbDevice::Ambig))
+        return {static_cast<UsbDevice>(s.usbBranch)};
+    return {};
 }
 
 Pet Pet::thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t nowMs) {
@@ -172,12 +184,7 @@ Pet Pet::thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t now
                             : s.shieldSpent ? RestorePoint::Spent
                                             : RestorePoint::Unused;
     p.grants.yubiSpent = s.yubiSpent != 0;
-    // A branch number this build has no override for reads as none.
-    p.usb.branch = s.usbBranch <= static_cast<uint8_t>(BranchOverride::Bad)
-                       ? static_cast<BranchOverride>(s.usbBranch)
-                       : BranchOverride::None;
-    p.usb.soakFactor = s.usbSoak < 1 ? 1 : s.usbSoak;
-    p.usb.hold = s.usbHold != 0;
+    p.usb = UsbPatch::loaded(s);
 
     p.level = s.combatLevel;
     p.xp = s.combatXp;
@@ -218,7 +225,6 @@ void Pet::cutIncubation(uint32_t ms) {
 
 SaveArmedPet PetArmed::saved() const {
     SaveArmedPet s;
-    s.trojanDivert = trojanDivert ? 1 : 0;
     s.backupShieldUntilMs = backupShield.saved();
     s.patchBuffUntilMs = patchBuff.saved();
     return s;
@@ -226,7 +232,6 @@ SaveArmedPet PetArmed::saved() const {
 
 PetArmed PetArmed::loaded(const SaveArmedPet& s) {
     PetArmed a;
-    a.trojanDivert = s.trojanDivert != 0;
     a.backupShield = Deadline::loaded(s.backupShieldUntilMs);
     a.patchBuff = Deadline::loaded(s.patchBuffUntilMs);
     return a;

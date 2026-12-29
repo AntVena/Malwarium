@@ -27,8 +27,8 @@ struct ItemEffect {
 
         // --- The USB port: each waits for the pet's next evolution (isUsbEffect) ---
         ForceTrojanDivert,        // certain, for a pet with somewhere to divert to
-        // Whatever the care record says (Pet::pathBranch). The two share one slot. Neither
-        // rescues a DYING pet: 5/5 is a death, not a branch.
+        // Whatever the care record says (Pet::pathBranch). Neither rescues a DYING pet:
+        // 5/5 is a death, not a branch.
         ForceEvolveBranchGood,
         ForceEvolveBranchBad,
         // The stage runs `magnitude` times LONGER and every XP award pays that many times MORE.
@@ -36,10 +36,9 @@ struct ItemEffect {
         // (Pet::stageDwellMs): a whole raise was aimed at that branch.
         ArmEvolveSoak,
         ArmEvolveSoakLate,
-        // Not consumed: no boundary arrives while it is in. It takes an Eject-USB, the rack or a
-        // new egg.
+        // Not consumed: no boundary arrives while it is in. Only an Eject-USB pulls it.
         ArmEvolveHold,
-        ClearUsbPort,             // the one device a locked port still takes
+        ClearUsbPort,             // the one device a port in use still takes
 
         // For `magnitude` MINUTES the next hit in combat is negated and heals the pet to at least
         // half, which spends it. Re-arming refreshes the timer.

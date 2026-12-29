@@ -671,8 +671,7 @@ void test_diving_bells_refuse_a_shallower_start() {
 }
 
 // --- The USB port: the branch overrides and the soak pair ---------------------
-// ONE branch at a time, the most recently plugged in wins, and a soak locks the port against the
-// whole family until the boundary it stretched arrives.
+// One device at a time, until the evolution it steers or an Eject-USB.
 
 // Bad-USB overrules a spotless care record; Signed-USB overrules a ruined one. The
 // branch is what the item says, not what the raise earned, which is the whole item.
@@ -685,7 +684,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
       g.inventory().add("bad_usb", 2);
       useItem(g, "bad_usb");
       CHECK(g.inventory().count("bad_usb") == 1);              // consumed on Use
-      CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
+      CHECK(g.petRecord().usb.holds(UsbDevice::Bad));
       CHECK(g.petRecord().pathBranch() == CareBranch::Bad);       // ...whatever the record says
       CHECK(g.model().careBranch() == CareBranch::Good);       // which is untouched
       g.forceEvolution();
@@ -693,7 +692,7 @@ void test_branch_override_usbs_overrule_the_care_record() {
       g.onButton(press(Button::B));
       CHECK(g.pet() && std::strcmp(g.pet()->id, "berserkernel") == 0);
       // Spent at the boundary it steered: the next stage reads the care budget again.
-      CHECK(g.petRecord().usb.branch == BranchOverride::None); }
+      CHECK(g.petRecord().usb.empty()); }
 
     // ...and the inverse, off a care record that had already lost the good branch.
     { Game g{StartMode::Hatched, "malbear"};
@@ -713,32 +712,32 @@ void test_branch_override_usbs_overrule_the_care_record() {
     { Game g{StartMode::Hatched, "malbear"};
       g.inventory().add("signed_usb", 1);
       useItem(g, "signed_usb");
-      CHECK(g.petRecord().usb.branch == BranchOverride::Good);
+      CHECK(g.petRecord().usb.holds(UsbDevice::Signed));
       g.model().setCareMistakes(kCareDying);
       CHECK(g.petRecord().pathBranch() == CareBranch::Dying); }
 }
 
-// ONE slot. Plugging the opposite device in replaces what was there (the most recently
-// used is the one that fires), and plugging in the SAME direction twice buys nothing, so
-// the second is refused and stays in the bag (Game::inertGate).
-void test_branch_override_holds_one_device_at_a_time() {
-    Game g{StartMode::Hatched, "malbear"};
-    g.inventory().add("bad_usb", 2);
-    g.inventory().add("signed_usb", 1);
-
-    useItem(g, "bad_usb");
-    CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
-    // A second Bad-USB over a slot already pointing Bad: nothing to achieve, kept.
-    useItem(g, "bad_usb");
-    CHECK(g.inventory().count("bad_usb") == 1);
-    // The opposite device always does something: it takes the slot.
-    useItem(g, "signed_usb");
-    CHECK(g.petRecord().usb.branch == BranchOverride::Good);
-    CHECK(g.inventory().count("signed_usb") == 0);
-    // ...and now the Bad-USB has work to do again, so it spends.
-    useItem(g, "bad_usb");
-    CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
-    CHECK(g.inventory().count("bad_usb") == 0);
+// The port holds one device. Whatever is in it, every other USB is refused and kept until the
+// Eject-USB pulls it.
+void test_usb_port_holds_one_device_until_it_is_ejected() {
+    const char* const family[] = {"ambig_usb", "bad_usb", "signed_usb", "sandbox_usb", "halt_usb"};
+    for (const char* in : family) {
+        Game g{StartMode::Hatched, "paypup"};
+        g.inventory().add(in, 1);
+        useItem(g, in);
+        const UsbDevice held = g.petRecord().usb.device;
+        CHECK(held != UsbDevice::None);
+        for (const char* other : family) {      // a second of the same included
+            g.inventory().add(other, 1);
+            useItem(g, other);
+            CHECK(g.inventory().count(other) == 1 && g.petRecord().usb.holds(held));
+        }
+        g.inventory().add("eject_usb", 1);
+        useItem(g, "eject_usb");
+        CHECK(g.petRecord().usb.empty() && g.inventory().count("eject_usb") == 0);
+        useItem(g, "signed_usb");
+        CHECK(g.petRecord().usb.holds(UsbDevice::Signed));
+    }
 }
 
 // The soak's two halves are ONE number: the stage's evolution dwell runs x{soak} longer
@@ -795,7 +794,6 @@ void test_soak_usb_locks_the_port_until_the_boundary() {
         CHECK(g.inventory().count(id) == 1);
     }
     CHECK(g.petRecord().usb.soakFactor == 2);
-    CHECK(g.petRecord().usb.branch == BranchOverride::None);
 
     // The boundary empties the port: the next stage counts down at its own pace, and
     // the family is usable again.
@@ -804,7 +802,7 @@ void test_soak_usb_locks_the_port_until_the_boundary() {
     g.onButton(press(Button::B));
     CHECK(g.petRecord().usb.soakFactor == 1);
     useItem(g, "bad_usb");
-    CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
+    CHECK(g.petRecord().usb.holds(UsbDevice::Bad));
 }
 
 // The Epic soak reaches one stage further than the Rare one and pays for it: on a Script the XP is
@@ -863,7 +861,7 @@ void test_halt_usb_stops_evolution_outright() {
     Game g{StartMode::Hatched, "paypup"};
     g.inventory().add("halt_usb", 2);
     useItem(g, "halt_usb");
-    CHECK(g.petRecord().usb.hold);
+    CHECK(g.petRecord().usb.holds(UsbDevice::Halt));
     // STAT's own EVOLVE readout says MAX, the same thing it says at a terminus and true
     // in the same sense: the BUFFS page and the habitat badge carry the WHY.
     CHECK(!g.hasNextEvolution());
@@ -882,100 +880,77 @@ void test_halt_usb_stops_evolution_outright() {
     }
     CHECK(g.nav() == Game::Nav::Idle);
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-    CHECK(g.petRecord().usb.hold);          // ...and nothing consumed it
+    CHECK(g.petRecord().usb.holds(UsbDevice::Halt));          // ...and nothing consumed it
 
     // Pull it, and the boundary that was waiting all along fires on the next beat.
     g.inventory().add("eject_usb", 2);
     useItem(g, "eject_usb");
-    CHECK(!g.petRecord().usb.hold);
+    CHECK(!g.petRecord().usb.holds(UsbDevice::Halt));
     CHECK(g.hasNextEvolution());
     g.tick(t += kHeartbeatMs);
     CHECK(g.nav() == Game::Nav::ModalEvolve);
 }
 
-// The Eject-USB is the family's undo: it goes in over a LOCKED port (which nothing else
-// does) and drops whatever was armed, whichever device armed it. On an EMPTY port it
-// achieves nothing, so it is refused and kept rather than spent.
-void test_eject_usb_pulls_whatever_is_armed() {
+// The Eject-USB is the family's undo. On an EMPTY port it achieves nothing, so it is refused and
+// kept rather than spent. A pulled soak hands the clock back.
+void test_eject_usb_empties_the_port() {
     Game g{StartMode::Hatched, "paypup"};
     g.inventory().add("eject_usb", 4);
 
     // Empty port: refused, kept.
-    CHECK(!g.petRecord().usbPortOccupied());
+    CHECK(g.petRecord().usb.empty());
     useItem(g, "eject_usb");
     CHECK(g.inventory().count("eject_usb") == 4);
 
-    // Over a swappable device (a branch override).
-    g.inventory().add("bad_usb", 2);
-    useItem(g, "bad_usb");
-    CHECK(g.petRecord().usbPortOccupied() && !g.petRecord().usb.locked());
-    useItem(g, "eject_usb");
-    CHECK(g.petRecord().usb.branch == BranchOverride::None);
-    CHECK(g.inventory().count("eject_usb") == 3);
-
-    // Over an Ambig-USB, which arms the pet and not the port's own patch.
-    g.inventory().add("ambig_usb", 1);
-    g.inventory().add("eject_usb", 1);
-    useItem(g, "ambig_usb");
-    CHECK(g.petRecord().usbPortOccupied());
-    useItem(g, "eject_usb");
-    CHECK(!g.petRecord().usbPortOccupied());
-
-    // Over a LOCKING device: the case that makes it more than a convenience, since a
-    // soak refuses every other USB in the family while it runs.
     g.inventory().add("sandbox_usb", 2);
     useItem(g, "sandbox_usb");
-    CHECK(g.petRecord().usb.locked());
-    useItem(g, "bad_usb");                       // still refused...
-    CHECK(g.petRecord().usb.branch == BranchOverride::None);
-    useItem(g, "eject_usb");                     // ...but the eject is not
+    CHECK(!g.petRecord().usb.empty());
+    useItem(g, "eject_usb");
     CHECK(g.petRecord().usb.soakFactor == 1);
-    CHECK(!g.petRecord().usbPortOccupied());
+    CHECK(g.petRecord().usb.empty());
     CHECK(g.evolveRemainMs() == kEvolveProcessToScriptMs);
-    // ...and now the port takes anything again.
-    useItem(g, "bad_usb");
-    CHECK(g.petRecord().usb.branch == BranchOverride::Bad);
 }
 
-// A USB device is applied to the pet, like an injection, so its patch is the pet's: it
-// stays with the pet on the rack and comes back with it, and the new egg that takes the
-// pet's place carries none of it.
+// A USB device's patch is the pet's: it stays with the pet on the rack, through a power cycle
+// there, and comes back with it. The egg that takes the pet's place carries none of it.
 void test_usb_patch_travels_with_the_pet() {
-    Game g{StartMode::Hatched, "paypup"};
-    g.inventory().add("sandbox_usb", 2);
-    useItem(g, "sandbox_usb");
-    CHECK(g.petRecord().usb.soakFactor == 2);
-    const uint32_t soakedRemain = g.evolveRemainMs();
-
-    // Store the soaked Paypup (a fresh egg lands), then deploy it straight back out:
-    // driven through ARCH the way a player would, since that is the seam being tested.
-    enterArchNewEgg(g);                                    // ARCH's NEW EGG row
-    pickFirstEggLine(g);
-    CHECK(g.rackCount() == 1 && g.petRecord().inEggPhase());
-    CHECK(g.petRecord().usb.soakFactor == 1);                     // the egg has no patch
-    enterArchStoredPet(g, "paypup");
-    archConfirmAction(g);                                  // Deploy -> confirm -> commit
-    CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
-    CHECK(g.petRecord().usb.soakFactor == 2);
-    CHECK(g.evolveRemainMs() == soakedRemain);
+    for (const char* id : {"ambig_usb", "bad_usb", "signed_usb", "sandbox_usb", "halt_usb"}) {
+        MemSaveStore store;
+        UsbPatch plugged;
+        uint32_t remain = 0;
+        {
+            Game g{StartMode::Hatched, "paypup", &store};
+            g.inventory().add(id, 1);
+            useItem(g, id);
+            plugged = g.petRecord().usb;
+            remain = g.evolveRemainMs();
+            CHECK(!plugged.empty());
+            enterArchNewEgg(g);
+            pickFirstEggLine(g);
+            CHECK(g.rackCount() == 1 && g.petRecord().inEggPhase() && g.petRecord().usb.empty());
+            CHECK(g.saveNow());
+        }
+        Game g(StartMode::FreshHatch, "malbear", &store);
+        enterArchStoredPet(g, "paypup");
+        archConfirmAction(g);
+        CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
+        CHECK(g.petRecord().usb.holds(plugged.device));
+        CHECK(g.petRecord().usb.soakFactor == plugged.soakFactor && g.evolveRemainMs() == remain);
+    }
 }
 
-// The rack keeps what a pet was given once in its life and clears what it had armed for
-// now: a Restore Point shield and its spent flag come back with the pet, a Backup Drive
-// and an Ambig-USB divert do not. Both ways round: the pet deployed in its place starts
-// with nothing the outgoing pet had.
+// The rack keeps what a pet was given once in its life and clears what it had armed for now: a
+// Restore Point shield and its spent flag come back with the pet, a Backup Drive does not. Both
+// ways round: the pet deployed in its place starts with nothing the outgoing pet had.
 void test_rack_keeps_grants_and_clears_armed_buffs() {
     Game g{StartMode::Hatched, "paypup"};
     g.inventory().add("restore_point", 2);
     useItem(g, "restore_point");
     g.inventory().add("backup_drive", 2);
     useItem(g, "backup_drive");
-    g.inventory().add("ambig_usb", 2);
-    useItem(g, "ambig_usb");
     g.livePet().bestDepth[kDarkWebZone] = 7;
     CHECK(g.petRecord().grants.restorePoint == RestorePoint::Armed);
     CHECK(g.backupShieldArmed());
-    CHECK(g.petRecord().armed.trojanDivert);
 
     enterArchNewEgg(g);
     pickFirstEggLine(g);
@@ -989,7 +964,6 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
     CHECK(g.pet() && std::strcmp(g.pet()->id, "paypup") == 0);
     CHECK(g.petRecord().grants.restorePoint == RestorePoint::Armed);
     CHECK(!g.backupShieldArmed());
-    CHECK(!g.petRecord().armed.trojanDivert);
     CHECK(g.livePet().bestDepth[kDarkWebZone] == 7);
 
     // Arm the Backup Drive again, then swap the egg back in: it must not inherit it.
@@ -1004,6 +978,33 @@ void test_rack_keeps_grants_and_clears_armed_buffs() {
     CHECK(g.petRecord().grants.restorePoint != RestorePoint::Armed);
 }
 
+// A save from when the port took several devices comes back with one: a Halt before a soak, a soak
+// before an Ambig, and that before a branch. An Ambig is also written where an older build reads
+// it.
+void test_usb_port_reads_an_older_save() {
+    const ContentRegistry r = ContentRegistry::embedded();
+    SaveStoredPet s;
+    std::strcpy(s.id, "paypup");
+    const auto port = [&] { return Pet::thawed(s, r, 0).usb; };
+    CHECK(port().empty());
+    s.usbBranch = 2;
+    CHECK(port().holds(UsbDevice::Bad));
+    s.usbDivert = 1;
+    CHECK(port().holds(UsbDevice::Ambig));
+    s.usbSoak = 4;
+    CHECK(port().holds(UsbDevice::Soak) && port().soakFactor == 4);
+    s.usbHold = 1;
+    CHECK(port().holds(UsbDevice::Halt) && port().soakFactor == 1);
+    s = SaveStoredPet{};
+    s.usbBranch = 4;                                       // no device of this build's
+    CHECK(port().empty());
+
+    Pet pet = Pet::thawed(s, r, 0);
+    CHECK(pet.stored(0).usbDivert == 0);
+    pet.usb = {UsbDevice::Ambig};
+    CHECK(pet.stored(0).usbDivert == 1);
+}
+
 // v75: the rack fields Pet::stored keeps round-trip, positionally per stored pet, and an
 // older record reads as an empty USB port (soak 1) rather than a soak of 0.
 void test_save_v75_rack_kept_fields() {
@@ -1011,7 +1012,7 @@ void test_save_v75_rack_kept_fields() {
     SaveStoredPet p1; std::strcpy(p1.id, "paypup");
     p1.bestDarkWebDepth = 9;
     p1.shieldActive = 1; p1.shieldSpent = 1; p1.yubiSpent = 1;
-    p1.usbBranch = static_cast<uint8_t>(BranchOverride::Bad);
+    p1.usbBranch = static_cast<uint8_t>(UsbDevice::Bad);
     p1.usbSoak = 4; p1.usbHold = 1;
     p1.bootHatchRemainMs = 12345;
     SaveStoredPet p2; std::strcpy(p2.id, "malbear");
@@ -1023,7 +1024,7 @@ void test_save_v75_rack_kept_fields() {
     if (b.op.rack.size() != 2) return;
     CHECK(b.op.rack[0].bestDarkWebDepth == 9);
     CHECK(b.op.rack[0].shieldActive == 1 && b.op.rack[0].shieldSpent == 1 && b.op.rack[0].yubiSpent == 1);
-    CHECK(b.op.rack[0].usbBranch == static_cast<uint8_t>(BranchOverride::Bad));
+    CHECK(b.op.rack[0].usbBranch == static_cast<uint8_t>(UsbDevice::Bad));
     CHECK(b.op.rack[0].usbSoak == 4 && b.op.rack[0].usbHold == 1);
     CHECK(b.op.rack[0].bootHatchRemainMs == 12345);
     CHECK(b.op.rack[1].usbSoak == 1 && b.op.rack[1].shieldActive == 0);
@@ -1044,7 +1045,7 @@ void test_soak_usb_is_process_stage_only() {
     { Game g{StartMode::Hatched, "paypup"};
       g.inventory().add("bad_usb", 1);
       useItem(g, "bad_usb");
-      CHECK(g.petRecord().usb.branch == BranchOverride::Bad); }
+      CHECK(g.petRecord().usb.holds(UsbDevice::Bad)); }
 }
 
 // Both slots are per-pet state that rides the save, and both come back clamped: an
@@ -1055,11 +1056,11 @@ void test_save_v60_usb_port_roundtrip() {
     SaveData a;
     std::strcpy(a.active.id, "paypup");
     a.active.generation = 1;
-    a.active.usbBranch = static_cast<uint8_t>(BranchOverride::Bad);
+    a.active.usbBranch = static_cast<uint8_t>(UsbDevice::Bad);
     a.active.usbSoak = 4;
     SaveData out;
     CHECK(deserializeSave(serializeSave(a), out));
-    CHECK(out.active.usbBranch == static_cast<uint8_t>(BranchOverride::Bad));
+    CHECK(out.active.usbBranch == static_cast<uint8_t>(UsbDevice::Bad));
     CHECK(out.active.usbSoak == 4);
 
     // A blob that never carried the tail describes an empty port, not a stalled pet.
@@ -1079,7 +1080,6 @@ void test_save_v60_usb_port_roundtrip() {
         useItem(g, "hypervisor_usb");
         useItem(g, "bad_usb");                                 // refused: the port is shut
         CHECK(g.petRecord().usb.soakFactor == deepSoak);
-        CHECK(g.petRecord().usb.branch == BranchOverride::None);
         g.tick(kSaveAutosaveMs + kHeartbeatMs);
     }
     {

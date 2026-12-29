@@ -128,9 +128,9 @@ to one of the three and goes there instead.
 - **A record is grouped by lifetime.** Everything about a pet is on `Pet`, however long it
   lasts: what it keeps for life (upgrades, Bond, palate, a USB patch, a once-per-life grant
   and its effect), its progress through the current life (level, stage timer, care mistakes),
-  and what is armed on it for now (a Backup Drive, an Ambig-USB divert, a DeepWeb arming, a
-  Lockout). Each lifetime is its own part of the record, and the lifetime decides which part,
-  never which record. So a pet's state is never found on the `Operator`, a run or a screen.
+  and what is armed on it for now (a Backup Drive, a DeepWeb arming, a Lockout). Each lifetime
+  is its own part of the record, and the lifetime decides which part, never which record. So a
+  pet's state is never found on the `Operator`, a run or a screen.
   The part also decides what a move does to it: storing a pet on the rack keeps the first two
   parts and clears the armed part, since anything in it can be armed again.
 - **A run** is one activity with a start and an end: an explore walk, a fight, the boss

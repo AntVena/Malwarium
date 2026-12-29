@@ -17,7 +17,7 @@ void Game::fireEvolution() {
     // (completeEvolution), so power lost in the cinematic does not spend it for nothing.
     if (const CreatureDef* trojan = player_.pet.trojanDivert(registry_)) {
         const bool rolled = chance(kTrojanDivertPct);
-        if (player_.pet.armed.trojanDivert || rolled) next = trojan;
+        if (player_.pet.usb.holds(UsbDevice::Ambig) || rolled) next = trojan;
     }
     evolve_.open(next);         // the pet keeps its OLD sprite through the cinematic
     show(Nav::ModalEvolve);
@@ -48,7 +48,7 @@ void Game::completeEvolution(const CreatureDef* to) {
         if (line && line->raisedAchievement) unlockAchievement(line->raisedAchievement);
     }
     player_.pet.settleSlots(registry_);
-    player_.pet.ejectUsb();   // the boundary spends whatever was steering it
+    player_.pet.usb = {};   // the boundary spends whatever was steering it
     player_.pet.stageEnteredMs = nowMs_;
     show(Nav::Idle);
     persistSave();                     // a structural change: persist immediately

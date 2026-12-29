@@ -13,11 +13,6 @@ enum class Zone { Ok, Caution, Critical };
 // Care-budget branch derived from the mistake count.
 enum class CareBranch { Good, Bad, Dying };
 
-// Which way a plugged-in USB (Signed or Bad) points the pet's next BRANCHING evolution, in place of
-// the care budget (Pet::pathBranch). ONE slot, so the last one plugged in is the one that fires.
-// The numbers are the save's.
-enum class BranchOverride : uint8_t { None = 0, Good = 1, Bad = 2 };
-
 class PetModel {
 public:
     PetModel();

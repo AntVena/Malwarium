@@ -13,7 +13,7 @@ void test_an_egg_rests() {
         Game g{StartMode::Hatched, line->eggCreatureId};
         CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs);
         const int hunger = g.model().hunger();
-        g.livePet().usb.hold = true;
+        g.livePet().usb = {UsbDevice::Halt};
         bool played = false;
         uint32_t t = 0;
         for (int i = 0; i < 3000; ++i) {

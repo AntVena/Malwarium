@@ -136,7 +136,10 @@ struct SaveStoredPet {
     uint8_t favouriteFound = 0;
     uint16_t bondBp[kBondSources] = {0};
     uint8_t shieldActive = 0, shieldSpent = 0, yubiSpent = 0;
-    uint8_t usbBranch = 0, usbSoak = 1, usbHold = 0;   // soak is a multiplier: 1 = none
+    // The USB port (UsbPatch). usbBranch is a UsbDevice up to Ambig, and usbSoak a multiplier, 1
+    // for none. usbDivert is Ambig again, for the active pet, where an older build looks for it.
+    uint8_t usbBranch = 0, usbSoak = 1, usbHold = 0;
+    uint8_t usbDivert = 0;
     uint32_t bootHatchRemainMs = 0;
 };
 
@@ -156,7 +159,6 @@ struct SaveRecord {
 // rest of it (the DeepWeb arming, the dive pay, a Lockout) is not saved and re-arms from
 // scratch after a reboot. The deadlines are lifetimeUptimeMs().
 struct SaveArmedPet {
-    uint8_t trojanDivert = 0;           // Ambig-USB
     uint32_t backupShieldUntilMs = 0;   // Backup Drive
     uint32_t patchBuffUntilMs = 0;      // FRESH PATCH
 };

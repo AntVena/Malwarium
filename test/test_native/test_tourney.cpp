@@ -608,7 +608,7 @@ void test_dock_receipt_is_what_landed() {
     MemSaveStore store;
     Game g(StartMode::Hatched, "paypup", &store);
     g.liveOperator().rig.level[kRigRowScraping] = 3;
-    g.livePet().usb.soakFactor = 2;
+    g.livePet().usb = UsbPatch::soak(2);
     for (const ModDef* m : g.content().allMods())
         while (g.liveOperator().modPool.grant(m->id, g.rig().modStorageCap())) {}
     openBracket(g);
