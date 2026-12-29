@@ -85,7 +85,6 @@ void ExplScreen::open(const ExplHost& host) {
             if (rowLandable(host, row_)) return;
         } else if (walk.zone()) {
             cat_ = ExplCat::Endless;
-            navArea_ = -1;
             row_ = walk.sector - kAreaCount;
             if (rowLandable(host, row_)) return;
         }

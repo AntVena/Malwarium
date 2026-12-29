@@ -377,3 +377,29 @@ void test_loadout_hold_reads_the_slot_under_the_cursor() {
         tapA(g);
     }
 }
+
+// The mod picker judges each mod for THIS pet and THIS slot, and an empty move slot names the
+// kind it takes.
+void test_loadout_pickers_fit_the_pet_they_are_for() {
+    const auto picker = [](const char* pet, int level) {
+        Game g{StartMode::Hatched, pet};
+        g.livePet().level = level;
+        g.liveOperator().modPool = ModPool{};
+        for (const ModDef* m : g.content().allMods())
+            if (m->requiresLine && std::strcmp(m->requiresLine, "phishing") == 0) g.grantMod(m->id);
+        openTab(g, 0);
+        tapB(g);
+        return rendered(g);
+    };
+    const auto locked = [](const Framebuffer& fb) {
+        return finds(fb, "LOCKED", palColor(Pal::HOT));
+    };
+    CHECK(!locked(picker("goliauth", 60)));
+    CHECK(locked(picker("goliauth", 1)));
+    CHECK(locked(picker("bruinforce", 60)));
+
+    Game g{StartMode::Hatched, "malbear"};
+    for (int i = 0; i < 3; ++i) g.livePet().moves.unequip(i);
+    openTab(g, 1);
+    for (int i = 0; i < 3; ++i) CHECK(says(g, moveKindTag(g.slotRequiredKind(i)), Pal::ACCENT));
+}

@@ -548,8 +548,13 @@ void test_cfg_tips_replay() {
     CHECK(g.cfgScreen() == CfgScreen::Device);         // back to its group
 
     Game fresh{StartMode::Hatched};
+    enterCfgTarget(fresh, CfgScreen::Tips);
     fresh.liveOperator().reveals.tipsSeen = {};
     CHECK(fresh.replayableTips().empty());
+    CHECK(says(fresh, "- NONE SHOWN YET -", Pal::INK_DIM) && hints(fresh, "C BACK", Pal::INK));
+    tapA(fresh);
+    tapB(fresh);
+    CHECK(fresh.cfgScreen() == CfgScreen::Tips && fresh.nav() == Game::Nav::Detail);
     fresh.markTipSeen(Tip::FirstWalk);
     CHECK(fresh.replayableTips().size() == 1);
 }

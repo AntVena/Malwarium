@@ -78,7 +78,10 @@ void RigShopScreen::onButton(RigShopHost& host, const ButtonEvent& ev) {
     switch (view_) {
         case ShopView::Rows:        onRows(host, ev); break;
         case ShopView::Services:    onServices(host, ev); break;
-        case ShopView::ServiceInfo: onServiceInfo(host, ev); break;
+        case ShopView::ServiceInfo:
+            // One page, and nothing on it to step.
+            if (ev.button != Button::A) view_ = ShopView::Services;
+            break;
     }
 }
 
@@ -132,40 +135,16 @@ SpecRows RigShopScreen::serviceSpec(const RigShopHost& host, int row) {
     // Disk Maintenance's UPKEEP multiple is half a price: a run costs that multiple of
     // THIS pet's defrag price, which climbs with every defrag the pet has had.
     const int dm = host.rig().level[kRigRowDiskMaintenance];
-    if (row == kRigRowDiskMaintenance && dm > 0)
+    if (row == kRigRowDiskMaintenance)
         appendSpecRow(spec, "PER RUN", "%d BITS",
                       host.defragCost() * kDiskMaintenanceCostMult[dm - 1]);
     return spec;
 }
 
-int RigShopScreen::serviceProseLines(const RigShopHost& host, int row) {
-    return specProseRoom(kActiveW - 2 * kMargin, kSvcInfoTop, kSvcInfoProseBottom,
-                         serviceSpec(host, row));
-}
-
 bool RigShopScreen::holdB(RigShopHost& host, uint32_t heldMs) {
     if (view_ != ShopView::Services || heldMs < kScreenHoldMs) return false;
-    openServiceInfo(host);
-    return true;
-}
-
-void RigShopScreen::openServiceInfo(RigShopHost& host) {
     view_ = ShopView::ServiceInfo;
-    serviceScroll_ = 0;      // a page always opens at the top of its description
-}
-
-void RigShopScreen::onServiceInfo(RigShopHost& host, const ButtonEvent& ev) {
-    // A reader. A pages a description too long for the panel and wraps at the end, so
-    // one that fits never moves. The bound is the room the renderer gives it
-    // (serviceProseLines), so the two agree about where the last page is.
-    if (ev.button == Button::A) {
-        const int row = focusedService(host);
-        const int room = serviceProseLines(host, row);
-        const int lines = proseLineCount(kActiveW - 2 * kMargin, kRigUpgrades[row].serviceInfo);
-        if (lines > room) serviceScroll_ = (serviceScroll_ + 1) % (lines - room + 1);
-        return;
-    }
-    view_ = ShopView::Services;
+    return true;
 }
 
 // --- Rendering -------------------------------------------------------------
@@ -191,12 +170,8 @@ void RigShopScreen::drawServiceInfo(Framebuffer& fb, const RigShopHost& host) co
                    on ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
 
     drawSpecSheet(fb, {kMargin, kSvcInfoTop, kActiveW - 2 * kMargin}, kSvcInfoProseBottom,
-                  serviceSpec(host, row), def.serviceInfo, serviceScroll_);
-    // A pages a description that doesn't fit; with nothing more to show, the band offers
-    // only the way out.
-    const int room = serviceProseLines(host, row);
-    const bool pages = proseLineCount(kActiveW - 2 * kMargin, def.serviceInfo) > room;
-    drawHintBand(fb, pages ? "A PAGE  C BACK" : "C BACK");
+                  serviceSpec(host, row), def.serviceInfo);
+    drawHintBand(fb, "C BACK");
 }
 
 void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int beat) const {

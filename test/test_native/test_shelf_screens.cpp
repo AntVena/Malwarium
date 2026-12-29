@@ -576,8 +576,10 @@ void test_shelf_services_board_says_what_b_does() {
     enterHackerSlot(g, HackerSlotId::Shop);
     for (int i = 0; i <= kRigUpgradeCount && g.rigShopScreen().slot() != kRigSlotServices; ++i)
         tapA(g);
+    CHECK(shows(g, "SWITCH AUTOMATION"));
     tapB(g);
     CHECK(g.rigShopScreen().view() == ShopView::Services);
+    const auto rig = [&]() -> const RigAccount& { return g.operatorRecord().rig; };
     uint32_t now = 0;
     bool sawAsk = false;
     for (int i = 0; i < n; ++i) {
@@ -585,19 +587,18 @@ void test_shelf_services_board_says_what_b_does() {
         const RigUpgradeDef& def = kRigUpgrades[row];
         // The label names the position the tap moves to, the whole way round the switch.
         for (int flip = 0; flip < (def.askable ? 3 : 2); ++flip) {
-            const RigAccount& rig = g.operatorRecord().rig;
             const Framebuffer fb = rendered(g);
             const int y = cursorY(fb, 2);
             CHECK(y >= 0);
-            const ServiceMode mode = rig.serviceMode(row);
+            const ServiceMode mode = rig().serviceMode(row);
             const char* says = !def.askable ? (mode == ServiceMode::Off ? "B START" : "B STOP")
                                : mode == ServiceMode::On  ? "B SET ASK"
                                : mode == ServiceMode::Ask ? "B SET NO"
                                                           : "B SET YES";
             CHECK(finds(fb, says, accent()));
             sawAsk = sawAsk || def.askable;
-            CHECK(finds(lineAt(fb, y - 1), rig.serviceWord(row),
-                        rig.featureActive(row) ? accent() : dim()));
+            CHECK(finds(lineAt(fb, y - 1), rig().serviceWord(row),
+                        rig().featureActive(row) ? accent() : dim()));
             tapB(g);
         }
         // Held, B opens the page.
@@ -606,9 +607,14 @@ void test_shelf_services_board_says_what_b_does() {
         g.tick(now += kScreenHoldMs + kHeartbeatMs);
         g.onButton(lift(Button::B));
         CHECK(g.rigShopScreen().view() == ShopView::ServiceInfo);
-        if (row == kRigRowDiskMaintenance) CHECK(finds(rendered(g), "PER RUN", dim()));
-        // Every service's description fits its page whole, so A is not offered.
-        CHECK(hints(rendered(g), "C BACK", Pal::INK) && !hints(rendered(g), "A PAGE", Pal::INK));
+        if (row == kRigRowDiskMaintenance) {
+            const int perRun = g.defragCost() * kDiskMaintenanceCostMult[rig().level[row] - 1];
+            CHECK(finds(rendered(g), "PER RUN", dim()));
+            CHECK(shows(g, fmt("%d BITS", perRun).c_str()));
+        }
+        // Every service's description fits its page whole, down to its last word.
+        CHECK(shows(g, std::strrchr(def.serviceInfo, ' ') + 1));
+        CHECK(hints(rendered(g), "C BACK", Pal::INK));
         tapC(g);
         tapA(g);
     }
@@ -679,6 +685,12 @@ void test_shelf_shortcut_picker_on_the_walk() {
     int shopY = -1;
     CHECK(finds(fb, "ITEMS", dim(), nullptr, &shopY));
     CHECK(fb.get(kActiveW / 2, shopY - 2) == palColor(Pal::PAPER));
+    // Each row names its place and the key it takes, and C goes back to the walk's controls.
+    for (const char* key : {"access_token", "safe_mode_key"})
+        CHECK(shows(g, content().item(key)->displayName));
+    CHECK(shows(g, "REST & RESTORE"));
+    tapC(g);
+    CHECK(g.nav() != Game::Nav::WarpPicker && g.inventory().count("safe_mode_key") == 1);
 }
 
 // --- Gate: the egg's offer says what is held and what B does with it ---
@@ -778,4 +790,6 @@ void test_shelf_opened_caches_say_what_landed() {
     g.inventory().add("sealed_cache_common", 5);
     bulkOpenCaches(g, "sealed_cache_common");     // the header counts them
     CHECK(regionDiffers(four, rendered(g), 0, 0, kActiveW, kHeaderRule));
+    g.onButton(press(Button::B));
+    CHECK(!g.vaultScreen().bulkReveal());
 }

@@ -453,9 +453,14 @@ void test_home_net_picker_claims_the_row_it_is_on() {
     CHECK(g.cfgScreen() == CfgScreen::HomeNet);
     CrewNetRow rows[kNetVisibleCap];
     CHECK(g.crewNetworkRows(rows, kNetVisibleCap) == 2);
+    CHECK(says(g, rows[0].name, Pal::INK) && says(g, rows[1].name, Pal::INK_DIM));
+    CHECK(says(g, "NEW", Pal::INK_DIM) && !says(g, "HOME", Pal::ACCENT));
     tapA(g);
+    CHECK(says(g, rows[0].name, Pal::INK_DIM) && says(g, rows[1].name, Pal::INK));
     tapB(g);
     CHECK(g.operatorRecord().homeNetworkKey == rows[1].key);
+    tapB(g);                               // back in, the claimed one says so
+    CHECK(g.cfgScreen() == CfgScreen::HomeNet && says(g, "HOME", Pal::ACCENT));
 }
 
 // A pending queue full of networks the player never walked off must not hide the one they are

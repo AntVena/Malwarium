@@ -1105,6 +1105,7 @@ int g_failures = 0;
     RUN(test_a_let_go_b_repaints) \
     RUN(test_a_hold_outlived_by_its_screen_lets_go_quietly) \
     RUN(test_passing_time_alone_owes_no_save) \
+    RUN(test_loadout_pickers_fit_the_pet_they_are_for) \
     RUN(test_a_list_that_shrank_starts_at_its_top) \
     RUN(test_a_held_a_walks_lists_and_not_pages) \
     RUN(test_shelf_long_lines_travel) \

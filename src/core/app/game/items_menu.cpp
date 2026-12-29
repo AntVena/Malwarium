@@ -35,7 +35,6 @@ void ItemsMenu::enter(const ItemsHost& host, ItemUseFrom from) {
     const bool picker = from != ItemUseFrom::Lockout && host.rig().owned(kRigRowItemPicker);
     view_ = picker ? ItemsView::Picker : ItemsView::List;
     pickRow_ = 0;
-    detail_ = nullptr;
     parkOnFirstRow(host);
 }
 
@@ -128,7 +127,7 @@ void ItemsMenu::draw(Framebuffer& fb, const ItemsHost& host, int beat) const {
 }
 
 void ItemsMenu::onDetail(ItemsHost& host, const ButtonEvent& ev) {
-    if (ev.button == Button::B && detail_) {
+    if (ev.button == Button::B) {
         host.useItem(*detail_, from_);
     } else if (ev.button == Button::C) {
         host.closeDetail();
@@ -136,7 +135,6 @@ void ItemsMenu::onDetail(ItemsHost& host, const ButtonEvent& ev) {
 }
 
 void ItemsMenu::drawDetail(Framebuffer& fb, const ItemsHost& host, int beat) const {
-    if (!detail_) return;
     ItemDetailView v;
     v.gate = host.itemGate(*detail_, from_);
     v.icon = itemIcon(host.content(), detail_->id);

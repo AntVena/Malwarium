@@ -479,6 +479,10 @@ void test_duel_verdict_waits_to_be_read() {
         was = step;
     }
     CHECK(was == kDuelVerdictSteps);
+    playDuelOut(d.b);                             // each side reads its own end of it
+    for (int i = 0; i <= kDuelVerdictSteps; ++i) d.b.tick(d.t += kHeartbeatMs);
+    CHECK(d.a.linkPlay().verdict() != d.b.linkPlay().verdict());
+    CHECK(rendered(d.a).get(1, 100) != rendered(d.b).get(1, 100));
     d.a.tick(d.t += kFlagVerdictHoldMs);          // nobody was cut in on: it stays
     CHECK(d.a.linkPlay().phase() == PvpPhase::Result && d.a.linkScreenOpen());
 

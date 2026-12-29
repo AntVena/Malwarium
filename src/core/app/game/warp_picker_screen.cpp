@@ -22,17 +22,13 @@ int stepHeld(const std::vector<WarpDestination>& d, int cur, int dir) {
 
 void WarpPickerScreen::open(const WarpPickerHost& host) {
     row_ = stepHeld(host.warpDestinations(), -1, +1);
-    if (row_ < 0) row_ = 0;
 }
 
 void WarpPickerScreen::onButton(WarpPickerHost& host, const ButtonEvent& ev) {
-    const auto dests = host.warpDestinations();
-    const int n = static_cast<int>(dests.size());
-    row_ = rowInList(row_, n);
     if (ev.button == Button::A) {
         stepList(host, +1);
     } else if (ev.button == Button::B) {
-        if (n > 0 && dests[static_cast<size_t>(row_)].held) host.warpTo(dests[static_cast<size_t>(row_)]);
+        host.warpTo(host.warpDestinations()[static_cast<size_t>(row_)]);
     } else if (ev.button == Button::C) {
         host.returnToExplore();
     }
@@ -64,7 +60,7 @@ void WarpPickerScreen::draw(Framebuffer& fb, const WarpPickerHost& host) const {
         r.keyName = d.key ? d.key->displayName : "";
         r.held = d.held;
     }
-    drawWarpPicker(fb, rows, n, rowInList(row_, n));
+    drawWarpPicker(fb, rows, n, row_);
 }
 
 }  // namespace mal

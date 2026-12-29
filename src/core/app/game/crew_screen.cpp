@@ -174,10 +174,6 @@ void CrewScreen::onTeam(const CrewHost& host, Button button) {
 }
 
 void CrewScreen::onDetail(CrewHost& host, Button button) {
-    if (!crew(detail_)) {
-        view_ = CrewView::Team;
-        return;
-    }
     if (button != Button::B) return;   // the one verb on this page
     if (host.operatorRecord().crewIndex == detail_) host.leaveCrew();
     else host.joinCrew(detail_);       // no-op without a home network
@@ -260,7 +256,6 @@ void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
 
 void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     const CrewDef* c = crew(detail_);
-    if (!c) return;
     const Rgb565 side = teamColor(c->team);
     const bool joined = host.operatorRecord().crewIndex == detail_;
     const bool hasNet = host.operatorRecord().hasHomeNetwork();

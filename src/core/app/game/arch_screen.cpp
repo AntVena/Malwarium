@@ -169,10 +169,6 @@ void ArchScreen::onRecord(ArchHost& host, const ButtonEvent& ev) {
 
 void ArchScreen::onSale(ArchHost& host, const ButtonEvent& ev) {
     const ArchRow row = focusedRow(host, group_, row_);
-    if (!row.def) {
-        if (ev.button == Button::C) host.closeDetail();
-        return;
-    }
     if (confirm_.isOpen()) {
         if (confirm_.onButton(ev) == InlineConfirm::Answer::Yes) {
             row_ = 0;

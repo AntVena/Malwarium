@@ -602,7 +602,20 @@ void test_expl_shows_the_running_games_progress() {
     explPickCategory(g, ExplCat::Story);
     tapB(g);
     tapB(g);
-    const Framebuffer unlearned = rendered(g);
+    const auto marked = [&](int sub) {
+        const Framebuffer fb = rendered(g);
+        const std::string count = fmt("?%d", toLearn(g, subAreaMovePool(0, sub)));
+        int y = -1;
+        CHECK(finds(fb, area(0).subAreas[sub], palColor(Pal::INK), nullptr, &y));
+        return onRow(fb, count, Pal::CALM, y);
+    };
+    CHECK(toLearn(g, subAreaMovePool(0, 0)) > 0 && marked(0));
     for (const MoveDef* m : g.content().allMoves()) g.livePet().moves.grant(m->id);
-    CHECK(!sameFrame(unlearned, rendered(g)));
+    CHECK(!marked(0));
+
+    // Left alone inside an area, EXPL opens afresh: STORY is the areas again.
+    g.onButton(lift(Button::A));
+    for (int i = 0; i < 1000 && g.nav() != Game::Nav::Idle; ++i) g.tick(g.nowMs() + kHeartbeatMs);
+    enterStoryLadder(g);
+    CHECK(shows(g, area(1).name));
 }
