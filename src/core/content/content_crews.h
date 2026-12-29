@@ -60,6 +60,18 @@ bool crewExploitIsSticky(CrewExploitKind kind);
 // "<TAG> xN", or a bare "<TAG>" at 0. Every surface words an Exploit through this.
 void crewExploitLabel(char* out, int cap, CrewExploitKind kind, int count);
 
+// Whose Health a fighter with nobody at the buttons watches before it fires its Exploit.
+enum class ExploitWatch : uint8_t { Own, Either };
+
+// When it fires: once a watched Health bar is down to this %. At 100 it opens with it.
+struct ExploitCue {
+    int atHealthPct = 100;
+    ExploitWatch watch = ExploitWatch::Own;
+    bool operator==(const ExploitCue& o) const {
+        return atHealthPct == o.atHealthPct && watch == o.watch;
+    }
+};
+
 struct CrewExploitDef {
     const char* name;           // picker row label ("DENIAL OF SERVICE")
     CrewExploitKind kind;

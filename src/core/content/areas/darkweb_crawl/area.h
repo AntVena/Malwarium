@@ -30,14 +30,10 @@ extern const int kDarkWebDepthLevelPerLog2;
 extern const int kDarkWebBudgetPct;
 extern const int kDarkWebDepthPointsPerN;
 
-// One win's XP, as a percentage of kWildWinXpReward, with the level-difference curve on top as
-// everywhere.
-// Set so each zone moves the pet IT OPENS FOR at one rate, about half a level a run: the Dive's
-// level 18 Script, and the Crawl's level 45 Daemon, whose next level costs thirteen times as much
-// (kLevelXpGrowthPct) and whose runs reach a third as deep. At 100 the end of the map would pay
-// LESS per run than the mid-game farm. For a maxed pet it is about 8x the Dive per fight and 3x per
-// run.
-// A ceiling too: higher, and the last zone levels a pet faster than the farm does.
+// One win's XP, as a percentage of kWildWinXpReward, under the usual level-difference curve. Set so
+// each endless zone moves the pet IT OPENS FOR about half a level a run: the Crawl's level 45
+// Daemon needs thirteen times what the Dive's level 18 Script does (kLevelXpGrowthPct), over runs a
+// third as deep. Higher, and the last zone levels a pet faster than the farm.
 extern const int kDarkWebXpPct;
 
 // Percent per floorLog2(depth + 1), and its cap. Above the Dive's, since this zone takes the

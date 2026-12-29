@@ -166,7 +166,7 @@ void Game::enterSubmenu() {
 bool Game::slotLocked(SubmenuId id) const {
 #ifdef MALWARIUM_DEMO
     // CFG is Wi-Fi join / update install / SD mount / Factory Reset: a browser
-    // can do none of them, and a reset would wipe the demo (demo_config.h).
+    // can do none of them, and a reset would wipe the demo.
     if (id == SubmenuId::Cfg) return true;
 #endif
     if (!player_.pet.inEggPhase()) return false;

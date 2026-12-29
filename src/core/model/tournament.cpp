@@ -169,14 +169,10 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
         if (m) std::strncpy(f.spec.modIds[i], m->id, kPvpIdCap - 1);
     }
 
-    // The Exploit, and the moment it commits to using it (exploitTrigger). Drawn off the same crew
-    // roster the player enlists in, so the abilities an operator meets in the arena are
-    // the abilities they can go and earn.
+    // Off the roster the player enlists in, so what they meet in the arena they can go and earn.
     if (const CrewDef* c = crew(static_cast<int>(lcg(s) % kCrewCount))) {
         f.exploit = crewExploit(c);
-        const ExploitTrigger when = exploitTrigger(c->exploit.kind);
-        f.exploitAtHealthPct = when.atHealthPct;
-        f.exploitOnEitherHealth = when.eitherSide;
+        f.cue = exploitCue(c->exploit.kind);
     }
     return f;
 }
@@ -184,8 +180,7 @@ TourneyFighter tourneyEntrant(const ContentRegistry& reg, uint32_t seed, int slo
 Combatant makeTourneyCombatant(const ContentRegistry& reg, const TourneyFighter& f) {
     Combatant c = makePvpCombatant(reg, f.spec);
     c.autoExploit = f.exploit;
-    c.autoExploitAtHealthPct = f.exploitAtHealthPct;
-    c.autoExploitEitherSide = f.exploitOnEitherHealth;
+    c.autoExploitCue = f.cue;
     return c;
 }
 

@@ -549,17 +549,16 @@ void test_auto_exploit_watches_its_own_health() {
     Combatant hurt = fighter(kIdle, 1), rival = fighter(kIdle, 1000);
     hurt.health = 100;
     rival.autoExploit = {"NEGATE", CrewExploitKind::NegateNextHits, 3};
-    rival.autoExploitAtHealthPct = 50;
-    const auto fires = [&](bool either) {
-        rival.autoExploitEitherSide = either;
+    const auto fires = [&](ExploitWatch watch) {
+        rival.autoExploitCue = {50, watch};
         Combat c;
         c.begin(hurt, rival, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy, hurt.health});
         c.step();
         return c.enemy().autoExploitFired;
     };
-    CHECK(!fires(false) && fires(true));
+    CHECK(!fires(ExploitWatch::Own) && fires(ExploitWatch::Either));
     hurt.health = 900;
-    CHECK(!fires(true));
+    CHECK(!fires(ExploitWatch::Either));
 
     Combat over = swing(attack(kBody));
     CHECK(over.outcome() == Combat::Outcome::Win);

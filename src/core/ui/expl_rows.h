@@ -1,9 +1,7 @@
-// expl_rows.h: the EXPL ladder as rows, before anything is drawn: which row stands for which
-// area, sub-area or endless zone, what state it is in, whether the cursor stops on it, and what
-// each place is called. Area gating is LINEAR complete-to-advance: area N opens once area N-1's
-// gauntlet is cleared, and area 0 is always open. Within an open area every sub-area is
-// reachable: one is armed, a win streak brings out its boss, and all five down opens the area's
-// own gauntlet. Hacker Rank gates nothing. core/ui/expl_screen.h draws it.
+// expl_rows.h: the EXPL ladder as rows, before anything is drawn (core/ui/expl_screen.h draws it).
+// Area N opens once area N-1's gauntlet is beaten. Every sub-area of an open area is reachable: one
+// is armed, a win streak brings out its boss, and all five down opens the area's own gauntlet.
+// Hacker Rank gates nothing.
 #pragma once
 
 #include "core/content/areas/area_defs.h"
@@ -12,45 +10,27 @@
 
 namespace mal {
 
-// Aliases of the canonical area-ladder constants (area_defs.h): kAreaCount there
-// is derived from the area-folder list itself, so this is the only place the
-// ladder's size is named; adding an area (see that header) grows both without a
-// second count to keep in sync. kExplSubAreas is the per-area sub-area count (5,
-// the named stretches now the unit of progress rather than flavour).
 constexpr int kExplSectors = kAreaCount;
 constexpr int kExplSubAreas = kSubAreasPerArea;
 
-// Nested EXPL list --------------------------------------------
-// The list is a fixed sequence of rows: for each area, one AREA header row followed
-// by its kExplSubAreas numbered SUB-AREA rows. Row `row` decodes to an (area, sub)
-// pair via the helpers below (sub == -1 → the area header / area-boss row). The
-// count is `explRowCount()`. State/selectability is derived from three durable flag
-// blocks the caller owns:
-//   areaCleared:      [kExplSectors]                    (area's 5-stage gauntlet beaten)
-//   subCleared:       [kExplSectors * kExplSubAreas]    (sub-area's boss beaten)
-//   subBossUnlocked:  [kExplSectors * kExplSubAreas]    (10-win streak unlocked its boss)
-// Any block may be null (treated as all-false). Row-major index = area*kExplSubAreas+sub.
+// --- The rows ---
+// Per area one header (its boss) then its sub-areas; explRowSub is -1 on the header. The flag
+// blocks are the caller's, row-major (area*kExplSubAreas+sub), and a null one is all false.
 constexpr int kExplRowsPerArea = 1 + kExplSubAreas;      // header + 5 sub rows
-// The endless zones LEAD the ladder (kEndlessZones, in order), one row each with no
-// sub-areas; a locked one shows as an inert "??????" teaser, so the player knows it is
-// coming. The row space is an address and not what the player sees: the screen is the
-// ACTIVITY PICKER over it (ExplCat, below), which reaches these rows through ENDLESS and
-// the ladder through STORY.
+// The endless zones LEAD, in kEndlessZones order, a locked one a "??????" teaser. An address and
+// not what the player sees: the screen picks an activity first (ExplCat).
 constexpr int kExplLeadRows = kEndlessZoneCount;
 inline int explRowCount() { return kExplLeadRows + kExplSectors * kExplRowsPerArea; }
-// The endless zone a row stands for, as an index into kEndlessZones, or -1.
+// An index into kEndlessZones, or -1.
 inline int explRowZone(int row) { return isIndex(row, kExplLeadRows) ? row : -1; }
-// Area/sub decode is offset by the leading row. Only meaningful for a LADDER row
-// (callers gate on explRowZone first); a zone row returns a harmless sentinel.
+// Meaningful for a LADDER row only: ask explRowZone first.
 inline int explRowArea(int row) { return (row - kExplLeadRows) / kExplRowsPerArea; }
-// -1 for a header row, else the sub-area index (0..kExplSubAreas-1).
 inline int explRowSub(int row) {
     return ((row - kExplLeadRows) % kExplRowsPerArea) - 1;
 }
 
-// The rendered/navigable state of a row. The WORD carries the meaning
-// (dual-coded, grayscale-safe); colour is only emphasis. Selectable states are the
-// ones A-cycle lands on and B acts upon (explRowSelectable).
+// What a row is, and so its tag. The WORD carries it and the colour only emphasises. The cursor
+// stops on the selectable ones (explRowSelectable).
 enum class ExplRowState {
     AreaLocked,     // area's predecessor not cleared → "??????" + LOCKED
     AreaProgress,   // area open, boss not yet reachable → no tag, the count says it
@@ -78,22 +58,13 @@ struct ExplProgress {
     int exploringSector = -1;        // the armed/running sub-area (or -1) → EXPLORING
     int exploringSub = -1;
 };
-// How many of an area's sub-areas are cleared. A null block is none.
 int explClearedSubs(const bool* subCleared, int area);
 ExplRowState explRowState(int row, const ExplProgress& at);
-// A-cycle lands / B acts only on selectable rows (skips headers-that-aren't-boss and
-// locked rows). Pure function of the state.
 bool explRowSelectable(ExplRowState s);
 
-// THE LEVEL IS THE LIST: which rows are drawn inside category `cat` at nav level
-// `navArea` (-1 = the category's own top). ENDLESS is its zone rows; STORY is one
-// row per AREA at its top and that area's own block (the area-boss row + its
-// sub-areas) inside one. So the drawn list is never longer than kExplSectors or
-// 1+kExplSubAreas rows, whatever explRowCount() grows to.
-//
-// `explRowLandable` (Game) is the further "does the cursor stop here" filter on top of
-// this: every landable row is in-level, but not the reverse (a locked area is shown as
-// "??????" and skipped by the cursor).
+// THE LEVEL IS THE LIST: which rows are drawn in category `cat` at `navArea` (-1 = its top).
+// ENDLESS is its zones; STORY is the areas, and inside one that area's block. A drawn row can still
+// be one the cursor skips (Game's explRowLandable), such as a locked area.
 inline bool explRowInLevel(int row, ExplCat cat, int navArea) {
     if (cat == ExplCat::Endless) return explRowZone(row) >= 0;
     if (cat != ExplCat::Story || explRowZone(row) >= 0) return false;
@@ -101,22 +72,15 @@ inline bool explRowInLevel(int row, ExplCat cat, int navArea) {
     return explRowArea(row) == navArea;               // that area's header + subs
 }
 
-// Sector accessors ("difficulty-scaled by sector tier"): sector identity
-// is data owned by this file; Game reads it through these rather than duplicating
-// the roster.
-// `explSubAreaName` returns sector `sector`'s sub-area `idx` (0..kExplSubAreas-1).
+// A sector's name and place, off its AreaDef.
 int explSectorTier(int idx);
 const char* explSectorName(int idx);
-// The area's SHORT name for the walk badge (AreaDef::badge): the display name whole when
-// a row names none, which the badge-fit gate then measures like any other.
+// The walk badge (AreaDef::badge): the whole name when a row gives none.
 const char* explSectorBadge(int idx);
 const char* explSubAreaName(int sector, int idx);
 
-// Zone-completion Title: clearing sector `idx`'s boss/gauntlet grants
-// this equippable, player-level Title (Citrus Circuit → "CERTIFIED DOWNLOADER",
-// The Pirate Bayou → "LEECH LORD"). One Title per sector: the unlock/equip state
-// lives in Game (persisted); the name string is sector-owned data. Out-of-range
-// returns "".
+// The equippable Title for beating an area's gauntlet, "" out of range. Game keeps which are
+// unlocked.
 const char* sectorTitle(int idx);
 
 } // namespace mal

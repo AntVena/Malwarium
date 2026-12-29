@@ -1,20 +1,9 @@
-// collect_screen.h (STAT's two COLLECTION pages): what this pet has tasted, and what it
-// has learned.
+// collect_screen.h (STAT's two COLLECTION pages): what this pet has tasted and what it has learned,
+// and what is left of each. Per PET: the device's own tallies are on the Hacker PROFILE.
 //
-// Both answer the same question about a different roster ("how much of this have I got,
-// and what is left"), and both are per-PET: the device's
-// own lifetime tallies (every item ever held, every species raised) live on the Hacker
-// PROFILE and in the web 'Pedia, and they say nothing about the creature in front of you.
-//
-//   FOODS   a grid of every dish in the game, in rarity sections, with the ones THIS pet
-//           has eaten drawn bright and the rest dimmed. The shapes are already familiar
-//           from the ITEMS bag, so a gap in the grid is a dish you can go and find.
-//   MOVES   every move this pet could ever learn (the line rule, moveAllowedForLine),
-//           its own line's first and the shared pool after, each tagged KNOWN or not.
-//
-// The MOVES page is built as the same flowed prose rows LOADOUT and TIERS use
-// (prose_page.h) with no body text (a name and a tag is exactly one of those rows), so
-// it inherits the section windows, the scrollbar and STAT's index anchors for free.
+//   FOODS   a grid of every dish, in rarity sections, the untasted ones dimmed.
+//   MOVES   every move this pet could ever learn (moveAllowedForLine), as prose rows
+//           (prose_page.h).
 #pragma once
 
 #include <vector>
@@ -28,16 +17,10 @@ class Framebuffer;
 class ContentRegistry;
 class MoveLoadout;
 
-// Cells per grid row. Set by the 20px icon tier against the active canvas at the
-// margins the rest of the device uses, not chosen for looks.
+// What the 20px icon tier fits between the device's usual margins.
 inline constexpr int kFoodCols = 8;
 
-// One ROW of the FOODS page: either a rarity SECTION heading, or up to kFoodCols dishes.
-//
-// A row rather than a cell is the unit because that is what the page scrolls by, exactly
-// as the flowed pages scroll by prose rows, and it is what lets a section heading end a
-// window the way a ProseRow header does. A grid of two hundred anonymous glyphs is a
-// wall; "8/9 COMMON, 0/6 EPIC" over each block of it is a plan.
+// A rarity heading, or up to kFoodCols dishes. A row, since that is what the page scrolls by.
 struct FoodRow {
     const char* section = nullptr;   // non-null = a heading row, and `cells` is empty
     int have = 0;                    // heading rows: tasted / total in that group
@@ -48,24 +31,15 @@ struct FoodRow {
     int count = 0;                   // cells used in this row
 };
 
-// Every Food in the roster, laid into rows, one rarity group at a time. `eatenSet` is the
-// pet's palate (Pet::foodsEaten: borrowed registry pointers), passed in rather than
-// asked for, so this page has no opinion about where a palate is kept or how it persists.
-//
-// Rarity order rather than roster order because rarity is what tells a player whether a
-// gap is a shopping trip or a campaign: the commons are a kitchen you can fill
-// deliberately, and the epics are the ones a dive or a boss has to hand you.
-// `favourite` is the pet's favourite dish once FOUND (Pet::foundFavouriteFood) and
-// nullptr before, so the page can never give the secret away.
+// Every dish, one rarity group at a time: rarity says whether a gap is a shopping trip or a
+// campaign. `eatenSet` is Pet::foodsEaten. `favourite` is Pet::foundFavouriteFood, null until it is
+// FOUND, so the page never gives the secret away.
 std::vector<FoodRow> buildFoodRows(const ContentRegistry& reg,
                                    const std::vector<const ItemDef*>& eatenSet,
                                    const ItemDef* favourite = nullptr);
 
-// STAT's MOVES page row model: every move `petLine` can hold, its own line's section
-// first and the generic pool second, tagged KNOWN where `moves` says the pet has it.
-// Moves gated to a later stage are still listed (a move you cannot field yet is exactly
-// the kind of thing this page exists to point at), and carry the stage as their tag
-// instead, so the page never promises one the pet could field today.
+// Its own line's section, then the generic pool. A known one is tagged KNOWN, and one gated to a
+// later stage is listed with that stage as its tag.
 std::vector<ProseRow> buildMoveDexRows(const ContentRegistry& reg,
                                        const MoveLoadout& moves, const char* petLine,
                                        Stage stage);

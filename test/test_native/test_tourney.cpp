@@ -138,8 +138,7 @@ void test_tourney_entrants_are_legal_petware() {
                     crew(c)->exploit.magnitude == f.exploit.magnitude)
                     known = true;
             CHECK(known);
-            CHECK(f.exploitAtHealthPct == exploitTrigger(f.exploit.kind).atHealthPct);
-            CHECK(f.exploitOnEitherHealth == exploitTrigger(f.exploit.kind).eitherSide);
+            CHECK(f.cue == exploitCue(f.exploit.kind));
             // It has to be a fightable combatant.
             const Combatant c = makeTourneyCombatant(reg(), f);
             CHECK(c.maxHealth > 0 && !c.moves.empty());
@@ -159,7 +158,6 @@ void test_a_fighter_can_fire_its_own_exploit() {
     Combatant b = makeEnemyCombatant(r, spec);
     // The enemy seat opens with three negation charges.
     b.autoExploit = {"DENIAL OF SERVICE", CrewExploitKind::NegateNextHits, 3};
-    b.autoExploitAtHealthPct = 100;
     Combat c;
     c.begin(a, b, {Combat::Stakes::Safe, 12345u, Combat::Opener::Enemy,
             /*carryPlayerHealth=*/-1, /*exploitUses=*/0});
@@ -177,7 +175,7 @@ void test_a_fighter_can_fire_its_own_exploit() {
     // its opening turn: the tell is the whole reason a trigger exists.
     Combatant d = makeEnemyCombatant(r, spec);
     d.autoExploit = {"DENIAL OF SERVICE", CrewExploitKind::NegateNextHits, 3};
-    d.autoExploitAtHealthPct = 20;
+    d.autoExploitCue = {20};
     Combat c2;
     c2.begin(a, d, {Combat::Stakes::Safe, 999u, Combat::Opener::Enemy,
              /*carryPlayerHealth=*/-1, /*exploitUses=*/0});
@@ -404,8 +402,7 @@ void test_dock_bout_spends_nothing_and_is_saved() {
     tapB(g);
     CHECK(g.nav() == Game::Nav::Combat);
     CHECK(!g.combat().player().itemShield);
-    CHECK(g.combat().enemy().autoExploitAtHealthPct == rival.exploitAtHealthPct);
-    CHECK(g.combat().enemy().autoExploitEitherSide == rival.exploitOnEitherHealth);
+    CHECK(g.combat().enemy().autoExploitCue == rival.cue);
     CHECK(facedInCombat(g, rival.spec.creatureId));
     uint32_t t = g.nowMs();
     for (int i = 0; i < 200000 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
@@ -548,7 +545,7 @@ void test_tourney_screen_copy_fits_its_panel() {
     std::snprintf(purse, sizeof(purse), "+%d XP", kTourneyWinXp);
     char bits[40];
     std::snprintf(bits, sizeof(bits), "+%d BITS", kTourneyWinBits);
-    // Both Exploit tells, at the two-digit thresholds exploitTrigger hands out.
+    // Both Exploit tells, at the two-digit thresholds exploitCue hands out.
     char tell[40], either[40];
     std::snprintf(tell, sizeof(tell), "AT %d%% HEALTH", kExploitLastStandPct);
     std::snprintf(either, sizeof(either), "ANYONE AT %d%%", kExploitMidFightPct);
@@ -692,9 +689,8 @@ void test_tourney_fighters_keep_their_exploit_moment() {
             const TourneyFighter f = tourneyEntrant(reg(), seed * 2246822519u, slot);
             const Combatant c = makeTourneyCombatant(reg(), f);
             CHECK(c.autoExploit.kind == f.exploit.kind);
-            CHECK(c.autoExploitAtHealthPct == f.exploitAtHealthPct);
-            CHECK(c.autoExploitEitherSide == f.exploitOnEitherHealth);
-            moments |= f.exploitAtHealthPct == 100 ? 1 : f.exploitOnEitherHealth ? 2 : 4;
+            CHECK(c.autoExploitCue == f.cue);
+            moments |= f.cue.atHealthPct == 100 ? 1 : f.cue.watch == ExploitWatch::Either ? 2 : 4;
         }
     CHECK(moments == 7);
 }
@@ -816,7 +812,7 @@ void test_tourney_scout_shows_the_rivals_whole_kit() {
     // assertion a collision test against the roster: it passed until a mod happened to be
     // authored at the same number as a seed's trigger, which is not what it is here to catch.
     char pct[8];
-    std::snprintf(pct, sizeof(pct), "%d%%", f.exploitAtHealthPct);
+    std::snprintf(pct, sizeof(pct), "%d%%", f.cue.atHealthPct);
     for (const auto& r : rows)
         if (r.label && f.exploit.label && std::strcmp(r.label, f.exploit.label) == 0)
             CHECK(std::strstr(r.body.c_str(), pct) == nullptr);

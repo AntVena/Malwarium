@@ -1,33 +1,9 @@
-// glitch.h (FX_GLITCH): the wild-malbeast corruption shader.
+// glitch.h (FX_GLITCH): the wild-malbeast corruption shader, applied at draw time so every malbeast
+// shares it and each sheet stays a two-pose still.
 //
-// A malbeast's sprite is a cheap two-tone blocky drawing (tools/gen_malbeast_art.py): light
-// line work on a dark body, two poses, no motion of its own. The corruption is this pass,
-// applied at draw time rather than stored in the pixels, so every malbeast shares one
-// animated treatment and each sheet stays a cheap still.
-//
-// The corruption, in three tells, all quantised to the sprite's own 4px nibble so the glitch
-// is as low-def as the body (a smooth tear would read as a different, cleaner renderer):
-//   1. SLICE TEARING:   horizontal bands shear sideways by whole blocks, some bands only,
-//                        which band shifting re-rolled each phase. The instant "this signal
-//                        is broken" read.
-//   2. HOT CORRUPTION:  scattered nibble-blocks flip from the base ink to `hot` (bad
-//                        memory lit up), and a few drop out to nothing (a hole in the frame).
-//   3. EDGE GHOST:      a torn band leaves a one-block `hot` fringe at its leading edge, the
-//                        chromatic-split tell of a mis-clocked scanline.
-//
-// Stateless, like the dissolve family it borrows its hash from (dissolve.h): a pure function
-// of the source pixel and `phase`, allocating nothing and drawing the same frame twice for
-// the same phase, so a ~4fps event-driven repaint can run it and the frame gates can dump
-// it. `phase` is the animation clock (typically an anim-beat scaled into 0..255); step it and
-// the corruption re-rolls, hold it and the frame is frozen.
-//
-// Shape comes from the sprite's alpha, exactly as drawSpriteTinted/drawShred read it, and
-// colour from the sprite itself (the malbeasts' two tones, line and body) with the same
-// split drawShred makes: a one-ink MASK has no colour of its own and takes `base`. `hot` is
-// the corruption accent either way.
-//
-// The combat screen runs it only inside the bursts glitchBurst() schedules and draws the
-// wild clean between them; torn on every beat, the drawing underneath does not read.
+// Bands shear sideways, scattered blocks flip to `hot` or drop out, and a torn band leaves a `hot`
+// fringe at its leading edge. All of it in the sprite's own 4px block: a smoother tear would read
+// as a cleaner renderer.
 #pragma once
 
 #include <cstdint>
@@ -39,19 +15,15 @@ namespace mal {
 class Framebuffer;
 struct PlacedSprite;
 
-// `base` colours a one-ink mask (a sheet with colours
-// of its own keeps them), `hot` is the corruption accent. `phase` (0..255) is the glitch
-// clock.
+// `base` colours a one-ink mask; a sheet with colours of its own keeps them. A pure function of the
+// pixel and `phase` (0..255): step it and the corruption re-rolls, hold it and the frame is frozen.
 void drawSpriteGlitch(Framebuffer& fb, const PlacedSprite& at, Rgb565 base, Rgb565 hot,
                       uint8_t phase);
 
-// The burst schedule: one window every kGlitchBurstPeriod beats, torn for kGlitchBurstLen
-// of them. Where in its window a burst falls is rolled per window off the shared scatter,
-// so the faults land irregularly rather than on a metronome, and, like the shader, it is a
-// pure function of the beat, so a repaint or a frame gate sees the same schedule.
-//
-// In beats of whatever clock the caller passes; on the combat stage (~8fps, kCombatAnimMs)
-// that is a quarter-second tear in each second and a half.
+// Whether `beat` is inside a burst: kGlitchBurstLen beats in every kGlitchBurstPeriod, somewhere
+// different in each. The wild is drawn clean between them, since torn on every beat the drawing
+// does not read. On the combat stage (kCombatAnimMs) that is a quarter-second tear in each second
+// and a half.
 constexpr int kGlitchBurstPeriod = 12;
 constexpr int kGlitchBurstLen = 2;
 bool glitchBurst(int beat);

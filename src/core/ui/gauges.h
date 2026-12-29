@@ -15,59 +15,39 @@ namespace mal {
 
 class Framebuffer;
 
-// --- The fragmentation dither -----------------------------------------------
-//
-// Fragmentation is the one stat drawn as something still HAPPENING rather than as
-// a level: its pixels are rolled fresh from `beat`, so the pattern reshuffles every
-// repaint and the disk reads as actively garbling itself. Both screens that show
-// fragmentation go through these two calls so they say it the same way: the FRAG
-// gauge's frontier cell (drawGauge below) and Disk Decryption's played rows
-// (decryption_screen.h). Anything else that grows a fragmentation read should join
-// them here rather than rolling its own dither.
-//
-// Re-rolling is not decoration. Rolls can hit the same sub-cell, so 4 rolls light
-// anywhere from 1 to 4 blocks. Held still, a screen shows the player a single draw
-// and invites them to read it as the number; re-rolled per beat, the samples average
-// back to the true figure over the frames they watch.
+// --- The fragmentation dither ---
+// Fragmentation is drawn as something still HAPPENING: rolled fresh from `beat`, so the disk reads
+// as garbling itself. Every screen that shows it draws through these two (drawGauge's frontier
+// cell, decryption_screen.h's played rows). The re-roll is also what makes it true: 4 rolls light 1
+// to 4 blocks, so one frame held still is a wrong number, and the frames average to the right one.
 
-// Fills `lit` with `draws` rolls into a 3x3 grid, from `seed`. Rolls collide, so
-// fewer than `draws` sub-cells light: the shortfall is RETURNED as the collision
-// debt, which the gauge spends bleeding holes backward into the cell behind the
-// frontier. Salt `seed` per site (cell index, row) or neighbouring dithers shuffle
-// in lockstep and read as one flashing block rather than as noise.
+// `draws` rolls into a 3x3 grid. Rolls collide, and the shortfall is RETURNED: the gauge spends it
+// as holes in the cell behind the frontier. Salt `seed` per site, or neighbours shuffle in step and
+// read as one flashing block.
 int fragDitherPattern(bool lit[9], int draws, uint32_t seed);
 
-// Paints a 3x3 sub-grid of `c` inside (x,y,w,h) per `lit` (row-major), absorbing
-// any rounding at the far edge so the sub-cells tile the box exactly.
+// The far row and column absorb the rounding, so the sub-cells tile the box.
 void drawSubGrid(Framebuffer& fb, int x, int y, int w, int h, const bool lit[9],
                  Rgb565 c);
 
-// How a gauge colours its lit cells. The SHAPE channel is the same for all three,
-// which is what keeps every gauge readable in grayscale.
+// How a gauge colours its lit cells. The shape is the same for all, so each reads in grayscale.
 enum class GaugeInk : uint8_t {
     Zone,       // the zone's danger colour
-    // Purple->pink by position. The frontier cell (the leftover value % 10) breaks into a
-    // 3x3 sub-grid seeded from `beat`, and a collision "debt" from that roll can bleed
-    // backward into the previous solid cell as a few dark holes: Fragmentation's
-    // glitchy, garbled edge instead of a hard stop.
+    // Purple to pink by position, with the dither above on the leftover value % 10.
     FragRamp,
-    // INK, for a quantity with no danger meaning of its own. The combat screen's rival
-    // Health is the case: the same amount of it is good news or bad depending on which
-    // side of the fight you are reading it from, so it is drawn neutral while the pet's
-    // own gauge beneath keeps the danger ramp.
+    // No danger meaning of its own. The rival's Health in a fight: low is good news from one side
+    // of it and bad from the other.
     Neutral,
 };
 
-// Where the ~1Hz Critical pulse is in its cycle: pulseAt reads it off the heartbeat. Only
-// a Critical reading dims on Dim.
+// The ~1Hz Critical pulse. Only a Critical reading dims on Dim.
 enum class PulsePhase : uint8_t { Bright, Dim };
 constexpr PulsePhase pulseAt(int beat) {
     return ((beat / 2) & 1) == 0 ? PulsePhase::Bright : PulsePhase::Dim;
 }
 
-// Segmented 10-cell gauge in the box (x,y,w,h). `value` 0..100 sets lit cells
-// (floor(value/10), and never none while there is any left). Vitality/Hazard polarity is
-// already baked into `zone`.
+// `value` 0..100 lights floor(value/10) cells, and never none while there is any left. The polarity
+// (vitality or hazard) is already in `zone`.
 struct GaugeReading {
     int value;
     Zone zone;
@@ -77,33 +57,23 @@ struct GaugeReading {
 void drawGauge(Framebuffer& fb, const Rect& box, const GaugeReading& reading,
                int beat = 0);
 
-// Care-mistake budget: 2 Good pips, a gate divider, 3 Bad pips. `mistakes` 0..5. At
-// the dying count the lit pips pulse with `pulse`.
+// 2 Good pips, a gate, 3 Bad. `mistakes` 0..5; at the dying count the lit pips follow `pulse`.
 void drawCarePips(Framebuffer& fb, int x, int y, int mistakes, PulsePhase pulse);
 
-// 4 lifecycle nodes; `current` is bright + named, past lit, future dim.
+// `current` is bright and named, the past lit, the future dim.
 void drawStageIndicator(Framebuffer& fb, int x, int y, int w, Stage current);
 
-// UI_PROGRESS_BAR: a single "fills up / counts down" bar, sharing the
-// gauge visual language. `t` 0..1 sets the fill; `c` is the fill colour. The
-// frame + remaining track read in grayscale (shape channel), so a partial bar
-// is legible without colour. Reused by feeding, MAINT processes, the Lockout
-// countdown, etc.
+// One bar that fills or counts down. `t` 0..1.
 void drawProgressBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c);
-// How many px of it are filled, from the first one inside its frame: for a mark laid over a
-// bar that has to be seen on either side of the fill.
+// Px of it filled, from the first inside the frame: for a mark laid over a bar that has to be seen
+// on either side of the fill.
 int barFillW(const Rect& bar, float t);
-// The bar with a few ink-white flecks dithered into the fill's leading edge, reseeded per
-// `beat` so they shimmer in place: the same "can't show past its own cap" cue as the
-// Fragmentation frontier glitch (drawGauge above), for a bar whose backing value can
-// exceed 100% of what it can render (e.g. a shield pool bigger than max health).
+// Its leading edge shimmers per `beat`: the bar is full and there is more than it can show, such as
+// a shield pool past max Health.
 void drawChurningBar(Framebuffer& fb, const Rect& bar, float t, Rgb565 c, int beat);
 
-// Difficulty pips: `filled` of `total`, accent diamonds for the tier and hollow track
-// diamonds for the rest (UI_DIFFICULTY_PIPS), so it reads in grayscale by count and
-// fill. `total` is the scale the count is read against: 3 for an encounter's
-// difficulty, kAreaCount for a ladder depth, so the same widget answers "how deep" and
-// "how hard" without either pretending to be the other's scale.
+// Solid diamonds for `filled`, hollow for the rest of `total`: 3 for an encounter's difficulty,
+// kAreaCount for a ladder depth.
 void drawDifficultyPips(Framebuffer& fb, int x, int y, int filled, int total);
 
 }  // namespace mal

@@ -1,11 +1,5 @@
-// carousel.h (the 8-slot L1 carousel): slot table + native-chrome renderer.
-//
-// The slot table is the registration seam: each category is a data row,
-// so new modes drop in without
-// rewiring nav. Cursor order is the canonical slot assignment 1..8 (STAT, ITEMS,
-// GAMES, EXPL, MAINT, MODS, ARCH, CFG); top track = cursor 0..3, bottom = 4..7.
-// Book-wrap is then just (cursor±1) mod 8: the 4->5 / 8->1 cross-screen jumps
-// fall out of the linear index.
+// carousel.h (the 8-slot L1 carousel): the slot table and its drawing. A category is a data row.
+// Cursor order is slot order, the top track 0..3 and the bottom 4..7, so it wraps mod 8.
 #pragma once
 
 #include "core/ui/ui_state.h"  // SubmenuId, HackerSlotId, UiMode
@@ -23,23 +17,13 @@ struct CarouselSlot {
 
 constexpr int kCarouselSlots = 8;
 
-// The longest a slot LABEL may be, on either face. In IconsLabel (the default) and
-// TextOnly the focused slot draws its word where its icon was, inside a focus box that
-// is sized to the word, so the budget is what leaves room for that box inside one
-// 56px column: 6 glyphs at kFontAdvance, plus the box's padding and stroke.
-//
-// It is a hard bound rather than a guideline, because overrunning it fails silently:
-// the label simply draws through the box's side strokes and on into the neighbouring
-// column, on the screen every player sees first. test_carousel_labels_fit_their_box
-// holds both rosters to it.
+// The longest slot LABEL, on either face: what fits inside the focus box in one 56px column.
+// Overrun it and the word draws through the box into its neighbour
+// (test_carousel_labels_fit_their_box).
 constexpr int kCarouselLabelMaxChars = 6;
 
-// The 8 slots in cursor order (== slot assignment 1..8).
 const CarouselSlot* carouselSlots();
 
-// A Hacker-face carousel slot. `accessible` false = the inaccessible
-// marker is composited over the icon and B is inert (the slot exists but isn't usable
-// yet). `icon` may be null for an undesigned slot (renders the marker alone).
 struct HackerCarouselSlot {
     const char* label;
     const SpriteData* icon;   // 28x28 native icon, or null (marker-only)
@@ -47,41 +31,28 @@ struct HackerCarouselSlot {
     HackerSlotId id;          // B destination on the hacker face
 };
 
-// The 8 Hacker-face slots in cursor order (top track 0..3, bottom 4..7).
 const HackerCarouselSlot* hackerCarouselSlots();
 
-// Draw the always-on carousel chrome: track bands and icons or text.
-// `cursor` < 0 is the resting state (all slots equal, no focus box). 0..7 focuses
-// that slot (box + dimmed neighbours); in IconsLabel mode the focused slot's icon
-// is swapped for its text label in place, so the label never floats over the
-// living area where the pet/overlays draw. TextOnly renders every slot as text.
-//
-// The per-slot marks, each a mask by slot index (bit i set = slot i).
+// The per-slot marks, each a mask by slot index.
 struct CarouselMarks {
-    // Inert slots: the icon/text stays dimmed even when focused and the focus box reads
-    // muted. The Boot-Sector egg greys out the care/combat slots (nothing to do to an egg).
+    // Inert, and dimmed even when focused: what an egg has nothing to do with (Game::slotLocked).
     unsigned locked = 0;
-    // Slots whose icon runs its frames off `beat` instead of resting on frame 0, so a
-    // running background mode is legible from the shelf itself: EXPL's globe turns while
-    // auto-progress is armed. A slot whose icon is single-frame ignores its bit.
+    // Animated off `beat`, so a mode running in the background shows on the shelf: EXPL's globe
+    // turns while auto-progress is armed.
     unsigned spin = 0;
-    // The slots the pet needs visited (where a vital that has left its OK zone gets
-    // fixed, Game::careAttention): the slot stays undimmed at rest and carries a "!"
-    // beside it, so the shelf itself says where to go.
+    // Where a vital that has left its OK zone gets fixed (Game::careAttention): undimmed at rest,
+    // with a "!" beside it.
     unsigned attention = 0;
-    // The subset in the Critical band, whose mark is HOT and blinks off `beat`. The "!"
-    // is the shape channel; the colour only grades it.
+    // Those in the Critical band, whose "!" is HOT and blinks.
     unsigned urgent = 0;
 };
+// `cursor` < 0 is at rest: every slot equal and no focus box. In IconsLabel the focused slot's word
+// takes its icon's place.
 void drawCarousel(Framebuffer& fb, int cursor, UiMode mode, int beat,
                   const CarouselMarks& marks = {});
 
-// Draw the Hacker-face carousel: the same track/geometry as drawCarousel, but the hacker
-// slot roster + the inaccessible marker over any slot not in `accessibleMask` (bit i set
-// = slot i live). `cursor` < 0 rests (no focus box). The caller builds the mask from
-// Game::hackerSlotAccessible, the predicate the B-dispatch asks, so the shelf and the
-// dispatch always agree about which slots are live: MERGE once the Merge Hub is owned,
-// and none of the radio slots in the demo build (include/demo_config.h).
+// The same track with the hacker roster and the inaccessible marker over any slot outside
+// `accessibleMask`, which is Game::hackerSlotAccessible's, as the dispatch is.
 void drawHackerCarousel(Framebuffer& fb, int cursor, UiMode mode, unsigned accessibleMask);
 
 } // namespace mal

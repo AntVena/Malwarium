@@ -33,7 +33,7 @@ target_include_directories(malcore PUBLIC
 # --- Web demo (Emscripten) --------------------------------------------------
 # emcmake configures this branch. The engine is the same malcore the firmware
 # links; MALWARIUM_DEMO is what shuts the slots a browser cannot honour
-# (include/demo_config.h), and it goes on malcore because Game::slotLocked lives
+# (Game::slotLocked, Game::hackerSlotAccessible), and it goes on malcore because they live
 # there. src/generated/demo_save.cpp is the baked seed, produced by a NATIVE build
 # of gen_demo_save before this tree is configured; see tools/build_web.sh.
 if(EMSCRIPTEN)

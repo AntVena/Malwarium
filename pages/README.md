@@ -29,8 +29,9 @@ stops if it is missing.
 
 Nothing is re-implemented for the browser: `src/platform/web/` is a platform layer beside
 `src/platform/esp32/` and `src/platform/host/`, supplying the same `IDisplay`/`ISaveStore`
-seams against a canvas and localStorage. What the demo hides, and why, is
-`include/demo_config.h`.
+seams against a canvas and localStorage. The demo greys out CFG (`Game::slotLocked`)
+and the radio slots (`Game::hackerSlotAccessible`), which a browser has nothing behind, rather
+than removing them: the shelf still shows what the hardware has.
 
 ## Why a flasher exists at all
 

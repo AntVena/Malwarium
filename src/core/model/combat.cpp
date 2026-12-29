@@ -967,12 +967,11 @@ bool Combat::fireAutoExploit(Combatant& actor, Side side) {
     if (actor.autoExploitFired || !actor.autoExploit.label ||
         actor.autoExploit.kind == CrewExploitKind::None)
         return false;
-    // At 100% it opens with it.
-    const auto reached = [&](const Combatant& c) {
-        return healthPct(c) <= actor.autoExploitAtHealthPct;
-    };
-    const Combatant& opponent = seat(opposite(side));
-    if (!reached(actor) && !(actor.autoExploitEitherSide && reached(opponent))) return false;
+    const ExploitCue& cue = actor.autoExploitCue;
+    const auto reached = [&](const Combatant& c) { return healthPct(c) <= cue.atHealthPct; };
+    if (!reached(actor) &&
+        !(cue.watch == ExploitWatch::Either && reached(seat(opposite(side)))))
+        return false;
     actor.autoExploitFired = true;
     armCrewExploit(actor, actor.autoExploit, side);
     return true;

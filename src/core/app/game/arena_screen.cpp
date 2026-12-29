@@ -51,10 +51,11 @@ namespace {
 inline int slotTagWidth() { return textWidth("NEXT"); }
 
 // As a percentage, which can be checked against its Health bar in the fight.
-void exploitTell(int atHealthPct, bool eitherSide, char* buf, int n) {
-    if (atHealthPct >= 100) std::snprintf(buf, n, "FROM TURN 1");
-    else if (eitherSide) std::snprintf(buf, n, "ANYONE AT %d%%", atHealthPct);
-    else std::snprintf(buf, n, "AT %d%% HEALTH", atHealthPct);
+void exploitTell(const ExploitCue& cue, char* buf, int n) {
+    if (cue.atHealthPct >= 100) std::snprintf(buf, n, "FROM TURN 1");
+    else if (cue.watch == ExploitWatch::Either)
+        std::snprintf(buf, n, "ANYONE AT %d%%", cue.atHealthPct);
+    else std::snprintf(buf, n, "AT %d%% HEALTH", cue.atHealthPct);
 }
 
 }  // namespace
@@ -172,8 +173,7 @@ DockCard dockCard(const TourneyRun& run, const CreatureDef* opponent) {
         // The only form of it that fits.
         std::snprintf(copy.line[2], sizeof(copy.line[2]), "%s",
                       crewExploitTag(run.opponent.exploit.kind));
-        exploitTell(run.opponent.exploitAtHealthPct, run.opponent.exploitOnEitherHealth,
-                    copy.line[3], sizeof(copy.line[3]));
+        exploitTell(run.opponent.cue, copy.line[3], sizeof(copy.line[3]));
     }
     return copy;
 }

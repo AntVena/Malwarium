@@ -949,7 +949,7 @@ private:
     void enterSubmenu();
     SubmenuId enteredId() const;                   // the slot table's id for cursor_
     // Whether a pet-face slot is inert: an egg has nothing for GAMES, EXPL, MAINT or MODS to act
-    // on, and a demo build has no device for CFG to configure (demo_config.h). Greys the slot and
+    // on, and a demo build has no device for CFG to configure. Greys the slot and
     // blocks it.
     bool slotLocked(SubmenuId id) const;
 

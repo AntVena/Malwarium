@@ -190,7 +190,7 @@ EMSCRIPTEN_KEEPALIVE void mal_button(int button, int pressed) {
 }
 
 // The icons / icons+label / text-only cycle. It lives in CFG on the device, and the
-// demo locks CFG (include/demo_config.h), so the shell offers it as a page control
+// demo locks CFG (Game::slotLocked), so the shell offers it as a page control
 // rather than losing an accessibility setting to the lockdown.
 EMSCRIPTEN_KEEPALIVE void mal_cycle_ui_mode() {
     if (!g.game) return;

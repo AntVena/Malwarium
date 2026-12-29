@@ -147,10 +147,7 @@ struct Combatant {
     // For a fighter with nobody at the buttons: the TOURNAMENT arena's. Firing costs the turn, as
     // it does the player.
     CrewExploit autoExploit;
-    // The % of its own max Health it waits for, checked on its own turn: 100 fires on the first.
-    int autoExploitAtHealthPct = 100;
-    // The OPPONENT reaching that fraction fires it too.
-    bool autoExploitEitherSide = false;
+    ExploitCue autoExploitCue;   // checked on its own turn
     bool autoExploitFired = false;
 
     int guard = 0;              // the next hit's mitigation, from a defend move
