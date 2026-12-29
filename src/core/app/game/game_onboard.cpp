@@ -41,9 +41,8 @@ bool Game::hatchGameLive() const {
 }
 
 ProseRow Game::hatchBriefLeadRow() const {
-    // Line-agnostic on purpose: every hatch game pays in incubation time and none of
-    // them can cost the egg (game_hatch.cpp's startHatchGame), so one panel is true
-    // of all four. It also names the chord, which is the only way back to this page.
+    // True of every hatch game: each pays in incubation time and none can cost the egg
+    // (startHatchGame). It also names the chord, the only way back to this page.
     ProseRow r;
     r.label = "A NEW EGG";
     std::snprintf(r.body.buf, sizeof(r.body.buf), "%s",
@@ -161,10 +160,9 @@ bool Game::yubiReady() const {
 }
 
 // --- WHILE YOU WERE AWAY ----------------------------------------------------------
-//
-// The log records everything the summary does, but a log is somewhere a player has to
-// think to go. So the first press after a long quiet is spent on a short summary of
-// exactly what changed (game/away_digest_screen.h), and only when something did.
+// The log records all of this, but a log is somewhere a player has to think to go. So the first
+// press after a long quiet is spent on a short summary (game/away_digest_screen.h), and only when
+// something changed.
 
 void Game::resetAwayTally() { away_ = AwayTally{}; }
 

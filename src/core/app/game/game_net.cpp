@@ -144,8 +144,8 @@ bool Game::registerHandshake(const uint8_t* bssid) {
     air_.capture().noteHandshake(nowMs_);
     const uint64_t key = packBssid(bssid);
     if (!air_.handshakes().insert(key)) return false;
-    // The SHAKE waits for the flag to bank (LinkPlay). The ledger entry does not,
-    // so a flag lost in a duel can never be captured again for credit.
+    // The SHAKE waits for the flag to bank (LinkPlay). The ledger entry does not, so a flag lost in
+    // a duel cannot be won back by hearing the same network again.
     if (opensFlag) linkPlay_.openFlag(*this, key, FlagSource::Capture);
     else ++player_.op.cant.handshakesSeen;
     takeFoundCache(rollHandshakeCaptureCacheId(rollD100()));

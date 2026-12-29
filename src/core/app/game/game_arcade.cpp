@@ -9,9 +9,7 @@
 
 // game_arcade.cpp (GAMES): the arcade cabinets, a menu and a till. A cabinet starts a minigame that
 // exists elsewhere, waits for it to end as it always ends, and pays. No game knows the arcade is
-// there: the goal and the pace a run needs are handed to it at the start call.
-//
-// The payout is mostly flat; kArcadePlayBits in tunables.h says why.
+// there: the start call hands it the goal and the pace.
 
 namespace mal {
 

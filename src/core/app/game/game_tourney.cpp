@@ -15,8 +15,7 @@
 // follows from the seed (core/model/tournament.h), so the save holds no field, and the bouts the
 // player is not in are fought unseen through the same Combat.
 //
-// A bout costs nothing and pays nothing but the next. A loss ends the run, and only the title pays,
-// so the Dock stays a place to practise and not the fastest Bits in the game.
+// A bout costs nothing and pays nothing but the next. A loss ends the run, and only the title pays.
 //
 // This is the RUN. The screen over it is ArenaScreen (game/arena_screen.h).
 

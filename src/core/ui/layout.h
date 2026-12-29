@@ -97,10 +97,8 @@ int windowIndex(int total, int scrollTop, Fits fits) {
 constexpr int kLineH = kFontH + 5;
 
 // --- The Hacker face's second band ----------------------------------------
-//
 // CREW, PEERS, LINK and PROFILE carry a context line under the title (who owns the radio, which
-// network is home), ruled off from their rows, since it changes what those rows MEAN. The pet
-// submenus have none and start at kRowTop.
+// network is home), ruled off from their rows, since it changes what those rows MEAN.
 
 constexpr int kContextY = 28;
 constexpr int kContextRule = 44;

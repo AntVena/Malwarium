@@ -46,7 +46,7 @@ constexpr ExploitCue exploitCue(CrewExploitKind k) {
 }
 
 // --- The purse ---
-// Paid only for the whole bracket, so the arena is never the fastest Bits in the game.
+// Paid only for the whole bracket, with one mod out of the area's pool. A bout pays nothing.
 constexpr int kTourneyWinBits = 2048;
 constexpr int kTourneyWinXp = 400;
 

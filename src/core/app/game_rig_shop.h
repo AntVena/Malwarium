@@ -108,10 +108,9 @@ inline constexpr RigUpgradeDef kRigItemPicker{
     RigEffectKind::None, 0, "BOUGHT TYPE PICKER", {{"B: PICK A TYPE"}}};
 
 // --- Containment Rack Slot ---------------------------------------------------
-// Up to 64 slots: one of every species on the roster, with room for duplicates and families to
-// come.
-// Log-stepped, since a doubling ladder is a wall past the first handful and capacity nobody can buy
-// is decoration: about 75K for 32 slots, and 325K for all 64.
+// Room for one of every species on the roster, with duplicates and families to come. Log-stepped,
+// since a doubling ladder is a wall past the first handful: about 75K Bits for 32 slots, and 325K
+// for all 64.
 inline constexpr int kRackSlotUpgradeStart = 512;
 inline constexpr int kRackSlotUpgradeMax = 60;
 inline constexpr RigUpgradeDef kRigRackSlot{

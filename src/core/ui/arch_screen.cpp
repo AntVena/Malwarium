@@ -170,9 +170,8 @@ void drawArchPicker(Framebuffer& fb, const std::vector<ArchPickRow>& tiles, int 
         y += pitch;
         if (i > 0 && band(t.group.kind) != band(tiles[i - 1].group.kind)) y += kGroupGap;
         if (i == cursor) drawRowSelection(fb, y, pitch);
-        // NEW EGG is always live: it is an action, and "zero of it" means nothing. Every
-        // other row dims when its shelf is empty, name and count together, so the row
-        // still reads as empty with the colour channel gone.
+        // NEW EGG is an action, so it has no zero to dim for. Any other row dims when its shelf is
+        // empty, name and count together, which reads without colour.
         const bool live = t.group.kind == ArchGroup::Kind::NewEgg || t.count > 0;
         const Rgb565 ink = live ? palColor(Pal::INK) : palColor(Pal::INK_DIM);
         drawText(fb, 24, y + (pitch - kFontH) / 2, t.label, ink);

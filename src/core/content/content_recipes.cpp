@@ -131,9 +131,8 @@ const MergeRecipe kMergeRecipes[] = {
     {"Quicksortbet",
      {{"grepefruit", 2}, {"honeypot_yogurt", 1}, {"syntactic_sugar", 1}},
      "quicksortbet", 1, /*wire=*/31, "MERGED QUICKSORTBET"},
-    // The fourth service, grouped as the item table is. Between them the rows name every pantry
-    // staple, so nothing is only ever eaten raw. Four lead with another dish: BruSSHetta, Kernel
-    // Panini, Payloaf and Disk Platter.
+    // The fourth service, grouped as the item table is. Four lead with another dish: BruSSHetta,
+    // Kernel Panini, Payloaf and Disk Platter.
     {"Buguette", {{"self_signed_flour", 3}, {"c_salt", 1}},
      "buguette", 1, /*wire=*/32, "MERGED BUGUETTE"},
     {"CHAPati",
@@ -203,9 +202,7 @@ const MergeRecipe kMergeRecipes[] = {
     {"Kernel Panini",
      {{"buguette", 1}, {"mozillarella", 2}, {"bytesteak_tomatoes", 1}, {"raidicchio", 1}},
      "kernel_panini", 1, /*wire=*/52, "MERGED KERNEL PANINI"},
-    // EPIC. A second cheese takes the potatoes' slot, which is the joke as well as the
-    // gate: two of them scraping at the same pan. The Kaliflower stays because this is
-    // the only row that cooks one, and the pantry keeps no shelf that is eaten raw only.
+    // EPIC. Two cheeses scraping at the same pan.
     {"Racelette",
      {{"mozillarella", 2}, {"paramesan", 1}, {"kaliflower", 1}, {"gherkins", 1}},
      "racelette", 1, /*wire=*/53, "MERGED RACELETTE"},
@@ -241,8 +238,7 @@ const MergeRecipe kMergeRecipes[] = {
     {"RESTed Steak",
      {{"file_mignon", 2}, {"churned_butter", 1}, {"peppermint", 1}},
      "rested_steak", 1, /*wire=*/64, "MERGED RESTED STEAK"},
-    // EPIC. The only one of the six that needed no new ingredient: File Mignon was
-    // always the premium cut, and it wants TWO, which makes this the dearest of them.
+    // EPIC, and the dearest of the six: the only one to want TWO of a scarce staple.
     {"Privilege Escalope",
      {{"file_mignon", 2}, {"breadcrumbs", 2}, {"regeggs", 1}},
      "privilege_escalope", 1, /*wire=*/65, "MERGED PRIVILEGE ESCALOPE"},

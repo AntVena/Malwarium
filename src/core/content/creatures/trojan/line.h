@@ -37,9 +37,8 @@ inline constexpr CreatureDef kTrojanCreatures[] = {
 
     // --- The Worm arm: what Rootgrub diverts into ---
     // A BRANCH on the same care budget that would have picked Shenloop or Threadbore, so a divert
-    // costs the line and not the raise.
-    // Both CRAWL, the only Daemons that do. Leaving the floor is the Worm line's payoff for its
-    // last hop, and these spent that hop on a disguise.
+    // costs the line and not the raise. Both stay on the floor: leaving it is the Worm line's
+    // payoff for its last hop, and these spent that hop on a disguise.
     {"coaxeel", "Coaxeel", Stage::Daemon, "SPR_PET_COAXEEL",
      nullptr, nullptr, nullptr, kBranchGoodPowerPct, kBranchGoodFragPct, "trojan",
      "Coiled in the rack like one more run of coax, except this one has three ends.",

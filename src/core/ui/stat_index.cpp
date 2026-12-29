@@ -16,10 +16,8 @@ namespace mal {
 namespace {
 
 // --- The INDEX's own grid ---------------------------------------------------
-//
-// Tighter than the list grid's kRowH, to show as much of the map at once as it can. It still
-// WINDOWS: the roster grows with the pages, and a pitch chased down to hold it all would be
-// unreadable.
+// Tighter than kRowH, to show as much of the map at once as it can. It still WINDOWS, since the
+// roster grows with the pages.
 constexpr int kIndexRowTop = kRowTop;
 constexpr int kIndexRowH = 15;
 constexpr int kIndexLabelX = 20;   // clear of the cursor marker at the left margin

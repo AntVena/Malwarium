@@ -9,7 +9,7 @@ namespace {
 
 // DIAL-UP SUBURBIA AT 3AM. The entry area, and the one an operator sees most, so it is the
 // plainest: a roofline, four poles and the wire between them. THE SAG IS THE AREA: the catenary
-// across the long middle span is the one figure worth authoring, and the only curve in the set.
+// across the long middle span is the one figure worth authoring.
 constexpr uint8_t kToneRoof = 54;
 constexpr uint8_t kToneStreet = 34;
 constexpr uint8_t kTonePole = 70;

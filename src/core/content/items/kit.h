@@ -92,12 +92,9 @@ inline constexpr ItemDef kKitItems[] = {
     //
     // UNCOMMON ITEMS --------------------------
     //
-    // The everyday ration, and the widest-spread food in the game: the starting shelf,
-    // both cache pools, the walk's loot pool, every area's drop table and one storefront
-    // all hand these over. A dyno is the container a process runs inside, so nuggets cut
-    // in its shape are what the pantry feeds a process, which is the whole joke, and the
-    // reason this is the one food that turns up everywhere rather than anywhere special.
-    // It fills and patches and does nothing else; the ghost cure is Unlinkguine's job.
+    // The everyday ration, and the one food that turns up everywhere: the starting shelf, the walk,
+    // every area's drops, the plainer caches and two storefronts. A dyno is the container a process
+    // runs in, so nuggets cut in its shape are what the pantry feeds a process.
     {"dyno_nuggets", "Dyno Nuggets", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Spun up fresh for dinner and gone again in seconds.",

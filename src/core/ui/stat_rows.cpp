@@ -27,10 +27,8 @@ std::vector<ProseRow> buildLoadoutRows(const ContentRegistry& reg,
                                        Stage stage) {
     std::vector<ProseRow> out;
     out.push_back({RowKind::Header, "MOVES", {}, {}});
-    // One row per unlocked slot: the equipped move, or (when the slot is empty) the
-    // innate Quick Jab fallback marked (DEFAULT). Quick Jab is NOT a standalone row;
-    // it surfaces only in a slot that has no move (mirrors the combat per-slot fallback,
-    // ), so it never reads as a dedicated "default slot".
+    // One row per unlocked slot: the equipped move, or in an empty one the innate Quick Jab, marked
+    // (DEFAULT) as combat falls back to it.
     const MoveDef* def = reg.move(moveLoad.defaultMove());
     const int unlocked = MoveLoadout::slotsForStage(stage);
     for (int i = 0; i < unlocked; ++i) {
@@ -72,9 +70,8 @@ std::vector<ProseRow> buildTierRows(const int statPoints[kLevelStatCount]) {
         ProseRow head{};
         head.kind = RowKind::Header;
         head.label = kStatNames[i];
-        // The stat's own point total rides its heading: it is the one number on the page
-        // that is about the STAT rather than about a rung, and every "N TO GO" below is
-        // measured from it, so the two have to be readable together.
+        // The stat's point total rides its heading, since every "N TO GO" below is measured from
+        // it.
         setProseTag(head, "%d PTS", points);
         out.push_back(head);
         for (int t = 0; t < kStatTierCount; ++t) {

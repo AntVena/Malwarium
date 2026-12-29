@@ -33,10 +33,10 @@ public:
     }
 
     // The largest single allocation the platform could make right now. 0 means nobody said, and
-    // never blocks a save.
-    // A save is the engine's biggest allocation and fires off a timer, so it can land while a
-    // capture holds ~70KB, and with exceptions off a bad_alloc RESETS THE DEVICE. A probe and not a
-    // pushed reading, because a save allocates twice and a sample is stale by the second.
+    // never blocks a save. A save is the engine's biggest allocation and fires off a timer, so it
+    // can land while a capture holds the heap, and with exceptions off a bad_alloc RESETS THE
+    // DEVICE. A probe and not a pushed reading, because a save allocates twice and a sample is
+    // stale by the second.
     using HeapProbe = uint32_t (*)();
     void setHeapProbe(HeapProbe p) { heapProbe_ = p; }
     uint32_t heapHeadroom() const { return heapProbe_ ? heapProbe_() : 0; }

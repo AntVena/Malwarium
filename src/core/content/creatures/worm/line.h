@@ -35,10 +35,8 @@ inline constexpr CreatureDef kWormCreatures[] = {
                 {"droop", /*row=*/2, /*frames=*/2, /*holdBeats=*/3},
                 {"weak", /*row=*/3, /*frames=*/2, /*holdBeats=*/3},
                 {"walk", /*row=*/4, /*frames=*/4, /*holdBeats=*/2}}},
-    // The care branch resolves here, a stage later than the line's shape might suggest: one Script
-    // row, two Daemons.
-    // It is also the only row that diverts to Trojan at Script->Daemon, so the divert costs the hop
-    // off the floor the whole line climbs toward. Both targets are Daemons and a care BRANCH
+    // One Script row and two Daemons. It diverts to Trojan at this hop too, and a divert costs the
+    // leap off the floor the whole line climbs toward. Both targets are a care BRANCH
     // (creatures/trojan/line.h): the raise picks which, the divert only whose line.
     {"rootgrub", "Rootgrub", Stage::Script, "SPR_PET_ROOTGRUB", nullptr,
      /*good=*/"shenloop", /*bad=*/"threadbore", 100, 100, "worm",
