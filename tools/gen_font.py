@@ -216,10 +216,8 @@ def emit(glyphs):
         "",
         "}  // namespace",
         "",
-        "// Uppercasing HERE rather than in the table is what keeps the UI's all-caps",
-        "// voice one rendering decision instead of five hundred call sites'",
-        "// spelling. The tables carry the face's real lowercase, so letting copy",
-        "// speak in mixed case is a one-line change to this function.",
+        "// Uppercased HERE, so the UI's all-caps voice is one decision. "
+        "The tables carry real lowercase.",
         "const uint8_t* fontGlyph(char c, FontFace face) {",
         "    int cp = std::toupper(static_cast<unsigned char>(c));",
         "    if (cp < kFirstGlyph || cp > kLastGlyph) return nullptr;",
