@@ -147,9 +147,7 @@ namespace {
 // the loss ended. Leaves the pet on a live walk with nothing on screen.
 inline void clearGuardianAftermath(Game& g) {
     if (g.nav() == Game::Nav::Combat) {
-        uint32_t t = 0;
-        for (int j = 0; j < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-            g.tick(t += kHeartbeatMs);
+        fightOut(g);
         g.onButton(press(Button::B));
     }
     if (g.nav() == Game::Nav::PostEncounter) g.onButton(press(Button::B));
@@ -184,10 +182,8 @@ inline void focusTrueReply(Game& g) {
 }
 }  // namespace
 
-// THE regression this system nearly shipped with. The welcome bands were thresholds on
-// fluency, which deadlocked: a pet needed four sigils before a guardian would ask it
-// anything, and winning a riddle is the only way to get one. As chances, a pet that
-// knows NOTHING of the Cant still gets asked, which is the ladder's first rung.
+// A pet that knows NOTHING of the Cant still gets asked a riddle. Winning one is the only way to a
+// sigil, so a welcome gated on sigils would deadlock.
 void test_shiboleet_is_reachable_from_zero_sigils() {
     Game g{StartMode::Hatched};
     enterWalk(g);

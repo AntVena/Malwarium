@@ -269,10 +269,8 @@ static void renderIdleStatus(Framebuffer& fb, bool hungry, bool sd, bool hot) {
     g.render(fb);
 }
 
-// THE GATE: the idle status indicators sit in distinct, non-colliding slots so a
-// grayscale screenshot separates them by shape + position. Hunger top-right
-// (upper), the capture badge top-right (lower), the SD flash top-left. Each reads
-// in grayscale against the dark paper, and the SD flash is independently gated.
+// The idle status marks sit in slots of their own, so grayscale separates them by shape and place:
+// hunger top-right, the capture badge under it, the SD flash top-left.
 void test_idle_status_icons_grayscale() {
     const int hx0 = kActiveW - 24, hy0 = kLivingTop + 2, hy1 = kLivingTop + 26;
     const int sx0 = 2, sx1 = 22, sy0 = kLivingTop + 2, sy1 = kLivingTop + 22;

@@ -53,9 +53,7 @@ static bool farmForAMove(Game& g, int area, int sub, int tries) {
         g.startExplore(area, sub);
         walkToEncounter(g);
         if (g.nav() != Game::Nav::Combat) continue;
-        uint32_t t = 0;
-        for (int j = 0; j < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-            g.tick(t += kHeartbeatMs);
+        fightOut(g);
         g.onButton(press(Button::B));                    // dismiss -> apply reward
         if (learnedMoveNamed(g, nullptr)) return true;
     }

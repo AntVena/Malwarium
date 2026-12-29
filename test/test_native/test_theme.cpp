@@ -293,10 +293,8 @@ void test_theme_chips_drop_then_leave_the_pool() {
     setPalTheme(0);
 }
 
-// A theme survives a reboot, and survives its own row moving. The blob stores the NAME
-// (save v64), so what a device restores is the set it was told to draw in rather than
-// whatever now sits at that index, and a name this build has no set for falls back to
-// base rather than to nothing.
+// A theme survives a reboot, and survives its own row moving: the blob stores the NAME. One this
+// build has no set for falls back to base.
 void test_theme_persists_by_name() {
     MemSaveStore store;
     const int row = 1;                             // the second set every device has

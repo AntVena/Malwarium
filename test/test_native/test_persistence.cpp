@@ -1159,9 +1159,8 @@ void test_arch_store_and_deploy() {
     CHECK(g.rackCount() == 1);                             // slot-neutral: CryptoShell stored
 }
 
-// ARCH is a PICKER over groups, not one flat list: NEW EGG first, then ACTIVE, then one
-// row per creature family, then RECORDS. The shelf holds 64 now, so which family a pet is
-// on is the axis a player who keeps one of everything actually navigates by.
+// ARCH is a PICKER over groups: NEW EGG, ACTIVE, one row per creature family, then RECORDS. The
+// rack is too deep for one flat list.
 void test_arch_picker_groups_the_rack_by_line() {
     Game g{StartMode::Hatched, "paypup"};        // ransomware
     g.stockRack("tadpoll");                  // phishing
@@ -1455,9 +1454,8 @@ void test_arch_rack_grayscale() {
     g.render(fb); CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 }
 
-// Single-frame creatures render statically without flicker: idleFrame() never
-// indexes a missing frame, so a 1-frame placeholder sprite is usable as-is and a
-// richer sheet animates automatically as data (add-now / animate-later).
+// A one-frame creature draws still, since idleFrame() never indexes a frame the sheet lacks. A
+// longer sheet animates with no change here.
 void test_idle_frame_single_frame_safe() {
     SpriteData one{}; one.frames = 1;            // a single-frame placeholder
     for (int b = 0; b < 24; ++b) CHECK(idleFrame(one, b) == 0);   // always valid + static

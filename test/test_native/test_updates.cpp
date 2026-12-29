@@ -6,9 +6,7 @@
 
 #include "platform/esp32/web_bundle.h"
 
-// The pool has a ceiling now, and the Rig Shop row is what moves it. Both halves matter:
-// a cap with no way to raise it is a nerf, and a shop row that doesn't actually change
-// what a grant does is a Bits sink that sells nothing.
+// The spare-mod pool has a ceiling, and the Rig Shop row raises it.
 void test_mod_storage_cap_bounds_the_pool_and_the_shop_raises_it() {
     // The tier table has to stay inside what a nibble can hold, or a bought tier would
     // sell room the save cannot describe.
@@ -48,10 +46,9 @@ void test_mod_storage_cap_bounds_the_pool_and_the_shop_raises_it() {
     CHECK(g.operatorRecord().modPool.countOf("heat_sink") == cap + 1);
 }
 
-// The v45 pool is a nibble of COUNT per mod wire, two mods to a byte. The packing is
-// where this could go wrong invisibly (a count bleeding into the neighbouring nibble
-// hands the player copies of a mod they never earned), so the odd/even split, the 0..15
-// range and the clamp are asserted directly rather than through a save.
+// The pool is a nibble of COUNT per mod wire, two to a byte. A count bleeding into its neighbour
+// would hand out mods nobody earned, so the split, the 0..15 range and the clamp are asserted
+// directly.
 void test_save_mod_count_nibbles_pack_two_mods_per_byte() {
     std::vector<uint8_t> packed;
     CHECK(saveModCount(packed, 0) == 0);            // nothing written reads as none held
@@ -1323,9 +1320,7 @@ void test_net_attempt_outcomes() {
     CHECK(!g.netConnectWanted());                     // the job ended, so the link does
 }
 
-// v21 round-trip: the per-pet care-mistake shield + once-per-lifetime item gates,
-// and fragAmountTier. (The v21 tail's dedup-mask field was removed as of v33:
-// see test_save_v33_drops_network_dedup below for that boundary.)
+// The care-mistake shield, the once-per-lifetime item gates and fragAmountTier round-trip.
 void test_save_v21_shield_roundtrip() {
     SaveData a; std::strcpy(a.active.id, "paypup"); a.active.generation = 1;
     a.active.shieldActive = 1;

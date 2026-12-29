@@ -851,10 +851,8 @@ void test_save_v39_raised_tally_roundtrip() {
     CHECK(g2.operatorRecord().shelves.raisedCreatures.size() == 2);
 }
 
-// FULL_PEDIA_L1 wants a whole line RAISED, which is only ever true across time: a
-// line is walked one stage at a time, so no player holds all of it at once and the
-// possession test this replaced could never fire. Seeded through a save so the
-// achievement's own re-check (fired by the evolution below) is what unlocks it.
+// FULL_PEDIA_L1 wants a whole line RAISED, one stage at a time, since no player holds all of it at
+// once. Seeded through a save, and the evolution below is what unlocks it.
 void test_full_pedia_achievement_reads_the_raised_tally() {
     ContentRegistry r = ContentRegistry::embedded();
     SaveData a; std::strcpy(a.active.id, "pingcub"); a.active.generation = 1;

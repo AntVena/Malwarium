@@ -188,9 +188,8 @@ void test_story_archive_collects_what_the_walk_fired() {
         tapC(g);                                     // skipped, and still archived
         CHECK(g.operatorRecord().reveals.chaptersRead() == 1);
 
-        // The category is a place to go now, and B on it opens the list. The walk is put
-        // down first: EXPL RESUMES a running one inside its area, which is the level
-        // above the picker this half of the gate is about.
+        // B on the category opens the list. The walk is put down first, since EXPL RESUMES a
+        // running one inside its area.
         while (g.nav() != Game::Nav::Idle && g.nav() != Game::Nav::Cursor) tapC(g);
         stopExplore(g);
         enterSubmenuId(g, SubmenuId::Expl);
@@ -254,10 +253,8 @@ void test_story_brackets_the_area_gauntlet() {
 
     // Ride the five rounds out. The clear fires BossOutro, and finishing that opens
     // AreaOutro in place rather than handing back and firing again.
-    uint32_t t = 0;
     for (int i = 0; i < 80000 && g.nav() == Game::Nav::Combat; ++i) {
-        for (int j = 0; j < 800 && g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-            g.tick(t += kHeartbeatMs);
+        fightOut(g);
         g.onButton(press(Button::B));                // advance the round / dismiss
     }
     CHECK(g.operatorRecord().world.areaCleared(0));

@@ -162,8 +162,7 @@ void test_a_crisis_calls_off_the_redive() {
     CHECK(g.nav() == Game::Nav::Idle);
     g.startSubAreaBoss(0, 0);
     CHECK(g.nav() == Game::Nav::Combat);
-    for (int i = 0; i < 900 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+    fightOut(g); t = g.nowMs();
     tapB(g);                                         // dismiss the verdict
     CHECK(g.nav() == Game::Nav::Idle && !g.exploreWalk().active);
 }

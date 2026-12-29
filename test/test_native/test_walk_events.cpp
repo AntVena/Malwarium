@@ -44,9 +44,7 @@ void test_wifi_networks_seen_counter() {
     CHECK(g.operatorRecord().networksSeen == 0);
     g.onButton(press(Button::B));
     if (g.nav() == Game::Nav::Combat) {
-        uint32_t t = 0;
-        for (int j = 0; j < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-            g.tick(t += kHeartbeatMs);
+        fightOut(g);
         g.onButton(press(Button::B));
     }
 
@@ -159,7 +157,6 @@ void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
     g.inventory().add("sinkhole_trap", 200);
     makeHot(g);
     bool met = false;
-    uint32_t t = 0;
     for (int i = 0; i < 4000 && !met && g.exploreWalk().zone() == &kDarkWebCrawl; ++i) {
         if (g.nav() == Game::Nav::Wifi &&
             g.wifiEvent()->outcome == WifiOutcome::AwakenedGuardian) {
@@ -178,8 +175,7 @@ void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
         } else if (g.nav() == Game::Nav::Shop || g.nav() == Game::Nav::ModShop) {
             tapC(g);
         } else if (g.nav() == Game::Nav::Combat) {   // a Shiboleet guardian's fight
-            for (int j = 0; j < 800 && g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                g.tick(t += kHeartbeatMs);
+            fightOut(g);
             g.onButton(press(Button::B));
         } else {
             g.onButton(press(Button::B));   // any other walk screen: step past it
@@ -648,9 +644,7 @@ void test_cache_epic_pool_and_multidrop() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_epic", 1);
     const int bits0 = g.operatorRecord().bits;
-    // Counted over the cache's OWN pool rather than a hand-listed set of ids (the same
-    // rule the common-tier gate below follows), so adding a row to the epic pool can't
-    // quietly turn this into a test of six specific items the draw is now allowed to miss.
+    // Counted over the cache's OWN pool, so a row added to the epic one is covered as it lands.
     const CacheDef& epic = ContentRegistry::embedded().item("sealed_cache_epic")->cache;
     auto epicPool = [&] {
         int n = 0;
@@ -668,10 +662,7 @@ void test_cache_epic_pool_and_multidrop() {
     CHECK(g.inventory().count("null_noodles") == 0);
 }
 
-// The common tier pays the common Bits and drops exactly one consumable from its
-// pool: a cheaper draw than epic. Counted over the cache's OWN pool rather than a
-// hand-listed set of ids, so adding a row to the pantry can't quietly turn this into
-// a test of five specific items that the draw is now allowed to miss.
+// The common tier pays its Bits and drops exactly one consumable from its own pool.
 void test_cache_common_pool_single_drop() {
     Game g{StartMode::Hatched};
     g.inventory().add("sealed_cache_common", 1);
@@ -837,9 +828,7 @@ void test_warp_key_inert_from_items() {
     CHECK(g.inventory().count("access_token") == 1); // NOT consumed
 }
 
-// Using the Access Token WHILE EXPLORING (A+C control chord → B opens the picker,
-// B spends it) warps straight to a shop event: consumes the key and lands on
-// Nav::Shop (re-homed onto the control chord).
+// Spent on the walk, the Access Token warps to a shop: A+C, the WARP row, and B on the key.
 void test_access_token_warps_to_shop() {
     Game g{StartMode::Hatched};
     enterWalk(g);

@@ -1302,10 +1302,8 @@ void test_mods_equip_flow() {
     CHECK(!g.operatorRecord().modPool.owns(installed));  // consumed out of the pool (permanent)
 }
 
-// MODS overwrite confirm: equipping over a slot that already holds a
-// different mod opens the inline Cancel/Confirm "discards {current}; permanent"
-// warning. Confirm installs the new mod and DISCARDS the old one; Cancel leaves the
-// slot unchanged and the spare un-consumed.
+// Equipping over a filled mod slot asks first, since the old mod is DISCARDED. Cancel changes
+// nothing.
 void test_mods_overwrite_confirm() {
     // Confirm path. Slot 0 holds Firewall Patch; selecting a spare opens its detail
     // and EQUIP raises the overwrite confirm back on the picker.
@@ -1387,9 +1385,8 @@ void test_loadout_one_slot_per_mod() {
     CHECK(pool.countOf("firewall_patch") == 1);
 }
 
-// mod effects are DATA-DRIVEN (effectKind + magnitude): makePlayerCombatant
-// reads each equipped mod and pokes the matching Combatant field, replacing the old
-// hardcoded per-mod `if`. A line-affinity mod adds its bonus only for a matching line.
+// makePlayerCombatant reads each equipped mod's effectKind and magnitude into its Combatant field.
+// A line-affinity mod adds its bonus only on its own line.
 void test_mod_effects_data_driven() {
     ContentRegistry r = ContentRegistry::embedded();
     const CreatureDef* pet = r.creature("paypup");        // Process, ransomware line
@@ -1422,9 +1419,8 @@ void test_mod_effects_data_driven() {
     CHECK(build("raid_mirror").mods.armed(ModEffect::RaidMirror));
 }
 
-// Backup Drive's death-save (ItemEffect::ArmCombatShieldBuff, save v30) is NOT the RAID
-// Mirror's negate-the-first-hit: a survivable hit lands in full and leaves the drive
-// untouched, so it's still there for the blow that actually puts the pet down.
+// A Backup Drive is not the RAID Mirror's negate-the-first-hit: a survivable hit lands in full and
+// leaves the drive for the blow that puts the pet down.
 void test_backup_drive_death_save_ignores_survivable_hits() {
     ContentRegistry r = ContentRegistry::embedded();
     Combatant pc = mkCombatant(r, "P", 100, 5, {"quick_jab"});

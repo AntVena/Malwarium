@@ -154,10 +154,8 @@ void test_first_hatch_grants_a_defrag_tool() {
     CHECK(h.maintFailPct() == 15 + 100 / 4);           // the worst a full disk gets
 }
 
-// The evolution reveal says what changed, not just what the pet looks like now: the
-// care path its errors put it on, and the move slot the new stage opened (pointing at
-// where it is filled). Both lines are drawn under the stage bar, and are absent before
-// the reveal (the hold and flash phases draw neither).
+// The evolution reveal says what changed: the care path the pet's errors put it on, and the move
+// slot the new stage opened. Neither line is drawn before the reveal.
 void test_evolution_reveal_says_what_changed() {
     Game g{StartMode::Hatched};                       // Paypup, a Process
     CHECK(MoveLoadout::slotsForStage(Stage::Script) > MoveLoadout::slotsForStage(Stage::Process));

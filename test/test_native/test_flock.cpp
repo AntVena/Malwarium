@@ -262,10 +262,8 @@ void test_a_guardian_fights_as_a_swarm_and_nothing_else_does() {
         }
 }
 
-// The body carries over into the fight, re-homed into the FIGHTER's seat. Two cells are in
-// play (the meeting screens' and the stage's), and a flock only ever knows how big its box
-// is, so a fight that forgot to re-home it would draw a guardian sized for a screen it is
-// no longer on, spilling over the pet standing opposite.
+// The body carries over into the fight, moved into the FIGHTER's seat. A flock knows only how big
+// its box is, so one left in the meeting's cell would spill over the pet opposite.
 void test_the_guardians_body_moves_into_the_fighters_seat() {
     Game g{StartMode::Hatched};
     enterWalk(g);
@@ -334,9 +332,7 @@ void test_a_guardians_body_shows_who_won() {
             for (int i = 0; i < kMaxMoveSlots; ++i) g.livePet().moves.unequip(i);
         enterWalk(g);
         CHECK(reachGuardianFight(g));
-        uint32_t t = 0;
-        while (g.combat().outcome() == Combat::Outcome::Ongoing && t < 4000 * kCombatAnimMs)
-            g.tick(t += kCombatAnimMs);
+        fightOut(g);
         CHECK(g.combat().outcome() == (strong ? Combat::Outcome::Win : Combat::Outcome::Lose));
         CHECK(g.guardianFlockMood() == (strong ? FlockMood::Scattering : FlockMood::Watching));
     }

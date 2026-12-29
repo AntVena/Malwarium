@@ -580,10 +580,8 @@ void test_event_driven_repaint() {
     CHECK(!g.tick(kHeartbeatMs + 20));     // ...then it quiesces
 }
 
-// Release gate 2 (legible before the x1.75 upscale) + the creature gates,
-// sampled at the logical sprite resolution: each pet's frame 0 must read as a
-// clear silhouette (a solid object, neither empty nor a full block) with distinct
-// grayscale value steps (shading, not one flat blob).
+// At its own resolution each pet's frame 0 is a clear silhouette, neither empty nor a full block,
+// with more than one grayscale value in it.
 void test_sprite_grayscale_legibility() {
     ContentRegistry r = ContentRegistry::embedded();
     // The full Ransomware chain (Boot->Process->Script->Daemon) + Pingcub: each

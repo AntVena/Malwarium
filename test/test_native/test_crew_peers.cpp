@@ -458,8 +458,7 @@ void test_home_net_picker_claims_the_row_it_is_on() {
     CHECK(g.operatorRecord().homeNetworkKey == rows[1].key);
 }
 
-// The regression the reward-queue/snapshot split exists to prevent: a pending queue
-// saturated by a backlog the player never walked off must not hide a network they are
+// A pending queue full of networks the player never walked off must not hide the one they are
 // standing in front of.
 void test_crew_picker_unaffected_by_saturated_reward_queue() {
     Game g{StartMode::Hatched};
@@ -570,9 +569,8 @@ void test_register_peer_ignores_foreign_traffic() {
     CHECK(g.airwaves().roster().size() == 1);
 }
 
-// The screen merges two sources, and the merge is the interesting part: a live
-// operator must appear ONCE, from the fresh snapshot (showing what they're raising
-// right now) rather than twice with the roster's older copy underneath.
+// An operator in range appears ONCE, from the fresh snapshot, and not again from the roster's older
+// copy.
 void test_peer_rows_live_first_and_deduped() {
     Game g{StartMode::Hatched};
     uint32_t t = 0;

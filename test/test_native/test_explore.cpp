@@ -60,10 +60,8 @@ void test_battle_fatigue() {
             g.tick(t += kHeartbeatMs);
         CHECK(g.exploreWalk().steps > steps0);                // stepping resumes
     }
-    // (2) Wild fights fatigue the pet: with the Bandwidth shield EXHAUSTED,
-    //     frag climbs over several wild wins. (A stocked pool would absorb the
-    //     tax instead: that's covered by test_bandwidth_farming_resource (6).) Keep the
-    //     pool pinned at 0 each iteration so the slow regen can't sneak a charge back in.
+    // (2) Wild fights fatigue the pet once Bandwidth is out. The pool is pinned at 0, so slow regen
+    // cannot sneak a charge back in.
     {
         Game g{StartMode::Hatched};
         const int frag0 = g.model().fragmentation();
@@ -128,9 +126,7 @@ void test_encounter_fight_live_combat_win() {
     const int streak0 = g.exploreWalk().streak;
     CHECK(g.nav() == Game::Nav::Combat);
     CHECK(g.combat().stakes() == Combat::Stakes::Live);
-    uint32_t t = 0;
-    for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+    fightOut(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Win);
     g.onButton(press(Button::B));                        // dismiss
     // A won WILD fight parks on the post-encounter status readout first
@@ -168,17 +164,6 @@ void test_explore_auto_continues_after_fight() {
     CHECK(g.exploreWalk().streak == streak0 + 1);             // the win advanced the streak
 }
 
-// Fight a wild through to the BANDWIDTH/FRAG readout that follows it, win or lose.
-static void resolveWildFightToPostEncounter(Game& g, uint32_t& t) {
-    for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
-    // Bounded only so a stuck fight fails as a test rather than hanging: the loop
-    // exits the moment the nav leaves Combat. The hold is the reveal hold PLUS the
-    // beaten rival's dissolve, which the auto-dismiss waits out (FightScreen::beat).
-    for (int i = 0; i < 200 && g.nav() == Game::Nav::Combat; ++i)
-        g.tick(t += kHeartbeatMs);
-}
-
 // A WON farm fight (a re-armed CLEARED sub-area) with Bandwidth still in the pool
 // hits the shield: the overlay reports the exact 1-charge spend AND
 // SHIELDED (never a frag rise alongside it. The two are mutually exclusive).
@@ -189,8 +174,7 @@ void test_post_encounter_reports_bandwidth_shield() {
     g.liveOperator().world.subCleared[S][U] = true;            // a re-farm ground now
     CHECK(g.bandwidth() == kBandwidthMax);       // fresh pool
     const int frag0 = g.model().fragmentation();
-    uint32_t t = 0;
-    resolveWildFightToPostEncounter(g, t);
+    leaveFightToEnd(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Win);
     CHECK(g.nav() == Game::Nav::PostEncounter);  // parked on the readout, not idle yet
     // Bandwidth line: exactly 1 charge spent this encounter.
@@ -224,7 +208,7 @@ void test_post_encounter_reports_frag_rise_when_unshielded() {
     bool sawRise = false;
     uint32_t t = 0;
     for (int fights = 0; fights < 20 && !sawRise; ++fights) {
-        resolveWildFightToPostEncounter(g, t);
+        leaveFightToEnd(g);
         CHECK(g.nav() == Game::Nav::PostEncounter);
         CHECK(!g.fight().result.shielded);        // bandwidth stayed 0 -> never shielded
         CHECK(g.fight().result.bwBefore == 0);
@@ -248,9 +232,7 @@ void test_post_encounter_never_for_sim_battle() {
     enterSimBattle(g);
     CHECK(g.nav() == Game::Nav::Combat);
     CHECK(g.combat().stakes() == Combat::Stakes::Safe);
-    uint32_t t = 0;
-    for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+    fightOut(g);
     g.onButton(press(Button::B));                 // dismiss
     CHECK(g.nav() != Game::Nav::PostEncounter);    // straight to the TRAIN loadout
     CHECK(g.nav() == Game::Nav::Submenu);
@@ -473,7 +455,6 @@ void test_bits_reward_bounds() {
 // Clear one sub-area: win on it until its boss unlocks, then launch the boss and beat it. The pet
 // has to be strong enough to win reliably.
 static void clearSubArea(Game& g, int area, int sub) {
-    uint32_t t = 0;
     setAutoProgress(g, false);                  // the bosses here are launched by hand
     g.startExplore(area, sub);                  // (re)arm THIS sub-area (cleared subs
                                                    // are now selectable → "first row" is
@@ -490,9 +471,7 @@ static void clearSubArea(Game& g, int area, int sub) {
     CHECK(g.nav() == Game::Nav::Combat);
     for (int i = 0; i < 40000 && !g.operatorRecord().world.subAreaCleared(area, sub); ++i) {
         if (g.nav() != Game::Nav::Combat) break;
-        for (int j = 0; j < 800 &&
-                g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-            g.tick(t += kHeartbeatMs);
+        fightOut(g);
         g.onButton(press(Button::B));              // advance the round / dismiss
     }
     // its boss beaten → sub-area cleared
@@ -501,11 +480,9 @@ static void clearSubArea(Game& g, int area, int sub) {
 
 // Fight the boss of `area`'s sub-area `sub` to its verdict and dismiss it.
 static void fightSubBoss(Game& g, int area, int sub) {
-    static uint32_t t = 0;
     g.startSubAreaBoss(area, sub);
     CHECK(g.nav() == Game::Nav::Combat);
-    for (int i = 0; i < 800 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+    fightOut(g);
     g.onButton(press(Button::B));
 }
 
@@ -832,16 +809,13 @@ void test_explore_streak_unlocks_boss_then_clears() {
     // Trigger the AREA boss: the 5-stage gauntlet, carried Health, no heal. clearSubArea
     // leaves explore-mode armed on the last sub, so EXPL resumes INSIDE area 0 on that
     // row; A wraps within the area to the boss-ready header and B launches the AREA BOSS.
-    uint32_t t = 0;
     enterSubmenuId(g, SubmenuId::Expl);            // a running walk resumes INSIDE area 0
     g.onButton(press(Button::A));                  // armed sub -> boss-ready header
     g.onButton(press(Button::B));                  // AREA BOSS (boss-ready header)
     CHECK(g.nav() == Game::Nav::Combat);
     for (int i = 0; i < 80000 && !g.operatorRecord().world.areaCleared(0); ++i) {
         if (g.nav() != Game::Nav::Combat) break;
-        for (int j = 0; j < 800 &&
-                        g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-            g.tick(t += kHeartbeatMs);
+        fightOut(g);
         g.onButton(press(Button::B));              // advance the round / dismiss
     }
     CHECK(g.operatorRecord().world.areaCleared(0));  // the 5-stage gauntlet cleared the area
@@ -1164,14 +1138,11 @@ void test_boss_teaches_its_own_apex_move() {
     setAutoProgress(g, false);
     CHECK(!g.petRecord().moves.owns(rider));               // unobtainable at the start
 
-    uint32_t t = 0;
     for (int fight = 0; fight < 40 && !g.petRecord().moves.owns(rider); ++fight) {
         g.startSubAreaBoss(1, sig);
         if (g.nav() != Game::Nav::Combat) break;
         for (int i = 0; i < 800 && g.nav() == Game::Nav::Combat; ++i) {
-            for (int j = 0; j < 800 &&
-                    g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-                g.tick(t += kHeartbeatMs);
+            fightOut(g);
             g.onButton(press(Button::B));              // advance the round / dismiss
         }
     }
@@ -1532,9 +1503,8 @@ void test_darkweb_crawl() {
         CHECK(Game::wildWinXpBase(0) == kWildWinXpReward);
         CHECK(Game::wildWinXpBase(kDeepWebSector) == kWildWinXpReward);
         CHECK(Game::wildWinXpBase(kDarkWebSector) == kWildWinXpReward * kDarkWebXpPct / 100);
-        // The lead is a MULTIPLE and not a nudge: the pet down here is paying a geometric
-        // level cost the dive's arrival never sees, so a crawl win that merely edged a dive
-        // win would be the bug this figure answers.
+        // A MULTIPLE and not a nudge: a level costs the pet down here far more than it does the one
+        // the dive opens for.
         CHECK(Game::wildWinXpBase(kDarkWebSector) > 4 * kWildWinXpReward);
         // ...so the same win at the same depth is worth strictly more down here, at the
         // shallow end where the dive's foothold still holds it at parity and at the deep
@@ -2133,8 +2103,7 @@ void test_fight_result_outlives_the_walk_and_the_next_start_replaces_it() {
     }
     CHECK(g.nav() == Game::Nav::Combat);
     CHECK(g.fight().caller == FightCaller::Wild);
-    uint32_t t = 0;
-    resolveWildFightToPostEncounter(g, t);
+    leaveFightToEnd(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Lose);
     CHECK(!g.exploreWalk().active);                    // the loss ended the walk...
     CHECK(g.nav() == Game::Nav::PostEncounter);   // ...and the readout still opened
@@ -2176,20 +2145,15 @@ void test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends() {
     CHECK(g.gauntlet() && g.gauntlet()->sector == area && g.gauntlet()->clearsArea());
     CHECK(g.gauntlet()->round == 0 && g.gauntlet()->bitsAccrued == 0);
 
-    uint32_t t = 0;
-    auto ride = [&] {
-        for (int j = 0; j < 2000 && g.combat().outcome() == Combat::Outcome::Ongoing; ++j)
-            g.tick(t += kHeartbeatMs);
-    };
-    ride();
+    fightOut(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Win);
     g.onButton(press(Button::B));                 // round two, no heal
     CHECK(g.nav() == Game::Nav::Combat);
     CHECK(g.gauntlet() && g.gauntlet()->round == 1 && g.gauntlet()->bitsAccrued > 0);
-    ride();
+    fightOut(g);
     for (int r = 0; r < kSubAreasPerArea && g.combat().outcome() == Combat::Outcome::Win; ++r) {
         g.onButton(press(Button::B));
-        ride();
+        fightOut(g);
     }
     CHECK(g.combat().lostOrDrawn());
     g.onButton(press(Button::B));

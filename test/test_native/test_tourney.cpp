@@ -258,12 +258,9 @@ void test_tourney_run_from_the_expl_row() {
     CHECK(g.nav() == Game::Nav::Combat);
     tapC(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Ongoing);   // C did not forfeit
-    uint32_t t = 0;
-    // A generous budget, since an opponent that stacks an Obfuscation pool turns the match into a
-    // grind of tens of thousands of beats. It still RESOLVES, which the assertion below tells apart
-    // from stuck.
-    for (int i = 0; i < 200000 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+    // An opponent that stacks an Obfuscation pool can take tens of thousands of beats, and still
+    // RESOLVES.
+    fightOut(g);
     CHECK(g.combat().outcome() != Combat::Outcome::Ongoing);
     const bool won = g.combat().outcome() == Combat::Outcome::Win;
     tapB(g);                                                   // dismiss the verdict
@@ -394,8 +391,7 @@ void test_dock_bout_spends_nothing_and_is_saved() {
     CHECK(g.combat().enemy().autoExploitCue == rival.cue);
     CHECK(facedInCombat(g, rival.spec.creatureId));
     uint32_t t = g.nowMs();
-    for (int i = 0; i < 200000 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+    fightOut(g); t = g.nowMs();
     CHECK(g.combat().outcome() != Combat::Outcome::Ongoing);
     tapB(g);
     CHECK(g.nav() == Game::Nav::Tourney);
@@ -735,10 +731,8 @@ void test_tourney_brief_fits_its_page() {
         CHECK(proseRowsFitting(rows, top, 46) >= 1);
 }
 
-// SCOUTING a rival is the answer to "their loadout matters now": the sheet has to name
-// every move and mod they are actually carrying, the stat spread their levels bought,
-// and the Exploit they hold, and it has to say it in the move's OWN words, because it
-// is the same builder STAT's LOADOUT page uses.
+// SCOUTING a rival names every move and mod they carry, their stat spread and their Exploit, in the
+// move's OWN words: it is the builder STAT's LOADOUT uses.
 void test_tourney_scout_shows_the_rivals_whole_kit() {
     Game g{StartMode::Hatched, "bruinforce"};
     g.liveOperator().world.sectorCleared[0] = true;

@@ -841,11 +841,20 @@ inline void stopExplore(Game& g) {
     g.onButton(press(Button::B));
 }
 
-// Tick the fight on screen to its verdict.
+// Tick the fight on screen to its verdict. The bound is for a rival that stacks an Obfuscation
+// pool, which is tens of thousands of beats and still resolves.
 inline void fightOut(Game& g) {
     uint32_t t = g.nowMs();
-    for (int i = 0; i < 800 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
+    for (int i = 0; i < 200000 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
         g.tick(t += kHeartbeatMs);
+}
+
+// The same with nobody pressing: past the verdict's hold and the beaten rival's dissolve, until the
+// fight dismisses itself.
+inline void leaveFightToEnd(Game& g) {
+    fightOut(g);
+    uint32_t t = g.nowMs();
+    for (int i = 0; i < 200 && g.nav() == Game::Nav::Combat; ++i) g.tick(t += kHeartbeatMs);
 }
 
 // One press past whatever screen a step put up: a shop is declined, a fight is fought out first,

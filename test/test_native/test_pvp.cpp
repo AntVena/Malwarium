@@ -922,10 +922,8 @@ void test_combat_stage_size_is_intrinsic() {
     }
 }
 
-// Release gate: the strike mark answers WHO IS HITTING WHOM without colour. It lives in
-// the lane for the swing window only, and it TRAVELS toward the fighter being hit, so
-// the two directions are different pictures, and a single frozen frame still carries the
-// answer through the mark's taper.
+// The strike mark says WHO IS HITTING WHOM without colour. It TRAVELS toward the fighter being hit,
+// for the swing only, and its taper says so in a single frozen frame.
 void test_combat_strike_mark_travels_toward_its_target() {
     ContentRegistry reg = ContentRegistry::embedded();
     const SpriteData* ps = reg.sprite("SPR_PET_PAYPUP");
@@ -983,10 +981,8 @@ void test_combat_strike_mark_travels_toward_its_target() {
     CHECK(litAfter == 0);                                 // and the lane clears afterwards
 }
 
-// Release gate: a wind-up must not read as a hit landing. The two cues are separated on
-// three channels at once: the wind-up BUILDS where an impact DECAYS, it carries a
-// countdown meter over the charging fighter's head that an impact has no equivalent of,
-// and both survive grayscale, which is where a hue difference alone would not.
+// A wind-up must not read as a hit landing. It BUILDS where an impact DECAYS, and carries a
+// countdown over the charging fighter's head. Both survive grayscale.
 void test_combat_windup_reads_apart_from_impact() {
     ContentRegistry reg = ContentRegistry::embedded();
     const SpriteData* ps = reg.sprite("SPR_PET_PAYPUP");
@@ -1057,10 +1053,8 @@ void test_combat_windup_reads_apart_from_impact() {
     CHECK(!anyLitGray(none, markX0, meterY0, markX0 + markW, meterY1));
 }
 
-// Release gate: the ransom pool (combatant.h ransomPool) must stay readable in grayscale.
-// Both of its meanings ride on a non-colour channel (HOW MUCH is the green gauge's fill
-// width, HOW LONG is the count of lit blips beside it), so throwing the hue away has to
-// leave a bigger pool wider and a longer countdown brighter.
+// The ransom pool reads in grayscale: HOW MUCH is the gauge's fill width, and HOW LONG is the count
+// of lit blips beside it.
 void test_combat_ransom_pool_grayscale() {
     ContentRegistry r = ContentRegistry::embedded();
 
@@ -1100,9 +1094,7 @@ void test_combat_ransom_pool_grayscale() {
     CHECK(grayIn(big, blipX, blipW) > grayIn(small, blipX, blipW)); // lit blips = how long
 }
 
-// Release gate: a grayscale screenshot of LINK must stay fully readable. The verdict
-// is the one status meaning on this screen, and it is carried by a WORD, so a win and
-// a loss must differ in lit pixels with the hue thrown away.
+// LINK reads in grayscale: the verdict is a WORD, so a win and a loss differ in lit pixels.
 void test_pvp_link_screen_verdict_grayscale() {
     const uint8_t macA[6] = {0x02, 0, 0, 0, 0, 0x01};
     const uint8_t macB[6] = {0x02, 0, 0, 0, 0, 0x02};

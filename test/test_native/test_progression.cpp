@@ -25,9 +25,7 @@ void test_sim_battle_end_to_end() {
     const int happy0 = g.model().happiness();
     enterSimBattle(g);
     CHECK(g.nav() == Game::Nav::Combat);
-    uint32_t t = 0;
-    for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+    fightOut(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Win);     // a raised pet beats Basic
     g.onButton(press(Button::B));                            // dismiss -> TRAIN loadout
     CHECK(g.nav() == Game::Nav::Submenu);
@@ -1404,9 +1402,7 @@ void test_combat_stakes_live_vs_safe() {
     { Game g{StartMode::Hatched, "paypup"};
       const int f0 = g.model().fragmentation();
       g.startLethalFight(Combat::Stakes::Live);
-      uint32_t t = 0;
-      for (int i = 0; i < 50 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-          g.tick(t += kHeartbeatMs);
+      fightOut(g);
       CHECK(g.combat().outcome() == Combat::Outcome::Lose);
       g.onButton(press(Button::B));
       CHECK(g.model().fragmentation() > f0);                 // live -> +Frag
@@ -1415,9 +1411,7 @@ void test_combat_stakes_live_vs_safe() {
     { Game g{StartMode::Hatched, "paypup"};
       const int f0 = g.model().fragmentation();
       g.startLethalFight(Combat::Stakes::Safe);
-      uint32_t t = 0;
-      for (int i = 0; i < 50 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-          g.tick(t += kHeartbeatMs);
+      fightOut(g);
       CHECK(g.combat().outcome() == Combat::Outcome::Lose);
       g.onButton(press(Button::B));
       CHECK(g.model().fragmentation() == f0);                // safe -> no Frag
@@ -1516,15 +1510,11 @@ void test_evolution_branch_mechanics() {
     int fragGood = 0, fragBad = 0;
     { Game g{StartMode::Hatched, "bruinforce"};
       g.startLethalFight(Combat::Stakes::Live);
-      uint32_t t = 0;
-      for (int i = 0; i < 50 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-          g.tick(t += kHeartbeatMs);
+      fightOut(g);
       g.onButton(press(Button::B)); fragGood = g.model().fragmentation(); }
     { Game g{StartMode::Hatched, "berserkernel"};
       g.startLethalFight(Combat::Stakes::Live);
-      uint32_t t = 0;
-      for (int i = 0; i < 50 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-          g.tick(t += kHeartbeatMs);
+      fightOut(g);
       g.onButton(press(Button::B)); fragBad = g.model().fragmentation(); }
     CHECK(fragBad > fragGood);
 }
@@ -1534,9 +1524,7 @@ void test_evolution_branch_mechanics() {
 void test_combat_loss_never_kills() {
     Game g{StartMode::Hatched, "paypup"};
     g.startLethalFight(Combat::Stakes::Live);
-    uint32_t t = 0;
-    for (int i = 0; i < 50 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+    fightOut(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Lose);
     const char* petId = g.pet() ? g.pet()->id : "";
     g.onButton(press(Button::B));                              // dismiss the result

@@ -7,8 +7,7 @@ namespace {
 
 // Fight whatever is up to its verdict and dismiss it.
 void settle(Game& g) {
-    static uint32_t t = 0;                            // every game here runs on from the last
-    while (g.combat().outcome() == Combat::Outcome::Ongoing) g.tick(t += kHeartbeatMs);
+    fightOut(g);
     g.onButton(press(Button::B));
 }
 

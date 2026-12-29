@@ -89,16 +89,9 @@ void test_walk_event_roll_reaches_encounter() {
     CHECK(hasDarkInk(fb, 0, 0, kActiveW, kActiveH));
 }
 
-static void winAutoExploreFight(Game& g) {   // resolve + auto-dismiss the wild fight
-    uint32_t t = 0;
-    for (int i = 0; i < 400 && g.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g.tick(t += kHeartbeatMs);
+static void winAutoExploreFight(Game& g) {
+    leaveFightToEnd(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Win);
-    // Bounded only so a stuck fight fails as a test rather than hanging: the loop
-    // exits the moment the nav leaves Combat. The hold is the reveal hold PLUS the
-    // beaten rival's dissolve, which the auto-dismiss waits out (FightScreen::beat).
-    for (int i = 0; i < 200 && g.nav() == Game::Nav::Combat; ++i)
-        g.tick(t += kHeartbeatMs);
 }
 
 // Bandwidth is a per-fight FRAGMENTATION SHIELD: any resolved exploration fight, a first clear, a
@@ -700,9 +693,7 @@ void test_hacker_shop_combat_xp_boost() {
     for (int i = 0; i < 3; ++i) g2.buyRigUpgrade(kRigRowCombatXpPct);
     g2.model().setHunger(100);
     enterSimBattle(g2);
-    uint32_t t = 0;
-    for (int i = 0; i < 400 && g2.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        g2.tick(t += kHeartbeatMs);
+    fightOut(g2);
     CHECK(g2.combat().outcome() == Combat::Outcome::Win);
     g2.onButton(press(Button::B));                            // dismiss -> reward granted
     const int expectedXp = kSimXpReward + std::max(1, kSimXpReward * (3 * kCombatXpPctPerLevel) / 100);

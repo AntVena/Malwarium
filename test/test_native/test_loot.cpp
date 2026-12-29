@@ -28,8 +28,7 @@ bool logged(const Game& g, const std::string& line) {
 }
 // Fight whatever is up to its verdict, then dismiss it on `seed`'s rolls.
 void winOn(Game& g, uint32_t seed) {
-    static uint32_t t = 0;                            // every game here runs on from the last
-    while (g.combat().outcome() == Combat::Outcome::Ongoing) g.tick(t += kHeartbeatMs);
+    fightOut(g);
     CHECK(g.combat().outcome() == Combat::Outcome::Win);
     g.seedRng(seed);
     g.onButton(press(Button::B));
@@ -335,9 +334,7 @@ void test_a_boss_pays_and_a_lost_gauntlet_costs() {
     const int had = lost.operatorRecord().bits, frag = lost.model().fragmentation();
     lost.livePet().moves = MoveLoadout{};                // nothing to win with
     lost.startSubAreaBoss(kAreaCount - 1, 0);
-    uint32_t t = 0;
-    for (int i = 0; i < 4000 && lost.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-        lost.tick(t += kHeartbeatMs);
+    fightOut(lost);
     CHECK(lost.combat().lostOrDrawn());
     lost.onButton(press(Button::B));
     CHECK(lost.model().fragmentation() > frag && lost.operatorRecord().bits == had);
@@ -366,9 +363,7 @@ void test_a_wild_fight_settles_the_whole_pet() {
         weak.livePet().armed.backupShield =
             Deadline::in(weak.lifetimeUptimeMs(), 24u * 60u * 60u * 1000u);
         walkToEncounter(weak);
-        uint32_t t = 0;
-        for (int i = 0; i < 4000 && weak.combat().outcome() == Combat::Outcome::Ongoing; ++i)
-            weak.tick(t += kHeartbeatMs);
+        fightOut(weak);
         fired = weak.combat().player().backupUse != Use::None;
         CHECK(weak.backupShieldArmed());
         weak.onButton(press(Button::B));

@@ -330,19 +330,14 @@ void test_background_pick_survives_a_reboot() {
     }
 }
 
-// A pre-v58 blob has no tail to read, which is AUTO: what every device did before
-// there was a choice. Checked by loading a blob written as the older version rather
-// than by reasoning about it.
+// A blob from before the choice existed reads as AUTO, which is what every device drew then.
 void test_background_absent_from_an_older_save_reads_as_auto() {
     SaveData d;
     std::snprintf(d.active.id, sizeof(d.active.id), "paypup");
     d.op.backgroundPick = 4;
     std::vector<uint8_t> blob = serializeSave(d);
-    // Rewrite the version stamp in place: it sits behind the 4-byte magic. The tail is
-    // still on the end and simply will not be read, which is exactly what a v57 build
-    // does with a v58 blob, and the direction the codec's banner says matters most: an
-    // OTA boots on trial, so the previous firmware can find itself under a save the
-    // newer one already rewrote.
+    // Rewrite the version stamp in place, behind the 4-byte magic: the tail is still there and is
+    // not read, which is what an older build does with this blob after a failed trial boot.
     blob[4] = 57; blob[5] = 0;
     SaveData back;
     CHECK(deserializeSave(blob, back));
