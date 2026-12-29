@@ -40,7 +40,8 @@ is [`src/core/render/RENDER_PIPELINE.md`](src/core/render/RENDER_PIPELINE.md).
 `Game` holds the player, their pet and their bag as one `Player` (`core/app/player.h`), and a
 helper that reads more than one of them takes the `Player`. `Game` is one class split across
 `src/core/app/game/game_*.cpp` units (all including `core/app/game.h`). New behaviour goes in
-the matching unit: feeding → `game_items`, draws → `game_render`, and so on. If a unit would pass ~600 lines, add a new one: split **at** the
+the matching unit (feeding → `game_items`), and a screen's input and draw go in its own
+`*_screen.cpp`. If a unit would pass ~600 lines, add a new one: split **at** the
 growth, by concern, not ahead of it. Helpers shared by two or more units go in
 `game_internal.h` (private), never `game.h`.
 
@@ -68,8 +69,7 @@ a board row for what is not. The smallest patch that makes the symptom go away i
   with `now` by hand: the clocks wrap every 49.7 days, and that comparison breaks when they do.
 - **One reason to change per type.** A feature owns its state and its input handlers in its own
   type (a record, a run or a screen, below), and `Game` composes them and routes input to the
-  active one. `Game` itself breaks this rule today; board section 1j extracts its state one
-  type at a time.
+  active one ([`game/README.md`](src/core/app/game/README.md)).
 - **Dependencies point down the layers:** `app`, `ui`, `model`, `content`, then `render`, `net`,
   `audio` and `device`. A header includes from its own layer or a lower one. An interface
   belongs to the layer that calls it, and the platform implements it: `core/device/platform.h`
@@ -202,7 +202,8 @@ Each lives in the folder it governs. This table is for finding them cold.
 | An EXPL area, its bosses/shop/mod pool, or adding a new one | [`src/core/content/areas/README.md`](src/core/content/areas/README.md) |
 | Naming a creature, item, area or sub-area | the naming docs beside the tables, routed from those two |
 | Art, palette, sprites, what exists vs. what's a placeholder | [`assets/README.md`](assets/README.md) |
-| Any UI screen | [`assets/VISUAL_LANGUAGE.md`](assets/VISUAL_LANGUAGE.md) for the system; a shipped screen's behaviour is `src/core/ui/` + `game_render*.cpp`, which is the contract |
+| Any UI screen | [`assets/VISUAL_LANGUAGE.md`](assets/VISUAL_LANGUAGE.md) for the system; a shipped screen's behaviour is its own code (`src/core/app/game/` for input, `src/core/ui/` for drawing), which is the contract |
+| A new screen or run, or a gate that reads one | [`src/core/app/game/README.md`](src/core/app/game/README.md) |
 | A render pass or visual effect | [`src/core/render/RENDER_PIPELINE.md`](src/core/render/RENDER_PIPELINE.md) |
 | Pins, board peripherals, bring-up | [`include/config.h`](include/config.h) is the pin authority; [`src/platform/esp32/HARDWARE.md`](src/platform/esp32/HARDWARE.md) for the board |
 
@@ -254,9 +255,9 @@ text. `./tools/screens.sh` renders every screen to one contact sheet so you can 
 both. It fails nothing. Run it after touching the layout grid, the font, or a shared
 widget.
 
-**Golden walks.** Three gates (`test_golden_walks.cpp`) play scripted walks through the game,
-the A+C chord across its screens, every CFG page, and how long each screen holds the menu tree
-untouched, and hold every step's screen, face and frame hash to a recording
+**Golden walks.** The gates in `test_golden_walks.cpp` play scripted walks through the game (the
+A+C chord across its screens, every CFG page, the lists, how long each screen holds untouched)
+and hold every step's screen, face and frame hash to a recording
 (`test/test_native/golden_<walk>.h`). They are the check a refactor leans on: one that means
 to change nothing passes them unchanged, and a walk that drifts names the first step that
 moved. A failing walk is a question, not a chore:

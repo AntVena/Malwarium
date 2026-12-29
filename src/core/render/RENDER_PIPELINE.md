@@ -1,6 +1,6 @@
 # Render pipeline: logical canvas, pass order, effect budget
 
-What every visual effect in `src/core/render/` and `game_render*.cpp` composes against. Read this
+What every visual effect in `src/core/render/` and `game_render.cpp` composes against. Read this
 before adding an effect; the pass-order table below is the registry, and the rule at the bottom
 says a new effect must join it.
 

@@ -174,7 +174,7 @@ does it for you:**
    flasher page, or use **CFG → DEVICE → FORMAT SD** on the device. Either one erases the
    card and sets it up as FAT32, so you don't need a computer's card reader or formatter. A
    card you've already formatted FAT32 yourself works as it is.
-2. Give the device your Wi-Fi once: turn the AP on, scan the setup QR with your phone, and
+2. Give the device your Wi-Fi once: turn on **CFG → RADIO → PEDIA AP**, scan the setup QR with your phone, and
    type your password into the page it serves. ([*Updates*](#updates) has the detail.)
 3. **CFG → UPDATES → CHECK NOW.** It'll offer you the 'Pedia site and install it.
 
@@ -517,11 +517,11 @@ grants a signature Exploit that shows up as an extra row in the A+C combat picke
 ## The in-device wiki (The 'Pedia) 
 You can toggle allowing your Malwarium to broadcast its own Wi-Fi network. Connect to view your glorious achievements on the big screen:
 
-1. In Config, Enable AP (Access Point) mode. 
+1. Turn on **CFG → RADIO → PEDIA AP**.
 2. On your phone or laptop, connect to the Wi-Fi network named **`Malwarium`** (it's open:
    no password).
 3. Open a browser and go to **`http://192.168.4.1/pedia`**.
-> Or just follow the on-scren QR code the device will show you when you turn AP on. 
+> Or just follow the on-screen QR code the device will show you when you turn AP on. 
 
 You'll get a terminal-styled wiki of every creature, item, and achievement: the ones you
 haven't discovered yet show up as locked silhouettes. (There may also be a way for the
@@ -560,8 +560,8 @@ the **'Pedia site** on the SD card. Either can be newer without the other. Every
 checked against a SHA-256 the release publishes for it, and a new firmware boots on trial:
 if it doesn't come up properly, the device puts the old one back by itself.
 
-The one thing it needs first is a home network to join. Turn the AP on, scan the setup QR
-with your phone, and type your Wi-Fi password into the page the device serves.
+The one thing it needs first is a home network to join. Turn on **CFG → RADIO → PEDIA AP**, scan the
+setup QR with your phone, and type your Wi-Fi password into the page the device serves.
 
 ### Over USB, from your browser
 

@@ -9,6 +9,7 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/ui/button_hints.h"
+#include "core/ui/hatch_board.h"
 #include "core/ui/widgets.h"
 #include "core/render/sprite.h"
 #include "generated/assets.h"
@@ -20,6 +21,8 @@
 namespace mal {
 
 namespace {
+
+using namespace hatch_board;
 
 // Baked into BG_EGG_CLUTCH: a 112x56 field of 14px cells, 8 across and 4 down, odd rows shifted
 // half a cell so the raft doesn't read as a grid. The last odd-row cell wraps round to the left
@@ -154,17 +157,14 @@ void drawLiveEgg(Framebuffer& fb, const EggPick& p, const ClutchCrop& crop, int 
 
 void drawVerdict(Framebuffer& fb, const EggPickHost& host, const EggPick& p) {
     const char* verdict = p.won ? "LIVE EGG FOUND" : "DECOY - IT GOT AWAY";
-    // The effect line is the one thing an arcade raft can't inherit: there is no
-    // egg behind it, so it names the payout screen that comes next instead of a
-    // clock it didn't touch.
-    const char* effect = host.inArcadeRun() ? (p.won ? "CABINET CLEARED" : "NO PRIZE")
-                         : p.won ? "HATCHES TWICE AS FAST"
-                                       : "HATCHES ON ITS OWN CLOCK";
-    drawTextCentered(fb, 30, verdict, palColor(Pal::INK));
-    drawTextCentered(fb, 186, effect,
-                     p.won ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
-    const char* hint = "B CONTINUE";
-    drawButtonHintCentered(fb, 204, hint, palColor(Pal::INK_DIM));
+    drawTextCentered(fb, kVerdictY, verdict, palColor(Pal::INK));
+    // An arcade raft has no egg behind it, so it names the payout screen that comes next.
+    if (host.inArcadeRun())
+        drawTextCentered(fb, kEffectY, p.won ? "CABINET CLEARED" : "NO PRIZE",
+                         palColor(p.won ? Pal::ACCENT : Pal::INK_DIM));
+    else
+        drawHatchGain(fb, {p.won ? HatchGain::Kind::Halved : HatchGain::Kind::None});
+    drawButtonHintCentered(fb, kHintY, "B CONTINUE", palColor(Pal::INK_DIM));
 }
 
 // A solid bar down the outer edge of the aimed half, against the crop, because
@@ -183,7 +183,6 @@ void drawAimBar(Framebuffer& fb, const EggPick& p, const ClutchCrop& crop) {
 // UI_HINT_BAND, laid out like the buttons, each arrow pointing at the half its button claims. The
 // aimed one is lit, so the band shows the choice a second way.
 void drawAimBand(Framebuffer& fb, const EggPick& p) {
-    constexpr int kHintY = 204;
     constexpr int kPad = 10;
     const Rgb565 lit = palColor(Pal::ACCENT), dim = palColor(Pal::INK_DIM);
     const Rgb565 aCol = p.secondHalf ? dim : lit;
@@ -211,7 +210,7 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
     if (!pick) return;
     const EggPick& p = *pick;
 
-    drawTextCentered(fb, 14, "SPOT THE PHISH", palColor(Pal::INK));
+    drawTextCentered(fb, kTitleY, "SPOT THE PHISH", palColor(Pal::INK));
     const ClutchCrop crop = clutchCrop(p);
     drawClutchCrop(fb, crop.src, crop.destX, crop.destY, crop.zoom);
     drawLiveEgg(fb, p, crop, host.screenBeat());
@@ -223,12 +222,12 @@ void EggPickScreen::draw(Framebuffer& fb, const EggPickHost& host) const {
     char round[24];
     std::snprintf(round, sizeof(round), "ROUND %d / %d", p.round + 1,
                   p.rounds);
-    drawTextCentered(fb, 30, round, palColor(Pal::INK_DIM));
+    drawTextCentered(fb, kVerdictY, round, palColor(Pal::INK_DIM));
 
     drawAimBar(fb, p, crop);
     const char* aimed = p.splitsColumns() ? (p.secondHalf ? "RIGHT HALF" : "LEFT HALF")
                                           : (p.secondHalf ? "BOTTOM HALF" : "TOP HALF");
-    drawTextCentered(fb, 186, aimed, palColor(Pal::INK));
+    drawTextCentered(fb, kEffectY, aimed, palColor(Pal::INK));
     drawAimBand(fb, p);
 }
 

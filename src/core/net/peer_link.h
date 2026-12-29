@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "core/content/content_crews.h"
+#include "core/net/crew_team.h"
 #include "tunables.h"
 
 namespace mal {

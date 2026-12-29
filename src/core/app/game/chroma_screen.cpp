@@ -12,6 +12,7 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/ui/button_hints.h"
+#include "core/ui/hatch_board.h"
 #include "core/ui/widgets.h"
 #include "core/render/sprite.h"
 
@@ -43,12 +44,7 @@ constexpr int kChipH = 22;
 constexpr int kChipGap = 6;
 constexpr int kChipW = (kWaterW - (kChromaSkins - 1) * kChipGap) / kChromaSkins;
 
-// Shared with the Clutch Pick and the Isolation buffer, so the hatch minigames sit their text in
-// the same places.
-constexpr int kTitleY = 14;
-constexpr int kVerdictY = 30;
-constexpr int kEffectY = 186;
-constexpr int kHintY = 204;
+using namespace hatch_board;
 
 // In the water's own pixels.
 constexpr int kSweepW = 3;
@@ -162,6 +158,13 @@ void drawChips(Framebuffer& fb, const Chromatophore& run) {
     }
 }
 
+// Enough passes to spend the whole clock hatch it on the spot.
+HatchGain gainOf(const Chromatophore& run, uint32_t hatchRemainMs) {
+    const uint32_t offMs = static_cast<uint32_t>(run.passes()) * kChromaPassMs;
+    return hatchRemainMs <= offMs ? HatchGain{HatchGain::Kind::Now}
+                                  : hatchSooner(static_cast<int>(offMs / (60u * 1000u)));
+}
+
 void drawVerdict(Framebuffer& fb, const ChromaHost& host) {
     const Chromatophore& run = host.chroma();
     const bool clean = run.clean();
@@ -169,24 +172,16 @@ void drawVerdict(Framebuffer& fb, const ChromaHost& host) {
     drawTextCentered(fb, kVerdictY, verdict, palColor(Pal::INK));
 
     // Priced in incubation, which an arcade run has none of: the payout screen shows its money.
-    char effect[32];
-    if (host.inArcadeRun())
+    if (host.inArcadeRun()) {
+        char effect[32];
         std::snprintf(effect, sizeof(effect), "%d PASS%s   GOAL %d", run.passes(),
                       run.passes() == 1 ? "" : "ES", kArcadeChromaWinPasses);
-    else if (host.petRecord().bootHatchRemainMs <=
-             static_cast<uint32_t>(run.passes()) * kChromaPassMs)
-        std::snprintf(effect, sizeof(effect), "HATCHING NOW");
-    else if (run.passes() == 0)
-        std::snprintf(effect, sizeof(effect), "HATCHES ON ITS OWN CLOCK");
-    else
-        std::snprintf(effect, sizeof(effect), "HATCHES %u MIN SOONER",
-                      static_cast<unsigned>(static_cast<uint32_t>(run.passes()) *
-                                            kChromaPassMs / (60u * 1000u)));
-    drawTextCentered(fb, kEffectY, effect,
-                     run.passes() > 0 ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
-
-    const char* hint = "B CONTINUE";
-    drawButtonHintCentered(fb, kHintY, hint, palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kEffectY, effect,
+                         palColor(run.passes() > 0 ? Pal::ACCENT : Pal::INK_DIM));
+    } else {
+        drawHatchGain(fb, gainOf(run, host.petRecord().bootHatchRemainMs));
+    }
+    drawButtonHintCentered(fb, kHintY, "B CONTINUE", palColor(Pal::INK_DIM));
 }
 
 void drawRound(Framebuffer& fb, const Chromatophore& run) {

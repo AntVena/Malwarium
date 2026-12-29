@@ -15,7 +15,7 @@ Maintenance runs keep the docs that way through small, regular passes.
 
 ## The pile
 
-### Docs cleanup / decision-history sweep. Last run: 2026-12-23
+### Docs cleanup / decision-history sweep. Last run: 2026-12-29
 Two surfaces, two rules, and one prose style across both.
 
 **Docs (`docs/`, and the standards beside the code):** cull dated historical narration (session logs, "shipped on <date>",
@@ -37,7 +37,7 @@ contrast framing ("X, not Y", "rather than", "not just") into a plain statement 
 contrast carries no decision, and delete sentences that add emphasis without a fact. Docs
 first: they are read more often than any one comment.
 
-### Self-architecture review. Last run: 2026-12-23
+### Self-architecture review. Last run: 2026-12-29
 Check the `game_*.cpp` module split for size creep past ~600 lines. Look for cross-file duplication,
 dead code, and orphaned helpers that should have moved to `game_internal.h` or been deleted. Verify
 actual file sizes, don't trust what a doc says they are. Sources are globbed (`CMakeLists.txt`,
@@ -59,8 +59,8 @@ written; this run finds where the code falls short. Look for:
   The last four are peers; `core/device/platform.h` takes the two leaf vocabulary headers
   `core/render/color.h` and `core/audio/sound.h` from them, which is expected;
 - a draw function with more than four inputs, or a `bool` parameter;
-- a type with more than one reason to change. `Game` is the standing case, tracked on the
-  board; a new feature added straight into `Game` is a finding.
+- a type with more than one reason to change. A new feature added straight into `Game` is a
+  finding (`src/core/app/game/README.md` says what stays there).
 
 Verify a refactor that touches drawing against `./tools/screens.sh` rendered BEFORE the
 change. The frames are deterministic, so `diff -rq` of the two directories is a
@@ -111,7 +111,7 @@ that showed it. Run `python3 tools/smells.py` for the finders; the judgement is 
 
 Fix what is small in the run, and put the rest on the board with its size.
 
-### The Robert C. Martin review. Last run: 2026-12-23
+### The Robert C. Martin review. Last run: 2026-12-29
 Let chance pick the section, so nobody steers it to code that is already tidy:
 
 ```

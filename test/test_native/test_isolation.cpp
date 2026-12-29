@@ -348,6 +348,7 @@ void test_isolation_clean_run_hatches_and_unlocks() {
     CHECK(snd.count(Sound::Point) == g.isolation().dots() - 1);
     CHECK(snd.count(Sound::Clear) == 1 && snd.count(Sound::Crash) == 0);
     CHECK(g.nav() == Game::Nav::Isolation);        // parked on the verdict, waiting on B
+    CHECK(says(g, "HATCHING NOW", Pal::ACCENT));
     // A still board asks for no more than the heartbeat, so the device can clock down
     // under a verdict nobody has answered.
     g.tick(t += kHeartbeatMs);

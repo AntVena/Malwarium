@@ -356,6 +356,7 @@ void test_eggpick_win_halves_incubation() {
     eggPickPlayPerfect(g);
     CHECK(g.eggPick()->round == kEggPickRounds);
     CHECK(g.eggPick()->resolved && g.eggPick()->won);
+    CHECK(says(g, "LIVE EGG FOUND", Pal::INK) && says(g, "HATCHES TWICE AS FAST", Pal::ACCENT));
     CHECK(g.petRecord().bootHatchRemainMs == kBootHatchMs / 2);
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);
@@ -374,6 +375,7 @@ void test_eggpick_miss_keeps_full_incubation() {
     g.onButton(press(Button::B));
     CHECK(!g.eggPick()->targetInSpan());                      // already lost
     CHECK(g.eggPick()->resolved && !g.eggPick()->won);         // and the run knows it, now
+    CHECK(says(g, "HATCHES ON ITS OWN CLOCK", Pal::INK_DIM));
     CHECK(g.eggPick()->round == 1);                          // resolved on the turn it lost it
     g.onButton(press(Button::B));
     CHECK(g.nav() == Game::Nav::Idle);

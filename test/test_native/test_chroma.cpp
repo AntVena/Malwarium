@@ -290,6 +290,7 @@ void test_chroma_clean_hatch_pops_the_egg_and_unlocks() {
         g.tick(t += kFxAnimMs);
     }
     CHECK(g.chroma().clean() && g.chroma().passes() == kChromaRounds);
+    CHECK(says(g, "HATCHING NOW", Pal::ACCENT));
     CHECK(snd.count(Sound::Point) == kChromaRounds - 1);
     CHECK(snd.count(Sound::Clear) == 1 && snd.count(Sound::Crash) == 0);
     CHECK(earned(g, ach::kNeverSeen));   // banked with the verdict

@@ -70,10 +70,10 @@ the firmware, so the site and the device agree on where a frame ends.
 ## Design rules baked in
 
 - Reveal states: `locked` (lock card, no text) · `seen` (frag-ramp glitch
-  silhouette + hint, name/context masked, stage shown / line masked. D-P2) ·
+  silhouette + hint, name/context masked, stage shown / line masked) ·
   `hatched`/`unlocked` (full record). Wild malbeasts: seen on encounter,
-  full on first win (D-P3). Evolution arrows respect target reveal state (D-P1).
-- Green-lead terminal (`calm`), cyan `accent` strictly links/focus (D-P4).
+  full on first win. Evolution arrows respect target reveal state.
+- Green-lead terminal (`calm`), cyan `accent` strictly links/focus.
 - Dual-coding: every state = glyph + fill treatment, never colour alone.
   The site passes a grayscale screenshot.
 - CRT: 1px/3px scanlines + edge vignette, derived tints, `pointer-events:none`,

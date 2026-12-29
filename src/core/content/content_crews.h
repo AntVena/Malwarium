@@ -8,10 +8,9 @@
 
 #include <cstdint>
 
-namespace mal {
+#include "core/net/crew_team.h"
 
-// Blue defends and Red attacks. Told apart by word and glyph, never by colour alone.
-enum class CrewTeam : uint8_t { Blue, Red };
+namespace mal {
 
 // The short NAME ("RED"), and the DOCTRINE its own screen leads with ("OPERATORS").
 const char* crewTeamName(CrewTeam team);

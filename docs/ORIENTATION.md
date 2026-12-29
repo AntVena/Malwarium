@@ -53,7 +53,9 @@ malwarium/
 │   ├── COMMENT_STANDARD.md how to write a comment that won't rot
 │   └── MAINTENANCE.md      the recurring self-review pile
 ├── include/             ← config.h (the verified pinout) · tunables.h (cross-cutting balance)
-├── src/core/app/        ← the engine spine: Game, split across game/game_*.cpp
+├── src/core/app/        ← the engine spine: Game, split across game/game_*.cpp, and the screens
+│                          and runs it holds + their README
+├── src/core/audio/      ← the sound vocabulary
 ├── src/core/content/    ← content tables, one file per type + their standards & naming docs
 │   └── areas/              one folder per EXPL area
 ├── src/core/device/     ← platform.h (the interface each target implements) + the status it reports
@@ -62,6 +64,8 @@ malwarium/
 ├── src/core/render/     ← framebuffer, sprites, effects, FONT_UI + RENDER_PIPELINE.md
 ├── src/core/ui/         ← the shipped screens, on layout.h's grid
 ├── src/platform/esp32/  ← drivers, radio arbiter, AP server + HARDWARE.md
+├── src/platform/        ← beside it: host/ (the SDL preview) · web/ (the browser demo)
+├── test/test_native/    ← the native gates
 ├── tools/               ← gen_assets.py, gen_font.py (by hand), gen_pedia_data.py,
 │                          check_*.py (the gates that are not C++), make_web_tar.py, screens.sh,
 │                          host helpers
@@ -72,9 +76,10 @@ malwarium/
 └── web/                 ← the SD-served 'Pedia bundle
 ```
 
-**A shipped screen's contract is the screen.** `src/core/ui/` and `game_render*.cpp` are the truth
-about how a screen behaves; there is no parallel document to keep in sync. What *is* documented is
-the system a new screen is authored against: the visual language, the asset manifest, this file.
+**A shipped screen's contract is the screen.** `src/core/app/game/` (input) and `src/core/ui/`
+(drawing) are the truth about how a screen behaves; there is no parallel document to keep in sync.
+What *is* documented is the system a new screen is authored against: the visual language, the asset
+manifest, this file.
 
 ---
 
@@ -136,14 +141,14 @@ vocabulary is `src/core/audio/sound.h`; a care alert also wakes the panel on the
 MERGE HUB / PEERS / LINK), which is where device-level identity and radio social features live,
 except while explore-mode is running, where the chord opens that walk's control overlay instead.
 That overlay is a cursor list, like combat's Exploit picker: the chord is the way in, and plain
-A/B/C drive it from there. Its rows are Network Ping · Warp · **auto-progress** · Stop explore.
-Auto-progress steps the area ladder by itself, positionally, so a finished ladder keeps rotating
-instead of stopping at the frontier. The EXPL globe on the carousel turns while it's armed, and on
-a re-farmed (already cleared) rung the walk badge counts the wins down to the next one: the
-Bandwidth pool that slot otherwise shows is already on the status line under it. The overlay's
-footer carries **XP / WIN**: what a wild win on the armed rung actually pays as a percentage of the
-flat base, level-difference curve and live bonuses folded in, which is what says a rung has been
-outgrown.
+A/B/C drive it from there. Its rows are NETWORK PING · SHORTCUT · **AUTO-PROGRESS** · SINKHOLES ·
+SOUND · STOP EXPLORE. Auto-progress steps the area ladder by itself, positionally, so a finished
+ladder keeps rotating instead of stopping at the frontier. The EXPL globe on the carousel turns
+while it's armed, and on a re-farmed (already cleared) rung the walk badge counts the wins down to
+the next one: the Bandwidth pool that slot otherwise shows is already on the status line under it.
+The overlay's footer carries **XP / WIN**: what a wild win on the armed rung actually pays as a
+percentage of the flat base, level-difference curve and live bonuses folded in, which is what says a
+rung has been outgrown.
 
 **EXPL opens on an ACTIVITY PICKER, not on the ladder** (`ExplCat`, `core/ui/ui_state.h`).
 There are four kinds of thing to do behind that slot and a single flat list of them puts the
@@ -281,8 +286,9 @@ evolution line under `src/core/content/creatures/`, not a table in a doc.
 
 ## Currency
 
-**Bits.** Starting balance 100 (`kStartBits`). Sinks: satisfying a Lockout's currency demand, and area shops.
-Earned from combat, loot caches, network events and Sim-Battle upkeep.
+**Bits.** Starting balance 100 (`kStartBits`). Sinks: area shops, the Rig Shop's upgrades and
+services, a defrag, and a Lockout's demand. Earned from combat (Sim-Battle too), loot, caches, the
+arcade, the Decryptogram, Hacker Rank and selling a Daemon.
 
 The combat payout scales to the opponent's stage-rank **R** (Process 2, Script 3, Daemon 4: a Boot
 Sector is never fought). A normal opponent pays a random integer in **[R, R²]**; a **boss** rolls
@@ -446,20 +452,20 @@ the bound). Anything worth more than a SHAKE (rewards, ladders, trades, consensu
 per-frame signing first, along with the Honeypot/IDS defensive mods.
 
 **Crews** are a player-level allegiance on the Red/Blue axis that outlives any one pet. Enlisting
-requires a **home network** (one chosen explicitly from everything the device can see, live scan
-and walked history alike) designating the operator its defender. The CREW screen is **four views**
+requires a **home network** (one chosen explicitly from everything the device can see, live scan and
+walked history alike) designating the operator its defender. The CREW screen is **four views**
 rather than one list, because allegiance is the piece of player identity this device asks you to
 author: a hub that states who you are and offers the two sides, a side's own roster, a crew's own
 page, and the home-network picker as a modal over the hub. The side is dual-coded down all of them
 in one order of authority: the word, then the glyph, then the tint. Each crew grants a signature PVE
 Exploit as an extra row in the combat A+C picker, and the Exploit is where the crew's whole
-character lives: Red's bank damage into Power or copy the malbeast's own buffs; Blue's negate hits
-outright, snap the pet's stats back to what it walked in with, or hold a death save that pays the
-overkill back as Power. Each is one `CrewExploitKind` and one case in the single applier: three
-metering shapes (charges, turns, or sticky-for-the-fight) cover the vocabulary, so a new crew never
-widens the Combatant. The **Red/Blue archetype layer** (Operators:
-Botmaster/Insider Threat/Ghost vs. Guardians: Orchestrator/Watchdog/Dispatcher) are the open
-piece. Their power must live in the flag *contest*, never in the capture itself.
+character lives (`src/core/content/content_crews.cpp`): Red's turn on the malbeast, such as banking
+damage dealt into Power, and Blue's keep the pet standing, such as negating hits outright. Each is
+one `CrewExploitKind` and one case in the single applier: three metering shapes (charges, turns, or
+sticky-for-the-fight) cover the vocabulary, so a new crew never widens the Combatant. The **Red/Blue
+archetype layer** (Operators: Botmaster/Insider Threat/Ghost vs. Guardians:
+Orchestrator/Watchdog/Dispatcher) are the open piece. Their power must live in the flag *contest*,
+never in the capture itself.
 
 ---
 

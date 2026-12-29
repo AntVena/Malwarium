@@ -8,6 +8,7 @@
 #include "core/render/framebuffer.h"
 #include "core/render/palette.h"
 #include "core/ui/button_hints.h"
+#include "core/ui/hatch_board.h"
 #include "core/ui/widgets.h"
 #include "core/model/isolation.h"
 
@@ -24,29 +25,38 @@ constexpr int kBoardX = (kActiveW - kBoardW) / 2;
 constexpr int kBoardY = 46;
 constexpr int kWall = 2;          // the buffer wall, drawn just outside the play area
 
-// Where the Clutch Pick, the other hatch minigame, puts its text.
-constexpr int kTitleY = 14;
-constexpr int kVerdictY = 30;
-constexpr int kEffectY = 186;
-constexpr int kHintY = 204;
+using namespace hatch_board;
 
 int cellX(int cell) { return kBoardX + (cell % kIsolationCols) * kCell; }
 int cellY(int cell) { return kBoardY + (cell / kIsolationCols) * kCell; }
 
-}  // namespace
-
-void isolationWorth(char* out, size_t cap, const Isolation& run, bool arcade) {
-    if (arcade)
-        std::snprintf(out, cap, "%d BYTES   GOAL %d", run.dots(), kArcadeIsolationWinBytes);
-    else if (run.running())
-        std::snprintf(out, cap, "-%d MIN   %d TO CLEAN", run.dots(), run.goal() - run.dots());
-    else if (run.clean())
-        std::snprintf(out, cap, "HATCHING NOW");
-    else if (run.dots() == 0)
-        std::snprintf(out, cap, "HATCHES ON ITS OWN CLOCK");
-    else
-        std::snprintf(out, cap, "HATCHES %d MIN SOONER", run.dots());
+// A byte is a minute off the egg's clock.
+HatchGain gainOf(const Isolation& run) {
+    return run.clean() ? HatchGain{HatchGain::Kind::Now} : hatchSooner(run.dots());
 }
+
+// What the run is worth, live or parked on its result. An egg's is priced in minutes; a cabinet's
+// is endless, so it reads bytes against the line the till pays at.
+void drawWorth(Framebuffer& fb, const IsolationHost& host) {
+    const Isolation& run = host.isolation();
+    if (!host.inArcadeRun() && !run.running()) {
+        drawHatchGain(fb, gainOf(run));
+        return;
+    }
+    char worth[32];
+    if (host.inArcadeRun())
+        std::snprintf(worth, sizeof(worth), "%d BYTES   GOAL %d", run.dots(),
+                      kArcadeIsolationWinBytes);
+    else
+        std::snprintf(worth, sizeof(worth), "-%d MIN   %d TO CLEAN", run.dots(),
+                      run.goal() - run.dots());
+    drawTextCentered(fb, kEffectY, worth,
+                     palColor(run.running()    ? Pal::INK
+                              : run.dots() > 0 ? Pal::ACCENT
+                                               : Pal::INK_DIM));
+}
+
+}  // namespace
 
 void IsolationScreen::onButton(IsolationHost& host, const ButtonEvent& ev) {
     if (host.onGameBriefInput(ev)) return;
@@ -91,13 +101,7 @@ void IsolationScreen::draw(Framebuffer& fb, const IsolationHost& host) const {
         drawTextCentered(fb, kVerdictY, run.clean() ? "BUFFER CLEAN" : "COLLISION - RUN ENDED",
                          ink);
 
-    // In minutes off the incubation clock, which is what the run is paid in.
-    char worth[32];
-    isolationWorth(worth, sizeof(worth), run, host.inArcadeRun());
-    drawTextCentered(fb, kEffectY, worth,
-                     palColor(run.running()     ? Pal::INK
-                              : run.dots() > 0 ? Pal::ACCENT
-                                               : Pal::INK_DIM));
+    drawWorth(fb, host);
 
     drawButtonHintCentered(fb, kHintY, run.running() ? "A LEFT   C RIGHT" : "B CONTINUE",
                            palColor(Pal::INK_DIM));

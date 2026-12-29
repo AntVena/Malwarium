@@ -157,10 +157,7 @@ void test_arcade_isolation_is_off_the_clock() {
     // the player. kArcadeIsolationWinBytes is the till's win line, not the board's.
     CHECK(g.isolation().endless() && g.isolation().goal() == 0);
     // With no finish to count down to, the board names the line it is paid at instead.
-    char worth[32], want[32];
-    isolationWorth(worth, sizeof(worth), g.isolation(), /*arcade=*/true);
-    std::snprintf(want, sizeof(want), "0 BYTES   GOAL %d", kArcadeIsolationWinBytes);
-    CHECK(std::strcmp(worth, want) == 0);
+    CHECK(says(g, fmt("0 BYTES   GOAL %d", kArcadeIsolationWinBytes).c_str(), Pal::INK));
     CHECK(!g.petRecord().inEggPhase());                       // a raised pet, playing for fun
 
     // Steer nothing: the worm starts heading right and walks into the far wall, which
@@ -169,6 +166,9 @@ void test_arcade_isolation_is_off_the_clock() {
     for (int i = 0; i < 400 && g.isolation().running(); ++i)
         g.tick(static_cast<uint32_t>((i + 1) * 400));
     CHECK(!g.isolation().running());
+    const int dots = g.isolation().dots();
+    CHECK(says(g, fmt("%d BYTES   GOAL %d", dots, kArcadeIsolationWinBytes).c_str(),
+               dots > 0 ? Pal::ACCENT : Pal::INK_DIM));   // lit only if it scored
     g.onButton(press(Button::B));                 // park -> finish
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
@@ -479,7 +479,8 @@ void test_chroma_screen_shows_the_water_the_skin_and_the_sweep() {
     CHECK(shows(g, "SPOTTED - RUN ENDED") && hints(over, "B CONTINUE", Pal::INK_DIM));
     const int n = g.chroma().passes();
     const char* es = n == 1 ? "" : "ES";
-    CHECK(shows(g, fmt("%d PASS%s   GOAL %d", n, es, kArcadeChromaWinPasses).c_str()));
+    CHECK(says(g, fmt("%d PASS%s   GOAL %d", n, es, kArcadeChromaWinPasses).c_str(),
+               n > 0 ? Pal::ACCENT : Pal::INK_DIM));
 }
 
 // A cabinet starts nothing while it is locked, and leaves no run behind.

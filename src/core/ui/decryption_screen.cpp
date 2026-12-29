@@ -10,6 +10,7 @@
 #include "core/ui/layout.h"
 #include "core/ui/button_hints.h"
 #include "core/ui/gauges.h"
+#include "core/ui/hatch_board.h"
 #include "core/ui/widgets.h"
 
 namespace mal {
@@ -30,7 +31,7 @@ constexpr int kFeedbackX = kBoardX + kDecryptionSlots * (kCellW + kCellGap) + 6;
 constexpr int kProbeRuleY = kBoardY + kCellH + 4;
 
 constexpr int kHeadingY = 10;
-constexpr int kEffectY = 186;
+using hatch_board::kEffectY;
 constexpr int kStatusY = 172;
 
 // The revealed key on a lost board: cells at a size that fits beside the verdict.
@@ -152,21 +153,15 @@ void drawVerdict(Framebuffer& fb, const DiskDecryption& d, DecryptStakes stakes)
         drawText(fb, kBoardX, kStatusY, verdict, palColor(Pal::INK));
     }
 
-    char effect[32];
-    if (stakes == DecryptStakes::Arcade)
-        std::snprintf(effect, sizeof(effect), "SCORE %d / %d", d.score(),
+    if (stakes == DecryptStakes::Arcade) {
+        char score[32];
+        std::snprintf(score, sizeof(score), "SCORE %d / %d", d.score(),
                       DiskDecryption::maxScore());
-    // Said as what happens to the EGG, in words a first-time player already has: this
-    // is the first verdict the device ever shows, and "incubation" is not one of them.
-    else if (cracked)
-        std::snprintf(effect, sizeof(effect), "HATCHES TWICE AS FAST");
-    else
-        std::snprintf(effect, sizeof(effect), "HATCHES ON ITS OWN CLOCK");
-    drawTextCentered(fb, kEffectY, effect,
-                     cracked ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM));
-
-    const char* hint = "B CONTINUE";
-    drawButtonHintCentered(fb, kEffectY + 14, hint, palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kEffectY, score, palColor(cracked ? Pal::ACCENT : Pal::INK_DIM));
+    } else {
+        drawHatchGain(fb, {cracked ? HatchGain::Kind::Halved : HatchGain::Kind::None});
+    }
+    drawButtonHintCentered(fb, kEffectY + 14, "B CONTINUE", palColor(Pal::INK_DIM));
 }
 
 }  // namespace
