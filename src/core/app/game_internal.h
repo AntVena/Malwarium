@@ -35,6 +35,8 @@ Game::HoldTarget Game::screenHold() {
 // Game::settleBackupDrive is its one caller.
 const char* backupDriveAchievement(Combatant::BackupUse used, Combat::Outcome outcome);
 
+// The Sealed Cache a new network drops. `roll` is 0..99.
+const char* rollNetworkDiscoveryCacheId(int roll);
 // The Sealed Cache a new handshake capture drops, and the one a flag held for its whole
 // window adds. `roll` is 0..99. Defined in game_net.cpp; game_link.cpp also rolls it.
 const char* rollHandshakeCaptureCacheId(int roll);

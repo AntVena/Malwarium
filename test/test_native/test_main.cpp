@@ -588,7 +588,7 @@ int g_failures = 0;
     RUN(test_every_area_has_a_guardian_with_its_own_move) \
     RUN(test_a_welcome_is_as_likely_as_it_says) \
     RUN(test_a_percent_roll_is_as_likely_as_it_says) \
-    RUN(test_there_is_always_a_cache_to_find) \
+    RUN(test_there_is_always_a_cache_and_a_key_to_find) \
     RUN(test_a_new_meeting_has_no_answer_yet) \
     RUN(test_every_guardian_speaks_and_fits_the_panel) \
     RUN(test_guardian_greeting_rides_the_riddles_cipher) \
@@ -1317,6 +1317,7 @@ int g_failures = 0;
     RUN(test_audit_mode_is_saved_soon) \
     RUN(test_a_network_between_ranks_pays_no_rank) \
     RUN(test_handshake_cache_rarities_pay_their_odds) \
+    RUN(test_a_capture_leaves_a_flag_already_up_alone) \
     RUN(test_audit_legacy_capture_without_scan_normalizes_on_load) \
     RUN(test_eapol_parse_classifies_messages)     \
     RUN(test_eapol_parse_rejects_non_eapol)       \
@@ -1331,7 +1332,7 @@ int g_failures = 0;
     RUN(test_pcap_naming_sanitizes_and_falls_back_to_bssid) \
     RUN(test_handshake_already_captured_query)    \
     RUN(test_network_discovery_reward_fires_once_per_network) \
-    RUN(test_network_discovery_reward_rarity_ratio) \
+    RUN(test_network_discovery_pays_its_odds_and_says_either_line) \
     RUN(test_handshake_capture_reward_fires_once_per_handshake) \
     RUN(test_handshake_capture_reward_rarity_ratio) \
     /* Move drop tables + malbeast roster depth */ \

@@ -1,5 +1,6 @@
 #include "core/app/game.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <iterator>
 
@@ -7,7 +8,6 @@
 #include "core/content/areas/area_defs.h"
 #include "core/content/content_tables.h"
 #include "core/ui/expl_rows.h"
-#include "core/model/lcg.h"
 #include "core/model/weighted_pick.h"
 #include "core/model/combat_rewards.h"
 #include "core/model/enemy_scaling.h"
@@ -38,8 +38,8 @@ void Game::startEndlessZone(int zone) {
     if (!player_.op.world.zoneOpen(zone)) return;
     // The run takes over what the pet armed. "The best depth" means this pet's, now.
     ZoneGear& gear = player_.pet.armed.gear[zone];
-    const int depth = armedStartDepth(zone);
-    ExploreWalk run = ExploreWalk::started(kAreaCount + zone, 0, depth > 0 ? depth : 0);
+    ExploreWalk run =
+        ExploreWalk::started(kAreaCount + zone, 0, std::max(armedStartDepth(zone), 0));
     run.arming = gear.next;
     run.startBonusPct = gear.startBonusPct;
     gear = ZoneGear{};
@@ -47,18 +47,9 @@ void Game::startEndlessZone(int zone) {
 }
 
 void Game::exploreBadgeLabel(char* out, size_t n) const {
-    if (const EndlessZoneDef* z = walk_.zone()) {
-        std::snprintf(out, n, "%s", z->badge);
-        return;
-    }
-    // The area's short name and the sub-area, "CITRUS 3". An area that gives no short one falls
-    // back on its first word, and a gate says whether that fits.
-    const char* badge = explSectorBadge(walk_.sector);
-    char word[12];
-    size_t w = 0;
-    for (; badge[w] && badge[w] != ' ' && w < sizeof(word) - 1; ++w) word[w] = badge[w];
-    word[w] = '\0';
-    std::snprintf(out, n, "%s %d", word, walk_.sub + 1);
+    const char* badge = zoneBadge(walk_.sector);
+    if (walk_.zone()) std::snprintf(out, n, "%s", badge);
+    else std::snprintf(out, n, "%s %d", badge, walk_.sub + 1);
 }
 
 void Game::doExploreStep() {
@@ -84,10 +75,7 @@ void Game::doExploreStep() {
 void Game::returnToExplore() {
     show(Nav::Idle);
     walk_.stepBeat = 0;
-    if (walk_.restart) {                    // the next run of the zone just lost in
-        walk_.restart = false;
-        startGeared(walk_.zoneIndex());
-    }
+    if (walk_.restart) startGeared(walk_.zoneIndex());   // the next run of the zone just lost in
     applyPendingRankUp();
     autoArmBackupShield(kRigRowContinuousBackup);   // mid-run re-arm
     maybeAutoDefrag();                              // hands-off upkeep
@@ -95,10 +83,9 @@ void Game::returnToExplore() {
 }
 
 void Game::autoProgressStep() {
-    // Run at every hand-back, so this decides when a step is due. An endless zone has no next
-    // rung: its depth is the progress.
-    if (!player_.op.autoProgress || !walk_.active || walk_.zone() || walk_.winsToBoss() > 0)
-        return;
+    // Run at every hand-back, so this decides when a step is due: an ended walk has its wins still
+    // to earn. An endless zone has no next rung: its depth is the progress.
+    if (!player_.op.autoProgress || walk_.zone() || walk_.winsToBoss() > 0) return;
     const LadderStep next = player_.op.world.nextStep(walk_.sector, walk_.sub);
     switch (next.to) {
         case LadderStep::To::Walk: startExplore(next.area, next.sub); return;
@@ -121,11 +108,7 @@ int Game::exploreXpEfficiencyPct() const {
     if (const EndlessZoneDef* z = endlessZone(walk_.sector)) {
         enemyLevel = endlessEnemyLevel(*z, player_.pet.level, walk_.streak);
     } else {
-        const int a = walk_.sector < 0 ? 0
-                    : walk_.sector >= kExplSectors ? kExplSectors - 1 : walk_.sector;
-        const int sub = walk_.sub < 0 ? 0
-                      : walk_.sub >= kExplSubAreas ? kExplSubAreas - 1 : walk_.sub;
-        enemyLevel = bandedLevel(ladderBandCentre(a, sub), player_.pet.level);
+        enemyLevel = bandedLevel(ladderBandCentre(walk_.sector, walk_.sub), player_.pet.level);
     }
     const int xp = player_.pet.xpWorth(applyCombatXpBonus(wildWinXpOver(enemyLevel)));
     return (xp * 100 + base / 2) / base;      // rounded, so a small trim still shows
@@ -174,7 +157,6 @@ std::vector<WarpDestination> Game::warpDestinations() const {
     std::vector<WarpDestination> out;
     const AreaDef& here = area(walk_.sector);
     for (const ItemDef* d : registry_.allItems()) {
-        if (!d) continue;
         const bool held = player_.bag.count(d->id) > 0;
         switch (d->walkWarp) {
             case ItemDef::WalkWarp::Shop:
@@ -209,13 +191,12 @@ void Game::resolveSafeRestEvent(const ItemDef& d) {
 }
 
 void Game::setWalkFlavor(const char* s) {
-    walk_.say("%s", s ? s : "");
-    dirty_ = true;
+    walk_.say("%s", s);
 }
 
 void Game::resolveCacheEvent() {
     // A cache with no findWeight is only ever granted. There is always one to find
-    // (test_there_is_always_a_cache_to_find).
+    // (test_there_is_always_a_cache_and_a_key_to_find).
     const std::vector<const ItemDef*> all = registry_.allItems();
     const int hit = weightedPick(rng_, static_cast<int>(all.size()), [&all](int i) {
         return all[i]->use == ItemDef::Use::OpenContainer ? all[i]->cache.findWeight : 0;
@@ -227,12 +208,11 @@ void Game::resolveCacheEvent() {
 }
 
 void Game::resolveKeyItemEvent() {
-    std::vector<const ItemDef*> pool;
-    for (const ItemDef* k : registry_.allItems())
-        if (k->walkWarp != ItemDef::WalkWarp::None) pool.push_back(k);
-    if (pool.empty()) return;
-    lcgAdvance(rng_);
-    const ItemDef& d = *pool[(rng_ >> 16) % pool.size()];
+    const std::vector<const ItemDef*> all = registry_.allItems();
+    const int hit = weightedPick(rng_, static_cast<int>(all.size()), [&all](int i) {
+        return all[i]->walkWarp != ItemDef::WalkWarp::None ? 1 : 0;
+    });
+    const ItemDef& d = *all[hit];
     takeFound(d);
     walk_.say("%s - SHORTCUT (A+C)", d.displayName);
 }

@@ -7,17 +7,14 @@
 #include "core/app/game_internal.h"
 #include "core/ui/expl_rows.h"
 #include "core/model/hacker_rank.h"
-#include "core/model/lcg.h"
 
 namespace mal {
 
-namespace {
 // `roll` is 0 to 99, here and below.
 const char* rollNetworkDiscoveryCacheId(int roll) {
     return roll < kNetDiscoveryCacheCommonPct ? "sealed_cache_common"
-                                               : "sealed_cache_uncommon";
+                                             : "sealed_cache_uncommon";
 }
-}  // namespace
 
 const char* rollHandshakeCaptureCacheId(int roll) {
     if (roll < kHandshakeCaptureCacheUncommonPct) return "sealed_cache_uncommon";
@@ -124,8 +121,7 @@ void Game::resolveNetworkDiscovery(WifiEvent& ev) {
             ++player_.op.networksSeen;
             checkHackerRankUp();
             takeFoundCache(rollNetworkDiscoveryCacheId(rollD100()));
-            lcgAdvance(rng_);
-            say((rng_ >> 16) % 2 == 0 ? "ADMIRING %s" : "ENVIES %s'S BANDWIDTH", name);
+            say(chance(50) ? "ADMIRING %s" : "ENVIES %s'S BANDWIDTH", name);
             cueEmote(Emote::Question);
             break;
         case NetDiscovery::Fond:
@@ -134,11 +130,11 @@ void Game::resolveNetworkDiscovery(WifiEvent& ev) {
             break;
     }
     player_.pet.model.setHappiness(player_.pet.model.happiness() + kNetDiscoveryFoundHappyBonus);
-    markSaveDirty();
 }
 
 bool Game::registerHandshake(const uint8_t* bssid) {
-    // Every capture opens the hot window. The credit is once per network, by the ledger, whose
+    // Every capture opens the hot window, and a flag with it unless one is already up: a duel for
+    // that one may still be running. The credit is once per network, by the ledger, whose
     // oldest entry rotates out (handshake_ledger.h).
     const bool opensFlag = air_.capture().armed() && !linkPlay_.flag();
     air_.capture().noteHandshake(nowMs_);

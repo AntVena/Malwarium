@@ -11,10 +11,9 @@ int explSectorTier(int idx) {
 const char* explSectorName(int idx) {
     return isIndex(idx, kExplSectors) ? area(idx).name : "";
 }
-const char* explSectorBadge(int idx) {
-    if (!isIndex(idx, kExplSectors)) return "";
-    const AreaDef& a = area(idx);
-    return a.badge ? a.badge : a.name;   // no short name authored: the display name, whole
+const char* zoneBadge(int sector) {
+    if (const EndlessZoneDef* z = endlessZone(sector)) return z->badge;
+    return isIndex(sector, kExplSectors) ? area(sector).badge : "";
 }
 const char* sectorTitle(int idx) {
     return isIndex(idx, kExplSectors) ? area(idx).title : "";

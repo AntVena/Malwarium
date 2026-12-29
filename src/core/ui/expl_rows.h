@@ -75,8 +75,8 @@ inline bool explRowInLevel(int row, ExplCat cat, int navArea) {
 // A sector's name and place, off its AreaDef.
 int explSectorTier(int idx);
 const char* explSectorName(int idx);
-// The walk badge (AreaDef::badge): the whole name when a row gives none.
-const char* explSectorBadge(int idx);
+// The short name an area or an endless zone goes by, on the walk and in the archive.
+const char* zoneBadge(int sector);
 const char* explSubAreaName(int sector, int idx);
 
 // The equippable Title for beating an area's gauntlet, "" out of range. Game keeps which are

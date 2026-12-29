@@ -1004,6 +1004,23 @@ void test_handshake_cache_rarities_pay_their_odds() {
     CHECK(uncommon == kHandshakeCaptureCacheUncommonPct && rare == kHandshakeCaptureCacheRarePct);
 }
 
+// A flag outlives its window while a duel decides it, and capture can be listening again by then. A
+// network heard there pays its SHAKE and leaves that flag up.
+void test_a_capture_leaves_a_flag_already_up_alone() {
+    SaveData d;
+    std::strcpy(d.active.id, "paypup");
+    d.settings.netScanEnabled = d.settings.auditCaptureEnabled = 1;
+    d.heldFlag = 0x0C0000000003ull;
+    MemSaveStore store;
+    store.save(serializeSave(d));
+    Game g(StartMode::Hatched, "paypup", &store);
+    CHECK(g.linkPlay().flag() && g.airwaves().capture().armed());
+    const uint8_t other[6] = {0x61, 0, 0, 0, 0, 0x01};
+    CHECK(g.registerHandshake(other));
+    CHECK(g.linkPlay().flag() && g.linkPlay().flag()->bssid == 0x0C0000000003ull);
+    CHECK(g.operatorRecord().cant.handshakesSeen == 1);
+}
+
 // A legacy save from before the single control could hold capture-ON with
 // scan-OFF (the two toggles were independent). On load, scan is pulled up so the
 // invariant holds: capture never runs without its discovery feed.
@@ -1390,27 +1407,36 @@ void test_network_discovery_reward_fires_once_per_network() {
     resolveWifiEventToIdle(g);
 }
 
-// The reward rolls common or uncommon (kNetDiscoveryCacheCommonPct), and both must be reachable.
-// Each sample is classed by its flavor line, since the walk's own cache finds would skew an item
-// count.
-void test_network_discovery_reward_rarity_ratio() {
+// The cache drops at its odds. The line said over it is a roll of its own, so either line comes
+// with either cache, and the pet stops to wonder at the find.
+void test_network_discovery_pays_its_odds_and_says_either_line() {
+    int common = 0;
+    for (int roll = 0; roll < 100; ++roll)
+        common += std::strcmp(rollNetworkDiscoveryCacheId(roll), "sealed_cache_common") == 0;
+    CHECK(common == kNetDiscoveryCacheCommonPct);
+
     Game g{StartMode::Hatched};
-    const int kSamples = 60;
-    int common = 0, uncommon = 0;
-    for (int i = 0; i < kSamples; ++i) {
-        uint8_t bssid[6] = {0x50, static_cast<uint8_t>(i >> 8), static_cast<uint8_t>(i),
-                            0, 0, 0};
+    int seen[2][2] = {};
+    bool wondered = false;
+    for (int i = 0; i < 60; ++i) {
+        const uint8_t bssid[6] = {0x50, 0, static_cast<uint8_t>(i), 0, 0, 0};
         const int commonBefore = g.inventory().count("sealed_cache_common");
         const int uncommonBefore = g.inventory().count("sealed_cache_uncommon");
         queueAndReachWifiEvent(g, bssid, "S");
-        CHECK(std::strstr(g.wifiEvent()->discoveryLine, "ADMIRING") ||
-              std::strstr(g.wifiEvent()->discoveryLine, "ENVIES"));
-        if (g.inventory().count("sealed_cache_common") > commonBefore) ++common;
-        else if (g.inventory().count("sealed_cache_uncommon") > uncommonBefore) ++uncommon;
+        const bool admires = std::strstr(g.wifiEvent()->discoveryLine, "ADMIRING");
+        CHECK(admires || std::strstr(g.wifiEvent()->discoveryLine, "ENVIES"));
+        const bool gotCommon = g.inventory().count("sealed_cache_common") > commonBefore;
+        CHECK(gotCommon || g.inventory().count("sealed_cache_uncommon") > uncommonBefore);
+        ++seen[admires][gotCommon];
         resolveWifiEventToIdle(g);
+        // Home again it reacts, after whatever the way there gave it to react to.
+        for (int b = 0; i == 0 && b < 60 && g.nav() == Nav::Idle && !wondered; ++b) {
+            g.tick(g.nowMs() + kHeartbeatMs);
+            wondered = g.home().playingEmote() == Emote::Question;
+        }
     }
-    CHECK(common > 0 && uncommon > 0);   // both tiers reachable
-    CHECK(common + uncommon == kSamples);
+    CHECK(wondered);
+    for (const auto& line : seen) CHECK(line[0] > 0 && line[1] > 0);
 }
 
 // A genuinely new CAPTURED HANDSHAKE reward fires exactly once per BSSID, mirrors

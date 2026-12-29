@@ -118,8 +118,7 @@ struct AreaDef {
     const char* id;    // stable id, e.g. "citrus_circuit" (matches the folder name)
     const char* name;  // display name, e.g. "CITRUS CIRCUIT"
     // Its name on the walk's badge (Game::exploreBadgeLabel). SEVEN characters is what the line can
-    // spare, and a gate measures it. Authored, since no rule cuts every name well. nullptr is the
-    // first word of `name`.
+    // spare, and a gate measures it. Every area writes one, since no rule cuts every name well.
     const char* badge;
     const char* title; // zone-completion Title granted on clearing this area's gauntlet
     // Its backdrop. SceneId::None is a plain `paper` field.

@@ -56,6 +56,5 @@ int storyEntryCount();
 StoryEntry storyEntryAt(int index);
 
 const char* storyBeatWord(StoryBeat beat);
-const char* storyZoneBadge(int sector);
 
 }  // namespace mal

@@ -420,7 +420,7 @@ void test_story_archive_opens_the_row_it_points_at() {
     const auto pointsAt = [&](int row) {
         const StoryEntry& e = read[row];
         const std::string where =
-            fmt("%s - %s", storyZoneBadge(e.sector), storyBeatWord(e.beat));
+            fmt("%s - %s", zoneBadge(e.sector), storyBeatWord(e.beat));
         Framebuffer fb(kActiveW, kActiveH);
         g.render(fb);
         int x = 0, y = 0;

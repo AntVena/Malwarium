@@ -35,7 +35,7 @@ void drawStoryPage(Framebuffer& fb, const std::vector<ProseRow>& rows,
 
 struct StoryArchiveRow {
     const char* title = "";
-    const char* zone = "";   // storyZoneBadge
+    const char* zone = "";   // zoneBadge
     const char* beat = "";   // storyBeatWord
 };
 

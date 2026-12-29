@@ -1,6 +1,7 @@
 #include "core/app/game/chapters_screen.h"
 
 #include "core/is_index.h"
+#include "core/ui/expl_rows.h"
 #include "core/ui/layout.h"
 #include "core/ui/story_screen.h"
 
@@ -33,7 +34,7 @@ void ChaptersScreen::draw(Framebuffer& fb, const ChaptersHost& host) const {
     for (const StoryEntry& e : entries) {
         StoryArchiveRow r;
         r.title = e.chapter->title;
-        r.zone = storyZoneBadge(e.sector);
+        r.zone = zoneBadge(e.sector);
         r.beat = storyBeatWord(e.beat);
         rows.push_back(r);
     }

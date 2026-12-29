@@ -43,14 +43,4 @@ const char* storyBeatWord(StoryBeat beat) {
     return "";
 }
 
-const char* storyZoneBadge(int sector) {
-    if (const EndlessZoneDef* z = endlessZone(sector)) return z->badge;
-    if (!isIndex(sector, kAreaCount)) return "";
-    // The same fallback AreaDef::badge documents: a row that authored no short name
-    // reads as its display name whole, which fits only by luck and is measured by the
-    // same gate that measures every other badge.
-    const AreaDef& a = area(sector);
-    return a.badge ? a.badge : a.name;
-}
-
 }  // namespace mal
