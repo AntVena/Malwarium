@@ -58,6 +58,11 @@ void test_theme_invariants() {
         // would take the one channel that says where you are.
         CHECK(std::fabs(lum(Pal::ACCENT) - paper) > 0.25f);
 
+        // A crew's name is written in its side's colour, on the page and on a focused row's bar.
+        for (const Pal side : {Pal::TEAM_RED, Pal::TEAM_BLUE})
+            for (const Pal under : {Pal::PAPER, Pal::TRACK})
+                CHECK(std::fabs(lum(side) - lum(under)) > 0.25f);
+
         // The decryption five, whose only non-colour channel is this ladder: nothing is
         // written on a cell, so a theme that collapsed two rungs would make the board
         // unplayable in grayscale without failing anything else. Monotonic in whichever

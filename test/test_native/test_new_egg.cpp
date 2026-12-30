@@ -76,9 +76,9 @@ void test_the_line_choice_names_the_way_back() {
     tapC(g);
     CHECK(g.nav() == Nav::ModalLineSelect);
     // The marked line is the one B lays.
-    CHECK(finds(rendered(g), "RANSOMWARE", palColor(Pal::INK)));
+    CHECK(focused(g, "RANSOMWARE"));
     tapA(g);
-    CHECK(finds(rendered(g), "RANSOMWARE", palColor(Pal::INK_DIM)));
+    CHECK(says(g, "RANSOMWARE", Pal::INK) && !focused(g, "RANSOMWARE"));
 
     Game racked{StartMode::Hatched, "paypup"};
     earnEveryLine(racked);
@@ -98,11 +98,11 @@ void test_each_egg_starts_its_screens_afresh() {
         tapA(g);                                     // left on the second line
         g.resetToHatch();
         CHECK(g.nav() == Nav::ModalLineSelect);
-        CHECK(finds(rendered(g), "RANSOMWARE", palColor(Pal::INK)));   // the first line, marked
+        CHECK(focused(g, "RANSOMWARE"));             // the first line, marked
         tapA(g);
-        CHECK(!finds(rendered(g), "RANSOMWARE", palColor(Pal::INK)));
+        CHECK(!focused(g, "RANSOMWARE"));
         tapC(g);                                     // no pet to go back to: still here
-        for (int i = 0; !finds(rendered(g), "RANSOMWARE", palColor(Pal::INK)); ++i) {
+        for (int i = 0; !focused(g, "RANSOMWARE"); ++i) {
             CHECK(i < 8);
             if (i == 8) return;
             tapA(g);
@@ -122,8 +122,7 @@ void test_each_egg_starts_its_screens_afresh() {
     }
 }
 
-// The line picker names every line, one under another, with the marked one in the brighter ink
-// behind a cursor.
+// The line picker names every line, one under another, with one of them on the bar.
 void test_line_picker_marks_one_line() {
     Game g{StartMode::Hatched, "paypup"};
     earnEveryLine(g);
@@ -137,9 +136,8 @@ void test_line_picker_marks_one_line() {
         int last = 0;
         for (std::size_t i = 0; i < lines.size(); ++i) {
             int y = 0;
-            CHECK(finds(fb, lines[i]->displayName, palColor(i == on ? Pal::INK : Pal::INK_DIM),
-                        nullptr, &y));
-            CHECK(y > last && onRow(fb, ">", Pal::ACCENT, y) == (i == on));
+            CHECK(finds(fb, lines[i]->displayName, palColor(Pal::INK), nullptr, &y));
+            CHECK(y > last && focused(fb, lines[i]->displayName) == (i == on));
             last = y;
         }
     }

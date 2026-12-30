@@ -73,7 +73,7 @@ void PeersScreen::draw(Framebuffer& fb, const PeersHost& host) const {
 
     if (host.linkAmbientStarved()) drawAmbientNote(fb);
 
-    drawHackerHint(fb, n > 0 ? "A NEXT" : "", "C BACK");
+    drawHintBand(fb, n > 0 ? "A NEXT  C BACK" : "C BACK");
 }
 
 }  // namespace mal

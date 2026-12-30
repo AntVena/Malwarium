@@ -466,10 +466,10 @@ void test_home_net_picker_claims_the_row_it_is_on() {
     CHECK(g.cfgScreen() == CfgScreen::HomeNet);
     CrewNetRow rows[kNetVisibleCap];
     CHECK(g.crewNetworkRows(rows, kNetVisibleCap) == 2);
-    CHECK(says(g, rows[0].name, Pal::INK) && says(g, rows[1].name, Pal::INK_DIM));
+    CHECK(focused(g, rows[0].name) && !focused(g, rows[1].name));
     CHECK(says(g, "NEW", Pal::INK_DIM) && !says(g, "HOME", Pal::ACCENT));
     tapA(g);
-    CHECK(says(g, rows[0].name, Pal::INK_DIM) && says(g, rows[1].name, Pal::INK));
+    CHECK(says(g, rows[0].name, Pal::INK) && focused(g, rows[1].name));
     tapB(g);
     CHECK(g.operatorRecord().homeNetworkKey == rows[1].key);
     tapB(g);                               // back in, the claimed one says so
@@ -727,13 +727,13 @@ void test_crew_screen_says_where_you_stand() {
     tapA(g);                                              // RED
     tapB(g);
     tapB(g);                                              // its first crew
-    CHECK(says(g, "NEEDS A HOME NET", Pal::WARN) && says(g, "B ENLIST", Pal::INK_DIM));
+    CHECK(says(g, "NEEDS A HOME NET", Pal::WARN) && !hints(g, "B ENLIST", Pal::INK));
 
     g.setHomeNetwork(0x001122334455ull, "HOME_AP");
-    CHECK(says(g, "ENLIST", Pal::ACCENT) && says(g, "B ENLIST", Pal::ACCENT));
+    CHECK(hints(g, "B ENLIST  C BACK", Pal::INK));
     CHECK(!says(g, "NEEDS A HOME NET", Pal::WARN));
     tapB(g);
-    CHECK(says(g, "B LEAVE", Pal::ACCENT));
+    CHECK(hints(g, "B LEAVE  C BACK", Pal::INK));
     tapC(g);
     CHECK(says(g, "JOINED", Pal::ACCENT));
     tapA(g);                                              // off the first row, then out
@@ -747,7 +747,7 @@ void test_crew_screen_says_where_you_stand() {
     CHECK(!finds(hub, "YOURS", teamColor(CrewTeam::Blue)));
     tapB(g);                                              // a side reopens on its first crew
     tapB(g);
-    CHECK(says(g, "B LEAVE", Pal::ACCENT));
+    CHECK(hints(g, "B LEAVE  C BACK", Pal::INK));
 }
 
 // A side longer than its page: every crew on it can be brought into view.
@@ -792,13 +792,9 @@ void test_peers_rows_say_what_is_known() {
 
     for (uint8_t i = 2; i <= 4; ++i) hear(i, "SOMEBODY");
     CHECK(!says(g, "UNKNOWN OP", Pal::INK) && !says(g, "UNKNOWN OP", Pal::INK_DIM));
-    int y = 0;
-    CHECK(finds(rendered(g), "SOMEBODY", palColor(Pal::INK), nullptr, &y));
-    CHECK(painted(rendered(g), [&](Framebuffer& f) {
-        drawRowCursor(f, 2, y + 1, palColor(Pal::ACCENT));
-    }));
+    CHECK(focused(g, "SOMEBODY"));
     for (int i = 0; i < 3; ++i) tapA(g);                  // the one met before is last
-    CHECK(says(g, "UNKNOWN OP", Pal::INK));
+    CHECK(focused(g, "UNKNOWN OP"));
 
     PeerRow row;
     row.crewName = "DENIERS";
@@ -1434,8 +1430,8 @@ void test_the_roster_marks_your_own_crew() {
         g.onButton(press(Button::A));
         g.onButton(press(Button::B));
         g.render(fb);
-        CHECK(inkIn(fb, joined, 0, 28, kMargin + 8, 60));   // the cursor, on the first row
-        CHECK(finds(fb, "B OPEN", joined));
+        CHECK(inkIn(fb, joined, 0, kRowTop, kMargin, 60));   // the cursor, on the first row
+        CHECK(hints(fb, "A NEXT  B OPEN  C BACK", Pal::INK));
         int x = 0, y = 0;
         CHECK(finds(fb, "JOINED", joined, &x, &y) == (row == side));
         if (row == side) {

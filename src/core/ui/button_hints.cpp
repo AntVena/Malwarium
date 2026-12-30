@@ -53,13 +53,8 @@ void drawHeaderHold(Framebuffer& fb, const char* hint) {
     drawButtonHint(fb, kActiveW - kMargin - textWidth(hint), kTitleY, hint, palColor(Pal::INK_DIM));
 }
 
-void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
-                    VerbState state) {
-    const int textY = kHackerHintRuleY + 6;
-    fb.fillRect(0, kHackerHintRuleY, kActiveW, 1, palColor(Pal::TRACK));
-    if (secondary) drawButtonHint(fb, kMargin, textY, secondary, palColor(Pal::INK_DIM));
-    drawTextRight(fb, textY, primary,
-                  palColor(state == VerbState::Ready ? Pal::ACCENT : Pal::INK_DIM));
+void drawHintReason(Framebuffer& fb, const char* reason) {
+    drawTextCentered(fb, kHintReasonY, reason, palColor(Pal::INK_DIM));
 }
 
 }  // namespace mal

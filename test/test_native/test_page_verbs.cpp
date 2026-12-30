@@ -222,8 +222,8 @@ void test_verb_rule_off_the_menus() {
     g.setHomeNetwork(0x001122334455ull, "HOME_AP");
     for (int i = 0; i < 3; ++i) i ? tapB(g) : tapA(g);
     const auto page = [&] { return drawn([&](Framebuffer& f) { g.render(f); }); };
-    CHECK(cursors(page()) == 0 && says(g, "B ENLIST", Pal::ACCENT));
+    CHECK(cursors(page()) == 0 && hints(g, "B ENLIST", Pal::INK));
     tapB(g);
     CHECK(cursors(page()) == 0);
-    CHECK(says(g, "JOINED", Pal::ACCENT) && says(g, "B LEAVE", Pal::ACCENT));
+    CHECK(says(g, "JOINED", Pal::ACCENT) && hints(g, "B LEAVE", Pal::INK));
 }

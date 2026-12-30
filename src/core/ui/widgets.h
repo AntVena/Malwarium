@@ -80,6 +80,10 @@ void drawScrollbar(Framebuffer& fb, int trackTop, int trackH, int total, int scr
 // UI_CURSOR_ROW: a 5x7 triangle, and nothing else (VISUAL_LANGUAGE §4.1).
 void drawRowCursor(Framebuffer& fb, int x, int y, Rgb565 c);
 
+// UI_ROW_BAR: the focused row of a list whose text starts at kMargin, with the cursor in the margin
+// beside it at `cursorY`. The bar marks the row, so a list keeps every usable name in ink.
+void drawRowBar(Framebuffer& fb, int y, int h, int cursorY);
+
 // `labelY` is the heading text's y. Stops short of the scrollbar.
 void drawHeadingRule(Framebuffer& fb, int labelY);
 

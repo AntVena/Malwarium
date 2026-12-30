@@ -94,6 +94,7 @@ void VaultScreen::draw(Framebuffer& fb, const VaultHost& host) const {
     const int n = rows(host, r, kMaxRows);
     if (n == 0) {
         drawText(fb, kMargin, 40, "NOTHING TO CASH IN", palColor(Pal::INK_DIM));
+        drawHintBand(fb, "C BACK");
         return;
     }
     const int sel = rowInList(row_, n);
@@ -101,8 +102,7 @@ void VaultScreen::draw(Framebuffer& fb, const VaultHost& host) const {
     for (int v = 0; v < kHackerListRows && scrollTop + v < n; ++v) {
         const int i = scrollTop + v;
         const int rowY = kHackerListTop + v * kHackerListRowH;
-        const bool s = i == sel;
-        if (s) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
+        if (i == sel) drawRowBar(fb, rowY - 7, kHackerListRowH - 2, rowY);
         // The cache glyph takes its rarity's colour. The tint is extra: every
         // container's name carries the tier word ("Epic Cache"), and the list is
         // ordered by it. See core/ui/theme.h.
@@ -111,8 +111,7 @@ void VaultScreen::draw(Framebuffer& fb, const VaultHost& host) const {
         char line[40];
         std::snprintf(line, sizeof(line), "%s x%d", r[i]->displayName,
                       host.inventory().count(r[i]->id));
-        drawText(fb, kMargin + 26, rowY, line,
-                 s ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
+        drawText(fb, kMargin + 26, rowY, line, palColor(Pal::INK));
     }
     drawScrollbar(fb, kHackerListTop, kHackerListRows * kHackerListRowH, n, scrollTop,
                   kHackerListRows);
@@ -124,7 +123,7 @@ void VaultScreen::draw(Framebuffer& fb, const VaultHost& host) const {
     // row, which has no bulk gesture to advertise.
     const bool bulk = host.rig().owned(kRigRowBulkOpen) && !ticket;
     if (bulk) drawHeaderHold(fb, "HOLD B OPEN ALL");
-    drawHackerHint(fb, "A NEXT  C BACK", ticket ? "B PLAY" : "B DECRYPT");
+    drawHintBand(fb, ticket ? "A NEXT  B PLAY  C BACK" : "A NEXT  B DECRYPT  C BACK");
 }
 
 void VaultScreen::onReveal(VaultHost& host, const ButtonEvent& ev) {

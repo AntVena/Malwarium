@@ -29,9 +29,6 @@ void LineSelectScreen::stepList(const LineSelectHost& host, int dir) {
 }
 
 void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
-    // Full 224x224, no track/header chrome. Grayscale-safe: the highlighted line carries
-    // BOTH a ">" cursor glyph (shape) and INK vs INK_DIM (luminance), so a desaturated
-    // screenshot still reads the selection.
     fb.clear(palColor(Pal::PAPER));
     const char* title = "NEW SPECIMEN";
     drawTextCentered(fb, 46, title, palColor(Pal::INK));
@@ -44,20 +41,17 @@ void LineSelectScreen::draw(Framebuffer& fb, const LineSelectHost& host) const {
     const int rowH = 24;
     const int top = 100;
     for (int i = 0; i < n; ++i) {
-        const bool on = (i == sel);
         const int y = top + i * rowH;
         const char* name = lines[i]->displayName;
         const int nameW = textWidth(name);
         const int x = (kActiveW - nameW) / 2;
-        if (on) drawText(fb, x - 16, y, ">", palColor(Pal::ACCENT));
-        drawText(fb, x, y, name, on ? palColor(Pal::INK) : palColor(Pal::INK_DIM));
+        if (i == sel) drawFocusPlate(fb, y - 6, rowH - 4, y);
+        drawText(fb, x, y, name, palColor(Pal::INK));
     }
 
     // C is named only when the press does something: with a pet on the rack to go back to.
-    drawButtonHintCentered(fb, kActiveH - 26,
-                           host.operatorRecord().arch.rack.empty() ? "A NEXT  B HATCH"
-                                                                   : "A NEXT  B HATCH  C BACK",
-                           palColor(Pal::INK_DIM));
+    drawHintBand(fb, host.operatorRecord().arch.rack.empty() ? "A NEXT  B HATCH"
+                                                             : "A NEXT  B HATCH  C BACK");
 }
 
 }  // namespace mal

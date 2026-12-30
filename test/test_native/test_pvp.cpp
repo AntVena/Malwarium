@@ -669,7 +669,7 @@ void test_link_screen_is_answered_on_purpose() {
     CHECK(says(a, "CHALLENGE SENT", Pal::INK) && says(a, "OPERATOR_B", Pal::ACCENT));
     relayPvp(a, macA, b, macB);
     CHECK(says(b, "CHALLENGES YOU", Pal::INK));
-    CHECK(hints(b, "C REFUSE", Pal::INK_DIM) && says(b, "B FIGHT", Pal::ACCENT));
+    CHECK(hints(b, "B FIGHT  C REFUSE", Pal::INK));
     tapA(b);
     CHECK(b.linkPlay().phase() == PvpPhase::Invited);
     tapC(b);

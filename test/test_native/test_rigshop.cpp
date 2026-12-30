@@ -1144,7 +1144,7 @@ void test_merge_hub_walks_and_cooks() {
     const auto stock = [&](int covered) {
         return fmt("HAVE %d OF %d INGREDIENTS", covered, recipeStock(g.inventory(), r).needed);
     };
-    const int title = at(r.displayName, Pal::INK_DIM), count = at(stock(0), Pal::WARN);
+    const int title = at(r.displayName, Pal::INK), count = at(stock(0), Pal::WARN);
     CHECK(title >= 0 && count >= title + kLineH);
     CHECK(at(kMergeRecipes[2].displayName, Pal::INK_DIM) > count + kFontH);
 
@@ -1162,11 +1162,13 @@ void test_merge_hub_walks_and_cooks() {
     CHECK(at(kMergeRecipes[2].displayName, Pal::INK_DIM) > below + kLineH);
 
     const int had = g.inventory().count(r.outputId);
+    CHECK(hints(g, "A NEXT  C BACK", Pal::INK));            // B leaves the band while it can't cook
     g.onButton(press(Button::B));
     CHECK(g.inventory().count(r.outputId) == had);
     for (const RecipeInput& in : r.inputs)
         if (in.id) g.inventory().add(in.id, in.qty);
     CHECK(says(g, fmt("NEED %d HAVE %d", r.inputs[0].qty, r.inputs[0].qty).c_str(), Pal::INK));
+    CHECK(hints(g, "A NEXT  B MERGE  C BACK", Pal::INK));
     g.onButton(press(Button::B));
     CHECK(g.inventory().count(r.outputId) == had + r.outputQty);
 

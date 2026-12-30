@@ -11,8 +11,7 @@
 namespace mal {
 
 void drawExplRowFocus(Framebuffer& fb, int y, int pitch) {
-    fb.fillRect(2, y, kActiveW - 4, pitch - 2, palColor(Pal::TRACK));
-    drawRowCursor(fb, 3, y + (pitch - 7) / 2, palColor(Pal::ACCENT));
+    drawRowBar(fb, y, pitch - 2, y + (pitch - 7) / 2);
 }
 
 Rgb565 explNameInk(RowFocus focus, int beat) {

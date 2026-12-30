@@ -152,12 +152,9 @@ anything the moment two things claim it; position and `Pal::INK` vs `INK_DIM` ca
 The header band's title (`drawHeaderBand`) is the claim every screen makes. A second claim
 has to earn its place the same way: **Bold is allowed where the grayscale test (§1.3) fails
 without it**, i.e. where the line that should lead is drawn in a colour that desaturates to
-the level of the text it heads. Three places pass that test today, each with its reason at
+the level of the text it heads. Two places pass that test today, each with its reason at
 the call site:
 
-- **The CREW side roster** (`CrewScreen::drawTeam`): the focused crew's name is side-coloured, and
-  in grayscale Blue lands at the motto's `ink-dim` level. Unfocused names are `ink` over a
-  dim motto, so they stay Regular.
 - **The CREW detail's Exploit name** (`CrewScreen::drawDetail`): `accent` over `ink` prose, which in
   grayscale sits between the prose and the dim readout above it.
 - **The Decryptogram status line** (`cryptogram_screen.cpp`), the one line that says what the
@@ -246,7 +243,7 @@ cannot carry:
 
 - **A header names one group among several.** A header over the only group on the page
   (MOVES' slots, which each read `SLOT n`) marks nothing.
-- **Bold follows §2.3**: the header title, plus the three stated exceptions.
+- **Bold follows §2.3**: the header title, plus the two stated exceptions.
 - **Space separates blocks.** Lines inside a block keep the line pitch, and a verdict sits one
   footer gap under its block (§4.1).
 
@@ -258,10 +255,12 @@ once point at nothing, and nobody can read one while its neighbours move.
 list lives on a page: the habitat's buff row, with STAT's BUFFS behind it. The mark that explains
 something the player would take for a fault comes first, where the count cannot hide it.
 
-**In a list with a highlight bar, a dim name is one the player can't use.** The bar and `▸` already
-say which row is picked, so every usable row's name is `ink`, focused or not. Dimming the rest too
-makes a full list look shut (SHORTCUT TO's `REST & RESTORE` without its key is dim beside two rows
-that work). The Hacker face's lists have no bar, and dim the rows that are not in focus.
+**The focused row of a list lies on a bar, and a dim name is one the player can't use.** The filled
+`track` bar and its `▸` say which row is picked, on both faces, so every usable row's name is `ink`,
+focused or not. Dimming the rest too makes a full list look shut (SHORTCUT TO's `REST & RESTORE`
+without its key is dim beside two rows that work). Rows whose text starts at the margin draw it with
+`drawRowBar`. A panel that is no row is outlined, never filled: a fill beside a list reads as the
+row in focus (CREW's own-crew card).
 
 ### 4.1 Detail pages
 
@@ -289,7 +288,7 @@ one red line, the gate. A lit gate is the reason B is gone, so nothing under it 
    title, and a page with a single thing to do has no `▸` at all.
 3. When B can do nothing, it leaves the bar, and the page says why: `- NOT ENOUGH BITS -`,
    `LOCKED - IN SLOT 2`, `- NO FREE RACK SLOT -`. A pick whose rows carry the reason themselves
-   (TRADE IN's offers) already has. The Hacker face dims the verb instead of dropping it (§4.2).
+   (TRADE IN's offers) already has.
 
 What B would cost or displace is a fact rather than a verb, so it stays: MAINT's
 `FAIL: +15 FRAG, +1 ERROR`, MOVES' `SWAPS OUT <move>`.
@@ -305,20 +304,16 @@ and 28px below its last, against the 18px its rows keep between themselves.
 
 ### 4.2 Hint lines
 
-The line naming what the buttons do is drawn one of two ways, one per face. On both, the
-buttons are in `accent` and the words beside them are not (`drawButtonHint`): four pairs fill a
-fight's band with one space between words, and the colour is what says where each begins.
+The line naming what the buttons do is `drawHintBand` on both faces: a filled `track` strip across
+the bottom 16px (`kHintBandH`), the copy centred in `ink`, words run together without dashes
+(`A NEXT  B OPEN  C BACK`). The buttons are in `accent` and the words beside them are not (`drawButtonHint`): four pairs fill a fight's band with one space between
+words, and the colour is what says where each begins. `tools/check_hint_bands.py` measures every
+band's copy against the canvas.
 
-- **Pet face: `drawHintBand`.** A filled `track` strip across the bottom 16px
-  (`kHintBandH`), the copy centred in `ink`, words run together without dashes
-  (`A NEXT  B OPEN  C BACK`). `tools/check_hint_bands.py` measures every band's copy
-  against the canvas.
-- **Hacker face: `drawHackerHint`.** A rule at `kActiveH - 26` and the verbs at
-  `kActiveH - 20`. No fill; the secondary verbs `ink-dim` at the left, the one verb the
-  screen exists for right-aligned, button and word both in `accent` (both dimmed when it can't
-  fire right now). What a held
-  B does stands in the header's right end (`drawHeaderHold`: `HOLD B OPEN ALL`), because the
-  line is full of what the taps do.
+- **What a held B does** goes in the header's right end (`drawHeaderHold`: `HOLD B OPEN ALL`) where
+  the taps fill the band.
+- **Why B does nothing** goes in a dim line over the band (`drawHintReason`: `NOT ENOUGH BITS`),
+  unless the row says so itself (MERGE HUB's `LOCKED`).
 
 **A's verb is NEXT wherever A walks a list**, a picker or a menu, because every one of
 them steps through the same walk (`game_listnav.cpp`). Two other words cover what NEXT
@@ -359,8 +354,8 @@ means something more, the band says what (CONTRIBUTING, *Hard constraints*):
 | erases the cell behind a text caret | `DELETE` |
 
 **Every list names all three buttons.** A screen whose neighbours say `A NEXT  B OPEN  C BACK`
-and which says less looks broken, or as if the unnamed button does nothing. When B is refused,
-the reason stands beside the dimmed verb (SHOP's `NOT ENOUGH BITS`).
+and which says less looks broken, or as if the unnamed button does nothing. When B is refused
+it leaves the band, and the page says why (§4.1).
 
 **The exception rule.** A gesture that an upgrade grants is advertised only once the upgrade
 is owned, so an unowned player's screen is the one where the upgrade never existed. The ITEMS

@@ -20,14 +20,14 @@ void test_link_names_the_flag_it_can_chase() {
     Game a{StartMode::Hatched, "paypup"};
     Game b{StartMode::Hatched, "pingcub"};
     stageContest(a, b, 1000);
-    CHECK(says(b, "FLAG", Pal::ACCENT) && says(b, "B CONTEST", Pal::ACCENT));
+    CHECK(says(b, "FLAG", Pal::ACCENT) && hints(b, "A NEXT  B CONTEST  C BACK", Pal::INK));
     b.liveOperator().cant.lockFlag(apKey(), 1000, b.lifetimeUptimeMs());
-    CHECK(says(b, "FLAG", Pal::INK_DIM) && says(b, "B FIGHT", Pal::ACCENT));
+    CHECK(says(b, "FLAG", Pal::INK_DIM) && hints(b, "A NEXT  B FIGHT  C BACK", Pal::INK));
     b.liveOperator().cant = {};
     tapB(b);
-    CHECK(says(b, "CHASING THE FLAG", Pal::INK) && says(b, "C CANCEL", Pal::ACCENT));
+    CHECK(says(b, "CHASING THE FLAG", Pal::INK) && hints(b, "C CANCEL", Pal::INK));
     relayPvp(b, kMacB, a, kMacA);
-    CHECK(says(a, "SYNCING FIGHT", Pal::INK) && !says(a, "C CANCEL", Pal::ACCENT));
+    CHECK(says(a, "SYNCING FIGHT", Pal::INK) && !hints(a, "C CANCEL", Pal::INK));
 }
 
 // The lines LINK stacks around a full list: what went wrong and the flag in hand above it, the

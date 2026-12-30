@@ -855,7 +855,7 @@ void test_opening_link_asks_for_a_sweep() {
 void test_link_says_how_the_last_challenge_ended() {
     Duel d;
     d.accept();
-    CHECK(says(d.a, "SYNCING FIGHT", Pal::INK) && says(d.a, "C CANCEL", Pal::ACCENT));
+    CHECK(says(d.a, "SYNCING FIGHT", Pal::INK) && hints(d.a, "C CANCEL", Pal::INK));
     tapC(d.a);
     d.invite();
     d.toB();

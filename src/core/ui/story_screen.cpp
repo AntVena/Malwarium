@@ -62,11 +62,7 @@ void drawStoryArchive(Framebuffer& fb, const StoryArchiveRow* rows, int rowCount
         const StoryArchiveRow& r = rows[idx];
         const int y = kRowTop + i * kStoryArchiveRowH;
         const bool focused = (idx == cursor);
-        if (focused) {
-            fb.fillRect(2, y - 2, kActiveW - 4, kStoryArchiveRowH,
-                        palColor(Pal::TRACK));
-            drawRowCursor(fb, 3, y, palColor(Pal::ACCENT));
-        }
+        if (focused) drawRowBar(fb, y - 2, kStoryArchiveRowH, y);
         // Title over a dim line naming where and when: the two-line row EXPL's own
         // list uses, so a chapter reads like the zone row it came from.
         drawTextMarquee(fb, {kMargin, y, kActiveW - 2 * kMargin}, {r.title, palColor(Pal::INK)},

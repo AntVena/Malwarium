@@ -101,7 +101,6 @@ void LinkScreen::draw(Framebuffer& fb, const LinkHost& host) const {
 void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
     const char* head = "";
     const char* sub = "";
-    const char* secondary = "";
     const char* hint = "";
     const bool flag = s.staked();
     switch (s.phase) {
@@ -111,7 +110,7 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
             break;
         case PvpPhase::Invited:
             head = "CHALLENGES YOU"; sub = "NO STAKES  NO EXPLOITS";
-            secondary = "C REFUSE"; hint = "B FIGHT";
+            hint = "B FIGHT  C REFUSE";
             break;
         case PvpPhase::Arming:
             head = "SYNCING FIGHT"; sub = "AGREEING ON THE SEED";
@@ -126,7 +125,7 @@ void LinkScreen::drawSession(Framebuffer& fb, const PvpSession& s) const {
     drawText(fb, kMargin, 56, head, palColor(Pal::INK));
     drawText(fb, kMargin, 56 + kLineH, s.peerTag, palColor(Pal::ACCENT));
     drawText(fb, kMargin, 56 + kLineH * 2, sub, palColor(Pal::INK_DIM));
-    drawHackerHint(fb, secondary, hint);
+    if (hint[0]) drawHintBand(fb, hint);
 }
 
 void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
@@ -146,7 +145,7 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
     }
     listTop += listTop == 50 ? 2 : 3;   // clear of the rule, or of the lines above
     const bool starved = host.linkAmbientStarved();
-    const int visible = visibleBlocks(listTop, starved ? kAmbientNoteY : kHackerHintRuleY);
+    const int visible = visibleBlocks(listTop, starved ? kAmbientNoteY : kActiveH - kHintBandH);
 
     PeerRow rows[kMaxRows];
     const int n = challengeable(host, rows);
@@ -175,12 +174,11 @@ void LinkScreen::drawList(Framebuffer& fb, const LinkHost& host) const {
 
     if (starved) drawAmbientNote(fb);
 
-    // FIGHT is what this screen is for, so it takes the accent verb (VISUAL_LANGUAGE
-    // §4.2) whenever there is someone to fight; with nobody listed, BACK is all there is.
     const bool contest = n > 0 && host.linkPlay().peerFlagOpen(host, rows[rowInList(row_, n)].key,
                                                                nullptr);
-    drawHackerHint(fb, n > 0 ? "A NEXT  C BACK" : "",
-                   n == 0 ? "C BACK" : contest ? "B CONTEST" : "B FIGHT");
+    drawHintBand(fb, n == 0   ? "C BACK"
+                     : contest ? "A NEXT  B CONTEST  C BACK"
+                               : "A NEXT  B FIGHT  C BACK");
 }
 
 }  // namespace mal

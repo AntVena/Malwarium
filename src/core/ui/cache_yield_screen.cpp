@@ -36,7 +36,7 @@ void drawCacheYield(Framebuffer& fb, const ItemDef& cache, int bits, const Yield
                        Overflow::Clip);
     }
 
-    drawHackerHint(fb, nullptr, "B CONTINUE");
+    drawHintBand(fb, "B CONTINUE");
 }
 
 namespace {
@@ -76,7 +76,7 @@ void drawBulkYield(Framebuffer& fb, const ItemDef& cache, const BulkYieldView& v
         drawTallyRow(fb, v.rows[i], i - scrollTop, rowFocus(i, v.cursor), v.beat);
     drawScrollbar(fb, kBulkTop, kBulkVisibleRows * kBulkRowH, v.count, scrollTop, kBulkVisibleRows);
 
-    drawHackerHint(fb, v.count > 1 ? "A NEXT  C BACK" : "C BACK", "B CONTINUE");
+    drawHintBand(fb, v.count > 1 ? "A NEXT  B CONTINUE  C BACK" : "B CONTINUE  C BACK");
 }
 
 }  // namespace mal

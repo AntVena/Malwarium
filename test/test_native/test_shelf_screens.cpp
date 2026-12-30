@@ -134,7 +134,7 @@ void test_shelf_rig_shop_scrolls_only_the_focused_name() {
     enterHackerSlot(g, HackerSlotId::Shop);
     const int rows = kRigRowTop + kRigVisibleRows * kRigRowPitch;
     const Framebuffer before = rendered(g);
-    CHECK(cursorY(before, 2) == kRigRowTop + 1);
+    CHECK(cursorY(before, 3) == kRigRowTop);
     bool moved = false;
     uint32_t t = 0;
     for (int i = 0; i < 40; ++i) {
@@ -157,7 +157,10 @@ void test_shelf_lists_name_all_three_buttons() {
         g.liveOperator().bits = 1 << 20;
         g.inventory().add("sealed_cache_rare", 1);
         enterHackerSlot(g, slot);
-        CHECK(hints(g, "A NEXT  C BACK", Pal::INK_DIM));
+        const char* verb = slot == HackerSlotId::Crew   ? "A NEXT  B OPEN  C BACK"
+                           : slot == HackerSlotId::Shop ? "A NEXT  B BUY  C BACK"
+                                                        : "A NEXT  B DECRYPT  C BACK";
+        CHECK(hints(g, verb, Pal::INK));
     }
 }
 
@@ -179,10 +182,13 @@ void test_shelf_rig_shop_opens_on_a_listed_row() {
     g.liveOperator().bits = 0;
     enterHackerSlot(g, HackerSlotId::Shop);
     CHECK(g.rigShopScreen().slot() == 0);
-    CHECK(cursorY(rendered(g), 2) == kRigRowTop + 1);
-    CHECK(finds(rendered(g), "NOT ENOUGH BITS", dim()) && finds(rendered(g), "B BUY", dim()));
+    CHECK(cursorY(rendered(g), 3) == kRigRowTop);
+    CHECK(finds(rendered(g), "NOT ENOUGH BITS", dim()) && hints(g, "A NEXT  C BACK", Pal::INK));
+    // Every row is for sale, so none is greyed for not being the one in focus.
+    for (const int row : {0, 1, 2})
+        CHECK(finds(rendered(g), std::string(kRigUpgrades[row].displayName, 12).c_str(), ink()));
     g.liveOperator().bits = 1 << 20;
-    CHECK(finds(rendered(g), "B BUY", accent()));
+    CHECK(!finds(rendered(g), "NOT ENOUGH BITS", dim()) && hints(g, "B BUY", Pal::INK));
 
     // With its first row bought out it opens on the next one down, not on nothing.
     g.liveOperator().rig.level[0] = kRigUpgrades[0].maxLevel;
@@ -192,7 +198,7 @@ void test_shelf_rig_shop_opens_on_a_listed_row() {
     tapC(g);
     tapB(g);
     CHECK(g.rigShopScreen().slot() == 1);
-    CHECK(finds(rendered(g), "B BUY", accent()) && cursorY(rendered(g), 2) >= 0);
+    CHECK(hints(g, "B BUY", Pal::INK) && cursorY(rendered(g), 3) >= 0);
 
     // Every step round the list stays on a row the screen drew, and the SERVICES head slot
     // counts what is running of what is owned.
@@ -200,12 +206,12 @@ void test_shelf_rig_shop_opens_on_a_listed_row() {
     for (int i = 0; i <= kRigUpgradeCount; ++i) {
         tapA(g);
         const Framebuffer fb = rendered(g);
-        const int y = cursorY(fb, 2);
+        const int y = cursorY(fb, 3);
         CHECK(y >= 0);
         if (g.rigShopScreen().slot() != kRigSlotServices) continue;
         sawHead = true;
-        CHECK(y == kRigRowTop + 1 && beside(fb, "SERVICES", ink(), "1/2 ON", ink()));
-        CHECK(finds(fb, "B OPEN", accent()));
+        CHECK(y == kRigRowTop && beside(fb, "SERVICES", ink(), "1/2 ON", ink()));
+        CHECK(hints(fb, "A NEXT  B OPEN  C BACK", Pal::INK));
     }
     CHECK(sawHead);
 }
@@ -407,7 +413,7 @@ void test_shelf_bulk_open_lists_every_item() {
         CHECK(y >= 0);
         // The focused row is the item the tally holds there: its count is on that line.
         CHECK(finds(lineAt(fb, y), qty, ink()));
-        CHECK(hints(fb, "A NEXT  C BACK", Pal::INK_DIM));
+        CHECK(hints(fb, "A NEXT  B CONTINUE  C BACK", Pal::INK));
         tapA(g);
     }
     CHECK(cursorY(rendered(g), 8) == first);   // and a lap ends back at the top
@@ -427,6 +433,8 @@ void test_shelf_bulk_open_lists_every_item() {
             drawBulkYield(f, *content().item("sealed_cache_common"), v);
         });
     };
+    // With one kind there is nowhere to step.
+    CHECK(hints(page(2, icon), "A NEXT", Pal::INK) && !hints(page(1, icon), "A NEXT", Pal::INK));
     const Framebuffer fits = page(6, icon), spills = page(16, icon);
     CHECK(regionDiffers(fits, spills, kActiveW - 12, 40, kActiveW, 184));
     CHECK(!regionDiffers(fits, spills, 0, 40, kActiveW - 12, 200));
@@ -444,7 +452,7 @@ void test_shelf_cache_reveal_names_what_it_paid() {
     for (const YieldItem& it : items)
         CHECK(beside(fb, it.def->displayName, ink(), rarityName(it.def->rarity),
                      rarityColor(it.def->rarity)));
-    CHECK(finds(fb, "B CONTINUE", accent()));
+    CHECK(hints(fb, "B CONTINUE", Pal::INK));
     // A row with art leads with it, and its name moves over.
     const YieldItem bare = {content().item("applets"), nullptr};
     const YieldItem drawnOne = {bare.def, itemIcon(content(), "applets")};
@@ -589,18 +597,17 @@ void test_shelf_services_board_says_what_b_does() {
         // The label names the position the tap moves to, the whole way round the switch.
         for (int flip = 0; flip < (def.askable ? 3 : 2); ++flip) {
             const Framebuffer fb = rendered(g);
-            const int y = cursorY(fb, 2);
+            const int y = cursorY(fb, 3);
             CHECK(y >= 0);
             const ServiceMode mode = rig().serviceMode(row);
             const char* says = !def.askable ? (mode == ServiceMode::Off ? "B START" : "B STOP")
                                : mode == ServiceMode::On  ? "B SET ASK"
                                : mode == ServiceMode::Ask ? "B SET NO"
                                                           : "B SET YES";
-            CHECK(finds(fb, says, accent()));
-            CHECK(hints(fb, "A NEXT  C BACK", Pal::INK_DIM));
+            CHECK(hints(fb, fmt("A NEXT  %s  C BACK", says).c_str(), Pal::INK));
             CHECK(hints(fb, "HOLD B EXPLAIN", Pal::INK_DIM));
             sawAsk = sawAsk || def.askable;
-            CHECK(finds(lineAt(fb, y - 1), rig().serviceWord(row),
+            CHECK(finds(lineAt(fb, y), rig().serviceWord(row),
                         rig().featureActive(row) ? accent() : dim()));
             tapB(g);
         }
@@ -635,7 +642,7 @@ void test_shelf_rig_shop_steps_off_a_bought_out_row() {
     tapB(g);
     CHECK(!g.rig().offered(once));
     CHECK(g.rig().offered(g.rigShopScreen().slot()));
-    CHECK(cursorY(rendered(g), 2) >= 0);
+    CHECK(cursorY(rendered(g), 3) >= 0);
 }
 
 // --- Gate: the VAULT counts what it holds and offers the hold only where it works ---
@@ -653,13 +660,13 @@ void test_shelf_vault_row_says_what_b_does() {
     char held[40];
     std::snprintf(held, sizeof(held), "%s x2", ticket->displayName);
     Framebuffer fb = rendered(g);
-    CHECK(finds(fb, held, ink()) && finds(fb, "B PLAY", accent()));
-    CHECK(!finds(fb, "OPEN ALL", dim()) && hints(fb, "A NEXT  C BACK", Pal::INK_DIM));
+    CHECK(focused(fb, held) && !focused(fb, "Common Cache x3"));
+    CHECK(!finds(fb, "OPEN ALL", dim()) && hints(fb, "A NEXT  B PLAY  C BACK", Pal::INK));
     tapA(g);
     fb = rendered(g);
-    CHECK(finds(fb, "Common Cache x3", ink()) && finds(fb, "B DECRYPT", accent()));
+    CHECK(focused(fb, "Common Cache x3") && finds(fb, held, ink()) && !focused(fb, held));
     CHECK(hints(fb, "HOLD B OPEN ALL", Pal::INK_DIM));
-    CHECK(hints(fb, "A NEXT  C BACK", Pal::INK_DIM));
+    CHECK(hints(fb, "A NEXT  B DECRYPT  C BACK", Pal::INK));
     // A board starts on the press: a hold means nothing there, so there is none to wait out.
     tapA(g);
     g.onButton(press(Button::B));

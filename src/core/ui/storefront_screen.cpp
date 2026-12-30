@@ -29,15 +29,11 @@ void formatShopPrice(char* buf, size_t n, const ShopRowView& row) {
                              row.costQty[i], row.costName[i]);
 }
 
-// The buy reason's line, the verdict on the focused listing: pinned over the hint band, since right
-// under the description it read as the last line of it.
-constexpr int kShopStatusY = kActiveH - kHintBandH - (kFontH + 6);
-
-// Lines the description gets between the last listing and kShopStatusY; at the row cap,
+// Lines the description gets between the last listing and kHintReasonY; at the row cap,
 // kShopDescLines (storefront_screen.h).
 int shopDescLines(int visibleRows) {
     const int top = kShopRowTop + visibleRows * kShopRowPitch + 2;
-    return std::max(1, (kShopStatusY - top) / (kFontH + 3));
+    return std::max(1, (kHintReasonY - top) / (kFontH + 3));
 }
 
 // One listing: its name, price and stock. A CAPPED one (a mod, bounded by MOD STORAGE) also has
@@ -88,7 +84,7 @@ void drawShop(Framebuffer& fb, const StorefrontView& v) {
                     {kMargin, descY, kActiveW - 2 * kMargin, kFontH + 3,
                      shopDescLines(visibleRows)},
                     {v.selectedDescription, palColor(Pal::INK_DIM)});
-    drawTextCentered(fb, kShopStatusY, v.statusLine, palColor(Pal::INK_DIM));
+    drawHintReason(fb, v.statusLine);
 
     const bool steps = v.rowCount > 1;
     drawHintBand(fb, v.canBuy ? (steps ? "A NEXT  B BUY  C LEAVE" : "B BUY  C LEAVE")

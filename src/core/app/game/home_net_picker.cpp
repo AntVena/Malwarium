@@ -55,7 +55,7 @@ void HomeNetPicker::draw(Framebuffer& fb, const HomeNetHost& host) const {
             const CrewNetRow& row = rows[scrollTop + v];
             const int rowY = 52 + v * kNetRowPitch;
             const bool s = scrollTop + v == sel;
-            if (s) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
+            if (s) drawRowBar(fb, rowY - 3, kNetRowPitch - 1, rowY);
             // Sighting count doubles as the "is this really home?" evidence, and is
             // the grayscale-safe ordering cue for the sort. A network in range that
             // no walk has resolved yet has no tally, so it shows NEW.
@@ -63,23 +63,22 @@ void HomeNetPicker::draw(Framebuffer& fb, const HomeNetHost& host) const {
             if (row.count == 0) std::snprintf(seen, sizeof(seen), "NEW");
             else std::snprintf(seen, sizeof(seen), "x%u",
                                static_cast<unsigned>(row.count));
-            drawLabelValue(fb, kMargin + 10, rowY,
-                           {row.name, s ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+            drawLabelValue(fb, kMargin, rowY,
+                           {row.name, palColor(Pal::INK)},
                            {seen, palColor(Pal::INK_DIM)}, host.screenBeat(),
                            scrollWhen(s));
             // No LIVE tag: every row on this screen is in range by construction, so
             // the tag would mark nothing. HOME still needs saying: it's the one
             // row whose meaning differs. Word, never colour alone.
             if (row.key == host.operatorRecord().homeNetworkKey)
-                drawText(fb, kMargin + 10, rowY + kFontH + 2, "HOME",
+                drawText(fb, kMargin, rowY + kFontH + 2, "HOME",
                          palColor(Pal::ACCENT));
         }
         drawScrollbar(fb, 52, kNetVisibleRows * kNetRowPitch, n, scrollTop,
                       kNetVisibleRows);
     }
 
-    drawHackerHint(fb, "A NEXT  C BACK", "B SET",
-                   n > 0 ? VerbState::Ready : VerbState::Unavailable);
+    drawHintBand(fb, n > 0 ? "A NEXT  B SET  C BACK" : "C BACK");
 }
 
 }  // namespace mal

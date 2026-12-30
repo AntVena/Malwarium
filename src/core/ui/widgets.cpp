@@ -111,6 +111,11 @@ void drawRowCursor(Framebuffer& fb, int x, int y, Rgb565 c) {
     }
 }
 
+void drawRowBar(Framebuffer& fb, int y, int h, int cursorY) {
+    fb.fillRect(2, y, kActiveW - 4, h, palColor(Pal::TRACK));
+    drawRowCursor(fb, 3, cursorY, palColor(Pal::ACCENT));
+}
+
 void strokeRect(Framebuffer& fb, const Rect& r, int t, Rgb565 c) {
     const auto [x, y, w, h] = r;
     fb.fillRect(x, y, w, t, c);

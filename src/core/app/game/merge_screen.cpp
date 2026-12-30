@@ -42,13 +42,14 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
     for (int i = scrollTop; i < std::min(scrollTop + kMergeVisibleRows, kMergeRecipeCount); ++i) {
         const MergeRecipe& r = kMergeRecipes[i];
         const bool sel = row_ == i;
-        if (sel) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
-
-        const bool owned = host.rig().recipeOwned(i);
+        if (sel)
+            drawRowBar(fb, rowY - 4, (1 + recipeStock(host.inventory(), r).needed) * kLineH + 3,
+                       rowY);
 
         // LOCKED is not having won the recipe, which is not the same as lacking ingredients.
+        const bool owned = host.rig().recipeOwned(i);
         drawLabelValue(fb, kMargin, rowY,
-                       {r.displayName, sel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                       {r.displayName, palColor(owned ? Pal::INK : Pal::INK_DIM)},
                        {owned ? "" : "LOCKED", palColor(Pal::INK_DIM)}, host.screenBeat(),
                        scrollWhen(sel));
         rowY += kLineH;
@@ -80,8 +81,8 @@ void MergeScreen::draw(Framebuffer& fb, const MergeHost& host) const {
         rowY += kRowGap;
     }
 
-    drawHackerHint(fb, "A NEXT  C BACK", "B MERGE",
-                   host.recipeCraftable(row_) ? VerbState::Ready : VerbState::Unavailable);
+    // Without the B, the row says why: LOCKED, or the ingredient it is short of.
+    drawHintBand(fb, host.recipeCraftable(row_) ? "A NEXT  B MERGE  C BACK" : "A NEXT  C BACK");
 }
 
 }  // namespace mal

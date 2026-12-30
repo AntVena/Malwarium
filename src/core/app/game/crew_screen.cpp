@@ -83,9 +83,9 @@ void drawUnaffiliated(Framebuffer& fb, int x, const Operator& op) {
 
 void drawSideRow(Framebuffer& fb, CrewTeam team, int y, RowFocus focus, const CrewDef* mine) {
     const Rgb565 side = teamColor(team);
-    if (focus == RowFocus::Focused) drawRowCursor(fb, 2, y + 5, palColor(Pal::ACCENT));
-    drawSpriteTinted(fb, teamGlyph(team), 0, kMargin + 8, y, side);
-    const int nameX = kMargin + 8 + kGlyph + 8;
+    if (focus == RowFocus::Focused) drawRowBar(fb, y - 5, kSideH - 4, y + 2);
+    drawSpriteTinted(fb, teamGlyph(team), 0, kMargin, y, side);
+    const int nameX = kMargin + kGlyph + 8;
     drawText(fb, nameX, y + 2, crewTeamName(team), side);
     char sub[32];
     const int n = crewTeamCount(team);
@@ -98,21 +98,15 @@ void drawSideRow(Framebuffer& fb, CrewTeam team, int y, RowFocus focus, const Cr
 enum class Membership : uint8_t { Outside, Joined };
 void drawCrewRow(Framebuffer& fb, const CrewDef& c, int y, RowFocus focus, Membership member,
                  int beat) {
-    const bool focused = focus == RowFocus::Focused;
-    if (focused) drawRowCursor(fb, 2, y + 1, palColor(Pal::ACCENT));
-    const int tx = kMargin + 10;
-    const int w = kActiveW - kMargin - tx;
-    // Bold only while focused (VISUAL_LANGUAGE §2.3): in grayscale the side's colour sits at the
-    // motto's dim level.
-    drawTextMarquee(fb, {tx, y, w},
-                    {c.displayName, focused ? teamColor(c.team) : palColor(Pal::INK),
-                     focused ? FontFace::Bold : FontFace::Regular},
-                    beat, scrollWhen(focus));
-    const int mottoEnd = drawTextWrapped(fb, {tx, y + kLineH, w, kLineH, 2},
+    if (focus == RowFocus::Focused) drawRowBar(fb, y - 3, kTeamRowH - 4, y);
+    const int w = kActiveW - 2 * kMargin;
+    drawTextMarquee(fb, {kMargin, y, w}, {c.displayName, palColor(Pal::INK)}, beat,
+                    scrollWhen(focus));
+    const int mottoEnd = drawTextWrapped(fb, {kMargin, y + kLineH, w, kLineH, 2},
                                          {c.tagline, palColor(Pal::INK_DIM)});
     // Under the motto's LAST line: at the foot of the row it read as a crew of its own.
     const int tagY = std::max(mottoEnd, y + kLineH * 2);
-    drawText(fb, tx, tagY, ExploitTag(c).text, palColor(Pal::INK));
+    drawText(fb, kMargin, tagY, ExploitTag(c).text, palColor(Pal::INK));
     if (member == Membership::Joined) drawTextRight(fb, tagY, "JOINED", palColor(Pal::ACCENT));
 }
 
@@ -214,15 +208,15 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     const Operator& op = host.operatorRecord();
     const bool hasNet = op.hasHomeNetwork();
     const bool homeSel = hubRow_ == 0;
-    if (homeSel) drawRowCursor(fb, 2, kContextY + 1, palColor(Pal::ACCENT));
+    if (homeSel) drawRowBar(fb, kHeaderRule + 2, kContextRule - kHeaderRule - 3, kContextY);
     const char* homeVal = hasNet ? op.homeNetworkName : "NOT SET";
-    drawLabelLongValue(fb, kMargin + 10, kContextY,
-                       {"HOME NET", homeSel ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+    drawLabelLongValue(fb, kMargin, kContextY, {"HOME NET", palColor(Pal::INK)},
                        {homeVal, hasNet ? palColor(Pal::INK) : palColor(Pal::WARN)},
                        host.screenBeat(), scrollWhen(homeSel));
     fb.fillRect(0, kContextRule, kActiveW, 1, palColor(Pal::TRACK));
 
-    fb.fillRect(kMargin, kCardTop, kActiveW - 2 * kMargin, kCardH, palColor(Pal::TRACK));
+    // An outline: filled, it would look like the row in focus.
+    strokeRect(fb, {kMargin, kCardTop, kActiveW - 2 * kMargin, kCardH}, 1, palColor(Pal::TRACK));
     const int cx = kMargin + kCardPad;
     const int cRight = kActiveW - kMargin - kCardPad;
     const CrewDef* mine = crew(op.crewIndex);
@@ -232,7 +226,7 @@ void CrewScreen::drawHub(Framebuffer& fb, const CrewHost& host) const {
     drawSideRow(fb, CrewTeam::Red, kSideTop, rowFocus(1, hubRow_), mine);
     drawSideRow(fb, CrewTeam::Blue, kSideTop + kSideH, rowFocus(2, hubRow_), mine);
 
-    drawHackerHint(fb, "A NEXT  C BACK", "B OPEN");
+    drawHintBand(fb, "A NEXT  B OPEN  C BACK");
 }
 
 // --- Team roster ---------------------------------------------------------------
@@ -247,9 +241,9 @@ void CrewScreen::drawTeam(Framebuffer& fb, const CrewHost& host) const {
                                                          : Membership::Outside,
                     host.screenBeat());
     }
-    const int trackH = std::min(kTeamVisibleRows * kTeamRowH, kHackerHintRuleY - 2 - kRowTop);
+    const int trackH = std::min(kTeamVisibleRows * kTeamRowH, kActiveH - kHintBandH - 2 - kRowTop);
     drawScrollbar(fb, kRowTop, trackH, n, scrollTop, kTeamVisibleRows);
-    drawHackerHint(fb, "A NEXT  C BACK", "B OPEN");
+    drawHintBand(fb, "A NEXT  B OPEN  C BACK");
 }
 
 // --- Crew detail ---------------------------------------------------------------
@@ -285,8 +279,9 @@ void CrewScreen::drawDetail(Framebuffer& fb, const CrewHost& host) const {
     else if (!hasNet)
         drawText(fb, kMargin, kDetailStandingY, "NEEDS A HOME NET", palColor(Pal::WARN));
 
-    drawHackerHint(fb, "C BACK", joined ? "B LEAVE" : "B ENLIST",
-                   joined || hasNet ? VerbState::Ready : VerbState::Unavailable);
+    drawHintBand(fb, joined   ? "B LEAVE  C BACK"
+                     : hasNet ? "B ENLIST  C BACK"
+                              : "C BACK");
 }
 
 }  // namespace mal

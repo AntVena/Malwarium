@@ -189,13 +189,12 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
         const int row = rows[i];
         const int rowY = kHackerListTop + v * kHackerListRowH;
         const bool cur = i == sel;
-        if (cur) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
+        if (cur) drawRowBar(fb, rowY - 7, kHackerListRowH - 2, rowY);
         // A stopped service is stated twice, by the word OFF and by the dim ink, so the
         // list reads right in grayscale.
         const bool on = host.rig().featureActive(row);
         drawLabelValue(fb, kMargin, rowY,
-                       {kRigUpgrades[row].displayName,
-                        cur ? palColor(Pal::INK) : palColor(Pal::INK_DIM)},
+                       {kRigUpgrades[row].displayName, palColor(Pal::INK)},
                        {host.rig().serviceWord(row),
                         on ? palColor(Pal::ACCENT) : palColor(Pal::INK_DIM)}, beat,
                        scrollWhen(cur));
@@ -205,13 +204,14 @@ void RigShopScreen::drawServices(Framebuffer& fb, const RigShopHost& host, int b
     // An askable row's B steps to its next position, so the label names that one.
     const int selRow = rows[sel];
     const ServiceMode mode = host.rig().serviceMode(selRow);
-    const char* bLabel = !kRigUpgrades[selRow].askable
-                             ? (host.rig().featureActive(selRow) ? "B STOP" : "B START")
-                         : mode == ServiceMode::On  ? "B SET ASK"
-                         : mode == ServiceMode::Ask ? "B SET NO"
-                                                    : "B SET YES";
+    const char* hint = !kRigUpgrades[selRow].askable
+                           ? (host.rig().featureActive(selRow) ? "A NEXT  B STOP  C BACK"
+                                                               : "A NEXT  B START  C BACK")
+                       : mode == ServiceMode::On  ? "A NEXT  B SET ASK  C BACK"
+                       : mode == ServiceMode::Ask ? "A NEXT  B SET NO  C BACK"
+                                                  : "A NEXT  B SET YES  C BACK";
     drawHeaderHold(fb, "HOLD B EXPLAIN");
-    drawHackerHint(fb, "A NEXT  C BACK", bLabel);
+    drawHintBand(fb, hint);
 }
 
 void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat) const {
@@ -233,18 +233,18 @@ void RigShopScreen::drawRows(Framebuffer& fb, const RigShopHost& host, int beat)
     for (int v = 0; v < visibleRows && scrollTop + v < visN; ++v) {
         const int row = visRows[scrollTop + v];
         const int rowY = kRigRowTop + v * kRigRowPitch;
-        if (slot_ == row) drawRowCursor(fb, 2, rowY + 1, palColor(Pal::ACCENT));
+        if (slot_ == row) drawRowBar(fb, rowY - 6, kRigRowPitch - 4, rowY);
         if (row == kRigSlotServices) drawServicesHead(fb, host, rowY, beat);
         else drawUpgradeRow(fb, host, row, rowY, beat);
     }
 
-    // What B does on the focused slot, and why when it does nothing: the reason stands where
-    // the other verbs were, beside the dimmed one it explains.
     const bool opens = slot_ == kRigSlotServices;
     const bool works =
         opens || host.operatorRecord().canAfford(host.rig().costFor(slot_));
-    drawHackerHint(fb, works ? "A NEXT  C BACK" : "NOT ENOUGH BITS", opens ? "B OPEN" : "B BUY",
-                   works ? VerbState::Ready : VerbState::Unavailable);
+    if (!works) drawHintReason(fb, "NOT ENOUGH BITS");
+    drawHintBand(fb, opens    ? "A NEXT  B OPEN  C BACK"
+                     : works ? "A NEXT  B BUY  C BACK"
+                             : "A NEXT  C BACK");
 
     drawScrollbar(fb, kRigRowTop, kRigVisibleRows * kRigRowPitch, visN, scrollTop,
                   kRigVisibleRows);
@@ -258,8 +258,7 @@ void RigShopScreen::drawServicesHead(Framebuffer& fb, const RigShopHost& host, i
     char svc[16];
     std::snprintf(svc, sizeof(svc), "%d/%d ON", host.rig().servicesRunning(),
                   host.rig().serviceRows(rows));
-    const Pal ink = slot_ == kRigSlotServices ? Pal::INK : Pal::INK_DIM;
-    drawLabelValue(fb, kMargin, rowY, {"SERVICES", palColor(ink)}, {svc, palColor(Pal::INK)},
+    drawLabelValue(fb, kMargin, rowY, {"SERVICES", palColor(Pal::INK)}, {svc, palColor(Pal::INK)},
                    beat, scrollWhen(slot_ == kRigSlotServices));
     SpecBuilder head;
     head.flag("SWITCH AUTOMATION");
@@ -276,9 +275,8 @@ void RigShopScreen::drawUpgradeRow(Framebuffer& fb, const RigShopHost& host, int
     char price[16];
     std::snprintf(price, sizeof(price), "%d BITS", cost);
     const bool focused = slot_ == row;
-    const Pal ink = focused ? Pal::INK : Pal::INK_DIM;
     const Pal priceInk = host.operatorRecord().canAfford(cost) ? Pal::INK : Pal::INK_DIM;
-    drawLabelValue(fb, kMargin, rowY, {def.displayName, palColor(ink)},
+    drawLabelValue(fb, kMargin, rowY, {def.displayName, palColor(Pal::INK)},
                    {price, palColor(priceInk)}, beat, scrollWhen(focused));
     drawRowSpec(fb, rowY, rigSpec(def, host.rig().level[row]));
 }

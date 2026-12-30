@@ -28,14 +28,12 @@ void drawButtonHintCentered(Framebuffer& fb, int y, const char* hint, Rgb565 ver
 
 void drawHintBand(Framebuffer& fb, const char* hint);
 
-// The Hacker face's hint line (VISUAL_LANGUAGE §4.2): the secondary verbs left, in ink-dim, and the
-// verb the screen exists for right, in the accent, dimmed when it cannot fire. `secondary` may be
-// null. A list stops at its rule.
-constexpr int kHackerHintRuleY = kActiveH - 26;
-void drawHackerHint(Framebuffer& fb, const char* secondary, const char* primary,
-                    VerbState state = VerbState::Ready);
+// Why the focused row's B does nothing, over the band it is missing from: right under a description
+// it would read as the last line of it.
+constexpr int kHintReasonY = kActiveH - kHintBandH - 14;
+void drawHintReason(Framebuffer& fb, const char* reason);
 
-// A held B on a Hacker list, in the header's right end: the hint line is full of what a tap does.
+// A held B, in the header's right end, for a list whose band is full of what a tap does.
 void drawHeaderHold(Framebuffer& fb, const char* hint);
 
 }  // namespace mal

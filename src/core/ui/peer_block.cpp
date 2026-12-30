@@ -11,9 +11,8 @@
 namespace mal {
 
 void drawPeerBlock(Framebuffer& fb, const PeerRow& row, int y, RowFocus focus) {
-    if (focus == RowFocus::Focused) drawRowCursor(fb, 2, y + 1, palColor(Pal::ACCENT));
-    drawText(fb, kMargin, y, row.tag[0] ? row.tag : "UNKNOWN OP",
-             palColor(focus == RowFocus::Focused ? Pal::INK : Pal::INK_DIM));
+    if (focus == RowFocus::Focused) drawRowBar(fb, y - 4, kPeerBlockH - 2, y);
+    drawText(fb, kMargin, y, row.tag[0] ? row.tag : "UNKNOWN OP", palColor(Pal::INK));
     // An operator between pets broadcasts none.
     char pet[40];
     if (row.petName[0])

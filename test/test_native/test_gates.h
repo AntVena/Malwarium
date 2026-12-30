@@ -343,6 +343,20 @@ inline bool beside(const Framebuffer& fb, const std::string& a, Pal inkA, const 
     return finds(fb, a.c_str(), palColor(inkA), nullptr, &y) && onRow(fb, b, inkB, y);
 }
 
+// Whether the list row named `name` is the one in focus: its name in `ink`, and level with it a
+// cursor in the margin, on the bar.
+inline bool focused(const Framebuffer& fb, const std::string& name, Pal ink = Pal::INK) {
+    int y = -1;
+    if (!finds(fb, name.c_str(), palColor(ink), nullptr, &y)) return false;
+    for (int x = 0; x < 24; ++x) {
+        int lit = 0;
+        while (lit < 7 && fb.get(x, y + lit) == palColor(Pal::ACCENT)) ++lit;
+        if (lit == 7) return fb.get(kActiveW - 6, y + kFontH) == palColor(Pal::TRACK);
+    }
+    return false;
+}
+inline bool focused(const Game& g, const std::string& name) { return focused(rendered(g), name); }
+
 // Whether a line of button hints is drawn: `s` whole, its words in `verbs` and its buttons in
 // the accent.
 inline bool hints(const Framebuffer& fb, const char* s, Pal verbs) {
