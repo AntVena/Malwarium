@@ -840,6 +840,7 @@ void test_capture_hops_until_something_is_heard() {
     CHECK(h.hop(t += kAuditChannelDwellMs));
     CHECK(h.channel() == kAuditChannels[1] && !h.hop(t));
     CHECK(!h.holdOn(0, t) && !h.holdOn(15, t));
+    CHECK(h.holdOn(1, t) && h.holdOn(14, t));   // the ends of the band are channels too
     CHECK(h.holdOn(6, t));
     CHECK(!h.hop(t + kAuditEapolHoldMs - 1));
     CHECK(h.hop(t + kAuditEapolHoldMs));
@@ -957,6 +958,14 @@ void test_audit_capture_seal_paths() {
     // After cooldown, toggle still off -> Disarmed (no silent re-arm).
     ac.tick(200 + kAuditRearmCooldownMs);
     CHECK(ac.phase() == AuditPhase::Disarmed);
+
+    // Off while still ARMED, before anything is captured: seal now, not whenever the
+    // listen window would have run out on its own.
+    AuditCapture armedOff;
+    armedOff.setEnabled(true, 0);
+    CHECK(armedOff.phase() == AuditPhase::Armed && armedOff.capturing());
+    armedOff.setEnabled(false, 50);
+    CHECK(armedOff.phase() == AuditPhase::Cooldown && !armedOff.capturing());
 
     // sealActive path: the low-battery guard stops a hot broadcast (-> cooldown)
     // but the toggle intent stays on, so it re-arms after the cooldown.
