@@ -172,6 +172,17 @@ private:
     int scaledUp(int v) const { return (v * num + den - 1) / den; }
 };
 
+// A cell at the creatures' scale, seated by its middle: standing on the line `floorY`, or centred
+// on (cx, cy). An odd width has its spare pixel on the left.
+inline PlacedSprite standingAt(const SpriteData& s, int frame, int cx, int floorY, int row = 0,
+                               Mirror mirror = Mirror::None) {
+    return {s, frame, cx - (logicalToActive(s.frameW) + 1) / 2, floorY - logicalToActive(s.h),
+            kScaleNum, kScaleDen, row, mirror};
+}
+inline PlacedSprite centredAt(const SpriteData& s, int frame, int cx, int cy) {
+    return standingAt(s, frame, cx, cy + (logicalToActive(s.h) + 1) / 2);
+}
+
 // For an effect that breaks a sprite up: a mask takes `tint`, and a creature comes apart in its own
 // colours.
 inline Rgb565 spriteTintedColorAt(const SpriteData& s, int px, int py, Rgb565 tint) {

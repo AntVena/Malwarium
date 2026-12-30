@@ -119,7 +119,7 @@ void Game::drawHabitat(Framebuffer& fb, int cursor) const {
 // Just above the egg, which every egg is short enough to keep under a summoned menu's name
 // (test_home_egg_prompt_clears_the_menu_name).
 void Game::drawEggPrompt(Framebuffer& fb, const SpriteData* egg) const {
-    const int bottom = kLivingBottom - (egg ? egg->h * kScaleNum / kScaleDen : 0) - 6;
+    const int bottom = kLivingBottom - (egg ? logicalToActive(egg->h) : 0) - 6;
     if (hatchRevealReady()) {
         if (pulseAt(beat_) != PulsePhase::Bright) return;
         const SpriteData& glyph = ASSET_ICON_OVERRIDE_PIP;

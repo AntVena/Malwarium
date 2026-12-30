@@ -113,17 +113,14 @@ void drawCreature(Framebuffer& fb, const ChromaHost& host) {
     const CreatureDef* subject = host.chromaSubject();
     const SpriteData* sprite = subject ? host.content().creatureSprite(*subject) : nullptr;
     if (!sprite) return;
-    const int w = sprite->frameW * kScaleNum / kScaleDen;
-    const int h = sprite->h * kScaleNum / kScaleDen;
     // Mid-change, what the front has not reached still wears the skin being LEFT (camo.h's `from`):
     // here the pet is never bare.
     const CamoRamp worn = skinRamp(run.worn());
     const CamoRamp leaving = skinRamp(run.leaving());
     const uint8_t level = static_cast<uint8_t>(run.wearPct() * 255 / 100);
     fb.setClip(kWaterX, kWaterY, kWaterW, kWaterH);
-    const PlacedSprite at{*sprite, idleFrame(*sprite, host.screenBeat()),
-                          kWaterX + (kWaterW - w) / 2, kWaterY + (kWaterH - h) / 2,
-                          kScaleNum, kScaleDen};
+    const PlacedSprite at = centredAt(*sprite, idleFrame(*sprite, host.screenBeat()),
+                                      kWaterX + kWaterW / 2, kWaterY + kWaterH / 2);
     drawSpriteCamo(fb, at, {worn, level, &leaving});
     fb.clearClip();
 }

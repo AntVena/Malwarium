@@ -31,7 +31,7 @@ int replicaSeatX(int i) {
 
 // A seat plus a full drift can reach past the bezel. Half a copy does not read as a copy.
 int clampOnCanvas(const SpriteData& glyph, int cx) {
-    const int w = glyph.frameW * kScaleNum / kScaleDen;
+    const int w = logicalToActive(glyph.frameW);
     return std::max(w / 2, std::min(kActiveW - w / 2, cx));
 }
 
@@ -100,7 +100,7 @@ void HomeHabitat::drawReplicas(Framebuffer& fb, const HabitatBeat& pet, int petC
         drawReplica(fb, {glyph, pose + (beat & 1), seatedCx[i], kLivingBottom});
     }
     if (const int h = relay_.hop(); h >= 0 && h < copies) {
-        const int topY = kLivingBottom - replicaGlyph(h).h * kScaleNum / kScaleDen;
+        const int topY = kLivingBottom - logicalToActive(replicaGlyph(h).h);
         drawPacket(fb, h == 0 ? petCx : seatedCx[h - 1], seatedCx[h], topY,
                    relay_.beatInHop());
     }

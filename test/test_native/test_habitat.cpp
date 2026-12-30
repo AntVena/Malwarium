@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <vector>
 
 #include "core/app/game/home_habitat.h"
 #include "core/ui/worm_replicas.h"
@@ -187,6 +188,70 @@ void test_habitat_tricks_stay_under_the_words() {
     }
     CHECK(mailHigh);
     CHECK(baitHigh);
+}
+
+// A shapeshifter does one trick at a time, however long it rests.
+void test_habitat_shapeshifter_takes_turns() {
+    Shelf s(RestingTrick::Shapeshift);
+    s.pet.wearsBorrowedColours = true;
+    int drifts = 0, vanishes = 0, mimics = 0;
+    for (int i = 0; i < 40000; ++i) {
+        s.habitat.step(s.pet, s.host);
+        const int drift = s.habitat.camo().level() > 0, vanish = s.habitat.vanish().active(),
+                  mimic = s.habitat.mimic().active();
+        CHECK(drift + vanish + mimic <= 1);
+        drifts += drift;
+        vanishes += vanish;
+        mimics += mimic;
+    }
+    CHECK(drifts > 0 && vanishes > 0 && mimics > 0);
+}
+
+// Whose colours or shape a trick borrows is asked once as it begins, and is the next family's
+// each time round.
+void test_habitat_borrows_from_the_next_family_each_time() {
+    struct AskedHost : HomeHost {
+        mutable std::vector<int> slots;
+        const SpriteData* idleCamoSprite(int slot) const override {
+            slots.push_back(slot);
+            return &ASSET_SPR_PET_KALICO;
+        }
+    };
+    for (const bool drifts : {true, false}) {
+        Shelf s(drifts ? RestingTrick::None : RestingTrick::Shapeshift);
+        s.pet.wearsBorrowedColours = drifts;
+        AskedHost asked;
+        for (int i = 0; i < 6000 && asked.slots.size() < 3; ++i) s.habitat.step(s.pet, asked);
+        CHECK(asked.slots.size() == 3);
+        for (size_t i = 1; i < asked.slots.size(); ++i)
+            CHECK(asked.slots[i] == asked.slots[i - 1] + 1);
+    }
+}
+
+// The pet swallows a strand's digits at its edge: none is drawn across its middle.
+void test_habitat_harvest_digits_end_at_the_pet() {
+    Shelf s(RestingTrick::Harvest), still(RestingTrick::None);
+    const int cx = kActiveW / 2, cy = kLivingBottom - logicalToActive(s.sheet->h) / 2;
+    int streamed = 0;
+    for (int i = 0; i < 1000 && s.habitat.harvest().stage() != HarvestStage::Hold; ++i) {
+        s.habitat.step(s.pet, s.host);
+        still.habitat.step(still.pet, still.host);
+        if (s.habitat.harvest().stage() != HarvestStage::Stream) continue;
+        const Framebuffer fb = s.frame(1), pet = still.frame(1);
+        CHECK(!regionDiffers(fb, pet, cx - 3, cy - 3, cx + 4, cy + 4));
+        streamed += !sameFrame(fb, pet);
+    }
+    CHECK(streamed > 0);
+}
+
+// A gesture is drawn under the words at the top of the screen, however tall the pet.
+void test_habitat_gesture_stays_under_the_words() {
+    Shelf s(RestingTrick::None);
+    s.habitat.emote(Emote::Question);
+    const int words = kLivingTop + 44;
+    CHECK(!blankRows(s.frame(), kLivingTop, words));
+    s.ceiling = words;
+    CHECK(blankRows(s.frame(), kLivingTop, words));
 }
 
 // The prize tags are readable once they have settled, and one is lit while it is clicked.

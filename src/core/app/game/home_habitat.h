@@ -95,10 +95,16 @@ public:
     const IdleMimic& mimic() const { return mimic_; }
 
 private:
-    void stepMotion(const HabitatBeat& beat);
+    void stepSkim(const HabitatBeat& beat);
+    void stepPet(const HabitatBeat& beat);
+    void stepCopies(const HabitatBeat& beat);
     void stepTricks(const HabitatBeat& beat, const HomeHost& host);
+    void stepGesture(bool inView);
 
     void drawPet(Framebuffer& fb, const HabitatView& v) const;
+    const AnimClip* clipFor(const CreatureDef& creature) const;
+    void drawBody(Framebuffer& fb, const PlacedSprite& at, int beat) const;
+    static void drawTornSwap(Framebuffer& fb, const PlacedSprite& at, int beat);
     void drawReplicas(Framebuffer& fb, const HabitatBeat& pet, int petCx, int beat) const;
     void drawDisguiseProp(Framebuffer& fb, int petCx, int beat) const;
     void drawHarvestStreams(Framebuffer& fb, int petCx, int petCy, int beat) const;

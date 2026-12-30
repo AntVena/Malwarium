@@ -45,8 +45,8 @@ void dottedLine(Framebuffer& fb, int x0, int y0, int x1, int y1, Rgb565 c) {
     }
 }
 
-int tagWidth() { return ASSET_SPR_LURE_TAG.frameW * kScaleNum / kScaleDen; }
-int tagHeight() { return ASSET_SPR_LURE_TAG.h * kScaleNum / kScaleDen; }
+int tagWidth() { return logicalToActive(ASSET_SPR_LURE_TAG.frameW); }
+int tagHeight() { return logicalToActive(ASSET_SPR_LURE_TAG.h); }
 
 struct Spot {
     int x, y;
@@ -112,7 +112,7 @@ void drawLureCursor(Framebuffer& fb, const IdleLure& lure, const LureSeat& from,
     Spot at = {tag.x + (logicalToActive(kTagBodyX0) + logicalToActive(kTagBodyX1)) / 2,
                tag.y + tagHeight() / 2};
     if (stage == LureStage::Approach) {
-        const int fromX = lure.edge() < 0 ? -(cur.frameW * kScaleNum / kScaleDen) : kActiveW;
+        const int fromX = lure.edge() < 0 ? -logicalToActive(cur.frameW) : kActiveW;
         at.x = lerp(fromX, at.x, step, len);
     }
     drawSpriteUpscaled(fb, {cur, stage == LureStage::Click ? 1 : 0, at.x - tipX, at.y - tipY,

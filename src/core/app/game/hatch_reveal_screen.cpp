@@ -29,12 +29,8 @@ void HatchRevealScreen::draw(Framebuffer& fb, const HatchRevealHost& host) const
     drawTextCentered(fb, 20, title, palColor(Pal::INK));
 
     // The shell's own one-shot, played big and centred with nothing else on screen.
-    if (const SpriteData* egg = host.hatchEggSprite()) {
-        const int w = egg->frameW * kScaleNum / kScaleDen;
-        const int h = egg->h * kScaleNum / kScaleDen;
-        drawSpriteUpscaled(fb, {*egg, frame(host), (kActiveW - w) / 2, (kActiveH - h) / 2,
-                            kScaleNum, kScaleDen});
-    }
+    if (const SpriteData* egg = host.hatchEggSprite())
+        drawSpriteUpscaled(fb, centredAt(*egg, frame(host), kActiveW / 2, kActiveH / 2));
 }
 
 }  // namespace mal

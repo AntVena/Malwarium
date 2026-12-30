@@ -731,6 +731,10 @@ int g_failures = 0;
     RUN(test_habitat_vanish_thins_the_pet) \
     RUN(test_habitat_drift_recolours_the_pet) \
     RUN(test_habitat_tricks_stay_under_the_words) \
+    RUN(test_habitat_shapeshifter_takes_turns) \
+    RUN(test_habitat_borrows_from_the_next_family_each_time) \
+    RUN(test_habitat_harvest_digits_end_at_the_pet) \
+    RUN(test_habitat_gesture_stays_under_the_words) \
     RUN(test_habitat_bait_reads_and_answers_a_click) \
     RUN(test_habitat_copies_stand_beside_the_pet) \
     RUN(test_home_login_gag_needs_the_caption_row) \

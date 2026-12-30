@@ -24,8 +24,7 @@ namespace {
 constexpr int kSwallowBeat = kAbsorbTotalBeats * kFxAnimMs / kHeartbeatMs;
 
 PlacedSprite petCentred(const SpriteData& pet, int beat, int cy) {
-    const int w = pet.frameW * kScaleNum / kScaleDen, h = pet.h * kScaleNum / kScaleDen;
-    return {pet, idleFrame(pet, beat), (kActiveW - w) / 2, cy - h / 2, kScaleNum, kScaleDen};
+    return centredAt(pet, idleFrame(pet, beat), kActiveW / 2, cy);
 }
 
 void drawPetCentered(Framebuffer& fb, const SpriteData* pet, int beat, int cy) {

@@ -126,6 +126,19 @@ void drawLoginTyping(Framebuffer& fb, const IdleFeeding& feeding, const char* na
     }
 }
 
+// The login, being filled in and then granted.
+void drawLoginBox(Framebuffer& fb, const IdleFeeding& feeding, const char* name, int beat) {
+    const bool granted = feeding.loginStep() == LoginStep::Granted;
+    const Rect box = {kLoginX, kLoginTop, kLoginW, kLoginH};
+    fb.fillRect(box.x, box.y, box.w, box.h, palColor(Pal::PAPER));
+    strokeRect(fb, box, 1, palColor(granted ? Pal::CALM : Pal::INK_DIM));
+    if (granted)
+        drawTextCentered(fb, kLoginTop + (kLoginH - kFontH) / 2, "ACCESS GRANTED",
+                         palColor(Pal::CALM));
+    else
+        drawLoginTyping(fb, feeding, name, beat);
+}
+
 }  // namespace
 
 void HomeHabitat::drawFeedingMail(Framebuffer& fb, int beat) const {
@@ -133,19 +146,17 @@ void HomeHabitat::drawFeedingMail(Framebuffer& fb, int beat) const {
         const Mail& m = feeding_.letter(i);
         if (m.state != MailState::Sinking && m.state != MailState::Bitten) continue;
         const SpriteData& s = mailSprite(m.kind);
-        const int w = s.frameW * kScaleNum / kScaleDen;
-        const int h = s.h * kScaleNum / kScaleDen;
-        const int x = kActiveW / 2 + logicalToActive(m.x) - w / 2;
-        const int y = kLivingBottom - logicalToActive(m.y) - h;
+        const int cx = kActiveW / 2 + logicalToActive(m.x);
+        const int restsOn = kLivingBottom - logicalToActive(m.y);
         if (m.state == MailState::Bitten) {
             const uint8_t progress =
                 static_cast<uint8_t>((m.biteBeat + 1) * 255 / kIdleFeedBiteBeats);
-            drawShred(fb, {s, 0, x, y, kScaleNum, kScaleDen}, palColor(Pal::INK), progress);
+            drawShred(fb, standingAt(s, 0, cx, restsOn), palColor(Pal::INK), progress);
             continue;
         }
         // Rocking as it sinks, the way a flake does through water; still once it lands.
         const int frame = m.y == 0 ? 0 : 1 + ((beat + i) & 1);
-        drawSpriteUpscaled(fb, {s, frame, x, y, kScaleNum, kScaleDen});
+        drawSpriteUpscaled(fb, standingAt(s, frame, cx, restsOn));
     }
 }
 
@@ -161,20 +172,8 @@ void HomeHabitat::drawSquatLogin(Framebuffer& fb, const CreatureDef* creature, i
     drawSquatName(fb, q, swapBeat);
     if (stage != FeedStage::Login) return;
 
-    const LoginStep step = feeding_.loginStep();
-    if (step == LoginStep::Torn) {
-        drawTornLogin(fb, beat);
-        return;
-    }
-    const bool granted = step == LoginStep::Granted;
-    const Rect box = {kLoginX, kLoginTop, kLoginW, kLoginH};
-    fb.fillRect(box.x, box.y, box.w, box.h, palColor(Pal::PAPER));
-    strokeRect(fb, box, 1, palColor(granted ? Pal::CALM : Pal::INK_DIM));
-    if (granted)
-        drawTextCentered(fb, kLoginTop + (kLoginH - kFontH) / 2, "ACCESS GRANTED",
-                         palColor(Pal::CALM));
-    else
-        drawLoginTyping(fb, feeding_, q.name, beat);
+    if (feeding_.loginStep() == LoginStep::Torn) drawTornLogin(fb, beat);
+    else drawLoginBox(fb, feeding_, q.name, beat);
 }
 
 }  // namespace mal

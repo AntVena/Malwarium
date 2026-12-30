@@ -11,15 +11,23 @@ HomeHabitat::HomeHabitat() {
 }
 
 void HomeHabitat::step(const HabitatBeat& beat, const HomeHost& host) {
-    stepMotion(beat);
+    stepSkim(beat);
+    stepPet(beat);
+    stepCopies(beat);
     stepTricks(beat, host);
-    const bool rested = emote_ == Emote::None;
-    if (!rested && ++emoteBeat_ >= emoteBeats(emote_)) emote_ = Emote::None;
-    if (rested && beat.inView && cuedCount_ > 0) {
-        emote(cued_[0]);
-        std::copy(cued_ + 1, cued_ + cuedCount_, cued_);
-        --cuedCount_;
+    stepGesture(beat.inView);
+}
+
+// The gesture playing, or the next one waiting once nothing is and the pet can be seen.
+void HomeHabitat::stepGesture(bool inView) {
+    if (emote_ != Emote::None) {
+        if (++emoteBeat_ >= emoteBeats(emote_)) emote_ = Emote::None;
+        return;
     }
+    if (!inView || cuedCount_ == 0) return;
+    emote(cued_[0]);
+    std::copy(cued_ + 1, cued_ + cuedCount_, cued_);
+    --cuedCount_;
 }
 
 void HomeHabitat::cue(Emote e) {
@@ -28,16 +36,18 @@ void HomeHabitat::cue(Emote e) {
     cued_[cuedCount_++] = e;
 }
 
-// Resting motion: the pet drifts around the shelf anchor as its species moves (idle_wander.h), and
-// so does an egg, which for nearly all is not at all. A worm's copies walk the same shelf, each off
-// its own stream, and the ones past the live count park, so a shrinking family leaves nothing
-// mid-stride. A disguised pet and an angler with its bait out hold still, and a skimming one goes
-// where its scrap is.
-void HomeHabitat::stepMotion(const HabitatBeat& beat) {
-    // The skim and the lure take turns: each runs only while the other rests.
+// The mail a skimming line chases and the bait it sets take turns: each runs only while the other
+// rests.
+void HomeHabitat::stepSkim(const HabitatBeat& beat) {
     const bool skims = beat.trick == RestingTrick::Skim;
     if (!lure_.active()) feeding_.step(skims, wander_.offsetX(), wander_.offsetY());
     if (!feeding_.active()) lure_.step(skims);
+}
+
+// The pet drifts around the shelf anchor as its species moves (idle_wander.h), and so does an egg,
+// which for nearly all is not at all. A disguised pet and an angler with its bait out hold still,
+// and a skimming one goes where its scrap is.
+void HomeHabitat::stepPet(const HabitatBeat& beat) {
     if (!beat.creature) {
         wander_.park();
     } else if (const Mail* m = feeding_.target()) {
@@ -46,6 +56,11 @@ void HomeHabitat::stepMotion(const HabitatBeat& beat) {
     } else if (disguise_.stage() == DisguiseStage::Rest && !lure_.active()) {
         wander_.step(beat.creature->locomotion);
     }
+}
+
+// A worm's copies walk the pet's shelf, each off its own stream. The ones past the live count park,
+// so a shrinking family leaves nothing mid-stride.
+void HomeHabitat::stepCopies(const HabitatBeat& beat) {
     for (int i = 0; i < kWormReplicaSlots; ++i) {
         if (i < beat.companions) companions_[i].step(beat.creature->locomotion);
         else companions_[i].park();
@@ -54,26 +69,28 @@ void HomeHabitat::stepMotion(const HabitatBeat& beat) {
     relay_.step(fork_.stage() == ForkStage::Rest ? beat.companions : 0);
 }
 
-// The line's resting trick, and the resting colour. A line that wears borrowed colours
-// drifts into another family's palette now and then and comes back
-// (core/model/idle_camo.h).
+namespace {
+
+// Another creature's art, picked as `wearing` begins and kept until it ends.
+void wear(const SpriteData*& worn, bool wearing, const HomeHost& host, int slot) {
+    if (!wearing) worn = nullptr;
+    else if (!worn) worn = host.idleCamoSprite(slot);
+}
+
+}  // namespace
+
+// The line's other resting tricks. A shapeshifter's colour drift (idle_camo.h), vanish and mimic
+// take turns: each runs only while the others rest.
 void HomeHabitat::stepTricks(const HabitatBeat& beat, const HomeHost& host) {
     disguise_.step(beat.trick == RestingTrick::Disguise);
     harvest_.step(beat.trick == RestingTrick::Harvest);
-    // A shapeshifter's colour drift, vanish and mimic take turns: each runs only while
-    // the others rest. The creature a mimic wears is resolved as it begins, like the
-    // drift's.
     const bool shifts = beat.trick == RestingTrick::Shapeshift;
     const bool drifting = camo_.level() > 0;
     if (!drifting && !mimic_.active()) vanish_.step(shifts);
     if (!drifting && !vanish_.active()) mimic_.step(shifts);
-    if (!mimic_.active()) mimicWorn_ = nullptr;
-    else if (!mimicWorn_) mimicWorn_ = host.idleCamoSprite(mimic_.slot());
     if (!vanish_.active() && !mimic_.active()) camo_.step(beat.wearsBorrowedColours);
-    // The art is resolved once per drift, on the beat the level leaves zero: the level
-    // moving is not a change of who is being sampled.
-    if (camo_.level() == 0) camoWorn_ = nullptr;
-    else if (!camoWorn_) camoWorn_ = host.idleCamoSprite(camo_.slot());
+    wear(mimicWorn_, mimic_.active(), host, mimic_.slot());
+    wear(camoWorn_, camo_.level() > 0, host, camo_.slot());
 }
 
 }  // namespace mal
