@@ -115,10 +115,20 @@ that moment, and nothing on the screen said so.
 
 ## 4. Phishing: a lie that works until it is found out
 
-**The victim keeps handing things over because it still believes you.** The line used to steal from
-behind its own bubble by a roll, a streak and a bonus nobody could see, and a rival that hit the bubble
-only cost it. Now a hit from behind the bubble hooks the rival, the rival gives up Power on its own
-turns, and Trust climbs while it does.
+**The victim keeps handing things over because it still believes you.** A hit from behind the bubble
+hooks the rival, the rival gives up Power on its own turns, and Trust climbs while it does.
+
+**The bubble belongs to the line and not to its moves.** It is up at the bell and grows back by itself.
+A bubble only a defend could blow made that defend the first cast of every fight, and left the attacks
+nothing of their own to be.
+
+**The attacks work the mark and the defends work on the lie.** An attack raises Trust or takes something
+for it, and never hits hard. A defend does something to the bubble now and to every bubble after. None
+of them braces: bracing is Ransomware's.
+
+**Power is worth winning and not worth starting with.** If it did nothing for a theft, the answer would
+be to train Speed and never Power. If it counted whole, the answer would be to train nothing else. So
+Power won in the fight counts whole, and Power walked in with counts a little (`kPhishStartPowerPct`).
 
 **The bubble is a disguise the pet wears and never a decoy beside it.** A body that takes hits in front
 of the pet is a Worm's defender. A rival marked for attacking is a Trojan's.
@@ -136,8 +146,8 @@ twice for one mistake, mostly to a pet already losing.
 **Only the line's lures multiply.** Trust on every theft would make the deepest generic one the best row
 in a Phishing kit.
 
-**The bubble has to outlast a hit or two, or no con ever runs.** One the size of an ordinary blow broke
-at every blow, and Trust was a rule nobody saw.
+**The bubble has to outlast a hit or two, or no con ever runs, and it has to break, or nothing is at
+stake.** So mending stops at the size of a new one.
 
 ---
 

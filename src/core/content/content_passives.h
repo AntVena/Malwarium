@@ -46,12 +46,21 @@ constexpr int kStealPowerFloorPct = 20;
 // Power forever.
 constexpr int kStealPowerGainPct = 110;
 
-// ON THE HOOK. An attack landed from behind the bubble hooks the rival at Trust 1. At each of the
-// rival's turns it hands over this % of its Power, times the Trust, which then climbs one. The same
-// Trust multiplies what a lure steals. The bubble breaking is the con found out: Trust goes to 0,
-// and what was stolen stays stolen.
+// ON THE HOOK. The bubble is the passive's own: up at the bell, and back by itself after it breaks.
+// An attack landed from behind it hooks the rival at Trust 1. At each of the rival's turns it hands
+// over this % of its Power, times the Trust, which then climbs one. The same Trust multiplies what a
+// lure takes. The bubble breaking is the con found out: Trust goes to 0, and what was stolen stays
+// stolen.
 constexpr int kPhishTrustMax = 3;
 constexpr int kPhishTrustPowerPctByStage[4] = {0, 2, 3, 4};
+// Power scales all of it. Power won during the fight counts whole. What the pet walked in with over
+// 100 counts by this %, or the answer would be to start with nothing else, and at 0 to start with none.
+constexpr int kPhishStartPowerPct = 30;
+constexpr int kPhishLureMaxPct = 40;      // the most one lure takes of anything
+// Thick enough to outlast an ordinary hit, or no con ever runs. The Defense stat thickens it.
+constexpr int kPhishBubbleByStage[4] = {10, 16, 26, 38};
+constexpr int kPhishRegrowTurns = 3;      // of the pet's own turns, before Proxy-Shell and never under 1
+constexpr int kPhishUpgradeCap = 3;       // how many casts of one defend count
 
 // --- Trojan: Backdoor ---------------------------------------------------------
 // The rival lets it in: each trap a hit springs is a mark, and at this many the next attack the rival

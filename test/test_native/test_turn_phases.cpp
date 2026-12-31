@@ -72,9 +72,10 @@ void test_a_defend_lays_down_what_it_says() {
         t.crewExploit.kind = CrewExploitKind::MirrorEnemyBuffs;
     };
     CHECK(swing(defend(10), nullptr, 3).player().guard == 30);    // braces add up
-    MoveDef pool = defend(10);
-    pool.shieldPool = 1;
-    CHECK(swing(pool, copied).enemy().shieldHp == 10);
+    MoveDef mend = defend(0);
+    mend.bubbleMendPct = 50;
+    CHECK(swing(mend, copied).enemy().shieldHp ==
+          kPhishBubbleByStage[stageIndex(Stage::Daemon)] / 2);
 
     // A row that spawns braces only when no body comes of it: off the line, or a full board.
     MoveDef squat = defend(10);
@@ -366,6 +367,7 @@ void test_a_con_runs_until_it_is_found_out() {
     CHECK(swing(hit, [](Combatant& a, Combatant&) { a.shieldHp = 100; }).player().trust == 0);
     CHECK(swing(hit, [](Combatant& a, Combatant&) {
         a.linePassives = linePassives(LinePassive::Lure);
+        a.bubbleBackIn = 9;
     }).player().trust == 0);
     CHECK(swing(attack(0), disguised).player().trust == 0);   // it has to land
 
@@ -376,7 +378,8 @@ void test_a_con_runs_until_it_is_found_out() {
         const Combat c = swing(hit, disguised, 2 * turns - 1);
         CHECK(c.enemy().powerMultPct == left && c.player().powerMultPct == got);
         CHECK(c.player().trust == std::min(turns, kPhishTrustMax));
-        const int gave = left * step * std::min(turns, kPhishTrustMax) / 100;
+        // What it has won so far makes it take more.
+        const int gave = left * ((step * std::min(turns, kPhishTrustMax) * got + 50) / 100) / 100;
         left -= gave;
         got += gave * kStealPowerGainPct / 100;
     }
@@ -407,13 +410,14 @@ void test_a_broken_bubble_is_the_con_found_out() {
         a.linePassives = linePassives(LinePassive::Lure);
         a.shieldHp = shield;
         a.trust = 3;
-        a.powerMultPct = 150;
+        a.powerMultPct = a.basePowerMultPct = 100;
         Combat c;
         c.begin(a, t, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
         c.step();
-        CHECK(c.player().powerMultPct >= 150);
+        CHECK(c.player().powerMultPct > 100);
         CHECK(c.lastFoundOut().happened == (c.player().trust == 0));
         if (c.lastFoundOut().happened) CHECK(c.lastFoundOut().onPlayer);
+        CHECK(!c.lastFoundOut().covered);
         return c;
     };
     CHECK(struck(100, 0).player().trust == 3);
@@ -426,12 +430,73 @@ void test_a_broken_bubble_is_the_con_found_out() {
     CHECK(!c.lastFoundOut().happened);                 // told once
 }
 
+// Somebody else takes the blame, once: a Trust goes and the rest waits for the next bubble, worth
+// nothing until it is up.
+void test_a_covered_con_outlives_its_bubble() {
+    MoveDef hit = attack(10);
+    Combatant a = fighter(kIdle, 100), t = fighter(hit, 100);
+    a.linePassives = linePassives(LinePassive::Lure);
+    a.shieldHp = 5;
+    a.trust = 3;
+    a.conCovered = true;
+    Combat c;
+    c.begin(a, t, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
+    c.step();
+    CHECK(c.lastFoundOut().happened && c.lastFoundOut().covered);
+    CHECK(c.player().trust == 2 && c.player().liveTrust() == 0 && !c.player().conCovered);
+    const int power = c.enemy().powerMultPct;
+    c.step();
+    c.step();
+    CHECK(c.player().shieldHp == 0 && c.enemy().powerMultPct == power && c.player().trust == 2);
+    while (c.player().shieldHp == 0) c.step();
+    CHECK(c.player().liveTrust() == 2);
+    c.step();
+    CHECK(c.enemy().powerMultPct < power);                // and it goes on from there
+}
+
+// A poisoned bubble rots whoever strikes it, the same however hard and however often.
+void test_a_poisoned_bubble_rots_the_striker() {
+    static MoveDef hit = attack(10);
+    const auto rot = [](int power, int faraday, int strikes) {
+        hit = attack(power);
+        Combatant a = fighter(hit, 1000), t = fighter(kIdle, 1);
+        t.shieldHp = 500;
+        t.bubbleDot = 5;
+        t.bubbleDotTurns = 3;
+        if (faraday) a.mods.arm(ModEffect::FaradayCut, faraday);
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1});
+        for (int i = 0; i < strikes; ++i) c.step();
+        return c.player().dotPerTurn;
+    };
+    CHECK(rot(10, 0, 1) == 5 && rot(90, 0, 1) == 5 && rot(10, 0, 4) == 5);
+    CHECK(rot(10, 100, 1) == 0 && rot(0, 0, 1) == 0);
+}
+
+// Power is worth having and not worth starting with: what the fight won counts whole.
+void test_a_con_is_worth_what_the_power_behind_it_was_won_at() {
+    Combatant c = fighter(kIdle, 1);
+    c.powerMultPct = c.basePowerMultPct = 100;
+    CHECK(conTakes(c, 10) == 10);
+    c.powerMultPct = 150;                                 // won
+    CHECK(conTakes(c, 10) == 15);
+    c.basePowerMultPct = 150;                             // walked in with
+    CHECK(conTakes(c, 10) > 10 && conTakes(c, 10) < 13);
+    c.powerMultPct = 0;                                   // stripped bare, it still takes something
+    CHECK(conTakes(c, 10) == 10 * kStealPowerFloorPct / 100);
+    c = fighter(kIdle, 1);
+    c.trust = 3;
+    CHECK(conTakes(c, 10) == 10);                         // no bubble, no con
+    c.shieldHp = 1;
+    CHECK(conTakes(c, 10) == 30);
+}
+
 // Trust multiplies what a lure takes, and nothing else's theft. The Rod needs a hook to pull on.
 void test_a_lure_reels_by_trust() {
     const auto taken = [](int trust, bool lure, int rod) {
         MoveDef mv = attack(1);
-        if (lure) mv.reelsIn(4);
-        else mv.stealsMaxHealth(4);
+        mv.stealsMaxHealth(4);
+        if (lure) mv.reelsIn();
         Combatant a = fighter(mv, 1000), t = fighter(kIdle, 1);
         a.linePassives = linePassives(LinePassive::Lure);
         a.shieldHp = 100;

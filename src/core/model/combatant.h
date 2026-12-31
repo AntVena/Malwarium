@@ -175,8 +175,17 @@ struct Combatant {
     int guard = 0;              // the next hit's mitigation, from a defend move
 
     // --- The Obfuscation pool (Phishing) ---
-    int shieldHp = 0;           // absorbs before Health, stacks on recast, pops when overrun
+    int shieldHp = 0;           // absorbs before Health, pops when overrun
     int trust = 0;              // how deep the con is, 0 with nobody hooked (kPhishTrustMax)
+    // What Trust is worth now: a con kept through a break waits for the next bubble.
+    int liveTrust() const { return shieldHp > 0 ? trust : 0; }
+    int bubbleBackIn = 0;       // of this pet's turns, with the bubble down
+    // What its defends have made of every bubble from here on (Combat::workOnBubble).
+    int bubbleThickPct = 0;
+    int bubbleSooner = 0;
+    bool conCovered = false;    // the next break costs one Trust
+    int bubbleDot = 0;
+    int bubbleDotTurns = 0;
 
     int dotPerTurn = 0;         // the DoT on this fighter, at each of its turn-starts
     int dotTurnsLeft = 0;
@@ -260,6 +269,9 @@ int attackPowerRank(const std::vector<const MoveDef*>& moves, int moveIdx);
 
 // 0..100, never below 1: the odds a stun aimed at `c` now would land (Combat::stunLands).
 int stunLandPct(const Combatant& c);
+
+// What a Phishing theft of `pct` comes to: times its Trust, and scaled by Power (kPhishStartPowerPct).
+int conTakes(const Combatant& c, int pct);
 
 // 0..kLedgerGrudgeMaxPct: how much of Extortion Ledger's bonus the held pool pays. Against the
 // stage body, so it is how DEEP the pool is and not how levelled the pet.

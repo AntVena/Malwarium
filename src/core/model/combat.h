@@ -47,9 +47,10 @@ struct Seizure {
     bool onPlayer = false;   // whose pet seized (Combat's slot, not the seat)
 };
 
-// A con that ended last turn, with whatever broke the bubble.
+// A con whose bubble broke last turn.
 struct FoundOut {
     bool happened = false;
+    bool covered = false;    // Proxy-Shell took the blame, and most of the Trust stands
     bool onPlayer = false;   // whose con it was (Combat's slot, not the seat)
 };
 
@@ -228,6 +229,7 @@ private:
     void applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv);
     void applyCrewOnHit(Combatant& actor, int dmg);
     void stackLockoutPower(Combatant& actor, Combatant& target, const MoveDef& mv);
+    void setTheHook(Combatant& actor, const MoveDef& mv);
     void siphonPower(Combatant& actor, Combatant& target, int pct);
     void siphonDefense(Combatant& actor, Combatant& target, int pct);
     void siphonMaxHealth(Combatant& actor, Combatant& target, int pct);
@@ -237,6 +239,7 @@ private:
                      Side side);
     void brace(Combatant& actor, Combatant& target, const MoveDef& mv);
     void layTrojanTrap(Combatant& actor, const MoveDef& mv);
+    void workOnBubble(Combatant& actor, Combatant& target, const MoveDef& mv);
     void workUp(Combatant& actor);
 
     void releaseRansomSeizure(Combatant& c);   // inert when it holds nothing
@@ -244,6 +247,7 @@ private:
     bool stunLands(const Combatant& target);
     void clogSpeeds();   // at every scheduling point, so a copy lost is speed back at once
     void growSwarm(Combatant& actor);
+    void growBubble(Combatant& c);
     void handOver(Combatant& hooked, Combatant& phisher);
     void spawnFrom(Combatant& actor, const MoveDef& mv);
     bool pickNextActor();   // true: the player acts next

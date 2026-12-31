@@ -58,7 +58,10 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.stealPowerPct > 0);
     set(m.stealDefensePct > 0);
     set(m.stealMaxHpPct > 0);
-    set(m.shieldPool > 0);
+    set(m.trustGain > 0);
+    set(m.bubbleMendPct > 0);
+    set(m.bubbleSooner > 0);
+    set(m.bubbleDot > 0);
     set(m.trapArm > 0);
     set(m.replicaSpawn > 0);
     set(m.stackPowerPct > 0);

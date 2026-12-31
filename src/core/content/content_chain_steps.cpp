@@ -12,17 +12,6 @@
 namespace mal {
 
 const MoveDef kChainSteps[] = {
-    // --- Phishing's strikes
-    attackMove("smish_strike", "Smish-Strike", 22, Stage::Process,
-               "The lure had a hook in it all along.")
-        .forLine("phishing"),
-    attackMove("spear_run", "Spear-Run", 28, Stage::Script,
-               "One mark, chosen, and no second guess.")
-        .forLine("phishing"),
-    attackMove("harpoon_haul", "Harpoon-Haul", 38, Stage::Daemon,
-               "What the harpoon set, the line brings in.")
-        .forLine("phishing"),
-
     // --- A wild's or a stray's
     attackMove("trial_expired", "Trial Expired", 14, Stage::Script,
                "The free period is over."),

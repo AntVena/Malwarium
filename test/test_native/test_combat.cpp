@@ -445,11 +445,11 @@ void test_combat_no_consecutive() {
 // applies to, and the roll re-rolls off them.
 void test_brace_only_defend_is_not_recast() {
     ContentRegistry r = ContentRegistry::embedded();
-    // Classification first: a bare brace qualifies; a Defend that ALSO pools a shield,
+    // Classification first: a bare brace qualifies; a Defend that works on a bubble,
     // arms a trap or stacks the Cipher cut is worth its turn whatever the brace is doing.
     CHECK(braceOnlyDefend(*r.move("checksum_guard")));
     CHECK(braceOnlyDefend(*r.move("null_route")));
-    CHECK(!braceOnlyDefend(*r.move("spoof_bubble")));    // pools instead of bracing
+    CHECK(!braceOnlyDefend(*r.move("spoof_bubble")));    // works on the bubble
     CHECK(!braceOnlyDefend(*r.move("killswitch")));      // arms a trap
     CHECK(!braceOnlyDefend(*r.move("aes_lockbox")));     // stacks the Cipher cut
     CHECK(!braceOnlyDefend(*r.move("packet_storm")));    // not a Defend at all
@@ -513,7 +513,7 @@ void test_steal_max_health_moves_the_pool() {
 // difference from the wind-up it replaces, where the first turn resolved nothing at all.
 void test_chained_move_plays_both_halves() {
     ContentRegistry r = ContentRegistry::embedded();
-    const MoveDef* lure = r.move("smish_hook");
+    const MoveDef* lure = r.move("fork_bomb");
     CHECK(lure->chainNextId != nullptr);
     CHECK(lure->channelTurns == 1);                      // a chain is not a channel
     // The step is reachable as a step and NOT as a move: nothing can own, equip, be
@@ -523,7 +523,7 @@ void test_chained_move_plays_both_halves() {
 
     // A pet holding only the lure: every one of its turns is either the lure or its step,
     // so the alternation is observable without the roll getting a say.
-    Combatant p = mkCombatant(r, "P", 400, 50, {"smish_hook"});
+    Combatant p = mkCombatant(r, "P", 400, 50, {"fork_bomb"});
     Combatant e = mkCombatant(r, "E", 400, 50, {"quick_jab"});
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 1});
@@ -533,7 +533,7 @@ void test_chained_move_plays_both_halves() {
         const bool pturn = cb.playerTurnNext();
         cb.step();
         if (!pturn) continue;
-        const bool isLure = std::strcmp(cb.lastMoveName(), "Smish-Hook") == 0;
+        const bool isLure = std::strcmp(cb.lastMoveName(), lure->displayName) == 0;
         if (isLure) ++lures; else ++strikes;
         // Neither half ever resolves as a charge: a chain spends no turn winding up.
         CHECK(!cb.lastWasCharge());
@@ -2596,67 +2596,103 @@ void test_mod_tripwire() {
     CHECK(c3.enemy().health == 100 - 4);                          // only Honeytoken fires
 }
 
-// The shipped kit: the lure reels and the strike it chains to steals nothing. Off a hook it takes the
-// row's own share, and a pet that never raises a bubble never hooks.
-void test_a_bare_lure_takes_its_plain_share() {
+// The shipped attacks, off a hook and then at full Trust. Each works the mark its own way.
+void test_each_lure_works_the_mark_its_own_way() {
     ContentRegistry r = ContentRegistry::embedded();
-    for (const char* id : {"smish_hook", "spear_strike", "whaling_harpoon"}) {
+    const auto cast = [&](const char* id, int trust) {
         Combatant p = mkCombatant(r, "P", 1000, 50, {id});
         p.setLine(r, "phishing");
         p.stage = Stage::Daemon;
+        p.trust = trust;
         Combat c;
-        c.begin(p, mkCombatant(r, "E", 1000, 50, {"quick_jab"}), {Combat::Stakes::Safe, 1});
+        c.begin(p, mkCombatant(r, "E", 1000, 50, {"checksum_guard"}), {Combat::Stakes::Safe, 1});
         c.step();
-        const int took = 1000 * r.move(id)->stealMaxHpPct / 100;
-        CHECK(r.move(id)->reels && took > 0);
-        CHECK(c.enemy().maxHealth == 1000 - took && c.player().maxHealth == 1000 + took);
-        c.step();
-        c.step();                                     // the strike
-        CHECK(c.enemy().maxHealth == 1000 - took);
-        CHECK(c.player().trust == 0 && c.enemy().powerMultPct == 100);
+        return c;
+    };
+    CHECK(cast("smish_hook", 0).player().trust == 2);     // the hook, and one more
+    CHECK(cast("smish_hook", 3).player().trust == kPhishTrustMax);
+    for (const char* id : {"smish_hook", "spear_strike", "whaling_harpoon"}) {
+        const MoveDef& m = *r.move(id);
+        CHECK(m.chainNextId == nullptr);
+        for (const int trust : {0, 1, 3}) {
+            const Combat c = cast(id, trust);
+            const int times = std::max(1, trust);
+            CHECK(100 - c.enemy().powerMultPct == m.stealPowerPct * times);
+            CHECK(1000 - c.enemy().maxHealth == 10 * m.stealMaxHpPct * times);
+            CHECK(c.player().maxHealth == 1000 + 10 * m.stealMaxHpPct * times);
+        }
     }
 }
 
-// Obfuscation shield pool (Phishing defensive track): a shieldPool Defend move POOLS
-// into shieldHp (a second health bar) that absorbs before real Health, overflows the
-// remainder to Health when it pops, and STACKS additively on recast. Distinct from the
-// one-shot `guard` brace every other Defend move sets.
-void test_phishing_shield_pool() {
+// The bubble is the line's own: up at the bell, gone when broken, and back by itself.
+void test_a_phishing_bubble_grows_back() {
     ContentRegistry r = ContentRegistry::embedded();
-    const MoveDef* sb = r.move("spoof_bubble");
-    CHECK(sb && sb->kind == MoveDef::Kind::Defend && sb->shieldPool > 0 && sb->power == 18);
+    const auto fight = [&](const char* line, const char* move) {
+        Combatant p = mkCombatant(r, "P", 5000, 50, {move});
+        if (line) p.setLine(r, line);
+        p.stage = Stage::Daemon;
+        Combat c;
+        c.begin(p, mkCombatant(r, "E", 5000, 50, {"checksum_guard"}), {Combat::Stakes::Safe, 1});
+        return c;
+    };
+    const int full = kPhishBubbleByStage[stageIndex(Stage::Daemon)];
+    CHECK(fight("phishing", "quick_jab").player().shieldHp == full);
+    CHECK(fight("worm", "quick_jab").player().shieldHp == 0);
 
-    // Absorb + overflow: cast the bubble (shieldHp 18), then eat a 20-power hit. The
-    // shield soaks 18 and pops, the remaining 2 carries through to Health.
-    Combatant p = mkCombatant(r, "P", 100, 10, {"spoof_bubble"});
-    Combatant e = mkCombatant(r, "E", 100, 10, {"buffer_overflow"});  // 20 power, no rider
-    Combat c; c.begin(p, e, {Combat::Stakes::Safe, 1});
-    c.step();                                            // P casts Spoof-Bubble
-    CHECK(c.player().shieldHp == 18);
-    CHECK(c.player().health == 100);                     // nothing spent yet
-    c.step();                                            // E hits for 20
-    CHECK(c.player().shieldHp == 0);                     // popped
-    CHECK(c.player().health == 98);                      // overflow 2 through to Health
+    // The turns of its own from a break until the next one is up.
+    const auto wait = [&](const char* move, int sooner) {
+        Combatant p = mkCombatant(r, "P", 5000, 50, {move});
+        p.setLine(r, "phishing");
+        p.stage = Stage::Daemon;
+        p.shieldHp = 1;
+        p.bubbleSooner = sooner;
+        Combat c;
+        c.begin(p, mkCombatant(r, "E", 5000, 50, {"quick_jab"}),
+                {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
+        c.step();
+        CHECK(c.player().shieldHp == 0);
+        int mine = 0;
+        while (c.player().shieldHp == 0 && mine < 10) {
+            c.step();
+            mine += c.lastByPlayer();
+        }
+        return mine;
+    };
+    CHECK(wait("quick_jab", 0) == kPhishRegrowTurns);
+    CHECK(wait("quick_jab", 1) == kPhishRegrowTurns - 1);
+    CHECK(wait("quick_jab", 9) == 1);
+    CHECK(wait("smish_hook", 0) < kPhishRegrowTurns);     // spam finds the next one sooner
+}
 
-    // A non-shield Defend move still sets the one-shot guard, NOT the pool.
-    Combatant p2 = mkCombatant(r, "P", 100, 10, {"checksum_guard"});
-    Combatant e2 = mkCombatant(r, "E", 100, 10, {"checksum_guard"});
-    Combat c2; c2.begin(p2, e2, {Combat::Stakes::Safe, 1});
-    c2.step();
-    CHECK(c2.player().shieldHp == 0);
-    CHECK(c2.player().guard == 14);                      // ordinary brace, not pooled
-
-    // Additive stacking: with an enemy that only defends (no damage), two player casts
-    // pool to 36 rather than refreshing to 18.
-    Combatant p3 = mkCombatant(r, "P", 100, 10, {"spoof_bubble"});
-    Combatant e3 = mkCombatant(r, "E", 100, 10, {"checksum_guard"});
-    Combat c3; c3.begin(p3, e3, {Combat::Stakes::Safe, 1});
-    // Stepped until the second cast lands rather than assuming a strict P,E,P order: a
-    // brace can hand tempo back (MoveDef::speedRefundPct), so which side acts next is not
-    // this test's business. What is, is that two casts POOL to 36 instead of refreshing
-    // to 18.
-    for (int i = 0; i < 10 && c3.player().shieldHp < 36; ++i) c3.step();
-    CHECK(c3.player().shieldHp == 36);
+// Each defend does something now, and to every bubble after, up to a cap. None of them braces.
+void test_phishing_defends_work_on_the_lie() {
+    ContentRegistry r = ContentRegistry::embedded();
+    const int full = kPhishBubbleByStage[stageIndex(Stage::Daemon)];
+    const auto cast = [&](const char* id, int casts, int shield) {
+        Combatant p = mkCombatant(r, "P", 5000, 1000, {id});
+        p.setLine(r, "phishing");
+        p.stage = Stage::Daemon;
+        p.shieldHp = shield;
+        p.bubbleBackIn = shield ? 0 : 99;
+        Combat c;
+        c.begin(p, mkCombatant(r, "E", 5000, 1, {"checksum_guard"}), {Combat::Stakes::Safe, 1});
+        for (int i = 0; i < casts; ++i) c.step();
+        CHECK(c.player().guard == 0);
+        return c.player();
+    };
+    const MoveDef& spoof = *r.move("spoof_bubble");
+    const Combatant mended = cast("spoof_bubble", 1, 10);
+    // Half of a new one, which the same cast has just thickened.
+    CHECK(mended.shieldHp ==
+          10 + full * (100 + spoof.bubbleThickPct) / 100 * spoof.bubbleMendPct / 100);
+    CHECK(mended.bubbleThickPct == spoof.bubbleThickPct);
+    CHECK(cast("spoof_bubble", 1, 0).shieldHp == 0);      // nothing up to mend
+    CHECK(cast("spoof_bubble", 9, 10).shieldHp ==         // never past a new one
+          full * (100 + kPhishUpgradeCap * spoof.bubbleThickPct) / 100);
+    CHECK(cast("spoof_bubble", 9, 10).bubbleThickPct == kPhishUpgradeCap * spoof.bubbleThickPct);
+    CHECK(cast("proxy_shell", 1, 10).conCovered && cast("proxy_shell", 1, 10).bubbleSooner == 1);
+    CHECK(cast("bathyspoof", 1, 10).bubbleDot == r.move("bathyspoof")->bubbleDot);
+    CHECK(cast("bathyspoof", 9, 10).bubbleDot == kPhishUpgradeCap * r.move("bathyspoof")->bubbleDot);
 }
 
 // A pool that covers a hit is worn down by it, so it stops only as much as it holds.

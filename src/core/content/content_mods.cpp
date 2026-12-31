@@ -269,7 +269,7 @@ const ModDef kMods[] = {
      "Every way in is slow and sticky: chips any attacker that hits you for {mag}.",
      false, ItemDef::Rarity::Rare, 5, 55, ModEffect::Thorns, 7},
     {/*wire=*/31, "phishing_rod", "Phishing Rod", "SIPHON+",
-     "On a hooked rival, your lures take {mag}% more max Health.",
+     "On a hooked rival, your lures take {mag}% more.",
      false, ItemDef::Rarity::Epic, 5, 56, ModEffect::StealAmplifyPct, 75, 0,
      nullptr, 0, /*requiresLine=*/"phishing"},
     {/*wire=*/65, "dma_breach", "DMA Breach", "PIERCE",

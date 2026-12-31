@@ -67,14 +67,16 @@ void drawStepsBeside(Framebuffer& fb, const PassiveStrip& at, int lit, int of, P
 }
 
 // Phishing. Past max Health the leading edge churns, since the bar cannot show how much more there
-// is. The pips are the Trust.
+// is. The pips are the Trust, or with the bubble down how near the next one is.
 void drawShieldPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at, int beat) {
     const Rect& bar = at.bar;
     const float fill = poolFill(c.shieldHp, c);
     if (c.shieldHp > c.maxHealth) drawChurningBar(fb, bar, fill, palColor(Pal::TEAM_BLUE), beat);
     else drawProgressBar(fb, bar, fill, palColor(Pal::TEAM_BLUE));
-    if (hasLinePassive(c.linePassives, LinePassive::Lure))
-        drawStepsBeside(fb, at, c.trust, kPhishTrustMax, Pal::ACCENT);
+    if (!hasLinePassive(c.linePassives, LinePassive::Lure)) return;
+    if (c.shieldHp > 0) drawStepsBeside(fb, at, c.trust, kPhishTrustMax, Pal::ACCENT);
+    else drawStepsBeside(fb, at, kPhishRegrowTurns - c.bubbleBackIn, kPhishRegrowTurns,
+                         Pal::TEAM_BLUE);
 }
 
 // One of a count, a pip to a slot.
@@ -115,7 +117,7 @@ void drawRansomPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at)
 // A pet has one line, so only one of these is ever live. Both fighters get the strip, since what
 // the rival is doing decides the fight as much.
 void drawPassiveStrip(Framebuffer& fb, const Combatant& c, const PassiveStrip& at, int beat) {
-    if (c.shieldHp > 0) drawShieldPool(fb, c, at, beat);
+    if (c.shieldHp > 0 || c.bubbleBackIn > 0) drawShieldPool(fb, c, at, beat);
     else if (c.wormReplicaCount > 0) drawReplicaPips(fb, c, at);
     else if (c.backdoorMarks > 0) drawBackdoorPips(fb, c, at);
     else if (c.ransomPool > 0) drawRansomPool(fb, c, at);

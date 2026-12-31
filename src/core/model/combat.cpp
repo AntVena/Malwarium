@@ -74,6 +74,7 @@ void Combat::readRivalMods() {
 void Combat::settleOpening() {
     Combatant* const both[] = {&player_, &enemy_};
     readRivalMods();
+    for (Combatant* c : both) growBubble(*c);
     // Race Condition (mod): here, because it needs the fight's seed.
     for (Combatant* c : both) {
         if (rolls(c->mods.mag(ModEffect::GambleBattlePowerPct)))
@@ -134,9 +135,9 @@ void Combat::releaseRansomSeizure(Combatant& c) {
 }
 
 bool braceOnlyDefend(const MoveDef& m) {
-    // What a wildcard rolls may be a pool, a trap or a spawn.
+    // What a wildcard rolls may be a trap or a spawn.
     if (moveIsWildcard(m)) return false;
-    return m.kind == MoveDef::Kind::Defend && m.hardenCap == 0 && m.shieldPool == 0 &&
+    return m.kind == MoveDef::Kind::Defend && m.hardenCap == 0 && !moveWorksOnBubble(m) &&
            m.trapArm == 0 && m.replicaSpawn == 0;
 }
 
@@ -152,6 +153,13 @@ int Combat::chooseMove(Combatant& self) {
         if (atk >= 0) idx = atk;
     }
     return idx;
+}
+
+// The stronger of the two DoTs stays, so a poisoned bubble struck every turn stays a small thing.
+static void plantDot(Combatant& c, int per, int turns) {
+    if (per * turns <= c.dotPerTurn * c.dotTurnsLeft) return;
+    c.dotPerTurn = per;
+    c.dotTurnsLeft = turns;
 }
 
 // A rider's DoT stacks, on the longer clock, so recasting one is never a wasted turn.
@@ -214,6 +222,9 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     dmg = mitigate(actor, target, *mv, dmg, baseDmg, wallAbsorbed);
     dmg = capAndSplit(actor, target, dmg, moveIdx);
     const int dealt = dmg;
+    if (dmg > 0 && target.shieldHp > 0)
+        plantDot(actor, target.bubbleDot * (100 - actor.mods.mag(ModEffect::FaradayCut)) / 100,
+                 target.bubbleDotTurns);
     dmg = soakShieldPool(target, dmg);
     dmg = springTrojanTrap(actor, target, dmg, baseDmg);
     if (dmg > 0) seizeMove(target, *mv);
@@ -295,11 +306,25 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, i
         actor.ransomPool * kRansomStrikeDefensePctByStage[stageIndex(actor.stage)] / 100;
     applyStealTrack(actor, target, mv);
     // After the steal, so the hit that sets the hook is not one that reels.
-    if (hasLinePassive(actor.linePassives, LinePassive::Lure) && actor.shieldHp > 0 &&
-        actor.trust == 0)
-        actor.trust = 1;
+    if (hasLinePassive(actor.linePassives, LinePassive::Lure)) setTheHook(actor, mv);
     applyCrewOnHit(actor, dealt);
     stackLockoutPower(actor, target, mv);
+}
+
+static int newBubble(const Combatant& c) {
+    return kPhishBubbleByStage[stageIndex(c.stage)] * c.defenseMultPct / 100 *
+           (100 + c.bubbleThickPct) / 100;
+}
+
+void Combat::setTheHook(Combatant& actor, const MoveDef& mv) {
+    if (actor.shieldHp > 0) {
+        actor.trust = std::min(kPhishTrustMax, std::max(1, actor.trust) + mv.trustGain);
+        return;
+    }
+    // Sent with nothing to hide behind, it goes toward the next disguise.
+    if (mv.trustGain <= 0 || actor.bubbleBackIn <= 0) return;
+    actor.bubbleBackIn -= mv.trustGain;
+    if (actor.bubbleBackIn <= 0) actor.shieldHp = newBubble(actor);
 }
 
 // What the swing is worth before the far side has any say, so nothing here reads the target.
@@ -465,10 +490,45 @@ int Combat::capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveId
 
 // Broken, it takes the con with it.
 void Combat::drainShield(Combatant& c, int by) {
+    if (by <= 0) return;
     c.shieldHp -= by;
-    if (c.shieldHp > 0 || c.trust == 0) return;
-    c.trust = 0;
-    lastFoundOut_ = {/*happened=*/true, /*onPlayer=*/&c == &player_};
+    if (c.shieldHp > 0) return;
+    c.bubbleBackIn = std::max(1, kPhishRegrowTurns - c.bubbleSooner);
+    if (c.trust == 0) return;
+    lastFoundOut_ = {/*happened=*/true, c.conCovered, /*onPlayer=*/&c == &player_};
+    c.trust = c.conCovered ? c.trust - 1 : 0;
+    c.conCovered = false;
+}
+
+// Counted at the pet's own turns, stunned or not.
+void Combat::growBubble(Combatant& c) {
+    if (!hasLinePassive(c.linePassives, LinePassive::Lure) || c.shieldHp > 0) return;
+    if (c.bubbleBackIn > 0 && --c.bubbleBackIn > 0) return;
+    c.shieldHp = newBubble(c);
+}
+
+void Combat::workOnBubble(Combatant& actor, Combatant& target, const MoveDef& mv) {
+    const auto upgrade = [](int& have, int by) {
+        have = std::min(have + by, by * kPhishUpgradeCap);
+    };
+    if (mv.bubbleMendPct > 0) {
+        // Thicker first, so a whole bubble has room to be mended into. Never past a new one, or
+        // mending alone would make one no rival could break.
+        upgrade(actor.bubbleThickPct, mv.bubbleThickPct);
+        const int whole = newBubble(actor);
+        const int mend = std::min(whole * mv.bubbleMendPct / 100,
+                                  std::max(0, whole - actor.shieldHp));
+        if (actor.shieldHp > 0) actor.shieldHp += mend;
+        if (copiesBuffs(target)) target.shieldHp += mend;
+    }
+    if (mv.bubbleSooner > 0) {
+        actor.conCovered = true;
+        upgrade(actor.bubbleSooner, mv.bubbleSooner);
+    }
+    if (mv.bubbleDot > 0) {
+        upgrade(actor.bubbleDot, mv.bubbleDot);
+        actor.bubbleDotTurns = mv.bubbleDotTurns;
+    }
 }
 
 // The Obfuscation pool (Phishing): a second Health bar. A hit it covers whole lands no riders
@@ -546,14 +606,12 @@ void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
     setLast(mv.displayName, 0, side, TurnKind::Plain);
 }
 
-// An Obfuscation row adds to a pool instead, which recasting stacks.
 void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
-    const int braced = bracedBy(actor, mv);
-    if (mv.shieldPool > 0) {
-        actor.shieldHp += braced;
-        if (copiesBuffs(target)) target.shieldHp += braced;
+    if (moveWorksOnBubble(mv)) {
+        workOnBubble(actor, target, mv);
         return;
     }
+    const int braced = bracedBy(actor, mv);
     // A Worm's defend is the body it puts on the board (spawnFrom). It braces only when every
     // slot is full, so the turn still does something.
     if (mv.replicaSpawn && replicates(actor) && actor.wormReplicaCount < kWormReplicaSlots)
@@ -676,20 +734,21 @@ int Combat::collectRansom(Combatant& actor, Combatant& target, int pct) {
     return paid;
 }
 
-// What a lure takes: more the longer the con has run. The Phishing Rod wants a hooked rival.
-static int reelPct(const Combatant& actor, const MoveDef& mv) {
-    if (actor.trust <= 0) return mv.stealMaxHpPct;
-    return mv.stealMaxHpPct * actor.trust *
-           (100 + actor.mods.mag(ModEffect::StealAmplifyPct)) / 100;
+// What a lure takes. The Phishing Rod wants a hooked rival.
+static int reelPct(const Combatant& actor, const MoveDef& mv, int pct) {
+    if (!mv.reels) return pct;
+    pct = conTakes(actor, pct);
+    if (actor.liveTrust() > 0) pct = pct * (100 + actor.mods.mag(ModEffect::StealAmplifyPct)) / 100;
+    return std::min(pct, kPhishLureMaxPct);
 }
 
 // Every steal* field a move carries pays out by itself. A steal is a transfer, so a floored target
 // (statsFloored) pays the thief nothing.
 void Combat::applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv) {
     if (statsFloored(target)) return;
-    siphonPower(actor, target, mv.stealPowerPct);
+    siphonPower(actor, target, reelPct(actor, mv, mv.stealPowerPct));
     siphonDefense(actor, target, mv.stealDefensePct);
-    siphonMaxHealth(actor, target, mv.reels ? reelPct(actor, mv) : mv.stealMaxHpPct);
+    siphonMaxHealth(actor, target, reelPct(actor, mv, mv.stealMaxHpPct));
 }
 
 // A rating already below zero has nothing to give.
@@ -743,10 +802,10 @@ void Combat::growSwarm(Combatant& actor) {
 
 // Stunned or not: it is the rival believing, and not a move it makes.
 void Combat::handOver(Combatant& hooked, Combatant& phisher) {
-    if (phisher.trust <= 0 || !hasLinePassive(phisher.linePassives, LinePassive::Lure)) return;
+    if (phisher.liveTrust() <= 0 || !hasLinePassive(phisher.linePassives, LinePassive::Lure)) return;
     if (!statsFloored(hooked))
         siphonPower(phisher, hooked,
-                    kPhishTrustPowerPctByStage[stageIndex(phisher.stage)] * phisher.trust);
+                    conTakes(phisher, kPhishTrustPowerPctByStage[stageIndex(phisher.stage)]));
     phisher.trust = std::min(kPhishTrustMax, phisher.trust + 1);
 }
 
@@ -773,6 +832,7 @@ void Combat::resolveTurn(Combatant& actor, Combatant& target, Side side) {
     if (payTurnStartDebts(actor, side)) return;
     healAtTurnStart(actor);
     growSwarm(actor);
+    growBubble(actor);
     handOver(actor, target);
     // Before the ransom, so the last brace of the wait counts toward collecting it.
     hardenBrace(actor, target);

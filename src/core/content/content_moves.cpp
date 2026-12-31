@@ -183,7 +183,7 @@ const MoveDef kMoves[] = {
 
     // --- METAMORPHIC: a cast becomes a random move of its kind
     // Drawn from the generic moves and the two lines named. Phishing is named on attacks alone,
-    // since its defence is a pool and not a brace.
+    // since its defences only work on a bubble.
     attackMove("instruction_swap", "Instruction Swap", 0, Stage::Process,
                "Swaps in an instruction it saw somewhere else - a random Ransomware or Trojan "
                "attack, or one from the common pool.")
@@ -256,33 +256,34 @@ const MoveDef kMoves[] = {
               "next turn hardens into DEF for the fight (to +{hardenCap}).")
         .forLine("ransomware").hardensTo(250).armsTheRansom(),
 
-    // --- PHISHING, defend: the disguise, a second Health bar that stacks
-    // A hit it covers whole lands none of its riders either, which no card says. The con lasts as
-    // long as it does (content_passives.h).
-    braceMove("spoof_bubble", "Spoof-Bubble", 18, Stage::Process,
-              "A false identity to wear: soaks {power} damage, and the con lasts while it does.")
-        .forLine("phishing").pools(),
-    braceMove("proxy_shell", "Proxy-Shell", 30, Stage::Script,
-              "A front behind a front: soaks {power} damage, and the con lasts while it does.")
-        .forLine("phishing").pools(),
-    braceMove("bathyspoof", "Bathyspoof", 48, Stage::Daemon,
-              "The deepest buried identity: soaks {power} damage, and the con lasts while it does.")
-        .forLine("phishing").pools(),
+    // --- PHISHING, defend: work on the lie
+    // None braces. Each does something to the bubble now, and to every one that grows back.
+    braceMove("spoof_bubble", "Spoof-Bubble", 0, Stage::Process,
+              "Touches up the disguise: mends up to {mend}% of the bubble, and every new one is "
+              "{thicker}% thicker.")
+        .forLine("phishing").mendsBubble(50, 25),
+    braceMove("proxy_shell", "Proxy-Shell", 0, Stage::Script,
+              "Somebody else takes the blame: the next break costs 1 Trust and not all of it. Every "
+              "new bubble is back a turn sooner.")
+        .forLine("phishing").coversTheCon(1),
+    braceMove("bathyspoof", "Bathyspoof", 0, Stage::Daemon,
+              "Poisons what they reach for: whoever hits your bubbles rots for {dot}/turn for "
+              "{dotTurns}.")
+        .forLine("phishing").poisonsBubble(5, 3),
 
-    // --- PHISHING, attack: a lure, then the strike it chains to
-    // The theft is on the lure, so Trust multiplies one cast in two.
-    attackMove("smish_hook", "Smish-Hook", 6, Stage::Process,
-               "Sprays a lure: takes {stealMaxHp}% of the target's max Health for the fight, times "
-               "your Trust.")
-        .forLine("phishing").reelsIn(5).chainsTo("smish_strike"),
-    attackMove("spear_strike", "Spear-Strike", 8, Stage::Script,
-               "Picks one mark: takes {stealMaxHp}% of its max Health for the fight, times your "
+    // --- PHISHING, attack: work the mark
+    // Soft hits: the line lives on what it takes, and Trust is what makes that a lot.
+    attackMove("smish_hook", "Smish-Hook", 8, Stage::Process,
+               "Texts everybody: Trust goes up by {trust}. With the bubble down, the next is a turn "
+               "sooner.")
+        .forLine("phishing").gainsTrust(1),
+    attackMove("spear_strike", "Spear-Strike", 11, Stage::Script,
+               "Picks one mark: takes {stealPower}% of its Power, times your Trust.")
+        .forLine("phishing").stealsPower(6).reelsIn(),
+    attackMove("whaling_harpoon", "Whaling-Harpoon", 14, Stage::Daemon,
+               "Lands the big one: takes {stealMaxHp}% of its max Health for the fight, times your "
                "Trust.")
-        .forLine("phishing").reelsIn(7).chainsTo("spear_run"),
-    attackMove("whaling_harpoon", "Whaling-Harpoon", 10, Stage::Daemon,
-               "Sets into the biggest catch: takes {stealMaxHp}% of its max Health for the fight, "
-               "times your Trust.")
-        .forLine("phishing").reelsIn(9).chainsTo("harpoon_haul"),
+        .forLine("phishing").stealsMaxHealth(7).reelsIn(),
 
     // --- TROJAN, attack: takes the armour off, for the fight
     // What a trap throws back lands on the same bared pet, so each half feeds the other.

@@ -139,13 +139,14 @@ static void drawSeatPopup(Framebuffer& fb, const CombatFrame& f, StageSeat seat,
     drawText(fb, x, y, dmg, palColor(held ? Pal::CALM : swarmed ? Pal::ACCENT : Pal::HOT));
 }
 
-// A con that just ended, a line above any damage: the hit that ends one may have been soaked whole.
+// A con whose bubble just broke, a line above any damage: the hit that broke it may have been
+// soaked whole.
 static void drawFoundOut(Framebuffer& fb, const CombatFrame& f) {
     const FoundOut& found = f.combat.lastFoundOut();
     const int rise = damagePopRise(f.v.hitBeat);
     if (!found.happened || rise < 0) return;
     const StageSeat seat = found.onPlayer != f.flip ? StageSeat::Local : StageSeat::Rival;
-    const char* const word = "FOUND OUT";
+    const char* const word = found.covered ? "NOT ME" : "FOUND OUT";
     const int w = textWidth(word);
     const int x = std::max(kMargin, std::min(kActiveW - kMargin - w,
                                              bandOf(f.stage, seat).midX() - w / 2));

@@ -29,6 +29,13 @@ int attackPowerRank(const std::vector<const MoveDef*>& moves, int moveIdx) {
 
 // 0 without a shield pooled past max Health, which keeps a fight without the track from drawing
 // rng() for it.
+int conTakes(const Combatant& c, int pct) {
+    const int won = c.livePower() - c.basePowerMultPct;
+    const int power = 100 + (c.basePowerMultPct - 100) * kPhishStartPowerPct / 100 + won;
+    // Rounded, or the small shares would sit still through half the ramp.
+    return (pct * std::max(1, c.liveTrust()) * std::max(kStealPowerFloorPct, power) + 50) / 100;
+}
+
 int ledgerGrudgePct(const Combatant& c) {
     const int base = kMaxHealthByStage[stageIndex(c.stage)];
     const int pct = c.ransomPool * kLedgerGrudgeFullPct / base;

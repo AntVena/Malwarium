@@ -1497,14 +1497,18 @@ int g_failures = 0;
     RUN(test_mod_meltdown_core)                   \
     RUN(test_mod_race_condition)                \
     RUN(test_mod_tripwire)                        \
-    RUN(test_a_bare_lure_takes_its_plain_share)               \
+    RUN(test_each_lure_works_the_mark_its_own_way) \
+    RUN(test_a_phishing_bubble_grows_back)               \
     RUN(test_a_shield_pool_wears_down) \
     RUN(test_mutation_engine_pays_for_a_new_effect_once) \
-    RUN(test_phishing_shield_pool)                \
+    RUN(test_phishing_defends_work_on_the_lie)                \
     RUN(test_a_swarm_grows_by_what_it_last_made) \
     RUN(test_a_con_runs_until_it_is_found_out) \
     RUN(test_a_broken_bubble_is_the_con_found_out) \
     RUN(test_a_lure_reels_by_trust) \
+    RUN(test_a_covered_con_outlives_its_bubble) \
+    RUN(test_a_poisoned_bubble_rots_the_striker) \
+    RUN(test_a_con_is_worth_what_the_power_behind_it_was_won_at) \
     RUN(test_attackers_clog_the_rival) \
     RUN(test_a_hit_rolls_on_through_the_swarm) \
     RUN(test_worm_replica_arithmetic)             \

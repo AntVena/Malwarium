@@ -265,7 +265,9 @@ void test_every_move_rider_is_in_its_readout() {
         &MoveDef::armorPiercePct,      &MoveDef::lockTurns,
         &MoveDef::dotDamage,        &MoveDef::dotTurns,            &MoveDef::stealPowerPct,
         &MoveDef::stealDefensePct,
-        &MoveDef::stealMaxHpPct,    &MoveDef::shieldPool,          &MoveDef::trapArm,
+        &MoveDef::stealMaxHpPct,    &MoveDef::trapArm,
+        &MoveDef::trustGain,        &MoveDef::bubbleMendPct,       &MoveDef::bubbleThickPct,
+        &MoveDef::bubbleSooner,     &MoveDef::bubbleDot,           &MoveDef::bubbleDotTurns,
         &MoveDef::trapReflectPct,   &MoveDef::stripDefense,        &MoveDef::replicaSpawn,
         &MoveDef::speedRefundPct,
         &MoveDef::scrambleTurns,
@@ -279,7 +281,7 @@ void test_every_move_rider_is_in_its_readout() {
             CHECK(!sameReadout(kMoves[i], without));
             without.*rider = kMoves[i].*rider + 1;
             // How many there are to say, and not a size.
-            if (rider == &MoveDef::shieldPool || rider == &MoveDef::trapArm ||
+            if (rider == &MoveDef::trapArm ||
                 rider == &MoveDef::replicaSpawn) continue;
             CHECK(!sameReadout(kMoves[i], without));
         }

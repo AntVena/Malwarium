@@ -47,13 +47,19 @@ struct MoveDef {
                                   // fight: the pool MOVES, so the caster gains the
                                   // ceiling AND the Health in it, and the target's
                                   // current Health clamps down to its new ceiling
-    bool reels = false;          // a Phishing lure: that theft is multiplied by the caster's
+    bool reels = false;          // a Phishing lure: its thefts are multiplied by the caster's
                                   // Trust (kPhishTrustMax)
+    int trustGain = 0;           // Trust it adds on landing; with the bubble down, it brings the
+                                  // next one that many turns sooner
 
-    // --- Obfuscation pool (Phishing) ---------------------------------------------
-    // 1 on a Defend that ADDS its brace to a second health bar (shieldHp) instead: it stacks on
-    // recast, and damage reaches Health only once the pool pops.
-    int shieldPool = 0;
+    // --- The bubble (Phishing, content_passives.h) -------------------------------
+    // Each of its Defends does something to the bubble now, and to every later one.
+    int bubbleMendPct = 0;     // % of a new bubble, added to the one that is up
+    int bubbleThickPct = 0;    // every new one is this % thicker
+    int bubbleSooner = 0;      // every new one is back this many turns sooner, and the next break
+                               //   costs one Trust and not all of it
+    int bubbleDot = 0;         // rot on whoever hits it, from now on
+    int bubbleDotTurns = 0;
 
     // --- Traps (Trojan) ----------------------------------------------------------
     // 1 on a Defend that arms a trap (up to kTrojanTrapCap) instead of bracing. The next hit springs
@@ -130,11 +136,8 @@ struct MoveDef {
     constexpr MoveDef& stealsPower(int pct) { stealPowerPct = pct; return *this; }
     constexpr MoveDef& stealsDefense(int pct) { stealDefensePct = pct; return *this; }
     constexpr MoveDef& stealsMaxHealth(int pct) { stealMaxHpPct = pct; return *this; }
-    constexpr MoveDef& reelsIn(int maxHpPct) {
-        stealMaxHpPct = maxHpPct;
-        reels = true;
-        return *this;
-    }
+    constexpr MoveDef& reelsIn() { reels = true; return *this; }
+    constexpr MoveDef& gainsTrust(int by) { trustGain = by; return *this; }
     constexpr MoveDef& stacksPower(int pct, int cap) {
         stackPowerPct = pct;
         stackPowerCap = cap;
@@ -143,7 +146,17 @@ struct MoveDef {
     constexpr MoveDef& hardensTo(int cap) { hardenCap = cap; return *this; }
     constexpr MoveDef& refunds(int pct) { speedRefundPct = pct; return *this; }
     constexpr MoveDef& chainsTo(const char* stepId) { chainNextId = stepId; return *this; }
-    constexpr MoveDef& pools() { shieldPool = 1; return *this; }
+    constexpr MoveDef& mendsBubble(int mendPct, int thickerPct) {
+        bubbleMendPct = mendPct;
+        bubbleThickPct = thickerPct;
+        return *this;
+    }
+    constexpr MoveDef& coversTheCon(int turnsSooner) { bubbleSooner = turnsSooner; return *this; }
+    constexpr MoveDef& poisonsBubble(int damage, int turns) {
+        bubbleDot = damage;
+        bubbleDotTurns = turns;
+        return *this;
+    }
     constexpr MoveDef& armsTrap(int reflectPct) {
         trapArm = 1;
         trapReflectPct = reflectPct;
@@ -183,6 +196,11 @@ constexpr MoveDef braceMove(const char* id, const char* displayName, int power, 
 
 // Whether `m` rolls its cast out of a pool instead of being one (MoveDef::drawLineA).
 inline bool moveIsWildcard(const MoveDef& m) { return m.drawLineA || m.drawLineB; }
+
+// Whether `m` works on a Phishing bubble instead of bracing.
+inline bool moveWorksOnBubble(const MoveDef& m) {
+    return m.bubbleMendPct > 0 || m.bubbleSooner > 0 || m.bubbleDot > 0;
+}
 
 // An attack that deals no damage, so no defence has anything to absorb (combat.h).
 inline bool moveIsPureRider(const MoveDef& m) {

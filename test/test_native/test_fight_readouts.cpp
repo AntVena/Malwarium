@@ -194,8 +194,23 @@ void test_fight_shield_shows_the_con() {
     CHECK(pips(lure, 3) == std::make_pair(3 * one, 0));
     CHECK(pips(0, 0) == std::make_pair(0, 0));
 
+    // With the bubble down the same three count the turns to the next, in the bubble's own colour.
+    const auto wait = [&](int backIn) {
+        Bout b;
+        b.player.linePassives = lure;
+        b.player.bubbleBackIn = backIn + 1;           // the bell counts one
+        const Framebuffer fb = b.draw();
+        int lit = 0;
+        const int y = kCombatLocalPassiveY + kCombatLocalPassiveH / 2;
+        for (int x = kCombatGaugeX + kCombatGaugeW; x < kActiveW; ++x)
+            lit += fb.get(x, y) == palColor(Pal::TEAM_BLUE);
+        return lit;
+    };
+    CHECK(wait(3) == 0 && wait(2) == one && wait(1) == 2 * one);
+
     // Said on the con man's own side, though the hit was soaked whole.
-    for (const bool mine : {true, false}) {
+    for (const bool mine : {true, false}) for (const bool covered : {true, false}) {
+        const char* const word = covered ? "NOT ME" : "FOUND OUT";
         Bout b;
         Combatant& con = mine ? b.player : b.enemy;
         Combatant& mark = mine ? b.enemy : b.player;
@@ -203,14 +218,15 @@ void test_fight_shield_shows_the_con() {
         con.linePassives = lure;
         con.shieldHp = 6;                             // a jab's worth
         con.trust = 2;
+        con.conCovered = covered;
         mark = mkCombatant(content(), "MARK", 400, 20, {"quick_jab"});
         Combat c = b.fight();
         CHECK(stepUntil(c, [](const Combat& f) { return f.lastFoundOut().happened; }));
         CHECK(c.lastFoundOut().onPlayer == mine && c.lastDamage() == 0);
         b.v.hitBeat = 1;
-        CHECK(finds(b.draw(c), "FOUND OUT", palColor(Pal::WARN)));
+        CHECK(finds(b.draw(c), word, palColor(Pal::WARN)));
         b.v.hitBeat = 30;
-        CHECK(!finds(b.draw(c), "FOUND OUT", palColor(Pal::WARN)));
+        CHECK(!finds(b.draw(c), word, palColor(Pal::WARN)));
     }
 }
 

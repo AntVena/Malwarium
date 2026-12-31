@@ -185,11 +185,14 @@ EffectText effectText(const MoveDef& d) {
         {"strip", d.tearDownPct},
         {"lock", d.lockTurns},
         {"scramble", d.scrambleTurns},
-        {"dot", d.dotDamage},
-        {"dotTurns", d.dotTurns},
+        {"dot", d.dotDamage ? d.dotDamage : d.bubbleDot},
+        {"dotTurns", d.dotTurns ? d.dotTurns : d.bubbleDotTurns},
         {"stealPower", d.stealPowerPct},
         {"stealDef", d.stealDefensePct},
         {"stealMaxHp", d.stealMaxHpPct},
+        {"trust", d.trustGain},
+        {"mend", d.bubbleMendPct},
+        {"thicker", d.bubbleThickPct},
         {"reflect", d.trapReflectPct},
         {"stripDef", d.stripDefense},
         {"replicaPower", d.replicaPowerPct},
@@ -423,9 +426,8 @@ SpecRows specRows(const ModDef& d) {
 
 SpecRows specRows(const MoveDef& d) {
     SpecBuilder s;
-    // A pool's power is its size. A trap has none, and leads with the trap.
-    if (d.shieldPool) s.add("SHIELD POOL", "%d", d.power);
-    else if (!d.trapArm) s.add(moveKindTag(d.kind), "%d", d.power);
+    // A trap and a Phishing defend brace nothing, and lead with what they do.
+    if (!d.trapArm && !moveWorksOnBubble(d)) s.add(moveKindTag(d.kind), "%d", d.power);
     if (moveIsPureRider(d)) s.flag("PASSES SHIELDS");
     if (d.channelTurns > 1) s.add("CHANNEL", "%d", d.channelTurns);
     if (d.speedRefundPct) s.add("TEMPO", "%d%%", d.speedRefundPct);
@@ -445,8 +447,16 @@ SpecRows specRows(const MoveDef& d) {
     if (d.dotDamage) s.add("DOT", "%dx%d", d.dotDamage, d.dotTurns);
     // Early, and short, so that it shares a line with the row above.
     if (d.stealMaxHpPct) s.add("MAX HP", "%d%%", d.stealMaxHpPct);
-    if (d.reels) s.flag("X TRUST");
     if (d.stealPowerPct) s.add("SIPHON PWR", "%d%%", d.stealPowerPct);
+    if (d.reels) s.flag("X TRUST");
+    if (d.trustGain) s.add("TRUST", "%+d", d.trustGain);
+    if (d.bubbleMendPct) s.add("MENDS", "%d%%", d.bubbleMendPct);
+    if (d.bubbleThickPct) s.add("THICKER", "%+d%%", d.bubbleThickPct);
+    if (d.bubbleSooner) {
+        s.flag("COVERS TRUST");
+        s.add("SOONER", "%d", d.bubbleSooner);
+    }
+    if (d.bubbleDot) s.add("BUBBLE ROT", "%dx%d", d.bubbleDot, d.bubbleDotTurns);
     if (d.stealDefensePct) s.add("SIPHON DEF", "%d%%", d.stealDefensePct);
     if (d.trapArm) s.add("REFLECT", "%d%%", d.trapReflectPct);
     if (d.stripDefense) s.add("STRIPS DEF", "%d", d.stripDefense);
