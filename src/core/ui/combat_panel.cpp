@@ -109,7 +109,8 @@ void drawExploitPicker(Framebuffer& fb, const Combat& combat, int beat) {
                           {name, pickerRowTag(combat, picker.row(at), tag, sizeof(tag)), ink}, sel,
                           beat);
         else
-            drawPickerRow(fb, y, {name, "HELD", Pal::INK_DIM}, sel, beat);
+            drawPickerRow(fb, y, {name, picker.row(at).held ? "LOCKED" : "HELD", Pal::INK_DIM}, sel,
+                          beat);
     }
 }
 
@@ -233,7 +234,7 @@ void drawKitRow(PanelCursor& p, const MoveDef& m, bool learnable, bool winding, 
     std::snprintf(name, sizeof(name), "%s%s %s", learnable ? "+ " : "  ", moveKindTag(m.kind),
                   m.displayName);
     p.pair(0, name, winding ? Pal::WARN : learnable ? Pal::CALM : Pal::INK_DIM,
-           held ? "HELD" : MovePower(m).text, held ? Pal::CALM : Pal::INK_DIM);
+           held ? "LOCKED" : MovePower(m).text, held ? Pal::CALM : Pal::INK_DIM);
 }
 
 // KIT, what the RIVAL can do and what it is worth. The pet's own moves are on the A+C picker,

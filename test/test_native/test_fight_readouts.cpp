@@ -243,14 +243,14 @@ void test_fight_a_held_move_says_so() {
         Combat c = b.fight();
         CHECK(stepUntil(c, [](const Combat& f) { return f.lastProvoked().held != nullptr; }));
         b.v.hitBeat = 1;
-        CHECK(finds(b.draw(c), "HELD Data Rot", palColor(Pal::CALM)));
+        CHECK(finds(b.draw(c), "LOCKED Data Rot", palColor(Pal::CALM)));
         if (mine) {
             b.v.statPage = 2;
-            CHECK(finds(b.draw(c), "HELD", palColor(Pal::CALM)));
+            CHECK(finds(b.draw(c), "LOCKED", palColor(Pal::CALM)));
         } else {
             c.openPicker();
             c.picker().enterBand();
-            CHECK(finds(b.draw(c), "HELD", palColor(Pal::INK_DIM)));
+            CHECK(finds(b.draw(c), "LOCKED", palColor(Pal::INK_DIM)));
         }
     }
 }

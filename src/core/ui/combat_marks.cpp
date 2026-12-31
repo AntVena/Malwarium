@@ -160,7 +160,7 @@ static void drawHeldMove(Framebuffer& fb, const CombatFrame& f) {
     if (!ransom.held || rise < 0) return;
     const StageSeat seat = ransom.onPlayer != f.flip ? StageSeat::Rival : StageSeat::Local;
     char line[32];
-    std::snprintf(line, sizeof(line), "HELD %s", ransom.held->displayName);
+    std::snprintf(line, sizeof(line), "LOCKED %s", ransom.held->displayName);
     const int w = textWidth(line);
     const int x = std::max(kMargin, std::min(kActiveW - kMargin - w,
                                              bandOf(f.stage, seat).midX() - w / 2));
