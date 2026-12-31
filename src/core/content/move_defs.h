@@ -69,11 +69,10 @@ struct MoveDef {
     int stripDefense = 0;
 
     // --- Worm replication track (Worm line) --------------------------------------
-    // The chance a cast leaves a copy in one of the caster's free slots
-    // (kWormReplicaSlots): an Attack leaves an attacker, a Defend a defender. Each is worth a
-    // share of the parent: an attacker's damage of this move's power, a defender's Health of
-    // the parent's maxHealth. The passive multiplies both (content_passives.h).
-    int replicaSpawnPct = 0;
+    // 1 on a row that leaves a copy in one of the caster's free slots (kWormReplicaSlots): an Attack
+    // leaves an attacker on the rival, a Defend a defender at home. Each is worth a share of the
+    // parent: an attacker's damage of this move's power, a defender's Health of its maxHealth.
+    int replicaSpawn = 0;
     int replicaPowerPct = 0;
     int replicaHealthPct = 0;
 
@@ -163,14 +162,14 @@ struct MoveDef {
         return *this;
     }
     constexpr MoveDef& strips(int defense) { stripDefense = defense; return *this; }
-    constexpr MoveDef& spawnsAttacker(int chancePct, int powerPct) {
-        replicaSpawnPct = chancePct;
+    constexpr MoveDef& spawnsAttacker(int powerPct) {
+        replicaSpawn = 1;
         replicaPowerPct = powerPct;
         return *this;
     }
-    // Certain, because the copy is the move; the brace is what is left when there is no room.
+    // The brace is what is left when there is no room.
     constexpr MoveDef& spawnsDefender(int healthPct) {
-        replicaSpawnPct = 100;
+        replicaSpawn = 1;
         replicaHealthPct = healthPct;
         return *this;
     }

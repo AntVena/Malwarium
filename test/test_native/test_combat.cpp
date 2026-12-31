@@ -2292,7 +2292,6 @@ void test_a_line_is_paid_at_every_depth() {
         CHECK(!m->requiresLine && m->affinityBonus > 0);
         // What the line cannot use (content_mods.cpp's header says why).
         CHECK(!(is(m->line, "phishing") && m->effectKind == ModEffect::MaxHealth));
-        CHECK(!(is(m->line, "worm") && m->effectKind == ModEffect::Speed));
         for (const ModDef* plain : r.allMods()) {
             if (plain->line || plain->effectKind != m->effectKind ||
                 plain->powerTier > m->powerTier || starter == plain->id)
@@ -2390,7 +2389,7 @@ void test_mod_niche_flavour_data_driven() {
     // Replication Bus pays a copy's WORTH, so it is visible where a copy is priced rather
     // than on the parent's own stat line.
     const Combatant rb = build("replication_bus");
-    CHECK(rb.mods.mag(ModEffect::ReplicaWorthPct) == 350);
+    CHECK(rb.mods.mag(ModEffect::ReplicaWorthPct) == 100);
     CHECK(wormAttackerDamage(rb, /*movePower=*/20, /*pct=*/50) >
           wormAttackerDamage(base, /*movePower=*/20, /*pct=*/50));
     // Backup Uplink is read post-battle by the Game (like Packet Sniffer), not stored
@@ -3845,11 +3844,11 @@ void test_rows_are_read_by_their_numbers() {
     CHECK(moveFamily(move(M::Kind::Attack, 4)) == MoveFamily::Strike);
     CHECK(moveFamily(move(M::Kind::Defend, 4)) == MoveFamily::Guard);
 
-    // A Worm attack that spawns says how often and how hard, or its copies would never come.
+    // A Worm attack that spawns says how hard, or its copies would be worth nothing.
     int spawners = 0;
     for (const M* m : ContentRegistry::embedded().allMoves())
-        if (m->kind == M::Kind::Attack && (m->replicaSpawnPct || m->replicaPowerPct)) {
-            CHECK(m->replicaSpawnPct > 0 && m->replicaPowerPct > 0);
+        if (m->kind == M::Kind::Attack && (m->replicaSpawn || m->replicaPowerPct)) {
+            CHECK(m->replicaSpawn && m->replicaPowerPct > 0);
             ++spawners;
         }
     CHECK(spawners >= 3);

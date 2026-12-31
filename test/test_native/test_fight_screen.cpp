@@ -285,6 +285,7 @@ void test_fight_status_glyphs_stand_under_their_owner() {
     CHECK(!regionDiffers(bare, piled.draw(), st.laneX, y0, st.rivalX, kCombatLocalPassiveY - 1));
     Bout worm;
     worm.player.wormReplicaCount = 2;
+    worm.player.wormReplicas[0].defender = worm.player.wormReplicas[1].defender = true;
     const int floor = kCombatSpriteShelf;
     CHECK(regionDiffers(bare, worm.draw(), 0, floor - 12, st.laneX, floor));
     worm.player.wormReplicaCount = 1;
@@ -302,15 +303,11 @@ void test_fight_guest_sees_the_same_picture() {
     struct Case {
         const char* line; const char* mine; const char* theirs;
         bool (*event)(const Combat&);
-        // How the host's copy opens. A worm runs at its opponent's speed and a tie goes to
-        // Combat's player, so its bout is told outright who swings first.
-        Combat::Opener opener = Combat::Opener::BySpeed;
     };
     const Case cases[] = {
         {nullptr, "quick_jab", "quick_jab", [](const Combat& c) { return c.lastDamage() > 0; }},
         {"worm", "checksum_guard", "buffer_overflow",
-         [](const Combat& c) { return c.lastWormKill().happened; },
-         Combat::Opener::Enemy},
+         [](const Combat& c) { return c.lastWormKill().happened(); }},
         {"ransomware", "aes_lockbox", "packet_storm",
          [](const Combat& c) { return c.lastSeizure().happened; }}};
     const SpriteData* ms = content().sprite("SPR_PET_PAYPUP");
@@ -320,12 +317,11 @@ void test_fight_guest_sees_the_same_picture() {
         if (k.line) mine.setLine(content(), k.line);
         mine.stage = Stage::Daemon;
         if (k.line && std::strcmp(k.line, "worm") == 0)
-            mine.wormReplicas[mine.wormReplicaCount++] = {false, 1, 1, 4};
+            mine.wormReplicas[mine.wormReplicaCount++] = {true, 1, 1, 0};
         const Combatant theirs = mkCombatant(content(), "THEIRS", 400, 13, {k.theirs});
-        const auto until = [&](const Combatant& p, const Combatant& e, uint32_t seed,
-                               Combat::Opener opener) {
+        const auto until = [&](const Combatant& p, const Combatant& e, uint32_t seed) {
             Combat c;
-            c.begin(p, e, {Combat::Stakes::Safe, seed, opener});
+            c.begin(p, e, {Combat::Stakes::Safe, seed});
             for (int i = 0; i < 60; ++i) {
                 c.step();
                 if (k.event(c)) break;
@@ -335,8 +331,8 @@ void test_fight_guest_sees_the_same_picture() {
         int level = 0;
         std::vector<Combat> hosts, guests;
         for (uint32_t seed = 1; seed <= 40; ++seed) {
-            hosts.push_back(until(mine, theirs, seed, k.opener));
-            guests.push_back(until(theirs, mine, seed, Combat::Opener::BySpeed));
+            hosts.push_back(until(mine, theirs, seed));
+            guests.push_back(until(theirs, mine, seed));
         }
         for (const Combat& host : hosts)
             for (const Combat& guest : guests) {

@@ -39,7 +39,6 @@ constexpr ModRule kModRules[] = {
     {ModEffect::StealAmplifyPct,      ModCombine::Sum,         0,   false},
     // Not summed: two would leave one trap to open it.
     {ModEffect::BackdoorFoothold,     ModCombine::HighestMag,  kBackdoorMarks - 1, false},
-    {ModEffect::ReplicaSpawnPct,      ModCombine::Sum,         100, false},
     {ModEffect::PolymorphEffectPct,   ModCombine::Sum,         0,   false},
     // Two magnitudes, standing and while holding a seizure, and Sum only adds the first.
     {ModEffect::ExtortionLedger,       ModCombine::HighestMag,  0,   false},

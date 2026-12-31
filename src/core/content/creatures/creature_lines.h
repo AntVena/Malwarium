@@ -34,7 +34,8 @@ inline constexpr CreatureLine kCreatureLines[] = {
     {"worm", kWormCreatures, kWormCreatureCount, linePassives(LinePassive::Replication),
      /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::None,
      "Shared Resources",
-     "Always as fast as its opponent. Copies add to its hits, and stand in the way of theirs."},
+     "A swarm still alive at your turn makes one more copy, of the kind you cast last. Each one on "
+     "the rival slows it 8%."},
     // No passive FLAG: Polymorph gates on combat state the line's own rows populate (a
     // slot holding a wildcard row), the way Perfect Bite gates on a live bubble rather
     // than on an id. The turn engine never learns this line's name.

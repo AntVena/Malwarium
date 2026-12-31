@@ -57,8 +57,8 @@ bool Game::petReplicates() const {
 
 int Game::idleCompanionCount() const {
     if (!petReplicates()) return 0;
-    // One more for each stage raised, until a Daemon fills every slot the line has.
-    static_assert(static_cast<int>(Stage::Daemon) == kWormReplicaSlots);
+    // One more for each stage raised, until a Daemon keeps all it can at home.
+    static_assert(static_cast<int>(Stage::Daemon) == kHabitatReplicas);
     return stageIndex(player_.pet.creature->stage);
 }
 

@@ -315,7 +315,7 @@ void test_habitat_copies_stand_beside_the_pet() {
     Shelf s(RestingTrick::None);
     s.pet.replicates = true;
     int last = 0;
-    for (int copies = 0; copies <= kWormReplicaSlots; ++copies) {
+    for (int copies = 0; copies <= kHabitatReplicas; ++copies) {
         s.pet.companions = copies;
         const Framebuffer fb = s.frame(), bare = plainPet();
         int changed = 0;

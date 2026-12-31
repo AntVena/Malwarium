@@ -8,7 +8,7 @@
 
 #include <cstdint>
 
-#include "core/content/content_passives.h"   // kWormReplicaSlots
+#include "core/content/content_passives.h"   // kHabitatReplicas
 #include "core/content/defs.h"
 #include "core/model/idle_camo.h"
 #include "core/model/idle_disguise.h"
@@ -118,7 +118,7 @@ private:
     void drawMimic(Framebuffer& fb, const PlacedSprite& pet, int beat) const;
 
     IdleWander wander_;
-    IdleWander companions_[kWormReplicaSlots];
+    IdleWander companions_[kHabitatReplicas];
     IdleFork fork_;
     IdleRelay relay_;
     IdleDisguise disguise_;

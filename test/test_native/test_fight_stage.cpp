@@ -282,7 +282,7 @@ void test_stage_outro_takes_the_rival_apart() {
                 }), 0, st.laneX, kShelf - mine.h));
 }
 
-// --- Gate: a worm's copies stand in rank before it, each by its kind, and chomp with it ---
+// --- Gate: a worm's defenders stand before it, its attackers are on the rival, and both chomp with it ---
 void test_stage_copies_rank_up_before_their_worm() {
     const SpriteData &fang = ASSET_SPR_WORM_REPLICA_ATTACK, &wall = ASSET_SPR_WORM_REPLICA_DEFEND;
     for (const char* body : {"", "SPR_PET_GOLIAUTH"})
@@ -292,15 +292,17 @@ void test_stage_copies_rank_up_before_their_worm() {
             (pet ? b.player : b.enemy).wormReplicas[0] = {false, 9, 9, 0};
             (pet ? b.player : b.enemy).wormReplicas[1] = {true, 9, 9, 0};
             const CombatStage st = stageOf(b);
-            // A rank is a quarter of the parent, and never so little that two copies merge.
-            const int span = std::max(st.localW / 4, 15);
+            // A rank is a sixth of the parent, and never so little that two copies merge.
+            const int span = std::max(st.localW / 6, 9);
             const int front = pet ? st.laneX : st.rivalX, back = pet ? -1 : 1;
             const auto expect = [&](int frame) {
                 Bout alone = b;
                 alone.player.wormReplicaCount = alone.enemy.wormReplicaCount = 0;
                 Framebuffer f = alone.draw();
-                drawReplica(f, {wall, frame, front + back * (span + span / 2), kShelf, 1, 1});
-                drawReplica(f, {fang, frame, front + back * (span / 2), kShelf, 1, 1});
+                drawReplica(f, {wall, frame, front + back * (span / 2), kShelf, 1, 1});
+                const int across = st.localW * 30 / 100;
+                drawReplica(f, {fang, frame, pet ? st.rivalX + across : st.laneX - across, kShelf,
+                                1, 1});
                 return f;
             };
             CHECK(alike(b.draw(), expect(kReplicaIdleFrame), 0, kActiveW));
@@ -310,16 +312,24 @@ void test_stage_copies_rank_up_before_their_worm() {
 
     // The parent's swing is its copies' swing.
     Bout b = pairOf("", "");
-    b.player.wormReplicas[0] = {false, 900, 900, 0};
+    b.player.wormReplicas[0] = {true, 900, 900, 0};
     b.player.wormReplicaCount = 1;
     Combat c = b.fight();
     CHECK(strikeBy(c, true) && c.player().wormReplicaCount == 1);
     const CombatStage st = stageOf(b);
     b.v.hitBeat = 0;
     const Framebuffer want = drawn([&](Framebuffer& f) {
-        drawReplica(f, {fang, kReplicaAttackFrame, st.laneX - 7, kShelf, 1, 1});
+        drawReplica(f, {wall, kReplicaAttackFrame, st.laneX - 4, kShelf, 1, 1});
     });
     CHECK(alike(b.draw(c), want, 0, st.laneX - 2, kShelf - 8));
+}
+
+// What the swarm took, floated over the worm of an empty seat.
+static void writeSwarmed(Framebuffer& f, const Combat& c, const CombatStage& st, int beat) {
+    const std::string took = fmt("SWARM %d", c.lastDamage());
+    if (beat < 6)
+        drawText(f, st.localX + st.localW / 2 - textWidth(took.c_str()) / 2, kShelf - 6 - 2 * beat,
+                 took.c_str(), palColor(Pal::ACCENT));
 }
 
 // --- Gate: a destroyed copy dissolves as the kind it was, for the length of the hit ---
@@ -332,21 +342,21 @@ void test_stage_lost_copy_dissolves_as_itself() {
         b.player.wormReplicas[b.player.wormReplicaCount++] = {wall, 1, 1, 4};
         b.enemy = mkCombatant(content(), "RIVAL", 400, 13, {"buffer_overflow"});
         Combat c = b.fight();
-        for (int i = 0; i < 80 && !c.lastWormKill().happened; ++i) c.step();
-        CHECK(c.lastWormKill().happened && c.lastWormKill().defender == wall);
+        for (int i = 0; i < 80 && !c.lastWormKill().happened(); ++i) c.step();
+        CHECK(c.lastWormKill().happened() && (c.lastWormKill().defenders > 0) == wall);
         CHECK(c.player().wormReplicaCount == 0);
         const CombatStage st = stageOf(b);
         const SpriteData& s = wall ? ASSET_SPR_WORM_REPLICA_DEFEND
                                    : ASSET_SPR_WORM_REPLICA_ATTACK;
+        const int cx = wall ? st.laneX - 4 : st.rivalX + st.rivalW * 30 / 100;
         for (int beat = 0; beat < 6; ++beat) {
             b.v.hitBeat = b.v.animBeat = beat;
             const Framebuffer want = drawn([&](Framebuffer& f) {
                 if (beat < 4)
-                    drawReplica(f, {s, kReplicaDeathFrame + (beat & 1), st.laneX - 7,
-                                    kShelf, 1, 1});
+                    drawReplica(f, {s, kReplicaDeathFrame + (beat & 1), cx, kShelf, 1, 1});
+                writeSwarmed(f, c, st, beat);
             });
-            // Clear of the seat's middle, where the damage is written.
-            CHECK(alike(b.draw(c), want, st.laneX - 11, st.laneX, kShelf - 8));
+            CHECK(alike(b.draw(c), want, cx - 4, cx + 4, kShelf - 8));
         }
     }
 }
@@ -361,20 +371,26 @@ void test_stage_lost_copy_leaves_the_rest_standing() {
     b.player.wormReplicaCount = 2;
     b.enemy = mkCombatant(content(), "RIVAL", 400, 13, {"buffer_overflow"});
     Combat c = b.fight();
-    for (int i = 0; i < 200 && !c.lastWormKill().happened; ++i) c.step();
-    CHECK(c.lastWormKill().happened && c.player().wormReplicaCount == 1);
+    for (int i = 0; i < 200 && !c.lastWormKill().happened(); ++i) c.step();
+    CHECK(c.lastWormKill().happened() && c.player().wormReplicaCount == 1);
     CHECK(c.player().wormReplicas[0].defender);
     const CombatStage st = stageOf(b);
     const Framebuffer rank = drawn([&](Framebuffer& f) {
-        drawReplica(f, {ASSET_SPR_WORM_REPLICA_DEFEND, kReplicaIdleFrame + 1, st.laneX - 7, kShelf,
+        drawReplica(f, {ASSET_SPR_WORM_REPLICA_DEFEND, kReplicaIdleFrame + 1, st.laneX - 4, kShelf,
                         1, 1});
     });
     b.v.animBeat = 1;
     b.v.hitBeat = -1;                               // the blow has been shown
     CHECK(alike(b.draw(c), rank, st.laneX - 26, st.laneX, kShelf - 8));
     b.v.hitBeat = 1;                                // ...and while it is, the one behind goes
-    CHECK(alike(b.draw(c), rank, st.laneX - 14, st.laneX, kShelf - 8));
-    CHECK(!alike(b.draw(c), rank, st.laneX - 26, st.laneX - 14, kShelf - 8));
+    const Framebuffer standing = drawn([&](Framebuffer& f) {
+        drawReplica(f, {ASSET_SPR_WORM_REPLICA_DEFEND, kReplicaIdleFrame + 1, st.laneX - 4, kShelf,
+                        1, 1});
+        writeSwarmed(f, c, st, 1);
+    });
+    CHECK(alike(b.draw(c), standing, 0, st.laneX, kShelf - 8));
+    const int lost = st.rivalX + st.rivalW * 30 / 100;
+    CHECK(!alike(b.draw(c), standing, lost - 4, lost + 4, kShelf - 8));
 }
 
 // --- Gate: the strike mark crosses the lane, fading, turned the way the blow goes ---

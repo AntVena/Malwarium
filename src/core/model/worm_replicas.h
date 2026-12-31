@@ -20,33 +20,29 @@ struct WormReplica {
     bool defender = false;  // spawned by a Defend move (soaks); else an attacker (piles on)
     int health = 0;
     int maxHealth = 0;
-    // An attacker's damage per parent swing, banked whole at spawn; 0 on a defender. The
-    // parent's attack lean and the defenders standing at that moment are already in this
-    // number (wormAttackerDamage), so nothing afterwards moves it.
+    // An attacker's damage per parent swing, banked whole at spawn; 0 on a defender.
     int attack = 0;
 };
 
 // Put the copy `mv` makes into the next free slot, which the caller has checked for: a
-// Defend move makes a body that soaks, an Attack one that piles on.
+// Defend move makes a body that soaks, an Attack one that piles on. The swarm grows by the same row.
 void spawnReplica(Combatant& parent, const MoveDef& mv);
 
 // How many of `c`'s live replicas play the given role.
 enum class ReplicaRole : uint8_t { Attacker, Defender };
 int wormReplicaCount(const Combatant& c, ReplicaRole role);
 
-// What one ATTACKER is worth as it spawns: its share of the move that made it, times the parent's
-// lean, times the defenders standing (floored at kWormReplicaMultFloor). Read only here, so
-// defenders first makes later attackers stronger.
+// What one ATTACKER adds to a swing: its share of the move that made it, by its parent's Power as it
+// spawns.
 int wormAttackerDamage(const Combatant& parent, int movePower, int pct);
 
 // The damage `c`'s ATTACKER replicas add to one of its parent's swings: the sum of what
 // each banked when it spawned.
 int wormReplicaDamage(const Combatant& c);
 
-// A DEFENDER's Health at spawn: `pct` of the parent's maxHealth times the live ATTACKER
-// count (same floor). Banked, because a defender's Health is chipped down and cannot be
-// recomputed after a hit.
-int wormDefenderHealth(const Combatant& parent, int pct);
+// A copy's Health at spawn, `pct` of the parent's max. Banked, because it is chipped down and cannot
+// be recomputed after a hit.
+int wormReplicaHealth(const Combatant& parent, int pct);
 
 // The per-target draw weights an incoming attack picks its victim from: index 0 is the
 // PARENT and index 1+i is replica i, so the vector is always 1 + c.wormReplicaCount long.

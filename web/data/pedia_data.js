@@ -6141,8 +6141,8 @@ window.PEDIA_DATA = {
       "rarity": "EPIC",
       "tier": 5,
       "equipLevel": 55,
-      "effect": "Widens the bus every copy travels: each one is worth 350% more. Worm pets only.",
-      "stats": "COPY WORTH +350%",
+      "effect": "Widens the bus every copy travels: each one is worth 100% more. Worm pets only.",
+      "stats": "COPY WORTH +100%",
       "zones": [
         "DEEPWEB DIVE",
         "DARKWEB CRAWL"
@@ -7273,8 +7273,8 @@ window.PEDIA_DATA = {
       "power": 8,
       "turns": 1,
       "minStage": "Process",
-      "desc": "Mails itself everywhere - 50% chance to spawn a copy worth 150%, per defender standing.",
-      "stats": "ATK 8 / SPAWN ATK 50% / COPY PWR 150%",
+      "desc": "Mails itself across: leaves a copy on the rival that adds 60% of this to all your hits.",
+      "stats": "ATK 8 / SPAWN ATK / COPY PWR 60%",
       "group": "worm",
       "icon": "assets/icons/ICON_LINE_WORM.png"
     },
@@ -7285,8 +7285,8 @@ window.PEDIA_DATA = {
       "power": 11,
       "turns": 1,
       "minStage": "Script",
-      "desc": "Sweeps the whole subnet - 60% chance to spawn a copy worth 110%, per defender standing.",
-      "stats": "ATK 11 / SPAWN ATK 60% / COPY PWR 110%",
+      "desc": "Sweeps the whole subnet: leaves a copy on the rival that adds 55% of this to all your hits.",
+      "stats": "ATK 11 / SPAWN ATK / COPY PWR 55%",
       "group": "worm",
       "icon": "assets/icons/ICON_LINE_WORM.png"
     },
@@ -7297,8 +7297,8 @@ window.PEDIA_DATA = {
       "power": 15,
       "turns": 1,
       "minStage": "Daemon",
-      "desc": "Saturates every link at once - 70% chance to spawn a copy worth 80%, per defender standing.",
-      "stats": "ATK 15 / SPAWN ATK 70% / COPY PWR 80%",
+      "desc": "Saturates every link: leaves a copy on the rival that adds 50% of this to all your hits.",
+      "stats": "ATK 15 / SPAWN ATK / COPY PWR 50%",
       "group": "worm",
       "icon": "assets/icons/ICON_LINE_WORM.png"
     },
@@ -7309,8 +7309,8 @@ window.PEDIA_DATA = {
       "power": 13,
       "turns": 1,
       "minStage": "Process",
-      "desc": "Parks a copy in the way - a body worth 20% Health per copy out. Braces 13 when the slots are full.",
-      "stats": "DEF 13 / SPAWN DEF 100% / COPY HP 20%",
+      "desc": "Parks a copy in the way: a body worth 8% Health. Braces 13 when the swarm is full.",
+      "stats": "DEF 13 / SPAWN DEF / COPY HP 8%",
       "group": "worm",
       "icon": "assets/icons/ICON_LINE_WORM.png"
     },
@@ -7321,8 +7321,8 @@ window.PEDIA_DATA = {
       "power": 19,
       "turns": 1,
       "minStage": "Script",
-      "desc": "Stacks the copies into a wall - 25% Health per copy out; braces 19 when slots are full.",
-      "stats": "DEF 19 / SPAWN DEF 100% / COPY HP 25%",
+      "desc": "Stacks a copy into the wall: a body worth 10% Health. Braces 19 when the swarm is full.",
+      "stats": "DEF 19 / SPAWN DEF / COPY HP 10%",
       "group": "worm",
       "icon": "assets/icons/ICON_LINE_WORM.png"
     },
@@ -7333,8 +7333,8 @@ window.PEDIA_DATA = {
       "power": 25,
       "turns": 1,
       "minStage": "Daemon",
-      "desc": "The whole swarm takes the hit - 30% Health per copy out; braces 25 when slots are full.",
-      "stats": "DEF 25 / SPAWN DEF 100% / COPY HP 30%",
+      "desc": "A copy steps up to take the hit: a body worth 12% Health. Braces 25 when the swarm is full.",
+      "stats": "DEF 25 / SPAWN DEF / COPY HP 12%",
       "group": "worm",
       "icon": "assets/icons/ICON_LINE_WORM.png"
     },

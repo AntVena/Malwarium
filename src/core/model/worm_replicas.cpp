@@ -1,14 +1,10 @@
 #include "core/model/worm_replicas.h"
 
+#include <algorithm>
+
 #include "core/model/combatant.h"
 
 namespace mal {
-
-// The multiplier one kind of replica takes from the other's count as it spawns. Both kinds
-// bank it (wormAttackerDamage / wormDefenderHealth), so it is read once per copy.
-static int wormCrossMult(int otherKindCount) {
-    return otherKindCount < kWormReplicaMultFloor ? kWormReplicaMultFloor : otherKindCount;
-}
 
 int wormReplicaCount(const Combatant& c, ReplicaRole role) {
     const bool defenders = role == ReplicaRole::Defender;
@@ -25,12 +21,8 @@ static int replicaWorthMult(const Combatant& parent) {
 }
 
 int wormAttackerDamage(const Combatant& parent, int movePower, int pct) {
-    // A share of the move that made it, scaled by the parent's own attack lean and by the
-    // defenders standing at this moment. Banked, exactly as a defender's Health is.
-    const int mult = wormCrossMult(wormReplicaCount(parent, ReplicaRole::Defender));
-    int dmg = movePower * pct / 100 * parent.powerMultPct / 100 * mult;
-    dmg = dmg * replicaWorthMult(parent) / 100;
-    return dmg < 1 ? 1 : dmg;
+    return std::max(1, movePower * pct / 100 * parent.powerMultPct / 100 *
+                           replicaWorthMult(parent) / 100);
 }
 
 int wormReplicaDamage(const Combatant& c) {
@@ -40,10 +32,8 @@ int wormReplicaDamage(const Combatant& c) {
     return total;
 }
 
-int wormDefenderHealth(const Combatant& parent, int pct) {
-    const int mult = wormCrossMult(wormReplicaCount(parent, ReplicaRole::Attacker));
-    const int hp = parent.maxHealth * pct / 100 * mult * replicaWorthMult(parent) / 100;
-    return hp < 1 ? 1 : hp;   // a defender that spawns with no Health is not a body
+int wormReplicaHealth(const Combatant& parent, int pct) {
+    return std::max(1, parent.maxHealth * pct / 100 * replicaWorthMult(parent) / 100);
 }
 
 std::vector<int> wormTargetWeights(const Combatant& c) {
@@ -70,18 +60,11 @@ int wormTargetPick(const Combatant& c, uint32_t roll) {
 void spawnReplica(Combatant& parent, const MoveDef& mv) {
     WormReplica& r = parent.wormReplicas[parent.wormReplicaCount];
     r.defender = mv.kind == MoveDef::Kind::Defend;
-    if (r.defender) {
-        // A defender is a body: real Health, no swing. Size banked from the attackers
-        // already out (wormDefenderHealth), so spawn order is the player's decision.
-        r.maxHealth = wormDefenderHealth(parent, mv.replicaHealthPct);
-        r.health = r.maxHealth;
-    } else {
-        // An attacker is thin (one hit takes it), and pays by piling onto the parent's
-        // swings (wormReplicaDamage), scaled by the same attack lean the parent uses.
-        r.maxHealth = 1;
-        r.health = 1;
-        r.attack = wormAttackerDamage(parent, mv.power, mv.replicaPowerPct);
-    }
+    r.maxHealth = wormReplicaHealth(parent, r.defender ? mv.replicaHealthPct
+                                                       : kWormAttackerHealthPct);
+    r.health = r.maxHealth;
+    r.attack = r.defender ? 0 : wormAttackerDamage(parent, mv.power, mv.replicaPowerPct);
+    parent.swarmRow = &mv;
     ++parent.wormReplicaCount;
 }
 

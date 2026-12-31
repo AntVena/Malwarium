@@ -84,8 +84,7 @@ Rect countPip(const PassiveStrip& at, int i) {
     return {at.bar.x + i * (at.pipW + kPipGap * 2), at.bar.y, at.pipW + kPipGap, at.pipH};
 }
 
-// A defender is solid and an attacker hollow, since each decides what the other is worth
-// (wormReplicaDamage).
+// A defender is solid and an attacker hollow.
 void drawReplicaPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
     for (int i = 0; i < kWormReplicaSlots; ++i) {
         const Rect p = countPip(at, i);

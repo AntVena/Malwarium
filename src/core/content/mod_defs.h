@@ -50,7 +50,6 @@ enum class ModEffect : uint8_t {
     // ModDef::requiresLine gates it.
     StealAmplifyPct,      // Phishing: +magnitude% on Perfect Bite; nothing without a live pool
     BackdoorFoothold,     // Trojan: this many Backdoor marks never close
-    ReplicaSpawnPct,      // Worm: +magnitude POINTS on every spawn roll; the slots still cap it
     // Ransomware: magnitude DEF rating, and magnitude2% attack power while a pool is held. On the
     // POOL and not a seizure: most fights never reach one.
     ExtortionLedger,

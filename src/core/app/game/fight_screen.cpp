@@ -109,7 +109,7 @@ void FightScreen::playTurnSound(FightScreenHost& host) const {
         host.playSound(c.lastByPlayer() ? Sound::HitTaken : Sound::HitDealt);
     // Not the passive ticks and wind-ups, or every turn would beep.
     else if (!c.lastWasStrike()) return;
-    else if (c.lastDamage() == 0 || c.lastRansomed()) host.playSound(Sound::Blocked);
+    else if (c.lastDamage() == 0 || c.lastRansomed() || c.lastSwarmed()) host.playSound(Sound::Blocked);
     else host.playSound(c.lastByPlayer() ? Sound::HitDealt : Sound::HitTaken);
 }
 

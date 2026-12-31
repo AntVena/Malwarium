@@ -122,20 +122,21 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
 // knock-back, so a glance answers which side is losing. A turn that cost both floats one off each.
 //
 // A ransomed hit landed in full but moved no Health (Combatant::ransomPool), so it says HELD, in
-// the pool's green. The word is what tells the two apart in grayscale.
+// the pool's green. One the swarm took says SWARM. The words are what tell them apart in grayscale.
 static void drawSeatPopup(Framebuffer& fb, const CombatFrame& f, StageSeat seat, int hitBeat) {
     const int popRise = damagePopRise(hitBeat);
     if (popRise < 0) return;
     const SeatBand band = bandOf(f.stage, seat);
     const bool held = seat == f.target() && f.combat.lastRansomed();
+    const bool swarmed = seat == f.target() && f.combat.lastSwarmed();
     char dmg[16];
-    std::snprintf(dmg, sizeof(dmg), held ? "HELD %d" : "-%d", f.damageTo(seat));
+    std::snprintf(dmg, sizeof(dmg), held ? "HELD %d" : swarmed ? "SWARM %d" : "-%d", f.damageTo(seat));
     const int w = textWidth(dmg);
     // Held inside the margins: a thin fighter beside the widest stands close to the edge.
     const int x = std::max(kMargin,
                            std::min(kActiveW - kMargin - w, band.midX() - w / 2));
     const int y = fighterHeadY(f.spriteAt(seat)) - 6 - popRise;
-    drawText(fb, x, y, dmg, palColor(held ? Pal::CALM : Pal::HOT));
+    drawText(fb, x, y, dmg, palColor(held ? Pal::CALM : swarmed ? Pal::ACCENT : Pal::HOT));
 }
 
 void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {

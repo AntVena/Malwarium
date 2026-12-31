@@ -32,12 +32,13 @@ struct ExploitItem {
 // Longer than any fight: what the DARKWEB CRAWL sets.
 constexpr int kScrambleWholeFight = std::numeric_limits<int>::max();
 
-// A Worm replica the last turn destroyed. Dead copies are packed away at once, so without this the
+// The Worm replicas the last turn destroyed. Dead copies are packed away at once, so without this the
 // screen would have nothing to dissolve.
 struct WormKill {
-    bool happened = false;
-    bool onPlayer = false;   // whose board lost the copy (Combat's slot, not the seat)
-    bool defender = false;   // which of the two glyphs dissolves
+    int attackers = 0;
+    int defenders = 0;
+    bool onPlayer = false;   // whose board lost them (Combat's slot, not the seat)
+    bool happened() const { return attackers + defenders > 0; }
 };
 
 // A ransom seizure on the last turn: the cue to play the seizing pet WORKED UP.
@@ -48,7 +49,7 @@ struct Seizure {
 
 // What the last turn cost the side that TOOK it, which lastDamage() is not: that is the other side's.
 struct Backlash {
-    enum class From : uint8_t { None, Ransom, Trap, Backdoor };
+    enum class From : uint8_t { None, Ransom, Trap, Backdoor, Swarm };
     From from = From::None;
     int cost = 0;
 };
@@ -124,10 +125,13 @@ public:
     // The hit landed and the target's ransom pool HELD it, so no Health moved. The popup says so,
     // or a still bar under a number reads as a stuck gauge.
     bool lastRansomed() const { return lastKind_ == TurnKind::RansomedStrike; }
+    // Worm copies took it whole, so here too no Health of the target moved.
+    bool lastSwarmed() const { return lastKind_ == TurnKind::SwarmedStrike; }
     // One fighter SWINGING AT THE OTHER, landed or absorbed. Not lastDamage(): a shielded swing
     // deals 0 and is an attack, and a rot deals plenty and is not.
     bool lastWasStrike() const {
-        return lastKind_ == TurnKind::Strike || lastKind_ == TurnKind::RansomedStrike;
+        return lastKind_ == TurnKind::Strike || lastKind_ == TurnKind::RansomedStrike ||
+               lastKind_ == TurnKind::SwarmedStrike;
     }
     bool lastWasStunned() const { return lastKind_ == TurnKind::Stunned; }
     // The enemy's last turn was the free one a failed flee gave it.
@@ -182,7 +186,8 @@ private:
     // `moveIdx` is the actor's slot for `mv`, or -1.
     //
     // Plain is a turn with no swing: a defend, an item, a crew Exploit, a rot come due.
-    enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike, Backfire };
+    enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike, SwarmedStrike,
+                                    Backfire };
 
     // THE PURE RIDER RULE, which the LOADOUT screen states: a cast that deals no damage lands its
     // effect whatever the enemy stands behind. Every defence asks for some damage before it acts,
@@ -192,6 +197,7 @@ private:
     // The hit pipeline's phases, in running order.
     void trackFrenzyStreak(Combatant& actor, const MoveDef& mv);
     int swingDamage(Combatant& actor, const MoveDef& mv, Side side, bool swingingSeized);
+    void buryReplicas(Combatant& worm, bool onPlayer);
     bool replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
                     Side side);
     int mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
@@ -243,8 +249,9 @@ private:
     bool ransomArmRolls(const Combatant& c);
     bool bubbleBiteRolls(Stage stage);
     bool stunLands(const Combatant& target);
-    void syncWormSpeed();   // at every scheduling point, so a change of speed is matched at once
-    void rollWormSpawn(Combatant& actor, const MoveDef& mv);
+    void clogSpeeds();   // at every scheduling point, so a copy lost is speed back at once
+    void growSwarm(Combatant& actor);
+    void spawnFrom(Combatant& actor, const MoveDef& mv);
     bool pickNextActor();   // true: the player acts next
     void setLast(const char* name, int dmg, Side side, TurnKind kind);
     void settleOpening();

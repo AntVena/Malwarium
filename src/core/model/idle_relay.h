@@ -4,7 +4,7 @@
 #pragma once
 
 
-#include "core/content/content_passives.h"   // kWormReplicaSlots: the most hops a relay has
+#include "core/content/content_passives.h"   // kHabitatReplicas: the most hops a relay has
 #include "core/model/idle_fork.h"
 
 namespace mal {
@@ -58,7 +58,7 @@ private:
     int hops_ = 0;
 };
 
-constexpr int kIdleRelayMaxBeats = kWormReplicaSlots * kIdleRelayHopBeats + kIdleRelayChompBeats;
+constexpr int kIdleRelayMaxBeats = kHabitatReplicas * kIdleRelayHopBeats + kIdleRelayChompBeats;
 
 // Two full relays fit inside a fork's rest, so neither is ever cut off by a burst.
 static_assert(2 * (kIdleRelayRestBeats + kIdleRelayMaxBeats) <= kIdleForkRestBeats,

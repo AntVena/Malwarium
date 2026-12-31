@@ -62,7 +62,7 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.stealMaxHpPct > 0);
     set(m.shieldPool > 0);
     set(m.trapArm > 0);
-    set(m.replicaSpawnPct > 0);
+    set(m.replicaSpawn > 0);
     set(m.stackPowerPct > 0);
     set(m.hardenCap > 0);
     set(m.chainNextId != nullptr);

@@ -194,7 +194,6 @@ EffectText effectText(const MoveDef& d) {
         {"stealMaxHp", d.stealMaxHpPct},
         {"reflect", d.trapReflectPct},
         {"stripDef", d.stripDefense},
-        {"replicaChance", d.replicaSpawnPct},
         {"replicaPower", d.replicaPowerPct},
         {"replicaHealth", d.replicaHealthPct},
     };
@@ -408,9 +407,6 @@ SpecRows specRows(const ModDef& d) {
         case ModEffect::BackdoorFoothold:
             s.add("MARKS", "%+d", d.magnitude);
             break;
-        case ModEffect::ReplicaSpawnPct:
-            s.add("REPLICATE", "%+d%%", d.magnitude);
-            break;
         case ModEffect::ExtortionLedger:
             s.add("DEF", "%+d", d.magnitude);
             s.add("OWED POWER", "%+d%%", d.magnitude2);
@@ -460,9 +456,9 @@ SpecRows specRows(const MoveDef& d) {
     if (d.stripDefense) s.add("STRIPS DEF", "%d", d.stripDefense);
     // Named for the sort it spawns, with only the number that sort uses. Both are shares of the
     // parent.
-    if (d.replicaSpawnPct) {
+    if (d.replicaSpawn) {
         const bool defender = d.kind == MoveDef::Kind::Defend;
-        s.add(defender ? "SPAWN DEF" : "SPAWN ATK", "%d%%", d.replicaSpawnPct);
+        s.flag(defender ? "SPAWN DEF" : "SPAWN ATK");
         if (defender) s.add("COPY HP", "%d%%", d.replicaHealthPct);
         else s.add("COPY PWR", "%d%%", d.replicaPowerPct);
     }

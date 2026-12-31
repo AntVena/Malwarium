@@ -91,7 +91,7 @@ void drawPacket(Framebuffer& fb, int fromCx, int toCx, int topY, int beatInHop) 
 void HomeHabitat::drawReplicas(Framebuffer& fb, const HabitatBeat& pet, int petCx,
                                int beat) const {
     const int copies = pet.companions;
-    int seatedCx[kWormReplicaSlots] = {};
+    int seatedCx[kHabitatReplicas] = {};
     for (int i = 0; i < copies; ++i) {
         const SpriteData& glyph = replicaGlyph(i);
         const int cx = replicaSeatX(i) + logicalToActive(companions_[i].offsetX());

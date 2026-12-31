@@ -77,24 +77,30 @@ constexpr int kBackdoorMarks = 3;
 constexpr int kTrojanTrapCap       = 3;
 
 // --- Worm: Shared Resources and its replicas ----------------------------------
-// SPEED LOCKSTEP: a worm's speed is the OPPONENT's, continuously (Combat::syncWormSpeed), so it can
-// never be out-actioned and nothing it equips can buy it an extra action.
-// SLOTS: attackers and defenders share them, so one is chosen at the other's cost.
-constexpr int kWormReplicaSlots = 3;
+// It spreads by itself: a swarm with anything left alive at the start of its worm's turn makes one
+// more, of the kind last cast (Combat::growSwarm). Attackers and defenders share the slots.
+constexpr int kWormReplicaSlots = 5;
 
-// A replica is worth its base times the OTHER kind's live count: neither is much alone. Floored, so
-// a lone one is worth its base and not nothing.
-constexpr int kWormReplicaMultFloor = 1;
+// SHARED RESOURCES: each attacker is on the rival, using up what the rival runs on. The slots are the
+// ceiling, so a rival at the worst of it still takes more than half its turns.
+constexpr int kWormClogPct = 8;
 
-// Who an incoming attack hits (wormTargetWeights, worm_replicas.h). Turn these if the parent reads
-// untouchable, or unprotected.
-constexpr int kWormTargetWeightParent   = 1;
+// An attacker's Health, in % of its parent's max. Enough that a hit clears a few and not the lot,
+// since what one does not use goes on to the next (Combat::replicaAte).
+constexpr int kWormAttackerHealthPct = 3;
+
+// Who an incoming attack is aimed at (wormTargetWeights, worm_replicas.h). The more copies, the more
+// often it is one of them, and a defender draws twice what an attacker does.
+constexpr int kWormTargetWeightParent   = 4;
 constexpr int kWormTargetWeightAttacker = 2;
 constexpr int kWormTargetWeightDefender = 4;
 
 // A defender returns this % of what it ate, through the attacker's own Defence. Without it a body
 // of defend slots never hurts anything.
 constexpr int kWormDefenderBitePctByStage[4] = {0, 20, 35, 60};
+
+// How many copies a worm keeps at HOME: one more for each stage raised.
+constexpr int kHabitatReplicas = 3;
 
 // --- Metamorphic: Polymorph and the wildcard roll -----------------------------
 // POLYMORPH: every move this pet has not yet cast THIS FIGHT pays one stat point's worth

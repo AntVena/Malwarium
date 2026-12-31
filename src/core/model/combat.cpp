@@ -85,10 +85,9 @@ void Combat::settleOpening() {
     for (Combatant* c : both) c->ransomArmed = c->ransomArmed || ransomArmRolls(*c);
     // Ring-0 Shim (mod). Here, so a copied one counts too.
     for (Combatant* c : both) c->backdoorMarks = c->mods.mag(ModEffect::BackdoorFoothold);
-    // Speed T2 needs both fighters. Before the Worm copies its opponent's speed, and before the
-    // baselines, so neither it nor the copy reads as movement during the fight.
+    // Speed T2 needs both fighters. Before the baselines, so it never reads as movement during the
+    // fight.
     applySpeedRivalry(player_, enemy_);
-    syncWormSpeed();
     // What the screen shows changes against, and what Net Neutrality resets to.
     for (Combatant* c : both) {
         c->basePowerMultPct = c->powerMultPct;
@@ -140,7 +139,7 @@ bool braceOnlyDefend(const MoveDef& m) {
     // What a wildcard rolls may be a pool, a trap or a spawn.
     if (moveIsWildcard(m)) return false;
     return m.kind == MoveDef::Kind::Defend && m.hardenCap == 0 && m.shieldPool == 0 &&
-           m.trapArm == 0 && m.replicaSpawnPct == 0;
+           m.trapArm == 0 && m.replicaSpawn == 0;
 }
 
 int Combat::chooseMove(Combatant& self) {
@@ -261,7 +260,8 @@ void Combat::tearDown(Combatant& target, int pct) {
     if (!statsFloored(target)) target.stackDefenseBonus -= target.stackDefenseBonus * pct / 100;
     if (target.trojanTrapCount > 0) --target.trojanTrapCount;
     if (target.backdoorMarks > 0) --target.backdoorMarks;
-    if (target.wormReplicaCount > 0)
+    for (int down = std::max(1, target.wormReplicaCount * pct / 100);
+         down > 0 && target.wormReplicaCount > 0; --down)
         target.wormReplicas[--target.wormReplicaCount] = WormReplica{};
 }
 
@@ -360,8 +360,9 @@ int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
     return dmg;
 }
 
-// A worm is harder to BE the one hit, and not tougher: the hit picks among the parent and its
-// replicas, defenders drawing hardest, and a replica takes all of it. True when one did.
+// A worm is harder to BE the one hit, and not tougher: the hit is aimed at the parent or at one of its
+// replicas. Aimed at a replica, what that one does not use rolls on through the swarm, so a bigger
+// swarm is more to swat. None of it goes on to the parent. True when one was hit.
 bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
                         Side side) {
     if (target.wormReplicaCount <= 0) return false;
@@ -370,21 +371,39 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
     if (dmg <= 0) return false;
     const int victim = wormTargetPick(target, rng());
     if (victim < 0) return false;
-    WormReplica& r = target.wormReplicas[victim];
-    const int dealt = std::min(dmg, r.health);
-    r.health -= dealt;
-    if (r.defender) {
-        actor.health -= defendedDamage(
-            dealt * kWormDefenderBitePctByStage[stageIndex(target.stage)] / 100,
-            actor.defense);
+    const int n = target.wormReplicaCount;
+    int left = dmg, bitten = 0;
+    for (int i = 0; i < n && left > 0; ++i) {
+        WormReplica& r = target.wormReplicas[(victim + i) % n];
+        const int took = std::min(left, r.health);
+        r.health -= took;
+        left -= took;
+        if (r.defender) bitten += took;
     }
-    if (r.health <= 0) {   // the last replica fills the freed slot
-        lastWormKill_ = {/*happened=*/true, /*onPlayer=*/side == Side::Enemy, r.defender};
-        target.wormReplicas[victim] = target.wormReplicas[target.wormReplicaCount - 1];
-        target.wormReplicas[--target.wormReplicaCount] = WormReplica{};
+    const int bite = defendedDamage(
+        bitten * kWormDefenderBitePctByStage[stageIndex(target.stage)] / 100, actor.liveDefense());
+    if (bite > 0) {
+        actor.health -= bite;
+        lastBacklash_ = {Backlash::From::Swarm, bite};
     }
-    setLast(mv.displayName, dealt, side, TurnKind::Strike);
+    buryReplicas(target, side == Side::Enemy);
+    setLast(mv.displayName, dmg - left, side, TurnKind::SwarmedStrike);
     return true;
+}
+
+// Packs the live ones down in order, which frees the slots of the dead.
+void Combat::buryReplicas(Combatant& worm, bool onPlayer) {
+    WormKill kill;
+    kill.onPlayer = onPlayer;
+    int live = 0;
+    for (int i = 0; i < worm.wormReplicaCount; ++i) {
+        const WormReplica r = worm.wormReplicas[i];
+        if (r.health > 0) worm.wormReplicas[live++] = r;
+        else ++(r.defender ? kill.defenders : kill.attackers);
+    }
+    for (int i = live; i < worm.wormReplicaCount; ++i) worm.wormReplicas[i] = WormReplica{};
+    worm.wormReplicaCount = live;
+    if (kill.happened()) lastWormKill_ = kill;
 }
 
 namespace {
@@ -570,9 +589,9 @@ void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
         if (copiesBuffs(target)) target.raiseShield(braced);
         return;
     }
-    // A Worm's defend is the body it puts on the board (rollWormSpawn). It braces only when every
+    // A Worm's defend is the body it puts on the board (spawnFrom). It braces only when every
     // slot is full, so the turn still does something.
-    if (mv.replicaSpawnPct > 0 && replicates(actor) && actor.wormReplicaCount < kWormReplicaSlots)
+    if (mv.replicaSpawn && replicates(actor) && actor.wormReplicaCount < kWormReplicaSlots)
         return;
     actor.guard += braced;
     if (copiesBuffs(target)) target.guard += braced;
@@ -775,21 +794,26 @@ bool Combat::stunLands(const Combatant& target) {
     return pct >= 100 || rolls(pct);   // no resistance, no roll
 }
 
-void Combat::syncWormSpeed() {
-    // Shared Resources: a worm has its opponent's speed, so nothing out-acts it. Two worms are
-    // already level, and copying each other would swap forever.
-    const bool pw = replicates(player_), ew = replicates(enemy_);
-    if (pw == ew) return;
-    if (pw) player_.speed = enemy_.speed;
-    else    enemy_.speed = player_.speed;
+// Shared Resources: a rival crawling with attackers has less left to run on. Derived afresh and not
+// taken off the stat, so swatting them gives it back.
+void Combat::clogSpeeds() {
+    const auto clog = [](Combatant& c, const Combatant& rival) {
+        c.clogPct = statsFloored(c)
+                        ? 0
+                        : kWormClogPct * wormReplicaCount(rival, ReplicaRole::Attacker);
+    };
+    clog(player_, enemy_);
+    clog(enemy_, player_);
 }
 
-void Combat::rollWormSpawn(Combatant& actor, const MoveDef& mv) {
-    if (mv.replicaSpawnPct <= 0 || !replicates(actor) ||
-        actor.wormReplicaCount >= kWormReplicaSlots)
-        return;
-    if (rolls(mv.replicaSpawnPct + actor.mods.mag(ModEffect::ReplicaSpawnPct)))
+void Combat::spawnFrom(Combatant& actor, const MoveDef& mv) {
+    if (mv.replicaSpawn && replicates(actor) && actor.wormReplicaCount < kWormReplicaSlots)
         spawnReplica(actor, mv);
+}
+
+// It needs no cast and no turn, so a stunned worm spreads too. It does need a copy to spread from.
+void Combat::growSwarm(Combatant& actor) {
+    if (actor.wormReplicaCount > 0 && actor.swarmRow) spawnFrom(actor, *actor.swarmRow);
 }
 
 bool Combat::backdoorOpen(const Combatant& trojan) {
@@ -814,6 +838,7 @@ void Combat::resolveTurn(Combatant& actor, Combatant& target, Side side) {
     wakeJammed(actor);
     if (payTurnStartDebts(actor, side)) return;
     healAtTurnStart(actor);
+    growSwarm(actor);
     // Before the ransom, so the last brace of the wait counts toward collecting it.
     hardenBrace(actor, target);
     if (settleRansom(actor, target, side)) return;
@@ -999,7 +1024,7 @@ void Combat::landCast(Combatant& actor, Combatant& target, const TurnCast& cast,
     // Commit the follow-up. A step never chains onward.
     if (!cast.chained && actor.chainFollow[cast.moveIdx]) actor.chainSlot = cast.moveIdx;
     // Once resolved, so a fresh replica joins the next swing and not this one.
-    rollWormSpawn(actor, *mv);
+    spawnFrom(actor, *mv);
     actor.lastMoveIdx = cast.moveIdx;
     actor.lastCast = mv;
 }
@@ -1012,7 +1037,7 @@ void Combat::repeatOnFailover(Combatant& actor, Combatant& target, const TurnCas
         return;
     --actor.crewExploit.charges;
     applyEffect(actor, target, cast.mv, side, cast.moveIdx);
-    rollWormSpawn(actor, *cast.mv);
+    spawnFrom(actor, *cast.mv);
 }
 
 void Combat::checkOutcome() {
@@ -1043,7 +1068,7 @@ void Combat::checkOutcome() {
 }
 
 bool Combat::pickNextActor() {
-    syncWormSpeed();
+    clogSpeeds();
     // Both gauges fill by speed until one crosses, so turns are dealt in proportion to it, and a
     // speed of 1 at least means everyone acts in the end. Speed is read afresh each time, since
     // Speed T3 grows with Health lost. Ties go to the player.

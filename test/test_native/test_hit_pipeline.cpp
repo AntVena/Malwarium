@@ -146,22 +146,23 @@ void test_mitigation_reads_every_wall_it_meets() {
 void test_a_replica_takes_the_hit_for_what_it_has() {
     MoveDef hit = attack(100);
     hit.stealCurrentHpPct = 50;                       // a drain has to reach the pet itself
-    const int bite = 40 * kWormDefenderBitePctByStage[stageIndex(Stage::Daemon)] / 100;
+    const int bite = 100 * kWormDefenderBitePctByStage[stageIndex(Stage::Daemon)] / 100;
     int soaked = 0, shot = 0;
     for (uint32_t seed = 1; seed <= 30; ++seed) {
         const Combat wall = swing(hit, [](Combatant& a, Combatant& t) {
             a.raiseShield(50);
             a.defense = 100;
             t.wormReplicaCount = 3;
-            for (WormReplica& r : t.wormReplicas) r = {true, 40, 40, 0};
+            for (WormReplica& r : t.wormReplicas) r = {true, 100, 100, 0};
         }, 1, seed);
-        if (wall.enemy().wormReplicaCount == 2) {
+        if (wall.enemy().health == kBody) {
             ++soaked;
             CHECK(wall.player().health == kBody - defendedDamage(bite, 100));
-            CHECK(wall.enemy().health == kBody);
-            CHECK(wall.lastDamage() == 40 && std::strcmp(wall.lastMoveName(), "Hit") == 0);
+            CHECK(wall.enemy().wormReplicaCount == 2);
+            CHECK(wall.lastBacklash().from == Backlash::From::Swarm);
+            CHECK(wall.lastDamage() == 100 && std::strcmp(wall.lastMoveName(), "Hit") == 0);
         }
-        const Combat swarm = swing(attack(100), [](Combatant&, Combatant& t) {
+        const Combat swarm = swing(attack(40), [](Combatant&, Combatant& t) {
             t.wormReplicaCount = 3;
             for (int i = 0; i < 3; ++i) t.wormReplicas[i] = {false, 40, 40 + i, 4};
         }, 1, seed);
@@ -173,11 +174,11 @@ void test_a_replica_takes_the_hit_for_what_it_has() {
             CHECK(left[0].health == 40 && left[1].health == 40);
             CHECK(left[0].maxHealth != left[1].maxHealth);
             Combat after = swarm;                     // told once, on the turn it happened
-            CHECK(after.lastWormKill().happened);
+            CHECK(after.lastWormKill().happened());
             while (after.enemy().wormReplicaCount > 0) after.step();
-            CHECK(after.lastWormKill().happened);
+            CHECK(after.lastWormKill().happened());
             after.step();
-            CHECK(!after.lastWormKill().happened);
+            CHECK(!after.lastWormKill().happened());
         }
     }
     CHECK(soaked > 0 && shot > 0);
@@ -256,7 +257,7 @@ void test_the_frenzy_lean_only_moves_a_defend() {
 
     CHECK(braceOnlyDefend(kIdle));
     MoveDef spawner = kIdle;
-    spawner.replicaSpawnPct = 100;
+    spawner.replicaSpawn = 1;
     CHECK(!braceOnlyDefend(spawner));
     MoveDef wild = kIdle;
     wild.drawLineA = "worm";

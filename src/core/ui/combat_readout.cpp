@@ -62,7 +62,7 @@ CombatVitals combatVitals(const Combatant& c) {
     // Speed is float (a Phishing siphon steals fractional amounts); round to the nearest
     // whole tick: a decimal point would break the tabular-digit convention every other
     // numeric on the device follows.
-    v.speed = static_cast<int>(std::lround(c.speed));
+    v.speed = static_cast<int>(std::lround(c.liveSpeed()));
     return v;
 }
 
@@ -111,7 +111,7 @@ VsText defenseCell(const Combatant& c) {
 }
 VsText speedCell(const Combatant& c) {
     return vsWithDelta(combatVitals(c).speed,
-                       static_cast<int>(std::lround(c.speed - c.baseSpeed)));
+                       static_cast<int>(std::lround(c.liveSpeed() - c.baseSpeed)));
 }
 // Frozen: the turns left in the lock. Free but still resisting from one: the odds the NEXT stun
 // sticks (stunLandPct). Shaken off: nothing.

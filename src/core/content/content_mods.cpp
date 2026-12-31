@@ -14,8 +14,7 @@ namespace mal {
 // no reason to take the slot (test_a_line_is_paid_at_every_depth).
 //
 // Each line is paid in what it can use. Phishing never gets Health, which shrinks its siphon (its
-// bubble is measured against maxHealth), and Worm never gets Speed, which it takes from its
-// opponent.
+// bubble is measured against maxHealth).
 //
 // `wire` is the save identity and is spent for good once used (mod_defs.h). A new row needs an
 // ICON_MOD_<UPPER ID> sheet, or it draws nothing. Write a magnitude in the text as `{mag}`,
@@ -267,7 +266,7 @@ const ModDef kMods[] = {
      false, ItemDef::Rarity::Epic, 5, 54, ModEffect::FaradayCut, 100},
     {/*wire=*/46, "replication_bus", "Replication Bus", "COPY+",
      "Widens the bus every copy travels: each one is worth {mag}% more. Worm pets only.",
-     false, ItemDef::Rarity::Epic, 5, 55, ModEffect::ReplicaWorthPct, 350, 0,
+     false, ItemDef::Rarity::Epic, 5, 55, ModEffect::ReplicaWorthPct, 100, 0,
      nullptr, 0, /*requiresLine=*/"worm"},
     {/*wire=*/58, "tarpit_array", "Tarpit Array", "THORNS",
      "Every way in is slow and sticky: chips any attacker that hits you for {mag}.",

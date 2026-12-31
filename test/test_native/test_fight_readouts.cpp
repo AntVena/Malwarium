@@ -328,14 +328,16 @@ void test_fight_lost_copy_dies_on_its_own_side() {
     b.player = mkCombatant(content(), "PET", 400, 10, {"checksum_guard"});
     b.player.setLine(content(), "worm");
     b.player.stage = Stage::Daemon;
-    b.player.wormReplicas[b.player.wormReplicaCount++] = {false, 1, 1, 4};
+    b.player.wormReplicas[b.player.wormReplicaCount++] = {true, 1, 1, 0};
     b.enemy = mkCombatant(content(), "RIVAL", 400, 13, {"buffer_overflow"});
     // Seats with nobody drawn in them, so the copies are all that moves on the shelf.
     b.v.playerSprite = b.v.enemySprite = nullptr;
     const CombatStage st = combatStage(nullptr, nullptr);
     Combat c = b.fight();
-    CHECK(stepUntil(c, [](const Combat& f) { return f.lastWormKill().happened; }));
+    CHECK(stepUntil(c, [](const Combat& f) { return f.lastWormKill().happened(); }));
     CHECK(c.lastWormKill().onPlayer);
+    b.v.hitBeat = 1;
+    CHECK(finds(b.draw(c), "SWARM 1", palColor(Pal::ACCENT)));   // and the worm reads as untouched
     const auto at = [&](int beat) {
         b.v.hitBeat = beat;
         return b.draw(c);

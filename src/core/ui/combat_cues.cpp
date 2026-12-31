@@ -135,20 +135,22 @@ SeatCues seatCues(const CombatFrame& f, StageSeat seat) {
     SeatCues cues;
     const int taken = f.damageTo(seat);
     if (taken > 0) cues.hitBeat = beat;
+    // A worm whose copies took the hit gets the number and does not flinch.
+    const int felt = f.target() == seat && combat.lastSwarmed() ? 0 : taken;
     cues.windup = windupFlashAmt(c.channelMoveIdx >= 0, f.v.animBeat);
-    cues.impact = impactFlashAmt(cues.hitBeat);
+    cues.impact = impactFlashAmt(felt > 0 ? cues.hitBeat : -1);
 
     // As long as the hop, so the pose and the lunge are one motion.
     if (f.actor() == seat && combat.lastWasStrike() && beat < kAttackHopPeriod)
         cues.act = FighterAct::Swing;
     else if (cues.hitBeat >= 0 && cues.hitBeat < kImpactPeriod &&
-             hurtPoseEarned(c, taken))
+             felt > 0 && hurtPoseEarned(c, felt))
         cues.act = FighterAct::Flinch;
 
     // The hop and the shove push the same way, outward, where there is least room.
     const int hop = attackHopPx(combat.lastWasStrike() ? beat : -1, strikeDir(f.actor()));
     const int outward = -strikeDir(seat);
-    const int shoveBeat = heavyHit(c, taken) ? cues.hitBeat : -1;
+    const int shoveBeat = heavyHit(c, felt) ? cues.hitBeat : -1;
     const SeatBand band = bandOf(f.stage, seat);
     cues.motion = heldOnStage(impactNudgePx(shoveBeat, outward) + hop, band.x, band.w, outward);
 

@@ -81,7 +81,7 @@ void test_a_defend_lays_down_what_it_says() {
 
     // A row that spawns braces only when no body comes of it: off the line, or a full board.
     MoveDef squat = defend(10);
-    squat.replicaSpawnPct = 100;
+    squat.replicaSpawn = 1;
     squat.replicaHealthPct = 20;
     const Combat stranger = swing(squat);
     CHECK(stranger.player().guard == 10 && stranger.player().wormReplicaCount == 0);
@@ -90,21 +90,11 @@ void test_a_defend_lays_down_what_it_says() {
     };
     CHECK(swing(squat, worm).player().guard == 0);
     CHECK(swing(defend(10), worm).player().guard == 10);   // an ordinary brace is still one
-    const Combat crowded = swing(squat, worm, 2 * kWormReplicaSlots + 1);   // turn about
+    const Combat crowded = swing(squat, worm, 4);   // a cast and a spread a turn
     CHECK(crowded.player().wormReplicaCount == kWormReplicaSlots);
     CHECK(crowded.player().guard == 10);
 
-    // Replication Bus raises the odds of a row that spawns, and gives none to one that does not.
-    CHECK(swing(defend(10), [](Combatant& a, Combatant&) {
-        a.linePassives = linePassives(LinePassive::Replication);
-        a.mods.arm(ModEffect::ReplicaSpawnPct, 100);
-    }).player().wormReplicaCount == 0);
-    MoveDef rare = squat;
-    rare.replicaSpawnPct = 1;
-    CHECK(swing(rare, [](Combatant& a, Combatant&) {
-        a.linePassives = linePassives(LinePassive::Replication);
-        a.mods.arm(ModEffect::ReplicaSpawnPct, 99);
-    }).player().wormReplicaCount == 1);
+    CHECK(swing(defend(10), worm, 3).player().wormReplicaCount == 0);   // nothing to spread from
 }
 
 // What no hit has used of a Cipher brace becomes DEF at its caster's next turn. It is as thick
@@ -602,7 +592,7 @@ void test_failover_repeats_a_whole_cast() {
         a.crewExploit.charges = 1;
     };
     MoveDef squat = defend(1);
-    squat.replicaSpawnPct = 100;
+    squat.replicaSpawn = 1;
     squat.replicaHealthPct = 20;
     CHECK(swing(squat, spare).player().wormReplicaCount == 2);
     const Combat won = swing(attack(kBody * 2), spare);
@@ -619,7 +609,7 @@ void test_failover_repeats_a_whole_cast() {
     CHECK(tiny.enemy().health == 1 && tiny.outcome() == Combat::Outcome::Ongoing);
 }
 
-// How turns are dealt: by live speed, never none, and in step with a worm.
+// How turns are dealt: by live speed, and never none.
 void test_turns_are_dealt_by_live_speed() {
     const auto playerTurns = [](const Setup& stage, int turns) {
         Combatant a = fighter(kIdle, 100), t = fighter(kIdle, 100);
@@ -656,20 +646,73 @@ void test_turns_are_dealt_by_live_speed() {
         ++theirs;
     }
     CHECK(theirs == 3);
+}
 
-    // Speed is shared with a worm from either seat; two of them keep their own.
-    const LinePassives worm = linePassives(LinePassive::Replication);
-    const auto speeds = [&](bool me, bool them) {
-        Combatant a = fighter(kIdle, 100), t = fighter(kIdle, 30);
-        if (me) a.linePassives = worm;
-        if (them) t.linePassives = worm;
-        Combat f;
-        f.begin(a, t, {Combat::Stakes::Safe, 1});
-        return std::make_pair(f.player().speed, f.enemy().speed);
+// A worm spreads by itself, as long as something is left to spread from.
+void test_a_swarm_grows_by_what_it_last_made() {
+    static MoveDef row = attack(10);
+    row.replicaSpawn = 1;
+    row.replicaPowerPct = 50;
+    const Setup seeded = [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Replication);
+        a.wormReplicas[a.wormReplicaCount++] = {true, 5, 5, 0};
+        a.swarmRow = &row;
     };
-    CHECK(speeds(true, false) == std::make_pair(30.0f, 30.0f));
-    CHECK(speeds(false, true) == std::make_pair(100.0f, 100.0f));
-    CHECK(speeds(true, true) == std::make_pair(100.0f, 30.0f));
+    const Combat c = swing(defend(1), seeded);
+    CHECK(c.player().wormReplicaCount == 2 && !c.player().wormReplicas[1].defender);
+    CHECK(swing(defend(1), seeded, 9).player().wormReplicaCount == kWormReplicaSlots);
+    // Stunned, it spreads all the same. Off the line, or with none left, it does not.
+    CHECK(swing(defend(1), [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Replication);
+        a.wormReplicas[a.wormReplicaCount++] = {true, 5, 5, 0};
+        a.swarmRow = &row;
+        a.lockedTurnsLeft = 1;
+    }).player().wormReplicaCount == 2);
+    CHECK(swing(defend(1), [](Combatant& a, Combatant&) {
+        a.wormReplicas[a.wormReplicaCount++] = {true, 5, 5, 0};
+        a.swarmRow = &row;
+    }).player().wormReplicaCount == 1);
+    CHECK(swing(defend(1), [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Replication);
+        a.swarmRow = &row;
+    }).player().wormReplicaCount == 0);
+}
+
+// Shared Resources: each attacker on the rival slows it, a defender does not, and one swatted gives
+// the speed back.
+void test_attackers_clog_the_rival() {
+    const auto clogged = [](int attackers, int defenders, bool floored) {
+        Combatant a = fighter(kIdle, 100), t = fighter(kIdle, 100);
+        for (int i = 0; i < attackers + defenders; ++i)
+            a.wormReplicas[a.wormReplicaCount++] = {i >= attackers, 5, 5, 0};
+        if (floored) t.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1});
+        CHECK(c.enemy().speed == 100 && c.player().clogPct == 0);
+        return c.enemy().clogPct;
+    };
+    CHECK(clogged(0, 3, false) == 0);
+    CHECK(clogged(2, 1, false) == 2 * kWormClogPct);
+    CHECK(clogged(2, 0, true) == 0);
+    CHECK(kWormClogPct * kWormReplicaSlots < 50);   // it always gets its turns
+
+    Combatant c;
+    c.speed = 50;
+    c.clogPct = 40;
+    CHECK(c.liveSpeed() == 30 && effectiveSpeed(c) == 30);
+
+    // Turns follow: a full swarm of attackers costs a level rival a share of its own.
+    Combatant a = fighter(kIdle, 100), t = fighter(kIdle, 100);
+    for (; a.wormReplicaCount < kWormReplicaSlots; ++a.wormReplicaCount)
+        a.wormReplicas[a.wormReplicaCount] = {false, 5, 5, 0};
+    Combat f;
+    f.begin(a, t, {Combat::Stakes::Safe, 1});
+    int theirs = 0;
+    for (int i = 0; i < 60; ++i) {
+        f.step();
+        theirs += !f.lastByPlayer();
+    }
+    CHECK(theirs > 15 && theirs < 27);
 }
 
 // A tempo refund is a Defend's, and shortens the wait without handing over a turn.

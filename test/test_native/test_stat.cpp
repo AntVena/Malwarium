@@ -266,7 +266,7 @@ void test_every_move_rider_is_in_its_readout() {
         &MoveDef::dotDamage,        &MoveDef::dotTurns,            &MoveDef::stealPowerPct,
         &MoveDef::stealDefensePct,  &MoveDef::stealSpeedPct,       &MoveDef::stealCurrentHpPct,
         &MoveDef::stealMaxHpPct,    &MoveDef::shieldPool,          &MoveDef::trapArm,
-        &MoveDef::trapReflectPct,   &MoveDef::stripDefense,        &MoveDef::replicaSpawnPct,
+        &MoveDef::trapReflectPct,   &MoveDef::stripDefense,        &MoveDef::replicaSpawn,
         &MoveDef::speedRefundPct,
         &MoveDef::poolRetaliateDot, &MoveDef::poolRetaliateTurns,  &MoveDef::scrambleTurns,
         &MoveDef::ransomCashPct,    &MoveDef::tearDownPct,
@@ -279,7 +279,8 @@ void test_every_move_rider_is_in_its_readout() {
             CHECK(!sameReadout(kMoves[i], without));
             without.*rider = kMoves[i].*rider + 1;
             // How many there are to say, and not a size.
-            if (rider == &MoveDef::shieldPool || rider == &MoveDef::trapArm) continue;
+            if (rider == &MoveDef::shieldPool || rider == &MoveDef::trapArm ||
+                rider == &MoveDef::replicaSpawn) continue;
             CHECK(!sameReadout(kMoves[i], without));
         }
     for (int i = 0; i < kMovesCount; ++i) {
@@ -290,8 +291,8 @@ void test_every_move_rider_is_in_its_readout() {
         CHECK(readoutHas(m, "CHANNEL") == (m.channelTurns > 1));
         CHECK(readoutHas(m, "PASSES SHIELDS") == moveIsPureRider(m));
         // What one number is called turns on which side of a fight the move is for.
-        CHECK(readoutHas(m, "SPAWN DEF") == (m.replicaSpawnPct && defends));
-        CHECK(readoutHas(m, "SPAWN ATK") == (m.replicaSpawnPct && !defends));
+        CHECK(readoutHas(m, "SPAWN DEF") == (m.replicaSpawn && defends));
+        CHECK(readoutHas(m, "SPAWN ATK") == (m.replicaSpawn && !defends));
     }
 }
 

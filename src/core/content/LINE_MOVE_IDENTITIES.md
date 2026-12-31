@@ -91,7 +91,30 @@ one payment, this one breaks the rival's and answers each hit as it lands. Keep 
 
 ---
 
-## 3. Metamorphic: the line that is built, and what tuning it will ask
+## 3. Worm: an outbreak
+
+**A worm needs nobody's permission.** Its copies used to come only from a cast, and an attack rolled
+for one, so without its moves nothing grew. Now every cast leaves one and the swarm makes another
+each turn while anything in it is alive. The fight is a race: it spreads, the rival swats.
+
+**Attackers are on the rival, defenders stand in front of the worm.** Where a copy is drawn says what
+it does. Attackers bite with their parent and slow the rival, as Morris and Slammer slowed the
+machines they landed on. That replaced a worm matching its opponent's speed, which wasted most of
+what a player put into Speed.
+
+**More of them is more to swat.** A hit aimed at a copy rolls on through the swarm until it is used
+up, so attackers need real Health: at one point each, any hit would clear the board. It never rolls on
+into the pet, or a swarm would be no cover.
+
+**The slow is capped by the slots and gives back what is swatted.** A slowed rival swats less, which is
+how a winning swarm could run away. It always keeps more than half its turns.
+
+**No bonus is hidden in the mix.** A copy used to be worth more by how many of the other kind stood at
+that moment, and nothing on the screen said so.
+
+---
+
+## 4. Metamorphic: the line that is built, and what tuning it will ask
 
 The line ships: creature rows in `creatures/metamorphic/line.h`, a nine-row wildcard track in
 `content_moves.cpp`, Polymorph and the source weights in `content_passives.h`, the engine in
@@ -142,7 +165,7 @@ numbers on first.
   flat attack-power bonus and could not be made worth a slot by raising the number: what leads
   that band takes turns or refuses death, and every percentage-of-damage row there sits at the
   band mean whatever its magnitude. Amplifying the line's own passive is what moved it, which
-  is the shape `BackdoorFoothold` and `ReplicaSpawnPct` already have. Worth knowing before
+  is the shape `BackdoorFoothold` and `ReplicaWorthPct` already have. Worth knowing before
   authoring the next line's pair.
 
 ---

@@ -1508,7 +1508,9 @@ int g_failures = 0;
     RUN(test_a_shield_pool_wears_down) \
     RUN(test_mutation_engine_pays_for_a_new_effect_once) \
     RUN(test_phishing_shield_pool)                \
-    RUN(test_worm_shared_resources_speed)         \
+    RUN(test_a_swarm_grows_by_what_it_last_made) \
+    RUN(test_attackers_clog_the_rival) \
+    RUN(test_a_hit_rolls_on_through_the_swarm) \
     RUN(test_worm_replica_arithmetic)             \
     RUN(test_worm_replication_in_combat)          \
     RUN(test_worm_copies_arrive_whole) \

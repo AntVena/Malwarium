@@ -186,6 +186,7 @@ struct Combatant {
     int stackDefenseBonus = 0;  // hardened from Cipher braces, into the DEF rating
     // What the next exchange uses: what a siphon or a rot left, and what the stack has banked.
     int livePower() const { return powerMultPct + stackPowerBonus; }
+    float liveSpeed() const { return speed * (100 - clogPct) / 100; }
     int liveDefense() const { return defense + stackDefenseBonus; }
 
     // Feeding frenzy: the run of steal casts made with the bubble up, and the flat, uncapped damage
@@ -228,6 +229,8 @@ struct Combatant {
     // Worm replicas, packed: a dead one is swapped out, which frees its slot.
     WormReplica wormReplicas[kWormReplicaSlots] = {};
     int wormReplicaCount = 0;
+    const MoveDef* swarmRow = nullptr;   // what made the last one, and what the swarm grows by
+    int clogPct = 0;                     // Speed lost to the rival's attackers (Combat::clogSpeeds)
 
     int lastMoveIdx = -1;       // never cast twice running
     const MoveDef* lastCast = nullptr;   // what it last landed, as rolled (MoveDef::replays)

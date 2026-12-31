@@ -7,7 +7,7 @@ namespace mal {
 
 HomeHabitat::HomeHabitat() {
     // Identical wanders walk identical paths, so the seed is what tells the copies apart.
-    for (int i = 0; i < kWormReplicaSlots; ++i)
+    for (int i = 0; i < kHabitatReplicas; ++i)
         companions_[i].seed(0x2545f491u + 0x9e3779b9u * static_cast<uint32_t>(i + 1));
 }
 
@@ -84,7 +84,7 @@ void HomeHabitat::stepPet(const HabitatBeat& beat) {
 // A worm's copies walk the pet's shelf, each off its own stream. The ones past the live count park,
 // so a shrinking family leaves nothing mid-stride.
 void HomeHabitat::stepCopies(const HabitatBeat& beat) {
-    for (int i = 0; i < kWormReplicaSlots; ++i) {
+    for (int i = 0; i < kHabitatReplicas; ++i) {
         if (i < beat.companions) companions_[i].step(beat.creature->locomotion);
         else companions_[i].park();
     }

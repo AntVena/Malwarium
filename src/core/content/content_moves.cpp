@@ -319,37 +319,36 @@ const MoveDef kMoves[] = {
               "defenses stopped.")
         .forLine("trojan").armsTrap(45),
 
-    // --- WORM, attack: a weak swing that may leave a copy behind
-    // The copies are where a worm's damage comes from. The first row still beats Quick Jab, or it
-    // would be worth a slot only for its roll, and its copies are worth the largest share of it,
-    // so it keeps pace with the deep ones.
+    // --- WORM, attack: a weak swing that leaves a copy on the rival
+    // The copies are where a worm's damage comes from. The first row still beats Quick Jab, and its
+    // copies are worth the largest share of it, so it keeps pace with the deep ones.
     attackMove("mass_mailer", "Mass-Mailer", 8, Stage::Process,
-               "Mails itself everywhere - {replicaChance}% chance to spawn a copy worth "
-               "{replicaPower}%, per defender standing.")
-        .forLine("worm").spawnsAttacker(50, 150),
+               "Mails itself across: leaves a copy on the rival that adds {replicaPower}% of this "
+               "to all your hits.")
+        .forLine("worm").spawnsAttacker(60),
     attackMove("subnet_sweep", "Subnet-Sweep", 11, Stage::Script,
-               "Sweeps the whole subnet - {replicaChance}% chance to spawn a copy worth "
-               "{replicaPower}%, per defender standing.")
-        .forLine("worm").spawnsAttacker(60, 110),
+               "Sweeps the whole subnet: leaves a copy on the rival that adds {replicaPower}% of "
+               "this to all your hits.")
+        .forLine("worm").spawnsAttacker(55),
     attackMove("slammer_burst", "Slammer-Burst", 15, Stage::Daemon,
-               "Saturates every link at once - {replicaChance}% chance to spawn a copy worth "
-               "{replicaPower}%, per defender standing.")
-        .forLine("worm").spawnsAttacker(70, 80),
+               "Saturates every link: leaves a copy on the rival that adds {replicaPower}% of this "
+               "to all your hits.")
+        .forLine("worm").spawnsAttacker(50),
 
     // --- WORM, defend: a copy that takes the hits
     // The brace is what the turn is worth when there is no room for another.
     braceMove("host_squat", "Host-Squat", 13, Stage::Process,
-              "Parks a copy in the way - a body worth {replicaHealth}% Health per copy out. Braces "
-              "{power} when the slots are full.")
-        .forLine("worm").spawnsDefender(20),
+              "Parks a copy in the way: a body worth {replicaHealth}% Health. Braces {power} when "
+              "the swarm is full.")
+        .forLine("worm").spawnsDefender(8),
     braceMove("swarm_wall", "Swarm-Wall", 19, Stage::Script,
-              "Stacks the copies into a wall - {replicaHealth}% Health per copy out; braces "
-              "{power} when slots are full.")
-        .forLine("worm").spawnsDefender(25),
+              "Stacks a copy into the wall: a body worth {replicaHealth}% Health. Braces {power} "
+              "when the swarm is full.")
+        .forLine("worm").spawnsDefender(10),
     braceMove("botnet_bulwark", "Botnet-Bulwark", 25, Stage::Daemon,
-              "The whole swarm takes the hit - {replicaHealth}% Health per copy out; braces "
-              "{power} when slots are full.")
-        .forLine("worm").spawnsDefender(30),
+              "A copy steps up to take the hit: a body worth {replicaHealth}% Health. Braces "
+              "{power} when the swarm is full.")
+        .forLine("worm").spawnsDefender(12),
 
     // --- PURE RIDERS: no damage, so nothing can stand in front of the effect
     // Every defence works by eating damage (combat.h). Phishing's opens late, because until Daemon

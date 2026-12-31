@@ -87,12 +87,12 @@ void applySpeedRivalry(Combatant& a, Combatant& b) {
 }
 
 float effectiveSpeed(const Combatant& c) {
-    if (c.adrenalinePerStep <= 0 || c.maxHealth <= 0) return c.speed;
+    if (c.adrenalinePerStep <= 0 || c.maxHealth <= 0) return c.liveSpeed();
     // Health sits below 0 between a hit and checkOutcome: no more than all of it can be missing.
     const int health = std::max(0, c.health);
     const int missingPct = (c.maxHealth - health) * 100 / c.maxHealth;
     const int steps = missingPct / kLevelSpeedAdrenalineStepPct;
-    return c.speed + static_cast<float>(steps * c.adrenalinePerStep);
+    return c.liveSpeed() + static_cast<float>(steps * c.adrenalinePerStep);
 }
 
 } // namespace mal
