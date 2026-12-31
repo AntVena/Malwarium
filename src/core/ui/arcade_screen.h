@@ -21,6 +21,7 @@ struct ArcadeListView {
     const ArcadeTally* tallies = nullptr;
     int cursor = 0;                  // a roster index, not a row position
     int hot = -1;                    // ...as is the HOT one
+    int favourite = -1;              // ...and the pet's, once found
     int beat = 0;
 };
 void drawArcadeList(Framebuffer& fb, const ContentRegistry& reg, const ArcadeListView& v);
@@ -34,6 +35,7 @@ struct ArcadeCabinetView {
     ArcadeTally tally;
     // What a win pays on top while this is the HOT cabinet, or null.
     const char* hotCache = nullptr;
+    int happy = 0;                   // what a run gives this pet here
 };
 void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg, const ArcadeGameDef& def,
                        const ArcadeCabinetView& v);
@@ -49,6 +51,8 @@ struct ArcadeResultView {
     bool newBest = false;            // this run is what set it
     int bits = 0;                    // what was actually banked
     int happy = 0;
+    bool favourite = false;          // this run is on the pet's favourite cabinet
+    const char* treat = nullptr;     // what a win found for its bowl, by name, or null
     // The HOT cabinet's cache by name, and the cabinet that is HOT now. Both null when the run did
     // not win one.
     const char* cache = nullptr;

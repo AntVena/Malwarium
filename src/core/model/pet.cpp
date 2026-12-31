@@ -107,6 +107,8 @@ SaveStoredPet Pet::stored(uint32_t nowMs) const {
         p.bondBp[k] = static_cast<uint16_t>(upgrades.bondBp[k]);
     if (upgrades.favouriteFood) copyId(p.favouriteFood, upgrades.favouriteFood->id);
     p.favouriteFound = upgrades.favouriteFound ? 1 : 0;
+    if (upgrades.favouriteCabinet) copyId(p.favouriteCabinet, upgrades.favouriteCabinet->id);
+    p.cabinetFound = upgrades.cabinetFound ? 1 : 0;
     // Reserved to the exact count, as Game::captureSave's collections are, so building a
     // save does not leave the heap in pieces.
     p.foodsEaten.reserve(foodsEaten.size());
@@ -178,6 +180,9 @@ Pet Pet::thawed(const SaveStoredPet& s, const ContentRegistry& reg, uint32_t now
         p.upgrades.bondBp[k] = std::min<int>(s.bondBp[k], kBondSourceCapBp);
     p.upgrades.favouriteFood = reg.item(s.favouriteFood);
     p.upgrades.favouriteFound = s.favouriteFound != 0;
+    const int cabinet = arcadeGameIndexById(s.favouriteCabinet);
+    if (cabinet >= 0) p.upgrades.favouriteCabinet = &arcadeGames()[cabinet];
+    p.upgrades.cabinetFound = s.cabinetFound != 0;
     for (const SaveId& id : s.foodsEaten)
         if (const ItemDef* d = reg.item(id.id)) p.foodsEaten.push_back(d);
     p.grants.restorePoint = s.shieldActive  ? RestorePoint::Armed

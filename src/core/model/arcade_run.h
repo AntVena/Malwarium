@@ -8,6 +8,8 @@
 
 namespace mal {
 
+struct ItemDef;
+
 // One cabinet's lifetime record.
 struct ArcadeTally {
     int plays = 0;
@@ -29,7 +31,14 @@ struct ArcadeResult {
     // did not win it.
     const char* cacheId = nullptr;
     int nowHot = 0;
+    bool favourite = false;          // it was the pet's favourite cabinet
+    const ItemDef* treat = nullptr;  // what a win found for its bowl
 };
+
+// What a run gives the pet that played it, won or lost.
+constexpr int arcadeHappy(bool favourite) {
+    return kArcadePlayHappy + (favourite ? kArcadeFavouriteHappy : 0);
+}
 
 // The most the skill half of a run pays.
 constexpr int arcadeSkillBits(ArcadeDifficulty d) {

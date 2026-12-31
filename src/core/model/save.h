@@ -33,7 +33,7 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 //
 // Some versions put nothing on the wire, and exist for a rename row to retire against (v54, v70,
 // v73).
-constexpr uint16_t kSaveVersion = 85;
+constexpr uint16_t kSaveVersion = 86;
 
 // The oldest blob deserialize will read, and the ONLY thing that retires a rename row (see
 // `renamedIds`) or the code that reads an old save. Raising it strands every save older than it, so
@@ -134,6 +134,8 @@ struct SaveStoredPet {
     std::vector<SaveId> foodsEaten;
     char favouriteFood[kSaveIdCap] = {0};   // empty = not rolled yet
     uint8_t favouriteFound = 0;
+    char favouriteCabinet[kSaveIdCap] = {0};   // the same
+    uint8_t cabinetFound = 0;
     uint16_t bondBp[kBondSources] = {0};
     uint8_t shieldActive = 0, shieldSpent = 0, yubiSpent = 0;
     // The USB port (UsbPatch). usbBranch is a UsbDevice up to Ambig, and usbSoak a multiplier, 1

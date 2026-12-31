@@ -313,6 +313,21 @@ walking a cache every couple of minutes. The mark waits until it is won, so nobo
 day away, and it never stays put, so the player who only knows one board has a reason to learn the
 next.
 
+**EXPLORE is what the pet does while you are away. Everything else is what you do together.** A
+walk needs nobody, so its screen dims and goes dark after a while and the pet walks on; a mode that
+wants the player there has to give the pet something walking cannot. For the arcade that is
+Happiness. A win also finds one treat, a food or ingredient that lifts Happiness
+(`kArcadeTreatPool`), and food lifts it less than a few games do, since food is mostly found
+walking.
+
+**Each pet has a favourite cabinet**, rolled for it like its favourite dish and found by playing it:
++5 Happiness a run, and it comes up HOT about twice as often as another. A pet that wants something
+is a better reason to try a board than a number is.
+
+**A happy pet shows it.** On its shelf it gestures of its own accord, about every 20 seconds at 100
+Happiness, every 32 at 70, and never at 20 or under (`core/model/idle_mood.h`), so an evening of
+games can be seen afterwards and not only read off a bar.
+
 ---
 
 ## Achievements
@@ -543,7 +558,8 @@ newer build appended, and that ships without asking. Two changes are the excepti
 later release undoes them: a save change that **breaks the append-only stream** (one that has to
 raise `kOldestAcceptedVersion`, so a rollback would find a save it refuses, which reads as a
 fresh hatch) and a **partition-table or bootloader change** (an OTA writes neither, so every
-device needs USB).
+device needs USB). A **new game or game mode** also waits, for a different reason: the owner sees
+how it plays first, sound off included.
 
 The second of those is what `/flash/` is for. It writes all four boot images, so a table or
 bootloader change costs a remote operator a cable and a browser rather than a toolchain: the

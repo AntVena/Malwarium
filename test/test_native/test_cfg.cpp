@@ -676,24 +676,30 @@ void test_cfg_device_shows_its_scrollbar() {
 
 // The panel dims, then goes dark, and one press brings it all the way back from either.
 void test_panel_dims_then_goes_dark() {
-    PanelPower p(PanelTimes{20000, 30000});
+    PanelPower p(PanelTimes{20000, 30000}, PanelTimes{60000, 90000});
     uint32_t t = 0xFFFFF000u;   // the clock may wrap while it waits
     p.noteActivity(t);
-    CHECK(!p.tick(t + 19999, false) && p.state() == PanelState::Lit);
-    CHECK(p.tick(t + 20000, false) && p.state() == PanelState::Dimmed);
-    CHECK(!p.tick(t + 20001, false));                        // told once
+    CHECK(!p.tick(t + 19999, PanelWatch::None) && p.state() == PanelState::Lit);
+    CHECK(p.tick(t + 20000, PanelWatch::None) && p.state() == PanelState::Dimmed);
+    CHECK(!p.tick(t + 20001, PanelWatch::None));                        // told once
     CHECK(p.noteActivity(t += 25000) == PanelState::Dimmed);
     CHECK(p.state() == PanelState::Lit);
 
-    CHECK(!p.tick(t += 60000, true) && p.state() == PanelState::Lit);   // held awake
-    p.tick(t + 20000, false);
-    CHECK(p.tick(t += 30000, false) && p.dark());            // counted from the hold ending
-    CHECK(!p.tick(t += 5000, true) && p.dark());             // a hold does not wake it
+    CHECK(!p.tick(t += 60000, PanelWatch::Read) && p.state() == PanelState::Lit);   // held awake
+    p.tick(t + 20000, PanelWatch::None);
+    CHECK(p.tick(t += 30000, PanelWatch::None) && p.dark());            // counted from the hold ending
+    CHECK(!p.tick(t += 5000, PanelWatch::Read) && p.dark());             // a hold does not wake it
     CHECK(p.noteActivity(t) == PanelState::Dark);
-    CHECK(p.state() == PanelState::Lit && !p.tick(t + 1, false));
+    CHECK(p.state() == PanelState::Lit && !p.tick(t + 1, PanelWatch::None));
 
-    PanelPower always(PanelTimes{0, 0});
-    CHECK(!always.tick(0x7FFFFFFFu, false) && always.state() == PanelState::Lit);
+    // A walk is watched for longer, and then goes dark too.
+    p.noteActivity(t);
+    CHECK(!p.tick(t + 59999, PanelWatch::Walk));
+    CHECK(p.tick(t + 60000, PanelWatch::Walk) && p.state() == PanelState::Dimmed);
+    CHECK(p.tick(t + 90000, PanelWatch::Walk) && p.dark());
+
+    PanelPower always(PanelTimes{0, 0}, PanelTimes{0, 0});
+    CHECK(!always.tick(0x7FFFFFFFu, PanelWatch::None) && always.state() == PanelState::Lit);
 }
 
 // The processor only sleeps when nothing needs it, and never past the next thing booked.

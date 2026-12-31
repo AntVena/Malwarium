@@ -420,6 +420,9 @@ void test_every_pet_field_is_saved() {
         {"last bond", [](Pet& p, R) { p.upgrades.bondBp[kBondSources - 1] = 50; }},
         {"favourite dish", [](Pet& p, R r) { p.upgrades.favouriteFood = r.item("spam"); }},
         {"favourite found", [](Pet& p, R) { p.upgrades.favouriteFound = true; }},
+        {"favourite cabinet",
+         [](Pet& p, R) { p.upgrades.favouriteCabinet = &arcadeGames()[1]; }},
+        {"cabinet found", [](Pet& p, R) { p.upgrades.cabinetFound = true; }},
         {"dishes eaten", [](Pet& p, R r) { p.foodsEaten.push_back(r.item("spam")); }},
         {"shield up", [](Pet& p, R) { p.grants.restorePoint = RestorePoint::Armed; }},
         {"shield spent", [](Pet& p, R) { p.grants.restorePoint = RestorePoint::Spent; }},
@@ -588,6 +591,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     }
     g.tasteFoods(3);
     g.livePet().upgrades.favouriteFood = g.content().item("spam");
+    g.livePet().upgrades.favouriteCabinet = &arcadeGames()[1];
     g.livePet().bestDepth[kDarkWebZone] = 5;
     g.livePet().moves.grant("buffer_overflow");
     CHECK(g.petRecord().armed.gear[kDeepWebZone].next.depthMultiplier == 2);
@@ -604,6 +608,7 @@ void test_new_egg_is_a_fresh_pet_record() {
     for (int i = 0; i < kModSlots; ++i) CHECK(p.mods.equipped(i) == nullptr);
     CHECK(p.upgrades.bandwidthRegenMin == 0 && p.upgrades.xpRatePct == 0);
     CHECK(!p.upgrades.favouriteFood && !p.upgrades.favouriteFound);
+    CHECK(!p.upgrades.favouriteCabinet && !p.upgrades.cabinetFound);
     CHECK(p.foodsEaten.empty());
     CHECK(p.grants.restorePoint == RestorePoint::Unused && !p.grants.yubiSpent);
     CHECK(p.usb.empty() && p.usb.soakFactor == 1);

@@ -1,6 +1,7 @@
 #include "core/app/game/home_habitat.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace mal {
 
@@ -15,16 +16,22 @@ void HomeHabitat::step(const HabitatBeat& beat, const HomeHost& host) {
     stepPet(beat);
     stepCopies(beat);
     stepTricks(beat, host);
-    stepGesture(beat.inView);
+    stepGesture(beat);
 }
 
-// The gesture playing, or the next one waiting once nothing is and the pet can be seen.
-void HomeHabitat::stepGesture(bool inView) {
+// The gesture playing, or once nothing is and the pet can be seen, the next one waiting, or one of
+// its own accord.
+void HomeHabitat::stepGesture(const HabitatBeat& beat) {
+    static constexpr Emote kMoods[] = {Emote::Tune, Emote::Love, Emote::Sparkle, Emote::Excited};
     if (emote_ != Emote::None) {
         if (++emoteBeat_ >= emoteBeats(emote_)) emote_ = Emote::None;
         return;
     }
-    if (!inView || cuedCount_ == 0) return;
+    if (!beat.inView) return;
+    if (cuedCount_ == 0) {
+        if (mood_.step(beat.mood)) emote(kMoods[mood_.pick(std::size(kMoods))]);
+        return;
+    }
     emote(cued_[0]);
     std::copy(cued_ + 1, cued_ + cuedCount_, cued_);
     --cuedCount_;

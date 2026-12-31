@@ -61,7 +61,7 @@ inline constexpr ItemDef kRareKitItems[] = {
      ItemDef::Rarity::Epic, "It's impossible to hold a grudge when the secret ingredient is love.",
      ItemDef::Context::Anytime,
      {{IE::Kind::RemoveCareMistakeOnce, 1}, {IE::Kind::Hunger, 20},
-      {IE::Kind::Happy, 40}}},
+      {IE::Kind::Happy, 32}}},
     
      // Blocks the NEXT care mistake. Once in a lifetime.
     {"restore_point", "Restore Point", ItemDef::Type::Buff,

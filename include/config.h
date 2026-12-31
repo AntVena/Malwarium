@@ -83,6 +83,9 @@
 #define SCREEN_DIM_MS           20000
 #define SCREEN_DIM_PERCENT      20
 #define SCREEN_SLEEP_MS         30000
+// The same for a pet out walking, which goes on in the dark.
+#define SCREEN_WALK_DIM_MS      60000
+#define SCREEN_WALK_SLEEP_MS    90000
 
 // Dark, with the radio unused, the processor sleeps until a press. This timer is for a press it
 // somehow missed, and for noticing a USB cable, so it is how long the device may seem dead.

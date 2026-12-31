@@ -4,6 +4,7 @@
 
 #include "tunables.h"
 #include "core/content/content_arcade.h"
+#include "core/content/items/pools.h"
 #include "core/model/lcg.h"
 #include "core/ui/prose_page.h"
 
@@ -128,6 +129,16 @@ void Game::quitArcadeRun() {
     show(Nav::Detail);
 }
 
+void Game::ensureFavouriteCabinet() {
+    PetUpgrades& likes = player_.pet.upgrades;
+    if (likes.favouriteCabinet) return;
+    const ArcadeGameDef* pool[kArcadeMaxCabinets] = {};
+    uint32_t n = 0;
+    for (int i = 0; i < arcadeGameCount(); ++i)
+        if (favouriteCabinetEligible(arcadeGames()[i])) pool[n++] = &arcadeGames()[i];
+    likes.favouriteCabinet = pool[(lcgAdvance(rng_) >> 16) % n];
+}
+
 // --- The till --------------------------------------------------------------
 
 void Game::finishArcadeRun(bool won, int score, int scoreMax) {
@@ -136,15 +147,25 @@ void Game::finishArcadeRun(bool won, int score, int scoreMax) {
     arcade_.reset();
     ArcadeTally& tally = player_.op.tallies.arcade[run.cabinet];
     ArcadeResult result = run.settled(won, score, scoreMax, tally.best);
+    ensureFavouriteCabinet();
+    PetUpgrades& likes = player_.pet.upgrades;
+    const int favourite = static_cast<int>(likes.favouriteCabinet - arcadeGames());
+    result.favourite = run.cabinet == favourite;
+    if (result.favourite && !likes.cabinetFound) {
+        likes.cabinetFound = true;
+        log_.pushf(LogEventType::ItemUsed, "FAV %s", likes.favouriteCabinet->displayName);
+    }
+    if (won) result.treat = takeDrawn(kArcadeTreatPool, kArcadeTreatPoolCount);
     if (won && run.cabinet == player_.op.tallies.hotCabinet) {
         result.cacheId = arcadeHotCacheId(run.difficulty);
         takeFoundCache(result.cacheId);
-        player_.op.tallies.moveHotCabinet(lcgAdvance(rng_) >> 16);
+        player_.op.tallies.moveHotCabinet(lcgAdvance(rng_) >> 16, favourite);
         result.nowHot = player_.op.tallies.hotCabinet;
     }
     arcadeScreen_.showResult(result);
     player_.op.bits += result.bits;
-    player_.pet.model.setHappiness(player_.pet.model.happiness() + kArcadePlayHappy);
+    player_.pet.model.setHappiness(player_.pet.model.happiness() +
+                                    arcadeHappy(result.favourite));
 
     ++tally.plays;
     if (won) ++tally.wins;

@@ -998,7 +998,7 @@ void test_r007_b33r_effects() {
     g.model().setFragmentation(20);
     useItem(g, "r007_b33r");
     CHECK(g.model().hunger() == 50 + 15);            // fills
-    CHECK(g.model().happiness() == 40 + 25);         // cheers
+    CHECK(g.model().happiness() == 40 + 20);         // cheers
     CHECK(g.model().fragmentation() == 20 + 5);      // but fragments
     CHECK(g.inventory().count("r007_b33r") == 0);    // consumed
 }

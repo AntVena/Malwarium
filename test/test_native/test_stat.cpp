@@ -189,10 +189,10 @@ void test_effect_text_templates_resolve() {
 
     // Every structured magnitude a row carries reaches the player through the stat
     // line whether or not the prose mentions it: the Tor-Tilla Chip's description is
-    // pure flavour, so its Happiness 10 has to come from here.
+    // pure flavour, so its Happiness has to come from here.
     const ItemDef* chip = ContentRegistry::embedded().item("tortilla_chip");
-    CHECK(chip && std::strstr(effectText(*chip).c_str(), "10") == nullptr);
-    CHECK(chip && std::strcmp(statLine(*chip).c_str(), "HAPPY +10") == 0);
+    CHECK(chip && std::strstr(effectText(*chip).c_str(), "8") == nullptr);
+    CHECK(chip && std::strcmp(statLine(*chip).c_str(), "HAPPY +8") == 0);
 
     // Descriptions are drawn with FONT_UI (core/render/font_glyphs.cpp), whose table
     // stops at ASCII 126: a typographic dash or ellipsis renders as a run of

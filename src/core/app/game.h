@@ -540,6 +540,17 @@ public:
     // Faster than the ~4fps heartbeat, for which the device raises the CPU clock. Set by the gates
     // that drive those cadences (tickAnimClocks), so there is no list of screens to keep.
     bool highFrameRate() const { return fastCadenceActive_; }
+    // The walk is out and not waiting for a defrag, so it needs its beats with the panel dark too.
+    bool walksOn() const {
+        return walk_.active &&
+               player_.pet.model.fragmentation() < kBattleFatigueAutoPauseFrag;
+    }
+    // Until tick() next has something to do. 0 on a fast screen, which is always due.
+    uint32_t msToNextBeat() const {
+        const uint32_t since = nowMs_ - lastBeatMs_;
+        const uint32_t beat = static_cast<uint32_t>(kHeartbeatMs);
+        return highFrameRate() || since >= beat ? 0 : beat - since;
+    }
     // The CFG slot must be the one entered: CfgMenu keeps the page it last showed after the slot is
     // left.
     bool cfgPageUp(CfgScreen p) const {
@@ -1585,6 +1596,7 @@ private:
     void markFoodEaten(const ItemDef& d);
     // Roll the pet's favourite dish if it has none yet.
     void ensureFavouriteFood();
+    void ensureFavouriteCabinet();
     // Swept rather than wired into each grant site: whatever adds an item leaves it in the bag for
     // a tick.
     void sweepCollectedItems();

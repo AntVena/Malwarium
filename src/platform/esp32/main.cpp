@@ -68,7 +68,8 @@ Btn buttons[] = {
 bool aDown = false, cDown = false;
 
 // --- Idle screen sleep (device tier; engine unaware) -----------------------
-PanelPower panel(PanelTimes{SCREEN_DIM_MS, SCREEN_SLEEP_MS});
+PanelPower panel(PanelTimes{SCREEN_DIM_MS, SCREEN_SLEEP_MS},
+                 PanelTimes{SCREEN_WALK_DIM_MS, SCREEN_WALK_SLEEP_MS});
 
 void applyBrightness();   // defined below
 
@@ -476,11 +477,13 @@ namespace {
 
 #ifndef BRINGUP_PINSCAN
 void tickScreenPower() {
-    // Held lit while something is watched and not pressed: a hands-off walk, a QR being scanned, a
-    // radio screen filling in (dark, its radio would stop too), and a USB host's session.
-    const bool held = game->exploreWalk().active || game->qrScreenActive() ||
-                      game->radioScreenOpen() || usbHostAttached();
-    if (panel.tick(millis(), held)) {
+    // Held lit while something is watched and not pressed: a QR being scanned, a radio screen
+    // filling in (dark, its radio would stop too), and a USB host's session.
+    const bool read = game->qrScreenActive() || game->radioScreenOpen() || usbHostAttached();
+    const PanelWatch watch = read                         ? PanelWatch::Read
+                             : game->exploreWalk().active ? PanelWatch::Walk
+                                                          : PanelWatch::None;
+    if (panel.tick(millis(), watch)) {
         if (panel.dark()) {
             display.sleep();
             Serial.println("[screen] sleep");
@@ -667,6 +670,8 @@ void idleUntilNextPass() {
     for (const Deadline& booked : {restart, otaCommit})
         if (booked.isSet())
             idle.msToDeadline = std::min(idle.msToDeadline, booked.leftMs(millis()));
+    // A walk goes on in the dark a beat at a time, and its fights at their own pace.
+    if (game->walksOn()) idle.msToDeadline = std::min(idle.msToDeadline, game->msToNextBeat());
 #ifdef BRINGUP_PINSCAN
     delay(5);
 #else

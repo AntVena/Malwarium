@@ -1,6 +1,6 @@
 // pet_upgrades.h: what a PET carries for the rest of its life. Most is granted ONCE by an Epic dish
-// (items/dishes.h). BOND is earned by raising it, and the FAVOURITE DISH is rolled for it and found
-// by feeding.
+// (items/dishes.h). BOND is earned by raising it, and the FAVOURITE DISH and CABINET are rolled for
+// it and found by feeding it and playing with it.
 // It belongs to the CREATURE, so evolution and the rack keep it.
 //
 // Adding one: a field here, its ItemEffect::Kind and applier (item_defs.h, Game::applyItemEffects),
@@ -11,6 +11,7 @@
 #include <cstdint>
 
 #include "tunables.h"   // kLevelStatCount: the combat-stat axis statBonus is indexed on
+#include "core/content/content_arcade.h"
 #include "core/content/defs.h"
 
 namespace mal {
@@ -37,6 +38,9 @@ struct PetUpgrades {
     // from statBonus, so finding it never closes an Epic dish's once-a-life gate.
     const ItemDef* favouriteFood = nullptr;
     bool favouriteFound = false;
+    // The same way (Game::ensureFavouriteCabinet), and hidden until it is played.
+    const ArcadeGameDef* favouriteCabinet = nullptr;
+    bool cabinetFound = false;
     // By BondSource, in basis points, each capped at kBondSourceCapBp.
     int bondBp[kBondSources] = {0};
 
@@ -65,6 +69,11 @@ inline constexpr int kFavouriteFoodStatBonus = 3;
 // Rare or better, so a favourite is worth finding.
 inline bool favouriteFoodEligible(const ItemDef& d) {
     return itemCategory(d) == ItemDef::Category::Food && d.rarity >= ItemDef::Rarity::Rare;
+}
+
+// One any pet can meet from the start, so none is stuck behind an unlock.
+inline bool favouriteCabinetEligible(const ArcadeGameDef& d) {
+    return d.unlock == ArcadeUnlock::Always;
 }
 
 // Every ONCE-PER-PET gate a row can be held to, so one function answers for the engine, the ITEMS

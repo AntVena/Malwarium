@@ -32,14 +32,14 @@ inline constexpr ItemDef kDishItems[] = {
     {"hashed_browns", "Hashed Browns", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon, "Shredded so fine you could never put the potato back together.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 10}, {IE::Kind::Frag, -5}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 8}, {IE::Kind::Frag, -5}},
      /*combatHeal=*/0, /*preEncounterXp=*/0, /*bits=*/512},
 
     {"salted_hashed_browns", "Salted&Hashed Browns", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "A pinch of salt makes them much harder to crack.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 20}, {IE::Kind::Frag, -5}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 16}, {IE::Kind::Frag, -5}},
      /*combatHeal=*/0, /*preEncounterXp=*/0, /*bits=*/512},
 
     //
@@ -54,39 +54,39 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Rarity::Uncommon,
      "Keep trying and eventually you'll get the outside just right.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 5}, {IE::Kind::Frag, 5}}},
+     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 4}, {IE::Kind::Frag, 5}}},
 
     {"hackshuka", "Hackshuka", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Sometimes it's fun to just grab some reg-eggs, whatever's in the "
      "fridge, and make it work.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 15}}, /*combatHeal=*/40},
+     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 12}}, /*combatHeal=*/40},
 
     {"applet_turnover", "Applet Turnover", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "A little pastry that runs happily inside a bigger meal.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 35}, {IE::Kind::Frag, -10}}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 28}, {IE::Kind::Frag, -10}}},
 
     {"serial_bar", "Serial Bar", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Eat it one bite at a time in order. That's the only way it goes.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 10}, {IE::Kind::Frag, -5}}},
+     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 8}, {IE::Kind::Frag, -5}}},
 
     {"macrol_fry_up", "Macrol Fry-Up", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "Make it once while you're watching and you can repeat it forever.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 20}}, /*combatHeal=*/30},
+     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 16}}, /*combatHeal=*/30},
 
     {"vanilla_java_roast", "Vanilla Java Roast", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "Plain with no extras. Take it to work or the beach and it runs the "
      "same.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 45}, {IE::Kind::Frag, -30}}},
+     {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 36}, {IE::Kind::Frag, -30}}},
 
     // The second service, where the ingredients finish the joke: RISCotto's stock is Boolean Cubes,
     // LANsagne is built on OSI Dip's seven layers, and RAMen wants the noodles, egg and leek of a
@@ -101,13 +101,13 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Rarity::Rare,
      "Best shared with the people closest to you.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 20}}, /*combatHeal=*/40},
+     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 16}}, /*combatHeal=*/40},
 
     {"ramen", "RAMen", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Fills you up fast but it's gone the moment you switch off.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 15}, {IE::Kind::Frag, -10}}},
+     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 12}, {IE::Kind::Frag, -10}}},
 
     // EPIC. A permanently shorter Bandwidth regen, from the first helping only. After that its
     // second effect, topping the pool up, is what it is for.
@@ -117,20 +117,20 @@ inline constexpr ItemDef kDishItems[] = {
      "who\'s asking.",
      ItemDef::Context::Anytime,
      {{IE::Kind::BandwidthRegenBonusMin, 1}, {IE::Kind::Bandwidth, 1},
-      {IE::Kind::Happy, 50}, {IE::Kind::Frag, -15}}},
+      {IE::Kind::Happy, 40}, {IE::Kind::Frag, -15}}},
 
     {"core_dumplings", "Core Dumplings", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Leftovers from a crash wrapped up neatly so you can look through them "
      "later.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 5}}},
+     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 4}}},
 
     {"forkaccia", "Forkaccia", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Tear off a piece and it keeps growing on its own.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 10}}},
+     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 8}}},
 
     // The pantry's first SECOND-ORDER dish: its lead ingredient is another cooked
     // dish, not a staple. Which is what a casserole is: yesterday's cooking, kept.
@@ -138,7 +138,7 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Rarity::Rare,
      "Made ahead and kept close so it's ready the second you want it.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 65}, {IE::Kind::Happy, 15}, {IE::Kind::Frag, -10}},
+     {{IE::Kind::Hunger, 65}, {IE::Kind::Happy, 12}, {IE::Kind::Frag, -10}},
      /*combatHeal=*/25},
 
     {"gnulash", "GNUlash", ItemDef::Type::Food,
@@ -158,7 +158,7 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Rarity::Uncommon,
      "The first dish you ever learn to cook.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 15}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 12}}},
 
     {"nan_bread", "NaN Bread", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Delicious. Just don't try comparing it to itself.",
@@ -168,7 +168,7 @@ inline constexpr ItemDef kDishItems[] = {
     {"chrootons", "Chrootons", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Toss them through the salad to share or keep a bowl to yourself.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 15}, {IE::Kind::Frag, -10}}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 12}, {IE::Kind::Frag, -10}}},
 
     {"gzipacho", "Gzipacho", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "All the summer vegetables squeezed into a much smaller bowl.",
@@ -182,31 +182,31 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Rarity::Uncommon,
      "A little goes missing on the way to the glass. Still delicious.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 30}, {IE::Kind::Frag, -5}}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 24}, {IE::Kind::Frag, -5}}},
 
     {"cod_review", "Cod Review", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Quality control on this dish is rigorous. If the fish is too fishy, "
      "the shipment gets cancelled.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 10}}, /*combatHeal=*/25},
+     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 8}}, /*combatHeal=*/25},
 
     {"recursive_turducken", "Recursive Turducken", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "It's ducks all the way down.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 70}, {IE::Kind::Happy, 10}}, /*combatHeal=*/40},
+     {{IE::Kind::Hunger, 70}, {IE::Kind::Happy, 8}}, /*combatHeal=*/40},
 
     {"peking_duck_typing", "Peking Duck Typing", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "If it looks like dinner and smells like dinner, it's dinner.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 25}, {IE::Kind::Frag, -10}}},
+     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 20}, {IE::Kind::Frag, -10}}},
 
     {"semaphreddo", "Semaphreddo", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "One spoon in the dish at a time. Wait your turn.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 45}, {IE::Kind::Frag, -20}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 36}, {IE::Kind::Frag, -20}}},
 
     // The one dish that ADDS Fragmentation. It fills a pet up and leaves it in a
     // state nobody can follow, which is what the name promises.
@@ -219,17 +219,17 @@ inline constexpr ItemDef kDishItems[] = {
     {"emacsaroni", "Emacsaroni", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Mac and cheese with so many extras it could replace the whole kitchen.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 20}}},
+     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 16}}},
 
     {"bisectuits", "Bisectuits", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Can't find the burnt one? Split the tin in half and check again.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 20}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 16}}},
 
     {"quicksortbet", "Quicksortbet", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Dished up fast and it always comes out in order.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 40}, {IE::Kind::Frag, -15}}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 32}, {IE::Kind::Frag, -15}}},
 
     // The fourth service: the rest of the kitchen. Filed by what they are rather than
     // by tier, like every dish above: bread and bakery, then the pans, then the plates,
@@ -243,41 +243,41 @@ inline constexpr ItemDef kDishItems[] = {
     {"chapati", "CHAPati", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Comes with a secret handshake. Get it right and you can have seconds.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 10}}},
+     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 8}}},
 
     {"corrumpets", "Corrumpets", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Toast them a little too long and they're never quite the same again.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 10}, {IE::Kind::Frag, 5}}},
+     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 8}, {IE::Kind::Frag, 5}}},
 
     {"packettone", "Packettone", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Shipped over in pieces that never arrive in quite the right order.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 25}}},
+     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 20}}},
 
     {"hot_swapped_buns", "Hot-Swapped Buns", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Out with the old bun and in with the new without pausing dinner.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 15}}},
+     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 12}}},
 
     {"current_buns", "Current Buns", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Fresh from the oven and positively buzzing.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 18}}},
+     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 14}}},
 
     {"config_rolls", "Config Rolls", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Your gran rolls them tight and your uncle rolls them loose. Both swear "
      "by it.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 20}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 16}}},
 
     {"brusshetta", "BruSSHetta", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "A crisp crust that keeps the toppings safe and sound.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 20}, {IE::Kind::Frag, -5}}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 16}, {IE::Kind::Frag, -5}}},
 
     {"payloaf", "Payloaf", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Looks like an ordinary loaf. The good stuff is all in the middle.",
@@ -287,13 +287,13 @@ inline constexpr ItemDef kDishItems[] = {
     {"firewaffle", "Firewaffle", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "A grid of tidy squares. The syrup still sneaks through.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 20}, {IE::Kind::Frag, -8}}},
+     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 16}, {IE::Kind::Frag, -8}}},
 
     // The pans -------------------------------------------------------------
     {"chownder", "Chownder", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Hold the bowl and it's yours.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 15}}, /*combatHeal=*/35},
+     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 12}}, /*combatHeal=*/35},
 
     {"cronsomme", "Cronsomme", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Served on the dot every quarter hour whether you're hungry or not.",
@@ -304,18 +304,18 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Rarity::Uncommon,
      "Wrapped up tight so they travel well over long distances.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 12}}, /*combatHeal=*/20},
+     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 10}}, /*combatHeal=*/20},
 
     {"piperogi", "Piperogi", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Line them up and pass each one straight along to the next person.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 8}}},
+     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 6}}},
 
     {"queuesadilla", "Queuesadilla", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "First come, first served. That's the rule here.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 15}}},
+     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 12}}},
 
     {"ravioli_code", "Ravioli Code", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
@@ -331,97 +331,97 @@ inline constexpr ItemDef kDishItems[] = {
     {"ms_dosa", "MS-Dosa", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "An old family recipe that still works. Just don't ask it to multitask.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 15}}},
+     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 12}}},
 
     {"arpas", "ARPas", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Goes round the table asking who's got the salt.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 10}}},
+     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 8}}},
 
     {"kafkofta", "Kafkofta", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Your order gets written down so you can have the same plate again "
      "later.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 10}}, /*combatHeal=*/30},
+     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 8}}, /*combatHeal=*/30},
 
     {"kernel_panini", "Kernel Panini", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "Press it too hard and the whole kitchen grinds to a halt.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 20}}, /*combatHeal=*/30},
+     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 16}}, /*combatHeal=*/30},
 
     // EPIC: a race is decided by who gets there first, which is what a Speed point buys.
     {"racelette", "Racelette", ItemDef::Type::Food, ItemDef::Rarity::Epic,
      "First to the pan wins. Ties get messy.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::StatPointSpeed, 1}, {IE::Kind::Hunger, 50}, {IE::Kind::Happy, 25}}},
+     {{IE::Kind::StatPointSpeed, 1}, {IE::Kind::Hunger, 50}, {IE::Kind::Happy, 20}}},
 
     {"scrambled_regeggs", "Scrambled RegEggs", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "They look like a mess but match exactly what you were craving.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 10}}},
+     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 8}}},
 
     {"char_grilled_array", "Char-Grilled Array", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Lined up on one skewer with each piece in its own spot.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 8}}},
+     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 6}}},
 
     {"tarballs", "Tarballs", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "The whole counter bundled into one tidy ball.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 50}, {IE::Kind::Happy, 5}}},
+     {{IE::Kind::Hunger, 50}, {IE::Kind::Happy, 4}}},
 
     {"bashed_potatoes", "Bashed Potatoes", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "A few good whacks with the masher and they do exactly what you tell "
      "them.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 10}}},
+     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 8}}},
 
     {"onion_rings", "Onion Rings", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Golden layers wrapped around layers. Good luck tracing it back to the "
      "onion.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 20}}},
+     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 16}}},
 
     {"flash_fried_chips", "Flash-Fried Chips", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "In and out of the oil so fast the pan barely noticed.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 18}}},
+     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 14}}},
 
     {"twisted_pairetzels", "Twisted Pairetzels", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Two strands wound together keep each other steady.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 18}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 14}}},
 
     {"jitter_fritters", "Jitter Fritters", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "They come out of the pan whenever they feel like it.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 12}}},
+     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 10}}},
 
     {"shashimi", "SHAshimi", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Cut the same way each time so a fake slice stands out a mile.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 25}, {IE::Kind::Frag, -15}}},
+     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 20}, {IE::Kind::Frag, -15}}},
 
     // EPIC. A spare in the array is the whole idea of a Defence point: one more thing
     // that has to fail before anything is actually lost.
     {"spare_ribs", "Spare RIBs", ItemDef::Type::Food, ItemDef::Rarity::Epic,
      "Always cook a few more than you need. You'll be glad you did.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::StatPointDefense, 1}, {IE::Kind::Hunger, 65}, {IE::Kind::Happy, 15}},
+     {{IE::Kind::StatPointDefense, 1}, {IE::Kind::Hunger, 65}, {IE::Kind::Happy, 12}},
      /*combatHeal=*/30},
 
     {"rested_steak", "RESTed Steak", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Let it sit and each bite stands on its own.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 20}}, /*combatHeal=*/35},
+     {{IE::Kind::Hunger, 60}, {IE::Kind::Happy, 16}}, /*combatHeal=*/35},
 
     // EPIC: the pet keeps a Power point for life. The pun is the mechanic: an escalation
     // is not a thing you do twice, so the first plate roots it and later ones are veal.
@@ -430,7 +430,7 @@ inline constexpr ItemDef kDishItems[] = {
      "Start with a humble cutlet and work your way up to the head of the "
      "table.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::StatPointPower, 1}, {IE::Kind::Hunger, 55}, {IE::Kind::Happy, 30}}},
+     {{IE::Kind::StatPointPower, 1}, {IE::Kind::Hunger, 55}, {IE::Kind::Happy, 24}}},
 
     {"force_pulled_pork", "Force-Pulled Pork", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
@@ -443,7 +443,7 @@ inline constexpr ItemDef kDishItems[] = {
      "A bit chewy but that's the point. Chew it over long enough and the "
      "answer comes to you.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 30}, {IE::Kind::Frag, -20}}},
+     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 24}, {IE::Kind::Frag, -20}}},
 
     {"vacuum_sealed_leftovers", "Vacuum-Sealed Leftovers", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
@@ -454,13 +454,13 @@ inline constexpr ItemDef kDishItems[] = {
     {"disk_platter", "Disk Platter", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "A big spinning platter. Your favourite comes round again soon.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 65}, {IE::Kind::Happy, 20}}},
+     {{IE::Kind::Hunger, 65}, {IE::Kind::Happy, 16}}},
 
     {"serverless_platter", "Serverless Platter", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "Just appears when you're hungry. No waiter required.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 25}}, /*combatHeal=*/25},
+     {{IE::Kind::Hunger, 55}, {IE::Kind::Happy, 20}}, /*combatHeal=*/25},
 
     {"pickle_jar", "Pickle Jar", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
@@ -472,136 +472,136 @@ inline constexpr ItemDef kDishItems[] = {
     {"ai_oli", "AI-oli", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Whipped up with total confidence. Taste it before you trust it.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 10}, {IE::Kind::Happy, 15}}},
+     {{IE::Kind::Hunger, 10}, {IE::Kind::Happy, 12}}},
 
     {"vinaigrette", "Vi-naigrette", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Easy to open. Good luck ever getting the lid back on.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 12}, {IE::Kind::Frag, -8}}},
+     {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 10}, {IE::Kind::Frag, -8}}},
 
     {"malwarmalade", "Malwarmalade", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Spreads from slice to slice so keep the lid on.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 12}, {IE::Kind::Happy, 18}, {IE::Kind::Frag, 5}}},
+     {{IE::Kind::Hunger, 12}, {IE::Kind::Happy, 14}, {IE::Kind::Frag, 5}}},
 
     {"signal_jam", "Signal Jam", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Spread it thick and it blocks out the toast completely.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 12}, {IE::Kind::Happy, 16}}},
+     {{IE::Kind::Hunger, 12}, {IE::Kind::Happy, 13}}},
 
     // The puddings --------------------------------------------------------
     {"pop3sicle", "POP3sicle", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Take it out of the freezer and it's gone from there for good.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 30}}},
+     {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 24}}},
 
     {"mergingue", "Mergingue", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Fold two batches together carefully and there's no conflict at all.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 32}}},
+     {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 26}}},
 
     {"declair", "Declair", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Bringing a box back from holiday? Customs will want to hear about it "
      "first.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 30}}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 24}}},
 
     // EPIC: the one Epic dish that grants no stat at all. A profiler doesn't make the
     // pet stronger, it makes every hour it spends teach it more, which is an XP rate.
     {"profilerole", "Profilerole", ItemDef::Type::Food, ItemDef::Rarity::Epic,
      "One bite and you know exactly where your afternoon went.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::XpRateBonusPct, 25}, {IE::Kind::Hunger, 25}, {IE::Kind::Happy, 38},
+     {{IE::Kind::XpRateBonusPct, 25}, {IE::Kind::Hunger, 25}, {IE::Kind::Happy, 30},
       {IE::Kind::Frag, -10}}},
 
     {"coboler", "COBOLer", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "An ancient recipe that still runs half the bakeries in town.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 50}, {IE::Kind::Happy, 25}}},
+     {{IE::Kind::Hunger, 50}, {IE::Kind::Happy, 20}}},
 
     {"clustard", "Clustard", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Poured from several jugs at once so one spill never ruins dessert.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 22}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 18}}},
 
     {"bashlava", "Bashlava", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Layer after layer after layer. Once you've made one the rest just "
      "loop.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 40}, {IE::Kind::Frag, 8}}},
+     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 32}, {IE::Kind::Frag, 8}}},
 
     {"deflated_souffle", "Deflated Souffle", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "All the air squeezed out and it's still the same pudding.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 12}}},
+     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 10}}},
 
     {"fork_bombe", "Fork Bombe", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Cut it in half and you get two. Cut those and you get four. Don't keep "
      "cutting.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 35}, {IE::Kind::Frag, 12}}},
+     {{IE::Kind::Hunger, 45}, {IE::Kind::Happy, 28}, {IE::Kind::Frag, 12}}},
 
     {"optical_mousse", "Optical Mousse", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "Light as air. It glides right across the plate.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 40}, {IE::Kind::Frag, -12}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 32}, {IE::Kind::Frag, -12}}},
 
     {"cherry_picked_tart", "Cherry-Picked Tart", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "Only the best fruit off the branch makes it in.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 42}}},
+     {{IE::Kind::Hunger, 30}, {IE::Kind::Happy, 34}}},
 
     {"raspberry_pie", "Raspberry Pie", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Cheap and small and surprisingly handy.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 25}}},
+     {{IE::Kind::Hunger, 35}, {IE::Kind::Happy, 20}}},
 
     {"rainbow_tablet", "Rainbow Tablet", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "All the flavours worked out in advance so cracking one open is easy.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 45}, {IE::Kind::Frag, 10}}},
+     {{IE::Kind::Hunger, 20}, {IE::Kind::Happy, 36}, {IE::Kind::Frag, 10}}},
 
     {"mint_choc_chip", "Mint Choc Chip", ItemDef::Type::Food,
      ItemDef::Rarity::Rare,
      "A fresh and friendly flavour that's easy to switch to.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 38}, {IE::Kind::Frag, -8}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 30}, {IE::Kind::Frag, -8}}},
 
     {"candied_yamls", "Candied YAMLs", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "Arrange them carefully. One out of line and the whole tray is wrong.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 20}}},
+     {{IE::Kind::Hunger, 40}, {IE::Kind::Happy, 16}}},
 
     // What you drink with them --------------------------------------------
     {"flat_white", "Flat White", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "No layers and no structure. Just one smooth pour.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 28}, {IE::Kind::Frag, -12}}},
+     {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 22}, {IE::Kind::Frag, -12}}},
 
     {"mockachino", "Mockachino", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Not really coffee but it stands in for one while you're testing.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 8}, {IE::Kind::Happy, 26}, {IE::Kind::Frag, -8}}},
+     {{IE::Kind::Hunger, 8}, {IE::Kind::Happy, 21}, {IE::Kind::Frag, -8}}},
 
     {"blockchai", "Blockchai", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "Brewed from the last cup and you can't take a sip back.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 10}, {IE::Kind::Happy, 35}, {IE::Kind::Frag, -18}}},
+     {{IE::Kind::Hunger, 10}, {IE::Kind::Happy, 28}, {IE::Kind::Frag, -18}}},
 
     {"syn_ack_shake", "SYN-ACK Shake", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "You offer. They accept. Then you both drink.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 25}}},
+     {{IE::Kind::Hunger, 25}, {IE::Kind::Happy, 20}}},
 
     // EPIC: the pet's max Health IS its buffer, and this is the drink that writes past
     // the end of it. The Fragmentation it adds is the cost of taking the extra room.
@@ -609,30 +609,30 @@ inline constexpr ItemDef kDishItems[] = {
      ItemDef::Rarity::Epic,
      "Pour until it spills into the next glass over.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::StatPointHealth, 1}, {IE::Kind::Hunger, 30}, {IE::Kind::Happy, 40},
+     {{IE::Kind::StatPointHealth, 1}, {IE::Kind::Hunger, 30}, {IE::Kind::Happy, 32},
       {IE::Kind::Frag, 15}}},
 
     {"hard_cidr", "Hard CIDR", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Sold by the block in sizes that never quite match what you wanted.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 10}, {IE::Kind::Happy, 28}, {IE::Kind::Frag, 8}}},
+     {{IE::Kind::Hunger, 10}, {IE::Kind::Happy, 22}, {IE::Kind::Frag, 8}}},
 
     {"port_80", "Port 80", ItemDef::Type::Food, ItemDef::Rarity::Rare,
      "A fortified wine that's open to all comers.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 12}, {IE::Kind::Happy, 42}, {IE::Kind::Frag, 10}}},
+     {{IE::Kind::Hunger, 12}, {IE::Kind::Happy, 34}, {IE::Kind::Frag, 10}}},
 
     {"fizzbuzz", "FizzBuzz", ItemDef::Type::Food, ItemDef::Rarity::Uncommon,
      "Every third sip fizzes and every fifth one buzzes. Easy to make but "
      "hard to get right.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 8}, {IE::Kind::Happy, 24}}},
+     {{IE::Kind::Hunger, 8}, {IE::Kind::Happy, 19}}},
 
     {"punchcard_punch", "Punchcard Punch", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "The steps go in a strict order. Don't drop the recipe cards.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 26}}},
+     {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 21}}},
 };
 inline constexpr int kDishItemsCount = sizeof(kDishItems) / sizeof(kDishItems[0]);
 

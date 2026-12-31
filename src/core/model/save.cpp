@@ -539,6 +539,14 @@ void codec(IO& io, D& d) {
     }
     if (io.since(84)) gear(op.crawlGear);
     if (io.since(85)) io.id(op.arcadeHot.id);
+    if (io.since(86)) {   // favourite cabinets
+        io.id(a.favouriteCabinet);
+        io.u8(a.cabinetFound);
+        io.rack(op.rack, [&](auto& p) {
+            io.id(p.favouriteCabinet);
+            io.u8(p.cabinetFound);
+        });
+    }
 }
 
 }  // namespace

@@ -17,6 +17,7 @@
 #include "core/model/idle_harvest.h"
 #include "core/model/idle_lure.h"
 #include "core/model/idle_mimic.h"
+#include "core/model/idle_mood.h"
 #include "core/model/idle_relay.h"
 #include "core/model/idle_vanish.h"
 #include "core/model/idle_wander.h"
@@ -41,6 +42,7 @@ protected:
 struct HabitatBeat {
     const CreatureDef* creature = nullptr;   // null: an empty save, so everything parks
     RestingTrick trick = RestingTrick::None;
+    int mood = 0;                            // its Happiness, or 0 for a pet with no heart for it
     int companions = 0;                      // ambient copies live beside the pet
     bool replicates = false;                 // whether it forks at all
     bool wearsBorrowedColours = false;       // a hatched pet whose line drifts colour
@@ -99,7 +101,7 @@ private:
     void stepPet(const HabitatBeat& beat);
     void stepCopies(const HabitatBeat& beat);
     void stepTricks(const HabitatBeat& beat, const HomeHost& host);
-    void stepGesture(bool inView);
+    void stepGesture(const HabitatBeat& beat);
 
     void drawPet(Framebuffer& fb, const HabitatView& v) const;
     const AnimClip* clipFor(const CreatureDef& creature) const;
@@ -125,6 +127,7 @@ private:
     IdleVanish vanish_;
     IdleMimic mimic_;
     const SpriteData* mimicWorn_ = nullptr;
+    IdleMood mood_;
     Emote emote_ = Emote::None;
     int emoteBeat_ = 0;
     static constexpr int kCueSlots = 6;

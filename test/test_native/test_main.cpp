@@ -654,6 +654,7 @@ int g_failures = 0;
     RUN(test_strike_count_advances_over_a_real_fight) \
     RUN(test_fight_status_glyphs_animate_by_sheet) \
     RUN(test_cued_gestures_wait_for_the_habitat) \
+    RUN(test_a_happier_pet_gestures_more_often) \
     RUN(test_a_gesture_finds_room_beside_the_pet) \
     RUN(test_camo_ramp_is_a_value_scale)          \
     RUN(test_camo_rich_palette_is_mostly_the_real_thing) \
@@ -1696,6 +1697,9 @@ int g_failures = 0;
     RUN(test_arcade_a_harder_dial_pays_more_for_playing_well) \
     RUN(test_arcade_the_hot_cabinet_pays_a_cache_and_moves_on) \
     RUN(test_arcade_the_hot_mark_goes_round_the_offered_cabinets) \
+    RUN(test_arcade_a_win_finds_a_treat) \
+    RUN(test_arcade_a_pet_has_a_favourite_cabinet) \
+    RUN(test_a_walk_needs_its_beats_until_it_waits_for_a_defrag) \
     /* THE DECRYPTOGRAM: the quote board, its pool's fit, and both doors in */ \
     RUN(test_cryptogram_quotes_fit_the_panel)     \
     RUN(test_cryptogram_opens_at_least_three_letters) \

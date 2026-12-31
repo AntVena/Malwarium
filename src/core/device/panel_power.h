@@ -15,9 +15,14 @@ struct PanelTimes {
     uint32_t darkMs;    // 0 = never goes dark
 };
 
+// Who is looking, with nobody pressing. `Read`: something on screen is being read hands-off, so the
+// wait starts over once it is done. `Walk`: a pet out in EXPLORE, watched a while and then left.
+enum class PanelWatch : uint8_t { None, Walk, Read };
+
 class PanelPower {
 public:
-    explicit constexpr PanelPower(const PanelTimes& t) : times_(t) {}
+    constexpr PanelPower(const PanelTimes& idle, const PanelTimes& walk)
+        : idle_(idle), walk_(walk) {}
 
     PanelState state() const { return state_; }
     bool dark() const { return state_ == PanelState::Dark; }
@@ -31,22 +36,23 @@ public:
         return was;
     }
 
-    // `held`: something on screen is being read hands-off, so the wait starts over once it
-    // is done. A dark panel stays dark either way. True when the state changed.
-    bool tick(uint32_t nowMs, bool held) {
+    // A dark panel stays dark whoever is looking. True when the state changed.
+    bool tick(uint32_t nowMs, PanelWatch watch) {
         if (dark()) return false;
-        if (held) lastMs_ = nowMs;
+        if (watch == PanelWatch::Read) lastMs_ = nowMs;
+        const PanelTimes& times = watch == PanelWatch::Walk ? walk_ : idle_;
         const uint32_t idle = nowMs - lastMs_;
-        const PanelState now = times_.darkMs > 0 && idle >= times_.darkMs  ? PanelState::Dark
-                               : times_.dimMs > 0 && idle >= times_.dimMs ? PanelState::Dimmed
-                                                                          : PanelState::Lit;
+        const PanelState now = times.darkMs > 0 && idle >= times.darkMs  ? PanelState::Dark
+                               : times.dimMs > 0 && idle >= times.dimMs ? PanelState::Dimmed
+                                                                        : PanelState::Lit;
         const bool changed = now != state_;
         state_ = now;
         return changed;
     }
 
 private:
-    PanelTimes times_;
+    PanelTimes idle_;
+    PanelTimes walk_;
     uint32_t lastMs_ = 0;
     PanelState state_ = PanelState::Lit;
 };

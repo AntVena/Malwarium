@@ -210,6 +210,9 @@ struct Pet {
     const ItemDef* foundFavouriteFood() const {
         return upgrades.favouriteFound ? upgrades.favouriteFood : nullptr;
     }
+    const ArcadeGameDef* foundFavouriteCabinet() const {
+        return upgrades.cabinetFound ? upgrades.favouriteCabinet : nullptr;
+    }
     // Until the moment it hatches: a clock cut to nothing is still an egg.
     bool inEggPhase() const { return creature && creature->stage == Stage::BootSector; }
     bool hatched() const { return creature && !inEggPhase(); }

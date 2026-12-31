@@ -3,10 +3,21 @@
 #include "tunables.h"
 #include "core/app/operator.h"
 #include "core/content/registry.h"
+#include "core/model/pet.h"
 #include "core/ui/arcade_screen.h"
 #include "core/ui/layout.h"
 
 namespace mal {
+
+namespace {
+
+// The roster index of the pet's favourite, or -1 until it is found.
+int foundFavourite(const ArcadeHost& host) {
+    const ArcadeGameDef* d = host.petRecord().foundFavouriteCabinet();
+    return d ? static_cast<int>(d - arcadeGames()) : -1;
+}
+
+}  // namespace
 
 void ArcadeScreen::stepList(const ArcadeHost& host, int dir) {
     row_ = stepRow(row_, arcadeGameCount(), dir,
@@ -42,6 +53,7 @@ void ArcadeScreen::drawList(Framebuffer& fb, const ArcadeHost& host) const {
     v.tallies = host.operatorRecord().tallies.arcade;
     v.cursor = row_;
     v.hot = host.operatorRecord().tallies.hotCabinet;
+    v.favourite = foundFavourite(host);
     v.beat = host.screenBeat();
     drawArcadeList(fb, host.content(), v);
 }
@@ -51,6 +63,7 @@ void ArcadeScreen::drawCabinet(Framebuffer& fb, const ArcadeHost& host) const {
     ArcadeCabinetView v;
     v.difficulty = difficulty_;
     v.tally = tallies.arcade[row_];
+    v.happy = arcadeHappy(row_ == foundFavourite(host));
     if (row_ == tallies.hotCabinet)
         v.hotCache = host.content().item(arcadeHotCacheId(difficulty_))->displayName;
     drawArcadeCabinet(fb, host.content(), arcadeGames()[row_], v);
@@ -65,7 +78,9 @@ void ArcadeScreen::drawResult(Framebuffer& fb, const ArcadeHost& host) const {
     v.best = host.operatorRecord().tallies.arcade[r.cabinet].best;
     v.newBest = r.newBest;
     v.bits = r.bits;
-    v.happy = kArcadePlayHappy;
+    v.happy = arcadeHappy(r.favourite);
+    v.favourite = r.favourite;
+    if (r.treat) v.treat = r.treat->displayName;
     if (r.cacheId) {
         v.cache = host.content().item(r.cacheId)->displayName;
         v.nowHot = arcadeGames()[r.nowHot].displayName;

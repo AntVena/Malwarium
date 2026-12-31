@@ -207,11 +207,19 @@ void addPermanentGrants(BuffPage& page, const PetUpgrades& upgrades) {
     for (int i = 0; i < kLevelStatCount; ++i)
         if (upgrades.statBonus[i] > 0) page.addByEffect(kStatGrants[i]);
     if (upgrades.xpRatePct > 0) page.addByEffect(ItemEffect::Kind::XpRateBonusPct);
-    if (!upgrades.favouriteFound) return;
-    ProseRow& row = page.add("FAVOURITE DISH");
-    std::snprintf(row.body.buf, sizeof(row.body.buf), "Loves %s. +%d to every combat stat.",
-                  upgrades.favouriteFood ? upgrades.favouriteFood->displayName : "its favourite",
-                  kFavouriteFoodStatBonus);
+    if (upgrades.favouriteFound) {
+        ProseRow& row = page.add("FAVOURITE DISH");
+        std::snprintf(row.body.buf, sizeof(row.body.buf), "Loves %s. +%d to every combat stat.",
+                      upgrades.favouriteFood ? upgrades.favouriteFood->displayName
+                                             : "its favourite",
+                      kFavouriteFoodStatBonus);
+    }
+    if (upgrades.cabinetFound && upgrades.favouriteCabinet) {
+        ProseRow& row = page.add("FAVOURITE CABINET");
+        std::snprintf(row.body.buf, sizeof(row.body.buf),
+                      "Loves %s. +%d Happiness a run, and HOT more often.",
+                      upgrades.favouriteCabinet->displayName, kArcadeFavouriteHappy);
+    }
 }
 
 }  // namespace

@@ -27,7 +27,14 @@ constexpr int kCabDialBlurbY = kCabDialY + kLineH;
 constexpr int kCabDialBlurbLines = 2;
 constexpr int kCabPaysY = 128;
 constexpr int kCabBonusY = kCabPaysY + kLineH;
-constexpr int kCabHotY = kCabBonusY + 2 * kLineH;
+constexpr int kCabTreatY = kCabBonusY + kLineH;
+constexpr int kCabHotY = kCabTreatY + kLineH;
+
+// The payout's rows under its two big ones.
+constexpr int kPaidHappyY = 144;
+constexpr int kPaidTreatY = kPaidHappyY + kLineH;
+constexpr int kPaidCacheY = kPaidTreatY + kLineH;
+constexpr int kPaidHotY = kPaidCacheY + kLineH + 4;
 
 }  // namespace
 
@@ -40,16 +47,18 @@ void drawArcadeList(Framebuffer& fb, const ContentRegistry& reg, const ArcadeLis
         const int i = v.rows[top + slot];
         const ArcadeGameDef& d = arcadeGames()[i];
         const bool hot = i == v.hot;
-        // HOT stands in the tally's place, since the longest name leaves room for one word. The
+        const bool favourite = i == v.favourite;
+        // HOT or FAV stands in the tally's place: the longest name leaves room for one word. The
         // cabinet's own page keeps the record.
         char tally[16];
         if (hot) std::snprintf(tally, sizeof(tally), "HOT");
+        else if (favourite) std::snprintf(tally, sizeof(tally), "FAV");
         else if (v.tallies[i].plays > 0)
             std::snprintf(tally, sizeof(tally), "x%d", v.tallies[i].plays);
         else std::snprintf(tally, sizeof(tally), "NEW");
         drawIconRow(fb, kRowTop + slot * kRowH, rowFocus(i, v.cursor),
                     reg.sprite(d.iconName), d.displayName,
-                    {tally, palColor(hot ? Pal::ACCENT : Pal::INK_DIM)}, v.beat);
+                    {tally, palColor(hot || favourite ? Pal::ACCENT : Pal::INK_DIM)}, v.beat);
     }
     drawScrollbar(fb, kRowTop, kVisibleRows * kRowH, v.n, top, kVisibleRows);
     drawHintBand(fb, "A NEXT  B OPEN  C BACK");
@@ -87,7 +96,7 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
 
     char pays[36];
     std::snprintf(pays, sizeof(pays), "PAYS %d BITS + %d HAPPY", kArcadePlayBits,
-                  kArcadePlayHappy);
+                  v.happy);
     drawText(fb, kMargin, kCabPaysY, pays, palColor(Pal::INK));
     char bonus[40];
     if (def.scoring == ArcadeScoring::Incremental)
@@ -97,6 +106,7 @@ void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
         std::snprintf(bonus, sizeof(bonus), "%d MORE IF YOU WIN",
                       arcadeSkillBits(v.difficulty));
     drawText(fb, kMargin, kCabBonusY, bonus, palColor(Pal::INK_DIM));
+    drawText(fb, kMargin, kCabTreatY, "WIN: +1 TREAT", palColor(Pal::INK_DIM));
     if (v.hotCache) {
         char hot[40];
         std::snprintf(hot, sizeof(hot), "HOT: WIN %s", v.hotCache);
@@ -128,16 +138,22 @@ void drawArcadeResult(Framebuffer& fb, const ArcadeGameDef& def, const ArcadeRes
     char bitsLine[24];
     std::snprintf(bitsLine, sizeof(bitsLine), "+%d BITS", v.bits);
     drawTextCentered(fb, 116, bitsLine, palColor(Pal::ACCENT), 2);
-    char happyLine[24];
-    std::snprintf(happyLine, sizeof(happyLine), "+%d HAPPINESS", v.happy);
-    drawTextCentered(fb, 148, happyLine, palColor(Pal::INK));
+    char happyLine[36];
+    std::snprintf(happyLine, sizeof(happyLine), v.favourite ? "+%d HAPPINESS: FAVOURITE!"
+                                                            : "+%d HAPPINESS", v.happy);
+    drawTextCentered(fb, kPaidHappyY, happyLine, palColor(v.favourite ? Pal::ACCENT : Pal::INK));
+    if (v.treat) {
+        char treat[40];
+        std::snprintf(treat, sizeof(treat), "+1 %s", v.treat);
+        drawTextCentered(fb, kPaidTreatY, treat, palColor(Pal::INK));
+    }
     if (v.cache) {
         char prize[32];
         std::snprintf(prize, sizeof(prize), "+1 %s", v.cache);
-        drawTextCentered(fb, 164, prize, palColor(Pal::ACCENT));
+        drawTextCentered(fb, kPaidCacheY, prize, palColor(Pal::ACCENT));
         char next[40];
         std::snprintf(next, sizeof(next), "HOT NOW: %s", v.nowHot);
-        drawTextCentered(fb, 186, next, palColor(Pal::INK_DIM));
+        drawTextCentered(fb, kPaidHotY, next, palColor(Pal::INK_DIM));
     }
 
     drawHintBand(fb, "B CONTINUE");

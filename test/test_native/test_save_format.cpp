@@ -69,6 +69,9 @@ private:
         for (SaveId& s : p.equippedMoves) text(s.id);
         for (SaveId& s : p.equippedMods) text(s.id);
         text(p.favouriteFood);
+        // Off no counter, so every byte an earlier version wrote stays the one pinned below.
+        std::strcpy(p.favouriteCabinet, "stacker");
+        p.cabinetFound = 1;
         p.ownedMoves = ids();
         p.foodsEaten = ids();
     }
@@ -209,6 +212,7 @@ constexpr VersionBytes kVersions[] = {
     {83, 2275, 0xc62e5ef3u},
     {84, 2326, 0xa30639e1u},
     {85, 2350, 0x42a0397cu},
+    {86, 2427, 0xcc4578fdu},
 };
 
 size_t endOf(uint16_t version) {

@@ -42,6 +42,42 @@ void test_cued_gestures_wait_for_the_habitat() {
     CHECK(h.playingEmote() == Emote::None);
 }
 
+// --- Gate: the happier the pet, the more it gestures of its own accord, and a miserable one never
+// does. A cued gesture is not held up by either ---
+void test_a_happier_pet_gestures_more_often() {
+    NoCamo host;
+    constexpr int kFiveMinutes = 5 * 60 * 1000 / kHeartbeatMs;
+    int last = -1;
+    for (const int happiness : {0, 40, 70, 100}) {
+        HomeHabitat h;
+        HabitatBeat home;
+        home.inView = true;
+        home.mood = happiness;
+        int made = 0;
+        for (int i = 0; i < kFiveMinutes; ++i) {
+            const bool still = h.playingEmote() == Emote::None;
+            h.step(home, host);
+            made += still && h.playingEmote() != Emote::None;
+        }
+        CHECK(made > last);
+        CHECK(happiness > 0 || made == 0);
+        last = made;
+    }
+
+    // A pet in danger has no heart for it, however happy it was.
+    for (const bool danger : {false, true}) {
+        Game g{StartMode::Hatched, "paypup"};
+        bool hummed = false;
+        for (uint32_t t = 0; t < 3 * 60 * 1000; t += kHeartbeatMs) {
+            g.model().setHappiness(100);
+            g.model().setFragmentation(danger ? 100 : 0);
+            g.tick(t);
+            hummed = hummed || g.home().playingEmote() == Emote::Tune;
+        }
+        CHECK(hummed == !danger);
+    }
+}
+
 namespace {
 
 // Where a gesture's ink falls on an empty screen, and how much of it there is.

@@ -2,8 +2,10 @@
 // and the promise that a cabinet run never touches what the game's own context owns.
 #include "test_gates.h"
 
+#include <map>
 #include <set>
 
+#include "core/content/items/pools.h"
 #include "core/model/lcg.h"
 #include "core/ui/arcade_screen.h"
 
@@ -388,6 +390,90 @@ void test_arcade_the_hot_mark_goes_round_the_offered_cabinets() {
     }
     int rows[kArcadeMaxCabinets] = {0};
     CHECK(static_cast<int>(visited.size()) == t.cabinetsOffered(rows));
+
+    // The pet's favourite comes up about twice as often as any other.
+    std::map<int, int> landed;
+    const int favourite = 1;
+    for (int i = 0; i < 6000; ++i) {
+        t.hotCabinet = 0;
+        t.moveHotCabinet(lcgAdvance(rng) >> 16, favourite);
+        ++landed[t.hotCabinet];
+    }
+    for (const auto& [row, times] : landed)
+        if (row != favourite) CHECK(landed[favourite] > times * 3 / 2);
+}
+
+// Every win finds one food that lifts Happiness, and a loss finds none.
+void test_arcade_a_win_finds_a_treat() {
+    const ContentRegistry reg = ContentRegistry::embedded();
+    for (const LootEntry& e : kArcadeTreatPool) {
+        const ItemDef* d = reg.item(e.id);
+        bool lifts = false;
+        CHECK(d);
+        for (const ItemEffect& fx : d->effects)
+            lifts = lifts || (fx.kind == ItemEffect::Kind::Happy && fx.magnitude > 0);
+        CHECK(lifts);
+    }
+
+    Game g{StartMode::Hatched, "paypup"};
+    const int stacker = arcadeRowOf("stacker");
+    g.startArcadeRun(stacker, ArcadeDifficulty::Medium);
+    playOutTheDrops(g);
+    CHECK(!g.arcadeScreen().result().treat);
+
+    g.startArcadeRun(stacker, ArcadeDifficulty::Medium);
+    CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
+    tapB(g);
+    const ItemDef* treat = g.arcadeScreen().result().treat;
+    CHECK(treat && g.inventory().count(treat->id) > 0);
+    CHECK(treat && shows(g, fmt("+1 %s", treat->displayName).c_str()));
+}
+
+// Hidden until it is played, then on the list, the cabinet's page and the pet's own, and happier
+// to play than any other from the first run.
+void test_arcade_a_pet_has_a_favourite_cabinet() {
+    const int stacker = arcadeRowOf("stacker");
+    for (const bool likes : {true, false}) {
+        Game g{StartMode::Hatched, "paypup"};
+        g.liveOperator().tallies.hotCabinet = arcadeRowOf("fragger");
+        PetUpgrades& palate = g.livePet().upgrades;
+        palate.favouriteCabinet = &arcadeGames()[likes ? stacker : arcadeRowOf("clutch")];
+        CHECK(!g.petRecord().foundFavouriteCabinet());
+        g.model().setHappiness(40);
+        g.startArcadeRun(stacker, ArcadeDifficulty::Medium);
+        playOutTheDrops(g);
+        CHECK(g.model().happiness() == 40 + arcadeHappy(likes));
+        CHECK(palate.cabinetFound == likes);
+        CHECK(shows(g, fmt("+%d HAPPINESS: FAVOURITE!", arcadeHappy(true)).c_str()) == likes);
+        tapB(g);
+        enterArcadeCabinet(g, stacker, ArcadeDifficulty::Medium);
+        CHECK(shows(g, fmt("PAYS %d BITS + %d HAPPY", kArcadePlayBits,
+                           arcadeHappy(likes)).c_str()));
+        g.onButton(press(Button::C));
+        CHECK(shows(g, "FAV") == likes);
+    }
+
+    // Rolled at the first run where there is none, and never one behind an unlock.
+    Game g{StartMode::Hatched, "paypup"};
+    g.startArcadeRun(stacker, ArcadeDifficulty::Medium);
+    playOutTheDrops(g);
+    const ArcadeGameDef* rolled = g.petRecord().upgrades.favouriteCabinet;
+    CHECK(rolled && favouriteCabinetEligible(*rolled));
+}
+
+// What keeps the device's beats coming with the panel dark.
+void test_a_walk_needs_its_beats_until_it_waits_for_a_defrag() {
+    Game g{StartMode::Hatched, "paypup"};
+    CHECK(!g.walksOn());
+    enterWalk(g);
+    CHECK(g.walksOn());
+    uint32_t t = kHeartbeatMs * 40;
+    g.tick(t);
+    CHECK(g.msToNextBeat() == static_cast<uint32_t>(kHeartbeatMs) || g.highFrameRate());
+    g.tick(t += 100);
+    CHECK(g.msToNextBeat() == static_cast<uint32_t>(kHeartbeatMs) - 100 || g.highFrameRate());
+    g.model().setFragmentation(kBattleFatigueAutoPauseFrag);
+    CHECK(!g.walksOn());
 }
 
 // --- The two ENDLESS cabinets ----------------------------------------------

@@ -520,6 +520,7 @@ constexpr int kStackerStepMs = 110;   // at the heartbeat's pace the timing is t
 // pay would leave EASY the only sensible setting.
 constexpr int kArcadePlayBits = 32;
 constexpr int kArcadePlayHappy = 10;
+constexpr int kArcadeFavouriteHappy = 5;   // on top, at the pet's favourite cabinet
 constexpr int kArcadeScoreBitsEasy = 32;
 constexpr int kArcadeScoreBitsMedium = 48;
 constexpr int kArcadeScoreBitsHard = 64;

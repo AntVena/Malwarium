@@ -985,7 +985,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "One drop takes over the whole dish.",
-      "stats": "FED +5 / HAPPY +15",
+      "stats": "FED +5 / HAPPY +12",
       "icon": "assets/icons/ICON_ITEM_PWNZU_SAUCE.png"
     },
     {
@@ -994,7 +994,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Crunchy and very hard to trace back to the bag it came from.",
-      "stats": "HAPPY +10",
+      "stats": "HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_TORTILLA_CHIP.png"
     },
     {
@@ -1003,7 +1003,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Seven layers deep and still missing a chip to scoop it with.",
-      "stats": "HAPPY +10",
+      "stats": "HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_OSI_DIP.png"
     },
     {
@@ -1022,7 +1022,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Fizzy and sugary. A favourite of the up-past-midnight crowd.",
-      "stats": "FED +15 / HAPPY +25 / FRAG +5",
+      "stats": "FED +15 / HAPPY +20 / FRAG +5",
       "icon": "assets/icons/ICON_ITEM_R007_B33R.png",
       "bits": 5
     },
@@ -1167,7 +1167,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "Fits the bowls in your house and your nan's too.",
-      "stats": "FED +5 / HAPPY +10",
+      "stats": "FED +5 / HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_UNIVERSAL_CEREAL_BOX.png"
     },
     {
@@ -1176,7 +1176,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Takes a while to get going in the morning but then it runs all day.",
-      "stats": "HAPPY +5 / FRAG -2",
+      "stats": "HAPPY +4 / FRAG -2",
       "icon": "assets/icons/ICON_ITEM_JAVA.png"
     },
     {
@@ -1194,7 +1194,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Makes the medicine easier to swallow without changing it.",
-      "stats": "FED +1 / HAPPY +15 / FRAG +3",
+      "stats": "FED +1 / HAPPY +12 / FRAG +3",
       "icon": "assets/icons/ICON_ITEM_SYNTACTIC_SUGAR.png"
     },
     {
@@ -1221,7 +1221,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Lovely straight off the boat. Just don't leave it lying around.",
-      "stats": "FED +5 / HAPPY +5 / FRAG -3",
+      "stats": "FED +5 / HAPPY +4 / FRAG -3",
       "icon": "assets/icons/ICON_ITEM_FRESH_MACROL.png"
     },
     {
@@ -1347,7 +1347,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Hands over its secrets the moment you ask.",
-      "stats": "FED +4 / HAPPY +6",
+      "stats": "FED +4 / HAPPY +5",
       "icon": "assets/icons/ICON_ITEM_PAPAYA.png"
     },
     {
@@ -1365,7 +1365,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Pour as much as you like and there's still plenty left in the bottle.",
-      "stats": "FED +2 / HAPPY +12 / FRAG +2",
+      "stats": "FED +2 / HAPPY +10 / FRAG +2",
       "icon": "assets/icons/ICON_ITEM_IMAPLE_SYRUP.png"
     },
     {
@@ -1383,7 +1383,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "A rich old favourite that only really grows in one company's orchard.",
-      "stats": "HAPPY +10 / FRAG -3",
+      "stats": "HAPPY +8 / FRAG -3",
       "icon": "assets/icons/ICON_ITEM_COCOA.png"
     },
     {
@@ -1392,7 +1392,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Explain your recipe to one before you start. They're great listeners.",
-      "stats": "FED +8 / HAPPY +5",
+      "stats": "FED +8 / HAPPY +4",
       "icon": "assets/icons/ICON_ITEM_RUBBER_DUCKS.png"
     },
     {
@@ -1401,7 +1401,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Left out on purpose to see who helps themselves.",
-      "stats": "FED +5 / HAPPY +8 / FRAG -4",
+      "stats": "FED +5 / HAPPY +6 / FRAG -4",
       "icon": "assets/icons/ICON_ITEM_HONEYPOT_YOGURT.png"
     },
     {
@@ -1527,7 +1527,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "Light and fresh. Runs well even on an old stomach.",
-      "stats": "HAPPY +6 / FRAG -2",
+      "stats": "HAPPY +5 / FRAG -2",
       "icon": "assets/icons/ICON_ITEM_PEPPERMINT.png"
     },
     {
@@ -1545,7 +1545,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "Toss one over and it always comes back.",
-      "stats": "FED +4 / HAPPY +6",
+      "stats": "FED +4 / HAPPY +5",
       "icon": "assets/icons/ICON_ITEM_PINGAPPLE.png"
     },
     {
@@ -1563,7 +1563,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "Grown on another farm and shipped in when you need them.",
-      "stats": "FED +2 / HAPPY +7",
+      "stats": "FED +2 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_CLOUDBERRIES.png"
     },
     {
@@ -1626,7 +1626,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "All dated from the same day back in 1970.",
-      "stats": "FED +5 / HAPPY +8",
+      "stats": "FED +5 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_EPOCH_DATES.png"
     },
     {
@@ -1635,7 +1635,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Your friends arrange theirs a little differently and swear theirs is best.",
-      "stats": "FED +4 / HAPPY +9",
+      "stats": "FED +4 / HAPPY +7",
       "icon": "assets/icons/ICON_ITEM_DOTFIGS.png"
     },
     {
@@ -1644,7 +1644,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Ask nicely and you'll get some. Ask too often and you'll have to wait.",
-      "stats": "FED +4 / HAPPY +7",
+      "stats": "FED +4 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_APIRICOT.png"
     },
     {
@@ -1653,7 +1653,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "You'll buy a punnet for a project and forget about most of them.",
-      "stats": "FED +3 / HAPPY +8",
+      "stats": "FED +3 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_RASPBERRY_PIS.png"
     },
     {
@@ -1662,7 +1662,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Neatly arranged in rows. Easy to look up the one you want.",
-      "stats": "FED +4 / HAPPY +6",
+      "stats": "FED +4 / HAPPY +5",
       "icon": "assets/icons/ICON_ITEM_TABLE_GRAPES.png"
     },
     {
@@ -1680,7 +1680,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Small and precious. Make a copy before you cook it.",
-      "stats": "FED +9 / HAPPY +6",
+      "stats": "FED +9 / HAPPY +5",
       "icon": "assets/icons/ICON_ITEM_FILE_MIGNON.png"
     },
     {
@@ -1725,7 +1725,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Sprinkle on as much as you like. Leave it off and it's still fine.",
-      "stats": "FED +4 / HAPPY +7",
+      "stats": "FED +4 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_PARAMESAN.png"
     },
     {
@@ -1734,7 +1734,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "A unique mark on each shell. Easy enough to fake though.",
-      "stats": "FED +5 / HAPPY +7",
+      "stats": "FED +5 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_MACADAMIA.png"
     },
     {
@@ -1743,7 +1743,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Keep a bowl close by and you'll never have to go to the shop.",
-      "stats": "FED +5 / HAPPY +6",
+      "stats": "FED +5 / HAPPY +5",
       "icon": "assets/icons/ICON_ITEM_CACHE_EWS.png"
     },
     {
@@ -1761,7 +1761,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "Warm and friendly. Makes your kitchen look nicer just by being there.",
-      "stats": "HAPPY +7",
+      "stats": "HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_CINNAMON.png"
     },
     {
@@ -1779,7 +1779,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Picked from the very tips of the branches.",
-      "stats": "HAPPY +9 / FRAG -6",
+      "stats": "HAPPY +7 / FRAG -6",
       "icon": "assets/icons/ICON_ITEM_LEAF_NODE_TEA.png"
     },
     {
@@ -1788,7 +1788,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "Stir a little into your drink and it picks up the flavour.",
-      "stats": "FED +1 / HAPPY +5",
+      "stats": "FED +1 / HAPPY +4",
       "icon": "assets/icons/ICON_ITEM_MIXINS.png"
     },
     {
@@ -1797,7 +1797,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Thin and crisp and worth more than they look.",
-      "stats": "FED +3 / HAPPY +8",
+      "stats": "FED +3 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_SILICON_WAFERS.png"
     },
     {
@@ -1815,7 +1815,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Flattened down so they travel well. Puff them back up when they arrive.",
-      "stats": "FED +2 / HAPPY +11 / FRAG +3",
+      "stats": "FED +2 / HAPPY +9 / FRAG +3",
       "icon": "assets/icons/ICON_ITEM_MARSHALLED_MALLOWS.png"
     },
     {
@@ -1824,7 +1824,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "There's always one more in the bag than you thought.",
-      "stats": "FED +1 / HAPPY +8 / FRAG +2",
+      "stats": "FED +1 / HAPPY +6 / FRAG +2",
       "icon": "assets/icons/ICON_ITEM_HUMBUGS.png"
     },
     {
@@ -1833,7 +1833,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "Catches your food on the way down so you can take a look.",
-      "stats": "FED +1 / HAPPY +9 / FRAG +2",
+      "stats": "FED +1 / HAPPY +7 / FRAG +2",
       "icon": "assets/icons/ICON_ITEM_BURP_SWEETS.png"
     },
     {
@@ -1842,7 +1842,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "COMMON",
       "effect": "Pass the bag round and your friends hand them on to theirs.",
-      "stats": "FED +1 / HAPPY +10",
+      "stats": "FED +1 / HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_PEER_DROPS.png"
     },
     {
@@ -1869,7 +1869,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Shredded so fine you could never put the potato back together.",
-      "stats": "FED +20 / HAPPY +10 / FRAG -5",
+      "stats": "FED +20 / HAPPY +8 / FRAG -5",
       "icon": "assets/icons/ICON_ITEM_HASHED_BROWNS.png",
       "bits": 512
     },
@@ -1879,7 +1879,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "A pinch of salt makes them much harder to crack.",
-      "stats": "FED +20 / HAPPY +20 / FRAG -5",
+      "stats": "FED +20 / HAPPY +16 / FRAG -5",
       "icon": "assets/icons/ICON_ITEM_SALTED_HASHED_BROWNS.png",
       "bits": 512
     },
@@ -1889,7 +1889,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Keep trying and eventually you'll get the outside just right.",
-      "stats": "FED +60 / HAPPY +5 / FRAG +5",
+      "stats": "FED +60 / HAPPY +4 / FRAG +5",
       "icon": "assets/icons/ICON_ITEM_CRACQUETTES.png"
     },
     {
@@ -1898,7 +1898,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Sometimes it's fun to just grab some reg-eggs, whatever's in the fridge, and make it work.",
-      "stats": "FED +35 / HAPPY +15 / HEAL 40",
+      "stats": "FED +35 / HAPPY +12 / HEAL 40",
       "icon": "assets/icons/ICON_ITEM_HACKSHUKA.png"
     },
     {
@@ -1907,7 +1907,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "A little pastry that runs happily inside a bigger meal.",
-      "stats": "FED +20 / HAPPY +35 / FRAG -10",
+      "stats": "FED +20 / HAPPY +28 / FRAG -10",
       "icon": "assets/icons/ICON_ITEM_APPLET_TURNOVER.png"
     },
     {
@@ -1916,7 +1916,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Eat it one bite at a time in order. That's the only way it goes.",
-      "stats": "FED +30 / HAPPY +10 / FRAG -5",
+      "stats": "FED +30 / HAPPY +8 / FRAG -5",
       "icon": "assets/icons/ICON_ITEM_SERIAL_BAR.png"
     },
     {
@@ -1925,7 +1925,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Make it once while you're watching and you can repeat it forever.",
-      "stats": "FED +45 / HAPPY +20 / HEAL 30",
+      "stats": "FED +45 / HAPPY +16 / HEAL 30",
       "icon": "assets/icons/ICON_ITEM_MACROL_FRY_UP.png"
     },
     {
@@ -1934,7 +1934,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Plain with no extras. Take it to work or the beach and it runs the same.",
-      "stats": "FED +5 / HAPPY +45 / FRAG -30",
+      "stats": "FED +5 / HAPPY +36 / FRAG -30",
       "icon": "assets/icons/ICON_ITEM_VANILLA_JAVA_ROAST.png"
     },
     {
@@ -1952,7 +1952,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Best shared with the people closest to you.",
-      "stats": "FED +60 / HAPPY +20 / HEAL 40",
+      "stats": "FED +60 / HAPPY +16 / HEAL 40",
       "icon": "assets/icons/ICON_ITEM_LANSAGNE.png"
     },
     {
@@ -1961,7 +1961,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Fills you up fast but it's gone the moment you switch off.",
-      "stats": "FED +45 / HAPPY +15 / FRAG -10",
+      "stats": "FED +45 / HAPPY +12 / FRAG -10",
       "icon": "assets/icons/ICON_ITEM_RAMEN.png"
     },
     {
@@ -1970,7 +1970,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "EPIC",
       "effect": "Guaranteed lasting pep in your step. Whether it's on the menu depends who's asking.",
-      "stats": "BW REGEN -1MIN / BANDWIDTH +1 / HAPPY +50 / FRAG -15",
+      "stats": "BW REGEN -1MIN / BANDWIDTH +1 / HAPPY +40 / FRAG -15",
       "icon": "assets/icons/ICON_ITEM_TIRAMISUDO.png"
     },
     {
@@ -1979,7 +1979,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Leftovers from a crash wrapped up neatly so you can look through them later.",
-      "stats": "FED +55 / HAPPY +5",
+      "stats": "FED +55 / HAPPY +4",
       "icon": "assets/icons/ICON_ITEM_CORE_DUMPLINGS.png"
     },
     {
@@ -1988,7 +1988,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Tear off a piece and it keeps growing on its own.",
-      "stats": "FED +40 / HAPPY +10",
+      "stats": "FED +40 / HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_FORKACCIA.png"
     },
     {
@@ -1997,7 +1997,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Made ahead and kept close so it's ready the second you want it.",
-      "stats": "FED +65 / HAPPY +15 / FRAG -10 / HEAL 25",
+      "stats": "FED +65 / HAPPY +12 / FRAG -10 / HEAL 25",
       "icon": "assets/icons/ICON_ITEM_CACHEROLE.png"
     },
     {
@@ -2024,7 +2024,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "The first dish you ever learn to cook.",
-      "stats": "FED +25 / HAPPY +15",
+      "stats": "FED +25 / HAPPY +12",
       "icon": "assets/icons/ICON_ITEM_HALLOUMI_WORLD.png"
     },
     {
@@ -2042,7 +2042,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Toss them through the salad to share or keep a bowl to yourself.",
-      "stats": "FED +20 / HAPPY +15 / FRAG -10",
+      "stats": "FED +20 / HAPPY +12 / FRAG -10",
       "icon": "assets/icons/ICON_ITEM_CHROOTONS.png"
     },
     {
@@ -2060,7 +2060,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "A little goes missing on the way to the glass. Still delicious.",
-      "stats": "FED +20 / HAPPY +30 / FRAG -5",
+      "stats": "FED +20 / HAPPY +24 / FRAG -5",
       "icon": "assets/icons/ICON_ITEM_LOSSY_LASSI.png"
     },
     {
@@ -2069,7 +2069,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Quality control on this dish is rigorous. If the fish is too fishy, the shipment gets cancelled.",
-      "stats": "FED +40 / HAPPY +10 / HEAL 25",
+      "stats": "FED +40 / HAPPY +8 / HEAL 25",
       "icon": "assets/icons/ICON_ITEM_COD_REVIEW.png"
     },
     {
@@ -2078,7 +2078,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "It's ducks all the way down.",
-      "stats": "FED +70 / HAPPY +10 / HEAL 40",
+      "stats": "FED +70 / HAPPY +8 / HEAL 40",
       "icon": "assets/icons/ICON_ITEM_RECURSIVE_TURDUCKEN.png"
     },
     {
@@ -2087,7 +2087,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "If it looks like dinner and smells like dinner, it's dinner.",
-      "stats": "FED +60 / HAPPY +25 / FRAG -10",
+      "stats": "FED +60 / HAPPY +20 / FRAG -10",
       "icon": "assets/icons/ICON_ITEM_PEKING_DUCK_TYPING.png"
     },
     {
@@ -2096,7 +2096,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "One spoon in the dish at a time. Wait your turn.",
-      "stats": "FED +25 / HAPPY +45 / FRAG -20",
+      "stats": "FED +25 / HAPPY +36 / FRAG -20",
       "icon": "assets/icons/ICON_ITEM_SEMAPHREDDO.png"
     },
     {
@@ -2114,7 +2114,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Mac and cheese with so many extras it could replace the whole kitchen.",
-      "stats": "FED +45 / HAPPY +20",
+      "stats": "FED +45 / HAPPY +16",
       "icon": "assets/icons/ICON_ITEM_EMACSARONI.png"
     },
     {
@@ -2123,7 +2123,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Can't find the burnt one? Split the tin in half and check again.",
-      "stats": "FED +25 / HAPPY +20",
+      "stats": "FED +25 / HAPPY +16",
       "icon": "assets/icons/ICON_ITEM_BISECTUITS.png"
     },
     {
@@ -2132,7 +2132,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Dished up fast and it always comes out in order.",
-      "stats": "FED +20 / HAPPY +40 / FRAG -15",
+      "stats": "FED +20 / HAPPY +32 / FRAG -15",
       "icon": "assets/icons/ICON_ITEM_QUICKSORTBET.png"
     },
     {
@@ -2150,7 +2150,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Comes with a secret handshake. Get it right and you can have seconds.",
-      "stats": "FED +30 / HAPPY +10",
+      "stats": "FED +30 / HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_CHAPATI.png"
     },
     {
@@ -2159,7 +2159,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Toast them a little too long and they're never quite the same again.",
-      "stats": "FED +30 / HAPPY +10 / FRAG +5",
+      "stats": "FED +30 / HAPPY +8 / FRAG +5",
       "icon": "assets/icons/ICON_ITEM_CORRUMPETS.png"
     },
     {
@@ -2168,7 +2168,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Shipped over in pieces that never arrive in quite the right order.",
-      "stats": "FED +60 / HAPPY +25",
+      "stats": "FED +60 / HAPPY +20",
       "icon": "assets/icons/ICON_ITEM_PACKETTONE.png"
     },
     {
@@ -2177,7 +2177,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Out with the old bun and in with the new without pausing dinner.",
-      "stats": "FED +35 / HAPPY +15",
+      "stats": "FED +35 / HAPPY +12",
       "icon": "assets/icons/ICON_ITEM_HOT_SWAPPED_BUNS.png"
     },
     {
@@ -2186,7 +2186,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Fresh from the oven and positively buzzing.",
-      "stats": "FED +30 / HAPPY +18",
+      "stats": "FED +30 / HAPPY +14",
       "icon": "assets/icons/ICON_ITEM_CURRENT_BUNS.png"
     },
     {
@@ -2195,7 +2195,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Your gran rolls them tight and your uncle rolls them loose. Both swear by it.",
-      "stats": "FED +25 / HAPPY +20",
+      "stats": "FED +25 / HAPPY +16",
       "icon": "assets/icons/ICON_ITEM_CONFIG_ROLLS.png"
     },
     {
@@ -2204,7 +2204,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "A crisp crust that keeps the toppings safe and sound.",
-      "stats": "FED +20 / HAPPY +20 / FRAG -5",
+      "stats": "FED +20 / HAPPY +16 / FRAG -5",
       "icon": "assets/icons/ICON_ITEM_BRUSSHETTA.png"
     },
     {
@@ -2222,7 +2222,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "A grid of tidy squares. The syrup still sneaks through.",
-      "stats": "FED +35 / HAPPY +20 / FRAG -8",
+      "stats": "FED +35 / HAPPY +16 / FRAG -8",
       "icon": "assets/icons/ICON_ITEM_FIREWAFFLE.png"
     },
     {
@@ -2231,7 +2231,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Hold the bowl and it's yours.",
-      "stats": "FED +60 / HAPPY +15 / HEAL 35",
+      "stats": "FED +60 / HAPPY +12 / HEAL 35",
       "icon": "assets/icons/ICON_ITEM_CHOWNDER.png"
     },
     {
@@ -2249,7 +2249,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Wrapped up tight so they travel well over long distances.",
-      "stats": "FED +40 / HAPPY +12 / HEAL 20",
+      "stats": "FED +40 / HAPPY +10 / HEAL 20",
       "icon": "assets/icons/ICON_ITEM_WANTON_SOUP.png"
     },
     {
@@ -2258,7 +2258,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Line them up and pass each one straight along to the next person.",
-      "stats": "FED +45 / HAPPY +8",
+      "stats": "FED +45 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_PIPEROGI.png"
     },
     {
@@ -2267,7 +2267,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "First come, first served. That's the rule here.",
-      "stats": "FED +40 / HAPPY +15",
+      "stats": "FED +40 / HAPPY +12",
       "icon": "assets/icons/ICON_ITEM_QUEUESADILLA.png"
     },
     {
@@ -2294,7 +2294,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "An old family recipe that still works. Just don't ask it to multitask.",
-      "stats": "FED +55 / HAPPY +15",
+      "stats": "FED +55 / HAPPY +12",
       "icon": "assets/icons/ICON_ITEM_MS_DOSA.png"
     },
     {
@@ -2303,7 +2303,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Goes round the table asking who's got the salt.",
-      "stats": "FED +35 / HAPPY +10",
+      "stats": "FED +35 / HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_ARPAS.png"
     },
     {
@@ -2312,7 +2312,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Your order gets written down so you can have the same plate again later.",
-      "stats": "FED +60 / HAPPY +10 / HEAL 30",
+      "stats": "FED +60 / HAPPY +8 / HEAL 30",
       "icon": "assets/icons/ICON_ITEM_KAFKOFTA.png"
     },
     {
@@ -2321,7 +2321,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Press it too hard and the whole kitchen grinds to a halt.",
-      "stats": "FED +55 / HAPPY +20 / HEAL 30",
+      "stats": "FED +55 / HAPPY +16 / HEAL 30",
       "icon": "assets/icons/ICON_ITEM_KERNEL_PANINI.png"
     },
     {
@@ -2330,7 +2330,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "EPIC",
       "effect": "First to the pan wins. Ties get messy.",
-      "stats": "SPEED +1 / FED +50 / HAPPY +25",
+      "stats": "SPEED +1 / FED +50 / HAPPY +20",
       "icon": "assets/icons/ICON_ITEM_RACELETTE.png"
     },
     {
@@ -2339,7 +2339,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "They look like a mess but match exactly what you were craving.",
-      "stats": "FED +35 / HAPPY +10",
+      "stats": "FED +35 / HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_SCRAMBLED_REGEGGS.png"
     },
     {
@@ -2348,7 +2348,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Lined up on one skewer with each piece in its own spot.",
-      "stats": "FED +45 / HAPPY +8",
+      "stats": "FED +45 / HAPPY +6",
       "icon": "assets/icons/ICON_ITEM_CHAR_GRILLED_ARRAY.png"
     },
     {
@@ -2357,7 +2357,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "The whole counter bundled into one tidy ball.",
-      "stats": "FED +50 / HAPPY +5",
+      "stats": "FED +50 / HAPPY +4",
       "icon": "assets/icons/ICON_ITEM_TARBALLS.png"
     },
     {
@@ -2366,7 +2366,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "A few good whacks with the masher and they do exactly what you tell them.",
-      "stats": "FED +45 / HAPPY +10",
+      "stats": "FED +45 / HAPPY +8",
       "icon": "assets/icons/ICON_ITEM_BASHED_POTATOES.png"
     },
     {
@@ -2375,7 +2375,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Golden layers wrapped around layers. Good luck tracing it back to the onion.",
-      "stats": "FED +30 / HAPPY +20",
+      "stats": "FED +30 / HAPPY +16",
       "icon": "assets/icons/ICON_ITEM_ONION_RINGS.png"
     },
     {
@@ -2384,7 +2384,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "In and out of the oil so fast the pan barely noticed.",
-      "stats": "FED +35 / HAPPY +18",
+      "stats": "FED +35 / HAPPY +14",
       "icon": "assets/icons/ICON_ITEM_FLASH_FRIED_CHIPS.png"
     },
     {
@@ -2393,7 +2393,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Two strands wound together keep each other steady.",
-      "stats": "FED +25 / HAPPY +18",
+      "stats": "FED +25 / HAPPY +14",
       "icon": "assets/icons/ICON_ITEM_TWISTED_PAIRETZELS.png"
     },
     {
@@ -2402,7 +2402,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "They come out of the pan whenever they feel like it.",
-      "stats": "FED +35 / HAPPY +12",
+      "stats": "FED +35 / HAPPY +10",
       "icon": "assets/icons/ICON_ITEM_JITTER_FRITTERS.png"
     },
     {
@@ -2411,7 +2411,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Cut the same way each time so a fake slice stands out a mile.",
-      "stats": "FED +45 / HAPPY +25 / FRAG -15",
+      "stats": "FED +45 / HAPPY +20 / FRAG -15",
       "icon": "assets/icons/ICON_ITEM_SHASHIMI.png"
     },
     {
@@ -2420,7 +2420,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "EPIC",
       "effect": "Always cook a few more than you need. You'll be glad you did.",
-      "stats": "DEFENSE +1 / FED +65 / HAPPY +15 / HEAL 30",
+      "stats": "DEFENSE +1 / FED +65 / HAPPY +12 / HEAL 30",
       "icon": "assets/icons/ICON_ITEM_SPARE_RIBS.png"
     },
     {
@@ -2429,7 +2429,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Let it sit and each bite stands on its own.",
-      "stats": "FED +60 / HAPPY +20 / HEAL 35",
+      "stats": "FED +60 / HAPPY +16 / HEAL 35",
       "icon": "assets/icons/ICON_ITEM_RESTED_STEAK.png"
     },
     {
@@ -2438,7 +2438,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "EPIC",
       "effect": "Start with a humble cutlet and work your way up to the head of the table.",
-      "stats": "POWER +1 / FED +55 / HAPPY +30",
+      "stats": "POWER +1 / FED +55 / HAPPY +24",
       "icon": "assets/icons/ICON_ITEM_PRIVILEGE_ESCALOPE.png"
     },
     {
@@ -2456,7 +2456,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "A bit chewy but that's the point. Chew it over long enough and the answer comes to you.",
-      "stats": "FED +55 / HAPPY +30 / FRAG -20",
+      "stats": "FED +55 / HAPPY +24 / FRAG -20",
       "icon": "assets/icons/ICON_ITEM_RUBBER_DUCK_CONFIT.png"
     },
     {
@@ -2474,7 +2474,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "A big spinning platter. Your favourite comes round again soon.",
-      "stats": "FED +65 / HAPPY +20",
+      "stats": "FED +65 / HAPPY +16",
       "icon": "assets/icons/ICON_ITEM_DISK_PLATTER.png"
     },
     {
@@ -2483,7 +2483,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Just appears when you're hungry. No waiter required.",
-      "stats": "FED +55 / HAPPY +25 / HEAL 25",
+      "stats": "FED +55 / HAPPY +20 / HEAL 25",
       "icon": "assets/icons/ICON_ITEM_SERVERLESS_PLATTER.png"
     },
     {
@@ -2501,7 +2501,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Whipped up with total confidence. Taste it before you trust it.",
-      "stats": "FED +10 / HAPPY +15",
+      "stats": "FED +10 / HAPPY +12",
       "icon": "assets/icons/ICON_ITEM_AI_OLI.png"
     },
     {
@@ -2510,7 +2510,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Easy to open. Good luck ever getting the lid back on.",
-      "stats": "FED +5 / HAPPY +12 / FRAG -8",
+      "stats": "FED +5 / HAPPY +10 / FRAG -8",
       "icon": "assets/icons/ICON_ITEM_VINAIGRETTE.png"
     },
     {
@@ -2519,7 +2519,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Spreads from slice to slice so keep the lid on.",
-      "stats": "FED +12 / HAPPY +18 / FRAG +5",
+      "stats": "FED +12 / HAPPY +14 / FRAG +5",
       "icon": "assets/icons/ICON_ITEM_MALWARMALADE.png"
     },
     {
@@ -2528,7 +2528,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Spread it thick and it blocks out the toast completely.",
-      "stats": "FED +12 / HAPPY +16",
+      "stats": "FED +12 / HAPPY +13",
       "icon": "assets/icons/ICON_ITEM_SIGNAL_JAM.png"
     },
     {
@@ -2537,7 +2537,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Take it out of the freezer and it's gone from there for good.",
-      "stats": "FED +15 / HAPPY +30",
+      "stats": "FED +15 / HAPPY +24",
       "icon": "assets/icons/ICON_ITEM_POP3SICLE.png"
     },
     {
@@ -2546,7 +2546,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Fold two batches together carefully and there's no conflict at all.",
-      "stats": "FED +15 / HAPPY +32",
+      "stats": "FED +15 / HAPPY +26",
       "icon": "assets/icons/ICON_ITEM_MERGINGUE.png"
     },
     {
@@ -2555,7 +2555,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Bringing a box back from holiday? Customs will want to hear about it first.",
-      "stats": "FED +20 / HAPPY +30",
+      "stats": "FED +20 / HAPPY +24",
       "icon": "assets/icons/ICON_ITEM_DECLAIR.png"
     },
     {
@@ -2564,7 +2564,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "EPIC",
       "effect": "One bite and you know exactly where your afternoon went.",
-      "stats": "XP RATE +25% / FED +25 / HAPPY +38 / FRAG -10",
+      "stats": "XP RATE +25% / FED +25 / HAPPY +30 / FRAG -10",
       "icon": "assets/icons/ICON_ITEM_PROFILEROLE.png"
     },
     {
@@ -2573,7 +2573,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "An ancient recipe that still runs half the bakeries in town.",
-      "stats": "FED +50 / HAPPY +25",
+      "stats": "FED +50 / HAPPY +20",
       "icon": "assets/icons/ICON_ITEM_COBOLER.png"
     },
     {
@@ -2582,7 +2582,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Poured from several jugs at once so one spill never ruins dessert.",
-      "stats": "FED +25 / HAPPY +22",
+      "stats": "FED +25 / HAPPY +18",
       "icon": "assets/icons/ICON_ITEM_CLUSTARD.png"
     },
     {
@@ -2591,7 +2591,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Layer after layer after layer. Once you've made one the rest just loop.",
-      "stats": "FED +40 / HAPPY +40 / FRAG +8",
+      "stats": "FED +40 / HAPPY +32 / FRAG +8",
       "icon": "assets/icons/ICON_ITEM_BASHLAVA.png"
     },
     {
@@ -2600,7 +2600,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "All the air squeezed out and it's still the same pudding.",
-      "stats": "FED +30 / HAPPY +12",
+      "stats": "FED +30 / HAPPY +10",
       "icon": "assets/icons/ICON_ITEM_DEFLATED_SOUFFLE.png"
     },
     {
@@ -2609,7 +2609,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Cut it in half and you get two. Cut those and you get four. Don't keep cutting.",
-      "stats": "FED +45 / HAPPY +35 / FRAG +12",
+      "stats": "FED +45 / HAPPY +28 / FRAG +12",
       "icon": "assets/icons/ICON_ITEM_FORK_BOMBE.png"
     },
     {
@@ -2618,7 +2618,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Light as air. It glides right across the plate.",
-      "stats": "FED +25 / HAPPY +40 / FRAG -12",
+      "stats": "FED +25 / HAPPY +32 / FRAG -12",
       "icon": "assets/icons/ICON_ITEM_OPTICAL_MOUSSE.png"
     },
     {
@@ -2627,7 +2627,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Only the best fruit off the branch makes it in.",
-      "stats": "FED +30 / HAPPY +42",
+      "stats": "FED +30 / HAPPY +34",
       "icon": "assets/icons/ICON_ITEM_CHERRY_PICKED_TART.png"
     },
     {
@@ -2636,7 +2636,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Cheap and small and surprisingly handy.",
-      "stats": "FED +35 / HAPPY +25",
+      "stats": "FED +35 / HAPPY +20",
       "icon": "assets/icons/ICON_ITEM_RASPBERRY_PIE.png"
     },
     {
@@ -2645,7 +2645,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "All the flavours worked out in advance so cracking one open is easy.",
-      "stats": "FED +20 / HAPPY +45 / FRAG +10",
+      "stats": "FED +20 / HAPPY +36 / FRAG +10",
       "icon": "assets/icons/ICON_ITEM_RAINBOW_TABLET.png"
     },
     {
@@ -2654,7 +2654,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "A fresh and friendly flavour that's easy to switch to.",
-      "stats": "FED +25 / HAPPY +38 / FRAG -8",
+      "stats": "FED +25 / HAPPY +30 / FRAG -8",
       "icon": "assets/icons/ICON_ITEM_MINT_CHOC_CHIP.png"
     },
     {
@@ -2663,7 +2663,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Arrange them carefully. One out of line and the whole tray is wrong.",
-      "stats": "FED +40 / HAPPY +20",
+      "stats": "FED +40 / HAPPY +16",
       "icon": "assets/icons/ICON_ITEM_CANDIED_YAMLS.png"
     },
     {
@@ -2672,7 +2672,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "No layers and no structure. Just one smooth pour.",
-      "stats": "FED +5 / HAPPY +28 / FRAG -12",
+      "stats": "FED +5 / HAPPY +22 / FRAG -12",
       "icon": "assets/icons/ICON_ITEM_FLAT_WHITE.png"
     },
     {
@@ -2681,7 +2681,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Not really coffee but it stands in for one while you're testing.",
-      "stats": "FED +8 / HAPPY +26 / FRAG -8",
+      "stats": "FED +8 / HAPPY +21 / FRAG -8",
       "icon": "assets/icons/ICON_ITEM_MOCKACHINO.png"
     },
     {
@@ -2690,7 +2690,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "Brewed from the last cup and you can't take a sip back.",
-      "stats": "FED +10 / HAPPY +35 / FRAG -18",
+      "stats": "FED +10 / HAPPY +28 / FRAG -18",
       "icon": "assets/icons/ICON_ITEM_BLOCKCHAI.png"
     },
     {
@@ -2699,7 +2699,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "You offer. They accept. Then you both drink.",
-      "stats": "FED +25 / HAPPY +25",
+      "stats": "FED +25 / HAPPY +20",
       "icon": "assets/icons/ICON_ITEM_SYN_ACK_SHAKE.png"
     },
     {
@@ -2708,7 +2708,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "EPIC",
       "effect": "Pour until it spills into the next glass over.",
-      "stats": "MAX-HP +1 / FED +30 / HAPPY +40 / FRAG +15",
+      "stats": "MAX-HP +1 / FED +30 / HAPPY +32 / FRAG +15",
       "icon": "assets/icons/ICON_ITEM_BUFFER_OVERFLOAT.png"
     },
     {
@@ -2717,7 +2717,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Sold by the block in sizes that never quite match what you wanted.",
-      "stats": "FED +10 / HAPPY +28 / FRAG +8",
+      "stats": "FED +10 / HAPPY +22 / FRAG +8",
       "icon": "assets/icons/ICON_ITEM_HARD_CIDR.png"
     },
     {
@@ -2726,7 +2726,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "RARE",
       "effect": "A fortified wine that's open to all comers.",
-      "stats": "FED +12 / HAPPY +42 / FRAG +10",
+      "stats": "FED +12 / HAPPY +34 / FRAG +10",
       "icon": "assets/icons/ICON_ITEM_PORT_80.png"
     },
     {
@@ -2735,7 +2735,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "Every third sip fizzes and every fifth one buzzes. Easy to make but hard to get right.",
-      "stats": "FED +8 / HAPPY +24",
+      "stats": "FED +8 / HAPPY +19",
       "icon": "assets/icons/ICON_ITEM_FIZZBUZZ.png"
     },
     {
@@ -2744,7 +2744,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "UNCOMMON",
       "effect": "The steps go in a strict order. Don't drop the recipe cards.",
-      "stats": "FED +15 / HAPPY +26",
+      "stats": "FED +15 / HAPPY +21",
       "icon": "assets/icons/ICON_ITEM_PUNCHCARD_PUNCH.png"
     },
     {
@@ -2807,7 +2807,7 @@ window.PEDIA_DATA = {
       "type": "FOOD",
       "rarity": "EPIC",
       "effect": "It's impossible to hold a grudge when the secret ingredient is love.",
-      "stats": "MISTAKE -1 / FED +20 / HAPPY +40",
+      "stats": "MISTAKE -1 / FED +20 / HAPPY +32",
       "icon": "assets/icons/ICON_ITEM_YUBI_COOKIE.png"
     },
     {

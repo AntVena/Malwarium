@@ -114,15 +114,15 @@ inline constexpr ItemDef kKitItems[] = {
     {"pwnzu_sauce", "Pwnzu Sauce", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon,
      "One drop takes over the whole dish.",
-     ItemDef::Context::Anytime, {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 15}}, /*combatHeal=*/0},
+     ItemDef::Context::Anytime, {{IE::Kind::Hunger, 5}, {IE::Kind::Happy, 12}}, /*combatHeal=*/0},
     
     {"tortilla_chip", "Tor-Tilla Chip", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon, "Crunchy and very hard to trace back to the bag it came from.",
-     ItemDef::Context::Anytime, {{IE::Kind::Happy, 10}}},
+     ItemDef::Context::Anytime, {{IE::Kind::Happy, 8}}},
  
     {"osi_dip", "OSI Dip", ItemDef::Type::Food,
      ItemDef::Rarity::Uncommon, "Seven layers deep and still missing a chip to scoop it with.",
-     ItemDef::Context::Anytime, {{IE::Kind::Happy, 10}}},
+     ItemDef::Context::Anytime, {{IE::Kind::Happy, 8}}},
 
      // Sinkhole Trap: bypass the next wild encounter for a flat XP lump (preEncounterXp,
     // applied by game_combat::resolveSinkhole. A hand-off, not an on-Use pet effect).
@@ -135,7 +135,7 @@ inline constexpr ItemDef kKitItems[] = {
      ItemDef::Rarity::Uncommon,
      "Fizzy and sugary. A favourite of the up-past-midnight crowd.",
      ItemDef::Context::Anytime,
-     {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 25}, {IE::Kind::Frag, 5}},
+     {{IE::Kind::Hunger, 15}, {IE::Kind::Happy, 20}, {IE::Kind::Frag, 5}},
      /*combatHeal=*/0, /*preEncounterXp=*/0, /*bits=*/5},
     
     // The untiered Sealed Cache, for a save written before the rarity tiers. No findWeight, so the

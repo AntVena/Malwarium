@@ -13,7 +13,8 @@ namespace mal {
 class Framebuffer;
 struct PlacedSprite;
 
-// Each names what plays it. Only the meal's plays where it happens, in the feeding modal;
+// Each names what plays it, and a happy pet plays Tune, Love, Sparkle and Excited of its own accord
+// (idle_mood.h). Only the meal's plays where it happens, in the feeding modal;
 // the rest wait on the habitat (HomeHabitat::cue) and play once it is on screen.
 enum class Emote : uint8_t {
     None,

@@ -127,6 +127,9 @@ HabitatBeat Game::habitatBeat() const {
     // An egg does none of its line's tricks. The colour drift above all: the Metamorphic
     // hatch board (game_chroma.cpp) is about that effect, and the player meets it there.
     if (!player_.pet.hatched()) return habitat;
+    const PetModel& m = player_.pet.model;
+    if (m.hungerZone() != Zone::Critical && m.fragZone() != Zone::Critical)
+        habitat.mood = m.happiness();
     if (const CreatureLine* line = registry_.creatureLine(player_.pet.creature->line)) {
         habitat.trick = line->restingTrick;
         habitat.wearsBorrowedColours = line->wearsBorrowedColours;
@@ -160,7 +163,7 @@ void Game::stepHomeBeat() {
 // The walk steps itself on the bare habitat alone, so opening anything pauses it. So does a pet
 // worn into the danger band, until a defrag. A+C then A still forces a step.
 void Game::stepWalkPacer() {
-    if (player_.pet.model.fragmentation() >= kBattleFatigueAutoPauseFrag) {
+    if (!walksOn()) {
         walk_.say("TOO FRAGMENTED - DEFRAG");
     } else if (++walk_.stepBeat >= kWalkAutoStepBeats) {
         doExploreStep();

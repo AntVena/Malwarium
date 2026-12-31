@@ -163,9 +163,21 @@ inline constexpr LootEntry kLootPool[] = {{"dyno_nuggets"}, {"tortilla_chip"},
     {"marshalled_mallows", kRareStapleWalkWeight}};
 inline constexpr int kLootPoolCount = poolN(kLootPool);
 
+// What a won arcade run finds for the pet's bowl: food that lifts Happiness, snacks to eat as they
+// are and the sweet half of the pantry to cook with. Every row must lift it (a gate asserts it).
+inline constexpr LootEntry kArcadeTreatPool[] = {
+    {"tortilla_chip"}, {"osi_dip"}, {"pwnzu_sauce"}, {"r007_b33r"},
+    {"universal_cereal_box"}, {"syntactic_sugar"}, {"papaya"}, {"imaple_syrup"}, {"cocoa"},
+    {"cloudberries"}, {"raspberry_pis"}, {"dotfigs"}, {"apiricot"}, {"table_grapes"},
+    {"epoch_dates"}, {"mixins"}, {"nibbles"}, {"humbugs"}, {"burp_sweets"}, {"peer_drops"},
+    {"leaf_node_tea"}, {"peppermint"}, {"pingapple"}, {"marshalled_mallows"}};
+inline constexpr int kArcadeTreatPoolCount = poolN(kArcadeTreatPool);
+
 }  // namespace mal::item_table
 
 namespace mal {
+using item_table::kArcadeTreatPool;
+using item_table::kArcadeTreatPoolCount;
 using item_table::kLootPool;
 using item_table::kLootPoolCount;
 }  // namespace mal

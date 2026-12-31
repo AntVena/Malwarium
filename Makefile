@@ -30,6 +30,8 @@ build/dump_content: tools/dump_content.cpp src/core/content/effect_text.cpp \
                     $(wildcard src/core/content/areas/*/area.cpp) \
                     $(wildcard src/core/content/creatures/*/line.h) \
                     $(wildcard src/core/content/creatures/*.h) \
+                    $(wildcard src/core/content/items/*.h) \
+                    $(wildcard src/core/content/areas/*.h) include/tunables.h \
                     $(wildcard src/core/content/*.h) src/core/content/effect_text.h \
                     src/core/app/achievement_goals.h src/core/app/game_rig_shop.h \
                     src/core/model/move_loadout.h

@@ -51,7 +51,8 @@ Real screens, straight off the 240×240 display, or skip the pictures and
 
 **Minigames**. Hatch games, maintenance games, a quote board and a memory game, all playable
 for Bits from the GAMES arcade. A harder dial pays more, and whichever cabinet is marked HOT
-pays a cache when you win it:
+pays a cache when you win it. Every win finds your pet a treat, and every pet has a favourite
+cabinet to discover:
 
 <table>
 <tr>
