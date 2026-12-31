@@ -65,6 +65,18 @@ int healthBody(const Combatant& c) {
     return c.bodyHealth > 0 ? c.bodyHealth : c.maxHealth;
 }
 
+bool Combatant::wears(ModEffect kind) const {
+    return std::any_of(worn, worn + wornCount,
+                       [kind](const ModDef* m) { return m->effectKind == kind; });
+}
+
+int Combatant::wornMag(ModEffect kind) const {
+    int mag = 0;   // the best copy, as a mod that cannot stack folds (mod_state.cpp)
+    for (int i = 0; i < wornCount; ++i)
+        if (worn[i]->effectKind == kind) mag = std::max(mag, modMagnitudeFor(*worn[i], line));
+    return mag;
+}
+
 void applySpeedRivalry(Combatant& a, Combatant& b) {
     // Points against points, which neither bonus moves, so the order cannot matter. On top of the
     // speed the points already bought, so a fighter built alone carries its real one.

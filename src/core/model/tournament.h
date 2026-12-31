@@ -36,6 +36,12 @@ struct TourneyFighter {
 
 int tourneyPlayerSlot(uint32_t seed);
 
+// The kWeightClasses row a bracket is held in. Read off the seed, like everything else about it, so
+// a pet that levels between bouts is still in the bracket it entered.
+int tourneyClass(uint32_t seed);
+// The seed nearest `seed` whose bracket is of class `cls`.
+uint32_t tourneySeedFor(uint32_t seed, int cls);
+
 // Cheap: the bracket screen walks this every repaint.
 TourneyCard tourneyCard(uint32_t seed, int slot);
 

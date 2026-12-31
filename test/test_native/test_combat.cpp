@@ -2114,6 +2114,7 @@ void test_mod_content_rarity_tier() {
         if (home < 0)                                  // DeepWeb-only: no ladder rung of
             for (int k = 0; k < kDeepWebDive.modPoolCount; ++k)   // its own, so it states one
                 if (std::strcmp(kDeepWebDive.modPoolIds[k], m.id) == 0) { home = kDeepWebModTier; break; }
+        if (home < 0 && arenaOnlyMod(m.id)) home = areaTier(kTourneyAreaIndex);
         CHECK(home > 0);                               // every mod drops SOMEWHERE
         CHECK(m.powerTier == home);
     }
@@ -3443,6 +3444,14 @@ void test_every_mod_reaches_the_fight() {
     ml.equip(1, "signature_drift");             // DEF, so the count-based mods register
     ModSlots none;
     const Combatant base = makePlayerCombatant(r, *pet, ml, none);
+    ModSlots rivals;
+    rivals.setEquipped(0, "solid_state_cache");
+    const Combatant rival = makePlayerCombatant(r, *r.creature("bruinforce"), ml, rivals);
+    const auto bellAgainst = [&](const Combatant& c) {
+        Combat fight;
+        fight.begin(c, rival, {Combat::Stakes::Safe, 5});
+        return fight;
+    };
 
     for (const ModDef* m : r.allMods()) {
         // The two kinds combat never reads: one is paid by the Game after the fight, the
@@ -3462,9 +3471,14 @@ void test_every_mod_reaches_the_fight() {
                                with.speed != base.speed ||
                                with.defenseMultPct != base.defenseMultPct;
         const bool parkedLive = with.mods.find(m->effectKind) != nullptr;
-        if (!movedStat && !parkedLive)
-            std::printf("  MOD %s is wired nowhere\n", m->id);
-        CHECK(movedStat || parkedLive);
+        // The arena's read the other pet, so they show at the bell and only against one.
+        const Combat open = bellAgainst(with), plain = bellAgainst(base);
+        const bool readRival = open.player().powerMultPct != plain.player().powerMultPct ||
+                               open.player().maxHealth != plain.player().maxHealth ||
+                               open.enemy().linePassives != plain.enemy().linePassives;
+        const bool reaches = movedStat || parkedLive || readRival;
+        if (!reaches) std::printf("  MOD %s is wired nowhere\n", m->id);
+        CHECK(reaches);
     }
 
     // ...and the one that just failed this, pinned by name so the regression is legible:

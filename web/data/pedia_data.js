@@ -6358,6 +6358,62 @@ window.PEDIA_DATA = {
         "DARKWEB CRAWL"
       ],
       "icon": "assets/icons/ICON_MODS_SLOT.png"
+    },
+    {
+      "id": "dongle_reader",
+      "name": "Dongle Reader",
+      "tag": "+POW/MOD",
+      "rarity": "UNCOMMON",
+      "tier": 2,
+      "equipLevel": 12,
+      "effect": "Runs on their hardware: attack power +14% for each mod the other pet wears.",
+      "stats": "POWER/RIVAL MOD +14%",
+      "zones": [
+        "ROCK THE DOCK"
+      ],
+      "icon": "assets/icons/ICON_MOD_DONGLE_READER.png"
+    },
+    {
+      "id": "copy_protection",
+      "name": "Copy Protection",
+      "tag": "-STEAL",
+      "rarity": "UNCOMMON",
+      "tier": 2,
+      "equipLevel": 14,
+      "effect": "Your stats do not leave with anyone: steals take 80% less from you.",
+      "stats": "STEALS -80%",
+      "zones": [
+        "ROCK THE DOCK"
+      ],
+      "icon": "assets/icons/ICON_MOD_COPY_PROTECTION.png"
+    },
+    {
+      "id": "signal_jammer",
+      "name": "Signal Jammer",
+      "tag": "JAM",
+      "rarity": "RARE",
+      "tier": 2,
+      "equipLevel": 17,
+      "effect": "The other pet's line passive stays silent for its first 12 turns.",
+      "stats": "JAM 12TURN",
+      "zones": [
+        "ROCK THE DOCK"
+      ],
+      "icon": "assets/icons/ICON_MOD_SIGNAL_JAMMER.png"
+    },
+    {
+      "id": "modchip",
+      "name": "Modchip",
+      "tag": "COPY MODS",
+      "rarity": "EPIC",
+      "tier": 2,
+      "equipLevel": 20,
+      "effect": "Reads what they came with: you fight wearing a copy of every mod the other pet has that you could use.",
+      "stats": "COPIES RIVAL MODS",
+      "zones": [
+        "ROCK THE DOCK"
+      ],
+      "icon": "assets/icons/ICON_MOD_MODCHIP.png"
     }
   ],
   "modTiers": {
@@ -8085,6 +8141,30 @@ window.PEDIA_DATA = {
       "stats": "DEF 52 / TEMPO 28%",
       "group": "core",
       "icon": "assets/icons/ICON_MOVE_FAMILY_GUARD.png"
+    },
+    {
+      "id": "takedown_notice",
+      "name": "Takedown Notice",
+      "kind": "ATK",
+      "power": 18,
+      "turns": 1,
+      "minStage": "Process",
+      "desc": "Served on what a rival has built: a trap, a copy, and 60% of its bubble and stacked DEF come down first.",
+      "stats": "ATK 18 / TEAR DOWN 60%",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
+    },
+    {
+      "id": "replay_attack",
+      "name": "Replay Attack",
+      "kind": "ATK",
+      "power": 16,
+      "turns": 1,
+      "minStage": "Process",
+      "desc": "Plays their last move back at them, whatever it was and whoever may use it.",
+      "stats": "ATK 16 / REPLAY",
+      "group": "core",
+      "icon": "assets/icons/ICON_MOVE_FAMILY_STRIKE.png"
     }
   ],
   "moveGroups": {
@@ -8873,7 +8953,7 @@ window.PEDIA_DATA = {
     {
       "key": "DOCK_PUNCHING_UP",
       "name": "Punching Up",
-      "trigger": "Take the bracket with a pet that has not reached Daemon.",
+      "trigger": "Beat a Daemon in the final with a pet that has not reached Daemon.",
       "icon": "assets/icons/ICON_ACH_DOCK_PUNCHING_UP.png"
     },
     {

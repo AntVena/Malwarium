@@ -1031,6 +1031,10 @@ int g_failures = 0;
     RUN(test_polymorph_memory_fills_to_its_cap) \
     RUN(test_scramble_is_warded_and_never_shortened) \
     RUN(test_a_defend_lays_down_what_it_says) \
+    RUN(test_arena_mods_read_the_other_pet) \
+    RUN(test_steal_guard_cuts_every_steal) \
+    RUN(test_a_takedown_undoes_what_was_built) \
+    RUN(test_a_replay_casts_their_last_move) \
     RUN(test_a_full_wall_arms_one_seizure) \
     RUN(test_a_seizure_takes_the_payload_and_starts_the_clock) \
     RUN(test_a_seized_cast_starts_no_chain) \
@@ -1327,6 +1331,9 @@ int g_failures = 0;
     RUN(test_dock_ties_land_inside_the_field) \
     RUN(test_tourney_screen_outlives_the_menu_idle_timer) \
     RUN(test_tourney_brief_fits_its_page) \
+    RUN(test_tourney_class_is_the_pets_and_holds) \
+    RUN(test_tourney_final_teaches_a_dock_move) \
+    RUN(test_arena_prizes_come_from_the_arena_alone) \
     RUN(test_dock_receipt_is_what_landed) \
     RUN(test_dock_sheet_says_where_an_entrant_stands) \
     RUN(test_tourney_fighters_keep_their_exploit_moment) \

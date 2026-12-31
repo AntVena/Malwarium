@@ -22,7 +22,7 @@ enum class TourneyPhase : uint8_t { Ready, Eliminated, Champion };
 struct TourneyPurse {
     int bits = 0;
     int xp = 0;
-    bool modKept = false;   // false: the storage already held its cap of the mod drawn
+    const ModDef* mod = nullptr;   // null: the storage already held its cap of the mod drawn
 };
 
 struct TourneyRun {
@@ -37,6 +37,8 @@ struct TourneyRun {
     // Set as the title pays. Not saved: a verdict read again after a reboot says only that
     // the purse was paid.
     std::optional<TourneyPurse> purse;
+    // The move reaching the final taught, for as long as the bracket stays up. Not saved either.
+    const MoveDef* learnt = nullptr;
 
     // A fresh bracket, round one's other pairings already settled, so the field the operator
     // reads before their own opening bout is the true one.

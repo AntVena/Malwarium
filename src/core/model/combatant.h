@@ -105,6 +105,20 @@ struct Combatant {
     // The mods that stay live in the fight. One that only moves a base stat is folded into the
     // fields above (makePlayerCombatant).
     ModStateSet mods;
+    // Every mod worn, live or folded, for the arena's mods to read across the fight. A copied one
+    // (CopyRivalMods) is not listed.
+    const ModDef* worn[kModSlots] = {};
+    int wornCount = 0;
+    bool wears(ModEffect kind) const;
+    int wornMag(ModEffect kind) const;   // 0 when it wears none
+
+    // What Signal Jammer is holding back, for `turns` more of this fighter's own.
+    struct Jam {
+        int turns = 0;
+        LinePassives passives = 0;
+        bool polymorphic = false;
+    };
+    Jam jam;
 
     // --- What stat investment earns (applyLevelStatPoints, core/model/stat_tiers.h) ---
     // 0 on a fighter short of the rung, so the fight reads them unconditionally.
@@ -207,6 +221,7 @@ struct Combatant {
     int wormReplicaCount = 0;
 
     int lastMoveIdx = -1;       // never cast twice running
+    const MoveDef* lastCast = nullptr;   // what it last landed, as rolled (MoveDef::replays)
     int channelMoveIdx = -1;    // mid-channel move (-1 = not channelling)
     int channelLeft = 0;        // turns until the channel detonates
 

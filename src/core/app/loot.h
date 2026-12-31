@@ -18,8 +18,9 @@ const ItemDef* drawLoot(const LootEntry* pool, int poolSize, const OperatorShelv
                         const ContentRegistry& reg, uint32_t& rng);
 
 // One mod id, the rarer the scarcer, or nullptr: out of an area's pool (a ladder area or an
-// endless zone's sector), or out of every mod that ships.
+// endless zone's sector), out of the arena's, or out of every mod but the arena's.
 const char* drawAreaMod(int area, const ContentRegistry& reg, uint32_t& rng);
+const char* drawArenaMod(const ContentRegistry& reg, uint32_t& rng);
 const char* drawAnyMod(const ContentRegistry& reg, uint32_t& rng);
 
 }  // namespace mal

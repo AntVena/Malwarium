@@ -118,6 +118,14 @@ struct MoveDef {
     // Defend goes up. Read, never spent, so the bill still lands whole.
     int ransomCashPct = 0;
 
+    // --- The arena's --------------------------------------------------------------
+    // Before the hit: one armed trap, one worm copy, and this % of the target's bubble and stacked
+    // Cipher wall are gone. What a line has BUILT, which a malbeast never has.
+    int tearDownPct = 0;
+    // Casts whatever the target last cast, in place of itself. Its own power is what it swings
+    // when there is nothing to repeat (Combat::replayOf).
+    bool replays = false;
+
     // --- Saying what a move does --------------------------------------------------
     // A content row names each thing its move does and leaves out the rest:
     //     attackMove("unwrite", "Unwrite", 15, Stage::Script, "...").pierces(40).rots(7, 4)
@@ -176,6 +184,8 @@ struct MoveDef {
         return *this;
     }
     constexpr MoveDef& armsTheRansom() { armsRansom = true; return *this; }
+    constexpr MoveDef& tearsDown(int pct) { tearDownPct = pct; return *this; }
+    constexpr MoveDef& replaysLast() { replays = true; return *this; }
     constexpr MoveDef& cashesRansom(int pct) { ransomCashPct = pct; return *this; }
     constexpr MoveDef& drawsFrom(const char* lineA, const char* lineB) {
         drawLineA = lineA;

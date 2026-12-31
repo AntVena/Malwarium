@@ -3,6 +3,7 @@
 // game_caches.cpp). What each area's pool may hold is test_combat.cpp's.
 #include "test_gates.h"
 
+#include "core/content/content_tournament.h"
 #include "core/content/content_backgrounds.h"
 
 #include <map>
@@ -91,6 +92,7 @@ void test_mod_draw_makes_the_rarer_scarcer() {
     double each[4] = {};
     int kinds[4] = {};
     for (const ModDef* m : reg().allMods()) {
+        if (arenaOnlyMod(m->id)) continue;   // the dock's own, which no draw but its own has
         CHECK(hits[m->id] > 0);
         each[static_cast<int>(m->rarity)] += hits[m->id];
         ++kinds[static_cast<int>(m->rarity)];

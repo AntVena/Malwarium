@@ -57,6 +57,7 @@ ExplPickerView pickerView(const ExplHost& host) {
         v.tourneyAlive = tourneyAliveCount(run->alive);
         v.tourneyRound = run->round;
     }
+    v.petLevel = host.petRecord().level;
     v.storyChapters = host.operatorRecord().reveals.chaptersRead();
     return v;
 }

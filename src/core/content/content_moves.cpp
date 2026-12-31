@@ -626,6 +626,16 @@ const MoveDef kMoves[] = {
     braceMove("burner_account", "Burner Account", 52, Stage::Daemon,
               "Used once and thrown away - braces {power}; your next move waits {refund}% less.")
         .refunds(28),
+
+    // --- ROCK THE DOCK's own (kTourneyMovePool), learned nowhere else. What each does is only
+    // worth a slot against something with a real kit.
+    attackMove("takedown_notice", "Takedown Notice", 18, Stage::Process,
+               "Served on what a rival has built: a trap, a copy, and {strip}% of its bubble and "
+               "stacked DEF come down first.")
+        .tearsDown(60),
+    attackMove("replay_attack", "Replay Attack", 16, Stage::Process,
+               "Plays their last move back at them, whatever it was and whoever may use it.")
+        .replaysLast(),
 };
 const int kMovesCount = sizeof(kMoves) / sizeof(kMoves[0]);
 

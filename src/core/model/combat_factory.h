@@ -25,6 +25,11 @@ void buildWildPools(const ContentRegistry& reg, Combatant& c, Stage stage);
 Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet,
                               const MoveLoadout& moves, const ModSlots& mods);
 
+// Fit a copy of `m` to a fighter already built and levelled, at full Health for its new maximum
+// (ModEffect::CopyRivalMods). Nothing changes when this fighter has no use for it: a mod for another
+// line, or a live effect it already has.
+void fitCopiedMod(Combatant& c, const ModDef& m);
+
 // Add a pet's earned stat points (power, defense, speed, maxHealth) to a built Combatant, on top of
 // the branch multipliers and mods, and refill Health to the raised maximum.
 //

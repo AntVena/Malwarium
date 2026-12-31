@@ -6,6 +6,9 @@
 #include <utility>
 
 #include "bare_fight.h"
+#include "core/model/combat_enemy.h"
+#include "core/model/combat_factory.h"
+#include "core/model/sim_dummy.h"
 #include "core/model/level_curves.h"
 
 namespace {
@@ -673,4 +676,152 @@ void test_the_bell_settles_the_speed_rivalry() {
     applySpeedRivalry(a, b);
     CHECK(a.speed != 10 || b.speed != 10);
     CHECK(c.player().speed == a.speed && c.enemy().speed == b.speed);
+}
+
+namespace {
+
+// A pet of `line`, a Daemon wearing `ids`.
+Combatant wearer(const ContentRegistry& r, const char* creature, std::vector<const char*> ids) {
+    ModSlots worn;
+    for (size_t i = 0; i < ids.size(); ++i) worn.setEquipped(static_cast<int>(i), ids[i]);
+    return makePlayerCombatant(r, *r.creature(creature), MoveLoadout{}, worn);
+}
+
+Combat belled(const Combatant& a, const Combatant& b) {
+    Combat c;
+    c.begin(a, b, {Combat::Stakes::Safe, 5});
+    return c;
+}
+
+}  // namespace
+
+// The arena's mods read what the OTHER pet brought, so each is worth nothing against a malbeast.
+void test_arena_mods_read_the_other_pet() {
+    const ContentRegistry r = ContentRegistry::embedded();
+    const Combatant bare = wearer(r, "bruinforce", {});
+    const Combatant kitted = wearer(r, "bruinforce", {"tpm_chip", "solid_state_cache"});
+    const Combatant wild = makeEnemyCombatant(r, simDummy(0));
+
+    // Dongle Reader: paid per mod they wear.
+    const Combatant reader = wearer(r, "bruinforce", {"dongle_reader"});
+    const int per = r.mod("dongle_reader")->magnitude;
+    CHECK(belled(reader, wild).player().powerMultPct == bare.powerMultPct);
+    CHECK(belled(reader, kitted).player().powerMultPct ==
+          bare.powerMultPct * (100 + 2 * per) / 100);
+
+    // Modchip: a copy of each, the Health standing, and two of them never copy a copy.
+    const Combatant chip = wearer(r, "bruinforce", {"modchip"});
+    const Combat copied = belled(chip, kitted);
+    CHECK(copied.player().defense == kitted.defense);
+    CHECK(copied.player().maxHealth == kitted.maxHealth);
+    CHECK(copied.player().health == copied.player().maxHealth);
+    CHECK(copied.enemy().maxHealth == kitted.maxHealth);      // and they keep theirs
+    CHECK(belled(chip, wild).player().maxHealth == bare.maxHealth);
+    CHECK(belled(chip, chip).player().maxHealth == bare.maxHealth);
+    // One built for another line is left where it is, and a cap already resolved is not redone.
+    CHECK(belled(chip, wearer(r, "bruinforce", {"phishing_rod"}))
+              .player().mods.mag(ModEffect::StealAmplifyPct) == 0);
+    const Combatant capped = wearer(r, "bruinforce", {"modchip", "ecc_memory"});
+    CHECK(belled(capped, capped).player().mods.mag(ModEffect::MaxHitCapPct) ==
+          capped.mods.mag(ModEffect::MaxHitCapPct));
+
+    // Signal Jammer: the passive sleeps through exactly its turns, then comes back whole.
+    const Combatant jammer = wearer(r, "bruinforce", {"signal_jammer"});
+    Combat jammed = belled(kitted, jammer);
+    CHECK(kitted.linePassives != 0 && jammed.player().linePassives == 0);
+    const int turns = r.mod("signal_jammer")->magnitude;
+    Combatant holder = fighter(kIdle, 1000);
+    holder.linePassives = kitted.linePassives;
+    Combat clock;
+    clock.begin(holder, jammer, {Combat::Stakes::Safe, 5});
+    for (int i = 0; i < turns; ++i) {
+        clock.step();
+        CHECK(clock.player().linePassives == 0);
+    }
+    clock.step();
+    CHECK(clock.player().linePassives == kitted.linePassives);
+}
+
+// Copy Protection cuts every kind of steal, and a full guard would stop one whole.
+void test_steal_guard_cuts_every_steal() {
+    const auto lost = [](void (*steals)(MoveDef&), int guard) {
+        MoveDef mv = attack(10);
+        steals(mv);
+        Combatant a = fighter(mv, 1000), t = fighter(kIdle, 100);
+        a.shieldHp = 50;
+        t.defense = 100;
+        if (guard) t.mods.arm(ModEffect::StealGuardPct, guard);
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 5});
+        c.step();
+        const Combatant& e = c.enemy();
+        return std::vector<float>{static_cast<float>(e.powerMultPct),
+                                  static_cast<float>(e.defense), e.speed,
+                                  static_cast<float>(e.maxHealth),
+                                  static_cast<float>(e.health)};
+    };
+    void (*const kinds[])(MoveDef&) = {
+        [](MoveDef& m) { m.stealPowerPct = 40; },     [](MoveDef& m) { m.stealDefensePct = 40; },
+        [](MoveDef& m) { m.stealSpeedPct = 40; },     [](MoveDef& m) { m.stealMaxHpPct = 40; },
+        [](MoveDef& m) { m.stealCurrentHpPct = 40; },
+    };
+    const std::vector<float> untouched = lost([](MoveDef&) {}, 0);
+    for (int i = 0; i < 5; ++i) {
+        CHECK(lost(kinds[i], 0)[i] < lost(kinds[i], 75)[i]);
+        CHECK(lost(kinds[i], 75)[i] < untouched[i]);
+        CHECK(lost(kinds[i], 100) == untouched);
+    }
+}
+
+// Takedown Notice: what the rival built comes down before the hit, so the hit meets what is left.
+void test_a_takedown_undoes_what_was_built() {
+    MoveDef mv = attack(0);
+    mv.tearDownPct = 60;
+    static const MoveDef trap = kIdle;
+    const Setup built = [](Combatant&, Combatant& t) {
+        t.shieldHp = 100;
+        t.stackDefenseBonus = 50;
+        t.trojanTraps[0] = t.trojanTraps[1] = &trap;
+        t.trojanTrapCount = 2;
+        t.wormReplicas[0].health = t.wormReplicas[1].health = 30;
+        t.wormReplicaCount = 2;
+    };
+    const Combat c = swing(mv, built);
+    CHECK(c.enemy().shieldHp == 40 && c.enemy().stackDefenseBonus == 20);
+    CHECK(c.enemy().trojanTrapCount == 1 && c.enemy().wormReplicaCount == 1);
+    CHECK(c.enemy().health == kBody);
+    // Net Neutrality holds the wall and not the rest.
+    CHECK(swing(mv, [](Combatant&, Combatant& t) {
+        t.stackDefenseBonus = 50;
+        t.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
+    }).enemy().stackDefenseBonus == 50);
+}
+
+// Replay Attack casts what the rival last landed. With nothing to repeat it is its own hit.
+void test_a_replay_casts_their_last_move() {
+    MoveDef replay = attack(7);
+    replay.replays = true;
+    const auto against = [&](const MoveDef* last) {
+        Combatant a = fighter(replay, 1000), t = fighter(kIdle, 1);
+        t.lastCast = last;
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 5});
+        c.step();
+        return c;
+    };
+    CHECK(against(nullptr).enemy().health == kBody - 7);
+    MoveDef big = attack(90);
+    CHECK(against(&big).enemy().health == kBody - 90);
+    CHECK(against(&big).player().lastCast == &big);
+    const MoveDef wall = defend(25);
+    CHECK(against(&wall).player().guard == 25);
+    // Neither another replay nor a wind-up is something to repeat.
+    MoveDef charged = attack(90);
+    charged.channelTurns = 2;
+    CHECK(against(&charged).enemy().health == kBody - 7);
+    MoveDef echo = attack(90);
+    echo.replays = true;
+    CHECK(against(&echo).enemy().health == kBody - 7);
+    // A landed cast is what gets remembered.
+    CHECK(swing(big).player().lastCast == &big);
 }

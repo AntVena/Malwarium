@@ -195,16 +195,24 @@ Exploit at. So the screen tightens as the draw does, and the layout is
 `core/ui/tourney_screen.h`.
 
 The arena is the one place the pet fights **petware** rather than malbeasts: each entrant is a creature off the
-hatchable roster at a level up to the arena's cap, carrying a rolled move kit (line-exclusive
+hatchable roster at any level in the bracket's **weight class** (`kWeightClasses`: LIGHT, MIDDLE,
+HEAVY, by the pet's level as it is drawn), carrying a rolled move kit (line-exclusive
 moves stay inside their line), rolled mods it is high enough to equip, the per-level stat points a
 raise would have bought it, and a **crew Exploit it fires on its own** at a rolled Health trigger.
 Both sides get Exploits, which is what a linked duel cannot offer: there the picker would pause
 one device and not the other, so a duel grants none, and the arena is where a full pet-vs-pet
 fight with the meta layer live can be played. The matches the operator is not in are
 resolved by stepping the same engine headlessly, so the bracket is climbed rather than sorted, and
-the whole run persists as **one seed plus a survivor bitmask**: every entrant is derived from it.
-Stakes are Safe and nothing pays until the bracket is taken, at which point the title pays once;
-a loss ends the run, which is the only thing at risk. The run belongs to the pet that entered it,
+the whole run persists as **one seed plus a survivor bitmask**: every entrant, and the class, is
+derived from it. Stakes are Safe. Reaching the final teaches the pet a dock move and the title pays
+the purse, a dock mod in it; a loss ends the run, which is the only thing at risk.
+
+A rival is **somebody else's pet and not a match for yours**, as in a duel with a stranger. So a
+class is wide, and never narrowed to put rivals near the pet's level: it only rules out the pairing
+nobody could win. The dock's prizes are found nowhere else and read what only a pet brings to a
+fight: its mods, its line passive, what its line builds, the move it just cast. A malbeast has next
+to none of that, so they are gear for the arena and for a LINK duel without a word about where they
+may be worn, and a new one has to be built the same way. The run belongs to the pet that entered it,
 so changing pets, by laying an egg or by deploying one from the rack, ends it too; both confirms
 say so while a bracket is in play.
 

@@ -101,7 +101,8 @@ void catDetail(char* out, size_t n, ExplCat c, const ExplPickerView& v) {
             if (v.tourneyRunning)
                 std::snprintf(out, n, "ROUND %d - %d LEFT", v.tourneyRound + 1,
                               v.tourneyAlive);
-            else std::snprintf(out, n, "NO RUN IN PLAY");
+            else std::snprintf(out, n, "%s CLASS",
+                               kWeightClasses[weightClassFor(v.petLevel)].name);
             break;
         case ExplCat::Chapters:
             std::snprintf(out, n, "%d UNLOCKED", v.storyChapters);

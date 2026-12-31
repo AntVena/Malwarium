@@ -1130,7 +1130,11 @@ void test_every_generic_move_is_carried() {
         // it by name, so carrying it teaches nobody anything.
         if (std::strcmp(m.id, "quick_jab") == 0) continue;
         ++checked;
-        CHECK(carried(m.id));
+        // The arena teaches its own, and nothing met on a walk may (test_arena_prizes_...).
+        bool arenas = false;
+        for (int k = 0; k < kTourneyMoveCount; ++k)
+            arenas = arenas || std::strcmp(m.id, kTourneyMovePool[k]) == 0;
+        CHECK(carried(m.id) != arenas);
     }
     CHECK(checked > 20);                             // guard against a vacuous pass
 

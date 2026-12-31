@@ -767,6 +767,7 @@ public:
     void startDummyFight(Combat::Stakes stakes);
     void startLethalFight(Combat::Stakes stakes);
     void startFightVs(const CombatEnemy& spec, Combat::Stakes stakes = Combat::Stakes::Safe);
+    void settleTourneyBout(bool won);   // what a bout did to the run, and what it pays
     // The open bracket at a verdict, without the fights: every bout left won, or the next
     // one lost.
     void crownTourneyChampion();
@@ -1664,8 +1665,8 @@ private:
     void leaveArena() override;
     void abandonArena() override;
     void finishTourneyMatch();                     // the bout is over: back to the bracket
-    void settleTourneyBout(bool won);              // what it did to the run, and what it pays
-    void awardTourneyPurse(int finalistLevel);     // the title's one lump
+    void learnTourneyMove();   // one of the arena's the pet lacks, for reaching the final
+    void awardTourneyPurse(const TourneyFighter& finalist);   // the title's one lump
     std::unique_ptr<Shop> openShop_;
     ShopScreen shop_;
 

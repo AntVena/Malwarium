@@ -134,27 +134,42 @@ void installMod(Combatant& c, const ModDef& m) {
         case ModEffect::ReplicaWorthPct:
         case ModEffect::PolymorphEffectPct:
         case ModEffect::ScrambleWard:
+        case ModEffect::StealGuardPct:
             c.mods.apply(m.effectKind, mag, m.magnitude2);
             break;
         case ModEffect::PostBattleBits:  // read post-battle by the Game (Packet Sniffer)
         case ModEffect::FatigueFragCut:  // read at the frag tax (Heat Sink)
+        case ModEffect::RivalModPowerPct:   // these three wait for the other fighter
+        case ModEffect::PassiveJam:         // (Combat::readRivalMods)
+        case ModEffect::CopyRivalMods:
         case ModEffect::None:
             break;
     }
 }
 
 // ECC Memory and Load Balancer declare a % of max Health, and the damage pipeline compares a hit
-// with a flat number. Runs once every mod is in, so a MaxHealth one in another slot counts.
-void resolveHealthShares(Combatant& c) {
-    const auto shareOfHealth = [&](int pct) { return std::max(1, c.maxHealth * pct / 100); };
-    if (ModState* ecc = c.mods.find(ModEffect::MaxHitCapPct))
-        ecc->mag = shareOfHealth(ecc->mag);
+// with a flat number. Runs once for each `kind`, with every mod in, so a MaxHealth one in another
+// slot counts.
+void resolveHealthShares(Combatant& c, ModEffect kind) {
+    ModState* held = c.mods.find(kind);
+    if (!held) return;
     // A Load Balancer that declares no deferred share has nothing to split.
-    if (ModState* lb = c.mods.find(ModEffect::LoadBalance))
-        lb->mag = lb->mag2 > 0 ? shareOfHealth(lb->mag) : 0;
+    const bool splitsNothing = kind == ModEffect::LoadBalance && held->mag2 <= 0;
+    held->mag = splitsNothing ? 0 : std::max(1, c.maxHealth * held->mag / 100);
 }
 
 }  // namespace
+
+void fitCopiedMod(Combatant& c, const ModDef& m) {
+    if (m.requiresLine && !(c.line && std::strcmp(m.requiresLine, c.line) == 0)) return;
+    // A share of Health already resolved to a flat number cannot be weighed against a percentage.
+    if (c.mods.find(m.effectKind)) return;
+    const int before = c.maxHealth;
+    installMod(c, m);
+    c.health += c.maxHealth - before;
+    if (m.effectKind == ModEffect::MaxHitCapPct || m.effectKind == ModEffect::LoadBalance)
+        resolveHealthShares(c, m.effectKind);
+}
 
 Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet,
                               const MoveLoadout& moves, const ModSlots& mods) {
@@ -176,10 +191,13 @@ Combatant makePlayerCombatant(const ContentRegistry& reg, const CreatureDef& pet
     c.fragMultPct = pet.fragMultPct;
     seatMoves(reg, c, moves);
     for (int i = 0; i < kModSlots; ++i)
-        if (const ModDef* m = mods.equipped(i) ? reg.mod(mods.equipped(i)) : nullptr)
+        if (const ModDef* m = mods.equipped(i) ? reg.mod(mods.equipped(i)) : nullptr) {
+            c.worn[c.wornCount++] = m;
             installMod(c, *m);
+        }
     c.health = c.maxHealth;
-    resolveHealthShares(c);
+    resolveHealthShares(c, ModEffect::MaxHitCapPct);
+    resolveHealthShares(c, ModEffect::LoadBalance);
     resolveChains(reg, c);
     buildWildPools(reg, c, c.stage);
     return c;

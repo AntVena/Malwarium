@@ -33,6 +33,7 @@ constexpr ModRule kModRules[] = {
     // Tripwire's threshold is its mag2, so the widest window wins.
     {ModEffect::ConditionalThorns,    ModCombine::HighestMag2, 0,   false},
     {ModEffect::ScrambleWard,         ModCombine::HighestMag,  0,   false},
+    {ModEffect::StealGuardPct,        ModCombine::HighestMag,  100, false},
     {ModEffect::StealAmplifyPct,      ModCombine::Sum,         0,   false},
     {ModEffect::ExecOverridePct,      ModCombine::Sum,         100, false},
     {ModEffect::ReplicaSpawnPct,      ModCombine::Sum,         100, false},
@@ -86,7 +87,7 @@ bool ModStateSet::spend(ModEffect kind) {
 
 ModState* ModStateSet::slot(ModEffect kind) {
     if (ModState* s = find(kind)) return s;
-    if (n_ >= kModSlots) return nullptr;
+    if (n_ >= kCap) return nullptr;
     ModState* s = &e_[n_++];
     s->kind = kind;
     const ModRule* r = modRule(kind);

@@ -80,7 +80,7 @@ void test_expl_picker_says_where_each_activity_stands() {
     fb = on(ExplCat::Story);
     CHECK(reads(fb, fmt("%d/%d AREAS CLEARED", kExplSectors - 1, kExplSectors), Pal::INK_DIM));
     CHECK(reads(fb, "ENDLESS", Pal::INK) && reads(fb, "NO RUN YET", Pal::INK_DIM));
-    CHECK(reads(fb, kTourneyName, Pal::INK) && reads(fb, "NO RUN IN PLAY", Pal::INK_DIM));
+    CHECK(reads(fb, kTourneyName, Pal::INK) && reads(fb, "LIGHT CLASS", Pal::INK_DIM));
     CHECK(reads(fb, "CHAPTERS", Pal::INK) && reads(fb, "9 UNLOCKED", Pal::INK_DIM));
     CHECK(!reads(fb, "??????", Pal::INK_DIM));
 

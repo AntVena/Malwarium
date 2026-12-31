@@ -23,6 +23,7 @@ struct ExplPickerView {
     // standing in it and which round it is on, from 0.
     bool tourneyRunning = false;
     int tourneyAlive = 0;
+    int petLevel = 0;   // names the class a bracket drawn now would be in
     int tourneyRound = 0;
     int beat = 0;                            // the focused name's pulse
 };

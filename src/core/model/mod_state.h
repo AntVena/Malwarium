@@ -49,7 +49,8 @@ struct ModRule {
 // post-battle kinds (PostBattleBits, FatigueFragCut) are read by the Game off ModDef.
 const ModRule* modRule(ModEffect kind);
 
-// At most one entry per kind, so the kModSlots equipped mods can never overflow it.
+// At most one entry per kind. Room for a pet's own mods and a copy of each of a rival's
+// (ModEffect::CopyRivalMods), so a fight can never overflow it.
 class ModStateSet {
 public:
     ModState* find(ModEffect kind);
@@ -82,7 +83,8 @@ public:
 
 private:
     ModState* slot(ModEffect kind);   // existing entry, or a fresh one (nullptr if full)
-    ModState e_[kModSlots];
+    static constexpr int kCap = 2 * kModSlots;
+    ModState e_[kCap];
     int n_ = 0;
 };
 

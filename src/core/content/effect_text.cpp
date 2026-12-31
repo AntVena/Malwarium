@@ -183,6 +183,7 @@ EffectText effectText(const MoveDef& d) {
         {"stackDefCap", d.stackDefenseCap},
         {"pierce", d.armorPiercePct},
         {"cash", d.ransomCashPct},
+        {"strip", d.tearDownPct},
         {"lock", d.lockTurns},
         {"scramble", d.scrambleTurns},
         {"dot", d.dotDamage ? d.dotDamage : d.poolRetaliateDot},
@@ -376,6 +377,10 @@ SpecRows specRows(const ModDef& d) {
             break;
         case ModEffect::FaradayCut: s.add("DOT", "-%d%%", d.magnitude); break;
         case ModEffect::ScrambleWard: s.flag("NO SCRAMBLE"); break;
+        case ModEffect::RivalModPowerPct: s.add("POWER/RIVAL MOD", "%+d%%", d.magnitude); break;
+        case ModEffect::StealGuardPct: s.add("STEALS", "-%d%%", d.magnitude); break;
+        case ModEffect::PassiveJam: s.add("JAM", "%dTURN", d.magnitude); break;
+        case ModEffect::CopyRivalMods: s.flag("COPIES RIVAL MODS"); break;
         case ModEffect::RegenPerTurn: s.add("REGEN", "%+d/TURN", d.magnitude); break;
         case ModEffect::ArmorPiercePct: s.add("PIERCE", "%d%%", d.magnitude); break;
         case ModEffect::FirstStrikeRankMult: s.flag("1ST HIT x ATK RANK"); break;
@@ -449,6 +454,8 @@ SpecRows specRows(const MoveDef& d) {
         s.add(d.kind == MoveDef::Kind::Defend ? "DEMAND" : "+POOL", "%d%%", d.ransomCashPct);
     if (d.lockTurns) s.add("FREEZE", "%d", d.lockTurns);
     if (d.scrambleTurns) s.add("SCRAMBLE", "%d", d.scrambleTurns);
+    if (d.tearDownPct) s.add("TEAR DOWN", "%d%%", d.tearDownPct);
+    if (d.replays) s.flag("REPLAY");
     if (d.dotDamage) s.add("DOT", "%dx%d", d.dotDamage, d.dotTurns);
     // Early, and short, so that it shares a line with the row above.
     if (d.stealMaxHpPct) s.add("MAX HP", "%d%%", d.stealMaxHpPct);

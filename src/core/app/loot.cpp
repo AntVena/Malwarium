@@ -7,6 +7,7 @@
 #include "core/app/operator.h"
 #include "core/content/areas/area_defs.h"
 #include "core/content/content_themes.h"
+#include "core/content/content_tournament.h"
 #include "core/model/weighted_pick.h"
 
 namespace mal {
@@ -47,17 +48,28 @@ const ItemDef* drawLoot(const LootEntry* pool, int poolSize, const OperatorShelv
     return hit < 0 ? nullptr : reg.item(pool[hit].id);
 }
 
-const char* drawAreaMod(int area, const ContentRegistry& reg, uint32_t& rng) {
-    const AreaMods mods = modsOf(area);
+namespace {
+const char* drawFrom(const AreaMods& mods, const ContentRegistry& reg, uint32_t& rng) {
     const int hit =
         weightedPick(rng, mods.count, [&](int i) { return modWeight(reg.mod(mods.ids[i])); });
     return hit < 0 ? nullptr : mods.ids[hit];
+}
+}  // namespace
+
+const char* drawAreaMod(int area, const ContentRegistry& reg, uint32_t& rng) {
+    return drawFrom(modsOf(area), reg, rng);
+}
+
+const char* drawArenaMod(const ContentRegistry& reg, uint32_t& rng) {
+    return drawFrom({kTourneyModPool, kTourneyModCount}, reg, rng);
 }
 
 const char* drawAnyMod(const ContentRegistry& reg, uint32_t& rng) {
     const std::vector<const ModDef*> all = reg.allMods();
     const int hit = weightedPick(rng, static_cast<int>(all.size()),
-                                 [&all](int i) { return modWeight(all[i]); });
+                                 [&all](int i) {
+                                     return arenaOnlyMod(all[i]->id) ? 0 : modWeight(all[i]);
+                                 });
     return hit < 0 ? nullptr : all[hit]->id;
 }
 

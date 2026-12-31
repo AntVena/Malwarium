@@ -4,6 +4,10 @@
 // cannot say which half went wrong.
 #include "test_gates.h"
 
+#include <set>
+
+#include "core/app/loot.h"
+#include "core/content/areas/area_defs.h"
 #include "core/content/content_backgrounds.h"
 #include "core/content/content_crews.h"
 #include "core/content/content_tournament.h"
@@ -85,7 +89,8 @@ void test_tourney_entrants_are_legal_petware() {
         for (int slot = 0; slot < kTourneySlots; ++slot) {
             const TourneyFighter f = tourneyEntrant(reg(), seed * 2654435761u, slot);
             const int level = static_cast<int>(f.spec.level);
-            CHECK(level >= kTourneyMinLevel && level <= kTourneyMaxLevel);
+            const WeightClassDef& cls = kWeightClasses[tourneyClass(seed * 2654435761u)];
+            CHECK(level >= cls.minLevel && level <= cls.maxLevel);
 
             const CreatureDef* pet = reg().creature(f.spec.creatureId);
             CHECK(pet != nullptr);
@@ -495,9 +500,7 @@ void test_dock_tap_fights_and_hold_reads() {
 // the final's own opponent, so what is asserted here is the MAPPING (which condition
 // lights which row), not that any particular seed rolls a particular rival.
 void test_dock_shape_rows_read_the_final() {
-    // A Process-stage pet, low-level enough that the arena's uniform 1..60 draw all but
-    // certainly outranks it. The STAGE is the point: "bruinforce" is a Daemon, so it is
-    // the wrong pet to ask this question with.
+    // A Process-stage pet: "bruinforce" is a Daemon, so it is the wrong one to ask with.
     Game low{StartMode::Hatched, "paypup"};
     CHECK(low.pet() && low.pet()->stage != Stage::Daemon);
     openBracket(low);
@@ -506,8 +509,14 @@ void test_dock_shape_rows_read_the_final() {
     const int oppLevel = toFinal.opponent.spec.level;
     const int ownLevel = low.petRecord().level;
     low.crownTourneyChampion();
-    // PUNCHING UP is unconditional here: a just-hatched pet has not reached Daemon.
-    CHECK(earned(low, "DOCK_PUNCHING_UP"));
+    // A hatchling's own class fields no Daemon, so there is nobody to punch up at...
+    CHECK(!earned(low, "DOCK_PUNCHING_UP"));
+    // ...until it stands in the heaviest, where everyone is one.
+    Game up{StartMode::Hatched, "paypup"};
+    up.livePet().level = kWeightClasses[kWeightClassCount - 1].minLevel;
+    openBracket(up);
+    up.crownTourneyChampion();
+    CHECK(earned(up, "DOCK_PUNCHING_UP"));
     // UNDERDOG follows the levels the seed actually rolled, asserted both ways so the
     // gate reads the condition rather than assuming the draw.
     CHECK(earned(low, "DOCK_UNDERDOG") == (oppLevel > ownLevel));
@@ -577,7 +586,7 @@ void test_tourney_screen_copy_fits_its_panel() {
     char tell[40], either[40];
     std::snprintf(tell, sizeof(tell), "AT %d%% HEALTH", kExploitLastStandPct);
     std::snprintf(either, sizeof(either), "ANYONE AT %d%%", kExploitMidFightPct);
-    const char* beside[] = {"TITLE TAKEN", bits, purse, "+1 MOD", "FROM TURN 1", tell, either};
+    const char* beside[] = {"TITLE TAKEN", bits, purse, "MOD: NO ROOM", "FROM TURN 1", tell, either};
     for (const char* l : beside) CHECK(textWidth(l) <= narrowest);
     // An operator handle is the card's first line as well as a field row, so it has to
     // clear the same column.
@@ -645,7 +654,14 @@ void test_dock_receipt_is_what_landed() {
         CHECK(says(g, "TITLE TAKEN", Pal::INK));
         CHECK(says(g, fmt("+%d BITS", kTourneyWinBits).c_str(), Pal::INK_DIM));
         CHECK(says(g, fmt("+%d XP", everEarned(g) - xp).c_str(), Pal::INK_DIM));
-        CHECK(says(g, "+1 MOD", Pal::INK_DIM));
+        // The mod by name: it was not in the pool before, so it is the one that is now.
+        int kept = 0;
+        for (int i = 0; i < kTourneyModCount; ++i) {
+            if (!g.operatorRecord().modPool.countOf(kTourneyModPool[i])) continue;
+            ++kept;
+            CHECK(g.tourneyRun()->purse->mod == g.content().mod(kTourneyModPool[i]));
+        }
+        CHECK(kept == 1);
         CHECK(hints(g, "ANY BUTTON", Pal::INK));
     }
     MemSaveStore store;
@@ -772,6 +788,78 @@ void test_tourney_brief_fits_its_page() {
     // would draw clipped and never scroll past.
     for (int top = 0; top < kTourneyBriefCount; ++top)
         CHECK(proseRowsFitting(rows, top, 46) >= 1);
+}
+
+// A bracket is held in the class of the pet that opened it, and stays there while that pet
+// levels. Every class is one level after the last, and wide.
+void test_tourney_class_is_the_pets_and_holds() {
+    for (int c = 0; c < kWeightClassCount; ++c) {
+        const WeightClassDef& w = kWeightClasses[c];
+        CHECK(w.minLevel == (c ? kWeightClasses[c - 1].maxLevel + 1 : 1));
+        CHECK(w.maxLevel - w.minLevel >= 12);
+        CHECK(weightClassFor(w.minLevel) == c && weightClassFor(w.maxLevel) == c);
+        for (uint32_t seed : {0u, 1u, 2u, 3u, 77u, 0x80000000u, 0xFFFFFFFEu, 0xFFFFFFFFu}) {
+            const uint32_t held = tourneySeedFor(seed, c);
+            CHECK(held != 0 && tourneyClass(held) == c);
+        }
+        Game g{StartMode::Hatched, "paypup"};
+        g.livePet().level = w.minLevel;
+        openBracket(g);
+        CHECK(tourneyClass(g.tourneyRun()->seed) == c);
+        CHECK(says(g, (std::string(w.name) + " 1/3").c_str(), Pal::INK_DIM));
+        g.livePet().level = kTourneyMaxLevel + 40;
+        CHECK(tourneyClass(g.tourneyRun()->seed) == c);
+    }
+    CHECK(weightClassFor(0) == 0 && weightClassFor(kTourneyMaxLevel + 1) == kWeightClassCount - 1);
+}
+
+// Reaching the final teaches one of the dock's moves, once each and not before, and says so on the
+// bracket and on the verdict after it.
+void test_tourney_final_teaches_a_dock_move() {
+    Game g{StartMode::Hatched, "paypup"};
+    const auto known = [&] {
+        int n = 0;
+        for (int i = 0; i < kTourneyMoveCount; ++i)
+            n += g.petRecord().moves.owns(kTourneyMovePool[i]);
+        return n;
+    };
+    openBracket(g);
+    for (int run = 1; run <= kTourneyMoveCount + 1; ++run) {
+        if (run > 1) armBracket(g);   // the last verdict was dismissed onto the list
+        const int before = known();
+        const bool due = before < kTourneyMoveCount;
+        for (int bout = 1; bout < kTourneyRounds; ++bout) {
+            CHECK(known() == before && !g.tourneyRun()->learnt);
+            g.settleTourneyBout(true);
+        }
+        CHECK(known() == before + due && (g.tourneyRun()->learnt != nullptr) == due);
+        const std::string told =
+            due ? std::string("LEARNT ") + g.tourneyRun()->learnt->displayName : "";
+        if (due) CHECK(says(g, told.c_str(), Pal::INK));
+        g.eliminateFromTourney();
+        CHECK(known() == before + due);
+        if (due) CHECK(says(g, told.c_str(), Pal::INK_DIM));
+        tapB(g);
+    }
+}
+
+// The dock's mods are won there and nowhere else: no area, dive or cache draws one, and the arena
+// draws nothing else.
+void test_arena_prizes_come_from_the_arena_alone() {
+    uint32_t rng = 9;
+    std::set<std::string> won;
+    for (int i = 0; i < 4000; ++i) {
+        CHECK(!arenaOnlyMod(drawAnyMod(reg(), rng)));
+        const char* prize = drawArenaMod(reg(), rng);
+        CHECK(arenaOnlyMod(prize));
+        won.insert(prize);
+    }
+    CHECK(static_cast<int>(won.size()) == kTourneyModCount);
+    for (int a = 0; a < kExplSectors; ++a)
+        for (int k = 0; k < area(a).modPoolCount; ++k)
+            CHECK(!arenaOnlyMod(area(a).modPoolIds[k]));
+    for (const EndlessZoneDef* z : kEndlessZones)
+        for (int k = 0; k < z->modPoolCount; ++k) CHECK(!arenaOnlyMod(z->modPoolIds[k]));
 }
 
 // SCOUTING a rival names every move and mod they carry, their stat spread and their Exploit, in the

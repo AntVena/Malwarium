@@ -402,9 +402,9 @@ const AchievementDef kAchievements[] = {
     {/*wire=*/101, "DOCK_UNDERDOG", "Underdog",
      "Take the bracket against a higher-level operator in the final.",
      AchSeries::Event, 0, {bits(150), item("sealed_cache_rare")}},
-    // A capstone, since the later entrants are always Daemons.
+    // A capstone: only the two heavier classes field a Daemon.
     {/*wire=*/102, "DOCK_PUNCHING_UP", "Punching Up",
-     "Take the bracket with a pet that has not reached Daemon.",
+     "Beat a Daemon in the final with a pet that has not reached Daemon.",
      AchSeries::Event, 0, {bits(400), item("commend_cache")}},
 
     // --- The LINK duel ---------------------------------------------------------

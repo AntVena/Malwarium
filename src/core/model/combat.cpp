@@ -1,4 +1,5 @@
 #include "core/model/combat.h"
+#include "core/model/combat_factory.h"
 #include "core/model/level_curves.h"
 
 #include <algorithm>
@@ -43,12 +44,38 @@ void Combat::callBeforeFirstBlow(Outcome outcome) {
     outcome_ = outcome;
 }
 
+// The arena's mods, which read the other pet. Copies first, so a copied stat is part of what
+// everything after it measures. Off what each WORE, so two Modchips never copy a copy.
+void Combat::readRivalMods() {
+    const auto each = [&](auto&& read) {
+        read(player_, enemy_);
+        read(enemy_, player_);
+    };
+    each([](Combatant& self, const Combatant& rival) {
+        if (!self.wears(ModEffect::CopyRivalMods)) return;
+        for (int i = 0; i < rival.wornCount; ++i) fitCopiedMod(self, *rival.worn[i]);
+    });
+    each([](Combatant& self, const Combatant& rival) {
+        self.powerMultPct = self.powerMultPct *
+                            (100 + self.wornMag(ModEffect::RivalModPowerPct) * rival.wornCount) /
+                            100;
+    });
+    each([](const Combatant& self, Combatant& rival) {
+        const int turns = self.wornMag(ModEffect::PassiveJam);
+        if (turns <= 0) return;
+        rival.jam = {turns, rival.linePassives, rival.polymorphic};
+        rival.linePassives = 0;
+        rival.polymorphic = false;
+    });
+}
+
 // What both fighters settle at the opening bell. Each step runs for the player first, since the
 // ones that roll share one rng() stream.
 void Combat::settleOpening() {
     Combatant* const both[] = {&player_, &enemy_};
     // A bubble carried in arms the frenzy lean as a cast would.
     for (Combatant* c : both) c->raiseShield(0);
+    readRivalMods();
     // Race Condition (mod): here, because it needs the fight's seed.
     for (Combatant* c : both) {
         if (rolls(c->mods.mag(ModEffect::GambleBattlePowerPct)))
@@ -173,6 +200,7 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
         return;
     }
 
+    if (mv->tearDownPct > 0) tearDown(target, mv->tearDownPct);
     trackFrenzyStreak(actor, *mv);
     // The captor swinging what it seized: the move is in that slot while the ransom runs.
     const bool swingingSeized =
@@ -209,6 +237,16 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     applyOnHitRiders(target, *mv);
 }
 
+// The Health inside a bubble and the pet are left alone: this undoes what was BUILT.
+void Combat::tearDown(Combatant& target, int pct) {
+    target.shieldHp -= target.shieldHp * pct / 100;
+    if (target.shieldHp == 0) target.phishShieldPeak = 0;
+    if (!statsFloored(target)) target.stackDefenseBonus -= target.stackDefenseBonus * pct / 100;
+    if (target.trojanTrapCount > 0) --target.trojanTrapCount;
+    if (target.wormReplicaCount > 0)
+        target.wormReplicas[--target.wormReplicaCount] = WormReplica{};
+}
+
 // A turn spent bracing turns the held ransom into Power, without spending it.
 void Combat::workUp(Combatant& actor) {
     actor.powerMultPct +=
@@ -228,6 +266,11 @@ static int stackRoom(int held, int gain, int cap) {
 
 // What a siphon takes from a stat at `have`: what it asked for, or all there is above the floor.
 // The thief is paid only what was taken.
+//
+// Copy Protection (mod) cuts what was asked for.
+static int guardedSteal(const Combatant& target, int pct) {
+    return pct * (100 - target.mods.mag(ModEffect::StealGuardPct)) / 100;
+}
 template <typename T>
 static T siphonable(T have, T asked, T floor) {
     return std::min(asked, std::max(T(0), have - floor));
@@ -235,6 +278,7 @@ static T siphonable(T have, T asked, T floor) {
 
 // The thief gains kStealPowerGainPct of what left. True when anything moved.
 bool Combat::siphonPower(Combatant& actor, Combatant& target, int pct) {
+    pct = guardedSteal(target, pct);
     const int stolen = siphonable(target.powerMultPct, target.powerMultPct * pct / 100,
                                   kStealPowerFloorPct);
     if (stolen <= 0) return false;
@@ -624,13 +668,14 @@ Combat::BubbleSteals Combat::rollBubbleSteals(const Combatant& actor, const Move
 
 // A rating already below zero has nothing to give.
 void Combat::siphonDefense(Combatant& actor, Combatant& target, int pct) {
-    const int stolen = std::max(0, target.defense * pct / 100);
+    const int stolen = std::max(0, target.defense * guardedSteal(target, pct) / 100);
     actor.defense += stolen;
     target.defense -= stolen;
 }
 
 // In float: near the floor a percentage of an int speed would truncate to nothing.
 void Combat::siphonSpeed(Combatant& actor, Combatant& target, int pct) {
+    pct = guardedSteal(target, pct);
     const float stolen = siphonable(target.speed, target.speed * pct / 100.0f,
                                     static_cast<float>(kStealSpeedFloor));
     actor.speed += stolen;
@@ -638,6 +683,7 @@ void Combat::siphonSpeed(Combatant& actor, Combatant& target, int pct) {
 }
 
 void Combat::drainHealth(Combatant& actor, Combatant& target, int pct) {
+    pct = guardedSteal(target, pct);
     const int stolen = std::max(0, target.health) * pct / 100;   // the hit may have killed it
     target.health -= stolen;
     actor.heal(stolen);
@@ -645,7 +691,7 @@ void Combat::drainHealth(Combatant& actor, Combatant& target, int pct) {
 
 // The Health inside the ceiling crosses with it, or the thief gains room it cannot fill.
 void Combat::siphonMaxHealth(Combatant& actor, Combatant& target, int pct) {
-    const int stolen = target.maxHealth * pct / 100;
+    const int stolen = target.maxHealth * guardedSteal(target, pct) / 100;
     if (stolen >= target.maxHealth) return;
     target.maxHealth -= stolen;
     target.health = std::min(target.health, target.maxHealth);
@@ -694,8 +740,21 @@ int Combat::execOverrideChance(const Combatant& trojan) const {
     return pct;
 }
 
+// Signal Jammer runs out: the passive is back for the turn after its last. What a wildcard lent
+// meanwhile stays.
+static void wakeJammed(Combatant& c) {
+    if (c.jam.turns > 0) {
+        --c.jam.turns;
+        return;
+    }
+    c.linePassives |= c.jam.passives;
+    c.polymorphic = c.polymorphic || c.jam.polymorphic;
+    c.jam = {};
+}
+
 // One fighter's turn, in the order the gates hold (test_pipeline_* in test_combat.cpp).
 void Combat::resolveTurn(Combatant& actor, Combatant& target, Side side) {
+    wakeJammed(actor);
     if (payTurnStartDebts(actor, side)) return;
     healAtTurnStart(actor);
     if (settleRansom(actor, side)) return;
@@ -808,7 +867,15 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
             actor.wildPools[cast.moveIdx].lastRolled = drawn;
         }
     }
+    if (cast.mv->replays) cast.mv = replayOf(*cast.mv, seat(opposite(side)));
     return cast;
+}
+
+// `mv` itself when there is nothing to repeat: nothing cast yet, another replay, or a wind-up,
+// which would have to be charged across turns this one does not have.
+const MoveDef* Combat::replayOf(const MoveDef& mv, const Combatant& target) const {
+    const MoveDef* last = target.lastCast;
+    return last && !last->replays && last->channelTurns <= 1 ? last : &mv;
 }
 
 bool Combat::hijackCast(Combatant& actor, Combatant& target, const TurnCast& cast,
@@ -867,6 +934,7 @@ void Combat::landCast(Combatant& actor, Combatant& target, const TurnCast& cast,
     // Once resolved, so a fresh replica joins the next swing and not this one.
     rollWormSpawn(actor, *mv);
     actor.lastMoveIdx = cast.moveIdx;
+    actor.lastCast = mv;
 }
 
 void Combat::repeatOnFailover(Combatant& actor, Combatant& target, const TurnCast& cast,

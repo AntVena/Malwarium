@@ -75,7 +75,8 @@ namespace {
 void bracketPlace(const TourneyRun& run, char* buf, int n) {
     if (run.phase == TourneyPhase::Champion) std::snprintf(buf, n, "CHAMPION");
     else if (run.phase == TourneyPhase::Eliminated) std::snprintf(buf, n, "ELIMINATED");
-    else std::snprintf(buf, n, "ROUND %d/%d", run.round + 1, kTourneyRounds);
+    else std::snprintf(buf, n, "%s %d/%d", kWeightClasses[tourneyClass(run.seed)].name,
+                       run.round + 1, kTourneyRounds);
 }
 
 // The operator's own reads like every other, so all eight compare.
@@ -132,8 +133,15 @@ void ArenaScreen::drawBracket(Framebuffer& fb, const ArenaHost& host) const {
     drawFoot(fb, host);
 
     if (runOf(host).phase == TourneyPhase::Ready) {
-        drawButtonHint(fb, kMargin, kDockGestureY, "HOLD B SCOUT  A+C BRIEF",
-                       palColor(Pal::INK_DIM));
+        // Two rounds have shown the gestures by the time there is a move to announce over them.
+        if (const MoveDef* m = runOf(host).learnt) {
+            char learnt[32];
+            std::snprintf(learnt, sizeof(learnt), "LEARNT %s", m->displayName);
+            drawText(fb, kMargin, kDockGestureY, learnt, palColor(Pal::INK));
+        } else {
+            drawButtonHint(fb, kMargin, kDockGestureY, "HOLD B SCOUT  A+C BRIEF",
+                           palColor(Pal::INK_DIM));
+        }
         drawHintBand(fb, "A NEXT   B BOUT   C BACK");
     } else {
         drawHintBand(fb, "ANY BUTTON");
@@ -156,7 +164,8 @@ DockCard dockCard(const TourneyRun& run, const CreatureDef* opponent) {
             std::snprintf(copy.line[1], sizeof(copy.line[1]), "+%d BITS", run.purse->bits);
             std::snprintf(copy.line[2], sizeof(copy.line[2]), "+%d XP", run.purse->xp);
             std::snprintf(copy.line[3], sizeof(copy.line[3]),
-                          run.purse->modKept ? "+1 MOD" : "MOD: NO ROOM");
+                          "%s%s", run.purse->mod ? "+" : "",
+                          run.purse->mod ? run.purse->mod->displayName : "MOD: NO ROOM");
         } else {
             std::snprintf(copy.line[1], sizeof(copy.line[1]), "PURSE PAID");
         }
@@ -164,6 +173,8 @@ DockCard dockCard(const TourneyRun& run, const CreatureDef* opponent) {
         // With nobody on the dock, the words have the whole width.
         std::snprintf(copy.line[0], sizeof(copy.line[0]), "KNOCKED OUT OF THE DRAW");
         std::snprintf(copy.line[1], sizeof(copy.line[1]), "THE BRACKET GOES ON");
+        if (run.learnt)
+            std::snprintf(copy.line[2], sizeof(copy.line[2]), "LEARNT %s", run.learnt->displayName);
     } else if (opp >= 0) {
         std::snprintf(copy.line[0], sizeof(copy.line[0]), "%s",
                       tourneyCard(run.seed, opp).handle);
@@ -386,7 +397,7 @@ void ArenaScreen::onButton(ArenaHost& host, const ButtonEvent& ev) {
         // A tap or a hold, settled on release (releaseB, holdB).
         host.armHoldB();
     } else if (ev.button == Button::C) {
-        // Not a forfeit: the run is saved, and its EXPL row says IN PLAY.
+        // Not a forfeit: the run is saved, and its EXPL row says which round.
         host.leaveArena();
     }
 }

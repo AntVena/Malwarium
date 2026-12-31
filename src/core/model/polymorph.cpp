@@ -68,6 +68,8 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.chainNextId != nullptr);
     set(m.speedRefundPct > 0);
     set(m.poolRetaliateDot > 0);
+    set(m.tearDownPct > 0);
+    set(m.replays);
     return mask;
 }
 

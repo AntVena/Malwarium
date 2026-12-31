@@ -58,6 +58,14 @@ enum class ModEffect : uint8_t {
     // Metamorphic: an EFFECT KIND not yet cast this fight (moveEffectMask) pays magnitude of
     // Polymorph's points. Polymorph counts distinct MOVES, so plain swings pay this nothing.
     PolymorphEffectPct,
+
+    // --- The arena's --------------------------------------------------------------
+    // Each reads something only a PET brings to a fight (mods, a line passive, a stat worth
+    // stealing), so a malbeast gives it nothing to work with.
+    RivalModPowerPct,     // +magnitude% attack power per mod the other pet wears
+    StealGuardPct,        // every steal aimed at the pet takes magnitude% less
+    PassiveJam,           // the other pet's line passive sleeps through its first magnitude turns
+    CopyRivalMods,         // also wears a copy of each of the other pet's mods it could use
 };
 
 // A mod is PERMANENT: consumed on equip, and overwriting it discards it. Three independent axes:

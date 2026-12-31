@@ -321,6 +321,21 @@ const ModDef kMods[] = {
     {/*wire=*/85, "recompiler", "Recompiler", "+SPD",
      "It rebuilds itself between swings: +{mag} speed ({magBonus} for Metamorphic).",
      false, ItemDef::Rarity::Epic, 6, 71, ModEffect::Speed, 9, 0, "metamorphic", 9},
+
+    // --- ROCK THE DOCK's own (kTourneyModPool), at the depth of the Bayou it is held in
+    {/*wire=*/86, "dongle_reader", "Dongle Reader", "+POW/MOD",
+     "Runs on their hardware: attack power +{mag}% for each mod the other pet wears.",
+     false, ItemDef::Rarity::Uncommon, 2, 12, ModEffect::RivalModPowerPct, 14},
+    {/*wire=*/87, "copy_protection", "Copy Protection", "-STEAL",
+     "Your stats do not leave with anyone: steals take {mag}% less from you.",
+     false, ItemDef::Rarity::Uncommon, 2, 14, ModEffect::StealGuardPct, 80},
+    {/*wire=*/88, "signal_jammer", "Signal Jammer", "JAM",
+     "The other pet's line passive stays silent for its first {mag} turns.",
+     false, ItemDef::Rarity::Rare, 2, 17, ModEffect::PassiveJam, 12},
+    {/*wire=*/89, "modchip", "Modchip", "COPY MODS",
+     "Reads what they came with: you fight wearing a copy of every mod the other pet has that "
+     "you could use.",
+     false, ItemDef::Rarity::Epic, 2, 20, ModEffect::CopyRivalMods},
 };
 const int kModsCount = sizeof(kMods) / sizeof(kMods[0]);
 

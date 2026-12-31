@@ -234,6 +234,9 @@ private:
     enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike };
     void setLast(const char* name, int dmg, Side side, TurnKind kind);
     void settleOpening();
+    void readRivalMods();
+    const MoveDef* replayOf(const MoveDef& mv, const Combatant& target) const;
+    void tearDown(Combatant& target, int pct);
     void checkOutcome();
 
     Combatant player_, enemy_;

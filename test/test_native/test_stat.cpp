@@ -269,7 +269,7 @@ void test_every_move_rider_is_in_its_readout() {
         &MoveDef::trapEvasionPct,   &MoveDef::trapReboundPct,      &MoveDef::trapArmorRot,
         &MoveDef::trapPassiveBonusPct, &MoveDef::replicaSpawnPct,  &MoveDef::speedRefundPct,
         &MoveDef::poolRetaliateDot, &MoveDef::poolRetaliateTurns,  &MoveDef::scrambleTurns,
-        &MoveDef::ransomCashPct,
+        &MoveDef::ransomCashPct,    &MoveDef::tearDownPct,
     };
     for (int i = 0; i < kMovesCount; ++i)
         for (int MoveDef::* rider : kRiders) {
@@ -286,6 +286,7 @@ void test_every_move_rider_is_in_its_readout() {
         const MoveDef& m = kMoves[i];
         const bool defends = m.kind == MoveDef::Kind::Defend;
         CHECK(readoutHas(m, "ARMS RANSOM") == (m.armsRansom != 0));
+        CHECK(readoutHas(m, "REPLAY") == m.replays);
         CHECK(readoutHas(m, "CHANNEL") == (m.channelTurns > 1));
         CHECK(readoutHas(m, "PASSES SHIELDS") == moveIsPureRider(m));
         // What one number is called turns on which side of a fight the move is for.

@@ -90,11 +90,20 @@ bool alreadyPicked(const char (*cells)[kPvpIdCap], int count, const char* id) {
 // The handle, and the FIRST roll off the slot's stream, so the fighter that goes on rolling from
 // `s` is the one the card named.
 TourneyCard dealCard(uint32_t seed, int slot, uint32_t& s) {
+    const WeightClassDef& cls = kWeightClasses[tourneyClass(seed)];
     return {tourneyHandleName(handleIndexFor(seed, slot)),
-            rollRange(s, kTourneyMinLevel, kTourneyMaxLevel)};
+            rollRange(s, cls.minLevel, cls.maxLevel)};
 }
 
 }  // namespace
+
+int tourneyClass(uint32_t seed) { return static_cast<int>(seed % kWeightClassCount); }
+
+uint32_t tourneySeedFor(uint32_t seed, int cls) {
+    // Off 0, which is no run, and off the top, where the class would carry past 32 bits.
+    seed = std::clamp<uint32_t>(seed, kWeightClassCount, UINT32_MAX - 2 * kWeightClassCount);
+    return seed - seed % kWeightClassCount + static_cast<uint32_t>(cls);
+}
 
 int tourneyPlayerSlot(uint32_t seed) {
     uint32_t s = slotSeed(seed, kTourneySlots);   // a stream no entrant slot uses

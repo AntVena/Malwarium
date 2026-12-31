@@ -13,6 +13,7 @@
 #include "core/content/content_achievements.h"
 #include "core/content/content_recipes.h"
 #include "core/content/content_tables.h"
+#include "core/content/content_tournament.h"
 #include "core/content/creatures/creature_lines.h"
 #include "core/content/items/item_families.h"
 #include "core/content/effect_text.h"
@@ -118,13 +119,14 @@ void listItem(const char* val, bool& first) {
 // `"zones": [...]`: the name of every place that `ladderHas(area)` or `endlessHas(zone)`
 // says yes to, the ladder first.
 template <typename LadderHas, typename EndlessHas>
-void fieldZones(LadderHas ladderHas, EndlessHas endlessHas) {
+void fieldZones(LadderHas ladderHas, EndlessHas endlessHas, bool inArena = false) {
     std::fputs("\"zones\": [", stdout);
     bool first = true;
     for (int a = 0; a < kAreaCount; ++a)
         if (ladderHas(a)) listItem(area(a).name, first);
     for (const EndlessZoneDef* z : kEndlessZones)
         if (endlessHas(*z)) listItem(z->name, first);
+    if (inArena) listItem(kTourneyName, first);
     std::fputs("]", stdout);
 }
 
@@ -213,7 +215,8 @@ void dumpMods() {
         fieldZones([&](int a) { return inPool(d.id, area(a).modPoolIds, area(a).modPoolCount); },
                    [&](const EndlessZoneDef& z) {
                        return inPool(d.id, z.modPoolIds, z.modPoolCount);
-                   });
+                   },
+                   arenaOnlyMod(d.id));
         std::fputs(i + 1 < kModsCount ? "},\n" : "}\n", stdout);
     }
     std::fputs("],\n", stdout);
