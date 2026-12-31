@@ -7141,7 +7141,7 @@ window.PEDIA_DATA = {
       "power": 0,
       "turns": 1,
       "minStage": "Process",
-      "desc": "Touches up the disguise: mends up to 50% of the bubble, and every new one is 25% thicker.",
+      "desc": "Touches up the disguise: mends 50% of a bubble, and every new one is 25% thicker. Overfull, it hides you and pays nothing.",
       "stats": "MENDS 50% / THICKER +25%",
       "group": "phishing",
       "icon": "assets/icons/ICON_LINE_PHISHING.png"

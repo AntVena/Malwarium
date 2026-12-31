@@ -153,8 +153,11 @@ twice for one mistake, mostly to a pet already losing.
 **Only the line's lures multiply.** Trust on every theft would make the deepest generic one the best row
 in a Phishing kit.
 
-**The bubble has to outlast a hit or two, or no con ever runs, and it has to break, or nothing is at
-stake.** So mending stops at the size of a new one.
+**The bubble has to outlast a hit or two, or no con ever runs.**
+
+**Safe or paid, and never both.** A rival that cannot break the bubble is no reason to get stronger, so
+one mended past the size of a new one pays nothing until it is worn back down. Mending is a choice to
+hide.
 
 ---
 

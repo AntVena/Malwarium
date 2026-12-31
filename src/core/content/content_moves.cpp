@@ -263,8 +263,8 @@ const MoveDef kMoves[] = {
     // --- PHISHING, defend: work on the lie
     // None braces. Each does something to the bubble now, and to every one that grows back.
     braceMove("spoof_bubble", "Spoof-Bubble", 0, Stage::Process,
-              "Touches up the disguise: mends up to {mend}% of the bubble, and every new one is "
-              "{thicker}% thicker.")
+              "Touches up the disguise: mends {mend}% of a bubble, and every new one is {thicker}% "
+              "thicker. Overfull, it hides you and pays nothing.")
         .forLine("phishing").mendsBubble(50, 25),
     braceMove("proxy_shell", "Proxy-Shell", 0, Stage::Script,
               "Somebody else takes the blame: the next break costs 1 Trust and not all of it. Every "

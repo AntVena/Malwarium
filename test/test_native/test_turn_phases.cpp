@@ -349,6 +349,7 @@ void test_a_con_runs_until_it_is_found_out() {
     const Setup disguised = [](Combatant& a, Combatant& t) {
         a.linePassives = linePassives(LinePassive::Lure);
         a.shieldHp = 100;
+        a.bubbleThickPct = 900;
         a.speed = t.speed = 50;                       // turn about
         a.stage = Stage::Daemon;
     };
@@ -378,6 +379,7 @@ void test_a_con_runs_until_it_is_found_out() {
         a.linePassives = linePassives(LinePassive::Lure);
         a.stage = Stage::Daemon;
         a.shieldHp = 100;
+        a.bubbleThickPct = 900;
         a.speed = t.speed;
         t.lockedTurnsLeft = 1;
     }, 2).enemy().powerMultPct < 100);
@@ -385,6 +387,7 @@ void test_a_con_runs_until_it_is_found_out() {
         a.linePassives = linePassives(LinePassive::Lure);
         a.stage = Stage::Daemon;
         a.shieldHp = 100;
+        a.bubbleThickPct = 900;
         a.speed = t.speed;
         t.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
     }, 2).enemy().powerMultPct == 100);
@@ -398,6 +401,7 @@ void test_a_broken_bubble_is_the_con_found_out() {
         Combatant a = fighter(kIdle, 1), t = fighter(hit, 100);
         a.linePassives = linePassives(LinePassive::Lure);
         a.shieldHp = shield;
+        a.bubbleThickPct = 900;
         a.trust = 3;
         a.powerMultPct = a.basePowerMultPct = 100;
         Combat c;
@@ -476,8 +480,10 @@ void test_a_con_is_worth_what_the_power_behind_it_was_won_at() {
     c = fighter(kIdle, 1);
     c.trust = 3;
     CHECK(conTakes(c, 10) == 10);                         // no bubble, no con
-    c.shieldHp = 1;
+    c.shieldHp = c.wholeBubble();
     CHECK(conTakes(c, 10) == 30);
+    ++c.shieldHp;                                         // too safe to be paid
+    CHECK(c.liveTrust() == 0 && conTakes(c, 10) == 10 && c.trust == 3);
 }
 
 // Trust multiplies what a lure takes, and nothing else's theft. The Rod needs a hook to pull on.
@@ -489,6 +495,7 @@ void test_a_lure_reels_by_trust() {
         Combatant a = fighter(mv, 1000), t = fighter(kIdle, 1);
         a.linePassives = linePassives(LinePassive::Lure);
         a.shieldHp = 100;
+        a.bubbleThickPct = 900;
         a.trust = trust;
         if (rod) a.mods.arm(ModEffect::StealAmplifyPct, rod);
         Combat c;

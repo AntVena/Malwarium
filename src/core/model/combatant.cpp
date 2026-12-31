@@ -29,6 +29,15 @@ int attackPowerRank(const std::vector<const MoveDef*>& moves, int moveIdx) {
 
 // 0 without a shield pooled past max Health, which keeps a fight without the track from drawing
 // rng() for it.
+int Combatant::wholeBubble() const {
+    return kPhishBubbleByStage[stageIndex(stage)] * defenseMultPct / 100 * (100 + bubbleThickPct) /
+           100;
+}
+
+int Combatant::liveTrust() const {
+    return shieldHp > 0 && shieldHp <= wholeBubble() ? trust : 0;
+}
+
 int conTakes(const Combatant& c, int pct) {
     const int won = c.livePower() - c.basePowerMultPct;
     const int power = 100 + (c.basePowerMultPct - 100) * kPhishStartPowerPct / 100 + won;

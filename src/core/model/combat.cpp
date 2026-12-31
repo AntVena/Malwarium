@@ -308,11 +308,6 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, i
         stackDefense(actor, target, mv.hardenOnHit * actor.livePower() / 100, mv.hardenCap);
 }
 
-static int newBubble(const Combatant& c) {
-    return kPhishBubbleByStage[stageIndex(c.stage)] * c.defenseMultPct / 100 *
-           (100 + c.bubbleThickPct) / 100;
-}
-
 void Combat::setTheHook(Combatant& actor, const MoveDef& mv) {
     if (actor.shieldHp > 0) {
         actor.trust = std::min(kPhishTrustMax, std::max(1, actor.trust) + mv.trustGain);
@@ -321,7 +316,7 @@ void Combat::setTheHook(Combatant& actor, const MoveDef& mv) {
     // Sent with nothing to hide behind, it goes toward the next disguise.
     if (mv.trustGain <= 0 || actor.bubbleBackIn <= 0) return;
     actor.bubbleBackIn -= mv.trustGain;
-    if (actor.bubbleBackIn <= 0) actor.shieldHp = newBubble(actor);
+    if (actor.bubbleBackIn <= 0) actor.shieldHp = actor.wholeBubble();
 }
 
 // What the swing is worth before the far side has any say, so nothing here reads the target.
@@ -496,7 +491,7 @@ void Combat::drainShield(Combatant& c, int by) {
 void Combat::growBubble(Combatant& c) {
     if (!hasLinePassive(c.linePassives, LinePassive::Lure) || c.shieldHp > 0) return;
     if (c.bubbleBackIn > 0 && --c.bubbleBackIn > 0) return;
-    c.shieldHp = newBubble(c);
+    c.shieldHp = c.wholeBubble();
 }
 
 void Combat::workOnBubble(Combatant& actor, Combatant& target, const MoveDef& mv) {
@@ -504,12 +499,9 @@ void Combat::workOnBubble(Combatant& actor, Combatant& target, const MoveDef& mv
         have = std::min(have + by, by * kPhishUpgradeCap);
     };
     if (mv.bubbleMendPct > 0) {
-        // Thicker first, so a whole bubble has room to be mended into. Never past a new one, or
-        // mending alone would make one no rival could break.
         upgrade(actor.bubbleThickPct, mv.bubbleThickPct);
-        const int whole = newBubble(actor);
-        const int mend = std::min(whole * mv.bubbleMendPct / 100,
-                                  std::max(0, whole - actor.shieldHp));
+        // Past whole is allowed, and pays nothing until it is worn back down (liveTrust).
+        const int mend = actor.wholeBubble() * mv.bubbleMendPct / 100;
         if (actor.shieldHp > 0) actor.shieldHp += mend;
         if (copiesBuffs(target)) target.shieldHp += mend;
     }

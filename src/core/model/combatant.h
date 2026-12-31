@@ -164,8 +164,10 @@ struct Combatant {
     // --- The Obfuscation pool (Phishing) ---
     int shieldHp = 0;           // absorbs before Health, pops when overrun
     int trust = 0;              // how deep the con is, 0 with nobody hooked (kPhishTrustMax)
-    // What Trust is worth now: a con kept through a break waits for the next bubble.
-    int liveTrust() const { return shieldHp > 0 ? trust : 0; }
+    // What Trust is worth now. A con kept through a break waits for the next bubble, and one behind
+    // a bubble mended past whole waits for it to be worn back down.
+    int liveTrust() const;
+    int wholeBubble() const;    // what a new bubble holds
     int bubbleBackIn = 0;       // of this pet's turns, with the bubble down
     // What its defends have made of every bubble from here on (Combat::workOnBubble).
     int bubbleThickPct = 0;

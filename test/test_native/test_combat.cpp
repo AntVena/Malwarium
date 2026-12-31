@@ -2654,8 +2654,7 @@ void test_phishing_defends_work_on_the_lie() {
           10 + full * (100 + spoof.bubbleThickPct) / 100 * spoof.bubbleMendPct / 100);
     CHECK(mended.bubbleThickPct == spoof.bubbleThickPct);
     CHECK(cast("spoof_bubble", 1, 0).shieldHp == 0);      // nothing up to mend
-    CHECK(cast("spoof_bubble", 9, 10).shieldHp ==         // never past a new one
-          full * (100 + kPhishUpgradeCap * spoof.bubbleThickPct) / 100);
+    CHECK(cast("spoof_bubble", 9, 10).shieldHp > cast("spoof_bubble", 9, 10).wholeBubble());
     CHECK(cast("spoof_bubble", 9, 10).bubbleThickPct == kPhishUpgradeCap * spoof.bubbleThickPct);
     CHECK(cast("proxy_shell", 1, 10).conCovered && cast("proxy_shell", 1, 10).bubbleSooner == 1);
     CHECK(cast("bathyspoof", 1, 10).bubbleDot == r.move("bathyspoof")->bubbleDot);

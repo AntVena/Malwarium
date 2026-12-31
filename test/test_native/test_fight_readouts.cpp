@@ -174,9 +174,10 @@ void test_fight_backdoor_blow_lands_on_its_maker_on_screen() {
 
 // --- Gate: a con shows how far it has run, and says when it ends ---
 void test_fight_shield_shows_the_con() {
-    const auto pips = [](LinePassives line, int trust) {
+    const auto pips = [](LinePassives line, int trust, int thickPct = 900) {
         Bout b;
         b.player.shieldHp = 40;
+        b.player.bubbleThickPct = thickPct;
         b.player.linePassives = line;
         b.player.trust = trust;
         const Framebuffer fb = b.draw();
@@ -193,6 +194,7 @@ void test_fight_shield_shows_the_con() {
     CHECK(one > 0 && pips(lure, 0) == std::make_pair(0, 3 * one));
     CHECK(pips(lure, 3) == std::make_pair(3 * one, 0));
     CHECK(pips(0, 0) == std::make_pair(0, 0));
+    CHECK(pips(lure, 2, 0) == std::make_pair(0, one));    // overfull: kept, and not being paid
 
     // With the bubble down the same three count the turns to the next, in the bubble's own colour.
     const auto wait = [&](int backIn) {
