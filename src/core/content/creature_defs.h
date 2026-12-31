@@ -107,7 +107,7 @@ enum class LinePassive : uint8_t {
     RansomNote   = 1 << 0,  // a stage-scaled roll arms a lock (Combat::ransomArmRolls)
     Replication  = 1 << 1,  // a swarm that spreads (Combat::growSwarm)
     Backdoor     = 1 << 2,  // sprung traps turn an attack on its maker (Combat::backfire)
-    Lure         = 1 << 3,  // every landed attack siphons a little Power (Combat::payCaster)
+    Lure         = 1 << 3,  // a hooked rival hands its Power over (Combat::handOver)
 };
 
 using LinePassives = uint8_t;

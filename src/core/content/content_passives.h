@@ -38,37 +38,20 @@ constexpr int kLedgerGrudgeMaxPct = 100;    // ...and never more than doubling
 // is how the line SPENDS its wall. Without it the seizure measured as worth nothing.
 constexpr int kRansomSeizedWallPct = 100;   // 100 = the stack's full cut, as bonus damage
 
-// --- Phishing: steals and the Obfuscation bubble ------------------------------
+// --- Phishing: On the Hook, and what any siphon obeys ------------------------------
 // Floors a siphon cannot drag its target below. What a floor holds back is not stolen, so it pays
 // the thief nothing.
 constexpr int kStealPowerFloorPct = 20;
-constexpr int kStealSpeedFloor = 1;
 // % of what was taken. Over 100, so two siphoning kits ramp each other instead of trading the same
 // Power forever.
 constexpr int kStealPowerGainPct = 110;
 
-// THE LURE: every attack a Phishing pet lands siphons this % of the target's Power. Small, since a
-// steal row stacks its own on top and the bubble scales the bite.
-constexpr int kPhishLureSiphonPctByStage[4] = {0, 1, 3, 5};
-
-// A landed steal with the bubble up heals it by this permille of itself, and at least 1.
-constexpr int kFrenzyHealPermille = 15;
-
-// The bubble SCALES the bubble-gated steals: a pool the size of the stage body adds this much.
-// CONTINUOUS and not a threshold: a seizure, which fills a bar first, was measured live 27% of the
-// time over random kits, and this pays every turn the bubble is up.
-constexpr int kPhishPoolSiphonFullPct = 100;   // ...at a pool the size of the stage's own body
-constexpr int kPhishPoolSiphonMaxPct = 150;    // ...and never more than this
-
-// Perfect Bite: the chance a landed bite doubles one of its bubble-gated steals (stealSpeedPct,
-// stealCurrentHpPct).
-constexpr int kPhishingBiteChancePctByStage[4] = {0, 32, 48, 64};
-
-// Past the pet's own max Health, more bubble buys less than a bite does, so Defend picks start to
-// be re-rolled into Attack ones. It reads the pool's HIGH-WATER mark (phishShieldPeak): a pet that
-// banked a wall commits to spending it, until the bubble POPS.
-constexpr int kPhishFrenzyLeanFullMult = 2;    // peak >= this x maxHealth -> full lean
-constexpr int kPhishFrenzyLeanMaxPct = 100;
+// ON THE HOOK. An attack landed from behind the bubble hooks the rival at Trust 1. At each of the
+// rival's turns it hands over this % of its Power, times the Trust, which then climbs one. The same
+// Trust multiplies what a lure steals. The bubble breaking is the con found out: Trust goes to 0,
+// and what was stolen stays stolen.
+constexpr int kPhishTrustMax = 3;
+constexpr int kPhishTrustPowerPctByStage[4] = {0, 2, 3, 4};
 
 // --- Trojan: Backdoor ---------------------------------------------------------
 // The rival lets it in: each trap a hit springs is a mark, and at this many the next attack the rival

@@ -47,6 +47,12 @@ struct Seizure {
     bool onPlayer = false;   // whose pet seized (Combat's slot, not the seat)
 };
 
+// A con that ended last turn, with whatever broke the bubble.
+struct FoundOut {
+    bool happened = false;
+    bool onPlayer = false;   // whose con it was (Combat's slot, not the seat)
+};
+
 // What the last turn cost the side that TOOK it, which lastDamage() is not: that is the other side's.
 struct Backlash {
     enum class From : uint8_t { None, Ransom, Trap, Backdoor, Swarm };
@@ -143,8 +149,8 @@ public:
     const WormKill& lastWormKill() const { return lastWormKill_; }
     const Seizure& lastSeizure() const { return lastSeizure_; }
     const Backlash& lastBacklash() const { return lastBacklash_; }
-    // Turns running by the same actor. For pacing only (Fight::beatsForTurn): the steal combo
-    // counts its own (Combatant::phishStreak).
+    const FoundOut& lastFoundOut() const { return lastFoundOut_; }
+    // Turns running by the same actor. For pacing only (Fight::beatsForTurn).
     int streakCount() const { return streakCount_; }
     bool streakIsPlayer() const { return streakIsPlayer_; }
 
@@ -195,7 +201,6 @@ private:
     void applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
                      Side side, int moveIdx);
     // The hit pipeline's phases, in running order.
-    void trackFrenzyStreak(Combatant& actor, const MoveDef& mv);
     int swingDamage(Combatant& actor, const MoveDef& mv, Side side, bool swingingSeized);
     void buryReplicas(Combatant& worm, bool onPlayer);
     bool replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
@@ -203,7 +208,8 @@ private:
     int mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
                  int baseDmg, int& wallAbsorbed);
     int capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveIdx);
-    int soakShieldPool(Combatant& actor, Combatant& target, int dmg);
+    int soakShieldPool(Combatant& target, int dmg);
+    void drainShield(Combatant& c, int by);   // every way a bubble shrinks
     void stripArmour(const Combatant& actor, Combatant& target, const MoveDef& mv);
     int springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg);
     bool holdForRansom(Combatant& target, int dmg);
@@ -211,31 +217,19 @@ private:
     int collectRansom(Combatant& actor, Combatant& target, int pct);
     // After the hit is spent, since Tripwire reads what it left.
     void applyRetaliation(Combatant& actor, Combatant& target, int dmg, int wallAbsorbed);
-    struct SwingResult {
-        int dealt;            // to anything; 0 for a pure rider or a hit a mirror deleted
-        bool reachedHealth;   // some of it landed on Health
-    };
-    void payCaster(Combatant& actor, Combatant& target, const MoveDef& mv,
-                   const SwingResult& swing);
+    // `dealt` is to anything; 0 for a pure rider or a hit a mirror deleted.
+    void payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, int dealt);
     void applyDeathBlast(Combatant& actor, Combatant& target);
     void closeSwing(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg, Side side,
                     TurnKind kind);
     void applyOnHitRiders(Combatant& target, const MoveDef& mv);
 
     // What payCaster pays.
-    void applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv,
-                         bool reachedHealth);
+    void applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv);
     void applyCrewOnHit(Combatant& actor, int dmg);
     void stackLockoutPower(Combatant& actor, Combatant& target, const MoveDef& mv);
-    struct BubbleSteals {   // 0: the move has none
-        int speedPct = 0;
-        int healthPct = 0;
-    };
-    BubbleSteals rollBubbleSteals(const Combatant& actor, const MoveDef& mv);
-    bool siphonPower(Combatant& actor, Combatant& target, int pct);
+    void siphonPower(Combatant& actor, Combatant& target, int pct);
     void siphonDefense(Combatant& actor, Combatant& target, int pct);
-    void siphonSpeed(Combatant& actor, Combatant& target, int pct);
-    void drainHealth(Combatant& actor, Combatant& target, int pct);
     void siphonMaxHealth(Combatant& actor, Combatant& target, int pct);
 
     // A Defend cast, and what it can raise.
@@ -247,10 +241,10 @@ private:
 
     void releaseRansomSeizure(Combatant& c);   // inert when it holds nothing
     bool ransomArmRolls(const Combatant& c);
-    bool bubbleBiteRolls(Stage stage);
     bool stunLands(const Combatant& target);
     void clogSpeeds();   // at every scheduling point, so a copy lost is speed back at once
     void growSwarm(Combatant& actor);
+    void handOver(Combatant& hooked, Combatant& phisher);
     void spawnFrom(Combatant& actor, const MoveDef& mv);
     bool pickNextActor();   // true: the player acts next
     void setLast(const char* name, int dmg, Side side, TurnKind kind);
@@ -295,6 +289,7 @@ private:
     WormKill lastWormKill_;
     Seizure lastSeizure_;
     Backlash lastBacklash_;
+    FoundOut lastFoundOut_;
 };
 
 } // namespace mal

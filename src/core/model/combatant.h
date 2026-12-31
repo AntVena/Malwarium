@@ -175,9 +175,8 @@ struct Combatant {
     int guard = 0;              // the next hit's mitigation, from a defend move
 
     // --- The Obfuscation pool (Phishing) ---
-    int poolDotDamage = 0;      // planted on whoever strikes the live pool (poolRetaliateDot)
-    int poolDotTurns = 0;
     int shieldHp = 0;           // absorbs before Health, stacks on recast, pops when overrun
+    int trust = 0;              // how deep the con is, 0 with nobody hooked (kPhishTrustMax)
 
     int dotPerTurn = 0;         // the DoT on this fighter, at each of its turn-starts
     int dotTurnsLeft = 0;
@@ -188,19 +187,6 @@ struct Combatant {
     int livePower() const { return powerMultPct + stackPowerBonus; }
     float liveSpeed() const { return speed * (100 - clogPct) / 100; }
     int liveDefense() const { return defense + stackDefenseBonus; }
-
-    // Feeding frenzy: the run of steal casts made with the bubble up, and the flat, uncapped damage
-    // it has banked. Casting the bubble holds the run; swinging while exposed breaks it.
-    int phishStreak = 0;
-    int phishComboBonus = 0;
-
-    // shieldHp's high-water mark, for the frenzy lean (phishFrenzyLeanPct). Cleared ONLY when the
-    // pool is overrun, never when it merely shrinks.
-    int phishShieldPeak = 0;
-    void raiseShield(int by) {
-        shieldHp += by;
-        if (shieldHp > phishShieldPeak) phishShieldPeak = shieldHp;
-    }
 
     // --- STUN, on the victim ---
     int lockedTurnsLeft = 0;    // turns it will burn doing nothing
@@ -274,14 +260,6 @@ int attackPowerRank(const std::vector<const MoveDef*>& moves, int moveIdx);
 
 // 0..100, never below 1: the odds a stun aimed at `c` now would land (Combat::stunLands).
 int stunLandPct(const Combatant& c);
-
-// 0..kPhishPoolSiphonMaxPct: what the LIVE pool adds to this pet's bubble-gated steals. Against the
-// stage body, so a bubble worth a whole body doubles the bite.
-int phishPoolSiphonBonusPct(const Combatant& c);
-
-// 0..kPhishFrenzyLeanMaxPct: how often a Defend pick is re-rolled into a bite (Combat::chooseMove).
-// 0 until the pool has passed max Health.
-int phishFrenzyLeanPct(const Combatant& c);
 
 // 0..kLedgerGrudgeMaxPct: how much of Extortion Ledger's bonus the held pool pays. Against the
 // stage body, so it is how DEEP the pool is and not how levelled the pet.

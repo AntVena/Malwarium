@@ -57,8 +57,6 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.dotDamage > 0);
     set(m.stealPowerPct > 0);
     set(m.stealDefensePct > 0);
-    set(m.stealSpeedPct > 0);
-    set(m.stealCurrentHpPct > 0);
     set(m.stealMaxHpPct > 0);
     set(m.shieldPool > 0);
     set(m.trapArm > 0);
@@ -67,7 +65,6 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.hardenCap > 0);
     set(m.chainNextId != nullptr);
     set(m.speedRefundPct > 0);
-    set(m.poolRetaliateDot > 0);
     set(m.tearDownPct > 0);
     set(m.replays);
     set(m.stripDefense > 0);

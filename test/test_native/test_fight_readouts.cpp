@@ -172,26 +172,46 @@ void test_fight_backdoor_blow_lands_on_its_maker_on_screen() {
     CHECK(finds(fb, cost.c_str(), palColor(Pal::HOT)));
 }
 
-// --- Gate: a wall being spent shows how far the pet leans into it ---
-void test_fight_shield_shows_the_frenzy() {
-    const auto ribs = [](int pool, int peak) {
+// --- Gate: a con shows how far it has run, and says when it ends ---
+void test_fight_shield_shows_the_con() {
+    const auto pips = [](LinePassives line, int trust) {
         Bout b;
-        b.player.shieldHp = pool;
-        b.player.phishShieldPeak = peak;
-        const Framebuffer leaning = b.draw();
-        b.player.phishShieldPeak = 0;
-        const Framebuffer calm = b.draw();
+        b.player.shieldHp = 40;
+        b.player.linePassives = line;
+        b.player.trust = trust;
+        const Framebuffer fb = b.draw();
+        int lit = 0, unlit = 0;
         const int y = kCombatLocalPassiveY + kCombatLocalPassiveH / 2;
-        int n = 0;
-        for (int x = kCombatGaugeX; x < kCombatGaugeX + kCombatGaugeW; ++x)
-            n += leaning.get(x, y) != calm.get(x, y);
-        return n;
+        for (int x = kCombatGaugeX + kCombatGaugeW; x < kActiveW; ++x) {
+            lit += fb.get(x, y) == palColor(Pal::ACCENT);
+            unlit += fb.get(x, y) == palColor(Pal::INK_DIM);
+        }
+        return std::make_pair(lit, unlit);
     };
-    const int fullLean = 100 * kPhishFrenzyLeanFullMult;
-    CHECK(ribs(90, 100) == 0);
-    CHECK(ribs(90, 105) == 1 && ribs(90, 150) == 2);
-    // The lean holds until the wall is gone, so every rib of it does too.
-    for (const int pool : {90, 40, 1}) CHECK(ribs(pool, fullLean) == 4);
+    const LinePassives lure = linePassives(LinePassive::Lure);
+    const int one = pips(lure, 1).first;
+    CHECK(one > 0 && pips(lure, 0) == std::make_pair(0, 3 * one));
+    CHECK(pips(lure, 3) == std::make_pair(3 * one, 0));
+    CHECK(pips(0, 0) == std::make_pair(0, 0));
+
+    // Said on the con man's own side, though the hit was soaked whole.
+    for (const bool mine : {true, false}) {
+        Bout b;
+        Combatant& con = mine ? b.player : b.enemy;
+        Combatant& mark = mine ? b.enemy : b.player;
+        con = mkCombatant(content(), "CON", 400, 1, {"checksum_guard"});
+        con.linePassives = lure;
+        con.shieldHp = 6;                             // a jab's worth
+        con.trust = 2;
+        mark = mkCombatant(content(), "MARK", 400, 20, {"quick_jab"});
+        Combat c = b.fight();
+        CHECK(stepUntil(c, [](const Combat& f) { return f.lastFoundOut().happened; }));
+        CHECK(c.lastFoundOut().onPlayer == mine && c.lastDamage() == 0);
+        b.v.hitBeat = 1;
+        CHECK(finds(b.draw(c), "FOUND OUT", palColor(Pal::WARN)));
+        b.v.hitBeat = 30;
+        CHECK(!finds(b.draw(c), "FOUND OUT", palColor(Pal::WARN)));
+    }
 }
 
 // --- Gate: the VS page holds each fighter to its own column ---

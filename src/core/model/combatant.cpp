@@ -29,26 +29,10 @@ int attackPowerRank(const std::vector<const MoveDef*>& moves, int moveIdx) {
 
 // 0 without a shield pooled past max Health, which keeps a fight without the track from drawing
 // rng() for it.
-int phishFrenzyLeanPct(const Combatant& c) {
-    if (c.phishShieldPeak <= c.maxHealth || c.maxHealth <= 0) return 0;
-    const int span = c.maxHealth * (kPhishFrenzyLeanFullMult - 1);
-    const int pct = (c.phishShieldPeak - c.maxHealth) * 100 / span;
-    return std::min(pct, kPhishFrenzyLeanMaxPct);
-}
-
 int ledgerGrudgePct(const Combatant& c) {
     const int base = kMaxHealthByStage[stageIndex(c.stage)];
     const int pct = c.ransomPool * kLedgerGrudgeFullPct / base;
     return std::min(pct, kLedgerGrudgeMaxPct);
-}
-
-int phishPoolSiphonBonusPct(const Combatant& c) {
-    // Against the STAGE body: earned Health in the denominator would make a Health-steered pet
-    // worse at its own line's mechanic.
-    const int base = kMaxHealthByStage[stageIndex(c.stage)];
-    const int own = c.shieldHp * kPhishPoolSiphonFullPct / base;
-    const int pct = own * (100 + c.mods.mag(ModEffect::StealAmplifyPct)) / 100;
-    return std::min(pct, kPhishPoolSiphonMaxPct);
 }
 
 int stunLandPct(const Combatant& c) {

@@ -59,24 +59,22 @@ float poolFill(int pool, const Combatant& c) {
     return c.maxHealth > 0 ? 1.0f - std::exp(-static_cast<float>(pool) / c.maxHealth) : 0.f;
 }
 
+// The turns or steps a line is counting, beside a bar that takes the strip itself.
+void drawStepsBeside(Framebuffer& fb, const PassiveStrip& at, int lit, int of, Pal ink) {
+    for (int i = 0; i < of; ++i)
+        fb.fillRect(at.bar.x + at.bar.w + 6 + i * (at.pipW + kPipGap), at.bar.y, at.pipW, at.pipH,
+                    palColor(i < lit ? ink : Pal::INK_DIM));
+}
+
 // Phishing. Past max Health the leading edge churns, since the bar cannot show how much more there
-// is.
+// is. The pips are the Trust.
 void drawShieldPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at, int beat) {
     const Rect& bar = at.bar;
     const float fill = poolFill(c.shieldHp, c);
     if (c.shieldHp > c.maxHealth) drawChurningBar(fb, bar, fill, palColor(Pal::TEAM_BLUE), beat);
     else drawProgressBar(fb, bar, fill, palColor(Pal::TEAM_BLUE));
-    // Ribs for the frenzy, 1 to 4 with its lean. Not the churn, which only says the pool is large:
-    // a frenzy lasts until the pool is gone, so the ribs run on past the end of the fill.
-    const int leanPct = phishFrenzyLeanPct(c);
-    if (leanPct <= 0) return;
-    const int ribs = 1 + leanPct * 3 / kPhishFrenzyLeanMaxPct;
-    const int fillEnd = bar.x + 1 + barFillW(bar, fill);
-    for (int i = 0; i < ribs; ++i) {
-        const int x = bar.x + 2 + (bar.w - 4) * (i + 1) / (ribs + 1);
-        fb.fillRect(x, bar.y + 1, 1, bar.h - 2,
-                    palColor(x < fillEnd ? Pal::PAPER : Pal::TEAM_BLUE));
-    }
+    if (hasLinePassive(c.linePassives, LinePassive::Lure))
+        drawStepsBeside(fb, at, c.trust, kPhishTrustMax, Pal::ACCENT);
 }
 
 // One of a count, a pip to a slot.
@@ -111,9 +109,7 @@ void drawBackdoorPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& a
 void drawRansomPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
     const Rect& bar = at.bar;
     drawProgressBar(fb, bar, std::max(0.06f, poolFill(c.ransomPool, c)), palColor(Pal::CALM));
-    for (int i = 0; i < kRansomHoldTurns; ++i)
-        fb.fillRect(bar.x + bar.w + 6 + i * (at.pipW + kPipGap), bar.y, at.pipW, at.pipH,
-                    palColor(i < c.ransomTurnsLeft ? Pal::CALM : Pal::INK_DIM));
+    drawStepsBeside(fb, at, c.ransomTurnsLeft, kRansomHoldTurns, Pal::CALM);
 }
 
 // A pet has one line, so only one of these is ever live. Both fighters get the strip, since what

@@ -66,9 +66,9 @@ Picking a buff after each floor, as in other games of this kind, is not wanted. 
 the owner. | L | Explore it together before any code. |
 
 **The lines, one design at a time, then one balance pass over all of them.** The game design panel
-goes over each line's fighting identity: Phishing and Metamorphic are left. Decide
+goes over each line's fighting identity: Metamorphic is left. Decide
 each on how it plays and not on its win rate. Numbers wait for a single balance pass at the end,
-once every design change is in: Ransomware's, Trojan's and Worm's are untuned until then, and so is the gap between the
+once every design change is in: Ransomware's, Trojan's, Worm's and Phishing's are untuned until then, and so is the gap between the
 lines while young. **No release until it is done.** Left failing on purpose for that pass, and not to
 be worked around: `test_wild_encounter_challenge_buff`, `test_a_guardians_body_reads_its_own_health`
 and `test_a_wild_fight_settles_the_whole_pet` (a young Ransomware pet is too hard to hurt), and the
@@ -77,7 +77,7 @@ golden walks `chord`, `lists` and `idle`. | The method is MAINTENANCE's game des
 
 **One move per line that only the arena teaches.** A pet knows every move of its line from hatching,
 so none is ever earned. A first title would teach it, and it must not be granted at hatch, taught by
-a wild or rolled by a wildcard. Ideas so far: a Phishing hit that grows with the bubble, a trap set
+a wild or rolled by a wildcard. Ideas so far: a Phishing hit that grows with Trust, a trap set
 off by hand, every worm copy attacking at once, a wildcard that rolls twice. Ransomware's needs a
 new idea. | `MoveLoadout::startingForLine`, `movesTaughtBy`, `buildWildPools`,
 `game_tourney.cpp`. | M | After the line it belongs to has been through the panel. |

@@ -223,10 +223,10 @@ void test_mutation_engine_counts_effects_not_moves() {
     adds(&MoveDef::chainNextId, "ma");
     for (int MoveDef::*rider :
          {&MoveDef::armorPiercePct, &MoveDef::lockTurns, &MoveDef::dotDamage,
-          &MoveDef::stealPowerPct, &MoveDef::stealDefensePct, &MoveDef::stealSpeedPct,
-          &MoveDef::stealCurrentHpPct, &MoveDef::stealMaxHpPct, &MoveDef::shieldPool,
+          &MoveDef::stealPowerPct, &MoveDef::stealDefensePct, &MoveDef::stealMaxHpPct,
+          &MoveDef::shieldPool,
           &MoveDef::trapArm, &MoveDef::replicaSpawn, &MoveDef::stackPowerPct,
-          &MoveDef::hardenCap, &MoveDef::speedRefundPct, &MoveDef::poolRetaliateDot,
+          &MoveDef::hardenCap, &MoveDef::speedRefundPct,
           &MoveDef::stripDefense})
         adds(rider, 1);
 
@@ -244,10 +244,10 @@ void test_mutation_engine_counts_effects_not_moves() {
     c.effectsSeen |= mask;                              // the same row again adds nothing
     CHECK(effectKindCount(c.effectsSeen) == 3);
 
-    // A steal that moves Speed and one that moves max-Health are two kinds, not one:
+    // A steal that moves Defense and one that moves max-Health are two kinds, not one:
     // the track spends a bit per stat, which is the reading the mod is named for.
-    MoveDef s1{"s1", "Steal Spd", MoveDef::Kind::Attack, 5, 1, "", Stage::BootSector};
-    s1.stealSpeedPct = 10;
+    MoveDef s1{"s1", "Steal Def", MoveDef::Kind::Attack, 5, 1, "", Stage::BootSector};
+    s1.stealDefensePct = 10;
     MoveDef s2{"s2", "Steal Max", MoveDef::Kind::Attack, 5, 1, "", Stage::BootSector};
     s2.stealMaxHpPct = 10;
     CHECK(moveEffectMask(s1) != moveEffectMask(s2));

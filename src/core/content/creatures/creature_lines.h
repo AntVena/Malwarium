@@ -23,8 +23,9 @@ inline constexpr CreatureLine kCreatureLines[] = {
      "Holds a hit 3 turns, then BOTH pets take it through their own DEF. What yours turns away the "
      "rival pays too. Power thickens your braces, and unused ones harden."},
     {"phishing", kPhishingCreatures, kPhishingCreatureCount, linePassives(LinePassive::Lure),
-     /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::Skim, "The Lure",
-     "Every hit siphons a little Power. While a bubble is up, bites steal more."},
+     /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::Skim, "On the Hook",
+     "Hit from behind a bubble to hook the rival. Each turn it hands you Power, and Trust climbs to "
+     "3, multiplying that and your lures. A broken bubble ends it."},
     // The only line a pet can ARRIVE on mid-raise (the cross-line divert), so it is the
     // only one with an achievement for reaching it.
     {"trojan", kTrojanCreatures, kTrojanCreatureCount,
@@ -37,8 +38,7 @@ inline constexpr CreatureLine kCreatureLines[] = {
      "A swarm still alive at your turn makes one more copy, of the kind you cast last. Each one on "
      "the rival slows it 8%."},
     // No passive FLAG: Polymorph gates on combat state the line's own rows populate (a
-    // slot holding a wildcard row), the way Perfect Bite gates on a live bubble rather
-    // than on an id. The turn engine never learns this line's name.
+    // slot holding a wildcard row), rather than on an id. The turn engine never learns this line's name.
     //
     // It is the one family that WEARS BORROWED COLOURS, which is the same sentence its
     // wildcard slots are: declared here because a screen outside combat has no cast to

@@ -606,11 +606,6 @@ void test_wild_signature_is_the_creatures_own() {
         CHECK(m != nullptr);
         CHECK(m->line == nullptr);
         CHECK(m->lockTurns == 0);
-        // ...and it has to be a rider a WILD can actually land. The speed and
-        // current-Health steals fire only through an Obfuscation bubble, which no wild
-        // raises: a signature built on them would print and never happen.
-        CHECK(m->stealSpeedPct == 0);
-        CHECK(m->stealCurrentHpPct == 0);
         for (const char* prev : sigs)
             CHECK(std::strcmp(prev, e.signatureMoveId) != 0);
         sigs.push_back(e.signatureMoveId);
@@ -753,8 +748,8 @@ void test_no_move_says_what_it_cannot_do() {
     for (const MoveDef* m : r.allMoves()) {
         const bool generic = !m->line;
         const bool ofALine = m->shieldPool || m->trapArm || m->replicaSpawn || m->armsRansom ||
-                             m->ransomCashPct || m->hardenCap || m->stripDefense || m->stealSpeedPct ||
-                             m->stealCurrentHpPct || moveIsWildcard(*m);
+                             m->ransomCashPct || m->hardenCap || m->stripDefense || m->reels ||
+                             moveIsWildcard(*m);
         const bool tooSmall = m->kind == MoveKind::Attack && (m->power == 1 || m->power == 2);
         if (tooSmall || (generic && ofALine)) std::printf("  %s\n", m->id);
         CHECK(!tooSmall);

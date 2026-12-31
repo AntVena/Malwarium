@@ -8,8 +8,6 @@
 #include "bare_fight.h"
 #include "core/model/level_curves.h"
 
-constexpr LinePassives kLure = linePassives(LinePassive::Lure);
-
 // What the swing carries before the far side has a say.
 void test_swing_strength_reads_every_pool_it_owns() {
     const MoveDef hit = attack(100);
@@ -28,12 +26,6 @@ void test_swing_strength_reads_every_pool_it_owns() {
         a.mods.arm(ModEffect::LowHealthPowerPct, 30, 40);
         a.health = 300;
     }) == 140);
-    // The banked frenzy rides steal-attacks alone.
-    const Setup frenzied = [](Combatant& a, Combatant&) { a.phishComboBonus = 7; };
-    MoveDef bite = hit;
-    bite.stealPowerPct = 1;
-    CHECK(damage(bite, frenzied) == 107);
-    CHECK(damage(hit, frenzied) == 100);
     // A seized move swings with the wall behind it; the pet's own slots do not.
     CHECK(damage(hit, [](Combatant& a, Combatant&) {
         a.ransomSeizure.heldMove = &kIdle;
@@ -95,38 +87,10 @@ void test_mitigation_reads_every_wall_it_meets() {
     // A bubble the size of the hit covers it entirely, so no rider lands either.
     MoveDef stun = hit;
     stun.lockTurns = 2;
-    const Combat popped = swing(stun, [](Combatant&, Combatant& t) { t.raiseShield(100); });
+    const Combat popped = swing(stun, [](Combatant&, Combatant& t) { t.shieldHp = 100; });
     CHECK(popped.enemy().health == kBody && popped.enemy().shieldHp == 0);
     CHECK(popped.enemy().lockedTurnsLeft == 0);
 
-    // Poisoned data: Faraday cuts what the striker takes home, and it never washes out a
-    // stronger rot already running.
-    const Setup poisoned = [](Combatant& a, Combatant& t) {
-        t.raiseShield(500);
-        t.poolDotDamage = 10;
-        t.poolDotTurns = 2;
-        a.mods.arm(ModEffect::FaradayCut, 50);
-    };
-    CHECK(swing(hit, poisoned).player().dotPerTurn == 5);
-    CHECK(swing(hit, [](Combatant& a, Combatant& t) {
-        t.raiseShield(500);
-        t.poolDotDamage = 10;
-        t.poolDotTurns = 2;
-        a.dotPerTurn = 20;
-        a.dotTurnsLeft = 5;
-    }).player().dotPerTurn == 20);
-    // A popped bubble has no more to give.
-    CHECK(swing(hit, [](Combatant&, Combatant& t) {
-        t.poolDotDamage = 10;
-        t.poolDotTurns = 2;
-    }).player().dotTurnsLeft == 0);
-    // Cut to nothing, it leaves no rot at all.
-    CHECK(swing(hit, [](Combatant& a, Combatant& t) {
-        t.raiseShield(500);
-        t.poolDotDamage = 10;
-        t.poolDotTurns = 2;
-        a.mods.arm(ModEffect::FaradayCut, 100);
-    }).player().dotTurnsLeft == 0);
     // Canary Trap waits for a hit that does damage.
     CHECK(swing(attack(0), [](Combatant&, Combatant& t) {
         t.mods.arm(ModEffect::FirstHitCutPct, 50);
@@ -144,13 +108,12 @@ void test_mitigation_reads_every_wall_it_meets() {
 
 // A worm copy that eats the hit: what it takes, what it gives back and who is left.
 void test_a_replica_takes_the_hit_for_what_it_has() {
-    MoveDef hit = attack(100);
-    hit.stealCurrentHpPct = 50;                       // a drain has to reach the pet itself
+    const MoveDef hit = attack(100);
     const int bite = 100 * kWormDefenderBitePctByStage[stageIndex(Stage::Daemon)] / 100;
     int soaked = 0, shot = 0;
     for (uint32_t seed = 1; seed <= 30; ++seed) {
         const Combat wall = swing(hit, [](Combatant& a, Combatant& t) {
-            a.raiseShield(50);
+            a.shieldHp = 50;
             a.defense = 100;
             t.wormReplicaCount = 3;
             for (WormReplica& r : t.wormReplicas) r = {true, 100, 100, 0};
@@ -187,20 +150,6 @@ void test_a_replica_takes_the_hit_for_what_it_has() {
 // What the swing pays its own caster, and when it pays nothing.
 void test_a_swing_pays_its_caster_only_for_damage() {
     const MoveDef hit = attack(100);
-    const Setup lure = [](Combatant& a, Combatant&) { a.linePassives = kLure; };
-    CHECK(swing(hit, lure).enemy().powerMultPct < 100);
-    CHECK(swing(attack(0), lure).enemy().powerMultPct == 100);
-    CHECK(swing(hit, [](Combatant& a, Combatant& t) {
-        a.linePassives = kLure;
-        t.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
-    }).enemy().powerMultPct == 100);
-    // A drain takes Health, so a bubble that ate the hit keeps it.
-    MoveDef drain = hit;
-    drain.stealCurrentHpPct = 50;
-    CHECK(swing(drain, [](Combatant& a, Combatant& t) {
-        a.raiseShield(50);
-        t.raiseShield(500);
-    }).enemy().health == kBody);
     // Protection Racket rakes at least a point out of a hit too small to share.
     CHECK(swing(attack(1), [](Combatant& a, Combatant&) {
         a.health = 500;
@@ -236,14 +185,13 @@ void test_death_blast_waits_for_the_kill_and_fires_once() {
     CHECK(twice.player().health == kBody - 12);
 }
 
-// The two re-rolls off a Defend, and what a kit with no Defend in it does with them.
-void test_the_frenzy_lean_only_moves_a_defend() {
+// Two attacks take turns, and only a Defend that is all brace is ever swapped for one.
+void test_only_a_plain_brace_is_swapped() {
     const MoveDef one = attack(1);
     MoveDef two = one;
     two.displayName = "Other";
     Combatant a = fighter(one, 1000);
     a.moves.push_back(&two);
-    a.phishShieldPeak = kBody * 10;                   // the whole lean
     Combat c;
     c.begin(a, fighter(kIdle, 1), {Combat::Stakes::Safe, 3});
     std::string last;
@@ -252,9 +200,6 @@ void test_the_frenzy_lean_only_moves_a_defend() {
         CHECK(last != c.lastMoveName());              // two attacks still take turns
         last = c.lastMoveName();
     }
-    a.phishShieldPeak = kBody * 3 / 4;                // a bubble smaller than the pet
-    CHECK(phishFrenzyLeanPct(a) == 0);
-
     CHECK(braceOnlyDefend(kIdle));
     MoveDef spawner = kIdle;
     spawner.replicaSpawn = 1;
@@ -289,11 +234,6 @@ void test_a_released_seizure_returns_the_chain() {
 // The readings a fighter answers on its own.
 void test_fighter_readings() {
     Combatant c = fighter(kIdle, 10);
-    c.shieldHp = kMaxHealthByStage[stageIndex(c.stage)] / 2;
-    const int bare = phishPoolSiphonBonusPct(c);
-    c.mods.arm(ModEffect::StealAmplifyPct, 50);
-    CHECK(bare == 50 && phishPoolSiphonBonusPct(c) == 75);   // the Rod sharpens the bubble
-
     const MoveDef hit = attack(5);
     MoveDef wall = kIdle;
     wall.power = 5;

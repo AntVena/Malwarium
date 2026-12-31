@@ -75,9 +75,6 @@ void test_a_defend_lays_down_what_it_says() {
     MoveDef pool = defend(10);
     pool.shieldPool = 1;
     CHECK(swing(pool, copied).enemy().shieldHp == 10);
-    // A plain bubble laid over a poisoned one leaves the poison in it.
-    CHECK(swing(pool, [](Combatant& a, Combatant&) { a.poolDotDamage = 7; })
-              .player().poolDotDamage == 7);
 
     // A row that spawns braces only when no body comes of it: off the line, or a full board.
     MoveDef squat = defend(10);
@@ -324,7 +321,7 @@ void test_a_strip_bares_the_target_first() {
 void test_thorns_wait_for_a_landed_hit() {
     CHECK(swing(attack(100), [](Combatant&, Combatant& t) {
         t.mods.arm(ModEffect::Thorns, 9);
-        t.raiseShield(500);
+        t.shieldHp = 500;
     }).player().health == kBody);
     CHECK(swing(attack(700), [](Combatant&, Combatant& t) {
         t.mods.arm(ModEffect::ConditionalThorns, 9, 30);
@@ -353,98 +350,103 @@ void test_steals_stop_at_what_is_there() {
     CHECK(halved.enemy().maxHealth == kBody / 2 && halved.enemy().health == kBody / 2);
     shrink.stealMaxHpPct = 100;
     CHECK(swing(shrink).enemy().maxHealth == kBody);
-
-    // The frenzy heals at least a point off a bubble too thin to share.
-    MoveDef bite = attack(10);
-    bite.stealPowerPct = 10;
-    CHECK(swing(bite, [](Combatant& a, Combatant&) {
-        a.health = 500;
-        a.raiseShield(1);
-    }).player().health == 501);
-    CHECK(swing(bite, [](Combatant& a, Combatant&) { a.health = 500; }).player().health == 500);
-    // The dead have no Health to drain.
-    MoveDef drain = attack(kBody + 500);
-    drain.stealCurrentHpPct = 50;
-    CHECK(swing(drain, [](Combatant& a, Combatant&) {
-        a.health = 500;
-        a.raiseShield(1);
-    }).player().health == 500);
 }
 
-// Perfect Bite doubles the bite, and the Rod makes that half bigger again. A kit without a
-// gated steal never rolls for one, so its bubble cannot move the fight's stream.
-void test_perfect_bite_is_the_half_the_rod_scales() {
-    MoveDef bite = attack(0);
-    bite.power = 1;
-    bite.stealSpeedPct = 10;
-    std::set<int> bare, rodded;
-    for (uint32_t seed = 1; seed <= 30; ++seed) {
-        bare.insert(static_cast<int>(swing(bite, [](Combatant& a, Combatant& t) {
-            a.raiseShield(1);
-            t.speed = 100;
-        }, 1, seed).enemy().speed));
-        rodded.insert(static_cast<int>(swing(bite, [](Combatant& a, Combatant& t) {
-            a.raiseShield(1);
-            t.speed = 100;
-            a.mods.arm(ModEffect::StealAmplifyPct, 50);
-        }, 1, seed).enemy().speed));
-    }
-    CHECK((bare == std::set<int>{80, 90}));
-    CHECK((rodded == std::set<int>{75, 90}));
-
-    // A bite that could double either of two steals doubles one of them, and each in its turn.
-    bite.stealCurrentHpPct = 10;
-    std::set<std::pair<int, int>> both;
-    for (uint32_t seed = 1; seed <= 60; ++seed) {
-        const Combat c = swing(bite, [](Combatant& a, Combatant& t) {
-            a.raiseShield(1);
-            t.speed = 100;
-        }, 1, seed);
-        both.insert({static_cast<int>(c.enemy().speed), c.enemy().health});
-    }
-    const int hit = kBody - 1;
-    CHECK((both == std::set<std::pair<int, int>>{
-        {90, hit - hit / 10}, {80, hit - hit / 10}, {90, hit - hit / 5}}));
-
-    // One that steals only Health bites too.
-    bite.stealSpeedPct = 0;
-    const auto bitten = [&bite](uint32_t seed) {
-        return swing(bite, [](Combatant& a, Combatant& t) {
-            a.raiseShield(1);
-            t.speed = 100;
-        }, 1, seed).enemy();
+// ON THE HOOK. A hit from behind a bubble hooks the rival, which hands over more Power at each of
+// its turns until the bubble breaks.
+void test_a_con_runs_until_it_is_found_out() {
+    static const MoveDef hit = attack(10);
+    const Setup disguised = [](Combatant& a, Combatant& t) {
+        a.linePassives = linePassives(LinePassive::Lure);
+        a.shieldHp = 100;
+        a.speed = t.speed = 50;                       // turn about
+        a.stage = Stage::Daemon;
     };
-    std::set<int> drained;
-    std::vector<bool> healthBites, speedBites;
-    for (uint32_t seed = 1; seed <= 30; ++seed) {
-        drained.insert(bitten(seed).health);
-        healthBites.push_back(bitten(seed).health == hit - hit / 5);
-    }
-    CHECK((drained == std::set<int>{hit - hit / 10, hit - hit / 5}));
-    // With one steal to double there is nothing to choose, so no bite goes to the one it lacks.
-    bite.stealCurrentHpPct = 0;
-    bite.stealSpeedPct = 10;
-    for (uint32_t seed = 1; seed <= 30; ++seed)
-        speedBites.push_back(bitten(seed).speed == 80);
-    CHECK(speedBites == healthBites);
+    CHECK(swing(hit, disguised).player().trust == 1);
+    CHECK(swing(hit, [](Combatant& a, Combatant&) { a.shieldHp = 100; }).player().trust == 0);
+    CHECK(swing(hit, [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Lure);
+    }).player().trust == 0);
+    CHECK(swing(attack(0), disguised).player().trust == 0);   // it has to land
 
-    const auto order = [](int shield) {
-        MoveDef rows[3] = {attack(1), attack(1), attack(1)};
-        const char* const names[3] = {"1", "2", "3"};
-        Combatant a = fighter(rows[0], 1000);
-        a.moves = {&rows[0], &rows[1], &rows[2]};
-        for (int i = 0; i < 3; ++i) rows[i].displayName = names[i];
-        a.raiseShield(shield);
+    // Hooked, then x1, x2, x3 and x3 again, each of what is left.
+    const int step = kPhishTrustPowerPctByStage[stageIndex(Stage::Daemon)];
+    int left = 100, got = 100;
+    for (int turns = 1; turns <= 5; ++turns) {
+        const Combat c = swing(hit, disguised, 2 * turns - 1);
+        CHECK(c.enemy().powerMultPct == left && c.player().powerMultPct == got);
+        CHECK(c.player().trust == std::min(turns, kPhishTrustMax));
+        const int gave = left * step * std::min(turns, kPhishTrustMax) / 100;
+        left -= gave;
+        got += gave * kStealPowerGainPct / 100;
+    }
+
+    // A stunned rival believes it all the same, and one that cannot be lowered gives nothing.
+    CHECK(swing(hit, [](Combatant& a, Combatant& t) {
+        a.linePassives = linePassives(LinePassive::Lure);
+        a.stage = Stage::Daemon;
+        a.shieldHp = 100;
+        a.speed = t.speed;
+        t.lockedTurnsLeft = 1;
+    }, 2).enemy().powerMultPct < 100);
+    CHECK(swing(hit, [](Combatant& a, Combatant& t) {
+        a.linePassives = linePassives(LinePassive::Lure);
+        a.stage = Stage::Daemon;
+        a.shieldHp = 100;
+        a.speed = t.speed;
+        t.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
+    }, 2).enemy().powerMultPct == 100);
+}
+
+// The bubble breaking ends the con, however it breaks, and gives back nothing.
+void test_a_broken_bubble_is_the_con_found_out() {
+    const auto struck = [](int shield, int tearDownPct) {
+        MoveDef hit = attack(10);
+        hit.tearDownPct = tearDownPct;
+        Combatant a = fighter(kIdle, 1), t = fighter(hit, 100);
+        a.linePassives = linePassives(LinePassive::Lure);
+        a.shieldHp = shield;
+        a.trust = 3;
+        a.powerMultPct = 150;
         Combat c;
-        c.begin(a, fighter(kIdle, 1), {Combat::Stakes::Safe, 9});
-        std::string played;
-        for (int i = 0; i < 20; ++i) {
-            c.step();
-            played += c.lastMoveName();
-        }
-        return played;
+        c.begin(a, t, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
+        c.step();
+        CHECK(c.player().powerMultPct >= 150);
+        CHECK(c.lastFoundOut().happened == (c.player().trust == 0));
+        if (c.lastFoundOut().happened) CHECK(c.lastFoundOut().onPlayer);
+        return c;
     };
-    CHECK(order(0) == order(1));
+    CHECK(struck(100, 0).player().trust == 3);
+    // The Power it hands over first leaves its 10 an 8: soaked whole, and the bubble broken by it.
+    CHECK(struck(8, 0).player().trust == 0 && struck(8, 0).lastDamage() == 0);
+    CHECK(struck(4, 0).player().trust == 0);
+    CHECK(struck(100, 100).player().trust == 0);
+    Combat c = struck(8, 0);
+    c.step();
+    CHECK(!c.lastFoundOut().happened);                 // told once
+}
+
+// Trust multiplies what a lure takes, and nothing else's theft. The Rod needs a hook to pull on.
+void test_a_lure_reels_by_trust() {
+    const auto taken = [](int trust, bool lure, int rod) {
+        MoveDef mv = attack(1);
+        if (lure) mv.reelsIn(4);
+        else mv.stealsMaxHealth(4);
+        Combatant a = fighter(mv, 1000), t = fighter(kIdle, 1);
+        a.linePassives = linePassives(LinePassive::Lure);
+        a.shieldHp = 100;
+        a.trust = trust;
+        if (rod) a.mods.arm(ModEffect::StealAmplifyPct, rod);
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1});
+        c.step();
+        return kBody - c.enemy().maxHealth;
+    };
+    const int share = kBody * 4 / 100;
+    CHECK(taken(0, true, 0) == share && taken(1, true, 0) == share);
+    CHECK(taken(2, true, 0) == 2 * share && taken(3, true, 0) == 3 * share);
+    CHECK(taken(3, false, 0) == share);
+    CHECK(taken(0, true, 50) == share && taken(2, true, 50) == 3 * share);
 }
 
 // The ticks that open a turn, each once.
@@ -926,17 +928,15 @@ void test_steal_guard_cuts_every_steal() {
         c.step();
         const Combatant& e = c.enemy();
         return std::vector<float>{static_cast<float>(e.powerMultPct),
-                                  static_cast<float>(e.defense), e.speed,
-                                  static_cast<float>(e.maxHealth),
-                                  static_cast<float>(e.health)};
+                                  static_cast<float>(e.defense),
+                                  static_cast<float>(e.maxHealth)};
     };
     void (*const kinds[])(MoveDef&) = {
         [](MoveDef& m) { m.stealPowerPct = 40; },     [](MoveDef& m) { m.stealDefensePct = 40; },
-        [](MoveDef& m) { m.stealSpeedPct = 40; },     [](MoveDef& m) { m.stealMaxHpPct = 40; },
-        [](MoveDef& m) { m.stealCurrentHpPct = 40; },
+        [](MoveDef& m) { m.stealMaxHpPct = 40; },
     };
     const std::vector<float> untouched = lost([](MoveDef&) {}, 0);
-    for (int i = 0; i < 5; ++i) {
+    for (int i = 0; i < 3; ++i) {
         CHECK(lost(kinds[i], 0)[i] < lost(kinds[i], 75)[i]);
         CHECK(lost(kinds[i], 75)[i] < untouched[i]);
         CHECK(lost(kinds[i], 100) == untouched);

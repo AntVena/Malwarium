@@ -20,11 +20,10 @@ facts so a new line's identity stays buildable:
   `moveAllowedForLine()` gate a move to one line while leaving the generic pool open to everyone;
   `quick_jab` is the line-agnostic default every pet starts with.
 - **A line's signature ability is a passive hook**, not a stat field: today the per-line passives
-  are Ransomware's Ransom Note, Phishing's Feed-Frenzy + Perfect Bite, Trojan's Backdoor,
-  and Worm's Shared Resources, each a bespoke check in `combat.cpp`/`game_combat.cpp`. Ransom Note,
-  Backdoor and Shared Resources gate explicitly on `CreatureDef.line`; Perfect Bite
-  instead gates on generic combat state (`Combatant::shieldHp > 0`) that only Phishing content
-  happens to populate: either shape is fine, pick whichever the passive naturally keys off. A new
+  are Ransomware's Ransom Note, Phishing's On the Hook, Trojan's Backdoor,
+  and Worm's Shared Resources, each a bespoke check in `combat.cpp`/`game_combat.cpp`. Each gates
+  on its own `LinePassive` flag, but for Metamorphic's Polymorph, which reads the wildcard slots a
+  kit holds: either shape is fine, pick whichever the passive naturally keys off. A new
   line's passive needs the same kind of gated hook, not a generic field on `Combatant`. Per-line
   passive TUNING constants
   (stage-scaled chances/percentages, floors, caps) live in `src/core/content/content_passives.h`,
@@ -114,7 +113,35 @@ that moment, and nothing on the screen said so.
 
 ---
 
-## 4. Metamorphic: the line that is built, and what tuning it will ask
+## 4. Phishing: a lie that works until it is found out
+
+**The victim keeps handing things over because it still believes you.** The line used to steal from
+behind its own bubble by a roll, a streak and a bonus nobody could see, and a rival that hit the bubble
+only cost it. Now a hit from behind the bubble hooks the rival, the rival gives up Power on its own
+turns, and Trust climbs while it does.
+
+**The bubble is a disguise the pet wears and never a decoy beside it.** A body that takes hits in front
+of the pet is a Worm's defender. A rival marked for attacking is a Trojan's.
+
+**It is Trojan's opposite.** Trojan wants to be hit, and Phishing to be left alone. So it is at its best
+against the quiet rival Trojan has the least answer to.
+
+**All or nothing is what keeps it apart from a Worm**, the other line that builds. A swarm is worn down
+and grows back. A con is whole until the bubble breaks and then gone, so the ramp makes thefts bigger
+and never adds a body or a hit.
+
+**What was stolen stays stolen.** Losing the Trust is the sting. Taking stats back as well would charge
+twice for one mistake, mostly to a pet already losing.
+
+**Only the line's lures multiply.** Trust on every theft would make the deepest generic one the best row
+in a Phishing kit.
+
+**The bubble has to outlast a hit or two, or no con ever runs.** One the size of an ordinary blow broke
+at every blow, and Trust was a rule nobody saw.
+
+---
+
+## 5. Metamorphic: the line that is built, and what tuning it will ask
 
 The line ships: creature rows in `creatures/metamorphic/line.h`, a nine-row wildcard track in
 `content_moves.cpp`, Polymorph and the source weights in `content_passives.h`, the engine in

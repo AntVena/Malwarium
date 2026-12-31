@@ -304,7 +304,6 @@ int g_failures = 0;
     RUN(test_ransom_seizes_the_attack_that_hits_a_full_wall) \
     RUN(test_ransom_pool_works_the_pet_up) \
     RUN(test_cipher_cast_arms_the_ransom) \
-    RUN(test_obfuscation_pool_salts_whoever_reads_it) \
     RUN(test_combat_override_breaks_rule)   \
     RUN(test_combat_override_item_use)      \
     RUN(test_exploit_uses_per_battle)       \
@@ -800,7 +799,7 @@ int g_failures = 0;
     RUN(test_fight_held_hit_reads_as_held) \
     RUN(test_fight_collected_ransom_costs_both_on_screen) \
     RUN(test_fight_backdoor_blow_lands_on_its_maker_on_screen) \
-    RUN(test_fight_shield_shows_the_frenzy) \
+    RUN(test_fight_shield_shows_the_con) \
     RUN(test_fight_vs_page_cells_say_what_they_mean) \
     RUN(test_fight_vs_page_rows_whoever_is_armed) \
     RUN(test_fight_kit_page_counts_the_moves_it_cannot_fit) \
@@ -1025,7 +1024,7 @@ int g_failures = 0;
     RUN(test_a_replica_takes_the_hit_for_what_it_has) \
     RUN(test_a_swing_pays_its_caster_only_for_damage) \
     RUN(test_death_blast_waits_for_the_kill_and_fires_once) \
-    RUN(test_the_frenzy_lean_only_moves_a_defend) \
+    RUN(test_only_a_plain_brace_is_swapped) \
     RUN(test_a_released_seizure_returns_the_chain) \
     RUN(test_an_empty_ransom_takes_no_turn) \
     RUN(test_fighter_readings) \
@@ -1046,7 +1045,6 @@ int g_failures = 0;
     RUN(test_a_strip_bares_the_target_first) \
     RUN(test_thorns_wait_for_a_landed_hit) \
     RUN(test_steals_stop_at_what_is_there) \
-    RUN(test_perfect_bite_is_the_half_the_rod_scales) \
     RUN(test_turn_start_debts_and_heals) \
     RUN(test_a_channel_winds_up_every_time) \
     RUN(test_a_forced_move_breaks_what_was_running) \
@@ -1475,7 +1473,6 @@ int g_failures = 0;
     RUN(test_worm_defender_bites_back) \
     RUN(test_boss_holds_its_lock_resistance) \
     RUN(test_siphon_pays_through_a_bubble_and_nets_positive) \
-    RUN(test_phishing_lure_siphons_on_any_hit) \
     RUN(test_siphon_pays_only_what_the_floor_lets_go) \
     RUN(test_lockout_stack_pays_when_a_replica_eats_the_hit) \
     RUN(test_dot_rider_stacks_and_keeps_the_longer_clock) \
@@ -1500,15 +1497,14 @@ int g_failures = 0;
     RUN(test_mod_meltdown_core)                   \
     RUN(test_mod_race_condition)                \
     RUN(test_mod_tripwire)                        \
-    RUN(test_phishing_bubble_steal)               \
-    RUN(test_phishing_perfect_bite)               \
-    RUN(test_phishing_frenzy_survives_the_bubble) \
-    RUN(test_phishing_frenzy_breaks_when_exposed) \
-    RUN(test_phishing_frenzy_lean_ratchets_until_the_bubble_pops) \
+    RUN(test_a_bare_lure_takes_its_plain_share)               \
     RUN(test_a_shield_pool_wears_down) \
     RUN(test_mutation_engine_pays_for_a_new_effect_once) \
     RUN(test_phishing_shield_pool)                \
     RUN(test_a_swarm_grows_by_what_it_last_made) \
+    RUN(test_a_con_runs_until_it_is_found_out) \
+    RUN(test_a_broken_bubble_is_the_con_found_out) \
+    RUN(test_a_lure_reels_by_trust) \
     RUN(test_attackers_clog_the_rival) \
     RUN(test_a_hit_rolls_on_through_the_swarm) \
     RUN(test_worm_replica_arithmetic)             \

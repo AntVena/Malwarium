@@ -35,7 +35,7 @@ constexpr SoundNote kPetLost[] = {{C5, 200}, {A4, 200}, {F4, 200}, {D4, 500}};
 
 constexpr SoundNote kPreview[] = {{C6, 90}, {G6, 120}};
 
-// A combat turn lands every kHeartbeatMs at the fastest frenzy pace, so the per-turn
+// A combat turn lands every kHeartbeatMs at the fastest pace, so the per-turn
 // cues stay well under that or the next turn's cue cuts them off mid-note.
 constexpr SoundNote kCombatStart[] = {{E5, 40}, {REST, 20}, {E5, 40}, {A5, 110}};
 constexpr SoundNote kBossStart[]   = {{A3, 90}, {REST, 30}, {A3, 90}, {REST, 30},

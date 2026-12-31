@@ -104,12 +104,10 @@ void test_crew_net_neutrality_resets_then_floors_the_leans() {
     ContentRegistry r = ContentRegistry::embedded();
     Combatant p = mkCombatant(r, "P", 5000, 5, {"checksum_guard"});
     p.defense = 40;
-    Combatant e = mkCombatant(r, "E", 5000, 50, {"spear_strike", "stale_read"});
-    e.shieldHp = 500;   // the bubble the volatile half of the steal track is gated on
+    Combatant e = mkCombatant(r, "E", 5000, 50, {"dropped_packet", "stale_read"});
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 11, Combat::Opener::Enemy});
     const int pow0 = cb.player().powerMultPct;
-    const float spd0 = cb.player().speed;
     const int def0 = cb.player().defense;
 
     int guard = 0;
@@ -117,7 +115,6 @@ void test_crew_net_neutrality_resets_then_floors_the_leans() {
         cb.step();
     CHECK(cb.player().defense < def0);
     CHECK(cb.player().powerMultPct < pow0);      // Power siphoned...
-    CHECK(cb.player().speed < spd0);             // ...and speed with it
     const int thiefPow = cb.enemy().powerMultPct;
 
     cb.openPicker({}, CrewExploit{"NET NEUTRALITY",
@@ -128,14 +125,12 @@ void test_crew_net_neutrality_resets_then_floors_the_leans() {
     cb.commitPick();
     CHECK(cb.player().powerMultPct == pow0);     // snapped back to the fight-start lean
     CHECK(cb.player().defense == def0);
-    CHECK(cb.player().speed == spd0);
 
     CHECK(cb.player().crewExploit.live());       // it shows, though it has no count to run down
 
     // ...and it stays there through every hit that follows, with nothing crossing over.
     for (int i = 0; i < 40 && guard++ < 400; ++i) cb.step();
     CHECK(cb.player().powerMultPct == pow0);
-    CHECK(cb.player().speed == spd0);
     CHECK(cb.enemy().powerMultPct == thiefPow);  // the siphon comes back empty
 }
 

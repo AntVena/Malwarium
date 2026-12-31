@@ -264,11 +264,11 @@ void test_every_move_rider_is_in_its_readout() {
         &MoveDef::stackPowerPct,    &MoveDef::stackPowerCap,       &MoveDef::hardenCap,
         &MoveDef::armorPiercePct,      &MoveDef::lockTurns,
         &MoveDef::dotDamage,        &MoveDef::dotTurns,            &MoveDef::stealPowerPct,
-        &MoveDef::stealDefensePct,  &MoveDef::stealSpeedPct,       &MoveDef::stealCurrentHpPct,
+        &MoveDef::stealDefensePct,
         &MoveDef::stealMaxHpPct,    &MoveDef::shieldPool,          &MoveDef::trapArm,
         &MoveDef::trapReflectPct,   &MoveDef::stripDefense,        &MoveDef::replicaSpawn,
         &MoveDef::speedRefundPct,
-        &MoveDef::poolRetaliateDot, &MoveDef::poolRetaliateTurns,  &MoveDef::scrambleTurns,
+        &MoveDef::scrambleTurns,
         &MoveDef::ransomCashPct,    &MoveDef::tearDownPct,
     };
     for (int i = 0; i < kMovesCount; ++i)
@@ -288,6 +288,7 @@ void test_every_move_rider_is_in_its_readout() {
         const bool defends = m.kind == MoveDef::Kind::Defend;
         CHECK(readoutHas(m, "ARMS RANSOM") == (m.armsRansom != 0));
         CHECK(readoutHas(m, "REPLAY") == m.replays);
+        CHECK(readoutHas(m, "X TRUST") == m.reels);
         CHECK(readoutHas(m, "CHANNEL") == (m.channelTurns > 1));
         CHECK(readoutHas(m, "PASSES SHIELDS") == moveIsPureRider(m));
         // What one number is called turns on which side of a fight the move is for.

@@ -256,39 +256,33 @@ const MoveDef kMoves[] = {
               "next turn hardens into DEF for the fight (to +{hardenCap}).")
         .forLine("ransomware").hardensTo(250).armsTheRansom(),
 
-    // --- PHISHING, defend: a second Health bar that stacks
-    // A hit the pool covers whole lands none of its riders either, which no card says. The poison
-    // passes every cut, brace and pool, so it stays small.
-    braceMove("spoof_bubble", "Spoof-Bubble", 12, Stage::Process,
-              "A decoy identity that soaks {power} damage before it pops.")
+    // --- PHISHING, defend: the disguise, a second Health bar that stacks
+    // A hit it covers whole lands none of its riders either, which no card says. The con lasts as
+    // long as it does (content_passives.h).
+    braceMove("spoof_bubble", "Spoof-Bubble", 18, Stage::Process,
+              "A false identity to wear: soaks {power} damage, and the con lasts while it does.")
         .forLine("phishing").pools(),
-    braceMove("proxy_shell", "Proxy-Shell", 17, Stage::Script,
-              "A thinner false front, salted - {power}-damage pool, and reading it costs "
-              "{dot}/turn for {dotTurns}.")
-        .forLine("phishing").pools(5, 2),
-    braceMove("bathyspoof", "Bathyspoof", 32, Stage::Daemon,
-              "The deepest buried identity - a {power}-damage shield, salted at {dot}/turn for "
-              "{dotTurns}.")
-        .forLine("phishing").pools(8, 3),
+    braceMove("proxy_shell", "Proxy-Shell", 30, Stage::Script,
+              "A front behind a front: soaks {power} damage, and the con lasts while it does.")
+        .forLine("phishing").pools(),
+    braceMove("bathyspoof", "Bathyspoof", 48, Stage::Daemon,
+              "The deepest buried identity: soaks {power} damage, and the con lasts while it does.")
+        .forLine("phishing").pools(),
 
     // --- PHISHING, attack: a lure, then the strike it chains to
-    // The lure is where the siphons are. Speed and current Health come only through a live pool.
+    // The theft is on the lure, so Trust multiplies one cast in two.
     attackMove("smish_hook", "Smish-Hook", 6, Stage::Process,
-               "Sprays a lure - takes {stealMaxHp}% of the target's max Health, siphons power, and "
-               "mid-bite drains {stealHp}% Health and {stealSpeed}% speed.")
-        .forLine("phishing").stealsPower(8).stealsSpeed(6).stealsHealth(6).stealsMaxHealth(6)
-        .chainsTo("smish_strike"),
+               "Sprays a lure: takes {stealMaxHp}% of the target's max Health for the fight, times "
+               "your Trust.")
+        .forLine("phishing").reelsIn(5).chainsTo("smish_strike"),
     attackMove("spear_strike", "Spear-Strike", 8, Stage::Script,
-               "Picks one mark - takes {stealMaxHp}% of its max Health, siphons {stealPower}% and "
-               "mid-bite drains {stealHp}% Health and {stealSpeed}% speed.")
-        .forLine("phishing").stealsPower(16).stealsSpeed(8).stealsHealth(4).stealsMaxHealth(10)
-        .chainsTo("spear_run"),
+               "Picks one mark: takes {stealMaxHp}% of its max Health for the fight, times your "
+               "Trust.")
+        .forLine("phishing").reelsIn(7).chainsTo("spear_run"),
     attackMove("whaling_harpoon", "Whaling-Harpoon", 10, Stage::Daemon,
-               "Sets into the biggest catch - takes {stealMaxHp}% of its max Health, siphons "
-               "{stealPower}% power, and mid-bite drains {stealHp}% Health and {stealSpeed}% "
-               "speed.")
-        .forLine("phishing").stealsPower(26).stealsSpeed(16).stealsHealth(8).stealsMaxHealth(14)
-        .chainsTo("harpoon_haul"),
+               "Sets into the biggest catch: takes {stealMaxHp}% of its max Health for the fight, "
+               "times your Trust.")
+        .forLine("phishing").reelsIn(9).chainsTo("harpoon_haul"),
 
     // --- TROJAN, attack: takes the armour off, for the fight
     // What a trap throws back lands on the same bared pet, so each half feeds the other.

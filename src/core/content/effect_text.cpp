@@ -185,12 +185,10 @@ EffectText effectText(const MoveDef& d) {
         {"strip", d.tearDownPct},
         {"lock", d.lockTurns},
         {"scramble", d.scrambleTurns},
-        {"dot", d.dotDamage ? d.dotDamage : d.poolRetaliateDot},
-        {"dotTurns", d.dotTurns ? d.dotTurns : d.poolRetaliateTurns},
+        {"dot", d.dotDamage},
+        {"dotTurns", d.dotTurns},
         {"stealPower", d.stealPowerPct},
         {"stealDef", d.stealDefensePct},
-        {"stealSpeed", d.stealSpeedPct},
-        {"stealHp", d.stealCurrentHpPct},
         {"stealMaxHp", d.stealMaxHpPct},
         {"reflect", d.trapReflectPct},
         {"stripDef", d.stripDefense},
@@ -402,7 +400,7 @@ SpecRows specRows(const ModDef& d) {
             s.add("THORNS", "%d", d.magnitude);
             break;
         case ModEffect::StealAmplifyPct:
-            s.add("SIPHON+", "%+d%%", d.magnitude);
+            s.add("REEL", "%+d%%", d.magnitude);
             break;
         case ModEffect::BackdoorFoothold:
             s.add("MARKS", "%+d", d.magnitude);
@@ -432,7 +430,6 @@ SpecRows specRows(const MoveDef& d) {
     if (d.channelTurns > 1) s.add("CHANNEL", "%d", d.channelTurns);
     if (d.speedRefundPct) s.add("TEMPO", "%d%%", d.speedRefundPct);
     // Not DOT: the ENEMY's action sets this one off (poolRow).
-    if (d.poolRetaliateDot) s.add("SALT", "%dx%d", d.poolRetaliateDot, d.poolRetaliateTurns);
     if (d.armorPiercePct) s.add("PIERCE", "%d%%", d.armorPiercePct);
     if (d.stackPowerPct) {
         s.add("POWER", "%+d%%", d.stackPowerPct);
@@ -448,10 +445,9 @@ SpecRows specRows(const MoveDef& d) {
     if (d.dotDamage) s.add("DOT", "%dx%d", d.dotDamage, d.dotTurns);
     // Early, and short, so that it shares a line with the row above.
     if (d.stealMaxHpPct) s.add("MAX HP", "%d%%", d.stealMaxHpPct);
+    if (d.reels) s.flag("X TRUST");
     if (d.stealPowerPct) s.add("SIPHON PWR", "%d%%", d.stealPowerPct);
     if (d.stealDefensePct) s.add("SIPHON DEF", "%d%%", d.stealDefensePct);
-    if (d.stealSpeedPct) s.add("BITE SPD", "%d%%", d.stealSpeedPct);
-    if (d.stealCurrentHpPct) s.add("BITE DRAIN", "%d%%", d.stealCurrentHpPct);
     if (d.trapArm) s.add("REFLECT", "%d%%", d.trapReflectPct);
     if (d.stripDefense) s.add("STRIPS DEF", "%d", d.stripDefense);
     // Named for the sort it spawns, with only the number that sort uses. Both are shares of the

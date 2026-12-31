@@ -40,19 +40,15 @@ struct MoveDef {
 
     // --- Steals ------------------------------------------------------------------
     // On a hit that deals damage, take this % of the target's current stat for the rest of the
-    // fight. A move may set several, and all of them land. Speed and current Health also need
-    // the caster's pool up (shieldHp > 0), and may be doubled by Perfect Bite
-    // (content_passives.h).
+    // fight. A move may set several, and all of them land.
     int stealPowerPct = 0;       // target's powerMultPct (floored, kStealPowerFloorPct)
     int stealDefensePct = 0;     // target's DEF rating (only a positive one gives)
-    int stealSpeedPct = 0;       // target's CURRENT speed (floored, kStealSpeedFloor);
-                                  // bubble-gated (see above)
-    int stealCurrentHpPct = 0;   // target's CURRENT health, a lifesteal-style drain;
-                                  // bubble-gated (see above)
     int stealMaxHpPct = 0;       // target's maxHealth ceiling, permanently for the
                                   // fight: the pool MOVES, so the caster gains the
                                   // ceiling AND the Health in it, and the target's
                                   // current Health clamps down to its new ceiling
+    bool reels = false;          // a Phishing lure: that theft is multiplied by the caster's
+                                  // Trust (kPhishTrustMax)
 
     // --- Obfuscation pool (Phishing) ---------------------------------------------
     // 1 on a Defend that ADDS its brace to a second health bar (shieldHp) instead: it stacks on
@@ -87,12 +83,6 @@ struct MoveDef {
     // brace costs the turn it does not swing, and no size of brace was worth that. The small
     // ones hand back most of it; one that also pools, traps, spawns or stacks gets none.
     int speedRefundPct = 0;
-
-    // --- Poisoned data (Obfuscation pool rows) -----------------------------------
-    // The DoT planted on whoever strikes the live pool. On the pool and not on an attack, so
-    // a pet with one attack slot still deals damage by defending.
-    int poolRetaliateDot = 0;
-    int poolRetaliateTurns = 0;
 
     // --- Metamorphic wildcard rows ------------------------------------------------
     // A row that casts a random move in place of itself: a generic one of its own `kind`, or
@@ -139,9 +129,12 @@ struct MoveDef {
     }
     constexpr MoveDef& stealsPower(int pct) { stealPowerPct = pct; return *this; }
     constexpr MoveDef& stealsDefense(int pct) { stealDefensePct = pct; return *this; }
-    constexpr MoveDef& stealsSpeed(int pct) { stealSpeedPct = pct; return *this; }
-    constexpr MoveDef& stealsHealth(int pct) { stealCurrentHpPct = pct; return *this; }
     constexpr MoveDef& stealsMaxHealth(int pct) { stealMaxHpPct = pct; return *this; }
+    constexpr MoveDef& reelsIn(int maxHpPct) {
+        stealMaxHpPct = maxHpPct;
+        reels = true;
+        return *this;
+    }
     constexpr MoveDef& stacksPower(int pct, int cap) {
         stackPowerPct = pct;
         stackPowerCap = cap;
@@ -150,12 +143,7 @@ struct MoveDef {
     constexpr MoveDef& hardensTo(int cap) { hardenCap = cap; return *this; }
     constexpr MoveDef& refunds(int pct) { speedRefundPct = pct; return *this; }
     constexpr MoveDef& chainsTo(const char* stepId) { chainNextId = stepId; return *this; }
-    constexpr MoveDef& pools(int poisonDot = 0, int poisonTurns = 0) {
-        shieldPool = 1;
-        poolRetaliateDot = poisonDot;
-        poolRetaliateTurns = poisonTurns;
-        return *this;
-    }
+    constexpr MoveDef& pools() { shieldPool = 1; return *this; }
     constexpr MoveDef& armsTrap(int reflectPct) {
         trapArm = 1;
         trapReflectPct = reflectPct;
@@ -212,8 +200,7 @@ enum class MoveFamily : uint8_t { Strike, Guard, Stun, Dot, Drain };
 inline MoveFamily moveFamily(const MoveDef& m) {
     if (m.lockTurns > 0) return MoveFamily::Stun;
     if (m.dotDamage > 0) return MoveFamily::Dot;
-    if (m.stealPowerPct || m.stealDefensePct || m.stealSpeedPct || m.stealCurrentHpPct ||
-        m.stealMaxHpPct)
+    if (m.stealPowerPct || m.stealDefensePct || m.stealMaxHpPct)
         return MoveFamily::Drain;
     return m.kind == MoveDef::Kind::Attack ? MoveFamily::Strike : MoveFamily::Guard;
 }

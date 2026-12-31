@@ -71,7 +71,7 @@ private:
     // The panel's page: 0 closed, else 1..kCombatStatPages (core/ui/combat_screen.h). B cycles it.
     int statsPage_ = 0;
     // Sprite motion runs on its own faster clock (kCombatAnimMs) instead of the shared
-    // heartbeat, so a feeding-frenzy streak's accelerated turns still show real motion.
+    // heartbeat, so the accelerated turns of a streak still show real motion.
     int animBeat_ = 0;
     uint32_t lastAnimMs_ = 0;
     // Whose colours the pet is wearing (FX_CAMO), by the art they are sampled from.

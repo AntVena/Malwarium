@@ -13,9 +13,6 @@ namespace mal {
 // line it beats everything the same family has offered so far: matching the plain row would be
 // no reason to take the slot (test_a_line_is_paid_at_every_depth).
 //
-// Each line is paid in what it can use. Phishing never gets Health, which shrinks its siphon (its
-// bubble is measured against maxHealth).
-//
 // `wire` is the save identity and is spent for good once used (mod_defs.h). A new row needs an
 // ICON_MOD_<UPPER ID> sheet, or it draws nothing. Write a magnitude in the text as `{mag}`,
 // `{mag2}` or `{magBonus}`, never as a number (effect_text.h).
@@ -272,7 +269,7 @@ const ModDef kMods[] = {
      "Every way in is slow and sticky: chips any attacker that hits you for {mag}.",
      false, ItemDef::Rarity::Rare, 5, 55, ModEffect::Thorns, 7},
     {/*wire=*/31, "phishing_rod", "Phishing Rod", "SIPHON+",
-     "While a decoy shield is up, your bites drain {mag}% more Health and speed.",
+     "On a hooked rival, your lures take {mag}% more max Health.",
      false, ItemDef::Rarity::Epic, 5, 56, ModEffect::StealAmplifyPct, 75, 0,
      nullptr, 0, /*requiresLine=*/"phishing"},
     {/*wire=*/65, "dma_breach", "DMA Breach", "PIERCE",

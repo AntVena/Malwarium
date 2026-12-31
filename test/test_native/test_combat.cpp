@@ -695,41 +695,6 @@ void test_ransom_pool_works_the_pet_up() {
           lock.first.powerMultPct + 40 * kRansomBracePowerPctByStage[si] / 100);
 }
 
-// Poisoned data (MoveDef::poolRetaliateDot): the Obfuscation ladder's second rung trades
-// pool depth for a bite. An enemy attack landing on the live bubble plants a DoT on the
-// ATTACKER. It rides the POOL rows on purpose: this line's steals ride its attack moves, and
-// a pet with one attack slot and three defend slots almost never equips one, so a conversion
-// routed through them never reaches the pets that need it.
-void test_obfuscation_pool_salts_whoever_reads_it() {
-    ContentRegistry r = ContentRegistry::embedded();
-    // The ladder: padding, then a bite for less padding, then both.
-    CHECK(r.move("spoof_bubble")->poolRetaliateDot == 0);
-    CHECK(r.move("proxy_shell")->poolRetaliateDot > 0);
-    CHECK(r.move("bathyspoof")->poolRetaliateDot > r.move("proxy_shell")->poolRetaliateDot);
-    CHECK(r.move("bathyspoof")->power > r.move("proxy_shell")->power);   // ...and deeper
-
-    // A phishing pet holding only the salted pool, against an attacker that only swings.
-    Combatant p = mkCombatant(r, "P", 300, 30, {"bathyspoof"});
-    p.setLine(r, "phishing");
-    p.stage = Stage::Daemon;
-    Combatant e = mkCombatant(r, "E", 300, 30, {"packet_storm"});
-    Combat cb;
-    cb.begin(p, e, {Combat::Stakes::Safe, 11});
-    cb.step();                                           // P lays the pool
-    CHECK(cb.player().shieldHp > 0);
-    CHECK(cb.player().poolDotDamage == r.move("bathyspoof")->poolRetaliateDot);
-    CHECK(cb.enemy().dotTurnsLeft == 0);                 // nothing has read it yet
-    cb.step();                                           // E strikes the bubble
-    // The striker is now rotting, and the DoT it carries is the pool's, not its own.
-    CHECK(cb.enemy().dotTurnsLeft > 0);
-    CHECK(cb.enemy().dotPerTurn == r.move("bathyspoof")->poolRetaliateDot);
-    // ...and it costs the enemy real Health, through nothing it can mitigate.
-    const int before = cb.enemy().health;
-    cb.step();                                           // P again
-    cb.step();                                           // E's turn opens with the rot
-    CHECK(cb.enemy().health < before);
-}
-
 // The Exploit override commands the next move AND breaks the no-consecutive rule:
 // it can repeat the move just played. Opening doesn't spend; committing does.
 void test_combat_override_breaks_rule() {
@@ -1699,47 +1664,22 @@ void test_siphon_pays_through_a_bubble_and_nets_positive() {
 // so the thief gains nothing either, and a stat already under the floor is not raised to it.
 void test_siphon_pays_only_what_the_floor_lets_go() {
     ContentRegistry r = ContentRegistry::embedded();
-    const auto gained = [&](int victimPower, float victimSpeed) {
+    const auto gained = [&](int victimPower) {
         Combatant p = mkCombatant(r, "P", 5000, 5, {"quick_jab"});
         p.powerMultPct = victimPower;
-        p.speed = victimSpeed;
-        Combatant e = mkCombatant(r, "E", 5000, 5, {"spear_strike"});   // Power and speed
-        e.shieldHp = 500;                                             // the speed half's bubble
+        Combatant e = mkCombatant(r, "E", 5000, 5, {"dropped_packet"});
         Combat c; c.begin(p, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
         const Combatant before = c.enemy(), was = c.player();
         c.step();
-        CHECK(c.player().powerMultPct <= was.powerMultPct && c.player().speed <= was.speed);
+        CHECK(c.player().powerMultPct <= was.powerMultPct);
         const int lost = was.powerMultPct - c.player().powerMultPct;
         CHECK(c.enemy().powerMultPct - before.powerMultPct == lost * kStealPowerGainPct / 100);
-        CHECK(c.enemy().speed - before.speed == was.speed - c.player().speed);
         return lost;
     };
-    CHECK(gained(100, 64) > 0);
-    CHECK(gained(kStealPowerFloorPct + 1, 64) == 1);         // one point above it: one point
-    CHECK(gained(kStealPowerFloorPct, kStealSpeedFloor) == 0);
-    CHECK(gained(kStealPowerFloorPct / 2, 64) == 0);
-}
-
-// THE LURE: any attack a Phishing pet lands siphons a little Power, whatever row swung it,
-// and a pet off the line siphons nothing with the very same row.
-void test_phishing_lure_siphons_on_any_hit() {
-    ContentRegistry r = ContentRegistry::embedded();
-    auto after = [&](const char* line) {
-        Combatant p = mkCombatant(r, "P", 400, 50, {"packet_storm"});   // no steal field
-        p.setLine(r, line);
-        p.stage = Stage::Daemon;
-        Combatant e = mkCombatant(r, "E", 400, 5, {"quick_jab"});
-        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 5});
-        const int before = c.enemy().powerMultPct;
-        c.step();
-        return std::make_pair(before, c.enemy().powerMultPct);
-    };
-    const auto lured = after("phishing");
-    CHECK(lured.second == lured.first - lured.first *
-                                          kPhishLureSiphonPctByStage[stageIndex(Stage::Daemon)] /
-                                          100);
-    const auto plain = after("worm");
-    CHECK(plain.second == plain.first);
+    CHECK(gained(100) > 0);
+    CHECK(gained(kStealPowerFloorPct + 1) == 1);         // one point above it: one point
+    CHECK(gained(kStealPowerFloorPct) == 0);
+    CHECK(gained(kStealPowerFloorPct / 2) == 0);
 }
 
 // ...and the same for a hit a worm copy ate: the Lockout stack banks whichever body took it.
@@ -2290,8 +2230,6 @@ void test_a_line_is_paid_at_every_depth() {
     for (const ModDef* m : r.allMods()) {
         if (!m->line) continue;
         CHECK(!m->requiresLine && m->affinityBonus > 0);
-        // What the line cannot use (content_mods.cpp's header says why).
-        CHECK(!(is(m->line, "phishing") && m->effectKind == ModEffect::MaxHealth));
         for (const ModDef* plain : r.allMods()) {
             if (plain->line || plain->effectKind != m->effectKind ||
                 plain->powerTier > m->powerTier || starter == plain->id)
@@ -2658,221 +2596,25 @@ void test_mod_tripwire() {
     CHECK(c3.enemy().health == 100 - 4);                          // only Honeytoken fires
 }
 
-// stealSpeedPct and stealCurrentHpPct fire only while the caster's Obfuscation shield is up. Both
-// fighters have speed 50, and the BootSector stage makes the Perfect Bite chance 0%.
-//
-// The order is P(lure), E(quick_jab), P(strike). The lure carries the siphons, and the strike
-// (smish_strike, content_chain_steps.cpp) is the damage half and steals nothing.
-void test_phishing_bubble_steal() {
+// The shipped kit: the lure reels and the strike it chains to steals nothing. Off a hook it takes the
+// row's own share, and a pet that never raises a bubble never hooks.
+void test_a_bare_lure_takes_its_plain_share() {
     ContentRegistry r = ContentRegistry::embedded();
-    auto run = [&](int shield, Combat& out) {
-        Combatant pc = mkCombatant(r, "P", 100, 50, {"smish_hook"});
-        pc.shieldHp = shield;
-        Combatant e = mkCombatant(r, "E", 100, 50, {"quick_jab"});
-        out.begin(pc, e, {Combat::Stakes::Safe, 1});
-        out.step(); out.step(); out.step();
-    };
-    // No bubble: the unconditional siphons fire (power, and the max-Health take), the
-    // bubble-gated pair does not.
-    Combat c0; run(0, c0);
-    CHECK(c0.player().speed == 50 && c0.enemy().speed == 50);      // no speed siphon
-    CHECK(c0.player().powerMultPct == 108 && c0.enemy().powerMultPct == 92);
-    // The max-Health take is NOT bubble-gated, and the pool MOVES: 6% of the enemy's 100
-    // crosses whole, ceiling and contents, so the pet is topped up at its new ceiling.
-    CHECK(c0.enemy().maxHealth == 94 && c0.player().maxHealth == 106);
-    // The power siphon then feeds back into BOTH sides' later damage, which is the whole
-    // reason the line steals it: quick_jab lands 5 rather than 6 off the enemy's siphoned
-    // 92%, and the strike lands 23 rather than 22 off the pet's 108%.
-    // player: 100 + 6 (the pool that crossed) - 5 (quick_jab) = 101.
-    CHECK(c0.player().health == 101);
-    // enemy: 100 - 6 (lure) - 23 (strike) = 71. Two real casts, which is the point of the
-    // chain: the wind-up this replaced spent the fight's first turn doing nothing.
-    CHECK(c0.enemy().health == 71);
-
-    // Bubble up: both gated steals fire on top of the Power siphon, which feeds Feed-Frenzy. The
-    // pool also absorbs the jab, so Health moves only by this hit's own heals.
-    Combat c1; run(50, c1);
-    // The bubble SIZES the two gated steals as well (phishPoolSiphonBonusPct): a 50 pool against a
-    // 100 body is +50%, so an authored 6% siphons at 9%. Asserted here as a pure function, since by
-    // the end of a fight the pool has been chewed.
-    {
-        Combatant probe = mkCombatant(r, "X", 100, 50, {"smish_hook"});
-        // Stage set explicitly: the denominator is the STAGE's body (kMaxHealthByStage),
-        // not this pet's levelled maxHealth, so that a pet does not get worse at its own
-        // line's mechanic for having raised Health.
-        probe.stage = Stage::Daemon;                          // ...a body of 100
-        CHECK(phishPoolSiphonBonusPct(probe) == 0);           // no bubble, no bonus
-        probe.shieldHp = 50;
-        CHECK(phishPoolSiphonBonusPct(probe) == 50);           // half a body -> +50%
-        probe.shieldHp = 100;
-        CHECK(phishPoolSiphonBonusPct(probe) == 100);          // a whole one -> doubled
-        probe.shieldHp = 10000;
-        CHECK(phishPoolSiphonBonusPct(probe) == kPhishPoolSiphonMaxPct);   // ...and capped
+    for (const char* id : {"smish_hook", "spear_strike", "whaling_harpoon"}) {
+        Combatant p = mkCombatant(r, "P", 1000, 50, {id});
+        p.setLine(r, "phishing");
+        p.stage = Stage::Daemon;
+        Combat c;
+        c.begin(p, mkCombatant(r, "E", 1000, 50, {"quick_jab"}), {Combat::Stakes::Safe, 1});
+        c.step();
+        const int took = 1000 * r.move(id)->stealMaxHpPct / 100;
+        CHECK(r.move(id)->reels && took > 0);
+        CHECK(c.enemy().maxHealth == 1000 - took && c.player().maxHealth == 1000 + took);
+        c.step();
+        c.step();                                     // the strike
+        CHECK(c.enemy().maxHealth == 1000 - took);
+        CHECK(c.player().trust == 0 && c.enemy().powerMultPct == 100);
     }
-    // This pet is at the BootSector default (to keep Perfect Bite at a guaranteed 0%), so
-    // its body is 40 and a 50 pool reads as +125%: the authored 6% siphons at 13%.
-    CHECK(c1.player().speed == 56.5f && c1.enemy().speed == 43.5f);   // 13% of 50 = 6.5
-    // enemy: 100 - 6 (lure) - 12 (13% of 94, lifesteal) - 23 (siphon-boosted strike) = 59.
-    CHECK(c1.enemy().health == 59);
-    // player: the lifesteal lands while the ceiling is still 100 (so it caps there), the
-    // crossed pool then lifts both to 106, and the frenzy's +1 caps again. quick_jab is
-    // absorbed by the shield and never reaches Health.
-    CHECK(c1.player().maxHealth == 106 && c1.player().health == 106);
-}
-
-// Perfect Bite: while the bubble is up, a chance by stage doubles one of the two gated steals,
-// picked at random when a move sets both. Daemon has the likeliest bite, so a short scan sees it
-// land and miss. The stage only picks the chance here: Combat never checks a move's minStage.
-void test_phishing_perfect_bite() {
-    ContentRegistry r = ContentRegistry::embedded();
-    auto run = [&](uint32_t seed, int amplify, Combat& out) {
-        Combatant pc = mkCombatant(r, "P", 100, 50, {"smish_hook"});
-        pc.stage = Stage::Daemon;
-        pc.shieldHp = 50;
-        pc.mods.arm(ModEffect::StealAmplifyPct, amplify);
-        Combatant e = mkCombatant(r, "E", 100, 50, {"quick_jab"});
-        out.begin(pc, e, {Combat::Stakes::Safe, seed, Combat::Opener::BySpeed,
-                  /*carryPlayerHealth=*/50});
-        out.step(); out.step(); out.step();
-    };
-    // No bite. A 50 pool on a body of 100 makes the 6% siphons 9%: speed 50 becomes 54.5 against
-    // 45.5. The jab is absorbed by the pool, so Health moves only by the lure: 50, +8 lifesteal (9%
-    // of 94), +6 for the max-Health pool crossing whole, +1 frenzy, is 65. A bite doubles ONE of
-    // the two, for speed 57.5 or Health 71.
-    constexpr float kBaseSpeed = 54.5f;
-    constexpr int kBaseHealth = 65;
-
-    uint32_t biteSpeedSeed = 0, biteHpSeed = 0, noBiteSeed = 0;
-    for (uint32_t s = 1; s <= 80 && !(biteSpeedSeed && biteHpSeed && noBiteSeed); ++s) {
-        Combat c; run(s, 0, c);
-        const bool bitSpeed = c.player().speed > kBaseSpeed;
-        const bool bitHp = c.player().health > kBaseHealth;
-        CHECK(!(bitSpeed && bitHp));                 // exactly one stat bites per hit
-        if (bitSpeed && !biteSpeedSeed) biteSpeedSeed = s;
-        else if (bitHp && !biteHpSeed) biteHpSeed = s;
-        else if (!bitSpeed && !bitHp && !noBiteSeed) noBiteSeed = s;
-    }
-    CHECK(biteSpeedSeed && biteHpSeed && noBiteSeed);   // all three outcomes reachable
-
-    // The Phishing Rod scales BOTH gated steals and not only the bitten one: confined to a bite, it
-    // would pay on a fraction of a fraction.
-    Combat plainSpeed; run(biteSpeedSeed, 0, plainSpeed);
-    Combat rodSpeed; run(biteSpeedSeed, 75, rodSpeed);
-    CHECK(rodSpeed.player().speed > plainSpeed.player().speed);
-    CHECK(rodSpeed.player().health >= plainSpeed.player().health);
-
-    Combat plainHp; run(biteHpSeed, 0, plainHp);
-    Combat rodHp; run(biteHpSeed, 75, rodHp);
-    CHECK(rodHp.player().health > plainHp.player().health);
-    CHECK(rodHp.player().speed >= plainHp.player().speed);
-}
-
-// Feed-frenzy combo gate: the run is counted by the BUBBLE, not by move adjacency. A
-// two-slot kit alternates strictly (no-consecutive-repeat over two moves), so the
-// Spoof-Bubble cast lands between every pair of bites, and the run survives it, because
-// raising the bubble is the thing the combo is gated ON. maxHealth is far above anything
-// the pool reaches so the frenzy LEAN stays off and this measures the gate alone.
-void test_phishing_frenzy_survives_the_bubble() {
-    ContentRegistry r = ContentRegistry::embedded();
-    Combatant pc = mkCombatant(r, "P", 4000, 50, {"smish_hook", "spoof_bubble"});
-    pc.shieldHp = 200;                       // up from the first bite onward
-    Combatant e = mkCombatant(r, "E", 4000, 50, {"quick_jab"});
-    Combat cb;
-    cb.begin(pc, e, {Combat::Stakes::Safe, 1});
-    for (int i = 0; i < 40; ++i) cb.step();
-
-    // Interleaving the brace does not restart the run: several bites have banked, so the
-    // streak is past its first cast and the flat bonus is non-zero. Under an ADJACENCY
-    // rule (break on anything but a bite) this kit could never bank anything at all.
-    CHECK(cb.player().phishStreak > 1);
-    CHECK(cb.player().phishComboBonus > 0);
-}
-
-// ...and the run DOES break on a bite taken with the bubble down: EXPOSURE is the fail
-// state, not "any other move". Same kit, same seed, no starting pool and no way to raise
-// one (attack-only kit), so every cast is an exposed one.
-void test_phishing_frenzy_breaks_when_exposed() {
-    ContentRegistry r = ContentRegistry::embedded();
-    Combatant pc = mkCombatant(r, "P", 4000, 50, {"smish_hook"});
-    Combatant e = mkCombatant(r, "E", 4000, 50, {"quick_jab"});
-    Combat cb;
-    cb.begin(pc, e, {Combat::Stakes::Safe, 1});
-    for (int i = 0; i < 40; ++i) cb.step();
-    CHECK(cb.player().phishStreak == 0);        // never got off the ground
-    CHECK(cb.player().phishComboBonus == 0);    // and banked nothing
-
-    // The break is about EXPOSURE, not about which move: a generic swing taken with the
-    // bubble down ends a banked run too, so a mixed kit can't swing off-line moves
-    // through the exposed stretch and re-bubble with its run intact.
-    auto swing = [&](const char* moveId, int shield, int streakIn, Combat& out) {
-        Combatant p2 = mkCombatant(r, "P", 4000, 50, {moveId});
-        p2.shieldHp = shield;
-        p2.phishStreak = streakIn;
-        p2.phishComboBonus = 10;                // already banked; never decays either way
-        Combatant e2 = mkCombatant(r, "E", 4000, 1, {"quick_jab"});
-        out.begin(p2, e2, {Combat::Stakes::Safe, 1});
-        for (int i = 0; i < 6; ++i) out.step();
-    };
-    Combat exposed; swing("packet_storm", 0, 5, exposed);
-    CHECK(exposed.player().phishStreak == 0);        // generic swing, bubble down: broken
-    CHECK(exposed.player().phishComboBonus == 10);   // ...but the bank is never given back
-
-    // ...and with the bubble UP a generic swing is frenzy-neutral: it neither advances
-    // the run (it steals nothing) nor breaks it, which is what keeps a heavy off-line
-    // hitter a real choice in a Phishing kit rather than a strictly wrong one.
-    Combat covered; swing("packet_storm", 400, 5, covered);
-    CHECK(covered.player().phishStreak == 5);
-}
-
-// The frenzy LEAN: a pool stacked past the pet's own max Health re-rolls Defend picks
-// into Attack ones, and the ratchet reads the pool's HIGH-WATER mark, so it holds while
-// the bubble is chewed down and releases only when the pool is actually overrun.
-void test_phishing_frenzy_lean_ratchets_until_the_bubble_pops() {
-    ContentRegistry r = ContentRegistry::embedded();
-    // The ramp itself, at its most granular point: the combat screen draws its frenzy
-    // ribs off this same function, so the tell and the behaviour can't drift apart.
-    Combatant probe = mkCombatant(r, "P", 100, 50, {"smish_hook"});
-    CHECK(phishFrenzyLeanPct(probe) == 0);            // no pool at all
-    probe.phishShieldPeak = 100;
-    CHECK(phishFrenzyLeanPct(probe) == 0);            // at max Health, not past it
-    probe.phishShieldPeak = 150;
-    CHECK(phishFrenzyLeanPct(probe) == 50);           // halfway to the full-lean point
-    probe.phishShieldPeak = 200;
-    CHECK(phishFrenzyLeanPct(probe) == kPhishFrenzyLeanMaxPct);        // 2x -> saturated
-    probe.phishShieldPeak = 10000;
-    CHECK(phishFrenzyLeanPct(probe) == kPhishFrenzyLeanMaxPct);        // ...and clamped
-
-    // The attack half is quick_jab and not a lure: a lure moves max Health to the caster, and that
-    // is the DENOMINATOR the frenzy lean is measured against (phishFrenzyLeanPct).
-    auto run = [&](int maxHp, int shield, int enemyPower, Combat& out) {
-        Combatant pc = mkCombatant(r, "P", maxHp, 50, {"quick_jab", "spoof_bubble"});
-        pc.shieldHp = shield;
-        Combatant e = mkCombatant(r, "E", 4000, 50, {enemyPower ? "rootkit_strike"
-                                                                : "quick_jab"});
-        e.powerMultPct = enemyPower ? enemyPower : 100;
-        out.begin(pc, e, {Combat::Stakes::Safe, 1});
-    };
-    // maxHealth 20 against a 200 pool: peak is 10x max Health, so the lean saturates.
-    // begin() seeds the ratchet off a pool the pet walked in with.
-    Combat armed; run(20, 200, 0, armed);
-    CHECK(armed.player().phishShieldPeak == 200);
-    for (int i = 0; i < 40; ++i) armed.step();
-    CHECK(armed.player().phishShieldPeak == 200);   // ratchet holds as the pool drains
-
-    // The SAME kit and seed with max Health above the pool leaves the lean off, so the
-    // pet keeps alternating and tops the bubble up instead of only spending it.
-    Combat unarmed; run(4000, 200, 0, unarmed);
-    for (int i = 0; i < 40; ++i) unarmed.step();
-    CHECK(unarmed.player().shieldHp > armed.player().shieldHp);
-
-    // Popping it releases the ratchet: a heavy hitter breaks through the pool, and the
-    // peak clears so the pet returns to mixed play.
-    Combat popped; run(20, 40, 900, popped);
-    CHECK(popped.player().phishShieldPeak == 40);
-    int guard = 0;
-    while (popped.player().shieldHp > 0 && guard++ < 200) popped.step();
-    CHECK(popped.player().shieldHp == 0);           // overrun
-    CHECK(popped.player().phishShieldPeak == 0);    // ...and the lean is spent
 }
 
 // Obfuscation shield pool (Phishing defensive track): a shieldPool Defend move POOLS
@@ -2882,19 +2624,19 @@ void test_phishing_frenzy_lean_ratchets_until_the_bubble_pops() {
 void test_phishing_shield_pool() {
     ContentRegistry r = ContentRegistry::embedded();
     const MoveDef* sb = r.move("spoof_bubble");
-    CHECK(sb && sb->kind == MoveDef::Kind::Defend && sb->shieldPool > 0 && sb->power == 12);
+    CHECK(sb && sb->kind == MoveDef::Kind::Defend && sb->shieldPool > 0 && sb->power == 18);
 
-    // Absorb + overflow: cast the bubble (shieldHp 12), then eat a 20-power hit. The
-    // shield soaks 12 and pops, the remaining 8 carries through to Health.
+    // Absorb + overflow: cast the bubble (shieldHp 18), then eat a 20-power hit. The
+    // shield soaks 18 and pops, the remaining 2 carries through to Health.
     Combatant p = mkCombatant(r, "P", 100, 10, {"spoof_bubble"});
     Combatant e = mkCombatant(r, "E", 100, 10, {"buffer_overflow"});  // 20 power, no rider
     Combat c; c.begin(p, e, {Combat::Stakes::Safe, 1});
     c.step();                                            // P casts Spoof-Bubble
-    CHECK(c.player().shieldHp == 12);
+    CHECK(c.player().shieldHp == 18);
     CHECK(c.player().health == 100);                     // nothing spent yet
     c.step();                                            // E hits for 20
     CHECK(c.player().shieldHp == 0);                     // popped
-    CHECK(c.player().health == 92);                      // overflow 8 through to Health
+    CHECK(c.player().health == 98);                      // overflow 2 through to Health
 
     // A non-shield Defend move still sets the one-shot guard, NOT the pool.
     Combatant p2 = mkCombatant(r, "P", 100, 10, {"checksum_guard"});
@@ -2905,16 +2647,16 @@ void test_phishing_shield_pool() {
     CHECK(c2.player().guard == 14);                      // ordinary brace, not pooled
 
     // Additive stacking: with an enemy that only defends (no damage), two player casts
-    // pool to 24 rather than refreshing to 12.
+    // pool to 36 rather than refreshing to 18.
     Combatant p3 = mkCombatant(r, "P", 100, 10, {"spoof_bubble"});
     Combatant e3 = mkCombatant(r, "E", 100, 10, {"checksum_guard"});
     Combat c3; c3.begin(p3, e3, {Combat::Stakes::Safe, 1});
     // Stepped until the second cast lands rather than assuming a strict P,E,P order: a
     // brace can hand tempo back (MoveDef::speedRefundPct), so which side acts next is not
-    // this test's business. What is, is that two casts POOL to 24 instead of refreshing
-    // to 12.
-    for (int i = 0; i < 10 && c3.player().shieldHp < 24; ++i) c3.step();
-    CHECK(c3.player().shieldHp == 24);
+    // this test's business. What is, is that two casts POOL to 36 instead of refreshing
+    // to 18.
+    for (int i = 0; i < 10 && c3.player().shieldHp < 36; ++i) c3.step();
+    CHECK(c3.player().shieldHp == 36);
 }
 
 // A pool that covers a hit is worn down by it, so it stops only as much as it holds.
@@ -3836,8 +3578,7 @@ void test_rows_are_read_by_their_numbers() {
     CHECK(!moveIsPureRider(move(M::Kind::Attack, 0, ticks, wildB)));
 
     // The glyph family: any theft is a drain, and with nothing special a move is its kind.
-    int M::*const thefts[] = {&M::stealPowerPct, &M::stealDefensePct, &M::stealSpeedPct,
-                              &M::stealCurrentHpPct, &M::stealMaxHpPct};
+    int M::*const thefts[] = {&M::stealPowerPct, &M::stealDefensePct, &M::stealMaxHpPct};
     for (int M::*theft : thefts)
         CHECK(moveFamily(move(M::Kind::Attack, 4, [theft](M& m) { m.*theft = 5; })) ==
               MoveFamily::Drain);

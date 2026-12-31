@@ -66,9 +66,9 @@ move added to a boss is a slice of that boss's turns spent doing it, which is wh
 bracing half the time instead of fighting; the same gate checks it). Give a boss one move
 that is worth beating it for, rather than a grab-bag.
 
-Author moves themselves to `src/core/content/CONTENT_STANDARD.md`; note that several
-`MoveDef` fields look generic but carry a LINE's identity (`stealPowerPct` feeds the Phishing
-frenzy on any row that sets it): `test_no_move_says_what_it_cannot_do` lists the ones a generic
+Author moves themselves to `src/core/content/CONTENT_STANDARD.md`; note that some
+`MoveDef` fields carry a LINE's identity (`reels` is Phishing's, `hardenCap` Ransomware's):
+`test_no_move_says_what_it_cannot_do` lists the ones a generic
 row may not use.
 
 **One `area.cpp` per area is enough**: each area's data is a few dozen lines. If one area's
