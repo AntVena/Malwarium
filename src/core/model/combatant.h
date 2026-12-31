@@ -228,7 +228,14 @@ struct Combatant {
     // The distinct moves cast, which POLYMORPH pays for. Fixed, since a fight must not reach the
     // heap: past the cap a cast is not recorded and does not pay.
     const MoveDef* absorbed[kPolymorphAbsorbCap] = {};
-    int absorbedCount = 0;
+    int absorbedCount = 0;      // what its page calls Learned
+    // Chimera Splice as this fight has made it (learnTrait). No id on a fighter that has none.
+    MoveDef chimera{};
+    bool chimeraSeen = false;   // cast at least once
+    // The line it is passing for, which owns whatever is on its pips (wearLine). Ransomware has no
+    // count of its own to keep them in until a ransom begins, so they wait here.
+    LinePassives disguise = 0;
+    int ransomPips = 0;
     uint32_t effectsSeen = 0;   // the distinct effect KINDS cast (moveEffectMask)
     // Set when any slot holds a wildcard: the passive is gated on this and not on a line.
     bool polymorphic = false;

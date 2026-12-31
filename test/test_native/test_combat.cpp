@@ -3117,7 +3117,8 @@ void test_wildcard_lock_freezes_a_slot() {
     c.begin(pet, foe, {Combat::Stakes::Safe, /*seed=*/999u, Combat::Opener::BySpeed,
             /*carryPlayerHealth=*/-1, /*exploitUses=*/1});
     CHECK(lockRows(c) == 0);          // nothing has rolled yet: no row to offer
-    while (c.outcome() == Combat::Outcome::Ongoing && lockRows(c) == 0) c.step();
+    // Until both of its moves are learned, so what the lock stops is the only thing left to pay.
+    while (c.outcome() == Combat::Outcome::Ongoing && c.player().absorbedCount < 2) c.step();
     CHECK(lockRows(c) == 1);          // the slot fired, so it can be committed
     const MoveDef* offered = c.player().wildPools[1].lastRolled;
     CHECK(offered == &q1 || offered == &q2);

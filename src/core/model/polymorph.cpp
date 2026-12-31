@@ -1,7 +1,11 @@
 #include "core/model/polymorph.h"
 
+#include <algorithm>
+
+#include "core/content/content_passives.h"
 #include "core/model/combatant.h"
 #include "core/model/level_curves.h"
+#include "core/model/worm_replicas.h"
 #include "tunables.h"
 
 namespace mal {
@@ -12,12 +16,91 @@ bool polymorphHasAbsorbed(const Combatant& c, const MoveDef* m) {
     return false;
 }
 
+namespace {
+
+// What a move can teach Chimera Splice, and what each lesson is worth. Two moves that teach the same
+// thing teach it once. Traps, clones, the bubble and the ransom belong to the disguise.
+struct Trait {
+    int MoveDef::*field;
+    int worth;
+    int MoveDef::*with = nullptr;   // the rider's other half
+    int withWorth = 0;
+};
+constexpr Trait kTraits[] = {
+    {&MoveDef::armorPiercePct, 25},
+    {&MoveDef::lockTurns, 1},
+    {&MoveDef::scrambleTurns, 1},
+    {&MoveDef::dotDamage, 4, &MoveDef::dotTurns, 3},
+    {&MoveDef::stealPowerPct, 5},
+    {&MoveDef::stealDefensePct, 5},
+    {&MoveDef::stealMaxHpPct, 4},
+    {&MoveDef::stripDefense, 8},
+    {&MoveDef::stackPowerPct, 6, &MoveDef::stackPowerCap, 36},
+    {&MoveDef::hardenCap, 60, &MoveDef::hardenOnHit, 6},
+    {&MoveDef::tearDownPct, 20},
+    {&MoveDef::speedRefundPct, 25},
+};
+constexpr int kChimeraGuard = 8;
+
+void learnTrait(Combatant& c, const MoveDef& m) {
+    if (!c.chimera.id) return;
+    c.chimera.power += kChimeraPowerPerMove;
+    if (m.kind == MoveKind::Defend) c.chimera.guardOnHit = kChimeraGuard;
+    for (const Trait& t : kTraits) {
+        if (m.*t.field <= 0) continue;
+        c.chimera.*t.field = t.worth;
+        if (t.with) c.chimera.*t.with = t.withWorth;
+    }
+}
+
+// Only the disguise it has on ever holds any.
+int sharedPips(const Combatant& c) {
+    return std::min(kDisguisePips,
+                    c.trust + c.wormReplicaCount + c.backdoorMarks + c.ransomPips);
+}
+
+// A ransom it is already holding still comes due.
+void dropDisguise(Combatant& c) {
+    c.linePassives &= static_cast<LinePassives>(~c.disguise);
+    c.trust = c.shieldHp = c.bubbleBackIn = 0;
+    c.conCovered = false;
+    for (WormReplica& r : c.wormReplicas) r = WormReplica{};
+    c.wormReplicaCount = 0;
+    c.backdoorMarks = 0;
+    c.ransomPips = 0;
+    c.ransomArmed = false;
+}
+
+}  // namespace
+
+void wearLine(Combatant& c, LinePassives line, const MoveDef& m) {
+    const int pips = std::min(kDisguisePips, sharedPips(c) + 1);
+    if (c.disguise != line) {
+        dropDisguise(c);
+        c.disguise = line;
+        c.linePassives |= line;
+    }
+    if (hasLinePassive(line, LinePassive::Lure)) c.trust = pips;
+    if (hasLinePassive(line, LinePassive::Backdoor)) c.backdoorMarks = pips;
+    if (hasLinePassive(line, LinePassive::RansomNote)) c.ransomPips = pips;
+    if (hasLinePassive(line, LinePassive::Replication)) {
+        // The cast leaves the last of them itself (Combat::spawnFrom).
+        while (c.wormReplicaCount < pips - m.replicaSpawn) spawnReplica(c, m);
+    }
+}
+
+int chimeraPct(const Combatant& c, const MoveDef& m) {
+    if (!c.polymorphic || !c.chimera.id || m.line || !polymorphHasAbsorbed(c, &m)) return 0;
+    return std::min(100, kChimeraPctPerMove * c.absorbedCount);
+}
+
 bool polymorphAbsorb(Combatant& c, const MoveDef* m) {
     if (!c.polymorphic || !m) return false;
     if (c.absorbedCount >= kPolymorphAbsorbCap) return false;   // technical bound only
     if (polymorphHasAbsorbed(c, m)) return false;               // a repeat pays nothing
     c.absorbed[c.absorbedCount++] = m;
     polymorphPay(c, m->kind, 1);
+    learnTrait(c, *m);
     return true;
 }
 

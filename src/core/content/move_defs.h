@@ -86,11 +86,13 @@ struct MoveDef {
     // when the Combatant is built, so a fight never needs the registry.
     const char* chainNextId = nullptr;
 
-    // --- Tempo refund (Defend rows) ----------------------------------------------
+    // --- Tempo refund ----------------------------------------------
     // How much sooner the next action comes, as a % of a full wait (kSpeedActionThreshold). A
     // brace costs the turn it does not swing, and no size of brace was worth that. The small
     // ones hand back most of it; one that also pools, traps, spawns or stacks gets none.
     int speedRefundPct = 0;
+
+    int guardOnHit = 0;           // an attack that leaves its caster this much brace
 
     // --- Metamorphic wildcard rows ------------------------------------------------
     // A row that casts a random move in place of itself: a generic one of its own `kind`, or

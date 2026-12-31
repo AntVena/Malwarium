@@ -154,9 +154,11 @@ SeatCues seatCues(const CombatFrame& f, StageSeat seat) {
     const SeatBand band = bandOf(f.stage, seat);
     cues.motion = heldOnStage(impactNudgePx(shoveBeat, outward) + hop, band.x, band.w, outward);
 
-    const Provoked& provoked = combat.lastProvoked();
-    const StageSeat holder = provoked.onPlayer != f.flip ? StageSeat::Local : StageSeat::Rival;
-    if (provoked.happened && holder == seat) cues.workedUp = beat;
+    const auto flares = [&](bool happened, bool onPlayer) {
+        if (happened && (onPlayer != f.flip) == (seat == StageSeat::Local)) cues.workedUp = beat;
+    };
+    flares(combat.lastProvoked().happened, combat.lastProvoked().onPlayer);
+    flares(combat.lastChimeraBorn().happened, combat.lastChimeraBorn().onPlayer);
     return cues;
 }
 

@@ -6,6 +6,11 @@
 
 namespace mal {
 
+bool wormHasRoom(const Combatant& c) {
+    return hasLinePassive(c.linePassives, LinePassive::Replication) &&
+           c.wormReplicaCount < (c.disguise ? kDisguisePips : kWormReplicaSlots);
+}
+
 int wormReplicaCount(const Combatant& c, ReplicaRole role) {
     const bool defenders = role == ReplicaRole::Defender;
     int n = 0;

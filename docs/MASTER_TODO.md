@@ -66,9 +66,9 @@ Picking a buff after each floor, as in other games of this kind, is not wanted. 
 the owner. | L | Explore it together before any code. |
 
 **The lines, one design at a time, then one balance pass over all of them.** The game design panel
-goes over each line's fighting identity: Metamorphic is left. Decide
-each on how it plays and not on its win rate. Numbers wait for a single balance pass at the end,
-once every design change is in: Ransomware's, Trojan's, Worm's and Phishing's are untuned until then, and so is the gap between the
+goes over each line's fighting identity: all five have been through it, and their identity cards are
+still being refined with the owner. Decide each on how it plays and not on its win rate. Numbers wait for a single balance pass at the end,
+once every design change is in: all five lines are untuned until then, and so is the gap between the
 lines while young. **No release until it is done.** Left failing on purpose for that pass, and not to
 be worked around: `test_wild_encounter_challenge_buff` and `test_a_wild_fight_settles_the_whole_pet` (a young Ransomware pet is too hard to hurt),
 `test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet now clears it),

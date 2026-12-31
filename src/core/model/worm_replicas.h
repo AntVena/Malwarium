@@ -32,6 +32,10 @@ void spawnReplica(Combatant& parent, const MoveDef& mv);
 enum class ReplicaRole : uint8_t { Attacker, Defender };
 int wormReplicaCount(const Combatant& c, ReplicaRole role);
 
+// Whether `c` can leave another copy: a worm has all its slots, and a pet passing for one has the
+// pips it counts everything on (wearLine).
+bool wormHasRoom(const Combatant& c);
+
 // What one ATTACKER adds to a swing: its share of the move that made it, by its parent's Power as it
 // spawns.
 int wormAttackerDamage(const Combatant& parent, int movePower, int pct);

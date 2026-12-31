@@ -1,10 +1,14 @@
 // test_metamorphic.cpp: native gates for the Metamorphic line: what a wildcard slot casts,
 // what Polymorph pays for a move it has not cast before, and Mutation Engine beside it.
+#include "fight_bout.h"
 #include "test_gates.h"
+
+#include <set>
 
 #include "core/model/combat_factory.h"
 #include "core/model/polymorph.h"
 #include "core/model/wild_pool.h"
+#include "core/model/worm_replicas.h"
 
 // POLYMORPH: the distinct rule, and what one absorption pays. Asserted against a
 // hand-built Combatant rather than a resolved fight: the passive's whole question is
@@ -334,5 +338,236 @@ void test_metamorphic_content_builds_a_real_pool() {
         Combatant pc = makePlayerCombatant(r, *other, pl, mods);
         CHECK(!pc.polymorphic);
         CHECK(pc.wildPools.empty());                       // and allocates nothing for it
+    }
+}
+
+namespace {
+
+MoveDef row(const char* id, MoveKind kind = MoveKind::Attack) {
+    return MoveDef{id, id, kind, 5, 1, "", Stage::BootSector};
+}
+
+const LinePassives kAsPhish = linePassives(LinePassive::Lure);
+const LinePassives kAsWorm = linePassives(LinePassive::Replication);
+const LinePassives kAsTrojan = linePassives(LinePassive::Backdoor);
+const LinePassives kAsRansom = linePassives(LinePassive::RansomNote);
+
+Combatant shifter() {
+    Combatant c;
+    c.maxHealth = c.health = 400;
+    c.speed = 10;
+    c.powerMultPct = 100;
+    c.polymorphic = true;
+    c.chimera = *content().chainStep(kChimeraId);
+    return c;
+}
+
+}  // namespace
+
+// ONE SET OF PIPS. Every line move puts one on, and the line it came from says what they are.
+void test_a_disguise_carries_its_pips_over() {
+    Combatant c = shifter();
+    const MoveDef plain = row("plain");
+    MoveDef mailer = row("mailer");
+    mailer.spawnsAttacker(50);
+
+    wearLine(c, kAsPhish, plain);
+    CHECK(c.trust == 1 && c.linePassives == kAsPhish);
+    c.shieldHp = 9;
+    wearLine(c, kAsTrojan, plain);
+    CHECK(c.backdoorMarks == 2 && c.trust == 0 && c.shieldHp == 0);
+    CHECK(c.linePassives == kAsTrojan);                 // one line at a time
+    wearLine(c, kAsRansom, plain);
+    CHECK(c.ransomPips == 3 && c.backdoorMarks == 0);
+    // Three clones, the last of them the cast's own to leave.
+    wearLine(c, kAsWorm, mailer);
+    CHECK(c.wormReplicaCount == 2 && c.ransomPips == 0);
+    spawnReplica(c, mailer);
+    CHECK(!wormHasRoom(c));
+    // What the rival swats is gone from the count, and the next line starts from what is left.
+    c.wormReplicaCount = 1;
+    wearLine(c, kAsPhish, plain);
+    CHECK(c.trust == 2 && c.wormReplicaCount == 0);
+    wearLine(c, kAsPhish, plain);
+    wearLine(c, kAsPhish, plain);
+    CHECK(c.trust == kDisguisePips);
+    // A worm keeps every slot it has.
+    Combatant worm;
+    worm.linePassives = kAsWorm;
+    worm.wormReplicaCount = kDisguisePips;
+    CHECK(wormHasRoom(worm));
+}
+
+// The pips a pet brings to a ransom come off its wait, and are spent on it. The ransom outlasts the
+// disguise it was taken in.
+void test_ransom_pips_shorten_the_wait() {
+    for (int pips = 0; pips <= kDisguisePips; ++pips) {
+        static const MoveDef hit = row("hit");
+        static const MoveDef brace = row("brace", MoveKind::Defend);
+        Combatant holder = shifter(), foe = shifter();
+        holder.moves = {&brace};
+        foe.moves = {&hit};
+        holder.linePassives = holder.disguise = kAsRansom;
+        holder.ransomPips = pips;
+        holder.ransomArmed = true;
+        Combat c;
+        c.begin(holder, foe, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
+        c.step();
+        CHECK(c.player().ransomPool > 0 && c.player().ransomPips == 0);
+        CHECK(c.player().ransomTurnsLeft == std::max(1, kRansomHoldTurns - pips));
+        Combatant after = c.player();
+        wearLine(after, kAsWorm, hit);
+        CHECK(after.ransomPool == c.player().ransomPool && !after.ransomArmed);
+    }
+}
+
+// A pet is dealt a few common moves for the fight, the same few in every slot of a kind.
+void test_a_wild_hand_is_dealt_once_a_fight() {
+    std::set<const MoveDef*> everDealt;
+    for (uint32_t seed = 1; seed <= 20; ++seed) {
+        Combatant pet = mkCombatant(content(), "PET", 400, 10,
+                                    {"register_rename", "junk_insertion", "signature_drift"});
+        buildWildPools(content(), pet, Stage::Daemon);
+        Combat c;
+        c.begin(pet, mkCombatant(content(), "FOE", 400, 10, {"quick_jab"}),
+                {Combat::Stakes::Safe, seed});
+        const auto& pools = c.player().wildPools;
+        CHECK(pools[0].hand == kWildHandAttacks && pools[1].hand == kWildHandAttacks);
+        CHECK(pools[2].hand == kWildHandDefends);
+        for (int i = 0; i < kWildHandAttacks; ++i) CHECK(pools[0].rows[i] == pools[1].rows[i]);
+        const std::set<const MoveDef*> hand(pools[0].rows.begin(),
+                                            pools[0].rows.begin() + kWildHandAttacks);
+        CHECK(static_cast<int>(hand.size()) == kWildHandAttacks);
+        for (uint32_t r = 0; r < 500; ++r) {
+            const MoveDef* m = wildPick(pools[0], r * 7919u);
+            CHECK(m->line || hand.count(m));
+        }
+        everDealt.insert(hand.begin(), hand.end());
+    }
+    CHECK(everDealt.size() > 30);                       // and another few the next
+}
+
+// CHIMERA SPLICE comes out of a common move already tried, never a new one or a line's, and its
+// odds climb with what has been learned.
+void test_chimera_comes_out_of_practice() {
+    Combatant c = shifter();
+    const std::vector<MoveDef> rows(12, row("r"));
+    MoveDef lineRow = row("l");
+    lineRow.line = "worm";
+    CHECK(chimeraPct(c, rows[0]) == 0);
+    polymorphAbsorb(c, &rows[0]);
+    polymorphAbsorb(c, &lineRow);
+    CHECK(chimeraPct(c, rows[0]) == 2 * kChimeraPctPerMove);
+    CHECK(chimeraPct(c, rows[1]) == 0 && chimeraPct(c, lineRow) == 0);
+    for (const MoveDef& m : rows) polymorphAbsorb(c, &m);
+    CHECK(chimeraPct(c, rows[0]) == 100);
+    c.polymorphic = false;                              // jammed
+    CHECK(chimeraPct(c, rows[0]) == 0);
+}
+
+// It carries what each move taught it, once and at one size, and only its Power grows.
+void test_chimera_is_everything_learned() {
+    Combatant c = shifter();
+    const int base = c.chimera.power;
+    MoveDef rot = row("rot"), moreRot = row("more"), stun = row("stun");
+    rot.rots(9, 9);
+    moreRot.rots(1, 1);
+    stun.locks(3);
+    MoveDef guard = row("guard", MoveKind::Defend);
+    guard.refunds(80);
+    CHECK(moveEffectMask(c.chimera) == 0);
+    polymorphAbsorb(c, &rot);
+    const int ticks = c.chimera.dotDamage;
+    CHECK(ticks > 0 && c.chimera.lockTurns == 0 && c.chimera.guardOnHit == 0);
+    for (const MoveDef* m : {&moreRot, &stun, &guard, &rot}) polymorphAbsorb(c, m);
+    CHECK(c.chimera.dotDamage == ticks && c.chimera.lockTurns == 1);
+    CHECK(c.chimera.guardOnHit > 0 && c.chimera.speedRefundPct > 0);
+    CHECK(c.chimera.power == base + 4 * kChimeraPowerPerMove);
+
+    // Every rider a common move can bring is one it can learn, but a wind-up and a second step.
+    MoveDef windUp = row("w"), chained = row("c"), replay = row("p");
+    windUp.windsUp(2);
+    chained.chainsTo("x");
+    replay.replaysLast();
+    const uint32_t shapes =
+        moveEffectMask(windUp) | moveEffectMask(chained) | moveEffectMask(replay);
+    for (const MoveDef* m : content().allMoves()) {
+        if (m->line) continue;
+        Combatant one = shifter();
+        polymorphAbsorb(one, m);
+        const uint32_t missed = moveEffectMask(*m) & ~moveEffectMask(one.chimera) & ~shapes;
+        if (missed) std::printf("  UNTAUGHT: %s\n", m->id);
+        CHECK(missed == 0);
+        CHECK((m->scrambleTurns > 0) == (one.chimera.scrambleTurns > 0));
+    }
+}
+
+// End to end: it fires from either kind of slot, hits, braces, and flares the first time only. It is
+// not a move learned, and no rival can replay it.
+void test_chimera_fires_in_a_real_fight() {
+    bool fromAttack = false, fromDefend = false;
+    for (uint32_t seed = 1; seed <= 12; ++seed) {
+        Combatant pet = mkCombatant(content(), "PET", 4000, 12,
+                                    {"instruction_swap", "signature_drift"});
+        buildWildPools(content(), pet, Stage::Daemon);
+        Combat c;
+        c.begin(pet, mkCombatant(content(), "FOE", 4000, 10, {"quick_jab"}),
+                {Combat::Stakes::Safe, seed});
+        int born = 0, cast = 0;
+        for (int i = 0; i < 120 && c.outcome() == Combat::Outcome::Ongoing; ++i) {
+            const int learned = c.player().absorbedCount;
+            c.step();
+            born += c.lastChimeraBorn().happened;
+            if (!c.lastByPlayer() || c.lastMoveName() != c.player().chimera.displayName) continue;
+            ++cast;
+            CHECK(c.lastDamage() > 0 && c.player().absorbedCount == learned);
+            CHECK(c.player().lastCast != &c.player().chimera);
+            CHECK(cast > 1 || (c.lastChimeraBorn().happened && c.lastChimeraBorn().onPlayer));
+            (c.player().lastMoveIdx == 0 ? fromAttack : fromDefend) = true;
+        }
+        CHECK(cast > 0 && born == 1);
+    }
+    CHECK(fromAttack && fromDefend);
+}
+
+// What a wildcard starts winding up is what lands, whatever the next draw would have been.
+void test_a_wild_wind_up_finishes_what_it_started() {
+    static MoveDef slow = row("slow"), quick = row("quick"), wild = row("wild");
+    slow.windsUp(2);
+    wild.drawLineA = "worm";
+    int wound = 0;
+    for (uint32_t seed = 1; seed <= 12; ++seed) {
+        Combatant pet = shifter(), foe = shifter();
+        pet.moves = {&wild};
+        pet.speed = 1000;
+        foe.moves = {&quick};
+        foe.speed = 1;
+        WildPool pool;
+        pool.rows = {&slow, &quick};
+        pool.genericEnd = pool.lineAEnd = 2;
+        pet.wildPools = {pool};
+        Combat c;
+        c.begin(pet, foe, {Combat::Stakes::Safe, seed});
+        c.step();
+        if (!c.lastWasCharge()) continue;
+        ++wound;
+        c.step();
+        CHECK(std::strcmp(c.lastMoveName(), "slow") == 0 && c.lastDamage() > 0);
+        CHECK(c.player().channelMoveIdx < 0);
+    }
+    CHECK(wound > 0);
+}
+
+// The number it is climbing by is on the fight screen, on whichever side is climbing.
+void test_fight_shows_what_has_been_learned() {
+    for (const bool mine : {true, false}) {
+        Bout b;
+        Combatant& pet = mine ? b.player : b.enemy;
+        pet.polymorphic = true;
+        CHECK(!finds(b.draw(), "x17", palColor(Pal::INK_DIM)));
+        pet.absorbedCount = 17;
+        CHECK(finds(b.draw(), "x17", palColor(Pal::INK_DIM)));
+        pet.chimeraSeen = true;
+        CHECK(finds(b.draw(), "x17", palColor(Pal::ACCENT)));
     }
 }

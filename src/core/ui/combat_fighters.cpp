@@ -65,8 +65,9 @@ constexpr int scaleUp(int x, int num, int den) {
     return (x * num + den - 1) / den;
 }
 
-// WORKED UP: a ransomer that has just been given a ransom to hold goes to silhouette, then flares white and
-// green as it swells to twice its size, held on canvas as it grows.
+// WORKED UP: a ransomer just given a ransom to hold, or a Metamorphic pet at its first Chimera Splice,
+// goes to silhouette, then flares white and green as it swells to twice its size, held on canvas as it
+// grows.
 constexpr int kWorkedUpPeriod = 6;
 
 bool workedUp(int beat) { return beat >= 0 && beat < kWorkedUpPeriod; }

@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "tunables.h"
+#include "core/content/content_passives.h"
 #include "core/content/registry.h"
 #include "core/model/level_curves.h"
 #include "core/model/loadout.h"
@@ -53,6 +54,7 @@ void buildWildPools(const ContentRegistry& reg, Combatant& c, Stage stage) {
         c.wildPools.resize(c.moves.size());
         c.wildPools[i] = wildPoolFor(reg, *c.moves[i], stage);
         c.polymorphic = true;
+        if (const MoveDef* chimera = reg.chainStep(kChimeraId)) c.chimera = *chimera;
     }
 }
 

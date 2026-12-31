@@ -47,8 +47,8 @@ inline constexpr CreatureLine kCreatureLines[] = {
     {"metamorphic", kMetamorphicCreatures, kMetamorphicCreatureCount,
      /*passives=*/0, /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/true,
      RestingTrick::Shapeshift, "Polymorph",
-     "The first time it casts any move in a fight it grows: attacks pay Power and Speed, defences "
-     "DEF and Health."},
+     "Each new move in a fight makes it grow. One it already knows may come out as Chimera Splice: "
+     "all it has learned, in one hit."},
 };
 inline constexpr int kCreatureLineCount =
     sizeof(kCreatureLines) / sizeof(kCreatureLines[0]);

@@ -7,6 +7,7 @@
 //
 // Price the two halves together, against a plain move cast twice. The first half is small and
 // carries the riders; the damage is here.
+#include "core/content/content_passives.h"
 #include "core/content/content_tables.h"
 
 namespace mal {
@@ -35,6 +36,11 @@ const MoveDef kChainSteps[] = {
                "Nothing left to fork with."),
     attackMove("scene_nuke", "Scene-Nuke", 24, Stage::Process,
                "NUKED: bad rip. The rot was already spreading."),
+
+    // --- Metamorphic's own, reached through a move it has practised (Combat::pickCast)
+    // The Power it starts from. What it carries is added as the fight teaches it.
+    attackMove(kChimeraId, "Chimera Splice", 8, Stage::Process,
+               "Everything it has learned, sewn into one body."),
 };
 const int kChainStepsCount = sizeof(kChainSteps) / sizeof(kChainSteps[0]);
 

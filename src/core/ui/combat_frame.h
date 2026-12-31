@@ -80,7 +80,7 @@ struct SeatCues {
     FighterAct act = FighterAct::Idle;
     uint8_t windup = 0, impact = 0;
     int motion = 0;      // its whole offset from its seat
-    int workedUp = -1;   // beats since its ransom began, -1 for none
+    int workedUp = -1;   // beats since its ransom or its first Chimera, -1 for none
 
     // Wind-up charges toward WARN and impact snaps toward INK: the two cues differ in
     // ramp direction AND in hue, and the pair that is live wins on magnitude alone.

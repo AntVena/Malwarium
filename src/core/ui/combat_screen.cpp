@@ -89,7 +89,8 @@ Rect countPip(const PassiveStrip& at, int i) {
 
 // A defender is solid and an attacker hollow.
 void drawReplicaPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
-    for (int i = 0; i < kWormReplicaSlots; ++i) {
+    const int slots = c.disguise ? kDisguisePips : kWormReplicaSlots;
+    for (int i = 0; i < slots; ++i) {
         const Rect p = countPip(at, i);
         const bool live = i < c.wormReplicaCount;
         fb.fillRect(p.x, p.y, p.w, p.h, palColor(live ? Pal::ACCENT : Pal::INK_DIM));
@@ -117,13 +118,33 @@ void drawRansomPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at)
     drawStepsBeside(fb, at, c.ransomTurnsLeft, kRansomHoldTurns, Pal::CALM);
 }
 
-// A pet has one line, so only one of these is ever live. Both fighters get the strip, since what
-// the rival is doing decides the fight as much.
+// Passing for Ransomware with nothing held yet: the turns already off the next one.
+void drawRansomPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
+    for (int i = 0; i < kDisguisePips; ++i) {
+        const Rect p = countPip(at, i);
+        fb.fillRect(p.x, p.y, p.w, p.h, palColor(i < c.ransomPips ? Pal::CALM : Pal::INK_DIM));
+    }
+}
+
+// Both fighters get the strip, since what the rival is doing decides the fight as much. A pet passes
+// for one line at a time, but a ransom it holds outlasts the disguise, and comes first as the thing
+// with a clock on it.
 void drawPassiveStrip(Framebuffer& fb, const Combatant& c, const PassiveStrip& at, int beat) {
-    if (c.shieldHp > 0 || c.bubbleBackIn > 0) drawShieldPool(fb, c, at, beat);
+    if (c.ransomPool > 0) drawRansomPool(fb, c, at);
+    else if (c.shieldHp > 0 || c.bubbleBackIn > 0) drawShieldPool(fb, c, at, beat);
     else if (c.wormReplicaCount > 0) drawReplicaPips(fb, c, at);
     else if (c.backdoorMarks > 0) drawBackdoorPips(fb, c, at);
-    else if (c.ransomPool > 0) drawRansomPool(fb, c, at);
+    else if (c.ransomPips > 0) drawRansomPips(fb, c, at);
+}
+
+// LEARNED, how many different moves a Metamorphic pet has cast: the number its Chimera Splice climbs
+// by. Right of the line's own strip, clear of the Health, and lit once the first one is out.
+void drawLearned(Framebuffer& fb, const Combatant& c, int y) {
+    if (!c.polymorphic || c.absorbedCount == 0) return;
+    char buf[8];
+    std::snprintf(buf, sizeof(buf), "x%d", c.absorbedCount);
+    drawText(fb, kActiveW - kMargin - textWidth(buf), y, buf,
+             palColor(c.chimeraSeen ? Pal::ACCENT : Pal::INK_DIM));
 }
 
 // The Exploits left. The bar names the chord that spends one. Returns where whatever is to the left
@@ -183,6 +204,8 @@ void drawRivalGauge(Framebuffer& fb, const CombatFrame& f) {
         std::snprintf(buf, sizeof(buf), "WINDUP %s %d", topChannel->displayName,
                       en.channelLeft);
         drawText(fb, kMargin, 33, buf, palColor(Pal::WARN));
+    } else {
+        drawLearned(fb, en, strip.y);   // a wind-up's name can need the whole row
     }
 }
 
@@ -198,6 +221,7 @@ void drawLocalGauge(Framebuffer& fb, const CombatFrame& f) {
     char hp[16];
     std::snprintf(hp, sizeof(hp), "%d", combatVitals(pl).health);
     drawText(fb, kCombatGaugeX + kCombatGaugeW + 6, phY, hp, palColor(Pal::INK));
+    drawLearned(fb, pl, kCombatLocalPassiveY - 2);
 }
 
 void drawLastMove(Framebuffer& fb, const CombatFrame& f) {

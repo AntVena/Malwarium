@@ -48,6 +48,12 @@ struct Provoked {
     const MoveDef* held = nullptr;   // the rival's move it holds with the hit, or none
 };
 
+// A fighter's first Chimera Splice, cast last turn: the cue to flare it.
+struct ChimeraBorn {
+    bool happened = false;
+    bool onPlayer = false;   // whose pet it is (Combat's slot, not the seat)
+};
+
 // A con whose bubble broke last turn.
 struct FoundOut {
     bool happened = false;
@@ -150,6 +156,7 @@ public:
     int strikeCount() const { return strikeCount_; }
     const WormKill& lastWormKill() const { return lastWormKill_; }
     const Provoked& lastProvoked() const { return lastProvoked_; }
+    const ChimeraBorn& lastChimeraBorn() const { return lastChimeraBorn_; }
     const Backlash& lastBacklash() const { return lastBacklash_; }
     const FoundOut& lastFoundOut() const { return lastFoundOut_; }
     // Turns running by the same actor. For pacing only (Fight::beatsForTurn).
@@ -253,6 +260,7 @@ private:
     void setLast(const char* name, int dmg, Side side, TurnKind kind);
     void settleOpening();
     void readRivalMods();
+    void dealWildHand(Combatant& c);
     const MoveDef* replayOf(const MoveDef& mv, const Combatant& target) const;
     void tearDown(Combatant& target, int pct);
     void checkOutcome();
@@ -291,6 +299,7 @@ private:
     int strikeCount_ = 0;
     WormKill lastWormKill_;
     Provoked lastProvoked_;
+    ChimeraBorn lastChimeraBorn_;
     Backlash lastBacklash_;
     FoundOut lastFoundOut_;
 };

@@ -1,15 +1,23 @@
 #include "core/model/wild_pool.h"
 
 #include <cstring>
+#include <utility>
 
 #include "core/content/content_passives.h"
 
 namespace mal {
 
+void dealGeneric(WildPool& pool, uint32_t roll) {
+    if (pool.hand >= pool.genericEnd) return;
+    const uint32_t left = static_cast<uint32_t>(pool.genericEnd - pool.hand);
+    std::swap(pool.rows[pool.hand], pool.rows[pool.hand + roll % left]);
+    ++pool.hand;
+}
+
 const MoveDef* wildPick(const WildPool& pool, uint32_t roll) {
     if (pool.rows.empty()) return nullptr;
     const int total = static_cast<int>(pool.rows.size());
-    const int genericN = pool.genericEnd;
+    const int genericN = pool.hand > 0 ? pool.hand : pool.genericEnd;
     const int lineAN = pool.lineAEnd - pool.genericEnd;
     const int lineBN = total - pool.lineAEnd;
     // An empty band gives its weight back to generic so a roll never lands in it: a

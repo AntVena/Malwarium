@@ -778,7 +778,7 @@ void test_attackers_clog_the_rival() {
     CHECK(theirs > 15 && theirs < 27);
 }
 
-// A tempo refund is a Defend's, and shortens the wait without handing over a turn.
+// A tempo refund shortens the wait, whatever kind of move gives it, and never hands over a turn.
 void test_a_tempo_refund_is_never_a_free_turn() {
     const auto playerTurns = [](MoveDef mv, int refund) {
         mv.speedRefundPct = refund;
@@ -794,7 +794,7 @@ void test_a_tempo_refund_is_never_a_free_turn() {
     };
     CHECK(playerTurns(kIdle, 0) == 20);
     CHECK(playerTurns(kIdle, 50) > 20);
-    CHECK(playerTurns(attack(1), 50) == 20);
+    CHECK(playerTurns(attack(1), 50) == playerTurns(kIdle, 50));
     // Even refunded whole, the rival still acts: one point of the wait is always left.
     CHECK(playerTurns(kIdle, 500) < 40);
 }

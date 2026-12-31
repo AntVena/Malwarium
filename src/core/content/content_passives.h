@@ -92,8 +92,7 @@ constexpr int kHabitatReplicas = 3;
 // --- Metamorphic: Polymorph and the wildcard roll -----------------------------
 // POLYMORPH: every move this pet has not yet cast THIS FIGHT pays one stat point's worth
 // (tunables.h's kLevel*PerPoint): Power and Speed for an Attack, Defense and max-Health for a
-// Defend. The payout has no cap and compounds on purpose, since the line has no plan to converge
-// on. This cap bounds the ARRAY, so a gauntlet round cannot overrun it.
+// Defend. The payout has no cap and compounds on purpose. This cap bounds the ARRAY, so a gauntlet round cannot overrun it.
 constexpr int kPolymorphAbsorbCap = 24;
 
 // THE WILDCARD ROLL picks a SOURCE by weight, then a row evenly inside it. A flat pick would
@@ -102,5 +101,20 @@ constexpr int kPolymorphAbsorbCap = 24;
 constexpr int kWildSourceGenericPct = 50;
 constexpr int kWildSourceLineAPct   = 25;
 constexpr int kWildSourceLineBPct   = 25;
+
+// The common moves a pet has to try in one fight, dealt at the bell. Out of the whole pool a
+// repeat would almost never come, and Chimera Splice is made of repeats.
+constexpr int kWildHandAttacks = 5;
+constexpr int kWildHandDefends = 3;
+
+// CHIMERA SPLICE: a wildcard that draws a common move it already knows may cast this instead. Its
+// odds and its Power both climb with the moves learned this fight, and nothing else about it does:
+// what each trait is worth is fixed (polymorph.cpp).
+constexpr const char* kChimeraId = "chimera_splice";
+constexpr int kChimeraPctPerMove = 10;
+constexpr int kChimeraPowerPerMove = 2;
+
+// Every line it copies counts on the same few pips, so a new disguise carries the count over.
+constexpr int kDisguisePips = 3;
 
 }  // namespace mal

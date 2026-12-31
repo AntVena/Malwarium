@@ -21,6 +21,14 @@ bool polymorphHasAbsorbed(const Combatant& c, const MoveDef* m);
 // which is what makes an absorbed stack visible.
 bool polymorphAbsorb(Combatant& c, const MoveDef* m);
 
+// Pass for the line `m` came from, whose flags are `line`, and put one more on the shared pips. The
+// count a pet had as something else comes with it: Trust, clones, Backdoor marks, or turns off the
+// next ransom. What the old disguise had built goes.
+void wearLine(Combatant& c, LinePassives line, const MoveDef& m);
+
+// The odds of `m` coming out as Chimera Splice, 0 for a move it has yet to try.
+int chimeraPct(const Combatant& c, const MoveDef& m);
+
 // Pay `points` stat points' worth in `kind`'s currency: Attack buys Power and Speed,
 // Defend buys Defense, brace magnitude and max-Health. The one place Polymorph and its
 // amplifier spend, so a mod that adds to the passive cannot drift from what the passive

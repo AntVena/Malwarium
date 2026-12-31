@@ -75,6 +75,7 @@ void Combat::settleOpening() {
     Combatant* const both[] = {&player_, &enemy_};
     readRivalMods();
     for (Combatant* c : both) growBubble(*c);
+    for (Combatant* c : both) dealWildHand(*c);
     // Race Condition (mod): here, because it needs the fight's seed.
     for (Combatant* c : both) {
         if (rolls(c->mods.mag(ModEffect::GambleBattlePowerPct)))
@@ -93,6 +94,20 @@ void Combat::settleOpening() {
         c->baseSpeed = c->speed;
         c->baseDefense = c->defense;
     }
+}
+
+// The common moves this pet has to try, the same ones in every slot of a kind.
+void Combat::dealWildHand(Combatant& c) {
+    if (c.wildPools.empty()) return;
+    const auto deal = [&](MoveKind kind, int cards) {
+        for (int i = 0; i < cards; ++i) {
+            const uint32_t roll = rng();
+            for (size_t s = 0; s < c.wildPools.size(); ++s)
+                if (c.moves[s]->kind == kind) dealGeneric(c.wildPools[s], roll);
+        }
+    };
+    deal(MoveKind::Attack, kWildHandAttacks);
+    deal(MoveKind::Defend, kWildHandDefends);
 }
 
 void Combat::setLast(const char* name, int dmg, Side side, TurnKind kind) {
@@ -168,10 +183,6 @@ static void stackDot(Combatant& c, int per, int turns) {
 // lowered. Every site that would asks. Health itself is not covered.
 static bool statsFloored(const Combatant& c) {
     return c.crewExploit.holds(CrewExploitKind::ResetStatsAndFloor);
-}
-
-static bool replicates(const Combatant& c) {
-    return hasLinePassive(c.linePassives, LinePassive::Replication);
 }
 
 // THE HIT PIPELINE: one damage value carried through named phases, most of them optional. Their
@@ -306,6 +317,11 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, i
     stackLockoutPower(actor, target, mv);
     if (mv.hardenOnHit > 0)
         stackDefense(actor, target, mv.hardenOnHit * actor.livePower() / 100, mv.hardenCap);
+    if (mv.guardOnHit > 0) {
+        const int braced = mv.guardOnHit * actor.defenseMultPct / 100;
+        actor.guard += braced;
+        if (copiesBuffs(target)) target.guard += braced;
+    }
 }
 
 void Combat::setTheHook(Combatant& actor, const MoveDef& mv) {
@@ -597,8 +613,7 @@ void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
     const int braced = bracedBy(actor, mv);
     // A Worm's defend is the body it puts on the board (spawnFrom). It braces only when every
     // slot is full, so the turn still does something.
-    if (mv.replicaSpawn && replicates(actor) && actor.wormReplicaCount < kWormReplicaSlots)
-        return;
+    if (mv.replicaSpawn && wormHasRoom(actor)) return;
     actor.guard += braced;
     if (copiesBuffs(target)) target.guard += braced;
 }
@@ -666,7 +681,10 @@ bool Combat::holdForRansom(Combatant& actor, Combatant& target, int dmg) {
         holdATrick(actor);
     }
     target.ransomPool += dmg;
-    if (target.ransomTurnsLeft == 0) target.ransomTurnsLeft = kRansomHoldTurns;
+    if (target.ransomTurnsLeft == 0) {
+        target.ransomTurnsLeft = std::max(1, kRansomHoldTurns - target.ransomPips);
+        target.ransomPips = 0;
+    }
     target.ransomArmed = false;
     return true;
 }
@@ -764,8 +782,7 @@ void Combat::clogSpeeds() {
 }
 
 void Combat::spawnFrom(Combatant& actor, const MoveDef& mv) {
-    if (mv.replicaSpawn && replicates(actor) && actor.wormReplicaCount < kWormReplicaSlots)
-        spawnReplica(actor, mv);
+    if (mv.replicaSpawn && wormHasRoom(actor)) spawnReplica(actor, mv);
 }
 
 // It needs no cast and no turn, so a stunned worm spreads too. It does need a copy to spread from.
@@ -884,6 +901,7 @@ bool Combat::spendStun(Combatant& actor, Side side) {
 
 Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
     TurnCast cast;
+    bool charging = false;
     if (side == Side::Player && forcedMoveIdx_ >= 0) {
         // It may repeat the last move, and it breaks a wind-up or a chain.
         cast.moveIdx = forcedMoveIdx_;
@@ -892,6 +910,7 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
         actor.chainSlot = -1;
     } else if (actor.channelMoveIdx >= 0) {
         cast.moveIdx = actor.channelMoveIdx;          // committed mid-channel
+        charging = true;
     } else {
         cast.moveIdx = chooseMove(actor);
     }
@@ -909,10 +928,14 @@ Combat::TurnCast Combat::pickCast(Combatant& actor, Side side) {
     if (!cast.chained && moveIsWildcard(*cast.mv) &&
         cast.moveIdx < static_cast<int>(actor.wildPools.size())) {
         cast.wild = &actor.wildPools[cast.moveIdx];
-        if (const MoveDef* drawn = wildPick(*cast.wild, rng())) {
+        // What a wind-up is charging is what it goes on charging.
+        const MoveDef* const drawn =
+            charging ? cast.wild->lastRolled : wildPick(*cast.wild, rng());
+        if (drawn) {
             cast.mv = drawn;
             // The picker's LOCK band offers what the player last saw come up.
             actor.wildPools[cast.moveIdx].lastRolled = drawn;
+            if (!charging && rolls(chimeraPct(actor, *drawn))) cast.mv = &actor.chimera;
         }
     }
     if (cast.mv->replays) cast.mv = replayOf(*cast.mv, seat(opposite(side)));
@@ -963,8 +986,14 @@ bool Combat::windUpChannel(Combatant& actor, const TurnCast& cast, Side side) {
 }
 
 void Combat::absorbCast(Combatant& actor, const TurnCast& cast) {
+    if (cast.mv == &actor.chimera) {
+        if (!actor.chimeraSeen) lastChimeraBorn_ = {true, /*onPlayer=*/&actor == &player_};
+        actor.chimeraSeen = true;
+        return;
+    }
     // POLYMORPH, before the cast resolves: the move swings with what absorbing it just paid.
-    if (cast.wild) actor.linePassives |= wildBorrowedPassives(*cast.wild, cast.mv);
+    if (const LinePassives line = cast.wild ? wildBorrowedPassives(*cast.wild, cast.mv) : 0)
+        wearLine(actor, line, *cast.mv);
     polymorphAbsorb(actor, cast.mv);
     if (!actor.polymorphic) return;
     const uint32_t before = actor.effectsSeen;
@@ -979,7 +1008,7 @@ void Combat::landCast(Combatant& actor, Combatant& target, const TurnCast& cast,
     const MoveDef* mv = cast.mv;
     applyEffect(actor, target, mv, side, cast.moveIdx);
     // Tempo refund. Not in applyEffect, which Failover runs a second time.
-    if (mv->kind == MoveDef::Kind::Defend && mv->speedRefundPct > 0) {
+    if (mv->speedRefundPct > 0) {
         float& gauge = side == Side::Player ? plGauge_ : enGauge_;
         gauge += kSpeedActionThreshold * mv->speedRefundPct / 100.0f;
         // It shortens the wait and never grants an action.
@@ -990,7 +1019,8 @@ void Combat::landCast(Combatant& actor, Combatant& target, const TurnCast& cast,
     // Once resolved, so a fresh replica joins the next swing and not this one.
     spawnFrom(actor, *mv);
     actor.lastMoveIdx = cast.moveIdx;
-    actor.lastCast = mv;
+    // Nobody can replay a Chimera Splice: it is made of what its own pet has been through.
+    if (mv != &actor.chimera) actor.lastCast = mv;
 }
 
 void Combat::repeatOnFailover(Combatant& actor, Combatant& target, const TurnCast& cast,
@@ -1064,6 +1094,7 @@ bool Combat::step() {
 void Combat::takeTurn(Side side) {
     lastWormKill_ = {};
     lastProvoked_ = {};
+    lastChimeraBorn_ = {};
     lastBacklash_ = {};
     lastFoundOut_ = {};
     // How many turns this side has now taken in a row: a longer run plays quicker (fight.h).

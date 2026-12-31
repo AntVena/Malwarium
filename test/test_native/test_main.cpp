@@ -291,6 +291,14 @@ int g_failures = 0;
     RUN(test_wildcard_slot_casts_the_pool_not_itself) \
     RUN(test_mutation_engine_counts_effects_not_moves) \
     RUN(test_metamorphic_content_builds_a_real_pool) \
+    RUN(test_a_disguise_carries_its_pips_over) \
+    RUN(test_ransom_pips_shorten_the_wait) \
+    RUN(test_a_wild_hand_is_dealt_once_a_fight) \
+    RUN(test_chimera_comes_out_of_practice) \
+    RUN(test_chimera_is_everything_learned) \
+    RUN(test_chimera_fires_in_a_real_fight) \
+    RUN(test_a_wild_wind_up_finishes_what_it_started) \
+    RUN(test_fight_shows_what_has_been_learned) \
     RUN(test_wildcard_lock_freezes_a_slot)  \
     RUN(test_override_bands_are_the_top_level) \
     RUN(test_every_mod_reaches_the_fight)   \
