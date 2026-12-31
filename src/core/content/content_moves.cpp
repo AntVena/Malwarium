@@ -290,7 +290,8 @@ const MoveDef kMoves[] = {
         .forLine("phishing").stealsMaxHealth(7).reelsIn(),
 
     // --- TROJAN, attack: takes the armour off, for the fight
-    // What a trap throws back lands on the same bared pet, so each half feeds the other.
+    // What a trap throws back lands on the same bared pet, so each half feeds the other. Once it is
+    // bare, each one is a mark toward the Backdoor.
     attackMove("backdoor_breach", "Backdoor-Breach", 16, Stage::Process,
                "Lets itself in: strips {stripDef} DEF for the fight, more with Power, then strikes.")
         .forLine("trojan").strips(8),

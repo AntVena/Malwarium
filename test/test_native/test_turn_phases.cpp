@@ -307,6 +307,34 @@ void test_a_strip_bares_the_target_first() {
     CHECK(swing(mv, [](Combatant&, Combatant& t) { t.ransomArmed = true; }).enemy().defense == -50);
 }
 
+// A strip that finds no armour left is a mark toward the Backdoor, hardened armour included, and
+// only for the line that has a door.
+void test_a_strip_on_a_bare_rival_marks_the_backdoor() {
+    static const MoveDef strip = attack(10).strips(20);
+    const Setup trojan = [](Combatant& a, Combatant& t) {
+        a.linePassives = linePassives(LinePassive::Backdoor);
+        t.defense = 40;
+    };
+    // Two to bare it, then one mark each.
+    for (int turns = 1; turns <= 7; ++turns)
+        CHECK(swing(strip, trojan, turns).player().backdoorMarks ==
+              std::max(0, std::min(turns - 2, kBackdoorMarks)));
+    CHECK(Combat::backdoorOpen(swing(strip, trojan, 5).player()));
+    CHECK(swing(strip, [](Combatant& a, Combatant& t) {
+        a.linePassives = linePassives(LinePassive::Backdoor);
+        t.stackDefenseBonus = 10;
+    }).player().backdoorMarks == 0);
+    CHECK(swing(strip).player().backdoorMarks == 0);
+    CHECK(swing(attack(10), [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Backdoor);
+    }).player().backdoorMarks == 0);
+    // Net Neutrality: there is nothing to take off, and nothing gained by trying.
+    CHECK(swing(strip, [](Combatant& a, Combatant& t) {
+        a.linePassives = linePassives(LinePassive::Backdoor);
+        t.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
+    }).player().backdoorMarks == 0);
+}
+
 // Thorns answer a hit that landed; Tripwire pays from its threshold down.
 void test_thorns_wait_for_a_landed_hit() {
     CHECK(swing(attack(100), [](Combatant&, Combatant& t) {

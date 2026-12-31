@@ -1046,6 +1046,7 @@ int g_failures = 0;
     RUN(test_trojan_traps_stack_and_spring) \
     RUN(test_a_backdoor_turns_the_blow_on_its_maker) \
     RUN(test_a_strip_bares_the_target_first) \
+    RUN(test_a_strip_on_a_bare_rival_marks_the_backdoor) \
     RUN(test_thorns_wait_for_a_landed_hit) \
     RUN(test_steals_stop_at_what_is_there) \
     RUN(test_turn_start_debts_and_heals) \

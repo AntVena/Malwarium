@@ -32,7 +32,8 @@ inline constexpr CreatureLine kCreatureLines[] = {
     {"trojan", kTrojanCreatures, kTrojanCreatureCount,
      linePassives(LinePassive::Backdoor), ach::kTrojanUnleashed,
      /*wearsBorrowedColours=*/false, RestingTrick::Disguise, "Backdoor",
-     "Each trap a hit springs is a mark. At 3, the rival's next attack hits itself instead."},
+     "Each trap a hit springs is a mark, and so is a strip once their armor is gone. At 3, the "
+     "rival's next attack hits itself instead."},
     {"worm", kWormCreatures, kWormCreatureCount, linePassives(LinePassive::Replication),
      /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::None,
      "Shared Resources",

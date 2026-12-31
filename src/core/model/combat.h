@@ -219,7 +219,8 @@ private:
     int capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveIdx);
     int soakShieldPool(Combatant& target, int dmg);
     void drainShield(Combatant& c, int by);   // every way a bubble shrinks
-    void stripArmour(const Combatant& actor, Combatant& target, const MoveDef& mv);
+    static void markBackdoor(Combatant& trojan);
+    void stripArmour(Combatant& actor, Combatant& target, const MoveDef& mv);
     int springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg);
     bool holdForRansom(Combatant& actor, Combatant& target, int dmg);
     void holdATrick(Combatant& owner);

@@ -651,9 +651,17 @@ void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int 
 // Before the hit is weighed, so the strike lands on what it just bared. The one thing beside a siphon
 // that lowers a rating, and the only one that takes it below zero, so no wall can out-invest it
 // (tunables.h).
-void Combat::stripArmour(const Combatant& actor, Combatant& target, const MoveDef& mv) {
+//
+// With nothing left to take off, a Trojan is through: it marks the Backdoor, as a sprung trap does.
+void Combat::stripArmour(Combatant& actor, Combatant& target, const MoveDef& mv) {
     if (mv.stripDefense <= 0 || statsFloored(target)) return;
+    if (target.liveDefense() <= 0) markBackdoor(actor);
     target.defense -= std::max(1, mv.stripDefense * actor.livePower() / 100);
+}
+
+void Combat::markBackdoor(Combatant& trojan) {
+    if (hasLinePassive(trojan.linePassives, LinePassive::Backdoor))
+        trojan.backdoorMarks = std::min(kBackdoorMarks, trojan.backdoorMarks + 1);
 }
 
 // The top trap spends itself on the hit and throws back what the pet was spared, through the
@@ -667,8 +675,7 @@ int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int b
     const int thrown = defendedDamage(spared, actor.liveDefense());
     actor.health -= thrown;
     lastBacklash_ = {Backlash::From::Trap, thrown};
-    if (hasLinePassive(target.linePassives, LinePassive::Backdoor))
-        target.backdoorMarks = std::min(kBackdoorMarks, target.backdoorMarks + 1);
+    markBackdoor(target);
     return dmg;
 }
 

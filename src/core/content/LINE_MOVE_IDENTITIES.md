@@ -87,10 +87,16 @@ hits itself. No roll anywhere in it.
 striker's armour, and so does the blow it turns on itself, so every strip pays twice more later. An
 attack that ignored armour would leave its own traps nothing to gain.
 
+**Attacks have their own way in, and it is the longer one.** Traps alone made the marks, so a kit
+without one never opened the door it is named for. A strip that finds nothing left to take is a mark
+too. A trap counts from the first turn and an attack only once the armour is gone, so the more a
+rival has put into Defense, the more a trap is worth.
+
 **The self-hit is the rival's: its Power, its armour, its riders.** So the scariest rival is the one
 it answers best. It works after a wind-up, so a charged blow is a gift.
 
-**What it is weak to is a rival that seldom attacks.** That is meant. The strip carries that fight.
+**What it is weak to is a rival that seldom attacks.** That is meant, and an open door waits for an
+attack too. The strip carries that fight.
 
 **Beside Ransomware**, which also makes the rival pay: that line builds its own armour and waits for
 one payment, this one breaks the rival's and answers each hit as it lands. Keep them apart there.
