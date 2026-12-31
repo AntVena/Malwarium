@@ -209,8 +209,8 @@ def barb(g, tipx, cy, back, spread):
 def jaws(g, cx, cy, w, h, gap, tooth):
     """Two opposing toothed arcs. `gap` 0 is shut, and shut is the one that just fired.
 
-    Trojan's form, off its own passive: an armed trap hijacking the turn
-    (LinePassive::ExecOverride) is a thing that was waiting and then closed.
+    Trojan's form, off its own passive: a sprung trap
+    (LinePassive::Backdoor) is a thing that was waiting and then closed.
 
     `h` is the arch, and it is what actually says open or shut, not `gap`. The arcs bow
     AWAY from each other, hinged at their corners the way a mouth is, so a deep arch is a

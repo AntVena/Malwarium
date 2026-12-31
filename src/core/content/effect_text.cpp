@@ -192,10 +192,8 @@ EffectText effectText(const MoveDef& d) {
         {"stealSpeed", d.stealSpeedPct},
         {"stealHp", d.stealCurrentHpPct},
         {"stealMaxHp", d.stealMaxHpPct},
-        {"evade", d.trapEvasionPct},
-        {"rebound", d.trapReboundPct},
-        {"armorRot", d.trapArmorRot},
-        {"trapBonus", d.trapPassiveBonusPct},
+        {"reflect", d.trapReflectPct},
+        {"stripDef", d.stripDefense},
         {"replicaChance", d.replicaSpawnPct},
         {"replicaPower", d.replicaPowerPct},
         {"replicaHealth", d.replicaHealthPct},
@@ -407,8 +405,8 @@ SpecRows specRows(const ModDef& d) {
         case ModEffect::StealAmplifyPct:
             s.add("SIPHON+", "%+d%%", d.magnitude);
             break;
-        case ModEffect::ExecOverridePct:
-            s.add("HIJACK", "%+d%%", d.magnitude);
+        case ModEffect::BackdoorFoothold:
+            s.add("MARKS", "%+d", d.magnitude);
             break;
         case ModEffect::ReplicaSpawnPct:
             s.add("REPLICATE", "%+d%%", d.magnitude);
@@ -458,13 +456,8 @@ SpecRows specRows(const MoveDef& d) {
     if (d.stealDefensePct) s.add("SIPHON DEF", "%d%%", d.stealDefensePct);
     if (d.stealSpeedPct) s.add("BITE SPD", "%d%%", d.stealSpeedPct);
     if (d.stealCurrentHpPct) s.add("BITE DRAIN", "%d%%", d.stealCurrentHpPct);
-    if (d.trapArm) {
-        s.add("EVADE", "%d%%", d.trapEvasionPct);
-        s.add("REBOUND", "%d%%", d.trapReboundPct);
-        s.add("ARMOR ROT", "-%d", d.trapArmorRot);
-        // Added to the hijack chance while the trap is held (Combat::execOverrideChance).
-        if (d.trapPassiveBonusPct) s.add("OVERRIDE", "%+d%%", d.trapPassiveBonusPct);
-    }
+    if (d.trapArm) s.add("REFLECT", "%d%%", d.trapReflectPct);
+    if (d.stripDefense) s.add("STRIPS DEF", "%d", d.stripDefense);
     // Named for the sort it spawns, with only the number that sort uses. Both are shares of the
     // parent.
     if (d.replicaSpawnPct) {

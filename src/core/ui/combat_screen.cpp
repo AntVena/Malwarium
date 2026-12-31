@@ -96,11 +96,14 @@ void drawReplicaPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at
     }
 }
 
-void drawTrapPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
-    for (int i = 0; i < kTrojanTrapCap; ++i) {
+// How far in a Trojan is. The traps still armed are on its status strip. All three turn red: the
+// rival's next attack is its own.
+void drawBackdoorPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
+    const Pal lit = Combat::backdoorOpen(c) ? Pal::HOT : Pal::WARN;
+    for (int i = 0; i < kBackdoorMarks; ++i) {
         const Rect p = countPip(at, i);
         fb.fillRect(p.x, p.y, p.w, p.h,
-                    palColor(i < c.trojanTrapCount ? Pal::WARN : Pal::INK_DIM));
+                    palColor(i < c.backdoorMarks ? lit : Pal::INK_DIM));
     }
 }
 
@@ -119,7 +122,7 @@ void drawRansomPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at)
 void drawPassiveStrip(Framebuffer& fb, const Combatant& c, const PassiveStrip& at, int beat) {
     if (c.shieldHp > 0) drawShieldPool(fb, c, at, beat);
     else if (c.wormReplicaCount > 0) drawReplicaPips(fb, c, at);
-    else if (c.trojanTrapCount > 0) drawTrapPips(fb, c, at);
+    else if (c.backdoorMarks > 0) drawBackdoorPips(fb, c, at);
     else if (c.ransomPool > 0) drawRansomPool(fb, c, at);
 }
 

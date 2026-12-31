@@ -129,7 +129,7 @@ void installMod(Combatant& c, const ModDef& m) {
         case ModEffect::GambleBattlePowerPct:
         case ModEffect::ConditionalThorns:
         case ModEffect::StealAmplifyPct:
-        case ModEffect::ExecOverridePct:
+        case ModEffect::BackdoorFoothold:
         case ModEffect::ReplicaSpawnPct:
         case ModEffect::ReplicaWorthPct:
         case ModEffect::PolymorphEffectPct:

@@ -290,34 +290,34 @@ const MoveDef kMoves[] = {
         .forLine("phishing").stealsPower(26).stealsSpeed(16).stealsHealth(8).stealsMaxHealth(14)
         .chainsTo("harpoon_haul"),
 
-    // --- TROJAN, attack: straight through armour
+    // --- TROJAN, attack: takes the armour off, for the fight
+    // What a trap throws back lands on the same bared pet, so each half feeds the other.
     attackMove("backdoor_breach", "Backdoor-Breach", 16, Stage::Process,
-               "Strikes from inside - ignores {pierce}% of armor.")
-        .forLine("trojan").pierces(100),
+               "Lets itself in: strips {stripDef} DEF for the fight, more with Power, then strikes.")
+        .forLine("trojan").strips(8),
     attackMove("payload_puncture", "Payload-Puncture", 26, Stage::Script,
-               "Detonates past every defence - ignores {pierce}% of armor.")
-        .forLine("trojan").pierces(100),
+               "Detonates in the seams: strips {stripDef} DEF for the fight, more with Power, then "
+               "strikes.")
+        .forLine("trojan").strips(12),
     attackMove("rootkit_rupture", "Rootkit-Rupture", 34, Stage::Daemon,
-               "Ruptures from ring 0 - ignores {pierce}% of armor.")
-        .forLine("trojan").pierces(100),
+               "Ruptures from ring 0: strips {stripDef} DEF for the fight, more with Power, then "
+               "strikes.")
+        .forLine("trojan").strips(18),
 
-    // --- TROJAN, defend: arms a trap for the next hit
-    // A trap still held raises the chance of hijacking the enemy's move.
+    // --- TROJAN, defend: arms a trap that throws the next hit back
+    // Each one sprung is a mark toward the Backdoor (content_passives.h).
     braceMove("logic_bomb", "Logic-Bomb", 0, Stage::Process,
-              "Arms a trap: evades {evade}%, reflects {rebound}%, rots {armorRot} DEF, "
-              "+{trapBonus}% override chance.")
-        .forLine("trojan")
-        .armsTrap({/*evasion=*/20, /*rebound=*/40, /*armorRot=*/12, /*override=*/10}),
+              "Arms a trap: the next hit throws back {reflect}% of itself, and all your defenses "
+              "stopped.")
+        .forLine("trojan").armsTrap(20),
     braceMove("sandbox_snare", "Sandbox-Snare", 0, Stage::Script,
-              "A deeper trap: evades {evade}%, reflects {rebound}%, rots {armorRot} DEF, "
-              "+{trapBonus}% override chance.")
-        .forLine("trojan")
-        .armsTrap({/*evasion=*/30, /*rebound=*/50, /*armorRot=*/20, /*override=*/15}),
+              "A deeper trap: the next hit throws back {reflect}% of itself, and all your defenses "
+              "stopped.")
+        .forLine("trojan").armsTrap(30),
     braceMove("killswitch", "Killswitch", 0, Stage::Daemon,
-              "The deadliest trap: evades {evade}%, reflects {rebound}%, rots {armorRot} DEF, "
-              "+{trapBonus}% override chance.")
-        .forLine("trojan")
-        .armsTrap({/*evasion=*/45, /*rebound=*/60, /*armorRot=*/30, /*override=*/20}),
+              "The deadliest trap: the next hit throws back {reflect}% of itself, and all your "
+              "defenses stopped.")
+        .forLine("trojan").armsTrap(45),
 
     // --- WORM, attack: a weak swing that may leave a copy behind
     // The copies are where a worm's damage comes from. The first row still beats Quick Jab, or it

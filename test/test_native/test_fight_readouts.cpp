@@ -149,10 +149,27 @@ void test_fight_collected_ransom_costs_both_on_screen() {
     b.player.ransomPool = 80;
     b.player.ransomTurnsLeft = 1;
     Combat c = b.fight();
-    CHECK(stepUntil(c, [](const Combat& f) { return f.lastCollection().happened; }));
+    CHECK(stepUntil(c, [](const Combat& f) { return f.lastBacklash().from == Backlash::From::Ransom; }));
     const Framebuffer fb = b.draw(c);
-    CHECK(c.lastDamage() == 120 && c.lastCollection().cost == 40);
+    CHECK(c.lastDamage() == 120 && c.lastBacklash().cost == 40);
     CHECK(finds(fb, "-120", palColor(Pal::HOT)) && finds(fb, "-40", palColor(Pal::HOT)));
+}
+
+// --- Gate: a blow turned on its maker says so, over the pet that took it ---
+void test_fight_backdoor_blow_lands_on_its_maker_on_screen() {
+    Bout b;
+    b.player.maxHealth = b.enemy.maxHealth = 400;
+    b.player.linePassives = linePassives(LinePassive::Backdoor);
+    b.player.mods.arm(ModEffect::BackdoorFoothold, kBackdoorMarks);
+    b.enemy.speed = 90;
+    Combat c = b.fight();
+    CHECK(stepUntil(c, [](const Combat& f) {
+        return f.lastBacklash().from == Backlash::From::Backdoor;
+    }));
+    const Framebuffer fb = b.draw(c);
+    const std::string cost = fmt("-%d", c.lastBacklash().cost);
+    CHECK(finds(fb, "BACKDOORED", palColor(Pal::INK_DIM)));
+    CHECK(finds(fb, cost.c_str(), palColor(Pal::HOT)));
 }
 
 // --- Gate: a wall being spent shows how far the pet leans into it ---

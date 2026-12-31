@@ -70,6 +70,7 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.poolRetaliateDot > 0);
     set(m.tearDownPct > 0);
     set(m.replays);
+    set(m.stripDefense > 0);
     return mask;
 }
 

@@ -28,9 +28,9 @@ inline constexpr CreatureLine kCreatureLines[] = {
     // The only line a pet can ARRIVE on mid-raise (the cross-line divert), so it is the
     // only one with an achievement for reaching it.
     {"trojan", kTrojanCreatures, kTrojanCreatureCount,
-     linePassives(LinePassive::ExecOverride), ach::kTrojanUnleashed,
-     /*wearsBorrowedColours=*/false, RestingTrick::Disguise, "Execution-Override",
-     "May hijack the enemy's move and turn it on them. Every armed trap raises the odds."},
+     linePassives(LinePassive::Backdoor), ach::kTrojanUnleashed,
+     /*wearsBorrowedColours=*/false, RestingTrick::Disguise, "Backdoor",
+     "Each trap a hit springs is a mark. At 3, the rival's next attack hits itself instead."},
     {"worm", kWormCreatures, kWormCreatureCount, linePassives(LinePassive::Replication),
      /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::None,
      "Shared Resources",

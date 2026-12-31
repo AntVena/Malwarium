@@ -228,13 +228,14 @@ void test_fight_passive_strips_count_and_churn() {
             for (int x = kCombatGaugeX; x < kActiveW; ++x) n += fb.get(x, y) == ink;
         return n;
     };
-    int perTrap = 0;
-    for (int traps = 1; traps <= kTrojanTrapCap; ++traps) {
+    int perMark = 0;
+    for (int marks = 1; marks <= kBackdoorMarks; ++marks) {
         Bout b;
-        b.player.trojanTrapCount = traps;
-        const int warn = inkIn(b, palColor(Pal::WARN));
-        if (traps == 1) perTrap = warn;
-        CHECK(perTrap > 0 && warn == traps * perTrap);
+        b.player.linePassives = linePassives(LinePassive::Backdoor);
+        b.player.mods.arm(ModEffect::BackdoorFoothold, marks);
+        const int lit = inkIn(b, palColor(marks < kBackdoorMarks ? Pal::WARN : Pal::HOT));
+        if (marks == 1) perMark = lit;
+        CHECK(perMark > 0 && lit == marks * perMark);
     }
     Bout worm;
     worm.player.wormReplicaCount = 1;

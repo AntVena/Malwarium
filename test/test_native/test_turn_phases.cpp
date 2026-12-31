@@ -26,9 +26,10 @@ MoveDef cipher(int brace, int cap) {
     return m;
 }
 
-const Setup kHijacked = [](Combatant&, Combatant& t) {
-    t.linePassives = linePassives(LinePassive::ExecOverride);
-    t.mods.arm(ModEffect::ExecOverridePct, 100);
+// The far side's Backdoor stands open. A Combat sets the marks from the mod as it begins.
+const Setup kOpenDoor = [](Combatant&, Combatant& t) {
+    t.linePassives = linePassives(LinePassive::Backdoor);
+    t.mods.arm(ModEffect::BackdoorFoothold, kBackdoorMarks);
 };
 
 }  // namespace
@@ -151,7 +152,7 @@ void test_a_collected_ransom_costs_both_sides() {
     };
     const Combat even = collect([](Combatant&, Combatant&) {});
     CHECK(even.enemy().health == kBody - 100 && even.player().health == kBody - 100);
-    CHECK(even.lastDamage() == 100 && even.lastCollection().cost == 100);
+    CHECK(even.lastDamage() == 100 && even.lastBacklash().cost == 100);
     const Combat hard = collect([](Combatant& a, Combatant& t) {
         a.stackDefenseBonus = 100;
         a.guard = t.guard = 500;
@@ -189,9 +190,6 @@ void test_a_full_wall_arms_one_seizure() {
         a.ransomSeizure.heldMove = &kIdle;
         a.ransomSeizure.slot = 1;
     }, 3).player().ransomSeizure.armed);
-    // A hijacked wall belongs to no slot of the hijacker's, so it arms nothing there.
-    const Combat stolen = swing(cipher(10, 10), kHijacked);
-    CHECK(stolen.enemy().hardening.amount == 10 && stolen.enemy().hardening.slot < 0);
 }
 
 // What the seizure takes, and the clock it runs on.
@@ -251,26 +249,85 @@ void test_trojan_traps_stack_and_spring() {
     CHECK(c.player().trojanTraps[0] == &kTraps[2]);
     CHECK(c.player().trojanTraps[kTrojanTrapCap - 1] == &kTraps[0]);
 
-    // It reflects only what the trap and the wall kept off, and rots a floored striker not
-    // at all. A cast with no damage in it does not set it off.
+    // It throws back its share and what the wall kept off, through what armour the striker has
+    // built. A cast with no damage in it does not set it off.
     static MoveDef kMirror = kIdle;
     kMirror.trapArm = 1;
-    kMirror.trapEvasionPct = 40;
-    kMirror.trapReboundPct = 50;
-    kMirror.trapArmorRot = 10;
+    kMirror.trapReflectPct = 40;
     const Setup trapped = [](Combatant&, Combatant& t) {
         t.trojanTrapCount = 1;
         t.trojanTraps[0] = &kMirror;
     };
     const Combat sprung = swing(attack(100), trapped);
-    CHECK(sprung.enemy().health == kBody - 60 && sprung.player().health == kBody - 20);
-    CHECK(sprung.player().defense == -10);
+    CHECK(sprung.enemy().health == kBody - 60 && sprung.player().health == kBody - 40);
+    CHECK(sprung.lastBacklash().from == Backlash::From::Trap && sprung.lastBacklash().cost == 40);
+    CHECK(sprung.enemy().backdoorMarks == 0);          // only the line keeps count
     CHECK(swing(attack(100), [](Combatant& a2, Combatant& t) {
         t.trojanTrapCount = 1;
         t.trojanTraps[0] = &kMirror;
-        a2.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
-    }).player().defense == 0);
+        t.defense = 100;
+        a2.stackDefenseBonus = 100;
+    }).player().health == kBody - 35);
     CHECK(swing(attack(0), trapped).enemy().trojanTrapCount == 1);
+}
+
+// Three sprung traps, then the striker hits itself and the count starts over.
+void test_a_backdoor_turns_the_blow_on_its_maker() {
+    static MoveDef kTrap = kIdle;
+    kTrap.trapArm = 1;
+    static const MoveDef hit = attack(100);
+    Combatant a = fighter(hit, 1000), t = fighter(kIdle, 1);
+    t.linePassives = linePassives(LinePassive::Backdoor);
+    t.trojanTrapCount = kTrojanTrapCap;
+    for (const MoveDef*& trap : t.trojanTraps) trap = &kTrap;
+    Combat c;
+    c.begin(a, t, {Combat::Stakes::Safe, 5});
+    for (int i = 1; i <= kBackdoorMarks; ++i) {
+        CHECK(!Combat::backdoorOpen(c.enemy()));
+        c.step();
+        CHECK(c.enemy().backdoorMarks == i);
+    }
+    CHECK(Combat::backdoorOpen(c.enemy()));
+    const int theirs = c.enemy().health, mine = c.player().health;
+    c.step();
+    CHECK(c.player().health == mine - 100 && c.enemy().health == theirs);
+    CHECK(c.lastBacklash().from == Backlash::From::Backdoor && c.lastBacklash().cost == 100);
+    CHECK(c.enemy().backdoorMarks == 0);
+    c.step();
+    CHECK(c.enemy().health < theirs);
+
+    // Its own Power, its own armour, and all the move carries.
+    MoveDef nasty = attack(100);
+    nasty.lockTurns = 2;
+    const Combat hard = swing(nasty, [](Combatant& s, Combatant& o) {
+        kOpenDoor(s, o);
+        s.powerMultPct = 200;
+        s.defense = 100;
+    });
+    CHECK(hard.player().health == kBody - 100 && hard.player().lockedTurnsLeft == 2);
+    // Neither a brace nor a cast with no hit in it is worth the door.
+    for (const MoveDef& calm : {defend(10), attack(0)}) {
+        const Combat held = swing(calm, kOpenDoor);
+        CHECK(held.player().health == kBody && Combat::backdoorOpen(held.enemy()));
+    }
+    // Ring-0 Shim: the marks it holds are filled again as the door shuts.
+    const Combat shim = swing(attack(100), kOpenDoor);
+    CHECK(shim.enemy().backdoorMarks == kBackdoorMarks);
+}
+
+// An attack takes the armour off before it lands, by its caster's Power, and past bare.
+void test_a_strip_bares_the_target_first() {
+    MoveDef mv = attack(100);
+    mv.stripDefense = 50;
+    const Combat c = swing(mv, [](Combatant&, Combatant& t) { t.defense = 50; });
+    CHECK(c.enemy().defense == 0 && c.enemy().health == kBody - 100);
+    CHECK(swing(mv).enemy().defense == -50);
+    CHECK(swing(mv, [](Combatant& a, Combatant&) { a.powerMultPct = 200; }).enemy().defense == -100);
+    CHECK(swing(mv, [](Combatant&, Combatant& t) {
+        t.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
+    }).enemy().defense == 0);
+    // A hit the ransom holds still bares the pet it was aimed at.
+    CHECK(swing(mv, [](Combatant&, Combatant& t) { t.ransomArmed = true; }).enemy().defense == -50);
 }
 
 // Thorns answer a hit that landed; Tripwire pays from its threshold down.
@@ -426,7 +483,7 @@ void test_turn_start_debts_and_heals() {
     CHECK(frozen.player().lockedTurnsLeft == 0);
 }
 
-// A channel charges, lands and starts over; nothing hijacks it halfway.
+// A channel charges, lands and starts over; a Backdoor waits for the blow and not the wind-up.
 void test_a_channel_winds_up_every_time() {
     MoveDef slow = attack(100);
     slow.channelTurns = 2;
@@ -440,12 +497,9 @@ void test_a_channel_winds_up_every_time() {
         c.step();
         CHECK(!c.lastWasCharge() && c.enemy().health == kBody - 100 * round);
     }
-    const Combat midway = swing(slow, [](Combatant& s, Combatant& t) {
-        kHijacked(s, t);
-        s.channelMoveIdx = 0;
-        s.channelLeft = 1;
-    });
-    CHECK(midway.enemy().health == kBody - 100);
+    CHECK(swing(slow, kOpenDoor).player().health == kBody);
+    const Combat turned = swing(slow, kOpenDoor, 2);
+    CHECK(turned.enemy().health == kBody && turned.player().health == kBody - 100);
     // A wind-up holds the turns after it, though the kit has another move to play.
     MoveDef other = attack(1);
     Combatant winding = fighter(slow, 1000);
@@ -456,11 +510,11 @@ void test_a_channel_winds_up_every_time() {
     c.begin(winding, fighter(kIdle, 1), {Combat::Stakes::Safe, 1});
     c.step();
     CHECK(c.enemy().health == kBody - 100);
-    // A move taken at the roll counts as used, so the next turn plays the other one.
+    // A move that backfired counts as used, so the next turn plays the other one.
     MoveDef first = attack(1), second = attack(1);
     Combatant robbed = fighter(first, 1000), trojan = fighter(kIdle, 1);
     robbed.moves = {&first, &second};
-    kHijacked(robbed, trojan);
+    kOpenDoor(robbed, trojan);
     Combat r;
     r.begin(robbed, trojan, {Combat::Stakes::Safe, 4});
     int before = -1;
@@ -856,11 +910,14 @@ void test_a_takedown_undoes_what_was_built() {
         t.stackDefenseBonus = 50;
         t.trojanTraps[0] = t.trojanTraps[1] = &trap;
         t.trojanTrapCount = 2;
+        t.linePassives = linePassives(LinePassive::Backdoor);
+        t.mods.arm(ModEffect::BackdoorFoothold, 2);
         t.wormReplicas[0].health = t.wormReplicas[1].health = 30;
         t.wormReplicaCount = 2;
     };
     const Combat c = swing(mv, built);
     CHECK(c.enemy().shieldHp == 40 && c.enemy().stackDefenseBonus == 20);
+    CHECK(c.enemy().backdoorMarks == 1);
     CHECK(c.enemy().trojanTrapCount == 1 && c.enemy().wormReplicaCount == 1);
     CHECK(c.enemy().health == kBody);
     // Net Neutrality holds the wall and not the rest.

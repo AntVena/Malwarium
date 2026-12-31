@@ -266,8 +266,8 @@ void test_every_move_rider_is_in_its_readout() {
         &MoveDef::dotDamage,        &MoveDef::dotTurns,            &MoveDef::stealPowerPct,
         &MoveDef::stealDefensePct,  &MoveDef::stealSpeedPct,       &MoveDef::stealCurrentHpPct,
         &MoveDef::stealMaxHpPct,    &MoveDef::shieldPool,          &MoveDef::trapArm,
-        &MoveDef::trapEvasionPct,   &MoveDef::trapReboundPct,      &MoveDef::trapArmorRot,
-        &MoveDef::trapPassiveBonusPct, &MoveDef::replicaSpawnPct,  &MoveDef::speedRefundPct,
+        &MoveDef::trapReflectPct,   &MoveDef::stripDefense,        &MoveDef::replicaSpawnPct,
+        &MoveDef::speedRefundPct,
         &MoveDef::poolRetaliateDot, &MoveDef::poolRetaliateTurns,  &MoveDef::scrambleTurns,
         &MoveDef::ransomCashPct,    &MoveDef::tearDownPct,
     };

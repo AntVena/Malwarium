@@ -60,14 +60,13 @@ struct MoveDef {
     int shieldPool = 0;
 
     // --- Traps (Trojan) ----------------------------------------------------------
-    // 1 on a Defend that arms a trap (up to kTrojanTrapCap) instead of bracing. The next incoming
-    // attack triggers one and spends it. While armed, each also raises the odds of the
-    // Execution-Override hijack.
+    // 1 on a Defend that arms a trap (up to kTrojanTrapCap) instead of bracing. The next hit springs
+    // one and spends it.
     int trapArm = 0;
-    int trapEvasionPct = 0;       // % of the triggering hit's final damage deleted
-    int trapReboundPct = 0;       // % of the mitigated damage reflected at the attacker
-    int trapArmorRot = 0;         // flat DEF stripped from the attacker (permanent)
-    int trapPassiveBonusPct = 0;  // this armed trap's bump to the Execution-Override chance
+    int trapReflectPct = 0;   // % of the hit thrown back, on top of all the wearer's defences stopped
+    // DEF an attack takes off its target for the fight, before it lands. Scaled by Power, and it goes
+    // below zero.
+    int stripDefense = 0;
 
     // --- Worm replication track (Worm line) --------------------------------------
     // The chance a cast leaves a copy in one of the caster's free slots
@@ -129,8 +128,6 @@ struct MoveDef {
     // --- Saying what a move does --------------------------------------------------
     // A content row names each thing its move does and leaves out the rest:
     //     attackMove("unwrite", "Unwrite", 15, Stage::Script, "...").pierces(40).rots(7, 4)
-    struct Trap { int evasionPct, reboundPct, armorRot, overridePct; };
-
     constexpr MoveDef& forLine(const char* id) { line = id; return *this; }
     constexpr MoveDef& windsUp(int turns) { channelTurns = turns; return *this; }
     constexpr MoveDef& pierces(int pct) { armorPiercePct = pct; return *this; }
@@ -160,14 +157,12 @@ struct MoveDef {
         poolRetaliateTurns = poisonTurns;
         return *this;
     }
-    constexpr MoveDef& armsTrap(Trap t) {
+    constexpr MoveDef& armsTrap(int reflectPct) {
         trapArm = 1;
-        trapEvasionPct = t.evasionPct;
-        trapReboundPct = t.reboundPct;
-        trapArmorRot = t.armorRot;
-        trapPassiveBonusPct = t.overridePct;
+        trapReflectPct = reflectPct;
         return *this;
     }
+    constexpr MoveDef& strips(int defense) { stripDefense = defense; return *this; }
     constexpr MoveDef& spawnsAttacker(int chancePct, int powerPct) {
         replicaSpawnPct = chancePct;
         replicaPowerPct = powerPct;

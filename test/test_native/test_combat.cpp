@@ -2123,7 +2123,7 @@ void test_mod_content_rarity_tier() {
         // Every one of them amplifies its line's own PASSIVE. A flat stat bonus is never
         // worth a slot at this tier however large the number, so none is admitted.
         CHECK(m->effectKind == ModEffect::StealAmplifyPct ||
-              m->effectKind == ModEffect::ExecOverridePct ||
+              m->effectKind == ModEffect::BackdoorFoothold ||
               m->effectKind == ModEffect::ReplicaWorthPct ||
               m->effectKind == ModEffect::ExtortionLedger ||
               m->effectKind == ModEffect::PolymorphEffectPct);
@@ -2533,7 +2533,7 @@ void test_mod_prowlware_rank_computation() {
     CHECK(attackPowerRank(c.moves, 1) == 2);   // packet_storm (12) -> strongest
     CHECK(attackPowerRank(c.moves, 2) == 1);   // fallback quick_jab -> weakest
     CHECK(attackPowerRank(c.moves, 3) == 0);   // past the kit -> no rank
-    CHECK(attackPowerRank(c.moves, -1) == 0);  // a hijacked cast indexes no slot
+    CHECK(attackPowerRank(c.moves, -1) == 0);  // a cast from no slot has no rank
     // A Defend move never ranks, and a kit with one attack tier ranks 1 throughout (no
     // bonus): the mod only pays off on a genuine power spread.
     Combatant flat = mkCombatant(r, "F", 100, 5, {"quick_jab", "checksum_guard"});
@@ -2975,26 +2975,15 @@ void test_negative_defense_from_armor_rot() {
         e.defense = -100;
         Combat c; c.begin(p, e, {Combat::Stakes::Safe, 42}); c.step();
         CHECK(c.enemy().health == 100 - 18);
-        // Full pierce leaves a shredded rating exactly where it is: there is nothing
-        // positive left for it to ignore.
-        Combatant pp = mkCombatant(r, "P", 100, 20, {"backdoor_breach"}); // 16, pierce 100
+        // Pierce leaves a shredded rating where it is: there is nothing positive to ignore.
+        static MoveDef through = *r.move("packet_storm");
+        through.armorPiercePct = 100;
+        Combatant pp = mkCombatant(r, "P", 100, 20, {"packet_storm"});
+        pp.moves[0] = &through;
         Combat d; d.begin(pp, e, {Combat::Stakes::Safe, 42}); d.step();
-        CHECK(d.enemy().health == 100 - 24);
+        CHECK(d.enemy().health == 100 - 18);
     }
-    // (2) Rot is flat and unfloored: a sprung trap takes the attacker below zero, and the
-    //     next thing to hit it lands heavier than the same hit on bare armour.
-    {
-        const MoveDef* trap = r.move("killswitch");
-        CHECK(trap && trap->trapArmorRot > 0);
-        Combatant p = mkCombatant(r, "P", 5000, 1, {"packet_storm"});
-        p.trojanTraps[p.trojanTrapCount++] = trap;
-        Combatant e = mkCombatant(r, "E", 5000, 20, {"packet_storm"});    // swings first
-        Combat c; c.begin(p, e, {Combat::Stakes::Safe, 42});
-        c.step();                                        // E hits, the trap springs
-        CHECK(c.enemy().defense == -trap->trapArmorRot);
-        CHECK(defendedDamage(12, c.enemy().defense) > 12);
-    }
-    // (3) What the trap throws back goes through the attacker's own Defense.
+    // (2) What the trap throws back goes through the attacker's own Defense.
     {
         const auto rebound = [&](int defense) {
             Combatant p = mkCombatant(r, "P", 5000, 1, {"packet_storm"});

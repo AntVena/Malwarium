@@ -799,6 +799,7 @@ int g_failures = 0;
     RUN(test_fight_failed_run_says_so) \
     RUN(test_fight_held_hit_reads_as_held) \
     RUN(test_fight_collected_ransom_costs_both_on_screen) \
+    RUN(test_fight_backdoor_blow_lands_on_its_maker_on_screen) \
     RUN(test_fight_shield_shows_the_frenzy) \
     RUN(test_fight_vs_page_cells_say_what_they_mean) \
     RUN(test_fight_vs_page_rows_whoever_is_armed) \
@@ -1041,6 +1042,8 @@ int g_failures = 0;
     RUN(test_a_seizure_takes_the_payload_and_starts_the_clock) \
     RUN(test_a_seized_cast_starts_no_chain) \
     RUN(test_trojan_traps_stack_and_spring) \
+    RUN(test_a_backdoor_turns_the_blow_on_its_maker) \
+    RUN(test_a_strip_bares_the_target_first) \
     RUN(test_thorns_wait_for_a_landed_hit) \
     RUN(test_steals_stop_at_what_is_there) \
     RUN(test_perfect_bite_is_the_half_the_rod_scales) \

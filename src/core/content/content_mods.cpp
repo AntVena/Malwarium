@@ -257,10 +257,10 @@ const ModDef kMods[] = {
     {/*wire=*/57, "bastion_host", "Bastion Host", "+DEF",
      "One hardened way in, and it is watching: raises DEF by {mag}.",
      false, ItemDef::Rarity::Epic, 5, 53, ModEffect::Defense, 82},
-    {/*wire=*/45, "ring_zero_shim", "Ring-0 Shim", "HIJACK+",
-     "Runs your code a ring too deep: {mag}% more chance to hijack the enemy's move. Trojan "
-     "pets only.",
-     false, ItemDef::Rarity::Epic, 5, 54, ModEffect::ExecOverridePct, 12, 0,
+    {/*wire=*/45, "ring_zero_shim", "Ring-0 Shim", "FOOTHOLD",
+     "Runs your code a ring too deep: {mag} Backdoor mark is always filled. Trojan pets "
+     "only.",
+     false, ItemDef::Rarity::Epic, 5, 54, ModEffect::BackdoorFoothold, 1, 0,
      nullptr, 0, /*requiresLine=*/"trojan"},
     {/*wire=*/61, "clean_room", "Clean Room", "SHIELD",
      "Nothing gets in that was not invited: cuts corruption damage-over-time by {mag}%.",

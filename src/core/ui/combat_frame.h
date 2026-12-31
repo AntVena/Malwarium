@@ -60,9 +60,9 @@ struct CombatFrame {
     // Whose exchange the last one was, and who took it.
     StageSeat actor() const { return lastByLocal ? StageSeat::Local : StageSeat::Rival; }
     StageSeat target() const { return lastByLocal ? StageSeat::Rival : StageSeat::Local; }
-    // What the last exchange dealt this seat: a collected ransom is the one that costs both.
+    // What the last exchange dealt this seat: a side can pay for its own turn too (Backlash).
     int damageTo(StageSeat seat) const {
-        return seat == target() ? combat.lastDamage() : combat.lastCollection().cost;
+        return seat == target() ? combat.lastDamage() : combat.lastBacklash().cost;
     }
 };
 

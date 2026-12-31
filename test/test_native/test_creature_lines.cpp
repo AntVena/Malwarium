@@ -151,20 +151,21 @@ void test_anglerfish_line_evolution_branch() {
     }
 }
 
-// Trojan family. Content wiring: pierce attacks (armorPiercePct 100), trap defends,
+// Trojan family. Content wiring: attacks that strip, trap defends,
 // the two creatures on line "trojan", and Phishlet's cross-line divert hook.
 void test_trojan_content() {
     ContentRegistry r = ContentRegistry::embedded();
     for (const char* id : {"backdoor_breach", "payload_puncture", "rootkit_rupture"}) {
         const MoveDef* m = r.move(id);
         CHECK(m && m->kind == MoveDef::Kind::Attack &&
-              std::strcmp(m->line, "trojan") == 0 && m->armorPiercePct == 100);
+              std::strcmp(m->line, "trojan") == 0 && m->stripDefense > 0 &&
+              m->armorPiercePct == 0);
+        if (m) CHECK(std::strstr(effectText(*m).c_str(), fmt("strips %d DEF", m->stripDefense).c_str()));
     }
     for (const char* id : {"logic_bomb", "sandbox_snare", "killswitch"}) {
         const MoveDef* m = r.move(id);
         CHECK(m && m->kind == MoveDef::Kind::Defend && m->trapArm > 0 &&
-              m->trapEvasionPct > 0 && m->trapReboundPct > 0 && m->trapArmorRot > 0 &&
-              m->trapPassiveBonusPct > 0);
+              m->trapReflectPct > 0);
     }
     const CreatureDef* kl = r.creature("keyloggerhead");
     const CreatureDef* dae = r.creature("leatherbackdoor");
@@ -252,69 +253,27 @@ void test_trojan_cross_line_divert() {
     }
 }
 
-// Trojan combat: (1) a pierce attack ignores a defended enemy's damage cut; (2) an armed
-// trap springs on an incoming hit. Evasion cuts the damage taken, rebound chips the
-// attacker, and the trap is consumed; (3) Execution-Override chance gates off-line and
-// scales with armed traps.
+// The shipped rows against each other: what the attack bares, the trap's throw lands on.
 void test_trojan_combat() {
     ContentRegistry r = ContentRegistry::embedded();
-
-    // (1) Pierce: backdoor_breach (power 16, pierce 100) vs a 100-DEF enemy lands full 16;
-    //     packet_storm (power 12, no pierce) lands 6. Player faster -> acts first.
-    {
-        Combatant e = mkCombatant(r, "E", 100, 1, {"quick_jab"});
-        e.defense = 100;                           // half, on the Defence curve
-        Combatant pPierce = mkCombatant(r, "P", 100, 20, {"backdoor_breach"});
-        Combatant pPlain  = mkCombatant(r, "P", 100, 20, {"packet_storm"});
-        Combat a; a.begin(pPierce, e, {Combat::Stakes::Safe, 42}); a.step();
-        Combat b; b.begin(pPlain,  e, {Combat::Stakes::Safe, 42}); b.step();
-        CHECK(a.enemy().health == 100 - 16);      // pierce ignored the whole rating
-        CHECK(b.enemy().health == 100 - 6);        // plain hit was halved
-    }
-
-    // (2) Trap trigger. Player NOT on line "trojan" (nullptr) so the Execution-Override
-    //     passive can't interfere: the trap mechanic itself is not line-gated. Equal
-    //     speed -> strict alternation, player first: step1 arms logic_bomb, step2 the
-    //     enemy's packet_storm springs it.
-    {
-        Combatant p = mkCombatant(r, "P", 100, 10, {"logic_bomb"});
-        Combatant e = mkCombatant(r, "E", 100, 10, {"packet_storm"});  // power 12
-        Combat cb; cb.begin(p, e, {Combat::Stakes::Safe, 42});
-        cb.step();                                 // player arms the trap
-        CHECK(cb.player().trojanTrapCount == 1);
-        cb.step();                                 // enemy hits -> trap springs
-        CHECK(cb.player().trojanTrapCount == 0);   // consumed
-        CHECK(cb.player().health == 100 - 9);      // 12 - 20% evasion = 9 taken
-        CHECK(cb.enemy().health < 100);            // rebound chipped the attacker
-    }
-
-    // (3) Execution-Override chance: 0 off-line; base on-line with no traps; base + the
-    //     armed trap bonuses with traps held.
-    {
-        Combatant nonTrojan = mkCombatant(r, "P", 100, 10, {"quick_jab"});
-        Combatant trojan = mkCombatant(r, "P", 100, 10, {"quick_jab"});
+    const auto thrownAfter = [&](const char* opener) {
+        Combatant trojan = mkCombatant(r, "P", 5000, 10, {opener});
         trojan.setLine(r, "trojan");
-        Combat cb; cb.begin(nonTrojan, nonTrojan, {Combat::Stakes::Safe, 1});
-        CHECK(cb.execOverrideChance(nonTrojan) == 0);
-        CHECK(cb.execOverrideChance(trojan) == kExecOverrideBasePct);
-        trojan.trojanTraps[trojan.trojanTrapCount++] = r.move("logic_bomb");   // +10
-        trojan.trojanTraps[trojan.trojanTrapCount++] = r.move("killswitch");   // +20
-        CHECK(cb.execOverrideChance(trojan) ==
-              kExecOverrideBasePct + r.move("logic_bomb")->trapPassiveBonusPct +
-                  r.move("killswitch")->trapPassiveBonusPct);
-    }
-
-    // (4) A hijacked move lands on whoever picked it, and costs them the turn.
-    {
-        Combatant trojan = mkCombatant(r, "P", 100, 10, {"checksum_guard"});
-        trojan.setLine(r, "trojan");
-        trojan.mods.arm(ModEffect::ExecOverridePct, 100);
-        Combatant e = mkCombatant(r, "E", 100, 10, {"buffer_overflow"});
-        Combat cb;
-        cb.begin(trojan, e, {Combat::Stakes::Safe, 42, Combat::Opener::Enemy});
-        cb.step();
-        CHECK(cb.player().health == 100 && cb.enemy().health < 100);
-    }
+        trojan.trojanTraps[trojan.trojanTrapCount++] = r.move("killswitch");
+        Combatant e = mkCombatant(r, "E", 5000, 10, {"buffer_overflow"});
+        e.defense = 40;
+        Combat c;
+        c.begin(trojan, e, {Combat::Stakes::Safe, 42});
+        int cost = 0;
+        for (int i = 0; i < 12 && cost == 0; ++i) {
+            c.step();
+            if (c.lastBacklash().from == Backlash::From::Trap) cost = c.lastBacklash().cost;
+        }
+        CHECK(c.player().trojanTrapCount == 0 && c.player().backdoorMarks == 1);
+        return cost;
+    };
+    CHECK(thrownAfter("quick_jab") > 0);
+    CHECK(thrownAfter("rootkit_rupture") > thrownAfter("quick_jab"));
 }
 
 // --- Clutch Pick (the Phishing hatch minigame, game_eggpick.cpp) -----------

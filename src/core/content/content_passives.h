@@ -70,10 +70,10 @@ constexpr int kPhishingBiteChancePctByStage[4] = {0, 32, 48, 64};
 constexpr int kPhishFrenzyLeanFullMult = 2;    // peak >= this x maxHealth -> full lean
 constexpr int kPhishFrenzyLeanMaxPct = 100;
 
-// --- Trojan: Execution-Override -----------------------------------------------
-// The chance to hijack an enemy's move, on top of what each armed trap adds (trapPassiveBonusPct).
-// Low alone, so holding the traps IS the way to make it fire.
-constexpr int kExecOverrideBasePct = 8;
+// --- Trojan: Backdoor ---------------------------------------------------------
+// The rival lets it in: each trap a hit springs is a mark, and at this many the next attack the rival
+// makes lands on the rival itself. No roll, so both sides can see it coming.
+constexpr int kBackdoorMarks = 3;
 constexpr int kTrojanTrapCap       = 3;
 
 // --- Worm: Shared Resources and its replicas ----------------------------------

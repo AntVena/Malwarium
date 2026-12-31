@@ -56,7 +56,7 @@ inline CrewExploit crewExploit(const CrewDef* c) {
 struct HardeningBrace {
     int amount = 0;   // of `Combatant::guard`, the part a Cipher row put there
     int cap = 0;
-    int slot = -1;    // the row's own, for the seizure a high wall arms; -1 when it was hijacked
+    int slot = -1;    // the row's own, for the seizure a high wall arms
 };
 
 // A move the Ransomware line holds hostage. With the Cipher wall high enough
@@ -220,10 +220,10 @@ struct Combatant {
     RansomSeizure ransomSeizure;
     HardeningBrace hardening;
 
-    // Armed Trojan traps. An incoming attack triggers the top one, and each raises the hijack
-    // chance (execOverrideChance).
+    // Armed Trojan traps. An incoming attack springs the top one.
     const MoveDef* trojanTraps[kTrojanTrapCap] = {};
     int trojanTrapCount = 0;
+    int backdoorMarks = 0;      // toward kBackdoorMarks, on the Trojan
 
     // Worm replicas, packed: a dead one is swapped out, which frees its slot.
     WormReplica wormReplicas[kWormReplicaSlots] = {};

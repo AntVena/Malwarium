@@ -46,10 +46,11 @@ struct Seizure {
     bool onPlayer = false;   // whose pet seized (Combat's slot, not the seat)
 };
 
-// A ransom collected on the last turn: both sides paid, and the popup only has the last damage.
-struct Collection {
-    bool happened = false;
-    int cost = 0;   // what the ransomer took itself
+// What the last turn cost the side that TOOK it, which lastDamage() is not: that is the other side's.
+struct Backlash {
+    enum class From : uint8_t { None, Ransom, Trap, Backdoor };
+    From from = From::None;
+    int cost = 0;
 };
 
 // The slot and not the seat: in PvP each device is the Player of its own Combat.
@@ -109,8 +110,8 @@ public:
     Outcome outcome() const { return outcome_; }
     // A fight fought to the end and not won. False while Ongoing, and on a flee.
     bool lostOrDrawn() const { return outcome_ == Outcome::Lose || outcome_ == Outcome::Draw; }
-    // The % chance `trojan` hijacks an enemy move (Execution-Override); 0 for any other line.
-    int execOverrideChance(const Combatant& trojan) const;
+    // The next attack made at `trojan` lands on its maker (Backdoor).
+    static bool backdoorOpen(const Combatant& trojan);
     Stakes stakes() const { return stakes_; }
     bool playerActsFirst() const { return playerFirst_; }
     bool playerTurnNext() const { return playerTurn_; }
@@ -137,7 +138,7 @@ public:
     int strikeCount() const { return strikeCount_; }
     const WormKill& lastWormKill() const { return lastWormKill_; }
     const Seizure& lastSeizure() const { return lastSeizure_; }
-    const Collection& lastCollection() const { return lastCollection_; }
+    const Backlash& lastBacklash() const { return lastBacklash_; }
     // Turns running by the same actor. For pacing only (Fight::beatsForTurn): the steal combo
     // counts its own (Combatant::phishStreak).
     int streakCount() const { return streakCount_; }
@@ -167,7 +168,7 @@ private:
     bool settleRansom(Combatant& actor, Combatant& target, Side side);
     bool spendStun(Combatant& actor, Side side);
     TurnCast pickCast(Combatant& actor, Side side);
-    bool hijackCast(Combatant& actor, Combatant& target, const TurnCast& cast, Side side);
+    bool backfire(Combatant& actor, Combatant& target, const TurnCast& cast, Side side);
     bool windUpChannel(Combatant& actor, const TurnCast& cast, Side side);
     void absorbCast(Combatant& actor, const TurnCast& cast);
     void landCast(Combatant& actor, Combatant& target, const TurnCast& cast, Side side);
@@ -181,7 +182,7 @@ private:
     // `moveIdx` is the actor's slot for `mv`, or -1.
     //
     // Plain is a turn with no swing: a defend, an item, a crew Exploit, a rot come due.
-    enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike };
+    enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike, Backfire };
 
     // THE PURE RIDER RULE, which the LOADOUT screen states: a cast that deals no damage lands its
     // effect whatever the enemy stands behind. Every defence asks for some damage before it acts,
@@ -197,6 +198,7 @@ private:
                  int baseDmg, int& wallAbsorbed);
     int capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveIdx);
     int soakShieldPool(Combatant& actor, Combatant& target, int dmg);
+    void stripArmour(const Combatant& actor, Combatant& target, const MoveDef& mv);
     int springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg);
     bool holdForRansom(Combatant& target, int dmg);
     void seizeMove(Combatant& target, const MoveDef& mv);
@@ -285,7 +287,7 @@ private:
     int strikeCount_ = 0;
     WormKill lastWormKill_;
     Seizure lastSeizure_;
-    Collection lastCollection_;
+    Backlash lastBacklash_;
 };
 
 } // namespace mal

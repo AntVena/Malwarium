@@ -753,7 +753,7 @@ void test_no_move_says_what_it_cannot_do() {
     for (const MoveDef* m : r.allMoves()) {
         const bool generic = !m->line;
         const bool ofALine = m->shieldPool || m->trapArm || m->replicaSpawnPct || m->armsRansom ||
-                             m->ransomCashPct || m->hardenCap || m->stealSpeedPct ||
+                             m->ransomCashPct || m->hardenCap || m->stripDefense || m->stealSpeedPct ||
                              m->stealCurrentHpPct || moveIsWildcard(*m);
         const bool tooSmall = m->kind == MoveKind::Attack && (m->power == 1 || m->power == 2);
         if (tooSmall || (generic && ofALine)) std::printf("  %s\n", m->id);
@@ -865,7 +865,7 @@ void test_ransom_note() {
     cb.step();
     CHECK(std::strcmp(cb.lastMoveName(), "RANSOM PAID") == 0);
     CHECK(cb.lastDamage() == held && cb.enemy().health == theirs - held);
-    CHECK(cb.lastCollection().happened && cb.lastCollection().cost == held);
+    CHECK(cb.lastBacklash().from == Backlash::From::Ransom && cb.lastBacklash().cost == held);
     CHECK(cb.player().health == mine - held);
     CHECK(cb.player().ransomPool == 0);
     CHECK(cb.player().ransomTurnsLeft == 0);
@@ -892,7 +892,7 @@ void test_ransom_note() {
             const int before = cd.player().ransomPool;
             cd.step();
             if (cd.lastRansomed()) { sawHold = true; CHECK(before == 0); }
-            sawCollection = sawCollection || cd.lastCollection().happened;
+            sawCollection = sawCollection || cd.lastBacklash().from == Backlash::From::Ransom;
         }
         fightsWithHold += sawHold;
         fightsWithCollection += sawCollection;

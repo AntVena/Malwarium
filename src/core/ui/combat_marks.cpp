@@ -119,7 +119,7 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
 }
 
 // The damage popup, floated off the head of whoever TOOK it on the same beat as the flash and the
-// knock-back, so a glance answers which side is losing. A collected ransom floats one off each.
+// knock-back, so a glance answers which side is losing. A turn that cost both floats one off each.
 //
 // A ransomed hit landed in full but moved no Health (Combatant::ransomPool), so it says HELD, in
 // the pool's green. The word is what tells the two apart in grayscale.

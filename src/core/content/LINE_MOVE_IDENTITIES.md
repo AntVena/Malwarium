@@ -20,9 +20,9 @@ facts so a new line's identity stays buildable:
   `moveAllowedForLine()` gate a move to one line while leaving the generic pool open to everyone;
   `quick_jab` is the line-agnostic default every pet starts with.
 - **A line's signature ability is a passive hook**, not a stat field: today the per-line passives
-  are Ransomware's Ransom Note, Phishing's Feed-Frenzy + Perfect Bite, Trojan's Execution-Override,
+  are Ransomware's Ransom Note, Phishing's Feed-Frenzy + Perfect Bite, Trojan's Backdoor,
   and Worm's Shared Resources, each a bespoke check in `combat.cpp`/`game_combat.cpp`. Ransom Note,
-  Execution-Override and Shared Resources gate explicitly on `CreatureDef.line`; Perfect Bite
+  Backdoor and Shared Resources gate explicitly on `CreatureDef.line`; Perfect Bite
   instead gates on generic combat state (`Combatant::shieldHp > 0`) that only Phishing content
   happens to populate: either shape is fine, pick whichever the passive naturally keys off. A new
   line's passive needs the same kind of gated hook, not a generic field on `Combatant`. Per-line
@@ -69,7 +69,29 @@ did count, the payout was often nothing.
 
 ---
 
-## 2. Metamorphic: the line that is built, and what tuning it will ask
+## 2. Trojan: the rival lets it in
+
+**A trojan is something the victim lets in, which then does the damage from the inside.** The passive
+used to be a chance to hijack a move. Nothing the rival did earned it, nobody saw it coming, and
+taking moves already belongs to Ransomware's seizure and Metamorphic's wildcards. Backdoor is the
+rival's own aggression counted out loud: each trap it springs is a mark, and at three its next attack
+hits itself. No roll anywhere in it.
+
+**Attacks take the armour off, traps throw the hit back.** What is thrown goes through the
+striker's armour, and so does the blow it turns on itself, so every strip pays twice more later. An
+attack that ignored armour would leave its own traps nothing to gain.
+
+**The self-hit is the rival's: its Power, its armour, its riders.** So the scariest rival is the one
+it answers best. It works after a wind-up, so a charged blow is a gift.
+
+**What it is weak to is a rival that seldom attacks.** That is meant. The strip carries that fight.
+
+**Beside Ransomware**, which also makes the rival pay: that line builds its own armour and waits for
+one payment, this one breaks the rival's and answers each hit as it lands. Keep them apart there.
+
+---
+
+## 3. Metamorphic: the line that is built, and what tuning it will ask
 
 The line ships: creature rows in `creatures/metamorphic/line.h`, a nine-row wildcard track in
 `content_moves.cpp`, Polymorph and the source weights in `content_passives.h`, the engine in
@@ -120,7 +142,7 @@ numbers on first.
   flat attack-power bonus and could not be made worth a slot by raising the number: what leads
   that band takes turns or refuses death, and every percentage-of-damage row there sits at the
   band mean whatever its magnitude. Amplifying the line's own passive is what moved it, which
-  is the shape `ExecOverridePct` and `ReplicaSpawnPct` already have. Worth knowing before
+  is the shape `BackdoorFoothold` and `ReplicaSpawnPct` already have. Worth knowing before
   authoring the next line's pair.
 
 ---

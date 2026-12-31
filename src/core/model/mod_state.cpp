@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "core/content/content_passives.h"
+
 namespace mal {
 
 namespace {
@@ -35,7 +37,8 @@ constexpr ModRule kModRules[] = {
     {ModEffect::ScrambleWard,         ModCombine::HighestMag,  0,   false},
     {ModEffect::StealGuardPct,        ModCombine::HighestMag,  100, false},
     {ModEffect::StealAmplifyPct,      ModCombine::Sum,         0,   false},
-    {ModEffect::ExecOverridePct,      ModCombine::Sum,         100, false},
+    // Not summed: two would leave one trap to open it.
+    {ModEffect::BackdoorFoothold,     ModCombine::HighestMag,  kBackdoorMarks - 1, false},
     {ModEffect::ReplicaSpawnPct,      ModCombine::Sum,         100, false},
     {ModEffect::PolymorphEffectPct,   ModCombine::Sum,         0,   false},
     // Two magnitudes, standing and while holding a seizure, and Sum only adds the first.

@@ -49,7 +49,7 @@ enum class ModEffect : uint8_t {
     // Each amplifies one line's passive (content_passives.h), so off that line it would do nothing:
     // ModDef::requiresLine gates it.
     StealAmplifyPct,      // Phishing: +magnitude% on Perfect Bite; nothing without a live pool
-    ExecOverridePct,      // Trojan: +magnitude POINTS of hijack chance, beside the armed traps'
+    BackdoorFoothold,     // Trojan: this many Backdoor marks never close
     ReplicaSpawnPct,      // Worm: +magnitude POINTS on every spawn roll; the slots still cap it
     // Ransomware: magnitude DEF rating, and magnitude2% attack power while a pool is held. On the
     // POOL and not a seizure: most fights never reach one.

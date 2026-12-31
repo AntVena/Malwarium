@@ -105,6 +105,8 @@ void FightScreen::playTurnSound(FightScreenHost& host) const {
     // A walk's fights play in a pocket, so only their start and end sound.
     if (host.exploreFightLive()) return;
     if (c.lastWasStunned()) host.playSound(Sound::Stunned);
+    else if (c.lastBacklash().from == Backlash::From::Backdoor)   // a blow, to whoever threw it
+        host.playSound(c.lastByPlayer() ? Sound::HitTaken : Sound::HitDealt);
     // Not the passive ticks and wind-ups, or every turn would beep.
     else if (!c.lastWasStrike()) return;
     else if (c.lastDamage() == 0 || c.lastRansomed()) host.playSound(Sound::Blocked);

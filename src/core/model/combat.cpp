@@ -83,6 +83,8 @@ void Combat::settleOpening() {
     }
     // Ransom Note: open from the bell. A window the caller opened is never rolled away.
     for (Combatant* c : both) c->ransomArmed = c->ransomArmed || ransomArmRolls(*c);
+    // Ring-0 Shim (mod). Here, so a copied one counts too.
+    for (Combatant* c : both) c->backdoorMarks = c->mods.mag(ModEffect::BackdoorFoothold);
     // Speed T2 needs both fighters. Before the Worm copies its opponent's speed, and before the
     // baselines, so neither it nor the copy reads as movement during the fight.
     applySpeedRivalry(player_, enemy_);
@@ -218,6 +220,7 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
         dmg += actor.maxHealth * actor.ownHealthDamagePct / 100;
     const int baseDmg = dmg;   // before mitigation
     if (holdForRansom(target, baseDmg)) {
+        stripArmour(actor, target, *mv);
         seizeMove(target, *mv);
         payCaster(actor, target, *mv, {/*dealt=*/baseDmg, /*reachedHealth=*/true});
         closeSwing(actor, target, *mv, baseDmg, side, TurnKind::RansomedStrike);
@@ -257,6 +260,7 @@ void Combat::tearDown(Combatant& target, int pct) {
     if (target.shieldHp == 0) target.phishShieldPeak = 0;
     if (!statsFloored(target)) target.stackDefenseBonus -= target.stackDefenseBonus * pct / 100;
     if (target.trojanTrapCount > 0) --target.trojanTrapCount;
+    if (target.backdoorMarks > 0) --target.backdoorMarks;
     if (target.wormReplicaCount > 0)
         target.wormReplicas[--target.wormReplicaCount] = WormReplica{};
 }
@@ -440,6 +444,7 @@ int Combat::mitigate(Combatant& actor, Combatant& target, const MoveDef& mv, int
     if (dmg > 0 && negateHit(target)) {
         dmg = 0;
     } else {
+        stripArmour(actor, target, mv);
         const Pierce pierce(actor, target, mv);
         dmg = defendedDamage(dmg, pierce.through(target.liveDefense()));
         dmg = springCanary(target, dmg);
@@ -574,8 +579,7 @@ void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
 }
 
 // Cipher: the brace nobody used becomes Defense for the rest of the fight, up to the move's cap.
-// Once the wall is high enough, the next attack to hit it is seized (seizeMove). A hijacked cast has no
-// slot to seize into.
+// Once the wall is high enough, the next attack to hit it is seized (seizeMove).
 void Combat::hardenBrace(Combatant& actor, Combatant& target) {
     const HardeningBrace brace = actor.hardening;
     actor.hardening = {};
@@ -585,7 +589,7 @@ void Combat::hardenBrace(Combatant& actor, Combatant& target) {
     const int gain = stackRoom(actor.stackDefenseBonus, unused, brace.cap);
     actor.stackDefenseBonus += gain;
     if (copiesBuffs(target)) target.stackDefenseBonus += gain;
-    if (brace.slot < 0 || actor.ransomSeizure.holding() ||
+    if (actor.ransomSeizure.holding() ||
         actor.stackDefenseBonus < brace.cap * kRansomSeizeWallPct / 100)
         return;
     actor.ransomSeizure.armed = true;
@@ -612,19 +616,27 @@ void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int 
         actor.health -= target.mods.mag(ModEffect::ConditionalThorns);
 }
 
-// The top trap spends itself on the hit: some of it is deleted, some of what the pet avoided is
-// sent back, and the attacker's Defense rots for the rest of the fight, so the next one sends back
-// more. Returns what still reaches the target.
+// Before the hit is weighed, so the strike lands on what it just bared. The one thing beside a siphon
+// that lowers a rating, and the only one that takes it below zero, so no wall can out-invest it
+// (tunables.h).
+void Combat::stripArmour(const Combatant& actor, Combatant& target, const MoveDef& mv) {
+    if (mv.stripDefense <= 0 || statsFloored(target)) return;
+    target.defense -= std::max(1, mv.stripDefense * actor.livePower() / 100);
+}
+
+// The top trap spends itself on the hit and throws back what the pet was spared, through the
+// attacker's own armour. Returns what is left of the hit.
 int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg) {
     if (baseDmg <= 0 || target.trojanTrapCount <= 0) return dmg;
     const MoveDef* trap = target.trojanTraps[--target.trojanTrapCount];
-    dmg = dmg * (100 - trap->trapEvasionPct) / 100;
-    // Prowlware can leave more than it began with, which nothing mitigated.
-    const int rebound = std::max(0, baseDmg - dmg) * trap->trapReboundPct / 100;
-    actor.health -= defendedDamage(rebound, actor.defense);
-    // The one thing that takes a rating below zero, so no wall can out-invest it (tunables.h).
-    if (!statsFloored(actor))
-        actor.defense -= trap->trapArmorRot;
+    dmg = dmg * (100 - trap->trapReflectPct) / 100;
+    // Prowlware can leave more than it began with, which nothing stopped.
+    const int spared = std::max(0, baseDmg - dmg);
+    const int thrown = defendedDamage(spared, actor.liveDefense());
+    actor.health -= thrown;
+    lastBacklash_ = {Backlash::From::Trap, thrown};
+    if (hasLinePassive(target.linePassives, LinePassive::Backdoor))
+        target.backdoorMarks = std::min(kBackdoorMarks, target.backdoorMarks + 1);
     return dmg;
 }
 
@@ -673,10 +685,10 @@ int Combat::collectRansom(Combatant& actor, Combatant& target, int pct) {
     const int turnedAway = std::max(0, due - defendedDamage(due, actor.liveDefense()));
     const int paid = soakShieldPool(actor, target, throughArmour(target, due + turnedAway));
     target.health -= paid;
-    lastCollection_.happened = true;
+    lastBacklash_.from = Backlash::From::Ransom;
     if (target.health <= 0) return paid;
-    lastCollection_.cost = soakShieldPool(target, actor, throughArmour(actor, due));
-    actor.health -= lastCollection_.cost;
+    lastBacklash_.cost = soakShieldPool(target, actor, throughArmour(actor, due));
+    actor.health -= lastBacklash_.cost;
     return paid;
 }
 
@@ -780,14 +792,9 @@ void Combat::rollWormSpawn(Combatant& actor, const MoveDef& mv) {
         spawnReplica(actor, mv);
 }
 
-int Combat::execOverrideChance(const Combatant& trojan) const {
-    // Low by itself, and likely with all three traps armed.
-    if (!hasLinePassive(trojan.linePassives, LinePassive::ExecOverride)) return 0;
-    int pct = kExecOverrideBasePct;
-    for (int i = 0; i < trojan.trojanTrapCount; ++i)
-        if (trojan.trojanTraps[i]) pct += trojan.trojanTraps[i]->trapPassiveBonusPct;
-    pct += trojan.mods.mag(ModEffect::ExecOverridePct);
-    return pct;
+bool Combat::backdoorOpen(const Combatant& trojan) {
+    return hasLinePassive(trojan.linePassives, LinePassive::Backdoor) &&
+           trojan.backdoorMarks >= kBackdoorMarks;
 }
 
 // Signal Jammer runs out: the passive is back for the turn after its last. What a wildcard lent
@@ -812,8 +819,8 @@ void Combat::resolveTurn(Combatant& actor, Combatant& target, Side side) {
     if (settleRansom(actor, target, side)) return;
     if (spendStun(actor, side)) return;
     const TurnCast cast = pickCast(actor, side);
-    if (hijackCast(actor, target, cast, side)) return;
     if (windUpChannel(actor, cast, side)) return;
+    if (backfire(actor, target, cast, side)) return;
     absorbCast(actor, cast);
     landCast(actor, target, cast, side);
     repeatOnFailover(actor, target, cast, side);
@@ -928,13 +935,23 @@ const MoveDef* Combat::replayOf(const MoveDef& mv, const Combatant& target) cons
     return last && !last->replays && last->channelTurns <= 1 ? last : &mv;
 }
 
-bool Combat::hijackCast(Combatant& actor, Combatant& target, const TurnCast& cast,
-                        Side side) {
-    // Execution-Override (Trojan): the side not acting runs the actor's move back at it. With no
-    // slot (-1), so the cast touches none of the Trojan's own.
-    if (actor.channelMoveIdx >= 0) return false;
-    if (!rolls(execOverrideChance(target))) return false;
-    applyEffect(target, actor, cast.mv, opposite(side), /*moveIdx=*/-1);
+// Backdoor (Trojan): the actor swings with its own Power and hits itself, through its own armour, with
+// everything the move carries. After the wind-up, so a charged blow is worth waiting for. A cast with
+// no hit in it leaves the door open.
+bool Combat::backfire(Combatant& actor, Combatant& target, const TurnCast& cast, Side side) {
+    const MoveDef& mv = *cast.mv;
+    if (!backdoorOpen(target) || mv.kind != MoveDef::Kind::Attack || mv.power <= 0)
+        return false;
+    target.backdoorMarks = target.mods.mag(ModEffect::BackdoorFoothold);
+    const bool seized = actor.ransomSeizure.holding() && cast.moveIdx == actor.ransomSeizure.slot;
+    actor.poolAbsorbedHit = actor.mirrorFired = false;
+    const int dealt =
+        soakShieldPool(actor, actor, throughArmour(actor, swingDamage(actor, mv, side, seized)));
+    actor.health -= dealt;
+    lastBacklash_ = {Backlash::From::Backdoor, dealt};
+    setLast("BACKDOORED", 0, side, TurnKind::Backfire);
+    applyDeathBlast(target, actor);
+    applyOnHitRiders(actor, mv);
     actor.lastMoveIdx = cast.moveIdx;
     return true;
 }
@@ -972,7 +989,7 @@ void Combat::landCast(Combatant& actor, Combatant& target, const TurnCast& cast,
                       Side side) {
     const MoveDef* mv = cast.mv;
     applyEffect(actor, target, mv, side, cast.moveIdx);
-    // Tempo refund. Not in applyEffect, which a hijack calls for a side that spent no turn.
+    // Tempo refund. Not in applyEffect, which Failover runs a second time.
     if (mv->kind == MoveDef::Kind::Defend && mv->speedRefundPct > 0) {
         float& gauge = side == Side::Player ? plGauge_ : enGauge_;
         gauge += kSpeedActionThreshold * mv->speedRefundPct / 100.0f;
@@ -1058,7 +1075,7 @@ bool Combat::step() {
 void Combat::takeTurn(Side side) {
     lastWormKill_ = {};
     lastSeizure_ = {};
-    lastCollection_ = {};
+    lastBacklash_ = {};
     // How many turns this side has now taken in a row: a longer run plays quicker (fight.h).
     const bool byPlayer = side == Side::Player;
     if (byPlayer == streakIsPlayer_) ++streakCount_;

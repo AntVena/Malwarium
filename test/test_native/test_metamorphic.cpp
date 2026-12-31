@@ -101,7 +101,7 @@ void test_wild_pick_weights_its_bands() {
     pool.genericEnd = 2;
     pool.lineAEnd = 3;
     pool.passivesA = linePassives(LinePassive::Replication);
-    pool.passivesB = linePassives(LinePassive::ExecOverride);
+    pool.passivesB = linePassives(LinePassive::Backdoor);
 
     int generic = 0, lineA = 0, lineB = 0;
     for (uint32_t r = 0; r < 4000; ++r) {
@@ -226,7 +226,8 @@ void test_mutation_engine_counts_effects_not_moves() {
           &MoveDef::stealPowerPct, &MoveDef::stealDefensePct, &MoveDef::stealSpeedPct,
           &MoveDef::stealCurrentHpPct, &MoveDef::stealMaxHpPct, &MoveDef::shieldPool,
           &MoveDef::trapArm, &MoveDef::replicaSpawnPct, &MoveDef::stackPowerPct,
-          &MoveDef::hardenCap, &MoveDef::speedRefundPct, &MoveDef::poolRetaliateDot})
+          &MoveDef::hardenCap, &MoveDef::speedRefundPct, &MoveDef::poolRetaliateDot,
+          &MoveDef::stripDefense})
         adds(rider, 1);
 
     const uint32_t mask = moveEffectMask(loaded);
