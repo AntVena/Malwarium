@@ -169,6 +169,49 @@ void test_a_collected_ransom_costs_both_sides() {
     CHECK(c.player().health == kBody - 50 && c.player().ransomPool == 0);
 }
 
+// A new ransom holds one of the rival's tricks with the hit, and nobody has the use of it until it
+// is collected. An honest kit loses nothing, and neither does a pet's only move.
+void test_a_ransom_holds_a_trick() {
+    static const MoveDef honest = attack(10);
+    static MoveDef rot = attack(10);
+    rot.dotDamage = 1;
+    rot.dotTurns = 1;
+    const auto fight = [](std::vector<const MoveDef*> kit) {
+        Combatant holder = fighter(kIdle, 100), rival = fighter(honest, 100);
+        holder.linePassives = linePassives(LinePassive::RansomNote);
+        holder.stage = Stage::BootSector;                 // which arms no more by itself
+        holder.ransomArmed = true;
+        rival.chainFollow.assign(kit.size(), nullptr);
+        rival.moves = std::move(kit);
+        Combat c;
+        c.begin(rival, holder, {Combat::Stakes::Safe, 5});
+        c.step();
+        CHECK(c.enemy().ransomPool > 0);
+        return c;
+    };
+    CHECK(fight({&honest, &honest}).player().heldMoveIdx == -1);
+    CHECK(fight({&rot}).player().heldMoveIdx == -1);
+
+    Combat c = fight({&honest, &rot, &honest});
+    CHECK(c.player().heldMoveIdx == 1 && c.lastProvoked().held == &rot);
+    c.openPicker();
+    const ExploitPicker& picker = c.picker();
+    for (int i = 0; i < 3; ++i) CHECK(picker.legible(i) == (i != 1));
+    c.picker().close();
+    while (c.enemy().ransomPool > 0) {
+        c.step();
+        if (c.enemy().ransomPool > 0 && c.lastByPlayer()) CHECK(c.player().lastMoveIdx != 1);
+    }
+    CHECK(c.player().heldMoveIdx == -1);                  // paid, and handed back
+
+    // With one move left it is cast twice running.
+    c = fight({&rot, &honest});
+    for (int i = 0; i < 4; ++i) {
+        c.step();
+        if (c.lastByPlayer() && c.enemy().ransomPool > 0) CHECK(c.player().lastMoveIdx == 1);
+    }
+}
+
 // The pile of traps: three at most, the oldest giving way, the newest springing first.
 void test_trojan_traps_stack_and_spring() {
     static MoveDef kTraps[kTrojanTrapCap + 1];

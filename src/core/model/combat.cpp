@@ -107,10 +107,11 @@ void Combat::setLast(const char* name, int dmg, Side side, TurnKind kind) {
 // Uniform over the slots `pool` allows. One rng() when there is a choice, and -1 when none.
 int Combat::pickSlot(const Combatant& self, SlotPool pool) {
     const int n = static_cast<int>(self.moves.size());
-    const bool attacksOnly = pool == SlotPool::AnyAttack;
     auto eligible = [&](int i) {
+        if (i == self.heldMoveIdx) return false;
         if (pool == SlotPool::AnyButLast && i == self.lastMoveIdx) return false;
-        return !attacksOnly || self.moves[i]->kind == MoveDef::Kind::Attack;
+        if (pool == SlotPool::AnyTrick) return moveIsTrick(*self.moves[i]);
+        return pool != SlotPool::AnyAttack || self.moves[i]->kind == MoveDef::Kind::Attack;
     };
     int span = 0;
     for (int i = 0; i < n; ++i)
@@ -138,6 +139,8 @@ int Combat::chooseMove(Combatant& self) {
     if (n <= 1) return 0;
     // How much a pet attacks comes from how many attacks it carries: there is no other dial.
     int idx = pickSlot(self, SlotPool::AnyButLast);
+    // Two moves with one held: the other is cast twice running.
+    if (idx < 0) idx = pickSlot(self, SlotPool::Any);
     // Bracing again under a brace that still stands is swung for instead, if the kit has any attack,
     // even the last one.
     if (self.guard > 0 && braceOnlyDefend(*self.moves[idx])) {
@@ -198,7 +201,7 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     if (mv->power > 0)
         dmg += actor.maxHealth * actor.ownHealthDamagePct / 100;
     const int baseDmg = dmg;   // before mitigation
-    if (holdForRansom(target, baseDmg)) {
+    if (holdForRansom(actor, target, baseDmg)) {
         stripArmour(actor, target, *mv);
         payCaster(actor, target, *mv, /*dealt=*/baseDmg);
         closeSwing(actor, target, *mv, baseDmg, side, TurnKind::RansomedStrike);
@@ -664,14 +667,25 @@ int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int b
 
 // Ransom Note, with its window open, holds the hit at full strength for collectRansom. Only the
 // number waits: the riders still land. A brace that arms a second hit adds it to the same clock.
-bool Combat::holdForRansom(Combatant& target, int dmg) {
+bool Combat::holdForRansom(Combatant& actor, Combatant& target, int dmg) {
     if (dmg <= 0 || !target.ransomArmed) return false;
-    if (target.ransomPool == 0)
+    if (target.ransomPool == 0) {
         lastProvoked_ = {/*happened=*/true, /*onPlayer=*/&target == &player_};
+        holdATrick(actor);
+    }
     target.ransomPool += dmg;
     if (target.ransomTurnsLeft == 0) target.ransomTurnsLeft = kRansomHoldTurns;
     target.ransomArmed = false;
     return true;
+}
+
+// A wind-up or a follow-up already under way still lands: only a new pick is refused.
+void Combat::holdATrick(Combatant& owner) {
+    if (owner.moves.size() <= 1) return;
+    const int idx = pickSlot(owner, SlotPool::AnyTrick);
+    if (idx < 0) return;
+    owner.heldMoveIdx = idx;
+    lastProvoked_.held = owner.moves[idx];
 }
 
 // One side's payment, through what it is WEARING. Not its brace, which answers a swing. Returns
@@ -690,6 +704,7 @@ int Combat::collectRansom(Combatant& actor, Combatant& target, int pct) {
     const int due = std::max(1, actor.ransomPool * pct / 100);
     actor.ransomPool = 0;
     actor.ransomTurnsLeft = 0;
+    target.heldMoveIdx = -1;
     const int turnedAway = std::max(0, due - defendedDamage(due, actor.liveDefense()));
     const int paid = soakShieldPool(target, throughArmour(target, due + turnedAway));
     target.health -= paid;
@@ -1093,7 +1108,9 @@ void Combat::tickCrewExploitClocks(Side acted) {
 std::vector<ExploitPicker::Row> Combat::pickerRows() const {
     std::vector<ExploitPicker::Row> rows;
     const auto add = [&](ExploitBand band, size_t i, const char* label) {
-        rows.push_back({band, static_cast<int>(i), label});
+        rows.push_back({band, static_cast<int>(i), label,
+                        /*held=*/band == ExploitBand::Move &&
+                            static_cast<int>(i) == player_.heldMoveIdx});
     };
     for (size_t i = 0; i < player_.moves.size(); ++i)
         add(ExploitBand::Move, i, player_.moves[i] ? player_.moves[i]->displayName : "");

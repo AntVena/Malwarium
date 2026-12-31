@@ -230,6 +230,31 @@ void test_fight_shield_shows_the_con() {
     }
 }
 
+// --- Gate: a move a ransom holds is named as it goes, and marked where moves are listed ---
+void test_fight_a_held_move_says_so() {
+    for (const bool mine : {true, false}) {
+        Bout b;
+        Combatant& holder = mine ? b.player : b.enemy;
+        Combatant& owner = mine ? b.enemy : b.player;
+        holder = mkCombatant(content(), "HOLDER", 400, 1, {"checksum_guard"});
+        holder.linePassives = linePassives(LinePassive::RansomNote);
+        holder.ransomArmed = true;
+        owner = mkCombatant(content(), "OWNER", 400, 20, {"quick_jab", "data_rot"});
+        Combat c = b.fight();
+        CHECK(stepUntil(c, [](const Combat& f) { return f.lastProvoked().held != nullptr; }));
+        b.v.hitBeat = 1;
+        CHECK(finds(b.draw(c), "HELD Data Rot", palColor(Pal::CALM)));
+        if (mine) {
+            b.v.statPage = 2;
+            CHECK(finds(b.draw(c), "HELD", palColor(Pal::CALM)));
+        } else {
+            c.openPicker();
+            c.picker().enterBand();
+            CHECK(finds(b.draw(c), "HELD", palColor(Pal::INK_DIM)));
+        }
+    }
+}
+
 // --- Gate: the VS page holds each fighter to its own column ---
 void test_fight_vs_page_cells_say_what_they_mean() {
     Bout b;

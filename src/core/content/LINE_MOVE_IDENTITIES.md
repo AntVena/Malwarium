@@ -64,8 +64,11 @@ one stat the answer to everything.
 **Braces do not answer a collection.** It is the line's mechanic and no swing. When a rival's brace
 did count, the payout was often nothing.
 
-**It plays no tricks.** It gets tougher and it gets angrier. Taking the rival's move is Metamorphic's
-ground, and freezing the rival is a way not to be hit, on the line that wants to be. Screen Locker is
+**It plays no tricks, and while a ransom is up it will not let you play yours.** The hit that opens a
+ransom has one of its owner's trick moves held with it, and neither side can use it until the ransom is
+collected. Collecting early hands it back early. There is no second roll: the held hit was the luck,
+and a pet that fights by strength alone loses nothing. Using the move would be Metamorphic's ground,
+and freezing the rival is a way not to be hit, on the line that wants to be. Screen Locker is
 the attack that builds toughness: less than a brace can, and nothing can use it up first.
 
 **Its numbers have not had a balance pass.** That waits until every line's design is settled.

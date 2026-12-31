@@ -153,8 +153,26 @@ static void drawFoundOut(Framebuffer& fb, const CombatFrame& f) {
     drawText(fb, x, fighterHeadY(f.spriteAt(seat)) - 16 - rise, word, palColor(Pal::WARN));
 }
 
+// The move a new ransom holds, over the pet that owned it, in the ransom's green.
+static void drawHeldMove(Framebuffer& fb, const CombatFrame& f) {
+    const Provoked& ransom = f.combat.lastProvoked();
+    const int rise = damagePopRise(f.v.hitBeat);
+    if (!ransom.held || rise < 0) return;
+    const StageSeat seat = ransom.onPlayer != f.flip ? StageSeat::Rival : StageSeat::Local;
+    char line[32];
+    std::snprintf(line, sizeof(line), "HELD %s", ransom.held->displayName);
+    const int w = textWidth(line);
+    const int x = std::max(kMargin, std::min(kActiveW - kMargin - w,
+                                             bandOf(f.stage, seat).midX() - w / 2));
+    // Clear of both heads: the hit's own HELD floats off the other one on the same beat.
+    const int head = std::min(fighterHeadY(f.spriteAt(StageSeat::Local)),
+                              fighterHeadY(f.spriteAt(StageSeat::Rival)));
+    drawText(fb, x, head - 18 - rise, line, palColor(Pal::CALM));
+}
+
 void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     drawFoundOut(fb, f);
+    drawHeldMove(fb, f);
     for (const StageSeat seat : {StageSeat::Local, StageSeat::Rival})
         drawSeatPopup(fb, f, seat, c.at(seat).hitBeat);
 }

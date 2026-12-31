@@ -1502,6 +1502,8 @@ int g_failures = 0;
     RUN(test_a_broken_bubble_is_the_con_found_out) \
     RUN(test_a_lure_reels_by_trust) \
     RUN(test_a_covered_con_outlives_its_bubble) \
+    RUN(test_a_ransom_holds_a_trick) \
+    RUN(test_fight_a_held_move_says_so) \
     RUN(test_a_poisoned_bubble_rots_the_striker) \
     RUN(test_a_con_is_worth_what_the_power_behind_it_was_won_at) \
     RUN(test_attackers_clog_the_rival) \

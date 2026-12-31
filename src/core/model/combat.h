@@ -45,6 +45,7 @@ struct WormKill {
 struct Provoked {
     bool happened = false;
     bool onPlayer = false;   // whose pet it is (Combat's slot, not the seat)
+    const MoveDef* held = nullptr;   // the rival's move it holds with the hit, or none
 };
 
 // A con whose bubble broke last turn.
@@ -162,7 +163,7 @@ private:
     bool rolls(int pct);
     int chooseMove(Combatant& self);                 // autonomous roll (lean + no-repeat)
     // -1: nothing qualifies, so keep what you had.
-    enum class SlotPool { AnyButLast, AnyAttack };
+    enum class SlotPool { AnyButLast, AnyAttack, AnyTrick, Any };
     int pickSlot(const Combatant& self, SlotPool pool);
     void takeTurn(Side side);   // one whole turn: every count, clock and popup it moves
     void resolveTurn(Combatant& actor, Combatant& target, Side side);
@@ -213,7 +214,8 @@ private:
     void drainShield(Combatant& c, int by);   // every way a bubble shrinks
     void stripArmour(const Combatant& actor, Combatant& target, const MoveDef& mv);
     int springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg);
-    bool holdForRansom(Combatant& target, int dmg);
+    bool holdForRansom(Combatant& actor, Combatant& target, int dmg);
+    void holdATrick(Combatant& owner);
     int collectRansom(Combatant& actor, Combatant& target, int pct);
     // After the hit is spent, since Tripwire reads what it left.
     void applyRetaliation(Combatant& actor, Combatant& target, int dmg, int wallAbsorbed);

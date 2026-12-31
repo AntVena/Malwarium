@@ -20,8 +20,9 @@ inline constexpr CreatureLine kCreatureLines[] = {
     {"ransomware", kRansomwareCreatures, kRansomwareCreatureCount,
      linePassives(LinePassive::RansomNote), /*raisedAchievement=*/nullptr,
      /*wearsBorrowedColours=*/false, RestingTrick::Harvest, "Ransom Note",
-     "Holds a hit 3 turns, then BOTH pets take it through their own DEF. What yours turns away the "
-     "rival pays too. Power thickens your braces, and unused ones harden."},
+     "Holds a hit 3 turns, and one of the rival's trick moves with it. Then BOTH pets take the hit "
+     "through their own DEF, and what yours turns away the rival pays too. Power thickens your "
+     "braces, and unused ones harden."},
     {"phishing", kPhishingCreatures, kPhishingCreatureCount, linePassives(LinePassive::Lure),
      /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::Skim, "On the Hook",
      "A bubble that grows back. Hit from behind it to hook the rival: each turn it hands you Power "

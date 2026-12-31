@@ -70,8 +70,7 @@ goes over each line's fighting identity: Metamorphic is left. Decide
 each on how it plays and not on its win rate. Numbers wait for a single balance pass at the end,
 once every design change is in: Ransomware's, Trojan's, Worm's and Phishing's are untuned until then, and so is the gap between the
 lines while young. **No release until it is done.** Left failing on purpose for that pass, and not to
-be worked around: `test_wild_encounter_challenge_buff`, `test_a_guardians_body_reads_its_own_health`
-and `test_a_wild_fight_settles_the_whole_pet` (a young Ransomware pet is too hard to hurt),
+be worked around: `test_wild_encounter_challenge_buff` and `test_a_wild_fight_settles_the_whole_pet` (a young Ransomware pet is too hard to hurt),
 `test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet now clears it),
 `test_flag_fight_ends_with_its_pet` (a young Ransomware pet now wins that duel), and the
 golden walks `chord`, `lists` and `idle`. | The method is MAINTENANCE's game design panel; `content_passives.h`,

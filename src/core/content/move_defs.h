@@ -209,6 +209,16 @@ inline bool moveWorksOnBubble(const MoveDef& m) {
     return m.bubbleMendPct > 0 || m.bubbleSooner > 0 || m.bubbleDot > 0;
 }
 
+// Whether `m` fights by anything but strength: it takes a turn, a stat or a plan off the rival, or
+// leaves something on the board to do its work. Hitting, bracing, growing and piercing are honest.
+// It is what a ransom holds (Combat::holdATrick).
+inline bool moveIsTrick(const MoveDef& m) {
+    return m.lockTurns > 0 || m.dotDamage > 0 || m.scrambleTurns > 0 || m.stealPowerPct > 0 ||
+           m.stealDefensePct > 0 || m.stealMaxHpPct > 0 || m.stripDefense > 0 ||
+           m.tearDownPct > 0 || m.trapArm > 0 || m.replicaSpawn > 0 || m.trustGain > 0 ||
+           moveWorksOnBubble(m) || m.replays || moveIsWildcard(m);
+}
+
 // An attack that deals no damage, so no defence has anything to absorb (combat.h).
 inline bool moveIsPureRider(const MoveDef& m) {
     return m.kind == MoveKind::Attack && m.power == 0 && !moveIsWildcard(m) &&

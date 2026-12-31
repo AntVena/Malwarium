@@ -99,7 +99,7 @@ void drawExploitPicker(Framebuffer& fb, const Combat& combat, int beat) {
             drawPickerRow(fb, y, {exploitBandName(b), tag, ink}, sel, beat);
             continue;
         }
-        // A row the pet cannot read is dim and HELD, not hidden: that there is one is no secret,
+        // A row the pet cannot read, or that a ransom has, is dim and HELD, not hidden: that there is one is no secret,
         // only which.
         const int at = first + row;
         char scrambled[32];
@@ -228,12 +228,12 @@ void drawVsPage(PanelCursor& p, const CombatFrame& f) {
 // One of the rival's moves. Every row opens on a two-character gutter, marked or not, so the
 // kinds and names stay in columns. The colour goes to a move being wound up, a hit already on
 // its way, before one that can be won: that one still has its mark.
-void drawKitRow(PanelCursor& p, const MoveDef& m, bool learnable, bool winding) {
+void drawKitRow(PanelCursor& p, const MoveDef& m, bool learnable, bool winding, bool held) {
     char name[44];
     std::snprintf(name, sizeof(name), "%s%s %s", learnable ? "+ " : "  ", moveKindTag(m.kind),
                   m.displayName);
     p.pair(0, name, winding ? Pal::WARN : learnable ? Pal::CALM : Pal::INK_DIM,
-           MovePower(m).text, Pal::INK_DIM);
+           held ? "HELD" : MovePower(m).text, held ? Pal::CALM : Pal::INK_DIM);
 }
 
 // KIT, what the RIVAL can do and what it is worth. The pet's own moves are on the A+C picker,
@@ -246,7 +246,8 @@ void drawKitPage(PanelCursor& p, const CombatFrame& f) {
     for (size_t i = 0; i < en.moves.size(); ++i)
         if (en.moves[i])
             drawKitRow(p, *en.moves[i], f.v.prizes.marked(i),
-                       static_cast<int>(i) == en.channelMoveIdx);
+                       static_cast<int>(i) == en.channelMoveIdx,
+                       static_cast<int>(i) == en.heldMoveIdx);
     // The Exploit the rival is CARRYING but has not fired (an arena rival arms its own).
     // The moment it waits for was on the bracket's match card, before the bout.
     if (en.autoExploit.label && !en.autoExploitFired)

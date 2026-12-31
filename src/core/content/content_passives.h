@@ -11,6 +11,9 @@ namespace mal {
 // the DEF it has by then. So the wait is the pet's to harden in, and that is what it earns.
 // Braces do not count: nobody is swinging. While one ransom is held the passive arms no other, but
 // a Cipher brace still does, onto the same clock.
+// The hit that opens one also has a trick of its owner's held with it (moveIsTrick), at random from
+// its kit, until the ransom is collected. Nobody can use it. A pet with no tricks loses nothing, and
+// one move is always left.
 // The window is decided up front and not per hit, so a linked duel's two devices agree whatever the
 // speeds.
 // Every ...ByStage array here is Boot, Process, Script, Daemon; an egg cannot fight.
