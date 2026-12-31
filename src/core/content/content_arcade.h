@@ -1,9 +1,10 @@
 // content_arcade.h: the GAMES cabinets. Each points at a minigame that lives elsewhere (an egg's
-// hatch, a MAINT run), started with no stakes. There is no arcade copy of a game to drift.
+// hatch, a MAINT run), started with no stakes, or is a cabinet's alone (PORT KNOCK). There is no arcade copy of a game to drift.
 // ADDING ONE is a row in content_arcade.cpp and a case in Game::startArcadeRun. Rows are addressed
 // by index and saved by `id`, so they may move.
 // An ENDLESS cabinet is a property of the RUN: the game is started with no goal, and what it owes
-// is a WIN LINE (kArcadeIsolationWinBytes, kArcadeChromaWinPasses, kFraggerWinScore), the score
+// is a WIN LINE (kArcadeIsolationWinBytes, kArcadeChromaWinPasses, kArcadeKnockWinLength,
+// kFraggerWinScore), the score
 // paid in full and counted a win, and never where the board stops.
 #pragma once
 
@@ -20,6 +21,7 @@ enum class ArcadeGameKind : uint8_t {
     Decryption,    // the Ransomware line's code board (core/model/disk_decryption.h)
     Cryptogram,  // the VAULT's quote board (core/model/cryptogram.h)
     Chroma,      // the Metamorphic line's CHROMATOPHORE (core/model/chromatophore.h)
+    PortKnock,   // the sequence board, a cabinet's alone (core/model/port_knock.h)
 };
 
 // When a cabinet is in the list at all (OperatorTallies::cabinetOffered). ABSENT and not greyed: a

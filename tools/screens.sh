@@ -73,6 +73,7 @@ SCENES=(
   "maint_fragger|maint fragger fall:7 right fire"
   "maint_fragger_crash|maint fragger fall:4 fire crash"
   "arcade_fragger|arcade fragger cabinet"
+  "arcade_knock|arcade knock cabinet"  "arcade_knock_board|arcade knock cabinet play"
   "arch_scroll|arch rackfull row:8" "cfg|cfg"
   "arch_sell|arch daemons group:7"
   "arch_sale|arch daemons group:7 detail"

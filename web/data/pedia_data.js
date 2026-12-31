@@ -9523,6 +9523,34 @@ window.PEDIA_DATA = {
       "name": "Safe Hands",
       "trigger": "Catch more files than you shoot fragments in a FRAGGER run of 10 shots or more.",
       "icon": "assets/icons/ICON_ACH_SAFE_HANDS.png"
+    },
+    {
+      "key": "CAB_KNOCK",
+      "name": "Who's There",
+      "trigger": "Clear the PORT KNOCK cabinet in the GAMES arcade.",
+      "icon": "assets/icons/ICON_ACH_CAB_KNOCK.png",
+      "goal": 1
+    },
+    {
+      "key": "CAB_KNOCK_10",
+      "name": "Regular Visitor",
+      "trigger": "Clear the PORT KNOCK cabinet 10 times in the GAMES arcade.",
+      "icon": "assets/icons/ICON_ACH_CAB_KNOCK_10.png",
+      "goal": 10
+    },
+    {
+      "key": "CAB_KNOCK_50",
+      "name": "Has A Key",
+      "trigger": "Clear the PORT KNOCK cabinet 50 times in the GAMES arcade.",
+      "icon": "assets/icons/ICON_ACH_CAB_KNOCK_50.png",
+      "goal": 50
+    },
+    {
+      "key": "LONG_KNOCK",
+      "name": "Perfect Recall",
+      "trigger": "Repeat a sequence of 15 in one PORT KNOCK cabinet run.",
+      "icon": "assets/icons/ICON_ACH_LONG_KNOCK.png",
+      "goal": 15
     }
   ]
 };

@@ -535,6 +535,9 @@ constexpr int kArcadeClutchRoundsHard = 4;
 // score is the reward. FRAGGER's is kFraggerWinScore.
 constexpr int kArcadeIsolationWinBytes = 30;
 constexpr int kArcadeChromaWinPasses = kChromaRounds;
+constexpr int kArcadeKnockWinLength = 8;
+// From one of PORT KNOCK's knocks to the next.
+constexpr int kKnockStepMs = 440;
 
 // --- Idle ------------------------------------------------------------------
 // No press for this long closes every menu. Three times what a list row needs, for the pages of

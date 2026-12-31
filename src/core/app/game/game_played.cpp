@@ -21,6 +21,8 @@ bool Game::beginPlayedGame(ArcadeGameKind g) {
         case ArcadeGameKind::Decryption:
         case ArcadeGameKind::Cryptogram:
         case ArcadeGameKind::Chroma:
+        // ...and PORT KNOCK is a cabinet's alone.
+        case ArcadeGameKind::PortKnock:
             return false;
     }
     return false;

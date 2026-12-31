@@ -61,6 +61,9 @@ enum class Sound : uint8_t {
     FlagTaken,
     FlagDefended,
     FlagLost,
+    PortLow,
+    PortMid,
+    PortHigh,
     Count,
 };
 

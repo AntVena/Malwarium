@@ -714,6 +714,20 @@ const AchievementDef kAchievements[] = {
     {/*wire=*/203, "SAFE_HANDS", "Safe Hands",
      "Catch more files than you shoot fragments in a FRAGGER run of 10 shots or more.",
      AchSeries::Event, 0, {bits(150), item("sealed_cache_rare")}},
+
+    // --- PORT KNOCK ------------------------------------------------------------
+    {/*wire=*/213, "CAB_KNOCK", "Who's There",
+     "Clear the PORT KNOCK cabinet in the GAMES arcade.",
+     AchSeries::ArcadeCabinetWins, 1, {bits(60), item("sealed_cache_common")}, "port_knock"},
+    {/*wire=*/214, "CAB_KNOCK_10", "Regular Visitor",
+     "Clear the PORT KNOCK cabinet {n} times in the GAMES arcade.",
+     AchSeries::ArcadeCabinetWins, 10, {bits(100), item("sealed_cache_common")}, "port_knock"},
+    {/*wire=*/215, "CAB_KNOCK_50", "Has A Key",
+     "Clear the PORT KNOCK cabinet {n} times in the GAMES arcade.",
+     AchSeries::ArcadeCabinetWins, 50, {bits(250), item("sealed_cache_rare")}, "port_knock"},
+    {/*wire=*/216, "LONG_KNOCK", "Perfect Recall",
+     "Repeat a sequence of {n} in one PORT KNOCK cabinet run.",
+     AchSeries::ArcadeCabinetBest, 15, {bits(150), item("sealed_cache_rare")}, "port_knock"},
 };
 
 const int kAchievementCount =

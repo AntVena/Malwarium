@@ -29,6 +29,7 @@ void Game::cashDecidedBoard() {
     else if (nav_ == Nav::Isolation && !isolation_.running()) finishIsolation();
     else if (nav_ == Nav::Chroma && !chroma_.running()) finishChroma();
     else if (nav_ == Nav::ModalEggPick && eggPick_->resolved) eggPickCommit();
+    else if (nav_ == Nav::PortKnock && !portKnock_.running()) finishPortKnock();
 }
 
 // A cabinet's run took nothing at the door, so one still in play ends unscored. A MAINT run

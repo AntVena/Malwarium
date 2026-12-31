@@ -53,7 +53,7 @@
 //        decryption [rows|lost] (the Ransomware egg's DISK DECRYPTION board; "rows"
 //             plays three attempts so the history and its corruption overlay are on
 //             screen, "lost" plays all five and holds the verdict + revealed key)
-//        arcade [solved] [clutch|worm|decryption|quote|chroma|fragger] [cabinet [hard]
+//        arcade [solved] [clutch|worm|decryption|quote|chroma|fragger|knock] [cabinet [hard]
 //             [play [result]]]
 //             (the GAMES list, one cabinet's page, its running board, and the payout;
 //             "solved" banks the eight quote wins that reveal the DECRYPTOGRAM cabinet,

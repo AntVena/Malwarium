@@ -183,8 +183,9 @@ const Game::ScreenRow& Game::screenRow(Nav n) {
         page<&G::gearPrep_>(Nav::GearPrep)
             .idles(MenuIdle::Collapses)
             .walksList(screenListOf<&G::gearPrep_>),
+        page<&G::portKnockScreen_>(Nav::PortKnock).onChord(rulesChord),
     };
-    static_assert(std::size(kScreens) == static_cast<size_t>(Nav::GearPrep) + 1,
+    static_assert(std::size(kScreens) == static_cast<size_t>(Nav::PortKnock) + 1,
                   "one row per Nav");
     static_assert(inNavOrder(kScreens), "rows in Nav's order");
     return kScreens[static_cast<size_t>(n)];

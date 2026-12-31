@@ -24,6 +24,7 @@ const ArcadeGameDef* Game::gameBriefDef() const {
         case Nav::Cryptogram:   return arcadeGameByKind(ArcadeGameKind::Cryptogram);
         case Nav::ModalEggPick: return arcadeGameByKind(ArcadeGameKind::Clutch);
         case Nav::Chroma:       return arcadeGameByKind(ArcadeGameKind::Chroma);
+        case Nav::PortKnock:    return arcadeGameByKind(ArcadeGameKind::PortKnock);
         default:                return nullptr;
     }
 }
@@ -105,6 +106,9 @@ void Game::startArcadeRun(int cabinet, ArcadeDifficulty dial) {
             startChroma(/*rounds=*/0, playStepMs(kChromaWindowMs),
                         dial == ArcadeDifficulty::Hard ? ChromaWater::Switching
                                                        : ChromaWater::Steady);
+            break;
+        case ArcadeGameKind::PortKnock:
+            startPortKnock(dial);
             break;
         case ArcadeGameKind::Cryptogram: {
             // Only a SOLVED quote: the cabinet is a re-run, never a free way through the pool. It

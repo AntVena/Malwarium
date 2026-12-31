@@ -7,6 +7,7 @@
 #include "core/model/disk_decryption.h"
 #include "core/model/fragger.h"
 #include "core/model/isolation.h"
+#include "core/model/port_knock.h"
 
 namespace {
 
@@ -43,6 +44,11 @@ Reading read(const Chromatophore& c) {
             c.round(), static_cast<int>(c.state())};
 }
 
+Reading read(const PortKnock& k) {
+    return {k.lit(), k.length(), k.answered(), k.heard(), k.best(), k.missed(), k.wanted(),
+            static_cast<int>(k.state())};
+}
+
 Reading read(const DiskDecryption& d) {
     Reading r{d.cursor(), d.played(), d.duplicatesAllowed(), d.score(),
               static_cast<int>(d.state())};
@@ -76,6 +82,10 @@ void play(Isolation& w, uint32_t n) {
 void play(Chromatophore& c, uint32_t n) {
     c.wear(n % 9 == 0 ? static_cast<int>(n / 9 % kChromaSkins) : c.plate());
     c.tick(150);
+}
+void play(PortKnock& k, uint32_t n) {
+    k.tick(150);
+    k.knock(n % 40 ? k.wanted() : static_cast<int>(n % kKnockPorts));
 }
 void play(DiskDecryption& d, uint32_t n) {
     if (n % 4 == 0) d.stepBack();
@@ -128,6 +138,9 @@ void test_every_board_is_dealt_clean() {
                                                        bool first) {
         if (first) c.reset(seed, {0, 4000, 400, ChromaWater::Switching});
         else c.reset(seed, {6, 3000, 200, ChromaWater::Steady});
+    });
+    replaysClean<PortKnock>("PORT KNOCK", [](PortKnock& k, uint32_t seed, bool first) {
+        k.reset(seed, first ? 200 : 300, first ? KnockOrder::Fresh : KnockOrder::Grown);
     });
     replaysClean<DiskDecryption>("DISK DECRYPTION", [](DiskDecryption& d, uint32_t seed,
                                                       bool first) {

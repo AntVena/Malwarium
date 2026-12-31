@@ -42,6 +42,7 @@ bool decided(const Game& g) {
         case Nav::Isolation: return !g.isolation().running();
         case Nav::Chroma: return !g.chroma().running();
         case Nav::ModalEggPick: return g.eggPick()->resolved;
+        case Nav::PortKnock: return !g.portKnock().running();
         default: return false;
     }
 }
@@ -233,7 +234,7 @@ void test_a_verdict_that_counts_does_not_wait_to_be_saved() {
 // A cabinet's run that has reached its verdict is paid even when hunger takes the screen
 // before B does. One still being played is not.
 void test_a_lockout_pays_a_cabinet_already_decided() {
-    for (const char* id : {"stacker", "fragger", "clutch", "isolation", "chroma"}) {
+    for (const char* id : {"stacker", "fragger", "clutch", "isolation", "chroma", "port_knock"}) {
         for (const bool finished : {true, false}) {
             Game g{StartMode::Hatched, "paypup"};
             const int row = arcadeGameIndexById(id);
@@ -241,7 +242,7 @@ void test_a_lockout_pays_a_cabinet_already_decided() {
             uint32_t t = 0;
             g.startArcadeRun(row, ArcadeDifficulty::Easy);
             for (int i = 0; finished && i < 9000 && !decided(g); ++i) {
-                if (g.nav() == Nav::ModalEggPick) tapB(g);
+                if (g.nav() == Nav::ModalEggPick || g.nav() == Nav::PortKnock) tapB(g);
                 g.tick(t += kFxAnimMs);
             }
             CHECK(decided(g) == finished);

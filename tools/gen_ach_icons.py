@@ -584,6 +584,24 @@ MOTIFS["catch"] = """
 ..################..
 """
 
+# PORT KNOCK: three ports, and the middle one lit by the knock landing on it.
+MOTIFS["cab_knock"] = """
+....................
+.........##.........
+.....#...##...#.....
+......#..##..#......
+....................
+.#####.######.#####.
+.#...#.######.#...#.
+.#...#.######.#...#.
+.#...#.######.#...#.
+.#...#.######.#...#.
+.#####.######.#####.
+....................
+....................
+....................
+"""
+
 # --- The five arcade cabinets ------------------------------------------------
 # One per cabinet, each wearing its own GAME's mark: the shape TOWER_OF_FRAGGLE
 # already set for a cabinet row. Not a cabinet silhouette with a mark inside it: at
@@ -1084,6 +1102,12 @@ GLYPHS = [
     ("ICON_ACH_CAB_FRAGGER_50", "cab_fragger", tally(3)),
     ("ICON_ACH_FRAG_STORM", "cab_fragger", chevron()),
     ("ICON_ACH_SAFE_HANDS", "catch", plain()),
+    ("ICON_ACH_CAB_KNOCK", "cab_knock", tally(1)),
+    ("ICON_ACH_CAB_KNOCK_10", "cab_knock", tally(2)),
+    ("ICON_ACH_CAB_KNOCK_50", "cab_knock", tally(3)),
+    ("ICON_ACH_LONG_KNOCK", "cab_knock", chevron()),
+    # Its cabinet's own glyph, off the same mark.
+    ("ICON_ARCADE_KNOCK", "cab_knock", line_mark()),
 
     # --- The second long tail: the non-arcade ladders a habit walks off ----------
     # Same treatment the arcade got: one rung above each top, inheriting the ladder's

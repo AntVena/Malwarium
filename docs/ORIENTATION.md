@@ -265,6 +265,10 @@ when the sweep arrives. None of them can lose you the pet: a bad run costs only 
 last stretch of any incubation the Exploit chord then cracks the shell on demand, so an egg never
 hatches off-screen. Every one of them is replayable, off its stakes, in the GAMES arcade.
 
+**PORT KNOCK** is the arcade's own: the daemon knocks a sequence on three ports, the player knocks
+it back, and each one repeated makes the next a knock longer. An answer has no clock on it, because
+every other board is timing or deduction and somebody's hands are slower than their head.
+
 **Nobody is beside a new player, so the device teaches.** The first egg of each line lays
 onto its board paused under that engine's RULES page, led by what the egg stakes; the idle
 habitat says PRESS A FOR MENU until the carousel has been summoned once; the first summon

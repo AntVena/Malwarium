@@ -74,6 +74,11 @@ constexpr SoundNote kCoin[]        = {{B5, 40}, {E6, 110}};
 constexpr SoundNote kNewBest[]     = {{G5, 60}, {C6, 60}, {E6, 60}, {G6, 60},
                                       {REST, 40}, {E6, 60}, {G6, 220}};
 
+// PORT KNOCK's three, a fifth and more apart so that a small speaker keeps them distinct.
+constexpr SoundNote kPortLow[]     = {{E5, 150}};
+constexpr SoundNote kPortMid[]     = {{B5, 150}};
+constexpr SoundNote kPortHigh[]    = {{A6, 150}};
+
 #define MAL_SOUND_ROW(id, tier, notes) \
     {Sound::id, SoundTier::tier, #id, notes, static_cast<int>(sizeof(notes) / sizeof(notes[0]))}
 
@@ -119,6 +124,9 @@ constexpr SoundDef kSounds[] = {
     MAL_SOUND_ROW(FlagTaken, Event, kFlagTaken),
     MAL_SOUND_ROW(FlagDefended, Event, kFlagDefended),
     MAL_SOUND_ROW(FlagLost, Event, kFlagLost),
+    MAL_SOUND_ROW(PortLow, Event, kPortLow),
+    MAL_SOUND_ROW(PortMid, Event, kPortMid),
+    MAL_SOUND_ROW(PortHigh, Event, kPortHigh),
 };
 
 #undef MAL_SOUND_ROW

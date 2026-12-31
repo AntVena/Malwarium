@@ -25,6 +25,7 @@
 #include "core/app/game/away_digest_screen.h"
 #include "core/app/game/chapters_screen.h"
 #include "core/app/game/chroma_screen.h"
+#include "core/app/game/port_knock_screen.h"
 #include "core/app/game/crew_screen.h"
 #include "core/app/game/decryption_screen.h"
 #include "core/app/game/cryptogram_screen.h"
@@ -108,6 +109,7 @@
 #include "core/model/save.h"
 #include "core/model/shop.h"
 #include "core/model/chromatophore.h"
+#include "core/model/port_knock.h"
 #include "core/model/isolation.h"
 #include "core/model/fragger.h"
 #include "core/model/stacker.h"
@@ -153,6 +155,7 @@ class Game : private RigShopHost, private ItemsHost, private StatReaderHost,
              private LineSelectHost, private EggPickHost, private HatchRevealHost,
              private EvolveHost, private CsfHost, private StackerHost, private HomeHost,
              private FraggerHost, private IsolationHost, private ChromaHost,
+             private PortKnockHost,
              private DecryptionHost, private CryptogramHost, private LockoutHost,
              private HackerHost {
 public:
@@ -594,6 +597,7 @@ public:
     // Who the CHROMATOPHORE paints: the pet if its family wears borrowed colours, else the
     // Metamorphic egg, so a cabinet has a plausible subject.
     const CreatureDef* chromaSubject() const override;
+    const PortKnock& portKnock() const override { return portKnock_; }
 
     int cursor() const { return cursor_; }      // focused carousel slot 0..7
     // How the carousel draws its slots: icons and label, icons, or text.
@@ -1437,6 +1441,7 @@ private:
     Cadence tickFraggerFall();
     Cadence tickIsolationCrawl();
     Cadence tickChromaSweep();
+    Cadence tickPortKnock();
 
     // --- Lockout ---
     void fireLockout();
@@ -1504,6 +1509,11 @@ private:
     void settleChroma();                 // the board has stopped: spend the passes on the clock
     void finishChroma() override;        // leave, or to the till
     Chromatophore& liveChroma() override { return chroma_; }
+
+    // The dial is how fast the daemon knocks, and HARD knocks a new sequence every round.
+    void startPortKnock(ArcadeDifficulty dial);
+    void knockPort(int port) override;
+    void finishPortKnock() override;     // to the till
 
     // --- Evolution (game_evolve.cpp) ---
     void fireEvolution();          // enter the modal toward the successor
@@ -1686,6 +1696,9 @@ private:
 
     Chromatophore chroma_;
     ChromaScreen chromaScreen_;
+
+    PortKnock portKnock_;
+    PortKnockScreen portKnockScreen_;
 
     HatchRevealScreen hatchReveal_;
     LineSelectScreen lineSelect_;

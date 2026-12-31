@@ -211,6 +211,15 @@ int g_failures = 0;
     RUN(test_the_result_card_measures_a_score_against_what_is_left) \
     RUN(test_the_cabinet_list_counts_your_plays) \
     RUN(test_the_cabinet_list_scrolls_to_the_last_one) \
+    RUN(test_port_knock_plays_what_it_asks_for) \
+    RUN(test_port_knock_waits_for_the_player) \
+    RUN(test_port_knock_grows_by_one) \
+    RUN(test_port_knock_one_wrong_knock_ends_it) \
+    RUN(test_port_knock_stops_growing_at_its_longest) \
+    RUN(test_port_knock_cabinet_pays_the_longest_repeated) \
+    RUN(test_port_knock_dial_paces_the_daemon) \
+    RUN(test_port_knock_has_a_note_a_port) \
+    RUN(test_port_knock_is_won_with_the_sound_off) \
     RUN(test_a_scan_won_by_hand_is_a_full_scan) \
     RUN(test_an_evolution_keeps_its_secret_until_the_reveal) \
     RUN(test_a_lost_pet_is_told_before_it_can_be_dismissed) \

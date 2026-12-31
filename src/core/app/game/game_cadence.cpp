@@ -14,7 +14,7 @@ void Game::tickAnimClocks() {
     const Cadence cadences[] = {
         tickCombatAnim(),     tickFxSweep(),       tickCryptogramRepeat(),
         tickStackerSlide(),   tickFraggerFall(),   tickIsolationCrawl(),
-        tickChromaSweep(),
+        tickChromaSweep(),    tickPortKnock(),
     };
     // Latched into fastCadenceActive_ for Game::highFrameRate() (device CPU-clock
     // scaling). Each cadence reports its own gate, so this tracks the real fast-frame set

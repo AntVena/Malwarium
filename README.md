@@ -49,8 +49,9 @@ Real screens, straight off the 240×240 display, or skip the pictures and
 </tr>
 </table>
 
-**Minigames**. Hatch games, maintenance games and a quote board, all replayable for Bits
-from the GAMES arcade:
+**Minigames**. Hatch games, maintenance games, a quote board and a memory game, all playable
+for Bits from the GAMES arcade. A harder dial pays more, and whichever cabinet is marked HOT
+pays a cache when you win it:
 
 <table>
 <tr>

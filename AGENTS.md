@@ -17,3 +17,6 @@ into the branch, run the gates and push a new release commit.
 
 Ask first only for the two changes ORIENTATION.md's *Releasing* names: a save change that
 breaks the append-only stream, and a partition-table or bootloader change.
+
+A new game or game mode also waits: show the owner how it plays before it is pushed. Say what
+was checked, winnable with the sound off among it.

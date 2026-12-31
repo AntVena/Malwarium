@@ -59,6 +59,7 @@ void arcadeScene(Session& session) {
                        : session.on("quote") ? "cryptogram"
                        : session.on("chroma") ? "chroma"
                        : session.on("fragger") ? "fragger"
+                       : session.on("knock") ? "port_knock"
                        : nullptr;
     for (int i = 0; want && i < arcadeGameCount(); ++i) {
         if (std::strcmp(arcadeGames()[game.arcadeScreen().row()].id, want) == 0) break;
@@ -72,7 +73,8 @@ void arcadeScene(Session& session) {
         if (session.on("play")) {
             session.press(Button::B);
             if (game.inDecryption()) playDecryption(session, 3);
-            session.run(6);
+            // PORT KNOCK is caught on the daemon's first knock, with its port lit.
+            session.run(game.nav() == Game::Nav::PortKnock ? 2 : 6);
             // result → drop the rest of a FIREWALL board and land on the payout screen.
             if (session.on("result")) {
                 for (int i = 0; i < 40 && game.stacker().dropsLeft() > 0; ++i) {

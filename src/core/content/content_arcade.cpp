@@ -88,6 +88,15 @@ const GameBriefDef kChromaBrief[] = {
                   "what you already earned."},
 };
 
+const GameBriefDef kPortKnockBrief[] = {
+    {"LISTEN", "Three ports, three buttons - A, B and C each knock on one. The daemon "
+               "knocks a sequence first; every port has a light and a note of its own."},
+    {"KNOCK IT BACK", "Repeat it in the same order. There is no clock on your answer, and "
+                      "a press while the daemon is still knocking does nothing."},
+    {"ONE MORE", "Every sequence you repeat makes the next a knock longer. The first "
+                 "wrong knock shuts the ports and ends the run."},
+};
+
 const ArcadeGameDef kArcadeGames[] = {
     // A played MAINT board, off its pet. Nothing about the board changes here: it is
     // the same board MAINT plays, so practice here carries over.
@@ -155,6 +164,15 @@ const ArcadeGameDef kArcadeGames[] = {
      "ICON_ARCADE_CHROMA", "HOW LONG YOU GET, AND IF THE WATER MOVES.",
      ArcadeGameKind::Chroma, ArcadeScoring::Incremental, ArcadeUnlock::Always,
      kChromaBrief, static_cast<int>(sizeof(kChromaBrief) / sizeof(kChromaBrief[0]))},
+
+    // The one cabinet no egg or process plays, and the one that asks for memory with no clock on
+    // the answer. HARD is a new sequence every round, so nothing learned carries over.
+    {"port_knock", "PORT KNOCK",
+     "HEAR THE KNOCK. KNOCK IT BACK.",
+     "ICON_ARCADE_KNOCK", "HOW FAST IT KNOCKS, AND IF IT KEEPS THE TUNE.",
+     ArcadeGameKind::PortKnock, ArcadeScoring::Incremental, ArcadeUnlock::Always,
+     kPortKnockBrief,
+     static_cast<int>(sizeof(kPortKnockBrief) / sizeof(kPortKnockBrief[0]))},
 };
 
 static_assert(sizeof(kArcadeGames) / sizeof(kArcadeGames[0]) <= kArcadeMaxCabinets,
